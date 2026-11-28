@@ -59,3 +59,39 @@ numbered **bay** whose roller shutter rolls up to reveal it under a work light (
 **service log**; **papers** set with a wheel date picker that names the fine; add-vehicle with paint colour and a
 drive-in plus confetti; milestones every 5,000 km (10,000 km for cars) fire confetti. Not copied: CRED's black/white
 glow type, serif voice and green accent.
+
+## Round 3 — founder reference demo (2026-11-29 04:00 IST)
+
+Founder: "this is just for reference, we will still go with our design, just take improvements" from
+https://mechdost-vehicle-demo.weinc.app/ plus a developer brief (pasted, "MechDost My Vehicle", v1, 28 Nov 2026).
+Studied with screenshots at 390 px and 1440 px (`.playwright-mcp/vref/`): Customer / Mechanic / Fleet owner roles,
+Car / Scooter, tabs Overview · Parts health · Papers · Service history · Reminders · AI assistant.
+
+**Take (improvements for our design):**
+
+1. Two writers, two badges: every record says who entered it — "Verified by workshop" (dated) vs "Added by you";
+   nobody edits the other side's entries, the customer can flag a workshop entry.
+2. Mechanic access by consent: workshop finds the vehicle by registration or a QR sticker; the customer approves on
+   their phone (one tap) for this visit only; then inspection + job card. Maps to our SR flow (workshop already
+   records odometer at "vehicle received").
+3. Parts health as one card per part: life-left bar, Good / Watch / Due chip, the measurement in words ("5.1 mm left,
+   replace at 3 mm"), replace-by (km or time), "Last checked N days ago". Filter chips All · Due · Watch · Good with counts.
+4. Health score ring with three sub-bars (Parts / Papers / Servicing) and "How is this score worked out?" disclosure.
+5. Papers cards: type + subtitle (e.g. "Comprehensive, 1 year"), status chip with days left, valid-until, 2–4 key
+   facts, masked numbers (•••• 4821), one action each (Compare renewal quotes · Book a PUC test · Set renewal reminder),
+   "View copy".
+6. Overview: "Needs your attention" sorted by what runs out first with one primary action (Book a service slot);
+   12-month cost with Labour / Parts / Insurance bars and "₹ per km at N km a month"; strengths & shortcomings
+   derived only from dated checks.
+7. Service history timeline: date · km · workshop, total, items, workshop note, labour/parts split, verified badge;
+   "Log a service" for visits outside MechDost.
+8. Reminders: tick-off list with "in N days" chips and WHY ("about 1,770 km away at this month's pace"); channel
+   settings (WhatsApp / SMS / in-app) + lead days; nothing sent without opt-in.
+9. AI tab: plain-words summary EN/HI, grounded Q&A with suggested questions, quote check, smarter reminder preview —
+   all labelled "written from your records".
+10. Fleet view (later): table of vehicles with health, next service, papers, status + "look at these first".
+11. Honesty footer: where data comes from (workshop inspections, owner entries, papers typed by owner).
+
+**Do not take:** generic SaaS card grid and default fonts (our night-garage design stays); the reminders panel that
+overflows at 390 px (layout bug in the reference); "simulated" AI — ours must run on real records or not ship;
+the brief's hosting/OTP notes are stale (we run Docker on AWS, Firebase phone auth, Supabase).
