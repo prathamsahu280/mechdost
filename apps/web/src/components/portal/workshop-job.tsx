@@ -26,6 +26,7 @@ import { track } from '@/lib/analytics';
 import { formatDate, formatPrice } from '@/lib/format';
 import { LineName, ratePct } from '../workshops/service-estimate';
 import { portalCard, portalField, portalPrimary, portalQuiet } from './portal-styles';
+import { WorkshopInspectionDemo } from './workshop-inspection-wired';
 
 export function RequestSummary({ request: r }: { request: DemoServiceRequest }) {
   const t = useTranslations('portal');
@@ -198,6 +199,7 @@ export function JobCard({ request: r, workshopSlug }: { request: DemoServiceRequ
           </ul>
         </div>
       ) : null}
+      <WorkshopInspectionDemo request={r} />
       {body}
       {canRevise && !revising ? (
         <button

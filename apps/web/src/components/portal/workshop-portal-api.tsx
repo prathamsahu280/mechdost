@@ -40,6 +40,8 @@ import { ServiceApiError } from './service-api-error';
 import { PushPromptSlot } from '../notices/push-prompt-slot';
 import { useApiList } from './use-api-list';
 import { JobPhotosPanelLazy } from '../photos/photos-lazy';
+import { inspectionAllowedFor } from '@/lib/garage/inspection';
+import { WorkshopInspectionApi } from './workshop-inspection-wired';
 import { EstimateBuilderApi, JobStepsApi, OdometerFormApi } from './workshop-job-api';
 import { HourPickerApi, MyWorkshopApi } from './workshop-tier1-api';
 import { isTier1Error, Tier1Error } from '../workshops/tier1-error';
@@ -854,6 +856,7 @@ function JobCardApi({
         </p>
       ) : null}
       <HomeJobExtrasApi detail={detail} onDone={changed} />
+      {inspectionAllowedFor(detail.status) ? <WorkshopInspectionApi detail={detail} /> : null}
       <JobPhotosPanelLazy
         code={detail.code}
         status={detail.status}

@@ -18,6 +18,11 @@
 
 Done: `apps/api/src/garage-ai/*`, `routes/garage-ai.ts`, config (`GARAGE_AI_*`), settings `garage_ai.*`, events, `garageAi.*` i18n (en + hi), spec 18 section, decision 2026-11-29, Q-GARAGE-AI-1. Security-review fixes: spaced/dotted number masking on input and output, per-person summary cap charged before the site counter, short cache for `not_grounded`. At merge: wire `AppDeps.garageRecords`, add web admin labels for the 8 `garage_ai.*` settings (`apps/web/src/components/portal/admin-settings-api.tsx` `satisfies Record<SettingKey, string>` x2, plus registry/unit tests), build the UI.
 
+## 2026-11-29 — My Garage v3 builder D: workshop "Record inspection" UI (branch `worktree-agent-af416ebb58c203799`, NOT merged)
+
+- Built (spec 07 "Workshop Record inspection", spec 12 click ids): panel on the workshop job card (API and demo), local part catalogue + body builder + error mapping in `apps/web/src/lib/garage/inspection.ts`, demo store `inspection-demo.ts`, strings `workshopInspection` en + hi, layout `ClientMessages` updated, state-audit row `API-WS-INSPECTION`.
+- For the lead at merge: swap the local part codes and body types in `lib/garage/inspection.ts` for `@mechdost/shared/garage` and the endpoint DTO (the `SavedDto` stand-in too); confirm the API accepts `measurement.unit` of `mm|percent|volt` and the odometer field; the answer's shape is not read yet. Not run here: Playwright state-audit, hindi-coverage e2e, real-browser pass.
+
 ## 2026-11-29 — Rider application reference (Q-DC-2, builder, branch `worktree-agent-a9035bb3e508e66db`, NOT merged)
 
 - Built (spec 24 "Rider application reference", spec 10, 12; decision 2026-11-29 marked built): migration **0120_delivery_application_reference**
