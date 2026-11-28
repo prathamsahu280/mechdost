@@ -28,6 +28,16 @@ export const userSessions = pgTable(
     countryCode: text(),
     region: text(),
     city: text(),
+    /**
+     * The Firebase `tokensValidAfterTime` of the password change this device chose to survive (decision 2026-11-29).
+     * Firebase ends every session on a password change; a device with a row stamped with the account's current value
+     * may trade its key for a new session (`POST /v1/auth/resume`). Any later change or revoke moves Firebase's value, so
+     * the stamp stops matching and the device cannot come back. Null = not resumable.
+     */
+    survivesChangeAt: ts(),
+    /** Hash of the key before the last rotation (replay detection) and when it rotated. */
+    prevKeyHash: text(),
+    rotatedAt: ts(),
     lastActiveAt: ts().notNull().defaultNow(),
     revokedAt: ts(),
     revokedReason: text(),
@@ -41,7 +51,15 @@ export const userSessions = pgTable(
     index('user_sessions_active_idx')
       .on(t.userId, t.lastActiveAt.desc())
       .where(sql`${t.revokedAt} is null`),
+    index('user_sessions_prev_key_idx')
+      .on(t.prevKeyHash)
+      .where(sql`${t.prevKeyHash} is not null`),
     check('user_sessions_key_hash_format', sql`${t.keyHash} ~ '^[0-9a-f]{64}$'`),
+    check(
+      'user_sessions_prev_key_format',
+      sql`${t.prevKeyHash} is null or ${t.prevKeyHash} ~ '^[0-9a-f]{64}$'`,
+    ),
+    check('user_sessions_rotation_pair', sql`(${t.prevKeyHash} is null) = (${t.rotatedAt} is null)`),
     check('user_sessions_device_kind_valid', oneOf(t.deviceKind, DEVICE_KINDS)),
     check('user_sessions_browser_valid', oneOf(t.browser, DEVICE_BROWSERS)),
     check('user_sessions_os_valid', oneOf(t.os, DEVICE_OSES)),

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { changeFailFor, validatePasswordChange } from '../src/lib/auth/password-change';
+import { changeFailFor, changeFailForApi, validatePasswordChange } from '../src/lib/auth/password-change';
 
 describe('validatePasswordChange', () => {
   const ctx = { phone: '9876543210', email: 'asha@example.com', name: 'Asha Verma' };
@@ -34,5 +34,19 @@ describe('changeFailFor', () => {
     expect(changeFailFor('auth/network-request-failed')).toBe('network');
     expect(changeFailFor('auth/whatever')).toBe('unavailable');
     expect(changeFailFor(undefined)).toBe('unavailable');
+  });
+});
+
+describe('changeFailForApi (answers of POST /v1/me/password)', () => {
+  it('maps the API codes to the messages', () => {
+    expect(changeFailForApi(401, 'INVALID_CURRENT_PASSWORD')).toBe('wrong_current');
+    expect(changeFailForApi(400, 'WEAK_PASSWORD')).toBe('weak');
+    expect(changeFailForApi(400, 'SAME_PASSWORD')).toBe('same');
+    expect(changeFailForApi(429, 'RATE_LIMITED')).toBe('rate');
+    expect(changeFailForApi(429, 'ACCOUNT_LOCKED')).toBe('rate');
+    expect(changeFailForApi(0, 'NETWORK')).toBe('network');
+    expect(changeFailForApi(503, 'AUTH_UNAVAILABLE')).toBe('unavailable');
+    expect(changeFailForApi(401, 'TOKEN_REVOKED')).toBe('unavailable');
+    expect(changeFailForApi(500, null)).toBe('unavailable');
   });
 });

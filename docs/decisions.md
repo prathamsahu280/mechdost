@@ -3141,6 +3141,31 @@ not the very correct city"). Decided and built (spec 01 "Devices", spec 13, spec
 - **Privacy notice** gains the "Where you are signed in" section (notice dated 28 November 2026).
 - The legacy `sessions` table (identity.ts, never used) is left as it is (PENDING).
 
+## 2026-11-29 — Change password keeps other devices signed in unless the person opts out (founder 02:00 IST; migration 0119)
+
+Founder: "a password change shouldn't end a sign in unless they opt: sign out of other devices during the password change".
+**Replaces** the 2026-11-22 line "change password by Firebase re-authentication + `updatePassword`, no new API endpoint: Firebase
+revokes the other sessions on a password change" (that stays true of Firebase, and is the reason for this design). Research and
+evidence: `docs/superpowers/specs/2026-11-28-sessions-devices-research.md` § 7.
+
+- **Finding (Auth Emulator, 2026-11-29; the docs agree):** a server-side `updateUser({ password })` moves `tokensValidAfterTime`
+  and revokes the account's sessions exactly like the client `updatePassword` (the emulator's refresh endpoint is more lenient than
+  production; the design does not depend on it). So "keep other devices" cannot be "skip the revoke": it needs a resume.
+- **Decided:** change password is `POST /v1/me/password` (API re-proves the current password, shared policy server side, 5 per hour,
+  wrong guesses 5 per 15 minutes counted per account and separate from the sign-in lockout, audit `auth.password_changed`, event
+  `account_password_changed`). The form gets an unchecked "Also sign out of my other devices". **Unchecked:** other live device rows
+  are stamped with that change's `tokensValidAfterTime` and resume through `POST /v1/auth/resume` (device key kept in
+  `localStorage`, rotated on every use, replay after 60 s ends the row, valid only while the stamp equals Firebase's current value,
+  30 days idle limit, never carries `staff_2fa`). **Checked:** other rows are revoked (`password_changed`). This device always gets
+  a new session from the answer.
+- **Forgot password keeps signing out everywhere** (security default; a reset is often used after a takeover): a reset stamps nothing,
+  the notice path ends device rows made before it, and an unstamped or mismatched row cannot resume.
+- **Trade-offs accepted:** the device key is as sensitive as a refresh token (hashed at rest, rotated, replay-detected, idle-limited,
+  equality-bound to Firebase's boundary); sessions without a row (phone-code, pre-device-list) end on any change; the request that
+  discovers an ended session is not retried; staff enter a phone code again after changing their password.
+- No new colour, font or radius (a native checkbox with the accent). New dependency: none. New reasons `resume_replay`,
+  `idle_expired` in `user_sessions.revoked_reason`.
+
 ## 2026-11-29 - Mechanic Network batch U (builder; no migration)
 
 - The composer's limits come from the server (`GET /ustaad/feed/limits`: live `ustaad.posts.max_photos`, stories

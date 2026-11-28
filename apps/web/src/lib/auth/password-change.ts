@@ -18,7 +18,17 @@ export function validatePasswordChange(
   return null;
 }
 
-export type ChangeFail = 'wrong_current' | 'weak' | 'rate' | 'recent' | 'network' | 'unavailable';
+export type ChangeFail = 'wrong_current' | 'weak' | 'same' | 'rate' | 'recent' | 'network' | 'unavailable';
+
+/** The API answers of `POST /v1/me/password` (decision 2026-11-29) as the same messages. */
+export function changeFailForApi(status: number, code: string | null): ChangeFail {
+  if (code === 'INVALID_CURRENT_PASSWORD') return 'wrong_current';
+  if (code === 'WEAK_PASSWORD') return 'weak';
+  if (code === 'SAME_PASSWORD') return 'same';
+  if (status === 429) return 'rate';
+  if (code === 'NETWORK') return 'network';
+  return 'unavailable';
+}
 
 /** Why re-authenticating or updating the password failed, from the Firebase error code. */
 export function changeFailFor(code: string | undefined): ChangeFail {

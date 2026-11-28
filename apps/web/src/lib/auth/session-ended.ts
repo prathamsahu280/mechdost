@@ -1,4 +1,5 @@
 import { sessionSnapshot } from '@/demo/session';
+import { readDeviceKey } from './device-key';
 import { markSessionEnded } from './session-ended-flag';
 import { AUTH_MODE } from './mode';
 import { forgetAccountOnDevice } from './sign-out';
@@ -32,11 +33,31 @@ export function noteFirebaseUser(uid: string | null): void {
   endSession();
 }
 
-/** Called with every API answer of a signed-in helper: a revoked-token 401 ends the sign-in, here and in Firebase. */
+/**
+ * Called with every API answer of a signed-in helper: a revoked-token 401 ends the sign-in, here and in Firebase, unless
+ * this browser holds a device key and the server lets it resume (a password change this device was chosen to survive,
+ * decision 2026-11-29). Then the Firebase session is replaced and the failed call is simply repeated by the person.
+ */
 export function noteApiAnswer(status: number, code: string | null): void {
   if (AUTH_MODE !== 'firebase' || status !== 401 || code === null || !SESSION_INVALID_CODES.has(code)) return;
   if (sessionSnapshot() === null) return;
-  endSession();
-  // The local Firebase user is dead too: remove it so the next sign-in starts clean (Firebase is already loaded here).
-  void import('./firebase-client').then((c) => c.signOutReal()).catch(() => undefined);
+  const finish = () => {
+    endSession();
+    // The local Firebase user is dead too: remove it so the next sign-in starts clean (Firebase is already loaded here).
+    void import('./firebase-client').then((c) => c.signOutReal()).catch(() => undefined);
+  };
+  if (readDeviceKey() === null) {
+    finish();
+    return;
+  }
+  void import('./firebase-client')
+    .then(async (c) => {
+      // The dead Firebase user is removed first, so the resume signs in a fresh one.
+      await c.signOutReal();
+      return c.resumeDevice(document.documentElement.lang);
+    })
+    .then((resumed) => {
+      if (!resumed) finish();
+    })
+    .catch(finish);
 }

@@ -665,6 +665,7 @@ storefront keeps its 180 KB budget. Recommended: (c) now; (a) only if field data
 - **Q-SES-2 - ANSWERED 2026-11-28 23:05: includes this device. (Decision, P2)** Until the device list exists, "Sign out of all devices" also signs out this device
   (Firebase cannot keep one). With the list: "all other devices". Default: as described.
 - **Q-SES-3 - ANSWERED 2026-11-28 22:55, built as C in decision 2026-11-28 "Device list":** yes, show a rough location ("any major app shows that"; "its fine even if its not the very correct city"). DB-IP
+- **Q-SES-4 - DONE 2026-11-29 02:00 (founder request, built on branch `worktree-agent-a9031843c304260b0`, not merged):** "a password change shouldn't end a sign in unless they opt: sign out of other devices during the password change." Built as `POST /v1/me/password` with an unchecked "Also sign out of my other devices" and a device resume (decision 2026-11-29). Forgot password keeps signing everything out. Nothing for you to decide; two things to know: staff must enter a phone code again after changing their password, and phone-only legacy sign-ins (from before the device list) end on any change.
   City Lite on the API, place name only (IP never stored), labelled approximate (research § 6).
 
 - **Q-DCP18 (Decision, P3)** Customer order page: show the selling shop's name, or never the shop (MechDost only)?

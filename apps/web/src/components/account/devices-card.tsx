@@ -13,6 +13,7 @@ import {
 import { track } from '@/lib/analytics';
 import { activeAgo, istDate } from '@/lib/device-time';
 import { fetchDevices, signOutDevice, signOutOtherDevices } from '@/lib/devices-api';
+import { DEVICES_CHANGED_EVENT } from '@/lib/devices-changed';
 import { AUTH_MODE } from '@/lib/auth/mode';
 
 const card = 'rounded-card border border-line-card bg-surface p-5 shadow-card tab:p-6';
@@ -77,6 +78,14 @@ export function DevicesCard() {
   useEffect(() => {
     if (AUTH_MODE !== 'firebase') return;
     void reload();
+    // A password change on the Security card may have signed the other devices out: show the list as it is now.
+    const again = () => {
+      void reload();
+    };
+    window.addEventListener(DEVICES_CHANGED_EVENT, again);
+    return () => {
+      window.removeEventListener(DEVICES_CHANGED_EVENT, again);
+    };
   }, [reload]);
 
   useEffect(() => {

@@ -1,4 +1,8 @@
-import { queuePasswordChangedEmail, recordPasswordChangeSkipped } from '@mechdost/db/repo';
+import {
+  queuePasswordChangedEmail,
+  recordPasswordChangeSkipped,
+  revokeSessionsPredatingChangeByUid,
+} from '@mechdost/db/repo';
 import type { AppDeps } from '../types';
 import { isAnnounceable, type PasswordChange } from './email-actions';
 
@@ -7,7 +11,7 @@ type Locale = 'en' | 'hi';
 /**
  * Queue the "your password was changed" notice for what Firebase reports (`change`, null when there is no account),
  * or count that nothing was worth announcing. One shared path for the page call and the sign-in catch-up, so both
- * use the same dedupe key and never send twice for one change. The mail goes to the address on the Firebase
+ * use the same dedupe key and never send twice for one change. Also ends the device rows the change ended. The mail goes to the address on the Firebase
  * record. `recordSkip` is off for the catch-up, which runs on every sign-in and would only add noise.
  */
 export async function announcePasswordChange(
@@ -16,6 +20,10 @@ export async function announcePasswordChange(
   opts: { locale: Locale; now: number; newAccountMs: number; recordSkip: boolean },
 ): Promise<void> {
   if (change && isAnnounceable(change, opts.now, opts.newAccountMs)) {
+    // Firebase ended every session with this change. Device rows made before it that did not choose to survive it
+    // (a reset by code or email, not `POST /v1/me/password`, which stamps its survivors) end with it, so the
+    // "Where you're signed in" list matches (decision 2026-11-29). Rows stamped with this very change are kept.
+    await revokeSessionsPredatingChangeByUid(db, change.uid, change.changedAt);
     await queuePasswordChangedEmail(db, {
       uid: change.uid,
       email: change.email,

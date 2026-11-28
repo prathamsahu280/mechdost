@@ -35,11 +35,13 @@ describe('Profile → Security', () => {
     expect(sections).toMatch(/lazy\(\(\) => import\('\.\/security-card'\)/);
     expect(sections).toContain('<SecurityCard');
   });
-  it('the Firebase client re-authenticates before updating the password', () => {
+  it('the Firebase client no longer changes the password itself: the API does (decision 2026-11-29)', () => {
     const client = src('lib/auth/firebase-client.ts');
     const body = /export async function changePassword[\s\S]*?\n}\n/.exec(client)?.[0] ?? '';
-    expect(body.indexOf('reauthenticateWithCredential')).toBeGreaterThan(-1);
-    expect(body.indexOf('reauthenticateWithCredential')).toBeLessThan(body.indexOf('updatePassword'));
+    expect(body).toContain("'/me/password'");
+    expect(body).toContain('signOutOthers');
+    expect(body).not.toContain('updatePassword');
+    expect(body).not.toContain('reauthenticateWithCredential');
   });
   it('has every string in English and Hindi', () => {
     for (const l of ['en.json', 'hi.json']) {
@@ -61,6 +63,10 @@ describe('Profile → Security', () => {
         'pwFail_recent',
         'pwFail_network',
         'pwFail_unavailable',
+        'pwFail_same',
+        'pwSignOutOthers',
+        'pwKeepHelp',
+        'pwOthersHelp',
       ])
         expect(j.account[k], `${l} account.${k}`).toBeTruthy();
       expect(j.auth.signedOutStatus, `${l} auth.signedOutStatus`).toBeTruthy();

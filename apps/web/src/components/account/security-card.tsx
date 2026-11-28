@@ -8,6 +8,7 @@ import { PASSWORD_MAX, PASSWORD_MIN } from '@/demo/passwords';
 import { track } from '@/lib/analytics';
 import { validatePasswordChange, type ChangeFail, type ChangeInvalid } from '@/lib/auth/password-change';
 import { localePath } from '@/lib/locale-path';
+import { announceDevicesChanged } from '@/lib/devices-changed';
 import { ACCOUNT_DELETION_HOOK } from '@/lib/privacy-hooks';
 
 const card = 'rounded-card border border-line-card bg-surface p-5 shadow-card tab:p-6';
@@ -41,6 +42,8 @@ export function SecurityCard({ context }: { context: { phone?: string; email?: s
   const locale = useLocale();
   const [outcome, setOutcome] = useState<Outcome>('idle');
   const [busy, setBusy] = useState(false);
+  // "Also sign out of my other devices": off unless the person turns it on (founder 2026-11-29).
+  const [others, setOthers] = useState(false);
   const [all, setAll] = useState<AllState>('idle');
   const allButton = useRef<HTMLButtonElement>(null);
   const keepButton = useRef<HTMLButtonElement>(null);
@@ -95,12 +98,18 @@ export function SecurityCard({ context }: { context: { phone?: string; email?: s
     setBusy(true);
     setOutcome('idle');
     const client = await import('@/lib/auth/firebase-client');
-    const res = await client.changePassword(locale, input.current, input.next);
+    const signOutOthers = data.get('signOutOthers') === 'on';
+    const res = await client.changePassword(locale, input.current, input.next, signOutOthers);
     setBusy(false);
     if (res.ok) {
-      track('click', { id: 'password_change_ok', path: window.location.pathname });
+      track('click', {
+        id: signOutOthers ? 'password_change_ok_others' : 'password_change_ok_keep',
+        path: window.location.pathname,
+      });
       form.reset();
+      setOthers(false);
       setOutcome('changed');
+      announceDevicesChanged();
       return;
     }
     track('click', { id: `password_change_failed_${res.reason}`, path: window.location.pathname });
@@ -143,6 +152,24 @@ export function SecurityCard({ context }: { context: { phone?: string; email?: s
           autoComplete="new-password"
           error={err('confirm')}
         />
+        <div className="mt-4">
+          <label className="flex min-h-11 cursor-pointer items-start gap-3 text-sm font-bold text-ink">
+            <input
+              type="checkbox"
+              name="signOutOthers"
+              checked={others}
+              onChange={(e) => {
+                setOthers(e.target.checked);
+              }}
+              aria-describedby="security-others-help"
+              className="mt-0.5 size-5 shrink-0 accent-accent-button"
+            />
+            <span>{t('pwSignOutOthers')}</span>
+          </label>
+          <p id="security-others-help" className="ml-8 max-w-prose text-sm font-normal text-muted">
+            {others ? t('pwOthersHelp') : t('pwKeepHelp')}
+          </p>
+        </div>
         <p
           role="status"
           aria-live="polite"

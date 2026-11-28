@@ -8,7 +8,6 @@ import {
   getAuth,
   linkWithCredential,
   onAuthStateChanged,
-  reauthenticateWithCredential,
   RecaptchaVerifier,
   signInWithCustomToken,
   signInWithPhoneNumber,
@@ -17,7 +16,9 @@ import {
   verifyPasswordResetCode,
   type Auth,
   type ConfirmationResult,
+  type User,
 } from '@firebase/auth';
+import { SESSION_CLAIM } from '@mechdost/shared/devices';
 import {
   analyticsAuthCode,
   codeFailFor,
@@ -28,7 +29,8 @@ import {
   type PhoneFail,
 } from './auth-errors';
 import { isTransientAuthCode, retryOnce } from './sign-in-retry';
-import { changeFailFor, type ChangeFail } from './password-change';
+import { readDeviceKey, saveDeviceKey } from './device-key';
+import { changeFailForApi, type ChangeFail } from './password-change';
 import type { RealMe } from './real-account';
 import { noteFirebaseUser } from './session-ended';
 
@@ -242,6 +244,84 @@ async function api(path: string, init: RequestInit & { token?: string } = {}) {
   return fetch(`${API}/v1${path}`, { ...init, headers, credentials: 'omit' });
 }
 
+/**
+ * Keeps this browser's device session key (the claim `mds` of a password sign-in's token; decision 2026-11-29) so a
+ * password change that this device was chosen to survive can be followed by `resumeDevice`. A sign-in whose token has
+ * no key (phone-code sessions) clears the old one: a key of an earlier sign-in must never outlive the account's session.
+ */
+async function rememberDeviceKey(user: User): Promise<void> {
+  try {
+    const claim = (await user.getIdTokenResult()).claims[SESSION_CLAIM];
+    saveDeviceKey(typeof claim === 'string' ? claim : null);
+  } catch {
+    saveDeviceKey(null);
+  }
+}
+
+let resuming: Promise<boolean> | null = null;
+const wait = (ms: number) =>
+  new Promise<void>((resolve) => {
+    setTimeout(resolve, ms);
+  });
+
+/**
+ * Trade the saved device key for a new Firebase session (`POST /v1/auth/resume`, decision 2026-11-29) after a password
+ * change ended this browser's session but the person chose to keep it. True when this browser has a signed-in Firebase
+ * user afterwards. Single-flight in the page and across tabs (Web Locks): a second caller waits for the first and then
+ * sees the session it made. The key is dropped when the server refuses it; a network blink keeps it for the next try.
+ */
+export function resumeDevice(locale: string): Promise<boolean> {
+  resuming ??= (async () => {
+    const run = async (): Promise<boolean> => {
+      const a = firebaseAuth(locale);
+      const signedIn = () => a.currentUser !== null;
+      await a.authStateReady();
+      // Another tab may have resumed while this one waited for the lock: its session is shared through the saved state.
+      if (signedIn()) return true;
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        const key = readDeviceKey();
+        if (!key) return false;
+        const res = await api('/auth/resume', { method: 'POST', body: JSON.stringify({ key }) }).catch(
+          () => null,
+        );
+        if (!res) return false; // offline: keep the key, the next call tries again
+        const body = (await res.json().catch(() => ({}))) as {
+          customToken?: string;
+          error?: { code?: string };
+        };
+        if (res.ok && body.customToken) {
+          try {
+            const cred = await signInWithCustomToken(a, body.customToken);
+            await rememberDeviceKey(cred.user);
+            return true;
+          } catch {
+            // The key has rotated on the server; a copy of the old one is useless and must not be shown again.
+            saveDeviceKey(null);
+            return false;
+          }
+        }
+        if (res.status === 409) {
+          // Another tab holds the rotation: give it a moment, then look for the session it made.
+          await wait(1500);
+          if (signedIn()) return true;
+          continue;
+        }
+        if (res.status === 401 || res.status === 400) saveDeviceKey(null);
+        return false;
+      }
+      return false;
+    };
+    try {
+      return await (typeof navigator !== 'undefined' && 'locks' in navigator
+        ? navigator.locks.request('mechdost-device-resume', run)
+        : run());
+    } finally {
+      resuming = null;
+    }
+  })();
+  return resuming;
+}
+
 export type PasswordResult =
   | { ok: true; status: 'signed_in' }
   | { ok: true; status: 'staff_code'; phone: string; staffChallenge?: string }
@@ -308,7 +388,10 @@ export async function passwordSignIn(input: {
     const exchanged = await retryOnce(
       () =>
         signInWithCustomToken(a, customToken).then(
-          () => ({ ok: true as const }),
+          async (cred) => {
+            await rememberDeviceKey(cred.user);
+            return { ok: true as const };
+          },
           (err: unknown) => ({ ok: false as const, code: codeOf(err) }),
         ),
       (r) => !r.ok && isTransientAuthCode(r.code),
@@ -342,6 +425,9 @@ export type ApiMe = RealMe & { version: number };
 export async function currentIdToken(locale: string, forceRefresh = false): Promise<string | null> {
   const a = firebaseAuth(locale);
   await a.authStateReady();
+  // A password change ended this browser's Firebase session but this device was chosen to stay signed in: trade its
+  // saved device key for a new session before anything is reported (decision 2026-11-29).
+  if (!a.currentUser && readDeviceKey()) await resumeDevice(locale);
   // Firebase has finished restoring the browser session: no user while the site says "signed in" means the session
   // ended elsewhere (bug 2026-11-28), so the site session is cleared instead of showing a sign-in no call can use.
   noteFirebaseUser(a.currentUser?.uid ?? null);
@@ -408,28 +494,42 @@ export async function setNewPassword(password: string, locale: string): Promise<
 }
 
 /**
- * Change password (Account → Profile → Security): prove the current one again (the email + password credential the
- * account was linked with at sign-up), then set the new one. Firebase ends the account's other sessions when the
- * password changes (their refresh tokens stop working); this browser gets fresh tokens.
+ * Change password (Account → Profile → Security, decision 2026-11-29): the API proves the current password again and
+ * sets the new one (`POST /v1/me/password`), because a Firebase password change ends every session of the account and
+ * the person decides whether the other devices keep theirs (`signOutOthers`, unchecked by default). The answer holds a
+ * custom token that signs this browser in again at once, with a rotated device key.
  */
 export async function changePassword(
   locale: string,
   current: string,
   next: string,
+  signOutOthers: boolean,
 ): Promise<{ ok: true } | { ok: false; reason: ChangeFail; code: string }> {
   const a = firebaseAuth(locale);
   await a.authStateReady();
-  const user = a.currentUser;
-  if (!user?.email) return { ok: false, reason: 'unavailable', code: 'unknown' };
-  try {
-    await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, current));
-    await updatePassword(user, next);
-    void notifyPasswordChanged(user.email, locale);
-    return { ok: true };
-  } catch (err) {
-    const code = codeOf(err);
-    return { ok: false, reason: changeFailFor(code), code: analyticsAuthCode(code) };
+  const email = a.currentUser?.email ?? null;
+  const token = await currentIdToken(locale);
+  if (!token) return { ok: false, reason: 'unavailable', code: 'unknown' };
+  const res = await api('/me/password', {
+    method: 'POST',
+    token,
+    body: JSON.stringify({ currentPassword: current, newPassword: next, signOutOthers }),
+  }).catch(() => null);
+  if (!res) return { ok: false, reason: 'network', code: 'NETWORK' };
+  const body = (await res.json().catch(() => ({}))) as { customToken?: string; error?: { code?: string } };
+  if (!res.ok || !body.customToken) {
+    const code = body.error?.code ?? `HTTP_${String(res.status)}`;
+    return { ok: false, reason: changeFailForApi(res.status, body.error?.code ?? null), code };
   }
+  try {
+    const cred = await signInWithCustomToken(a, body.customToken);
+    await rememberDeviceKey(cred.user);
+  } catch {
+    // The password is changed but this browser's new session did not start: never show the rotated-away key again.
+    saveDeviceKey(null);
+  }
+  void notifyPasswordChanged(email ?? a.currentUser?.email ?? '', locale);
+  return { ok: true };
 }
 
 /**
