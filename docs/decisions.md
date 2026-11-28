@@ -3209,3 +3209,12 @@ Ruling (interim, until Q12-B): inside a served area (within 8 km of an active Me
   per mailbox and applies on the signed-in path too, and a signed-in applicant's email goes to the account's verified address
   when there is one; (3) WhatsApp only on the signed-in path (the phone is OTP-proved), reference only. Signed-out
   applications get email only.
+
+## 2026-11-29 — My Garage v3: implementation notes (builder A; design `docs/superpowers/specs/2026-11-29-my-garage-design.md`)
+
+- **Catalogue by segment, one row per (segment, code)**: the research table's `vehicle_types` arrays expand to rows (`packages/db/seed/garage-parts.json`, loaded by `pnpm db:seed:garage-parts`, add-only so admin edits survive; `--update` refreshes rows no admin edited). Segment comes from vehicle type, fuel and a new `vehicles.body_style` (2W only: motorcycle or scooter; null = motorcycle). Electric 3-wheelers use the 3W catalogue. 3W uses the severe-use intervals by default; no other severe flag yet (PENDING: per-vehicle severe toggle).
+- **Per-model overrides are not built** (e.g. Royal Enfield oil 10,000 km / 12 months): listed as left; the catalogue is per segment only.
+- **Service interval** for the servicing score and the service reminder comes from the segment's `engine_oil` row (km and months, times the severe factor for 3W), else a fallback in code (`SERVICE_INTERVAL_FALLBACK`); admin edits the oil row.
+- **Odometer guard** (security review 2026-11-29): flagged, voided and unconfirmed-suspect readings never count; suspect = jump above max(5,000 km, 3 x the 30-day pace) over the last trusted reading before the request; one workshop reading per request; inspections only while the job is open. Constants in `packages/shared/src/garage/codes.ts`.
+- **Reminders** use the notice system for in-app and push; email, WhatsApp and SMS templates are not built (Q-GAR-2). Dedupe by step; weekly cap one per vehicle except a paper on or after expiry day.
+- **AI features** (design Phase C) are not part of this change.

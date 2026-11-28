@@ -1717,3 +1717,8 @@ viewer, tag, teaser, messages, thread, network, discover). No product code chang
 ## 2026-11-29 (later) - DC batch merged with main, skills run (builder, branch worktree-agent-a305ffbf411c6c011, NOT merged to main)
 
 - Merged main (sessions 0117 idx 112, pincode 0116 idx 111); migration 0118 is journal idx 113, snapshot regenerated on the merged schema. Public rider application answers `{status:'received'}` for new and repeat (byte-identical, test in apps/api). a11y review fixes (revoke, retry/send-back, shop-mode confirm panels), state-audit row DLV-ADMIN-PANELS, checklist regenerated (6701 items). Two web test failures after the merge belong to main (devices card namespace, ustaad clamped-body).
+
+## 2026-11-29 — My Garage v3, builder A (data + API), branch `worktree-agent-a3248bc1afaa2d1e4`, NOT merged
+
+- Built: shared rules + DTOs + events (`packages/shared/src/garage`), migration **0123_my_garage** (journal idx 118; apply before deploying; renumber if another branch took 0123), parts catalogue seed (`pnpm db:seed:garage-parts`), repos (read model, papers, part checks, workshop inspection, odometer log with guards, flags, reminder prefs/state, daily sweep), API `/v1/me/garage/*` + `POST /v1/workshop/requests/{code}/inspection`, permission `vehicle_inspection:write`, worker sweep every 10 minutes from 09:00 IST, notice kinds `garage.*` (en + hi), docs in specs 01, 06, 10, 12, 13, 14, decisions, questions (Q-GAR-1 to 5), runbook demo.md.
+- Not done: AI features; email/WhatsApp reminder templates; per-model overrides; admin screens (catalogue, lead days, flags, odometer void/confirm); owner delete of a typo reading; web UI (builder B).
