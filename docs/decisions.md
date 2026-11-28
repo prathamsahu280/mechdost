@@ -3195,3 +3195,9 @@ Ruling (interim, until Q12-B): inside a served area (within 8 km of an active Me
   claimed when the person opens the status page; (4) one extra limit, 3 applications a day per email address, so the
   form cannot be used to flood a stranger's inbox; (5) the reference message is queued only for a new application.
   WhatsApp stays switched off until the founder approves the template with Meta (`delivery.agent_application`).
+- **Security review fixes, 2026-11-29 (same day, migration 0122):** (1) claims by phone take only open applications up to
+  90 days old that no account ever owned (`applicant_claimed_at` survives an account deletion), because phone numbers are
+  recycled; (2) the email carries no typed text (fixed text, the reference, a fixed link), the per-address limit uses one key
+  per mailbox and applies on the signed-in path too, and a signed-in applicant's email goes to the account's verified address
+  when there is one; (3) WhatsApp only on the signed-in path (the phone is OTP-proved), reference only. Signed-out
+  applications get email only.

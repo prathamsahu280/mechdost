@@ -655,6 +655,11 @@ export const partnerApplications = pgTable(
     convertedWorkshopId: uuid(),
     /** Delivery-agent applications: the signed-in account that applied (its OTP-proven phone equals `phone`; Q-DC-2). Null when applied signed out. */
     applicantUserId: uuid().references(() => users.id, { onDelete: 'set null' }),
+    /**
+     * When an account first owned this application (signed-in submit, or a claim by phone). Stays when the account is
+     * deleted (the FK clears `applicant_user_id`), so a recycled number never re-claims it (review 2026-11-29).
+     */
+    applicantClaimedAt: ts(),
     reviewedBy: uuid().references(() => users.id, { onDelete: 'set null' }),
     reviewNote: text(),
     consentAt: ts().notNull(),
@@ -699,6 +704,11 @@ export const partnerApplications = pgTable(
     check(
       'partner_applications_details_for_others',
       sql`${t.kind} in ('seller','delivery_agent') or ${t.details} is not null`,
+    ),
+    // An owned application always has its claim time (the time stays after the owner's account is deleted).
+    check(
+      'partner_applications_claimed_when_owned',
+      sql`${t.applicantUserId} is null or ${t.applicantClaimedAt} is not null`,
     ),
     index().on(t.cityId),
     index().on(t.status, t.createdAt),

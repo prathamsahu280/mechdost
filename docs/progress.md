@@ -11,6 +11,11 @@
 - For the lead at merge: apply migration 0120 BEFORE deploying (renumber if another branch took 0120: fix the journal tag and
   snapshot name); the WhatsApp template `partner_delivery_application` is NOT submitted to Meta (needs the founder's go-ahead).
   Not done: Playwright state-audit run and real-browser pass (owed to CI / lead); the web suite was run by file list only.
+- **Security review fixes (same day, migration 0122_delivery_application_claim, journal idx 116; the password fix takes 0121):**
+  claims by phone only for open applications up to 90 days old that no account ever owned (`applicant_claimed_at`, CHECK
+  with `applicant_user_id`); the email has no typed text, one key per mailbox (`canonicalEmail`) on both paths, verified
+  account email preferred when signed in; WhatsApp only signed in, reference only. Tests: db `delivery-application-claim`,
+  shared `email-canonical` + `delivery-application-templates`, api limits. Apply 0122 before deploying.
 
 ## 2026-11-29 — Change password keeps other devices unless they opt out (builder, branch `worktree-agent-a9031843c304260b0`, NOT merged)
 
