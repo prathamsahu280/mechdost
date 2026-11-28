@@ -66,7 +66,11 @@ describe('staff challenge on POST /v1/auth/password', () => {
       { identifier: a.email, password: PASSWORD, staffChallenge: one.staffChallenge },
       phoneToken(a, 'sc-01-phone-token-a-00'),
     );
-    expect(await done.json()).toEqual({ status: 'signed_in', customToken: 'ct:sc-01:{"staff_2fa":true}' });
+    expect(await done.json()).toEqual({
+      status: 'signed_in',
+      customToken: 'ct:sc-01:{"staff_2fa":true}',
+      resumeKey: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/) as string,
+    });
   });
 
   it('a replay of the challenge is refused (a fresh phone code does not help)', async () => {

@@ -60,9 +60,11 @@ describe('where the key is kept and dropped (source guards)', () => {
   it('every sign-out and every "your session ended" clears it', () => {
     expect(src('lib/auth/sign-out.ts')).toMatch(/forgetDeviceKey\(\)/);
   });
-  it('a custom-token sign-in saves the key from the token claim, or clears it when there is none', () => {
+  it('the secret comes from response bodies only, never from a token claim (security review 2026-11-29)', () => {
     const client = src('lib/auth/firebase-client.ts');
-    expect(client).toContain('SESSION_CLAIM');
+    expect(client).not.toContain('SESSION_CLAIM');
+    expect(client).not.toContain('getIdTokenResult');
+    expect(client).toMatch(/rememberDeviceKey\(body\.resumeKey\)/);
     expect(client).toMatch(/saveDeviceKey\(/);
   });
   it('a missing Firebase user with a saved key tries the resume before the site session is ended', () => {

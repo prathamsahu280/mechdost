@@ -42,7 +42,9 @@ export const PASSWORD_WRONG_RATE: RateRule = {
   failClosed: true,
 };
 
-const Result = z.object({ status: z.literal('changed'), customToken: z.string() }).openapi('PasswordChanged');
+const Result = z
+  .object({ status: z.literal('changed'), customToken: z.string(), resumeKey: z.string().optional() })
+  .openapi('PasswordChanged');
 
 const route = createRoute({
   method: 'post',
@@ -106,6 +108,16 @@ export function passwordRoutes(deps: AppDeps, cache: SessionCache) {
     await closed(() => deps.rateLimiter.reset(PASSWORD_WRONG_RATE, user.id));
     await closed(() => enforceRate(c, deps.rateLimiter, PASSWORD_CHANGE_RATE, user.id));
 
+    // Firebase's boundary BEFORE the change (security review 2026-11-29): only device rows that were still valid sessions
+    // then may survive. Unknown (account gone or disabled) fails closed: nothing is changed.
+    let prevValidAfter: Date | null;
+    try {
+      prevValidAfter = await passwordAuth.validAfterOf(user.firebaseUid);
+    } catch (err) {
+      log('error', 'password_change_boundary_failed', safeError(err));
+      throw unavailable();
+    }
+    if (!prevValidAfter) throw unavailable();
     let validAfter: Date;
     try {
       validAfter = await passwordAuth.changePassword(user.firebaseUid, body.newPassword);
@@ -116,15 +128,20 @@ export function passwordRoutes(deps: AppDeps, cache: SessionCache) {
     cache.invalidateUser(user.id);
 
     let claims: Record<string, string> | undefined;
+    let resumeKey: string | undefined;
     try {
       await recordPasswordChange(deps.db, {
         userId: user.id,
         currentSessionId: sessionId,
         validAfter,
+        prevValidAfter,
         signOutOthers: body.signOutOthers,
       });
-      const key = sessionId ? await rotateSessionKey(deps.db, { sessionId, userId: user.id }) : null;
-      if (key) claims = { [SESSION_CLAIM]: key };
+      const next = sessionId ? await rotateSessionKey(deps.db, { sessionId, userId: user.id }) : null;
+      if (next) {
+        claims = { [SESSION_CLAIM]: next.publicId };
+        resumeKey = next.resumeKey;
+      }
     } catch (err) {
       log('error', 'password_change_record_failed', safeError(err));
     }
@@ -136,6 +153,6 @@ export function passwordRoutes(deps: AppDeps, cache: SessionCache) {
       throw unavailable();
     }
     c.header('Cache-Control', 'private, no-store');
-    return c.json({ status: 'changed' as const, customToken }, 200);
+    return c.json({ status: 'changed' as const, customToken, ...(resumeKey ? { resumeKey } : {}) }, 200);
   });
 }

@@ -3141,6 +3141,14 @@ not the very correct city"). Decided and built (spec 01 "Devices", spec 13, spec
 - **Privacy notice** gains the "Where you are signed in" section (notice dated 28 November 2026).
 - The legacy `sessions` table (identity.ts, never used) is left as it is (PENDING).
 
+## 2026-11-29 — Password change / resume: two security-review fixes (migration 0121)
+
+Appended to the entry "Change password keeps other devices signed in unless the person opts out" after the lead's review.
+
+- **Stamp only sessions that were still valid in Firebase** (HIGH, session resurrection): the boundary is read before the change; only rows made or rotated at or after it, or stamped with it, or the caller's own row, are stamped; every other live row is ended `password_changed`. Role removal ends device rows in its own transaction and fails closed (no silent catch). Second precision documented (a sub-second window).
+- **The resume secret never travels in a token** (MEDIUM): claim `mds` = public session id (`public_id`); secret = body-only, hashed at rest, rotated. Legacy rows (no public id) keep working by the old fallback until they end, can never resume, and upgrade on their next password change (safe option: no forced sign-out of everyone). API answers `resumeKey` on `/auth/password`, `/me/password`, `/auth/resume`.
+- Rate limits unchanged; no new dependency, colour, font or radius.
+
 ## 2026-11-29 — Change password keeps other devices signed in unless the person opts out (founder 02:00 IST; migration 0119)
 
 Founder: "a password change shouldn't end a sign in unless they opt: sign out of other devices during the password change".

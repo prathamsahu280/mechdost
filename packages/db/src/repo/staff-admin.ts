@@ -5,6 +5,7 @@ import { auditLog, cities, roles, userRoles, users } from '../schema';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from './errors';
 import { recordServerEvent } from './events';
 import { insertUserRole, loadGrants } from './rbac';
+import { revokeAllUserSessions } from './user-sessions';
 import type { Tx } from './orders';
 
 /**
@@ -278,6 +279,9 @@ export async function revokeStaffRole(
         cityScoped: grant.cityId !== null,
       },
     });
+    // Fails closed (security review 2026-11-29): the device rows end in the same transaction as the role, so a failure here
+    // undoes the removal and the request errors, instead of leaving a live row that a later password change could stamp.
+    await revokeAllUserSessions(tx, grant.userId, 'staff_role_removed');
     return { targetUserId: grant.userId, targetFirebaseUid: grant.firebaseUid, role: grant.role };
   });
 }

@@ -181,3 +181,29 @@ client `updatePassword`?
   this device signed in without a key; logged, never shown as an error.
 - Stolen-key window: the key is as sensitive as a refresh token; mitigations are rotation, replay detection, the 30-day idle limit,
   the stamp equality, and the device list.
+
+### 7.4 Security review fixes (2026-11-29, migration 0121)
+
+The lead's review of the first build found two issues; both are fixed.
+
+1. **HIGH, session resurrection.** The first build stamped every live row with the new boundary. A row can be live in our table
+   while Firebase already ended it (a forgot-password reset whose notice hook never ran, a role removal whose row revoke failed,
+   any Firebase-side revoke we missed), and a later "keep my devices" change would have let that old device (an attacker's)
+   resume. Fix: `POST /v1/me/password` reads Firebase's `tokensValidAfterTime` **before** the change (`validAfterOf`, fail
+   closed when unknown) and `recordPasswordChange` stamps only rows that were still valid Firebase sessions then: `created_at`
+   or `rotated_at` at or after that boundary, or stamped with that very boundary (kept through the previous change). Every other
+   live row is ended `password_changed`. The caller's own row is always stamped (its token was just verified with revocation
+   checked). Firebase keeps whole seconds, so the boundary is compared as given; a row made in the same second as the boundary
+   but before it counts as valid (a window under one second). Also: role removal now ends the device rows **inside the role
+   removal's transaction** (`revokeStaffRole`), so a failure undoes the removal and the request errors; the old best-effort catch
+   is gone (the Firebase revoke stays best effort, logged).
+2. **MEDIUM, the resume credential travelled in ID tokens.** The claim `mds` was the raw key, so every ID token (sent on every
+   API call) carried a credential that could mint a session. Split: the claim is a **public session id** (`user_sessions.public_id`,
+   128-bit random, not a credential); the **resume secret** (256-bit) is returned only in response bodies (`resumeKey` of
+   `/auth/password`, `/me/password`, `/auth/resume`), stored in the browser only, stored on the server only as a hash
+   (`key_hash`), rotated on every resume or change, and never put in a claim or a log. The middleware finds the row by public id
+   (user match and live still checked). **Legacy rows** (made before migration 0121, `public_id` null) keep working through the
+   fallback `public_id IS NULL AND key_hash = hash(claim)` until those sign-ins end (the safe option: forcing them out would sign
+   everyone out); because their key has travelled in tokens they **can never resume** (`kind: 'legacy'`, any stamp cleared by the
+   migration); the next password change on such a device upgrades its row (public id + secret) and signs it in again. A new row's
+   resume secret presented as a claim finds nothing (tested).

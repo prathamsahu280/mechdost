@@ -25,6 +25,10 @@ let n = 0;
 const device = { deviceKind: 'mobile', browser: 'chrome', os: 'android' } as const;
 const rashtra = { countryCode: 'IN', region: 'Chhattisgarh', city: 'Raipur' };
 
+/** The resume secret of a new sign-in (the row's key_hash is its hash; the token claim is the separate public id). */
+const startKey = async (...a: Parameters<typeof startUserSession>) =>
+  (await startUserSession(...a)).resumeKey;
+
 async function freshUser(): Promise<string> {
   n += 1;
   const [u] = await db
@@ -49,7 +53,7 @@ beforeAll(async () => {
 describe('user_sessions (migration 0117)', () => {
   it('stores only the hash of the key, never the key, an address or the raw user agent', async () => {
     const u = await freshUser();
-    const key = await startUserSession(t(), { userId: u, device, place: rashtra });
+    const key = await startKey(t(), { userId: u, device, place: rashtra });
     expect(key.length).toBeGreaterThanOrEqual(43); // 256 bits, base64url
     const r = await row(key);
     expect(r.keyHash).toBe(hashSessionKey(key));
@@ -82,7 +86,7 @@ describe('user_sessions (migration 0117)', () => {
 
   it('bumps version and updated_at on every update (trigger)', async () => {
     const u = await freshUser();
-    const key = await startUserSession(t(), { userId: u, device, place: null });
+    const key = await startKey(t(), { userId: u, device, place: null });
     const before = await row(key);
     await db.update(s.userSessions).set({ region: 'X' }).where(eq(s.userSessions.id, before.id));
     const after = await row(key);
@@ -91,11 +95,13 @@ describe('user_sessions (migration 0117)', () => {
 
   it('looks a session up by key and tells revoked from live from unknown', async () => {
     const u = await freshUser();
-    const key = await startUserSession(t(), { userId: u, device, place: null });
-    expect(await sessionStateByKey(t(), key)).toMatchObject({ userId: u, revoked: false });
+    const { publicId, resumeKey } = await startUserSession(t(), { userId: u, device, place: null });
+    expect(await sessionStateByKey(t(), publicId)).toMatchObject({ userId: u, revoked: false });
+    // The resume secret is not a session id: presenting it as the claim finds nothing (finding 2, 2026-11-29).
+    expect(await sessionStateByKey(t(), resumeKey)).toBeNull();
     expect(await sessionStateByKey(t(), 'nope-nope-nope-nope-nope-nope-nope-nope')).toBeNull();
     await revokeAllUserSessions(t(), u, 'self_all');
-    expect(await sessionStateByKey(t(), key)).toMatchObject({ revoked: true });
+    expect(await sessionStateByKey(t(), publicId)).toMatchObject({ revoked: true });
   });
 });
 
@@ -103,13 +109,13 @@ describe('listing', () => {
   it('lists only the caller’s live sign-ins, newest activity first, flags the current one, hides the hash', async () => {
     const a = await freshUser();
     const b = await freshUser();
-    const k1 = await startUserSession(t(), { userId: a, device, place: rashtra });
-    const k2 = await startUserSession(t(), {
+    const k1 = await startKey(t(), { userId: a, device, place: rashtra });
+    const k2 = await startKey(t(), {
       userId: a,
       device: { deviceKind: 'desktop', browser: 'edge', os: 'windows' },
       place: null,
     });
-    await startUserSession(t(), { userId: b, device, place: null });
+    await startKey(t(), { userId: b, device, place: null });
     const r1 = await row(k1);
     const r2 = await row(k2);
     await db
@@ -136,12 +142,12 @@ describe('listing', () => {
       .insert(s.cities)
       .values({ stateId, code: 'ZZA', slug: 'zeta-town', name: 'Zeta Town', nameHi: 'ज़ेटा नगर' })
       .onConflictDoNothing();
-    await startUserSession(t(), {
+    await startKey(t(), {
       userId: u,
       device,
       place: { countryCode: 'IN', region: 'Delhi', city: 'zeta town' },
     });
-    await startUserSession(t(), {
+    await startKey(t(), {
       userId: u,
       device,
       place: { countryCode: 'IN', region: 'Delhi', city: 'Nowhereville' },
@@ -150,8 +156,7 @@ describe('listing', () => {
     const byCity = new Map(list.map((d) => [d.place?.city, d.place?.cityHi]));
     expect(byCity.get('zeta town')).toBe('ज़ेटा नगर');
     expect(byCity.get('Nowhereville')).toBeNull();
-    for (let i = 0; i < DEVICE_LIST_CAP + 3; i += 1)
-      await startUserSession(t(), { userId: u, device, place: null });
+    for (let i = 0; i < DEVICE_LIST_CAP + 3; i += 1) await startKey(t(), { userId: u, device, place: null });
     expect((await listUserSessions(t(), u, null)).length).toBe(DEVICE_LIST_CAP);
   });
 });
@@ -159,8 +164,8 @@ describe('listing', () => {
 describe('ending sessions', () => {
   it('ends another device, audits it, and the row leaves the list', async () => {
     const u = await freshUser();
-    const cur = await row(await startUserSession(t(), { userId: u, device, place: null }));
-    const other = await row(await startUserSession(t(), { userId: u, device, place: null }));
+    const cur = await row(await startKey(t(), { userId: u, device, place: null }));
+    const other = await row(await startKey(t(), { userId: u, device, place: null }));
     await revokeUserSession(t(), { userId: u, sessionId: other.id, currentSessionId: cur.id });
     const after = await db.select().from(s.userSessions).where(eq(s.userSessions.id, other.id));
     expect(after[0]).toMatchObject({ revokedReason: 'self_device' });
@@ -177,8 +182,8 @@ describe('ending sessions', () => {
   it('answers 404 for someone else’s row and for an unknown or already-ended id; the other row stays live', async () => {
     const a = await freshUser();
     const b = await freshUser();
-    const curA = await row(await startUserSession(t(), { userId: a, device, place: null }));
-    const rowB = await row(await startUserSession(t(), { userId: b, device, place: null }));
+    const curA = await row(await startKey(t(), { userId: a, device, place: null }));
+    const rowB = await row(await startKey(t(), { userId: b, device, place: null }));
     await expect(
       revokeUserSession(t(), { userId: a, sessionId: rowB.id, currentSessionId: curA.id }),
     ).rejects.toBeInstanceOf(NotFoundError);
@@ -194,7 +199,7 @@ describe('ending sessions', () => {
 
   it('refuses to end the current device through this path', async () => {
     const u = await freshUser();
-    const cur = await row(await startUserSession(t(), { userId: u, device, place: null }));
+    const cur = await row(await startKey(t(), { userId: u, device, place: null }));
     await expect(
       revokeUserSession(t(), { userId: u, sessionId: cur.id, currentSessionId: cur.id }),
     ).rejects.toBeInstanceOf(CurrentDeviceError);
@@ -202,8 +207,8 @@ describe('ending sessions', () => {
 
   it('two ends of the same row race to one winner (conditional update on state)', async () => {
     const u = await freshUser();
-    const cur = await row(await startUserSession(t(), { userId: u, device, place: null }));
-    const other = await row(await startUserSession(t(), { userId: u, device, place: null }));
+    const cur = await row(await startKey(t(), { userId: u, device, place: null }));
+    const other = await row(await startKey(t(), { userId: u, device, place: null }));
     const results = await Promise.allSettled([
       revokeUserSession(t(), { userId: u, sessionId: other.id, currentSessionId: cur.id }),
       revokeUserSession(t(), { userId: u, sessionId: other.id, currentSessionId: cur.id }),
@@ -215,9 +220,9 @@ describe('ending sessions', () => {
 
   it('ends every other device (all of them when the caller has no row), counts and audits once', async () => {
     const u = await freshUser();
-    const cur = await row(await startUserSession(t(), { userId: u, device, place: null }));
-    await startUserSession(t(), { userId: u, device, place: null });
-    await startUserSession(t(), { userId: u, device, place: null });
+    const cur = await row(await startKey(t(), { userId: u, device, place: null }));
+    await startKey(t(), { userId: u, device, place: null });
+    await startKey(t(), { userId: u, device, place: null });
     expect(await revokeOtherUserSessions(t(), { userId: u, currentSessionId: cur.id })).toBe(2);
     expect((await listUserSessions(t(), u, cur.id)).map((d) => d.id)).toEqual([cur.id]);
     expect(await revokeOtherUserSessions(t(), { userId: u, currentSessionId: cur.id })).toBe(0);
@@ -234,18 +239,18 @@ describe('ending sessions', () => {
   it('never touches another person’s rows', async () => {
     const a = await freshUser();
     const b = await freshUser();
-    await startUserSession(t(), { userId: a, device, place: null });
+    await startKey(t(), { userId: a, device, place: null });
     const kb = await startUserSession(t(), { userId: b, device, place: null });
     await revokeOtherUserSessions(t(), { userId: a, currentSessionId: null });
     await revokeAllUserSessions(t(), a, 'self_all');
-    expect(await sessionStateByKey(t(), kb)).toMatchObject({ revoked: false });
+    expect(await sessionStateByKey(t(), kb.publicId)).toMatchObject({ revoked: false });
   });
 
   it('revokeAllUserSessions records the reason; the current-device sign-out is idempotent', async () => {
     const u = await freshUser();
-    const k = await startUserSession(t(), { userId: u, device, place: null });
+    const k = await startKey(t(), { userId: u, device, place: null });
     const r = await row(k);
-    await startUserSession(t(), { userId: u, device, place: null });
+    await startKey(t(), { userId: u, device, place: null });
     expect(await revokeCurrentUserSession(t(), { userId: u, sessionId: r.id })).toBe(true);
     expect(await revokeCurrentUserSession(t(), { userId: u, sessionId: r.id })).toBe(false);
     expect(await revokeAllUserSessions(t(), u, 'staff_role_removed')).toBe(1);
@@ -260,7 +265,7 @@ describe('ending sessions', () => {
 describe('last active', () => {
   it('refreshes at most once an hour, and never on a revoked row', async () => {
     const u = await freshUser();
-    const r = await row(await startUserSession(t(), { userId: u, device, place: null }));
+    const r = await row(await startKey(t(), { userId: u, device, place: null }));
     expect(await touchSessionActive(t(), r.id)).toBe(false); // just created
     await db
       .update(s.userSessions)

@@ -55,7 +55,12 @@ const Body = z
 
 const Result = z
   .union([
-    z.object({ status: z.literal('signed_in'), customToken: z.string() }),
+    z.object({
+      status: z.literal('signed_in'),
+      customToken: z.string(),
+      /** The device's resume secret (response body only, never a token claim; security review 2026-11-29). */
+      resumeKey: z.string().optional(),
+    }),
     z.object({ status: z.literal('staff_code'), phone: z.string(), staffChallenge: z.string().optional() }),
   ])
   .openapi('PasswordSignInResult');
@@ -235,18 +240,18 @@ export function authRoutes(deps: AppDeps) {
       await recordStaffSignIn(deps.db, account.userId);
     }
 
-    // Device list (decision 2026-11-28): this sign-in becomes a row, and its raw key travels in the token claim `mds`
+    // Device list (decision 2026-11-28): this sign-in becomes a row; its public session id travels in the token claim `mds` and its separate resume secret only in the response body (security review 2026-11-29)
     // (the staff phone-code step comes through here too). The place is looked up from the proxy-derived client address
     // in memory and only its names are kept; the address and User-Agent are not stored. Best effort: if the row cannot
     // be written the person still signs in, as an "earlier sign-in" without a row.
-    let sessionKey: string | null = null;
+    let session: { publicId: string; resumeKey: string } | null = null;
     try {
-      sessionKey = await startUserSession(deps.db, {
+      session = await startUserSession(deps.db, {
         userId: account.userId,
         device: parseUserAgent(c.req.header('user-agent')),
         place: deps.geoip?.lookup(ip) ?? null,
       });
-      claims = { ...claims, [SESSION_CLAIM]: sessionKey };
+      claims = { ...claims, [SESSION_CLAIM]: session.publicId };
     } catch (err) {
       log('error', 'session_row_failed', safeError(err));
     }
@@ -256,7 +261,7 @@ export function authRoutes(deps: AppDeps) {
       customToken = await passwordAuth.customToken(account.firebaseUid, claims);
     } catch (err) {
       log('error', 'custom_token_failed', safeError(err));
-      if (sessionKey) await discardUnissuedSession(deps.db, sessionKey).catch(() => undefined);
+      if (session) await discardUnissuedSession(deps.db, session.publicId).catch(() => undefined);
       throw unavailable();
     }
     // Catch-up for the "password changed" notice (decision 2026-11-24): the page call can be blocked or never made,
@@ -278,6 +283,10 @@ export function authRoutes(deps: AppDeps) {
           log('error', 'password_changed_catchup_failed', safeError(err));
         });
     }
-    return c.json({ status: 'signed_in' as const, customToken }, 200);
+    c.header('Cache-Control', 'private, no-store');
+    return c.json(
+      { status: 'signed_in' as const, customToken, ...(session ? { resumeKey: session.resumeKey } : {}) },
+      200,
+    );
   });
 }
