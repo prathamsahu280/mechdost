@@ -61,6 +61,7 @@ export default tseslint.config(
       '**/src/seed-demo.ts',
       '**/src/seed-pincodes.ts',
       '**/src/seed-ustaad-starter.ts',
+      '**/src/seed-garage-parts.ts',
       '**/src/grant-role.ts',
       '**/scripts/**',
     ],

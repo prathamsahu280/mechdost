@@ -118,6 +118,8 @@ export const ServiceLogDto = z.object({
   date: IsoDate,
   km: z.number().int().nullable(),
   title: z.string(),
+  /** Hindi title of a MechDost job (from the service menu); null for owner entries (their own words). */
+  titleHi: z.string().nullable(),
   items: z.array(ServiceLogItemDto),
   labourPaise: Paise.nullable(),
   partsPaise: Paise.nullable(),

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   daysBetween,
+  garageSegment,
+  servicingCompliance,
   garageReminders,
   healthScore,
   kmPerMonth,
@@ -27,6 +29,53 @@ const spec = (over: Partial<PartSpec> = {}): PartSpec => ({
   warnValue: null,
   safetyCritical: false,
   ...over,
+});
+
+describe('servicingCompliance', () => {
+  const interval = { km: 4000, months: 6 };
+  it('counts a service done within the interval plus grace as on time', () => {
+    const r = servicingCompliance(
+      [
+        { on: '2025-11-01', km: 10000 },
+        { on: '2026-04-20', km: 13500 },
+      ],
+      interval,
+      '2026-11-29',
+    );
+    // Due 2026-05-01 (fell due inside the window), next done 2026-04-20: on time. The 2026-04-20 one falls due 2026-10-20, no next, grace ended 2026-11-19: late.
+    expect(r).toEqual({ due: 2, onTime: 1 });
+  });
+  it('a late next service is due but not on time', () => {
+    const r = servicingCompliance(
+      [
+        { on: '2025-10-01', km: null },
+        { on: '2026-06-01', km: null },
+      ],
+      interval,
+      '2026-11-29',
+    );
+    expect(r.onTime).toBe(0);
+    expect(r.due).toBeGreaterThanOrEqual(1);
+  });
+  it('ignores a service still inside its grace period and anything that fell due before the window', () => {
+    expect(servicingCompliance([{ on: '2026-05-25', km: null }], interval, '2026-12-10')).toEqual({
+      due: 0,
+      onTime: 0,
+    });
+    expect(servicingCompliance([{ on: '2024-01-01', km: null }], interval, '2026-11-29').due).toBe(1);
+    expect(servicingCompliance([], interval, '2026-11-29')).toEqual({ due: 0, onTime: 0 });
+  });
+});
+
+describe('garageSegment', () => {
+  it('maps type, fuel and body style to a catalogue segment', () => {
+    expect(garageSegment('2W', 'petrol', null)).toBe('2w_motorcycle');
+    expect(garageSegment('2W', 'petrol', 'scooter')).toBe('2w_scooter');
+    expect(garageSegment('2W', 'electric', 'scooter')).toBe('ev_2w');
+    expect(garageSegment('4W', 'diesel', null)).toBe('car');
+    expect(garageSegment('4W', 'electric', null)).toBe('ev_4w');
+    expect(garageSegment('3W', 'cng_lpg', null)).toBe('3w');
+  });
 });
 
 describe('daysBetween', () => {

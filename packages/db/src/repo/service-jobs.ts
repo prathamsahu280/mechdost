@@ -14,7 +14,9 @@ import {
   workshops,
 } from '../schema';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from './errors';
+import { istDateString } from '@mechdost/shared/time';
 import { recordServerEvent } from './events';
+import { syncWorkshopOdometer } from './garage-write';
 import type { Tx } from './orders';
 import { currentLabourPromiseDays } from './labour-promise';
 import { queueServiceWhatsApp } from './service-notifications';
@@ -265,6 +267,14 @@ export async function receiveInTx(
     actor,
     patch: { odometerKm: input.odometerKm, receivedAt: new Date(), ...extra.patch },
     payload: { odometerKm: input.odometerKm, ...extra.payload },
+  });
+  // My Garage (design 2026-11-29): the workshop reading joins the vehicle's odometer log and moves it up, never down.
+  await syncWorkshopOdometer(tx, {
+    vehicleId: r.vehicleId,
+    km: input.odometerKm,
+    requestId: r.id,
+    userId: actor.userId,
+    today: istDateString(new Date()),
   });
   if (r.serviceMode === 'home')
     await recordServerEvent(tx, 'home_visit_arrived', {

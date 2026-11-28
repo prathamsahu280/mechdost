@@ -18,10 +18,13 @@ import {
   SCORE_SAFETY_CAP,
   SCORE_SAFETY_CAP_LIFE_PCT,
   SCORE_WEIGHTS,
+  SERVICE_ON_TIME_DAYS,
+  SERVICE_ON_TIME_KM,
   SERVICE_REMINDER_DAYS,
   SERVICE_REMINDER_KM,
   STALE_DAYS,
   type ConditionBucket,
+  type GarageSegment,
   type MeasureUnit,
   type PaperKind,
   type PaperStatus,
@@ -332,6 +335,38 @@ export function kmPerMonth(readings: readonly { km: number; readOn: string }[]):
   return Math.round(km / (days / DAYS_PER_MONTH));
 }
 
+/**
+ * Servicing score input: of the services that fell due in the last 12 months, how many were done on time (within
+ * the grace window of the interval; earlier is fine). A service that fell due and was never followed up counts as
+ * late once its grace has passed, however long ago it fell due; one still inside its grace is not counted yet.
+ */
+export function servicingCompliance(
+  services: readonly { on: string; km: number | null }[],
+  interval: { km: number; months: number },
+  today: string,
+): { due: number; onTime: number } {
+  const sorted = [...services].sort((a, b) => (a.on < b.on ? -1 : a.on > b.on ? 1 : 0));
+  const windowStart = addDays(today, -365);
+  let due = 0;
+  let onTime = 0;
+  sorted.forEach((prev, i) => {
+    const next = sorted[i + 1];
+    const dueDate = addMonths(prev.on, interval.months);
+    if (dueDate > today) return;
+    const graceEnd = addDays(dueDate, SERVICE_ON_TIME_DAYS);
+    if (next === undefined) {
+      if (graceEnd < today) due += 1;
+      return;
+    }
+    if (dueDate < windowStart) return;
+    due += 1;
+    const dueKm = prev.km === null ? null : prev.km + interval.km;
+    if (next.on <= graceEnd || (dueKm !== null && next.km !== null && next.km <= dueKm + SERVICE_ON_TIME_KM))
+      onTime += 1;
+  });
+  return { due, onTime };
+}
+
 export interface NextServiceInput {
   lastServiceKm: number | null;
   lastServiceOn: string | null;
@@ -471,3 +506,30 @@ export function garageReminders(i: GarageRemindersInput): ReminderItem[] {
   }
   return out;
 }
+
+// ── Catalogue segment ────────────────────────────────────────────────────────────────────────────────────────────
+
+/** Which parts catalogue a vehicle uses: electric first, then 3-wheeler, car, and scooter or motorcycle. */
+export function garageSegment(
+  type: '2W' | '3W' | '4W',
+  fuel: string,
+  bodyStyle: 'motorcycle' | 'scooter' | null,
+): GarageSegment {
+  if (fuel === 'electric') {
+    if (type === '4W') return 'ev_4w';
+    return type === '2W' ? 'ev_2w' : '3w';
+  }
+  if (type === '3W') return '3w';
+  if (type === '4W') return 'car';
+  return bodyStyle === 'scooter' ? '2w_scooter' : '2w_motorcycle';
+}
+
+/** Service interval fallback (km, months) when the catalogue has no engine-oil row for the segment. */
+export const SERVICE_INTERVAL_FALLBACK: Record<GarageSegment, { km: number; months: number }> = {
+  '2w_motorcycle': { km: 4000, months: 6 },
+  '2w_scooter': { km: 4000, months: 6 },
+  car: { km: 10000, months: 12 },
+  '3w': { km: 3000, months: 3 },
+  ev_2w: { km: 6000, months: 12 },
+  ev_4w: { km: 10000, months: 12 },
+};

@@ -1,0 +1,126 @@
+/**
+ * Seeds the My Garage parts catalogue from `seed/garage-parts.json` (the table of
+ * `docs/research/my-garage-parts-health.md` § 8; values are replaced by editing that file, never in code). One JSON
+ * row lists several vehicle types; it expands to one `garage_parts` row per (segment, code). Add-only by default:
+ * existing rows stay as they are, so admin edits survive. With `update`, rows no admin has touched (`updated_by` is
+ * null) are refreshed from the file.
+ */
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { and, isNull, sql } from 'drizzle-orm';
+import {
+  GARAGE_SEGMENTS,
+  MEASURE_UNITS,
+  PART_CONFIDENCE,
+  type GarageSegment,
+  type MeasureUnit,
+  type PartConfidence,
+} from '@mechdost/shared/garage';
+import { garageParts } from './schema';
+import type { Tx } from './repo/orders';
+
+export interface GaragePartSeedRow {
+  vehicle_types: GarageSegment[];
+  code: string;
+  en: string;
+  hi: string;
+  km: number | null;
+  months: number | null;
+  severe_factor: number;
+  unit: MeasureUnit;
+  new: number | null;
+  limit: number | null;
+  warn: number | null;
+  safety_critical: boolean;
+  confidence: PartConfidence;
+  src: string;
+}
+
+export function loadGaragePartsSeed(): GaragePartSeedRow[] {
+  const path = fileURLToPath(new URL('../seed/garage-parts.json', import.meta.url));
+  return JSON.parse(readFileSync(path, 'utf8')) as GaragePartSeedRow[];
+}
+
+const x100 = (v: number | null): number | null => (v === null ? null : Math.round(v * 100));
+
+/** One insert row per (segment, code); throws on an unknown segment, unit or confidence (a typo in the file). */
+export function expandGarageParts(rows: readonly GaragePartSeedRow[]): (typeof garageParts.$inferInsert)[] {
+  const seen = new Set<string>();
+  const out: (typeof garageParts.$inferInsert)[] = [];
+  rows.forEach((r, index) => {
+    if (!(MEASURE_UNITS as readonly string[]).includes(r.unit))
+      throw new Error(`Unknown unit ${r.unit} (${r.code})`);
+    if (!(PART_CONFIDENCE as readonly string[]).includes(r.confidence))
+      throw new Error(`Unknown confidence ${r.confidence} (${r.code})`);
+    for (const segment of r.vehicle_types) {
+      if (!(GARAGE_SEGMENTS as readonly string[]).includes(segment))
+        throw new Error(`Unknown segment ${segment} (${r.code})`);
+      const key = `${segment}/${r.code}`;
+      if (seen.has(key)) throw new Error(`Duplicate catalogue row ${key}`);
+      seen.add(key);
+      out.push({
+        segment,
+        code: r.code,
+        nameEn: r.en,
+        nameHi: r.hi,
+        kmInterval: r.km,
+        monthInterval: r.months,
+        severeFactorPct: Math.round(r.severe_factor * 100),
+        unit: r.unit,
+        newX100: x100(r.new),
+        limitX100: x100(r.limit),
+        warnX100: x100(r.warn),
+        safetyCritical: r.safety_critical,
+        confidence: r.confidence,
+        sourceNote: r.src,
+        sort: (index + 1) * 10,
+      });
+    }
+  });
+  return out;
+}
+
+export async function seedGarageParts(
+  db: Tx,
+  rows: readonly GaragePartSeedRow[],
+  opts: { update?: boolean } = {},
+): Promise<{ rows: number; added: number; updated: number }> {
+  const values = expandGarageParts(rows);
+  const added = await db
+    .insert(garageParts)
+    .values(values)
+    .onConflictDoNothing({ target: [garageParts.segment, garageParts.code] })
+    .returning({ id: garageParts.id });
+  let updated = 0;
+  if (opts.update) {
+    for (const v of values) {
+      const res = await db
+        .update(garageParts)
+        .set({
+          nameEn: v.nameEn,
+          nameHi: v.nameHi,
+          kmInterval: v.kmInterval ?? null,
+          monthInterval: v.monthInterval ?? null,
+          severeFactorPct: v.severeFactorPct ?? 100,
+          unit: v.unit ?? 'bucket',
+          newX100: v.newX100 ?? null,
+          limitX100: v.limitX100 ?? null,
+          warnX100: v.warnX100 ?? null,
+          safetyCritical: v.safetyCritical ?? false,
+          confidence: v.confidence ?? 'md_default',
+          sourceNote: v.sourceNote ?? null,
+          sort: v.sort ?? 100,
+        })
+        .where(
+          and(
+            sql`${garageParts.segment} = ${v.segment} and ${garageParts.code} = ${v.code}`,
+            isNull(garageParts.updatedBy),
+            sql`(${garageParts.nameEn}, ${garageParts.nameHi}, ${garageParts.kmInterval}, ${garageParts.monthInterval}, ${garageParts.severeFactorPct}, ${garageParts.unit}, ${garageParts.newX100}, ${garageParts.limitX100}, ${garageParts.warnX100}, ${garageParts.safetyCritical}, ${garageParts.confidence}, ${garageParts.sort}) is distinct from (${v.nameEn}, ${v.nameHi}, ${v.kmInterval ?? null}::int, ${v.monthInterval ?? null}::smallint, ${v.severeFactorPct ?? 100}::smallint, ${v.unit ?? 'bucket'}, ${v.newX100 ?? null}::int, ${v.limitX100 ?? null}::int, ${v.warnX100 ?? null}::int, ${v.safetyCritical ?? false}, ${v.confidence ?? 'md_default'}, ${v.sort ?? 100}::smallint)`,
+          ),
+        )
+        .returning({ id: garageParts.id });
+      updated += res.length;
+    }
+  }
+  return { rows: values.length, added: added.length, updated };
+}
