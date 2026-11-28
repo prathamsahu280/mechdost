@@ -1,6 +1,6 @@
 {
-  "id": "18ef832a-0e81-4fc5-8b77-0ea52fd69349",
-  "prevId": "208233d6-2a64-4665-a21e-0cf9cef83b53",
+  "id": "14df6d1a-78c2-41bd-8111-28cfcfb21ab2",
+  "prevId": "0ccd2d44-f9dc-4ee6-850b-7471599fe0f3",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -11689,6 +11689,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "applicant_user_id": {
+          "name": "applicant_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "reviewed_by": {
           "name": "reviewed_by",
           "type": "uuid",
@@ -11856,6 +11862,21 @@
           "method": "btree",
           "with": {}
         },
+        "partner_applications_applicant_user_id_index": {
+          "name": "partner_applications_applicant_user_id_index",
+          "columns": [
+            {
+              "expression": "applicant_user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "partner_applications_agent_open_phone": {
           "name": "partner_applications_agent_open_phone",
           "columns": [
@@ -11919,6 +11940,19 @@
           "tableTo": "users",
           "columnsFrom": [
             "owner_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "partner_applications_applicant_user_id_users_id_fk": {
+          "name": "partner_applications_applicant_user_id_users_id_fk",
+          "tableFrom": "partner_applications",
+          "tableTo": "users",
+          "columnsFrom": [
+            "applicant_user_id"
           ],
           "columnsTo": [
             "id"
@@ -22050,7 +22084,7 @@
         },
         "recommendation_rules_label_hi_script": {
           "name": "recommendation_rules_label_hi_script",
-          "value": "\"recommendation_rules\".\"label_hi\" ~ '[ऀ-ॿ]'"
+          "value": "\"recommendation_rules\".\"label_hi\" ~ '[\u0900-\u097f]'"
         },
         "recommendation_rules_priority_range": {
           "name": "recommendation_rules_priority_range",

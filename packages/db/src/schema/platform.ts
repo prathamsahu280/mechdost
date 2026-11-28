@@ -653,6 +653,8 @@ export const partnerApplications = pgTable(
     /** Who became the shop's owner from this application (linked once, at their first sign-in; review 2026-11-13). */
     ownerUserId: uuid().references(() => users.id, { onDelete: 'set null' }),
     convertedWorkshopId: uuid(),
+    /** Delivery-agent applications: the signed-in account that applied (its OTP-proven phone equals `phone`; Q-DC-2). Null when applied signed out. */
+    applicantUserId: uuid().references(() => users.id, { onDelete: 'set null' }),
     reviewedBy: uuid().references(() => users.id, { onDelete: 'set null' }),
     reviewNote: text(),
     consentAt: ts().notNull(),
@@ -706,6 +708,7 @@ export const partnerApplications = pgTable(
     index().on(t.inviteId),
     index().on(t.phone),
     index().on(t.ownerUserId),
+    index().on(t.applicantUserId),
     // DC-F1/DC-P2: one open delivery application per phone (the database guarantees it; the repo answers with the
     // existing reference). A decided application (approved or rejected) frees the number.
     uniqueIndex('partner_applications_agent_open_phone')

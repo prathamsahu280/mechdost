@@ -409,6 +409,17 @@ const DELIVERY_COMPONENTS: readonly ComponentDef[] = [
     sweep: 12,
   },
   {
+    code: 'DLV-APPLICATION',
+    page: 'Track my delivery agent application (/partners/delivery-application)',
+    component:
+      'Signed in: own applications (reference, stage, vehicle, city, dates) or an empty state with one action; signed out: sign-in prompt only (Q-DC-2)',
+    path: '/partners/delivery-application',
+    scope: 'main',
+    checks: BASE_CHECKS,
+    strategy: 'pairwise',
+    params: [...env, { name: 'auth', values: ['out', 'customer'] }],
+  },
+  {
     code: 'DLV-INVITE',
     page: 'Delivery agent invite (/partners/delivery-invite/{token})',
     component: 'Invite link that is not valid (expired, used or wrong): one sentence, no action',

@@ -1136,6 +1136,27 @@ export const EMAIL_CATALOGUE = {
       button: 'डिलीवरी एजेंट बनें',
     },
   }),
+  delivery_agent_application: def({
+    purpose: 'updates',
+    category: 'transactional',
+    audience: T.partner,
+    text: ['name', 'code'],
+    params: ['name', 'code'],
+    button: () => '/partners/delivery-application',
+    sample: { name: 'Ravi Sahu', code: 'PA-RPR-2026-7K3QWX' },
+    en: {
+      subject: 'We received your delivery agent application',
+      heading: 'Application received',
+      body: 'Hello {name},\n\nMechDost received your application to deliver with us. Your reference is {code}. Keep it safe.\n\nWe will call you on the mobile number you gave. If you sign in with that number you can follow your application any time.',
+      button: 'Track my application',
+    },
+    hi: {
+      subject: 'हमें आपका डिलीवरी एजेंट आवेदन मिल गया है',
+      heading: 'आवेदन मिल गया',
+      body: 'नमस्ते {name},\n\nMechDost को हमारे साथ डिलीवरी करने का आपका आवेदन मिल गया है। आपका संदर्भ नंबर {code} है। इसे संभालकर रखें।\n\nहम आपके दिए मोबाइल नंबर पर फ़ोन करेंगे। उसी नंबर से साइन इन करके आप कभी भी अपना आवेदन देख सकते हैं।',
+      button: 'मेरा आवेदन देखें',
+    },
+  }),
   delivery_offer: def({
     purpose: 'updates',
     category: 'transactional',

@@ -1,0 +1,3 @@
+ALTER TABLE "partner_applications" ADD COLUMN "applicant_user_id" uuid;--> statement-breakpoint
+ALTER TABLE "partner_applications" ADD CONSTRAINT "partner_applications_applicant_user_id_users_id_fk" FOREIGN KEY ("applicant_user_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "partner_applications_applicant_user_id_index" ON "partner_applications" USING btree ("applicant_user_id");

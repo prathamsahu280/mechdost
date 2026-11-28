@@ -16,6 +16,7 @@ const PHOTO_PURPOSES = ['pickup', 'delivery', 'failure', 'document'] as const;
 
 export const DELIVERY_CLIENT_EVENT_SCHEMAS = {
   delivery_apply_submitted: z.object({ vehicleType: z.enum(AGENT_VEHICLE_TYPES) }).strict(),
+  delivery_application_status_opened: z.object({ count: z.number().int().min(0).max(20) }).strict(),
   delivery_invite_opened: z.object({ signedIn: z.boolean() }).strict(),
   delivery_invite_accepted: z.object({ withToken: z.boolean() }).strict(),
   delivery_online_toggled: z.object({ online: z.boolean() }).strict(),
