@@ -495,19 +495,32 @@ notification path was queued as Q-DC-2 and is **built (2026-11-29)**, below.
 **Rider application reference (Q-DC-2, built 2026-11-29; migration 0120).** The form takes an optional email (and the page
 language). _Signed out:_ the answer stays `201 {"status":"received"}` for everyone. For a NEW application only (the
 `on conflict do nothing` insert returned a row) the same transaction queues the reference: an email to the typed address
-(template `delivery_agent_application`, en + hi, dedupe `delivery_agent_application:<id>:email`) and a WhatsApp message to
-the applicant's phone (`delivery.agent_application`, Meta name `partner_delivery_application`, params name + code;
-queued only while the channel is switched on for it, like every WhatsApp event). A repeat sends nothing, so the form
+(template `delivery_agent_application`, en + hi, dedupe `delivery_agent_application:<id>:email`; fixed text, the reference and a
+fixed link to the tracking page only, no typed name, because the address is unverified). **No WhatsApp for a signed-out
+application** (the phone is only typed). WhatsApp (`delivery.agent_application`, Meta name `partner_delivery_application`,
+param: the reference only) goes only on the signed-in path, to the account's OTP-proved phone, and only while the channel is
+switched on for it, like every WhatsApp event. A repeat sends nothing, so the form
 cannot be used to mail or message anyone; the email address is limited to 3 applications a day (`agent_apply_email`,
-fail closed) besides the per-IP and per-phone limits. The success screen says "Application received. We have sent your
+fail closed, one key per mailbox: lowercase, `+tag` removed, Gmail dots removed and googlemail folded, `canonicalEmail` in
+shared) on the public and the signed-in path alike, besides the per-IP, per-phone and per-user limits. The success screen says "Application received. We have sent your
 reference to your email." or, with no email, "We will call you on your mobile number." It never shows the reference.
 _Signed in_ with the same OTP-proven number the form posts to `POST /v1/me/delivery-agent-applications` (no phone in
 the body: the account's verified phone is used; 5 a day per user): the row gets `applicant_user_id` (new column), the
-reference is returned and shown with "Track my application". If the number already had an open application owned by
+reference is returned and shown with "Track my application". On the signed-in path the email goes to the account's VERIFIED address when it has one (a typed one is
+used only without it). If the number already had an open application owned by
 nobody it is claimed by this account and its reference returned; one owned by another account is never described
 (`code: null`). _Track my application:_ `GET /v1/me/delivery-agent-applications` (scoped by user id; first claims
-unowned applications with the account's verified phone) feeds `/partners/delivery-application` (reference, stage, vehicle,
+unowned applications with the account's verified phone, see the claim rule below) feeds `/partners/delivery-application` (reference, stage, vehicle,
 city, dates; sign-in prompt when signed out). Tests: `packages/db/test/delivery-application-reference.test.ts`,
 `apps/api/test/delivery-application-reference.test.ts` (incl. role-leak and byte-identical answers),
 `apps/web/test/delivery-application-reference.test.ts`. Fixed on the way: the old success screen did not render when
 the reference was empty.
+
+**Claim rule (security review 2026-11-29, migration 0122).** Phone numbers get recycled, so a claim by phone (status page and
+signed-in submit) takes only an application that is open (new or in review), at most `AGENT_APPLICATION_CLAIM_DAYS = 90`
+days old, and that no account ever owned. `partner_applications.applicant_claimed_at` is set when an account first owns the
+row (signed-in submit or claim) and stays when the account is deleted (the FK clears `applicant_user_id`; the CHECK
+`partner_applications_claimed_when_owned` keeps the two together), so the next owner of the number never re-claims it.
+Closed and older applications stay with staff. Tests: `packages/db/test/delivery-application-claim.test.ts` (old, closed,
+deleted-account, verified email, WhatsApp only signed in), `packages/shared/test/email-canonical.test.ts`,
+`delivery-application-templates.test.ts`.

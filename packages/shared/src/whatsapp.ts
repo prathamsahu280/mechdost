@@ -153,11 +153,11 @@ export const WHATSAPP_TEMPLATES = {
     params: ['name', 'hours'],
     audience: 'partner',
   },
-  /** The reference of a rider application, sent to the applicant's own phone (Q-DC-2; short code, no promo wording). */
+  /** The reference of a rider application, sent to the signed-in applicant's own OTP-proved phone only (Q-DC-2; the code only, no typed text, no promo wording). */
   'delivery.agent_application': {
     name: 'partner_delivery_application',
     category: 'utility',
-    params: ['name', 'code'],
+    params: ['code'],
     audience: 'partner',
   },
 } as const satisfies Record<string, WhatsAppTemplate>;

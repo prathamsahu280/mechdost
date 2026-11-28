@@ -62,12 +62,10 @@ describe('signed-out application: the reference goes to the typed email, once', 
       templateKey: 'delivery_agent_application',
       locale: 'hi',
     });
-    expect(email!.payload).toMatchObject({ name: 'Asha Rao', code: app!.code });
-    const wa = out.find((o) => o.channel === 'whatsapp');
-    if (wa) {
-      expect(wa).toMatchObject({ recipient: phone, templateKey: 'delivery.agent_application' });
-      expect(wa.payload).toMatchObject({ code: app!.code });
-    }
+    // Review 2026-11-29: the address is unverified, so no typed text goes into the message: the code only.
+    expect(email!.payload).toEqual({ code: app!.code });
+    // WhatsApp only on the signed-in path (the phone is OTP-proved there); never for a signed-out application.
+    expect(out.find((o) => o.channel === 'whatsapp')).toBeUndefined();
   });
 
   it('a DUPLICATE application queues nothing (nobody can use the form to mail someone else)', async () => {

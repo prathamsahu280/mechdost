@@ -89,7 +89,8 @@ describe('signed out', () => {
               application: {
                 ...mine,
                 phone: `98765001${String(i).padStart(2, '0')}`,
-                email: 'one@example.com',
+                // One mailbox in four spellings: case, +tag and Gmail dots count as the same address.
+                email: ['one@gmail.com', 'ONE+a@gmail.com', 'o.n.e+b@googlemail.com', 'one@gmail.com'][i],
               },
               turnstileToken: 'human-ok',
             }),
@@ -110,6 +111,15 @@ describe('signed in', () => {
     });
   const list = (headers: Record<string, string> = {}) =>
     ctx.app.request('/v1/me/delivery-agent-applications', { headers });
+
+  it('limits the signed-in path per email address too (same budget as the public form)', async () => {
+    const statuses: number[] = [];
+    for (let i = 0; i < 4; i++) {
+      const who = await login();
+      statuses.push((await post({ ...mine, email: `Shared+${String(i)}@example.com` }, who.headers)).status);
+    }
+    expect(statuses).toEqual([200, 200, 200, 429]);
+  });
 
   it('returns the reference to the applicant and lists it for them only', async () => {
     const owner = await login();

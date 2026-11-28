@@ -103,6 +103,7 @@ import {
   AGENT_STATUSES,
   DELIVERY_APPLICATION_REJECT_REASONS,
 } from '@mechdost/shared/delivery/codes';
+import { canonicalEmail } from '@mechdost/shared/email-canonical';
 import { CSV_BOM, csvLine, paiseToRupees } from '@mechdost/shared/exports';
 import type { Permission } from '@mechdost/shared/rbac';
 import { PHOTO_MAX_BYTES } from '@mechdost/shared/service-photos';
@@ -164,7 +165,10 @@ const OrderCode = z
 const Before = z.iso.datetime().optional();
 const Limit = z.coerce.number().int().min(1).max(100).optional();
 const phoneKey = (phone: string) => createHash('sha256').update(`agent_apply:${phone}`).digest('hex');
-const emailKey = (email: string) => createHash('sha256').update(`agent_apply_email:${email}`).digest('hex');
+const emailKey = (email: string) =>
+  createHash('sha256')
+    .update(`agent_apply_email:${canonicalEmail(email)}`)
+    .digest('hex');
 
 /** Agents may have no email: a verified phone is enough for agent routes (spec 24, decision 2026-11-01 sign-in). */
 const requirePhoneVerified = createMiddleware<AppEnv>(async (c, next) => {
@@ -386,6 +390,9 @@ export function deliveryAgentRoutes(deps: AppDeps, cache: SessionCache) {
       async (c) => {
         await enforceRate(c, deps.rateLimiter, AGENT_APPLY_PER_USER, me(c), 1);
         const { consent: _consent, ...input } = c.req.valid('json');
+        // The same per-address budget as the public form (a typed address could be anyone's).
+        if (input.email)
+          await enforceRate(c, deps.rateLimiter, AGENT_APPLY_PER_EMAIL, emailKey(input.email), 1);
         const out = await submitMyAgentApplication(deps.db, { ...input, userId: me(c) });
         return c.json(DeliveryAgentApplyMineResult.parse(out), 200);
       },

@@ -96,6 +96,13 @@ async function agentEvent(
 
 // ── public application ───────────────────────────────────────────────────────────────────────────────────────────
 
+/**
+ * An application is claimed by phone only while it is open (new or in review), at most this many days old, and was never
+ * owned by an account (phone numbers get recycled: a new owner of an old number must not inherit someone's application;
+ * security review 2026-11-29). Older or closed applications stay with staff.
+ */
+export const AGENT_APPLICATION_CLAIM_DAYS = 90;
+
 export interface AgentApplicationInput {
   name: string;
   phone: string;
@@ -132,6 +139,7 @@ async function insertAgentApplication(
       vehicleType: input.vehicleType,
       source: 'public',
       applicantUserId: input.applicantUserId ?? null,
+      applicantClaimedAt: input.applicantUserId ? new Date() : null,
       consentAt: new Date(),
     })
     .onConflictDoNothing({
@@ -167,17 +175,22 @@ async function insertAgentApplication(
       recipient: input.email,
       templateKey: 'delivery_agent_application',
       locale,
-      payload: { name: input.name, code },
+      // The address is typed and unverified: no typed text in the message, the reference only.
+      payload: { code },
     });
-  // Same gate as every WhatsApp event (spec 10): only while staff switched the channel on for it.
-  if (await notificationChannelEnabled(tx, 'delivery.agent_application', 'whatsapp'))
+  // WhatsApp only when signed in (the phone is the account's OTP-proved one; a typed phone could be anyone's), and,
+  // like every WhatsApp event (spec 10), only while staff switched the channel on for it.
+  if (
+    input.applicantUserId &&
+    (await notificationChannelEnabled(tx, 'delivery.agent_application', 'whatsapp'))
+  )
     await enqueueNotification(tx, {
       dedupeKey: `delivery_agent_application:${row.id}:whatsapp`,
       channel: 'whatsapp',
       recipient: input.phone,
       templateKey: 'delivery.agent_application',
       locale,
-      payload: { name: input.name, code },
+      payload: { code },
     });
   return { created: true, code };
 }
@@ -207,14 +220,16 @@ export async function submitMyAgentApplication(
   input: Omit<AgentApplicationInput, 'phone'> & { userId: string },
 ): Promise<{ status: 'received'; code: string | null }> {
   return db.transaction(async (tx) => {
-    const phone = await verifiedPhoneOf(tx, input.userId);
+    const { phone, verifiedEmail } = await verifiedContactOf(tx, input.userId);
     const { userId, ...rest } = input;
-    const made = await insertAgentApplication(tx, { ...rest, phone, applicantUserId: userId });
+    // The account's verified address wins over a typed one (a typed address could be anyone's).
+    const email = verifiedEmail ?? rest.email;
+    const made = await insertAgentApplication(tx, { ...rest, email, phone, applicantUserId: userId });
     if (made.created) return { status: 'received', code: made.code };
     const claimed = await tx
       .update(partnerApplications)
-      .set({ applicantUserId: userId })
-      .where(and(...openAgentApplication(phone), sql`${partnerApplications.applicantUserId} is null`))
+      .set({ applicantUserId: userId, applicantClaimedAt: sql`now()` })
+      .where(and(...openAgentApplication(phone), ...claimableAgentApplication()))
       .returning({ code: partnerApplications.code });
     if (claimed[0]) return { status: 'received', code: claimed[0].code };
     const [own] = await tx
@@ -232,15 +247,30 @@ const openAgentApplication = (phone: string) => [
   inArray(partnerApplications.status, ['new', 'in_review']),
 ];
 
-async function verifiedPhoneOf(tx: Tx, userId: string): Promise<string> {
+/** Never owned, open (the caller adds the status filter), and recent enough to be the same person's (see the constant). */
+const claimableAgentApplication = () => [
+  sql`${partnerApplications.applicantUserId} is null`,
+  sql`${partnerApplications.applicantClaimedAt} is null`,
+  sql`${partnerApplications.createdAt} > now() - (${AGENT_APPLICATION_CLAIM_DAYS} * interval '1 day')`,
+];
+
+async function verifiedContactOf(
+  tx: Tx,
+  userId: string,
+): Promise<{ phone: string; verifiedEmail: string | undefined }> {
   const [user] = await tx
-    .select({ phone: users.phone, verified: users.phoneVerifiedAt })
+    .select({
+      phone: users.phone,
+      verified: users.phoneVerifiedAt,
+      email: users.email,
+      emailVerified: users.emailVerifiedAt,
+    })
     .from(users)
     .where(eq(users.id, userId))
     .limit(1);
   if (!user?.phone || !user.verified)
     throw new ForbiddenError('Verify your mobile number first', 'PHONE_NOT_VERIFIED');
-  return user.phone;
+  return { phone: user.phone, verifiedEmail: user.email && user.emailVerified ? user.email : undefined };
 }
 
 export interface MyAgentApplication {
@@ -254,8 +284,8 @@ export interface MyAgentApplication {
 
 /**
  * "Track my application": the signed-in person's own delivery applications, newest first (scoped by user id; another
- * account gets an empty list). First claims applications made signed out with this account's OTP-proven phone (only
- * ones nobody owns yet), so one made before signing in shows up too.
+ * account gets an empty list). First claims applications made signed out with this account's OTP-proven phone: only
+ * open ones, at most 90 days old, that no account ever owned (phone numbers get recycled).
  */
 export async function listMyAgentApplications(db: Tx, userId: string): Promise<MyAgentApplication[]> {
   return db.transaction(async (tx) => {
@@ -267,14 +297,8 @@ export async function listMyAgentApplications(db: Tx, userId: string): Promise<M
     if (user?.phone && user.verified)
       await tx
         .update(partnerApplications)
-        .set({ applicantUserId: userId })
-        .where(
-          and(
-            eq(partnerApplications.kind, 'delivery_agent'),
-            eq(partnerApplications.phone, user.phone),
-            sql`${partnerApplications.applicantUserId} is null`,
-          ),
-        );
+        .set({ applicantUserId: userId, applicantClaimedAt: sql`now()` })
+        .where(and(...openAgentApplication(user.phone), ...claimableAgentApplication()));
     const rows = await tx
       .select({
         code: partnerApplications.code,
