@@ -827,6 +827,13 @@
       "when": 1795901757313,
       "tag": "0122_delivery_application_claim",
       "breakpoints": true
+    },
+    {
+      "idx": 118,
+      "version": "7",
+      "when": 1795904317768,
+      "tag": "0123_my_garage",
+      "breakpoints": true
     }
   ]
 }
