@@ -1502,6 +1502,11 @@ Done: launcher hides on phones while a field is focused and on `data-launcher-av
   renumbering, ask founder); 492002/492005 are point-like. Review map sent: `docs/research/raipur-pincode-map/map.html`.
   Next: product layer (pincode_areas PostGIS polygons + point-in-polygon lookup, choice list near borders, admin
   editor, anonymous correction samples) after the interim builder lands.
+- **LIVE 2026-11-29 ~01:50 IST (deploy 76e28929):** device list with rough place (migration 0117, DB-IP file on the
+  server at /opt/mechdost/geoip, `geoip_ready` logged), batch DC (19/20 rows, migration 0118 — no live duplicates, no
+  data changed), batch U (15 rows + lead fixes: Show less on Read more, devices namespace on account pages), pincode
+  choices (0116, live: Sarona lists 492099 first). Smoke OK, no errors. Next: password-change "keep other devices"
+  option (builder running), PIN polygon layer (after founder checks map.html), founder queue (Q12-B, Q-U-_, Q-DC-_).
 - **Merged + pushed 418e53a5:** stale-session fix (A) and "Sign out of all devices" (B); lead fixed a fail-open found
   by the security review (no token / 401 now `signed_out`, never success).
 - **Founder 22:5x:** a password change must NOT end other sign-ins unless the person opts in ("sign out of other
