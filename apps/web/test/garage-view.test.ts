@@ -31,10 +31,13 @@ const part = (over: Partial<PartHealthDto>): PartHealthDto => ({
   source: 'owner',
   workshopName: null,
   flagged: false,
+  checkId: null,
   ...over,
 });
 const paper = (over: Partial<PaperDto>): PaperDto => ({
-  kind: 'insurance',
+  id: null,
+  version: null,
+  kind: 'insurance_tp',
   status: 'good',
   validUntil: '2027-01-01',
   daysLeft: 100,
@@ -82,7 +85,7 @@ describe('attentionItems', () => {
     const items = attentionItems({
       papers: [
         paper({ kind: 'puc', status: 'watch', daysLeft: 9 }),
-        paper({ kind: 'insurance', status: 'due', daysLeft: -3 }),
+        paper({ kind: 'insurance_tp', status: 'due', daysLeft: -3 }),
         paper({ kind: 'rc', status: 'good' }),
         paper({ kind: 'licence', status: 'add', validUntil: null, daysLeft: null }),
       ],
@@ -92,7 +95,7 @@ describe('attentionItems', () => {
         part({ code: 'oil', status: 'not_checked', lifeLeftPct: null }),
       ],
     });
-    expect(items.map((i) => i.subject)).toEqual(['insurance', 'brake', 'puc', 'tyre']);
+    expect(items.map((i) => i.subject)).toEqual(['insurance_tp', 'brake', 'puc', 'tyre']);
     expect(items[0]?.level).toBe('due');
     expect(items[2]?.level).toBe('watch');
   });

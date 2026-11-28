@@ -1,15 +1,16 @@
 /**
- * My Garage data shapes the screens read (design 2026-11-29). Mirrors the DTO names of `packages/shared/src/garage`
- * (builder A); the lead swaps these exports for `@mechdost/shared/garage` imports at merge, so this file stays thin:
- * types only, no logic.
+ * My Garage data shapes the screens read (design 2026-11-29): the view model. The codes (paper kinds, statuses,
+ * sources, vehicle type and fuel) are the shared ones; the server answer is checked with the shared Zod schemas and
+ * turned into this shape by `from-api.ts`. Types only, no logic.
  */
-export type GarageVehicleType = '2W' | '3W' | '4W';
-export type GarageFuel = 'petrol' | 'diesel' | 'cng' | 'ev';
+import type { VehicleFuel } from '@mechdost/shared/account';
+import type { PaperKind, PaperStatus, PartSource, PartStatus } from '@mechdost/shared/garage';
+import type { VehicleType } from '@mechdost/shared/vehicles';
 
-export type PartStatus = 'good' | 'watch' | 'due' | 'not_checked';
-export type PaperStatus = 'due' | 'watch' | 'good' | 'add' | 'not_needed';
-export type PaperKind = 'insurance' | 'puc' | 'rc' | 'road_tax' | 'licence' | 'fitness' | 'permit';
-export type EntrySource = 'owner' | 'workshop';
+export type { PaperKind, PaperStatus, PartStatus };
+export type GarageVehicleType = VehicleType;
+export type GarageFuel = VehicleFuel;
+export type EntrySource = PartSource;
 
 /** One measurement taken at a check: value in `unit`, with the limit at which the part must go. */
 export interface PartMeasurementDto {
@@ -36,6 +37,8 @@ export interface PartHealthDto {
   workshopName: string | null;
   /** True once the owner has flagged this workshop entry. */
   flagged: boolean;
+  /** The check this card shows (what a flag points at); null when never checked. */
+  checkId: string | null;
 }
 
 export interface PaperFactDto {
@@ -45,6 +48,10 @@ export interface PaperFactDto {
 }
 
 export interface PaperDto {
+  /** Null for a paper the owner has not added yet (an "add" card). */
+  id: string | null;
+  /** Row version to send back when editing; null for an "add" card. */
+  version: number | null;
   kind: PaperKind;
   status: PaperStatus;
   /** The printed valid-until date (YYYY-MM-DD); never computed. */
@@ -133,7 +140,7 @@ export interface GarageVehicleDto {
   type: GarageVehicleType;
   make: string;
   model: string;
-  year: number;
+  year: number | null;
   fuel: GarageFuel;
   registration: string;
   colour: string | null;
@@ -158,6 +165,9 @@ export interface GarageDto {
 
 /** What the Add/edit paper form sends. */
 export interface PaperInput {
+  /** The saved paper (id and version) when editing one; null when adding. */
+  id: string | null;
+  version: number | null;
   kind: PaperKind;
   validUntil: string;
   issuer: string;
@@ -171,7 +181,8 @@ export interface ServiceLogInput {
   date: string;
   km: number | null;
   workshopName: string;
-  totalPaise: number | null;
+  labourPaise: number | null;
+  partsPaise: number | null;
   items: string[];
   note: string;
 }

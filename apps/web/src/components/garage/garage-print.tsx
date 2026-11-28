@@ -34,7 +34,8 @@ export function GaragePrint({ vehicle }: { vehicle: GarageVehicleDto }) {
         {vehicle.make} {vehicle.model} · {vehicle.registration}
       </h1>
       <p>
-        {t('odometerReading', { km: fmt(vehicle.odometerKm) })} · {String(vehicle.year)} ·{' '}
+        {t('odometerReading', { km: fmt(vehicle.odometerKm) })} ·{' '}
+        {vehicle.year === null ? '' : `${String(vehicle.year)} · `}
         {t(`fuel_${vehicle.fuel}`)}
         {vehicle.score.total !== null ? ` · ${t('printScore', { score: vehicle.score.total })}` : ''}
       </p>

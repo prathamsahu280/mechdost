@@ -2,6 +2,9 @@
  * Workshop inspection (My Garage v3, builder D): the part lists per vehicle type, the body the form sends, the
  * summary line and the error mapping. A part that was not touched is never sent, and never defaults to Good.
  */
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { InspectionInput } from '@mechdost/shared/garage';
 import { describe, expect, it } from 'vitest';
 import {
   INSPECTION_NOTE_MAX,
@@ -10,6 +13,7 @@ import {
   inspectionErrorKey,
   inspectionSummary,
   partsFor,
+  toApiBody,
   type PartDraft,
 } from '../src/lib/garage/inspection';
 
@@ -111,5 +115,53 @@ describe('inspectionAllowedFor', () => {
     expect(inspectionAllowedFor('in_progress')).toBe(true);
     expect(inspectionAllowedFor('ready')).toBe(true);
     expect(inspectionAllowedFor('billed')).toBe(false);
+  });
+});
+
+describe('the API contract', () => {
+  it('tells the business-rule codes in words', () => {
+    expect(inspectionErrorKey(409, 'JOB_CLOSED')).toBe('err_closed');
+    expect(inspectionErrorKey(409, 'INSPECTION_STATE')).toBe('err_state');
+    expect(inspectionErrorKey(409, 'ODOMETER_ALREADY_SET')).toBe('err_odometerSet');
+    expect(inspectionErrorKey(422, 'ODOMETER_BELOW_LAST')).toBe('err_odometerLow');
+    expect(inspectionErrorKey(422, 'UNKNOWN_PART')).toBe('err_part');
+  });
+
+  it('sends a measurement as its number and parses with the shared body schema', () => {
+    const api = toApiBody({
+      odometerKm: 42100,
+      checks: [
+        { partCode: 'tyre', measurement: { value: 5.1, unit: 'mm' } },
+        { partCode: 'engine_oil', bucket: 'fair', note: 'dark' },
+      ],
+    });
+    expect(api.checks).toEqual([
+      { partCode: 'tyre', measurementValue: 5.1, bucket: null, note: null },
+      { partCode: 'engine_oil', measurementValue: null, bucket: 'fair', note: 'dark' },
+    ]);
+    expect(InspectionInput.safeParse(api).success).toBe(true);
+  });
+
+  it('only offers part codes the API catalogue tracks, and the right unit for each', () => {
+    const seed = JSON.parse(
+      readFileSync(resolve(__dirname, '../../../packages/db/seed/garage-parts.json'), 'utf8'),
+    ) as { code: string; unit: string }[];
+    const known = new Set(seed.map((s) => s.code));
+    const word: Record<string, string> = {
+      mm: 'mm',
+      mm_slack: 'mm',
+      volt_cca: 'volt',
+      percent_water: 'percent',
+      percent_soh: 'percent',
+    };
+    for (const type of ['2W', '3W', '4W'] as const) {
+      for (const p of partsFor(type)) {
+        expect(known.has(p.code), p.code).toBe(true);
+        if (p.unit) {
+          const units = seed.filter((s) => s.code === p.code).map((s) => word[s.unit]);
+          expect(units, p.code).toContain(p.unit);
+        }
+      }
+    }
   });
 });

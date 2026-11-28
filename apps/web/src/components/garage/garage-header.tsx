@@ -274,7 +274,7 @@ export function GarageHeader({
             <h3 className="font-heading text-xl font-extrabold tab:text-2xl">
               {vehicle.make} {vehicle.model}
             </h3>
-            <p className="mt-0.5 text-sm text-hero-copy">{`${String(vehicle.year)} · ${t(`fuel_${vehicle.fuel}`)}`}</p>
+            <p className="mt-0.5 text-sm text-hero-copy">{`${vehicle.year === null ? '' : `${String(vehicle.year)} · `}${t(`fuel_${vehicle.fuel}`)}`}</p>
           </div>
           <PlateChip registration={vehicle.registration} />
         </div>

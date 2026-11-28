@@ -1,6 +1,7 @@
 'use client';
 
 import { Printer } from 'lucide-react';
+import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { lazy, Suspense, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { track } from '@/lib/analytics';
@@ -157,7 +158,8 @@ function Empty({ onAdd }: { onAdd: () => void }) {
 export function GarageArea({ manage, askEnabled }: { manage: ReactNode; askEnabled?: boolean }) {
   const t = useTranslations('garage');
   const { load, actions, reload } = useGarage();
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  // A reminder notice opens /account/garage?vehicle=<id>: that vehicle is the one shown first.
+  const [selectedId, setSelectedId] = useState<string | null>(useSearchParams().get('vehicle'));
   const [tab, setTab] = useState<GarageTab>('overview');
   const [manageOpen, setManageOpen] = useState(false);
 

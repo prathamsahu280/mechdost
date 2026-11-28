@@ -88,13 +88,25 @@ function LogForm({
       setError(t('logErrKm'));
       return;
     }
-    const rupees = text('total');
-    const totalPaise = rupees === '' ? null : Math.round(Number(rupees) * 100);
-    if (
-      totalPaise !== null &&
-      (!Number.isFinite(totalPaise) || totalPaise < 0 || totalPaise > 10_00_00_000)
-    ) {
+    const paise = (k: string): number | null | undefined => {
+      const rupees = text(k);
+      if (rupees === '') return null;
+      const n = Math.round(Number(rupees) * 100);
+      return Number.isFinite(n) && n >= 0 && n <= 10_00_00_000 ? n : undefined;
+    };
+    const labourPaise = paise('labour');
+    const partsPaise = paise('parts');
+    if (labourPaise === undefined || partsPaise === undefined) {
       setError(t('logErrAmount'));
+      return;
+    }
+    const items = text('items')
+      .split(',')
+      .map((s) => s.trim())
+      .filter((s) => s !== '')
+      .slice(0, 12);
+    if ((text('note') || items.join(', ') || text('workshop')).length < 2) {
+      setError(t('logErrWhat'));
       return;
     }
     setBusy(true);
@@ -102,12 +114,9 @@ function LogForm({
       date,
       km,
       workshopName: text('workshop').slice(0, 80),
-      totalPaise,
-      items: text('items')
-        .split(',')
-        .map((s) => s.trim())
-        .filter((s) => s !== '')
-        .slice(0, 12),
+      labourPaise,
+      partsPaise,
+      items,
       note: text('note').slice(0, 300),
     });
     setBusy(false);
@@ -155,12 +164,24 @@ function LogForm({
           <input id="garage-log-workshop" name="workshop" maxLength={80} className={field} />
         </div>
         <div>
-          <label htmlFor="garage-log-total" className="text-sm font-bold text-ink">
-            {t('logTotal')}
+          <label htmlFor="garage-log-labour" className="text-sm font-bold text-ink">
+            {t('logLabour')}
           </label>
           <input
-            id="garage-log-total"
-            name="total"
+            id="garage-log-labour"
+            name="labour"
+            inputMode="decimal"
+            autoComplete="off"
+            className={field}
+          />
+        </div>
+        <div>
+          <label htmlFor="garage-log-parts" className="text-sm font-bold text-ink">
+            {t('logParts')}
+          </label>
+          <input
+            id="garage-log-parts"
+            name="parts"
             inputMode="decimal"
             autoComplete="off"
             className={field}

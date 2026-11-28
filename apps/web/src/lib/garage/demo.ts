@@ -164,6 +164,7 @@ function buildParts(seeds: PartSeed[], now: Date, odometerKm: number, n: Names):
     source: s.checkedDaysAgo === undefined ? null : (s.by ?? 'owner'),
     workshopName: s.by === 'workshop' ? n.clinic : null,
     flagged: false,
+    checkId: s.checkedDaysAgo === undefined ? null : `check-${s.code}`,
   }));
 }
 
@@ -181,6 +182,8 @@ function paper(
 ): PaperDto {
   if (days === null) {
     return {
+      id: null,
+      version: null,
       kind,
       status: 'add',
       validUntil: null,
@@ -193,6 +196,8 @@ function paper(
     };
   }
   return {
+    id: null,
+    version: null,
     kind,
     status: paperStatus(days, lead),
     validUntil: dateAt(now, days),
@@ -208,7 +213,7 @@ function paper(
 function buildPapers(now: Date, type: DemoVehicle['type'], k: number, n: Names): PaperDto[] {
   const car = type !== '2W';
   return [
-    paper(now, 'insurance', 14 + k * 3, 30, {
+    paper(now, 'insurance_tp', 14 + k * 3, 30, {
       issuer: n.insurer,
       last4: '4821',
       hasCopy: true,
@@ -291,7 +296,7 @@ export function demoScore(
       ? null
       : Math.round(checked.reduce((n, p) => n + (p.lifeLeftPct ?? 0) * weight(p), 0) / checkedWeight);
   const core = papers.filter(
-    (p) => ['insurance', 'puc', 'rc', 'road_tax'].includes(p.kind) && p.status !== 'add',
+    (p) => ['insurance_tp', 'puc', 'rc', 'road_tax'].includes(p.kind) && p.status !== 'add',
   );
   const papersScore = mean(core.map((p) => (p.status === 'due' ? 0 : p.status === 'watch' ? 60 : 100)));
   const yearAgo = dateAt(now, -365);
@@ -378,6 +383,8 @@ export const DEFAULT_PREFS: ReminderPrefsDto = {
   leadDays: 'standard',
 };
 
+const DEMO_FUEL = { petrol: 'petrol', diesel: 'diesel', cng: 'cng_lpg', ev: 'electric' } as const;
+
 /** One saved demo vehicle as a full garage record. */
 export function demoGarageVehicle(v: DemoVehicle, now: Date = new Date(), hi = false): GarageVehicleDto {
   const k = spread(v.id);
@@ -392,7 +399,7 @@ export function demoGarageVehicle(v: DemoVehicle, now: Date = new Date(), hi = f
     make: v.make,
     model: v.model,
     year: v.year,
-    fuel: v.fuel,
+    fuel: DEMO_FUEL[v.fuel],
     registration: v.registration,
     colour: null,
     odometerKm: v.odometerKm,

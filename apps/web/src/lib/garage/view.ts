@@ -1,3 +1,4 @@
+import { PAPER_KINDS, PAPER_LEAD_DAYS as SHARED_LEAD_DAYS } from '@mechdost/shared/garage/codes';
 import type {
   GarageVehicleDto,
   GarageCostDto,
@@ -184,7 +185,8 @@ export function timeline(services: readonly ServiceLogDto[]): ServiceLogDto[] {
 
 /** Papers shown as one card per kind, in a fixed order. */
 export const PAPER_ORDER: readonly PaperKind[] = [
-  'insurance',
+  'insurance_tp',
+  'insurance_od',
   'puc',
   'rc',
   'road_tax',
@@ -222,15 +224,9 @@ export function todayIst(now: Date = new Date()): string {
 }
 
 /** The "Watch" window in days before a paper's printed valid-until date (design 2026-11-29; the API owns the real rule). */
-export const PAPER_LEAD_DAYS: Record<PaperKind, number> = {
-  insurance: 30,
-  puc: 15,
-  rc: 90,
-  road_tax: 15,
-  licence: 90,
-  fitness: 30,
-  permit: 60,
-};
+export const PAPER_LEAD_DAYS = Object.fromEntries(
+  PAPER_KINDS.map((k) => [k, SHARED_LEAD_DAYS[k][0] ?? 0]),
+) as Record<PaperKind, number>;
 
 /** Whole days from today (IST) to a YYYY-MM-DD date; negative when it has passed. */
 export function daysUntil(date: string, now: Date = new Date()): number {

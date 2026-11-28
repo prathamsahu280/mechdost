@@ -2,19 +2,20 @@
  * Workshop inspection (My Garage v3; spec 07, design 2026-11-29): the parts a workshop checks on a vehicle it
  * holds, the body it sends, and the words for the API's answers.
  *
- * LEAD AT MERGE: the part codes and names below are a local copy of the research table
- * (docs/research/my-garage-parts-health.md § 8) and the body types are thin stand-ins; swap both for the shared
- * `@mechdost/shared/garage` part codes and the endpoint's request DTO. Nothing else in the UI changes.
+ * The part codes below are a subset of the catalogue the API tracks (`packages/db/seed/garage-parts.json`; a test
+ * keeps them in step); the buckets are the shared condition codes. The form keeps a measurement as value and unit
+ * word; `toApiBody` turns it into the endpoint's body (`measurementValue`, in mm, volts or percent).
  */
 import { adminApi } from '@/lib/admin-api';
 import { parseOdometerKm } from '@/lib/service-views';
+import { CONDITION_BUCKETS, type ConditionBucket } from '@mechdost/shared/garage/codes';
 import type { ServiceRequestStatus } from '@mechdost/shared/state';
 import type { VehicleType } from '@mechdost/shared/vehicles';
 
 export const INSPECTION_NOTE_MAX = 200;
 
-export const INSPECTION_BUCKETS = ['good', 'fair', 'worn', 'replace_now'] as const;
-export type InspectionBucket = (typeof INSPECTION_BUCKETS)[number];
+export const INSPECTION_BUCKETS = CONDITION_BUCKETS;
+export type InspectionBucket = ConditionBucket;
 export type MeasureUnit = 'mm' | 'percent' | 'volt';
 
 export interface InspectionCheck {
@@ -217,24 +218,69 @@ export function inspectionAllowedFor(status: ServiceRequestStatus): boolean {
 }
 
 export type InspectionErrorKey =
-  'err_notFound' | 'err_forbidden' | 'err_stale' | 'err_network' | 'err_generic';
+  | 'err_notFound'
+  | 'err_forbidden'
+  | 'err_stale'
+  | 'err_closed'
+  | 'err_state'
+  | 'err_odometerSet'
+  | 'err_odometerLow'
+  | 'err_part'
+  | 'err_network'
+  | 'err_generic';
+
+/** The API's answers in words: 404/403/409 and the codes of its business rules (JOB_CLOSED, ODOMETER_ALREADY_SET...). */
 export function inspectionErrorKey(status: number, code: string): InspectionErrorKey {
   if (code === 'NETWORK' || code === 'UNAVAILABLE') return 'err_network';
+  switch (code) {
+    case 'JOB_CLOSED':
+      return 'err_closed';
+    case 'INSPECTION_STATE':
+      return 'err_state';
+    case 'ODOMETER_ALREADY_SET':
+      return 'err_odometerSet';
+    case 'ODOMETER_BELOW_LAST':
+      return 'err_odometerLow';
+    case 'UNKNOWN_PART':
+    case 'PART_NEEDS_BUCKET':
+    case 'CHECK_EMPTY':
+    case 'DUPLICATE_PART':
+      return 'err_part';
+    default:
+      break;
+  }
   if (status === 404) return 'err_notFound';
   if (status === 403) return 'err_forbidden';
   if (status === 409) return 'err_stale';
   return 'err_generic';
 }
 
-/** The saved row is not read by the form yet (the lead swaps in the endpoint DTO at merge). */
+/** The endpoint's body (`InspectionInput` in `@mechdost/shared/garage`): a measurement is just its number. */
+export function toApiBody(body: InspectionBody) {
+  return {
+    odometerKm: body.odometerKm,
+    checks: body.checks.map((c) => ({
+      partCode: c.partCode,
+      measurementValue: c.measurement?.value ?? null,
+      bucket: c.bucket ?? null,
+      note: c.note ?? null,
+    })),
+  };
+}
+
+/** The answer says how many checks were saved; anything else is not this endpoint. */
 const SavedDto = {
-  safeParse: (value: unknown) => ({ success: true as const, data: value }),
+  safeParse(value: unknown) {
+    const ok =
+      typeof value === 'object' && value !== null && typeof Reflect.get(value, 'checks') === 'number';
+    return ok ? { success: true as const, data: value } : { success: false as const };
+  },
 };
 
 /** POST the inspection; the caller maps a failure with `inspectionErrorKey`. */
 export function postInspection(locale: string, requestCode: string, body: InspectionBody) {
   return adminApi(locale, `/workshop/requests/${encodeURIComponent(requestCode)}/inspection`, SavedDto, {
     method: 'POST',
-    body,
+    body: toApiBody(body),
   });
 }

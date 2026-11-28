@@ -72,7 +72,7 @@ export const SETTINGS_CATEGORIES: readonly SettingsCategory[] = [
     link: { section: 'catalogue' },
   },
   { id: 'support', icon: LifeBuoy, prefixes: ['support.'] },
-  { id: 'limits', icon: ShieldCheck, prefixes: ['api.', 'assistant.'] },
+  { id: 'limits', icon: ShieldCheck, prefixes: ['api.', 'assistant.', 'garage_ai.'] },
   // Roadside assistance (user 2026-11-23): its settings land here once the keys exist (prefix `roadside.`).
   { id: 'roadside', icon: Siren, prefixes: ['roadside.'] },
   { id: 'other', icon: Settings2, prefixes: [] },

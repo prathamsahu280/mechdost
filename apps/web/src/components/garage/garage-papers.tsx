@@ -22,7 +22,8 @@ import {
 
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 const FACT_FIELDS: Partial<Record<PaperKind, readonly string[]>> = {
-  insurance: ['insured_value', 'ncb_pct'],
+  insurance_tp: ['insured_value', 'ncb_pct', 'premium'],
+  insurance_od: ['insured_value', 'ncb_pct', 'premium'],
 };
 
 function PaperCard({
@@ -48,7 +49,7 @@ function PaperCard({
   async function viewCopy() {
     // Open the window first (a popup blocker only allows it inside the click), then point it at the signed link.
     const win = window.open('', '_blank');
-    const url = await actions.copyUrl(vehicleId, paper.kind);
+    const url = await actions.copyUrl(vehicleId, paper);
     if (url && win) {
       win.opener = null;
       win.location.href = url;
@@ -210,6 +211,8 @@ function PaperForm({
       .filter((f) => f.value !== '');
     setBusy(true);
     const ok = await actions.paper(vehicle.id, {
+      id: existing?.id ?? null,
+      version: existing?.version ?? null,
       kind,
       validUntil,
       issuer: text('issuer').slice(0, 60),
@@ -337,11 +340,13 @@ export function GaragePapers({ vehicle, actions }: { vehicle: GarageVehicleDto; 
   const [editing, setEditing] = useState<PaperKind | null>(null);
   const papers = sortPapers(vehicle.papers);
   const missing = PAPER_ORDER.filter(
-    (k) => !papers.some((p) => p.kind === k) && k !== 'fitness' && k !== 'permit',
+    (k) => !papers.some((p) => p.kind === k) && k !== 'fitness' && k !== 'permit' && k !== 'insurance_od',
   );
   const all: PaperDto[] = sortPapers([
     ...papers,
     ...missing.map((kind): PaperDto => ({
+      id: null,
+      version: null,
       kind,
       status: 'add',
       validUntil: null,

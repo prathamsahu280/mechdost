@@ -26,9 +26,13 @@ export interface GarageActions {
   log: (vehicleId: string, input: ServiceLogInput) => Promise<boolean>;
   reminder: (vehicleId: string, reminderId: string, action: 'done' | 'snooze') => Promise<boolean>;
   prefs: (vehicleId: string, prefs: ReminderPrefsDto) => Promise<boolean>;
-  flag: (vehicleId: string, partCode: string, reason: string, note: string) => Promise<boolean>;
-  copyUrl: (vehicleId: string, kind: string) => Promise<string | null>;
+  /** Flag the workshop check (its id) the card shows. */
+  flag: (vehicleId: string, checkId: string, reason: string, note: string) => Promise<boolean>;
+  copyUrl: (vehicleId: string, paper: PaperDto) => Promise<string | null>;
 }
+
+/** "Snooze" on the reminders tab: one week. */
+const SNOOZE_DAYS = 7;
 
 type Edit = (v: GarageVehicleDto) => GarageVehicleDto;
 
@@ -63,6 +67,8 @@ function useDemoGarage(): { load: GarageLoad; actions: GarageActions; reload: ()
         return push(id, (v) => {
           const days = daysUntil(input.validUntil);
           const next: PaperDto = {
+            id: null,
+            version: null,
             kind: input.kind,
             status: paperStatus(days, PAPER_LEAD_DAYS[input.kind]),
             validUntil: input.validUntil,
@@ -85,9 +91,12 @@ function useDemoGarage(): { load: GarageLoad; actions: GarageActions; reload: ()
             workshopName: input.workshopName || null,
             source: 'owner',
             code: null,
-            totalPaise: input.totalPaise,
-            labourPaise: null,
-            partsPaise: null,
+            totalPaise:
+              input.labourPaise === null && input.partsPaise === null
+                ? null
+                : (input.labourPaise ?? 0) + (input.partsPaise ?? 0),
+            labourPaise: input.labourPaise,
+            partsPaise: input.partsPaise,
             items: input.items,
             note: input.note || null,
           };
@@ -108,12 +117,12 @@ function useDemoGarage(): { load: GarageLoad; actions: GarageActions; reload: ()
           ),
         })),
       prefs: (id, prefs) => push(id, (v) => ({ ...v, reminderPrefs: prefs })),
-      flag: (id, code) =>
+      flag: (id, checkId) =>
         push(id, (v) => ({
           ...v,
-          parts: v.parts.map((p) => (p.code === code ? { ...p, flagged: true } : p)),
+          parts: v.parts.map((p) => (p.checkId === checkId ? { ...p, flagged: true } : p)),
         })),
-      copyUrl: (id, kind) => Promise.resolve(copies.current.get(`${id}:${kind}`) ?? null),
+      copyUrl: (id, paper) => Promise.resolve(copies.current.get(`${id}:${paper.kind}`) ?? null),
     }),
     [push],
   );
@@ -149,16 +158,17 @@ function useApiGarage(): { load: GarageLoad; actions: GarageActions; reload: () 
       odometer: (id, km) => done(api.postOdometer(locale, id, km)),
       paper: async (id, input) => {
         const { photo, ...rest } = input;
-        const saved = await api.putPaper(locale, id, rest);
-        if (saved.ok && photo) await api.uploadPaperPhoto(locale, id, input.kind, photo);
+        const saved = await api.savePaper(locale, id, rest);
+        if (saved.ok && photo) await api.uploadPaperPhoto(locale, id, saved.id, photo);
         if (saved.ok) reload();
         return saved.ok;
       },
       log: (id, input) => done(api.postServiceLog(locale, id, input)),
-      reminder: (_id, rid, action) => done(api.patchReminder(locale, rid, action)),
-      prefs: (id, prefs) => done(api.putReminderPrefs(locale, id, prefs)),
-      flag: (id, code, reason, note) => done(api.postPartFlag(locale, id, code, reason, note)),
-      copyUrl: (id, kind) => api.paperCopyUrl(locale, id, kind),
+      reminder: (id, key, action) => done(api.postReminderAction(locale, id, key, action, SNOOZE_DAYS)),
+      prefs: (_id, prefs) => done(api.saveReminderPrefs(locale, prefs)),
+      flag: (id, checkId, reason, note) => done(api.postFlag(locale, id, checkId, reason, note)),
+      copyUrl: (id, paper) =>
+        paper.id === null ? Promise.resolve(null) : api.paperCopyUrl(locale, id, paper.id),
     };
   }, [locale, reload]);
   return { load, actions, reload };

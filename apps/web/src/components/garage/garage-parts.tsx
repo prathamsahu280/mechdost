@@ -19,7 +19,14 @@ import {
   useFocusFirst,
 } from './garage-ui';
 
-const FLAG_REASONS = ['wrong_value', 'wrong_part', 'not_done'] as const;
+const FLAG_REASONS = [
+  'wrong_reading',
+  'wrong_part',
+  'wrong_date',
+  'wrong_vehicle',
+  'not_my_visit',
+  'other',
+] as const;
 
 function Measurement({ part }: { part: PartHealthDto }) {
   const t = useTranslations('garage');
@@ -59,8 +66,8 @@ function FlagForm({
     setBusy(true);
     const ok = await actions.flag(
       vehicleId,
-      part.code,
-      typeof reason === 'string' ? reason : 'wrong_value',
+      part.checkId ?? '',
+      typeof reason === 'string' ? reason : 'wrong_reading',
       typeof note === 'string' ? note.trim().slice(0, 300) : '',
     );
     setBusy(false);
@@ -192,7 +199,7 @@ function PartCard({
               ? t('sourceWorkshop', { name: part.workshopName ?? '' })
               : t('sourceOwner')}
           </p>
-          {part.source === 'workshop' ? (
+          {part.source === 'workshop' && part.checkId !== null ? (
             part.flagged ? (
               <p className="mt-1">{t('flagged')}</p>
             ) : flagOpen ? null : (

@@ -125,6 +125,14 @@ const SETTING_LABEL = {
   'delivery.max_load_scooter_kg': 'api_set_delivery_max_load_scooter_kg',
   'delivery.max_load_three_wheeler_kg': 'api_set_delivery_max_load_three_wheeler_kg',
   'delivery.max_load_goods_vehicle_kg': 'api_set_delivery_max_load_goods_vehicle_kg',
+  'garage_ai.paper_read_enabled': 'api_set_garage_ai_paper_read_enabled',
+  'garage_ai.summary_enabled': 'api_set_garage_ai_summary_enabled',
+  'garage_ai.ask_enabled': 'api_set_garage_ai_ask_enabled',
+  'garage_ai.daily_site_calls': 'api_set_garage_ai_daily_site_calls',
+  'garage_ai.asks_per_user_day': 'api_set_garage_ai_asks_per_user_day',
+  'garage_ai.summaries_per_user_day': 'api_set_garage_ai_summaries_per_user_day',
+  'garage_ai.paper_reads_per_user_day': 'api_set_garage_ai_paper_reads_per_user_day',
+  'garage_ai.vehicle_month_cap_paise': 'api_set_garage_ai_vehicle_month_cap_paise',
 } as const satisfies Record<SettingKey, string>;
 
 /** One-line help per setting key (messages in `adminSettings`; explicit literals keep next-intl's key checking). */
@@ -204,6 +212,14 @@ const SETTING_HELP = {
   'delivery.max_load_scooter_kg': 'help_delivery_max_load_scooter_kg',
   'delivery.max_load_three_wheeler_kg': 'help_delivery_max_load_three_wheeler_kg',
   'delivery.max_load_goods_vehicle_kg': 'help_delivery_max_load_goods_vehicle_kg',
+  'garage_ai.paper_read_enabled': 'help_garage_ai_paper_read_enabled',
+  'garage_ai.summary_enabled': 'help_garage_ai_summary_enabled',
+  'garage_ai.ask_enabled': 'help_garage_ai_ask_enabled',
+  'garage_ai.daily_site_calls': 'help_garage_ai_daily_site_calls',
+  'garage_ai.asks_per_user_day': 'help_garage_ai_asks_per_user_day',
+  'garage_ai.summaries_per_user_day': 'help_garage_ai_summaries_per_user_day',
+  'garage_ai.paper_reads_per_user_day': 'help_garage_ai_paper_reads_per_user_day',
+  'garage_ai.vehicle_month_cap_paise': 'help_garage_ai_vehicle_month_cap_paise',
 } as const satisfies Record<SettingKey, string>;
 
 type KnownRow = AdminSettingRowDto & { key: SettingKey };
