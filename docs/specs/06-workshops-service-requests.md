@@ -267,3 +267,5 @@ Built (`/api/geo/pincode`, `GET /v1/geo/pincode-near`, `apps/web/src/lib/geo/rev
 - If the PIN list is unavailable the route answers 502 and nothing is filled (no guess).
 - Analytics (spec 12): `location_detected {source, pincodeFound, choices}`, `pincode_choice_picked {rank, choices}`.
 - Tests: `apps/api/test/pincode-near.test.ts` (five Raipur points, none gives 493332, order equals haversine order over the seed; Sarona offers 492099; Hindi names; Mumbai and Bhilai not served; inactive PIN never offered; invalid input 400), `apps/web/test/reverse-geocode.test.ts` (Sarona fills neither 493332 nor 492013, authoritative provider, fallback, API down).
+
+- **Inspection on the job card (2026-11-29, My Garage v3):** the workshop may record a parts inspection from "vehicle received" until the bill (spec 07 "Workshop Record inspection"; customer sees it as "Verified by your workshop").

@@ -1943,6 +1943,31 @@ export const REAL_MODE_VIEWS = [
     notShownFor: ['jobs booked at the workshop'],
   },
   {
+    code: 'API-WS-INSPECTION',
+    page: 'Workshop portal (/partner/workshop/jobs), job card, real sign-in and demo',
+    component:
+      'Record inspection: parts of the vehicle type (2W / 3W / 4W), a reading or the 4 condition buttons per part (skipped by default), review with the summary, save, saved note "Verified by your workshop"',
+    file: 'src/components/portal/workshop-inspection.tsx',
+    reach:
+      'sign in as workshop owner → /partner/workshop/jobs → a job after "vehicle received" → "Record inspection"',
+    states: [
+      'closed',
+      'form-empty',
+      'checked-some',
+      'value-error',
+      'odometer-error',
+      'nothing-checked',
+      'review',
+      'saving',
+      'saved',
+      'error-not-found',
+      'error-forbidden',
+      'error-stale',
+      'error-network',
+    ],
+    notShownFor: ['jobs before the vehicle is received', 'billed jobs'],
+  },
+  {
     code: 'API-HOME-FEE-LINE',
     page: 'Service request (/service/{code}) bill, real sign-in',
     component: 'Visit-fee line on the bill (with GST, waived at 0, fee only after a declined move)',

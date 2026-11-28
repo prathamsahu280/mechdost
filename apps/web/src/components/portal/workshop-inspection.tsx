@@ -78,7 +78,11 @@ export function WorkshopInspection({
 
   function patch(code: string, change: Partial<PartDraft>) {
     setDrafts((d) => ({ ...d, [code]: { ...EMPTY, ...d[code], ...change } }));
-    setErrors((e) => (e.parts?.[code] ? { ...e, parts: { ...e.parts, [code]: undefined } } : e));
+    setErrors((e) => {
+      if (!e.parts?.[code]) return e;
+      const rest = Object.fromEntries(Object.entries(e.parts).filter(([k]) => k !== code));
+      return { ...e, parts: rest };
+    });
   }
 
   function close() {

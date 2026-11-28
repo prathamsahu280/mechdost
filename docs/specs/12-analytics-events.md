@@ -418,3 +418,5 @@ place and no User-Agent text): `account_devices_viewed {count, others}` (once pe
 {deviceKind, browser, os}` (enum codes), `account_devices_signed_out_others {count}`. The server side is the audit log
 (`auth.device_signed_out`, `auth.devices_signed_out_others`).
 Use my location (2026-11-28, spec 06): client `location_detected {source: finder|map, pincodeFound, choices?}` (choices = how many nearest MechDost PINs were offered, 0 = none) and `pincode_choice_picked {rank 0-9, choices 1-10}` (rank 0 = the nearest PIN; how often it is not 0 shows whether nearest-centroid is a usable guess). Never the coordinates or the PIN (pseudonymous).
+
+- **Workshop inspection (2026-11-29, My Garage v3):** client `click` ids from the job card's Record inspection panel: `workshop_inspection_open`, `workshop_inspection_review`, `workshop_inspection_back`, `workshop_inspection_cancel`, `workshop_inspection_saved`. No part values, notes or odometer in the event; the server records the inspection itself (spec 07).
