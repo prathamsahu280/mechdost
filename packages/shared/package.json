@@ -58,6 +58,7 @@
     "./catalogue-groups": "./src/catalogue-groups.ts",
     "./catalogue-import": "./src/catalogue-import.ts",
     "./vehicles": "./src/vehicles.ts",
+    "./garage": "./src/garage/index.ts",
     "./vehicle-segments": "./src/vehicle-segments.ts",
     "./vehicle-segments-api": "./src/vehicle-segments-api.ts",
     "./rsa": "./src/rsa.ts",
