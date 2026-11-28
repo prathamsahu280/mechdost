@@ -23,6 +23,8 @@ export const PERMISSIONS = {
   'service:respond': 'Propose slots or decline service requests offered to the workshop',
   'service:work': 'Run job cards: vehicle received, estimates, progress, bills',
   'service_menu:write': 'Edit the workshop service menu, hours and photos',
+  'vehicle_inspection:write':
+    'Record part checks and the odometer on a vehicle in a job the workshop holds (My Garage)',
   'roadside:request': 'Ask for roadside help',
   'roadside:read': 'Read roadside requests in scope',
   'roadside:dispatch': 'Send roadside requests to workshops',
@@ -321,6 +323,7 @@ export const ROLES = {
       'service:read',
       'service:respond',
       'service:work',
+      'vehicle_inspection:write',
       'roadside:respond',
       'service_menu:write',
       'payouts:read',
@@ -334,7 +337,14 @@ export const ROLES = {
     description: 'Handles a workshop’s requests and job cards',
     scope: 'workshop',
     staff: false,
-    permissions: ['service:read', 'service:respond', 'service:work', 'roadside:respond', 'tickets:create'],
+    permissions: [
+      'service:read',
+      'service:respond',
+      'service:work',
+      'vehicle_inspection:write',
+      'roadside:respond',
+      'tickets:create',
+    ],
   },
   mechanic: {
     name: 'Mechanic',

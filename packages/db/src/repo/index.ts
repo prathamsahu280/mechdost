@@ -143,3 +143,7 @@ export * from './delivery-payouts';
 export * from './delivery-agent-stats';
 export * from './user-sessions';
 export * from './sign-out-all';
+export * from './garage-common';
+export * from './garage-read';
+export * from './garage-write';
+export * from './garage-reminders';

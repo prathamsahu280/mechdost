@@ -9,6 +9,7 @@ import { VEHICLE_SEGMENTS } from './vehicle-segments';
 import { RECO_ALGOS, RECO_SURFACES } from './recommendation-limits';
 import { USTAAD_CLIENT_EVENT_SCHEMAS, type UstaadServerEventProps } from './ustaad/analytics';
 import type { DeliveryServerEventProps } from './delivery/analytics';
+import type { GarageServerEventProps } from './garage/analytics';
 import { DELIVERY_CLIENT_EVENT_SCHEMAS } from './delivery/client-events';
 import { PARTNER_CLIENT_EVENT_SCHEMAS } from './partner-client-events';
 
@@ -18,7 +19,8 @@ import { PARTNER_CLIENT_EVENT_SCHEMAS } from './partner-client-events';
  * integer paise only — never names, phone numbers, emails, addresses or free text. The Ustaad Network's events
  * (spec 23 § 16) live in `ustaad/analytics.ts` and are merged here.
  */
-export interface ServerEventProps extends UstaadServerEventProps, DeliveryServerEventProps {
+export interface ServerEventProps
+  extends UstaadServerEventProps, DeliveryServerEventProps, GarageServerEventProps {
   purchase: {
     orderCode: string;
     subOrders: number;

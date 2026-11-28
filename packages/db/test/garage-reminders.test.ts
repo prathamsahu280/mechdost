@@ -1,0 +1,141 @@
+/**
+ * The daily garage reminder sweep (design 2026-11-29): rules only; sent once per step (unique dedupe key), at most
+ * one message per vehicle per week except on a paper's expiry day, only through the channels the owner opted in to, never
+ * for a snoozed or ticked-off reminder, in the owner's language, resumable and not run twice a day.
+ */
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { and, eq } from 'drizzle-orm';
+import { istDateString } from '@mechdost/shared/time';
+import {
+  actOnReminder,
+  createPaper,
+  createVehicle,
+  putReminderPrefs,
+  runGarageReminderSweep,
+  type Tx,
+} from '../src/repo';
+import { loadGaragePartsSeed, seedGarageParts } from '../src/garage-parts-seed';
+import * as s from '../src/schema';
+import { createTestDb, type TestDb } from '../src/testing';
+import { seedServiceFixture } from './service-fixture';
+
+let db: TestDb;
+let client: Awaited<ReturnType<typeof createTestDb>>['client'];
+const t = () => db as unknown as Tx;
+const TODAY = istDateString(new Date());
+const addDays = (iso: string, days: number) =>
+  new Date(Date.parse(`${iso}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+let n = 0;
+
+async function freshUser(language = 'en'): Promise<string> {
+  n += 1;
+  const [u] = await db
+    .insert(s.users)
+    .values({ firebaseUid: `gr-${String(n)}`, phone: `+9198777000${String(n).padStart(2, '0')}`, language })
+    .returning();
+  return u!.id;
+}
+const vehicleOf = (userId: string) =>
+  createVehicle(t(), userId, {
+    type: '2W',
+    fuel: 'petrol',
+    make: 'Hero',
+    model: 'Splendor',
+    variant: null,
+    year: 2023,
+    registration: null,
+    odometerKm: 14_000,
+  });
+const paper = (kind: 'insurance_tp' | 'puc' | 'rc', days: number) => ({
+  kind,
+  validUntil: addDays(TODAY, days),
+  issuer: null,
+  last4: null,
+  insuredValuePaise: null,
+  ncbPercent: null,
+  premiumPaise: null,
+  notNeeded: false,
+});
+const sweep = () => runGarageReminderSweep(t(), { fromHourIst: 0, batch: 50 });
+const resetDay = () => db.delete(s.settings).where(eq(s.settings.key, 'garage.reminders_sweep'));
+const noticesOf = (userId: string) =>
+  db
+    .select()
+    .from(s.notifications)
+    .where(and(eq(s.notifications.userId, userId), eq(s.notifications.kind, 'garage.paper_due')));
+
+beforeAll(async () => {
+  ({ db, client } = await createTestDb());
+  await seedServiceFixture(db);
+  await seedGarageParts(t(), loadGaragePartsSeed());
+});
+afterAll(async () => {
+  await client.close();
+});
+
+describe('garage reminder sweep', () => {
+  it('sends a due paper once, in the owner language, and never again for the same step', async () => {
+    const u = await freshUser('hi');
+    const v = await vehicleOf(u);
+    await createPaper(t(), u, v.id, paper('insurance_tp', 5), TODAY);
+    await resetDay();
+    const first = await sweep();
+    expect(first).toMatchObject({ sent: 1, finished: true });
+    const rows = await noticesOf(u);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.title).toMatch(/[ऀ-ॿ]/);
+    expect(rows[0]?.body).toContain('Hero Splendor');
+    expect(rows[0]?.link).toContain(`/account/garage?vehicle=${v.id}`);
+    // Same day again: not run twice. After clearing the day marker the dedupe key still blocks a resend.
+    expect(await sweep()).toMatchObject({ skipped: 'done_today' });
+    await resetDay();
+    const again = await sweep();
+    expect(again.sent).toBe(0);
+    expect(await noticesOf(u)).toHaveLength(1);
+    expect(await db.$count(s.garageReminderSends, eq(s.garageReminderSends.vehicleId, v.id))).toBe(1);
+  });
+
+  it('keeps to one message per vehicle per week, but an expired paper always goes out', async () => {
+    const u = await freshUser();
+    const v = await vehicleOf(u);
+    await createPaper(t(), u, v.id, paper('insurance_tp', 20), TODAY);
+    await createPaper(t(), u, v.id, paper('puc', 10), TODAY);
+    await resetDay();
+    const first = await sweep();
+    expect(first.capped).toBeGreaterThanOrEqual(1);
+    expect(await db.$count(s.garageReminderSends, eq(s.garageReminderSends.vehicleId, v.id))).toBe(1);
+    await createPaper(t(), u, v.id, paper('rc', -2), TODAY);
+    await resetDay();
+    await sweep();
+    expect(await db.$count(s.garageReminderSends, eq(s.garageReminderSends.vehicleId, v.id))).toBe(2);
+    const sent = await db
+      .select()
+      .from(s.garageReminderSends)
+      .where(eq(s.garageReminderSends.vehicleId, v.id));
+    expect(sent.filter((x) => x.expiryDay)).toHaveLength(1);
+  });
+
+  it('respects the opted-in channels and snooze/tick-off', async () => {
+    const u = await freshUser();
+    const v = await vehicleOf(u);
+    await createPaper(t(), u, v.id, paper('puc', 3), TODAY);
+    await putReminderPrefs(t(), u, { channels: ['email'], leadDaysOverride: null });
+    await resetDay();
+    expect((await sweep()).noChannel).toBeGreaterThan(0);
+    expect(await noticesOf(u)).toHaveLength(0);
+    await putReminderPrefs(t(), u, { channels: ['in_app'], leadDaysOverride: null });
+    await actOnReminder(t(), u, v.id, 'paper:puc', { type: 'snooze', days: 5 }, TODAY);
+    await resetDay();
+    expect((await sweep()).sent).toBe(0);
+    expect(await noticesOf(u)).toHaveLength(0);
+    await actOnReminder(t(), u, v.id, 'paper:puc', { type: 'done' }, TODAY);
+    await resetDay();
+    expect((await sweep()).sent).toBe(0);
+  });
+
+  it('does nothing before the morning hour', async () => {
+    await resetDay();
+    const res = await runGarageReminderSweep(t(), { now: new Date('2026-11-29T00:30:00Z') });
+    expect(res.skipped).toBe('early');
+  });
+});

@@ -308,6 +308,10 @@ export const vehicles = pgTable(
     lastServiceKm: integer(),
     lastServiceAt: ts(),
     insurance: jsonb(), // private: provider, expiry
+    /** My Garage (0123): paint colour, month bought (YYYY-MM) and 2-wheeler body style (picks the parts catalogue). */
+    colour: text(),
+    purchaseMonth: text(),
+    bodyStyle: text(),
     isPrimary: boolean().notNull().default(false),
     deletedAt: ts(),
     version: version(),
@@ -317,6 +321,15 @@ export const vehicles = pgTable(
   (t) => [
     check('vehicles_type_valid', sql`${t.type} in ('2W','3W','4W')`),
     check('vehicles_fuel_valid', sql`${t.fuel} in ('petrol','diesel','cng_lpg','hybrid','electric')`),
+    check('vehicles_colour_len', sql`${t.colour} is null or char_length(${t.colour}) between 2 and 30`),
+    check(
+      'vehicles_purchase_month_shape',
+      sql`${t.purchaseMonth} is null or ${t.purchaseMonth} ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'`,
+    ),
+    check(
+      'vehicles_body_style_valid',
+      sql`${t.bodyStyle} is null or ${t.bodyStyle} in ('motorcycle','scooter')`,
+    ),
     check('vehicles_odometer_nonneg', sql`${t.odometerKm} is null or ${t.odometerKm} >= 0`),
     check(
       'vehicles_service_km_le_odometer',

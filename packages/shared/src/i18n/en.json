@@ -4660,6 +4660,18 @@
     "ustaad_appeal_overturned": {
       "title": "Your appeal was accepted",
       "body": "We checked your appeal on {reportCode} again and took the decision back. What was removed is back."
+    },
+    "garage_paper_due": {
+      "title": "A paper needs attention",
+      "body": "{vehicle}: {item} {when}."
+    },
+    "garage_part_due": {
+      "title": "A part is due",
+      "body": "{vehicle}: {item} is due for a check or replacement."
+    },
+    "garage_service_due": {
+      "title": "Service is due",
+      "body": "{vehicle} is due for its next service."
     }
   },
   "adminNotices": {
@@ -10573,5 +10585,23 @@
     "state_paused": "Paused by MechDost",
     "state_suspended": "Suspended by MechDost",
     "state_pending": "Waiting for approval"
+  },
+  "garageNotice": {
+    "paper": {
+      "insurance_tp": "Third-party insurance",
+      "insurance_od": "Own-damage insurance",
+      "puc": "Pollution (PUC) certificate",
+      "rc": "Registration certificate",
+      "road_tax": "Road tax",
+      "licence": "Driving licence",
+      "fitness": "Fitness certificate",
+      "permit": "Permit"
+    },
+    "when": {
+      "expired": "has expired",
+      "today": "expires today",
+      "tomorrow": "expires tomorrow",
+      "days": "expires in {days} days"
+    }
   }
 }

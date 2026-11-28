@@ -43,6 +43,9 @@ const ustaadQuestion = (p: Record<string, string>) => `/ustaad/q/${enc(p.questio
 const ustaadStanding = () => '/ustaad/me/standing';
 const ustaadJob = (p: Record<string, string>) => `/ustaad/jobs/${enc(p.jobCode ?? '')}`;
 
+const garage = (p: Record<string, string>) =>
+  `/account/garage${p.vehicleId ? `?vehicle=${enc(p.vehicleId)}` : ''}`;
+
 const T = 'transactional' as const;
 const def = (d: NoticeDef): NoticeDef => d;
 
@@ -268,6 +271,29 @@ export const NOTICE_CATALOGUE = {
     audience: 'customer',
     text: ['quoteCode'],
     link: quote,
+  }),
+  // My Garage reminders (design 2026-11-29): rules only, sent by the daily sweep; they name the vehicle and the item
+  // the person already sees on the Garage page. Opens the vehicle's garage.
+  'garage.paper_due': def({
+    category: 'reminders',
+    entity: 'account',
+    audience: 'customer',
+    text: ['vehicle', 'item', 'when'],
+    link: garage,
+  }),
+  'garage.part_due': def({
+    category: 'reminders',
+    entity: 'account',
+    audience: 'customer',
+    text: ['vehicle', 'item'],
+    link: garage,
+  }),
+  'garage.service_due': def({
+    category: 'reminders',
+    entity: 'account',
+    audience: 'customer',
+    text: ['vehicle'],
+    link: garage,
   }),
   'ticket.received': def({
     category: T,

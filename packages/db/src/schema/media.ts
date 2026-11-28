@@ -21,6 +21,8 @@ export const MEDIA_OWNER_KINDS = [
   // Delivery agents (spec 24): pickup / delivery / failure photos and PAN, licence, RC photos (private).
   'delivery_photo',
   'agent_document',
+  // My Garage (0123): a photo of a vehicle paper (insurance, PUC, RC, ...), private, signed URLs only.
+  'vehicle_paper',
 ] as const;
 
 export const mediaObjects = pgTable(

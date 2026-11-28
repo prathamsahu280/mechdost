@@ -1,0 +1,369 @@
+/**
+ * My Garage request and response shapes (`/v1/me/garage/*`, workshop inspection), for the API and the website
+ * (hard rule 4). Bodies are strict: no unknown field (no mass assignment). Names, sources, reasons and statuses are
+ * codes (hard rule 16); the human text comes from the locale files by code. Money is integer paise, odometer km,
+ * dates are ISO `YYYY-MM-DD` (IST) and instants are ISO UTC.
+ */
+import { z } from 'zod';
+import { cleanLine } from '../text';
+import { VEHICLE_FUELS } from '../account';
+import { VEHICLE_TYPES } from '../vehicles';
+import {
+  BODY_STYLES,
+  CONDITION_BUCKETS,
+  FLAG_REASONS,
+  FLAG_TARGETS,
+  MEASURE_UNITS,
+  ODOMETER_LOG_MAX_KM,
+  ODOMETER_SOURCES,
+  PAPER_KINDS,
+  PAPER_STATUSES,
+  PART_CONFIDENCE,
+  PART_SOURCES,
+  PART_STATUSES,
+  PART_FRESHNESS,
+  REMINDER_CHANNELS,
+  REMINDER_KINDS,
+  REMINDER_STATUSES,
+  SNOOZE_DAYS_MAX,
+} from './codes';
+
+const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be YYYY-MM-DD');
+const IsoInstant = z.iso.datetime();
+const Id = z.uuid();
+const Paise = z.number().int().min(0).max(100_000_000_000);
+const Km = z.number().int().min(0).max(ODOMETER_LOG_MAX_KM);
+const Note = z
+  .string()
+  .transform((v) => cleanLine(v, 600))
+  .pipe(z.string().max(300))
+  .nullish()
+  .transform((v) => (v === undefined || v === null || v === '' ? null : v));
+const emptyToNull = (v: string | null | undefined): string | null =>
+  v === undefined || v === null || v === '' ? null : v;
+const Last4 = z.string().regex(/^[0-9A-Za-z]{4}$/, 'Last four characters only');
+
+// ── Read model ────────────────────────────────────────────────────────────────────────────────────────────────────
+
+export const GarageVehicleDto = z.object({
+  id: Id,
+  type: z.enum(VEHICLE_TYPES),
+  fuel: z.enum(VEHICLE_FUELS),
+  make: z.string(),
+  model: z.string(),
+  variant: z.string().nullable(),
+  year: z.number().int().nullable(),
+  registrationLast4: z.string().nullable(),
+  colour: z.string().nullable(),
+  purchaseMonth: z
+    .string()
+    .regex(/^\d{4}-\d{2}$/)
+    .nullable(),
+  bodyStyle: z.enum(BODY_STYLES).nullable(),
+  segment: z.string(),
+  odometerKm: z.number().int().nullable(),
+  isPrimary: z.boolean(),
+  version: z.number().int(),
+});
+export type GarageVehicleDto = z.infer<typeof GarageVehicleDto>;
+
+export const PartHealthDto = z.object({
+  code: z.string(),
+  /** Locale key of the part name (`garage.part.<code>`); Hindi comes from the locale file. */
+  nameKey: z.string(),
+  nameEn: z.string(),
+  nameHi: z.string(),
+  safetyCritical: z.boolean(),
+  confidence: z.enum(PART_CONFIDENCE),
+  unit: z.enum(MEASURE_UNITS),
+  status: z.enum(PART_STATUSES),
+  freshness: z.enum(PART_FRESHNESS).nullable(),
+  /** Null when never checked: the page shows "Not checked yet", never a made-up number. */
+  lifeLeftPct: z.number().int().min(0).max(100).nullable(),
+  measurement: z.object({ value: z.number(), unit: z.enum(MEASURE_UNITS) }).nullable(),
+  bucket: z.enum(CONDITION_BUCKETS).nullable(),
+  replaceBy: z.object({ km: z.number().int().nullable(), date: IsoDate.nullable() }),
+  lastCheckedAt: IsoInstant.nullable(),
+  source: z.enum(PART_SOURCES).nullable(),
+  workshopName: z.string().nullable(),
+  checkId: Id.nullable(),
+});
+export type PartHealthDto = z.infer<typeof PartHealthDto>;
+
+export const PaperDto = z.object({
+  id: Id.nullable(),
+  kind: z.enum(PAPER_KINDS),
+  status: z.enum(PAPER_STATUSES),
+  validUntil: IsoDate.nullable(),
+  daysLeft: z.number().int().nullable(),
+  issuer: z.string().nullable(),
+  last4: z.string().nullable(),
+  facts: z.object({
+    insuredValuePaise: Paise.nullable(),
+    ncbPercent: z.number().int().min(0).max(100).nullable(),
+    premiumPaise: Paise.nullable(),
+  }),
+  hasCopy: z.boolean(),
+  notNeeded: z.boolean(),
+  source: z.literal('owner'),
+  version: z.number().int().nullable(),
+});
+export type PaperDto = z.infer<typeof PaperDto>;
+
+export const ServiceLogItemDto = z.object({ name: z.string(), qty: z.number().int().min(1).nullable() });
+
+export const ServiceLogDto = z.object({
+  /** `sr:<requestId>` for a MechDost job, `log:<id>` for an owner entry. */
+  id: z.string(),
+  date: IsoDate,
+  km: z.number().int().nullable(),
+  title: z.string(),
+  /** Hindi title of a MechDost job (from the service menu); null for owner entries (their own words). */
+  titleHi: z.string().nullable(),
+  items: z.array(ServiceLogItemDto),
+  labourPaise: Paise.nullable(),
+  partsPaise: Paise.nullable(),
+  totalPaise: Paise.nullable(),
+  workshop: z.string().nullable(),
+  source: z.enum(PART_SOURCES),
+  /** Set for a MechDost job (opens /service/<code>); null for an owner entry. */
+  requestCode: z.string().nullable(),
+});
+export type ServiceLogDto = z.infer<typeof ServiceLogDto>;
+
+export const ReminderDto = z.object({
+  key: z.string(),
+  kind: z.enum(REMINDER_KINDS),
+  refCode: z.string(),
+  titleKey: z.string(),
+  why: z.record(z.string(), z.union([z.string(), z.number()])),
+  dueDate: IsoDate.nullable(),
+  status: z.enum(REMINDER_STATUSES),
+  lead: z.number().int().nullable(),
+  snoozedUntil: IsoDate.nullable(),
+  doneAt: IsoInstant.nullable(),
+});
+export type ReminderDto = z.infer<typeof ReminderDto>;
+
+const ScoreComponentDto = z.object({
+  value: z.number().min(0).max(100).nullable(),
+  reason: z.enum(['not_checked', 'not_enough_checked', 'no_papers', 'no_history']).nullable(),
+  weight: z.number(),
+});
+
+export const HealthScoreDto = z.object({
+  total: z.number().int().min(0).max(100).nullable(),
+  reason: z.literal('add_more').nullable(),
+  parts: ScoreComponentDto,
+  papers: ScoreComponentDto,
+  servicing: ScoreComponentDto,
+  capped: z.boolean(),
+  capReason: z.literal('safety_part').nullable(),
+  basis: z.object({
+    partsChecked: z.number().int(),
+    partsTotal: z.number().int(),
+    papersRecorded: z.number().int(),
+    papersTotal: z.number().int(),
+  }),
+});
+export type HealthScoreDto = z.infer<typeof HealthScoreDto>;
+
+export const GarageDto = z.object({
+  vehicle: GarageVehicleDto,
+  score: HealthScoreDto,
+  parts: z.array(PartHealthDto),
+  papers: z.array(PaperDto),
+  history: z.array(ServiceLogDto),
+  reminders: z.array(ReminderDto),
+  odometerTrendKmPerMonth: z.number().int().nullable(),
+  /** Spend on services in the last 12 months (MechDost bills plus owner entries), paise. */
+  cost12mPaise: Paise,
+});
+export type GarageDto = z.infer<typeof GarageDto>;
+
+export const GarageSummaryDto = z.object({
+  vehicle: GarageVehicleDto,
+  scoreTotal: z.number().int().nullable(),
+  nextReminder: ReminderDto.nullable(),
+  reminderCount: z.number().int(),
+});
+export type GarageSummaryDto = z.infer<typeof GarageSummaryDto>;
+export const GarageListDto = z.object({ vehicles: z.array(GarageSummaryDto) });
+
+// ── Writes ────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+export const PaperInput = z
+  .object({
+    kind: z.enum(PAPER_KINDS),
+    validUntil: IsoDate.nullable(),
+    issuer: z
+      .string()
+      .transform((v) => cleanLine(v, 200))
+      .pipe(z.string().max(80))
+      .nullish()
+      .transform(emptyToNull),
+    last4: Last4.nullish().transform((v) => v ?? null),
+    insuredValuePaise: Paise.nullish().transform((v) => v ?? null),
+    ncbPercent: z
+      .number()
+      .int()
+      .min(0)
+      .max(100)
+      .nullish()
+      .transform((v) => v ?? null),
+    premiumPaise: Paise.nullish().transform((v) => v ?? null),
+    notNeeded: z.boolean().default(false),
+  })
+  .strict();
+export type PaperInput = z.infer<typeof PaperInput>;
+
+export const PaperPatch = z
+  .object({
+    version: z.number().int().min(1),
+    validUntil: IsoDate.nullable().optional(),
+    issuer: z
+      .string()
+      .transform((v) => cleanLine(v, 200))
+      .pipe(z.string().max(80))
+      .nullable()
+      .optional(),
+    last4: Last4.nullable().optional(),
+    insuredValuePaise: Paise.nullable().optional(),
+    ncbPercent: z.number().int().min(0).max(100).nullable().optional(),
+    premiumPaise: Paise.nullable().optional(),
+    notNeeded: z.boolean().optional(),
+  })
+  .strict();
+export type PaperPatch = z.infer<typeof PaperPatch>;
+
+export const PartCheckInput = z
+  .object({
+    partCode: z.string().regex(/^[a-z0-9_]{2,40}$/),
+    /** Either a measured number in the part's unit (mm, volts, percent) or a condition bucket. */
+    measurementValue: z
+      .number()
+      .min(0)
+      .max(100_000)
+      .nullish()
+      .transform((v) => v ?? null),
+    bucket: z
+      .enum(CONDITION_BUCKETS)
+      .nullish()
+      .transform((v) => v ?? null),
+    odometerKm: Km.nullish().transform((v) => v ?? null),
+    checkedOn: IsoDate.nullish().transform((v) => v ?? null),
+    note: Note,
+  })
+  .strict()
+  .refine((v) => v.measurementValue !== null || v.bucket !== null, {
+    message: 'Give a measurement or a condition',
+    path: ['bucket'],
+  });
+export type PartCheckInput = z.infer<typeof PartCheckInput>;
+
+export const ServiceLogInput = z
+  .object({
+    date: IsoDate,
+    km: Km.nullish().transform((v) => v ?? null),
+    title: z
+      .string()
+      .transform((v) => cleanLine(v, 300))
+      .pipe(z.string().min(2).max(120)),
+    items: z
+      .array(
+        z.object({
+          name: z
+            .string()
+            .transform((v) => cleanLine(v, 300))
+            .pipe(z.string().min(1).max(80)),
+          qty: z
+            .number()
+            .int()
+            .min(1)
+            .max(99)
+            .nullish()
+            .transform((v) => v ?? null),
+        }),
+      )
+      .max(20)
+      .default([]),
+    labourPaise: Paise.nullish().transform((v) => v ?? null),
+    partsPaise: Paise.nullish().transform((v) => v ?? null),
+    workshopName: z
+      .string()
+      .transform((v) => cleanLine(v, 300))
+      .pipe(z.string().max(100))
+      .nullish()
+      .transform(emptyToNull),
+  })
+  .strict();
+export type ServiceLogInput = z.infer<typeof ServiceLogInput>;
+
+export const OdometerInput = z
+  .object({ km: Km, readOn: IsoDate.nullish().transform((v) => v ?? null) })
+  .strict();
+export type OdometerInput = z.infer<typeof OdometerInput>;
+
+export const FlagInput = z
+  .object({
+    target: z.enum(FLAG_TARGETS),
+    targetId: Id,
+    reason: z.enum(FLAG_REASONS),
+    note: Note,
+  })
+  .strict();
+export type FlagInput = z.infer<typeof FlagInput>;
+
+export const ReminderPrefsDto = z.object({
+  channels: z.array(z.enum(REMINDER_CHANNELS)).max(REMINDER_CHANNELS.length),
+  /** Extra lead days that replace the defaults for papers; null = the defaults. */
+  leadDaysOverride: z.array(z.number().int().min(1).max(365)).max(4).nullable(),
+  version: z.number().int(),
+});
+export type ReminderPrefsDto = z.infer<typeof ReminderPrefsDto>;
+
+export const ReminderPrefsInput = z
+  .object({
+    channels: z.array(z.enum(REMINDER_CHANNELS)).max(REMINDER_CHANNELS.length),
+    leadDaysOverride: z.array(z.number().int().min(1).max(365)).max(4).nullable(),
+  })
+  .strict();
+export type ReminderPrefsInput = z.infer<typeof ReminderPrefsInput>;
+
+export const ReminderSnoozeInput = z.object({ days: z.number().int().min(1).max(SNOOZE_DAYS_MAX) }).strict();
+
+/** Workshop inspection on a service request it holds: part checks plus the odometer reading. */
+export const InspectionInput = z
+  .object({
+    odometerKm: Km.nullish().transform((v) => v ?? null),
+    checks: z
+      .array(
+        z
+          .object({
+            partCode: z.string().regex(/^[a-z0-9_]{2,40}$/),
+            measurementValue: z
+              .number()
+              .min(0)
+              .max(100_000)
+              .nullish()
+              .transform((v) => v ?? null),
+            bucket: z
+              .enum(CONDITION_BUCKETS)
+              .nullish()
+              .transform((v) => v ?? null),
+            note: Note,
+          })
+          .strict()
+          .refine((v) => v.measurementValue !== null || v.bucket !== null, {
+            message: 'Give a measurement or a condition',
+            path: ['bucket'],
+          }),
+      )
+      .min(0)
+      .max(40),
+  })
+  .strict()
+  .refine((v) => v.odometerKm !== null || v.checks.length > 0, { message: 'Nothing to record' });
+export type InspectionInput = z.infer<typeof InspectionInput>;
+
+export const GarageOdometerSource = z.enum(ODOMETER_SOURCES);

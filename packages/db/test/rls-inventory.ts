@@ -37,6 +37,17 @@ const OWN = [
 ];
 const PARTNER = ['shops', 'shop_users', 'shop_inventory', 'order_assignments', 'workshops'];
 const NONE = [
+  'vehicle_odometer_reviews',
+  'garage_parts',
+  'garage_paper_rules',
+  'garage_reminder_prefs',
+  'garage_reminder_sends',
+  'garage_reminder_state',
+  'vehicle_papers',
+  'vehicle_part_checks',
+  'vehicle_service_logs',
+  'vehicle_odometer_log',
+  'vehicle_record_flags',
   'product_ranges',
   'search_synonyms',
   'vehicle_segments',

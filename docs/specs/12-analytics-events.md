@@ -418,3 +418,7 @@ place and no User-Agent text): `account_devices_viewed {count, others}` (once pe
 {deviceKind, browser, os}` (enum codes), `account_devices_signed_out_others {count}`. The server side is the audit log
 (`auth.device_signed_out`, `auth.devices_signed_out_others`).
 Use my location (2026-11-28, spec 06): client `location_detected {source: finder|map, pincodeFound, choices?}` (choices = how many nearest MechDost PINs were offered, 0 = none) and `pincode_choice_picked {rank 0-9, choices 1-10}` (rank 0 = the nearest PIN; how often it is not 0 shows whether nearest-centroid is a usable guess). Never the coordinates or the PIN (pseudonymous).
+
+## My Garage events (2026-11-29)
+
+Server events (typed in `packages/shared/src/garage/analytics.ts`; ids, codes, km and paise only, never a registration, paper number or note): `garage_paper_saved {vehicleId, kind, action, status}`, `garage_part_checked {vehicleId, partCode, source, unit, lifeLeftPct, workshopId, requestId}`, `garage_inspection_recorded {vehicleId, workshopId, requestId, checks, odometerRecorded}`, `garage_service_logged {vehicleId, hasKm, items, totalPaise}`, `garage_odometer_logged {vehicleId, source, km}`, `garage_record_flagged {vehicleId, target, reason}`, `garage_reminder_prefs_saved {channels, hasLeadOverride}`, `garage_reminder_actioned {vehicleId, key, action}`, `garage_reminder_sent {vehicleId, kind, refCode, lead, channels}`. Each is written in the same transaction as the change. Client events for the page come with the web build.

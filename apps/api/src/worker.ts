@@ -13,6 +13,7 @@ import { trustLineText } from '@mechdost/shared/content';
 import { defaultEmailTrustLine } from '@mechdost/shared/email-layout';
 import {
   autoCloseResolvedTickets,
+  runGarageReminderSweep,
   bridgeInboundWhatsApp,
   emailOverrideFor,
   ensureEventPartitions,
@@ -386,6 +387,26 @@ const ticketCloseTimer = setInterval(() => {
     });
 }, 600_000);
 ticketCloseTimer.unref();
+
+// My Garage reminders (design 2026-11-29): the daily rules-only sweep. Every 10 minutes it does a small slice (two
+// batches of 100 vehicles) from 09:00 IST on; its progress (day and cursor) is one settings row, so a finished day is a
+// single cheap read, a cut-short run resumes, and the unique dedupe key means two workers never send a step twice.
+let sweepingGarage = false;
+const garageReminderTimer = setInterval(() => {
+  if (sweepingGarage) return;
+  sweepingGarage = true;
+  void boundedShared('garage_reminders', (pool) => runGarageReminderSweep(pool, { maxBatches: 2 }))
+    .then((r) => {
+      if (r.sent > 0 || r.finished) log('info', 'garage_reminders_swept', { ...r });
+    })
+    .catch((err: unknown) => {
+      log('error', 'garage_reminders_failed', safeError(err));
+    })
+    .finally(() => {
+      sweepingGarage = false;
+    });
+}, 600_000);
+garageReminderTimer.unref();
 
 // Unpaid online orders (Razorpay, plan 2026-11-12): after `checkout.online_payment_minutes` of the order's city the
 // order is cancelled and its stock goes back on sale. Every 60 s; one transaction per group.
@@ -849,6 +870,7 @@ function shutdown(signal: string) {
   clearInterval(requestTimer);
   clearInterval(holdTimer);
   clearInterval(ticketCloseTimer);
+  clearInterval(garageReminderTimer);
   clearInterval(pauseTimer);
   clearInterval(paymentTimer);
   if (refundTimer) clearInterval(refundTimer);
