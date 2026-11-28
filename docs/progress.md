@@ -1,5 +1,17 @@
 # Progress ledger — read this first after any context compaction
 
+## 2026-11-29 — Rider application reference (Q-DC-2, builder, branch `worktree-agent-a9035bb3e508e66db`, NOT merged)
+
+- Built (spec 24 "Rider application reference", spec 10, 12; decision 2026-11-29 marked built): migration **0120_delivery_application_reference**
+  (`partner_applications.applicant_user_id` + index; journal idx 115, snapshot 0120), `submitMyAgentApplication` /
+  `listMyAgentApplications` + reference messages queued for NEW public applications only (email `delivery_agent_application`,
+  WhatsApp `delivery.agent_application`, en + hi), `POST|GET /v1/me/delivery-agent-applications`, per-email (3/day) and per-user
+  limits, optional email on the apply form, page `/partners/delivery-application`, event `delivery_application_status_opened`,
+  state-audit row DLV-APPLICATION (checklist regenerated, 6717 items). Signed-out answer stays byte-identical.
+- For the lead at merge: apply migration 0120 BEFORE deploying (renumber if another branch took 0120: fix the journal tag and
+  snapshot name); the WhatsApp template `partner_delivery_application` is NOT submitted to Meta (needs the founder's go-ahead).
+  Not done: Playwright state-audit run and real-browser pass (owed to CI / lead); the web suite was run by file list only.
+
 ## 2026-11-29 — Change password keeps other devices unless they opt out (builder, branch `worktree-agent-a9031843c304260b0`, NOT merged)
 
 - Founder request 02:00 IST (Q-SES-4 done). Evidence: Admin `updateUser` DOES revoke every session (Auth Emulator + docs), so design B: `POST /v1/me/password` (`routes/password.ts`), `POST /v1/auth/resume` (`routes/auth-resume.ts`), migration **0119_password_resume** (journal idx 114; `survives_change_at`, `prev_key_hash`, `rotated_at`, reasons `resume_replay`/`idle_expired`), shared password policy moved to `packages/shared/src/password-policy.ts`, device key in the browser (`lib/auth/device-key.ts`, `resumeDevice` in firebase-client), Security-card checkbox (en + hi), event `account_password_changed`. Docs: research § 7, spec 01/12/13/14, decisions 2026-11-29, state-audit row API-ACC-SECURITY (checklist regenerated).

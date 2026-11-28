@@ -707,6 +707,8 @@ storefront keeps its 180 KB budget. Recommended: (c) now; (a) only if field data
   ruling to keep the enumeration fix): signed-in applicant → application linked to the account (OTP-proved phone),
   code shown + "Track my application" in the account; signed-out applicant → same "received" screen, code sent to the
   typed email (Resend, now) and WhatsApp (when the channel is on); never shown on a signed-out screen.
+  **BUILT 2026-11-29** (branch not merged): spec 24 "Rider application reference". Still yours: submit the WhatsApp
+  template `partner_delivery_application` to Meta when you approve templates (`pnpm wa:templates`, dry run first).
 
 - **Q-DC-3 (Decision, P3) COD request limit editable?** The 5 requests per customer per day is a constant
   (`COD_REQUESTS_PER_DAY`, spec 03). Make it an admin setting (`checkout.cod_request_daily_limit`)? Default: constant.

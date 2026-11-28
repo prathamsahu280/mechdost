@@ -179,7 +179,11 @@ describe('DC-F1 already applied (no enumeration)', () => {
     const f = src('src/components/delivery/agent-apply-form.tsx');
     expect(f).toContain('receivedBodyNoCode');
     expect(f).not.toContain('alreadyApplied');
-    expect(f).not.toContain("t('receivedBody', ");
+    // Q-DC-2 (2026-11-29): the reference is shown only for a signed-in applicant (account endpoint); the public
+    // sender never reads a code from the answer, so the signed-out screen cannot show one.
+    const publicSender = f.slice(f.indexOf('async function sendToApi'), f.indexOf('if (received !== null)'));
+    expect(publicSender).not.toMatch(/body\.code|code: body/);
+    expect(publicSender).toContain('code: null');
     for (const m of both) expect(m.deliveryApply?.receivedBodyNoCode).toBeTruthy();
   });
 });

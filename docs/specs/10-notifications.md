@@ -308,11 +308,12 @@ New notice kinds (`packages/shared/src/notice-catalogue.ts`, en + hi): agent `de
 `staff.shop_delivery_mode_request`, `staff.delivery_agent_unavailable` (on pause, suspend and offboard, one per held
 job), `staff.delivery_low_rating`.
 
-- **Email:** `delivery_agent_invite`, `delivery_offer`.
+- **Email:** `delivery_agent_invite`, `delivery_offer`, `delivery_agent_application` (the rider application reference, sent to the address typed on the form, new applications only; Q-DC-2).
 - **WhatsApp (not submitted to Meta; needs the founder's go-ahead):** `delivery.agent_invite` (Meta name
   `partner_delivery_invite`; no token in the message: it sends the person to the join page, where signing in with the
   OTP-proven phone finds the invite bound to it; the email carries the link) and `delivery.offer`
-  (`partner_delivery_offer`: order code and minutes). See `docs/runbooks/whatsapp-templates.md`.
+  (`partner_delivery_offer`: order code and minutes) and `delivery.agent_application` (`partner_delivery_application`: name and
+  the `PA-…` reference, to the applicant's own phone, new applications only; queued only while staff switched the channel on). See `docs/runbooks/whatsapp-templates.md`.
 - Notices queue in the same transaction as the move (outbox); actionable staff notices resolve when the queue item is
   handled (2026-11-23 rule).
 

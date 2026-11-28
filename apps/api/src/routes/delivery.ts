@@ -35,6 +35,7 @@ import {
   listAdminJobs,
   listAgentApplications,
   listAgentInvites,
+  listMyAgentApplications,
   listAgentJobs,
   listAgents,
   listShopModeRequests,
@@ -56,6 +57,7 @@ import {
   countAdminJobs,
   submitAgentApplication,
   submitAgentDocument,
+  submitMyAgentApplication,
   viewAgentDocument,
   withdrawDeliveryJob,
   withdrawShopDeliveryModeRequest,
@@ -67,6 +69,9 @@ import {
   AgentDocumentInput,
   AgentEditInput,
   AgentInviteAccept,
+  DeliveryAgentApplyMine,
+  DeliveryAgentApplyMineResult,
+  MyAgentApplications,
   AgentInviteInput,
   AgentOnlineInput,
   AgentPayoutInput,
@@ -127,6 +132,19 @@ export const AGENT_APPLY_PER_PHONE: RateRule = {
   windowSeconds: 86_400,
   failClosed: true,
 };
+/** The reference email goes only to the typed address: a few applications per address a day (Q-DC-2). */
+export const AGENT_APPLY_PER_EMAIL: RateRule = {
+  name: 'agent_apply_email',
+  limit: 3,
+  windowSeconds: 86_400,
+  failClosed: true,
+};
+export const AGENT_APPLY_PER_USER: RateRule = {
+  name: 'agent_apply_user',
+  limit: 5,
+  windowSeconds: 86_400,
+  failClosed: true,
+};
 const AGENT_INVITE_PER_IP: RateRule = { name: 'agent_invite_ip', limit: 30, windowSeconds: 3600 };
 /** Pickup, delivery and return codes: same budget as the shop's delivery code (20 per 10 minutes per user). */
 export const AGENT_CODE_RATE: RateRule = { name: 'delivery_code_user', limit: 20, windowSeconds: 600 };
@@ -146,6 +164,7 @@ const OrderCode = z
 const Before = z.iso.datetime().optional();
 const Limit = z.coerce.number().int().min(1).max(100).optional();
 const phoneKey = (phone: string) => createHash('sha256').update(`agent_apply:${phone}`).digest('hex');
+const emailKey = (email: string) => createHash('sha256').update(`agent_apply_email:${email}`).digest('hex');
 
 /** Agents may have no email: a verified phone is enough for agent routes (spec 24, decision 2026-11-01 sign-in). */
 const requirePhoneVerified = createMiddleware<AppEnv>(async (c, next) => {
@@ -199,7 +218,11 @@ export function deliveryPublicRoutes(deps: AppDeps) {
         const b = c.req.valid('json');
         await human(deps, c, b.turnstileToken);
         await enforceRate(c, deps.rateLimiter, AGENT_APPLY_PER_PHONE, phoneKey(b.application.phone), 1);
-        await submitAgentApplication(deps.db, b.application);
+        if (b.application.email)
+          await enforceRate(c, deps.rateLimiter, AGENT_APPLY_PER_EMAIL, emailKey(b.application.email), 1);
+        // `consent` is a form flag, not data: only what the application stores goes on.
+        const { consent: _consent, ...input } = b.application;
+        await submitAgentApplication(deps.db, input);
         // The same body and status for a new and a repeated application (no enumeration): no reference, no flag.
         return c.json({ status: 'received' as const }, 201);
       },
@@ -228,7 +251,7 @@ export function deliveryPublicRoutes(deps: AppDeps) {
 
 export function deliveryAgentRoutes(deps: AppDeps, cache: SessionCache) {
   const app = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
-  for (const path of ['/agent/*', '/me/delivery-invites/*']) {
+  for (const path of ['/agent/*', '/me/delivery-invites/*', '/me/delivery-agent-applications']) {
     app.use(path, authenticate(deps, cache));
     app.use(
       path,
@@ -351,6 +374,37 @@ export function deliveryAgentRoutes(deps: AppDeps, cache: SessionCache) {
       ),
       async (c) =>
         c.json(await acceptAgentInvite(deps.db, { userId: me(c), token: c.req.valid('json').token }), 200),
+    )
+    .openapi(
+      r(
+        'post',
+        '/me/delivery-agent-applications',
+        'Apply as a delivery agent while signed in (tied to your account and phone)',
+        'delivery',
+        { body: body(DeliveryAgentApplyMine) },
+      ),
+      async (c) => {
+        await enforceRate(c, deps.rateLimiter, AGENT_APPLY_PER_USER, me(c), 1);
+        const { consent: _consent, ...input } = c.req.valid('json');
+        const out = await submitMyAgentApplication(deps.db, { ...input, userId: me(c) });
+        return c.json(DeliveryAgentApplyMineResult.parse(out), 200);
+      },
+    )
+    .openapi(
+      r('get', '/me/delivery-agent-applications', 'Your delivery agent applications', 'delivery'),
+      async (c) => {
+        const rows = await listMyAgentApplications(deps.db, me(c));
+        return c.json(
+          MyAgentApplications.parse({
+            applications: rows.map((a) => ({
+              ...a,
+              createdAt: a.createdAt.toISOString(),
+              decidedAt: a.decidedAt?.toISOString() ?? null,
+            })),
+          }),
+          200,
+        );
+      },
     )
     .openapi(r('get', '/agent/me', 'Your agent profile, documents and rating', 'delivery-agent'), async (c) =>
       c.json(await getAgentProfile(deps.db, me(c)), 200),
