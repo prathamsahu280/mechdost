@@ -28,6 +28,8 @@ import {
   FLAG_TARGETS,
   GARAGE_SEGMENTS,
   MEASURE_UNITS,
+  ODOMETER_REVIEW_DECISIONS,
+  ODOMETER_REVIEW_REASONS,
   ODOMETER_SOURCES,
   PAPER_KINDS,
   PART_CONFIDENCE,
@@ -277,6 +279,10 @@ export const vehicleOdometerLog = pgTable(
     km: integer().notNull(),
     source: text().notNull(),
     readOn: date({ mode: 'string' }).notNull(),
+    /** A workshop reading far above the trend: stored, but not trusted until staff confirm it (see shared codes). */
+    suspect: boolean().notNull().default(false),
+    /** The vehicle's odometer before this reading raised it: what it falls back to if the reading is flagged or voided. */
+    priorKm: integer(),
     requestId: uuid().references(() => serviceRequests.id, { onDelete: 'restrict' }),
     recordedBy: uuid().references(() => users.id, { onDelete: 'set null' }),
     createdAt: createdAt(),
@@ -292,6 +298,33 @@ export const vehicleOdometerLog = pgTable(
       .where(sql`${t.requestId} is not null`),
     index().on(t.requestId),
     index().on(t.recordedBy),
+  ],
+);
+
+/**
+ * Staff decision on one odometer reading (append-only; the log itself is never edited): `void` removes it from every
+ * calculation, `confirm` makes a suspect reading count. Written by `voidOdometerReading` only.
+ */
+export const vehicleOdometerReviews = pgTable(
+  'vehicle_odometer_reviews',
+  {
+    id: id(),
+    readingId: uuid()
+      .notNull()
+      .references(() => vehicleOdometerLog.id, { onDelete: 'cascade' }),
+    decision: text().notNull(),
+    reason: text().notNull(),
+    reviewedBy: uuid().references(() => users.id, { onDelete: 'set null' }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    check(
+      'vehicle_odometer_reviews_decision_valid',
+      sql`${t.decision} in (${inList(ODOMETER_REVIEW_DECISIONS)})`,
+    ),
+    check('vehicle_odometer_reviews_reason_valid', sql`${t.reason} in (${inList(ODOMETER_REVIEW_REASONS)})`),
+    uniqueIndex('vehicle_odometer_reviews_reading_uq').on(t.readingId),
+    index().on(t.reviewedBy),
   ],
 );
 
@@ -326,6 +359,7 @@ export const vehicleRecordFlags = pgTable(
     index('vehicle_record_flags_open_idx')
       .on(t.createdAt)
       .where(sql`${t.status} = 'open'`),
+    index('vehicle_record_flags_target_idx').on(t.target, t.targetId),
     index().on(t.vehicleId),
     index().on(t.reviewedBy),
   ],

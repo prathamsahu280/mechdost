@@ -87,12 +87,25 @@ CREATE TABLE "vehicle_odometer_log" (
 	"km" integer NOT NULL,
 	"source" text NOT NULL,
 	"read_on" date NOT NULL,
+	"suspect" boolean DEFAULT false NOT NULL,
+	"prior_km" integer,
 	"request_id" uuid,
 	"recorded_by" uuid,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "vehicle_odometer_log_source_valid" CHECK ("vehicle_odometer_log"."source" in ('owner','workshop')),
 	CONSTRAINT "vehicle_odometer_log_km" CHECK ("vehicle_odometer_log"."km" between 0 and 2000000),
 	CONSTRAINT "vehicle_odometer_log_workshop_request" CHECK ("vehicle_odometer_log"."source" = 'owner' or "vehicle_odometer_log"."request_id" is not null)
+);
+--> statement-breakpoint
+CREATE TABLE "vehicle_odometer_reviews" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"reading_id" uuid NOT NULL,
+	"decision" text NOT NULL,
+	"reason" text NOT NULL,
+	"reviewed_by" uuid,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "vehicle_odometer_reviews_decision_valid" CHECK ("vehicle_odometer_reviews"."decision" in ('void','confirm')),
+	CONSTRAINT "vehicle_odometer_reviews_reason_valid" CHECK ("vehicle_odometer_reviews"."reason" in ('wrong_reading','wrong_vehicle','test_entry','verified','other'))
 );
 --> statement-breakpoint
 CREATE TABLE "vehicle_papers" (
@@ -204,6 +217,8 @@ ALTER TABLE "garage_reminder_state" ADD CONSTRAINT "garage_reminder_state_user_i
 ALTER TABLE "vehicle_odometer_log" ADD CONSTRAINT "vehicle_odometer_log_vehicle_id_vehicles_id_fk" FOREIGN KEY ("vehicle_id") REFERENCES "public"."vehicles"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "vehicle_odometer_log" ADD CONSTRAINT "vehicle_odometer_log_request_id_service_requests_id_fk" FOREIGN KEY ("request_id") REFERENCES "public"."service_requests"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "vehicle_odometer_log" ADD CONSTRAINT "vehicle_odometer_log_recorded_by_users_id_fk" FOREIGN KEY ("recorded_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "vehicle_odometer_reviews" ADD CONSTRAINT "vehicle_odometer_reviews_reading_id_vehicle_odometer_log_id_fk" FOREIGN KEY ("reading_id") REFERENCES "public"."vehicle_odometer_log"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "vehicle_odometer_reviews" ADD CONSTRAINT "vehicle_odometer_reviews_reviewed_by_users_id_fk" FOREIGN KEY ("reviewed_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "vehicle_papers" ADD CONSTRAINT "vehicle_papers_vehicle_id_vehicles_id_fk" FOREIGN KEY ("vehicle_id") REFERENCES "public"."vehicles"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "vehicle_papers" ADD CONSTRAINT "vehicle_papers_media_id_media_objects_id_fk" FOREIGN KEY ("media_id") REFERENCES "public"."media_objects"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "vehicle_papers" ADD CONSTRAINT "vehicle_papers_created_by_users_id_fk" FOREIGN KEY ("created_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
@@ -225,6 +240,8 @@ CREATE INDEX "vehicle_odometer_log_vehicle_idx" ON "vehicle_odometer_log" USING 
 CREATE UNIQUE INDEX "vehicle_odometer_log_request_uq" ON "vehicle_odometer_log" USING btree ("vehicle_id","request_id","km") WHERE "vehicle_odometer_log"."request_id" is not null;--> statement-breakpoint
 CREATE INDEX "vehicle_odometer_log_request_id_index" ON "vehicle_odometer_log" USING btree ("request_id");--> statement-breakpoint
 CREATE INDEX "vehicle_odometer_log_recorded_by_index" ON "vehicle_odometer_log" USING btree ("recorded_by");--> statement-breakpoint
+CREATE UNIQUE INDEX "vehicle_odometer_reviews_reading_uq" ON "vehicle_odometer_reviews" USING btree ("reading_id");--> statement-breakpoint
+CREATE INDEX "vehicle_odometer_reviews_reviewed_by_index" ON "vehicle_odometer_reviews" USING btree ("reviewed_by");--> statement-breakpoint
 CREATE UNIQUE INDEX "vehicle_papers_vehicle_kind_uq" ON "vehicle_papers" USING btree ("vehicle_id","kind") WHERE "vehicle_papers"."deleted_at" is null;--> statement-breakpoint
 CREATE INDEX "vehicle_papers_expiry_idx" ON "vehicle_papers" USING btree ("valid_until") WHERE "vehicle_papers"."deleted_at" is null and "vehicle_papers"."valid_until" is not null;--> statement-breakpoint
 CREATE INDEX "vehicle_papers_media_id_index" ON "vehicle_papers" USING btree ("media_id");--> statement-breakpoint
@@ -234,6 +251,7 @@ CREATE INDEX "vehicle_part_checks_workshop_id_index" ON "vehicle_part_checks" US
 CREATE INDEX "vehicle_part_checks_request_id_index" ON "vehicle_part_checks" USING btree ("request_id");--> statement-breakpoint
 CREATE INDEX "vehicle_part_checks_recorded_by_index" ON "vehicle_part_checks" USING btree ("recorded_by");--> statement-breakpoint
 CREATE INDEX "vehicle_record_flags_open_idx" ON "vehicle_record_flags" USING btree ("created_at") WHERE "vehicle_record_flags"."status" = 'open';--> statement-breakpoint
+CREATE INDEX "vehicle_record_flags_target_idx" ON "vehicle_record_flags" USING btree ("target","target_id");--> statement-breakpoint
 CREATE INDEX "vehicle_record_flags_vehicle_id_index" ON "vehicle_record_flags" USING btree ("vehicle_id");--> statement-breakpoint
 CREATE INDEX "vehicle_record_flags_reviewed_by_index" ON "vehicle_record_flags" USING btree ("reviewed_by");--> statement-breakpoint
 CREATE INDEX "vehicle_service_logs_vehicle_idx" ON "vehicle_service_logs" USING btree ("vehicle_id","serviced_on" DESC NULLS LAST) WHERE "vehicle_service_logs"."deleted_at" is null;--> statement-breakpoint
@@ -241,7 +259,8 @@ CREATE INDEX "vehicle_service_logs_created_by_index" ON "vehicle_service_logs" U
 ALTER TABLE "vehicles" ADD CONSTRAINT "vehicles_colour_len" CHECK ("vehicles"."colour" is null or char_length("vehicles"."colour") between 2 and 30);--> statement-breakpoint
 ALTER TABLE "vehicles" ADD CONSTRAINT "vehicles_purchase_month_shape" CHECK ("vehicles"."purchase_month" is null or "vehicles"."purchase_month" ~ '^[0-9]{4}-(0[1-9]|1[0-2])$');--> statement-breakpoint
 ALTER TABLE "vehicles" ADD CONSTRAINT "vehicles_body_style_valid" CHECK ("vehicles"."body_style" is null or "vehicles"."body_style" in ('motorcycle','scooter'));--> statement-breakpoint
-ALTER TABLE "media_objects" ADD CONSTRAINT "media_objects_owner_kind_valid" CHECK ("media_objects"."owner_kind" in ('service_photo','ticket_message','product_photo','quote_message','delivery_photo','agent_document','vehicle_paper'));--> statement-breakpoint
+ALTER TABLE "media_objects" ADD CONSTRAINT "media_objects_owner_kind_valid" CHECK ("media_objects"."owner_kind" in ('service_photo','ticket_message','product_photo','quote_message','delivery_photo','agent_document','vehicle_paper'));
+--> statement-breakpoint
 -- My Garage (design 2026-11-29): RLS on, no direct client access (the API connects as owner), triggers (spec 14).
 ALTER TABLE public.garage_parts ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
 ALTER TABLE public.garage_paper_rules ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
@@ -253,7 +272,8 @@ ALTER TABLE public.vehicle_record_flags ENABLE ROW LEVEL SECURITY;--> statement-
 ALTER TABLE public.garage_reminder_prefs ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
 ALTER TABLE public.garage_reminder_state ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
 ALTER TABLE public.garage_reminder_sends ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
-REVOKE ALL ON public.garage_parts, public.garage_paper_rules, public.vehicle_papers, public.vehicle_part_checks, public.vehicle_service_logs, public.vehicle_odometer_log, public.vehicle_record_flags, public.garage_reminder_prefs, public.garage_reminder_state, public.garage_reminder_sends FROM anon, authenticated;--> statement-breakpoint
+ALTER TABLE public.vehicle_odometer_reviews ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
+REVOKE ALL ON public.garage_parts, public.garage_paper_rules, public.vehicle_papers, public.vehicle_part_checks, public.vehicle_service_logs, public.vehicle_odometer_log, public.vehicle_record_flags, public.garage_reminder_prefs, public.garage_reminder_state, public.garage_reminder_sends, public.vehicle_odometer_reviews FROM anon, authenticated;--> statement-breakpoint
 -- Mutable tables: version bump + updated_at.
 CREATE TRIGGER garage_parts_bump_version BEFORE UPDATE ON public.garage_parts
   FOR EACH ROW EXECUTE FUNCTION public.bump_version();--> statement-breakpoint
@@ -287,6 +307,8 @@ CREATE TRIGGER garage_reminder_state_touch_updated_at BEFORE UPDATE ON public.ga
 CREATE TRIGGER vehicle_part_checks_no_update BEFORE UPDATE ON public.vehicle_part_checks
   FOR EACH ROW EXECUTE FUNCTION public.forbid_update_delete();--> statement-breakpoint
 CREATE TRIGGER vehicle_odometer_log_no_update BEFORE UPDATE ON public.vehicle_odometer_log
+  FOR EACH ROW EXECUTE FUNCTION public.forbid_update_delete();--> statement-breakpoint
+CREATE TRIGGER vehicle_odometer_reviews_no_update BEFORE UPDATE ON public.vehicle_odometer_reviews
   FOR EACH ROW EXECUTE FUNCTION public.forbid_update_delete();--> statement-breakpoint
 CREATE TRIGGER garage_reminder_sends_no_update BEFORE UPDATE ON public.garage_reminder_sends
   FOR EACH ROW EXECUTE FUNCTION public.forbid_update_delete();--> statement-breakpoint

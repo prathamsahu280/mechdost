@@ -1,5 +1,5 @@
 {
-  "id": "82a716cd-d3a7-48f2-a35b-c2463cd17343",
+  "id": "fcb2d171-e7f6-46b3-bf6d-f7e5dfc0be88",
   "prevId": "983a1fc8-d6e7-45dc-b04d-a46cd99624fa",
   "version": "7",
   "dialect": "postgresql",
@@ -41295,6 +41295,19 @@
           "primaryKey": false,
           "notNull": true
         },
+        "suspect": {
+          "name": "suspect",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "prior_km": {
+          "name": "prior_km",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
         "request_id": {
           "name": "request_id",
           "type": "uuid",
@@ -41458,6 +41471,124 @@
         "vehicle_odometer_log_workshop_request": {
           "name": "vehicle_odometer_log_workshop_request",
           "value": "\"vehicle_odometer_log\".\"source\" = 'owner' or \"vehicle_odometer_log\".\"request_id\" is not null"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.vehicle_odometer_reviews": {
+      "name": "vehicle_odometer_reviews",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "reading_id": {
+          "name": "reading_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "decision": {
+          "name": "decision",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "reason": {
+          "name": "reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "reviewed_by": {
+          "name": "reviewed_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "vehicle_odometer_reviews_reading_uq": {
+          "name": "vehicle_odometer_reviews_reading_uq",
+          "columns": [
+            {
+              "expression": "reading_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "vehicle_odometer_reviews_reviewed_by_index": {
+          "name": "vehicle_odometer_reviews_reviewed_by_index",
+          "columns": [
+            {
+              "expression": "reviewed_by",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "vehicle_odometer_reviews_reading_id_vehicle_odometer_log_id_fk": {
+          "name": "vehicle_odometer_reviews_reading_id_vehicle_odometer_log_id_fk",
+          "tableFrom": "vehicle_odometer_reviews",
+          "tableTo": "vehicle_odometer_log",
+          "columnsFrom": [
+            "reading_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "vehicle_odometer_reviews_reviewed_by_users_id_fk": {
+          "name": "vehicle_odometer_reviews_reviewed_by_users_id_fk",
+          "tableFrom": "vehicle_odometer_reviews",
+          "tableTo": "users",
+          "columnsFrom": [
+            "reviewed_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "vehicle_odometer_reviews_decision_valid": {
+          "name": "vehicle_odometer_reviews_decision_valid",
+          "value": "\"vehicle_odometer_reviews\".\"decision\" in ('void','confirm')"
+        },
+        "vehicle_odometer_reviews_reason_valid": {
+          "name": "vehicle_odometer_reviews_reason_valid",
+          "value": "\"vehicle_odometer_reviews\".\"reason\" in ('wrong_reading','wrong_vehicle','test_entry','verified','other')"
         }
       },
       "isRLSEnabled": false
@@ -42081,6 +42212,27 @@
           ],
           "isUnique": false,
           "where": "\"vehicle_record_flags\".\"status\" = 'open'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "vehicle_record_flags_target_idx": {
+          "name": "vehicle_record_flags_target_idx",
+          "columns": [
+            {
+              "expression": "target",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "target_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
           "concurrently": false,
           "method": "btree",
           "with": {}

@@ -7,6 +7,8 @@
 import {
   BUCKET_LIFE_PCT,
   FRESH_DAYS,
+  ODOMETER_SUSPECT_MIN_JUMP_KM,
+  ODOMETER_SUSPECT_PACE_FACTOR,
   PAPER_LEAD_DAYS,
   PART_REMINDER_DAYS,
   PART_REMINDER_KM,
@@ -365,6 +367,17 @@ export function servicingCompliance(
       onTime += 1;
   });
   return { due, onTime };
+}
+
+/** True when a reading jumps further above the last trusted one than a plausible month of driving. */
+export function isSuspectOdometerJump(i: {
+  lastKm: number | null;
+  km: number;
+  paceKmPer30Days: number;
+}): boolean {
+  if (i.lastKm === null) return false;
+  const allowed = Math.max(ODOMETER_SUSPECT_MIN_JUMP_KM, ODOMETER_SUSPECT_PACE_FACTOR * i.paceKmPer30Days);
+  return i.km - i.lastKm > allowed;
 }
 
 export interface NextServiceInput {

@@ -32,6 +32,7 @@ import {
   recordInspection,
   sendEstimate,
   updatePaper,
+  voidOdometerReading,
   type Tx,
 } from '../src/repo';
 import { expandGarageParts, loadGaragePartsSeed, seedGarageParts } from '../src/garage-parts-seed';
@@ -455,6 +456,101 @@ describe('workshop inspection', () => {
       status: 404,
     });
     expect(await db.$count(s.vehicleRecordFlags, eq(s.vehicleRecordFlags.vehicleId, v.id))).toBe(1);
+  });
+});
+
+describe('odometer safeguards (one wrong workshop reading must not lock the owner out)', () => {
+  const inspectAt = (code: string, odometerKm: number) =>
+    recordInspection(t(), {
+      requestCode: code,
+      workshopIds: [W.main!.id],
+      userId: f.staff,
+      input: { odometerKm, checks: [] },
+      today: TODAY,
+    });
+  const readingsOf = (vehicleId: string) =>
+    db.select().from(s.vehicleOdometerLog).where(eq(s.vehicleOdometerLog.vehicleId, vehicleId));
+  const vehicleKm = async (vehicleId: string) =>
+    (await db.select().from(s.vehicles).where(eq(s.vehicles.id, vehicleId)))[0]?.odometerKm;
+
+  it('a reading the owner flagged stops counting and the vehicle falls back', async () => {
+    const v = await myVehicle(f.customer, { odometerKm: 14_000 });
+    const b = await bookedRequest(v.id);
+    await receiveVehicle(t(), { ...step(b.code, b.version), odometerKm: 14_100 });
+    await inspectAt(b.code, 18_900);
+    expect(await vehicleKm(v.id)).toBe(18_900);
+    const bad = (await readingsOf(v.id)).find((r) => r.km === 18_900)!;
+    await addFlag(t(), f.customer, v.id, {
+      target: 'odometer',
+      targetId: bad.id,
+      reason: 'wrong_reading',
+      note: null,
+    });
+    expect(await vehicleKm(v.id)).toBe(14_100);
+    await expect(
+      addOwnerOdometer(t(), f.customer, v.id, { km: 14_500, readOn: null }, TODAY),
+    ).resolves.toEqual({
+      km: 14_500,
+    });
+  });
+
+  it('a workshop reading far above the trend is stored as suspect, not used, until staff confirm it', async () => {
+    const v = await myVehicle(f.customer, { odometerKm: 14_000 });
+    const b = await bookedRequest(v.id);
+    await receiveVehicle(t(), { ...step(b.code, b.version), odometerKm: 14_100 });
+    const res = await inspectAt(b.code, 999_999);
+    expect(res).toMatchObject({ odometerRecorded: true, odometerSuspect: true });
+    const row = (await readingsOf(v.id)).find((r) => r.km === 999_999)!;
+    expect(row.suspect).toBe(true);
+    expect(await vehicleKm(v.id)).toBe(14_100);
+    await addOwnerOdometer(t(), f.customer, v.id, { km: 14_300, readOn: null }, TODAY);
+    await voidOdometerReading(t(), {
+      staffUserId: f.staff,
+      readingId: row.id,
+      decision: 'confirm',
+      reason: 'verified',
+    });
+    expect(await vehicleKm(v.id)).toBe(999_999);
+    await expect(
+      voidOdometerReading(t(), {
+        staffUserId: f.staff,
+        readingId: row.id,
+        decision: 'void',
+        reason: 'wrong_reading',
+      }),
+    ).rejects.toMatchObject({ status: 409 });
+  });
+
+  it('staff can void a reading; the vehicle falls back and the reading is gone from the sums', async () => {
+    const v = await myVehicle(f.customer, { odometerKm: 14_000 });
+    const b = await bookedRequest(v.id);
+    await receiveVehicle(t(), { ...step(b.code, b.version), odometerKm: 14_100 });
+    await inspectAt(b.code, 17_000);
+    const row = (await readingsOf(v.id)).find((r) => r.km === 17_000)!;
+    await voidOdometerReading(t(), {
+      staffUserId: f.staff,
+      readingId: row.id,
+      decision: 'void',
+      reason: 'wrong_vehicle',
+    });
+    expect(await vehicleKm(v.id)).toBe(14_100);
+    await expect(
+      voidOdometerReading(t(), {
+        staffUserId: f.staff,
+        readingId: '00000000-0000-4000-8000-000000000000',
+        decision: 'void',
+        reason: 'other',
+      }),
+    ).rejects.toMatchObject({ status: 404 });
+  });
+
+  it('inspections are refused once the job is billed (409 JOB_CLOSED)', async () => {
+    const v = await myVehicle();
+    const b = await bookedRequest(v.id);
+    await receiveVehicle(t(), { ...step(b.code, b.version), odometerKm: 14_100 });
+    await db.update(s.serviceRequests).set({ status: 'billed' }).where(eq(s.serviceRequests.code, b.code));
+    await expect(inspectAt(b.code, 14_200)).rejects.toMatchObject({ status: 409, code: 'JOB_CLOSED' });
+    expect(await db.$count(s.vehiclePartChecks, eq(s.vehiclePartChecks.vehicleId, v.id))).toBe(0);
   });
 });
 

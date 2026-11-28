@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   daysBetween,
   garageSegment,
+  isSuspectOdometerJump,
   servicingCompliance,
   garageReminders,
   healthScore,
@@ -64,6 +65,20 @@ describe('servicingCompliance', () => {
     });
     expect(servicingCompliance([{ on: '2024-01-01', km: null }], interval, '2026-11-29').due).toBe(1);
     expect(servicingCompliance([], interval, '2026-11-29')).toEqual({ due: 0, onTime: 0 });
+  });
+});
+
+describe('isSuspectOdometerJump', () => {
+  it('allows the larger of 5,000 km and 3x the 30-day pace', () => {
+    expect(isSuspectOdometerJump({ lastKm: 14000, km: 18900, paceKmPer30Days: 0 })).toBe(false);
+    expect(isSuspectOdometerJump({ lastKm: 14000, km: 19001, paceKmPer30Days: 0 })).toBe(true);
+    // pace 3000 km / 30 days: 3x = 9,000 km allowed
+    expect(isSuspectOdometerJump({ lastKm: 14000, km: 22900, paceKmPer30Days: 3000 })).toBe(false);
+    expect(isSuspectOdometerJump({ lastKm: 14000, km: 23001, paceKmPer30Days: 3000 })).toBe(true);
+    expect(isSuspectOdometerJump({ lastKm: 14000, km: 999999, paceKmPer30Days: 0 })).toBe(true);
+  });
+  it('is never suspect without a previous reading', () => {
+    expect(isSuspectOdometerJump({ lastKm: null, km: 999999, paceKmPer30Days: 0 })).toBe(false);
   });
 });
 

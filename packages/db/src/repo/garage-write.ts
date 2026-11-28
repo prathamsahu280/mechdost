@@ -2,12 +2,15 @@ import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import {
   MEASURE_SCALE,
   addDays,
+  isSuspectOdometerJump,
   REMINDER_DEFAULT_CHANNELS,
   lifeFromBucket,
   lifeFromMeasurement,
   paperStatus,
   type FlagInput,
   type InspectionInput,
+  type OdometerReviewDecision,
+  type OdometerReviewReason,
   type OdometerSource,
   type PaperInput,
   type PaperPatch,
@@ -19,9 +22,11 @@ import {
 } from '@mechdost/shared/garage';
 import {
   auditLog,
+  mediaObjects,
   garageReminderPrefs,
   garageReminderState,
   vehicleOdometerLog,
+  vehicleOdometerReviews,
   vehiclePapers,
   vehiclePartChecks,
   vehicleRecordFlags,
@@ -29,6 +34,8 @@ import {
   vehicles,
   serviceRequests,
 } from '../schema';
+import { istDateString } from '@mechdost/shared/time';
+import { num, numOrNull, rowsOf } from './sql-rows';
 import { ConflictError, mapPgError, NotFoundError, pgCode, ValidationError } from './errors';
 import { recordServerEvent } from './events';
 import {
@@ -49,9 +56,10 @@ export const INSPECTION_STATES = [
   'no_work_approved',
   'in_progress',
   'ready',
-  'billed',
-  'paid',
 ] as const;
+
+/** Once the job is billed, paid or completed the record is closed: no more inspections (409 JOB_CLOSED). */
+export const INSPECTION_CLOSED_STATES = ['billed', 'paid', 'completed'] as const;
 
 const audit = (
   tx: Tx,
@@ -71,9 +79,67 @@ function checkedOnOrToday(input: string | null | undefined, today: string): stri
 // ── Odometer ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /**
- * Appends a reading under the vehicle's row lock (the caller holds it): never below the highest known reading.
+ * Readings that count (guards against one wrong or malicious reading locking an owner out): not flagged by the owner,
+ * not voided by staff, and not suspect unless staff confirmed it.
+ */
+const trustedReadings = (vehicleId: string) => sql`
+  from vehicle_odometer_log l
+  where l.vehicle_id = ${vehicleId}
+    and not exists (select 1 from vehicle_record_flags f
+      where f.target = 'odometer' and f.target_id = l.id and f.status <> 'dismissed')
+    and not exists (select 1 from vehicle_odometer_reviews r where r.reading_id = l.id and r.decision = 'void')
+    and (not l.suspect or exists (select 1 from vehicle_odometer_reviews r
+      where r.reading_id = l.id and r.decision = 'confirm'))`;
+
+async function trustedOdometer(
+  tx: Tx,
+  vehicleId: string,
+  today: string,
+): Promise<{ maxKm: number | null; paceKmPer30Days: number }> {
+  const [all] = rowsOf<{ max: unknown }>(
+    await tx.execute(sql`select max(l.km) as max ${trustedReadings(vehicleId)}`),
+  );
+  const [recent] = rowsOf<{ lo: unknown; hi: unknown }>(
+    await tx.execute(
+      sql`select min(l.km) as lo, max(l.km) as hi ${trustedReadings(vehicleId)} and l.read_on >= ${addDays(today, -30)}`,
+    ),
+  );
+  return {
+    maxKm: numOrNull(all?.max),
+    paceKmPer30Days: recent?.lo === null || recent?.lo === undefined ? 0 : num(recent.hi) - num(recent.lo),
+  };
+}
+
+/**
+ * The vehicle's odometer after a reading stopped counting (flagged or voided): when the vehicle still shows that very
+ * reading it falls back to the best trusted reading, or to what it showed before the reading raised it.
+ */
+export async function fallBackOdometer(
+  tx: Tx,
+  vehicleId: string,
+  reading: { km: number; priorKm: number | null },
+  today: string,
+): Promise<void> {
+  const [v] = await tx
+    .select({ km: vehicles.odometerKm })
+    .from(vehicles)
+    .where(eq(vehicles.id, vehicleId))
+    .limit(1)
+    .for('update');
+  if (v?.km !== reading.km) return;
+  const trusted = await trustedOdometer(tx, vehicleId, today);
+  const next =
+    trusted.maxKm === null && reading.priorKm === null
+      ? null
+      : Math.max(trusted.maxKm ?? 0, reading.priorKm ?? 0);
+  await tx.update(vehicles).set({ odometerKm: next }).where(eq(vehicles.id, vehicleId));
+}
+
+/**
+ * Appends a reading under the vehicle's row lock (the caller holds it): never below the highest trusted reading.
  * `strict` (the owner typing a number) refuses a lower reading; a workshop sync skips it silently, since the
- * workshop path has its own check. The vehicle's own odometer only ever moves up.
+ * workshop path has its own check. A workshop reading far above the trend is stored as `suspect` and does not move
+ * the vehicle. The vehicle's own odometer only moves up, except when a reading is flagged or voided.
  */
 export async function recordOdometer(
   tx: Tx,
@@ -86,23 +152,25 @@ export async function recordOdometer(
     userId: string | null;
     strict: boolean;
   },
-): Promise<'recorded' | 'skipped'> {
-  const [m] = await tx
-    .select({ max: sql<number | null>`max(${vehicleOdometerLog.km})` })
-    .from(vehicleOdometerLog)
-    .where(eq(vehicleOdometerLog.vehicleId, a.vehicle.id));
-  const current = Math.max(m?.max ?? 0, a.vehicle.odometerKm ?? 0);
+): Promise<'recorded' | 'suspect' | 'skipped'> {
+  const trusted = await trustedOdometer(tx, a.vehicle.id, a.readOn);
+  const current = Math.max(trusted.maxKm ?? 0, a.vehicle.odometerKm ?? 0);
   if (a.km < current) {
     if (a.strict)
       throw new ValidationError(
         'The odometer reading is below the last one recorded',
         'ODOMETER_BELOW_LAST',
-        {
-          lastKm: current,
-        },
+        { lastKm: current },
       );
     return 'skipped';
   }
+  const suspect =
+    a.source === 'workshop' &&
+    isSuspectOdometerJump({
+      lastKm: current > 0 ? current : null,
+      km: a.km,
+      paceKmPer30Days: trusted.paceKmPer30Days,
+    });
   const inserted = await tx
     .insert(vehicleOdometerLog)
     .values({
@@ -110,18 +178,80 @@ export async function recordOdometer(
       km: a.km,
       source: a.source,
       readOn: a.readOn,
+      suspect,
+      priorKm: a.vehicle.odometerKm,
       requestId: a.requestId,
       recordedBy: a.userId,
     })
     .onConflictDoNothing()
     .returning({ id: vehicleOdometerLog.id });
   if (inserted.length === 0) return 'skipped';
+  if (suspect) return 'suspect';
   if (a.km > (a.vehicle.odometerKm ?? -1))
     await tx
       .update(vehicles)
       .set({ odometerKm: a.km })
       .where(and(eq(vehicles.id, a.vehicle.id), sql`coalesce(${vehicles.odometerKm}, -1) < ${a.km}`));
   return 'recorded';
+}
+
+/**
+ * Staff void or confirm one odometer reading (the log is never edited: the decision is its own append-only row).
+ * Void removes it from every calculation and moves the vehicle back if it showed that reading; confirm makes a
+ * suspect reading count. No route yet: the admin console calls this later (spec 08).
+ */
+export async function voidOdometerReading(
+  db: Tx,
+  a: {
+    staffUserId: string;
+    readingId: string;
+    decision: OdometerReviewDecision;
+    reason: OdometerReviewReason;
+  },
+): Promise<{ vehicleId: string; decision: OdometerReviewDecision }> {
+  return db
+    .transaction(async (tx) => {
+      const [reading] = await tx
+        .select({
+          id: vehicleOdometerLog.id,
+          vehicleId: vehicleOdometerLog.vehicleId,
+          km: vehicleOdometerLog.km,
+          priorKm: vehicleOdometerLog.priorKm,
+        })
+        .from(vehicleOdometerLog)
+        .where(eq(vehicleOdometerLog.id, a.readingId))
+        .limit(1);
+      if (!reading) throw new NotFoundError();
+      await tx
+        .select({ id: vehicles.id })
+        .from(vehicles)
+        .where(eq(vehicles.id, reading.vehicleId))
+        .for('update');
+      const [review] = await tx
+        .insert(vehicleOdometerReviews)
+        .values({ readingId: reading.id, decision: a.decision, reason: a.reason, reviewedBy: a.staffUserId })
+        .onConflictDoNothing()
+        .returning({ id: vehicleOdometerReviews.id });
+      if (!review) throw new ConflictError('This reading was already reviewed', 'ODOMETER_REVIEWED');
+      if (a.decision === 'void')
+        await fallBackOdometer(tx, reading.vehicleId, reading, istDateString(new Date()));
+      else
+        await tx
+          .update(vehicles)
+          .set({ odometerKm: reading.km })
+          .where(
+            and(
+              eq(vehicles.id, reading.vehicleId),
+              sql`coalesce(${vehicles.odometerKm}, -1) < ${reading.km}`,
+            ),
+          );
+      await audit(tx, a.staffUserId, 'staff', `garage.odometer_${a.decision}`, reading.id, {
+        reason: a.reason,
+        km: reading.km,
+      });
+      return { vehicleId: reading.vehicleId, decision: a.decision };
+    })
+    .catch(mapPgError);
 }
 
 /**
@@ -360,18 +490,32 @@ export async function paperForUpload(
   return row;
 }
 
-export async function attachPaperPhoto(
+/** A stored paper picture (the pipeline's output: WebP, metadata stripped, private bucket). */
+export interface PaperImage {
+  mediaId: string;
+  bucket: string;
+  path: string;
+  thumbPath: string;
+  width: number;
+  height: number;
+  bytes: number;
+  thumbBytes: number;
+  sha256: string;
+}
+
+/** Records the picture of a paper (replacing an earlier one, which is soft deleted and no longer served). */
+export async function savePaperPhoto(
   db: Tx,
   userId: string,
   vehicleId: string,
   paperId: string,
-  mediaId: string,
-): Promise<void> {
-  await db.transaction(async (tx) => {
+  image: PaperImage,
+): Promise<{ mediaId: string; replacedPaths: string[] }> {
+  return db.transaction(async (tx) => {
     await ownedVehicle(tx, userId, vehicleId);
-    const rows = await tx
-      .update(vehiclePapers)
-      .set({ mediaId })
+    const [paper] = await tx
+      .select({ id: vehiclePapers.id, kind: vehiclePapers.kind, mediaId: vehiclePapers.mediaId })
+      .from(vehiclePapers)
       .where(
         and(
           eq(vehiclePapers.id, paperId),
@@ -379,15 +523,89 @@ export async function attachPaperPhoto(
           isNull(vehiclePapers.deletedAt),
         ),
       )
-      .returning({ id: vehiclePapers.id, kind: vehiclePapers.kind });
-    const row = rows[0];
-    if (!row) throw new NotFoundError();
-    await audit(tx, userId, 'customer', 'garage.paper_photo_added', row.id, { kind: row.kind });
+      .limit(1)
+      .for('update');
+    if (!paper) throw new NotFoundError();
+    await tx.insert(mediaObjects).values({
+      id: image.mediaId,
+      ownerKind: 'vehicle_paper',
+      ownerId: paper.id,
+      bucket: image.bucket,
+      path: image.path,
+      thumbPath: image.thumbPath,
+      width: image.width,
+      height: image.height,
+      bytes: image.bytes,
+      thumbBytes: image.thumbBytes,
+      sha256: image.sha256,
+      uploadedBy: userId,
+    });
+    const replacedPaths: string[] = [];
+    if (paper.mediaId) {
+      const [old] = await tx
+        .update(mediaObjects)
+        .set({ deletedAt: new Date() })
+        .where(eq(mediaObjects.id, paper.mediaId))
+        .returning({ path: mediaObjects.path, thumbPath: mediaObjects.thumbPath });
+      if (old) replacedPaths.push(old.path, old.thumbPath);
+    }
+    await tx.update(vehiclePapers).set({ mediaId: image.mediaId }).where(eq(vehiclePapers.id, paper.id));
+    await audit(tx, userId, 'customer', 'garage.paper_photo_added', paper.id, {
+      kind: paper.kind,
+      bytes: image.bytes,
+    });
     await recordServerEvent(tx, 'garage_paper_saved', {
       userId,
-      props: { vehicleId, kind: row.kind, action: 'photo_added', status: 'good' },
+      props: { vehicleId, kind: paper.kind, action: 'photo_added', status: 'good' },
     });
+    return { mediaId: image.mediaId, replacedPaths };
   });
+}
+
+/** The media row of a paper's picture for its owner (404 otherwise): for signed URLs. */
+export async function paperPhotoMedia(
+  db: Tx,
+  userId: string,
+  vehicleId: string,
+  paperId: string,
+): Promise<{ mediaId: string; width: number; height: number }> {
+  await ownedVehicle(db, userId, vehicleId);
+  const [row] = await db
+    .select({ mediaId: mediaObjects.id, width: mediaObjects.width, height: mediaObjects.height })
+    .from(vehiclePapers)
+    .innerJoin(mediaObjects, eq(mediaObjects.id, vehiclePapers.mediaId))
+    .where(
+      and(
+        eq(vehiclePapers.id, paperId),
+        eq(vehiclePapers.vehicleId, vehicleId),
+        isNull(vehiclePapers.deletedAt),
+        isNull(mediaObjects.deletedAt),
+      ),
+    )
+    .limit(1);
+  if (!row) throw new NotFoundError();
+  return row;
+}
+
+/** Where a paper picture lives, for the signed image route (null unless it is a live paper photo). */
+export async function findPaperMediaForServing(
+  db: Tx,
+  mediaId: string,
+): Promise<{ bucket: string; path: string; thumbPath: string } | null> {
+  const [row] = await db
+    .select({ bucket: mediaObjects.bucket, path: mediaObjects.path, thumbPath: mediaObjects.thumbPath })
+    .from(mediaObjects)
+    .innerJoin(vehiclePapers, eq(vehiclePapers.mediaId, mediaObjects.id))
+    .where(
+      and(
+        eq(mediaObjects.id, mediaId),
+        eq(mediaObjects.ownerKind, 'vehicle_paper'),
+        isNull(mediaObjects.deletedAt),
+        isNull(vehiclePapers.deletedAt),
+      ),
+    )
+    .limit(1);
+  return row ?? null;
 }
 
 // ── Part checks ──────────────────────────────────────────────────────────────────────────────────────────────────
@@ -534,7 +752,7 @@ export async function recordInspection(
     input: InspectionInput;
     today: string;
   },
-): Promise<{ checks: number; odometerRecorded: boolean; requestId: string }> {
+): Promise<{ checks: number; odometerRecorded: boolean; odometerSuspect: boolean; requestId: string }> {
   return db
     .transaction(async (tx) => {
       if (a.workshopIds.length === 0) throw new NotFoundError();
@@ -555,11 +773,14 @@ export async function recordInspection(
         )
         .limit(1);
       if (!req?.workshopId || req.vehicleId === null) throw new NotFoundError();
+      if ((INSPECTION_CLOSED_STATES as readonly string[]).includes(req.status))
+        throw new ConflictError('This job is closed; its record can no longer change', 'JOB_CLOSED');
       if (!(INSPECTION_STATES as readonly string[]).includes(req.status))
         throw new ConflictError('The vehicle is not at the workshop for this request', 'INSPECTION_STATE');
       const vehicle = await ownedVehicle(tx, req.userId, req.vehicleId, true);
       const catalogue = await catalogueMap(tx, vehicle);
       let odometerRecorded = false;
+      let odometerSuspect = false;
       let odo = vehicle.odometerKm;
       if (a.input.odometerKm !== null) {
         const res = await recordOdometer(tx, {
@@ -571,8 +792,9 @@ export async function recordInspection(
           userId: a.userId,
           strict: true,
         });
-        odometerRecorded = res === 'recorded';
-        if (odometerRecorded) odo = a.input.odometerKm;
+        odometerRecorded = res !== 'skipped';
+        odometerSuspect = res === 'suspect';
+        if (res === 'recorded') odo = a.input.odometerKm;
       }
       const seen = new Set<string>();
       for (const c of a.input.checks) {
@@ -608,12 +830,12 @@ export async function recordInspection(
           odometerRecorded,
         },
       });
-      if (odometerRecorded)
+      if (odometerRecorded && !odometerSuspect)
         await recordServerEvent(tx, 'garage_odometer_logged', {
           userId: a.userId,
           props: { vehicleId: vehicle.id, source: 'workshop', km: odo ?? 0 },
         });
-      return { checks: a.input.checks.length, odometerRecorded, requestId: req.id };
+      return { checks: a.input.checks.length, odometerRecorded, odometerSuspect, requestId: req.id };
     })
     .catch(mapPgError);
 }
@@ -765,6 +987,14 @@ export async function addFlag(
           .limit(1);
         if (!existing) throw new NotFoundError();
         return { id: existing.id, created: false };
+      }
+      if (input.target === 'odometer') {
+        const [reading] = await tx
+          .select({ km: vehicleOdometerLog.km, priorKm: vehicleOdometerLog.priorKm })
+          .from(vehicleOdometerLog)
+          .where(eq(vehicleOdometerLog.id, input.targetId))
+          .limit(1);
+        if (reading) await fallBackOdometer(tx, vehicleId, reading, istDateString(new Date()));
       }
       await audit(tx, userId, 'customer', 'garage.record_flagged', row.id, {
         target: input.target,

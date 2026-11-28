@@ -137,6 +137,25 @@ export const SERVICE_ON_TIME_DAYS = 30;
 export const REMINDER_WEEKLY_CAP = 1;
 export const SNOOZE_DAYS_MAX = 60;
 
+/**
+ * A workshop odometer reading further above the last trusted reading than this is stored but marked `suspect` and
+ * ignored for the vehicle's odometer until staff confirm it (one wrong or malicious reading must not lock an owner
+ * out). The allowed jump is the larger of the minimum and the factor times the 30-day pace.
+ */
+export const ODOMETER_SUSPECT_MIN_JUMP_KM = 5000;
+export const ODOMETER_SUSPECT_PACE_FACTOR = 3;
+/** Why staff void or confirm a reading (codes; free text only as a note). */
+export const ODOMETER_REVIEW_DECISIONS = ['void', 'confirm'] as const;
+export type OdometerReviewDecision = (typeof ODOMETER_REVIEW_DECISIONS)[number];
+export const ODOMETER_REVIEW_REASONS = [
+  'wrong_reading',
+  'wrong_vehicle',
+  'test_entry',
+  'verified',
+  'other',
+] as const;
+export type OdometerReviewReason = (typeof ODOMETER_REVIEW_REASONS)[number];
+
 /** Limits of owner-entered numbers. */
 export const ODOMETER_LOG_MAX_KM = 2_000_000;
 export const MEASURE_SCALE = 100;
