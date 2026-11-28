@@ -16,9 +16,7 @@ import {
   verifyPasswordResetCode,
   type Auth,
   type ConfirmationResult,
-  type User,
 } from '@firebase/auth';
-import { SESSION_CLAIM } from '@mechdost/shared/devices';
 import {
   analyticsAuthCode,
   codeFailFor,
@@ -245,17 +243,13 @@ async function api(path: string, init: RequestInit & { token?: string } = {}) {
 }
 
 /**
- * Keeps this browser's device session key (the claim `mds` of a password sign-in's token; decision 2026-11-29) so a
- * password change that this device was chosen to survive can be followed by `resumeDevice`. A sign-in whose token has
- * no key (phone-code sessions) clears the old one: a key of an earlier sign-in must never outlive the account's session.
+ * Keeps this browser's resume secret (decision 2026-11-29; security review 2026-11-29): it comes from the **response
+ * body** of the sign-in, the password change or the resume, never from a token (tokens only carry a public session id).
+ * An answer without one (phone-code sessions) clears the old secret: a secret of an earlier sign-in must never outlive
+ * the account's session.
  */
-async function rememberDeviceKey(user: User): Promise<void> {
-  try {
-    const claim = (await user.getIdTokenResult()).claims[SESSION_CLAIM];
-    saveDeviceKey(typeof claim === 'string' ? claim : null);
-  } catch {
-    saveDeviceKey(null);
-  }
+function rememberDeviceKey(resumeKey: string | undefined): void {
+  saveDeviceKey(typeof resumeKey === 'string' ? resumeKey : null);
 }
 
 let resuming: Promise<boolean> | null = null;
@@ -287,12 +281,14 @@ export function resumeDevice(locale: string): Promise<boolean> {
         if (!res) return false; // offline: keep the key, the next call tries again
         const body = (await res.json().catch(() => ({}))) as {
           customToken?: string;
+          resumeKey?: string;
           error?: { code?: string };
         };
         if (res.ok && body.customToken) {
           try {
-            const cred = await signInWithCustomToken(a, body.customToken);
-            await rememberDeviceKey(cred.user);
+            // The old secret has rotated on the server; keep the new one before anything else can fail.
+            rememberDeviceKey(body.resumeKey);
+            await signInWithCustomToken(a, body.customToken);
             return true;
           } catch {
             // The key has rotated on the server; a copy of the old one is useless and must not be shown again.
@@ -371,6 +367,7 @@ export async function passwordSignIn(input: {
   const body = (await res.json().catch(() => ({}))) as {
     status?: string;
     customToken?: string;
+    resumeKey?: string;
     phone?: string;
     staffChallenge?: string;
     error?: { code?: string };
@@ -388,8 +385,8 @@ export async function passwordSignIn(input: {
     const exchanged = await retryOnce(
       () =>
         signInWithCustomToken(a, customToken).then(
-          async (cred) => {
-            await rememberDeviceKey(cred.user);
+          () => {
+            rememberDeviceKey(body.resumeKey);
             return { ok: true as const };
           },
           (err: unknown) => ({ ok: false as const, code: codeOf(err) }),
@@ -516,14 +513,19 @@ export async function changePassword(
     body: JSON.stringify({ currentPassword: current, newPassword: next, signOutOthers }),
   }).catch(() => null);
   if (!res) return { ok: false, reason: 'network', code: 'NETWORK' };
-  const body = (await res.json().catch(() => ({}))) as { customToken?: string; error?: { code?: string } };
+  const body = (await res.json().catch(() => ({}))) as {
+    customToken?: string;
+    resumeKey?: string;
+    error?: { code?: string };
+  };
   if (!res.ok || !body.customToken) {
     const code = body.error?.code ?? `HTTP_${String(res.status)}`;
     return { ok: false, reason: changeFailForApi(res.status, body.error?.code ?? null), code };
   }
+  // The rotated secret is kept first: the old one is dead on the server whatever happens to the sign-in below.
+  rememberDeviceKey(body.resumeKey);
   try {
-    const cred = await signInWithCustomToken(a, body.customToken);
-    await rememberDeviceKey(cred.user);
+    await signInWithCustomToken(a, body.customToken);
   } catch {
     // The password is changed but this browser's new session did not start: never show the rotated-away key again.
     saveDeviceKey(null);

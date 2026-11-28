@@ -282,3 +282,5 @@ detection; CHECK both null or both set; partial index on `prev_key_hash`), and t
 Resume is one conditional UPDATE (`key_hash = old AND revoked_at IS NULL AND survives_change_at = X`): rotates the key and spends
 the stamp, so racing requests have one winner. Password change is one transaction (revoke others or not, stamp survivors, audit
 row, event). Still no IP address, raw User-Agent or raw key stored.
+
+Migration `0121_session_public_id` (2026-11-29): `public_id text` (unique, 22-char base64url, null on rows made before the migration) is the non-secret id in the token claim; `key_hash` is now the hash of the separate resume secret (on legacy rows still the hash of the old claim key, found by the claim only while `public_id` is null; legacy rows never resume and the migration clears their `survives_change_at`). `recordPasswordChange` stamps only rows with `created_at`/`rotated_at >= prev boundary` or `survives_change_at = prev boundary` (plus the caller's row) and ends the rest; role removal revokes the person's rows inside its transaction.

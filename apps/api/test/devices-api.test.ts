@@ -70,15 +70,18 @@ function idToken(a: Acct, sessionKey: string | null, over: { authTime?: number; 
 async function device(a: Acct, ua: string, ip = RAIPUR_IP) {
   const res = await signIn(a, { 'user-agent': ua, 'x-forwarded-for': ip });
   expect(res.status).toBe(200);
+  const body = (await res.json()) as { resumeKey?: string };
   const issued = auth.issued.at(-1);
   const key = issued?.claims[SESSION_CLAIM];
   expect(typeof key).toBe('string');
+  // The claim is the public session id; the resume secret is only in the response body (security review 2026-11-29).
   const sessionKey = String(key);
-  const [row] = await ctx.db
-    .select()
-    .from(s.userSessions)
-    .where(eq(s.userSessions.keyHash, hashSessionKey(sessionKey)));
-  return { token: idToken(a, sessionKey), sessionKey, row: row! };
+  const resumeKey = String(body.resumeKey);
+  expect(resumeKey).toHaveLength(43);
+  expect(resumeKey).not.toBe(sessionKey);
+  expect(JSON.stringify(auth.issued)).not.toContain(resumeKey);
+  const [row] = await ctx.db.select().from(s.userSessions).where(eq(s.userSessions.publicId, sessionKey));
+  return { token: idToken(a, sessionKey), sessionKey, resumeKey, row: row! };
 }
 
 const list = async (token: string) => {
@@ -112,14 +115,16 @@ describe('sign-in creates the row', () => {
       region: 'Chhattisgarh',
       city: 'Raipur',
     });
-    expect(d.row.keyHash).toBe(hashSessionKey(d.sessionKey));
+    expect(d.row.keyHash).toBe(hashSessionKey(d.resumeKey));
+    expect(d.row.publicId).toBe(d.sessionKey);
     const stored = JSON.stringify(
       await ctx.db.select().from(s.userSessions).where(eq(s.userSessions.userId, a.user.id)),
     );
-    expect(stored).not.toContain(d.sessionKey);
+    expect(stored).not.toContain(d.resumeKey);
     expect(stored).not.toContain(RAIPUR_IP);
     expect(stored).not.toContain('Mozilla');
     const audits = JSON.stringify(await ctx.db.select().from(s.auditLog));
+    expect(audits).not.toContain(d.resumeKey);
     expect(audits).not.toContain(d.sessionKey);
   });
 
@@ -427,11 +432,12 @@ describe('user agent and the stored row agree', () => {
   });
   it('startUserSession is what sign-in uses (a row per call)', async () => {
     const a = await account();
-    const key = await startUserSession(ctx.db, {
+    const { publicId, resumeKey } = await startUserSession(ctx.db, {
       userId: a.user.id,
       device: parseUserAgent(EDGE_WINDOWS),
       place: null,
     });
-    expect(key).toHaveLength(43);
+    expect(resumeKey).toHaveLength(43);
+    expect(publicId).toHaveLength(22);
   });
 });

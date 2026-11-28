@@ -56,9 +56,11 @@ function idToken(a: Acct, sessionKey: string | null, staff2fa = false) {
   });
 }
 
-/** A device signed in through the API (a row and its key), as `/v1/auth/password` does it. */
+/**
+ * A device signed in through the API (a row): `key` is its resume secret (response body only), `publicId` the token claim.
+ */
 async function device(a: Acct) {
-  const key = await startUserSession(ctx.db, {
+  const { publicId, resumeKey } = await startUserSession(ctx.db, {
     userId: a.user.id,
     device: { deviceKind: 'mobile', browser: 'chrome', os: 'android' },
     place: null,
@@ -66,8 +68,8 @@ async function device(a: Acct) {
   const [row] = await ctx.db
     .select()
     .from(s.userSessions)
-    .where(eq(s.userSessions.keyHash, hashSessionKey(key)));
-  return { key, id: row!.id, token: idToken(a, key) };
+    .where(eq(s.userSessions.keyHash, hashSessionKey(resumeKey)));
+  return { key: resumeKey, publicId, id: row!.id, token: idToken(a, publicId) };
 }
 const rowOf = async (id: string) => {
   const [r] = await ctx.db.select().from(s.userSessions).where(eq(s.userSessions.id, id));
@@ -118,14 +120,15 @@ describe('POST /v1/me/password', () => {
     const other = await device(a);
     const res = await change(here.token);
     expect(res.status).toBe(200);
-    const body = (await res.json()) as { status: string; customToken: string };
+    const body = (await res.json()) as { status: string; customToken: string; resumeKey?: string };
     expect(body.status).toBe('changed');
     expect(body.customToken).toMatch(/^ct:/);
     expect(auth.changed.at(-1)).toEqual({ uid: a.firebaseUid, password: NEW });
     // This device: same row, a rotated key in the new token.
-    const issued = lastIssued();
-    const newKey = String(issued?.claims[SESSION_CLAIM]);
+    const newKey = String((body as { resumeKey?: string }).resumeKey);
+    expect(newKey).toHaveLength(43);
     expect(newKey).not.toBe(here.key);
+    expect(lastIssued()?.claims[SESSION_CLAIM]).toBe(here.publicId);
     expect((await rowOf(here.id)).keyHash).toBe(hashSessionKey(newKey));
     expect((await rowOf(here.id)).revokedAt).toBeNull();
     // The other device: still live, stamped, and it can come back.
@@ -134,8 +137,10 @@ describe('POST /v1/me/password', () => {
     expect(o.survivesChangeAt).not.toBeNull();
     const back = await resume(other.key);
     expect(back.status).toBe(200);
-    expect(((await back.json()) as { status: string }).status).toBe('resumed');
-    const resumedKey = String(lastIssued()?.claims[SESSION_CLAIM]);
+    const backBody = (await back.json()) as { status: string; resumeKey?: string };
+    expect(backBody.status).toBe('resumed');
+    const resumedKey = String(backBody.resumeKey);
+    expect(lastIssued()?.claims[SESSION_CLAIM]).toBe(other.publicId);
     expect(resumedKey).not.toBe(other.key);
     expect((await rowOf(other.id)).keyHash).toBe(hashSessionKey(resumedKey));
   });
@@ -217,14 +222,12 @@ describe('POST /v1/me/password', () => {
   it('is limited per account per hour', async () => {
     const a = await account();
     const here = await device(a);
-    let token = here.token;
+    const token = here.token;
     let current = OLD;
     for (let i = 0; i < PASSWORD_CHANGE_RATE.limit; i += 1) {
       const next = `Chhattisgarh#Mela-${String(i)}x`;
       expect((await change(token, { currentPassword: current, newPassword: next })).status).toBe(200);
       current = next;
-      // The browser signs in again with the custom token: its new token carries the rotated key.
-      token = idToken(a, String(lastIssued()?.claims[SESSION_CLAIM]));
     }
     expect((await change(token, { currentPassword: current, newPassword: NEW })).status).toBe(429);
   });
@@ -239,9 +242,76 @@ describe('POST /v1/me/password', () => {
   it('staff: the new session carries no staff_2fa (a fresh phone code is needed again)', async () => {
     const a = await account({ staff: true });
     const here = await device(a);
-    const res = await change(idToken(a, here.key, true));
+    const res = await change(idToken(a, here.publicId, true));
     expect(res.status).toBe(200);
     expect(JSON.stringify(lastIssued()?.claims)).not.toContain('staff_2fa');
+  });
+});
+
+describe('the resume secret never travels in a token (security review 2026-11-29, finding 2)', () => {
+  it('no custom token claim ever holds a resume secret; only response bodies do', async () => {
+    const a = await account();
+    const here = await device(a);
+    const other = await device(a);
+    const changed = (await (await change(here.token)).json()) as { resumeKey: string };
+    const back = (await (await resume(other.key)).json()) as { resumeKey: string };
+    const all = JSON.stringify(auth.issued);
+    for (const secret of [here.key, other.key, changed.resumeKey, back.resumeKey]) {
+      expect(secret).toHaveLength(43);
+      expect(all).not.toContain(secret);
+    }
+    expect(all).toContain(here.publicId);
+    expect(all).toContain(other.publicId);
+  });
+
+  it('a resume secret presented as the token claim is not a session (it cannot call the API)', async () => {
+    const a = await account();
+    const here = await device(a);
+    const forged = idToken(a, here.key);
+    const res = await ctx.app.request('/v1/me/devices', { headers: bearer(forged) });
+    expect(res.status).toBe(401);
+    expect(await code(res)).toBe('SESSION_ENDED');
+    const real = await ctx.app.request('/v1/me/devices', { headers: bearer(here.token) });
+    expect(real.status).toBe(200);
+  });
+});
+
+describe('only sessions that were still valid in Firebase are kept (security review 2026-11-29, finding 1)', () => {
+  it('a live row that predates a reset is not stamped by a later keep-change: it is ended and cannot resume', async () => {
+    const a = await account();
+    const attacker = await device(a); // signed in before the victim reset the password
+    await ctx.db
+      .update(s.userSessions)
+      .set({ createdAt: new Date(Date.now() - 600_000) })
+      .where(eq(s.userSessions.id, attacker.id));
+    await auth.revokeSessions(a.firebaseUid); // the reset: Firebase ended it, our row (hook never ran) is still live
+    expect((await rowOf(attacker.id)).revokedAt).toBeNull();
+    const here = await device(a); // the victim signs in again after the reset
+    const res = await change(here.token);
+    expect(res.status).toBe(200);
+    const x = await rowOf(attacker.id);
+    expect(x.revokedReason).toBe('password_changed');
+    expect(x.survivesChangeAt).toBeNull();
+    const r = await resume(attacker.key);
+    expect(r.status).toBe(401);
+    expect(await code(r)).toBe('RESUME_REFUSED');
+    // The victim's own device is stamped and the new session works.
+    expect((await rowOf(here.id)).revokedAt).toBeNull();
+    expect((await rowOf(here.id)).survivesChangeAt).not.toBeNull();
+  });
+
+  it('the caller row is kept even when it is older than the boundary, and devices that were valid just before are kept and resume', async () => {
+    const a = await account();
+    const here = await device(a);
+    const other = await device(a);
+    expect((await change(here.token)).status).toBe(200);
+    expect((await rowOf(other.id)).survivesChangeAt).not.toBeNull();
+    // A second change: the first one's survivors (stamped with the previous boundary) are still valid devices.
+    expect(
+      (await change(here.token, { currentPassword: NEW, newPassword: 'Durg#Bhilai-Chowk-61' })).status,
+    ).toBe(200);
+    expect((await rowOf(other.id)).revokedAt).toBeNull();
+    expect((await resume(other.key)).status).toBe(200);
   });
 });
 
@@ -266,6 +336,22 @@ describe('POST /v1/auth/resume', () => {
       expect(await code(r)).toBe('RESUME_REFUSED');
     }
     expect((await resume('short')).status).toBe(400);
+  });
+
+  it('a legacy row (made before migration 0121, its key travelled in tokens) never resumes, even with a stamp', async () => {
+    const a = await account();
+    const raw = 'Q'.repeat(43);
+    await ctx.db.insert(s.userSessions).values({
+      userId: a.user.id,
+      keyHash: hashSessionKey(raw),
+      deviceKind: 'mobile',
+      browser: 'chrome',
+      os: 'android',
+      survivesChangeAt: new Date(),
+    });
+    const r = await resume(raw);
+    expect(r.status).toBe(401);
+    expect(await code(r)).toBe('RESUME_REFUSED');
   });
 
   it('a device whose sign-in never survived a change (no stamp) cannot resume', async () => {
@@ -314,7 +400,7 @@ describe('POST /v1/auth/resume', () => {
     const { other } = await keepChange(a);
     const first = await resume(other.key);
     expect(first.status).toBe(200);
-    const newKey = String(lastIssued()?.claims[SESSION_CLAIM]);
+    const newKey = String(((await first.json()) as { resumeKey?: string }).resumeKey);
     // Inside the grace period (two tabs racing): refused, but the row lives.
     const raced = await resume(other.key);
     expect(raced.status).toBe(409);

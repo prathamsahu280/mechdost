@@ -28,7 +28,10 @@ import type { Tx } from './orders';
  */
 
 export const hashSessionKey = (key: string) => createHash('sha256').update(key).digest('hex');
+/** The resume secret: 256-bit CSPRNG. Goes into response bodies and the browser's storage, never into a token. */
 export const newSessionKey = () => randomBytes(32).toString('base64url');
+/** The public session id for the token claim `mds`: 128-bit CSPRNG, not a credential. */
+export const newPublicId = () => randomBytes(16).toString('base64url');
 
 export interface SessionPlace {
   countryCode: string | null;
@@ -36,15 +39,20 @@ export interface SessionPlace {
   city: string | null;
 }
 
-/** Records one sign-in and returns the raw key for the token claim (shown nowhere else, stored nowhere). */
+/**
+ * Records one sign-in. `publicId` goes into the token claim; `resumeKey` is the resume secret, returned once for the
+ * response body (never a token claim, never logged; only its hash is stored).
+ */
 export async function startUserSession(
   db: Tx,
   input: { userId: string; device: ParsedUserAgent; place: SessionPlace | null },
-): Promise<string> {
-  const key = newSessionKey();
+): Promise<{ publicId: string; resumeKey: string }> {
+  const resumeKey = newSessionKey();
+  const publicId = newPublicId();
   await db.insert(userSessions).values({
     userId: input.userId,
-    keyHash: hashSessionKey(key),
+    publicId,
+    keyHash: hashSessionKey(resumeKey),
     deviceKind: input.device.deviceKind,
     browser: input.device.browser,
     os: input.device.os,
@@ -52,15 +60,15 @@ export async function startUserSession(
     region: input.place?.region ?? null,
     city: input.place?.city ?? null,
   });
-  return key;
+  return { publicId, resumeKey };
 }
 
 /**
  * Removes a row whose key was never handed out (the token could not be minted after the row was written), so no
  * phantom device appears in the list. Not an "end": a key that reached a client is revoked, never deleted.
  */
-export async function discardUnissuedSession(db: Tx, key: string): Promise<void> {
-  await db.delete(userSessions).where(eq(userSessions.keyHash, hashSessionKey(key)));
+export async function discardUnissuedSession(db: Tx, publicId: string): Promise<void> {
+  await db.delete(userSessions).where(eq(userSessions.publicId, publicId));
 }
 
 export interface SessionState {
@@ -70,8 +78,12 @@ export interface SessionState {
   lastActiveAt: Date;
 }
 
-/** The row behind a session key (by hash), for the auth middleware's cache-miss path. */
-export async function sessionStateByKey(db: Tx, key: string): Promise<SessionState | null> {
+/**
+ * The row behind a token's `mds` claim, for the auth middleware's cache-miss path: the public session id. Rows made
+ * before migration 0121 have no public id and their claim is the old raw key, so those (and only those) are also found by
+ * the hash of the claim; a new row's resume secret presented as a claim finds nothing.
+ */
+export async function sessionStateByKey(db: Tx, claim: string): Promise<SessionState | null> {
   const [row] = await db
     .select({
       id: userSessions.id,
@@ -80,7 +92,12 @@ export async function sessionStateByKey(db: Tx, key: string): Promise<SessionSta
       lastActiveAt: userSessions.lastActiveAt,
     })
     .from(userSessions)
-    .where(eq(userSessions.keyHash, hashSessionKey(key)))
+    .where(
+      or(
+        eq(userSessions.publicId, claim),
+        and(isNull(userSessions.publicId), eq(userSessions.keyHash, hashSessionKey(claim))),
+      ),
+    )
     .limit(1);
   return row
     ? { id: row.id, userId: row.userId, revoked: row.revokedAt !== null, lastActiveAt: row.lastActiveAt }
@@ -285,29 +302,58 @@ export async function revokeAllUserSessions(
  * A password change made through `POST /v1/me/password` (decision 2026-11-29). Firebase ends every session on a password
  * change, so a device that stays signed in must be able to come back (`resumeSession`): its row is stamped with
  * `validAfter`, Firebase's `tokensValidAfterTime` of this very change. With `signOutOthers` every other live row ends
- * instead. This device's row is stamped either way (it is handed a new Firebase session at once). One transaction with
- * the audit row and the server event; no password data in either.
+ * instead. This device's row is stamped either way (it is handed a new Firebase session at once, and its token was
+ * just verified live).
+ *
+ * Security review 2026-11-29 (finding 1): a row that is live in our table may already be dead in Firebase (a reset whose
+ * notice hook never ran, a role removal whose row revoke failed). Stamping it would let an old device resume. So only a row
+ * that was still a valid Firebase session just before this change is stamped: made at or after `prevValidAfter` (Firebase's
+ * boundary read before the change), or rotated at or after it (a resumed or just-changed device), or stamped with that very
+ * boundary (kept through the previous change). Every other live row is ended `password_changed`. Firebase stores the
+ * boundary in whole seconds, so the comparison is made with `prevValidAfter` as given (second precision): a row made
+ * within the same second as the boundary but before it counts as valid, a window of under one second.
+ * One transaction with the audit row and the server event; no password data in either.
  */
 export async function recordPasswordChange(
   db: Tx,
-  input: { userId: string; currentSessionId: string | null; validAfter: Date; signOutOthers: boolean },
-): Promise<{ revokedOthers: number }> {
+  input: {
+    userId: string;
+    currentSessionId: string | null;
+    validAfter: Date;
+    prevValidAfter: Date;
+    signOutOthers: boolean;
+  },
+): Promise<{ revokedOthers: number; endedStale: number }> {
   return db.transaction(async (tx) => {
+    const now = new Date();
+    const others = and(
+      eq(userSessions.userId, input.userId),
+      isNull(userSessions.revokedAt),
+      input.currentSessionId ? ne(userSessions.id, input.currentSessionId) : undefined,
+    );
+    const wasValid = or(
+      sql`${userSessions.createdAt} >= ${input.prevValidAfter}`,
+      sql`${userSessions.rotatedAt} >= ${input.prevValidAfter}`,
+      eq(userSessions.survivesChangeAt, input.prevValidAfter),
+    );
     let revokedOthers = 0;
+    let endedStale = 0;
     if (input.signOutOthers) {
       const ended = await tx
         .update(userSessions)
-        .set({ revokedAt: new Date(), revokedReason: 'password_changed' })
-        .where(
-          and(
-            eq(userSessions.userId, input.userId),
-            isNull(userSessions.revokedAt),
-            input.currentSessionId ? ne(userSessions.id, input.currentSessionId) : undefined,
-          ),
-        )
+        .set({ revokedAt: now, revokedReason: 'password_changed' })
+        .where(others)
         .returning({ id: userSessions.id });
       revokedOthers = ended.length;
+    } else {
+      const stale = await tx
+        .update(userSessions)
+        .set({ revokedAt: now, revokedReason: 'password_changed' })
+        .where(and(others, sql`not coalesce(${wasValid}, false)`))
+        .returning({ id: userSessions.id });
+      endedStale = stale.length;
     }
+    // Survivors: this device (always), and every other live row (all of them were valid here).
     await tx
       .update(userSessions)
       .set({ survivesChangeAt: input.validAfter })
@@ -318,26 +364,35 @@ export async function recordPasswordChange(
       action: 'auth.password_changed',
       entity: 'user',
       entityId: input.userId,
-      after: { signOutOthers: input.signOutOthers, revokedOthers },
+      after: { signOutOthers: input.signOutOthers, revokedOthers, endedStale },
     });
     await recordServerEvent(tx, 'account_password_changed', {
       userId: input.userId,
       props: { signOutOthers: input.signOutOthers },
     });
-    return { revokedOthers };
+    return { revokedOthers, endedStale };
   });
 }
 
-/** Gives a live row of the person a new key (their old key stops working; remembered for replay detection). */
+/**
+ * Gives a live row of the person a new resume secret (the old one stops working; remembered for replay detection). The
+ * public id stays (a legacy row without one gets it now, so its raw-key claim stops being used).
+ */
 export async function rotateSessionKey(
   db: Tx,
   input: { sessionId: string; userId: string },
   now: Date = new Date(),
-): Promise<string | null> {
-  const key = newSessionKey();
+): Promise<{ publicId: string; resumeKey: string } | null> {
+  const resumeKey = newSessionKey();
+  const fresh = newPublicId();
   const rows = await db
     .update(userSessions)
-    .set({ keyHash: hashSessionKey(key), prevKeyHash: sql`${userSessions.keyHash}`, rotatedAt: now })
+    .set({
+      keyHash: hashSessionKey(resumeKey),
+      prevKeyHash: sql`${userSessions.keyHash}`,
+      rotatedAt: now,
+      publicId: sql`coalesce(${userSessions.publicId}, ${fresh})`,
+    })
     .where(
       and(
         eq(userSessions.id, input.sessionId),
@@ -345,8 +400,9 @@ export async function rotateSessionKey(
         isNull(userSessions.revokedAt),
       ),
     )
-    .returning({ id: userSessions.id });
-  return rows.length > 0 ? key : null;
+    .returning({ publicId: userSessions.publicId });
+  const publicId = rows[0]?.publicId;
+  return publicId ? { publicId, resumeKey } : null;
 }
 
 export type ResumeLookup =
@@ -354,6 +410,7 @@ export type ResumeLookup =
       kind: 'live';
       session: {
         id: string;
+        publicId: string;
         userId: string;
         firebaseUid: string;
         userStatus: string;
@@ -363,6 +420,8 @@ export type ResumeLookup =
     }
   | { kind: 'rotated'; sessionId: string; userId: string; rotatedAt: Date }
   | { kind: 'revoked' }
+  /** A row made before migration 0121: its key has travelled in tokens, so it can never resume. */
+  | { kind: 'legacy' }
   | { kind: 'unknown' };
 
 /** What a presented device key is: the live key of a row, an old (rotated away) key, an ended row's key, or unknown. */
@@ -371,6 +430,7 @@ export async function findSessionForResume(db: Tx, key: string): Promise<ResumeL
   const [live] = await db
     .select({
       id: userSessions.id,
+      publicId: userSessions.publicId,
       userId: userSessions.userId,
       revokedAt: userSessions.revokedAt,
       survivesChangeAt: userSessions.survivesChangeAt,
@@ -384,10 +444,12 @@ export async function findSessionForResume(db: Tx, key: string): Promise<ResumeL
     .limit(1);
   if (live) {
     if (live.revokedAt) return { kind: 'revoked' };
+    if (!live.publicId) return { kind: 'legacy' };
     return {
       kind: 'live',
       session: {
         id: live.id,
+        publicId: live.publicId,
         userId: live.userId,
         firebaseUid: live.firebaseUid,
         userStatus: live.userStatus,
@@ -414,7 +476,7 @@ export async function findSessionForResume(db: Tx, key: string): Promise<ResumeL
 export async function resumeSession(
   db: Tx,
   input: { sessionId: string; oldKey: string; survivesChangeAt: Date; now?: Date },
-): Promise<string | null> {
+): Promise<{ publicId: string; resumeKey: string } | null> {
   const now = input.now ?? new Date();
   const key = newSessionKey();
   const rows = await db
@@ -430,12 +492,14 @@ export async function resumeSession(
       and(
         eq(userSessions.id, input.sessionId),
         eq(userSessions.keyHash, hashSessionKey(input.oldKey)),
+        isNotNull(userSessions.publicId),
         isNull(userSessions.revokedAt),
         eq(userSessions.survivesChangeAt, input.survivesChangeAt),
       ),
     )
-    .returning({ id: userSessions.id });
-  return rows.length > 0 ? key : null;
+    .returning({ publicId: userSessions.publicId });
+  const publicId = rows[0]?.publicId;
+  return publicId ? { publicId, resumeKey: key } : null;
 }
 
 /** Ends one row by id for a stated reason; false when it was already ended (the state guard makes it idempotent). */

@@ -7,7 +7,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { ensureUser, grantRole, startUserSession } from '@mechdost/db/repo';
 import * as s from '@mechdost/db/schema';
-import { eq } from '@mechdost/db/testing';
+import { eq, sql } from '@mechdost/db/testing';
 import { bearer, buildApp, FakePasswordAuthority, type ErrorJson } from './helpers';
 
 let ctx: Awaited<ReturnType<typeof buildApp>>;
@@ -204,6 +204,41 @@ describe('staff and roles', () => {
     expect(ended.map((r) => r.revokedReason)).toEqual(['staff_role_removed']);
     expect((await get('/v1/admin/customers/search?q=ashaverma', target.headers)).status).toBe(403);
     expect((await post(revoke, boss.headers, { reason: 'moved to sales' })).status).toBe(404);
+  });
+
+  it('role removal fails closed (security review 2026-11-29): if the device rows cannot be ended, the request errors and the role stays', async () => {
+    const boss = await person('81', 'super_admin');
+    const target = await person('82', null);
+    const made = await post('/v1/admin/staff/grants', boss.headers, {
+      phone: target.phone,
+      role: 'support_agent',
+      reason: 'joins the desk',
+    });
+    const { grantId } = (await made.json()) as { grantId: string };
+    await startUserSession(ctx.db, {
+      userId: target.id,
+      device: { deviceKind: 'desktop', browser: 'chrome', os: 'windows' },
+      place: null,
+    });
+    await ctx.db.execute(
+      sql`create function pp_fail_session_update() returns trigger language plpgsql as $$ begin raise exception 'rows locked'; end $$`,
+    );
+    await ctx.db.execute(
+      sql`create trigger pp_fail_sessions before update on user_sessions for each row execute function pp_fail_session_update()`,
+    );
+    const revoke = `/v1/admin/staff/grants/${grantId}/revoke`;
+    const failed = await post(revoke, boss.headers, { reason: 'moved to sales' });
+    expect(failed.status).toBeGreaterThanOrEqual(500);
+    // Nothing half-done: the role is still there (the target still works as staff) and no session row was ended.
+    expect((await get('/v1/admin/customers/search?q=ashaverma', target.headers)).status).toBe(200);
+    const rows = await ctx.db.select().from(s.userSessions).where(eq(s.userSessions.userId, target.id));
+    expect(rows.every((r) => r.revokedAt === null)).toBe(true);
+    await ctx.db.execute(sql`drop trigger pp_fail_sessions on user_sessions`);
+    await ctx.db.execute(sql`drop function pp_fail_session_update()`);
+    // The retry works: role gone and the rows ended.
+    expect((await post(revoke, boss.headers, { reason: 'moved to sales' })).status).toBe(200);
+    const after = await ctx.db.select().from(s.userSessions).where(eq(s.userSessions.userId, target.id));
+    expect(after.map((r) => r.revokedReason)).toEqual(['staff_role_removed']);
   });
 
   it('nobody changes their own roles; unknown phone and foreign grant ids are 404; partner roles are not managed here', async () => {

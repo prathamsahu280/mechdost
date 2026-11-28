@@ -1,5 +1,9 @@
 # Progress ledger — read this first after any context compaction
 
+## 2026-11-29 — Security-review fixes for change password / resume (builder, branch `worktree-agent-a9031843c304260b0-fix`, from main, NOT merged)
+
+- Finding 1 (HIGH): stamp only rows valid in Firebase before the change (`prevValidAfter` read first); stale live rows ended; role removal ends device rows in its own transaction. Finding 2 (MEDIUM): claim `mds` is now `public_id`; the resume secret is body-only (`resumeKey`). Migration **0121_session_public_id** (journal idx 116) must be applied BEFORE deploying; docs: research § 7.4, spec 01/13/14, decisions 2026-11-29.
+
 ## 2026-11-29 — Change password keeps other devices unless they opt out (builder, branch `worktree-agent-a9031843c304260b0`, NOT merged)
 
 - Founder request 02:00 IST (Q-SES-4 done). Evidence: Admin `updateUser` DOES revoke every session (Auth Emulator + docs), so design B: `POST /v1/me/password` (`routes/password.ts`), `POST /v1/auth/resume` (`routes/auth-resume.ts`), migration **0119_password_resume** (journal idx 114; `survives_change_at`, `prev_key_hash`, `rotated_at`, reasons `resume_replay`/`idle_expired`), shared password policy moved to `packages/shared/src/password-policy.ts`, device key in the browser (`lib/auth/device-key.ts`, `resumeDevice` in firebase-client), Security-card checkbox (en + hi), event `account_password_changed`. Docs: research § 7, spec 01/12/13/14, decisions 2026-11-29, state-audit row API-ACC-SECURITY (checklist regenerated).

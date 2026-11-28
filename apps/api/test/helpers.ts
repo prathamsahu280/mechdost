@@ -96,10 +96,11 @@ export class FakePasswordAuthority implements PasswordAuthority {
   readonly revoked: string[] = [];
   /** Firebase's `tokensValidAfterTime` per uid; moves on every password change and revoke, like the real thing. */
   readonly validAfter = new Map<string, Date>();
-  private tick = Date.parse('2026-11-29T09:00:00Z');
+  /** Firebase keeps whole seconds and the boundary only moves forward; tests run in real time so rows are compared fairly. */
   private moveValidAfter(uid: string): Date {
-    this.tick += 1000;
-    const at = new Date(this.tick);
+    const now = Math.floor(Date.now() / 1000) * 1000;
+    const before = this.validAfter.get(uid)?.getTime() ?? 0;
+    const at = new Date(Math.max(now, before + 1000));
     this.validAfter.set(uid, at);
     return at;
   }
@@ -117,7 +118,10 @@ export class FakePasswordAuthority implements PasswordAuthority {
   }
   validAfterOf(uid: string): Promise<Date | null> {
     if (this.disabled.has(uid)) return Promise.resolve(null);
-    return Promise.resolve(this.validAfter.get(uid) ?? new Date('2026-11-29T08:00:00Z'));
+    // An account whose password never changed: its boundary is its creation, an hour ago in these tests.
+    return Promise.resolve(
+      this.validAfter.get(uid) ?? new Date(Math.floor(Date.now() / 1000) * 1000 - 3_600_000),
+    );
   }
 }
 

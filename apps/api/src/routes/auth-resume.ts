@@ -53,7 +53,9 @@ export const RESUME_PER_KEY: RateRule = {
   failClosed: true,
 };
 
-const Result = z.object({ status: z.literal('resumed'), customToken: z.string() }).openapi('DeviceResumed');
+const Result = z
+  .object({ status: z.literal('resumed'), customToken: z.string(), resumeKey: z.string() })
+  .openapi('DeviceResumed');
 
 const route = createRoute({
   method: 'post',
@@ -85,7 +87,8 @@ export function resumeRoutes(deps: AppDeps) {
     c.header('Cache-Control', 'private, no-store');
 
     const found = await findSessionForResume(deps.db, key);
-    if (found.kind === 'unknown' || found.kind === 'revoked') throw refused();
+    // A legacy row (made before migration 0120) had its key in tokens: it never resumes.
+    if (found.kind === 'unknown' || found.kind === 'revoked' || found.kind === 'legacy') throw refused();
     if (found.kind === 'rotated') {
       if (Date.now() - found.rotatedAt.getTime() < RESUME_ROTATION_GRACE_MS) throw retry();
       // An old key came back after its replacement was issued: someone holds a copy. End the device.
@@ -132,11 +135,11 @@ export function resumeRoutes(deps: AppDeps) {
     });
     let customToken: string;
     try {
-      customToken = await passwordAuth.customToken(session.firebaseUid, { [SESSION_CLAIM]: next });
+      customToken = await passwordAuth.customToken(session.firebaseUid, { [SESSION_CLAIM]: next.publicId });
     } catch (err) {
       log('error', 'custom_token_failed', safeError(err));
       throw unavailable();
     }
-    return c.json({ status: 'resumed' as const, customToken }, 200);
+    return c.json({ status: 'resumed' as const, customToken, resumeKey: next.resumeKey }, 200);
   });
 }

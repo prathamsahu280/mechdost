@@ -41,9 +41,17 @@ describe('POST /v1/auth/password', () => {
     const a = await account('01');
     const byPhone = await signIn({ identifier: '98555 55501', password: 'Raipur@2026' });
     expect(byPhone.status).toBe(200);
-    expect(await byPhone.json()).toEqual({ status: 'signed_in', customToken: 'ct:pw-01:{}' });
+    expect(await byPhone.json()).toEqual({
+      status: 'signed_in',
+      customToken: 'ct:pw-01:{}',
+      resumeKey: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/) as string,
+    });
     const byEmail = await signIn({ identifier: a.email.toUpperCase(), password: 'Raipur@2026' });
-    expect(await byEmail.json()).toEqual({ status: 'signed_in', customToken: 'ct:pw-01:{}' });
+    expect(await byEmail.json()).toEqual({
+      status: 'signed_in',
+      customToken: 'ct:pw-01:{}',
+      resumeKey: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/) as string,
+    });
   });
 
   it('answers a wrong password and an unknown account identically, after the same check', async () => {
@@ -106,7 +114,11 @@ describe('POST /v1/auth/password', () => {
     });
     auth.add('fresh-11@example.com', 'pw-11', 'Raipur@2026');
     const r = await signIn({ identifier: '9855555511', password: 'Raipur@2026' });
-    expect(await r.json()).toEqual({ status: 'signed_in', customToken: 'ct:pw-11:{}' });
+    expect(await r.json()).toEqual({
+      status: 'signed_in',
+      customToken: 'ct:pw-11:{}',
+      resumeKey: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/) as string,
+    });
   });
 
   it('refuses without a valid Turnstile token, before asking Firebase', async () => {
@@ -132,7 +144,11 @@ describe('POST /v1/auth/password', () => {
       phone: a.phone,
     });
     const done = await signIn({ identifier: a.email, password: 'Raipur@2026' }, bearer(fresh));
-    expect(await done.json()).toEqual({ status: 'signed_in', customToken: 'ct:pw-05:{"staff_2fa":true}' });
+    expect(await done.json()).toEqual({
+      status: 'signed_in',
+      customToken: 'ct:pw-05:{"staff_2fa":true}',
+      resumeKey: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/) as string,
+    });
     // One audit row per completed staff sign-in feeds the Staff screen's "last sign-in" (design 2026-11-15);
     // the password-only first step wrote none.
     const signedIn = (await ctx.db.select().from(s.auditLog)).filter(
