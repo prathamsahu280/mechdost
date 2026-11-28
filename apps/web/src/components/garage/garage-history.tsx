@@ -7,7 +7,17 @@ import { formatPrice } from '@/lib/format';
 import type { GarageVehicleDto, ServiceLogDto } from '@/lib/garage/types';
 import type { GarageActions } from '@/lib/garage/use-garage';
 import { timeline, todayIst } from '@/lib/garage/view';
-import { card, field, primary, quiet, useDateLabel, useNumber, usePartName } from './garage-ui';
+import {
+  card,
+  field,
+  primary,
+  quiet,
+  useDateLabel,
+  useNumber,
+  usePartName,
+  focusOpener,
+  useFocusFirst,
+} from './garage-ui';
 
 function Entry({ entry }: { entry: ServiceLogDto }) {
   const t = useTranslations('garage');
@@ -56,6 +66,7 @@ function LogForm({
   onClose: () => void;
 }) {
   const t = useTranslations('garage');
+  const formRef = useFocusFirst<HTMLFormElement>();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -108,6 +119,7 @@ function LogForm({
 
   return (
     <form
+      ref={formRef}
       noValidate
       onSubmit={(e) => void onSubmit(e)}
       aria-labelledby="garage-log-title"
@@ -203,6 +215,7 @@ export function GarageHistory({ vehicle, actions }: { vehicle: GarageVehicleDto;
           actions={actions}
           onClose={() => {
             setOpen(false);
+            focusOpener('garage-log');
           }}
         />
       ) : (

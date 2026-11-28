@@ -6,7 +6,16 @@ import { track } from '@/lib/analytics';
 import type { GarageVehicleDto } from '@/lib/garage/types';
 import type { GarageActions } from '@/lib/garage/use-garage';
 import { attentionItems, daysSince, scoreWorkings } from '@/lib/garage/view';
-import { card, field, primary, quiet, useDateLabel, useNumber } from './garage-ui';
+import {
+  card,
+  field,
+  primary,
+  quiet,
+  useDateLabel,
+  useNumber,
+  focusOpener,
+  useFocusFirst,
+} from './garage-ui';
 
 const path = () => window.location.pathname;
 
@@ -109,7 +118,7 @@ function ScoreWorkings({ vehicle }: { vehicle: GarageVehicleDto }) {
   const part = w.cap ? vehicle.parts.find((p) => p.code === w.cap?.partCode) : undefined;
   return (
     <details
-      className="mt-4 rounded-tile bg-white/10 px-4 py-3 text-sm text-white"
+      className="mt-4 rounded-tile bg-white/10 px-4 py-1 text-sm text-white open:py-3"
       onToggle={(e) => {
         if (e.currentTarget.open) track('click', { id: 'garage_score_how', path: path() });
       }}
@@ -164,6 +173,7 @@ function OdometerForm({
   onClose: () => void;
 }) {
   const t = useTranslations('garage');
+  const formRef = useFocusFirst<HTMLFormElement>();
   const fmt = useNumber();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -187,6 +197,7 @@ function OdometerForm({
 
   return (
     <form
+      ref={formRef}
       noValidate
       onSubmit={(e) => void onSubmit(e)}
       aria-labelledby="garage-odo-title"
@@ -250,7 +261,14 @@ export function GarageHeader({
 
   return (
     <div>
-      <div className="overflow-hidden rounded-card bg-navy p-5 text-white shadow-card tab:p-6">
+      <div
+        // The night-garage mood of the approved demo: the bay under one orange work light, a lit floor line below.
+        style={{
+          backgroundImage:
+            'radial-gradient(70% 100% at 10% 0%, color-mix(in srgb, var(--color-accent) 30%, transparent), transparent 70%)',
+        }}
+        className="overflow-hidden rounded-card bg-navy p-5 text-white shadow-[inset_0_-3px_0_var(--color-accent),var(--shadow-card)] tab:p-6"
+      >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
             <h3 className="font-heading text-xl font-extrabold tab:text-2xl">
@@ -343,6 +361,7 @@ export function GarageHeader({
           actions={actions}
           onClose={() => {
             setOdoOpen(false);
+            focusOpener('garage-odo');
           }}
         />
       ) : null}

@@ -6,7 +6,18 @@ import { track } from '@/lib/analytics';
 import type { GarageVehicleDto, PartHealthDto } from '@/lib/garage/types';
 import type { GarageActions } from '@/lib/garage/use-garage';
 import { PART_FILTERS, daysSince, filterParts, partCounts, type PartFilter } from '@/lib/garage/view';
-import { Chip, card, field, primary, quiet, useDateLabel, useNumber, usePartName } from './garage-ui';
+import {
+  Chip,
+  card,
+  field,
+  primary,
+  quiet,
+  useDateLabel,
+  useNumber,
+  usePartName,
+  focusOpener,
+  useFocusFirst,
+} from './garage-ui';
 
 const FLAG_REASONS = ['wrong_value', 'wrong_part', 'not_done'] as const;
 
@@ -34,6 +45,7 @@ function FlagForm({
   onClose: () => void;
 }) {
   const t = useTranslations('garage');
+  const formRef = useFocusFirst<HTMLFormElement>();
   const partName = usePartName();
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -60,6 +72,7 @@ function FlagForm({
 
   return (
     <form
+      ref={formRef}
       noValidate
       onSubmit={(e) => void onSubmit(e)}
       aria-labelledby={`${key}-title`}
@@ -130,8 +143,7 @@ function PartCard({
   const life = part.lifeLeftPct;
   const replaceKm = part.replaceBy?.km;
   const replaceDate = part.replaceBy?.date;
-  const barColour =
-    part.status === 'due' ? 'bg-error' : part.status === 'watch' ? 'bg-warning-line' : 'bg-success';
+  const barColour = part.status === 'due' ? 'bg-error' : part.status === 'watch' ? 'bg-brass' : 'bg-success';
   const key = `garage-flag-${part.code}`;
 
   return (
@@ -206,6 +218,7 @@ function PartCard({
           actions={actions}
           onClose={() => {
             onFlag(false);
+            focusOpener(`garage-flag-${part.code}`);
           }}
         />
       ) : null}

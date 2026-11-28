@@ -1,7 +1,7 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import type { PaperStatus, PartHealthDto, PartStatus } from '@/lib/garage/types';
 import { statusTone } from '@/lib/garage/view';
 
@@ -24,6 +24,22 @@ export function useLoose(): Loose {
   return useTranslations('garage') as unknown as Loose;
 }
 
+/** A form that opens on a click puts focus on its first field, so keyboard and screen-reader users land in it. */
+export function useFocusFirst<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
+  useEffect(() => {
+    ref.current?.querySelector<HTMLElement>('input, select, textarea')?.focus();
+  }, []);
+  return ref;
+}
+
+/** After a panel closes, focus goes back to the button that opened it (when that button is on screen). */
+export function focusOpener(key: string): void {
+  requestAnimationFrame(() => {
+    document.querySelector<HTMLElement>(`[data-disclosure-trigger="${key}"]`)?.focus();
+  });
+}
+
 export function usePrefix(): string {
   return useLocale() === 'hi' ? '/hi' : '';
 }
@@ -39,7 +55,7 @@ const TONE: Record<ReturnType<typeof statusTone>, string> = {
 export function Chip({ status, children }: { status: PartStatus | PaperStatus; children: ReactNode }) {
   return (
     <span
-      className={`inline-flex min-h-7 items-center rounded-full px-3 text-xs font-bold ${TONE[statusTone(status)]}`}
+      className={`inline-flex min-h-7 shrink-0 items-center whitespace-nowrap rounded-full px-3 text-xs font-bold ${TONE[statusTone(status)]}`}
     >
       {children}
     </span>

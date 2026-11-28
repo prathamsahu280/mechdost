@@ -7,7 +7,18 @@ import { track } from '@/lib/analytics';
 import type { GarageVehicleDto, PaperDto, PaperFactDto, PaperKind } from '@/lib/garage/types';
 import type { GarageActions } from '@/lib/garage/use-garage';
 import { PAPER_ORDER, maskedNumber, paperAction, sortPapers } from '@/lib/garage/view';
-import { Chip, card, field, primary, quiet, useDateLabel, useLoose, usePrefix } from './garage-ui';
+import {
+  Chip,
+  card,
+  field,
+  primary,
+  quiet,
+  useDateLabel,
+  useLoose,
+  usePrefix,
+  focusOpener,
+  useFocusFirst,
+} from './garage-ui';
 
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 const FACT_FIELDS: Partial<Record<PaperKind, readonly string[]>> = {
@@ -50,7 +61,7 @@ function PaperCard({
   }
 
   let chipText = t(`chip_paper_${paper.status}`);
-  if ((paper.status === 'watch' || paper.status === 'good') && days !== null) {
+  if (paper.status === 'watch' && days !== null) {
     chipText = t('paperDaysLeft', { days });
   } else if (paper.status === 'due' && days !== null) {
     chipText = days === 0 ? t('chip_paper_due') : t('paperExpiredAgo', { days: -days });
@@ -145,6 +156,7 @@ function PaperForm({
   onClose: () => void;
 }) {
   const t = useTranslations('garage');
+  const formRef = useFocusFirst<HTMLFormElement>();
   const loose = useLoose();
   const existing = vehicle.papers.find((p) => p.kind === kind);
   const [error, setError] = useState<string | null>(null);
@@ -214,6 +226,7 @@ function PaperForm({
 
   return (
     <form
+      ref={formRef}
       noValidate
       onSubmit={(e) => void onSubmit(e)}
       aria-labelledby={`${key}-title`}
@@ -349,6 +362,7 @@ export function GaragePapers({ vehicle, actions }: { vehicle: GarageVehicleDto; 
           actions={actions}
           onClose={() => {
             setEditing(null);
+            focusOpener(`garage-paper-${editing}`);
           }}
         />
       ) : null}

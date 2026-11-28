@@ -1,4 +1,5 @@
 import type {
+  GarageVehicleDto,
   GarageCostDto,
   HealthScoreDto,
   PaperDto,
@@ -148,6 +149,32 @@ export function strengthsAndShortcomings(parts: readonly PartHealthDto[]): {
     strengths: dated.filter((p) => p.status === 'good'),
     shortcomings: dated.filter((p) => p.status === 'due' || p.status === 'watch'),
   };
+}
+
+export interface RoadStop {
+  kind: 'service' | 'part';
+  /** `service` or a part code. */
+  subject: string;
+  km: number;
+  /** Kilometres from the meter to this stop; 0 when it is already reached. */
+  away: number;
+}
+
+/** "Road ahead": the next service and the parts' replace-by km, nearest first (the founder-approved demo's km ruler). */
+export function roadAhead(
+  v: { odometerKm: number; nextService: GarageVehicleDto['nextService']; parts: readonly PartHealthDto[] },
+  limit = 5,
+): RoadStop[] {
+  const stops: RoadStop[] = [];
+  const add = (kind: RoadStop['kind'], subject: string, km: number | null | undefined) => {
+    if (km === null || km === undefined) return;
+    stops.push({ kind, subject, km, away: Math.max(0, km - v.odometerKm) });
+  };
+  add('service', 'service', v.nextService?.dueKm);
+  for (const p of v.parts) {
+    if (p.lifeLeftPct !== null) add('part', p.code, p.replaceBy?.km);
+  }
+  return stops.sort((a, b) => a.km - b.km).slice(0, limit);
 }
 
 /** Service history, newest first; MechDost jobs and owner entries sit in one list. */

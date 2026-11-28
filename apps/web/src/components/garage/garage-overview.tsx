@@ -9,6 +9,7 @@ import {
   attentionItems,
   costPerKmPaise,
   costTotalPaise,
+  roadAhead,
   strengthsAndShortcomings,
   type AttentionItem,
 } from '@/lib/garage/view';
@@ -33,6 +34,43 @@ function AttentionRow({ item }: { item: AttentionItem }) {
         {t(item.kind === 'paper' ? `chip_paper_${item.level}` : `chip_${item.level}`)}
       </Chip>
     </li>
+  );
+}
+
+/** "Road ahead": the next stops by kilometres, drawn as a lit road with the stops as lamps (the approved demo's km ruler). */
+function RoadAhead({ vehicle }: { vehicle: GarageVehicleDto }) {
+  const t = useTranslations('garage');
+  const fmt = useNumber();
+  const partName = usePartName();
+  const stops = roadAhead(vehicle, 5);
+  return (
+    <section aria-labelledby="garage-road-title" className={card}>
+      <h3 id="garage-road-title" className="font-heading text-lg font-extrabold text-ink">
+        {t('roadTitle')}
+      </h3>
+      <p className="text-sm text-muted">{t('roadHelp')}</p>
+      {stops.length === 0 ? (
+        <p className="mt-3 text-sm text-muted">{t('roadNone')}</p>
+      ) : (
+        <ol className="mt-4 border-l-2 border-dashed border-input-border pl-5">
+          {stops.map((s) => (
+            <li key={`${s.kind}-${s.subject}`} className="relative pb-4 last:pb-0">
+              <span
+                aria-hidden="true"
+                className={`absolute -left-[1.78rem] top-1 size-3.5 rounded-full border-2 border-surface ${s.away === 0 ? 'bg-error' : 'bg-accent'}`}
+              />
+              <p className="text-sm font-bold text-ink">
+                {s.kind === 'service' ? t('roadService') : partName(s.subject)}
+              </p>
+              <p className="text-xs text-muted">
+                {s.away === 0 ? t('roadNow') : t('roadIn', { km: fmt(s.away) })} ·{' '}
+                {t('kmAt', { km: fmt(s.km) })}
+              </p>
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
   );
 }
 
@@ -145,7 +183,10 @@ export function GarageOverview({ vehicle }: { vehicle: GarageVehicleDto }) {
           </>
         )}
       </section>
-      <CostCard vehicle={vehicle} />
+      <div className="grid gap-4 tab:grid-cols-2">
+        <RoadAhead vehicle={vehicle} />
+        <CostCard vehicle={vehicle} />
+      </div>
       <section aria-labelledby="garage-sw-title" className={card}>
         <h3 id="garage-sw-title" className="font-heading text-lg font-extrabold text-ink">
           {t('swTitle')}

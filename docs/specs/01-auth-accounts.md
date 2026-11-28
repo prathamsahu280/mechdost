@@ -285,6 +285,12 @@ The add / edit / remove vehicles form is unchanged and lives in the garage's "Ad
 - **Overview:** "Needs your attention" sorted by urgency (due before watch, then soonest) with one primary action "Book a
   service" (links to `/workshops`, location first); 12-month cost (labour / parts / insurance, ₹ per km); going well / needs
   work from dated checks only.
+- **Road ahead** (Overview, from the approved demo's km ruler): the next service and the parts' replace-by km as a lit road
+  with lamps, nearest first, "in N km" (`roadAhead()` in `view.ts`). The header band keeps the demo's night-garage mood: navy
+  in both themes, an orange work-light glow and a lit floor line.
+- **Accessibility (2026-11-29 pass):** a form that opens takes focus on its first field and returns focus to its opener on
+  close; the chosen tab scrolls into view in the sideways tab strip; status chips never wrap; the "watch" bar uses brass
+  (visible in dark). axe (wcag2a/2aa/21aa/22aa) over every tab at 390 and 1440, light and dark, en and hi: no violations.
 - **Parts:** one card per part (life bar, chip with words, measurement in words, replace-by, "Last checked N days ago",
   "Verified by workshop · name" vs "Added by you", flag action on workshop rows), filter chips All / Due / Watch / Good / Not
   checked with counts, "Not checked yet" for never-checked parts (no made-up number).

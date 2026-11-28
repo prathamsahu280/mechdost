@@ -25,7 +25,7 @@ export function GaragePrint({ vehicle }: { vehicle: GarageVehicleDto }) {
           #garage-print, #garage-print * { visibility: visible; }
           #garage-print { display: block; position: absolute; inset: 0 auto auto 0; width: 100%; color: #000; background: #fff; font-size: 12px; }
           #garage-print table { width: 100%; border-collapse: collapse; margin: 6px 0 14px; }
-          #garage-print th, #garage-print td { border: 1px solid #888; padding: 3px 6px; text-align: left; }
+          #garage-print th, #garage-print td { border: 1px solid #888; padding: 3px 6px; text-align: left; overflow-wrap: anywhere; }
           #garage-print h1 { font-size: 20px; margin: 0; }
           #garage-print h2 { font-size: 14px; margin: 14px 0 4px; }
         }
@@ -48,6 +48,7 @@ export function GaragePrint({ vehicle }: { vehicle: GarageVehicleDto }) {
             .map((p) => (
               <tr key={p.kind}>
                 <td>{t(`paper_${p.kind}`)}</td>
+                <td>{t(`chip_paper_${p.status}`)}</td>
                 <td>{p.validUntil ? dateLabel(p.validUntil) : ''}</td>
                 <td>{maskedNumber(p.last4) ?? ''}</td>
                 <td>{p.issuer ?? ''}</td>

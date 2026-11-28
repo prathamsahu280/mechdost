@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   attentionItems,
   costPerKmPaise,
+  roadAhead,
   daysSince,
   filterParts,
   maskedNumber,
@@ -156,6 +157,34 @@ describe('strengthsAndShortcomings', () => {
     ] satisfies GarageVehicleDto['parts']);
     expect(r.strengths.map((p) => p.code)).toEqual(['a']);
     expect(r.shortcomings.map((p) => p.code)).toEqual(['b', 'd']);
+  });
+});
+
+describe('roadAhead', () => {
+  it('lists the next service and part replacements by km, nearest first, never more than the limit', () => {
+    const stops = roadAhead(
+      {
+        odometerKm: 18_450,
+        nextService: { dueKm: 20_000, dueDate: null },
+        parts: [
+          part({ code: 'oil', replaceBy: { km: 19_000, date: null } }),
+          part({ code: 'tyre', replaceBy: { km: 24_000, date: null } }),
+          part({ code: 'belt', status: 'not_checked', lifeLeftPct: null, replaceBy: null }),
+          part({ code: 'late', replaceBy: { km: 17_900, date: null } }),
+        ],
+      },
+      3,
+    );
+    expect(stops.map((s) => [s.subject, s.away])).toEqual([
+      ['late', 0],
+      ['oil', 550],
+      ['service', 1_550],
+    ]);
+  });
+  it('is empty when nothing has a km', () => {
+    expect(roadAhead({ odometerKm: 100, nextService: null, parts: [part({ replaceBy: null })] }, 5)).toEqual(
+      [],
+    );
   });
 });
 

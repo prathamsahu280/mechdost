@@ -9,7 +9,7 @@ import type { GarageVehicleDto } from '@/lib/garage/types';
 import type { GarageActions } from '@/lib/garage/use-garage';
 import { GarageHeader } from './garage-header';
 import { GarageOverview } from './garage-overview';
-import { card, primary, quiet } from './garage-ui';
+import { card, focusOpener, primary, quiet } from './garage-ui';
 
 // Heavier tabs load when opened (JS budget; the Overview is what first paint needs).
 const GarageParts = lazy(() => import('./garage-parts').then((m) => ({ default: m.GarageParts })));
@@ -117,6 +117,10 @@ function Tabs({ tab, onTab }: { tab: GarageTab; onTab: (t: GarageTab) => void })
           tabIndex={tab === id ? 0 : -1}
           onClick={() => {
             onTab(id);
+            // The tab strip scrolls sideways on a phone: keep the chosen tab fully in view.
+            document
+              .getElementById(`garage-tab-${id}`)
+              ?.scrollIntoView({ inline: 'center', block: 'nearest' });
             track('click', { id: `garage_tab_${id}`, path: path() });
           }}
           className="press min-h-11 shrink-0 border-b-2 border-transparent px-4 text-sm font-bold text-muted hover:text-ink aria-selected:border-accent-button aria-selected:text-ink"
@@ -239,6 +243,7 @@ export function GarageArea({ manage, askEnabled }: { manage: ReactNode; askEnabl
             data-panel-cancel="garage-manage"
             onClick={() => {
               setManageOpen(false);
+              focusOpener('garage-manage');
             }}
             className={quiet}
           >
