@@ -40,6 +40,7 @@ export default async function WorkshopPortalLayout({ children }: { children: Rea
             'homeService',
             'photos',
             'workshopTier1',
+            'workshopInspection',
             'workshop',
             'workshopAnalytics',
             'trust',
