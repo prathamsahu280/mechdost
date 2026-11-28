@@ -1512,6 +1512,30 @@ Done: launcher hides on phones while a field is focused and on `data-launcher-av
   Bench kit motion and light lift, Saved, YouTube embeds) and the partner portals with data — first thing for the next
   session with the founder's OK for a short bypass window.
 
+## HANDOVER 2026-11-29 ~03:45 IST (lead) — read this first next session
+
+**Live on mechdost.com** (deploy 76e28929, then 9f249a08 if its CI/deploy passed — check `gh run list --branch main`):
+account menu toggle fix; stale "Signed in as" fix; Sign out of all devices; device list "Where you're signed in" with
+rough place (DB-IP Lite at /opt/mechdost/geoip, refresh monthly — runbook § 5.1); "use my location" never auto-fills
+a wrong PIN (nearest-PIN choices; Sarona lists 492099 first); QA batch DC (19/20) and batch U (15 + lead fixes).
+**In 9f249a08:** change password keeps other devices signed in unless "Also sign out of my other devices" is ticked
+(device resume: public id in the token claim, resume secret only in response bodies, stamp = Firebase boundary,
+rotation + replay detection, staff need a fresh phone code; forgot-password still ends everything); rider application
+reference (signed in: shown + /partners/delivery-application tracking; signed out: email only, no name in messages;
+WhatsApp signed-in only, template `partner_delivery_application` NOT submitted to Meta — needs founder OK).
+**Migrations applied to production:** 0116–0122. The 7d371a27 CI run was cancelled on purpose (security findings,
+fixed in dfeb9cae / 9f249a08).
+
+**Owed:** real-browser signed-in pass of: Sign out of all devices, device list, change password keep/sign-out, resume
+on another device, rider apply signed in/out, tracking page (QA bypass is OFF by founder order — ask before turning on).
+Playwright state-audit rows + hindi-coverage run in CI nightly. `qa.ts` still has its own copy of the apprentice
+answer rule (use `canAnswerQuestions`). 492006 has no area name in our PIN data.
+
+**Founder queue (docs/questions-for-user.md):** Q12-B Ola vs Google for exact PINs (founder: "remember for later");
+Raipur PIN polygon map review (`docs/research/raipur-pincode-map/map.html`; live PINs 492006/492007/492011/492017
+missing from DoP 2025 — renumbered?); Q-U-B9/G14/G15/P5/LEAD8/B12; Q-DC-1/3, Q-DCP18, Q-DCP19; Q-NTC-1; Q-PRF-1;
+WhatsApp template submission; SIM-LEAD-1 (email verification lag) left for the lead.
+
 ## 2026-11-28 late (lead, founder on phone)
 
 - **Account menu toggle bug** (founder recording 22:49): second press on the avatar re-opened the menu. Fixed (trigger
