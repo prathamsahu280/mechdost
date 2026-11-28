@@ -3209,3 +3209,16 @@ Ruling (interim, until Q12-B): inside a served area (within 8 km of an active Me
   per mailbox and applies on the signed-in path too, and a signed-in applicant's email goes to the account's verified address
   when there is one; (3) WhatsApp only on the signed-in path (the phone is OTP-proved), reference only. Signed-out
   applications get email only.
+
+## 2026-11-29 — My Garage v3 adopted (founder, Q218-B)
+
+- **Decided (founder 04:00–04:15 IST):** build My Garage on our own design with the improvements from the reference
+  demo: customer and workshop both record data (tagged, no cross-editing, owner can flag), real parts health (many
+  parts, measured condition, life left, replace-by, "last checked"), health score parts 50 / papers 25 / servicing 25
+  with stated rules, papers tab (insurance, PUC, RC, road tax, licence; fitness + permit for commercial) with Due/Watch,
+  AI features (real only; P1 paper OCR, summary, grounded Q&A), print/photo of records. Design:
+  `docs/superpowers/specs/2026-11-29-my-garage-design.md`. Supersedes the 2026-11-28 "no health scores" caution — the
+  founder chose a transparent, rule-stated score.
+- **Rules kept:** store the printed PUC/paper expiry (PUC rules changed 13 Nov 2026), masked numbers only, no Aadhaar,
+  official copies stay in DigiLocker/mParivahan, no scraping or private RC lookups, AI off until enabled with a
+  ₹10/vehicle/month cap, voice job card waits for a new STT decision (Q-STT-1 said no).
