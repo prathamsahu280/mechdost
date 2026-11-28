@@ -82,6 +82,8 @@ import { reviewPublicRoutes, reviewRoutes } from './routes/reviews';
 import { recommendationRoutes } from './routes/recommendations';
 import { recentlyViewedRoutes } from './routes/recently-viewed';
 import { deviceRoutes } from './routes/devices';
+import { passwordRoutes } from './routes/password';
+import { resumeRoutes } from './routes/auth-resume';
 import { privacyRoutes } from './routes/privacy';
 import { pincodeWaitlistRoutes } from './routes/pincode-waitlist';
 import { adminUstaadConsoleRoutes } from './routes/admin-ustaad-console';
@@ -133,6 +135,8 @@ export function createApp(deps: AppDeps) {
   v1.use('*', apiRateLimit(deps, new ApiLimitsProvider(() => readApiLimits(deps.db))));
   v1.route('/', authRoutes(deps));
   v1.route('/', authEmailRoutes(deps, sessions));
+  v1.route('/', resumeRoutes(deps));
+  v1.route('/', passwordRoutes(deps, sessions));
   v1.route('/', meRoutes(deps, sessions));
   v1.route('/', sessionRoutes(deps, sessions));
   v1.route('/', businessAccountRoutes(deps, sessions));

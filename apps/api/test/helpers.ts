@@ -94,9 +94,30 @@ export class FakePasswordAuthority implements PasswordAuthority {
   }
 
   readonly revoked: string[] = [];
+  /** Firebase's `tokensValidAfterTime` per uid; moves on every password change and revoke, like the real thing. */
+  readonly validAfter = new Map<string, Date>();
+  private tick = Date.parse('2026-11-29T09:00:00Z');
+  private moveValidAfter(uid: string): Date {
+    this.tick += 1000;
+    const at = new Date(this.tick);
+    this.validAfter.set(uid, at);
+    return at;
+  }
   revokeSessions(uid: string): Promise<void> {
     this.revoked.push(uid);
+    this.moveValidAfter(uid);
     return Promise.resolve();
+  }
+  readonly changed: { uid: string; password: string }[] = [];
+  disabled = new Set<string>();
+  changePassword(uid: string, newPassword: string): Promise<Date> {
+    this.changed.push({ uid, password: newPassword });
+    for (const a of this.accounts.values()) if (a.uid === uid) a.password = newPassword;
+    return Promise.resolve(this.moveValidAfter(uid));
+  }
+  validAfterOf(uid: string): Promise<Date | null> {
+    if (this.disabled.has(uid)) return Promise.resolve(null);
+    return Promise.resolve(this.validAfter.get(uid) ?? new Date('2026-11-29T08:00:00Z'));
   }
 }
 

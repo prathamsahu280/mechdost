@@ -112,3 +112,72 @@ it touches the auth middleware on every request, so it gets its own design and r
 
 Founder 23:00: "its fine even if its not the very correct city" → show the city when the lookup has one (labelled
 approximate, e.g. "Near Raipur, Chhattisgarh"), state when it has none.
+
+## 7. Password change without ending other devices (founder 2026-11-29 02:00 IST)
+
+Founder: "a password change shouldn't end a sign in unless they opt: sign out of other devices during the password change".
+Forgot password (reset by phone code or email) keeps signing everything out (often used after a takeover).
+
+### 7.1 Step 1: does a server-side password change revoke sessions?
+
+Question: does `auth.updateUser(uid, { password })` (Admin SDK) move `tokensValidAfterTime` and end refresh tokens, or only the
+client `updatePassword`?
+
+- **Docs.** Firebase says refresh tokens are revoked when a user's password changes, an account is disabled or deleted, or
+  `revokeRefreshTokens` is called; the account record's `validSince` / `tokensValidAfterTime` is the boundary and
+  `verifyIdToken(token, true)` / `getUser` expose it. The Admin `updateUser` call is `accounts:update` on the Identity Toolkit
+  backend, the same operation as the client change. Sources:
+  [Manage user sessions](https://firebase.google.com/docs/auth/admin/manage-sessions) (revoke on password change),
+  [UserRecord.tokensValidAfterTime](https://firebase.google.com/docs/reference/admin/node/firebase-admin.auth.userrecord),
+  [Manage users: updateUser](https://firebase.google.com/docs/auth/admin/manage-users#update_a_user).
+- **Emulator (verified 2026-11-29, firebase-tools 15.35.0, Auth Emulator, `apps/api` scratch scripts, not committed):**
+  - create user, sign in (ID + refresh token): `tokensValidAfterTime` 20:29:09; refresh works (200).
+  - `auth.updateUser(uid, { password })` 3 s later: `tokensValidAfterTime` moved to 20:29:12 (**yes, Admin update moves it**);
+    `verifyIdToken(oldIdToken, true)` throws `auth/id-token-revoked`; the same through the client-style `accounts:update` (20:29:14).
+  - The emulator's `securetoken` refresh endpoint still answered 200 for the old refresh token after the change. That is an
+    emulator gap (production answers `TOKEN_EXPIRED` for a refresh token issued before the boundary, per the docs above); in either
+    case the refreshed ID token carries the old `auth_time`, so `checkRevoked` still refuses it. **Emulator behaviour may differ
+    from production**; the design does not depend on the refresh answer.
+  - The real `PasswordAuthority` (new methods) against the emulator: `changePassword` returns the new `tokensValidAfterTime` and the
+    read back is equal; the new password works, the old does not; `revokeSessions` and a disabled account behave as in the tests.
+- **Result: branch B.** A server-side change revokes every session of the account exactly like the client one, so keeping other
+  devices signed in needs a **device-session resume** (the lead's design B), not "skip the revoke".
+
+### 7.2 Design (chosen)
+
+- **Change password moves to the API**: `POST /v1/me/password { currentPassword, newPassword, signOutOthers=false }`, signed in,
+  revocation checked. Current password re-proved with `PasswordAuthority.check` (wrong guesses counted per account before the
+  check, 5 per 15 minutes, fail closed; separate from the sign-in lockout so a stolen session cannot guess the password and
+  nobody is locked out of signing in); new password checked by the shared policy (`packages/shared/src/password-policy.ts`, moved
+  out of the demo file; blocklist, personal data, 8 to 64 graphemes); 5 changes per hour per account (counted only for requests
+  that reach the change); `updateUser`; one transaction: audit `auth.password_changed` + event `account_password_changed`
+  `{signOutOthers}`, then rows. This device's row **rotates its key** and the answer carries a custom token with the new key
+  (`mds`), so this browser is signed in again at once; the staff second step is never carried (staff enter a phone code again).
+- **Resume stamp.** Every live row of the account is stamped `survives_change_at` = Firebase's `tokensValidAfterTime` of that
+  change (unchecked box). Checked box: every other live row is revoked (`password_changed`) and only this device is stamped.
+- **`POST /v1/auth/resume { key }`** (public, the old session is dead; migration 0119): the browser keeps its device key
+  (`localStorage`, treated like a refresh token; dropped on sign-out and on refusal) and, when Firebase reports the session ended
+  (`currentIdToken` finds no user, or a 401 `TOKEN_REVOKED` / `SESSION_ENDED`), trades it for a new session. Allowed only when the
+  row is live, stamped, **the stamp equals Firebase's current `tokensValidAfterTime`** (so a reset, "sign out of all devices",
+  another change, a role removal can never be undone by a resume: the row is then ended), the account is active, unblocked and
+  not disabled in Firebase, and the device was active within 30 days. One conditional UPDATE rotates the key and spends the stamp
+  (two racing requests: one winner, the other 409 `RESUME_RETRY`). An old key shown again after a 60 s grace is a theft signal:
+  the row is revoked (`resume_replay`) and audited. The new token never carries `staff_2fa`. Every refusal is the same 401
+  `RESUME_REFUSED`. Per-IP (60/h) and per-key (10/15 min) limits fail closed. No Turnstile (256-bit key, no form).
+- **Forgot password** (phone code or email link) is a Firebase-side change that does not go through the endpoint: it stamps
+  nothing. The existing "password changed" notice path (page call and sign-in catch-up) now also ends the device rows made
+  before that change and not stamped with it (`revokeSessionsPredatingChange`), and a resume of an unstamped or mismatched row is
+  refused (a mismatched one is ended), so every device stays signed out. Documented in spec 01 and decisions.
+- **Notice email** keeps working unchanged: `tokensValidAfterTime` still moves (verified), the browser still calls
+  `/auth/password-changed` after a change.
+
+### 7.3 Known limits (documented, not hidden)
+
+- Devices without a row (phone-code sessions, sign-ins from before the device list) cannot resume; a password change ends them
+  regardless of the checkbox. The checkbox text says "other phones and computers"; legacy sessions fade out as people sign in again.
+- A device resumes on its next use (token refresh or a revoked answer), so the unchecked box means "no sign-in prompt", not "no
+  failed request": the one request that discovers the ended session is not retried automatically.
+- A crash between Firebase accepting the change and the database write leaves the other devices unstamped (they sign in again) and
+  this device signed in without a key; logged, never shown as an error.
+- Stolen-key window: the key is as sensitive as a refresh token; mitigations are rotation, replay detection, the 30-day idle limit,
+  the stamp equality, and the device list.

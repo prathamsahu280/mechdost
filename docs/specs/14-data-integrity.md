@@ -275,3 +275,10 @@ address, raw User-Agent, raw session key. Ending a session is a conditional UPDA
 state), not by a client version, because the trigger bumps `version` on the hourly last-active refresh too. ML-ready: enums
 for device, browser, OS and reason; UTC timestamps. The older unused `sessions` table (identity.ts) is superseded and left in
 place (PENDING DECISIONS). Audit actions: `auth.device_signed_out`, `auth.devices_signed_out_others`.
+Migration `0119_password_resume` (2026-11-29) adds to `user_sessions`: `survives_change_at timestamptz` (Firebase's
+`tokensValidAfterTime` of the password change this device chose to survive; null = not resumable; a resume needs it to equal
+Firebase's current value), `prev_key_hash text` + `rotated_at timestamptz` (the key before the last rotation, for replay
+detection; CHECK both null or both set; partial index on `prev_key_hash`), and two end reasons `resume_replay`, `idle_expired`.
+Resume is one conditional UPDATE (`key_hash = old AND revoked_at IS NULL AND survives_change_at = X`): rotates the key and spends
+the stamp, so racing requests have one winner. Password change is one transaction (revoke others or not, stamp survivors, audit
+row, event). Still no IP address, raw User-Agent or raw key stored.

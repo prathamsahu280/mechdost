@@ -532,6 +532,8 @@ export interface ServerEventProps extends UstaadServerEventProps, DeliveryServer
   credit_note_issued: { refundId: string; creditNoteNumber: string; totalPaise: number };
   /** "Sign out of all devices" (founder 2026-11-28): the person ended every session of their own account. No props. */
   account_signed_out_all: Record<string, never>;
+  /** Change password (founder 2026-11-29): whether the person also signed out their other devices. No password data. */
+  account_password_changed: { signOutOthers: boolean };
   /** Customer account (design 2026-11-15): codes and flags only; no name, phone, address text or registration. */
   address_saved: { addressId: string; label: string; isDefault: boolean; action: 'created' | 'updated' };
   address_deleted: { addressId: string };

@@ -176,7 +176,7 @@ Trade application and signed-in fleet enquiry: authenticated, phone-verified, 5 
 
 ## Shop accounts cannot buy (2026-11-22)
 
-Cart writes, checkout quote (when signed in), order placement, coupon check and customer bulk quotes answer 403 `SELLER_CANNOT_ORDER` for `seller_owner` / `seller_staff` (middleware `forbidSellers`, `forbidSignedInSellers`; shared `isSellerAccount`). Checked in the API, never only in the UI. See spec 01 "Shop accounts cannot buy". Change password: re-authentication is client-side (Firebase), the API only sees the new session; spec 01.
+Cart writes, checkout quote (when signed in), order placement, coupon check and customer bulk quotes answer 403 `SELLER_CANNOT_ORDER` for `seller_owner` / `seller_staff` (middleware `forbidSellers`, `forbidSignedInSellers`; shared `isSellerAccount`). Checked in the API, never only in the UI. See spec 01 "Shop accounts cannot buy". Change password: since 2026-11-29 the API does it (`POST /v1/me/password`, spec 01 "Change password: keep other devices signed in"); before that re-authentication was client-side.
 
 ## Roadside permissions and limits (2026-11-24, spec 22)
 
@@ -242,3 +242,7 @@ Rate limit `device_write` 60 per hour per person. Data minimisation (DPDP): no I
 rough place comes from an offline lookup (no third-party call) and is English names only. RLS on, no grants, API-only access.
 Earlier sign-ins without the claim are not listed and are ended only by "Sign out of all devices". New dependency
 `maxmind@5.1.0` (+ `mmdb-lib@3.0.3`, `tiny-lru@13.1.1`): check recorded in `docs/research/security-vulnerabilities.md`.
+
+### Password change and device resume (2026-11-29, migration 0119)
+
+`POST /v1/me/password` re-proves the current password server side; wrong guesses are counted before the check (5 per 15 minutes per account, fail closed, separate from the sign-in lockout) so a stolen session cannot guess the password; 5 changes per hour; the new password follows the shared policy server side; audit `auth.password_changed`, no password data anywhere. A password change ends every Firebase session; devices the person chose to keep trade their **device key** at `POST /v1/auth/resume` (public, per-IP 60/h and per-key 10 per 15 min, fail closed, no Turnstile: 256-bit key). The key is treated like a refresh token: hashed at rest (SHA-256), rotated on every use, old key replay after 60 s ends the row (`resume_replay`), valid only while the row's stamp equals Firebase's `tokensValidAfterTime` (so a reset, revoke-all, role removal or another change can never be undone), 30 days idle limit, active unblocked non-disabled account, never carries `staff_2fa` (staff phone code needed again), one uniform refusal (401 `RESUME_REFUSED`). Forgot-password resets keep ending every device. Tests: `apps/api/test/password-change-resume.test.ts`.

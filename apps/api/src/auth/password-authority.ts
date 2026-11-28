@@ -19,6 +19,14 @@ export interface PasswordAuthority {
    * expires within a minute either way).
    */
   revokeSessions?(uid: string): Promise<void>;
+  /**
+   * Sets a new password on `uid` (Admin SDK `updateUser`) and returns Firebase's `tokensValidAfterTime` after the change.
+   * Firebase ends every session of the account on a password change (verified on the Auth Emulator, decision
+   * 2026-11-29), so the caller hands this device a new session and stamps the device rows with the returned time.
+   */
+  changePassword(uid: string, newPassword: string): Promise<Date>;
+  /** Firebase's current `tokensValidAfterTime` of `uid`, or null when the account is gone or disabled. */
+  validAfterOf(uid: string): Promise<Date | null>;
 }
 
 /** Firebase answers these for a wrong password or an account without one: all mean "no". */
@@ -80,6 +88,24 @@ export function createFirebasePasswordAuthority(opts: {
     },
     revokeSessions(uid) {
       return auth.revokeRefreshTokens(uid);
+    },
+    async changePassword(uid, newPassword) {
+      const user = await auth.updateUser(uid, { password: newPassword });
+      const at = user.tokensValidAfterTime ? new Date(user.tokensValidAfterTime) : null;
+      if (!at || Number.isNaN(at.getTime())) throw new Error('password changed but no tokensValidAfterTime');
+      return at;
+    },
+    async validAfterOf(uid) {
+      try {
+        const user = await auth.getUser(uid);
+        if (user.disabled || !user.tokensValidAfterTime) return null;
+        const at = new Date(user.tokensValidAfterTime);
+        return Number.isNaN(at.getTime()) ? null : at;
+      } catch (err) {
+        if (typeof err === 'object' && err !== null && 'code' in err && err.code === 'auth/user-not-found')
+          return null;
+        throw err;
+      }
     },
   };
 }

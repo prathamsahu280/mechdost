@@ -18,12 +18,25 @@ export const SESSION_REVOKE_REASONS = [
   'self_all',
   'staff_role_removed',
   'password_changed',
+  'resume_replay',
+  'idle_expired',
 ] as const;
 
 export type DeviceKind = (typeof DEVICE_KINDS)[number];
 export type DeviceBrowser = (typeof DEVICE_BROWSERS)[number];
 export type DeviceOs = (typeof DEVICE_OSES)[number];
 export type SessionRevokeReason = (typeof SESSION_REVOKE_REASONS)[number];
+
+/**
+ * Device-session resume (decision 2026-11-29): after a password change that keeps the other devices signed in, Firebase
+ * ends their sessions (it ends every session on a password change; verified on the Auth Emulator), so a device that
+ * still holds its session key trades it for a new Firebase session and a rotated key. Allowed only within this idle time.
+ */
+export const RESUME_MAX_IDLE_MS = 30 * 24 * 60 * 60 * 1000;
+/** A key that was just rotated may be presented again within this long (two tabs racing) without raising a theft alarm. */
+export const RESUME_ROTATION_GRACE_MS = 60 * 1000;
+/** Where the browser keeps its device session key (next to Firebase's own saved session; treat it like a refresh token). */
+export const DEVICE_KEY_STORAGE = 'mechdost-device-key';
 
 /** The list never shows more than this many active sign-ins (newest activity first). */
 export const DEVICE_LIST_CAP = 50;
@@ -196,3 +209,17 @@ export function devicePlaceText(
   const parts = [city, state].filter((p): p is string => Boolean(p));
   return parts.length ? parts.join(', ') : null;
 }
+
+/** `POST /v1/auth/resume` body: the browser's saved device session key (256-bit, base64url). */
+export const ResumeBody = z.object({ key: z.string().regex(/^[A-Za-z0-9_-]{43}$/) }).strict();
+
+/** `POST /v1/me/password` body (decision 2026-11-29): password rules are enforced server side too. */
+export const ChangePasswordBody = z
+  .object({
+    currentPassword: z.string().min(1).max(256),
+    newPassword: z.string().min(1).max(256),
+    /** Default false: the other devices stay signed in unless the person opts in. */
+    signOutOthers: z.boolean().default(false),
+  })
+  .strict();
+export type ChangePasswordInput = z.infer<typeof ChangePasswordBody>;
