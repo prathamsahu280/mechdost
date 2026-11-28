@@ -45,6 +45,15 @@ const schema = z
     /** Customer assistant chat (spec 18). Off unless `true`, even with ANTHROPIC_API_KEY set (founder 2026-11-26: off for now). */
     ASSISTANT_ENABLED: z.enum(['true', 'false']).default('false'),
     /**
+     * My Garage AI (decision 2026-11-29): paper reading, vehicle summary, grounded questions. Off unless `true` AND
+     * ANTHROPIC_API_KEY is set; the admin's per-feature switches and caps (`garage_ai.*` settings) apply on top.
+     */
+    GARAGE_AI_ENABLED: z.enum(['true', 'false']).default('false'),
+    /** Cheap default model for every My Garage AI call. */
+    GARAGE_AI_MODEL: z.string().trim().min(1).max(100).default('claude-haiku-5-5'),
+    /** Stronger model, used only to retry a paper read when confidence is low. */
+    GARAGE_AI_MODEL_STRONG: z.string().trim().min(1).max(100).default('claude-sonnet-5-5'),
+    /**
      * Ustaad smart correction (spec 23 § 11, Q-U3): `none` (default) = the word list on our server only. The assistant's
      * ANTHROPIC_API_KEY alone never switches it on: member text goes to an LLM only when this names a provider.
      */
@@ -432,6 +441,15 @@ function toConfig(env: z.infer<typeof schema>) {
     assistant:
       env.ANTHROPIC_API_KEY && env.ASSISTANT_ENABLED === 'true'
         ? { apiKey: env.ANTHROPIC_API_KEY, model: env.ASSISTANT_MODEL }
+        : null,
+    /** My Garage AI (decision 2026-11-29); null = off (flag not `true`, or no key). */
+    garageAi:
+      env.ANTHROPIC_API_KEY && env.GARAGE_AI_ENABLED === 'true'
+        ? {
+            apiKey: env.ANTHROPIC_API_KEY,
+            model: env.GARAGE_AI_MODEL,
+            strongModel: env.GARAGE_AI_MODEL_STRONG,
+          }
         : null,
     /** Smart-correction LLM; null = word list only (no provider named, or its key missing). */
     smartCorrection: smartCorrectionConfig(env),

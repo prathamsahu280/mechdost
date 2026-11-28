@@ -95,6 +95,7 @@
     "./email-phrases": "./src/email-phrases.ts",
     "./service-bill": "./src/service-bill.ts",
     "./service-photos": "./src/service-photos.ts",
+    "./garage-ai": "./src/garage-ai.ts",
     "./workshop-slots": "./src/workshop-slots.ts",
     "./product-photos": "./src/product-photos.ts",
     "./cart-api": "./src/cart-api.ts",

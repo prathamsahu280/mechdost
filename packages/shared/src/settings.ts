@@ -131,6 +131,25 @@ export const OPERATIONAL_SETTINGS = {
    */
   'assistant.daily_messages': { kind: 'int', min: 0, max: 100_000, default: 500, globalOnly: true },
   /*
+   * My Garage AI (decision 2026-11-29). All of it is also off unless GARAGE_AI_ENABLED=true and the key is set; these
+   * are the admin's switches and caps on top. One switch per feature; a site-wide daily number of model calls; per-person
+   * daily limits; and the most one vehicle may spend per month (paise; the server estimates tokens x price and refuses
+   * at the cap, failing closed).
+   */
+  'garage_ai.paper_read_enabled': { kind: 'boolean', default: true, globalOnly: true },
+  'garage_ai.summary_enabled': { kind: 'boolean', default: true, globalOnly: true },
+  'garage_ai.ask_enabled': { kind: 'boolean', default: true, globalOnly: true },
+  'garage_ai.daily_site_calls': { kind: 'int', min: 0, max: 100_000, default: 1_000, globalOnly: true },
+  'garage_ai.asks_per_user_day': { kind: 'int', min: 0, max: 500, default: 20, globalOnly: true },
+  'garage_ai.paper_reads_per_user_day': { kind: 'int', min: 0, max: 200, default: 10, globalOnly: true },
+  'garage_ai.vehicle_month_cap_paise': {
+    kind: 'int',
+    min: 0,
+    max: 1_000_000,
+    default: 1_000,
+    globalOnly: true,
+  },
+  /*
    * MechDost Coins (spec 20; Q24, user 2026-11-13). Coins belong to the customer's account, not a city, so every
    * coin rule is site-wide. Every reward is 0 until the admin sets it. Saving one needs `coins:rules` too.
    */

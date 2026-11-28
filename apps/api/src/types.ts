@@ -3,6 +3,8 @@ import type { Tx, UserRecord } from '@mechdost/db/repo';
 import type { Grant } from '@mechdost/shared/rbac';
 import type { MemberView } from '@mechdost/shared/ustaad/dto/members';
 import type { AssistantProvider } from './assistant/provider';
+import type { GarageAiProvider } from './garage-ai/provider';
+import type { GarageRecords } from './garage-ai/records';
 import type { EmailActionLinks } from './auth/email-actions';
 import type { GeoIpLookup } from './auth/geoip';
 import type { PasswordAuthority } from './auth/password-authority';
@@ -32,6 +34,10 @@ export interface AppDeps {
   rateLimiter: RateLimiter;
   /** LLM provider for /v1/assistant (null when no key is configured → 503, the web falls back to static answers). */
   assistant?: AssistantProvider | null;
+  /** My Garage AI model (decision 2026-11-29); null/absent = off (routes answer 503 GARAGE_AI_DISABLED). */
+  garageAi?: GarageAiProvider | null;
+  /** The caller's own vehicles and records for My Garage AI (actor-scoped); null/absent = off. */
+  garageRecords?: GarageRecords | null;
   /** Field-encryption keyring (delivery codes); null when not configured (development only). */
   keyring?: Keyring | null;
   /** Password checks + custom tokens (spec 01); null when not configured → sign-in answers 503. */

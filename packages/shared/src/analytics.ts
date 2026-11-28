@@ -539,6 +539,39 @@ export interface ServerEventProps extends UstaadServerEventProps, DeliveryServer
   address_deleted: { addressId: string };
   vehicle_saved: { vehicleId: string; type: string; fuel: string; action: 'created' | 'updated' };
   vehicle_deleted: { vehicleId: string };
+  /**
+   * My Garage AI (decision 2026-11-29): ids, codes, token counts and milliseconds only. Never the photo, the question,
+   * the answer or any number read from a paper (hard rules 9 and 16).
+   */
+  garage_ai_paper_read: {
+    vehicleId: string;
+    outcome: 'read' | 'needs_review' | 'unreadable' | 'aadhaar_rejected' | 'failed';
+    kind: string | null;
+    model: string;
+    retried: boolean;
+    inputTokens: number;
+    outputTokens: number;
+    ms: number;
+  };
+  garage_ai_summary_viewed: {
+    vehicleId: string;
+    locale: 'en' | 'hi';
+    status: 'ok' | 'no_records' | 'not_grounded';
+    cached: boolean;
+    sentences: number;
+    inputTokens: number;
+    outputTokens: number;
+    ms: number;
+  };
+  garage_ai_asked: {
+    vehicleId: string;
+    locale: 'en' | 'hi';
+    status: 'answered' | 'not_in_records' | 'refused_diagnosis';
+    cited: number;
+    inputTokens: number;
+    outputTokens: number;
+    ms: number;
+  };
   profile_updated: { fields: string[] };
   /** Product photos (spec 02): ids, codes and counts only. */
   product_photo_added: {

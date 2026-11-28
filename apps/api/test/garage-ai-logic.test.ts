@@ -1,0 +1,157 @@
+import { describe, expect, it } from 'vitest';
+import { groundAnswer, groundingSet, recordsHash } from '../src/garage-ai/grounding';
+import { estimateCostMicroPaise, istMonth, usageCostMicroPaise } from '../src/garage-ai/limits';
+import { last4, looksLikeAadhaar, maskNumbers, validIsoDate } from '../src/garage-ai/mask';
+import { interpretPaperRead } from '../src/garage-ai/paper';
+import type { RawPaperReadDto } from '../src/garage-ai/provider';
+
+const NOW = new Date('2026-11-29T00:00:00Z');
+const raw = (over: Partial<RawPaperReadDto> = {}): RawPaperReadDto => ({
+  kind: 'puc',
+  legible: true,
+  contains_aadhaar: false,
+  valid_from: '2026-06-01',
+  valid_until: '2027-05-31',
+  issuer: null,
+  number: 'PUC/CG/2026/0098765',
+  registration: null,
+  policy_type: null,
+  fuel: 'petrol',
+  confidence: { kind: 1, valid_from: 0.9, valid_until: 0.9, issuer: 0, number: 0.85 },
+  ...over,
+});
+
+describe('masking in code', () => {
+  it('keeps only the last four characters of a number', () => {
+    expect(last4('POL-1234-5678-9012-4821')).toBe('4821');
+    expect(last4('cg04 ab 1234')).toBe('1234');
+    expect(last4('  ')).toBeNull();
+    expect(last4(null)).toBeNull();
+  });
+
+  it('masks long numbers in free text but keeps dates, odometer and short words', () => {
+    const out = maskNumbers(
+      'Oil change at 24,100 km on 2026-05-01; policy POL-1234-5678-9012-4821; phone 9876543210; Honda Activa 125',
+    );
+    expect(out).toContain('24,100 km');
+    expect(out).toContain('2026-05-01');
+    expect(out).toContain('••••4821');
+    expect(out).toContain('••••3210');
+    expect(out).not.toContain('9876543210');
+    expect(out).toContain('Honda Activa 125');
+  });
+
+  it('spots an Aadhaar-shaped number', () => {
+    expect(looksLikeAadhaar('1234 5678 9012')).toBe(true);
+    expect(looksLikeAadhaar('1234-5678-9012')).toBe(true);
+    expect(looksLikeAadhaar('Policy 12345678')).toBe(false);
+    expect(looksLikeAadhaar(null)).toBe(false);
+  });
+
+  it('accepts only real, sane dates', () => {
+    expect(validIsoDate('2026-02-28', NOW)).toBe('2026-02-28');
+    expect(validIsoDate('2026-02-30', NOW)).toBeNull();
+    expect(validIsoDate('03-12-2026', NOW)).toBeNull();
+    expect(validIsoDate('1980-01-01', NOW)).toBeNull();
+    expect(validIsoDate('2099-01-01', NOW)).toBeNull();
+    expect(validIsoDate(null, NOW)).toBeNull();
+  });
+});
+
+describe('paper interpretation', () => {
+  it('flags and empties a field below the confidence threshold', () => {
+    const r = interpretPaperRead(
+      raw({ confidence: { kind: 1, valid_from: 0.5, valid_until: 0.9, issuer: 0, number: 0.85 } }),
+      NOW,
+    );
+    if (r.outcome === 'aadhaar_rejected' || r.outcome === 'unreadable') throw new Error('unexpected');
+    expect(r.suggestion.validFrom).toBeNull();
+    expect(r.suggestion.needsReview).toEqual(['validFrom']);
+    expect(r.retryWorthwhile).toBe(false);
+    expect(r.suggestion.numberLast4).toBe('8765');
+  });
+
+  it('always asks for the end date when it is missing, and suggests a retry', () => {
+    const r = interpretPaperRead(raw({ valid_until: null }), NOW);
+    if (r.outcome === 'aadhaar_rejected' || r.outcome === 'unreadable') throw new Error('unexpected');
+    expect(r.suggestion.needsReview).toContain('validUntil');
+    expect(r.retryWorthwhile).toBe(true);
+  });
+
+  it('rejects an Aadhaar photo and an unreadable one', () => {
+    expect(interpretPaperRead(raw({ contains_aadhaar: true }), NOW).outcome).toBe('aadhaar_rejected');
+    expect(interpretPaperRead(raw({ legible: false }), NOW).outcome).toBe('unreadable');
+    expect(
+      interpretPaperRead(
+        raw({ kind: 'unknown', valid_from: null, valid_until: null, number: null, issuer: null }),
+        NOW,
+      ).outcome,
+    ).toBe('unreadable');
+  });
+
+  it('clamps nonsense confidences and cuts numbers out of the issuer text', () => {
+    const r = interpretPaperRead(
+      raw({
+        issuer: 'Acme Insurance policy AB12345544',
+        confidence: { kind: 5, valid_from: -2, valid_until: Number.NaN, issuer: 1, number: 1 },
+      }),
+      NOW,
+    );
+    if (r.outcome === 'aadhaar_rejected' || r.outcome === 'unreadable') throw new Error('unexpected');
+    expect(r.suggestion.issuer).toContain('••••5544');
+    expect(r.suggestion.confidence).toMatchObject({ kind: 1, validFrom: 0, validUntil: 0 });
+  });
+});
+
+describe('grounding', () => {
+  const records = [
+    { id: 'id-a', kind: 'service' as const, date: '2026-05-01', text: 'Oil change' },
+    { id: 'id-b', kind: 'paper' as const, date: '2026-01-01', text: 'Insurance' },
+  ];
+
+  it('maps newest-first refs back to real ids and hashes records stably', () => {
+    const set = groundingSet(records);
+    expect(set.byRef.get('R1')?.id).toBe('id-a');
+    expect(set.byRef.get('R2')?.id).toBe('id-b');
+    expect(recordsHash(records)).toBe(recordsHash([...records].reverse()));
+    expect(recordsHash(records)).not.toBe(
+      recordsHash([{ ...records[0]!, text: 'Oil change 2' }, records[1]!]),
+    );
+  });
+
+  it('turns an uncited or unanswerable reply into the fixed answer', () => {
+    const set = groundingSet(records);
+    const fixed = (r: Parameters<typeof groundAnswer>[0]) => groundAnswer(r, set, 'en').status;
+    expect(fixed({ answerable: true, refusal: 'none', answer: 'x', cited_record_ids: [] })).toBe(
+      'not_in_records',
+    );
+    expect(fixed({ answerable: true, refusal: 'other', answer: 'x', cited_record_ids: ['R1'] })).toBe(
+      'not_in_records',
+    );
+    expect(fixed({ answerable: true, refusal: 'none', answer: '  ', cited_record_ids: ['R1'] })).toBe(
+      'not_in_records',
+    );
+    expect(
+      fixed({ answerable: true, refusal: 'none', answer: 'Oil changed', cited_record_ids: ['r1'] }),
+    ).toBe('answered');
+  });
+});
+
+describe('cost estimate', () => {
+  it('prices a Haiku paper read at about 4 paise and a Sonnet retry at about 76 paise', () => {
+    const haiku = usageCostMicroPaise('fast', { inputTokens: 2200, outputTokens: 400 });
+    const sonnet = usageCostMicroPaise('strong', { inputTokens: 2200, outputTokens: 400 });
+    expect(haiku / 1_000_000).toBeCloseTo(3.78, 1);
+    expect(sonnet / 1_000_000).toBeCloseTo(75.6, 1);
+  });
+
+  it('estimates above the typical cost (over-reserves) so the monthly cap is safe', () => {
+    const est = estimateCostMicroPaise({ tier: 'fast', chars: 4_000, maxOutputTokens: 600 });
+    expect(est).toBeGreaterThan(usageCostMicroPaise('fast', { inputTokens: 3_000, outputTokens: 300 }));
+  });
+
+  it('counts months in India time', () => {
+    expect(istMonth(new Date('2026-11-30T19:00:00Z'))).toBe('2026-12');
+    expect(istMonth(new Date('2026-11-30T17:00:00Z'))).toBe('2026-11');
+  });
+});
