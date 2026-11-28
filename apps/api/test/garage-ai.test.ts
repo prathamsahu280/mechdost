@@ -62,7 +62,7 @@ class FakeAi implements GarageAiProvider {
   readPaper(input: { image: Buffer; tier: GarageAiTier }) {
     this.paperTiers.push(input.tier);
     const reply = this.paperReplies[Math.min(this.paperTiers.length - 1, this.paperReplies.length - 1)];
-    return this.out(reply as RawPaperReadDto | Error, input.tier);
+    return this.out(reply!, input.tier);
   }
   summarise(input: { records: { text: string }[] }) {
     this.summaryCalls += 1;
@@ -482,7 +482,7 @@ describe('My Garage AI: summary (feature 2)', () => {
     expect(s.ai.summaryCalls).toBe(3);
   });
 
-  it('is "not_grounded" (and not cached) when no sentence cites a record', async () => {
+  it('is "not_grounded" (cached only briefly) when no sentence cites a record', async () => {
     const s = await setup();
     s.ai.summaryReply = { sentences: [{ text: 'Looks fine.', record_ids: [] }] };
     const body = (await (
@@ -493,7 +493,7 @@ describe('My Garage AI: summary (feature 2)', () => {
     };
     expect(body).toMatchObject({ status: 'not_grounded', sentences: [] });
     await s.app.request(s.url('/summary?locale=en'), { headers: s.owner.headers });
-    expect(s.ai.summaryCalls).toBe(2);
+    expect(s.ai.summaryCalls).toBe(1);
   });
 
   it('answers "no_records" without calling the model, and rejects an unknown locale', async () => {
@@ -635,5 +635,55 @@ describe('My Garage AI: paper reading (feature 1)', () => {
     const s = await setup();
     s.ai.paperReplies = [new GarageAiProviderError('truncated')];
     expect((await paperUpload(s)).status).toBe(502);
+  });
+});
+
+describe('My Garage AI: summary limits (security review)', () => {
+  it('stops at the per-person daily summary limit before the site counter is touched', async () => {
+    const inner = new MemoryRateLimiter(() => 7_000_000);
+    const hits: string[] = [];
+    const spy: RateLimiter = {
+      hit: (rule, key, weight) => {
+        hits.push(rule.name);
+        return inner.hit(rule, key, weight);
+      },
+      reset: (rule, key) => inner.reset(rule, key),
+    };
+    const s = await setup({ limiter: spy });
+    await setSetting(s.db, 'garage_ai.summaries_per_user_day', 2);
+    try {
+      s.ai.summaryReply = { sentences: [{ text: 'Oil changed.', record_ids: ['R1'] }] };
+      const vehicle = {
+        id: s.vehicleId,
+        type: 'bike',
+        fuel: 'petrol',
+        make: 'Honda',
+        model: 'Activa',
+        year: 2021,
+      };
+      const view = (n: number) => {
+        // A changed record per call so the cache never answers.
+        s.records.addVehicle(s.owner.id, vehicle, [rec(s.rOil, `Oil change number ${n}`)]);
+        return s.app.request(s.url('/summary?locale=en'), { headers: s.owner.headers });
+      };
+      expect((await view(1)).status).toBe(200);
+      expect((await view(2)).status).toBe(200);
+      const siteBefore = hits.filter((h) => h === 'garage_ai_site_day').length;
+      const over = await view(3);
+      expect(over.status).toBe(429);
+      expect(await code(over)).toBe('GARAGE_AI_DAILY_LIMIT');
+      expect(hits.filter((h) => h === 'garage_ai_site_day').length).toBe(siteBefore);
+      expect(s.ai.summaryCalls).toBe(2);
+    } finally {
+      await setSetting(s.db, 'garage_ai.summaries_per_user_day', 10);
+    }
+  });
+
+  it('caches a not_grounded result briefly so repeats do not call the model again', async () => {
+    const s = await setup();
+    s.ai.summaryReply = { sentences: [{ text: 'Looks fine.', record_ids: [] }] };
+    for (let i = 0; i < 3; i++)
+      await s.app.request(s.url('/summary?locale=en'), { headers: s.owner.headers });
+    expect(s.ai.summaryCalls).toBe(1);
   });
 });

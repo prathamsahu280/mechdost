@@ -56,7 +56,8 @@ const FEATURE_SWITCH = {
 const USER_DAY_SETTING = {
   paper_read: 'garage_ai.paper_reads_per_user_day',
   ask: 'garage_ai.asks_per_user_day',
-} as const satisfies Partial<Record<GarageAiFeature, SettingKey>>;
+  summary: 'garage_ai.summaries_per_user_day',
+} as const satisfies Record<GarageAiFeature, SettingKey>;
 
 export async function featureSwitchedOn(db: Tx, feature: GarageAiFeature): Promise<boolean> {
   return globalFlagSetting(db, FEATURE_SWITCH[feature]);
@@ -84,17 +85,15 @@ export async function chargeDailyLimits(
   feature: GarageAiFeature,
   userId: string,
 ): Promise<void> {
-  if (feature !== 'summary') {
-    const setting = USER_DAY_SETTING[feature];
-    const cap = await globalIntSetting(deps.db, setting);
-    const day = await hit(
-      deps.rateLimiter,
-      { name: `garage_ai_${feature}_day`, limit: cap, windowSeconds: DAY },
-      userId,
-    );
-    if (cap === 0 || !day.allowed) {
-      throw new ApiError(429, 'GARAGE_AI_DAILY_LIMIT', "You have used today's AI help");
-    }
+  // The person's own limit first, so a refused person never spends the site's counter.
+  const cap = await globalIntSetting(deps.db, USER_DAY_SETTING[feature]);
+  const day = await hit(
+    deps.rateLimiter,
+    { name: `garage_ai_${feature}_day`, limit: cap, windowSeconds: DAY },
+    userId,
+  );
+  if (cap === 0 || !day.allowed) {
+    throw new ApiError(429, 'GARAGE_AI_DAILY_LIMIT', "You have used today's AI help");
   }
   const siteCap = await globalIntSetting(deps.db, 'garage_ai.daily_site_calls');
   const site = await hit(

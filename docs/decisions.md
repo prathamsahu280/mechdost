@@ -3209,3 +3209,7 @@ Ruling (interim, until Q12-B): inside a served area (within 8 km of an active Me
   per mailbox and applies on the signed-in path too, and a signed-in applicant's email goes to the account's verified address
   when there is one; (3) WhatsApp only on the signed-in path (the phone is OTP-proved), reference only. Signed-out
   applications get email only.
+
+## 2026-11-29 — My Garage AI phase 1 (paper reading, summary, grounded questions)
+
+Built per `docs/research/my-garage-ai-features.md`: Haiku 5.5 for all three, Sonnet 5.5 only as a single retry of a low-confidence paper read (not Opus; the research found no feature that justifies it). Caps: monthly cost per vehicle INR 10 (admin `garage_ai.vehicle_month_cap_paise`, fail closed), site daily calls 1000, per person per day asks 20 / paper reads 10 / summaries 10, all admin-editable. Rules enforced in code, not by prompt: numbers cut to the last four characters on input and on every model output, Aadhaar photos rejected, summary sentences and answers without a valid record citation dropped or replaced by a fixed "not in your records" text, diagnosis questions refused with an inspection suggestion, nothing saved by the AI routes, prompts and answers never logged. Off by default (`GARAGE_AI_ENABLED`). The cost counter is a fixed window per (vehicle, IST month) on the shared rate limiter; it reserves the worst-case estimate before a call and does not refund. Open: provider data terms review (Q-GARAGE-AI-1).

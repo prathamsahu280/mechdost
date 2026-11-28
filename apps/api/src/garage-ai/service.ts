@@ -40,10 +40,13 @@ export interface GarageAiDeps {
   records: GarageRecords;
   /** Summaries by (vehicle, records hash, locale); per instance, an accelerator only. */
   summaryCache: TtlCache<SummaryBody>;
+  /** `not_grounded` results, kept only briefly so a repeat does not call the model again. */
+  ungroundedCache: TtlCache<SummaryBody>;
   now?: () => Date;
 }
 
 export const newSummaryCache = () => new TtlCache<SummaryBody>(6 * 3_600_000, 2_000);
+export const newUngroundedCache = () => new TtlCache<SummaryBody>(5 * 60_000, 2_000);
 
 const nowOf = (deps: GarageAiDeps) => (deps.now ?? (() => new Date()))();
 const NO_USAGE: AiUsage = { inputTokens: 0, outputTokens: 0 };
@@ -249,7 +252,7 @@ export async function summariseVehicle(
     return { ...body, cached: false };
   }
   const key = `${vehicle.id}:${recordsHash(records)}:${locale}`;
-  const hit = deps.summaryCache.get(key);
+  const hit = deps.summaryCache.get(key) ?? deps.ungroundedCache.get(key);
   if (hit) {
     await event(hit, true, NO_USAGE, 0);
     return { ...hit, cached: true };
@@ -270,7 +273,7 @@ export async function summariseVehicle(
     deps.provider.summarise({ vehicle, records: set.prompt, locale }),
   );
   const body = groundSummary(out.data, set, locale);
-  if (body.status === 'ok') deps.summaryCache.set(key, body);
+  (body.status === 'ok' ? deps.summaryCache : deps.ungroundedCache).set(key, body);
   await event(body, false, out.usage, out.ms);
   return { ...body, cached: false };
 }

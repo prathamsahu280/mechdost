@@ -52,12 +52,12 @@ export class InMemoryGarageRecords implements GarageRecords {
 
   vehicleFor(userId: string, vehicleId: string) {
     const v = this.vehicles.get(vehicleId);
-    return Promise.resolve(v && v.owner === userId ? v.facts : null);
+    return Promise.resolve(v?.owner === userId ? v.facts : null);
   }
 
   recordsFor(userId: string, vehicleId: string) {
     const v = this.vehicles.get(vehicleId);
-    return Promise.resolve(v && v.owner === userId ? [...(this.records.get(vehicleId) ?? [])] : []);
+    return Promise.resolve(v?.owner === userId ? [...(this.records.get(vehicleId) ?? [])] : []);
   }
 
   hasAiConsent(userId: string) {

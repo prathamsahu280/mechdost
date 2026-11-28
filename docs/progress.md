@@ -1,5 +1,9 @@
 # Progress ledger — read this first after any context compaction
 
+## 2026-11-29 — My Garage AI phase 1 (builder C, branch `worktree-agent-a497d605737892b73`, NOT merged)
+
+Done: `apps/api/src/garage-ai/*`, `routes/garage-ai.ts`, config (`GARAGE_AI_*`), settings `garage_ai.*`, events, `garageAi.*` i18n (en + hi), spec 18 section, decision 2026-11-29, Q-GARAGE-AI-1. Security-review fixes: spaced/dotted number masking on input and output, per-person summary cap charged before the site counter, short cache for `not_grounded`. At merge: wire `AppDeps.garageRecords`, add web admin labels for the 8 `garage_ai.*` settings (`apps/web/src/components/portal/admin-settings-api.tsx` `satisfies Record<SettingKey, string>` x2, plus registry/unit tests), build the UI.
+
 ## 2026-11-29 — Rider application reference (Q-DC-2, builder, branch `worktree-agent-a9035bb3e508e66db`, NOT merged)
 
 - Built (spec 24 "Rider application reference", spec 10, 12; decision 2026-11-29 marked built): migration **0120_delivery_application_reference**

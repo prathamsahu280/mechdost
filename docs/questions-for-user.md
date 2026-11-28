@@ -712,3 +712,5 @@ storefront keeps its 180 KB budget. Recommended: (c) now; (a) only if field data
 
 - **Q-DC-3 (Decision, P3) COD request limit editable?** The 5 requests per customer per day is a constant
   (`COD_REQUESTS_PER_DAY`, spec 03). Make it an admin setting (`checkout.cod_request_daily_limit`)? Default: constant.
+
+- **Q-GARAGE-AI-1 (Decision, P1 before launch) AI provider data terms.** My Garage AI sends vehicle photos and records to Anthropic (processed outside India). Before `GARAGE_AI_ENABLED=true`: read Anthropic's DPA / retention terms (retention days, zero-data-retention), have counsel check the consent notice wording (`garageAi.consentBody`, en/hi), and confirm the separate "AI on my vehicle records" consent is stored (the API honours `GarageRecords.hasAiConsent` when wired). Default: feature stays off.

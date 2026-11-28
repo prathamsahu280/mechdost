@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { groundAnswer, groundingSet, recordsHash } from '../src/garage-ai/grounding';
+import { groundAnswer, groundSummary, groundingSet, recordsHash } from '../src/garage-ai/grounding';
 import { estimateCostMicroPaise, istMonth, usageCostMicroPaise } from '../src/garage-ai/limits';
 import { last4, looksLikeAadhaar, maskNumbers, validIsoDate } from '../src/garage-ai/mask';
 import { interpretPaperRead } from '../src/garage-ai/paper';
@@ -153,5 +153,47 @@ describe('cost estimate', () => {
   it('counts months in India time', () => {
     expect(istMonth(new Date('2026-11-30T19:00:00Z'))).toBe('2026-12');
     expect(istMonth(new Date('2026-11-30T17:00:00Z'))).toBe('2026-11');
+  });
+});
+
+describe('masking of spaced and dotted numbers (security review)', () => {
+  it('masks numbers split by spaces, dots, slashes or hyphens', () => {
+    expect(maskNumbers('licence CG04 2019 0012345 valid')).toBe('licence ••••2345 valid');
+    expect(maskNumbers('id 1234.5678.9012 ok')).toBe('id ••••9012 ok');
+    expect(maskNumbers('phone 98765 43210.')).toContain('••••3210');
+    expect(maskNumbers('policy PUC/CG/2026/0098765')).toContain('••••8765');
+  });
+
+  it('keeps dates, odometer readings and unit text', () => {
+    const keep = 'valid until 2026-12-03 and 2025-12-04 2026-12-03';
+    expect(maskNumbers(keep)).toBe(keep);
+    const keep2 = 'on 03/12/2026 and 03.12.2026 at 24,100 km, Honda Activa 125';
+    expect(maskNumbers(keep2)).toBe(keep2);
+    expect(maskNumbers('1234 5678 9012 kms')).toBe('••••9012 kms');
+  });
+
+  it('spots dotted Aadhaar shapes', () => {
+    expect(looksLikeAadhaar('1234.5678.9012')).toBe(true);
+  });
+
+  it('masks numbers in a model answer and summary output', () => {
+    const set = groundingSet([{ id: 'id-a', kind: 'paper' as const, date: null, text: 'x' }]);
+    const a = groundAnswer(
+      {
+        answerable: true,
+        refusal: 'none',
+        answer: 'Aadhaar 1234 5678 9012, licence CG04 2019 0012345',
+        cited_record_ids: ['R1'],
+      },
+      set,
+      'en',
+    );
+    expect(a.answer).not.toMatch(/5678|0012345/);
+    const s = groundSummary(
+      { sentences: [{ text: 'Number 1234.5678.9012 on file', record_ids: ['R1'] }] },
+      set,
+      'en',
+    );
+    expect(s.sentences[0]?.text).not.toContain('5678');
   });
 });

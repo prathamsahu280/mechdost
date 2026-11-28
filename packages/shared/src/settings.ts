@@ -141,6 +141,7 @@ export const OPERATIONAL_SETTINGS = {
   'garage_ai.ask_enabled': { kind: 'boolean', default: true, globalOnly: true },
   'garage_ai.daily_site_calls': { kind: 'int', min: 0, max: 100_000, default: 1_000, globalOnly: true },
   'garage_ai.asks_per_user_day': { kind: 'int', min: 0, max: 500, default: 20, globalOnly: true },
+  'garage_ai.summaries_per_user_day': { kind: 'int', min: 0, max: 200, default: 10, globalOnly: true },
   'garage_ai.paper_reads_per_user_day': { kind: 'int', min: 0, max: 200, default: 10, globalOnly: true },
   'garage_ai.vehicle_month_cap_paise': {
     kind: 'int',

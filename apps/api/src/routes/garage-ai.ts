@@ -12,6 +12,7 @@ import type { SessionCache } from '../auth/session-cache';
 import { ApiError, errorBody } from '../errors';
 import {
   newSummaryCache,
+  newUngroundedCache,
   askAboutVehicle,
   garageAiAccess,
   readPaper,
@@ -70,6 +71,7 @@ const askRoute = createRoute({
 export function garageAiRoutes(deps: AppDeps, sessions: SessionCache) {
   const app = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
   const summaryCache = newSummaryCache();
+  const ungroundedCache = newUngroundedCache();
   const user = (c: { get: (k: 'auth') => { user: { id: string } } }) => c.get('auth').user.id;
 
   /** The service's dependencies, or 503 when the feature is off or not wired (key missing, flag not true). */
@@ -83,6 +85,7 @@ export function garageAiRoutes(deps: AppDeps, sessions: SessionCache) {
       provider: deps.garageAi,
       records: deps.garageRecords,
       summaryCache,
+      ungroundedCache,
     };
   };
 
