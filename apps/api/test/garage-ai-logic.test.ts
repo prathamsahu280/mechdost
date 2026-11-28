@@ -172,6 +172,27 @@ describe('masking of spaced and dotted numbers (security review)', () => {
     expect(maskNumbers('1234 5678 9012 kms')).toBe('••••9012 kms');
   });
 
+  it('masks long prefixes, registrations (with and without separators) and PAN shapes', () => {
+    expect(maskNumbers('no POLICY12345678 here')).toBe('no ••••5678 here');
+    expect(maskNumbers('no OGXX123456789 here')).toBe('no ••••6789 here');
+    expect(maskNumbers('id ABCDE1234F.')).toBe('id ••••234F.');
+    expect(maskNumbers('bike MH12AB1234 ok')).toBe('bike ••••1234 ok');
+    expect(maskNumbers('bike CG 04 AB 1234 ok')).toBe('bike ••••1234 ok');
+    expect(maskNumbers('bike cg-04-ab-1234 ok')).toBe('bike ••••1234 ok');
+    expect(maskNumbers('bike DL1CAB1234')).toBe('bike ••••1234');
+    expect(maskNumbers('ref ABCDEFG-HIJ-123')).toContain('••••');
+  });
+
+  it('does not mask dates, money, odometer readings or short model names', () => {
+    const keep = [
+      'on 22 Dec 2026 and 22/12/2026 and 2026-12-22',
+      'paid ₹28,400 and ₹1234567.89 and Rs 28400 and INR 1,28,400.50',
+      'at 124,500 km in an Activa 125 and a Swift 1.2 petrol',
+      'Honda Activa 125 petrol, oil change number 3',
+    ];
+    for (const text of keep) expect(maskNumbers(text), text).toBe(text);
+  });
+
   it('spots dotted Aadhaar shapes', () => {
     expect(looksLikeAadhaar('1234.5678.9012')).toBe(true);
   });
