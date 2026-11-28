@@ -1,0 +1,129 @@
+import { globalFlagSetting, globalIntSetting, type Tx } from '@mechdost/db/repo';
+import type { GarageAiFeature } from '@mechdost/shared/garage-ai';
+import type { SettingKey } from '@mechdost/shared/settings';
+import { ApiError } from '../errors';
+import { RateLimitUnavailable, type RateLimiter, type RateRule } from '../rate-limit/limiter';
+import type { GarageAiTier } from './provider';
+
+/**
+ * Cost control for My Garage AI (docs/research/my-garage-ai-features.md sections 2 and 6). Every limit here fails
+ * CLOSED: when the counter store cannot answer, the call is refused rather than spent. Money is in micro-paise
+ * (1 paise = 1,000,000) so a token is a whole number: Haiku input is 900 per token, Sonnet 18,000.
+ */
+const MICRO = 1_000_000;
+/** Price per token in micro-paise at INR 90 per USD (re-check at build time; decision 2026-11-29). */
+export const PRICE_MICRO_PAISE = {
+  fast: { input: 900, output: 4_500 }, // Haiku 5.5: $0.10 / $0.50 per MTok
+  strong: { input: 18_000, output: 90_000 }, // Sonnet 5.5: $2 / $10 per MTok
+} as const satisfies Record<GarageAiTier, { input: number; output: number }>;
+
+/** Tokens of one downscaled paper photo, with room to spare (about 1,600 in practice). */
+export const IMAGE_TOKENS_ESTIMATE = 2_000;
+const SYSTEM_TOKENS_ESTIMATE = 700;
+
+/** Over-estimates on purpose: Devanagari and numbers cost about one token per two characters; output at its ceiling. */
+export function estimateCostMicroPaise(input: {
+  tier: GarageAiTier;
+  chars: number;
+  imageTokens?: number;
+  maxOutputTokens: number;
+}): number {
+  const price = PRICE_MICRO_PAISE[input.tier];
+  const inTokens = Math.ceil(input.chars / 2) + SYSTEM_TOKENS_ESTIMATE + (input.imageTokens ?? 0);
+  return inTokens * price.input + input.maxOutputTokens * price.output;
+}
+
+/** The actual cost of a finished call, for the log (micro-paise). */
+export function usageCostMicroPaise(tier: GarageAiTier, u: { inputTokens: number; outputTokens: number }) {
+  const price = PRICE_MICRO_PAISE[tier];
+  return u.inputTokens * price.input + u.outputTokens * price.output;
+}
+
+const DAY = 86_400;
+export const GARAGE_AI_RULES = {
+  /** Bursts per person (spec 18 style): applied by the route as middleware. */
+  askBurst: { name: 'garage_ai_ask_min', limit: 3, windowSeconds: 60 },
+  paperBurst: { name: 'garage_ai_paper_min', limit: 5, windowSeconds: 60 },
+  summaryBurst: { name: 'garage_ai_summary_min', limit: 20, windowSeconds: 60 },
+} as const satisfies Record<string, RateRule>;
+
+const FEATURE_SWITCH = {
+  paper_read: 'garage_ai.paper_read_enabled',
+  summary: 'garage_ai.summary_enabled',
+  ask: 'garage_ai.ask_enabled',
+} as const satisfies Record<GarageAiFeature, SettingKey>;
+
+const USER_DAY_SETTING = {
+  paper_read: 'garage_ai.paper_reads_per_user_day',
+  ask: 'garage_ai.asks_per_user_day',
+  summary: 'garage_ai.summaries_per_user_day',
+} as const satisfies Record<GarageAiFeature, SettingKey>;
+
+export async function featureSwitchedOn(db: Tx, feature: GarageAiFeature): Promise<boolean> {
+  return globalFlagSetting(db, FEATURE_SWITCH[feature]);
+}
+
+const unavailable = () => new ApiError(503, 'GARAGE_AI_UNAVAILABLE', 'AI help could not answer right now');
+
+async function hit(limiter: RateLimiter, rule: RateRule, key: string, weight = 1) {
+  try {
+    return await limiter.hit({ ...rule, failClosed: true }, key, weight);
+  } catch (err) {
+    if (err instanceof RateLimitUnavailable) throw unavailable();
+    throw err;
+  }
+}
+
+/** IST calendar month of `now` as `YYYY-MM` (the monthly cap resets on the 1st, India time). */
+export function istMonth(now: Date): string {
+  return new Date(now.getTime() + 330 * 60_000).toISOString().slice(0, 7);
+}
+
+/** The per-person daily limit (asks, paper reads) and the site-wide daily number of model calls. */
+export async function chargeDailyLimits(
+  deps: { db: Tx; rateLimiter: RateLimiter },
+  feature: GarageAiFeature,
+  userId: string,
+): Promise<void> {
+  // The person's own limit first, so a refused person never spends the site's counter.
+  const cap = await globalIntSetting(deps.db, USER_DAY_SETTING[feature]);
+  const day = await hit(
+    deps.rateLimiter,
+    { name: `garage_ai_${feature}_day`, limit: cap, windowSeconds: DAY },
+    userId,
+  );
+  if (cap === 0 || !day.allowed) {
+    throw new ApiError(429, 'GARAGE_AI_DAILY_LIMIT', "You have used today's AI help");
+  }
+  const siteCap = await globalIntSetting(deps.db, 'garage_ai.daily_site_calls');
+  const site = await hit(
+    deps.rateLimiter,
+    { name: 'garage_ai_site_day', limit: siteCap, windowSeconds: DAY },
+    'site',
+  );
+  if (siteCap === 0 || !site.allowed) {
+    throw new ApiError(429, 'GARAGE_AI_DAILY_LIMIT', 'AI help is resting for today');
+  }
+}
+
+/**
+ * Reserve the estimated cost of one call against the vehicle's monthly cap before the model is called. Refused with
+ * `GARAGE_AI_BUDGET_REACHED` once the cap is used up (the rest of My Garage keeps working).
+ */
+export async function reserveVehicleBudget(
+  deps: { db: Tx; rateLimiter: RateLimiter; now?: () => Date },
+  vehicleId: string,
+  costMicroPaise: number,
+): Promise<void> {
+  const capPaise = await globalIntSetting(deps.db, 'garage_ai.vehicle_month_cap_paise');
+  const month = istMonth((deps.now ?? (() => new Date()))());
+  const result = await hit(
+    deps.rateLimiter,
+    { name: 'garage_ai_vehicle_month', limit: capPaise * MICRO, windowSeconds: 35 * DAY },
+    `${vehicleId}:${month}`,
+    costMicroPaise,
+  );
+  if (capPaise === 0 || !result.allowed) {
+    throw new ApiError(429, 'GARAGE_AI_BUDGET_REACHED', 'AI help is resting for this vehicle this month');
+  }
+}

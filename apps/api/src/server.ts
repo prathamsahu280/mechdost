@@ -11,6 +11,7 @@ import { r2MediaHost } from './ustaad/media/r2';
 import { supabaseMediaHost } from './ustaad/media/supabase';
 import { countingMediaHost, createUsageCounter } from './usage/counter';
 import { createAnthropicProvider } from './assistant/provider';
+import { createAnthropicGarageAi } from './garage-ai/provider';
 import { createAnthropicCorrection } from './ustaad/correction/anthropic';
 import { memoryCorrectionCache, redisCorrectionCache } from './ustaad/correction/cache';
 import { memoryFeedSnapshots, redisFeedSnapshots } from './ustaad/feed/snapshot';
@@ -106,6 +107,8 @@ const app = createApp({
   // Device list places (decision 2026-11-28): null without GEOIP_CITY_DB or when the file cannot be read.
   geoip: await openGeoIp(config.geoipCityDb),
   assistant: config.assistant ? createAnthropicProvider(config.assistant) : null,
+  // My Garage AI (decision 2026-11-29): the model. The records source (garageRecords) is wired with the garage API.
+  garageAi: config.garageAi ? createAnthropicGarageAi(config.garageAi) : null,
   // Ustaad smart correction (spec 23 § 11): an LLM only when SMART_CORRECTION_PROVIDER names one; else the word list.
   smartCorrection: !config.smartCorrection
     ? null

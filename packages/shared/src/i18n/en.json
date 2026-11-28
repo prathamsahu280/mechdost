@@ -390,6 +390,28 @@
     "count": "{count, plural, one {# product} other {# products}}",
     "noMatch": "No product matches “{query}” yet. Send the brand or part number to our sourcing team."
   },
+  "garageAi": {
+    "aiLabel": "AI-written, check before you rely on it",
+    "consentTitle": "Use AI on your vehicle papers and records",
+    "consentBody": "To read a photo, summarise your records or answer a question, we send that photo or those records to our AI provider, Anthropic, which processes them outside India. We send only what is needed (numbers are cut to the last four characters before anything is shown or saved), and the provider does not use it to train models. Nothing is saved until you confirm. You can turn this off at any time.",
+    "consentCheckbox": "Yes, use AI on my vehicle papers and records",
+    "consentWithdraw": "Turn off AI help",
+    "notFound": "I can't find that in your records.",
+    "refusedDiagnosis": "I can't judge that from your records. Please book an inspection so a mechanic can check it.",
+    "summaryNoRecords": "Add a paper or a service to see a summary here.",
+    "summaryNotGrounded": "A summary could not be written from your records right now.",
+    "paperNeedsReview": "Please check the highlighted fields and type them in.",
+    "paperUnreadable": "We could not read this photo. Please retake it in good light, with the whole paper in view.",
+    "paperAadhaar": "This photo shows an Aadhaar number. Please retake it without the Aadhaar number. We never ask for or keep Aadhaar.",
+    "disabled": "AI help is not available right now.",
+    "featureOff": "This AI feature is switched off for now.",
+    "unavailable": "AI help could not answer right now. Please try again later.",
+    "dailyLimit": "You have used today's AI help. Please try again tomorrow.",
+    "budgetReached": "AI help is resting for this vehicle this month.",
+    "askPlaceholder": "Ask about this vehicle (for example: when did I last change the oil?)",
+    "ask": "Ask",
+    "sources": "From your records"
+  },
   "assistant": {
     "launcher": "Ask MechDost",
     "title": "MechDost assistant",
