@@ -145,7 +145,8 @@ describe('recordsOf (what Garage AI may read)', () => {
     h.title = evil;
     h.workshop = `${evil} ${'x'.repeat(200)}`;
     const text = recordsOf(g).find((r) => r.kind === 'service')?.text ?? '';
-    expect(text).not.toMatch(/[\n\r\u0007]/);
+    expect(text).not.toMatch(/[\n\r]/);
+    expect(text.includes(String.fromCharCode(7))).toBe(false);
     expect(text).not.toContain('<<<');
     expect(text.length).toBeLessThanOrEqual(80 + 80 + 40);
   });
