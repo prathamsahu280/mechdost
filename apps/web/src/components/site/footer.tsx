@@ -84,7 +84,7 @@ export function Footer({ roadside = false }: { roadside?: boolean }) {
         { href: '/workshops', label: nav('workshops'), track: 'footer_workshops' },
         // Only where the city has roadside on (spec 22, 2026-11-24).
         ...(roadside ? [{ href: '/roadside', label: nav('roadside'), track: 'footer_roadside' }] : []),
-        { href: '/account/vehicles', label: nav('vehicles'), track: 'footer_vehicles' },
+        { href: '/account/garage', label: nav('vehicles'), track: 'footer_vehicles' },
         { href: '/account/services', label: account('nav_services'), track: 'footer_services' },
       ],
     },

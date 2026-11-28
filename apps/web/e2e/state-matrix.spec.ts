@@ -45,7 +45,7 @@ const PAGES = [
   '/policies/returns',
   '/login',
 ] as const;
-const SIGNED_IN_PAGES = ['/account', '/account/orders', '/account/vehicles', '/account/profile'] as const;
+const SIGNED_IN_PAGES = ['/account', '/account/orders', '/account/garage', '/account/profile'] as const;
 
 const PORTALS = [
   { role: 'shop', phone: '9000000001', pages: ['/partner/shop'] },

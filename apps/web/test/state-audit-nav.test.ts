@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { currentHref, navFindings, type NavFacts } from '../e2e/state-audit/nav.ts';
 
 describe('currentHref (which nav item must carry aria-current)', () => {
-  const primary = ['/', '/shop', '/workshops', '/account/vehicles'];
+  const primary = ['/', '/shop', '/workshops', '/account/garage'];
   it('matches home exactly and the others by prefix, in both locales', () => {
     expect(currentHref('/', primary)).toBe('/');
     expect(currentHref('/hi', primary)).toBe('/');

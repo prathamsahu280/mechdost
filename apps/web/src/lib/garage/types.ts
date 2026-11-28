@@ -1,0 +1,177 @@
+/**
+ * My Garage data shapes the screens read (design 2026-11-29). Mirrors the DTO names of `packages/shared/src/garage`
+ * (builder A); the lead swaps these exports for `@mechdost/shared/garage` imports at merge, so this file stays thin:
+ * types only, no logic.
+ */
+export type GarageVehicleType = '2W' | '3W' | '4W';
+export type GarageFuel = 'petrol' | 'diesel' | 'cng' | 'ev';
+
+export type PartStatus = 'good' | 'watch' | 'due' | 'not_checked';
+export type PaperStatus = 'due' | 'watch' | 'good' | 'add' | 'not_needed';
+export type PaperKind = 'insurance' | 'puc' | 'rc' | 'road_tax' | 'licence' | 'fitness' | 'permit';
+export type EntrySource = 'owner' | 'workshop';
+
+/** One measurement taken at a check: value in `unit`, with the limit at which the part must go. */
+export interface PartMeasurementDto {
+  value: number;
+  unit: 'mm' | 'v' | 'pct';
+  /** The replace-at value in the same unit, when the part has one. */
+  limit: number | null;
+}
+
+export interface PartHealthDto {
+  /** Stable part code, e.g. `brake_pads_front`; the label comes from `garage.part_<code>` or `name`. */
+  code: string;
+  /** Name in the request locale (the API sends it; the label keys are the fallback). */
+  name: string;
+  safetyCritical: boolean;
+  status: PartStatus;
+  /** 0-100, null when never checked (the screen says "Not checked yet", never a made-up number). */
+  lifeLeftPct: number | null;
+  measurement: PartMeasurementDto | null;
+  /** Replace by this km and/or date. */
+  replaceBy: { km: number | null; date: string | null } | null;
+  lastCheckedAt: string | null;
+  source: EntrySource | null;
+  workshopName: string | null;
+  /** True once the owner has flagged this workshop entry. */
+  flagged: boolean;
+}
+
+export interface PaperFactDto {
+  /** `insured_value`, `ncb_pct`, `premium`, `cover`, `class`, `fuel` ... label from `garage.fact_<code>`. */
+  code: string;
+  value: string;
+}
+
+export interface PaperDto {
+  kind: PaperKind;
+  status: PaperStatus;
+  /** The printed valid-until date (YYYY-MM-DD); never computed. */
+  validUntil: string | null;
+  /** Days to valid-until (negative when expired), null when there is no date. */
+  daysLeft: number | null;
+  issuer: string | null;
+  /** Last 4 characters of the number only. */
+  last4: string | null;
+  facts: PaperFactDto[];
+  hasCopy: boolean;
+}
+
+export interface ServiceLogDto {
+  id: string;
+  date: string;
+  km: number | null;
+  workshopName: string | null;
+  /** `mechdost` = a MechDost job with a bill (verified); `owner` = logged by the owner. */
+  source: 'mechdost' | 'owner';
+  /** Public code of the MechDost job (SR-...), when there is one. */
+  code: string | null;
+  totalPaise: number | null;
+  labourPaise: number | null;
+  partsPaise: number | null;
+  items: string[];
+  note: string | null;
+}
+
+export type ReminderKind = 'paper' | 'part' | 'service';
+export type ReminderWhy = 'paper_expiry' | 'part_due' | 'service_km' | 'service_time';
+
+export interface ReminderDto {
+  id: string;
+  kind: ReminderKind;
+  /** Paper kind, part code or `service`. */
+  subject: string;
+  why: ReminderWhy;
+  /** The number the reason quotes (days, km). */
+  whyValue: number | null;
+  dueDate: string | null;
+  daysLeft: number | null;
+  status: 'open' | 'done' | 'snoozed';
+  snoozedUntil: string | null;
+}
+
+export interface ReminderPrefsDto {
+  inApp: boolean;
+  push: boolean;
+  email: boolean;
+  /** `standard` = the paper's own lead days; `early` = one step earlier. */
+  leadDays: 'standard' | 'early';
+}
+
+export type ScoreComponentReason = 'not_enough_checked' | 'no_papers' | 'no_history';
+
+export interface ScoreComponentDto {
+  /** 0-100, null when this part could not be worked out (and is then left out of the total). */
+  score: number | null;
+  /** The founder's weight: parts 50, papers 25, servicing 25. */
+  weight: number;
+  reason: ScoreComponentReason | null;
+}
+
+export interface HealthScoreDto {
+  /** 0-100, null when fewer than two components could be worked out. */
+  total: number | null;
+  parts: ScoreComponentDto;
+  papers: ScoreComponentDto;
+  servicing: ScoreComponentDto;
+  /** Set when a safety part at 10% or less capped the total at 60. */
+  cap: { limit: number; partCode: string } | null;
+}
+
+export interface GarageCostDto {
+  labourPaise: number;
+  partsPaise: number;
+  insurancePaise: number;
+  /** Kilometres driven in the 12 months, for the "per km" figure; null when not enough readings. */
+  km12m: number | null;
+}
+
+export interface GarageVehicleDto {
+  id: string;
+  version: number;
+  type: GarageVehicleType;
+  make: string;
+  model: string;
+  year: number;
+  fuel: GarageFuel;
+  registration: string;
+  colour: string | null;
+  odometerKm: number;
+  odometerUpdatedAt: string | null;
+  /** The next service by km and/or date; null when there is nothing to base it on. */
+  nextService: { dueKm: number | null; dueDate: string | null } | null;
+  score: HealthScoreDto;
+  parts: PartHealthDto[];
+  papers: PaperDto[];
+  services: ServiceLogDto[];
+  reminders: ReminderDto[];
+  cost: GarageCostDto;
+  reminderPrefs: ReminderPrefsDto;
+}
+
+export interface GarageDto {
+  vehicles: GarageVehicleDto[];
+  /** True only when the AI features are switched on by the admin and configured. */
+  aiEnabled: boolean;
+}
+
+/** What the Add/edit paper form sends. */
+export interface PaperInput {
+  kind: PaperKind;
+  validUntil: string;
+  issuer: string;
+  last4: string;
+  facts: PaperFactDto[];
+  /** A photo file chosen in the form; the API stores it privately and strips EXIF. */
+  photo: File | null;
+}
+
+export interface ServiceLogInput {
+  date: string;
+  km: number | null;
+  workshopName: string;
+  totalPaise: number | null;
+  items: string[];
+  note: string;
+}

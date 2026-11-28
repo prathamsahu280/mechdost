@@ -1,0 +1,247 @@
+'use client';
+
+import { useTranslations } from 'next-intl';
+import { useState, type SyntheticEvent } from 'react';
+import { track } from '@/lib/analytics';
+import { formatPrice } from '@/lib/format';
+import type { GarageVehicleDto, ServiceLogDto } from '@/lib/garage/types';
+import type { GarageActions } from '@/lib/garage/use-garage';
+import { timeline, todayIst } from '@/lib/garage/view';
+import {
+  card,
+  field,
+  primary,
+  quiet,
+  useDateLabel,
+  useNumber,
+  usePartName,
+  focusOpener,
+  useFocusFirst,
+} from './garage-ui';
+
+function Entry({ entry }: { entry: ServiceLogDto }) {
+  const t = useTranslations('garage');
+  const fmt = useNumber();
+  const dateLabel = useDateLabel();
+  const partName = usePartName();
+  const verified = entry.source === 'mechdost';
+  return (
+    <li className={card}>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="font-heading text-base font-extrabold text-ink">{dateLabel(entry.date)}</p>
+          <p className="text-sm text-muted">
+            {[entry.km !== null ? t('kmAt', { km: fmt(entry.km) }) : null, entry.workshopName]
+              .filter((x): x is string => x !== null && x !== '')
+              .join(' · ')}
+          </p>
+        </div>
+        {entry.totalPaise !== null ? (
+          <p className="font-heading text-lg font-extrabold text-ink">{formatPrice(entry.totalPaise)}</p>
+        ) : null}
+      </div>
+      {entry.items.length > 0 ? (
+        <p className="mt-2 text-sm text-ink">{entry.items.map((i) => partName(i)).join(', ')}</p>
+      ) : null}
+      {entry.labourPaise !== null && entry.partsPaise !== null ? (
+        <p className="mt-1 text-xs text-muted">
+          {t('labourParts', { labour: formatPrice(entry.labourPaise), parts: formatPrice(entry.partsPaise) })}
+        </p>
+      ) : null}
+      {entry.note ? <p className="mt-1 text-sm text-ink">{entry.note}</p> : null}
+      <p className="mt-3 border-t border-line pt-3 text-xs font-bold text-muted">
+        {verified ? t('badge_mechdost', { code: entry.code ?? '' }) : t('sourceOwner')}
+      </p>
+    </li>
+  );
+}
+
+function LogForm({
+  vehicle,
+  actions,
+  onClose,
+}: {
+  vehicle: GarageVehicleDto;
+  actions: GarageActions;
+  onClose: () => void;
+}) {
+  const t = useTranslations('garage');
+  const formRef = useFocusFirst<HTMLFormElement>();
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function onSubmit(e: SyntheticEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const data = new FormData(e.currentTarget);
+    const text = (k: string) => {
+      const v = data.get(k);
+      return typeof v === 'string' ? v.trim() : '';
+    };
+    const date = text('date');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date > todayIst()) {
+      setError(t('logErrDate'));
+      return;
+    }
+    const kmRaw = text('km');
+    const km = kmRaw === '' ? null : Math.floor(Number(kmRaw));
+    if (km !== null && (!Number.isFinite(km) || km < 0 || km > 999_999)) {
+      setError(t('logErrKm'));
+      return;
+    }
+    const rupees = text('total');
+    const totalPaise = rupees === '' ? null : Math.round(Number(rupees) * 100);
+    if (
+      totalPaise !== null &&
+      (!Number.isFinite(totalPaise) || totalPaise < 0 || totalPaise > 10_00_00_000)
+    ) {
+      setError(t('logErrAmount'));
+      return;
+    }
+    setBusy(true);
+    const ok = await actions.log(vehicle.id, {
+      date,
+      km,
+      workshopName: text('workshop').slice(0, 80),
+      totalPaise,
+      items: text('items')
+        .split(',')
+        .map((s) => s.trim())
+        .filter((s) => s !== '')
+        .slice(0, 12),
+      note: text('note').slice(0, 300),
+    });
+    setBusy(false);
+    if (ok) {
+      track('click', { id: 'garage_service_logged', path: window.location.pathname });
+      onClose();
+    } else setError(t('saveError'));
+  }
+
+  return (
+    <form
+      ref={formRef}
+      noValidate
+      onSubmit={(e) => void onSubmit(e)}
+      aria-labelledby="garage-log-title"
+      className={`${card} space-y-4`}
+    >
+      <h3 id="garage-log-title" className="font-heading text-lg font-extrabold text-ink">
+        {t('logFormTitle')}
+      </h3>
+      <div className="grid gap-4 tab:grid-cols-2">
+        <div>
+          <label htmlFor="garage-log-date" className="text-sm font-bold text-ink">
+            {t('logDate')}
+          </label>
+          <input
+            id="garage-log-date"
+            name="date"
+            type="date"
+            max={todayIst()}
+            defaultValue={todayIst()}
+            className={field}
+          />
+        </div>
+        <div>
+          <label htmlFor="garage-log-km" className="text-sm font-bold text-ink">
+            {t('logKm')}
+          </label>
+          <input id="garage-log-km" name="km" inputMode="numeric" autoComplete="off" className={field} />
+        </div>
+        <div>
+          <label htmlFor="garage-log-workshop" className="text-sm font-bold text-ink">
+            {t('logWorkshop')}
+          </label>
+          <input id="garage-log-workshop" name="workshop" maxLength={80} className={field} />
+        </div>
+        <div>
+          <label htmlFor="garage-log-total" className="text-sm font-bold text-ink">
+            {t('logTotal')}
+          </label>
+          <input
+            id="garage-log-total"
+            name="total"
+            inputMode="decimal"
+            autoComplete="off"
+            className={field}
+          />
+        </div>
+      </div>
+      <div>
+        <label htmlFor="garage-log-items" className="text-sm font-bold text-ink">
+          {t('logWhat')}
+        </label>
+        <input
+          id="garage-log-items"
+          name="items"
+          maxLength={200}
+          placeholder={t('logWhatHint')}
+          className={field}
+        />
+      </div>
+      <div>
+        <label htmlFor="garage-log-note" className="text-sm font-bold text-ink">
+          {t('logNote')}
+        </label>
+        <input id="garage-log-note" name="note" maxLength={300} className={field} />
+      </div>
+      {error ? (
+        <p role="alert" className="text-sm font-bold text-error">
+          {error}
+        </p>
+      ) : null}
+      <div className="flex flex-wrap gap-2">
+        <button type="submit" disabled={busy} className={primary}>
+          {t('save')}
+        </button>
+        <button type="button" data-panel-cancel="garage-log" onClick={onClose} className={quiet}>
+          {t('cancel')}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+/** History: MechDost jobs (verified) and the owner's own entries in one timeline, plus "Log a service". */
+export function GarageHistory({ vehicle, actions }: { vehicle: GarageVehicleDto; actions: GarageActions }) {
+  const t = useTranslations('garage');
+  const [open, setOpen] = useState(false);
+  const entries = timeline(vehicle.services);
+  return (
+    <div className="space-y-4">
+      {open ? (
+        <LogForm
+          vehicle={vehicle}
+          actions={actions}
+          onClose={() => {
+            setOpen(false);
+            focusOpener('garage-log');
+          }}
+        />
+      ) : (
+        <button
+          type="button"
+          data-disclosure-trigger="garage-log"
+          onClick={() => {
+            setOpen(true);
+          }}
+          className={quiet}
+        >
+          {t('logService')}
+        </button>
+      )}
+      {entries.length === 0 ? (
+        <div className={card}>
+          <p className="text-sm font-bold text-ink">{t('historyEmpty')}</p>
+          <p className="text-sm text-muted">{t('historyEmptyHelp')}</p>
+        </div>
+      ) : (
+        <ol className="space-y-3">
+          {entries.map((e) => (
+            <Entry key={e.id} entry={e} />
+          ))}
+        </ol>
+      )}
+    </div>
+  );
+}

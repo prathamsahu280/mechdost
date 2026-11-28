@@ -52,6 +52,13 @@ const nextConfig: NextConfig = {
     remotePatterns: [{ protocol: 'https', hostname: 'i.ytimg.com', pathname: '/vi/**' }],
     dangerouslyAllowSVG: false,
   },
+  // "My vehicles" became "My Garage" (design 2026-11-29); old links and bookmarks keep working.
+  redirects() {
+    return Promise.resolve([
+      { source: '/account/vehicles', destination: '/account/garage', permanent: true },
+      { source: '/hi/account/vehicles', destination: '/hi/account/garage', permanent: true },
+    ]);
+  },
   headers() {
     return Promise.resolve([
       { source: '/:path*', headers: securityHeaders },

@@ -74,6 +74,8 @@ const TradeBadge = lazy(() => import('./trade-badge').then((m) => ({ default: m.
 
 // Real sign-in: addresses, vehicles and profile live on the API (design 2026-11-15); the demo keeps the browser copy.
 const AddressesApi = lazy(() => import('./account-api-sections').then((m) => ({ default: m.AddressesApi })));
+// My Garage (design 2026-11-29): own chunk, loaded when the section opens.
+const GarageArea = lazy(() => import('../garage/garage-area').then((m) => ({ default: m.GarageArea })));
 const VehiclesApi = lazy(() => import('./account-api-sections').then((m) => ({ default: m.VehiclesApi })));
 const WishlistApi = lazy(() =>
   import('./wishlist-section-api').then((m) => ({ default: m.WishlistSectionApi })),
@@ -103,7 +105,7 @@ const SECTION_EMOJI: Record<AccountSection, string> = {
   coins: '🪙',
   payments: '💳',
   support: '🛟',
-  vehicles: '🚗',
+  garage: '🚗',
   addresses: '📍',
   wishlist: '💛',
   notifications: '🔔',
@@ -294,14 +296,21 @@ export function AccountSectionBody({
           <SupportSection account={session} />
         </Suspense>
       ) : null}
-      {section === 'vehicles' ? (
-        AUTH_MODE === 'firebase' ? (
-          <Suspense fallback={sectionFallback}>
-            <VehiclesApi />
-          </Suspense>
-        ) : (
-          <Vehicles account={session} />
-        )
+      {section === 'garage' ? (
+        // My Garage (design 2026-11-29): the vehicles form stays, inside the garage's "Add or edit vehicles" panel.
+        <Suspense fallback={sectionFallback}>
+          <GarageArea
+            manage={
+              AUTH_MODE === 'firebase' ? (
+                <Suspense fallback={sectionFallback}>
+                  <VehiclesApi />
+                </Suspense>
+              ) : (
+                <Vehicles account={session} />
+              )
+            }
+          />
+        </Suspense>
       ) : null}
       {section === 'addresses' ? (
         AUTH_MODE === 'firebase' ? (
@@ -414,7 +423,7 @@ function Overview({ account, savingsOverride }: { account: DemoAccount; savingsO
     ['orders', t('stat_orders'), orders.length],
     ['services', t('stat_services'), requests.length],
     ['quotes', t('stat_quotes'), quotes.length],
-    ['vehicles', t('stat_vehicles'), account.vehicles.length],
+    ['garage', t('stat_garage'), account.vehicles.length],
   ];
   const stats = allStats.filter(([s]) => ACCOUNT_SECTIONS.includes(s));
 

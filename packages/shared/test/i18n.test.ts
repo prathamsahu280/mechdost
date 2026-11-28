@@ -76,6 +76,8 @@ describe('locale messages', () => {
       'portal.cat_add_unit_g',
       'portal.cat_add_unit_m',
       'adminUsage.limit_unit_gb', // units stay Latin (hard rule 10)
+      'garage.ch_whatsapp', // the brand name WhatsApp
+      'garage.kmAt', // "{km} km": a unit only (My Garage history, 2026-11-29)
     ]);
     for (const [key, value] of hiLeaves) {
       if (allowedLatin.has(key)) continue;

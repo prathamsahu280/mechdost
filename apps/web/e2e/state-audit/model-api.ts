@@ -63,7 +63,7 @@ export const REAL_ACCOUNT_SECTIONS = [
   'coins',
   // Payment options and cash on delivery on request (founder ruling 2026-11-26).
   'payments',
-  'vehicles',
+  'garage',
   'addresses',
   // Saved products (design 2026-11-15 item 5): real sign-in only.
   'wishlist',

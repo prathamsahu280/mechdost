@@ -389,7 +389,7 @@ test.describe('service requests across roles (spec 06)', () => {
 test.describe('signed-in areas: accessibility and layout', () => {
   const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
   for (const [phone, paths] of [
-    ['9876543210', ['/account', '/account/vehicles', '/account/addresses', '/account/profile']],
+    ['9876543210', ['/account', '/account/garage', '/account/addresses', '/account/profile']],
     ['9000000003', ['/admin', '/admin/orders', '/admin/quotes', '/admin/reviews']],
     ['9000000001', ['/partner/shop']],
     ['9000000002', ['/partner/workshop']],
