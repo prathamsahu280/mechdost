@@ -10854,6 +10854,7 @@
     "action_add": "यह कागज़ जोड़ें",
     "action_renew": "नई तारीख लिखें",
     "viewCopy": "कॉपी देखें",
+    "openCopy": "कॉपी खोलें",
     "copyError": "कॉपी नहीं खुल सकी। कृपया फिर कोशिश करें।",
     "paperFormTitle": "{name}: जोड़ें या बदलें",
     "validUntilField": "मान्य है (तारीख तक)",

@@ -42,22 +42,17 @@ function PaperCard({
   const dateLabel = useDateLabel();
   const loose = useLoose();
   const [copyError, setCopyError] = useState(false);
+  const [copyUrl, setCopyUrl] = useState<string | null>(null);
   const action = paperAction(paper.kind, paper.status);
   const masked = maskedNumber(paper.last4);
   const days = paper.daysLeft;
 
   async function viewCopy() {
-    // Open the window first (a popup blocker only allows it inside the click), then point it at the signed link.
-    const win = window.open('', '_blank');
+    // The signed link (10 minutes) is fetched on tap and shown as a plain link that opens in a new tab: no popup to be
+    // blocked, and this page never navigates (no-reload rule).
     const url = await actions.copyUrl(vehicleId, paper);
-    if (url && win) {
-      win.opener = null;
-      win.location.href = url;
-      setCopyError(false);
-    } else {
-      win?.close();
-      setCopyError(true);
-    }
+    setCopyUrl(url);
+    setCopyError(!url);
     track('click', { id: 'garage_paper_copy', path: window.location.pathname });
   }
 
@@ -130,7 +125,11 @@ function PaperCard({
             {t(`action_${action}`)}
           </button>
         ) : null}
-        {paper.hasCopy ? (
+        {paper.hasCopy && copyUrl ? (
+          <a href={copyUrl} target="_blank" rel="noopener noreferrer" className={quiet}>
+            {t('openCopy')}
+          </a>
+        ) : paper.hasCopy ? (
           <button type="button" onClick={() => void viewCopy()} className={quiet}>
             {t('viewCopy')}
           </button>

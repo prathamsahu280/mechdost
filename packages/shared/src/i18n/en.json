@@ -10854,6 +10854,7 @@
     "action_add": "Add this paper",
     "action_renew": "Enter the new date",
     "viewCopy": "View copy",
+    "openCopy": "Open the copy",
     "copyError": "We could not open the copy. Please try again.",
     "paperFormTitle": "{name}: add or edit",
     "validUntilField": "Valid until",
