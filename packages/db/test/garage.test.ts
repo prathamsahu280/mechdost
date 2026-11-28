@@ -144,7 +144,7 @@ async function bookedRequest(vehicleId: string | null) {
 }
 
 const inspection = (over: Partial<InspectionInput> = {}): InspectionInput => ({
-  odometerKm: 14_800,
+  odometerKm: 14_500,
   checks: [{ partCode: 'brake_pads', measurementValue: 3.0, bucket: null, note: null }],
   ...over,
 });
@@ -369,17 +369,17 @@ describe('workshop inspection', () => {
       requestCode: b.code,
       workshopIds: [W.main!.id],
       userId: f.staff,
-      input: inspection({ odometerKm: 14_800 }),
+      input: inspection(),
       today: TODAY,
     });
-    expect(res).toMatchObject({ checks: 1, odometerRecorded: true });
+    expect(res).toMatchObject({ checks: 1, odometerRecorded: false });
     const g = await getGarage(t(), f.customer, v.id, TODAY);
     expect(g.parts.find((p) => p.code === 'brake_pads')).toMatchObject({
       source: 'workshop',
       workshopName: 'Main Garage',
       measurement: { value: 3, unit: 'mm' },
     });
-    expect(g.vehicle.odometerKm).toBe(14_800);
+    expect(g.vehicle.odometerKm).toBe(14_500);
   });
 
   it('another workshop, an unknown code and a request without a saved vehicle are all 404', async () => {
@@ -423,7 +423,7 @@ describe('workshop inspection', () => {
         input: inspection({ odometerKm: 9_000 }),
         today: TODAY,
       }),
-    ).rejects.toMatchObject({ code: 'ODOMETER_BELOW_LAST' });
+    ).rejects.toMatchObject({ status: 409, code: 'ODOMETER_ALREADY_SET' });
     expect(await db.$count(s.vehiclePartChecks, eq(s.vehiclePartChecks.vehicleId, v.id))).toBe(0);
   });
 
@@ -476,8 +476,7 @@ describe('odometer safeguards (one wrong workshop reading must not lock the owne
   it('a reading the owner flagged stops counting and the vehicle falls back', async () => {
     const v = await myVehicle(f.customer, { odometerKm: 14_000 });
     const b = await bookedRequest(v.id);
-    await receiveVehicle(t(), { ...step(b.code, b.version), odometerKm: 14_100 });
-    await inspectAt(b.code, 18_900);
+    await receiveVehicle(t(), { ...step(b.code, b.version), odometerKm: 18_900 });
     expect(await vehicleKm(v.id)).toBe(18_900);
     const bad = (await readingsOf(v.id)).find((r) => r.km === 18_900)!;
     await addFlag(t(), f.customer, v.id, {
@@ -486,7 +485,7 @@ describe('odometer safeguards (one wrong workshop reading must not lock the owne
       reason: 'wrong_reading',
       note: null,
     });
-    expect(await vehicleKm(v.id)).toBe(14_100);
+    expect(await vehicleKm(v.id)).toBe(14_000);
     await expect(
       addOwnerOdometer(t(), f.customer, v.id, { km: 14_500, readOn: null }, TODAY),
     ).resolves.toEqual({
@@ -497,12 +496,10 @@ describe('odometer safeguards (one wrong workshop reading must not lock the owne
   it('a workshop reading far above the trend is stored as suspect, not used, until staff confirm it', async () => {
     const v = await myVehicle(f.customer, { odometerKm: 14_000 });
     const b = await bookedRequest(v.id);
-    await receiveVehicle(t(), { ...step(b.code, b.version), odometerKm: 14_100 });
-    const res = await inspectAt(b.code, 999_999);
-    expect(res).toMatchObject({ odometerRecorded: true, odometerSuspect: true });
+    await receiveVehicle(t(), { ...step(b.code, b.version), odometerKm: 999_999 });
     const row = (await readingsOf(v.id)).find((r) => r.km === 999_999)!;
     expect(row.suspect).toBe(true);
-    expect(await vehicleKm(v.id)).toBe(14_100);
+    expect(await vehicleKm(v.id)).toBe(14_000);
     await addOwnerOdometer(t(), f.customer, v.id, { km: 14_300, readOn: null }, TODAY);
     await voidOdometerReading(t(), {
       staffUserId: f.staff,
@@ -524,8 +521,7 @@ describe('odometer safeguards (one wrong workshop reading must not lock the owne
   it('staff can void a reading; the vehicle falls back and the reading is gone from the sums', async () => {
     const v = await myVehicle(f.customer, { odometerKm: 14_000 });
     const b = await bookedRequest(v.id);
-    await receiveVehicle(t(), { ...step(b.code, b.version), odometerKm: 14_100 });
-    await inspectAt(b.code, 17_000);
+    await receiveVehicle(t(), { ...step(b.code, b.version), odometerKm: 17_000 });
     const row = (await readingsOf(v.id)).find((r) => r.km === 17_000)!;
     await voidOdometerReading(t(), {
       staffUserId: f.staff,
@@ -533,7 +529,7 @@ describe('odometer safeguards (one wrong workshop reading must not lock the owne
       decision: 'void',
       reason: 'wrong_vehicle',
     });
-    expect(await vehicleKm(v.id)).toBe(14_100);
+    expect(await vehicleKm(v.id)).toBe(14_000);
     await expect(
       voidOdometerReading(t(), {
         staffUserId: f.staff,
@@ -542,6 +538,34 @@ describe('odometer safeguards (one wrong workshop reading must not lock the owne
         reason: 'other',
       }),
     ).rejects.toMatchObject({ status: 404 });
+  });
+
+  it('one workshop reading per request: stepped readings in one request are refused, a repeat of the same km is fine', async () => {
+    const v = await myVehicle(f.customer, { odometerKm: 14_000 });
+    const b = await bookedRequest(v.id);
+    await receiveVehicle(t(), { ...step(b.code, b.version), odometerKm: 14_100 });
+    await expect(inspectAt(b.code, 18_000)).rejects.toMatchObject({
+      status: 409,
+      code: 'ODOMETER_ALREADY_SET',
+    });
+    await expect(inspectAt(b.code, 22_000)).rejects.toMatchObject({
+      status: 409,
+      code: 'ODOMETER_ALREADY_SET',
+    });
+    expect(await inspectAt(b.code, 14_100)).toMatchObject({ odometerRecorded: false });
+    expect((await readingsOf(v.id)).filter((r) => r.source === 'workshop')).toHaveLength(1);
+    expect(await vehicleKm(v.id)).toBe(14_100);
+  });
+
+  it("a request's own readings never feed its jump check (the trend comes from earlier trusted readings)", async () => {
+    const v = await myVehicle(f.customer, { odometerKm: 14_000 });
+    await addOwnerOdometer(t(), f.customer, v.id, { km: 14_000, readOn: null }, TODAY);
+    const b = await bookedRequest(v.id);
+    // 14,000 -> 19,500 is above the 5,000 km allowance whatever the request itself recorded before.
+    await receiveVehicle(t(), { ...step(b.code, b.version), odometerKm: 19_500 });
+    const row = (await readingsOf(v.id)).find((r) => r.km === 19_500)!;
+    expect(row.suspect).toBe(true);
+    expect(await vehicleKm(v.id)).toBe(14_000);
   });
 
   it('inspections are refused once the job is billed (409 JOB_CLOSED)', async () => {

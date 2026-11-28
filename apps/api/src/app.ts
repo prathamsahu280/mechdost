@@ -40,6 +40,7 @@ import { siteConfigAdminRoutes, siteConfigPublicRoutes } from './routes/site-con
 import { eventRoutes } from './routes/events';
 import { pincodeAdminRoutes, pincodePublicRoutes } from './routes/geo';
 import { accountRoutes } from './routes/account';
+import { garageRoutes } from './routes/garage';
 import { storefrontRoutes } from './routes/storefront';
 import { productPhotoRoutes } from './routes/product-photos';
 import { noticeRoutes } from './routes/notices';
@@ -143,6 +144,7 @@ export function createApp(deps: AppDeps) {
   v1.route('/', businessPublicRoutes(deps));
   v1.route('/', businessAdminRoutes(deps, sessions));
   v1.route('/', accountRoutes(deps, sessions));
+  v1.route('/', garageRoutes(deps, sessions));
   v1.route('/', storefrontRoutes(deps, sessions));
   v1.route('/', noticeRoutes(deps, sessions));
   v1.route('/', assistantRoutes(deps));

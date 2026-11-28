@@ -82,9 +82,10 @@ function checkedOnOrToday(input: string | null | undefined, today: string): stri
  * Readings that count (guards against one wrong or malicious reading locking an owner out): not flagged by the owner,
  * not voided by staff, and not suspect unless staff confirmed it.
  */
-const trustedReadings = (vehicleId: string) => sql`
+const trustedReadings = (vehicleId: string, exceptRequestId: string | null) => sql`
   from vehicle_odometer_log l
   where l.vehicle_id = ${vehicleId}
+    and (${exceptRequestId}::uuid is null or l.request_id is distinct from ${exceptRequestId}::uuid)
     and not exists (select 1 from vehicle_record_flags f
       where f.target = 'odometer' and f.target_id = l.id and f.status <> 'dismissed')
     and not exists (select 1 from vehicle_odometer_reviews r where r.reading_id = l.id and r.decision = 'void')
@@ -95,13 +96,14 @@ async function trustedOdometer(
   tx: Tx,
   vehicleId: string,
   today: string,
+  exceptRequestId: string | null,
 ): Promise<{ maxKm: number | null; paceKmPer30Days: number }> {
   const [all] = rowsOf<{ max: unknown }>(
-    await tx.execute(sql`select max(l.km) as max ${trustedReadings(vehicleId)}`),
+    await tx.execute(sql`select max(l.km) as max ${trustedReadings(vehicleId, exceptRequestId)}`),
   );
   const [recent] = rowsOf<{ lo: unknown; hi: unknown }>(
     await tx.execute(
-      sql`select min(l.km) as lo, max(l.km) as hi ${trustedReadings(vehicleId)} and l.read_on >= ${addDays(today, -30)}`,
+      sql`select min(l.km) as lo, max(l.km) as hi ${trustedReadings(vehicleId, exceptRequestId)} and l.read_on >= ${addDays(today, -30)}`,
     ),
   );
   return {
@@ -127,7 +129,7 @@ export async function fallBackOdometer(
     .limit(1)
     .for('update');
   if (v?.km !== reading.km) return;
-  const trusted = await trustedOdometer(tx, vehicleId, today);
+  const trusted = await trustedOdometer(tx, vehicleId, today, null);
   const next =
     trusted.maxKm === null && reading.priorKm === null
       ? null
@@ -153,7 +155,27 @@ export async function recordOdometer(
     strict: boolean;
   },
 ): Promise<'recorded' | 'suspect' | 'skipped'> {
-  const trusted = await trustedOdometer(tx, a.vehicle.id, a.readOn);
+  // One workshop reading per request: the vehicle-received one. A later inspection may repeat it, never change it,
+  // so stepped readings cannot walk the trend up inside a single visit.
+  if (a.source === 'workshop' && a.requestId !== null) {
+    const [own] = await tx
+      .select({ km: vehicleOdometerLog.km })
+      .from(vehicleOdometerLog)
+      .where(
+        and(
+          eq(vehicleOdometerLog.vehicleId, a.vehicle.id),
+          eq(vehicleOdometerLog.requestId, a.requestId),
+          eq(vehicleOdometerLog.source, 'workshop'),
+        ),
+      )
+      .limit(1);
+    if (own) {
+      if (own.km === a.km || !a.strict) return 'skipped';
+      throw new ConflictError('The odometer for this job is already recorded', 'ODOMETER_ALREADY_SET');
+    }
+  }
+  // The jump check and the floor use only trusted readings from before this request.
+  const trusted = await trustedOdometer(tx, a.vehicle.id, a.readOn, a.requestId);
   const current = Math.max(trusted.maxKm ?? 0, a.vehicle.odometerKm ?? 0);
   if (a.km < current) {
     if (a.strict)
