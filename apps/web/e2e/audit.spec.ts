@@ -15,7 +15,7 @@ const BASE_PAGES = [
   '/cart',
   '/checkout',
   '/account',
-  '/account/vehicles',
+  '/account/garage',
   '/account/profile',
   '/account/coins',
   '/policies/returns',
@@ -256,7 +256,7 @@ test.describe('header controls work on every page type', () => {
     '/shop/exide-xltz4a-2w-battery',
     '/workshops/sarona-car-care',
     '/cart',
-    '/account/vehicles',
+    '/account/garage',
   ]) {
     test(`language and theme on ${path}`, async ({ page }) => {
       const errors = watchErrors(page);

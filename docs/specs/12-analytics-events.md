@@ -418,3 +418,7 @@ place and no User-Agent text): `account_devices_viewed {count, others}` (once pe
 {deviceKind, browser, os}` (enum codes), `account_devices_signed_out_others {count}`. The server side is the audit log
 (`auth.device_signed_out`, `auth.devices_signed_out_others`).
 Use my location (2026-11-28, spec 06): client `location_detected {source: finder|map, pincodeFound, choices?}` (choices = how many nearest MechDost PINs were offered, 0 = none) and `pincode_choice_picked {rank 0-9, choices 1-10}` (rank 0 = the nearest PIN; how often it is not 0 shows whether nearest-centroid is a usable guess). Never the coordinates or the PIN (pseudonymous).
+
+## My Garage events (2026-11-29, spec 01 "My Garage")
+
+Client `click` ids (all with `path`; no vehicle, plate, number or amount is ever sent): `garage_tab_overview|parts|papers|history|reminders|ask`, `garage_bay_switch`, `garage_print`, `garage_score_how` (the "How is this worked out?" disclosure opened), `garage_odometer_saved`, `garage_book_service` (the one primary action), `garage_book_puc`, `garage_parts_filter_all|due|watch|good|not_checked`, `garage_flag_sent`, `garage_paper_saved`, `garage_paper_copy`, `garage_service_logged`, `garage_reminder_done`, `garage_reminder_snooze`, `garage_channel_inApp|push|email`, `garage_lead_standard|early`. Server events (garage write routes) belong to the API builder: `garage_odometer_logged`, `garage_paper_saved`, `garage_part_checked`, `garage_service_logged`, `garage_reminder_actioned`, `garage_entry_flagged`.

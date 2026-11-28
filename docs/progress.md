@@ -1,5 +1,19 @@
 # Progress ledger — read this first after any context compaction
 
+## 2026-11-29 — My Garage v3, web UI (builder B, branch `worktree-agent-a33099f57087f37fb`, NOT merged)
+
+- Built (spec 01 "My Garage", spec 12 "My Garage events"): section `vehicles` -> `garage` (route `/account/garage`, permanent
+  redirects from `/account/vehicles` and `/hi/...`), `components/garage/*` (bays, header band with score ring + workings,
+  tabs Overview / Parts / Papers / History / Reminders / Ask, print view), `lib/garage/{types,view,demo,api,use-garage}.ts`,
+  i18n namespace `garage` (en + hi) plus `nav.vehicles` / `tabs.vehicles` now "My Garage", `account.nav_garage|stat_garage`,
+  `garage` added to the account `ClientMessages`, DigiLocker / mParivahan on the Hindi allowlist.
+- For the lead at merge: swap `lib/garage/types.ts` and the shape check in `lib/garage/api.ts` for `@mechdost/shared/garage`
+  (DTO names mirror the design); API paths used are `/v1/me/garage` (GET), `/me/garage/vehicles/:id/odometer`, `/papers/:kind`
+  (PUT) + `/papers/:kind/photo` (multipart) + `/papers/:kind/copy` (signed URL), `/service-logs`, `/reminder-prefs`,
+  `/parts/:code/flag`, and `/me/garage/reminders/:id` (PATCH action done|snooze): align with builder A's routes. Demo mode
+  builds a sample garage from the saved demo vehicles (scooter or car template).
+- Not done: Playwright state-audit run and a real-browser pass (owed to CI / lead); Ask tab is a "Coming soon" card only.
+
 ## 2026-11-29 — Rider application reference (Q-DC-2, builder, branch `worktree-agent-a9035bb3e508e66db`, NOT merged)
 
 - Built (spec 24 "Rider application reference", spec 10, 12; decision 2026-11-29 marked built): migration **0120_delivery_application_reference**

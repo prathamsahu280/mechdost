@@ -313,7 +313,7 @@ export const ACCOUNT_SECTIONS = [
   'coins',
   // Payment options and cash on delivery on request (founder ruling 2026-11-26).
   'payments',
-  'vehicles',
+  'garage',
   'addresses',
   'profile',
 ] as const;
@@ -328,13 +328,13 @@ const PRIMARY_ROUTES = [
   '/',
   '/shop',
   '/workshops',
-  '/account/vehicles',
+  '/account/garage',
   '/roadside',
   '/cart',
   '/policies/returns',
 ];
 const roleRoute = (r: Row) =>
-  (r.route !== '/account/vehicles' || r.auth === 'customer') &&
+  (r.route !== '/account/garage' || r.auth === 'customer') &&
   (r.route !== '/partner/shop' || r.auth === 'shop') &&
   (r.route !== '/partner/workshop' || r.auth === 'workshop') &&
   (r.route !== '/admin' || r.auth === 'admin');
@@ -1309,7 +1309,7 @@ export const COMPONENTS: readonly ComponentDef[] = [
   })),
 
   // Saved vehicles and addresses (design 2026-11-15): the lists at none / one / the limit of 10 / long Hindi text.
-  ...(['vehicles', 'addresses'] as const).map((section): ComponentDef => ({
+  ...(['garage', 'addresses'] as const).map((section): ComponentDef => ({
     code: `ACC-${section.toUpperCase()}-DATA`,
     page: 'Account (/account)',
     component: `Account ${section}: empty, one, at the limit of 10, long Hindi text`,

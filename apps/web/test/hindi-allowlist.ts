@@ -36,6 +36,9 @@ const OUR_BRANDS = [
   'Cloudflare',
   'Supabase',
   'Resend',
+  // DigiLocker, mParivahan: the government document apps named in My Garage's papers note (2026-11-29).
+  'DigiLocker',
+  'mParivahan',
 ] as const;
 
 /** Product brands come straight from the catalogue's `brand` field, plus model names used in product names. */

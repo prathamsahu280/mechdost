@@ -44,6 +44,8 @@ export default async function AccountLayout({ children }: { children: ReactNode 
             'accountPayments',
             'checkout',
             'codRequest',
+            // Account -> My Garage (design 2026-11-29).
+            'garage',
           ]}
         >
           <AccountFrame>{children}</AccountFrame>

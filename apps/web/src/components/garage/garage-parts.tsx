@@ -1,0 +1,262 @@
+'use client';
+
+import { useTranslations } from 'next-intl';
+import { useState, type SyntheticEvent } from 'react';
+import { track } from '@/lib/analytics';
+import type { GarageVehicleDto, PartHealthDto } from '@/lib/garage/types';
+import type { GarageActions } from '@/lib/garage/use-garage';
+import { PART_FILTERS, daysSince, filterParts, partCounts, type PartFilter } from '@/lib/garage/view';
+import { Chip, card, field, primary, quiet, useDateLabel, useNumber, usePartName } from './garage-ui';
+
+const FLAG_REASONS = ['wrong_value', 'wrong_part', 'not_done'] as const;
+
+function Measurement({ part }: { part: PartHealthDto }) {
+  const t = useTranslations('garage');
+  const m = part.measurement;
+  if (!m) return null;
+  const withLimit = m.limit !== null;
+  return (
+    <p className="text-sm text-ink">
+      {t(withLimit ? `measure_${m.unit}Limit` : `measure_${m.unit}`, { value: m.value, limit: m.limit ?? 0 })}
+    </p>
+  );
+}
+
+function FlagForm({
+  vehicleId,
+  part,
+  actions,
+  onClose,
+}: {
+  vehicleId: string;
+  part: PartHealthDto;
+  actions: GarageActions;
+  onClose: () => void;
+}) {
+  const t = useTranslations('garage');
+  const partName = usePartName();
+  const [error, setError] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const key = `garage-flag-${part.code}`;
+
+  async function onSubmit(e: SyntheticEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const data = new FormData(e.currentTarget);
+    const reason = data.get('reason');
+    const note = data.get('note');
+    setBusy(true);
+    const ok = await actions.flag(
+      vehicleId,
+      part.code,
+      typeof reason === 'string' ? reason : 'wrong_value',
+      typeof note === 'string' ? note.trim().slice(0, 300) : '',
+    );
+    setBusy(false);
+    if (ok) {
+      track('click', { id: 'garage_flag_sent', path: window.location.pathname });
+      onClose();
+    } else setError(true);
+  }
+
+  return (
+    <form
+      noValidate
+      onSubmit={(e) => void onSubmit(e)}
+      aria-labelledby={`${key}-title`}
+      className="mt-3 space-y-3 rounded-tile border border-line-card bg-surface-alt p-4"
+    >
+      <h4 id={`${key}-title`} className="text-sm font-bold text-ink">
+        {t('flagTitle', { name: partName(part) })}
+      </h4>
+      <fieldset>
+        <legend className="text-sm font-bold text-ink">{t('flagReason')}</legend>
+        <div className="mt-2 flex flex-col gap-1">
+          {FLAG_REASONS.map((r, i) => (
+            <label key={r} className="flex min-h-11 items-center gap-2 text-sm text-ink">
+              <input
+                type="radio"
+                name="reason"
+                value={r}
+                defaultChecked={i === 0}
+                className="size-5 accent-[var(--color-accent-button)]"
+              />
+              {t(`flag_${r}`)}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <div>
+        <label htmlFor={`${key}-note`} className="text-sm font-bold text-ink">
+          {t('flagNote')}
+        </label>
+        <input id={`${key}-note`} name="note" maxLength={300} className={field} />
+      </div>
+      {error ? (
+        <p role="alert" className="text-sm font-bold text-error">
+          {t('saveError')}
+        </p>
+      ) : null}
+      <div className="flex flex-wrap gap-2">
+        <button type="submit" disabled={busy} className={primary}>
+          {t('flagSend')}
+        </button>
+        <button type="button" data-panel-cancel={key} onClick={onClose} className={quiet}>
+          {t('cancel')}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function PartCard({
+  vehicle,
+  part,
+  actions,
+  flagOpen,
+  onFlag,
+}: {
+  vehicle: GarageVehicleDto;
+  part: PartHealthDto;
+  actions: GarageActions;
+  flagOpen: boolean;
+  onFlag: (open: boolean) => void;
+}) {
+  const t = useTranslations('garage');
+  const partName = usePartName();
+  const fmt = useNumber();
+  const dateLabel = useDateLabel();
+  const checked = part.lastCheckedAt !== null;
+  const ago = checked && part.lastCheckedAt !== null ? daysSince(part.lastCheckedAt) : 0;
+  const life = part.lifeLeftPct;
+  const replaceKm = part.replaceBy?.km;
+  const replaceDate = part.replaceBy?.date;
+  const barColour =
+    part.status === 'due' ? 'bg-error' : part.status === 'watch' ? 'bg-warning-line' : 'bg-success';
+  const key = `garage-flag-${part.code}`;
+
+  return (
+    <li className={card}>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h4 className="font-heading text-base font-extrabold text-ink">{partName(part)}</h4>
+          {part.safetyCritical ? <p className="text-xs font-bold text-muted">{t('safetyPart')}</p> : null}
+        </div>
+        <Chip status={part.status}>{t(`chip_${part.status}`)}</Chip>
+      </div>
+
+      {life === null ? (
+        <div className="mt-3">
+          <p className="text-sm font-bold text-ink">{t('partNotChecked')}</p>
+          <p className="text-sm text-muted">{t('partNotCheckedHelp')}</p>
+        </div>
+      ) : (
+        <div className="mt-3">
+          <div
+            role="progressbar"
+            aria-label={t('partLife', { pct: life })}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={life}
+            className="h-2.5 overflow-hidden rounded-full bg-pill"
+          >
+            <div className={`h-full rounded-full ${barColour}`} style={{ width: `${String(life)}%` }} />
+          </div>
+          <p className="mt-1 text-sm font-bold text-ink">{t('partLife', { pct: life })}</p>
+          <Measurement part={part} />
+          {replaceKm !== null && replaceKm !== undefined ? (
+            <p className="text-sm text-muted">{t('replaceByKm', { km: fmt(replaceKm) })}</p>
+          ) : null}
+          {replaceDate !== null && replaceDate !== undefined ? (
+            <p className="text-sm text-muted">{t('replaceByDate', { date: dateLabel(replaceDate) })}</p>
+          ) : null}
+        </div>
+      )}
+
+      {checked ? (
+        <div className="mt-3 border-t border-line pt-3 text-xs text-muted">
+          <p>{ago === 0 ? t('checkedToday') : t('checkedAgo', { days: ago })}</p>
+          <p className="mt-0.5 font-bold">
+            {part.source === 'workshop'
+              ? t('sourceWorkshop', { name: part.workshopName ?? '' })
+              : t('sourceOwner')}
+          </p>
+          {part.source === 'workshop' ? (
+            part.flagged ? (
+              <p className="mt-1">{t('flagged')}</p>
+            ) : flagOpen ? null : (
+              <button
+                type="button"
+                data-disclosure-trigger={key}
+                onClick={() => {
+                  onFlag(true);
+                }}
+                className="mt-1 min-h-11 font-bold text-ink underline underline-offset-4"
+              >
+                {t('flagAction')}
+              </button>
+            )
+          ) : null}
+        </div>
+      ) : null}
+
+      {flagOpen ? (
+        <FlagForm
+          vehicleId={vehicle.id}
+          part={part}
+          actions={actions}
+          onClose={() => {
+            onFlag(false);
+          }}
+        />
+      ) : null}
+    </li>
+  );
+}
+
+/** Parts: one card per part with a life bar, a chip, the measurement in words and who checked it, and filter chips. */
+export function GarageParts({ vehicle, actions }: { vehicle: GarageVehicleDto; actions: GarageActions }) {
+  const t = useTranslations('garage');
+  const [filter, setFilter] = useState<PartFilter>('all');
+  const [flagCode, setFlagCode] = useState<string | null>(null);
+  const counts = partCounts(vehicle.parts);
+  const shown = filterParts(vehicle.parts, filter);
+  return (
+    <div className="space-y-4">
+      <div role="group" aria-label={t('filterLabel')} className="flex flex-wrap gap-2">
+        {PART_FILTERS.map((f) => (
+          <button
+            key={f}
+            type="button"
+            aria-pressed={filter === f}
+            onClick={() => {
+              setFilter(f);
+              track('click', { id: `garage_parts_filter_${f}`, path: window.location.pathname });
+            }}
+            className="press inline-flex min-h-11 items-center gap-2 rounded-full border border-input-border px-4 text-sm font-bold text-ink hover:bg-pill aria-pressed:border-accent-button aria-pressed:bg-accent-soft aria-pressed:text-accent-soft-text"
+          >
+            {t(`filter_${f}`)}
+            <span className="tabular-nums">{counts[f]}</span>
+          </button>
+        ))}
+      </div>
+      {shown.length === 0 ? (
+        <p className="text-sm text-muted">{t('partsEmpty')}</p>
+      ) : (
+        <ul className="grid gap-3 tab:grid-cols-2">
+          {shown.map((p) => (
+            <PartCard
+              key={p.code}
+              vehicle={vehicle}
+              part={p}
+              actions={actions}
+              flagOpen={flagCode === p.code}
+              onFlag={(open) => {
+                setFlagCode(open ? p.code : null);
+              }}
+            />
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}

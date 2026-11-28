@@ -270,3 +270,36 @@ Founder-approved 2026-11-28 (option C, rough place yes, "its fine even if its no
 - **Tests**: shared `devices.test.ts` (parser, place text en/hi, state codes), db `user-sessions.test.ts` (constraints,
   ownership, races, last-active), api `devices-api.test.ts` + `geoip.test.ts` (role leak, 404/409, SESSION_ENDED, legacy
   tokens, rate limit, hourly bump and failure), `admin-people.test.ts` (role removal marks rows), web `devices-card.test.ts`.
+
+## My Garage (web UI, 2026-11-29, design `docs/superpowers/specs/2026-11-29-my-garage-design.md`)
+
+"My vehicles" became **My Garage** / **मेरा गैराज** (section key `garage`, route `/account/garage`; `/account/vehicles` and
+`/hi/account/vehicles` redirect permanently in `next.config.ts`; header nav, tab bar, footer and account menu say "My Garage").
+The add / edit / remove vehicles form is unchanged and lives in the garage's "Add or edit vehicles" panel (opener
+`data-disclosure-trigger="garage-manage"`, closer `data-panel-cancel="garage-manage"`).
+
+- **Page** (`components/garage/*`, lazy chunk, namespace `garage` in `ClientMessages`): bays (vehicle switcher), header band
+  (name, plate chip, flip-digit odometer with "Update km", next service, papers needing action, score ring with Parts / Papers
+  / Servicing bars and a "How is this worked out?" disclosure showing the actual sum, renormalised weights and the cap), and
+  tabs Overview · Parts · Papers · History · Reminders · Ask (WAI-ARIA tabs, arrow keys). The band is navy in both themes.
+- **Overview:** "Needs your attention" sorted by urgency (due before watch, then soonest) with one primary action "Book a
+  service" (links to `/workshops`, location first); 12-month cost (labour / parts / insurance, ₹ per km); going well / needs
+  work from dated checks only.
+- **Parts:** one card per part (life bar, chip with words, measurement in words, replace-by, "Last checked N days ago",
+  "Verified by workshop · name" vs "Added by you", flag action on workshop rows), filter chips All / Due / Watch / Good / Not
+  checked with counts, "Not checked yet" for never-checked parts (no made-up number).
+- **Papers:** one card per kind (days left, valid until, masked number `•••• 1234`, key facts, one action, "View copy" via a
+  signed URL); add/edit form (date, issuer, last 4, insurance facts, photo with preview, 5 MB image limit) and the note
+  "Keep official copies in DigiLocker or mParivahan. Copies here are for reminders."
+- **History:** MechDost jobs (verified, with the SR code) and owner entries in one timeline; "Log a service" form.
+- **Reminders:** tick off or snooze 7 days, each with WHY text; channels in-app / push / email are real opt-ins, WhatsApp and
+  SMS show "Coming soon" (no fake toggles); lead days standard / early.
+- **Ask:** "Coming soon" card wired to `aiEnabled` (from the API, or the `askEnabled` prop); no fake answers.
+- **Print:** "Print / Save as PDF" prints a plain record of the selected vehicle (`#garage-print`, `@media print`; masked
+  numbers).
+- **Data:** `lib/garage/types.ts` (DTO names mirror `packages/shared/src/garage`), `view.ts` (pure helpers, unit-tested),
+  `demo.ts` (sample garage per saved demo vehicle: scooter or car template), `api.ts` (`/v1/me/garage*`), `use-garage.ts`
+  (demo store or API; every save reloads in API mode). Loading reserves the height (no layout shift); empty state has one
+  action ("Add your vehicle"); error has "Try again".
+- **Tests:** `test/garage-view.test.ts`; state-audit rows `ACC-GARAGE-DATA`; existing source guards (client messages, panel
+  dismiss, Hindi crawl).
