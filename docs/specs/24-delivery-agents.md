@@ -490,5 +490,24 @@ correction answers `alreadyCorrected`; notices say the new status / document res
 reference, no flag (test: byte-identical bodies, `apps/api/test/delivery.test.ts`). Dedupe stays the partial unique index
 (`on conflict do nothing`, one statement). The applicant is not given the `PA-…` reference: MechDost calls the typed
 number, and staff see the reference in Admin → Delivery → Applications. Delivering the reference to that phone by the
-notification path (WhatsApp, needs its own event and template) is queued as Q-DC-2; until then the status page cannot be
-used by riders.
+notification path was queued as Q-DC-2 and is **built (2026-11-29)**, below.
+
+**Rider application reference (Q-DC-2, built 2026-11-29; migration 0120).** The form takes an optional email (and the page
+language). _Signed out:_ the answer stays `201 {"status":"received"}` for everyone. For a NEW application only (the
+`on conflict do nothing` insert returned a row) the same transaction queues the reference: an email to the typed address
+(template `delivery_agent_application`, en + hi, dedupe `delivery_agent_application:<id>:email`) and a WhatsApp message to
+the applicant's phone (`delivery.agent_application`, Meta name `partner_delivery_application`, params name + code;
+queued only while the channel is switched on for it, like every WhatsApp event). A repeat sends nothing, so the form
+cannot be used to mail or message anyone; the email address is limited to 3 applications a day (`agent_apply_email`,
+fail closed) besides the per-IP and per-phone limits. The success screen says "Application received. We have sent your
+reference to your email." or, with no email, "We will call you on your mobile number." It never shows the reference.
+_Signed in_ with the same OTP-proven number the form posts to `POST /v1/me/delivery-agent-applications` (no phone in
+the body: the account's verified phone is used; 5 a day per user): the row gets `applicant_user_id` (new column), the
+reference is returned and shown with "Track my application". If the number already had an open application owned by
+nobody it is claimed by this account and its reference returned; one owned by another account is never described
+(`code: null`). _Track my application:_ `GET /v1/me/delivery-agent-applications` (scoped by user id; first claims
+unowned applications with the account's verified phone) feeds `/partners/delivery-application` (reference, stage, vehicle,
+city, dates; sign-in prompt when signed out). Tests: `packages/db/test/delivery-application-reference.test.ts`,
+`apps/api/test/delivery-application-reference.test.ts` (incl. role-leak and byte-identical answers),
+`apps/web/test/delivery-application-reference.test.ts`. Fixed on the way: the old success screen did not render when
+the reference was empty.

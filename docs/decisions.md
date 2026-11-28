@@ -3188,4 +3188,10 @@ Ruling (interim, until Q12-B): inside a served area (within 8 km of an active Me
   their account (the application is tied to the account whose phone the sign-in code proved); signed-out applicants
   get it by email now and WhatsApp once that channel is on. A signed-out screen never shows it, so the public form
   cannot tell whether a phone already applied (security review 2026-11-29, DC-F1).
-- **Status:** queued after the password-change build (one builder at a time on this PC).
+- **Status: BUILT 2026-11-29** (builder branch, not merged). Details in spec 24 ("Rider application reference") and spec 10.
+  Choices: (1) a new nullable column `partner_applications.applicant_user_id` (migration 0120) rather than reusing
+  `owner_user_id` (that one means shop owner); (2) the signed-in application uses its own endpoint that takes the phone
+  from the account, so a phone can never be typed and claimed; (3) unowned applications of the same verified phone are
+  claimed when the person opens the status page; (4) one extra limit, 3 applications a day per email address, so the
+  form cannot be used to flood a stranger's inbox; (5) the reference message is queued only for a new application.
+  WhatsApp stays switched off until the founder approves the template with Meta (`delivery.agent_application`).

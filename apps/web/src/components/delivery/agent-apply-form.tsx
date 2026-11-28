@@ -3,13 +3,36 @@
 import { AGENT_VEHICLE_TYPES, type AgentVehicleType } from '@mechdost/shared/delivery/codes';
 import { useLocale, useTranslations } from 'next-intl';
 import { useRef, useState, type SyntheticEvent } from 'react';
+import { useSession } from '@/demo/session-state';
+import { adminApi, type ResponseSchema } from '@/lib/admin-api';
 import { LocalLink } from '@/components/ui/local-link';
 import { portalField } from '@/components/portal/portal-styles';
 import { track } from '@/lib/analytics';
 import { AUTH_MODE } from '@/lib/auth/mode';
 
-type Field = 'name' | 'phone' | 'vehicle' | 'consent';
-const ORDER: readonly Field[] = ['name', 'phone', 'vehicle', 'consent'];
+type Field = 'name' | 'phone' | 'email' | 'vehicle' | 'consent';
+const ORDER: readonly Field[] = ['name', 'phone', 'email', 'vehicle', 'consent'];
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+/** What the success screen says: the reference (signed in), "sent by email", or "we will call" (security review DC-F1). */
+interface Outcome {
+  code: string | null;
+  emailed: boolean;
+  tracked: boolean;
+}
+interface Input {
+  name: string;
+  phone: string;
+  email?: string;
+  locale: string;
+  cityCode: string;
+  vehicleType: AgentVehicleType;
+}
+const Mine: ResponseSchema<{ code: string | null }> = {
+  safeParse: (v) =>
+    typeof v === 'object' && v !== null && 'code' in v && (typeof v.code === 'string' || v.code === null)
+      ? { success: true, data: { code: v.code } }
+      : { success: false },
+};
 const TURNSTILE_ID = 'agent-apply-turnstile';
 const REAL = AUTH_MODE === 'firebase';
 /** Cities where MechDost takes delivery-agent applications (spec 15: city-scoped; Raipur first). */
@@ -24,12 +47,12 @@ export function AgentApplyForm() {
   const t = useTranslations('deliveryApply');
   const v = useTranslations('delivery.vehicle');
   const locale = useLocale();
+  const session = useSession();
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [challenge, setChallenge] = useState(false);
-  // The reference ('' when the API gave none: an application for this number was already open, DC-F1).
-  const [received, setReceived] = useState<string | null>(null);
+  const [received, setReceived] = useState<Outcome | null>(null);
   const doneRef = useRef<HTMLHeadingElement>(null);
 
   async function onSubmit(e: SyntheticEvent<HTMLFormElement>) {
@@ -48,6 +71,8 @@ export function AgentApplyForm() {
     const next: Partial<Record<Field, string>> = {};
     if (get('name').length < 2) next.name = t('errName');
     if (!/^[6-9]\d{9}$/.test(phone)) next.phone = t('errPhone');
+    const email = get('email').toLowerCase();
+    if (email && !EMAIL.test(email)) next.email = t('errEmail');
     if (!vehicle) next.vehicle = t('errVehicle');
     if (data.get('consent') !== 'on') next.consent = t('errConsent');
     setErrors(next);
@@ -58,32 +83,49 @@ export function AgentApplyForm() {
       return;
     }
     setSending(true);
-    const input = { name: get('name'), phone, cityCode, vehicleType: vehicle };
-    const code = REAL ? await sendToApi(input) : await sendToDemo(input);
+    const input: Input = {
+      name: get('name'),
+      phone,
+      ...(email ? { email } : {}),
+      locale,
+      cityCode,
+      vehicleType: vehicle,
+    };
+    // Signed in with the same OTP-proven number: tied to the account, the reference is shown (Q-DC-2).
+    const mine = REAL && session !== null && session.phone.replace(/\D/g, '').slice(-10) === phone;
+    const outcome = !REAL ? await sendToDemo(input) : mine ? await sendMine(input) : await sendToApi(input);
     setSending(false);
-    if (code === null) return;
+    if (outcome === null) return;
     track('delivery_apply_submitted', { vehicleType: input.vehicleType });
-    setReceived(code);
+    setReceived(outcome);
     requestAnimationFrame(() => doneRef.current?.focus());
   }
 
-  async function sendToDemo(input: {
-    name: string;
-    phone: string;
-    cityCode: string;
-    vehicleType: AgentVehicleType;
-  }) {
+  async function sendToDemo(input: Input): Promise<Outcome> {
     const { applyAsAgent } = await import('@/demo/delivery-store');
     applyAsAgent(input);
-    return '';
+    return { code: null, emailed: input.email !== undefined, tracked: false };
   }
 
-  async function sendToApi(input: {
-    name: string;
-    phone: string;
-    cityCode: string;
-    vehicleType: AgentVehicleType;
-  }) {
+  async function sendMine(input: Input): Promise<Outcome | null> {
+    const res = await adminApi(locale, '/me/delivery-agent-applications', Mine, {
+      method: 'POST',
+      body: {
+        name: input.name,
+        cityCode: input.cityCode,
+        vehicleType: input.vehicleType,
+        consent: true,
+        ...(input.email ? { email: input.email } : {}),
+        locale: input.locale === 'hi' ? 'hi' : 'en',
+      },
+    });
+    if (res.ok) return { code: res.data.code, emailed: false, tracked: res.data.code !== null };
+    setFormError(res.status === 429 ? t('errLimit') : t('errSend'));
+    requestAnimationFrame(() => document.getElementById('agent-apply-form-error')?.focus());
+    return null;
+  }
+
+  async function sendToApi(input: Input): Promise<Outcome | null> {
     let token: string;
     try {
       const { turnstileToken } = await import('@/lib/auth/turnstile');
@@ -98,7 +140,10 @@ export function AgentApplyForm() {
       const res = await fetch(`${API}/v1/delivery-agent-applications`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ application: { ...input, consent: true }, turnstileToken: token }),
+        body: JSON.stringify({
+          application: { ...input, locale: input.locale === 'hi' ? 'hi' : 'en', consent: true },
+          turnstileToken: token,
+        }),
         cache: 'no-store',
       });
       const body: unknown = await res.json().catch(() => null);
@@ -109,8 +154,8 @@ export function AgentApplyForm() {
         'status' in body &&
         body.status === 'received'
       )
-        // One answer for everyone, no reference (no enumeration): MechDost calls the number.
-        return '';
+        // One answer for everyone, no reference (no enumeration): the reference goes to the typed email.
+        return { code: null, emailed: input.email !== undefined, tracked: false };
       setFormError(res.status === 429 ? t('errLimit') : t('errSend'));
     } catch {
       setFormError(t('errSend'));
@@ -119,17 +164,35 @@ export function AgentApplyForm() {
     return null;
   }
 
-  if (received) {
+  if (received !== null) {
     return (
       <div className="space-y-3">
         <h2 ref={doneRef} tabIndex={-1} className="font-heading text-xl font-extrabold text-ink">
           {t('receivedTitle')}
         </h2>
-        <p className="text-[15px] text-ink">{t('receivedBodyNoCode')}</p>
+        <p className="text-[15px] text-ink">
+          {received.code
+            ? t('receivedBody', { code: received.code })
+            : received.emailed
+              ? t('receivedBodyEmail')
+              : t('receivedBodyNoCode')}
+        </p>
         <div className="flex flex-wrap gap-3">
+          {received.tracked ? (
+            <LocalLink
+              href="/partners/delivery-application"
+              className="press inline-flex min-h-11 items-center rounded-button bg-accent-button px-5 text-sm font-bold text-white hover:bg-accent-button-hover"
+            >
+              {t('trackLink')}
+            </LocalLink>
+          ) : null}
           <LocalLink
             href="/"
-            className="press inline-flex min-h-11 items-center rounded-button bg-accent-button px-5 text-sm font-bold text-white hover:bg-accent-button-hover"
+            className={
+              received.tracked
+                ? 'press inline-flex min-h-11 items-center rounded-button border border-input-border px-5 text-sm font-bold text-ink'
+                : 'press inline-flex min-h-11 items-center rounded-button bg-accent-button px-5 text-sm font-bold text-white hover:bg-accent-button-hover'
+            }
           >
             {t('backHome')}
           </LocalLink>
@@ -197,11 +260,33 @@ export function AgentApplyForm() {
             type="tel"
             inputMode="numeric"
             autoComplete="tel-national"
+            key={session?.phone ?? 'signed-out'}
+            defaultValue={REAL ? (session?.phone ?? '') : ''}
             maxLength={14}
             className={portalField}
             {...aria('phone')}
           />
           {err('phone')}
+        </div>
+        <div>
+          <label htmlFor="agent-apply-email" className="text-sm font-bold text-ink">
+            {t('email')}
+          </label>
+          <input
+            id="agent-apply-email"
+            name="email"
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            maxLength={120}
+            className={portalField}
+            aria-invalid={errors.email ? true : undefined}
+            aria-describedby={`agent-apply-email-hint${errors.email ? ' agent-apply-email-error' : ''}`}
+          />
+          <p id="agent-apply-email-hint" className="mt-1 text-sm text-muted">
+            {t('emailHint')}
+          </p>
+          {err('email')}
         </div>
         <div>
           <label htmlFor="agent-apply-city" className="text-sm font-bold text-ink">

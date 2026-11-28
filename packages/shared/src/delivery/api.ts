@@ -7,7 +7,13 @@
 import { z } from 'zod';
 import { CUSTOMER_DELIVERY_STAGES, CustomerDeliveryBlock, ShopOrderDelivery } from './views';
 import { IndianMobile } from '../partners';
-import { DELIVERY_JOB_STATES, DELIVERY_OFFER_STATES, AGENT_STATUSES, ORDER_STATES } from '../state';
+import {
+  APPLICATION_STATES,
+  DELIVERY_JOB_STATES,
+  DELIVERY_OFFER_STATES,
+  AGENT_STATUSES,
+  ORDER_STATES,
+} from '../state';
 import {
   AGENT_DOCUMENT_KINDS,
   AGENT_DOCUMENT_REJECT_REASONS,
@@ -70,6 +76,10 @@ export const DeliveryAgentApplication = z
     cityCode: CityCode,
     vehicleType: Vehicle,
     consent: z.literal(true),
+    /** Optional: the reference is sent here, and only here, for a new application (Q-DC-2). */
+    email: z.string().trim().toLowerCase().pipe(z.email().max(120)).optional(),
+    /** The language of the reference message. */
+    locale: z.enum(['en', 'hi']).optional(),
   })
   .strict();
 export type DeliveryAgentApplicationT = z.infer<typeof DeliveryAgentApplication>;
@@ -77,6 +87,29 @@ export const DeliveryAgentApplySubmit = z
   .object({ application: DeliveryAgentApplication, turnstileToken: z.string().min(1).max(2048) })
   .strict();
 export const DeliveryAgentApplyReceived = z.object({ code: z.string(), status: z.string() });
+
+/**
+ * `POST /v1/me/delivery-agent-applications` (signed in, verified phone): the application is tied to the account and
+ * uses its phone (never typed). The reference is returned; `null` when the number's open application belongs to another account.
+ */
+export const DeliveryAgentApplyMine = DeliveryAgentApplication.omit({ phone: true });
+export const DeliveryAgentApplyMineResult = z.object({
+  status: z.literal('received'),
+  code: z.string().nullable(),
+});
+/** `GET /v1/me/delivery-agent-applications`: the signed-in person's own applications. */
+export const MyAgentApplications = z.object({
+  applications: z.array(
+    z.object({
+      code: z.string(),
+      status: z.enum(APPLICATION_STATES),
+      vehicleType: Vehicle,
+      cityCode: z.string(),
+      createdAt: Iso,
+      decidedAt: Iso.nullable(),
+    }),
+  ),
+});
 
 /** `GET /v1/delivery-invites/{token}`: what the invite page shows before sign-in (phone masked). */
 export const AgentInvitePreview = z.object({

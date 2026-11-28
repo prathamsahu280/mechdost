@@ -19,6 +19,7 @@ export const EVENT_LABEL = {
   'rsa.offer': 'notify_ev_rsa_offer',
   'delivery.offer': 'notify_ev_delivery_offer',
   'delivery.agent_invite': 'notify_ev_delivery_agent_invite',
+  'delivery.agent_application': 'notify_ev_delivery_agent_application',
 } as const satisfies Record<WhatsAppTemplateKey, string>;
 
 export const PROBLEM_LABEL = {

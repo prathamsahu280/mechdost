@@ -110,6 +110,7 @@ export const META_TEMPLATE_COPY: Record<WhatsAppTemplateKey, { button?: ButtonCo
   'order.routed': {},
   'delivery.offer': {},
   'delivery.agent_invite': {},
+  'delivery.agent_application': {},
 };
 
 const BODIES: Record<

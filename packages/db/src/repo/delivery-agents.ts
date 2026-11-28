@@ -34,7 +34,7 @@ import { ConflictError, ForbiddenError, NotFoundError, ValidationError, pgCode }
 import { recordServerEvent } from './events';
 import { queueNotice, queueStaffNotice } from './notices';
 import { notificationChannelEnabled } from './notification-admin';
-import { enqueueNotification } from './notify';
+import { enqueueNotification, type Locale } from './notify';
 import { sealPayloadField } from './order-notifications';
 import type { Tx } from './orders';
 import { insertUserRole } from './rbac';
@@ -96,61 +96,209 @@ async function agentEvent(
 
 // ── public application ───────────────────────────────────────────────────────────────────────────────────────────
 
+export interface AgentApplicationInput {
+  name: string;
+  phone: string;
+  cityCode: string;
+  vehicleType: AgentVehicleType;
+  /** Optional: where the reference is sent (only for a NEW application). */
+  email?: string | undefined;
+  /** The language of the reference message. */
+  locale?: Locale | undefined;
+}
+
 /**
- * The public application. Every answer is the same `{ status: 'received' }`, whether the row is new or the phone already
- * had an open application: the form is public and the phone is only typed in, so neither a reference nor a status nor a
- * different answer may tell anyone whether a number applied (security review 2026-11-29; DC-F1/DC-P2). One-per-phone
- * is the partial unique index `partner_applications_agent_open_phone`: the insert is `on conflict do nothing`, so two
- * simultaneous submissions still make one row. `created` is for tests and logs only; the route never sends it.
+ * Inserts the open application of a phone (`on conflict do nothing` on the partial unique index, so two simultaneous
+ * submissions still make one row). Only a NEW row writes the audit row, the analytics event, the staff notice and the
+ * reference messages (email to the typed address, WhatsApp to the phone once that channel is on): a repeated
+ * application sends nothing, so the public form cannot be used to mail or message anyone (Q-DC-2, DC-F1).
+ */
+async function insertAgentApplication(
+  tx: Tx,
+  input: AgentApplicationInput & { applicantUserId?: string | undefined },
+): Promise<{ created: boolean; code: string }> {
+  const city = await cityByCode(tx, input.cityCode);
+  const code = publicCode('PA', city.code);
+  const [row] = await tx
+    .insert(partnerApplications)
+    .values({
+      code,
+      kind: 'delivery_agent',
+      name: input.name,
+      phone: input.phone,
+      email: input.email ?? null,
+      pincode: null,
+      cityId: city.id,
+      vehicleType: input.vehicleType,
+      source: 'public',
+      applicantUserId: input.applicantUserId ?? null,
+      consentAt: new Date(),
+    })
+    .onConflictDoNothing({
+      target: partnerApplications.phone,
+      where: sql`${partnerApplications.kind} = 'delivery_agent' and ${partnerApplications.status} in ('new','in_review')`,
+    })
+    .returning({ id: partnerApplications.id });
+  if (!row) return { created: false, code };
+  await auditDelivery(tx, {
+    actorUserId: input.applicantUserId ?? null,
+    actorRole: input.applicantUserId ? 'customer' : 'system',
+    action: 'delivery_agent.applied',
+    entity: 'delivery_agent',
+    entityId: row.id,
+    after: { code, vehicleType: input.vehicleType, signedIn: input.applicantUserId !== undefined },
+  });
+  await recordServerEvent(tx, 'delivery_agent_applied', {
+    ...(input.applicantUserId ? { userId: input.applicantUserId } : {}),
+    cityId: city.id,
+    props: { applicationCode: code, vehicleType: input.vehicleType },
+  });
+  await queueStaffNotice(tx, {
+    kind: 'staff.delivery_agent_application',
+    cityId: city.id,
+    entityId: row.id,
+    version: 1,
+  });
+  const locale = input.locale ?? 'en';
+  if (input.email)
+    await enqueueNotification(tx, {
+      dedupeKey: `delivery_agent_application:${row.id}:email`,
+      channel: 'email',
+      recipient: input.email,
+      templateKey: 'delivery_agent_application',
+      locale,
+      payload: { name: input.name, code },
+    });
+  // Same gate as every WhatsApp event (spec 10): only while staff switched the channel on for it.
+  if (await notificationChannelEnabled(tx, 'delivery.agent_application', 'whatsapp'))
+    await enqueueNotification(tx, {
+      dedupeKey: `delivery_agent_application:${row.id}:whatsapp`,
+      channel: 'whatsapp',
+      recipient: input.phone,
+      templateKey: 'delivery.agent_application',
+      locale,
+      payload: { name: input.name, code },
+    });
+  return { created: true, code };
+}
+
+/**
+ * The public application (signed out). Every answer is the same `{ status: 'received' }`, whether the row is new or the
+ * phone already had an open application: the form is public and the phone is only typed in, so neither a reference nor
+ * a status nor a different answer may tell anyone whether a number applied (security review 2026-11-29; DC-F1/DC-P2).
+ * `created` is for tests and logs only; the route never sends it. The applicant gets the reference by email/WhatsApp.
  */
 export async function submitAgentApplication(
   db: Tx,
-  input: { name: string; phone: string; cityCode: string; vehicleType: AgentVehicleType },
+  input: AgentApplicationInput,
 ): Promise<{ status: 'received'; created: boolean }> {
+  const { created } = await db.transaction((tx) => insertAgentApplication(tx, input));
+  return { status: 'received', created };
+}
+
+/**
+ * The signed-in application (Q-DC-2): the phone is the account's OTP-proven one (never typed), so the person may be
+ * shown the reference and the application is tied to the account. If the number already has an open application it is
+ * claimed by this account when nobody owns it yet (applied signed out earlier) and its reference returned; one owned by
+ * another account is not described (`code: null`; MechDost calls the number).
+ */
+export async function submitMyAgentApplication(
+  db: Tx,
+  input: Omit<AgentApplicationInput, 'phone'> & { userId: string },
+): Promise<{ status: 'received'; code: string | null }> {
   return db.transaction(async (tx) => {
-    const city = await cityByCode(tx, input.cityCode);
-    const code = publicCode('PA', city.code);
-    const [row] = await tx
-      .insert(partnerApplications)
-      .values({
-        code,
-        kind: 'delivery_agent',
-        name: input.name,
-        phone: input.phone,
-        pincode: null,
-        cityId: city.id,
-        vehicleType: input.vehicleType,
-        source: 'public',
-        consentAt: new Date(),
+    const phone = await verifiedPhoneOf(tx, input.userId);
+    const { userId, ...rest } = input;
+    const made = await insertAgentApplication(tx, { ...rest, phone, applicantUserId: userId });
+    if (made.created) return { status: 'received', code: made.code };
+    const claimed = await tx
+      .update(partnerApplications)
+      .set({ applicantUserId: userId })
+      .where(and(...openAgentApplication(phone), sql`${partnerApplications.applicantUserId} is null`))
+      .returning({ code: partnerApplications.code });
+    if (claimed[0]) return { status: 'received', code: claimed[0].code };
+    const [own] = await tx
+      .select({ code: partnerApplications.code })
+      .from(partnerApplications)
+      .where(and(...openAgentApplication(phone), eq(partnerApplications.applicantUserId, userId)))
+      .limit(1);
+    return { status: 'received', code: own?.code ?? null };
+  });
+}
+
+const openAgentApplication = (phone: string) => [
+  eq(partnerApplications.kind, 'delivery_agent'),
+  eq(partnerApplications.phone, phone),
+  inArray(partnerApplications.status, ['new', 'in_review']),
+];
+
+async function verifiedPhoneOf(tx: Tx, userId: string): Promise<string> {
+  const [user] = await tx
+    .select({ phone: users.phone, verified: users.phoneVerifiedAt })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
+  if (!user?.phone || !user.verified)
+    throw new ForbiddenError('Verify your mobile number first', 'PHONE_NOT_VERIFIED');
+  return user.phone;
+}
+
+export interface MyAgentApplication {
+  code: string;
+  status: string;
+  vehicleType: AgentVehicleType;
+  cityCode: string;
+  createdAt: Date;
+  decidedAt: Date | null;
+}
+
+/**
+ * "Track my application": the signed-in person's own delivery applications, newest first (scoped by user id; another
+ * account gets an empty list). First claims applications made signed out with this account's OTP-proven phone (only
+ * ones nobody owns yet), so one made before signing in shows up too.
+ */
+export async function listMyAgentApplications(db: Tx, userId: string): Promise<MyAgentApplication[]> {
+  return db.transaction(async (tx) => {
+    const [user] = await tx
+      .select({ phone: users.phone, verified: users.phoneVerifiedAt })
+      .from(users)
+      .where(eq(users.id, userId))
+      .limit(1);
+    if (user?.phone && user.verified)
+      await tx
+        .update(partnerApplications)
+        .set({ applicantUserId: userId })
+        .where(
+          and(
+            eq(partnerApplications.kind, 'delivery_agent'),
+            eq(partnerApplications.phone, user.phone),
+            sql`${partnerApplications.applicantUserId} is null`,
+          ),
+        );
+    const rows = await tx
+      .select({
+        code: partnerApplications.code,
+        status: partnerApplications.status,
+        vehicleType: partnerApplications.vehicleType,
+        cityCode: cities.code,
+        createdAt: partnerApplications.createdAt,
+        updatedAt: partnerApplications.updatedAt,
       })
-      .onConflictDoNothing({
-        target: partnerApplications.phone,
-        where: sql`${partnerApplications.kind} = 'delivery_agent' and ${partnerApplications.status} in ('new','in_review')`,
-      })
-      .returning({ id: partnerApplications.id });
-    // The form is public and the phone is only typed in, so an existing application is never described: no reference,
-    // no status (that would tell anyone whether a number applied). The owner finds theirs through the call and the
-    // status page with their own reference.
-    if (!row) return { status: 'received', created: false };
-    await auditDelivery(tx, {
-      actorUserId: null,
-      actorRole: 'system',
-      action: 'delivery_agent.applied',
-      entity: 'delivery_agent',
-      entityId: row.id,
-      after: { code, vehicleType: input.vehicleType },
-    });
-    await recordServerEvent(tx, 'delivery_agent_applied', {
-      cityId: city.id,
-      props: { applicationCode: code, vehicleType: input.vehicleType },
-    });
-    await queueStaffNotice(tx, {
-      kind: 'staff.delivery_agent_application',
-      cityId: city.id,
-      entityId: row.id,
-      version: 1,
-    });
-    return { status: 'received', created: true };
+      .from(partnerApplications)
+      .innerJoin(cities, eq(cities.id, partnerApplications.cityId))
+      .where(
+        and(eq(partnerApplications.kind, 'delivery_agent'), eq(partnerApplications.applicantUserId, userId)),
+      )
+      .orderBy(desc(partnerApplications.createdAt), desc(partnerApplications.id))
+      .limit(20);
+    return rows.map((r) => ({
+      code: r.code,
+      status: r.status,
+      vehicleType: r.vehicleType as AgentVehicleType,
+      cityCode: r.cityCode,
+      createdAt: r.createdAt,
+      decidedAt: r.status === 'approved' || r.status === 'rejected' ? r.updatedAt : null,
+    }));
   });
 }
 
