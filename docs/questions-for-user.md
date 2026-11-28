@@ -701,10 +701,11 @@ storefront keeps its 180 KB budget. Recommended: (c) now; (a) only if field data
 - **Q-U-P5 (Info)** The `/partners/status` step "पक्का" could not be reproduced: no step label with that word exists in the
   application stages (`apply.stage_*`). Send the exact URL and state if it still shows.
 
-- **Q-DC-2 (Decision, P3) Rider application reference.** To stop "did this phone apply?" being answerable from the public
-  form, the answer carries no `PA-…` reference. Send the reference to the typed phone by WhatsApp when the channel is
-  switched on (needs a new event + template) so riders can follow their application on the status page? Default: no;
-  MechDost calls the applicant.
+- **Q-DC-2 — ANSWERED 2026-11-29 02:15 (founder):** "we can give them their code … send it on whatsapp and email … if the
+  same user is logged in … the application status page … without the code since its their account". Build (lead
+  ruling to keep the enumeration fix): signed-in applicant → application linked to the account (OTP-proved phone),
+  code shown + "Track my application" in the account; signed-out applicant → same "received" screen, code sent to the
+  typed email (Resend, now) and WhatsApp (when the channel is on); never shown on a signed-out screen.
 
 - **Q-DC-3 (Decision, P3) COD request limit editable?** The 5 requests per customer per day is a constant
   (`COD_REQUESTS_PER_DAY`, spec 03). Make it an admin setting (`checkout.cod_request_daily_limit`)? Default: constant.
