@@ -113,6 +113,18 @@ async function trustedOdometer(
 }
 
 /**
+ * The highest trusted reading of a saved vehicle (never a suspect, flagged or voided one), for the arrival floor of a
+ * job: the workshop's own request is left out, so correcting its reading stays possible.
+ */
+export async function trustedMaxOdometer(
+  tx: Tx,
+  vehicleId: string,
+  exceptRequestId: string | null,
+): Promise<number | null> {
+  return (await trustedOdometer(tx, vehicleId, istDateString(new Date()), exceptRequestId)).maxKm;
+}
+
+/**
  * The vehicle's odometer after a reading stopped counting (flagged or voided): when the vehicle still shows that very
  * reading it falls back to the best trusted reading, or to what it showed before the reading raised it.
  */

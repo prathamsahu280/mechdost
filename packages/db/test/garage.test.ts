@@ -493,6 +493,15 @@ describe('odometer safeguards (one wrong workshop reading must not lock the owne
     });
   });
 
+  it('a suspect reading on an earlier job does not lock the next arrival (the floor uses trusted readings only)', async () => {
+    const v = await myVehicle(f.customer, { odometerKm: 14_000 });
+    const first = await bookedRequest(v.id);
+    await receiveVehicle(t(), { ...step(first.code, first.version), odometerKm: 999_999 });
+    const second = await bookedRequest(v.id);
+    await receiveVehicle(t(), { ...step(second.code, second.version), odometerKm: 14_500 });
+    expect(await vehicleKm(v.id)).toBe(14_500);
+  });
+
   it('a workshop reading far above the trend is stored as suspect, not used, until staff confirm it', async () => {
     const v = await myVehicle(f.customer, { odometerKm: 14_000 });
     const b = await bookedRequest(v.id);

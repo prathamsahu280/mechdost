@@ -1,5 +1,10 @@
 # Progress ledger — read this first after any context compaction
 
+## 2026-11-29 — My Garage v3 integration (builder E, branch `worktree-agent-ab374d17514f725ef`, NOT merged)
+
+- Done: web view model fed by the shared Zod schemas (`lib/garage/from-api.ts`, `api.ts`), A's routes called (mapping in spec 01 "My Garage integration"), `?vehicle=` selects the vehicle, labels for every catalogue code / paper kind / fact (en + hi), workshop inspection body + error words, `GarageRecords` adapter set on AppDeps (records sanitised, prompt fenced), 8 `garage_ai.*` settings in Admin (Limits), arrival floor uses trusted readings (priority 3).
+- Left: Ask tab is still "Coming soon"; the "measurement limit" and "odometer updated" lines show nothing in real mode (API does not send them); `AI on my records` consent not wired (adapter omits `hasAiConsent`); not run in a browser (no e2e tonight).
+
 ## 2026-11-29 — My Garage v3, web UI (builder B, branch `worktree-agent-a33099f57087f37fb`, NOT merged)
 
 - Built (spec 01 "My Garage", spec 12 "My Garage events"): section `vehicles` -> `garage` (route `/account/garage`, permanent

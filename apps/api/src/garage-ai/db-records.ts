@@ -1,6 +1,7 @@
 import { getGarage, NotFoundError, type Tx } from '@mechdost/db/repo';
 import type { GarageDto } from '@mechdost/shared/garage';
 import { istDateString } from '@mechdost/shared/time';
+import { maskNumbers } from './mask';
 import type { GarageRecord, GarageRecords, GarageVehicleFacts } from './records';
 
 /**
@@ -21,6 +22,22 @@ const PAPER_NAME: Record<string, string> = {
 };
 
 const day = (iso: string) => iso.slice(0, 10);
+
+/**
+ * Free text written by a workshop or the owner (a job title, a workshop name) is untrusted: one line, no control
+ * characters or delimiters, whitespace collapsed, at most 80 characters, long numbers masked. Everything else in a
+ * record is built from codes, dates, km and the catalogue's own names.
+ */
+export function safeText(text: string): string {
+  const line = text
+    .replace(/[\p{Cc}\p{Cf}]+/gu, ' ')
+    .replace(/<<<|>>>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 80)
+    .trim();
+  return maskNumbers(line);
+}
 
 export function recordsOf(g: GarageDto): GarageRecord[] {
   const out: GarageRecord[] = [];
@@ -47,7 +64,7 @@ export function recordsOf(g: GarageDto): GarageRecord[] {
       id: h.id,
       kind: 'service',
       date: h.date,
-      text: `${h.title}${h.km === null ? '' : ` at ${String(h.km)} km`}${h.workshop ? `, ${h.workshop}` : ''}`,
+      text: `${safeText(h.title)}${h.km === null ? '' : ` at ${String(h.km)} km`}${h.workshop ? `, ${safeText(h.workshop)}` : ''}`,
     });
   }
   if (g.vehicle.odometerKm !== null)

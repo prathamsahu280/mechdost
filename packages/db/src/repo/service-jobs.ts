@@ -16,7 +16,7 @@ import {
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from './errors';
 import { istDateString } from '@mechdost/shared/time';
 import { recordServerEvent } from './events';
-import { syncWorkshopOdometer } from './garage-write';
+import { syncWorkshopOdometer, trustedMaxOdometer } from './garage-write';
 import type { Tx } from './orders';
 import { currentLabourPromiseDays } from './labour-promise';
 import { queueServiceWhatsApp } from './service-notifications';
@@ -232,18 +232,24 @@ export async function declineRequest(db: Tx, input: StepInput & { reasonCode: Se
  * (earlier requests and the saved vehicle). Shared by the workshop arrival and the admin arrival override.
  */
 export async function assertOdometerNotBelowLast(tx: Tx, r: RequestCore, odometerKm: number) {
-  const [prev] = rowsOf<{ km: unknown }>(
-    await tx.execute(sql`select max(odometer_km) as km from service_requests
-      where user_id = ${r.userId} and vehicle_key = ${r.vehicleKey} and id <> ${r.id} and odometer_km is not null`),
-  );
-  let last = prev?.km === null || prev?.km === undefined ? null : num(prev.km);
+  let last: number | null;
   if (r.vehicleId) {
+    // A saved vehicle: only trusted readings count (a suspect, flagged or voided one on an earlier job must not lock
+    // this arrival), plus what the vehicle itself shows.
+    last = await trustedMaxOdometer(tx, r.vehicleId, r.id);
     const [v] = await tx
       .select({ km: vehicles.odometerKm })
       .from(vehicles)
       .where(eq(vehicles.id, r.vehicleId))
       .limit(1);
     if (v?.km !== undefined && v.km !== null) last = Math.max(last ?? 0, v.km);
+  } else {
+    // No saved vehicle (a typed-in one): the earlier requests of this customer on the same vehicle key.
+    const [prev] = rowsOf<{ km: unknown }>(
+      await tx.execute(sql`select max(odometer_km) as km from service_requests
+        where user_id = ${r.userId} and vehicle_key = ${r.vehicleKey} and id <> ${r.id} and odometer_km is not null`),
+    );
+    last = prev?.km === null || prev?.km === undefined ? null : num(prev.km);
   }
   if (last !== null && odometerKm < last)
     throw new ValidationError('The odometer reading is below the last one recorded', 'ODOMETER_BELOW_LAST', {
