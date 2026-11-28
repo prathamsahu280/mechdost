@@ -9861,6 +9861,7 @@
       "REQUEST_DECIDED": "This request was already decided. Reload to see it.",
       "REQUEST_PENDING": "A request is already waiting.",
       "RESERVED_KEY": "This payout key is reserved. Reload and try again.",
+      "PHONE_NOT_VERIFIED": "Verify your mobile number first, then apply again.",
       "SAME_MODE": "The shop already works this way.",
       "STALE": "Someone else changed this meanwhile. Reload and try again.",
       "SWITCH_PENDING": "A switch is already waiting for the shop.",
