@@ -40,9 +40,9 @@ import {
 } from '../src/garage-ai/stt';
 import { GarageAiProviderError } from '../src/garage-ai/provider';
 import { GARAGE_AI_TOOL_MAX_TOKENS } from '../src/garage-ai/provider-tools';
-import { estimateCostMicroPaise } from '../src/garage-ai/limits';
+import { estimateCostMicroPaise, IMAGE_TOKENS_ESTIMATE } from '../src/garage-ai/limits';
 import en from '@mechdost/shared/i18n/en.json';
-import { countPdfPages } from '../src/garage-ai/tools-rules';
+import { countPdfPages, PDF_MAX_BYTES, PDF_MAX_PAGES } from '../src/garage-ai/tools-rules';
 import { MemoryRateLimiter } from '../src/rate-limit/limiter';
 import { ApiError } from '../src/errors';
 import { bearer, buildApp, type ErrorJson } from './helpers';
@@ -751,11 +751,59 @@ describe('quote check PDFs and budget reconciliation', () => {
     expect(fake.calls).toBe(before);
   });
 
-  it('reads a 2-page PDF, telling the model the counted pages', async () => {
+  it('reads a 2-page PDF (the source carries the worst-case page allowance, not our count)', async () => {
     fake.estimate = { legible: true, lines: [] };
     const res = await sendPdf(pdf(2));
     expect(res.status).toBe(200);
-    expect(fake.lastEstimate?.source).toMatchObject({ kind: 'pdf', pages: 2 });
+    expect(fake.lastEstimate?.source).toMatchObject({ kind: 'pdf', pages: PDF_MAX_PAGES });
+  });
+
+  it('refuses a PDF over the byte cap with the friendly PDF_TOO_LONG, before any model call or daily charge', async () => {
+    const before = fake.calls;
+    const big = Buffer.concat([pdf(1), Buffer.alloc(PDF_MAX_BYTES + 1, 32)]);
+    const res = await sendPdf(big);
+    expect(res.status).toBe(422);
+    expect(await code(res)).toBe('PDF_TOO_LONG');
+    expect(fake.calls).toBe(before);
+    expect((await sendPdf(Buffer.concat([pdf(1), Buffer.alloc(100_000, 32)]))).status).toBe(200); // under the cap
+  });
+
+  it('reserves the worst case for any PDF whatever it claims: a comment-hidden page tree cannot lower the reservation', async () => {
+    // Page objects written as "/Type%x\n/Page" (a comment between the tokens) are invisible to a regex count: this file
+    // shows ONE page and claims /Count 1, but a real reader sees three.
+    const hidden = Buffer.from(
+      '%PDF-1.4\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n2 0 obj << /Type /Pages /Count 1 >> endobj\n' +
+        '3 0 obj << /Type /Page /Parent 2 0 R >> endobj\n' +
+        '4 0 obj << /Type%x\n/Page /Parent 2 0 R >> endobj\n5 0 obj << /Type%x\n/Page /Parent 2 0 R >> endobj\n%%EOF',
+    );
+    expect(countPdfPages(hidden)).toBe(1); // our count is fooled ...
+    const hits: number[] = [];
+    const spy = vi.spyOn(limiter, 'hit').mockImplementation(function (
+      this: MemoryRateLimiter,
+      rule,
+      key,
+      weight,
+    ) {
+      if (rule.name === 'garage_ai_vehicle_month') hits.push(weight ?? 1);
+      return Object.getPrototypeOf(limiter).hit.call(this, rule, key, weight) as ReturnType<
+        MemoryRateLimiter['hit']
+      >;
+    });
+    fake.estimate = { legible: true, lines: [] };
+    try {
+      expect((await sendPdf(hidden)).status).toBe(200);
+    } finally {
+      spy.mockRestore();
+    }
+    // ... but the reservation is the worst case: PDF_MAX_PAGES pages of image tokens, independent of that count.
+    expect(hits[0]).toBe(
+      estimateCostMicroPaise({
+        tier: 'fast',
+        chars: 0,
+        imageTokens: IMAGE_TOKENS_ESTIMATE * PDF_MAX_PAGES,
+        maxOutputTokens: GARAGE_AI_TOOL_MAX_TOKENS.estimate,
+      }),
+    );
   });
 
   it('settles a reservation with the actual usage: the unused part is credited back, an overrun charged', async () => {

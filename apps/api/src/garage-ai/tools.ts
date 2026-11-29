@@ -49,6 +49,7 @@ import type { GarageRecords, GarageVehicleFacts } from './records';
 import { SpeechToTextError, STT_MICRO_PAISE_PER_MINUTE, type SpeechToText } from './stt';
 import { measureVoice } from './voice-audio';
 import {
+  PDF_MAX_BYTES,
   PDF_MAX_PAGES,
   clampQty,
   cleanLine,
@@ -226,14 +227,22 @@ export async function checkQuote(
   input: { userId: string; vehicle: GarageVehicleFacts; source: QuoteInput },
 ): Promise<GarageAiQuoteCheckDto> {
   const { userId, vehicle, source } = input;
-  await chargeDailyLimits(deps, 'quote_check', userId);
   const text = source.kind === 'text' ? maskNumbers(source.text) : '';
-  // A PDF is counted on the server, never trusted: more than a few pages, or none we can count, is refused.
-  const pages = source.kind === 'pdf' ? countPdfPages(source.pdf) : 1;
-  if (pages === null) throw new ApiError(422, 'PDF_UNREADABLE', 'We could not read the pages of this PDF');
-  if (pages > PDF_MAX_PAGES)
-    throw new ApiError(422, 'PDF_TOO_LONG', `Send a PDF of at most ${String(PDF_MAX_PAGES)} pages`);
-  const counted: EstimateSource = source.kind === 'pdf' ? { ...source, pages } : source;
+  // A PDF is bounded by BYTES first (the cost never rests on our page count, which a crafted file can fool): over the
+  // small cap is refused with the same friendly words as too many pages. Then the structural refusals and the page
+  // count as one more refusal rule.
+  if (source.kind === 'pdf') {
+    if (source.pdf.length > PDF_MAX_BYTES)
+      throw new ApiError(422, 'PDF_TOO_LONG', `Send a PDF of at most ${String(PDF_MAX_PAGES)} small pages`);
+    const pages = countPdfPages(source.pdf);
+    if (pages === null) throw new ApiError(422, 'PDF_UNREADABLE', 'We could not read the pages of this PDF');
+    if (pages > PDF_MAX_PAGES)
+      throw new ApiError(422, 'PDF_TOO_LONG', `Send a PDF of at most ${String(PDF_MAX_PAGES)} pages`);
+  }
+  await chargeDailyLimits(deps, 'quote_check', userId);
+  // Reserve the worst case the model could read from a file of this size: the most pages we ever send, whatever the
+  // file claims. The real usage settles it afterwards.
+  const counted: EstimateSource = source.kind === 'pdf' ? { ...source, pages: PDF_MAX_PAGES } : source;
   const budget = await reserveVehicleBudget(deps, vehicle.id, estimateCost(counted, text.length));
 
   const minSamples = await globalIntSetting(deps.db, 'garage_ai.quote_min_samples');
