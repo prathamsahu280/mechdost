@@ -16,6 +16,13 @@ const NOT_FOUND = /^(404|not found|पेज नहीं मिला|यह �
 
 const pathOf = (page: Page) => new URL(page.url()).pathname;
 
+/**
+ * Whether the bar is on screen. A full-screen page such as My Garage keeps the site chrome in the document but hides
+ * it, so "in the DOM" is not "there": the bar counts only while it has a visible link.
+ */
+const barShown = async (page: Page, scope: string): Promise<boolean> =>
+  (await page.locator(scope).locator('a[href]:visible').count()) > 0;
+
 export async function navCheck(page: Page, c: AuditCase): Promise<Finding[]> {
   const findings: Finding[] = [];
   const start = page.url();
@@ -76,11 +83,11 @@ export async function navCheck(page: Page, c: AuditCase): Promise<Finding[]> {
         where: item.text,
         detail: `${item.href} shows ${heading === null ? 'no heading' : `"${heading.trim()}"`}`,
       });
-    if (c.nav === 'bar' && (await page.locator(c.scope).count()) > 0) {
+    if (c.nav === 'bar' && (await barShown(page, c.scope))) {
       const after = navFindings(await page.evaluate(readNav, c.scope), pathOf(page));
       for (const f of after) findings.push({ ...f, detail: `after opening ${item.href}: ${f.detail}` });
     }
-    if ((await page.locator(c.scope).count()) === 0 || c.nav === 'links') await page.goto(start);
+    if (!(await barShown(page, c.scope)) || c.nav === 'links') await page.goto(start);
   }
   return findings;
 }

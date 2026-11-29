@@ -45,7 +45,43 @@ type Sheet =
   | null;
 
 /** One place for the page's fallback while data or a sheet loads: no layout jump. */
-const Skeleton = () => <div className="skeleton h-[28rem] rounded-[28px]" aria-hidden="true" />;
+/** After this long without an answer the skeleton gives way to "Still loading… / Try again" (live hang 2026-11-29). */
+export const SLOW_LOAD_MS = 8000;
+
+/**
+ * The loading state: the real layout in grey (a bay-shaped block, the 2x2 vitals, the cards) in the same one centred
+ * column below 1024 px and two columns from 1024 px, so nothing jumps when the garage arrives. Slow loads say so.
+ */
+function Skeleton({ onRetry }: { onRetry: () => void }) {
+  const t = useTranslations('garage');
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setSlow(true);
+    }, SLOW_LOAD_MS);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, []);
+  if (slow)
+    return <GGate title={t('g_slowTitle')} body={null} action={{ onClick: onRetry, label: t('retry') }} />;
+  return (
+    <div className="g-wrap" aria-hidden="true" data-testid="garage-skeleton">
+      <div className="g-col-a">
+        <div className="skeleton h-[400px] rounded-[28px]" />
+        <div className="grid grid-cols-2 gap-3">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="skeleton h-24 rounded-[20px]" />
+          ))}
+        </div>
+      </div>
+      <div className="g-col-b">
+        <div className="skeleton h-48 rounded-[24px]" />
+        <div className="skeleton h-56 rounded-[24px]" />
+      </div>
+    </div>
+  );
+}
 
 /**
  * My Garage (founder 2026-11-29, the night-garage design of 2026-11-28): the full-screen page. Gate (loading,
@@ -66,6 +102,7 @@ export function GaragePage() {
   const [toast, setToast] = useState<string | null>(null);
   const [rolledIn, setRolledIn] = useState<string | null>(null);
   const [paintTick, setPaintTick] = useState(0);
+  const [attempt, setAttempt] = useState(0);
   const [now] = useState(() => new Date());
   const canvas = useRef<HTMLCanvasElement>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -90,6 +127,11 @@ export function GaragePage() {
     if (n.confetti) confetti(canvas.current);
   };
 
+  const retry = () => {
+    setAttempt((n) => n + 1);
+    reload();
+  };
+
   const ready = load.state === 'ready' ? load.garage : null;
   const vehicles = ready?.vehicles ?? [];
   const index = Math.max(
@@ -103,7 +145,7 @@ export function GaragePage() {
   };
 
   let body: ReactNode;
-  if (!hydrated) body = <Skeleton />;
+  if (!hydrated) body = <Skeleton key={attempt} onRetry={retry} />;
   else if (!session)
     body = (
       <GGate
@@ -120,7 +162,7 @@ export function GaragePage() {
     body = (
       <GGate title={t('g_notCustomer')} body={null} action={{ href: `${prefix}/`, label: t('g_home') }} />
     );
-  else if (load.state === 'loading') body = <Skeleton />;
+  else if (load.state === 'loading') body = <Skeleton key={attempt} onRetry={retry} />;
   else if (load.state === 'error')
     body = <GGate title={t('loadError')} body={null} alert action={{ onClick: reload, label: t('retry') }} />;
   else if (!vehicle)
@@ -288,7 +330,7 @@ export function GaragePage() {
       <p role="status" className={toast ? 'g-toast print:hidden' : 'sr-only'}>
         {toast}
       </p>
-      <canvas ref={canvas} className="g-confetti" aria-hidden="true" />
+      <canvas ref={canvas} className="g-confetti" aria-hidden="true" hidden />
     </>
   );
 }

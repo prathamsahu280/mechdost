@@ -322,10 +322,13 @@ const adminPath = (s: string) => (s === 'overview' ? '/admin' : `/admin/${s}`);
 
 const walk: Param = { name: 'walk', values: ['no', 'yes'] };
 const NAV_CHECKS: readonly Check[] = [...BASE_CHECKS, 'nav'];
-/** Header and tab bar routes: the four primary destinations, a page that is not a nav target, and each portal. */
-const PRIMARY_ROUTES = ['/', '/shop', '/workshops', '/garage', '/roadside', '/cart', '/policies/returns'];
+/**
+ * Header and tab bar routes: the primary destinations, a page that is not a nav target, and each portal. `/garage` is
+ * not listed: My Garage is a full-screen place without the site header or tab bar (2026-11-29); the walk still opens it
+ * from the bar and returns (`nav-run.ts`), and its own row is ACC-MYGARAGE.
+ */
+const PRIMARY_ROUTES = ['/', '/shop', '/workshops', '/roadside', '/cart', '/policies/returns'];
 const roleRoute = (r: Row) =>
-  (r.route !== '/garage' || r.auth === 'customer') &&
   (r.route !== '/partner/shop' || r.auth === 'shop') &&
   (r.route !== '/partner/workshop' || r.auth === 'workshop') &&
   (r.route !== '/admin' || r.auth === 'admin');
@@ -485,6 +488,12 @@ const DELIVERY_COMPONENTS: readonly ComponentDef[] = [
     note: 'The panels open from the Applications, Agents, Requests and job-detail tabs (client state of one route): opened by hand in the screenshots and the e2e; the row checks the route frame, boxes and focus at every width and language.',
   },
 ];
+
+/**
+ * The search surface: the modal palette behind the desktop pill (from 1024 px), or the inline panel the phone top-bar
+ * icon opens over the bar (2026-11-27). Only one exists at a time, so one selector list covers every width.
+ */
+const SEARCH_SCOPE = '[role="dialog"][aria-modal="true"], #header-search-panel';
 
 const NAVIGATION: readonly ComponentDef[] = [
   {
@@ -647,7 +656,7 @@ export const COMPONENTS: readonly ComponentDef[] = [
     component:
       'Search palette behind the header search pill (v4): popular searches and categories, close button, Escape, focus trap',
     path: '/',
-    scope: '[role="dialog"][aria-modal="true"]',
+    scope: SEARCH_SCOPE,
     strategy: 'pairwise',
     params: [...env, authOutIn, { name: 'open', values: ['first'] }],
     sweep: 8,
@@ -658,7 +667,7 @@ export const COMPONENTS: readonly ComponentDef[] = [
     component:
       'Search palette with "puncture" typed: the "Roadside help" suggestion on top (spec 22, 2026-11-24), then the usual rows',
     path: '/',
-    scope: '[role="dialog"][aria-modal="true"]',
+    scope: SEARCH_SCOPE,
     strategy: 'pairwise',
     params: [...env, { name: 'open', values: ['first'] }],
     sweep: 8,

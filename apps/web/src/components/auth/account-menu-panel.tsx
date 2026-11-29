@@ -178,8 +178,8 @@ export default function AccountMenuPanel({
             <MenuLink href={`${prefix}/account/refunds`} track="menu_refunds" icon={Undo2} onClose={onClose}>
               {copy.refunds}
             </MenuLink>
-            <MenuLink href={`${prefix}/garage`} track="menu_vehicles" icon={Car} onClose={onClose}>
-              {copy.vehicles}
+            <MenuLink href={`${prefix}/garage`} track="menu_garage" icon={Car} onClose={onClose}>
+              {copy.garage}
             </MenuLink>
             {/* Saved products exist with real sign-in only; in the demo the page is a 404 and its prefetch loops. */}
             {SAVED_AVAILABLE ? (

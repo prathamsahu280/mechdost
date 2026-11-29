@@ -150,6 +150,24 @@ export function roadPositions(odometerKm: number, kms: readonly number[]): (km: 
   return (km) => Math.max(6, Math.min(94, 6 + ((km - lo) / (hi - lo || 1)) * 88));
 }
 
+/**
+ * Lane (row) of every stop on the road so no two stop buttons overlap: stops go left to right and take the first lane
+ * whose last stop ends before this one starts. `spans` are the stops' estimated label widths in percent of the road,
+ * so close stops (3,100 / 3,500 / 4,000 km) drop to further lanes instead of printing over each other.
+ */
+export function roadLanes(positions: readonly number[], spans: readonly number[]): number[] {
+  const gap = 1.5;
+  const ends: number[] = [];
+  return positions.map((pos, i) => {
+    const half = (spans[i] ?? 0) / 2;
+    const left = pos - half;
+    let lane = ends.findIndex((end) => end + gap <= left);
+    if (lane === -1) lane = ends.length;
+    ends[lane] = pos + half;
+    return lane;
+  });
+}
+
 export interface NextUp {
   /** `service` or a part code. */
   subject: string;

@@ -7,7 +7,13 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { createWorkshop, ensureUser, grantRole } from '@mechdost/db/repo';
 import * as s from '@mechdost/db/schema';
 import { loadGaragePartsSeed, seedGarageParts } from '@mechdost/db/garage-parts-seed';
-import { GarageAiConsentDto, GarageDto, GarageListDto, ReminderPrefsDto } from '@mechdost/shared/garage';
+import {
+  GarageAiConsentDto,
+  GarageDto,
+  GarageFullDto,
+  GarageListDto,
+  ReminderPrefsDto,
+} from '@mechdost/shared/garage';
 import { istDateString } from '@mechdost/shared/time';
 import { createGarageRecords } from '../src/garage-ai/db-records';
 import { bearer, buildApp, type ErrorJson } from './helpers';
@@ -82,6 +88,7 @@ describe('sign-in and ownership', () => {
   it('needs a signed-in customer on every route', async () => {
     for (const [method, path] of [
       ['GET', '/me/garage'],
+      ['GET', '/me/garage/full'],
       ['GET', `/me/garage/${vehicleId}`],
       ['POST', `/me/garage/${vehicleId}/papers`],
       ['GET', '/me/garage/reminder-prefs'],
@@ -102,6 +109,41 @@ describe('sign-in and ownership', () => {
     expect(parsed.vehicle.segment).toBe('2w_motorcycle');
     expect(parsed.parts.find((p) => p.code === 'tyre')?.status).toBe('not_checked');
     expect((await call(other, 'GET', `/me/garage/${vehicleId}`)).status).toBe(404);
+  });
+});
+
+describe('the whole garage in one call (GET /me/garage/full)', () => {
+  it("answers every vehicle's full garage, equal to the per-vehicle answers, and only the caller's own", async () => {
+    const mine = await person('05');
+    const stranger = await person('06');
+    const ids: string[] = [];
+    for (const [make, model] of [
+      ['Hero', 'Splendor'],
+      ['Honda', 'Activa'],
+    ] as const) {
+      const created = await call(mine, 'POST', '/me/vehicles', {
+        type: '2W',
+        fuel: 'petrol',
+        make,
+        model,
+        year: 2022,
+        odometerKm: 9000,
+      });
+      expect(created.status).toBe(201);
+      ids.push(created.body.id as string);
+    }
+    const full = await call(mine, 'GET', '/me/garage/full');
+    expect(full.status).toBe(200);
+    const { vehicles } = GarageFullDto.parse(full.body);
+    expect(vehicles.map((g) => g.vehicle.id).sort()).toEqual([...ids].sort());
+    for (const g of vehicles) {
+      const one = await call(mine, 'GET', `/me/garage/${g.vehicle.id}`);
+      expect(GarageDto.parse(one.body)).toEqual(g);
+    }
+    // Another customer sees none of it; a signed-in customer with no vehicle gets an empty list, never 404.
+    const theirs = GarageFullDto.parse((await call(stranger, 'GET', '/me/garage/full')).body);
+    expect(theirs.vehicles).toEqual([]);
+    expect((await call(stranger, 'GET', `/me/garage/${ids[0] ?? ''}`)).status).toBe(404);
   });
 });
 

@@ -1,7 +1,6 @@
 import {
-  GarageDto as GarageAnswer,
+  GarageFullDto as GarageFullAnswer,
   GarageAiConsentDto as AiConsentAnswer,
-  GarageListDto,
   ReminderPrefsDto as PrefsAnswer,
   type ReminderChannel,
   type ReminderPrefsInput,
@@ -35,25 +34,23 @@ const photoLinks = field('largeUrl');
 
 const base = (vehicleId: string) => `/me/garage/${vehicleId}`;
 
-/** The list, then each vehicle's garage and the reminder choices, as the screens' view model. */
+/**
+ * Every vehicle's garage in ONE call (`/me/garage/full`, 2026-11-29) plus the reminder choices and the AI consent, as
+ * the screens' view model. It used to be the list and then one call per vehicle, which on a slow server stacked up.
+ */
 export async function fetchGarage(locale: string): Promise<ApiResult<GarageDto>> {
-  const [list, prefs, consent] = await Promise.all([
-    authed(locale, '/me/garage', GarageListDto),
+  const [full, prefs, consent] = await Promise.all([
+    authed(locale, '/me/garage/full', GarageFullAnswer),
     authed(locale, '/me/garage/reminder-prefs', PrefsAnswer),
     authed(locale, '/me/garage/ai-consent', AiConsentAnswer),
   ]);
-  if (!list.ok) return list;
+  if (!full.ok) return full;
   if (!prefs.ok) return prefs;
   if (!consent.ok) return consent;
-  const each = await Promise.all(
-    list.data.vehicles.map((v) => authed(locale, base(v.vehicle.id), GarageAnswer)),
-  );
   const now = new Date();
-  const vehicles: GarageDto['vehicles'] = [];
-  for (const res of each) {
-    if (!res.ok) return res;
-    vehicles.push(vehicleFromApi(res.data, prefs.data, locale, now));
-  }
+  const vehicles: GarageDto['vehicles'] = full.data.vehicles.map((g) =>
+    vehicleFromApi(g, prefs.data, locale, now),
+  );
   return { ok: true, data: { vehicles, aiEnabled: false, aiConsent: consent.data.granted } };
 }
 

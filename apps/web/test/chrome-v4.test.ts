@@ -52,17 +52,19 @@ describe('the account menu', () => {
   const panel = src('components/auth/account-menu-panel.tsx');
 
   it('contains Sign out, profile, orders, vehicles, saved items, dark mode and language', () => {
-    for (const k of [
-      'copy.signOut',
-      'copy.profile',
-      'copy.orders',
-      'copy.vehicles',
-      'copy.saved',
-      'copy.dark',
-    ])
+    for (const k of ['copy.signOut', 'copy.profile', 'copy.orders', 'copy.garage', 'copy.saved', 'copy.dark'])
       expect(panel).toContain(k);
     expect(panel).toContain('copy.language');
     expect(panel).toContain('copy.portal'); // portal roles keep their portal link
+  });
+
+  it('says "My Garage" and opens the full-screen /garage, never the old vehicles page (founder 2026-11-29)', () => {
+    expect(panel).toMatch(/href=\{`\$\{prefix\}\/garage`\}\s+track="menu_garage"/);
+    expect(panel).not.toContain('/account/vehicles');
+    expect(panel).not.toContain('/account/garage');
+    expect(en.chrome.menuGarage).toBe('My Garage');
+    expect(hi.chrome.menuGarage).toBe('मेरा गैराज');
+    expect('menuVehicles' in en.chrome).toBe(false);
   });
 
   it('follows the WAI-ARIA menu button pattern', () => {
@@ -189,7 +191,7 @@ describe('header, nav and dock structure', () => {
     for (const id of [
       'menu_profile',
       'menu_orders',
-      'menu_vehicles',
+      'menu_garage',
       'menu_saved',
       'menu_portal',
       'menu_dark_mode',

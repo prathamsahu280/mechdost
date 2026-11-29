@@ -553,17 +553,21 @@ export async function getGarage(
   return garage;
 }
 
+/** The user's live vehicles, primary first (an indexed read by user). */
+async function ownVehicleRows(db: Tx, userId: string): Promise<GarageVehicleRow[]> {
+  return db
+    .select(garageVehicleColumns)
+    .from(vehicles)
+    .where(and(eq(vehicles.userId, userId), isNull(vehicles.deletedAt)))
+    .orderBy(desc(vehicles.isPrimary), asc(vehicles.createdAt));
+}
+
 /**
  * All the user's vehicles, each with its score and the most urgent open reminder. Reads every vehicle's records
  * together (a fixed number of queries), not one vehicle after another (bug 2026-11-29: 504 at 10 s).
  */
 export async function listGarage(db: Tx, userId: string, today: string): Promise<GarageSummaryDto[]> {
-  const rows = await db
-    .select(garageVehicleColumns)
-    .from(vehicles)
-    .where(and(eq(vehicles.userId, userId), isNull(vehicles.deletedAt)))
-    .orderBy(desc(vehicles.isPrimary), asc(vehicles.createdAt));
-  const garages = await loadGarages(db, rows, userId, today);
+  const garages = await loadGarages(db, await ownVehicleRows(db, userId), userId, today);
   return garages.map((g) => {
     const open = g.reminders.filter((r) => r.doneAt === null && r.snoozedUntil === null);
     const next = open.find((r) => r.status === 'overdue') ?? open[0] ?? null;
@@ -574,4 +578,13 @@ export async function listGarage(db: Tx, userId: string, today: string): Promise
       reminderCount: open.length,
     };
   });
+}
+
+/**
+ * Every vehicle's full garage (what `getGarage` gives for each) from the same batched read as the list: the garage
+ * screen opens with one call instead of a list plus one call per vehicle (2026-11-29). Queries run one by one on
+ * purpose (live outage: parallel reads exhausted the pool), a fixed number whatever the count of vehicles.
+ */
+export async function listGarageFull(db: Tx, userId: string, today: string): Promise<GarageDto[]> {
+  return loadGarages(db, await ownVehicleRows(db, userId), userId, today);
 }

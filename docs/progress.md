@@ -1866,3 +1866,9 @@ Built per the founder's rulings (spec 01 "My Garage v4", decisions 2026-11-29): 
 
 - Built: table `pincode_areas` (migration **0128**, journal idx 121; 0127 left for another builder, renumber if clash), seed `pnpm db:seed:pincode-areas`, repo `pincode-areas.ts` (`locatePincodeAreas`, `resolvePincodeAt`, `replacePincodeArea`, `listCityPincodeAreas`), API `GET /v1/geo/pincode-at` and `GET/PUT /v1/admin/pincode-areas` (`cities:manage`), web `resolvePincode` fills the exact PIN, Admin → Settings → PIN areas (list + GeoJSON upload). Specs 06, 08, 12, 14, 15, decisions, runbook deploy, CLAUDE.md commands updated.
 - Before deploy: apply 0128, then `pnpm db:seed:pincode-areas` (no polygons = old nearest-PIN choices). Open: Q-PIN-1 (4 PINs without polygon), Q-PIN-2 (mirror terms). Map editing of outlines is later.
+
+## 2026-11-29 (night) - UI state audit repairs, one-call garage, loading state (builder G8, branch worktree-agent-a02a1d350b42d0ffa, NOT merged)
+
+- Audit run 46265487048 (demo, ~85 failing rows): causes and fixes in `.claude/skills/website-testing/references/learnings.md` (WT-G8-1..6): confetti canvas always on (covered), road-ahead stops overlapping (lanes), partner rail under the sticky header, 5-tab dock at 320 px, size-tile struck MRP contrast, odometer aria-label mismatch, spends bars; stale model: `/garage` is not a header/tab-bar route (full-screen), search surface scope covers the phone inline panel, nav walk returns when the bar is hidden, clipped rule judges scroller rails by the rail. Checklist regenerated (6,729 items). API-mode run 46265490484 was still running; its failures are not read yet.
+- Task B: `GET /v1/me/garage/full`; web `fetchGarage` uses it. Founder asks: skeleton matches the layout and gives up after 8 s; account menu says My Garage and opens `/garage`.
+- Not run here: Playwright (no memory). Needs a CI re-run of the demo audit and a look at the api-mode run.
