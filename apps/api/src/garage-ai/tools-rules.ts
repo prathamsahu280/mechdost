@@ -106,17 +106,32 @@ export function upsellNotes(partCode: string | null, g: GarageDto, today: string
 export const PDF_MAX_PAGES = 3;
 
 /**
- * Pages of a PDF from its own structure, counted on the server. Page objects (`/Type /Page`) are counted, and the
- * largest `/Count` of a page tree is a second reading; the higher wins. A PDF whose page objects are packed inside
- * compressed object streams shows neither, and so is `null`: refused as unreadable (fail closed), never guessed.
+ * Pages of a PDF, or `null` = refuse (security review 2026-11-29: a regex count can be fooled, because a PDF reader and
+ * a regex disagree about objects hidden in streams, updates and name escapes). No PDF library is added; instead only a
+ * plain, single-revision PDF is accepted, so the file has one reading:
+ *  - refused: object streams (`/ObjStm`), cross-reference streams (`/XRef`), incremental updates (`/Prev`, more
+ *    than one `%%EOF`), encryption, embedded files, JavaScript / launch actions, and hex-escaped names (`#xx`);
+ *  - the page objects (`/Type /Page`) must be at least one, and agree with the page tree's `/Count` when it has one.
+ * A Word or browser "save as PDF" of a one- or two-page quote fits; anything cleverer is refused with "send a photo".
+ * The model itself is also billed per page it really reads, and the budget is settled with that actual usage.
  */
 export function countPdfPages(pdf: Uint8Array): number | null {
   const text = Buffer.from(pdf).toString('latin1');
+  if (!text.startsWith('%PDF-')) return null;
+  if (
+    /\/(ObjStm|XRef|Prev|Encrypt|EmbeddedFile|JavaScript|JS|Launch|AcroForm|OpenAction)(?![A-Za-z])/.test(
+      text,
+    )
+  )
+    return null;
+  if (/\/[A-Za-z]*#[0-9A-Fa-f]{2}/.test(text)) return null;
+  if ((text.match(/%%EOF/g)?.length ?? 0) !== 1) return null;
   const objects = text.match(/\/Type\s*\/Page(?![A-Za-z])/g)?.length ?? 0;
-  let counted = 0;
-  for (const m of text.matchAll(/\/Count\s+(\d{1,5})/g)) counted = Math.max(counted, Number(m[1]));
-  const pages = Math.max(objects, counted);
-  return pages >= 1 ? pages : null;
+  if (objects < 1) return null;
+  const counts = [...text.matchAll(/\/Count\s+(\d{1,5})(?!\d)/g)].map((m) => Number(m[1]));
+  if (counts.length > 1) return null; // one page tree only
+  if (counts.length === 1 && counts[0] !== objects) return null; // the readings disagree: do not guess
+  return objects;
 }
 
 /** Tolerance around the typical range before a line is called above or below it. */

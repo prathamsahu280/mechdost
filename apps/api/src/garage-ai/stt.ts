@@ -18,10 +18,18 @@ export interface SpeechToText {
   transcribe(input: { audio: Buffer; mime: string; seconds: number }): Promise<SpeechToTextResult>;
 }
 
+/**
+ * Whether a failed transcription may have been billed (security review 2026-11-29): `none` = refused before any
+ * work (no connection, a 4xx), `answered` = the vendor processed the audio and its answer was unusable (the audio is
+ * billed), `unknown` = a 5xx or a timeout (it may have run: the reservation is kept).
+ */
+export type SttBilling = 'none' | 'answered' | 'unknown';
+
 export class SpeechToTextError extends Error {
   constructor(
     readonly reason: 'provider_error' | 'bad_reply',
     readonly upstreamStatus?: number,
+    readonly billing: SttBilling = 'unknown',
   ) {
     super(reason);
     this.name = 'SpeechToTextError';
@@ -40,15 +48,40 @@ async function post(url: string, init: RequestInit): Promise<unknown> {
   let res: Response;
   try {
     res = await fetch(url, { ...init, signal: AbortSignal.timeout(TIMEOUT_MS) });
-  } catch {
-    throw new SpeechToTextError('provider_error');
+  } catch (err) {
+    // A timeout may have run on the vendor's side; a connection that never opened cost nothing.
+    const timedOut = err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError');
+    throw new SpeechToTextError('provider_error', undefined, timedOut ? 'unknown' : 'none');
   }
-  if (!res.ok) throw new SpeechToTextError('provider_error', res.status);
+  if (!res.ok) {
+    const refused = res.status >= 400 && res.status < 500 && res.status !== 408;
+    throw new SpeechToTextError('provider_error', res.status, refused ? 'none' : 'unknown');
+  }
   try {
     return await res.json();
   } catch {
-    throw new SpeechToTextError('bad_reply');
+    throw new SpeechToTextError('bad_reply', undefined, 'answered');
   }
+}
+
+/**
+ * Seconds the vendor says it processed, read from whichever of the usual fields it sent (a `duration`, an
+ * `audio_duration`, `usage.seconds`, or the end of the last timestamp); null when it says nothing. Rounded UP.
+ */
+export function vendorSeconds(json: unknown): number | null {
+  if (typeof json !== 'object' || json === null) return null;
+  const o = json as Record<string, unknown>;
+  const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null);
+  const usage = typeof o.usage === 'object' && o.usage !== null ? (o.usage as Record<string, unknown>) : null;
+  const ts =
+    typeof o.timestamps === 'object' && o.timestamps !== null
+      ? (o.timestamps as Record<string, unknown>)
+      : null;
+  const ends = Array.isArray(ts?.end_time_seconds) ? (ts.end_time_seconds as unknown[]) : [];
+  const lastEnd = ends.length > 0 ? num(ends[ends.length - 1]) : null;
+  const seconds =
+    num(o.duration) ?? num(o.audio_duration) ?? num(usage?.seconds) ?? num(usage?.duration) ?? lastEnd;
+  return seconds === null ? null : Math.ceil(seconds);
 }
 
 function field(json: unknown, key: string): string | null {
@@ -75,8 +108,8 @@ export function createSarvamStt(opts: { apiKey: string; model: string }): Speech
         body: form(audio, mime, { model: opts.model, language_code: 'unknown' }),
       });
       const transcript = field(json, 'transcript');
-      if (transcript === null) throw new SpeechToTextError('bad_reply');
-      return { transcript, language: field(json, 'language_code') };
+      if (transcript === null) throw new SpeechToTextError('bad_reply', undefined, 'answered');
+      return { transcript, language: field(json, 'language_code'), durationSeconds: vendorSeconds(json) };
     },
   };
 }
@@ -92,8 +125,8 @@ export function createOpenAiStt(opts: { apiKey: string; model: string }): Speech
         body: form(audio, mime, { model: opts.model, response_format: 'json' }),
       });
       const transcript = field(json, 'text');
-      if (transcript === null) throw new SpeechToTextError('bad_reply');
-      return { transcript, language: null };
+      if (transcript === null) throw new SpeechToTextError('bad_reply', undefined, 'answered');
+      return { transcript, language: null, durationSeconds: vendorSeconds(json) };
     },
   };
 }

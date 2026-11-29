@@ -21,8 +21,13 @@ export interface VoiceAudio {
 const MIME: Record<VoiceKind, string> = { webm: 'audio/webm', ogg: 'audio/ogg', mp4: 'audio/mp4' };
 const HEAD_BYTES = 64 * 1024;
 const MOOV_MAX = 8 * 1024 * 1024;
-/** No voice codec we accept writes more than this (512 kbit/s); more bytes per second is padding or a bomb. */
-const MAX_BYTES_PER_SECOND = 64_000;
+/**
+ * Most bytes per second a voice note may weigh: 8 KB/s = 64 kbit/s. The recorder asks for 32 kbit/s mono (Opus or
+ * AAC, about 4 KB/s) and containers add a little; 64 kbit/s leaves room for a browser that ignores the request and is
+ * still far below music or padded audio (security review 2026-11-29: the earlier 64 KB/s bound allowed 16x padding).
+ */
+export const MAX_VOICE_BYTES_PER_SECOND = 8_000;
+const MAX_BYTES_PER_SECOND = MAX_VOICE_BYTES_PER_SECOND;
 
 export function sniffVoice(b: Uint8Array): VoiceKind | null {
   if (b.length >= 4 && b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf && b[3] === 0xa3) return 'webm';
