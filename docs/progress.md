@@ -1540,6 +1540,22 @@ Done: launcher hides on phones while a field is focused and on `data-launcher-av
   Bench kit motion and light lift, Saved, YouTube embeds) and the partner portals with data — first thing for the next
   session with the founder's OK for a short bypass window.
 
+## HANDOVER 2026-11-29 ~06:05 IST (lead) — read this first next session
+
+**My Garage v3 LIVE** (deploy 0ff47fc1, smoke OK: /account/garage en + hi 200, /account/vehicles → 308, garage API 401
+signed out, 0 errors). Built overnight by 5 builders (A data/API, B UI, C AI, D workshop inspection, E integration),
+design `docs/superpowers/specs/2026-11-29-my-garage-design.md`, decision 2026-11-29. Migration 0123 applied;
+`pnpm db:seed:garage-parts` ran (64 rows). Security review fixes in: odometer lock-out/stair-step guards, AI masking
+(registrations, PAN, long numbers), prompt-injection fencing, per-user AI caps.
+**AI is OFF** (`GARAGE_AI_ENABLED` unset) until Q-GARAGE-AI-1 (provider data terms) is answered; Ask tab says
+"Coming soon". Reminder sweep sends in-app + push only (email/WhatsApp templates owed, Q-GAR-2).
+**Owed next:** real signed-in browser pass of the garage (papers with photo, part checks, service log, reminders,
+print) and the workshop "Record inspection" panel; admin screens for the parts catalogue, paper lead days, flags and
+odometer review (repo functions exist); "replace at" limit + "odometer updated" line not sent by the API; owner delete
+of a service log in the UI; AI consent store; per-model interval overrides; Q-GAR-1..5, Q-GARAGE-AI-1.
+Also live tonight: password change keeps other devices (opt-out), rider application reference, device list, sign out
+of all devices, PIN choices, 34 QA fixes (see the 03:45 handover below).
+
 ## HANDOVER 2026-11-29 ~03:45 IST (lead) — read this first next session
 
 **Live on mechdost.com** (deploy 76e28929, then 9f249a08 if its CI/deploy passed — check `gh run list --branch main`):
