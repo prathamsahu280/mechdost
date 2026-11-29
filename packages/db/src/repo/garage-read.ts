@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, inArray, isNull } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNull, sql } from 'drizzle-orm';
 import {
   CORE_PAPER_KINDS,
   COMMERCIAL_PAPER_KINDS,
@@ -218,7 +218,13 @@ export async function latestChecks(tx: Tx, vehicleId: string): Promise<Map<strin
     })
     .from(vehiclePartChecks)
     .leftJoin(workshops, eq(workshops.id, vehiclePartChecks.workshopId))
-    .where(eq(vehiclePartChecks.vehicleId, vehicleId))
+    .where(
+      and(
+        eq(vehiclePartChecks.vehicleId, vehicleId),
+        // A check staff voided (admin My Garage, 2026-11-29) never counts or shows.
+        sql`not exists (select 1 from vehicle_part_check_reviews r where r.part_check_id = ${vehiclePartChecks.id})`,
+      ),
+    )
     .orderBy(
       vehiclePartChecks.partCode,
       desc(vehiclePartChecks.checkedOn),

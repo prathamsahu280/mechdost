@@ -295,6 +295,29 @@ export const NOTICE_CATALOGUE = {
     text: ['vehicle'],
     link: garage,
   }),
+  // Staff decisions on an owner's flag (admin My Garage, 2026-11-29): the owner hears the outcome, the workshop hears
+  // when one of its entries was voided. Names only the vehicle make and model, never a plate, reading or reason text.
+  'garage.flag_kept': def({
+    category: T,
+    entity: 'account',
+    audience: 'customer',
+    text: ['vehicle'],
+    link: garage,
+  }),
+  'garage.flag_voided': def({
+    category: T,
+    entity: 'account',
+    audience: 'customer',
+    text: ['vehicle'],
+    link: garage,
+  }),
+  'garage.entry_voided': def({
+    category: T,
+    entity: 'shop',
+    audience: 'partner',
+    text: ['vehicle'],
+    link: at('/partner/workshop'),
+  }),
   'ticket.received': def({
     category: T,
     entity: 'ticket',

@@ -41,6 +41,8 @@ export const ALL_ADMIN_SECTIONS = [
   // Delivery agents (spec 24, 2026-11-26): jobs queue, applications, agents, shop requests, settings; demo and API.
   'delivery',
   'quotes',
+  // My Garage (2026-11-29): owner flags and suspect odometer readings, the parts catalogue, paper reminder days.
+  'garage',
   'applications',
   'partners',
   // Product texts, fit, packs and customer prices per city/PIN (plan 2026-11-13 admin catalogue, Task 5).
@@ -115,4 +117,7 @@ export const ACCOUNT_SECTIONS = shown(ALL_ACCOUNT_SECTIONS, ['refunds']).filter(
   (s) => (s !== 'notifications' && s !== 'privacy') || AUTH_MODE === 'firebase',
 );
 /** Admin sections shown in this build (navigation, routes). */
-export const ADMIN_SECTIONS = shown(ALL_ADMIN_SECTIONS);
+// (The account's My Garage shows in the demo; the admin one reads the API, so it needs real sign-in.)
+export const ADMIN_SECTIONS = shown(ALL_ADMIN_SECTIONS).filter(
+  (s) => s !== 'garage' || AUTH_MODE === 'firebase',
+);
