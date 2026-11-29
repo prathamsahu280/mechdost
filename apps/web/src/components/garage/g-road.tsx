@@ -155,7 +155,8 @@ export function GRoad({ vehicle, onStop }: { vehicle: GarageVehicleDto; onStop: 
               }}
             >
               <i />
-              <span className="l">{labels[gi]}</span>
+              <span className="l">{labels[gi]}</span>{' '}
+              {/* The space keeps the visible text "label km" equal to the name's start (axe label-content-name-mismatch). */}
               <span className="km tabular-nums">{fmt(g.km)}</span>
             </button>
           ))}

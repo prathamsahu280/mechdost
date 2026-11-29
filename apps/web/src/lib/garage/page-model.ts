@@ -85,6 +85,27 @@ export function paintFor(vehicleId: string): readonly [string, string] {
   return PAINTS[index] ?? PAINTS[0] ?? ['#ff8a3d', '#9c3b0e'];
 }
 
+const BAY_KEY = 'md-garage-bay-v1';
+
+/** The bay last opened on this device (simulation I14, 2026-11-29): a convenience only, never shared or required. */
+export function rememberBay(vehicleId: string): void {
+  try {
+    globalThis.localStorage.setItem(BAY_KEY, vehicleId);
+  } catch {
+    // Private mode or full storage: the garage simply opens on the first bay.
+  }
+}
+
+/** The remembered bay while that vehicle is still in the garage; null otherwise. */
+export function rememberedBay(vehicleIds: readonly string[]): string | null {
+  try {
+    const id = globalThis.localStorage.getItem(BAY_KEY);
+    return id !== null && vehicleIds.includes(id) ? id : null;
+  } catch {
+    return null;
+  }
+}
+
 export function savePaint(vehicleId: string, index: number): void {
   try {
     globalThis.localStorage.setItem(PAINT_KEY, JSON.stringify({ ...readPaints(), [vehicleId]: index }));

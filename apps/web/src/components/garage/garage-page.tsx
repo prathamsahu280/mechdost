@@ -9,7 +9,7 @@ import { useHydrated } from '@/demo/store';
 import { track } from '@/lib/analytics';
 import { DATA_MODE } from '@/lib/data-mode';
 import { confetti } from '@/lib/garage/confetti';
-import { MAX_BAYS, paperOfKind, type RoadGroup } from '@/lib/garage/page-model';
+import { MAX_BAYS, paperOfKind, rememberBay, rememberedBay, type RoadGroup } from '@/lib/garage/page-model';
 import type { GarageVehicleDto, PaperDto } from '@/lib/garage/types';
 import { useGarage } from '@/lib/garage/use-garage';
 import { loginHref } from '@/lib/record-links';
@@ -179,6 +179,19 @@ export function GaragePage() {
     vehicles.findIndex((v) => v.id === selectedId),
   );
   const vehicle: GarageVehicleDto | undefined = vehicles[index];
+  const vehicleId = vehicle?.id ?? null;
+  // Open the bay last used on this device (I14), unless the link names one; after hydration, so the first paint matches.
+  const restored = useRef(false);
+  useEffect(() => {
+    if (restored.current || vehicles.length === 0) return;
+    restored.current = true;
+    if (selectedId !== null) return;
+    const id = rememberedBay(vehicles.map((x) => x.id));
+    if (id !== null) setSelectedId(id);
+  }, [vehicles, selectedId]);
+  useEffect(() => {
+    if (restored.current && vehicleId !== null) rememberBay(vehicleId);
+  }, [vehicleId]);
   const atLimit = vehicles.length >= MAX_BAYS;
   const openAdd = () => {
     if (!atLimit) setSheet({ k: 'add' });

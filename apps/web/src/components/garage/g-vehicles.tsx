@@ -55,7 +55,7 @@ export function VehiclesSheet({
               <button
                 type="button"
                 className="g-vrow-main g-press"
-                aria-label={t('g_vehOpen', { name })}
+                // Named by what it shows (name, year · fuel · km, plate): an aria-label left that out (axe 2.5.3).
                 data-track="garage_vehicles_open"
                 onClick={() => {
                   onOpen(v);

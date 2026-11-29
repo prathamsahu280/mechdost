@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   jobGroup,
   nextUp,
@@ -366,5 +366,40 @@ describe('kmText', () => {
     expect(kmText(12_450, 'en')).toBe('12,450 km');
     expect(kmText(1_25_000, 'en')).toBe('1,25,000 km');
     expect(kmText(12_450, 'hi')).toBe('12,450 किमी');
+  });
+});
+
+describe('last bay on this device (I14, 2026-11-29)', () => {
+  it('remembers the bay and gives it back only while that vehicle is still in the garage', async () => {
+    const store = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        store.set(k, v);
+      },
+    });
+    const { rememberBay, rememberedBay } = await import('../src/lib/garage/page-model');
+    expect(rememberedBay(['a', 'b'])).toBeNull();
+    rememberBay('b');
+    expect(rememberedBay(['a', 'b'])).toBe('b');
+    expect(rememberedBay(['a'])).toBeNull();
+    vi.unstubAllGlobals();
+  });
+
+  it('a storage that throws (private mode) is ignored', async () => {
+    vi.stubGlobal('localStorage', {
+      getItem: () => {
+        throw new Error('denied');
+      },
+      setItem: () => {
+        throw new Error('denied');
+      },
+    });
+    const { rememberBay, rememberedBay } = await import('../src/lib/garage/page-model');
+    expect(() => {
+      rememberBay('a');
+    }).not.toThrow();
+    expect(rememberedBay(['a'])).toBeNull();
+    vi.unstubAllGlobals();
   });
 });

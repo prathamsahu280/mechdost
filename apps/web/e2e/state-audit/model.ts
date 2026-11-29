@@ -1343,6 +1343,25 @@ export const COMPONENTS: readonly ComponentDef[] = [
     sweep: 12,
     core: coreAt([390], (r) => r.data === 'limit' || r.data === 'long'),
   },
+  // My Garage → "My vehicles" sheet (rebuilt 2026-11-29, simulation B2): full-width rows with the vehicle art, name on
+  // one line, year · fuel · km, plate chip, Edit and Remove, at one / the limit of 10 / long Hindi text.
+  {
+    code: 'ACC-MYGARAGE-VEHICLES',
+    page: 'My Garage (/garage)',
+    component:
+      'My vehicles sheet: rows with art, name, year · fuel · km, plate chip, Edit and Remove; one, the limit, long Hindi text',
+    path: '/garage',
+    scope: '.g-sheet[aria-labelledby="g-vehicles-t"]',
+    strategy: 'pairwise',
+    params: [
+      ...env,
+      { name: 'auth', values: ['customer'] },
+      { name: 'data', values: ['one', 'limit', 'long'] },
+      { name: 'open', values: ['first'] },
+    ],
+    sweep: 10,
+    // Full audit only: the per-push subset is at its cap, and ACC-MYGARAGE already covers /garage at 390 px.
+  },
 
   // ───────────────────────────── Workshops ─────────────────────────────
   {

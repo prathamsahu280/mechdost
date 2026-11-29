@@ -653,6 +653,9 @@
   scroll-snap-type: x mandatory;
   padding-bottom: 4px;
   scrollbar-width: none;
+  /* A grid item keeps its content width unless told otherwise: without this the strip widened the page at 320 px
+     (local state audit 2026-11-30, page scrolled sideways by 23 px). */
+  min-width: 0;
 }
 .g-shelf::-webkit-scrollbar {
   display: none;
@@ -1097,6 +1100,104 @@ dialog.g-sheet::backdrop {
   }
 }
 
+/* Motion polish (founder 2026-11-29: "cooler designs and animations"), in the demo's night-garage language. Transform
+   and opacity only, once per event, all switched off by the reduced-motion block below. */
+
+/* The work light strikes when a bay opens: a quick tube-light flicker, then steady. Keyed per vehicle, so it replays
+   on a bay switch. */
+.g-lamp[data-strike],
+.g-cone[data-strike] {
+  animation: g-strike 0.75s steps(1, end) both;
+}
+@keyframes g-strike {
+  0% {
+    opacity: 0.15;
+  }
+  18% {
+    opacity: 1;
+  }
+  30% {
+    opacity: 0.35;
+  }
+  44% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+/* Switching bays: the vehicle glides in from the side you moved towards (the new-vehicle roll-in stays as it is). */
+.g-veh[data-dir='next'] {
+  animation: g-glide-next 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.g-veh[data-dir='prev'] {
+  animation: g-glide-prev 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes g-glide-next {
+  from {
+    opacity: 0;
+    transform: translateX(-20%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%);
+  }
+}
+@keyframes g-glide-prev {
+  from {
+    opacity: 0;
+    transform: translateX(-80%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%);
+  }
+}
+.g-bayno[data-dir] {
+  animation: g-fade-up 0.45s ease-out;
+}
+
+/* The garage arrives: the right-hand cards rise in one short sequence on the first paint only (they mount once). */
+.g-col-b > * {
+  animation: g-fade-up 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.g-col-b > :nth-child(2) {
+  animation-delay: 60ms;
+}
+.g-col-b > :nth-child(3) {
+  animation-delay: 120ms;
+}
+.g-col-b > :nth-child(4) {
+  animation-delay: 180ms;
+}
+.g-col-b > :nth-child(n + 5) {
+  animation-delay: 240ms;
+}
+@keyframes g-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* A ticked choice (parts done, add-flow options) answers with a small press-and-settle. */
+.g-opt[aria-pressed='true'] {
+  animation: g-tick 0.22s ease-out;
+}
+@keyframes g-tick {
+  from {
+    transform: scale(0.94);
+  }
+  to {
+    transform: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .garage-root *,
   .garage-root *::before,
@@ -1198,12 +1299,24 @@ dialog.g-sheet::backdrop {
   background: #0a101c;
   padding: 4px 6px 0;
 }
+/* The whole name, wrapping on words (never "…", never letter by letter: local audit 2026-11-30 cut "Honda Activa 1"
+   at 320 px; the simulation's B2 wrapped "Pleas/ure"). A single over-long word may still break. */
 .g-vrow-name {
   display: block;
   font: 800 16px/1.2 var(--font-heading);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: break-word;
+}
+/* Narrow phones: Edit and Remove move under the row and the picture shrinks, so the name gets the width. */
+@media (max-width: 400px) {
+  .g-vrow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .g-vrow-acts {
+    justify-content: flex-end;
+  }
+  .g-vrow-art {
+    width: 64px;
+  }
 }
 .g-vrow-sub {
   display: block;
