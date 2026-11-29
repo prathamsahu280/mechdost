@@ -3382,4 +3382,4 @@ All AI stays OFF (`GARAGE_AI_ENABLED` and every `garage_ai.*_enabled` switch def
 
 ## 2026-11-29 — Signed-out account page: one sign-in card, no device lists (founder: "this looks very ugly pls fix")
 
-A signed-out `/account` (any section) shows one centred sign-in card only. Dropped: the "Welcome back." intro for signed-out visitors, the "On this device" orders/services/quotes lists (orders need a sign-in anyway) and the sticky "You were signed out on this device" banner: that note now shows only within 5 minutes of a real session end in the same tab. Spec 01 updated.
+A signed-out `/account` (any section) shows one centred sign-in card only. Dropped: the "Welcome back." intro for signed-out visitors, empty, loading or failed "On this device" lists (amended the same evening after CI demo flows failed: lists with at least one row still show under the card, so a guest finds the order or quote placed on this device) and the sticky "You were signed out on this device" banner: that note now shows only within 5 minutes of a real session end in the same tab. Spec 01 updated.

@@ -1684,6 +1684,7 @@
     "nav_privacy": "Privacy",
     "signedOutTitle": "Sign in to see your account",
     "signedOutBody": "Your orders, service requests, saved addresses and support chats live here. Sign in with your mobile number or email and your password.",
+    "deviceActivity": "On this device",
     "signIn": "Sign in",
     "partnerTitle": "You are signed in as {role}",
     "partnerBody": "Your tools are in your portal.",

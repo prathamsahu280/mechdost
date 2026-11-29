@@ -144,42 +144,46 @@ export function AccountFrame({ intro, children }: { intro: ReactNode; children: 
 
   if (!session) {
     // One calm centred card (live bug 2026-11-29, founder: the signed-out page said "Welcome back.", showed a
-    // "signed out on this device" banner and empty "On this device" lists). No intro, no device lists: one action.
+    // "signed out on this device" banner and empty "On this device" lists). No intro; one action. What was done on
+    // this device (a guest order, a quote) still shows under it, but only the lists that have something in them.
     return (
-      <section
-        aria-labelledby="account-signed-out"
-        className={`${card} mx-auto grid max-w-md justify-items-center gap-3 py-10 text-center`}
-      >
-        <SessionEndedNotice />
-        <span className="grid size-12 place-items-center rounded-full bg-pill text-ink" aria-hidden="true">
-          <UserRound className="size-6" />
-        </span>
-        <h1 id="account-signed-out" className="font-heading text-2xl font-extrabold text-ink">
-          {t('signedOutTitle')}
-        </h1>
-        {blocked ? (
-          <p role="alert" className="text-sm font-bold text-warning">
-            {auth('blocked')}
-          </p>
-        ) : (
-          <p className="text-sm text-muted tab:text-base">{t('signedOutBody')}</p>
-        )}
-        <Link
-          href={loginHref(
-            prefix,
-            // The page is hydrated here: keep the query (a ticket link from an email) on the way back.
-            `${prefix}/account${section === 'overview' ? '' : `/${section}`}${window.location.search}`,
-          )}
-          className={`${primary} mt-2 w-full max-w-xs`}
+      <div className="space-y-8">
+        <section
+          aria-labelledby="account-signed-out"
+          className={`${card} mx-auto grid max-w-md justify-items-center gap-3 py-10 text-center`}
         >
-          {t('signIn')}
-        </Link>
-        {section === 'support' ? (
-          <Link href={`${prefix}/support/guest`} className="text-sm font-bold text-ink underline">
-            {t('guestSupportLink')}
+          <SessionEndedNotice />
+          <span className="grid size-12 place-items-center rounded-full bg-pill text-ink" aria-hidden="true">
+            <UserRound className="size-6" />
+          </span>
+          <h1 id="account-signed-out" className="font-heading text-2xl font-extrabold text-ink">
+            {t('signedOutTitle')}
+          </h1>
+          {blocked ? (
+            <p role="alert" className="text-sm font-bold text-warning">
+              {auth('blocked')}
+            </p>
+          ) : (
+            <p className="text-sm text-muted tab:text-base">{t('signedOutBody')}</p>
+          )}
+          <Link
+            href={loginHref(
+              prefix,
+              // The page is hydrated here: keep the query (a ticket link from an email) on the way back.
+              `${prefix}/account${section === 'overview' ? '' : `/${section}`}${window.location.search}`,
+            )}
+            className={`${primary} mt-2 w-full max-w-xs`}
+          >
+            {t('signIn')}
           </Link>
-        ) : null}
-      </section>
+          {section === 'support' ? (
+            <Link href={`${prefix}/support/guest`} className="text-sm font-bold text-ink underline">
+              {t('guestSupportLink')}
+            </Link>
+          ) : null}
+        </section>
+        <DeviceActivity />
+      </div>
     );
   }
 
@@ -554,6 +558,31 @@ function ListSection({
       ) : (
         <ul className="mt-3 space-y-2">{children}</ul>
       )}
+    </section>
+  );
+}
+
+/**
+ * Orders, service requests and quotes made on this device while signed out. Renders only the lists that loaded with at
+ * least one row, and nothing at all otherwise: no loading or error boxes on the signed-out page (live bug 2026-11-29).
+ */
+function DeviceActivity() {
+  const t = useTranslations('account');
+  const has = (r: { rows: readonly unknown[]; status: string }) => r.status === 'ready' && r.rows.length > 0;
+  const orders = has(useOrderRows());
+  const services = has(useServiceRows());
+  const quotes = has(useQuoteRows());
+  if (!orders && !services && !quotes) return null;
+  return (
+    <section aria-labelledby="device-activity">
+      <h2 id="device-activity" className="font-heading text-xl font-extrabold text-ink">
+        {t('deviceActivity')}
+      </h2>
+      <div className="mt-4 grid gap-6 nav:grid-cols-3">
+        {orders ? <OrdersList limit={3} /> : null}
+        {services ? <ServicesList limit={3} /> : null}
+        {quotes ? <QuotesList limit={3} /> : null}
+      </div>
     </section>
   );
 }
