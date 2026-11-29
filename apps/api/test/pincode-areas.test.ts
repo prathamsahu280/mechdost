@@ -11,16 +11,16 @@ import { ensureUser, grantRole } from '@mechdost/db/repo';
 import { upsertPincodeAreas, type PincodeAreaFile } from '@mechdost/db/pincode-areas-seed';
 import * as s from '@mechdost/db/schema';
 import { bearer, buildApp, type ErrorJson } from './helpers';
-
-const read = <T>(rel: string) =>
+const read = (rel: string): unknown =>
   JSON.parse(
     readFileSync(fileURLToPath(new URL(`../../../packages/db/seed/${rel}`, import.meta.url)), 'utf8'),
-  ) as T;
-const areas = read<PincodeAreaFile>('raipur-pincode-areas.geojson');
-const pins = read<{
-  pincodes: { pincode: string; areaEn: string; areaHi: string; lat: number; lng: number }[];
-}>('raipur-pincodes.json').pincodes;
-
+  );
+const areas = read('raipur-pincode-areas.geojson') as PincodeAreaFile;
+const pins = (
+  read('raipur-pincodes.json') as {
+    pincodes: { pincode: string; areaEn: string; areaHi: string; lat: number; lng: number }[];
+  }
+).pincodes;
 let ctx: Awaited<ReturnType<typeof buildApp>>;
 
 interface At {

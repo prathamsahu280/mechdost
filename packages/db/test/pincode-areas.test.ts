@@ -12,12 +12,14 @@ import { upsertPincodeAreas, type PincodeAreaFile } from '../src/pincode-areas-s
 import * as s from '../src/schema';
 import { createTestDb, type TestDb } from '../src/testing';
 
-const read = <T>(rel: string) =>
-  JSON.parse(readFileSync(fileURLToPath(new URL(rel, import.meta.url)), 'utf8')) as T;
-const areas = read<PincodeAreaFile>('../seed/raipur-pincode-areas.geojson');
-const pins = read<{
-  pincodes: { pincode: string; areaEn: string; areaHi: string; lat: number; lng: number }[];
-}>('../seed/raipur-pincodes.json').pincodes;
+const read = (rel: string): unknown =>
+  JSON.parse(readFileSync(fileURLToPath(new URL(rel, import.meta.url)), 'utf8'));
+const areas = read('../seed/raipur-pincode-areas.geojson') as PincodeAreaFile;
+const pins = (
+  read('../seed/raipur-pincodes.json') as {
+    pincodes: { pincode: string; areaEn: string; areaHi: string; lat: number; lng: number }[];
+  }
+).pincodes;
 
 let db: TestDb;
 let client: Awaited<ReturnType<typeof createTestDb>>['client'];

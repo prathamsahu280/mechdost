@@ -31,7 +31,7 @@ if (problems.length > 0) {
   process.exit(1);
 }
 const pins = new Set(data.features.map((f) => String(f.properties.pincode)));
-console.log(`${String(data.features.length)} features, ${String(pins.size)} PIN codes in the file`);
+console.warn(`${String(data.features.length)} features, ${String(pins.size)} PIN codes in the file`);
 if (process.argv.includes('--dry-run')) process.exit(0);
 
 const url = process.env.DATABASE_URL;
@@ -42,7 +42,7 @@ if (!url || url.includes('<')) {
 const { db, sql } = createDb(url, { max: 1 });
 try {
   const r = await upsertPincodeAreas(db, data, { update: process.argv.includes('--update') });
-  console.log(
+  console.warn(
     `PIN areas: ${String(r.inserted)} added, ${String(r.refreshed)} refreshed, ${String(r.unchanged)} unchanged, ` +
       `${String(r.keptAdmin)} kept as staff set them`,
   );

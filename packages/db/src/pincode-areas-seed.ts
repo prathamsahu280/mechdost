@@ -20,7 +20,7 @@ export interface PincodeAreaFeature {
 }
 
 export interface PincodeAreaFile {
-  type: 'FeatureCollection';
+  type: string;
   features: PincodeAreaFeature[];
 }
 
