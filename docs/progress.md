@@ -1,5 +1,16 @@
 # Progress ledger — read this first after any context compaction
 
+## 2026-11-30 night — My Garage live simulation round 2 (report `docs/qa/2026-11-30-my-garage-simulation-r2.md`)
+
+All 11 round-1 bugs checked live pass (B11, B12 covered by unit tests only). Fixed in this round: R2-1 a km typed when
+adding or raising it on edit is now an owner odometer reading (Set-up "Km this month", km pace); R2-2 "Reminder set"
+only when a channel is on, otherwise "Date saved. Switch on a reminder channel…"; R2-3 health explainer matches the
+bar ("two services on record are needed"). **Queued (garage polish helper's files):** R2-4 date wheel lists day 31 for
+30-day months (saves the 30th silently): grey out days past the month end; R2-5 Papers tab "Add this paper" uses a
+native date field while the vitals use the wheel: one picker; R2-6 ~90 px blank under "Show the parts"; R2-7 confirm
+copy "Keep / Remove" vs "Yes, remove / Keep it"; R2-8 variant missing in My vehicles rows. Speed numbers in the report
+are CPU-contended (100% on this PC); server p50 71 ms for `/v1/me/garage/full`.
+
 ## 2026-11-30 — API-mode UI state audit round 2 (Mechanic Network pages render for the first time)
 
 Run 46285125765 (commit b41f817a) failed on the network pages the cookie-first guard opened up. Fixed:

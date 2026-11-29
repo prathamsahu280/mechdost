@@ -237,6 +237,10 @@ export async function prepare(page: Page, c: AuditCase): Promise<string[]> {
         await page.getByRole('combobox').fill(c.locale === 'hi' ? 'पंक्चर' : 'puncture');
         await page.getByRole('option').first().waitFor({ state: 'visible' });
       }
+    } else if (c.code === 'ACC-MYGARAGE-VEHICLES') {
+      // The sheet is a lazy chunk behind "Manage vehicles": wait for it, never measure the gap before it mounts.
+      await page.locator('[data-track="garage_manage_open"]').click();
+      await page.locator(c.scope).waitFor({ state: 'visible' });
     } else if (c.code === 'CHR-ASSIST') {
       await page.locator('.assistant-launcher').click();
       // The panel is a lazy chunk: wait for it, so the audit never measures the gap between click and mount.

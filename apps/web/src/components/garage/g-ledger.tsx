@@ -61,6 +61,9 @@ export function GSpends({ vehicle, now }: { vehicle: GarageVehicleDto; now: Date
                 key={m}
                 type="button"
                 data-track="garage_spend_month"
+                // Holds the absolute sr-only name inside the bar: without it the hidden text escaped the
+                // scrolling strip and the page scrolled sideways at 320 px (local audit 2026-11-30).
+                className="relative"
                 aria-pressed={month === m && a > 0}
                 onClick={() => {
                   setMonth(month === m ? null : m);
