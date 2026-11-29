@@ -9553,6 +9553,7 @@
     "excluded": "{count, plural, one {# item had no printed MRP and is not counted.} other {# items had no printed MRP and are not counted.}}",
     "estimateNote": "Estimate. The final figure is set after delivery.",
     "cartNote": "Estimate, final after delivery.",
+    "cartSplit": "{mrp} below the printed MRP + {delivery} free delivery.",
     "refunded": "A refund on this order reduced the saving.",
     "orders": "{count, plural, one {# delivered order} other {# delivered orders}}",
     "empty": "Savings show here when an order is delivered.",

@@ -52,6 +52,8 @@ export default async function CartPage({ params }: { params: Promise<{ locale: L
   const savings = {
     label: savingsLineText('savings.cart', published['savings.cart'], ts('cart'), ''),
     note: ts('cartNote'),
+    // Placeholders filled in the browser with the quote's parts (simulation B12).
+    split: ts('cartSplit', { mrp: '{mrp}', delivery: '{delivery}' }),
   };
   return (
     <Container className="py-10 tab:py-14">

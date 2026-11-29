@@ -22,6 +22,7 @@ import { CATEGORY_EMOJI, UI_EMOJI } from '@/lib/emoji';
 import { formatPrice } from '@/lib/format';
 import { track } from '@/lib/analytics';
 import { savingsBand } from '@mechdost/shared/savings-band';
+import { savingsSplitText } from '@/lib/savings-split';
 import { ProductVisualClient } from './product-visual-client';
 import { productNameFor } from '@/demo/i18n/localize';
 
@@ -32,7 +33,7 @@ export function CartView({
   savings = null,
 }: {
   /** "Your savings" estimate label and note, resolved on the server (admin wording); null = not shown. */
-  savings?: { label: string; note: string } | null;
+  savings?: { label: string; note: string; split: string } | null;
 } = {}) {
   const t = useTranslations('cart');
   const c = useTranslations('catalogue');
@@ -225,7 +226,13 @@ export function CartView({
             </div>
           ) : null}
         </dl>
-        {savings && saving > 0 ? <p className="mt-1.5 text-xs text-muted">{savings.note}</p> : null}
+        {savings && saving > 0 ? (
+          <p className="mt-1.5 text-xs text-muted">
+            {[savingsSplitText(savings.split, pricing.savings, formatPrice), savings.note]
+              .filter(Boolean)
+              .join(' ')}
+          </p>
+        ) : null}
         {deliveryPaise > 0 ? <p className="mt-3 text-xs text-muted">{t('freeDeliveryHint')}</p> : null}
         {seller ? (
           // Shop accounts never buy (user 2026-11-22): the note instead of checkout; "Continue shopping" stays below.
