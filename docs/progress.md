@@ -16,6 +16,20 @@
 - Built (spec 08 "My Garage", spec 12, 13, 14, decision 2026-11-29): migration **0124_garage_admin_review** (`vehicle_part_check_reviews`, `vehicle_record_flags.resolution|resolution_reason`; journal idx 119, snapshot 0124 -- apply BEFORE deploying; renumber if another branch took 0124), permissions `garage:manage` / `garage:review` (run `pnpm db:seed` to sync RBAC), repo `garage-admin.ts`, routes `/v1/admin/garage/*`, admin section `garage` (four tabs: flags, odometer, parts catalogue, paper reminders), notices `garage.flag_kept|flag_voided|entry_voided` (en + hi), events `admin_garage_*`, state-audit row `API-ADM-GARAGE` + checklist regenerated.
 - For the lead at merge: one line added to `garage-read.ts` (`latestChecks` skips a voided check; plus the `sql` import) and `garage/index.ts` exports `./admin`; other builders' edits to those files merge by hand if they conflict. Playwright state-audit, hindi-coverage and a real-browser pass are owed (no browser run here).
 
+## 2026-11-29 13:30–14:15 IST (lead) — founder audit, corrections in progress
+
+- **Live bugs found by the founder:** Profile crashed for customers (device list read `gstStates` not shipped) — FIXED
+  282dff28 (test `devices-card-messages.test.ts`); "sign in again" right after signing in + garage list 504s (10 s) →
+  builder G3; mobile bugs → G3.
+- **Blunder:** My Garage v3 ignored "go with our design" (demo HTML) and 5 of 9 AI features were postponed without asking.
+  Founder rule saved (memory ask-when-in-doubt, advisor checklist L351). Answers 13:45 (decisions): own full-screen page,
+  demo look light + dark, voice job card built but off, PIN boundary lookup now.
+- **Builders running:** G1 garage page rebuild from the demo; G2 the 5 AI features + AI UI; G3 auth errors/504/mobile;
+  G4 PIN boundaries; G5 Mechanic Network items parked without asking (B9, G14, G15, B12 picker, LEAD-8, polish).
+- **Audit (read-only) results:** see this entry's sources; also stale docs fixed (WhatsApp runbook, video message text,
+  decisions tense). QA bypass ON until 09:46 UTC for signed-in checks (founder OK 13:20).
+- **Migrations on production:** 0116–0126 applied (0124 renumbered to 0126 before applying; 0125 overrides + AI consent).
+
 ## 2026-11-29 — My Garage v3 integration (builder E, branch `worktree-agent-ab374d17514f725ef`, NOT merged)
 
 - Done: web view model fed by the shared Zod schemas (`lib/garage/from-api.ts`, `api.ts`), A's routes called (mapping in spec 01 "My Garage integration"), `?vehicle=` selects the vehicle, labels for every catalogue code / paper kind / fact (en + hi), workshop inspection body + error words, `GarageRecords` adapter set on AppDeps (records sanitised, prompt fenced), 8 `garage_ai.*` settings in Admin (Limits), arrival floor uses trusted readings (priority 3).

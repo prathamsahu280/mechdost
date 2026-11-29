@@ -57,15 +57,18 @@ and is not part of this catalogue (WhatsApp OTP sending is not built, Q56).
 Templates added to the catalogue later (for example quote events) appear in the dry run, this table and the admin screen
 automatically; a new key without Meta copy fails typecheck until `META_TEMPLATE_COPY` has an entry for it.
 
-## Partner delivery templates (2026-11-26, spec 24): not submitted
+## Partner delivery templates (spec 24): submitted 2026-11-29 (founder OK, 11:35 IST)
 
-Added to the plan for delivery agents; in the code catalogue (the dry run lists them) but **not submitted** (needs the founder's
-go-ahead, Q-DA1). Email templates `delivery_agent_invite` and `delivery_offer` exist separately.
+| Event key                    | Meta name                      | Purpose                                                          | Placeholders     | Meta status (2026-11-29) |
+| ---------------------------- | ------------------------------ | ---------------------------------------------------------------- | ---------------- | ------------------------ |
+| `delivery.offer`             | `partner_delivery_offer`       | A delivery job is offered to an agent                            | order code, mins | pending review           |
+| `delivery.agent_application` | `partner_delivery_application` | The applicant's own reference (signed-in applicant's phone only) | reference code   | pending review           |
+| `delivery.agent_invite`      | `partner_delivery_approved`    | Status update after staff approve the person's OWN application   | reference, hours | pending review           |
 
-| Event key               | Meta name (planned)         | Purpose                                                      | Button                                                                                        |
-| ----------------------- | --------------------------- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
-| `delivery.agent_invite` | `partner_delivery_approved` | Invite to join as a delivery agent; placeholders name, hours | none (no token in WhatsApp: sign in with this phone on the join page; the email has the link) |
-| `delivery.offer`        | `partner_delivery_offer`    | A delivery job is offered to an agent; order code, minutes   | none                                                                                          |
+`partner_delivery_invite` and `partner_delivery_join` were auto-rejected by Meta (`INCORRECT_CATEGORY`: a cold invite
+reads as marketing). Founder chose option 1 (decisions 2026-11-29): WhatsApp only after an application, worded as an
+application status update; direct invites go by email or staff share the link. Run `pnpm wa:templates --status --save`
+after Meta reviews; nothing is sent until a language is approved and the event is switched on in Admin → Notifications.
 
 ## If something fails
 

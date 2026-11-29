@@ -3258,7 +3258,7 @@ Built per `docs/research/my-garage-ai-features.md`: Haiku 5.5 for all three, Son
 - **"Edited by staff" = `updated_by` is set**, which is exactly what `db:seed:garage-parts --update` already respects. Segment, code and unit are not editable (a check stores its unit; reminders and flags point at the code).
 - **Notices:** owner always (`garage.flag_kept` / `garage.flag_voided`), workshop people only on a removal (`garage.entry_voided`); texts carry the make and model only, en + hi.
 
-## 2026-11-29 — My Garage rebuilt to the approved demo; AI P2; PIN boundaries (founder, ~13:45 IST)
+## 2026-11-29 — My Garage to be rebuilt to the approved demo; AI P2; PIN boundaries (founder, ~13:45 IST; IN PROGRESS, not built yet)
 
 - **Correction of a lead blunder:** the founder said "we will still go with our design" (the night-garage demo
   `docs/design/my-garage-2026-11-28/index.html`, published https://claude.ai/artifact/4VjZ7gByBJy6z4QW6d7QHY). v3 was
