@@ -1,7 +1,6 @@
 /**
- * Rider application reference over HTTP (Q-DC-2, decision 2026-11-29; spec 24): the public form stays byte-identical for
- * new and repeated applications and never shows a reference; the reference goes only to the typed email (new
- * applications only, limited per address); a signed-in applicant sees theirs, and nobody else ever does.
+ * Rider application reference over HTTP (Q-DC-2, decision 2026-11-29 "Ask them to sign in to apply"; spec 24): the
+ * public apply route is retired (401); a signed-in applicant gets and sees their reference, and nobody else ever does.
  */
 import { randomBytes, randomUUID } from 'node:crypto';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -51,54 +50,18 @@ const mine = { name: 'Asha Rao', cityCode: 'RPR', vehicleType: 'bike', consent: 
 const json = { 'Content-Type': 'application/json' };
 
 describe('signed out', () => {
-  it('answers the same with or without an email, reveals nothing, and mails only a new application', async () => {
+  it('the public application route is retired: 401, nothing stored, nothing mailed', async () => {
     const fresh = await buildApp({ keyring, turnstile: new FakeTurnstile(['human-ok']) });
-    const send = (phone: string, email?: string) =>
-      fresh.app.request('/v1/delivery-agent-applications', {
-        method: 'POST',
-        body: JSON.stringify({
-          application: { ...mine, phone, ...(email ? { email, locale: 'hi' } : {}) },
-          turnstileToken: 'human-ok',
-        }),
-        headers: json,
-      });
-    const plain = await send('9876500020');
-    const withEmail = await send('9876500021', 'asha.ref@example.com');
-    const duplicate = await send('9876500021', 'someone.else@example.com');
-    expect([plain.status, withEmail.status, duplicate.status]).toEqual([201, 201, 201]);
-    const body = await plain.text();
-    expect(await withEmail.text()).toBe(body);
-    expect(await duplicate.text()).toBe(body);
-    expect(body).not.toMatch(/PA-|code/i);
-    const out = (await fresh.db.select().from(s.notificationOutbox)).filter(
-      (o) => o.templateKey === 'delivery_agent_application' && o.channel === 'email',
-    );
-    expect(out.map((o) => o.recipient)).toEqual(['asha.ref@example.com']);
-    expect(out[0]?.locale).toBe('hi');
-  });
-
-  it('limits applications per email address (no mailing someone many times)', async () => {
-    const fresh = await buildApp({ keyring, turnstile: new FakeTurnstile(['human-ok']) });
-    const codes: number[] = [];
-    for (let i = 0; i < 4; i++)
-      codes.push(
-        (
-          await fresh.app.request('/v1/delivery-agent-applications', {
-            method: 'POST',
-            body: JSON.stringify({
-              application: {
-                ...mine,
-                phone: `98765001${String(i).padStart(2, '0')}`,
-                // One mailbox in four spellings: case, +tag and Gmail dots count as the same address.
-                email: ['one@gmail.com', 'ONE+a@gmail.com', 'o.n.e+b@googlemail.com', 'one@gmail.com'][i],
-              },
-              turnstileToken: 'human-ok',
-            }),
-            headers: json,
-          })
-        ).status,
-      );
-    expect(codes).toEqual([201, 201, 201, 429]);
+    const res = await fresh.app.request('/v1/delivery-agent-applications', {
+      method: 'POST',
+      body: JSON.stringify({
+        application: { ...mine, phone: '9876500020', email: 'asha.ref@example.com' },
+        turnstileToken: 'human-ok',
+      }),
+      headers: json,
+    });
+    expect(res.status).toBe(401);
+    expect(await fresh.db.select().from(s.notificationOutbox)).toEqual([]);
   });
 });
 

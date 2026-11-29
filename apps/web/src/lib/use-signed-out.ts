@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { missingToken } from './auth/token-outcome';
 
 /**
  * True once it is known that nobody is signed in. A record page whose code in the URL is malformed never asks the API
@@ -13,10 +14,14 @@ export function useSignedOut(enabled: boolean, locale: string): boolean {
     if (!enabled) return;
     let live = true;
     void import('./auth/firebase-client')
-      .then(({ currentIdToken }) => currentIdToken(locale))
-      .catch(() => null)
-      .then((token) => {
-        if (live) setSignedOut(!token);
+      .then(async ({ currentIdToken }) => {
+        const token = await currentIdToken(locale);
+        // A token that could not be fetched for a network reason is not "signed out" (bug 2026-11-29).
+        return !token && missingToken().code === 'AUTH_REQUIRED';
+      })
+      .catch(() => false)
+      .then((out) => {
+        if (live) setSignedOut(out);
       });
     return () => {
       live = false;

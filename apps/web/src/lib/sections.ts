@@ -16,7 +16,7 @@ const ALL_ACCOUNT_SECTIONS = [
   'coins',
   // How the customer can pay; cash on delivery on request (founder ruling 2026-11-26).
   'payments',
-  'garage',
+  // My Garage left the account (founder 2026-11-29): it is the full-screen page /garage.
   'addresses',
   // Saved products (design 2026-11-15 item 5): real sign-in only, the list lives on the server.
   'wishlist',

@@ -32,6 +32,8 @@ export interface RateLimiter {
   hit(rule: RateRule, key: string, weight?: number): Promise<RateResult>;
   /** Forget what `key` used under `rule` (a successful sign-in clears its failed attempts). */
   reset(rule: RateRule, key: string): Promise<void>;
+  /** Give back `weight` units counted earlier (an unused reservation); never below zero. Optional: a store without it just keeps the reservation. */
+  credit?(rule: RateRule, key: string, weight: number): Promise<void>;
 }
 
 /** Fixed-window counter in process memory. Bounded: expired windows are swept as keys are touched. */
@@ -63,6 +65,12 @@ export class MemoryRateLimiter implements RateLimiter {
 
   reset(rule: RateRule, key: string): Promise<void> {
     this.windows.delete(`${rule.name}:${key}`);
+    return Promise.resolve();
+  }
+
+  credit(rule: RateRule, key: string, weight: number): Promise<void> {
+    const w = this.windows.get(`${rule.name}:${key}`);
+    if (w && w.resetAt > this.now()) w.count = Math.max(0, w.count - Math.max(0, Math.floor(weight)));
     return Promise.resolve();
   }
 

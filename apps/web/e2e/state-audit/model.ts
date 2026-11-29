@@ -313,7 +313,6 @@ export const ACCOUNT_SECTIONS = [
   'coins',
   // Payment options and cash on delivery on request (founder ruling 2026-11-26).
   'payments',
-  'garage',
   'addresses',
   'profile',
 ] as const;
@@ -324,17 +323,9 @@ const adminPath = (s: string) => (s === 'overview' ? '/admin' : `/admin/${s}`);
 const walk: Param = { name: 'walk', values: ['no', 'yes'] };
 const NAV_CHECKS: readonly Check[] = [...BASE_CHECKS, 'nav'];
 /** Header and tab bar routes: the four primary destinations, a page that is not a nav target, and each portal. */
-const PRIMARY_ROUTES = [
-  '/',
-  '/shop',
-  '/workshops',
-  '/account/garage',
-  '/roadside',
-  '/cart',
-  '/policies/returns',
-];
+const PRIMARY_ROUTES = ['/', '/shop', '/workshops', '/garage', '/roadside', '/cart', '/policies/returns'];
 const roleRoute = (r: Row) =>
-  (r.route !== '/account/garage' || r.auth === 'customer') &&
+  (r.route !== '/garage' || r.auth === 'customer') &&
   (r.route !== '/partner/shop' || r.auth === 'shop') &&
   (r.route !== '/partner/workshop' || r.auth === 'workshop') &&
   (r.route !== '/admin' || r.auth === 'admin');
@@ -400,12 +391,12 @@ const DELIVERY_COMPONENTS: readonly ComponentDef[] = [
     code: 'DLV-APPLY',
     page: 'Apply as a delivery agent (/partners/apply/delivery_agent)',
     component:
-      'Delivery agent application: name, mobile, city, vehicle radios, consent (Turnstile on the API)',
+      'Delivery agent application: signed out a sign-in prompt only; signed in name, account mobile, email, city, vehicle radios, consent (decision 2026-11-29)',
     path: '/partners/apply/delivery_agent',
     scope: 'main',
     checks: [...BASE_CHECKS, 'dismiss'],
     strategy: 'pairwise',
-    params: [...env, { name: 'auth', values: ['out'] }, { name: 'form', values: ['clean', 'errors'] }],
+    params: [...env, authOutIn, { name: 'form', values: ['clean', 'errors'] }],
     sweep: 12,
   },
   {
@@ -1309,7 +1300,7 @@ export const COMPONENTS: readonly ComponentDef[] = [
   })),
 
   // Saved vehicles and addresses (design 2026-11-15): the lists at none / one / the limit of 10 / long Hindi text.
-  ...(['garage', 'addresses'] as const).map((section): ComponentDef => ({
+  ...(['addresses'] as const).map((section): ComponentDef => ({
     code: `ACC-${section.toUpperCase()}-DATA`,
     page: 'Account (/account)',
     component: `Account ${section}: empty, one, at the limit of 10, long Hindi text`,
@@ -1324,6 +1315,25 @@ export const COMPONENTS: readonly ComponentDef[] = [
     sweep: 12,
     core: coreAt([390], (r) => r.data === 'limit' || r.data === 'long'),
   })),
+
+  // My Garage, the full-screen page (founder 2026-11-29): bays, vitals, road, spends, log and details at none / one /
+  // the limit of 10 / long Hindi text (demo mode builds the garage from the saved vehicles).
+  {
+    code: 'ACC-MYGARAGE',
+    page: 'My Garage (/garage)',
+    component:
+      'My Garage: bays, vitals, road ahead, spends, service log, details; empty, one, the limit, long Hindi text',
+    path: '/garage',
+    scope: 'main',
+    strategy: 'pairwise',
+    params: [
+      ...env,
+      { name: 'auth', values: ['customer'] },
+      { name: 'data', values: ['empty', 'one', 'limit', 'long'] },
+    ],
+    sweep: 12,
+    core: coreAt([390], (r) => r.data === 'limit' || r.data === 'long'),
+  },
 
   // ───────────────────────────── Workshops ─────────────────────────────
   {

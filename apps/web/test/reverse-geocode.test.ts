@@ -35,6 +35,38 @@ describe('resolvePincode', () => {
     expect(reverse).not.toHaveBeenCalled(); // no upstream call, nothing to learn from OSM here
   });
 
+  it('a point inside one government PIN boundary fills that PIN exactly, with no choices and no upstream call', async () => {
+    const reverse = vi.fn(() => Promise.resolve({ pincode: '493332', area: 'Somewhere' }));
+    const geocoder: ReverseGeocoder = { id: 'osm', authoritative: false, reverse };
+    const a = await resolvePincode(
+      { lat: 21.24481, lng: 81.57505 },
+      {
+        nearest: () =>
+          Promise.resolve({ served: true, exact: { pincode: '492099', area: 'Sarona' }, nearest: [] }),
+        geocoder,
+      },
+    );
+    expect(a).toEqual({ pincode: '492099', area: 'Sarona', candidates: [] });
+    expect(reverse).not.toHaveBeenCalled();
+  });
+
+  it('near a boundary the polygon PIN leads the choices and nothing is filled', async () => {
+    const a = await resolvePincode(SARONA, {
+      nearest: () =>
+        Promise.resolve({
+          served: true,
+          exact: null,
+          nearest: [
+            { pincode: '492099', area: 'Sarona', distanceM: 0 },
+            ...nearestSarona.nearest.filter((p) => p.pincode !== '492099'),
+          ],
+        }),
+      geocoder: osm('493332'),
+    });
+    expect(a.pincode).toBeNull();
+    expect(a.candidates[0]?.pincode).toBe('492099');
+  });
+
   it('an authoritative provider naming an active MechDost PIN fills it (still editable)', async () => {
     const a = await resolvePincode(SARONA, {
       nearest: () => Promise.resolve(nearestSarona),

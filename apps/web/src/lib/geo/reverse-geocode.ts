@@ -5,7 +5,11 @@
  * PIN areas are irregular, so even the nearest MechDost PIN centroid is not safe to auto-fill (Sarona: real PIN
  * 492099, nearest centroid 492013). Inside a served area we therefore return a shortlist of the nearest MechDost
  * PINs for the person to pick from, and fill a PIN only when an authoritative provider (Ola Maps or Google, pending
- * Q12-B) names one of those active PINs. Outside served areas the provider's answer is the fallback (editable).
+ * Q12-B) names one of those active PINs.
+ *
+ * Since 2026-11-29 the API first checks the government PIN boundaries (`/v1/geo/pincode-at`): a point inside one
+ * boundary and clear of its edges fills that PIN exactly (still editable); near an edge the boundary PIN leads the
+ * choices. Outside served areas the provider's answer is the fallback (editable).
  */
 export interface GeocodeHit {
   pincode: string | null;
@@ -28,6 +32,8 @@ export interface NearPin {
 
 export interface NearestPins {
   served: boolean;
+  /** The PIN whose government boundary contains the point, clear of its edges (`GET /v1/geo/pincode-at`). */
+  exact?: { pincode: string; area: string | null } | null;
   nearest: NearPin[];
 }
 
@@ -45,7 +51,8 @@ export async function resolvePincode(
   at: { lat: number; lng: number },
   deps: { nearest: () => Promise<NearestPins>; geocoder: ReverseGeocoder },
 ): Promise<PincodeAnswer> {
-  const { served, nearest } = await deps.nearest();
+  const { served, nearest, exact } = await deps.nearest();
+  if (exact) return { pincode: exact.pincode, area: exact.area, candidates: [] };
   if (!served || nearest.length === 0) {
     const hit = await deps.geocoder.reverse(at.lat, at.lng);
     return { ...hit, candidates: [] };

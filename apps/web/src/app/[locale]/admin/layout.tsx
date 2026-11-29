@@ -80,6 +80,8 @@ export default async function AdminLayout({ children }: { children: ReactNode })
             'adminUsage',
             // Admin → My Garage (catalogue, paper reminder days, owner flags, suspect odometer readings; 2026-11-29).
             'adminGarage',
+            // Admin → Settings → PIN areas (exact PIN boundaries, 2026-11-29).
+            'adminPinAreas',
           ]}
         >
           <AdminFrame>{children}</AdminFrame>

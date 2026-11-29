@@ -1,6 +1,6 @@
 {
   "id": "97096c42-4faa-499b-b53d-20210203603c",
-  "prevId": "733f1bfe-3920-4a7a-b217-016057a6fac0",
+  "prevId": "b2ab630f-e126-4783-8227-b86afe3c7763",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -42967,6 +42967,394 @@
         "vehicle_service_logs_workshop_len": {
           "name": "vehicle_service_logs_workshop_len",
           "value": "\"vehicle_service_logs\".\"workshop_name\" is null or char_length(\"vehicle_service_logs\".\"workshop_name\") between 1 and 100"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.vehicle_photo_signals": {
+      "name": "vehicle_photo_signals",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "vehicle_id": {
+          "name": "vehicle_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "request_id": {
+          "name": "request_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "workshop_id": {
+          "name": "workshop_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "source": {
+          "name": "source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "family": {
+          "name": "family",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "verdict": {
+          "name": "verdict",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "observations": {
+          "name": "observations",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'::jsonb"
+        },
+        "model": {
+          "name": "model",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "vehicle_photo_signals_vehicle_id_created_at_index": {
+          "name": "vehicle_photo_signals_vehicle_id_created_at_index",
+          "columns": [
+            {
+              "expression": "vehicle_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "vehicle_photo_signals_request_id_index": {
+          "name": "vehicle_photo_signals_request_id_index",
+          "columns": [
+            {
+              "expression": "request_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "vehicle_photo_signals_workshop_id_index": {
+          "name": "vehicle_photo_signals_workshop_id_index",
+          "columns": [
+            {
+              "expression": "workshop_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "vehicle_photo_signals_created_by_index": {
+          "name": "vehicle_photo_signals_created_by_index",
+          "columns": [
+            {
+              "expression": "created_by",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "vehicle_photo_signals_vehicle_id_vehicles_id_fk": {
+          "name": "vehicle_photo_signals_vehicle_id_vehicles_id_fk",
+          "tableFrom": "vehicle_photo_signals",
+          "tableTo": "vehicles",
+          "columnsFrom": [
+            "vehicle_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "vehicle_photo_signals_request_id_service_requests_id_fk": {
+          "name": "vehicle_photo_signals_request_id_service_requests_id_fk",
+          "tableFrom": "vehicle_photo_signals",
+          "tableTo": "service_requests",
+          "columnsFrom": [
+            "request_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "vehicle_photo_signals_workshop_id_workshops_id_fk": {
+          "name": "vehicle_photo_signals_workshop_id_workshops_id_fk",
+          "tableFrom": "vehicle_photo_signals",
+          "tableTo": "workshops",
+          "columnsFrom": [
+            "workshop_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "vehicle_photo_signals_created_by_users_id_fk": {
+          "name": "vehicle_photo_signals_created_by_users_id_fk",
+          "tableFrom": "vehicle_photo_signals",
+          "tableTo": "users",
+          "columnsFrom": [
+            "created_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "vehicle_photo_signals_source_valid": {
+          "name": "vehicle_photo_signals_source_valid",
+          "value": "\"vehicle_photo_signals\".\"source\" in ('owner','workshop')"
+        },
+        "vehicle_photo_signals_family_valid": {
+          "name": "vehicle_photo_signals_family_valid",
+          "value": "\"vehicle_photo_signals\".\"family\" in ('tyre','brake','battery_terminal')"
+        },
+        "vehicle_photo_signals_verdict_valid": {
+          "name": "vehicle_photo_signals_verdict_valid",
+          "value": "\"vehicle_photo_signals\".\"verdict\" in ('looks_worn','looks_fine','cannot_tell')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.pincode_areas": {
+      "name": "pincode_areas",
+      "schema": "",
+      "columns": {
+        "pincode": {
+          "name": "pincode",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "city_id": {
+          "name": "city_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "geom": {
+          "name": "geom",
+          "type": "geometry(MultiPolygon,4326)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "source": {
+          "name": "source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'dop_2025'"
+        },
+        "attribution": {
+          "name": "attribution",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "active": {
+          "name": "active",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "admin_edited": {
+          "name": "admin_edited",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "pincode_areas_city_id_index": {
+          "name": "pincode_areas_city_id_index",
+          "columns": [
+            {
+              "expression": "city_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "pincode_areas_geom_gix": {
+          "name": "pincode_areas_geom_gix",
+          "columns": [
+            {
+              "expression": "geom",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "gist",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "pincode_areas_pincode_pincodes_pincode_fk": {
+          "name": "pincode_areas_pincode_pincodes_pincode_fk",
+          "tableFrom": "pincode_areas",
+          "tableTo": "pincodes",
+          "columnsFrom": [
+            "pincode"
+          ],
+          "columnsTo": [
+            "pincode"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "pincode_areas_city_id_cities_id_fk": {
+          "name": "pincode_areas_city_id_cities_id_fk",
+          "tableFrom": "pincode_areas",
+          "tableTo": "cities",
+          "columnsFrom": [
+            "city_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "pincode_areas_created_by_users_id_fk": {
+          "name": "pincode_areas_created_by_users_id_fk",
+          "tableFrom": "pincode_areas",
+          "tableTo": "users",
+          "columnsFrom": [
+            "created_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "pincode_areas_source_valid": {
+          "name": "pincode_areas_source_valid",
+          "value": "\"pincode_areas\".\"source\" in ('dop_2025','admin')"
+        },
+        "pincode_areas_geom_valid": {
+          "name": "pincode_areas_geom_valid",
+          "value": "ST_IsValid(\"pincode_areas\".\"geom\") and not ST_IsEmpty(\"pincode_areas\".\"geom\")"
+        },
+        "pincode_areas_attribution_len": {
+          "name": "pincode_areas_attribution_len",
+          "value": "char_length(\"pincode_areas\".\"attribution\") between 3 and 300"
+        },
+        "pincode_areas_admin_flag": {
+          "name": "pincode_areas_admin_flag",
+          "value": "(\"pincode_areas\".\"source\" = 'admin') = \"pincode_areas\".\"admin_edited\""
         }
       },
       "isRLSEnabled": false

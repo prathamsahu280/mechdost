@@ -84,7 +84,7 @@ export function Footer({ roadside = false }: { roadside?: boolean }) {
         { href: '/workshops', label: nav('workshops'), track: 'footer_workshops' },
         // Only where the city has roadside on (spec 22, 2026-11-24).
         ...(roadside ? [{ href: '/roadside', label: nav('roadside'), track: 'footer_roadside' }] : []),
-        { href: '/account/garage', label: nav('vehicles'), track: 'footer_vehicles' },
+        { href: '/garage', label: nav('vehicles'), track: 'footer_vehicles' },
         { href: '/account/services', label: account('nav_services'), track: 'footer_services' },
       ],
     },
@@ -144,7 +144,7 @@ export function Footer({ roadside = false }: { roadside?: boolean }) {
   ];
 
   return (
-    <footer className="mx-auto mt-16 mb-10 max-w-[1320px] px-2.5 tab:px-5">
+    <footer data-site-chrome className="mx-auto mt-16 mb-10 max-w-[1320px] px-2.5 tab:px-5">
       <div className="overflow-hidden rounded-3xl bg-surface shadow-float">
         <div className="grid gap-9 p-5 tab:p-8 min-[1100px]:grid-cols-[minmax(260px,320px)_1fr]">
           <section

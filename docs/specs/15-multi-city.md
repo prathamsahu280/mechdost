@@ -108,3 +108,18 @@ Admin -> Settings gets a city picker (the cities in the staff member's `settings
 ## Roadside assistance coverage (2026-11-24, spec 22)
 
 Roadside is covered per city by `rsa_city_settings.pincodes` (each must be an active PIN of that city), not by the reserved `serviceable_*` PIN flags (still unread). A request resolves its city from its PIN code; hours are IST per city; a city with no settings row is off.
+
+## PIN boundaries (2026-11-29, migration 0128)
+
+`pincode_areas`: one row per PIN (PK and FK `pincodes.pincode`, `city_id`), `geom geometry(MultiPolygon,4326)` with a GIST index
+and CHECKs (`ST_IsValid`, not empty), `source` (`dop_2025` | `admin`), `attribution`, `active`, `admin_edited` (= source is admin),
+`version`, `created_by`. RLS on, anon/authenticated revoked, version and updated_at triggers. Never deleted.
+
+- **Source and licence:** Department of Posts, Government of India, PIN boundaries 2025 (GODL-India, commercial use
+  allowed with attribution), taken from the BharatViz mirror; the mirror itself states no data licence (Q-PIN-2). The
+  attribution string is stored on every seeded row. The file is simplified, hence the 150 m border rule (spec 06).
+- **Seed:** `pnpm db:seed:pincode-areas [--dry-run] [--update] [--file <geojson>]` loads `packages/db/seed/raipur-pincode-areas.geojson`
+  (36 features, two per PIN, merged into one MultiPolygon). Add-only; only PINs already in a live city; `--update` refreshes
+  rows staff did not replace; staff-replaced rows are never touched; the report names active PINs still without a polygon.
+- **City scope:** every PIN belongs to one city; adding another city means adding its PINs and polygons, no code change.
+- Known gaps: 492006, 492007, 492011, 492017 have no polygon; 492002 and 492005 are point-like. Q-PIN-1.

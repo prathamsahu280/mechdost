@@ -69,9 +69,11 @@ describe('where the key is kept and dropped (source guards)', () => {
   });
   it('a missing Firebase user with a saved key tries the resume before the site session is ended', () => {
     const client = src('lib/auth/firebase-client.ts');
-    const body = /export async function currentIdToken[\s\S]*?\n}\n/.exec(client)?.[0] ?? '';
-    expect(body.indexOf('resumeDevice')).toBeGreaterThan(-1);
-    expect(body.indexOf('resumeDevice')).toBeLessThan(body.indexOf('noteFirebaseUser'));
+    expect(client).toContain('resume: () => resumeDeviceOutcome(locale)');
+    const body =
+      /export async function acquireToken[\s\S]*?\n}\n/.exec(src('lib/auth/token-outcome.ts'))?.[0] ?? '';
+    expect(body.indexOf('deps.resume')).toBeGreaterThan(-1);
+    expect(body.indexOf('deps.resume')).toBeLessThan(body.indexOf('deps.noteNoUser'));
   });
   it('a revoked-token answer tries the resume first and ends the session only when it is refused', () => {
     const ended = src('lib/auth/session-ended.ts');

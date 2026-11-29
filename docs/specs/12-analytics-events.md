@@ -69,7 +69,7 @@ Every event follows `docs/conventions/data-for-ml.md`: `noun_verb` names, typed 
 
 ## Service-area PIN codes (2026-11-14)
 
-Client event `admin_pincode_change {action: added|edited|deactivated|activated, reasonCode?}` — never the PIN's area
+Client event `admin_pincode_change {action: added|edited|deactivated|activated|area_replaced, reasonCode?}` — never the PIN's area
 text. The change itself is in `audit_log` (`pincode.*`, before/after) in the same transaction (spec 15 "PIN codes").
 
 ## Seller onboarding events (2026-11-13)
@@ -370,7 +370,7 @@ Client events for the portal screens come with the screens.
 
 ### Delivery agents: browser events (2026-11-27)
 
-`delivery_apply_submitted`, `delivery_application_status_opened` (`count`: how many applications the signed-in person sees; Q-DC-2), `delivery_invite_opened`, `delivery_invite_accepted`, `delivery_online_toggled`,
+`delivery_apply_submitted` (signed in only since 2026-11-29; the sign-in link on the apply page is the generic click `delivery_apply_signin`), `delivery_application_status_opened` (`count`: how many applications the signed-in person sees; Q-DC-2), `delivery_invite_opened`, `delivery_invite_accepted`, `delivery_online_toggled`,
 `delivery_offer_viewed`, `delivery_offer_answered`, `delivery_job_step`, `delivery_photo_taken`,
 `delivery_contact_tapped`, `delivery_document_submitted`, `delivery_shop_ready_marked`,
 `delivery_shop_return_confirmed`, `delivery_shop_switch_answered`, `delivery_shop_mode_requested`,
@@ -433,3 +433,11 @@ Client `click` ids (all with `path`; no vehicle, plate, number or amount is ever
 ## Admin → My Garage events (2026-11-29, spec 08)
 
 Click ids (`data-track`): `admin_garage_tab_flags|odometer|parts|papers`, `admin_garage_flags_open|resolved`, `admin_garage_odometer_open|resolved`, `admin_garage_flag_review`, `admin_garage_flag_save`, `admin_garage_odometer_review`, `admin_garage_odometer_save`, `admin_garage_part_edit`, `admin_garage_part_save`, `admin_garage_rule_edit`, `admin_garage_rule_save`. Server events (same transaction as the change; ids and codes only, never a note, plate or workshop name): `admin_garage_part_saved {partId, segment, code, confidence, active}`, `admin_garage_paper_rule_saved {kind, steps, commercialOnly}`, `admin_garage_flag_resolved {flagId, vehicleId, target, action: keep|void, reason}`, `admin_garage_odometer_reviewed {readingId, vehicleId, decision: void|confirm, reason}`.
+
+## My Garage v4 events (2026-11-29, spec 01 "My Garage v4")
+
+`click` ids from the full-screen /garage page (`data-track` or `track('click', ...)`, no personal data): `garage_back`, `garage_add_open`, `garage_add_done`, `garage_bay_switch` (arrows and swipe), `garage_vital_odometer`, `garage_vital_service`, `garage_vital_insurance`, `garage_vital_puc`, `garage_road_stop`, `garage_next_shop`, `garage_book_service`, `garage_shelf_item`, `garage_spend_month`, `garage_log_tab`, `garage_log_open`, `garage_manage_open`, `garage_print`, `garage_score_how`, `garage_tab_parts|papers|reminders|ask`, `garage_odometer_saved`, `garage_ai_consent_on|off`, and `language_en|hi`. The tabs `garage_tab_overview|history` no longer exist.
+
+## My Garage AI second batch events (2026-11-29, spec 18)
+
+Server events (typed in `packages/shared/src/analytics.ts`; ids, codes, counts, tokens, ms; never a photo, estimate text, audio, transcript or answer): `garage_ai_quote_checked {vehicleId, source: text|image|pdf, lines, compared, upsellNotes, inputTokens, outputTokens, ms}`, `garage_ai_upsell_checked {requestId, lines, notes, ...}`, `garage_ai_message_drafted {requestId, channel, language, status, reworded, ...}`, `garage_ai_photo_checked {vehicleId, by, family, verdict, model, ...}`, `garage_ai_voice_card {requestId, provider, status, seconds, lines, matched, ...}`. Client `click` ids (`data-track`): `garage_ai_summary_run`, `garage_ai_ask_send`, `garage_ai_paper_read`, `garage_ai_quote_check`, `garage_ai_quote_copy_question`, `ga-photo_run`, `wa-photo_run`, `ws_ai_upsell_check`, `ws_ai_message_draft`, `ws_ai_message_copy`, `ws_ai_voice_record`, `ws_ai_voice_confirm`, `ws_ai_voice_copy`.

@@ -47,4 +47,9 @@ export const geographyPoint = customType<{ data: { lng: number; lat: number }; d
   toDriver: (v) => `SRID=4326;POINT(${v.lng} ${v.lat})`,
 });
 
+/** WGS84 MultiPolygon (PIN boundary areas). Written and read only through SQL (ST_GeomFromGeoJSON / ST_Contains). */
+export const geometryMultiPolygon = customType<{ data: string; driverData: string }>({
+  dataType: () => 'geometry(MultiPolygon,4326)',
+});
+
 export { uuidv7 };

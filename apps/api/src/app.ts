@@ -24,6 +24,7 @@ import { adminUsageRoutes } from './routes/admin-usage';
 import { adminGarageRoutes } from './routes/admin-garage';
 import { assistantRoutes } from './routes/assistant';
 import { garageAiRoutes } from './routes/garage-ai';
+import { garageAiToolsRoutes } from './routes/garage-ai-tools';
 import { authRoutes } from './routes/auth';
 import { authEmailRoutes } from './routes/auth-emails';
 import { catalogueRoutes } from './routes/catalogue';
@@ -41,6 +42,7 @@ import { adminContentRoutes, contentRoutes } from './routes/content';
 import { siteConfigAdminRoutes, siteConfigPublicRoutes } from './routes/site-config';
 import { eventRoutes } from './routes/events';
 import { pincodeAdminRoutes, pincodePublicRoutes } from './routes/geo';
+import { pincodeAreaAdminRoutes } from './routes/geo-areas';
 import { accountRoutes } from './routes/account';
 import { garageRoutes } from './routes/garage';
 import { storefrontRoutes } from './routes/storefront';
@@ -151,6 +153,7 @@ export function createApp(deps: AppDeps) {
   v1.route('/', noticeRoutes(deps, sessions));
   v1.route('/', assistantRoutes(deps));
   v1.route('/', garageAiRoutes(deps, sessions));
+  v1.route('/', garageAiToolsRoutes(deps, sessions));
   v1.route('/', catalogueRoutes(deps));
   v1.route('/', searchRoutes(deps));
   v1.route('/', contentRoutes(deps));
@@ -221,6 +224,7 @@ export function createApp(deps: AppDeps) {
   v1.route('/', reviewRoutes(deps, sessions));
   v1.route('/', pincodePublicRoutes(deps));
   v1.route('/', pincodeAdminRoutes(deps, sessions));
+  v1.route('/', pincodeAreaAdminRoutes(deps, sessions));
   // Ustaad Network (spec 23): the access gate is inside `ustaadRoutes`; the admin save clears the same cache.
   const ustaadAccess = ustaadAccessCache(deps);
   v1.route('/', ustaadRoutes(deps, sessions, ustaadAccess));

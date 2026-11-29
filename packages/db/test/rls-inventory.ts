@@ -39,6 +39,7 @@ const PARTNER = ['shops', 'shop_users', 'shop_inventory', 'order_assignments', '
 const NONE = [
   'vehicle_odometer_reviews',
   'vehicle_part_check_reviews',
+  'vehicle_photo_signals',
   'garage_parts',
   'garage_part_overrides',
   'garage_paper_rules',
@@ -99,6 +100,7 @@ const NONE = [
   'partner_warnings',
   'payments',
   'permissions',
+  'pincode_areas',
   'pincode_waitlist',
   'pincodes',
   'processed_jobs',

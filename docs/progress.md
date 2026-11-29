@@ -3,15 +3,36 @@
 ## 2026-11-29 — Mechanic Network parked approvals (builder G5, branch `worktree-agent-a22f03707d7d58f12`, NOT merged)
 
 - **Done** (spec 23 § 21k, spec 12, decision 2026-11-29, Q-U-B9/G14/G15/B12/LEAD8 marked BUILT): SIM-B9 grouped reports
-  (**migration 0129_ustaad_report_reporters**, journal idx 121, apply before the API), SIM-G14 member counters
+  (**migration 0129_ustaad_report_reporters**, journal idx 123, apply before the API), SIM-G14 member counters
   (`GET /admin/ustaad/member-stats`), SIM-G15 promotion targeting + card preview, SIM-B12 takedown item picker
   (`GET /admin/ustaad/moderation/takedown-items`), SIM-LEAD-8 reCAPTCHA notice, polish (150 ms bubble fade, 96 px mic with
   its word; `ustaad_voice_speed_changed` was already built).
-- **For the lead at merge:** the migration file name `0129` is out of order with the journal idx (0127/0128 are other
-  builders'); snapshot `0129_snapshot.json` was generated against 0126, so the next `drizzle-kit generate` after all
-  branches merge should be checked for drift.
+- **For the lead at merge:** the migration is journal idx 123 (after 0127 idx 122), snapshot 0129 chains from 0127.
 - **Left:** real-browser screenshots of the admin console (needs the API + a database; demo mode has no admin console);
   state-audit checklist regeneration for the new screens.
+
+## 2026-11-29 — Rider applications need sign-in (G6, branch `worktree-agent-ae8acecd775a8c65e`, NOT merged)
+
+- Founder ~14:20: "Ask them to sign in to apply". Built (spec 24 "Rider applications need sign-in", spec 12, decision marked built): the
+  apply page shows a sign-in prompt (returns to the form via `/login?next=`) when signed out, and the form with the account's
+  mobile (read-only, not in the body) when signed in; posts only to `POST /v1/me/delivery-agent-applications`; success shows the
+  reference + "Track my application". `POST /v1/delivery-agent-applications` now answers `401 AUTH_REQUIRED`; removed Turnstile,
+  per-IP / per-phone limits, `DeliveryAgentApplySubmit`, the signed-out screen variants and 2 unused strings (en + hi); added
+  `signIn`, `signInCta`, `yourPhone`. `submitAgentApplication` stays in the repo only as the fixture for old unowned rows (claim
+  rule tests). State-audit row DLV-APPLY now auth out + customer; checklist regenerated.
+- Left: no browser/e2e run here (low memory); `e2e/hindi-coverage.spec.ts` should be run by the lead. WhatsApp still needs the
+  Meta template submitted by the founder (unchanged).
+
+## 2026-11-29 — Sign-in-again bug + garage list 504 + mobile pass (builder G3, branch `worktree-agent-a4fa8799561e0fd1e`, NOT merged)
+
+- Done: (1) `lib/auth/token-outcome.ts` (+ `firebase-client.currentIdToken`, `resumeDeviceOutcome`, `session-ended`): the sign-in message only when Firebase confirms no user and a device key was refused or absent; failed refresh / unreachable resume = NETWORK; TOKEN_EXPIRED refreshed once; idempotent GET retried once in `authed` and `adminApi`; all token-null branches of the API helpers use `missingToken()`. (2) `listGarage` = 12 queries for any number of vehicles (was 73 for 6; shared loader with the single page; no DTO change). (3) Mobile pass in demo mode at 360/390 (account sections, shop and workshop portal): no overflow or overlap found, no change needed; real-only sections (profile security card, devices, notifications, privacy, wishlist) not renderable in demo, owed to a real-mode check.
+- For the lead: `lib/garage/api.ts` (G1) still calls `/me/garage/vehicles/:id` for every vehicle after the list: load only the selected one. Q-STMT-1 queued. No migration added.
+
+## 2026-11-29 — My Garage AI second batch (builder G2, branch `worktree-agent-a498b38cb09fcf226`, NOT merged)
+
+- Built, all OFF (spec 18 "second batch", decision 2026-11-29, spec 12): quote check, upsell guard, message draft, photo part check, voice job card. Migration **0127_garage_ai_tools** (`vehicle_photo_signals`, append-only; also re-emits `consents_purpose_valid` as the schema had drifted; journal idx 121, snapshot 0127): apply BEFORE deploying; renumber if another branch took 0127. 12 new admin settings `garage_ai.*` (5 switches default false, 5 daily caps, workshop month cap, quote min samples) with labels and help in en + hi. Env: `GARAGE_STT_PROVIDER|MODEL`, `SARVAM_API_KEY`, `OPENAI_API_KEY`.
+- For the lead at merge: (1) G1's garage page must mount `<GarageAiSlot vehicleId locale />` from `components/garage-ai/slot.tsx` (the slot is built and self-contained, and `garageAiTools` is already in the account `ClientMessages`); (2) the workshop job card already mounts `WorkshopAiPanel`; (3) `AppDeps.garageAiTools` and `speechToText` are wired in `server.ts`; (4) run `pnpm db:seed` is not needed.
+- Left / queued: message sending (Q-GARAGE-AI-3), speech vendor and terms (Q-GARAGE-AI-2), workshop wording review (Q-GARAGE-AI-4), Sarvam Batch API for notes over 30 s, catalogue MRP in the quote check, real-vendor accuracy evals (the research's 100-question and photo sets), Playwright state-audit + hindi-coverage + real-browser pass (not run here), state-audit rows for the new UI.
 
 ## 2026-11-29 — SIM-LEAD-1 email verification lag + qa.ts shared answer rule (builder, branch `worktree-agent-ac6d67ba68e7e763c`, NOT merged)
 
@@ -28,6 +49,20 @@
 
 - Built (spec 08 "My Garage", spec 12, 13, 14, decision 2026-11-29): migration **0124_garage_admin_review** (`vehicle_part_check_reviews`, `vehicle_record_flags.resolution|resolution_reason`; journal idx 119, snapshot 0124 -- apply BEFORE deploying; renumber if another branch took 0124), permissions `garage:manage` / `garage:review` (run `pnpm db:seed` to sync RBAC), repo `garage-admin.ts`, routes `/v1/admin/garage/*`, admin section `garage` (four tabs: flags, odometer, parts catalogue, paper reminders), notices `garage.flag_kept|flag_voided|entry_voided` (en + hi), events `admin_garage_*`, state-audit row `API-ADM-GARAGE` + checklist regenerated.
 - For the lead at merge: one line added to `garage-read.ts` (`latestChecks` skips a voided check; plus the `sql` import) and `garage/index.ts` exports `./admin`; other builders' edits to those files merge by hand if they conflict. Playwright state-audit, hindi-coverage and a real-browser pass are owed (no browser run here).
+
+## 2026-11-29 13:30–14:15 IST (lead) — founder audit, corrections in progress
+
+- **Live bugs found by the founder:** Profile crashed for customers (device list read `gstStates` not shipped) — FIXED
+  282dff28 (test `devices-card-messages.test.ts`); "sign in again" right after signing in + garage list 504s (10 s) →
+  builder G3; mobile bugs → G3.
+- **Blunder:** My Garage v3 ignored "go with our design" (demo HTML) and 5 of 9 AI features were postponed without asking.
+  Founder rule saved (memory ask-when-in-doubt, advisor checklist L351). Answers 13:45 (decisions): own full-screen page,
+  demo look light + dark, voice job card built but off, PIN boundary lookup now.
+- **Builders running:** G1 garage page rebuild from the demo; G2 the 5 AI features + AI UI; G3 auth errors/504/mobile;
+  G4 PIN boundaries; G5 Mechanic Network items parked without asking (B9, G14, G15, B12 picker, LEAD-8, polish).
+- **Audit (read-only) results:** see this entry's sources; also stale docs fixed (WhatsApp runbook, video message text,
+  decisions tense). QA bypass ON until 09:46 UTC for signed-in checks (founder OK 13:20).
+- **Migrations on production:** 0116–0126 applied (0124 renumbered to 0126 before applying; 0125 overrides + AI consent).
 
 ## 2026-11-29 — My Garage v3 integration (builder E, branch `worktree-agent-ab374d17514f725ef`, NOT merged)
 
@@ -1795,3 +1830,12 @@ viewer, tag, teaser, messages, thread, network, discover). No product code chang
 
 - Built: shared rules + DTOs + events (`packages/shared/src/garage`), migration **0123_my_garage** (journal idx 118; apply before deploying; renumber if another branch took 0123), parts catalogue seed (`pnpm db:seed:garage-parts`), repos (read model, papers, part checks, workshop inspection, odometer log with guards, flags, reminder prefs/state, daily sweep), API `/v1/me/garage/*` + `POST /v1/workshop/requests/{code}/inspection`, permission `vehicle_inspection:write`, worker sweep every 10 minutes from 09:00 IST, notice kinds `garage.*` (en + hi), docs in specs 01, 06, 10, 12, 13, 14, decisions, questions (Q-GAR-1 to 5), runbook demo.md.
 - Not done: AI features; email/WhatsApp reminder templates; per-model overrides; admin screens (catalogue, lead days, flags, odometer void/confirm); owner delete of a typo reading; web UI (builder B).
+
+## 2026-11-29 — My Garage v4: full-screen /garage in the demo's look (builder G1, branch `worktree-agent-a511f8cd8e4a9b355`, NOT merged)
+
+Built per the founder's rulings (spec 01 "My Garage v4", decisions 2026-11-29): route `/garage` (own layout, top bar, fonts, light + dark), redirects from `/account/garage|vehicles`, `garage` removed from the account sections, demo vehicle forms extracted to `components/account/vehicles-demo.tsx`, new pieces `components/garage/g-*.tsx`, model `lib/garage/page-model.ts`, `GarageAiSlot` stub for G2. Old `garage-area|header|overview` deleted. Open: Q-GAR-COST, FINE, PAINT, SHELF, MILE.
+
+## 2026-11-29 — PIN boundary polygons (builder G4), branch `worktree-agent-aa40a7c61c0eceb8a`, NOT merged
+
+- Built: table `pincode_areas` (migration **0128**, journal idx 121; 0127 left for another builder, renumber if clash), seed `pnpm db:seed:pincode-areas`, repo `pincode-areas.ts` (`locatePincodeAreas`, `resolvePincodeAt`, `replacePincodeArea`, `listCityPincodeAreas`), API `GET /v1/geo/pincode-at` and `GET/PUT /v1/admin/pincode-areas` (`cities:manage`), web `resolvePincode` fills the exact PIN, Admin → Settings → PIN areas (list + GeoJSON upload). Specs 06, 08, 12, 14, 15, decisions, runbook deploy, CLAUDE.md commands updated.
+- Before deploy: apply 0128, then `pnpm db:seed:pincode-areas` (no polygons = old nearest-PIN choices). Open: Q-PIN-1 (4 PINs without polygon), Q-PIN-2 (mirror terms). Map editing of outlines is later.

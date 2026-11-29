@@ -1,9 +1,9 @@
 /**
  * Container checks without decoding (spec 23 § 10 step 3; SR-13 v1 stand-in, SR-15, AT-UP-4, AT-UP-5). **Allowlists
  * that fail closed** (security review 2026-11-26): v1 cannot remux, so a file may contain only the structures a plain
- * recording needs; anything else (udta, meta, uuid/XMP, ilst, Matroska Tags, Attachments, Chapters, a Title, Ogg
- * comments other than the encoder, or any unknown box or element) refuses it with the friendly MEDIA_LOCATION message (MP4 udta / meta are accepted whole, location tags included: founder 2026-11-28)
- * ("this video has extra details, like location; record it in the app"). In-app recordings (MediaRecorder) pass;
+ * recording needs; MP4 udta / meta are accepted whole, location tags included (founder 2026-11-28 "Don't check at all");
+ * anything else (uuid/XMP, Matroska Tags, Attachments, Chapters, a Title, Ogg comments other than the encoder, or any
+ * unknown box or element) refuses it with the MEDIA_LOCATION code (wording: "extra parts we cannot accept"). In-app recordings (MediaRecorder) pass;
  * server-side remux/strip is the v2 step (decisions 2026-11-26). Durations come from the structure (MP4: mvhd as a
  * direct child of moov, cross-checked with every tkhd and mdhd; WebM: Info/Duration cross-checked with the last block,
  * or the last block alone when MediaRecorder wrote no Duration). Unreadable → refuse. Reads are ranged and buffered;

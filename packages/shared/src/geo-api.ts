@@ -4,7 +4,7 @@
  * import), never by demo bundles. The API builds its own request schemas from `./geo` constants.
  */
 import { z } from 'zod';
-import { PINCODE_INACTIVE_REASONS, PINCODE_SOURCES } from './geo';
+import { PINCODE_AREA_SOURCES, PINCODE_INACTIVE_REASONS, PINCODE_SOURCES } from './geo';
 
 const Int = z.number().int();
 
@@ -45,3 +45,27 @@ export const PublicPincode = z.object({
 });
 export type PublicPincodeDto = z.infer<typeof PublicPincode>;
 export const PublicPincodeList = z.object({ city: z.string(), pincodes: z.array(PublicPincode) });
+
+/** Admin → PIN areas (`GET /v1/admin/pincode-areas`, spec 15 "PIN boundaries"): a city's PINs with their polygon status. */
+export const AdminPincodeArea = z.object({
+  pincode: z.string(),
+  areaEn: z.string().nullable(),
+  areaHi: z.string().nullable(),
+  hasPolygon: z.boolean(),
+  source: z.enum(PINCODE_AREA_SOURCES).nullable(),
+  attribution: z.string().nullable(),
+  adminEdited: z.boolean(),
+  active: z.boolean(),
+  areaKm2: z.number().nullable(),
+  /** The row's version for the next replacement; null while the PIN has no polygon. */
+  version: Int.nullable(),
+  updatedAt: z.string().nullable(),
+});
+export type AdminPincodeAreaDto = z.infer<typeof AdminPincodeArea>;
+
+export const AdminPincodeAreaList = z.object({
+  city: z.object({ code: z.string(), name: z.string(), nameHi: z.string().nullable() }),
+  areas: z.array(AdminPincodeArea),
+});
+
+export const PincodeAreaSaved = z.object({ pincode: z.string(), version: Int, areaKm2: z.number() });

@@ -5,7 +5,7 @@
  * (the public "work with us" pages) is not a portal.
  */
 export const isPortalPath = (pathname: string) =>
-  /^(\/(en|hi))?\/(admin|partner|ustaad)(\/|$)/.test(pathname);
+  /^(\/(en|hi))?\/(admin|partner|ustaad|garage)(\/|$)/.test(pathname);
 
 /** Inside the Ustaad Network shell. */
 export const isUstaadPath = (pathname: string) => /^(\/(en|hi))?\/ustaad(\/|$)/.test(pathname);

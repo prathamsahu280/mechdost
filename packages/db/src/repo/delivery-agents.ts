@@ -196,10 +196,9 @@ async function insertAgentApplication(
 }
 
 /**
- * The public application (signed out). Every answer is the same `{ status: 'received' }`, whether the row is new or the
- * phone already had an open application: the form is public and the phone is only typed in, so neither a reference nor
- * a status nor a different answer may tell anyone whether a number applied (security review 2026-11-29; DC-F1/DC-P2).
- * `created` is for tests and logs only; the route never sends it. The applicant gets the reference by email/WhatsApp.
+ * An application with no account (the retired signed-out form, decision 2026-11-29: applying needs sign-in). No route
+ * calls it any more; it stays to create the unowned rows that applications made before that day look like, so the claim
+ * rule (`submitMyAgentApplication`, `listMyAgentApplications`) keeps its tests. Always `{ status: 'received' }`.
  */
 export async function submitAgentApplication(
   db: Tx,

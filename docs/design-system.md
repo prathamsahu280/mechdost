@@ -307,3 +307,7 @@ Light theme only; the dark tokens and dark rendering are unchanged (the tokens t
 ## Master–detail pattern (partner portals, 2026-11-28)
 
 At ≥ 1024 px a partner list tab (shop Orders, workshop Jobs) is a two-column grid `22rem | minmax(0,1fr)`: compact selectable rows (rounded-card, `border-accent bg-pill` when open) and the open item beside them. Columns are fixed so the list never shifts when an item opens; the empty pane is one dashed card with one sentence. No new colour, font or radius. The layout is CSS only (`nav:` classes, one tree, so server HTML = first paint); only the list content is switched after hydration (`WideSwitch`, `isWideNow()` in `components/partner/wide-layout.tsx`). Kit: `MasterDetail`, `MasterRow` (`components/partner/master-detail.tsx`).
+
+## My Garage page look (2026-11-29, decisions.md "My Garage is the full-screen page")
+
+The one page that does not use the storefront look: `/garage` follows `docs/design/my-garage-2026-11-28/index.html`. Fonts Bricolage Grotesque 500/700/800 + Inter 400-700 (+ Noto Sans Devanagari for Hindi). Tokens `--g-night --g-panel --g-panel2 --g-edge --g-text --g-soft --g-faint --g-lamp --g-lamp2 --g-ok --g-warn --g-bad` in `apps/web/src/app/[locale]/garage/garage.css`, defined for light and dark (dark = the demo's colours). Shapes: panels 24 px, vitals 20 px, bay 28 px, sheets 28 px on top, buttons 16 px, 44 px minimum targets. Motion: roller shutter lift, vehicle roll-in, flip digits, lit road, confetti; all off under `prefers-reduced-motion`.

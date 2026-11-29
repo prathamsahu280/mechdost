@@ -537,3 +537,42 @@ export const garageReminderSends = pgTable(
     index().on(t.userId),
   ],
 );
+
+/**
+ * A photo part check (My Garage AI, founder 2026-11-29): an ESTIMATE from one photo, never a measurement. Append-only,
+ * stored beside (never inside) `vehicle_part_checks`, so it can never raise a part's status, the score or a reminder.
+ * The photo is not kept; only the codes below are.
+ */
+export const vehiclePhotoSignals = pgTable(
+  'vehicle_photo_signals',
+  {
+    id: id(),
+    vehicleId: uuid()
+      .notNull()
+      .references(() => vehicles.id, { onDelete: 'cascade' }),
+    requestId: uuid().references(() => serviceRequests.id, { onDelete: 'set null' }),
+    workshopId: uuid().references(() => workshops.id, { onDelete: 'set null' }),
+    createdBy: uuid().references(() => users.id, { onDelete: 'set null' }),
+    source: text().notNull(),
+    family: text().notNull(),
+    verdict: text().notNull(),
+    observations: jsonb()
+      .$type<string[]>()
+      .notNull()
+      .default(sql`'[]'::jsonb`),
+    model: text().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    check('vehicle_photo_signals_source_valid', sql`${t.source} in ('owner','workshop')`),
+    check('vehicle_photo_signals_family_valid', sql`${t.family} in ('tyre','brake','battery_terminal')`),
+    check(
+      'vehicle_photo_signals_verdict_valid',
+      sql`${t.verdict} in ('looks_worn','looks_fine','cannot_tell')`,
+    ),
+    index().on(t.vehicleId, t.createdAt),
+    index().on(t.requestId),
+    index().on(t.workshopId),
+    index().on(t.createdBy),
+  ],
+);

@@ -53,6 +53,11 @@ const schema = z
     GARAGE_AI_MODEL: z.string().trim().min(1).max(100).default('claude-haiku-5-5'),
     /** Stronger model, used only to retry a paper read when confidence is low. */
     GARAGE_AI_MODEL_STRONG: z.string().trim().min(1).max(100).default('claude-sonnet-5-5'),
+    /** Voice job card speech vendor (founder 2026-11-29: built, turned on later). none = voice off. */
+    GARAGE_STT_PROVIDER: z.enum(['none', 'sarvam', 'openai']).default('none'),
+    GARAGE_STT_MODEL: z.string().trim().min(1).max(100).optional(),
+    SARVAM_API_KEY: z.string().min(10).optional(),
+    OPENAI_API_KEY: z.string().min(10).optional(),
     /**
      * Ustaad smart correction (spec 23 § 11, Q-U3): `none` (default) = the word list on our server only. The assistant's
      * ANTHROPIC_API_KEY alone never switches it on: member text goes to an LLM only when this names a provider.
@@ -451,6 +456,8 @@ function toConfig(env: z.infer<typeof schema>) {
             strongModel: env.GARAGE_AI_MODEL_STRONG,
           }
         : null,
+    /** Speech-to-text for the voice job card; null = off (provider none, a key missing, or GARAGE_AI_ENABLED not true). */
+    garageStt: garageSttConfig(env),
     /** Smart-correction LLM; null = word list only (no provider named, or its key missing). */
     smartCorrection: smartCorrectionConfig(env),
     /** Error reports to Sentry; null = off (nothing loaded, nothing sent). */
@@ -498,6 +505,25 @@ export function loadConfig(source: Record<string, string | undefined>): Config {
     throw new ConfigError(parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`));
   }
   return toConfig(parsed.data);
+}
+
+function garageSttConfig(env: {
+  GARAGE_AI_ENABLED: 'true' | 'false';
+  GARAGE_STT_PROVIDER: 'none' | 'sarvam' | 'openai';
+  GARAGE_STT_MODEL?: string | undefined;
+  SARVAM_API_KEY?: string | undefined;
+  OPENAI_API_KEY?: string | undefined;
+}): { provider: 'sarvam' | 'openai'; apiKey: string; model: string } | null {
+  if (env.GARAGE_AI_ENABLED !== 'true') return null;
+  if (env.GARAGE_STT_PROVIDER === 'sarvam' && env.SARVAM_API_KEY)
+    return { provider: 'sarvam', apiKey: env.SARVAM_API_KEY, model: env.GARAGE_STT_MODEL ?? 'saaras:v4' };
+  if (env.GARAGE_STT_PROVIDER === 'openai' && env.OPENAI_API_KEY)
+    return {
+      provider: 'openai',
+      apiKey: env.OPENAI_API_KEY,
+      model: env.GARAGE_STT_MODEL ?? 'gpt-4o-mini-transcribe',
+    };
+  return null;
 }
 
 function smartCorrectionConfig(env: {

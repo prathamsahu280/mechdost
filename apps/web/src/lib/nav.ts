@@ -3,7 +3,7 @@ export const PRIMARY_NAV = [
   { key: 'home', href: '/' },
   { key: 'shop', href: '/shop' },
   { key: 'workshops', href: '/workshops' },
-  { key: 'vehicles', href: '/account/garage' },
+  { key: 'vehicles', href: '/garage' },
 ] as const;
 
 export type PrimaryNavKey = (typeof PRIMARY_NAV)[number]['key'];

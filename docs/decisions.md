@@ -845,6 +845,12 @@ User 2026-11-15 ~01:00 IST: "go ahead and work on the 1,2,3,4,5,6" (6 = shop Wha
 - **Why the weaker check is safe:** the first call was bot-checked and the password verified; Firebase phone auth runs its own reCAPTCHA before sending any SMS; the challenge is signed, 5-minute, bound to the user, uid and phone, only counts with a phone ID token of that account, and is single use (atomic, fail closed); per-IP limit, 5-failure lock before the password check, phone-code freshness and once-per-phone-session are unchanged. An attacker without the password cannot obtain a challenge; one with it still needs the victim's phone code.
 - **Alternatives:** keep two Cloudflare checks and only prefetch (still two checks, the second still slow on a cold widget); store challenges in Redis (needs a write per staff sign-in, the HMAC token needs none but the single-use mark); make the challenge long-lived (rejected: 5 min matches the phone-code window). Cost if wrong: a leaked challenge plus the password and a fresh phone code of that account is needed to use it, which already is a full sign-in.
 
+## 2026-11-29 - "Sign in again" only when Firebase confirms it; hiccups are "try again"; the garage list reads in a fixed number of queries
+
+- **Decision:** (1) The browser says "sign in again" (`AUTH_REQUIRED`) only when Firebase has finished restoring the session, found no user, and either no device key is saved or the server refused it (`lib/auth/token-outcome.ts`). A token refresh that failed (network, slow phone), a device resume that could not reach the server (offline, 5xx, 429) and a 401 `TOKEN_EXPIRED` are never a sign-out: the first two answer `NETWORK` ("could not reach MechDost, try again"), the third refreshes the token and repeats the call once. The site session is no longer cleared on a resume that merely failed to connect. (2) A GET that hit status 0/502/503/504 is repeated once (600 ms later) by `authed` and `adminApi`; writes are never repeated. (3) `listGarage` reads all vehicles together (about a dozen queries in total, 73 -> 12 for six vehicles) through the same input loader as the single-vehicle page, so list and page cannot drift.
+- **Reason:** founder, 2026-11-29: "a lot of stuff failing to load and asking me to sign in again while i just signed in like 2 minutes ago". API logs showed no 401s but four `GET /v1/me/garage` 504s at the API's 10 s timeout. Every API helper treated "no token" as "signed out" and swallowed errors from the token refresh (`.catch(() => null)`), and a resume that failed to connect ended the site session.
+- **Alternatives:** map 5xx to the sign-in message less often (does not fix the null token path); a global statement timeout on the pool (Supabase transaction pooler may reject the startup parameter; queued as Q-STMT-1 in `docs/questions-for-user.md`).
+
 ## PENDING DECISIONS (ask "what's pending" to review)
 
 | #   | Topic                                                                                                                                                                                                                                                                                                            | Leaning                                                                                                   | When                                            |
@@ -3258,7 +3264,7 @@ Built per `docs/research/my-garage-ai-features.md`: Haiku 5.5 for all three, Son
 - **"Edited by staff" = `updated_by` is set**, which is exactly what `db:seed:garage-parts --update` already respects. Segment, code and unit are not editable (a check stores its unit; reminders and flags point at the code).
 - **Notices:** owner always (`garage.flag_kept` / `garage.flag_voided`), workshop people only on a removal (`garage.entry_voided`); texts carry the make and model only, en + hi.
 
-## 2026-11-29 — My Garage rebuilt to the approved demo; AI P2; PIN boundaries (founder, ~13:45 IST)
+## 2026-11-29 — My Garage to be rebuilt to the approved demo; AI P2; PIN boundaries (founder, ~13:45 IST; IN PROGRESS, not built yet)
 
 - **Correction of a lead blunder:** the founder said "we will still go with our design" (the night-garage demo
   `docs/design/my-garage-2026-11-28/index.html`, published https://claude.ai/artifact/4VjZ7gByBJy6z4QW6d7QHY). v3 was
@@ -3281,7 +3287,7 @@ Built per `docs/research/my-garage-ai-features.md`: Haiku 5.5 for all three, Son
   been parked behind questions with "default: not built" (Q-U-B9, Q-U-G14, Q-U-G15, Q-U-B12, Q-U-LEAD8). Approved items
   are never dropped: they are built, and only a real unknown goes to the founder.
 - **SIM-B9 (data model).** One queue item per item and reason: `ustaad_report_reporters` (migration
-  `0129_ustaad_report_reporters`, journal idx 121; 0127 and 0128 are other builders'). The first reporter owns the report
+  `0129_ustaad_report_reporters`, journal idx 123, after 0127/0128; these are other builders'). The first reporter owns the report
   row, clock and code; later reporters of the same target and reason while it is open or in review are added to the table
   under an advisory lock; a different reason, an automatic hold or a legal intake stays its own item. Every reporter
   hears the outcome; a dismissed minor/NCII item counts toward each reporter's false-report strike. Existing duplicate
@@ -3295,3 +3301,53 @@ Built per `docs/research/my-garage-ai-features.md`: Haiku 5.5 for all three, Son
   is never searched or shown (SR-38). A person is acted on from Members.
 - **SIM-LEAD-8.** Google allows hiding the badge when its sentence and links are shown: done on sign-in and the
   application-status phone step, in English and Hindi.
+
+## 2026-11-29 — Rider applications need sign-in; rider lapse test paid by the founder (founder, ~14:20 IST)
+
+- **Rider application:** founder chose "Ask them to sign in to apply": the rider form requires sign-in (phone proved by
+  the sign-in code); the reference shows on screen, on the tracking page and by WhatsApp to that phone (and email if
+  given). The signed-out public application path is retired (the byte-identical anonymous answer and the per-email limit
+  go with it). Replaces the signed-out email-only path of Q-DC-2.
+  **Status: BUILT 2026-11-29** (builder G6, branch not merged; spec 24 "Rider applications need sign-in"): the apply page shows a
+  sign-in prompt when signed out and the form (phone from the account) when signed in; `POST /v1/delivery-agent-applications`
+  now answers `401 AUTH_REQUIRED`; Turnstile, per-IP / per-phone limits and the `DeliveryAgentApplySubmit` schema are removed;
+  the per-address email limit stays on the signed-in path; the claim rule for older unowned applications is unchanged.
+- **Rider offer-lapse live test (Q-DC-B11-RUN):** founder: "tell me when to pay and ill pay the 1 ruppee fee". Lead tells
+  him when everything is ready (rider delivery on for the test, agent online), he pays ₹1 from test account 01, lead runs
+  the lapse test and refunds.
+
+## 2026-11-29 — My Garage is the full-screen page /garage in the demo's night-garage look (founder; builder G1)
+
+Founder: "go with our design" (the My Garage demo), "my garage should only open my garage thingy", answers "Full-screen like the demo" and "Demo look in light and dark". This **replaces** the account-section placement and site-card look of the earlier 2026-11-29 My Garage entries (the data, API, scoring, consent and reminders decisions there stand).
+
+- Route `/garage`; not an account section; no site header, strip, footer, bottom tabs, assistant or account menus (marker `data-garage-shell`). Old `/account/garage` and `/account/vehicles` redirect permanently.
+- **New fonts and colours (hard rule 2, scoped to this page only):** Bricolage Grotesque (headings) and Inter (text) via `next/font` in `garage/layout.tsx`; colour tokens `--g-*` in `garage.css` (dark: night #06090f, panel #111a2b, lamp #ff6a2b; light: the site's navy-tinted page with white panels, buttons #d2461a so white text stays 4.5:1). Contrast asserted by `apps/web/test/garage-tokens.test.ts`.
+- Light theme keeps the bay a dark room (the work light needs it); everything else flips with the site theme.
+- Shelf = links into the shop narrowed by segment (no per-model fit data exists, so no "fits your Activa" claim); typical costs and legal fines are constants for now (Q-GAR-COST, Q-GAR-FINE in questions-for-user).
+- Paint colour is a look kept in the browser (the vehicle API has no colour field; Q-GAR-PAINT).
+
+## 2026-11-29 — My Garage v4 approved for release (founder, ~15:30 IST)
+
+- Founder saw the screenshots (demo vs rebuilt, light and dark): "Yes, ship it".
+- Shelf: "Link to shop for now" — no "fits your model" claim or prices until model-fit data exists (Q-GAR-SHELF closed).
+- Typical Raipur cost and the paper fine amounts: founder "decide later" — the built-in guide numbers labelled "a rough
+  guide" stay meanwhile (Q-GAR-COST / Q-GAR-FINE stay open).
+
+## 2026-11-29 — Exact PIN from government boundaries; the 150 m border rule (founder: "Build it now")
+
+Replaces the interim of 2026-11-28 for served cities where a polygon exists. "Use my location" asks `GET /v1/geo/pincode-at`: a point inside exactly one Department of Posts 2025 PIN polygon (table `pincode_areas`, migration 0128) and more than 150 m from its edge fills that PIN (editable). Within 150 m of an edge (the file is simplified), or in no polygon, the person still picks, with the polygon's PIN first. Polygons are data in our database (admin can replace one PIN's outline by GeoJSON upload, `cities:manage`, audited; map editing later), seeded add-only. The 2026-11-28 ruling (never guess) stands: the polygon is not a guess, the nearest centroid still is. Q12-B (paid provider) is no longer needed for Raipur; it stays for cities without polygons. Data: GODL-India, attribution stored per row; the mirror's own terms are queued (Q-PIN-2). Migration number 0128 (0127 left for another builder).
+
+## 2026-11-29 — My Garage AI, second batch built (quote check, upsell guard, message draft, photo part check, voice job card)
+
+Founder (2026-11-29 04:05 list; 13:45: voice "you can build it but we will turn it on later"). Built, all OFF (spec 18 "second batch").
+
+- **Code decides, the model reads.** Verdicts, price ranges, upsell notes, names, amounts and the person-facing wording are computed or chosen in code; the wording is fixed locale strings keyed by a code (en + hi), so the model cannot accuse a workshop. This is stricter than the research's "model phrases": a counsel-reviewable fixed text beats generated prose where a workshop's reputation is involved.
+- **Quote range only from our own approved estimate lines, at least 10 comparable lines** (admin floor 10), last 12 months, the person's city; otherwise "not enough data". Catalogue MRP is not used yet.
+- **Upsell notes never touch safety-critical parts except "done recently"**; notes cite a record and never block.
+- **Photo check is an `estimated` signal in its own append-only table** (`vehicle_photo_signals`, migration 0127), read by no score, status or reminder; "looks fine" needs a clear photo and zero observations; doubt is "cannot tell". Sonnet 5.5 is used (research 4.7), Haiku is too coarse. The research had put this "later"; built now on the founder's instruction, off by default.
+- **Voice: audio is never stored** (memory, one vendor call, dropped). No price field exists in the voice lines. Sarvam REST (`saaras:v4`, clips under 30 s) is the default adapter and OpenAI transcription the config-selected alternative; this supersedes "no speech-to-text" for the workshop job card only (the Ustaad ruling of 2026-11-28 is unchanged). Longer notes need Sarvam's Batch API (later).
+- **Message draft is copy-only.** No send path exists yet (no outbox template for workshop free text; WhatsApp needs Meta-approved templates): Q-GARAGE-AI-3.
+- **Workshop use needs the customer's `garage_ai` consent**, fail closed; a booking is not that consent. Workshop features are paid by the platform per workshop per month (`garage_ai.workshop_month_cap_paise`, INR 150) until the "who pays" question (research section 7, item 4) is decided.
+- Migration drift: `drizzle-kit generate` also re-emitted the `consents_purpose_valid` constraint (the schema list had grown past the last snapshot); kept as generated so the snapshot matches.
+
+- **Metering is measured on the server (security review 2026-11-29):** voice length from the audio container (webm, ogg, mp4 only), PDF pages counted from the file (at most 3), the client's numbers can only raise a reservation, and each reservation is settled to the real token or vendor usage. `RateLimiter` gained an optional `credit` (memory and Redis).

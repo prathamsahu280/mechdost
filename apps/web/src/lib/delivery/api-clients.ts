@@ -1,3 +1,4 @@
+import { missingToken } from '../auth/token-outcome';
 import { AgentDailyStats } from '@mechdost/shared/delivery/agent-stats';
 import {
   AdminAgentDetail,
@@ -134,7 +135,7 @@ async function uploadAgentPhoto(
   if (!API) return { ok: false, status: 0, code: 'UNAVAILABLE' };
   const { currentIdToken } = await import('../auth/firebase-client');
   const idToken = await currentIdToken(locale);
-  if (!idToken) return { ok: false, status: 401, code: 'AUTH_REQUIRED' };
+  if (!idToken) return { ok: false, ...missingToken() };
   const form = new FormData();
   form.set('file', file, file.type === 'image/webp' ? 'photo.webp' : 'photo.jpg');
   form.set('purpose', purpose);
