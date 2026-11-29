@@ -3270,3 +3270,5 @@ Founder (2026-11-29 04:05 list; 13:45: voice "you can build it but we will turn 
 - **Message draft is copy-only.** No send path exists yet (no outbox template for workshop free text; WhatsApp needs Meta-approved templates): Q-GARAGE-AI-3.
 - **Workshop use needs the customer's `garage_ai` consent**, fail closed; a booking is not that consent. Workshop features are paid by the platform per workshop per month (`garage_ai.workshop_month_cap_paise`, INR 150) until the "who pays" question (research section 7, item 4) is decided.
 - Migration drift: `drizzle-kit generate` also re-emitted the `consents_purpose_valid` constraint (the schema list had grown past the last snapshot); kept as generated so the snapshot matches.
+
+- **Metering is measured on the server (security review 2026-11-29):** voice length from the audio container (webm, ogg, mp4 only), PDF pages counted from the file (at most 3), the client's numbers can only raise a reservation, and each reservation is settled to the real token or vendor usage. `RateLimiter` gained an optional `credit` (memory and Redis).

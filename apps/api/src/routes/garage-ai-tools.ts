@@ -45,14 +45,6 @@ import type { AppDeps, AppEnv } from '../types';
 const NO_STORE = 'private, no-store';
 const PHOTO_BODY_MAX = PHOTO_MAX_BYTES + 64 * 1024;
 const PDF_MAX_BYTES = 5 * 1024 * 1024;
-const AUDIO_MIME = [
-  'audio/webm',
-  'audio/ogg',
-  'audio/mp4',
-  'audio/mpeg',
-  'audio/wav',
-  'audio/x-wav',
-] as const;
 
 const tooLarge = (c: Context) => c.json(errorBody(c, 'PHOTO_TOO_LARGE', 'The upload is too large'), 413);
 
@@ -266,22 +258,14 @@ export function garageAiToolsRoutes(deps: AppDeps, sessions: SessionCache) {
       const { file, form } = await uploadedFile(c);
       if (file.size > VOICE_MAX_BYTES)
         throw new ApiError(413, 'PHOTO_TOO_LARGE', 'The voice note is too large');
-      const mime = file.type.split(';')[0]?.trim().toLowerCase() ?? '';
-      if (!(AUDIO_MIME as readonly string[]).includes(mime))
-        throw new ApiError(422, 'UPLOAD_TYPE', 'Send the voice note as webm, ogg, mp4, mp3 or wav audio');
-      const seconds = z.coerce.number().int().min(1).max(VOICE_MAX_SECONDS).safeParse(str(form.seconds));
-      if (!seconds.success)
-        throw new ApiError(
-          422,
-          'VALIDATION_ERROR',
-          `A voice note is 1 to ${String(VOICE_MAX_SECONDS)} seconds`,
-        );
+      // Type and length come from the audio itself (the service measures it); the client's `seconds` is only a
+      // claim that can raise the metered amount, never lower it.
+      const claimed = z.coerce.number().int().min(1).max(VOICE_MAX_SECONDS).safeParse(str(form.seconds));
       const result = await voiceJobCard(service, {
         userId: user(c),
         request,
         audio: Buffer.from(await file.arrayBuffer()),
-        mime,
-        seconds: seconds.data,
+        ...(claimed.success ? { declaredSeconds: claimed.data } : {}),
       });
       c.header('Cache-Control', NO_STORE);
       return c.json(GarageAiVoiceCard.parse(result), 200);

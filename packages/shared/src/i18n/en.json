@@ -11250,6 +11250,10 @@
     "action_service": "Service",
     "action_clean": "Clean",
     "action_adjust": "Adjust",
-    "action_other": "Other"
+    "action_other": "Other",
+    "errVoiceTooLong": "A voice note can be up to 30 seconds. Please record a shorter one.",
+    "errVoiceUnreadable": "We could not read this voice note. Please record it again with the microphone.",
+    "errPdfTooLong": "That PDF has too many pages. Please send a PDF of up to 3 pages, or a photo of the quote.",
+    "errPdfUnreadable": "We could not read the pages of this PDF. Please send a photo of the quote or paste the text."
   }
 }

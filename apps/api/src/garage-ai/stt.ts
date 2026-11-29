@@ -8,6 +8,8 @@ export interface SpeechToTextResult {
   transcript: string;
   /** BCP-47 tag the engine reports (hi-IN, en-IN), or null. */
   language: string | null;
+  /** Audio seconds the vendor reports it processed, when it says (used to reconcile the metering). */
+  durationSeconds?: number | null;
 }
 
 export interface SpeechToText {

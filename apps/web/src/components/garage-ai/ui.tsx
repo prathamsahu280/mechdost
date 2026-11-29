@@ -68,6 +68,14 @@ export function useErrorText(): (status: number, code: string) => string {
       case 'UPLOAD_TYPE':
       case 'PHOTO_TYPE':
         return t('errUpload');
+      case 'VOICE_TOO_LONG':
+        return t('errVoiceTooLong');
+      case 'VOICE_UNREADABLE':
+        return t('errVoiceUnreadable');
+      case 'PDF_TOO_LONG':
+        return t('errPdfTooLong');
+      case 'PDF_UNREADABLE':
+        return t('errPdfUnreadable');
       case 'PHOTO_TOO_LARGE':
         return t('errTooBig');
       default:

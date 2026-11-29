@@ -30,6 +30,8 @@ import {
   workshopUpsellCheck,
   type GarageAiToolsDeps,
 } from '../src/garage-ai/tools';
+import { istMonth, reserveVehicleBudget, usageCostMicroPaise } from '../src/garage-ai/limits';
+import { STT_MICRO_PAISE_PER_MINUTE } from '../src/garage-ai/stt';
 import { MemoryRateLimiter } from '../src/rate-limit/limiter';
 import { ApiError } from '../src/errors';
 import { bearer, buildApp, type ErrorJson } from './helpers';
@@ -74,9 +76,17 @@ class FakeStt implements SpeechToText {
   readonly name = 'sarvam' as const;
   transcript = 'brake pad badalna hai do';
   calls = 0;
-  transcribe() {
+  lastSeconds = 0;
+  /** What the vendor says it processed (null: the adapter does not report it). */
+  vendorSeconds: number | null = null;
+  transcribe(input: { seconds: number }) {
     this.calls += 1;
-    return Promise.resolve({ transcript: this.transcript, language: 'hi-IN' });
+    this.lastSeconds = input.seconds;
+    return Promise.resolve({
+      transcript: this.transcript,
+      language: 'hi-IN',
+      durationSeconds: this.vendorSeconds,
+    });
   }
 }
 
@@ -544,9 +554,53 @@ describe('upsell guard (workshop)', () => {
   });
 });
 
+// Minimal MediaRecorder-style WebM of a chosen length (EBML header, unknown-size Segment, one Cluster).
+const ebmlSize = (n: number) => (n < 0x7f ? [0x80 | n] : [0x40 | (n >> 8), n & 0xff]);
+const el = (id: number[], payload: number[]) => [...id, ...ebmlSize(payload.length), ...payload];
+const unknownSize = [0x01, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff];
+function webmOf(seconds: number, padBytes = 0): Buffer {
+  const header = el([0x1a, 0x45, 0xdf, 0xa3], el([0x42, 0x86], [0x01]));
+  const info = el([0x15, 0x49, 0xa9, 0x66], [...el([0x2a, 0xd7, 0xb1], [0x0f, 0x42, 0x40])]);
+  const tracks = el([0x16, 0x54, 0xae, 0x6b], el([0xae], el([0xd7], [0x01])));
+  const block = (ms: number) => el([0xa3], [0x81, (ms >> 8) & 0xff, ms & 0xff, 0x80, 1, 2, 3]);
+  const tc = seconds * 1000;
+  const cluster = [
+    0x1f,
+    0x43,
+    0xb6,
+    0x75,
+    ...unknownSize,
+    ...el([0xe7], [(tc >>> 24) & 255, (tc >>> 16) & 255, (tc >>> 8) & 255, tc & 255]),
+    ...block(0),
+    ...(padBytes > 0 ? el([0xec], new Array<number>(Math.min(padBytes, 120)).fill(0)) : []),
+  ];
+  const body = Buffer.from([
+    ...header,
+    0x18,
+    0x53,
+    0x80,
+    0x67,
+    ...unknownSize,
+    ...info,
+    ...tracks,
+    ...cluster,
+  ]);
+  return padBytes > 120 ? Buffer.concat([body, Buffer.alloc(padBytes - 120)]) : body;
+}
+
 describe('voice job card', () => {
   const voiceReq = request();
   const records = new InMemoryGarageRecords();
+  const call = (
+    tools: Fake,
+    over: { audio?: Buffer; declaredSeconds?: number; deps?: GarageAiToolsDeps } = {},
+  ) =>
+    voiceJobCard(over.deps ?? wsDeps(records, tools), {
+      userId: randomUUID(),
+      request: voiceReq,
+      audio: over.audio ?? webmOf(8),
+      ...(over.declaredSeconds === undefined ? {} : { declaredSeconds: over.declaredSeconds }),
+    });
 
   it('turns speech into lines: unknown part codes become null, quantities are clamped, no price field exists', async () => {
     const tools = new Fake();
@@ -557,13 +611,7 @@ describe('voice job card', () => {
       ],
     };
     stt.transcript = 'brake pad badalna hai do, call 9876543210';
-    const out = await voiceJobCard(wsDeps(records, tools), {
-      userId: randomUUID(),
-      request: voiceReq,
-      audio: Buffer.from('fake-audio'),
-      mime: 'audio/webm',
-      seconds: 8,
-    });
+    const out = await call(tools);
     expect(out.status).toBe('ok');
     expect(out.lines).toEqual([
       { partCode: 'brake_pads', action: 'replace', qty: 2, text: 'brake pad' },
@@ -579,38 +627,131 @@ describe('voice job card', () => {
   it('says nothing_heard for an empty transcript and does not call the model', async () => {
     const tools = new Fake();
     stt.transcript = '  ';
-    const out = await voiceJobCard(wsDeps(records, tools), {
-      userId: randomUUID(),
-      request: voiceReq,
-      audio: Buffer.from('x'),
-      mime: 'audio/webm',
-      seconds: 3,
-    });
+    const out = await call(tools);
     expect(out).toMatchObject({ status: 'nothing_heard', lines: [] });
     expect(tools.calls).toBe(0);
   });
 
+  it('measures the length from the audio: a lying "seconds" cannot lower what is metered or sent', async () => {
+    const tools = new Fake();
+    stt.transcript = 'oil change';
+    const limiter = new MemoryRateLimiter();
+    const deps = { ...wsDeps(records, tools), rateLimiter: limiter };
+    const before = stt.lastSeconds;
+    await call(tools, { audio: webmOf(20), declaredSeconds: 1, deps });
+    expect(stt.lastSeconds).toBe(20); // measured 20 s beats the claimed 1 s
+    expect(stt.lastSeconds).not.toBe(before);
+    // and a claim above the measured length raises it (never lower)
+    await call(tools, { audio: webmOf(5), declaredSeconds: 12, deps });
+    expect(stt.lastSeconds).toBe(12);
+  });
+
+  it('refuses audio longer than 30 seconds, padded audio, a type it cannot read and junk, before the vendor is called', async () => {
+    const tools = new Fake();
+    const before = stt.calls;
+    await expect(call(tools, { audio: webmOf(40) })).rejects.toMatchObject({
+      status: 422,
+      code: 'VOICE_TOO_LONG',
+    });
+    // 3 seconds that weigh 300 KB: more bytes per second than any voice codec writes
+    await expect(call(tools, { audio: webmOf(3, 300_000) })).rejects.toMatchObject({
+      status: 422,
+      code: 'VOICE_UNREADABLE',
+    });
+    await expect(call(tools, { audio: Buffer.from('not audio at all, just text') })).rejects.toMatchObject({
+      status: 422,
+      code: 'UPLOAD_TYPE',
+    });
+    await expect(call(tools, { audio: webmOf(8).subarray(0, 40) })).rejects.toMatchObject({ status: 422 });
+    expect(stt.calls).toBe(before);
+  });
+
+  it('reconciles with the vendor-reported duration: only what was really processed stays charged', async () => {
+    const tools = new Fake();
+    tools.voiceReply = { lines: [{ part_code: null, action: 'inspect', qty: 1, text: 'check chain' }] };
+    stt.transcript = 'chain check karo';
+    stt.vendorSeconds = 2;
+    const limiter = new MemoryRateLimiter();
+    const workshopId = randomUUID();
+    const deps = { ...wsDeps(records, tools), rateLimiter: limiter };
+    const req = request({ workshopId });
+    await voiceJobCard(deps, { userId: randomUUID(), request: req, audio: webmOf(20), declaredSeconds: 20 });
+    stt.vendorSeconds = null;
+    const rule = { name: 'garage_ai_workshop_month', limit: 15_000 * 1_000_000, windowSeconds: 35 * 86_400 };
+    const probe = await limiter.hit(rule, `${workshopId}:${istMonth(new Date())}`, 1);
+    const used = rule.limit - probe.remaining - 1;
+    const expected =
+      Math.ceil((2 / 60) * STT_MICRO_PAISE_PER_MINUTE.sarvam) + usageCostMicroPaise('fast', usage);
+    expect(used).toBe(expected);
+  });
+
   it('is 503 without a speech vendor, and refused once the workshop month budget is used', async () => {
     const tools = new Fake();
-    await expect(
-      voiceJobCard(wsDeps(records, tools, null), {
-        userId: randomUUID(),
-        request: voiceReq,
-        audio: Buffer.from('x'),
-        mime: 'audio/webm',
-        seconds: 3,
-      }),
-    ).rejects.toMatchObject({ status: 503, code: 'GARAGE_AI_DISABLED' });
+    await expect(call(tools, { deps: wsDeps(records, tools, null) })).rejects.toMatchObject({
+      status: 503,
+      code: 'GARAGE_AI_DISABLED',
+    });
     await setSetting('garage_ai.workshop_month_cap_paise', 0);
-    const err = await voiceJobCard(wsDeps(records, tools), {
-      userId: randomUUID(),
-      request: voiceReq,
-      audio: Buffer.from('x'),
-      mime: 'audio/webm',
-      seconds: 3,
-    }).catch((e: unknown) => e);
+    const err = await call(tools).catch((e: unknown) => e);
     expect(err).toBeInstanceOf(ApiError);
     expect((err as ApiError).code).toBe('GARAGE_AI_BUDGET_REACHED');
     await setSetting('garage_ai.workshop_month_cap_paise', 15_000);
+  });
+});
+
+describe('quote check PDFs and budget reconciliation', () => {
+  const pdf = (pages: number) =>
+    Buffer.from(
+      `%PDF-1.4\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n2 0 obj << /Type /Pages /Count ${String(pages)} >> endobj\n` +
+        Array.from(
+          { length: pages },
+          (_, i) => `${String(i + 3)} 0 obj << /Type /Page /Parent 2 0 R >> endobj\n`,
+        ).join('') +
+        '%%EOF',
+    );
+  const sendPdf = async (bytes: Buffer) => {
+    const form = new FormData();
+    form.set('file', new File([new Uint8Array(bytes)], 'quote.pdf', { type: 'application/pdf' }));
+    const { 'content-type': _ct, ...headers } = owner.headers;
+    return ctx.app.request(`/v1/me/garage/${vehicleId}/quote-check`, { method: 'POST', headers, body: form });
+  };
+
+  it('refuses a 10-page PDF (and one with no countable pages) before the model, with a clear code', async () => {
+    const before = fake.calls;
+    const long = await sendPdf(pdf(10));
+    expect(long.status).toBe(422);
+    expect(await code(long)).toBe('PDF_TOO_LONG');
+    const opaque = await sendPdf(
+      Buffer.from('%PDF-1.5\n1 0 obj << /Filter /FlateDecode >> stream xx endstream endobj'),
+    );
+    expect(opaque.status).toBe(422);
+    expect(await code(opaque)).toBe('PDF_UNREADABLE');
+    expect(fake.calls).toBe(before);
+  });
+
+  it('reads a 2-page PDF, telling the model the counted pages', async () => {
+    fake.estimate = { legible: true, lines: [] };
+    const res = await sendPdf(pdf(2));
+    expect(res.status).toBe(200);
+    expect(fake.lastEstimate?.source).toMatchObject({ kind: 'pdf', pages: 2 });
+  });
+
+  it('settles a reservation with the actual usage: the unused part is credited back, an overrun charged', async () => {
+    const limiter = new MemoryRateLimiter();
+    const deps = { db: ctx.db, rateLimiter: limiter };
+    const id = randomUUID();
+    const rule = { name: 'garage_ai_vehicle_month', limit: 1_000 * 1_000_000, windowSeconds: 35 * 86_400 };
+    const key = `${id}:${istMonth(new Date())}`;
+    let probes = 0;
+    const used = async () => {
+      probes += 1;
+      return rule.limit - (await limiter.hit(rule, key, 1)).remaining - probes;
+    };
+    const first = await reserveVehicleBudget(deps, id, 800_000);
+    await first.settle(300_000);
+    expect(await used()).toBe(300_000);
+    const second = await reserveVehicleBudget(deps, id, 100_000);
+    await second.settle(250_000);
+    expect(await used()).toBe(550_000);
   });
 });

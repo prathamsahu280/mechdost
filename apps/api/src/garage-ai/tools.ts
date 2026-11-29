@@ -21,6 +21,7 @@ import {
   type GarageAiUpsellResultDto,
   type GarageAiVoiceCardDto,
 } from '@mechdost/shared/garage-ai-tools';
+import { VOICE_MAX_SECONDS } from '@mechdost/shared/garage-ai-tools';
 import { istDateString } from '@mechdost/shared/time';
 import en from '@mechdost/shared/i18n/en.json';
 import { ApiError } from '../errors';
@@ -28,6 +29,7 @@ import { log } from '../logger';
 import type { RateLimiter } from '../rate-limit/limiter';
 import {
   chargeDailyLimits,
+  type BudgetReservation,
   estimateCostMicroPaise,
   featureSwitchedOn,
   IMAGE_TOKENS_ESTIMATE,
@@ -45,9 +47,12 @@ import {
 import { GarageAiProviderError, type AiResult, type AiUsage, type GarageAiTier } from './provider';
 import type { GarageRecords, GarageVehicleFacts } from './records';
 import { SpeechToTextError, STT_MICRO_PAISE_PER_MINUTE, type SpeechToText } from './stt';
+import { measureVoice } from './voice-audio';
 import {
+  PDF_MAX_PAGES,
   clampQty,
   cleanLine,
+  countPdfPages,
   compareUnitPrice,
   dueParts,
   fillTemplate,
@@ -104,10 +109,13 @@ async function run<T>(
   feature: GarageAiFeature,
   tier: GarageAiTier,
   fn: () => Promise<AiResult<T>>,
+  budget?: BudgetReservation,
 ): Promise<AiResult<T> & { ms: number }> {
   const started = performance.now();
   try {
     const out = await fn();
+    // Charge what the call really used (input and output tokens) and give back the rest of the reservation.
+    await budget?.settle(usageCostMicroPaise(tier, out.usage));
     const ms = Math.round(performance.now() - started);
     log('info', 'garage_ai_call', {
       feature,
@@ -120,6 +128,7 @@ async function run<T>(
     return { ...out, ms };
   } catch (err) {
     if (err instanceof GarageAiProviderError) {
+      await budget?.settle(0); // a failed call spent nothing
       log('warn', 'garage_ai_provider_failed', {
         feature,
         reason: err.reason,
@@ -198,21 +207,28 @@ const estimateCost = (source: EstimateSource | 'text', chars: number) =>
   estimateCostMicroPaise({
     tier: 'fast',
     chars,
-    imageTokens:
-      source === 'text'
-        ? 0
-        : IMAGE_TOKENS_ESTIMATE * (typeof source !== 'string' && source.kind === 'pdf' ? 3 : 1),
+    imageTokens: source === 'text' ? 0 : IMAGE_TOKENS_ESTIMATE * (source.kind === 'pdf' ? source.pages : 1),
     maxOutputTokens: GARAGE_AI_TOOL_MAX_TOKENS.estimate,
   });
 
+/** What the route hands over: a PDF carries no page count, the service counts it. */
+export type QuoteInput =
+  { kind: 'text'; text: string } | { kind: 'image'; image: Buffer } | { kind: 'pdf'; pdf: Buffer };
+
 export async function checkQuote(
   deps: GarageAiToolsDeps,
-  input: { userId: string; vehicle: GarageVehicleFacts; source: EstimateSource },
+  input: { userId: string; vehicle: GarageVehicleFacts; source: QuoteInput },
 ): Promise<GarageAiQuoteCheckDto> {
   const { userId, vehicle, source } = input;
   await chargeDailyLimits(deps, 'quote_check', userId);
   const text = source.kind === 'text' ? maskNumbers(source.text) : '';
-  await reserveVehicleBudget(deps, vehicle.id, estimateCost(source, text.length));
+  // A PDF is counted on the server, never trusted: more than a few pages, or none we can count, is refused.
+  const pages = source.kind === 'pdf' ? countPdfPages(source.pdf) : 1;
+  if (pages === null) throw new ApiError(422, 'PDF_UNREADABLE', 'We could not read the pages of this PDF');
+  if (pages > PDF_MAX_PAGES)
+    throw new ApiError(422, 'PDF_TOO_LONG', `Send a PDF of at most ${String(PDF_MAX_PAGES)} pages`);
+  const counted: EstimateSource = source.kind === 'pdf' ? { ...source, pages } : source;
+  const budget = await reserveVehicleBudget(deps, vehicle.id, estimateCost(counted, text.length));
 
   const minSamples = await globalIntSetting(deps.db, 'garage_ai.quote_min_samples');
   const cityId = await cityIdForUser(deps.db, userId, deps.defaultCityCode);
@@ -220,9 +236,12 @@ export async function checkQuote(
     ? await typicalPrices(deps.db, { cityId, minSamples })
     : new Map<string, TypicalPrice>();
   const partList = await catalogueCodes(deps);
-  const sent: EstimateSource = source.kind === 'text' ? { kind: 'text', text } : source;
-  const out = await run('quote_check', 'fast', () =>
-    deps.tools.readEstimate({ source: sent, serviceKeys: [...typical.keys()], partCodes: partList }),
+  const sent: EstimateSource = source.kind === 'text' ? { kind: 'text', text } : counted;
+  const out = await run(
+    'quote_check',
+    'fast',
+    () => deps.tools.readEstimate({ source: sent, serviceKeys: [...typical.keys()], partCodes: partList }),
+    budget,
   );
   const mapped = out.data.legible
     ? mapLines(out.data, new Set(typical.keys()), new Set(partList.map((p) => p.code)))
@@ -279,10 +298,13 @@ export async function workshopUpsellCheck(
 
   await chargeDailyLimits(deps, 'upsell_guard', userId);
   const text = request.estimateLines.map((l) => maskNumbers(l.description)).join('\n');
-  await reserveWorkshopBudget(deps, request.workshopId, estimateCost('text', text.length));
+  const budget = await reserveWorkshopBudget(deps, request.workshopId, estimateCost('text', text.length));
   const partList = await catalogueCodes(deps);
-  const out = await run('upsell_guard', 'fast', () =>
-    deps.tools.readEstimate({ source: { kind: 'text', text }, serviceKeys: [], partCodes: partList }),
+  const out = await run(
+    'upsell_guard',
+    'fast',
+    () => deps.tools.readEstimate({ source: { kind: 'text', text }, serviceKeys: [], partCodes: partList }),
+    budget,
   );
   const mapped = mapLines(out.data, new Set(), new Set(partList.map((p) => p.code)));
   const lines = mapped.map((l) => ({
@@ -353,7 +375,7 @@ export async function draftMessage(
   let text = fillTemplate(template, values);
   let reworded = false;
   await chargeDailyLimits(deps, 'message_draft', userId);
-  await reserveWorkshopBudget(
+  const budget = await reserveWorkshopBudget(
     deps,
     request.workshopId,
     estimateCostMicroPaise({
@@ -362,7 +384,12 @@ export async function draftMessage(
       maxOutputTokens: GARAGE_AI_TOOL_MAX_TOKENS.reword,
     }),
   );
-  const out = await run('message_draft', 'fast', () => deps.tools.reword({ template, language, channel }));
+  const out = await run(
+    'message_draft',
+    'fast',
+    () => deps.tools.reword({ template, language, channel }),
+    budget,
+  );
   // The model only sees the template with its placeholders; it never sees the name, vehicle or work.
   if (rewordIsSafe(template, out.data.text)) {
     text = fillTemplate(out.data.text, values);
@@ -411,9 +438,12 @@ export async function checkPhoto(
     imageTokens: IMAGE_TOKENS_ESTIMATE,
     maxOutputTokens: GARAGE_AI_TOOL_MAX_TOKENS.photo,
   });
-  if (request) await reserveWorkshopBudget(deps, request.workshopId, cost);
-  else if (vehicleId) await reserveVehicleBudget(deps, vehicleId, cost);
-  const out = await run('photo_check', 'strong', () => deps.tools.checkPhoto({ image, family }));
+  const budget = request
+    ? await reserveWorkshopBudget(deps, request.workshopId, cost)
+    : vehicleId
+      ? await reserveVehicleBudget(deps, vehicleId, cost)
+      : undefined;
+  const out = await run('photo_check', 'strong', () => deps.tools.checkPhoto({ image, family }), budget);
 
   // The wording is a code, and the rules are here: doubt is "cannot tell"; "looks fine" needs a clear photo and no
   // sign of wear; "looks worn" needs a sign it can name. It is never a measurement and never sets a part to Good.
@@ -469,25 +499,49 @@ export async function checkPhoto(
  */
 export async function voiceJobCard(
   deps: GarageAiToolsDeps,
-  input: { userId: string; request: WorkshopAiRequest; audio: Buffer; mime: string; seconds: number },
+  input: { userId: string; request: WorkshopAiRequest; audio: Buffer; declaredSeconds?: number },
 ): Promise<GarageAiVoiceCardDto> {
-  const { userId, request, audio, mime, seconds } = input;
+  const { userId, request, audio } = input;
   const stt = deps.stt;
   if (!stt) throw new ApiError(503, 'GARAGE_AI_DISABLED', 'Voice notes are not available right now');
+  // The length is measured from the audio container on the server (security review 2026-11-29): the client's number
+  // can only raise the reservation. Too long, unreadable or padded audio is refused before anything is spent.
+  const measured = await measureVoice(audio);
+  if (!measured.ok) {
+    throw measured.problem === 'too_long'
+      ? new ApiError(422, 'VOICE_TOO_LONG', `A voice note is at most ${String(VOICE_MAX_SECONDS)} seconds`)
+      : measured.problem === 'type'
+        ? new ApiError(422, 'UPLOAD_TYPE', 'Send the voice note as webm, ogg or mp4 audio')
+        : new ApiError(422, 'VOICE_UNREADABLE', 'We could not read the length of this voice note');
+  }
+  const { mime } = measured.value;
+  const billed = Math.max(measured.value.seconds, input.declaredSeconds ?? 0);
+  if (billed > VOICE_MAX_SECONDS)
+    throw new ApiError(422, 'VOICE_TOO_LONG', `A voice note is at most ${String(VOICE_MAX_SECONDS)} seconds`);
   await chargeDailyLimits(deps, 'voice_card', userId);
-  const sttCost = Math.ceil((seconds / 60) * STT_MICRO_PAISE_PER_MINUTE[stt.name]);
-  await reserveWorkshopBudget(
+  const perMinute = STT_MICRO_PAISE_PER_MINUTE[stt.name];
+  const llmReserve = estimateCostMicroPaise({
+    tier: 'fast',
+    chars: 600,
+    maxOutputTokens: GARAGE_AI_TOOL_MAX_TOKENS.voice,
+  });
+  const budget = await reserveWorkshopBudget(
     deps,
     request.workshopId,
-    sttCost +
-      estimateCostMicroPaise({ tier: 'fast', chars: 600, maxOutputTokens: GARAGE_AI_TOOL_MAX_TOKENS.voice }),
+    Math.ceil((billed / 60) * perMinute) + llmReserve,
   );
 
   const started = performance.now();
   let heard: string;
+  let sttSeconds = billed;
   try {
-    heard = (await stt.transcribe({ audio, mime, seconds })).transcript;
+    const result = await stt.transcribe({ audio, mime, seconds: billed });
+    heard = result.transcript;
+    // The vendor's own duration, when it reports one, is what it bills: reconcile with that.
+    if (typeof result.durationSeconds === 'number' && result.durationSeconds >= 0)
+      sttSeconds = result.durationSeconds;
   } catch (err) {
+    await budget.settle(0);
     if (err instanceof SpeechToTextError) {
       log('warn', 'garage_ai_stt_failed', {
         provider: stt.name,
@@ -498,6 +552,7 @@ export async function voiceJobCard(
     }
     throw err;
   }
+  const sttActual = Math.ceil((sttSeconds / 60) * perMinute);
   const transcript = maskNumbers(
     heard
       .replace(/[\p{Cc}\p{Cf}]+/gu, ' ')
@@ -509,7 +564,7 @@ export async function voiceJobCard(
       requestId: request.requestId,
       provider: stt.name,
       status,
-      seconds,
+      seconds: billed,
       lines,
       matched,
       inputTokens: usage.inputTokens,
@@ -517,6 +572,7 @@ export async function voiceJobCard(
       ms: Math.round(performance.now() - started),
     });
   if (transcript.length < 3) {
+    await budget.settle(sttActual);
     await event('nothing_heard', 0, 0, NO_USAGE);
     return { aiGenerated: true, status: 'nothing_heard', lines: [], transcript: '', provider: stt.name };
   }
@@ -524,7 +580,11 @@ export async function voiceJobCard(
   const known = new Set(partList.map((p) => p.code));
   const out = await run('voice_card', 'fast', () =>
     deps.tools.structureVoice({ transcript, partCodes: partList }),
-  );
+  ).catch(async (err: unknown) => {
+    await budget.settle(sttActual);
+    throw err;
+  });
+  await budget.settle(sttActual + usageCostMicroPaise('fast', out.usage));
   const lines = out.data.lines
     .slice(0, 20)
     .map((l) => ({

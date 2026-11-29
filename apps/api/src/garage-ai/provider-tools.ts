@@ -66,7 +66,9 @@ export const RawVoice = z
 export type RawVoiceDto = z.infer<typeof RawVoice>;
 
 export type EstimateSource =
-  { kind: 'text'; text: string } | { kind: 'image'; image: Buffer } | { kind: 'pdf'; pdf: Buffer };
+  | { kind: 'text'; text: string }
+  | { kind: 'image'; image: Buffer }
+  | { kind: 'pdf'; pdf: Buffer; pages: number };
 
 type PartList = readonly { code: string; nameEn: string }[];
 

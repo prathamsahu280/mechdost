@@ -102,6 +102,23 @@ export function upsellNotes(partCode: string | null, g: GarageDto, today: string
   return notes.slice(0, 4);
 }
 
+/** Most pages of a quote PDF we read (a workshop estimate is one or two pages). */
+export const PDF_MAX_PAGES = 3;
+
+/**
+ * Pages of a PDF from its own structure, counted on the server. Page objects (`/Type /Page`) are counted, and the
+ * largest `/Count` of a page tree is a second reading; the higher wins. A PDF whose page objects are packed inside
+ * compressed object streams shows neither, and so is `null`: refused as unreadable (fail closed), never guessed.
+ */
+export function countPdfPages(pdf: Uint8Array): number | null {
+  const text = Buffer.from(pdf).toString('latin1');
+  const objects = text.match(/\/Type\s*\/Page(?![A-Za-z])/g)?.length ?? 0;
+  let counted = 0;
+  for (const m of text.matchAll(/\/Count\s+(\d{1,5})/g)) counted = Math.max(counted, Number(m[1]));
+  const pages = Math.max(objects, counted);
+  return pages >= 1 ? pages : null;
+}
+
 /** Tolerance around the typical range before a line is called above or below it. */
 export const PRICE_TOLERANCE_PCT = 10;
 
