@@ -159,7 +159,9 @@ export function PartnerFrame({
           />
         </div>
       </aside>
-      <div className={`grid min-w-0 gap-5 pb-24 nav:pb-0 ${narrow ? 'mx-auto w-full max-w-xl' : ''}`}>
+      <div
+        className={`grid min-w-0 grid-cols-1 gap-5 pb-24 nav:pb-0 ${narrow ? 'mx-auto w-full max-w-xl' : ''}`}
+      >
         {heading ? (
           <h1 ref={headingRef} tabIndex={-1} className="sr-only">
             {headingText}
@@ -170,7 +172,7 @@ export function PartnerFrame({
         <div
           ref={panelRef}
           data-partner-panel
-          className="grid min-w-0 gap-5 [&_h2:focus-visible]:outline-3 [&_h2:focus-visible]:outline-offset-2 [&_h2:focus-visible]:outline-focus [&_h3:focus-visible]:outline-3 [&_h3:focus-visible]:outline-offset-2 [&_h3:focus-visible]:outline-focus"
+          className="grid min-w-0 grid-cols-1 gap-5 [&_h2:focus-visible]:outline-3 [&_h2:focus-visible]:outline-offset-2 [&_h2:focus-visible]:outline-focus [&_h3:focus-visible]:outline-3 [&_h3:focus-visible]:outline-offset-2 [&_h3:focus-visible]:outline-focus"
         >
           {children}
         </div>

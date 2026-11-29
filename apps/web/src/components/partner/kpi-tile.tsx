@@ -59,7 +59,7 @@ export function KpiTile({
         if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
         focusHashTarget(href);
       }}
-      className={`press group flex rounded-card border bg-surface shadow-card hover:border-ink/30 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${style.ring} ${
+      className={`press group flex h-full rounded-card border bg-surface shadow-card hover:border-ink/30 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${style.ring} ${
         compact
           ? 'min-h-[4.5rem] flex-col justify-start gap-0.5 px-2 py-2.5 text-center'
           : 'min-h-28 flex-col gap-2 p-4'

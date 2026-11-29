@@ -115,7 +115,7 @@ export function PartnerTabs({
               href={tab.href}
               onClick={onTab(tab.id)}
               aria-current={current === tab.id ? 'page' : undefined}
-              className="flex min-h-[52px] flex-col items-center justify-start gap-[3px] rounded-2xl px-0.5 pt-1.5 text-center leading-tight font-bold text-muted hover:text-ink aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent-soft-text focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="flex h-full min-h-[52px] flex-col items-center justify-start gap-[3px] rounded-2xl px-0.5 pt-1.5 text-center leading-tight font-bold text-muted hover:text-ink aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent-soft-text focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               <span aria-hidden="true" className="flex [&_svg]:size-5 [&_svg]:stroke-[1.9]">
                 {tab.icon}
