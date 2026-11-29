@@ -56,6 +56,27 @@
 - Built (spec 08 "My Garage", spec 12, 13, 14, decision 2026-11-29): migration **0124_garage_admin_review** (`vehicle_part_check_reviews`, `vehicle_record_flags.resolution|resolution_reason`; journal idx 119, snapshot 0124 -- apply BEFORE deploying; renumber if another branch took 0124), permissions `garage:manage` / `garage:review` (run `pnpm db:seed` to sync RBAC), repo `garage-admin.ts`, routes `/v1/admin/garage/*`, admin section `garage` (four tabs: flags, odometer, parts catalogue, paper reminders), notices `garage.flag_kept|flag_voided|entry_voided` (en + hi), events `admin_garage_*`, state-audit row `API-ADM-GARAGE` + checklist regenerated.
 - For the lead at merge: one line added to `garage-read.ts` (`latestChecks` skips a voided check; plus the `sql` import) and `garage/index.ts` exports `./admin`; other builders' edits to those files merge by hand if they conflict. Playwright state-audit, hindi-coverage and a real-browser pass are owed (no browser run here).
 
+## 2026-11-29 evening (lead) — LIVE today after the founder's audit
+
+- **Live (deployed 08dc9cb3, b8a6bf59):** My Garage v4 own full-screen page `/garage` from the approved demo (light + dark; founder
+  OK on screenshots); `/account/garage` → 308 `/garage`; Profile crash fixed; "sign in again" only when really signed out
+  (network/5xx → "could not reach", GET retried once); garage list in a fixed number of queries; rider applications need
+  sign-in; exact PIN from DoP 2025 polygons (Sarona → 492099 verified live; 492006/7/17 still choices); Mechanic Network
+  items B9/G14/G15/B12/LEAD-8 + polish; AI tools (quote check, upsell guard, message draft, photo check, voice job card) built,
+  ALL OFF.
+- **In CI (296392d7):** safe PDF reader (poppler, first 3 pages, sandboxed) + research fixes (Sarvam hi-IN codemix keyterms,
+  fair price ≥10 lines/≥3 workshops/≤40%, verbatim citations + number checks, 1568 px photos, paper validators, 100-question
+  eval set). Before any AI switch-on: raise api mem_limit (448m → ~576m), Q-GARAGE-AI-1/2/5/6.
+- **Migrations on production:** up to 0129 (0124 renumbered 0126; 0128 pincode_areas seeded; 0127 garage_ai_tools; 0129
+  ustaad_report_reporters). `pnpm db:seed` synced permissions.
+- **Research:** docs/research/my-garage-ai-market-scan.md (who has what) and my-garage-ai-how-to.md (how to build).
+- **Founder decisions today:** see decisions.md 2026-11-29 entries (garage full-screen + light/dark; voice built, off; PIN now;
+  rider sign-in; ₹1 rider lapse test — tell him when to pay; shelf links to shop; costs/fines "decide later"; PDF reader now;
+  photo check built but off; research fixes now).
+- **QA bypass:** time-boxed, expires 12:33 UTC today by itself.
+- **Bugs caught by CI today (all fixed + guarded):** DTO import order (T-ZOD1), focus ring, ICU `{{` in locale files (T-ICU1,
+  locale-icu-parse test), PIN strings bundle, prlimit exit 127 (T-PDF127).
+
 ## 2026-11-29 13:30–14:15 IST (lead) — founder audit, corrections in progress
 
 - **Live bugs found by the founder:** Profile crashed for customers (device list read `gstStates` not shipped) — FIXED
