@@ -11013,6 +11013,8 @@
     "filter_good": "Good",
     "filter_not_checked": "Not checked",
     "partsEmpty": "No parts to show for this filter.",
+    "partsNoneChecked": "{count} parts not checked yet. A check at a workshop fills them in.",
+    "partsShowList": "Show the parts",
     "safetyPart": "Safety part",
     "partNotChecked": "Not checked yet",
     "partNotCheckedHelp": "Ask a workshop to check it at your next visit.",

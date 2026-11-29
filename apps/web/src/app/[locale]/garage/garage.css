@@ -1239,3 +1239,8 @@ dialog.g-sheet::backdrop {
   color: inherit;
   font-weight: 800;
 }
+
+/* The bay's loading shape is the dark room it becomes (no light flash before the lit bay: simulation I7). */
+.garage-root .skeleton.g-skel-bay {
+  background: #0a101c;
+}

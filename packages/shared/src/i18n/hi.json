@@ -11013,6 +11013,8 @@
     "filter_good": "ठीक",
     "filter_not_checked": "जाँच नहीं हुई",
     "partsEmpty": "इस छाँट के लिए कोई पार्ट नहीं।",
+    "partsNoneChecked": "{count} पार्ट्स अभी जाँचे नहीं गए। वर्कशॉप में जाँच से ये भर जाएँगे।",
+    "partsShowList": "पार्ट्स दिखाएँ",
     "safetyPart": "सुरक्षा पार्ट",
     "partNotChecked": "अभी जाँचा नहीं गया",
     "partNotCheckedHelp": "अगली बार वर्कशॉप से इसकी जाँच करने को कहें।",

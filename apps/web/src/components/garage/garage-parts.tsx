@@ -241,6 +241,25 @@ export function GarageParts({ vehicle, actions }: { vehicle: GarageVehicleDto; a
   const [flagCode, setFlagCode] = useState<string | null>(null);
   const counts = partCounts(vehicle.parts);
   const shown = filterParts(vehicle.parts, filter);
+  const [listOpen, setListOpen] = useState(false);
+  // Nothing checked yet: one line instead of 13-17 identical "Not checked" cards (simulation I4, 2026-11-29).
+  const noneChecked = vehicle.parts.length > 0 && vehicle.parts.every((x) => x.lifeLeftPct === null);
+  if (noneChecked && !listOpen)
+    return (
+      <div className="space-y-3">
+        <p className="text-sm text-(--g-soft)">{t('partsNoneChecked', { count: vehicle.parts.length })}</p>
+        <button
+          type="button"
+          className="g-btn g-btn-quiet g-press"
+          data-track="garage_parts_show_list"
+          onClick={() => {
+            setListOpen(true);
+          }}
+        >
+          {t('partsShowList')}
+        </button>
+      </div>
+    );
   return (
     <div className="space-y-4">
       <div role="group" aria-label={t('filterLabel')} className="flex flex-wrap gap-2">
