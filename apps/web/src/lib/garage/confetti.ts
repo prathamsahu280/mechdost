@@ -1,10 +1,14 @@
 const COLOURS = ['#ff6a2b', '#ffb347', '#3ddc97', '#eef3fa'];
 
-/** A short burst of confetti on the page's canvas (milestone, new vehicle). Does nothing when motion is reduced. */
+/**
+ * A short burst of confetti on the page's canvas (milestone, new vehicle). Does nothing when motion is reduced. The
+ * canvas is `hidden` outside the burst, so an idle full-screen overlay never sits over the page.
+ */
 export function confetti(canvas: HTMLCanvasElement | null): void {
   if (!canvas || globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
+  canvas.hidden = false;
   canvas.width = globalThis.innerWidth;
   canvas.height = globalThis.innerHeight;
   const bits = Array.from({ length: 90 }, () => ({
@@ -33,7 +37,10 @@ export function confetti(canvas: HTMLCanvasElement | null): void {
     }
     frame += 1;
     if (frame < 90) requestAnimationFrame(step);
-    else ctx.clearRect(0, 0, canvas.width, canvas.height);
+    else {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      canvas.hidden = true;
+    }
   };
   requestAnimationFrame(step);
 }

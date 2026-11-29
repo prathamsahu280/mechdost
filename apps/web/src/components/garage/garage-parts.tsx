@@ -155,7 +155,8 @@ function PartCard({
 
   return (
     <li className={card}>
-      <div className="flex items-start justify-between gap-3">
+      {/* Wraps: the page column is 440 px even on a tablet, so two cards side by side leave a name and its chip little room. */}
+      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
         <div className="min-w-0">
           <h4 className="font-heading text-base font-extrabold text-ink">{partName(part)}</h4>
           {part.safetyCritical ? <p className="text-xs font-bold text-muted">{t('safetyPart')}</p> : null}

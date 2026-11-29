@@ -3375,3 +3375,7 @@ All AI stays OFF (`GARAGE_AI_ENABLED` and every `garage_ai.*_enabled` switch def
   Ravigram), 492004 + 492014 (VIP Colony / Khamardih) and 492014 (IBC Raipur / Ashoka Heights).
 - Founder: "we can keep the latest one tho the customers can correct it well ofc". The old outlines are NOT loaded; the PIN
   field stays editable after auto-fill. Q-PIN-1 closed.
+
+### 2026-11-29 (night): My Garage loads in one call; slow loads give up after 8 s; menu says My Garage (builder G8)
+
+- **Decided:** `GET /v1/me/garage/full` (every vehicle's `GarageDto`, one answer) replaces the list plus one call per vehicle in the web; old routes kept. A garage load longer than 8 s shows "Still loading… / Try again" instead of an endless skeleton, and the skeleton draws the real layout. The header account menu row is "My Garage" (click id `menu_garage`) and opens `/garage` only (founder: "my garage should only open my garage thingy"). `/garage` is not a header/tab-bar audit route (full-screen page, no site chrome). Spec 01 and 16 updated.

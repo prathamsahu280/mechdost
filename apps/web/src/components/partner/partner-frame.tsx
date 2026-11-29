@@ -147,7 +147,7 @@ export function PartnerFrame({
       // (LV-6, layout shift 0.27-0.44 live).
       className="min-h-dvh nav:grid nav:grid-cols-[14rem_minmax(0,1fr)] nav:items-start nav:gap-6"
     >
-      <aside className="hidden nav:sticky nav:top-4 nav:block">
+      <aside className="hidden nav:sticky nav:top-24 nav:block">
         <div className="rounded-card bg-navy-sidebar p-3 text-white shadow-card">
           <p className="px-3 pt-1 pb-3 font-heading text-sm font-extrabold text-white/80">{railTitle}</p>
           <PartnerTabs

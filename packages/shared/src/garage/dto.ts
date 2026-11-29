@@ -196,6 +196,9 @@ export const GarageSummaryDto = z.object({
 });
 export type GarageSummaryDto = z.infer<typeof GarageSummaryDto>;
 export const GarageListDto = z.object({ vehicles: z.array(GarageSummaryDto) });
+/** Every vehicle's full garage in one answer (`GET /v1/me/garage/full`), primary vehicle first. */
+export const GarageFullDto = z.object({ vehicles: z.array(GarageDto) });
+export type GarageFullDto = z.infer<typeof GarageFullDto>;
 
 /**
  * The separate "use AI on my vehicle records" consent (DPDP, purpose `garage_ai`): one append-only `consents` row per

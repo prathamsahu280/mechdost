@@ -136,9 +136,10 @@ export function GVitals({
         data-disclosure-trigger="garage-odo"
         className="g-vital g-press"
         onClick={onOdometer}
-        aria-label={`${t('odometer')}: ${t('odometerReading', { km: fmt(vehicle.odometerKm) })}. ${t('g_odoTap')}`}
       >
         <span className="g-k">{t('odometer')}</span>
+        {/* The flip digits are decorative; the name comes from the content (no aria-label, so it can never differ from the visible words). */}
+        <span className="sr-only">{t('odometerReading', { km: fmt(vehicle.odometerKm) })}</span>
         <Flip km={vehicle.odometerKm} />
         <span className="g-s">{t('g_odoTap')}</span>
       </button>

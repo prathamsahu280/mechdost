@@ -4,6 +4,7 @@ import {
   nextUp,
   paperVital,
   roadGroups,
+  roadLanes,
   serviceVital,
   setupItems,
   shopCategory,
@@ -218,5 +219,33 @@ describe('shop links and costs', () => {
   it('has a typical cost for the common jobs only', () => {
     expect(typicalCostRupees('2W', 'engine_oil')).toBe(450);
     expect(typicalCostRupees('4W', 'spark_plug')).toBeNull();
+  });
+});
+
+describe('roadLanes (stops on the road never print over each other)', () => {
+  const overlaps = (pos: number[], span: number[], lane: number[]) => {
+    for (let i = 0; i < pos.length; i += 1)
+      for (let j = i + 1; j < pos.length; j += 1) {
+        if (lane[i] !== lane[j]) continue;
+        const gap = Math.abs((pos[i] ?? 0) - (pos[j] ?? 0)) - ((span[i] ?? 0) + (span[j] ?? 0)) / 2;
+        if (gap < 0) return true;
+      }
+    return false;
+  };
+  it('keeps well-spaced stops on the first lane', () => {
+    expect(roadLanes([10, 50, 90], [20, 20, 20])).toEqual([0, 0, 0]);
+  });
+  it('drops close stops to further lanes (live 2026-11-29: 3,100 / 3,500 / 4,000 / 4,300 km at 320 px)', () => {
+    const pos = [20, 30, 41, 52, 60];
+    const span = [33, 33, 33, 33, 33];
+    const lanes = roadLanes(pos, span);
+    expect(overlaps(pos, span, lanes)).toBe(false);
+    expect(Math.max(...lanes)).toBeGreaterThan(0);
+  });
+  it('reuses a lane once the stop before it has ended', () => {
+    expect(roadLanes([10, 12, 60], [20, 20, 20])).toEqual([0, 1, 0]);
+  });
+  it('answers an empty road', () => {
+    expect(roadLanes([], [])).toEqual([]);
   });
 });

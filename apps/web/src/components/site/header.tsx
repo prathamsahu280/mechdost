@@ -188,7 +188,7 @@ export function Header({
     profile: c('menuProfile'),
     orders: c('menuOrders'),
     refunds: c('menuRefunds'),
-    vehicles: c('menuVehicles'),
+    garage: c('menuGarage'),
     saved: c('menuSaved'),
     portal: c('menuPortal'),
     dark: theme('toggle'),

@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { formatPrice } from '@/lib/format';
 import {
   nextUp,
+  roadLanes,
   roadGroups,
   roadPositions,
   shopCategory,
@@ -21,16 +22,13 @@ function useSubjectName() {
   return (subject: string) => (subject === 'service' ? t('g_job_service') : partName(subject));
 }
 
-/** Stops closer than 24% to the one before drop to a second row, so their names never overlap. */
-function rowOf(groups: RoadGroup[], i: number, pos: (km: number) => number): number {
-  let row = 0;
-  for (let k = 1; k <= i; k += 1) {
-    const a = groups[k - 1];
-    const b = groups[k];
-    row = a && b && pos(b.km) - pos(a.km) < 24 ? (row + 1) % 2 : 0;
-  }
-  return row;
-}
+/** A stop's label is at most 84 px wide; on the narrowest phone the road is about 256 px, so widths are in percent of that. */
+const ROAD_MIN_PX = 256;
+const LABEL_MAX_PX = 84;
+const LABEL_MIN_PX = 48;
+const CHAR_PX = 6.6;
+/** Top of a lane: the first lane sits on the road, the next ones below it (their lamp is inside the button). */
+const laneTop = (lane: number) => (lane === 0 ? 70 : 120 + (lane - 1) * 70);
 
 const STATUS_KEY = { due: 'g_stDue', soon: 'g_stSoon', ok: 'g_stOk' } as const;
 
@@ -45,6 +43,17 @@ export function GRoad({ vehicle, onStop }: { vehicle: GarageVehicleDto; onStop: 
     groups.map((g) => g.km),
   );
   const me = pos(vehicle.odometerKm);
+  const labels = groups.map((g) => g.subjects.map(name).join(' + '));
+  const lanes = roadLanes(
+    groups.map((g) => pos(g.km)),
+    labels.map((l) => {
+      const words = l.split(' ').map((w) => w.length);
+      const widest = Math.max(1, ...words);
+      const px = Math.min(LABEL_MAX_PX, Math.max(LABEL_MIN_PX, widest * CHAR_PX));
+      return (Math.max(px, 44) / ROAD_MIN_PX) * 100;
+    }),
+  );
+  const deepest = Math.max(0, ...lanes);
   return (
     <section className="g-card" aria-labelledby="g-road-h">
       <div className="g-head">
@@ -54,7 +63,7 @@ export function GRoad({ vehicle, onStop }: { vehicle: GarageVehicleDto; onStop: 
       {groups.length === 0 ? (
         <p className="mt-3 text-sm text-(--g-soft)">{t('roadNone')}</p>
       ) : (
-        <div className="g-track" style={{ height: groups.length > 1 ? 160 : 120 }}>
+        <div className="g-track" style={{ height: laneTop(deepest) + (deepest === 0 ? 50 : 72) }}>
           <div className="g-lane" />
           <div className="g-lit" style={{ width: `${String(me)}%` }} />
           <div className="g-me" style={{ left: `${String(me)}%` }}>
@@ -70,14 +79,15 @@ export function GRoad({ vehicle, onStop }: { vehicle: GarageVehicleDto; onStop: 
               data-track="garage_road_stop"
               className="g-job g-press"
               data-st={g.tone}
-              style={{ left: `${String(pos(g.km))}%`, top: `${String(70 + rowOf(groups, gi, pos) * 40)}px` }}
-              aria-label={`${g.subjects.map(name).join(' + ')}, ${g.away === 0 ? t('g_stDue') : t('g_byKm', { km: fmt(g.away) })}`}
+              data-lane={lanes[gi] === 0 ? undefined : ''}
+              style={{ left: `${String(pos(g.km))}%`, top: `${String(laneTop(lanes[gi] ?? 0))}px` }}
+              aria-label={`${labels[gi] ?? ''}, ${g.away === 0 ? t('g_stDue') : t('g_byKm', { km: fmt(g.away) })}`}
               onClick={() => {
                 onStop(g);
               }}
             >
               <i />
-              <span className="l">{g.subjects.map(name).join(' + ')}</span>
+              <span className="l">{labels[gi]}</span>
               <span className="km tabular-nums">{fmt(g.km)}</span>
             </button>
           ))}

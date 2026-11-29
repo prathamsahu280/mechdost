@@ -20,7 +20,7 @@ export interface AccountMenuCopy {
   profile: string;
   orders: string;
   refunds: string;
-  vehicles: string;
+  garage: string;
   saved: string;
   portal: string;
   dark: string;
@@ -44,7 +44,7 @@ interface PanelProps {
 
 /**
  * Header account entry (v4, decision 2026-11-23): "Sign in" when signed out; signed in, an avatar button that opens the
- * account menu (profile, orders, vehicles, saved items, dark mode, language, Sign out; portal roles get their portal
+ * account menu (profile, orders, My Garage, saved items, dark mode, language, Sign out; portal roles get their portal
  * link instead). This part stays tiny; the menu itself is a lazy chunk (`account-menu-panel.tsx`) fetched on hover,
  * focus or the first tap (JS budget, spec 16). Signing out loads its own code on the click, goes home and says so in a
  * short status. Labels and the locale prefix come from the server.

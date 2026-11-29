@@ -210,7 +210,7 @@ export function SizeBuyBox({
                       {price ? (
                         <span className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5 text-xs">
                           <span className="font-bold">{price}</span>
-                          {s.mrpText ? <span className="line-through opacity-70">{s.mrpText}</span> : null}
+                          {s.mrpText ? <span className="font-normal line-through">{s.mrpText}</span> : null}
                         </span>
                       ) : null}
                       {note ? (

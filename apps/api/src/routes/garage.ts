@@ -16,6 +16,7 @@ import {
   getGarageAiConsent,
   getReminderPrefs,
   listGarage,
+  listGarageFull,
   paperForUpload,
   paperPhotoMedia,
   putReminderPrefs,
@@ -28,6 +29,7 @@ import {
 import {
   FlagInput,
   GarageDto,
+  GarageFullDto,
   GarageListDto,
   InspectionInput,
   OdometerInput,
@@ -118,6 +120,14 @@ const listRoute = createRoute({
   summary: 'All your vehicles with health score and the next reminder',
   security,
   responses: { 200: json(GarageListDto, 'Vehicles'), ...problems },
+});
+const fullRoute = createRoute({
+  method: 'get',
+  path: '/me/garage/full',
+  tags,
+  summary: "Every vehicle's full garage in one answer (the garage screen's single load)",
+  security,
+  responses: { 200: json(GarageFullDto, 'Garages, primary vehicle first'), ...problems },
 });
 const prefsGet = createRoute({
   method: 'get',
@@ -399,6 +409,9 @@ export function garageRoutes(deps: AppDeps, cache: SessionCache) {
 
   return app
     .openapi(listRoute, async (c) => c.json({ vehicles: await listGarage(deps.db, user(c), today()) }, 200))
+    .openapi(fullRoute, async (c) =>
+      c.json({ vehicles: await listGarageFull(deps.db, user(c), today()) }, 200),
+    )
     .openapi(aiConsentGet, async (c) => c.json(await getGarageAiConsent(deps.db, user(c)), 200))
     .openapi(aiConsentPut, async (c) =>
       c.json(await setGarageAiConsent(deps.db, user(c), c.req.valid('json').granted), 200),
