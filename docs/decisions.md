@@ -3367,3 +3367,11 @@ All AI stays OFF (`GARAGE_AI_ENABLED` and every `garage_ai.*_enabled` switch def
 - **Paper reading is a draft the customer confirms** (the UI says "Nothing is saved: check the fields, then add them in Papers"): code validators after the model: registration normalised and checked against the standard shape with a state/UT code list or the BH series (invalid = not returned), Devanagari date digits, validity span per kind (insurance over about a year, PUC outside 3 months to 3 years, licence over 40 years are returned empty for the customer to confirm), licence and insurance number shapes. The state list, licence shape and long-term insurance spans are UNVERIFIED against the gazette/IRDAI; they only ever ask for a second look.
 - **100-question eval set** (`apps/api/src/garage-ai/eval/`, `pnpm --filter @mechdost/api eval:garage-ai`): 8 synthetic vehicles, slices A25 B20 C15 D20 E10 F10, 30 held out as the test split, code grading, release gates from the research. Needs `ANTHROPIC_API_KEY`, refuses to run when `CI` is set, `--dry-run` prints the cost (about INR 18). The set itself is unit-tested without a model (`test/garage-ai-eval-set.test.ts`).
 - **Photo part check stays built and OFF** (founder). Not changed here.
+
+## 2026-11-29 — PINs 492006 / 492007 / 492017: keep the 2025 map (founder, ~18:10 IST)
+
+- Lead found outlines for all three (and 492011) only in an older DoP generation (~2019, GitHub mirror
+  tanaygshah/India-Pincode-Boundary-Data, no stated licence). The 2025 DoP polygons cover those areas as 492001 (Telibandha /
+  Ravigram), 492004 + 492014 (VIP Colony / Khamardih) and 492014 (IBC Raipur / Ashoka Heights).
+- Founder: "we can keep the latest one tho the customers can correct it well ofc". The old outlines are NOT loaded; the PIN
+  field stays editable after auto-fill. Q-PIN-1 closed.
