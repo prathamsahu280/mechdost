@@ -84,65 +84,24 @@ const post = (path: string, body: unknown, headers: Record<string, string> = {})
     headers: { 'Content-Type': 'application/json', ...headers },
   });
 
-describe('public apply', () => {
-  const application = {
-    name: 'Ravi Kumar',
-    phone: '9876500001',
-    cityCode: 'RPR',
-    vehicleType: 'bike',
-    consent: true,
-  };
-  it('needs the human check and refuses unknown fields', async () => {
-    expect((await post('/delivery-agent-applications', { application, turnstileToken: 'bot' })).status).toBe(
-      400,
-    );
-    expect(
-      (
-        await post('/delivery-agent-applications', {
-          application: { ...application, aadhaar: '123412341234' },
-          turnstileToken: 'human-ok',
-        })
-      ).status,
-    ).toBe(400);
-    expect(
-      (await post('/delivery-agent-applications', { application, turnstileToken: 'human-ok' })).status,
-    ).toBe(201);
-  });
-  it('DC-F1: a new and a repeated application answer with identical bytes and status (no enumeration)', async () => {
-    const fresh = await buildApp({ keyring, turnstile: new FakeTurnstile(['human-ok']) });
-    const send = (phone: string) =>
-      fresh.app.request('/v1/delivery-agent-applications', {
-        method: 'POST',
-        body: JSON.stringify({ application: { ...application, phone }, turnstileToken: 'human-ok' }),
-        headers: { 'Content-Type': 'application/json' },
-      });
-    const first = await send('9876500010');
-    const again = await send('9876500010');
-    const other = await send('9876500011');
-    expect(first.status).toBe(201);
-    expect(again.status).toBe(first.status);
-    expect(other.status).toBe(first.status);
-    const body = await first.text();
-    expect(await again.text()).toBe(body);
-    expect(await other.text()).toBe(body);
-    expect(body).not.toMatch(/PA-|code|created|already/i);
-  });
-  it('limits applications per phone', async () => {
-    const app2 = { ...application, phone: '9876500002' };
-    // A fresh limiter, so the per-IP limit (5 an hour) used by the test above does not answer first.
-    const fresh = await buildApp({ keyring, turnstile: new FakeTurnstile(['human-ok']) });
-    const codes: number[] = [];
-    for (let i = 0; i < 4; i++)
-      codes.push(
-        (
-          await fresh.app.request('/v1/delivery-agent-applications', {
-            method: 'POST',
-            body: JSON.stringify({ application: app2, turnstileToken: 'human-ok' }),
-            headers: { 'Content-Type': 'application/json' },
-          })
-        ).status,
-      );
-    expect(codes).toEqual([201, 201, 201, 429]);
+describe('public apply is retired (decision 2026-11-29: sign in to apply)', () => {
+  it('answers 401 AUTH_REQUIRED, stores nothing and queues nothing, whatever the body', async () => {
+    const before = (await ctx.db.select().from(s.partnerApplications)).length;
+    const body = {
+      application: {
+        name: 'Ravi Kumar',
+        phone: '9876500001',
+        cityCode: 'RPR',
+        vehicleType: 'bike',
+        consent: true,
+      },
+      turnstileToken: 'human-ok',
+    };
+    const res = await post('/delivery-agent-applications', body);
+    expect(res.status).toBe(401);
+    expect(((await res.json()) as ErrorJson).error.code).toBe('AUTH_REQUIRED');
+    expect((await post('/delivery-agent-applications', {})).status).toBe(401);
+    expect((await ctx.db.select().from(s.partnerApplications)).length).toBe(before);
   });
 });
 

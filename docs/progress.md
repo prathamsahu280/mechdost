@@ -1,5 +1,17 @@
 # Progress ledger — read this first after any context compaction
 
+## 2026-11-29 — Rider applications need sign-in (G6, branch `worktree-agent-ae8acecd775a8c65e`, NOT merged)
+
+- Founder ~14:20: "Ask them to sign in to apply". Built (spec 24 "Rider applications need sign-in", spec 12, decision marked built): the
+  apply page shows a sign-in prompt (returns to the form via `/login?next=`) when signed out, and the form with the account's
+  mobile (read-only, not in the body) when signed in; posts only to `POST /v1/me/delivery-agent-applications`; success shows the
+  reference + "Track my application". `POST /v1/delivery-agent-applications` now answers `401 AUTH_REQUIRED`; removed Turnstile,
+  per-IP / per-phone limits, `DeliveryAgentApplySubmit`, the signed-out screen variants and 2 unused strings (en + hi); added
+  `signIn`, `signInCta`, `yourPhone`. `submitAgentApplication` stays in the repo only as the fixture for old unowned rows (claim
+  rule tests). State-audit row DLV-APPLY now auth out + customer; checklist regenerated.
+- Left: no browser/e2e run here (low memory); `e2e/hindi-coverage.spec.ts` should be run by the lead. WhatsApp still needs the
+  Meta template submitted by the founder (unchanged).
+
 ## 2026-11-29 — SIM-LEAD-1 email verification lag + qa.ts shared answer rule (builder, branch `worktree-agent-ac6d67ba68e7e763c`, NOT merged)
 
 - Done: root cause = the ID token's `email_verified` claim stays stale on tabs/devices open before the link was used, and the account card had no way to ask again (focus re-check existed but unthrottled and only on the account page). Fix: "I've verified — check again" button on the verify card (`data-track=account_verify_email_check_again`, reloads the Firebase user + forced token refresh + `/v1/me`), focus re-check only while unverified and at most once per 60 s, BroadcastChannel/`storage` ping from the tab that applied the link (`lib/auth/email-verify-sync.ts`, no Firebase import). en + hi strings. `packages/db/src/repo/ustaad/qa.ts` now uses `canAnswerQuestions` (no inline copy). Tests: `apps/web/test/email-verify-sync.test.ts`, `packages/db/test/ustaad-qa-answer-rule.test.ts`.

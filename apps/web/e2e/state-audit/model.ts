@@ -400,12 +400,12 @@ const DELIVERY_COMPONENTS: readonly ComponentDef[] = [
     code: 'DLV-APPLY',
     page: 'Apply as a delivery agent (/partners/apply/delivery_agent)',
     component:
-      'Delivery agent application: name, mobile, city, vehicle radios, consent (Turnstile on the API)',
+      'Delivery agent application: signed out a sign-in prompt only; signed in name, account mobile, email, city, vehicle radios, consent (decision 2026-11-29)',
     path: '/partners/apply/delivery_agent',
     scope: 'main',
     checks: [...BASE_CHECKS, 'dismiss'],
     strategy: 'pairwise',
-    params: [...env, { name: 'auth', values: ['out'] }, { name: 'form', values: ['clean', 'errors'] }],
+    params: [...env, authOutIn, { name: 'form', values: ['clean', 'errors'] }],
     sweep: 12,
   },
   {

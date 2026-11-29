@@ -175,15 +175,12 @@ describe('DC-B12 payout correction', () => {
 });
 
 describe('DC-F1 already applied (no enumeration)', () => {
-  it('the apply form shows one received screen with no reference, for a new and a repeated application', () => {
+  it('the apply form is signed-in only: the account endpoint answers code: null for a number owned by another account', () => {
     const f = src('src/components/delivery/agent-apply-form.tsx');
     expect(f).toContain('receivedBodyNoCode');
     expect(f).not.toContain('alreadyApplied');
-    // Q-DC-2 (2026-11-29): the reference is shown only for a signed-in applicant (account endpoint); the public
-    // sender never reads a code from the answer, so the signed-out screen cannot show one.
-    const publicSender = f.slice(f.indexOf('async function sendToApi'), f.indexOf('if (received !== null)'));
-    expect(publicSender).not.toMatch(/body\.code|code: body/);
-    expect(publicSender).toContain('code: null');
+    // Q-DC-2 (2026-11-29): the public sender is gone, so a signed-out visitor can never read a code or probe a phone.
+    expect(f).not.toContain('/v1/delivery-agent-applications');
     for (const m of both) expect(m.deliveryApply?.receivedBodyNoCode).toBeTruthy();
   });
 });

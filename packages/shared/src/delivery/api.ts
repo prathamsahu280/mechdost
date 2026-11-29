@@ -68,7 +68,7 @@ function withNote<T extends readonly [string, ...string[]]>(codes: T) {
 
 // ── public ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** `POST /v1/delivery-agent-applications` (Turnstile, per-IP and per-phone limits). Lead's call 10. */
+/** The application fields (Lead's call 10). Sent only signed in, as `DeliveryAgentApplyMine` (decision 2026-11-29). */
 export const DeliveryAgentApplication = z
   .object({
     name: Text(2, 80),
@@ -76,17 +76,13 @@ export const DeliveryAgentApplication = z
     cityCode: CityCode,
     vehicleType: Vehicle,
     consent: z.literal(true),
-    /** Optional: the reference is sent here, and only here, for a new application (Q-DC-2). */
+    /** Optional: the reference is also sent here when the account has no verified email (Q-DC-2). */
     email: z.string().trim().toLowerCase().pipe(z.email().max(120)).optional(),
     /** The language of the reference message. */
     locale: z.enum(['en', 'hi']).optional(),
   })
   .strict();
 export type DeliveryAgentApplicationT = z.infer<typeof DeliveryAgentApplication>;
-export const DeliveryAgentApplySubmit = z
-  .object({ application: DeliveryAgentApplication, turnstileToken: z.string().min(1).max(2048) })
-  .strict();
-export const DeliveryAgentApplyReceived = z.object({ code: z.string(), status: z.string() });
 
 /**
  * `POST /v1/me/delivery-agent-applications` (signed in, verified phone): the application is tied to the account and
