@@ -19,6 +19,7 @@ import {
 } from '@mechdost/shared/ustaad/dto/qa';
 import { ustaadPublicCode } from '@mechdost/shared/ustaad/public-code';
 import type { VoiceInfo } from '@mechdost/shared/ustaad/dto/media';
+import { canAnswerQuestions, type MemberView } from '@mechdost/shared/ustaad/dto/members';
 import {
   cities,
   products,
@@ -262,7 +263,7 @@ export async function answerUstaadQuestion(
       .limit(1);
     if (existing) return existing;
     const s = await readUstaadSettingValues(tx, ['ustaad.qa.apprentice_can_answer', 'ustaad.qa.voice_max_s']);
-    if (me.track !== 'ustaad' && s['ustaad.qa.apprentice_can_answer'] !== true)
+    if (!canAnswerQuestions(me.track as MemberView['track'], s['ustaad.qa.apprentice_can_answer'] === true))
       throw new ForbiddenError('Only Ustaads can answer', 'USTAAD_CANNOT_ANSWER');
     if (q.status !== 'open' && q.status !== 'answered')
       throw new ConflictError('This question is closed', 'USTAAD_QUESTION_CLOSED');
@@ -799,7 +800,7 @@ export async function ustaadQuestionDetail(
         q.askerId !== me.id &&
         me.status === 'active' &&
         me.restrictedMode === 'none' &&
-        (me.track === 'ustaad' || s['ustaad.qa.apprentice_can_answer'] === true),
+        canAnswerQuestions(me.track as MemberView['track'], s['ustaad.qa.apprentice_can_answer'] === true),
       chooseBest: q.askerId === me.id && q.status === 'answered',
     },
     answerList: list,

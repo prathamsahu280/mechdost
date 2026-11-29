@@ -1,5 +1,10 @@
 # Progress ledger — read this first after any context compaction
 
+## 2026-11-29 — SIM-LEAD-1 email verification lag + qa.ts shared answer rule (builder, branch `worktree-agent-ac6d67ba68e7e763c`, NOT merged)
+
+- Done: root cause = the ID token's `email_verified` claim stays stale on tabs/devices open before the link was used, and the account card had no way to ask again (focus re-check existed but unthrottled and only on the account page). Fix: "I've verified — check again" button on the verify card (`data-track=account_verify_email_check_again`, reloads the Firebase user + forced token refresh + `/v1/me`), focus re-check only while unverified and at most once per 60 s, BroadcastChannel/`storage` ping from the tab that applied the link (`lib/auth/email-verify-sync.ts`, no Firebase import). en + hi strings. `packages/db/src/repo/ustaad/qa.ts` now uses `canAnswerQuestions` (no inline copy). Tests: `apps/web/test/email-verify-sync.test.ts`, `packages/db/test/ustaad-qa-answer-rule.test.ts`.
+- Left: not run in a browser (no e2e); the verify-first notices outside the account page (checkout, Ustaad join) still rely on the existing VERIFICATION_REQUIRED retry with a fresh token.
+
 ## 2026-11-29 — My Garage v3 integration (builder E, branch `worktree-agent-ab374d17514f725ef`, NOT merged)
 
 - Done: web view model fed by the shared Zod schemas (`lib/garage/from-api.ts`, `api.ts`), A's routes called (mapping in spec 01 "My Garage integration"), `?vehicle=` selects the vehicle, labels for every catalogue code / paper kind / fact (en + hi), workshop inspection body + error words, `GarageRecords` adapter set on AppDeps (records sanitised, prompt fenced), 8 `garage_ai.*` settings in Admin (Limits), arrival floor uses trusted readings (priority 3).
