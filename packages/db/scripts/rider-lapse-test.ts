@@ -30,7 +30,12 @@ const RIDER_PHONE_SUFFIX = '000006'; // Raju QA (bike), test account 06
 const STAFF_NAME = 'QA Admin';
 const STATE = process.env.RIDER_TEST_STATE ?? 'rider-lapse-test.state.json';
 
-type Saved = { agentsEnabled: unknown; timeout: unknown; shopMode: 'agents' | 'self'; riderOnline: boolean };
+interface Saved {
+  agentsEnabled: unknown;
+  timeout: unknown;
+  shopMode: 'agents' | 'self';
+  riderOnline: boolean;
+}
 
 const { db, sql } = createDb(url, { max: 1 });
 const mode = process.argv[2] ?? 'status';
@@ -64,7 +69,7 @@ try {
   };
   const enabled = await setting('delivery.agents_enabled');
   const timeout = await setting('delivery.offer_timeout_min');
-  const show = () =>
+  const show = (): void => {
     console.log(
       JSON.stringify({
         agentsEnabled: enabled?.value,
@@ -73,6 +78,7 @@ try {
         riderOnline: rider.online,
       }),
     );
+  };
 
   if (mode === 'status') show();
   else if (mode === 'on') {
