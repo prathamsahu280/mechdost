@@ -72,6 +72,7 @@ export function ThreadScreen({ id }: { id: string }) {
   // One polite line for new messages from the other member; the region is mounted empty first (L-UCE2).
   const [announce, setAnnounce] = useState('');
   const knownIds = useRef<Set<string> | null>(null);
+  const [arrived, setArrived] = useState<ReadonlySet<string>>(new Set());
   const endRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLOListElement>(null);
   const scrolled = useRef(false);
@@ -118,6 +119,12 @@ export function ThreadScreen({ id }: { id: string }) {
     if (!data) return;
     const ids = [...data.items, ...(older?.items ?? [])];
     const fresh = countIncoming(knownIds.current, ids);
+    // A message that arrives while the thread is open fades in (150 ms); the first load and older pages never do.
+    const before = knownIds.current;
+    if (before) {
+      const added = data.items.filter((m) => !before.has(m.id)).map((m) => m.id);
+      if (added.length > 0) setArrived((prev) => new Set([...prev, ...added]));
+    }
     knownIds.current = new Set(ids.map((m) => m.id));
     if (fresh > 0) setAnnounce(t('newIncomingNote', { name: otherName }));
   }, [data, older, otherName, t]);
@@ -218,7 +225,7 @@ export function ThreadScreen({ id }: { id: string }) {
                     <ol className="grid gap-2.5">
                       {d.items.map((m) => (
                         <li key={m.id} className={`flex ${m.mine ? 'justify-end' : 'justify-start'}`}>
-                          <Bubble m={m} />
+                          <Bubble m={m} fresh={arrived.has(m.id)} />
                         </li>
                       ))}
                     </ol>
@@ -562,7 +569,7 @@ function FooterBody({
   return null;
 }
 
-function Bubble({ m }: { m: MessageView }) {
+function Bubble({ m, fresh }: { m: MessageView; fresh: boolean }) {
   const t = useTranslations('ustaad.messages');
   const locale = useLocale();
   const tick = tickState(m);
@@ -575,6 +582,8 @@ function Bubble({ m }: { m: MessageView }) {
   return (
     <div
       className={`grid max-w-[85%] gap-2 rounded-[20px] px-4 py-3 shadow-card sm:max-w-[75%] ${
+        fresh ? 'ustaad-bubble-in ' : ''
+      }${
         mine
           ? `rounded-br-md border border-white/15 bg-navy-raised text-white ${m.pending ? 'outline-2 outline-offset-2 outline-warning outline-dashed' : ''}`
           : 'rounded-bl-md border border-line-card bg-surface text-ink'

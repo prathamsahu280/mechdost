@@ -342,6 +342,8 @@ export const USTAAD_CLIENT_EVENT_SCHEMAS = {
         'unban',
         'unban_confirm',
         'takedown',
+        'takedown_search',
+        'takedown_pick',
         'name_add',
         'name_toggle',
       ]),

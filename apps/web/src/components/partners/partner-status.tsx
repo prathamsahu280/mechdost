@@ -10,6 +10,7 @@ import { useAutoSubmitCode } from '@/lib/auth/use-auto-submit-code';
 import { formatDate } from '@/lib/format';
 import { isValidIndianMobile } from '@/lib/shop-tier1';
 import { APPLICATION_REF, normaliseRef, stageIndex, statusErrorKey } from '@/lib/shop-tools-view';
+import { RECAPTCHA_HOST_CLASS, RecaptchaNotice } from '../auth/recaptcha-notice';
 import { StatusTimeline } from '../commerce/status-timeline';
 
 const field =
@@ -245,7 +246,8 @@ function ApiStatus() {
               </p>
             ) : null}
           </div>
-          <div id={RECAPTCHA_ID} />
+          <div id={RECAPTCHA_ID} className={RECAPTCHA_HOST_CLASS} />
+          <RecaptchaNotice />
           {error ? (
             <p role="alert" className="text-sm font-bold text-error">
               {t(error as 'statusErr_generic')}

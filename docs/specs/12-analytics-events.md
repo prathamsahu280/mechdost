@@ -260,7 +260,8 @@ fields }` from Admin → Network settings (area `preview_testers`, action `creat
 Community console (G2, 2026-11-26): client `admin_ustaad_console_viewed { section }` (`queue|holds|appeals|verify|
 members|legal|names|audit|settings`) and `admin_ustaad_console_action { action, outcome }` (`keep|remove|warn|
 restrict|ban|ban_confirm|appeal_link|appeal_decide|media_view|thread_read|verify_approve|verify_reject|owner_link|
-sanction|unban|unban_confirm|takedown|name_add|name_toggle`, `ok|refused`). Never ids, handles, names or text; the
+sanction|unban|unban_confirm|takedown|takedown_search|takedown_pick|name_add|name_toggle`, `ok|refused`;
+`takedown_search|takedown_pick` added 2026-11-29 for the takedown item picker, SIM-B12). Never ids, handles, names or text; the
 server records each decision itself (`ustaad_moderation_action`, audit rows).
 
 ## Ustaad Q&A, Learn, pin, area and jobs screens (2026-11-26, spec 23 § 21c)

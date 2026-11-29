@@ -27,10 +27,12 @@ import {
   listUstaadStaffOwnActions,
   sanctionUstaadMember,
   searchUstaadMembersForStaff,
+  searchUstaadTakedownItems,
   staffUstaadMediaView,
   startUstaadThread,
   syncRbacCatalogue,
   unbanUstaadMember,
+  ustaadMemberStats,
   ustaadMemberForStaff,
   ustaadReportDetail,
   type Tx,
@@ -764,5 +766,75 @@ describe('legal list and own audit trail', () => {
     const ids = new Set(mine.items.map((i) => i.id));
     const theirs = await listUstaadStaffOwnActions(t(), cmA.userId, {});
     expect(theirs.items.some((i) => ids.has(i.id))).toBe(false);
+  });
+});
+
+describe('SIM-G14 members and joins counters', () => {
+  it('counts members, joins today / 7 / 30 days and active this week, scoped to the caller’s cities', async () => {
+    const fresh = await member({ cityId: otherCityId });
+    await db
+      .update(s.ustaadMembers)
+      .set({ joinedAt: new Date(), lastActiveAt: new Date() })
+      .where(eq(s.ustaadMembers.id, fresh.memberId));
+    const mid = await member({ cityId: otherCityId });
+    await db
+      .update(s.ustaadMembers)
+      .set({ joinedAt: new Date(Date.now() - 10 * 86_400_000), lastActiveAt: null })
+      .where(eq(s.ustaadMembers.id, mid.memberId));
+    const left = await member({ cityId: otherCityId });
+    await db
+      .update(s.ustaadMembers)
+      .set({ status: 'left', leftAt: new Date(), joinedAt: new Date() })
+      .where(eq(s.ustaadMembers.id, left.memberId));
+
+    const stats = await ustaadMemberStats(t(), cmB);
+    expect(stats.byCity.map((c) => c.cityCode)).toEqual(['BLP']);
+    expect(stats).toMatchObject({ total: 2, joinedToday: 1, joined7d: 1, joined30d: 2, activeWeek: 1 });
+
+    // A Raipur manager never sees Bilaspur's numbers; a super admin sees both with the total.
+    const raipur = await ustaadMemberStats(t(), cmA);
+    expect(raipur.byCity.map((c) => c.cityCode)).not.toContain('BLP');
+    const all = await ustaadMemberStats(t(), { userId: cmA.userId, scope: { all: true } });
+    expect(all.byCity.map((c) => c.cityCode)).toContain('BLP');
+    expect(all.total).toBe(all.byCity.reduce((x, c) => x + c.total, 0));
+    const none = await ustaadMemberStats(t(), { userId: cmA.userId, scope: { all: false, cityIds: [] } });
+    expect(none).toMatchObject({ total: 0, byCity: [] });
+  });
+});
+
+describe('SIM-B12 takedown item picker', () => {
+  it('finds content by the author’s handle or by words, masks phone numbers, stays inside the city scope', async () => {
+    const [p] = await db
+      .insert(s.ustaadPosts)
+      .values({
+        authorId: asker.memberId,
+        cityId: f.raipur,
+        kind: 'text',
+        body: 'Clutch cable badla, call 9876543210 for the rate',
+      })
+      .returning();
+    const [me] = await db.select().from(s.ustaadMembers).where(eq(s.ustaadMembers.id, asker.memberId));
+    const byWords = await searchUstaadTakedownItems(t(), cmA, { type: 'post', q: 'clutch cable' });
+    const hit = byWords.find((i) => i.targetId === p?.id);
+    expect(hit?.snippet).toContain('Clutch cable badla');
+    expect(hit?.snippet).not.toContain('9876543210');
+    expect(hit?.authorHandle).toBe(me?.handle);
+    const byHandle = await searchUstaadTakedownItems(t(), cmA, { type: 'post', q: `@${me?.handle ?? ''}` });
+    expect(byHandle.some((i) => i.targetId === p?.id)).toBe(true);
+    // % and _ are plain characters, not wildcards.
+    expect(await searchUstaadTakedownItems(t(), cmA, { type: 'post', q: '%%' })).toEqual([]);
+    // Another city's manager does not find it; a story is not a post.
+    expect(await searchUstaadTakedownItems(t(), cmB, { type: 'post', q: 'clutch cable' })).toEqual([]);
+    expect(await searchUstaadTakedownItems(t(), cmA, { type: 'story', q: 'clutch cable' })).toEqual([]);
+  });
+
+  it('a message is found by its sender and its text is neither searched nor shown', async () => {
+    const a = await member();
+    const b = await member();
+    const th = await startUstaadThread(t(), a, { memberId: b.memberId, text: 'Zebra crossing wala sawal' });
+    const [me] = await db.select().from(s.ustaadMembers).where(eq(s.ustaadMembers.id, a.memberId));
+    expect(await searchUstaadTakedownItems(t(), cmA, { type: 'message', q: 'zebra' })).toEqual([]);
+    const found = await searchUstaadTakedownItems(t(), cmA, { type: 'message', q: me?.handle ?? 'xx' });
+    expect(found.find((i) => i.targetId === th.messageId)?.snippet).toBeNull();
   });
 });

@@ -255,6 +255,49 @@ describe('member reports', () => {
       .where(eq(s.ustaadReportReasons.code, 'fake'));
   });
 
+  it('SIM-B9: the same post reported by several members is ONE queue item with N reporters', async () => {
+    const p = await post(author);
+    const first = await createUstaadReport(t(), viewer, {
+      targetType: 'post',
+      targetId: p.id,
+      reasonCode: 'spam',
+    });
+    const second = await createUstaadReport(t(), reporter, {
+      targetType: 'post',
+      targetId: p.id,
+      reasonCode: 'spam',
+    });
+    expect(second.code).toBe(first.code);
+    // A repeat by the second reporter is idempotent too.
+    const repeat = await createUstaadReport(t(), reporter, {
+      targetType: 'post',
+      targetId: p.id,
+      reasonCode: 'spam',
+    });
+    expect(repeat.code).toBe(first.code);
+    const rows = await db.select().from(s.ustaadReports).where(eq(s.ustaadReports.targetId, p.id));
+    expect(rows).toHaveLength(1);
+    const extra = await db
+      .select()
+      .from(s.ustaadReportReporters)
+      .where(eq(s.ustaadReportReporters.reportId, rows[0]?.id ?? ''));
+    expect(extra.map((e) => e.reporterId)).toEqual([reporter.memberId]);
+
+    // A different reason is its own item (its clock and handling differ).
+    const other = await createUstaadReport(t(), newbie, {
+      targetType: 'post',
+      targetId: p.id,
+      reasonCode: 'fake',
+    });
+    expect(other.code).not.toBe(first.code);
+
+    // The queue shows one row for the spam item, counting both reporters.
+    const q = await listUstaadModerationQueue(t(), admin, { queue: 'open', cityId: null, reason: 'spam' });
+    const item = q.items.find((i) => i.code === first.code);
+    expect(item?.reporterCount).toBe(2);
+    expect(q.items.filter((i) => i.targetId === p.id && i.reasonCode === 'spam')).toHaveLength(1);
+  });
+
   it('a message is reportable only by a member of its thread (404 for anyone else)', async () => {
     const [low, high] = [author.memberId, viewer.memberId].sort();
     const [th] = await db

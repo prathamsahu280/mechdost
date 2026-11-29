@@ -16,6 +16,7 @@ import {
   type TableForm,
   type TableRow,
   bodyFromForm,
+  promotionTargetingForm,
   rowName,
   splitAroundName,
   tableErrorMessage,
@@ -31,6 +32,7 @@ import {
   AdminTable,
 } from '../admin-ui';
 import { portalField, portalPrimary, portalQuiet } from '../portal-styles';
+import { PromotionPreview, PromotionTargeting } from './promotion-targeting';
 
 /** The lists of one section (levels, badges, hashtags, words, reasons, cities, promotions, tutorial). */
 export function UstaadSectionTables({
@@ -110,12 +112,13 @@ function EditableTable({
     setMerging(null);
     setTouched(new Set());
     setSubmitted(false);
+    const extra = config.id === 'promotions' ? promotionTargetingForm(row) : {};
     if (row) {
       setEditing(String(row[config.idField]));
-      setForm(formFromRow(config.fields, row));
+      setForm({ ...formFromRow(config.fields, row), ...extra });
     } else {
       setEditing('new');
-      setForm(emptyForm(config.fields));
+      setForm({ ...emptyForm(config.fields), ...extra });
     }
     setPendingFocus(`${baseId}-${config.fields[0]?.name ?? ''}`);
   }
@@ -571,6 +574,12 @@ function EditableTable({
                 </div>
               );
             })}
+            {config.id === 'promotions' ? (
+              <>
+                <PromotionTargeting form={form} setForm={setForm} />
+                <PromotionPreview form={form} />
+              </>
+            ) : null}
           </div>
           {message?.tone === 'error' ? (
             <p

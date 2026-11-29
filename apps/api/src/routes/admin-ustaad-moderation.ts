@@ -18,6 +18,7 @@ import {
   executeUstaadTakedown,
   listUstaadModerationQueue,
   openUstaadAppeal,
+  searchUstaadTakedownItems,
   readUstaadReportedThread,
   staffUstaadMediaView,
   ustaadReportDetail,
@@ -34,7 +35,9 @@ import {
   OpenAppealDto,
   ReportDetailDto,
   ReportQueueItemDto,
+  TakedownCandidatesDto,
   TakedownDto,
+  TakedownSearchQueryDto,
   USTAAD_REPORT_CODE_RE,
 } from '@mechdost/shared/ustaad/dto/moderation';
 import type { SessionCache } from '../auth/session-cache';
@@ -155,6 +158,14 @@ const R = {
     request: { body: body(TakedownDto.openapi('UstaadTakedown')) },
     responses: ok(Result.extend({ seconds: z.number().int() }), 'Taken down'),
   }),
+  takedownItems: createRoute({
+    ...meta,
+    method: 'get',
+    path: '/admin/ustaad/moderation/takedown-items',
+    summary: "The takedown form's item picker: search content by the author's handle or by words (SIM-B12)",
+    request: { query: TakedownSearchQueryDto },
+    responses: ok(TakedownCandidatesDto.openapi('UstaadTakedownCandidates'), 'Items'),
+  }),
 };
 
 function requireAny(c: Context<AppEnv>, perms: readonly Permission[]): void {
@@ -163,7 +174,8 @@ function requireAny(c: Context<AppEnv>, perms: readonly Permission[]): void {
 }
 
 const permissionGuard: MiddlewareHandler<AppEnv> = async (c, next) => {
-  if (c.req.path.endsWith('/moderation/takedowns')) requireAny(c, ['ustaad:takedown']);
+  if (c.req.path.endsWith('/moderation/takedowns') || c.req.path.endsWith('/moderation/takedown-items'))
+    requireAny(c, ['ustaad:takedown']);
   // G2: files of a reported item, like message content, are for moderators only (never `ustaad:read`).
   else if (c.req.method === 'GET' && !c.req.path.endsWith('/thread') && !MEDIA_PATH.test(c.req.path))
     requireAny(c, ['ustaad:moderate', 'ustaad:read']);
@@ -326,5 +338,17 @@ export function adminUstaadModerationRoutes(deps: AppDeps, cache: SessionCache) 
     .openapi(R.takedown, async (c) => {
       const r = await executeUstaadTakedown(deps.db, staffOf(c, 'ustaad:takedown'), c.req.valid('json'));
       return c.json({ ...(await move(r, 'evidence')), seconds: r.seconds }, 200);
-    });
+    })
+    .openapi(R.takedownItems, async (c) =>
+      c.json(
+        {
+          items: await searchUstaadTakedownItems(
+            deps.db,
+            staffOf(c, 'ustaad:takedown'),
+            c.req.valid('query'),
+          ),
+        },
+        200,
+      ),
+    );
 }

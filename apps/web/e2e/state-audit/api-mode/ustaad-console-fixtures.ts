@@ -8,6 +8,7 @@
 import {
   ConsoleCapsDto,
   LegalCasesDto,
+  MemberStatsDto,
   ModerationResultDto,
   OwnActionsDto,
   OwnerAttestationQueueDto,
@@ -19,7 +20,11 @@ import {
   ThreadReadDto,
   VerificationQueuePageDto,
 } from '@mechdost/shared/ustaad/dto/console';
-import { ReportDetailDto, type ReportQueueItem } from '@mechdost/shared/ustaad/dto/moderation';
+import {
+  ReportDetailDto,
+  TakedownCandidatesDto,
+  type ReportQueueItem,
+} from '@mechdost/shared/ustaad/dto/moderation';
 import type { AuditCase } from '../cases.ts';
 import type { Mock, Reply } from './mock-api.ts';
 
@@ -47,6 +52,7 @@ function queue(c: AuditCase, kind: string | null): ReportQueueItem[] {
     minor: false,
     version: 1,
     cityCode: 'RPR',
+    reporterCount: 1,
     banWaiting: false,
     proposedByMe: false,
     decidedByMe: false,
@@ -127,6 +133,7 @@ function queue(c: AuditCase, kind: string | null): ReportQueueItem[] {
       createdAt: iso(-1300),
       dueAt: iso(140),
       banWaiting: true,
+      reporterCount: 3,
     },
     {
       ...base,
@@ -283,6 +290,34 @@ export function ustaadConsoleMocks(c: AuditCase): Mock[] {
               restrictedMode: 'none',
               cityCode: 'RPR',
               activeStrikes: 2,
+            },
+          ]
+        : [],
+    })),
+    get(/^\/admin\/ustaad\/member-stats$/, MemberStatsDto, () => ({
+      total: few(c) ? 128 : 0,
+      joinedToday: few(c) ? 3 : 0,
+      joined7d: few(c) ? 19 : 0,
+      joined30d: few(c) ? 64 : 0,
+      activeWeek: few(c) ? 71 : 0,
+      byCity: few(c)
+        ? [
+            { cityCode: 'RPR', total: 96, joinedToday: 2, joined7d: 14, joined30d: 48, activeWeek: 55 },
+            { cityCode: 'BPL', total: 32, joinedToday: 1, joined7d: 5, joined30d: 16, activeWeek: 16 },
+          ]
+        : [],
+    })),
+    get(/^\/admin\/ustaad\/moderation\/takedown-items$/, TakedownCandidatesDto, () => ({
+      items: few(c)
+        ? [
+            {
+              targetType: 'post',
+              targetId: uuid(21),
+              snippet: 'Clutch cable badla, call XXXXX for the rate',
+              authorHandle: 'ramesh_mistri',
+              authorName: 'Ramesh Sahu',
+              status: 'visible',
+              createdAt: iso(-3 * 1440),
             },
           ]
         : [],

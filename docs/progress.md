@@ -1,5 +1,18 @@
 # Progress ledger — read this first after any context compaction
 
+## 2026-11-29 — Mechanic Network parked approvals (builder G5, branch `worktree-agent-a22f03707d7d58f12`, NOT merged)
+
+- **Done** (spec 23 § 21k, spec 12, decision 2026-11-29, Q-U-B9/G14/G15/B12/LEAD8 marked BUILT): SIM-B9 grouped reports
+  (**migration 0129_ustaad_report_reporters**, journal idx 121, apply before the API), SIM-G14 member counters
+  (`GET /admin/ustaad/member-stats`), SIM-G15 promotion targeting + card preview, SIM-B12 takedown item picker
+  (`GET /admin/ustaad/moderation/takedown-items`), SIM-LEAD-8 reCAPTCHA notice, polish (150 ms bubble fade, 96 px mic with
+  its word; `ustaad_voice_speed_changed` was already built).
+- **For the lead at merge:** the migration file name `0129` is out of order with the journal idx (0127/0128 are other
+  builders'); snapshot `0129_snapshot.json` was generated against 0126, so the next `drizzle-kit generate` after all
+  branches merge should be checked for drift.
+- **Left:** real-browser screenshots of the admin console (needs the API + a database; demo mode has no admin console);
+  state-audit checklist regeneration for the new screens.
+
 ## 2026-11-29 — SIM-LEAD-1 email verification lag + qa.ts shared answer rule (builder, branch `worktree-agent-ac6d67ba68e7e763c`, NOT merged)
 
 - Done: root cause = the ID token's `email_verified` claim stays stale on tabs/devices open before the link was used, and the account card had no way to ask again (focus re-check existed but unthrottled and only on the account page). Fix: "I've verified — check again" button on the verify card (`data-track=account_verify_email_check_again`, reloads the Firebase user + forced token refresh + `/v1/me`), focus re-check only while unverified and at most once per 60 s, BroadcastChannel/`storage` ping from the tab that applied the link (`lib/auth/email-verify-sync.ts`, no Firebase import). en + hi strings. `packages/db/src/repo/ustaad/qa.ts` now uses `canAnswerQuestions` (no inline copy). Tests: `apps/web/test/email-verify-sync.test.ts`, `packages/db/test/ustaad-qa-answer-rule.test.ts`.

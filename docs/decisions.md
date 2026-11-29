@@ -3274,3 +3274,24 @@ Built per `docs/research/my-garage-ai-features.md`: Haiku 5.5 for all three, Son
   behind an interface, Sarvam default adapter).
 - **PIN lookup:** founder "Build it now": "use my location" uses the Department of Posts 2025 PIN boundaries (BharatViz
   mirror, OGD India) for an exact PIN; near a boundary or in PINs without a polygon it still asks.
+
+## 2026-11-29 — Mechanic Network: the parked approved improvements are built (builder G5; migration 0129)
+
+- **Reversal of a lead blunder.** The founder approved "all ranked improvements" (2026-11-27 night); five of them had
+  been parked behind questions with "default: not built" (Q-U-B9, Q-U-G14, Q-U-G15, Q-U-B12, Q-U-LEAD8). Approved items
+  are never dropped: they are built, and only a real unknown goes to the founder.
+- **SIM-B9 (data model).** One queue item per item and reason: `ustaad_report_reporters` (migration
+  `0129_ustaad_report_reporters`, journal idx 121; 0127 and 0128 are other builders'). The first reporter owns the report
+  row, clock and code; later reporters of the same target and reason while it is open or in review are added to the table
+  under an advisory lock; a different reason, an automatic hold or a legal intake stays its own item. Every reporter
+  hears the outcome; a dismissed minor/NCII item counts toward each reporter's false-report strike. Existing duplicate
+  items are left as they are (no data rewrite).
+- **SIM-G14.** Counts only (members now, joined today / 7 / 30 days in the India day, active in 7 days, per city),
+  `ustaad:moderate` or `ustaad:read`, inside the grant's city scope.
+- **SIM-G15.** Targeting uses the existing `city_ids` / `segment_codes` columns (the serve query already honoured them).
+  Who may set it: `ustaad:promotions` (marketing, super admin), which may now also read the city list. Never on anything
+  sensitive (SR-42 unchanged).
+- **SIM-B12.** Takedown item search by handle, name or words; a private message is found by its sender only and its text
+  is never searched or shown (SR-38). A person is acted on from Members.
+- **SIM-LEAD-8.** Google allows hiding the badge when its sentence and links are shown: done on sign-in and the
+  application-status phone step, in English and Hindi.
