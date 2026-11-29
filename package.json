@@ -17,6 +17,7 @@
     "db:seed": "pnpm --filter @mechdost/db seed",
     "db:seed:demo": "pnpm --filter @mechdost/db seed:demo",
     "db:seed:pincodes": "pnpm --filter @mechdost/db seed:pincodes",
+    "db:seed:pincode-areas": "pnpm --filter @mechdost/db seed:pincode-areas",
     "db:seed:ustaad-starter": "pnpm --filter @mechdost/db seed:ustaad-starter",
     "db:seed:garage-parts": "pnpm --filter @mechdost/db seed:garage-parts",
     "db:grant-role": "pnpm --filter @mechdost/db grant-role",

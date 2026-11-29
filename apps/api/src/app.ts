@@ -41,6 +41,7 @@ import { adminContentRoutes, contentRoutes } from './routes/content';
 import { siteConfigAdminRoutes, siteConfigPublicRoutes } from './routes/site-config';
 import { eventRoutes } from './routes/events';
 import { pincodeAdminRoutes, pincodePublicRoutes } from './routes/geo';
+import { pincodeAreaAdminRoutes } from './routes/geo-areas';
 import { accountRoutes } from './routes/account';
 import { garageRoutes } from './routes/garage';
 import { storefrontRoutes } from './routes/storefront';
@@ -221,6 +222,7 @@ export function createApp(deps: AppDeps) {
   v1.route('/', reviewRoutes(deps, sessions));
   v1.route('/', pincodePublicRoutes(deps));
   v1.route('/', pincodeAdminRoutes(deps, sessions));
+  v1.route('/', pincodeAreaAdminRoutes(deps, sessions));
   // Ustaad Network (spec 23): the access gate is inside `ustaadRoutes`; the admin save clears the same cache.
   const ustaadAccess = ustaadAccessCache(deps);
   v1.route('/', ustaadRoutes(deps, sessions, ustaadAccess));

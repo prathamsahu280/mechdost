@@ -6826,7 +6826,9 @@
     "help_garage_ai_asks_per_user_day": "The most questions one person can ask the assistant in a day.",
     "help_garage_ai_summaries_per_user_day": "The most vehicle summaries one person can ask for in a day.",
     "help_garage_ai_paper_reads_per_user_day": "The most paper photos one person can have read in a day.",
-    "help_garage_ai_vehicle_month_cap_paise": "The assistant stops for a vehicle once its estimated cost this month reaches this amount."
+    "help_garage_ai_vehicle_month_cap_paise": "The assistant stops for a vehicle once its estimated cost this month reaches this amount.",
+    "panel_pinareas": "PIN areas",
+    "panel_pinareas_help": "The boundary of each PIN code, for the exact PIN on \"use my location\". Upload a replacement outline."
   },
   "roadside": {
     "eyebrow": "Roadside help",
@@ -11110,5 +11112,41 @@
     "part_timing_belt": "Timing belt (belt engines only)",
     "part_ac_system": "AC gas and compressor",
     "part_ev_battery_pack": "EV battery pack health"
+  },
+  "adminPinAreas": {
+    "title": "PIN areas",
+    "intro": "The boundary of each PIN code, used to fill in the exact PIN when a customer taps \"use my location\". The government 2025 boundaries are simplified, so near an edge the customer is asked to pick. A PIN without an outline falls back to the nearest PIN codes.",
+    "city": "City code",
+    "show": "Show",
+    "summary": "{city}: {withOutline} of {total} PIN codes have an outline",
+    "empty": "This city has no PIN codes yet. Add them under Service area first.",
+    "loadError": "Could not load the PIN areas.",
+    "retry": "Try again",
+    "pincode": "PIN code",
+    "area": "Area",
+    "outline": "Outline",
+    "source": "Source",
+    "size": "Size",
+    "noOutline": "No outline: nearest PIN codes are shown instead",
+    "hasOutline": "Has an outline",
+    "edited": "Replaced by staff",
+    "source_dop_2025": "Department of Posts 2025",
+    "source_admin": "Uploaded by staff",
+    "km2": "{value} km²",
+    "replace": "Replace outline",
+    "addOutline": "Add outline",
+    "fileLabel": "Outline file (GeoJSON, one area)",
+    "fileHint": "A single Polygon or MultiPolygon, as a Feature or on its own. It must be a valid shape inside this city and between 0.01 and 2,000 km². A crossing outline is repaired. Drawing the outline on a map comes later.",
+    "save": "Save outline",
+    "cancel": "Cancel",
+    "saved": "Saved. {pincode} now has a {size} km² outline.",
+    "noFile": "Choose a file first.",
+    "tooBig": "This file is too large for one PIN code.",
+    "unreadable": "This file could not be read.",
+    "err_geojson": "This is not a single Polygon or MultiPolygon in GeoJSON.",
+    "err_invalid": "The outline crosses itself and could not be repaired.",
+    "err_parts": "The outline has too many separate parts.",
+    "err_size": "The area is too small or too large for a PIN code.",
+    "err_outside": "The outline is outside this city."
   }
 }

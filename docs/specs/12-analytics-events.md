@@ -69,7 +69,7 @@ Every event follows `docs/conventions/data-for-ml.md`: `noun_verb` names, typed 
 
 ## Service-area PIN codes (2026-11-14)
 
-Client event `admin_pincode_change {action: added|edited|deactivated|activated, reasonCode?}` — never the PIN's area
+Client event `admin_pincode_change {action: added|edited|deactivated|activated|area_replaced, reasonCode?}` — never the PIN's area
 text. The change itself is in `audit_log` (`pincode.*`, before/after) in the same transaction (spec 15 "PIN codes").
 
 ## Seller onboarding events (2026-11-13)

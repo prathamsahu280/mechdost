@@ -6,6 +6,7 @@ import {
   listActivePincodes,
   listCityPincodes,
   NotFoundError,
+  resolvePincodeAt,
   setPincodeActive,
   updatePincode,
 } from '@mechdost/db/repo';
@@ -262,6 +263,42 @@ const nearList = createRoute({
   },
 });
 
+const atRoute = createRoute({
+  method: 'get',
+  path: '/geo/pincode-at',
+  tags: ['geo'],
+  summary:
+    'The PIN code a position is in (government 2025 PIN boundaries), or the choices when it is not certain',
+  description:
+    'For "use my location": point-in-polygon on the Department of Posts 2025 PIN boundaries of live cities. `exact` is ' +
+    'set only when the point is inside one boundary and more than 150 m from its edge (the polygons are simplified). ' +
+    'Otherwise `nearest` lists the choices, the boundary PIN first and the nearest PIN centroids after it. ' +
+    '`served: false` means the position is outside every live city. Coordinates are not stored.',
+  request: {
+    query: z.object({
+      lat: z.coerce.number().min(INDIA_BOUNDS.minLat).max(INDIA_BOUNDS.maxLat),
+      lng: z.coerce.number().min(INDIA_BOUNDS.minLng).max(INDIA_BOUNDS.maxLng),
+      locale: z.enum(['en', 'hi']).default('en'),
+      limit: z.coerce.number().int().min(1).max(PINCODE_NEAR_LIMIT_MAX).default(PINCODE_NEAR_DEFAULT),
+    }),
+  },
+  responses: {
+    200: json(
+      z
+        .object({
+          served: z.boolean(),
+          exact: z.object({ pincode: z.string(), area: z.string().nullable() }).nullable(),
+          nearest: z.array(
+            z.object({ pincode: z.string(), area: z.string().nullable(), distanceM: z.number().int() }),
+          ),
+        })
+        .openapi('PincodeAt'),
+      'The PIN code, or the choices',
+    ),
+    ...errorResponses,
+  },
+});
+
 /** Public read: per-IP limit on top of the global one. */
 export function pincodePublicRoutes(deps: AppDeps) {
   const app = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
@@ -288,6 +325,14 @@ export function pincodePublicRoutes(deps: AppDeps) {
       });
       c.header('Cache-Control', 'private, max-age=3600');
       return c.json({ served: nearest.length > 0, nearest }, 200);
+    })
+    .openapi(atRoute, async (c) => {
+      const answer = await resolvePincodeAt(deps.db, {
+        ...c.req.valid('query'),
+        maxM: PINCODE_NEAR_MAX_KM * 1000,
+      });
+      c.header('Cache-Control', 'private, max-age=3600');
+      return c.json(answer, 200);
     });
 }
 

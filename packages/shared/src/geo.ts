@@ -64,3 +64,21 @@ export function inIndia(lat: number, lng: number): boolean {
     lng <= INDIA_BOUNDS.maxLng
   );
 }
+
+/**
+ * PIN boundary polygons (spec 15 "PIN boundaries", founder 2026-11-29 "Build it now"): where a polygon came from.
+ * `dop_2025` = Department of Posts 2025 boundaries (GODL-India); `admin` = replaced by staff in the console.
+ */
+export const PINCODE_AREA_SOURCES = ['dop_2025', 'admin'] as const;
+export type PincodeAreaSource = (typeof PINCODE_AREA_SOURCES)[number];
+
+/**
+ * A point this close to a PIN boundary is never auto-filled: the DoP polygons are simplified (coarse edges), so near
+ * an edge the lookup returns the polygon's PIN first and its neighbours as choices (founder 2026-11-29: ~150 m).
+ */
+export const PINCODE_BORDER_M = 150;
+
+/** An uploaded replacement polygon may have at most this many MultiPolygon parts (stops a pasted country file). */
+export const PINCODE_AREA_MAX_PARTS = 50;
+/** An uploaded GeoJSON is refused above this size (characters). */
+export const PINCODE_AREA_UPLOAD_MAX_CHARS = 500_000;
