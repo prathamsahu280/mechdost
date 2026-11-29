@@ -189,6 +189,28 @@ describe('addresses', () => {
 });
 
 describe('vehicles', () => {
+  it('a km given when saving or raising it on edit is an owner odometer reading (simulation r2, 2026-11-30)', async () => {
+    const u = await freshUser();
+    const logOf = (id: string) =>
+      db
+        .select({ km: s.vehicleOdometerLog.km, source: s.vehicleOdometerLog.source })
+        .from(s.vehicleOdometerLog)
+        .where(eq(s.vehicleOdometerLog.vehicleId, id))
+        .orderBy(s.vehicleOdometerLog.km);
+    const v = await createVehicle(t(), u, veh({ odometerKm: 12450 }));
+    expect(await logOf(v.id)).toEqual([{ km: 12450, source: 'owner' }]);
+    const plain = await createVehicle(t(), u, veh());
+    expect(await logOf(plain.id)).toEqual([]);
+    await updateVehicle(t(), u, v.id, 1, { odometerKm: 13000 });
+    expect(await logOf(v.id)).toEqual([
+      { km: 12450, source: 'owner' },
+      { km: 13000, source: 'owner' },
+    ]);
+    // A correction downwards edits the vehicle but never logs a reading below the last one.
+    await updateVehicle(t(), u, v.id, 2, { odometerKm: 12900 });
+    expect(await logOf(v.id)).toHaveLength(2);
+  });
+
   it('creates, lists, edits (compare-and-set) and soft-deletes', async () => {
     const u = await freshUser();
     const v = await createVehicle(t(), u, veh({ registration: 'CG04AB1234', odometerKm: 12000 }));

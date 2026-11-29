@@ -1,9 +1,10 @@
-import { and, asc, eq, isNull, sql } from 'drizzle-orm';
+import { and, asc, eq, isNull, max, sql } from 'drizzle-orm';
 import type { PgUpdateSetSource } from 'drizzle-orm/pg-core';
 import { MAX_ACCOUNT_ITEMS, type AddressLabel, type VehicleFuel } from '@mechdost/shared/account';
 import type { BodyStyle } from '@mechdost/shared/garage';
+import { istDateString } from '@mechdost/shared/time';
 import type { VehicleType } from '@mechdost/shared/vehicles';
-import { addresses, auditLog, pincodes, vehicles } from '../schema';
+import { addresses, auditLog, pincodes, vehicleOdometerLog, vehicles } from '../schema';
 import { ConflictError, mapPgError, NotFoundError, pgCode, ValidationError } from './errors';
 import { recordServerEvent } from './events';
 import type { Tx } from './orders';
@@ -489,6 +490,28 @@ function mapVehicleError(err: unknown): never {
   return mapPgError(err);
 }
 
+/**
+ * A km the owner types when saving a vehicle, or raises on edit, is also an owner odometer reading: it starts the
+ * service count and ticks "Km this month" in My Garage (simulation r2 2026-11-30: a bike added with 12,450 km showed
+ * the step as not done). Never logs below the highest reading on record, so a correction downwards edits only the
+ * vehicle row.
+ */
+async function logOwnerKm(tx: Tx, userId: string, vehicleId: string, km: number): Promise<void> {
+  const [top] = await tx
+    .select({ km: max(vehicleOdometerLog.km) })
+    .from(vehicleOdometerLog)
+    .where(eq(vehicleOdometerLog.vehicleId, vehicleId));
+  const last = top?.km ?? null;
+  if (last !== null && km <= last) return;
+  await tx.insert(vehicleOdometerLog).values({
+    vehicleId,
+    km,
+    source: 'owner',
+    readOn: istDateString(new Date()),
+    recordedBy: userId,
+  });
+}
+
 export async function createVehicle(db: Tx, userId: string, input: VehicleInput): Promise<VehicleRecord> {
   return db
     .transaction(async (tx) => {
@@ -512,6 +535,7 @@ export async function createVehicle(db: Tx, userId: string, input: VehicleInput)
         })
         .returning(vehicleColumns);
       if (!row) throw new Error('vehicle insert returned nothing');
+      if (row.odometerKm !== null) await logOwnerKm(tx, userId, row.id, row.odometerKm);
       await tx.insert(auditLog).values({
         actorUserId: userId,
         actorRole: 'customer',
@@ -571,6 +595,8 @@ export async function updateVehicle(
         .returning(vehicleColumns);
       const row = rows[0];
       if (!row) return explainMiss(tx, vehicles, userId, id, 'vehicle');
+      if (changes.odometerKm !== undefined && changes.odometerKm !== null)
+        await logOwnerKm(tx, userId, id, changes.odometerKm);
       await tx.insert(auditLog).values({
         actorUserId: userId,
         actorRole: 'customer',

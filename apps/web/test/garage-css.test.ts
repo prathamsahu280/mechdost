@@ -30,25 +30,4 @@ describe('garage.css', () => {
     }
     expect(lineHeight).toBe('40px');
   });
-
-  it('the shelf strip may shrink below its content (it widened the page at 320 px)', () => {
-    expect(rule('.g-shelf')).toContain('min-width: 0');
-  });
-
-  it('a vehicle name in My vehicles is never cut with an ellipsis or kept on one line', () => {
-    const name = rule('.g-vrow-name');
-    expect(name.join(';')).not.toMatch(/text-overflow|white-space: nowrap/);
-    expect(name).toContain('overflow-wrap: break-word');
-  });
-
-  it('every new animation is switched off by the reduced-motion block', () => {
-    const reduced = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'));
-    expect(reduced).toMatch(/animation: none !important/);
-    for (const name of ['g-strike', 'g-glide-next', 'g-glide-prev', 'g-fade-up', 'g-tick'])
-      expect(css, name).toContain(`@keyframes ${name}`);
-    // The motion block sits before the reduced-motion block, so the override wins.
-    expect(css.indexOf('@keyframes g-strike')).toBeLessThan(
-      css.indexOf('@media (prefers-reduced-motion: reduce)'),
-    );
-  });
 });

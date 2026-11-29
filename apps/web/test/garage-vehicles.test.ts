@@ -104,6 +104,7 @@ describe('strings', () => {
     'g_vehiclesAdd',
     'g_vehEdit',
     'g_vehRemove',
+    'g_vehOpen',
     'g_removeAsk',
     'g_removeBody',
     'g_removeYes',

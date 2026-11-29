@@ -31,12 +31,9 @@ export function GBay({
   const v = vehicles[index];
   const startX = useRef<number | null>(null);
   const [live, setLive] = useState('');
-  /** Which way the last bay switch went (the vehicle glides in from that side); null on first paint. */
-  const [dir, setDir] = useState<'next' | 'prev' | null>(null);
   if (!v) return null;
   const go = (i: number) => {
     if (i < 0 || i >= vehicles.length || i === index) return;
-    setDir(i > index ? 'next' : 'prev');
     onIndex(i);
     const next = vehicles[i];
     if (next) setLive(`${next.make} ${next.model}`);
@@ -57,14 +54,9 @@ export function GBay({
           if (Math.abs(dx) > 50) go(index + (dx < 0 ? 1 : -1));
         }}
       >
-        <div className="g-cone" data-strike key={`cone-${v.id}`} />
-        <div className="g-lamp" data-strike key={`lamp-${v.id}`} />
-        <div
-          className="g-bayno tabular-nums"
-          aria-hidden="true"
-          data-dir={dir ?? undefined}
-          key={`no-${v.id}`}
-        >
+        <div className="g-cone" />
+        <div className="g-lamp" />
+        <div className="g-bayno tabular-nums" aria-hidden="true">
           {bayNo}
         </div>
         <div className="g-floor" />
@@ -72,7 +64,6 @@ export function GBay({
         <div
           className="g-veh"
           data-in={rolledIn === v.id ? 'true' : 'false'}
-          data-dir={rolledIn === v.id || dir === null ? undefined : dir}
           key={`${v.id}-${String(rolledIn === v.id)}-${String(paintTick)}`}
         >
           <VehicleArt kind={vehicleKind(v)} paint={paintFor(v.id)} id={`bay${String(index)}`} />

@@ -15,6 +15,7 @@ import {
 import type { GarageVehicleDto, PaperDto } from '@/lib/garage/types';
 import type { GarageActions } from '@/lib/garage/use-garage';
 import { todayIst } from '@/lib/garage/view';
+import { paperSavedNoticeKey } from '@/lib/garage/paper-notice';
 import { GSheet } from './g-sheet';
 import { useDateLabel, useLoose, useNumber, usePartName, usePrefix } from './garage-ui';
 
@@ -349,7 +350,7 @@ export function PaperSheet({
       photo: null,
     });
     setBusy(false);
-    if (ok) onDone({ text: t('g_remSet'), confetti: false });
+    if (ok) onDone({ text: t(paperSavedNoticeKey(vehicle.reminderPrefs)), confetti: false });
     else setError(true);
   }
 
