@@ -420,7 +420,7 @@ async function reporterCountsOf(tx: Tx, reports: readonly ReportRow[]): Promise<
       ),
     )
     .groupBy(ustaadReportReporters.reportId);
-  const extra = new Map(rows.map((x) => [x.reportId, Number(x.n)]));
+  const extra = new Map(rows.map((x) => [x.reportId, x.n]));
   for (const r of reports) out.set(r.id, (r.reporterId ? 1 : 0) + (extra.get(r.id) ?? 0));
   return out;
 }

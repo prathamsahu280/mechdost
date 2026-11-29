@@ -208,6 +208,7 @@ const USTAAD_NONE = [
   'ustaad_reactions',
   'ustaad_removed_archive',
   'ustaad_report_reasons',
+  'ustaad_report_reporters',
   'ustaad_reports',
   'ustaad_reserved_names',
   'ustaad_preview_testers',

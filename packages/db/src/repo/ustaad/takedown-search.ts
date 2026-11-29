@@ -62,10 +62,10 @@ export async function searchUstaadTakedownItems(
   const q = query.q.trim().replace(/^@/, '');
   const byHandle = (m: typeof ustaadMembers) =>
     or(ilike(m.handle, likePattern(q, false)), ilike(m.displayName, likePattern(q, true)));
-  const row = <T extends { author: string; name: string; at: Date; status: string }>(
+  const row = (
     id: string,
     text: string | null,
-    r: T,
+    r: { author: string; name: string; at: Date; status: string },
   ): TakedownCandidate => ({
     targetType: query.type,
     targetId: id,

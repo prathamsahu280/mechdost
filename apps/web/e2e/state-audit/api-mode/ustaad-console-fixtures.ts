@@ -311,7 +311,7 @@ export function ustaadConsoleMocks(c: AuditCase): Mock[] {
       items: few(c)
         ? [
             {
-              targetType: 'post',
+              targetType: 'post' as const,
               targetId: uuid(21),
               snippet: 'Clutch cable badla, call XXXXX for the rate',
               authorHandle: 'ramesh_mistri',
