@@ -1,5 +1,5 @@
 import type { VehicleFuel } from '@mechdost/shared/account';
-import type { BodyStyle } from '@mechdost/shared/garage';
+import { guessBodyStyle, type BodyStyle } from '@mechdost/shared/garage/codes';
 import { SEGMENT_OF_VEHICLE_TYPE } from '@mechdost/shared/vehicle-segments';
 import type { GarageVehicleDto, PaperDto, PartHealthDto } from './types';
 import { daysUntil, roadAhead, todayIst } from './view';
@@ -11,9 +11,6 @@ import { daysUntil, roadAhead, todayIst } from './view';
 export type Tone = 'ok' | 'soon' | 'due';
 export type VehicleKind = 'scooter' | 'bike' | 'car';
 
-const SCOOTERS =
-  /activa|jupiter|access|pleasure|dio|maestro|fascino|ntorq|burgman|destini|aviator|chetak|iqube|vespa|zest|scooty|grazia|ray ?zr|avenis|ola|ather|rizta|871|s1 |gen ?1/i;
-
 /**
  * Which drawing a vehicle gets: 4W and 3W are drawn as a car, a two-wheeler as a scooter or a bike: the body style the
  * owner chose, else a guess from the model name.
@@ -22,14 +19,12 @@ export function vehicleKind(
   v: Pick<GarageVehicleDto, 'type' | 'model'> & { bodyStyle?: BodyStyle | null },
 ): VehicleKind {
   if (v.type !== '2W') return 'car';
-  if (v.bodyStyle) return v.bodyStyle === 'scooter' ? 'scooter' : 'bike';
-  return SCOOTERS.test(v.model) ? 'scooter' : 'bike';
+  return (v.bodyStyle ?? guessBodyStyle(v.model)) === 'scooter' ? 'scooter' : 'bike';
 }
 
 /** Scooter or motorcycle from the model name, for a two-wheeler only (it picks the parts list: simulation B7). */
 export function bodyStyleFor(type: GarageVehicleDto['type'], model: string): BodyStyle | null {
-  if (type !== '2W') return null;
-  return SCOOTERS.test(model) ? 'scooter' : 'motorcycle';
+  return type === '2W' ? guessBodyStyle(model) : null;
 }
 
 const FUELS: Record<GarageVehicleDto['type'], readonly VehicleFuel[]> = {

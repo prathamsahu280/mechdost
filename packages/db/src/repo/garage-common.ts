@@ -77,8 +77,10 @@ export async function ownedVehicle(
   return row;
 }
 
-export function segmentOfVehicle(v: Pick<GarageVehicleRow, 'type' | 'fuel' | 'bodyStyle'>): GarageSegment {
-  return garageSegment(v.type as VehicleType, v.fuel, v.bodyStyle as BodyStyle | null);
+export function segmentOfVehicle(
+  v: Pick<GarageVehicleRow, 'type' | 'fuel' | 'bodyStyle'> & { model?: string },
+): GarageSegment {
+  return garageSegment(v.type as VehicleType, v.fuel, v.bodyStyle as BodyStyle | null, v.model);
 }
 
 /** Commercial duty (3-wheelers) uses the severe-use intervals by default. */

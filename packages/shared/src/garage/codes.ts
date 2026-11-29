@@ -79,6 +79,15 @@ export type PartConfidence = (typeof PART_CONFIDENCE)[number];
 export const BODY_STYLES = ['motorcycle', 'scooter'] as const;
 export type BodyStyle = (typeof BODY_STYLES)[number];
 
+/** Scooter model names sold in India (gearless, belt drive): used when the owner has not said scooter or motorcycle. */
+const SCOOTER_MODELS =
+  /activa|jupiter|access|pleasure|dio|maestro|fascino|ntorq|burgman|destini|aviator|chetak|iqube|vespa|zest|scooty|grazia|ray ?zr|avenis|ola|ather|rizta|871|s1 |gen ?1/i;
+
+/** Scooter or motorcycle from a model name (the owner's own choice, when given, always wins). */
+export function guessBodyStyle(model: string): BodyStyle {
+  return SCOOTER_MODELS.test(model) ? 'scooter' : 'motorcycle';
+}
+
 export const REMINDER_KINDS = ['paper', 'part', 'service'] as const;
 export type ReminderKind = (typeof REMINDER_KINDS)[number];
 

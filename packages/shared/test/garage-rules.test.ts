@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   daysBetween,
   garageSegment,
+  guessBodyStyle,
   isSuspectOdometerJump,
   servicingCompliance,
   garageReminders,
@@ -94,6 +95,16 @@ describe('garageSegment', () => {
     expect(garageSegment('4W', 'diesel', null)).toBe('car');
     expect(garageSegment('4W', 'electric', null)).toBe('ev_4w');
     expect(garageSegment('3W', 'cng_lpg', null)).toBe('3w');
+  });
+
+  it('a two-wheeler saved before body style existed: a known scooter model gets the scooter list (simulation B7)', () => {
+    expect(garageSegment('2W', 'petrol', null, 'Activa 6G')).toBe('2w_scooter');
+    expect(garageSegment('2W', 'petrol', null, 'Pleasure+')).toBe('2w_scooter');
+    expect(garageSegment('2W', 'petrol', null, 'Splendor Plus')).toBe('2w_motorcycle');
+    // What the owner chose always wins over the name.
+    expect(garageSegment('2W', 'petrol', 'motorcycle', 'Activa 6G')).toBe('2w_motorcycle');
+    expect(guessBodyStyle('Jupiter')).toBe('scooter');
+    expect(guessBodyStyle('Classic 350')).toBe('motorcycle');
   });
 });
 

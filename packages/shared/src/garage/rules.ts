@@ -25,6 +25,7 @@ import {
   SERVICE_REMINDER_DAYS,
   SERVICE_REMINDER_KM,
   STALE_DAYS,
+  guessBodyStyle,
   type ConditionBucket,
   type GarageSegment,
   type MeasureUnit,
@@ -587,11 +588,16 @@ export function garageReminders(i: GarageRemindersInput): ReminderItem[] {
 
 // ── Catalogue segment ────────────────────────────────────────────────────────────────────────────────────────────
 
-/** Which parts catalogue a vehicle uses: electric first, then 3-wheeler, car, and scooter or motorcycle. */
+/**
+ * Which parts catalogue a vehicle uses: electric first, then 3-wheeler, car, and scooter or motorcycle. A two-wheeler
+ * without a saved body style is guessed from its model name (simulation B7, 2026-11-29: an Activa got a drive chain and a
+ * clutch cable); with no model either it is a motorcycle.
+ */
 export function garageSegment(
   type: '2W' | '3W' | '4W',
   fuel: string,
   bodyStyle: 'motorcycle' | 'scooter' | null,
+  model?: string,
 ): GarageSegment {
   if (fuel === 'electric') {
     if (type === '4W') return 'ev_4w';
@@ -599,7 +605,8 @@ export function garageSegment(
   }
   if (type === '3W') return '3w';
   if (type === '4W') return 'car';
-  return bodyStyle === 'scooter' ? '2w_scooter' : '2w_motorcycle';
+  const style = bodyStyle ?? (model === undefined ? 'motorcycle' : guessBodyStyle(model));
+  return style === 'scooter' ? '2w_scooter' : '2w_motorcycle';
 }
 
 /** Service interval fallback (km, months) when the catalogue has no engine-oil row for the segment. */
