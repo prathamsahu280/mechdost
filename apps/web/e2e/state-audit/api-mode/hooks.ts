@@ -298,6 +298,17 @@ async function prepareApi(page: Page, c: AuditCase): Promise<string[]> {
     await settleApi(page);
   }
 
+  // Devices card: open the inline confirm on the first other device; "busy" also says yes (the answer is held back).
+  if (c.code === 'API-ACC-DEVICES' && (c.state.devices === 'confirming' || c.state.devices === 'busy')) {
+    const card = main.locator('section[aria-labelledby="devices-title"]');
+    if (
+      (await clickIfPresent(card.locator('li button'), notes, 'no device to sign out')) &&
+      c.state.devices === 'busy'
+    )
+      await clickIfPresent(card.locator('[role="group"] button'), notes, 'no confirm button');
+    await page.waitForTimeout(300);
+  }
+
   // Support tools: the deletion card (ask, then the inline confirmation, then send) and the guest form's empty submit.
   if (c.code === 'API-ACC-DELETION' && c.state.deletion !== 'card') {
     await main.locator('[data-track="support_deletion_ask"]').click();

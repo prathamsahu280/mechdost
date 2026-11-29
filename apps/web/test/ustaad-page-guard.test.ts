@@ -30,4 +30,15 @@ describe('every Mechanic Network page guards itself on the server', () => {
     expect(g).toMatch(/access === 'off'\) notFound\(\)/);
     expect(g).toMatch(/ustaadHiddenOnServer\(/);
   });
+  // UI state audit 2026-11-29: asking the API before reading the request let `next build` (no API) bake "off" into
+  // the static pages (welcome, learn, jobs, create…) as a 404 that never went away. The request comes first.
+  it('the guard and the layout read the request before asking the API', () => {
+    for (const file of ['../src/lib/ustaad/page-guard.ts', '../src/app/[locale]/ustaad/layout.tsx']) {
+      const src = readFileSync(new URL(file, import.meta.url), 'utf8');
+      const cookiesAt = src.indexOf('await cookies()');
+      const accessAt = src.indexOf('await publishedUstaadAccess()');
+      expect(cookiesAt, file).toBeGreaterThan(-1);
+      expect(accessAt, file).toBeGreaterThan(cookiesAt);
+    }
+  });
 });

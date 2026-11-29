@@ -1,0 +1,243 @@
+/**
+ * Mocks for the screens added after the last green API-mode audit (2026-11-24 → 2026-11-29): the devices card, the
+ * calls every admin, shop, workshop and account page now makes on its own (COD requests, delivery jobs, the Ustaad
+ * notice and settings, PIN areas, the shop strip, savings, COD, recently viewed), and the job list of the workshop
+ * rows. UI state audit 2026-11-29: each was an "unmocked API call" P0 on every row that loads it. Quiet answers
+ * (nothing pending) unless the row is about the data; every body carries its shared schema (hard rule 4).
+ */
+import { AdminCodRequestsDto, MyCodDto } from '@mechdost/shared/cod-api';
+import { AdminJobCounts, AdminJobPage } from '@mechdost/shared/delivery/api';
+import { DevicesDto, DevicesSignedOutDto } from '@mechdost/shared/devices';
+import { AdminPincodeAreaList } from '@mechdost/shared/geo-api';
+import { ApplicationPage } from '@mechdost/shared/partner-api';
+import { BusinessApplicationPage } from '@mechdost/shared/business-api';
+import { MySavingsDto } from '@mechdost/shared/savings-api';
+import { ServiceRequestPageDto } from '@mechdost/shared/service-api';
+import { MyShops } from '@mechdost/shared/shop-api';
+import { UstaadSettingsListDto } from '@mechdost/shared/ustaad/dto/admin';
+import { VerificationOpenCountDto } from '@mechdost/shared/ustaad/dto/verification';
+import type { AuditCase } from '../cases.ts';
+import type { Mock, Reply } from './mock-api.ts';
+
+type Dto<S extends { parse(value: unknown): unknown }> = ReturnType<S['parse']>;
+
+const iso = (minutesAgo: number) =>
+  new Date(Date.UTC(2026, 10, 28, 6, 30) - minutesAgo * 60_000).toISOString();
+const uuid = (n: number) => `0190a000-0000-7000-8000-${String(n).padStart(12, '0')}`;
+
+/** An empty list whatever its item type (the schema checks the shape). */
+const emptyPage = { items: [], nextCursor: null };
+
+/** The quiet answers: every signed-in page may make these calls; a row about the data lists its own mock first. */
+export function lateQuietMocks(): Mock[] {
+  return [
+    {
+      method: 'GET',
+      path: /^\/me\/devices$/,
+      schema: DevicesDto,
+      reply: (): Reply => ({ body: { devices: [], cap: 10 } satisfies Dto<typeof DevicesDto> }),
+    },
+    {
+      method: 'GET',
+      path: /^\/me\/savings$/,
+      schema: MySavingsDto,
+      reply: (ctx): Reply => ({
+        body: {
+          enabled: false,
+          period: ctx.query.get('period') === 'year' ? 'year' : 'month',
+          label: '2026-11',
+          from: '2026-11-01',
+          to: '2026-11-30',
+          mrpPaise: 0,
+          couponPaise: 0,
+          coinsPaise: 0,
+          deliveryPaise: 0,
+          totalPaise: 0,
+          excludedLines: 0,
+          orders: 0,
+        } satisfies Dto<typeof MySavingsDto>,
+      }),
+    },
+    {
+      method: 'GET',
+      path: /^\/me\/cod$/,
+      schema: MyCodDto,
+      reply: (): Reply => ({
+        body: {
+          cityCode: 'RPR',
+          eligibility: {
+            eligible: true,
+            via: 'everyone',
+            reason: null,
+            canRequest: false,
+            capPaise: 500_000,
+            askAgainAt: null,
+          },
+          minOrderPaise: 0,
+          minItems: 1,
+          requests: [],
+        } satisfies Dto<typeof MyCodDto>,
+      }),
+    },
+    // The account sync reads (GET) and merges this device's list (POST); both answer "nothing stored".
+    {
+      method: 'GET',
+      path: /^\/me\/recently-viewed$/,
+      reply: (): Reply => ({ body: { stored: false, items: [] } }),
+    },
+    {
+      method: 'POST',
+      path: /^\/me\/recently-viewed$/,
+      reply: (): Reply => ({ body: { stored: false, items: [] } }),
+    },
+    {
+      method: 'GET',
+      path: /^\/admin\/cod-requests$/,
+      schema: AdminCodRequestsDto,
+      reply: (): Reply => ({ body: emptyPage satisfies Dto<typeof AdminCodRequestsDto> }),
+    },
+    {
+      method: 'GET',
+      path: /^\/admin\/delivery\/job-counts$/,
+      schema: AdminJobCounts,
+      reply: (): Reply => ({
+        body: { needs_agent: 0, offered: 0, active: 0, failed: 0, returning: 0 } satisfies Dto<
+          typeof AdminJobCounts
+        >,
+      }),
+    },
+    {
+      method: 'GET',
+      path: /^\/admin\/delivery\/jobs$/,
+      schema: AdminJobPage,
+      reply: (): Reply => ({ body: emptyPage satisfies Dto<typeof AdminJobPage> }),
+    },
+    {
+      method: 'GET',
+      path: /^\/admin\/ustaad\/verifications\/open-count$/,
+      schema: VerificationOpenCountDto,
+      reply: (): Reply => ({
+        body: { open: 0, access: 'staff_preview' } satisfies Dto<typeof VerificationOpenCountDto>,
+      }),
+    },
+    {
+      method: 'GET',
+      path: /^\/admin\/ustaad\/settings$/,
+      schema: UstaadSettingsListDto,
+      reply: (): Reply => ({
+        body: { settings: [], canEdit: false, canRaiseVideo: false } satisfies Dto<
+          typeof UstaadSettingsListDto
+        >,
+      }),
+    },
+    {
+      method: 'GET',
+      path: /^\/admin\/ustaad\/preview-testers$/,
+      reply: (): Reply => ({ body: { testers: [] } }),
+    },
+    {
+      method: 'GET',
+      path: /^\/admin\/pincode-areas$/,
+      schema: AdminPincodeAreaList,
+      reply: (): Reply => ({
+        body: { city: { code: 'RPR', name: 'Raipur', nameHi: 'रायपुर' }, areas: [] } satisfies Dto<
+          typeof AdminPincodeAreaList
+        >,
+      }),
+    },
+    {
+      method: 'GET',
+      path: /^\/admin\/partner-applications$/,
+      schema: ApplicationPage,
+      reply: (): Reply => ({ body: emptyPage satisfies Dto<typeof ApplicationPage> }),
+    },
+    {
+      method: 'GET',
+      path: /^\/admin\/business-applications$/,
+      schema: BusinessApplicationPage,
+      reply: (): Reply => ({ body: emptyPage satisfies Dto<typeof BusinessApplicationPage> }),
+    },
+    {
+      method: 'GET',
+      path: /^\/shop\/me$/,
+      schema: MyShops,
+      reply: (): Reply => ({ body: { shops: [] } satisfies Dto<typeof MyShops> }),
+    },
+    {
+      method: 'GET',
+      path: /^\/workshop\/requests$/,
+      schema: ServiceRequestPageDto,
+      reply: (): Reply => ({ body: emptyPage satisfies Dto<typeof ServiceRequestPageDto> }),
+    },
+  ];
+}
+
+/** The open-verification notice on Admin → Applications: hidden (access not open), zero, one, many. */
+export function appsUstaadMocks(c: AuditCase): Mock[] {
+  const notice = c.state.notice ?? 'hidden';
+  const open = notice === 'many' ? 12 : notice === 'one' ? 1 : 0;
+  return [
+    {
+      method: 'GET',
+      path: /^\/admin\/ustaad\/verifications\/open-count$/,
+      schema: VerificationOpenCountDto,
+      reply: (): Reply => ({
+        body: { open, access: notice === 'hidden' ? 'staff_preview' : 'open' } satisfies Dto<
+          typeof VerificationOpenCountDto
+        >,
+      }),
+    },
+  ];
+}
+
+/** Devices card (spec 01 § Devices): error, empty, only this device, several with a rough place, confirm and busy. */
+export function devicesMocks(c: AuditCase): Mock[] {
+  const kind = c.state.devices ?? 'several';
+  const place = c.state.place ?? 'city';
+  const where =
+    place === 'none'
+      ? null
+      : {
+          region: 'Chhattisgarh',
+          gstStateCode: '22',
+          city: place === 'city' ? 'Raipur' : null,
+          cityHi: place === 'city' ? 'रायपुर' : null,
+        };
+  const device = (n: number, current: boolean) => ({
+    id: uuid(900 + n),
+    deviceKind: n % 2 === 0 ? ('mobile' as const) : ('desktop' as const),
+    browser: n % 2 === 0 ? ('chrome' as const) : ('edge' as const),
+    os: n % 2 === 0 ? ('android' as const) : ('windows' as const),
+    place: where,
+    createdAt: iso(60 * 24 * (n + 3)),
+    lastActiveAt: iso(30 * n),
+    current,
+  });
+  const devices =
+    kind === 'empty'
+      ? []
+      : kind === 'this-only'
+        ? [device(0, true)]
+        : [0, 1, 2].map((n) => device(n, n === 0));
+  return [
+    {
+      method: 'GET',
+      path: /^\/me\/devices$/,
+      schema: DevicesDto,
+      reply: (): Reply =>
+        kind === 'error'
+          ? { status: 500, code: 'INTERNAL' }
+          : { body: { devices, cap: 10 } satisfies Dto<typeof DevicesDto> },
+    },
+    {
+      method: 'POST',
+      path: /^\/me\/devices\/(?:[^/]+\/sign-out|sign-out-others)$/,
+      schema: DevicesSignedOutDto,
+      // "busy" holds the answer back so the shot catches "Signing out…".
+      reply: (): Reply => ({
+        body: { signedOut: 1 } satisfies Dto<typeof DevicesSignedOutDto>,
+        delayMs: kind === 'busy' ? 20_000 : 0,
+      }),
+    },
+  ];
+}

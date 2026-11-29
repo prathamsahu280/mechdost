@@ -4,11 +4,19 @@
  * hard rule 10, so the gate removes them from the text it checks. Pure: runs in Node, unit-tested.
  */
 
-/** Values of the query string of an audited path (`/hi/shop?q=zzzz&sort=price` gives `zzzz`, `price`). */
+/** Address segments that are someone's own words: a member handle and a tag name typed into the URL. */
+const TYPED_SEGMENT = /\/ustaad\/(?:u|tags)\/([^/?#]+)/;
+
+/**
+ * Values of the query string of an audited path (`/hi/shop?q=zzzz&sort=price` gives `zzzz`, `price`), and a handle or
+ * tag typed into the address (`/ustaad/u/somebody`, `/ustaad/tags/battery`: an unknown tag shows `#battery` back).
+ */
 export function echoedWords(path: string): string[] {
   const at = path.indexOf('?');
-  if (at < 0) return [];
   const out = new Set<string>();
+  const typed = TYPED_SEGMENT.exec(at < 0 ? path : path.slice(0, at))?.[1];
+  if (typed && typed.length >= 2) out.add(decodeURIComponent(typed));
+  if (at < 0) return [...out];
   for (const [, value] of new URLSearchParams(path.slice(at + 1))) {
     const v = value.trim();
     if (v.length >= 2) out.add(v);

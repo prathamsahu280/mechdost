@@ -1,5 +1,19 @@
 # Progress ledger — read this first after any context compaction
 
+## 2026-11-29 night — UI state audit repairs (demo run 46275281120, API run 46275284314)
+
+Root causes fixed:
+
+- **Mechanic Network pages answered 404 in the API build**: the static pages (welcome, learn, jobs, create, me, saved, messages, join, discover) asked the API for `ustaad.access` before reading the request; at `next build` there is no API, so "off" was baked in as a 404 (and an ISR regeneration later threw on `cookies()`). The guard and the layout now read the cookie first, so every network page renders per request. Guard: `ustaad-page-guard.test.ts` (order check).
+- **"Unmocked API call" P0s**: screens added 24 → 29 Nov (COD requests, delivery jobs, Ustaad notice/settings/testers, PIN areas, devices, savings, COD, recently viewed, shop strip, workshop jobs) had no mocks; quiet answers now sit in the baseline (`e2e/state-audit/api-mode/late-fixtures.ts`), the devices card has real states, and STOCKSTEP / SHOP-MASTERDETAIL / WS-CALENDAR / WS-MASTERDETAIL / APPS-USTAAD get their portal mocks.
+- **My Garage road stops overlapped** (320 / 390 px, Hindi): lanes now come from the stops' measured widths and heights (`roadLaneTops`, re-measured on resize); stop names start with their visible text (WCAG 2.5.3); "PUC" → "प्रदूषण जाँच" in the Hindi welcome perk.
+- **Shop portal "overflow" and "misaligned tiles"**: the long-name stress wrote a product name into every `a[href*="/shop/"]`, which since the portal tabs includes the KPI tiles and dock; it now skips `/partner/` links.
+- **Ustaad header at 320 px**: the 121 px wordmark left ~49 px for the network name, which ran under Messages; under 480 px the square mark is used. The rail now sticks as a whole (a sticky list as tall as its parent never stuck and slid under the header). Tag pages wrap a long tag name and move Follow to its own line.
+- **Lane tabs**: names start with the visible words ("Packing 0 orders", no comma).
+- Harness: a pair across an open modal `<dialog>` (top layer) is not an overlap; the Hindi gate treats a handle or tag typed into the address as user text; fixtures speak the case's language (garage admin, attest name, Bilaspur code BSP); reCAPTCHA / Google (required notice) and Hero / Splendor on the allowlist.
+
+Tests: web unit 284 files / 2,680 tests passed; shared 1,229 passed; typecheck and lint clean. The GitHub audit runs are the real check (not runnable on this PC).
+
 ## 2026-11-29 night — Signed-out account page fixed (founder Image #2)
 
 **Queued for after the render tests (founder 21:35 IST):** My Garage papers date picker sheet ("Pollution check (PUC) expiry date", day / month / year wheels) looks offset: check the selected band vs the rows in each wheel (the month wheel ends at December with an empty slot under it) and the sheet position on desktop. Fix with the next batch of render-test fixes.

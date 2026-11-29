@@ -10,7 +10,11 @@ import { publishedUstaadAccess } from '@/lib/site-config-content';
  * network is hidden from. Every `/ustaad` page awaits this first: off → 404; staff preview and signed out → 404.
  */
 export async function guardUstaadPage(): Promise<void> {
+  // Read the request first: it makes every network page render per request. Asking the API first let `next build`
+  // (no API reachable) bake "access off" into the static pages as a 404 for good (UI state audit 2026-11-29:
+  // /ustaad/welcome, learn, jobs, create, me, saved, messages, join and discover all answered 404).
+  const hint = (await cookies()).get(SIGNED_IN_HINT)?.value;
   const access = await publishedUstaadAccess();
   if (access === 'off') notFound();
-  if (ustaadHiddenOnServer(access, (await cookies()).get(SIGNED_IN_HINT)?.value, DATA_MODE)) notFound();
+  if (ustaadHiddenOnServer(access, hint, DATA_MODE)) notFound();
 }

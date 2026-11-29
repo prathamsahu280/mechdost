@@ -5,6 +5,7 @@ import {
   paperVital,
   roadGroups,
   roadLanes,
+  roadLaneTops,
   serviceVital,
   setupItems,
   shopCategory,
@@ -247,5 +248,18 @@ describe('roadLanes (stops on the road never print over each other)', () => {
   });
   it('answers an empty road', () => {
     expect(roadLanes([], [])).toEqual([]);
+  });
+});
+
+describe('roadLaneTops (a lane starts below the tallest stop of the lane above)', () => {
+  it('puts the first lane on the road and stacks the next ones under the measured heights', () => {
+    // Live 2026-11-29 (UI state audit, 320 px Hindi): three-line labels in lane 0 ran into lane 1 at a fixed 120 px.
+    expect(roadLaneTops([0, 1, 0, 2], [60, 40, 30, 50])).toEqual({ tops: [70, 140, 190], height: 248 });
+  });
+  it('answers one lane', () => {
+    expect(roadLaneTops([0, 0], [40, 52])).toEqual({ tops: [70], height: 130 });
+  });
+  it('answers an empty road', () => {
+    expect(roadLaneTops([], [])).toEqual({ tops: [70], height: 120 });
   });
 });

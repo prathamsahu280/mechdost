@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import { cookies } from 'next/headers';
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
-import { BRAND_LOGO, BRAND_LOGO_SIZE } from '@/components/site/header';
+import { BRAND_LOGO, BRAND_LOGO_SIZE, BRAND_MARK, BRAND_MARK_SIZE } from '@/components/site/header';
 import { ButtonLink } from '@/components/ui/button-link';
 import { Container, EmptyState } from '@/components/ui/page-intro';
 import { NeutralFrame } from '@/components/ustaad/common/shape-skeleton';
@@ -43,10 +43,12 @@ const HEADER_BTN =
  */
 export default async function UstaadLayout({ children, params }: Props) {
   const { locale } = await params;
+  // The request first (see guardUstaadPage): the gate is decided per request, never baked in at build time.
+  const hint = (await cookies()).get(SIGNED_IN_HINT)?.value;
   const access = await publishedUstaadAccess();
   if (access === 'off') notFound();
   // SIM-B1: signed out during the staff preview → the real 404 (status, title, body), nothing of the network rendered.
-  if (ustaadHiddenOnServer(access, (await cookies()).get(SIGNED_IN_HINT)?.value, DATA_MODE)) notFound();
+  if (ustaadHiddenOnServer(access, hint, DATA_MODE)) notFound();
   const [t, nf, common] = await Promise.all([
     getTranslations({ locale, namespace: 'ustaad.shell' }),
     getTranslations({ locale, namespace: 'pages.notFound' }),
@@ -130,23 +132,43 @@ export default async function UstaadLayout({ children, params }: Props) {
           data-track="ustaad_shell_home_logo"
           className="inline-flex min-h-12 shrink-0 items-center rounded-button px-2 focus-visible:outline-3 focus-visible:outline-focus"
         >
-          <img
-            src={BRAND_LOGO.light}
-            alt={common('brand')}
-            {...BRAND_LOGO_SIZE}
-            decoding="async"
-            className="brand-logo-light h-[22px] w-auto"
-          />
-          <img
-            src={BRAND_LOGO.dark}
-            alt={common('brand')}
-            {...BRAND_LOGO_SIZE}
-            decoding="async"
-            className="brand-logo-dark h-[22px] w-auto"
-          />
+          {/* Under 480 px the square mark stands in for the 121 px wordmark: with Messages and the bell the network's
+              name had about 49 px at 320 px and printed under the Messages button (UI state audit 2026-11-29). */}
+          <span className="hidden min-[480px]:contents">
+            <img
+              src={BRAND_LOGO.light}
+              alt={common('brand')}
+              {...BRAND_LOGO_SIZE}
+              decoding="async"
+              className="brand-logo-light h-[22px] w-auto"
+            />
+            <img
+              src={BRAND_LOGO.dark}
+              alt={common('brand')}
+              {...BRAND_LOGO_SIZE}
+              decoding="async"
+              className="brand-logo-dark h-[22px] w-auto"
+            />
+          </span>
+          <span className="contents min-[480px]:hidden">
+            <img
+              src={BRAND_MARK.light}
+              alt={common('brand')}
+              {...BRAND_MARK_SIZE}
+              decoding="async"
+              className="brand-logo-light h-6 w-auto"
+            />
+            <img
+              src={BRAND_MARK.dark}
+              alt={common('brand')}
+              {...BRAND_MARK_SIZE}
+              decoding="async"
+              className="brand-logo-dark h-6 w-auto"
+            />
+          </span>
         </Link>
-        <span aria-hidden="true" className="h-6 w-px shrink-0 bg-line" />
-        <p className="min-w-0 flex-1 truncate font-heading text-[17px] leading-normal font-extrabold text-ink">
+        <span aria-hidden="true" className="hidden h-6 w-px shrink-0 bg-line min-[480px]:block" />
+        <p className="min-w-0 flex-1 truncate font-heading text-[16px] leading-normal font-extrabold text-ink min-[480px]:text-[17px]">
           {t('brand')}
         </p>
         <Link

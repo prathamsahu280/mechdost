@@ -57,13 +57,14 @@ export function LaneTabs({
                 href={hrefFor(lane.id)}
                 scroll={false}
                 aria-current={on ? 'page' : undefined}
+                // The name begins with the visible words, label then count (WCAG 2.5.3, audit 2026-11-29).
                 aria-label={lane.name}
                 onClick={() => {
                   track('partner_lane_viewed', { portal, lane: lane.id });
                 }}
                 className="lane-tab press inline-flex min-h-11 items-center gap-2 rounded-pill border px-4 text-sm font-bold whitespace-nowrap text-ink focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
-                {lane.label}
+                {lane.label}{' '}
                 <span className="lane-tab-count min-w-6 rounded-pill px-1.5 text-center text-xs font-extrabold tabular-nums">
                   {lane.count ?? '…'}
                 </span>

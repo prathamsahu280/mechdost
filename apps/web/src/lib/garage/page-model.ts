@@ -168,6 +168,30 @@ export function roadLanes(positions: readonly number[], spans: readonly number[]
   });
 }
 
+/** Top of the first lane (its lamp sits on the road), the gap between lanes and the room left under the last one. */
+const LANE0_TOP = 70;
+const LANE_GAP = 10;
+const ROAD_FOOT = 8;
+
+/**
+ * Top (px) of every lane and the road's height from the stops' measured heights: a lane starts under the tallest stop
+ * of the lane above, so wrapped (Hindi, three-line) labels never run into the next lane (UI state audit 2026-11-29).
+ */
+export function roadLaneTops(
+  lanes: readonly number[],
+  heights: readonly number[],
+): { tops: number[]; height: number } {
+  const deepest = Math.max(0, ...lanes);
+  const tallest = Array.from({ length: deepest + 1 }, (_, lane) =>
+    Math.max(0, ...heights.filter((_, i) => lanes[i] === lane)),
+  );
+  const tops = [LANE0_TOP];
+  for (let lane = 1; lane <= deepest; lane += 1)
+    tops.push((tops[lane - 1] ?? LANE0_TOP) + (tallest[lane - 1] ?? 0) + LANE_GAP);
+  if (lanes.length === 0) return { tops, height: 120 };
+  return { tops, height: (tops[deepest] ?? LANE0_TOP) + (tallest[deepest] ?? 0) + ROAD_FOOT };
+}
+
 export interface NextUp {
   /** `service` or a part code. */
   subject: string;

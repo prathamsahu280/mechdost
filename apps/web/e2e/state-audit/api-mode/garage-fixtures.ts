@@ -20,19 +20,27 @@ const ID = (n: number) => `00000000-0000-7000-8000-${String(n).padStart(12, '0')
 const WHEN = new Date(Date.now() - 86_400_000).toISOString();
 const DAY = WHEN.slice(0, 10);
 
+// The names and note speak the case's language: the admin header walk renders this screen on /hi (audit 2026-11-29).
+const hi = (c: AuditCase) => c.locale === 'hi';
 const workshop = (c: AuditCase) => ({
   id: ID(900),
   name:
     c.state.stress === 'long-text'
-      ? 'Shri Ganesh Automobiles and Two-Wheeler Service Centre, Telibandha'
-      : 'Sharma Garage',
+      ? hi(c)
+        ? 'श्री गणेश ऑटोमोबाइल्स एवं दोपहिया सर्विस सेंटर, तेलीबांधा'
+        : 'Shri Ganesh Automobiles and Two-Wheeler Service Centre, Telibandha'
+      : hi(c)
+        ? 'शर्मा गैराज'
+        : 'Sharma Garage',
 });
 
 function flags(c: AuditCase, resolved: boolean): AdminFlagDto[] {
   if (c.state.garage === 'empty') return [];
   const base = {
     reason: 'wrong_reading' as const,
-    note: 'The brake pads were changed last month at another garage.',
+    note: hi(c)
+      ? 'ब्रेक पैड पिछले महीने दूसरे गैराज में बदले गए थे।'
+      : 'The brake pads were changed last month at another garage.',
     vehicle: { id: ID(800), name: 'Hero Splendor', registrationLast4: '1234' },
     workshop: workshop(c),
     resolution: null,

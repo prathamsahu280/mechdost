@@ -119,8 +119,10 @@ export function UstaadNav({
           </ul>
         </div>
       </nav>
-      <nav aria-label={label} className="hidden nav:block">
-        <ul className="sticky top-20 grid gap-1">
+      {/* The nav sticks, not the list: a sticky child as tall as its parent never sticks, so the rail scrolled up
+          under the 56 px header (UI state audit 2026-11-29: "MechDost home" over Discover and Learn). */}
+      <nav aria-label={label} className="hidden nav:sticky nav:top-20 nav:block">
+        <ul className="grid gap-1">
           {tabs.map((tab) => {
             const current = currentTab === tab.key;
             const create = tab.key === 'create';

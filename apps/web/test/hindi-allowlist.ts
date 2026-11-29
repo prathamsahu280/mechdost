@@ -39,6 +39,9 @@ const OUR_BRANDS = [
   // DigiLocker, mParivahan: the government document apps named in My Garage's papers note (2026-11-29).
   'DigiLocker',
   'mParivahan',
+  // reCAPTCHA, Google: the notice Google's terms require when the sign-in badge is hidden (SIM-LEAD-8; audit 2026-11-29).
+  'reCAPTCHA',
+  'Google',
 ] as const;
 
 /** Product brands come straight from the catalogue's `brand` field, plus model names used in product names. */
@@ -60,6 +63,9 @@ const VEHICLE_MODELS = [
   'Venue',
   'Swift',
   'VXi',
+  // Hero Splendor: the vehicle on Admin → Garage reading flags (audit 2026-11-29).
+  'Hero',
+  'Splendor',
 ] as const;
 
 /** Units and technical tokens Indian shoppers read in Latin script. */

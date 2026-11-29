@@ -1,11 +1,13 @@
 'use client';
 
 import Link from 'next/link';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { formatPrice } from '@/lib/format';
 import {
   nextUp,
   roadLanes,
+  roadLaneTops,
   roadGroups,
   roadPositions,
   shopCategory,
@@ -27,8 +29,66 @@ const ROAD_MIN_PX = 256;
 const LABEL_MAX_PX = 84;
 const LABEL_MIN_PX = 48;
 const CHAR_PX = 6.6;
-/** Top of a lane: the first lane sits on the road, the next ones below it (their lamp is inside the button). */
+/** First-paint guess of a lane's top before the stops are measured (their lamp is inside the button below lane 0). */
 const laneTop = (lane: number) => (lane === 0 ? 70 : 120 + (lane - 1) * 70);
+/** The lamp of a first-lane stop sits 22 px above its box (`.g-job i`); a lower-lane stop carries it inside. */
+const LAMP_LIFT = 22;
+/** Room kept between two stops on one lane, in px. */
+const STOP_GAP_PX = 6;
+
+/** The key is `pos:label|pos:label…`: the positions (percent) of the stops, in road order. */
+const positionsOf = (key: string): number[] =>
+  key === '' ? [] : key.split('|').map((p) => Number(p.split(':')[0]));
+
+interface Measured {
+  lanes: number[];
+  tops: number[];
+  height: number;
+}
+
+/**
+ * Lanes from the stops' real widths and heights once they are on screen, again on every resize (UI state audit
+ * 2026-11-29: the width guess let long and Hindi labels overlap at 320 and 390 px, and a fixed 70 px lane step let
+ * three-line labels run into the lane below).
+ */
+function useMeasuredLanes(key: string) {
+  const track = useRef<HTMLDivElement>(null);
+  const [measured, setMeasured] = useState<Measured | null>(null);
+  const [measuredKey, setMeasuredKey] = useState(key);
+  if (measuredKey !== key) {
+    // Other stops: drop the old measurement so the first paint uses the guess, then measure again.
+    setMeasuredKey(key);
+    setMeasured(null);
+  }
+  useLayoutEffect(() => {
+    const spots = positionsOf(key);
+    const el = track.current;
+    if (!el) return;
+    const measure = () => {
+      const width = el.clientWidth;
+      const stops = [...el.querySelectorAll<HTMLElement>('.g-job')];
+      if (width === 0 || stops.length !== spots.length) return;
+      const spans = stops.map((b) => ((b.offsetWidth + STOP_GAP_PX) / width) * 100);
+      const lanes = roadLanes(spots, spans);
+      // Height of each stop in its new lane: a first-lane box is the full height less the lifted lamp.
+      const full = stops.map((b) => b.offsetHeight + (b.hasAttribute('data-lane') ? 0 : LAMP_LIFT));
+      const heights = full.map((h, i) => (lanes[i] === 0 ? h - LAMP_LIFT : h));
+      const { tops, height } = roadLaneTops(lanes, heights);
+      setMeasured((prev) =>
+        prev?.height === height && prev.lanes.join() === lanes.join() && prev.tops.join() === tops.join()
+          ? prev
+          : { lanes, tops, height },
+      );
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+    };
+  }, [key]);
+  return { track, measured };
+}
 
 const STATUS_KEY = { due: 'g_stDue', soon: 'g_stSoon', ok: 'g_stOk' } as const;
 
@@ -53,7 +113,13 @@ export function GRoad({ vehicle, onStop }: { vehicle: GarageVehicleDto; onStop: 
       return (Math.max(px, 44) / ROAD_MIN_PX) * 100;
     }),
   );
+  const { track, measured } = useMeasuredLanes(
+    groups.map((g, i) => `${String(pos(g.km))}:${labels[i] ?? ''}`).join('|'),
+  );
+  const laneOf = (i: number) => (measured ? (measured.lanes[i] ?? 0) : (lanes[i] ?? 0));
+  const topOf = (i: number) => (measured ? (measured.tops[laneOf(i)] ?? 70) : laneTop(laneOf(i)));
   const deepest = Math.max(0, ...lanes);
+  const height = measured ? measured.height : laneTop(deepest) + (deepest === 0 ? 50 : 72);
   return (
     <section className="g-card" aria-labelledby="g-road-h">
       <div className="g-head">
@@ -63,7 +129,7 @@ export function GRoad({ vehicle, onStop }: { vehicle: GarageVehicleDto; onStop: 
       {groups.length === 0 ? (
         <p className="mt-3 text-sm text-(--g-soft)">{t('roadNone')}</p>
       ) : (
-        <div className="g-track" style={{ height: laneTop(deepest) + (deepest === 0 ? 50 : 72) }}>
+        <div ref={track} className="g-track" style={{ height }}>
           <div className="g-lane" />
           <div className="g-lit" style={{ width: `${String(me)}%` }} />
           <div className="g-me" style={{ left: `${String(me)}%` }}>
@@ -79,9 +145,10 @@ export function GRoad({ vehicle, onStop }: { vehicle: GarageVehicleDto; onStop: 
               data-track="garage_road_stop"
               className="g-job g-press"
               data-st={g.tone}
-              data-lane={lanes[gi] === 0 ? undefined : ''}
-              style={{ left: `${String(pos(g.km))}%`, top: `${String(laneTop(lanes[gi] ?? 0))}px` }}
-              aria-label={`${labels[gi] ?? ''}, ${g.away === 0 ? t('g_stDue') : t('g_byKm', { km: fmt(g.away) })}`}
+              data-lane={laneOf(gi) === 0 ? undefined : ''}
+              style={{ left: `${String(pos(g.km))}%`, top: `${String(topOf(gi))}px` }}
+              // The name starts with the visible text (label, then the km mark) so voice control finds it (WCAG 2.5.3).
+              aria-label={`${labels[gi] ?? ''} ${fmt(g.km)}, ${g.away === 0 ? t('g_stDue') : t('g_byKm', { km: fmt(g.away) })}`}
               onClick={() => {
                 onStop(g);
               }}

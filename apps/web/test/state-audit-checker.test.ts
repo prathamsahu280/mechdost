@@ -71,6 +71,10 @@ describe('Hindi gate ignores the visitor’s echoed search words', () => {
   it('reads the values of the audited query string', () => {
     expect(echoedWords('/shop?q=zzzz-no-match&vehicle=4W')).toEqual(['zzzz-no-match', '4W']);
     expect(echoedWords('/shop')).toEqual([]);
+    // A handle or tag typed into the address (an unknown tag shows '#battery' back): user text (audit 2026-11-29).
+    expect(echoedWords('/ustaad/tags/battery')).toEqual(['battery']);
+    expect(echoedWords('/ustaad/u/somebody?tab=posts')).toEqual(['somebody', 'posts']);
+    expect(echoedWords('/ustaad/learn')).toEqual([]);
   });
   it('removes the echoed words, and real English still fails', () => {
     const page = 'कोई परिणाम नहीं zzzz-no-match Order now';
@@ -169,5 +173,17 @@ describe('dismiss rule (opened panel can be closed, 2026-11-16)', () => {
     );
     for (const code of ['PDP-REVIEWS', 'ORD-VIEW', 'SR-VIEW', 'PRT-SHOP', 'PRT-WORKSHOP'])
       expect(codes.has(code), code).toBe(true);
+  });
+});
+
+// Audit 2026-11-29: the long-name stress matched every `main li a[href*="/shop/"]`, so it wrote a product name into the
+// shop portal's KPI tiles and tab dock (`/partner/shop/orders?lane=…`) and the audit reported its own text as overflow.
+describe('the long-name stress rewrites storefront links only', () => {
+  it('leaves the partner portals’ own links alone', () => {
+    const src = readFileSync(resolve(__dirname, '../e2e/state-audit/geometry.ts'), 'utf8');
+    const selector = /const names = root\.querySelectorAll\(\s*'([^']+)'/.exec(src)?.[1] ?? '';
+    expect(selector).toContain('main li a[href*="/shop/"]:not([href*="/partner/"])');
+    expect(selector).toContain('main ul a[href*="/workshops/"]:not([href*="/partner/"])');
+    expect(selector).not.toMatch(/a\[href\*="\/shop\/"\](?!:not)/);
   });
 });

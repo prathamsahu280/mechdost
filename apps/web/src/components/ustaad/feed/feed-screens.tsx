@@ -114,8 +114,11 @@ export function TagScreen({ slug }: { slug: string }) {
         <span className="flex size-14 items-center justify-center rounded-2xl bg-accent-soft text-accent-soft-text">
           <UstaadIcon name="hash" size={28} />
         </span>
-        <div className="min-w-0 flex-1">
-          <h1 className="font-heading text-[clamp(22px,4.6vw,28px)] font-extrabold text-ink">{label}</h1>
+        {/* A 12 rem floor: a long tag name pushes Follow to its own line instead of running under it (audit 2026-11-29). */}
+        <div className="min-w-0 flex-1 basis-48">
+          <h1 className="font-heading text-[clamp(22px,4.6vw,28px)] font-extrabold [overflow-wrap:anywhere] text-ink">
+            {label}
+          </h1>
           {t.has(`tagGroup_${tag.group}` as 'tagGroup_part') ? (
             <p className="text-sm text-muted">{t(`tagGroup_${tag.group}` as 'tagGroup_part')}</p>
           ) : null}

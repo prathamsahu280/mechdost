@@ -78,6 +78,7 @@ import {
 import { ustaadJobsMocks, ustaadLearnMocks, ustaadSavedMocks } from './ustaad-member-fixtures.ts';
 import { photoQueueMocks, wishlistMocks } from './storefront-fixtures.ts';
 import { roadsideTrackMocks } from './roadside-fixtures.ts';
+import { appsUstaadMocks, devicesMocks } from './late-fixtures.ts';
 import type { Mock, MockCtx, Reply } from './mock-api.ts';
 
 const NOW = Date.parse('2026-11-15T10:00:00.000Z');
@@ -1739,7 +1740,7 @@ function exportsMocks(): Mock[] {
             datasets: s === 'none' ? [] : [...EXPORT_DATASETS],
             cities: [
               { code: 'RPR', name: 'Raipur', nameHi: 'रायपुर' },
-              { code: 'BPL', name: 'Bilaspur', nameHi: 'बिलासपुर' },
+              { code: 'BSP', name: 'Bilaspur', nameHi: 'बिलासपुर' },
             ],
             contactsMasked: s !== 'customers-open',
           } satisfies Dto<typeof ExportOptionsDto>,
@@ -1790,6 +1791,19 @@ export function mocksFor(c: AuditCase): Mock[] {
     case 'API-SHOP-TIER2':
       // The portal also loads its performance card and CSV tool: the tier 2 mocks sit under every portal row.
       return [...shopPortalMocks(c), ...tier2PortalMocks()];
+    case 'API-SHOP-STOCKSTEP':
+    case 'API-SHOP-MASTERDETAIL':
+      // The stock and orders tabs of the same portal (batch P, 2026-11-28): the portal's own mocks.
+      return [...shopPortalMocks(c), ...tier2PortalMocks()];
+    case 'API-WS-CALENDAR':
+    case 'API-WS-MASTERDETAIL':
+      // The job list answers from the baseline (empty); the strip and calendar read the workshop profile.
+      return [meMock(), ...profileMocks(c)];
+    case 'API-ACC-DEVICES':
+    case 'API-ACC-SECURITY':
+      return [meMock(), ...devicesMocks(c)];
+    case 'API-ADM-APPS-USTAAD':
+      return [meMock(), ...appsUstaadMocks(c)];
     case 'API-SHOP-STAFF':
       return [...shopPortalMocks(c), ...tier2PortalMocks(), ...staffPortalMocks()];
     case 'API-SHOP-SLIP':

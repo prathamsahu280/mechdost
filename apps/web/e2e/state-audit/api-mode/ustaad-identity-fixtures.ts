@@ -123,7 +123,15 @@ export const ustaadWelcomeMocks = (): Mock[] => [
 // ── Attest (the garage owner's page) ──────────────────────────────────────────────────────────────────────────
 
 const attestPage = (c: AuditCase): Out<typeof AttestPageDto> => ({
-  memberName: long(c) ? `Ramesh Sahu ${LONG_EN}` : 'Ramesh Sahu',
+  // The member's name as they typed it; the Hindi case types it in Devanagari (Hindi gate, audit 2026-11-29).
+  memberName:
+    c.locale === 'hi'
+      ? long(c)
+        ? `रमेश साहू ${LONG_HI}`
+        : 'रमेश साहू'
+      : long(c)
+        ? `Ramesh Sahu ${LONG_EN}`
+        : 'Ramesh Sahu',
   areaLabel: long(c) ? `Telibandha ${LONG_EN}` : 'Telibandha',
   areaLabelHi: long(c) ? `तेलीबांधा ${LONG_HI}` : 'तेलीबांधा',
   sinceYear: 2019,

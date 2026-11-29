@@ -303,7 +303,7 @@ export function ustaadConsoleMocks(c: AuditCase): Mock[] {
       byCity: few(c)
         ? [
             { cityCode: 'RPR', total: 96, joinedToday: 2, joined7d: 14, joined30d: 48, activeWeek: 55 },
-            { cityCode: 'BPL', total: 32, joinedToday: 1, joined7d: 5, joined30d: 16, activeWeek: 16 },
+            { cityCode: 'BSP', total: 32, joinedToday: 1, joined7d: 5, joined30d: 16, activeWeek: 16 },
           ]
         : [],
     })),

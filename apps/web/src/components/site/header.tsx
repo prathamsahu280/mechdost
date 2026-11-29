@@ -20,6 +20,12 @@ export const BRAND_LOGO = {
 } as const;
 /** The logo's intrinsic ratio (viewBox 1087.2 x 196.7); width and height reserve the space, so CLS stays 0. */
 export const BRAND_LOGO_SIZE = { width: 160, height: 29 } as const;
+/** The square mark (viewBox 223.4 x 196.7) for tight headers (the Ustaad header under 480 px). */
+export const BRAND_MARK = {
+  light: '/brand/mechdost-mark.svg',
+  dark: '/brand/mechdost-mark-dark.svg',
+} as const;
+export const BRAND_MARK_SIZE = { width: 27, height: 24 } as const;
 
 /**
  * Brand logo (light and dark artwork swapped by CSS, no JS). The hidden image is `display:none`, so the browser never

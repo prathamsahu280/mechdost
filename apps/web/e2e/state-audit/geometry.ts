@@ -523,6 +523,7 @@ export async function auditDom(opts: DomAuditOptions): Promise<Finding[]> {
           else grid.set(k, [i]);
         }
     });
+    const openModal = document.querySelector('dialog:modal');
     const done = new Set<string>();
     const reported = new Set<string>();
     for (const bucket of grid.values())
@@ -538,6 +539,10 @@ export async function auditDom(opts: DomAuditOptions): Promise<Finding[]> {
           if (!a || !b || a.el === b.el) continue;
           if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
           if (a.fixed !== b.fixed) continue;
+          // An open modal <dialog> sits in the top layer over its backdrop: what is outside it (the sticky header, the
+          // dock) is inert and painted under the backdrop, so a pair across that line never overlaps on screen
+          // (audit 2026-11-29: the Ustaad report and post sheets "overlapped" the header's Messages and bell).
+          if (openModal && openModal.contains(a.el) !== openModal.contains(b.el)) continue;
           // By design: a control marked data-inset-control over the field of its own wrapper (rule: insetOverlapAllowed).
           const insetOf = (it: (typeof items)[number], other: (typeof items)[number]) =>
             it.el.hasAttribute('data-inset-control') &&
@@ -1266,8 +1271,11 @@ export function applyStress(args: { scope: string; stress: string; locale: strin
       : 'Castrol Activ 20W40 fully synthetic engine oil with Actibond molecules for two-wheelers 900 ml';
   for (const root of roots) {
     if (args.stress === 'long-text') {
+      // Storefront product and workshop links only: the partner portals' own links (`/partner/shop/orders?lane=…` on
+      // the KPI tiles, the tab dock) also contain "/shop/" but never carry a product name (audit 2026-11-29: the stress
+      // wrote a product name into every tile and dock label and reported the result as overflow and misalignment).
       const names = root.querySelectorAll(
-        'a[data-track^="product_"], h1, [role="columnheader"] a, main li a[href*="/shop/"], main ul a[href*="/workshops/"]',
+        'a[data-track^="product_"], h1, [role="columnheader"] a, main li a[href*="/shop/"]:not([href*="/partner/"]), main ul a[href*="/workshops/"]:not([href*="/partner/"])',
       );
       for (const el of names) {
         const t = textNodes(el)[0];
