@@ -54,6 +54,26 @@ export async function fetchGarage(locale: string): Promise<ApiResult<GarageDto>>
   return { ok: true, data: { vehicles, aiEnabled: false, aiConsent: consent.data.granted } };
 }
 
+/** How long an early garage request may stand in for the first load (I7, 2026-11-29). */
+const PRIMED_MS = 10_000;
+let primed: { locale: string; at: number; pending: Promise<ApiResult<GarageDto>> } | null = null;
+
+/**
+ * Start the garage request before React mounts (simulation I7: it started 620-720 ms after navigation, after
+ * hydration and the first effect). The page's first load takes it with {@link takePrimedGarage}.
+ */
+export function primeGarage(locale: string, now = Date.now()): void {
+  if (primed?.locale === locale && now - primed.at < PRIMED_MS) return;
+  primed = { locale, at: now, pending: fetchGarage(locale) };
+}
+
+/** The early request when it is fresh and for this locale (once only); otherwise null and the caller fetches. */
+export function takePrimedGarage(locale: string, now = Date.now()): Promise<ApiResult<GarageDto>> | null {
+  const p = primed;
+  primed = null;
+  return p?.locale === locale && now - p.at < PRIMED_MS ? p.pending : null;
+}
+
 export function postOdometer(locale: string, vehicleId: string, km: number) {
   return authed(locale, `${base(vehicleId)}/odometer`, anyBody, { method: 'POST', body: { km } });
 }
@@ -145,19 +165,24 @@ export async function paperCopyUrl(
   return `${API}${res.data.largeUrl}`;
 }
 
+/** The JSON a logged service is sent as (the server's `ServiceLogInput`). */
+export function serviceLogBody(input: ServiceLogInput) {
+  return {
+    date: input.date,
+    km: input.km,
+    title: (input.note || input.items.join(', ') || input.workshopName).slice(0, 120),
+    items: input.items.map((name) => ({ name: name.slice(0, 80), qty: null })),
+    partsDone: input.partsDone,
+    labourPaise: input.labourPaise,
+    partsPaise: input.partsPaise,
+    workshopName: input.workshopName === '' ? null : input.workshopName,
+  };
+}
+
 export function postServiceLog(locale: string, vehicleId: string, input: ServiceLogInput) {
-  const title = (input.note || input.items.join(', ') || input.workshopName).slice(0, 120);
   return authed(locale, `${base(vehicleId)}/service-logs`, anyBody, {
     method: 'POST',
-    body: {
-      date: input.date,
-      km: input.km,
-      title,
-      items: input.items.map((name) => ({ name: name.slice(0, 80), qty: null })),
-      labourPaise: input.labourPaise,
-      partsPaise: input.partsPaise,
-      workshopName: input.workshopName === '' ? null : input.workshopName,
-    },
+    body: serviceLogBody(input),
   });
 }
 

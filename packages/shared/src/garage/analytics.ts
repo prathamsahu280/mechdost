@@ -26,7 +26,14 @@ export interface GarageServerEventProps {
     checks: number;
     odometerRecorded: boolean;
   };
-  garage_service_logged: { vehicleId: string; hasKm: boolean; items: number; totalPaise: number };
+  garage_service_logged: {
+    vehicleId: string;
+    hasKm: boolean;
+    items: number;
+    totalPaise: number;
+    /** Parts reset by this entry (I1, 2026-11-29). */
+    partsDone: number;
+  };
   garage_service_log_deleted: { vehicleId: string };
   garage_odometer_logged: { vehicleId: string; source: 'owner' | 'workshop'; km: number };
   garage_record_flagged: { vehicleId: string; target: string; reason: string };

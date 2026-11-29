@@ -192,5 +192,7 @@ export interface ServiceLogInput {
   labourPaise: number | null;
   partsPaise: number | null;
   items: string[];
+  /** Part codes done at this visit: each resets that part (owner check, condition good). */
+  partsDone: string[];
   note: string;
 }

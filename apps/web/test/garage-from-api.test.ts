@@ -249,3 +249,25 @@ describe('small helpers', () => {
     expect(paiseFromText('')).toBeNull();
   });
 });
+
+describe('service log body (I1, 2026-11-29)', () => {
+  it('sends the parts done with the entry', async () => {
+    const { serviceLogBody } = await import('../src/lib/garage/api');
+    const body = serviceLogBody({
+      date: '2026-11-20',
+      km: 12_400,
+      workshopName: '',
+      labourPaise: null,
+      partsPaise: null,
+      items: ['Engine oil'],
+      partsDone: ['engine_oil'],
+      note: '',
+    });
+    expect(body).toMatchObject({
+      title: 'Engine oil',
+      items: [{ name: 'Engine oil', qty: null }],
+      partsDone: ['engine_oil'],
+      workshopName: null,
+    });
+  });
+});

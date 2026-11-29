@@ -241,6 +241,24 @@ describe('checks, odometer, logs, flags', () => {
     });
   });
 
+  it('a logged service with parts done resets those parts; a bad part code is refused (I1)', async () => {
+    const bad = await call(owner, 'POST', `/me/garage/${vehicleId}/service-logs`, {
+      date: TODAY,
+      title: 'Oil change',
+      partsDone: ['Engine Oil!'],
+    });
+    expect(bad.status).toBe(400);
+    // Dated before the next test's entry, so that test still finds its own entry first in the history.
+    const ok = await call(owner, 'POST', `/me/garage/${vehicleId}/service-logs`, {
+      date: addDays(TODAY, -60),
+      title: 'Chain and oil',
+      partsDone: ['engine_oil'],
+    });
+    expect(ok.status).toBe(201);
+    const g = GarageDto.parse((await call(owner, 'GET', `/me/garage/${vehicleId}`)).body);
+    expect(g.parts.find((p) => p.code === 'engine_oil')).toMatchObject({ source: 'owner', bucket: 'good' });
+  });
+
   it('odometer never goes down; service logs are listed in the history', async () => {
     expect((await call(owner, 'POST', `/me/garage/${vehicleId}/odometer`, { km: 14_500 })).status).toBe(201);
     expect((await call(owner, 'POST', `/me/garage/${vehicleId}/odometer`, { km: 14_000 })).status).toBe(422);

@@ -15,7 +15,7 @@ import type {
   ServiceLogDto,
   ServiceLogInput,
 } from './types';
-import { PAPER_LEAD_DAYS, daysUntil, todayIst } from './view';
+import { PAPER_LEAD_DAYS, daysUntil, markPartsDone, todayIst } from './view';
 
 export type GarageLoad = { state: 'loading' } | { state: 'error' } | { state: 'ready'; garage: GarageDto };
 
@@ -107,7 +107,8 @@ function useDemoGarage(): { load: GarageLoad; actions: GarageActions; reload: ()
             version: 1,
           };
           const services = [entry, ...v.services];
-          return { ...v, services, score: demoScore(v.parts, v.papers, services, now.current) };
+          const parts = markPartsDone(v.parts, input.partsDone, input.date);
+          return { ...v, parts, services, score: demoScore(parts, v.papers, services, now.current) };
         }),
       removeLog: (id, entry) =>
         push(id, (v) => {
@@ -153,7 +154,12 @@ function useApiGarage(): { load: GarageLoad; actions: GarageActions; reload: () 
   const locale = useLocale();
   const [load, setLoad] = useState<GarageLoad>({ state: 'loading' });
   const reload = useCallback(() => {
-    void api.fetchGarage(locale).then((res) => {
+    // The first load takes the request started when this module loaded (I7), unless it failed (then ask again).
+    const early = api.takePrimedGarage(locale);
+    const pending = early
+      ? early.then((res) => (res.ok ? res : api.fetchGarage(locale)))
+      : api.fetchGarage(locale);
+    void pending.then((res) => {
       setLoad((prev) =>
         res.ok ? { state: 'ready', garage: res.data } : prev.state === 'ready' ? prev : { state: 'error' },
       );
@@ -192,6 +198,15 @@ function useApiGarage(): { load: GarageLoad; actions: GarageActions; reload: () 
     };
   }, [locale, reload]);
   return { load, actions, reload };
+}
+
+/**
+ * Real mode, on /garage: start the garage request as this module loads (before hydration and the first effect), so
+ * the answer is on its way while React mounts (simulation I7, 2026-11-29: it used to start 620-720 ms in).
+ */
+if (DATA_MODE === 'api' && typeof window !== 'undefined') {
+  const m = /^\/(?:(hi)\/)?garage\/?$/.exec(window.location.pathname);
+  if (m) api.primeGarage(m[1] === 'hi' ? 'hi' : 'en');
 }
 
 /** One hook for both modes; `DATA_MODE` is a build constant, so the other mode's code is dropped from the bundle. */

@@ -211,3 +211,80 @@ describe('timeline', () => {
     expect(t.map((e) => e.id)).toEqual(['b', 'a']);
   });
 });
+
+describe('parts done at a logged service (I1, 2026-11-29)', () => {
+  it('marks the chosen parts checked by the owner on the service day, condition good', async () => {
+    const { markPartsDone } = await import('../src/lib/garage/view');
+    const parts = [
+      part({ code: 'engine_oil', status: 'due', lifeLeftPct: 5, source: 'workshop', checkId: 'c1' }),
+      part({ code: 'air_filter', status: 'not_checked', lifeLeftPct: null, lastCheckedAt: null }),
+    ];
+    const out = markPartsDone(parts, ['engine_oil'], '2026-11-20');
+    expect(out[0]).toMatchObject({
+      code: 'engine_oil',
+      status: 'good',
+      lifeLeftPct: 85,
+      source: 'owner',
+      lastCheckedAt: '2026-11-20',
+      measurement: null,
+      flagged: false,
+    });
+    expect(out[1]).toBe(parts[1]);
+  });
+
+  it('offers the usual service parts first as chips', async () => {
+    const { partsDoneChoices } = await import('../src/lib/garage/view');
+    const parts = ['tyre', 'spark_plug', 'engine_oil', 'brake_pads', 'oil_filter'].map((code) =>
+      part({ code }),
+    );
+    expect(partsDoneChoices(parts).map((p) => p.code)).toEqual([
+      'engine_oil',
+      'oil_filter',
+      'spark_plug',
+      'brake_pads',
+      'tyre',
+    ]);
+  });
+});
+
+describe('print sheet (I8, 2026-11-29)', () => {
+  it('lists every paper an owner should keep, added or not, without the not-needed ones', async () => {
+    const { printModel } = await import('../src/lib/garage/view');
+    const m = printModel({
+      registration: 'CG 04 HX 30 02',
+      parts: [
+        part({ code: 'engine_oil', lifeLeftPct: 80 }),
+        part({ code: 'air_filter', status: 'not_checked', lifeLeftPct: null, lastCheckedAt: null }),
+        part({ code: 'spark_plug', status: 'not_checked', lifeLeftPct: null, lastCheckedAt: null }),
+      ],
+      papers: [
+        paper({ kind: 'puc', validUntil: '2027-02-01' }),
+        paper({ kind: 'insurance_tp', status: 'add', validUntil: null }),
+        paper({ kind: 'permit', status: 'not_needed', validUntil: null }),
+      ],
+      services: [],
+    });
+    expect(m.plate).toBe('•••• 3002');
+    expect(m.papers.map((p) => [p.kind, p.added])).toEqual([
+      ['insurance_tp', false],
+      ['puc', true],
+      ['rc', false],
+      ['road_tax', false],
+    ]);
+    expect(m.checkedParts.map((p) => p.code)).toEqual(['engine_oil']);
+    expect(m.notCheckedCount).toBe(2);
+    expect(m.history).toEqual([]);
+  });
+
+  it('keeps a paper the owner added outside the core four (licence) in order', async () => {
+    const { printModel } = await import('../src/lib/garage/view');
+    const m = printModel({
+      registration: '',
+      parts: [],
+      papers: [paper({ kind: 'licence', validUntil: '2030-01-01' })],
+      services: [],
+    });
+    expect(m.plate).toBeNull();
+    expect(m.papers.map((p) => p.kind)).toEqual(['insurance_tp', 'puc', 'rc', 'road_tax', 'licence']);
+  });
+});

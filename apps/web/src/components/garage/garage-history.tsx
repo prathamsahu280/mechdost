@@ -6,7 +6,7 @@ import { track } from '@/lib/analytics';
 import { formatPrice } from '@/lib/format';
 import type { GarageVehicleDto, ServiceLogDto } from '@/lib/garage/types';
 import type { GarageActions } from '@/lib/garage/use-garage';
-import { timeline, todayIst } from '@/lib/garage/view';
+import { partsDoneChoices, timeline, todayIst } from '@/lib/garage/view';
 import {
   card,
   field,
@@ -147,6 +147,9 @@ export function LogForm({
   const formRef = useFocusFirst<HTMLFormElement>();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const partName = usePartName();
+  const choices = partsDoneChoices(vehicle.parts);
+  const [done, setDone] = useState<readonly string[]>([]);
 
   async function onSubmit(e: SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -178,11 +181,13 @@ export function LogForm({
       setError(t('logErrAmount'));
       return;
     }
-    const items = text('items')
+    const typed = text('items')
       .split(',')
       .map((s) => s.trim())
-      .filter((s) => s !== '')
-      .slice(0, 12);
+      .filter((s) => s !== '');
+    // Ticked parts lead the list in the owner's language; typed extras follow, once each (I1, 2026-11-29).
+    const ticked = choices.filter((p) => done.includes(p.code)).map((p) => partName(p));
+    const items = [...new Set([...ticked, ...typed])].slice(0, 12);
     if ((text('note') || items.join(', ') || text('workshop')).length < 2) {
       setError(t('logErrWhat'));
       return;
@@ -195,6 +200,7 @@ export function LogForm({
       labourPaise,
       partsPaise,
       items,
+      partsDone: [...done],
       note: text('note').slice(0, 300),
     });
     setBusy(false);
@@ -266,6 +272,33 @@ export function LogForm({
           />
         </div>
       </div>
+      {choices.length > 0 ? (
+        <fieldset className="grid gap-2">
+          <legend className="text-sm font-bold text-ink">{t('logPartsDone')}</legend>
+          <p id="garage-log-parts-help" className="text-sm text-muted">
+            {t('logPartsDoneHelp')}
+          </p>
+          <div className="g-opts" aria-describedby="garage-log-parts-help">
+            {choices.map((p) => {
+              const on = done.includes(p.code);
+              return (
+                <button
+                  key={p.code}
+                  type="button"
+                  className="g-opt g-press"
+                  aria-pressed={on}
+                  data-track="garage_log_part_toggle"
+                  onClick={() => {
+                    setDone((d) => (on ? d.filter((c) => c !== p.code) : [...d, p.code]));
+                  }}
+                >
+                  {partName(p)}
+                </button>
+              );
+            })}
+          </div>
+        </fieldset>
+      ) : null}
       <div>
         <label htmlFor="garage-log-items" className="text-sm font-bold text-ink">
           {t('logWhat')}

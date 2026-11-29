@@ -1,4 +1,8 @@
-import { PAPER_KINDS, PAPER_LEAD_DAYS as SHARED_LEAD_DAYS } from '@mechdost/shared/garage/codes';
+import {
+  BUCKET_LIFE_PCT,
+  PAPER_KINDS,
+  PAPER_LEAD_DAYS as SHARED_LEAD_DAYS,
+} from '@mechdost/shared/garage/codes';
 import type {
   GarageVehicleDto,
   GarageCostDto,
@@ -181,6 +185,89 @@ export function roadAhead(
 /** Service history, newest first; MechDost jobs and owner entries sit in one list. */
 export function timeline(services: readonly ServiceLogDto[]): ServiceLogDto[] {
   return [...services].sort((a, b) => b.date.localeCompare(a.date));
+}
+
+/** Parts a usual service touches, offered first as "done at this visit" chips; the rest follow in catalogue order. */
+const SERVICE_FIRST = ['engine_oil', 'oil_filter', 'air_filter', 'spark_plug', 'brake_pads'] as const;
+
+export function partsDoneChoices(parts: readonly PartHealthDto[]): PartHealthDto[] {
+  const rank = (code: string) => {
+    const i = (SERVICE_FIRST as readonly string[]).indexOf(code);
+    return i === -1 ? SERVICE_FIRST.length : i;
+  };
+  return parts
+    .map((p, i) => ({ p, i }))
+    .sort((a, b) => rank(a.p.code) - rank(b.p.code) || a.i - b.i)
+    .map(({ p }) => p);
+}
+
+/**
+ * The parts the owner ticked as done at a logged service, as the server records them (simulation I1, 2026-11-29):
+ * an owner check in condition good on the service day. Used by the demo so it behaves like the real garage.
+ */
+export function markPartsDone(
+  parts: readonly PartHealthDto[],
+  codes: readonly string[],
+  date: string,
+): PartHealthDto[] {
+  const done = new Set(codes);
+  return parts.map((p) =>
+    done.has(p.code)
+      ? {
+          ...p,
+          status: 'good',
+          lifeLeftPct: BUCKET_LIFE_PCT.good,
+          measurement: null,
+          lastCheckedAt: date,
+          source: 'owner',
+          workshopName: null,
+          flagged: false,
+          checkId: `log-${p.code}-${date}`,
+        }
+      : p,
+  );
+}
+
+/** The core papers every owner should keep; the print sheet lists them even when not added yet. */
+const PRINT_CORE: readonly PaperKind[] = ['insurance_tp', 'puc', 'rc', 'road_tax'];
+
+export interface PrintPaperRow {
+  kind: PaperKind;
+  added: boolean;
+  paper: PaperDto | null;
+}
+
+/**
+ * The printable record (simulation I8, 2026-11-29): the plate masked to its last four, the core papers always (added
+ * or "not added"), only the parts that were checked plus a count of the rest, and the service log.
+ */
+export function printModel(v: Pick<GarageVehicleDto, 'registration' | 'parts' | 'papers' | 'services'>): {
+  plate: string | null;
+  papers: PrintPaperRow[];
+  checkedParts: PartHealthDto[];
+  notCheckedCount: number;
+  history: ServiceLogDto[];
+} {
+  const plate = v.registration.replace(/\s+/g, '');
+  const byKind = new Map(v.papers.map((p) => [p.kind, p]));
+  const kinds = PAPER_ORDER.filter((k) => {
+    const p = byKind.get(k);
+    if (p?.status === 'not_needed') return false;
+    return PRINT_CORE.includes(k) || (p !== undefined && p.status !== 'add');
+  });
+  const papers = kinds.map((kind) => {
+    const p = byKind.get(kind) ?? null;
+    const added = p !== null && p.status !== 'add';
+    return { kind, added, paper: added ? p : null };
+  });
+  const checkedParts = v.parts.filter((p) => p.lifeLeftPct !== null);
+  return {
+    plate: plate.length >= 4 ? maskedNumber(plate.slice(-4)) : null,
+    papers,
+    checkedParts,
+    notCheckedCount: v.parts.length - checkedParts.length,
+    history: timeline(v.services),
+  };
 }
 
 /** Papers shown as one card per kind, in a fixed order. */

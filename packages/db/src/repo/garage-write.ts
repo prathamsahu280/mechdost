@@ -876,16 +876,25 @@ export async function recordInspection(
 
 // ── Owner service log ────────────────────────────────────────────────────────────────────────────────────────────
 
+/** A service log as written: `partsDone` may be left out (no part reset). */
+export type ServiceLogWrite = Omit<ServiceLogInput, 'partsDone'> & { partsDone?: readonly string[] };
+
+/**
+ * The owner logs a visit made outside MechDost. Each part in `partsDone` also gets an owner part check (condition
+ * good, dated the service day, at the entry's km) so its health resets (simulation I1, 2026-11-29); a part the
+ * vehicle does not track refuses the whole entry, nothing half-saved.
+ */
 export async function addServiceLog(
   db: Tx,
   userId: string,
   vehicleId: string,
-  input: ServiceLogInput,
+  input: ServiceLogWrite,
   today: string,
 ): Promise<{ id: string; version: number }> {
+  const partsDone = [...new Set(input.partsDone ?? [])];
   return db
     .transaction(async (tx) => {
-      await ownedVehicle(tx, userId, vehicleId);
+      const vehicle = await ownedVehicle(tx, userId, vehicleId, partsDone.length > 0);
       const servicedOn = checkedOnOrToday(input.date, today);
       const [row] = await tx
         .insert(vehicleServiceLogs)
@@ -910,8 +919,40 @@ export async function addServiceLog(
       });
       await recordServerEvent(tx, 'garage_service_logged', {
         userId,
-        props: { vehicleId, hasKm: input.km !== null, items: input.items.length, totalPaise: total },
+        props: {
+          vehicleId,
+          hasKm: input.km !== null,
+          items: input.items.length,
+          totalPaise: total,
+          partsDone: partsDone.length,
+        },
       });
+      if (partsDone.length > 0) {
+        const ctx: CheckInsert = {
+          vehicle,
+          catalogue: await catalogueMap(tx, vehicle),
+          source: 'owner',
+          userId,
+          workshopId: null,
+          requestId: null,
+          today,
+        };
+        for (const partCode of partsDone) {
+          const res = await insertCheck(
+            tx,
+            ctx,
+            { partCode, measurementValue: null, bucket: 'good', note: null },
+            input.km ?? vehicle.odometerKm,
+            servicedOn,
+          );
+          await audit(tx, userId, 'customer', 'garage.part_checked', res.id, {
+            partCode,
+            source: 'owner',
+            lifeLeftPct: res.life,
+            serviceLogId: row.id,
+          });
+        }
+      }
       return row;
     })
     .catch(mapPgError);

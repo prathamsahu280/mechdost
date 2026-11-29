@@ -707,6 +707,65 @@ describe('owner-logged service (simulation B1, 2026-11-29)', () => {
     expect(g.nextService?.dueDate).not.toBeNull();
   });
 
+  it('parts done at a logged service reset those parts as owner checks on the service day (I1)', async () => {
+    const v = await myVehicle(f.customer, { odometerKm: 12_450 });
+    const day = addDays(TODAY, -3);
+    await addServiceLog(
+      t(),
+      f.customer,
+      v.id,
+      {
+        date: day,
+        km: 12_400,
+        title: 'Oil change',
+        items: [{ name: 'Engine oil', qty: 1 }],
+        partsDone: ['engine_oil', 'spark_plug'],
+        labourPaise: null,
+        partsPaise: null,
+        workshopName: null,
+      },
+      TODAY,
+    );
+    const g = await getGarage(t(), f.customer, v.id, TODAY);
+    for (const code of ['engine_oil', 'spark_plug']) {
+      const p = g.parts.find((x) => x.code === code);
+      expect(p, code).toMatchObject({ source: 'owner', bucket: 'good' });
+      // Condition good = 85 % on the service day, then it ages with km and months (3 days here).
+      expect(p?.lifeLeftPct).toBeGreaterThan(75);
+      expect(p?.lifeLeftPct).toBeLessThanOrEqual(85);
+    }
+    expect(g.parts.find((x) => x.code === 'air_filter')?.lifeLeftPct).toBeNull();
+    const checks = await db.select().from(s.vehiclePartChecks).where(eq(s.vehiclePartChecks.vehicleId, v.id));
+    expect(checks).toHaveLength(2);
+    expect(checks.every((c) => c.checkedOn === day && c.odometerKm === 12_400 && c.source === 'owner')).toBe(
+      true,
+    );
+  });
+
+  it('a part not tracked for the vehicle refuses the whole entry (nothing half-saved)', async () => {
+    const v = await myVehicle();
+    await expect(
+      addServiceLog(
+        t(),
+        f.customer,
+        v.id,
+        {
+          date: TODAY,
+          km: null,
+          title: 'Wipers',
+          items: [],
+          partsDone: ['wipers'],
+          labourPaise: null,
+          partsPaise: null,
+          workshopName: null,
+        },
+        TODAY,
+      ),
+    ).rejects.toMatchObject({ code: 'UNKNOWN_PART' });
+    const logs = await db.select().from(s.vehicleServiceLogs).where(eq(s.vehicleServiceLogs.vehicleId, v.id));
+    expect(logs).toHaveLength(0);
+  });
+
   it('no service on record: no next service', async () => {
     const v = await myVehicle();
     const g = await getGarage(t(), f.customer, v.id, TODAY);

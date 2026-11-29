@@ -322,6 +322,15 @@ export const ServiceLogInput = z
       )
       .max(20)
       .default([]),
+    /**
+     * Parts the owner says were done at this visit (simulation I1, 2026-11-29): each becomes an owner part check
+     * ("Added by you", condition good) dated the service day, so the part's health resets. Codes once each.
+     */
+    partsDone: z
+      .array(z.string().regex(/^[a-z0-9_]{2,40}$/))
+      .max(20)
+      .default([])
+      .transform((codes) => [...new Set(codes)]),
     labourPaise: Paise.nullish().transform((v) => v ?? null),
     partsPaise: Paise.nullish().transform((v) => v ?? null),
     workshopName: z
