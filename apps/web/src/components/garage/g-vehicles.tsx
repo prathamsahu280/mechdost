@@ -44,6 +44,7 @@ export function VehiclesSheet({
         {vehicles.map((v) => {
           const name = `${v.make} ${v.model}`;
           const sub = [
+            v.variant ?? '',
             v.year === null ? '' : String(v.year),
             t(`fuel_${v.fuel}`),
             kmText(v.odometerKm, locale),

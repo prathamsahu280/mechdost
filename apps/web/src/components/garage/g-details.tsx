@@ -154,7 +154,8 @@ export function GDetails({
           </button>
         ))}
       </div>
-      <div id="garage-panel" role="tabpanel" aria-labelledby={`garage-tab-${tab}`} className="mt-4 min-h-40">
+      {/* No fixed minimum height: a short panel (the one-line parts summary) left ~90 px of blank card under it (R2-6). */}
+      <div id="garage-panel" role="tabpanel" aria-labelledby={`garage-tab-${tab}`} className="mt-4">
         <Suspense fallback={<div className="skeleton h-40 rounded-card" aria-hidden="true" />}>
           {tab === 'parts' ? <GarageParts vehicle={vehicle} actions={actions} /> : null}
           {tab === 'papers' ? <GaragePapers vehicle={vehicle} actions={actions} /> : null}

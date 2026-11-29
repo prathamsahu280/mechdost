@@ -1,12 +1,14 @@
 'use client';
 
 import Link from 'next/link';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useState, type ChangeEvent, type SyntheticEvent } from 'react';
 import { track } from '@/lib/analytics';
 import type { GarageVehicleDto, PaperDto, PaperFactDto, PaperKind } from '@/lib/garage/types';
 import type { GarageActions } from '@/lib/garage/use-garage';
-import { PAPER_ORDER, maskedNumber, paperAction, sortPapers } from '@/lib/garage/view';
+import { PAPER_ORDER, maskedNumber, paperAction, sortPapers, todayIst } from '@/lib/garage/view';
+import { wheelFromIso, wheelIso, type WheelDate } from '@/lib/garage/date-wheel';
+import { DateWheel } from './g-date-wheel';
 import {
   Chip,
   card,
@@ -159,6 +161,12 @@ function PaperForm({
   const formRef = useFocusFirst<HTMLFormElement>();
   const loose = useLoose();
   const existing = vehicle.papers.find((p) => p.kind === kind);
+  const locale = useLocale();
+  const thisYear = Number(todayIst().slice(0, 4));
+  // The same wheel as the vitals sheet (R2-5, 2026-11-30): a new paper starts a year from today.
+  const [date, setDate] = useState<WheelDate>(() =>
+    wheelFromIso(existing?.validUntil ?? `${String(thisYear + 1)}-${todayIst().slice(5)}`),
+  );
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [photo, setPhoto] = useState<File | null>(null);
@@ -238,20 +246,22 @@ function PaperForm({
         {t('paperFormTitle', { name: t(`paper_${kind}`) })}
       </h3>
       <div>
-        <label htmlFor={`${key}-date`} className="text-sm font-bold text-ink">
+        <p id={`${key}-date`} className="text-sm font-bold text-ink">
           {t('validUntilField')}
-        </label>
+        </p>
         <p id={`${key}-date-help`} className="text-xs text-muted">
           {t('validUntilHelp')}
         </p>
-        <input
-          id={`${key}-date`}
-          name="validUntil"
-          type="date"
-          defaultValue={existing?.validUntil ?? ''}
-          aria-describedby={`${key}-date-help`}
-          className={field}
-        />
+        <div className="mt-2">
+          <DateWheel
+            value={date}
+            onChange={setDate}
+            locale={locale}
+            firstYear={Math.min(thisYear - 3, date.y)}
+            labelledBy={`${key}-date`}
+          />
+        </div>
+        <input type="hidden" name="validUntil" value={wheelIso(date)} />
       </div>
       <div className="grid gap-4 tab:grid-cols-2">
         <div>

@@ -660,6 +660,11 @@
 .g-shelf::-webkit-scrollbar {
   display: none;
 }
+@media (min-width: 560px) {
+  .g-shelf {
+    grid-auto-columns: minmax(0, 1fr);
+  }
+}
 .g-prod {
   scroll-snap-align: start;
   border: 1px solid var(--g-edge);

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
+import { useState, type SyntheticEvent } from 'react';
 import { formatPrice } from '@/lib/format';
 import {
   FINE_RUPEES,
@@ -16,6 +16,8 @@ import type { GarageVehicleDto, PaperDto } from '@/lib/garage/types';
 import type { GarageActions } from '@/lib/garage/use-garage';
 import { todayIst } from '@/lib/garage/view';
 import { paperSavedNoticeKey } from '@/lib/garage/paper-notice';
+import { wheelIso, type WheelDate } from '@/lib/garage/date-wheel';
+import { DateWheel } from './g-date-wheel';
 import { GSheet } from './g-sheet';
 import { useDateLabel, useLoose, useNumber, usePartName, usePrefix } from './garage-ui';
 
@@ -219,71 +221,6 @@ export function JobSheet({
   );
 }
 
-const DAYS = Array.from({ length: 31 }, (_, k) => k + 1);
-
-/** One scrolling column of the wheel: snaps to a row, keyboard arrows move one row, a click picks a row. */
-function Column({
-  label,
-  items,
-  value,
-  onPick,
-}: {
-  label: string;
-  items: { v: number; text: string }[];
-  value: number;
-  onPick: (v: number) => void;
-}) {
-  const ref = useRef<HTMLDivElement>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  useEffect(() => {
-    // Position once the dialog is on screen (a hidden element keeps no scroll position).
-    const idx = items.findIndex((i) => i.v === value);
-    const frame = requestAnimationFrame(() => {
-      if (ref.current) ref.current.scrollTop = Math.max(0, idx) * 40;
-    });
-    return () => {
-      cancelAnimationFrame(frame);
-    };
-  }, []);
-  return (
-    <div
-      ref={ref}
-      className="g-col"
-      tabIndex={0}
-      role="listbox"
-      aria-label={label}
-      onScroll={() => {
-        clearTimeout(timer.current);
-        timer.current = setTimeout(() => {
-          const k = Math.round((ref.current?.scrollTop ?? 0) / 40);
-          const it = items[Math.min(items.length - 1, Math.max(0, k))];
-          if (it) onPick(it.v);
-        }, 70);
-      }}
-      onKeyDown={(e) => {
-        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-          e.preventDefault();
-          ref.current?.scrollBy({ top: e.key === 'ArrowDown' ? 40 : -40 });
-        }
-      }}
-    >
-      {items.map((it, n) => (
-        <div
-          key={it.v}
-          role="option"
-          aria-selected={it.v === value}
-          data-sel={it.v === value ? 'true' : 'false'}
-          onClick={() => {
-            ref.current?.scrollTo({ top: n * 40, behavior: 'smooth' });
-          }}
-        >
-          {it.text}
-        </div>
-      ))}
-    </div>
-  );
-}
-
 const FINE_OF: Partial<Record<PaperDto['kind'], keyof typeof FINE_RUPEES>> = {
   insurance_tp: 'insurance',
   insurance_od: 'insurance',
@@ -315,30 +252,21 @@ export function PaperSheet({
   const start = new Date(
     `${existing?.validUntil ?? `${String(today.getUTCFullYear() + 1)}-${todayIst().slice(5)}`}T00:00:00Z`,
   );
-  const [sel, setSel] = useState({
+  const [sel, setSel] = useState<WheelDate>(() => ({
     d: start.getUTCDate(),
     m: start.getUTCMonth(),
     y: start.getUTCFullYear(),
-  });
+  }));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
   const firstYear = Math.min(today.getUTCFullYear() - 3, sel.y);
-  const years = Array.from({ length: 16 }, (_, k) => firstYear + k);
-  const months = Array.from({ length: 12 }, (_, m) => ({
-    v: m,
-    text: new Date(Date.UTC(2026, m, 1)).toLocaleDateString(locale === 'hi' ? 'hi-IN' : 'en-IN', {
-      month: 'long',
-      timeZone: 'UTC',
-    }),
-  }));
   const fineKey = FINE_OF[kind];
   const paper = loose(`paper_${kind}`);
 
   async function save() {
     setBusy(true);
     setError(false);
-    const last = new Date(Date.UTC(sel.y, sel.m + 1, 0)).getUTCDate();
-    const iso = `${String(sel.y)}-${String(sel.m + 1).padStart(2, '0')}-${String(Math.min(sel.d, last)).padStart(2, '0')}`;
+    const iso = wheelIso(sel);
     const ok = await actions.paper(vehicle.id, {
       id: existing?.id ?? null,
       version: existing?.version ?? null,
@@ -357,32 +285,7 @@ export function PaperSheet({
   return (
     <GSheet titleId="g-paper-t" onClose={onClose}>
       <h3 id="g-paper-t">{t('g_paperQ', { paper })}</h3>
-      <div className="g-wheel">
-        <Column
-          label={t('g_wheelDay')}
-          items={DAYS.map((v) => ({ v, text: String(v) }))}
-          value={sel.d}
-          onPick={(d) => {
-            setSel((s) => ({ ...s, d }));
-          }}
-        />
-        <Column
-          label={t('g_wheelMonth')}
-          items={months}
-          value={sel.m}
-          onPick={(m) => {
-            setSel((s) => ({ ...s, m }));
-          }}
-        />
-        <Column
-          label={t('g_wheelYear')}
-          items={years.map((v) => ({ v, text: String(v) }))}
-          value={sel.y}
-          onPick={(y) => {
-            setSel((s) => ({ ...s, y }));
-          }}
-        />
-      </div>
+      <DateWheel value={sel} onChange={setSel} locale={locale} firstYear={firstYear} labelledBy="g-paper-t" />
       {fineKey ? (
         <p className="g-fine">
           <span aria-hidden="true">⚠</span>

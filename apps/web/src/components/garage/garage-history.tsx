@@ -61,9 +61,7 @@ export function RemoveEntry({
   return (
     <div role="group" aria-label={t('logDeleteAsk')} className="flex flex-wrap items-center gap-2">
       <p className="text-sm font-bold text-ink">{t('logDeleteAsk')}</p>
-      <button type="button" disabled={busy} onClick={() => void remove()} className={primary}>
-        {t('logDeleteConfirm')}
-      </button>
+      {/* Same order and words as removing a vehicle (R2-7, 2026-11-30): Keep, then Remove. */}
       <button
         type="button"
         autoFocus
@@ -74,6 +72,9 @@ export function RemoveEntry({
         className={quiet}
       >
         {t('logDeleteKeep')}
+      </button>
+      <button type="button" disabled={busy} onClick={() => void remove()} className={primary}>
+        {t('logDeleteConfirm')}
       </button>
       {error ? (
         <p role="alert" className="w-full text-sm font-bold text-error">

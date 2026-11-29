@@ -1,11 +1,27 @@
 # Progress ledger — read this first after any context compaction
 
+## 2026-11-30 night — My Garage round-2 bugs R2-4 to R2-8 fixed
+
+- **R2-4:** the day wheel lists only the real days of the chosen month (28/29/30/31, leap years), and a day past the
+  end moves back to the last day, so the date shown is the date saved (`lib/garage/date-wheel.ts`, test
+  `garage-date-wheel.test.ts`).
+- **R2-5:** one date picker: the wheel is now the shared `components/garage/g-date-wheel.tsx` (`DateWheel`), used by
+  the vitals paper sheet and the Papers tab form (which keeps issuer, last 4 and photo under it). A new paper starts a
+  year from today.
+- **R2-6:** the Details tab panel lost its fixed 160 px minimum (blank space under "Show the parts").
+- **R2-7:** removing a log entry uses the same words and order as removing a vehicle: "Keep", then "Remove"
+  (`logDeleteConfirm` / `logDeleteKeep`, en + hi).
+- **R2-8:** My vehicles rows start with the variant ("DLX · 2019 · Petrol · 12,450 km").
+- **Shelf at 768:** three cards side by side from 560 px (the third was cut off); "two-wheeler" never breaks at its
+  hyphen (`g_shelfFor` now wraps the type in a no-wrap tag). No model-fit claim (decision 2026-11-29 stands).
+- Tests: web unit 2,756 passed, shared 1,236 passed; typecheck and eslint clean.
+
 ## 2026-11-30 night — My Garage live simulation round 2 (report `docs/qa/2026-11-30-my-garage-simulation-r2.md`)
 
 All 11 round-1 bugs checked live pass (B11, B12 covered by unit tests only). Fixed in this round: R2-1 a km typed when
 adding or raising it on edit is now an owner odometer reading (Set-up "Km this month", km pace); R2-2 "Reminder set"
 only when a channel is on, otherwise "Date saved. Switch on a reminder channel…"; R2-3 health explainer matches the
-bar ("two services on record are needed"). **Queued (garage polish helper's files):** R2-4 date wheel lists day 31 for
+bar ("two services on record are needed"). **Done 2026-11-30 01:40 IST (was queued):** R2-4 to R2-8 and the 768 px shelf (see the entry below the list). Original queue: R2-4 date wheel lists day 31 for
 30-day months (saves the 30th silently): grey out days past the month end; R2-5 Papers tab "Add this paper" uses a
 native date field while the vitals use the wheel: one picker; R2-6 ~90 px blank under "Show the parts"; R2-7 confirm
 copy "Keep / Remove" vs "Yes, remove / Keep it"; R2-8 variant missing in My vehicles rows. Speed numbers in the report
