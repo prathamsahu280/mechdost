@@ -65,6 +65,7 @@ const SAMPLE: Record<string, string> = {
   minutes: '15',
   name: 'Ravi Sahu',
   hours: '72',
+  code: 'PA-RPR-2026-7K3QWX',
 };
 
 interface ButtonCopy {

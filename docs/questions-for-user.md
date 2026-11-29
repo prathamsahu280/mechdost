@@ -671,6 +671,14 @@ storefront keeps its 180 KB budget. Recommended: (c) now; (a) only if field data
 - **Q-DCP18 (Decision, P3)** Customer order page: show the selling shop's name, or never the shop (MechDost only)?
   The API returns the seller, the screen does not show it. Default: not shown.
 
+- **Q-WA-INVITE (Decision, P2)** Founder OK'd submitting WhatsApp templates (2026-11-29 11:35). Submitted 6:
+  `partner_delivery_offer` en/hi and `partner_delivery_application` en/hi are pending Meta review;
+  `partner_delivery_invite` en/hi was REJECTED with `INCORRECT_CATEGORY` (Meta reads "invited to join" as marketing).
+  Options: (a) reword as a follow-up to the person's own application ("Your MechDost delivery agent application moved
+  ahead. Finish joining: ...") and resubmit as utility under a new name (cheap, only for people who applied);
+  (b) resubmit as marketing (needs marketing opt-in, costs several times more per message). Default: (a), and invites to
+  people who never applied stay email/SMS-free until decided.
+
 - **Q218-B — ANSWERED 2026-11-29 04:15 (founder):** build My Garage v3 (design `docs/superpowers/specs/2026-11-29-my-garage-design.md`, decisions 2026-11-29).
 - **Q218-B (Decision, P1) My Garage build scope** (demo `docs/design/my-garage-2026-11-28/index.html`, research
   `docs/superpowers/specs/2026-11-28-my-garage-research.md`): which parts to build first? Default proposal: (1) service
