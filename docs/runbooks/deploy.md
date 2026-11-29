@@ -408,6 +408,10 @@ Items decided to happen before going public; tick them off here.
      - `pnpm db:seed:pincodes` adds the missing PINs and names the five existing ones. It never deletes a PIN and never
        switches an existing one on or off, so it is safe to run again.
      - Then open Admin → Settings → Service area and switch PINs on or off there (a reason is required).
+   - **PIN boundaries** (after migration 0128): `pnpm db:seed:pincode-areas --dry-run` prints the file's size;
+     `pnpm db:seed:pincode-areas` adds a polygon for every PIN already in a live city (add-only, safe to repeat) and lists active PINs
+     still without one; `--update` refreshes polygons nobody replaced. Run it after the PIN codes seed; without it "use my location"
+     keeps showing the nearest-PIN choices. Replace one PIN's outline in Admin → Settings → PIN areas.
    - **Migration 0051 (shop management: free-delivery override, standing reason codes, shop hours; backfills
      `shop_users`)** is needed by the shop screens below; apply it before deploying that code.
 5. **Flip the switches:**

@@ -1037,7 +1037,10 @@ export const CLIENT_EVENT_SCHEMAS = {
   push_disabled: z.object({ source: z.enum(['settings', 'sign_out']) }).strict(),
   // Service-area PIN codes (spec 15): what was done and, when switched off, the reason code. Never the area text.
   admin_pincode_change: z
-    .object({ action: z.enum(['added', 'edited', 'deactivated', 'activated']), reasonCode: id.optional() })
+    .object({
+      action: z.enum(['added', 'edited', 'deactivated', 'activated', 'area_replaced']),
+      reasonCode: id.optional(),
+    })
     .strict(),
   // Admin people screens (design 2026-11-15): kinds, counts and codes only, never the query text.
   admin_customer_search: z

@@ -50,7 +50,7 @@ export function selectGeocoder(): ReverseGeocoder {
   return osmGeocoder;
 }
 
-/** MechDost's own nearest PINs from the API (`GET /v1/geo/pincode-near`); not served when no API is configured. */
+/** MechDost's own PIN answer from the API (`GET /v1/geo/pincode-at`: boundary PIN or choices); not served when no API is configured. */
 export async function fetchNearestPins(
   at: { lat: number; lng: number },
   locale: 'en' | 'hi',
@@ -58,7 +58,7 @@ export async function fetchNearestPins(
   const base = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, '');
   if (!base) return { served: false, nearest: [] };
   const qs = `lat=${String(at.lat)}&lng=${String(at.lng)}&locale=${locale}&limit=${String(CANDIDATES_FETCHED)}`;
-  const res = await fetch(`${base}/v1/geo/pincode-near?${qs}`, {
+  const res = await fetch(`${base}/v1/geo/pincode-at?${qs}`, {
     signal: AbortSignal.timeout(4000),
     cache: 'no-store',
   });

@@ -1817,3 +1817,8 @@ viewer, tag, teaser, messages, thread, network, discover). No product code chang
 ## 2026-11-29 — My Garage v4: full-screen /garage in the demo's look (builder G1, branch `worktree-agent-a511f8cd8e4a9b355`, NOT merged)
 
 Built per the founder's rulings (spec 01 "My Garage v4", decisions 2026-11-29): route `/garage` (own layout, top bar, fonts, light + dark), redirects from `/account/garage|vehicles`, `garage` removed from the account sections, demo vehicle forms extracted to `components/account/vehicles-demo.tsx`, new pieces `components/garage/g-*.tsx`, model `lib/garage/page-model.ts`, `GarageAiSlot` stub for G2. Old `garage-area|header|overview` deleted. Open: Q-GAR-COST, FINE, PAINT, SHELF, MILE.
+
+## 2026-11-29 — PIN boundary polygons (builder G4), branch `worktree-agent-aa40a7c61c0eceb8a`, NOT merged
+
+- Built: table `pincode_areas` (migration **0128**, journal idx 121; 0127 left for another builder, renumber if clash), seed `pnpm db:seed:pincode-areas`, repo `pincode-areas.ts` (`locatePincodeAreas`, `resolvePincodeAt`, `replacePincodeArea`, `listCityPincodeAreas`), API `GET /v1/geo/pincode-at` and `GET/PUT /v1/admin/pincode-areas` (`cities:manage`), web `resolvePincode` fills the exact PIN, Admin → Settings → PIN areas (list + GeoJSON upload). Specs 06, 08, 12, 14, 15, decisions, runbook deploy, CLAUDE.md commands updated.
+- Before deploy: apply 0128, then `pnpm db:seed:pincode-areas` (no polygons = old nearest-PIN choices). Open: Q-PIN-1 (4 PINs without polygon), Q-PIN-2 (mirror terms). Map editing of outlines is later.

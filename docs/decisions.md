@@ -3311,3 +3311,7 @@ Founder: "go with our design" (the My Garage demo), "my garage should only open 
 - Shelf: "Link to shop for now" — no "fits your model" claim or prices until model-fit data exists (Q-GAR-SHELF closed).
 - Typical Raipur cost and the paper fine amounts: founder "decide later" — the built-in guide numbers labelled "a rough
   guide" stay meanwhile (Q-GAR-COST / Q-GAR-FINE stay open).
+
+## 2026-11-29 — Exact PIN from government boundaries; the 150 m border rule (founder: "Build it now")
+
+Replaces the interim of 2026-11-28 for served cities where a polygon exists. "Use my location" asks `GET /v1/geo/pincode-at`: a point inside exactly one Department of Posts 2025 PIN polygon (table `pincode_areas`, migration 0128) and more than 150 m from its edge fills that PIN (editable). Within 150 m of an edge (the file is simplified), or in no polygon, the person still picks, with the polygon's PIN first. Polygons are data in our database (admin can replace one PIN's outline by GeoJSON upload, `cities:manage`, audited; map editing later), seeded add-only. The 2026-11-28 ruling (never guess) stands: the polygon is not a guess, the nearest centroid still is. Q12-B (paid provider) is no longer needed for Raipur; it stays for cities without polygons. Data: GODL-India, attribution stored per row; the mirror's own terms are queued (Q-PIN-2). Migration number 0128 (0127 left for another builder).

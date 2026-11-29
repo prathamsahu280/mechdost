@@ -99,6 +99,7 @@ const NONE = [
   'partner_warnings',
   'payments',
   'permissions',
+  'pincode_areas',
   'pincode_waitlist',
   'pincodes',
   'processed_jobs',

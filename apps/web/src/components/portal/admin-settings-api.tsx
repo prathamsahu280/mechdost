@@ -43,6 +43,10 @@ const ServiceAreaApi = dynamic(() => import('./admin-pincodes-api').then((m) => 
   ssr: false,
   loading: () => <div className="skeleton h-64 rounded-card" aria-hidden="true" />,
 });
+const AdminPincodeAreasApi = dynamic(
+  () => import('./admin-pincode-areas-api').then((m) => m.AdminPincodeAreasApi),
+  { ssr: false, loading: () => <div className="skeleton h-64 rounded-card" aria-hidden="true" /> },
+);
 const AdminDemandApi = dynamic(() => import('./admin-demand-api').then((m) => m.AdminDemandApi), {
   ssr: false,
   loading: () => <div className="skeleton h-48 rounded-card" aria-hidden="true" />,
@@ -437,6 +441,13 @@ export function SettingsApi() {
       title: a('panel_area'),
       help: a('panel_area_help'),
       node: <ServiceAreaApi />,
+    },
+    {
+      id: 'pinareas',
+      category: 'area',
+      title: a('panel_pinareas'),
+      help: a('panel_pinareas_help'),
+      node: <AdminPincodeAreasApi />,
     },
     {
       id: 'demand',

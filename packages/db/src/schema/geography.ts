@@ -4,10 +4,21 @@ import {
   PINCODE_AREA_MAX,
   PINCODE_AREA_MIN,
   PINCODE_INACTIVE_REASONS,
+  PINCODE_AREA_SOURCES,
   PINCODE_NOTE_MAX,
   PINCODE_SOURCES,
 } from '@mechdost/shared/geo';
-import { createdAt, geographyPoint, id, paise, ts, updatedAt, version } from './_common';
+import {
+  createdAt,
+  geographyPoint,
+  geometryMultiPolygon,
+  id,
+  paise,
+  ts,
+  updatedAt,
+  version,
+} from './_common';
+import { users } from './identity';
 
 const inList = (values: readonly string[]) => sql.raw(values.map((v) => `'${v}'`).join(','));
 
@@ -109,6 +120,45 @@ export const pincodes = pgTable(
     index().on(t.stateId),
     // Nearest-PIN shortlist for "use my location" (KNN `<->` + ST_DWithin, spec 06).
     index('pincodes_centroid_gix').using('gist', t.centroid),
+  ],
+);
+
+/**
+ * Boundary polygon of a PIN code (spec 15 "PIN boundaries", founder 2026-11-29): the exact PIN for "use my location" is
+ * a point-in-polygon lookup (`ST_Contains`), not a nearest-centroid guess. One row per PIN, city-scoped. `dop_2025` rows
+ * come from the Department of Posts 2025 boundaries (GODL-India, simplified); a staff upload makes the row `admin` and
+ * `admin_edited`, which the seed (`pnpm db:seed:pincode-areas`) never refreshes. Rows are never deleted.
+ */
+export const pincodeAreas = pgTable(
+  'pincode_areas',
+  {
+    pincode: text()
+      .primaryKey()
+      .references(() => pincodes.pincode, { onDelete: 'restrict' }),
+    cityId: uuid()
+      .notNull()
+      .references(() => cities.id, { onDelete: 'restrict' }),
+    geom: geometryMultiPolygon().notNull(),
+    source: text().notNull().default('dop_2025'),
+    /** Where the polygon is from and under which licence (shown in the console; kept for compliance). */
+    attribution: text().notNull(),
+    /** False = ignored by the lookup (kept for history). */
+    active: boolean().notNull().default(true),
+    /** True once a person replaced the polygon in the console: the seed leaves the row alone. */
+    adminEdited: boolean().notNull().default(false),
+    version: version(),
+    createdBy: uuid().references(() => users.id, { onDelete: 'set null' }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    check('pincode_areas_source_valid', sql`${t.source} in (${inList(PINCODE_AREA_SOURCES)})`),
+    check('pincode_areas_geom_valid', sql`ST_IsValid(${t.geom}) and not ST_IsEmpty(${t.geom})`),
+    check('pincode_areas_attribution_len', sql`char_length(${t.attribution}) between 3 and 300`),
+    check('pincode_areas_admin_flag', sql`(${t.source} = 'admin') = ${t.adminEdited}`),
+    index().on(t.cityId),
+    // Point-in-polygon and the border-distance prefilter (`geom && ST_Expand(point, …)`).
+    index('pincode_areas_geom_gix').using('gist', t.geom),
   ],
 );
 

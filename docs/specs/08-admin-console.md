@@ -588,3 +588,15 @@ API (`apps/api/src/routes/admin-garage.ts`, verified staff, 120 requests a minut
 **Permissions and scope (decision 2026-11-29):** two new permissions, `garage:manage` (super admin, catalogue manager) and `garage:review` (super admin, operations manager, support agent). There is no `catalogue:write` and `products:write` is about products, so a named permission keeps the catalogue editors and the flag reviewers separate. Vehicles belong to no city, so both need an **all-cities** grant (`requireAllCities`; a city-scoped grant gets `SCOPE_REQUIRED`); city managers do not get them. Customers, workshops, finance and marketing get 403 before any data is read.
 
 State audit: model row `API-ADM-GARAGE` (tabs x full / empty / error x panel closed / open), fixtures `e2e/state-audit/api-mode/garage-fixtures.ts`, checklist regenerated.
+
+## PIN areas (2026-11-29, spec 15 "PIN boundaries")
+
+Admin → Settings → Service area group → **PIN areas** (real sign-in builds). A city's PINs (city code input) with: polygon yes/no,
+source (Department of Posts 2025 or uploaded by staff), size in km², and per row **Replace outline** / **Add outline**: an inline form
+(no modal; Cancel closes it) taking one GeoJSON Polygon, MultiPolygon or Feature. The API (`GET /v1/admin/pincode-areas?city=`,
+`settings:read`; `PUT /v1/admin/pincode-areas/{pincode}`, `cities:manage`, city-scoped, 404 for a foreign PIN) repairs with
+`ST_MakeValid`, then requires a valid shape of 0.01 to 2,000 km² with at most 50 parts, covered by the city's service circle
+(`radius_km` around its centre). The write is compare-and-set on `version` (null = first outline), marks the row `admin` and
+`admin_edited`, and writes an `audit_log` row (`pincode_area.replaced`). Errors are codes (`PINCODE_AREA_GEOJSON | _INVALID | _PARTS |
+_SIZE | _OUTSIDE_CITY`, `STALE_PINCODE_AREA`) with en + hi messages. Analytics: `admin_pincode_change {action: area_replaced}`.
+**Later:** editing the outline on a map (draw, move edges, preview neighbours).

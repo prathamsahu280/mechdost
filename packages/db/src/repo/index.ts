@@ -71,6 +71,7 @@ export * from './workshops';
 export * from './service-requests';
 export * from './pincodes';
 export * from './pincode-near';
+export * from './pincode-areas';
 export * from './service-jobs';
 export * from './service-timeouts';
 export * from './workshop-slots';

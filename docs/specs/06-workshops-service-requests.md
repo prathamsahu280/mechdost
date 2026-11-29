@@ -273,3 +273,25 @@ Built (`/api/geo/pincode`, `GET /v1/geo/pincode-near`, `apps/web/src/lib/geo/rev
 `POST /v1/workshop/requests/{code}/inspection`, permission `vehicle_inspection:write` (workshop_owner, workshop_staff), verified accounts, scoped to the workshop's own requests (another workshop's code is 404; a request without a saved vehicle is 404). Booking is the owner's consent for that visit. Allowed while the vehicle is at the workshop (vehicle received to ready); once the job is billed, paid or completed it is 409 `JOB_CLOSED`, before it is received 409 `INSPECTION_STATE`. Body: optional `odometerKm` plus up to 40 part checks (a measurement in the part's unit, or a condition bucket). Writes workshop-source `vehicle_part_checks` (with the workshop and the request) and the one workshop odometer reading of the request. The "vehicle received" step also writes its odometer reading to the vehicle's log (`syncWorkshopOdometer` inside `receiveInTx`, upward only). Events `garage_inspection_recorded`, `garage_part_checked`, `garage_odometer_logged`; audit rows `garage.inspection_recorded`.
 
 - **Inspection on the job card (2026-11-29, My Garage v3):** the workshop may record a parts inspection from "vehicle received" until the bill (spec 07 "Workshop Record inspection"; customer sees it as "Verified by your workshop").
+
+## Exact PIN from the government boundaries (2026-11-29, founder: "Build it now")
+
+Founder, Sarona: real PIN 492099, OpenStreetMap 493332. Built on the Department of Posts 2025 PIN boundaries
+(`pincode_areas`, spec 14, migration 0128; research `docs/research/raipur-pincode-map/`):
+
+- **API** `GET /v1/geo/pincode-at?lat&lng&locale&limit` (public, 60/min per IP with the other `/geo/*` routes, Zod, OpenAPI
+  tag `geo`): `{served, exact: {pincode, area} | null, nearest: [{pincode, area, distanceM}]}`. Repo `resolvePincodeAt`:
+  `ST_Contains` on active polygons of live cities whose PIN is active. **Exact** only when the point is inside exactly
+  one polygon and more than 150 m (`PINCODE_BORDER_M`) from its edge (the polygons are simplified). Otherwise
+  `nearest` is the choice list with the polygon's PIN first (then neighbours within 150 m, then the nearest centroids,
+  no repeats). A PIN without a polygon (the 2025 file lacks 492006, 492007, 492011, 492017) or a point outside every
+  polygon gets the centroid shortlist as before; outside every live city `served: false` and the web keeps the
+  OpenStreetMap fallback. Coordinates are never stored. `pincode-near` stays for compatibility.
+- **Web** `fetchNearestPins` now calls `pincode-at`; `resolvePincode` fills the PIN when `exact` is set (still editable,
+  no upstream call), otherwise shows the choices (`PincodeChoices`, polygon PIN first). Both finders already auto-fill a
+  returned PIN. Area names follow the page locale (Hindi `locality_hi`). The Next.js route rounds coordinates to ~100 m,
+  well inside the 150 m border margin. Not yet wired: the roadside request and the Ustaad pin screens use GPS directly
+  and do not read a PIN.
+- Tests: `packages/db/test/pincode-areas.test.ts` (seed, lookup, border rule, replacement), `apps/api/test/pincode-areas.test.ts`
+  (Sarona 492099, Pachpedi Naka 492001, station area 492009, Mantralaya 492018, border choices, Mumbai not served, admin),
+  `apps/web/test/reverse-geocode.test.ts`.
