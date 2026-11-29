@@ -3281,6 +3281,10 @@ Built per `docs/research/my-garage-ai-features.md`: Haiku 5.5 for all three, Son
   the sign-in code); the reference shows on screen, on the tracking page and by WhatsApp to that phone (and email if
   given). The signed-out public application path is retired (the byte-identical anonymous answer and the per-email limit
   go with it). Replaces the signed-out email-only path of Q-DC-2.
+  **Status: BUILT 2026-11-29** (builder G6, branch not merged; spec 24 "Rider applications need sign-in"): the apply page shows a
+  sign-in prompt when signed out and the form (phone from the account) when signed in; `POST /v1/delivery-agent-applications`
+  now answers `401 AUTH_REQUIRED`; Turnstile, per-IP / per-phone limits and the `DeliveryAgentApplySubmit` schema are removed;
+  the per-address email limit stays on the signed-in path; the claim rule for older unowned applications is unchanged.
 - **Rider offer-lapse live test (Q-DC-B11-RUN):** founder: "tell me when to pay and ill pay the 1 ruppee fee". Lead tells
   him when everything is ready (rider delivery on for the test, agent online), he pays ₹1 from test account 01, lead runs
   the lapse test and refunds.

@@ -10342,7 +10342,6 @@
     "errConsent": "Tick the box to continue.",
     "errSend": "Could not send. Try again in a minute.",
     "errLimit": "Too many applications from this number today. Try tomorrow.",
-    "challenge": "Quick check",
     "receivedTitle": "Application received",
     "receivedBody": "Your reference is {code}. MechDost will call you on your mobile number.",
     "receivedBodyNoCode": "We will call you on your mobile number.",
@@ -10350,10 +10349,12 @@
     "backHome": "Back to home",
     "allRequired": "All fields are needed except email.",
     "email": "Email (optional)",
-    "emailHint": "We send your application reference here. Leave it empty and we will call you.",
+    "emailHint": "We email your reference to your verified account email. Type one here only if your account has none.",
     "errEmail": "Enter a valid email address or leave it empty.",
-    "receivedBodyEmail": "We have sent your reference to your email.",
-    "trackLink": "Track my application"
+    "trackLink": "Track my application",
+    "signIn": "Sign in to apply. We check your mobile number with a code, then show your application reference and send it to that number.",
+    "signInCta": "Sign in to apply",
+    "yourPhone": "Your mobile number (from your account)"
   },
   "deliveryApplication": {
     "title": "Your delivery agent application",

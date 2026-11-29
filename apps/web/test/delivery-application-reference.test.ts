@@ -1,6 +1,6 @@
 /**
  * Rider application reference (Q-DC-2, decision 2026-11-29): source guards for the screens (no browser here) and the
- * copy in both languages. A signed-out screen never shows the reference (security review DC-F1); a signed-in one does.
+ * copy in both languages. Applying needs sign-in (decision 2026-11-29); the reference shows only to the signed-in applicant.
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -13,23 +13,31 @@ type Bag = Record<string, string | Record<string, string>>;
 const ns = (l: unknown, k: string) => (l as Record<string, Bag>)[k]!;
 
 describe('apply form', () => {
-  it('signed out the answer never carries a reference; signed in uses the account endpoint with no phone', () => {
+  it('signed out shows only a sign-in prompt that returns to the form; no public endpoint, no Turnstile, no typed phone', () => {
     const f = form();
-    // The public path returns code: null whatever the API says.
-    expect(f).toContain('return { code: null, emailed: input.email !== undefined, tracked: false };');
-    expect(f).toContain("'/me/delivery-agent-applications'");
-    const mine = f.slice(f.indexOf('async function sendMine'), f.indexOf('async function sendToApi'));
-    expect(mine).not.toMatch(/phone/);
+    expect(f).toContain('/login?next=');
+    expect(f).toContain("t('signIn')");
+    expect(f).toContain("t('signInCta')");
+    expect(f).toContain('/partners/apply/delivery_agent');
+    expect(f).not.toContain('/v1/delivery-agent-applications');
+    expect(f).not.toMatch(/turnstile/i);
+    expect(f).not.toContain('sendToApi');
+    expect(f).not.toContain('id="agent-apply-phone"');
   });
 
-  it('asks for an optional email and says where the reference went', () => {
+  it('signed in posts to the account endpoint with no phone and shows the reference with a tracking link', () => {
     const f = form();
-    expect(f).toContain("t('receivedBodyEmail')");
-    expect(f).toContain("t('receivedBodyNoCode')");
+    expect(f).toContain("'/me/delivery-agent-applications'");
+    const mine = f.slice(f.indexOf('async function sendMine'), f.indexOf('if (received !== null)'));
+    expect(mine).not.toMatch(/phone/);
+    expect(f).toContain("t('receivedBody', { code: received.code })");
     expect(f).toContain("t('trackLink')");
+  });
+
+  it('has the sign-in copy and the optional email copy in English and Hindi', () => {
     for (const l of [en, hi]) {
       const a = ns(l, 'deliveryApply');
-      for (const k of ['email', 'emailHint', 'errEmail', 'receivedBodyEmail', 'trackLink'])
+      for (const k of ['signIn', 'signInCta', 'email', 'emailHint', 'errEmail', 'trackLink', 'yourPhone'])
         expect(typeof a[k] === 'string' && a[k].length > 0, k).toBe(true);
     }
     expect(ns(en, 'deliveryApply').receivedTitle).toBe('Application received');

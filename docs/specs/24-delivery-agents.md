@@ -51,7 +51,7 @@ set at routing from the shop's mode (COD → `shop`); `shops.delivery_mode` (`ag
 
 ## 4. Flows
 
-1. **Apply:** public form (name, phone, city, vehicle type only; Turnstile; 5/h per IP, 3/day per phone) → a
+1. **Apply:** signed-in form (name, city, vehicle type; phone from the account; 5/day per user; decision 2026-11-29) → a
    `partner_applications` row of kind `delivery_agent`; staff see it under Delivery → Applications.
 2. **Invite:** staff invite (from an application or someone who never applied): phone required, email optional.
    Single-use token bound to the phone, valid `delivery.invite_hours` (72 h), sent by email and WhatsApp.
@@ -219,7 +219,7 @@ Source and reason code `delivery_returned`. Customer's fault (refused, or unreac
 - `packages/db/test/delivery-payouts.test.ts`: once per key, reversal only, city scope and agent view, delivered count.
 - `packages/db/test/delivery-offer-expiry.test.ts` (DC-B11): an offer through the real path, past `expires_at`, is
   expired by the sweep twice in a row (no failure, job `needs_agent`, audit row, job event, staff notice).
-- `apps/api/test/delivery.test.ts`: public apply (human check, per-phone limit), role-leak matrix (anonymous, customer,
+- `apps/api/test/delivery.test.ts`: public apply retired (401), role-leak matrix (anonymous, customer,
   agent A vs B, staff by city, finance vs ops, shop), rate-limit decrement by exactly 1.
 
 ## 15. Not built
@@ -298,8 +298,8 @@ picks one; demo screens reload on every demo change, API screens poll (offers 10
 
 ### Public
 
-- **Apply as a delivery agent** — `/partners/apply/delivery_agent`: name, mobile, city (Raipur for now), vehicle
-  (native radios), consent; Turnstile + `POST /v1/delivery-agent-applications` in real builds. No documents on this
+- **Apply as a delivery agent** — `/partners/apply/delivery_agent`: name, city (Raipur for now), vehicle
+  (native radios), consent; signed in only (sign-in prompt when signed out), the mobile number is the account's, `POST /v1/me/delivery-agent-applications`. No documents on this
   form (Lead's call 10). Confirmation with the `PA-…` reference and a link to the status page.
 - **Partners page** card "Deliver with MechDost" and a footer link. No pay, insurance or uniform words anywhere
   (founder ruling 2026-11-26). Since 2026-11-27 night (COD sim audit A1) the intro, "How joining works" steps 3–4
@@ -485,36 +485,38 @@ staff set a shop's mode in Requests → "Change a shop's delivery directly" (`PU
 shop row has `deliveryMode`); shop-mode reasons by direction; Hindi fields on rider and queue DTOs; a repeat payout
 correction answers `alreadyCorrected`; notices say the new status / document result and open the profile.
 
-**Rider application answers (security review 2026-11-29, DC-F1).** `POST /v1/delivery-agent-applications` answers
-`201 {"status":"received"}` for a new application and for a repeat of the same phone: same body, same status, no
-reference, no flag (test: byte-identical bodies, `apps/api/test/delivery.test.ts`). Dedupe stays the partial unique index
-(`on conflict do nothing`, one statement). The applicant is not given the `PA-…` reference: MechDost calls the typed
-number, and staff see the reference in Admin → Delivery → Applications. Delivering the reference to that phone by the
-notification path was queued as Q-DC-2 and is **built (2026-11-29)**, below.
+**Rider applications need sign-in (founder 2026-11-29 ~14:20, "Ask them to sign in to apply"; BUILT).** The apply page
+(`/partners/apply/delivery_agent`) shows a sign-in prompt to a signed-out visitor ("Sign in to apply", link
+`/login?next=<the apply page>` so they come back to the form) and the form only to a signed-in one. The mobile number is
+the account's OTP-proved one: it is shown read-only, never typed, and never sent in the body. The form posts to
+`POST /v1/me/delivery-agent-applications` only (5 a day per user; the per-address email limit stays, below). On success the
+screen shows the reference (`PA-…`) with a "Track my application" link to `/partners/delivery-application`; the same
+reference goes by WhatsApp (`delivery.agent_application`, template `partner_delivery_application`, param: the reference only) to the
+account's OTP-proved phone, only while the channel is switched on for it, and by email to the account's VERIFIED address (a typed
+optional address is used only when the account has none). A number whose open application belongs to another account answers
+`code: null` ("We will call you on your mobile number"), never describing the other account's row. The signed-out public route
+**`POST /v1/delivery-agent-applications` is retired**: it answers `401 AUTH_REQUIRED` for any body (old cached pages and scripts
+get a clear answer), stores nothing and queues nothing. Gone with it: Turnstile and the per-IP / per-phone limits on this form,
+the byte-identical anonymous answer (DC-F1, DC-P2 no longer apply: nothing anonymous can probe a phone), the signed-out email
+of the reference and the shared `DeliveryAgentApplySubmit` schema. The repository function `submitAgentApplication` stays only
+to create the unowned rows that applications made before 2026-11-29 look like (the claim rule below keeps its tests). Analytics:
+`delivery_apply_submitted` (typed) on success; the sign-in link is a generic click, `delivery_apply_signin`. Tests:
+`apps/api/test/delivery.test.ts` ("public apply is retired"), `apps/api/test/delivery-application-reference.test.ts`
+(signed-out route 401, nothing mailed; signed-in reference, role-leak, per-address limit), `apps/web/test/delivery-application-reference.test.ts`,
+`apps/web/test/delivery-dc-batch.test.ts`.
 
-**Rider application reference (Q-DC-2, built 2026-11-29; migration 0120).** The form takes an optional email (and the page
-language). _Signed out:_ the answer stays `201 {"status":"received"}` for everyone. For a NEW application only (the
-`on conflict do nothing` insert returned a row) the same transaction queues the reference: an email to the typed address
-(template `delivery_agent_application`, en + hi, dedupe `delivery_agent_application:<id>:email`; fixed text, the reference and a
-fixed link to the tracking page only, no typed name, because the address is unverified). **No WhatsApp for a signed-out
-application** (the phone is only typed). WhatsApp (`delivery.agent_application`, Meta name `partner_delivery_application`,
-param: the reference only) goes only on the signed-in path, to the account's OTP-proved phone, and only while the channel is
-switched on for it, like every WhatsApp event. A repeat sends nothing, so the form
-cannot be used to mail or message anyone; the email address is limited to 3 applications a day (`agent_apply_email`,
-fail closed, one key per mailbox: lowercase, `+tag` removed, Gmail dots removed and googlemail folded, `canonicalEmail` in
-shared) on the public and the signed-in path alike, besides the per-IP, per-phone and per-user limits. The success screen says "Application received. We have sent your
-reference to your email." or, with no email, "We will call you on your mobile number." It never shows the reference.
-_Signed in_ with the same OTP-proven number the form posts to `POST /v1/me/delivery-agent-applications` (no phone in
-the body: the account's verified phone is used; 5 a day per user): the row gets `applicant_user_id` (new column), the
-reference is returned and shown with "Track my application". On the signed-in path the email goes to the account's VERIFIED address when it has one (a typed one is
-used only without it). If the number already had an open application owned by
+**Rider application reference (Q-DC-2, built 2026-11-29; migration 0120; the signed-out parts below are superseded by "Rider
+applications need sign-in" above).** The form takes an optional email (and the page language). The email address is limited to
+3 applications a day (`agent_apply_email`, fail closed, one key per mailbox: lowercase, `+tag` removed, Gmail dots removed and
+googlemail folded, `canonicalEmail` in shared). The email template is `delivery_agent_application` (en + hi, dedupe
+`delivery_agent_application:<id>:email`; fixed text, the reference and a fixed link to the tracking page only). A repeat sends
+nothing, so the form cannot be used to mail or message anyone. The application row gets `applicant_user_id` (new column): the
+reference is returned and shown with "Track my application". If the number already had an open application owned by
 nobody it is claimed by this account and its reference returned; one owned by another account is never described
 (`code: null`). _Track my application:_ `GET /v1/me/delivery-agent-applications` (scoped by user id; first claims
 unowned applications with the account's verified phone, see the claim rule below) feeds `/partners/delivery-application` (reference, stage, vehicle,
 city, dates; sign-in prompt when signed out). Tests: `packages/db/test/delivery-application-reference.test.ts`,
-`apps/api/test/delivery-application-reference.test.ts` (incl. role-leak and byte-identical answers),
-`apps/web/test/delivery-application-reference.test.ts`. Fixed on the way: the old success screen did not render when
-the reference was empty.
+`apps/api/test/delivery-application-reference.test.ts`, `apps/web/test/delivery-application-reference.test.ts`.
 
 **Claim rule (security review 2026-11-29, migration 0122).** Phone numbers get recycled, so a claim by phone (status page and
 signed-in submit) takes only an application that is open (new or in review), at most `AGENT_APPLICATION_CLAIM_DAYS = 90`

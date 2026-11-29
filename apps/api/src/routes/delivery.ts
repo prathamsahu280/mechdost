@@ -55,7 +55,6 @@ import {
   setShopDeliveryMode,
   shopIdsFrom,
   countAdminJobs,
-  submitAgentApplication,
   submitAgentDocument,
   submitMyAgentApplication,
   viewAgentDocument,
@@ -78,7 +77,6 @@ import {
   AgentPayoutReverseInput,
   AgentStatusInput,
   DeliverInput,
-  DeliveryAgentApplySubmit,
   DeliveryRatingInput,
   DeliverySwitchInput,
   DocumentDecisionInput,
@@ -117,23 +115,15 @@ import { signPhotoUrl, verifyPhotoUrl } from '../photos/url-token';
 import type { RateRule } from '../rate-limit/limiter';
 import type { AppDeps, AppEnv } from '../types';
 import { validationHook } from '../validation';
-import { human } from './partner-onboarding';
 import { errorResponses } from './schemas';
 import { body, conflict, json } from './service-schemas';
 
 /**
  * Delivery agents over HTTP (spec 24; route table in the design doc). Agent routes are scoped to the signed-in agent
  * (`deliveries:*`, 404 for anyone else's job); staff routes by the city scope of the permission each action needs;
- * shop routes by the shop grants; the public apply form has Turnstile and per-IP / per-phone limits.
+ * shop routes by the shop grants; applying needs sign-in (decision 2026-11-29), with per-user and per-address limits.
  */
-export const AGENT_APPLY_PER_IP: RateRule = { name: 'agent_apply_ip', limit: 5, windowSeconds: 3600 };
-export const AGENT_APPLY_PER_PHONE: RateRule = {
-  name: 'agent_apply_phone',
-  limit: 3,
-  windowSeconds: 86_400,
-  failClosed: true,
-};
-/** The reference email goes only to the typed address: a few applications per address a day (Q-DC-2). */
+/** The reference email goes to one address: a few applications per address a day (Q-DC-2). */
 export const AGENT_APPLY_PER_EMAIL: RateRule = {
   name: 'agent_apply_email',
   limit: 3,
@@ -164,7 +154,6 @@ const OrderCode = z
   .openapi({ param: { name: 'code', in: 'path' } });
 const Before = z.iso.datetime().optional();
 const Limit = z.coerce.number().int().min(1).max(100).optional();
-const phoneKey = (phone: string) => createHash('sha256').update(`agent_apply:${phone}`).digest('hex');
 const emailKey = (email: string) =>
   createHash('sha256')
     .update(`agent_apply_email:${canonicalEmail(email)}`)
@@ -201,54 +190,32 @@ function r<
 export function deliveryPublicRoutes(deps: AppDeps) {
   const app = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
   app.use(
-    '/delivery-agent-applications',
-    rateLimit(deps.rateLimiter, AGENT_APPLY_PER_IP, (c) => c.get('clientIp')),
-  );
-  app.use(
     '/delivery-invites/*',
     rateLimit(deps.rateLimiter, AGENT_INVITE_PER_IP, (c) => c.get('clientIp')),
   );
-  return app
-    .openapi(
-      createRoute({
-        method: 'post',
-        path: '/delivery-agent-applications',
-        tags: ['delivery'],
-        summary: 'Apply as a delivery agent (public; Turnstile)',
-        request: { body: body(DeliveryAgentApplySubmit) },
-        responses: { 201: json(Anything, 'Received'), ...errorResponses },
-      }),
-      async (c) => {
-        const b = c.req.valid('json');
-        await human(deps, c, b.turnstileToken);
-        await enforceRate(c, deps.rateLimiter, AGENT_APPLY_PER_PHONE, phoneKey(b.application.phone), 1);
-        if (b.application.email)
-          await enforceRate(c, deps.rateLimiter, AGENT_APPLY_PER_EMAIL, emailKey(b.application.email), 1);
-        // `consent` is a form flag, not data: only what the application stores goes on.
-        const { consent: _consent, ...input } = b.application;
-        await submitAgentApplication(deps.db, input);
-        // The same body and status for a new and a repeated application (no enumeration): no reference, no flag.
-        return c.json({ status: 'received' as const }, 201);
+  // Retired 2026-11-29 (founder: "Ask them to sign in to apply"): the signed-out path answered the same for everyone
+  // and could not show a reference. Old cached pages and scripts get a clear answer; use POST /v1/me/delivery-agent-applications.
+  app.post('/delivery-agent-applications', () => {
+    throw new ApiError(401, 'AUTH_REQUIRED', 'Sign in to apply as a delivery agent');
+  });
+  return app.openapi(
+    createRoute({
+      method: 'get',
+      path: '/delivery-invites/{token}',
+      tags: ['delivery'],
+      summary: 'What an agent invite is for (phone masked)',
+      request: {
+        params: z.object({
+          token: z
+            .string()
+            .regex(/^[A-Za-z0-9_-]{43}$/)
+            .openapi({ param: { name: 'token', in: 'path' } }),
+        }),
       },
-    )
-    .openapi(
-      createRoute({
-        method: 'get',
-        path: '/delivery-invites/{token}',
-        tags: ['delivery'],
-        summary: 'What an agent invite is for (phone masked)',
-        request: {
-          params: z.object({
-            token: z
-              .string()
-              .regex(/^[A-Za-z0-9_-]{43}$/)
-              .openapi({ param: { name: 'token', in: 'path' } }),
-          }),
-        },
-        responses,
-      }),
-      async (c) => c.json(await previewAgentInvite(deps.db, c.req.valid('param').token), 200),
-    );
+      responses,
+    }),
+    async (c) => c.json(await previewAgentInvite(deps.db, c.req.valid('param').token), 200),
+  );
 }
 
 // ── the agent ────────────────────────────────────────────────────────────────────────────────────────────────────

@@ -369,7 +369,7 @@ Client events for the portal screens come with the screens.
 
 ### Delivery agents: browser events (2026-11-27)
 
-`delivery_apply_submitted`, `delivery_application_status_opened` (`count`: how many applications the signed-in person sees; Q-DC-2), `delivery_invite_opened`, `delivery_invite_accepted`, `delivery_online_toggled`,
+`delivery_apply_submitted` (signed in only since 2026-11-29; the sign-in link on the apply page is the generic click `delivery_apply_signin`), `delivery_application_status_opened` (`count`: how many applications the signed-in person sees; Q-DC-2), `delivery_invite_opened`, `delivery_invite_accepted`, `delivery_online_toggled`,
 `delivery_offer_viewed`, `delivery_offer_answered`, `delivery_job_step`, `delivery_photo_taken`,
 `delivery_contact_tapped`, `delivery_document_submitted`, `delivery_shop_ready_marked`,
 `delivery_shop_return_confirmed`, `delivery_shop_switch_answered`, `delivery_shop_mode_requested`,

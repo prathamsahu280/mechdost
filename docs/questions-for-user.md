@@ -716,6 +716,7 @@ storefront keeps its 180 KB budget. Recommended: (c) now; (a) only if field data
   ruling to keep the enumeration fix): signed-in applicant → application linked to the account (OTP-proved phone),
   code shown + "Track my application" in the account; signed-out applicant → same "received" screen, code sent to the
   typed email (Resend, now) and WhatsApp (when the channel is on); never shown on a signed-out screen.
+  **Changed 2026-11-29 ~14:20 (founder "Ask them to sign in to apply"):** the signed-out path is retired; riders sign in to apply (spec 24 "Rider applications need sign-in", built, branch not merged).
   **BUILT 2026-11-29** (branch not merged): spec 24 "Rider application reference". Still yours: submit the WhatsApp
   template `partner_delivery_application` to Meta when you approve templates (`pnpm wa:templates`, dry run first).
 
