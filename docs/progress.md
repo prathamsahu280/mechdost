@@ -22,6 +22,23 @@ Tests: web unit 284 files / 2,680 tests passed; shared 1,229 passed; typecheck a
 
 **Also queued (founder 21:38 IST):** My Garage "Garage health" ring: the "not enough yet" label spills past the ring edge, and the orange start dot sits on the ring line. Keep all text inside the ring at every width and in Hindi (shorter label or two lines, smaller size), and line the dot up with the track.
 
+**Queued from the live My Garage simulation (2026-11-29 night, `docs/qa/2026-11-29-my-garage-simulation.md`):**
+
+- B1b (high) vehicle "Remove" deletes at once, no confirm or undo (`account-api-sections.tsx:610`).
+- B2 (high) My vehicles sheet: cards 205 px, name box 51 px wraps per letter; km not grouped; emoji; duplicate title (same as the founder item above).
+- B1 (high) a logged service does not update Next service, Servicing health or Road ahead.
+- B3 (high) Ask tab shows all AI tools on live while AI is meant to be off; hide behind `GARAGE_AI_ENABLED`.
+- B4 (founder item above) date wheel text 9 px above the band: `.g-col div` `font` shorthand resets `line-height` (garage.css).
+- B5 (founder item above) health ring label crosses the stroke at every width.
+- B6 reminder channels default on while the copy says nothing is sent until switched on; set-up ticks Reminders early.
+- B7 scooter gets clutch and drive chain parts (2W segment has no scooter/motorcycle split).
+- B8 Spends says "more than last year" with no last-year data.
+- B9 add flow years only 2026/25/24/22/20/18, no other year (edit form takes any year).
+- B10 health copy: Papers 100 with only insurance + PUC; stale "add your papers" hint; orange bar at 100; "Third-party" capitalised mid-sentence.
+- B11 Addresses "Use my location" leaves PIN empty (exact PIN only in the workshop finder); the decisions' "about Sarona" point lies inside 492013.
+- B12 cart saving line "vs MRP ₹389" while the product MRP is ₹350.
+- Improvements I1–I15 ranked in the QA doc (logged service counts, one Road-ahead empty state, collapse unchecked parts, odometer in the add flow, sticky left column, earlier garage request + dark bay skeleton, print sheet, paint saved to the account, add-flow defaults, ring copy and colours, reminders off by default, shelf names the model, remember the last bay, 390 px health header).
+
 One centred sign-in card on signed-out `/account/*`; intro shown only when signed in; "On this device" lists show only when non-empty (CI demo-flows fix); session-ended note time-boxed to 5 min (root cause: sticky `'1'` flag in sessionStorage kept from an earlier ended session). Tests: `session-ended.test.ts` (+3 regression), client-messages coverage, ICU parse, account tests: 108 passed; shared 1229 passed. Owed: state-audit rows for the signed-out account card on the next GitHub run.
 
 ## 2026-11-29 — Mechanic Network parked approvals (builder G5, branch `worktree-agent-a22f03707d7d58f12`, NOT merged)
