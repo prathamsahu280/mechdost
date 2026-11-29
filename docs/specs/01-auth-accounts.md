@@ -367,3 +367,11 @@ Founder, 2026-11-29: "my garage looks nothing like the html u gave", "my garage 
 - **Loading state** (founder screen recording 2026-11-29 18:37): the skeleton draws the real layout (400 px bay block, the 2x2 vitals, two card blocks) in `.g-wrap`: one centred 440 px column below 1024 px, two columns from 1024 px. After 8 s (`SLOW_LOAD_MS`) it becomes "Still loading… / Try again" (`garage.g_slowTitle`, `garage.retry`; en + hi); "Try again" reloads and restarts the wait. No endless skeleton.
 - **Account menu** says "My Garage" / "मेरा गैराज" (`chrome.menuGarage`, click id `menu_garage`, replaced `menu_vehicles`/`menuVehicles`) and links to `/garage` only (never `/account/vehicles`). The footer and header nav already pointed to `/garage` ("My Garage" / "Garage").
 - **Road ahead** stops take lanes (`roadLanes` in `page-model.ts`) so close stops never overlap; the idle confetti canvas is `hidden` outside its burst; the odometer button's name comes from its content (no `aria-label`); part cards wrap their chip under the name when narrow; the spends bars scroll sideways on a narrow card (26 px tap targets).
+
+## My Garage fix batch (2026-11-29 night, from the live simulation)
+
+- `GarageDto.nextService` {dueKm, dueDate, status} from the last service on record, any status.
+- Vehicle create/patch take `bodyStyle` (`scooter` | `motorcycle`, two-wheelers only); `VehicleDto.bodyStyle` (null = not said; segment then guessed from the model).
+- Reminder channels default to none (opt-in each).
+- Papers score: mean over the four core papers once any is added (missing = 0).
+- Garage page: Ask tab only while AI is on; "My vehicles" sheet with confirm + 6 s Undo for remove; one add/edit form (any year, variant, body, odometer, fuels by type).

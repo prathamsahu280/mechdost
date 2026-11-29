@@ -1,5 +1,11 @@
 # Progress ledger — read this first after any context compaction
 
+## 2026-11-29 night — My Garage fix batch (simulation bugs B1–B12 + improvements)
+
+Built and tested (decision entry of the same night): all 13 simulation bugs and I2, I3, I4, I5, I9 (variant), I10 (fuels, makes), I7 (dark bay only), I6 (sticky left column was already in place). Also the demo audit's 14 ACC-MYGARAGE label-content-name-mismatch rows (spend bars).
+Not built / owed: I1 part chips that reset parts from an owner log; I7 starting the garage request earlier; I8 print sheet; I9 paint saved to the account (Q-GAR-PAINT open); I12 one-tap "remind me in the app"; I13 "Made for your Activa" wording; I14 remember the last bay; Mechanic Network thread Block buttons under a long name; state-audit rows for the new My vehicles sheet (needs a harness opener). Needs founder: add flow pre-selects TVS Jupiter / 2024 exactly as the demo does (the report suggests nothing pre-selected); AI status call before switch-on.
+No migration, no seed run needed.
+
 ## 2026-11-29 night — UI state audit repairs (demo run 46275281120, API run 46275284314)
 
 Root causes fixed:

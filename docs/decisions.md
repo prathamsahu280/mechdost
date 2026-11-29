@@ -3387,3 +3387,15 @@ A signed-out `/account` (any section) shows one centred sign-in card only. Dropp
 ## 2026-11-29 — Ustaad header uses the square mark under 480 px (UI state audit)
 
 At 320 px the 121 px wordmark plus Messages and the bell left about 49 px for "Mechanic Network", which printed under the Messages button. Under 480 px the header shows the MechDost square mark (`/brand/mechdost-mark*.svg`, same light/dark swap) and drops the divider; the wordmark returns at 480 px. No new colours or fonts.
+
+## 2026-11-29 night — My Garage fix batch from the live simulation (`docs/qa/2026-11-29-my-garage-simulation.md`)
+
+- **Next service from any service on record:** `GarageDto.nextService` (dueKm, dueDate, status) is computed from the last MechDost job or owner entry whatever its status; the reminder still appears only once due. A logged service now fills Next service and Road ahead (B1). Servicing health still needs two services on record (the stated rule); the bar now says so.
+- **AI off means no Ask tab:** the Ask tab (every AI tool and the AI consent naming the provider and processing outside India) shows only while AI is on (B3). The web has no AI status call yet (`aiEnabled` is false in the web data layer): switching AI on needs that wired first (added to the AI switch-on list).
+- **Reminder channels start off** (`REMINDER_DEFAULT_CHANNELS = []`), as the screen says and as the approved demo starts; every channel is an opt-in. Owners who never chose get no reminders until they switch one on (B6). Supersedes "in-app, push, email on until opted out".
+- **Papers score = mean of the four core papers** (insurance, PUC, RC, road tax; design spec), a paper not added yet counting 0 once any paper is added; none added = left out (B10).
+- **Scooter or motorcycle:** the vehicle API takes `bodyStyle` (two-wheelers only; dropped when the type changes); the add flow asks it (guessed from the model, changeable); a two-wheeler without one is guessed from its model name, so existing scooters get the scooter parts list at once (B7). No migration or seed change needed (the `2w_scooter` catalogue rows already exist).
+- **Remove a vehicle:** confirm in the row, then a 6-second Undo before the delete is sent (sent at once if the page closes) (B1b). "My vehicles" is a garage sheet of full-width rows; add and edit are one form (I2).
+- **Cart saving:** the estimate already counted the waived delivery (by design, 2026-11-26); the cart now says "₹349 below the printed MRP + ₹40 free delivery" when delivery is part of it (B12).
+- **Addresses "Use my location"** fills an empty PIN with the exact PIN, or offers the nearest PINs near a boundary; never overwrites a typed PIN (B11).
+- Smaller: date wheel line height (B4), health ring label inside the circle and no dot without a score (B5), no "vs last year" without last-year data (B8), any year and the odometer in the add flow (B9, I5), variant in the bay title, fuels by type, more makes and models (I10), one empty message when nothing is planned (I3), unchecked parts collapse to one line (I4), dark loading bay (I7 part), spend bars named by hidden text (axe 2.5.3 on 14 audit rows).
