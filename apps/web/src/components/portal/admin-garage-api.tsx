@@ -62,7 +62,12 @@ export function AdminGarageApi() {
           </button>
         ))}
       </div>
-      <p ref={status} role="status" tabIndex={-1} className="min-h-5 text-sm font-bold text-ink outline-none">
+      <p
+        ref={status}
+        role="status"
+        tabIndex={-1}
+        className="min-h-5 text-sm font-bold text-ink outline-none focus-visible:outline-3 focus-visible:outline-focus"
+      >
         {notice}
       </p>
       {tab === 'flags' ? <AdminGarageFlags onNotice={announce} /> : null}
