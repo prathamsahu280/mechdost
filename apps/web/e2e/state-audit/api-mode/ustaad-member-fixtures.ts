@@ -274,7 +274,11 @@ function savedItems(c: AuditCase): SavedItem[] {
           lesson: 'Tubeless puncture repair in 3 minutes',
         }[kind],
       ),
-      textHi: lesson ? words('ट्यूबलेस पंक्चर 3 मिनट में ठीक करो') : null,
+      textHi: lesson
+        ? long(c)
+          ? `ट्यूबलेस पंक्चर 3 मिनट में ठीक करो ${LONG_HI}`
+          : 'ट्यूबलेस पंक्चर 3 मिनट में ठीक करो'
+        : null,
       code:
         kind === 'question' || kind === 'answer'
           ? 'UQ-RPR-2026-AAAAA2'

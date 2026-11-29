@@ -730,6 +730,7 @@ export function Composer({ story }: { story: boolean }) {
                 <label key={k} className="grid gap-1.5 text-[15px] font-bold text-ink">
                   {t(k === 'symptom' ? 'fixSymptom' : k === 'cause' ? 'fixCause' : 'fixFix')}
                   <textarea
+                    data-user-content
                     id={`fix-${k}`}
                     required={k !== 'cause'}
                     aria-invalid={errField === `fix-${k}` ? true : undefined}
@@ -759,6 +760,8 @@ export function Composer({ story }: { story: boolean }) {
                       : t('bodyLabel')}
               </label>
               <textarea
+                // What the member typed (or a restored draft) is their own text, in any language (hindi gate, 2026-11-30).
+                data-user-content
                 id={ids.body}
                 ref={bodyRef}
                 aria-invalid={errField === ids.body ? true : undefined}

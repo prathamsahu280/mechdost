@@ -1,5 +1,9 @@
 # Progress ledger — read this first after any context compaction
 
+## 2026-11-30 02:00 — API-mode state audit round 3 (run 46300590886: 34 failures in 17 rows)
+
+Fixed: workshop calendar day strip widened the page 46–113 px (its `nav` grid item kept content width; now `min-w-0`, strip padding leaves room for the focus ring); Mechanic Network inbox rows: the Pehchaan tag could shrink and the name ran over it (tag wrapper `shrink-0`, name `min-w-0 truncate`); composer textareas carry `data-user-content` (typed or restored English draft is the member's own text on /hi); saved-lesson Hindi fixture appended English long text (now `LONG_HI`). ADM-HEADER "PUC, Dec" was fixed by d48358bf. Guards: `ustaad-layout-fit.test.ts` (+3). Full web unit suite 2,759 passed; typecheck, eslint clean. Next: GitHub api + demo audits on the deployed commit.
+
 ## 2026-11-30 night — My Garage round-2 bugs R2-4 to R2-8 fixed
 
 - **R2-4:** the day wheel lists only the real days of the chosen month (28/29/30/31, leap years), and a day past the

@@ -134,11 +134,15 @@ function ThreadRow({ th, box }: { th: ThreadView; box: ThreadBox }) {
         <span className="flex min-w-0 items-center gap-2">
           <span
             data-user-content
-            className={`truncate font-heading text-[16px] text-ink ${th.unread ? 'font-extrabold' : 'font-bold'}`}
+            className={`min-w-0 truncate font-heading text-[16px] text-ink ${th.unread ? 'font-extrabold' : 'font-bold'}`}
           >
             {name}
           </span>
-          <PehchaanTag level={th.other.level} interactive={false} />
+          {/* The tag keeps its width; the name gives way with an ellipsis (audit 2026-11-30: a shrunk tag let
+              the name run over "Pakka Ustaad"). */}
+          <span className="inline-flex shrink-0">
+            <PehchaanTag level={th.other.level} interactive={false} />
+          </span>
           {th.muted ? (
             <BellOff aria-label={t('mutedIcon')} role="img" className="size-4 shrink-0 text-muted" />
           ) : null}

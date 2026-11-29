@@ -129,8 +129,10 @@ export function WorkshopCalendarApi() {
       <h2 id="cal-title" className="font-heading text-xl font-extrabold text-ink">
         {t('cal_title')}
       </h2>
-      <nav aria-label={t('cal_days_label')}>
-        <ul className="-mx-1 flex snap-x gap-2 overflow-x-auto px-1 py-1">
+      {/* min-w-0: a grid item keeps its content width by default, so the strip widened the page by ~115 px at 320
+          (audit 2026-11-30); px-2/py-2 leave room for the 3 px focus ring with its 2 px offset. */}
+      <nav aria-label={t('cal_days_label')} className="min-w-0">
+        <ul className="-mx-2 flex snap-x gap-2 overflow-x-auto px-2 py-2">
           {days.map((d, i) => {
             const n = counts[d] ?? 0;
             const current = d === day;

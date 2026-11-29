@@ -70,3 +70,22 @@ describe('the comment form fits a 320 px post page (local audit 2026-11-29: 46 p
     expect(sheet).toContain('grid grid-cols-1 gap-3 border-t border-line pt-4');
   });
 });
+
+describe('audit 2026-11-30 (API mode, round 3)', () => {
+  it('the calendar day strip nav can shrink below its content, so it scrolls inside instead of widening the page', () => {
+    expect(src('components/portal/workshop-calendar-api.tsx')).toContain(
+      '<nav aria-label={t(\'cal_days_label\')} className="min-w-0">',
+    );
+  });
+
+  it('an inbox row keeps the Pehchaan tag whole and lets the name ellipsis (name ran over the tag by 84 px)', () => {
+    const list = src('components/ustaad/messages/thread-list.tsx');
+    expect(list).toContain('<span className="inline-flex shrink-0">');
+    expect(list).toContain('className={`min-w-0 truncate font-heading');
+  });
+
+  it('composer text fields hold the member’s own words, outside the Hindi gate', () => {
+    const composer = src('components/ustaad/feed/composer.tsx');
+    expect(composer.match(/<textarea\s+(?:\/\/[^\n]*\n\s*)?data-user-content/g)?.length).toBe(2);
+  });
+});
