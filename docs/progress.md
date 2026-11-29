@@ -1,5 +1,9 @@
 # Progress ledger — read this first after any context compaction
 
+## 2026-11-29 night — Signed-out account page fixed (founder Image #2)
+
+One centred sign-in card on signed-out `/account/*`; intro shown only when signed in; "On this device" lists removed; session-ended note time-boxed to 5 min (root cause: sticky `'1'` flag in sessionStorage kept from an earlier ended session). Tests: `session-ended.test.ts` (+3 regression), client-messages coverage, ICU parse, account tests: 108 passed; shared 1229 passed. Owed: state-audit rows for the signed-out account card on the next GitHub run.
+
 ## 2026-11-29 — Mechanic Network parked approvals (builder G5, branch `worktree-agent-a22f03707d7d58f12`, NOT merged)
 
 - **Done** (spec 23 § 21k, spec 12, decision 2026-11-29, Q-U-B9/G14/G15/B12/LEAD8 marked BUILT): SIM-B9 grouped reports

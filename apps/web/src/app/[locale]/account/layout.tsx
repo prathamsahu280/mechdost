@@ -13,44 +13,44 @@ export default async function AccountLayout({ children }: { children: ReactNode 
   const t = await getTranslations('pages.account');
   return (
     <Container className="py-10 tab:py-14">
-      <PageIntro eyebrow={t('eyebrow')} line1={t('title')} />
-      <div className="mt-8">
-        <ClientMessages
-          namespaces={[
-            'account',
-            'auth',
-            'cities',
-            'order',
-            'request',
-            'quote',
-            'support',
-            'bell',
-            'homeService',
-            // Account -> Privacy (consents, data download, deletion request; design 2026-11-15).
-            'privacy',
-            // Account -> Profile -> "Where you're signed in" (device list, 2026-11-28).
-            'devices',
-            // The device list labels the rough place with the state name (live bug 2026-11-29: missing here crashed Profile).
-            'gstStates',
-            // Real-sign-in (API) sections: invites, saved places, wishlist, support threads (audit 2026-11-16).
-            'shopTier1',
-            'accountApi',
-            // Account → Refunds (spec 05, 2026-11-23).
-            'myRefunds',
-            'storefront',
-            'portal',
-            'supportThread',
-            // Overview → "Your savings" card (decision 2026-11-26).
-            'savings',
-            // Account → Payments and the cash-on-delivery request (founder ruling 2026-11-26).
-            'accountPayments',
-            'checkout',
-            'codRequest',
-          ]}
-        >
-          <AccountFrame>{children}</AccountFrame>
-        </ClientMessages>
-      </div>
+      {/* The intro ("Welcome back.") shows only to a signed-in person: the frame decides (live bug 2026-11-29). */}
+      <ClientMessages
+        namespaces={[
+          'account',
+          'auth',
+          'cities',
+          'order',
+          'request',
+          'quote',
+          'support',
+          'bell',
+          'homeService',
+          // Account -> Privacy (consents, data download, deletion request; design 2026-11-15).
+          'privacy',
+          // Account -> Profile -> "Where you're signed in" (device list, 2026-11-28).
+          'devices',
+          // The device list labels the rough place with the state name (live bug 2026-11-29: missing here crashed Profile).
+          'gstStates',
+          // Real-sign-in (API) sections: invites, saved places, wishlist, support threads (audit 2026-11-16).
+          'shopTier1',
+          'accountApi',
+          // Account → Refunds (spec 05, 2026-11-23).
+          'myRefunds',
+          'storefront',
+          'portal',
+          'supportThread',
+          // Overview → "Your savings" card (decision 2026-11-26).
+          'savings',
+          // Account → Payments and the cash-on-delivery request (founder ruling 2026-11-26).
+          'accountPayments',
+          'checkout',
+          'codRequest',
+        ]}
+      >
+        <AccountFrame intro={<PageIntro eyebrow={t('eyebrow')} line1={t('title')} />}>
+          {children}
+        </AccountFrame>
+      </ClientMessages>
     </Container>
   );
 }

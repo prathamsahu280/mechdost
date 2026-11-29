@@ -3379,3 +3379,7 @@ All AI stays OFF (`GARAGE_AI_ENABLED` and every `garage_ai.*_enabled` switch def
 ### 2026-11-29 (night): My Garage loads in one call; slow loads give up after 8 s; menu says My Garage (builder G8)
 
 - **Decided:** `GET /v1/me/garage/full` (every vehicle's `GarageDto`, one answer) replaces the list plus one call per vehicle in the web; old routes kept. A garage load longer than 8 s shows "Still loading… / Try again" instead of an endless skeleton, and the skeleton draws the real layout. The header account menu row is "My Garage" (click id `menu_garage`) and opens `/garage` only (founder: "my garage should only open my garage thingy"). `/garage` is not a header/tab-bar audit route (full-screen page, no site chrome). Spec 01 and 16 updated.
+
+## 2026-11-29 — Signed-out account page: one sign-in card, no device lists (founder: "this looks very ugly pls fix")
+
+A signed-out `/account` (any section) shows one centred sign-in card only. Dropped: the "Welcome back." intro for signed-out visitors, the "On this device" orders/services/quotes lists (orders need a sign-in anyway) and the sticky "You were signed out on this device" banner: that note now shows only within 5 minutes of a real session end in the same tab. Spec 01 updated.

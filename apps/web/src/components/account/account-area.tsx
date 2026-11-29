@@ -1,7 +1,7 @@
 'use client';
 
 import { SessionEndedNotice } from '../auth/session-ended-notice';
-import { BadgeCheck, ChevronRight, MessagesSquare, Package, Trash2, Wrench } from 'lucide-react';
+import { BadgeCheck, ChevronRight, MessagesSquare, Package, Trash2, UserRound, Wrench } from 'lucide-react';
 import { useSelectedLayoutSegment } from 'next/navigation';
 import { PortalNavLink } from '@/components/portal/portal-nav-link';
 import Link from 'next/link';
@@ -126,10 +126,11 @@ function useAccountSection(): AccountSection {
 /**
  * Customer account frame (spec 01), rendered once by `account/layout.tsx` so it stays mounted while people move
  * between sections: the side bar, the session check and the message bundles are not rebuilt on a click (bug
- * 2026-11-16, "the page feels refreshed"). Signed-out visitors get a sign-in card and what was done on this device;
+ * 2026-11-16, "the page feels refreshed"). Signed-out visitors get one centred sign-in card without the "Welcome
+ * back" intro (live bug 2026-11-29);
  * partners and staff are pointed to their portal; customers get the section bar around `children` (the section page).
  */
-export function AccountFrame({ children }: { children: ReactNode }) {
+export function AccountFrame({ intro, children }: { intro: ReactNode; children: ReactNode }) {
   const section = useAccountSection();
   useRevealSection(section);
   const t = useTranslations('account');
@@ -142,75 +143,74 @@ export function AccountFrame({ children }: { children: ReactNode }) {
   if (!hydrated) return <div className="skeleton h-96 rounded-card" aria-hidden="true" />;
 
   if (!session) {
+    // One calm centred card (live bug 2026-11-29, founder: the signed-out page said "Welcome back.", showed a
+    // "signed out on this device" banner and empty "On this device" lists). No intro, no device lists: one action.
     return (
-      <div className="space-y-8">
-        <div className={`${card} flex flex-wrap items-center justify-between gap-4`}>
-          <div className="max-w-xl">
-            <SessionEndedNotice />
-            <h2 className="font-heading text-xl font-extrabold text-ink">{t('signedOutTitle')}</h2>
-            {blocked ? (
-              <p role="alert" className="mt-1 text-sm font-bold text-warning">
-                {auth('blocked')}
-              </p>
-            ) : (
-              <p className="mt-1 text-sm text-muted">{t('signedOutBody')}</p>
-            )}
-            {section === 'support' ? (
-              <Link
-                href={`${prefix}/support/guest`}
-                className="mt-2 inline-block text-sm font-bold text-ink underline"
-              >
-                {t('guestSupportLink')}
-              </Link>
-            ) : null}
-          </div>
-          <Link
-            href={loginHref(
-              prefix,
-              // The page is hydrated here: keep the query (a ticket link from an email) on the way back.
-              `${prefix}/account${section === 'overview' ? '' : `/${section}`}${window.location.search}`,
-            )}
-            className={primary}
-          >
-            {t('signIn')}
+      <section
+        aria-labelledby="account-signed-out"
+        className={`${card} mx-auto grid max-w-md justify-items-center gap-3 py-10 text-center`}
+      >
+        <SessionEndedNotice />
+        <span className="grid size-12 place-items-center rounded-full bg-pill text-ink" aria-hidden="true">
+          <UserRound className="size-6" />
+        </span>
+        <h1 id="account-signed-out" className="font-heading text-2xl font-extrabold text-ink">
+          {t('signedOutTitle')}
+        </h1>
+        {blocked ? (
+          <p role="alert" className="text-sm font-bold text-warning">
+            {auth('blocked')}
+          </p>
+        ) : (
+          <p className="text-sm text-muted tab:text-base">{t('signedOutBody')}</p>
+        )}
+        <Link
+          href={loginHref(
+            prefix,
+            // The page is hydrated here: keep the query (a ticket link from an email) on the way back.
+            `${prefix}/account${section === 'overview' ? '' : `/${section}`}${window.location.search}`,
+          )}
+          className={`${primary} mt-2 w-full max-w-xs`}
+        >
+          {t('signIn')}
+        </Link>
+        {section === 'support' ? (
+          <Link href={`${prefix}/support/guest`} className="text-sm font-bold text-ink underline">
+            {t('guestSupportLink')}
           </Link>
-        </div>
-        <section aria-labelledby="device-activity">
-          <h2 id="device-activity" className="font-heading text-xl font-extrabold text-ink">
-            {t('deviceActivity')}
-          </h2>
-          <div className="mt-4 grid gap-6 nav:grid-cols-3">
-            <OrdersList limit={3} />
-            <ServicesList limit={3} />
-            <QuotesList limit={3} />
-          </div>
-        </section>
-      </div>
+        ) : null}
+      </section>
     );
   }
 
   if (session.role !== 'customer') {
     return (
-      <div className={card}>
-        <h2 className="font-heading text-xl font-extrabold text-ink">
-          {t('partnerTitle', { role: auth(`role_${session.role}`) })}
-        </h2>
-        <p className="mt-1 text-sm text-muted">{t('partnerBody')}</p>
-        <div className="mt-4 flex flex-wrap gap-3">
-          <Link href={`${prefix}${homeFor(session.role)}`} className={primary}>
-            {t('openPortal')}
-          </Link>
-          <SignOutButton />
+      <>
+        {intro}
+        <div className={`${card} mt-8`}>
+          <h2 className="font-heading text-xl font-extrabold text-ink">
+            {t('partnerTitle', { role: auth(`role_${session.role}`) })}
+          </h2>
+          <p className="mt-1 text-sm text-muted">{t('partnerBody')}</p>
+          <div className="mt-4 flex flex-wrap gap-3">
+            <Link href={`${prefix}${homeFor(session.role)}`} className={primary}>
+              {t('openPortal')}
+            </Link>
+            <SignOutButton />
+          </div>
         </div>
-      </div>
+      </>
     );
   }
 
   return (
-    <div className="grid gap-6 nav:grid-cols-[220px_minmax(0,1fr)] nav:items-start">
-      <SectionNav current={section} />
-      <CustomerContext.Provider value={session}>{children}</CustomerContext.Provider>
-    </div>
+    <>
+      {intro}
+      <div className="mt-8 grid gap-6 nav:grid-cols-[220px_minmax(0,1fr)] nav:items-start">
+        <SectionNav current={section} />
+        <CustomerContext.Provider value={session}>{children}</CustomerContext.Provider>
+      </div>
+    </>
   );
 }
 

@@ -156,3 +156,24 @@ describe('where it is wired', () => {
     }
   });
 });
+
+describe('the note is one-shot, not sticky (live bug 2026-11-29: plain signed-out /account showed it)', () => {
+  it('a bare "1" left by the old flag shows no note', async () => {
+    const { flag } = await load();
+    store.set(flag.SESSION_ENDED_KEY, '1');
+    expect(flag.sessionEndedNow()).toBe(false);
+  });
+
+  it('shows right after the end and stops once the fresh window has passed', async () => {
+    const { flag } = await load();
+    flag.markSessionEnded();
+    const at = Number(store.get(flag.SESSION_ENDED_KEY));
+    expect(flag.sessionEndedNow(at + 1000)).toBe(true);
+    expect(flag.sessionEndedNow(at + flag.SESSION_ENDED_FRESH_MS)).toBe(false);
+  });
+
+  it('a visitor who was never signed in gets no note', async () => {
+    const { flag } = await load();
+    expect(flag.sessionEndedNow()).toBe(false);
+  });
+});
