@@ -191,7 +191,8 @@ export function MemberLine({
     <Link
       id={nameId}
       href={localePath(`/ustaad/u/${encodeURIComponent(m.handle)}`, locale)}
-      className="rounded-sm font-heading text-[16px] font-extrabold break-words text-ink underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+      // inline-block min-h-6: a 24 px target (WCAG 2.5.8; UI state audit 2026-11-29 measured 22 px).
+      className="inline-block min-h-6 rounded-sm font-heading text-[16px] font-extrabold break-words text-ink underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       data-track="ustaad_member_open"
     >
       <span data-user-content>{name}</span>

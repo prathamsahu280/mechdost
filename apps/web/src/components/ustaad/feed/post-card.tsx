@@ -27,9 +27,10 @@ const PostMenu = dynamic(() => import('./post-menu').then((m) => m.PostMenu));
 export type PostGone = 'hidden' | 'deleted' | 'muted' | 'blocked';
 
 const actionBtn =
-  // Under 420 px the icon sits above its words (the words never hide: founder rule "a word on every action",
-  // QA simulation 2026-11-27 audit #3); wider screens keep one row.
-  'press inline-flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-[12px] leading-tight font-bold transition-colors duration-200 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus min-[420px]:flex-row min-[420px]:gap-1.5 min-[420px]:px-2 min-[420px]:text-[14px]';
+  // The icon sits above its words until the CARD is 560 px wide (the words never hide: founder rule "a word on every
+  // action", QA simulation 2026-11-27 audit #3). Decided by the card's width, not the screen's (UI state audit
+  // 2026-11-29: at a 480 px screen the five actions in one row stuck out of the card by up to 90 px, cutting WhatsApp).
+  'press inline-flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-[12px] leading-tight font-bold transition-colors duration-200 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus @min-[560px]:flex-row @min-[560px]:gap-1.5 @min-[560px]:px-2 @min-[560px]:text-[14px]';
 
 /**
  * One post in the feed (spec 23 § 4 flows 4–5; founder: "something an Indian mechanic would actually use"): who and
@@ -144,7 +145,7 @@ export function PostCard({
     <article
       aria-label={t('postBy', { name: author })}
       data-post-kind={post.kind}
-      className="overflow-hidden rounded-[22px] border border-line-card bg-surface shadow-card"
+      className="@container overflow-hidden rounded-[22px] border border-line-card bg-surface shadow-card"
     >
       <header className="flex items-center gap-3 px-4 pt-4">
         <Avatar name={author} id={post.author.id} />
@@ -268,7 +269,7 @@ export function PostCard({
           <span key={`i${String(taps.like)}`} className="ustaad-tick inline-flex">
             <UstaadIcon name="heart" filled={post.likedByMe} />
           </span>
-          <span className="inline-flex items-center gap-1 whitespace-nowrap">
+          <span className="inline-flex flex-wrap items-center justify-center gap-x-1 text-center">
             {post.counts.likes !== null ? (
               <span className="inline-flex h-[1.5em] overflow-hidden">
                 <span key={`c${String(taps.like)}`} className="ustaad-count-in tabular-nums">
@@ -314,7 +315,7 @@ export function PostCard({
           className={`${actionBtn} text-ink hover:bg-pill`}
         >
           <UstaadIcon name="comment" />
-          <span className="inline-flex items-center gap-1 whitespace-nowrap">
+          <span className="inline-flex flex-wrap items-center justify-center gap-x-1 text-center">
             <span className="tabular-nums">{post.counts.comments}</span>
             <span>{t('comment')}</span>
           </span>

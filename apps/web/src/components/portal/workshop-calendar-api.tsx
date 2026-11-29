@@ -123,8 +123,9 @@ export function WorkshopCalendarApi() {
     if (!shownLoading) track('partner_calendar_day_viewed', { portal: 'workshop', offset });
   }, [offset, shownLoading]);
 
+  // grid-cols-1: the day strip scrolls inside its own row and never widens the page (audit 2026-11-29: 140 px at 320).
   return (
-    <section aria-labelledby="cal-title" className="grid gap-3">
+    <section aria-labelledby="cal-title" className="grid grid-cols-1 gap-3">
       <h2 id="cal-title" className="font-heading text-xl font-extrabold text-ink">
         {t('cal_title')}
       </h2>

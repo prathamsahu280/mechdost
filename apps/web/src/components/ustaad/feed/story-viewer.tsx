@@ -170,7 +170,13 @@ export function StoryViewer({
           ) : null}
           {media?.kind === 'video' ? (
             <div className="relative z-10 w-full">
-              <VideoTile key={media.mediaId} video={media} poster={poster} onEnded={handleEnded} />
+              <VideoTile
+                key={media.mediaId}
+                video={media}
+                poster={poster}
+                onEnded={handleEnded}
+                tone="dark"
+              />
             </div>
           ) : null}
           {media?.kind === 'audio' ? (

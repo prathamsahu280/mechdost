@@ -271,7 +271,8 @@ const promotion = (c: AuditCase): Out<typeof ServePromotionResultDto> => ({
           titleHi: 'असली बैटरी, घर तक',
           bodyEn: 'Order a battery on MechDost and we fit it for free.',
           bodyHi: 'मैकेनिकदोस्त पर बैटरी मँगाएँ, लगवाना मुफ़्त।',
-          href: '/shop/batteries',
+          // A category is `/shop?category=…` (`/shop/<slug>` is a product page: the old link prefetched a 404).
+          href: '/shop?category=batteries',
         },
 });
 
@@ -323,7 +324,7 @@ export function ustaadFeedMocks(): Mock[] {
       method: 'POST',
       path: /^\/ustaad\/promotions\/[^/]+\/click$/,
       schema: PromotionClickResultDto,
-      reply: (): Reply => ({ body: { href: '/shop/batteries' } }),
+      reply: (): Reply => ({ body: { href: '/shop?category=batteries' } }),
     },
   ];
 }
@@ -429,10 +430,15 @@ function card(c: AuditCase): Out<typeof MyCardDto> {
   const l = levelOf(c);
   const top = l.current === 'master';
   const need = (n: number) => ({ ...group, minFollowers: n * 10, minBestAnswers: n, minVideos: n });
-  const badge = (code: string, en: string, held: boolean) => ({
+  // The API answers badges in the member's language (`?lang=`): the Hindi case gets Hindi (Hindi gate, audit
+  // 2026-11-29 flagged "Helper", "Storyteller", "Guru" and the English rule on /hi).
+  const hi = c.locale === 'hi';
+  const badge = (code: string, en: string, hiName: string, held: boolean) => ({
     code,
-    name: name(c, en),
-    rule: 'Answer five questions that other mechanics mark helpful',
+    name: hi ? nameHi(c, hiName) : name(c, en),
+    rule: hi
+      ? 'पाँच ऐसे सवालों के जवाब दें जिन्हें दूसरे मैकेनिक काम का बताएँ'
+      : 'Answer five questions that other mechanics mark helpful',
     icon: 'star',
     held,
   });
@@ -456,9 +462,9 @@ function card(c: AuditCase): Out<typeof MyCardDto> {
     recommendations: top ? 12 : 1,
     helpedThisWeek: c.state.card === 'master' || c.state.card === 'pakka' ? 7 : 0,
     badges: [
-      badge('helper', 'Helper', !none),
-      badge('storyteller', 'Storyteller', !none && top),
-      badge('guru', 'Guru', false),
+      badge('helper', 'Helper', 'मददगार', !none),
+      badge('storyteller', 'Storyteller', 'किस्सागो', !none && top),
+      badge('guru', 'Guru', 'गुरु', false),
     ],
     ladder: [
       { level: 'naya', name: 'Naya Ustaad', perk: 'Verified tick', groups: [need(1)], staffReview: false },

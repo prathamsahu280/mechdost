@@ -84,7 +84,7 @@ export function ReportForm({
                   setReason(r);
                   setError(null);
                 }}
-                className="size-5 accent-accent-button"
+                className="size-6 shrink-0 accent-accent-button"
               />
               {t(`reason_${r}`)}
             </label>

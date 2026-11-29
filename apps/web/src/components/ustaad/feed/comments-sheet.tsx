@@ -224,7 +224,7 @@ export function CommentsPanel({ post, onCount }: { post: PostView; onCount: (n: 
   const items = loaded.state === 'ok' ? loaded.data.items : [];
   const top = items.filter((c) => c.parentId === null);
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <SampleNote show={sample} />
       {loaded.state === 'loading' ? <LoadingBlock /> : null}
       {loaded.state === 'error' ? <LoadFailed message={errorText(loaded.code)} onRetry={reload} /> : null}
@@ -259,7 +259,7 @@ export function CommentsPanel({ post, onCount }: { post: PostView; onCount: (n: 
       </ul>
 
       <form
-        className="grid gap-3 border-t border-line pt-4"
+        className="grid grid-cols-1 gap-3 border-t border-line pt-4"
         onSubmit={(e) => {
           e.preventDefault();
           void send();
@@ -279,7 +279,7 @@ export function CommentsPanel({ post, onCount }: { post: PostView; onCount: (n: 
             </button>
           </p>
         ) : null}
-        <div role="group" aria-label={t('writeComment')} className="flex gap-2">
+        <div role="group" aria-label={t('writeComment')} className="flex flex-wrap gap-2">
           {(['text', 'voice', 'photo'] as const).map((m) => (
             <button
               key={m}

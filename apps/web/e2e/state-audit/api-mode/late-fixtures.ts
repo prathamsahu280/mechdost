@@ -15,7 +15,13 @@ import { MySavingsDto } from '@mechdost/shared/savings-api';
 import { ServiceRequestPageDto } from '@mechdost/shared/service-api';
 import { MyShops } from '@mechdost/shared/shop-api';
 import { UstaadSettingsListDto } from '@mechdost/shared/ustaad/dto/admin';
-import { VerificationOpenCountDto } from '@mechdost/shared/ustaad/dto/verification';
+import { COACHMARK_TARGETS } from '@mechdost/shared/ustaad/codes';
+import { ChoicesViewDto } from '@mechdost/shared/ustaad/dto/members';
+import {
+  OnboardingViewDto,
+  TutorialDto,
+  VerificationOpenCountDto,
+} from '@mechdost/shared/ustaad/dto/verification';
 import type { AuditCase } from '../cases.ts';
 import type { Mock, Reply } from './mock-api.ts';
 
@@ -168,6 +174,51 @@ export function lateQuietMocks(): Mock[] {
       path: /^\/workshop\/requests$/,
       schema: ServiceRequestPageDto,
       reply: (): Reply => ({ body: emptyPage satisfies Dto<typeof ServiceRequestPageDto> }),
+    },
+    // Mechanic Network pages that render since the guard reads the cookie first (audit 2026-11-29): the coach marks
+    // on the feed, Discover, Jobs and Pin a garage ask for the tutorial and the member progress; My card asks for the
+    // member choices. A returning member: tutorial done, every coach mark seen (none paints over the page).
+    {
+      method: 'GET',
+      path: /^\/ustaad\/tutorial$/,
+      schema: TutorialDto,
+      reply: (): Reply => ({ body: { cards: [], coachmarks: [] } satisfies Dto<typeof TutorialDto> }),
+    },
+    {
+      method: 'GET',
+      path: /^\/ustaad\/onboarding$/,
+      schema: OnboardingViewDto,
+      reply: (): Reply => ({
+        body: {
+          lastCard: null,
+          completed: true,
+          skipped: false,
+          coachmarksSeen: [...COACHMARK_TARGETS],
+        } satisfies Dto<typeof OnboardingViewDto>,
+      }),
+    },
+    {
+      method: 'GET',
+      path: /^\/ustaad\/me\/choices$/,
+      schema: ChoicesViewDto,
+      reply: (): Reply => ({
+        body: {
+          dmMode: 'request',
+          suggestMe: true,
+          correctionMode: 'suggest',
+          canChangeCorrection: true,
+          dataSaver: false,
+          consents: {
+            ustaad_profile: true,
+            ustaad_directory: true,
+            ustaad_training: false,
+            ustaad_offers: false,
+            ustaad_voice: false,
+            ustaad_correction: false,
+          },
+          version: 1,
+        } satisfies Dto<typeof ChoicesViewDto>,
+      }),
     },
   ];
 }

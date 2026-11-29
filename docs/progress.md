@@ -1,5 +1,22 @@
 # Progress ledger — read this first after any context compaction
 
+## 2026-11-30 — API-mode UI state audit round 2 (Mechanic Network pages render for the first time)
+
+Run 46285125765 (commit b41f817a) failed on the network pages the cookie-first guard opened up. Fixed:
+
+- **Mocks** (`late-fixtures.ts`): `GET /ustaad/tutorial`, `/ustaad/onboarding` (a returning member, every coach mark seen) and `/ustaad/me/choices` (226 + 226 + 96 P0s).
+- **Rows wider than their box** (T-GRID1): page and list grids get `grid-cols-1` (inbox, post page, post detail, tag page, Discover, workshop calendar, comment form), inputs `w-0` / `w-full min-w-0` (Discover search, join PIN and years). Inbox rows 43–113 px out of the list, the post page 56 px and the calendar 140 px sideways are gone.
+- **Post actions** choose one row or stacked by the card width (`@container`, `@min-[560px]`, T-CQ1): WhatsApp is no longer cut. Comment mode pills wrap.
+- **Thread**: the block confirmation replaces the menu buttons (it was pushed out of the 40 vh menu, P0 covered); photo bubbles `max-w-[60vw]`, the time stays on one line; the thread box is as tall as the content area so its sticky header never slides under the network bar; member name link 24 px.
+- **24 px report radios**; partner tab bar and compact KPI tiles top-aligned (two-line labels no longer shift icons and numbers); KPI labels wrap with hyphens.
+- **Story viewer**: the note under a video is light on navy (contrast). The YouTube play button is named by reference to the visible title (user text), not by copying it (T-HI4).
+- **Hindi**: badge fixtures answer in Hindi on /hi; YouTube, Android, Windows, Chrome, Edge on the brand allowlist; the promo fixture links `/shop?category=batteries` (`/shop/<slug>` is a product page: the old link prefetched a 404).
+- **Audit harness** (`geometry.ts`, T-AUD5): the clip walk stops at fixed boxes and modal dialogs; `.sr-only` text is not a visible line; an element's own ellipsis box bounds what an ancestor can cut.
+
+Tests: `test/ustaad-layout-fit.test.ts` (8). Local API-mode run of THREAD, POST-SHEETS, MESSAGES, TAG-SAVED, JOIN, DISCOVER: 286 of 298 passed; the 12 left were fixed after that run (comment pills, inbox inner grid, Discover cards, thread sticky box, ellipsis rule). Owed: the GitHub api-mode audit on the deployed commit.
+Seen in the full web suite, not from this change: `state-audit-checklist.test.ts` core subset 109 > 108 comes from the garage helper's new `model.ts` rows.
+
+
 ## 2026-11-29 night — WhatsApp templates: status checked, 7 new names submitted
 
 All 18 catalogue templates exist at Meta (approved except the three delivery ones, pending). `quote_price_ending` came back **Marketing** → `quote.expiring` remapped to the new utility `quote_price_reminder`. Submitted (en + hi, Utility, pending review): `quote_price_reminder`, `service_slot_proposed`, `service_vehicle_ready`, `service_bill_ready`, `order_delivery_missed`, `garage_paper_due`, `garage_service_due`. Catalogue only: no sender queues the six new events yet (next: wire senders in `service-jobs.ts` transitions, the delivery-failed path and the garage sweep after Q-GAR-2), then `pnpm wa:templates --status --save` once Meta reviews. Runbook table updated.

@@ -146,7 +146,9 @@ function Field({
         onChange={(e) => {
           onChange(e.target.value);
         }}
-        className="min-h-12 rounded-input border border-line-card bg-surface px-3 text-base text-ink focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        // w-full min-w-0: the field fills its column and never takes its built-in width (UI state audit 2026-11-29:
+        // in the two-column PIN / years row at 480 px the years field ran 16 px past the card and overlapped).
+        className="min-h-12 w-full min-w-0 rounded-input border border-line-card bg-surface px-3 text-base text-ink focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       />
       {error ? (
         <p id={`${id}-error`} className="text-sm font-bold text-error">

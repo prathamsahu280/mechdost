@@ -22,7 +22,7 @@ export default async function UstaadPostPage({ params }: Props) {
   if (!UUID.test(id)) notFound();
   const t = await getTranslations({ locale, namespace: 'ustaad.feed' });
   return (
-    <div className="mx-auto grid max-w-2xl gap-4">
+    <div className="mx-auto grid max-w-2xl grid-cols-1 gap-4">
       <h1 className="sr-only">{t('postTitle')}</h1>
       <ClientMessages
         namespaces={[

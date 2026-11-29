@@ -99,7 +99,11 @@ export function LinkEmbed({ video, eager = false }: { video: LinkEmbedVideo; eag
               ref={facade}
               type="button"
               onClick={start}
-              aria-label={video.title ? t('play', { title: video.title }) : t('playUntitled')}
+              // Named by "Play YouTube video" plus the visible title element: the title is the uploader's text
+              // (marked as such), never copied into our own label (UI state audit 2026-11-29: the Hindi page read
+              // an English title out of the button's label).
+              aria-label={video.title ? undefined : t('playUntitled')}
+              aria-labelledby={video.title ? `${me}-play ${me}-title` : undefined}
               className="press absolute inset-0 flex flex-col items-center justify-center gap-3 bg-navy/40 text-white focus-visible:outline-3 focus-visible:-outline-offset-4 focus-visible:outline-focus"
             >
               <span className="flex size-[72px] items-center justify-center rounded-full bg-accent-button shadow-float">
@@ -114,8 +118,11 @@ export function LinkEmbed({ video, eager = false }: { video: LinkEmbedVideo; eag
         )}
       </div>
       <figcaption className="grid gap-1 p-4 text-ink">
+        <span id={`${me}-play`} hidden>
+          {t('playUntitled')}
+        </span>
         {video.title ? (
-          <span data-user-content className="font-bold break-words">
+          <span id={`${me}-title`} data-user-content className="font-bold break-words">
             {video.title}
           </span>
         ) : null}

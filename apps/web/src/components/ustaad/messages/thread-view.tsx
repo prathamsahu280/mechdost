@@ -162,7 +162,12 @@ export function ThreadScreen({ id }: { id: string }) {
   }
 
   return (
-    <div data-ustaad-thread className="mx-auto grid max-w-2xl gap-3">
+    // As tall as the content area: the sticky header sticks within this box, so a short thread (a blocked one) does
+    // not carry its header up under the network bar when the page scrolls (UI state audit 2026-11-29, 480 px).
+    <div
+      data-ustaad-thread
+      className="mx-auto grid min-h-[calc(100dvh-56px-64px)] max-w-2xl grid-cols-1 content-start gap-3"
+    >
       {thread ? null : (
         <>
           <Link
@@ -280,9 +285,16 @@ function ThreadHeader({
     focusAfter.current = null;
     (target === 'unblock' ? unblockRef : moreRef).current?.focus();
   }, [blocked]);
-  // The confirmation appears after the three buttons: put focus on its safe answer (Cancel).
+  /** Set by Cancel on the block confirmation, so focus goes back to Block once the three buttons are back. */
+  const backToBlock = useRef(false);
+  // The confirmation takes the place of the three buttons (UI state audit 2026-11-29: below them, in the menu's
+  // 40 vh scroll box, a long name pushed Block now / Cancel out of view at 320 px): focus its safe answer (Cancel).
   useEffect(() => {
     if (confirmBlock) cancelRef.current?.focus();
+    else if (backToBlock.current) {
+      backToBlock.current = false;
+      blockRef.current?.focus();
+    }
   }, [confirmBlock]);
 
   async function mute() {
@@ -372,43 +384,47 @@ function ThreadHeader({
             }
           }}
         >
-          <button
-            type="button"
-            className={btnQuiet}
-            onClick={() => void mute()}
-            aria-disabled={busy !== null}
-            data-track="ustaad_thread_mute"
-          >
-            {thread.muted ? (
-              <Bell aria-hidden="true" className="size-5" />
-            ) : (
-              <BellOff aria-hidden="true" className="size-5" />
-            )}
-            {thread.muted ? t('unmuteThread') : t('muteThread')}
-          </button>
-          <button
-            type="button"
-            className={btnQuiet}
-            onClick={() => {
-              setReporting(true);
-            }}
-            data-track="ustaad_thread_report"
-          >
-            <Flag aria-hidden="true" className="size-5" />
-            {t('report')}
-          </button>
-          <button
-            ref={blockRef}
-            type="button"
-            className={`${btnQuiet} text-error`}
-            onClick={() => {
-              setConfirmBlock(true);
-            }}
-            data-track="ustaad_thread_block"
-          >
-            <Ban aria-hidden="true" className="size-5" />
-            {t('block')}
-          </button>
+          {confirmBlock ? null : (
+            <>
+              <button
+                type="button"
+                className={btnQuiet}
+                onClick={() => void mute()}
+                aria-disabled={busy !== null}
+                data-track="ustaad_thread_mute"
+              >
+                {thread.muted ? (
+                  <Bell aria-hidden="true" className="size-5" />
+                ) : (
+                  <BellOff aria-hidden="true" className="size-5" />
+                )}
+                {thread.muted ? t('unmuteThread') : t('muteThread')}
+              </button>
+              <button
+                type="button"
+                className={btnQuiet}
+                onClick={() => {
+                  setReporting(true);
+                }}
+                data-track="ustaad_thread_report"
+              >
+                <Flag aria-hidden="true" className="size-5" />
+                {t('report')}
+              </button>
+              <button
+                ref={blockRef}
+                type="button"
+                className={`${btnQuiet} text-error`}
+                onClick={() => {
+                  setConfirmBlock(true);
+                }}
+                data-track="ustaad_thread_block"
+              >
+                <Ban aria-hidden="true" className="size-5" />
+                {t('block')}
+              </button>
+            </>
+          )}
           {confirmBlock ? (
             <div
               role="group"
@@ -433,8 +449,8 @@ function ThreadHeader({
                   type="button"
                   className={btnQuiet}
                   onClick={() => {
+                    backToBlock.current = true;
                     setConfirmBlock(false);
-                    blockRef.current?.focus();
                   }}
                   data-track="ustaad_thread_block_cancel"
                 >
@@ -612,7 +628,9 @@ function Bubble({ m, fresh }: { m: MessageView; fresh: boolean }) {
         </p>
       ) : null}
       <p className={`flex items-center justify-end gap-1.5 text-xs ${mine ? 'text-white/80' : 'text-muted'}`}>
-        <time dateTime={m.createdAt}>{time}</time>
+        <time dateTime={m.createdAt} className="whitespace-nowrap">
+          {time}
+        </time>
         {tick === 'pending' ? (
           <span className="inline-flex items-center gap-1 rounded-full bg-warning-bg px-2 py-0.5 font-bold text-warning">
             <Clock aria-hidden="true" className="size-3.5" />
@@ -666,7 +684,9 @@ function PhotoBubble({ mediaId }: { mediaId: string }) {
     };
   }, [mediaId, locale]);
   return (
-    <div ref={box} className="relative aspect-[4/3] w-64 max-w-full overflow-hidden rounded-xl bg-white/10">
+    // max-w in vw, not %: a percentage of the bubble, which takes its width from this photo, let the bubble shrink
+    // below its own time line (UI state audit 2026-11-29: "9:12 pm" stuck out of a photo bubble by 24 px at 320 px).
+    <div ref={box} className="relative aspect-[4/3] w-64 max-w-[60vw] overflow-hidden rounded-xl bg-white/10">
       {url ? (
         <Image src={url} alt={t('photoAlt')} fill unoptimized sizes="256px" className="object-cover" />
       ) : (

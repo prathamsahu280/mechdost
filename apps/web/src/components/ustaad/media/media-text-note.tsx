@@ -10,10 +10,13 @@ export function MediaTextNote({
   summary,
   captioned,
   video,
+  tone = 'light',
 }: {
   summary: string | null;
   captioned: boolean;
   video?: boolean;
+  /** `dark` on the story viewer's navy screen (UI state audit 2026-11-29: ink text on navy failed contrast). */
+  tone?: 'light' | 'dark';
 }) {
   const t = useTranslations('ustaad.media');
   const text = summary?.trim() ? summary.trim() : null;
@@ -21,12 +24,14 @@ export function MediaTextNote({
   return (
     <div className="grid gap-1 px-4 pt-2 text-[15px] leading-relaxed">
       {text ? (
-        <p className="text-ink" data-user-content>
+        <p className={tone === 'dark' ? 'text-white' : 'text-ink'} data-user-content>
           <span className="font-bold">{t('summaryOf')}: </span>
           {text}
         </p>
       ) : null}
-      {video && !captioned ? <p className="text-sm text-muted">{t('noCaptions')}</p> : null}
+      {video && !captioned ? (
+        <p className={`text-sm ${tone === 'dark' ? 'text-white/85' : 'text-muted'}`}>{t('noCaptions')}</p>
+      ) : null}
     </div>
   );
 }

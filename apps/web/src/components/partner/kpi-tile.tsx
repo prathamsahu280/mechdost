@@ -61,7 +61,7 @@ export function KpiTile({
       }}
       className={`press group flex rounded-card border bg-surface shadow-card hover:border-ink/30 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${style.ring} ${
         compact
-          ? 'min-h-[4.5rem] flex-col justify-center gap-0.5 px-2 py-2 text-center'
+          ? 'min-h-[4.5rem] flex-col justify-start gap-0.5 px-2 py-2.5 text-center'
           : 'min-h-28 flex-col gap-2 p-4'
       }`}
     >
@@ -70,7 +70,11 @@ export function KpiTile({
           <span className="font-heading text-2xl leading-none font-extrabold text-ink tabular-nums">
             {value ?? <span className="skeleton inline-block h-6 w-6 rounded" aria-hidden="true" />}
           </span>
-          <span className="text-xs leading-tight font-bold text-ink">{label}</span>
+          {/* A long word ("Delivered" in a quarter of 320 px) breaks with a hyphen instead of running past the tile edge
+              (UI state audit 2026-11-29: 3 px). */}
+          <span className="max-w-full text-xs leading-tight font-bold hyphens-auto text-ink [overflow-wrap:anywhere]">
+            {label}
+          </span>
           {showNeeds ? <span className="sr-only">{t('needs_you')}</span> : null}
         </>
       ) : (

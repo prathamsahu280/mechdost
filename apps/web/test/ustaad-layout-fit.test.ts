@@ -1,0 +1,72 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+// UI state audit 2026-11-29 (API mode, first run of the Mechanic Network pages): rows and controls wider than their
+// card or the page. Each guard names the layout rule that keeps the content inside its box.
+const src = (path: string) => readFileSync(join(__dirname, '..', 'src', path), 'utf8');
+
+describe('Mechanic Network layouts stay inside their box (audit 2026-11-29)', () => {
+  it('the post actions stack until the CARD is wide enough, not the screen (WhatsApp stuck out by 90 px)', () => {
+    const card = src('components/ustaad/feed/post-card.tsx');
+    expect(card).toContain('@container overflow-hidden rounded-[22px]');
+    expect(card).toContain('@min-[560px]:flex-row');
+    expect(card).not.toContain('min-[420px]:flex-row');
+    // Count and word may wrap under each other in a narrow button.
+    expect(card).not.toContain('gap-1 whitespace-nowrap');
+  });
+
+  it('page and list grids use a 0-minimum column, so a long row never widens the page', () => {
+    expect(src('components/ustaad/messages/thread-list.tsx')).toContain(
+      'grid grid-cols-1 divide-y divide-line-card overflow-hidden',
+    );
+    expect(src('app/[locale]/ustaad/p/[id]/page.tsx')).toContain('mx-auto grid max-w-2xl grid-cols-1');
+    expect(src('components/ustaad/discover/discover-view.tsx')).toContain(
+      'mx-auto grid max-w-2xl grid-cols-1',
+    );
+    expect(src('components/portal/workshop-calendar-api.tsx')).toContain(
+      'aria-labelledby="cal-title" className="grid grid-cols-1',
+    );
+  });
+
+  it('text fields take their column, not their built-in width (join PIN / years, Discover search)', () => {
+    expect(src('components/ustaad/join/join-flow.tsx')).toContain('min-h-12 w-full min-w-0 rounded-input');
+    expect(src('components/ustaad/discover/discover-view.tsx')).toContain('w-0 min-w-0 flex-1');
+  });
+
+  it('the block confirmation replaces the three menu buttons (it was pushed out of the 40 vh menu)', () => {
+    const view = src('components/ustaad/messages/thread-view.tsx');
+    expect(view).toMatch(/\{confirmBlock \? null : \(/);
+    expect(view).toContain('backToBlock.current = true');
+  });
+
+  it('report reasons are 24 px radios (WCAG 2.5.8) and photo bubbles size by the screen, not the bubble', () => {
+    expect(src('components/ustaad/messages/report-dialog.tsx')).toContain(
+      'size-6 shrink-0 accent-accent-button',
+    );
+    expect(src('components/ustaad/feed/post-menu.tsx')).toContain('size-6 shrink-0 accent-accent-button');
+    expect(src('components/ustaad/messages/thread-view.tsx')).toContain('w-64 max-w-[60vw]');
+  });
+
+  it('the note under a story video is light on the navy story screen (contrast)', () => {
+    expect(src('components/ustaad/feed/story-viewer.tsx')).toContain('tone="dark"');
+    expect(src('components/ustaad/media/media-text-note.tsx')).toContain("tone === 'dark' ? 'text-white'");
+  });
+
+  it('the video play button takes the uploader title by reference, never into our own label', () => {
+    const embed = src('components/ustaad/link-embed/link-embed.tsx');
+    expect(embed).toContain('aria-labelledby={video.title ?');
+    expect(embed).not.toContain("t('play', { title: video.title })");
+  });
+});
+
+describe('the comment form fits a 320 px post page (local audit 2026-11-29: 46 px past the section)', () => {
+  it('the three mode pills wrap and the form grid has a 0-minimum column', () => {
+    const sheet = readFileSync(
+      join(__dirname, '..', 'src', 'components/ustaad/feed/comments-sheet.tsx'),
+      'utf8',
+    );
+    expect(sheet).toContain('aria-label={t(\'writeComment\')} className="flex flex-wrap gap-2"');
+    expect(sheet).toContain('grid grid-cols-1 gap-3 border-t border-line pt-4');
+  });
+});

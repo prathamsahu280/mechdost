@@ -164,7 +164,14 @@ export async function auditDom(opts: DomAuditOptions): Promise<Finding[]> {
       const clipsX = cs.overflowX !== 'visible';
       const clipsY = cs.overflowY !== 'visible';
       const scrolls = /auto|scroll/.test(cs.overflowX) || /auto|scroll/.test(cs.overflowY);
-      if ((!clipsX && !clipsY) || (scrolls && !scrollersToo) || (scrollersOnly && !scrolls)) continue;
+      // A fixed box or a modal dialog (top layer) is never cut by the boxes around it in the DOM, even when the walk
+      // skips its own clip (a modal dialog scrolls): stop here (audit 2026-11-29, the post menu sheet's title was
+      // reported cut by the post card it is written inside).
+      const outOfFlow = cs.position === 'fixed' || n.matches('dialog:modal, :popover-open');
+      if ((!clipsX && !clipsY) || (scrolls && !scrollersToo) || (scrollersOnly && !scrolls)) {
+        if (outOfFlow) break;
+        continue;
+      }
       const b = n.getBoundingClientRect();
       r = inter(r, {
         left: clipsX ? b.left : -1e6,
@@ -172,7 +179,7 @@ export async function auditDom(opts: DomAuditOptions): Promise<Finding[]> {
         top: clipsY ? b.top : -1e6,
         bottom: clipsY ? b.bottom : 1e6,
       });
-      if (cs.position === 'fixed') break;
+      if (outOfFlow) break;
     }
     return r;
   };
@@ -747,11 +754,25 @@ export async function auditDom(opts: DomAuditOptions): Promise<Finding[]> {
       // What a scroller (a carousel rail) shows is judged by the scroller, not by the page's clip beyond it: a line
       // that lies past the rail's edge is hidden by the rail already, so a clip further out cuts nothing visible.
       const railClip = clipOf(el, true, true);
-      const range = document.createRange();
-      range.selectNodeContents(el);
-      for (const rect of range.getClientRects()) {
+      // The lines people see: text for screen readers only (`.sr-only`, clipped to 1 px by design) is not a line,
+      // and its unclipped rects ran past a card's edge (audit 2026-11-29: "Send my card on WhatsApp" + its hidden
+      // "opens in a new tab").
+      const rects: DOMRect[] = [];
+      const texts = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      for (let n = texts.nextNode(); n; n = texts.nextNode()) {
+        if (n.parentElement?.closest('.sr-only')) continue;
+        const range = document.createRange();
+        range.selectNodeContents(n);
+        rects.push(...range.getClientRects());
+      }
+      // An element that clips its own text (an ellipsis, judged above) shows only what lies inside its box: an
+      // ancestor further out can only cut that part (audit 2026-11-29: a truncated long name in a list was reported
+      // "cut by 99 px" by the list, for the part its own ellipsis already hid).
+      const own =
+        cs.overflowX !== 'visible' || cs.overflowY !== 'visible' ? el.getBoundingClientRect() : null;
+      for (const rect of rects) {
         if (rect.width < 2 || rect.height < 2) continue;
-        const line = inter(rect, railClip);
+        const line = own ? inter(inter(rect, railClip), own) : inter(rect, railClip);
         if (empty(line)) continue;
         const vis = inter(line, clip);
         if (empty(vis)) continue;

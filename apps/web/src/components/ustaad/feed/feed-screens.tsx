@@ -31,7 +31,7 @@ export function PostDetail({ id }: { id: string }) {
   if (loaded.state === 'error') return <LoadFailed message={errorText(loaded.code)} onRetry={reload} />;
   const post = loaded.data;
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <SampleNote show={sample} />
       <PostCard
         post={post}
@@ -108,7 +108,7 @@ export function TagScreen({ slug }: { slug: string }) {
     setStatus(r.data.followed ? t('tagFollowingNote') : '');
   }
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <SampleNote show={sample} />
       <header className={`${card} flex flex-wrap items-center gap-4`}>
         <span className="flex size-14 items-center justify-center rounded-2xl bg-accent-soft text-accent-soft-text">

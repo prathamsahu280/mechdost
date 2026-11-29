@@ -60,7 +60,7 @@ export function DiscoverView({ filters }: { filters: DiscoverFilters }) {
   const locale = useLocale();
   const searching = filters.q !== null || filters.work !== null || filters.level !== null;
   return (
-    <div className="mx-auto grid max-w-2xl gap-5">
+    <div className="mx-auto grid max-w-2xl grid-cols-1 gap-5">
       <header className="grid gap-1">
         <h1
           id="ustaad-discover-title"
@@ -125,7 +125,9 @@ function SearchForm({ filters }: { filters: DiscoverFilters }) {
             aria-describedby={hintId}
             defaultValue={filters.q ?? ''}
             placeholder={t('searchPh')}
-            className={`${fieldClass} min-w-0 flex-1`}
+            // w-0: the field takes the row left by the button and adds no width of its own (audit 2026-11-29: its
+            // built-in width pushed the page 24 px sideways at 320 px).
+            className={`${fieldClass} w-0 min-w-0 flex-1`}
           />
           <button type="submit" className={`${btnPrimary} px-4`} data-track="ustaad_discover_search">
             <Search aria-hidden="true" className="size-5" />
@@ -202,7 +204,7 @@ function People({ filters, searching }: { filters: DiscoverFilters; searching: b
   }, [searching, loaded, key]);
 
   return (
-    <section className="grid gap-3">
+    <section className="grid grid-cols-1 gap-3">
       <h2
         ref={heading}
         tabIndex={-1}
@@ -225,7 +227,7 @@ function People({ filters, searching }: { filters: DiscoverFilters; searching: b
         </p>
       ) : null}
       {items.length > 0 ? (
-        <ul className="grid gap-3">
+        <ul className="grid grid-cols-1 gap-3">
           {items.map((p) => (
             <li key={p.id}>
               <PersonCard p={p} onNote={cardNote} onError={cardFailed} />
@@ -287,7 +289,7 @@ function PersonCard({
   }
 
   return (
-    <article className={`${card} grid gap-3`} aria-labelledby={nameId}>
+    <article className={`${card} grid grid-cols-1 gap-3`} aria-labelledby={nameId}>
       <div className="flex items-start gap-3">
         <Avatar name={name} size="lg" />
         <div className="min-w-0 flex-1">
@@ -377,7 +379,7 @@ function Tags() {
   const { loaded } = useSocial((c) => c.discoverTags(), 'tags');
   if (loaded.state !== 'ok' || loaded.data.items.length === 0) return null;
   return (
-    <section className="grid gap-3">
+    <section className="grid grid-cols-1 gap-3">
       <h2 className="font-heading text-xl font-extrabold text-ink">{t('tags')}</h2>
       <p className="text-[15px] text-muted">{t('tagsNote')}</p>
       <ul className="flex flex-wrap gap-2">
@@ -407,7 +409,7 @@ function TopThisWeek() {
   const { loaded } = useSocial((c) => c.topPosts(), 'top');
   if (loaded.state !== 'ok' || loaded.data.items.length === 0) return null;
   return (
-    <section className="grid gap-3">
+    <section className="grid grid-cols-1 gap-3">
       <h2 className="font-heading text-xl font-extrabold text-ink">{t('topWeek')}</h2>
       <ol className="grid gap-2">
         {loaded.data.items.map((post) => (

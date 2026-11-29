@@ -120,16 +120,24 @@ export function VideoTile({
   video,
   poster,
   onEnded,
+  tone = 'light',
 }: {
   video: PostMediaView;
   poster: PostMediaView | undefined;
   /** Called when a video the member played reaches its end (the story viewer moves on). */
   onEnded?: () => void;
+  /** `dark`: the note under the video sits on the story viewer's navy screen. */
+  tone?: 'light' | 'dark';
 }) {
   return (
     <div>
       <VideoPlayer video={video} poster={poster} onEnded={onEnded} />
-      <MediaTextNote summary={video.summary ?? null} captioned={Boolean(video.captionsVtt)} video />
+      <MediaTextNote
+        summary={video.summary ?? null}
+        captioned={Boolean(video.captionsVtt)}
+        video
+        tone={tone}
+      />
     </div>
   );
 }

@@ -42,6 +42,14 @@ const OUR_BRANDS = [
   // reCAPTCHA, Google: the notice Google's terms require when the sign-in badge is hidden (SIM-LEAD-8; audit 2026-11-29).
   'reCAPTCHA',
   'Google',
+  // YouTube: the video service named on video-link posts ("YouTube वीडियो चलाएँ", spec 23 § 10b; audit 2026-11-29).
+  'YouTube',
+  // Android, Windows, Chrome, Edge: the device and browser names in Profile → "Where you are signed in" (devices
+  // card, 2026-11-28), as the system reports them (audit 2026-11-29).
+  'Android',
+  'Windows',
+  'Chrome',
+  'Edge',
 ] as const;
 
 /** Product brands come straight from the catalogue's `brand` field, plus model names used in product names. */

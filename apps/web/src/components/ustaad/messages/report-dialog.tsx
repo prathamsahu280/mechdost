@@ -140,7 +140,7 @@ export function ReportDialog({
                   setReason(r);
                   setMissing(false);
                 }}
-                className="size-5 accent-accent-button"
+                className="size-6 shrink-0 accent-accent-button"
               />
               <span className="text-[15px]">{t(`rsn_${r}`)}</span>
             </label>

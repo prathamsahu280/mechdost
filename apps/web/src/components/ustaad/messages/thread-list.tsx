@@ -34,7 +34,7 @@ export function ThreadList({ box }: { box: ThreadBox }) {
   const requestCount = requests.loaded.state === 'ok' ? requests.loaded.data.items.length : 0;
 
   return (
-    <div className="mx-auto grid max-w-2xl gap-5">
+    <div className="mx-auto grid max-w-2xl grid-cols-1 gap-5">
       <header className="grid gap-1">
         <h1
           ref={heading}
@@ -86,7 +86,7 @@ export function ThreadList({ box }: { box: ThreadBox }) {
       ) : null}
 
       {items.length > 0 ? (
-        <ul className="grid divide-y divide-line-card overflow-hidden rounded-2xl border border-line-card bg-surface shadow-card">
+        <ul className="grid grid-cols-1 divide-y divide-line-card overflow-hidden rounded-2xl border border-line-card bg-surface shadow-card">
           {items.map((th) => (
             <li key={th.id}>
               <ThreadRow th={th} box={box} />
@@ -130,8 +130,8 @@ function ThreadRow({ th, box }: { th: ThreadView; box: ThreadBox }) {
     >
       <Avatar name={name} />
       {th.unread ? <span className="sr-only">{t('unreadWord')}</span> : null}
-      <span className="grid min-w-0 flex-1 gap-0.5">
-        <span className="flex items-center gap-2">
+      <span className="grid min-w-0 flex-1 grid-cols-1 gap-0.5">
+        <span className="flex min-w-0 items-center gap-2">
           <span
             data-user-content
             className={`truncate font-heading text-[16px] text-ink ${th.unread ? 'font-extrabold' : 'font-bold'}`}
@@ -164,7 +164,7 @@ function ThreadRow({ th, box }: { th: ThreadView; box: ThreadBox }) {
           </span>
         </span>
       </span>
-      <span className="grid justify-items-end gap-1 text-xs text-muted">
+      <span className="grid shrink-0 justify-items-end gap-1 text-xs whitespace-nowrap text-muted">
         {th.lastMessageAt ? <time dateTime={th.lastMessageAt}>{ago(th.lastMessageAt)}</time> : null}
         {th.unread ? <span aria-hidden="true" className="size-3 rounded-full bg-accent-button" /> : null}
       </span>
