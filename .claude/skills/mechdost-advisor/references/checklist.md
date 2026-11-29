@@ -205,3 +205,9 @@ Mark each touched item ✅ / ⚠️ / ❌. Anything ❌ blocks implementation un
 
 - **Invisible/special characters in source** (L211): write them as `String.fromCharCode(0x…)`; never a literal and never through perl/sed/Edit escape sequences (they get mangled or decoded); tests assert code points/bytes, not the same constant on both sides.
 - **JS budget** (L233): diff the route's initial modules (`next experimental-analyze --output`, main vs HEAD) before guessing; build-time switches use `process.env.NEXT_PUBLIC_*` inline (an imported mode constant is not folded across modules); a Server Component that renders one of two cards imports each card from its own module so the lean path never bundles the heavy card.
+
+## Founder instructions (promoted L351, 2026-11-29)
+
+- Quote the founder's exact words in every brief; turn each item of his request into a checklist line the builder's report must tick.
+- "Our design" / a demo / an artifact he saw = reproduce THAT look and structure faithfully. No re-theming, no folding into another page.
+- If his words allow two readings, ask him right away before building. Never postpone or drop an item of his list without asking.

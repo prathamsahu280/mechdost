@@ -30,6 +30,8 @@ export default async function AccountLayout({ children }: { children: ReactNode 
             'privacy',
             // Account -> Profile -> "Where you're signed in" (device list, 2026-11-28).
             'devices',
+            // The device list labels the rough place with the state name (live bug 2026-11-29: missing here crashed Profile).
+            'gstStates',
             // Real-sign-in (API) sections: invites, saved places, wishlist, support threads (audit 2026-11-16).
             'shopTier1',
             'accountApi',

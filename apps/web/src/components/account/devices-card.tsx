@@ -55,7 +55,10 @@ type Load = { state: 'loading' } | { state: 'error' } | { state: 'ready'; device
  */
 export function DevicesCard() {
   const t = useTranslations('devices');
-  const stateNames: Record<string, string> = Object.fromEntries(Object.entries(useMessages().gstStates));
+  // `?? {}`: a missing namespace must never crash Account → Profile (live bug 2026-11-29); the place then shows the
+  // state code-free fallback from devicePlaceText.
+  const shipped = useMessages() as unknown as Record<string, Record<string, string> | undefined>;
+  const stateNames: Record<string, string> = { ...shipped.gstStates };
   const locale = useLocale();
   const lang = locale === 'hi' ? 'hi' : 'en';
   const [load, setLoad] = useState<Load>({ state: 'loading' });
