@@ -186,7 +186,7 @@ Notice kinds: agent (`delivery.offer`, `delivery.job_withdrawn`, `delivery.retry
 `staff.delivery_switch_declined`, `staff.shop_delivery_mode_request`, `staff.delivery_agent_unavailable`,
 `staff.delivery_low_rating`). Email templates `delivery_agent_invite`, `delivery_offer`. WhatsApp templates
 `delivery.agent_invite`, `delivery.offer`: **not submitted to Meta** (needs the founder's go-ahead; Meta names
-`partner_delivery_invite`, `partner_delivery_offer`). The WhatsApp invite carries **no token** (lock screens, chat
+`partner_delivery_approved`, `partner_delivery_offer`). The WhatsApp invite carries **no token** (lock screens, chat
 backups): it sends the person to the join page, where signing in with the same OTP-proven phone finds the open invite.
 The email carries the link. Details: spec 10.
 

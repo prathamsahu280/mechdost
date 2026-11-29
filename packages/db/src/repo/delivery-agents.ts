@@ -355,6 +355,7 @@ export async function createAgentInvite(
     let cityId: string;
     let vehicleType: AgentVehicleType;
     let applicationId: string | null = null;
+    let applicationCode: string | null = null;
     if ('applicationCode' in input.from) {
       const [app] = await tx
         .select()
@@ -381,6 +382,7 @@ export async function createAgentInvite(
       cityId = app.cityId;
       vehicleType = app.vehicleType as AgentVehicleType;
       applicationId = app.id;
+      applicationCode = app.code;
     } else {
       const city = await cityByCode(tx, input.from.cityCode);
       if (!inScope(input.scope, city.id)) throw new NotFoundError('City not found');
@@ -441,15 +443,20 @@ export async function createAgentInvite(
         templateKey: 'delivery_agent_invite',
         payload: { name, hours, ...sealed },
       });
-    // Same gate as every WhatsApp event (spec 10): only while staff switched the channel on for it.
-    if (await notificationChannelEnabled(tx, 'delivery.agent_invite', 'whatsapp'))
+    // Same gate as every WhatsApp event (spec 10): only while staff switched the channel on for it, and only for an
+    // invite that follows the person's own application (Meta: a cold invite is marketing; founder 2026-11-29 option 1).
+    if (
+      applicationCode !== null &&
+      (await notificationChannelEnabled(tx, 'delivery.agent_invite', 'whatsapp'))
+    )
       await enqueueNotification(tx, {
         dedupeKey: `delivery_agent_invite:${row.id}:whatsapp`,
         channel: 'whatsapp',
         recipient: phone,
         templateKey: 'delivery.agent_invite',
         // Never the token on WhatsApp (lock screens, backups): the join page finds the invite by the signed-in phone.
-        payload: { name, hours },
+        // A status update on their own application (Meta utility rule): the reference and the hours, no free text.
+        payload: { code: applicationCode, hours },
       });
     await auditDelivery(tx, {
       actorUserId: input.staffUserId,

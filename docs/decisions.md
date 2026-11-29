@@ -3235,3 +3235,10 @@ Ruling (interim, until Q12-B): inside a served area (within 8 km of an active Me
 ## 2026-11-29 — My Garage AI phase 1 (paper reading, summary, grounded questions)
 
 Built per `docs/research/my-garage-ai-features.md`: Haiku 5.5 for all three, Sonnet 5.5 only as a single retry of a low-confidence paper read (not Opus; the research found no feature that justifies it). Caps: monthly cost per vehicle INR 10 (admin `garage_ai.vehicle_month_cap_paise`, fail closed), site daily calls 1000, per person per day asks 20 / paper reads 10 / summaries 10, all admin-editable. Rules enforced in code, not by prompt: numbers cut to the last four characters on input and on every model output, Aadhaar photos rejected, summary sentences and answers without a valid record citation dropped or replaced by a fixed "not in your records" text, diagnosis questions refused with an inspection suggestion, nothing saved by the AI routes, prompts and answers never logged. Off by default (`GARAGE_AI_ENABLED`). The cost counter is a fixed window per (vehicle, IST month) on the shared rate limiter; it reserves the worst-case estimate before a call and does not refund. Open: provider data terms review (Q-GARAGE-AI-1).
+
+## 2026-11-29 — Rider invite on WhatsApp only after an application (founder, Q-WA-INVITE option 1)
+
+- Meta rejected `partner_delivery_invite` (en/hi) as `INCORRECT_CATEGORY` (a cold invite reads as marketing). Founder chose
+  option 1: the WhatsApp message goes only when the invite follows the person's own rider application, worded as a
+  status update on their application ("application PA-… is approved, sign in within N hours to add your documents"; the first two wordings were also auto-rejected as INCORRECT_CATEGORY), new utility template `partner_delivery_approved`. Direct
+  invites to people who never applied get email (if given) and staff share the link themselves; no marketing template.

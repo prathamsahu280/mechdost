@@ -170,13 +170,13 @@ describe('onboarding', () => {
       sql`select r.key from user_roles ur join roles r on r.id = ur.role_id where ur.user_id = ${owner}`,
     );
     expect(JSON.stringify(roles)).toContain('delivery_agent');
-    // The invite went out by WhatsApp with the token sealed (never in plain text).
+    // A direct invite (no application) never goes by WhatsApp: Meta classes a cold invite as marketing (2026-11-29,
+    // founder option 1) — staff share the link themselves.
     const out = await w.db
       .select()
       .from(s.notificationOutbox)
       .where(eq(s.notificationOutbox.dedupeKey, `delivery_agent_invite:${inv.id}:whatsapp`));
-    expect(out).toHaveLength(1);
-    expect(JSON.stringify(out[0]!.payload)).not.toContain(inv.token);
+    expect(out).toHaveLength(0);
   });
 
   it('the WhatsApp invite carries no token; joining without one finds the open invite of the signed-in phone', async () => {
@@ -197,17 +197,30 @@ describe('onboarding', () => {
         })
         .returning()
     )[0]!.id;
+    // An invite from the person's own application follows up on it: a utility WhatsApp (founder option 1, 2026-11-29).
+    await submitAgentApplication(w.t(), {
+      name: 'Kiran Patel',
+      phone: ph,
+      cityCode: 'RPR',
+      vehicleType: 'scooter',
+    });
+    const [app] = await w.db
+      .select({ code: s.partnerApplications.code })
+      .from(s.partnerApplications)
+      .where(eq(s.partnerApplications.phone, ph));
     const inv = await createAgentInvite(w.t(), {
       scope: { all: true },
       staffUserId: w.staff,
       keyring,
-      from: { name: 'Kiran Patel', phone: ph, cityCode: 'RPR', vehicleType: 'scooter' },
+      from: { applicationCode: app!.code },
     });
     const [wa] = await w.db
       .select()
       .from(s.notificationOutbox)
       .where(eq(s.notificationOutbox.dedupeKey, `delivery_agent_invite:${inv.id}:whatsapp`));
-    expect(Object.keys(wa!.payload as object).sort()).toEqual(['hours', 'name']);
+    expect(Object.keys(wa!.payload as object).sort()).toEqual(['code', 'hours']);
+    expect((wa!.payload as { code: string }).code).toBe(app!.code);
+    expect(JSON.stringify(wa!.payload)).not.toContain(inv.token);
     await expect(acceptAgentInvite(w.t(), { userId: stranger })).rejects.toMatchObject({ code: 'NOT_FOUND' });
     expect((await acceptAgentInvite(w.t(), { userId })).status).toBe('onboarding');
   });

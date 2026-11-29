@@ -26,7 +26,7 @@
   },
   "delivery": {
     "offer": "New delivery job {{1}} for you. Accept or decline within {{2}} minutes in the MechDost delivery portal.",
-    "agent_invite": "Hello {{1}}, MechDost has invited you to join as a delivery agent. Open mechdost.com/partners/delivery/join and sign in with this mobile number within {{2}} hours.",
+    "agent_invite": "Application update: your MechDost delivery agent application {{1}} is approved. Sign in on mechdost.com with this mobile number within {{2}} hours to add your documents.",
     "agent_application": "MechDost received your delivery agent application. Your reference is {{1}}. We will call you on this number."
   }
 }

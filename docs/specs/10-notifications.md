@@ -310,7 +310,7 @@ job), `staff.delivery_low_rating`.
 
 - **Email:** `delivery_agent_invite`, `delivery_offer`, `delivery_agent_application` (the rider application reference only, no typed name: to the address typed on the form or, signed in, the account's verified email; new applications only; Q-DC-2).
 - **WhatsApp (not submitted to Meta; needs the founder's go-ahead):** `delivery.agent_invite` (Meta name
-  `partner_delivery_invite`; no token in the message: it sends the person to the join page, where signing in with the
+  `partner_delivery_approved`; no token in the message: it sends the person to the join page, where signing in with the
   OTP-proven phone finds the invite bound to it; the email carries the link) and `delivery.offer`
   (`partner_delivery_offer`: order code and minutes) and `delivery.agent_application` (`partner_delivery_application`: the
   `PA-…` reference only, to the signed-in applicant's own OTP-proved phone, new applications only; never for a signed-out

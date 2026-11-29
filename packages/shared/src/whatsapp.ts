@@ -148,9 +148,11 @@ export const WHATSAPP_TEMPLATES = {
    * with this OTP-proven number finds their open invite (the invite is bound to the phone). The email carries the link.
    */
   'delivery.agent_invite': {
-    name: 'partner_delivery_invite',
+    // Sent only when the invite follows the person's own rider application (Meta rejected a cold invite as marketing,
+    // 2026-11-29, INCORRECT_CATEGORY): a follow-up to their application is a utility message.
+    name: 'partner_delivery_approved',
     category: 'utility',
-    params: ['name', 'hours'],
+    params: ['code', 'hours'],
     audience: 'partner',
   },
   /** The reference of a rider application, sent to the signed-in applicant's own OTP-proved phone only (Q-DC-2; the code only, no typed text, no promo wording). */
