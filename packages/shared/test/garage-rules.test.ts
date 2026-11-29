@@ -317,7 +317,7 @@ describe('healthScore (research worked examples)', () => {
     expect(score.basis).toMatchObject({ partsChecked: 3, partsTotal: 14 });
   });
 
-  it('an expired paper scores 0 and papers needing adding are left out', () => {
+  it('an expired paper scores 0, a paper not yet added scores 0 once any is added, not needed is left out', () => {
     const score = healthScore({
       parts: [checked(1, 100)],
       papers: ['due', 'add', 'not_needed'],
@@ -325,6 +325,27 @@ describe('healthScore (research worked examples)', () => {
     });
     expect(score.papers.value).toBe(0);
     expect(score.basis.papersRecorded).toBe(1);
+    expect(score.basis.papersTotal).toBe(2);
+  });
+
+  it('Papers is the mean of all four core papers (design spec): insurance + PUC good, RC and road tax missing = 50 (simulation B10)', () => {
+    const score = healthScore({
+      parts: [checked(1, 100)],
+      papers: ['good', 'good', 'add', 'add'],
+      servicing: { due: 0, onTime: 0 },
+    });
+    expect(score.papers.value).toBe(50);
+    expect(score.basis).toMatchObject({ papersRecorded: 2, papersTotal: 4 });
+  });
+
+  it('no paper added at all: Papers is left out, not 0', () => {
+    const score = healthScore({
+      parts: [checked(1, 100)],
+      papers: ['add', 'add', 'add', 'add'],
+      servicing: { due: 0, onTime: 0 },
+    });
+    expect(score.papers.value).toBeNull();
+    expect(score.papers.reason).toBe('no_papers');
   });
 });
 

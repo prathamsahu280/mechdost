@@ -4,7 +4,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { lazy, Suspense, useState, type KeyboardEvent } from 'react';
 import { GarageAiSlot } from '@/components/garage-ai/slot';
 import { track } from '@/lib/analytics';
-import { setupItems } from '@/lib/garage/page-model';
+import { detailTabs, setupItems, type DetailTab } from '@/lib/garage/page-model';
 import type { GarageVehicleDto } from '@/lib/garage/types';
 import type { GarageActions } from '@/lib/garage/use-garage';
 import { useLoose } from './garage-ui';
@@ -16,8 +16,7 @@ const GarageReminders = lazy(() =>
   import('./garage-reminders').then((m) => ({ default: m.GarageReminders })),
 );
 
-export const DETAIL_TABS = ['parts', 'papers', 'reminders', 'ask'] as const;
-export type DetailTab = (typeof DETAIL_TABS)[number];
+export type { DetailTab } from '@/lib/garage/page-model';
 
 /** The separate "use AI on my vehicle records" consent (DPDP purpose `garage_ai`): off until switched on, withdrawable. */
 function AiConsent({ granted, actions }: { granted: boolean; actions: GarageActions }) {
@@ -99,18 +98,21 @@ export function GDetails({
   vehicle,
   actions,
   aiConsent,
+  aiEnabled,
   tab,
   onTab,
 }: {
   vehicle: GarageVehicleDto;
   actions: GarageActions;
   aiConsent: boolean;
+  aiEnabled: boolean;
   tab: DetailTab;
   onTab: (t: DetailTab) => void;
 }) {
   const t = useTranslations('garage');
+  const tabs = detailTabs(aiEnabled);
   function onKey(e: KeyboardEvent<HTMLDivElement>) {
-    const i = DETAIL_TABS.indexOf(tab);
+    const i = tabs.indexOf(tab);
     const next =
       e.key === 'ArrowRight'
         ? i + 1
@@ -119,11 +121,11 @@ export function GDetails({
           : e.key === 'Home'
             ? 0
             : e.key === 'End'
-              ? DETAIL_TABS.length - 1
+              ? tabs.length - 1
               : null;
     if (next === null) return;
     e.preventDefault();
-    const target = DETAIL_TABS[(next + DETAIL_TABS.length) % DETAIL_TABS.length];
+    const target = tabs[(next + tabs.length) % tabs.length];
     if (!target) return;
     onTab(target);
     document.getElementById(`garage-tab-${target}`)?.focus();
@@ -134,7 +136,7 @@ export function GDetails({
         <h2 id="g-details-h">{t('g_detailsTitle')}</h2>
       </div>
       <div role="tablist" aria-label={t('tabsLabel')} onKeyDown={onKey} className="g-tabs">
-        {DETAIL_TABS.map((id) => (
+        {tabs.map((id) => (
           <button
             key={id}
             id={`garage-tab-${id}`}
@@ -157,7 +159,9 @@ export function GDetails({
           {tab === 'parts' ? <GarageParts vehicle={vehicle} actions={actions} /> : null}
           {tab === 'papers' ? <GaragePapers vehicle={vehicle} actions={actions} /> : null}
           {tab === 'reminders' ? <GarageReminders vehicle={vehicle} actions={actions} /> : null}
-          {tab === 'ask' ? <AskPanel vehicleId={vehicle.id} aiConsent={aiConsent} actions={actions} /> : null}
+          {tab === 'ask' && aiEnabled ? (
+            <AskPanel vehicleId={vehicle.id} aiConsent={aiConsent} actions={actions} />
+          ) : null}
         </Suspense>
       </div>
     </section>

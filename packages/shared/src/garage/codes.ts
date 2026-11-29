@@ -87,8 +87,11 @@ export type ReminderStatus = (typeof REMINDER_STATUSES)[number];
 
 export const REMINDER_CHANNELS = ['in_app', 'push', 'email', 'whatsapp', 'sms'] as const;
 export type ReminderChannel = (typeof REMINDER_CHANNELS)[number];
-/** Channels switched on for everyone until the owner opts out of them; WhatsApp and SMS need an explicit opt-in. */
-export const REMINDER_DEFAULT_CHANNELS: readonly ReminderChannel[] = ['in_app', 'push', 'email'];
+/**
+ * Channels on before the owner chooses: none (simulation B6, 2026-11-29, and the approved demo: reminders start off).
+ * The screen says "Nothing is sent unless you switch the channel on"; every channel is an explicit opt-in.
+ */
+export const REMINDER_DEFAULT_CHANNELS: readonly ReminderChannel[] = [];
 
 /** What an owner did with a reminder. */
 export const REMINDER_ACTIONS = ['done', 'snooze'] as const;

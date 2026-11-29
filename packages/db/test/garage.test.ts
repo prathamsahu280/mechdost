@@ -652,6 +652,38 @@ describe('service history', () => {
   });
 });
 
+describe('owner-logged service (simulation B1, 2026-11-29)', () => {
+  it('a fresh owner entry gives the next service due even while it is not yet a reminder', async () => {
+    const v = await myVehicle(f.customer, { odometerKm: 12_450 });
+    await addServiceLog(
+      t(),
+      f.customer,
+      v.id,
+      {
+        date: TODAY,
+        km: 12_450,
+        title: 'General service',
+        items: [],
+        labourPaise: 50_000,
+        partsPaise: null,
+        workshopName: null,
+      },
+      TODAY,
+    );
+    const g = await getGarage(t(), f.customer, v.id, TODAY);
+    expect(g.reminders.find((r) => r.key === 'service:next')).toBeUndefined();
+    expect(g.nextService).toMatchObject({ status: 'upcoming' });
+    expect(g.nextService?.dueKm).toBeGreaterThan(12_450);
+    expect(g.nextService?.dueDate).not.toBeNull();
+  });
+
+  it('no service on record: no next service', async () => {
+    const v = await myVehicle();
+    const g = await getGarage(t(), f.customer, v.id, TODAY);
+    expect(g.nextService).toBeNull();
+  });
+});
+
 describe('reminders and preferences', () => {
   it('lists a paper reminder with why, and a snooze hides it until the date', async () => {
     const v = await myVehicle();
@@ -684,10 +716,10 @@ describe('reminders and preferences', () => {
     });
   });
 
-  it('preferences default to in-app, push and email; WhatsApp is only on when chosen; a lead override changes the window', async () => {
+  it('preferences default to no channel (simulation B6); WhatsApp is only on when chosen; a lead override changes the window', async () => {
     const u = f.other;
     expect(await getReminderPrefs(t(), u)).toMatchObject({
-      channels: ['in_app', 'push', 'email'],
+      channels: [],
       version: 0,
     });
     const saved = await putReminderPrefs(t(), u, {

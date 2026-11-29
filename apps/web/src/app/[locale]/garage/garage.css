@@ -1032,9 +1032,9 @@ dialog.g-sheet::backdrop {
 }
 .g-col div {
   height: 40px;
-  line-height: 40px;
   scroll-snap-align: center;
-  font: 600 18px var(--font-heading);
+  /* line-height inside the shorthand: a separate line-height before `font:` is reset to normal (B4, 2026-11-29). */
+  font: 600 18px/40px var(--font-heading);
   color: var(--g-soft);
 }
 .g-col div[data-sel='true'] {

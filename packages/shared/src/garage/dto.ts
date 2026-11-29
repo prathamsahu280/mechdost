@@ -183,6 +183,18 @@ export const GarageDto = z.object({
   history: z.array(ServiceLogDto),
   reminders: z.array(ReminderDto),
   odometerTrendKmPerMonth: z.number().int().nullable(),
+  /**
+   * The next service from the last one on record (a MechDost job or the owner's own entry) and the segment interval,
+   * whatever its status: the reminders list carries it only once it is due, so the page read "not set" right after a
+   * logged service (simulation B1, 2026-11-29). Null when no service is on record.
+   */
+  nextService: z
+    .object({
+      dueKm: z.number().int().nullable(),
+      dueDate: IsoDate.nullable(),
+      status: z.enum(REMINDER_STATUSES),
+    })
+    .nullable(),
   /** Spend on services in the last 12 months (MechDost bills plus owner entries), paise. */
   cost12mPaise: Paise,
 });

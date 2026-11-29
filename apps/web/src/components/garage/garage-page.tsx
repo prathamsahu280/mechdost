@@ -223,6 +223,7 @@ export function GaragePage() {
             vehicle={v}
             actions={actions}
             aiConsent={ready?.aiConsent ?? false}
+            aiEnabled={ready?.aiEnabled ?? false}
             tab={tab}
             onTab={setTab}
           />

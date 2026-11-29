@@ -4,7 +4,7 @@ import { Package, Wrench } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { formatPrice } from '@/lib/format';
-import { spends } from '@/lib/garage/page-model';
+import { spendDelta, spends } from '@/lib/garage/page-model';
 import type { GarageVehicleDto } from '@/lib/garage/types';
 import type { GarageActions } from '@/lib/garage/use-garage';
 import { timeline } from '@/lib/garage/view';
@@ -26,7 +26,8 @@ export function GSpends({ vehicle, now }: { vehicle: GarageVehicleDto; now: Date
     });
   const max = Math.max(...s.months, 1);
   const shown = month !== null && (s.months[month] ?? 0) > 0 ? (s.months[month] ?? 0) : s.totalPaise;
-  const diff = s.totalPaise - s.lastYearPaise;
+  const diff = spendDelta(s);
+  const picked = month !== null && (s.months[month] ?? 0) > 0;
   const split = [
     ['g_labour', s.labourPaise],
     ['g_partsL', s.partsPaise],
@@ -44,13 +45,15 @@ export function GSpends({ vehicle, now }: { vehicle: GarageVehicleDto; now: Date
         <>
           <div className="mt-2 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
             <span className="g-big tabular-nums">{formatPrice(shown)}</span>
-            <span className="g-delta tabular-nums" data-up={diff > 0 ? 'true' : 'false'}>
-              {month !== null && (s.months[month] ?? 0) > 0
-                ? `${monthName(month)} ${String(s.year)}`
-                : diff <= 0
-                  ? t('g_downVs', { amount: formatPrice(-diff) })
-                  : t('g_upVs', { amount: formatPrice(diff) })}
-            </span>
+            {picked || diff !== null ? (
+              <span className="g-delta tabular-nums" data-up={diff !== null && diff > 0 ? 'true' : 'false'}>
+                {picked
+                  ? `${monthName(month)} ${String(s.year)}`
+                  : diff !== null && diff <= 0
+                    ? t('g_downVs', { amount: formatPrice(-diff) })
+                    : t('g_upVs', { amount: formatPrice(diff ?? 0) })}
+              </span>
+            ) : null}
           </div>
           <div className="g-bars">
             {s.months.map((a, m) => (

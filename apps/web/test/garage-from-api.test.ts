@@ -152,6 +152,7 @@ const api: GarageDto = {
     },
   ],
   odometerTrendKmPerMonth: 500,
+  nextService: { dueKm: 45_000, dueDate: null, status: 'due' },
   cost12mPaise: 150_000,
 };
 
@@ -204,6 +205,19 @@ describe('vehicleFromApi', () => {
       subject: 'service',
     });
     expect(v.nextService).toEqual({ dueKm: 45_000, dueDate: null });
+  });
+
+  it('shows the next service from the answer even when it is not yet a reminder (simulation B1)', () => {
+    const fresh = vehicleFromApi(
+      { ...api, reminders: [], nextService: { dueKm: 15_450, dueDate: '2027-05-29', status: 'upcoming' } },
+      prefs,
+      'en',
+      NOW,
+    );
+    expect(fresh.nextService).toEqual({ dueKm: 15_450, dueDate: '2027-05-29' });
+    expect(
+      vehicleFromApi({ ...api, reminders: [], nextService: null }, prefs, 'en', NOW).nextService,
+    ).toBeNull();
   });
 
   it('names the part that capped the score and splits spend by what the bills say', () => {

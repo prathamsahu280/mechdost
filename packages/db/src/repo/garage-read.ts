@@ -9,6 +9,7 @@ import {
   garageReminders,
   healthScore,
   kmPerMonth,
+  nextServiceDue,
   paperStatus,
   partFreshness,
   partLifeLeft,
@@ -456,6 +457,13 @@ function assembleGarage(
   const lastServiceKm = lastFromHistory?.km ?? v.lastServiceKm;
   const trend = kmPerMonth(readings.map((r) => ({ km: r.km, readOn: r.readOn })));
   const servicing = servicingCompliance(serviceDates, { km: serviceKm, months: serviceMonths }, today);
+  const serviceInput =
+    lastServiceKm === null && lastServiceOn === null
+      ? null
+      : { lastServiceKm, lastServiceOn, serviceKm, serviceMonths, kmPerMonth: trend };
+  const nextService = serviceInput
+    ? nextServiceDue({ ...serviceInput, odometerKm: v.odometerKm, today })
+    : null;
 
   // Score
   const scoreKinds: readonly PaperKind[] = commercial
@@ -485,10 +493,7 @@ function assembleGarage(
       return { spec: e.spec, check: c ? pointOf(c) : null, severe };
     }),
     odometerKm: v.odometerKm,
-    service:
-      lastServiceKm === null && lastServiceOn === null
-        ? null
-        : { lastServiceKm, lastServiceOn, serviceKm, serviceMonths, kmPerMonth: trend },
+    service: serviceInput,
   });
   const stateByKey = new Map(states.map((s) => [s.reminderKey, s]));
   const reminders: ReminderDto[] = items.map((r) => {
@@ -521,6 +526,7 @@ function assembleGarage(
     history,
     reminders,
     odometerTrendKmPerMonth: trend,
+    nextService,
     cost12mPaise,
   };
 }

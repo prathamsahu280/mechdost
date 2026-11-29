@@ -379,8 +379,9 @@ function buildReminders(parts: PartHealthDto[], papers: PaperDto[], now: Date): 
   return out.sort((a, b) => (a.daysLeft ?? 999) - (b.daysLeft ?? 999));
 }
 
+/** Reminders start off until the owner picks a channel (approved demo; simulation B6). */
 export const DEFAULT_PREFS: ReminderPrefsDto = {
-  inApp: true,
+  inApp: false,
   push: false,
   email: false,
   leadDays: 'standard',

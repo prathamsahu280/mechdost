@@ -184,8 +184,8 @@ export function vehicleFromApi(
 ): GarageVehicleDto {
   const hi = locale === 'hi';
   const parts = g.parts.map((p) => part(p, hi));
-  const next = g.reminders.find((r) => r.key === 'service:next');
-  const dueKm = typeof next?.why.dueKm === 'number' ? next.why.dueKm : null;
+  // The answer's own next service, whatever its status (the reminder only exists once it is due: simulation B1).
+  const nextService = g.nextService && { dueKm: g.nextService.dueKm, dueDate: g.nextService.dueDate };
   return {
     id: g.vehicle.id,
     version: g.vehicle.version,
@@ -198,7 +198,7 @@ export function vehicleFromApi(
     colour: g.vehicle.colour,
     odometerKm: g.vehicle.odometerKm ?? 0,
     odometerUpdatedAt: g.vehicle.odometerAt,
-    nextService: next ? { dueKm, dueDate: next.dueDate } : null,
+    nextService,
     score: score(g.score, parts),
     parts,
     papers: g.papers.map(paper),

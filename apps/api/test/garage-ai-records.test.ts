@@ -123,6 +123,7 @@ const garage = (): GarageDto => ({
   ],
   reminders: [],
   odometerTrendKmPerMonth: null,
+  nextService: null,
   cost12mPaise: 0,
 });
 

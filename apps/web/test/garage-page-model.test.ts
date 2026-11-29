@@ -10,7 +10,10 @@ import {
   setupItems,
   shopCategory,
   shopHref,
+  spendDelta,
+  detailTabs,
   spends,
+  inSentence,
   typicalCostRupees,
   vehicleKind,
 } from '../src/lib/garage/page-model';
@@ -192,6 +195,21 @@ describe('spends', () => {
     expect(s.lastYearPaise).toBe(99_000);
     expect(s.labourPaise).toBe(60_000);
     expect(s.otherPaise).toBe(82_000);
+    expect(spendDelta(s)).toBe(83_000);
+  });
+
+  it('no spend last year: no "more than last year" line (simulation B8)', () => {
+    expect(spendDelta({ totalPaise: 160_050, lastYearPaise: 0 })).toBeNull();
+    expect(spendDelta({ totalPaise: 10_000, lastYearPaise: 30_000 })).toBe(-20_000);
+  });
+});
+
+describe('inSentence', () => {
+  it('lowers the first letter of an English paper name, keeps PUC and Hindi (simulation B10)', () => {
+    expect(inSentence('Third-party insurance', 'en')).toBe('third-party insurance');
+    expect(inSentence('PUC', 'en')).toBe('PUC');
+    expect(inSentence('Pollution check (PUC)', 'en')).toBe('pollution check (PUC)');
+    expect(inSentence('थर्ड पार्टी बीमा', 'hi')).toBe('थर्ड पार्टी बीमा');
   });
 });
 
@@ -261,5 +279,12 @@ describe('roadLaneTops (a lane starts below the tallest stop of the lane above)'
   });
   it('answers an empty road', () => {
     expect(roadLaneTops([], [])).toEqual({ tops: [70], height: 120 });
+  });
+});
+
+describe('detailTabs', () => {
+  it('hides the Ask tab (every AI tool and the AI consent) while AI is off (simulation B3)', () => {
+    expect(detailTabs(false)).toEqual(['parts', 'papers', 'reminders']);
+    expect(detailTabs(true)).toEqual(['parts', 'papers', 'reminders', 'ask']);
   });
 });

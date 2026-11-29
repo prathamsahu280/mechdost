@@ -4,7 +4,14 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
 import { formatPrice } from '@/lib/format';
-import { FINE_RUPEES, paperOfKind, shopCategory, shopHref, typicalCostRupees } from '@/lib/garage/page-model';
+import {
+  FINE_RUPEES,
+  paperOfKind,
+  shopCategory,
+  shopHref,
+  typicalCostRupees,
+  inSentence,
+} from '@/lib/garage/page-model';
 import type { GarageVehicleDto, PaperDto } from '@/lib/garage/types';
 import type { GarageActions } from '@/lib/garage/use-garage';
 import { todayIst } from '@/lib/garage/view';
@@ -378,7 +385,9 @@ export function PaperSheet({
       {fineKey ? (
         <p className="g-fine">
           <span aria-hidden="true">⚠</span>
-          <span>{t('g_fine', { paper, fine: formatPrice(FINE_RUPEES[fineKey] * 100) })}</span>
+          <span>
+            {t('g_fine', { paper: inSentence(paper, locale), fine: formatPrice(FINE_RUPEES[fineKey] * 100) })}
+          </span>
         </p>
       ) : null}
       {error ? (

@@ -323,6 +323,14 @@ export function spends(v: GarageVehicleDto, now: Date): Spends {
   };
 }
 
+/**
+ * This year's spend against last year's, or null when last year has nothing on record: "₹1,600 more than last year"
+ * after a first entry compared against nothing (simulation B8, 2026-11-29). Negative = less than last year.
+ */
+export function spendDelta(s: Pick<Spends, 'totalPaise' | 'lastYearPaise'>): number | null {
+  return s.lastYearPaise === 0 ? null : s.totalPaise - s.lastYearPaise;
+}
+
 /** The six set-up steps (the ring card): each is done or not. */
 export function setupItems(v: GarageVehicleDto, now: Date): { key: string; done: boolean }[] {
   const dated = (kinds: readonly PaperDto['kind'][]) =>
@@ -362,3 +370,23 @@ export const POPULAR: Record<GarageVehicleDto['type'], Record<string, readonly s
     Mahindra: ['Bolero', 'Scorpio', 'XUV700'],
   },
 };
+
+/**
+ * A paper's name inside an English sentence: "a valid third-party insurance", not "a valid Third-party insurance"
+ * (simulation B10). Only a capital followed by a lowercase letter is lowered, so "PUC" and Hindi stay as they are.
+ */
+export function inSentence(name: string, locale: string): string {
+  return locale === 'en' && /^[A-Z][a-z]/.test(name) ? name.charAt(0).toLowerCase() + name.slice(1) : name;
+}
+
+export const DETAIL_TABS = ['parts', 'papers', 'reminders', 'ask'] as const;
+export type DetailTab = (typeof DETAIL_TABS)[number];
+
+/**
+ * The detail tabs on show. "Ask" holds every AI tool and the AI consent (which names the AI provider and processing
+ * outside India); it shows only while AI is on, never as a row of "switched off" tools (simulation B3, 2026-11-29;
+ * decision: AI built but off).
+ */
+export function detailTabs(aiEnabled: boolean): DetailTab[] {
+  return DETAIL_TABS.filter((id) => aiEnabled || id !== 'ask');
+}

@@ -323,12 +323,17 @@ export function healthScore(input: HealthScoreInput): HealthScore {
   else if (checkedWeight < SCORE_PARTS_MIN_COVERAGE * totalWeight) parts.reason = 'not_enough_checked';
   else parts.value = round1(checked.reduce((s, p) => s + p.weight * (p.lifeLeft ?? 0), 0) / checkedWeight);
 
+  // Papers = the mean of every paper the vehicle should have (design spec: insurance, PUC, RC, road tax): one not
+  // added yet counts 0 once any paper is added (simulation B10: two good papers read 100 with RC and road tax
+  // missing); with none added Papers is left out. "Not needed" is never counted.
   const scored = input.papers.flatMap((s) => {
     const v = PAPER_SCORE[s];
     return v === undefined ? [] : [v];
   });
+  const counted = input.papers.filter((s) => s !== 'not_needed').length;
   const papers: ScoreComponent = {
-    value: scored.length > 0 ? round1(scored.reduce((a, b) => a + b, 0) / scored.length) : null,
+    value:
+      scored.length > 0 ? round1(scored.reduce((a, b) => a + b, 0) / Math.max(counted, scored.length)) : null,
     reason: scored.length > 0 ? null : 'no_papers',
     weight: SCORE_WEIGHTS.papers,
   };

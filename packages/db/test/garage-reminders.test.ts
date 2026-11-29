@@ -27,7 +27,8 @@ const addDays = (iso: string, days: number) =>
   new Date(Date.parse(`${iso}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 let n = 0;
 
-async function freshUser(language = 'en', withEmail = false): Promise<string> {
+/** A user who switched reminders on (in the app, push, email); `optIn: false` leaves the choice unmade (nothing is sent). */
+async function freshUser(language = 'en', withEmail = false, optIn = true): Promise<string> {
   n += 1;
   const [u] = await db
     .insert(s.users)
@@ -38,6 +39,8 @@ async function freshUser(language = 'en', withEmail = false): Promise<string> {
       ...(withEmail ? { email: `gr-${String(n)}@example.com`, emailVerifiedAt: new Date() } : {}),
     })
     .returning();
+  if (optIn)
+    await putReminderPrefs(t(), u!.id, { channels: ['in_app', 'push', 'email'], leadDaysOverride: null });
   return u!.id;
 }
 const vehicleOf = (userId: string) =>
@@ -79,6 +82,16 @@ afterAll(async () => {
 });
 
 describe('garage reminder sweep', () => {
+  it('sends nothing to an owner who never switched a channel on (simulation B6: off by default, as the screen says)', async () => {
+    const u = await freshUser('en', true, false);
+    const v = await vehicleOf(u);
+    await createPaper(t(), u, v.id, paper('puc', 3), TODAY);
+    await resetDay();
+    await sweep();
+    const notes = await db.select().from(s.notifications).where(eq(s.notifications.userId, u));
+    expect(notes).toHaveLength(0);
+  });
+
   it('sends a due paper once, in the owner language, and never again for the same step', async () => {
     const u = await freshUser('hi');
     const v = await vehicleOf(u);
