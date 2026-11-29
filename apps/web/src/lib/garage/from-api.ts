@@ -23,7 +23,7 @@ import { daysUntil } from './view';
 
 /**
  * The server answer (shared Zod shapes, `@mechdost/shared/garage`) as the shape the screens read. Pure: the clock is
- * passed in. What the server does not send is left empty, never invented (no measurement limit, no flag state).
+ * passed in. What the server does not send is left empty, never invented (no flag state).
  */
 const DAY_MS = 86_400_000;
 
@@ -51,7 +51,8 @@ function part(p: ApiPart, hi: boolean): PartHealthDto {
     safetyCritical: p.safetyCritical,
     status: p.status,
     lifeLeftPct: p.lifeLeftPct,
-    measurement: p.measurement && unit ? { value: p.measurement.value, unit, limit: null } : null,
+    measurement:
+      p.measurement && unit ? { value: p.measurement.value, unit, limit: p.measurement.limit } : null,
     replaceBy: p.replaceBy,
     lastCheckedAt: p.lastCheckedAt,
     source: p.source,
@@ -90,6 +91,7 @@ function log(l: ApiLog, hi: boolean): ServiceLogDto {
     workshopName: l.workshop,
     source: mechdost ? 'mechdost' : 'owner',
     code: l.requestCode,
+    version: l.version,
     totalPaise: l.totalPaise,
     labourPaise: l.labourPaise,
     partsPaise: l.partsPaise,
@@ -195,7 +197,7 @@ export function vehicleFromApi(
     registration: g.vehicle.registrationLast4 === null ? '' : `•••• ${g.vehicle.registrationLast4}`,
     colour: g.vehicle.colour,
     odometerKm: g.vehicle.odometerKm ?? 0,
-    odometerUpdatedAt: null,
+    odometerUpdatedAt: g.vehicle.odometerAt,
     nextService: next ? { dueKm, dueDate: next.dueDate } : null,
     score: score(g.score, parts),
     parts,

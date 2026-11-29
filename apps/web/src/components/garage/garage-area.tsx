@@ -29,7 +29,64 @@ const path = () => window.location.pathname;
 /** Reserved height while the garage loads, so nothing jumps when it arrives (no layout shift). */
 const Loading = () => <div className="skeleton h-[28rem] rounded-card" aria-hidden="true" />;
 
-function AskPanel({ aiEnabled }: { aiEnabled: boolean }) {
+/**
+ * The separate "use AI on my vehicle records" consent (DPDP purpose `garage_ai`): off until the owner switches it
+ * on, withdrawable at once. A native checkbox with the switch role, its notice text linked as the description, and a
+ * polite status line that says what the choice is now.
+ */
+function AiConsent({ granted, actions }: { granted: boolean; actions: GarageActions }) {
+  const t = useTranslations('garage');
+  const ai = useTranslations('garageAi');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(false);
+
+  async function change(next: boolean) {
+    setBusy(true);
+    setError(false);
+    const ok = await actions.aiConsent(next);
+    setBusy(false);
+    if (ok) track('click', { id: next ? 'garage_ai_consent_on' : 'garage_ai_consent_off', path: path() });
+    else setError(true);
+  }
+
+  return (
+    <div className="mt-4 border-t border-line pt-4">
+      <p id="garage-ai-consent-body" className="text-sm text-muted">
+        {ai('consentBody')}
+      </p>
+      <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-3 text-sm font-bold text-ink">
+        <input
+          type="checkbox"
+          role="switch"
+          checked={granted}
+          disabled={busy}
+          aria-describedby="garage-ai-consent-body"
+          onChange={(e) => void change(e.currentTarget.checked)}
+          className="size-5 accent-accent-button"
+        />
+        {granted ? ai('consentWithdraw') : ai('consentCheckbox')}
+      </label>
+      <p role="status" className="mt-1 text-sm text-muted">
+        {error ? '' : granted ? t('aiConsentOn') : t('aiConsentOff')}
+      </p>
+      {error ? (
+        <p role="alert" className="text-sm font-bold text-error">
+          {t('aiConsentError')}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function AskPanel({
+  aiEnabled,
+  aiConsent,
+  actions,
+}: {
+  aiEnabled: boolean;
+  aiConsent: boolean;
+  actions: GarageActions;
+}) {
   const t = useTranslations('garage');
   return (
     <section aria-labelledby="garage-ask-title" className={card}>
@@ -40,6 +97,7 @@ function AskPanel({ aiEnabled }: { aiEnabled: boolean }) {
         {t('comingSoon')}
       </p>
       <p className="mt-3 text-sm text-muted">{aiEnabled ? t('askReady') : t('askBody')}</p>
+      <AiConsent granted={aiConsent} actions={actions} />
     </section>
   );
 }
@@ -230,6 +288,7 @@ export function GarageArea({ manage, askEnabled }: { manage: ReactNode; askEnabl
           onSelect={setSelectedId}
           actions={actions}
           askEnabled={askEnabled ?? load.garage.aiEnabled}
+          aiConsent={load.garage.aiConsent}
         />
       );
   }
@@ -266,6 +325,7 @@ function Garage({
   onSelect,
   actions,
   askEnabled,
+  aiConsent,
 }: {
   vehicles: GarageVehicleDto[];
   vehicle: GarageVehicleDto;
@@ -274,6 +334,7 @@ function Garage({
   onSelect: (id: string) => void;
   actions: GarageActions;
   askEnabled: boolean;
+  aiConsent: boolean;
 }) {
   const t = useTranslations('garage');
   return (
@@ -295,7 +356,9 @@ function Garage({
             {tab === 'papers' ? <GaragePapers vehicle={vehicle} actions={actions} /> : null}
             {tab === 'history' ? <GarageHistory vehicle={vehicle} actions={actions} /> : null}
             {tab === 'reminders' ? <GarageReminders vehicle={vehicle} actions={actions} /> : null}
-            {tab === 'ask' ? <AskPanel aiEnabled={askEnabled} /> : null}
+            {tab === 'ask' ? (
+              <AskPanel aiEnabled={askEnabled} aiConsent={aiConsent} actions={actions} />
+            ) : null}
           </Suspense>
         </div>
         <p className="text-xs text-muted">{t('footerNote')}</p>

@@ -39,6 +39,7 @@ const PARTNER = ['shops', 'shop_users', 'shop_inventory', 'order_assignments', '
 const NONE = [
   'vehicle_odometer_reviews',
   'garage_parts',
+  'garage_part_overrides',
   'garage_paper_rules',
   'garage_reminder_prefs',
   'garage_reminder_sends',

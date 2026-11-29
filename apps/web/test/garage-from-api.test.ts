@@ -23,6 +23,7 @@ const api: GarageDto = {
     bodyStyle: 'scooter',
     segment: '2w_scooter',
     odometerKm: null,
+    odometerAt: '2026-11-25T08:00:00.000Z',
     isPrimary: true,
     version: 3,
   },
@@ -48,7 +49,7 @@ const api: GarageDto = {
       status: 'due',
       freshness: 'checked',
       lifeLeftPct: 8,
-      measurement: { value: 1.8, unit: 'mm' },
+      measurement: { value: 1.8, unit: 'mm', limit: 1.6 },
       bucket: null,
       replaceBy: { km: 45_000, date: null },
       lastCheckedAt: '2026-11-20T10:00:00.000Z',
@@ -106,6 +107,7 @@ const api: GarageDto = {
       workshop: 'Raipur Auto',
       source: 'workshop',
       requestCode: 'SR-RPR-2026-ABCDEF',
+      version: null,
     },
     {
       id: `log:${ID(6)}`,
@@ -120,6 +122,7 @@ const api: GarageDto = {
       workshop: null,
       source: 'owner',
       requestCode: null,
+      version: 4,
     },
   ],
   reminders: [
@@ -169,12 +172,12 @@ describe('vehicleFromApi', () => {
     expect(hi.services[0]?.note).toBe('पूरी सर्विस');
   });
 
-  it('shows paper facts as text and a measurement without an invented limit', () => {
+  it('shows paper facts as text and a measurement with the replace-at limit the server sent', () => {
     expect(v.papers[0]?.facts).toEqual([
       { code: 'insured_value', value: '₹4,85,000' },
       { code: 'ncb_pct', value: '35%' },
     ]);
-    expect(v.parts[0]?.measurement).toEqual({ value: 1.8, unit: 'mm', limit: null });
+    expect(v.parts[0]?.measurement).toEqual({ value: 1.8, unit: 'mm', limit: 1.6 });
     expect(v.parts[1]?.measurement).toBeNull();
   });
 
@@ -207,6 +210,12 @@ describe('vehicleFromApi', () => {
     expect(v.score.cap).toEqual({ limit: 60, partCode: 'brake_pads' });
     expect(v.score.papers.reason).toBe('no_papers');
     expect(v.cost).toEqual({ labourPaise: 100_000, partsPaise: 50_000, insurancePaise: 0, km12m: 6_000 });
+  });
+
+  it('carries the odometer time and the entry version a delete needs', () => {
+    expect(v.odometerUpdatedAt).toBe('2026-11-25T08:00:00.000Z');
+    expect(v.services[0]?.version).toBeNull();
+    expect(v.services[1]).toMatchObject({ id: `log:${ID(6)}`, version: 4 });
   });
 
   it('never makes up a year', () => {

@@ -24,6 +24,10 @@ export interface GarageActions {
   odometer: (vehicleId: string, km: number) => Promise<boolean>;
   paper: (vehicleId: string, input: PaperInput) => Promise<boolean>;
   log: (vehicleId: string, input: ServiceLogInput) => Promise<boolean>;
+  /** Remove an entry the owner logged (the entry's id and version); MechDost jobs are never removable. */
+  removeLog: (vehicleId: string, entry: ServiceLogDto) => Promise<boolean>;
+  /** Give or withdraw the "use AI on my vehicle records" consent. */
+  aiConsent: (granted: boolean) => Promise<boolean>;
   reminder: (vehicleId: string, reminderId: string, action: 'done' | 'snooze') => Promise<boolean>;
   prefs: (vehicleId: string, prefs: ReminderPrefsDto) => Promise<boolean>;
   /** Flag the workshop check (its id) the card shows. */
@@ -42,6 +46,7 @@ function useDemoGarage(): { load: GarageLoad; actions: GarageActions; reload: ()
   const hi = useLocale() === 'hi';
   const now = useRef(new Date());
   const [edits, setEdits] = useState<Record<string, Edit[]>>({});
+  const [consent, setConsent] = useState(false);
   const copies = useRef(new Map<string, string>());
 
   const vehicles = useMemo(
@@ -99,10 +104,20 @@ function useDemoGarage(): { load: GarageLoad; actions: GarageActions; reload: ()
             partsPaise: input.partsPaise,
             items: input.items,
             note: input.note || null,
+            version: 1,
           };
           const services = [entry, ...v.services];
           return { ...v, services, score: demoScore(v.parts, v.papers, services, now.current) };
         }),
+      removeLog: (id, entry) =>
+        push(id, (v) => {
+          const services = v.services.filter((s) => s.id !== entry.id);
+          return { ...v, services, score: demoScore(v.parts, v.papers, services, now.current) };
+        }),
+      aiConsent: (granted) => {
+        setConsent(granted);
+        return Promise.resolve(true);
+      },
       reminder: (id, reminderId, action) =>
         push(id, (v) => ({
           ...v,
@@ -128,7 +143,7 @@ function useDemoGarage(): { load: GarageLoad; actions: GarageActions; reload: ()
   );
 
   const load: GarageLoad = session
-    ? { state: 'ready', garage: { vehicles, aiEnabled: false } }
+    ? { state: 'ready', garage: { vehicles, aiEnabled: false, aiConsent: consent } }
     : { state: 'loading' };
   return { load, actions, reload: () => undefined };
 }
@@ -164,6 +179,11 @@ function useApiGarage(): { load: GarageLoad; actions: GarageActions; reload: () 
         return saved.ok;
       },
       log: (id, input) => done(api.postServiceLog(locale, id, input)),
+      removeLog: (id, entry) =>
+        entry.version === null
+          ? Promise.resolve(false)
+          : done(api.deleteServiceLog(locale, id, entry.id, entry.version)),
+      aiConsent: (granted) => done(api.putAiConsent(locale, granted)),
       reminder: (id, key, action) => done(api.postReminderAction(locale, id, key, action, SNOOZE_DAYS)),
       prefs: (_id, prefs) => done(api.saveReminderPrefs(locale, prefs)),
       flag: (id, checkId, reason, note) => done(api.postFlag(locale, id, checkId, reason, note)),

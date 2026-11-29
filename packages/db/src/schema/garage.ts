@@ -94,6 +94,60 @@ export const garageParts = pgTable(
   ],
 );
 
+/**
+ * A maker's own service interval for one model (and optionally a range of model years): it replaces the segment
+ * default of `garage_parts` for that part when the vehicle matches (`make_key` / `model_key` are `overrideKey` of the
+ * spelling, so "Royal Enfield" and "royal-enfield" meet). A null interval keeps the catalogue's value. Seeded from
+ * `seed/garage-part-overrides.json`; the admin editor comes later (spec 08), until then rows change by seed only.
+ */
+export const garagePartOverrides = pgTable(
+  'garage_part_overrides',
+  {
+    id: id(),
+    make: text().notNull(),
+    model: text().notNull(),
+    makeKey: text().notNull(),
+    modelKey: text().notNull(),
+    yearFrom: smallint(),
+    yearTo: smallint(),
+    code: text().notNull(),
+    kmInterval: integer(),
+    monthInterval: smallint(),
+    confidence: text().notNull().default('md_default'),
+    /** Where the numbers came from (admin-only note). */
+    sourceNote: text(),
+    active: boolean().notNull().default(true),
+    version: version(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+    updatedBy: uuid().references(() => users.id, { onDelete: 'set null' }),
+  },
+  (t) => [
+    check('garage_part_overrides_confidence_valid', sql`${t.confidence} in (${inList(PART_CONFIDENCE)})`),
+    check('garage_part_overrides_code_shape', sql`${t.code} ~ '^[a-z0-9_]{2,40}$'`),
+    check('garage_part_overrides_keys', sql`${t.makeKey} ~ '^[a-z0-9]+$' and ${t.modelKey} ~ '^[a-z0-9]+$'`),
+    check('garage_part_overrides_km_pos', sql`${t.kmInterval} is null or ${t.kmInterval} > 0`),
+    check('garage_part_overrides_months_pos', sql`${t.monthInterval} is null or ${t.monthInterval} > 0`),
+    check(
+      'garage_part_overrides_has_interval',
+      sql`${t.kmInterval} is not null or ${t.monthInterval} is not null`,
+    ),
+    check(
+      'garage_part_overrides_years',
+      sql`(${t.yearFrom} is null or ${t.yearFrom} between 1950 and 2100) and (${t.yearTo} is null or ${t.yearTo} between 1950 and 2100) and (${t.yearFrom} is null or ${t.yearTo} is null or ${t.yearFrom} <= ${t.yearTo})`,
+    ),
+    // One row per model, year range and part; read by (make, model) on every garage page.
+    uniqueIndex('garage_part_overrides_uq').on(
+      t.makeKey,
+      t.modelKey,
+      sql`coalesce(${t.yearFrom}, 0)`,
+      sql`coalesce(${t.yearTo}, 9999)`,
+      t.code,
+    ),
+    index().on(t.updatedBy),
+  ],
+);
+
 /** Lead days (largest first) before a paper's valid-until date, per kind; staff edit them. */
 export const garagePaperRules = pgTable(
   'garage_paper_rules',

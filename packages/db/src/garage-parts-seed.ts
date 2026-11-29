@@ -12,11 +12,12 @@ import {
   GARAGE_SEGMENTS,
   MEASURE_UNITS,
   PART_CONFIDENCE,
+  overrideKey,
   type GarageSegment,
   type MeasureUnit,
   type PartConfidence,
 } from '@mechdost/shared/garage';
-import { garageParts } from './schema';
+import { garagePartOverrides, garageParts } from './schema';
 import type { Tx } from './repo/orders';
 
 export interface GaragePartSeedRow {
@@ -123,4 +124,71 @@ export async function seedGarageParts(
     }
   }
   return { rows: values.length, added: added.length, updated };
+}
+
+// ── Per-model interval overrides (`seed/garage-part-overrides.json`) ──────────────────────────────────────────────
+
+export interface GaragePartOverrideSeedRow {
+  make: string;
+  model: string;
+  year_from?: number | null;
+  year_to?: number | null;
+  code: string;
+  km: number | null;
+  months: number | null;
+  confidence: PartConfidence;
+  src: string;
+}
+
+export function loadGaragePartOverridesSeed(): GaragePartOverrideSeedRow[] {
+  const path = fileURLToPath(new URL('../seed/garage-part-overrides.json', import.meta.url));
+  return JSON.parse(readFileSync(path, 'utf8')) as GaragePartOverrideSeedRow[];
+}
+
+/** One insert row per override; throws on an unknown part code or confidence, or an empty interval (a typo in the file). */
+export function expandGarageOverrides(
+  rows: readonly GaragePartOverrideSeedRow[],
+  knownCodes: ReadonlySet<string>,
+): (typeof garagePartOverrides.$inferInsert)[] {
+  const seen = new Set<string>();
+  return rows.map((r) => {
+    if (!knownCodes.has(r.code)) throw new Error(`Override for an unknown part ${r.code}`);
+    if (!(PART_CONFIDENCE as readonly string[]).includes(r.confidence))
+      throw new Error(`Unknown confidence ${r.confidence} (${r.code})`);
+    if (r.km === null && r.months === null) throw new Error(`Override without an interval (${r.code})`);
+    const makeKey = overrideKey(r.make);
+    const modelKey = overrideKey(r.model);
+    const key = `${makeKey}/${modelKey}/${String(r.year_from ?? '')}/${String(r.year_to ?? '')}/${r.code}`;
+    if (seen.has(key)) throw new Error(`Duplicate override ${key}`);
+    seen.add(key);
+    return {
+      make: r.make,
+      model: r.model,
+      makeKey,
+      modelKey,
+      yearFrom: r.year_from ?? null,
+      yearTo: r.year_to ?? null,
+      code: r.code,
+      kmInterval: r.km,
+      monthInterval: r.months,
+      confidence: r.confidence,
+      sourceNote: r.src,
+    };
+  });
+}
+
+/** Add-only: a row that exists (an admin may have edited it) is never changed. */
+export async function seedGarageOverrides(
+  db: Tx,
+  rows: readonly GaragePartOverrideSeedRow[],
+  knownCodes: ReadonlySet<string>,
+): Promise<{ rows: number; added: number }> {
+  const values = expandGarageOverrides(rows, knownCodes);
+  if (values.length === 0) return { rows: 0, added: 0 };
+  const added = await db
+    .insert(garagePartOverrides)
+    .values(values)
+    .onConflictDoNothing()
+    .returning({ id: garagePartOverrides.id });
+  return { rows: values.length, added: added.length };
 }

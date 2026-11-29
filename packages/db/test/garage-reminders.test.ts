@@ -27,11 +27,16 @@ const addDays = (iso: string, days: number) =>
   new Date(Date.parse(`${iso}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 let n = 0;
 
-async function freshUser(language = 'en'): Promise<string> {
+async function freshUser(language = 'en', withEmail = false): Promise<string> {
   n += 1;
   const [u] = await db
     .insert(s.users)
-    .values({ firebaseUid: `gr-${String(n)}`, phone: `+9198777000${String(n).padStart(2, '0')}`, language })
+    .values({
+      firebaseUid: `gr-${String(n)}`,
+      phone: `+9198777000${String(n).padStart(2, '0')}`,
+      language,
+      ...(withEmail ? { email: `gr-${String(n)}@example.com`, emailVerifiedAt: new Date() } : {}),
+    })
     .returning();
   return u!.id;
 }
@@ -119,7 +124,7 @@ describe('garage reminder sweep', () => {
     const u = await freshUser();
     const v = await vehicleOf(u);
     await createPaper(t(), u, v.id, paper('puc', 3), TODAY);
-    await putReminderPrefs(t(), u, { channels: ['email'], leadDaysOverride: null });
+    await putReminderPrefs(t(), u, { channels: ['whatsapp'], leadDaysOverride: null });
     await resetDay();
     expect((await sweep()).noChannel).toBeGreaterThan(0);
     expect(await noticesOf(u)).toHaveLength(0);
@@ -131,6 +136,97 @@ describe('garage reminder sweep', () => {
     await actOnReminder(t(), u, v.id, 'paper:puc', { type: 'done' }, TODAY);
     await resetDay();
     expect((await sweep()).sent).toBe(0);
+  });
+
+  describe('email', () => {
+    const emailsOf = (userId: string) =>
+      db
+        .select()
+        .from(s.notificationOutbox)
+        .where(
+          and(eq(s.notificationOutbox.recipientUserId, userId), eq(s.notificationOutbox.channel, 'email')),
+        );
+
+    it('queues one email per step in the owner language, with the same words as the bell, and never twice', async () => {
+      const u = await freshUser('hi', true);
+      const v = await vehicleOf(u);
+      await createPaper(t(), u, v.id, paper('insurance_tp', 5), TODAY);
+      await resetDay();
+      expect((await sweep()).sent).toBe(1);
+      const rows = await emailsOf(u);
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({ templateKey: 'garage_paper_due', locale: 'hi' });
+      expect(rows[0]?.recipient).toContain('@');
+      expect(rows[0]?.payload).toMatchObject({ vehicle: 'Hero Splendor', vehicleId: v.id });
+      expect(String((rows[0]?.payload as Record<string, unknown>).item)).toMatch(/[ऀ-ॿ]/);
+      await resetDay();
+      await sweep();
+      expect(await emailsOf(u)).toHaveLength(1);
+    });
+
+    it('sends no email to an owner who has not opted in to email', async () => {
+      const u = await freshUser('en', true);
+      const v = await vehicleOf(u);
+      await createPaper(t(), u, v.id, paper('puc', 4), TODAY);
+      await putReminderPrefs(t(), u, { channels: ['in_app', 'push'], leadDaysOverride: null });
+      await resetDay();
+      expect((await sweep()).sent).toBe(1);
+      expect(await noticesOf(u)).toHaveLength(1);
+      expect(await emailsOf(u)).toHaveLength(0);
+    });
+
+    it('honours an email-only choice: no bell row, one email', async () => {
+      const u = await freshUser('en', true);
+      const v = await vehicleOf(u);
+      await createPaper(t(), u, v.id, paper('puc', 4), TODAY);
+      await putReminderPrefs(t(), u, { channels: ['email'], leadDaysOverride: null });
+      await resetDay();
+      await sweep();
+      expect(await noticesOf(u)).toHaveLength(0);
+      expect(await emailsOf(u)).toHaveLength(1);
+    });
+
+    it('sends nothing by email when the account has no address or an unverified one', async () => {
+      const a = await freshUser('en', false);
+      const va = await vehicleOf(a);
+      await createPaper(t(), a, va.id, paper('puc', 4), TODAY);
+      await resetDay();
+      await sweep();
+      expect(await noticesOf(a)).toHaveLength(1);
+      expect(await emailsOf(a)).toHaveLength(0);
+    });
+
+    it('counts an email inside the weekly cap: a second reminder in the week sends neither', async () => {
+      const u = await freshUser('en', true);
+      const v = await vehicleOf(u);
+      await createPaper(t(), u, v.id, paper('insurance_tp', 20), TODAY);
+      await createPaper(t(), u, v.id, paper('puc', 10), TODAY);
+      await resetDay();
+      await sweep();
+      expect(await emailsOf(u)).toHaveLength(1);
+      await resetDay();
+      await sweep();
+      expect(await emailsOf(u)).toHaveLength(1);
+    });
+
+    it('stays silent when staff have switched the email template off', async () => {
+      await db.insert(s.notificationTemplates).values({
+        key: 'garage_paper_due',
+        channel: 'email',
+        locale: 'en',
+        subject: '',
+        body: '',
+        enabled: false,
+      });
+      const u = await freshUser('en', true);
+      const v = await vehicleOf(u);
+      await createPaper(t(), u, v.id, paper('puc', 4), TODAY);
+      await resetDay();
+      await sweep();
+      expect(await noticesOf(u)).toHaveLength(1);
+      expect(await emailsOf(u)).toHaveLength(0);
+      await db.delete(s.notificationTemplates).where(eq(s.notificationTemplates.key, 'garage_paper_due'));
+    });
   });
 
   it('does nothing before the morning hour', async () => {

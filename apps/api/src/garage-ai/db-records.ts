@@ -1,4 +1,4 @@
-import { getGarage, NotFoundError, type Tx } from '@mechdost/db/repo';
+import { getGarage, hasGarageAiConsent, NotFoundError, type Tx } from '@mechdost/db/repo';
 import type { GarageDto } from '@mechdost/shared/garage';
 import { istDateString } from '@mechdost/shared/time';
 import { maskNumbers } from './mask';
@@ -93,6 +93,7 @@ export function createGarageRecords(db: Tx): GarageRecords {
       const v = g.vehicle;
       return { id: v.id, type: v.type, fuel: v.fuel, make: v.make, model: v.model, year: v.year };
     },
+    hasAiConsent: (userId) => hasGarageAiConsent(db, userId),
     async recordsFor(userId, vehicleId) {
       const g = await read(userId, vehicleId);
       return g ? recordsOf(g) : [];

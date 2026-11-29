@@ -19,7 +19,80 @@ import {
   useFocusFirst,
 } from './garage-ui';
 
-function Entry({ entry }: { entry: ServiceLogDto }) {
+/** "Remove" on an entry the owner logged: one inline question (Remove / Keep), never a dialog. */
+function RemoveEntry({
+  entry,
+  vehicleId,
+  actions,
+}: {
+  entry: ServiceLogDto;
+  vehicleId: string;
+  actions: GarageActions;
+}) {
+  const t = useTranslations('garage');
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(false);
+
+  async function remove() {
+    setBusy(true);
+    setError(false);
+    const ok = await actions.removeLog(vehicleId, entry);
+    setBusy(false);
+    if (ok) {
+      track('click', { id: 'garage_service_removed', path: window.location.pathname });
+      // The entry is gone from the list: focus goes to the button above it, not to the top of the page.
+      focusOpener('garage-log');
+    } else setError(true);
+  }
+
+  if (!asking)
+    return (
+      <button
+        type="button"
+        onClick={() => {
+          setAsking(true);
+        }}
+        className="press inline-flex min-h-11 items-center rounded-button px-3 text-sm font-bold text-muted underline hover:text-ink"
+      >
+        {t('logDelete')}
+      </button>
+    );
+  return (
+    <div role="group" aria-label={t('logDeleteAsk')} className="flex flex-wrap items-center gap-2">
+      <p className="text-sm font-bold text-ink">{t('logDeleteAsk')}</p>
+      <button type="button" disabled={busy} onClick={() => void remove()} className={primary}>
+        {t('logDeleteConfirm')}
+      </button>
+      <button
+        type="button"
+        autoFocus
+        onClick={() => {
+          setAsking(false);
+          setError(false);
+        }}
+        className={quiet}
+      >
+        {t('logDeleteKeep')}
+      </button>
+      {error ? (
+        <p role="alert" className="w-full text-sm font-bold text-error">
+          {t('logDeleteError')}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function Entry({
+  entry,
+  vehicleId,
+  actions,
+}: {
+  entry: ServiceLogDto;
+  vehicleId: string;
+  actions: GarageActions;
+}) {
   const t = useTranslations('garage');
   const fmt = useNumber();
   const dateLabel = useDateLabel();
@@ -49,9 +122,14 @@ function Entry({ entry }: { entry: ServiceLogDto }) {
         </p>
       ) : null}
       {entry.note ? <p className="mt-1 text-sm text-ink">{entry.note}</p> : null}
-      <p className="mt-3 border-t border-line pt-3 text-xs font-bold text-muted">
-        {verified ? t('badge_mechdost', { code: entry.code ?? '' }) : t('sourceOwner')}
-      </p>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
+        <p className="text-xs font-bold text-muted">
+          {verified ? t('badge_mechdost', { code: entry.code ?? '' }) : t('sourceOwner')}
+        </p>
+        {!verified && entry.version !== null ? (
+          <RemoveEntry entry={entry} vehicleId={vehicleId} actions={actions} />
+        ) : null}
+      </div>
     </li>
   );
 }
@@ -259,7 +337,7 @@ export function GarageHistory({ vehicle, actions }: { vehicle: GarageVehicleDto;
       ) : (
         <ol className="space-y-3">
           {entries.map((e) => (
-            <Entry key={e.id} entry={e} />
+            <Entry key={e.id} entry={e} vehicleId={vehicle.id} actions={actions} />
           ))}
         </ol>
       )}

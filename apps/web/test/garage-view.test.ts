@@ -205,6 +205,7 @@ describe('timeline', () => {
       partsPaise: null,
       items: [],
       note: null,
+      version: source === 'owner' ? 1 : null,
     });
     const t = timeline([log('a', '2026-01-01', 'owner'), log('b', '2026-06-01', 'mechdost')]);
     expect(t.map((e) => e.id)).toEqual(['b', 'a']);

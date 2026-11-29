@@ -1,5 +1,6 @@
 import {
   GarageDto as GarageAnswer,
+  GarageAiConsentDto as AiConsentAnswer,
   GarageListDto,
   ReminderPrefsDto as PrefsAnswer,
   type ReminderChannel,
@@ -36,12 +37,14 @@ const base = (vehicleId: string) => `/me/garage/${vehicleId}`;
 
 /** The list, then each vehicle's garage and the reminder choices, as the screens' view model. */
 export async function fetchGarage(locale: string): Promise<ApiResult<GarageDto>> {
-  const [list, prefs] = await Promise.all([
+  const [list, prefs, consent] = await Promise.all([
     authed(locale, '/me/garage', GarageListDto),
     authed(locale, '/me/garage/reminder-prefs', PrefsAnswer),
+    authed(locale, '/me/garage/ai-consent', AiConsentAnswer),
   ]);
   if (!list.ok) return list;
   if (!prefs.ok) return prefs;
+  if (!consent.ok) return consent;
   const each = await Promise.all(
     list.data.vehicles.map((v) => authed(locale, base(v.vehicle.id), GarageAnswer)),
   );
@@ -51,7 +54,7 @@ export async function fetchGarage(locale: string): Promise<ApiResult<GarageDto>>
     if (!res.ok) return res;
     vehicles.push(vehicleFromApi(res.data, prefs.data, locale, now));
   }
-  return { ok: true, data: { vehicles, aiEnabled: false } };
+  return { ok: true, data: { vehicles, aiEnabled: false, aiConsent: consent.data.granted } };
 }
 
 export function postOdometer(locale: string, vehicleId: string, km: number) {
@@ -159,6 +162,19 @@ export function postServiceLog(locale: string, vehicleId: string, input: Service
       workshopName: input.workshopName === '' ? null : input.workshopName,
     },
   });
+}
+
+/** Remove an entry the owner logged (never a MechDost job); `version` is the one the entry was read with. */
+export function deleteServiceLog(locale: string, vehicleId: string, entryId: string, version: number) {
+  const logId = entryId.startsWith('log:') ? entryId.slice(4) : entryId;
+  return authed(locale, `${base(vehicleId)}/service-logs/${logId}?version=${String(version)}`, anyBody, {
+    method: 'DELETE',
+  });
+}
+
+/** Give or withdraw the separate AI consent (append-only on the server). */
+export function putAiConsent(locale: string, granted: boolean) {
+  return authed(locale, '/me/garage/ai-consent', AiConsentAnswer, { method: 'PUT', body: { granted } });
 }
 
 export function postReminderAction(

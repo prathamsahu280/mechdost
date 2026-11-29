@@ -133,6 +133,13 @@ export const SERVICE_REMINDER_KM = 500;
 export const SERVICE_REMINDER_DAYS = 14;
 export const SERVICE_ON_TIME_KM = 500;
 export const SERVICE_ON_TIME_DAYS = 30;
+/**
+ * DPDP consent purpose for "use AI on my vehicle records" (decision 2026-11-29): its own purpose in the append-only
+ * `consents` log, apart from Account -> Privacy's three. `GARAGE_AI_NOTICE_VERSION` changes when the notice text
+ * (`garageAi.consentBody`) changes, so an old grant can be told from a grant of the current text.
+ */
+export const GARAGE_AI_CONSENT_PURPOSE = 'garage_ai';
+export const GARAGE_AI_NOTICE_VERSION = '2026-11-29';
 /** Message cap: one reminder message per vehicle per week, except on the expiry day. */
 export const REMINDER_WEEKLY_CAP = 1;
 export const SNOOZE_DAYS_MAX = 60;

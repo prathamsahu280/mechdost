@@ -461,7 +461,7 @@ export interface ServerEventProps
   copurchase_computed: { pairs: number };
   /** Privacy (DPDP, 2026-11-15): a consent switched in Account -> Privacy (marketing has its own event above). */
   consent_changed: {
-    purpose: 'marketing' | 'analytics' | 'personalisation';
+    purpose: 'marketing' | 'analytics' | 'personalisation' | 'garage_ai';
     granted: boolean;
     noticeVersion: string;
   };

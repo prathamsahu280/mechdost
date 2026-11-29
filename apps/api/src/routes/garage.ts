@@ -13,11 +13,13 @@ import {
   deleteServiceLog,
   findPaperMediaForServing,
   getGarage,
+  getGarageAiConsent,
   getReminderPrefs,
   listGarage,
   paperForUpload,
   paperPhotoMedia,
   putReminderPrefs,
+  setGarageAiConsent,
   recordInspection,
   savePaperPhoto,
   updatePaper,
@@ -32,6 +34,8 @@ import {
   PaperInput,
   PaperPatch,
   PartCheckInput,
+  GarageAiConsentDto,
+  GarageAiConsentInput,
   ReminderPrefsDto,
   ReminderPrefsInput,
   ReminderSnoozeInput,
@@ -122,6 +126,23 @@ const prefsGet = createRoute({
   summary: 'Which channels you want garage reminders on, and your own lead days',
   security,
   responses: { 200: json(ReminderPrefsDto, 'Preferences'), ...problems },
+});
+const aiConsentGet = createRoute({
+  method: 'get',
+  path: '/me/garage/ai-consent',
+  tags,
+  summary: 'Your "use AI on my vehicle records" choice (off until you switch it on)',
+  security,
+  responses: { 200: json(GarageAiConsentDto, 'Choice'), ...problems },
+});
+const aiConsentPut = createRoute({
+  method: 'put',
+  path: '/me/garage/ai-consent',
+  tags,
+  summary: 'Give or withdraw the AI consent (effective at once; every change is kept as a dated record)',
+  security,
+  request: body(GarageAiConsentInput),
+  responses: { 200: json(GarageAiConsentDto, 'Saved'), ...problems },
 });
 const prefsPut = createRoute({
   method: 'put',
@@ -378,6 +399,10 @@ export function garageRoutes(deps: AppDeps, cache: SessionCache) {
 
   return app
     .openapi(listRoute, async (c) => c.json({ vehicles: await listGarage(deps.db, user(c), today()) }, 200))
+    .openapi(aiConsentGet, async (c) => c.json(await getGarageAiConsent(deps.db, user(c)), 200))
+    .openapi(aiConsentPut, async (c) =>
+      c.json(await setGarageAiConsent(deps.db, user(c), c.req.valid('json').granted), 200),
+    )
     .openapi(prefsGet, async (c) => c.json(await getReminderPrefs(deps.db, user(c)), 200))
     .openapi(prefsPut, async (c) =>
       c.json(await putReminderPrefs(deps.db, user(c), c.req.valid('json')), 200),

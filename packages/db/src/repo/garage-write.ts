@@ -730,7 +730,7 @@ async function insertCheck(
 }
 
 async function catalogueMap(tx: Tx, vehicle: GarageVehicleRow): Promise<Map<string, CatalogueEntry>> {
-  const rows = await loadCatalogue(tx, segmentOfVehicle(vehicle));
+  const rows = await loadCatalogue(tx, segmentOfVehicle(vehicle), vehicle);
   return new Map(rows.map((r) => [r.spec.code, r]));
 }
 
@@ -951,6 +951,7 @@ export async function deleteServiceLog(
       throw new ConflictError('This entry changed elsewhere: reload and try again', 'STALE_VERSION');
     }
     await audit(tx, userId, 'customer', 'garage.service_log_deleted', logId, {});
+    await recordServerEvent(tx, 'garage_service_log_deleted', { userId, props: { vehicleId } });
   });
 }
 
