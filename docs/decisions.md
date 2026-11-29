@@ -3274,3 +3274,13 @@ Built per `docs/research/my-garage-ai-features.md`: Haiku 5.5 for all three, Son
   behind an interface, Sarvam default adapter).
 - **PIN lookup:** founder "Build it now": "use my location" uses the Department of Posts 2025 PIN boundaries (BharatViz
   mirror, OGD India) for an exact PIN; near a boundary or in PINs without a polygon it still asks.
+
+## 2026-11-29 — Rider applications need sign-in; rider lapse test paid by the founder (founder, ~14:20 IST)
+
+- **Rider application:** founder chose "Ask them to sign in to apply": the rider form requires sign-in (phone proved by
+  the sign-in code); the reference shows on screen, on the tracking page and by WhatsApp to that phone (and email if
+  given). The signed-out public application path is retired (the byte-identical anonymous answer and the per-email limit
+  go with it). Replaces the signed-out email-only path of Q-DC-2.
+- **Rider offer-lapse live test (Q-DC-B11-RUN):** founder: "tell me when to pay and ill pay the 1 ruppee fee". Lead tells
+  him when everything is ready (rider delivery on for the test, agent online), he pays ₹1 from test account 01, lead runs
+  the lapse test and refunds.
