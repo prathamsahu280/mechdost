@@ -3257,3 +3257,16 @@ Built per `docs/research/my-garage-ai-features.md`: Haiku 5.5 for all three, Son
 - **A void is an append-only row, never a delete or an edit:** `vehicle_part_check_reviews` (migration 0124) for part checks, the existing `vehicle_odometer_reviews` for readings; readers skip voided entries. A job record (service request) cannot be voided, only kept. One decision per flag; reason is always a code from the shared list.
 - **"Edited by staff" = `updated_by` is set**, which is exactly what `db:seed:garage-parts --update` already respects. Segment, code and unit are not editable (a check stores its unit; reminders and flags point at the code).
 - **Notices:** owner always (`garage.flag_kept` / `garage.flag_voided`), workshop people only on a removal (`garage.entry_voided`); texts carry the make and model only, en + hi.
+
+## 2026-11-29 — My Garage AI, second batch built (quote check, upsell guard, message draft, photo part check, voice job card)
+
+Founder (2026-11-29 04:05 list; 13:45: voice "you can build it but we will turn it on later"). Built, all OFF (spec 18 "second batch").
+
+- **Code decides, the model reads.** Verdicts, price ranges, upsell notes, names, amounts and the person-facing wording are computed or chosen in code; the wording is fixed locale strings keyed by a code (en + hi), so the model cannot accuse a workshop. This is stricter than the research's "model phrases": a counsel-reviewable fixed text beats generated prose where a workshop's reputation is involved.
+- **Quote range only from our own approved estimate lines, at least 10 comparable lines** (admin floor 10), last 12 months, the person's city; otherwise "not enough data". Catalogue MRP is not used yet.
+- **Upsell notes never touch safety-critical parts except "done recently"**; notes cite a record and never block.
+- **Photo check is an `estimated` signal in its own append-only table** (`vehicle_photo_signals`, migration 0127), read by no score, status or reminder; "looks fine" needs a clear photo and zero observations; doubt is "cannot tell". Sonnet 5.5 is used (research 4.7), Haiku is too coarse. The research had put this "later"; built now on the founder's instruction, off by default.
+- **Voice: audio is never stored** (memory, one vendor call, dropped). No price field exists in the voice lines. Sarvam REST (`saaras:v4`, clips under 30 s) is the default adapter and OpenAI transcription the config-selected alternative; this supersedes "no speech-to-text" for the workshop job card only (the Ustaad ruling of 2026-11-28 is unchanged). Longer notes need Sarvam's Batch API (later).
+- **Message draft is copy-only.** No send path exists yet (no outbox template for workshop free text; WhatsApp needs Meta-approved templates): Q-GARAGE-AI-3.
+- **Workshop use needs the customer's `garage_ai` consent**, fail closed; a booking is not that consent. Workshop features are paid by the platform per workshop per month (`garage_ai.workshop_month_cap_paise`, INR 150) until the "who pays" question (research section 7, item 4) is decided.
+- Migration drift: `drizzle-kit generate` also re-emitted the `consents_purpose_valid` constraint (the schema list had grown past the last snapshot); kept as generated so the snapshot matches.

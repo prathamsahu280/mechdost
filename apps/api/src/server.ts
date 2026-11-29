@@ -13,6 +13,8 @@ import { countingMediaHost, createUsageCounter } from './usage/counter';
 import { createAnthropicProvider } from './assistant/provider';
 import { createGarageRecords } from './garage-ai/db-records';
 import { createAnthropicGarageAi } from './garage-ai/provider';
+import { createAnthropicGarageTools } from './garage-ai/provider-tools';
+import { createOpenAiStt, createSarvamStt } from './garage-ai/stt';
 import { createAnthropicCorrection } from './ustaad/correction/anthropic';
 import { memoryCorrectionCache, redisCorrectionCache } from './ustaad/correction/cache';
 import { memoryFeedSnapshots, redisFeedSnapshots } from './ustaad/feed/snapshot';
@@ -111,6 +113,13 @@ const app = createApp({
   // My Garage AI (decision 2026-11-29): the model, and the owner's own garage as the only records it may read.
   garageAi: config.garageAi ? createAnthropicGarageAi(config.garageAi) : null,
   garageRecords: createGarageRecords(db),
+  // Second batch (founder 2026-11-29): same switches; the speech vendor is chosen by GARAGE_STT_PROVIDER (none = voice off).
+  garageAiTools: config.garageAi ? createAnthropicGarageTools(config.garageAi) : null,
+  speechToText: !config.garageStt
+    ? null
+    : config.garageStt.provider === 'sarvam'
+      ? createSarvamStt(config.garageStt)
+      : createOpenAiStt(config.garageStt),
   // Ustaad smart correction (spec 23 § 11): an LLM only when SMART_CORRECTION_PROVIDER names one; else the word list.
   smartCorrection: !config.smartCorrection
     ? null

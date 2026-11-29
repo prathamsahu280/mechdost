@@ -4,6 +4,8 @@ import type { Grant } from '@mechdost/shared/rbac';
 import type { MemberView } from '@mechdost/shared/ustaad/dto/members';
 import type { AssistantProvider } from './assistant/provider';
 import type { GarageAiProvider } from './garage-ai/provider';
+import type { GarageAiTools } from './garage-ai/provider-tools';
+import type { SpeechToText } from './garage-ai/stt';
 import type { GarageRecords } from './garage-ai/records';
 import type { EmailActionLinks } from './auth/email-actions';
 import type { GeoIpLookup } from './auth/geoip';
@@ -36,6 +38,10 @@ export interface AppDeps {
   assistant?: AssistantProvider | null;
   /** My Garage AI model (decision 2026-11-29); null/absent = off (routes answer 503 GARAGE_AI_DISABLED). */
   garageAi?: GarageAiProvider | null;
+  /** My Garage AI second batch (quote check, upsell guard, message draft, photo check, voice card); null/absent = off. */
+  garageAiTools?: GarageAiTools | null;
+  /** Speech vendor for the voice job card (Sarvam or OpenAI); null/absent = voice off. */
+  speechToText?: SpeechToText | null;
   /** The caller's own vehicles and records for My Garage AI (actor-scoped); null/absent = off. */
   garageRecords?: GarageRecords | null;
   /** Field-encryption keyring (delivery codes); null when not configured (development only). */

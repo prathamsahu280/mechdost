@@ -133,6 +133,18 @@ const SETTING_LABEL = {
   'garage_ai.summaries_per_user_day': 'api_set_garage_ai_summaries_per_user_day',
   'garage_ai.paper_reads_per_user_day': 'api_set_garage_ai_paper_reads_per_user_day',
   'garage_ai.vehicle_month_cap_paise': 'api_set_garage_ai_vehicle_month_cap_paise',
+  'garage_ai.quote_check_enabled': 'api_set_garage_ai_quote_check_enabled',
+  'garage_ai.upsell_guard_enabled': 'api_set_garage_ai_upsell_guard_enabled',
+  'garage_ai.message_draft_enabled': 'api_set_garage_ai_message_draft_enabled',
+  'garage_ai.photo_check_enabled': 'api_set_garage_ai_photo_check_enabled',
+  'garage_ai.voice_card_enabled': 'api_set_garage_ai_voice_card_enabled',
+  'garage_ai.quote_checks_per_user_day': 'api_set_garage_ai_quote_checks_per_user_day',
+  'garage_ai.upsell_checks_per_user_day': 'api_set_garage_ai_upsell_checks_per_user_day',
+  'garage_ai.message_drafts_per_user_day': 'api_set_garage_ai_message_drafts_per_user_day',
+  'garage_ai.photo_checks_per_user_day': 'api_set_garage_ai_photo_checks_per_user_day',
+  'garage_ai.voice_cards_per_user_day': 'api_set_garage_ai_voice_cards_per_user_day',
+  'garage_ai.workshop_month_cap_paise': 'api_set_garage_ai_workshop_month_cap_paise',
+  'garage_ai.quote_min_samples': 'api_set_garage_ai_quote_min_samples',
 } as const satisfies Record<SettingKey, string>;
 
 /** One-line help per setting key (messages in `adminSettings`; explicit literals keep next-intl's key checking). */
@@ -220,6 +232,18 @@ const SETTING_HELP = {
   'garage_ai.summaries_per_user_day': 'help_garage_ai_summaries_per_user_day',
   'garage_ai.paper_reads_per_user_day': 'help_garage_ai_paper_reads_per_user_day',
   'garage_ai.vehicle_month_cap_paise': 'help_garage_ai_vehicle_month_cap_paise',
+  'garage_ai.quote_check_enabled': 'help_garage_ai_quote_check_enabled',
+  'garage_ai.upsell_guard_enabled': 'help_garage_ai_upsell_guard_enabled',
+  'garage_ai.message_draft_enabled': 'help_garage_ai_message_draft_enabled',
+  'garage_ai.photo_check_enabled': 'help_garage_ai_photo_check_enabled',
+  'garage_ai.voice_card_enabled': 'help_garage_ai_voice_card_enabled',
+  'garage_ai.quote_checks_per_user_day': 'help_garage_ai_quote_checks_per_user_day',
+  'garage_ai.upsell_checks_per_user_day': 'help_garage_ai_upsell_checks_per_user_day',
+  'garage_ai.message_drafts_per_user_day': 'help_garage_ai_message_drafts_per_user_day',
+  'garage_ai.photo_checks_per_user_day': 'help_garage_ai_photo_checks_per_user_day',
+  'garage_ai.voice_cards_per_user_day': 'help_garage_ai_voice_cards_per_user_day',
+  'garage_ai.workshop_month_cap_paise': 'help_garage_ai_workshop_month_cap_paise',
+  'garage_ai.quote_min_samples': 'help_garage_ai_quote_min_samples',
 } as const satisfies Record<SettingKey, string>;
 
 type KnownRow = AdminSettingRowDto & { key: SettingKey };

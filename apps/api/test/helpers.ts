@@ -4,7 +4,9 @@ import type { Keyring } from '@mechdost/db/crypto';
 import { createApp } from '../src/app';
 import type { AssistantProvider } from '../src/assistant/provider';
 import type { GarageAiProvider } from '../src/garage-ai/provider';
+import type { GarageAiTools } from '../src/garage-ai/provider-tools';
 import type { GarageRecords } from '../src/garage-ai/records';
+import type { SpeechToText } from '../src/garage-ai/stt';
 import type { EmailActionLinks } from '../src/auth/email-actions';
 import type { GeoIpLookup } from '../src/auth/geoip';
 import type { PasswordAuthority } from '../src/auth/password-authority';
@@ -197,6 +199,8 @@ export async function buildApp(
     assistant?: AssistantProvider | null;
     garageAi?: GarageAiProvider | null;
     garageRecords?: GarageRecords | null;
+    garageAiTools?: GarageAiTools | null;
+    speechToText?: SpeechToText | null;
     keyring?: Keyring | null;
     passwordAuth?: PasswordAuthority | null;
     turnstile?: TurnstileVerifier | null;
@@ -232,6 +236,8 @@ export async function buildApp(
     assistant: opts.assistant ?? null,
     garageAi: opts.garageAi ?? null,
     garageRecords: opts.garageRecords ?? null,
+    garageAiTools: opts.garageAiTools ?? null,
+    speechToText: opts.speechToText ?? null,
     keyring: opts.keyring ?? null,
     passwordAuth: opts.passwordAuth ?? null,
     turnstile: opts.turnstile ?? null,

@@ -5,7 +5,16 @@ import { z } from 'zod';
  * website validates against. Every AI answer is a SUGGESTION or a cited summary: nothing here is saved by the API, and
  * every free-text field is plain text rendered in an "AI-written, check before you rely on it" container.
  */
-export const GARAGE_AI_FEATURES = ['paper_read', 'summary', 'ask'] as const;
+export const GARAGE_AI_FEATURES = [
+  'paper_read',
+  'summary',
+  'ask',
+  'quote_check',
+  'upsell_guard',
+  'message_draft',
+  'photo_check',
+  'voice_card',
+] as const;
 export type GarageAiFeature = (typeof GARAGE_AI_FEATURES)[number];
 
 export const GARAGE_AI_LOCALES = ['en', 'hi'] as const;

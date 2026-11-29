@@ -574,6 +574,56 @@ export interface ServerEventProps
     outputTokens: number;
     ms: number;
   };
+  /** My Garage AI second batch (founder 2026-11-29): ids, codes, counts, tokens and milliseconds only; never a photo, text or audio. */
+  garage_ai_quote_checked: {
+    vehicleId: string;
+    source: 'text' | 'image' | 'pdf';
+    lines: number;
+    compared: number;
+    upsellNotes: number;
+    inputTokens: number;
+    outputTokens: number;
+    ms: number;
+  };
+  garage_ai_upsell_checked: {
+    requestId: string;
+    lines: number;
+    notes: number;
+    inputTokens: number;
+    outputTokens: number;
+    ms: number;
+  };
+  garage_ai_message_drafted: {
+    requestId: string;
+    channel: 'whatsapp' | 'sms' | 'email';
+    language: 'en' | 'hi' | 'hinglish';
+    status: 'drafted' | 'nothing_due';
+    reworded: boolean;
+    inputTokens: number;
+    outputTokens: number;
+    ms: number;
+  };
+  garage_ai_photo_checked: {
+    vehicleId: string | null;
+    by: 'owner' | 'workshop';
+    family: 'tyre' | 'brake' | 'battery_terminal';
+    verdict: 'looks_worn' | 'looks_fine' | 'cannot_tell';
+    model: string;
+    inputTokens: number;
+    outputTokens: number;
+    ms: number;
+  };
+  garage_ai_voice_card: {
+    requestId: string;
+    provider: string;
+    status: 'ok' | 'nothing_heard';
+    seconds: number;
+    lines: number;
+    matched: number;
+    inputTokens: number;
+    outputTokens: number;
+    ms: number;
+  };
   profile_updated: { fields: string[] };
   /** Product photos (spec 02): ids, codes and counts only. */
   product_photo_added: {

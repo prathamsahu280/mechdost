@@ -41,6 +41,9 @@ export default async function WorkshopPortalLayout({ children }: { children: Rea
             'photos',
             'workshopTier1',
             'workshopInspection',
+            // My Garage AI helpers on the job card (founder 2026-11-29).
+            'garageAi',
+            'garageAiTools',
             'workshop',
             'workshopAnalytics',
             'trust',

@@ -139,6 +139,27 @@ export const OPERATIONAL_SETTINGS = {
   'garage_ai.paper_read_enabled': { kind: 'boolean', default: true, globalOnly: true },
   'garage_ai.summary_enabled': { kind: 'boolean', default: true, globalOnly: true },
   'garage_ai.ask_enabled': { kind: 'boolean', default: true, globalOnly: true },
+  // Second batch (founder 2026-11-29): every one OFF until the admin switches it on.
+  'garage_ai.quote_check_enabled': { kind: 'boolean', default: false, globalOnly: true },
+  'garage_ai.upsell_guard_enabled': { kind: 'boolean', default: false, globalOnly: true },
+  'garage_ai.message_draft_enabled': { kind: 'boolean', default: false, globalOnly: true },
+  'garage_ai.photo_check_enabled': { kind: 'boolean', default: false, globalOnly: true },
+  'garage_ai.voice_card_enabled': { kind: 'boolean', default: false, globalOnly: true },
+  'garage_ai.quote_checks_per_user_day': { kind: 'int', min: 0, max: 200, default: 10, globalOnly: true },
+  'garage_ai.upsell_checks_per_user_day': { kind: 'int', min: 0, max: 500, default: 30, globalOnly: true },
+  'garage_ai.message_drafts_per_user_day': { kind: 'int', min: 0, max: 500, default: 30, globalOnly: true },
+  'garage_ai.photo_checks_per_user_day': { kind: 'int', min: 0, max: 200, default: 10, globalOnly: true },
+  'garage_ai.voice_cards_per_user_day': { kind: 'int', min: 0, max: 500, default: 30, globalOnly: true },
+  /** Most one workshop may spend a month on voice cards, drafts and checks (paise; 15000 = INR 150). */
+  'garage_ai.workshop_month_cap_paise': {
+    kind: 'int',
+    min: 0,
+    max: 10_000_000,
+    default: 15_000,
+    globalOnly: true,
+  },
+  /** Comparable approved jobs needed before a price range is shown (never below 10). */
+  'garage_ai.quote_min_samples': { kind: 'int', min: 10, max: 1_000, default: 10, globalOnly: true },
   'garage_ai.daily_site_calls': { kind: 'int', min: 0, max: 100_000, default: 1_000, globalOnly: true },
   'garage_ai.asks_per_user_day': { kind: 'int', min: 0, max: 500, default: 20, globalOnly: true },
   'garage_ai.summaries_per_user_day': { kind: 'int', min: 0, max: 200, default: 10, globalOnly: true },

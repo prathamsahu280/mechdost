@@ -105,15 +105,17 @@ function schemaOf(schema: z.ZodType): Record<string, unknown> {
   return json;
 }
 
-export function createAnthropicGarageAi(opts: {
-  apiKey: string;
+/** One structured call. No tools, no metadata, no user identifiers; the system prompt is the cached prefix. */
+export type StructuredCall = <T>(args: {
   model: string;
-  strongModel: string;
-}): GarageAiProvider {
-  const client = new Anthropic({ apiKey: opts.apiKey, maxRetries: 1, timeout: 25_000 });
-  const modelFor = (tier: GarageAiTier) => (tier === 'strong' ? opts.strongModel : opts.model);
+  system: string;
+  maxTokens: number;
+  content: Anthropic.MessageParam['content'];
+  schema: z.ZodType<T>;
+}) => Promise<AiResult<T>>;
 
-  /** One structured call. No tools, no metadata, no user identifiers; the system prompt is the cached prefix. */
+export function createStructuredCall(apiKey: string): StructuredCall {
+  const client = new Anthropic({ apiKey, maxRetries: 1, timeout: 25_000 });
   async function call<T>(args: {
     model: string;
     system: string;
@@ -161,6 +163,17 @@ export function createAnthropicGarageAi(opts: {
       throw new GarageAiProviderError('provider_error');
     }
   }
+
+  return call;
+}
+
+export function createAnthropicGarageAi(opts: {
+  apiKey: string;
+  model: string;
+  strongModel: string;
+}): GarageAiProvider {
+  const call = createStructuredCall(opts.apiKey);
+  const modelFor = (tier: GarageAiTier) => (tier === 'strong' ? opts.strongModel : opts.model);
 
   return {
     modelFor,
