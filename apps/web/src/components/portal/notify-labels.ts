@@ -20,6 +20,12 @@ export const EVENT_LABEL = {
   'delivery.offer': 'notify_ev_delivery_offer',
   'delivery.agent_invite': 'notify_ev_delivery_agent_invite',
   'delivery.agent_application': 'notify_ev_delivery_agent_application',
+  'service.proposed': 'notify_ev_service_proposed',
+  'service.ready': 'notify_ev_service_ready',
+  'service.billed': 'notify_ev_service_billed',
+  'order.delivery_failed': 'notify_ev_order_delivery_failed',
+  'garage.paper_due': 'notify_ev_garage_paper_due',
+  'garage.service_due': 'notify_ev_garage_service_due',
 } as const satisfies Record<WhatsAppTemplateKey, string>;
 
 export const PROBLEM_LABEL = {
@@ -43,4 +49,6 @@ export const SAMPLES: Record<string, string> = {
   name: 'Ravi Sahu',
   hours: '72',
   code: 'PA-RPR-2026-7K3QWX',
+  paper: 'PUC',
+  when: '15 Dec 2026',
 };

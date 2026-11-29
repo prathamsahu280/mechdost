@@ -3,15 +3,19 @@
     "confirmed": "Your MechDost order {{1}} is confirmed and will be shipped soon. Track it with the button below.",
     "out_for_delivery": "Your order {{1}} is out for delivery. When the parcel arrives, tap Track order below and show the delivery person the confirmation shown on the website.",
     "rejected": "We could not fulfil your order {{1}}. Any payment will go back to your original payment method within 5–7 working days.",
-    "routed": "New order {{1}} for your shop. Accept or decline within {{2}} minutes in the MechDost partner portal."
+    "routed": "New order {{1}} for your shop. Accept or decline within {{2}} minutes in the MechDost partner portal.",
+    "delivery_failed": "We could not deliver your order {{1}} on this attempt. Tap below to see the next delivery attempt or to contact support."
   },
   "service": {
-    "estimate_sent": "The workshop has sent an estimate for your service request {{1}}. Review and approve each item before any work starts."
+    "estimate_sent": "The workshop has sent an estimate for your service request {{1}}. Review and approve each item before any work starts.",
+    "proposed": "The workshop proposed a time and an expected cost for your service request {{1}}. Tap below to accept it or ask for another time.",
+    "ready": "Your vehicle for service request {{1}} is ready at the workshop. Tap below for the bill and pickup details.",
+    "billed": "The final bill for your service request {{1}} is ready. Tap below to check each item and pay."
   },
   "quote": {
     "offer_sent": "The final price for your bulk quote {{1}} is ready. Tap below to review and accept it.",
     "message": "MechDost replied on your bulk quote {{1}}. Tap below to read the message.",
-    "expiring": "The price on your bulk quote {{1}} ends within a day. Tap below to review it.",
+    "expiring": "Reminder: the final price for your bulk quote {{1}} is waiting for your answer and stays open until tomorrow. Tap below to review it.",
     "withdrawn": "MechDost closed your bulk quote {{1}}. Tap below to see the reason."
   },
   "ticket": {
@@ -28,5 +32,9 @@
     "offer": "New delivery job {{1}} for you. Accept or decline within {{2}} minutes in the MechDost delivery portal.",
     "agent_invite": "Application update: your MechDost delivery agent application {{1}} is approved. Sign in on mechdost.com with this mobile number within {{2}} hours to add your documents.",
     "agent_application": "MechDost received your delivery agent application. Your reference is {{1}}. We will call you on this number."
+  },
+  "garage": {
+    "paper_due": "Reminder from My Garage: the {{1}} of one of your vehicles ends on {{2}}. Tap below to see which vehicle and the details.",
+    "service_due": "Reminder from My Garage: a service or part check for one of your vehicles is due around {{1}}. Tap below to see what needs attention."
   }
 }

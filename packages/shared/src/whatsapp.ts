@@ -79,7 +79,10 @@ export const WHATSAPP_TEMPLATES = {
     audience: 'customer',
   },
   'quote.expiring': {
-    name: 'quote_price_ending',
+    // Meta approved quote_price_ending but recategorised it MARKETING (about 7.5 times the price; status read
+    // 2026-11-29): "ends within a day" read as urgency. quote_price_reminder is a plain reminder about the customer's own
+    // open quote; the event is sent only after Meta approves this name (status gate), so the marketing one is never used.
+    name: 'quote_price_reminder',
     category: 'utility',
     params: ['quoteCode'],
     urlParam: 'quoteCode',
@@ -161,6 +164,53 @@ export const WHATSAPP_TEMPLATES = {
     category: 'utility',
     params: ['code'],
     audience: 'partner',
+  },
+  // Service milestones the customer must act on (spec 06). Submitted to Meta 2026-11-29; catalogue only: no sender queues
+  // these yet, so nothing is sent until a sender is wired and staff switch the event on after Meta approves it.
+  'service.proposed': {
+    name: 'service_slot_proposed',
+    category: 'utility',
+    params: ['requestCode'],
+    urlParam: 'requestCode',
+    audience: 'customer',
+  },
+  'service.ready': {
+    name: 'service_vehicle_ready',
+    category: 'utility',
+    params: ['requestCode'],
+    urlParam: 'requestCode',
+    audience: 'customer',
+  },
+  'service.billed': {
+    name: 'service_bill_ready',
+    category: 'utility',
+    params: ['requestCode'],
+    urlParam: 'requestCode',
+    audience: 'customer',
+  },
+  // A delivery attempt that failed (order.delivery_failed): the customer must know the parcel did not arrive.
+  'order.delivery_failed': {
+    name: 'order_delivery_missed',
+    category: 'utility',
+    params: ['orderCode'],
+    urlParam: 'orderCode',
+    audience: 'customer',
+  },
+  // My Garage reminders (Q-GAR-2): never the vehicle name (free text). paper = the paper's name from the fixed list in the
+  // owner's language, when = a date; the button opens that vehicle. Catalogue only until Q-GAR-2 is answered.
+  'garage.paper_due': {
+    name: 'garage_paper_due',
+    category: 'utility',
+    params: ['paper', 'when'],
+    urlParam: 'vehicleId',
+    audience: 'customer',
+  },
+  'garage.service_due': {
+    name: 'garage_service_due',
+    category: 'utility',
+    params: ['when'],
+    urlParam: 'vehicleId',
+    audience: 'customer',
   },
 } as const satisfies Record<string, WhatsAppTemplate>;
 

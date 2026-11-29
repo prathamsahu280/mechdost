@@ -70,6 +70,37 @@ reads as marketing). Founder chose option 1 (decisions 2026-11-29): WhatsApp onl
 application status update; direct invites go by email or staff share the link. Run `pnpm wa:templates --status --save`
 after Meta reviews; nothing is sent until a language is approved and the event is switched on in Admin → Notifications.
 
+## Status check and new templates (2026-11-29 night, founder: "submit the new ones that we might need")
+
+Live status read from Meta on 2026-11-29 (on the server; the token never left it). Every catalogue template exists.
+
+| Meta name                                                                                                                               | en       | hi       | Category      | Note                                                                                                                |
+| --------------------------------------------------------------------------------------------------------------------------------------- | -------- | -------- | ------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `order_confirmed`, `order_out_for_delivery`, `order_rejected_refund`                                                                    | approved | approved | Utility       |                                                                                                                     |
+| `service_estimate_ready`, `ticket_reply`, `partner_new_order`                                                                           | approved | approved | Utility       |                                                                                                                     |
+| `quote_price_ready`, `quote_reply`, `quote_closed`                                                                                      | approved | approved | Utility       |                                                                                                                     |
+| `quote_price_ending`                                                                                                                    | approved | approved | **Marketing** | Meta recategorised it (about 7.5 times the price). Replaced in the catalogue by `quote_price_reminder`; never sent. |
+| `roadside_mechanic_on_way`, `roadside_mechanic_arrived`, `roadside_bill_ready`, `roadside_refund_processed`, `partner_new_roadside_job` | approved | approved | Utility       |                                                                                                                     |
+| `roadside_mechanic_assigned`                                                                                                            | rejected | approved | Utility       | Old name, not in the catalogue (see the 2026-11-24 lesson).                                                         |
+| `partner_delivery_offer`, `partner_delivery_application`, `partner_delivery_approved`                                                   | pending  | pending  | Utility       | Submitted 2026-11-29 morning.                                                                                       |
+| `partner_delivery_invite`, `partner_delivery_join`                                                                                      | rejected | rejected | Utility       | `INCORRECT_CATEGORY`; dropped by the founder's ruling (WhatsApp only after an application).                         |
+
+**Submitted 2026-11-29 ~23:45 IST (7 names, en + hi, all Utility, all pending review):**
+
+| Event key               | Meta name               | Why                                                            | Placeholders                                    | Button                                   |
+| ----------------------- | ----------------------- | -------------------------------------------------------------- | ----------------------------------------------- | ---------------------------------------- |
+| `quote.expiring`        | `quote_price_reminder`  | Utility replacement for the recategorised `quote_price_ending` | quote code                                      | Review quote → `/quotes/{{1}}`           |
+| `service.proposed`      | `service_slot_proposed` | Workshop proposed a time and cost; the customer must accept    | request code                                    | Review proposal → `/service/{{1}}`       |
+| `service.ready`         | `service_vehicle_ready` | Vehicle ready for pickup                                       | request code                                    | View request → `/service/{{1}}`          |
+| `service.billed`        | `service_bill_ready`    | Final bill to check and pay                                    | request code                                    | See bill → `/service/{{1}}`              |
+| `order.delivery_failed` | `order_delivery_missed` | A delivery attempt failed                                      | order code                                      | View order → `/orders/{{1}}`             |
+| `garage.paper_due`      | `garage_paper_due`      | My Garage paper ending (Q-GAR-2)                               | paper name (fixed list, owner's language), date | Open My Garage → `/garage?vehicle={{1}}` |
+| `garage.service_due`    | `garage_service_due`    | My Garage service or part check due (Q-GAR-2)                  | date                                            | Open My Garage → `/garage?vehicle={{1}}` |
+
+The English and Hindi bodies are in `packages/shared/src/notify-templates/{en,hi}.json` (`pnpm wa:templates` prints them). **No sender queues the six new events yet** (catalogue only), and `quote.expiring` now waits for `quote_price_reminder` to be approved. Nothing is sent until a sender is wired (service, delivery-failed, garage), Meta approves the language, `pnpm wa:templates --status --save` has run and staff switch the event on in Admin → Notifications. The garage ones also wait for the founder's answer to Q-GAR-2.
+
+**Not added (on purpose):** Mechanic Network (no WhatsApp by design, spec 23), order delivered / cancelled and refunds for orders (email and the bell cover them; WhatsApp only where the person must act), partner application status for shops and workshops (email), shop offer reminders (`partner_new_order` plus the portal timer), cold rider invites (founder ruling 2026-11-29), WhatsApp OTP (`mechdost_otp`, Q56).
+
 ## If something fails
 
 - `FAILED name/lang: HTTP 400, Meta code 100 ...`: Meta refused the payload; the message is printed (the token never is).

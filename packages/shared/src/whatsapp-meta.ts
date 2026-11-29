@@ -66,6 +66,9 @@ const SAMPLE: Record<string, string> = {
   name: 'Ravi Sahu',
   hours: '72',
   code: 'PA-RPR-2026-7K3QWX',
+  paper: 'PUC',
+  when: '15 Dec 2026',
+  vehicleId: '0193f2a4-7c1e-7b2a-9d3e-5f6a7b8c9d0e',
 };
 
 interface ButtonCopy {
@@ -112,6 +115,22 @@ export const META_TEMPLATE_COPY: Record<WhatsAppTemplateKey, { button?: ButtonCo
   'delivery.offer': {},
   'delivery.agent_invite': {},
   'delivery.agent_application': {},
+  'service.proposed': {
+    button: { label: { en: 'Review proposal', hi: 'प्रस्ताव देखें' }, path: '/service/{{1}}' },
+  },
+  'service.ready': {
+    button: { label: { en: 'View request', hi: 'रिक्वेस्ट देखें' }, path: '/service/{{1}}' },
+  },
+  'service.billed': { button: { label: { en: 'See bill', hi: 'बिल देखें' }, path: '/service/{{1}}' } },
+  'order.delivery_failed': {
+    button: { label: { en: 'View order', hi: 'ऑर्डर देखें' }, path: '/orders/{{1}}' },
+  },
+  'garage.paper_due': {
+    button: { label: { en: 'Open My Garage', hi: 'मेरा गैराज खोलें' }, path: '/garage?vehicle={{1}}' },
+  },
+  'garage.service_due': {
+    button: { label: { en: 'Open My Garage', hi: 'मेरा गैराज खोलें' }, path: '/garage?vehicle={{1}}' },
+  },
 };
 
 const BODIES: Record<
@@ -123,6 +142,7 @@ const BODIES: Record<
     quote: Record<string, string>;
     rsa: Record<string, string>;
     delivery: Record<string, string>;
+    garage: Record<string, string>;
   }
 > = {
   en,
@@ -132,7 +152,7 @@ const BODIES: Record<
 /** The locale-file text of a catalogue event, e.g. `order.confirmed` → `notifyTemplates.order.confirmed`. */
 export function whatsAppBodyText(key: WhatsAppTemplateKey, locale: WhatsAppLocale): string {
   const [group, event] = key.split('.') as [
-    'order' | 'service' | 'ticket' | 'quote' | 'rsa' | 'delivery',
+    'order' | 'service' | 'ticket' | 'quote' | 'rsa' | 'delivery' | 'garage',
     string,
   ];
   return BODIES[locale][group][event] ?? '';

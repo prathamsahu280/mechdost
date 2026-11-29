@@ -1,5 +1,9 @@
 # Progress ledger — read this first after any context compaction
 
+## 2026-11-29 night — WhatsApp templates: status checked, 7 new names submitted
+
+All 18 catalogue templates exist at Meta (approved except the three delivery ones, pending). `quote_price_ending` came back **Marketing** → `quote.expiring` remapped to the new utility `quote_price_reminder`. Submitted (en + hi, Utility, pending review): `quote_price_reminder`, `service_slot_proposed`, `service_vehicle_ready`, `service_bill_ready`, `order_delivery_missed`, `garage_paper_due`, `garage_service_due`. Catalogue only: no sender queues the six new events yet (next: wire senders in `service-jobs.ts` transitions, the delivery-failed path and the garage sweep after Q-GAR-2), then `pnpm wa:templates --status --save` once Meta reviews. Runbook table updated.
+
 ## 2026-11-29 night — Rider lapse test script (founder: "set up the rider test meanwhile")
 
 `packages/db/scripts/rider-lapse-test.ts` (`status | on | off`, run with tsx from packages/db): `on` turns Raipur `delivery.agents_enabled` on with a 2-minute offer timeout, sets Sharma Auto Parts to agent delivery and puts test rider 06 online, saving what it changed to `rider-lapse-test.state.json` (git-ignored); `off` restores exactly that. Not run yet: `on` only when the founder is ready to pay the ₹1 test order (Racer4 20W40 900 ml), then check the offer lapses to "Needs an agent" after 2 minutes, run `off` and refund.

@@ -191,6 +191,10 @@ One shared, lazily loaded Firebase Realtime Database subscription per signed-in 
 
 - **Staff cancel of a service request (2026-11-15):** email template `service_cancelled` (en + hi; reason in words, honest refund line) with bell notice `service.cancelled` and push, queued in the cancel transaction (`queueServiceCancelledEmail`); the reason phrases live in `email-phrases.ts`.
 
+## WhatsApp templates added 2026-11-29 (catalogue only)
+
+Live status check 2026-11-29: every catalogue template exists at Meta; `quote_price_ending` was approved as **Marketing**, so `quote.expiring` now maps to the new utility `quote_price_reminder` (the status gate keeps the event off until it is approved). New catalogue events, submitted to Meta in en + hi as Utility, no sender queues them yet: `service.proposed` (`service_slot_proposed`), `service.ready` (`service_vehicle_ready`), `service.billed` (`service_bill_ready`), `order.delivery_failed` (`order_delivery_missed`), `garage.paper_due` (`garage_paper_due`, params paper name + date, never the vehicle name) and `garage.service_due` (`garage_service_due`, date); garage buttons open `/garage?vehicle={{1}}`. Admin → Notifications shows a card for each (labels `notify_ev_*`). Runbook: `docs/runbooks/whatsapp-templates.md`.
+
 ## WhatsApp template CLI and approval gate (2026-11-16)
 
 - **CLI** `pnpm wa:templates` (runbook `docs/runbooks/whatsapp-templates.md`): builds one Meta create payload per catalogue template and language (`en`, `hi`; category from the catalogue; BODY with `{{n}}` and sample values; a URL button where the catalogue has `urlParam`), validates it offline (name pattern, placeholder numbering, one sample per variable, 1024 characters, no variable at the start or end, button label 25 characters, no offer wording), and offers `--dry-run` (default), `--status [--save]` and `--submit --yes` (missing only, never edits or deletes). Rate limits retried with backoff; the token is read from env by name and scrubbed from every output line.
