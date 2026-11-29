@@ -131,8 +131,10 @@ export function WorkshopCalendarApi() {
       </h2>
       {/* min-w-0: a grid item keeps its content width by default, so the strip widened the page by ~115 px at 320
           (audit 2026-11-30); px-2/py-2 leave room for the 3 px focus ring with its 2 px offset. */}
+      {/* `relative`: the per-day sr-only counts are absolutely positioned; without a positioned scroller they escaped it and
+          widened the page by up to 113 px (audit 2026-11-30, same cause as the garage spend bars). */}
       <nav aria-label={t('cal_days_label')} className="min-w-0">
-        <ul className="-mx-2 flex snap-x gap-2 overflow-x-auto px-2 py-2">
+        <ul className="relative -mx-2 flex snap-x gap-2 overflow-x-auto px-2 py-2">
           {days.map((d, i) => {
             const n = counts[d] ?? 0;
             const current = d === day;

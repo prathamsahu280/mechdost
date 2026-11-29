@@ -1,5 +1,9 @@
 # Progress ledger — read this first after any context compaction
 
+## 2026-11-30 early — Render tests: demo audit + demo visual GREEN on afe7412f; api audit down to 16 (2 rows)
+
+Demo-mode UI state audit 46310978121 and demo visual review passed in full on afe7412f (all garage fixes live). Api-mode audit 46310974941: 16 left in API-USTAAD-MESSAGES (checker counted the hidden part of an ellipsed name as overlapping the rank tag: text clip now includes the owner's own overflow, geometry.ts) and API-WS-CALENDAR (sr-only day counts escaped the non-positioned scroller: `relative` on the strip). Fixed in the next commit; api audit rerun owed — check its result first thing.
+
 ## 2026-11-30 02:00 — API-mode state audit round 3 (run 46300590886: 34 failures in 17 rows)
 
 Fixed: workshop calendar day strip widened the page 46–113 px (its `nav` grid item kept content width; now `min-w-0`, strip padding leaves room for the focus ring); Mechanic Network inbox rows: the Pehchaan tag could shrink and the name ran over it (tag wrapper `shrink-0`, name `min-w-0 truncate`); composer textareas carry `data-user-content` (typed or restored English draft is the member's own text on /hi); saved-lesson Hindi fixture appended English long text (now `LONG_HI`). ADM-HEADER "PUC, Dec" was fixed by d48358bf. Guards: `ustaad-layout-fit.test.ts` (+3). Full web unit suite 2,759 passed; typecheck, eslint clean. Next: GitHub api + demo audits on the deployed commit.

@@ -275,7 +275,16 @@ export async function auditDom(opts: DomAuditOptions): Promise<Finding[]> {
       if (!relevant(owner) || !visible(owner) || decorative(owner)) continue;
       const range = document.createRange();
       range.selectNodeContents(node);
-      const clip = clipOf(owner, true);
+      // The owner's own overflow clips its text too (a `truncate` name ends in "…": the range still spans the hidden
+      // part, which then "overlapped" the rank tag beside it, audit 2026-11-30 Ustaad inbox).
+      const ocs = getComputedStyle(owner);
+      const ob = owner.getBoundingClientRect();
+      const clip = inter(clipOf(owner, true), {
+        left: ocs.overflowX !== 'visible' ? ob.left : -1e6,
+        right: ocs.overflowX !== 'visible' ? ob.right : 1e6,
+        top: ocs.overflowY !== 'visible' ? ob.top : -1e6,
+        bottom: ocs.overflowY !== 'visible' ? ob.bottom : 1e6,
+      });
       [...range.getClientRects()].forEach((line, index) => {
         if (line.width < 2 || line.height < 2) return;
         const vis = inter(line, clip);
