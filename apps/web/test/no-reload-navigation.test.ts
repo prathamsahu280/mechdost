@@ -47,7 +47,7 @@ describe('portal frames live in layouts', () => {
       const layout = join(appDir, dir, 'layout.tsx');
       expect(existsSync(layout)).toBe(true);
       const text = read(layout);
-      expect(text).toContain(`<${frame}>`);
+      expect(text).toMatch(new RegExp(`<${frame}[\\s>]`));
       expect(text).toContain('ClientMessages');
       expect(text).toContain('PageIntro');
     });
