@@ -144,7 +144,10 @@ export type GarageAiPhotoCheckDto = z.infer<typeof GarageAiPhotoCheck>;
 export const VOICE_ACTIONS = ['replace', 'repair', 'inspect', 'service', 'clean', 'adjust', 'other'] as const;
 /** Sarvam's REST call is built for clips under 30 s (longer needs its Batch API: queued as a later step). */
 export const VOICE_MAX_SECONDS = 30;
-export const VOICE_MAX_BYTES = 3 * 1024 * 1024;
+/** 30 s at the 8 KB/s ceiling, plus container overhead. */
+export const VOICE_MAX_BYTES = 256 * 1024;
+/** The bitrate the recorder asks for (mono Opus or AAC); the server bound is twice this. */
+export const VOICE_RECORDER_BITS_PER_SECOND = 32_000;
 export const GarageAiVoiceLine = z
   .object({
     /** Garage catalogue code when the spoken item matches one; else null (the mechanic fixes it). */

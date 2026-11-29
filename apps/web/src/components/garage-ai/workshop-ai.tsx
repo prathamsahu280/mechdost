@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
+import { VOICE_RECORDER_BITS_PER_SECOND } from '@mechdost/shared/garage-ai-tools';
 import type {
   GarageAiMessageDraftDto,
   GarageAiPhotoCheckDto,
@@ -202,7 +203,10 @@ function VoiceCard({ code, locale }: Props) {
       return;
     }
     const mime = ['audio/webm', 'audio/mp4', 'audio/ogg'].find((m) => MediaRecorder.isTypeSupported(m));
-    const rec = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+    const bits = { audioBitsPerSecond: VOICE_RECORDER_BITS_PER_SECOND };
+    const rec = mime
+      ? new MediaRecorder(stream, { mimeType: mime, ...bits })
+      : new MediaRecorder(stream, bits);
     chunks.current = [];
     const startedAt = Date.now();
     rec.ondataavailable = (e) => {

@@ -28,10 +28,19 @@ export interface AiResult<T> {
   model: string;
 }
 
+/**
+ * Whether a failed call may have been billed (security review 2026-11-29): `none` = refused before any work (429, a
+ * 4xx, no connection), `usage` = the provider answered and reported what it used, `unknown` = it may have run (a 5xx,
+ * a timeout): the reservation is then KEPT in full, never refunded.
+ */
+export type FailureBilling = 'none' | 'usage' | 'unknown';
+
 export class GarageAiProviderError extends Error {
   constructor(
     readonly reason: 'provider_error' | 'rate_limited' | 'refused' | 'truncated' | 'bad_reply',
     readonly upstreamStatus?: number,
+    readonly billing: FailureBilling = 'unknown',
+    readonly usage?: AiUsage,
   ) {
     super(reason);
     this.name = 'GarageAiProviderError';
@@ -131,17 +140,27 @@ export function createStructuredCall(apiKey: string): StructuredCall {
         messages: [{ role: 'user', content: args.content }],
         output_config: { effort: 'low', format: { type: 'json_schema', schema: schemaOf(args.schema) } },
       });
-      if (response.stop_reason === 'refusal') throw new GarageAiProviderError('refused');
-      if (response.stop_reason !== 'end_turn') throw new GarageAiProviderError('truncated');
+      // The provider answered: whatever it reports as used is billed, even when the answer is unusable.
+      const used: AiUsage = {
+        inputTokens:
+          response.usage.input_tokens +
+          (response.usage.cache_creation_input_tokens ?? 0) +
+          (response.usage.cache_read_input_tokens ?? 0),
+        outputTokens: response.usage.output_tokens,
+      };
+      if (response.stop_reason === 'refusal')
+        throw new GarageAiProviderError('refused', undefined, 'usage', used);
+      if (response.stop_reason !== 'end_turn')
+        throw new GarageAiProviderError('truncated', undefined, 'usage', used);
       const text = response.content.flatMap((block) => (block.type === 'text' ? [block.text] : [])).join('');
       let json: unknown;
       try {
         json = JSON.parse(text);
       } catch {
-        throw new GarageAiProviderError('bad_reply');
+        throw new GarageAiProviderError('bad_reply', undefined, 'usage', used);
       }
       const parsed = args.schema.safeParse(json);
-      if (!parsed.success) throw new GarageAiProviderError('bad_reply');
+      if (!parsed.success) throw new GarageAiProviderError('bad_reply', undefined, 'usage', used);
       return {
         data: parsed.data,
         usage: {
@@ -155,10 +174,19 @@ export function createStructuredCall(apiKey: string): StructuredCall {
       };
     } catch (err) {
       if (err instanceof GarageAiProviderError) throw err;
-      if (err instanceof Anthropic.RateLimitError) throw new GarageAiProviderError('rate_limited', 429);
+      if (err instanceof Anthropic.RateLimitError)
+        throw new GarageAiProviderError('rate_limited', 429, 'none');
+      // A timeout may have run on the provider's side (kept); a connection that never opened cost nothing.
+      if (err instanceof Anthropic.APIConnectionTimeoutError)
+        throw new GarageAiProviderError('provider_error', undefined, 'unknown');
+      if (err instanceof Anthropic.APIConnectionError)
+        throw new GarageAiProviderError('provider_error', undefined, 'none');
       if (err instanceof Anthropic.APIError) {
         const status: unknown = err.status;
-        throw new GarageAiProviderError('provider_error', typeof status === 'number' ? status : undefined);
+        const code = typeof status === 'number' ? status : undefined;
+        // A 4xx other than a timeout was refused before any work; a 5xx or an unknown status may have run.
+        const refused = code !== undefined && code >= 400 && code < 500 && code !== 408;
+        throw new GarageAiProviderError('provider_error', code, refused ? 'none' : 'unknown');
       }
       throw new GarageAiProviderError('provider_error');
     }

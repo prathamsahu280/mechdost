@@ -110,12 +110,14 @@ async function run<T>(
   tier: GarageAiTier,
   fn: () => Promise<AiResult<T>>,
   budget?: BudgetReservation,
+  /** Cost already spent in the same reservation (the speech vendor, for the voice card). */
+  spent = 0,
 ): Promise<AiResult<T> & { ms: number }> {
   const started = performance.now();
   try {
     const out = await fn();
     // Charge what the call really used (input and output tokens) and give back the rest of the reservation.
-    await budget?.settle(usageCostMicroPaise(tier, out.usage));
+    await budget?.settle(spent + usageCostMicroPaise(tier, out.usage));
     const ms = Math.round(performance.now() - started);
     log('info', 'garage_ai_call', {
       feature,
@@ -128,7 +130,11 @@ async function run<T>(
     return { ...out, ms };
   } catch (err) {
     if (err instanceof GarageAiProviderError) {
-      await budget?.settle(0); // a failed call spent nothing
+      // Refund only what was never billed (no connection, a 429 or a 4xx); charge the reported usage when the
+      // provider answered but the answer was unusable; keep the whole reservation when it may have run.
+      if (err.billing === 'none') await budget?.settle(spent);
+      else if (err.billing === 'usage' && err.usage)
+        await budget?.settle(spent + usageCostMicroPaise(tier, err.usage));
       log('warn', 'garage_ai_provider_failed', {
         feature,
         reason: err.reason,
@@ -541,8 +547,10 @@ export async function voiceJobCard(
     if (typeof result.durationSeconds === 'number' && result.durationSeconds >= 0)
       sttSeconds = result.durationSeconds;
   } catch (err) {
-    await budget.settle(0);
     if (err instanceof SpeechToTextError) {
+      // Refund only when the vendor never did the work; keep the whole reservation when it may have.
+      if (err.billing === 'none') await budget.settle(0);
+      else if (err.billing === 'answered') await budget.settle(Math.ceil((billed / 60) * perMinute));
       log('warn', 'garage_ai_stt_failed', {
         provider: stt.name,
         reason: err.reason,
@@ -578,13 +586,14 @@ export async function voiceJobCard(
   }
   const partList = await catalogueCodes(deps);
   const known = new Set(partList.map((p) => p.code));
-  const out = await run('voice_card', 'fast', () =>
-    deps.tools.structureVoice({ transcript, partCodes: partList }),
-  ).catch(async (err: unknown) => {
-    await budget.settle(sttActual);
-    throw err;
-  });
-  await budget.settle(sttActual + usageCostMicroPaise('fast', out.usage));
+  // The speech cost is already spent: the model call is settled on top of it (see run()).
+  const out = await run(
+    'voice_card',
+    'fast',
+    () => deps.tools.structureVoice({ transcript, partCodes: partList }),
+    budget,
+    sttActual,
+  );
   const lines = out.data.lines
     .slice(0, 20)
     .map((l) => ({
