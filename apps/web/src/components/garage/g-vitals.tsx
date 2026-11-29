@@ -1,0 +1,187 @@
+'use client';
+
+import { useTranslations } from 'next-intl';
+import { useEffect, useRef, useState } from 'react';
+import {
+  paperVital,
+  serviceVital,
+  type PaperGroup,
+  type PaperVital,
+  type Tone,
+} from '@/lib/garage/page-model';
+import type { GarageVehicleDto } from '@/lib/garage/types';
+import { useDateLabel, useNumber } from './garage-ui';
+
+const RING_COLOUR: Record<Tone, string> = { ok: 'var(--g-ok)', soon: 'var(--g-warn)', due: 'var(--g-bad)' };
+
+function Ring({ frac, tone }: { frac: number; tone: Tone }) {
+  const r = 17;
+  const c = 2 * Math.PI * r;
+  return (
+    <svg className="g-arc" viewBox="0 0 42 42" aria-hidden="true">
+      <circle cx="21" cy="21" r={r} fill="none" stroke="var(--g-edge2)" strokeWidth="5" />
+      <circle
+        cx="21"
+        cy="21"
+        r={r}
+        fill="none"
+        stroke={RING_COLOUR[tone]}
+        strokeWidth="5"
+        strokeLinecap="round"
+        strokeDasharray={`${String(c * frac)} ${String(c)}`}
+        transform="rotate(-90 21 21)"
+      />
+    </svg>
+  );
+}
+
+/** The odometer as flip digits; the ones that changed since the last reading flip in. */
+function Flip({ km }: { km: number }) {
+  const prev = useRef(km);
+  const [from, setFrom] = useState<string | null>(null);
+  useEffect(() => {
+    if (prev.current !== km) {
+      setFrom(String(Math.min(prev.current, 999_999)).padStart(6, '0'));
+      prev.current = km;
+    }
+  }, [km]);
+  const now = String(Math.min(km, 999_999)).padStart(6, '0').split('');
+  return (
+    <span className="g-flip tabular-nums" aria-hidden="true">
+      {now.map((d, i) => (
+        <span key={`${String(i)}-${d}`} data-go={from !== null && from[i] !== d ? 'true' : 'false'}>
+          {d}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/**
+ * The 2x2 vitals (design 2026-11-28): odometer with flip digits, next service with its ring, and the two papers the
+ * law asks for first (insurance, PUC). Each is one button that opens its sheet; colour is never the only signal
+ * (every tile also says a word).
+ */
+export function GVitals({
+  vehicle,
+  now,
+  onOdometer,
+  onService,
+  onPaper,
+}: {
+  vehicle: GarageVehicleDto;
+  now: Date;
+  onOdometer: () => void;
+  onService: () => void;
+  onPaper: (group: PaperGroup, v: PaperVital) => void;
+}) {
+  const t = useTranslations('garage');
+  const fmt = useNumber();
+  const dateLabel = useDateLabel();
+  const sv = serviceVital(vehicle, now);
+
+  const paperTile = (group: PaperGroup) => {
+    const pv = paperVital(vehicle, group);
+    const name = t(group === 'insurance' ? 'g_insurance' : 'g_puc');
+    if (pv.kind === 'na')
+      return (
+        <div className="g-vital" data-st="ok">
+          <span className="g-k">{name}</span>
+          <span className="g-v" data-st="ok">
+            {t('chip_paper_not_needed')}
+          </span>
+          <span className="g-s">&nbsp;</span>
+        </div>
+      );
+    return (
+      <button
+        type="button"
+        key={group}
+        data-track={`garage_vital_${group}`}
+        className="g-vital g-press"
+        data-st={pv.kind === 'set' ? pv.tone : undefined}
+        onClick={() => {
+          onPaper(group, pv);
+        }}
+      >
+        <span className="g-k">{name}</span>
+        {pv.kind === 'add' ? (
+          <>
+            <span className="g-v text-lg text-(--g-lamp2)">+ {t('g_addDate')}</span>
+            <span className="g-s">&nbsp;</span>
+          </>
+        ) : (
+          <>
+            <span className="g-v tabular-nums" data-st={pv.tone}>
+              {(pv.paper.daysLeft ?? 0) < 0 ? t('g_expired') : t('g_days', { days: pv.paper.daysLeft ?? 0 })}
+            </span>
+            <span className="g-s">
+              {(pv.paper.daysLeft ?? 0) < 0
+                ? t('g_daysAgo', { days: -(pv.paper.daysLeft ?? 0) })
+                : t('g_expires', { date: dateLabel(pv.paper.validUntil ?? '') })}
+            </span>
+          </>
+        )}
+      </button>
+    );
+  };
+
+  const word = (tone: Tone) => t(tone === 'due' ? 'g_stDue' : tone === 'soon' ? 'g_stSoon' : 'g_stOk');
+  return (
+    <section className="g-vitals" aria-label={t('g_vitals')}>
+      <button
+        type="button"
+        data-odo=""
+        data-track="garage_vital_odometer"
+        data-disclosure-trigger="garage-odo"
+        className="g-vital g-press"
+        onClick={onOdometer}
+        aria-label={`${t('odometer')}: ${t('odometerReading', { km: fmt(vehicle.odometerKm) })}. ${t('g_odoTap')}`}
+      >
+        <span className="g-k">{t('odometer')}</span>
+        <Flip km={vehicle.odometerKm} />
+        <span className="g-s">{t('g_odoTap')}</span>
+      </button>
+      {sv.kind === 'none' ? (
+        <button
+          type="button"
+          data-track="garage_vital_service"
+          className="g-vital g-press"
+          onClick={onService}
+        >
+          <span className="g-k">{t('nextService')}</span>
+          <span className="g-v text-lg text-(--g-lamp2)">{t('g_noService')}</span>
+          <span className="g-s">{t('g_noServiceHelp')}</span>
+        </button>
+      ) : (
+        <button
+          type="button"
+          data-track="garage_vital_service"
+          className="g-vital g-press"
+          data-st={sv.tone}
+          onClick={onService}
+        >
+          <span className="g-k">{t('nextService')}</span>
+          {sv.kmLeft === null ? (
+            <span className="g-v tabular-nums" data-st={sv.tone}>
+              {sv.daysLeft !== null && sv.daysLeft < 0
+                ? t('g_expired')
+                : t('g_days', { days: sv.daysLeft ?? 0 })}
+            </span>
+          ) : (
+            <span className="g-v tabular-nums" data-st={sv.tone}>
+              {fmt(Math.abs(sv.kmLeft))}
+              <small className="text-sm"> km</small>
+            </span>
+          )}
+          <span className="g-s">
+            {sv.kmLeft !== null && sv.kmLeft <= 0 ? t('g_kmOver', { km: fmt(-sv.kmLeft) }) : word(sv.tone)}
+          </span>
+          <Ring frac={sv.used} tone={sv.tone} />
+        </button>
+      )}
+      {paperTile('insurance')}
+      {paperTile('puc')}
+    </section>
+  );
+}

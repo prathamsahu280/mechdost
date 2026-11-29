@@ -1808,3 +1808,7 @@ viewer, tag, teaser, messages, thread, network, discover). No product code chang
 
 - Built: shared rules + DTOs + events (`packages/shared/src/garage`), migration **0123_my_garage** (journal idx 118; apply before deploying; renumber if another branch took 0123), parts catalogue seed (`pnpm db:seed:garage-parts`), repos (read model, papers, part checks, workshop inspection, odometer log with guards, flags, reminder prefs/state, daily sweep), API `/v1/me/garage/*` + `POST /v1/workshop/requests/{code}/inspection`, permission `vehicle_inspection:write`, worker sweep every 10 minutes from 09:00 IST, notice kinds `garage.*` (en + hi), docs in specs 01, 06, 10, 12, 13, 14, decisions, questions (Q-GAR-1 to 5), runbook demo.md.
 - Not done: AI features; email/WhatsApp reminder templates; per-model overrides; admin screens (catalogue, lead days, flags, odometer void/confirm); owner delete of a typo reading; web UI (builder B).
+
+## 2026-11-29 — My Garage v4: full-screen /garage in the demo's look (builder G1, branch `worktree-agent-a511f8cd8e4a9b355`, NOT merged)
+
+Built per the founder's rulings (spec 01 "My Garage v4", decisions 2026-11-29): route `/garage` (own layout, top bar, fonts, light + dark), redirects from `/account/garage|vehicles`, `garage` removed from the account sections, demo vehicle forms extracted to `components/account/vehicles-demo.tsx`, new pieces `components/garage/g-*.tsx`, model `lib/garage/page-model.ts`, `GarageAiSlot` stub for G2. Old `garage-area|header|overview` deleted. Open: Q-GAR-COST, FINE, PAINT, SHELF, MILE.

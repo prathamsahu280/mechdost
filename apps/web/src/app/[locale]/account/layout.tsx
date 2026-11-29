@@ -46,10 +46,6 @@ export default async function AccountLayout({ children }: { children: ReactNode 
             'accountPayments',
             'checkout',
             'codRequest',
-            // Account -> My Garage (design 2026-11-29).
-            'garage',
-            // The Ask tab's AI consent wording (decision 2026-11-29).
-            'garageAi',
           ]}
         >
           <AccountFrame>{children}</AccountFrame>

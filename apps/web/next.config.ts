@@ -52,11 +52,14 @@ const nextConfig: NextConfig = {
     remotePatterns: [{ protocol: 'https', hostname: 'i.ytimg.com', pathname: '/vi/**' }],
     dangerouslyAllowSVG: false,
   },
-  // "My vehicles" became "My Garage" (design 2026-11-29); old links and bookmarks keep working.
+  // "My vehicles" became "My Garage" (design 2026-11-29), and My Garage left the account for its own full-screen page
+  // (founder 2026-11-29): old links and bookmarks keep working, with ?vehicle= kept (redirects carry the query).
   redirects() {
     return Promise.resolve([
-      { source: '/account/vehicles', destination: '/account/garage', permanent: true },
-      { source: '/hi/account/vehicles', destination: '/hi/account/garage', permanent: true },
+      { source: '/account/vehicles', destination: '/garage', permanent: true },
+      { source: '/hi/account/vehicles', destination: '/hi/garage', permanent: true },
+      { source: '/account/garage', destination: '/garage', permanent: true },
+      { source: '/hi/account/garage', destination: '/hi/garage', permanent: true },
     ]);
   },
   headers() {

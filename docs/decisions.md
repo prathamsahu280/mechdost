@@ -3288,3 +3288,20 @@ Built per `docs/research/my-garage-ai-features.md`: Haiku 5.5 for all three, Son
 - **Rider offer-lapse live test (Q-DC-B11-RUN):** founder: "tell me when to pay and ill pay the 1 ruppee fee". Lead tells
   him when everything is ready (rider delivery on for the test, agent online), he pays ₹1 from test account 01, lead runs
   the lapse test and refunds.
+
+## 2026-11-29 — My Garage is the full-screen page /garage in the demo's night-garage look (founder; builder G1)
+
+Founder: "go with our design" (the My Garage demo), "my garage should only open my garage thingy", answers "Full-screen like the demo" and "Demo look in light and dark". This **replaces** the account-section placement and site-card look of the earlier 2026-11-29 My Garage entries (the data, API, scoring, consent and reminders decisions there stand).
+
+- Route `/garage`; not an account section; no site header, strip, footer, bottom tabs, assistant or account menus (marker `data-garage-shell`). Old `/account/garage` and `/account/vehicles` redirect permanently.
+- **New fonts and colours (hard rule 2, scoped to this page only):** Bricolage Grotesque (headings) and Inter (text) via `next/font` in `garage/layout.tsx`; colour tokens `--g-*` in `garage.css` (dark: night #06090f, panel #111a2b, lamp #ff6a2b; light: the site's navy-tinted page with white panels, buttons #d2461a so white text stays 4.5:1). Contrast asserted by `apps/web/test/garage-tokens.test.ts`.
+- Light theme keeps the bay a dark room (the work light needs it); everything else flips with the site theme.
+- Shelf = links into the shop narrowed by segment (no per-model fit data exists, so no "fits your Activa" claim); typical costs and legal fines are constants for now (Q-GAR-COST, Q-GAR-FINE in questions-for-user).
+- Paint colour is a look kept in the browser (the vehicle API has no colour field; Q-GAR-PAINT).
+
+## 2026-11-29 — My Garage v4 approved for release (founder, ~15:30 IST)
+
+- Founder saw the screenshots (demo vs rebuilt, light and dark): "Yes, ship it".
+- Shelf: "Link to shop for now" — no "fits your model" claim or prices until model-fit data exists (Q-GAR-SHELF closed).
+- Typical Raipur cost and the paper fine amounts: founder "decide later" — the built-in guide numbers labelled "a rough
+  guide" stay meanwhile (Q-GAR-COST / Q-GAR-FINE stay open).

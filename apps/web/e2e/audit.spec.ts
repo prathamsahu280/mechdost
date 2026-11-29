@@ -15,7 +15,7 @@ const BASE_PAGES = [
   '/cart',
   '/checkout',
   '/account',
-  '/account/garage',
+  '/garage',
   '/account/profile',
   '/account/coins',
   '/policies/returns',
@@ -252,12 +252,7 @@ test.describe('shop filters stay in sync and never jump', () => {
 });
 
 test.describe('header controls work on every page type', () => {
-  for (const path of [
-    '/shop/exide-xltz4a-2w-battery',
-    '/workshops/sarona-car-care',
-    '/cart',
-    '/account/garage',
-  ]) {
+  for (const path of ['/shop/exide-xltz4a-2w-battery', '/workshops/sarona-car-care', '/cart', '/garage']) {
     test(`language and theme on ${path}`, async ({ page }) => {
       const errors = watchErrors(page);
       await page.goto(path);

@@ -615,7 +615,9 @@ test('U16: the portals drop the shopper tab bar and cart; the storefront keeps t
 // User 2026-11-14: "in my vehicle theres no option to edit the already added vehicles".
 test('account: a saved vehicle can be edited, and cancelling changes nothing', async ({ page }) => {
   await signIn(page, '9876543210');
-  await page.goto('/account/garage');
+  await page.goto('/garage');
+  // My Garage is its own page now; the vehicle forms are under "Add or edit vehicles".
+  await page.getByRole('button', { name: 'Add or edit vehicles' }).click();
   const activa = page.getByRole('listitem').filter({ hasText: 'Honda Activa 6G' });
   await activa.getByRole('button', { name: 'Edit Honda Activa 6G' }).click();
   const form = page.getByRole('form', { name: 'Edit vehicle' });

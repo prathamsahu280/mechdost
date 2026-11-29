@@ -1,0 +1,322 @@
+import { SEGMENT_OF_VEHICLE_TYPE } from '@mechdost/shared/vehicle-segments';
+import type { GarageVehicleDto, PaperDto, PartHealthDto } from './types';
+import { daysUntil, roadAhead, todayIst } from './view';
+
+/**
+ * Pure model behind the My Garage page (the night-garage design of 2026-11-28): what each tile, stop and bar shows,
+ * worked out from the same view model the rest of the garage uses. No React, no clock except what is passed in.
+ */
+export type Tone = 'ok' | 'soon' | 'due';
+export type VehicleKind = 'scooter' | 'bike' | 'car';
+
+const SCOOTERS =
+  /activa|jupiter|access|pleasure|dio|maestro|fascino|ntorq|burgman|destini|aviator|chetak|iqube|vespa|zest|scooty|grazia|ray ?zr|avenis|ola|ather|rizta|871|s1 |gen ?1/i;
+
+/** Which drawing a vehicle gets: 4W and 3W are drawn as a car, a two-wheeler as a scooter or a bike by its model. */
+export function vehicleKind(v: Pick<GarageVehicleDto, 'type' | 'model'>): VehicleKind {
+  if (v.type !== '2W') return 'car';
+  return SCOOTERS.test(v.model) ? 'scooter' : 'bike';
+}
+
+export const MAX_BAYS = 10;
+
+/** Paint colours offered when parking a vehicle (two stops each: body and shade). */
+export const PAINTS: readonly (readonly [string, string])[] = [
+  ['#ff8a3d', '#9c3b0e'],
+  ['#2f6fe4', '#0f2c6b'],
+  ['#e9eef5', '#8b98ab'],
+  ['#2b2f38', '#0d0f13'],
+  ['#d1342f', '#5c1513'],
+];
+
+const PAINT_KEY = 'md-garage-paint-v1';
+
+function readPaints(): Record<string, number> {
+  try {
+    const raw: unknown = JSON.parse(globalThis.localStorage.getItem(PAINT_KEY) ?? '{}');
+    if (typeof raw !== 'object' || raw === null) return {};
+    const out: Record<string, number> = {};
+    for (const [k, v] of Object.entries(raw)) if (typeof v === 'number') out[k] = v;
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+/** The paint chosen for a vehicle (a look kept on this device); a steady default from its id otherwise. */
+export function paintFor(vehicleId: string): readonly [string, string] {
+  const saved = readPaints()[vehicleId];
+  const index =
+    saved !== undefined && saved >= 0 && saved < PAINTS.length
+      ? saved
+      : (() => {
+          let n = 0;
+          for (let i = 0; i < vehicleId.length; i += 1) n += vehicleId.charCodeAt(i);
+          return n % PAINTS.length;
+        })();
+  return PAINTS[index] ?? PAINTS[0] ?? ['#ff8a3d', '#9c3b0e'];
+}
+
+export function savePaint(vehicleId: string, index: number): void {
+  try {
+    globalThis.localStorage.setItem(PAINT_KEY, JSON.stringify({ ...readPaints(), [vehicleId]: index }));
+  } catch {
+    // Private mode or full storage: the look simply is not kept.
+  }
+}
+
+/** Service interval in km, used only to scale the little ring (the real due km comes from the server). */
+const RING_KM: Record<GarageVehicleDto['type'], number> = { '2W': 3000, '3W': 3000, '4W': 10_000 };
+
+export type ServiceVital =
+  | { kind: 'none' }
+  | { kind: 'set'; kmLeft: number | null; daysLeft: number | null; tone: Tone; used: number };
+
+export function serviceVital(v: GarageVehicleDto, now: Date): ServiceVital {
+  const next = v.nextService;
+  if (next === null || (next.dueKm === null && next.dueDate === null)) return { kind: 'none' };
+  const kmLeft = next.dueKm === null ? null : next.dueKm - v.odometerKm;
+  const daysLeft = next.dueDate === null ? null : daysUntil(next.dueDate, now);
+  const tone: Tone =
+    (kmLeft !== null && kmLeft <= 0) || (daysLeft !== null && daysLeft <= 0)
+      ? 'due'
+      : (kmLeft !== null && kmLeft <= 500) || (daysLeft !== null && daysLeft <= 15)
+        ? 'soon'
+        : 'ok';
+  const used = kmLeft === null ? 1 : 1 - Math.min(1, Math.max(0, kmLeft) / RING_KM[v.type]);
+  return { kind: 'set', kmLeft, daysLeft, tone, used };
+}
+
+export type PaperGroup = 'insurance' | 'puc';
+const GROUP_KINDS: Record<PaperGroup, readonly PaperDto['kind'][]> = {
+  insurance: ['insurance_tp', 'insurance_od'],
+  puc: ['puc'],
+};
+
+export type PaperVital =
+  { kind: 'add'; paper: PaperDto['kind'] } | { kind: 'na' } | { kind: 'set'; paper: PaperDto; tone: Tone };
+
+/** The insurance or PUC tile: the paper of the group that runs out first, or "add date" when none has a date. */
+export function paperVital(v: GarageVehicleDto, group: PaperGroup): PaperVital {
+  const own = v.papers.filter((p) => GROUP_KINDS[group].includes(p.kind));
+  if (own.length > 0 && own.every((p) => p.status === 'not_needed')) return { kind: 'na' };
+  const dated = own
+    .filter((p) => p.validUntil !== null && p.daysLeft !== null)
+    .sort((a, b) => (a.daysLeft ?? 0) - (b.daysLeft ?? 0));
+  const first = dated[0];
+  if (!first) return { kind: 'add', paper: GROUP_KINDS[group][0] ?? 'puc' };
+  const tone: Tone = first.status === 'due' ? 'due' : first.status === 'watch' ? 'soon' : 'ok';
+  return { kind: 'set', paper: first, tone };
+}
+
+/** The saved paper of a kind (its id and version go back with an edit), if any. */
+export function paperOfKind(v: GarageVehicleDto, kind: PaperDto['kind']): PaperDto | undefined {
+  return v.papers.find((p) => p.kind === kind);
+}
+
+export interface RoadGroup {
+  km: number;
+  away: number;
+  tone: Tone;
+  /** `service` or part codes, in order. */
+  subjects: string[];
+}
+
+function partTone(p: PartHealthDto | undefined): Tone {
+  return p?.status === 'due' ? 'due' : p?.status === 'watch' ? 'soon' : 'ok';
+}
+
+/** The stops of the lit road, one per kilometre mark (a service and a part due together share a lamp). */
+export function roadGroups(v: GarageVehicleDto, limit = 5): RoadGroup[] {
+  const groups = new Map<number, RoadGroup>();
+  for (const s of roadAhead(v, 12)) {
+    const part = s.kind === 'part' ? v.parts.find((p) => p.code === s.subject) : undefined;
+    const tone: Tone =
+      s.away === 0 ? 'due' : s.kind === 'service' ? (s.away <= 500 ? 'soon' : 'ok') : partTone(part);
+    const rank = { due: 0, soon: 1, ok: 2 } as const;
+    const g = groups.get(s.km);
+    if (g) {
+      g.subjects.push(s.subject);
+      if (rank[tone] < rank[g.tone]) g.tone = tone;
+    } else groups.set(s.km, { km: s.km, away: s.away, tone, subjects: [s.subject] });
+  }
+  return [...groups.values()].sort((a, b) => a.km - b.km).slice(0, limit);
+}
+
+/** Position of a km mark on the road, in percent (the lit road runs from the left edge to the "you" lamp). */
+export function roadPositions(odometerKm: number, kms: readonly number[]): (km: number) => number {
+  const lo = Math.max(0, Math.min(odometerKm - 1500, ...kms));
+  const hi = Math.max(odometerKm + 800, ...kms.filter((k) => k < odometerKm + 30_000));
+  return (km) => Math.max(6, Math.min(94, 6 + ((km - lo) / (hi - lo || 1)) * 88));
+}
+
+export interface NextUp {
+  /** `service` or a part code. */
+  subject: string;
+  tone: Tone;
+  kmLeft: number | null;
+  dueDate: string | null;
+}
+
+/** The one thing to do next: the most urgent service or part, else the nearest stop; null when nothing is planned. */
+export function nextUp(v: GarageVehicleDto, now: Date): NextUp | null {
+  const rank = { due: 0, soon: 1, ok: 2 } as const;
+  const list: NextUp[] = [];
+  const sv = serviceVital(v, now);
+  if (sv.kind === 'set' && v.nextService) {
+    list.push({
+      subject: 'service',
+      tone: sv.tone,
+      kmLeft: sv.kmLeft,
+      dueDate: v.nextService.dueDate,
+    });
+  }
+  for (const p of v.parts) {
+    if (p.status !== 'due' && p.status !== 'watch') continue;
+    const km = p.replaceBy?.km ?? null;
+    list.push({
+      subject: p.code,
+      tone: partTone(p),
+      kmLeft: km === null ? null : km - v.odometerKm,
+      dueDate: p.replaceBy?.date ?? null,
+    });
+  }
+  return (
+    list.sort(
+      (a, b) =>
+        rank[a.tone] - rank[b.tone] ||
+        (a.kmLeft ?? Number.POSITIVE_INFINITY) - (b.kmLeft ?? Number.POSITIVE_INFINITY),
+    )[0] ?? null
+  );
+}
+
+/** Rough costs in Raipur, in rupees (a guide shown as "typical", never as a quote; admin-editable later, Q-GAR-COST). */
+const TYPICAL: Record<GarageVehicleDto['type'], Record<string, number>> = {
+  '2W': { oil: 450, service: 950, tyres: 1600, battery: 1300, brake: 350, filter: 200 },
+  '3W': { oil: 600, service: 1400, tyres: 2200, battery: 3500, brake: 500, filter: 300 },
+  '4W': { oil: 2200, service: 4500, tyres: 4300, battery: 5900, brake: 2800, filter: 600 },
+};
+
+export type JobGroup = 'oil' | 'service' | 'tyres' | 'battery' | 'brake' | 'filter' | 'other';
+
+export function jobGroup(subject: string): JobGroup {
+  if (subject === 'service') return 'service';
+  if (subject.includes('oil') && !subject.includes('filter')) return 'oil';
+  if (subject.includes('tyre')) return 'tyres';
+  if (subject.includes('battery')) return 'battery';
+  if (subject.includes('brake')) return 'brake';
+  if (subject.includes('filter')) return 'filter';
+  return 'other';
+}
+
+export function typicalCostRupees(type: GarageVehicleDto['type'], subject: string): number | null {
+  return TYPICAL[type][jobGroup(subject)] ?? null;
+}
+
+/** Shop category slug for a job (tyres, batteries, oils...), or null when the job is for a workshop. */
+export function shopCategory(subject: string): string | null {
+  switch (jobGroup(subject)) {
+    case 'tyres':
+      return 'tyres';
+    case 'battery':
+      return 'batteries';
+    case 'oil':
+      return 'lubricants';
+    case 'filter':
+      return 'filters';
+    case 'brake':
+      return 'spare-parts';
+    default:
+      return null;
+  }
+}
+
+/** `/shop?category=..&segment=..` for a job on this vehicle (the shop narrows by the vehicle's segment). */
+export function shopHref(prefix: string, type: GarageVehicleDto['type'], category: string): string {
+  const params = new URLSearchParams({ category, segment: SEGMENT_OF_VEHICLE_TYPE[type] });
+  return `${prefix}/shop?${params.toString()}`;
+}
+
+/** What breaking the rule can cost, in rupees (Motor Vehicles Act first-offence figures the demo showed). */
+export const FINE_RUPEES = { insurance: 2000, puc: 10_000, rc: 5000, licence: 5000 } as const;
+
+export interface Spends {
+  year: number;
+  /** Paise per month of the current year. */
+  months: number[];
+  totalPaise: number;
+  lastYearPaise: number;
+  labourPaise: number;
+  partsPaise: number;
+  otherPaise: number;
+}
+
+/** This year's and last year's spends from the service log (the owner's and MechDost's entries together). */
+export function spends(v: GarageVehicleDto, now: Date): Spends {
+  const year = Number(todayIst(now).slice(0, 4));
+  const months = Array.from({ length: 12 }, () => 0);
+  let totalPaise = 0;
+  let lastYearPaise = 0;
+  let labourPaise = 0;
+  let partsPaise = 0;
+  for (const s of v.services) {
+    const paise = s.totalPaise ?? 0;
+    const y = Number(s.date.slice(0, 4));
+    if (y === year - 1) lastYearPaise += paise;
+    if (y !== year) continue;
+    const m = Number(s.date.slice(5, 7)) - 1;
+    months[m] = (months[m] ?? 0) + paise;
+    totalPaise += paise;
+    labourPaise += s.labourPaise ?? 0;
+    partsPaise += s.partsPaise ?? 0;
+  }
+  return {
+    year,
+    months,
+    totalPaise,
+    lastYearPaise,
+    labourPaise,
+    partsPaise,
+    otherPaise: Math.max(0, totalPaise - labourPaise - partsPaise),
+  };
+}
+
+/** The six set-up steps (the ring card): each is done or not. */
+export function setupItems(v: GarageVehicleDto, now: Date): { key: string; done: boolean }[] {
+  const dated = (kinds: readonly PaperDto['kind'][]) =>
+    v.papers.some((p) => kinds.includes(p.kind) && p.validUntil !== null);
+  const fresh =
+    v.odometerUpdatedAt !== null &&
+    Date.parse(todayIst(now)) - Date.parse(v.odometerUpdatedAt.slice(0, 10)) <= 31 * 86_400_000;
+  return [
+    { key: 'details', done: true },
+    { key: 'km', done: fresh },
+    { key: 'ins', done: dated(GROUP_KINDS.insurance) },
+    { key: 'puc', done: dated(GROUP_KINDS.puc) },
+    { key: 'rc', done: dated(['rc']) },
+    { key: 'rem', done: v.reminderPrefs.inApp || v.reminderPrefs.push || v.reminderPrefs.email },
+  ];
+}
+
+/** Brand and model names to pick from when parking a vehicle (Latin script on purpose: brands). */
+export const POPULAR: Record<GarageVehicleDto['type'], Record<string, readonly string[]>> = {
+  '2W': {
+    Honda: ['Activa 6G', 'Shine 125', 'Unicorn'],
+    Hero: ['Splendor Plus', 'Pleasure+', 'HF Deluxe'],
+    TVS: ['Jupiter', 'Apache RTR 160', 'Ntorq 125'],
+    Bajaj: ['Pulsar 150', 'Platina 110', 'Chetak'],
+    'Royal Enfield': ['Classic 350', 'Bullet 350', 'Hunter 350'],
+    Suzuki: ['Access 125', 'Burgman Street'],
+  },
+  '3W': {
+    Bajaj: ['RE Compact', 'Maxima'],
+    Piaggio: ['Ape City', 'Ape Xtra'],
+    Mahindra: ['Treo', 'Alfa'],
+  },
+  '4W': {
+    'Maruti Suzuki': ['Swift', 'Wagon R', 'Baleno'],
+    Hyundai: ['i20', 'Creta', 'Grand i10'],
+    Tata: ['Nexon', 'Punch', 'Tiago'],
+    Mahindra: ['Bolero', 'Scorpio', 'XUV700'],
+  },
+};
