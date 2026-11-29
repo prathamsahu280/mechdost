@@ -37,7 +37,7 @@ export type FailureBilling = 'none' | 'usage' | 'unknown';
 
 export class GarageAiProviderError extends Error {
   constructor(
-    readonly reason: 'provider_error' | 'rate_limited' | 'refused' | 'truncated' | 'bad_reply',
+    readonly reason: 'provider_error' | 'rate_limited' | 'refused' | 'truncated' | 'bad_reply' | 'too_large',
     readonly upstreamStatus?: number,
     readonly billing: FailureBilling = 'unknown',
     readonly usage?: AiUsage,
@@ -84,7 +84,8 @@ export const RawAnswer = z
     answerable: z.boolean(),
     refusal: z.enum(['none', 'diagnosis', 'other']),
     answer: z.string(),
-    cited_record_ids: z.array(z.string()),
+    /** Each record the answer rests on, with a quote copied word for word from it (checked in code). */
+    citations: z.array(z.object({ record_id: z.string(), quote: z.string() }).strict()),
   })
   .strict();
 export type RawAnswerDto = z.infer<typeof RawAnswer>;
@@ -121,6 +122,8 @@ export type StructuredCall = <T>(args: {
   maxTokens: number;
   content: Anthropic.MessageParam['content'];
   schema: z.ZodType<T>;
+  /** When set, the exact payload is measured first with the free `count_tokens` call and refused above this. */
+  maxInputTokens?: number;
 }) => Promise<AiResult<T>>;
 
 export function createStructuredCall(apiKey: string): StructuredCall {
@@ -131,8 +134,19 @@ export function createStructuredCall(apiKey: string): StructuredCall {
     maxTokens: number;
     content: Anthropic.MessageParam['content'];
     schema: z.ZodType<T>;
+    maxInputTokens?: number;
   }): Promise<AiResult<T>> {
     try {
+      if (args.maxInputTokens !== undefined) {
+        // Token counting is free and has its own rate limit; a refusal here costs nothing (billing 'none').
+        const counted = await client.messages.countTokens({
+          model: args.model,
+          system: [{ type: 'text', text: args.system }],
+          messages: [{ role: 'user', content: args.content }],
+        });
+        if (counted.input_tokens > args.maxInputTokens)
+          throw new GarageAiProviderError('too_large', undefined, 'none');
+      }
       const response = await client.messages.create({
         model: args.model,
         max_tokens: args.maxTokens,

@@ -17,8 +17,15 @@ export const PRICE_MICRO_PAISE = {
   strong: { input: 18_000, output: 90_000 }, // Sonnet 5.5: $2 / $10 per MTok
 } as const satisfies Record<GarageAiTier, { input: number; output: number }>;
 
-/** Tokens of one downscaled paper photo, with room to spare (about 1,600 in practice). */
-export const IMAGE_TOKENS_ESTIMATE = 2_000;
+/**
+ * Tokens of one image after our own downscale to fit a 1,568 px box (`MODEL_IMAGE_EDGE`): width x height / 750, so the
+ * worst case is the full square, 1,568 x 1,568 / 750 = 3,279 (a typical 4:3 photo is about 2,450, an A4 page about
+ * 2,320). Raised from 2,000 on 2026-11-29: the old figure assumed the older 1.15-megapixel cap, which the newer models
+ * no longer apply, and a photo was 1,600 px before the model saw it (research how-to 1.3 step 9).
+ */
+export const IMAGE_TOKENS_ESTIMATE = 3_300;
+/** Longest side of any image sent to a model: the routes ask `processPhoto` for exactly this. */
+export const MODEL_IMAGE_EDGE = 1_568;
 const SYSTEM_TOKENS_ESTIMATE = 700;
 
 /** Over-estimates on purpose: Devanagari and numbers cost about one token per two characters; output at its ceiling. */

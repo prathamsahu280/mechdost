@@ -15,7 +15,13 @@ export interface SpeechToTextResult {
 export interface SpeechToText {
   /** Vendor name for the event (never a key). */
   readonly name: 'sarvam' | 'openai';
-  transcribe(input: { audio: Buffer; mime: string; seconds: number }): Promise<SpeechToTextResult>;
+  transcribe(input: {
+    audio: Buffer;
+    mime: string;
+    seconds: number;
+    /** Terms the engine should favour (the workshop's part and brand names); only some vendors use them. */
+    keyterms?: readonly string[];
+  }): Promise<SpeechToTextResult>;
 }
 
 /**
@@ -97,15 +103,68 @@ function form(audio: Buffer, mime: string, extra: Record<string, string>): FormD
   return body;
 }
 
-/** Sarvam Saaras (Indian company; Hindi, English and mixed speech; REST suits clips under 30 s). */
-export function createSarvamStt(opts: { apiKey: string; model: string }): SpeechToText {
+/** Sarvam's limits on `keyterms` (live API reference, 2026-11-29): up to 50 terms, each up to 64 characters. */
+export const SARVAM_KEYTERM_MAX = 50;
+export const SARVAM_KEYTERM_MAX_CHARS = 64;
+
+/** Brands and grades a mechanic says in Latin letters (research how-to 3.3 item 3); listed first so the 50-term cap keeps them. */
+export const STT_BRANDS = [
+  'Exide',
+  'Amaron',
+  'MRF',
+  'CEAT',
+  'Apollo',
+  'Bosch',
+  'Castrol',
+  'Servo',
+  '5W-30',
+  '10W-40',
+];
+
+/** Distinct, tidy terms from catalogue names: control characters removed, 2..64 characters, not digits only. */
+export function keytermsFrom(names: readonly string[]): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of names) {
+    const term = raw
+      .replace(/[\p{Cc}\p{Cf}]+/gu, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    const key = term.toLowerCase();
+    if (term.length < 2 || term.length > SARVAM_KEYTERM_MAX_CHARS || /^[\d\s]+$/.test(term) || seen.has(key))
+      continue;
+    seen.add(key);
+    out.push(term);
+    if (out.length === SARVAM_KEYTERM_MAX) break;
+  }
+  return out;
+}
+
+/**
+ * Sarvam Saaras (Indian company; Hindi, English and mixed speech; REST suits clips under 30 s). With `hindiHints` (the
+ * default) it sends `language_code=hi-IN` (no auto-detect error), `mode=codemix` (English part names and brands stay in
+ * Latin letters, Hindi in Devanagari: what the catalogue matcher wants) and `keyterms` (saaras:v4 only). Parameter names
+ * checked against the live API reference on 2026-11-29. Switch the hints off with `GARAGE_STT_HINDI_HINTS=false` if a
+ * bake-off shows auto-detect does better.
+ */
+export function createSarvamStt(opts: { apiKey: string; model: string; hindiHints?: boolean }): SpeechToText {
+  const hints = opts.hindiHints ?? true;
   return {
     name: 'sarvam',
-    async transcribe({ audio, mime }) {
+    async transcribe({ audio, mime, keyterms }) {
+      const extra: Record<string, string> = {
+        model: opts.model,
+        language_code: hints ? 'hi-IN' : 'unknown',
+      };
+      if (hints) {
+        extra.mode = 'codemix';
+        const terms = opts.model === 'saaras:v4' ? keytermsFrom(keyterms ?? []) : [];
+        if (terms.length > 0) extra.keyterms = JSON.stringify(terms);
+      }
       const json = await post('https://api.sarvam.ai/speech-to-text', {
         method: 'POST',
         headers: { 'api-subscription-key': opts.apiKey },
-        body: form(audio, mime, { model: opts.model, language_code: 'unknown' }),
+        body: form(audio, mime, extra),
       });
       const transcript = field(json, 'transcript');
       if (transcript === null) throw new SpeechToTextError('bad_reply', undefined, 'answered');

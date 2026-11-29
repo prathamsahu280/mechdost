@@ -7,6 +7,7 @@ import type {
   GarageAiPaperSuggestionDto,
   GarageAiSummaryDto,
 } from '@mechdost/shared/garage-ai';
+import { istDateString } from '@mechdost/shared/time';
 import { ApiError } from '../errors';
 import { log } from '../logger';
 import type { RateLimiter } from '../rate-limit/limiter';
@@ -317,7 +318,7 @@ export async function askAboutVehicle(
   const out = await callProvider(deps, 'ask', 'fast', () =>
     deps.provider.answer({ vehicle, records: set.prompt, question, locale }),
   );
-  const answer = groundAnswer(out.data, set, locale);
+  const answer = groundAnswer(out.data, set, locale, istDateString(nowOf(deps)));
   await event(answer, out.usage, out.ms);
   return answer;
 }

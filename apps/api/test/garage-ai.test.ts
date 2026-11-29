@@ -45,7 +45,7 @@ class FakeAi implements GarageAiProvider {
     answerable: false,
     refusal: 'none',
     answer: '',
-    cited_record_ids: [],
+    citations: [],
   };
   readonly paperTiers: GarageAiTier[] = [];
   readonly prompts: string[] = [];
@@ -234,7 +234,7 @@ describe('My Garage AI: grounded answers (feature 3)', () => {
       answerable: true,
       refusal: 'none',
       answer: 'Your last oil change was on 2026-05-01 at 24,100 km (policy POL-1234-5678-9012-4821).',
-      cited_record_ids: ['R1', 'R99'],
+      citations: [{ record_id: 'R1', quote: 'Oil change at 24,100 km' }],
     };
     const res = await s.post('/ask', s.owner, ask());
     expect(res.status).toBe(200);
@@ -261,7 +261,7 @@ describe('My Garage AI: grounded answers (feature 3)', () => {
       answerable: true,
       refusal: 'none',
       answer: 'It was Tuesday.',
-      cited_record_ids: ['R77'],
+      citations: [{ record_id: 'R77', quote: 'Tuesday' }],
     };
     const en = (await (await s.post('/ask', s.owner, ask())).json()) as {
       status: string;
@@ -273,7 +273,12 @@ describe('My Garage AI: grounded answers (feature 3)', () => {
       answer: fixtureEn.garageAi.notFound,
       citedRecordIds: [],
     });
-    s.ai.answerReply = { answerable: false, refusal: 'none', answer: 'Maybe 2020', cited_record_ids: ['R1'] };
+    s.ai.answerReply = {
+      answerable: false,
+      refusal: 'none',
+      answer: 'Maybe 2020',
+      citations: [{ record_id: 'R1', quote: 'Oil change' }],
+    };
     const hi = (await (await s.post('/ask', s.owner, ask('कब?', 'hi'))).json()) as { answer: string };
     expect(hi.answer).toBe(fixtureHi.garageAi.notFound);
   });
@@ -284,7 +289,7 @@ describe('My Garage AI: grounded answers (feature 3)', () => {
       answerable: false,
       refusal: 'diagnosis',
       answer: 'It is the bearings',
-      cited_record_ids: ['R1'],
+      citations: [{ record_id: 'R1', quote: 'Oil change' }],
     };
     const body = (await (await s.post('/ask', s.owner, ask('Is the noise serious?'))).json()) as {
       status: string;
@@ -347,7 +352,7 @@ describe('My Garage AI: grounded answers (feature 3)', () => {
         answerable: true,
         refusal: 'none',
         answer: 'Oil changed.',
-        cited_record_ids: ['R1'],
+        citations: [{ record_id: 'R1', quote: 'Oil change' }],
       };
       expect((await s.post('/ask', s.owner, ask())).status).toBe(200);
       const over = await s.post('/ask', s.owner, ask());
@@ -404,7 +409,7 @@ describe('My Garage AI: grounded answers (feature 3)', () => {
       answerable: true,
       refusal: 'none',
       answer: 'Oil changed.',
-      cited_record_ids: ['R1'],
+      citations: [{ record_id: 'R1', quote: 'Oil change' }],
     };
     const statuses: number[] = [];
     for (let i = 0; i < 4; i++) statuses.push((await s.post('/ask', s.owner, ask())).status);
@@ -417,7 +422,7 @@ describe('My Garage AI: grounded answers (feature 3)', () => {
       answerable: true,
       refusal: 'none',
       answer: 'SECRET-ANSWER-TEXT',
-      cited_record_ids: ['R1'],
+      citations: [{ record_id: 'R1', quote: 'Oil change' }],
     };
     await s.post('/ask', s.owner, ask('SECRET-QUESTION-TEXT'));
     const rows = (await s.db.select().from(events).where(eq(events.event, 'garage_ai_asked'))).filter(

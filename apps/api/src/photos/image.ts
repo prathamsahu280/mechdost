@@ -49,7 +49,11 @@ async function slot<T>(work: () => Promise<T>): Promise<T> {
 sharp.cache(false);
 sharp.concurrency(2);
 
-export async function processPhoto(input: Buffer): Promise<ProcessedImage> {
+/** `largeEdge` overrides the long side of the large copy (My Garage AI sends a model at most 1,568 px). */
+export async function processPhoto(
+  input: Buffer,
+  opts: { largeEdge?: number } = {},
+): Promise<ProcessedImage> {
   const kind = sniffImage(input);
   if (kind === 'heic') throw new ApiError(422, 'PHOTO_HEIC', 'Please upload JPG or PNG');
   if (kind === 'other') throw new ApiError(422, 'PHOTO_TYPE', 'Please upload a JPG, PNG or WebP photo');
@@ -62,7 +66,7 @@ export async function processPhoto(input: Buffer): Promise<ProcessedImage> {
         throw new ApiError(422, 'PHOTO_TYPE', 'Please upload a JPG, PNG or WebP photo');
       const edge = (n: number) => ({ width: n, height: n, fit: 'inside' as const, withoutEnlargement: true });
       const large = await base()
-        .resize(edge(PHOTO_LARGE_EDGE))
+        .resize(edge(opts.largeEdge ?? PHOTO_LARGE_EDGE))
         .webp({ quality: 80 })
         .toBuffer({ resolveWithObject: true });
       const thumb = await base().resize(edge(PHOTO_THUMB_EDGE)).webp({ quality: 72 }).toBuffer();

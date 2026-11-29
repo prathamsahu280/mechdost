@@ -23,8 +23,10 @@ import {
 } from '../src/garage-ai/provider-tools';
 import type { AiResult, GarageAiTier } from '../src/garage-ai/provider';
 import { InMemoryGarageRecords } from '../src/garage-ai/records';
+import { PdfReadError, type PdfPages, type PdfReader } from '../src/garage-ai/pdf-reader';
 import type { SpeechToText } from '../src/garage-ai/stt';
 import {
+  checkQuote,
   draftMessage,
   voiceJobCard,
   workshopUpsellCheck,
@@ -40,7 +42,7 @@ import {
 } from '../src/garage-ai/stt';
 import { GarageAiProviderError } from '../src/garage-ai/provider';
 import { GARAGE_AI_TOOL_MAX_TOKENS } from '../src/garage-ai/provider-tools';
-import { estimateCostMicroPaise, IMAGE_TOKENS_ESTIMATE } from '../src/garage-ai/limits';
+import { estimateCostMicroPaise, IMAGE_TOKENS_ESTIMATE, MODEL_IMAGE_EDGE } from '../src/garage-ai/limits';
 import en from '@mechdost/shared/i18n/en.json';
 import { countPdfPages, PDF_MAX_BYTES, PDF_MAX_PAGES } from '../src/garage-ai/tools-rules';
 import { MemoryRateLimiter } from '../src/rate-limit/limiter';
@@ -74,8 +76,14 @@ class Fake implements GarageAiTools {
     this.sent.push(input.template);
     return ok(this.rewordReply);
   }
-  checkPhoto() {
+  private lastPhoto: Buffer | null = null;
+  photoSeen(): Buffer {
+    if (!this.lastPhoto) throw new Error('no photo reached the model');
+    return this.lastPhoto;
+  }
+  checkPhoto(input?: { image: Buffer }) {
     this.calls += 1;
+    this.lastPhoto = input?.image ?? null;
     return ok(this.photoReply, 'strong');
   }
   voiceError: Error | null = null;
@@ -107,6 +115,17 @@ class FakeStt implements SpeechToText {
   }
 }
 
+/** A poppler stand-in: what it returns (or throws) is set per test; it records what it was given. */
+class FakePdf implements PdfReader {
+  reply: PdfPages = { kind: 'images', images: [Buffer.from('png-1'), Buffer.from('png-2')] };
+  failWith: Error | null = null;
+  readBytes: Buffer[] = [];
+  read(pdf: Buffer) {
+    this.readBytes.push(pdf);
+    return this.failWith ? Promise.reject(this.failWith) : Promise.resolve(this.reply);
+  }
+}
+
 let ctx: Awaited<ReturnType<typeof buildApp>>;
 // Burst limits are per minute: every test starts a new minute so the bursts do not trip each other.
 let clock = Date.now();
@@ -116,6 +135,7 @@ beforeEach(() => {
 });
 const fake = new Fake();
 const stt = new FakeStt();
+const pdfFake = new FakePdf();
 let owner: { id: string; headers: Record<string, string> };
 let other: { id: string; headers: Record<string, string> };
 let vehicleId: string;
@@ -174,6 +194,7 @@ beforeAll(async () => {
   ctx = await buildApp({
     garageAiTools: fake,
     speechToText: stt,
+    pdfReader: pdfFake,
     rateLimiter: limiter,
     garageRecords: createGarageRecords(ctx.db),
   });
@@ -356,6 +377,28 @@ describe('photo part check', () => {
     );
     const worn = await run({ photo_clear: true, verdict: 'looks_worn', observations: ['tread_looks_low'] });
     expect(worn).toMatchObject({ verdict: 'looks_worn', estimated: true });
+  });
+
+  it('hands the model an image of at most 1,568 px on the long side (a 4000 px photo is cut down first)', async () => {
+    const big = await sharp({ create: { width: 4000, height: 3000, channels: 3, background: '#808080' } })
+      .jpeg()
+      .toBuffer();
+    const form = new FormData();
+    form.set('family', 'tyre');
+    form.set('file', new File([new Uint8Array(big)], 'big.jpg', { type: 'image/jpeg' }));
+    const { 'content-type': _ct, ...headers } = owner.headers;
+    const res = await ctx.app.request(`/v1/me/garage/${vehicleId}/photo-check`, {
+      method: 'POST',
+      headers,
+      body: form,
+    });
+    expect(res.status).toBe(200);
+    const meta = await sharp(fake.photoSeen()).metadata();
+    expect(Math.max(meta.width, meta.height)).toBe(MODEL_IMAGE_EDGE);
+    // The reservation estimate covers the biggest image that fits that box (the full 1,568 px square).
+    expect(IMAGE_TOKENS_ESTIMATE).toBeGreaterThanOrEqual(
+      Math.ceil((MODEL_IMAGE_EDGE * MODEL_IMAGE_EDGE) / 750),
+    );
   });
 
   it('stores an append-only estimated signal that never touches the part checks', async () => {
@@ -751,11 +794,59 @@ describe('quote check PDFs and budget reconciliation', () => {
     expect(fake.calls).toBe(before);
   });
 
-  it('reads a 2-page PDF (the source carries the worst-case page allowance, not our count)', async () => {
+  it('sends the model only the pages poppler rendered, never the PDF itself', async () => {
     fake.estimate = { legible: true, lines: [] };
+    pdfFake.reply = { kind: 'images', images: [Buffer.from('png-1'), Buffer.from('png-2')] };
+    const before = pdfFake.readBytes.length;
     const res = await sendPdf(pdf(2));
     expect(res.status).toBe(200);
-    expect(fake.lastEstimate?.source).toMatchObject({ kind: 'pdf', pages: PDF_MAX_PAGES });
+    expect(pdfFake.readBytes.length).toBe(before + 1);
+    const source = fake.lastEstimate?.source;
+    expect(source).toMatchObject({ kind: 'pages' });
+    expect(source && 'pages' in source ? source.pages.length : 0).toBe(2);
+    expect(JSON.stringify(source)).not.toContain('%PDF');
+  });
+
+  it('sends the text layer when poppler found a clean one (digits stay exact; numbers in it are masked)', async () => {
+    fake.estimate = { legible: true, lines: [] };
+    pdfFake.reply = { kind: 'text', text: 'Oil change 800\nCall 9876543210' };
+    expect((await sendPdf(pdf(1))).status).toBe(200);
+    const source = fake.lastEstimate?.source;
+    expect(source).toMatchObject({ kind: 'text' });
+    expect(JSON.stringify(source)).not.toContain('9876543210');
+    expect(JSON.stringify(source)).toContain('Oil change 800');
+  });
+
+  it('refuses an unreadable PDF with PDF_UNREADABLE, gives the reservation back and never calls the model', async () => {
+    const before = fake.calls;
+    const hits: number[] = [];
+    const realHit = limiter.hit.bind(limiter);
+    const spy = vi.spyOn(limiter, 'hit').mockImplementation((rule, key, weight) => {
+      if (rule.name === 'garage_ai_vehicle_month') hits.push(weight ?? 1);
+      return realHit(rule, key, weight);
+    });
+    pdfFake.failWith = new PdfReadError('unreadable');
+    try {
+      const res = await sendPdf(pdf(1));
+      expect(res.status).toBe(422);
+      expect(await code(res)).toBe('PDF_UNREADABLE');
+    } finally {
+      spy.mockRestore();
+      pdfFake.failWith = null;
+    }
+    expect(fake.calls).toBe(before);
+    expect(hits.length).toBe(1); // reserved once; the refund is a credit, not a second charge
+  });
+
+  it('answers "send a photo" when there is no PDF reader on this machine', async () => {
+    const deps: GarageAiToolsDeps = { ...wsDeps(new InMemoryGarageRecords(), fake), pdfReader: null };
+    await expect(
+      checkQuote(deps, {
+        userId: randomUUID(),
+        vehicle: { id: randomUUID(), type: 'car', fuel: null, make: 'Maruti', model: 'Swift', year: 2020 },
+        source: { kind: 'pdf', pdf: pdf(1) },
+      }),
+    ).rejects.toMatchObject({ code: 'PDF_UNREADABLE' });
   });
 
   it('refuses a PDF over the byte cap with the friendly PDF_TOO_LONG, before any model call or daily charge', async () => {

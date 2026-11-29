@@ -3,7 +3,8 @@ import {
   type GarageAiPaperField,
   type GarageAiPaperSuggestionDto,
 } from '@mechdost/shared/garage-ai';
-import { last4, looksLikeAadhaar, maskNumbers, validIsoDate } from './mask';
+import { last4, looksLikeAadhaar, maskNumbers, normaliseDigits, validIsoDate } from './mask';
+import { normaliseRegistration, numberPlausible, spanPlausible } from './paper-rules';
 import type { RawPaperReadDto } from './provider';
 
 export type PaperSuggestionBody = Omit<GarageAiPaperSuggestionDto, 'model' | 'retried'>;
@@ -48,8 +49,9 @@ export function interpretPaperRead(raw: RawPaperReadDto, now: Date): PaperInterp
   };
   const review = new Set<GarageAiPaperField>();
 
-  let validFrom = validIsoDate(raw.valid_from, now);
-  let validUntil = validIsoDate(raw.valid_until, now);
+  // Devanagari digits are read as ASCII before the date is parsed (a Hindi slip may print १२-०३-२०२६).
+  let validFrom = validIsoDate(raw.valid_from ? normaliseDigits(raw.valid_from) : null, now);
+  let validUntil = validIsoDate(raw.valid_until ? normaliseDigits(raw.valid_until) : null, now);
   if (raw.valid_from && !validFrom) review.add('validFrom');
   if (raw.valid_until && !validUntil) review.add('validUntil');
   if (validFrom && validUntil && validUntil < validFrom) {
@@ -58,10 +60,16 @@ export function interpretPaperRead(raw: RawPaperReadDto, now: Date): PaperInterp
     validFrom = null;
     validUntil = null;
   }
+  // An unusual span for this kind of paper (long-term cover, a PUC of a few days) is for the person to confirm.
+  if (kind !== null && validFrom && validUntil && !spanPlausible(kind, validFrom, validUntil))
+    review.add('validUntil');
 
   const issuerClean = raw.issuer ? maskNumbers(raw.issuer).trim().slice(0, 80) : null;
   let issuer = issuerClean && issuerClean.length > 0 ? issuerClean : null;
   let numberLast4 = last4(raw.number);
+  if (kind !== null && numberLast4 !== null && !numberPlausible(kind, raw.number)) review.add('numberLast4');
+  // A registration must be a real shape with a real state / UT code (BH series included); else it is not returned.
+  const registration = normaliseRegistration(raw.registration);
 
   const lowConfidence = (field: GarageAiPaperField, present: boolean) => {
     if (present && conf[field] < GARAGE_AI_REVIEW_THRESHOLD) review.add(field);
@@ -92,7 +100,7 @@ export function interpretPaperRead(raw: RawPaperReadDto, now: Date): PaperInterp
     facts: {
       policyType: raw.policy_type,
       fuel: raw.fuel,
-      registrationLast4: last4(raw.registration),
+      registrationLast4: registration === null ? null : last4(registration),
     },
     confidence: conf,
     needsReview,

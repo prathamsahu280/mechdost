@@ -14,6 +14,7 @@ import { createAnthropicProvider } from './assistant/provider';
 import { createGarageRecords } from './garage-ai/db-records';
 import { createAnthropicGarageAi } from './garage-ai/provider';
 import { createAnthropicGarageTools } from './garage-ai/provider-tools';
+import { createPopplerPdfReader } from './garage-ai/pdf-reader';
 import { createOpenAiStt, createSarvamStt } from './garage-ai/stt';
 import { createAnthropicCorrection } from './ustaad/correction/anthropic';
 import { memoryCorrectionCache, redisCorrectionCache } from './ustaad/correction/cache';
@@ -115,6 +116,8 @@ const app = createApp({
   garageRecords: createGarageRecords(db),
   // Second batch (founder 2026-11-29): same switches; the speech vendor is chosen by GARAGE_STT_PROVIDER (none = voice off).
   garageAiTools: config.garageAi ? createAnthropicGarageTools(config.garageAi) : null,
+  // The PDF reader runs poppler (apps/api/Dockerfile) as a limited child process; without poppler it answers "send a photo".
+  pdfReader: createPopplerPdfReader(),
   speechToText: !config.garageStt
     ? null
     : config.garageStt.provider === 'sarvam'

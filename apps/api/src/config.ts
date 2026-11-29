@@ -56,6 +56,8 @@ const schema = z
     /** Voice job card speech vendor (founder 2026-11-29: built, turned on later). none = voice off. */
     GARAGE_STT_PROVIDER: z.enum(['none', 'sarvam', 'openai']).default('none'),
     GARAGE_STT_MODEL: z.string().trim().min(1).max(100).optional(),
+    /** Sarvam only: send hi-IN + codemix + the workshop's part names as keyterms (research 2026-11-29). false = auto-detect. */
+    GARAGE_STT_HINDI_HINTS: z.enum(['true', 'false']).default('true'),
     SARVAM_API_KEY: z.string().min(10).optional(),
     OPENAI_API_KEY: z.string().min(10).optional(),
     /**
@@ -511,17 +513,24 @@ function garageSttConfig(env: {
   GARAGE_AI_ENABLED: 'true' | 'false';
   GARAGE_STT_PROVIDER: 'none' | 'sarvam' | 'openai';
   GARAGE_STT_MODEL?: string | undefined;
+  GARAGE_STT_HINDI_HINTS: 'true' | 'false';
   SARVAM_API_KEY?: string | undefined;
   OPENAI_API_KEY?: string | undefined;
-}): { provider: 'sarvam' | 'openai'; apiKey: string; model: string } | null {
+}): { provider: 'sarvam' | 'openai'; apiKey: string; model: string; hindiHints: boolean } | null {
   if (env.GARAGE_AI_ENABLED !== 'true') return null;
   if (env.GARAGE_STT_PROVIDER === 'sarvam' && env.SARVAM_API_KEY)
-    return { provider: 'sarvam', apiKey: env.SARVAM_API_KEY, model: env.GARAGE_STT_MODEL ?? 'saaras:v4' };
+    return {
+      provider: 'sarvam',
+      apiKey: env.SARVAM_API_KEY,
+      model: env.GARAGE_STT_MODEL ?? 'saaras:v4',
+      hindiHints: env.GARAGE_STT_HINDI_HINTS === 'true',
+    };
   if (env.GARAGE_STT_PROVIDER === 'openai' && env.OPENAI_API_KEY)
     return {
       provider: 'openai',
       apiKey: env.OPENAI_API_KEY,
       model: env.GARAGE_STT_MODEL ?? 'gpt-4o-mini-transcribe',
+      hindiHints: false,
     };
   return null;
 }

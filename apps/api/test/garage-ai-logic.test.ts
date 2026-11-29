@@ -122,17 +122,17 @@ describe('grounding', () => {
   it('turns an uncited or unanswerable reply into the fixed answer', () => {
     const set = groundingSet(records);
     const fixed = (r: Parameters<typeof groundAnswer>[0]) => groundAnswer(r, set, 'en').status;
-    expect(fixed({ answerable: true, refusal: 'none', answer: 'x', cited_record_ids: [] })).toBe(
-      'not_in_records',
-    );
-    expect(fixed({ answerable: true, refusal: 'other', answer: 'x', cited_record_ids: ['R1'] })).toBe(
-      'not_in_records',
-    );
-    expect(fixed({ answerable: true, refusal: 'none', answer: '  ', cited_record_ids: ['R1'] })).toBe(
-      'not_in_records',
-    );
+    const oil = [{ record_id: 'R1', quote: 'Oil change' }];
+    expect(fixed({ answerable: true, refusal: 'none', answer: 'x', citations: [] })).toBe('not_in_records');
+    expect(fixed({ answerable: true, refusal: 'other', answer: 'x', citations: oil })).toBe('not_in_records');
+    expect(fixed({ answerable: true, refusal: 'none', answer: '  ', citations: oil })).toBe('not_in_records');
     expect(
-      fixed({ answerable: true, refusal: 'none', answer: 'Oil changed', cited_record_ids: ['r1'] }),
+      fixed({
+        answerable: true,
+        refusal: 'none',
+        answer: 'Oil changed',
+        citations: [{ record_id: 'r1', quote: 'oil change' }],
+      }),
     ).toBe('answered');
   });
 });
@@ -198,17 +198,18 @@ describe('masking of spaced and dotted numbers (security review)', () => {
   });
 
   it('masks numbers in a model answer and summary output', () => {
-    const set = groundingSet([{ id: 'id-a', kind: 'paper' as const, date: null, text: 'x' }]);
+    const set = groundingSet([{ id: 'id-a', kind: 'paper' as const, date: null, text: 'Licence on file' }]);
     const a = groundAnswer(
       {
         answerable: true,
         refusal: 'none',
         answer: 'Aadhaar 1234 5678 9012, licence CG04 2019 0012345',
-        cited_record_ids: ['R1'],
+        citations: [{ record_id: 'R1', quote: 'Licence on file' }],
       },
       set,
       'en',
     );
+    expect(a.status).toBe('answered');
     expect(a.answer).not.toMatch(/5678|0012345/);
     const s = groundSummary(
       { sentences: [{ text: 'Number 1234.5678.9012 on file', record_ids: ['R1'] }] },
