@@ -31,6 +31,8 @@ export const REAL_ADMIN_SECTIONS = [
   // Delivery agents (spec 24, 2026-11-27).
   'delivery',
   'quotes',
+  // My Garage admin (2026-11-29).
+  'garage',
   'applications',
   'partners',
   'catalogue',
@@ -909,6 +911,28 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
       stress,
     ],
     sweep: 10,
+    note: API_NOTE,
+    realApi: true,
+  },
+
+  // ─────────────── Admin → My Garage (2026-11-29) ───────────────
+  {
+    code: 'API-ADM-GARAGE',
+    page: 'Admin → My Garage, real sign-in',
+    component:
+      'Owner flags, suspect odometer readings, parts catalogue and paper reminder days: rows with badges, the decision and edit panels; empty, full, read error',
+    path: '/admin/garage',
+    scope: 'main',
+    strategy: 'pairwise',
+    params: [
+      ...env,
+      { name: 'auth', values: ['admin'] },
+      { name: 'tab', values: ['flags', 'odometer', 'parts', 'papers'] },
+      { name: 'garage', values: ['full', 'empty', 'error'] },
+      { name: 'panel', values: ['closed', 'open'] },
+      stress,
+    ],
+    sweep: 12,
     note: API_NOTE,
     realApi: true,
   },

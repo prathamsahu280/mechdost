@@ -32,6 +32,7 @@ export const SECTION_PERMISSIONS: Record<AdminSection, readonly string[] | null>
   exports: ['exports:run'],
   errors: ['settings:read'],
   usage: ['settings:read'],
+  garage: ['garage:manage', 'garage:review'],
   ustaad: [
     'ustaad:read',
     'ustaad:moderate',

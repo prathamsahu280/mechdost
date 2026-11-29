@@ -3249,3 +3249,11 @@ Built per `docs/research/my-garage-ai-features.md`: Haiku 5.5 for all three, Son
   option 1: the WhatsApp message goes only when the invite follows the person's own rider application, worded as a
   status update on their application ("application PA-… is approved, sign in within N hours to add your documents"; the first two wordings were also auto-rejected as INCORRECT_CATEGORY), new utility template `partner_delivery_approved`. Direct
   invites to people who never applied get email (if given) and staff share the link themselves; no marketing template.
+
+## 2026-11-29 — Admin → My Garage (builder, admin side; spec 08 "My Garage")
+
+- **Two new permissions, not an existing one:** `garage:manage` (catalogue and paper lead days: super admin, catalogue manager) and `garage:review` (owner flags and suspect odometer readings: super admin, operations manager, support agent). No `catalogue:write` exists; `products:write` is about products and would let product editors change safety intervals.
+- **No city scope:** vehicles belong to no city (spec 15), so both permissions need an all-cities grant (`requireAllCities`, like staff and audit); city managers and city-scoped custom roles do not get them.
+- **A void is an append-only row, never a delete or an edit:** `vehicle_part_check_reviews` (migration 0124) for part checks, the existing `vehicle_odometer_reviews` for readings; readers skip voided entries. A job record (service request) cannot be voided, only kept. One decision per flag; reason is always a code from the shared list.
+- **"Edited by staff" = `updated_by` is set**, which is exactly what `db:seed:garage-parts --update` already respects. Segment, code and unit are not editable (a check stores its unit; reminders and flags point at the code).
+- **Notices:** owner always (`garage.flag_kept` / `garage.flag_voided`), workshop people only on a removal (`garage.entry_voided`); texts carry the make and model only, en + hi.

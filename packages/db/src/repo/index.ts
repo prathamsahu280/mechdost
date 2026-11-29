@@ -148,3 +148,4 @@ export * from './garage-consent';
 export * from './garage-read';
 export * from './garage-write';
 export * from './garage-reminders';
+export * from './garage-admin';

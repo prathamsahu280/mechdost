@@ -78,6 +78,8 @@ export default async function AdminLayout({ children }: { children: ReactNode })
             'ustaad.console',
             // Admin → Usage & limits (founder 2026-11-26).
             'adminUsage',
+            // Admin → My Garage (catalogue, paper reminder days, owner flags, suspect odometer readings; 2026-11-29).
+            'adminGarage',
           ]}
         >
           <AdminFrame>{children}</AdminFrame>

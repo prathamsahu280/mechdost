@@ -382,6 +382,31 @@ export const vehicleOdometerReviews = pgTable(
   ],
 );
 
+/**
+ * Staff void one workshop part check (append-only like the check itself: the check is never edited or deleted; every
+ * reader skips a voided one). Written by `resolveFlag` only; one decision per check.
+ */
+export const vehiclePartCheckReviews = pgTable(
+  'vehicle_part_check_reviews',
+  {
+    id: id(),
+    partCheckId: uuid()
+      .notNull()
+      .references(() => vehiclePartChecks.id, { onDelete: 'cascade' }),
+    reason: text().notNull(),
+    reviewedBy: uuid().references(() => users.id, { onDelete: 'set null' }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    check(
+      'vehicle_part_check_reviews_reason_valid',
+      sql`${t.reason} in (${inList(ODOMETER_REVIEW_REASONS)})`,
+    ),
+    uniqueIndex('vehicle_part_check_reviews_check_uq').on(t.partCheckId),
+    index().on(t.reviewedBy),
+  ],
+);
+
 /** The owner disputes a workshop row (reason code + note). Staff review it later; nobody edits the workshop row. */
 export const vehicleRecordFlags = pgTable(
   'vehicle_record_flags',
@@ -400,11 +425,22 @@ export const vehicleRecordFlags = pgTable(
     status: text().notNull().default('open'),
     reviewedBy: uuid().references(() => users.id, { onDelete: 'set null' }),
     reviewedAt: ts(),
+    /** What staff decided: `kept` (the entry stands, status dismissed) or `voided` (status reviewed). */
+    resolution: text(),
+    resolutionReason: text(),
     version: version(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (t) => [
+    check(
+      'vehicle_record_flags_resolution_valid',
+      sql`${t.resolution} is null or ${t.resolution} in ('kept','voided')`,
+    ),
+    check(
+      'vehicle_record_flags_resolution_reason_valid',
+      sql`${t.resolutionReason} is null or ${t.resolutionReason} in (${inList(ODOMETER_REVIEW_REASONS)})`,
+    ),
     check('vehicle_record_flags_target_valid', sql`${t.target} in (${inList(FLAG_TARGETS)})`),
     check('vehicle_record_flags_reason_valid', sql`${t.reason} in (${inList(FLAG_REASONS)})`),
     check('vehicle_record_flags_status_valid', sql`${t.status} in ('open','reviewed','dismissed')`),

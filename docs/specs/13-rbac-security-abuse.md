@@ -253,3 +253,8 @@ Earlier sign-ins without the claim are not listed and are ended only by "Sign ou
 - `/me/garage/*` takes the user id from the session; another customer's vehicle, paper, log, flag target or reminder is 404. Writes: 120 per hour per user (`garage_write`); paper photo uploads 20 per hour (`garage_paper_upload`, 8 MB, first-bytes check, WebP re-encode, EXIF stripped, random keys, private bucket, 10-minute signed URLs; the image route re-checks the signature and that the media is a live paper photo); inspections 120 per hour per user.
 - Strict Zod bodies (no mass assignment); a paper number is only ever the last four characters; flags only on workshop-written rows of the caller's own vehicle.
 - One wrong or malicious workshop odometer reading cannot lock an owner out: see spec 01 "My Garage v3" (suspect jumps, one reading per request, owner flags, staff void).
+
+## My Garage admin (2026-11-29, spec 08)
+
+- Permissions `garage:manage` (super admin, catalogue manager) and `garage:review` (super admin, operations manager, support agent). Both need an all-cities grant (vehicles have no city): a city-scoped grant is `SCOPE_REQUIRED`, city managers hold neither. Every route is verified-staff only, rate limited per person, strict bodies, `no-store`. Role-leak tests: `apps/api/test/admin-garage.test.ts` (customer, finance, city manager, catalogue manager vs review routes, support vs catalogue routes, anonymous) and `packages/shared/test/garage-admin.test.ts`.
+- Needs `pnpm db:seed` (RBAC catalogue sync) at deploy so the new permissions reach `role_permissions`.

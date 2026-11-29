@@ -110,6 +110,24 @@ async function prepareApi(page: Page, c: AuditCase): Promise<string[]> {
     }
   }
 
+  if (c.code === 'API-ADM-GARAGE') {
+    if (c.state.tab && c.state.tab !== 'flags')
+      await clickIfPresent(
+        main.locator(`button[data-track="admin_garage_tab_${c.state.tab}"]`),
+        notes,
+        'garage tab not found',
+      );
+    await settleApi(page);
+    if (c.state.panel === 'open') {
+      const opener = main.locator('[data-disclosure-trigger]').first();
+      if ((await opener.count()) === 0) notes.push('no row to open');
+      else {
+        await opener.click();
+        await settleApi(page);
+      }
+    }
+  }
+
   if (c.code === 'API-ADM-SHOPS' && c.state.panel && c.state.panel !== 'closed') {
     const manage = main.locator('article button[aria-expanded]').first();
     if ((await manage.count()) === 0) notes.push('no shop to open');

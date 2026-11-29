@@ -82,6 +82,10 @@ export const PERMISSIONS = {
   'analytics:read': 'Read dashboards and reports',
   // Ustaad Network (spec 23 § 3). Member permissions sit on the `mechanic` role; levels, track and status are checked
   // in the repositories on every call, never cached in the token.
+  // My Garage admin (2026-11-29): vehicles belong to no city, so both need an all-cities grant (spec 08, spec 15).
+  'garage:manage':
+    'Edit the My Garage parts catalogue (intervals, limits, names) and the paper reminder lead days',
+  'garage:review': 'Review owner flags on workshop entries and suspect odometer readings; void or keep them',
   'ustaad:use': 'Use the mechanics network: read, post, react, follow, message, report, ask and learn',
   'ustaad:answer': 'Answer questions in the mechanics network (the repository also checks the track)',
   'ustaad:vouch': 'Vouch for another mechanic (the repository checks level and account age)',
@@ -187,7 +191,7 @@ export const ROLES = {
     // Prices (shop costs, customer prices, seller price requests) are super admin + catalogue manager only
     // (user 2026-11-14). Ustaad: ops read the network (spec 23 § 3); `OPS` itself is spread into city_manager, so
     // the read is added here only.
-    permissions: [...OPS, 'ustaad:read'],
+    permissions: [...OPS, 'ustaad:read', 'garage:review'],
   },
   city_manager: {
     name: 'City manager',
@@ -212,6 +216,7 @@ export const ROLES = {
       'tickets:reply',
       'partners:read',
       'coins:read',
+      'garage:review',
     ],
   },
   finance: {
@@ -252,6 +257,7 @@ export const ROLES = {
       // Shop costs and customer prices, and seller price requests (user 2026-11-14).
       'prices:write',
       'prices:approve',
+      'garage:manage',
       'reviews:moderate',
       'analytics:read',
     ],

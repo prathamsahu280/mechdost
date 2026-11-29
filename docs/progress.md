@@ -11,6 +11,11 @@
 - **Migration 0125_garage_overrides_ai_consent (to apply; named 0125 because the admin builder may take 0124; journal idx 119) + `pnpm db:seed:garage-parts` (add-only, now also seeds the overrides).** Not applied anywhere.
 - **Left:** admin editor for overrides (spec 08); WhatsApp for reminders (Q-GAR-2); re-confirm the TVS Jupiter PDF figures.
 
+## 2026-11-29 — Admin → My Garage (builder F, branch `worktree-agent-aa35f9d7a01433a9c`, NOT merged)
+
+- Built (spec 08 "My Garage", spec 12, 13, 14, decision 2026-11-29): migration **0124_garage_admin_review** (`vehicle_part_check_reviews`, `vehicle_record_flags.resolution|resolution_reason`; journal idx 119, snapshot 0124 -- apply BEFORE deploying; renumber if another branch took 0124), permissions `garage:manage` / `garage:review` (run `pnpm db:seed` to sync RBAC), repo `garage-admin.ts`, routes `/v1/admin/garage/*`, admin section `garage` (four tabs: flags, odometer, parts catalogue, paper reminders), notices `garage.flag_kept|flag_voided|entry_voided` (en + hi), events `admin_garage_*`, state-audit row `API-ADM-GARAGE` + checklist regenerated.
+- For the lead at merge: one line added to `garage-read.ts` (`latestChecks` skips a voided check; plus the `sql` import) and `garage/index.ts` exports `./admin`; other builders' edits to those files merge by hand if they conflict. Playwright state-audit, hindi-coverage and a real-browser pass are owed (no browser run here).
+
 ## 2026-11-29 — My Garage v3 integration (builder E, branch `worktree-agent-ab374d17514f725ef`, NOT merged)
 
 - Done: web view model fed by the shared Zod schemas (`lib/garage/from-api.ts`, `api.ts`), A's routes called (mapping in spec 01 "My Garage integration"), `?vehicle=` selects the vehicle, labels for every catalogue code / paper kind / fact (en + hi), workshop inspection body + error words, `GarageRecords` adapter set on AppDeps (records sanitised, prompt fenced), 8 `garage_ai.*` settings in Admin (Limits), arrival floor uses trusted readings (priority 3).

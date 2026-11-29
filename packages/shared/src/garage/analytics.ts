@@ -32,6 +32,28 @@ export interface GarageServerEventProps {
   garage_record_flagged: { vehicleId: string; target: string; reason: string };
   garage_reminder_prefs_saved: { channels: string[]; hasLeadOverride: boolean };
   garage_reminder_actioned: { vehicleId: string; key: string; action: 'done' | 'snooze' };
+  /** Admin → My Garage (2026-11-29): staff edits and decisions; codes and ids only, never a note or a plate. */
+  admin_garage_part_saved: {
+    partId: string;
+    segment: string;
+    code: string;
+    confidence: string;
+    active: boolean;
+  };
+  admin_garage_paper_rule_saved: { kind: string; steps: number; commercialOnly: boolean };
+  admin_garage_flag_resolved: {
+    flagId: string;
+    vehicleId: string;
+    target: string;
+    action: 'keep' | 'void';
+    reason: string;
+  };
+  admin_garage_odometer_reviewed: {
+    readingId: string;
+    vehicleId: string;
+    decision: 'void' | 'confirm';
+    reason: string;
+  };
   garage_reminder_sent: {
     vehicleId: string;
     kind: string;

@@ -15,6 +15,7 @@ import {
   ChartColumn,
   Coins,
   FileDown,
+  CarFront,
   Gauge,
   Handshake,
   HardHat,
@@ -220,6 +221,12 @@ const AdminRecoApi = dynamic(() => import('./admin-reco-api').then((m) => m.Admi
   loading: () => <div className="skeleton h-64 rounded-card" aria-hidden="true" />,
 });
 
+/** Real sign-in: Admin → My Garage (2026-11-29); demo builds never load it. */
+const AdminGarageApi = dynamic(() => import('./admin-garage-api').then((m) => m.AdminGarageApi), {
+  ssr: false,
+  loading: () => <div className="skeleton h-64 rounded-card" aria-hidden="true" />,
+});
+
 /** One line icon per section (lucide, never emoji; design 2026-11-24). */
 const SECTION_ICON: Record<AdminSection, LucideIcon> = {
   overview: LayoutDashboard,
@@ -247,6 +254,7 @@ const SECTION_ICON: Record<AdminSection, LucideIcon> = {
   exports: FileDown,
   errors: TriangleAlert,
   usage: Gauge,
+  garage: CarFront,
   ustaad: HardHat,
 };
 
@@ -319,6 +327,7 @@ export function AdminConsole({
       {section === 'exports' && AUTH_MODE === 'firebase' ? <AdminExportsApi /> : null}
       {section === 'errors' && AUTH_MODE === 'firebase' ? <AdminErrorsApi /> : null}
       {section === 'usage' && AUTH_MODE === 'firebase' ? <AdminUsageApi /> : null}
+      {section === 'garage' && AUTH_MODE === 'firebase' ? <AdminGarageApi /> : null}
       {section === 'ustaad' && AUTH_MODE === 'firebase' ? <AdminUstaadApi /> : null}
     </div>
   );

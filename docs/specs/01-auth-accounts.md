@@ -337,3 +337,7 @@ The add / edit / remove vehicles form is unchanged and lives in the garage's "Ad
   action ("Add your vehicle"); error has "Try again".
 - **Tests:** `test/garage-view.test.ts`; state-audit rows `ACC-GARAGE-DATA`; existing source guards (client messages, panel
   dismiss, Hindi crawl).
+
+### My Garage: staff review (2026-11-29)
+
+Staff can remove a workshop entry the owner flagged (or keep it) from Admin → My Garage (spec 08). A removed part check disappears from the owner's Parts and score (a `vehicle_part_check_reviews` row; the check itself stays for the audit trail); a removed odometer reading stops counting and the vehicle falls back. The owner is told in the bell (`garage.flag_kept` / `garage.flag_voided`); the workshop is told when one of its entries was removed (`garage.entry_voided`). Staff also edit the parts catalogue and the paper lead days there.

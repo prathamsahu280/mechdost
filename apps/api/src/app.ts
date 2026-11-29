@@ -21,6 +21,7 @@ import { adminOrderRoutes } from './routes/admin-orders';
 import { adminSettingsRoutes } from './routes/admin-settings';
 import { adminErrorRoutes } from './routes/admin-errors';
 import { adminUsageRoutes } from './routes/admin-usage';
+import { adminGarageRoutes } from './routes/admin-garage';
 import { assistantRoutes } from './routes/assistant';
 import { garageAiRoutes } from './routes/garage-ai';
 import { authRoutes } from './routes/auth';
@@ -179,6 +180,7 @@ export function createApp(deps: AppDeps) {
   v1.route('/', adminAnalyticsRoutes(deps, sessions));
   v1.route('/', adminErrorRoutes(deps, sessions));
   v1.route('/', adminUsageRoutes(deps, sessions));
+  v1.route('/', adminGarageRoutes(deps, sessions));
   v1.route('/', adminContentRoutes(deps, sessions));
   v1.route('/', shopOrderRoutes(deps, sessions));
   v1.route('/', shopInventoryRoutes(deps, sessions));
