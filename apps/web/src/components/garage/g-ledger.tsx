@@ -62,13 +62,17 @@ export function GSpends({ vehicle, now }: { vehicle: GarageVehicleDto; now: Date
                 type="button"
                 data-track="garage_spend_month"
                 aria-pressed={month === m && a > 0}
-                aria-label={t('g_monthSpend', { month: monthName(m), amount: formatPrice(a) })}
                 onClick={() => {
                   setMonth(month === m ? null : m);
                 }}
               >
                 <i style={{ height: `${String(a ? Math.max(8, (a / max) * 86) : 4)}%` }} />
-                <span>{monthName(m).slice(0, 1)}</span>
+                {/* The bar shows one letter; the name is the full month and amount from hidden text, not an
+                    aria-label that the visible letter is not a word of (axe label-content-name-mismatch, 2026-11-29). */}
+                <span aria-hidden="true">{monthName(m).slice(0, 1)}</span>
+                <span className="sr-only">
+                  {t('g_monthSpend', { month: monthName(m), amount: formatPrice(a) })}
+                </span>
               </button>
             ))}
           </div>

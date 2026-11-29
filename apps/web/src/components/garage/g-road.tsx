@@ -120,15 +120,16 @@ export function GRoad({ vehicle, onStop }: { vehicle: GarageVehicleDto; onStop: 
   const topOf = (i: number) => (measured ? (measured.tops[laneOf(i)] ?? 70) : laneTop(laneOf(i)));
   const deepest = Math.max(0, ...lanes);
   const height = measured ? measured.height : laneTop(deepest) + (deepest === 0 ? 50 : 72);
+  // No stops: no road card. "Next up" right under it already says nothing is planned and what to do, once
+  // (simulation I3, 2026-11-29: the same empty message showed twice).
+  if (groups.length === 0) return null;
   return (
     <section className="g-card" aria-labelledby="g-road-h">
       <div className="g-head">
         <h2 id="g-road-h">{t('roadTitle')}</h2>
         <span className="g-meta">{t('g_tapStop')}</span>
       </div>
-      {groups.length === 0 ? (
-        <p className="mt-3 text-sm text-(--g-soft)">{t('roadNone')}</p>
-      ) : (
+      {
         <div ref={track} className="g-track" style={{ height }}>
           <div className="g-lane" />
           <div className="g-lit" style={{ width: `${String(me)}%` }} />
@@ -159,7 +160,7 @@ export function GRoad({ vehicle, onStop }: { vehicle: GarageVehicleDto; onStop: 
             </button>
           ))}
         </div>
-      )}
+      }
     </section>
   );
 }
