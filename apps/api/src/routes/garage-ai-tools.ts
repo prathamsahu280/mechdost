@@ -161,8 +161,7 @@ export function garageAiToolsRoutes(deps: AppDeps, sessions: SessionCache) {
         const { file } = await uploadedFile(c);
         const bytes = Buffer.from(await file.arrayBuffer());
         if (bytes.subarray(0, 5).toString('latin1') === '%PDF-') {
-          if (bytes.length > PDF_MAX_BYTES)
-            throw new ApiError(413, 'PHOTO_TOO_LARGE', 'The file is bigger than 5 MB');
+          // The size cap for a PDF is enforced by the service (PDF_TOO_LONG, 400 KB); only the body limit applies here.
           source = { kind: 'pdf' as const, pdf: bytes };
         } else {
           if (bytes.length > PHOTO_MAX_BYTES)

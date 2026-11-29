@@ -106,6 +106,13 @@ export function upsellNotes(partCode: string | null, g: GarageDto, today: string
 export const PDF_MAX_PAGES = 3;
 
 /**
+ * Largest quote PDF we read (security review round 3, 2026-11-29): the byte size, not our page count, bounds the cost.
+ * A one to three page quote is a few tens of KB; 400 KB leaves room for a logo or a scanned page. The page count is
+ * only a refusal rule (a regex can be fooled by comments or hidden objects), never what the budget is based on.
+ */
+export const PDF_MAX_BYTES = 400 * 1024;
+
+/**
  * Pages of a PDF, or `null` = refuse (security review 2026-11-29: a regex count can be fooled, because a PDF reader and
  * a regex disagree about objects hidden in streams, updates and name escapes). No PDF library is added; instead only a
  * plain, single-revision PDF is accepted, so the file has one reading:

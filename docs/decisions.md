@@ -3331,3 +3331,4 @@ Founder (2026-11-29 04:05 list; 13:45: voice "you can build it but we will turn 
 
 - **Metering is measured on the server (security review 2026-11-29):** voice length from the audio container (webm, ogg, mp4 only), PDF pages counted from the file (at most 3), the client's numbers can only raise a reservation, and each reservation is settled to the real token or vendor usage. `RateLimiter` gained an optional `credit` (memory and Redis).
 - **Round 2 (2026-11-29):** no PDF library: plain single-revision PDFs only (anything with object streams, updates, encryption or active content is refused); voice ceiling 8 KB/s with the recorder asking for 32 kbit/s; refunds only for calls that were never billed, usage charged when the provider answered, reservation kept when billing is unknown.
+- **Round 3 (2026-11-29):** quote PDFs are capped at 400 KB and always reserved at the worst case of 3 pages; the page count is only a refusal rule, never the basis of cost.
