@@ -3257,3 +3257,20 @@ Built per `docs/research/my-garage-ai-features.md`: Haiku 5.5 for all three, Son
 - **A void is an append-only row, never a delete or an edit:** `vehicle_part_check_reviews` (migration 0124) for part checks, the existing `vehicle_odometer_reviews` for readings; readers skip voided entries. A job record (service request) cannot be voided, only kept. One decision per flag; reason is always a code from the shared list.
 - **"Edited by staff" = `updated_by` is set**, which is exactly what `db:seed:garage-parts --update` already respects. Segment, code and unit are not editable (a check stores its unit; reminders and flags point at the code).
 - **Notices:** owner always (`garage.flag_kept` / `garage.flag_voided`), workshop people only on a removal (`garage.entry_voided`); texts carry the make and model only, en + hi.
+
+## 2026-11-29 — My Garage rebuilt to the approved demo; AI P2; PIN boundaries (founder, ~13:45 IST)
+
+- **Correction of a lead blunder:** the founder said "we will still go with our design" (the night-garage demo
+  `docs/design/my-garage-2026-11-28/index.html`, published https://claude.ai/artifact/4VjZ7gByBJy6z4QW6d7QHY). v3 was
+  shipped as site cards inside `/account/garage`. Founder: "MAKE SURE IT DOESNT HAPPEN AGAIN AND IF URE IN DOUBT JUST
+  ASK ME RIGHT AWAY". Rule (memory ask-when-in-doubt, advisor checklist): build the named artifact faithfully; ask when
+  his words allow two readings; never drop an item of his list without asking.
+- **Decided (AskUserQuestion 13:45):** My Garage is its **own full-screen page** like the demo (its own top bar with
+  back to MechDost, no site header, no bottom tab bar, no account menus); the **demo look in light AND dark** (follows the
+  site theme); old `/account/garage` and `/account/vehicles` links go to the new page.
+- **AI:** all 9 founder features get built. The 5 that were postponed without asking (quote check, voice job card,
+  photo part check, message draft, upsell guard) are built now; everything stays OFF until switched on. Voice job card:
+  founder "you can build it but we will turn it on later" (amends Q-STT-1 for the workshop job card only; provider
+  behind an interface, Sarvam default adapter).
+- **PIN lookup:** founder "Build it now": "use my location" uses the Department of Posts 2025 PIN boundaries (BharatViz
+  mirror, OGD India) for an exact PIN; near a boundary or in PINs without a polygon it still asks.
