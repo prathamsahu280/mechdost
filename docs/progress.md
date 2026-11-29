@@ -2,7 +2,7 @@
 
 ## 2026-11-30 early — Render tests: demo audit + demo visual GREEN on afe7412f; api audit down to 16 (2 rows)
 
-Demo-mode UI state audit 46310978121 and demo visual review passed in full on afe7412f (all garage fixes live). Api-mode audit 46310974941: 16 left in API-USTAAD-MESSAGES (checker counted the hidden part of an ellipsed name as overlapping the rank tag: text clip now includes the owner's own overflow, geometry.ts) and API-WS-CALENDAR (sr-only day counts escaped the non-positioned scroller: `relative` on the strip). Fixed in 2a8c900d (CI green, deployed ~04:15 IST); api audit rerun 46317126709 started on it — check its result first thing.
+Demo-mode UI state audit 46310978121 and demo visual review passed in full on afe7412f (all garage fixes live). Api-mode audit 46310974941: 16 left in API-USTAAD-MESSAGES (checker counted the hidden part of an ellipsed name as overlapping the rank tag: text clip now includes the owner's own overflow, geometry.ts) and API-WS-CALENDAR (sr-only day counts escaped the non-positioned scroller: `relative` on the strip). Fixed in 2a8c900d (CI green, deployed ~04:15 IST); api audit rerun 46317126709 finished: calendar clean, 6 left, all API-USTAAD-MESSAGES `clipped` on the inbox last-message preview ("Bhai, kal subah garage aaoge kya?" cut 49–119 px; "You: Voice · 0:42" ellipsed). Likely surfaced by the own-overflow clip change; decide: previews are ellipsed by design (mark the preview as a one-line summary the rule accepts) or let them wrap to two lines. Fix first thing.
 
 **Morning handoff (PC shut down ~04:50 IST):**
 
