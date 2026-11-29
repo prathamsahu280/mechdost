@@ -228,9 +228,14 @@ function Column({
   const ref = useRef<HTMLDivElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => {
+    // Position once the dialog is on screen (a hidden element keeps no scroll position).
     const idx = items.findIndex((i) => i.v === value);
-    if (ref.current) ref.current.scrollTop = Math.max(0, idx) * 40;
-    // Position once on open; later changes come from the scroll itself.
+    const frame = requestAnimationFrame(() => {
+      if (ref.current) ref.current.scrollTop = Math.max(0, idx) * 40;
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+    };
   }, []);
   return (
     <div
@@ -309,7 +314,8 @@ export function PaperSheet({
   });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
-  const years = Array.from({ length: 16 }, (_, k) => today.getUTCFullYear() - 3 + k);
+  const firstYear = Math.min(today.getUTCFullYear() - 3, sel.y);
+  const years = Array.from({ length: 16 }, (_, k) => firstYear + k);
   const months = Array.from({ length: 12 }, (_, m) => ({
     v: m,
     text: new Date(Date.UTC(2026, m, 1)).toLocaleDateString(locale === 'hi' ? 'hi-IN' : 'en-IN', {

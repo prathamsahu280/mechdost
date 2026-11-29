@@ -13,6 +13,15 @@ export interface NewVehicle {
   registration: string;
 }
 
+/** The browser demo keeps four fuels; the API's five map onto them. */
+const DEMO_FUEL = {
+  petrol: 'petrol',
+  diesel: 'diesel',
+  cng_lpg: 'cng',
+  hybrid: 'petrol',
+  electric: 'ev',
+} as const;
+
 export type AddResult = { ok: true; id: string } | { ok: false; reason: 'full' | 'invalid' | 'failed' };
 
 /**
@@ -38,7 +47,7 @@ export async function addVehicleToGarage(locale: string, v: NewVehicle): Promise
     make: v.make,
     model: v.model,
     year: v.year,
-    fuel: v.fuel,
+    fuel: DEMO_FUEL[v.fuel],
     registration: registration ?? '',
     odometerKm: 0,
   });

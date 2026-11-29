@@ -7,6 +7,7 @@ import type { VehicleType } from '@mechdost/shared/vehicles';
 import { addVehicleToGarage } from '@/lib/garage/add-vehicle';
 import { PAINTS, POPULAR, savePaint, vehicleKind } from '@/lib/garage/page-model';
 import { GSheet } from './g-sheet';
+import { useLoose } from './garage-ui';
 import { VehicleArt } from './g-art';
 import type { Notice } from './g-sheets';
 
@@ -32,6 +33,7 @@ export function AddSheet({
   onParked: (id: string, n: Notice) => void;
 }) {
   const t = useTranslations('garage');
+  const loose = useLoose();
   const locale = useLocale();
   const [step, setStep] = useState(1);
   const [type, setType] = useState<VehicleType>('2W');
@@ -223,7 +225,7 @@ export function AddSheet({
                 type="button"
                 className="g-press size-11 rounded-full"
                 aria-pressed={paint === n}
-                aria-label={t(`g_paint_${String(n)}`)}
+                aria-label={loose(`g_paint_${String(n)}`)}
                 onClick={() => {
                   setPaint(n);
                 }}

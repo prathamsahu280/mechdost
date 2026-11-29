@@ -7,6 +7,7 @@ import { track } from '@/lib/analytics';
 import { setupItems } from '@/lib/garage/page-model';
 import type { GarageVehicleDto } from '@/lib/garage/types';
 import type { GarageActions } from '@/lib/garage/use-garage';
+import { useLoose } from './garage-ui';
 
 // The heavier panels load when their tab opens (JS budget).
 const GarageParts = lazy(() => import('./garage-parts').then((m) => ({ default: m.GarageParts })));
@@ -166,6 +167,7 @@ export function GDetails({
 /** The set-up ring card: how much of this garage is filled in (details, km, insurance, PUC, RC, reminders). */
 export function GSetup({ vehicle, now }: { vehicle: GarageVehicleDto; now: Date }) {
   const t = useTranslations('garage');
+  const loose = useLoose();
   const items = setupItems(vehicle, now);
   const done = items.filter((i) => i.done).length;
   const C = 2 * Math.PI * 26;
@@ -204,7 +206,7 @@ export function GSetup({ vehicle, now }: { vehicle: GarageVehicleDto; now: Date 
           {items.map((i) => (
             <li key={i.key} data-done={i.done ? 'true' : 'false'}>
               {i.done ? '✓ ' : ''}
-              {t(`g_s_${i.key}`)}
+              {loose(`g_s_${i.key}`)}
             </li>
           ))}
         </ul>

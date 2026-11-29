@@ -21,6 +21,17 @@ function useSubjectName() {
   return (subject: string) => (subject === 'service' ? t('g_job_service') : partName(subject));
 }
 
+/** Stops closer than 24% to the one before drop to a second row, so their names never overlap. */
+function rowOf(groups: RoadGroup[], i: number, pos: (km: number) => number): number {
+  let row = 0;
+  for (let k = 1; k <= i; k += 1) {
+    const a = groups[k - 1];
+    const b = groups[k];
+    row = a && b && pos(b.km) - pos(a.km) < 24 ? (row + 1) % 2 : 0;
+  }
+  return row;
+}
+
 const STATUS_KEY = { due: 'g_stDue', soon: 'g_stSoon', ok: 'g_stOk' } as const;
 
 /** "Road ahead": the lit road to the next stops by kilometres; a stop is a button that opens its sheet. */
@@ -43,7 +54,7 @@ export function GRoad({ vehicle, onStop }: { vehicle: GarageVehicleDto; onStop: 
       {groups.length === 0 ? (
         <p className="mt-3 text-sm text-(--g-soft)">{t('roadNone')}</p>
       ) : (
-        <div className="g-track">
+        <div className="g-track" style={{ height: groups.length > 1 ? 160 : 120 }}>
           <div className="g-lane" />
           <div className="g-lit" style={{ width: `${String(me)}%` }} />
           <div className="g-me" style={{ left: `${String(me)}%` }}>
@@ -52,14 +63,14 @@ export function GRoad({ vehicle, onStop }: { vehicle: GarageVehicleDto; onStop: 
             </span>
             <b />
           </div>
-          {groups.map((g) => (
+          {groups.map((g, gi) => (
             <button
               key={g.km}
               type="button"
               data-track="garage_road_stop"
               className="g-job g-press"
               data-st={g.tone}
-              style={{ left: `${String(pos(g.km))}%` }}
+              style={{ left: `${String(pos(g.km))}%`, top: `${String(70 + rowOf(groups, gi, pos) * 40)}px` }}
               aria-label={`${g.subjects.map(name).join(' + ')}, ${g.away === 0 ? t('g_stDue') : t('g_byKm', { km: fmt(g.away) })}`}
               onClick={() => {
                 onStop(g);
