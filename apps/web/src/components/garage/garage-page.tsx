@@ -109,6 +109,7 @@ export function GaragePage() {
       <GGate
         title={t('g_signedOutTitle')}
         body={blocked ? null : t('g_signedOutBody')}
+        welcome
         action={{
           href: loginHref(prefix, `${prefix}/garage${window.location.search}`),
           label: t('g_signIn'),
@@ -127,6 +128,7 @@ export function GaragePage() {
       <GGate
         title={t('emptyTitle')}
         body={t('emptyBody')}
+        welcome
         action={{ onClick: openAdd, label: t('emptyCta') }}
       />
     );

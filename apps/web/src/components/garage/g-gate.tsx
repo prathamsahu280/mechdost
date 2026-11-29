@@ -1,42 +1,81 @@
 'use client';
 
+import { BellRing, ClipboardList, Gauge } from 'lucide-react';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
+import { VehicleArt } from './g-art';
 
 type Action = { label: string; href: string } | { label: string; onClick: () => void };
 
+/** Muted paint for the waiting scooter in an empty bay (decorative). */
+const GHOST: readonly [string, string] = ['#5b6576', '#2f3644'];
+
 /**
- * A calm full-width card for the states without a garage: signed out, not a customer, could not load (with a retry),
- * and "no vehicle yet". One title, one line, one action. A failed load never says "sign in again".
+ * The states without a garage: signed out, not a customer, could not load (with a retry), and "no vehicle yet".
+ * One centred column at every width (live bug 2026-11-29, founder: the signed-out page on a PC was a small card in the
+ * top-left corner of the two-column grid). `welcome` (signed out, empty garage) shows the demo's lit empty bay and what
+ * the garage keeps; the others show just the card. One title, one line, one action; a failed load never says "sign in".
  */
 export function GGate({
   title,
   body,
   action,
   alert = false,
+  welcome = false,
 }: {
   title: string;
   body: string | null;
   action: Action;
   alert?: boolean;
+  welcome?: boolean;
 }) {
+  const t = useTranslations('garage');
+  const perks = [
+    { Icon: Gauge, title: t('g_perkPartsTitle'), body: t('g_perkPartsBody') },
+    { Icon: BellRing, title: t('g_perkPapersTitle'), body: t('g_perkPapersBody') },
+    { Icon: ClipboardList, title: t('g_perkLogTitle'), body: t('g_perkLogBody') },
+  ];
   return (
-    <div className="g-wrap">
+    <div className="g-gate">
+      {welcome ? (
+        <div className="g-bay g-bay-empty" aria-hidden="true">
+          <div className="g-cone" />
+          <div className="g-lamp" />
+          <div className="g-bayno tabular-nums">01</div>
+          <div className="g-floor" />
+          <div className="g-puddle" />
+          <div className="g-veh g-veh-ghost">
+            <VehicleArt kind="scooter" paint={GHOST} id="gate" />
+          </div>
+        </div>
+      ) : null}
       <section
-        className="g-card grid justify-items-center gap-3 py-10 text-center"
+        className="g-card grid justify-items-center gap-3 py-8 text-center"
         role={alert ? 'alert' : undefined}
       >
-        <h2 className="font-heading text-xl font-extrabold">{title}</h2>
-        {body ? <p className="max-w-md text-sm text-(--g-soft)">{body}</p> : null}
+        <h2 className="font-heading text-xl font-extrabold tab:text-2xl">{title}</h2>
+        {body ? <p className="max-w-md text-sm text-(--g-soft) tab:text-base">{body}</p> : null}
         {'href' in action ? (
-          <Link href={action.href} className="g-btn g-btn-go g-press max-w-xs">
+          <Link href={action.href} className="g-btn g-btn-go g-press w-full max-w-xs">
             {action.label}
           </Link>
         ) : (
-          <button type="button" onClick={action.onClick} className="g-btn g-btn-go g-press max-w-xs">
+          <button type="button" onClick={action.onClick} className="g-btn g-btn-go g-press w-full max-w-xs">
             {action.label}
           </button>
         )}
       </section>
+      {welcome ? (
+        <ul className="g-perks">
+          {perks.map(({ Icon, title: pt, body: pb }) => (
+            <li key={pt} className="g-card">
+              <Icon aria-hidden="true" className="size-5 text-(--g-lamp)" />
+              <p className="font-heading font-extrabold">{pt}</p>
+              <p className="text-sm text-(--g-soft)">{pb}</p>
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </div>
   );
 }

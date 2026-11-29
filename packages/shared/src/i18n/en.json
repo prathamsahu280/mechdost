@@ -11291,7 +11291,13 @@
     "g_notCustomer": "My Garage is for customer accounts.",
     "g_home": "Go to MechDost",
     "g_loading": "Opening your garage",
-    "g_aiHead": "Ask about your vehicle"
+    "g_aiHead": "Ask about your vehicle",
+    "g_perkPartsTitle": "Parts health",
+    "g_perkPartsBody": "Tyres, brakes, battery and oil, from workshop checks and your own notes.",
+    "g_perkPapersTitle": "Papers and reminders",
+    "g_perkPapersBody": "Insurance, PUC and RC dates, with a reminder before each one runs out.",
+    "g_perkLogTitle": "Service log",
+    "g_perkLogBody": "Every service and bill in one place, ready to print or save as a PDF."
   },
   "adminPinAreas": {
     "title": "PIN areas",

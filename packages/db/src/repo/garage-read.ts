@@ -84,14 +84,15 @@ function vehicleDto(v: GarageVehicleRow, segment: string, odometerAt: Date | nul
 
 /** Lead days per paper kind: the staff rules, then the owner's own override when set. */
 export async function loadLeadDays(tx: Tx, userId: string): Promise<Record<PaperKind, readonly number[]>> {
-  const [rules, [prefs]] = await Promise.all([
-    tx.select({ kind: garagePaperRules.kind, leadDays: garagePaperRules.leadDays }).from(garagePaperRules),
-    tx
-      .select({ override: garageReminderPrefs.leadDaysOverride })
-      .from(garageReminderPrefs)
-      .where(eq(garageReminderPrefs.userId, userId))
-      .limit(1),
-  ]);
+  // Sequential, not Promise.all: this may run on the shared pool (live outage 2026-11-29, see loadGarageInputs).
+  const rules = await tx
+    .select({ kind: garagePaperRules.kind, leadDays: garagePaperRules.leadDays })
+    .from(garagePaperRules);
+  const [prefs] = await tx
+    .select({ override: garageReminderPrefs.leadDaysOverride })
+    .from(garageReminderPrefs)
+    .where(eq(garageReminderPrefs.userId, userId))
+    .limit(1);
   const out = { ...PAPER_LEAD_DAYS } as Record<PaperKind, readonly number[]>;
   for (const r of rules) out[r.kind as PaperKind] = [...r.leadDays].sort((a, b) => b - a);
   const override = prefs?.override;
@@ -134,10 +135,11 @@ async function fetchHistoryRows(tx: Tx, vehicleIds: readonly string[], userId: s
     .orderBy(desc(serviceBills.billedAt))
     .limit(cap);
   const estimateIds = jobs.flatMap((j) => (j.estimateId ? [j.estimateId] : []));
-  const [items, logs] = await Promise.all([
+  // Sequential, not Promise.all: this may run on the shared pool (live outage 2026-11-29, see loadGarageInputs).
+  const items =
     estimateIds.length === 0
-      ? Promise.resolve([])
-      : tx
+      ? []
+      : await tx
           .select({
             estimateId: estimateItems.estimateId,
             description: estimateItems.description,
@@ -146,16 +148,13 @@ async function fetchHistoryRows(tx: Tx, vehicleIds: readonly string[], userId: s
           })
           .from(estimateItems)
           .where(and(inArray(estimateItems.estimateId, estimateIds), eq(estimateItems.decision, 'approved')))
-          .orderBy(asc(estimateItems.lineNo)),
-    tx
-      .select()
-      .from(vehicleServiceLogs)
-      .where(
-        and(inArray(vehicleServiceLogs.vehicleId, [...vehicleIds]), isNull(vehicleServiceLogs.deletedAt)),
-      )
-      .orderBy(desc(vehicleServiceLogs.servicedOn))
-      .limit(cap),
-  ]);
+          .orderBy(asc(estimateItems.lineNo));
+  const logs = await tx
+    .select()
+    .from(vehicleServiceLogs)
+    .where(and(inArray(vehicleServiceLogs.vehicleId, [...vehicleIds]), isNull(vehicleServiceLogs.deletedAt)))
+    .orderBy(desc(vehicleServiceLogs.servicedOn))
+    .limit(cap);
   return { jobs, items, logs };
 }
 type HistoryRows = Awaited<ReturnType<typeof fetchHistoryRows>>;
@@ -354,36 +353,37 @@ async function loadGarageInputs(
   today: string,
 ): Promise<{ leads: Record<PaperKind, readonly number[]>; byVehicle: Map<string, GarageInputs> }> {
   const ids = vs.map((v) => v.id);
-  const [catalogues, checks, paperRows, leads, historyRows, readings, states, lastOdo] = await Promise.all([
-    loadCataloguesFor(tx, vs),
-    latestChecksMany(tx, ids),
-    tx
-      .select()
-      .from(vehiclePapers)
-      .where(and(inArray(vehiclePapers.vehicleId, ids), isNull(vehiclePapers.deletedAt))),
-    loadLeadDays(tx, userId),
-    fetchHistoryRows(tx, ids, userId),
-    tx
-      .select({
-        vehicleId: vehicleOdometerLog.vehicleId,
-        km: vehicleOdometerLog.km,
-        readOn: vehicleOdometerLog.readOn,
-      })
-      .from(vehicleOdometerLog)
-      .where(
-        and(inArray(vehicleOdometerLog.vehicleId, ids), gte(vehicleOdometerLog.readOn, addDays(today, -365))),
-      )
-      .orderBy(asc(vehicleOdometerLog.readOn)),
-    tx
-      .select()
-      .from(garageReminderState)
-      .where(and(inArray(garageReminderState.vehicleId, ids), eq(garageReminderState.userId, userId))),
-    tx
-      .select({ vehicleId: vehicleOdometerLog.vehicleId, at: max(vehicleOdometerLog.createdAt) })
-      .from(vehicleOdometerLog)
-      .where(inArray(vehicleOdometerLog.vehicleId, ids))
-      .groupBy(vehicleOdometerLog.vehicleId),
-  ]);
+  // One query after another, never Promise.all (live outage 2026-11-29): the API passes the shared pool here, so parallel
+  // reads (8 here, more nested) took every pool connection for one garage open and left them waiting on each other;
+  // every other API route then hit the 10 s timeout. Still a fixed number of queries per request.
+  const catalogues = await loadCataloguesFor(tx, vs);
+  const checks = await latestChecksMany(tx, ids);
+  const paperRows = await tx
+    .select()
+    .from(vehiclePapers)
+    .where(and(inArray(vehiclePapers.vehicleId, ids), isNull(vehiclePapers.deletedAt)));
+  const leads = await loadLeadDays(tx, userId);
+  const historyRows = await fetchHistoryRows(tx, ids, userId);
+  const readings = await tx
+    .select({
+      vehicleId: vehicleOdometerLog.vehicleId,
+      km: vehicleOdometerLog.km,
+      readOn: vehicleOdometerLog.readOn,
+    })
+    .from(vehicleOdometerLog)
+    .where(
+      and(inArray(vehicleOdometerLog.vehicleId, ids), gte(vehicleOdometerLog.readOn, addDays(today, -365))),
+    )
+    .orderBy(asc(vehicleOdometerLog.readOn));
+  const states = await tx
+    .select()
+    .from(garageReminderState)
+    .where(and(inArray(garageReminderState.vehicleId, ids), eq(garageReminderState.userId, userId)));
+  const lastOdo = await tx
+    .select({ vehicleId: vehicleOdometerLog.vehicleId, at: max(vehicleOdometerLog.createdAt) })
+    .from(vehicleOdometerLog)
+    .where(inArray(vehicleOdometerLog.vehicleId, ids))
+    .groupBy(vehicleOdometerLog.vehicleId);
   const byVehicle = new Map<string, GarageInputs>();
   for (const v of vs) {
     byVehicle.set(v.id, {

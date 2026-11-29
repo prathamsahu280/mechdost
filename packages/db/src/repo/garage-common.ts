@@ -127,10 +127,9 @@ export async function loadCatalogue(
   segment: GarageSegment,
   vehicle?: { make: string; model: string; year: number | null },
 ): Promise<CatalogueEntry[]> {
-  const [rows, overrides] = await Promise.all([
-    catalogueRows(tx, segment),
-    vehicle ? loadOverrides(tx, vehicle.make, vehicle.model) : Promise.resolve([]),
-  ]);
+  // Sequential, not Promise.all: this may run on the shared pool (live outage 2026-11-29, see loadGarageInputs).
+  const rows = await catalogueRows(tx, segment);
+  const overrides = vehicle ? await loadOverrides(tx, vehicle.make, vehicle.model) : [];
   const picked = vehicle ? pickPartOverrides(overrides, vehicle) : new Map<string, PartOverride>();
   return rows.map((r) => {
     const o = picked.get(r.spec.code);
@@ -178,32 +177,31 @@ export async function loadCataloguesFor(
   const out = new Map<string, CatalogueEntry[]>();
   if (vs.length === 0) return out;
   const segments = [...new Set(vs.map((v) => segmentOfVehicle(v)))];
-  const [rows, overrides] = await Promise.all([
-    tx
-      .select()
-      .from(garageParts)
-      .where(and(inArray(garageParts.segment, segments), eq(garageParts.active, true)))
-      .orderBy(asc(garageParts.sort), asc(garageParts.code)),
-    tx
-      .select({
-        code: garagePartOverrides.code,
-        makeKey: garagePartOverrides.makeKey,
-        modelKey: garagePartOverrides.modelKey,
-        yearFrom: garagePartOverrides.yearFrom,
-        yearTo: garagePartOverrides.yearTo,
-        kmInterval: garagePartOverrides.kmInterval,
-        monthInterval: garagePartOverrides.monthInterval,
-        confidence: garagePartOverrides.confidence,
-      })
-      .from(garagePartOverrides)
-      .where(
-        and(
-          inArray(garagePartOverrides.makeKey, [...new Set(vs.map((v) => overrideKey(v.make)))]),
-          inArray(garagePartOverrides.modelKey, [...new Set(vs.map((v) => overrideKey(v.model)))]),
-          eq(garagePartOverrides.active, true),
-        ),
+  // Sequential, not Promise.all: this can run on the shared pool (live outage 2026-11-29, see loadGarageInputs).
+  const rows = await tx
+    .select()
+    .from(garageParts)
+    .where(and(inArray(garageParts.segment, segments), eq(garageParts.active, true)))
+    .orderBy(asc(garageParts.sort), asc(garageParts.code));
+  const overrides = await tx
+    .select({
+      code: garagePartOverrides.code,
+      makeKey: garagePartOverrides.makeKey,
+      modelKey: garagePartOverrides.modelKey,
+      yearFrom: garagePartOverrides.yearFrom,
+      yearTo: garagePartOverrides.yearTo,
+      kmInterval: garagePartOverrides.kmInterval,
+      monthInterval: garagePartOverrides.monthInterval,
+      confidence: garagePartOverrides.confidence,
+    })
+    .from(garagePartOverrides)
+    .where(
+      and(
+        inArray(garagePartOverrides.makeKey, [...new Set(vs.map((v) => overrideKey(v.make)))]),
+        inArray(garagePartOverrides.modelKey, [...new Set(vs.map((v) => overrideKey(v.model)))]),
+        eq(garagePartOverrides.active, true),
       ),
-  ]);
+    );
   for (const v of vs) {
     const segment = segmentOfVehicle(v);
     const makeKey = overrideKey(v.make);

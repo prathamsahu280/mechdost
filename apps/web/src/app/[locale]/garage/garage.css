@@ -1109,3 +1109,47 @@ dialog.g-sheet::backdrop {
     color: #000;
   }
 }
+
+/* States without a garage (signed out, empty, error, not a customer): one centred column at every width, never the
+   two-column grid (live bug 2026-11-29: a small card stuck in the top-left corner on a PC). */
+.g-gate {
+  display: grid;
+  gap: 18px;
+  width: 100%;
+  max-width: 620px;
+  margin-inline: auto;
+  padding: 18px 16px 40px;
+  align-content: start;
+}
+.g-bay-empty {
+  height: 300px;
+}
+.g-veh-ghost {
+  opacity: 0.38;
+  filter: grayscale(1) drop-shadow(0 18px 18px #000c);
+}
+.g-perks {
+  display: grid;
+  gap: 12px;
+}
+.g-perks > li {
+  display: grid;
+  gap: 4px;
+  padding: 16px;
+}
+@media (min-width: 768px) {
+  .g-gate {
+    padding-top: 32px;
+  }
+  .g-bay-empty {
+    height: 340px;
+  }
+  .g-perks {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1024px) {
+  .g-gate {
+    max-width: 760px;
+  }
+}
