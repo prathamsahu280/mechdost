@@ -4,21 +4,17 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
 import { formatPrice } from '@/lib/format';
-import {
-  FINE_RUPEES,
-  paperOfKind,
-  shopCategory,
-  shopHref,
-  typicalCostRupees,
-  type RoadGroup,
-} from '@/lib/garage/page-model';
+import { FINE_RUPEES, paperOfKind, shopCategory, shopHref, typicalCostRupees } from '@/lib/garage/page-model';
 import type { GarageVehicleDto, PaperDto } from '@/lib/garage/types';
 import type { GarageActions } from '@/lib/garage/use-garage';
 import { todayIst } from '@/lib/garage/view';
 import { GSheet } from './g-sheet';
 import { useDateLabel, useLoose, useNumber, usePartName, usePrefix } from './garage-ui';
 
-export type Notice = { text: string; confetti: boolean };
+export interface Notice {
+  text: string;
+  confetti: boolean;
+}
 
 /** Update the odometer: a big reading, quick +100/+500/+1,000, the typed number, and a milestone when a mark is crossed. */
 export function OdometerSheet({
@@ -148,7 +144,9 @@ export function JobSheet({
             <p className="font-bold text-(--g-text)">{s === 'service' ? t('g_job_service') : partName(s)}</p>
             {s === 'service' ? (
               <p className="tabular-nums">
-                {next?.dueKm != null ? t('nextServiceKm', { km: fmt(next.dueKm) }) : t('g_noServiceHelp')}
+                {next?.dueKm !== undefined && next.dueKm !== null
+                  ? t('nextServiceKm', { km: fmt(next.dueKm) })
+                  : t('g_noServiceHelp')}
                 {next?.dueDate ? ` · ${t('nextServiceOn', { date: dateLabel(next.dueDate) })}` : ''}
               </p>
             ) : part ? (
@@ -158,7 +156,7 @@ export function JobSheet({
                     ? t('g_jobNeverChecked')
                     : t('g_jobLife', { pct: part.lifeLeftPct })}
                 </p>
-                {part.replaceBy?.km != null ? (
+                {part.replaceBy?.km !== undefined && part.replaceBy.km !== null ? (
                   <p className="tabular-nums">{t('replaceByKm', { km: fmt(part.replaceBy.km) })}</p>
                 ) : null}
                 {part.replaceBy?.date ? (
@@ -233,7 +231,6 @@ function Column({
     const idx = items.findIndex((i) => i.v === value);
     if (ref.current) ref.current.scrollTop = Math.max(0, idx) * 40;
     // Position once on open; later changes come from the scroll itself.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return (
     <div

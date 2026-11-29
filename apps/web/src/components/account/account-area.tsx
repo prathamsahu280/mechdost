@@ -40,7 +40,6 @@ import { OrderAgain } from './order-again';
 import { useServiceRows } from '@/lib/use-service-rows';
 import { useQuoteRows } from '@/lib/use-quote-rows';
 import { DATA_MODE, SHOW_DEMO_CONTROLS } from '@/lib/data-mode';
-import { track } from '@/lib/analytics';
 import { AUTH_MODE } from '@/lib/auth/mode';
 import { signOutEverywhere } from '@/lib/auth/sign-out';
 import { useEmailStatus } from '@/lib/auth/use-email-status';

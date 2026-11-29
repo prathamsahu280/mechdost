@@ -1319,7 +1319,7 @@ export const COMPONENTS: readonly ComponentDef[] = [
   // My Garage, the full-screen page (founder 2026-11-29): bays, vitals, road, spends, log and details at none / one /
   // the limit of 10 / long Hindi text (demo mode builds the garage from the saved vehicles).
   {
-    code: 'GARAGE-PAGE',
+    code: 'ACC-MYGARAGE',
     page: 'My Garage (/garage)',
     component:
       'My Garage: bays, vitals, road ahead, spends, service log, details; empty, one, the limit, long Hindi text',

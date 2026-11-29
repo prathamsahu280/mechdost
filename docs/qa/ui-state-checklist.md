@@ -120,7 +120,7 @@ no focus ring, page error, axe serious); **P2** polish (targets under 44 px, foc
 | ACC-ADDRESSES              | Account (/account)                                                                         | Account section: addresses (section bar + content)                                                                                                                                                                                                                                                                                                                                                                                                          | pairwise | 16       | 0       |
 | ACC-PROFILE                | Account (/account)                                                                         | Account section: profile (section bar + content)                                                                                                                                                                                                                                                                                                                                                                                                            | pairwise | 16       | 0       |
 | ACC-ADDRESSES-DATA         | Account (/account)                                                                         | Account addresses: empty, one, at the limit of 10, long Hindi text                                                                                                                                                                                                                                                                                                                                                                                          | pairwise | 32       | 2       |
-| GARAGE-PAGE                | My Garage (/garage)                                                                        | My Garage: bays, vitals, road ahead, spends, service log, details; empty, one, the limit, long Hindi text                                                                                                                                                                                                                                                                                                                                                   | pairwise | 32       | 2       |
+| ACC-MYGARAGE               | My Garage (/garage)                                                                        | My Garage: bays, vitals, road ahead, spends, service log, details; empty, one, the limit, long Hindi text                                                                                                                                                                                                                                                                                                                                                   | pairwise | 32       | 2       |
 | WS-FINDER                  | Workshops (/workshops)                                                                     | Finder: PIN, vehicle, use my location, list cards, map toggle (map canvas excluded)                                                                                                                                                                                                                                                                                                                                                                         | pairwise | 16       | 2       |
 | WS-ROADSIDE-CARD           | Workshops (/workshops)                                                                     | Highlighted roadside card at the top of the page (spec 22, 2026-11-24): accent border, siren, one outlined link to /roadside                                                                                                                                                                                                                                                                                                                                | pairwise | 16       | 0       |
 | OFFERS-PAGE                | Offers (/offers)                                                                           | Public offers list (2026-11-16): offer cards with conditions, IST end time and copy-code button; the demo build has no offers, so it shows the empty state with one next action                                                                                                                                                                                                                                                                             | pairwise | 16       | 2       |
@@ -240,7 +240,7 @@ no focus ring, page error, axe serious); **P2** polish (targets under 44 px, foc
 | API-ADM-SCROLL             | Admin console, real sign-in                                                                | Scroll geometry: the page is the only vertical scroller, the side bar stays in view under the header after scrolling, never two tall columns stuck (overview, orders, catalogue, customers, settings, audit log)                                                                                                                                                                                                                                            | cross    | 30       | 0       |
 | API-ADM-HEADER             | Admin console, real sign-in                                                                | Page pattern: one header per section (title = side bar item, one-line description, primary action on the right), status badges, empty states, table boxes; 320 to 1920 px, both themes, English and Hindi                                                                                                                                                                                                                                                   | pairwise | 162      | 0       |
 | API-NAV-ADMIN              | Navigation, real sign-in                                                                   | Admin section bar with every real-mode section (Analytics, Refunds, Errors included): current item, scroll, walk                                                                                                                                                                                                                                                                                                                                            | cross    | 216      | 0       |
-| API-NAV-ACCOUNT            | Navigation, real sign-in                                                                   | Account section bar in a real-sign-in build: current item, scroll, walk                                                                                                                                                                                                                                                                                                                                                                                     | cross    | 112      | 0       |
+| API-NAV-ACCOUNT            | Navigation, real sign-in                                                                   | Account section bar in a real-sign-in build: current item, scroll, walk                                                                                                                                                                                                                                                                                                                                                                                     | cross    | 104      | 0       |
 | API-USTAAD-JOIN            | Ustaad join (/ustaad/join; the same flow on /partners/apply/mechanic while access is open) | Five-step join: who are you, what you fix, details, how to verify, choices (one required consent); errors focused                                                                                                                                                                                                                                                                                                                                           | pairwise | 40       | 0       |
 | API-USTAAD-WELCOME         | Ustaad first-time guide (/ustaad/welcome)                                                  | Guide cards with Listen (staff recording or speech), Next / Back / Skip, the last card, reduced motion                                                                                                                                                                                                                                                                                                                                                      | pairwise | 40       | 0       |
 | API-USTAAD-ME              | Ustaad my card (/ustaad/me)                                                                | ID card (level chip, verified tick, specialities), stats, level ladder with "You are here" and qualified followers, badges held and not, help replay                                                                                                                                                                                                                                                                                                        | pairwise | 48       | 0       |
@@ -261,7 +261,7 @@ no focus ring, page error, axe serious); **P2** polish (targets under 44 px, foc
 | API-USTAAD-JOBS            | Mechanic Network Jobs (/ustaad/jobs), member                                               | Job card: title, employer business name with "Verified garage", area, pay, timing, Save control (saved on / off); role filter; empty list with one next action; error                                                                                                                                                                                                                                                                                       | pairwise | 25       | 0       |
 | API-USTAAD-SAVED           | Mechanic Network Saved (/ustaad/saved), member                                             | Kind chips with counts, collection chips (one pressed), search, one row per saved kind (post, question, answer, job, lesson) with Save and Add to collection; empty list; error                                                                                                                                                                                                                                                                             | pairwise | 32       | 0       |
 | API-ADM-APPS-USTAAD        | Admin → Partner applications (/admin/applications), real sign-in                           | Notice "Mechanic applications moved to the Ustaad Network" with the open verification count and the queue link (only for verifying staff while access is open)                                                                                                                                                                                                                                                                                              | pairwise | 32       | 0       |
-| **Total**                  |                                                                                            |                                                                                                                                                                                                                                                                                                                                                                                                                                                             |          | **6739** | **108** |
+| **Total**                  |                                                                                            |                                                                                                                                                                                                                                                                                                                                                                                                                                                             |          | **6731** | **108** |
 
 ## Chrome
 
@@ -2307,42 +2307,42 @@ Pairwise (all pairs of values); 32 states; scope `main`.
 
 ## My Garage (/garage)
 
-### GARAGE-PAGE — My Garage: bays, vitals, road ahead, spends, service log, details; empty, one, the limit, long Hindi text
+### ACC-MYGARAGE — My Garage: bays, vitals, road ahead, spends, service log, details; empty, one, the limit, long Hindi text
 
 Pairwise (all pairs of values); 32 states; scope `main`.
 
-- [ ] GARAGE-PAGE-001 · 320px · light · en · customer · world=empty · /garage · data=empty · asserts: present inside overlap covered clipped tap hscroll focus console axe
-- [ ] GARAGE-PAGE-002 · 320px · dark · hi · customer · world=empty · /garage · data=one · asserts: present inside overlap covered clipped tap hscroll focus console hindi
-- [ ] GARAGE-PAGE-003 · 390px · light · hi · customer · world=empty · /garage · data=limit · asserts: present inside overlap covered clipped tap hscroll focus console hindi axe · core
-- [ ] GARAGE-PAGE-004 · 390px · dark · en · customer · world=empty · /garage · data=long · asserts: present inside overlap covered clipped tap hscroll focus console axe · core
-- [ ] GARAGE-PAGE-005 · 480px · light · en · customer · world=empty · /garage · data=one · asserts: present inside overlap covered clipped tap hscroll focus console axe
-- [ ] GARAGE-PAGE-006 · 480px · dark · hi · customer · world=empty · /garage · data=empty · asserts: present inside overlap covered clipped tap hscroll focus console hindi
-- [ ] GARAGE-PAGE-007 · 768px · light · en · customer · world=empty · /garage · data=limit · asserts: present inside overlap covered clipped tap hscroll focus console
-- [ ] GARAGE-PAGE-008 · 768px · dark · hi · customer · world=empty · /garage · data=long · asserts: present inside overlap covered clipped tap hscroll focus console hindi
-- [ ] GARAGE-PAGE-009 · 1024px · light · en · customer · world=empty · /garage · data=long · asserts: present inside overlap covered clipped tap hscroll focus console axe
-- [ ] GARAGE-PAGE-010 · 1024px · dark · hi · customer · world=empty · /garage · data=limit · asserts: present inside overlap covered clipped tap hscroll focus console hindi
-- [ ] GARAGE-PAGE-011 · 1280px · light · en · customer · world=empty · /garage · data=empty · asserts: present inside overlap covered clipped tap hscroll focus console
-- [ ] GARAGE-PAGE-012 · 1280px · dark · hi · customer · world=empty · /garage · data=one · asserts: present inside overlap covered clipped tap hscroll focus console hindi
-- [ ] GARAGE-PAGE-013 · 1440px · light · en · customer · world=empty · /garage · data=empty · asserts: present inside overlap covered clipped tap hscroll focus console axe
-- [ ] GARAGE-PAGE-014 · 1440px · dark · hi · customer · world=empty · /garage · data=one · asserts: present inside overlap covered clipped tap hscroll focus console hindi
-- [ ] GARAGE-PAGE-015 · 1920px · light · en · customer · world=empty · /garage · data=limit · asserts: present inside overlap covered clipped tap hscroll focus console
-- [ ] GARAGE-PAGE-016 · 1920px · dark · hi · customer · world=empty · /garage · data=long · asserts: present inside overlap covered clipped tap hscroll focus console hindi
-- [ ] GARAGE-PAGE-017 · 320px · light · en · customer · world=empty · /garage · data=limit · asserts: present inside overlap covered clipped tap hscroll focus console axe
-- [ ] GARAGE-PAGE-018 · 320px · dark · hi · customer · world=empty · /garage · data=long · asserts: present inside overlap covered clipped tap hscroll focus console hindi
-- [ ] GARAGE-PAGE-019 · 390px · light · en · customer · world=empty · /garage · data=empty · asserts: present inside overlap covered clipped tap hscroll focus console
-- [ ] GARAGE-PAGE-020 · 390px · dark · hi · customer · world=empty · /garage · data=one · asserts: present inside overlap covered clipped tap hscroll focus console hindi
-- [ ] GARAGE-PAGE-021 · 480px · light · en · customer · world=empty · /garage · data=limit · asserts: present inside overlap covered clipped tap hscroll focus console axe
-- [ ] GARAGE-PAGE-022 · 480px · dark · hi · customer · world=empty · /garage · data=long · asserts: present inside overlap covered clipped tap hscroll focus console hindi
-- [ ] GARAGE-PAGE-023 · 768px · light · en · customer · world=empty · /garage · data=empty · asserts: present inside overlap covered clipped tap hscroll focus console
-- [ ] GARAGE-PAGE-024 · 768px · dark · hi · customer · world=empty · /garage · data=one · asserts: present inside overlap covered clipped tap hscroll focus console hindi
-- [ ] GARAGE-PAGE-025 · 1024px · light · en · customer · world=empty · /garage · data=empty · asserts: present inside overlap covered clipped tap hscroll focus console axe
-- [ ] GARAGE-PAGE-026 · 1024px · dark · hi · customer · world=empty · /garage · data=one · asserts: present inside overlap covered clipped tap hscroll focus console hindi
-- [ ] GARAGE-PAGE-027 · 1280px · light · en · customer · world=empty · /garage · data=limit · asserts: present inside overlap covered clipped tap hscroll focus console
-- [ ] GARAGE-PAGE-028 · 1280px · dark · hi · customer · world=empty · /garage · data=long · asserts: present inside overlap covered clipped tap hscroll focus console hindi
-- [ ] GARAGE-PAGE-029 · 1440px · light · en · customer · world=empty · /garage · data=limit · asserts: present inside overlap covered clipped tap hscroll focus console axe
-- [ ] GARAGE-PAGE-030 · 1440px · dark · hi · customer · world=empty · /garage · data=long · asserts: present inside overlap covered clipped tap hscroll focus console hindi
-- [ ] GARAGE-PAGE-031 · 1920px · light · en · customer · world=empty · /garage · data=empty · asserts: present inside overlap covered clipped tap hscroll focus console
-- [ ] GARAGE-PAGE-032 · 1920px · dark · hi · customer · world=empty · /garage · data=one · asserts: present inside overlap covered clipped tap hscroll focus console hindi
+- [ ] ACC-MYGARAGE-001 · 320px · light · en · customer · world=empty · /garage · data=empty · asserts: present inside overlap covered clipped tap hscroll focus console axe
+- [ ] ACC-MYGARAGE-002 · 320px · dark · hi · customer · world=empty · /garage · data=one · asserts: present inside overlap covered clipped tap hscroll focus console hindi
+- [ ] ACC-MYGARAGE-003 · 390px · light · hi · customer · world=empty · /garage · data=limit · asserts: present inside overlap covered clipped tap hscroll focus console hindi axe · core
+- [ ] ACC-MYGARAGE-004 · 390px · dark · en · customer · world=empty · /garage · data=long · asserts: present inside overlap covered clipped tap hscroll focus console axe · core
+- [ ] ACC-MYGARAGE-005 · 480px · light · en · customer · world=empty · /garage · data=one · asserts: present inside overlap covered clipped tap hscroll focus console axe
+- [ ] ACC-MYGARAGE-006 · 480px · dark · hi · customer · world=empty · /garage · data=empty · asserts: present inside overlap covered clipped tap hscroll focus console hindi
+- [ ] ACC-MYGARAGE-007 · 768px · light · en · customer · world=empty · /garage · data=limit · asserts: present inside overlap covered clipped tap hscroll focus console
+- [ ] ACC-MYGARAGE-008 · 768px · dark · hi · customer · world=empty · /garage · data=long · asserts: present inside overlap covered clipped tap hscroll focus console hindi
+- [ ] ACC-MYGARAGE-009 · 1024px · light · en · customer · world=empty · /garage · data=long · asserts: present inside overlap covered clipped tap hscroll focus console axe
+- [ ] ACC-MYGARAGE-010 · 1024px · dark · hi · customer · world=empty · /garage · data=limit · asserts: present inside overlap covered clipped tap hscroll focus console hindi
+- [ ] ACC-MYGARAGE-011 · 1280px · light · en · customer · world=empty · /garage · data=empty · asserts: present inside overlap covered clipped tap hscroll focus console
+- [ ] ACC-MYGARAGE-012 · 1280px · dark · hi · customer · world=empty · /garage · data=one · asserts: present inside overlap covered clipped tap hscroll focus console hindi
+- [ ] ACC-MYGARAGE-013 · 1440px · light · en · customer · world=empty · /garage · data=empty · asserts: present inside overlap covered clipped tap hscroll focus console axe
+- [ ] ACC-MYGARAGE-014 · 1440px · dark · hi · customer · world=empty · /garage · data=one · asserts: present inside overlap covered clipped tap hscroll focus console hindi
+- [ ] ACC-MYGARAGE-015 · 1920px · light · en · customer · world=empty · /garage · data=limit · asserts: present inside overlap covered clipped tap hscroll focus console
+- [ ] ACC-MYGARAGE-016 · 1920px · dark · hi · customer · world=empty · /garage · data=long · asserts: present inside overlap covered clipped tap hscroll focus console hindi
+- [ ] ACC-MYGARAGE-017 · 320px · light · en · customer · world=empty · /garage · data=limit · asserts: present inside overlap covered clipped tap hscroll focus console axe
+- [ ] ACC-MYGARAGE-018 · 320px · dark · hi · customer · world=empty · /garage · data=long · asserts: present inside overlap covered clipped tap hscroll focus console hindi
+- [ ] ACC-MYGARAGE-019 · 390px · light · en · customer · world=empty · /garage · data=empty · asserts: present inside overlap covered clipped tap hscroll focus console
+- [ ] ACC-MYGARAGE-020 · 390px · dark · hi · customer · world=empty · /garage · data=one · asserts: present inside overlap covered clipped tap hscroll focus console hindi
+- [ ] ACC-MYGARAGE-021 · 480px · light · en · customer · world=empty · /garage · data=limit · asserts: present inside overlap covered clipped tap hscroll focus console axe
+- [ ] ACC-MYGARAGE-022 · 480px · dark · hi · customer · world=empty · /garage · data=long · asserts: present inside overlap covered clipped tap hscroll focus console hindi
+- [ ] ACC-MYGARAGE-023 · 768px · light · en · customer · world=empty · /garage · data=empty · asserts: present inside overlap covered clipped tap hscroll focus console
+- [ ] ACC-MYGARAGE-024 · 768px · dark · hi · customer · world=empty · /garage · data=one · asserts: present inside overlap covered clipped tap hscroll focus console hindi
+- [ ] ACC-MYGARAGE-025 · 1024px · light · en · customer · world=empty · /garage · data=empty · asserts: present inside overlap covered clipped tap hscroll focus console axe
+- [ ] ACC-MYGARAGE-026 · 1024px · dark · hi · customer · world=empty · /garage · data=one · asserts: present inside overlap covered clipped tap hscroll focus console hindi
+- [ ] ACC-MYGARAGE-027 · 1280px · light · en · customer · world=empty · /garage · data=limit · asserts: present inside overlap covered clipped tap hscroll focus console
+- [ ] ACC-MYGARAGE-028 · 1280px · dark · hi · customer · world=empty · /garage · data=long · asserts: present inside overlap covered clipped tap hscroll focus console hindi
+- [ ] ACC-MYGARAGE-029 · 1440px · light · en · customer · world=empty · /garage · data=limit · asserts: present inside overlap covered clipped tap hscroll focus console axe
+- [ ] ACC-MYGARAGE-030 · 1440px · dark · hi · customer · world=empty · /garage · data=long · asserts: present inside overlap covered clipped tap hscroll focus console hindi
+- [ ] ACC-MYGARAGE-031 · 1920px · light · en · customer · world=empty · /garage · data=empty · asserts: present inside overlap covered clipped tap hscroll focus console
+- [ ] ACC-MYGARAGE-032 · 1920px · dark · hi · customer · world=empty · /garage · data=one · asserts: present inside overlap covered clipped tap hscroll focus console hindi
 
 ## Workshops (/workshops)
 
@@ -7094,7 +7094,7 @@ Full cross of the high-risk dimensions, the rest pairwise; 216 states; scope `ma
 
 ### API-NAV-ACCOUNT — Account section bar in a real-sign-in build: current item, scroll, walk
 
-Full cross of the high-risk dimensions, the rest pairwise; 112 states; scope `main nav.overflow-x-auto`.
+Full cross of the high-risk dimensions, the rest pairwise; 104 states; scope `main nav.overflow-x-auto`.
 
 - [ ] API-NAV-ACCOUNT-001 · 320px · light · en · customer · world=empty · /account · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
 - [ ] API-NAV-ACCOUNT-002 · 320px · dark · hi · customer · world=empty · /account/orders · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
@@ -7104,110 +7104,102 @@ Full cross of the high-risk dimensions, the rest pairwise; 112 states; scope `ma
 - [ ] API-NAV-ACCOUNT-006 · 320px · dark · hi · customer · world=empty · /account/support · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
 - [ ] API-NAV-ACCOUNT-007 · 320px · light · en · customer · world=empty · /account/coins · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
 - [ ] API-NAV-ACCOUNT-008 · 320px · dark · hi · customer · world=empty · /account/payments · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
-- [ ] API-NAV-ACCOUNT-009 · 320px · light · en · customer · world=empty · /account/garage · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
-- [ ] API-NAV-ACCOUNT-010 · 320px · dark · hi · customer · world=empty · /account/addresses · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
-- [ ] API-NAV-ACCOUNT-011 · 320px · light · en · customer · world=empty · /account/wishlist · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
-- [ ] API-NAV-ACCOUNT-012 · 320px · dark · hi · customer · world=empty · /account/notifications · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
-- [ ] API-NAV-ACCOUNT-013 · 320px · light · en · customer · world=empty · /account/privacy · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
-- [ ] API-NAV-ACCOUNT-014 · 320px · dark · hi · customer · world=empty · /account/profile · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
-- [ ] API-NAV-ACCOUNT-015 · 390px · dark · hi · customer · world=empty · /account · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
-- [ ] API-NAV-ACCOUNT-016 · 390px · light · en · customer · world=empty · /account/orders · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
-- [ ] API-NAV-ACCOUNT-017 · 390px · dark · en · customer · world=empty · /account/refunds · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
-- [ ] API-NAV-ACCOUNT-018 · 390px · light · hi · customer · world=empty · /account/services · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
-- [ ] API-NAV-ACCOUNT-019 · 390px · dark · hi · customer · world=empty · /account/quotes · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
-- [ ] API-NAV-ACCOUNT-020 · 390px · light · en · customer · world=empty · /account/support · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav
-- [ ] API-NAV-ACCOUNT-021 · 390px · dark · hi · customer · world=empty · /account/coins · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi axe
-- [ ] API-NAV-ACCOUNT-022 · 390px · light · en · customer · world=empty · /account/payments · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
-- [ ] API-NAV-ACCOUNT-023 · 390px · dark · hi · customer · world=empty · /account/garage · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
-- [ ] API-NAV-ACCOUNT-024 · 390px · light · en · customer · world=empty · /account/addresses · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
-- [ ] API-NAV-ACCOUNT-025 · 390px · dark · hi · customer · world=empty · /account/wishlist · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi axe
-- [ ] API-NAV-ACCOUNT-026 · 390px · light · en · customer · world=empty · /account/notifications · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
-- [ ] API-NAV-ACCOUNT-027 · 390px · dark · hi · customer · world=empty · /account/privacy · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
-- [ ] API-NAV-ACCOUNT-028 · 390px · light · en · customer · world=empty · /account/profile · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
-- [ ] API-NAV-ACCOUNT-029 · 480px · light · en · customer · world=empty · /account · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
-- [ ] API-NAV-ACCOUNT-030 · 480px · dark · hi · customer · world=empty · /account/orders · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
-- [ ] API-NAV-ACCOUNT-031 · 480px · light · en · customer · world=empty · /account/refunds · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
-- [ ] API-NAV-ACCOUNT-032 · 480px · dark · hi · customer · world=empty · /account/services · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
-- [ ] API-NAV-ACCOUNT-033 · 480px · light · en · customer · world=empty · /account/quotes · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
-- [ ] API-NAV-ACCOUNT-034 · 480px · dark · hi · customer · world=empty · /account/support · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
-- [ ] API-NAV-ACCOUNT-035 · 480px · light · en · customer · world=empty · /account/coins · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
-- [ ] API-NAV-ACCOUNT-036 · 480px · dark · hi · customer · world=empty · /account/payments · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
-- [ ] API-NAV-ACCOUNT-037 · 480px · light · en · customer · world=empty · /account/garage · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
-- [ ] API-NAV-ACCOUNT-038 · 480px · dark · hi · customer · world=empty · /account/addresses · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
-- [ ] API-NAV-ACCOUNT-039 · 480px · light · en · customer · world=empty · /account/wishlist · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
-- [ ] API-NAV-ACCOUNT-040 · 480px · dark · hi · customer · world=empty · /account/notifications · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
-- [ ] API-NAV-ACCOUNT-041 · 480px · light · en · customer · world=empty · /account/privacy · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
-- [ ] API-NAV-ACCOUNT-042 · 480px · dark · hi · customer · world=empty · /account/profile · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
-- [ ] API-NAV-ACCOUNT-043 · 768px · light · en · customer · world=empty · /account · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
-- [ ] API-NAV-ACCOUNT-044 · 768px · dark · hi · customer · world=empty · /account/orders · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
-- [ ] API-NAV-ACCOUNT-045 · 768px · light · en · customer · world=empty · /account/refunds · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
-- [ ] API-NAV-ACCOUNT-046 · 768px · dark · hi · customer · world=empty · /account/services · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
-- [ ] API-NAV-ACCOUNT-047 · 768px · light · en · customer · world=empty · /account/quotes · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
-- [ ] API-NAV-ACCOUNT-048 · 768px · dark · hi · customer · world=empty · /account/support · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
-- [ ] API-NAV-ACCOUNT-049 · 768px · light · en · customer · world=empty · /account/coins · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
-- [ ] API-NAV-ACCOUNT-050 · 768px · dark · hi · customer · world=empty · /account/payments · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
-- [ ] API-NAV-ACCOUNT-051 · 768px · light · en · customer · world=empty · /account/garage · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
-- [ ] API-NAV-ACCOUNT-052 · 768px · dark · hi · customer · world=empty · /account/addresses · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
-- [ ] API-NAV-ACCOUNT-053 · 768px · light · en · customer · world=empty · /account/wishlist · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
-- [ ] API-NAV-ACCOUNT-054 · 768px · dark · hi · customer · world=empty · /account/notifications · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
-- [ ] API-NAV-ACCOUNT-055 · 768px · light · en · customer · world=empty · /account/privacy · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
-- [ ] API-NAV-ACCOUNT-056 · 768px · dark · hi · customer · world=empty · /account/profile · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
-- [ ] API-NAV-ACCOUNT-057 · 1024px · light · en · customer · world=empty · /account · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
-- [ ] API-NAV-ACCOUNT-058 · 1024px · dark · hi · customer · world=empty · /account/orders · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
-- [ ] API-NAV-ACCOUNT-059 · 1024px · light · en · customer · world=empty · /account/refunds · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
-- [ ] API-NAV-ACCOUNT-060 · 1024px · dark · hi · customer · world=empty · /account/services · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
-- [ ] API-NAV-ACCOUNT-061 · 1024px · light · en · customer · world=empty · /account/quotes · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
-- [ ] API-NAV-ACCOUNT-062 · 1024px · dark · hi · customer · world=empty · /account/support · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
-- [ ] API-NAV-ACCOUNT-063 · 1024px · light · en · customer · world=empty · /account/coins · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
-- [ ] API-NAV-ACCOUNT-064 · 1024px · dark · hi · customer · world=empty · /account/payments · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
-- [ ] API-NAV-ACCOUNT-065 · 1024px · light · en · customer · world=empty · /account/garage · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
-- [ ] API-NAV-ACCOUNT-066 · 1024px · dark · hi · customer · world=empty · /account/addresses · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
-- [ ] API-NAV-ACCOUNT-067 · 1024px · light · en · customer · world=empty · /account/wishlist · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
-- [ ] API-NAV-ACCOUNT-068 · 1024px · dark · hi · customer · world=empty · /account/notifications · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
-- [ ] API-NAV-ACCOUNT-069 · 1024px · light · en · customer · world=empty · /account/privacy · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
-- [ ] API-NAV-ACCOUNT-070 · 1024px · dark · hi · customer · world=empty · /account/profile · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
-- [ ] API-NAV-ACCOUNT-071 · 1280px · light · en · customer · world=empty · /account · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
-- [ ] API-NAV-ACCOUNT-072 · 1280px · dark · hi · customer · world=empty · /account/orders · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
-- [ ] API-NAV-ACCOUNT-073 · 1280px · light · en · customer · world=empty · /account/refunds · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
-- [ ] API-NAV-ACCOUNT-074 · 1280px · dark · hi · customer · world=empty · /account/services · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
-- [ ] API-NAV-ACCOUNT-075 · 1280px · light · en · customer · world=empty · /account/quotes · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
-- [ ] API-NAV-ACCOUNT-076 · 1280px · dark · hi · customer · world=empty · /account/support · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
-- [ ] API-NAV-ACCOUNT-077 · 1280px · light · en · customer · world=empty · /account/coins · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
-- [ ] API-NAV-ACCOUNT-078 · 1280px · dark · hi · customer · world=empty · /account/payments · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
-- [ ] API-NAV-ACCOUNT-079 · 1280px · light · en · customer · world=empty · /account/garage · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
-- [ ] API-NAV-ACCOUNT-080 · 1280px · dark · hi · customer · world=empty · /account/addresses · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
-- [ ] API-NAV-ACCOUNT-081 · 1280px · light · en · customer · world=empty · /account/wishlist · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
-- [ ] API-NAV-ACCOUNT-082 · 1280px · dark · hi · customer · world=empty · /account/notifications · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
-- [ ] API-NAV-ACCOUNT-083 · 1280px · light · en · customer · world=empty · /account/privacy · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
-- [ ] API-NAV-ACCOUNT-084 · 1280px · dark · hi · customer · world=empty · /account/profile · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
-- [ ] API-NAV-ACCOUNT-085 · 1440px · light · en · customer · world=empty · /account · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
-- [ ] API-NAV-ACCOUNT-086 · 1440px · dark · hi · customer · world=empty · /account/orders · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
-- [ ] API-NAV-ACCOUNT-087 · 1440px · light · en · customer · world=empty · /account/refunds · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
-- [ ] API-NAV-ACCOUNT-088 · 1440px · dark · hi · customer · world=empty · /account/services · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
-- [ ] API-NAV-ACCOUNT-089 · 1440px · light · en · customer · world=empty · /account/quotes · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
-- [ ] API-NAV-ACCOUNT-090 · 1440px · dark · hi · customer · world=empty · /account/support · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
-- [ ] API-NAV-ACCOUNT-091 · 1440px · light · en · customer · world=empty · /account/coins · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
-- [ ] API-NAV-ACCOUNT-092 · 1440px · dark · hi · customer · world=empty · /account/payments · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
-- [ ] API-NAV-ACCOUNT-093 · 1440px · light · en · customer · world=empty · /account/garage · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
-- [ ] API-NAV-ACCOUNT-094 · 1440px · dark · hi · customer · world=empty · /account/addresses · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
-- [ ] API-NAV-ACCOUNT-095 · 1440px · light · en · customer · world=empty · /account/wishlist · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
-- [ ] API-NAV-ACCOUNT-096 · 1440px · dark · hi · customer · world=empty · /account/notifications · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
-- [ ] API-NAV-ACCOUNT-097 · 1440px · light · en · customer · world=empty · /account/privacy · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
-- [ ] API-NAV-ACCOUNT-098 · 1440px · dark · hi · customer · world=empty · /account/profile · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
-- [ ] API-NAV-ACCOUNT-099 · 1920px · light · en · customer · world=empty · /account · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
-- [ ] API-NAV-ACCOUNT-100 · 1920px · dark · hi · customer · world=empty · /account/orders · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
-- [ ] API-NAV-ACCOUNT-101 · 1920px · light · en · customer · world=empty · /account/refunds · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
-- [ ] API-NAV-ACCOUNT-102 · 1920px · dark · hi · customer · world=empty · /account/services · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
-- [ ] API-NAV-ACCOUNT-103 · 1920px · light · en · customer · world=empty · /account/quotes · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
-- [ ] API-NAV-ACCOUNT-104 · 1920px · dark · hi · customer · world=empty · /account/support · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
-- [ ] API-NAV-ACCOUNT-105 · 1920px · light · en · customer · world=empty · /account/coins · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
-- [ ] API-NAV-ACCOUNT-106 · 1920px · dark · hi · customer · world=empty · /account/payments · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
-- [ ] API-NAV-ACCOUNT-107 · 1920px · light · en · customer · world=empty · /account/garage · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
-- [ ] API-NAV-ACCOUNT-108 · 1920px · dark · hi · customer · world=empty · /account/addresses · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
-- [ ] API-NAV-ACCOUNT-109 · 1920px · light · en · customer · world=empty · /account/wishlist · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
-- [ ] API-NAV-ACCOUNT-110 · 1920px · dark · hi · customer · world=empty · /account/notifications · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
-- [ ] API-NAV-ACCOUNT-111 · 1920px · light · en · customer · world=empty · /account/privacy · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
-- [ ] API-NAV-ACCOUNT-112 · 1920px · dark · hi · customer · world=empty · /account/profile · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ACCOUNT-009 · 320px · light · en · customer · world=empty · /account/addresses · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ACCOUNT-010 · 320px · dark · hi · customer · world=empty · /account/wishlist · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ACCOUNT-011 · 320px · light · en · customer · world=empty · /account/notifications · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ACCOUNT-012 · 320px · dark · hi · customer · world=empty · /account/privacy · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ACCOUNT-013 · 320px · light · en · customer · world=empty · /account/profile · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ACCOUNT-014 · 390px · dark · hi · customer · world=empty · /account · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ACCOUNT-015 · 390px · light · en · customer · world=empty · /account/orders · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ACCOUNT-016 · 390px · dark · en · customer · world=empty · /account/refunds · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ACCOUNT-017 · 390px · light · hi · customer · world=empty · /account/services · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi axe
+- [ ] API-NAV-ACCOUNT-018 · 390px · dark · hi · customer · world=empty · /account/quotes · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ACCOUNT-019 · 390px · light · en · customer · world=empty · /account/support · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ACCOUNT-020 · 390px · dark · hi · customer · world=empty · /account/coins · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ACCOUNT-021 · 390px · light · en · customer · world=empty · /account/payments · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ACCOUNT-022 · 390px · dark · hi · customer · world=empty · /account/addresses · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ACCOUNT-023 · 390px · light · en · customer · world=empty · /account/wishlist · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ACCOUNT-024 · 390px · dark · hi · customer · world=empty · /account/notifications · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ACCOUNT-025 · 390px · light · en · customer · world=empty · /account/privacy · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ACCOUNT-026 · 390px · dark · hi · customer · world=empty · /account/profile · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ACCOUNT-027 · 480px · light · en · customer · world=empty · /account · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ACCOUNT-028 · 480px · dark · hi · customer · world=empty · /account/orders · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ACCOUNT-029 · 480px · light · en · customer · world=empty · /account/refunds · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ACCOUNT-030 · 480px · dark · hi · customer · world=empty · /account/services · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ACCOUNT-031 · 480px · light · en · customer · world=empty · /account/quotes · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ACCOUNT-032 · 480px · dark · hi · customer · world=empty · /account/support · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ACCOUNT-033 · 480px · light · en · customer · world=empty · /account/coins · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ACCOUNT-034 · 480px · dark · hi · customer · world=empty · /account/payments · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ACCOUNT-035 · 480px · light · en · customer · world=empty · /account/addresses · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ACCOUNT-036 · 480px · dark · hi · customer · world=empty · /account/wishlist · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ACCOUNT-037 · 480px · light · en · customer · world=empty · /account/notifications · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ACCOUNT-038 · 480px · dark · hi · customer · world=empty · /account/privacy · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ACCOUNT-039 · 480px · light · en · customer · world=empty · /account/profile · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ACCOUNT-040 · 768px · dark · hi · customer · world=empty · /account · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ACCOUNT-041 · 768px · light · en · customer · world=empty · /account/orders · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ACCOUNT-042 · 768px · dark · hi · customer · world=empty · /account/refunds · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ACCOUNT-043 · 768px · light · en · customer · world=empty · /account/services · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ACCOUNT-044 · 768px · dark · hi · customer · world=empty · /account/quotes · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ACCOUNT-045 · 768px · light · en · customer · world=empty · /account/support · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ACCOUNT-046 · 768px · dark · hi · customer · world=empty · /account/coins · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ACCOUNT-047 · 768px · light · en · customer · world=empty · /account/payments · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ACCOUNT-048 · 768px · dark · hi · customer · world=empty · /account/addresses · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ACCOUNT-049 · 768px · light · en · customer · world=empty · /account/wishlist · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ACCOUNT-050 · 768px · dark · hi · customer · world=empty · /account/notifications · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ACCOUNT-051 · 768px · light · en · customer · world=empty · /account/privacy · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ACCOUNT-052 · 768px · dark · hi · customer · world=empty · /account/profile · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ACCOUNT-053 · 1024px · light · en · customer · world=empty · /account · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ACCOUNT-054 · 1024px · dark · hi · customer · world=empty · /account/orders · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ACCOUNT-055 · 1024px · light · en · customer · world=empty · /account/refunds · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ACCOUNT-056 · 1024px · dark · hi · customer · world=empty · /account/services · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ACCOUNT-057 · 1024px · light · en · customer · world=empty · /account/quotes · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ACCOUNT-058 · 1024px · dark · hi · customer · world=empty · /account/support · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ACCOUNT-059 · 1024px · light · en · customer · world=empty · /account/coins · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ACCOUNT-060 · 1024px · dark · hi · customer · world=empty · /account/payments · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ACCOUNT-061 · 1024px · light · en · customer · world=empty · /account/addresses · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ACCOUNT-062 · 1024px · dark · hi · customer · world=empty · /account/wishlist · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ACCOUNT-063 · 1024px · light · en · customer · world=empty · /account/notifications · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ACCOUNT-064 · 1024px · dark · hi · customer · world=empty · /account/privacy · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ACCOUNT-065 · 1024px · light · en · customer · world=empty · /account/profile · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ACCOUNT-066 · 1280px · dark · hi · customer · world=empty · /account · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ACCOUNT-067 · 1280px · light · en · customer · world=empty · /account/orders · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ACCOUNT-068 · 1280px · dark · hi · customer · world=empty · /account/refunds · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ACCOUNT-069 · 1280px · light · en · customer · world=empty · /account/services · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ACCOUNT-070 · 1280px · dark · hi · customer · world=empty · /account/quotes · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ACCOUNT-071 · 1280px · light · en · customer · world=empty · /account/support · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ACCOUNT-072 · 1280px · dark · hi · customer · world=empty · /account/coins · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ACCOUNT-073 · 1280px · light · en · customer · world=empty · /account/payments · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ACCOUNT-074 · 1280px · dark · hi · customer · world=empty · /account/addresses · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ACCOUNT-075 · 1280px · light · en · customer · world=empty · /account/wishlist · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ACCOUNT-076 · 1280px · dark · hi · customer · world=empty · /account/notifications · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ACCOUNT-077 · 1280px · light · en · customer · world=empty · /account/privacy · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ACCOUNT-078 · 1280px · dark · hi · customer · world=empty · /account/profile · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ACCOUNT-079 · 1440px · light · en · customer · world=empty · /account · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ACCOUNT-080 · 1440px · dark · hi · customer · world=empty · /account/orders · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ACCOUNT-081 · 1440px · light · en · customer · world=empty · /account/refunds · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ACCOUNT-082 · 1440px · dark · hi · customer · world=empty · /account/services · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ACCOUNT-083 · 1440px · light · en · customer · world=empty · /account/quotes · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ACCOUNT-084 · 1440px · dark · hi · customer · world=empty · /account/support · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ACCOUNT-085 · 1440px · light · en · customer · world=empty · /account/coins · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ACCOUNT-086 · 1440px · dark · hi · customer · world=empty · /account/payments · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ACCOUNT-087 · 1440px · light · en · customer · world=empty · /account/addresses · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ACCOUNT-088 · 1440px · dark · hi · customer · world=empty · /account/wishlist · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ACCOUNT-089 · 1440px · light · en · customer · world=empty · /account/notifications · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ACCOUNT-090 · 1440px · dark · hi · customer · world=empty · /account/privacy · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ACCOUNT-091 · 1440px · light · en · customer · world=empty · /account/profile · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ACCOUNT-092 · 1920px · dark · hi · customer · world=empty · /account · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ACCOUNT-093 · 1920px · light · en · customer · world=empty · /account/orders · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ACCOUNT-094 · 1920px · dark · hi · customer · world=empty · /account/refunds · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ACCOUNT-095 · 1920px · light · en · customer · world=empty · /account/services · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ACCOUNT-096 · 1920px · dark · hi · customer · world=empty · /account/quotes · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ACCOUNT-097 · 1920px · light · en · customer · world=empty · /account/support · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ACCOUNT-098 · 1920px · dark · hi · customer · world=empty · /account/coins · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ACCOUNT-099 · 1920px · light · en · customer · world=empty · /account/payments · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ACCOUNT-100 · 1920px · dark · hi · customer · world=empty · /account/addresses · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ACCOUNT-101 · 1920px · light · en · customer · world=empty · /account/wishlist · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ACCOUNT-102 · 1920px · dark · hi · customer · world=empty · /account/notifications · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ACCOUNT-103 · 1920px · light · en · customer · world=empty · /account/privacy · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ACCOUNT-104 · 1920px · dark · hi · customer · world=empty · /account/profile · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
 
 ## Ustaad join (/ustaad/join; the same flow on /partners/apply/mechanic while access is open)
 

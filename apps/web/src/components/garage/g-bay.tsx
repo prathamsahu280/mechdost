@@ -39,7 +39,6 @@ export function GBay({
     if (next) setLive(`${next.make} ${next.model}`);
   };
   const bayNo = String(index + 1).padStart(2, '0');
-  void paintTick;
   return (
     <div className="grid gap-2.5">
       <section
@@ -65,7 +64,7 @@ export function GBay({
         <div
           className="g-veh"
           data-in={rolledIn === v.id ? 'true' : 'false'}
-          key={`${v.id}-${String(rolledIn === v.id)}`}
+          key={`${v.id}-${String(rolledIn === v.id)}-${String(paintTick)}`}
         >
           <VehicleArt kind={vehicleKind(v)} paint={paintFor(v.id)} id={`bay${String(index)}`} />
         </div>

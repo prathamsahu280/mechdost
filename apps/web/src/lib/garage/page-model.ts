@@ -49,7 +49,11 @@ export function paintFor(vehicleId: string): readonly [string, string] {
   const index =
     saved !== undefined && saved >= 0 && saved < PAINTS.length
       ? saved
-      : [...vehicleId].reduce((n, c) => n + c.charCodeAt(0), 0) % PAINTS.length;
+      : (() => {
+          let n = 0;
+          for (let i = 0; i < vehicleId.length; i += 1) n += vehicleId.charCodeAt(i);
+          return n % PAINTS.length;
+        })();
   return PAINTS[index] ?? PAINTS[0] ?? ['#ff8a3d', '#9c3b0e'];
 }
 
@@ -197,11 +201,11 @@ export type JobGroup = 'oil' | 'service' | 'tyres' | 'battery' | 'brake' | 'filt
 
 export function jobGroup(subject: string): JobGroup {
   if (subject === 'service') return 'service';
-  if (/oil/.test(subject) && !/filter/.test(subject)) return 'oil';
-  if (/tyre/.test(subject)) return 'tyres';
-  if (/battery/.test(subject)) return 'battery';
-  if (/brake/.test(subject)) return 'brake';
-  if (/filter/.test(subject)) return 'filter';
+  if (subject.includes('oil') && !subject.includes('filter')) return 'oil';
+  if (subject.includes('tyre')) return 'tyres';
+  if (subject.includes('battery')) return 'battery';
+  if (subject.includes('brake')) return 'brake';
+  if (subject.includes('filter')) return 'filter';
   return 'other';
 }
 

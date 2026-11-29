@@ -1,11 +1,11 @@
 'use client';
 
-import { ChevronLeft, Plus } from 'lucide-react';
+import { ChevronLeft, Globe, Plus } from 'lucide-react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { MAX_BAYS } from '@/lib/garage/page-model';
-import { switchLocalePath, type SiteLocale } from '@/lib/locale-path';
+import { LanguageSwitcher } from '../site/language-switcher';
+import type { SiteLocale } from '@/lib/locale-path';
 
 /**
  * My Garage's own top bar (founder 2026-11-29: full-screen like the demo; "its own top bar with back to MechDost, no
@@ -22,10 +22,9 @@ export function GTop({
   canAdd: boolean;
 }) {
   const t = useTranslations('garage');
+  const lang = useTranslations('language');
   const locale = useLocale();
-  const pathname = usePathname();
   const target: SiteLocale = locale === 'hi' ? 'en' : 'hi';
-  const href = switchLocalePath(pathname, target);
   const prefix = locale === 'hi' ? '/hi' : '';
   return (
     <header className="sticky top-0 z-20 print:hidden border-b border-(--g-edge) bg-(--g-night)/90 backdrop-blur-md">
@@ -47,20 +46,11 @@ export function GTop({
             </p>
           )}
         </div>
-        <a
-          href={href}
-          lang={target}
-          hrefLang={target}
-          data-track={`language_${target}`}
-          onClick={(e) => {
-            if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-            e.preventDefault();
-            window.location.assign(href + window.location.search + window.location.hash);
-          }}
-          className="g-icon-btn g-press shrink-0 no-underline"
-        >
-          {t('g_langName')}
-        </a>
+        <LanguageSwitcher
+          target={target}
+          text={lang('other')}
+          icon={<Globe aria-hidden="true" size={16} />}
+        />
         {onAdd ? (
           <button
             type="button"

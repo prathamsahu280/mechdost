@@ -28,13 +28,25 @@ export async function generateMetadata({
  * My Garage is its own full-screen place (founder 2026-11-29): no site header, announcement strip, footer or bottom
  * tab bar (the name-free marker below hides them in the server HTML, so nothing shifts after hydration), and it is
  * not an account section. Its message bundles are listed here (the vehicle forms in "Add or edit vehicles" need the
- * account words).
+ * account words; the lazy account module they live in also names the home-service, devices and privacy words).
  */
 export default function GarageLayout({ children }: { children: ReactNode }) {
   return (
     <div className={`garage-root ${bricolage.variable} ${inter.variable}`}>
       <span data-garage-shell hidden />
-      <ClientMessages namespaces={['garage', 'garageAi', 'account', 'accountApi', 'auth']}>
+      <ClientMessages
+        namespaces={[
+          'garage',
+          'garageAi',
+          'account',
+          'accountApi',
+          'auth',
+          'homeService',
+          'devices',
+          'privacy',
+          'language',
+        ]}
+      >
         {children}
       </ClientMessages>
     </div>
