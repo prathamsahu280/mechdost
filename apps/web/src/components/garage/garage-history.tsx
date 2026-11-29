@@ -20,7 +20,7 @@ import {
 } from './garage-ui';
 
 /** "Remove" on an entry the owner logged: one inline question (Remove / Keep), never a dialog. */
-function RemoveEntry({
+export function RemoveEntry({
   entry,
   vehicleId,
   actions,
@@ -134,7 +134,7 @@ function Entry({
   );
 }
 
-function LogForm({
+export function LogForm({
   vehicle,
   actions,
   onClose,

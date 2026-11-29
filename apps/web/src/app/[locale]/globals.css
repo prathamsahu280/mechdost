@@ -889,6 +889,14 @@ html[data-signing-out] main {
 html:has([data-shell-compact]) [data-site-chrome] {
   display: none;
 }
+/* My Garage is full-screen (founder 2026-11-29): no site header, strip, footer or dock; its own top bar instead. */
+html:has([data-garage-shell]) [data-site-chrome] {
+  display: none;
+}
+html:has([data-garage-shell]) body {
+  padding-bottom: 0;
+  background-color: var(--color-bg);
+}
 html:has([data-shell-compact]) {
   scroll-padding-top: 72px;
   scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom));
