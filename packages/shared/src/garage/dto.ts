@@ -62,6 +62,8 @@ export const GarageVehicleDto = z.object({
   bodyStyle: z.enum(BODY_STYLES).nullable(),
   segment: z.string(),
   odometerKm: z.number().int().nullable(),
+  /** When the odometer was last recorded (newest log row, UTC instant); null when never recorded. */
+  odometerAt: IsoInstant.nullable(),
   isPrimary: z.boolean(),
   version: z.number().int(),
 });
@@ -80,7 +82,10 @@ export const PartHealthDto = z.object({
   freshness: z.enum(PART_FRESHNESS).nullable(),
   /** Null when never checked: the page shows "Not checked yet", never a made-up number. */
   lifeLeftPct: z.number().int().min(0).max(100).nullable(),
-  measurement: z.object({ value: z.number(), unit: z.enum(MEASURE_UNITS) }).nullable(),
+  /** `limit` = the replace-at value in the same unit (e.g. 1.6 mm), null when the part has none. */
+  measurement: z
+    .object({ value: z.number(), unit: z.enum(MEASURE_UNITS), limit: z.number().nullable() })
+    .nullable(),
   bucket: z.enum(CONDITION_BUCKETS).nullable(),
   replaceBy: z.object({ km: z.number().int().nullable(), date: IsoDate.nullable() }),
   lastCheckedAt: IsoInstant.nullable(),
@@ -128,6 +133,8 @@ export const ServiceLogDto = z.object({
   source: z.enum(PART_SOURCES),
   /** Set for a MechDost job (opens /service/<code>); null for an owner entry. */
   requestCode: z.string().nullable(),
+  /** Row version an owner entry is deleted with (`?version=`); null for a MechDost job (never deletable). */
+  version: z.number().int().nullable(),
 });
 export type ServiceLogDto = z.infer<typeof ServiceLogDto>;
 
@@ -189,6 +196,19 @@ export const GarageSummaryDto = z.object({
 });
 export type GarageSummaryDto = z.infer<typeof GarageSummaryDto>;
 export const GarageListDto = z.object({ vehicles: z.array(GarageSummaryDto) });
+
+/**
+ * The separate "use AI on my vehicle records" consent (DPDP, purpose `garage_ai`): one append-only `consents` row per
+ * grant or withdrawal. `granted` is false until the owner opts in; `at` is when the latest answer was given.
+ */
+export const GarageAiConsentDto = z.object({
+  granted: z.boolean(),
+  at: IsoInstant.nullable(),
+  noticeVersion: z.string().nullable(),
+});
+export type GarageAiConsentDto = z.infer<typeof GarageAiConsentDto>;
+export const GarageAiConsentInput = z.object({ granted: z.boolean() }).strict();
+export type GarageAiConsentInput = z.infer<typeof GarageAiConsentInput>;
 
 // ── Writes ────────────────────────────────────────────────────────────────────────────────────────────────────────
 

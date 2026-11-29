@@ -1,5 +1,11 @@
 # Progress ledger — read this first after any context compaction
 
+## 2026-11-29 — My Garage customer-side gaps (builder F, branch `worktree-agent-aadb61e5c95c7b1b8`, NOT merged)
+
+- **Done:** (1) the part's replace-at limit and the odometer's last-updated instant are in the DTOs and shown in real mode; (2) delete my own service entry (inline confirm, version check, event); (3) email reminders in the daily sweep (3 templates en + hi, opt-in, weekly cap, dedupe; WhatsApp not mapped); (4) AI consent store (purpose `garage_ai` in `consents`, `GET|PUT /me/garage/ai-consent`, Ask tab switch, enforced by the records adapter; AI still off); (5) per-model overrides (`garage_part_overrides`, Royal Enfield Classic 350 and TVS Jupiter seeded).
+- **Migration 0125_garage_overrides_ai_consent (to apply; named 0125 because the admin builder may take 0124; journal idx 119) + `pnpm db:seed:garage-parts` (add-only, now also seeds the overrides).** Not applied anywhere.
+- **Left:** admin editor for overrides (spec 08); WhatsApp for reminders (Q-GAR-2); re-confirm the TVS Jupiter PDF figures.
+
 ## 2026-11-29 — My Garage v3 integration (builder E, branch `worktree-agent-ab374d17514f725ef`, NOT merged)
 
 - Done: web view model fed by the shared Zod schemas (`lib/garage/from-api.ts`, `api.ts`), A's routes called (mapping in spec 01 "My Garage integration"), `?vehicle=` selects the vehicle, labels for every catalogue code / paper kind / fact (en + hi), workshop inspection body + error words, `GarageRecords` adapter set on AppDeps (records sanitised, prompt fenced), 8 `garage_ai.*` settings in Admin (Limits), arrival floor uses trusted readings (priority 3).

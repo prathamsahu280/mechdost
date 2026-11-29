@@ -16,6 +16,10 @@ import {
   partStatus,
   partWeight,
   replaceBy,
+  overrideKey,
+  applyPartOverride,
+  pickPartOverrides,
+  type PartOverride,
   type PartSpec,
 } from '../src/garage';
 
@@ -428,5 +432,58 @@ describe('garageReminders', () => {
     const ins = list.find((r) => r.key === 'paper:insurance_tp');
     expect(ins).toMatchObject({ status: 'due', lead: 30, dueDate: '2026-12-10' });
     expect(ins?.why).toMatchObject({ daysLeft: 11 });
+  });
+});
+
+describe('per-model interval overrides', () => {
+  const o = (over: Partial<PartOverride> = {}): PartOverride => ({
+    code: 'engine_oil',
+    makeKey: 'royalenfield',
+    modelKey: 'classic350',
+    yearFrom: null,
+    yearTo: null,
+    kmInterval: 10_000,
+    monthInterval: 12,
+    confidence: 'verified',
+    ...over,
+  });
+  const re = { make: 'Royal Enfield', model: 'Classic 350' };
+  it('makes one key out of any spelling of a make or model', () => {
+    expect(overrideKey(' Royal  Enfield ')).toBe('royalenfield');
+    expect(overrideKey('Classic-350')).toBe('classic350');
+    expect(overrideKey('')).toBe('');
+  });
+  it('matches on make and model, ignoring case and spacing', () => {
+    const got = pickPartOverrides([o()], { make: 'ROYAL ENFIELD', model: 'classic 350', year: 2022 });
+    expect(got.get('engine_oil')?.kmInterval).toBe(10_000);
+    expect(pickPartOverrides([o()], { make: 'Royal Enfield', model: 'Bullet 350', year: 2022 }).size).toBe(0);
+  });
+  it('honours the year range, and a vehicle without a year only matches open ranges', () => {
+    const ranged = o({ yearFrom: 2020, yearTo: 2023 });
+    expect(pickPartOverrides([ranged], { ...re, year: 2021 }).size).toBe(1);
+    expect(pickPartOverrides([ranged], { ...re, year: 2019 }).size).toBe(0);
+    expect(pickPartOverrides([ranged], { ...re, year: null }).size).toBe(0);
+    expect(pickPartOverrides([o()], { ...re, year: null }).size).toBe(1);
+  });
+  it('prefers the narrower year range over an open one', () => {
+    const list = [o({ kmInterval: 8000 }), o({ yearFrom: 2020, yearTo: 2023, kmInterval: 9000 })];
+    expect(pickPartOverrides(list, { ...re, year: 2021 }).get('engine_oil')?.kmInterval).toBe(9000);
+    expect(pickPartOverrides(list, { ...re, year: 2024 }).get('engine_oil')?.kmInterval).toBe(8000);
+  });
+  it('changes only the intervals it states', () => {
+    const base = spec({ kmInterval: 4000, monthInterval: 6 });
+    expect(applyPartOverride(base, o({ monthInterval: null }))).toMatchObject({
+      kmInterval: 10_000,
+      monthInterval: 6,
+    });
+    expect(applyPartOverride(base, o({ kmInterval: null, monthInterval: 12 }))).toMatchObject({
+      kmInterval: 4000,
+      monthInterval: 12,
+    });
+  });
+  it('is what the replace-by estimate uses', () => {
+    const point = { lifeLeftPct: 100, odometerKm: 1000, checkedOn: '2026-01-01' };
+    expect(replaceBy(spec(), point, false).km).toBe(5000);
+    expect(replaceBy(applyPartOverride(spec(), o()), point, false).km).toBe(11_000);
   });
 });

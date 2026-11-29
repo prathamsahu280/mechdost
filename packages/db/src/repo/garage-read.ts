@@ -59,7 +59,7 @@ const last4 = (reg: string | null): string | null => {
   return clean.length >= 4 ? clean.slice(-4).toUpperCase() : null;
 };
 
-function vehicleDto(v: GarageVehicleRow, segment: string): GarageDto['vehicle'] {
+function vehicleDto(v: GarageVehicleRow, segment: string, odometerAt: Date | null): GarageDto['vehicle'] {
   return {
     id: v.id,
     type: v.type as GarageDto['vehicle']['type'],
@@ -74,6 +74,7 @@ function vehicleDto(v: GarageVehicleRow, segment: string): GarageDto['vehicle'] 
     bodyStyle: v.bodyStyle as GarageDto['vehicle']['bodyStyle'],
     segment,
     odometerKm: v.odometerKm,
+    odometerAt: odometerAt === null ? null : odometerAt.toISOString(),
     isPrimary: v.isPrimary,
     version: v.version,
   };
@@ -157,6 +158,7 @@ async function loadHistory(tx: Tx, v: GarageVehicleRow, userId: string): Promise
       workshop: j.workshop,
       source: 'workshop',
       requestCode: j.code,
+      version: null,
     };
   });
   const logs = await tx
@@ -181,6 +183,7 @@ async function loadHistory(tx: Tx, v: GarageVehicleRow, userId: string): Promise
       workshop: l.workshopName,
       source: 'owner',
       requestCode: null,
+      version: l.version,
     };
   });
   return [...verified, ...owner]
@@ -273,7 +276,7 @@ function partDto(
     measurement:
       c.measurementX100 === null
         ? null
-        : { value: c.measurementX100 / 100, unit: c.unit as PartHealthDto['unit'] },
+        : { value: c.measurementX100 / 100, unit: c.unit as PartHealthDto['unit'], limit: e.spec.limitValue },
     bucket: c.bucket as PartHealthDto['bucket'],
     replaceBy: replaceBy(e.spec, pointOf(c), severe),
     lastCheckedAt: istStartOfDay(c.checkedOn).toISOString(),
@@ -286,8 +289,8 @@ function partDto(
 async function buildGarage(tx: Tx, v: GarageVehicleRow, userId: string, today: string): Promise<GarageDto> {
   const segment = segmentOfVehicle(v);
   const severe = isSevereSegment(segment);
-  const [catalogue, checks, paperRows, leads, history, readings, states] = await Promise.all([
-    loadCatalogue(tx, segment),
+  const [catalogue, checks, paperRows, leads, history, readings, states, [lastOdo]] = await Promise.all([
+    loadCatalogue(tx, segment, v),
     latestChecks(tx, v.id),
     tx
       .select()
@@ -306,7 +309,14 @@ async function buildGarage(tx: Tx, v: GarageVehicleRow, userId: string, today: s
       .select()
       .from(garageReminderState)
       .where(and(eq(garageReminderState.vehicleId, v.id), eq(garageReminderState.userId, userId))),
+    tx
+      .select({ at: vehicleOdometerLog.createdAt })
+      .from(vehicleOdometerLog)
+      .where(eq(vehicleOdometerLog.vehicleId, v.id))
+      .orderBy(desc(vehicleOdometerLog.createdAt))
+      .limit(1),
   ]);
+  const lastOdometerAt = lastOdo?.at ?? null;
 
   // Parts
   const parts = catalogue.map((e) => partDto(e, checks.get(e.spec.code), v.odometerKm, today, severe));
@@ -413,7 +423,7 @@ async function buildGarage(tx: Tx, v: GarageVehicleRow, userId: string, today: s
     .reduce((sum, h) => sum + (h.totalPaise ?? 0), 0);
 
   return {
-    vehicle: vehicleDto(v, segment),
+    vehicle: vehicleDto(v, segment, lastOdometerAt),
     score,
     parts,
     papers,

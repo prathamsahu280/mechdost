@@ -39,6 +39,8 @@ const service = (p: Record<string, string>) => `/service/${enc(p.requestCode ?? 
 const ticket = (p: Record<string, string>) => `/account/support?ticket=${enc(p.ticketCode ?? '')}`;
 const roadside = (p: Record<string, string>) => `/roadside/${enc(p.requestCode ?? '')}`;
 const partnerHome = () => '/partner/shop';
+const garage = (p: Record<string, string>) =>
+  `/account/garage${p.vehicleId ? `?vehicle=${enc(p.vehicleId)}` : ''}`;
 /** Mechanic Network decisions open the member's standing page (reasons, end dates, appeal; spec 23 § 12, SIM-F1). */
 const ustaadStanding = () => '/ustaad/me/standing';
 
@@ -688,6 +690,78 @@ export const EMAIL_CATALOGUE = {
       heading: 'आपकी थोक कीमत जल्द खत्म होने वाली है',
       body: 'आपके थोक अनुरोध {quoteCode} के लिए MechDost की भेजी कीमत {validUntil} तक मान्य है।\n\nठीक लगे तो उससे पहले ऑफ़र वाले पेज पर इसे स्वीकार करें। उसके बाद आप हमसे नई कीमत माँग सकते हैं।',
       button: 'ऑफ़र देखें',
+    },
+  }),
+  // ----- My Garage reminders (design 2026-11-29): sent by the daily sweep to owners who opted in to email ---------
+  /** A paper is close to its date (or past it). `item` and `when` come in the owner's language from `garageNotice`. */
+  garage_paper_due: def({
+    purpose: 'updates',
+    category: 'transactional',
+    audience: T.customer,
+    text: ['vehicle', 'item', 'when'],
+    params: ['vehicle', 'item', 'when', 'vehicleId'],
+    button: garage,
+    sample: {
+      vehicle: 'Honda Activa',
+      item: 'Third-party insurance',
+      when: 'expires in 7 days',
+      vehicleId: '',
+    },
+    en: {
+      subject: '{vehicle}: {item} {when}',
+      heading: 'A paper needs your attention',
+      body: '{vehicle}: {item} {when}.\n\nOpen My Garage to see the date, and update the paper there once you renew it. We only remind you from what you have saved.',
+      button: 'Open My Garage',
+    },
+    hi: {
+      subject: 'मेरा गैराज: {vehicle}, {item} {when}',
+      heading: 'एक काग़ज़ पर ध्यान चाहिए',
+      body: '{vehicle}: {item} {when}।\n\nतारीख़ देखने के लिए मेरा गैराज खोलें, और नवीनीकरण के बाद काग़ज़ वहीं अपडेट करें। हम सिर्फ़ वही याद दिलाते हैं जो आपने सहेजा है।',
+      button: 'मेरा गैराज खोलें',
+    },
+  }),
+  /** A part is due a check or a replacement by km or date. */
+  garage_part_due: def({
+    purpose: 'updates',
+    category: 'transactional',
+    audience: T.customer,
+    text: ['vehicle', 'item'],
+    params: ['vehicle', 'item', 'vehicleId'],
+    button: garage,
+    sample: { vehicle: 'Honda Activa', item: 'Brake pads', vehicleId: '' },
+    en: {
+      subject: '{vehicle}: time to check {item}',
+      heading: 'A part needs attention',
+      body: '{vehicle}: it is time to check or replace the {item}.\n\nOpen My Garage to see the last check, and book a workshop if you would like one to look at it.',
+      button: 'Open My Garage',
+    },
+    hi: {
+      subject: '{vehicle}: {item} की जाँच का समय',
+      heading: 'एक पुर्ज़े का समय हो गया',
+      body: '{vehicle}: {item} की जाँच या बदलने का समय है।\n\nपिछली जाँच देखने के लिए मेरा गैराज खोलें, और चाहें तो वर्कशॉप बुक करें।',
+      button: 'मेरा गैराज खोलें',
+    },
+  }),
+  /** The next service is due by km or by time. */
+  garage_service_due: def({
+    purpose: 'updates',
+    category: 'transactional',
+    audience: T.customer,
+    text: ['vehicle'],
+    params: ['vehicle', 'vehicleId'],
+    button: garage,
+    sample: { vehicle: 'Honda Activa', vehicleId: '' },
+    en: {
+      subject: 'Service time for your {vehicle}',
+      heading: 'Service is due',
+      body: 'The next service of your {vehicle} is due.\n\nOpen My Garage to see when it was last done, and book a workshop if you would like.',
+      button: 'Open My Garage',
+    },
+    hi: {
+      subject: '{vehicle} की सर्विस का समय',
+      heading: 'सर्विस का समय हो गया',
+      body: '{vehicle} की अगली सर्विस का समय है।\n\nआख़िरी सर्विस कब हुई थी यह देखने के लिए मेरा गैराज खोलें, और चाहें तो वर्कशॉप बुक करें।',
+      button: 'मेरा गैराज खोलें',
     },
   }),
   // ----- Support ---------------------------------------------------------------------------------------------

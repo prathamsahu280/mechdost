@@ -79,6 +79,8 @@ export interface ServiceLogDto {
   partsPaise: number | null;
   items: string[];
   note: string | null;
+  /** Row version an owner entry is deleted with; null for a MechDost job (not deletable). */
+  version: number | null;
 }
 
 export type ReminderKind = 'paper' | 'part' | 'service';
@@ -161,6 +163,8 @@ export interface GarageDto {
   vehicles: GarageVehicleDto[];
   /** True only when the AI features are switched on by the admin and configured. */
   aiEnabled: boolean;
+  /** The owner's separate "use AI on my vehicle records" consent (false until given, withdrawable). */
+  aiConsent: boolean;
 }
 
 /** What the Add/edit paper form sends. */

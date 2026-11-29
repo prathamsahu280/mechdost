@@ -1,0 +1,74 @@
+[
+  {
+    "make": "Royal Enfield",
+    "model": "Classic 350",
+    "code": "engine_oil",
+    "km": 10000,
+    "months": 12,
+    "confidence": "verified",
+    "src": "Royal Enfield official Classic 350 maintenance table: oil and oil filter every 10,000 km / 12 months (docs/research/my-garage-parts-health.md section 0)"
+  },
+  {
+    "make": "Royal Enfield",
+    "model": "Classic 350",
+    "code": "oil_filter",
+    "km": 10000,
+    "months": 12,
+    "confidence": "verified",
+    "src": "Royal Enfield official Classic 350 maintenance table: replaced with the oil, 10,000 km / 12 months"
+  },
+  {
+    "make": "Royal Enfield",
+    "model": "Classic 350",
+    "code": "air_filter",
+    "km": 10000,
+    "months": 12,
+    "confidence": "verified",
+    "src": "Royal Enfield official Classic 350 maintenance table: air filter 10,000 km / 12 months"
+  },
+  {
+    "make": "Royal Enfield",
+    "model": "Classic 350",
+    "code": "spark_plug",
+    "km": 20000,
+    "months": 24,
+    "confidence": "verified",
+    "src": "Royal Enfield official Classic 350 maintenance table: spark plug replaced at 20,000 km and 40,000 km"
+  },
+  {
+    "make": "Royal Enfield",
+    "model": "Classic 350",
+    "code": "brake_fluid",
+    "km": 20000,
+    "months": 24,
+    "confidence": "verified",
+    "src": "Royal Enfield official Classic 350 maintenance table: brake fluid 20,000 km / 24 months"
+  },
+  {
+    "make": "TVS",
+    "model": "Jupiter",
+    "code": "air_filter",
+    "km": 12000,
+    "months": null,
+    "confidence": "verified",
+    "src": "TVS Jupiter official maintenance schedule (PDF, seen through a search excerpt): air cleaner 12,000 km, earlier in dust; re-confirm against the PDF"
+  },
+  {
+    "make": "TVS",
+    "model": "Jupiter",
+    "code": "spark_plug",
+    "km": 12000,
+    "months": null,
+    "confidence": "verified",
+    "src": "TVS Jupiter official maintenance schedule: spark plug 12,000 km; re-confirm against the PDF"
+  },
+  {
+    "make": "TVS",
+    "model": "Jupiter",
+    "code": "cvt_belt",
+    "km": 24000,
+    "months": null,
+    "confidence": "verified",
+    "src": "TVS Jupiter official maintenance schedule: drive belt and CVT rollers 24,000 km; re-confirm against the PDF"
+  }
+]

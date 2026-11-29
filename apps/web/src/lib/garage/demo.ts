@@ -248,6 +248,7 @@ function buildServices(now: Date, odometerKm: number, n: Names): ServiceLogDto[]
       partsPaise: 125_000,
       items: ['engine_oil', 'brake_pads_front', 'battery'],
       note: null,
+      version: null,
     },
     {
       id: 'svc-2',
@@ -261,6 +262,7 @@ function buildServices(now: Date, odometerKm: number, n: Names): ServiceLogDto[]
       partsPaise: null,
       items: ['engine_oil'],
       note: null,
+      version: 1,
     },
     {
       id: 'svc-3',
@@ -274,6 +276,7 @@ function buildServices(now: Date, odometerKm: number, n: Names): ServiceLogDto[]
       partsPaise: 150_000,
       items: ['engine_oil', 'air_filter'],
       note: null,
+      version: null,
     },
   ];
 }

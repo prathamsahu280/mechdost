@@ -7,8 +7,9 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { createWorkshop, ensureUser, grantRole } from '@mechdost/db/repo';
 import * as s from '@mechdost/db/schema';
 import { loadGaragePartsSeed, seedGarageParts } from '@mechdost/db/garage-parts-seed';
-import { GarageDto, GarageListDto, ReminderPrefsDto } from '@mechdost/shared/garage';
+import { GarageAiConsentDto, GarageDto, GarageListDto, ReminderPrefsDto } from '@mechdost/shared/garage';
 import { istDateString } from '@mechdost/shared/time';
+import { createGarageRecords } from '../src/garage-ai/db-records';
 import { bearer, buildApp, type ErrorJson } from './helpers';
 
 let ctx: Awaited<ReturnType<typeof buildApp>>;
@@ -84,6 +85,8 @@ describe('sign-in and ownership', () => {
       ['GET', `/me/garage/${vehicleId}`],
       ['POST', `/me/garage/${vehicleId}/papers`],
       ['GET', '/me/garage/reminder-prefs'],
+      ['GET', '/me/garage/ai-consent'],
+      ['PUT', '/me/garage/ai-consent'],
     ] as const)
       expect((await call(null, method, path)).status).toBe(401);
   });
@@ -188,6 +191,12 @@ describe('checks, odometer, logs, flags', () => {
     ).toBe(404);
     const g = GarageDto.parse((await call(owner, 'GET', `/me/garage/${vehicleId}`)).body);
     expect(g.parts.find((p) => p.code === 'tyre')).toMatchObject({ source: 'owner', status: 'watch' });
+    // The replace-at limit travels with the measurement (the card shows "replace at 1.6 mm").
+    expect(g.parts.find((p) => p.code === 'tyre')?.measurement).toEqual({
+      value: 3.3,
+      unit: 'mm',
+      limit: 1.6,
+    });
   });
 
   it('odometer never goes down; service logs are listed in the history', async () => {
@@ -201,11 +210,37 @@ describe('checks, odometer, logs, flags', () => {
     });
     expect(log.status).toBe(201);
     const g = GarageDto.parse((await call(owner, 'GET', `/me/garage/${vehicleId}`)).body);
-    expect(g.history[0]).toMatchObject({ title: 'Oil change', source: 'owner', totalPaise: 10_000 });
+    expect(g.history[0]).toMatchObject({
+      title: 'Oil change',
+      source: 'owner',
+      totalPaise: 10_000,
+      version: 1,
+    });
+    expect(g.vehicle.odometerAt).not.toBeNull();
+    expect(Date.now() - Date.parse(g.vehicle.odometerAt ?? '')).toBeLessThan(60_000);
     expect(
       (await call(other, 'DELETE', `/me/garage/${vehicleId}/service-logs/${log.body.id as string}?version=1`))
         .status,
     ).toBe(404);
+  });
+
+  it('deletes only your own logged entry, with the version; a stale version is 409; never a MechDost job', async () => {
+    const made = await call(owner, 'POST', `/me/garage/${vehicleId}/service-logs`, {
+      date: addDays(TODAY, -3),
+      title: 'Chain lube',
+    });
+    const id = made.body.id as string;
+    const url = `/me/garage/${vehicleId}/service-logs/${id}`;
+    expect((await call(owner, 'DELETE', `${url}?version=7`)).status).toBe(409);
+    expect((await call(other, 'DELETE', `${url}?version=1`)).status).toBe(404);
+    expect((await call(owner, 'DELETE', `${url}?version=1`)).status).toBe(200);
+    const g = GarageDto.parse((await call(owner, 'GET', `/me/garage/${vehicleId}`)).body);
+    expect(g.history.some((h) => h.id === `log:${id}`)).toBe(false);
+    // Deleting twice is 404, and a "sr:" id (a MechDost job) is not a log id at all.
+    expect((await call(owner, 'DELETE', `${url}?version=1`)).status).toBe(404);
+    expect(
+      (await call(owner, 'DELETE', `/me/garage/${vehicleId}/service-logs/sr:${id}?version=1`)).status,
+    ).toBe(400);
   });
 
   it('a flag on a row that is not a workshop row is 404', async () => {
@@ -321,5 +356,37 @@ describe('workshop inspection route', () => {
     const mech = await person('03', { role: 'workshop_staff', workshopId: workshop.id });
     expect((await call(mech, 'POST', `/workshop/requests/${code}/inspection`, body)).status).toBe(404);
     expect((await call(mech, 'POST', `/workshop/requests/not-a-code/inspection`, body)).status).toBe(400);
+  });
+});
+
+describe('AI consent', () => {
+  it('is off until given, can be withdrawn, is per person and refuses extra fields', async () => {
+    expect(GarageAiConsentDto.parse((await call(owner, 'GET', '/me/garage/ai-consent')).body).granted).toBe(
+      false,
+    );
+    const on = await call(owner, 'PUT', '/me/garage/ai-consent', { granted: true });
+    expect(on.status).toBe(200);
+    expect(GarageAiConsentDto.parse(on.body)).toMatchObject({ granted: true, noticeVersion: '2026-11-29' });
+    expect(GarageAiConsentDto.parse((await call(other, 'GET', '/me/garage/ai-consent')).body).granted).toBe(
+      false,
+    );
+    expect(
+      (await call(owner, 'PUT', '/me/garage/ai-consent', { granted: true, userId: other.id })).status,
+    ).toBe(400);
+    expect((await call(owner, 'PUT', '/me/garage/ai-consent', {})).status).toBe(400);
+    const off = await call(owner, 'PUT', '/me/garage/ai-consent', { granted: false });
+    expect(GarageAiConsentDto.parse(off.body).granted).toBe(false);
+  });
+
+  it('is what the AI records adapter asks before anything is read: withdrawal is effective at once', async () => {
+    const records = createGarageRecords(ctx.db);
+    expect('hasAiConsent' in records).toBe(true);
+    const asked = (id: string) => records.hasAiConsent?.(id);
+    const p = await person('04');
+    expect(await asked(p.id)).toBe(false);
+    await call(p, 'PUT', '/me/garage/ai-consent', { granted: true });
+    expect(await asked(p.id)).toBe(true);
+    await call(p, 'PUT', '/me/garage/ai-consent', { granted: false });
+    expect(await asked(p.id)).toBe(false);
   });
 });

@@ -1,14 +1,18 @@
 import { and, asc, eq, isNull } from 'drizzle-orm';
 import {
+  applyPartOverride,
   garageSegment,
+  overrideKey,
+  pickPartOverrides,
   type BodyStyle,
   type GarageSegment,
   type MeasureUnit,
   type PartConfidence,
+  type PartOverride,
   type PartSpec,
 } from '@mechdost/shared/garage';
 import type { VehicleType } from '@mechdost/shared/vehicles';
-import { garageParts, vehicles } from '../schema';
+import { garagePartOverrides, garageParts, vehicles } from '../schema';
 import { NotFoundError } from './errors';
 import type { Tx } from './orders';
 
@@ -90,8 +94,51 @@ export interface CatalogueEntry {
 
 const unscaled = (v: number | null): number | null => (v === null ? null : v / 100);
 
-/** The active catalogue of a segment, as rule inputs (units back from hundredths). */
-export async function loadCatalogue(tx: Tx, segment: GarageSegment): Promise<CatalogueEntry[]> {
+/** The active overrides of one make and model (any year; the year is matched by `pickPartOverrides`). */
+async function loadOverrides(tx: Tx, make: string, model: string): Promise<PartOverride[]> {
+  const rows = await tx
+    .select({
+      code: garagePartOverrides.code,
+      makeKey: garagePartOverrides.makeKey,
+      modelKey: garagePartOverrides.modelKey,
+      yearFrom: garagePartOverrides.yearFrom,
+      yearTo: garagePartOverrides.yearTo,
+      kmInterval: garagePartOverrides.kmInterval,
+      monthInterval: garagePartOverrides.monthInterval,
+      confidence: garagePartOverrides.confidence,
+    })
+    .from(garagePartOverrides)
+    .where(
+      and(
+        eq(garagePartOverrides.makeKey, overrideKey(make)),
+        eq(garagePartOverrides.modelKey, overrideKey(model)),
+        eq(garagePartOverrides.active, true),
+      ),
+    );
+  return rows.map((r) => ({ ...r, confidence: r.confidence as PartConfidence }));
+}
+
+/**
+ * The active catalogue of a segment, as rule inputs (units back from hundredths). With `vehicle`, the maker's own
+ * intervals for that model (and year) replace the segment defaults, and the part then shows the override's confidence.
+ */
+export async function loadCatalogue(
+  tx: Tx,
+  segment: GarageSegment,
+  vehicle?: { make: string; model: string; year: number | null },
+): Promise<CatalogueEntry[]> {
+  const [rows, overrides] = await Promise.all([
+    catalogueRows(tx, segment),
+    vehicle ? loadOverrides(tx, vehicle.make, vehicle.model) : Promise.resolve([]),
+  ]);
+  const picked = vehicle ? pickPartOverrides(overrides, vehicle) : new Map<string, PartOverride>();
+  return rows.map((r) => {
+    const o = picked.get(r.spec.code);
+    return o ? { ...r, spec: applyPartOverride(r.spec, o), confidence: o.confidence } : r;
+  });
+}
+
+async function catalogueRows(tx: Tx, segment: GarageSegment): Promise<CatalogueEntry[]> {
   const rows = await tx
     .select()
     .from(garageParts)

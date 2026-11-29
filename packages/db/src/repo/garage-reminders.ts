@@ -7,6 +7,7 @@ import {
 } from '@mechdost/shared/garage';
 import { paperWhen, paperWord } from '@mechdost/shared/garage/notice-words';
 import { istDateString } from '@mechdost/shared/time';
+import { queueEmail } from './email-notifications';
 import { garageReminderPrefs, garageReminderSends, settings } from '../schema';
 import { recordServerEvent } from './events';
 import { getGarage } from './garage-read';
@@ -17,11 +18,13 @@ import { rowsOf } from './sql-rows';
 /**
  * The daily garage reminder sweep (design 2026-11-29, spec 01 "My Garage"): rules only, no model. For each vehicle that
  * has garage data, the reminders its owner has not ticked off or snoozed are sent through the notice system (the bell
- * and, if the owner has a device and push on, push), once per step: the unique `dedupe_key`
+ * and, if the owner has a device and push on, push; plus an email when the owner opted in to email), once per step: the unique `dedupe_key`
  * `garage:<vehicle>:<kind>:<ref>:<lead>` claims a step before anything is sent, so a re-run, a second worker or a
  * retry never sends twice. At most one message per vehicle per week (`REMINDER_WEEKLY_CAP`), except a paper on or
- * after its expiry day. Channels follow the owner's opt-in; email, WhatsApp and SMS wait for their templates (spec 10)
- * and are recorded as not sent. Progress (day and cursor) lives in one `settings` row so a run that is cut short
+ * after its expiry day. Channels follow the owner's opt-in: the bell and push when `in_app` or `push` is chosen, an email (templates
+ * `garage_paper_due|part_due|service_due`, en + hi, through the email outbox) when `email` is chosen, and the email
+ * counts inside the same weekly cap because it belongs to the same step. WhatsApp and SMS stay off until their
+ * templates are approved (spec 10) and are recorded as not sent. Progress (day and cursor) lives in one `settings` row so a run that is cut short
  * resumes where it stopped, and a finished day is not run twice.
  */
 const STATE_KEY = 'garage.reminders_sweep';
@@ -34,6 +37,12 @@ interface SweepState {
   cursor: string | null;
   done: boolean;
 }
+
+const EMAIL_OF = {
+  paper: 'garage_paper_due',
+  part: 'garage_part_due',
+  service: 'garage_service_due',
+} as const;
 
 const KIND_OF = {
   paper: 'garage.paper_due',
@@ -64,6 +73,8 @@ export interface GarageSweepResult {
   skipped: 'early' | 'done_today' | null;
   vehicles: number;
   sent: number;
+  /** Emails queued (a subset of the steps sent). */
+  emails: number;
   duplicates: number;
   capped: number;
   noChannel: number;
@@ -74,6 +85,7 @@ const EMPTY: GarageSweepResult = {
   skipped: null,
   vehicles: 0,
   sent: 0,
+  emails: 0,
   duplicates: 0,
   capped: 0,
   noChannel: 0,
@@ -127,11 +139,12 @@ async function sweepVehicle(
     .where(eq(garageReminderPrefs.userId, v.userId))
     .limit(1);
   const channels = (prefs?.channels ?? [...REMINDER_DEFAULT_CHANNELS]) as ReminderChannel[];
-  const sendable = channels.filter((c) => c === 'in_app' || c === 'push');
+  const wantsBell = channels.some((c) => c === 'in_app' || c === 'push');
+  const wantsEmail = channels.includes('email');
   const garage = await getGarage(tx, v.userId, v.id, today);
   const open = garage.reminders.filter((r) => r.doneAt === null && r.snoozedUntil === null);
   if (open.length === 0) return;
-  if (sendable.length === 0) {
+  if (!wantsBell && !wantsEmail) {
     result.noChannel += open.length;
     return;
   }
@@ -194,19 +207,39 @@ async function sweepVehicle(
         return { ...base, item: locale === 'hi' ? (part?.nameHi ?? r.refCode) : (part?.nameEn ?? r.refCode) };
       return base;
     };
-    const wrote = await queueNotice(tx, {
-      kind: KIND_OF[r.kind],
-      userId: v.userId,
-      entityId: v.id,
-      version: `${r.refCode}:${step}`,
-      params,
-    });
-    if (!wrote) continue;
+    const version = `${r.refCode}:${step}`;
+    const wrote = wantsBell
+      ? await queueNotice(tx, {
+          kind: KIND_OF[r.kind],
+          userId: v.userId,
+          entityId: v.id,
+          version,
+          params,
+        })
+      : false;
+    // The email carries the same words as the bell, in the owner's language; its own dedupe key is per step.
+    const mailed = wantsEmail
+      ? await queueEmail(tx, {
+          template: EMAIL_OF[r.kind],
+          entityId: v.id,
+          version,
+          userId: v.userId,
+          payload: (locale) => params(locale),
+        })
+      : false;
+    if (!wrote && !mailed) continue;
     if (!exempt) room -= 1;
     result.sent += 1;
+    if (mailed) result.emails += 1;
     await recordServerEvent(tx, 'garage_reminder_sent', {
       userId: v.userId,
-      props: { vehicleId: v.id, kind: r.kind, refCode: r.refCode, lead: r.lead, channels: sendable },
+      props: {
+        vehicleId: v.id,
+        kind: r.kind,
+        refCode: r.refCode,
+        lead: r.lead,
+        channels: [...(wrote ? ['in_app'] : []), ...(mailed ? ['email'] : [])],
+      },
     });
   }
 }

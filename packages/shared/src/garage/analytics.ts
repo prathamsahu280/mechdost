@@ -27,6 +27,7 @@ export interface GarageServerEventProps {
     odometerRecorded: boolean;
   };
   garage_service_logged: { vehicleId: string; hasKm: boolean; items: number; totalPaise: number };
+  garage_service_log_deleted: { vehicleId: string };
   garage_odometer_logged: { vehicleId: string; source: 'owner' | 'workshop'; km: number };
   garage_record_flagged: { vehicleId: string; target: string; reason: string };
   garage_reminder_prefs_saved: { channels: string[]; hasLeadOverride: boolean };

@@ -28,6 +28,7 @@ import {
   type ConditionBucket,
   type GarageSegment,
   type MeasureUnit,
+  type PartConfidence,
   type PaperKind,
   type PaperStatus,
   type PartFreshness,
@@ -95,6 +96,65 @@ export interface PartCheckPoint {
   odometerKm: number | null;
   /** IST date of the check. */
   checkedOn: string;
+}
+
+// ── Per-model interval overrides ─────────────────────────────────────────────────────────────────────────────────
+
+/**
+ * A maker's own interval for one model, which beats the segment default of `garage_parts` (for example the Royal
+ * Enfield Classic 350 changes engine oil every 10,000 km or 12 months). A null interval keeps the catalogue's value.
+ * `makeKey` / `modelKey` are `overrideKey` of the spelling; a null year bound is open on that side.
+ */
+export interface PartOverride {
+  code: string;
+  makeKey: string;
+  modelKey: string;
+  yearFrom: number | null;
+  yearTo: number | null;
+  kmInterval: number | null;
+  monthInterval: number | null;
+  confidence: PartConfidence;
+}
+
+/** One spelling-proof key for a make or model: lower case, letters and digits only ("Classic-350" = "classic 350"). */
+export function overrideKey(text: string): string {
+  return text.toLowerCase().replace(/[^a-z0-9]+/g, '');
+}
+
+const yearRange = (o: Pick<PartOverride, 'yearFrom' | 'yearTo'>): boolean =>
+  o.yearFrom !== null || o.yearTo !== null;
+
+/**
+ * The override that applies to each part of one vehicle: same make and model, and the vehicle's year inside the
+ * range (a vehicle with no year matches only open ranges). A bounded range beats an open one for the same part.
+ */
+export function pickPartOverrides(
+  overrides: readonly PartOverride[],
+  vehicle: { make: string; model: string; year: number | null },
+): Map<string, PartOverride> {
+  const makeKey = overrideKey(vehicle.make);
+  const modelKey = overrideKey(vehicle.model);
+  const out = new Map<string, PartOverride>();
+  for (const o of overrides) {
+    if (o.makeKey !== makeKey || o.modelKey !== modelKey) continue;
+    if (yearRange(o)) {
+      if (vehicle.year === null) continue;
+      if (o.yearFrom !== null && vehicle.year < o.yearFrom) continue;
+      if (o.yearTo !== null && vehicle.year > o.yearTo) continue;
+    }
+    const held = out.get(o.code);
+    if (!held || (yearRange(o) && !yearRange(held))) out.set(o.code, o);
+  }
+  return out;
+}
+
+/** The part's intervals with the override's stated ones in place. */
+export function applyPartOverride(spec: PartSpec, o: PartOverride): PartSpec {
+  return {
+    ...spec,
+    kmInterval: o.kmInterval ?? spec.kmInterval,
+    monthInterval: o.monthInterval ?? spec.monthInterval,
+  };
 }
 
 const IMPORTANT_PARTS: ReadonlySet<string> = new Set([

@@ -3210,6 +3210,13 @@ Ruling (interim, until Q12-B): inside a served area (within 8 km of an active Me
   when there is one; (3) WhatsApp only on the signed-in path (the phone is OTP-proved), reference only. Signed-out
   applications get email only.
 
+## 2026-11-29 — My Garage customer-side gaps (builder F)
+
+- **Overrides are data, not code:** a maker's own interval for a model lives in `garage_part_overrides` (matched by spelling-proof make and model keys and an optional year range), used by every rule that reads the catalogue; the segment default stays the fallback. This supersedes "per-model overrides are not built" below. Seeded add-only from the verified research rows; the admin editor is queued (spec 08).
+- **AI consent reuses the `consents` log**, as purpose `garage_ai`, not a new table and not one of Account to Privacy's three purposes (it is asked in the garage, where the feature is). Opt-in, one dated row per change of answer, effective at once. The records adapter enforces it, so the AI routes fail closed.
+- **Reminder email follows the bell's rules** (one step, one claim, weekly cap, owner opt-in) and is sent only to the account's own address through the email outbox. WhatsApp for reminders is not mapped: the vehicle name is free text and a utility template must not carry it (decision 2026-11-02 rules), so it waits for the founder (Q-GAR-2).
+- **An owner may delete their own logged service entry** (soft delete, version-checked, audited); a MechDost job is never deletable.
+
 ## 2026-11-29 — My Garage v3 adopted (founder, Q218-B)
 
 - **Decided (founder 04:00–04:15 IST):** build My Garage on our own design with the improvements from the reference
