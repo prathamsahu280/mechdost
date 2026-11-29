@@ -739,3 +739,7 @@ storefront keeps its 180 KB budget. Recommended: (c) now; (a) only if field data
 - **Q-GAR-6 (Decision, P2) Who reviews flags?** Default used: `garage:review` goes to super admin, operations manager and support agent; `garage:manage` (catalogue and paper days) to super admin and catalogue manager. City managers get neither because vehicles have no city. Change by editing the role lists in `packages/shared/src/rbac.ts` and running `pnpm db:seed`.
 - **Q-GAR-7 (Info) Part names on flags use the catalogue's first row of that code.** If two segments name the same code differently, the flag row shows the first by sort order; the owner's own page is unaffected.
 - **Q-GAR-8 (Info) Hindi unit word.** The catalogue unit `mm` shows as "मिमी" in Hindi on the admin screen (the locale test wants Devanagari); other units keep Latin symbols with Hindi words (km, V).
+
+## Sign-in hiccups and the garage list (builder G3, 2026-11-29)
+
+- **Q-STMT-1 (Decision, P2) Statement timeout on the API database pool.** The API stops a request at 10 s but the query behind it keeps running on the database. A `statement_timeout` of about 8 s on every API connection would stop that, but the Supabase transaction pooler may reject it as a startup parameter, and I cannot test against the real pooler. Default used meanwhile: none (the 10 s request timeout stays; the garage list is now about a dozen queries). To decide: try `SET statement_timeout` per transaction on a staging connection, or pass it through the pooler username options.

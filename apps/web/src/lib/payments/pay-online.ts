@@ -6,6 +6,8 @@
  * 3. on success the API verifies the signature and fetches the payment before marking the order paid.
  * The amount is never sent by the browser. Needs real sign-in (Firebase): the API knows who is paying.
  */
+import { missingToken } from '@/lib/auth/token-outcome';
+
 const API = (process.env.NEXT_PUBLIC_API_URL ?? '').replace(/\/$/, '');
 const CHECKOUT_JS = 'https://checkout.razorpay.com/v1/checkout.js';
 
@@ -157,7 +159,7 @@ export async function payOnline(input: PayOnlineInput): Promise<PayOnlineResult>
   if (!API) return { ok: false, reason: 'unavailable' };
   const { currentIdToken } = await import('@/lib/auth/firebase-client');
   let token = await currentIdToken(input.locale).catch(() => null);
-  if (!token) return { ok: false, reason: 'sign_in' };
+  if (!token) return { ok: false, reason: missingToken().code === 'NETWORK' ? 'unavailable' : 'sign_in' };
 
   try {
     // 1. Server prices (the customer's demo cart lines, re-priced by the API).

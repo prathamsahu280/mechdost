@@ -134,10 +134,11 @@ describe('session ended elsewhere (regression 2026-11-28 stale "Signed in as")',
 describe('where it is wired', () => {
   const src = (p: string) => readFileSync(join(__dirname, '..', 'src', p), 'utf8');
   it('currentIdToken reports a missing user only after Firebase finished restoring the session', () => {
-    const client = src('lib/auth/firebase-client.ts');
-    const body = /export async function currentIdToken[\s\S]*?\n}\n/.exec(client)?.[0] ?? '';
-    expect(body.indexOf('authStateReady')).toBeGreaterThan(-1);
-    expect(body.indexOf('noteFirebaseUser')).toBeGreaterThan(body.indexOf('authStateReady'));
+    const body =
+      /export async function acquireToken[\s\S]*?\n}\n/.exec(src('lib/auth/token-outcome.ts'))?.[0] ?? '';
+    expect(body.indexOf('deps.ready')).toBeGreaterThan(-1);
+    expect(body.indexOf('deps.noteNoUser')).toBeGreaterThan(body.indexOf('deps.ready'));
+    expect(src('lib/auth/firebase-client.ts')).toContain('ready: () => a.authStateReady()');
   });
   it('the admin and order API helpers report session-invalid answers', () => {
     expect(src('lib/admin-api.ts')).toContain('noteApiAnswer');

@@ -10,6 +10,7 @@ const state = {
   cleared: 0,
   key: null as string | null,
   resumed: true,
+  offline: false,
   resumeCalls: 0,
   firebaseSignedOut: 0,
 };
@@ -31,9 +32,9 @@ vi.mock('../src/lib/auth/firebase-client', () => ({
     state.firebaseSignedOut += 1;
     return Promise.resolve();
   },
-  resumeDevice: () => {
+  resumeDeviceOutcome: () => {
     state.resumeCalls += 1;
-    return Promise.resolve(state.resumed);
+    return Promise.resolve(state.resumed ? 'resumed' : state.offline ? 'offline' : 'refused');
   },
 }));
 
@@ -43,6 +44,7 @@ beforeEach(() => {
     cleared: 0,
     key: null,
     resumed: true,
+    offline: false,
     resumeCalls: 0,
     firebaseSignedOut: 0,
   });
@@ -67,6 +69,16 @@ describe('noteApiAnswer with a device key', () => {
     await settle();
     expect(state.resumeCalls).toBe(1);
     expect(state.cleared).toBe(1);
+  });
+  it('a resume that could not reach the server keeps the site session (bug 2026-11-29)', async () => {
+    state.key = 'A'.repeat(43);
+    state.resumed = false;
+    state.offline = true;
+    const { noteApiAnswer } = await import('../src/lib/auth/session-ended');
+    noteApiAnswer(401, 'TOKEN_REVOKED');
+    await settle();
+    expect(state.resumeCalls).toBe(1);
+    expect(state.cleared).toBe(0);
   });
   it('without a key it ends at once and never calls resume', async () => {
     const { noteApiAnswer } = await import('../src/lib/auth/session-ended');

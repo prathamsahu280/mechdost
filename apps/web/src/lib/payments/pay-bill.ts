@@ -1,3 +1,4 @@
+import { missingToken } from '@/lib/auth/token-outcome';
 import { accountPrefill, loadCheckout, type RazorpaySuccess } from './pay-online';
 
 /**
@@ -46,7 +47,7 @@ export async function payBill(input: { code: string; locale: string }): Promise<
   if (!API) return { ok: false, reason: 'unavailable' };
   const { currentIdToken } = await import('@/lib/auth/firebase-client');
   const token = await currentIdToken(input.locale).catch(() => null);
-  if (!token) return { ok: false, reason: 'sign_in' };
+  if (!token) return { ok: false, reason: missingToken().code === 'NETWORK' ? 'unavailable' : 'sign_in' };
   try {
     const started = await fetch(`${API}/v1/service-requests/${encodeURIComponent(input.code)}/pay`, {
       method: 'POST',

@@ -1,3 +1,4 @@
+import { missingToken } from './auth/token-outcome';
 import {
   ExportOptionsDto,
   ExportTicketDto,
@@ -35,7 +36,7 @@ export async function downloadExportFile(locale: string, path: string): Promise<
   if (!API) return { ok: false, status: 0, code: 'UNAVAILABLE' };
   const { currentIdToken } = await import('./auth/firebase-client');
   const token = await currentIdToken(locale);
-  if (!token) return { ok: false, status: 401, code: 'AUTH_REQUIRED' };
+  if (!token) return { ok: false, ...missingToken() };
   let res: Response;
   try {
     res = await fetch(`${API}/v1${path}`, {
