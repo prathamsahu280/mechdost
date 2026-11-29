@@ -13,7 +13,8 @@ const root = new URL('../../../', import.meta.url);
 const read = (rel: string) => readFileSync(new URL(rel, root), 'utf8');
 
 /** Codes the screens answer with their own words (not `delivery.errors`). */
-const GENERIC = new Set(['NOT_FOUND', 'VALIDATION', 'UNAVAILABLE']);
+// AUTH_REQUIRED: the retired public apply route (2026-11-29); screens show the shared sign-in words (api-error-key).
+const GENERIC = new Set(['NOT_FOUND', 'VALIDATION', 'UNAVAILABLE', 'AUTH_REQUIRED']);
 
 function apiCodes(): Set<string> {
   const codes = new Set<string>();
