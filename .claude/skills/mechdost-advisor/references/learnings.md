@@ -817,3 +817,4 @@ L-GARADM-4 · 2026-11-29 · tooling · the worktree sandbox refuses multi-line h
   L-SIM1 · 2026-11-29 · defaults vs copy · reminder channels were on by default while the screen said "nothing is sent unless you switch it on" → when copy states a default, a test pins the default to it.
   L-SIM2 · 2026-11-29 · founder rule · the report's "nothing pre-selected" contradicts the approved demo's pre-selected add flow → queued as a question, not built.
   L-AUD2 · 2026-11-29 · first render of a hidden area · when a gate fix lets pages render for the first time (Mechanic Network in the API audit), expect a wave of real layout bugs and missing mocks: run that area's rows locally before pushing, not one GitHub round per fix.
+  L-GAR-LEFT1 · 2026-11-29 · analytics · client `click` events are strict `{id, path}`: an extra prop (a count) fails the type and the server schema → put counts on the server event (`garage_service_logged.partsDone`), never on a click.
