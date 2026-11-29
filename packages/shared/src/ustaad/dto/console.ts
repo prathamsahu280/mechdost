@@ -24,6 +24,20 @@ export const ConsoleCapsDto = z.object({
 });
 export type ConsoleCaps = z.infer<typeof ConsoleCapsDto>;
 
+/** SIM-G14: members and joins counters (counts only), per city in the caller's scope and in total. */
+const cityStatsShape = {
+  total: z.number().int().min(0),
+  joinedToday: z.number().int().min(0),
+  joined7d: z.number().int().min(0),
+  joined30d: z.number().int().min(0),
+  activeWeek: z.number().int().min(0),
+};
+export const MemberStatsDto = z.object({
+  ...cityStatsShape,
+  byCity: z.array(z.object({ cityCode: z.string(), ...cityStatsShape })),
+});
+export type MemberStats = z.infer<typeof MemberStatsDto>;
+
 /** Viewing reported or held media needs a reason (audited, `ustaad.media_view`). */
 export const StaffMediaQueryDto = z.object({ reason: z.enum(DM_READ_REASONS) }).strict();
 export const StaffMediaUrlDto = z.object({

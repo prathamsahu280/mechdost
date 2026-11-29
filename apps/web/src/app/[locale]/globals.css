@@ -110,6 +110,19 @@
   animation: page-in var(--duration-slow) var(--ease-out-soft) backwards;
 }
 
+/* Mechanic Network: a message that arrives while the thread is open fades in over 150 ms (design 2026-11-27). */
+@keyframes ustaad-bubble-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ustaad-bubble-in {
+    animation: ustaad-bubble-in 150ms var(--ease-out-soft) backwards;
+  }
+}
+
 @keyframes reveal {
   from {
     opacity: 0;

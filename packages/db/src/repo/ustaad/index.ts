@@ -56,6 +56,8 @@ export * from './removed-archive';
 // G2: the community manager console (media view, members for staff, legal list, own audit trail) and the
 // publish side effects a keep runs.
 export * from './console';
+export * from './takedown-search';
+export * from './member-stats';
 export * from './publish';
 // Preview testers (founder 2026-11-27): named non-staff accounts let in during staff_preview.
 export * from './testers';

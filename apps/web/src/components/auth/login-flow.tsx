@@ -40,6 +40,7 @@ import {
 } from '@/lib/auth/sign-in-retry';
 import type { CodeFail, PhoneFail } from '@/lib/auth/auth-errors';
 import { AUTH_MODE } from '@/lib/auth/mode';
+import { RECAPTCHA_HOST_CLASS, RecaptchaNotice } from './recaptcha-notice';
 import { useAutoSubmitCode } from '@/lib/auth/use-auto-submit-code';
 import { PasswordField, authInput } from './password-field';
 import { SessionEndedNotice } from './session-ended-notice';
@@ -1422,7 +1423,12 @@ export function LoginFlow() {
     <div ref={root} onFocusCapture={onFirstTouch}>
       {body}
       {/* Stable across steps, so a step change never unmounts the reCAPTCHA badge (inline, not fixed). */}
-      {REAL ? <div id={RECAPTCHA_ID} className="mt-6" /> : null}
+      {REAL ? (
+        <>
+          <div id={RECAPTCHA_ID} className={RECAPTCHA_HOST_CLASS} />
+          <RecaptchaNotice className="mt-6" />
+        </>
+      ) : null}
       {regions}
     </div>
   );

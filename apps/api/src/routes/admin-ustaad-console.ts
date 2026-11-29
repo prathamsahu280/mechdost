@@ -16,6 +16,7 @@ import {
   sanctionUstaadMember,
   searchUstaadMembersForStaff,
   unbanUstaadMember,
+  ustaadMemberStats,
   ustaadMemberForStaff,
   ustaadScopeCityCodes,
   type UstaadStaff,
@@ -26,6 +27,7 @@ import {
   ConsoleCapsDto,
   LegalCasesDto,
   MemberSearchQueryDto,
+  MemberStatsDto,
   OwnActionsDto,
   OwnActionsQueryDto,
   SanctionMemberDto,
@@ -70,6 +72,13 @@ const R = {
     summary: 'Members whose handle starts with q (20 at most; no phone or email)',
     request: { query: MemberSearchQueryDto },
     responses: ok(z.object({ items: z.array(StaffMemberRowDto) }).openapi('UstaadStaffMembers'), 'Members'),
+  }),
+  stats: createRoute({
+    ...meta,
+    method: 'get',
+    path: '/admin/ustaad/member-stats',
+    summary: 'Members and joins counters in the caller’s cities (counts only)',
+    responses: ok(MemberStatsDto.openapi('UstaadMemberStats'), 'Counters'),
   }),
   detail: createRoute({
     ...meta,
@@ -138,6 +147,7 @@ const R = {
 const OWN_PATHS = [
   '/admin/ustaad/console',
   '/admin/ustaad/members',
+  '/admin/ustaad/member-stats',
   '/admin/ustaad/members/*',
   '/admin/ustaad/legal',
   '/admin/ustaad/my-actions',
@@ -208,6 +218,9 @@ export function adminUstaadConsoleRoutes(deps: AppDeps, cache: SessionCache) {
         await searchUstaadMembersForStaff(deps.db, staffOf(c, 'ustaad:moderate'), c.req.valid('query')),
         200,
       ),
+    )
+    .openapi(R.stats, async (c) =>
+      c.json(await ustaadMemberStats(deps.db, staffOf(c, 'ustaad:moderate')), 200),
     )
     .openapi(R.detail, async (c) =>
       c.json(

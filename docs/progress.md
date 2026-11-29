@@ -1,5 +1,16 @@
 # Progress ledger — read this first after any context compaction
 
+## 2026-11-29 — Mechanic Network parked approvals (builder G5, branch `worktree-agent-a22f03707d7d58f12`, NOT merged)
+
+- **Done** (spec 23 § 21k, spec 12, decision 2026-11-29, Q-U-B9/G14/G15/B12/LEAD8 marked BUILT): SIM-B9 grouped reports
+  (**migration 0129_ustaad_report_reporters**, journal idx 123, apply before the API), SIM-G14 member counters
+  (`GET /admin/ustaad/member-stats`), SIM-G15 promotion targeting + card preview, SIM-B12 takedown item picker
+  (`GET /admin/ustaad/moderation/takedown-items`), SIM-LEAD-8 reCAPTCHA notice, polish (150 ms bubble fade, 96 px mic with
+  its word; `ustaad_voice_speed_changed` was already built).
+- **For the lead at merge:** the migration is journal idx 123 (after 0127 idx 122), snapshot 0129 chains from 0127.
+- **Left:** real-browser screenshots of the admin console (needs the API + a database; demo mode has no admin console);
+  state-audit checklist regeneration for the new screens.
+
 ## 2026-11-29 — Rider applications need sign-in (G6, branch `worktree-agent-ae8acecd775a8c65e`, NOT merged)
 
 - Founder ~14:20: "Ask them to sign in to apply". Built (spec 24 "Rider applications need sign-in", spec 12, decision marked built): the

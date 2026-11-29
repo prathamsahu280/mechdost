@@ -78,6 +78,7 @@ const SPEC_TABLES = [
   'ustaad_strikes',
   'ustaad_word_lists',
   'ustaad_report_reasons',
+  'ustaad_report_reporters',
   'ustaad_removed_archive',
   // 6.8 settings storage + 6.10 extras
   'ustaad_reach_cities',

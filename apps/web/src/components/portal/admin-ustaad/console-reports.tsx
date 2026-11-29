@@ -202,6 +202,11 @@ export function ReportsSection({ queue, caps, headId }: { queue: Queue; caps: Co
                         {it.banWaiting ? (
                           <StatusBadge tone="warning">{c('waiting_approval')}</StatusBadge>
                         ) : null}
+                        {it.reporterCount > 1 ? (
+                          <StatusBadge tone="muted">
+                            {c('q_reporters', { count: it.reporterCount })}
+                          </StatusBadge>
+                        ) : null}
                       </span>
                       <span className="mt-1 flex flex-wrap items-center gap-2 text-sm">
                         {queue === 'appealed' ? (
@@ -307,6 +312,9 @@ function ReportPanel({
           <ClockBadge clock={d.clock} dueAt={d.dueAt} createdAt={d.createdAt} />
           <StatusBadge code={d.status}>{c(`status_${d.status}`)}</StatusBadge>
           {d.minor ? <StatusBadge tone="danger">{c('child_safety')}</StatusBadge> : null}
+          {d.reporterCount > 1 ? (
+            <StatusBadge tone="muted">{c('q_reporters', { count: d.reporterCount })}</StatusBadge>
+          ) : null}
         </div>
         <dl className="grid gap-x-4 gap-y-1 text-sm tab:grid-cols-[auto_1fr]">
           <dt className="font-bold text-ink">{c('d_reason')}</dt>

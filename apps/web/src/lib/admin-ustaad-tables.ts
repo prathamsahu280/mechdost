@@ -40,6 +40,29 @@ export function localIstToIso(value: string): string | null {
   return Number.isNaN(ms) ? null : new Date(ms).toISOString();
 }
 
+const keepStrings = (v: unknown): string[] =>
+  Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
+
+/** A comma-separated list in the form state → its items (no blanks, no repeats). */
+export function splitIds(value: string | undefined): string[] {
+  return [
+    ...new Set(
+      (value ?? '')
+        .split(',')
+        .map((a) => a.trim())
+        .filter((a) => a !== ''),
+    ),
+  ];
+}
+
+/** SIM-G15: a promotion's target cities and vehicle types as form state (comma-separated ids and codes). */
+export function promotionTargetingForm(row: TableRow | null): TableForm {
+  return {
+    cityIds: keepStrings(row?.cityIds).join(','),
+    segmentCodes: keepStrings(row?.segmentCodes).join(','),
+  };
+}
+
 export function formFromRow(fields: readonly TableField[], row: TableRow): TableForm {
   const out: TableForm = {};
   for (const f of fields) {
@@ -132,9 +155,9 @@ export function bodyFromForm(
     };
   }
   if (table === 'promotions') {
-    const keep = (v: unknown) =>
-      Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
-    return { ...out, cityIds: keep(row?.cityIds), segmentCodes: keep(row?.segmentCodes) };
+    // SIM-G15: who sees it. The form's own picks win; a form that never showed them (a test, an old caller) keeps the row's.
+    const pick = (name: string) => (name in form ? splitIds(form[name]) : keepStrings(row?.[name]));
+    return { ...out, cityIds: pick('cityIds'), segmentCodes: pick('segmentCodes') };
   }
   if (table.startsWith('words_') && out.replacement === '') {
     const { replacement: _r, ...rest } = out;

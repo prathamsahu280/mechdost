@@ -4,8 +4,8 @@
  * of that action and writes the `reversal` row. A `false_report` strike follows repeated dismissed "someone under
  * 18" reports from one member (§ 13 false-report guard).
  */
-import { and, count, desc, eq, gt, inArray } from 'drizzle-orm';
-import { ustaadReports, ustaadStrikes } from '../../schema';
+import { and, count, desc, eq, gt, inArray, or, sql } from 'drizzle-orm';
+import { ustaadReportReporters, ustaadReports, ustaadStrikes } from '../../schema';
 import type { Tx } from '../orders';
 import { recordIzzat } from './izzat';
 
@@ -120,7 +120,10 @@ export async function maybeFalseReportStrike(
     .from(ustaadReports)
     .where(
       and(
-        eq(ustaadReports.reporterId, input.reporterId),
+        or(
+          eq(ustaadReports.reporterId, input.reporterId),
+          sql`exists (select 1 from ${ustaadReportReporters} rr where rr.report_id = ${ustaadReports.id} and rr.reporter_id = ${input.reporterId})`,
+        ),
         inArray(ustaadReports.reasonCode, ['minor', 'ncii_impersonation']),
         eq(ustaadReports.status, 'dismissed'),
         gt(ustaadReports.decidedAt, since),

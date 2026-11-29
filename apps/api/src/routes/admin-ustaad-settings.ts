@@ -273,6 +273,9 @@ const permissionGuard: MiddlewareHandler<AppEnv> = async (c, next) => {
   const write = c.req.method !== 'GET';
   if (c.req.path.includes('/admin/ustaad/preview-testers')) requireAny(c, ['ustaad:settings']);
   else if (promotions) requireAny(c, write ? ['ustaad:promotions'] : ['ustaad:promotions', 'ustaad:read']);
+  // SIM-G15: the promotion form picks target cities, so marketing may read the list of cities (never change it).
+  else if (!write && /\/admin\/ustaad\/reach-cities\/?$/.test(c.req.path))
+    requireAny(c, ['ustaad:settings', 'ustaad:read', 'ustaad:promotions']);
   else requireAny(c, write ? ['ustaad:settings'] : ['ustaad:settings', 'ustaad:read']);
   await next();
 };

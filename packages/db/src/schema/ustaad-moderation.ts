@@ -4,7 +4,18 @@
  * staff member is recorded for four-eyes actions; the archive is purged after `retain_until` unless on legal hold.
  */
 import { sql } from 'drizzle-orm';
-import { boolean, check, index, integer, jsonb, pgTable, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import {
+  boolean,
+  check,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  primaryKey,
+  text,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core';
 import {
   MODERATION_ACTIONS,
   REPORT_CLOCKS,
@@ -68,6 +79,30 @@ export const ustaadReports = pgTable(
     check('ustaad_reports_status_valid', oneOf(t.status, USTAAD_REPORT_STATUSES)),
     check('ustaad_reports_member_reporter', sql`${t.source} <> 'member' or ${t.reporterId} is not null`),
     check('ustaad_reports_note_len', sql`${t.note} is null or char_length(${t.note}) <= 500`),
+  ],
+);
+
+/**
+ * SIM-B9: further members who reported the same item for the same reason while its queue item was still open. The
+ * first reporter stays on `ustaad_reports.reporter_id`; every later one is a row here, so the queue shows one item
+ * per item with N reporters, and each reporter hears the outcome. One row per member and report (idempotent repeats).
+ */
+export const ustaadReportReporters = pgTable(
+  'ustaad_report_reporters',
+  {
+    reportId: uuid()
+      .notNull()
+      .references(() => ustaadReports.id, { onDelete: 'cascade' }),
+    reporterId: uuid()
+      .notNull()
+      .references(() => ustaadMembers.id, { onDelete: 'cascade' }),
+    note: text(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.reportId, t.reporterId] }),
+    index().on(t.reporterId),
+    check('ustaad_report_reporters_note_len', sql`${t.note} is null or char_length(${t.note}) <= 500`),
   ],
 );
 

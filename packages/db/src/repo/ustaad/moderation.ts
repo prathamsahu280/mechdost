@@ -61,6 +61,7 @@ import {
   ustaadPostMedia,
   ustaadPosts,
   ustaadRemovedArchive,
+  ustaadReportReporters,
   ustaadReports,
   ustaadStrikes,
   ustaadWordLists,
@@ -375,6 +376,10 @@ export async function listUstaadModerationQueue(
     staff.userId,
     page.map(({ r }) => r.id),
   );
+  const counts = await reporterCountsOf(
+    tx,
+    page.map(({ r }) => r),
+  );
   return {
     items: page.map(({ r, cityCode }) => ({
       code: r.code,
@@ -390,6 +395,7 @@ export async function listUstaadModerationQueue(
       minor: r.reasonCode === 'minor' || r.source === 'auto_safety',
       version: r.version,
       cityCode,
+      reporterCount: counts.get(r.id) ?? 0,
       banWaiting: proposals.get(r.id)?.kind === 'ban_proposed',
       proposedByMe:
         proposals.get(r.id)?.kind === 'ban_proposed' && proposals.get(r.id)?.actorId === staff.userId,
@@ -398,6 +404,34 @@ export async function listUstaadModerationQueue(
     nextCursor:
       rows.length > 20 && last ? encodeCursor({ rank: last.rank, due: last.r.dueAt, id: last.r.id }) : null,
   };
+}
+
+/** SIM-B9: how many members reported each item: the first reporter (when a member) plus the later ones. */
+async function reporterCountsOf(tx: Tx, reports: readonly ReportRow[]): Promise<Map<string, number>> {
+  const out = new Map<string, number>();
+  if (reports.length === 0) return out;
+  const rows = await tx
+    .select({ reportId: ustaadReportReporters.reportId, n: count() })
+    .from(ustaadReportReporters)
+    .where(
+      inArray(
+        ustaadReportReporters.reportId,
+        reports.map((r) => r.id),
+      ),
+    )
+    .groupBy(ustaadReportReporters.reportId);
+  const extra = new Map(rows.map((x) => [x.reportId, x.n]));
+  for (const r of reports) out.set(r.id, (r.reporterId ? 1 : 0) + (extra.get(r.id) ?? 0));
+  return out;
+}
+
+/** The later reporters of an item (SIM-B9): they hear the outcome and share a false-report strike. */
+async function extraReportersOf(tx: Tx, reportId: string): Promise<{ memberId: string; userId: string }[]> {
+  return tx
+    .select({ memberId: ustaadReportReporters.reporterId, userId: ustaadMembers.userId })
+    .from(ustaadReportReporters)
+    .innerJoin(ustaadMembers, eq(ustaadMembers.id, ustaadReportReporters.reporterId))
+    .where(eq(ustaadReportReporters.reportId, reportId));
 }
 
 /** Reports of a queue page on which this staff member took an action, as actor or second approver (SIM-B13). */
@@ -514,6 +548,7 @@ export async function ustaadReportDetail(
     minor: r.reasonCode === 'minor' || r.source === 'auto_safety',
     version: r.version,
     cityCode: city?.code ?? null,
+    reporterCount: (await reporterCountsOf(tx, [r])).get(r.id) ?? 0,
     note: r.note ? maskContactsInText(r.note) : null,
     // DM content only through the audited thread route (SR-38); everything else masked (no phone numbers).
     text: target && target.type !== 'message' && target.text ? maskContactsInText(target.text) : null,
@@ -1086,30 +1121,29 @@ async function afterDecision(
     kinds: ['staff.ustaad_report', 'staff.ustaad_report_overdue'],
     entityIds: [r.id],
   });
+  const extras = await extraReportersOf(tx, r.id);
   if (r.reasonCode === 'minor' || r.reasonCode === 'ncii_impersonation') {
     if (r.reasonCode === 'minor') await liftMinorRestriction(tx, t.authorMemberId, r.cityId);
     // Dismissed minor and NCII reports both count toward the false-report strike (security review fix 5).
-    if (to === 'dismissed' && r.reporterId)
-      await maybeFalseReportStrike(tx, {
-        reporterId: r.reporterId,
-        threshold: falseReportAfter,
-        staffUserId,
-      });
+    if (to === 'dismissed')
+      for (const reporterId of [...(r.reporterId ? [r.reporterId] : []), ...extras.map((e) => e.memberId)])
+        await maybeFalseReportStrike(tx, { reporterId, threshold: falseReportAfter, staffUserId });
   }
-  if (r.reporterId) {
-    const [reporter] = await tx
-      .select({ userId: ustaadMembers.userId })
-      .from(ustaadMembers)
-      .where(eq(ustaadMembers.id, r.reporterId))
-      .limit(1);
-    if (reporter)
-      await notifyUstaad(tx, 'ustaad.report_outcome', {
-        userId: reporter.userId,
-        entityId: r.id,
-        version: to,
-        params: { reportCode: r.code },
-      });
-  }
+  // SIM-B9: every member who reported the item hears the outcome (the first reporter and the later ones).
+  const first = r.reporterId
+    ? await tx
+        .select({ userId: ustaadMembers.userId })
+        .from(ustaadMembers)
+        .where(eq(ustaadMembers.id, r.reporterId))
+        .limit(1)
+    : [];
+  for (const userId of [...first.map((f) => f.userId), ...extras.map((e) => e.userId)])
+    await notifyUstaad(tx, 'ustaad.report_outcome', {
+      userId,
+      entityId: r.id,
+      version: to,
+      params: { reportCode: r.code },
+    });
 }
 
 async function finishBan(

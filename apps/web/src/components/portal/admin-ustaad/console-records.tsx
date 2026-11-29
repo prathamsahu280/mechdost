@@ -31,9 +31,9 @@ import {
   useFormatWhen,
 } from './console-common';
 import { ustaadAuditKind } from '@/lib/ustaad-audit-labels';
+import { TakedownPicker, type PickedItem } from './takedown-picker';
 
 type Status = { tone: 'ok' | 'error'; text: string } | null;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Takedowns and legal holds (spec 23 § 13; SR-39): the legal list, the evidence vault counts, the takedown form. */
 export function LegalSection({ caps, headId }: { caps: ConsoleCaps; headId: string }) {
@@ -132,7 +132,8 @@ function TakedownForm({ onDone }: { onDone: () => void }) {
   const errorText = useErrorText();
   const id = useId();
   const [targetType, setTargetType] = useState<string>('post');
-  const [targetId, setTargetId] = useState('');
+  // SIM-B12: the item is chosen from a search, never typed as an id.
+  const [picked, setPicked] = useState<PickedItem | null>(null);
   // SIM-B12: no default basis. A legal basis is a decision the staff member makes, never a pre-filled one.
   const [basis, setBasis] = useState<string>('');
   const [reference, setReference] = useState('');
@@ -142,13 +143,7 @@ function TakedownForm({ onDone }: { onDone: () => void }) {
   const [bad, setBad] = useState<'id' | 'reference' | 'basis' | null>(null);
 
   function check(): boolean {
-    const wrong = !UUID.test(targetId.trim())
-      ? 'id'
-      : basis === ''
-        ? 'basis'
-        : reference.trim().length < 3
-          ? 'reference'
-          : null;
+    const wrong = !picked ? 'id' : basis === '' ? 'basis' : reference.trim().length < 3 ? 'reference' : null;
     setBad(wrong);
     if (!wrong) return true;
     setStatus({
@@ -166,7 +161,7 @@ function TakedownForm({ onDone }: { onDone: () => void }) {
     setStatus(null);
     const res = await adminApi(locale, '/admin/ustaad/moderation/takedowns', TakedownResultDto, {
       method: 'POST',
-      body: { targetType, targetId: targetId.trim(), basis, reference: reference.trim() },
+      body: { targetType, targetId: picked?.targetId ?? '', basis, reference: reference.trim() },
     });
     setBusy(false);
     track('admin_ustaad_console_action', { action: 'takedown', outcome: res.ok ? 'ok' : 'refused' });
@@ -175,7 +170,7 @@ function TakedownForm({ onDone }: { onDone: () => void }) {
       return;
     }
     setStatus({ tone: 'ok', text: c('td_done', { seconds: res.data.seconds }) });
-    setTargetId('');
+    setPicked(null);
     setReference('');
     onDone();
   }
@@ -203,6 +198,7 @@ function TakedownForm({ onDone }: { onDone: () => void }) {
             value={targetType}
             onChange={(e) => {
               setTargetType(e.target.value);
+              setPicked(null);
             }}
           >
             {REPORT_TARGETS.filter((x) => x !== 'member').map((x) => (
@@ -212,25 +208,14 @@ function TakedownForm({ onDone }: { onDone: () => void }) {
             ))}
           </select>
         </label>
-        <label className="space-y-1">
-          <span className={labelClass}>{c('td_id')}</span>
-          <input
-            id={`${id}-id`}
-            required
-            aria-invalid={bad === 'id' ? true : undefined}
-            aria-describedby={`${id}-id-hint`}
-            className={portalField}
-            value={targetId}
-            onChange={(e) => {
-              setTargetId(e.target.value);
-            }}
-            autoComplete="off"
-            spellCheck={false}
-          />
-          <span id={`${id}-id-hint`} className="block text-xs text-muted">
-            {c('td_id_hint')}
-          </span>
-        </label>
+        <TakedownPicker
+          type={targetType}
+          picked={picked}
+          invalid={bad === 'id'}
+          inputId={`${id}-id`}
+          onPick={setPicked}
+        />
+        <p className="text-xs text-muted tab:col-span-2">{c('td_profile_note')}</p>
         <label className="space-y-1">
           <span className={labelClass}>{c('td_basis')}</span>
           <select

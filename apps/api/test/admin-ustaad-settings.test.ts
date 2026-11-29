@@ -165,7 +165,11 @@ describe('role-leak matrix', () => {
 
   it('marketing reaches only promotions: 403 on the settings and every other table', async () => {
     const h = who.marketing ?? {};
-    for (const path of LISTS) expect((await req(path, h)).status, path).toBe(403);
+    // SIM-G15: marketing may read the reach-city list (to target a promotion) but no other table; it never writes it.
+    for (const path of LISTS.filter((x) => x !== 'reach-cities'))
+      expect((await req(path, h)).status, path).toBe(403);
+    expect((await req('reach-cities', h)).status).toBe(200);
+    expect((await req('reach-cities', h, 'POST', {})).status).toBe(403);
     expect((await req('promotions', h)).status).toBe(200);
     const created = await req('promotions', h, 'POST', PROMO);
     expect(created.status).toBe(200);

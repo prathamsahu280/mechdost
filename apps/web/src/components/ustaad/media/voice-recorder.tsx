@@ -331,86 +331,97 @@ export function VoiceRecorder({
         </div>
       ) : (
         <div className="flex items-center gap-4">
-          <button
-            ref={mic}
-            type="button"
-            aria-describedby={hintId}
-            data-track={recording ? 'ustaad_voice_stop' : 'ustaad_voice_start'}
-            onPointerDown={(e) => {
-              if (recording || e.button !== 0 || state === 'unsupported') return;
-              try {
-                e.currentTarget.setPointerCapture(e.pointerId);
-              } catch {
-                // Some browsers refuse capture for a finished pointer; the click path still works.
-              }
-              cancelStart.current = false;
-              pressAt.current = Date.now();
-              pointerStarted.current = true;
-              void start();
-            }}
-            onPointerUp={() => {
-              if (!pointerStarted.current) return;
-              if (isHold(Date.now() - pressAt.current)) {
-                pointerStarted.current = false;
-                suppressClick.current = true;
-                if (recorder.current?.state === 'recording') stop();
-                else cancelStart.current = true;
-              }
-            }}
-            onPointerCancel={() => {
-              // Scrolled away or the system took the pointer: a hold ends here, flags never stay stuck.
-              // Audit 9: a cancelled pointer discards the take, it never saves it.
-              if (pointerStarted.current && isHold(Date.now() - pressAt.current)) {
-                if (recorder.current?.state === 'recording') cancel();
-                else cancelStart.current = true;
-              }
-              pointerStarted.current = false;
-              suppressClick.current = false;
-            }}
-            onClick={(e) => {
-              // Keyboard and screen-reader activation (no pointer): always a plain toggle.
-              if (e.detail === 0) {
+          <div className="flex shrink-0 flex-col items-center gap-1.5">
+            <button
+              ref={mic}
+              type="button"
+              aria-describedby={hintId}
+              data-track={recording ? 'ustaad_voice_stop' : 'ustaad_voice_start'}
+              onPointerDown={(e) => {
+                if (recording || e.button !== 0 || state === 'unsupported') return;
+                try {
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                } catch {
+                  // Some browsers refuse capture for a finished pointer; the click path still works.
+                }
+                cancelStart.current = false;
+                pressAt.current = Date.now();
+                pointerStarted.current = true;
+                void start();
+              }}
+              onPointerUp={() => {
+                if (!pointerStarted.current) return;
+                if (isHold(Date.now() - pressAt.current)) {
+                  pointerStarted.current = false;
+                  suppressClick.current = true;
+                  if (recorder.current?.state === 'recording') stop();
+                  else cancelStart.current = true;
+                }
+              }}
+              onPointerCancel={() => {
+                // Scrolled away or the system took the pointer: a hold ends here, flags never stay stuck.
+                // Audit 9: a cancelled pointer discards the take, it never saves it.
+                if (pointerStarted.current && isHold(Date.now() - pressAt.current)) {
+                  if (recorder.current?.state === 'recording') cancel();
+                  else cancelStart.current = true;
+                }
                 pointerStarted.current = false;
                 suppressClick.current = false;
+              }}
+              onClick={(e) => {
+                // Keyboard and screen-reader activation (no pointer): always a plain toggle.
+                if (e.detail === 0) {
+                  pointerStarted.current = false;
+                  suppressClick.current = false;
+                  if (recording) stop();
+                  else void start();
+                  return;
+                }
+                if (suppressClick.current) {
+                  suppressClick.current = false;
+                  return;
+                }
+                if (pointerStarted.current) {
+                  // A tap started the recording: keep going until the next tap.
+                  pointerStarted.current = false;
+                  return;
+                }
                 if (recording) stop();
-                else void start();
-                return;
-              }
-              if (suppressClick.current) {
-                suppressClick.current = false;
-                return;
-              }
-              if (pointerStarted.current) {
-                // A tap started the recording: keep going until the next tap.
-                pointerStarted.current = false;
-                return;
-              }
-              if (recording) stop();
-              else if (state !== 'unsupported') void start();
-            }}
-            onContextMenu={(e) => {
-              e.preventDefault();
-            }}
-            className={`press flex size-[76px] shrink-0 touch-none items-center justify-center rounded-full shadow-float ring-4 select-none focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-focus ${
-              recording
-                ? // Tinted, not solid: the dark theme's light error colour under a white icon was 2.17:1 (QA 2026-11-27).
-                  'bg-error-bg text-error ring-error/40 motion-safe:animate-pulse'
-                : 'bg-accent-button text-white ring-accent/20 hover:bg-accent-button-hover'
-            }`}
-          >
-            {recording ? (
-              <span className="flex flex-col items-center gap-0.5">
-                <Square aria-hidden="true" className="size-6" />
-                {/* The visible word is the button's name while recording ("Stop" / "रोको"). */}
-                <span className="text-sm leading-none font-extrabold">{t('recStopWord')}</span>
-              </span>
-            ) : (
-              <>
-                <Mic aria-hidden="true" className="size-9" />
-                <span className="sr-only">{t('recName')}</span>
-              </>
-            )}
-          </button>
+                else if (state !== 'unsupported') void start();
+              }}
+              onContextMenu={(e) => {
+                e.preventDefault();
+              }}
+              // 96 px (design 2026-11-27: the mic is the biggest control on a voice screen) in both states, so
+              // starting a take never moves the layout.
+              className={`press flex size-24 shrink-0 touch-none items-center justify-center rounded-full shadow-float ring-4 transition-colors duration-150 select-none focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-focus ${
+                recording
+                  ? // Tinted, not solid: the dark theme's light error colour under a white icon was 2.17:1 (QA 2026-11-27).
+                    'bg-error-bg text-error ring-error/40 motion-safe:animate-pulse'
+                  : 'bg-accent-button text-white ring-accent/20 hover:bg-accent-button-hover'
+              }`}
+            >
+              {recording ? (
+                <span className="flex flex-col items-center gap-0.5">
+                  <Square aria-hidden="true" className="size-7" />
+                  {/* The visible word is the button's name while recording ("Stop" / "रोको"). */}
+                  <span className="text-base leading-none font-extrabold">{t('recStopWord')}</span>
+                </span>
+              ) : (
+                <>
+                  <Mic aria-hidden="true" className="size-11" />
+                  <span className="sr-only">{t('recName')}</span>
+                </>
+              )}
+            </button>
+            {/* The word under the mic (the button already has its name): kept in place, hidden while recording. */}
+            <span
+              aria-hidden="true"
+              className={`text-sm font-extrabold text-ink ${recording ? 'invisible' : ''}`}
+            >
+              {t('recWord')}
+            </span>
+          </div>
           <div className="min-w-0">
             <p className="font-heading text-lg font-extrabold text-ink">
               {recording ? (

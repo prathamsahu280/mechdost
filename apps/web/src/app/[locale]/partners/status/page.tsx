@@ -29,7 +29,7 @@ export default async function PartnerStatusPage() {
         <ClientMessages namespaces={['ustaad.card']}>
           <UstaadVerificationProgress />
         </ClientMessages>
-        <ClientMessages namespaces={['shopTier2']}>
+        <ClientMessages namespaces={['shopTier2', 'auth']}>
           <PartnerStatus />
         </ClientMessages>
       </div>

@@ -28,6 +28,7 @@ import {
   useFormatWhen,
 } from './console-common';
 import { ustaadAuditKind } from '@/lib/ustaad-audit-labels';
+import { MemberStatsCard } from './console-member-stats';
 
 type Status = { tone: 'ok' | 'error'; text: string } | null;
 
@@ -68,6 +69,7 @@ export function MembersSection({ caps, headId }: { caps: ConsoleCaps; headId: st
   return (
     <div className="space-y-4">
       <SectionHead id={headId} title={c('sec_members')} help={c('sec_members_help')} />
+      <MemberStatsCard />
       <form
         role="search"
         className={`${adminCard} flex flex-wrap items-end gap-3`}

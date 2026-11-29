@@ -693,21 +693,19 @@ storefront keeps its 180 KB budget. Recommended: (c) now; (a) only if field data
   applications of the same phone as rejected (note "Duplicate application") so the unique index can be built; the
   earliest stays open. Default: apply as is.
 
-- **Q-U-B9 (Decision, P2) Reports grouped per post.** Two reporters of one post are two queue items. Proper fix is a
-  data model change (one open item per target with N reporters, a `report_reporters` table, counts and clock from the
-  first report) = a migration and queue rewrite. Default: not built; the queue keeps one item per report and
-  moderators decide the second as "already handled".
-- **Q-U-G15 (Decision, P2) Promotion targeting scope.** City and vehicle-type targeting plus a card preview. Default:
-  not built; promotions stay city-wide. Needs your word on targeting fields and who may set them.
-- **Q-U-G14 (Decision, P2) Members/joins counter.** Console overview card. Default: not built; counts are in
-  Analytics. Say which numbers and period (joins per day, active, by level).
-- **Q-U-B12 (Decision, P2) Takedown item picker.** Today staff paste the 36-character id from the report. A picker
-  needs a console search over posts, comments, questions and answers. Default: paste id, no pre-selected basis (built).
+- **Q-U-B9 — BUILT 2026-11-29 (builder G5, migration 0129; the founder approved "all ranked improvements") Reports
+  grouped per item.** One queue item per item and reason with N reporters (`ustaad_report_reporters`; the clock stays
+  from the first report; every reporter hears the outcome). Default of "not built" was withdrawn: it was a lead blunder.
+- **Q-U-G15 — BUILT 2026-11-29 (G5) Promotion targeting.** Cities and vehicle types (none ticked = everyone) set with
+  the same `ustaad:promotions` permission, plus a live English and Hindi card preview in the form.
+- **Q-U-G14 — BUILT 2026-11-29 (G5) Members/joins counter.** Members now, joined today / 7 / 30 days, active this
+  week, per city in the caller's scope, at the top of Admin → Ustaad → Members.
+- **Q-U-B12 — BUILT 2026-11-29 (G5) Takedown item picker.** Search by the author's handle or words, choose the item;
+  no id to paste. A person is acted on from Members (a takedown removes content).
 - **Q-U-P29 (Info)** `ustaad.posts.max_photos` is capped 1-10 in settings; the composer follows the live value (built).
-- **Q-U-LEAD8 (Decision, P3) reCAPTCHA badge.** Google allows hiding the badge only when this text is shown near the
-  form: "This site is protected by reCAPTCHA and the Google Privacy Policy and Terms of Service apply." Default: not
-  built (badge stays). Say yes and it ships as the one-line notice + hidden badge, en + hi. Sign-in forms belong to
-  the sign-in builder, so it was not touched here.
+- **Q-U-LEAD8 — BUILT 2026-11-29 (G5) reCAPTCHA badge.** The inline badge is hidden and Google's required sentence
+  with its Privacy Policy and Terms of Service links is shown under the sign-in form and the application-status phone
+  step, in English and Hindi (`auth.recaptchaNotice`).
 - **Q-U-P5 (Info)** The `/partners/status` step "पक्का" could not be reproduced: no step label with that word exists in the
   application stages (`apply.stage_*`). Send the exact URL and state if it still shows.
 

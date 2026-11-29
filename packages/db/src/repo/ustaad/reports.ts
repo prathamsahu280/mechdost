@@ -2,6 +2,9 @@
  * Member reports (spec 23 § 4 "Report", § 7.6, § 13; plan task F2). `POST /ustaad/reports` (20 a day, API) lands here.
  *
  * - One open report per reporter and target (partial unique index): a repeat returns the open one (idempotent).
+ * - SIM-B9: the same item reported by several members for the same reason is ONE queue item. The first reporter owns
+ *   the row, later ones are rows in `ustaad_report_reporters` (under an advisory lock, so two at once still merge);
+ *   a different reason is its own item because its clock and handling differ.
  * - The clock comes from the reason's default in the admin table, except `ncii_impersonation` (2 h, and the item is
  *   hidden at once pending review, security review L3).
  * - "Someone under 18" (`minor`): the reported account goes into restricted mode at once only when the reporter is a
@@ -10,13 +13,19 @@
  * - A message is reportable only by a member of its thread (404 otherwise); nobody reports their own item.
  * - Staff of the item's city get `staff.ustaad_report` (names, codes and counts only).
  */
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { USTAAD_REPORT_OPEN } from '@mechdost/shared/state';
 import type { CreateReportBody } from '@mechdost/shared/ustaad/dto/moderation';
 import { clockFor, clockMs, MINOR_REPORTER_MIN_ACCOUNT_DAYS } from '@mechdost/shared/ustaad/moderation';
 import { ustaadPublicCode } from '@mechdost/shared/ustaad/public-code';
 import type { UstaadReportClock } from '@mechdost/shared/ustaad/codes';
-import { cities, ustaadMembers, ustaadReportReasons, ustaadReports } from '../../schema';
+import {
+  cities,
+  ustaadMembers,
+  ustaadReportReasons,
+  ustaadReportReporters,
+  ustaadReports,
+} from '../../schema';
 import { NotFoundError, ValidationError } from '../errors';
 import { staffRecipients } from '../notices';
 import type { Tx } from '../orders';
@@ -166,6 +175,15 @@ export async function createUstaadReport(
       reason: body.reasonCode,
       reasonDefault: reason.defaultClock as UstaadReportClock,
     });
+    // One lock per item and reason: two members reporting at the same moment still land on one queue item.
+    await tx.execute(
+      sql`select pg_advisory_xact_lock(hashtextextended(${`ustaad_report:${target.type}:${target.id}:${body.reasonCode}`}, 0))`,
+    );
+    const joined = await joinOpenMemberReport(tx, target, me.id, body, now);
+    if (joined) {
+      await afterMemberReport(tx, me, target, body.reasonCode, joined.cityId, now);
+      return { code: joined.code, status: joined.status };
+    }
     const row = await insertUstaadReport(tx, {
       target,
       reporterId: me.id,
@@ -212,34 +230,107 @@ export async function createUstaadReport(
       },
     );
 
-    // L3: an intimate-image or impersonation complaint hides the item at once, pending review, but only from a
-    // qualified reporter (security review 2026-11-26 fix 5: the same guard as minor reports, so a fresh account
-    // cannot take content down with one tap); anyone else's complaint is queued on the 2 h clock.
-    if (
-      body.reasonCode === 'ncii_impersonation' &&
-      target.status === 'visible' &&
-      (await isQualifiedReporter(tx, me, now))
-    ) {
-      if (['post', 'story', 'comment', 'answer'].includes(target.type)) {
-        await moveUstaadTarget(tx, target, 'held');
-        await recordUstaadEvent(tx, {
-          entityType: target.type === 'story' ? 'post' : (target.type as 'post' | 'comment' | 'answer'),
-          entityId: target.id,
-          kind: 'held',
-          fromStatus: 'visible',
-          toStatus: 'held',
-          reasonCode: 'ncii_impersonation',
-          actorId: null,
-          actorRole: 'system',
-          cityId: row.cityId,
-        });
-      }
-    }
-
-    if (body.reasonCode === 'minor') await maybeRestrictForMinorReport(tx, me, target, row.cityId, now);
+    await afterMemberReport(tx, me, target, body.reasonCode, row.cityId, now);
     await notifyUstaadModerators(tx, 'staff.ustaad_report', row, 'new');
     return { code: row.code, status: row.status };
   });
+}
+
+/**
+ * SIM-B9: this member's report on an item whose queue item (same reason, member source) is still open. The first
+ * reporter's repeat and a later reporter's repeat both answer the open item; a new reporter is added once. Null when
+ * there is no open item to join (the caller then opens one).
+ */
+async function joinOpenMemberReport(
+  tx: Tx,
+  target: UstaadTarget,
+  memberId: string,
+  body: CreateReportBody,
+  now: Date,
+): Promise<typeof ustaadReports.$inferSelect | null> {
+  const [open] = await tx
+    .select()
+    .from(ustaadReports)
+    .where(
+      and(
+        eq(ustaadReports.targetType, target.type),
+        eq(ustaadReports.targetId, target.id),
+        eq(ustaadReports.reasonCode, body.reasonCode),
+        eq(ustaadReports.source, 'member'),
+        inArray(ustaadReports.status, [...USTAAD_REPORT_OPEN]),
+      ),
+    )
+    .orderBy(asc(ustaadReports.createdAt), asc(ustaadReports.id))
+    .limit(1);
+  if (!open) return null;
+  if (open.reporterId === memberId) return open;
+  const added = await tx
+    .insert(ustaadReportReporters)
+    .values({ reportId: open.id, reporterId: memberId, note: body.note ?? null, createdAt: now })
+    .onConflictDoNothing()
+    .returning({ reporterId: ustaadReportReporters.reporterId });
+  if (added.length > 0) {
+    const [member] = await tx
+      .select({ userId: ustaadMembers.userId })
+      .from(ustaadMembers)
+      .where(eq(ustaadMembers.id, memberId))
+      .limit(1);
+    await recordUstaadEvent(
+      tx,
+      {
+        entityType: 'report',
+        entityId: open.id,
+        kind: 'reporter_added',
+        toStatus: open.status,
+        reasonCode: body.reasonCode,
+        actorId: member?.userId ?? null,
+        actorRole: 'member',
+        cityId: open.cityId,
+        props: { target: target.type },
+      },
+      {
+        name: 'ustaad_report_created',
+        memberId,
+        userId: member?.userId ?? null,
+        props: { reportCode: open.code, reason: body.reasonCode, target: target.type },
+      },
+    );
+  }
+  return open;
+}
+
+/** The effects of a member report that depend on the reporter: for a new queue item and for a joined one alike. */
+async function afterMemberReport(
+  tx: Tx,
+  me: typeof ustaadMembers.$inferSelect,
+  target: UstaadTarget,
+  reasonCode: CreateReportBody['reasonCode'],
+  cityId: string | null,
+  now: Date,
+): Promise<void> {
+  // L3: an intimate-image or impersonation complaint hides the item at once, pending review, but only from a
+  // qualified reporter (security review 2026-11-26 fix 5: the same guard as minor reports, so a fresh account
+  // cannot take content down with one tap); anyone else's complaint is queued on the 2 h clock.
+  if (
+    reasonCode === 'ncii_impersonation' &&
+    target.status === 'visible' &&
+    ['post', 'story', 'comment', 'answer'].includes(target.type) &&
+    (await isQualifiedReporter(tx, me, now))
+  ) {
+    await moveUstaadTarget(tx, target, 'held');
+    await recordUstaadEvent(tx, {
+      entityType: target.type === 'story' ? 'post' : (target.type as 'post' | 'comment' | 'answer'),
+      entityId: target.id,
+      kind: 'held',
+      fromStatus: 'visible',
+      toStatus: 'held',
+      reasonCode: 'ncii_impersonation',
+      actorId: null,
+      actorRole: 'system',
+      cityId,
+    });
+  }
+  if (reasonCode === 'minor') await maybeRestrictForMinorReport(tx, me, target, cityId, now);
 }
 
 /** A verified member, account ≥ 30 days, no active `false_report` strike (§ 13 false-report guard). */

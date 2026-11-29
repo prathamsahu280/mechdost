@@ -92,6 +92,26 @@ export const TakedownDto = z
   .strict();
 export type TakedownBody = z.infer<typeof TakedownDto>;
 
+/** SIM-B12: the takedown form's item picker: search by the author's handle or name, or by words in the text. */
+export const TakedownSearchQueryDto = z
+  .object({
+    type: z.enum(REPORT_TARGETS).exclude(['member']),
+    q: z.string().trim().min(2).max(60),
+  })
+  .strict();
+export const TakedownCandidateDto = z.object({
+  targetType: z.enum(REPORT_TARGETS),
+  targetId: z.string(),
+  /** Masked first words; null for a message (its text is read only through the audited thread route). */
+  snippet: z.string().nullable(),
+  authorHandle: z.string(),
+  authorName: z.string(),
+  status: z.string(),
+  createdAt: z.string(),
+});
+export const TakedownCandidatesDto = z.object({ items: z.array(TakedownCandidateDto) });
+export type TakedownCandidateRow = z.infer<typeof TakedownCandidateDto>;
+
 /** Reading a reported thread needs a reason (audited, `ustaad.dm_read`). */
 export const DM_READ_REASONS = ['report_review', 'legal_request', 'child_safety'] as const;
 export const DmReadQueryDto = z.object({ reason: z.enum(DM_READ_REASONS) }).strict();
@@ -110,6 +130,8 @@ export const ReportQueueItemDto = z.object({
   minor: z.boolean(),
   version: z.number().int(),
   cityCode: z.string().nullable(),
+  /** SIM-B9: members who reported this item (0 for an automatic hold); the queue shows one row per item. */
+  reporterCount: z.number().int().min(0),
   /** G2 four-eyes in the UI: a ban waits for a second staff member; whether the caller proposed it or decided. */
   banWaiting: z.boolean(),
   proposedByMe: z.boolean(),
