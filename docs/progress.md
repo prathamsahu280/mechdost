@@ -2,7 +2,15 @@
 
 ## 2026-11-30 early — Render tests: demo audit + demo visual GREEN on afe7412f; api audit down to 16 (2 rows)
 
-Demo-mode UI state audit 46310978121 and demo visual review passed in full on afe7412f (all garage fixes live). Api-mode audit 46310974941: 16 left in API-USTAAD-MESSAGES (checker counted the hidden part of an ellipsed name as overlapping the rank tag: text clip now includes the owner's own overflow, geometry.ts) and API-WS-CALENDAR (sr-only day counts escaped the non-positioned scroller: `relative` on the strip). Fixed in the next commit; api audit rerun owed — check its result first thing.
+Demo-mode UI state audit 46310978121 and demo visual review passed in full on afe7412f (all garage fixes live). Api-mode audit 46310974941: 16 left in API-USTAAD-MESSAGES (checker counted the hidden part of an ellipsed name as overlapping the rank tag: text clip now includes the owner's own overflow, geometry.ts) and API-WS-CALENDAR (sr-only day counts escaped the non-positioned scroller: `relative` on the strip). Fixed in 2a8c900d (CI green, deployed ~04:15 IST); api audit rerun 46317126709 started on it — check its result first thing.
+
+**Morning handoff (PC shut down ~04:50 IST):**
+
+- Live tonight: My Garage fix batch (13 sim bugs), garage polish (parts-done chips, earlier load, A4 print, motion, last bay), R2-4..R2-8 (date wheel days per month, one wheel everywhere, variant in rows), WhatsApp template catalogue (7 new submitted to Meta, pending), Mechanic Network audit fixes, Hindi notification previews.
+- Render tests on afe7412f: demo state audit PASS, demo visual review PASS; api visual review 46310983799 result not yet read; api state audit rerun 46317126709 pending.
+- Dependabot PR (minor-and-patch, 26 updates, CI run 46314372895) FAILED its checks: not merged; triage it.
+- QA Turnstile bypass is on until 2026-11-29T23:53:38Z (05:23 IST) and then off by itself; remove its three lines from /opt/mechdost/.env and restart the api.
+- Owed: founder answers Q-GAR-ADDPRESET, Q-GAR-AISTATUS, Q-GAR-PAINT, Q-GAR-2 (WhatsApp for garage reminders); wire senders for the new WhatsApp templates after Meta approval (`pnpm wa:templates --status --save`); rider ₹1 lapse test when the founder is ready.
 
 ## 2026-11-30 02:00 — API-mode state audit round 3 (run 46300590886: 34 failures in 17 rows)
 
