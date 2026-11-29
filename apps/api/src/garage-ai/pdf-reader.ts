@@ -145,8 +145,12 @@ function limitMode(): Promise<LimitMode> {
   return detected;
 }
 
-const isMissing = (err: unknown) =>
-  typeof err === 'object' && err !== null && 'code' in err && err.code === 'ENOENT';
+/**
+ * Not installed: `ENOENT` when poppler is run directly (Windows dev), exit code 127 when it runs through `prlimit` or
+ * `sh -c ulimit …; exec` (Linux, CI 2026-11-29: the wrapper exists, so the error is "command not found", not ENOENT).
+ */
+export const isMissing = (err: unknown) =>
+  typeof err === 'object' && err !== null && 'code' in err && (err.code === 'ENOENT' || err.code === 127);
 
 /** The real adapter: poppler's `pdftotext` first, `pdftoppm` when the text layer is poor. */
 export function createPopplerPdfReader(): PdfReader {

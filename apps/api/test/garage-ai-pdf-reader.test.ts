@@ -10,6 +10,7 @@ import sharp from 'sharp';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   createPopplerPdfReader,
+  isMissing,
   limitedCommand,
   PDF_IMAGE_EDGE,
   PDF_READ_PAGES,
@@ -127,6 +128,13 @@ describe.skipIf(!hasPoppler)(
 );
 
 describe('without poppler the adapter says so (unavailable), it does not crash', () => {
+  it('treats ENOENT (direct run) and exit 127 (through prlimit / sh) as not installed; other failures are not', () => {
+    expect(isMissing({ code: 'ENOENT' })).toBe(true);
+    expect(isMissing({ code: 127 })).toBe(true);
+    expect(isMissing({ code: 1 })).toBe(false);
+    expect(isMissing({ code: 'ETIMEDOUT' })).toBe(false);
+    expect(isMissing(new Error('x'))).toBe(false);
+  });
   it.skipIf(hasPoppler)('reports the missing binary as unavailable', async () => {
     await expect(createPopplerPdfReader().read(blankPdf(1))).rejects.toMatchObject({
       reason: 'unavailable',
