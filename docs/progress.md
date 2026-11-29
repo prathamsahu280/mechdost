@@ -16,7 +16,6 @@ Run 46285125765 (commit b41f817a) failed on the network pages the cookie-first g
 Tests: `test/ustaad-layout-fit.test.ts` (8). Local API-mode run of THREAD, POST-SHEETS, MESSAGES, TAG-SAVED, JOIN, DISCOVER: 286 of 298 passed; the 12 left were fixed after that run (comment pills, inbox inner grid, Discover cards, thread sticky box, ellipsis rule). Owed: the GitHub api-mode audit on the deployed commit.
 Seen in the full web suite, not from this change: `state-audit-checklist.test.ts` core subset 109 > 108 comes from the garage helper's new `model.ts` rows.
 
-
 ## 2026-11-29 night — WhatsApp templates: status checked, 7 new names submitted
 
 All 18 catalogue templates exist at Meta (approved except the three delivery ones, pending). `quote_price_ending` came back **Marketing** → `quote.expiring` remapped to the new utility `quote_price_reminder`. Submitted (en + hi, Utility, pending review): `quote_price_reminder`, `service_slot_proposed`, `service_vehicle_ready`, `service_bill_ready`, `order_delivery_missed`, `garage_paper_due`, `garage_service_due`. Catalogue only: no sender queues the six new events yet (next: wire senders in `service-jobs.ts` transitions, the delivery-failed path and the garage sweep after Q-GAR-2), then `pnpm wa:templates --status --save` once Meta reviews. Runbook table updated.
