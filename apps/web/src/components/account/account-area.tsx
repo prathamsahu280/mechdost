@@ -404,7 +404,7 @@ function Overview({ account, savingsOverride }: { account: DemoAccount; savingsO
   const quotes = useQuoteRows().rows;
   const vehicle = account.vehicles[0];
   // Real sign-in: the email's verification state from Firebase (demo accounts count as verified).
-  const { state: emailState } = useEmailStatus(locale);
+  const { state: emailState, recheck: recheckEmail } = useEmailStatus(locale);
   const pillRef = useRef<HTMLLIElement>(null);
   const focusInCard = useRef(false);
   const lastKind = useRef(emailState.kind);
@@ -515,6 +515,7 @@ function Overview({ account, savingsOverride }: { account: DemoAccount; savingsO
       {emailState.kind === 'unverified' ? (
         <VerifyEmailCard
           email={emailState.email}
+          onCheck={async () => (await recheckEmail()).kind === 'verified'}
           className={card}
           onFocusInside={(inside) => {
             focusInCard.current = inside;

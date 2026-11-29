@@ -14,6 +14,7 @@ import {
   type ActionFail,
   type EmailActionMode,
 } from '@/lib/auth/email-action';
+import { announceEmailVerified } from '@/lib/auth/email-verify-sync';
 import { AUTH_MODE } from '@/lib/auth/mode';
 import { PasswordField } from './password-field';
 
@@ -101,6 +102,8 @@ export function EmailAction() {
         return;
       }
       track('auth_email_verified', { mode });
+      // Other tabs of this browser re-check at once (SIM-LEAD-1).
+      announceEmailVerified();
       // Signed in here too: refresh the session so the account's "verify your email" card goes away at once.
       await client.emailStatus(locale).catch(() => null);
       setView({ kind: 'done', mode });

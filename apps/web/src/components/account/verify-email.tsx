@@ -5,6 +5,9 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useRef, useState, type Ref } from 'react';
 import type { EmailState } from '@/lib/auth/use-email-status';
 
+const BUTTON =
+  'press inline-flex min-h-11 items-center rounded-button border border-input-border px-4 text-sm font-bold text-ink hover:bg-pill aria-disabled:cursor-wait aria-disabled:opacity-70';
+
 /**
  * Email state pill for the account hero (real sign-in mode). The state word is in the text and the icon follows
  * it (WCAG 1.4.1); `tabIndex=-1` so focus can land here when the verify card disappears under the person's focus
@@ -47,10 +50,13 @@ export function EmailPill({
  */
 export function VerifyEmailCard({
   email,
+  onCheck,
   onFocusInside,
   className,
 }: {
   email: string;
+  /** Asks Firebase again (forced token refresh); resolves with whether the email is now verified. */
+  onCheck: () => Promise<boolean>;
   /** Tells the overview whether focus is in this card, so focus can be moved if the card goes away. */
   onFocusInside: (inside: boolean) => void;
   className: string;
@@ -58,7 +64,9 @@ export function VerifyEmailCard({
   const t = useTranslations('account');
   const locale = useLocale();
   const [busy, setBusy] = useState(false);
+  const [checking, setChecking] = useState(false);
   const busyRef = useRef(false);
+  const checkingRef = useRef(false);
   const [outcome, setOutcome] = useState<{ ok: boolean; text: string } | null>(null);
 
   async function send() {
@@ -71,6 +79,19 @@ export function VerifyEmailCard({
     setOutcome({ ok, text: ok ? t('verifyEmailSent') : t('verifyEmailFailed') });
     busyRef.current = false;
     setBusy(false);
+  }
+
+  /** SIM-LEAD-1: the link was opened elsewhere; ask again instead of waiting for a fresh sign-in. */
+  async function checkAgain() {
+    if (checkingRef.current) return;
+    checkingRef.current = true;
+    setChecking(true);
+    setOutcome(null);
+    const verified = await onCheck().catch(() => false);
+    // Verified: the card goes away and the overview says so; otherwise say it is still waiting.
+    if (!verified) setOutcome({ ok: false, text: t('verifyEmailStillWaiting') });
+    checkingRef.current = false;
+    setChecking(false);
   }
 
   return (
@@ -95,9 +116,20 @@ export function VerifyEmailCard({
           onClick={() => {
             void send();
           }}
-          className="press inline-flex min-h-11 items-center rounded-button border border-input-border px-4 text-sm font-bold text-ink hover:bg-pill aria-disabled:cursor-wait aria-disabled:opacity-70"
+          className={BUTTON}
         >
           {busy ? t('verifyEmailSending') : t('verifyEmailResend')}
+        </button>
+        <button
+          type="button"
+          data-track="account_verify_email_check_again"
+          aria-disabled={checking || undefined}
+          onClick={() => {
+            void checkAgain();
+          }}
+          className={BUTTON}
+        >
+          {checking ? t('verifyEmailChecking') : t('verifyEmailCheckAgain')}
         </button>
         <p
           role="status"

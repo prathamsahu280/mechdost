@@ -2575,3 +2575,5 @@ No migration. All DTO changes are additive.
   `apps/web/test/state-audit-ustaad-identity.test.ts` (RED 7 of 9 failing first). **The Playwright run is owed to CI**
   (no real-mode build here); the set-up selectors (`label:has(input[name=...])`, `data-disclosure-trigger`, `dialog[open]
 ul li button` row order) are unrun. No row of the Mechanic Network is left without fixtures.
+
+- 2026-11-29: `repo/ustaad/qa.ts` uses the shared `canAnswerQuestions(track, setting)` for both the answer refusal and `can.answer` (no inline copy); pinned by `packages/db/test/ustaad-qa-answer-rule.test.ts`.

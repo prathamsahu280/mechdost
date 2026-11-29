@@ -37,29 +37,29 @@ progress/decisions/questions; nothing run live). Result: **every P1 is fixed**; 
 
 **2026-11-29 update (batch U builder):** fixed in code (see spec 23 § 21j): SIM-P12, P15, F7, P14, P3, P6, P29, B4, B10, B11, B12 (basis; picker queued). Second pass also fixed P25, P30, P7, P9, RT3. Still open: B9, G14, G15, P5, LEAD-8 (queued Q-U-*); LEAD-1 left to the lead.
 
-| Id          | P   | What is missing                                                                                 |
-| ----------- | --- | ----------------------------------------------------------------------------------------------- |
-| SIM-B4      | P2  | Pre-moderation hold shown as "Other · Word list" with a raw code as the reporter's note         |
-| SIM-B9      | P2  | Same post reported by two members = two queue items (reports.ts:4; group per post)              |
-| SIM-B10     | P2  | console-verify.tsx: a level review (Bada/Master) looks like a first verification                |
-| SIM-B11     | P2  | Ban confirm has no summary; member card hides the pending ban: console-members.tsx:388          |
-| SIM-B12     | P2  | Takedown form needs a typed 36-char id; default basis court_order: console-records.tsx:136, 159 |
-| SIM-F7      | P2  | Hindi "question waiting" bell shows the raw segment code: publish.ts:101                        |
-| SIM-G14     | P2  | No members/joins counter in the console                                                         |
-| SIM-G15     | P2  | Promotions: no targeting (city / vehicle type), no card preview                                 |
-| SIM-LEAD-1  | P2  | Email verification lags on other tabs/devices (no "I've verified, check again")                 |
-| SIM-P12     | P2  | Follow / Follow tag keep the same label, aria-pressed only: profile-screen.tsx:249-254          |
-| SIM-P14     | P2  | New message to a connection shows request-only rules + "Send request": new-thread.tsx           |
-| SIM-P15     | P2  | Phone-number and number-plate blocks use the generic forbidden-words message: en.json:8542      |
-| SIM-P25     | P2  | No line clamp in network cards                                                                  |
-| SIM-P29     | P2  | Composer MAX_PHOTOS = 10 hard-coded (needs member limits endpoint): composer.tsx:36             |
-| SIM-P3      | P2  | Media "complete" step has no retry                                                              |
-| SIM-P30     | P2  | No save count in post DTOs                                                                      |
-| SIM-P5      | P2  | /partners/status step key outside ustaad.* left untranslated                                    |
-| SIM-P6      | P2  | No lock/restriction check before upload in composer.tsx                                         |
-| SIM-P7 / P9 | P2  | Coach marks: only one target (page.tsx:119); P7 not fixed (P8 fixed)                            |
-| SIM-LEAD-8  | P3  | reCAPTCHA badge not hidden (needs the allowed text instead)                                     |
-| SIM-RT3     | P3  | Copy strings unchanged: en.json:7720, hi.json:7529                                              |
+| Id          | P   | What is missing                                                                                            |
+| ----------- | --- | ---------------------------------------------------------------------------------------------------------- |
+| SIM-B4      | P2  | Pre-moderation hold shown as "Other · Word list" with a raw code as the reporter's note                    |
+| SIM-B9      | P2  | Same post reported by two members = two queue items (reports.ts:4; group per post)                         |
+| SIM-B10     | P2  | console-verify.tsx: a level review (Bada/Master) looks like a first verification                           |
+| SIM-B11     | P2  | Ban confirm has no summary; member card hides the pending ban: console-members.tsx:388                     |
+| SIM-B12     | P2  | Takedown form needs a typed 36-char id; default basis court_order: console-records.tsx:136, 159            |
+| SIM-F7      | P2  | Hindi "question waiting" bell shows the raw segment code: publish.ts:101                                   |
+| SIM-G14     | P2  | No members/joins counter in the console                                                                    |
+| SIM-G15     | P2  | Promotions: no targeting (city / vehicle type), no card preview                                            |
+| SIM-LEAD-1  | P2  | FIXED 2026-11-29: check-again button + 60 s focus re-check + same-browser ping (email-verify-sync.test.ts) |
+| SIM-P12     | P2  | Follow / Follow tag keep the same label, aria-pressed only: profile-screen.tsx:249-254                     |
+| SIM-P14     | P2  | New message to a connection shows request-only rules + "Send request": new-thread.tsx                      |
+| SIM-P15     | P2  | Phone-number and number-plate blocks use the generic forbidden-words message: en.json:8542                 |
+| SIM-P25     | P2  | No line clamp in network cards                                                                             |
+| SIM-P29     | P2  | Composer MAX_PHOTOS = 10 hard-coded (needs member limits endpoint): composer.tsx:36                        |
+| SIM-P3      | P2  | Media "complete" step has no retry                                                                         |
+| SIM-P30     | P2  | No save count in post DTOs                                                                                 |
+| SIM-P5      | P2  | /partners/status step key outside ustaad.* left untranslated                                               |
+| SIM-P6      | P2  | No lock/restriction check before upload in composer.tsx                                                    |
+| SIM-P7 / P9 | P2  | Coach marks: only one target (page.tsx:119); P7 not fixed (P8 fixed)                                       |
+| SIM-LEAD-8  | P3  | reCAPTCHA badge not hidden (needs the allowed text instead)                                                |
+| SIM-RT3     | P3  | Copy strings unchanged: en.json:7720, hi.json:7529                                                         |
 
 ## Needs a live check
 
