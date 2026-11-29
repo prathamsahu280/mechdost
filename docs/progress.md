@@ -6,6 +6,8 @@
 
 **Also queued (founder 21:37 IST, "looks horrific"):** My Garage "My vehicles" sheet on desktop: one narrow card in a wide sheet, the name wraps letter by letter ("Pleas / ure / 2015"), the km number has no grouping (50000 instead of 50,000), the edit and delete icons squeeze the text, and the scooter icon is tiny. Redesign it in the demo look: full-width rows (vehicle art, name on one line, year · fuel · km, plate as a plate chip), actions in the row end, light + dark, en + hi.
 
+**Also queued (founder 21:38 IST):** My Garage "Garage health" ring: the "not enough yet" label spills past the ring edge, and the orange start dot sits on the ring line. Keep all text inside the ring at every width and in Hindi (shorter label or two lines, smaller size), and line the dot up with the track.
+
 One centred sign-in card on signed-out `/account/*`; intro shown only when signed in; "On this device" lists show only when non-empty (CI demo-flows fix); session-ended note time-boxed to 5 min (root cause: sticky `'1'` flag in sessionStorage kept from an earlier ended session). Tests: `session-ended.test.ts` (+3 regression), client-messages coverage, ICU parse, account tests: 108 passed; shared 1229 passed. Owed: state-audit rows for the signed-out account card on the next GitHub run.
 
 ## 2026-11-29 — Mechanic Network parked approvals (builder G5, branch `worktree-agent-a22f03707d7d58f12`, NOT merged)
