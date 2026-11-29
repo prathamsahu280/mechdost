@@ -52,3 +52,14 @@ export const SAMPLES: Record<string, string> = {
   paper: 'PUC',
   when: '15 Dec 2026',
 };
+
+/** Hindi preview values where the English sample is a word, not a code (hindi-coverage, 2026-11-30). */
+const SAMPLES_HI: Record<string, string> = {
+  paper: 'प्रदूषण जाँच',
+  when: '15 दिसंबर 2026',
+};
+
+/** The preview values of a template's params in the language of the text being previewed. */
+export function samplesFor(params: readonly string[], lang: 'en' | 'hi'): string[] {
+  return params.map((p) => (lang === 'hi' ? SAMPLES_HI[p] : undefined) ?? SAMPLES[p] ?? p);
+}

@@ -18,7 +18,7 @@ import {
 import { AUTH_MODE } from '@/lib/auth/mode';
 import { track } from '@/lib/analytics';
 import { formatPrice } from '@/lib/format';
-import { EVENT_LABEL, PROBLEM_LABEL, SAMPLES } from './notify-labels';
+import { EVENT_LABEL, PROBLEM_LABEL, samplesFor } from './notify-labels';
 import { portalField, portalPrimary } from './portal-styles';
 import { adminCard } from './admin-ui';
 
@@ -122,7 +122,6 @@ function EventCard({
   const id = useId();
   const template = WHATSAPP_TEMPLATES[event];
   const placeholders = template.params.map((_, i) => `{{${String(i + 1)}}}`).join(', ');
-  const samples = template.params.map((p) => SAMPLES[p] ?? p);
   const [draft, setDraft] = useState<Record<NotifyLocale, string>>({
     en: body.en ?? defaults.en,
     hi: body.hi ?? defaults.hi,
@@ -219,7 +218,7 @@ function EventCard({
               >
                 <p className="text-xs font-bold text-muted">{t('notify_preview')}</p>
                 <p lang={locale} className="mt-1 whitespace-pre-line">
-                  {preview(draft[locale], samples)}
+                  {preview(draft[locale], samplesFor(template.params, locale))}
                 </p>
               </div>
             </div>
