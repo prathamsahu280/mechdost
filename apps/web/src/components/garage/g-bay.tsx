@@ -100,6 +100,8 @@ export function GBay({
               {v.make} {v.model}
             </div>
             <div className="g-vsub">
+              {/* Variant first, as in the demo ("VXi · 2021 · Petrol"; simulation I9); it is the owner's text. */}
+              {v.variant ? <span data-user-content>{`${v.variant} · `}</span> : null}
               {[v.year === null ? '' : String(v.year), t(`fuel_${v.fuel}`)].filter(Boolean).join(' · ')}
             </div>
             {v.registration ? (

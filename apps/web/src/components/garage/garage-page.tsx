@@ -19,11 +19,11 @@ import { GHealth } from './g-health';
 import { GLog, GSpends } from './g-ledger';
 import { GGate } from './g-gate';
 import { GNext, GRoad, GShelf } from './g-road';
-import { GSheet } from './g-sheet';
 import { GTop } from './g-top';
 import { GVitals } from './g-vitals';
 import type { Notice } from './g-sheets';
 import { usePrefix } from './garage-ui';
+import { removeVehicleFromGarage } from '@/lib/garage/add-vehicle';
 
 // Sheets and the print view load when first opened (JS budget).
 const OdometerSheet = lazy(() => import('./g-sheets').then((m) => ({ default: m.OdometerSheet })));
@@ -31,16 +31,16 @@ const JobSheet = lazy(() => import('./g-sheets').then((m) => ({ default: m.JobSh
 const PaperSheet = lazy(() => import('./g-sheets').then((m) => ({ default: m.PaperSheet })));
 const AddSheet = lazy(() => import('./g-add').then((m) => ({ default: m.AddSheet })));
 const GaragePrint = lazy(() => import('./garage-print').then((m) => ({ default: m.GaragePrint })));
-const VehiclesDemo = lazy(() => import('../account/vehicles-demo').then((m) => ({ default: m.Vehicles })));
-const VehiclesApi = lazy(() =>
-  import('../account/account-api-sections').then((m) => ({ default: m.VehiclesApi })),
-);
+const VehiclesSheet = lazy(() => import('./g-vehicles').then((m) => ({ default: m.VehiclesSheet })));
+
+/** How long "Undo" stays after a vehicle is removed; the delete is sent only after it (simulation B1b). */
+export const UNDO_MS = 6000;
 
 type Sheet =
   | { k: 'odo' }
   | { k: 'job'; subjects: string[] }
   | { k: 'paper'; kind: PaperDto['kind'] }
-  | { k: 'add' }
+  | { k: 'add'; editId?: string }
   | { k: 'manage' }
   | null;
 
@@ -106,12 +106,19 @@ export function GaragePage() {
   const [now] = useState(() => new Date());
   const canvas = useRef<HTMLCanvasElement>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  // A removal waiting out its Undo time: hidden from the bays, deleted when the time is up or the page closes.
+  const [removing, setRemoving] = useState<GarageVehicleDto | null>(null);
+  const removeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const removingRef = useRef<GarageVehicleDto | null>(null);
 
   useEffect(
     () => () => {
       clearTimeout(toastTimer.current);
+      clearTimeout(removeTimer.current);
+      const pending = removingRef.current;
+      if (pending) void removeVehicleFromGarage(locale, pending.id, pending.version);
     },
-    [],
+    [locale],
   );
 
   const close = () => {
@@ -133,7 +140,40 @@ export function GaragePage() {
   };
 
   const ready = load.state === 'ready' ? load.garage : null;
-  const vehicles = ready?.vehicles ?? [];
+  const vehicles = (ready?.vehicles ?? []).filter((v) => v.id !== removing?.id);
+
+  const say = (text: string) => {
+    setToast(text);
+    clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => {
+      setToast(null);
+    }, 2600);
+  };
+  const commitRemoval = async (v: GarageVehicleDto) => {
+    removingRef.current = null;
+    const ok = await removeVehicleFromGarage(locale, v.id, v.version);
+    setRemoving(null);
+    if (!ok) say(t('g_removeFail', { name: `${v.make} ${v.model}` }));
+    reload();
+  };
+  const startRemoval = (v: GarageVehicleDto) => {
+    const before = removingRef.current;
+    clearTimeout(removeTimer.current);
+    if (before) void commitRemoval(before);
+    removingRef.current = v;
+    setRemoving(v);
+    if (selectedId === v.id) setSelectedId(null);
+    track('click', { id: 'garage_vehicle_removed', path: window.location.pathname });
+    removeTimer.current = setTimeout(() => {
+      void commitRemoval(v);
+    }, UNDO_MS);
+  };
+  const undoRemoval = () => {
+    clearTimeout(removeTimer.current);
+    removingRef.current = null;
+    setRemoving(null);
+    track('click', { id: 'garage_vehicle_remove_undo', path: window.location.pathname });
+  };
   const index = Math.max(
     0,
     vehicles.findIndex((v) => v.id === selectedId),
@@ -260,43 +300,47 @@ export function GaragePage() {
 
   const sheetFor = (v: GarageVehicleDto | undefined): ReactNode => {
     if (!sheet) return null;
-    if (sheet.k === 'add')
+    if (sheet.k === 'add') {
+      const editing = sheet.editId ? vehicles.find((x) => x.id === sheet.editId) : undefined;
       return (
         <AddSheet
           count={vehicles.length}
           max={MAX_BAYS}
+          editing={editing}
           onClose={close}
           onParked={(id, n) => {
             setSelectedId(id);
-            setRolledIn(id);
+            if (!editing) setRolledIn(id);
             setPaintTick((x) => x + 1);
-            track('click', { id: 'garage_add_done', path: window.location.pathname });
+            track('click', {
+              id: editing ? 'garage_edit_done' : 'garage_add_done',
+              path: window.location.pathname,
+            });
             if (DATA_MODE === 'api') reload();
             done(n);
           }}
         />
       );
+    }
     if (sheet.k === 'manage')
       return (
-        <GSheet titleId="g-manage-t" onClose={close}>
-          <h3 id="g-manage-t" className="sr-only">
-            {t('manage')}
-          </h3>
-          <Suspense fallback={<div className="skeleton h-40 rounded-card" aria-hidden="true" />}>
-            {DATA_MODE === 'api' ? <VehiclesApi /> : session ? <VehiclesDemo account={session} /> : null}
-          </Suspense>
-          <button
-            type="button"
-            data-panel-cancel="garage-manage"
-            className="g-btn g-btn-quiet g-press"
-            onClick={() => {
-              close();
-              if (DATA_MODE === 'api') reload();
-            }}
-          >
-            {t('manageClose')}
-          </button>
-        </GSheet>
+        <VehiclesSheet
+          vehicles={vehicles}
+          max={MAX_BAYS}
+          onClose={close}
+          onOpen={(x) => {
+            setSelectedId(x.id);
+            close();
+          }}
+          onAdd={atLimit ? null : openAdd}
+          onEdit={(x) => {
+            setSheet({ k: 'add', editId: x.id });
+          }}
+          onRemove={(x) => {
+            close();
+            startRemoval(x);
+          }}
+        />
       );
     if (!v) return null;
     if (sheet.k === 'odo')
@@ -328,9 +372,18 @@ export function GaragePage() {
           <GaragePrint vehicle={vehicle} />
         </Suspense>
       ) : null}
-      <p role="status" className={toast ? 'g-toast print:hidden' : 'sr-only'}>
-        {toast}
-      </p>
+      {removing ? (
+        <div className="g-toast print:hidden">
+          <span role="status">{t('g_removed', { name: `${removing.make} ${removing.model}` })}</span>
+          <button type="button" className="g-undo g-press" onClick={undoRemoval}>
+            {t('g_undo')}
+          </button>
+        </div>
+      ) : (
+        <p role="status" className={toast ? 'g-toast print:hidden' : 'sr-only'}>
+          {toast}
+        </p>
+      )}
       <canvas ref={canvas} className="g-confetti" aria-hidden="true" hidden />
     </>
   );

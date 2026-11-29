@@ -1,5 +1,7 @@
 import { and, asc, eq, isNull, sql } from 'drizzle-orm';
+import type { PgUpdateSetSource } from 'drizzle-orm/pg-core';
 import { MAX_ACCOUNT_ITEMS, type AddressLabel, type VehicleFuel } from '@mechdost/shared/account';
+import type { BodyStyle } from '@mechdost/shared/garage';
 import type { VehicleType } from '@mechdost/shared/vehicles';
 import { addresses, auditLog, pincodes, vehicles } from '../schema';
 import { ConflictError, mapPgError, NotFoundError, pgCode, ValidationError } from './errors';
@@ -64,6 +66,8 @@ export interface VehicleRecord {
   year: number | null;
   registration: string | null;
   odometerKm: number | null;
+  /** Two-wheelers only: scooter or motorcycle (picks the parts list); null = not said (treated as a motorcycle). */
+  bodyStyle: BodyStyle | null;
   version: number;
 }
 
@@ -76,6 +80,7 @@ export interface VehicleInput {
   year?: number | null | undefined;
   registration?: string | null | undefined;
   odometerKm?: number | null | undefined;
+  bodyStyle?: BodyStyle | null | undefined;
 }
 
 export type VehicleChanges = Partial<VehicleInput>;
@@ -443,6 +448,7 @@ const vehicleColumns = {
   year: vehicles.year,
   registration: vehicles.registration,
   odometerKm: vehicles.odometerKm,
+  bodyStyle: vehicles.bodyStyle,
   version: vehicles.version,
 };
 
@@ -456,6 +462,7 @@ interface VehicleRow {
   year: number | null;
   registration: string | null;
   odometerKm: number | null;
+  bodyStyle: string | null;
   version: number;
 }
 
@@ -463,6 +470,7 @@ const toVehicle = (r: VehicleRow): VehicleRecord => ({
   ...r,
   type: r.type as VehicleType,
   fuel: r.fuel as VehicleFuel,
+  bodyStyle: r.bodyStyle as BodyStyle | null,
 });
 
 export async function listVehicles(db: Tx, userId: string): Promise<VehicleRecord[]> {
@@ -499,6 +507,8 @@ export async function createVehicle(db: Tx, userId: string, input: VehicleInput)
           year: input.year ?? null,
           registration: input.registration ?? null,
           odometerKm: input.odometerKm ?? null,
+          // Scooter or motorcycle only means something for a two-wheeler (simulation B7, 2026-11-29).
+          bodyStyle: input.type === '2W' ? (input.bodyStyle ?? null) : null,
         })
         .returning(vehicleColumns);
       if (!row) throw new Error('vehicle insert returned nothing');
@@ -528,7 +538,7 @@ export async function updateVehicle(
 ): Promise<VehicleRecord> {
   return db
     .transaction(async (tx) => {
-      const set: Partial<typeof vehicles.$inferInsert> = {};
+      const set: PgUpdateSetSource<typeof vehicles> = {};
       for (const k of [
         'type',
         'fuel',
@@ -538,10 +548,15 @@ export async function updateVehicle(
         'year',
         'registration',
         'odometerKm',
+        'bodyStyle',
       ] as const) {
         const v = changes[k];
         if (v !== undefined) Object.assign(set, { [k]: v });
       }
+      // A vehicle that stops being a two-wheeler drops its body style; a body style on another type is ignored.
+      if (changes.type !== undefined && changes.type !== '2W') set.bodyStyle = null;
+      if (changes.bodyStyle !== undefined && changes.type === undefined)
+        set.bodyStyle = sql`case when ${vehicles.type} = '2W' then ${changes.bodyStyle} else null end`;
       const rows = await tx
         .update(vehicles)
         .set(set)

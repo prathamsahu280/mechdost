@@ -196,6 +196,8 @@ export function vehicleFromApi(
     fuel: g.vehicle.fuel,
     registration: g.vehicle.registrationLast4 === null ? '' : `•••• ${g.vehicle.registrationLast4}`,
     colour: g.vehicle.colour,
+    variant: g.vehicle.variant,
+    bodyStyle: g.vehicle.bodyStyle,
     odometerKm: g.vehicle.odometerKm ?? 0,
     odometerUpdatedAt: g.vehicle.odometerAt,
     nextService,

@@ -1159,3 +1159,83 @@ dialog.g-sheet::backdrop {
     max-width: 760px;
   }
 }
+
+/* My vehicles sheet (simulation B2 / I2, 2026-11-29): full-width rows, the name on one line, actions at the end. */
+.g-vlist {
+  display: grid;
+  gap: 10px;
+  margin: 14px 0;
+  padding: 0;
+  list-style: none;
+}
+.g-vrow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--g-edge);
+  background: var(--g-panel2);
+  border-radius: 20px;
+  padding: 8px 10px 8px 8px;
+}
+.g-vrow-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 64px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  border-radius: 14px;
+  text-align: left;
+}
+.g-vrow-art {
+  flex: none;
+  width: 84px;
+  border-radius: 14px;
+  background: #0a101c;
+  padding: 4px 6px 0;
+}
+.g-vrow-name {
+  display: block;
+  font: 800 16px/1.2 var(--font-heading);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.g-vrow-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--g-soft);
+}
+.g-vrow .g-plate {
+  margin-top: 6px;
+  box-shadow: none;
+}
+.g-vrow-acts {
+  display: flex;
+  gap: 6px;
+}
+.g-vrow-ask {
+  grid-column: 1 / -1;
+  border-top: 1px solid var(--g-edge);
+  padding-top: 10px;
+}
+.g-btn-danger {
+  background: transparent;
+  border: 1.5px solid var(--g-bad);
+  color: var(--g-bad);
+}
+.g-undo {
+  margin-left: 10px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1.5px solid currentColor;
+  background: transparent;
+  color: inherit;
+  font-weight: 800;
+}

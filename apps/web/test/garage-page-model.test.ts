@@ -12,6 +12,12 @@ import {
   shopHref,
   spendDelta,
   detailTabs,
+  vehiclePatch,
+  kmText,
+  bodyStyleFor,
+  fuelsFor,
+  yearOk,
+  POPULAR,
   spends,
   inSentence,
   typicalCostRupees,
@@ -286,5 +292,79 @@ describe('detailTabs', () => {
   it('hides the Ask tab (every AI tool and the AI consent) while AI is off (simulation B3)', () => {
     expect(detailTabs(false)).toEqual(['parts', 'papers', 'reminders']);
     expect(detailTabs(true)).toEqual(['parts', 'papers', 'reminders', 'ask']);
+  });
+});
+
+describe('add flow helpers (simulation B7, B9, I10)', () => {
+  it('says scooter or motorcycle for a two-wheeler from its model, nothing for other types', () => {
+    expect(bodyStyleFor('2W', 'Activa 6G')).toBe('scooter');
+    expect(bodyStyleFor('2W', 'Splendor Plus')).toBe('motorcycle');
+    expect(bodyStyleFor('4W', 'Swift')).toBeNull();
+    expect(bodyStyleFor('3W', 'Ape City')).toBeNull();
+  });
+
+  it('offers the fuels that exist for the type (no diesel scooter)', () => {
+    expect(fuelsFor('2W')).toEqual(['petrol', 'electric']);
+    expect(fuelsFor('3W')).toEqual(['petrol', 'diesel', 'cng_lpg', 'electric']);
+    expect(fuelsFor('4W')).toEqual(['petrol', 'diesel', 'cng_lpg', 'hybrid', 'electric']);
+  });
+
+  it('accepts any year from 1990 to next year', () => {
+    const now = new Date('2026-11-28T06:30:00Z');
+    expect(yearOk(2023, now)).toBe(true);
+    expect(yearOk(1990, now)).toBe(true);
+    expect(yearOk(2027, now)).toBe(true);
+    expect(yearOk(2028, now)).toBe(false);
+    expect(yearOk(1989, now)).toBe(false);
+    expect(yearOk(Number.NaN, now)).toBe(false);
+  });
+
+  it('draws the body style the owner chose over the model guess', () => {
+    expect(vehicleKind({ type: '2W', model: 'Custom 110', bodyStyle: 'scooter' })).toBe('scooter');
+    expect(vehicleKind({ type: '2W', model: 'Activa 6G', bodyStyle: 'motorcycle' })).toBe('bike');
+    expect(vehicleKind({ type: '2W', model: 'Activa 6G' })).toBe('scooter');
+  });
+
+  it('lists the big car makes and more models', () => {
+    expect(Object.keys(POPULAR['4W'])).toEqual(expect.arrayContaining(['Toyota', 'Kia', 'Honda', 'Renault']));
+    expect(POPULAR['4W']['Maruti Suzuki']).toEqual(expect.arrayContaining(['Alto K10', 'Dzire', 'Ertiga']));
+  });
+});
+
+describe('vehicle edit patch (simulation I2: one form for add and edit)', () => {
+  const base = {
+    type: '2W' as const,
+    make: 'Honda',
+    model: 'Activa 6G',
+    variant: null,
+    year: 2021,
+    fuel: 'petrol' as const,
+    bodyStyle: 'scooter' as const,
+  };
+  it('sends only what changed, and the plate only when typed', () => {
+    expect(vehiclePatch(base, { ...base, registration: '' })).toEqual({});
+    expect(vehiclePatch(base, { ...base, year: 2019, variant: 'DLX', registration: '' })).toEqual({
+      year: 2019,
+      variant: 'DLX',
+    });
+    expect(vehiclePatch(base, { ...base, registration: 'cg04ab1234' })).toEqual({
+      registration: 'CG04AB1234',
+    });
+  });
+  it('a type change carries the body style rule along', () => {
+    expect(
+      vehiclePatch(base, { ...base, type: '4W', bodyStyle: null, model: 'Dzire', registration: '' }),
+    ).toEqual({
+      type: '4W',
+      model: 'Dzire',
+    });
+  });
+});
+
+describe('kmText', () => {
+  it('groups digits the Indian way (simulation B2: "12450 km")', () => {
+    expect(kmText(12_450, 'en')).toBe('12,450 km');
+    expect(kmText(1_25_000, 'en')).toBe('1,25,000 km');
+    expect(kmText(12_450, 'hi')).toBe('12,450 किमी');
   });
 });

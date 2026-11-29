@@ -23,6 +23,7 @@ import {
   normaliseRegistration,
 } from './account';
 import { PINCODE_RE } from './geo';
+import { BODY_STYLES } from './garage/codes';
 import { cleanLine } from './text';
 import { VEHICLE_TYPES } from './vehicles';
 
@@ -162,6 +163,8 @@ export const VehicleCreateDto = z
     year: Year.nullable().optional(),
     registration: Registration.nullable().optional(),
     odometerKm: Odometer.nullable().optional(),
+    /** Two-wheelers: scooter or motorcycle (picks the My Garage parts list); ignored for other types. */
+    bodyStyle: z.enum(BODY_STYLES).nullable().optional(),
   })
   .strict();
 export type VehicleCreate = z.infer<typeof VehicleCreateDto>;
@@ -177,6 +180,7 @@ export const VehiclePatchDto = z
     year: Year.nullable().optional(),
     registration: Registration.nullable().optional(),
     odometerKm: Odometer.nullable().optional(),
+    bodyStyle: z.enum(BODY_STYLES).nullable().optional(),
   })
   .strict()
   .refine((b) => Object.keys(b).some((k) => k !== 'version'), { message: 'Nothing to update' });
@@ -192,6 +196,8 @@ export const VehicleDto = z.object({
   year: z.number().int().nullable(),
   registration: z.string().nullable(),
   odometerKm: z.number().int().nullable(),
+  /** Missing in an answer from before 2026-11-29 = not said. */
+  bodyStyle: z.enum(BODY_STYLES).nullable().default(null),
   version: z.number().int(),
 });
 export type SavedVehicle = z.infer<typeof VehicleDto>;

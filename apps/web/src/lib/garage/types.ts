@@ -146,6 +146,10 @@ export interface GarageVehicleDto {
   fuel: GarageFuel;
   registration: string;
   colour: string | null;
+  /** The maker's variant ("VXi"), shown in the bay title; absent in the browser demo. */
+  variant?: string | null;
+  /** Two-wheelers: scooter or motorcycle as saved (the drawing follows it); absent = guessed from the model. */
+  bodyStyle?: 'scooter' | 'motorcycle' | null;
   odometerKm: number;
   odometerUpdatedAt: string | null;
   /** The next service by km and/or date; null when there is nothing to base it on. */

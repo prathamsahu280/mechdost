@@ -19,6 +19,7 @@ import {
   createPaper,
   createServiceRequest,
   createVehicle,
+  updateVehicle,
   decideEstimate,
   decideProposal,
   deletePaper,
@@ -649,6 +650,35 @@ describe('service history', () => {
     expect(g.cost12mPaise).toBe(bill.totalPaise + 20_000);
     const list = await listGarage(t(), f.customer, TODAY);
     expect(list.find((x) => x.vehicle.id === v.id)).toBeTruthy();
+  });
+});
+
+describe('scooter or motorcycle (simulation B7, 2026-11-29)', () => {
+  it('a scooter gets the scooter parts (CVT belt), never a drive chain or clutch cable', async () => {
+    const v = await myVehicle(f.customer, { make: 'Honda', model: 'Activa 6G', bodyStyle: 'scooter' });
+    expect(v.bodyStyle).toBe('scooter');
+    const g = await getGarage(t(), f.customer, v.id, TODAY);
+    expect(g.vehicle.segment).toBe('2w_scooter');
+    const codes = g.parts.map((p) => p.code);
+    expect(codes).toContain('cvt_belt');
+    expect(codes).not.toContain('drive_chain');
+    expect(codes).not.toContain('clutch_cable');
+  });
+
+  it('body style is only kept for a two-wheeler and follows an edit', async () => {
+    const car = await myVehicle(f.customer, {
+      type: '4W',
+      make: 'Maruti',
+      model: 'Dzire',
+      bodyStyle: 'scooter',
+    });
+    expect(car.bodyStyle).toBeNull();
+    const bike = await myVehicle(f.customer);
+    expect(bike.bodyStyle).toBeNull();
+    const edited = await updateVehicle(t(), f.customer, bike.id, bike.version, { bodyStyle: 'scooter' });
+    expect(edited.bodyStyle).toBe('scooter');
+    const toCar = await updateVehicle(t(), f.customer, bike.id, edited.version, { type: '4W' });
+    expect(toCar.bodyStyle).toBeNull();
   });
 });
 

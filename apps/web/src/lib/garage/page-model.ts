@@ -1,3 +1,5 @@
+import type { VehicleFuel } from '@mechdost/shared/account';
+import type { BodyStyle } from '@mechdost/shared/garage';
 import { SEGMENT_OF_VEHICLE_TYPE } from '@mechdost/shared/vehicle-segments';
 import type { GarageVehicleDto, PaperDto, PartHealthDto } from './types';
 import { daysUntil, roadAhead, todayIst } from './view';
@@ -12,10 +14,41 @@ export type VehicleKind = 'scooter' | 'bike' | 'car';
 const SCOOTERS =
   /activa|jupiter|access|pleasure|dio|maestro|fascino|ntorq|burgman|destini|aviator|chetak|iqube|vespa|zest|scooty|grazia|ray ?zr|avenis|ola|ather|rizta|871|s1 |gen ?1/i;
 
-/** Which drawing a vehicle gets: 4W and 3W are drawn as a car, a two-wheeler as a scooter or a bike by its model. */
-export function vehicleKind(v: Pick<GarageVehicleDto, 'type' | 'model'>): VehicleKind {
+/**
+ * Which drawing a vehicle gets: 4W and 3W are drawn as a car, a two-wheeler as a scooter or a bike: the body style the
+ * owner chose, else a guess from the model name.
+ */
+export function vehicleKind(
+  v: Pick<GarageVehicleDto, 'type' | 'model'> & { bodyStyle?: BodyStyle | null },
+): VehicleKind {
   if (v.type !== '2W') return 'car';
+  if (v.bodyStyle) return v.bodyStyle === 'scooter' ? 'scooter' : 'bike';
   return SCOOTERS.test(v.model) ? 'scooter' : 'bike';
+}
+
+/** Scooter or motorcycle from the model name, for a two-wheeler only (it picks the parts list: simulation B7). */
+export function bodyStyleFor(type: GarageVehicleDto['type'], model: string): BodyStyle | null {
+  if (type !== '2W') return null;
+  return SCOOTERS.test(model) ? 'scooter' : 'motorcycle';
+}
+
+const FUELS: Record<GarageVehicleDto['type'], readonly VehicleFuel[]> = {
+  '2W': ['petrol', 'electric'],
+  '3W': ['petrol', 'diesel', 'cng_lpg', 'electric'],
+  '4W': ['petrol', 'diesel', 'cng_lpg', 'hybrid', 'electric'],
+};
+
+/** The fuels a type is sold with in India: no diesel or CNG scooter (simulation I10). */
+export function fuelsFor(type: GarageVehicleDto['type']): readonly VehicleFuel[] {
+  return FUELS[type];
+}
+
+/** First model year the add flow takes (same floor as the vehicle API). */
+export const YEAR_MIN = 1990;
+
+/** Any year from 1990 to next year (the add flow offered six fixed years only: simulation B9). */
+export function yearOk(year: number, now: Date = new Date()): boolean {
+  return Number.isInteger(year) && year >= YEAR_MIN && year <= Number(todayIst(now).slice(0, 4)) + 1;
 }
 
 export const MAX_BAYS = 10;
@@ -351,12 +384,13 @@ export function setupItems(v: GarageVehicleDto, now: Date): { key: string; done:
 /** Brand and model names to pick from when parking a vehicle (Latin script on purpose: brands). */
 export const POPULAR: Record<GarageVehicleDto['type'], Record<string, readonly string[]>> = {
   '2W': {
-    Honda: ['Activa 6G', 'Shine 125', 'Unicorn'],
-    Hero: ['Splendor Plus', 'Pleasure+', 'HF Deluxe'],
-    TVS: ['Jupiter', 'Apache RTR 160', 'Ntorq 125'],
+    Honda: ['Activa 6G', 'Shine 125', 'Unicorn', 'Dio'],
+    Hero: ['Splendor Plus', 'Pleasure+', 'HF Deluxe', 'Destini 125'],
+    TVS: ['Jupiter', 'Apache RTR 160', 'Ntorq 125', 'Raider 125'],
     Bajaj: ['Pulsar 150', 'Platina 110', 'Chetak'],
     'Royal Enfield': ['Classic 350', 'Bullet 350', 'Hunter 350'],
     Suzuki: ['Access 125', 'Burgman Street'],
+    Yamaha: ['FZ-S', 'R15', 'Fascino 125'],
   },
   '3W': {
     Bajaj: ['RE Compact', 'Maxima'],
@@ -364,10 +398,14 @@ export const POPULAR: Record<GarageVehicleDto['type'], Record<string, readonly s
     Mahindra: ['Treo', 'Alfa'],
   },
   '4W': {
-    'Maruti Suzuki': ['Swift', 'Wagon R', 'Baleno'],
-    Hyundai: ['i20', 'Creta', 'Grand i10'],
+    'Maruti Suzuki': ['Swift', 'Wagon R', 'Baleno', 'Alto K10', 'Dzire', 'Ertiga'],
+    Hyundai: ['i20', 'Creta', 'Grand i10', 'Venue'],
     Tata: ['Nexon', 'Punch', 'Tiago'],
     Mahindra: ['Bolero', 'Scorpio', 'XUV700'],
+    Toyota: ['Innova Crysta', 'Glanza', 'Fortuner'],
+    Kia: ['Sonet', 'Seltos', 'Carens'],
+    Honda: ['City', 'Amaze', 'Elevate'],
+    Renault: ['Kwid', 'Triber', 'Kiger'],
   },
 };
 
@@ -389,4 +427,46 @@ export type DetailTab = (typeof DETAIL_TABS)[number];
  */
 export function detailTabs(aiEnabled: boolean): DetailTab[] {
   return DETAIL_TABS.filter((id) => aiEnabled || id !== 'ask');
+}
+
+/** A km figure with Indian digit grouping ("12,450 km", "1,25,000 km"); Hindi says किमी. */
+export function kmText(km: number, locale: string): string {
+  return `${km.toLocaleString('en-IN')} ${locale === 'hi' ? 'किमी' : 'km'}`;
+}
+
+/** The fields the add/edit form holds for a vehicle (the plate is typed fresh: the screen only knows its last 4). */
+export interface VehicleFormValues {
+  type: GarageVehicleDto['type'];
+  make: string;
+  model: string;
+  variant: string | null;
+  year: number | null;
+  fuel: VehicleFuel;
+  bodyStyle: BodyStyle | null;
+}
+
+export type VehicleEditPatch = Partial<Omit<VehicleFormValues, 'variant'>> & {
+  variant?: string | null;
+  registration?: string;
+};
+
+/**
+ * What an edit sends: only the fields that changed, the plate only when typed (normalised upper case, no spaces), and
+ * a body style only for a two-wheeler (the server drops it when the type changes away from 2W).
+ */
+export function vehiclePatch(
+  from: VehicleFormValues,
+  to: VehicleFormValues & { registration: string },
+): VehicleEditPatch {
+  const out: VehicleEditPatch = {};
+  if (to.type !== from.type) out.type = to.type;
+  if (to.make !== from.make) out.make = to.make;
+  if (to.model !== from.model) out.model = to.model;
+  if ((to.variant ?? null) !== (from.variant ?? null)) out.variant = to.variant;
+  if (to.year !== from.year) out.year = to.year;
+  if (to.fuel !== from.fuel) out.fuel = to.fuel;
+  if (to.type === '2W' && to.bodyStyle !== from.bodyStyle) out.bodyStyle = to.bodyStyle;
+  const plate = to.registration.replace(/\s+/g, '').toUpperCase();
+  if (plate !== '') out.registration = plate;
+  return out;
 }
