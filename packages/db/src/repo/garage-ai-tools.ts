@@ -2,6 +2,7 @@ import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { cities, estimateItems, estimates, garageParts, serviceRequests, users, workshops } from '../schema';
 import { vehiclePhotoSignals } from '../schema/garage';
 import { NotFoundError } from './errors';
+import { fairPriceRange, type FairPriceRow } from './fair-price';
 import { num, rowsOf } from './sql-rows';
 import type { Tx } from './orders';
 
@@ -19,47 +20,57 @@ export interface TypicalPrice {
   highPaise: number;
 }
 
+/** Window of the comparison: the last 180 days of decided estimates (research how-to 5.2). */
+export const TYPICAL_PRICE_DAYS = 180;
+/** Most lines read per city (newest first); a ceiling on the work, far above what one city produces in 180 days. */
+const TYPICAL_PRICE_MAX_ROWS = 20_000;
+
 /**
- * Typical unit price per service key in one city: p25, median and p75 of APPROVED estimate lines of decided estimates
- * from the last 12 months, only for keys with at least `minSamples` lines (fewer = no range, "not enough data").
+ * Usual unit price per service key in one city, from APPROVED estimate lines of decided estimates in the last 180 days
+ * quoted by workshops that are not suspended. The statistics are `fairPriceRange` (n >= 10 lines from >= 3 workshops,
+ * no workshop over 40 % of the sample, Tukey 3 x IQR outliers dropped on the log scale, p25 to p75): a key without
+ * enough evidence is simply absent ("not enough data"), and `minSamples` (admin) can only raise the floor of 10.
+ *
+ * One compared unit is the service key as quoted: the estimate lines carry no labour/parts kind yet, so labour and
+ * parts cannot be separated here (queued Q-GARAGE-AI-5); a service key whose lines mix both ends up as a wide range.
  */
 export async function typicalPrices(
   db: Tx,
   input: { cityId: string; minSamples: number },
 ): Promise<Map<string, TypicalPrice>> {
-  const rows = rowsOf<{
-    service_key: string;
-    n: number;
-    p25: number;
-    p50: number;
-    p75: number;
-  }>(
+  const rows = rowsOf<{ service_key: string; unit_paise: number; workshop_id: string }>(
     await db.execute(sql`
-    select i.service_key,
-           count(*)::int as n,
-           percentile_cont(0.25) within group (order by i.unit_paise)::int as p25,
-           percentile_cont(0.5) within group (order by i.unit_paise)::int as p50,
-           percentile_cont(0.75) within group (order by i.unit_paise)::int as p75
+    select i.service_key, i.unit_paise, r.workshop_id
       from ${estimateItems} i
       join ${estimates} e on e.id = i.estimate_id
       join ${serviceRequests} r on r.id = e.request_id
+      join ${workshops} w on w.id = r.workshop_id
      where r.city_id = ${input.cityId}
        and i.service_key is not null
        and i.decision = 'approved'
        and e.status = 'decided'
-       and e.decided_at > now() - interval '12 months'
-     group by i.service_key
-    having count(*) >= ${input.minSamples}`),
+       and e.decided_at > now() - make_interval(days => ${TYPICAL_PRICE_DAYS})
+       and w.status <> 'suspended'
+     order by e.decided_at desc
+     limit ${TYPICAL_PRICE_MAX_ROWS}`),
   );
-  const out = new Map<string, TypicalPrice>();
+  const byKey = new Map<string, FairPriceRow[]>();
   for (const r of rows) {
-    out.set(r.service_key, {
-      serviceKey: r.service_key,
-      sample: num(r.n),
-      lowPaise: num(r.p25),
-      medianPaise: num(r.p50),
-      highPaise: num(r.p75),
-    });
+    const list = byKey.get(r.service_key) ?? [];
+    list.push({ unitPaise: num(r.unit_paise), workshopId: r.workshop_id });
+    byKey.set(r.service_key, list);
+  }
+  const out = new Map<string, TypicalPrice>();
+  for (const [serviceKey, lines] of byKey) {
+    const range = fairPriceRange(lines, input.minSamples);
+    if (range)
+      out.set(serviceKey, {
+        serviceKey,
+        sample: range.sample,
+        lowPaise: range.lowPaise,
+        medianPaise: range.medianPaise,
+        highPaise: range.highPaise,
+      });
   }
   return out;
 }

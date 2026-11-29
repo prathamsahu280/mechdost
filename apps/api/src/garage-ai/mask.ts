@@ -67,6 +67,11 @@ export function looksLikeAadhaar(text: string | null | undefined): boolean {
   return !!text && AADHAAR_SHAPE.test(text);
 }
 
+/** Devanagari digits to ASCII; the Indian and Western thousands commas (`1,20,000`, `24,100`) removed. */
+export function normaliseDigits(text: string): string {
+  return text.replace(/[०-९]/g, (d) => String('०१२३४५६७८९'.indexOf(d))).replace(/(?<=\d),(?=\d)/g, '');
+}
+
 /** `YYYY-MM-DD` that is a real calendar date between 1990 and 40 years from `now`; else `null`. */
 export function validIsoDate(value: string | null | undefined, now: Date): string | null {
   if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;

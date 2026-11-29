@@ -47,7 +47,8 @@ export const ANSWER_SYSTEM = [
   'Task: answer ONE question about this vehicle using ONLY the records given.',
   'If the records do not contain the answer, set answerable=false. Do not use general knowledge about cars or bikes to fill gaps.',
   'If the question asks whether something is wrong, serious, safe, dangerous, worn, or what is causing a symptom (a diagnosis), set refusal="diagnosis" and answerable=false. If it is about anything other than this vehicle, set refusal="other".',
-  'When you answer, give at most three short sentences and list the record refs you used in cited_record_ids. An answer without a cited ref is not allowed.',
+  'When you answer, give at most three short sentences. For every record you use, add one entry to citations with its ref (for example "R2") as record_id and a quote copied WORD FOR WORD from that record line (never reworded, never translated). An answer without a citation is not allowed.',
+  'Every number and date in your answer must be written in a cited record. Do NOT do arithmetic and do not convert dates into days or months: if the answer needs a calculation, state only the figures the records give, and the server checks any difference or total itself. If a number is not in the records, set answerable=false.',
   'Write in the requested language. Keep brand names, model names, units and codes in Latin script.',
 ].join('\n');
 

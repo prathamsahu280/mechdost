@@ -68,7 +68,8 @@ export type RawVoiceDto = z.infer<typeof RawVoice>;
 export type EstimateSource =
   | { kind: 'text'; text: string }
   | { kind: 'image'; image: Buffer }
-  | { kind: 'pdf'; pdf: Buffer; pages: number };
+  /** Pages of a PDF that WE rendered (PNG, at most three, 1,568 px): the PDF itself never reaches a model. */
+  | { kind: 'pages'; pages: readonly Buffer[] };
 
 type PartList = readonly { code: string; nameEn: string }[];
 
@@ -86,6 +87,12 @@ export interface GarageAiTools {
   }): Promise<AiResult<RawPhotoDto>>;
   structureVoice(input: { transcript: string; partCodes: PartList }): Promise<AiResult<RawVoiceDto>>;
 }
+
+/**
+ * Most input tokens a quote read may send (research how-to 1.3 step 9): three 1,568 px pages plus the prompt are about
+ * 5,500, so 9,000 only trips when something unexpected is in the payload. Measured by the free `count_tokens` call.
+ */
+export const ESTIMATE_MAX_INPUT_TOKENS = 9_000;
 
 /** Output ceilings per call; the cost estimate reserves them in full. */
 export const GARAGE_AI_TOOL_MAX_TOKENS = { estimate: 1_500, reword: 300, photo: 300, voice: 700 } as const;
@@ -117,14 +124,14 @@ export function createAnthropicGarageTools(opts: {
                 { type: 'text' as const, text: lists },
               ]
             : [
-                {
-                  type: 'document' as const,
+                ...source.pages.map((page) => ({
+                  type: 'image' as const,
                   source: {
                     type: 'base64' as const,
-                    media_type: 'application/pdf' as const,
-                    data: source.pdf.toString('base64'),
+                    media_type: 'image/png' as const,
+                    data: page.toString('base64'),
                   },
-                },
+                })),
                 { type: 'text' as const, text: lists },
               ];
       return call({
@@ -133,6 +140,8 @@ export function createAnthropicGarageTools(opts: {
         maxTokens: GARAGE_AI_TOOL_MAX_TOKENS.estimate,
         content,
         schema: RawEstimate,
+        // Free pre-check with the exact payload: more than this and the paid call is never made.
+        maxInputTokens: ESTIMATE_MAX_INPUT_TOKENS,
       });
     },
     reword: ({ template, language, channel }) =>

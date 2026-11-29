@@ -38,6 +38,7 @@ import {
   usageCostMicroPaise,
 } from './limits';
 import { maskNumbers } from './mask';
+import { PdfReadError, type PdfReader } from './pdf-reader';
 import {
   GARAGE_AI_TOOL_MAX_TOKENS,
   type EstimateSource,
@@ -46,7 +47,13 @@ import {
 } from './provider-tools';
 import { GarageAiProviderError, type AiResult, type AiUsage, type GarageAiTier } from './provider';
 import type { GarageRecords, GarageVehicleFacts } from './records';
-import { SpeechToTextError, STT_MICRO_PAISE_PER_MINUTE, type SpeechToText } from './stt';
+import {
+  keytermsFrom,
+  SpeechToTextError,
+  STT_BRANDS,
+  STT_MICRO_PAISE_PER_MINUTE,
+  type SpeechToText,
+} from './stt';
 import { measureVoice } from './voice-audio';
 import {
   PDF_MAX_BYTES,
@@ -75,6 +82,8 @@ export interface GarageAiToolsDeps {
   records: GarageRecords;
   /** `null` = no speech vendor configured: the voice card answers 503. */
   stt: SpeechToText | null;
+  /** Poppler reader for quote PDFs; `null` = no poppler here: a PDF is refused with "send a photo". */
+  pdfReader?: PdfReader | null;
   defaultCityCode: string;
   now?: () => Date;
 }
@@ -131,6 +140,15 @@ async function run<T>(
     return { ...out, ms };
   } catch (err) {
     if (err instanceof GarageAiProviderError) {
+      if (err.reason === 'too_large') {
+        // The free pre-check measured more than we allow: nothing was billed, so the reservation goes back.
+        await budget?.settle(spent);
+        throw new ApiError(
+          422,
+          'PDF_TOO_LONG',
+          'This quote is too long to read; send a photo of the main page',
+        );
+      }
       // Refund only what was never billed (no connection, a 429 or a 4xx); charge the reported usage when the
       // provider answered but the answer was unusable; keep the whole reservation when it may have run.
       if (err.billing === 'none') await budget?.settle(spent);
@@ -210,17 +228,46 @@ function mapLines(raw: RawEstimateDto, serviceKeys: Set<string>, partCodes: Set<
     .filter((l) => l.description.length >= 2);
 }
 
-const estimateCost = (source: EstimateSource | 'text', chars: number) =>
+/** Reservation for one estimate read: `images` model-sized images (after our downscale) plus `chars` of text. */
+const estimateCost = (images: number, chars: number) =>
   estimateCostMicroPaise({
     tier: 'fast',
     chars,
-    imageTokens: source === 'text' ? 0 : IMAGE_TOKENS_ESTIMATE * (source.kind === 'pdf' ? source.pages : 1),
+    imageTokens: IMAGE_TOKENS_ESTIMATE * images,
     maxOutputTokens: GARAGE_AI_TOOL_MAX_TOKENS.estimate,
   });
 
 /** What the route hands over: a PDF carries no page count, the service counts it. */
 export type QuoteInput =
   { kind: 'text'; text: string } | { kind: 'image'; image: Buffer } | { kind: 'pdf'; pdf: Buffer };
+
+/**
+ * What the model is allowed to see: typed (masked) text, one downscaled photo, or, for a PDF, the text or the (at most
+ * three) page images poppler made. A PDF that cannot be read gives the reservation back and a friendly refusal.
+ */
+async function sourceForModel(
+  deps: GarageAiToolsDeps,
+  source: QuoteInput,
+  maskedText: string,
+  budget: BudgetReservation,
+): Promise<EstimateSource> {
+  if (source.kind === 'text') return { kind: 'text', text: maskedText };
+  if (source.kind === 'image') return source;
+  try {
+    if (!deps.pdfReader) throw new PdfReadError('unavailable');
+    const read = await deps.pdfReader.read(source.pdf);
+    return read.kind === 'text'
+      ? { kind: 'text', text: maskNumbers(read.text) }
+      : { kind: 'pages', pages: read.images.slice(0, PDF_MAX_PAGES) };
+  } catch (err) {
+    await budget.settle(0); // nothing reached a model: give the reservation back
+    if (err instanceof PdfReadError) {
+      log('warn', 'garage_ai_pdf_read_failed', { reason: err.reason });
+      throw new ApiError(422, 'PDF_UNREADABLE', 'We could not read the pages of this PDF');
+    }
+    throw err;
+  }
+}
 
 export async function checkQuote(
   deps: GarageAiToolsDeps,
@@ -238,12 +285,15 @@ export async function checkQuote(
     if (pages === null) throw new ApiError(422, 'PDF_UNREADABLE', 'We could not read the pages of this PDF');
     if (pages > PDF_MAX_PAGES)
       throw new ApiError(422, 'PDF_TOO_LONG', `Send a PDF of at most ${String(PDF_MAX_PAGES)} pages`);
+    // No poppler on this machine: the same friendly refusal as an unreadable file ("send a photo").
+    if (!deps.pdfReader) throw new ApiError(422, 'PDF_UNREADABLE', 'We could not read the pages of this PDF');
   }
   await chargeDailyLimits(deps, 'quote_check', userId);
-  // Reserve the worst case the model could read from a file of this size: the most pages we ever send, whatever the
-  // file claims. The real usage settles it afterwards.
-  const counted: EstimateSource = source.kind === 'pdf' ? { ...source, pages: PDF_MAX_PAGES } : source;
-  const budget = await reserveVehicleBudget(deps, vehicle.id, estimateCost(counted, text.length));
+  // Reserve the true worst case: three model-sized page images for a PDF (whatever the file claims, because the model
+  // only ever sees pages WE rendered), one for a photo, the text for typed text. The real usage settles it afterwards.
+  const images = source.kind === 'text' ? 0 : source.kind === 'image' ? 1 : PDF_MAX_PAGES;
+  const budget = await reserveVehicleBudget(deps, vehicle.id, estimateCost(images, text.length));
+  const sent = await sourceForModel(deps, source, text, budget);
 
   const minSamples = await globalIntSetting(deps.db, 'garage_ai.quote_min_samples');
   const cityId = await cityIdForUser(deps.db, userId, deps.defaultCityCode);
@@ -251,7 +301,6 @@ export async function checkQuote(
     ? await typicalPrices(deps.db, { cityId, minSamples })
     : new Map<string, TypicalPrice>();
   const partList = await catalogueCodes(deps);
-  const sent: EstimateSource = source.kind === 'text' ? { kind: 'text', text } : counted;
   const out = await run(
     'quote_check',
     'fast',
@@ -313,7 +362,7 @@ export async function workshopUpsellCheck(
 
   await chargeDailyLimits(deps, 'upsell_guard', userId);
   const text = request.estimateLines.map((l) => maskNumbers(l.description)).join('\n');
-  const budget = await reserveWorkshopBudget(deps, request.workshopId, estimateCost('text', text.length));
+  const budget = await reserveWorkshopBudget(deps, request.workshopId, estimateCost(0, text.length));
   const partList = await catalogueCodes(deps);
   const out = await run(
     'upsell_guard',
@@ -550,7 +599,9 @@ export async function voiceJobCard(
   let heard: string;
   let sttSeconds = billed;
   try {
-    const result = await stt.transcribe({ audio, mime, seconds: billed });
+    // The workshop's own vocabulary biases the engine (Sarvam keyterms: part names and the usual brands).
+    const keyterms = keytermsFrom([...STT_BRANDS, ...(await catalogueCodes(deps)).map((p) => p.nameEn)]);
+    const result = await stt.transcribe({ audio, mime, seconds: billed, keyterms });
     heard = result.transcript;
     // The vendor's own duration, when it reports one, is what it bills: reconcile with that.
     if (typeof result.durationSeconds === 'number' && result.durationSeconds >= 0)

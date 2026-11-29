@@ -11,6 +11,12 @@
 - **Left:** real-browser screenshots of the admin console (needs the API + a database; demo mode has no admin console);
   state-audit checklist regeneration for the new screens.
 
+## 2026-11-29 — My Garage AI research applied (builder G7, branch `worktree-agent-a987962c5a028a80d`, NOT merged)
+
+- Founder ~17:10: PDF reader "Build it now", photo part check "Keep it built but off", research improvements "Yes, apply them now". All AI stays OFF. Built (spec 18 "research applied", decision of the same date, security doc "poppler-utils", deploy runbook 7.0): poppler PDF reader (pinned `poppler-utils` in `apps/api/Dockerfile`; the model sees only text or 3 page images; limited child process) + free `count_tokens` guard; images capped at 1,568 px and `IMAGE_TOKENS_ESTIMATE` 3,300; fair-price rules (n>=10, >=3 workshops, <=40 % share, Tukey 3 IQR, p25-p75, 180 days); grounded answers with verbatim quotes + number/date checks (arithmetic verified by code); Sarvam `hi-IN` + `codemix` + `keyterms` (verified on the live docs); paper validators (registration + BH + state list, spans, number shapes, Devanagari digits); 100-question eval set + runner `eval:garage-ai` (never CI). No migration, no new UI strings, no shared DTO change (the Raw answer schema is API-internal).
+- For the lead at merge: (1) `docs/research/my-garage-ai-how-to.md` and `my-garage-ai-market-scan.md` exist on `main` only, not on this branch; (2) rebuild the API image (new apt layer; if the pinned poppler version is gone the build fails: bump `POPPLER_UTILS_VERSION`); (3) run `test/garage-ai-pdf-reader.test.ts` once where poppler exists (3 real-poppler cases skip on Windows); (4) `deploy/compose.yml` api `mem_limit` 448m may need 576m before the quote check is switched on; (5) new env `GARAGE_STT_HINDI_HINTS` (default true, `.env.example`).
+- Left / queued: Q-GARAGE-AI-5 (labour vs parts needs an estimate-line kind; paper-vs-vehicle registration check), Q-GARAGE-AI-6 (isolate poppler in its own container); the 50-clip speech bake-off, the 50-estimate PDF bake-off and the 100-paper labelling set (research gates) need real data and keys; the eval set has not been run against a real model.
+
 ## 2026-11-29 — Rider applications need sign-in (G6, branch `worktree-agent-ae8acecd775a8c65e`, NOT merged)
 
 - Founder ~14:20: "Ask them to sign in to apply". Built (spec 24 "Rider applications need sign-in", spec 12, decision marked built): the

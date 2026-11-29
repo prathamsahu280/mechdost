@@ -5,6 +5,7 @@ import type { MemberView } from '@mechdost/shared/ustaad/dto/members';
 import type { AssistantProvider } from './assistant/provider';
 import type { GarageAiProvider } from './garage-ai/provider';
 import type { GarageAiTools } from './garage-ai/provider-tools';
+import type { PdfReader } from './garage-ai/pdf-reader';
 import type { SpeechToText } from './garage-ai/stt';
 import type { GarageRecords } from './garage-ai/records';
 import type { EmailActionLinks } from './auth/email-actions';
@@ -42,6 +43,8 @@ export interface AppDeps {
   garageAiTools?: GarageAiTools | null;
   /** Speech vendor for the voice job card (Sarvam or OpenAI); null/absent = voice off. */
   speechToText?: SpeechToText | null;
+  /** Poppler-based PDF reader for the quote check (pages 1 to 3 as text or images); null/absent = PDFs refused. */
+  pdfReader?: PdfReader | null;
   /** The caller's own vehicles and records for My Garage AI (actor-scoped); null/absent = off. */
   garageRecords?: GarageRecords | null;
   /** Field-encryption keyring (delivery codes); null when not configured (development only). */

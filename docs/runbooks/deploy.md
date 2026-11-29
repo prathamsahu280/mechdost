@@ -309,6 +309,17 @@ When a separate production Supabase project exists, migrations move into the pip
 - **Removing the deploy key:** delete its line (`github-actions-deploy@mechdost`) from `~/.ssh/authorized_keys` on the server, then delete the `DEPLOY_SSH_KEY` secret of the `production` environment.
 - **Server patching:** security updates install automatically (unattended-upgrades). Reboot for kernel updates when convenient: `sudo reboot`. The containers come back by themselves (`restart: unless-stopped`).
 
+### 7.0 PDF reader (poppler), added 2026-11-29
+
+The quote check reads a customer's PDF with poppler, never with a model (spec 18 "research applied", decision 2026-11-29). It stays OFF until `GARAGE_AI_ENABLED` and the admin switch are on, but the package is in the image from now on.
+
+- **Where:** `apps/api/Dockerfile` run stage installs `poppler-utils` (`pdftotext`, `pdftoppm`) and `fonts-dejavu-core` with apt. `util-linux` (`prlimit`) is already in the base image. Non-Latin fonts that a PDF does not embed are not rendered; embedded fonts (almost every Word, browser and Tally export) are.
+- **Pinned:** `ARG POPPLER_UTILS_VERSION` (Debian bookworm security build, `22.12.0-2+deb12u3` at the time of writing). An exact pin fails the build once Debian replaces that build: that is on purpose (the build tells you to look at the patch). **At every image rebuild:** run `docker run --rm node:24.22.3-bookworm-slim sh -c 'apt-get update -qq && apt-cache policy poppler-utils'`, read https://security-tracker.debian.org/tracker/source-package/poppler, and bump the ARG in the same commit as the digest.
+- **Sandbox (all in `pdf-reader.ts`):** no shell, 10 s timeout, `prlimit --as=400000000 --cpu=10 --fsize=20000000`, only PATH in the environment, a private temp directory on the `/tmp` tmpfs removed afterwards, 4 MB output ceiling, one PDF at a time. The API container is non-root, `read_only`, `no-new-privileges`, and has no reason to reach anything but Anthropic, Firebase and the database.
+- **Memory:** the API container limit is 448 MB; the 400 MB address-space cap makes poppler fail its own allocation first. When the quote check is switched on, watch `docker stats` once with a 400 KB scanned PDF; raise `mem_limit` of `api` in `deploy/compose.yml` (suggest 576m) if the API restarts.
+- **Check after a deploy:** `docker compose exec api sh -c 'pdftoppm -v; prlimit --version'` prints both versions.
+- **Without poppler** (a development machine): a PDF is answered `PDF_UNREADABLE` ("send a photo"); photos and typed text work.
+
 ### 7.1 QA Turnstile bypass (TEMPORARY, decision 2026-11-27)
 
 A narrow, time-boxed bypass of the "are you human" check for the QA test accounts only (founder ruling R3, plan

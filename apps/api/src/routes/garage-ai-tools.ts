@@ -29,7 +29,7 @@ import {
   workshopUpsellCheck,
   type GarageAiToolsDeps,
 } from '../garage-ai/tools';
-import { GARAGE_AI_RULES } from '../garage-ai/limits';
+import { GARAGE_AI_RULES, MODEL_IMAGE_EDGE } from '../garage-ai/limits';
 import { authenticate, requirePermission, requireVerified } from '../middleware/auth';
 import { rateLimit } from '../middleware/rate-limit';
 import { processPhoto } from '../photos/image';
@@ -84,6 +84,7 @@ export function garageAiToolsRoutes(deps: AppDeps, sessions: SessionCache) {
       tools: deps.garageAiTools,
       records: deps.garageRecords,
       stt: deps.speechToText ?? null,
+      pdfReader: deps.pdfReader ?? null,
       defaultCityCode: deps.config.defaultCityCode,
     };
   };
@@ -139,7 +140,9 @@ export function garageAiToolsRoutes(deps: AppDeps, sessions: SessionCache) {
     const { file, form } = await uploadedFile(c);
     if (file.size > PHOTO_MAX_BYTES)
       throw new ApiError(413, 'PHOTO_TOO_LARGE', 'The photo is bigger than 8 MB');
-    const processed = await processPhoto(Buffer.from(await file.arrayBuffer()));
+    const processed = await processPhoto(Buffer.from(await file.arrayBuffer()), {
+      largeEdge: MODEL_IMAGE_EDGE,
+    });
     return { image: processed.large, form };
   }
   const familyOf = (form: Record<string, string | File>) => {
@@ -166,7 +169,10 @@ export function garageAiToolsRoutes(deps: AppDeps, sessions: SessionCache) {
         } else {
           if (bytes.length > PHOTO_MAX_BYTES)
             throw new ApiError(413, 'PHOTO_TOO_LARGE', 'The photo is bigger than 8 MB');
-          source = { kind: 'image' as const, image: (await processPhoto(bytes)).large };
+          source = {
+            kind: 'image' as const,
+            image: (await processPhoto(bytes, { largeEdge: MODEL_IMAGE_EDGE })).large,
+          };
         }
       } else {
         const body = await jsonBody(c, GarageAiQuoteTextBody);

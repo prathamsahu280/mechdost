@@ -19,7 +19,7 @@ import {
   summariseVehicle,
 } from '../garage-ai/service';
 import type { GarageAiDeps } from '../garage-ai/service';
-import { GARAGE_AI_RULES } from '../garage-ai/limits';
+import { GARAGE_AI_RULES, MODEL_IMAGE_EDGE } from '../garage-ai/limits';
 import { authenticate } from '../middleware/auth';
 import { rateLimit } from '../middleware/rate-limit';
 import { processPhoto } from '../photos/image';
@@ -118,7 +118,9 @@ export function garageAiRoutes(deps: AppDeps, sessions: SessionCache) {
       if (file.size > PHOTO_MAX_BYTES)
         throw new ApiError(413, 'PHOTO_TOO_LARGE', 'The photo is bigger than 8 MB');
       // The shared upload door: bytes decide the type, metadata (GPS) is dropped, size is bounded. Never stored.
-      const processed = await processPhoto(Buffer.from(await file.arrayBuffer()));
+      const processed = await processPhoto(Buffer.from(await file.arrayBuffer()), {
+        largeEdge: MODEL_IMAGE_EDGE,
+      });
       const suggestion = await readPaper(service, { userId: user(c), vehicle, image: processed.large });
       c.header('Cache-Control', NO_STORE);
       return c.json(GarageAiPaperSuggestion.parse(suggestion), 200);
