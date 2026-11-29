@@ -205,7 +205,8 @@ export function dueParts(g: GarageDto, lang: 'en' | 'hi'): { code: string; name:
   return out.slice(0, 8);
 }
 
-const PLACEHOLDER = /\{\{(\w+)\}\}/g;
+// [[name]], not {{name}}: the web build parses every locale string as ICU, where "{{" is malformed (CI 2026-11-29).
+const PLACEHOLDER = /\[\[(\w+)\]\]/g;
 
 /**
  * A reworded template is accepted only when it keeps exactly the placeholders of the template (each once, no extra),

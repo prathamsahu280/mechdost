@@ -153,23 +153,23 @@ describe('upsell notes (rules over the records, each citing a record)', () => {
 });
 
 describe('message draft guard', () => {
-  const template = 'Hello {{name}}, {{workshop}} here about your {{vehicle}}: {{work}} is due.';
+  const template = 'Hello [[name]], [[workshop]] here about your [[vehicle]]: [[work]] is due.';
   it('accepts a reword that keeps exactly the same placeholders and adds no number, link or price', () => {
     expect(
-      rewordIsSafe(template, 'Hi {{name}}! {{workshop}} checking in on your {{vehicle}}: {{work}} is due.'),
+      rewordIsSafe(template, 'Hi [[name]]! [[workshop]] checking in on your [[vehicle]]: [[work]] is due.'),
     ).toBe(true);
   });
   it('rejects a missing, duplicated or extra placeholder', () => {
-    expect(rewordIsSafe(template, 'Hi {{name}}, {{workshop}} here about your {{vehicle}}.')).toBe(false);
-    expect(rewordIsSafe(template, 'Hi {{name}} {{name}}, {{workshop}} {{vehicle}} {{work}} is due.')).toBe(
+    expect(rewordIsSafe(template, 'Hi [[name]], [[workshop]] here about your [[vehicle]].')).toBe(false);
+    expect(rewordIsSafe(template, 'Hi [[name]] [[name]], [[workshop]] [[vehicle]] [[work]] is due.')).toBe(
       false,
     );
-    expect(rewordIsSafe(template, 'Hi {{name}}, {{workshop}} {{vehicle}} {{work}} {{price}} is due.')).toBe(
+    expect(rewordIsSafe(template, 'Hi [[name]], [[workshop]] [[vehicle]] [[work]] [[price]] is due.')).toBe(
       false,
     );
   });
   it('rejects digits, links, rupee signs and oversized text (the model may not add facts)', () => {
-    const ok = 'Hi {{name}}, {{workshop}} here about your {{vehicle}}: {{work}} is due';
+    const ok = 'Hi [[name]], [[workshop]] here about your [[vehicle]]: [[work]] is due';
     expect(rewordIsSafe(template, `${ok} for 500 rupees`)).toBe(false);
     expect(rewordIsSafe(template, `${ok} see https://x.example`)).toBe(false);
     expect(rewordIsSafe(template, `${ok} ₹`)).toBe(false);

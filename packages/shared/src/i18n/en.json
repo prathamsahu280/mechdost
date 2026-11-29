@@ -11298,9 +11298,9 @@
     "err_outside": "The outline is outside this city."
   },
   "garageAiTools": {
-    "draftEn": "Hello {{name}}, this is {{workshop}} about your {{vehicle}}. Our records show {{work}} is due. Would you like us to take a look? Reply here and we will fix a time.",
-    "draftHi": "नमस्ते {{name}}, {{workshop}} की ओर से आपकी {{vehicle}} के बारे में। रिकॉर्ड के अनुसार {{work}} का समय हो गया है। क्या हम देख लें? यहाँ जवाब दें, हम समय तय कर लेंगे।",
-    "draftHinglish": "Namaste {{name}}, {{workshop}} se aapki {{vehicle}} ke baare mein. Records ke hisaab se {{work}} ka time ho gaya hai. Kya hum dekh lein? Yahan reply karein, hum time fix kar lenge.",
+    "draftEn": "Hello [[name]], this is [[workshop]] about your [[vehicle]]. Our records show [[work]] is due. Would you like us to take a look? Reply here and we will fix a time.",
+    "draftHi": "नमस्ते [[name]], [[workshop]] की ओर से आपकी [[vehicle]] के बारे में। रिकॉर्ड के अनुसार [[work]] का समय हो गया है। क्या हम देख लें? यहाँ जवाब दें, हम समय तय कर लेंगे।",
+    "draftHinglish": "Namaste [[name]], [[workshop]] se aapki [[vehicle]] ke baare mein. Records ke hisaab se [[work]] ka time ho gaya hai. Kya hum dekh lein? Yahan reply karein, hum time fix kar lenge.",
     "panelTitle": "AI help for this vehicle",
     "needConsent": "Turn on AI help for your vehicle records (in the Ask tab) to use these tools.",
     "summaryTitle": "Summary of your records",

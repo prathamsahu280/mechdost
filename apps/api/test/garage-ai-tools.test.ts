@@ -451,7 +451,7 @@ describe('message draft', () => {
   it('fills names and work by code; the model sees only the template with placeholders', async () => {
     const tools = new Fake();
     tools.rewordReply = {
-      text: 'Hi {{name}}! {{workshop}} here: your {{vehicle}} is due for {{work}}. Shall we book a time?',
+      text: 'Hi [[name]]! [[workshop]] here: your [[vehicle]] is due for [[work]]. Shall we book a time?',
     };
     const records = new InMemoryGarageRecords();
     records.addVehicle('o', {
@@ -477,14 +477,14 @@ describe('message draft', () => {
     expect(out.text).toBe(
       'Hi Asha! Raipur Motors here: your Hero Splendor is due for Engine oil. Shall we book a time?',
     );
-    expect(tools.sent[0]).toContain('{{name}}');
+    expect(tools.sent[0]).toContain('[[name]]');
     expect(tools.sent[0]).not.toContain('Asha');
     expect(out.dueParts).toEqual(['engine_oil']);
   });
 
   it('falls back to the plain template when the reword adds a number, a link or drops a placeholder', async () => {
     const tools = new Fake();
-    tools.rewordReply = { text: 'Hi {{name}}, pay 500 rupees now at https://x.example {{work}}' };
+    tools.rewordReply = { text: 'Hi [[name]], pay 500 rupees now at https://x.example [[work]]' };
     const records = new InMemoryGarageRecords();
     records.addVehicle('o', {
       id: 'veh-ws-1',
@@ -778,16 +778,10 @@ describe('quote check PDFs and budget reconciliation', () => {
     );
     expect(countPdfPages(hidden)).toBe(1); // our count is fooled ...
     const hits: number[] = [];
-    const spy = vi.spyOn(limiter, 'hit').mockImplementation(function (
-      this: MemoryRateLimiter,
-      rule,
-      key,
-      weight,
-    ) {
+    const realHit = limiter.hit.bind(limiter);
+    const spy = vi.spyOn(limiter, 'hit').mockImplementation((rule, key, weight) => {
       if (rule.name === 'garage_ai_vehicle_month') hits.push(weight ?? 1);
-      return Object.getPrototypeOf(limiter).hit.call(this, rule, key, weight) as ReturnType<
-        MemoryRateLimiter['hit']
-      >;
+      return realHit(rule, key, weight);
     });
     fake.estimate = { legible: true, lines: [] };
     try {

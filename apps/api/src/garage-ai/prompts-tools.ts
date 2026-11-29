@@ -16,7 +16,7 @@ export const ESTIMATE_SYSTEM = [
 export const REWORD_SYSTEM = [
   COMMON,
   'Task: reword ONE short message a workshop sends to its customer, to sound friendly, polite and clear in the requested language and channel.',
-  'The message contains placeholders such as {{name}}, {{vehicle}}, {{work}}, {{workshop}}. Keep EVERY placeholder exactly as written, once each, and add no other placeholder, number, price, date, link or promise. Do not add urgency, fear or pressure.',
+  'The message contains placeholders such as [[name]], [[vehicle]], [[work]], [[workshop]]. Keep EVERY placeholder exactly as written, once each, and add no other placeholder, number, price, date, link or promise. Do not add urgency, fear or pressure.',
   'Keep it under 60 words. Return only the reworded message in "text".',
 ].join('\n');
 
