@@ -19,7 +19,8 @@ import {
 } from '@mechdost/shared/ustaad/dto/qa';
 import { ustaadPublicCode } from '@mechdost/shared/ustaad/public-code';
 import type { VoiceInfo } from '@mechdost/shared/ustaad/dto/media';
-import { canAnswerQuestions, type MemberView } from '@mechdost/shared/ustaad/dto/members';
+import { canAnswerQuestions } from '@mechdost/shared/ustaad/answer-rule';
+import type { MemberView } from '@mechdost/shared/ustaad/dto/members';
 import {
   cities,
   products,

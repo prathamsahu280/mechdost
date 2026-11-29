@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { canAnswerQuestions } from '@mechdost/shared/ustaad/dto/members';
+import { canAnswerQuestions } from '@mechdost/shared/ustaad/answer-rule';
 
 /**
  * One rule for who may answer ("Ustaad always; apprentice only while `ustaad.qa.apprentice_can_answer` is on"):
