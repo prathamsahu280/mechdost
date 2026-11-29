@@ -31,6 +31,7 @@ import { readDeviceKey, saveDeviceKey } from './device-key';
 import { changeFailForApi, type ChangeFail } from './password-change';
 import type { RealMe } from './real-account';
 import { noteFirebaseUser } from './session-ended';
+import { acquireToken, type ResumeOutcome } from './token-outcome';
 
 /**
  * Real sign-in in the browser (spec 01 "Password sign-in", Q69 firebase mode). **Heavy**: import it only with
@@ -252,7 +253,7 @@ function rememberDeviceKey(resumeKey: string | undefined): void {
   saveDeviceKey(typeof resumeKey === 'string' ? resumeKey : null);
 }
 
-let resuming: Promise<boolean> | null = null;
+let resuming: Promise<ResumeOutcome> | null = null;
 const wait = (ms: number) =>
   new Promise<void>((resolve) => {
     setTimeout(resolve, ms);
@@ -264,21 +265,26 @@ const wait = (ms: number) =>
  * user afterwards. Single-flight in the page and across tabs (Web Locks): a second caller waits for the first and then
  * sees the session it made. The key is dropped when the server refuses it; a network blink keeps it for the next try.
  */
-export function resumeDevice(locale: string): Promise<boolean> {
+export async function resumeDevice(locale: string): Promise<boolean> {
+  return (await resumeDeviceOutcome(locale)) === 'resumed';
+}
+
+/** Like {@link resumeDevice}, but tells a refused key apart from a network blip (only a refusal is a sign-out). */
+export function resumeDeviceOutcome(locale: string): Promise<ResumeOutcome> {
   resuming ??= (async () => {
-    const run = async (): Promise<boolean> => {
+    const run = async (): Promise<ResumeOutcome> => {
       const a = firebaseAuth(locale);
       const signedIn = () => a.currentUser !== null;
       await a.authStateReady();
       // Another tab may have resumed while this one waited for the lock: its session is shared through the saved state.
-      if (signedIn()) return true;
+      if (signedIn()) return 'resumed';
       for (let attempt = 0; attempt < 2; attempt += 1) {
         const key = readDeviceKey();
-        if (!key) return false;
+        if (!key) return 'refused';
         const res = await api('/auth/resume', { method: 'POST', body: JSON.stringify({ key }) }).catch(
           () => null,
         );
-        if (!res) return false; // offline: keep the key, the next call tries again
+        if (!res) return 'offline'; // offline: keep the key, the next call tries again
         const body = (await res.json().catch(() => ({}))) as {
           customToken?: string;
           resumeKey?: string;
@@ -289,23 +295,33 @@ export function resumeDevice(locale: string): Promise<boolean> {
             // The old secret has rotated on the server; keep the new one before anything else can fail.
             rememberDeviceKey(body.resumeKey);
             await signInWithCustomToken(a, body.customToken);
-            return true;
-          } catch {
-            // The key has rotated on the server; a copy of the old one is useless and must not be shown again.
+            return 'resumed';
+          } catch (err) {
+            // A network blip keeps the new key (saved above) for the next try; any other failure means it is spent.
+            if (
+              typeof err === 'object' &&
+              err !== null &&
+              'code' in err &&
+              err.code === 'auth/network-request-failed'
+            )
+              return 'offline';
             saveDeviceKey(null);
-            return false;
+            return 'refused';
           }
         }
         if (res.status === 409) {
           // Another tab holds the rotation: give it a moment, then look for the session it made.
           await wait(1500);
-          if (signedIn()) return true;
+          if (signedIn()) return 'resumed';
           continue;
         }
-        if (res.status === 401 || res.status === 400) saveDeviceKey(null);
-        return false;
+        if (res.status === 401 || res.status === 400) {
+          saveDeviceKey(null);
+          return 'refused';
+        }
+        return 'offline'; // 5xx, 429, a timeout: the server did not say no
       }
-      return false;
+      return 'offline';
     };
     try {
       return await (typeof navigator !== 'undefined' && 'locks' in navigator
@@ -419,16 +435,25 @@ export async function passwordSignIn(input: {
 export type ApiMe = RealMe & { version: number };
 
 /** The signed-in user's ID token for API calls (waits for Firebase to restore the session), or null. */
-export async function currentIdToken(locale: string, forceRefresh = false): Promise<string | null> {
+export function currentIdToken(locale: string, forceRefresh = false): Promise<string | null> {
   const a = firebaseAuth(locale);
-  await a.authStateReady();
-  // A password change ended this browser's Firebase session but this device was chosen to stay signed in: trade its
-  // saved device key for a new session before anything is reported (decision 2026-11-29).
-  if (!a.currentUser && readDeviceKey()) await resumeDevice(locale);
-  // Firebase has finished restoring the browser session: no user while the site says "signed in" means the session
-  // ended elsewhere (bug 2026-11-28), so the site session is cleared instead of showing a sign-in no call can use.
-  noteFirebaseUser(a.currentUser?.uid ?? null);
-  return a.currentUser ? a.currentUser.getIdToken(forceRefresh) : null;
+  // The rules (bug 2026-11-29, `token-outcome.ts`): "no user" is reported, and the site session cleared (bug
+  // 2026-11-28), only once Firebase has restored the session and a saved device key was refused (decision 2026-11-29)
+  // or there is none. A failed token refresh or an unreachable server is a retryable problem, never a sign-out;
+  // callers read `missingToken()` from `./token-outcome` to tell the two apart.
+  return acquireToken(
+    {
+      ready: () => a.authStateReady(),
+      user: () => a.currentUser,
+      hasDeviceKey: () => readDeviceKey() !== null,
+      resume: () => resumeDeviceOutcome(locale),
+      noteNoUser: () => {
+        noteFirebaseUser(null);
+      },
+      wait,
+    },
+    forceRefresh,
+  );
 }
 
 /** The signed-in Firebase user's id (waits for Firebase to restore the session), or null. */

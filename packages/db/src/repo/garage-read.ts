@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, inArray, isNull, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNull, max, sql } from 'drizzle-orm';
 import {
   CORE_PAPER_KINDS,
   COMMERCIAL_PAPER_KINDS,
@@ -40,9 +40,11 @@ import {
   vehicles,
   workshops,
 } from '../schema';
+import { NotFoundError } from './errors';
 import {
+  garageVehicleColumns,
   isSevereSegment,
-  loadCatalogue,
+  loadCataloguesFor,
   ownedVehicle,
   segmentOfVehicle,
   type CatalogueEntry,
@@ -100,10 +102,17 @@ export async function loadLeadDays(tx: Tx, userId: string): Promise<Record<Paper
   return out;
 }
 
-async function loadHistory(tx: Tx, v: GarageVehicleRow, userId: string): Promise<ServiceLogDto[]> {
+/**
+ * The service history rows of one or many vehicles in three queries (workshop jobs, their approved lines, the owner's
+ * own logs), however many vehicles. Bug 2026-11-29: the garage list used to read every vehicle through the full
+ * single-vehicle path, one after another (about a dozen queries each) and timed out at 10 s.
+ */
+async function fetchHistoryRows(tx: Tx, vehicleIds: readonly string[], userId: string) {
+  const cap = HISTORY_CAP * Math.max(1, vehicleIds.length);
   const jobs = await tx
     .select({
       id: serviceRequests.id,
+      vehicleId: serviceRequests.vehicleId,
       code: serviceRequests.code,
       services: serviceRequests.services,
       odometerKm: serviceRequests.odometerKm,
@@ -117,18 +126,18 @@ async function loadHistory(tx: Tx, v: GarageVehicleRow, userId: string): Promise
     .leftJoin(workshops, eq(workshops.id, serviceRequests.workshopId))
     .where(
       and(
-        eq(serviceRequests.vehicleId, v.id),
+        inArray(serviceRequests.vehicleId, [...vehicleIds]),
         eq(serviceRequests.userId, userId),
         inArray(serviceRequests.status, SERVICE_STATUSES),
       ),
     )
     .orderBy(desc(serviceBills.billedAt))
-    .limit(HISTORY_CAP);
+    .limit(cap);
   const estimateIds = jobs.flatMap((j) => (j.estimateId ? [j.estimateId] : []));
-  const items =
+  const [items, logs] = await Promise.all([
     estimateIds.length === 0
-      ? []
-      : await tx
+      ? Promise.resolve([])
+      : tx
           .select({
             estimateId: estimateItems.estimateId,
             description: estimateItems.description,
@@ -137,55 +146,70 @@ async function loadHistory(tx: Tx, v: GarageVehicleRow, userId: string): Promise
           })
           .from(estimateItems)
           .where(and(inArray(estimateItems.estimateId, estimateIds), eq(estimateItems.decision, 'approved')))
-          .orderBy(asc(estimateItems.lineNo));
-  const verified: ServiceLogDto[] = jobs.map((j) => {
-    const menu = Array.isArray(j.services) ? (j.services as { title?: unknown; titleHi?: unknown }[]) : [];
-    const titles = menu.flatMap((m) => (typeof m.title === 'string' ? [m.title] : []));
-    const titlesHi = menu.flatMap((m) => (typeof m.titleHi === 'string' ? [m.titleHi] : []));
-    return {
-      id: `sr:${j.id}`,
-      date: istDateString(j.billedAt),
-      km: j.odometerKm,
-      title: (titles.join(', ') || 'Service').slice(0, 120),
-      titleHi:
-        titlesHi.length === titles.length && titles.length > 0 ? titlesHi.join(', ').slice(0, 120) : null,
-      items: items
-        .filter((i) => i.estimateId === j.estimateId)
-        .map((i) => ({ name: i.description, qty: i.qty })),
-      labourPaise: null,
-      partsPaise: null,
-      totalPaise: j.totalPaise,
-      workshop: j.workshop,
-      source: 'workshop',
-      requestCode: j.code,
-      version: null,
-    };
-  });
-  const logs = await tx
-    .select()
-    .from(vehicleServiceLogs)
-    .where(and(eq(vehicleServiceLogs.vehicleId, v.id), isNull(vehicleServiceLogs.deletedAt)))
-    .orderBy(desc(vehicleServiceLogs.servicedOn))
-    .limit(HISTORY_CAP);
-  const owner: ServiceLogDto[] = logs.map((l) => {
-    const labour = l.labourPaise;
-    const parts = l.partsPaise;
-    return {
-      id: `log:${l.id}`,
-      date: l.servicedOn,
-      km: l.km,
-      title: l.title,
-      titleHi: null,
-      items: Array.isArray(l.items) ? (l.items as { name: string; qty: number | null }[]) : [],
-      labourPaise: labour,
-      partsPaise: parts,
-      totalPaise: labour === null && parts === null ? null : (labour ?? 0) + (parts ?? 0),
-      workshop: l.workshopName,
-      source: 'owner',
-      requestCode: null,
-      version: l.version,
-    };
-  });
+          .orderBy(asc(estimateItems.lineNo)),
+    tx
+      .select()
+      .from(vehicleServiceLogs)
+      .where(
+        and(inArray(vehicleServiceLogs.vehicleId, [...vehicleIds]), isNull(vehicleServiceLogs.deletedAt)),
+      )
+      .orderBy(desc(vehicleServiceLogs.servicedOn))
+      .limit(cap),
+  ]);
+  return { jobs, items, logs };
+}
+type HistoryRows = Awaited<ReturnType<typeof fetchHistoryRows>>;
+
+/** One vehicle's history (newest first, capped) out of the rows of {@link fetchHistoryRows}. */
+function shapeHistory(vehicleId: string, rows: HistoryRows): ServiceLogDto[] {
+  const verified: ServiceLogDto[] = rows.jobs
+    .filter((j) => j.vehicleId === vehicleId)
+    .slice(0, HISTORY_CAP)
+    .map((j) => {
+      const menu = Array.isArray(j.services) ? (j.services as { title?: unknown; titleHi?: unknown }[]) : [];
+      const titles = menu.flatMap((m) => (typeof m.title === 'string' ? [m.title] : []));
+      const titlesHi = menu.flatMap((m) => (typeof m.titleHi === 'string' ? [m.titleHi] : []));
+      return {
+        id: `sr:${j.id}`,
+        date: istDateString(j.billedAt),
+        km: j.odometerKm,
+        title: (titles.join(', ') || 'Service').slice(0, 120),
+        titleHi:
+          titlesHi.length === titles.length && titles.length > 0 ? titlesHi.join(', ').slice(0, 120) : null,
+        items: rows.items
+          .filter((i) => i.estimateId === j.estimateId)
+          .map((i) => ({ name: i.description, qty: i.qty })),
+        labourPaise: null,
+        partsPaise: null,
+        totalPaise: j.totalPaise,
+        workshop: j.workshop,
+        source: 'workshop',
+        requestCode: j.code,
+        version: null,
+      };
+    });
+  const owner: ServiceLogDto[] = rows.logs
+    .filter((l) => l.vehicleId === vehicleId)
+    .slice(0, HISTORY_CAP)
+    .map((l) => {
+      const labour = l.labourPaise;
+      const parts = l.partsPaise;
+      return {
+        id: `log:${l.id}`,
+        date: l.servicedOn,
+        km: l.km,
+        title: l.title,
+        titleHi: null,
+        items: Array.isArray(l.items) ? (l.items as { name: string; qty: number | null }[]) : [],
+        labourPaise: labour,
+        partsPaise: parts,
+        totalPaise: labour === null && parts === null ? null : (labour ?? 0) + (parts ?? 0),
+        workshop: l.workshopName,
+        source: 'owner',
+        requestCode: null,
+        version: l.version,
+      };
+    });
   return [...verified, ...owner]
     .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))
     .slice(0, HISTORY_CAP);
@@ -204,10 +228,14 @@ interface PartCheckRow {
   workshopName: string | null;
 }
 
-/** The newest check of each part (index `vehicle_part_checks_latest_idx`). */
-export async function latestChecks(tx: Tx, vehicleId: string): Promise<Map<string, PartCheckRow>> {
+/** The newest check of each part of each vehicle in one query (index `vehicle_part_checks_latest_idx`). */
+async function latestChecksMany(
+  tx: Tx,
+  vehicleIds: readonly string[],
+): Promise<Map<string, Map<string, PartCheckRow>>> {
   const rows = await tx
-    .selectDistinctOn([vehiclePartChecks.partCode], {
+    .selectDistinctOn([vehiclePartChecks.vehicleId, vehiclePartChecks.partCode], {
+      vehicleId: vehiclePartChecks.vehicleId,
       id: vehiclePartChecks.id,
       partCode: vehiclePartChecks.partCode,
       source: vehiclePartChecks.source,
@@ -223,17 +251,29 @@ export async function latestChecks(tx: Tx, vehicleId: string): Promise<Map<strin
     .leftJoin(workshops, eq(workshops.id, vehiclePartChecks.workshopId))
     .where(
       and(
-        eq(vehiclePartChecks.vehicleId, vehicleId),
+        inArray(vehiclePartChecks.vehicleId, [...vehicleIds]),
         // A check staff voided (admin My Garage, 2026-11-29) never counts or shows.
         sql`not exists (select 1 from vehicle_part_check_reviews r where r.part_check_id = ${vehiclePartChecks.id})`,
       ),
     )
     .orderBy(
+      vehiclePartChecks.vehicleId,
       vehiclePartChecks.partCode,
       desc(vehiclePartChecks.checkedOn),
       desc(vehiclePartChecks.createdAt),
     );
-  return new Map(rows.map((r) => [r.partCode, r]));
+  const out = new Map<string, Map<string, PartCheckRow>>();
+  for (const r of rows) {
+    const byPart = out.get(r.vehicleId) ?? new Map<string, PartCheckRow>();
+    byPart.set(r.partCode, r);
+    out.set(r.vehicleId, byPart);
+  }
+  return out;
+}
+
+/** The newest check of each part of one vehicle. */
+export async function latestChecks(tx: Tx, vehicleId: string): Promise<Map<string, PartCheckRow>> {
+  return (await latestChecksMany(tx, [vehicleId])).get(vehicleId) ?? new Map<string, PartCheckRow>();
 }
 
 const pointOf = (c: PartCheckRow): PartCheckPoint => ({
@@ -292,37 +332,82 @@ function partDto(
   };
 }
 
-async function buildGarage(tx: Tx, v: GarageVehicleRow, userId: string, today: string): Promise<GarageDto> {
-  const segment = segmentOfVehicle(v);
-  const severe = isSevereSegment(segment);
-  const [catalogue, checks, paperRows, leads, history, readings, states, [lastOdo]] = await Promise.all([
-    loadCatalogue(tx, segment, v),
-    latestChecks(tx, v.id),
+/** Everything the garage page of one vehicle is built from (see {@link loadGarageInputs}). */
+interface GarageInputs {
+  catalogue: CatalogueEntry[];
+  checks: Map<string, PartCheckRow>;
+  paperRows: (typeof vehiclePapers.$inferSelect)[];
+  history: ServiceLogDto[];
+  readings: { km: number; readOn: string }[];
+  states: (typeof garageReminderState.$inferSelect)[];
+  lastOdometerAt: Date | null;
+}
+
+/**
+ * The inputs of one or many vehicles of one person in a fixed number of queries (about a dozen, run together), however
+ * many vehicles. The page of one vehicle and the list of all of them share it, so they cannot drift apart.
+ */
+async function loadGarageInputs(
+  tx: Tx,
+  vs: readonly GarageVehicleRow[],
+  userId: string,
+  today: string,
+): Promise<{ leads: Record<PaperKind, readonly number[]>; byVehicle: Map<string, GarageInputs> }> {
+  const ids = vs.map((v) => v.id);
+  const [catalogues, checks, paperRows, leads, historyRows, readings, states, lastOdo] = await Promise.all([
+    loadCataloguesFor(tx, vs),
+    latestChecksMany(tx, ids),
     tx
       .select()
       .from(vehiclePapers)
-      .where(and(eq(vehiclePapers.vehicleId, v.id), isNull(vehiclePapers.deletedAt))),
+      .where(and(inArray(vehiclePapers.vehicleId, ids), isNull(vehiclePapers.deletedAt))),
     loadLeadDays(tx, userId),
-    loadHistory(tx, v, userId),
+    fetchHistoryRows(tx, ids, userId),
     tx
-      .select({ km: vehicleOdometerLog.km, readOn: vehicleOdometerLog.readOn })
+      .select({
+        vehicleId: vehicleOdometerLog.vehicleId,
+        km: vehicleOdometerLog.km,
+        readOn: vehicleOdometerLog.readOn,
+      })
       .from(vehicleOdometerLog)
       .where(
-        and(eq(vehicleOdometerLog.vehicleId, v.id), gte(vehicleOdometerLog.readOn, addDays(today, -365))),
+        and(inArray(vehicleOdometerLog.vehicleId, ids), gte(vehicleOdometerLog.readOn, addDays(today, -365))),
       )
       .orderBy(asc(vehicleOdometerLog.readOn)),
     tx
       .select()
       .from(garageReminderState)
-      .where(and(eq(garageReminderState.vehicleId, v.id), eq(garageReminderState.userId, userId))),
+      .where(and(inArray(garageReminderState.vehicleId, ids), eq(garageReminderState.userId, userId))),
     tx
-      .select({ at: vehicleOdometerLog.createdAt })
+      .select({ vehicleId: vehicleOdometerLog.vehicleId, at: max(vehicleOdometerLog.createdAt) })
       .from(vehicleOdometerLog)
-      .where(eq(vehicleOdometerLog.vehicleId, v.id))
-      .orderBy(desc(vehicleOdometerLog.createdAt))
-      .limit(1),
+      .where(inArray(vehicleOdometerLog.vehicleId, ids))
+      .groupBy(vehicleOdometerLog.vehicleId),
   ]);
-  const lastOdometerAt = lastOdo?.at ?? null;
+  const byVehicle = new Map<string, GarageInputs>();
+  for (const v of vs) {
+    byVehicle.set(v.id, {
+      catalogue: catalogues.get(v.id) ?? [],
+      checks: checks.get(v.id) ?? new Map<string, PartCheckRow>(),
+      paperRows: paperRows.filter((p) => p.vehicleId === v.id),
+      history: shapeHistory(v.id, historyRows),
+      readings: readings.filter((r) => r.vehicleId === v.id),
+      states: states.filter((r) => r.vehicleId === v.id),
+      lastOdometerAt: lastOdo.find((r) => r.vehicleId === v.id)?.at ?? null,
+    });
+  }
+  return { leads, byVehicle };
+}
+
+function assembleGarage(
+  v: GarageVehicleRow,
+  inputs: GarageInputs,
+  leads: Record<PaperKind, readonly number[]>,
+  today: string,
+): GarageDto {
+  const segment = segmentOfVehicle(v);
+  const severe = isSevereSegment(segment);
+  const { catalogue, checks, paperRows, history, readings, states, lastOdometerAt } = inputs;
 
   // Parts
   const parts = catalogue.map((e) => partDto(e, checks.get(e.spec.code), v.odometerKm, today, severe));
@@ -440,6 +525,21 @@ async function buildGarage(tx: Tx, v: GarageVehicleRow, userId: string, today: s
   };
 }
 
+/** The garages of some of one person's vehicles (all read together), in the order given. */
+async function loadGarages(
+  tx: Tx,
+  vs: readonly GarageVehicleRow[],
+  userId: string,
+  today: string,
+): Promise<GarageDto[]> {
+  if (vs.length === 0) return [];
+  const { leads, byVehicle } = await loadGarageInputs(tx, vs, userId, today);
+  return vs.flatMap((v) => {
+    const inputs = byVehicle.get(v.id);
+    return inputs ? [assembleGarage(v, inputs, leads, today)] : [];
+  });
+}
+
 /** One vehicle's garage page (404 for a vehicle that is not the signed-in user's). */
 export async function getGarage(
   db: Tx,
@@ -448,27 +548,30 @@ export async function getGarage(
   today: string,
 ): Promise<GarageDto> {
   const v = await ownedVehicle(db, userId, vehicleId);
-  return buildGarage(db, v, userId, today);
+  const [garage] = await loadGarages(db, [v], userId, today);
+  if (!garage) throw new NotFoundError();
+  return garage;
 }
 
-/** All the user's vehicles, each with its score and the most urgent open reminder. */
+/**
+ * All the user's vehicles, each with its score and the most urgent open reminder. Reads every vehicle's records
+ * together (a fixed number of queries), not one vehicle after another (bug 2026-11-29: 504 at 10 s).
+ */
 export async function listGarage(db: Tx, userId: string, today: string): Promise<GarageSummaryDto[]> {
   const rows = await db
-    .select({ id: vehicles.id })
+    .select(garageVehicleColumns)
     .from(vehicles)
     .where(and(eq(vehicles.userId, userId), isNull(vehicles.deletedAt)))
     .orderBy(desc(vehicles.isPrimary), asc(vehicles.createdAt));
-  const out: GarageSummaryDto[] = [];
-  for (const { id } of rows) {
-    const g = await getGarage(db, userId, id, today);
+  const garages = await loadGarages(db, rows, userId, today);
+  return garages.map((g) => {
     const open = g.reminders.filter((r) => r.doneAt === null && r.snoozedUntil === null);
     const next = open.find((r) => r.status === 'overdue') ?? open[0] ?? null;
-    out.push({
+    return {
       vehicle: g.vehicle,
       scoreTotal: g.score.total,
       nextReminder: next,
       reminderCount: open.length,
-    });
-  }
-  return out;
+    };
+  });
 }

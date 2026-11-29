@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 import {
   applyPartOverride,
   garageSegment,
@@ -144,7 +144,11 @@ async function catalogueRows(tx: Tx, segment: GarageSegment): Promise<CatalogueE
     .from(garageParts)
     .where(and(eq(garageParts.segment, segment), eq(garageParts.active, true)))
     .orderBy(asc(garageParts.sort), asc(garageParts.code));
-  return rows.map((r) => ({
+  return rows.map(toEntry);
+}
+
+function toEntry(r: typeof garageParts.$inferSelect): CatalogueEntry {
+  return {
     spec: {
       code: r.code,
       kmInterval: r.kmInterval,
@@ -160,5 +164,66 @@ async function catalogueRows(tx: Tx, segment: GarageSegment): Promise<CatalogueE
     nameHi: r.nameHi,
     confidence: r.confidence as PartConfidence,
     sort: r.sort,
-  }));
+  };
+}
+
+/**
+ * The catalogues of many vehicles in two queries (the active parts of the segments in use, the active overrides of the
+ * makes and models in use), however many vehicles. Same result as {@link loadCatalogue} per vehicle.
+ */
+export async function loadCataloguesFor(
+  tx: Tx,
+  vs: readonly GarageVehicleRow[],
+): Promise<Map<string, CatalogueEntry[]>> {
+  const out = new Map<string, CatalogueEntry[]>();
+  if (vs.length === 0) return out;
+  const segments = [...new Set(vs.map((v) => segmentOfVehicle(v)))];
+  const [rows, overrides] = await Promise.all([
+    tx
+      .select()
+      .from(garageParts)
+      .where(and(inArray(garageParts.segment, segments), eq(garageParts.active, true)))
+      .orderBy(asc(garageParts.sort), asc(garageParts.code)),
+    tx
+      .select({
+        code: garagePartOverrides.code,
+        makeKey: garagePartOverrides.makeKey,
+        modelKey: garagePartOverrides.modelKey,
+        yearFrom: garagePartOverrides.yearFrom,
+        yearTo: garagePartOverrides.yearTo,
+        kmInterval: garagePartOverrides.kmInterval,
+        monthInterval: garagePartOverrides.monthInterval,
+        confidence: garagePartOverrides.confidence,
+      })
+      .from(garagePartOverrides)
+      .where(
+        and(
+          inArray(garagePartOverrides.makeKey, [...new Set(vs.map((v) => overrideKey(v.make)))]),
+          inArray(garagePartOverrides.modelKey, [...new Set(vs.map((v) => overrideKey(v.model)))]),
+          eq(garagePartOverrides.active, true),
+        ),
+      ),
+  ]);
+  for (const v of vs) {
+    const segment = segmentOfVehicle(v);
+    const makeKey = overrideKey(v.make);
+    const modelKey = overrideKey(v.model);
+    const picked = pickPartOverrides(
+      overrides
+        .filter((o) => o.makeKey === makeKey && o.modelKey === modelKey)
+        .map((o) => ({ ...o, confidence: o.confidence as PartConfidence })),
+      v,
+    );
+    out.set(
+      v.id,
+      rows
+        .filter((r) => r.segment === segment)
+        .map((r) => {
+          const entry = toEntry(r);
+          const o = picked.get(entry.spec.code);
+          return o ? { ...entry, spec: applyPartOverride(entry.spec, o), confidence: o.confidence } : entry;
+        }),
+    );
+  }
+  return out;
 }

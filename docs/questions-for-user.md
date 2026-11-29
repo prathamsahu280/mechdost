@@ -746,3 +746,7 @@ storefront keeps its 180 KB budget. Recommended: (c) now; (a) only if field data
 - **Q-GAR-PAINT (Decision, P2) Vehicle paint colour.** Default used: kept in this browser only (the vehicle API has no colour field). Add a `colour` field to the vehicle create/patch API so it follows the owner across devices?
 - **Q-GAR-SHELF (Decision, P2) "Fits your vehicle" shelf.** The catalogue has no per-model fit data, so the shelf links to oil, battery and tyres narrowed by vehicle type. Real per-model fit (and example prices like the demo) needs fit data in the catalogue.
 - **Q-GAR-MILE (Info) Milestones tab.** The demo's log had a Milestones tab; the API has no milestone records, so the tabs are All / MechDost jobs / Logged by you. Milestone confetti still fires when the odometer crosses a 5,000 km (10,000 km for cars) mark.
+
+## Sign-in hiccups and the garage list (builder G3, 2026-11-29)
+
+- **Q-STMT-1 (Decision, P2) Statement timeout on the API database pool.** The API stops a request at 10 s but the query behind it keeps running on the database. A `statement_timeout` of about 8 s on every API connection would stop that, but the Supabase transaction pooler may reject it as a startup parameter, and I cannot test against the real pooler. Default used meanwhile: none (the 10 s request timeout stays; the garage list is now about a dozen queries). To decide: try `SET statement_timeout` per transaction on a staging connection, or pass it through the pooler username options.

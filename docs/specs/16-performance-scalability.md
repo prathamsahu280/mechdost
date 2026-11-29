@@ -230,3 +230,8 @@ product pages 179.0 (castrol and tyre), `/cart` 178.6, `/workshops` 176.1, compa
 under 180. Before (lead's figures for main at 05228a49): `/shop` ~178.6, product ~178.4. So `/shop` +0.7 and product
 +0.6 KB (the lazy wrapper, the restore effect and a chunk-split stub). **Headroom now 0.7 KB on `/shop` and 1.0 KB on
 product pages.** Guard: `apps/web/test/personalisation.test.ts`.
+
+## Garage list reads in a fixed number of queries (2026-11-29)
+
+- `GET /v1/me/garage` took four 504s (10 s) for a customer with several vehicles: `listGarage` ran the whole single-vehicle read once per vehicle in sequence (73 queries for six vehicles). It now loads catalogue, overrides, latest checks, papers, lead days, history (jobs, lines, owner logs), readings, reminder state and last reading for all vehicles together (`loadGarageInputs` in `packages/db/src/repo/garage-read.ts`, `loadCataloguesFor` in `garage-common.ts`): 12 queries however many vehicles, every one on an existing index (`vehicle_part_checks_latest_idx`, `vehicle_papers_vehicle_kind_uq`, `vehicle_service_logs_vehicle_idx`, `vehicle_odometer_log_vehicle_idx`, `service_requests(vehicle_id)`, `garage_reminder_state` PK). The single-vehicle page uses the same loader. Test: `packages/db/test/garage-list.test.ts` (answer equals the per-vehicle read; query count bound).
+- Still open for the web: the page also asks `/me/garage/vehicles/:id` for every vehicle right after the list (`lib/garage/api.ts`); with the list cheap that is N parallel full reads and could load only the selected vehicle.

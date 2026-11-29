@@ -1,3 +1,4 @@
+import { missingToken } from './auth/token-outcome';
 import {
   PHOTO_ERROR_CODES,
   PHOTO_MAX_BYTES,
@@ -52,7 +53,7 @@ export async function uploadPhoto(
   if (file.size > PHOTO_MAX_BYTES) return { ok: false, code: 'PHOTO_TOO_LARGE' };
   const { currentIdToken } = await import('./auth/firebase-client');
   const token = await currentIdToken(locale);
-  if (!token) return { ok: false, code: 'AUTH_REQUIRED' };
+  if (!token) return { ok: false, code: missingToken().code };
   const form = new FormData();
   form.set('stage', stage);
   form.set('file', file);

@@ -353,3 +353,8 @@ Founder, 2026-11-29: "my garage looks nothing like the html u gave", "my garage 
 - **AI mount:** `components/garage-ai/slot.tsx` exports `GarageAiSlot({ vehicleId, locale })` (stub: "Coming soon"); the consent switch stays on the page above it.
 - **States:** hydrating = skeleton; signed out = the only place that says "Sign in"; a failed load = "We could not load your garage" with Try again (never "sign in again").
 - **Events (spec 12):** see "My Garage v4 events".
+
+## "Sign in again" only when it is true (2026-11-29, founder bug report)
+
+- A signed-in person was shown "Sign in again" for hiccups. Rules now (`apps/web/src/lib/auth/token-outcome.ts`, decision 2026-11-29): the API helpers (`orders-api` `authed`, `admin-api`, quote, photos, shop tools, support thread, delivery, the pay flows) get a token through `currentIdToken`; when it is empty they read `missingToken()`: `AUTH_REQUIRED` only when Firebase finished restoring, found no user and no device key was left to try (or it was refused); `NETWORK` for a failed token refresh (retried once after 400 ms), an unreachable resume (offline, 5xx, 429) or a flaky connection. `auth/user-token-expired` and `user-disabled` are real sign-outs. A 401 `TOKEN_EXPIRED` refreshes the token and repeats the call once; a GET answered 0/502/503/504 is repeated once; POST/PUT/PATCH/DELETE never. `useSignedOut` no longer treats a token that could not be fetched for a network reason as signed out. The site session is cleared (spec above, bug 2026-11-28) only on a confirmed missing user or a refused resume, never on a resume that could not connect.
+- Tests: `apps/web/test/token-outcome.test.ts`, `authed-resilience.test.ts`, `session-ended-resume.test.ts`.

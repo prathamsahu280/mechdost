@@ -1,3 +1,4 @@
+import { missingToken } from './auth/token-outcome';
 import {
   SUPPORT_ATTACH_BYTES,
   SUPPORT_ATTACH_MAX,
@@ -40,7 +41,7 @@ async function postForm<T>(
   if (!API) return { ok: false, code: 'UNAVAILABLE' };
   const { currentIdToken } = await import('./auth/firebase-client');
   const token = await currentIdToken(locale);
-  if (!token) return { ok: false, code: 'AUTH_REQUIRED' };
+  if (!token) return { ok: false, code: missingToken().code };
   let res: Response;
   try {
     res = await fetch(`${API}/v1${path}`, {

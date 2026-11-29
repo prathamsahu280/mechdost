@@ -3,6 +3,8 @@
  * in the Authorization header; every answer is checked against the caller's Zod schema before use (hard rule 4).
  * Errors come back as the API's error code (`STALE_PRICE`, `MRP_EXCEEDED` …) for the screen to translate.
  */
+import { isTransientFailure, missingToken, needsFreshToken } from './auth/token-outcome';
+
 const API = (process.env.NEXT_PUBLIC_API_URL ?? '').replace(/\/$/, '');
 
 /** A Zod schema from `@mechdost/shared` (structural, so the web app does not depend on Zod itself). */
@@ -29,21 +31,44 @@ function errorCode(body: unknown): string | null {
     : null;
 }
 
+interface AdminInit {
+  method?: 'GET' | 'PATCH' | 'PUT' | 'POST' | 'DELETE';
+  body?: unknown;
+  /** Extra request headers, e.g. `Idempotency-Key` for a staff change that must apply once. */
+  headers?: Record<string, string>;
+}
+
+/**
+ * One signed-in admin call. An expired token is refreshed and the call repeated once; a read that hit an offline blink
+ * or a gateway timeout is repeated once (bug 2026-11-29: people were told to sign in again for what was a hiccup).
+ */
 export async function adminApi<T>(
   locale: string,
   path: string,
   schema: ResponseSchema<T>,
-  init: {
-    method?: 'GET' | 'PATCH' | 'PUT' | 'POST' | 'DELETE';
-    body?: unknown;
-    /** Extra request headers, e.g. `Idempotency-Key` for a staff change that must apply once. */
-    headers?: Record<string, string>;
-  } = {},
+  init: AdminInit = {},
+): Promise<AdminResult<T>> {
+  const first = await adminApiOnce(locale, path, schema, init, false);
+  if (first.ok) return first;
+  if (needsFreshToken(first.status, first.code)) return adminApiOnce(locale, path, schema, init, true);
+  if (isTransientFailure(init.method ?? 'GET', first.status)) {
+    await new Promise<void>((resolve) => setTimeout(resolve, 600));
+    return adminApiOnce(locale, path, schema, init, false);
+  }
+  return first;
+}
+
+async function adminApiOnce<T>(
+  locale: string,
+  path: string,
+  schema: ResponseSchema<T>,
+  init: AdminInit,
+  refresh: boolean,
 ): Promise<AdminResult<T>> {
   if (!API) return { ok: false, status: 0, code: 'UNAVAILABLE' };
   const { currentIdToken } = await import('./auth/firebase-client');
-  const token = await currentIdToken(locale);
-  if (!token) return { ok: false, status: 401, code: 'AUTH_REQUIRED' };
+  const token = await currentIdToken(locale, refresh);
+  if (!token) return { ok: false, ...missingToken() };
   let res: Response;
   try {
     res = await fetch(`${API}/v1${path}`, {

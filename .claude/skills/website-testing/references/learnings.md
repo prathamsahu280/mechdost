@@ -498,3 +498,5 @@ T-VP1 · 2026-11-28 · media player · unplayed waveform bars on the hairline to
 - T-RETIRE1 · 2026-11-29 · source-guard tests · a `not.toContain('id="x"')` guard also matches `data-testid="x"`; name test ids differently from the removed element id.
 
 - WT-G1 · 2026-11-29 · full-screen routes · a page that hides the site chrome needs (a) a server-rendered marker + html:has() rule so nothing shifts, (b) isPortalPath-style hiding for the floating UI (tab bar, assistant, compare tray, cart), (c) a state-audit row on the new path and (d) the language switch reused from the site (a full load is what the no-reload guard allows) · active
+
+- T-AUTH2 · 2026-11-29 · "sign in again while signed in" bug class · any helper that maps a missing token / 5xx / timeout to the auth message; test the token rules with injected Firebase deps (`token-outcome.test.ts`: confirmed-out vs offline resume vs failed refresh vs expired refresh token), the call wrappers with a mocked fetch (`authed-resilience.test.ts`: 504 retried once, POST never, TOKEN_EXPIRED refreshed once); and for list endpoints a query-count bound (`packages/db/test/garage-list.test.ts`).

@@ -54,10 +54,11 @@ export function noteApiAnswer(status: number, code: string | null): void {
     .then(async (c) => {
       // The dead Firebase user is removed first, so the resume signs in a fresh one.
       await c.signOutReal();
-      return c.resumeDevice(document.documentElement.lang);
+      return c.resumeDeviceOutcome(document.documentElement.lang);
     })
-    .then((resumed) => {
-      if (!resumed) finish();
+    .then((outcome) => {
+      // Only a refusal ends the sign-in; a resume that could not reach the server leaves the session for a retry.
+      if (outcome === 'refused') finish();
     })
     .catch(finish);
 }

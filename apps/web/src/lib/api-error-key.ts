@@ -30,6 +30,8 @@ const BY_CODE: Record<string, CommonErrorKey> = {
   STALE_SETTING: 'api_common_err_stale',
   NOT_FOUND: 'api_common_err_not_found',
   HTTP_404: 'api_common_err_not_found',
+  // The token was refreshed and the call repeated already; what is left is a hiccup, never "sign in again".
+  TOKEN_EXPIRED: 'api_common_err_network',
   NETWORK: 'api_common_err_network',
   UNAVAILABLE: 'api_common_err_network',
 };

@@ -1,3 +1,4 @@
+import { isTransientFailure, missingToken, needsFreshToken } from './auth/token-outcome';
 import {
   CancelledDto,
   CheckoutQuoteDto,
@@ -92,11 +93,20 @@ export async function authed<T>(
   } = {},
 ): Promise<ApiResult<T>> {
   const first = await token(locale);
-  if (!first) return { ok: false, status: 401, code: 'AUTH_REQUIRED' };
+  if (!first) return { ok: false, ...missingToken() };
   const res = await call(path, schema, { ...init, bearer: first });
-  if (res.ok || res.code !== 'VERIFICATION_REQUIRED') return res;
-  const fresh = await token(locale, true);
-  return fresh ? call(path, schema, { ...init, bearer: fresh }) : res;
+  if (res.ok) return res;
+  // An expired token or changed verification facts: a fresh token is the fix, never a sign-in (bug 2026-11-29).
+  if (needsFreshToken(res.status, res.code)) {
+    const fresh = await token(locale, true);
+    return fresh ? call(path, schema, { ...init, bearer: fresh }) : res;
+  }
+  // A read that hit an offline blink or a gateway timeout is tried once more before the person sees an error.
+  if (isTransientFailure(init.method ?? 'GET', res.status)) {
+    await new Promise<void>((resolve) => setTimeout(resolve, 600));
+    return call(path, schema, { ...init, bearer: first });
+  }
+  return res;
 }
 
 export interface QuoteLine {
