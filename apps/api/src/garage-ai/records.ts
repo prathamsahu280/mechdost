@@ -1,5 +1,6 @@
 import type { z } from 'zod';
 import type { GarageAiRecordKind } from '@mechdost/shared/garage-ai';
+import type { GarageDto } from '@mechdost/shared/garage';
 
 /**
  * What My Garage AI is allowed to know about a vehicle. The API wires this to the actor-scoped garage repository
@@ -31,6 +32,8 @@ export interface GarageRecords {
   vehicleFor(userId: string, vehicleId: string): Promise<GarageVehicleFacts | null>;
   /** The vehicle's records (newest first is fine); empty for a foreign vehicle. */
   recordsFor(userId: string, vehicleId: string): Promise<GarageRecord[]>;
+  /** The whole garage of one vehicle (parts, history, reminders), actor-scoped; the rules of the upsell guard and the message draft read it. */
+  snapshotFor?(userId: string, vehicleId: string): Promise<GarageDto | null>;
   /** Has the user given the separate "AI on my vehicle records" consent? Omit until the consent exists (then allowed). */
   hasAiConsent?(userId: string): Promise<boolean>;
 }
@@ -40,10 +43,20 @@ export class InMemoryGarageRecords implements GarageRecords {
   private readonly vehicles = new Map<string, { owner: string; facts: GarageVehicleFacts }>();
   private readonly records = new Map<string, GarageRecord[]>();
   private readonly consent = new Map<string, boolean>();
+  private readonly snapshots = new Map<string, GarageDto>();
 
   addVehicle(owner: string, facts: GarageVehicleFacts, records: GarageRecord[] = []) {
     this.vehicles.set(facts.id, { owner, facts });
     this.records.set(facts.id, records);
+  }
+
+  setSnapshot(vehicleId: string, garage: GarageDto) {
+    this.snapshots.set(vehicleId, garage);
+  }
+
+  snapshotFor(userId: string, vehicleId: string) {
+    const v = this.vehicles.get(vehicleId);
+    return Promise.resolve(v?.owner === userId ? (this.snapshots.get(vehicleId) ?? null) : null);
   }
 
   setConsent(userId: string, given: boolean) {

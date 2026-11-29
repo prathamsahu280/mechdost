@@ -24,6 +24,7 @@ import { adminUsageRoutes } from './routes/admin-usage';
 import { adminGarageRoutes } from './routes/admin-garage';
 import { assistantRoutes } from './routes/assistant';
 import { garageAiRoutes } from './routes/garage-ai';
+import { garageAiToolsRoutes } from './routes/garage-ai-tools';
 import { authRoutes } from './routes/auth';
 import { authEmailRoutes } from './routes/auth-emails';
 import { catalogueRoutes } from './routes/catalogue';
@@ -152,6 +153,7 @@ export function createApp(deps: AppDeps) {
   v1.route('/', noticeRoutes(deps, sessions));
   v1.route('/', assistantRoutes(deps));
   v1.route('/', garageAiRoutes(deps, sessions));
+  v1.route('/', garageAiToolsRoutes(deps, sessions));
   v1.route('/', catalogueRoutes(deps));
   v1.route('/', searchRoutes(deps));
   v1.route('/', contentRoutes(deps));

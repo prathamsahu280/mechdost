@@ -77,6 +77,12 @@ describe('locale messages', () => {
       'portal.cat_add_unit_m',
       'adminUsage.limit_unit_gb', // units stay Latin (hard rule 10)
       'garage.ch_whatsapp', // the brand name WhatsApp
+      'garageAiTools.draftEn', // message templates in the customer's chosen language: this one is English on purpose
+      'garageAiTools.draftHinglish', // Hinglish template (Latin script is how it is written)
+      'garageAiTools.chWhatsapp', // the brand name WhatsApp
+      'garageAiTools.chSms', // SMS: a channel code
+      'garageAiTools.langEn', // a language names itself, like language.other
+      'garageAiTools.langHinglish',
       'garage.kmAt', // "{km} km": a unit only (My Garage history, 2026-11-29)
     ]);
     for (const [key, value] of hiLeaves) {

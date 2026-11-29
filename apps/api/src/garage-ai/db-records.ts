@@ -94,6 +94,7 @@ export function createGarageRecords(db: Tx): GarageRecords {
       return { id: v.id, type: v.type, fuel: v.fuel, make: v.make, model: v.model, year: v.year };
     },
     hasAiConsent: (userId) => hasGarageAiConsent(db, userId),
+    snapshotFor: (userId, vehicleId) => read(userId, vehicleId),
     async recordsFor(userId, vehicleId) {
       const g = await read(userId, vehicleId);
       return g ? recordsOf(g) : [];

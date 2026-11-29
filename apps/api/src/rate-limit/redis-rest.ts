@@ -15,6 +15,9 @@ export interface RedisLike {
  * concurrent requests failed with "MULTI calls can not be nested" and every fail-closed sign-in limit answered 503).
  * Plain Lua with no shebang flags runs on any Redis 7+, Valkey and Upstash. Returns [count now, previous window].
  */
+export const CREDIT_SCRIPT =
+  "local c=redis.call('DECRBY',KEYS[1],ARGV[1]) if c<0 then redis.call('SET',KEYS[1],0,'PX',ARGV[2]) end return c";
+
 export const HIT_SCRIPT =
   "local c=redis.call('INCRBY',KEYS[1],ARGV[1]) redis.call('PEXPIRE',KEYS[1],ARGV[2]) " +
   "local p=redis.call('GET',KEYS[2]) return {c, tonumber(p) or 0}";
@@ -74,6 +77,24 @@ export class RedisRestRateLimiter implements RateLimiter {
       remaining: Math.max(0, Math.floor(rule.limit - used)),
       resetAt,
     };
+  }
+
+  /** Give back an unused reservation on the current window's counter (floored at zero). Failure keeps the reservation. */
+  async credit(rule: RateRule, key: string, weight: number): Promise<void> {
+    const windowMs = rule.windowSeconds * 1000;
+    const index = Math.floor(this.now() / windowMs);
+    try {
+      await this.redis.eval(
+        CREDIT_SCRIPT,
+        [`rl:${rule.name}:${key}:${String(index)}`],
+        [Math.max(0, Math.floor(weight)), windowMs * 2],
+      );
+    } catch (err) {
+      this.warn('rate_limit_store_failed', {
+        rule: rule.name,
+        error: err instanceof Error ? err.message : 'unknown',
+      });
+    }
   }
 
   async reset(rule: RateRule, key: string): Promise<void> {

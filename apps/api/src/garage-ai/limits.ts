@@ -45,18 +45,32 @@ export const GARAGE_AI_RULES = {
   askBurst: { name: 'garage_ai_ask_min', limit: 3, windowSeconds: 60 },
   paperBurst: { name: 'garage_ai_paper_min', limit: 5, windowSeconds: 60 },
   summaryBurst: { name: 'garage_ai_summary_min', limit: 20, windowSeconds: 60 },
+  quoteBurst: { name: 'garage_ai_quote_min', limit: 3, windowSeconds: 60 },
+  photoBurst: { name: 'garage_ai_photo_min', limit: 5, windowSeconds: 60 },
+  toolBurst: { name: 'garage_ai_tool_min', limit: 10, windowSeconds: 60 },
+  voiceBurst: { name: 'garage_ai_voice_min', limit: 6, windowSeconds: 60 },
 } as const satisfies Record<string, RateRule>;
 
 const FEATURE_SWITCH = {
   paper_read: 'garage_ai.paper_read_enabled',
   summary: 'garage_ai.summary_enabled',
   ask: 'garage_ai.ask_enabled',
+  quote_check: 'garage_ai.quote_check_enabled',
+  upsell_guard: 'garage_ai.upsell_guard_enabled',
+  message_draft: 'garage_ai.message_draft_enabled',
+  photo_check: 'garage_ai.photo_check_enabled',
+  voice_card: 'garage_ai.voice_card_enabled',
 } as const satisfies Record<GarageAiFeature, SettingKey>;
 
 const USER_DAY_SETTING = {
   paper_read: 'garage_ai.paper_reads_per_user_day',
   ask: 'garage_ai.asks_per_user_day',
   summary: 'garage_ai.summaries_per_user_day',
+  quote_check: 'garage_ai.quote_checks_per_user_day',
+  upsell_guard: 'garage_ai.upsell_checks_per_user_day',
+  message_draft: 'garage_ai.message_drafts_per_user_day',
+  photo_check: 'garage_ai.photo_checks_per_user_day',
+  voice_card: 'garage_ai.voice_cards_per_user_day',
 } as const satisfies Record<GarageAiFeature, SettingKey>;
 
 export async function featureSwitchedOn(db: Tx, feature: GarageAiFeature): Promise<boolean> {
@@ -107,6 +121,29 @@ export async function chargeDailyLimits(
 }
 
 /**
+ * A reservation against a monthly cap. `settle(actual)` reconciles it with what the call really cost (security
+ * review 2026-11-29): the unused part is credited back, and a call that cost more than reserved is charged the
+ * difference (it is already spent, so it never fails the answer; the next call sees the true total).
+ */
+export interface BudgetReservation {
+  settle(actualMicroPaise: number): Promise<void>;
+}
+
+function reservation(limiter: RateLimiter, rule: RateRule, key: string, reserved: number): BudgetReservation {
+  return {
+    async settle(actual) {
+      const spent = Math.max(0, Math.round(actual));
+      try {
+        if (spent < reserved) await limiter.credit?.(rule, key, reserved - spent);
+        else if (spent > reserved) await limiter.hit({ ...rule, failClosed: false }, key, spent - reserved);
+      } catch {
+        // The reservation stands: a store hiccup must not fail an answer that was already paid for.
+      }
+    },
+  };
+}
+
+/**
  * Reserve the estimated cost of one call against the vehicle's monthly cap before the model is called. Refused with
  * `GARAGE_AI_BUDGET_REACHED` once the cap is used up (the rest of My Garage keeps working).
  */
@@ -114,16 +151,40 @@ export async function reserveVehicleBudget(
   deps: { db: Tx; rateLimiter: RateLimiter; now?: () => Date },
   vehicleId: string,
   costMicroPaise: number,
-): Promise<void> {
+): Promise<BudgetReservation> {
   const capPaise = await globalIntSetting(deps.db, 'garage_ai.vehicle_month_cap_paise');
   const month = istMonth((deps.now ?? (() => new Date()))());
-  const result = await hit(
-    deps.rateLimiter,
-    { name: 'garage_ai_vehicle_month', limit: capPaise * MICRO, windowSeconds: 35 * DAY },
-    `${vehicleId}:${month}`,
-    costMicroPaise,
-  );
+  const rule: RateRule = {
+    name: 'garage_ai_vehicle_month',
+    limit: capPaise * MICRO,
+    windowSeconds: 35 * DAY,
+  };
+  const result = await hit(deps.rateLimiter, rule, `${vehicleId}:${month}`, costMicroPaise);
   if (capPaise === 0 || !result.allowed) {
     throw new ApiError(429, 'GARAGE_AI_BUDGET_REACHED', 'AI help is resting for this vehicle this month');
   }
+  return reservation(deps.rateLimiter, rule, `${vehicleId}:${month}`, costMicroPaise);
+}
+
+/**
+ * Workshop features (message draft, upsell guard, photo check, voice card) are paid by the platform per workshop per
+ * month, not per vehicle (research section 6): same fixed-window counter, keyed by workshop and IST month.
+ */
+export async function reserveWorkshopBudget(
+  deps: { db: Tx; rateLimiter: RateLimiter; now?: () => Date },
+  workshopId: string,
+  costMicroPaise: number,
+): Promise<BudgetReservation> {
+  const capPaise = await globalIntSetting(deps.db, 'garage_ai.workshop_month_cap_paise');
+  const month = istMonth((deps.now ?? (() => new Date()))());
+  const rule: RateRule = {
+    name: 'garage_ai_workshop_month',
+    limit: capPaise * MICRO,
+    windowSeconds: 35 * DAY,
+  };
+  const result = await hit(deps.rateLimiter, rule, `${workshopId}:${month}`, costMicroPaise);
+  if (capPaise === 0 || !result.allowed) {
+    throw new ApiError(429, 'GARAGE_AI_BUDGET_REACHED', 'AI help is resting for this workshop this month');
+  }
+  return reservation(deps.rateLimiter, rule, `${workshopId}:${month}`, costMicroPaise);
 }

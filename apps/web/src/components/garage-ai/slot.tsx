@@ -1,20 +1,25 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { PhotoCheck, QuoteCheck } from './customer-tools';
+import { PaperRead, SummaryAndAsk } from './records-tools';
 
 /**
- * The mount point of the My Garage AI features (builder G2 replaces this file; the page only imports
- * `GarageAiSlot`). The stub shows the same "Coming soon" card the Ask area had, so nothing changes until the AI
- * components arrive. The page keeps the consent switch above it, so the slot does not have to.
+ * The mount point for the My Garage page (builder G1 mounts `<GarageAiSlot vehicleId locale />`; nothing else in
+ * this folder is imported by the garage page). Self-contained: its own API calls, styles and strings (`garageAi` and
+ * `garageAiTools`). Every helper is a suggestion: nothing here saves to the garage, and every tool the admin has not
+ * switched on answers "switched off" in words (the page does not need to know which are on).
  */
-export function GarageAiSlot({ vehicleId }: { vehicleId: string; locale: string }) {
-  const t = useTranslations('garage');
+export function GarageAiSlot({ vehicleId, locale }: { vehicleId: string; locale: 'en' | 'hi' }) {
+  const t = useTranslations('garageAiTools');
   return (
-    <div data-garage-ai-slot={vehicleId}>
-      <p className="mt-2 inline-flex min-h-7 items-center rounded-full bg-pill px-3 text-xs font-bold text-ink">
-        {t('comingSoon')}
-      </p>
-      <p className="mt-3 text-sm text-muted">{t('askBody')}</p>
+    <div className="space-y-5" data-garage-ai-slot>
+      <h2 className="font-heading text-xl font-extrabold text-ink">{t('panelTitle')}</h2>
+      <p className="text-sm text-muted">{t('needConsent')}</p>
+      <SummaryAndAsk vehicleId={vehicleId} locale={locale} />
+      <PaperRead vehicleId={vehicleId} locale={locale} />
+      <QuoteCheck vehicleId={vehicleId} locale={locale} />
+      <PhotoCheck vehicleId={vehicleId} locale={locale} />
     </div>
   );
 }
