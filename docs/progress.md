@@ -1,5 +1,9 @@
 # Progress ledger — read this first after any context compaction
 
+## 2026-11-29 night — Rider lapse test script (founder: "set up the rider test meanwhile")
+
+`packages/db/scripts/rider-lapse-test.ts` (`status | on | off`, run with tsx from packages/db): `on` turns Raipur `delivery.agents_enabled` on with a 2-minute offer timeout, sets Sharma Auto Parts to agent delivery and puts test rider 06 online, saving what it changed to `rider-lapse-test.state.json` (git-ignored); `off` restores exactly that. Not run yet: `on` only when the founder is ready to pay the ₹1 test order (Racer4 20W40 900 ml), then check the offer lapses to "Needs an agent" after 2 minutes, run `off` and refund.
+
 ## 2026-11-29 night — My Garage fix batch (simulation bugs B1–B12 + improvements)
 
 Built and tested (decision entry of the same night): all 13 simulation bugs and I2, I3, I4, I5, I9 (variant), I10 (fuels, makes), I7 (dark bay only), I6 (sticky left column was already in place). Also the demo audit's 14 ACC-MYGARAGE label-content-name-mismatch rows (spend bars).
