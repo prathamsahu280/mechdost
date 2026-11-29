@@ -25,6 +25,8 @@ export default async function AccountLayout({ children }: { children: ReactNode 
           'support',
           'bell',
           'homeService',
+          // Addresses → "Use my location" offers the nearest PINs to pick from (simulation B11, 2026-11-29).
+          'finder',
           // Account -> Privacy (consents, data download, deletion request; design 2026-11-15).
           'privacy',
           // Account -> Profile -> "Where you're signed in" (device list, 2026-11-28).

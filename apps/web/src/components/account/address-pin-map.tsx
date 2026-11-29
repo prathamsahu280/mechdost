@@ -32,9 +32,12 @@ function currentTheme(): 'light' | 'dark' {
 export function AddressPinMap({
   value,
   onChange,
+  onLocated,
 }: {
   value: PinPoint | null;
   onChange: (next: PinPoint | null) => void;
+  /** Called after "Use my location" found the person (the form then looks up the PIN: simulation B11). */
+  onLocated?: (at: PinPoint) => void;
 }) {
   const t = useTranslations('homeService');
   const locale = useLocale();
@@ -140,7 +143,9 @@ export function AddressPinMap({
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         setLocating(false);
-        onChange({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        const at = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        onChange(at);
+        onLocated?.(at);
         map.current?.easeTo({ center: [pos.coords.longitude, pos.coords.latitude], zoom: 16, duration: 500 });
       },
       () => {

@@ -2,7 +2,18 @@
 
 import { Pencil, Trash2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode, type SyntheticEvent } from 'react';
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type SyntheticEvent,
+} from 'react';
+import { lookupPincode, PincodeChoices, type PinChoice } from '@/components/workshops/pincode-choices';
+import { pinFromLookup } from '@/lib/geo/pin-fill';
 import {
   ADDRESS_LABELS,
   MAX_ACCOUNT_ITEMS,
@@ -309,6 +320,17 @@ function AddressForm({
       : null,
   );
   const idOf = (k: string) => `addr-${initial?.id ?? 'new'}-${k}`;
+  const locale = useLocale();
+  const pinInput = useRef<HTMLInputElement>(null);
+  const [pinChoices, setPinChoices] = useState<PinChoice[]>([]);
+  // "Use my location" fills an empty PIN field with the exact PIN, or offers the nearest ones (simulation B11).
+  async function onLocated(at: { lat: number; lng: number }) {
+    const input = pinInput.current;
+    if (!input) return;
+    const { fill, choices } = pinFromLookup(input.value, await lookupPincode(at, locale));
+    if (fill) input.value = fill;
+    setPinChoices(choices);
+  }
 
   async function onSubmit(e: SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -379,8 +401,17 @@ function AddressForm({
             inputMode="numeric"
             autoComplete="postal-code"
             maxLength={6}
+            ref={pinInput}
             defaultValue={initial?.pincode}
             className={field}
+          />
+          <PincodeChoices
+            choices={pinChoices}
+            selected=""
+            onPick={(pincode) => {
+              if (pinInput.current) pinInput.current.value = pincode;
+              setPinChoices([]);
+            }}
           />
         </div>
         <div>
@@ -454,7 +485,13 @@ function AddressForm({
           />
         </div>
         <Suspense fallback={<div className="skeleton h-72 rounded-card tab:col-span-2" aria-hidden="true" />}>
-          <AddressPinMap value={pin} onChange={setPin} />
+          <AddressPinMap
+            value={pin}
+            onChange={setPin}
+            onLocated={(at) => {
+              void onLocated(at);
+            }}
+          />
         </Suspense>
       </div>
       {shown ? (
