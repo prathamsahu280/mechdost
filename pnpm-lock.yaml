@@ -183,7 +183,7 @@ importers:
         version: link:../shared
       drizzle-orm:
         specifier: ^0.45.4
-        version: 0.45.4(@electric-sql/pglite@0.5.12)(@opentelemetry/api@1.10.0)(@upstash/redis@1.40.0)(postgres@3.4.9)
+        version: 0.45.4(@electric-sql/pglite@0.6.0)(@opentelemetry/api@1.10.0)(@upstash/redis@1.40.0)(postgres@3.4.9)
       postgres:
         specifier: ^3.4.9
         version: 3.4.9
@@ -192,11 +192,11 @@ importers:
         version: 14.0.3
     devDependencies:
       '@electric-sql/pglite':
-        specifier: 0.5.12
-        version: 0.5.12
+        specifier: 0.6.0
+        version: 0.6.0
       '@electric-sql/pglite-postgis':
-        specifier: 0.2.12
-        version: 0.2.12(@electric-sql/pglite@0.5.12)
+        specifier: 0.3.0
+        version: 0.3.0(@electric-sql/pglite@0.6.0)
       '@types/node':
         specifier: ^22.19.0
         version: 22.20.5
@@ -273,13 +273,13 @@ packages:
   '@drizzle-team/brocli@0.10.2':
     resolution: {integrity: sha512-z33Il7l5dKjUgGULTqBsQBQwckHh5AbIuxhdsIxDDiZAzBOrZO6q9ogcWC65kU382AfynTfgNumVcNIjuIua6w==}
 
-  '@electric-sql/pglite-postgis@0.2.12':
-    resolution: {integrity: sha512-GwWrShK74s3VPSIQrACS+WHCGhFLxbUdHyGpV3Twmwo+15pAMnr21aTFG3ASrOvj+Qg24PdQHFIMzHcLYTPs0A==}
+  '@electric-sql/pglite-postgis@0.3.0':
+    resolution: {integrity: sha512-oYimDQudOBFikKclyVa+ZY5jUNlVaDyy3lB08OI2e16d/VcpEGcAyUrL3REIFRk6Pua86g4ySKsK/+qtVLW8CA==}
     peerDependencies:
-      '@electric-sql/pglite': 0.5.12
+      '@electric-sql/pglite': 0.6.0
 
-  '@electric-sql/pglite@0.5.12':
-    resolution: {integrity: sha512-IiAxv1ld1V9QP0AWsflliDqrGRo+20O+yXOr2fjk6YzBHsCvTPclwQhCB1uZ7eHtPrxUrSllNzWgqy/Ot76PEw==}
+  '@electric-sql/pglite@0.6.0':
+    resolution: {integrity: sha512-g3tAPFjRLEdN1g5FvawTl4ETo9LtmVwBRUJYnH6Erl6mhlKFRGB2mYhPABffIuXMYxki64mX0Al8U4UFUhuYDQ==}
 
   '@eloqnt/config@0.1.1':
     resolution: {integrity: sha512-YRDigSaiJEzKDfzTth5kG+L/PKfB3mo8h7yNzpXExPfvQmcD05WoZT57PdhJE0jI+Vva6eb0OCU8hnHHgdME3g==}
@@ -3536,11 +3536,11 @@ snapshots:
 
   '@drizzle-team/brocli@0.10.2': {}
 
-  '@electric-sql/pglite-postgis@0.2.12(@electric-sql/pglite@0.5.12)':
+  '@electric-sql/pglite-postgis@0.3.0(@electric-sql/pglite@0.6.0)':
     dependencies:
-      '@electric-sql/pglite': 0.5.12
+      '@electric-sql/pglite': 0.6.0
 
-  '@electric-sql/pglite@0.5.12': {}
+  '@electric-sql/pglite@0.6.0': {}
 
   '@eloqnt/config@0.1.1': {}
 
@@ -5011,9 +5011,9 @@ snapshots:
       esbuild: 0.25.12
       tsx: 4.23.15
 
-  drizzle-orm@0.45.4(@electric-sql/pglite@0.5.12)(@opentelemetry/api@1.10.0)(@upstash/redis@1.40.0)(postgres@3.4.9):
+  drizzle-orm@0.45.4(@electric-sql/pglite@0.6.0)(@opentelemetry/api@1.10.0)(@upstash/redis@1.40.0)(postgres@3.4.9):
     optionalDependencies:
-      '@electric-sql/pglite': 0.5.12
+      '@electric-sql/pglite': 0.6.0
       '@opentelemetry/api': 1.10.0
       '@upstash/redis': 1.40.0
       postgres: 3.4.9
