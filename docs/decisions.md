@@ -3570,11 +3570,10 @@ Rating stars as one CSS-masked element cut the HTML by 79 KB raw but only 2–5 
 - **Kaam ka float corrected**: the tool strip floated "+1 Izzat to <author>", but a post's Kaam ka never touches Izzat or levels (spec 23 § 21i-U2; only "helpful" votes on Ask answers earn `helpful_received`). It now says "+1 kaam ka for <author>". **Founder question:** should a post's Kaam ka earn the author Izzat? Default: no (as specified; avoids reaction farming).
 - **Home tiles**: the count is a badge on the tile icon so the row stays one line (founder bug); the desktop rail and its job list are one shrinkable column (a long job title widened the page 450–580 px).
 
-<<<<<<< Updated upstream
 ## 2026-11-30 — Promote the Mechanic Network on the home page (founder)
 
 Founder: "for the mechanic logins u need to promote mechanic network a lot bit more in the home page and stuff and also even for the users that are signed out like u can promote it a bit like verify as a mechanic and sign up for mechanic network and connect with several other mechanics … properly research for the wording". Built: a `mechanics` home section (signed-out join pitch, member card with Izzat, nothing for customers), stronger `/mechanics` copy, researched wording (docs/research/mechanic-network-promo-copy.md: respect/verification, help when stuck, connect; no earnings promises). The pitch/member split uses a pre-paint `html[data-signed-in]` mark from the existing sign-in hint cookie so the page stays static and nothing shifts. Every root-layout pre-paint script is now in the CSP hash list (the consent script had been missing; harmless today because the live policy still allows inline scripts, but it would have been blocked under a nonce policy).
-=======
+
 ## 2026-11-30 — Shop crawl path: Load more is a link, ?pages=N its own page, sub-categories in the sitemap (user)
 
 User: "pull the new changes and see what we can do" after Search Console showed 60 indexed and 2,117 "Discovered –
@@ -3589,4 +3588,3 @@ first 24 products; the rest were reachable only by the "Load more" button (Googl
   every product sits on a short list Google can reach (largest sub-category ~160 products = 7 pages, under the 10-page cap).
 - Known gap, not changed here: top-level `home-power` (141 products) is not one of the web's nine category keys, so
   `/shop?category=home-power` shows the whole shop; its products are reachable through the sitemap and the shop list.
->>>>>>> Stashed changes
