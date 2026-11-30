@@ -7883,7 +7883,7 @@
       "toolLike": "पसंद, {count, plural, other {# लोग}}",
       "toolUseful": "काम का, {count, plural, other {# मैकेनिक}}",
       "toolReplies": "जवाब, {count, plural, other {# जवाब}}",
-      "izzatTo": "+1 इज़्ज़त {name} को",
+      "usefulFloat": "{name} को +1 काम का",
       "photoCount": "{n} / {total}",
       "zoomIn": "ज़ूम बढ़ाएँ",
       "zoomOut": "ज़ूम घटाएँ",

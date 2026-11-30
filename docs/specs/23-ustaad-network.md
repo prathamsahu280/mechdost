@@ -2681,8 +2681,8 @@ ul li button` row order) are unrun. No row of the Mechanic Network is left witho
 
 - **Tool strip** (every post card): Like · Kaam ka · Replies · Save · Share in one grid row, icon + count on one line,
   44 px+ targets; names "Like, 12 likes" / "Kaam ka, 3 mechanics" / "Replies, 2 replies" / "Save" / WhatsApp share.
-  After a tap only: like pops with a burst (not on unlike), Kaam ka turns the spanner and floats "+1 Izzat to
-  <author>" (someone else's post; helpful_received +1, § 9.1), save fills the bookmark, share lifts; counts tick.
+  After a tap only: like pops with a burst (not on unlike), Kaam ka turns the spanner and floats "+1 kaam ka for
+  <author>" (someone else's post; the count only, no Izzat: a post's Kaam ka never touches Izzat, § 21i-U2; corrected 2026-11-30, the first build claimed "+1 Izzat"), save fills the bookmark, share lifts; counts tick.
 - **Double tap to like** on the words and the photos (`useDoubleTap`, approved thresholds 300 ms / 24 px / tap under
   10 px and 400 ms; mouse = dblclick): a big heart bursts where the finger was; it only ever likes.
 - **Replies sheet** (`comments-sheet.tsx`, `Sheet side`): grab handle on phones; from 1024 px a full-height panel on

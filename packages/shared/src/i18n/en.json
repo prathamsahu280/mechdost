@@ -7883,7 +7883,7 @@
       "toolLike": "Like, {count, plural, one {# like} other {# likes}}",
       "toolUseful": "Kaam ka, {count, plural, one {# mechanic} other {# mechanics}}",
       "toolReplies": "Replies, {count, plural, one {# reply} other {# replies}}",
-      "izzatTo": "+1 Izzat to {name}",
+      "usefulFloat": "+1 kaam ka for {name}",
       "photoCount": "{n} / {total}",
       "zoomIn": "Zoom in",
       "zoomOut": "Zoom out",

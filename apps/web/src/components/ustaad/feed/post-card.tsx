@@ -62,8 +62,9 @@ export function PostCard({
   // M1 tick (visual language § 5): counts taps per reaction so the icon springs and the count rolls only after a tap,
   // never on first paint; the number is the React key that restarts the CSS animation (0 KB of motion JS).
   const [taps, setTaps] = useState({ like: 0, useful: 0, save: 0, share: 0 });
-  // "+1 Izzat to <author>" after turning Kaam ka on for someone else's post (helpful_received +1 goes to the author).
-  const [floatIzzat, setFloatIzzat] = useState(0);
+  // "+1 kaam ka for <author>" after turning Kaam ka on for someone else's post. Not Izzat: a post's Kaam ka never
+  // touches Izzat or levels (spec 23 § 21i-U2); only "helpful" votes on Ask answers do (helpful_received).
+  const [floatUseful, setFloatUseful] = useState(0);
   // Hearts where a double tap landed, in card coordinates (decoration; the Like button carries the state).
   const [hearts, setHearts] = useState<{ id: number; x: number; y: number }[]>([]);
   const articleRef = useRef<HTMLElement>(null);
@@ -83,7 +84,7 @@ export function PostCard({
     const before = post;
     const next = toggleReaction(post, kind, on);
     setTaps((n) => ({ ...n, [kind]: n[kind] + 1 }));
-    if (kind === 'useful' && on && !post.mine) setFloatIzzat((n) => n + 1);
+    if (kind === 'useful' && on && !post.mine) setFloatUseful((n) => n + 1);
     onChange(next);
     const c = await client();
     const r =
@@ -274,7 +275,7 @@ export function PostCard({
 
       {/* Tool strip (redesign approved 2026-11-30): Like · Kaam ka · Replies · Save · Share, icon and count on one
           line; the word is in each button's name (label-in-name: the visible count is part of it). Motion after a tap
-          only: like pops with a burst, Kaam ka turns the spanner and floats "+1 Izzat to <author>", save fills, share
+          only: like pops with a burst, Kaam ka turns the spanner and floats "+1 kaam ka for <author>", save fills, share
           lifts; counts tick. */}
       <div className="u-tools">
         <button
@@ -311,9 +312,9 @@ export function PostCard({
           <span key={`c${String(taps.useful)}`} className={taps.useful > 0 ? 'u-count-tick' : ''}>
             {post.counts.useful}
           </span>
-          {floatIzzat > 0 ? (
-            <span key={`f${String(floatIzzat)}`} className="u-float" aria-hidden="true">
-              {t('izzatTo', { name: author })}
+          {floatUseful > 0 ? (
+            <span key={`f${String(floatUseful)}`} className="u-float" aria-hidden="true">
+              {t('usefulFloat', { name: author })}
             </span>
           ) : null}
         </button>
