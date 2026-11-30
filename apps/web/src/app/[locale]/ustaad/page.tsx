@@ -263,7 +263,7 @@ export default async function UstaadHome({ params, searchParams }: Props) {
             <RulesLink place="home" />
           </div>
           {/* Desktop right rail (redesign 2026-11-30): the waiting question and jobs near me, sticky under the header. */}
-          <aside className="hidden nav:sticky nav:top-[72px] nav:grid nav:gap-4">
+          <aside className="hidden min-w-0 nav:sticky nav:top-[72px] nav:grid nav:grid-cols-1 nav:gap-4">
             <AnswererOnly>
               <section aria-labelledby="ustaad-questions-rail">
                 <h2 id="ustaad-questions-rail" className="sr-only">

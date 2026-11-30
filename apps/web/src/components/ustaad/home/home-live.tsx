@@ -181,7 +181,7 @@ export function RailJobs() {
   return (
     <section
       aria-labelledby="ustaad-rail-jobs"
-      className="rounded-2xl border border-line-card bg-surface p-4 shadow-card"
+      className="min-w-0 rounded-2xl border border-line-card bg-surface p-4 shadow-card"
     >
       <h2 id="ustaad-rail-jobs" className="font-heading text-[16px] font-extrabold text-ink">
         {t('railJobs')}

@@ -35,3 +35,17 @@ describe('Home quick-action tiles stay one row with counts', () => {
     expect(rule).toMatch(/height: 20px;/);
   });
 });
+
+// Local audit 2026-11-30: with one job near you, the desktop right rail grew to the long job title's full width (a
+// grid with no column size keeps its content width; the title is truncated inside) and the page scrolled sideways by
+// 450–570 px from 1024 px. The rail is one 0-minimum column and its cards may shrink.
+describe('Home desktop rail fits its 280 px column', () => {
+  const page = read('app', '[locale]', 'ustaad', 'page.tsx');
+  const live = read('components', 'ustaad', 'home', 'home-live.tsx');
+  it('the aside is a one-column, 0-minimum grid and the jobs card may shrink', () => {
+    expect(page).toContain(
+      '<aside className="hidden min-w-0 nav:sticky nav:top-[72px] nav:grid nav:grid-cols-1',
+    );
+    expect(live).toMatch(/aria-labelledby="ustaad-rail-jobs"\s+className="min-w-0 /);
+  });
+});
