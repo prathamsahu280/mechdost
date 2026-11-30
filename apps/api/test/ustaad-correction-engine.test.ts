@@ -126,9 +126,7 @@ describe('smart correction: meaning guard (SR-27)', () => {
     const opts = { maxLengthChangePct: 30 };
     expect(meaningGuard('start nhi ho rha', 'start ho raha', [], opts).failures).toContain('negation');
     expect(meaningGuard('start nhi ho rha', 'start nahi ho raha', [], opts).ok).toBe(true);
-    expect(meaningGuard('बैटरी चार्ज नहीं होती', 'बैटरी चार्ज होती है', [], opts).failures).toContain(
-      'negation',
-    );
+    expect(meaningGuard('बैटरी चार्ज नहीं होती', 'बैटरी चार्ज होती है', [], opts).failures).toContain('negation');
     expect(meaningGuard('mtlb kya', 'matlab kya', [], opts).ok).toBe(true); // "matlab" is not "mat"
     const double = new FetchDouble(() => 'Self start ho raha hai.');
     expect((await run('self start nhi ho rha', { double })).text).toBe('Self start nahi ho raha.');
@@ -155,9 +153,9 @@ describe('smart correction: meaning guard (SR-27)', () => {
     ).toBe(true);
     const hiRaw = 'ब्रेक सू घिस गया हे, 6301 बेरिंग भी बदलना है';
     expect(meaningGuard(hiRaw, 'ब्रेक शू घिस गया है, 6301 बेयरिंग भी बदलना है।', [], opts).ok).toBe(true);
-    expect(
-      meaningGuard(hiRaw, 'ब्रेक शू घिस गया है, 6302 बेयरिंग भी बदलना है।', [], opts).failures,
-    ).toContain('number');
+    expect(meaningGuard(hiRaw, 'ब्रेक शू घिस गया है, 6302 बेयरिंग भी बदलना है।', [], opts).failures).toContain(
+      'number',
+    );
   });
 
   it('length rule: ±30 % with a 12-character floor for short text', () => {

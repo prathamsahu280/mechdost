@@ -174,9 +174,7 @@ describe('spec, summary, Hindi', () => {
     expect(by('Amaron Black BL400LMF').highlights[0]).toBe(
       'Total warranty: 24 months (24 months free replacement)',
     );
-    expect(by('Amaron Black BL400LMF').highlightsHi[0]).toBe(
-      'कुल वारंटी: 24 महीने (24 महीने फ़्री रिप्लेसमेंट)',
-    );
+    expect(by('Amaron Black BL400LMF').highlightsHi[0]).toBe('कुल वारंटी: 24 महीने (24 महीने फ़्री रिप्लेसमेंट)');
     expect(by('Amaron Pro 55B24LS').highlightsHi[0]).toBe(
       'कुल वारंटी: 72 महीने (36 महीने फ़्री रिप्लेसमेंट + 36 महीने आनुपातिक)',
     );

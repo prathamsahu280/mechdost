@@ -128,8 +128,6 @@ test.describe('returns policy (spec 05)', () => {
     await expect(page.getByRole('heading', { name: 'Faulty, damaged or wrong parts' })).toBeVisible();
     await expect(page.getByText('within 7 days of delivery', { exact: false })).toBeVisible();
     await page.goto('/hi/policies/returns');
-    await expect(
-      page.getByRole('heading', { level: 1, name: 'वापसी, रिफ़ंड और ख़राब पार्ट्स' }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'वापसी, रिफ़ंड और ख़राब पार्ट्स' })).toBeVisible();
   });
 });

@@ -39,7 +39,7 @@ Builders start after the run ends (16:15 IST) so the run's system under test sta
 | audit new     | P1  | Two headers + two bells + parts search inside the network (landscape / 200 % zoom leave little content)                            |
 | audit new     | P1  | Dock covers the focused "About the job" textarea (`/ustaad/jobs/new`)                                                              |
 | SIM-P12       | P2  | Follow/Save/Follow tag keep the same label when on (aria-pressed only) — say "Following"/"Saved"                                   |
-| SIM-P8, audit | P2  | "अपना गैराज पिन करो" 22 px, "1 comment" 20–22 px — 24 px minimum                                                                   |
+| SIM-P8, audit | P2  | "अपना गैराज पिन करो" 22 px, "1 comment" 20–22 px — 24 px minimum                                                                    |
 | SIM-LEAD-9    | P3  | "← Back to partners" 18 px                                                                                                         |
 | SIM-LEAD-4    | P3  | "+91 9000000005" breaks across lines on the staff two-step                                                                         |
 | SIM-LEAD-8    | P3  | reCAPTCHA badge inside the sign-in form on phones → hide badge + one-line notice                                                   |
@@ -51,7 +51,7 @@ Builders start after the run ends (16:15 IST) so the run's system under test sta
 | ------------------ | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | audit #7 / SIM-P21 | P1  | Bell rows English on `/hi`: text composed at insert in `users.language` (`notices.ts:169,185`) and topic is a raw code → store keys + params, render in the viewer's locale |
 | SIM-P4             | P1  | `/en/ustaad/me` shows Hindi level/badge names and "Unlocks" lines                                                                                                           |
-| SIM-P5             | P2  | `/partners/status` step "पक्का" collides with level "पक्का उस्ताद"                                                                                                          |
+| SIM-P5             | P2  | `/partners/status` step "पक्का" collides with level "पक्का उस्ताद"                                                                                                             |
 | SIM-P15            | P2  | Phone-number / number-plate blocks use the generic "forbidden words" message                                                                                                |
 
 ## Batch E — admin console (network)

@@ -185,11 +185,11 @@ A product sold in several sizes shows a **size picker** above the price: a "Size
 
 Each notification row in the bell and the notification centre carries a priority (`urgent`, `action`, `info`, `success`; spec 10 has the list per kind). Existing tokens only, light and dark from the tokens:
 
-| Priority | Left bar (4 px)    | Icon tile                              | Label text              | Icon (lucide)   | Label en / hi           |
-| -------- | ------------------ | -------------------------------------- | ----------------------- | --------------- | ----------------------- |
+| Priority | Left bar (4 px)    | Icon tile                              | Label text              | Icon (lucide)   | Label en / hi         |
+| -------- | ------------------ | -------------------------------------- | ----------------------- | --------------- | --------------------- |
 | urgent   | `bg-error`         | `bg-error/10 text-error`               | `text-error`            | `TriangleAlert` | Urgent / ज़रूरी         |
 | action   | `bg-accent-button` | `bg-accent-soft text-accent-soft-text` | `text-accent-soft-text` | `ClipboardList` | Needs you / आपकी ज़रूरत |
-| info     | `bg-muted`         | `bg-pill text-muted`                   | `text-muted`            | `Info`          | Update / अपडेट          |
+| info     | `bg-muted`         | `bg-pill text-muted`                   | `text-muted`            | `Info`          | Update / अपडेट         |
 | success  | `bg-success`       | `bg-success-bg text-success`           | `text-success`          | `CircleCheck`   | Good news / अच्छी ख़बर  |
 
 - Never colour alone: bar + tile with its own icon + the visible text label in the meta line above the title ("Urgent · 12 Nov, 4:05 pm"); bar, tile and dot are `aria-hidden`.

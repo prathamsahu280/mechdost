@@ -96,14 +96,7 @@ const TYPES: Readonly<Record<string, TypeInfo>> = {
     'lithium e-rickshaw battery',
     'लिथियम ई-रिक्शा बैटरी',
   ),
-  'Genset battery': T(
-    'genset_battery',
-    'bat|Genset Battery',
-    [],
-    '8507',
-    'genset battery',
-    'जेनसेट की बैटरी',
-  ),
+  'Genset battery': T('genset_battery', 'bat|Genset Battery', [], '8507', 'genset battery', 'जेनसेट की बैटरी'),
   'Industrial battery': T(
     'industrial_battery',
     INDUSTRIAL_CATEGORY,

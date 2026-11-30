@@ -65,8 +65,7 @@ const CART_WORLD = {
   compare: { category: 'lubricants', slugs: [PRODUCTS.castrol, PRODUCTS.motul] },
 };
 
-const LONG_HI =
-  'महात्मा गांधी मार्ग, शंकर नगर, पुरानी बस्ती के पास, रायपुर छत्तीसगढ़ की सबसे लंबी गली संख्या बयालीस';
+const LONG_HI = 'महात्मा गांधी मार्ग, शंकर नगर, पुरानी बस्ती के पास, रायपुर छत्तीसगढ़ की सबसे लंबी गली संख्या बयालीस';
 
 /**
  * The signed-in demo customer with saved vehicles and addresses at a given size (state `data`): none, one, the

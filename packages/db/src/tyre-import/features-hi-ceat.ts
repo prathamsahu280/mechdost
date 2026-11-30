@@ -45,8 +45,7 @@ export const CEAT_FEATURES_HI: Readonly<Record<string, string>> = {
   '3D Groove Wall Technology: Improved grip and reduced braking distance':
     '3डी ग्रूव वॉल तकनीक: बेहतर ग्रिप और कम ब्रेकिंग दूरी',
   'Foam Insert: Foam inserts absorb vibrations and noise': 'फोम इन्सर्ट: फोम इन्सर्ट कंपन और शोर सोखते हैं',
-  'Connected shoulderblocks: For bettercornering response':
-    'जुड़े हुए शोल्डर ब्लॉक: बेहतर कॉर्नरिंग प्रतिक्रिया के लिए',
+  'Connected shoulderblocks: For bettercornering response': 'जुड़े हुए शोल्डर ब्लॉक: बेहतर कॉर्नरिंग प्रतिक्रिया के लिए',
   '3 stiffer center ribs: For improved grip and braking': '3 कठोर सेंटर रिब: बेहतर ग्रिप और ब्रेकिंग के लिए',
   'Asymmetrical block design: Optimized shape of the tread blocks for enhanced grip in offroad conditions.':
     'असममित ब्लॉक डिज़ाइन: ऑफ-रोड हालात में बेहतर ग्रिप के लिए ट्रेड ब्लॉक का अनुकूलित आकार।',
@@ -90,8 +89,7 @@ export const CEAT_FEATURES_HI: Readonly<Record<string, string>> = {
     'सेंटर ब्लॉक वाला नॉबी टायर: ऊबड़-खाबड़ इलाक़ों में बेहतर ट्रैक्शन',
   'Better Traction: on all terrains aided by angular block pattern':
     'बेहतर ट्रैक्शन: कोणीय ब्लॉक पैटर्न की मदद से हर तरह के इलाक़े में',
-  'Superior Grip: on dry & wet surfaces for a safer ride':
-    'बेहतर ग्रिप: सुरक्षित सफ़र के लिए सूखी और गीली सतह पर',
+  'Superior Grip: on dry & wet surfaces for a safer ride': 'बेहतर ग्रिप: सुरक्षित सफ़र के लिए सूखी और गीली सतह पर',
   'Better Aquaplaning: provided by optimized blocks with perfect distance for easy evacuation of water':
     'बेहतर एक्वाप्लेनिंग: पानी की आसान निकासी के लिए सही दूरी वाले अनुकूलित ब्लॉक से',
   'Stable Rides: Uniform block arrangement ensures better mass transfer for stable rides on all terrains':
@@ -121,8 +119,7 @@ export const CEAT_FEATURES_HI: Readonly<Record<string, string>> = {
     'गीली और सूखी ग्रिप: बीच की रिब पर बने कट टायर की गीली व सूखी ग्रिप बढ़ाते हैं',
   'Stable Ride: Add stability to your bike on wet and dry surface':
     'स्थिर राइड: गीली और सूखी सतह पर अपनी बाइक में स्थिरता जोड़ें',
-  "Aesthetic Appeal: Courtesy of the tyre's creative design":
-    'सुंदर आकर्षण: टायर के रचनात्मक डिज़ाइन की बदौलत',
+  "Aesthetic Appeal: Courtesy of the tyre's creative design": 'सुंदर आकर्षण: टायर के रचनात्मक डिज़ाइन की बदौलत',
   'Better Aquaplaning: As the directional groovy tread allows effective aquaplaning on wet surfaces':
     'बेहतर एक्वाप्लेनिंग: दिशात्मक ग्रूव वाला ट्रेड गीली सतह पर प्रभावी एक्वाप्लेनिंग देता है',
   'Confident Handling: Continuous center rib enables stable ride quality on any surface & prevents skidding':
@@ -138,8 +135,7 @@ export const CEAT_FEATURES_HI: Readonly<Record<string, string>> = {
   "Confident Handling: Stable ride quality offered by the tyre's circumferential groove":
     'भरोसेमंद हैंडलिंग: टायर के परिधीय ग्रूव से मिली स्थिर राइड क्वालिटी',
   'INTEGRATED TIE BAR: UNFORM WEAR': 'इंटीग्रेटेड टाई बार: समान घिसाई',
-  'INTERLOCKED SIPES: less tread suffling leading to less wear':
-    'इंटरलॉक्ड साइप: कम ट्रेड हिलाव, जिससे कम घिसाई',
+  'INTERLOCKED SIPES: less tread suffling leading to less wear': 'इंटरलॉक्ड साइप: कम ट्रेड हिलाव, जिससे कम घिसाई',
   'Connected shoulder blocks width optimized width: Improved cornering stability':
     'जुड़े शोल्डर ब्लॉक की अनुकूलित चौड़ाई: बेहतर कॉर्नरिंग स्थिरता',
   'Slick shoulders: Circumferentially endless slick design at shoulder to ensure maximum contact patch at extreme lean angles.':
@@ -204,8 +200,7 @@ export const CEAT_FEATURES_HI: Readonly<Record<string, string>> = {
     'कॉर्नरिंग क्षमता: केंद्र से किनारे तक लगातार ग्रूव की बदौलत',
   'Excellent Grip: Good grip on wet and dry surfaces alike':
     'शानदार ग्रिप: गीली और सूखी सतह पर समान रूप से अच्छी ग्रिप',
-  'Cornering Capability: enhanced by wide shoulder grooves':
-    'कॉर्नरिंग क्षमता: चौड़े शोल्डर ग्रूव से बढ़ी हुई',
+  'Cornering Capability: enhanced by wide shoulder grooves': 'कॉर्नरिंग क्षमता: चौड़े शोल्डर ग्रूव से बढ़ी हुई',
   "Longer Tyre Life: aided by the tyre's high rubber content which also ensures stable rides":
     'लंबी टायर लाइफ: टायर में ज़्यादा रबर होने से, जो स्थिर राइड भी सुनिश्चित करता है',
   'Efficient Grip: on wet and dry surfaces': 'कुशल ग्रिप: गीली और सूखी सतह पर',
@@ -224,8 +219,7 @@ export const CEAT_FEATURES_HI: Readonly<Record<string, string>> = {
   'Greater Control: At the highest of speeds': 'बेहतर नियंत्रण: सबसे तेज़ रफ़्तार पर भी',
   'Better Traction: Enhanced grooves offer superior traction and upped cornering abilities':
     'बेहतर ट्रैक्शन: उन्नत ग्रूव बेहतर ट्रैक्शन और बढ़ी हुई कॉर्नरिंग क्षमता देते हैं',
-  "Responsive Braking: With the tyre's soft rubber compound":
-    'तुरंत ब्रेकिंग: टायर के नरम रबर कंपाउंड के साथ',
+  "Responsive Braking: With the tyre's soft rubber compound": 'तुरंत ब्रेकिंग: टायर के नरम रबर कंपाउंड के साथ',
   "Better Wet Traction: and stability on straight drives with the tyre's Zig-Zag groove":
     'बेहतर गीला ट्रैक्शन: और सीधी ड्राइव पर स्थिरता, टायर के ज़िग-ज़ैग ग्रूव के साथ',
   'Excellent Control: while leaning & cornering and superior braking performance':
@@ -292,14 +286,12 @@ export const CEAT_FEATURES_HI: Readonly<Record<string, string>> = {
     'बेहतरीन गीली ग्रिप: बेहतर एक्वाप्लेनिंग और पानी निकासी के लिए बढ़ाए गए लेटरल ग्रूव की मदद से',
   'Better Dry Grip: Better dry grip optimized compound formulated for better road holding':
     'बेहतर सूखी ग्रिप: बेहतर रोड होल्डिंग के लिए बनाया गया अनुकूलित कंपाउंड',
-  "High-Speed Handling: Due to the tyre's wider contact area":
-    'तेज़ रफ़्तार हैंडलिंग: टायर के चौड़े संपर्क क्षेत्र के कारण',
+  "High-Speed Handling: Due to the tyre's wider contact area": 'तेज़ रफ़्तार हैंडलिंग: टायर के चौड़े संपर्क क्षेत्र के कारण',
   'Zig Zag Centre Groove: Better straight line stability': 'ज़िग-ज़ैग सेंटर ग्रूव: बेहतर सीधी रेखा स्थिरता',
   'Continous Shoulder Grooves: Better control while leaning': 'लगातार शोल्डर ग्रूव: झुकते समय बेहतर नियंत्रण',
   'Lateral Grooves From Centre To Shoulder: Better cornering and traction on wet roads':
     'केंद्र से शोल्डर तक लेटरल ग्रूव: गीली सड़कों पर बेहतर कॉर्नरिंग और ट्रैक्शन',
-  'Stronger Sidewall: Greater strength throughout tyre life':
-    'मज़बूत साइडवॉल: पूरी टायर लाइफ में अधिक मज़बूती',
+  'Stronger Sidewall: Greater strength throughout tyre life': 'मज़बूत साइडवॉल: पूरी टायर लाइफ में अधिक मज़बूती',
   '5 rib tread design with longitudinal and radial sipes': 'लंबे और रेडियल साइप वाला 5 रिब ट्रेड डिज़ाइन',
   'Weather resistance compound with super tensile steel body ply':
     'मौसम-रोधी कंपाउंड के साथ सुपर टेंसाइल स्टील बॉडी प्लाई',
@@ -319,8 +311,7 @@ export const CEAT_TAGLINES_HI: Readonly<Record<string, string>> = {
   '2x Life': '2 गुना लाइफ',
   'Aggressive Drive axle Tyre for Construction (on-off) Application':
     'निर्माण (ऑन-ऑफ) उपयोग के लिए आक्रामक ड्राइव एक्सल टायर',
-  'Best In Class Mileage and long service  Block Tyre':
-    'श्रेणी में सर्वश्रेष्ठ माइलेज और लंबी सेवा वाला ब्लॉक टायर',
+  'Best In Class Mileage and long service  Block Tyre': 'श्रेणी में सर्वश्रेष्ठ माइलेज और लंबी सेवा वाला ब्लॉक टायर',
   'Best in class  drive axle  tyre for premium mileage, durability & trouble free service':
     'बेहतरीन माइलेज, टिकाऊपन और परेशानी-मुक्त सेवा के लिए श्रेणी का सर्वश्रेष्ठ ड्राइव एक्सल टायर',
   'Best in class  rib tyre for premium mileage, durability & trouble free service':
@@ -346,8 +337,7 @@ export const CEAT_TAGLINES_HI: Readonly<Record<string, string>> = {
   'Grip that lasts': 'लंबे समय तक टिकने वाली ग्रिप',
   'Long Lasting Tyre': 'लंबे समय तक चलने वाला टायर',
   'Long lasting tyre': 'लंबे समय तक चलने वाला टायर',
-  'Lug Tyre in Economy range gives failure proof performance':
-    'इकॉनमी रेंज का लग टायर, फ़ेल-रोधी प्रदर्शन देता है',
+  'Lug Tyre in Economy range gives failure proof performance': 'इकॉनमी रेंज का लग टायर, फ़ेल-रोधी प्रदर्शन देता है',
   'Mileage with Moderate to Heavy Load': 'मध्यम से भारी लोड में माइलेज',
   'More Grip, More Life': 'ज़्यादा ग्रिप, ज़्यादा लाइफ',
   'Mute the Road': 'सड़क का शोर खामोश करें',
@@ -372,8 +362,7 @@ export const CEAT_USAGE_HI: Readonly<Record<string, string>> = {
     'भारी लोड - छोटी से मध्यम दूरी के लिए ऑन और ऑफ रोड',
   'Heavy Load -Short Haul Application': 'भारी लोड - छोटी दूरी का उपयोग',
   'Heavy Load -long and Short Haul Application': 'भारी लोड - लंबी और छोटी दूरी का उपयोग',
-  'Medium to Heavy Load - On  Off-roads for Short Distances':
-    'मध्यम से भारी लोड - छोटी दूरी के लिए ऑन और ऑफ रोड',
+  'Medium to Heavy Load - On  Off-roads for Short Distances': 'मध्यम से भारी लोड - छोटी दूरी के लिए ऑन और ऑफ रोड',
   'Medium to heavy load , Long Distance On and Off Roads': 'मध्यम से भारी लोड, लंबी दूरी के लिए ऑन और ऑफ रोड',
   'Moderate to Heavy Load - Long Distances': 'मध्यम से भारी लोड - लंबी दूरी',
   'Normal  to Medium load- Regional / highway roads for Short to  Medium Distances':
@@ -383,8 +372,7 @@ export const CEAT_USAGE_HI: Readonly<Record<string, string>> = {
   'Normal Load-Medium to Long Haul Application': 'सामान्य लोड - मध्यम से लंबी दूरी का उपयोग',
   'Normal To Medium Load- Off / On road conditions for Short to Medium Distances':
     'सामान्य से मध्यम लोड - छोटी से मध्यम दूरी के लिए ऑफ / ऑन रोड हालात',
-  'Normal to Moderate load- Medium to Long Haul Application':
-    'सामान्य से मध्यम लोड - मध्यम से लंबी दूरी का उपयोग',
+  'Normal to Moderate load- Medium to Long Haul Application': 'सामान्य से मध्यम लोड - मध्यम से लंबी दूरी का उपयोग',
 };
 
 export const CEAT_APPLICATIONS_HI: Readonly<Record<string, string>> = {

@@ -89,9 +89,7 @@ describe('admin analytics view helpers', () => {
   });
 
   it('shows the Hindi name on /hi when there is one', () => {
-    expect(localName({ name: 'Sharma Auto Parts', nameHi: 'शर्मा ऑटो पार्ट्स' }, 'hi')).toBe(
-      'शर्मा ऑटो पार्ट्स',
-    );
+    expect(localName({ name: 'Sharma Auto Parts', nameHi: 'शर्मा ऑटो पार्ट्स' }, 'hi')).toBe('शर्मा ऑटो पार्ट्स');
     expect(localName({ name: 'Sharma Auto Parts', nameHi: null }, 'hi')).toBe('Sharma Auto Parts');
     expect(localName({ name: 'Sharma Auto Parts', nameHi: 'शर्मा' }, 'en')).toBe('Sharma Auto Parts');
   });

@@ -48,22 +48,19 @@ export const MRF_FEATURES_HI: Readonly<Record<string, string>> = {
   'Blocks stiffened with interlocking 3D sipe designs .': 'इंटरलॉकिंग 3D साइप डिज़ाइन से कठोर किए गए ब्लॉक।',
   'Gen - NXT All Terrain Pattern.': 'जेन-एनएक्सटी ऑल टेरेन पैटर्न।',
   'Unique Shoulder Pattern and Construction.': 'अनोखा शोल्डर पैटर्न और बनावट।',
-  'Tough Blocks stiffed with proprietary design "3D Sipes".':
-    'खास "3D साइप" डिज़ाइन से कठोर किए गए मज़बूत ब्लॉक।',
+  'Tough Blocks stiffed with proprietary design "3D Sipes".': 'खास "3D साइप" डिज़ाइन से कठोर किए गए मज़बूत ब्लॉक।',
   'In-Groove - Inside Groove design.': 'इन-ग्रूव - ग्रूव के अंदर ग्रूव डिज़ाइन।',
   'High Definition - Sidewall with large Raised Outline White Letters and side pattern with graphics':
     'हाई डेफिनिशन साइडवॉल, बड़े उभरे सफ़ेद अक्षरों और ग्राफ़िक्स वाले साइड पैटर्न के साथ',
   'Gen - NXT- All Terrain Pattern': 'जेन-एनएक्सटी ऑल टेरेन पैटर्न',
   'Unique Shoulder- Pattern and Construction': 'अनोखा शोल्डर पैटर्न और बनावट',
-  'Tough Blocks stiffed with proprietary design "3D Sipes"':
-    'खास "3D साइप" डिज़ाइन से कठोर किए गए मज़बूत ब्लॉक',
+  'Tough Blocks stiffed with proprietary design "3D Sipes"': 'खास "3D साइप" डिज़ाइन से कठोर किए गए मज़बूत ब्लॉक',
   'In-Groove - Inside Groove design': 'इन-ग्रूव - ग्रूव के अंदर ग्रूव डिज़ाइन',
   'Computer- generated tread block sequence and structure profile.':
     'कंप्यूटर से बना ट्रेड ब्लॉक क्रम और संरचना प्रोफ़ाइल।',
   'Cut- resistant tread compounds ensure superior performance on rough/off-road conditions.':
     'कट-रोधी ट्रेड कंपाउंड ऊबड़-खाबड़/ऑफ-रोड हालात में बेहतर प्रदर्शन देते हैं।',
-  'Specially- designed for Sports Utility Vehicles.':
-    'स्पोर्ट्स यूटिलिटी व्हीकल के लिए विशेष रूप से डिज़ाइन किया गया।',
+  'Specially- designed for Sports Utility Vehicles.': 'स्पोर्ट्स यूटिलिटी व्हीकल के लिए विशेष रूप से डिज़ाइन किया गया।',
   'Simulation optimized multi- pitch sequencing': 'सिमुलेशन से ऑप्टिमाइज़्ड मल्टी-पिच क्रम',
   'Lateral sipe with long chamfer cut': 'लंबे चैम्फर कट वाला लेटरल साइप',
   'Sturdy & dynamic block-pattern design': 'मज़बूत और डायनामिक ब्लॉक-पैटर्न डिज़ाइन',
@@ -76,11 +73,9 @@ export const MRF_FEATURES_HI: Readonly<Record<string, string>> = {
   'Zig-Zag Groove Design.': 'ज़िग-ज़ैग ग्रूव डिज़ाइन।',
   'Minimal Centre Groove.': 'न्यूनतम सेंटर ग्रूव।',
   'Unique Eye-Catching Contoured Pattern Design.': 'अनोखा आकर्षक कंटूर्ड पैटर्न डिज़ाइन।',
-  'Unique Asymmetric Pattern With Contoured Lateral Grroves.':
-    'कंटूर्ड लेटरल ग्रूव के साथ अनोखा असिमेट्रिक पैटर्न।',
+  'Unique Asymmetric Pattern With Contoured Lateral Grroves.': 'कंटूर्ड लेटरल ग्रूव के साथ अनोखा असिमेट्रिक पैटर्न।',
   'Wide and Stiff Shoulder Rib.': 'चौड़ी और कठोर शोल्डर रिब।',
-  'Centre-Rib with Shallow Sipes and Minimal Centre Groove.':
-    'कम गहरे साइप और न्यूनतम सेंटर ग्रूव के साथ सेंटर-रिब।',
+  'Centre-Rib with Shallow Sipes and Minimal Centre Groove.': 'कम गहरे साइप और न्यूनतम सेंटर ग्रूव के साथ सेंटर-रिब।',
   'Shoulder Ribs with Closed Lateral Grrove Design.': 'बंद लेटरल ग्रूव डिज़ाइन वाली शोल्डर रिब।',
   'Center rib with diagonal half-hex sipes for modern tread geometry.':
     'आधुनिक ट्रेड ज्योमेट्री के लिए तिरछे आधे-हेक्स साइप वाली सेंटर रिब।',
@@ -88,10 +83,8 @@ export const MRF_FEATURES_HI: Readonly<Record<string, string>> = {
     'पानी निकासी के लिए ऑप्टिमाइज़्ड कोण वाले चौड़े सीधे ग्रूव।',
   'Trident-inspired ribs and deep lugs for off-road adaptability.':
     'ऑफ-रोड में ढलने के लिए त्रिशूल-प्रेरित रिब और गहरे लग।',
-  'Relief and shoulder grooves to reduce pressure and noise.':
-    'दबाव और शोर घटाने के लिए रिलीफ और शोल्डर ग्रूव।',
-  'Superficial blocky sipes for rugged, aggressive styling':
-    'मज़बूत, आक्रामक स्टाइल के लिए ऊपरी सतह के ब्लॉकी साइप',
+  'Relief and shoulder grooves to reduce pressure and noise.': 'दबाव और शोर घटाने के लिए रिलीफ और शोल्डर ग्रूव।',
+  'Superficial blocky sipes for rugged, aggressive styling': 'मज़बूत, आक्रामक स्टाइल के लिए ऊपरी सतह के ब्लॉकी साइप',
   'Bold shoulder design enhances sidewall appearance': 'बोल्ड शोल्डर डिज़ाइन साइडवॉल का लुक निखारता है',
   'Advanced polymer blended tread compound.': 'उन्नत पॉलिमर मिश्रित ट्रेड कंपाउंड।',
   'Sustainable / eco-friendly filler materials for lower rolling resistance.':
@@ -103,8 +96,7 @@ export const MRF_FEATURES_HI: Readonly<Record<string, string>> = {
   'New age tread compounds with ultra low rolling resistance.':
     'बेहद कम रोलिंग रेज़िस्टेंस वाले नए ज़माने के ट्रेड कंपाउंड।',
   'Primary grooves with knurling to deviate flow.': 'बहाव मोड़ने के लिए नर्लिंग वाले प्राइमरी ग्रूव।',
-  'New-gen pattern design with chiseled shoulder sipes.':
-    'तराशे हुए शोल्डर साइप के साथ नई पीढ़ी का पैटर्न डिज़ाइन।',
+  'New-gen pattern design with chiseled shoulder sipes.': 'तराशे हुए शोल्डर साइप के साथ नई पीढ़ी का पैटर्न डिज़ाइन।',
   'Subtle sipes on center rib.': 'सेंटर रिब पर हल्के साइप।',
   'Futuristic appearance.': 'भविष्य की झलक वाला रूप।',
   'Dynamic contour.': 'डायनामिक कंटूर।',
@@ -268,8 +260,7 @@ export const MRF_FEATURES_HI: Readonly<Record<string, string>> = {
   'Balanced rib type design': 'संतुलित रिब प्रकार का डिज़ाइन',
   'Staggered block design': 'ज़िग-ज़ैग ब्लॉक डिज़ाइन',
   'Extra Strong Casing': 'अतिरिक्त मज़बूत केसिंग',
-  'New & Unique Lug Design with Premium Tread Compound':
-    'प्रीमियम ट्रेड कंपाउंड के साथ नया और अनोखा लग डिज़ाइन',
+  'New & Unique Lug Design with Premium Tread Compound': 'प्रीमियम ट्रेड कंपाउंड के साथ नया और अनोखा लग डिज़ाइन',
   'Optimized footprint': 'ऑप्टिमाइज़्ड फुटप्रिंट',
   'Durable Double Bead': 'टिकाऊ दोहरी बीड',
   'Cooler compound': 'ठंडा कंपाउंड',
@@ -319,8 +310,7 @@ export const MRF_FEATURES_HI: Readonly<Record<string, string>> = {
   'Six rib layout & superior compound': 'छह रिब लेआउट और बेहतर कंपाउंड',
   'All position fitment': 'हर पोज़िशन पर लगाने के लिए',
   'High NSD': 'ज़्यादा एनएसडी',
-  'All position tyre for both city and Highway Application':
-    'शहर और हाईवे दोनों उपयोग के लिए ऑल पोज़िशन टायर',
+  'All position tyre for both city and Highway Application': 'शहर और हाईवे दोनों उपयोग के लिए ऑल पोज़िशन टायर',
   'All position tubeless tyre': 'ऑल पोज़िशन ट्यूबलेस टायर',
   'Flat tread for even wear': 'एक समान घिसाव के लिए सपाट ट्रेड',
   'All position tyre': 'ऑल पोज़िशन टायर',
@@ -407,8 +397,7 @@ export const MRF_FEATURES_HI: Readonly<Record<string, string>> = {
   'Yield reduced ground contact pressure': 'ज़मीन पर कम दबाव',
   'High floatation on yielding soil and aids traction with minimum soil disturbance':
     'नरम मिट्टी पर ऊँची फ्लोटेशन और मिट्टी को कम छेड़े ट्रैक्शन में मदद',
-  'Withstands extreme climatic conditions from desert to snow':
-    'रेगिस्तान से बर्फ़ तक की चरम जलवायु झेलता है',
+  'Withstands extreme climatic conditions from desert to snow': 'रेगिस्तान से बर्फ़ तक की चरम जलवायु झेलता है',
   'All-wheel fitment': 'सभी पहियों पर लगाने के लिए',
   'Sipe integrated 5-rib pattern': 'साइप वाला 5-रिब पैटर्न',
   'Smooth rolling tread design': 'आसानी से घूमने वाला ट्रेड डिज़ाइन',

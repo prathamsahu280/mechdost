@@ -65,11 +65,7 @@ export function planTyrePhotos(opts: {
       file: e.file,
       sourceUrl: e.url.slice(0, 500),
       alt: en ? `${opts.name} (${en})` : photos.length === 0 ? opts.name : `${opts.name} (photo ${n})`,
-      altHi: hi
-        ? `${opts.nameHi} (${hi})`
-        : photos.length === 0
-          ? opts.nameHi
-          : `${opts.nameHi} (फ़ोटो ${n})`,
+      altHi: hi ? `${opts.nameHi} (${hi})` : photos.length === 0 ? opts.nameHi : `${opts.nameHi} (फ़ोटो ${n})`,
     });
   }
   return { photos, missing };

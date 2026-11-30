@@ -21,8 +21,7 @@ export const iso = (minutesAgo: number) => new Date(Date.now() - minutesAgo * 60
 export const long = (c: AuditCase) => c.state.stress === 'long-text';
 export const LONG_EN =
   'Complete engine overhaul and electrical diagnosis for every two wheeler and four wheeler garage';
-export const LONG_HI =
-  'हर दोपहिया और चारपहिया गैराज के लिए पूरा इंजन ओवरहाल और बिजली की जाँच का लंबा पाठ्यक्रम';
+export const LONG_HI = 'हर दोपहिया और चारपहिया गैराज के लिए पूरा इंजन ओवरहाल और बिजली की जाँच का लंबा पाठ्यक्रम';
 
 export type Out<S extends { parse(value: unknown): unknown }> = ReturnType<S['parse']>;
 export const get = (

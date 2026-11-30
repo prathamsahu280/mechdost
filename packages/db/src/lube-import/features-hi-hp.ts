@@ -61,8 +61,7 @@ export const HP_HI: Readonly<Record<string, string>> = {
   'Easy starting even at lower ambient temperatures': 'कम बाहरी तापमान में भी आसानी से स्टार्ट',
   'Effective Cooling': 'असरदार कूलिंग',
   'Effective cooling': 'असरदार कूलिंग',
-  'Engine Oil for all passenger cars running on petrol':
-    'पेट्रोल पर चलने वाली सभी पैसेंजर कारों के लिए इंजन ऑयल',
+  'Engine Oil for all passenger cars running on petrol': 'पेट्रोल पर चलने वाली सभी पैसेंजर कारों के लिए इंजन ऑयल',
   'Engine oil for all passenger cars': 'सभी पैसेंजर कारों के लिए इंजन ऑयल',
   'Engine oil life': 'इंजन ऑयल की उम्र',
   'Enhanced HTHS ( High Temperature High Shear)': 'बेहतर एचटीएचएस (हाई टेम्परेचर हाई शियर)',
@@ -78,8 +77,7 @@ export const HP_HI: Readonly<Record<string, string>> = {
   'Ensures smooth wet-clutch operation for better pick-up': 'बेहतर पिक-अप के लिए वेट-क्लच का सुचारु संचालन',
   'Ensuring longer trouble free operation': 'लंबे समय तक बिना परेशानी के संचालन सुनिश्चित करता है',
   'Environment friendly coolant': 'पर्यावरण के अनुकूल कूलेंट',
-  'Environment friendly with very low visible smoke emission':
-    'बहुत कम दिखने वाले धुएँ के साथ पर्यावरण के अनुकूल',
+  'Environment friendly with very low visible smoke emission': 'बहुत कम दिखने वाले धुएँ के साथ पर्यावरण के अनुकूल',
   'Ester technology provides strong oil film formation for improved wear protection.':
     'एस्टर तकनीक मज़बूत ऑयल फ़िल्म बनाती है, जिससे घिसाव से बेहतर सुरक्षा मिलती है।',
   'Examplary control on Piston Deposits': 'पिस्टन डिपॉज़िट पर बेहतरीन नियंत्रण',
@@ -119,8 +117,7 @@ export const HP_HI: Readonly<Record<string, string>> = {
   'Exceptional engine cleanliness': 'असाधारण इंजन सफ़ाई',
   'Exceptional engine protection': 'इंजन की असाधारण सुरक्षा',
   'Exceptional engine protection & cleanliness': 'असाधारण इंजन सुरक्षा और सफ़ाई',
-  'Exceptional soot dispersancy to control oil thickening':
-    'ऑयल के गाढ़ा होने को रोकने के लिए बेहतरीन सूट डिस्पर्सेंसी',
+  'Exceptional soot dispersancy to control oil thickening': 'ऑयल के गाढ़ा होने को रोकने के लिए बेहतरीन सूट डिस्पर्सेंसी',
   'Exceptional soot dispersancy to control oil thickening due to high soot loading':
     'ज़्यादा सूट जमा होने से ऑयल के गाढ़ा होने को रोकने के लिए बेहतरीन सूट डिस्पर्सेंसी',
   'Exceptional soot dispersancy to control oil thickening, unmatched wear control & protection to engine components against acidic corrosion':
@@ -145,8 +142,7 @@ export const HP_HI: Readonly<Record<string, string>> = {
     'ऑक्सीडेशन और नाइट्रेशन के प्रति बेहतरीन प्रतिरोध से ऑयल की बढ़ी हुई उम्र',
   'Extended oil life due to low rate of oxidation': 'ऑक्सीडेशन की कम दर से ऑयल की ज़्यादा उम्र',
   'Extended water pump life': 'वॉटर पंप की ज़्यादा उम्र',
-  'Extends the engine life by protecting it from wear and tear':
-    'घिसाव और टूट-फूट से बचाकर इंजन की उम्र बढ़ाता है',
+  'Extends the engine life by protecting it from wear and tear': 'घिसाव और टूट-फूट से बचाकर इंजन की उम्र बढ़ाता है',
   'Extremely good low-temperature fluidity ensures high engine protection even at cold starts':
     'कम तापमान पर बेहद अच्छी तरलता से कोल्ड स्टार्ट में भी इंजन को उच्च सुरक्षा मिलती है',
   'First Quality Engine Oil for Naturally Aspirated Diesel Engines':
@@ -390,10 +386,8 @@ export const HP_HI: Readonly<Record<string, string>> = {
     'आधुनिक पेट्रोल और डीज़ल कारों के लिए उच्च क्वालिटी इंजन ऑयल',
   'High Quality Engine Oil for Naturally Aspirated Diesel Engines':
     'नेचुरली एस्पिरेटेड डीज़ल इंजनों के लिए उच्च क्वालिटी इंजन ऑयल',
-  'High Quality Extended Life Ready to use Coolant':
-    'उच्च क्वालिटी, लंबी उम्र वाला, सीधे इस्तेमाल के लिए तैयार कूलेंट',
-  'High Quality Motor Cycle Engine Oil for Modern Bikes':
-    'आधुनिक बाइक के लिए उच्च क्वालिटी मोटरसाइकिल इंजन ऑयल',
+  'High Quality Extended Life Ready to use Coolant': 'उच्च क्वालिटी, लंबी उम्र वाला, सीधे इस्तेमाल के लिए तैयार कूलेंट',
+  'High Quality Motor Cycle Engine Oil for Modern Bikes': 'आधुनिक बाइक के लिए उच्च क्वालिटी मोटरसाइकिल इंजन ऑयल',
   'High Quality Multi-Grade Diesel Engine Oil': 'उच्च क्वालिटी मल्टी-ग्रेड डीज़ल इंजन ऑयल',
   'High Quality Power Steering Fluid ForElectric Vehicles':
     'इलेक्ट्रिक वाहनों के लिए उच्च क्वालिटी पावर स्टीयरिंग फ्लूइड',
@@ -404,8 +398,7 @@ export const HP_HI: Readonly<Record<string, string>> = {
   'High engine durability': 'इंजन की ज़्यादा टिकाऊपन',
   'High fuel efficiency': 'बेहतर ईंधन बचत',
   'High fuel efficiency and low oil consumption': 'उच्च ईंधन दक्षता और ऑयल की कम खपत',
-  'High level of engine cleanliness with superior detergency':
-    'उत्कृष्ट डिटर्जेंसी के साथ इंजन की उच्च स्तर की सफाई',
+  'High level of engine cleanliness with superior detergency': 'उत्कृष्ट डिटर्जेंसी के साथ इंजन की उच्च स्तर की सफाई',
   'High oxidation stability': 'ऑक्सीडेशन के विरुद्ध ज़्यादा स्थिरता',
   'High shear stability': 'उच्च शियर स्थिरता',
   'Higher levels of engine cleanliness': 'इंजन की उच्च स्तर की सफाई',
@@ -498,8 +491,7 @@ export const HP_HI: Readonly<Record<string, string>> = {
   'Outstanding viscosity related performance': 'विस्कोसिटी से जुड़ा बेहतरीन प्रदर्शन',
   'PASSENGER CAR ENGINE OIL': 'पैसेंजर कार इंजन ऑयल',
   'PREMIUM QUALITY DIESEL ENGINE OIL': 'प्रीमियम क्वालिटी डीज़ल इंजन ऑयल',
-  'PREMIUM QUALITY ENGINE OIL FOR CNG/LPG PASSENGER CARS':
-    'CNG/LPG पैसेंजर कारों के लिए प्रीमियम क्वालिटी इंजन ऑयल',
+  'PREMIUM QUALITY ENGINE OIL FOR CNG/LPG PASSENGER CARS': 'CNG/LPG पैसेंजर कारों के लिए प्रीमियम क्वालिटी इंजन ऑयल',
   'PREMIUM QUALITY MOTOR CYCLE ENGINE OIL FOR KTM BIKES':
     'KTM बाइक्स के लिए प्रीमियम क्वालिटी मोटरसाइकिल इंजन ऑयल',
   'PREMIUM QUALITY SYNTHETIC 10W-40 MOTOR SUPER CYCLE ENGINE OIL':
@@ -521,8 +513,7 @@ export const HP_HI: Readonly<Record<string, string>> = {
   'Premium Long Life Coolant': 'प्रीमियम लंबी उम्र वाला कूलेंट',
   'Premium Quality Automatic Transmission Fluid': 'प्रीमियम क्वालिटी ऑटोमैटिक ट्रांसमिशन फ्लूइड',
   'Premium Quality Automotive Gear and Transmission Oil': 'प्रीमियम क्वालिटी ऑटोमोटिव गियर और ट्रांसमिशन ऑयल',
-  'Premium Quality Brake Fluid ForElectric Vehicles':
-    'इलेक्ट्रिक वाहनों के लिए प्रीमियम क्वालिटी ब्रेक फ्लूइड',
+  'Premium Quality Brake Fluid ForElectric Vehicles': 'इलेक्ट्रिक वाहनों के लिए प्रीमियम क्वालिटी ब्रेक फ्लूइड',
   'Premium Quality Diesel Engine Oil': 'प्रीमियम क्वालिटी डीज़ल इंजन ऑयल',
   'Premium Quality Diesel Engine Oil for Off-highway Equipment':
     'ऑफ़-हाईवे उपकरणों के लिए प्रीमियम क्वालिटी डीज़ल इंजन ऑयल',
@@ -532,8 +523,7 @@ export const HP_HI: Readonly<Record<string, string>> = {
   'Premium Quality Extended Drain Automotive Gear And Transmission Oil':
     'प्रीमियम क्वालिटी एक्सटेंडेड ड्रेन ऑटोमोटिव गियर और ट्रांसमिशन ऑयल',
   'Premium Quality Final Drive & Axle Oil': 'प्रीमियम क्वालिटी फ़ाइनल ड्राइव और एक्सल ऑयल',
-  'Premium Quality Hydraulic Oil for Komatsu Equipment':
-    'Komatsu उपकरणों के लिए प्रीमियम क्वालिटी हाइड्रॉलिक ऑयल',
+  'Premium Quality Hydraulic Oil for Komatsu Equipment': 'Komatsu उपकरणों के लिए प्रीमियम क्वालिटी हाइड्रॉलिक ऑयल',
   'Premium Quality Long Drain Rear Axle and Live Front Axle Oils':
     'प्रीमियम क्वालिटी लॉन्ग ड्रेन रियर एक्सल और लाइव फ्रंट एक्सल ऑयल',
   'Premium Quality Low SAPS Diesel Engine Oil': 'प्रीमियम क्वालिटी लो सैप्स डीज़ल इंजन ऑयल',
@@ -603,8 +593,7 @@ export const HP_HI: Readonly<Record<string, string>> = {
     'मोनोग्रेड ऑयल की ज़रूरत वाले भारी कमर्शियल वाहनों, हल्के कमर्शियल वाहनों, ट्रैक्टरों, डीज़ल यात्री कारों और जीपों के लिए अनुशंसित।',
   'Recommended for hypoid differential, rear axle & final drives.':
     'हाइपॉइड डिफरेंशियल, रियर एक्सल और फ़ाइनल ड्राइव के लिए अनुशंसित।',
-  'Recommended for use in all 2 stroke petrol engines.':
-    'सभी 2-स्ट्रोक पेट्रोल इंजनों में इस्तेमाल के लिए अनुशंसित।',
+  'Recommended for use in all 2 stroke petrol engines.': 'सभी 2-स्ट्रोक पेट्रोल इंजनों में इस्तेमाल के लिए अनुशंसित।',
   'Recommended for use in all types of diesel engines including earth moving & construction equipments. X3 10W grade can also be used as a hydraulic fluid.':
     'अर्थ मूविंग और कंस्ट्रक्शन उपकरणों सहित सभी प्रकार के डीज़ल इंजनों में इस्तेमाल के लिए अनुशंसित। X3 10W ग्रेड को हाइड्रोलिक फ़्लूइड के रूप में भी इस्तेमाल किया जा सकता है।',
   'Recommended for use in automatic transmissions & power steering units of automobiles and other LCV’S requiring Dexron II fluids.':
@@ -631,8 +620,7 @@ export const HP_HI: Readonly<Record<string, string>> = {
     '4-स्ट्रोक CNG/LPG से चलने वाले ऑटो और 3-व्हीलर के लिए बेहतरीन क्वालिटी इंजन ऑयल',
   'Seal compatibility': 'सील के साथ अनुकूलता',
   'Severe oxidation control properties': 'ऑक्सीडेशन पर कड़ा नियंत्रण',
-  'Single oil for wet brake, hydraulics and transmission':
-    'वेट ब्रेक, हाइड्रॉलिक्स और ट्रांसमिशन के लिए एक ही ऑयल',
+  'Single oil for wet brake, hydraulics and transmission': 'वेट ब्रेक, हाइड्रॉलिक्स और ट्रांसमिशन के लिए एक ही ऑयल',
   'Smooth gear shifting & clutch control': 'आसान गियर बदलाव और क्लच नियंत्रण',
   'Special Grease For Hub Bearings In EV': 'ईवी में हब बेयरिंग के लिए ख़ास ग्रीज़',
   'Special Polyurea Grease For Electric Vehicles': 'इलेक्ट्रिक वाहनों के लिए ख़ास पॉलीयूरिया ग्रीज़',
@@ -659,8 +647,7 @@ export const HP_HI: Readonly<Record<string, string>> = {
     'हाई पावर आधुनिक बाइक्स के लिए सुपर प्रीमियम क्वालिटी सिंथेटिक मोटरसाइकिल इंजन ऑयल',
   'Super Premium Quality Synthetic Scooter Engine Oil With Ester Technology':
     'एस्टर टेक्नोलॉजी वाला सुपर प्रीमियम क्वालिटी सिंथेटिक स्कूटर इंजन ऑयल',
-  'Super Premium Quality SyntheticMotorcycle Engine Oil':
-    'सुपर प्रीमियम क्वालिटी सिंथेटिक मोटरसाइकिल इंजन ऑयल',
+  'Super Premium Quality SyntheticMotorcycle Engine Oil': 'सुपर प्रीमियम क्वालिटी सिंथेटिक मोटरसाइकिल इंजन ऑयल',
   'Super Premium Synthetic Engine Oil for Modern Cars': 'आधुनिक कारों के लिए सुपर प्रीमियम सिंथेटिक इंजन ऑयल',
   'Super-premium Quality Universal Tractor Transmission Oil (UTTO)':
     'सुपर-प्रीमियम क्वालिटी यूनिवर्सल ट्रैक्टर ट्रांसमिशन ऑयल (UTTO)',
@@ -690,8 +677,7 @@ export const HP_HI: Readonly<Record<string, string>> = {
   'Superior oxidation and deposit control to render new-like performance for longer service intervals':
     'उत्कृष्ट ऑक्सीडेशन और डिपॉज़िट नियंत्रण, जिससे लंबे सर्विस अंतराल तक नए जैसा प्रदर्शन मिलता है',
   'Superior protection against Rust and Corrosion': 'जंग और संक्षारण से बेहतरीन सुरक्षा',
-  'Superior protection against bore polishing, rust and corrosion':
-    'बोर पॉलिशिंग, जंग और क्षरण से बेहतरीन सुरक्षा',
+  'Superior protection against bore polishing, rust and corrosion': 'बोर पॉलिशिंग, जंग और क्षरण से बेहतरीन सुरक्षा',
   'Superior protection against oxidation and nitration': 'ऑक्सीडेशन और नाइट्रेशन से बेहतरीन सुरक्षा',
   'Superior protection against rust and corrosion': 'जंग और क्षरण से बेहतरीन सुरक्षा',
   'Superior protection against rusting & corrosion': 'जंग लगने और संक्षारण से बेहतरीन सुरक्षा',
@@ -720,14 +706,11 @@ export const HP_HI: Readonly<Record<string, string>> = {
   'Unmatched fuel efficiency': 'बेजोड़ ईंधन बचत',
   'Unmatched low and high temperature properties due to its high viscosity index':
     'उच्च विस्कोसिटी इंडेक्स के कारण कम और उच्च तापमान पर बेजोड़ गुण',
-  'Unmatched performance in operation of automatic transmissions':
-    'ऑटोमैटिक ट्रांसमिशन के संचालन में बेजोड़ प्रदर्शन',
+  'Unmatched performance in operation of automatic transmissions': 'ऑटोमैटिक ट्रांसमिशन के संचालन में बेजोड़ प्रदर्शन',
   'Unmatched performance in operation of power-shift clutches and wet-brake mechanisms':
     'पावर-शिफ्ट क्लच और वेट-ब्रेक सिस्टम के संचालन में बेजोड़ प्रदर्शन',
-  'Unmatched performance in operation of wet-brake mechanisms':
-    'वेट-ब्रेक सिस्टम के संचालन में बेजोड़ प्रदर्शन',
-  'Unmatched performance in operation of wetbrake mechanisms':
-    'वेट-ब्रेक सिस्टम के संचालन में बेजोड़ प्रदर्शन',
+  'Unmatched performance in operation of wet-brake mechanisms': 'वेट-ब्रेक सिस्टम के संचालन में बेजोड़ प्रदर्शन',
+  'Unmatched performance in operation of wetbrake mechanisms': 'वेट-ब्रेक सिस्टम के संचालन में बेजोड़ प्रदर्शन',
   'Unmatched protection against wear leading to longer engine life':
     'घिसाव से बेजोड़ सुरक्षा, जिससे इंजन की उम्र बढ़ती है',
   'Unmatched protection from wear, leading to longer engine life':
@@ -735,8 +718,7 @@ export const HP_HI: Readonly<Record<string, string>> = {
   'Unmatched reduction in piston deposits': 'पिस्टन डिपॉज़िट में बेमिसाल कमी',
   'Unmatched scuffing performance for hydraulic pumps, motors, and control valves, leading to trouble free service':
     'हाइड्रोलिक पंप, मोटर और कंट्रोल वाल्व के लिए स्कफ़िंग से बेजोड़ सुरक्षा, जिससे सर्विस बिना परेशानी चलती है',
-  'Unmatched wear control & protection to engine components':
-    'इंजन के पुर्ज़ों के लिए बेजोड़ घिसाव नियंत्रण और सुरक्षा',
+  'Unmatched wear control & protection to engine components': 'इंजन के पुर्ज़ों के लिए बेजोड़ घिसाव नियंत्रण और सुरक्षा',
   'Unmatched wear control & protection to engine components against acidic corrosion':
     'इंजन के पुर्ज़ों के लिए बेजोड़ घिसाव नियंत्रण और अम्लीय क्षरण से सुरक्षा',
   'Unmatched wear control & protection to engine components against acidic corrosion,':

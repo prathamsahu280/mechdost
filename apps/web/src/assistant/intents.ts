@@ -58,19 +58,7 @@ const KEYWORDS: Record<KnownIntent, string[]> = {
     'ऑयल',
     'दाम',
   ],
-  contact: [
-    'contact',
-    'call',
-    'phone',
-    'whatsapp',
-    'talk',
-    'human',
-    'support',
-    'help',
-    'संपर्क',
-    'कॉल',
-    'बात',
-  ],
+  contact: ['contact', 'call', 'phone', 'whatsapp', 'talk', 'human', 'support', 'help', 'संपर्क', 'कॉल', 'बात'],
 };
 
 const ASCII = /^[a-z ]+$/;

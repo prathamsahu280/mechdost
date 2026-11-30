@@ -151,9 +151,7 @@ test('Hindi: the checkout line and the request panel are in Hindi', async ({ pag
   await page.goto('/hi/shop/exide-xltz4a-2w-battery');
   await page.getByRole('button', { name: 'कार्ट में डालें' }).first().click();
   await page.goto('/hi/checkout');
-  await expect(
-    page.getByText('कैश ऑन डिलीवरी हमारे मंज़ूर किए ग्राहकों के लिए है', { exact: false }),
-  ).toBeVisible();
+  await expect(page.getByText('कैश ऑन डिलीवरी हमारे मंज़ूर किए ग्राहकों के लिए है', { exact: false })).toBeVisible();
   await page.getByRole('button', { name: 'कैश ऑन डिलीवरी का अनुरोध करें' }).click();
   await expect(page.getByRole('heading', { name: 'कैश ऑन डिलीवरी का अनुरोध करें' })).toBeVisible();
 });
