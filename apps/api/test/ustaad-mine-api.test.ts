@@ -1,5 +1,5 @@
 /**
- * My posts and Liked / Kaam ka API (founder 2026-11-30, spec 23 § 21z.7): members only (404 for a customer, 401
+ * My posts and Liked / Kaam ka API (founder 2026-11-30, spec 23 § 21z.8): members only (404 for a customer, 401
  * signed out), strict queries (unknown kind or type 400, extra fields 400), only the caller's own items: another
  * member never sees mine (role-leak), held and removed posts of others never appear in my reaction lists.
  */

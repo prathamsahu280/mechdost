@@ -1,5 +1,5 @@
 /**
- * "My posts" and "Liked / Kaam ka" on the network's Me page (founder 2026-11-30, spec 23 § 21z.7). Private to the
+ * "My posts" and "Liked / Kaam ka" on the network's Me page (founder 2026-11-30, spec 23 § 21z.8). Private to the
  * member: the API answers only for the caller (the member id comes from the session, never from the request).
  *
  * - My posts mixes my posts (every kind but stories), my questions and my answers, newest first, with the status the

@@ -76,6 +76,7 @@ import {
   ustaadWelcomeMocks,
 } from './ustaad-identity-fixtures.ts';
 import { ustaadJobsMocks, ustaadLearnMocks, ustaadSavedMocks } from './ustaad-member-fixtures.ts';
+import { ustaadMyPostsMocks, ustaadMyReactionsMocks } from './ustaad-mine-fixtures.ts';
 import { photoQueueMocks, wishlistMocks } from './storefront-fixtures.ts';
 import { roadsideTrackMocks } from './roadside-fixtures.ts';
 import { appsUstaadMocks, devicesMocks } from './late-fixtures.ts';
@@ -1885,6 +1886,10 @@ export function mocksFor(c: AuditCase): Mock[] {
       return ustaadJobsMocks();
     case 'API-USTAAD-SAVED':
       return ustaadSavedMocks();
+    case 'API-USTAAD-MY-POSTS':
+      return ustaadMyPostsMocks();
+    case 'API-USTAAD-MY-REACTIONS':
+      return ustaadMyReactionsMocks();
     case 'API-USTAAD-JOIN':
       return ustaadJoinMocks();
     case 'API-USTAAD-WELCOME':

@@ -125,6 +125,9 @@ export function MeShortcuts() {
     { to: 'learn', href: '/ustaad/learn', icon: 'learn', label: t('shortcutLearn') },
     { to: 'discover', href: '/ustaad/discover', icon: 'discover', label: t('shortcutDiscover') },
     { to: 'saved', href: '/ustaad/saved', icon: 'saved', label: t('shortcutSaved') },
+    // Founder 2026-11-30: my own posts and the posts I liked or found kaam ka sit next to Saved.
+    { to: 'my_posts', href: '/ustaad/me/posts', icon: 'doc', label: t('shortcutMyPosts') },
+    { to: 'reactions', href: '/ustaad/me/reactions', icon: 'heart', label: t('shortcutReactions') },
   ] as const;
   return (
     <nav aria-labelledby="ustaad-me-shortcuts" className="grid gap-3">

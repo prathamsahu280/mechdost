@@ -11,6 +11,7 @@ import type {
   TagListItem,
 } from '@mechdost/shared/ustaad/dto/feed';
 import type { BestAnswersPage } from '@mechdost/shared/ustaad/dto/qa';
+import type { MyContentFilter, MyContentPage, MyReactionType } from '@mechdost/shared/ustaad/dto/mine';
 import type { DiscoverPerson, DiscoverQuery, TopPost } from '@mechdost/shared/ustaad/dto/discover';
 import type { MessageView, SendMessage, ThreadView } from '@mechdost/shared/ustaad/dto/messages';
 import type { CreateReportBody } from '@mechdost/shared/ustaad/dto/moderation';
@@ -76,6 +77,10 @@ export interface SocialClient {
   deleteComment(id: string): Promise<ApiResult<{ status: string }>>;
   vote(pollId: string, optionId: string): Promise<ApiResult<{ optionId: string }>>;
   saved(cursor: string | null): Promise<ApiResult<FeedPage>>;
+  /** Me → My posts (founder 2026-11-30): my posts, questions and answers with status and counts. */
+  myPosts(kind: MyContentFilter, cursor: string | null): Promise<ApiResult<MyContentPage>>;
+  /** Me → Liked / Kaam ka: live posts I reacted to, newest reaction first. */
+  myReactions(type: MyReactionType, cursor: string | null): Promise<ApiResult<FeedPage>>;
   stories(): Promise<ApiResult<StoryRing[]>>;
   addStory(input: StoryInput): Promise<ApiResult<{ id: string; status: string }>>;
   viewStory(id: string): Promise<ApiResult<{ seen: boolean }>>;

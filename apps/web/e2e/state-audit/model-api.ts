@@ -1858,6 +1858,46 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     realApi: true,
   },
   {
+    code: 'API-USTAAD-MY-POSTS',
+    page: 'Mechanic Network My posts (/ustaad/me/posts), member',
+    component:
+      'Kind tabs with counts (All, Posts, Questions, Answers; a kind only when it has items), one row per item with kind, status (live, waiting for check, removed with reason), counts, Open or See why, Delete with an inline confirm; empty list; error',
+    path: '/ustaad/me/posts',
+    scope: 'main',
+    strategy: 'pairwise',
+    params: [
+      ...env,
+      { name: 'auth', values: ['customer'] },
+      { name: 'list', values: ['mixed', 'posts-only', 'empty', 'error'] },
+      { name: 'delete', values: ['idle', 'asking'] },
+      stress,
+    ],
+    checks: [...BASE_CHECKS, 'axe'],
+    sweep: 8,
+    note: API_NOTE,
+    realApi: true,
+  },
+  {
+    code: 'API-USTAAD-MY-REACTIONS',
+    page: 'Mechanic Network Liked and Kaam ka (/ustaad/me/reactions), member',
+    component:
+      'Two tab links (Liked, Kaam ka; current one marked), the feed post cards of posts I reacted to, empty state with one action, error',
+    path: '/ustaad/me/reactions',
+    scope: 'main',
+    strategy: 'pairwise',
+    params: [
+      ...env,
+      { name: 'auth', values: ['customer'] },
+      { name: 'type', values: ['like', 'useful'] },
+      { name: 'list', values: ['posts', 'empty', 'error'] },
+      stress,
+    ],
+    checks: [...BASE_CHECKS, 'axe'],
+    sweep: 6,
+    note: API_NOTE,
+    realApi: true,
+  },
+  {
     code: 'API-ADM-APPS-USTAAD',
     page: 'Admin → Partner applications (/admin/applications), real sign-in',
     component:

@@ -834,3 +834,5 @@ L-GARADM-4 · 2026-11-29 · tooling · the worktree sandbox refuses multi-line h
 
 - 2026-11-30: drizzle-kit generate numbered a new migration from its journal idx (0125) and OVERWROTE the existing 0125 snapshot; always check `git status packages/db/drizzle` after generating, restore the old snapshot and rename to the next file number (0131, then 0132 after main took 0131), keeping prevId → previous snapshot id.
 - 2026-11-30: ustaad settings values are a union type; read ints with `Number(s[key])`.
+- L-MINE1 · 2026-11-30 · ustaad / scope · founder asked to "manage" own posts incl. edit and close poll; the network has no edit or poll-close rule, so only Open + Delete (existing endpoint) shipped and the rest was queued (Q-U-MINE1) → before building "manage" actions, grep the routes and state machine for each action; never invent a permission from a feature request.
+- L-MINE2 · 2026-11-30 · tooling · `tsc -p apps/api` OOMs at the default heap on this PC; `NODE_OPTIONS=--max-old-space-size=4096` finishes (api clean; web only the gitignored hero images). Python `open(..., 'w')` on Windows writes CRLF: pass `newline='\n'` or run prettier after.

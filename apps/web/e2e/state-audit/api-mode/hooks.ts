@@ -211,6 +211,23 @@ async function prepareApi(page: Page, c: AuditCase): Promise<string[]> {
     await settleApi(page);
   }
 
+  // My posts (founder 2026-11-30): press the first Delete, so the inline "Delete this post?" question shows.
+  if (c.code === 'API-USTAAD-MY-POSTS' && c.state.delete === 'asking') {
+    const del = main.locator('button[data-track="ustaad_my_posts_delete"]').first();
+    await del.waitFor({ timeout: 5_000 }).catch(() => notes.push('no Delete button'));
+    await clickIfPresent(del, notes, 'Delete');
+    await settleApi(page);
+  }
+
+  // Liked / Kaam ka: open the Kaam ka tab (a link to ?type=useful).
+  if (c.code === 'API-USTAAD-MY-REACTIONS' && c.state.type === 'useful') {
+    const tab = main.locator('nav a[href*="type=useful"]').first();
+    await tab.waitFor({ timeout: 5_000 }).catch(() => notes.push('no Kaam ka tab'));
+    await clickIfPresent(tab, notes, 'Kaam ka tab');
+    await page.waitForURL(/type=useful/, { timeout: 5_000 }).catch(() => notes.push('Kaam ka did not open'));
+    await settleApi(page);
+  }
+
   // Saved (Mechanic Network): press the first collection chip, so the list is the collection's own.
   if (c.code === 'API-USTAAD-SAVED' && c.state.list === 'collection') {
     const chip = main.locator('[role="group"]').nth(1).locator('button[aria-pressed]').first();

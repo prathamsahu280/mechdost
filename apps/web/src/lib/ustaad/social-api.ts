@@ -1,6 +1,7 @@
 import { ComposeLimitsDto, FeedFreshDto, FeedPageDto, PostViewDto } from '@mechdost/shared/ustaad/dto/feed';
 import { BestAnswersPageDto } from '@mechdost/shared/ustaad/dto/qa';
 import { DiscoverPageDto, DiscoverTagsDto, TopPostsDto } from '@mechdost/shared/ustaad/dto/discover';
+import { MyContentPageDto } from '@mechdost/shared/ustaad/dto/mine';
 import { MessagePageDto, ThreadPageDto } from '@mechdost/shared/ustaad/dto/messages';
 import { ReportCreatedDto } from '@mechdost/shared/ustaad/dto/moderation';
 import { PromotionClickResultDto, ServePromotionResultDto } from '@mechdost/shared/ustaad/dto/promotions';
@@ -89,6 +90,8 @@ export function apiSocialClient(locale: string): SocialClient {
     deleteComment: (id) => send(`/ustaad/comments/${enc(id)}`, StatusResponse, undefined, 'DELETE'),
     vote: (pollId, optionId) => send(`/ustaad/polls/${enc(pollId)}/vote`, VotedResponse, { optionId }),
     saved: (cursor) => get(`/ustaad/saved${qs({ cursor })}`, FeedPageDto),
+    myPosts: (kind, cursor) => get(`/ustaad/me/posts${qs({ kind, cursor })}`, MyContentPageDto),
+    myReactions: (type, cursor) => get(`/ustaad/me/reactions${qs({ type, cursor })}`, FeedPageDto),
     stories: async () => map(await get('/ustaad/stories', StoryRingsResponse), (d) => d.rings),
     addStory: async (input) =>
       map(await send('/ustaad/stories', StoryCreatedResponse, input), (d) => ({

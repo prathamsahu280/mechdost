@@ -6,6 +6,7 @@ import type {
   StoryRing,
   TagListItem,
 } from '@mechdost/shared/ustaad/dto/feed';
+import type { MyContentItem, MyContentKind } from '@mechdost/shared/ustaad/dto/mine';
 import type { DiscoverPerson, TopPost } from '@mechdost/shared/ustaad/dto/discover';
 import type { MessageView, ThreadView } from '@mechdost/shared/ustaad/dto/messages';
 import type { ServedPromotion } from '@mechdost/shared/ustaad/dto/promotions';
@@ -30,6 +31,68 @@ const fail = <T>(status: number, code: string): Promise<ApiResult<T>> =>
 const NOW = Date.UTC(2026, 10, 26, 6, 30);
 const ago = (minutes: number) => new Date(NOW - minutes * 60_000).toISOString();
 const uid = (n: number) => `0193a000-0000-7000-8000-${String(n).padStart(12, '0')}`;
+
+/** Me → My posts in the demo: my sample posts as rows, plus a question, an answer and a removed post (every state). */
+function myItemOf(p: PostView): MyContentItem {
+  return {
+    kind: 'post',
+    id: p.id,
+    createdAt: p.createdAt,
+    postKind: p.kind as MyContentItem['postKind'],
+    template: p.template as MyContentItem['template'],
+    text: (p.body ?? p.fix?.symptom ?? '').slice(0, 160),
+    code: null,
+    status: p.status === 'held' ? 'held' : 'live',
+    questionStatus: null,
+    removedReason: null,
+    counts: { likes: p.counts.likes, useful: p.counts.useful, replies: p.counts.comments },
+    canDelete: true,
+  };
+}
+const MY_SAMPLE_ITEMS: MyContentItem[] = [
+  {
+    kind: 'question',
+    id: uid(9101),
+    createdAt: ago(60 * 26),
+    postKind: null,
+    template: null,
+    text: 'Activa 6G pickup kam hai, kya dekhein?',
+    code: 'UQ-RPR-2026-K7QM2D',
+    status: 'live',
+    questionStatus: 'answered',
+    removedReason: null,
+    counts: { likes: null, useful: 0, replies: 2 },
+    canDelete: false,
+  },
+  {
+    kind: 'answer',
+    id: uid(9102),
+    createdAt: ago(60 * 50),
+    postKind: null,
+    template: null,
+    text: 'Plug ka gap 0.8 mm rakho, carb saaf karo.',
+    code: 'UQ-RPR-2026-B3XN7P',
+    status: 'live',
+    questionStatus: null,
+    removedReason: null,
+    counts: { likes: null, useful: 3, replies: 0 },
+    canDelete: false,
+  },
+  {
+    kind: 'post',
+    id: uid(9103),
+    createdAt: ago(60 * 24 * 4),
+    postKind: 'text',
+    template: null,
+    text: 'Sasta engine oil chahiye to call karo',
+    code: null,
+    status: 'removed',
+    questionStatus: null,
+    removedReason: 'spam',
+    counts: { likes: 0, useful: 0, replies: 0 },
+    canDelete: false,
+  },
+];
 
 function card(
   n: number,
@@ -653,6 +716,29 @@ export function demoSocialClient(): SocialClient {
       return ok({ optionId });
     },
     saved: () => ok({ items: posts.filter((p) => p.savedByMe && visible(p)), nextCursor: null }),
+    myPosts: (kind) => {
+      const items = [...posts.filter((p) => p.mine).map(myItemOf), ...MY_SAMPLE_ITEMS]
+        .filter((i) => kind === 'all' || i.kind === kind)
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      const all = [...posts.filter((p) => p.mine).map(myItemOf), ...MY_SAMPLE_ITEMS];
+      const count = (k: MyContentKind) => all.filter((i) => i.kind === k).length;
+      return ok({
+        items,
+        nextCursor: null,
+        counts: { post: count('post'), question: count('question'), answer: count('answer') },
+      });
+    },
+    myReactions: (type) =>
+      ok({
+        items: posts.filter(
+          (p) =>
+            (type === 'like' ? p.likedByMe : p.usefulByMe) &&
+            p.status === 'visible' &&
+            visible(p) &&
+            !muted.has(p.author.id),
+        ),
+        nextCursor: null,
+      }),
     stories: () => ok(rings.filter((r) => !blocked.has(r.author.id))),
     addStory: (input) => {
       const mine = rings.find((r) => r.mine);

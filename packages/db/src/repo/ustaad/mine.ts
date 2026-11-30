@@ -1,5 +1,5 @@
 /**
- * The member's own lists on Me (founder 2026-11-30, spec 23 § 21z.7): "My posts" (my posts, questions and answers with
+ * The member's own lists on Me (founder 2026-11-30, spec 23 § 21z.8): "My posts" (my posts, questions and answers with
  * the status the author may see) and "Liked" / "Kaam ka" (live posts I reacted to). Actor-scoped: every query is
  * bounded by the caller's member id, which comes from the session; nobody can read another member's lists.
  *

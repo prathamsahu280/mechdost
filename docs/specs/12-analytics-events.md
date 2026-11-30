@@ -296,7 +296,7 @@ shown), `ustaad_pdf_opened { pages }` (in-app PDF viewer opened, page count only
 saved }` (the shared Save control for posts, questions, answers, jobs and lessons, 2026-11-28; no ids),
 `ustaad_saved_filter { by, kind? }` (the Saved page: `by` is `all`, `kind` or `collection`; `kind` only for `by: kind`; never a
 collection name or id) and `ustaad_collection_changed { action }` (`created`, `renamed`, `deleted`, `item_added`,
-`item_removed`; Saved upgrade, spec 23 § 21i, 2026-11-28), and `ustaad_me_shortcut { to }` now also takes `saved`,
+`item_removed`; Saved upgrade, spec 23 § 21i, 2026-11-28), and `ustaad_me_shortcut { to }` now also takes `saved` (and `my_posts`, `reactions` since 2026-11-30); Me → My posts and Liked / Kaam ka (spec 23 § 21z.8): `ustaad_my_posts_filter { kind }` (`all`, `post`, `question`, `answer`), `ustaad_my_post_deleted {}` (no id; the server event `hidden_by_author` keeps it), `ustaad_my_reactions_viewed { type }` (`like`, `useful`),
 `ustaad_post_shared { channel }`
 (`whatsapp`; Copy link sends no event), `ustaad_story_viewed {}` (once per story seen, not one's own),
 `ustaad_video_played { secondsBand }` (feed and story videos, on tap), `ustaad_video_link_added { provider }` (a pasted
