@@ -204,6 +204,11 @@ export async function proposeSlot(
         cityId: r.cityId,
         props: { requestCode: r.code, workshopId: workshopOf(r), hour },
       });
+    await queueServiceWhatsApp(tx, {
+      requestId: r.id,
+      event: 'service.proposed',
+      requestVersion: out.version,
+    });
     return out;
   });
 }
@@ -414,12 +419,19 @@ export async function advanceJob(db: Tx, input: StepInput & { to: 'in_progress' 
     const r = await jobFor(tx, input);
     requireStatus(r, [input.to === 'in_progress' ? 'approved' : 'in_progress']);
     if (input.to === 'ready') await assertPhotosFor(tx, r.id, 'after');
-    return transitionRequest(tx, {
+    const out = await transitionRequest(tx, {
       request: r,
       to: input.to,
       expectedVersion: input.expectedVersion,
       actor: workshopActor(input.staffUserId),
     });
+    if (input.to === 'ready')
+      await queueServiceWhatsApp(tx, {
+        requestId: r.id,
+        event: 'service.ready',
+        requestVersion: out.version,
+      });
+    return out;
   });
 }
 
@@ -511,6 +523,7 @@ export async function billJob(db: Tx, input: StepInput) {
         lines: bill.lines.length,
       },
     });
+    await queueServiceWhatsApp(tx, { requestId: r.id, event: 'service.billed', requestVersion: out.version });
     return { ...out, totalPaise: bill.totalPaise };
   });
 }

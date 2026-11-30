@@ -35,6 +35,7 @@
   },
   "garage": {
     "paper_due": "Reminder from My Garage: the {{1}} of one of your vehicles ends on {{2}}. Tap below to see which vehicle and the details.",
-    "service_due": "Reminder from My Garage: a service or part check for one of your vehicles is due around {{1}}. Tap below to see what needs attention."
+    "service_due": "Reminder from My Garage: a service or part check for one of your vehicles is due around {{1}}. Tap below to see what needs attention.",
+    "km_update": "Reminder from My Garage: the km reading of one of your vehicles was last updated on {{1}}. Tap below to add today's reading so your service and part reminders stay right."
   }
 }

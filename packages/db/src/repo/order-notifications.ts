@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { decryptField, encryptField, type Keyring } from '../crypto';
 import { orderGroups, orders, users } from '../schema';
-import { notificationChannelEnabled } from './notification-admin';
+import { notificationChannelEnabled, whatsAppEnabledFor, whatsAppUpdatesOn } from './notification-admin';
 import { enqueueNotification } from './notify';
 import type { Tx } from './orders';
 
@@ -15,7 +15,12 @@ import type { Tx } from './orders';
  * the Meta call (`openPayload`), so the outbox never holds them in clear text. The delivery code is never sent by
  * WhatsApp (user 2026-11-14: Meta refuses passcode-like codes in utility templates); the order page shows it.
  */
-export type OrderWhatsAppEvent = 'order.confirmed' | 'order.rejected' | 'order.out_for_delivery';
+export type OrderWhatsAppEvent =
+  | 'order.confirmed'
+  | 'order.rejected'
+  | 'order.out_for_delivery'
+  // A delivery attempt that failed (template order_delivery_missed, wired 2026-11-30); one per attempt.
+  | 'order.delivery_failed';
 
 const SECRET_KEYS = ['deliveryCode', 'token'] as const;
 const aadFor = (key: string) => `notification_outbox.payload.${key}`;
@@ -25,7 +30,7 @@ export async function queueOrderWhatsApp(
   input: {
     orderId: string;
     event: OrderWhatsAppEvent;
-    /** Order version after the transition (makes the dedupe key unique per transition). */
+    /** Order version after the transition (makes the dedupe key unique per transition); an attempt number for a failed delivery. */
     orderVersion: number;
   },
 ): Promise<boolean> {
@@ -38,6 +43,10 @@ export async function queueOrderWhatsApp(
     .where(eq(orders.id, input.orderId))
     .limit(1);
   if (!row?.phone) return false;
+  // The recipient's own language must be approved by Meta (once synced), and the person may have turned WhatsApp off.
+  const locale = row.language === 'hi' ? 'hi' : 'en';
+  if (!(await whatsAppEnabledFor(tx, input.event, locale))) return false;
+  if (!(await whatsAppUpdatesOn(tx, row.userId))) return false;
   const payload: Record<string, string> = { orderCode: row.code };
   return enqueueNotification(tx, {
     dedupeKey: `${input.event}:${input.orderId}:v${String(input.orderVersion)}:whatsapp`,
@@ -45,7 +54,7 @@ export async function queueOrderWhatsApp(
     recipientUserId: row.userId,
     recipient: row.phone,
     templateKey: input.event,
-    locale: row.language === 'hi' ? 'hi' : 'en',
+    locale,
     payload,
   });
 }

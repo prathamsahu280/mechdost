@@ -2873,6 +2873,7 @@
     "notify_ev_order_delivery_failed": "Delivery attempt failed",
     "notify_ev_garage_paper_due": "My Garage: a paper ends soon",
     "notify_ev_garage_service_due": "My Garage: service or part check due",
+    "notify_ev_garage_km_update": "My Garage: time to update the km",
     "notify_audience_customer": "To customers",
     "notify_audience_partner": "To shops",
     "notify_meta_status": "WhatsApp approval: English {en}, Hindi {hi}",

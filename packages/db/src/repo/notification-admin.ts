@@ -17,7 +17,14 @@ import {
   whatsAppTemplateApproved,
   type WhatsAppTemplateStatuses,
 } from '@mechdost/shared/whatsapp-meta';
-import { auditLog, notificationOutbox, notificationTemplates, settings, users } from '../schema';
+import {
+  auditLog,
+  notificationOutbox,
+  notificationPreferences,
+  notificationTemplates,
+  settings,
+  users,
+} from '../schema';
 import { ConflictError, ValidationError } from './errors';
 import { enqueueNotification, type Channel, type Locale } from './notify';
 import type { Tx } from './orders';
@@ -166,6 +173,47 @@ export async function notificationChannelEnabled(db: Tx, key: string, channel: C
   return rows.some(
     (r) => r.enabled && whatsAppTemplateApproved(synced?.templates ?? null, key, r.locale as WhatsAppLocale),
   );
+}
+
+/**
+ * WhatsApp for one recipient's language: that language's template is enabled by staff and (once Meta's statuses are
+ * synced) approved by Meta. `notificationChannelEnabled` answers "is the event on at all"; this one keeps a Hindi
+ * reader from being queued a Hindi message Meta has not approved yet (it would fail at send).
+ */
+export async function whatsAppEnabledFor(db: Tx, key: string, locale: WhatsAppLocale): Promise<boolean> {
+  const [row] = await db
+    .select({ enabled: notificationTemplates.enabled })
+    .from(notificationTemplates)
+    .where(
+      and(
+        eq(notificationTemplates.key, key),
+        eq(notificationTemplates.channel, 'whatsapp'),
+        eq(notificationTemplates.locale, locale),
+      ),
+    )
+    .limit(1);
+  if (!row?.enabled) return false;
+  const synced = await getWhatsAppTemplateStatuses(db);
+  return whatsAppTemplateApproved(synced?.templates ?? null, key, locale);
+}
+
+/**
+ * The person's own switch for WhatsApp order and booking updates (`notification_preferences`, channel `whatsapp`,
+ * category `transactional`). No row means on, like the other order and booking messages; a saved "off" wins.
+ */
+export async function whatsAppUpdatesOn(db: Tx, userId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ enabled: notificationPreferences.enabled })
+    .from(notificationPreferences)
+    .where(
+      and(
+        eq(notificationPreferences.userId, userId),
+        eq(notificationPreferences.channel, 'whatsapp'),
+        eq(notificationPreferences.category, 'transactional'),
+      ),
+    )
+    .limit(1);
+  return row?.enabled ?? true;
 }
 
 export const WHATSAPP_TEMPLATE_STATUS_KEY = 'notifications.whatsapp_template_status';

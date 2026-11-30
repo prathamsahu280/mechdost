@@ -197,7 +197,8 @@ export const WHATSAPP_TEMPLATES = {
     audience: 'customer',
   },
   // My Garage reminders (Q-GAR-2): never the vehicle name (free text). paper = the paper's name from the fixed list in the
-  // owner's language, when = a date; the button opens that vehicle. Catalogue only until Q-GAR-2 is answered.
+  // owner's language, when = a date; the button opens that vehicle. Sent since the founder's yes to Q-GAR-2 (2026-11-30),
+  // only to owners who picked WhatsApp for reminders.
   'garage.paper_due': {
     name: 'garage_paper_due',
     category: 'utility',
@@ -207,6 +208,14 @@ export const WHATSAPP_TEMPLATES = {
   },
   'garage.service_due': {
     name: 'garage_service_due',
+    category: 'utility',
+    params: ['when'],
+    urlParam: 'vehicleId',
+    audience: 'customer',
+  },
+  // The monthly "update your km" reminder (kind km, 2026-11-30): when = the date of the last reading; the button opens the vehicle.
+  'garage.km_update': {
+    name: 'garage_km_update',
     category: 'utility',
     params: ['when'],
     urlParam: 'vehicleId',

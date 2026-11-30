@@ -43,6 +43,7 @@ import {
   submitAgentDocument,
   suggestAgents,
   cityScopeFrom,
+  saveNotificationTemplate,
 } from '../src/repo';
 import * as s from '../src/schema';
 import { MyOrderDto } from '@mechdost/shared/checkout-api';
@@ -515,6 +516,57 @@ describe('dispatch and the agent flow', () => {
 });
 
 describe('failed delivery', () => {
+  // Spec 10, wired 2026-11-30: a failed attempt tells the customer on WhatsApp (template order_delivery_missed) when
+  // staff switched the event on for their language; one message per attempt.
+  it('a failed attempt queues one WhatsApp "delivery missed" message for the customer', async () => {
+    for (const locale of ['en', 'hi'] as const)
+      await saveNotificationTemplate(w.t(), {
+        key: 'order.delivery_failed',
+        channel: 'whatsapp',
+        locale,
+        body: 'We could not deliver {{1}}.',
+        enabled: true,
+        expectedVersion: null,
+        staffUserId: w.staff,
+      });
+    // WhatsApp needs the customer's phone (the shared fixture customer has none).
+    await w.db.update(s.users).set({ phone: '+919811177001' }).where(eq(s.users.id, w.customer));
+    const A = await makeAgent(w);
+    const { code, orderId } = await packedOnlineOrder(w);
+    await ready(code);
+    await offerAndAccept(code, A);
+    await pickUp(code, A);
+    const j = await jobOf(w, orderId);
+    await failDeliveryJob(w.t(), {
+      userId: A.userId,
+      jobId: j.id,
+      reasonCode: 'customer_unreachable',
+      expectedVersion: j.version,
+    });
+    const rows = await w.db
+      .select()
+      .from(s.notificationOutbox)
+      .where(
+        and(
+          eq(s.notificationOutbox.channel, 'whatsapp'),
+          eq(s.notificationOutbox.templateKey, 'order.delivery_failed'),
+        ),
+      );
+    expect(rows).toHaveLength(1);
+    // The customer-facing code is the order group's (the one on their order page), as in the other order messages.
+    const [grp] = await w.db
+      .select({ code: s.orderGroups.code })
+      .from(s.orders)
+      .innerJoin(s.orderGroups, eq(s.orderGroups.id, s.orders.groupId))
+      .where(eq(s.orders.id, orderId));
+    expect(rows[0]).toMatchObject({ recipient: '+919811177001', payload: { orderCode: grp?.code } });
+    await w.db.update(s.users).set({ phone: null }).where(eq(s.users.id, w.customer));
+    await w.db
+      .update(s.notificationTemplates)
+      .set({ enabled: false })
+      .where(eq(s.notificationTemplates.key, 'order.delivery_failed'));
+  });
+
   it('one free retry with the same agent, then return to the shop; customer unreachable twice keeps the delivery fee', async () => {
     const A = await makeAgent(w);
     const { code, orderId } = await packedOnlineOrder(w);

@@ -6,13 +6,16 @@ import {
   type ReminderChannel,
   type ReminderDto,
 } from '@mechdost/shared/garage';
+import { emailDate } from '@mechdost/shared/email-phrases';
 import { paperWhen, paperWord } from '@mechdost/shared/garage/notice-words';
 import { istDateString } from '@mechdost/shared/time';
 import { queueEmail } from './email-notifications';
-import { garageReminderPrefs, garageReminderSends, settings } from '../schema';
+import { garageReminderPrefs, garageReminderSends, settings, users } from '../schema';
 import { recordServerEvent } from './events';
 import { getGarage } from './garage-read';
+import { notificationChannelEnabled, whatsAppEnabledFor } from './notification-admin';
 import { queueNotice, type NoticeParams } from './notices';
+import { enqueueNotification } from './notify';
 import type { Tx } from './orders';
 import { rowsOf } from './sql-rows';
 
@@ -24,8 +27,10 @@ import { rowsOf } from './sql-rows';
  * retry never sends twice. At most one message per vehicle per week (`REMINDER_WEEKLY_CAP`), except a paper on or
  * after its expiry day. Channels follow the owner's opt-in: the bell and push when `in_app` or `push` is chosen, an email (templates
  * `garage_paper_due|part_due|service_due`, en + hi, through the email outbox) when `email` is chosen, and the email
- * counts inside the same weekly cap because it belongs to the same step. WhatsApp and SMS stay off until their
- * templates are approved (spec 10) and are recorded as not sent. Progress (day and cursor) lives in one `settings` row so a run that is cut short
+ * counts inside the same weekly cap because it belongs to the same step. WhatsApp (founder 2026-11-30, Q-GAR-2) when
+ * `whatsapp` is chosen, for papers, dated services and the monthly km update: templates `garage_paper_due`,
+ * `garage_service_due`, `garage_km_update` (never the vehicle's name; the button opens the vehicle), only while staff
+ * switched the event on and Meta approved the owner's language; same step, same cap. SMS stays off. Progress (day and cursor) lives in one `settings` row so a run that is cut short
  * resumes where it stopped, and a finished day is not run twice.
  */
 const STATE_KEY = 'garage.reminders_sweep';
@@ -44,6 +49,13 @@ const EMAIL_OF = {
   part: 'garage_part_due',
   service: 'garage_service_due',
   km: 'garage_km_update',
+} as const;
+
+/** WhatsApp events per reminder kind (parts have no WhatsApp template). */
+const WHATSAPP_OF = {
+  paper: 'garage.paper_due',
+  service: 'garage.service_due',
+  km: 'garage.km_update',
 } as const;
 
 const KIND_OF = {
@@ -78,6 +90,8 @@ export interface GarageSweepResult {
   sent: number;
   /** Emails queued (a subset of the steps sent). */
   emails: number;
+  /** WhatsApp messages queued (a subset of the steps sent). */
+  whatsapps: number;
   duplicates: number;
   capped: number;
   noChannel: number;
@@ -89,6 +103,7 @@ const EMPTY: GarageSweepResult = {
   vehicles: 0,
   sent: 0,
   emails: 0,
+  whatsapps: 0,
   duplicates: 0,
   capped: 0,
   noChannel: 0,
@@ -146,10 +161,11 @@ async function sweepVehicle(
   const channels = (prefs?.channels ?? [...REMINDER_DEFAULT_CHANNELS]) as ReminderChannel[];
   const wantsBell = channels.some((c) => c === 'in_app' || c === 'push');
   const wantsEmail = channels.includes('email');
+  const wantsWhatsApp = channels.includes('whatsapp');
   const garage = await getGarage(tx, v.userId, v.id, today);
   const open = garage.reminders.filter((r) => r.doneAt === null && r.snoozedUntil === null);
   if (open.length === 0) return;
-  if (!wantsBell && !wantsEmail) {
+  if (!wantsBell && !wantsEmail && !wantsWhatsApp) {
     result.noChannel += open.length;
     return;
   }
@@ -232,10 +248,14 @@ async function sweepVehicle(
           payload: (locale) => params(locale),
         })
       : false;
-    if (!wrote && !mailed) continue;
+    const whatsapped = wantsWhatsApp
+      ? await queueGarageWhatsApp(tx, { reminder: r, userId: v.userId, vehicleId: v.id, version, params })
+      : false;
+    if (!wrote && !mailed && !whatsapped) continue;
     if (!exempt) room -= 1;
     result.sent += 1;
     if (mailed) result.emails += 1;
+    if (whatsapped) result.whatsapps += 1;
     await recordServerEvent(tx, 'garage_reminder_sent', {
       userId: v.userId,
       props: {
@@ -243,10 +263,65 @@ async function sweepVehicle(
         kind: r.kind,
         refCode: r.refCode,
         lead: r.lead,
-        channels: [...(wrote ? ['in_app'] : []), ...(mailed ? ['email'] : [])],
+        channels: [
+          ...(wrote ? ['in_app'] : []),
+          ...(mailed ? ['email'] : []),
+          ...(whatsapped ? ['whatsapp'] : []),
+        ],
       },
     });
   }
+}
+
+/**
+ * One reminder step on WhatsApp (Q-GAR-2). Parts and undated services have no template, so they never go here. The
+ * text names the paper (from the fixed list, in the owner's language) and a date, never the vehicle (free text); the
+ * button opens the vehicle. One message per step (the dedupe key carries the step).
+ */
+async function queueGarageWhatsApp(
+  tx: Tx,
+  input: {
+    reminder: ReminderDto;
+    userId: string;
+    vehicleId: string;
+    version: string;
+    params: (locale: 'en' | 'hi') => NoticeParams;
+  },
+): Promise<boolean> {
+  const r = input.reminder;
+  if (r.kind === 'part') return false;
+  const event = WHATSAPP_OF[r.kind];
+  if (!(await notificationChannelEnabled(tx, event, 'whatsapp'))) return false;
+  const [owner] = await tx
+    .select({ phone: users.phone, language: users.language })
+    .from(users)
+    .where(eq(users.id, input.userId))
+    .limit(1);
+  if (!owner?.phone) return false;
+  const locale = owner.language === 'hi' ? 'hi' : 'en';
+  if (!(await whatsAppEnabledFor(tx, event, locale))) return false;
+  let payload: Record<string, string>;
+  if (r.kind === 'paper') {
+    const item = input.params(locale).item;
+    if (typeof item !== 'string' || r.dueDate === null) return false;
+    payload = { paper: item, when: emailDate(r.dueDate, locale), vehicleId: input.vehicleId };
+  } else if (r.kind === 'service') {
+    if (r.dueDate === null) return false;
+    payload = { when: emailDate(r.dueDate, locale), vehicleId: input.vehicleId };
+  } else {
+    const last = r.why.lastReadOn;
+    if (typeof last !== 'string') return false;
+    payload = { when: emailDate(last, locale), vehicleId: input.vehicleId };
+  }
+  return enqueueNotification(tx, {
+    dedupeKey: `${event}:${input.vehicleId}:${input.version}:whatsapp`,
+    channel: 'whatsapp',
+    recipientUserId: input.userId,
+    recipient: owner.phone,
+    templateKey: event,
+    locale,
+    payload,
+  });
 }
 
 /**

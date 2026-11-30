@@ -2873,6 +2873,7 @@
     "notify_ev_order_delivery_failed": "डिलीवरी की कोशिश नाकाम",
     "notify_ev_garage_paper_due": "मेरा गैराज: कोई कागज़ जल्द खत्म",
     "notify_ev_garage_service_due": "मेरा गैराज: सर्विस या पार्ट जाँच बाकी",
+    "notify_ev_garage_km_update": "मेरा गैराज: किलोमीटर अपडेट करने का समय",
     "notify_audience_customer": "ग्राहकों को",
     "notify_audience_partner": "दुकानों को",
     "notify_meta_status": "WhatsApp मंज़ूरी: अंग्रेज़ी {en}, हिंदी {hi}",

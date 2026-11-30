@@ -26,6 +26,7 @@ export const EVENT_LABEL = {
   'order.delivery_failed': 'notify_ev_order_delivery_failed',
   'garage.paper_due': 'notify_ev_garage_paper_due',
   'garage.service_due': 'notify_ev_garage_service_due',
+  'garage.km_update': 'notify_ev_garage_km_update',
 } as const satisfies Record<WhatsAppTemplateKey, string>;
 
 export const PROBLEM_LABEL = {

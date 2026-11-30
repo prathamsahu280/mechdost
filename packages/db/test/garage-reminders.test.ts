@@ -12,6 +12,7 @@ import {
   createVehicle,
   putReminderPrefs,
   runGarageReminderSweep,
+  saveNotificationTemplate,
   type Tx,
 } from '../src/repo';
 import { loadGaragePartsSeed, seedGarageParts } from '../src/garage-parts-seed';
@@ -137,10 +138,19 @@ describe('garage reminder sweep', () => {
     const u = await freshUser();
     const v = await vehicleOf(u);
     await createPaper(t(), u, v.id, paper('puc', 3), TODAY);
+    // WhatsApp only, while staff have not switched the garage WhatsApp events on: nothing goes out.
     await putReminderPrefs(t(), u, { channels: ['whatsapp'], leadDaysOverride: null });
     await resetDay();
-    expect((await sweep()).noChannel).toBeGreaterThan(0);
+    await sweep();
     expect(await noticesOf(u)).toHaveLength(0);
+    expect(
+      await db
+        .select()
+        .from(s.notificationOutbox)
+        .where(
+          and(eq(s.notificationOutbox.recipientUserId, u), eq(s.notificationOutbox.channel, 'whatsapp')),
+        ),
+    ).toHaveLength(0);
     await putReminderPrefs(t(), u, { channels: ['in_app'], leadDaysOverride: null });
     await actOnReminder(t(), u, v.id, 'paper:puc', { type: 'snooze', days: 5 }, TODAY);
     await resetDay();
@@ -274,6 +284,92 @@ describe('garage reminder sweep', () => {
     await resetDay();
     await sweep();
     expect(await kmNotices()).toHaveLength(1);
+  });
+
+  // Founder 2026-11-30 (Q-GAR-2): reminders also go on WhatsApp, only to owners who picked it, only for events staff
+  // switched on (and Meta approved), never with the vehicle's name; the same weekly cap and once-per-step rule apply.
+  describe('whatsapp', () => {
+    const waOf = (userId: string, key: string) =>
+      db
+        .select()
+        .from(s.notificationOutbox)
+        .where(
+          and(
+            eq(s.notificationOutbox.recipientUserId, userId),
+            eq(s.notificationOutbox.channel, 'whatsapp'),
+            eq(s.notificationOutbox.templateKey, key),
+          ),
+        );
+    const switchOn = async (key: string) => {
+      const [staff] = await db
+        .insert(s.users)
+        .values({ firebaseUid: `gr-staff-${key}` })
+        .returning();
+      for (const locale of ['en', 'hi'] as const)
+        await saveNotificationTemplate(t(), {
+          key,
+          channel: 'whatsapp',
+          locale,
+          body: key === 'garage.paper_due' ? 'Reminder {{1}} {{2}}.' : 'Reminder {{1}}.',
+          enabled: true,
+          expectedVersion: null,
+          staffUserId: staff!.id,
+        });
+    };
+
+    it('a due paper goes once to an owner who picked WhatsApp, in their language, with the paper and the end date', async () => {
+      await switchOn('garage.paper_due');
+      await resetDay();
+      const u = await freshUser('hi');
+      await putReminderPrefs(t(), u, { channels: ['whatsapp'], leadDaysOverride: null });
+      const v = await vehicleOf(u);
+      await createPaper(t(), u, v.id, paper('puc', 3), TODAY);
+      await sweep();
+      const rows = await waOf(u, 'garage.paper_due');
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({ locale: 'hi', payload: { vehicleId: v.id } });
+      const payload = rows[0]!.payload as Record<string, string>;
+      expect(payload.paper).toMatch(/[ऀ-ॿ]/); // the paper's Hindi name
+      expect(payload.when).toMatch(/2026|2027/);
+      expect(JSON.stringify(payload)).not.toContain('Splendor'); // never the vehicle name
+      await resetDay();
+      await sweep();
+      expect(await waOf(u, 'garage.paper_due')).toHaveLength(1);
+    });
+
+    it('an owner who did not pick WhatsApp gets none', async () => {
+      await resetDay();
+      const u = await freshUser();
+      const v = await vehicleOf(u);
+      await createPaper(t(), u, v.id, paper('rc', 3), TODAY);
+      await sweep();
+      expect(await waOf(u, 'garage.paper_due')).toHaveLength(0);
+    });
+
+    it('the monthly km reminder goes on WhatsApp with the last reading date', async () => {
+      await switchOn('garage.km_update');
+      await resetDay();
+      const u = await freshUser();
+      await putReminderPrefs(t(), u, { channels: ['whatsapp'], leadDaysOverride: null });
+      const v = await createVehicle(t(), u, {
+        type: '2W',
+        fuel: 'petrol',
+        make: 'Hero',
+        model: 'Splendor',
+        variant: null,
+        year: 2023,
+        registration: null,
+        odometerKm: null,
+      });
+      await db
+        .insert(s.vehicleOdometerLog)
+        .values({ vehicleId: v.id, km: 14_000, source: 'owner', readOn: addDays(TODAY, -40), recordedBy: u });
+      await sweep();
+      const rows = await waOf(u, 'garage.km_update');
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({ locale: 'en', payload: { vehicleId: v.id } });
+      expect((rows[0]!.payload as Record<string, string>).when).toMatch(/[0-9]{4}/);
+    });
   });
 
   it('sends no km reminder while the last reading is fresh', async () => {

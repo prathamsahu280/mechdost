@@ -120,3 +120,25 @@ Five new names (10 submissions, English and Hindi): `roadside_mechanic_on_way`, 
 4. After Meta approves (minutes to a day): `pnpm wa:templates --status --save`, then switch the roadside events on in Admin → Notifications → WhatsApp.
 
 **Lesson (2026-11-24):** Meta rejected `roadside_mechanic_assigned` (English) at once as `INCORRECT_CATEGORY` because its text said "your arrival code": wording about codes reads as an authentication message. Never mention a code, OTP or PIN in a utility template; link to the page that shows it. Renamed to `roadside_mechanic_on_way` without that phrase and resubmitted; the old name (English rejected, Hindi pending) is not in the catalogue and is never sent.
+
+## Status check 2026-11-30 (evening) and senders wired
+
+Read live from Meta on the server (token stayed there) and saved to the app (`--status --save` equivalent; the
+response was fetched on the server and fed to the same CLI code locally, no token outside the server).
+
+| Template                                                                                                                                  | en       | hi       | Note                                                                                                     |
+| ----------------------------------------------------------------------------------------------------------------------------------------- | -------- | -------- | -------------------------------------------------------------------------------------------------------- |
+| `partner_delivery_offer`, `partner_delivery_application`, `partner_delivery_approved`                                                     | approved | approved | Rider templates, approved since last night.                                                              |
+| `service_slot_proposed`, `service_vehicle_ready`, `service_bill_ready`, `order_delivery_missed`, `garage_paper_due`, `garage_service_due` | pending  | pending  | Submitted 2026-11-29; senders now wired, off until approved and switched on.                             |
+| `quote_price_reminder`                                                                                                                    | pending  | pending  | **Hindi shown by Meta as Marketing** while pending: check the category after review before switching on. |
+| `garage_km_update` (new, 2026-11-30)                                                                                                      | pending  | pending  | Monthly "update your km" reminder; placeholder = date of the last reading; button opens the vehicle.     |
+| everything else in the catalogue                                                                                                          | approved | approved | Unchanged; `roadside_mechanic_assigned` en stays rejected (replaced, never sent).                        |
+
+**Senders wired 2026-11-30** (each stays off until Meta approves the recipient's language, `--status --save` has
+run, and staff switch the event on in Admin → Notifications): `service.proposed`, `service.ready`, `service.billed`,
+`order.delivery_failed`, and the My Garage reminders `garage.paper_due`, `garage.service_due`, `garage.km_update`
+(founder's yes to Q-GAR-2; only owners who picked WhatsApp for reminders). A person who turned WhatsApp updates off
+(`notification_preferences` whatsapp/transactional) gets none.
+
+**After Meta approves:** run `pnpm wa:templates --status --save` (or the server-side equivalent above), then switch
+each event on per language in Admin → Notifications → WhatsApp.

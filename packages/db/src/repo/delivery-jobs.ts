@@ -61,6 +61,7 @@ import { queueNotice, queueStaffNotice } from './notices';
 import { enqueueNotification } from './notify';
 import { notificationChannelEnabled } from './notification-admin';
 import { lockOrder, transitionOrder, type Tx } from './orders';
+import { queueOrderWhatsApp } from './order-notifications';
 import type { CityScope } from './routing';
 import { num, numOrNull, rowsOf } from './sql-rows';
 
@@ -1200,6 +1201,12 @@ export async function failDeliveryJob(
       entityId: o.id,
       version: `fail:${row.version}`,
       params: { orderCode: o.code },
+    });
+    // WhatsApp too when staff switched it on (spec 10): one message per failed attempt.
+    await queueOrderWhatsApp(tx, {
+      orderId: o.id,
+      event: 'order.delivery_failed',
+      orderVersion: row.failedAttempts,
     });
     await recordServerEvent(tx, 'delivery_failed', {
       userId: input.userId,

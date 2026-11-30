@@ -131,6 +131,9 @@ export const META_TEMPLATE_COPY: Record<WhatsAppTemplateKey, { button?: ButtonCo
   'garage.service_due': {
     button: { label: { en: 'Open My Garage', hi: 'मेरा गैराज खोलें' }, path: '/garage?vehicle={{1}}' },
   },
+  'garage.km_update': {
+    button: { label: { en: 'Update the km', hi: 'किलोमीटर अपडेट करें' }, path: '/garage?vehicle={{1}}' },
+  },
 };
 
 const BODIES: Record<

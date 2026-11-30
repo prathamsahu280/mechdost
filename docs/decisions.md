@@ -3588,3 +3588,11 @@ first 24 products; the rest were reachable only by the "Load more" button (Googl
   every product sits on a short list Google can reach (largest sub-category ~160 products = 7 pages, under the 10-page cap).
 - Known gap, not changed here: top-level `home-power` (141 products) is not one of the web's nine category keys, so
   `/shop?category=home-power` shows the whole shop; its products are reachable through the sitemap and the shop list.
+
+## 2026-11-30 — WhatsApp senders wired; My Garage reminders on WhatsApp (founder, Q-GAR-2)
+
+Founder (2026-11-30): yes, My Garage reminders also go out on WhatsApp. Wired, each behind the same gate: the event is sent only when staff switched it on in Admin → Notifications (default off), Meta approved the **recipient's language** (new per-language check `whatsAppEnabledFor`; before, any approved language counted), the person has a phone and has not turned WhatsApp updates off (`notification_preferences` whatsapp/transactional; no row = on).
+
+- Service: `service.proposed` (slot proposed), `service.ready` (vehicle ready), `service.billed` (bill ready), one message per transition (dedupe on the request version).
+- Order: `order.delivery_failed` (template `order_delivery_missed`), one per failed attempt.
+- My Garage: `garage.paper_due` (paper name from the fixed list + end date), `garage.service_due` (dated services only), new `garage.km_update` (`garage_km_update`, date of the last km reading; submitted to Meta 2026-11-30) — only to owners who picked WhatsApp for reminders, never the vehicle name, the button opens the vehicle, same step dedupe and weekly cap as the bell and email. Part reminders have no WhatsApp template.
