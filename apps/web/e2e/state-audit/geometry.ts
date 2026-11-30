@@ -183,6 +183,22 @@ export async function auditDom(opts: DomAuditOptions): Promise<Finding[]> {
     }
     return r;
   };
+  /**
+   * Where a text node of `owner` can be seen: the ancestors' clip and the owner's own overflow box (an ellipsed
+   * `truncate` line spans its hidden part in the range). Used when items are collected and when `covered` re-measures
+   * them, so both judge the same visible text (audit 2026-11-30: a 320 px "Mecha…" title was "covered by" the chip
+   * beside it at the centre of its hidden part).
+   */
+  const textClip = (owner: Element): R => {
+    const ocs = getComputedStyle(owner);
+    const ob = owner.getBoundingClientRect();
+    return inter(clipOf(owner, true), {
+      left: ocs.overflowX !== 'visible' ? ob.left : -1e6,
+      right: ocs.overflowX !== 'visible' ? ob.right : 1e6,
+      top: ocs.overflowY !== 'visible' ? ob.top : -1e6,
+      bottom: ocs.overflowY !== 'visible' ? ob.bottom : 1e6,
+    });
+  };
 
   const CONTROL =
     'a[href], button, input:not([type="hidden"]), select, textarea, summary, [role="button"], [role="link"], [role="tab"], [role="checkbox"], [role="radio"], [role="switch"], [role="menuitem"], [tabindex]:not([tabindex="-1"])';
@@ -277,14 +293,7 @@ export async function auditDom(opts: DomAuditOptions): Promise<Finding[]> {
       range.selectNodeContents(node);
       // The owner's own overflow clips its text too (a `truncate` name ends in "…": the range still spans the hidden
       // part, which then "overlapped" the rank tag beside it, audit 2026-11-30 Ustaad inbox).
-      const ocs = getComputedStyle(owner);
-      const ob = owner.getBoundingClientRect();
-      const clip = inter(clipOf(owner, true), {
-        left: ocs.overflowX !== 'visible' ? ob.left : -1e6,
-        right: ocs.overflowX !== 'visible' ? ob.right : 1e6,
-        top: ocs.overflowY !== 'visible' ? ob.top : -1e6,
-        bottom: ocs.overflowY !== 'visible' ? ob.bottom : 1e6,
-      });
+      const clip = textClip(owner);
       [...range.getClientRects()].forEach((line, index) => {
         if (line.width < 2 || line.height < 2) return;
         const vis = inter(line, clip);
@@ -657,7 +666,7 @@ export async function auditDom(opts: DomAuditOptions): Promise<Finding[]> {
       const range = document.createRange();
       range.selectNodeContents(it.node);
       const line = range.getClientRects()[it.line];
-      return line ? inter(line, clipOf(it.el, true)) : null;
+      return line ? inter(line, textClip(it.el)) : null;
     };
     /** What paints over the item's centre right now (null: nothing, or something that is allowed to). */
     const coveredBy = (it: Item): { hit: Element; r: R } | null => {

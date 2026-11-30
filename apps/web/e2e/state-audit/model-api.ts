@@ -1432,6 +1432,8 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     params: [
       ...env,
       { name: 'auth', values: ['out', 'customer'] },
+      // Founder ruling 2026-11-30: only workshops (owner, staff) and approved mechanics may join.
+      { name: 'link', values: ['eligible', 'not-eligible'] },
       { name: 'step', values: ['1', '2', '3', '4', '5'] },
       { name: 'form', values: ['clean', 'errors'] },
       stress,

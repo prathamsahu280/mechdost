@@ -42,6 +42,8 @@ async function fillJoinStep(page: Page, step: number, notes: string[]): Promise<
 export async function prepareJoin(page: Page, c: AuditCase, notes: string[]): Promise<void> {
   // Signed out shows the sign-in card only: there is no form to walk through.
   if (c.auth !== 'customer') return;
+  // Not eligible (no workshop or approved mechanic link): the page shows the explanation card, not the form.
+  if (c.state.link === 'not-eligible') return;
   const target = Number(c.state.step);
   const form = page.locator('main form');
   if (!(await appears(form, notes, 'the join form'))) return;

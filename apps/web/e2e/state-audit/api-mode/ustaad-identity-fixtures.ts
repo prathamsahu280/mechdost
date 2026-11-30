@@ -10,6 +10,7 @@
  * `stress=long-text` for long en and hi names. Nothing here keeps state between calls: the answer is built from the
  * case and the request.
  */
+import { MyMechanicApplicationSchema } from '@mechdost/shared/partners';
 import { MemberViewDto } from '@mechdost/shared/ustaad/dto/members';
 import {
   AttestOutcomeDto,
@@ -36,8 +37,31 @@ import {
 
 // ── Join ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** The join is only sent from step 5 with a real security check, which a shot never gets; the answer is the card. */
+/**
+ * The join is only sent from step 5 with a real security check, which a shot never gets; the answer is the card.
+ * `GET /ustaad/me` is the eligibility probe the form makes first (founder ruling 2026-11-30, workshops and approved
+ * mechanics only): `link=eligible` answers 404 USTAAD_NOT_MEMBER (may join: the five steps), `link=not-eligible`
+ * answers 403 USTAAD_NOT_ELIGIBLE (the "for mechanics and workshops" card instead of the form).
+ */
 export const ustaadJoinMocks = (): Mock[] => [
+  {
+    method: 'GET',
+    path: /^\/ustaad\/me$/,
+    schema: MemberViewDto,
+    reply: ({ c }): Reply =>
+      c.state.link === 'not-eligible'
+        ? { status: 403, code: 'USTAAD_NOT_ELIGIBLE' }
+        : { status: 404, code: 'USTAAD_NOT_MEMBER' },
+  },
+  {
+    // The not-eligible card shows the visitor's own application status; a plain customer has none yet.
+    method: 'GET',
+    path: /^\/me\/mechanic-application$/,
+    schema: MyMechanicApplicationSchema,
+    reply: (): Reply => ({
+      body: { application: null } satisfies Out<typeof MyMechanicApplicationSchema>,
+    }),
+  },
   {
     method: 'POST',
     path: /^\/ustaad\/join$/,

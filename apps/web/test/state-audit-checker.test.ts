@@ -187,3 +187,26 @@ describe('the long-name stress rewrites storefront links only', () => {
     expect(selector).not.toMatch(/a\[href\*="\/shop\/"\](?!:not)/);
   });
 });
+
+describe('api audit 46430357611 follow-ups (2026-11-30)', () => {
+  const read = (rel: string) => readFileSync(resolve(__dirname, '..', rel), 'utf8');
+  it('covered re-measures text with the same own-overflow clip as item collection (no "covered" hidden ellipsis)', () => {
+    const geo = read('e2e/state-audit/geometry.ts');
+    expect(geo).toContain('const textClip = (owner: Element): R =>');
+    const now = geo.slice(geo.indexOf('const now = (it: Item)'), geo.indexOf('const coveredBy'));
+    expect(now).toContain('textClip(it.el)');
+    expect(now).not.toContain('inter(line, clipOf(it.el, true))');
+  });
+  it('the join rows answer the eligibility probe and cover the not-eligible card', () => {
+    const fx = read('e2e/state-audit/api-mode/ustaad-identity-fixtures.ts');
+    expect(fx).toContain("'USTAAD_NOT_ELIGIBLE'");
+    expect(fx).toContain("'USTAAD_NOT_MEMBER'");
+    expect(read('e2e/state-audit/model-api.ts')).toContain(
+      "{ name: 'link', values: ['eligible', 'not-eligible'] }",
+    );
+  });
+  it('join choices are at least 24 px (WCAG 2.5.8 next to another choice)', () => {
+    const join = read('src/components/ustaad/join/join-flow.tsx');
+    expect(join).not.toMatch(/type="(checkbox|radio)"[\s\S]{0,400}?className="[^"]*\bsize-5\b/);
+  });
+});

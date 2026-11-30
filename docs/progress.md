@@ -1,5 +1,9 @@
 # Progress ledger — read this first after any context compaction
 
+## 2026-11-30 night — API-mode UI state audit 46430357611 (live redesign) fixed
+
+23 failing cases in 2 rows. API-USTAAD-JOIN (20): the join form now probes `GET /ustaad/me` for eligibility (founder ruling: workshops and approved mechanics only) and the rows had no answer; added the probe (404 USTAAD_NOT_MEMBER / 403 USTAAD_NOT_ELIGIBLE) and `GET /me/mechanic-application`, plus a new `link=eligible|not-eligible` setting so the not-eligible card is covered (owed by the access-rules build). Join checkboxes and radios 20 → 24 px (WCAG 2.5.8, one P1 at 320 px). API-USTAAD-ME (3, all 320 px): the "covered" rule re-measured a truncated title without its own overflow clip, so the hidden part of "Mecha…" read as covered by the Izzat chip; `textClip` is now shared by item collection and the covered re-measure. Product: under 360 px the network name in the header is screen-reader only (the chip leaves it ~60 px). Local api-mode runs: API-USTAAD-ME- 56/56, API-USTAAD-JOIN- 41/41.
+
 ## 2026-11-30 — SEO crawl path (user: "pull the new changes and see what we can do")
 
 Search Console: 60 indexed, 2,117 "Discovered – currently not indexed" (mostly /hi products, never crawled). Built (uncommitted until the user pushes): shop "Load more" is a real link to `?pages=N+1` (click still loads in place), `?pages=N` self-canonical with "Page N" title (en + hi), sub-categories with live products in sitemap.xml (decisions 2026-11-30 "Shop crawl path"). Open for the user: Google Business Profile, directory listings, Merchant Center; test workshop `qa-raipur-auto-care` live; `home-power` not a web category key.

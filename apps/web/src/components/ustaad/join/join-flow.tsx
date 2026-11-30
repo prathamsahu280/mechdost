@@ -65,7 +65,7 @@ function Choice({
         disabled={disabled}
         aria-required={required ? true : undefined}
         onChange={onChange}
-        className="mt-1 size-5 shrink-0 accent-[var(--color-accent-button)]"
+        className="mt-0.5 size-6 shrink-0 accent-[var(--color-accent-button)]"
       />
       <span className="grid gap-0.5">
         <span className="text-base font-bold text-ink">{title}</span>
@@ -435,7 +435,7 @@ export function UstaadJoinFlow({
               onChange={(e) => {
                 set('showGarage', e.target.checked);
               }}
-              className="size-5 accent-[var(--color-accent-button)]"
+              className="size-6 shrink-0 accent-[var(--color-accent-button)]"
             />
             {t('showGarage')}
           </label>

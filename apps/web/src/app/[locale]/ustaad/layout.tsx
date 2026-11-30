@@ -171,9 +171,12 @@ export default async function UstaadLayout({ children, params }: Props) {
           </span>
         </Link>
         <span aria-hidden="true" className="hidden h-6 w-px shrink-0 bg-line min-[480px]:block" />
-        <p className="min-w-0 flex-1 truncate font-heading text-[16px] leading-normal font-extrabold text-ink min-[480px]:text-[17px]">
+        {/* Under 360 px the Izzat chip leaves the name about 60 px ("Mecha…"): the name is then for screen readers
+            only and the spacer keeps the chip and buttons on the right (UI state audit 2026-11-30). */}
+        <p className="sr-only min-w-0 flex-1 truncate font-heading text-[16px] leading-normal font-extrabold text-ink min-[360px]:not-sr-only min-[480px]:text-[17px]">
           {t('brand')}
         </p>
+        <span aria-hidden="true" className="flex-1 min-[360px]:hidden" />
         {/* Izzat on every network screen (redesign 2026-11-30); renders nothing until the server sends a number. */}
         <IzzatChip template={t('izzatChip', { count: '{count}' })} locale={locale} />
         <Link
