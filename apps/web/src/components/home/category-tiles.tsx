@@ -1,8 +1,19 @@
+import {
+  BatteryCharging,
+  Bolt,
+  Cog,
+  Disc3,
+  Droplet,
+  Funnel,
+  PlugZap,
+  Sparkles,
+  Toolbox,
+  type LucideIcon,
+} from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import type { CategoryKey } from '@/demo/catalogue';
 import { CATEGORY_KEYS, CATEGORY_SLUGS } from '@/demo/catalogue';
-import { CATEGORY_EMOJI } from '@/lib/emoji';
 import { DEFAULT_FEATURED } from '@/lib/site-layout';
-import { CategoryEmoji } from '../site/site-overrides';
 import { LocalLink } from '../ui/local-link';
 import { ButtonLink } from '../ui/button-link';
 import { Container, Eyebrow } from '../ui/page-intro';
@@ -10,9 +21,22 @@ import { Container, Eyebrow } from '../ui/page-intro';
 /**
  * Home category shortcuts. All nine tiles are rendered; the featured ones show (the default six, or the admin's 3 to 6
  * from the saved layout, chosen on the server), and in the demo the pre-paint layout script can still change which
- * show via `data-home-category`. Emoji are admin-editable too (`emoji` from the saved layout wins over the demo's
- * browser-stored one). Admin-managed categories replace this list in Phase 1 (spec 08).
+ * show via `data-home-category`. Each tile has a line icon (founder 2026-11-30: no emoji tiles beside the line icons
+ * of the rest of the page); an emoji the admin saved in the layout still wins. Admin-managed categories replace this
+ * list in Phase 1 (spec 08).
  */
+const CATEGORY_ICON: Record<CategoryKey, LucideIcon> = {
+  tyres: Disc3,
+  lubricants: Droplet,
+  batteries: BatteryCharging,
+  bearings: Cog,
+  filters: Funnel,
+  spareParts: Bolt,
+  accessories: Sparkles,
+  workshopTools: Toolbox,
+  evEssentials: PlugZap,
+};
+
 export function CategoryTiles({
   featured = DEFAULT_FEATURED,
   emoji = {},
@@ -44,6 +68,8 @@ export function CategoryTiles({
         <ul className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           {CATEGORY_KEYS.map((key) => {
             const slug = CATEGORY_SLUGS[key];
+            const Icon = CATEGORY_ICON[key];
+            const saved = emoji[key];
             return (
               <li key={key} data-home-category={key} className={isDefault(key) ? undefined : 'hidden'}>
                 <LocalLink
@@ -54,9 +80,9 @@ export function CategoryTiles({
                 >
                   <span
                     aria-hidden="true"
-                    className="grid size-14 place-items-center rounded-full bg-accent-soft text-[28px] leading-none transition-transform duration-[var(--duration-base)] group-hover:scale-110"
+                    className="grid size-14 place-items-center rounded-full bg-accent-soft text-[28px] leading-none text-accent-soft-text transition-transform duration-[var(--duration-base)] group-hover:scale-110"
                   >
-                    {emoji[key] ?? <CategoryEmoji k={key} fallback={CATEGORY_EMOJI[key]} />}
+                    {saved ?? <Icon className="size-7" strokeWidth={1.8} />}
                   </span>
                   <span>
                     <span className="block text-[15px] font-bold text-ink">{c(key)}</span>

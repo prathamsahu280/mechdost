@@ -3410,3 +3410,11 @@ At 320 px the 121 px wordmark plus Messages and the bell left about 49 px for "M
 ## 2026-11-30 — Privacy banner paints with the page; assistant button hidden while it is open (speed pass)
 
 The banner is server-rendered for every visitor and shown by CSS only when a pre-paint script (`lib/consent-init.ts`, like the theme script) finds no valid choice on this device; after hydration the banner component decides as before. While the choice is open the "Ask MechDost" button is hidden instead of riding above the banner (moving it after hydration was the site-wide layout shift, CLS 0.078 at 390 px). Why: CLS budget 0.05 and phone LCP (the banner text was the largest paint and waited for hydration). Supersedes the 2026-11-15 "launcher rides above the banner" rule; one floating thing at a time still holds. Report: `docs/qa/2026-11-30-signed-out-speed-pass.md`.
+
+## 2026-11-30 — Staff chrome on phones, account tiles, line icons on home tiles (founder)
+
+From the visual review (`docs/qa/2026-11-30-visual-review-findings.md`), the founder approved all four "for your call" items:
+
+- **Staff and partner pages on phones** (`/admin/*`, `/partner/*`, below 760 px): a slim footer (privacy policy, privacy choices, copyright, language, theme) instead of the shop footer with the WhatsApp help card and link columns; the announcement bar is hidden; the admin title moves into the sign-out row (`PortalGuard phoneTitle`), so two rows of chrome come before the console instead of four. From 760 px nothing changes. Chosen by route segment in `components/site/footer-gate.tsx` (server-rendered both ways, no flash).
+- **Account overview tiles** share the row at every width (columns = number of tiles), no empty slot.
+- **Home page: line icons on the tiles** (category tiles, "shop by vehicle", trust strip, order route) instead of emoji — replaces the 2026-11-01 / 2026-11-23 rule that allowed emoji in home tiles. An emoji the admin saved in the home layout still wins for that category (hard rule 8). Emoji stay where they are not home tiles (shop filters, cart) until reviewed.

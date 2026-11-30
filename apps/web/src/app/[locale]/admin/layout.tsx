@@ -14,8 +14,11 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   const t = await getTranslations('portal');
   return (
     <Container className="py-10 tab:py-14">
-      <PageIntro eyebrow="MechDost" line1={t('adminTitle')} />
-      <div className="mt-8">
+      {/* Phones: the title sits in the sign-out row instead (AdminFrame `phoneTitle`, founder 2026-11-30). */}
+      <div className="hidden tab:block">
+        <PageIntro eyebrow="MechDost" line1={t('adminTitle')} />
+      </div>
+      <div className="tab:mt-8">
         <ClientMessages
           namespaces={[
             'portal',

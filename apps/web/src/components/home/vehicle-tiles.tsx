@@ -1,3 +1,13 @@
+import {
+  BatteryCharging,
+  CarFront,
+  Construction,
+  Scooter,
+  Tractor,
+  Truck,
+  Van,
+  type LucideIcon,
+} from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { localePath } from '@/lib/locale-path';
 import type { HomeSegmentTile } from '@/lib/catalogue/home-segments';
@@ -5,17 +15,20 @@ import { Container, Eyebrow } from '../ui/page-intro';
 import { ButtonLink } from '../ui/button-link';
 import { SegmentTileLink } from './segment-tile-link';
 
-/** Decorative icon per tile (always `aria-hidden`; the name carries the meaning). */
-const ICON: Record<HomeSegmentTile['code'], string> = {
-  truck_bus: '🚛',
-  tractor_farm: '🚜',
-  construction_otr: '🏗️',
+/**
+ * Decorative line icon per tile (always `aria-hidden`; the name carries the meaning). Line icons, not emoji (founder
+ * 2026-11-30).
+ */
+const ICON: Record<HomeSegmentTile['code'], LucideIcon> = {
+  truck_bus: Truck,
+  tractor_farm: Tractor,
+  construction_otr: Construction,
   // The other segments are not home tiles today; the map is total so a later tile never lacks one.
-  two_wheeler: '🛵',
-  three_wheeler: '🛺',
-  car_suv: '🚗',
-  light_commercial: '🚐',
-  not_vehicle: '🔋',
+  two_wheeler: Scooter,
+  three_wheeler: Truck,
+  car_suv: CarFront,
+  light_commercial: Van,
+  not_vehicle: BatteryCharging,
 };
 
 /**
@@ -46,33 +59,36 @@ export function VehicleTiles({ tiles }: { tiles: readonly HomeSegmentTile[] }) {
           </ButtonLink>
         </div>
         <ul className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-3">
-          {tiles.map((tile) => (
-            <li key={tile.code}>
-              <SegmentTileLink
-                href={`${localePath('/shop', locale)}?segment=${tile.code}`}
-                segment={tile.code}
-                className="group press reveal flex h-full min-h-[96px] items-center gap-4 rounded-tile border border-line-card bg-surface px-4 py-4 shadow-card transition duration-[var(--duration-base)] hover:-translate-y-1 hover:border-accent-soft hover:shadow-card-hover"
-              >
-                <span
-                  aria-hidden="true"
-                  className="grid size-14 shrink-0 place-items-center rounded-full bg-accent-soft text-[28px] leading-none transition-transform duration-[var(--duration-base)] group-hover:scale-110"
+          {tiles.map((tile) => {
+            const Icon = ICON[tile.code];
+            return (
+              <li key={tile.code}>
+                <SegmentTileLink
+                  href={`${localePath('/shop', locale)}?segment=${tile.code}`}
+                  segment={tile.code}
+                  className="group press reveal flex h-full min-h-[96px] items-center gap-4 rounded-tile border border-line-card bg-surface px-4 py-4 shadow-card transition duration-[var(--duration-base)] hover:-translate-y-1 hover:border-accent-soft hover:shadow-card-hover"
                 >
-                  {ICON[tile.code]}
-                </span>
-                <span className="min-w-0">
-                  <span className="block text-[16px] font-bold text-ink">{tile.name}</span>
-                  {tile.description ? (
-                    <span className="mt-0.5 block text-xs leading-snug text-muted">{tile.description}</span>
-                  ) : null}
-                  {tile.count !== null ? (
-                    <span className="mt-1 block text-xs font-bold text-accent-soft-text">
-                      {s('tileCount', { count: tile.count })}
-                    </span>
-                  ) : null}
-                </span>
-              </SegmentTileLink>
-            </li>
-          ))}
+                  <span
+                    aria-hidden="true"
+                    className="grid size-14 shrink-0 place-items-center rounded-full bg-accent-soft text-accent-soft-text transition-transform duration-[var(--duration-base)] group-hover:scale-110"
+                  >
+                    <Icon className="size-7" strokeWidth={1.8} />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-[16px] font-bold text-ink">{tile.name}</span>
+                    {tile.description ? (
+                      <span className="mt-0.5 block text-xs leading-snug text-muted">{tile.description}</span>
+                    ) : null}
+                    {tile.count !== null ? (
+                      <span className="mt-1 block text-xs font-bold text-accent-soft-text">
+                        {s('tileCount', { count: tile.count })}
+                      </span>
+                    ) : null}
+                  </span>
+                </SegmentTileLink>
+              </li>
+            );
+          })}
         </ul>
       </Container>
     </section>

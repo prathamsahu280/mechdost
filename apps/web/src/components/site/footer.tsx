@@ -6,6 +6,7 @@ import { site, whatsappLink } from '@/lib/site';
 import { LocalLink } from '../ui/local-link';
 import { CompanyCopyright, CompanyLegal } from './company-legal';
 import { ConsentChoicesButton } from './consent-banner';
+import { FooterGate } from './footer-gate';
 import { BrandMark } from './header';
 import { LanguageSwitcher } from './language-switcher';
 import { ThemeToggle } from './theme-toggle';
@@ -143,7 +144,7 @@ export function Footer({ roadside = false }: { roadside?: boolean }) {
     },
   ];
 
-  return (
+  const full = (
     <footer data-site-chrome className="mx-auto mt-16 mb-10 max-w-[1320px] px-2.5 tab:px-5">
       <div className="overflow-hidden rounded-3xl bg-surface shadow-float">
         <div className="grid gap-9 p-5 tab:p-8 min-[1100px]:grid-cols-[minmax(260px,320px)_1fr]">
@@ -280,4 +281,50 @@ export function Footer({ roadside = false }: { roadside?: boolean }) {
       </div>
     </footer>
   );
+
+  // Staff and partner pages on phones: one quiet row (legal, privacy choices, language, theme), no shop links or
+  // customer help card (founder 2026-11-30).
+  const slim = (
+    <footer data-site-chrome data-staff-footer className="mx-auto mt-12 mb-10 max-w-[1320px] px-2.5 tab:px-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-surface px-4 py-3 ring-1 ring-line">
+        <div className="min-w-0 space-y-1">
+          <nav aria-label={t('policiesLabel')}>
+            <ul className="flex flex-wrap gap-x-4">
+              <li>
+                <LocalLink
+                  href="/policies/privacy"
+                  data-track="footer_privacy_policy"
+                  className="inline-flex min-h-10 items-center text-[13px] text-muted underline-offset-4 hover:text-ink hover:underline"
+                >
+                  {t('privacyPolicy')}
+                </LocalLink>
+              </li>
+              <li>
+                <ConsentChoicesButton label={consent('choices')} />
+              </li>
+            </ul>
+          </nav>
+          <CompanyCopyright locale={locale} />
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <LanguageSwitcher
+            target={locale === 'hi' ? 'en' : 'hi'}
+            text={language('other')}
+            icon={<Globe size={17} strokeWidth={1.9} />}
+          />
+          <ThemeToggle
+            label={theme('toggle')}
+            icon={
+              <>
+                <Moon size={17} strokeWidth={1.9} className="theme-icon-moon" />
+                <Sun size={17} strokeWidth={1.9} className="theme-icon-sun" />
+              </>
+            }
+          />
+        </div>
+      </div>
+    </footer>
+  );
+
+  return <FooterGate full={full} slim={slim} />;
 }

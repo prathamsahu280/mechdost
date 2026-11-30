@@ -1,5 +1,9 @@
 # Progress ledger — read this first after any context compaction
 
+## 2026-11-30 afternoon — Founder-approved visual fixes (staff chrome on phones, account tiles, home line icons)
+
+Founder approved the four "for your call" items of `docs/qa/2026-11-30-visual-review-findings.md`: below 760 px, `/admin` and `/partner` end with a slim footer (no WhatsApp help card or shop links), hide the announcement bar and put the admin title in the sign-out row (2 rows of chrome instead of 4; `components/site/footer-gate.tsx`, `PortalGuard phoneTitle`); account overview tiles fill the row; home tiles (categories, vehicles, trust strip, order route) use lucide line icons (decision 2026-11-30). Test: `test/staff-chrome.test.ts` (8). Web unit suite 2,791 passed. Owed: render tests on GitHub after deploy (admin/partner rows at 320–480, home rows).
+
 ## 2026-11-30 afternoon — Visual review by eye (founder: "check those screenshots and see")
 
 Demo visual review 46310980941 (all 488 shots) and api shard 8 of 46366661450 (563 Mechanic Network scenes) reviewed with contact sheets: `docs/qa/2026-11-30-visual-review-findings.md`. Fixed: zero-savings card shows a plain line instead of two green ₹0 tiles; shop portal Accept and timer use lucide Check/Timer (emoji glued to text); product page no-returns line uses lucide Ban. Queued for the founder: admin on phones carries the customer footer and help card; 4-row admin header on phones; account stat row 3 of 4 slots; home tiles emoji vs lucide. Api shards 1–7 (≈1 GB, incl. signed-in My Garage) not downloaded on this connection.

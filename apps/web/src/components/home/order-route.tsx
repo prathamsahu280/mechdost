@@ -1,3 +1,4 @@
+import { CircleCheck, Compass, ShoppingCart, Truck } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { ButtonLink } from '../ui/button-link';
@@ -11,10 +12,10 @@ const liveMinutes = (chunks: ReactNode) => <SettingValue setting="acceptMinutes"
 const liveUnits = (chunks: ReactNode) => <SettingValue setting="bulkMinUnits" fallback={chunks} />;
 
 const STOPS = [
-  { n: 1, emoji: '🛒' },
-  { n: 2, emoji: '🧭' },
-  { n: 3, emoji: '✅' },
-  { n: 4, emoji: '🚚' },
+  { n: 1, Icon: ShoppingCart },
+  { n: 2, Icon: Compass },
+  { n: 3, Icon: CircleCheck },
+  { n: 4, Icon: Truck },
 ] as const;
 
 /**
@@ -43,13 +44,13 @@ export function OrderRoute() {
               aria-hidden="true"
               className="absolute top-7 bottom-7 left-7 border-l-2 border-dashed border-white/30 nav:right-[12%] nav:bottom-auto nav:left-[12%] nav:border-t-2 nav:border-l-0"
             />
-            {STOPS.map(({ n, emoji }) => (
+            {STOPS.map(({ n, Icon }) => (
               <li key={n} className="relative flex gap-4 nav:flex-col nav:items-center nav:text-center">
                 <span
                   aria-hidden="true"
-                  className="grid size-14 shrink-0 place-items-center rounded-full bg-navy text-[26px] ring-2 ring-white/30"
+                  className="grid size-14 shrink-0 place-items-center rounded-full bg-navy text-white ring-2 ring-white/30"
                 >
-                  {emoji}
+                  <Icon className="size-6" strokeWidth={1.9} />
                 </span>
                 <span className="min-w-0">
                   <span className="block text-xs font-extrabold text-accent-light tabular-nums">

@@ -1,10 +1,12 @@
+import { BadgeCheck, MessageCircle, ReceiptText, type LucideIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Container } from '../ui/page-intro';
 
-const ITEMS: { key: 'approve' | 'checked' | 'support'; emoji: string }[] = [
-  { key: 'approve', emoji: '🧾' },
-  { key: 'checked', emoji: '✅' },
-  { key: 'support', emoji: '💬' },
+/** Line icons, like the rest of the page (founder 2026-11-30: no emoji tiles on the home page). */
+const ITEMS: { key: 'approve' | 'checked' | 'support'; Icon: LucideIcon }[] = [
+  { key: 'approve', Icon: ReceiptText },
+  { key: 'checked', Icon: BadgeCheck },
+  { key: 'support', Icon: MessageCircle },
 ];
 
 /** Three promises right under the hero (concept "promise strip", promoted to the home page). */
@@ -14,16 +16,16 @@ export function TrustStrip() {
     <section aria-label={t('label')} className="pt-6">
       <Container>
         <ul className="grid gap-3 tab:grid-cols-3">
-          {ITEMS.map(({ key, emoji }) => (
+          {ITEMS.map(({ key, Icon }) => (
             <li
               key={key}
               className="flex items-start gap-3 rounded-tile border border-line-card bg-surface p-4 shadow-card"
             >
               <span
                 aria-hidden="true"
-                className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-[20px]"
+                className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent-soft-text"
               >
-                {emoji}
+                <Icon className="size-5" strokeWidth={1.9} />
               </span>
               <span>
                 <span className="block font-heading text-[15px] font-bold text-ink">{t(`${key}Title`)}</span>

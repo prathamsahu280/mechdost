@@ -87,6 +87,9 @@ const PushPrompt = lazy(() => import('../notices/push-card').then((m) => ({ defa
 const AccountPayments = lazy(() => import('./account-payments'));
 const sectionFallback = <div className="skeleton h-72 rounded-card" aria-hidden="true" />;
 
+/** Grid columns by tile count (literal classes so Tailwind sees them). */
+const STAT_COLS: Record<number, string> = { 1: 'grid-cols-1', 2: 'grid-cols-2', 3: 'grid-cols-3' };
+
 const SECTION_EMOJI: Record<AccountSection, string> = {
   overview: '🏠',
   orders: '📦',
@@ -446,12 +449,13 @@ function Overview({ account, savingsOverride }: { account: DemoAccount; savingsO
         </ul>
       </section>
 
-      <ul className="grid grid-cols-2 gap-3 tab:grid-cols-4">
+      {/* The tiles share the row at every width: no empty slot beside three tiles (founder 2026-11-30, visual review). */}
+      <ul className={`grid gap-2 tab:gap-3 ${STAT_COLS[stats.length] ?? 'grid-cols-3'}`}>
         {stats.map(([s, label, n]) => (
-          <li key={s}>
+          <li key={s} className="min-w-0">
             <Link
               href={`${prefix}/account/${s}`}
-              className={`${card} press block p-4 hover:shadow-card-hover tab:p-5`}
+              className={`${card} press block h-full p-3 hover:shadow-card-hover tab:p-5`}
             >
               <span aria-hidden="true" className="text-[22px] leading-none">
                 {SECTION_EMOJI[s]}

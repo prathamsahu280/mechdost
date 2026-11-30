@@ -10,6 +10,7 @@ import { NavLinks, type NavItem } from './nav-links';
 import type { SearchData } from './search-data';
 import { SearchTrigger } from './search-trigger';
 import { SiteText } from './site-overrides';
+import { StaffPhoneHidden } from './footer-gate';
 import { DATA_MODE } from '@/lib/data-mode';
 import { localePath } from '@/lib/locale-path';
 
@@ -67,20 +68,27 @@ export function AnnouncementBar({ region }: { region: string }) {
   const t = useTranslations('announcement');
   const locale = useLocale();
   return (
-    // A labelled landmark, so every piece of page content sits in one (axe `region`).
-    <aside aria-label={t('label')} data-site-chrome className="bg-navy px-[5%] py-2.5 text-center text-white">
-      <p className="eyebrow flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[8px] tracking-[1px] tab:text-[10px] tab:tracking-[1.8px]">
-        <span className="font-extrabold">{t('brand')}</span>
-        <span className="inline-flex items-center gap-1.5">
-          <Package aria-hidden="true" className="size-3.5 tracking-normal" />
-          <SiteText k="announcement.orders" locale={locale} fallback={t('orders')} />
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <Wrench aria-hidden="true" className="size-3.5 tracking-normal" />
-          <SiteText k="announcement.workshops" locale={locale} fallback={t('workshops', { region })} />
-        </span>
-      </p>
-    </aside>
+    // A labelled landmark, so every piece of page content sits in one (axe `region`). Hidden on phones on staff and
+    // partner pages (founder 2026-11-30: less chrome before the console).
+    <StaffPhoneHidden>
+      <aside
+        aria-label={t('label')}
+        data-site-chrome
+        className="bg-navy px-[5%] py-2.5 text-center text-white"
+      >
+        <p className="eyebrow flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[8px] tracking-[1px] tab:text-[10px] tab:tracking-[1.8px]">
+          <span className="font-extrabold">{t('brand')}</span>
+          <span className="inline-flex items-center gap-1.5">
+            <Package aria-hidden="true" className="size-3.5 tracking-normal" />
+            <SiteText k="announcement.orders" locale={locale} fallback={t('orders')} />
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <Wrench aria-hidden="true" className="size-3.5 tracking-normal" />
+            <SiteText k="announcement.workshops" locale={locale} fallback={t('workshops', { region })} />
+          </span>
+        </p>
+      </aside>
+    </StaffPhoneHidden>
   );
 }
 
