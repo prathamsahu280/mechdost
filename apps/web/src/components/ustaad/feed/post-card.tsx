@@ -18,6 +18,7 @@ import { UstaadIcon } from '../shell/icons';
 import { ClampedBody } from './clamped-body';
 import { FixLogBody, TipTag } from './fix-log-body';
 import { PostMedia } from './post-media';
+import { useDoubleTap } from './use-double-tap';
 import { Avatar, useMemberName, useSocialAction, useSocialError } from './social-common';
 
 /** Sheets load only when opened (spec 23 § 17: the feed's first load stays small). */
@@ -25,18 +26,6 @@ const CommentsSheet = dynamic(() => import('./comments-sheet').then((m) => m.Com
 const PostMenu = dynamic(() => import('./post-menu').then((m) => m.PostMenu));
 
 export type PostGone = 'hidden' | 'deleted' | 'muted' | 'blocked';
-
-const actionBtn =
-  // The icon sits above its words until the CARD is 560 px wide (the words never hide: founder rule "a word on every
-  // action", QA simulation 2026-11-27 audit #3). Decided by the card's width, not the screen's (UI state audit
-  // 2026-11-29: at a 480 px screen the five actions in one row stuck out of the card by up to 90 px, cutting WhatsApp).
-  'press inline-flex min-h-14 min-w-0 flex-1 flex-col items-center justify-start gap-1 rounded-xl px-1 pt-2 pb-1.5 text-[12px] leading-tight font-bold transition-colors duration-200 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus @min-[560px]:min-h-12 @min-[560px]:flex-row @min-[560px]:items-center @min-[560px]:justify-center @min-[560px]:gap-1.5 @min-[560px]:px-2 @min-[560px]:py-1 @min-[560px]:text-[14px]';
-
-/** First line of an action: the icon with its count beside it (founder video 2026-11-30: the count sat above the word on
- * Comment but beside it on Like). */
-const actionTop = 'inline-flex h-5 items-center gap-1 tabular-nums';
-/** Second line: the word, centred, at most two lines ("काम की बात"), the same place on every action. */
-const actionWord = 'line-clamp-2 max-w-full text-center break-words';
 
 /**
  * One post in the feed (spec 23 § 4 flows 4–5; founder: "something an Indian mechanic would actually use"): who and
@@ -72,7 +61,12 @@ export function PostCard({
   const [menu, setMenu] = useState(false);
   // M1 tick (visual language § 5): counts taps per reaction so the icon springs and the count rolls only after a tap,
   // never on first paint; the number is the React key that restarts the CSS animation (0 KB of motion JS).
-  const [taps, setTaps] = useState({ like: 0, useful: 0 });
+  const [taps, setTaps] = useState({ like: 0, useful: 0, save: 0, share: 0 });
+  // "+1 Izzat to <author>" after turning Kaam ka on for someone else's post (helpful_received +1 goes to the author).
+  const [floatIzzat, setFloatIzzat] = useState(0);
+  // Hearts where a double tap landed, in card coordinates (decoration; the Like button carries the state).
+  const [hearts, setHearts] = useState<{ id: number; x: number; y: number }[]>([]);
+  const articleRef = useRef<HTMLElement>(null);
   const busy = useRef(false);
   const moreRef = useRef<HTMLButtonElement>(null);
   const commentRef = useRef<HTMLButtonElement>(null);
@@ -88,7 +82,8 @@ export function PostCard({
     busy.current = true;
     const before = post;
     const next = toggleReaction(post, kind, on);
-    if (kind !== 'save') setTaps((n) => ({ ...n, [kind]: n[kind] + 1 }));
+    setTaps((n) => ({ ...n, [kind]: n[kind] + 1 }));
+    if (kind === 'useful' && on && !post.mine) setFloatIzzat((n) => n + 1);
     onChange(next);
     const c = await client();
     const r =
@@ -109,6 +104,19 @@ export function PostCard({
     else track('ustaad_post_saved', {});
   }
   const like = () => react('like', !post.likedByMe);
+  /** Double tap (photo or words) only ever likes; a heart bursts where the finger was. */
+  const doubleTap = (p: { x: number; y: number }) => {
+    const box = articleRef.current?.getBoundingClientRect();
+    if (box) {
+      const id = Date.now();
+      setHearts((h) => [...h.slice(-2), { id, x: p.x - box.left, y: p.y - box.top }]);
+      window.setTimeout(() => {
+        setHearts((h) => h.filter((x) => x.id !== id));
+      }, 900);
+    }
+    if (doubleTapLike(post)) void react('like', true, 'double_tap');
+  };
+  const bodyTap = useDoubleTap(doubleTap);
   const useful = () => react('useful', !post.usefulByMe);
   const save = () => react('save', !post.savedByMe);
 
@@ -149,10 +157,16 @@ export function PostCard({
   const sponsored = post.contentType === 'sponsored';
   return (
     <article
+      ref={articleRef}
       aria-label={t('postBy', { name: author })}
       data-post-kind={post.kind}
-      className="@container overflow-hidden rounded-[22px] border border-line-card bg-surface shadow-card"
+      className="@container relative overflow-hidden rounded-[22px] border border-line-card bg-surface shadow-card"
     >
+      {hearts.map((h) => (
+        <span key={h.id} className="u-bigheart" style={{ left: h.x, top: h.y }} aria-hidden="true">
+          <UstaadIcon name="heart" filled />
+        </span>
+      ))}
       <header className="flex items-center gap-3 px-4 pt-4">
         <Avatar name={author} id={post.author.id} />
         <div className="min-w-0 flex-1">
@@ -204,7 +218,7 @@ export function PostCard({
         </p>
       ) : null}
 
-      <div className="grid gap-3 py-3">
+      <div className="grid gap-3 py-3" {...bodyTap}>
         {post.template && post.template !== 'tip' ? (
           <p className="mx-4 inline-flex w-fit items-center gap-1.5 rounded-full bg-accent-soft px-3 py-1 text-xs font-bold text-accent-soft-text">
             {t(`tpl_${post.template}` as 'tpl_tip')}
@@ -224,14 +238,7 @@ export function PostCard({
           </ClampedBody>
         ) : null}
         {post.fix ? <FixLogBody fix={post.fix} /> : null}
-        <PostMedia
-          post={post}
-          onVote={(id) => void vote(id)}
-          onDoubleTap={() => {
-            if (doubleTapLike(post)) void react('like', true, 'double_tap');
-          }}
-          eager={eager}
-        />
+        <PostMedia post={post} onVote={(id) => void vote(id)} eager={eager} />
         {post.tags.length > 0 ? (
           <ul className="flex flex-wrap gap-2 px-4">
             {post.tags.map((tg) => (
@@ -263,54 +270,50 @@ export function PostCard({
         ) : null}
       </div>
 
-      <div className="flex gap-1 border-t border-line px-2 py-1.5">
+      {/* Tool strip (redesign approved 2026-11-30): Like · Kaam ka · Replies · Save · Share, icon and count on one
+          line; the word is in each button's name (label-in-name: the visible count is part of it). Motion after a tap
+          only: like pops with a burst, Kaam ka turns the spanner and floats "+1 Izzat to <author>", save fills, share
+          lifts; counts tick. */}
+      <div className="u-tools">
         <button
           type="button"
           onClick={() => void like()}
           aria-pressed={post.likedByMe}
+          aria-label={t('toolLike', { count: post.counts.likes ?? 0 })}
           data-track="ustaad_post_like"
-          data-ticked={taps.like > 0 ? '' : undefined}
-          className={`${actionBtn} ${post.likedByMe ? 'text-accent-soft-text' : 'text-ink hover:bg-pill'}`}
+          className="u-tool u-tool-like press"
         >
-          <span className={actionTop}>
-            <span key={`i${String(taps.like)}`} className="ustaad-tick inline-flex">
-              <UstaadIcon name="heart" filled={post.likedByMe} />
-            </span>
-            {post.counts.likes !== null ? (
-              <span className="inline-flex h-[1.5em] overflow-hidden">
-                <span key={`c${String(taps.like)}`} className="ustaad-count-in">
-                  {post.counts.likes}
-                </span>
-              </span>
-            ) : null}
+          <span
+            key={`i${String(taps.like)}`}
+            className={`relative inline-flex ${taps.like > 0 ? (post.likedByMe ? 'u-pop u-burst' : 'u-pop') : ''}`}
+          >
+            <UstaadIcon name="heart" filled={post.likedByMe} />
           </span>
-          <span className={actionWord}>{t('like')}</span>
+          {post.counts.likes !== null ? (
+            <span key={`c${String(taps.like)}`} className={taps.like > 0 ? 'u-count-tick' : ''}>
+              {post.counts.likes}
+            </span>
+          ) : null}
         </button>
         <button
           type="button"
           onClick={() => void useful()}
           aria-pressed={post.usefulByMe}
+          aria-label={t('toolUseful', { count: post.counts.useful })}
           data-track="ustaad_post_useful"
-          data-ticked={taps.useful > 0 ? '' : undefined}
-          className={`${actionBtn} ${post.usefulByMe ? 'bg-brass/20 text-brass-text' : 'text-ink hover:bg-pill'}`}
+          className="u-tool u-tool-useful press"
         >
-          {/* Bench kit (visual language § 4): a wrench in brass for "Kaam ki baat", never the Like heart. */}
-          <span className={actionTop}>
-            <span key={`i${String(taps.useful)}`} className="ustaad-tick inline-flex">
-              <Wrench aria-hidden="true" className="size-5" strokeWidth={2} />
-            </span>
-            <span className="inline-flex h-[1.5em] overflow-hidden">
-              <span key={`c${String(taps.useful)}`} className="ustaad-count-in">
-                {post.counts.useful}
-              </span>
-            </span>
+          <span key={`i${String(taps.useful)}`} className={`inline-flex ${taps.useful > 0 ? 'u-turn' : ''}`}>
+            <Wrench aria-hidden="true" className="size-5" strokeWidth={2} />
           </span>
-          {/* Wraps to a second line (never clips) at 360 px: the Hindi word is longer than "Like". */}
-          <span className={actionWord}>
-            {t('useful')}
-            {/* WCAG 2.5.3 (live axe 2026-11-28): the name starts with the visible words; the meaning follows. */}
-            <span className="sr-only">, {t('usefulAria')}</span>
+          <span key={`c${String(taps.useful)}`} className={taps.useful > 0 ? 'u-count-tick' : ''}>
+            {post.counts.useful}
           </span>
+          {floatIzzat > 0 ? (
+            <span key={`f${String(floatIzzat)}`} className="u-float" aria-hidden="true">
+              {t('izzatTo', { name: author })}
+            </span>
+          ) : null}
         </button>
         <button
           ref={commentRef}
@@ -319,40 +322,40 @@ export function PostCard({
             setComments(true);
           }}
           aria-haspopup="dialog"
+          aria-label={t('toolReplies', { count: post.counts.comments })}
           data-track="ustaad_post_comment"
-          className={`${actionBtn} text-ink hover:bg-pill`}
+          className="u-tool press"
         >
-          <span className={actionTop}>
-            <UstaadIcon name="comment" />
-            <span>{post.counts.comments}</span>
-          </span>
-          <span className={actionWord}>{t('comment')}</span>
+          <UstaadIcon name="comment" />
+          <span>{post.counts.comments}</span>
         </button>
         <button
           type="button"
           onClick={() => void save()}
+          aria-pressed={post.savedByMe}
+          aria-label={post.savedByMe ? t('saved') : t('save')}
           data-track="ustaad_post_save"
-          className={`${actionBtn} ${post.savedByMe ? 'text-accent-soft-text' : 'text-ink hover:bg-pill'}`}
+          className="u-tool u-tool-save press"
         >
-          <span className={actionTop}>
+          <span key={`s${String(taps.save)}`} className={`inline-flex ${taps.save > 0 ? 'u-fill' : ''}`}>
             <UstaadIcon name="saved" filled={post.savedByMe} />
           </span>
-          <span className={actionWord}>{post.savedByMe ? t('saved') : t('save')}</span>
         </button>
         {post.status === 'visible' ? (
           <button
             type="button"
-            onClick={() => void share()}
+            onClick={() => {
+              setTaps((n) => ({ ...n, share: n.share + 1 }));
+              void share();
+            }}
             aria-label={t('shareAria')}
             data-track="ustaad_post_share"
-            className={`${actionBtn} text-ink hover:bg-pill`}
+            className="u-tool u-tool-share press"
           >
-            {/* Same look as the other actions (founder video 2026-11-30: a green box stood out); the icon keeps the
-                WhatsApp colour so it is still recognised. */}
-            <span className={`${actionTop} text-whatsapp-text`}>
+            <span key={`w${String(taps.share)}`} className={`inline-flex ${taps.share > 0 ? 'u-lift' : ''}`}>
               <UstaadIcon name="whatsapp" />
             </span>
-            <span className={actionWord}>{t('share')}</span>
+            <span className="u-share-word">{t('share')}</span>
           </button>
         ) : null}
       </div>

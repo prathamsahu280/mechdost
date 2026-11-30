@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { PostMediaView, PostView } from '@mechdost/shared/ustaad/dto/feed';
 import { track } from '@/lib/analytics';
 import { durationLabel, pollShares, sizeLabel } from '@/lib/ustaad/feed-format';
-import { isDoubleTap } from '@/lib/ustaad/reactions';
+import { useDoubleTap } from './use-double-tap';
 import { photoOpenDelay } from '@/lib/ustaad/photo-viewer';
 import { socialClient } from '@/lib/ustaad/social-client';
 import { LinkEmbed } from '../link-embed/link-embed';
@@ -430,8 +430,8 @@ export function PostMedia({
 }: {
   post: PostView;
   onVote: (optionId: string) => void;
-  /** U2 (E12): two taps on a photo within 250 ms; the card decides (it only ever likes). */
-  onDoubleTap?: () => void;
+  /** Double tap on a photo (approved thresholds, `useDoubleTap`); the card decides (it only ever likes). */
+  onDoubleTap?: (p: { x: number; y: number }) => void;
   eager?: boolean;
 }) {
   const images = post.media.filter((m) => m.kind === 'image');
@@ -440,7 +440,9 @@ export function PostMedia({
   const doc = post.media.find((m) => m.kind === 'document');
   const before = images.find((m) => m.role === 'before');
   const after = images.find((m) => m.role === 'after');
-  const lastTap = useRef<number | null>(null);
+  const tap = useDoubleTap((p) => {
+    onDoubleTap?.(p);
+  });
   const photos =
     post.template === 'before_after' && before && after ? (
       <BeforeAfter before={before} after={after} eager={eager} />
@@ -452,29 +454,7 @@ export function PostMedia({
       {video ? <VideoTile video={video} poster={images[0]} /> : null}
       {!video && images.length > 0 ? (
         // Double tap = like (button stays the equivalent, 2.5.7); taps still reach the strip and its buttons.
-        <div
-          className="touch-manipulation"
-          onPointerUp={(e) => {
-            if (
-              !onDoubleTap ||
-              e.pointerType === 'mouse' ||
-              (e.target as HTMLElement).closest('button:not([data-photo-open]),input,label')
-            )
-              return;
-            const now = e.timeStamp;
-            if (isDoubleTap(lastTap.current, now)) {
-              lastTap.current = null;
-              onDoubleTap();
-            } else lastTap.current = now;
-          }}
-          onDoubleClick={(e) => {
-            if (
-              onDoubleTap &&
-              !(e.target as HTMLElement).closest('button:not([data-photo-open]),input,label')
-            )
-              onDoubleTap();
-          }}
-        >
+        <div className="touch-manipulation" {...tap}>
           {photos}
         </div>
       ) : null}

@@ -9,11 +9,14 @@ const src = (path: string) => readFileSync(join(__dirname, '..', 'src', path), '
 describe('Mechanic Network layouts stay inside their box (audit 2026-11-29)', () => {
   it('the post actions stack until the CARD is wide enough, not the screen (WhatsApp stuck out by 90 px)', () => {
     const card = src('components/ustaad/feed/post-card.tsx');
-    expect(card).toContain('@container overflow-hidden rounded-[22px]');
-    expect(card).toContain('@min-[560px]:flex-row');
+    expect(card).toContain('@container relative overflow-hidden rounded-[22px]');
     expect(card).not.toContain('min-[420px]:flex-row');
-    // Count and word may wrap under each other in a narrow button.
-    expect(card).not.toContain('gap-1 whitespace-nowrap');
+    // Redesign 2026-11-30: on a narrow CARD the strip becomes five equal cells and the share word moves into the name.
+    const css = src('app/[locale]/ustaad/ustaad.css');
+    expect(css).toMatch(
+      /@container \(max-width: 380px\) \{[\s\S]*grid-template-columns: repeat\(5, minmax\(0, 1fr\)\)/,
+    );
+    expect(css).toMatch(/\.u-tool-share > \.u-share-word \{[^}]*clip-path: inset\(50%\)/);
   });
 
   it('page and list grids use a 0-minimum column, so a long row never widens the page', () => {
@@ -61,13 +64,15 @@ describe('Mechanic Network layouts stay inside their box (audit 2026-11-29)', ()
 });
 
 describe('the comment form fits a 320 px post page (local audit 2026-11-29: 46 px past the section)', () => {
-  it('the three mode pills wrap and the form grid has a 0-minimum column', () => {
+  it('the form grid and the composer row both have a 0-minimum text column (redesign 2026-11-30)', () => {
     const sheet = readFileSync(
       join(__dirname, '..', 'src', 'components/ustaad/feed/comments-sheet.tsx'),
       'utf8',
     );
-    expect(sheet).toContain('aria-label={t(\'writeComment\')} className="flex flex-wrap gap-2"');
-    expect(sheet).toContain('grid grid-cols-1 gap-3 border-t border-line pt-4');
+    expect(sheet).toContain('grid grid-cols-1 gap-2');
+    expect(sheet).toContain('className="u-composer-row"');
+    const css = readFileSync(join(__dirname, '..', 'src', 'app/[locale]/ustaad/ustaad.css'), 'utf8');
+    expect(css).toMatch(/\.u-composer-row \{[^}]*grid-template-columns: minmax\(0, 1fr\) auto auto;/);
   });
 });
 

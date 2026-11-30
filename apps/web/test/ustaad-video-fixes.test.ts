@@ -8,21 +8,24 @@ describe('post action bar: one consistent row', () => {
   const card = read('../src/components/ustaad/feed/post-card.tsx');
   const bar = card.slice(card.indexOf('onClick={() => void like()}'), card.indexOf('<p role="status"'));
 
-  it('puts every count on the icon line, never stacked with the word', () => {
-    expect(card).toContain("const actionTop = 'inline-flex h-5 items-center gap-1 tabular-nums'");
-    // Five actions, each with an icon line and a word line.
-    expect(bar.match(/className=\{actionTop\}|className=\{`\$\{actionTop\}/g)?.length).toBe(5);
-    expect(bar.match(/className=\{actionWord\}/g)?.length).toBe(5);
-    expect(bar).not.toContain('inline-flex flex-wrap items-center justify-center gap-x-1 text-center');
+  // Redesign approved 2026-11-30: one tool strip, icon and count on one line, the word in each button's name.
+  const css = read('../src/app/[locale]/ustaad/ustaad.css');
+
+  it('puts every count on the icon line, never stacked with a word', () => {
+    expect(card).toContain('<div className="u-tools">');
+    expect(bar.match(/className="u-tool[ "]/g)?.length ?? 0).toBeGreaterThanOrEqual(4);
+    expect(css).toMatch(/\.u-tool \{[^}]*display: inline-flex;[^}]*align-items: center;/);
+    expect(css).not.toMatch(/\.u-tool \{[^}]*flex-direction: column/);
   });
 
-  it('WhatsApp looks like the other actions (no green box), only its icon keeps the colour', () => {
+  it('WhatsApp looks like the other actions (no green box), only its colour marks it', () => {
     expect(bar).not.toContain('bg-whatsapp-bg');
-    expect(bar).toContain('${actionTop} text-whatsapp-text');
+    expect(css).toMatch(/\.u-tool-share \{[^}]*color: var\(--color-whatsapp-text\)/);
+    expect(css).not.toMatch(/\.u-tool-share \{[^}]*background/);
   });
 
   it('every action keeps a 44 px+ target and the same height', () => {
-    expect(card).toMatch(/const actionBtn =[\s\S]*'press inline-flex min-h-14 min-w-0 flex-1 flex-col/);
+    expect(css).toMatch(/\.u-tool \{[^}]*min-height: 46px;[^}]*min-width: 44px;/);
   });
 });
 

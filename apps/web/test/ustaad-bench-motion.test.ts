@@ -88,11 +88,13 @@ describe('reduced motion', () => {
 });
 
 describe('applied in the components', () => {
-  it('M1: like and useful tick the icon and roll the count only after a tap (no animation on first paint)', () => {
-    expect(card).toMatch(/data-ticked/);
-    expect(card).toContain('ustaad-tick');
-    expect(card).toContain('ustaad-count-in');
-    expect(css).toMatch(/\[data-ticked\][^{]*\.ustaad-tick/);
+  it('M1: like and useful animate the icon and tick the count only after a tap (no animation on first paint)', () => {
+    // Redesign 2026-11-30: the motion classes are added only once the tap counter is above zero.
+    expect(card).toMatch(/taps\.like > 0 \? \(post\.likedByMe \? 'u-pop u-burst' : 'u-pop'\) : ''/);
+    expect(card).toMatch(/taps\.useful > 0 \? 'u-turn' : ''/);
+    expect(card).toMatch(/taps\.like > 0 \? 'u-count-tick' : ''/);
+    const network = read('../src/app/[locale]/ustaad/ustaad.css');
+    expect(network).toMatch(/prefers-reduced-motion: reduce\)[\s\S]*\.u-pop > svg/);
   });
   it('M2: the level tag swings on its hole before the sheet opens, and not at all under reduced motion', () => {
     expect(tag).toContain('ustaad-tag-swing');

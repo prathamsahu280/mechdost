@@ -113,13 +113,16 @@ export function PhotoViewer({
             <UstaadIcon name="close" />
           </button>
         </div>
+        {/* Keyboard can reach and scroll the strip (axe scrollable-region-focusable); arrows also move it. */}
         <ul
           ref={strip}
+          tabIndex={0}
+          aria-label={t('photoViewer')}
           onScroll={(e) => {
             const w = e.currentTarget.clientWidth;
             if (w > 0) setIndex(Math.round(e.currentTarget.scrollLeft / w));
           }}
-          className="flex min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto overscroll-contain [scrollbar-width:none]"
+          className="flex min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto overscroll-contain [scrollbar-width:none] focus-visible:outline-3 focus-visible:-outline-offset-4 focus-visible:outline-white"
         >
           {media.map((m, i) => {
             const w = m.width ?? 1080;
@@ -148,7 +151,8 @@ export function PhotoViewer({
           })}
         </ul>
         {total > 1 ? (
-          <div className="flex items-center justify-center gap-6 px-3 pt-2 pb-[max(env(safe-area-inset-bottom),16px)]">
+          // Phone: under the photo. Desktop (1024 px+): on the photo's sides, lightbox style (founder 2026-11-30).
+          <div className="flex items-center justify-center gap-6 px-3 pt-2 pb-[max(env(safe-area-inset-bottom),16px)] min-[1024px]:pointer-events-none min-[1024px]:absolute min-[1024px]:inset-x-4 min-[1024px]:top-1/2 min-[1024px]:-translate-y-1/2 min-[1024px]:justify-between min-[1024px]:p-0 [&>button]:pointer-events-auto">
             <button
               type="button"
               onClick={() => {

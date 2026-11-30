@@ -31,8 +31,11 @@ describe('full-screen post photos', () => {
     expect(photoOpenDelay(1)).toBe(PHOTO_OPEN_DELAY_MS);
     expect(photoOpenDelay(0)).toBe(0); // keyboard Enter / Space
     const media = read('../src/components/ustaad/feed/post-media.tsx');
-    // The photo button is part of the photo for the double-tap wrapper, not a control that blocks it.
-    expect(media.match(/closest\('button:not\(\[data-photo-open\]\),input,label'\)/g)?.length).toBe(2);
+    // The photo button is part of the photo for the double-tap wrapper, not a control that blocks it (redesign
+    // 2026-11-30: the card's `useDoubleTap` covers the words and the photos).
+    const hook = read('../src/components/ustaad/feed/use-double-tap.ts');
+    expect(hook).toContain("const SKIP = 'button:not([data-photo-open]),a,input,label");
+    expect(read('../src/components/ustaad/feed/post-card.tsx')).toMatch(/\{\.\.\.bodyTap\}/);
     expect(media).toMatch(/if \(pendingOpen\.current\) \{\s*clearTimeout\(pendingOpen\.current\);/);
   });
 
