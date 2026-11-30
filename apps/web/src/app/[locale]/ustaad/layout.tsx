@@ -175,7 +175,7 @@ export default async function UstaadLayout({ children, params }: Props) {
           {t('brand')}
         </p>
         {/* Izzat on every network screen (redesign 2026-11-30); renders nothing until the server sends a number. */}
-        <IzzatChip template={t('izzatChip', { count: '{count}' })} />
+        <IzzatChip template={t('izzatChip', { count: '{count}' })} locale={locale} />
         <Link
           href={localePath('/ustaad/messages', locale)}
           aria-label={t('messages')}

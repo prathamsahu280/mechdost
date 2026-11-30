@@ -61,3 +61,19 @@ describe('pull to refresh', () => {
     expect(HOME_REFRESH_EVENT).toBe('ustaad:home-refresh');
   });
 });
+
+// Local audit 2026-11-30: the chip used `useLocale()` in the network header, which has no translation provider, and
+// every network page answered 500. It must take the locale and label as props.
+describe('Izzat chip in the network header', () => {
+  it('uses no next-intl hook (the header is outside any provider)', async () => {
+    const { readFileSync } = await import('node:fs');
+    const src = readFileSync(
+      new URL('../src/components/ustaad/shell/izzat-chip.tsx', import.meta.url),
+      'utf8',
+    );
+    expect(src).not.toMatch(/from 'next-intl'/);
+    const layout = readFileSync(new URL('../src/app/[locale]/ustaad/layout.tsx', import.meta.url), 'utf8');
+    const chipLine = layout.split(/\r?\n/).find((l) => l.includes('<IzzatChip '));
+    expect(chipLine).toContain('locale={locale}');
+  });
+});
