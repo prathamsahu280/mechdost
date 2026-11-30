@@ -35,6 +35,7 @@ import {
 import { notifyUstaad } from './notify';
 import { ustaadPostsByIds } from './posts';
 import { readUstaadSettingValues } from './settings';
+import { grantUstaadPostUsefulIzzat, reverseUstaadPostUsefulGrant } from './post-useful-izzat';
 
 async function likesShown(tx: Tx, n: number): Promise<number | null> {
   const s = await readUstaadSettingValues(tx, ['ustaad.feed.show_like_counts']);
@@ -152,7 +153,7 @@ export async function markUstaadPostUseful(
   db: Tx,
   actor: UstaadActor,
   postId: string,
-): Promise<{ useful: true; usefulCount: number }> {
+): Promise<{ useful: true; usefulCount: number; izzat: number }> {
   return db.transaction(async (tx) => {
     const me = await feedWriter(tx, actor.memberId);
     const post = await visibleUstaadPost(tx, me.id, postId, { live: true });
@@ -161,7 +162,7 @@ export async function markUstaadPostUseful(
       .values({ postId: post.id, memberId: me.id, kind: 'useful' })
       .onConflictDoNothing()
       .returning({ postId: ustaadReactions.postId });
-    if (inserted.length === 0) return { useful: true, usefulCount: await usefulCount(tx, post.id) };
+    if (inserted.length === 0) return { useful: true, usefulCount: await usefulCount(tx, post.id), izzat: 0 };
     const [c] = await tx
       .update(ustaadPostCounters)
       .set({ useful: sql`${ustaadPostCounters.useful} + 1` })
@@ -175,7 +176,9 @@ export async function markUstaadPostUseful(
       actorRole: 'member',
       cityId: post.cityId,
     });
-    return { useful: true, usefulCount: c?.useful ?? 0 };
+    // Founder 2026-11-30: the author earns Izzat (capped, never for your own post; post-useful-izzat.ts).
+    const izzat = await grantUstaadPostUsefulIzzat(tx, { userId: actor.userId }, post, me.id);
+    return { useful: true, usefulCount: c?.useful ?? 0, izzat };
   });
 }
 
@@ -183,7 +186,7 @@ export async function unmarkUstaadPostUseful(
   db: Tx,
   actor: UstaadActor,
   postId: string,
-): Promise<{ useful: false; usefulCount: number }> {
+): Promise<{ useful: false; usefulCount: number; izzat: 0 }> {
   return db.transaction(async (tx) => {
     const me = await feedMember(tx, actor.memberId);
     const post = await visibleUstaadPost(tx, me.id, postId);
@@ -197,7 +200,8 @@ export async function unmarkUstaadPostUseful(
         ),
       )
       .returning({ postId: ustaadReactions.postId });
-    if (deleted.length === 0) return { useful: false, usefulCount: await usefulCount(tx, post.id) };
+    if (deleted.length === 0) return { useful: false, usefulCount: await usefulCount(tx, post.id), izzat: 0 };
+    await reverseUstaadPostUsefulGrant(tx, { userId: actor.userId }, post.id, me.id);
     const [c] = await tx
       .update(ustaadPostCounters)
       .set({ useful: sql`${ustaadPostCounters.useful} - 1` })
@@ -211,7 +215,7 @@ export async function unmarkUstaadPostUseful(
       actorRole: 'member',
       cityId: post.cityId,
     });
-    return { useful: false, usefulCount: c?.useful ?? (await usefulCount(tx, post.id)) };
+    return { useful: false, usefulCount: c?.useful ?? (await usefulCount(tx, post.id)), izzat: 0 };
   });
 }
 

@@ -249,7 +249,8 @@ describe('posts, feed, reactions, comments', () => {
     expect(liked.body).toEqual({ liked: true, likes: 1 });
     expect((await call(suresh, 'POST', `/ustaad/posts/${id}/save`)).body).toEqual({ saved: true });
     const useful = await call(suresh, 'POST', `/ustaad/posts/${id}/useful`);
-    expect(useful.body).toEqual({ useful: true, usefulCount: 1 });
+    // Ramesh is still pending verification: the mark counts, but earns no Izzat yet.
+    expect(useful.body).toEqual({ useful: true, usefulCount: 1, izzat: 0 });
     const c = await call(suresh, 'POST', `/ustaad/posts/${id}/comments`, { body: 'Sahi baat', idemKey: k() });
     expect(c.status, c.text).toBe(201);
     const list = await call(ramesh, 'GET', `/ustaad/posts/${id}/comments`);
@@ -433,5 +434,35 @@ describe('share teaser (SR-44)', () => {
 describe('SR-34', () => {
   it('no phone number in any response of this suite', () => {
     for (const b of bodies) expect(b).not.toMatch(/\+91951/);
+  });
+});
+
+// Founder 2026-11-30: a Kaam ka on a verified Ustaad's post earns them Izzat, and the API says how much.
+describe('POST /ustaad/posts/{id}/useful earns the author Izzat', () => {
+  it('a counting author gets +1 once; never for your own post; turning it off takes it back', async () => {
+    const author = await member('Anil Kumar');
+    const giver = await member('Raju Sahu');
+    const { eq } = await import('@mechdost/db/testing');
+    const authorId = author.memberId;
+    if (!authorId) throw new Error('the author joined without a member id');
+    await ctx.db.update(s.ustaadMembers).set({ level: 'naya' }).where(eq(s.ustaadMembers.id, authorId));
+    const made = await call(author, 'POST', '/ustaad/posts', {
+      kind: 'text',
+      body: 'Relay badla, earthing saaf ki',
+      correction: 'none',
+      media: [],
+      tags: [],
+      idemKey: k(),
+    });
+    expect(made.status, made.text).toBe(201);
+    const postId = made.body.id as string;
+    const on = await call(giver, 'POST', `/ustaad/posts/${postId}/useful`);
+    expect(on.body).toEqual({ useful: true, usefulCount: 1, izzat: 1 });
+    const again = await call(giver, 'POST', `/ustaad/posts/${postId}/useful`);
+    expect(again.body).toEqual({ useful: true, usefulCount: 1, izzat: 0 });
+    const self = await call(author, 'POST', `/ustaad/posts/${postId}/useful`);
+    expect(self.body).toEqual({ useful: true, usefulCount: 2, izzat: 0 });
+    const off = await call(giver, 'DELETE', `/ustaad/posts/${postId}/useful`);
+    expect(off.body).toEqual({ useful: false, usefulCount: 1, izzat: 0 });
   });
 });

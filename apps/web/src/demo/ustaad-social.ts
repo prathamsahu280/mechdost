@@ -583,11 +583,13 @@ export function demoSocialClient(): SocialClient {
     useful: (id, on) => {
       const p = findPost(id);
       if (!p) return fail(404, 'NOT_FOUND');
+      // Mirrors the server (founder 2026-11-30): a new Kaam ka on someone else's post gives the author 1 Izzat.
+      const earned = on && !p.usefulByMe && !p.mine ? 1 : 0;
       if (p.usefulByMe !== on) {
         p.usefulByMe = on;
         p.counts.useful = Math.max(0, p.counts.useful + (on ? 1 : -1));
       }
-      return ok({ useful: on, usefulCount: p.counts.useful });
+      return ok({ useful: on, usefulCount: p.counts.useful, izzat: earned });
     },
     save: (id, on) => {
       const p = findPost(id);

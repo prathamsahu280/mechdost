@@ -482,10 +482,10 @@ describe('likes, saves, shares, polls', () => {
     expect((await ustaadPostDetail(t(), suresh, p.id)).counts.likes).toBeNull();
   });
 
-  it('"Useful" (Kaam ki baat) is its own reaction: counted once, never on likes, never Izzat, no notice', async () => {
+  it('"Useful" (Kaam ki baat) is its own reaction: counted once, never on likes, no notice (pending authors earn no Izzat)', async () => {
     const p = await post(ramesh);
-    expect(await markUstaadPostUseful(t(), suresh, p.id)).toEqual({ useful: true, usefulCount: 1 });
-    expect(await markUstaadPostUseful(t(), suresh, p.id)).toEqual({ useful: true, usefulCount: 1 });
+    expect(await markUstaadPostUseful(t(), suresh, p.id)).toEqual({ useful: true, usefulCount: 1, izzat: 0 });
+    expect(await markUstaadPostUseful(t(), suresh, p.id)).toEqual({ useful: true, usefulCount: 1, izzat: 0 });
     await likeUstaadPost(t(), suresh, p.id);
     const view = await ustaadPostDetail(t(), suresh, p.id);
     expect(view.likedByMe).toBe(true);
@@ -496,8 +496,16 @@ describe('likes, saves, shares, polls', () => {
     const afterUnlike = await ustaadPostDetail(t(), suresh, p.id);
     expect(afterUnlike.likedByMe).toBe(false);
     expect(afterUnlike.usefulByMe).toBe(true);
-    expect(await unmarkUstaadPostUseful(t(), suresh, p.id)).toEqual({ useful: false, usefulCount: 0 });
-    expect(await unmarkUstaadPostUseful(t(), suresh, p.id)).toEqual({ useful: false, usefulCount: 0 });
+    expect(await unmarkUstaadPostUseful(t(), suresh, p.id)).toEqual({
+      useful: false,
+      usefulCount: 0,
+      izzat: 0,
+    });
+    expect(await unmarkUstaadPostUseful(t(), suresh, p.id)).toEqual({
+      useful: false,
+      usefulCount: 0,
+      izzat: 0,
+    });
     const izzat = await db
       .select()
       .from(s.ustaadIzzatLedger)

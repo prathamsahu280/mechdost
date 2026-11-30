@@ -103,6 +103,8 @@ export const USTAAD_IZZAT_REASONS = [
   'answer_posted',
   'best_answer',
   'helpful_received',
+  // Founder 2026-11-30: a Kaam ka (useful) mark on someone else's post earns its author Izzat (capped, reversible).
+  'post_useful_received',
   'follower_gained',
   'video_completed',
   'strike',

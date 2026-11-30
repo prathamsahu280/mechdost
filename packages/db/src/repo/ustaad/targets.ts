@@ -26,6 +26,7 @@ import {
 } from '../../schema';
 import { ConflictError } from '../errors';
 import type { Tx } from '../orders';
+import { reverseUstaadPostUsefulIzzat } from './post-useful-izzat';
 
 export interface UstaadTarget {
   type: UstaadReportTarget;
@@ -188,6 +189,10 @@ export async function moveUstaadTarget(tx: Tx, t: UstaadTarget, to: string): Pro
         .where(and(eq(table.id, t.id), eq(table.status, t.status), eq(table.version, t.version)))
         .returning({ id: table.id });
       if (rows.length === 0) throw stale();
+      // A post that stops being visible (removed, held) keeps no Kaam ka Izzat (founder 2026-11-30). Staff are
+      // recorded on the moderation action itself; the ledger rows carry no actor.
+      if (t.type === 'post' && t.status === 'visible' && to !== 'visible')
+        await reverseUstaadPostUsefulIzzat(tx, { userId: null }, t.id);
       return;
     }
     case 'question': {

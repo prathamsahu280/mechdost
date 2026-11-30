@@ -46,6 +46,11 @@ export const USTAAD_SETTINGS = {
   'ustaad.izzat.helpful_received': int(0, 100, 1),
   'ustaad.izzat.follower_gained': int(0, 100, 1),
   'ustaad.izzat.video_completed': int(0, 100, 0),
+  // Kaam ka on a post (founder 2026-11-30): points per mark, and anti-farming caps per giver per IST day — across all
+  // authors, and towards one author.
+  'ustaad.izzat.post_useful_received': int(0, 100, 1),
+  'ustaad.izzat.post_useful_giver_daily': int(1, 100, 10),
+  'ustaad.izzat.post_useful_pair_daily': int(1, 20, 2),
   // ── Verification (B) ──────────────────────────────────────────────────────────────────────────────────────
   'ustaad.verify.owner_enabled': bool(true),
   'ustaad.verify.vouch_enabled': bool(true),

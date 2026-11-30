@@ -52,6 +52,7 @@ import { ustaadLinkPreviewsFor } from './previews';
 import { readUstaadSettingValues } from './settings';
 import { rowsOf } from '../sql-rows';
 import { resolveUstaadTagIds } from './tags';
+import { reverseUstaadPostUsefulIzzat } from './post-useful-izzat';
 
 const TYPE_SETTING = {
   voice: 'ustaad.posts.types.voice',
@@ -408,6 +409,8 @@ export async function deleteUstaadPost(
       actorRole: 'member',
       cityId: p.cityId,
     });
+    // A hidden post keeps no Kaam ka Izzat (founder 2026-11-30, post-useful-izzat.ts).
+    await reverseUstaadPostUsefulIzzat(tx, { userId: actor.userId }, p.id);
     return { status: 'hidden_author' };
   });
 }

@@ -199,6 +199,12 @@ describe('izzatPoints (§ 9.1)', () => {
     expect(izzatPoints('answer_posted', v)).toBe(2);
     expect(izzatPoints('answer_posted', { ...v, 'ustaad.izzat.answer_posted': 5 })).toBe(5);
   });
+  it('a Kaam ka on a post earns its author +1 by default, admin-tunable, 0 switches it off (founder 2026-11-30)', () => {
+    expect(izzatPoints('post_useful_received', v)).toBe(1);
+    expect(izzatPoints('post_useful_received', { ...v, 'ustaad.izzat.post_useful_received': 3 })).toBe(3);
+    expect(izzatPoints('post_useful_received', { ...v, 'ustaad.izzat.post_useful_received': 0 })).toBe(0);
+    expect(izzatPoints('post_useful_received', v, { sponsored: true })).toBe(0);
+  });
   it('video_completed defaults to 0 → nothing is written', () => {
     expect(izzatPoints('video_completed', v)).toBe(0);
   });

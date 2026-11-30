@@ -62,9 +62,10 @@ export function PostCard({
   // M1 tick (visual language § 5): counts taps per reaction so the icon springs and the count rolls only after a tap,
   // never on first paint; the number is the React key that restarts the CSS animation (0 KB of motion JS).
   const [taps, setTaps] = useState({ like: 0, useful: 0, save: 0, share: 0 });
-  // "+1 kaam ka for <author>" after turning Kaam ka on for someone else's post. Not Izzat: a post's Kaam ka never
-  // touches Izzat or levels (spec 23 § 21i-U2); only "helpful" votes on Ask answers do (helpful_received).
-  const [floatUseful, setFloatUseful] = useState(0);
+  // After turning Kaam ka on for someone else's post: "+1 Izzat to <author>" when the server confirms the author earned
+  // Izzat (founder 2026-11-30, `post_useful_received`), else "+1 kaam ka for <author>" (capped, pending author, value 0).
+  // Shown after the API answers, so it never claims points that were not given.
+  const [floatUseful, setFloatUseful] = useState({ n: 0, izzat: 0 });
   // Hearts where a double tap landed, in card coordinates (decoration; the Like button carries the state).
   const [hearts, setHearts] = useState<{ id: number; x: number; y: number }[]>([]);
   const articleRef = useRef<HTMLElement>(null);
@@ -86,21 +87,22 @@ export function PostCard({
     const before = post;
     const next = toggleReaction(post, kind, on);
     setTaps((n) => ({ ...n, [kind]: n[kind] + 1 }));
-    if (kind === 'useful' && on && !post.mine) setFloatUseful((n) => n + 1);
     onChange(next);
     const c = await client();
-    const r =
-      kind === 'like'
-        ? await c.like(post.id, on)
-        : kind === 'useful'
-          ? await c.useful(post.id, on)
-          : await c.save(post.id, on);
+    let izzat = 0;
+    let r;
+    if (kind === 'useful') {
+      const u = await c.useful(post.id, on);
+      if (u.ok) izzat = u.data.izzat;
+      r = u;
+    } else r = kind === 'like' ? await c.like(post.id, on) : await c.save(post.id, on);
     busy.current = false;
     if (!r.ok) {
       onChange(before);
       setStatus(kind === 'like' && on ? t('likeFailed') : errorText(r.code));
       return;
     }
+    if (kind === 'useful' && on && !post.mine) setFloatUseful((f) => ({ n: f.n + 1, izzat }));
     if (!on) return;
     if (kind === 'like') track('ustaad_post_liked', { via });
     else if (kind === 'useful') track('ustaad_post_useful', {});
@@ -353,9 +355,11 @@ export function PostCard({
           <span key={`c${String(taps.useful)}`} className={taps.useful > 0 ? 'u-count-tick' : ''}>
             {post.counts.useful}
           </span>
-          {floatUseful > 0 ? (
-            <span key={`f${String(floatUseful)}`} className="u-float" aria-hidden="true">
-              {t('usefulFloat', { name: author })}
+          {floatUseful.n > 0 ? (
+            <span key={`f${String(floatUseful.n)}`} className="u-float" aria-hidden="true">
+              {floatUseful.izzat > 0
+                ? t('usefulFloatIzzat', { name: author, points: floatUseful.izzat })
+                : t('usefulFloat', { name: author })}
             </span>
           ) : null}
         </button>
