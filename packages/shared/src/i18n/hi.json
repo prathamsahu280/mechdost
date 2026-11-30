@@ -7567,7 +7567,7 @@
       "momentShareLevel": "अब मैं MechDost के मैकेनिक नेटवर्क पर {level} हूँ।",
       "momentNext": "अगला",
       "statsLabel": "गिनती",
-      "helpedNoun": "मिस्त्रियों की आपने इस हफ़्ते मदद की"
+      "helpedNoun": "{n, plural, one {मिस्त्री की आपने इस हफ़्ते मदद की} other {मिस्त्रियों की आपने इस हफ़्ते मदद की}}"
     },
     "qa": {
       "title": "उस्तादों से पूछें",
