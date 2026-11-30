@@ -51,6 +51,36 @@ export function yearOk(year: number, now: Date = new Date()): boolean {
   return Number.isInteger(year) && year >= YEAR_MIN && year <= Number(todayIst(now).slice(0, 4)) + 1;
 }
 
+/**
+ * The add-vehicle wizard's choices before they are made (founder 2026-11-30, Q-GAR-ADDPRESET: "start it empty"). `null`
+ * is "not chosen yet"; an empty string is a chosen "Other" with nothing typed yet. No fuel is auto-picked: every type
+ * offers at least two (petrol and electric for two-wheelers).
+ */
+export interface AddDraft {
+  type: GarageVehicleDto['type'] | null;
+  make: string | null;
+  model: string | null;
+  year: number | null;
+  fuel: VehicleFuel | null;
+}
+
+export const EMPTY_ADD_DRAFT: AddDraft = { type: null, make: null, model: null, year: null, fuel: null };
+
+export type AddMissing = 'type' | 'make' | 'model' | 'year' | 'fuel';
+
+/** The first choice still missing on step 1 (type, make) or step 2 (model, year, fuel); null when the step is done. */
+export function addStepMissing(step: 1 | 2, d: AddDraft, now: Date = new Date()): AddMissing | null {
+  if (step === 1) {
+    if (d.type === null) return 'type';
+    if (d.make === null || d.make.trim().length < 2) return 'make';
+    return null;
+  }
+  if (d.model === null || d.model.trim().length < 1) return 'model';
+  if (d.year === null || !yearOk(d.year, now)) return 'year';
+  if (d.fuel === null) return 'fuel';
+  return null;
+}
+
 export const MAX_BAYS = 10;
 
 /** Paint colours offered when parking a vehicle (two stops each: body and shade), in `GARAGE_PAINTS` order. */

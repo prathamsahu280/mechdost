@@ -374,7 +374,7 @@ Founder, 2026-11-29: "my garage looks nothing like the html u gave", "my garage 
 - Vehicle create/patch take `bodyStyle` (`scooter` | `motorcycle`, two-wheelers only); `VehicleDto.bodyStyle` (null = not said; segment then guessed from the model).
 - Reminder channels default to none (opt-in each).
 - Papers score: mean over the four core papers once any is added (missing = 0).
-- Garage page: Ask tab only while AI is on; "My vehicles" sheet with confirm + 6 s Undo for remove; one add/edit form (any year, variant, body, odometer, fuels by type).
+- Garage page: Ask tab only while AI is on; "My vehicles" sheet with confirm + 6 s Undo for remove; one add/edit form (any year, variant, body, odometer, fuels by type). A new vehicle starts with nothing chosen (founder 2026-11-30): Next stays unavailable, with a "Choose … to continue" line linked to it, until step 1 has a type and a make and step 2 a model, a year and a fuel (`addStepMissing` in `lib/garage/page-model.ts`); a new type clears make, model and a fuel the type does not offer; a new make clears the model; no fuel is auto-picked (every type offers two or more). Editing keeps the vehicle's values.
 
 ## My Garage: paint on the account, monthly km reminder, rolling odometer, set-up strip (2026-11-30, founder)
 

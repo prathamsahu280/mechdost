@@ -760,5 +760,5 @@ storefront keeps its 180 KB budget. Recommended: (c) now; (a) only if field data
 
 ## My Garage fix batch (2026-11-29 night)
 
-- **Q-GAR-ADDPRESET (Decision, P2) Add flow pre-selection.** The demo opens "Add vehicle" with TVS Jupiter, 2024, petrol already picked; the simulation found this leads to wrong saves. Default used: kept as in the demo. Change to nothing pre-selected?
+- **Q-GAR-ADDPRESET (Decision, P2) Add flow pre-selection.** The demo opens "Add vehicle" with TVS Jupiter, 2024, petrol already picked; the simulation found this leads to wrong saves. Default used: kept as in the demo. Change to nothing pre-selected? **Answered 2026-11-30: "start it empty"** (built: decisions 2026-11-30 "Add vehicle starts empty").
 - **Q-GAR-AISTATUS (Info, before AI switch-on)** The web has no AI on/off status call; the Ask tab stays hidden until one is wired.

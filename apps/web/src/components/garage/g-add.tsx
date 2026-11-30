@@ -7,6 +7,7 @@ import type { BodyStyle } from '@mechdost/shared/garage';
 import type { VehicleType } from '@mechdost/shared/vehicles';
 import { addVehicleToGarage, editVehicleInGarage } from '@/lib/garage/add-vehicle';
 import {
+  addStepMissing,
   bodyStyleFor,
   fuelsFor,
   devicePaints,
@@ -69,19 +70,25 @@ export function AddSheet({
         bodyStyle: editing.bodyStyle ?? bodyStyleFor(editing.type, editing.model),
       }
     : null;
-  const [step, setStep] = useState(1);
-  const [type, setType] = useState<VehicleType>(initial?.type ?? '2W');
-  const [make, setMake] = useState(initial?.make ?? 'TVS');
-  const [model, setModel] = useState(initial?.model ?? 'Jupiter');
-  const [variant, setVariant] = useState(initial?.variant ?? '');
-  const [body, setBody] = useState<BodyStyle | null>(
-    initial ? initial.bodyStyle : bodyStyleFor('2W', 'Jupiter'),
+  const [step, setStep] = useState<1 | 2 | 3>(1);
+  // A new vehicle starts with nothing chosen (founder 2026-11-30, Q-GAR-ADDPRESET): null = not chosen yet. An edit
+  // starts from the vehicle's own values. "Other" is its own flag, so an empty typed name is not "not chosen".
+  const [type, setType] = useState<VehicleType | null>(initial?.type ?? null);
+  const [make, setMake] = useState<string | null>(initial?.make ?? null);
+  const [customMake, setCustomMake] = useState(
+    () => initial !== null && !Object.keys(POPULAR[initial.type]).includes(initial.make),
   );
-  const [year, setYear] = useState(initial?.year ?? 2024);
+  const [model, setModel] = useState<string | null>(initial?.model ?? null);
+  const [customModel, setCustomModel] = useState(
+    () => initial !== null && !(POPULAR[initial.type][initial.make] ?? []).includes(initial.model),
+  );
+  const [variant, setVariant] = useState(initial?.variant ?? '');
+  const [body, setBody] = useState<BodyStyle | null>(initial ? initial.bodyStyle : null);
+  const [year, setYear] = useState<number | null>(initial?.year ?? null);
   const [otherYear, setOtherYear] = useState(
     () => typeof initial?.year === 'number' && !YEARS.includes(initial.year),
   );
-  const [fuel, setFuel] = useState<VehicleFuel>(initial?.fuel ?? 'petrol');
+  const [fuel, setFuel] = useState<VehicleFuel | null>(initial?.fuel ?? null);
   const [paint, setPaint] = useState(() =>
     editing ? paintIndex(editing.id, editing.colour, devicePaints()[editing.id]) : 0,
   );
@@ -90,28 +97,35 @@ export function AddSheet({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const makes = Object.keys(POPULAR[type]);
-  const models = POPULAR[type][make] ?? [];
-  const customMake = !makes.includes(make);
-  const customModel = !models.includes(model);
+  const makes = type === null ? [] : Object.keys(POPULAR[type]);
+  const models = type === null || make === null ? [] : (POPULAR[type][make] ?? []);
   const odoKm = odo.trim() === '' ? null : Number(odo);
   const odoBad = odoKm !== null && (!Number.isInteger(odoKm) || odoKm < 0 || odoKm > ODOMETER_MAX_KM);
+  const missing = step === 3 ? null : addStepMissing(step, { type, make, model, year, fuel });
 
-  // The model picks the body style until the owner changes it; fuels follow the type.
-  function pickModel(of: VehicleType, next: string) {
+  // The model picks the body style until the owner changes it; fuels follow the type. A new type clears the make and
+  // model (they belong to the type) and a fuel the type does not offer; a new make clears the model. Nothing is guessed.
+  function pickModel(next: string, custom: boolean) {
     setModel(next);
-    setBody(bodyStyleFor(of, next));
+    setCustomModel(custom);
+    setBody(type === null ? null : bodyStyleFor(type, next));
   }
   function pickType(next: VehicleType) {
-    const m = Object.keys(POPULAR[next])[0] ?? '';
     setType(next);
-    setMake(m);
-    pickModel(next, POPULAR[next][m]?.[0] ?? '');
-    if (!fuelsFor(next).includes(fuel)) setFuel('petrol');
+    setMake(null);
+    setCustomMake(false);
+    setModel(null);
+    setCustomModel(false);
+    setBody(null);
+    if (fuel !== null && !fuelsFor(next).includes(fuel)) setFuel(null);
   }
   function pickMake(next: string) {
-    setMake(next === OTHER ? '' : next);
-    pickModel(type, next === OTHER ? '' : (POPULAR[type][next]?.[0] ?? ''));
+    const other = next === OTHER;
+    setMake(other ? '' : next);
+    setCustomMake(other);
+    setModel(null);
+    setCustomModel(false);
+    setBody(null);
   }
 
   const opt = (label: string, on: boolean, click: () => void, key?: string) => (
@@ -122,7 +136,17 @@ export function AddSheet({
 
   async function park() {
     const y = new Date().getFullYear() + 1;
-    if (make.trim().length < 2 || model.trim().length < 1 || !yearOk(year) || odoBad) {
+    if (
+      type === null ||
+      make === null ||
+      model === null ||
+      year === null ||
+      fuel === null ||
+      make.trim().length < 2 ||
+      model.trim().length < 1 ||
+      !yearOk(year) ||
+      odoBad
+    ) {
       setError(t('g_addErr', { year: y }));
       return;
     }
@@ -194,35 +218,37 @@ export function AddSheet({
             )}
           </div>
         </fieldset>
-        <fieldset className="g-field">
-          <legend>{t('g_make')}</legend>
-          <div className="g-opts">
-            {makes.map((m) =>
-              opt(m, make === m, () => {
-                pickMake(m);
-              }),
-            )}
-            {opt(
-              t('g_otherName'),
-              customMake,
-              () => {
-                pickMake(OTHER);
-              },
-              OTHER,
-            )}
-          </div>
-          {customMake ? (
-            <input
-              aria-label={t('g_make')}
-              value={make}
-              maxLength={40}
-              autoComplete="off"
-              onChange={(e) => {
-                setMake(e.currentTarget.value);
-              }}
-            />
-          ) : null}
-        </fieldset>
+        {type === null ? null : (
+          <fieldset className="g-field">
+            <legend>{t('g_make')}</legend>
+            <div className="g-opts">
+              {makes.map((m) =>
+                opt(m, !customMake && make === m, () => {
+                  pickMake(m);
+                }),
+              )}
+              {opt(
+                t('g_otherName'),
+                customMake,
+                () => {
+                  pickMake(OTHER);
+                },
+                OTHER,
+              )}
+            </div>
+            {customMake ? (
+              <input
+                aria-label={t('g_make')}
+                value={make ?? ''}
+                maxLength={40}
+                autoComplete="off"
+                onChange={(e) => {
+                  setMake(e.currentTarget.value);
+                }}
+              />
+            ) : null}
+          </fieldset>
+        )}
       </>
     ) : step === 2 ? (
       <>
@@ -230,15 +256,15 @@ export function AddSheet({
           <legend>{t('g_model')}</legend>
           <div className="g-opts">
             {models.map((m) =>
-              opt(m, model === m, () => {
-                pickModel(type, m);
+              opt(m, !customModel && model === m, () => {
+                pickModel(m, false);
               }),
             )}
             {opt(
               t('g_otherName'),
               customModel,
               () => {
-                pickModel(type, '');
+                pickModel('', true);
               },
               OTHER,
             )}
@@ -246,11 +272,11 @@ export function AddSheet({
           {customModel ? (
             <input
               aria-label={t('g_model')}
-              value={model}
+              value={model ?? ''}
               maxLength={60}
               autoComplete="off"
               onChange={(e) => {
-                pickModel(type, e.currentTarget.value);
+                pickModel(e.currentTarget.value, true);
               }}
             />
           ) : null}
@@ -298,6 +324,7 @@ export function AddSheet({
               otherYear,
               () => {
                 setOtherYear(true);
+                setYear(null);
               },
               'other-year',
             )}
@@ -309,7 +336,7 @@ export function AddSheet({
               inputMode="numeric"
               min={YEAR_MIN}
               max={new Date().getFullYear() + 1}
-              value={Number.isNaN(year) ? '' : String(year)}
+              value={year === null || Number.isNaN(year) ? '' : String(year)}
               onChange={(e) => {
                 const v = e.currentTarget.value;
                 setYear(v === '' ? Number.NaN : Number(v));
@@ -320,7 +347,7 @@ export function AddSheet({
         <fieldset className="g-field">
           <legend>{t('g_fuel')}</legend>
           <div className="g-opts">
-            {fuelsFor(type).map((f) =>
+            {(type === null ? [] : fuelsFor(type)).map((f) =>
               opt(
                 t(`fuel_${f}`),
                 fuel === f,
@@ -337,7 +364,7 @@ export function AddSheet({
       <>
         <div className="rounded-[20px] border border-(--g-edge) bg-[#0a101c] px-5 pt-2.5">
           <VehicleArt
-            kind={vehicleKind({ type, model, bodyStyle: body })}
+            kind={vehicleKind({ type: type ?? '2W', model: model ?? '', bodyStyle: body })}
             paint={PAINTS[paint] ?? PAINTS[0] ?? ['#fff', '#888']}
             id="addpv"
           />
@@ -422,12 +449,22 @@ export function AddSheet({
           {error}
         </p>
       ) : null}
+      {missing ? (
+        <p id="g-add-missing" className="g-meta" aria-live="polite">
+          {t(`g_missing_${missing}`)}
+        </p>
+      ) : null}
       <button
         type="button"
         disabled={busy}
-        className="g-btn g-btn-go g-press"
+        aria-disabled={missing ? true : undefined}
+        aria-describedby={missing ? 'g-add-missing' : undefined}
+        className="g-btn g-btn-go g-press aria-disabled:cursor-not-allowed aria-disabled:opacity-55"
         onClick={() => {
-          if (step < 3) setStep(step + 1);
+          // Not a disabled button (it stays focusable and says why): a press with a choice missing does nothing.
+          if (missing) return;
+          if (step === 1) setStep(2);
+          else if (step === 2) setStep(3);
           else void park();
         }}
       >
@@ -438,7 +475,7 @@ export function AddSheet({
           type="button"
           className="g-btn g-btn-quiet g-press"
           onClick={() => {
-            setStep(step - 1);
+            setStep(step === 3 ? 2 : 1);
           }}
         >
           {t('g_backBtn')}

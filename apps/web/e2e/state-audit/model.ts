@@ -1363,6 +1363,25 @@ export const COMPONENTS: readonly ComponentDef[] = [
     sweep: 10,
     // Full audit only: the per-push subset is at its cap, and ACC-MYGARAGE already covers /garage at 390 px.
   },
+  // My Garage → "Add vehicle" sheet (founder 2026-11-30, "start it empty"): nothing chosen with Next waiting and its
+  // "Choose … to continue" line, or a type chosen (the make list appears, Next still waiting for a make).
+  {
+    code: 'ACC-MYGARAGE-ADD',
+    page: 'My Garage (/garage)',
+    component:
+      'Add vehicle sheet step 1: empty start (Next waits with a hint) or a type chosen and the make list',
+    path: '/garage',
+    scope: '.g-sheet[aria-labelledby="g-add-t"]',
+    strategy: 'pairwise',
+    params: [
+      ...env,
+      { name: 'auth', values: ['customer'] },
+      { name: 'data', values: ['one'] },
+      { name: 'pick', values: ['none', 'type'] },
+    ],
+    sweep: 8,
+    // Full audit only (the per-push subset is at its cap).
+  },
 
   // ───────────────────────────── Workshops ─────────────────────────────
   {

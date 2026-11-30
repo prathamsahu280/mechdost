@@ -3596,3 +3596,7 @@ Founder (2026-11-30): yes, My Garage reminders also go out on WhatsApp. Wired, e
 - Service: `service.proposed` (slot proposed), `service.ready` (vehicle ready), `service.billed` (bill ready), one message per transition (dedupe on the request version).
 - Order: `order.delivery_failed` (template `order_delivery_missed`), one per failed attempt.
 - My Garage: `garage.paper_due` (paper name from the fixed list + end date), `garage.service_due` (dated services only), new `garage.km_update` (`garage_km_update`, date of the last km reading; submitted to Meta 2026-11-30) — only to owners who picked WhatsApp for reminders, never the vehicle name, the button opens the vehicle, same step dedupe and weekly cap as the bell and email. Part reminders have no WhatsApp template.
+
+## 2026-11-30 — My Garage: "Add vehicle" starts empty (founder, Q-GAR-ADDPRESET)
+
+Founder: "start it empty". The add-vehicle wizard no longer pre-picks TVS Jupiter, 2024, petrol (the approved demo did; the simulation found a hurried owner could save the wrong vehicle). Type, make, model, year and fuel start unset; Next is aria-disabled with a polite "Choose … to continue" line until the step is complete. No fuel is auto-picked, as every vehicle type offers at least two. Paint keeps its default (a look, not a fact). Editing keeps the vehicle's values. Replaces the demo pre-selection kept on 2026-11-29.

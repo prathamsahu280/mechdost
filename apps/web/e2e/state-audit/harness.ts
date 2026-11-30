@@ -251,6 +251,11 @@ export async function prepare(page: Page, c: AuditCase): Promise<string[]> {
         await page.getByRole('combobox').fill(c.locale === 'hi' ? 'पंक्चर' : 'puncture');
         await page.getByRole('option').first().waitFor({ state: 'visible' });
       }
+    } else if (c.code === 'ACC-MYGARAGE-ADD') {
+      // "Add vehicle" sits in the top bar once a vehicle is parked; the sheet is a lazy chunk: wait for it.
+      await page.locator('[data-track="garage_add_open"]').click();
+      await page.locator(c.scope).waitFor({ state: 'visible' });
+      if (c.state.pick === 'type') await page.locator(`${c.scope} .g-opt`).first().click();
     } else if (c.code === 'ACC-MYGARAGE-VEHICLES') {
       // The sheet is a lazy chunk behind "Manage vehicles": wait for it, never measure the gap before it mounts.
       await page.locator('[data-track="garage_manage_open"]').click();
