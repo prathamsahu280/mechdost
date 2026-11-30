@@ -608,7 +608,7 @@ html:has([data-launcher-avoid]) .assistant-launcher {
 
 /* While the privacy choice is open the page ends with room for it (the banner is fixed, so without this its last
    controls could never scroll clear: cart "Proceed to checkout", bulk quote, booking form; audit 2026-11-15 item 8),
-   and the assistant button rides just above the banner, never under it. --consent-h is the banner's measured height
+   and the assistant button steps aside (hidden) while it is open. --consent-h is the banner's measured height
    (13rem until measured). Phones: the banner sits above the 76 px tab bar; from 1024 px it is bottom-right. */
 html[data-consent-open] body {
   padding-bottom: calc(76px + env(safe-area-inset-bottom) + var(--consent-h, 13rem) + 1rem);
@@ -618,8 +618,17 @@ html[data-consent-open]:has([data-compare-tray][data-prompt]) body {
     76px + env(safe-area-inset-bottom) + var(--consent-h, 13rem) + var(--tray-h, 3.5rem) + 1rem
   );
 }
+/* One floating thing at a time: while the privacy choice is open the assistant button steps aside (hidden, not
+   moved). It used to ride up above the banner, but the banner opens after hydration, so on a first visit the button
+   jumped 186-268 px up: CLS 0.078 on every page at 390 px and 0.073 at 1440 (speed pass 2026-11-30). A hidden box
+   is not a layout shift. */
 html[data-consent-open] .assistant-launcher {
-  bottom: calc(84px + env(safe-area-inset-bottom) + var(--consent-h, 13rem) + 0.5rem);
+  visibility: hidden;
+}
+/* The banner is server-rendered for every visitor; shown only while the choice is open (set before first paint by
+   CONSENT_INIT_SCRIPT, then by the banner itself). */
+html:not([data-consent-open]) [data-consent-banner] {
+  display: none;
 }
 @media (min-width: 1024px) {
   html[data-consent-open] body {
@@ -627,9 +636,6 @@ html[data-consent-open] .assistant-launcher {
   }
   html[data-consent-open]:has([data-compare-tray][data-prompt]) body {
     padding-bottom: calc(var(--consent-h, 13rem) + var(--tray-h, 3.5rem) + 2.5rem);
-  }
-  html[data-consent-open] .assistant-launcher {
-    bottom: calc(var(--consent-h, 13rem) + 2.25rem);
   }
 }
 

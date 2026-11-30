@@ -146,8 +146,10 @@ export function AccountFrame({ intro, children }: { intro: ReactNode; children: 
     // One calm centred card (live bug 2026-11-29, founder: the signed-out page said "Welcome back.", showed a
     // "signed out on this device" banner and empty "On this device" lists). No intro; one action. What was done on
     // this device (a guest order, a quote) still shows under it, but only the lists that have something in them.
+    // min-h-96 = the loading block above, so swapping it for this card does not pull the footer up (CLS 0.125 at
+    // 390 px, speed pass 2026-11-30).
     return (
-      <div className="space-y-8">
+      <div className="min-h-96 space-y-8">
         <section
           aria-labelledby="account-signed-out"
           className={`${card} mx-auto grid max-w-md justify-items-center gap-3 py-10 text-center`}

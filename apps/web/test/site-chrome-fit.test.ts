@@ -33,11 +33,11 @@ describe('privacy banner never covers controls', () => {
     expect(css).toMatch(/html\[data-consent-open\]:has\(\[data-compare-tray\]\[data-prompt\]\) body/);
   });
 
-  it('lifts the assistant launcher above the banner instead of hiding it under', () => {
-    expect(css).toMatch(
-      /html\[data-consent-open\] \.assistant-launcher\s*\{[^}]*bottom:[^;]*var\(--consent-h/,
-    );
-    expect(css).not.toMatch(/html\[data-consent-open\] \.assistant-launcher,/);
+  // The banner opens after hydration; moving the launcher then was a layout shift on every first visit (CLS 0.078 at
+  // 390 px, speed pass 2026-11-30). It steps aside (hidden), never sits under the banner, and is never moved.
+  it('hides the assistant launcher while the banner is open instead of moving it', () => {
+    expect(css).toMatch(/html\[data-consent-open\] \.assistant-launcher\s*\{[^}]*visibility:\s*hidden/);
+    expect(css).not.toMatch(/html\[data-consent-open\] \.assistant-launcher\s*\{[^}]*bottom:/);
   });
 });
 

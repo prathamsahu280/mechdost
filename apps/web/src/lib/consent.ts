@@ -10,7 +10,9 @@ import { CONSENT_NOTICE_VERSION } from '@mechdost/shared/privacy';
  * id is created. A new `CONSENT_VERSION` (changed notice) asks again. Stored on this device only; signed-in
  * choices also go to the `consents` table once web sign-in exists.
  */
-export const CONSENT_KEY = 'mechdost-consent';
+import { CONSENT_KEY } from './consent-init';
+
+export { CONSENT_KEY };
 // `2026-11-14`: the notice names PostHog (EU) as the analytics provider, so earlier choices are asked again.
 export const CONSENT_VERSION = CONSENT_NOTICE_VERSION;
 const OPEN_EVENT = 'mechdost:consent-open';

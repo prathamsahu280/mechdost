@@ -46,11 +46,17 @@ export function ConsentBanner({ copy }: { copy: ConsentCopy }) {
   }, [reopened]);
 
   const visible = mounted && (!choice || reopened);
+  // Before hydration the banner is in the server HTML; the pre-paint script (`CONSENT_INIT_SCRIPT`) sets
+  // `data-consent-open` on a device without a choice and CSS shows the banner only then (globals.css), so a first
+  // visit paints it with the page (speed pass 2026-11-30, LCP). After mount React decides as before.
+  const ssr = !mounted;
 
   // One floating thing at a time (calm UI, no stacked overlays): the assistant button rides above the banner
   // while the choice is open and the page reserves the banner's height (globals.css). Escape closes a reopened banner; a first visit must choose.
   useEffect(() => {
     const root = document.documentElement;
+    // Leave the pre-paint script's mark alone until mounted (removing it would hide the banner for a frame).
+    if (ssr) return undefined;
     if (visible) root.dataset.consentOpen = '';
     else delete root.dataset.consentOpen;
     if (!visible || !choice) return undefined;
@@ -61,7 +67,7 @@ export function ConsentBanner({ copy }: { copy: ConsentCopy }) {
     return () => {
       window.removeEventListener('keydown', onKey);
     };
-  }, [visible, choice]);
+  }, [visible, choice, ssr]);
 
   // The banner's real height, for the page's scroll padding and the compare tray that floats above it on phones
   // (review 2026-11-14, I3: a fixed 13rem guess left 4 px in Hindi at 390 px and was too short at 320 px).
@@ -83,7 +89,7 @@ export function ConsentBanner({ copy }: { copy: ConsentCopy }) {
 
   // Server render and first paint show nothing (the choice lives in this browser), so no layout shift for
   // visitors who already chose.
-  if (!visible) return null;
+  if (!visible && !ssr) return null;
 
   const decide = (analytics: boolean) => {
     saveConsent(analytics);
@@ -99,6 +105,7 @@ export function ConsentBanner({ copy }: { copy: ConsentCopy }) {
       tabIndex={-1}
       aria-label={copy.label}
       data-testid="consent-banner"
+      data-consent-banner=""
       className="fixed inset-x-2 z-50 rounded-card border border-line bg-surface p-3 shadow-dialog nav:p-4 outline-none bottom-[calc(84px+env(safe-area-inset-bottom))] nav:inset-x-auto nav:bottom-6 nav:right-6 nav:max-w-md"
     >
       <h2 className="font-heading text-sm font-extrabold text-ink nav:text-[15px]">{copy.title}</h2>
