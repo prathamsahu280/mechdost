@@ -13,6 +13,7 @@ import { loginHref, orderGroupCode } from '@/lib/record-links';
 import { useSignedOut } from '@/lib/use-signed-out';
 import { ORDER_STEPS, cancelHelpShown, isClosedStatus, orderStepIndex } from '@/lib/order-status';
 import { requestedPartCode } from '@/lib/order-parts';
+import { orderPaymentKey, showDeliveryBlock } from '@/lib/order-payment';
 import { OrderAgain } from '@/components/account/order-again';
 import { orderTotalLines } from '@/lib/order-totals';
 import { StatusTimeline } from './status-timeline';
@@ -120,11 +121,7 @@ export function OrderViewApi({
         <p className="text-muted">{t('placedOn', { date: formatDate(order.placedAt, locale) })}</p>
         <p className="mt-1 text-ink">
           <span className="font-bold">{t('payment')}:</span>{' '}
-          {order.paymentMethod === 'cod'
-            ? t('cod')
-            : order.paymentStatus === 'paid'
-              ? t('api_paidOnline')
-              : t('api_payPending')}
+          {t(orderPaymentKey(order.paymentMethod, order.paymentStatus))}
         </p>
         {order.coins ? (
           <p className="mt-1 text-success">
@@ -231,7 +228,9 @@ function OrderPart({
           currentLabel={t('current')}
         />
       )}
-      {delivery ? <ApiCustomerDelivery code={part.code} view={delivery} /> : null}
+      {delivery && showDeliveryBlock(part.status, delivery) ? (
+        <ApiCustomerDelivery code={part.code} view={delivery} />
+      ) : null}
       {part.deliveryCode ? (
         <section
           aria-labelledby={`code-${part.code}`}

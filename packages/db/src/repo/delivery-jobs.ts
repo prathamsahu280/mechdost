@@ -16,6 +16,7 @@ import {
   type DeliveryWithdrawReason,
   type LoadClass,
 } from '@mechdost/shared/delivery/codes';
+import type { CUSTOMER_DELIVERY_STAGES } from '@mechdost/shared/delivery/api';
 import {
   deliveryJobMachine,
   deliveryOfferMachine,
@@ -2110,6 +2111,39 @@ export async function shopDeliveryInfo(
   return out;
 }
 
+type CustomerDeliveryStage = (typeof CUSTOMER_DELIVERY_STAGES)[number];
+
+/**
+ * The stage the customer sees for a delivery job, or `null` when there is nothing to show: a `cancelled` job (the order
+ * was cancelled, or switched to the shop's own delivery) never reads "Finding a delivery partner" (founder,
+ * 2026-12-01). Exhaustive over `DeliveryJobStatus` with no default, so a new status is a type error here.
+ */
+export function customerDeliveryStage(j: {
+  status: DeliveryJobStatus;
+  failedAttempts: number;
+  returnOutcome: string | null;
+}): CustomerDeliveryStage | null {
+  switch (j.status) {
+    case 'needs_agent':
+    case 'offered':
+      return j.failedAttempts > 0 ? 'retrying' : 'finding_agent';
+    case 'accepted':
+      return 'agent_assigned';
+    case 'picked_up':
+      return j.failedAttempts > 0 ? 'retrying' : 'picked_up';
+    case 'failed':
+      return 'attempt_failed';
+    case 'returning':
+      return 'returning';
+    case 'delivered':
+      return 'delivered';
+    case 'returned':
+      return j.returnOutcome === 'retry' ? 'retrying' : 'returned';
+    case 'cancelled':
+      return null;
+  }
+}
+
 /** The customer's delivery block for an agent-mode sub-order (never the shop, never the agent's phone). */
 export async function customerDeliveryBlock(tx: Tx, orderId: string) {
   const [last] = await tx
@@ -2121,27 +2155,12 @@ export async function customerDeliveryBlock(tx: Tx, orderId: string) {
     .limit(1);
   if (!last) return null;
   const j = last.job;
-  const stage = ((): string => {
-    switch (j.status as DeliveryJobStatus) {
-      case 'needs_agent':
-      case 'offered':
-        return j.failedAttempts > 0 ? 'retrying' : 'finding_agent';
-      case 'accepted':
-        return 'agent_assigned';
-      case 'picked_up':
-        return j.failedAttempts > 0 ? 'retrying' : 'picked_up';
-      case 'failed':
-        return 'attempt_failed';
-      case 'returning':
-        return 'returning';
-      case 'delivered':
-        return 'delivered';
-      case 'returned':
-        return j.returnOutcome === 'retry' ? 'retrying' : 'returned';
-      default:
-        return 'finding_agent';
-    }
-  })();
+  const stage = customerDeliveryStage({
+    status: j.status as DeliveryJobStatus,
+    failedAttempts: j.failedAttempts,
+    returnOutcome: j.returnOutcome,
+  });
+  if (stage === null) return null;
   return {
     jobId: j.id,
     agentId: j.agentId,

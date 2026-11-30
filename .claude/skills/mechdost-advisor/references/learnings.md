@@ -834,3 +834,4 @@ L-GARADM-4 · 2026-11-29 · tooling · the worktree sandbox refuses multi-line h
 
 - 2026-11-30: drizzle-kit generate numbered a new migration from its journal idx (0125) and OVERWROTE the existing 0125 snapshot; always check `git status packages/db/drizzle` after generating, restore the old snapshot and rename to the next file number (0131, then 0132 after main took 0131), keeping prevId → previous snapshot id.
 - 2026-11-30: ustaad settings values are a union type; read ints with `Number(s[key])`.
+- L-CLOSEDFALL · 2026-12-01 · orders/delivery · `default:` and binary `=== 'paid' ? … : pending` mappings put closed orders in an in-progress state on the customer page · when mapping a state enum to customer wording, make it exhaustive with no default and ask "what does a cancelled/refunded/rejected record show?"

@@ -363,6 +363,66 @@ function orderRefundMock(): Mock {
   };
 }
 
+/**
+ * A closed part with each payment status (`ORD-CLOSED`; founder 2026-12-01): a prepaid agent-delivery part cancelled
+ * by admin after packing. The answer still carries a stale delivery block so the page proves it hides delivery
+ * progress on a closed part, and the summary names the payment honestly (never "pending" once refunded).
+ */
+function orderClosedMock(): Mock {
+  return {
+    method: 'GET',
+    path: /^\/orders\/[^/]+$/,
+    schema: MyOrderDto,
+    reply: ({ c }) => {
+      const pay = c.state.payment ?? 'refunded';
+      const part = c.state.part === 'rejected' ? 'rejected' : 'cancelled';
+      const title = long(c) ? loc(c) : 'Castrol Activ 4T 20W-40 900 ml';
+      return {
+        body: {
+          code: 'MD-RPR-2026-HND302',
+          placedAt: iso(-3_000),
+          totalPaise: 289_900,
+          placedTotalPaise: 289_900,
+          paymentMethod: pay === 'cod' ? 'cod' : 'online',
+          paymentStatus: pay === 'cod' ? 'cod_pending' : pay,
+          business: null,
+          coins: null,
+          orders: [
+            {
+              code: 'MD-RPR-2026-HND302-1',
+              status: part,
+              version: 6,
+              totalPaise: 289_900,
+              shippingPaise: 0,
+              seller: 'Sharma Auto Parts',
+              items: [{ title, sku: 'CAS-4T-900', qty: 2, unitPaise: 144_950, totalPaise: 289_900 }],
+              timeline: [
+                { status: 'placed', at: iso(-3_000) },
+                { status: 'confirmed', at: iso(-2_900) },
+                { status: 'packed', at: iso(-2_800) },
+                { status: part, at: iso(-2_000) },
+              ],
+              message: long(c)
+                ? loc(c)
+                : 'The shop could not hand this order over. Your money is on its way back.',
+              deliveryCode: null,
+              canCancel: false,
+              delivery: {
+                stage: 'finding_agent',
+                agentFirstName: null,
+                vehicleType: null,
+                failReason: null,
+                canRate: false,
+                rating: null,
+              },
+            },
+          ],
+        } satisfies Dto<typeof MyOrderDto>,
+      };
+    },
+  };
+}
+
 // ── Shop portal (specs 04, 07) ─────────────────────────────────────────────────────────────────────────────────
 
 function myShop(c: AuditCase): MyShopDto {
@@ -1785,6 +1845,8 @@ export function mocksFor(c: AuditCase): Mock[] {
       return [meMock(), ...refundMocks()];
     case 'API-ORD-REFUNDLINE':
       return [meMock(), orderRefundMock(), orderSavingsMock()];
+    case 'API-ORD-CLOSED':
+      return [meMock(), orderClosedMock(), orderSavingsMock()];
     case 'API-SHOP-PORTAL':
     case 'API-SHOP-TIER1':
     case 'API-SHOP-OFFERS':

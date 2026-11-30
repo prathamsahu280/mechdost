@@ -595,6 +595,29 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     realApi: true,
   },
 
+  {
+    code: 'API-ORD-CLOSED',
+    page: 'Order page (/orders/{code})',
+    component:
+      'Closed part (cancelled by admin after packing, or rejected): closed banner, no delivery progress, honest payment line (paid, refunded, part refunded, failed, not completed, pending, cash on delivery)',
+    path: '/orders/MD-RPR-2026-HND302',
+    scope: 'main',
+    strategy: 'pairwise',
+    params: [
+      ...env,
+      { name: 'auth', values: ['customer'] },
+      { name: 'part', values: ['cancelled', 'rejected'] },
+      {
+        name: 'payment',
+        values: ['refunded', 'partially_refunded', 'paid', 'failed', 'expired', 'created', 'cod'],
+      },
+      stress,
+    ],
+    sweep: 10,
+    note: API_NOTE,
+    realApi: true,
+  },
+
   // ─────────────── Shop portal on the API (give-up, warnings, hours, agreement; specs 04, 07) ───────────────
   {
     code: 'API-SHOP-PORTAL',

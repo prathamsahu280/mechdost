@@ -185,6 +185,8 @@ A delivered, cancelled or rejected order (all parts closed) offers "Order again"
 
 Routing stays a back-office flow (admin routes, shop accepts or declines). Customer-facing text never mentions it: stage `routing` reads "Confirming availability", `confirmed` reads "Confirmed - will be shipped" with "MechDost confirmed your order", rejections say "We could not fulfil it" / "Not in stock near you", and emails and notifications to the customer say "MechDost confirmed {code}". Portals, admin and partner copy keep the shop wording. Decisions 2026-11-22.
 
+**Payment line and closed parts (2026-12-01, founder bug):** the order summary's "Payment:" names every payment status honestly (`orderPaymentKey`, `apps/web/src/lib/order-payment.ts`, exhaustive over `PAYMENT_STATES`): paid "Paid online", refunded "Paid online · refunded", partially refunded "Paid online · part refunded", failed "Payment failed", expired "Payment not completed", created/attempted "Online payment pending", cash on delivery "Cash on delivery"; a status the build does not know reads plain "Online payment", never "pending". A cancelled or rejected part shows its closed banner and no delivery progress (`showDeliveryBlock`). State audit row `API-ORD-CLOSED`.
+
 ## Agent delivery path (2026-11-26, spec 24)
 
 - Each sub-order stores `delivery_mode` (`agent|shop`), set at routing from the shop's mode. Cash on delivery stays
