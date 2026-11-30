@@ -42,8 +42,12 @@ const nextConfig: NextConfig = {
     NEXT_PUBLIC_DATA_MODE: process.env.NEXT_PUBLIC_DATA_MODE === 'api' ? 'api' : 'demo',
     NEXT_PUBLIC_AUTH_MODE: process.env.NEXT_PUBLIC_AUTH_MODE === 'firebase' ? 'firebase' : 'demo',
   },
-  // CSS is ~7 KB gzipped: inlining removes the render-blocking request (≈0.5 s LCP on slow 4G, trace 2026-11-01).
-  experimental: { inlineCss: true },
+  // CSS is a cached file, not inlined (2026-11-30): `experimental.inlineCss` put the ~150 KB stylesheet into every HTML
+  // response TWICE (the <style> tag and the RSC payload, a documented limitation of the flag) and never cached it. Off,
+  // the HTML halves (112 → 56 KB gzip on /), the 28 KB gzip sheet is cached for a year (immutable), and on 12 interleaved
+  // runs per page (390 px, slow 4G, 4× CPU) /hi LCP fell 3,558 → 2,764 ms, first paint came 0.2–0.8 s earlier on /,
+  // /hi and /shop, / and the product page were even (docs/qa/2026-11-30-signed-out-speed-pass.md). Re-test before
+  // turning it back on.
   transpilePackages: ['@mechdost/shared', '@mechdost/ui'],
   images: {
     formats: ['image/avif', 'image/webp'],

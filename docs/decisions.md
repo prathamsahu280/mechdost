@@ -3455,3 +3455,7 @@ open). It changes spec 23 § 4a, which kept the main site silent about the netwo
 founder wants mechanics to find it now. Gate unchanged (the API decides access; the page only links). Header label is
 the short "Mechanics" / "मैकेनिक" so the seven header items still fit at 1440 px; the page and menus say "Mechanic
 Network". Spec 23 § 4b, spec 12 click ids.
+
+## 2026-11-30 — Global CSS as a cached file, not inlined
+
+`experimental.inlineCss` is off. The flag duplicated the ~150 KB stylesheet in every HTML response (`<style>` + RSC payload, a documented Next.js limitation) and the copy was never cached. Interleaved A/B, 12 runs per page at 390 px / slow 4G / 4× CPU: HTML gzip halves, `/hi` LCP 3,558 → 2,764 ms (10/12 pairs), first paint earlier on `/`, `/hi`, `/shop`, no page measurably worse; repeat visits move 16–75 KB less. Supersedes the 2026-11-01 inlining choice (made when the sheet was ~7 KB gzip). Details: `docs/qa/2026-11-30-signed-out-speed-pass.md`.

@@ -196,3 +196,29 @@ not an effect. **Decision: not shipped.** Storefront pages save about 5 KB gzip 
 admin, partner and Ustaad pages (used on phones by mechanics and shop staff) would carry about 16 KB gzip more, and the
 area list adds a maintenance rule. Worth revisiting only together with a change that removes the duplicate copy of
 the CSS in the page data (the inlined sheet appears twice in every HTML response), which is where the bigger bytes are.
+
+## CSS sent twice: `inlineCss` off (2026-11-30, evening)
+
+**Cause.** `experimental.inlineCss` writes the global stylesheet into a `<style>` tag **and** keeps it in the RSC
+payload for the client; the Next.js docs list this as a known limitation of the flag ("styles are duplicated on the
+initial page load: once in `<style>` tags for SSR and once in the RSC payload"). With a ~150 KB sheet that is ~300 KB
+raw (~55 KB gzip) per HTML response, never cached. Sources: [Next.js `inlineCss`](https://nextjs.org/docs/app/api-reference/next-config-js/inlineCss).
+
+**Measured** (clean worktree of `73a4b8da`, two production builds served side by side, `next start` gzip, Chrome at
+390 px, 150 ms RTT / 1.6 Mbit/s, 4× CPU; A and B interleaved, order alternating, **12 runs per page per build**,
+medians; repeat = reload in the same context with the HTTP cache warm; script `C:/w/ab-css.mjs`, raw JSON kept with
+the speed scripts):
+
+| Page                 | HTML gzip inline → file | Cold LCP inline → file | Cold FCP inline → file | Repeat LCP    | Repeat KB | Pairs file faster |
+| -------------------- | ----------------------- | ---------------------- | ---------------------- | ------------- | --------- | ----------------- |
+| `/`                  | 111 → 56 KB             | 2,794 → 2,906          | 2,694 → 2,072          | 1,786 → 1,708 | 289 → 234 | 4/12              |
+| `/hi`                | 117 → 62 KB             | **3,558 → 2,764**      | 3,558 → 2,764          | 1,072 → 942   | 294 → 278 | **10/12**         |
+| `/shop`              | 123 → 69 KB             | 2,120 → 1,962          | 2,120 → 1,860          | 1,222 → 1,480 | 382 → 307 | 7/12              |
+| product (Castrol 4T) | 92 → 37 KB              | 1,658 → 1,650          | 1,658 → 1,650          | 1,036 → 940   | 331 → 267 | 6/12              |
+
+The CSS file is 152 KB raw / 27 KB gzip (+ a 1 KB route sheet), `Cache-Control: public, max-age=31536000, immutable`.
+Reading: `/hi` is a clear win (10 of 12 pairs, −0.8 s); first paint is earlier on `/`, `/hi` and `/shop`; `/` LCP and
+the product page are even (4/12 and 6/12 pairs are within noise); repeat visits always move fewer bytes. No page got
+measurably worse. Screenshots of 7 pages × 390/1440 were byte-identical except the animated garage lamp (looked
+identical). **Shipped:** `experimental.inlineCss` removed in `next.config.ts`. This supersedes the earlier "not
+shipped" A/B above (5 non-interleaved runs, noise-limited). Next lever unchanged: shrink the RSC payload and the CSS itself.

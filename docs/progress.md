@@ -1,5 +1,9 @@
 # Progress ledger — read this first after any context compaction
 
+## 2026-11-30 evening — CSS no longer inlined twice
+
+`experimental.inlineCss` removed (`apps/web/next.config.ts`): the stylesheet was in every HTML response twice (style tag + RSC payload, documented Next limitation). Interleaved A/B, 12 runs/page: HTML gzip halves, `/hi` phone LCP 3,558 → 2,764 ms (10/12 pairs), FCP earlier on `/`, `/hi`, `/shop`, nothing measurably worse, repeat visits 16–75 KB lighter; screenshots identical. Details: `docs/qa/2026-11-30-signed-out-speed-pass.md` § CSS sent twice. Owed: re-measure on live after deploy.
+
 ## 2026-11-30 afternoon — Mechanic Network only for workshops and approved mechanics (founder)
 
 Eligibility rule (shared + db + API, every member route), `USTAAD_NOT_ELIGIBLE` on join and `/ustaad/me`, not-eligible
