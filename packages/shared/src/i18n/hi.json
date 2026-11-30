@@ -7735,6 +7735,7 @@
       "pollLabel": "पोल",
       "pollVotes": "{count} वोट",
       "pollClosed": "पोल बंद",
+      "pollLeft": "{unit, select, days {{n, plural, other {# दिन बाकी}}} hours {{n, plural, other {# घंटे बाकी}}} other {{n, plural, other {# मिनट बाकी}}}}",
       "pollYours": "आपका वोट",
       "pollVote": "वोट दें:",
       "officialBadge": "MechDost",

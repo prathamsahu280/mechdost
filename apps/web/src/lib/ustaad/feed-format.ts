@@ -64,3 +64,19 @@ export function sizeLabel(bytes: number): string {
 export function feedExpired(r: ApiResult<unknown>): boolean {
   return !r.ok && r.status === 410 && r.code === 'USTAAD_FEED_EXPIRED';
 }
+
+/**
+ * Time left on an open poll for "126 votes · 2 days left" (approved prototype 2026-11-30): whole days from 24 h,
+ * hours under a day, minutes under an hour, always rounded up (never "0 minutes left"); null once it has closed.
+ */
+export function pollTimeLeft(
+  closesAt: string,
+  now: number,
+): { unit: 'days' | 'hours' | 'minutes'; n: number } | null {
+  const end = Date.parse(closesAt);
+  if (Number.isNaN(end) || end <= now) return null;
+  const minutes = Math.ceil((end - now) / 60_000);
+  if (minutes >= 24 * 60) return { unit: 'days', n: Math.ceil(minutes / (24 * 60)) };
+  if (minutes >= 60) return { unit: 'hours', n: Math.ceil(minutes / 60) };
+  return { unit: 'minutes', n: minutes };
+}

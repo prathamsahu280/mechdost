@@ -7735,6 +7735,7 @@
       "pollLabel": "Poll",
       "pollVotes": "{count, plural, one {# vote} other {# votes}}",
       "pollClosed": "Poll closed",
+      "pollLeft": "{unit, select, days {{n, plural, one {# day left} other {# days left}}} hours {{n, plural, one {# hour left} other {# hours left}}} other {{n, plural, one {# minute left} other {# minutes left}}}}",
       "pollYours": "Your vote",
       "pollVote": "Vote:",
       "officialBadge": "MechDost",

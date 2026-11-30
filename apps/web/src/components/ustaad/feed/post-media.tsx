@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import type { PostMediaView, PostView } from '@mechdost/shared/ustaad/dto/feed';
 import { track } from '@/lib/analytics';
-import { durationLabel, pollShares, sizeLabel } from '@/lib/ustaad/feed-format';
+import { durationLabel, pollShares, pollTimeLeft, sizeLabel } from '@/lib/ustaad/feed-format';
 import { useDoubleTap } from './use-double-tap';
 import { photoOpenDelay } from '@/lib/ustaad/photo-viewer';
 import { socialClient } from '@/lib/ustaad/social-client';
@@ -382,6 +382,8 @@ function LinkCard({ link }: { link: NonNullable<PostView['link']> }) {
 function Poll({ poll, onVote }: { poll: NonNullable<PostView['poll']>; onVote: (optionId: string) => void }) {
   const t = useTranslations('ustaad.feed');
   const { percents, total } = pollShares(poll.options.map((o) => o.votes));
+  // "2 days left" on an open poll (approved prototype 2026-11-30); the feed renders in the browser, so Date.now() is safe.
+  const left = poll.closed ? null : pollTimeLeft(poll.closesAt, Date.now());
   const showResults = poll.closed || poll.myOptionId !== null;
   const box = useRef<HTMLFieldSetElement>(null);
   const voted = useRef(false);
@@ -432,7 +434,11 @@ function Poll({ poll, onVote }: { poll: NonNullable<PostView['poll']>; onVote: (
       )}
       <p className="text-sm text-muted">
         {t('pollVotes', { count: total })}
-        {poll.closed ? ` · ${t('pollClosed')}` : null}
+        {poll.closed
+          ? ` · ${t('pollClosed')}`
+          : left
+            ? ` · ${t('pollLeft', { unit: left.unit, n: left.n })}`
+            : null}
       </p>
     </fieldset>
   );
