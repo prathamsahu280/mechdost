@@ -1,5 +1,9 @@
 # Progress ledger — read this first after any context compaction
 
+## 2026-11-30 11:30 — Dependabot #16 split and merged
+
+#17 prettier 3.10.1 + reformat, #19 pglite 0.6.0 + pglite-postgis 0.3.0 (test-cache key includes the PGlite version; read-only probe in a savepoint), #18 the other 22 (zod `message` → `error`, deprecated Sentry `sendDefaultPii` dropped; @hono/node-server 2.1.11 closes GHSA-jpvv) all merged on green CI (founder: "yes split it and merge them"). #16 and #20 closed. Still open, need the founder: Sentry majors #10, #11, #12.
+
 ## 2026-11-30 11:20 — Api audit timeouts fixed (harness)
 
 137 api-mode cases (API-ADM-GARAGE 32, API-USTAAD-FEED 56, API-USTAAD-NETWORK 41, API-WS-HOMEJOB 8) timed out at 90 s on every full api run since at least 2026-11-29 (earlier summaries grepped only `Error: <ID>` lines and missed them). Cause: the harness pressed `#partners-tab-<tab>` for every row with a `tab` state; these rows have their own tabs, so the locator never matched and `click()` (no action timeout) waited out the test. Fix: `clickPartnersTab` presses only an existing tab (`state-audit-tab-click.test.ts`). Second cause (API-WS-HOMEJOB `job=offer-move`, 8 cases): a job the mechanic has reached left the portal home's Today list in the 2026-11-27 redesign, so the hook's Move button never appeared; the hook now opens the job in Jobs (`?job=`) and clicks with a bounded `clickIfPresent`. Neither is a product bug. Local proof and the GitHub api audit rerun are in the report below.
