@@ -52,7 +52,7 @@ export function PostDetail({ id }: { id: string }) {
       />
       <section aria-labelledby="post-comments" className={card}>
         <h2 id="post-comments" className="mb-3 font-heading text-lg font-extrabold text-ink">
-          {t('commentsTitle')}
+          {t('repliesTitle')}
         </h2>
         <CommentsPanel
           post={post}
