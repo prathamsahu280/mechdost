@@ -1,5 +1,5 @@
 /**
- * My posts and Liked / Kaam ka (founder 2026-11-30, spec 23 § 21z.7): only my own items, every kind but stories, status
+ * My posts and Liked / Kaam ka (founder 2026-11-30, spec 23 § 21z.8): only my own items, every kind but stories, status
  * live / held / removed (with the removal reason), deleted ones gone, newest first with a keyset cursor, counts on
  * page one; the reaction lists hold live posts only and leave out removed, held, blocked, muted and left authors.
  */

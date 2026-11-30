@@ -3630,3 +3630,16 @@ Founder decisions (2026-11-30):
   admin settings (`ustaad.tags.trending_*`). Blocks are not applied because the list carries no post or author (the
   same list for the whole city, cached 5 minutes per city on each API instance). The approved prototype has no
   trending block, so the look follows the rail cards and the approved hashtag style.
+
+## 2026-11-30 — Mechanic Network: My posts and Liked / Kaam ka on Me (founder request)
+
+- **Decision:** Me gets two private lists next to Saved: **My posts** (my posts, questions and answers with status
+  live / waiting for check / removed + reason, counts, Open, Delete for live or held posts) and **Liked and Kaam ka**
+  (live posts I reacted to, as feed cards). New member-only reads `GET /v1/ustaad/me/posts` and
+  `GET /v1/ustaad/me/reactions`; no migration (existing indexes). Spec 23 § 21z.8.
+- **Reason:** founder 2026-11-30: "there is no option to see my liked posts or kaam ka posts … and there is no option to
+  see my own posts either and like manage them".
+- **Not added (no existing rule; would be new permissions):** editing posts, questions or answers; closing a poll
+  early; deleting questions or answers. A removed item links to the standing page for the reason and Appeal.
+- **Alternatives:** full post cards in My posts (rejected: removed posts' media is archived, and questions/answers are not
+  posts; compact rows like Saved show status and counts at a glance).

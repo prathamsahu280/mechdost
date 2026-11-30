@@ -1,5 +1,5 @@
 /**
- * The member's own lists on Me (founder 2026-11-30, spec 23 § 21z.7): `GET /ustaad/me/posts` (my posts, questions and
+ * The member's own lists on Me (founder 2026-11-30, spec 23 § 21z.8): `GET /ustaad/me/posts` (my posts, questions and
  * answers with status and counts) and `GET /ustaad/me/reactions` (live posts I liked or marked kaam ka). Members only
  * (`requireUstaadMember`: 404 for anyone else); the member comes from the session, so another member's lists can never
  * be asked for. Reads share the member-read rate rule. Deleting a post stays `DELETE /ustaad/posts/{id}`.

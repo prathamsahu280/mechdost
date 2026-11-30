@@ -762,3 +762,7 @@ storefront keeps its 180 KB budget. Recommended: (c) now; (a) only if field data
 
 - **Q-GAR-ADDPRESET (Decision, P2) Add flow pre-selection.** The demo opens "Add vehicle" with TVS Jupiter, 2024, petrol already picked; the simulation found this leads to wrong saves. Default used: kept as in the demo. Change to nothing pre-selected? **Answered 2026-11-30: "start it empty"** (built: decisions 2026-11-30 "Add vehicle starts empty").
 - **Q-GAR-AISTATUS (Info, before AI switch-on)** The web has no AI on/off status call; the Ask tab stays hidden until one is wired.
+- **Q-U-MINE1 (2026-11-30, open)** My posts lets you open and delete your own posts. The network has no rule today for
+  **editing** a post, question or answer, **closing a poll early**, or **deleting** a question or an answer, so My posts
+  does not offer them. Do you want any of these (and for edit: any time, or only within N minutes)? Default meanwhile:
+  not offered.

@@ -15,6 +15,15 @@ group is `partially_refunded` (was "nothing to refund"). The remaining hit, `cus
 `packages/db/src/repo/delivery-jobs.ts`, is fixed on branch order-closed-labels: merge that first or db lint fails.
 Tests: `apps/web/test/status-fallthrough.test.ts`, `packages/shared/test/status-fallthrough.test.ts`. Bug catalogue U1.
 
+## 2026-12-01 night — My posts and Liked / Kaam ka on Me (founder request; branch my-posts)
+
+API on main (4ccee868): `GET /v1/ustaad/me/posts` (my posts, questions, answers; live / held / removed + reason; counts;
+keyset) and `GET /v1/ustaad/me/reactions?type=like|useful`; **no migration**. Web on branch `my-posts` (coordinator
+merges): `/ustaad/me/posts` (kind chips, status rows, Open, Delete with inline confirm, removed → standing page),
+`/ustaad/me/reactions` (Liked / Kaam ka tabs with feed cards), two Me shortcuts, en + hi, 3 new events, audit rows
+API-USTAAD-MY-POSTS / -MY-REACTIONS, spec 23 § 21z.8. Not offered (no rule exists): edit, close poll early, delete
+questions/answers → Q-U-MINE1. **Next:** run the two api-mode audit rows on GitHub after the merge; founder walk on live.
+
 ## 2026-11-30 night — Feed photo mosaic (founder)
 
 The swipe strip under feed posts is now the approved prototype's photo mosaic (1 full width, 2 side by side, 3+ one large + two stacked with "+N"); each tile opens the full-screen viewer at that photo, double tap still likes (spec 23 § 21z.7). Founder decisions recorded (decisions 2026-11-30): mosaic approved, Home keeps 5 quick-action tiles incl. More, tile counts stay a badge on the icon. `SignedImage` gained `fill` + `sizes`. State audit `API-USTAAD-FEED` gained `photos`; checklist regenerated. **Next:** check the mosaic on the live feed (phone and desktop) after deploy.

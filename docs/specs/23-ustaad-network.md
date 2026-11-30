@@ -2745,3 +2745,44 @@ ul li button` row order) are unrun. No row of the Mechanic Network is left witho
 ### 21z.7 Feed photo mosaic (founder decision 2026-11-30)
 
 `PhotoGallery` in `post-media.tsx` draws the approved prototype's mosaic: `photoMosaic(total)` (`lib/ustaad/photo-viewer.ts`) gives `one` (full width, box shape `singlePhotoRatio` = width / height clamped to 4:5–2:1, 4:3 when unknown), `two` (two columns in a 4:3 box) or `three` (`grid-cols-[2fr_1fr] grid-rows-2`, first tile `row-span-2`, 4:3 box) with `extra` = photos not drawn, shown as "+N" over the last tile (`data-photo-more`). Tiles sit inside the card's 16 px side padding, 4 px gap, 16 px radius. Each tile is a `button[data-photo-open]` named "Open photo N of M" (+ Before/After word, + "+N more photos", `ustaad.feed.morePhotos`) that opens the full-screen viewer at that photo after the double-tap window (`photoOpenDelay`; keyboard opens at once; the card's double tap still likes). Photos are `SignedImage fill` with per-tile `sizes`, loaded when near the viewport (only the first tile of an eager card is eager), in fixed aspect boxes (no layout shift). Tests: web `ustaad-photo-viewer` ("feed photo mosaic"), e2e `ustaad-photo-swipe`; state audit `API-USTAAD-FEED` param `photos` (one / two / three / six-more).
+
+### 21z.8 My posts and Liked / Kaam ka on Me (founder request 2026-11-30)
+
+Founder: "there is no option to see my liked posts or kaam ka posts … and there is no option to see my own posts
+either and like manage them". Me's shortcuts gain two rows next to Saved: **My posts** (`/ustaad/me/posts`) and
+**Liked and Kaam ka** (`/ustaad/me/reactions`, `?type=useful` opens Kaam ka). Both lists are private ("Only you can
+see this"); no migration (every query rides an existing index).
+
+- **API** (`apps/api/src/routes/ustaad/mine.ts`, members only, 404 for anyone else, member-read rate rule; the member
+  comes from the session, so another member's lists cannot be asked for):
+  `GET /ustaad/me/posts?kind=all|post|question|answer&cursor=&limit=` → `MyContentPage` (shared
+  `dto/mine.ts`): rows of my posts (every kind but stories), questions and answers, newest first, keyset on
+  `(created_at, id)`; `status` = `live | held | removed`, `removedReason` (the reason code of the latest `removed` event
+  in `ustaad_events`), `questionStatus` (`open | answered | solved | closed`), counts (post: likes — null while
+  `feed.show_like_counts` is off —, kaam ka, replies; question: visible answers; answer: helpful votes), `canDelete`
+  (live or held posts only), and `counts` per kind on the first page. My deleted (`hidden_author`) and expired items are
+  not listed; an answer under a removed question shows as removed.
+  `GET /ustaad/me/reactions?type=like|useful&cursor=&limit=` → `FeedPage` of live posts I reacted to, newest reaction
+  first (keyset on the reaction time); removed, held, story, blocked-either-way, muted and left/banned/restricted
+  authors' posts are left out. Repo `packages/db/src/repo/ustaad/mine.ts` (`listUstaadMyContent`,
+  `listUstaadMyReactions`); indexes used: `ustaad_posts (author_id, created_at)`, `ustaad_questions (asker_id,
+created_at)`, `ustaad_answers (author_id, created_at)`, `ustaad_reactions (member_id, created_at)`,
+  `ustaad_events (entity_type, entity_id, occurred_at)`.
+- **Manage:** Open (post page, or the question thread for questions and answers), and **Delete** for my live or held
+  posts with an inline "Delete this post?" (Yes, delete / Keep it), using the existing `DELETE /ustaad/posts/{id}`
+  (soft, `hidden_author`; removal rules unchanged). A removed item shows the reason and "See why and appeal" →
+  `/ustaad/me/standing`. **Not offered, because the network has no such rule today:** editing a post, question or
+  answer, closing a poll early, deleting a question or an answer. Adding any of them is a new permission (founder
+  question if wanted).
+- **Web:** `components/ustaad/mine/my-posts-screen.tsx` (Saved's layout: kind chips with counts, a kind shows only when
+  I have one; rows with kind, status pill, time, words, counts; "Show more"); `my-reactions-screen.tsx` (two tab links,
+  the feed's own `PostList` / `PostCard`, so like, kaam ka, save and the menu work there). Helpers
+  `lib/ustaad/mine-view.ts`; client `SocialClient.myPosts` / `myReactions` (real + browser demo with every state). Words
+  `ustaad.mine.*`, `ustaad.card.shortcutMyPosts|shortcutReactions` (en + hi). Events (spec 12):
+  `ustaad_me_shortcut {to: my_posts|reactions}`, `ustaad_my_posts_filter {kind}`, `ustaad_my_post_deleted {}`,
+  `ustaad_my_reactions_viewed {type}`.
+- **Tests:** db `packages/db/test/ustaad-mine.test.ts` (4: own only, every status and reason, stories/deleted left out,
+  kind filter + cursor, removed question; reactions per type with every exclusion and paging), API
+  `apps/api/test/ustaad-mine-api.test.ts` (4: 401/404 non-member, strict queries, role-leak both lists, delete and
+  removal), web `apps/web/test/ustaad-mine.test.ts` (7). Audit rows `API-USTAAD-MY-POSTS` (`list`, `delete=asking`) and
+  `API-USTAAD-MY-REACTIONS` (`type`, `list`), fixtures `e2e/state-audit/api-mode/ustaad-mine-fixtures.ts`.
