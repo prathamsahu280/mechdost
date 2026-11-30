@@ -17,8 +17,9 @@ import {
 import { isSwipeDownClose, pinchScale } from '@/lib/ustaad/photo-viewer';
 import { socialClient } from '@/lib/ustaad/social-client';
 import { UstaadIcon } from '../shell/icons';
+import type { PDFDocumentProxy } from 'pdfjs-dist';
 
-type PdfDoc = import('pdfjs-dist').PDFDocumentProxy;
+type PdfDoc = PDFDocumentProxy;
 type State =
   | { kind: 'loading' }
   | { kind: 'failed'; tooBig: boolean }
@@ -85,12 +86,14 @@ export function PdfViewer({
 
   // Load: bytes through the API, then pdf.js (imported only now) in its own worker.
   useEffect(() => {
-    let live = true;
+    const alive = { on: true };
+    // A function, not the field: read after each await (the effect may have ended meanwhile).
+    const ended = () => !alive.on;
     let loading: { destroy: () => Promise<void> } | null = null;
     let worker: Worker | null = null;
     void (async () => {
       const r = await (await socialClient(locale)).pdfBytes(mediaId);
-      if (!live) return;
+      if (ended()) return;
       if (!r.ok || !looksLikePdf(r.data)) {
         setState({ kind: 'failed', tooBig: !r.ok && r.code === 'MEDIA_TOO_LARGE' });
         return;
@@ -110,16 +113,16 @@ export function PdfViewer({
           const v = (await doc.getPage(i)).getViewport({ scale: 1 });
           sizes.push({ width: v.width, height: v.height });
         }
-        if (!live) return;
+        if (ended()) return;
         setState({ kind: 'ready', doc, sizes });
         setSaid(t('pdfPageOf', { n: 1, total: doc.numPages }));
         track('ustaad_pdf_opened', { pages: Math.min(doc.numPages, 1000) });
       } catch {
-        if (live) setState({ kind: 'failed', tooBig: false });
+        if (!ended()) setState({ kind: 'failed', tooBig: false });
       }
     })();
     return () => {
-      live = false;
+      alive.on = false;
       void loading?.destroy();
       worker?.terminate();
     };
@@ -380,11 +383,13 @@ function PdfPage({
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     let task: { cancel: () => void; promise: Promise<unknown> } | null = null;
-    let live = true;
+    const alive = { on: true };
+    // A function, not the field: read after each await (the effect may have ended meanwhile).
+    const ended = () => !alive.on;
     void (async () => {
       const page = await doc.getPage(n);
       const c = canvas.current;
-      if (!live || !c) return;
+      if (ended() || !c) return;
       const base = page.getViewport({ scale: 1 });
       const ratio = renderRatio(window.devicePixelRatio || 1, 1, { width, height });
       const viewport = page.getViewport({ scale: (width / base.width) * ratio });
@@ -394,7 +399,7 @@ function PdfPage({
       await task.promise.catch(() => undefined);
     })();
     return () => {
-      live = false;
+      alive.on = false;
       task?.cancel();
     };
   }, [doc, n, width, height, zoom]);
