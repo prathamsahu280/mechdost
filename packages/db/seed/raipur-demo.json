@@ -714,11 +714,7 @@
       "compatibility": "Trucks and buses with 20-inch rims",
       "compatibilityHi": "20 इंच रिम वाले ट्रक और बसें",
       "highlights": ["Lug pattern for mixed roads", "16 ply rating", "Retreadable casing"],
-      "highlightsHi": [
-        "मिली-जुली सड़कों के लिए लग पैटर्न",
-        "16 प्लाई रेटिंग",
-        "दोबारा चढ़ने (रिट्रेड) लायक ढाँचा"
-      ],
+      "highlightsHi": ["मिली-जुली सड़कों के लिए लग पैटर्न", "16 प्लाई रेटिंग", "दोबारा चढ़ने (रिट्रेड) लायक ढाँचा"],
       "mrpPaise": 2295000,
       "hsn": "4011",
       "gstRateBp": 1800,

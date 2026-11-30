@@ -35,15 +35,13 @@ export const BPCL_HI: Readonly<Record<string, string>> = {
     'डिपॉज़िट बनने पर बेहतर नियंत्रण इंजन की बेहतर सफ़ाई सुनिश्चित करता है।',
   'Better control over sludge and deposit formation ensures superior engine cleanliness.':
     'स्लज और डिपॉज़िट बनने पर बेहतर नियंत्रण इंजन की बेहतर सफ़ाई सुनिश्चित करता है।',
-  'Better deposit control keeps engine components clean':
-    'बेहतर डिपॉज़िट कंट्रोल इंजन के पुर्ज़ों को साफ़ रखता है',
+  'Better deposit control keeps engine components clean': 'बेहतर डिपॉज़िट कंट्रोल इंजन के पुर्ज़ों को साफ़ रखता है',
   'Better deposit control keeps engine parts clean and reduces maintenance cost':
     'बेहतर डिपॉज़िट नियंत्रण से इंजन के पुर्ज़े साफ़ रहते हैं और रखरखाव का खर्च घटता है',
   'Better dispersion characteristics': 'बेहतर डिस्पर्शन गुण',
   'Better fuel economy as lower viscometry provides same power output with less fuel.':
     'कम विस्कोसिटी से कम ईंधन में उतनी ही पावर मिलती है, इसलिए बेहतर माइलेज।',
-  'Better low temperature flow ability for quick start':
-    'तुरंत स्टार्ट के लिए कम तापमान पर बेहतर बहाव क्षमता',
+  'Better low temperature flow ability for quick start': 'तुरंत स्टार्ट के लिए कम तापमान पर बेहतर बहाव क्षमता',
   'Better oxidation stability provides excellent control over sludge and deposit formation and ensures superior engine cleanliness.':
     'बेहतर ऑक्सीडेशन स्थिरता स्लज और डिपॉज़िट बनने पर बेहतरीन नियंत्रण देती है और इंजन की बेहतर सफ़ाई सुनिश्चित करती है।',
   'Better protection against rust and corrosion, especially, under severe EGR ambience helps in reducing maintenance cost.':
@@ -246,8 +244,7 @@ export const BPCL_HI: Readonly<Record<string, string>> = {
   'Optimum film thickness': 'सही फ़िल्म मोटाई',
   'Outstanding Mechanical Stability - Gives enhanced life to the grease lubricant and minimum changing intervals':
     'शानदार मैकेनिकल स्थिरता - ग्रीज़ लुब्रिकेंट की उम्र बढ़ाती है और बदलने का अंतर कम से कम रखती है',
-  'Outstanding protection against sludge and harmful deposits':
-    'स्लज और नुकसानदेह डिपॉज़िट से बेहतरीन सुरक्षा',
+  'Outstanding protection against sludge and harmful deposits': 'स्लज और नुकसानदेह डिपॉज़िट से बेहतरीन सुरक्षा',
   'PREMIUM SYNTHETIC ENGINE OIL for stringent lubrication requirements of latest generation ultra-low emission BS VI compliant cars, Sport Utility Vehicles (SUVs) & Multi Utility Vehicles (MUVs) running on petrol, diesel, CNG or LPG. Specially formulated with high quality base stocks and unique low SAPS additive technology for better protection of engine components and after treatment devices. This oil is suitable for vehicles running with ethanol blended petrol and biodiesel.':
     'प्रीमियम सिंथेटिक इंजन ऑयल, जो पेट्रोल, डीज़ल, CNG या LPG पर चलने वाली नई पीढ़ी की अति-कम उत्सर्जन BS VI मानक कारों, स्पोर्ट यूटिलिटी वाहनों (एसयूवी) और मल्टी यूटिलिटी वाहनों (एमयूवी) की कड़ी लुब्रिकेशन ज़रूरतों के लिए है। इसे इंजन के पुर्ज़ों और आफ़्टर-ट्रीटमेंट उपकरणों की बेहतर सुरक्षा के लिए उच्च गुणवत्ता के बेस स्टॉक और अनोखी लो सैप्स एडिटिव तकनीक से खास तौर पर तैयार किया गया है। यह तेल एथेनॉल मिश्रित पेट्रोल और बायोडीज़ल पर चलने वाले वाहनों के लिए उपयुक्त है।',
   'PREMIUM SYNTHETIC ENGINE OIL for stringent lubrication requirements of latest generation ultra-low emission BSVI compliant Cars, Sport Utility Vehicles (SUVs) & Multi Utility Vehicles (MUVs) running on petrol, diesel, CNG or LPG. Specially formulated with high quality base stocks and unique low SAPS additive technology for better fuel economy, protection to engine components/after treatment devices. This oil is suitable for vehicles running with ethanol blended petrol and biodiesel.':
@@ -319,8 +316,7 @@ export const BPCL_HI: Readonly<Record<string, string>> = {
   'Protects - metal surfaces from rust & corrosion': 'धातु की सतहों को जंग और क्षरण से बचाता है',
   'Protects and maintains the performance of after-treatment devices such as DPF, SCR, and EGR in order to control exhaust emission gases':
     'एग्ज़ॉस्ट उत्सर्जन गैसों को नियंत्रित करने के लिए डीपीएफ, SCR और ईजीआर जैसे आफ़्टर-ट्रीटमेंट उपकरणों की सुरक्षा करता है और उनका प्रदर्शन बनाए रखता है',
-  'Protects radiator and engine block from rust and corrosion':
-    'रेडिएटर और इंजन ब्लॉक को जंग और क्षरण से बचाता है',
+  'Protects radiator and engine block from rust and corrosion': 'रेडिएटर और इंजन ब्लॉक को जंग और क्षरण से बचाता है',
   'Provides a uniform lubricant firm without any drip off': 'बिना टपके एक समान लुब्रिकेंट परत देता है',
   'Provides excellent engine lubrication even under severe operating condition enhances engine life':
     'कठिन चलन हालात में भी इंजन को बेहतरीन लुब्रिकेशन देता है और इंजन की उम्र बढ़ाता है',
@@ -332,8 +328,7 @@ export const BPCL_HI: Readonly<Record<string, string>> = {
     'पिस्टन डिपॉज़िट से बेहतरीन सुरक्षा देता है और इंजन के पुर्ज़ों को साफ़ रखता है।',
   'Provides good protection against rust & corrosion to driveline gears and hydraulic system components':
     'ड्राइवलाइन गियर और हाइड्रोलिक सिस्टम के पुर्ज़ों को जंग और क्षरण से अच्छी सुरक्षा देता है',
-  'Provides superb pick up for better driving experience.':
-    'बेहतर ड्राइविंग अनुभव के लिए शानदार पिक-अप देता है।',
+  'Provides superb pick up for better driving experience.': 'बेहतर ड्राइविंग अनुभव के लिए शानदार पिक-अप देता है।',
   'Provides superior lubrication': 'बेहतर लुब्रिकेशन देता है',
   'Quicker start – up lubrication to protect your engine from starting wear and tear':
     'स्टार्ट के समय होने वाले घिसाव से इंजन बचाने के लिए तेज़ स्टार्ट-अप लुब्रिकेशन',
@@ -437,8 +432,7 @@ export const BPCL_HI: Readonly<Record<string, string>> = {
   'Strong oil film and unique anti-wear additive chemistry':
     'मज़बूत ऑयल फ़िल्म और घिसाव रोकने वाला अनोखा एडिटिव केमिस्ट्री',
   'Strong oil film over a wide operating temperature range': 'तापमान की चौड़ी सीमा में मज़बूत ऑयल फ़िल्म',
-  'Strong oil film over a wide range of operating temperatures':
-    'चलने के तापमान की चौड़ी सीमा में मज़बूत ऑयल फ़िल्म',
+  'Strong oil film over a wide range of operating temperatures': 'चलने के तापमान की चौड़ी सीमा में मज़बूत ऑयल फ़िल्म',
   'Suitable for BAJAJ, PIAGGIO & MAHINDRA 4 stroke Auto Rickshaws running on diesel.':
     'डीज़ल पर चलने वाले BAJAJ, PIAGGIO और MAHINDRA के 4 स्ट्रोक ऑटो रिक्शा के लिए उपयुक्त।',
   'Suitable for all latest generation Passenger cars': 'सभी नई पीढ़ी की पैसेंजर कारों के लिए उपयुक्त',
@@ -492,8 +486,7 @@ export const BPCL_HI: Readonly<Record<string, string>> = {
     'जंग और क्षरण से बेहतर सुरक्षा और कैटेलिटिक कन्वर्टर के साथ संगत।',
   'Superior protection against wear, rust, and corrosion enhances engine service life and reduces maintenance costs.':
     'घिसाव, जंग और क्षरण से उत्कृष्ट सुरक्षा से इंजन की सर्विस उम्र बढ़ती है और रखरखाव का खर्च घटता है।',
-  'Superior protection from wear and tear enhances engine life':
-    'घिसाव से बेहतर सुरक्षा इंजन की उम्र बढ़ाती है',
+  'Superior protection from wear and tear enhances engine life': 'घिसाव से बेहतर सुरक्षा इंजन की उम्र बढ़ाती है',
   'Superior protection of engine components against wear & tear under heavy load conditions':
     'भारी लोड में इंजन पुर्ज़ों को घिसाव और टूट-फूट से उत्कृष्ट सुरक्षा',
   'Superior quality multi-grade engine oil suitable for passenger cars running on petrol or CNG':

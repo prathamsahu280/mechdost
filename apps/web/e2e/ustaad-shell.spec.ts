@@ -84,9 +84,7 @@ test.describe('Policies for the Mechanic Network', () => {
     await shot(page, 'terms', 1440);
     await shot(page, 'terms', 390);
     await page.goto('/hi/policies/privacy');
-    await expect(
-      page.getByRole('heading', { name: 'मैकेनिक नेटवर्क: मिस्त्री क्या साझा करते हैं' }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'मैकेनिक नेटवर्क: मिस्त्री क्या साझा करते हैं' })).toBeVisible();
     await shot(page, 'privacy-hi', 390);
     await page.goto('/hi/terms');
     await expect(page.getByRole('heading', { name: 'मैकेनिक नेटवर्क के नियम' })).toBeVisible();

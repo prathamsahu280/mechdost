@@ -41,8 +41,7 @@ export const APOLLO_DESCRIPTIONS_HI: Readonly<Record<string, string>> = {
     'ActiGrip R6 पीछे के पहिये की मज़बूत पकड़, टिकाऊ प्रदर्शन और ऊबड़-खाबड़ रास्तों के रोमांच के लिए पक्का नियंत्रण देता है।',
   'ActiGrip R8 delivers dependable rear-wheel stability, strong road contact, and lasting performance across long journeys.':
     'ActiGrip R8 पीछे के पहिये की भरोसेमंद स्थिरता, मज़बूत सड़क पकड़ और लंबे सफ़र में टिकाऊ प्रदर्शन देता है।',
-  'ActiGrip S4: Smooth rides for daily urban commutes.':
-    'ActiGrip S4: रोज़ाना शहर में आने-जाने के लिए सहज सफ़र।',
+  'ActiGrip S4: Smooth rides for daily urban commutes.': 'ActiGrip S4: रोज़ाना शहर में आने-जाने के लिए सहज सफ़र।',
   'ActiGrip S5+/S5: Built for smooth, comfortable rides across city roads.':
     'ActiGrip S5+/S5: शहर की सड़कों पर सहज और आरामदायक सफ़र के लिए बना।',
   'ActiSteer F1 combines all-weather road confidence with reduced tread wear for everyday journeys.':
@@ -326,8 +325,7 @@ export const APOLLO_FEATURES_HI: Readonly<Record<string, string>> = {
     'बिना झंझट लंबी उम्र, मज़बूत डिज़ाइन, ज़्यादा वज़न उठाने की क्षमता और ढांचागत मज़बूती के लिए चौड़ी कंटूर प्रोफ़ाइल',
   'High Precision Control with Aqua Planing Herringbone Grooves with a wider tread for quick steering response Excellent Stability during both on and off road usage':
     'एक्वाप्लानिंग के साथ बेहद सटीक नियंत्रण, तेज़ स्टीयरिंग जवाब के लिए चौड़े ट्रेड वाले हेरिंगबोन खांचे, सड़क और कच्चे रास्ते दोनों पर शानदार स्थिरता',
-  'Highest Performance standards with Steel Radial technology':
-    'स्टील रेडियल तकनीक के साथ सर्वोच्च प्रदर्शन मानक',
+  'Highest Performance standards with Steel Radial technology': 'स्टील रेडियल तकनीक के साथ सर्वोच्च प्रदर्शन मानक',
   'Highly comfortable even on rough roads Best-in-class road shock absorption without loss of geometric stability Specially designed tyre contour & construction':
     'ऊबड़-खाबड़ सड़कों पर भी बेहद आरामदायक, ज्यामितीय स्थिरता खोए बिना सड़क के झटकों का बेहतरीन अवशोषण, खास तौर पर बनाया गया टायर कंटूर और बनावट',
   'IMPROVED CORNERING STABILITY AND PRECISE STEERING CONTROL ON WET AND DRY ROAD CONDITION Cut sipes at Shoulder Efficient water evacuation':
@@ -401,8 +399,7 @@ export const APOLLO_FEATURES_HI: Readonly<Record<string, string>> = {
     'हर तरह की सतह पर बेहतरीन ट्रैक्शन, पंजे के आकार के ब्लॉक पैटर्न से बढ़ी हुई ग्रिप',
   'SUPERIOR WET GRIP DURING CORNERING CContinuous centre groove':
     'मोड़ पर गीली सड़क पर बेहतरीन ग्रिप, लगातार चलती बीच की ग्रूव',
-  'SUPREME STRUCTURAL DURABILITY Reinforced casing structure':
-    'बेहतरीन बनावट की मज़बूती, मज़बूत की गई केसिंग बनावट',
+  'SUPREME STRUCTURAL DURABILITY Reinforced casing structure': 'बेहतरीन बनावट की मज़बूती, मज़बूत की गई केसिंग बनावट',
   'SUPREME WATER CHANNELLING Unique aquatic block design tread':
     'पानी का बेहतरीन निकास, जल-आकृति ब्लॉक वाला अनोखा ट्रेड डिज़ाइन',
   'SUSTAINED GRIP DURING HIGH SPEED CORNERING Continuous Zig Zag groove with stress relieving sipes Improved water channeling':

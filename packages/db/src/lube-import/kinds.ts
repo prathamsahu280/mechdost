@@ -64,13 +64,7 @@ export const LUBE_CATEGORIES: Readonly<Record<LubeCategory, LubeCategoryInfo>> =
     '3819',
     [],
   ),
-  'tractor-agri-oils': info(
-    'tractor-agri-oils',
-    'tractor and farm oil',
-    'ट्रैक्टर और खेती का ऑयल',
-    '2710',
-    [],
-  ),
+  'tractor-agri-oils': info('tractor-agri-oils', 'tractor and farm oil', 'ट्रैक्टर और खेती का ऑयल', '2710', []),
   'speciality-oils': info(
     'speciality-oils',
     'speciality vehicle product',

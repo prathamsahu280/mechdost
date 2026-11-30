@@ -131,9 +131,7 @@ describe('email adapter (Resend)', () => {
     );
     const hi = fakeResend();
     await adapter(hi.fetchImpl).send(row({ locale: 'hi' }));
-    expect((JSON.parse(hi.calls[0]!.init.body as string) as { subject: string }).subject).toContain(
-      'विक्रेता',
-    );
+    expect((JSON.parse(hi.calls[0]!.init.body as string) as { subject: string }).subject).toContain('विक्रेता');
   });
 
   it('an order email picks the billing sender and escapes values in the HTML', async () => {

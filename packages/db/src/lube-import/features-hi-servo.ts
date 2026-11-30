@@ -45,8 +45,7 @@ export const SERVO_HI: Readonly<Record<string, string>> = {
   'Provide good protection against corrosion': 'संक्षारण से अच्छी सुरक्षा देता है',
   'Provide maximum protection to engine parts against rust and corrosion':
     'इंजन के पुर्ज़ों को जंग और संक्षारण से अधिकतम सुरक्षा देता है',
-  'Provide protection against wear, due to good EP characteristics':
-    'अच्छे EP गुणों के कारण घिसाव से सुरक्षा देता है',
+  'Provide protection against wear, due to good EP characteristics': 'अच्छे EP गुणों के कारण घिसाव से सुरक्षा देता है',
   'Reduced engine scuffing & bore polishing': 'इंजन में स्कफ़िंग और बोर पॉलिशिंग कम',
   'Reduced engine scuffing and bore polishing': 'इंजन में स्कफ़िंग और बोर पॉलिशिंग कम',
   'Reduces port deposits and ring sticking': 'पोर्ट पर डिपॉज़िट और रिंग चिपकने को कम करता है',

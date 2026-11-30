@@ -36,13 +36,7 @@ const SURESH = author(
   'सुरेश वर्मा',
   'bada',
 );
-const IMRAN = author(
-  '0193a000-0000-7000-8000-000000000003',
-  'imran_ev',
-  'Imran Khan',
-  'इमरान ख़ान',
-  'master',
-);
+const IMRAN = author('0193a000-0000-7000-8000-000000000003', 'imran_ev', 'Imran Khan', 'इमरान ख़ान', 'master');
 const SONU = author(
   '0193a000-0000-7000-8000-000000000004',
   'sonu_learns',

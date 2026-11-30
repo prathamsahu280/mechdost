@@ -124,9 +124,10 @@ test.describe('catalogue on the API', () => {
     await page.goto('/hi/shop?category=batteries');
     await expect(page.getByText('3 प्रोडक्ट')).toBeVisible(SLOW);
     await page.goto('/hi/shop/castrol-activ-4t-20w40-900ml');
-    await expect(
-      page.locator('dt', { hasText: 'मूल देश' }).locator('xpath=following-sibling::dd'),
-    ).toHaveText('भारत', SLOW);
+    await expect(page.locator('dt', { hasText: 'मूल देश' }).locator('xpath=following-sibling::dd')).toHaveText(
+      'भारत',
+      SLOW,
+    );
   });
 });
 

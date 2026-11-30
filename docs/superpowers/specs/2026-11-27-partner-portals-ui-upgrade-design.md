@@ -205,13 +205,13 @@ motion is off under `prefers-reduced-motion`.
 
 ### 5.1 Structure: tabs instead of one long page
 
-| Tab (en / hi)                 | Route                        | What moves there (all **[built → restyle]** unless marked)                                                                                                  |
-| ----------------------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Today / आज                    | `/partner/shop`              | KPI tiles; **New orders** with `OfferTimer`; **In progress** (next step per order, packing slip, give up); flash line; push prompt; paused/suspended banner |
+| Tab (en / hi)                | Route                        | What moves there (all **[built → restyle]** unless marked)                                                                                                  |
+| ---------------------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Today / आज                   | `/partner/shop`              | KPI tiles; **New orders** with `OfferTimer`; **In progress** (next step per order, packing slip, give up); flash line; push prompt; paused/suspended banner |
 | Orders / ऑर्डर                | `/partner/shop/orders?lane=` | `LaneTabs`: Packing · Ready for pickup (agent mode) · Out for delivery · Delivered · Given up / cancelled; the existing lists and "Load more"               |
 | Stock & prices / स्टॉक और दाम | `/partner/shop/stock`        | Your prices, Sell another product, Update stock with a file (CSV), Offers to accept                                                                         |
-| Numbers / हिसाब               | `/partner/shop/numbers`      | How your shop is doing (owner), Team / My performance and earnings, Notes from MechDost                                                                     |
-| My shop / मेरी दुकान          | `/partner/shop/profile`      | Availability (busy), Working hours, Delivery area, Who delivers your orders, Your team, Seller agreement                                                    |
+| Numbers / हिसाब              | `/partner/shop/numbers`      | How your shop is doing (owner), Team / My performance and earnings, Notes from MechDost                                                                     |
+| My shop / मेरी दुकान           | `/partner/shop/profile`      | Availability (busy), Working hours, Delivery area, Who delivers your orders, Your team, Seller agreement                                                    |
 
 Staff (no `payouts:read`, no performance) see the Numbers tab as "My performance" only; tiles never show money to
 staff (the API already returns null). The packing slip route `/partner/shop/slip/{code}` stays outside the frame
@@ -317,26 +317,26 @@ get you more offers." + one action **Check your stock** (existing copy `shopTier
 
 ### 5.4 Copy (en / hi, new keys in `partnerShop`)
 
-| Key                   | English                                                | Hindi                                                  |
-| --------------------- | ------------------------------------------------------ | ------------------------------------------------------ |
-| `tab_today`           | Today                                                  | आज                                                     |
-| `tab_orders`          | Orders                                                 | ऑर्डर                                                  |
-| `tab_stock`           | Stock & prices                                         | स्टॉक और दाम                                           |
-| `tab_numbers`         | Numbers                                                | हिसाब                                                  |
-| `tab_shop`            | My shop                                                | मेरी दुकान                                             |
-| `kpi_new`             | New                                                    | नए                                                     |
-| `kpi_packing`         | Packing                                                | पैक हो रहे                                             |
-| `kpi_ready`           | Ready for pickup                                       | उठाने के लिए तैयार                                     |
-| `kpi_delivered_today` | Delivered today                                        | आज पहुँचाए                                             |
-| `needs_you`           | Needs you                                              | आपका इंतज़ार                                           |
-| `timer_left`          | {time} left                                            | {time} बाकी                                            |
-| `timer_hurry`         | Hurry: under a minute                                  | जल्दी करें: एक मिनट से कम                              |
+| Key                   | English                                                | Hindi                                             |
+| --------------------- | ------------------------------------------------------ | ------------------------------------------------- |
+| `tab_today`           | Today                                                  | आज                                                |
+| `tab_orders`          | Orders                                                 | ऑर्डर                                              |
+| `tab_stock`           | Stock & prices                                         | स्टॉक और दाम                                       |
+| `tab_numbers`         | Numbers                                                | हिसाब                                             |
+| `tab_shop`            | My shop                                                | मेरी दुकान                                          |
+| `kpi_new`             | New                                                    | नए                                                |
+| `kpi_packing`         | Packing                                                | पैक हो रहे                                          |
+| `kpi_ready`           | Ready for pickup                                       | उठाने के लिए तैयार                                   |
+| `kpi_delivered_today` | Delivered today                                        | आज पहुँचाए                                          |
+| `needs_you`           | Needs you                                              | आपका इंतज़ार                                        |
+| `timer_left`          | {time} left                                            | {time} बाकी                                       |
+| `timer_hurry`         | Hurry: under a minute                                  | जल्दी करें: एक मिनट से कम                             |
 | `timer_rule`          | If you do not answer, the order goes back to MechDost. | जवाब न देने पर ऑर्डर MechDost के पास वापस चला जाता है। |
 | `sound_on`            | Turn on order sound                                    | ऑर्डर की आवाज़ चालू करें                               |
 | `state_taking`        | Taking orders                                          | ऑर्डर ले रहे हैं                                       |
-| `state_busy_until`    | Busy until {time}                                      | {time} तक व्यस्त                                       |
-| `updated_ago`         | Updated {minutes} min ago                              | {minutes} मिनट पहले अपडेट हुआ                          |
-| `offline`             | You are offline. We will refresh when you are back.    | इंटरनेट बंद है। वापस आते ही ताज़ा करेंगे।              |
+| `state_busy_until`    | Busy until {time}                                      | {time} तक व्यस्त                                    |
+| `updated_ago`         | Updated {minutes} min ago                              | {minutes} मिनट पहले अपडेट हुआ                        |
+| `offline`             | You are offline. We will refresh when you are back.    | इंटरनेट बंद है। वापस आते ही ताज़ा करेंगे।                  |
 
 ---
 
@@ -344,12 +344,12 @@ get you more offers." + one action **Check your stock** (existing copy `shopTier
 
 ### 6.1 Tabs
 
-| Tab (en / hi)              | Route                          | Content                                                                                                                         |
-| -------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| Today / आज                 | `/partner/workshop`            | KPI tiles (new requests · waiting for the customer · in the workshop · ready or to bill); **New requests** (propose or decline) |
-| Jobs / काम                 | `/partner/workshop/jobs?lane=` | `LaneTabs` over the existing `active` and `done` lists (`GET /v1/workshop/requests?view=new                                     | active | done`): Proposed (`proposed`) · Confirmed (`confirmed`) · In the workshop (`vehicle_received`, `estimate_sent`, `approved`, `no_work_approved`, `in_progress`) · Ready & bill (`ready`, `billed`) · Done (`paid`, `completed`, `cancelled`, `rejected`); job cards open in place (deep link `?job=SR-…`) |
-| Calendar / कैलेंडर         | `/partner/workshop/calendar`   | **Built in Batch P (2026-11-28)** (§ 6.4; the list rows carry `visitDate` / `visitHour`)                                        |
-| Numbers / हिसाब            | `/partner/workshop/numbers`    | Performance (owner only; today behind "Show performance")                                                                       |
+| Tab (en / hi)            | Route                          | Content                                                                                                                         |
+| ------------------------ | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| Today / आज               | `/partner/workshop`            | KPI tiles (new requests · waiting for the customer · in the workshop · ready or to bill); **New requests** (propose or decline) |
+| Jobs / काम               | `/partner/workshop/jobs?lane=` | `LaneTabs` over the existing `active` and `done` lists (`GET /v1/workshop/requests?view=new                                     | active | done`): Proposed (`proposed`) · Confirmed (`confirmed`) · In the workshop (`vehicle_received`, `estimate_sent`, `approved`, `no_work_approved`, `in_progress`) · Ready & bill (`ready`, `billed`) · Done (`paid`, `completed`, `cancelled`, `rejected`); job cards open in place (deep link `?job=SR-…`) |
+| Calendar / कैलेंडर          | `/partner/workshop/calendar`   | **Built in Batch P (2026-11-28)** (§ 6.4; the list rows carry `visitDate` / `visitHour`)                                        |
+| Numbers / हिसाब          | `/partner/workshop/numbers`    | Performance (owner only; today behind "Show performance")                                                                       |
 | My workshop / मेरी वर्कशॉप | `/partner/workshop/profile`    | My workshop (profile, hours, busy, capacity, menu), Home servicing, Roadside opt-in                                             |
 
 Roadside offers keep their own panel on Today when the workshop has opted in (spec 22), with the same `OfferTimer`.
@@ -456,18 +456,18 @@ P2, with its own API and moderation rule. It is not part of this upgrade.
 | Key                    | English                     | Hindi                     |
 | ---------------------- | --------------------------- | ------------------------- |
 | `tab_jobs`             | Jobs                        | काम                       |
-| `tab_calendar`         | Calendar                    | कैलेंडर                   |
-| `tab_workshop`         | My workshop                 | मेरी वर्कशॉप              |
-| `kpi_new_requests`     | New requests                | नए अनुरोध                 |
-| `kpi_waiting_customer` | Waiting for the customer    | ग्राहक के जवाब का इंतज़ार |
-| `kpi_in_workshop`      | In the workshop             | वर्कशॉप में               |
-| `kpi_to_bill`          | Ready or to bill            | तैयार या बिल बाकी         |
+| `tab_calendar`         | Calendar                    | कैलेंडर                      |
+| `tab_workshop`         | My workshop                 | मेरी वर्कशॉप                |
+| `kpi_new_requests`     | New requests                | नए अनुरोध                  |
+| `kpi_waiting_customer` | Waiting for the customer    | ग्राहक के जवाब का इंतज़ार     |
+| `kpi_in_workshop`      | In the workshop             | वर्कशॉप में                  |
+| `kpi_to_bill`          | Ready or to bill            | तैयार या बिल बाकी          |
 | `step_of`              | Step {n} of {total}: {name} | चरण {n} / {total}: {name} |
-| `line_approved`        | Approved                    | मंज़ूर                    |
-| `line_waiting`         | Waiting for the customer    | ग्राहक का इंतज़ार         |
+| `line_approved`        | Approved                    | मंज़ूर                       |
+| `line_waiting`         | Waiting for the customer    | ग्राहक का इंतज़ार            |
 | `line_declined`        | Declined                    | मना किया                  |
 | `hour_free`            | {n} free                    | {n} खाली                  |
-| `hour_full`            | Full                        | भरा हुआ                   |
+| `hour_full`            | Full                        | भरा हुआ                    |
 
 ---
 

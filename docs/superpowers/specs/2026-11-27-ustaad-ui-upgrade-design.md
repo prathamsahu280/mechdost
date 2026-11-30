@@ -539,14 +539,14 @@ Connect / Message / `⋯`, request-only note, posts.
 with one angled end and a punched hole (CSS `clip-path` + radial mask, or a 1 KB inline SVG background), text = level
 name, always with the word. Colours from existing tokens only, contrast-tested in both themes:
 
-| Level                                    | Light (bg / text)                                                  | Dark (bg / text)                      |
-| ---------------------------------------- | ------------------------------------------------------------------ | ------------------------------------- |
-| Chhotu (`apprentice`)                    | `pill` / `ink`                                                     | `surface-alt` / `ink`                 |
+| Level                                    | Light (bg / text)                                                 | Dark (bg / text)                      |
+| ---------------------------------------- | ----------------------------------------------------------------- | ------------------------------------- |
+| Chhotu (`apprentice`)                    | `pill` / `ink`                                                    | `surface-alt` / `ink`                 |
 | Ustaad, check pending (`ustaad_pending`) | `surface` + 1.5 px dashed `input-border` / `ink`, word "जाँच बाकी" | same, dark tokens                     |
-| Naya Ustaad                              | `accent-soft` / `accent-soft-text`                                 | `accent-soft` / `accent-soft-text`    |
-| Pakka Ustaad                             | `navy` / white                                                     | `surface-alt` + 1 px `accent` / `ink` |
-| Bada Ustaad                              | `accent-button` / white                                            | `accent-button` / white               |
-| Master Ustaad                            | `navy` + 2 px `accent` inner border / white                        | `navy` + 2 px `accent-light` / white  |
+| Naya Ustaad                              | `accent-soft` / `accent-soft-text`                                | `accent-soft` / `accent-soft-text`    |
+| Pakka Ustaad                             | `navy` / white                                                    | `surface-alt` + 1 px `accent` / `ink` |
+| Bada Ustaad                              | `accent-button` / white                                           | `accent-button` / white               |
+| Master Ustaad                            | `navy` + 2 px `accent` inner border / white                       | `navy` + 2 px `accent-light` / white  |
 
 Tapping a tag anywhere opens the **level sheet**: "पक्का उस्ताद क्या है" — the rule groups in plain words, the perk
 text (admin-edited), and for my own tag "आपकी स्थिति" with the numbers (RS3, R23).

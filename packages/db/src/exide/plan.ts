@@ -435,9 +435,7 @@ export function planExide(input: PlanInput): ExidePlan {
         `${numText(warrantyMonths)} months` +
           (split ? ` (${numText(split.free)} free replacement + ${numText(split.pro)} pro-rata)` : ''),
         `${numText(warrantyMonths)} महीने` +
-          (split
-            ? ` (${numText(split.free)} महीने मुफ़्त बदलाव + ${numText(split.pro)} महीने आनुपातिक)`
-            : ''),
+          (split ? ` (${numText(split.free)} महीने मुफ़्त बदलाव + ${numText(split.pro)} महीने आनुपातिक)` : ''),
       );
     if (capacityAh !== null) {
       const rating = (b['Capacity rating'] ?? '').trim();
@@ -445,8 +443,7 @@ export function planExide(input: PlanInput): ExidePlan {
     }
     if (inverterRating !== '') fact('rating', 'Rating', 'रेटिंग', inverterRating);
     if (ccaEn !== null) fact('ccaEn', 'Cold cranking (EN)', 'कोल्ड क्रैंकिंग (EN)', `${numText(ccaEn)} A`);
-    if (ccaSae !== null)
-      fact('ccaSae', 'Cold cranking (SAE)', 'कोल्ड क्रैंकिंग (SAE)', `${numText(ccaSae)} A`);
+    if (ccaSae !== null) fact('ccaSae', 'Cold cranking (SAE)', 'कोल्ड क्रैंकिंग (SAE)', `${numText(ccaSae)} A`);
     if (lengthMm !== null && widthMm !== null && heightMm !== null) {
       const dims = `${numText(lengthMm)} × ${numText(widthMm)} × ${numText(heightMm)}`;
       fact('size', 'Size (L × W × H)', 'आकार (L × W × H)', `${dims} mm`, `${dims} मिमी`);

@@ -1148,20 +1148,7 @@
       const kmf = (n) => Math.round(n).toLocaleString('en-IN');
       const inr = (n) => '₹' + Math.round(n).toLocaleString('en-IN');
       const MONTHS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-      const MONTHS_HI = [
-        'जन',
-        'फ़र',
-        'मार्च',
-        'अप्रै',
-        'मई',
-        'जून',
-        'जुल',
-        'अग',
-        'सित',
-        'अक्टू',
-        'नव',
-        'दिस',
-      ];
+      const MONTHS_HI = ['जन', 'फ़र', 'मार्च', 'अप्रै', 'मई', 'जून', 'जुल', 'अग', 'सित', 'अक्टू', 'नव', 'दिस'];
       const fmt = (d, hi) => {
         d = new Date(d);
         return `${d.getDate()} ${(hi ? MONTHS_HI : MONTHS_EN)[d.getMonth()]} ${d.getFullYear()}`;

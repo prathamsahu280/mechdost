@@ -112,9 +112,7 @@ describe('Hindi content overlays', () => {
   });
 
   it('look snapshot names up by id and fall back to the snapshot', () => {
-    expect(productNameFor('engine-oil-filter-petrol-car', 'Engine oil filter', 'hi')).toBe(
-      'इंजन ऑयल फ़िल्टर',
-    );
+    expect(productNameFor('engine-oil-filter-petrol-car', 'Engine oil filter', 'hi')).toBe('इंजन ऑयल फ़िल्टर');
     // Model-only names have no Hindi override: the snapshot (model name) is shown.
     expect(productNameFor('exide-xltz4a-2w-battery', 'XLTZ4A 24F+24P', 'hi')).toBe('XLTZ4A 24F+24P');
     expect(productNameFor('gone', 'Old product', 'hi')).toBe('Old product');

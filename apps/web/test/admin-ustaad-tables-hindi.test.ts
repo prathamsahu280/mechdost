@@ -15,9 +15,7 @@ describe('rowName', () => {
     expect(rowName(TABLES.badges, { nameEn: 'Battery king', nameHi: 'बैटरी किंग' }, 'hi').text).toBe(
       'बैटरी किंग',
     );
-    expect(rowName(TABLES.reasons, { code: 'spam', labelEn: 'Spam', labelHi: 'स्पैम' }, 'hi').text).toBe(
-      'स्पैम',
-    );
+    expect(rowName(TABLES.reasons, { code: 'spam', labelEn: 'Spam', labelHi: 'स्पैम' }, 'hi').text).toBe('स्पैम');
     expect(rowName(TABLES.coachmarks, { textEn: 'Tap to ask', textHi: 'दबाकर पूछें' }, 'hi').text).toBe(
       'दबाकर पूछें',
     );

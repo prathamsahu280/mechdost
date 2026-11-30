@@ -9,10 +9,8 @@
 export const FEATURES_HI: Readonly<Record<string, string>> = {
   'High cranking power': 'उच्च क्रैंकिंग शक्ति',
   'Low self discharge': 'कम सेल्फ़-डिस्चार्ज',
-  'Robust design to take care of stringent application requirements':
-    'कठिन उपयोग की ज़रूरतों के लिए मज़बूत डिज़ाइन',
-  'Microcontroller Based Pure Sine Wave Home UPS System':
-    'माइक्रोकंट्रोलर आधारित प्योर साइन वेव होम UPS सिस्टम',
+  'Robust design to take care of stringent application requirements': 'कठिन उपयोग की ज़रूरतों के लिए मज़बूत डिज़ाइन',
+  'Microcontroller Based Pure Sine Wave Home UPS System': 'माइक्रोकंट्रोलर आधारित प्योर साइन वेव होम UPS सिस्टम',
   'Optimized Alloy System to suit high temperature': 'ऊँचे तापमान के अनुकूल बेहतर अलॉय सिस्टम',
   'Indias No. 1 truck Battery': 'भारत की नंबर 1 ट्रक बैटरी',
   'Original VRLA battery to Rule the road': 'सड़क पर राज करने वाली मूल VRLA बैटरी',
@@ -30,8 +28,7 @@ export const FEATURES_HI: Readonly<Record<string, string>> = {
   'Future-Ready Battery': 'भविष्य के लिए तैयार बैटरी',
   "India's First SUV Ready Battery": 'भारत की पहली SUV रेडी बैटरी',
   'Advance Tubular, High Performance': 'उन्नत ट्यूबुलर, उच्च प्रदर्शन',
-  'PENTA ALLOY which enhances corrosion resistance in service':
-    'पेंटा अलॉय, जो उपयोग में जंग से बचाव बढ़ाता है',
+  'PENTA ALLOY which enhances corrosion resistance in service': 'पेंटा अलॉय, जो उपयोग में जंग से बचाव बढ़ाता है',
   'Technology for tomorrow': 'आने वाले कल की तकनीक',
   'Batteries tailor-made for gensets': 'जेनसेट के लिए खास तौर पर बनी बैटरियाँ',
   'High on efficiency': 'उच्च दक्षता',

@@ -311,9 +311,7 @@ test('B1: a rejection reaches a Hindi customer in Hindi, with nothing charged fo
   await page.goto(`/hi/orders/${CODES.routing}`);
   // The reason in the customer's language (`orders.rejectedBecause_no_stock_nearby`). Worded without the shop since
   // the 2026-11-22 ruling "customers never see the shop" (8559dfec); the old sentence named a nearby shop.
-  await expect(
-    page.getByText('ये प्रोडक्ट आपके पिन के लिए अभी स्टॉक में नहीं हैं।', { exact: false }),
-  ).toBeVisible();
+  await expect(page.getByText('ये प्रोडक्ट आपके पिन के लिए अभी स्टॉक में नहीं हैं।', { exact: false })).toBeVisible();
   await expect(page.getByText('यह कैश ऑन डिलीवरी था', { exact: false })).toBeVisible();
 });
 
