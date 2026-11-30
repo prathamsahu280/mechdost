@@ -196,6 +196,21 @@ export function seedFor(c: AuditCase, now: number): Record<string, string> {
  */
 export const SUBMIT_SELECTOR = 'form button[type="submit"]:visible:enabled';
 
+interface TabScope {
+  locator(selector: string): { count(): Promise<number>; click(): Promise<unknown> };
+}
+
+/**
+ * The Admin -> Partners tab a row's `tab` state names. Many other rows have a `tab` state of their own (garage
+ * flags, Ustaad feed and network tabs, workshop home), which their hooks open. Pressing a tab that does not exist
+ * waited for the whole 90 s test budget (no action timeout), so 137 api-mode cases timed out on every run before
+ * this check (audit 2026-11-30): press only when the page has it.
+ */
+export async function clickPartnersTab(scope: TabScope, tab: string): Promise<void> {
+  const target = scope.locator(`#partners-tab-${tab}`);
+  if ((await target.count()) > 0) await target.click();
+}
+
 export async function settle(page: Page) {
   await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => undefined);
   await page.evaluate(async () => {
@@ -247,11 +262,7 @@ export async function prepare(page: Page, c: AuditCase): Promise<string[]> {
     }
   }
   const tab = c.state.tab;
-  if (tab)
-    await scope
-      .locator(`#partners-tab-${tab}`)
-      .click()
-      .catch(() => notes.push(`tab ${tab} not found`));
+  if (tab) await clickPartnersTab(scope, tab);
   const form = c.state.form;
   if (form === 'filled' || form === 'errors') {
     const root = page.locator('main');

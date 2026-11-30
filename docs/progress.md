@@ -1,5 +1,9 @@
 # Progress ledger — read this first after any context compaction
 
+## 2026-11-30 11:20 — Api audit timeouts fixed (harness)
+
+137 api-mode cases (API-ADM-GARAGE 32, API-USTAAD-FEED 56, API-USTAAD-NETWORK 41, API-WS-HOMEJOB 8) timed out at 90 s on every full api run since at least 2026-11-29 (earlier summaries grepped only `Error: <ID>` lines and missed them). Cause: the harness pressed `#partners-tab-<tab>` for every row with a `tab` state; these rows have their own tabs, so the locator never matched and `click()` (no action timeout) waited out the test. Fix: `clickPartnersTab` presses only an existing tab (`state-audit-tab-click.test.ts`). Not a product bug. Local proof and the GitHub api audit rerun are in the report below.
+
 ## 2026-11-30 09:50 — Home phone LCP traced (findings only, nothing shipped)
 
 Live `/hi` phone LCP 3.0 s = hero h1, render delay 2.5 s; first paint itself is late (main thread at 4× CPU on ~600 KB HTML: 163 KB inline CSS + the same CSS again in the RSC payload + ~330 KB inline RSC scripts). A/B of `inlineCss` off (5 runs each): HTML halves (107 → 52 KB) but LCP cold and warm unchanged within ±2 s noise, so not shipped. Next: shrink the 152 KB global CSS, then the home RSC payload, then fonts. Details: `docs/qa/2026-11-30-signed-out-speed-pass.md` § Home page phone LCP follow-up.
