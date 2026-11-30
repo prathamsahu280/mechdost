@@ -97,10 +97,19 @@ export function ShortcutCount({ kind }: { kind: 'ask' | 'jobs' }) {
     kind === 'ask'
       ? countBadge(waitingCount(d).count, waitingCount(d).more)
       : countBadge(d.jobs?.items.length ?? 0, d.jobs?.more ?? false);
-  // A fixed-height line so the tile never jumps when the number arrives (CLS).
+  // A fixed-height line so the tile never jumps when the number arrives (CLS). The tile is ~58 px wide at 320 px, so
+  // only the number shows ("3"); the phrase ("3 waiting") is the screen-reader text (local audit 2026-11-30: the
+  // Hindi phrase stuck out of the tile by 3 px).
   return (
-    <span className="u-sc-count block h-4 leading-4">
-      {badge === null ? '' : t(kind === 'ask' ? 'countWaiting' : 'countOpen', { count: badge })}
+    <span className="u-sc-count block h-4 max-w-full truncate leading-4">
+      {badge === null ? null : (
+        <>
+          <span aria-hidden="true">{badge}</span>
+          <span className="sr-only">
+            {t(kind === 'ask' ? 'countWaiting' : 'countOpen', { count: badge })}
+          </span>
+        </>
+      )}
     </span>
   );
 }
