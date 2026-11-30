@@ -23,6 +23,8 @@ export interface AccountMenuCopy {
   garage: string;
   saved: string;
   portal: string;
+  /** The Mechanic Network's public page (founder 2026-11-30). */
+  mechanics: string;
   dark: string;
   /** The other language, written in that language ("हिंदी में देखें" / "View in English"). */
   language: string;

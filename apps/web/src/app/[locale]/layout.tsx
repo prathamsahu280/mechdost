@@ -18,7 +18,7 @@ import { MobileTabBar } from '@/components/site/mobile-tab-bar';
 import { navIcon } from '@/components/site/nav-icons';
 import type { NavItem } from '@/components/site/nav-links';
 import { routing } from '@/i18n/routing';
-import { BUSINESS_NAV, PRIMARY_NAV, ROADSIDE_NAV } from '@/lib/nav';
+import { BUSINESS_NAV, MECHANICS_NAV, PRIMARY_NAV, ROADSIDE_NAV } from '@/lib/nav';
 import { publishedRoadside } from '@/lib/site-config-content';
 import { site } from '@/lib/site';
 import { SITE_LAYOUT_SCRIPT } from '@/lib/site-layout';
@@ -114,6 +114,14 @@ export default async function LocaleLayout({
       activePrefix: localised(BUSINESS_NAV.activePrefix),
       label: nav('business'),
       icon: navIcon(BUSINESS_NAV.key, 17),
+    },
+    // The public way into the Mechanic Network (founder 2026-11-30); header only, the tab bar stays as it is.
+    {
+      key: MECHANICS_NAV.key,
+      href: localised(MECHANICS_NAV.href),
+      activePrefix: localised(MECHANICS_NAV.activePrefix),
+      label: nav('mechanics'),
+      icon: navIcon(MECHANICS_NAV.key, 17),
     },
   ];
   // Roadside help (spec 22, user 2026-11-24): a header link and the fifth tab, only where the city has it switched on.

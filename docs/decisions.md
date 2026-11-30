@@ -3430,3 +3430,13 @@ the admin, partner and Ustaad layouts). Storefront pages save ~5 KB gzip with no
 A/B, 8 runs per page), while admin, partner and Ustaad pages would carry ~16 KB gzip more and a maintained list of shared
 area files. Not shipped; numbers in `docs/qa/2026-11-30-signed-out-speed-pass.md`. Revisit together with removing the
 second copy of the inlined CSS from the page data.
+
+## 2026-11-30 — Mechanic Network entry points on the main site (founder: "mechanics can atleast find the mechanic network easily")
+
+New public page `/mechanics` and links to it from the header ("Mechanics"), the home audiences band (fourth card), the
+footer "For business" column, the account menu (customers and workshop accounts) and the workshop portal Today tab.
+The page always says honestly whether the network is open and picks one primary action per visitor (apply, sign in,
+open). It changes spec 23 § 4a, which kept the main site silent about the network during `off`/`staff_preview`: the
+founder wants mechanics to find it now. Gate unchanged (the API decides access; the page only links). Header label is
+the short "Mechanics" / "मैकेनिक" so the seven header items still fit at 1440 px; the page and menus say "Mechanic
+Network". Spec 23 § 4b, spec 12 click ids.

@@ -35,6 +35,7 @@ const GUEST_PAGES = [
   // Audience entry (2026-11-22).
   '/business/garages',
   '/business/fleets',
+  '/mechanics',
   '/business/apply?kind=fleet',
   '/business/apply?kind=trade',
   '/policies/returns',

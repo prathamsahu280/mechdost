@@ -164,6 +164,7 @@ const PUBLIC_PAGES = [
   '/policies/service-terms',
   '/policies/company',
   '/partners',
+  '/mechanics',
   '/partners/apply/seller',
   '/partners/apply/garage',
   '/partners/apply/mechanic',

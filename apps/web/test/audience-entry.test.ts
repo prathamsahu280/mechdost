@@ -34,9 +34,15 @@ describe('home audience band', () => {
     expect(band).toContain('aria-hidden="true"');
   });
   it('carries the analytics ids and links', () => {
-    for (const id of ['home_audience_retail', 'home_audience_garages', 'home_audience_fleets'])
+    for (const id of [
+      'home_audience_retail',
+      'home_audience_garages',
+      'home_audience_fleets',
+      'home_audience_mechanics',
+    ])
       expect(band).toContain(id);
-    for (const href of ['/shop', '/business/garages', '/business/fleets']) expect(band).toContain(href);
+    for (const href of ['/shop', '/business/garages', '/business/fleets', '/mechanics'])
+      expect(band).toContain(href);
   });
   it('is wired into the home page and the demo layout list agrees with the shared one', () => {
     expect(src('app/[locale]/page.tsx')).toMatch(/audiences: <AudienceBand/);
@@ -46,7 +52,12 @@ describe('home audience band', () => {
   });
   it('is documented in the analytics spec', () => {
     const spec = readFileSync(new URL('../../../docs/specs/12-analytics-events.md', import.meta.url), 'utf8');
-    for (const id of ['home_audience_retail', 'home_audience_garages', 'home_audience_fleets'])
+    for (const id of [
+      'home_audience_retail',
+      'home_audience_garages',
+      'home_audience_fleets',
+      'home_audience_mechanics',
+    ])
       expect(spec).toContain(id);
   });
 });
@@ -54,6 +65,8 @@ describe('home audience band', () => {
 const PAGES = [
   { path: '/business/garages', ns: 'pages.businessGarages', seo: 'businessGaragesTitle' },
   { path: '/business/fleets', ns: 'pages.businessFleets', seo: 'businessFleetsTitle' },
+  // The public way into the Mechanic Network (founder 2026-11-30).
+  { path: '/mechanics', ns: 'pages.mechanics', seo: 'mechanicsTitle' },
 ] as const;
 
 describe.each(PAGES)('landing page $path', ({ path, ns, seo }) => {
@@ -89,6 +102,16 @@ describe.each(PAGES)('landing page $path', ({ path, ns, seo }) => {
 });
 
 describe('landing page links', () => {
+  it('mechanics: status is text, one primary action chosen by mechanicsCta, apply and open links', () => {
+    const s = src('app/[locale]/mechanics/page.tsx');
+    expect(s).toContain('statusPreview');
+    expect(s).toContain('statusOpen');
+    expect(s).toContain('<MechanicsCta');
+    const cta = src('components/business/mechanics-cta.tsx');
+    expect(cta).toContain('/partners/apply/mechanic');
+    expect(cta).toContain('/ustaad');
+    expect(cta).toContain('mechanicsCta(');
+  });
   it('garages: apply, bulk orders and order again; status is text', () => {
     const s = src('app/[locale]/business/garages/page.tsx');
     expect(s).toContain('/business/apply?kind=trade');
@@ -111,13 +134,15 @@ describe('For business navigation', () => {
     expect(f).toContain("t('colBusiness')");
     expect(f).toContain('aria-labelledby={`footer-col-${col.id}`}');
   });
-  it('header nav gets one For business item (no new client file); the tab bar has four plus the roadside tab', () => {
+  it('header nav gets one For business item and one Mechanics item (no new client file); the tab bar has four plus the roadside tab', () => {
     const nav = src('lib/nav.ts');
     expect(nav).toContain("key: 'business'");
-    expect(nav.match(/key: '/g)).toHaveLength(6);
+    expect(nav.match(/key: '/g)).toHaveLength(7);
+    expect(nav).toContain("key: 'mechanics'");
     expect(src('components/site/nav-links.tsx')).toContain("aria-current={active ? 'page' : undefined}");
     const layout = src('app/[locale]/layout.tsx');
     expect(layout).toContain('BUSINESS_NAV');
+    expect(layout).toContain('MECHANICS_NAV');
     // The tab bar is built from PRIMARY_NAV, plus the roadside tab where the city has it.
     expect(layout).toMatch(/PRIMARY_NAV\.map/);
     expect(layout).toContain('ROADSIDE_NAV');

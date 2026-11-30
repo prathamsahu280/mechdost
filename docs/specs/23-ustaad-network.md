@@ -254,6 +254,21 @@ own profile" is **not** adopted because it contradicts the founder's "open to al
   The `kind` CHECK keeps `mechanic` so history stays valid; the public API refuses new `mechanic` application bodies
   with 410 `MOVED_TO_USTAAD` (the web form never sends one).
 
+### 4b. Entry points from the main site (founder 2026-11-30)
+
+Founder: "there should be option so the mechanics can atleast find the mechanic network easily rn theres no way".
+The network pages stay behind the API gate; the main site now points to one public page, `/mechanics` (always
+available, never gated, in the sitemap): what the network is (ask an Ustaad, fix logs and tips, jobs, learn, izzat and
+levels), an honest status ("Opening soon" while `ustaad.access` is not `open`, "Open now" when it is), who can join
+(workshop owners and their staff, mechanics whose application was approved; ruling 2026-11-30) and one primary
+action chosen by `mechanicsCta` (`apps/web/src/lib/mechanics-entry.ts`): signed out → "Apply as a mechanic"
+(`/partners/apply/mechanic`) plus "Already a member? Sign in"; `GET /v1/ustaad/me` answers → "Open Mechanic
+Network" (`/ustaad`); a workshop account → "Open" once the network is open, else a short "your workshop gets you in"
+line; any other signed-in account → apply. Links to it: the header ("Mechanics", ≥ 1024 px, after "For business";
+the tab bar is unchanged), the fourth home audiences card, the footer "For business" column, the account menu
+(customers and workshop accounts) and a card on the workshop portal Today tab. Click ids: spec 12. This replaces the
+§ 4a rule that the main site makes "no mention of the network" during `off`/`staff_preview` (decision 2026-11-30).
+
 ## 5. Screens (mobile first; route group `apps/web/src/app/[locale]/ustaad/`)
 
 The Ustaad shell has its own bottom tab bar (Home · Discover · Create (+, raised) · Learn · Me) at every width under
@@ -1195,7 +1210,7 @@ target}`, `ustaad_moderation_action {action, reason, clock, on_time}`, `ustaad_m
 `ustaad_security_freeze {reason}`, `ustaad_attest_link_issued`, `ustaad_counter_drift {members}` (B round 3). Client
 (owner page, B round 3): `ustaad_attest_opened {valid}`, `ustaad_attest_location {outcome}`, `ustaad_attest_sent
 {decision, ok}`. Client (admin, G1): `admin_ustaad_change {area, action, fields}`.
-Client: `ustaad_feed_viewed {tab}`, `ustaad_post_liked {via: button|double_tap}` (U2), `ustaad_post_saved`, U2: `ustaad_post_useful`, `ustaad_before_after_toggled {to}`, `ustaad_composer_more_opened`, `ustaad_camera_opened {source}`, `ustaad_post_shared {channel}`,
+Client: `ustaad_feed_viewed {tab}`, `ustaad_post_liked {via: button|double_tap}` (U2), `ustaad_post_saved`, U2: `ustaad_post_useful`, `ustaad_before_after_toggled {to}`, `ustaad_photo_opened {photos}` (full-screen viewer, 2026-11-30), `ustaad_composer_more_opened`, `ustaad_camera_opened {source}`, `ustaad_post_shared {channel}`,
 `ustaad_story_viewed`, `ustaad_video_played {seconds_band}`, `ustaad_voice_played`, `ustaad_discover_searched
 Client: `ustaad_feed_viewed {tab}`, `ustaad_post_liked`, `ustaad_post_saved`, `ustaad_post_shared {channel}`,
 `ustaad_story_viewed`, `ustaad_video_played {seconds_band}`, `ustaad_video_link_added {provider}`, `ustaad_video_link_played

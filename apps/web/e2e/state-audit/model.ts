@@ -1472,6 +1472,18 @@ export const COMPONENTS: readonly ComponentDef[] = [
     sweep: 10,
   },
   {
+    // The public way into the Mechanic Network (founder 2026-11-30): five benefits plus who can join, an honest
+    // status (opening soon / open now) and one primary action chosen for the visitor (apply, sign in, or open).
+    code: 'BIZ-MECHANICS',
+    page: 'Mechanics (/mechanics)',
+    component: 'Mechanic Network landing (status, six cards, one primary action)',
+    path: '/mechanics',
+    scope: 'main',
+    strategy: 'pairwise',
+    params: [...env, authOutIn],
+    sweep: 10,
+  },
+  {
     code: 'PTN-APPLY',
     page: 'Partners (/partners/apply/[kind])',
     component: 'Application form (GSTIN, tick lists, location picker; map canvas excluded)',

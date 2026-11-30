@@ -20,6 +20,7 @@ export const STATIC_PATHS: readonly string[] = [
   '/quotes/new',
   '/business/garages',
   '/business/fleets',
+  '/mechanics',
   '/partners',
   '/partners/apply/seller',
   '/partners/apply/garage',

@@ -1,5 +1,9 @@
 # Progress ledger — read this first after any context compaction
 
+## 2026-11-30 afternoon — Mechanic Network entry points (founder: "mechanics can atleast find the mechanic network easily")
+
+New public `/mechanics` (always available, in the sitemap; honest "Opening soon" / "Open now"; five benefits + who can join; one primary action from `mechanicsCta`: apply / sign in / open / workshop-soon) and links from the header ("Mechanics", after For business, ≥ 1024 px), the fourth home audiences card, the footer For business column, the account menu (customers + workshop accounts) and a card on the workshop portal Today tab. Gate untouched. Spec 23 § 4b, spec 12 click ids, decision 2026-11-30, state-audit row BIZ-MECHANICS (checklist regenerated). Owed: the GitHub render tests on the deployed page (header at 1440 with seven items, the four-card home band at 768/1024).
+
 ## 2026-11-30 afternoon — CSS split per area: built, measured, NOT shipped
 
 Storefront sheet 151.4 → 117.6 KB raw (26.2 → 21.3 KB gz), pixel-identical in 48 screenshots, but no measurable phone LCP change (interleaved A/B, 8 runs: `/` 2.80 vs 2.93 s, `/hi` 3.62 vs 4.75 s, `/shop` 1.81 vs 1.38 s; same LCP element, run-to-run swing 1.3–3.9 s) and admin/partner/Ustaad pages would carry ~16 KB gz more. Details in docs/qa/2026-11-30-signed-out-speed-pass.md; decision in docs/decisions.md. Bigger lever left: the inlined sheet appears twice in every HTML response.

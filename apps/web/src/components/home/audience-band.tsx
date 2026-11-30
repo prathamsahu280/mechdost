@@ -1,4 +1,4 @@
-import { Building2, CarFront, Wrench } from 'lucide-react';
+import { Building2, CarFront, UsersRound, Wrench } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { LocalLink } from '../ui/local-link';
 import { Container, Eyebrow } from '../ui/page-intro';
@@ -7,10 +7,12 @@ const CARDS = [
   { key: 'retail', href: '/shop', track: 'home_audience_retail', Icon: CarFront },
   { key: 'garages', href: '/business/garages', track: 'home_audience_garages', Icon: Wrench },
   { key: 'fleets', href: '/business/fleets', track: 'home_audience_fleets', Icon: Building2 },
+  // The Mechanic Network (founder 2026-11-30: mechanics could not find it).
+  { key: 'mechanics', href: '/mechanics', track: 'home_audience_mechanics', Icon: UsersRound },
 ] as const;
 
 /**
- * "Who are you shopping for?" (design 2026-11-22): three entry paths right after the hero. Server component, no
+ * "Who are you shopping for?" (design 2026-11-22): four entry paths (the Mechanic Network added 2026-11-30) right after the hero. Server component, no
  * client code (home JS budget). Each card IS one link, named by all its visible text (WCAG 2.5.3 label in name), focus
  * ring on the link itself; a stretched ::after overlay painted over the title and hid the ring from the focused element (state
  * audit 2026-11-22). No nested interactive elements.
@@ -27,7 +29,7 @@ export function AudienceBand() {
         >
           {t('title')}
         </h2>
-        <ul className="mt-5 grid gap-4 tab:grid-cols-3">
+        <ul className="mt-5 grid gap-4 tab:grid-cols-2 nav:grid-cols-4">
           {CARDS.map(({ key, href, track, Icon }) => (
             <li key={key}>
               <LocalLink

@@ -27,7 +27,18 @@ export const ROADSIDE_NAV = {
   href: '/roadside',
   activePrefix: '/roadside',
 } as const;
-export type NavKey = PrimaryNavKey | typeof BUSINESS_NAV.key | typeof ROADSIDE_NAV.key;
+/**
+ * "Mechanics" (founder 2026-11-30: "there should be option so the mechanics can atleast find the mechanic network
+ * easily"): a header link to `/mechanics`, the public page into the Mechanic Network. Header only, like "For
+ * business"; the bottom tab bar is unchanged (phones reach it from the home band, the account menu and the footer).
+ */
+export const MECHANICS_NAV = {
+  key: 'mechanics',
+  href: '/mechanics',
+  activePrefix: '/mechanics',
+} as const;
+export type NavKey =
+  PrimaryNavKey | typeof BUSINESS_NAV.key | typeof ROADSIDE_NAV.key | typeof MECHANICS_NAV.key;
 
 /**
  * Home matches exactly (`/` or `/hi`, so it never lights up on `/hi/shop`); every other section matches its own

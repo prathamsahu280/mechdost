@@ -13,6 +13,7 @@ import {
   Package,
   Undo2,
   UserRound,
+  UsersRound,
   type LucideIcon,
 } from 'lucide-react';
 import { useEffect, useRef, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
@@ -198,6 +199,13 @@ export default function AccountMenuPanel({
             {copy.portal}
           </MenuLink>
         )}
+        {/* The Mechanic Network for customers (who may be mechanics) and workshop owners and staff (founder
+            2026-11-30: "there should be option so the mechanics can atleast find the mechanic network easily"). */}
+        {isCustomer || role === 'workshop' ? (
+          <MenuLink href={`${prefix}/mechanics`} track="menu_mechanics" icon={UsersRound} onClose={onClose}>
+            {copy.mechanics}
+          </MenuLink>
+        ) : null}
         <div role="separator" className="mx-1 my-1.5 h-px bg-line" />
         <button
           type="button"

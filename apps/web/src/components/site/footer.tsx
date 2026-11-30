@@ -110,6 +110,8 @@ export function Footer({ roadside = false }: { roadside?: boolean }) {
       links: [
         { href: '/business/garages', label: t('businessGarages'), track: 'footer_business_garages' },
         { href: '/business/fleets', label: t('businessFleets'), track: 'footer_business_fleets' },
+        // The public way into the Mechanic Network (founder 2026-11-30).
+        { href: '/mechanics', label: t('mechanicNetwork'), track: 'footer_mechanic_network' },
         ...(QUOTES_AVAILABLE
           ? [{ href: '/quotes/new', label: t('bulkPrice'), track: 'footer_business_bulk' }]
           : []),
