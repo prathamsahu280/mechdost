@@ -155,9 +155,12 @@ export async function preparePostSheet(page: Page, c: AuditCase, notes: string[]
     await settle(page);
     return;
   }
-  if (sheet === 'comments') {
+  if (sheet === 'comments' || sheet === 'comments-voice') {
     await clickIfPresent(track('ustaad_post_comment'), notes, 'no Comment button');
     await appears(dialog, notes, 'the comments sheet');
+    // Redesign 2026-11-30: the pinned composer's mic opens the hold-to-talk recorder.
+    if (sheet === 'comments-voice')
+      await clickIfPresent(dialog.locator('button.u-mic'), notes, 'no voice reply button');
     await settle(page);
     return;
   }

@@ -179,7 +179,18 @@ describe('Mechanic Network identity, share and tag rows', () => {
     const rows = ofRow('API-USTAAD-POST-SHEETS');
     expect(states('API-USTAAD-POST-SHEETS', 'post')).toEqual(new Set(['mine', 'other', 'held', 'gone']));
     expect(states('API-USTAAD-POST-SHEETS', 'sheet')).toEqual(
-      new Set(['none', 'comments', 'menu', 'report', 'report-error', 'block', 'delete', 'photo', 'pdf']),
+      new Set([
+        'none',
+        'comments',
+        'comments-voice',
+        'menu',
+        'report',
+        'report-error',
+        'block',
+        'delete',
+        'photo',
+        'pdf',
+      ]),
     );
     const post = (c: AuditCase) =>
       call(c, 'GET', `/ustaad/posts/${POST}`) as {

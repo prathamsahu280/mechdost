@@ -2653,7 +2653,14 @@ ul li button` row order) are unrun. No row of the Mechanic Network is left witho
   <author>" (someone else's post; helpful_received +1, § 9.1), save fills the bookmark, share lifts; counts tick.
 - **Double tap to like** on the words and the photos (`useDoubleTap`, approved thresholds 300 ms / 24 px / tap under
   10 px and 400 ms; mouse = dblclick): a big heart bursts where the finger was; it only ever likes.
-- **Replies sheet**: built in a parallel change (side panel from 1024 px); the rail and fresh-reply styles (`.u-replies`,
-  `.u-fresh`) are in `ustaad.css` for it.
+- **Replies sheet** (`comments-sheet.tsx`, `Sheet side`): grab handle on phones; from 1024 px a full-height panel on
+  the right so the post stays readable. Title "Replies · N". Each reply: avatar, name, the member's rank tag
+  (`PehchaanTag`), time; voice notes with the waveform player (labelled "Voice note from <name>"); one level of replies
+  on a rail; mine slide in. The composer is pinned under the list: "Reply as <name> · <level>", a one-line field, a
+  photo button and the accent mic (hold-to-talk recorder, "Write instead" back); the send button appears once there
+  is something to send. No "Best first" sort on post replies: post comments carry no best answer or useful count in
+  the data, so a best-first order would be invented; best answers live in Q&A threads.
+- **Best answer** (Q&A thread): a **brass frame** and a brass stamp "Chosen by the asker" (`.u-best-frame`,
+  `.u-best-stamp`), first in the thread as before.
 - **Photo viewer** (built with the founder-video fixes, a2381163): from 1024 px the arrows sit on the photo's sides
   (lightbox); phone keeps them under the photo.

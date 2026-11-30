@@ -3516,3 +3516,8 @@ Builder's rulings (2026-11-30, within the approved design):
 - **Why this is acceptable:** the risk SR-16 guarded against was the browser's own PDF plug-in rendering a hostile file
   on a site origin with cookies; pdf.js runs the parse in a worker with no DOM, the result is pixels on a canvas, and
   the API origin never renders the bytes. Firefox ships the same engine as its built-in viewer.
+- **Replies sheet without "Best first" (2026-11-30):** the prototype's replies sheet showed a best answer pinned first
+  and a Best first / Newest sort. Post comments have no best answer and no useful count in the data (only Q&A answers
+  do), so the post replies sheet keeps time order and the **brass best-answer frame is built where best answers exist**
+  (the Q&A thread). Everything else of the prototype sheet is built: grab handle, rail, rank tags, voice waveform,
+  pinned "Reply as <name> · <level>" composer with photo and hold-to-talk mic, and a right-side panel from 1024 px.

@@ -238,11 +238,7 @@ function AnswerBubble({
     <article
       aria-labelledby={a.isBest ? stampId : undefined}
       className={`rounded-[22px] rounded-tr-md border p-4 shadow-card ${
-        a.isBest
-          ? 'border-success/40 bg-success-bg shadow-[inset_3px_0_0_var(--color-success)]'
-          : a.mine
-            ? 'border-accent/30 bg-accent-soft'
-            : 'border-line-card bg-surface'
+        a.isBest ? 'u-best-frame' : a.mine ? 'border-accent/30 bg-accent-soft' : 'border-line-card bg-surface'
       }`}
     >
       {a.isBest ? (
@@ -250,7 +246,7 @@ function AnswerBubble({
         <p
           id={stampId}
           // Bench kit stamp (visual language § 3.5/4): radius 6, 2 px border + 1 px outline 2 px out, −2°.
-          className={`${wasBest.current ? '' : 'ustaad-stamp-press '}mb-3 ml-1 inline-flex -rotate-2 items-center gap-1.5 rounded-[6px] border-2 border-success bg-success-bg px-3 py-1 text-[13px] font-extrabold text-success outline-1 outline-offset-2 outline-success`}
+          className={`${wasBest.current ? '' : 'ustaad-stamp-press '}mb-3 ml-1 inline-flex -rotate-2 items-center gap-1.5 rounded-[6px] u-best-stamp px-3 py-1 text-[13px] font-extrabold`}
         >
           <BadgeCheck aria-hidden="true" className="size-4" />
           {t('bestStamp')}

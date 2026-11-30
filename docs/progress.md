@@ -7,6 +7,17 @@
 - Audit: `API-USTAAD-POST-SHEETS` gains `sheet=pdf` (sample PDF mock), checklist regenerated.
 - Ships after builder A's tool strip/replies commit lands on main (rebase onto it).
 
+## 2026-11-30 evening — Mechanic Network redesign: replies sheet (builder A)
+
+Replies sheet rebuilt to the approved prototype: grab handle on phones, a full-height right panel from 1024 px,
+"Replies · N", rank tags on every reply, a rail for one level of replies, voice notes labelled with the sender, and a
+pinned composer "Reply as <name> · <level>" with photo and hold-to-talk mic (send appears once there is something to
+send). Best answers (Q&A threads) get a brass frame and stamp. No "Best first" on post replies (no data; decision
+2026-11-30). Local audit also flagged the old photo viewer's desktop arrows over its scroll strip (P0, POST-SHEETS-014/027/073);
+builder B's rewritten viewer replaced that layout (B owns its audit). Audit row API-USTAAD-POST-SHEETS gains `sheet=comments-voice`; local API-mode
+audit of POST-SHEETS + THREAD: 134/137 passed before the viewer fix (the 3 were the viewer overlap). Next builders:
+B photo + PDF viewer, C Home, D Profile + Me.
+
 ## 2026-11-30 evening — CSS no longer inlined twice
 
 `experimental.inlineCss` removed (`apps/web/next.config.ts`): the stylesheet was in every HTML response twice (style tag + RSC payload, documented Next limitation). Interleaved A/B, 12 runs/page: HTML gzip halves, `/hi` phone LCP 3,558 → 2,764 ms (10/12 pairs), FCP earlier on `/`, `/hi`, `/shop`, nothing measurably worse, repeat visits 16–75 KB lighter; screenshots identical. Details: `docs/qa/2026-11-30-signed-out-speed-pass.md` § CSS sent twice. Owed: re-measure on live after deploy.

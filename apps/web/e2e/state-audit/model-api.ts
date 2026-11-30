@@ -1542,7 +1542,7 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     code: 'API-USTAAD-POST-SHEETS',
     page: 'Ustaad post sheets (comments, ⋯ menu, report, block/delete confirm, full-screen photo viewer, in-app PDF viewer) on /ustaad/p/[id]',
     component:
-      'Comments with one level of replies and a text/voice/photo composer; ⋯ menu (copy link, report, hide, mute, block, delete own); report reasons with the pick-a-reason error; held comment note',
+      'Replies sheet (redesign 2026-11-30: grab handle, rail, rank tags, pinned "Reply as" composer with photo and hold-to-talk mic; a right-side panel from 1024 px) with one level of replies; ⋯ menu (copy link, report, hide, mute, block, delete own); report reasons with the pick-a-reason error; held comment note',
     path: '/ustaad/p/00000000-0000-7000-8000-000000000001',
     scope: 'main',
     strategy: 'pairwise',
@@ -1552,7 +1552,18 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
       { name: 'post', values: ['mine', 'other', 'held', 'gone'] },
       {
         name: 'sheet',
-        values: ['none', 'comments', 'menu', 'report', 'report-error', 'block', 'delete', 'photo', 'pdf'],
+        values: [
+          'none',
+          'comments',
+          'comments-voice',
+          'menu',
+          'report',
+          'report-error',
+          'block',
+          'delete',
+          'photo',
+          'pdf',
+        ],
       },
       stress,
     ],

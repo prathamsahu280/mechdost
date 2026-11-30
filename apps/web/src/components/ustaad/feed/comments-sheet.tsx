@@ -2,9 +2,11 @@
 
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { CommentView, PostView } from '@mechdost/shared/ustaad/dto/feed';
 import { ustaadClient } from '@/lib/ustaad/client';
-import { btnPrimary, fieldClass, LoadFailed, LoadingBlock, SampleNote, useTimeAgo } from '../common';
+import { fieldClass, LoadFailed, LoadingBlock, SampleNote, useTimeAgo, useUstaad } from '../common';
+import { PehchaanTag } from '../common/pehchaan-tag';
 import { correctForSend } from '../correction/smart-correction';
 import { EditedText } from '../correction/edited-text';
 import { ImagePicker, type PreparedImage } from '../media/image-picker';
@@ -38,15 +40,16 @@ function CommentItem({
   const name = useMemberName()(c.author);
   const timeAgo = useTimeAgo();
   return (
-    <div className="flex gap-3">
+    <div className="u-reply">
       <Avatar name={name} id={c.author.id} size={36} />
-      <div className="min-w-0 flex-1">
-        <div className="rounded-2xl bg-surface-alt px-3.5 py-2.5">
-          <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
+      <div className="min-w-0">
+        <div>
+          <p className="u-who">
             <span data-user-content className="font-bold text-ink">
               {name}
             </span>
-            <time dateTime={c.createdAt} className="text-muted">
+            <PehchaanTag level={c.author.level} interactive={false} />
+            <time dateTime={c.createdAt} className="text-xs text-muted">
               {timeAgo(c.createdAt)}
             </time>
           </p>
@@ -57,7 +60,7 @@ function CommentItem({
           ) : null}
           {c.media?.kind === 'audio' ? (
             <div className="mt-2">
-              <VoiceNote mediaId={c.media.mediaId} />
+              <VoiceNote mediaId={c.media.mediaId} info={{ fromName: name, mine: c.mine }} />
             </div>
           ) : null}
           {c.media?.kind === 'image' ? (
@@ -72,7 +75,7 @@ function CommentItem({
           ) : null}
           {c.status === 'held' ? <p className="mt-1 text-sm text-warning">{t('commentHeld')}</p> : null}
         </div>
-        <div className="mt-1 flex gap-1">
+        <div className="u-reply-actions">
           {onReply ? (
             <button
               type="button"
@@ -106,8 +109,20 @@ function CommentItem({
  * Comments on a post (spec 23 § 4 flow 5): the list with one level of replies, and a composer that takes text (with
  * smart correction on send), a voice note or a photo. Opens as a sheet from the card; the post page shows it inline.
  */
-export function CommentsPanel({ post, onCount }: { post: PostView; onCount: (n: number) => void }) {
+export function CommentsPanel({
+  post,
+  onCount,
+  composerSlot = null,
+}: {
+  post: PostView;
+  onCount: (n: number) => void;
+  /** In the replies sheet the composer is pinned under the list (redesign 2026-11-30); inline on the post page. */
+  composerSlot?: HTMLElement | null;
+}) {
   const t = useTranslations('ustaad.feed');
+  const levels = useTranslations('ustaad.labels');
+  const me = useUstaad((c) => c.me(), 'gate-me').loaded;
+  const self = me.state === 'ok' ? me.data.member : null;
   const locale = useLocale();
   const client = useSocialAction();
   const errorText = useSocialError('feed');
@@ -125,6 +140,8 @@ export function CommentsPanel({ post, onCount }: { post: PostView; onCount: (n: 
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState('');
+  // My reply slides in once it is in the list (redesign 2026-11-30; no motion with reduced motion).
+  const [freshId, setFreshId] = useState<string | null>(null);
   const field = useRef<HTMLTextAreaElement>(null);
   const focusField = useRef(false);
   useEffect(() => {
@@ -204,6 +221,7 @@ export function CommentsPanel({ post, onCount }: { post: PostView; onCount: (n: 
     setMode('text');
     setReplyTo(null);
     setStatus(r.data.status === 'held' ? t('commentHeld') : t('commentPosted'));
+    setFreshId(r.data.id);
     onCount(post.counts.comments + 1);
     refresh();
   }
@@ -221,6 +239,118 @@ export function CommentsPanel({ post, onCount }: { post: PostView; onCount: (n: 
     refresh();
   }
 
+  const composer = (
+    <form
+      className={`grid grid-cols-1 gap-2 ${composerSlot ? '' : 'border-t border-line pt-4'}`}
+      onSubmit={(e) => {
+        e.preventDefault();
+        void send();
+      }}
+    >
+      {replyTo ? (
+        <p className="flex items-center justify-between gap-2 rounded-xl bg-accent-soft px-3 py-1.5 text-sm font-bold text-accent-soft-text">
+          {t('replyingTo', { name: name(replyTo.author) })}
+          <button
+            type="button"
+            onClick={() => {
+              setReplyTo(null);
+            }}
+            className="press inline-flex min-h-11 items-center rounded-lg px-2 underline focus-visible:outline-3 focus-visible:outline-focus"
+          >
+            {t('cancelReply')}
+          </button>
+        </p>
+      ) : null}
+      <label htmlFor={mode === 'text' ? fieldId : undefined} className="text-xs font-bold text-muted">
+        {self
+          ? t('replyAs', {
+              name: name(self),
+              level: levels(`lvl_${self.level}` as 'lvl_naya'),
+            })
+          : t('writeComment')}
+      </label>
+      {mode === 'voice' ? (
+        <div className="grid gap-2">
+          <VoiceRecorder maxSeconds={VOICE_MAX_S} onChange={setVoice} label={t('replyVoiceAria')} hint="" />
+          <button
+            type="button"
+            onClick={() => {
+              setVoice(null);
+              setMode('text');
+              focusField.current = true;
+            }}
+            className="press inline-flex min-h-11 w-fit items-center rounded-lg px-2 text-sm font-bold text-muted underline hover:text-ink focus-visible:outline-3 focus-visible:outline-focus"
+          >
+            {t('replyWriteInstead')}
+          </button>
+        </div>
+      ) : null}
+      {mode === 'photo' ? <ImagePicker onChange={setPhoto} /> : null}
+      <div className="u-composer-row">
+        {mode === 'text' ? (
+          <textarea
+            id={fieldId}
+            ref={field}
+            value={text}
+            rows={1}
+            maxLength={1000}
+            placeholder={t('replyPlaceholder')}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? errId : undefined}
+            onChange={(e) => {
+              setText(e.target.value);
+            }}
+            className={`${fieldClass} min-h-12 resize-none`}
+          />
+        ) : (
+          <span />
+        )}
+        {mode === 'text' ? (
+          <>
+            <button
+              type="button"
+              onClick={() => {
+                setMode('photo');
+              }}
+              aria-label={t('replyPhotoAria')}
+              className="press inline-flex size-12 items-center justify-center rounded-full bg-pill text-ink hover:bg-line focus-visible:outline-3 focus-visible:outline-focus"
+            >
+              <UstaadIcon name="photo" />
+            </button>
+            {text.trim() ? null : (
+              <button
+                type="button"
+                onClick={() => {
+                  setMode('voice');
+                }}
+                aria-label={t('replyVoiceAria')}
+                className="u-mic press inline-flex size-12 items-center justify-center rounded-full focus-visible:outline-3 focus-visible:outline-focus"
+              >
+                <UstaadIcon name="mic" />
+              </button>
+            )}
+          </>
+        ) : null}
+        {mode !== 'text' || text.trim() ? (
+          <button
+            type="submit"
+            aria-disabled={busy}
+            aria-label={busy ? t('sending') : t('send')}
+            className="press inline-flex size-12 items-center justify-center rounded-full bg-accent-button text-white hover:bg-accent-button-hover focus-visible:outline-3 focus-visible:outline-focus"
+          >
+            <UstaadIcon name="send" />
+          </button>
+        ) : null}
+      </div>
+      {progress !== null ? <UploadProgress pct={progress} /> : null}
+      <p id={errId} role="alert" className="text-sm font-bold text-error empty:sr-only">
+        {error}
+      </p>
+      <p role="status" className="text-sm text-muted empty:sr-only">
+        {status}
+      </p>
+    </form>
+  );
   const items = loaded.state === 'ok' ? loaded.data.items : [];
   const top = items.filter((c) => c.parentId === null);
   return (
@@ -233,7 +363,7 @@ export function CommentsPanel({ post, onCount }: { post: PostView; onCount: (n: 
       ) : null}
       <ul className="grid gap-4">
         {top.map((c) => (
-          <li key={c.id} className="grid gap-3">
+          <li key={c.id} className={`grid gap-3 ${c.id === freshId ? 'u-fresh' : ''}`}>
             <CommentItem
               c={c}
               onReply={(x) => {
@@ -244,11 +374,11 @@ export function CommentsPanel({ post, onCount }: { post: PostView; onCount: (n: 
               onDelete={(x) => void remove(x)}
             />
             {items.some((r) => r.parentId === c.id) ? (
-              <ul className="ml-12 grid gap-3">
+              <ul className="u-replies ml-12">
                 {items
                   .filter((r) => r.parentId === c.id)
                   .map((r) => (
-                    <li key={r.id}>
+                    <li key={r.id} className={r.id === freshId ? 'u-fresh' : undefined}>
                       <CommentItem c={r} onReply={null} onDelete={(x) => void remove(x)} />
                     </li>
                   ))}
@@ -258,82 +388,7 @@ export function CommentsPanel({ post, onCount }: { post: PostView; onCount: (n: 
         ))}
       </ul>
 
-      <form
-        className="grid grid-cols-1 gap-3 border-t border-line pt-4"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void send();
-        }}
-      >
-        {replyTo ? (
-          <p className="flex items-center justify-between gap-2 rounded-xl bg-accent-soft px-3 py-1.5 text-sm font-bold text-accent-soft-text">
-            {t('replyingTo', { name: name(replyTo.author) })}
-            <button
-              type="button"
-              onClick={() => {
-                setReplyTo(null);
-              }}
-              className="press inline-flex min-h-11 items-center rounded-lg px-2 underline focus-visible:outline-3 focus-visible:outline-focus"
-            >
-              {t('cancelReply')}
-            </button>
-          </p>
-        ) : null}
-        <div role="group" aria-label={t('writeComment')} className="flex flex-wrap gap-2">
-          {(['text', 'voice', 'photo'] as const).map((m) => (
-            <button
-              key={m}
-              type="button"
-              aria-pressed={mode === m}
-              onClick={() => {
-                setMode(m);
-              }}
-              className={`press inline-flex min-h-11 items-center gap-1.5 rounded-full px-3.5 text-sm font-bold focus-visible:outline-3 focus-visible:outline-focus ${mode === m ? 'bg-navy text-white' : 'bg-pill text-ink'}`}
-            >
-              <UstaadIcon name={m === 'text' ? 'comment' : m === 'voice' ? 'mic' : 'photo'} size={18} />
-              {m === 'text' ? t('writeComment') : m === 'voice' ? t('addVoice') : t('addPhoto')}
-            </button>
-          ))}
-        </div>
-        {mode === 'text' ? (
-          <div className="grid gap-1.5">
-            <label htmlFor={fieldId} className="sr-only">
-              {t('writeComment')}
-            </label>
-            <textarea
-              id={fieldId}
-              ref={field}
-              value={text}
-              rows={2}
-              maxLength={1000}
-              placeholder={t('writeComment')}
-              aria-invalid={error ? true : undefined}
-              aria-describedby={error ? errId : undefined}
-              onChange={(e) => {
-                setText(e.target.value);
-              }}
-              className={`${fieldClass} min-h-16`}
-            />
-          </div>
-        ) : null}
-        {mode === 'voice' ? (
-          <VoiceRecorder maxSeconds={VOICE_MAX_S} onChange={setVoice} label={t('addVoice')} hint="" />
-        ) : null}
-        {mode === 'photo' ? <ImagePicker onChange={setPhoto} /> : null}
-        {progress !== null ? <UploadProgress pct={progress} /> : null}
-        <p id={errId} role="alert" className="text-sm font-bold text-error empty:sr-only">
-          {error}
-        </p>
-        <p role="status" className="text-sm text-muted empty:sr-only">
-          {status}
-        </p>
-        <div className="flex justify-end gap-2">
-          <button type="submit" aria-disabled={busy} className={btnPrimary}>
-            <UstaadIcon name="send" />
-            {busy ? t('sending') : t('send')}
-          </button>
-        </div>
-      </form>
+      {composerSlot ? createPortal(composer, composerSlot) : composer}
     </div>
   );
 }
@@ -348,9 +403,20 @@ export function CommentsSheet({
   onCount: (n: number) => void;
 }) {
   const t = useTranslations('ustaad.feed');
+  const [slot, setSlot] = useState<HTMLDivElement | null>(null);
   return (
-    <Sheet title={t('commentsTitle')} onClose={onClose} wide>
-      <CommentsPanel post={post} onCount={onCount} />
+    <Sheet
+      title={
+        <>
+          {t('repliesTitle')} <span className="text-base font-bold text-muted">· {post.counts.comments}</span>
+        </>
+      }
+      onClose={onClose}
+      wide
+      side
+      footer={<div ref={setSlot} />}
+    >
+      <CommentsPanel post={post} onCount={onCount} composerSlot={slot} />
     </Sheet>
   );
 }
