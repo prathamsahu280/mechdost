@@ -190,35 +190,39 @@ export default async function UstaadHome({ params, searchParams }: Props) {
             </AnswererOnly>
 
             <section aria-labelledby="ustaad-feed">
-              <h2 id="ustaad-feed" className="font-heading text-lg font-extrabold text-ink">
-                {t('feedTitle')}
-              </h2>
-              <nav aria-label={t('feedTitle')} className="mt-3">
-                <ul className="inline-flex rounded-full bg-pill p-1">
-                  <li>
-                    <Link
-                      href={href('/ustaad')}
-                      scroll={false}
-                      aria-current={following ? undefined : 'true'}
-                      data-track="ustaad_feed_for_you"
-                      className={`inline-flex min-h-11 items-center rounded-full px-4 text-sm font-bold ${following ? 'text-muted hover:text-ink' : 'bg-surface text-ink shadow-card'}`}
-                    >
-                      {t('feed_for_you')}
-                    </Link>
-                  </li>
-                  <li>
-                    <Link
-                      href={href('/ustaad?tab=following')}
-                      scroll={false}
-                      aria-current={following ? 'true' : undefined}
-                      data-track="ustaad_feed_following"
-                      className={`inline-flex min-h-11 items-center rounded-full px-4 text-sm font-bold ${following ? 'bg-surface text-ink shadow-card' : 'text-muted hover:text-ink'}`}
-                    >
-                      {t('feed_following')}
-                    </Link>
-                  </li>
-                </ul>
-              </nav>
+              {/* Approved prototype 2026-11-30: the For you / Following switch sits on the heading's row (wraps under it
+                  on narrow phones). */}
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+                <h2 id="ustaad-feed" className="min-w-0 font-heading text-lg font-extrabold text-ink">
+                  {t('feedTitle')}
+                </h2>
+                <nav aria-label={t('feedTitle')}>
+                  <ul className="inline-flex rounded-full bg-pill p-1">
+                    <li>
+                      <Link
+                        href={href('/ustaad')}
+                        scroll={false}
+                        aria-current={following ? undefined : 'true'}
+                        data-track="ustaad_feed_for_you"
+                        className={`inline-flex min-h-11 items-center rounded-full px-4 text-sm font-bold ${following ? 'text-muted hover:text-ink' : 'bg-surface text-ink shadow-card'}`}
+                      >
+                        {t('feed_for_you')}
+                      </Link>
+                    </li>
+                    <li>
+                      <Link
+                        href={href('/ustaad?tab=following')}
+                        scroll={false}
+                        aria-current={following ? 'true' : undefined}
+                        data-track="ustaad_feed_following"
+                        className={`inline-flex min-h-11 items-center rounded-full px-4 text-sm font-bold ${following ? 'bg-surface text-ink shadow-card' : 'text-muted hover:text-ink'}`}
+                      >
+                        {t('feed_following')}
+                      </Link>
+                    </li>
+                  </ul>
+                </nav>
+              </div>
               <div className="mt-4">
                 <ClientMessages
                   namespaces={[

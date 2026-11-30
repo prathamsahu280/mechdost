@@ -25,3 +25,18 @@ describe('post header like the approved prototype', () => {
     expect(card).toMatch(/<BadgeCheck\s+aria-label=\{t\('authorVerified'\)\}\s+role="img"/);
   });
 });
+
+describe('Home feed like the approved prototype', () => {
+  const page = readFileSync(join(__dirname, '..', 'src', 'app', '[locale]', 'ustaad', 'page.tsx'), 'utf8');
+  it('a plain poll carries a "Poll" kind tag (templates keep theirs)', () => {
+    expect(card).toContain("!post.template && post.kind === 'poll' ?");
+    expect(card).toContain("{t('kindPoll')}");
+  });
+  it('the For you / Following switch shares the heading row and wraps on narrow phones', () => {
+    const row = page.slice(
+      page.indexOf('<div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">'),
+    );
+    expect(row.indexOf('id="ustaad-feed"')).toBeGreaterThan(0);
+    expect(row.indexOf("<nav aria-label={t('feedTitle')}>")).toBeGreaterThan(row.indexOf('id="ustaad-feed"'));
+  });
+});

@@ -180,7 +180,7 @@ export function PostCard({
               href={href(`/ustaad/u/${post.author.handle}`)}
               data-track="ustaad_post_author"
               data-user-content
-              className="rounded text-base font-extrabold text-ink hover:underline focus-visible:outline-3 focus-visible:outline-focus"
+              className="inline-flex min-h-6 items-center rounded text-base font-extrabold text-ink hover:underline focus-visible:outline-3 focus-visible:outline-focus"
             >
               {author}
             </Link>
@@ -239,6 +239,11 @@ export function PostCard({
         {post.template && post.template !== 'tip' ? (
           <p className="mx-4 inline-flex w-fit items-center gap-1.5 rounded-full bg-accent-soft px-3 py-1 text-xs font-bold text-accent-soft-text">
             {t(`tpl_${post.template}` as 'tpl_tip')}
+          </p>
+        ) : !post.template && post.kind === 'poll' ? (
+          // Approved prototype 2026-11-30: every post kind carries its tag; a plain poll had none.
+          <p className="mx-4 inline-flex w-fit items-center gap-1.5 rounded-full bg-pill px-3 py-1 text-xs font-bold text-ink">
+            {t('kindPoll')}
           </p>
         ) : null}
         {post.template === 'tip' && post.body ? (
