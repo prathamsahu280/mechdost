@@ -1,5 +1,9 @@
 # Progress ledger — read this first after any context compaction
 
+## 2026-11-30 19:40 — Photo viewer swipe (founder)
+
+Cause of "cant slide to the next image": the viewer live until ~19:00 wrapped each photo in `touch-pinch-zoom`, blocking sideways pans on the photo. The rewritten viewer (live in 34b77395) swipes correctly: proven by `e2e/ustaad-photo-swipe.spec.ts` (real CDP touch on the Pixel 7 project: 1→2→3→2 and swipe-down closes; desktop ← → keys and arrow buttons), now part of CI Browser suites. Ask the founder to retry on his phone.
+
 ## 2026-11-30 19:10 — Mechanic Network redesign LIVE (web 34b77395)
 
 CI 46424675159 green, deployed. Live: Me/medals, tool strip, replies sheet, Me/Profile, photo + PDF viewer, Home (Izzat chip, 1-new-post chip), chip-row scrollbar fix. Pushed after: post page heading "Replies". **Remind the founder:** he has not yet tested tapping #hashtags on live (links to /ustaad/tags/<slug> exist, slugs valid); ask him to test and report. **Open:** founder reported the old live photo viewer cannot swipe between photos; verify the new viewer with an emulated-touch test now that it is live, fix + regression test if still broken. Then: four render tests on live, phone and desktop walk as 0009. Dropped by the founder: author-reading dot, live reply counts.
