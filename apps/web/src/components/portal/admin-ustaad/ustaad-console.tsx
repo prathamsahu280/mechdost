@@ -164,7 +164,7 @@ export function AdminUstaadConsole() {
               </p>
               <ul
                 aria-labelledby={`${baseId}-g1`}
-                className="flex gap-2 overflow-x-auto p-1.5 min-[1200px]:flex-col min-[1200px]:gap-1 min-[1200px]:overflow-visible min-[1200px]:pb-0"
+                className="no-scrollbar flex gap-2 overflow-x-auto p-1.5 min-[1200px]:flex-col min-[1200px]:gap-1 min-[1200px]:overflow-visible min-[1200px]:pb-0"
               >
                 {community.map((s) => item({ kind: 'community', section: s }, c(`sec_${s}`)))}
               </ul>
@@ -176,7 +176,7 @@ export function AdminUstaadConsole() {
                 </p>
                 <ul
                   aria-labelledby={`${baseId}-g2`}
-                  className="flex gap-2 overflow-x-auto p-1.5 min-[1200px]:flex-col min-[1200px]:gap-1 min-[1200px]:overflow-visible min-[1200px]:pb-0"
+                  className="no-scrollbar flex gap-2 overflow-x-auto p-1.5 min-[1200px]:flex-col min-[1200px]:gap-1 min-[1200px]:overflow-visible min-[1200px]:pb-0"
                 >
                   {USTAAD_ADMIN_SECTIONS.map((s) =>
                     item({ kind: 'settings', section: s }, t(adminMessage(`sec_${s}`))),

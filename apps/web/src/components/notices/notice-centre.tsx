@@ -156,7 +156,10 @@ export function NoticeCentre() {
           </div>
         ) : (
           <>
-            <nav aria-label={t('filterLabel')} className="overflow-x-auto border-b border-line px-5 py-3">
+            <nav
+              aria-label={t('filterLabel')}
+              className="no-scrollbar overflow-x-auto border-b border-line px-5 py-3"
+            >
               <ul className="flex w-max gap-2">
                 {NOTICE_FILTERS.map((f) => (
                   <li key={f}>

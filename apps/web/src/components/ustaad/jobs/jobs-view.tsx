@@ -173,7 +173,10 @@ export function JobsList({ role }: { role: JobRole | null }) {
       <ScamLine />
       <RulesLink place="jobs" className="-mt-2" />
 
-      <nav aria-label={t('filterLabel')} className="-mx-4 overflow-x-auto px-4 tab:mx-0 tab:px-0">
+      <nav
+        aria-label={t('filterLabel')}
+        className="no-scrollbar -mx-4 -my-1.5 overflow-x-auto px-4 py-1.5 tab:mx-0 tab:px-0"
+      >
         <ul className="flex w-max gap-2">
           {[null, ...JOB_ROLES].map((r) => (
             <li key={r ?? 'all'}>

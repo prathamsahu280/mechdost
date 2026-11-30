@@ -14,7 +14,7 @@ const kpi = src('components/partner/kpi-tile.tsx');
 
 describe('LaneTabs', () => {
   it('leaves room around the scroller for the 5 px focus ring (3 px outline + 2 px offset)', () => {
-    const nav = /<nav aria-label=\{label\} className="([^"]+)"/.exec(lane)?.[1] ?? '';
+    const nav = /<nav\s+aria-label=\{label\}\s+className="([^"]+)"/.exec(lane)?.[1] ?? '';
     // At least 8 px padding on every side and the same scroll padding, so a scrolled-to lane is not flush.
     expect(nav).toMatch(/\bpx-2\b/);
     expect(nav).toMatch(/\bpy-2\b/);

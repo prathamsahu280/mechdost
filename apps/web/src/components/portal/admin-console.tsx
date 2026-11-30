@@ -409,7 +409,7 @@ function AdminNav({ current, sections }: { current: AdminSection; sections: read
       ref={bar}
       aria-label={t('navLabel')}
       data-scroll="sidebar"
-      className="-mx-[5%] overflow-x-auto px-[5%] nav:sticky nav:top-24 nav:mx-0 nav:max-h-[calc(100dvh-7rem)] nav:overflow-x-hidden nav:overflow-y-auto nav:rounded-card nav:border nav:border-line-card nav:bg-surface nav:p-2 nav:shadow-card"
+      className="no-scrollbar -mx-[5%] overflow-x-auto px-[5%] nav:sticky nav:top-24 nav:mx-0 nav:max-h-[calc(100dvh-7rem)] nav:overflow-x-hidden nav:overflow-y-auto nav:rounded-card nav:border nav:border-line-card nav:bg-surface nav:p-2 nav:shadow-card"
     >
       <ul className="flex gap-2 nav:flex-col nav:gap-3">
         {groups.map((g) => (

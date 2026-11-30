@@ -343,7 +343,7 @@ function SectionNav({ current }: { current: AccountSection }) {
       ref={bar}
       aria-label={t('navLabel')}
       data-scroll="sidebar"
-      className="-mx-[5%] min-w-0 overflow-x-auto px-[5%] nav:sticky nav:top-24 nav:mx-0 nav:max-h-[calc(100dvh-7rem)] nav:overflow-x-hidden nav:overflow-y-auto nav:p-1"
+      className="no-scrollbar -mx-[5%] min-w-0 overflow-x-auto px-[5%] nav:sticky nav:top-24 nav:mx-0 nav:max-h-[calc(100dvh-7rem)] nav:overflow-x-hidden nav:overflow-y-auto nav:p-1"
     >
       <ul className="flex gap-2 nav:flex-col nav:gap-1">
         {ACCOUNT_SECTIONS.map((s) => {

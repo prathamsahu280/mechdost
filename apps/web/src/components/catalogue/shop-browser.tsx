@@ -524,7 +524,10 @@ export function ShopBrowser({
         </button>
       </form>
 
-      <nav aria-label={c('categoryLabel')} className="-mx-[5%] mt-5 overflow-x-auto px-[5%] pb-2">
+      <nav
+        aria-label={c('categoryLabel')}
+        className="no-scrollbar -mx-[5%] mt-5 overflow-x-auto px-[5%] pb-2"
+      >
         <ul className="flex gap-2">
           {[undefined, ...CATEGORY_KEYS].map((k) => {
             const active = state.category === k;

@@ -329,7 +329,7 @@ export function AdminUstaadApi({
             </select>
           </div>
           <nav aria-label={t('nav_label')} className="hidden tab:block">
-            <ul className="flex gap-2 overflow-x-auto pb-1 min-[1200px]:flex-col min-[1200px]:gap-1 min-[1200px]:overflow-visible min-[1200px]:pb-0">
+            <ul className="no-scrollbar flex gap-2 overflow-x-auto pb-1 min-[1200px]:flex-col min-[1200px]:gap-1 min-[1200px]:overflow-visible min-[1200px]:pb-0">
               {USTAAD_ADMIN_SECTIONS.map((s) => (
                 <li key={s} className="shrink-0">
                   <button

@@ -156,7 +156,11 @@ export function SavedScreen() {
     <div className="grid gap-4">
       <SampleNote show={sample} />
 
-      <div role="group" aria-label={t('kindsLabel')} className="-mx-4 overflow-x-auto px-4 tab:mx-0 tab:px-0">
+      <div
+        role="group"
+        aria-label={t('kindsLabel')}
+        className="no-scrollbar -mx-4 -my-1.5 overflow-x-auto px-4 py-1.5 tab:mx-0 tab:px-0"
+      >
         <ul className="flex w-max gap-2">
           <li>
             <button
@@ -192,7 +196,7 @@ export function SavedScreen() {
       <div
         role="group"
         aria-label={t('collectionsLabel')}
-        className="-mx-4 overflow-x-auto px-4 tab:mx-0 tab:px-0"
+        className="no-scrollbar -mx-4 -my-1.5 overflow-x-auto px-4 py-1.5 tab:mx-0 tab:px-0"
       >
         <ul className="flex w-max items-center gap-2">
           {list.map((c) => (

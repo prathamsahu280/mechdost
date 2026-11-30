@@ -67,7 +67,10 @@ export function AskList({ filter }: { filter: QuestionFilter }) {
         </Link>
       </header>
 
-      <nav aria-label={t('filtersLabel')} className="-mx-4 overflow-x-auto px-4 tab:mx-0 tab:px-0">
+      <nav
+        aria-label={t('filtersLabel')}
+        className="no-scrollbar -mx-4 -my-1.5 overflow-x-auto px-4 py-1.5 tab:mx-0 tab:px-0"
+      >
         <ul className="flex w-max gap-2">
           {QUESTION_FILTERS.map((f) => (
             <li key={f}>

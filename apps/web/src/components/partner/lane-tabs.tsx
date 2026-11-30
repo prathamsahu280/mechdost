@@ -47,7 +47,10 @@ export function LaneTabs({
   }
   // 8 px of room on every side: the 3 px focus outline + 2 px offset is 5 px and an `overflow` box clips it (2.4.7/2.4.11).
   return (
-    <nav aria-label={label} className="lane-seg -mx-2 -my-2 scroll-px-2 overflow-x-auto px-2 py-2">
+    <nav
+      aria-label={label}
+      className="no-scrollbar lane-seg -mx-2 -my-2 scroll-px-2 overflow-x-auto px-2 py-2"
+    >
       <ul className="flex w-max gap-2" onKeyDown={onKey}>
         {lanes.map((lane) => {
           const on = lane.id === current;

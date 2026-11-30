@@ -281,7 +281,7 @@ export function SettingsWorkbench(props: WorkbenchProps) {
           </div>
 
           <nav aria-label={t('nav_label')} className="hidden tab:block">
-            <ul className="flex gap-2 overflow-x-auto pb-1 min-[1200px]:flex-col min-[1200px]:gap-1 min-[1200px]:overflow-visible min-[1200px]:pb-0">
+            <ul className="no-scrollbar flex gap-2 overflow-x-auto pb-1 min-[1200px]:flex-col min-[1200px]:gap-1 min-[1200px]:overflow-visible min-[1200px]:pb-0">
               {visible.map((c) => (
                 <li key={c.id} className="shrink-0">
                   <button

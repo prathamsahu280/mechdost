@@ -134,7 +134,7 @@ export function WorkshopCalendarApi() {
       {/* `relative`: the per-day sr-only counts are absolutely positioned; without a positioned scroller they escaped it and
           widened the page by up to 113 px (audit 2026-11-30, same cause as the garage spend bars). */}
       <nav aria-label={t('cal_days_label')} className="min-w-0">
-        <ul className="relative -mx-2 flex snap-x gap-2 overflow-x-auto px-2 py-2">
+        <ul className="no-scrollbar relative -mx-2 flex snap-x gap-2 overflow-x-auto px-2 py-2">
           {days.map((d, i) => {
             const n = counts[d] ?? 0;
             const current = d === day;

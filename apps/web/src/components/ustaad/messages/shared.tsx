@@ -304,7 +304,10 @@ export function TabLinks<K extends string>({
   track: string;
 }) {
   return (
-    <nav aria-label={label} className="-mx-4 -my-1.5 overflow-x-auto px-4 py-1.5 tab:mx-0 tab:px-0">
+    <nav
+      aria-label={label}
+      className="no-scrollbar -mx-4 -my-1.5 overflow-x-auto px-4 py-1.5 tab:mx-0 tab:px-0"
+    >
       <ul className="flex w-max gap-2">
         {tabs.map((k) => {
           const dot = dotFor?.(k) ?? null;

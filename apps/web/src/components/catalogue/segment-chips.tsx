@@ -40,7 +40,7 @@ export function SegmentChips({
       <p id="shop-segments-label" className="text-xs font-bold text-muted">
         {t('groupLabel')}
       </p>
-      <ul className="-mx-[5%] mt-1.5 flex gap-2 overflow-x-auto px-[5%] pb-2">
+      <ul className="no-scrollbar -mx-[5%] mt-1.5 flex gap-2 overflow-x-auto px-[5%] pb-2">
         <li>
           <button
             type="button"
