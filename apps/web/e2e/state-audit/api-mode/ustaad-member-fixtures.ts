@@ -201,7 +201,7 @@ export function ustaadLearnMocks(): Mock[] {
 
 type Job = Out<typeof JobsResponse>['items'][number];
 
-function jobs(c: AuditCase): Job[] {
+export function jobs(c: AuditCase): Job[] {
   if (c.state.list === 'empty') return [];
   const saved = c.state.saved === 'on';
   const employer = (name: string, nameHi: string): Job['employer'] => {

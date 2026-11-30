@@ -89,7 +89,7 @@ export function HelloLine() {
   return <p className="mt-1 text-[15px] font-bold text-muted">{t('helloWaiting', { count })}</p>;
 }
 
-/** The small real count under the Ask and Jobs tiles. */
+/** The small real count on the Ask and Jobs tile icons. */
 export function ShortcutCount({ kind }: { kind: 'ask' | 'jobs' }) {
   const t = useTranslations('ustaad.home');
   const d = useHomeData();
@@ -97,19 +97,14 @@ export function ShortcutCount({ kind }: { kind: 'ask' | 'jobs' }) {
     kind === 'ask'
       ? countBadge(waitingCount(d).count, waitingCount(d).more)
       : countBadge(d.jobs?.items.length ?? 0, d.jobs?.more ?? false);
-  // A fixed-height line so the tile never jumps when the number arrives (CLS). The tile is ~58 px wide at 320 px, so
-  // only the number shows ("3"); the phrase ("3 waiting") is the screen-reader text (local audit 2026-11-30: the
-  // Hindi phrase stuck out of the tile by 3 px).
+  // A badge on the tile icon (absolutely placed in the icon, which is `relative`): the tile never changes size when
+  // the number arrives (no CLS, the row stays one line; founder bug 2026-11-30). Only the number shows ("3"); the
+  // phrase ("3 waiting") is the screen-reader text, inside the same positioned box.
+  if (badge === null) return null;
   return (
-    <span className="u-sc-count block h-4 max-w-full truncate leading-4">
-      {badge === null ? null : (
-        <>
-          <span aria-hidden="true">{badge}</span>
-          <span className="sr-only">
-            {t(kind === 'ask' ? 'countWaiting' : 'countOpen', { count: badge })}
-          </span>
-        </>
-      )}
+    <span className="u-sc-count">
+      <span aria-hidden="true">{badge}</span>
+      <span className="sr-only">{t(kind === 'ask' ? 'countWaiting' : 'countOpen', { count: badge })}</span>
     </span>
   );
 }

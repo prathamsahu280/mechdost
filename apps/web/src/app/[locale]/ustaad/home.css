@@ -68,12 +68,26 @@
   color: var(--color-brass-text);
 }
 
-/* Count under a shortcut tile ("3 waiting"): real counts only, hidden at 0. */
+/* Count badge on a shortcut tile icon ("3"): real counts only, none at 0. Placed on the icon corner so the tile keeps
+   its size (founder bug 2026-11-30). Light: surface text on the dark accent (5.1:1); dark: navy on the light accent. */
 .u-sc-count {
-  font-size: 12px;
+  position: absolute;
+  top: -6px;
+  right: -8px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11.5px;
+  line-height: 1;
   font-weight: 800;
-  color: var(--color-accent-soft-text);
   font-variant-numeric: tabular-nums;
+  background: var(--color-accent-soft-text);
+  color: var(--color-surface);
+  box-shadow: 0 0 0 2px var(--color-surface);
 }
 
 /* The settle-in of the first feed page and fresh posts (one short rise, no stagger beyond three). */

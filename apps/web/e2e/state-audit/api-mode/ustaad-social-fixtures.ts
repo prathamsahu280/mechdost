@@ -31,6 +31,7 @@ import {
   get,
   group,
   iso,
+  jobs as memberJobs,
   LONG_EN,
   LONG_HI,
   long,
@@ -361,8 +362,16 @@ export function ustaadFeedMocks(): Mock[] {
       return c.state.feed === 'loading' ? { body, delayMs: 15_000 } : { body };
     }),
     get(/^\/ustaad\/questions$/, QuestionListResponse, (c) => ({ body: waitingQuestions(c) })),
-    get(/^\/ustaad\/jobs$/, JobsResponse, () => ({
-      body: { items: [], next: null } satisfies Out<typeof JobsResponse>,
+    // Home tile counts (founder bug 2026-11-30: a count on the Jobs tile broke the one-line row): with a waiting
+    // question both the Ask and the Jobs tiles show a count, so the alignment checks cover tiles with and without one.
+    get(/^\/ustaad\/jobs$/, JobsResponse, (c) => ({
+      body: {
+        items:
+          c.state.waiting === 'one'
+            ? memberJobs({ ...c, state: { ...c.state, list: 'items' } }).slice(0, 1)
+            : [],
+        next: null,
+      } satisfies Out<typeof JobsResponse>,
     })),
     get(/^\/ustaad\/feed\/fresh$/, FeedFreshDto, () => ({
       body: { count: 0 } satisfies Out<typeof FeedFreshDto>,

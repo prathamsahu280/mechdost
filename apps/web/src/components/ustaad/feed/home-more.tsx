@@ -17,7 +17,7 @@ export interface MoreLink {
 
 /** One class constant for the tiles (the visual-language pass restyles them here). */
 export const HOME_TILE =
-  'press flex min-h-[84px] flex-col items-center justify-center gap-2 rounded-tile border border-line-card bg-surface px-2 py-3 text-center text-[13.5px] leading-tight font-bold text-ink shadow-card hover:border-accent focus-visible:outline-3 focus-visible:outline-focus';
+  'press flex h-full min-h-[84px] min-w-0 flex-col items-center justify-center gap-2 rounded-tile border border-line-card bg-surface px-2 py-3 text-center text-[13.5px] leading-tight font-bold text-ink shadow-card hover:border-accent focus-visible:outline-3 focus-visible:outline-focus';
 export const HOME_TILE_ICON =
   'flex size-10 items-center justify-center rounded-full bg-accent-soft text-accent-soft-text';
 

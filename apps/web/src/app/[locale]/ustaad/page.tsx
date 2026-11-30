@@ -142,13 +142,15 @@ export default async function UstaadHome({ params, searchParams }: Props) {
               </h2>
               <ul className="grid grid-cols-5 gap-2 tab:gap-3">
                 {SHORTCUTS.slice(0, VISIBLE).map((s) => (
-                  <li key={s.key}>
+                  <li key={s.key} className="min-w-0">
                     <Link href={href(s.path)} data-track={`ustaad_shortcut_${s.key}`} className={HOME_TILE}>
-                      <span className={HOME_TILE_ICON}>
+                      {/* The count sits on the icon as a badge, so every tile keeps one size and the row stays one line
+                          (founder bug 2026-11-30: a "1" under Jobs made that tile taller and broke the row). */}
+                      <span className={`relative ${HOME_TILE_ICON}`}>
                         <UstaadIcon name={s.icon} />
+                        {s.key === 'ask' || s.key === 'jobs' ? <ShortcutCount kind={s.key} /> : null}
                       </span>
                       {t(`sc_${s.key}`)}
-                      {s.key === 'ask' || s.key === 'jobs' ? <ShortcutCount kind={s.key} /> : null}
                     </Link>
                   </li>
                 ))}
