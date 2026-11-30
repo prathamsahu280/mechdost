@@ -31,3 +31,19 @@ describe('network lists keep their last answer for this tab', () => {
     expect(row).not.toContain("loaded.state !== 'loading' ? (");
   });
 });
+
+// Security review 2026-11-30: the remembered answers belong to the signed-in member; the next person on the tab must
+// not see them.
+describe('network list memory is cleared with the account', () => {
+  it('forgetSocial clears every remembered answer', () => {
+    rememberSocial('en', 'stories', [{ id: 'r1' }]);
+    forgetSocial();
+    expect(initialSocial('en', 'stories')).toEqual({ state: 'loading' });
+  });
+
+  it('sign-out and session end (forgetAccountOnDevice) call forgetSocial', () => {
+    const signOut = read('../src/lib/auth/sign-out.ts');
+    const body = signOut.slice(signOut.indexOf('export function forgetAccountOnDevice'));
+    expect(body).toMatch(/import\('\.\.\/ustaad\/social-cache'\)\.then\(\(m\) => \{\s*m\.forgetSocial\(\);/);
+  });
+});

@@ -93,6 +93,11 @@ export function forgetAccountOnDevice(): void {
       m.resetWishlist();
     });
   }
+  // The Mechanic Network keeps the last stories/feed answers in tab memory: they are this member's, so the next person
+  // on this tab must not see them (security review 2026-11-30, social-cache.ts). Dynamic import keeps the button light.
+  void import('../ustaad/social-cache').then((m) => {
+    m.forgetSocial();
+  });
 }
 
 /**
