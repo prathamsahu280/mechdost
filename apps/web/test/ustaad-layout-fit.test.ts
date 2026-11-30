@@ -64,15 +64,13 @@ describe('Mechanic Network layouts stay inside their box (audit 2026-11-29)', ()
 });
 
 describe('the comment form fits a 320 px post page (local audit 2026-11-29: 46 px past the section)', () => {
-  it('the form grid and the composer row both have a 0-minimum text column (redesign 2026-11-30)', () => {
+  it('the three mode pills wrap and the form grid has a 0-minimum column', () => {
     const sheet = readFileSync(
       join(__dirname, '..', 'src', 'components/ustaad/feed/comments-sheet.tsx'),
       'utf8',
     );
-    expect(sheet).toContain('grid grid-cols-1 gap-2');
-    expect(sheet).toContain('className="u-composer-row"');
-    const css = readFileSync(join(__dirname, '..', 'src', 'app/[locale]/ustaad/ustaad.css'), 'utf8');
-    expect(css).toMatch(/\.u-composer-row \{[^}]*grid-template-columns: minmax\(0, 1fr\) auto auto;/);
+    expect(sheet).toContain('aria-label={t(\'writeComment\')} className="flex flex-wrap gap-2"');
+    expect(sheet).toContain('grid grid-cols-1 gap-3 border-t border-line pt-4');
   });
 });
 
