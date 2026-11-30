@@ -217,14 +217,18 @@ export function PdfViewer({
       }}
       className="u-viewer m-0 h-dvh max-h-none w-screen max-w-none overflow-hidden bg-[#0b1626] p-0 text-white backdrop:bg-black/80 min-[1024px]:m-auto min-[1024px]:h-[92dvh] min-[1024px]:w-[min(960px,92vw)] min-[1024px]:rounded-2xl min-[1024px]:shadow-2xl"
     >
-      <div className="grid h-full grid-rows-[auto_1fr_auto]">
-        <div className="flex items-center gap-3 border-b border-white/10 px-3 pt-[max(env(safe-area-inset-top),10px)] pb-2">
+      <div className="grid h-full grid-cols-1 grid-rows-[auto_minmax(0,1fr)_auto]">
+        <div className="flex min-w-0 items-center gap-3 border-b border-white/10 px-3 pt-[max(env(safe-area-inset-top),10px)] pb-2">
+          {/* The page announcement lives in the header row: a fourth grid child took the pages' row (audit 2026-11-30). */}
+          <span role="status" className="sr-only">
+            {said}
+          </span>
           <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent-soft-text">
             <UstaadIcon name="doc" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="truncate font-heading text-[15px] font-extrabold">{t('pdfViewer')}</p>
-            <p className="truncate text-xs text-white/70">
+            <p className="truncate font-heading text-[15px] leading-6 font-extrabold">{t('pdfViewer')}</p>
+            <p className="truncate text-xs leading-5 text-white/70">
               {sizeLabel}
               {total > 0 ? ` · ${t('pdfPages', { count: total })}` : ''}
             </p>
@@ -233,9 +237,6 @@ export function PdfViewer({
             <UstaadIcon name="close" />
           </button>
         </div>
-        <span role="status" className="sr-only">
-          {said}
-        </span>
         <div
           ref={scroller}
           tabIndex={0}
@@ -296,7 +297,7 @@ export function PdfViewer({
             </ol>
           )}
         </div>
-        <div className="flex items-center justify-between gap-2 border-t border-white/10 px-3 pt-2 pb-[max(env(safe-area-inset-bottom),12px)]">
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-white/10 px-3 pt-2 pb-[max(env(safe-area-inset-bottom),12px)]">
           <div className="flex items-center gap-2">
             <button
               type="button"
