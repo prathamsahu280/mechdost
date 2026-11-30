@@ -181,7 +181,13 @@ export async function refreshUstaadQualifiedFollowers(
 
 // ── Badges (§ 9.3) ────────────────────────────────────────────────────────────────────────────────────────────
 
-async function badgeFacts(tx: Tx, memberId: string, founding: boolean, now: Date): Promise<BadgeFacts> {
+/** The facts the badge rules count (shared by the award job and the medal case progress). */
+export async function badgeFacts(
+  tx: Tx,
+  memberId: string,
+  founding: boolean,
+  now: Date,
+): Promise<BadgeFacts> {
   const weekAgo = new Date(now.getTime() - 7 * DAY_MS).toISOString();
   const [posts] = await tx
     .select({ n: sql<number>`count(*)::int` })

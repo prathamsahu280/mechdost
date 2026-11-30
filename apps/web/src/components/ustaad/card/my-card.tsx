@@ -2,16 +2,32 @@
 
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import type { MyCard } from '@mechdost/shared/ustaad/dto/verification';
 import { UstaadIcon } from '@/components/ustaad/shell/icons';
 import { track } from '@/lib/analytics';
 import { localePath } from '@/lib/locale-path';
 import { whatsappShareHref } from '@/lib/ustaad/card';
+import type { Celebration } from '@mechdost/shared/ustaad/medals';
+import { markCelebrated, momentsFor, readCelebrated } from '@/lib/ustaad/celebrations';
 import { LevelSheet } from './level-sheet';
+import { EmblemLadder, MedalCase } from './medals';
+
+// The full-screen moment is loaded only when one is due (confetti and rays stay out of the Me bundle).
+const CelebrationMoment = lazy(() =>
+  import('@/components/ustaad/moments/celebration').then((m) => ({ default: m.CelebrationMoment })),
+);
+
+function storageOrNull(): Storage | null {
+  try {
+    return typeof window === 'undefined' ? null : window.localStorage;
+  } catch {
+    return null;
+  }
+}
 import { HelpedNote, MeShortcuts, NextLevelProgress } from './next-level';
-import { btnBase, btnFillPrimary, btnOnNavy, btnOutline, panel, sectionH } from './styles';
+import { btnBase, btnFillPrimary, btnOnNavy, btnOutline, panel } from './styles';
 
 /**
  * The ID card (pehchaan): the one bold thing on the screen (design § 3.8). Navy like a workshop pass; the level chip
@@ -150,30 +166,6 @@ function StatRow({ card }: { card: MyCard }) {
   );
 }
 
-/** Badge shelf: held badges in colour, not-yet badges outlined with their rule (never greyed to invisibility). */
-function BadgeShelf({ card }: { card: MyCard }) {
-  const t = useTranslations('ustaad.card');
-  return (
-    <section aria-labelledby="ustaad-badges" className="grid gap-3">
-      <h2 id="ustaad-badges" className={sectionH}>
-        {t('badgesTitle')}
-      </h2>
-      <ul className="grid grid-cols-2 gap-3 min-[520px]:grid-cols-3">
-        {card.badges.map((b) => (
-          <li
-            key={b.code}
-            className={`rounded-card border p-3 ${b.held ? 'border-accent bg-accent-soft' : 'border-dashed border-input-border bg-surface'}`}
-          >
-            <p className="font-bold text-ink">{b.name}</p>
-            <p className="text-sm text-muted">{b.rule}</p>
-            <p className="mt-1 text-xs font-bold text-ink">{b.held ? t('badgeHeld') : t('badgeLocked')}</p>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
 /**
  * Me (spec 23 § 5 `/ustaad/me`; UI upgrade U4, design § 3.8): the ID card first, verification progress, the next
  * level in plain numbers (E7) with the level and Izzat sheet, the weekly "you helped N mechanics" note (Q-UI-2), one
@@ -186,6 +178,7 @@ export function MyCardScreen() {
   const [card, setCard] = useState<MyCard | null>(null);
   const [failed, setFailed] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [moments, setMoments] = useState<Celebration[]>([]);
   const opener = useRef<HTMLElement | null>(null);
   const top = useRef<HTMLDivElement>(null);
   const retried = useRef(false);
@@ -194,8 +187,11 @@ export function MyCardScreen() {
     setFailed(false);
     const api = await import('@/lib/ustaad/identity-api');
     const res = await api.fetchMyCard(locale);
-    if (res.ok) setCard(res.data);
-    else setFailed(true);
+    if (res.ok) {
+      setCard(res.data);
+      // Real awards and level changes only, each played once on this device.
+      setMoments(momentsFor(res.data, readCelebrated(storageOrNull())));
+    } else setFailed(true);
   }, [locale]);
 
   // After Retry the button goes away: put focus on the screen's top so keyboard users keep their place.
@@ -245,47 +241,75 @@ export function MyCardScreen() {
     <div
       ref={top}
       tabIndex={-1}
-      className="grid gap-6 outline-none focus-visible:ring-2 focus-visible:ring-accent-button"
+      // Phone: one column. From 1024 px two columns (founder 2026-11-30: built for mobile AND desktop): who I am and
+      // where I stand on the left, what I have earned on the right.
+      className="grid gap-6 outline-none focus-visible:ring-2 focus-visible:ring-accent-button min-[1024px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] min-[1024px]:items-start"
     >
-      <IdCard
-        card={card}
-        onLevel={(el) => {
-          openSheet(el, true);
-        }}
-      />
-      <Link
-        href={localePath('/partners/status', locale)}
-        className={`${btnBase} ${verified ? btnOutline : btnFillPrimary}`}
-      >
-        {verified ? t('seeProgress') : t('getVerified')}
-      </Link>
-      <HelpedNote n={card.helpedThisWeek} />
-      <NextLevelProgress
-        card={card}
-        onExplain={() => {
-          if (document.activeElement instanceof HTMLElement) openSheet(document.activeElement, true);
-        }}
-      />
-      <StatRow card={card} />
-      <BadgeShelf card={card} />
-      <MeShortcuts />
-      <section className={`${panel} grid gap-2`}>
-        <p className="text-base text-ink">{t('helpBody')}</p>
-        <button
-          type="button"
-          onClick={() => {
-            track('ustaad_help_replayed', {});
-            void import('@/lib/ustaad/identity-api')
-              .then((api) => api.resetOnboarding(locale))
-              .finally(() => {
-                router.push(localePath('/ustaad/welcome', locale));
-              });
+      <div className="grid min-w-0 gap-6">
+        <IdCard
+          card={card}
+          onLevel={(el) => {
+            openSheet(el, true);
           }}
-          className={`${btnBase} ${btnOutline}`}
+        />
+        <Link
+          href={localePath('/partners/status', locale)}
+          className={`${btnBase} ${verified ? btnOutline : btnFillPrimary}`}
         >
-          {t('help')}
-        </button>
-      </section>
+          {verified ? t('seeProgress') : t('getVerified')}
+        </Link>
+        <HelpedNote n={card.helpedThisWeek} />
+        <NextLevelProgress
+          card={card}
+          onExplain={() => {
+            if (document.activeElement instanceof HTMLElement) openSheet(document.activeElement, true);
+          }}
+        />
+        <EmblemLadder card={card} />
+      </div>
+      <div className="grid min-w-0 gap-6">
+        <StatRow card={card} />
+        <MedalCase card={card} />
+        <MeShortcuts />
+        <section className={`${panel} grid gap-2`}>
+          <p className="text-base text-ink">{t('helpBody')}</p>
+          <button
+            type="button"
+            onClick={() => {
+              track('ustaad_help_replayed', {});
+              void import('@/lib/ustaad/identity-api')
+                .then((api) => api.resetOnboarding(locale))
+                .finally(() => {
+                  router.push(localePath('/ustaad/welcome', locale));
+                });
+            }}
+            className={`${btnBase} ${btnOutline}`}
+          >
+            {t('help')}
+          </button>
+        </section>
+      </div>
+      {moments[0] ? (
+        <Suspense fallback={null}>
+          <CelebrationMoment
+            moment={moments[0]}
+            badge={
+              moments[0].kind === 'badge'
+                ? (card.badges.find((b) => moments[0]?.kind === 'badge' && b.code === moments[0].code) ??
+                  null)
+                : null
+            }
+            levelName={moments[0].kind === 'level' ? t(`level_${moments[0].level}`) : ''}
+            hasMore={moments.length > 1}
+            onDone={() => {
+              const shown = moments[0];
+              if (shown) markCelebrated(storageOrNull(), shown);
+              setMoments((m) => m.slice(1));
+              top.current?.focus();
+            }}
+          />
+        </Suspense>
+      ) : null}
       <LevelSheet
         card={card}
         open={sheetOpen}

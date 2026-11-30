@@ -384,4 +384,18 @@ export const USTAAD_CLIENT_EVENT_SCHEMAS = {
   ustaad_learn_continue_tapped: z.object({}).strict(),
   /** U4 (§ 3.6): the one-line scam warning on Jobs expanded. */
   ustaad_job_scam_line_opened: z.object({}).strict(),
+  /** Redesign 2026-11-30: a held medal tapped on Me (plays the shine). */
+  ustaad_medal_tapped: z.object({ badge: z.string().min(1).max(60) }).strict(),
+  /** Redesign 2026-11-30: a full-screen moment shown (a real award or level change, once per device). */
+  ustaad_moment_shown: z.discriminatedUnion('kind', [
+    z.object({ kind: z.literal('badge'), badge: z.string().min(1).max(60) }).strict(),
+    z
+      .object({
+        kind: z.literal('level'),
+        level: z.enum(['apprentice', 'ustaad_pending', 'naya', 'pakka', 'bada', 'master']),
+      })
+      .strict(),
+  ]),
+  /** Redesign 2026-11-30: "Share on WhatsApp" from a moment. */
+  ustaad_moment_shared: z.object({ kind: z.enum(['badge', 'level']) }).strict(),
 } as const;

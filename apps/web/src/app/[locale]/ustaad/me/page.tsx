@@ -17,7 +17,7 @@ export default async function UstaadMePage({ params }: Props) {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'ustaad.card' });
   return (
-    <div className="mx-auto grid max-w-2xl gap-4">
+    <div className="mx-auto grid max-w-2xl gap-4 min-[1024px]:max-w-5xl">
       <h1 className="font-heading text-[clamp(24px,5vw,32px)] font-extrabold tracking-[-0.02em] text-ink">
         {t('title')}
       </h1>

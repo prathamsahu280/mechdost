@@ -419,6 +419,8 @@ const LEVELS = {
   pakka: { current: 'pakka', level: 'pakka', state: 'verified', track: 'ustaad' },
   master: { current: 'master', level: 'master', state: 'verified', track: 'ustaad' },
   'no-badges': { current: 'naya', level: 'naya', state: 'verified', track: 'ustaad' },
+  // A level up yesterday and a medal earned today: the full-screen moment opens over Me (redesign 2026-11-30).
+  moment: { current: 'pakka', level: 'pakka', state: 'verified', track: 'ustaad' },
 } as const;
 
 const levelOf = (c: AuditCase) => {
@@ -433,7 +435,9 @@ function card(c: AuditCase): Out<typeof MyCardDto> {
   // The API answers badges in the member's language (`?lang=`): the Hindi case gets Hindi (Hindi gate, audit
   // 2026-11-29 flagged "Helper", "Storyteller", "Guru" and the English rule on /hi).
   const hi = c.locale === 'hi';
-  const badge = (code: string, en: string, hiName: string, held: boolean) => ({
+  const moment = c.state.card === 'moment';
+  // Held medals carry an old award date so no celebration moment covers the audited page; kinds cover all 3 metals.
+  const badge = (code: string, en: string, hiName: string, held: boolean, kind = 'fun') => ({
     code,
     name: hi ? nameHi(c, hiName) : name(c, en),
     rule: hi
@@ -441,6 +445,13 @@ function card(c: AuditCase): Out<typeof MyCardDto> {
       : 'Answer five questions that other mechanics mark helpful',
     icon: 'star',
     held,
+    kind,
+    progress: held ? null : { have: 3, need: 5 },
+    awardedAt: held
+      ? moment
+        ? new Date(Date.now() - 3_600_000).toISOString()
+        : '2026-10-01T10:00:00.000Z'
+      : null,
   });
   const none = c.state.card === 'no-badges';
   return {
@@ -463,9 +474,10 @@ function card(c: AuditCase): Out<typeof MyCardDto> {
     helpedThisWeek: c.state.card === 'master' || c.state.card === 'pakka' ? 7 : 0,
     badges: [
       badge('helper', 'Helper', 'मददगार', !none),
-      badge('storyteller', 'Storyteller', 'किस्सागो', !none && top),
-      badge('guru', 'Guru', 'गुरु', false),
+      badge('storyteller', 'Storyteller', 'किस्सागो', !none && top, 'speciality'),
+      badge('guru', 'Guru', 'गुरु', false, 'level'),
     ],
+    levelSince: moment ? new Date(Date.now() - 86_400_000).toISOString() : '2026-10-01T10:00:00.000Z',
     ladder: [
       { level: 'naya', name: 'Naya Ustaad', perk: 'Verified tick', groups: [need(1)], staffReview: false },
       {

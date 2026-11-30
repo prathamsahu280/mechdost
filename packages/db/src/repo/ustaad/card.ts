@@ -8,6 +8,7 @@ import type { UstaadMemberStatus } from '@mechdost/shared/ustaad/codes';
 import type { MyCard } from '@mechdost/shared/ustaad/dto/verification';
 import { shownIzzat } from '@mechdost/shared/ustaad/izzat';
 import { DEFAULT_LEVEL_RULES, qualifiedFollowers } from '@mechdost/shared/ustaad/levels';
+import { badgeProgress } from '@mechdost/shared/ustaad/medals';
 import {
   users,
   ustaadBadgeAwards,
@@ -23,6 +24,7 @@ import {
 const HELPED_WINDOW_MS = 7 * 86_400_000;
 import { NotFoundError } from '../errors';
 import type { Tx } from '../orders';
+import { badgeFacts } from './maintenance';
 import { ustaadMemberOfUser } from './members';
 import { readUstaadSettingValues } from './settings';
 
@@ -43,7 +45,11 @@ export async function ustaadMyCard(tx: Tx, userId: string, lang: 'hi' | 'en'): P
     .where(eq(ustaadMemberCounters.memberId, member.id))
     .limit(1);
   const [row] = await tx
-    .select({ workshopId: ustaadMembers.workshopId })
+    .select({
+      workshopId: ustaadMembers.workshopId,
+      levelSince: ustaadMembers.levelSince,
+      founding: ustaadMembers.founding,
+    })
     .from(ustaadMembers)
     .where(eq(ustaadMembers.id, member.id))
     .limit(1);
@@ -88,7 +94,10 @@ export async function ustaadMyCard(tx: Tx, userId: string, lang: 'hi' | 'en'): P
       ruleEn: ustaadBadges.ruleEn,
       ruleHi: ustaadBadges.ruleHi,
       icon: ustaadBadges.icon,
+      kind: ustaadBadges.kind,
+      rule: ustaadBadges.rule,
       held: ustaadBadgeAwards.id,
+      awardedAt: ustaadBadgeAwards.awardedAt,
     })
     .from(ustaadBadges)
     .leftJoin(
@@ -101,6 +110,10 @@ export async function ustaadMyCard(tx: Tx, userId: string, lang: 'hi' | 'en'): P
     )
     .where(eq(ustaadBadges.active, true))
     .orderBy(asc(ustaadBadges.code));
+  // The counts behind "6 / 10" on a not-yet medal; skipped when every active badge is already held.
+  const facts = badges.some((b) => b.held === null)
+    ? await badgeFacts(tx, member.id, row?.founding ?? false, new Date())
+    : null;
   const rules = await tx
     .select()
     .from(ustaadLevelRules)
@@ -156,7 +169,12 @@ export async function ustaadMyCard(tx: Tx, userId: string, lang: 'hi' | 'en'): P
       rule: hi ? b.ruleHi : b.ruleEn,
       icon: b.icon,
       held: b.held !== null,
+      kind: b.kind,
+      // Progress only for a badge not held yet, from the award job's own counts (never an invented number).
+      progress: b.held === null && facts ? badgeProgress(b.rule, facts) : null,
+      awardedAt: b.held !== null && b.awardedAt ? b.awardedAt.toISOString() : null,
     })),
+    levelSince: row?.levelSince ? row.levelSince.toISOString() : null,
     ladder,
     current: member.level,
   };

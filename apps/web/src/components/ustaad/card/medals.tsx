@@ -1,0 +1,208 @@
+'use client';
+
+import { useLocale, useTranslations } from 'next-intl';
+import { useState } from 'react';
+import type { MyCard } from '@mechdost/shared/ustaad/dto/verification';
+import {
+  EMBLEM_LADDER,
+  emblemOf,
+  medalMetal,
+  type EmblemKey,
+  type MedalMetal,
+} from '@mechdost/shared/ustaad/medals';
+import { UstaadIcon, type UstaadIconName } from '@/components/ustaad/shell/icons';
+import { track } from '@/lib/analytics';
+import { sectionH } from './styles';
+
+/** Badge `icon` codes (admin data) → line icons; an unknown code falls back to a medal. */
+const BADGE_ICONS: Record<string, UstaadIconName> = {
+  battery: 'battery',
+  bike: 'bike',
+  hand: 'hand',
+  bolt: 'bolt',
+  camera: 'camera',
+  question: 'question',
+  reply: 'reply',
+  star: 'star',
+};
+export function badgeIcon(code: string): UstaadIconName {
+  return BADGE_ICONS[code] ?? 'medal';
+}
+
+const EMBLEM_ICONS: Record<EmblemKey, UstaadIconName> = {
+  chhotu: 'sprout',
+  naya: 'gauge',
+  pakka: 'wrench',
+  bada: 'shield',
+  master: 'crown',
+};
+
+/**
+ * One medal: ribbon, metal rim and enamel centre (decision 2026-11-30). `metal` null = not yet (dashed outline). Level
+ * badges get the orange enamel, the rest navy.
+ */
+export function MedalDisc({
+  metal,
+  icon,
+  accent = false,
+  shine = false,
+  size = 28,
+}: {
+  metal: MedalMetal | null;
+  icon: UstaadIconName;
+  accent?: boolean;
+  shine?: boolean;
+  size?: number;
+}) {
+  const cls = metal ? `u-m-${metal}${accent ? ' u-en-accent' : ''}` : '';
+  return (
+    <>
+      <span className="u-rib" aria-hidden="true" />
+      <span className={`u-disc ${cls}${shine ? ' u-shine' : ''}`} aria-hidden="true">
+        <UstaadIcon name={icon} size={size} />
+      </span>
+    </>
+  );
+}
+
+/** A level emblem (shield) in its approved metal. */
+export function EmblemShield({ level, size = 18 }: { level: EmblemKey; size?: number }) {
+  const step = EMBLEM_LADDER.find((e) => e.key === level) ?? EMBLEM_LADDER[0];
+  return (
+    <span className={`u-shield u-metal-${step?.metal ?? 'steel'}`} aria-hidden="true">
+      <UstaadIcon name={EMBLEM_ICONS[level]} size={size} />
+    </span>
+  );
+}
+
+/**
+ * The emblem ladder on Me: Chhotu steel → Naya bronze → Pakka silver → Bada gold → Master enamel, the member's step lit
+ * with "You", steps reached in metal, steps ahead as outlines. Each step is named in words (colour never the only cue).
+ */
+export function EmblemLadder({ card }: { card: MyCard }) {
+  const t = useTranslations('ustaad.card');
+  const now = emblemOf(card.current).index;
+  return (
+    <section aria-labelledby="ustaad-emblems" className="grid gap-3">
+      <h2 id="ustaad-emblems" className={sectionH}>
+        {t('emblemsTitle')}
+      </h2>
+      <ol className="u-emblems">
+        {EMBLEM_LADDER.map((e, i) => {
+          const name = t(`emblem_${e.key}`);
+          const state = i < now ? 'done' : i === now ? 'now' : 'next';
+          const label =
+            state === 'now'
+              ? t('emblemLabelNow', { level: name })
+              : state === 'done'
+                ? t('emblemLabelDone', { level: name })
+                : t('emblemLabelNext', { level: name });
+          return (
+            <li key={e.key} className={`u-emb u-emb-${state}`} aria-label={label}>
+              {state === 'next' ? (
+                <span className="u-shield" aria-hidden="true">
+                  <UstaadIcon name={EMBLEM_ICONS[e.key]} size={18} />
+                </span>
+              ) : (
+                <EmblemShield level={e.key} size={state === 'now' ? 22 : 18} />
+              )}
+              <span aria-hidden="true">{name}</span>
+              {state === 'now' ? (
+                <span className="u-emb-you" aria-hidden="true">
+                  {t('emblemYou')}
+                </span>
+              ) : null}
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}
+
+/**
+ * The medal case (founder 2026-11-30: "more flashy … rewarding"): held badges as metal medals (level gold, speciality
+ * silver, fun bronze), not-yet ones as dashed outlines with the rule and, where the rule counts, real progress from the
+ * award job's facts. Tapping a held medal plays the shine.
+ */
+export function MedalCase({ card }: { card: MyCard }) {
+  const t = useTranslations('ustaad.card');
+  const locale = useLocale();
+  const nf = new Intl.NumberFormat(locale === 'hi' ? 'hi-IN' : 'en-IN');
+  const [shining, setShining] = useState<string | null>(null);
+  const held = card.badges.filter((b) => b.held).length;
+  // Held first (the reward), then the closest not-yet ones.
+  const order = [...card.badges].sort((a, b) => {
+    if (a.held !== b.held) return a.held ? -1 : 1;
+    const pa = a.progress ? a.progress.have / a.progress.need : 0;
+    const pb = b.progress ? b.progress.have / b.progress.need : 0;
+    return pb - pa;
+  });
+  if (card.badges.length === 0) return null;
+  return (
+    <section aria-labelledby="ustaad-badges" className="grid gap-3">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 id="ustaad-badges" className={sectionH}>
+          {t('medalsTitle')}
+        </h2>
+        <p className="text-sm text-muted">
+          {t('medalsEarned', { n: nf.format(held), total: nf.format(card.badges.length) })}
+        </p>
+      </div>
+      <ul className="u-medals">
+        {order.map((b) => {
+          const metal = b.held ? medalMetal(b.kind) : null;
+          return (
+            <li key={b.code} className="min-w-0">
+              {/* The visible words are the button's name (WCAG 2.5.3): name, metal or progress, and the rule. */}
+              <button
+                type="button"
+                onClick={() => {
+                  if (!b.held) return;
+                  setShining(null);
+                  // Next frame so a second tap restarts the sweep.
+                  requestAnimationFrame(() => {
+                    setShining(b.code);
+                  });
+                  track('ustaad_medal_tapped', { badge: b.code });
+                }}
+                className={`u-medal press w-full ${b.held ? '' : 'u-medal-locked'}`}
+              >
+                <MedalDisc
+                  metal={metal}
+                  icon={badgeIcon(b.icon)}
+                  accent={b.kind === 'level'}
+                  shine={shining === b.code}
+                />
+                <span className="u-medal-name">
+                  {b.name}
+                  {b.held ? <span className="sr-only">, {t('medalEarned')}</span> : null}
+                </span>
+                {b.held && metal ? (
+                  <span className={`u-tier u-tier-${metal}`}>{t(`metal_${metal}`)}</span>
+                ) : b.progress ? (
+                  <>
+                    <span className="u-prog" aria-hidden="true">
+                      <i
+                        style={{ width: `${String(Math.round((b.progress.have / b.progress.need) * 100))}%` }}
+                      />
+                    </span>
+                    <span className="text-xs font-bold tabular-nums text-ink">
+                      {t('medalProgress', {
+                        have: nf.format(b.progress.have),
+                        need: nf.format(b.progress.need),
+                      })}
+                    </span>
+                  </>
+                ) : (
+                  <span className="text-xs font-bold text-ink">{t('medalNotYet')}</span>
+                )}
+                <span className="u-medal-rule">{b.rule}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}

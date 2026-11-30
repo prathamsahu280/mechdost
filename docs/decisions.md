@@ -3459,3 +3459,38 @@ Network". Spec 23 § 4b, spec 12 click ids.
 ## 2026-11-30 — Global CSS as a cached file, not inlined
 
 `experimental.inlineCss` is off. The flag duplicated the ~150 KB stylesheet in every HTML response (`<style>` + RSC payload, a documented Next.js limitation) and the copy was never cached. Interleaved A/B, 12 runs per page at 390 px / slow 4G / 4× CPU: HTML gzip halves, `/hi` LCP 3,558 → 2,764 ms (10/12 pairs), first paint earlier on `/`, `/hi`, `/shop`, no page measurably worse; repeat visits move 16–75 KB less. Supersedes the 2026-11-01 inlining choice (made when the sheet was ~7 KB gzip). Details: `docs/qa/2026-11-30-signed-out-speed-pass.md`.
+
+## 2026-11-30 — Mechanic Network redesign approved (founder) and the build order
+
+The founder approved the redesign prototype `docs/design/ustaad-2026-11-30/` (artifact shared 2026-11-30) and answered:
+
+1. Tool strip row **Like · Kaam ka · Replies · Save · Share** is right.
+2. **Double tap = Like.** Like (appreciation) and Kaam ka (useful, gives Izzat to the author, spec 23 § 9.1) stay two
+   separate actions; the founder asked whether they are the same — they are not, and the strip keeps both.
+3. The **Izzat chip** stays in the network header on every screen.
+4. Medal earned, best answer and level up are **full-screen moments** like the preview.
+5. Colours approved: held medals bronze / silver / gold; level emblems **Chhotu steel → Naya bronze → Pakka silver →
+   Bada gold → Master orange enamel**.
+6. Build the **"1 new post" chip** and the **"author is reading" live dot**.
+7. Build order: **tool strip + replies sheet → photo viewer → Me/medals → Home → Profile.**
+
+Builder's rulings (2026-11-30, within the approved design):
+
+- **Medal metal by badge kind**: badges have no tiers in the data, so a held badge's metal follows its kind — `level`
+  gold (with orange enamel), `speciality` silver, `fun` bronze (`medalMetal`, `packages/shared/src/ustaad/medals.ts`).
+  The prototype's speciality steps Shuru → Pakka → Mahir as metals are **not built**: no job promotes a speciality step
+  yet (every row is `shuru`), so showing steps would be invented. Revisit when step promotion exists.
+- **Progress on not-yet medals** comes from the award job's own facts (`badgeFacts` → `badgeProgress`); one-step badges
+  (first post, founding) show "Not yet" without a bar. Never an invented number.
+- **Moments play once per device**: a level reached and badges awarded in the last 14 days, from `levelSince` and the
+  award `awardedAt` (`celebrationsDue`); what has played is remembered in `localStorage` (a convenience: losing it at
+  worst replays a recent moment). Chhotu and "waiting for verification" never get a level-up moment.
+- **Order adjusted for a parallel fix:** the founder-video bug fixes (action bar, photo viewer, story row, dock) were in
+  flight in another change, so Me/medals shipped first to avoid building the tool strip and viewer twice.
+- **Tool strip words (2026-11-30):** the approved strip shows icon + count on one line (Share keeps its word); the
+  word of each action is in the button's accessible name ("Like, 12 likes"), so the visible count is part of the name
+  (WCAG 2.5.3). This replaces the 2026-11-27 QA-simulation layout "a word under every action" by the founder's approval
+  of the prototype row.
+- **Double-tap thresholds (2026-11-30):** `DOUBLE_TAP_MS` 250 → **300 ms**, plus **24 px** between the taps and each tap
+  **under 10 px and 400 ms** (`isDoubleTapAt`, `useDoubleTap`). Works on the words and the photos; a mouse uses the
+  browser's double click (desktop), with the Like button the primary way. The photo-open delay follows the window.

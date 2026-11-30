@@ -217,8 +217,22 @@ export const MyCardDto = z.object({
    */
   helpedThisWeek: z.number().int().min(0),
   badges: z.array(
-    z.object({ code: z.string(), name: z.string(), rule: z.string(), icon: z.string(), held: z.boolean() }),
+    z.object({
+      code: z.string(),
+      name: z.string(),
+      rule: z.string(),
+      icon: z.string(),
+      held: z.boolean(),
+      /** Badge kind (`speciality`, `fun`, `level`): picks the medal metal (decision 2026-11-30). */
+      kind: z.string(),
+      /** Counted progress for a not-yet badge, from the award job's own facts; null for one-step badges. */
+      progress: z.object({ have: z.number().int().min(0), need: z.number().int().min(1) }).nullable(),
+      /** When a held badge was awarded (ISO); drives the one-time celebration moment. */
+      awardedAt: z.string().nullable(),
+    }),
   ),
+  /** When the member reached the current level (ISO); a recent level up plays the level-up moment once. */
+  levelSince: z.string().nullable(),
   ladder: z.array(
     z.object({
       level: z.enum(['naya', 'pakka', 'bada', 'master']),

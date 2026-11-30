@@ -311,3 +311,14 @@ At ≥ 1024 px a partner list tab (shop Orders, workshop Jobs) is a two-column g
 ## My Garage page look (2026-11-29, decisions.md "My Garage is the full-screen page")
 
 The one page that does not use the storefront look: `/garage` follows `docs/design/my-garage-2026-11-28/index.html`. Fonts Bricolage Grotesque 500/700/800 + Inter 400-700 (+ Noto Sans Devanagari for Hindi). Tokens `--g-night --g-panel --g-panel2 --g-edge --g-text --g-soft --g-faint --g-lamp --g-lamp2 --g-ok --g-warn --g-bad` in `apps/web/src/app/[locale]/garage/garage.css`, defined for light and dark (dark = the demo's colours). Shapes: panels 24 px, vitals 20 px, bay 28 px, sheets 28 px on top, buttons 16 px, 44 px minimum targets. Motion: roller shutter lift, vehicle roll-in, flip digits, lit road, confetti; all off under `prefers-reduced-motion`.
+
+## Mechanic Network medals and level emblems (2026-11-30, founder approved; network only)
+
+Fixed metal colours, the same in light and dark (they are objects, like real medals), defined in
+`apps/web/src/app/[locale]/ustaad/ustaad.css` and used only in the network: medal metals bronze `#8a4f22 → #f0c08e`,
+silver `#7b8796 → #ffffff`, gold `#9a6a06 → #ffe08a` (conic sheen), enamel navy `#14305a` or orange `#b8380f`;
+emblem metals steel, bronze, silver, gold and orange enamel (linear sheen). Text never sits on a metal: names, rules,
+progress and the "You" mark use theme tokens (`ink`, `muted`, `brass-text`) on the page surface. Not-yet medals and
+emblems ahead are dashed or outlined in `muted`, never greyed to invisibility. Motion (shine sweep, progress fill,
+celebration rays, confetti, rise) is transform and opacity only and stops with `prefers-reduced-motion`. Decision:
+`docs/decisions.md` 2026-11-30 "Mechanic Network redesign approved".

@@ -89,6 +89,7 @@ const myCard = (): Mock =>
       recommendations: 0,
       helpedThisWeek: 0,
       badges: [],
+      levelSince: null,
       ladder: [
         {
           level: 'naya',

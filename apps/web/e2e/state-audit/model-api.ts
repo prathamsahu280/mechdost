@@ -1462,14 +1462,14 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     code: 'API-USTAAD-ME',
     page: 'Ustaad my card (/ustaad/me)',
     component:
-      'ID card (level chip, verified tick, specialities), stats, level ladder with "You are here" and qualified followers, badges held and not, help replay',
+      'ID card (level chip, verified tick, specialities), level emblems (steel → enamel, "You"), stats, level ladder with "You are here" and qualified followers, medal case (bronze/silver/gold, not-yet outlines with progress), the full-screen moment (level up + new medal), help replay',
     path: '/ustaad/me',
     scope: 'main',
     strategy: 'pairwise',
     params: [
       ...env,
       { name: 'auth', values: ['customer'] },
-      { name: 'card', values: ['chhotu', 'pending', 'pakka', 'master', 'no-badges', 'error'] },
+      { name: 'card', values: ['chhotu', 'pending', 'pakka', 'master', 'no-badges', 'moment', 'error'] },
       stress,
     ],
     sweep: 10,

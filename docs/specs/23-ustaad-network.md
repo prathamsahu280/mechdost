@@ -1236,7 +1236,7 @@ Client: `ustaad_feed_viewed {tab}`, `ustaad_post_liked`, `ustaad_post_saved`, `u
 `ustaad_home_more_opened`, `ustaad_home_question_tapped {position}`(catalogued; fires when the questions strip ships),`ustaad_story_paused`; `ustaad_tab_opened {tab}`gains`ask`and`jobs`. Metrics from day one: weeks-active members, answered within 24 h, time to
 `ustaad_coachmark_seen {target}`, `ustaad_coachmark_dismissed {target}`, `ustaad_help_replayed`. U4 (UI upgrade):
 `ustaad_level_sheet_opened {level, own}`, `ustaad_card_shared {channel}`(replaces`ustaad_post_shared`on the card),`ustaad_helped_note_seen {band: 1|2-5|6+}`, `ustaad_me_shortcut {to: learn|discover}`, `ustaad_job_scam_line_opened`,
-`ustaad_learn_continue_tapped`(catalogued, not fired yet),`notifications_filter {filter}`. Metrics from day one: weeks-active members, answered within 24 h, time to
+`ustaad_learn_continue_tapped`(catalogued, not fired yet),`notifications_filter {filter}`. **Redesign (founder 2026-11-30):** `ustaad_medal_tapped {badge}`, `ustaad_moment_shown {kind: badge, badge} | {kind: level, level}`, `ustaad_moment_shared {kind}`. Metrics from day one: weeks-active members, answered within 24 h, time to
 first answer, best-answer rate, verified share, report rate per 1,000 posts, takedowns on time, bytes per session,
 mutual-follow share.
 
@@ -2620,3 +2620,37 @@ No migration. All DTO changes are additive.
 ul li button` row order) are unrun. No row of the Mechanic Network is left without fixtures.
 
 - 2026-11-29: `repo/ustaad/qa.ts` uses the shared `canAnswerQuestions(track, setting)` for both the answer refusal and `can.answer` (no inline copy); pinned by `packages/db/test/ustaad-qa-answer-rule.test.ts`.
+
+## 21z. Redesign as built, step Me/medals (founder approved 2026-11-30; prototype `docs/design/ustaad-2026-11-30/`)
+
+- **Me** (`/ustaad/me`): the ID card, verification, helped note and next-level meters stay; below them a **level
+  emblem ladder** (Chhotu steel → Naya bronze → Pakka silver → Bada gold → Master orange enamel; reached steps in metal,
+  the member's step lit and marked "You", steps ahead as outlines; each step named in words), then the stat row, then
+  the **medal case**.
+- **Medal case**: every active badge as a medal: ribbon, metal rim and enamel centre with its icon. Held: metal by badge
+  kind (level gold with orange enamel, speciality silver, fun bronze; `medalMetal`), a metal tag and the rule; a tap
+  plays a shine. Not yet: a dashed outline (never greyed out), the rule and, when the rule counts something, a real
+  progress bar and "have / need" from the award job's own facts (`GET /ustaad/me/card` → `badges[].progress`,
+  `badgeFacts` + `badgeProgress`); one-step badges say "Not yet". Held first, then the closest.
+- **Full-screen moments**: a level reached (not Chhotu or waiting for verification) and badges awarded in the last 14
+  days play once per device, level first (`celebrationsDue`; card fields `levelSince`, `badges[].awardedAt`). A
+  native modal dialog over the page: rising medal or shield, rays, confetti, the title, Share on WhatsApp (links the
+  public `/mechanics` page) and Done or Next; focus on Done, Escape closes, focus returns to the screen. Loaded only
+  when due (dynamic import). Reduced motion: no rays, confetti or rise.
+- Not built (the data does not exist yet): speciality steps Shuru → Pakka → Mahir as medal metals (no job promotes
+  steps; decision 2026-11-30). Next steps in the approved order: tool strip + replies sheet, photo viewer (on top of the
+  founder-video fixes), Home (new-post chip, live replies), Profile; the Izzat header chip and the "author is reading"
+  dot with them.
+
+### 21z.1 Step tool strip + viewer (2026-11-30)
+
+- **Tool strip** (every post card): Like · Kaam ka · Replies · Save · Share in one grid row, icon + count on one line,
+  44 px+ targets; names "Like, 12 likes" / "Kaam ka, 3 mechanics" / "Replies, 2 replies" / "Save" / WhatsApp share.
+  After a tap only: like pops with a burst (not on unlike), Kaam ka turns the spanner and floats "+1 Izzat to
+  <author>" (someone else's post; helpful_received +1, § 9.1), save fills the bookmark, share lifts; counts tick.
+- **Double tap to like** on the words and the photos (`useDoubleTap`, approved thresholds 300 ms / 24 px / tap under
+  10 px and 400 ms; mouse = dblclick): a big heart bursts where the finger was; it only ever likes.
+- **Replies sheet**: built in a parallel change (side panel from 1024 px); the rail and fresh-reply styles (`.u-replies`,
+  `.u-fresh`) are in `ustaad.css` for it.
+- **Photo viewer** (built with the founder-video fixes, a2381163): from 1024 px the arrows sit on the photo's sides
+  (lightbox); phone keeps them under the photo.

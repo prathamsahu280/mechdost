@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import './ustaad.css';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { cookies } from 'next/headers';

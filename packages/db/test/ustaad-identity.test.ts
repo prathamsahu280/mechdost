@@ -909,6 +909,32 @@ describe('my card and ladder (§ 5 /ustaad/me, § 9)', () => {
     expect(roundedCount(999)).toBe('999');
     expect(roundedCount(25_400)).toBe('25.4k');
   });
+
+  it('medal case data (founder 2026-11-30): kind, award date for held, counted progress for not-yet, level date', async () => {
+    const m = await mkMember({ level: 'naya' });
+    const at = new Date('2026-11-29T10:00:00Z');
+    await db
+      .insert(s.ustaadBadgeAwards)
+      .values({ memberId: m.memberId, badgeCode: 'first_post', awardedAt: at });
+    const card = await ustaadMyCard(t(), m.userId, 'en');
+    expect(card.badges.find((b) => b.code === 'first_post')).toMatchObject({
+      held: true,
+      kind: 'fun',
+      awardedAt: at.toISOString(),
+      progress: null,
+    });
+    // battery_expert: 10 best answers on battery questions; this member has none yet → 0 / 10, not held.
+    expect(card.badges.find((b) => b.code === 'battery_expert')).toMatchObject({
+      held: false,
+      kind: 'speciality',
+      awardedAt: null,
+      progress: { have: 0, need: 10 },
+    });
+    // One-step badges have no bar.
+    expect(card.badges.find((b) => b.code === 'pehla_jawab')?.progress).toBeNull();
+    expect(card.badges.find((b) => b.code === 'founding_ustaad')?.kind).toBe('level');
+    expect(card.levelSince).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+  });
 });
 
 describe('weekly "you helped N mechanics" (founder Q-UI-2, 2026-11-27)', () => {

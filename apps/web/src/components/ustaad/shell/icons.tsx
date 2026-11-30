@@ -58,7 +58,19 @@ export type UstaadIconName =
   | 'progress'
   | 'prev'
   | 'next'
-  | 'tag';
+  | 'tag'
+  | 'battery'
+  | 'bike'
+  | 'hand'
+  | 'bolt'
+  | 'question'
+  | 'reply'
+  | 'star'
+  | 'sprout'
+  | 'gauge'
+  | 'wrench'
+  | 'crown'
+  | 'medal';
 
 const PATHS: Record<UstaadIconName, ReactNode> = {
   heart: (
@@ -283,6 +295,53 @@ const PATHS: Record<UstaadIconName, ReactNode> = {
     <>
       <path d="M4 4.5h7.5l8.5 8.5-7 7-8.5-8.5z" />
       <circle cx="8.5" cy="9" r="1.3" />
+    </>
+  ),
+  // Medal and level-emblem icons (redesign approved 2026-11-30).
+  battery: (
+    <>
+      <rect x="3.5" y="7.5" width="15" height="10" rx="1.5" />
+      <path d="M18.5 10.5h2v4h-2M7 12.5h3M8.5 11v3M13 12.5h2.5" />
+    </>
+  ),
+  bike: (
+    <>
+      <circle cx="6" cy="16" r="3" />
+      <circle cx="18" cy="16" r="3" />
+      <path d="M6 16l4-7h4l4 7M10 9 8.5 6.5H6.5M14 9l1.5-2.5h2" />
+    </>
+  ),
+  hand: (
+    <path d="M8 12V6.5a1.5 1.5 0 0 1 3 0V11m0-5.5a1.5 1.5 0 0 1 3 0V11m0-4a1.5 1.5 0 0 1 3 0v6.5a6 6 0 0 1-6 6h-.5a6 6 0 0 1-4.6-2.2L4.5 14a1.5 1.5 0 0 1 2.3-1.9L8 13.5" />
+  ),
+  bolt: <path d="M13 3.5 5.5 13.5h6l-1 7 7.5-10h-6z" />,
+  question: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01" />
+    </>
+  ),
+  reply: <path d="M10 8.5 5 12.5l5 4M5 12.5h9a5 5 0 0 1 5 5v1" />,
+  star: <path d="m12 4 2.4 5 5.4.6-4 3.7 1.1 5.4L12 16l-4.9 2.7 1.1-5.4-4-3.7 5.4-.6z" />,
+  sprout: (
+    <path d="M12 20v-8m0 0c0-3.5-2.5-6-6.5-6 0 3.5 2.5 6 6.5 6zm0 0c0-3 2-5.5 6-5.5 0 3-2 5.5-6 5.5z" />
+  ),
+  gauge: (
+    <>
+      <path d="M4.5 16.5a8 8 0 1 1 15 0" />
+      <path d="M12 14.5 15.5 9" />
+      <circle cx="12" cy="14.5" r="1.2" />
+    </>
+  ),
+  wrench: (
+    <path d="M14.5 5a4.5 4.5 0 0 0-4.3 5.8L4.5 16.5l3 3 5.7-5.7A4.5 4.5 0 0 0 19 9.5l-2.7 2.7-2.6-.7-.7-2.6z" />
+  ),
+  crown: <path d="M4.5 17.5h15M5 15l-1-8 5 4 3-6 3 6 5-4-1 8z" />,
+  medal: (
+    <>
+      <path d="M8 3.5h8l-2 6h-4z" />
+      <circle cx="12" cy="15" r="5" />
+      <path d="m12 12.5.8 1.7 1.9.2-1.4 1.3.4 1.8-1.7-1-1.7 1 .4-1.8-1.4-1.3 1.9-.2z" />
     </>
   ),
 };

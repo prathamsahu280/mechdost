@@ -14,6 +14,18 @@ card on the network pages and the join, real signed-in "Apply as a mechanic" (`/
 linked via `grantUstaadEligibilityForTest`), web standing view + join. Owed: GitHub render tests for the not-eligible
 card and the real mechanic form; the state-audit model rows for them.
 
+## 2026-11-30 afternoon — Mechanic Network redesign, step Me/medals (founder approved the prototype)
+
+Founder approved `docs/design/ustaad-2026-11-30/` with answers (decisions 2026-11-30). Built first (the video-bug fixes
+held the tool strip and viewer until a2381163): Me gets the **level emblem ladder** (steel → bronze → silver → gold →
+orange enamel, "You"), the **medal case** (held = metal by badge kind; not yet = dashed + rule + real progress from the
+award job's facts) and **full-screen moments** (level up and new medal, once per device, from `levelSince` and
+`awardedAt`, lazy-loaded). API: `GET /ustaad/me/card` badges gain `kind`, `progress`, `awardedAt`; card gains
+`levelSince` (no migration). Shared `medals.ts` (badgeProgress, medalMetal, emblemOf, celebrationsDue). Route CSS
+`ustaad.css` (also holds the tool strip styles for the next step). Audit row API-USTAAD-ME gains `card=moment`.
+Next in order: tool strip + replies sheet → viewer polish on top of a2381163 → Home (new-post chip, live replies, Izzat
+header chip, author-reading dot) → Profile.
+
 ## 2026-11-30 afternoon — Mechanic Network entry points (founder: "mechanics can atleast find the mechanic network easily")
 
 New public `/mechanics` (always available, in the sitemap; honest "Opening soon" / "Open now"; five benefits + who can join; one primary action from `mechanicsCta`: apply / sign in / open / workshop-soon) and links from the header ("Mechanics", after For business, ≥ 1024 px), the fourth home audiences card, the footer For business column, the account menu (customers + workshop accounts) and a card on the workshop portal Today tab. Gate untouched. Spec 23 § 4b, spec 12 click ids, decision 2026-11-30, state-audit row BIZ-MECHANICS (checklist regenerated). Owed: the GitHub render tests on the deployed page (header at 1440 with seven items, the four-card home band at 768/1024).
