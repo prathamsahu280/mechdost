@@ -1,5 +1,9 @@
 # Progress ledger — read this first after any context compaction
 
+## 2026-11-30 09:50 — Home phone LCP traced (findings only, nothing shipped)
+
+Live `/hi` phone LCP 3.0 s = hero h1, render delay 2.5 s; first paint itself is late (main thread at 4× CPU on ~600 KB HTML: 163 KB inline CSS + the same CSS again in the RSC payload + ~330 KB inline RSC scripts). A/B of `inlineCss` off (5 runs each): HTML halves (107 → 52 KB) but LCP cold and warm unchanged within ±2 s noise, so not shipped. Next: shrink the 152 KB global CSS, then the home RSC payload, then fonts. Details: `docs/qa/2026-11-30-signed-out-speed-pass.md` § Home page phone LCP follow-up.
+
 ## 2026-11-30 morning — Signed-out speed pass (CLS and phone LCP)
 
 Report: `docs/qa/2026-11-30-signed-out-speed-pass.md`. Live, signed out, 390 px on 4G and 1440 px. Found: CLS 0.078 on every page at 390 (the assistant button jumped when the privacy banner opened after hydration), phone LCP = hydration time (the banner text was the largest paint: 3.4–5.4 s), `/account` CLS 0.125 (loading block taller than the signed-out card). Fixed: pre-paint `CONSENT_INIT_SCRIPT` + server-rendered banner shown by CSS; launcher hidden (not moved) while the banner is open; signed-out account `min-h-96`. Local build after: CLS 0 on /, /shop, product, /account; phone LCP /shop 5.4 → 1.6 s, /account 3.6 → 1.4 s. Open: home and `/hi` hydration long tasks on phones (TBT up to 5.5 s at 4× CPU), font weight, re-measure on live after deploy.

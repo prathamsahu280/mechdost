@@ -90,3 +90,48 @@ optimistic; the CLS results do not depend on that. Re-measure on live after depl
   on English pages.
 - **Script bytes:** 300–500 KB of JS on the wire in the first 5 s, prefetches included (`/account` and `/ustaad`
   the largest). The page's own JS budget (180 KB gz) was not re-measured here.
+
+## Home page phone LCP follow-up (09:20–09:50 IST, trace + A/B, nothing shipped)
+
+**Trace, live `/hi`, 390 px, Slow 4G, 4× CPU (Chrome DevTools, deploy before fb21819a):** LCP 3,036 ms, LCP
+element = the hero `<h1 id="hero-title">` (text, not an image): TTFB 567 ms + **render delay 2,469 ms**. No
+render-blocking requests (CSS is inlined). The document took 3,029 ms to arrive in full; LCP lands with it. CLS 0.069
+was the assistant button (fixed by fb21819a).
+
+**What the home HTML is made of** (`/hi`, 625 KB decoded, 110 KB gzip on the wire):
+
+| Part                                                          | Decoded |
+| ------------------------------------------------------------- | ------- |
+| Inline `<style>` (`experimental.inlineCss`)                   | 163 KB  |
+| The same CSS again inside the RSC payload (`18:T25155,…`)     | 152 KB  |
+| Rest of the RSC payload (page tree, font CSS)                 | ~175 KB |
+| Markup, SVG (36 KB), class attributes (51 KB), blur data URIs | ~135 KB |
+
+The stylesheet has grown to 152 KB raw (22 KB br, 28 KB gzip); the `inlineCss` comment in `next.config.ts` still
+says ~7 KB. With inlining, every page view carries it twice (≈55 KB of the 110 KB gzip HTML) and it is never cached.
+
+**A/B of turning `inlineCss` off** (local production build, demo data, HTTP/1.1, 390 px, 150 ms / 1.6 Mbit/s, 4× CPU,
+5 cold runs each, medians; script `scratchpad/speed/ab.mjs`, `ab2.mjs`):
+
+| Build         | `/en` LCP | `/hi` LCP | `/en` HTML | CSS file | Warm 2nd page `/en/workshops` LCP / KB |
+| ------------- | --------- | --------- | ---------- | -------- | -------------------------------------- |
+| inline (live) | 2,928     | 3,648     | 107 KB     | —        | 1,440 / 432                            |
+| external      | 3,296     | 3,132     | 52 KB      | 37 KB    | 1,800 / 464                            |
+
+Runs vary by up to ±2 s on this PC (the same external build gave `/en` medians of 3,028 and 3,296; single runs
+2.3–7.8 s), so the LCP difference is noise. The HTML halves, but neither the cold nor the warm second page got
+measurably faster. **Not shipped:** no measured gain. Worth re-testing on live HTTP/2, where the separate CSS
+request costs less, with more runs.
+
+**Where the time actually goes:** first paint itself is late (FCP ≈ LCP, 2.3–3.6 s) while the main thread at 4× CPU
+works through ~600 KB of HTML: the 163 KB inline style (parse + style recalc over a large DOM, DOMSize insight
+flagged), ~330 KB of inline RSC scripts and hydration (TBT 0.8–1.4 s). Next steps, in order of expected effect:
+
+1. **Cut the CSS itself** (152 KB raw): find the unused utility and component layers (garage, Ustaad, admin styles
+   reaching every page?) and split route-specific CSS out of the global sheet. This helps both inline and external.
+2. **Shrink the home RSC payload** (~175 KB besides CSS): check which client islands get props serialised
+   (catalogue tiles, segment tiles, roadside band) and pass ids instead of whole objects.
+3. **Fonts:** the first font file is 118 KB; the trace shows three font files on the critical chain (DM Sans,
+   Manrope, Devanagari). Preload only the hero heading face; check the Devanagari subset on English pages.
+4. **LegacyJavaScript** insight: 14 KB of polyfills; set a modern `browserslist`.
+5. **ImageDelivery**: 54 KB wasted on hero images (sizes/quality).
