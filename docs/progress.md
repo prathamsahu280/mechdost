@@ -1,5 +1,9 @@
 # Progress ledger — read this first after any context compaction
 
+## 2026-11-30 afternoon — Visual review by eye (founder: "check those screenshots and see")
+
+Demo visual review 46310980941 (all 488 shots) and api shard 8 of 46366661450 (563 Mechanic Network scenes) reviewed with contact sheets: `docs/qa/2026-11-30-visual-review-findings.md`. Fixed: zero-savings card shows a plain line instead of two green ₹0 tiles; shop portal Accept and timer use lucide Check/Timer (emoji glued to text); product page no-returns line uses lucide Ban. Queued for the founder: admin on phones carries the customer footer and help card; 4-row admin header on phones; account stat row 3 of 4 slots; home tiles emoji vs lucide. Api shards 1–7 (≈1 GB, incl. signed-in My Garage) not downloaded on this connection.
+
 ## 2026-11-30 12:05 — Paused by the founder
 
 Running on GitHub at pause: api UI state audit 46366657483 and api visual review 46366661450 on 770a5763 (previous api audit 46362753345 had only 3 failures, all Hindi on /admin/garage: PUC fixed in 5be17c1b, Maruti allowlisted in 770a5763). CI 770a5763 and Deploy 5be17c1b were in progress. Read both run results first on resume (count timeouts too, not only layout errors). Next: split Tailwind utilities per area (plan in docs/qa/2026-11-30-signed-out-speed-pass.md), founder answers (Q-GAR-ADDPRESET, Q-GAR-AISTATUS, Q-GAR-PAINT, Q-GAR-2, Sentry majors #10–#12, rider ₹1 test).

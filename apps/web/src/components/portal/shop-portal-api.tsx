@@ -1,5 +1,6 @@
 'use client';
 
+import { Check, Timer } from 'lucide-react';
 import { OrderChanged, DeliveryCheck, type ShopOrderDto } from '@mechdost/shared/order-views';
 import {
   ASSIGNMENT_DECLINE_REASONS,
@@ -293,8 +294,9 @@ function OfferedOrder({
           <OfferTimer endsAt={order.expiresAt} now={now} showRule />
         </div>
       ) : (
-        <p className="mb-2 inline-flex rounded-pill bg-warning-bg px-3 py-1 text-xs font-extrabold text-warning">
-          <span aria-hidden="true">⏱️ </span>
+        <p className="mb-2 inline-flex items-center gap-1.5 rounded-pill bg-warning-bg px-3 py-1 text-xs font-extrabold text-warning">
+          {/* Line icon, not ⏱️: in an inline-flex pill the emoji's trailing space collapsed ("⏱24 h left", visual review 2026-11-30). */}
+          <Timer aria-hidden="true" className="size-3.5 shrink-0" />
           {t('shops_api_waitsUntil', { time: istDayTime(deadline.at, locale) })}
         </p>
       )}
@@ -366,9 +368,9 @@ function OfferedOrder({
             type="button"
             disabled={busy || !id}
             onClick={() => void respond(true)}
-            className={`${portalPrimary} min-h-12 flex-1`}
+            className={`${portalPrimary} min-h-12 flex-1 gap-2`}
           >
-            <span aria-hidden="true">✅ </span>
+            <Check aria-hidden="true" className="size-4 shrink-0" />
             {t('accept')}
           </button>
           <button

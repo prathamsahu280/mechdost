@@ -1,5 +1,6 @@
 'use client';
 
+import { Check, Timer } from 'lucide-react';
 import { ASSIGNMENT_DECLINE_REASONS, type AssignmentDeclineReason } from '@mechdost/shared/state';
 import dynamic from 'next/dynamic';
 import { useLocale, useTranslations } from 'next-intl';
@@ -261,8 +262,9 @@ function OfferedOrder({ order, shopSlug, now }: { order: DemoOrder; shopSlug: st
 
   return (
     <article className={`${portalCard} border-accent-button/50`}>
-      <p className="mb-2 inline-flex rounded-pill bg-warning-bg px-3 py-1 text-xs font-extrabold text-warning">
-        <span aria-hidden="true">⏱️ </span>
+      <p className="mb-2 inline-flex items-center gap-1.5 rounded-pill bg-warning-bg px-3 py-1 text-xs font-extrabold text-warning">
+        {/* Line icon, not ⏱️: in an inline-flex pill the emoji's trailing space collapsed ("⏱24 h left", visual review 2026-11-30). */}
+        <Timer aria-hidden="true" className="size-3.5 shrink-0" />
         {t('expiresIn', offerLeftParams(minutes))}
       </p>
       <OrderLines order={order} />
@@ -330,9 +332,9 @@ function OfferedOrder({ order, shopSlug, now }: { order: DemoOrder; shopSlug: st
               respondToOrder(order.code, shopSlug, true);
               track('click', { id: 'shop_order_accepted', path: window.location.pathname });
             }}
-            className={`${portalPrimary} min-h-12 flex-1`}
+            className={`${portalPrimary} min-h-12 flex-1 gap-2`}
           >
-            <span aria-hidden="true">✅ </span>
+            <Check aria-hidden="true" className="size-4 shrink-0" />
             {t('accept')}
           </button>
           <button

@@ -9563,6 +9563,7 @@
     "refunded": "A refund on this order reduced the saving.",
     "orders": "{count, plural, one {# delivered order} other {# delivered orders}}",
     "empty": "Savings show here when an order is delivered.",
+    "zero": "No saving against a printed MRP yet this year.",
     "emptyAction": "Shop parts",
     "error": "Your savings could not be loaded.",
     "retry": "Try again",

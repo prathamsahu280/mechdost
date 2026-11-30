@@ -120,6 +120,16 @@ export function SavingsCard({ override }: { override: string | null }) {
             {t('emptyAction')}
           </Link>
         </div>
+      ) : load.year.totalPaise === 0 ? (
+        // Delivered orders but nothing to count (no printed MRP, no coupon): a plain line, not two green "₹0" tiles
+        // (visual review 2026-11-30: the celebration look read as a bug).
+        <div className="mt-2">
+          <p className="text-ink">{t('zero')}</p>
+          <p className="mt-1 text-sm text-muted">{t('orders', { count: load.year.orders })}</p>
+          {load.year.excludedLines > 0 ? (
+            <p className="mt-1 text-xs text-muted">{t('excluded', { count: load.year.excludedLines })}</p>
+          ) : null}
+        </div>
       ) : (
         <Figures t={t} year={load.year} month={load.month} override={override} />
       )}

@@ -1,4 +1,4 @@
-import { CheckCircle2, Clock, MessageCircle, ShieldCheck, Truck } from 'lucide-react';
+import { Ban, CheckCircle2, Clock, MessageCircle, ShieldCheck, Truck } from 'lucide-react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { cache, Suspense } from 'react';
@@ -506,16 +506,19 @@ export default async function ProductPage({ params }: Props) {
                 </LocalLink>
               </p>
             ) : null}
-            <p className="mt-2 text-sm text-muted">
-              <span aria-hidden="true">🚫 </span>
-              {t('policyNote')}{' '}
-              <LocalLink
-                href="/policies/returns"
-                data-track="product_returns_policy"
-                className="font-bold text-ink underline underline-offset-2"
-              >
-                {t('policyLink')}
-              </LocalLink>
+            {/* A lucide line icon like the stock and delivery lines above (visual review 2026-11-30: the emoji broke the set). */}
+            <p className="mt-2 flex gap-2 text-sm text-muted">
+              <Ban aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-error" />
+              <span>
+                {t('policyNote')}{' '}
+                <LocalLink
+                  href="/policies/returns"
+                  data-track="product_returns_policy"
+                  className="font-bold text-ink underline underline-offset-2"
+                >
+                  {t('policyLink')}
+                </LocalLink>
+              </span>
             </p>
           </div>
 

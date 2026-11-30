@@ -117,3 +117,14 @@ describe('import graph (JS budget)', () => {
     expect(src('components/commerce/cart-view.tsx')).toMatch(/@mechdost\/shared\/savings-band'/);
   });
 });
+
+describe('savings card with nothing to count', () => {
+  const src = (p: string) => readFileSync(join(__dirname, '..', 'src', p), 'utf8');
+  it('shows a plain line, not two "₹0" tiles, when delivered orders saved nothing (visual review 2026-11-30)', () => {
+    const card = src('components/account/savings-card.tsx');
+    expect(card).toMatch(/load\.year\.totalPaise === 0 \?/);
+    expect(card).toMatch(/t\('zero'\)/);
+    expect(en.savings.zero).toBeTruthy();
+    expect(hi.savings.zero).toBeTruthy();
+  });
+});
