@@ -1,5 +1,9 @@
 # Progress ledger — read this first after any context compaction
 
+## 2026-11-30 afternoon — CSS split per area: built, measured, NOT shipped
+
+Storefront sheet 151.4 → 117.6 KB raw (26.2 → 21.3 KB gz), pixel-identical in 48 screenshots, but no measurable phone LCP change (interleaved A/B, 8 runs: `/` 2.80 vs 2.93 s, `/hi` 3.62 vs 4.75 s, `/shop` 1.81 vs 1.38 s; same LCP element, run-to-run swing 1.3–3.9 s) and admin/partner/Ustaad pages would carry ~16 KB gz more. Details in docs/qa/2026-11-30-signed-out-speed-pass.md; decision in docs/decisions.md. Bigger lever left: the inlined sheet appears twice in every HTML response.
+
 ## 2026-11-30 afternoon — Founder-approved visual fixes (staff chrome on phones, account tiles, home line icons)
 
 Founder approved the four "for your call" items of `docs/qa/2026-11-30-visual-review-findings.md`: below 760 px, `/admin` and `/partner` end with a slim footer (no WhatsApp help card or shop links), hide the announcement bar and put the admin title in the sign-out row (2 rows of chrome instead of 4; `components/site/footer-gate.tsx`, `PortalGuard phoneTitle`); account overview tiles fill the row; home tiles (categories, vehicles, trust strip, order route) use lucide line icons (decision 2026-11-30). Test: `test/staff-chrome.test.ts` (8). Web unit suite 2,791 passed. Owed: render tests on GitHub after deploy (admin/partner rows at 320–480, home rows).

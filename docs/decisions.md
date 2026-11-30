@@ -3422,3 +3422,11 @@ From the visual review (`docs/qa/2026-11-30-visual-review-findings.md`), the fou
 - **Staff and partner pages on phones** (`/admin/*`, `/partner/*`, below 760 px): a slim footer (privacy policy, privacy choices, copyright, language, theme) instead of the shop footer with the WhatsApp help card and link columns; the announcement bar is hidden; the admin title moves into the sign-out row (`PortalGuard phoneTitle`), so two rows of chrome come before the console instead of four. From 760 px nothing changes. Chosen by route segment in `components/site/footer-gate.tsx` (server-rendered both ways, no flash).
 - **Account overview tiles** share the row at every width (columns = number of tiles), no empty slot.
 - **Home page: line icons on the tiles** (category tiles, "shop by vehicle", trust strip, order route) instead of emoji — replaces the 2026-11-01 / 2026-11-23 rule that allowed emoji in home tiles. An emoji the admin saved in the home layout still wins for that category (hard rule 8). Emoji stay where they are not home tiles (shop filters, cart) until reviewed.
+
+## 2026-11-30 — No per-area CSS split for now
+
+Built and measured a split of the global Tailwind sheet (storefront-only utilities inlined everywhere, a second sheet for
+the admin, partner and Ustaad layouts). Storefront pages save ~5 KB gzip with no measurable phone LCP change (interleaved
+A/B, 8 runs per page), while admin, partner and Ustaad pages would carry ~16 KB gzip more and a maintained list of shared
+area files. Not shipped; numbers in `docs/qa/2026-11-30-signed-out-speed-pass.md`. Revisit together with removing the
+second copy of the inlined CSS from the page data.

@@ -167,3 +167,32 @@ carrying admin, portal and Ustaad classes. Options: a second Tailwind entry (`ad
 (`@source not`). Risk: a shared component used in both areas gets its classes only in one sheet; needs a class-overlap
 check and the UI state audit on every area. Expected win: roughly a third to half of the 109 KB utilities layer on
 storefront pages.
+
+### CSS split per area — built, measured, not shipped (2026-11-30 afternoon)
+
+**Built (kept as a patch, not merged):** `globals.css` left out the admin, partner and Ustaad folders (`@source not`)
+and re-included the 6 area files a storefront route imports (found by walking the import graph from every storefront
+route; a test kept that list in sync). The admin, partner and Ustaad layouts imported an `area-utilities.css` that
+holds the utilities of the whole app after `globals.css`, so a page in those areas cascades exactly as with one sheet;
+it also re-emits the theme variables those utilities read (the storefront sheet emits only the ones it uses: 18 would
+have been missing, e.g. `--color-brass-text`, `--color-red-300`, `--container-sm`). The `@utility` blocks moved to a
+`custom-utilities.css` imported by both sheets (output byte-identical, whitespace-insensitive compare).
+
+**Visual:** 48 full-page screenshots (home, /hi, shop, workshops, account, garage, admin, admin orders, partner shop,
+partner workshop, Ustaad, partner apply × 390/1440 × light/dark) were pixel-identical before and after.
+
+|                                                     | Before                        | Split                         |
+| --------------------------------------------------- | ----------------------------- | ----------------------------- |
+| Storefront sheet (raw / gzip)                       | 151,406 / 26,242 B            | 117,590 / 21,250 B            |
+| HTML `/` · `/hi` · `/shop` (raw, CSS inlined twice) | 707,729 · 749,943 · 1,379,159 | 639,041 · 681,255 · 1,310,471 |
+| Extra sheet on admin, partner and Ustaad pages      | —                             | 124,941 / 20,621 B            |
+| Phone LCP median, interleaved A/B, 8 runs each: `/` | 2,800 ms                      | 2,932 ms                      |
+| `/hi`                                               | 3,618 ms                      | 4,748 ms                      |
+| `/shop`                                             | 1,812 ms                      | 1,382 ms                      |
+
+The LCP element is the same in both builds (the hero heading, painted at first paint); its time swings 1.3–3.9 s
+within each build on this PC (another session was building at the same time), so the differences above are noise,
+not an effect. **Decision: not shipped.** Storefront pages save about 5 KB gzip with no measurable LCP change, while
+admin, partner and Ustaad pages (used on phones by mechanics and shop staff) would carry about 16 KB gzip more, and the
+area list adds a maintenance rule. Worth revisiting only together with a change that removes the duplicate copy of
+the CSS in the page data (the inlined sheet appears twice in every HTML response), which is where the bigger bytes are.
