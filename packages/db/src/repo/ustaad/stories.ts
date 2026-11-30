@@ -183,7 +183,13 @@ export async function listUstaadStories(db: Tx, actor: UstaadActor): Promise<Sto
   const rings = new Map<string, StoryRing & { latest: number }>();
   for (const { post, author } of rows) {
     const mine = post.authorId === me.id;
-    const ring = rings.get(post.authorId) ?? { author, mine, allSeen: true, stories: [], latest: 0 };
+    const ring: StoryRing & { latest: number } = rings.get(post.authorId) ?? {
+      author,
+      mine,
+      allSeen: true,
+      stories: [],
+      latest: 0,
+    };
     const isSeen = mine || seenSet.has(post.id);
     ring.stories.push({
       id: post.id,

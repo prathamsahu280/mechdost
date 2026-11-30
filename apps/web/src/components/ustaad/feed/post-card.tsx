@@ -1,7 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { Wrench } from 'lucide-react';
+import { BadgeCheck, Wrench } from 'lucide-react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
@@ -72,6 +72,8 @@ export function PostCard({
   const moreRef = useRef<HTMLButtonElement>(null);
   const commentRef = useRef<HTMLButtonElement>(null);
   const author = name(post.author);
+  const authorArea =
+    locale === 'hi' && post.author.areaLabelHi ? post.author.areaLabelHi : (post.author.areaLabel ?? null);
   const href = (p: string) => localePath(p, locale);
 
   /**
@@ -171,7 +173,9 @@ export function PostCard({
       <header className="flex items-center gap-3 px-4 pt-4">
         <Avatar name={author} id={post.author.id} />
         <div className="min-w-0 flex-1">
-          <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+          {/* Approved prototype 2026-11-30: the name alone on the first line; the rank plate, the verified tick and
+              "5 h · area" on the second. */}
+          <p className="min-w-0">
             <Link
               href={href(`/ustaad/u/${post.author.handle}`)}
               data-track="ustaad_post_author"
@@ -180,6 +184,8 @@ export function PostCard({
             >
               {author}
             </Link>
+          </p>
+          <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[13px] text-muted">
             {post.author.official ? (
               <span className="rounded-full bg-navy px-2.5 py-0.5 text-xs font-bold text-white">
                 {t('officialBadge')}
@@ -187,10 +193,20 @@ export function PostCard({
             ) : (
               <PehchaanTag level={post.author.level} />
             )}
-          </p>
-          <p className="text-[13px] text-muted">
-            <time dateTime={post.createdAt}>{timeAgo(post.createdAt)}</time>
-            {post.segmentCode && codeLabel(post.segmentCode) ? ` · ${codeLabel(post.segmentCode) ?? ''}` : ''}
+            {post.author.verified ? (
+              <BadgeCheck
+                aria-label={t('authorVerified')}
+                role="img"
+                className="size-4 shrink-0 text-success"
+              />
+            ) : null}
+            <span>
+              <time dateTime={post.createdAt}>{timeAgo(post.createdAt)}</time>
+              {authorArea ? <span data-user-content>{` · ${authorArea}`}</span> : null}
+              {post.segmentCode && codeLabel(post.segmentCode)
+                ? ` · ${codeLabel(post.segmentCode) ?? ''}`
+                : ''}
+            </span>
           </p>
         </div>
         <button
@@ -258,6 +274,26 @@ export function PostCard({
               </li>
             ))}
           </ul>
+        ) : null}
+        {/* "Ramesh and 17 others found it kaam ka" (founder 2026-11-30, approved prototype): up to three real members
+            from the API (blocked, muted, left and the viewer left out), the total from counts.useful. Nothing when no
+            one else can be named. */}
+        {post.usefulBy.length > 0 && post.counts.useful > 0 ? (
+          <p className="mx-4 flex items-center gap-2 text-[13px] text-muted">
+            <span className="flex" aria-hidden="true">
+              {post.usefulBy.map((u, i) => (
+                <span key={u.id} className={`rounded-full ring-2 ring-surface ${i > 0 ? '-ml-1.5' : ''}`}>
+                  <Avatar name={name(u)} id={u.id} size={22} />
+                </span>
+              ))}
+            </span>
+            <span data-user-content className="min-w-0">
+              {t('usefulProof', {
+                name: name(post.usefulBy[0] ?? { displayName: '', displayNameHi: null }),
+                others: Math.max(0, post.counts.useful - 1),
+              })}
+            </span>
+          </p>
         ) : null}
         {/* SIM-P30: the author sees how many members saved the post (the API sends the count to the author only). */}
         {post.mine && post.counts.saves !== null && post.counts.saves > 0 ? (

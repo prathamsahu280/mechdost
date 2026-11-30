@@ -514,6 +514,45 @@ describe('likes, saves, shares, polls', () => {
     });
   });
 
+  // Founder 2026-11-30 (approved prototype): "Ramesh and 17 others found it kaam ka" with up to three faces. Names only
+  // (no phone, SR-34), never the viewer, never someone blocked either way, muted, left, banned or restricted; people the
+  // viewer follows first.
+  it('usefulBy: up to three members who found it kaam ka, followed first, hidden people never named', async () => {
+    const p = await post(ramesh);
+    const followed = await member();
+    const blocked = await member();
+    const muted = await member();
+    const gone = await member();
+    const plain = await member();
+    const extra = await member();
+    for (const m of [plain, extra, blocked, muted, gone, followed]) await markUstaadPostUseful(t(), m, p.id);
+    await markUstaadPostUseful(t(), suresh, p.id);
+    await db.insert(s.ustaadFollows).values({ followerId: suresh.memberId, followeeId: followed.memberId });
+    await db.insert(s.ustaadBlocks).values({ memberId: blocked.memberId, targetId: suresh.memberId });
+    await db.insert(s.ustaadMutes).values({ memberId: suresh.memberId, targetId: muted.memberId });
+    await db
+      .update(s.ustaadMembers)
+      .set({ status: 'left', leftAt: new Date() })
+      .where(eq(s.ustaadMembers.id, gone.memberId));
+
+    const view = await ustaadPostDetail(t(), suresh, p.id);
+    expect(view.counts.useful).toBe(7);
+    const ids = view.usefulBy.map((u) => u.id);
+    expect(ids).toHaveLength(3);
+    expect(ids[0]).toBe(followed.memberId);
+    for (const hidden of [suresh, blocked, muted, gone]) expect(ids).not.toContain(hidden.memberId);
+    expect(new Set(ids).size).toBe(3);
+    expect(Object.keys(view.usefulBy[0] ?? {}).sort()).toEqual([
+      'displayName',
+      'displayNameHi',
+      'id',
+      'photoMediaId',
+    ]);
+
+    const none = await post(ramesh);
+    expect((await ustaadPostDetail(t(), suresh, none.id)).usefulBy).toEqual([]);
+  });
+
   it('save / unsave are idempotent and the Saved list shows saved posts newest first', async () => {
     const a = await post(ramesh);
     const b = await post(ramesh);

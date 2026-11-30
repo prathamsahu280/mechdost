@@ -37,6 +37,8 @@ import {
   feedWriter,
   memberAgeDays,
   ownUnusedMedia,
+  authorShown,
+  notBlockedWith,
   postVisibleTo,
   sqlTrue,
   visibleUstaadPost,
@@ -48,6 +50,7 @@ import { openUstaadAutoHoldReport, screenUstaadContent } from './moderation';
 import { ustaadScreenText, ustaadStoredOriginal } from './screen-text';
 import { ustaadLinkPreviewsFor } from './previews';
 import { readUstaadSettingValues } from './settings';
+import { rowsOf } from '../sql-rows';
 import { resolveUstaadTagIds } from './tags';
 
 const TYPE_SETTING = {
@@ -473,7 +476,17 @@ export async function ustaadPostsByIds(
   if (ids.length === 0) return [];
   const viewer = actor.memberId;
   const rows = await db
-    .select({ post: ustaadPosts, author: authorColumns })
+    .select({
+      post: ustaadPosts,
+      author: authorColumns,
+      // The post header (approved prototype 2026-11-30): "BADA USTAAD ✓ 5 h · Golbazar". The same public facts as the
+      // member card (verified badge rule of graph-common, coarse area label; never the garage name, phone or pin).
+      authorExtra: {
+        verificationState: ustaadMembers.verificationState,
+        areaLabel: ustaadMembers.areaLabel,
+        areaLabelHi: ustaadMembers.areaLabelHi,
+      },
+    })
     .from(ustaadPosts)
     .innerJoin(ustaadMembers, eq(ustaadMembers.id, ustaadPosts.authorId))
     .where(and(inArray(ustaadPosts.id, [...ids]), postVisibleTo(viewer)));
@@ -509,13 +522,14 @@ export async function ustaadPostsByIds(
       rows.map((r) => r.post.linkUrl).filter((u): u is string => u !== null),
     ),
   ]);
+  const usefulBy = await ustaadUsefulBy(db, viewer, postIds);
   const likedSet = new Set(liked.filter((x) => x.kind === 'like').map((x) => x.postId));
   const usefulSet = new Set(liked.filter((x) => x.kind === 'useful').map((x) => x.postId));
   const savedSet = new Set(saved.map((x) => x.postId));
   const counterOf = new Map(counters.map((c) => [c.postId, c]));
   const showLikes = s['ustaad.feed.show_like_counts'] === true;
   const byId = new Map<string, PostView>();
-  for (const { post: p, author } of rows) {
+  for (const { post: p, author, authorExtra } of rows) {
     const c = counterOf.get(p.id);
     const mine = p.authorId === viewer;
     byId.set(p.id, {
@@ -562,15 +576,74 @@ export async function ustaadPostsByIds(
       },
       likedByMe: likedSet.has(p.id),
       usefulByMe: usefulSet.has(p.id),
+      usefulBy: usefulBy.get(p.id) ?? [],
       savedByMe: savedSet.has(p.id),
       mine,
       status: p.status,
-      author,
+      author: {
+        ...author,
+        verified:
+          authorExtra.verificationState === 'verified' &&
+          !['apprentice', 'ustaad_pending'].includes(author.level),
+        areaLabel: authorExtra.areaLabel,
+        areaLabelHi: authorExtra.areaLabelHi,
+      },
       createdAt: p.createdAt.toISOString(),
       expiresAt: p.expiresAt?.toISOString() ?? null,
     });
   }
   return ids.map((id) => byId.get(id)).filter((v): v is PostView => v !== undefined);
+}
+
+/**
+ * Up to three members per post who found it kaam ka, for the social-proof line (founder 2026-11-30): never the viewer,
+ * nobody blocked either way, muted by the viewer, or not shown (left, banned, restricted); people the viewer follows
+ * first, then the most recent. One query for the whole page (window per post). Names and photo only (SR-34).
+ */
+async function ustaadUsefulBy(
+  tx: Tx,
+  viewer: string,
+  postIds: readonly string[],
+): Promise<Map<string, PostView['usefulBy']>> {
+  const out = new Map<string, PostView['usefulBy']>();
+  if (postIds.length === 0) return out;
+  const ids = sql.join(
+    postIds.map((id) => sql`${id}::uuid`),
+    sql`, `,
+  );
+  const rows = rowsOf<{
+    post_id: string;
+    id: string;
+    display_name: string;
+    display_name_hi: string | null;
+    photo_media_id: string | null;
+  }>(
+    await tx.execute(sql`
+      select post_id, id, display_name, display_name_hi, photo_media_id from (
+        select r.post_id, m.id, m.display_name, m.display_name_hi, m.photo_media_id,
+          row_number() over (
+            partition by r.post_id
+            order by (exists (select 1 from ustaad_follows fo where fo.follower_id = ${viewer}
+              and fo.followee_id = m.id)) desc, r.created_at desc, m.id
+          ) as rn
+        from ustaad_reactions r
+        join ustaad_members m on m.id = r.member_id
+        where r.kind = 'useful' and r.post_id in (${ids}) and r.member_id <> ${viewer}
+          and ${authorShown(sql`m.id`)} and ${notBlockedWith(viewer, sql`m.id`)}
+          and not exists (select 1 from ustaad_mutes mu where mu.member_id = ${viewer} and mu.target_id = m.id)
+      ) ranked where rn <= 3 order by post_id, rn`),
+  );
+  for (const r of rows) {
+    const list = out.get(r.post_id) ?? [];
+    list.push({
+      id: r.id,
+      displayName: r.display_name,
+      displayNameHi: r.display_name_hi,
+      photoMediaId: r.photo_media_id,
+    });
+    out.set(r.post_id, list);
+  }
+  return out;
 }
 
 async function ustaadPollViews(tx: Tx, viewer: string, postIds: readonly string[]) {

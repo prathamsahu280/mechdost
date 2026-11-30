@@ -75,6 +75,9 @@ const author = (m: MemberCard): PostAuthor => ({
   track: m.track,
   official: m.official,
   photoMediaId: m.photoMediaId,
+  verified: m.verified,
+  areaLabel: m.areaLabel,
+  areaLabelHi: m.areaLabelHi,
 });
 
 const TAGS: TagListItem[] = [
@@ -120,7 +123,7 @@ function post(
   who: MemberCard,
   minutes: number,
   over: Partial<PostView>,
-  counts: { likes: number; comments: number } = { likes: 0, comments: 0 },
+  counts: { likes: number; comments: number; useful?: number } = { likes: 0, comments: 0 },
 ): PostView {
   return {
     id: uid(1000 + n),
@@ -139,12 +142,13 @@ function post(
     tags: [],
     counts: {
       likes: counts.likes,
-      useful: 0,
+      useful: counts.useful ?? 0,
       comments: counts.comments,
       saves: who.id === ME.id ? 3 : null,
     },
     likedByMe: false,
     usefulByMe: false,
+    usefulBy: [],
     savedByMe: false,
     mine: who.id === ME.id,
     status: 'visible',
@@ -174,8 +178,15 @@ function seedPosts(): PostView[] {
         segmentCode: 'two_wheeler',
         media: photos,
         tags: [tag('splendor'), tag('self_start')],
+        // "Imran and 17 others found it kaam ka" (founder 2026-11-30, approved prototype).
+        usefulBy: [IMRAN, SONU, DEEPAK].map((m) => ({
+          id: m.id,
+          displayName: m.displayName,
+          displayNameHi: m.displayNameHi,
+          photoMediaId: null,
+        })),
       },
-      { likes: 128, comments: 3 },
+      { likes: 128, comments: 3, useful: 18 },
     ),
     post(
       2,

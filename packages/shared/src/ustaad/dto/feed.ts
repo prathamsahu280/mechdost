@@ -191,6 +191,10 @@ export const PostAuthorDto = z.object({
   track: z.string(),
   official: z.boolean(),
   photoMediaId: z.uuid().nullable(),
+  /** Post header only (feed, tag, saved, detail): the verified tick and the coarse area, as on the member card. */
+  verified: z.boolean().optional(),
+  areaLabel: z.string().optional(),
+  areaLabelHi: z.string().nullable().optional(),
 });
 export type PostAuthor = z.infer<typeof PostAuthorDto>;
 
@@ -273,6 +277,21 @@ export const PostViewDto = z.object({
   }),
   likedByMe: z.boolean(),
   usefulByMe: z.boolean(),
+  /**
+   * Up to three members who found the post kaam ka, for "Ramesh and 17 others found it kaam ka" (founder 2026-11-30,
+   * approved prototype). Never the viewer, never anyone blocked either way, muted, left, banned or restricted; people
+   * the viewer follows first, then the most recent. Names and photo only (SR-34). `counts.useful` is the total.
+   */
+  usefulBy: z
+    .array(
+      z.object({
+        id: z.uuid(),
+        displayName: z.string(),
+        displayNameHi: z.string().nullable(),
+        photoMediaId: z.uuid().nullable(),
+      }),
+    )
+    .max(3),
   savedByMe: z.boolean(),
   mine: z.boolean(),
   /** `held` only on the author's own posts ("Our team will check it first"; no reason given). */

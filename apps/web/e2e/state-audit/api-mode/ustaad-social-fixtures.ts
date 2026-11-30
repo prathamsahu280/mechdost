@@ -83,6 +83,10 @@ export const author = (c: AuditCase, n: number, en: string, hi: string, level = 
   track: 'ustaad',
   official: false,
   photoMediaId: null,
+  // The post header (approved prototype 2026-11-30): verified tick and "5 h · area".
+  verified: level !== 'apprentice',
+  areaLabel: long(c) ? `Golbazar ${LONG_EN}` : 'Golbazar',
+  areaLabelHi: long(c) ? `गोलबाज़ार ${LONG_HI}` : 'गोलबाज़ार',
 });
 
 const stat = (c: AuditCase, likes: number) => ({
@@ -113,6 +117,11 @@ export function post(c: AuditCase, a: Author, over: Partial<PostView>): PostView
     counts: stat(c, 12),
     likedByMe: false,
     usefulByMe: false,
+    // The social-proof line ("Ramesh Verma and 1 other found it kaam ka"): the first two of the useful marks are named.
+    usefulBy: [
+      { id: uuid(901), displayName: 'Ramesh Verma', displayNameHi: 'रमेश वर्मा', photoMediaId: null },
+      { id: uuid(902), displayName: 'Imran Khan', displayNameHi: 'इमरान ख़ान', photoMediaId: null },
+    ],
     savedByMe: false,
     mine: false,
     status: 'published',

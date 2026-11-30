@@ -2696,3 +2696,7 @@ ul li button` row order) are unrun. No row of the Mechanic Network is left witho
   `.u-best-stamp`), first in the thread as before.
 - **Photo viewer** (built with the founder-video fixes, a2381163): from 1024 px the arrows sit on the photo's sides
   (lightbox); phone keeps them under the photo.
+
+### 21z.6 Redesign gaps round (2026-11-30)
+
+`PostView.usefulBy` (≤ 3: id, displayName, displayNameHi, photoMediaId; repo `ustaadUsefulBy`, one windowed query per page; excludes the viewer, blocks either way, the viewer's mutes and members not shown) drives "Ramesh and 17 others found it kaam ka" (`ustaad.feed.usefulProof`, ICU plural on `others` = `counts.useful` − 1) under posts. `PostAuthorDto` gains optional `verified`, `areaLabel`, `areaLabelHi` (feed, tag, saved and detail posts) for the header "rank plate · ✓ · 5 h · area" (`ustaad.feed.authorVerified`). Hashtags are plain accent text. The Kaam ka float reads "+1 kaam ka for <author>" (`ustaad.feed.usefulFloat`; no Izzat, § 21i-U2). Home quick-action counts are a badge on the icon (`.u-sc-count`), the desktop rail is `grid-cols-1 min-w-0`. Diff list: `docs/qa/2026-11-30-redesign-diff.md`. Tests: db `ustaad-feed` ("usefulBy"), web `ustaad-useful-proof`, `ustaad-post-header`, `ustaad-home-tiles`.
