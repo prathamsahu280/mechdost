@@ -80,3 +80,31 @@ test('Cancel while recording discards the take (spec 23 § 10b, audit 9)', async
   await expect(page.getByText(/Recorded 0:0/)).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Record voice note' })).toBeFocused();
 });
+
+test('reply composer (post page): one tap opens the photo picker, one tap records; the box grows', async ({
+  page,
+}) => {
+  // Founder video 2026-11-30: each icon used to reveal a second button; the box clipped its placeholder.
+  await signIn(page);
+  await page.goto('/ustaad/p/0193a000-0000-7000-8000-000000001001');
+  const box = page.locator('textarea.u-reply-field');
+  await expect(box).toBeVisible();
+  const oneLine = (await box.boundingBox())?.height ?? 0;
+  expect(oneLine).toBeGreaterThanOrEqual(44);
+  await box.fill('one\ntwo\nthree');
+  const threeLines = (await box.boundingBox())?.height ?? 0;
+  expect(threeLines).toBeGreaterThan(oneLine + 30);
+  await box.fill('1\n2\n3\n4\n5\n6\n7\n8\n9');
+  expect((await box.boundingBox())?.height ?? 0).toBeLessThanOrEqual(143);
+  await box.fill('');
+
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Add a photo to your reply' }).click();
+  await chooser;
+
+  await page.getByRole('button', { name: 'Record a voice reply' }).click();
+  await expect(page.getByRole('button', { name: 'Stop', exact: true })).toBeVisible();
+  await page.waitForTimeout(1500);
+  await page.getByRole('button', { name: 'Stop', exact: true }).click();
+  await expect(page.getByText(/Recorded 0:0[1-2]/).last()).toBeVisible();
+});

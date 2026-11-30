@@ -1,15 +1,16 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
-import { useEffect, useId, useRef, useState } from 'react';
+import Image from 'next/image';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { CommentView, PostView } from '@mechdost/shared/ustaad/dto/feed';
 import { ustaadClient } from '@/lib/ustaad/client';
-import { fieldClass, LoadFailed, LoadingBlock, SampleNote, useTimeAgo, useUstaad } from '../common';
+import { LoadFailed, LoadingBlock, SampleNote, useTimeAgo, useUstaad } from '../common';
 import { PehchaanTag } from '../common/pehchaan-tag';
 import { correctForSend } from '../correction/smart-correction';
 import { EditedText } from '../correction/edited-text';
-import { ImagePicker, type PreparedImage } from '../media/image-picker';
+import { prepareImage, type PreparedImage } from '../media/image-picker';
 import { UploadProgress } from '../media/upload-progress';
 import { VoiceNote } from '../media/voice-note';
 import { VoiceRecorder, type Recording } from '../media/voice-recorder';
@@ -26,6 +27,20 @@ import {
 
 /** Voice comments are short (spec 23 § 4 flow 5): the same 60 s cap as answers. */
 const VOICE_MAX_S = 60;
+
+/**
+ * Reply box height (founder video 2026-11-30: a fixed one-row box clipped its two-line placeholder): one comfortable
+ * line (44 px) that grows with the text up to five lines (5 x 24 px + padding + border), then scrolls inside.
+ */
+const FIELD_MAX_PX = 142;
+
+/** Grows the textarea to fit its text, between its CSS minimum and FIELD_MAX_PX. */
+function fitField(el: HTMLTextAreaElement | null) {
+  if (!el) return;
+  el.style.height = 'auto';
+  const border = el.offsetHeight - el.clientHeight;
+  el.style.height = `${String(Math.min(el.scrollHeight + border, FIELD_MAX_PX))}px`;
+}
 
 function CommentItem({
   c,
@@ -120,6 +135,7 @@ export function CommentsPanel({
   composerSlot?: HTMLElement | null;
 }) {
   const t = useTranslations('ustaad.feed');
+  const m = useTranslations('ustaad.media');
   const levels = useTranslations('ustaad.labels');
   const me = useUstaad((c) => c.me(), 'gate-me').loaded;
   const self = me.state === 'ok' ? me.data.member : null;
@@ -132,9 +148,14 @@ export function CommentsPanel({
     `comments-${post.id}`,
   );
   const [text, setText] = useState('');
-  const [mode, setMode] = useState<'text' | 'voice' | 'photo'>('text');
+  // A photo rides along with the text; a voice note replaces the text box while it is recorded.
+  const [mode, setMode] = useState<'text' | 'voice'>('text');
   const [voice, setVoice] = useState<Recording | null>(null);
   const [photo, setPhoto] = useState<PreparedImage | null>(null);
+  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  const [photoState, setPhotoState] = useState<'preparing' | 'failed' | null>(null);
+  const photoInput = useRef<HTMLInputElement>(null);
+  const photoBtn = useRef<HTMLButtonElement>(null);
   const [replyTo, setReplyTo] = useState<CommentView | null>(null);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
@@ -150,6 +171,15 @@ export function CommentsPanel({
       field.current?.focus();
     }
   });
+  useLayoutEffect(() => {
+    fitField(field.current);
+  }, [text, mode]);
+  useEffect(
+    () => () => {
+      if (photoUrl) URL.revokeObjectURL(photoUrl);
+    },
+    [photoUrl],
+  );
   const fieldId = useId();
   const errId = useId();
   const idem = useRef(`c${crypto.randomUUID().replace(/-/g, '').slice(0, 24)}`);
@@ -158,18 +188,18 @@ export function CommentsPanel({
     if (busy) return;
     setError(null);
     const body = text.trim();
-    if (mode === 'text' && !body) {
+    if (mode === 'voice' && !voice) {
+      setError(t('err_media_required'));
+      return;
+    }
+    if (mode === 'text' && !body && !photo) {
       setError(t('err_body_required'));
       field.current?.focus();
       return;
     }
-    if ((mode === 'voice' && !voice) || (mode === 'photo' && !photo)) {
-      setError(t('err_media_required'));
-      return;
-    }
     setBusy(true);
     let mediaId: string | undefined;
-    const file = mode === 'voice' ? voice : mode === 'photo' ? photo : null;
+    const file = mode === 'voice' ? voice : photo;
     if (file) {
       setProgress(0);
       const up = await (
@@ -217,13 +247,43 @@ export function CommentsPanel({
     idem.current = `c${crypto.randomUUID().replace(/-/g, '').slice(0, 24)}`;
     setText('');
     setVoice(null);
-    setPhoto(null);
+    clearPhoto();
     setMode('text');
     setReplyTo(null);
     setStatus(r.data.status === 'held' ? t('commentHeld') : t('commentPosted'));
     setFreshId(r.data.id);
     onCount(post.counts.comments + 1);
     refresh();
+  }
+
+  /**
+   * The photo button opens the phone's picker straight away (founder video 2026-11-30: it used to swap in an "Add a
+   * photo" button that had to be tapped again). `click()` runs inside the tap itself, so mobile browsers allow it.
+   */
+  function openPhotoPicker() {
+    photoInput.current?.click();
+  }
+
+  async function pickPhoto(file: File | undefined) {
+    if (!file) return;
+    setPhotoState('preparing');
+    try {
+      const img = await prepareImage(file);
+      setPhoto(img);
+      setPhotoUrl(URL.createObjectURL(img.blob));
+      setPhotoState(null);
+    } catch {
+      setPhoto(null);
+      setPhotoUrl(null);
+      setPhotoState('failed');
+    }
+  }
+
+  function clearPhoto() {
+    setPhoto(null);
+    setPhotoUrl(null);
+    setPhotoState(null);
+    if (photoInput.current) photoInput.current.value = '';
   }
 
   async function remove(c: CommentView) {
@@ -271,23 +331,74 @@ export function CommentsPanel({
       </label>
       {mode === 'voice' ? (
         <div className="grid gap-2">
-          <VoiceRecorder maxSeconds={VOICE_MAX_S} onChange={setVoice} label={t('replyVoiceAria')} hint="" />
+          {/* The mic in the row starts the take itself (autoStart): no second button to press first. */}
+          <VoiceRecorder
+            autoStart
+            maxSeconds={VOICE_MAX_S}
+            onChange={setVoice}
+            label={t('replyVoiceAria')}
+            hint=""
+          />
+          <div className="flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setVoice(null);
+                setMode('text');
+                focusField.current = true;
+              }}
+              className="press inline-flex min-h-11 w-fit items-center rounded-lg px-2 text-sm font-bold text-muted underline hover:text-ink focus-visible:outline-3 focus-visible:outline-focus"
+            >
+              {t('replyWriteInstead')}
+            </button>
+            {voice ? (
+              <button
+                type="submit"
+                aria-disabled={busy}
+                aria-label={busy ? t('sending') : t('send')}
+                className="press inline-flex size-11 items-center justify-center rounded-full bg-accent-button text-white hover:bg-accent-button-hover focus-visible:outline-3 focus-visible:outline-focus"
+              >
+                <UstaadIcon name="send" />
+              </button>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+      {mode === 'text' && photo && photoUrl ? (
+        <div className="flex items-center gap-2">
+          <Image
+            src={photoUrl}
+            alt={m('photoAlt')}
+            width={photo.width}
+            height={photo.height}
+            unoptimized
+            className="size-16 rounded-xl border border-line-card object-cover"
+          />
           <button
             type="button"
+            data-track="ustaad_photo_remove"
             onClick={() => {
-              setVoice(null);
-              setMode('text');
-              focusField.current = true;
+              clearPhoto();
+              photoBtn.current?.focus();
             }}
-            className="press inline-flex min-h-11 w-fit items-center rounded-lg px-2 text-sm font-bold text-muted underline hover:text-ink focus-visible:outline-3 focus-visible:outline-focus"
+            className="press inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm font-bold text-muted underline hover:text-ink focus-visible:outline-3 focus-visible:outline-focus"
           >
-            {t('replyWriteInstead')}
+            {m('photoRemove')}
           </button>
         </div>
       ) : null}
-      {mode === 'photo' ? <ImagePicker onChange={setPhoto} /> : null}
-      <div className="u-composer-row">
-        {mode === 'text' ? (
+      {/* Hidden picker, opened by the photo button's own click (the same user gesture). */}
+      <input
+        ref={photoInput}
+        type="file"
+        accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
+        tabIndex={-1}
+        aria-hidden="true"
+        className="hidden"
+        onChange={(e) => void pickPhoto(e.target.files?.[0])}
+      />
+      {mode === 'text' ? (
+        <div className="u-composer-row">
           <textarea
             id={fieldId}
             ref={field}
@@ -300,48 +411,45 @@ export function CommentsPanel({
             onChange={(e) => {
               setText(e.target.value);
             }}
-            className={`${fieldClass} min-h-12 resize-none`}
+            className="u-reply-field block min-h-11 w-full resize-none overflow-y-auto rounded-[8px] border border-input-border bg-surface px-3.5 py-2.5 text-base leading-6 text-ink placeholder:text-muted focus-visible:outline-3 focus-visible:outline-offset-1 focus-visible:outline-focus"
           />
-        ) : (
-          <span />
-        )}
-        {mode === 'text' ? (
-          <>
+          <button
+            ref={photoBtn}
+            type="button"
+            onClick={openPhotoPicker}
+            data-track="ustaad_photo_pick"
+            aria-label={photo ? m('photoChange') : t('replyPhotoAria')}
+            className="press inline-flex size-11 items-center justify-center rounded-full bg-pill text-ink hover:bg-line focus-visible:outline-3 focus-visible:outline-focus"
+          >
+            <UstaadIcon name="photo" />
+          </button>
+          {text.trim() || photo ? (
+            <button
+              type="submit"
+              aria-disabled={busy}
+              aria-label={busy ? t('sending') : t('send')}
+              className="press inline-flex size-11 items-center justify-center rounded-full bg-accent-button text-white hover:bg-accent-button-hover focus-visible:outline-3 focus-visible:outline-focus"
+            >
+              <UstaadIcon name="send" />
+            </button>
+          ) : (
             <button
               type="button"
               onClick={() => {
-                setMode('photo');
+                setMode('voice');
               }}
-              aria-label={t('replyPhotoAria')}
-              className="press inline-flex size-12 items-center justify-center rounded-full bg-pill text-ink hover:bg-line focus-visible:outline-3 focus-visible:outline-focus"
+              data-track="ustaad_voice_start"
+              aria-label={t('replyVoiceAria')}
+              className="u-mic press inline-flex size-11 items-center justify-center rounded-full focus-visible:outline-3 focus-visible:outline-focus"
             >
-              <UstaadIcon name="photo" />
+              <UstaadIcon name="mic" />
             </button>
-            {text.trim() ? null : (
-              <button
-                type="button"
-                onClick={() => {
-                  setMode('voice');
-                }}
-                aria-label={t('replyVoiceAria')}
-                className="u-mic press inline-flex size-12 items-center justify-center rounded-full focus-visible:outline-3 focus-visible:outline-focus"
-              >
-                <UstaadIcon name="mic" />
-              </button>
-            )}
-          </>
-        ) : null}
-        {mode !== 'text' || text.trim() ? (
-          <button
-            type="submit"
-            aria-disabled={busy}
-            aria-label={busy ? t('sending') : t('send')}
-            className="press inline-flex size-12 items-center justify-center rounded-full bg-accent-button text-white hover:bg-accent-button-hover focus-visible:outline-3 focus-visible:outline-focus"
-          >
-            <UstaadIcon name="send" />
-          </button>
-        ) : null}
-      </div>
+          )}
+        </div>
+      ) : null}
+      <p role="status" className="text-sm text-muted empty:sr-only">
+        {photoState === 'preparing' ? m('photoPreparing') : photoState === 'failed' ? m('photoFailed') : ''}
+      </p>
       {progress !== null ? <UploadProgress pct={progress} /> : null}
       <p id={errId} role="alert" className="text-sm font-bold text-error empty:sr-only">
         {error}

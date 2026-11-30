@@ -653,6 +653,17 @@
   gap: 8px;
   align-items: end;
 }
+/* Phone sheets sit above the on-screen keyboard and inside the visible area (sheet.tsx sets the two variables from
+   visualViewport; both are 0 / unset on a desktop, so nothing moves there). */
+@media (width < 760px) {
+  .u-sheet {
+    margin-bottom: var(--u-kb, 0px);
+  }
+  .u-sheet,
+  .u-sheet > .u-sheet-body {
+    max-height: min(88dvh, calc(var(--u-vvh, 100dvh) - 8px));
+  }
+}
 .u-mic {
   background: linear-gradient(180deg, #e8622f, var(--color-accent-button));
   color: #fff;

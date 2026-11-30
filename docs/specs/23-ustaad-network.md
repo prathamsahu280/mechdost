@@ -2706,6 +2706,15 @@ ul li button` row order) are unrun. No row of the Mechanic Network is left witho
   photo button and the accent mic (hold-to-talk recorder, "Write instead" back); the send button appears once there
   is something to send. No "Best first" sort on post replies: post comments carry no best answer or useful count in
   the data, so a best-first order would be invented; best answers live in Q&A threads.
+- **Reply composer, one tap each (founder video 2026-11-30, Android Chrome; sheet and post page share `CommentsPanel`):**
+  the field is an auto-growing textarea (44 px, one line, grows to five lines = 142 px, then scrolls inside;
+  placeholder "Write a reply" / "जवाब लिखिए", never clipped); the photo, mic and send buttons are 44 px and line up
+  with it. The **photo** button opens the phone's picker on the first tap (`click()` on a hidden file input inside the
+  tap); the chosen photo shows as a thumbnail with "Remove photo" and goes with the text (photo alone is fine). The
+  **mic** mounts the recorder with `autoStart`: recording starts at once (tap Stop to finish, Cancel to drop; timer,
+  one live region, pulse only without reduced motion); the voice-consent card still comes first on first use and
+  "Allow" goes straight on to recording. Phone sheets lift above the on-screen keyboard (`visualViewport` sets
+  `--u-kb`). Not changed yet: the DM composer's Voice and Photo still open a panel first (its focus rules are tested).
 - **Best answer** (Q&A thread): a **brass frame** and a brass stamp "Chosen by the asker" (`.u-best-frame`,
   `.u-best-stamp`), first in the thread as before.
 - **Photo viewer** (built with the founder-video fixes, a2381163): from 1024 px the arrows sit on the photo's sides

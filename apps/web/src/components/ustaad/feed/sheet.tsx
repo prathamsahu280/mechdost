@@ -42,6 +42,26 @@ export function Sheet({
       if (opener?.isConnected) opener.focus();
     };
   }, []);
+  // The phone keyboard (founder video 2026-11-30): Android Chrome shrinks only the visual viewport, so a sheet pinned to
+  // the bottom of the layout viewport had its reply box under the keyboard. The sheet is lifted by the keyboard's
+  // height and kept within the visible area while it is open.
+  useEffect(() => {
+    const d = ref.current;
+    const vv = window.visualViewport;
+    if (!d || !vv) return;
+    const fit = () => {
+      const kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+      d.style.setProperty('--u-kb', `${String(Math.round(kb))}px`);
+      d.style.setProperty('--u-vvh', `${String(Math.round(vv.height))}px`);
+    };
+    fit();
+    vv.addEventListener('resize', fit);
+    vv.addEventListener('scroll', fit);
+    return () => {
+      vv.removeEventListener('resize', fit);
+      vv.removeEventListener('scroll', fit);
+    };
+  }, []);
   return (
     <dialog
       ref={ref}
@@ -53,7 +73,7 @@ export function Sheet({
       onClick={(e) => {
         if (e.target === e.currentTarget) close.current();
       }}
-      className={`m-0 mt-auto max-h-[88dvh] w-full max-w-none overscroll-contain rounded-t-[26px] bg-surface p-0 text-ink shadow-dialog backdrop:bg-navy/55 tab:m-auto tab:rounded-[26px] ${wide ? 'tab:max-w-2xl' : 'tab:max-w-lg'} ${side ? 'u-side-sheet' : ''}`}
+      className={`u-sheet m-0 mt-auto max-h-[88dvh] w-full max-w-none overscroll-contain rounded-t-[26px] bg-surface p-0 text-ink shadow-dialog backdrop:bg-navy/55 tab:m-auto tab:rounded-[26px] ${wide ? 'tab:max-w-2xl' : 'tab:max-w-lg'} ${side ? 'u-side-sheet' : ''}`}
     >
       <div className="u-sheet-body flex max-h-[88dvh] flex-col">
         {side ? <span className="u-grab" aria-hidden="true" /> : null}

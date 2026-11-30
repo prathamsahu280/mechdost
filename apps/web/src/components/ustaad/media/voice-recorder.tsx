@@ -34,12 +34,18 @@ export function VoiceRecorder({
   onChange,
   label,
   hint,
+  autoStart = false,
 }: {
   maxSeconds: number;
   onChange: (rec: Recording | null) => void;
   /** Visible heading next to the mic ("Speak your question"). */
   label: string;
   hint: string;
+  /**
+   * Start recording as soon as the recorder appears (tap to start, tap Stop to finish): the reply composer's small mic
+   * mounts it, so one tap records (founder video 2026-11-30: the mic used to reveal a second mic to press first).
+   */
+  autoStart?: boolean;
 }) {
   const t = useTranslations('ustaad.media');
   const locale = useLocale();
@@ -178,6 +184,18 @@ export function VoiceRecorder({
     if (recorder.current?.state === 'recording') recorder.current.stop();
   }
 
+  // autoStart: begin once on mount (a ref, so React's dev double-mount never starts two takes). Focus moves to the
+  // big mic, which is the Stop button while recording, because the button that was pressed is gone.
+  const startNow = useRef(start);
+  startNow.current = start;
+  const autoStarted = useRef(false);
+  useEffect(() => {
+    if (!autoStart || autoStarted.current) return;
+    autoStarted.current = true;
+    mic.current?.focus();
+    void startNow.current();
+  }, [autoStart]);
+
   /** Discard the take in progress: nothing is saved. */
   function cancel() {
     if (recorder.current?.state !== 'recording') return;
@@ -268,6 +286,8 @@ export function VoiceRecorder({
                   setAsk(null);
                   setConsentNote('ready');
                   requestAnimationFrame(() => mic.current?.focus());
+                  // Started from the composer's mic: allowing voice notes goes straight on to recording.
+                  if (autoStart) void start();
                 });
               }}
             >
