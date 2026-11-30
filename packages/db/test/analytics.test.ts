@@ -682,8 +682,12 @@ describe('analytics query safety', () => {
         isolation: await show('transaction_isolation'),
         write: '',
       };
+      // In a savepoint: the refused write must not abort the report transaction (PGlite 0.6 refuses to commit an aborted
+      // transaction, where Postgres answers ROLLBACK).
       const err = await tx
-        .execute(sql`insert into events (source, event, props) values ('server', 'probe', '{}'::jsonb)`)
+        .transaction((sp) =>
+          sp.execute(sql`insert into events (source, event, props) values ('server', 'probe', '{}'::jsonb)`),
+        )
         .then(
           () => null,
           (e: unknown) => e,

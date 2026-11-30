@@ -65,9 +65,22 @@ async function migratedFromScratch() {
   return handle;
 }
 
-/** Hash of every migration file and the journal: any change produces a new template. */
+/**
+ * Hash of every migration file, the journal and the PGlite versions: any change produces a new template (a data
+ * directory dumped by one PGlite version may not load in another: "PGlite failed to initialize" after 0.5 → 0.6).
+ */
 function migrationsHash(): string {
   const hash = createHash('sha256');
+  const pkg = JSON.parse(
+    readFileSync(fileURLToPath(new URL('../package.json', import.meta.url)), 'utf8'),
+  ) as {
+    dependencies?: Record<string, string>;
+    devDependencies?: Record<string, string>;
+  };
+  const deps = { ...pkg.dependencies, ...pkg.devDependencies };
+  hash.update(
+    `pglite ${deps['@electric-sql/pglite'] ?? ''} postgis ${deps['@electric-sql/pglite-postgis'] ?? ''}`,
+  );
   const files = readdirSync(migrationsFolder)
     .filter((f) => f.endsWith('.sql'))
     .sort();
