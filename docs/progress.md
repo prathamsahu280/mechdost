@@ -1,5 +1,12 @@
 # Progress ledger — read this first after any context compaction
 
+## 2026-11-30 — Redesign builder B: in-app PDF viewer + restyled photo viewer (branch redesign-b)
+
+- PDF posts open inside the network (founder: "u need to have inbuilt pdf viewer too"): new API route `GET /v1/ustaad/media/{id}/pdf` (member read check, opaque attachment, no store, ≤ 16 MB), web `pdf-viewer.tsx` with pdf.js 6.5.438 in a same-origin worker (`/vendor/pdfjs-<v>/`, copied by `scripts/copy-map-worker.mjs`; no QuickJS, XFA off), visible page ± 1 drawn, zoom 1–3×, swipe-down close, Download / Share, fallback to download. Event `ustaad_pdf_opened {pages}`. Decision "In-app PDF viewer" amends SR-16; dependency check in security-vulnerabilities.md.
+- Photo viewer restyled to the prototype: "2 / 4", pinch 1–3× with drag, swipe down follows the finger, zoom buttons + keys on computers, heart on double tap.
+- Audit: `API-USTAAD-POST-SHEETS` gains `sheet=pdf` (sample PDF mock), checklist regenerated.
+- Ships after builder A's tool strip/replies commit lands on main (rebase onto it).
+
 ## 2026-11-30 evening — CSS no longer inlined twice
 
 `experimental.inlineCss` removed (`apps/web/next.config.ts`): the stylesheet was in every HTML response twice (style tag + RSC payload, documented Next limitation). Interleaved A/B, 12 runs/page: HTML gzip halves, `/hi` phone LCP 3,558 → 2,764 ms (10/12 pairs), FCP earlier on `/`, `/hi`, `/shop`, nothing measurably worse, repeat visits 16–75 KB lighter; screenshots identical. Details: `docs/qa/2026-11-30-signed-out-speed-pass.md` § CSS sent twice. Owed: re-measure on live after deploy.
