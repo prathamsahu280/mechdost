@@ -233,6 +233,25 @@ export const MyCardDto = z.object({
   ),
   /** When the member reached the current level (ISO); a recent level up plays the level-up moment once. */
   levelSince: z.string().nullable(),
+  /**
+   * Declared specialities with their step (spec 23 § 9.3: shuru declared → pakka → mahir) and real progress: visible
+   * best answers on questions of that vehicle or work code, distinct askers, and what the next step needs.
+   */
+  specialities: z.array(
+    z.object({
+      code: z.string(),
+      step: z.enum(['shuru', 'pakka', 'mahir']),
+      best: z.number().int().min(0),
+      askers: z.number().int().min(0),
+      next: z
+        .object({
+          step: z.enum(['pakka', 'mahir']),
+          best: z.number().int().min(1),
+          askers: z.number().int().min(0),
+        })
+        .nullable(),
+    }),
+  ),
   ladder: z.array(
     z.object({
       level: z.enum(['naya', 'pakka', 'bada', 'master']),

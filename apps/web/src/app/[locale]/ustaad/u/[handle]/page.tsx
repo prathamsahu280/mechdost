@@ -28,6 +28,8 @@ export default async function UstaadProfilePage({ params }: Props) {
           'ustaad.standing',
           'ustaad.social',
           'ustaad.card',
+          // Speciality names on medals (`ustaad.join.spec_*`, components/ustaad/card/medals.tsx).
+          'ustaad.join',
           'ustaad.feed',
           'ustaad.videoLink',
           'ustaad.home',

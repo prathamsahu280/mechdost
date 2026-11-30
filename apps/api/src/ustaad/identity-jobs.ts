@@ -11,6 +11,7 @@
  */
 import {
   awardUstaadBadges,
+  promoteUstaadSpecialities,
   expireUstaadAttestations,
   purgeUstaadAttestationEvidence,
   recomputeUstaadLevel,
@@ -56,6 +57,8 @@ export interface UstaadNightlyReport {
   rolling: number;
   qualifiedChanged: number;
   badges: number;
+  /** Speciality steps moved up (Shuru → Pakka → Mahir, spec 23 § 9.3). */
+  specialities: number;
   purged: number;
   failed: number;
 }
@@ -69,16 +72,27 @@ export async function runUstaadNightly(db: Db, log: Log): Promise<UstaadNightlyR
   const ids = await ustaadMembersForLevelJob(db);
   let qualifiedChanged = 0;
   let badges = 0;
+  let specialities = 0;
   let failed = 0;
   for (const id of ids) {
     try {
       qualifiedChanged += await db.transaction((tx) => refreshUstaadQualifiedFollowers(tx, [id]));
       await db.transaction((tx) => recomputeUstaadLevel(tx, id));
       badges += (await db.transaction((tx) => awardUstaadBadges(tx, id))).length;
+      specialities += (await db.transaction((tx) => promoteUstaadSpecialities(tx, id))).length;
     } catch {
       failed += 1;
     }
   }
   const purged = await db.transaction((tx) => purgeUstaadAttestationEvidence(tx));
-  return { ringsFlagged: rings.flagged, drifted, rolling, qualifiedChanged, badges, purged, failed };
+  return {
+    ringsFlagged: rings.flagged,
+    drifted,
+    rolling,
+    qualifiedChanged,
+    badges,
+    specialities,
+    purged,
+    failed,
+  };
 }

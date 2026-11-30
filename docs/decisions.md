@@ -3478,8 +3478,8 @@ Builder's rulings (2026-11-30, within the approved design):
 
 - **Medal metal by badge kind**: badges have no tiers in the data, so a held badge's metal follows its kind — `level`
   gold (with orange enamel), `speciality` silver, `fun` bronze (`medalMetal`, `packages/shared/src/ustaad/medals.ts`).
-  The prototype's speciality steps Shuru → Pakka → Mahir as metals are **not built**: no job promotes a speciality step
-  yet (every row is `shuru`), so showing steps would be invented. Revisit when step promotion exists.
+  The prototype's speciality steps Shuru → Pakka → Mahir as metals were **not built** here (no job promoted a step);
+  superseded the same day by "Speciality steps built" below.
 - **Progress on not-yet medals** comes from the award job's own facts (`badgeFacts` → `badgeProgress`); one-step badges
   (first post, founding) show "Not yet" without a bar. Never an invented number.
 - **Moments play once per device**: a level reached and badges awarded in the last 14 days, from `levelSince` and the
@@ -3612,3 +3612,21 @@ Founder decisions (2026-11-30):
 - **Photo mosaic approved.** Feed posts with photos show the approved prototype's mosaic (`docs/design/ustaad-2026-11-30/index.html` `.photos`) instead of the swipe strip: 1 photo full width (its own shape clamped to 4:5–2:1), 2 side by side, 3 or more as one large tile and two stacked in a 4:3 box (2fr / 1fr, 4 px gap, 16 px radius), the last tile showing "+N" for the photos not drawn. Every tile opens the full-screen photo viewer at that photo (the hidden ones are reached by swiping or the arrows there); a single tap waits for the double-tap window, double tap still likes. Before/After template posts keep their own Before | After view. The Previous / Next buttons and the "Photo 1 of 3" line under the strip are gone (the viewer has them).
 - **Home keeps 5 quick-action tiles**, "More" included (no change to the shipped Home).
 - **Tile counts stay a badge on the icon** (`.u-sc-count`, as shipped in § 21z.6 of spec 23).
+
+## 2026-11-30 — Mechanic Network: speciality steps built, Best answers tab, garage strip hide on the account
+
+- **Speciality steps built** (spec 23 § 9.3 rules; no new founder input needed): thresholds are admin settings
+  (`ustaad.badges.speciality_pakka_best` 10, `_mahir_best` 40, `_mahir_askers` 20). The nightly job promotes declared
+  specialities only, upward only (a removed answer never demotes; staff can still edit by hand), idempotent by a
+  conditional update on the current step, with a member event and an analytics event. No notice is sent for a step
+  (the medal case shows it; a notice can be added with a template later). The card shows the step already earned so
+  it never lags a night behind. Metals: Shuru bronze, Pakka silver, Mahir gold (approved prototype).
+- **Best answers tab** on Profile: real API, the Q&A visibility rule (reach, blocks, removed), 404 for a hidden member.
+- **Garage "Finish setting up" strip hide** is kept on the vehicle (`vehicles.setup_strip_hidden_at`, migration
+  0132, `PATCH /me/vehicles/{id}` with `setupStripHidden: true`, versioned like every vehicle edit, first time kept).
+  The device copy stays for the browser demo and as an instant hide; the account flag wins on a new device.
+- **Trending tags** (spec 23 § 21z): decayed uses over 7 days (half-life 72 h), at least 3 uses from 2 different
+  members, held/hidden/removed/expired content and left/banned/restricted members never count; all four numbers are
+  admin settings (`ustaad.tags.trending_*`). Blocks are not applied because the list carries no post or author (the
+  same list for the whole city, cached 5 minutes per city on each API instance). The approved prototype has no
+  trending block, so the look follows the rail cards and the approved hashtag style.

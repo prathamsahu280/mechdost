@@ -16,6 +16,7 @@ const garage = (): GarageDto => ({
     year: 2019,
     registrationLast4: '4821',
     colour: null,
+    setupStripHidden: false,
     purchaseMonth: null,
     bodyStyle: null,
     segment: 'car',

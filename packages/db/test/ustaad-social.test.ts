@@ -16,6 +16,7 @@ import {
   clickUstaadPromotion,
   discoverUstaadPeople,
   discoverUstaadTags,
+  ustaadTrendingTags,
   ensureUser,
   followUstaadMember,
   hideUstaadPromotion,
@@ -897,5 +898,63 @@ describe('promotions (SR-41, § 9.5, § 15)', () => {
     const m = await member();
     await db.update(s.ustaadPromotions).set({ status: 'ended' }).where(eq(s.ustaadPromotions.id, promoId));
     expect((await err(clickUstaadPromotion(t(), m, promoId))).status).toBe(404);
+  });
+});
+
+describe('trending tags (Home rail, 2026-11-30)', () => {
+  const HOUR = 3_600_000;
+  async function tag(slug: string) {
+    const [row] = await db
+      .insert(s.ustaadTags)
+      .values({ slug, nameEn: slug, nameHi: slug, group: 'part' })
+      .returning();
+    if (!row) throw new Error('tag');
+    return row.id;
+  }
+  async function use(tagId: string, authorId: string, ageH: number, status = 'visible') {
+    const at = new Date(Date.now() - ageH * HOUR);
+    const [p] = await db
+      .insert(s.ustaadPosts)
+      .values({ authorId, cityId: f.raipur, kind: 'text', body: 't', status, createdAt: at })
+      .returning();
+    if (!p) throw new Error('post');
+    await db.insert(s.ustaadPostTags).values({ postId: p.id, tagId, createdAt: at });
+  }
+
+  it('ranks by decayed uses in the window, needs enough uses from two authors, skips held and old content', async () => {
+    const a = await member();
+    const b = await member();
+    const hot = await tag('tr_hot');
+    const older = await tag('tr_older');
+    const solo = await tag('tr_solo');
+    const stale = await tag('tr_stale');
+    const held = await tag('tr_held');
+    for (const [who, h] of [
+      [a, 1],
+      [b, 2],
+      [a, 3],
+    ] as const)
+      await use(hot, who.memberId, h);
+    for (const [who, h] of [
+      [a, 100],
+      [b, 110],
+      [a, 120],
+      [b, 130],
+    ] as const)
+      await use(older, who.memberId, h);
+    for (const h of [1, 2, 3, 4]) await use(solo, a.memberId, h); // one author only
+    for (const [who, h] of [
+      [a, 200],
+      [b, 210],
+      [a, 220],
+    ] as const)
+      await use(stale, who.memberId, h); // > 7 days
+    await use(held, a.memberId, 1);
+    await use(held, b.memberId, 1);
+    await use(held, a.memberId, 1, 'held'); // held content never counts: only 2 uses
+    const r = await ustaadTrendingTags(t(), f.raipur);
+    const slugs = r.items.map((x) => x.slug).filter((x) => x.startsWith('tr_'));
+    expect(slugs).toEqual(['tr_hot', 'tr_older']);
+    expect(r.items.find((x) => x.slug === 'tr_hot')?.uses).toBe(3);
   });
 });

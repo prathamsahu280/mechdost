@@ -10,6 +10,8 @@
  * The "New posts" pill needs a 90 s poll and is not reachable in a shot (the fresh call answers 0).
  */
 import { FeedFreshDto, FeedPageDto } from '@mechdost/shared/ustaad/dto/feed';
+import { BestAnswersPageDto } from '@mechdost/shared/ustaad/dto/qa';
+import { DiscoverTagsDto } from '@mechdost/shared/ustaad/dto/discover';
 import type { PostView, StoryRing } from '@mechdost/shared/ustaad/dto/feed';
 import { MeResponseDto } from '@mechdost/shared/ustaad/dto/members';
 import { PromotionClickResultDto, ServePromotionResultDto } from '@mechdost/shared/ustaad/dto/promotions';
@@ -382,6 +384,20 @@ export function ustaadFeedMocks(): Mock[] {
         next: null,
       } satisfies Out<typeof JobsResponse>,
     })),
+    // Trending tags (2026-11-30): the phone strip and the desktop rail card; empty keeps the strip height with one line.
+    get(/^\/ustaad\/discover\/trending-tags$/, DiscoverTagsDto, (c) => ({
+      body: {
+        items:
+          c.state.trending === 'none'
+            ? []
+            : [
+                { slug: 'battery', nameEn: name(c, 'Battery'), nameHi: 'बैटरी', uses: 9 },
+                { slug: 'activa_6g', nameEn: 'Activa 6G', nameHi: 'Activa 6G', uses: 7 },
+                { slug: 'self_start', nameEn: 'Self start', nameHi: 'सेल्फ़ स्टार्ट', uses: 5 },
+                { slug: 'clutch_plate', nameEn: 'Clutch plate', nameHi: 'क्लच प्लेट', uses: 4 },
+              ],
+      } satisfies Out<typeof DiscoverTagsDto>,
+    })),
     get(/^\/ustaad\/feed\/fresh$/, FeedFreshDto, () => ({
       body: { count: 0 } satisfies Out<typeof FeedFreshDto>,
     })),
@@ -496,6 +512,39 @@ export function ustaadProfileMocks(): Mock[] {
         } satisfies Out<typeof FeedPageDto>,
       };
     }),
+    // Profile "Best answers" tab (2026-11-30): two real-looking best answers; long text in the stress state.
+    get(/^\/ustaad\/members\/[^/]+\/best-answers$/, BestAnswersPageDto, (c) => ({
+      body: {
+        items: [
+          {
+            answerId: '019a0000-0000-7000-8000-0000000000b1',
+            questionCode: 'UQ-RPR-2026-BEST01',
+            questionTitle: name(c, c.locale === 'hi' ? 'एक्टिवा 6G पिकअप कम है' : 'Activa 6G pickup is low'),
+            segmentCode: 'two_wheeler',
+            workCode: 'engine',
+            excerpt:
+              c.locale === 'hi'
+                ? 'रोलर वेट बदलो, बेल्ट भी देखो।'
+                : 'Change the roller weights and check the belt.',
+            hasVoice: false,
+            helpful: 12,
+            answeredAt: '2026-11-28T10:00:00.000Z',
+          },
+          {
+            answerId: '019a0000-0000-7000-8000-0000000000b2',
+            questionCode: 'UQ-RPR-2026-BEST02',
+            questionTitle: null,
+            segmentCode: null,
+            workCode: 'battery',
+            excerpt: null,
+            hasVoice: true,
+            helpful: 3,
+            answeredAt: '2026-11-26T10:00:00.000Z',
+          },
+        ],
+        nextCursor: null,
+      } satisfies Out<typeof BestAnswersPageDto>,
+    })),
   ];
 }
 
@@ -570,6 +619,26 @@ function card(c: AuditCase): Out<typeof MyCardDto> {
       badge('storyteller', 'Storyteller', 'किस्सागो', !none && top, 'speciality'),
       badge('guru', 'Guru', 'गुरु', false, 'level'),
     ],
+    // Speciality steps (spec 23 § 9.3): one per metal, with real-looking progress; none in the empty state.
+    specialities: none
+      ? []
+      : [
+          {
+            code: 'battery',
+            step: 'pakka',
+            best: 23,
+            askers: 14,
+            next: { step: 'mahir', best: 40, askers: 20 },
+          },
+          {
+            code: 'two_wheeler',
+            step: 'shuru',
+            best: 6,
+            askers: 5,
+            next: { step: 'pakka', best: 10, askers: 0 },
+          },
+          ...(top ? [{ code: 'electrical', step: 'mahir' as const, best: 44, askers: 26, next: null }] : []),
+        ],
     levelSince: moment ? new Date(Date.now() - 86_400_000).toISOString() : '2026-10-01T10:00:00.000Z',
     ladder: [
       { level: 'naya', name: 'Naya Ustaad', perk: 'Verified tick', groups: [need(1)], staffReview: false },

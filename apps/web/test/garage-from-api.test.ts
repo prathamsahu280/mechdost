@@ -19,6 +19,7 @@ const api: GarageDto = {
     year: null,
     registrationLast4: '4821',
     colour: null,
+    setupStripHidden: false,
     purchaseMonth: null,
     bodyStyle: 'scooter',
     segment: '2w_scooter',

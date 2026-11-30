@@ -1,7 +1,7 @@
 /**
  * Ustaad Discover routes (spec 23 § 8 "Discover", § 9.4, SR-37; workstream D2): people ranked by helpfulness (20 a
  * page, cursor only, no total, `discover.profiles_per_day` a day in the repository), popular tags and top posts of the
- * week. Search 60 a minute per member. Distance bands only when `USTAAD_LOCATION_SECRET` is set.
+ * week, trending tags (per-city cache). Search 60 a minute per member. Distance bands only when `USTAAD_LOCATION_SECRET` is set.
  */
 import { createRoute, OpenAPIHono } from '@hono/zod-openapi';
 import type { Context } from 'hono';
@@ -11,6 +11,7 @@ import {
   DiscoverQueryDto,
   DiscoverTagsDto,
   TopPostsDto,
+  TrendingTagsDto,
 } from '@mechdost/shared/ustaad/dto/discover';
 import { requireUstaadMember } from '../../middleware/ustaad-member';
 import { rateLimit } from '../../middleware/rate-limit';
@@ -19,6 +20,7 @@ import type { AppDeps, AppEnv } from '../../types';
 import { validationHook } from '../../validation';
 import { errorResponses } from '../schemas';
 import { json } from '../service-schemas';
+import { cachedUstaadTrendingTags } from '../../ustaad/trending-cache';
 import { onUstaadPaths, ustaadActor } from './social';
 
 const sec = [{ bearerAuth: [] }];
@@ -41,6 +43,14 @@ const r = {
     security: sec,
     summary: 'Popular tags in my reach (14 days)',
     responses: { 200: json(DiscoverTagsDto, 'Tags'), ...errorResponses },
+  }),
+  trending: createRoute({
+    method: 'get',
+    path: '/ustaad/discover/trending-tags',
+    tags,
+    security: sec,
+    summary: 'Trending tags in my city (decayed uses, at least two members; cached 5 minutes per city)',
+    responses: { 200: json(TrendingTagsDto, 'Tags'), ...errorResponses },
   }),
   topPosts: createRoute({
     method: 'get',
@@ -71,5 +81,10 @@ export function ustaadDiscoverRoutes(deps: AppDeps) {
       ),
     )
     .openapi(r.tags, async (c) => c.json(await discoverUstaadTags(deps.db, ustaadActor(c)), 200))
+    .openapi(r.trending, async (c) => {
+      const actor = ustaadActor(c);
+      const city = c.get('ustaadMember')?.cityCode ?? actor.memberId;
+      return c.json(await cachedUstaadTrendingTags(deps.db, city, actor), 200);
+    })
     .openapi(r.topPosts, async (c) => c.json(await ustaadTopPosts(deps.db, ustaadActor(c), {}), 200));
 }

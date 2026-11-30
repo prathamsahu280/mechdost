@@ -11,6 +11,8 @@ import { ustaadPublicCode } from '@mechdost/shared/ustaad/public-code';
 import { loadKeyring } from '../src/crypto';
 import {
   awardUstaadBadges,
+  promoteUstaadSpecialities,
+  ustaadMyCard,
   decideUstaadAttestByToken,
   giveUstaadVouch,
   revokeUstaadVerification,
@@ -288,6 +290,85 @@ describe('badge awards (§ 9.3)', () => {
       .set({ status: 'solved', bestAnswerId: a.id })
       .where(eq(s.ustaadQuestions.id, q.id));
     expect(await awardUstaadBadges(t(), m.memberId)).toContain('battery_expert');
+  });
+});
+
+describe('speciality steps (§ 9.3)', () => {
+  async function setGlobal(key: string, value: number): Promise<void> {
+    await db.execute(sql`delete from settings where key = ${key} and city_id is null`);
+    await db.insert(s.settings).values({ key, value });
+  }
+  async function bestAnswers(
+    memberId: string,
+    n: number,
+    opts: { workCode?: string; distinct?: boolean } = {},
+  ) {
+    const shared = opts.distinct ? null : await mkMember();
+    for (let i = 0; i < n; i += 1) {
+      const asker = shared ?? (await mkMember());
+      const q = await mkQuestion(asker.memberId, { workCode: opts.workCode ?? 'electrical' });
+      const a = await mkAnswer(q.id, memberId);
+      await db
+        .update(s.ustaadQuestions)
+        .set({ status: 'solved', bestAnswerId: a.id })
+        .where(eq(s.ustaadQuestions.id, q.id));
+    }
+  }
+  async function stepOf(memberId: string, code: string): Promise<string | undefined> {
+    const [r] = await db
+      .select({ step: s.ustaadMemberSpecialities.step })
+      .from(s.ustaadMemberSpecialities)
+      .where(
+        and(eq(s.ustaadMemberSpecialities.memberId, memberId), eq(s.ustaadMemberSpecialities.code, code)),
+      );
+    return r?.step;
+  }
+
+  it('moves a declared speciality to pakka at the threshold, once, with an event; undeclared codes are not created', async () => {
+    await setGlobal('ustaad.badges.speciality_pakka_best', 3);
+    const m = await mkMember();
+    await db.insert(s.ustaadMemberSpecialities).values({ memberId: m.memberId, code: 'electrical' });
+    await bestAnswers(m.memberId, 2);
+    expect(await promoteUstaadSpecialities(t(), m.memberId)).toEqual([]);
+    expect(await stepOf(m.memberId, 'electrical')).toBe('shuru');
+    await bestAnswers(m.memberId, 1);
+    expect(await promoteUstaadSpecialities(t(), m.memberId)).toEqual([{ code: 'electrical', step: 'pakka' }]);
+    expect(await stepOf(m.memberId, 'electrical')).toBe('pakka');
+    expect(await promoteUstaadSpecialities(t(), m.memberId)).toEqual([]);
+    const events = await db
+      .select()
+      .from(s.ustaadEvents)
+      .where(and(eq(s.ustaadEvents.entityId, m.memberId), eq(s.ustaadEvents.kind, 'speciality_step')));
+    expect(events).toHaveLength(1);
+    // Best answers in a code the member never declared do not create that speciality.
+    expect(await stepOf(m.memberId, 'two_wheeler')).toBeUndefined();
+  });
+
+  it('mahir needs the best answers from enough different askers', async () => {
+    await setGlobal('ustaad.badges.speciality_pakka_best', 1);
+    await setGlobal('ustaad.badges.speciality_mahir_best', 3);
+    await setGlobal('ustaad.badges.speciality_mahir_askers', 3);
+    const m = await mkMember();
+    await db.insert(s.ustaadMemberSpecialities).values({ memberId: m.memberId, code: 'ac' });
+    await bestAnswers(m.memberId, 3, { workCode: 'ac' }); // one asker
+    await promoteUstaadSpecialities(t(), m.memberId);
+    expect(await stepOf(m.memberId, 'ac')).toBe('pakka');
+    await bestAnswers(m.memberId, 2, { workCode: 'ac', distinct: true }); // now 3 distinct askers, 5 best
+    await promoteUstaadSpecialities(t(), m.memberId);
+    expect(await stepOf(m.memberId, 'ac')).toBe('mahir');
+    const card = await ustaadMyCard(t(), m.userId, 'en');
+    expect(card.specialities).toEqual([{ code: 'ac', step: 'mahir', best: 5, askers: 3, next: null }]);
+  });
+
+  it('the card shows progress to the next step from real counts', async () => {
+    await setGlobal('ustaad.badges.speciality_pakka_best', 4);
+    const m = await mkMember();
+    await db.insert(s.ustaadMemberSpecialities).values({ memberId: m.memberId, code: 'electrical' });
+    await bestAnswers(m.memberId, 1);
+    const card = await ustaadMyCard(t(), m.userId, 'en');
+    expect(card.specialities).toEqual([
+      { code: 'electrical', step: 'shuru', best: 1, askers: 1, next: { step: 'pakka', best: 4, askers: 0 } },
+    ]);
   });
 });
 

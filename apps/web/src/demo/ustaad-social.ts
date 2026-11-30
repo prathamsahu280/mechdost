@@ -775,6 +775,8 @@ export function demoSocialClient(): SocialClient {
     },
     memberPosts: (memberId) =>
       ok({ items: posts.filter((p) => p.author.id === memberId && visible(p)), nextCursor: null }),
+    // The demo has no Q&A best-answer data on profiles: an honest empty list.
+    memberBestAnswers: () => ok({ items: [], nextCursor: null }),
     follow: (memberId, on) => {
       if (!byId.has(memberId) || blocked.has(memberId)) return fail(404, 'NOT_FOUND');
       if (on) following.add(memberId);
@@ -939,6 +941,16 @@ export function demoSocialClient(): SocialClient {
         nextCursor: null,
       });
     },
+    // Sample trending tags for the browser demo (the page says it is sample data).
+    trendingTags: () =>
+      ok(
+        TAGS.slice(0, 5).map((t, i) => ({
+          slug: t.slug,
+          nameEn: t.nameEn,
+          nameHi: t.nameHi,
+          uses: 12 - i * 2,
+        })),
+      ),
     discoverTags: () =>
       ok(
         TAGS.slice(0, 6).map((t, i) => ({

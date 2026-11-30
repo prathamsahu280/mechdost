@@ -46,6 +46,7 @@ export interface UstaadServerEventProps {
   ustaad_attestation_decided: { memberId: string; outcome: 'confirmed' | 'declined' | 'expired' };
   ustaad_level_reached: { memberId: string; level: Of<typeof USTAAD_LEVELS> };
   ustaad_badge_earned: { memberId: string; badge: string };
+  ustaad_speciality_step: { memberId: string; code: string; step: 'pakka' | 'mahir' | 'shuru' };
   ustaad_post_created: {
     postId: string;
     kind: Of<typeof POST_KINDS>;
@@ -162,6 +163,7 @@ export const USTAAD_SERVER_EVENTS = [
   'ustaad_attestation_decided',
   'ustaad_level_reached',
   'ustaad_badge_earned',
+  'ustaad_speciality_step',
   'ustaad_post_created',
   'ustaad_story_created',
   'ustaad_comment_posted',
@@ -254,6 +256,8 @@ export const USTAAD_CLIENT_EVENT_SCHEMAS = {
   ustaad_video_link_played: z.object({ provider: z.enum(VIDEO_PROVIDERS) }).strict(),
   ustaad_discover_searched: z.object({ results: count }).strict(),
   ustaad_tag_opened: z.object({}).strict(),
+  /** A best answer opened from a member's Profile "Best answers" tab (2026-11-30). */
+  ustaad_best_answer_opened: z.object({}).strict(),
   ustaad_promo_impression: z.object({ promo: z.uuid(), slot: z.enum(PROMOTION_SLOTS) }).strict(),
   ustaad_promo_click: z.object({ promo: z.uuid() }).strict(),
   ustaad_promo_hidden: z.object({ reason: code }).strict(),

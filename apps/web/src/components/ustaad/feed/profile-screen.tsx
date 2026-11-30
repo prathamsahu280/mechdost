@@ -8,6 +8,7 @@ import { localePath } from '@/lib/locale-path';
 import { btnPrimary, btnQuiet, card, LoadFailed, LoadingBlock, SampleNote, useCodeLabel } from '../common';
 import { IdChips, IdMedalRow, IdStats, RankPlate, VerifiedChip } from '../card/id-parts';
 import { UstaadIcon } from '../shell/icons';
+import { BestAnswersList } from './best-answers-list';
 import { PostList } from './feed-list';
 import { ReportForm } from './post-menu';
 import { Sheet } from './sheet';
@@ -34,7 +35,7 @@ export function ProfileScreen({ handle }: { handle: string }) {
   const [status, setStatus] = useState('');
   const [sheet, setSheet] = useState<null | 'menu' | 'report' | 'block'>(null);
   const [gone, setGone] = useState(false);
-  const [tab, setTab] = useState<'posts' | 'about'>('posts');
+  const [tab, setTab] = useState<'posts' | 'best' | 'about'>('posts');
   const busy = useRef(false);
   const moreRef = useRef<HTMLButtonElement>(null);
   const sheetBody = useRef<HTMLDivElement>(null);
@@ -293,6 +294,7 @@ export function ProfileScreen({ handle }: { handle: string }) {
           {(
             [
               ['posts', t('postsTitle')],
+              ['best', t('tabBest')],
               ['about', t('tabAbout')],
             ] as const
           ).map(([key, label]) => (
@@ -309,7 +311,9 @@ export function ProfileScreen({ handle }: { handle: string }) {
               }}
               onKeyDown={(e) => {
                 if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-                const next = key === 'posts' ? 'about' : 'posts';
+                const order = ['posts', 'best', 'about'] as const;
+                const step = e.key === 'ArrowRight' ? 1 : order.length - 1;
+                const next = order[(order.indexOf(key) + step) % order.length] ?? 'posts';
                 setTab(next);
                 document.getElementById(`profile-tab-${next}`)?.focus();
               }}
@@ -332,6 +336,15 @@ export function ProfileScreen({ handle }: { handle: string }) {
               empty={<p className={`${card} text-[15px] text-muted`}>{t('noPosts')}</p>}
             />
           ) : null}
+        </section>
+        <section
+          role="tabpanel"
+          id="profile-panel-best"
+          aria-labelledby="profile-tab-best"
+          hidden={tab !== 'best'}
+          className="grid gap-3"
+        >
+          {tab === 'best' ? <BestAnswersList memberId={p.member.id} /> : null}
         </section>
         <section
           role="tabpanel"

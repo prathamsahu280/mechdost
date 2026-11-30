@@ -12,6 +12,7 @@ import {
   VOICE_ONLY_TITLE,
   type AnswerInput,
   type AnswerView,
+  type BestAnswersPage,
   type AskQuestion,
   type QuestionCard,
   type QuestionDetail,
@@ -46,6 +47,7 @@ import { publishUstaadAnswer, publishUstaadQuestion } from './publish';
 import { readUstaadSettingValues } from './settings';
 import { ustaadMediaTextInfo, voiceInfoOf } from './media';
 import { savedIdSet } from './saved-flags';
+import { ustaadVisibleMember } from './graph-common';
 
 /** Who is acting: the signed-in user and their member row (the API guard read it fresh). */
 export interface UstaadActor {
@@ -805,5 +807,73 @@ export async function ustaadQuestionDetail(
       chooseBest: q.askerId === me.id && q.status === 'answered',
     },
     answerList: list,
+  };
+}
+
+/**
+ * A member's best answers (Profile "Best answers" tab, approved prototype 2026-11-30): their visible answers that the
+ * asker chose as the best, on questions the viewer may see (not removed, in reach, no block either way with the asker),
+ * newest first, keyset on (answer created_at, id). 404 when the member is hidden from the viewer (left, banned,
+ * restricted, blocked either way), like the profile itself.
+ */
+export async function listUstaadMemberBestAnswers(
+  db: Tx,
+  actor: UstaadActor,
+  memberId: string,
+  page: { cursor?: string | undefined; limit: number },
+): Promise<BestAnswersPage> {
+  const me = await memberRow(db, actor.memberId);
+  if (memberId !== me.id) {
+    const m = await ustaadVisibleMember(db, me.id, memberId);
+    if (m.status !== 'active' || m.restrictedMode !== 'none') throw new NotFoundError('Member not found');
+  }
+  const cur = page.cursor ? decodeCursor(page.cursor) : null;
+  if (page.cursor && !cur) throw new ValidationError('Bad cursor', 'BAD_CURSOR');
+  const rows = await db
+    .select({
+      answerId: ustaadAnswers.id,
+      body: ustaadAnswers.body,
+      voice: ustaadAnswers.voiceMediaId,
+      helpful: ustaadAnswers.helpfulCount,
+      at: ustaadAnswers.createdAt,
+      code: ustaadQuestions.code,
+      title: ustaadQuestions.title,
+      segmentCode: ustaadQuestions.segmentCode,
+      workCode: ustaadQuestions.workCode,
+    })
+    .from(ustaadAnswers)
+    .innerJoin(ustaadQuestions, eq(ustaadQuestions.bestAnswerId, ustaadAnswers.id))
+    .where(
+      and(
+        eq(ustaadAnswers.authorId, memberId),
+        eq(ustaadAnswers.status, 'visible'),
+        ne(ustaadQuestions.status, 'removed'),
+        inReach(me.cityId),
+        notBlocked(me.id, ustaadQuestions.askerId),
+        cur
+          ? or(
+              lt(ustaadAnswers.createdAt, cur.at),
+              and(eq(ustaadAnswers.createdAt, cur.at), lt(ustaadAnswers.id, cur.id)),
+            )
+          : undefined,
+      ),
+    )
+    .orderBy(desc(ustaadAnswers.createdAt), desc(ustaadAnswers.id))
+    .limit(page.limit + 1);
+  const slice = rows.slice(0, page.limit);
+  const last = slice.at(-1);
+  return {
+    items: slice.map((r) => ({
+      answerId: r.answerId,
+      questionCode: r.code,
+      questionTitle: r.title,
+      segmentCode: r.segmentCode,
+      workCode: r.workCode,
+      excerpt: r.body ? (r.body.length > 160 ? `${r.body.slice(0, 159)}…` : r.body) : null,
+      hasVoice: r.voice !== null,
+      helpful: r.helpful,
+      answeredAt: r.at.toISOString(),
+    })),
+    nextCursor: rows.length > page.limit && last ? encodeCursor(last.at, last.answerId) : null,
   };
 }

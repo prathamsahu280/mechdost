@@ -59,3 +59,6 @@ export const TopPostDto = z.object({
 });
 export type TopPost = z.infer<typeof TopPostDto>;
 export const TopPostsDto = z.object({ items: z.array(TopPostDto) });
+
+/** `GET /ustaad/discover/trending-tags`: at most 10, decayed and thresholded (`uses` = raw uses in the window). */
+export const TrendingTagsDto = DiscoverTagsDto;

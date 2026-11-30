@@ -14,13 +14,19 @@
  *   again after staff revoked it; event, analytics and notice only for a row actually inserted.
  */
 import { and, asc, eq, gt, inArray, sql } from 'drizzle-orm';
-import { badgesToAward, type BadgeFacts } from '@mechdost/shared/ustaad/badges';
+import {
+  badgesToAward,
+  specialityStepFor,
+  type BadgeFacts,
+  type SpecialityStep,
+} from '@mechdost/shared/ustaad/badges';
 import {
   ustaadAnswers,
   ustaadBadgeAwards,
   ustaadBadges,
   ustaadEvents,
   ustaadMemberCounters,
+  ustaadMemberSpecialities,
   ustaadMembers,
   ustaadPosts,
   ustaadQuestions,
@@ -31,6 +37,7 @@ import { rowsOf, num } from '../sql-rows';
 import { recordUstaadEvent } from './events';
 import { recomputeUstaadLevel, ustaadQualifiedFollowerCount } from './levels';
 import { notifyUstaad } from './notify';
+import { readUstaadSettingValues } from './settings';
 
 const DAY_MS = 86_400_000;
 
@@ -306,4 +313,118 @@ export async function awardUstaadBadges(tx: Tx, memberId: string, now: Date = ne
     });
   }
   return awarded;
+}
+
+// ── Speciality steps (§ 9.3) ──────────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Move the member's declared specialities up the steps they have earned: `shuru` → `pakka` → `mahir` (settings
+ * `ustaad.badges.speciality_*`). A best answer counts toward a code when its question's work or vehicle code is that
+ * code; only visible best answers count. A step never goes down here, an undeclared code is never created, and a
+ * promotion is a conditional update on the current step (a second run or a racing run changes nothing). Returns the
+ * specialities that moved.
+ */
+export async function promoteUstaadSpecialities(
+  tx: Tx,
+  memberId: string,
+  now: Date = new Date(),
+): Promise<{ code: string; step: SpecialityStep }[]> {
+  const [m] = await tx
+    .select({ status: ustaadMembers.status, cityId: ustaadMembers.cityId, userId: ustaadMembers.userId })
+    .from(ustaadMembers)
+    .where(eq(ustaadMembers.id, memberId))
+    .limit(1);
+  if (!m || m.status === 'left' || m.status === 'banned') return [];
+  const steps = await ustaadSpecialitySteps(tx, memberId);
+  const moved: { code: string; step: SpecialityStep }[] = [];
+  for (const d of steps) {
+    const current = d.step;
+    const next = d.earned;
+    if (next === current) continue;
+    const [row] = await tx
+      .update(ustaadMemberSpecialities)
+      .set({ step: next, earnedAt: now })
+      .where(
+        and(
+          eq(ustaadMemberSpecialities.memberId, memberId),
+          eq(ustaadMemberSpecialities.code, d.code),
+          eq(ustaadMemberSpecialities.step, current),
+        ),
+      )
+      .returning({ code: ustaadMemberSpecialities.code });
+    if (!row) continue;
+    moved.push({ code: d.code, step: next });
+    await recordUstaadEvent(
+      tx,
+      {
+        entityType: 'member',
+        entityId: memberId,
+        kind: 'speciality_step',
+        actorId: null,
+        actorRole: 'system',
+        cityId: m.cityId,
+        props: { code: d.code, from: current, to: next },
+      },
+      {
+        name: 'ustaad_speciality_step',
+        memberId,
+        userId: m.userId,
+        props: { memberId, code: d.code, step: next },
+      },
+    );
+  }
+  return moved;
+}
+
+/** One declared speciality with its step, its counted facts and what the next step needs (null at Mahir). */
+export interface UstaadSpecialityStepView {
+  code: string;
+  step: SpecialityStep;
+  /** The step the facts already earn (the nightly job moves `step` up to it). */
+  earned: SpecialityStep;
+  best: number;
+  askers: number;
+  next: { step: SpecialityStep; best: number; askers: number } | null;
+}
+
+/** The member's declared specialities with real counts (visible best answers on questions of that code). */
+export async function ustaadSpecialitySteps(tx: Tx, memberId: string): Promise<UstaadSpecialityStepView[]> {
+  const declared = await tx
+    .select({ code: ustaadMemberSpecialities.code, step: ustaadMemberSpecialities.step })
+    .from(ustaadMemberSpecialities)
+    .where(eq(ustaadMemberSpecialities.memberId, memberId))
+    .orderBy(asc(ustaadMemberSpecialities.code));
+  if (declared.length === 0) return [];
+  const facts = rowsOf<{ tag: string; best: unknown; askers: unknown }>(
+    await tx.execute(sql`
+      select t.tag, count(*) as best, count(distinct q.asker_id) as askers from ustaad_questions q
+      join ustaad_answers a on a.id = q.best_answer_id and a.author_id = ${memberId} and a.status = 'visible'
+      cross join lateral (values (q.work_code), (q.segment_code)) as t(tag)
+      where t.tag is not null
+      group by t.tag
+    `),
+  );
+  const byTag = new Map(facts.map((r) => [r.tag, { best: num(r.best), askers: num(r.askers) }]));
+  const s = await readUstaadSettingValues(tx, [
+    'ustaad.badges.speciality_pakka_best',
+    'ustaad.badges.speciality_mahir_best',
+    'ustaad.badges.speciality_mahir_askers',
+  ]);
+  const t = {
+    pakkaBest: Number(s['ustaad.badges.speciality_pakka_best']),
+    mahirBest: Number(s['ustaad.badges.speciality_mahir_best']),
+    mahirAskers: Number(s['ustaad.badges.speciality_mahir_askers']),
+  };
+  return declared.map((d) => {
+    const step = d.step as SpecialityStep;
+    const f = byTag.get(d.code) ?? { best: 0, askers: 0 };
+    const earned = specialityStepFor(step, f, t);
+    const next =
+      earned === 'mahir'
+        ? null
+        : earned === 'pakka'
+          ? { step: 'mahir' as const, best: t.mahirBest, askers: t.mahirAskers }
+          : { step: 'pakka' as const, best: t.pakkaBest, askers: 0 };
+    return { code: d.code, step, earned, best: f.best, askers: f.askers, next };
+  });
 }

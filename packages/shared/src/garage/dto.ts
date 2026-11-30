@@ -57,6 +57,8 @@ export const GarageVehicleDto = z.object({
   registrationLast4: z.string().nullable(),
   /** My Garage paint id (founder 2026-11-30: kept on the account); null = not chosen yet. */
   colour: z.enum(GARAGE_PAINTS).nullable(),
+  /** The owner hid the one-time "Finish setting up" strip (kept on the account); missing = not hidden. */
+  setupStripHidden: z.boolean().default(false),
   purchaseMonth: z
     .string()
     .regex(/^\d{4}-\d{2}$/)

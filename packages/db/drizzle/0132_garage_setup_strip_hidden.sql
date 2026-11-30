@@ -1,0 +1,1 @@
+ALTER TABLE "vehicles" ADD COLUMN "setup_strip_hidden_at" timestamp with time zone;

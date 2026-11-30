@@ -73,6 +73,7 @@ function vehicleDto(v: GarageVehicleRow, segment: string, odometerAt: Date | nul
     year: v.year,
     registrationLast4: last4(v.registration),
     colour: v.colour as GarageDto['vehicle']['colour'],
+    setupStripHidden: v.setupStripHiddenAt !== null,
     purchaseMonth: v.purchaseMonth,
     bodyStyle: v.bodyStyle as GarageDto['vehicle']['bodyStyle'],
     segment,

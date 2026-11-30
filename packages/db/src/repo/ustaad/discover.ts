@@ -330,3 +330,61 @@ export async function ustaadTopPosts(
   }
   return { items };
 }
+
+/**
+ * Trending tags for a city (Home rail and mobile strip, approved prototype 2026-11-30): tag uses on visible posts and
+ * not-removed questions in the city (questions also state-wide) over `tags.trending_window_days`, each use weighted by
+ * its age with a half-life of `tags.trending_half_life_h`. A tag needs at least `tags.trending_min_uses` uses from
+ * `tags.trending_min_authors` different members (one person cannot make a tag trend). Held, hidden, removed and
+ * expired content and members who left, were banned or are restricted never count. Counts only: no post or author is
+ * returned, so the list is the same for every viewer in the city and the API caches it per city.
+ */
+export async function ustaadTrendingTags(
+  db: Tx,
+  cityId: string,
+): Promise<{ items: { slug: string; nameEn: string; nameHi: string; uses: number }[] }> {
+  const s = await readUstaadSettingValues(db, [
+    'ustaad.tags.trending_window_days',
+    'ustaad.tags.trending_half_life_h',
+    'ustaad.tags.trending_min_uses',
+    'ustaad.tags.trending_min_authors',
+  ]);
+  const days = Number(s['ustaad.tags.trending_window_days']);
+  const halfLifeH = Number(s['ustaad.tags.trending_half_life_h']);
+  const res = await db.execute(sql`
+    with uses as (
+      select pt.tag_id, pt.created_at, coalesce(p.author_id, q.asker_id) as author_id
+      from ustaad_post_tags pt
+      left join ustaad_posts p on p.id = pt.post_id
+      left join ustaad_questions q on q.id = pt.question_id
+      where pt.created_at > now() - make_interval(days => ${days})
+        and (
+          (p.id is not null and p.status = 'visible' and p.kind <> 'story' and p.city_id = ${cityId})
+          or (q.id is not null and q.status <> 'removed' and (q.city_id = ${cityId} or q.reach = 'state'))
+        )
+    )
+    select t.slug, t.name_en, t.name_hi, count(*)::int as uses,
+      sum(power(0.5, extract(epoch from (now() - u.created_at)) / 3600.0 / ${halfLifeH})) as score
+    from uses u
+    join ustaad_tags t on t.id = u.tag_id and t.active and t.merged_into_id is null
+    join ustaad_members au on au.id = u.author_id and au.status = 'active' and au.restricted_mode = 'none'
+    group by t.slug, t.name_en, t.name_hi
+    having count(*) >= ${Number(s['ustaad.tags.trending_min_uses'])}
+      and count(distinct u.author_id) >= ${Number(s['ustaad.tags.trending_min_authors'])}
+    order by score desc, t.slug
+    limit 10`);
+  return {
+    items: rowsOf<{ slug: string; name_en: string; name_hi: string; uses: unknown }>(res).map((r) => ({
+      slug: r.slug,
+      nameEn: r.name_en,
+      nameHi: r.name_hi,
+      uses: Number(r.uses),
+    })),
+  };
+}
+
+/** Trending tags in the calling member's city (the API caches the answer per city). */
+export async function ustaadTrendingTagsFor(db: Tx, actor: UstaadActor) {
+  const me = await ustaadActingMember(db, actor.memberId);
+  return ustaadTrendingTags(db, me.cityId);
+}

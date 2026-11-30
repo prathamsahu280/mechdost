@@ -12,6 +12,7 @@ import {
   blockUstaadMember,
   followUstaadMember,
   listUstaadBlocks,
+  listUstaadMemberBestAnswers,
   listUstaadMemberPosts,
   listUstaadConnections,
   listUstaadFollows,
@@ -39,6 +40,7 @@ import {
   RelationshipDto,
 } from '@mechdost/shared/ustaad/dto/social';
 import { FeedPageDto, PageQueryDto } from '@mechdost/shared/ustaad/dto/feed';
+import { BestAnswersPageDto } from '@mechdost/shared/ustaad/dto/qa';
 import { USTAAD_CONNECTION_STATUSES } from '@mechdost/shared/state';
 import { ApiError } from '../../errors';
 import { requireUstaadMember } from '../../middleware/ustaad-member';
@@ -207,6 +209,16 @@ const r = {
     request: { params: MemberIdParamDto, query: PageQueryDto },
     responses: { 200: json(FeedPageDto, 'Posts'), ...errorResponses },
   }),
+  memberBestAnswers: createRoute({
+    method: 'get',
+    path: '/ustaad/members/{memberId}/best-answers',
+    tags,
+    security: sec,
+    summary:
+      "A member's answers chosen as the best, newest first (questions the caller may see; 404 when the member is hidden)",
+    request: { params: MemberIdParamDto, query: PageQueryDto },
+    responses: { 200: json(BestAnswersPageDto, 'Best answers'), ...errorResponses },
+  }),
 };
 
 const PREFIXES = [
@@ -281,6 +293,17 @@ export function ustaadSocialRoutes(deps: AppDeps) {
     )
     .openapi(r.profile, async (c) =>
       c.json(await ustaadProfileByHandle(deps.db, ustaadActor(c), c.req.valid('param').handle), 200),
+    )
+    .openapi(r.memberBestAnswers, async (c) =>
+      c.json(
+        await listUstaadMemberBestAnswers(
+          deps.db,
+          ustaadActor(c),
+          c.req.valid('param').memberId,
+          c.req.valid('query'),
+        ),
+        200,
+      ),
     )
     .openapi(r.memberPosts, async (c) =>
       c.json(

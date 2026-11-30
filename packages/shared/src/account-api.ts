@@ -184,6 +184,8 @@ export const VehiclePatchDto = z
     odometerKm: Odometer.nullable().optional(),
     bodyStyle: z.enum(BODY_STYLES).nullable().optional(),
     colour: z.enum(GARAGE_PAINTS).nullable().optional(),
+    /** Hide the one-time My Garage "Finish setting up" strip for good (kept on the account, 2026-11-30). */
+    setupStripHidden: z.literal(true).optional(),
   })
   .strict()
   .refine((b) => Object.keys(b).some((k) => k !== 'version'), { error: 'Nothing to update' });
@@ -203,6 +205,8 @@ export const VehicleDto = z.object({
   bodyStyle: z.enum(BODY_STYLES).nullable().default(null),
   /** My Garage paint; missing in an answer from before 2026-11-30 = not chosen. */
   colour: z.enum(GARAGE_PAINTS).nullable().default(null),
+  /** Missing in an answer from before 2026-11-30 = not hidden. */
+  setupStripHidden: z.boolean().default(false),
   version: z.number().int(),
 });
 export type SavedVehicle = z.infer<typeof VehicleDto>;

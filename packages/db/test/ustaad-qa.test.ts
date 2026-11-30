@@ -15,6 +15,7 @@ import {
   chooseUstaadBestAnswer,
   ensureUser,
   joinUstaad,
+  listUstaadMemberBestAnswers,
   listUstaadQuestions,
   saveUstaadSetting,
   setUstaadAnswerParts,
@@ -331,6 +332,56 @@ describe('best answer', () => {
     const a = await answer(ustaad, q.code);
     await expect(chooseUstaadBestAnswer(t(), m, q.code, a.id)).rejects.toMatchObject({
       code: 'USTAAD_WEEKLY_CAP',
+    });
+  });
+});
+
+describe('member best answers (Profile tab)', () => {
+  it('lists only answers chosen as the best, newest first, paged; others and removed ones are not listed', async () => {
+    const author = await member('ustaad', 'naya');
+    const a1 = await member('apprentice');
+    const a2 = await member('apprentice');
+    const q1 = await ask(a1);
+    const best1 = await answer(author, q1.code);
+    await chooseUstaadBestAnswer(t(), a1, q1.code, best1.id);
+    const q2 = await ask(a2);
+    const notBest = await answer(author, q2.code);
+    const q3 = await ask(a2);
+    const best3 = await answer(author, q3.code);
+    await chooseUstaadBestAnswer(t(), a2, q3.code, best3.id);
+    const first = await listUstaadMemberBestAnswers(t(), ustaad, author.memberId, { limit: 1 });
+    expect(first.items.map((i) => i.answerId)).toEqual([best3.id]);
+    expect(first.items[0]?.questionCode).toBe(q3.code);
+    expect(first.nextCursor).not.toBeNull();
+    const second = await listUstaadMemberBestAnswers(t(), ustaad, author.memberId, {
+      limit: 5,
+      cursor: first.nextCursor ?? undefined,
+    });
+    expect(second.items.map((i) => i.answerId)).toEqual([best1.id]);
+    expect(second.nextCursor).toBeNull();
+    expect([...first.items, ...second.items].some((i) => i.answerId === notBest.id)).toBe(false);
+    // A removed answer leaves the list.
+    await db.update(s.ustaadAnswers).set({ status: 'removed' }).where(eq(s.ustaadAnswers.id, best1.id));
+    const all = await listUstaadMemberBestAnswers(t(), ustaad, author.memberId, { limit: 10 });
+    expect(all.items.map((i) => i.answerId)).toEqual([best3.id]);
+  });
+
+  it('hides answers on questions from an asker the viewer blocked, and 404s for a hidden member', async () => {
+    const author = await member('ustaad', 'naya');
+    const blockedAsker = await member('apprentice');
+    const viewer = await member('apprentice');
+    const q = await ask(blockedAsker);
+    const a = await answer(author, q.code);
+    await chooseUstaadBestAnswer(t(), blockedAsker, q.code, a.id);
+    await db.insert(s.ustaadBlocks).values({ memberId: viewer.memberId, targetId: blockedAsker.memberId });
+    expect((await listUstaadMemberBestAnswers(t(), viewer, author.memberId, { limit: 10 })).items).toEqual(
+      [],
+    );
+    await db.insert(s.ustaadBlocks).values({ memberId: author.memberId, targetId: viewer.memberId });
+    await expect(
+      listUstaadMemberBestAnswers(t(), viewer, author.memberId, { limit: 10 }),
+    ).rejects.toMatchObject({
+      code: 'NOT_FOUND',
     });
   });
 });

@@ -43,6 +43,10 @@ export const USTAAD_SETTINGS = {
   'ustaad.levels.inactive_pause_days': int(30, 365, 90),
   'ustaad.izzat.answer_posted': int(0, 100, 2),
   'ustaad.izzat.best_answer': int(0, 100, 10),
+  /** Speciality steps (spec 23 § 9.3): Pakka = this many best answers in the code; Mahir = mahir_best from mahir_askers. */
+  'ustaad.badges.speciality_pakka_best': int(1, 1000, 10),
+  'ustaad.badges.speciality_mahir_best': int(1, 1000, 40),
+  'ustaad.badges.speciality_mahir_askers': int(1, 1000, 20),
   'ustaad.izzat.helpful_received': int(0, 100, 1),
   'ustaad.izzat.follower_gained': int(0, 100, 1),
   'ustaad.izzat.video_completed': int(0, 100, 0),
@@ -149,6 +153,11 @@ export const USTAAD_SETTINGS = {
   'ustaad.feed.w_helpful': int(0, 100, 10),
   'ustaad.feed.window_days': int(3, 60, 14),
   'ustaad.tags.max_per_post': int(1, 5, 5),
+  /** Trending tags (Home rail, 2026-11-30): window, age half-life, and the uses and different members a tag needs. */
+  'ustaad.tags.trending_window_days': int(1, 30, 7),
+  'ustaad.tags.trending_half_life_h': int(6, 336, 72),
+  'ustaad.tags.trending_min_uses': int(1, 100, 3),
+  'ustaad.tags.trending_min_authors': int(1, 20, 2),
   'ustaad.discover.w_helpful': int(0, 100, 45),
   'ustaad.discover.w_best': int(0, 100, 25),
   'ustaad.discover.w_breadth': int(0, 100, 15),

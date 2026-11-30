@@ -187,3 +187,27 @@ export const LearnViewDto = z.object({
 });
 export type LearnView = z.infer<typeof LearnViewDto>;
 export type LearnResourceView = z.infer<typeof LearnResourceViewDto>;
+
+/**
+ * A member's best answers (Profile "Best answers" tab, approved prototype 2026-11-30): answers chosen as the best on
+ * questions the viewer may see, newest first. The question's title and codes, a short excerpt of the answer, its
+ * helpful count. `GET /ustaad/members/{memberId}/best-answers`.
+ */
+export const BestAnswerItemDto = z.object({
+  answerId: z.uuid(),
+  questionCode: z.string(),
+  questionTitle: z.string().nullable(),
+  segmentCode: z.string().nullable(),
+  workCode: z.string().nullable(),
+  /** First 160 characters of the answer text (null for a voice-only answer). */
+  excerpt: z.string().nullable(),
+  hasVoice: z.boolean(),
+  helpful: z.number().int().min(0),
+  answeredAt: z.string(),
+});
+export const BestAnswersPageDto = z.object({
+  items: z.array(BestAnswerItemDto),
+  nextCursor: z.string().nullable(),
+});
+export type BestAnswerItem = z.infer<typeof BestAnswerItemDto>;
+export type BestAnswersPage = z.infer<typeof BestAnswersPageDto>;

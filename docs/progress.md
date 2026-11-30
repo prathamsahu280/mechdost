@@ -16,6 +16,10 @@ Meta status read on the server and saved to the app: rider templates approved; t
 
 Type, make, model, year and fuel start unset for a new vehicle; Next waits with a "Choose … to continue" hint (en + hi). Test `garage-add-empty.test.ts`; audit row ACC-MYGARAGE-ADD (empty and partly chosen).
 
+## 2026-11-30 late — Mechanic Network data items + garage strip (branch net-data)
+
+Built: speciality steps (nightly `promoteUstaadSpecialities`, medal case Shuru bronze / Pakka silver / Mahir gold with real progress, admin thresholds `ustaad.badges.speciality_*`); Profile "Best answers" tab + `GET /ustaad/members/{id}/best-answers`; trending tags (`GET /ustaad/discover/trending-tags`, decayed, 2-member threshold, cached per city; desktop rail card + phone strip); My Garage set-up strip hide on the account. **Migration 0132 (`vehicles.setup_strip_hidden_at`) is NOT applied to production: run `pnpm db:migrate` before deploying the API.** Not run: render tests (state-audit) for the new rows, live checks.
+
 ## 2026-11-30 night — API-mode UI state audit 46430357611 (live redesign) fixed
 
 23 failing cases in 2 rows. API-USTAAD-JOIN (20): the join form now probes `GET /ustaad/me` for eligibility (founder ruling: workshops and approved mechanics only) and the rows had no answer; added the probe (404 USTAAD_NOT_MEMBER / 403 USTAAD_NOT_ELIGIBLE) and `GET /me/mechanic-application`, plus a new `link=eligible|not-eligible` setting so the not-eligible card is covered (owed by the access-rules build). Join checkboxes and radios 20 → 24 px (WCAG 2.5.8, one P1 at 320 px). API-USTAAD-ME (3, all 320 px): the "covered" rule re-measured a truncated title without its own overflow clip, so the hidden part of "Mecha…" read as covered by the Izzat chip; `textClip` is now shared by item collection and the covered re-measure. Product: under 360 px the network name in the header is screen-reader only (the chip leaves it ~60 px). Local api-mode runs: API-USTAAD-ME- 56/56, API-USTAAD-JOIN- 41/41.

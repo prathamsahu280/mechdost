@@ -302,6 +302,7 @@ collection name or id) and `ustaad_collection_changed { action }` (`created`, `r
 `ustaad_video_played { secondsBand }` (feed and story videos, on tap), `ustaad_video_link_added { provider }` (a pasted
 link recognised as a video in the composer, once per video) and `ustaad_video_link_played { provider }` (the YouTube
 facade tapped; spec 23 § 10b, 2026-11-28), `ustaad_voice_played {}`, `ustaad_tag_opened {}`,
+`ustaad_best_answer_opened {}` (a best answer opened from a Profile's "Best answers" tab, 2026-11-30),
 `ustaad_promo_impression { promo, slot }`, `ustaad_promo_click { promo }` and `ustaad_promo_hidden { reason }`, plus
 the smart-correction events from the composer and comments. Controls carry `data-track` (`ustaad_post_*`,
 `ustaad_story_add`, `ustaad_header_messages`, `ustaad_rail_{network,messages,saved}`, `ustaad_teaser_*`). Posts,
@@ -446,3 +447,9 @@ Click ids (`data-track`): `admin_garage_tab_flags|odometer|parts|papers`, `admin
 ## My Garage AI second batch events (2026-11-29, spec 18)
 
 Server events (typed in `packages/shared/src/analytics.ts`; ids, codes, counts, tokens, ms; never a photo, estimate text, audio, transcript or answer): `garage_ai_quote_checked {vehicleId, source: text|image|pdf, lines, compared, upsellNotes, inputTokens, outputTokens, ms}`, `garage_ai_upsell_checked {requestId, lines, notes, ...}`, `garage_ai_message_drafted {requestId, channel, language, status, reworded, ...}`, `garage_ai_photo_checked {vehicleId, by, family, verdict, model, ...}`, `garage_ai_voice_card {requestId, provider, status, seconds, lines, matched, ...}`. Client `click` ids (`data-track`): `garage_ai_summary_run`, `garage_ai_ask_send`, `garage_ai_paper_read`, `garage_ai_quote_check`, `garage_ai_quote_copy_question`, `ga-photo_run`, `wa-photo_run`, `ws_ai_upsell_check`, `ws_ai_message_draft`, `ws_ai_message_copy`, `ws_ai_voice_record`, `ws_ai_voice_confirm`, `ws_ai_voice_copy`.
+
+- **2026-11-30 (server):** `ustaad_speciality_step { memberId, code, step }` — the nightly job moved a declared
+  speciality up a step (Shuru → Pakka → Mahir, spec 23 § 9.3); paired with the `speciality_step` member event
+  `{ code, from, to }`.
+- **2026-11-30 (web):** Home trending tags reuse `ustaad_tag_opened {}`; the links carry `data-track`
+  `ustaad_home_trending_rail` / `ustaad_home_trending_row`.

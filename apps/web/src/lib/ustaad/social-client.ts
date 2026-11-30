@@ -10,6 +10,7 @@ import type {
   StoryRing,
   TagListItem,
 } from '@mechdost/shared/ustaad/dto/feed';
+import type { BestAnswersPage } from '@mechdost/shared/ustaad/dto/qa';
 import type { DiscoverPerson, DiscoverQuery, TopPost } from '@mechdost/shared/ustaad/dto/discover';
 import type { MessageView, SendMessage, ThreadView } from '@mechdost/shared/ustaad/dto/messages';
 import type { CreateReportBody } from '@mechdost/shared/ustaad/dto/moderation';
@@ -88,6 +89,8 @@ export interface SocialClient {
   report(input: ReportInput): Promise<ApiResult<{ code: string }>>;
   profile(handle: string): Promise<ApiResult<ProfileView>>;
   memberPosts(memberId: string, cursor: string | null): Promise<ApiResult<FeedPage>>;
+  /** A member's answers chosen as the best (Profile "Best answers" tab). */
+  memberBestAnswers(memberId: string, cursor: string | null): Promise<ApiResult<BestAnswersPage>>;
   follow(memberId: string, on: boolean): Promise<ApiResult<FollowResult>>;
   follows(kind: 'followers' | 'following', cursor: string | null): Promise<ApiResult<Page<MemberCard>>>;
   removeFollower(memberId: string): Promise<ApiResult<{ removed: boolean }>>;
@@ -121,6 +124,8 @@ export interface SocialClient {
   muteThread(threadId: string, muted: boolean): Promise<ApiResult<{ muted: boolean }>>;
   discover(q: Omit<DiscoverQuery, 'cursor'>, cursor: string | null): Promise<ApiResult<Page<DiscoverPerson>>>;
   discoverTags(): Promise<ApiResult<{ slug: string; nameEn: string; nameHi: string; uses: number }[]>>;
+  /** Trending tags in my city (Home rail and phone strip, 2026-11-30). */
+  trendingTags(): Promise<ApiResult<{ slug: string; nameEn: string; nameHi: string; uses: number }[]>>;
   topPosts(): Promise<ApiResult<TopPost[]>>;
   promotion(slot: PromoSlot): Promise<ApiResult<ServedPromotion | null>>;
   promoClick(id: string): Promise<ApiResult<{ href: string }>>;

@@ -130,6 +130,7 @@ const ROUTES: [string, string, unknown][] = [
   ['GET', `/ustaad/members/${ZERO}/relationship`, undefined],
   ['GET', '/ustaad/profiles/somebody', undefined],
   ['GET', `/ustaad/members/${ZERO}/posts`, undefined],
+  ['GET', `/ustaad/members/${ZERO}/best-answers`, undefined],
   ['POST', '/ustaad/connections', { nonsense: true }],
   ['GET', '/ustaad/connections', undefined],
   ['POST', `/ustaad/connections/${ZERO}/accept`, undefined],
@@ -148,6 +149,7 @@ const ROUTES: [string, string, unknown][] = [
   ['PUT', `/ustaad/threads/${ZERO}/mute`, {}],
   ['GET', '/ustaad/discover', undefined],
   ['GET', '/ustaad/discover/tags', undefined],
+  ['GET', '/ustaad/discover/trending-tags', undefined],
   ['GET', '/ustaad/discover/top-posts', undefined],
   ['GET', '/ustaad/promotions?slot=feed', undefined],
   ['POST', `/ustaad/promotions/${ZERO}/click`, undefined],
@@ -264,10 +266,14 @@ describe('follow, connect, message (flow 7)', () => {
     const posts = await call(d, 'GET', `/ustaad/members/${c.memberId}/posts`);
     expect(posts.status).toBe(200);
     expect(posts.body.items).toEqual([]);
+    const best = await call(d, 'GET', `/ustaad/members/${c.memberId}/best-answers`);
+    expect(best.status).toBe(200);
+    expect(best.body).toEqual({ items: [], nextCursor: null });
     expect([400, 422]).toContain((await call(d, 'GET', '/ustaad/profiles/bad-handle')).status);
     expect((await call(c, 'PUT', `/ustaad/blocks/${d.memberId}`)).status).toBe(200);
     expect((await call(d, 'GET', `/ustaad/profiles/${handle}`)).status).toBe(404);
     expect((await call(d, 'GET', `/ustaad/members/${c.memberId}/posts`)).status).toBe(404);
+    expect((await call(d, 'GET', `/ustaad/members/${c.memberId}/best-answers`)).status).toBe(404);
   });
 
   it('the 21st follow in a day → 429 with Retry-After (AT-RATE-1)', async () => {
@@ -292,6 +298,10 @@ describe('Discover and promotions', () => {
     expect(r.text).not.toMatch(/\+91/);
     expect((await call(a, 'GET', '/ustaad/discover/tags')).status).toBe(200);
     expect((await call(a, 'GET', '/ustaad/discover/top-posts')).status).toBe(200);
+    const trending = await call(a, 'GET', '/ustaad/discover/trending-tags');
+    expect(trending.status).toBe(200);
+    expect(Array.isArray(trending.body.items)).toBe(true);
+    expect((trending.body.items as unknown[]).length).toBeLessThanOrEqual(10);
     expect((await call(a, 'GET', '/ustaad/discover?q=x')).status).toBe(400);
   });
 

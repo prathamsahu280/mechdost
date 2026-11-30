@@ -71,6 +71,8 @@ export interface VehicleRecord {
   bodyStyle: BodyStyle | null;
   /** My Garage paint (founder 2026-11-30: kept on the account); null = not chosen. */
   colour: GaragePaint | null;
+  /** My Garage: the owner hid the one-time "Finish setting up" strip (kept on the account, 2026-11-30). */
+  setupStripHidden: boolean;
   version: number;
 }
 
@@ -87,7 +89,8 @@ export interface VehicleInput {
   colour?: GaragePaint | null | undefined;
 }
 
-export type VehicleChanges = Partial<VehicleInput>;
+/** `setupStripHidden: true` hides the one-time set-up strip for good (it is never shown again by an edit). */
+export type VehicleChanges = Partial<VehicleInput> & { setupStripHidden?: true | undefined };
 
 // ── shared ──────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -454,6 +457,7 @@ const vehicleColumns = {
   odometerKm: vehicles.odometerKm,
   bodyStyle: vehicles.bodyStyle,
   colour: vehicles.colour,
+  setupStripHiddenAt: vehicles.setupStripHiddenAt,
   version: vehicles.version,
 };
 
@@ -469,11 +473,13 @@ interface VehicleRow {
   odometerKm: number | null;
   bodyStyle: string | null;
   colour: string | null;
+  setupStripHiddenAt: Date | null;
   version: number;
 }
 
-const toVehicle = (r: VehicleRow): VehicleRecord => ({
+const toVehicle = ({ setupStripHiddenAt, ...r }: VehicleRow): VehicleRecord => ({
   ...r,
+  setupStripHidden: setupStripHiddenAt !== null,
   type: r.type as VehicleType,
   fuel: r.fuel as VehicleFuel,
   bodyStyle: r.bodyStyle as BodyStyle | null,
@@ -585,6 +591,9 @@ export async function updateVehicle(
         const v = changes[k];
         if (v !== undefined) Object.assign(set, { [k]: v });
       }
+      // Hiding the set-up strip keeps the first time it was hidden.
+      if (changes.setupStripHidden === true)
+        set.setupStripHiddenAt = sql`coalesce(${vehicles.setupStripHiddenAt}, now())`;
       // A vehicle that stops being a two-wheeler drops its body style; a body style on another type is ignored.
       if (changes.type !== undefined && changes.type !== '2W') set.bodyStyle = null;
       if (changes.bodyStyle !== undefined && changes.type === undefined)

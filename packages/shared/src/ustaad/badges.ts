@@ -73,3 +73,37 @@ export function badgesToAward(
   }
   return out;
 }
+
+/** Speciality step thresholds (spec 23 § 9.3; settings `ustaad.badges.speciality_*`). */
+export interface SpecialityThresholds {
+  /** Best answers in the speciality's code for Pakka. */
+  pakkaBest: number;
+  /** Best answers in the code for Mahir … */
+  mahirBest: number;
+  /** … from at least this many distinct askers. */
+  mahirAskers: number;
+}
+
+export const SPECIALITY_DEFAULTS: SpecialityThresholds = { pakkaBest: 10, mahirBest: 40, mahirAskers: 20 };
+
+const STEP_RANK = { shuru: 0, pakka: 1, mahir: 2 } as const;
+export type SpecialityStep = keyof typeof STEP_RANK;
+
+/**
+ * The step a declared speciality has earned: `shuru` (declared) → `pakka` → `mahir`. Counts are the member's visible
+ * best answers on questions whose work or vehicle code is the speciality's code, and their distinct askers. A step is
+ * never taken away by this rule (a removed answer does not demote; staff revoke by hand).
+ */
+export function specialityStepFor(
+  current: SpecialityStep,
+  facts: { best: number; askers: number },
+  t: SpecialityThresholds,
+): SpecialityStep {
+  const earned: SpecialityStep =
+    facts.best >= t.mahirBest && facts.askers >= t.mahirAskers
+      ? 'mahir'
+      : facts.best >= t.pakkaBest
+        ? 'pakka'
+        : 'shuru';
+  return STEP_RANK[earned] > STEP_RANK[current] ? earned : current;
+}

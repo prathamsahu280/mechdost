@@ -24,7 +24,7 @@ import {
 const HELPED_WINDOW_MS = 7 * 86_400_000;
 import { NotFoundError } from '../errors';
 import type { Tx } from '../orders';
-import { badgeFacts } from './maintenance';
+import { badgeFacts, ustaadSpecialitySteps } from './maintenance';
 import { ustaadMemberOfUser } from './members';
 import { readUstaadSettingValues } from './settings';
 
@@ -153,8 +153,20 @@ export async function ustaadMyCard(tx: Tx, userId: string, lang: 'hi' | 'en'): P
         ne(ustaadQuestions.askerId, member.id),
       ),
     );
+  const specialities = (await ustaadSpecialitySteps(tx, member.id)).map((sp) => ({
+    code: sp.code,
+    // The nightly job moves the stored step up; show what is already earned so the case never lags a night behind.
+    step: sp.earned,
+    best: sp.best,
+    askers: sp.askers,
+    next:
+      sp.next && sp.next.step !== 'shuru'
+        ? { step: sp.next.step, best: sp.next.best, askers: sp.next.askers }
+        : null,
+  }));
   return {
     member,
+    specialities,
     helpedThisWeek: helped?.n ?? 0,
     followers: roundedCount(c?.followers ?? 0),
     qualifiedFollowers: qualified,

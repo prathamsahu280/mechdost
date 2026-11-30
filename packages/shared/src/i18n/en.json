@@ -7280,7 +7280,9 @@
       "pullRefreshing": "Refreshing",
       "railJobs": "Jobs near you",
       "railJobsAll": "See all jobs",
-      "railJobsEmpty": "No open jobs near you right now."
+      "railJobsEmpty": "No open jobs near you right now.",
+      "trendingTitle": "Trending tags",
+      "trendingEmpty": "No trending tags this week yet."
     },
     "notifications": {
       "title": "Network notifications",
@@ -7591,7 +7593,15 @@
       "momentShareLevel": "I am now {level} on the Mechanic Network on MechDost.",
       "momentNext": "Next",
       "statsLabel": "Counts",
-      "helpedNoun": "{n, plural, one {mechanic you helped this week} other {mechanics you helped this week}}"
+      "helpedNoun": "{n, plural, one {mechanic you helped this week} other {mechanics you helped this week}}",
+      "step_shuru": "Shuru",
+      "step_pakka": "Pakka",
+      "step_mahir": "Mahir",
+      "specNext": "{have} / {need} best answers for {step}",
+      "specAskers": "{have} / {need} different askers",
+      "specTop": "Top step reached",
+      "specialitiesTitle": "Specialities",
+      "specMedalName": "{name} · {step}"
     },
     "qa": {
       "title": "Ask the Ustaads",
@@ -7932,7 +7942,12 @@
       "pdfNext": "Next page",
       "pdfTooBig": "This PDF is too large to show here. Download it instead.",
       "docView": "View PDF, {size}",
-      "storiesEmptyBody": "Show the job on your bench. Stories stay 24 hours."
+      "storiesEmptyBody": "Show the job on your bench. Stories stay 24 hours.",
+      "noBestAnswers": "No best answers yet.",
+      "bestAnswerStamp": "Best answer",
+      "voiceQuestion": "Voice question",
+      "voiceAnswer": "Voice answer",
+      "bestHelpful": "{n, plural, one {# found it useful} other {# found it useful}}"
     },
     "local": {
       "title": "Pin my garage",
@@ -8194,6 +8209,12 @@
       "help_izzat_answer_posted": "Points for each answer given.",
       "lbl_izzat_best_answer": "Izzat for a best answer",
       "help_izzat_best_answer": "Points when an answer is chosen as the best.",
+      "lbl_badges_speciality_pakka_best": "Best answers for a Pakka speciality",
+      "help_badges_speciality_pakka_best": "Best answers in a speciality (its vehicle or work code) to move it from Shuru to Pakka.",
+      "lbl_badges_speciality_mahir_best": "Best answers for a Mahir speciality",
+      "help_badges_speciality_mahir_best": "Best answers in a speciality needed for Mahir (with the askers below).",
+      "lbl_badges_speciality_mahir_askers": "Different askers for a Mahir speciality",
+      "help_badges_speciality_mahir_askers": "Those best answers must come from at least this many different askers.",
       "lbl_izzat_helpful_received": "Izzat for a helpful vote",
       "help_izzat_helpful_received": "Points for each \"helpful\" on an answer.",
       "lbl_izzat_follower_gained": "Izzat for a new follower",
@@ -8747,7 +8768,15 @@
       "e_coachTarget_like_reply": "Like and reply",
       "e_coachTarget_discover": "Discover tab",
       "e_coachTarget_pin": "Garage pin",
-      "e_coachTarget_jobs": "Jobs"
+      "e_coachTarget_jobs": "Jobs",
+      "lbl_tags_trending_window_days": "Trending tags: days counted",
+      "help_tags_trending_window_days": "Tag uses older than this do not count toward trending.",
+      "lbl_tags_trending_half_life_h": "Trending tags: half-life in hours",
+      "help_tags_trending_half_life_h": "A use this old counts half as much as a new one.",
+      "lbl_tags_trending_min_uses": "Trending tags: uses needed",
+      "help_tags_trending_min_uses": "A tag shows as trending only with at least this many uses.",
+      "lbl_tags_trending_min_authors": "Trending tags: different members needed",
+      "help_tags_trending_min_authors": "Those uses must come from at least this many different members, so one person cannot make a tag trend."
     },
     "tutorial": {
       "title": "How Mechanic Network works",
@@ -8964,7 +8993,8 @@
       "tabAbout": "About",
       "aboutArea": "Area",
       "aboutAnswers": "In the network",
-      "aboutAnswersLine": "{helpful} helpful answers · {best} best answers · {posts} posts"
+      "aboutAnswersLine": "{helpful} helpful answers · {best} best answers · {posts} posts",
+      "tabBest": "Best answers"
     },
     "messages": {
       "title": "Messages",

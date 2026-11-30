@@ -299,6 +299,11 @@ export function GaragePage() {
             key={v.id}
             vehicle={v}
             now={now}
+            onHide={() => {
+              const saved = ready?.vehicles.find((x) => x.id === v.id);
+              if (DATA_MODE === 'api' && saved)
+                void editVehicleInGarage(locale, saved.id, saved.version, { setupStripHidden: true });
+            }}
             onStep={(step) => {
               if (step === 'km') setSheet({ k: 'odo' });
               else if (step === 'papers') setSheet({ k: 'paper', kind: 'insurance_tp' });

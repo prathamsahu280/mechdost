@@ -314,6 +314,8 @@ export const vehicles = pgTable(
     colour: text(),
     purchaseMonth: text(),
     bodyStyle: text(),
+    /** My Garage (0132): when the owner hid the one-time "Finish setting up" strip (kept on the account, not the device). */
+    setupStripHiddenAt: ts(),
     isPrimary: boolean().notNull().default(false),
     deletedAt: ts(),
     version: version(),

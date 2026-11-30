@@ -1,4 +1,5 @@
 import { ComposeLimitsDto, FeedFreshDto, FeedPageDto, PostViewDto } from '@mechdost/shared/ustaad/dto/feed';
+import { BestAnswersPageDto } from '@mechdost/shared/ustaad/dto/qa';
 import { DiscoverPageDto, DiscoverTagsDto, TopPostsDto } from '@mechdost/shared/ustaad/dto/discover';
 import { MessagePageDto, ThreadPageDto } from '@mechdost/shared/ustaad/dto/messages';
 import { ReportCreatedDto } from '@mechdost/shared/ustaad/dto/moderation';
@@ -105,6 +106,8 @@ export function apiSocialClient(locale: string): SocialClient {
     profile: (handle) => get(`/ustaad/profiles/${enc(handle)}`, ProfileViewDto),
     memberPosts: (memberId, cursor) =>
       get(`/ustaad/members/${enc(memberId)}/posts${qs({ cursor })}`, FeedPageDto),
+    memberBestAnswers: (memberId, cursor) =>
+      get(`/ustaad/members/${enc(memberId)}/best-answers${qs({ cursor })}`, BestAnswersPageDto),
     follow: (memberId, on) => toggle(`/ustaad/follows/${enc(memberId)}`, FollowResultDto, on),
     follows: (kind, cursor) => get(`/ustaad/follows${qs({ kind, cursor })}`, MemberPageDto),
     removeFollower: (memberId) =>
@@ -137,6 +140,8 @@ export function apiSocialClient(locale: string): SocialClient {
         DiscoverPageDto,
       ),
     discoverTags: async () => map(await get('/ustaad/discover/tags', DiscoverTagsDto), (d) => d.items),
+    trendingTags: async () =>
+      map(await get('/ustaad/discover/trending-tags', DiscoverTagsDto), (d) => d.items),
     topPosts: async () => map(await get('/ustaad/discover/top-posts', TopPostsDto), (d) => d.items),
     promotion: async (slot) =>
       map(await get(`/ustaad/promotions${qs({ slot })}`, ServePromotionResultDto), (d) => d.promotion),

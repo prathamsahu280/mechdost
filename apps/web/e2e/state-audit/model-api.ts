@@ -1522,7 +1522,7 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     code: 'API-USTAAD-FEED',
     page: 'Ustaad home feed (/ustaad, ?tab=following)',
     component:
-      'Story ring, post cards of every kind (photos, voice, video, text, poll, link, fix log, tip, before/after), like/save/share/comment/⋯, the Sponsored card, Show more, 410 snapshot refresh, empty states; redesign 2026-11-30: Izzat chip, waiting-question card (Answer / Not my line), Ask and Jobs tile counts, desktop right rail (waiting question, jobs); photo mosaic (1 / 2 / 3 / +N tiles, each opens the viewer at that photo)',
+      'Story ring, post cards of every kind (photos, voice, video, text, poll, link, fix log, tip, before/after), like/save/share/comment/⋯, the Sponsored card, Show more, 410 snapshot refresh, empty states; redesign 2026-11-30: Izzat chip, waiting-question card (Answer / Not my line), Ask and Jobs tile counts, desktop right rail (waiting question, jobs, trending tags); phone trending-tags strip above the feed; photo mosaic (1 / 2 / 3 / +N tiles, each opens the viewer at that photo)',
     path: '/ustaad',
     scope: 'main',
     strategy: 'pairwise',
@@ -1537,6 +1537,8 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
       { name: 'waiting', values: ['none', 'one'] },
       // Photo mosaic (founder decision 2026-11-30): 1 full width, 2 side by side, 3 = large + two stacked, 6 = "+3".
       { name: 'photos', values: ['one', 'two', 'three', 'six-more'] },
+      // Trending tags strip (phone) and rail card (desktop), 2026-11-30.
+      { name: 'trending', values: ['some', 'none'] },
       stress,
     ],
     checks: [...BASE_CHECKS, 'axe'],
@@ -1662,7 +1664,7 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     code: 'API-USTAAD-PROFILE',
     page: 'Ustaad member profile (/ustaad/u/[handle])',
     component:
-      'Navy ID card (metal rank plate, verified, Izzat and counts, held medals, specialities), one row Follow / Message / more, More sheet (Connect: requested, accept, connected; mute, block confirm, report), Posts and About tabs; own profile; gone (redesign 2026-11-30, phone and two columns from 1024 px)',
+      'Navy ID card (metal rank plate, verified, Izzat and counts, held medals, specialities), one row Follow / Message / more, More sheet (Connect: requested, accept, connected; mute, block confirm, report), Posts, Best answers and About tabs; own profile; gone (redesign 2026-11-30, phone and two columns from 1024 px)',
     path: '/ustaad/u/somebody',
     scope: 'main',
     strategy: 'pairwise',
@@ -1674,7 +1676,7 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
         values: ['other', 'mine', 'following', 'requested', 'incoming', 'connected', 'muted', 'gone'],
       },
       { name: 'counts', values: ['shown', 'hidden'] },
-      { name: 'tab', values: ['posts', 'about', 'more'] },
+      { name: 'tab', values: ['posts', 'best', 'about', 'more'] },
       stress,
     ],
     checks: [...BASE_CHECKS, 'axe'],

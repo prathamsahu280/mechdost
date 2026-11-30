@@ -13,6 +13,7 @@ import {
   WaitingQuestion,
 } from '@/components/ustaad/home/home-live';
 import { StoryRow } from '@/components/ustaad/feed/story-row';
+import { TrendingTags } from '@/components/ustaad/home/trending-tags';
 import { RulesLink } from '@/components/ustaad/rules-link';
 import { UstaadIcon, type UstaadIconName } from '@/components/ustaad/shell/icons';
 import { CoachMark } from '@/components/ustaad/tutorial/coach-mark';
@@ -189,6 +190,11 @@ export default async function UstaadHome({ params, searchParams }: Props) {
               </section>
             </AnswererOnly>
 
+            {/* Phones and tablets: trending tags as one scrolling line above the feed; from 1024 px they sit in the rail. */}
+            <MemberGate>
+              <TrendingTags variant="row" />
+            </MemberGate>
+
             <section aria-labelledby="ustaad-feed">
               {/* Approved prototype 2026-11-30: the For you / Following switch sits on the heading's row (wraps under it
                   on narrow phones). */}
@@ -284,6 +290,9 @@ export default async function UstaadHome({ params, searchParams }: Props) {
               </section>
             </AnswererOnly>
             <RailJobs />
+            <MemberGate>
+              <TrendingTags variant="rail" />
+            </MemberGate>
           </aside>
         </BannedGate>
       </ClientMessages>

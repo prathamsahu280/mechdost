@@ -544,10 +544,13 @@ async function prepareApi(page: Page, c: AuditCase): Promise<string[]> {
   }
 
   // Profile (redesign 2026-11-30): the About tab, or the "more" sheet where Connect now sits.
-  if (c.code === 'API-USTAAD-PROFILE' && (c.state.tab === 'about' || c.state.tab === 'more')) {
+  if (
+    c.code === 'API-USTAAD-PROFILE' &&
+    (c.state.tab === 'about' || c.state.tab === 'best' || c.state.tab === 'more')
+  ) {
     const target =
-      c.state.tab === 'about'
-        ? page.locator('#profile-tab-about')
+      c.state.tab === 'about' || c.state.tab === 'best'
+        ? page.locator(`#profile-tab-${c.state.tab}`)
         : page.locator('.u-actions button[aria-haspopup="dialog"]');
     await target
       .first()

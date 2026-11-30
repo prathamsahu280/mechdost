@@ -229,6 +229,23 @@ describe('vehicles', () => {
     ).rejects.toThrow();
   });
 
+  it('keeps the "Finish setting up" strip hidden on the account, once hidden (2026-11-30)', async () => {
+    const u = await freshUser();
+    const v = await createVehicle(t(), u, veh());
+    expect(v.setupStripHidden).toBe(false);
+    const hidden = await updateVehicle(t(), u, v.id, v.version, { setupStripHidden: true });
+    expect(hidden.setupStripHidden).toBe(true);
+    expect((await listVehicles(t(), u)).find((x) => x.id === v.id)?.setupStripHidden).toBe(true);
+    // Hiding again keeps the first time; it never comes back by an edit of other fields.
+    const again = await updateVehicle(t(), u, v.id, hidden.version, { odometerKm: 900 });
+    expect(again.setupStripHidden).toBe(true);
+    // Another owner cannot touch it.
+    const other = await freshUser();
+    await expect(
+      updateVehicle(t(), other, v.id, again.version, { setupStripHidden: true }),
+    ).rejects.toThrow();
+  });
+
   it('creates, lists, edits (compare-and-set) and soft-deletes', async () => {
     const u = await freshUser();
     const v = await createVehicle(t(), u, veh({ registration: 'CG04AB1234', odometerKm: 12000 }));

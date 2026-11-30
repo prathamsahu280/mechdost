@@ -147,6 +147,8 @@ export interface GarageVehicleDto {
   fuel: GarageFuel;
   registration: string;
   colour: string | null;
+  /** The owner hid the "Finish setting up" strip on their account (absent in the browser demo: per device only). */
+  setupStripHidden?: boolean;
   /** The maker's variant ("VXi"), shown in the bay title; absent in the browser demo. */
   variant?: string | null;
   /** Two-wheelers: scooter or motorcycle as saved (the drawing follows it); absent = guessed from the model. */

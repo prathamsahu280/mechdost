@@ -89,6 +89,7 @@ export const myCard = (): Mock =>
       recommendations: 0,
       helpedThisWeek: 0,
       badges: [],
+      specialities: [],
       levelSince: null,
       ladder: [
         {

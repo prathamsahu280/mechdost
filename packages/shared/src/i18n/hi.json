@@ -7280,7 +7280,9 @@
       "pullRefreshing": "ताज़ा हो रहा है",
       "railJobs": "आपके पास की नौकरियाँ",
       "railJobsAll": "सभी नौकरियाँ देखें",
-      "railJobsEmpty": "अभी आपके पास कोई खुली नौकरी नहीं है।"
+      "railJobsEmpty": "अभी आपके पास कोई खुली नौकरी नहीं है।",
+      "trendingTitle": "ट्रेंडिंग टैग",
+      "trendingEmpty": "इस हफ़्ते अभी कोई ट्रेंडिंग टैग नहीं।"
     },
     "notifications": {
       "title": "नेटवर्क की सूचनाएँ",
@@ -7591,7 +7593,15 @@
       "momentShareLevel": "अब मैं MechDost के मैकेनिक नेटवर्क पर {level} हूँ।",
       "momentNext": "अगला",
       "statsLabel": "गिनती",
-      "helpedNoun": "{n, plural, one {मिस्त्री की आपने इस हफ़्ते मदद की} other {मिस्त्रियों की आपने इस हफ़्ते मदद की}}"
+      "helpedNoun": "{n, plural, one {मिस्त्री की आपने इस हफ़्ते मदद की} other {मिस्त्रियों की आपने इस हफ़्ते मदद की}}",
+      "step_shuru": "शुरू",
+      "step_pakka": "पक्का",
+      "step_mahir": "माहिर",
+      "specNext": "{step} के लिए {have} / {need} सबसे अच्छे जवाब",
+      "specAskers": "{have} / {need} अलग-अलग पूछने वाले",
+      "specTop": "सबसे ऊँचा स्टेप मिल गया",
+      "specialitiesTitle": "स्पेशियलिटी",
+      "specMedalName": "{name} · {step}"
     },
     "qa": {
       "title": "उस्तादों से पूछें",
@@ -7932,7 +7942,12 @@
       "pdfNext": "अगला पेज",
       "pdfTooBig": "यह PDF यहाँ दिखाने के लिए बहुत बड़ा है। इसे डाउनलोड करें।",
       "docView": "PDF देखें, {size}",
-      "storiesEmptyBody": "अपनी बेंच का काम दिखाइए। स्टोरी 24 घंटे रहती है।"
+      "storiesEmptyBody": "अपनी बेंच का काम दिखाइए। स्टोरी 24 घंटे रहती है।",
+      "noBestAnswers": "अभी कोई सबसे अच्छा जवाब नहीं।",
+      "bestAnswerStamp": "सबसे अच्छा जवाब",
+      "voiceQuestion": "आवाज़ वाला सवाल",
+      "voiceAnswer": "आवाज़ वाला जवाब",
+      "bestHelpful": "{n, plural, one {# को काम का लगा} other {# को काम का लगा}}"
     },
     "local": {
       "title": "मेरा गैराज नक्शे पर",
@@ -8194,6 +8209,12 @@
       "help_izzat_answer_posted": "हर जवाब देने पर अंक।",
       "lbl_izzat_best_answer": "बेस्ट जवाब की इज़्ज़त",
       "help_izzat_best_answer": "जवाब बेस्ट चुना जाने पर अंक।",
+      "lbl_badges_speciality_pakka_best": "पक्का स्पेशियलिटी के लिए सबसे अच्छे जवाब",
+      "help_badges_speciality_pakka_best": "किसी स्पेशियलिटी (उसकी गाड़ी या काम) में इतने सबसे अच्छे जवाब होने पर वह शुरू से पक्का होती है।",
+      "lbl_badges_speciality_mahir_best": "माहिर स्पेशियलिटी के लिए सबसे अच्छे जवाब",
+      "help_badges_speciality_mahir_best": "माहिर के लिए उस स्पेशियलिटी में इतने सबसे अच्छे जवाब चाहिए (नीचे दिए पूछने वालों के साथ)।",
+      "lbl_badges_speciality_mahir_askers": "माहिर स्पेशियलिटी के लिए अलग-अलग पूछने वाले",
+      "help_badges_speciality_mahir_askers": "ये सबसे अच्छे जवाब कम से कम इतने अलग-अलग पूछने वालों के होने चाहिए।",
       "lbl_izzat_helpful_received": "काम का वोट की इज़्ज़त",
       "help_izzat_helpful_received": "जवाब पर हर \"काम का\" वोट के अंक।",
       "lbl_izzat_follower_gained": "नए फ़ॉलोअर की इज़्ज़त",
@@ -8747,7 +8768,15 @@
       "e_coachTarget_like_reply": "लाइक और जवाब",
       "e_coachTarget_discover": "खोज टैब",
       "e_coachTarget_pin": "गैराज पिन",
-      "e_coachTarget_jobs": "नौकरियाँ"
+      "e_coachTarget_jobs": "नौकरियाँ",
+      "lbl_tags_trending_window_days": "ट्रेंडिंग टैग: कितने दिन गिनें",
+      "help_tags_trending_window_days": "इससे पुराने टैग इस्तेमाल ट्रेंडिंग में नहीं गिने जाते।",
+      "lbl_tags_trending_half_life_h": "ट्रेंडिंग टैग: आधा असर कितने घंटे में",
+      "help_tags_trending_half_life_h": "इतना पुराना इस्तेमाल नए के मुकाबले आधा गिना जाता है।",
+      "lbl_tags_trending_min_uses": "ट्रेंडिंग टैग: कितने इस्तेमाल चाहिए",
+      "help_tags_trending_min_uses": "कम से कम इतने इस्तेमाल होने पर ही टैग ट्रेंडिंग में दिखता है।",
+      "lbl_tags_trending_min_authors": "ट्रेंडिंग टैग: कितने अलग सदस्य चाहिए",
+      "help_tags_trending_min_authors": "ये इस्तेमाल कम से कम इतने अलग सदस्यों के होने चाहिए, ताकि एक ही व्यक्ति टैग को ट्रेंड न करा सके।"
     },
     "tutorial": {
       "title": "मैकेनिक नेटवर्क कैसे चलता है",
@@ -8964,7 +8993,8 @@
       "tabAbout": "परिचय",
       "aboutArea": "इलाक़ा",
       "aboutAnswers": "नेटवर्क में",
-      "aboutAnswersLine": "{helpful} काम के जवाब · {best} सबसे अच्छे जवाब · {posts} पोस्ट"
+      "aboutAnswersLine": "{helpful} काम के जवाब · {best} सबसे अच्छे जवाब · {posts} पोस्ट",
+      "tabBest": "सबसे अच्छे जवाब"
     },
     "messages": {
       "title": "मैसेज",

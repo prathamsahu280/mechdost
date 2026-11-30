@@ -100,3 +100,10 @@ export function celebrationsDue(
   }
   return out;
 }
+
+/** Speciality step metal (founder-approved prototype 2026-11-30): Shuru bronze, Pakka silver, Mahir gold. */
+export function specialityMetal(step: 'shuru' | 'pakka' | 'mahir'): MedalMetal {
+  if (step === 'mahir') return 'gold';
+  if (step === 'pakka') return 'silver';
+  return 'bronze';
+}

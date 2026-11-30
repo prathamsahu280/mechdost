@@ -7,6 +7,7 @@ import {
   EMBLEM_LADDER,
   emblemOf,
   medalMetal,
+  specialityMetal,
   type EmblemKey,
   type MedalMetal,
 } from '@mechdost/shared/ustaad/medals';
@@ -145,7 +146,7 @@ export function MedalCase({ card }: { card: MyCard }) {
     const pb = b.progress ? b.progress.have / b.progress.need : 0;
     return pb - pa;
   });
-  if (card.badges.length === 0) return null;
+  if (card.badges.length === 0 && card.specialities.length === 0) return null;
   return (
     <section aria-labelledby="ustaad-badges" className="grid gap-3">
       <div className="flex items-baseline justify-between gap-3">
@@ -157,6 +158,11 @@ export function MedalCase({ card }: { card: MyCard }) {
         </p>
       </div>
       <ul className="u-medals">
+        {card.specialities.map((sp) => (
+          <li key={`spec-${sp.code}`} className="min-w-0">
+            <SpecialityMedal sp={sp} nf={nf} />
+          </li>
+        ))}
         {order.map((b) => {
           const metal = b.held ? medalMetal(b.kind) : null;
           return (
@@ -211,5 +217,54 @@ export function MedalCase({ card }: { card: MyCard }) {
         })}
       </ul>
     </section>
+  );
+}
+
+/** Speciality icon by code (vehicle or work); an unknown code shows a wrench. */
+const SPEC_ICONS: Record<string, UstaadIconName> = {
+  battery: 'battery',
+  electrical: 'bolt',
+  two_wheeler: 'bike',
+};
+
+/**
+ * A declared speciality as a medal (spec 23 § 9.3; approved prototype): Shuru bronze, Pakka silver, Mahir gold, with
+ * real progress to the next step (best answers on questions of that code, and distinct askers for Mahir).
+ */
+function SpecialityMedal({ sp, nf }: { sp: MyCard['specialities'][number]; nf: Intl.NumberFormat }) {
+  const t = useTranslations('ustaad.card');
+  const j = useTranslations('ustaad.join');
+  const metal = specialityMetal(sp.step);
+  const name = j(`spec_${sp.code}` as 'spec_two_wheeler');
+  const step = t(`step_${sp.step}`);
+  const next = sp.next;
+  return (
+    <div className="u-medal w-full">
+      <MedalDisc metal={metal} icon={SPEC_ICONS[sp.code] ?? 'wrench'} />
+      <span className="u-medal-name">{t('specMedalName', { name, step })}</span>
+      <span className={`u-tier u-tier-${metal}`}>{t(`metal_${metal}`)}</span>
+      {next ? (
+        <>
+          <span className="u-prog" aria-hidden="true">
+            <i style={{ width: `${String(Math.min(100, Math.round((sp.best / next.best) * 100)))}%` }} />
+          </span>
+          <span className="u-medal-rule">
+            {t('specNext', {
+              have: nf.format(sp.best),
+              need: nf.format(next.best),
+              step: t(`step_${next.step}`),
+            })}
+            {next.askers > 0 ? (
+              <>
+                {' · '}
+                {t('specAskers', { have: nf.format(sp.askers), need: nf.format(next.askers) })}
+              </>
+            ) : null}
+          </span>
+        </>
+      ) : (
+        <span className="u-medal-rule">{t('specTop')}</span>
+      )}
+    </div>
   );
 }

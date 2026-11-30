@@ -28,6 +28,7 @@ export const garageVehicleColumns = {
   year: vehicles.year,
   registration: vehicles.registration,
   colour: vehicles.colour,
+  setupStripHiddenAt: vehicles.setupStripHiddenAt,
   purchaseMonth: vehicles.purchaseMonth,
   bodyStyle: vehicles.bodyStyle,
   odometerKm: vehicles.odometerKm,
@@ -48,6 +49,7 @@ export interface GarageVehicleRow {
   year: number | null;
   registration: string | null;
   colour: string | null;
+  setupStripHiddenAt: Date | null;
   purchaseMonth: string | null;
   bodyStyle: string | null;
   odometerKm: number | null;

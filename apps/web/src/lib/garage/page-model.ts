@@ -583,6 +583,8 @@ export type VehicleEditPatch = Partial<Omit<VehicleFormValues, 'variant'>> & {
   registration?: string;
   /** The paint, kept on the account (founder 2026-11-30). */
   colour?: GaragePaint;
+  /** Hide the one-time "Finish setting up" strip on the account (2026-11-30). */
+  setupStripHidden?: true;
 };
 
 /**

@@ -51,13 +51,16 @@ export function GSetupStrip({
   vehicle,
   now,
   onStep,
+  onHide,
 }: {
   vehicle: GarageVehicleDto;
   now: Date;
   onStep: (step: SetupStep) => void;
+  /** Saves the hide on the account (real data); the device keeps its own copy for the demo and offline. */
+  onHide?: () => void;
 }) {
   const t = useTranslations('garage');
-  const [hidden, setHidden] = useState(() => stripDismissed(vehicle.id));
+  const [hidden, setHidden] = useState(() => vehicle.setupStripHidden === true || stripDismissed(vehicle.id));
   const steps = setupStrip(vehicle, now, hidden);
   if (steps.length === 0) return null;
   return (
@@ -73,6 +76,7 @@ export function GSetupStrip({
           onClick={() => {
             dismissStrip(vehicle.id);
             setHidden(true);
+            onHide?.();
             track('click', { id: 'garage_strip_hide', path: window.location.pathname });
           }}
         >

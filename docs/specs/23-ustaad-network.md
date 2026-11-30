@@ -582,6 +582,14 @@ Badge rules are typed (`ustaad_badges.rule.kind`), evaluated by the level job; a
 Seed badges from the admin page (Battery expert, Two-wheeler doctor, Helping hand, Wiring wizard (off)) plus first-time
 badges (First post, Pehla sawaal, Pehla jawab, Founding Ustaad). Speciality steps: `shuru` (declared), `pakka`
 (`badges.speciality_pakka_best` = 10 best answers in that code), `mahir` (40 best answers from ≥ 20 distinct askers).
+**Built 2026-11-30:** settings `ustaad.badges.speciality_pakka_best` (10), `…_mahir_best` (40), `…_mahir_askers` (20)
+(Admin → Mechanic Network → Levels). A best answer counts toward a code when its question's work or vehicle code is
+that code and the answer is visible. The nightly identity job (`promoteUstaadSpecialities`, after badge awards) moves
+each **declared** speciality up only (never down, never creates an undeclared one) with a conditional update on the
+current step, writes a `speciality_step` member event and the `ustaad_speciality_step` analytics event. `GET
+/ustaad/me/card` returns `specialities[]` (step already earned, counts, what the next step needs); the medal case shows
+each as a medal: Shuru bronze, Pakka silver, Mahir gold, with real progress ("23 / 40 best answers for Mahir · 14 / 20
+different askers").
 
 ### 9.4 Discover ranking (per city, then state)
 
@@ -2314,8 +2322,14 @@ One commit per item, test first. Ids from `D:\mechdost-qa\ustaad-sim-2026-11-27\
   yet today" + one line. Pull to refresh (touch, from the top, 70 px): a wrench follows the finger and spins while
   the feed, stories, waiting card and counts reload in place (`HOME_REFRESH_EVENT`). New-posts chip in accent with
   the real count ("1 new post"). From 1024 px a two-column Home: feed column + 280 px sticky right rail (waiting
-  question, jobs near me, "See all jobs"); the left rail is the network nav. Not built (no honest source yet):
-  trending tags rail (no API), the "author is reading" dot and live reply counts on cards (presence needs the RTDB
+  question, jobs near me, "See all jobs"); the left rail is the network nav. **Trending tags (built 2026-11-30):** `GET /ustaad/discover/trending-tags` — tag uses on visible posts (no stories)
+  and not-removed questions in my city (questions also state-wide) over `tags.trending_window_days` (7), each use
+  weighted `0.5^(age h / tags.trending_half_life_h)` (72), shown only with ≥ `tags.trending_min_uses` (3) uses from ≥
+  `tags.trending_min_authors` (2) different active, unrestricted members; at most 10; counts only (no post or author),
+  so the API caches the list five minutes per city (`TtlCache`, single flight). Desktop: a "Trending tags" card under
+  jobs in the right rail; phones: one scrolling line above the feed that keeps its height while loading and when
+  empty ("No trending tags this week yet."). Tags look like post hashtags (plain accent text) and open
+  `/ustaad/tags/<slug>` (`ustaad_tag_opened {}`). Not built (no honest source yet): the "author is reading" dot and live reply counts on cards (presence needs the RTDB
   live channel, which is not created; decision 2026-11-30).
 - **New posts (E11, closes SIM-F4).** `GET /v1/ustaad/feed/fresh?tab=&since=<ISO>` → `{count}` (0–10): member gate,
   `memberReads`, same candidates as the tab (visible, not story, not blocked/muted/hidden author; For you = my city,
@@ -2666,8 +2680,8 @@ ul li button` row order) are unrun. No row of the Mechanic Network is left witho
   native modal dialog over the page: rising medal or shield, rays, confetti, the title, Share on WhatsApp (links the
   public `/mechanics` page) and Done or Next; focus on Done, Escape closes, focus returns to the screen. Loaded only
   when due (dynamic import). Reduced motion: no rays, confetti or rise.
-- Not built (the data does not exist yet): speciality steps Shuru → Pakka → Mahir as medal metals (no job promotes
-  steps; decision 2026-11-30). Next steps in the approved order: tool strip + replies sheet, photo viewer (on top of the
+- Speciality steps Shuru → Pakka → Mahir as medal metals: **built 2026-11-30** (§ 9.3; decision 2026-11-30 "Speciality
+  steps built"). Next steps in the approved order: tool strip + replies sheet, photo viewer (on top of the
   founder-video fixes), Home (new-post chip, live replies), Profile; the Izzat header chip and the "author is reading"
   dot with them.
 
@@ -2683,8 +2697,12 @@ ul li button` row order) are unrun. No row of the Mechanic Network is left witho
   held and not revoked, names in both languages) and **Izzat** (`ProfileView.izzat`, `shownIzzat` of the counters).
   One row **Follow · Message · more**; Connect (requested, accept, connected), Mute, Block and Report sit in "more".
   **Posts / About** tabs (real tabs, arrow keys); About lists area, works on, the answers line and following. From
-  1024 px two columns: the card and actions on the left (sticky), the tabs on the right. "Best answers" as a third tab
-  is not built: no API lists a member's best answers yet.
+  1024 px two columns: the card and actions on the left (sticky), the tabs on the right. **Best answers** is the third tab
+  (2026-11-30): `GET /ustaad/members/{memberId}/best-answers` (cursor, newest first) lists the member's visible
+  answers chosen as the best, on questions the viewer may see (not removed, in reach, no block either way with the
+  asker); 404 when the member is hidden, like the profile. Each item: question title (or "Voice question"), the
+  vehicle and work labels, a 160-character excerpt, the helpful count, the brass best-answer frame; it opens the
+  question. Empty state "No best answers yet." Tap tracked as `ustaad_best_answer_opened {}`.
 - **Me**: the separate stat row is gone (counts are on the card; the Izzat note stays under it). "N mechanics you
   helped this week" as a big number (hidden at zero). The emblem ladder sits inside the next-level panel; each meter
   fills once (transform, `.u-bar`) over a visually hidden native `<progress>`. **My choices**: the correction mode as
