@@ -2,9 +2,11 @@
 
 import { Camera, Mic, Send, X } from 'lucide-react';
 import dynamic from 'next/dynamic';
+import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { SendMessage } from '@mechdost/shared/ustaad/dto/messages';
+import { useAutoGrow } from '@/lib/use-auto-grow';
 import { btnPrimary, btnQuiet, fieldClass } from '../common';
 import type { PreparedImage } from '../media/image-picker';
 import { UploadProgress } from '../media/upload-progress';
@@ -12,25 +14,23 @@ import type { Recording } from '../media/voice-recorder';
 import { useDraft } from '../use-draft';
 import { useAct, useDmErrorText } from './shared';
 
-// The recorder and the photo picker load only when the member opens them (spec 23 § 17: storefront bundles never
+// The recorder and the photo code load only when the member uses them (spec 23 § 17: storefront bundles never
 // carry them, and a text-only chat never downloads them).
 const VoiceRecorder = dynamic(() => import('../media/voice-recorder').then((m) => m.VoiceRecorder), {
   ssr: false,
   loading: () => <div className="skeleton h-[76px] rounded-2xl" aria-hidden="true" />,
 });
-const ImagePicker = dynamic(() => import('../media/image-picker').then((m) => m.ImagePicker), {
-  ssr: false,
-  loading: () => <div className="skeleton h-12 rounded-2xl" aria-hidden="true" />,
-});
+const PHOTO_ACCEPT = 'image/jpeg,image/png,image/webp,image/heic,image/heif';
 /** Under both the media API's `media.voice_max_s` (default 120) and the Q&A voice limit used on C screens. */
 const VOICE_MAX_S = 90;
 
 type Panel = 'text' | 'voice' | 'photo';
 
 /**
- * The message composer of an open conversation (WhatsApp habit): a text line with Send, a Voice button that opens
- * hold-to-talk (or tap to start / tap to stop), and a Photo button (camera or gallery, cleaned on the phone). Voice and
- * photo upload on send with progress; errors come back as words beside the composer.
+ * The message composer of an open conversation (WhatsApp habit): a text line with Send, a Voice button that starts
+ * recording on the first tap (tap the big mic to stop), and a Photo button that opens the phone's picker on the first
+ * tap (camera or gallery, cleaned on the phone). Voice and photo upload on send with progress; errors come back as
+ * words beside the composer. Sweep 2026-12-01: no intermediate panel with a second button to press first.
  */
 export function Composer({
   threadId,
@@ -55,6 +55,9 @@ export function Composer({
   const [text, setText] = useState('');
   const [rec, setRec] = useState<Recording | null>(null);
   const [img, setImg] = useState<PreparedImage | null>(null);
+  const [imgUrl, setImgUrl] = useState<string | null>(null);
+  const [photoState, setPhotoState] = useState<'preparing' | 'failed' | null>(null);
+  const photoInput = useRef<HTMLInputElement>(null);
   const [pct, setPct] = useState<number | null>(null);
   // QA F-R14: one local draft per thread; cleared once the message is sent.
   const clearMessageDraft = useDraft(`dm:${threadId}`, text, setText);
@@ -62,6 +65,14 @@ export function Composer({
   const panelRef = useRef<HTMLDivElement>(null);
   const firstPanel = useRef(true);
   const { act, busy, error, setError } = useAct();
+  // One comfortable line that grows to about five, then scrolls (sweep 2026-12-01: a fixed one-row box clipped text).
+  useAutoGrow(field, text, panel);
+  useEffect(
+    () => () => {
+      if (imgUrl) URL.revokeObjectURL(imgUrl);
+    },
+    [imgUrl],
+  );
 
   const errorWords = (code: string) => {
     const key = `err_${code}` as 'err_MEDIA_TYPE';
@@ -71,15 +82,15 @@ export function Composer({
   useEffect(() => {
     if (focusOnMount) field.current?.focus();
   }, [focusOnMount]);
-  // Opening Voice or Photo replaces the button that was pressed: focus the panel that opened; closing it focuses the
-  // message field again (never on first render).
+  // Opening Voice or Photo replaces the button that was pressed: focus the panel that opened (unless the recorder
+  // already put focus on its Stop button inside it); closing it focuses the message field again (never on first render).
   useEffect(() => {
     if (firstPanel.current) {
       firstPanel.current = false;
       return;
     }
     if (panel === 'text') field.current?.focus();
-    else panelRef.current?.focus();
+    else if (!panelRef.current?.contains(document.activeElement)) panelRef.current?.focus();
   }, [panel]);
 
   async function send(body: SendMessage) {
@@ -128,7 +139,7 @@ export function Composer({
     );
     if (ok) {
       setRec(null);
-      setImg(null);
+      clearPhoto();
       setText('');
       setPanel('text');
     }
@@ -142,8 +153,40 @@ export function Composer({
   function open(p: Panel) {
     setError(null);
     setRec(null);
-    setImg(null);
+    clearPhoto();
     setPanel(p);
+  }
+
+  /**
+   * The Photo button opens the phone's picker straight away: `click()` runs inside the tap itself, so mobile browsers
+   * allow it (sweep 2026-12-01: it used to open a panel with an "Add a photo" button to tap again).
+   */
+  function openPhotoPicker() {
+    setError(null);
+    photoInput.current?.click();
+  }
+
+  async function pickPhoto(file: File | undefined) {
+    if (!file) return;
+    setPhotoState('preparing');
+    try {
+      const { prepareImage } = await import('../media/image-picker');
+      const prepared = await prepareImage(file);
+      setImg(prepared);
+      setImgUrl(URL.createObjectURL(prepared.blob));
+      setPhotoState(null);
+      setRec(null);
+      setPanel('photo');
+    } catch {
+      setPhotoState('failed');
+    }
+  }
+
+  function clearPhoto() {
+    setImg(null);
+    setImgUrl(null);
+    setPhotoState(null);
+    if (photoInput.current) photoInput.current.value = '';
   }
 
   return (
@@ -156,7 +199,9 @@ export function Composer({
           aria-label={t('voiceLabel')}
           className="grid gap-3 rounded-xl focus-visible:outline-3 focus-visible:outline-focus"
         >
+          {/* The Voice button starts the take itself (autoStart): no second mic to press first. */}
           <VoiceRecorder
+            autoStart
             maxSeconds={VOICE_MAX_S}
             onChange={setRec}
             label={t('voiceLabel')}
@@ -188,17 +233,41 @@ export function Composer({
           </div>
         </div>
       ) : null}
-      {panel === 'photo' ? (
+      {panel === 'photo' && img && imgUrl ? (
         <div
           ref={panelRef}
           tabIndex={-1}
           role="group"
           aria-label={t('pickPhoto')}
-          className="grid gap-3 rounded-xl focus-visible:outline-3 focus-visible:outline-focus"
+          className="flex flex-wrap items-center gap-3 rounded-xl focus-visible:outline-3 focus-visible:outline-focus"
         >
-          <ImagePicker onChange={setImg} label={t('pickPhoto')} />
+          <Image
+            src={imgUrl}
+            alt={m('photoAlt')}
+            width={img.width}
+            height={img.height}
+            unoptimized
+            className="size-20 rounded-xl border border-line-card object-cover"
+          />
+          <button type="button" className={btnQuiet} onClick={openPhotoPicker} data-track="ustaad_photo_pick">
+            <Camera aria-hidden="true" className="size-5" />
+            {m('photoChange')}
+          </button>
         </div>
       ) : null}
+      {/* Hidden picker, opened by the Photo button's own click (the same user gesture). */}
+      <input
+        ref={photoInput}
+        type="file"
+        accept={PHOTO_ACCEPT}
+        tabIndex={-1}
+        aria-hidden="true"
+        className="hidden"
+        onChange={(e) => void pickPhoto(e.target.files?.[0])}
+      />
+      <p role="status" className="text-sm text-muted empty:sr-only">
+        {photoState === 'preparing' ? m('photoPreparing') : photoState === 'failed' ? m('photoFailed') : ''}
+      </p>
       {pct !== null ? <UploadProgress pct={pct} /> : null}
 
       {panel === 'voice' ? null : (
@@ -234,7 +303,7 @@ export function Composer({
               aria-keyshortcuts="Enter"
               enterKeyHint="send"
               aria-invalid={error ? true : undefined}
-              className={`${fieldClass} max-h-40 resize-none`}
+              className={`${fieldClass} min-h-11 resize-none overflow-y-auto leading-6`}
             />
           </div>
           {panel === 'photo' ? (
@@ -266,10 +335,7 @@ export function Composer({
               <button
                 type="button"
                 className={`${btnQuiet} flex-col gap-0.5 px-3 text-xs`}
-                onClick={() => {
-                  open('photo');
-                }}
-                data-disclosure-trigger="message-photo"
+                onClick={openPhotoPicker}
                 data-track="ustaad_message_photo_open"
               >
                 <Camera aria-hidden="true" className="size-5" />

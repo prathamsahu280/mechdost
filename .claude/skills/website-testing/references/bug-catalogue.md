@@ -119,6 +119,21 @@ which are automated. Add new classes at the end of the relevant section.
   width, cards overlap and the page scrolls sideways. Demo data without photos hides it. Test: real-mode page in a
   browser at 390/1280 px, `document.documentElement.scrollWidth <= innerWidth`, screenshot of the grid; unit guard
   `apps/web/test/product-photo-size.test.ts`. (Live incident 2026-11-23, T190.)
+- **H20 · Two-tap attach** — a photo/camera/attach/mic/Voice icon switches to a mode or panel that renders a second
+  "Add a photo" / record button instead of opening the picker or recording; desktop e2e clicks through both steps so it
+  passes → the icon's own handler calls the hidden input's `click()` (same user gesture) and the recorder mounts with
+  `autoStart`; e2e uses `page.waitForEvent('filechooser')` on the FIRST click. Guard:
+  `apps/web/test/composer-sweep.test.ts` (no `setMode/setPanel/open('photo')`; a recorder under a voice mode has
+  `autoStart`). (Founder video 2026-11-30, sweep 2026-12-01.)
+- **H21 · Clipped one-line box** — `rows={1}` textarea with no auto-grow, or a placeholder longer than its box (Hindi
+  is longer), wraps and is cut → `useAutoGrow` (44 px min, 142 px cap, then scroll) for every one-row textarea and a
+  length cap test on composer placeholders (en + hi). Guard: `composer-sweep.test.ts` generic rule.
+- **H22 · Keyboard covers a bottom-sheet field (Android)** — Chrome shrinks only the visual viewport, so a sheet pinned
+  to the layout-viewport bottom keeps its field under the keyboard → `useKeyboardLift` (visualViewport → CSS
+  variables: bottom margin + capped height) on every bottom sheet holding a text field; guard lists bottom-pinned
+  `<dialog>`s.
+- **H23 · Composer control under 44 px** (e.g. a 32 px remove dot on an attachment) → 44 px hit area around the small
+  visual; guard asserts the class.
 
 ## I. Performance, caching & scale
 

@@ -44,7 +44,8 @@ import {
   type LucideIcon,
   Bike,
 } from 'lucide-react';
-import { useState, type ReactNode, type SyntheticEvent } from 'react';
+import { useRef, useState, type ReactNode, type SyntheticEvent } from 'react';
+import { useAutoGrow } from '@/lib/use-auto-grow';
 import { useCenterCurrent } from '@/lib/use-center-current';
 import { sectionsFor } from '@/lib/admin-nav-permissions';
 import { useAdminPermissions } from '@/lib/use-admin-permissions';
@@ -1191,6 +1192,9 @@ function QuoteNegotiation({ quote }: { quote: DemoQuote }) {
   const [note, setNote] = useState('');
   const [reply, setReply] = useState('');
   const [sent, setSent] = useState(false);
+  const replyField = useRef<HTMLTextAreaElement>(null);
+  // One line that grows to about five, then scrolls (sweep 2026-12-01: a fixed one-row box clipped long text).
+  useAutoGrow(replyField, reply);
   // Errors show once a field was left or a send was tried, and clear as soon as the value is valid (a11y review).
   const [touched, setTouched] = useState<ReadonlySet<string>>(new Set());
   const closed = quote.status === 'accepted' || quote.status === 'declined';
@@ -1310,6 +1314,7 @@ function QuoteNegotiation({ quote }: { quote: DemoQuote }) {
             </label>
             <textarea
               id="admin-reply"
+              ref={replyField}
               rows={1}
               value={reply}
               maxLength={1000}
@@ -1317,7 +1322,7 @@ function QuoteNegotiation({ quote }: { quote: DemoQuote }) {
               onChange={(e) => {
                 setReply(e.target.value);
               }}
-              className={`${portalField} mt-0 resize-none py-2.5`}
+              className={`${portalField} mt-0 resize-none overflow-y-auto py-2.5 leading-6`}
             />
             <button type="submit" disabled={!reply.trim()} className={portalPrimary}>
               {q('send')}

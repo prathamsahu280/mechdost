@@ -2732,7 +2732,15 @@ ul li button` row order) are unrun. No row of the Mechanic Network is left witho
   **mic** mounts the recorder with `autoStart`: recording starts at once (tap Stop to finish, Cancel to drop; timer,
   one live region, pulse only without reduced motion); the voice-consent card still comes first on first use and
   "Allow" goes straight on to recording. Phone sheets lift above the on-screen keyboard (`visualViewport` sets
-  `--u-kb`). Not changed yet: the DM composer's Voice and Photo still open a panel first (its focus rules are tested).
+  `--u-kb`, shared hook `useKeyboardLift`).
+- **One tap each everywhere (sweep 2026-12-01):** the **DM composer**'s Photo opens the picker on the first tap (the
+  photo panel appears only once a photo is chosen: thumbnail, "Change photo", caption, Close, Send) and Voice starts
+  recording at once (`autoStart`; hint "Tap the mic to finish"); its message box auto-grows (`useAutoGrow`, 44-142 px)
+  and the caption placeholder is "Add a line…" / "एक लाइन लिखें…". **Create post**: the Speak tile starts recording,
+  Take photo opens the camera and Video the video picker from the tile's own tap (first pick only; Camera, Gallery and
+  the video button stay for more); in a story, Photo opens the picker, Voice records, Video opens the picker; the
+  one-line story caption auto-grows. Pin your garage landmark placeholder shortened ("Example: near Shiv Mandir").
+  Guards: `apps/web/test/composer-sweep.test.ts`.
 - **Best answer** (Q&A thread): a **brass frame** and a brass stamp "Chosen by the asker" (`.u-best-frame`,
   `.u-best-stamp`), first in the thread as before.
 - **Photo viewer** (built with the founder-video fixes, a2381163): from 1024 px the arrows sit on the photo's sides

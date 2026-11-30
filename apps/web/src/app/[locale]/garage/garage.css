@@ -949,6 +949,15 @@ dialog.g-sheet::backdrop {
     opacity: 0.4;
   }
 }
+/* Phone keyboard: g-sheet.tsx sets both variables from visualViewport (0 / unset on a desktop, so nothing moves). */
+@media (width < 640px) {
+  dialog.g-sheet {
+    margin-bottom: var(--g-kb, 0px);
+  }
+  .g-sheet-in {
+    max-height: min(90dvh, calc(var(--g-vvh, 100dvh) - 8px));
+  }
+}
 @media (min-width: 640px) {
   dialog.g-sheet {
     margin: auto;

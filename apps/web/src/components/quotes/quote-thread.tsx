@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
+import { useAutoGrow } from '@/lib/use-auto-grow';
 import { useHydrated, type DemoQuote, type QuoteOffer } from '@/demo/store';
 import { acceptOffer, declineQuote, postQuoteMessage, sendOffer, useQuotes } from '@/demo/quote-store';
 import { track } from '@/lib/analytics';
@@ -313,6 +314,9 @@ function Chat({ quote, closed }: { quote: DemoQuote; closed: boolean }) {
   const locale = useLocale();
   const [draft, setDraft] = useState('');
   const end = useRef<HTMLLIElement>(null);
+  const draftField = useRef<HTMLTextAreaElement>(null);
+  // One line that grows to about five, then scrolls (sweep 2026-12-01: a fixed one-row box clipped long text).
+  useAutoGrow(draftField, draft);
   const count = quote.messages.length;
 
   useEffect(() => {
@@ -370,6 +374,7 @@ function Chat({ quote, closed }: { quote: DemoQuote; closed: boolean }) {
           </label>
           <textarea
             id="quote-message"
+            ref={draftField}
             rows={1}
             maxLength={1000}
             value={draft}
@@ -383,7 +388,7 @@ function Chat({ quote, closed }: { quote: DemoQuote; closed: boolean }) {
                 e.currentTarget.form?.requestSubmit();
               }
             }}
-            className="min-h-11 flex-1 resize-none rounded-input border border-input-border bg-surface px-3 py-2.5 text-[15px] text-ink placeholder:text-muted"
+            className="min-h-11 flex-1 resize-none overflow-y-auto rounded-input border border-input-border bg-surface px-3 py-2.5 text-[15px] leading-6 text-ink placeholder:text-muted"
           />
           {/* Nothing to send yet: the button says so by being off (QA 2026-11-14, crawler F11). */}
           <button

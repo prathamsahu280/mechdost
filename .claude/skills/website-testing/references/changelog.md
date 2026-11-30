@@ -14,3 +14,4 @@
   T-DLV-1, T-DCSIM-P1), T7 error codes without messages (T-DCSIM-P4, T-DCSIM-L2), T8 notice links (T-QA-A1, T-RT2),
   T9 e2e port/locale leaks (T-FX5, T-FX6, T-P23c), T10 per-user limits in shared tests (T-QA-A3), T11 worktree tsc
   (T-B3). Learnings marked "promoted"; missing guards listed in `docs/progress.md` "Guards to add".
+- 2026-12-01 · bug catalogue H20-H23 (two-tap attach, clipped one-line box, keyboard over bottom-sheet field, small composer controls); generic guard apps/web/test/composer-sweep.test.ts.

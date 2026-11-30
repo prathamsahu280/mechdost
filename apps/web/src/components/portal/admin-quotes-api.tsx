@@ -2,6 +2,7 @@
 
 import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState, type SyntheticEvent } from 'react';
+import { useAutoGrow } from '@/lib/use-auto-grow';
 import {
   ADMIN_QUOTE_VIEWS,
   type AdminQuoteView,
@@ -305,6 +306,9 @@ function Reply({ quote, onChanged }: { quote: QuoteDetail; onChanged: () => Prom
   const locale = useLocale();
   const [reply, setReply] = useState('');
   const [busy, setBusy] = useState(false);
+  const replyField = useRef<HTMLTextAreaElement>(null);
+  // One line that grows to about five, then scrolls (sweep 2026-12-01: a fixed one-row box clipped long text).
+  useAutoGrow(replyField, reply);
   const [problem, setProblem] = useState<QuoteMessageKey | null>(null);
   const [files, setFiles] = useState<File[]>([]);
 
@@ -361,6 +365,7 @@ function Reply({ quote, onChanged }: { quote: QuoteDetail; onChanged: () => Prom
         </label>
         <textarea
           id="admin-reply"
+          ref={replyField}
           rows={1}
           value={reply}
           maxLength={1000}
@@ -368,7 +373,7 @@ function Reply({ quote, onChanged }: { quote: QuoteDetail; onChanged: () => Prom
           onChange={(e) => {
             setReply(e.target.value);
           }}
-          className={`${portalField} mt-0 resize-none py-2.5`}
+          className={`${portalField} mt-0 resize-none overflow-y-auto py-2.5 leading-6`}
         />
         <button
           type="submit"

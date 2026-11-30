@@ -834,3 +834,4 @@ L-GARADM-4 · 2026-11-29 · tooling · the worktree sandbox refuses multi-line h
 
 - 2026-11-30: drizzle-kit generate numbered a new migration from its journal idx (0125) and OVERWROTE the existing 0125 snapshot; always check `git status packages/db/drizzle` after generating, restore the old snapshot and rename to the next file number (0131, then 0132 after main took 0131), keeping prevId → previous snapshot id.
 - 2026-11-30: ustaad settings values are a union type; read ints with `Number(s[key])`.
+- 2026-12-01: a founder-reported UI bug in one component is a bug class: sweep every component (grep `type="file"`, `<VoiceRecorder`, `rows={1}`, bottom-pinned `<dialog>`, placeholder lengths) and add a generic source guard, not only the instance test. Shared helpers now exist: `apps/web/src/lib/use-auto-grow.ts`, `apps/web/src/lib/use-keyboard-lift.ts`.

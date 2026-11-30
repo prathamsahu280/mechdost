@@ -123,9 +123,12 @@ export function PhotoPicker({
                 onClick={() => {
                   onChange(files.filter((_, j) => j !== i));
                 }}
-                className="press absolute -right-2 -top-2 inline-flex size-8 touch-manipulation items-center justify-center rounded-full bg-ink text-white focus-visible:outline-2 focus-visible:outline-offset-2"
+                // 44 px tap area around the 32 px dot (sweep 2026-12-01, tap targets of composer controls).
+                className="press absolute -right-3.5 -top-3.5 inline-flex size-11 touch-manipulation items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2"
               >
-                <X aria-hidden="true" className="size-3.5" />
+                <span className="inline-flex size-8 items-center justify-center rounded-full bg-ink text-white">
+                  <X aria-hidden="true" className="size-3.5" />
+                </span>
               </button>
             </li>
           ))}
