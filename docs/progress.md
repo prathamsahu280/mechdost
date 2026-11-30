@@ -1,5 +1,9 @@
 # Progress ledger — read this first after any context compaction
 
+## 2026-11-30 11:40 — Global stylesheet breakdown
+
+152 KB global sheet = 109 KB Tailwind utilities for every class in the app (all areas) + ~43 KB base/theme/tokens/map/shell. Route CSS was already split (garage, MapLibre). Shipped: Tailwind scans `src` only (−567 B, 4 unused classes). Next: split utilities per area (admin/portal/Ustaad) — planned change, see docs/qa/2026-11-30-signed-out-speed-pass.md.
+
 ## 2026-11-30 11:30 — Dependabot #16 split and merged
 
 #17 prettier 3.10.1 + reformat, #19 pglite 0.6.0 + pglite-postgis 0.3.0 (test-cache key includes the PGlite version; read-only probe in a savepoint), #18 the other 22 (zod `message` → `error`, deprecated Sentry `sendDefaultPii` dropped; @hono/node-server 2.1.11 closes GHSA-jpvv) all merged on green CI (founder: "yes split it and merge them"). #16 and #20 closed. Still open, need the founder: Sentry majors #10, #11, #12.

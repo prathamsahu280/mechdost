@@ -135,3 +135,35 @@ flagged), ~330 KB of inline RSC scripts and hydration (TBT 0.8–1.4 s). Next st
    Manrope, Devanagari). Preload only the hero heading face; check the Devanagari subset on English pages.
 4. **LegacyJavaScript** insight: 14 KB of polyfills; set a modern `browserslist`.
 5. **ImageDelivery**: 54 KB wasted on hero images (sizes/quality).
+
+## Stylesheet breakdown (2026-11-30, 11:35 IST)
+
+Measured on a local `next build` (demo mode) of 5be17c1b. The global sheet (`globals.css`, inlined into every page) is
+151,973 bytes raw:
+
+| Part                                                   | Bytes   |
+| ------------------------------------------------------ | ------- |
+| `@layer utilities` (Tailwind classes used by any page) | 108,656 |
+| of which plain rules                                   | 74,079  |
+| of which `color-mix` fallbacks                         | 8,031   |
+| of which breakpoints (760 / 1024 / 40rem / 600 px)     | ~14,000 |
+| of which `hover:` variants                             | 4,921   |
+| `@layer base`, `theme`, `components`, `properties`     | ~15,300 |
+| dark theme tokens (media query + `data-theme`)         | ~5,200  |
+| map popup / controls, shell rules, misc                | ~7,000  |
+
+Route CSS is already split: `garage.css` loads only under `/garage` (31 KB chunk), MapLibre's CSS only with the map.
+The global sheet is big because Tailwind v4 writes **one** utilities layer for every class used anywhere in the app
+(storefront, account, garage, Ustaad, partner portals, admin), and every route gets all of it.
+
+**Shipped:** Tailwind now scans only `apps/web/src` (`@import 'tailwindcss' source('../..')`). Before, it also scanned
+`e2e/` fixtures and `test/` files. Saving is small (151,973 → 151,406 bytes, 567 bytes): the 4 classes dropped (`py-0`,
+`after:inset-0`, `min-[480px]:not-sr-only`, `min-[560px]:not-sr-only`) are used nowhere in `src`. The scan stays
+correct as tests grow.
+
+**Not shipped (needs a planned change, not a quick fix):** splitting the utilities per area so storefront pages stop
+carrying admin, portal and Ustaad classes. Options: a second Tailwind entry (`admin.css` / `portal.css` with
+`source()` limited to those folders) imported in those route layouts, with the global sheet's `source()` excluding them
+(`@source not`). Risk: a shared component used in both areas gets its classes only in one sheet; needs a class-overlap
+check and the UI state audit on every area. Expected win: roughly a third to half of the 109 KB utilities layer on
+storefront pages.
