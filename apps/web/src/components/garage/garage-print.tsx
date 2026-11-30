@@ -30,9 +30,13 @@ export function GaragePrint({ vehicle }: { vehicle: GarageVehicleDto }) {
         @page { size: A4; margin: 14mm 14mm 16mm; }
         @media print {
           html, body { background: #fff !important; }
-          body * { visibility: hidden; }
+          /* Remove (not just hide) everything but the record: visibility:hidden kept the long garage page's height,
+             which printed as 4 blank A4 pages after the record (founder bug 2026-11-30). The record's ancestors stay
+             but lose their own size, so they wrap only the record. */
+          body *:not(:has(#garage-print)):not(#garage-print):not(#garage-print *) { display: none !important; }
+          body *:has(#garage-print) { position: static !important; min-height: 0 !important; height: auto !important; margin: 0 !important; padding: 0 !important; border: 0 !important; box-shadow: none !important; background: none !important; overflow: visible !important; }
           #garage-print, #garage-print * { visibility: visible; }
-          #garage-print { display: block; position: absolute; inset: 0 auto auto 0; width: 100%; color: #111; background: #fff; font: 11.5px/1.45 var(--font-body, system-ui), sans-serif; }
+          #garage-print { display: block; position: static; width: 100%; color: #111; background: #fff; font: 11.5px/1.45 var(--font-body, system-ui), sans-serif; }
           #garage-print header { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; border-bottom: 2px solid #101f34; padding-bottom: 8px; margin-bottom: 10px; }
           #garage-print .brand { font: 800 13px/1 var(--font-heading, system-ui), sans-serif; color: #101f34; letter-spacing: .02em; }
           #garage-print .brand b { color: #ea5728; }
