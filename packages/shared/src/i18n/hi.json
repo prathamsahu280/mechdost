@@ -7201,7 +7201,8 @@
       "tab_jobs": "नौकरी",
       "discover": "खोजें",
       "learn": "सीखें",
-      "unread": "{count} नई"
+      "unread": "{count} नई",
+      "izzatChip": "इज़्ज़त {count}"
     },
     "home": {
       "title": "मैकेनिक नेटवर्क होम",
@@ -7242,7 +7243,20 @@
       "waitingTitle": "आपके जवाब का इंतज़ार",
       "answerNow": "जवाब दो",
       "newPosts": "नई पोस्ट देखो",
-      "newPostsSr": "नई पोस्ट आई हैं"
+      "newPostsSr": "नई पोस्ट आई हैं",
+      "helloWaiting": "{count, plural, one {आपके पास # सवाल को उस्ताद का इंतज़ार है} other {आपके पास # सवालों को उस्ताद का इंतज़ार है}}",
+      "waitingEyebrow": "जवाब का इंतज़ार",
+      "waitingSkip": "मेरा काम नहीं",
+      "waitingVoice": "वॉइस नोट",
+      "waitingSkipped": "अभी के लिए छिपा दिया। अगला सवाल दिख रहा है।",
+      "waitingNoneLeft": "अभी के सभी इंतज़ार वाले सवाल आप देख चुके हैं।",
+      "countWaiting": "{count} इंतज़ार में",
+      "countOpen": "{count} खुली",
+      "newPostsCount": "{count, plural, one {# नई पोस्ट} other {# नई पोस्ट}}",
+      "pullRefreshing": "ताज़ा हो रहा है",
+      "railJobs": "आपके पास की नौकरियाँ",
+      "railJobsAll": "सभी नौकरियाँ देखें",
+      "railJobsEmpty": "अभी आपके पास कोई खुली नौकरी नहीं है।"
     },
     "notifications": {
       "title": "नेटवर्क की सूचनाएँ",
@@ -7888,7 +7902,8 @@
       "pdfPrev": "पिछला पेज",
       "pdfNext": "अगला पेज",
       "pdfTooBig": "यह PDF यहाँ दिखाने के लिए बहुत बड़ा है। इसे डाउनलोड करें।",
-      "docView": "PDF देखें, {size}"
+      "docView": "PDF देखें, {size}",
+      "storiesEmptyBody": "अपनी बेंच का काम दिखाइए। स्टोरी 24 घंटे रहती है।"
     },
     "local": {
       "title": "मेरा गैराज नक्शे पर",

@@ -7201,7 +7201,8 @@
       "tab_jobs": "Jobs",
       "discover": "Discover",
       "learn": "Learn",
-      "unread": "{count} new"
+      "unread": "{count} new",
+      "izzatChip": "Izzat {count}"
     },
     "home": {
       "title": "Mechanic Network home",
@@ -7242,7 +7243,20 @@
       "waitingTitle": "Waiting for your answer",
       "answerNow": "Answer",
       "newPosts": "See new posts",
-      "newPostsSr": "New posts are here"
+      "newPostsSr": "New posts are here",
+      "helloWaiting": "{count, plural, one {# question near you needs an Ustaad} other {# questions near you need an Ustaad}}",
+      "waitingEyebrow": "Waiting for an answer",
+      "waitingSkip": "Not my line",
+      "waitingVoice": "voice note",
+      "waitingSkipped": "Hidden for now. The next question is shown.",
+      "waitingNoneLeft": "You have seen every waiting question for now.",
+      "countWaiting": "{count} waiting",
+      "countOpen": "{count} open",
+      "newPostsCount": "{count, plural, one {# new post} other {# new posts}}",
+      "pullRefreshing": "Refreshing",
+      "railJobs": "Jobs near you",
+      "railJobsAll": "See all jobs",
+      "railJobsEmpty": "No open jobs near you right now."
     },
     "notifications": {
       "title": "Network notifications",
@@ -7888,7 +7902,8 @@
       "pdfPrev": "Previous page",
       "pdfNext": "Next page",
       "pdfTooBig": "This PDF is too large to show here. Download it instead.",
-      "docView": "View PDF, {size}"
+      "docView": "View PDF, {size}",
+      "storiesEmptyBody": "Show the job on your bench. Stories stay 24 hours."
     },
     "local": {
       "title": "Pin my garage",

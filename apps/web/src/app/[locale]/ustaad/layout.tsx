@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import './ustaad.css';
+import './home.css';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { cookies } from 'next/headers';
@@ -10,6 +11,7 @@ import { ButtonLink } from '@/components/ui/button-link';
 import { Container, EmptyState } from '@/components/ui/page-intro';
 import { NeutralFrame } from '@/components/ustaad/common/shape-skeleton';
 import { UstaadIcon } from '@/components/ustaad/shell/icons';
+import { IzzatChip } from '@/components/ustaad/shell/izzat-chip';
 import { RouteShape, UstaadGate } from '@/components/ustaad/shell/ustaad-gate';
 import { UstaadNav, type UstaadTab } from '@/components/ustaad/shell/ustaad-nav';
 import { UstaadPublicSwitch } from '@/components/ustaad/shell/public-switch';
@@ -172,6 +174,8 @@ export default async function UstaadLayout({ children, params }: Props) {
         <p className="min-w-0 flex-1 truncate font-heading text-[16px] leading-normal font-extrabold text-ink min-[480px]:text-[17px]">
           {t('brand')}
         </p>
+        {/* Izzat on every network screen (redesign 2026-11-30); renders nothing until the server sends a number. */}
+        <IzzatChip template={t('izzatChip', { count: '{count}' })} />
         <Link
           href={localePath('/ustaad/messages', locale)}
           aria-label={t('messages')}

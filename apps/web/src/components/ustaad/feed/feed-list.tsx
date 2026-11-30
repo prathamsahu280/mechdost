@@ -10,6 +10,7 @@ import { track } from '@/lib/analytics';
 import { localePath } from '@/lib/locale-path';
 import { feedExpired } from '@/lib/ustaad/feed-format';
 import { FRESH_POLL_MS, recallScroll, rememberScroll, shouldPollFresh } from '@/lib/ustaad/home-feed';
+import { HOME_REFRESH_EVENT } from '@/lib/ustaad/home-live';
 import type { ApiResult } from '@/lib/orders-api';
 import type { SocialClient } from '@/lib/ustaad/social-client';
 import { btnPrimary, btnQuiet, card, LoadFailed, LoadingBlock, SampleNote } from '../common';
@@ -320,9 +321,15 @@ function useFreshPosts(tab: FeedTab) {
       if (live && r.ok) setCount(r.data.count);
     };
     const id = window.setInterval(() => void check().catch(() => undefined), FRESH_POLL_MS);
+    // Pull to refresh on Home (redesign 2026-11-30) reloads page 1 in place, like the chip.
+    const pulled = () => {
+      setGeneration((g) => g + 1);
+    };
+    window.addEventListener(HOME_REFRESH_EVENT, pulled);
     return () => {
       live = false;
       window.clearInterval(id);
+      window.removeEventListener(HOME_REFRESH_EVENT, pulled);
     };
   }, [tab, generation, client]);
   const show = () => {
@@ -354,7 +361,7 @@ function NewPostsPill({ count, onShow }: { count: number; onShow: () => void }) 
         <div className="pointer-events-none fixed inset-x-0 top-[68px] z-30 flex justify-center">
           <button type="button" onClick={onShow} data-track="ustaad_feed_new_pill" className={NEW_POSTS_PILL}>
             <UstaadIcon name="chevronLeft" size={18} />
-            {t('newPosts')}
+            {t('newPostsCount', { count })}
           </button>
         </div>
       ) : null}
@@ -364,7 +371,7 @@ function NewPostsPill({ count, onShow }: { count: number; onShow: () => void }) 
 
 /** One class constant for the pill (the visual-language pass restyles it here). Arrow icon rotated to point up. */
 const NEW_POSTS_PILL =
-  'new-posts-pill press pointer-events-auto inline-flex min-h-11 items-center gap-1.5 rounded-pill bg-navy px-4 text-[14px] font-bold text-white shadow-float focus-visible:outline-3 focus-visible:outline-focus [&>svg]:rotate-90';
+  'new-posts-pill u-settle press pointer-events-auto inline-flex min-h-11 items-center gap-1.5 rounded-pill bg-accent-button px-4 text-[14px] font-bold text-white shadow-float hover:bg-accent-button-hover focus-visible:outline-3 focus-visible:outline-focus [&>svg]:rotate-90';
 
 /** Each feed tab keeps its scroll position for the session (no reload feel when switching tabs). */
 function useTabScrollMemory(tab: FeedTab) {

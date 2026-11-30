@@ -365,6 +365,9 @@ export const USTAAD_CLIENT_EVENT_SCHEMAS = {
   ustaad_feed_new_pill_tapped: z.object({}).strict(),
   /** Home "More" sheet opened (the shortcuts beyond the first four). */
   ustaad_home_more_opened: z.object({}).strict(),
+  /** Redesign 2026-11-30: "Not my line" on the waiting-question card (no question id), and pull to refresh fired. */
+  ustaad_home_waiting_skipped: z.object({}).strict(),
+  ustaad_home_pulled: z.object({}).strict(),
   /** A card in "Waiting for your answer" opened; position is 0-based. */
   ustaad_home_question_tapped: z.object({ position: z.number().int().min(0).max(50) }).strict(),
   /** Story viewer paused (button, or press and hold). */

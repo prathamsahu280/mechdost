@@ -14,7 +14,9 @@ import type { PostView, StoryRing } from '@mechdost/shared/ustaad/dto/feed';
 import { MeResponseDto } from '@mechdost/shared/ustaad/dto/members';
 import { PromotionClickResultDto, ServePromotionResultDto } from '@mechdost/shared/ustaad/dto/promotions';
 import {
+  JobsResponse,
   PromotionHiddenResponse,
+  QuestionListResponse,
   SignedUrlResponse,
   StoryRingsResponse,
 } from '@mechdost/shared/ustaad/dto/responses';
@@ -302,6 +304,42 @@ function feedGate(): Mock {
   };
 }
 
+/** Home redesign (2026-11-30): one question waiting near me (Hindi on /hi), or none. */
+function waitingQuestions(c: AuditCase): Out<typeof QuestionListResponse> {
+  if (c.state.waiting !== 'one') return { items: [], nextCursor: null };
+  const hi = c.locale === 'hi';
+  const words = hi
+    ? 'एक्टिवा 6G पिकअप पर झटका मारती है, बेल्ट नया है। और क्या जाँचूँ?'
+    : 'Activa 6G jerks on pickup, the belt is new. What else should I check?';
+  return {
+    items: [
+      {
+        id: uuid(301),
+        code: 'UQ-RPR-2026-7K3QWX',
+        title: long(c) ? `${words} ${hi ? LONG_HI : LONG_EN}` : words,
+        hasVoice: true,
+        segmentCode: null,
+        workCode: null,
+        safetyTag: null,
+        status: 'open',
+        answers: 0,
+        asker: {
+          id: uuid(302),
+          handle: 'sonu_rpr',
+          displayName: 'Sonu Verma',
+          displayNameHi: 'सोनू वर्मा',
+          level: 'chhotu',
+          track: 'mechanic',
+        },
+        mine: false,
+        savedByMe: false,
+        createdAt: iso(18),
+      },
+    ],
+    nextCursor: null,
+  };
+}
+
 export function ustaadFeedMocks(): Mock[] {
   // How many times the For you snapshot was asked: the first ask is "expired", then it works. The count lives in this
   // closure, so it belongs to one page install (one test attempt) and a Playwright retry starts again at zero.
@@ -322,6 +360,10 @@ export function ustaadFeedMocks(): Mock[] {
       const body = { items: feedItems(c), nextCursor: null } satisfies Out<typeof FeedPageDto>;
       return c.state.feed === 'loading' ? { body, delayMs: 15_000 } : { body };
     }),
+    get(/^\/ustaad\/questions$/, QuestionListResponse, (c) => ({ body: waitingQuestions(c) })),
+    get(/^\/ustaad\/jobs$/, JobsResponse, () => ({
+      body: { items: [], next: null } satisfies Out<typeof JobsResponse>,
+    })),
     get(/^\/ustaad\/feed\/fresh$/, FeedFreshDto, () => ({
       body: { count: 0 } satisfies Out<typeof FeedFreshDto>,
     })),

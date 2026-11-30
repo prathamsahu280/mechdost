@@ -5,6 +5,13 @@ import { ClientMessages } from '@/components/ui/client-messages';
 import { AnswererOnly, BannedGate, MemberGate } from '@/components/ustaad/common';
 import { HomeFeed } from '@/components/ustaad/feed/feed-list';
 import { HOME_TILE, HOME_TILE_ICON, HomeMore } from '@/components/ustaad/feed/home-more';
+import {
+  HelloLine,
+  PullToRefresh,
+  RailJobs,
+  ShortcutCount,
+  WaitingQuestion,
+} from '@/components/ustaad/home/home-live';
 import { StoryRow } from '@/components/ustaad/feed/story-row';
 import { RulesLink } from '@/components/ustaad/rules-link';
 import { UstaadIcon, type UstaadIconName } from '@/components/ustaad/shell/icons';
@@ -55,188 +62,223 @@ export default async function UstaadHome({ params, searchParams }: Props) {
   const t = await getTranslations({ locale, namespace: 'ustaad.home' });
   const href = (path: string) => localePath(path, locale);
   return (
-    <div className="mx-auto grid max-w-2xl gap-5">
+    <div className="mx-auto max-w-2xl nav:grid nav:max-w-none nav:grid-cols-[minmax(0,1fr)_280px] nav:items-start nav:gap-8">
       {/* SIM-RT1: a banned member sees the banned screen instead of the Home (reason, end date, appeal). */}
-      <ClientMessages namespaces={['ustaad.standing', 'ustaad.shell', 'ustaad.labels', 'segments']}>
+      <ClientMessages
+        namespaces={['ustaad.standing', 'ustaad.shell', 'ustaad.labels', 'ustaad.home', 'segments']}
+      >
         <BannedGate>
-          <h1 className="font-heading text-[clamp(24px,5vw,32px)] font-extrabold tracking-[-0.02em] text-ink">
-            <UstaadGreeting template={t('greeting', { name: '{name}' })} fallback={t('greetingStaff')} />
-          </h1>
-
-          <section aria-labelledby="ustaad-stories">
-            <h2 id="ustaad-stories" className="font-heading text-lg font-extrabold text-ink">
-              {t('storiesTitle')}
-            </h2>
-            <div className="mt-3">
-              <ClientMessages
-                namespaces={[
-                  'ustaad.feed',
-                  'ustaad.videoLink',
-                  'ustaad.story',
-                  'ustaad.labels',
-                  'ustaad.media',
-                  'ustaad.correction',
-                  'ustaad.shell',
-                  'ustaad.standing',
-                  'segments',
-                ]}
-              >
-                <StoryRow />
-              </ClientMessages>
+          <div className="grid min-w-0 gap-5">
+            <PullToRefresh />
+            <div>
+              <h1 className="font-heading text-[clamp(24px,5vw,32px)] font-extrabold tracking-[-0.02em] text-ink">
+                <UstaadGreeting template={t('greeting', { name: '{name}' })} fallback={t('greetingStaff')} />
+              </h1>
+              <AnswererOnly>
+                <HelloLine />
+              </AnswererOnly>
             </div>
-          </section>
 
-          <section
-            aria-labelledby="ustaad-ask"
-            className="rounded-hero bg-navy p-4 text-white shadow-float tab:p-5"
-          >
-            <div className="flex items-center gap-4">
-              <Link
-                id="ustaad-ask-mic"
-                href={href('/ustaad/ask/new')}
-                aria-label={t('heroAction')}
-                data-track="ustaad_home_ask"
-                className="press inline-flex size-16 shrink-0 items-center justify-center rounded-full bg-accent-button text-white ring-4 ring-white/15 hover:bg-accent-button-hover focus-visible:outline-3 focus-visible:outline-focus"
-              >
-                <UstaadIcon name="mic" size={28} />
-              </Link>
-              <div className="min-w-0 flex-1">
-                <h2 id="ustaad-ask" className="font-heading text-lg font-extrabold tab:text-xl">
-                  {t('askTitle')}
-                </h2>
-                <p className="mt-0.5 text-[14px] leading-snug text-white/85">{t('askBody')}</p>
-                {/* Kept as the card's secondary text button: it opens the full composer. */}
-                <Link
-                  href={href('/ustaad/ask/new')}
-                  data-track="ustaad_home_ask_text"
-                  className="mt-1 inline-flex min-h-11 items-center text-[15px] font-bold text-white underline underline-offset-4 focus-visible:outline-3 focus-visible:outline-focus"
-                >
-                  {t('askCta')}
-                </Link>
-              </div>
-            </div>
-            <ClientMessages namespaces={['ustaad.tutorial']}>
-              <CoachMark target="mic" returnFocusTo="ustaad-ask-mic" />
-            </ClientMessages>
-          </section>
-
-          <section aria-labelledby="ustaad-shortcuts">
-            <h2 id="ustaad-shortcuts" className="sr-only">
-              {t('shortcutsTitle')}
-            </h2>
-            <ul className="grid grid-cols-5 gap-2 tab:gap-3">
-              {SHORTCUTS.slice(0, VISIBLE).map((s) => (
-                <li key={s.key}>
-                  <Link href={href(s.path)} data-track={`ustaad_shortcut_${s.key}`} className={HOME_TILE}>
-                    <span className={HOME_TILE_ICON}>
-                      <UstaadIcon name={s.icon} />
-                    </span>
-                    {t(`sc_${s.key}`)}
-                  </Link>
-                </li>
-              ))}
-              <li>
-                <ClientMessages namespaces={['ustaad.labels']}>
-                  <HomeMore
-                    label={t('more')}
-                    title={t('moreTitle')}
-                    icon={<UstaadIcon name="more" />}
-                    links={SHORTCUTS.slice(VISIBLE).map((s) => ({
-                      key: s.key,
-                      href: href(s.path),
-                      label: t(`sc_${s.key}`),
-                      icon: <UstaadIcon name={s.icon} />,
-                    }))}
-                  />
-                </ClientMessages>
-              </li>
-            </ul>
-          </section>
-
-          <AnswererOnly>
-            <section
-              aria-labelledby="ustaad-questions"
-              className="rounded-2xl border border-line-card bg-surface p-5 shadow-card"
-            >
-              <h2 id="ustaad-questions" className="font-heading text-lg font-extrabold text-ink">
-                {t('questionsUstaad')}
+            <section aria-labelledby="ustaad-stories">
+              <h2 id="ustaad-stories" className="font-heading text-lg font-extrabold text-ink">
+                {t('storiesTitle')}
               </h2>
-              <p className="mt-2 text-[15px] leading-relaxed text-muted">{t('questionsEmpty')}</p>
+              <div className="mt-3">
+                <ClientMessages
+                  namespaces={[
+                    'ustaad.feed',
+                    'ustaad.videoLink',
+                    'ustaad.story',
+                    'ustaad.labels',
+                    'ustaad.media',
+                    'ustaad.correction',
+                    'ustaad.shell',
+                    'ustaad.standing',
+                    'segments',
+                  ]}
+                >
+                  <StoryRow />
+                </ClientMessages>
+              </div>
             </section>
-          </AnswererOnly>
 
-          <section aria-labelledby="ustaad-feed">
-            <h2 id="ustaad-feed" className="font-heading text-lg font-extrabold text-ink">
-              {t('feedTitle')}
-            </h2>
-            <nav aria-label={t('feedTitle')} className="mt-3">
-              <ul className="inline-flex rounded-full bg-pill p-1">
-                <li>
+            <section
+              aria-labelledby="ustaad-ask"
+              className="rounded-hero bg-navy p-4 text-white shadow-float tab:p-5"
+            >
+              <div className="flex items-center gap-4">
+                <Link
+                  id="ustaad-ask-mic"
+                  href={href('/ustaad/ask/new')}
+                  aria-label={t('heroAction')}
+                  data-track="ustaad_home_ask"
+                  className="press inline-flex size-16 shrink-0 items-center justify-center rounded-full bg-accent-button text-white ring-4 ring-white/15 hover:bg-accent-button-hover focus-visible:outline-3 focus-visible:outline-focus"
+                >
+                  <UstaadIcon name="mic" size={28} />
+                </Link>
+                <div className="min-w-0 flex-1">
+                  <h2 id="ustaad-ask" className="font-heading text-lg font-extrabold tab:text-xl">
+                    {t('askTitle')}
+                  </h2>
+                  <p className="mt-0.5 text-[14px] leading-snug text-white/85">{t('askBody')}</p>
+                  {/* Kept as the card's secondary text button: it opens the full composer. */}
                   <Link
-                    href={href('/ustaad')}
-                    scroll={false}
-                    aria-current={following ? undefined : 'true'}
-                    data-track="ustaad_feed_for_you"
-                    className={`inline-flex min-h-11 items-center rounded-full px-4 text-sm font-bold ${following ? 'text-muted hover:text-ink' : 'bg-surface text-ink shadow-card'}`}
+                    href={href('/ustaad/ask/new')}
+                    data-track="ustaad_home_ask_text"
+                    className="mt-1 inline-flex min-h-11 items-center text-[15px] font-bold text-white underline underline-offset-4 focus-visible:outline-3 focus-visible:outline-focus"
                   >
-                    {t('feed_for_you')}
+                    {t('askCta')}
                   </Link>
-                </li>
+                </div>
+              </div>
+              <ClientMessages namespaces={['ustaad.tutorial']}>
+                <CoachMark target="mic" returnFocusTo="ustaad-ask-mic" />
+              </ClientMessages>
+            </section>
+
+            <section aria-labelledby="ustaad-shortcuts">
+              <h2 id="ustaad-shortcuts" className="sr-only">
+                {t('shortcutsTitle')}
+              </h2>
+              <ul className="grid grid-cols-5 gap-2 tab:gap-3">
+                {SHORTCUTS.slice(0, VISIBLE).map((s) => (
+                  <li key={s.key}>
+                    <Link href={href(s.path)} data-track={`ustaad_shortcut_${s.key}`} className={HOME_TILE}>
+                      <span className={HOME_TILE_ICON}>
+                        <UstaadIcon name={s.icon} />
+                      </span>
+                      {t(`sc_${s.key}`)}
+                      {s.key === 'ask' || s.key === 'jobs' ? <ShortcutCount kind={s.key} /> : null}
+                    </Link>
+                  </li>
+                ))}
                 <li>
-                  <Link
-                    href={href('/ustaad?tab=following')}
-                    scroll={false}
-                    aria-current={following ? 'true' : undefined}
-                    data-track="ustaad_feed_following"
-                    className={`inline-flex min-h-11 items-center rounded-full px-4 text-sm font-bold ${following ? 'bg-surface text-ink shadow-card' : 'text-muted hover:text-ink'}`}
-                  >
-                    {t('feed_following')}
-                  </Link>
+                  <ClientMessages namespaces={['ustaad.labels']}>
+                    <HomeMore
+                      label={t('more')}
+                      title={t('moreTitle')}
+                      icon={<UstaadIcon name="more" />}
+                      links={SHORTCUTS.slice(VISIBLE).map((s) => ({
+                        key: s.key,
+                        href: href(s.path),
+                        label: t(`sc_${s.key}`),
+                        icon: <UstaadIcon name={s.icon} />,
+                      }))}
+                    />
+                  </ClientMessages>
                 </li>
               </ul>
-            </nav>
-            <div className="mt-4">
-              <ClientMessages
-                namespaces={[
-                  'ustaad.feed',
-                  'ustaad.videoLink',
-                  'ustaad.home',
-                  'ustaad.labels',
-                  'ustaad.media',
-                  'ustaad.correction',
-                  'ustaad.shell',
-                  'ustaad.standing',
-                  'segments',
-                ]}
-              >
-                <MemberGate>
-                  <HomeFeed tab={following ? 'following' : 'for_you'} />
-                </MemberGate>
-              </ClientMessages>
-            </div>
-          </section>
+            </section>
 
-          <section
-            aria-labelledby="ustaad-pin"
-            className="flex items-start gap-4 rounded-2xl border border-line-card bg-surface p-5 shadow-card"
-          >
-            <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent-soft-text">
-              <UstaadIcon name="pin" />
-            </span>
-            <div>
-              <h2 id="ustaad-pin" className="font-heading text-base font-extrabold text-ink">
-                <Link
-                  href={href('/ustaad/me/location')}
-                  data-track="ustaad_home_pin"
-                  className="inline-flex min-h-12 items-center underline-offset-4 hover:underline"
-                >
-                  {t('pinTitle')}
-                </Link>
+            {/* Phones and tablets: the waiting question sits in the column; from 1024 px it moves to the right rail. */}
+            <AnswererOnly>
+              <section aria-labelledby="ustaad-questions" className="nav:hidden">
+                <h2 id="ustaad-questions" className="sr-only">
+                  {t('waitingTitle')}
+                </h2>
+                <WaitingQuestion
+                  empty={
+                    <div className="rounded-2xl border border-line-card bg-surface p-5 shadow-card">
+                      <p className="font-heading text-lg font-extrabold text-ink">{t('questionsUstaad')}</p>
+                      <p className="mt-2 text-[15px] leading-relaxed text-muted">{t('questionsEmpty')}</p>
+                    </div>
+                  }
+                />
+              </section>
+            </AnswererOnly>
+
+            <section aria-labelledby="ustaad-feed">
+              <h2 id="ustaad-feed" className="font-heading text-lg font-extrabold text-ink">
+                {t('feedTitle')}
               </h2>
-              <p className="mt-1 text-sm leading-relaxed text-muted">{t('pinBody')}</p>
-            </div>
-          </section>
-          <RulesLink place="home" />
+              <nav aria-label={t('feedTitle')} className="mt-3">
+                <ul className="inline-flex rounded-full bg-pill p-1">
+                  <li>
+                    <Link
+                      href={href('/ustaad')}
+                      scroll={false}
+                      aria-current={following ? undefined : 'true'}
+                      data-track="ustaad_feed_for_you"
+                      className={`inline-flex min-h-11 items-center rounded-full px-4 text-sm font-bold ${following ? 'text-muted hover:text-ink' : 'bg-surface text-ink shadow-card'}`}
+                    >
+                      {t('feed_for_you')}
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      href={href('/ustaad?tab=following')}
+                      scroll={false}
+                      aria-current={following ? 'true' : undefined}
+                      data-track="ustaad_feed_following"
+                      className={`inline-flex min-h-11 items-center rounded-full px-4 text-sm font-bold ${following ? 'bg-surface text-ink shadow-card' : 'text-muted hover:text-ink'}`}
+                    >
+                      {t('feed_following')}
+                    </Link>
+                  </li>
+                </ul>
+              </nav>
+              <div className="mt-4">
+                <ClientMessages
+                  namespaces={[
+                    'ustaad.feed',
+                    'ustaad.videoLink',
+                    'ustaad.home',
+                    'ustaad.labels',
+                    'ustaad.media',
+                    'ustaad.correction',
+                    'ustaad.shell',
+                    'ustaad.standing',
+                    'segments',
+                  ]}
+                >
+                  <MemberGate>
+                    <HomeFeed tab={following ? 'following' : 'for_you'} />
+                  </MemberGate>
+                </ClientMessages>
+              </div>
+            </section>
+
+            <section
+              aria-labelledby="ustaad-pin"
+              className="flex items-start gap-4 rounded-2xl border border-line-card bg-surface p-5 shadow-card"
+            >
+              <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent-soft-text">
+                <UstaadIcon name="pin" />
+              </span>
+              <div>
+                <h2 id="ustaad-pin" className="font-heading text-base font-extrabold text-ink">
+                  <Link
+                    href={href('/ustaad/me/location')}
+                    data-track="ustaad_home_pin"
+                    className="inline-flex min-h-12 items-center underline-offset-4 hover:underline"
+                  >
+                    {t('pinTitle')}
+                  </Link>
+                </h2>
+                <p className="mt-1 text-sm leading-relaxed text-muted">{t('pinBody')}</p>
+              </div>
+            </section>
+            <RulesLink place="home" />
+          </div>
+          {/* Desktop right rail (redesign 2026-11-30): the waiting question and jobs near me, sticky under the header. */}
+          <aside className="hidden nav:sticky nav:top-[72px] nav:grid nav:gap-4">
+            <AnswererOnly>
+              <section aria-labelledby="ustaad-questions-rail">
+                <h2 id="ustaad-questions-rail" className="sr-only">
+                  {t('waitingTitle')}
+                </h2>
+                <WaitingQuestion
+                  empty={
+                    <div className="rounded-2xl border border-line-card bg-surface p-5 shadow-card">
+                      <p className="font-heading text-lg font-extrabold text-ink">{t('questionsUstaad')}</p>
+                      <p className="mt-2 text-[15px] leading-relaxed text-muted">{t('questionsEmpty')}</p>
+                    </div>
+                  }
+                />
+              </section>
+            </AnswererOnly>
+            <RailJobs />
+          </aside>
         </BannedGate>
       </ClientMessages>
     </div>

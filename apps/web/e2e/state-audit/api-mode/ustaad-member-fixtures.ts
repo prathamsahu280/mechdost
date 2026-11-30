@@ -76,7 +76,7 @@ export const group = {
   minVideos: 0,
   minRecommendations: 0,
 };
-const myCard = (): Mock =>
+export const myCard = (): Mock =>
   get(/^\/ustaad\/me\/card$/, MyCardDto, () => ({
     body: {
       member: MEMBER,

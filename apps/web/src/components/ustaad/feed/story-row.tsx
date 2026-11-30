@@ -3,9 +3,10 @@
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { StoryRing } from '@mechdost/shared/ustaad/dto/feed';
 import { localePath } from '@/lib/locale-path';
+import { HOME_REFRESH_EVENT } from '@/lib/ustaad/home-live';
 import { UstaadIcon } from '../shell/icons';
 import { Avatar, useMemberName, useSocial } from './social-common';
 
@@ -20,7 +21,14 @@ export function StoryRow() {
   const t = useTranslations('ustaad.feed');
   const locale = useLocale();
   const name = useMemberName();
-  const { loaded, set } = useSocial((c) => c.stories(), 'stories', { keep: true });
+  const { loaded, set, refresh } = useSocial((c) => c.stories(), 'stories', { keep: true });
+  // Pull to refresh on Home (redesign 2026-11-30) refreshes the rings quietly.
+  useEffect(() => {
+    window.addEventListener(HOME_REFRESH_EVENT, refresh);
+    return () => {
+      window.removeEventListener(HOME_REFRESH_EVENT, refresh);
+    };
+  }, [refresh]);
   const [open, setOpen] = useState<number | null>(null);
   const opener = useRef<HTMLButtonElement | null>(null);
   const rings = loaded.state === 'ok' ? loaded.data : [];
@@ -97,7 +105,10 @@ export function StoryRow() {
           );
         })}
         {loaded.state === 'ok' && rings.length === 0 ? (
-          <li className="flex items-center text-sm text-muted">{t('storiesEmpty')}</li>
+          <li className="flex max-w-[260px] flex-col justify-center gap-0.5 text-sm leading-snug">
+            <b className="font-heading font-extrabold text-ink">{t('storiesEmpty')}</b>
+            <span className="text-muted">{t('storiesEmptyBody')}</span>
+          </li>
         ) : null}
       </ul>
       {open !== null ? (

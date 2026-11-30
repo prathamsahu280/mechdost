@@ -1520,7 +1520,7 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     code: 'API-USTAAD-FEED',
     page: 'Ustaad home feed (/ustaad, ?tab=following)',
     component:
-      'Story ring, post cards of every kind (photos, voice, video, text, poll, link, fix log, tip, before/after), like/save/share/comment/⋯, the Sponsored card, Show more, 410 snapshot refresh, empty states',
+      'Story ring, post cards of every kind (photos, voice, video, text, poll, link, fix log, tip, before/after), like/save/share/comment/⋯, the Sponsored card, Show more, 410 snapshot refresh, empty states; redesign 2026-11-30: Izzat chip, waiting-question card (Answer / Not my line), Ask and Jobs tile counts, desktop right rail (waiting question, jobs)',
     path: '/ustaad',
     scope: 'main',
     strategy: 'pairwise',
@@ -1531,6 +1531,8 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
       { name: 'feed', values: ['loading', 'empty', 'kinds', 'held-own', 'expired', 'error', 'not-member'] },
       { name: 'counts', values: ['shown', 'hidden'] },
       { name: 'promo', values: ['none', 'served', 'hidden'] },
+      // Home redesign (2026-11-30): the waiting-question card (one question near me, or the empty card).
+      { name: 'waiting', values: ['none', 'one'] },
       stress,
     ],
     checks: [...BASE_CHECKS, 'axe'],

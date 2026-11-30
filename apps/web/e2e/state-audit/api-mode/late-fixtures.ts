@@ -22,8 +22,10 @@ import {
   TutorialDto,
   VerificationOpenCountDto,
 } from '@mechdost/shared/ustaad/dto/verification';
+import { JobsResponse, QuestionListResponse } from '@mechdost/shared/ustaad/dto/responses';
 import type { AuditCase } from '../cases.ts';
 import type { Mock, Reply } from './mock-api.ts';
+import { myCard } from './ustaad-member-fixtures.ts';
 
 type Dto<S extends { parse(value: unknown): unknown }> = ReturnType<S['parse']>;
 
@@ -178,6 +180,21 @@ export function lateQuietMocks(): Mock[] {
     // Mechanic Network pages that render since the guard reads the cookie first (audit 2026-11-29): the coach marks
     // on the feed, Discover, Jobs and Pin a garage ask for the tutorial and the member progress; My card asks for the
     // member choices. A returning member: tutorial done, every coach mark seen (none paints over the page).
+    // Network Home redesign (2026-11-30): the header Izzat chip asks for my card on every network screen; Home asks for
+    // the questions waiting near me and open jobs. Quiet: a small card, nothing waiting, no jobs.
+    myCard(),
+    {
+      method: 'GET',
+      path: /^\/ustaad\/questions$/,
+      schema: QuestionListResponse,
+      reply: (): Reply => ({ body: emptyPage satisfies Dto<typeof QuestionListResponse> }),
+    },
+    {
+      method: 'GET',
+      path: /^\/ustaad\/jobs$/,
+      schema: JobsResponse,
+      reply: (): Reply => ({ body: { items: [], next: null } satisfies Dto<typeof JobsResponse> }),
+    },
     {
       method: 'GET',
       path: /^\/ustaad\/tutorial$/,
