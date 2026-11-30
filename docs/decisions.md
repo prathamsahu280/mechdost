@@ -3669,3 +3669,7 @@ and should be something more welcoming. Ruling (spec 07 § "Your partner space")
   show those numbers. Can be added later if the founder wants it.
 - **Copy** lives in the locale files (`home.partnerSpace`, en + hi), the same way as the pitch it replaces (that copy
   is not admin-editable today; spec 08 known gap).
+
+## 2026-11-30 — Sentry v11 (founder: "yes do the sentry updates too")
+
+`@sentry/node` + `@sentry/browser` 10.78.0 → 11.18.0 and `@sentry/cli` 2.58.6 → 3.8.2 in one change (Dependabot #10, #11, #12). v11 replaces `sendDefaultPii` with `dataCollection`, whose defaults collect user info, cookies, headers and bodies; we pass an explicit all-off set (`sentryDataCollectionOff()`) in every `init`, keep `scrubErrorEvent`, keep v10 message grouping on the API (`attachStacktrace: false`), and use the renamed v11 options `enableOpenTelemetrySetup: false` + `enableRuntimeChannelInjection: false` (were `skipOpenTelemetrySetup` / `registerEsmLoaderHooks`). No product behaviour changes. Details: `docs/research/security-vulnerabilities.md`, `docs/runbooks/monitoring.md`.

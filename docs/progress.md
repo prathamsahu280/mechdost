@@ -74,6 +74,10 @@ Search Console: 60 indexed, 2,117 "Discovered – currently not indexed" (mostly
 
 `post_useful_received` (+1 default, caps 10/day per giver and 2/day per giver→author, reversal on unmark and when the post leaves visible). **Migration `0131_ustaad_post_useful_izzat` must be applied (`pnpm db:migrate`) before the deploy** — without it the ledger CHECK refuses the new reason and a Kaam ka mark on a counting author's post fails. Float "+1 Izzat to <author>" only when the API says points were given. Tests: db `ustaad-post-useful-izzat` (8), api `ustaad-feed-api` (new case), web `ustaad-useful-izzat-float`, shared `ustaad-levels`.
 
+## 2026-11-30 night — Sentry v11
+
+Sentry node/browser 11.18.0 + cli 3.8.2 with an explicit all-off `dataCollection`; smoke test with a fake transport; Dependabot #10–#12 closed in favour of the combined PR.
+
 ## 2026-11-30 night — Redesign gaps: tiles + rail fix live, social proof and post header
 
 Pushed: Home tiles one row with counts (badge on the icon), desktop rail one shrinkable column, honest Kaam ka float ("+1 kaam ka", not Izzat), "Ramesh and 17 others found it kaam ka" (usefulBy API), post header (rank plate · ✓ · time · area). Local api-mode audit API-USTAAD-FEED- 56/56. Open (docs/qa/2026-11-30-redesign-diff.md): POLL kind tag, photo mosaic, poll time-left, 4 vs 5 Home tiles, feed tabs inline with the heading, waiting-card details. Founder question: should a post Kaam ka earn Izzat (default no).
