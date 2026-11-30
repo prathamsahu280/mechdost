@@ -23,8 +23,11 @@ export function startServerReporting(dsn: string): void {
     // v11 collects everything unless told not to (sendDefaultPii is gone): an explicit "nothing" set.
     dataCollection: sentryDataCollectionOff(),
     defaultIntegrations: false,
-    skipOpenTelemetrySetup: true,
-    registerEsmLoaderHooks: false,
+    // Sentry v11: no OpenTelemetry tracer provider (explicit, also the default) and no load-time module hooks
+    // (nothing is auto-instrumented; the hooks cost start-up time and memory). v10 names: skipOpenTelemetrySetup,
+    // registerEsmLoaderHooks.
+    enableOpenTelemetrySetup: false,
+    enableRuntimeChannelInjection: false,
     integrations: [
       Sentry.eventFiltersIntegration(),
       Sentry.linkedErrorsIntegration(),

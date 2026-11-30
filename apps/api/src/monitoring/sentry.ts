@@ -6,6 +6,7 @@
  * before it leaves. Two sources: exceptions the API could not map to a response (`errors.ts`) and `log('error', …)`
  * lines (worker loops, jobs), the latter throttled per message so a failing loop cannot use up the quota.
  */
+import type { NodeOptions } from '@sentry/node';
 import { scrubErrorEvent, sentryDataCollectionOff, type ScrubbableEvent } from '@mechdost/shared/error-scrub';
 import { log, safeError, setErrorHook, type ErrorHook } from '../logger';
 
@@ -31,12 +32,15 @@ export function sentryOptions<I>(settings: SentrySettings, service: Service, int
     attachStacktrace: false,
     defaultIntegrations: false as const,
     integrations,
-    skipOpenTelemetrySetup: true,
-    // No import-in-the-middle loader hooks: nothing is auto-instrumented, and the hooks cost start-up time and memory.
-    registerEsmLoaderHooks: false,
+    // Sentry v11: no OpenTelemetry tracer provider (explicit, also the default) and no load-time module hooks
+    // (nothing is auto-instrumented; the hooks cost start-up time and memory). v10 names: skipOpenTelemetrySetup,
+    // registerEsmLoaderHooks.
+    enableOpenTelemetrySetup: false,
+    enableRuntimeChannelInjection: false,
     maxBreadcrumbs: 0,
     beforeSend: <E extends ScrubbableEvent>(event: E): E => scrubErrorEvent(event),
-  };
+    // Checked against the SDK type (unknown or renamed options fail typecheck instead of being ignored).
+  } satisfies Omit<NodeOptions, 'integrations' | 'beforeSend'> & { integrations: I[]; beforeSend: unknown };
 }
 
 /** Messages that are already reported as exceptions (`unhandled_error`) or are one line per request. */

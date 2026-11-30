@@ -90,8 +90,8 @@ describe('Sentry options', () => {
     expect(opts.attachStacktrace).toBe(false);
     expect('tracesSampleRate' in opts).toBe(false);
     expect(opts.defaultIntegrations).toBe(false);
-    expect(opts.skipOpenTelemetrySetup).toBe(true);
-    expect(opts.registerEsmLoaderHooks).toBe(false);
+    expect(opts.enableOpenTelemetrySetup).toBe(false);
+    expect(opts.enableRuntimeChannelInjection).toBe(false);
     expect(opts.maxBreadcrumbs).toBe(0);
     expect(opts.serverName).toBe('api');
     expect(opts.release).toBe('abc');
