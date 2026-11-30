@@ -42,7 +42,22 @@ describe('U1 storefront chrome steps aside inside the network, decided in the se
   it('the dock hides while a text field has focus on phones and Hindi body text is not cramped', () => {
     const css = read('../src/app/[locale]/globals.css');
     expect(css).toContain('[data-ustaad-dock]');
-    expect(css).toMatch(/:is\(input, textarea\):focus[^{]*\[data-ustaad-dock\]/);
+    const rule =
+      /html:has\(\[data-shell-compact\]\):has\(\s*main\s[^{]*\[data-ustaad-dock\]/.exec(css)?.[0] ?? '';
+    expect(rule).toContain('textarea');
+    expect(rule).toContain(':focus');
+  });
+  // Founder video 2026-11-30: tapping a "My choices" radio on /ustaad/me hid the dock for good (a radio keeps focus on
+  // Android and opens no keyboard). Only text-entry fields may hide it.
+  it('a focused radio, checkbox or button-type input never hides the dock', () => {
+    const css = read('../src/app/[locale]/globals.css');
+    const rule =
+      /html:has\(\[data-shell-compact\]\):has\(\s*main\s[^{]*\[data-ustaad-dock\]/.exec(css)?.[0] ?? '';
+    expect(rule).not.toMatch(/:is\(input, textarea\)/);
+    for (const type of ['radio', 'checkbox', 'range', 'button', 'submit', 'file']) {
+      expect(rule).toContain(`[type='${type}']`);
+    }
+    expect(rule).toMatch(/input:not\(/);
   });
 });
 

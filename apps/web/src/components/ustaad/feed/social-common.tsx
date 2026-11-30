@@ -4,6 +4,7 @@ import Image from 'next/image';
 import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ApiResult } from '@/lib/orders-api';
+import { initialSocial, rememberSocial } from '@/lib/ustaad/social-cache';
 import { socialClient, type MediaKind, type SocialClient } from '@/lib/ustaad/social-client';
 import type { Loaded } from '../common';
 
@@ -16,6 +17,8 @@ import type { Loaded } from '../common';
 export function useSocial<T>(
   fn: (c: SocialClient) => Promise<ApiResult<T>>,
   key: string,
+  /** `keep`: start from the last answer this tab saw and refresh quietly (no skeleton flash on coming back). */
+  opts: { keep?: boolean } = {},
 ): {
   loaded: Loaded<T>;
   reload: () => void;
@@ -24,10 +27,14 @@ export function useSocial<T>(
   set: (data: T) => void;
 } {
   const locale = useLocale();
-  const [loaded, setLoaded] = useState<Loaded<T>>({ state: 'loading' });
+  const keep = opts.keep === true;
+  const [loaded, setLoaded] = useState<Loaded<T>>(() =>
+    // The remembered value is what this same hook stored for this key, so it has this hook's type.
+    keep ? (initialSocial(locale, key) as Loaded<T>) : { state: 'loading' },
+  );
   const [sample, setSample] = useState(false);
   const [tick, setTick] = useState(0);
-  const silent = useRef(false);
+  const silent = useRef(keep && initialSocial(locale, key).state === 'ok');
   const run = useRef(fn);
   run.current = fn;
   useEffect(() => {
@@ -39,6 +46,7 @@ export function useSocial<T>(
         const r = await run.current(c);
         if (!live) return;
         setSample(c.sample);
+        if (r.ok && keep) rememberSocial(locale, key, r.data);
         setLoaded(r.ok ? { state: 'ok', data: r.data } : { state: 'error', status: r.status, code: r.code });
       })
       .catch(() => {
@@ -47,7 +55,7 @@ export function useSocial<T>(
     return () => {
       live = false;
     };
-  }, [locale, key, tick]);
+  }, [locale, key, tick, keep]);
   const reload = useCallback(() => {
     setTick((n) => n + 1);
   }, []);
@@ -55,9 +63,13 @@ export function useSocial<T>(
     silent.current = true;
     setTick((n) => n + 1);
   }, []);
-  const set = useCallback((data: T) => {
-    setLoaded({ state: 'ok', data });
-  }, []);
+  const set = useCallback(
+    (data: T) => {
+      if (keep) rememberSocial(locale, key, data);
+      setLoaded({ state: 'ok', data });
+    },
+    [keep, locale, key],
+  );
   return { loaded, reload, refresh, sample, set };
 }
 

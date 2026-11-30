@@ -30,7 +30,13 @@ const actionBtn =
   // The icon sits above its words until the CARD is 560 px wide (the words never hide: founder rule "a word on every
   // action", QA simulation 2026-11-27 audit #3). Decided by the card's width, not the screen's (UI state audit
   // 2026-11-29: at a 480 px screen the five actions in one row stuck out of the card by up to 90 px, cutting WhatsApp).
-  'press inline-flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-[12px] leading-tight font-bold transition-colors duration-200 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus @min-[560px]:flex-row @min-[560px]:gap-1.5 @min-[560px]:px-2 @min-[560px]:text-[14px]';
+  'press inline-flex min-h-14 min-w-0 flex-1 flex-col items-center justify-start gap-1 rounded-xl px-1 pt-2 pb-1.5 text-[12px] leading-tight font-bold transition-colors duration-200 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus @min-[560px]:min-h-12 @min-[560px]:flex-row @min-[560px]:items-center @min-[560px]:justify-center @min-[560px]:gap-1.5 @min-[560px]:px-2 @min-[560px]:py-1 @min-[560px]:text-[14px]';
+
+/** First line of an action: the icon with its count beside it (founder video 2026-11-30: the count sat above the word on
+ * Comment but beside it on Like). */
+const actionTop = 'inline-flex h-5 items-center gap-1 tabular-nums';
+/** Second line: the word, centred, at most two lines ("काम की बात"), the same place on every action. */
+const actionWord = 'line-clamp-2 max-w-full text-center break-words';
 
 /**
  * One post in the feed (spec 23 § 4 flows 4–5; founder: "something an Indian mechanic would actually use"): who and
@@ -266,19 +272,19 @@ export function PostCard({
           data-ticked={taps.like > 0 ? '' : undefined}
           className={`${actionBtn} ${post.likedByMe ? 'text-accent-soft-text' : 'text-ink hover:bg-pill'}`}
         >
-          <span key={`i${String(taps.like)}`} className="ustaad-tick inline-flex">
-            <UstaadIcon name="heart" filled={post.likedByMe} />
-          </span>
-          <span className="inline-flex flex-wrap items-center justify-center gap-x-1 text-center">
+          <span className={actionTop}>
+            <span key={`i${String(taps.like)}`} className="ustaad-tick inline-flex">
+              <UstaadIcon name="heart" filled={post.likedByMe} />
+            </span>
             {post.counts.likes !== null ? (
               <span className="inline-flex h-[1.5em] overflow-hidden">
-                <span key={`c${String(taps.like)}`} className="ustaad-count-in tabular-nums">
+                <span key={`c${String(taps.like)}`} className="ustaad-count-in">
                   {post.counts.likes}
                 </span>
               </span>
             ) : null}
-            <span>{t('like')}</span>
           </span>
+          <span className={actionWord}>{t('like')}</span>
         </button>
         <button
           type="button"
@@ -289,17 +295,19 @@ export function PostCard({
           className={`${actionBtn} ${post.usefulByMe ? 'bg-brass/20 text-brass-text' : 'text-ink hover:bg-pill'}`}
         >
           {/* Bench kit (visual language § 4): a wrench in brass for "Kaam ki baat", never the Like heart. */}
-          <span key={`i${String(taps.useful)}`} className="ustaad-tick inline-flex">
-            <Wrench aria-hidden="true" className="size-5" strokeWidth={2} />
-          </span>
-          {/* Wraps (never clips) at 360 px: the Hindi word is longer than "Like". */}
-          <span className="inline-flex flex-wrap items-center justify-center gap-x-1 text-center">
+          <span className={actionTop}>
+            <span key={`i${String(taps.useful)}`} className="ustaad-tick inline-flex">
+              <Wrench aria-hidden="true" className="size-5" strokeWidth={2} />
+            </span>
             <span className="inline-flex h-[1.5em] overflow-hidden">
-              <span key={`c${String(taps.useful)}`} className="ustaad-count-in tabular-nums">
+              <span key={`c${String(taps.useful)}`} className="ustaad-count-in">
                 {post.counts.useful}
               </span>
             </span>
-            <span>{t('useful')}</span>
+          </span>
+          {/* Wraps to a second line (never clips) at 360 px: the Hindi word is longer than "Like". */}
+          <span className={actionWord}>
+            {t('useful')}
             {/* WCAG 2.5.3 (live axe 2026-11-28): the name starts with the visible words; the meaning follows. */}
             <span className="sr-only">, {t('usefulAria')}</span>
           </span>
@@ -314,11 +322,11 @@ export function PostCard({
           data-track="ustaad_post_comment"
           className={`${actionBtn} text-ink hover:bg-pill`}
         >
-          <UstaadIcon name="comment" />
-          <span className="inline-flex flex-wrap items-center justify-center gap-x-1 text-center">
-            <span className="tabular-nums">{post.counts.comments}</span>
-            <span>{t('comment')}</span>
+          <span className={actionTop}>
+            <UstaadIcon name="comment" />
+            <span>{post.counts.comments}</span>
           </span>
+          <span className={actionWord}>{t('comment')}</span>
         </button>
         <button
           type="button"
@@ -326,8 +334,10 @@ export function PostCard({
           data-track="ustaad_post_save"
           className={`${actionBtn} ${post.savedByMe ? 'text-accent-soft-text' : 'text-ink hover:bg-pill'}`}
         >
-          <UstaadIcon name="saved" filled={post.savedByMe} />
-          <span>{post.savedByMe ? t('saved') : t('save')}</span>
+          <span className={actionTop}>
+            <UstaadIcon name="saved" filled={post.savedByMe} />
+          </span>
+          <span className={actionWord}>{post.savedByMe ? t('saved') : t('save')}</span>
         </button>
         {post.status === 'visible' ? (
           <button
@@ -335,10 +345,14 @@ export function PostCard({
             onClick={() => void share()}
             aria-label={t('shareAria')}
             data-track="ustaad_post_share"
-            className={`${actionBtn} bg-whatsapp-bg text-whatsapp-text hover:brightness-95`}
+            className={`${actionBtn} text-ink hover:bg-pill`}
           >
-            <UstaadIcon name="whatsapp" />
-            <span>{t('share')}</span>
+            {/* Same look as the other actions (founder video 2026-11-30: a green box stood out); the icon keeps the
+                WhatsApp colour so it is still recognised. */}
+            <span className={`${actionTop} text-whatsapp-text`}>
+              <UstaadIcon name="whatsapp" />
+            </span>
+            <span className={actionWord}>{t('share')}</span>
           </button>
         ) : null}
       </div>

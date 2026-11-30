@@ -139,6 +139,13 @@ export async function preparePostSheet(page: Page, c: AuditCase, notes: string[]
   const track = (name: string) => page.locator(`[data-track="${name}"]`);
   const dialog = page.locator('dialog[open]');
   if (!(await appears(track('ustaad_post_more'), notes, 'the post'))) return;
+  if (sheet === 'photo') {
+    // Founder 2026-11-30: a tap on a post photo opens the full-screen viewer (it waits out the double-tap window).
+    await clickIfPresent(page.locator('[data-photo-open]').first(), notes, 'no photo to open');
+    await appears(dialog, notes, 'the photo viewer');
+    await settle(page);
+    return;
+  }
   if (sheet === 'comments') {
     await clickIfPresent(track('ustaad_post_comment'), notes, 'no Comment button');
     await appears(dialog, notes, 'the comments sheet');

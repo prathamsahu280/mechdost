@@ -1,11 +1,13 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import type { PostMediaView, PostView } from '@mechdost/shared/ustaad/dto/feed';
 import { track } from '@/lib/analytics';
 import { durationLabel, pollShares, sizeLabel } from '@/lib/ustaad/feed-format';
 import { isDoubleTap } from '@/lib/ustaad/reactions';
+import { photoOpenDelay } from '@/lib/ustaad/photo-viewer';
 import { socialClient } from '@/lib/ustaad/social-client';
 import { LinkEmbed } from '../link-embed/link-embed';
 import { VoiceNote } from '../media/voice-note';
@@ -14,6 +16,8 @@ import { BeforeAfter } from './before-after';
 import { SignedImage } from './social-common';
 import { MediaTextNote } from '../media/media-text-note';
 import { playback } from '@/lib/ustaad/voice-ui';
+
+const PhotoViewer = dynamic(() => import('./photo-viewer').then((m) => m.PhotoViewer));
 
 /**
  * What a post shows under its words (spec 23 § 4 flow 4, § 17 low data): a photo gallery that swipes like the apps
@@ -27,7 +31,34 @@ export function PhotoGallery({ media, eager = false }: { media: PostMediaView[];
   const strip = useRef<HTMLUListElement>(null);
   const [index, setIndex] = useState(0);
   const [said, setSaid] = useState('');
+  const [viewing, setViewing] = useState<number | null>(null);
+  const pendingOpen = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const opener = useRef<HTMLButtonElement | null>(null);
   const total = media.length;
+  useEffect(
+    () => () => {
+      if (pendingOpen.current) clearTimeout(pendingOpen.current);
+    },
+    [],
+  );
+  // A tap opens the full-screen viewer (founder video 2026-11-30: a photo could not be opened). It waits for the
+  // double-tap window so a second tap (= like) cancels it; Enter or Space opens at once.
+  const openAt = (i: number, button: HTMLButtonElement, detail: number) => {
+    if (pendingOpen.current) {
+      clearTimeout(pendingOpen.current);
+      pendingOpen.current = null;
+      return;
+    }
+    opener.current = button;
+    const open = () => {
+      pendingOpen.current = null;
+      setViewing(i);
+      track('ustaad_photo_opened', { photos: Math.min(total, 10) });
+    };
+    const wait = photoOpenDelay(detail);
+    if (wait === 0) open();
+    else pendingOpen.current = setTimeout(open, wait);
+  };
   const go = (i: number) => {
     const next = Math.max(0, Math.min(total - 1, i));
     const el = strip.current?.children[next] as HTMLElement | undefined;
@@ -52,13 +83,23 @@ export function PhotoGallery({ media, eager = false }: { media: PostMediaView[];
       >
         {media.map((m, i) => (
           <li key={m.mediaId} className="relative w-full shrink-0 snap-start">
-            <SignedImage
-              mediaId={m.mediaId}
-              width={m.width}
-              height={m.height}
-              eager={eager && i === 0}
-              alt={[roleWord(m), t('photoOf', { n: i + 1, total })].filter(Boolean).join(', ')}
-            />
+            <button
+              type="button"
+              data-photo-open
+              aria-label={[t('openPhoto', { n: i + 1, total }), roleWord(m)].filter(Boolean).join(', ')}
+              onClick={(e) => {
+                openAt(i, e.currentTarget, e.detail);
+              }}
+              className="block w-full cursor-zoom-in focus-visible:outline-3 focus-visible:-outline-offset-4 focus-visible:outline-focus"
+            >
+              <SignedImage
+                mediaId={m.mediaId}
+                width={m.width}
+                height={m.height}
+                eager={eager && i === 0}
+                alt=""
+              />
+            </button>
             {roleWord(m) ? (
               <span
                 aria-hidden="true"
@@ -101,6 +142,16 @@ export function PhotoGallery({ media, eager = false }: { media: PostMediaView[];
             <UstaadIcon name="chevronRight" />
           </button>
         </div>
+      ) : null}
+      {viewing !== null ? (
+        <PhotoViewer
+          media={media}
+          start={viewing}
+          onClose={() => {
+            setViewing(null);
+            opener.current?.focus();
+          }}
+        />
       ) : null}
     </div>
   );
@@ -407,7 +458,7 @@ export function PostMedia({
             if (
               !onDoubleTap ||
               e.pointerType === 'mouse' ||
-              (e.target as HTMLElement).closest('button,input,label')
+              (e.target as HTMLElement).closest('button:not([data-photo-open]),input,label')
             )
               return;
             const now = e.timeStamp;
@@ -417,7 +468,11 @@ export function PostMedia({
             } else lastTap.current = now;
           }}
           onDoubleClick={(e) => {
-            if (onDoubleTap && !(e.target as HTMLElement).closest('button,input,label')) onDoubleTap();
+            if (
+              onDoubleTap &&
+              !(e.target as HTMLElement).closest('button:not([data-photo-open]),input,label')
+            )
+              onDoubleTap();
           }}
         >
           {photos}

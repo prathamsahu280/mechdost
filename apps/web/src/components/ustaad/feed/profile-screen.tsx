@@ -153,22 +153,25 @@ export function ProfileScreen({ handle }: { handle: string }) {
     );
 
   const conn = rel?.connection;
+  // Connect and Message share a row with "…" from 320 px ("Request sent", "रिक्वेस्ट भेजी"): less side padding and words that may wrap
+  // inside the button instead of pushing it out of the grid.
+  const btnGrid = `${btnQuiet.replace(' px-4 ', ' px-2.5 ')} text-center leading-tight`;
   const connectBtn = !rel ? null : conn?.status === 'accepted' ? (
-    <button type="button" aria-disabled="true" className={btnQuiet}>
+    <button type="button" aria-disabled="true" className={btnGrid}>
       <UstaadIcon name="check" />
       {t('connected')}
     </button>
   ) : conn?.status === 'requested' && conn.mine ? (
-    <button type="button" aria-disabled="true" className={btnQuiet}>
+    <button type="button" aria-disabled="true" className={btnGrid}>
       {t('requested')}
     </button>
   ) : conn?.status === 'requested' ? (
-    <Link href={href('/ustaad/network')} className={btnQuiet}>
+    <Link href={href('/ustaad/network')} className={btnGrid}>
       <UstaadIcon name="users" />
       {t('acceptConnect')}
     </Link>
   ) : (
-    <button type="button" onClick={() => void connect()} className={btnQuiet}>
+    <button type="button" onClick={() => void connect()} className={btnGrid}>
       <UstaadIcon name="users" />
       {t('connect')}
     </button>
@@ -243,11 +246,13 @@ export function ProfileScreen({ handle }: { handle: string }) {
           </div>
         ) : rel ? (
           <div className="grid gap-2">
-            <div className="flex flex-wrap gap-2">
+            {/* One tidy grid (founder video 2026-11-30: Follow and Connect on one row, Message and "…" wrapped under them
+                at uneven widths): Follow across the top, then Connect · Message · more. */}
+            <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-2 [&>*]:min-w-0">
               <button
                 type="button"
                 onClick={() => void follow()}
-                className={`${rel.following ? btnQuiet : btnPrimary} flex-1`}
+                className={`${rel.following ? btnQuiet : btnPrimary} col-span-3`}
               >
                 <UstaadIcon name={rel.following ? 'check' : 'plus'} />
                 {rel.following ? t('following') : t('follow')}
@@ -259,7 +264,7 @@ export function ProfileScreen({ handle }: { handle: string }) {
                     ? href(`/ustaad/messages/${rel.threadId}`)
                     : href(`/ustaad/messages?to=${p.member.handle}`)
                 }
-                className={btnQuiet}
+                className={btnGrid}
               >
                 <UstaadIcon name="message" />
                 {t('message')}

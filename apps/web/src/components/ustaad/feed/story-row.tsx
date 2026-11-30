@@ -20,7 +20,7 @@ export function StoryRow() {
   const t = useTranslations('ustaad.feed');
   const locale = useLocale();
   const name = useMemberName();
-  const { loaded, set } = useSocial((c) => c.stories(), 'stories');
+  const { loaded, set } = useSocial((c) => c.stories(), 'stories', { keep: true });
   const [open, setOpen] = useState<number | null>(null);
   const opener = useRef<HTMLButtonElement | null>(null);
   const rings = loaded.state === 'ok' ? loaded.data : [];
@@ -40,22 +40,22 @@ export function StoryRow() {
     <>
       {/* Fixed row height (U1, CLS): rings, names and the "new" dot fit in 120 px; "Add story" stays inside the row. */}
       <ul className="flex h-[120px] gap-3 overflow-x-auto overflow-y-hidden pt-1 [scrollbar-width:none]">
-        {loaded.state !== 'loading' ? (
-          <li>
-            <Link
-              href={localePath('/ustaad/create?story=1', locale)}
-              data-track="ustaad_story_add"
-              className={ringBtn}
-            >
-              <span className="flex size-[64px] items-center justify-center rounded-full border-2 border-dashed border-accent bg-surface text-accent-soft-text">
-                <UstaadIcon name="plus" size={26} />
-              </span>
-              {t('addStory')}
-            </Link>
-          </li>
-        ) : null}
+        {/* "Add story" is always there, loading or not (founder video 2026-11-30: the row turned into three grey
+            circles with nothing to tap while the stories call answered). */}
+        <li>
+          <Link
+            href={localePath('/ustaad/create?story=1', locale)}
+            data-track="ustaad_story_add"
+            className={ringBtn}
+          >
+            <span className="flex size-[64px] items-center justify-center rounded-full border-2 border-dashed border-accent bg-surface text-accent-soft-text">
+              <UstaadIcon name="plus" size={26} />
+            </span>
+            {t('addStory')}
+          </Link>
+        </li>
         {loaded.state === 'loading'
-          ? [0, 1, 2].map((i) => (
+          ? [0, 1].map((i) => (
               <li key={i} aria-hidden="true" className="skeleton size-[64px] shrink-0 rounded-full" />
             ))
           : null}

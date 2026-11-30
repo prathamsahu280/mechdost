@@ -218,6 +218,8 @@ export const USTAAD_CLIENT_EVENT_SCHEMAS = {
   /** U2 (UI upgrade 2026-11-27): "Kaam ki baat / Useful" reaction, before/after toggle, composer tiles. */
   ustaad_post_useful: z.object({}).strict(),
   ustaad_before_after_toggled: z.object({ to: z.enum(['before', 'after']) }).strict(),
+  /** Full-screen photo viewer (founder video 2026-11-30): how many photos the post has; never ids. */
+  ustaad_photo_opened: z.object({ photos: z.number().int().min(1).max(10) }).strict(),
   ustaad_composer_more_opened: z.object({}).strict(),
   ustaad_camera_opened: z.object({ source: z.enum(['camera', 'gallery']) }).strict(),
   /** The shared Save control (2026-11-28): any kind saved or unsaved; ids never leave the browser. */

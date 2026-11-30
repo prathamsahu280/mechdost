@@ -1,0 +1,33 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { forgetSocial, initialSocial, rememberSocial } from '@/lib/ustaad/social-cache';
+
+const read = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8');
+
+// Founder video 2026-11-30: coming back to the network Home turned "Today at the garages" into three grey circles
+// (with "Add story" gone) until the stories call answered again.
+describe('network lists keep their last answer for this tab', () => {
+  beforeEach(() => {
+    forgetSocial();
+  });
+
+  it('starts loading the first time, then starts from the last answer', () => {
+    expect(initialSocial('en', 'stories')).toEqual({ state: 'loading' });
+    rememberSocial('en', 'stories', [{ id: 'r1' }]);
+    expect(initialSocial('en', 'stories')).toEqual({ state: 'ok', data: [{ id: 'r1' }] });
+  });
+
+  it('keeps languages apart (names and labels differ)', () => {
+    rememberSocial('en', 'stories', []);
+    expect(initialSocial('hi', 'stories')).toEqual({ state: 'loading' });
+  });
+
+  it('the story row remembers its answer and never hides "Add story" while loading', () => {
+    const common = read('../src/components/ustaad/feed/social-common.tsx');
+    expect(common).toContain('initialSocial(locale, key) as Loaded<T>');
+    expect(common).toContain('rememberSocial(');
+    const row = read('../src/components/ustaad/feed/story-row.tsx');
+    expect(row).toMatch(/useSocial\([^)]*\)[^;]*'stories',\s*\{\s*keep:\s*true\s*\}/s);
+    expect(row).not.toContain("loaded.state !== 'loading' ? (");
+  });
+});

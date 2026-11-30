@@ -34,9 +34,12 @@ function postView(c: AuditCase, id: string): PostView {
   const a = mine
     ? { ...author(c, 9, 'Ramesh Sahu', 'रमेश साहू', 'apprentice'), id: MEMBER.id, handle: MEMBER.handle }
     : author(c, 1, 'Suresh Verma', 'सुरेश वर्मा');
+  // `sheet=photo`: a two-photo post, opened in the full-screen viewer (founder 2026-11-30).
+  const photos = c.state.sheet === 'photo';
   return post(c, a, {
     id,
-    kind: 'text',
+    kind: photos ? 'photo' : 'text',
+    ...(photos ? { media: [medium('image', 31), medium('image', 32, { position: 1 })] } : {}),
     body: name(c, 'Cleaned the carburettor and the idle is smooth again'),
     mine,
     status: c.state.post === 'held' ? 'held' : 'visible',
