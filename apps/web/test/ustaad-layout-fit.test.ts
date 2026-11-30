@@ -89,3 +89,20 @@ describe('audit 2026-11-30 (API mode, round 3)', () => {
     expect(composer.match(/<textarea\s+(?:\/\/[^\n]*\n\s*)?data-user-content/g)?.length).toBe(2);
   });
 });
+
+describe('audit 2026-11-30 (API mode, round 4): inbox preview', () => {
+  it('the voice length sits outside the ellipsis box, so a figure is never shortened', () => {
+    const list = src('components/ustaad/messages/thread-list.tsx');
+    expect(list).toContain(
+      '<span className="shrink-0 whitespace-nowrap tabular-nums">· {preview.clock}</span>',
+    );
+    expect(list).not.toContain("${t('previewVoice')} · ${preview.clock}");
+  });
+
+  it('the clipped rule judges text inside an ellipsis box by that box, not by an outer clip', () => {
+    const geometry = readFileSync(join(__dirname, '..', 'e2e', 'state-audit', 'geometry.ts'), 'utf8');
+    expect(geometry).toContain("if (ncs.textOverflow === 'ellipsis' && ncs.overflowX !== 'visible') {");
+    // A clipping box that is not an ellipsis box ends the walk: a real cut is still reported.
+    expect(geometry).toContain("if (ncs.overflowX !== 'visible' || ncs.overflowY !== 'visible') break;");
+  });
+});

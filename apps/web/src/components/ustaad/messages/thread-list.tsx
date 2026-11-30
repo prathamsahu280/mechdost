@@ -157,15 +157,16 @@ function ThreadRow({ th, box }: { th: ThreadView; box: ThreadBox }) {
           <span className="truncate">
             {preview?.mine ? t('previewYou') : null}
             {preview?.kind === 'text' ? <span data-user-content>{preview.text}</span> : null}
-            {preview?.kind === 'voice'
-              ? preview.clock
-                ? `${t('previewVoice')} · ${preview.clock}`
-                : t('previewVoice')
-              : null}
+            {preview?.kind === 'voice' ? t('previewVoice') : null}
             {preview?.kind === 'photo' ? t('previewPhoto') : null}
             {preview?.kind === 'post_share' ? t('previewShared') : null}
             {preview === null ? (status ?? t('row_open')) : null}
           </span>
+          {/* The voice length is a figure: it never shortens; only the words before it give way (audit 2026-11-30,
+              "You: Voice · 0:42" was ellipsed at 320 px). */}
+          {preview?.kind === 'voice' && preview.clock ? (
+            <span className="shrink-0 whitespace-nowrap tabular-nums">· {preview.clock}</span>
+          ) : null}
         </span>
       </span>
       <span className="grid shrink-0 justify-items-end gap-1 text-xs whitespace-nowrap text-muted">

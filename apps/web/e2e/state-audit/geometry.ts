@@ -777,8 +777,24 @@ export async function auditDom(opts: DomAuditOptions): Promise<Finding[]> {
       // An element that clips its own text (an ellipsis, judged above) shows only what lies inside its box: an
       // ancestor further out can only cut that part (audit 2026-11-29: a truncated long name in a list was reported
       // "cut by 99 px" by the list, for the part its own ellipsis already hid).
+      // The same holds for text inside an ellipsis box (a message preview: `<span class="truncate">You: <span>…`):
+      // the ellipsis box is the owner judged above, so the line it shortens is not "cut" (audit 2026-11-30, Ustaad
+      // inbox preview reported cut by 49–119 px after text clips began to count their own overflow).
+      let ell: Element | null = null;
+      for (let n = el.parentElement; n && n !== document.body; n = n.parentElement) {
+        const ncs = getComputedStyle(n);
+        if (ncs.textOverflow === 'ellipsis' && ncs.overflowX !== 'visible') {
+          ell = n;
+          break;
+        }
+        if (ncs.overflowX !== 'visible' || ncs.overflowY !== 'visible') break;
+      }
       const own =
-        cs.overflowX !== 'visible' || cs.overflowY !== 'visible' ? el.getBoundingClientRect() : null;
+        cs.overflowX !== 'visible' || cs.overflowY !== 'visible'
+          ? el.getBoundingClientRect()
+          : ell
+            ? ell.getBoundingClientRect()
+            : null;
       for (const rect of rects) {
         if (rect.width < 2 || rect.height < 2) continue;
         const line = own ? inter(inter(rect, railClip), own) : inter(rect, railClip);
