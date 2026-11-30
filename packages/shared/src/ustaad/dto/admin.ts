@@ -193,7 +193,7 @@ const replacementRule = (w: { list: string; replacement?: string | undefined }) 
 export const WordWriteDto = z
   .object({ list: z.enum(WORD_LISTS), ...wordBase })
   .strict()
-  .refine(replacementRule, { message: 'REPLACEMENT_ONLY_FOR_CORRECTION', path: ['replacement'] });
+  .refine(replacementRule, { error: 'REPLACEMENT_ONLY_FOR_CORRECTION', path: ['replacement'] });
 /** The list never changes on an edit (a word moves list by being added to the other one). */
 export const WordUpdateDto = z.object({ ...wordBase, version: Version }).strict();
 export const WordRowDto = z.object({

@@ -102,7 +102,7 @@ export const RejectVerificationDto = z
   .object({ expectedVersion: version, reasonCode: z.enum(USTAAD_VERIFY_REJECT_REASONS), note })
   .strict()
   .refine((b) => b.reasonCode !== 'other' || (b.note !== null && b.note.length >= 3), {
-    message: 'A note is required for "other"',
+    error: 'A note is required for "other"',
     path: ['note'],
   });
 export type RejectVerification = z.infer<typeof RejectVerificationDto>;

@@ -62,7 +62,7 @@ function withNote<T extends readonly [string, ...string[]]>(codes: T) {
     .strict()
     .refine((v) => v.reasonCode !== 'other' || v.note !== undefined, {
       path: ['note'],
-      message: 'NOTE_REQUIRED',
+      error: 'NOTE_REQUIRED',
     });
 }
 
@@ -264,7 +264,7 @@ export const GiveUpInput = z
   .strict()
   .refine((v) => v.reasonCode !== 'other' || v.note !== undefined, {
     path: ['note'],
-    message: 'NOTE_REQUIRED',
+    error: 'NOTE_REQUIRED',
   });
 
 /** The photo is required while `delivery.photos_required` is on (default); the API refuses a missing one then. */
@@ -289,7 +289,7 @@ export const FailInput = z
   .strict()
   .refine((v) => v.reasonCode !== 'other' || v.note !== undefined, {
     path: ['note'],
-    message: 'NOTE_REQUIRED',
+    error: 'NOTE_REQUIRED',
   });
 
 /**
@@ -317,7 +317,7 @@ export const SwitchDeclineInput = z
   .strict()
   .refine((v) => v.reasonCode !== 'other' || v.note !== undefined, {
     path: ['note'],
-    message: 'NOTE_REQUIRED',
+    error: 'NOTE_REQUIRED',
   });
 
 const ShopModeRequestRow = z.object({
@@ -348,11 +348,11 @@ export const ShopModeRequestInput = z
   .strict()
   .refine((v) => shopModeReasonFits(v.requestedMode, v.reasonCode), {
     path: ['reasonCode'],
-    message: 'REASON_NOT_FOR_DIRECTION',
+    error: 'REASON_NOT_FOR_DIRECTION',
   })
   .refine((v) => v.reasonCode !== 'other' || v.note !== undefined, {
     path: ['note'],
-    message: 'NOTE_REQUIRED',
+    error: 'NOTE_REQUIRED',
   });
 
 // ── customer ──────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -375,7 +375,7 @@ export const DeliveryRatingInput = z
   .strict()
   .refine((v) => !v.reasons.includes('other') || v.note !== undefined, {
     path: ['note'],
-    message: 'NOTE_REQUIRED',
+    error: 'NOTE_REQUIRED',
   });
 export const DeliveryRatingSaved = z.object({
   stars: z.number().int(),
@@ -444,7 +444,7 @@ export const AgentStatusInput = z
   .strict()
   .refine((v) => v.status === 'active' || v.reasonCode !== undefined, {
     path: ['reasonCode'],
-    message: 'REASON_REQUIRED',
+    error: 'REASON_REQUIRED',
   });
 /** `PATCH /v1/admin/delivery/agents/{id}` — staff-only edits (the agent cannot change the vehicle themselves). */
 export const AgentEditInput = z.object({ vehicleType: Vehicle, version: Version }).strict();
@@ -602,7 +602,7 @@ export const FailureDecisionInput = z
   .strict()
   .refine((v) => v.decision !== 'retry' || v.agent !== undefined, {
     path: ['agent'],
-    message: 'AGENT_REQUIRED',
+    error: 'AGENT_REQUIRED',
   });
 /** `POST /v1/admin/delivery/jobs/{jobId}/override-pickup|override-delivery|override-return` (audited). */
 export const JobOverrideInput = z.object({ reason: Text(5, 300), version: Version }).strict();
@@ -612,7 +612,7 @@ export const DeliverySwitchInput = z
   .strict()
   .refine((v) => v.reasonCode !== 'other' || v.note !== undefined, {
     path: ['note'],
-    message: 'NOTE_REQUIRED',
+    error: 'NOTE_REQUIRED',
   });
 export const DeliverySwitchRow = z.object({
   id: Uuid,
@@ -685,8 +685,8 @@ export const AgentPayoutInput = z
     idempotencyKey: IdemKey.refine((k) => !k.startsWith('rev-'), 'rev- keys are reserved for corrections'),
   })
   .strict()
-  .refine((v) => v.periodFrom <= v.periodTo, { path: ['periodTo'], message: 'PERIOD_ORDER' })
-  .refine((v) => v.method !== 'other' || v.note !== undefined, { path: ['note'], message: 'NOTE_REQUIRED' });
+  .refine((v) => v.periodFrom <= v.periodTo, { path: ['periodTo'], error: 'PERIOD_ORDER' })
+  .refine((v) => v.method !== 'other' || v.note !== undefined, { path: ['note'], error: 'NOTE_REQUIRED' });
 
 /** `POST /v1/admin/delivery/payouts/{payoutId}/reverse`: a correction is a new row with the opposite amount. */
 /**

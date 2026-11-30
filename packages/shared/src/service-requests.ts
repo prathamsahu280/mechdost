@@ -74,8 +74,8 @@ export const WorkshopHoursSchema = z
     days: z.array(z.number().int().min(0).max(6)).min(1).max(7),
   })
   .strict()
-  .refine((h) => h.open < h.close, { message: 'close must be after open', path: ['close'] })
-  .refine((h) => new Set(h.days).size === h.days.length, { message: 'duplicate day', path: ['days'] });
+  .refine((h) => h.open < h.close, { error: 'close must be after open', path: ['close'] })
+  .refine((h) => new Set(h.days).size === h.days.length, { error: 'duplicate day', path: ['days'] });
 export type WorkshopHours = z.infer<typeof WorkshopHoursSchema>;
 
 /** One line of a workshop's service menu (admin editor). */
@@ -97,8 +97,8 @@ export const MenuItemSchema = z
     homeAvailable: z.boolean().optional(),
   })
   .strict()
-  .refine((m) => m.highPaise >= m.lowPaise, { message: 'high below low', path: ['highPaise'] })
-  .refine((m) => m.maxMinutes >= m.minMinutes, { message: 'max below min', path: ['maxMinutes'] });
+  .refine((m) => m.highPaise >= m.lowPaise, { error: 'high below low', path: ['highPaise'] })
+  .refine((m) => m.maxMinutes >= m.minMinutes, { error: 'max below min', path: ['maxMinutes'] });
 export type MenuItemInput = z.infer<typeof MenuItemSchema>;
 
 const WorkshopFields = {
@@ -168,7 +168,7 @@ export const UpdateWorkshopSchema = z
   })
   .strict()
   .refine((b) => (b.lat === undefined) === (b.lng === undefined), {
-    message: 'lat and lng go together',
+    error: 'lat and lng go together',
     path: ['lng'],
   });
 export type UpdateWorkshopInput = z.infer<typeof UpdateWorkshopSchema>;
@@ -221,16 +221,16 @@ export const CreateServiceRequestSchema = z
       (b.mode ?? 'workshop') === 'workshop' ||
       (b.workshopSlug !== null && Boolean(b.addressId) && !b.pickup && typeof b.visitFeePaise === 'number'),
     {
-      message: 'a home visit needs a workshop, a saved address, no pickup and the visit fee',
+      error: 'a home visit needs a workshop, a saved address, no pickup and the visit fee',
       path: ['mode'],
     },
   )
   .refine((b) => (b.lat === undefined || b.lat === null) === (b.lng === undefined || b.lng === null), {
-    message: 'lat and lng go together',
+    error: 'lat and lng go together',
     path: ['lng'],
   })
   .refine((b) => b.serviceKeys.length > 0 || Boolean(b.concern), {
-    message: 'pick a service or describe the concern',
+    error: 'pick a service or describe the concern',
     path: ['concern'],
   });
 export type CreateServiceRequestInput = z.infer<typeof CreateServiceRequestSchema>;
@@ -259,7 +259,7 @@ export const EstimateDecisionSchema = z
   })
   .strict()
   .refine((b) => new Set(b.decisions.map((d) => d.itemId)).size === b.decisions.length, {
-    message: 'duplicate line',
+    error: 'duplicate line',
     path: ['decisions'],
   });
 export type EstimateDecisionInput = z.infer<typeof EstimateDecisionSchema>;
@@ -287,8 +287,8 @@ export const ProposeSchema = z
     version: z.number().int().min(1),
   })
   .strict()
-  .refine((p) => p.highPaise >= p.lowPaise, { message: 'high below low', path: ['highPaise'] })
-  .refine((p) => p.hour !== undefined || p.slot !== undefined, { message: 'pick an hour', path: ['hour'] });
+  .refine((p) => p.highPaise >= p.lowPaise, { error: 'high below low', path: ['highPaise'] })
+  .refine((p) => p.hour !== undefined || p.slot !== undefined, { error: 'pick an hour', path: ['hour'] });
 
 /** Customer: move a booking before the vehicle arrives (a new date and part of the day). */
 export const RescheduleServiceRequestSchema = z

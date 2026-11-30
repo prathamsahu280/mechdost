@@ -114,7 +114,7 @@ export const UnbanMemberDto = z
   .object({ reasonCode: z.enum(USTAAD_UNBAN_REASONS), note: note.optional(), version })
   .strict()
   .refine((b) => b.reasonCode !== 'other' || b.note !== undefined, {
-    message: 'A note is required for "other"',
+    error: 'A note is required for "other"',
     path: ['note'],
   });
 export type UnbanMemberBody = z.infer<typeof UnbanMemberDto>;

@@ -141,7 +141,7 @@ export const RsaBillBody = z
       const total = b.lines.reduce((n, l) => n + rsaLineTotalPaise(l.quantity, l.unitPricePaise), 0);
       return total > 0 && total <= RSA_MAX_BILL_PAISE;
     },
-    { message: 'bill total must be above zero and within the limit', path: ['lines'] },
+    { error: 'bill total must be above zero and within the limit', path: ['lines'] },
   );
 export const RsaVersionBody = z.object({ expectedVersion: z.number().int().min(1) }).strict();
 

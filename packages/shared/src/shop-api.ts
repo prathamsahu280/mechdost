@@ -28,7 +28,7 @@ export const ShopHoursSchema = z
     days: z.array(z.number().int().min(0).max(6)).min(1).max(7),
   })
   .strict()
-  .refine((h) => isShopHours(h), { message: 'one window, close after open, distinct weekdays' });
+  .refine((h) => isShopHours(h), { error: 'one window, close after open, distinct weekdays' });
 
 /** Staff: edit a shop's profile. Only the fields sent change; `version` is the compare-and-set. */
 export const ShopProfilePatchSchema = z
@@ -65,7 +65,7 @@ export const ShopCoverageSchema = z
     remove: z.array(z.string().regex(PINCODE_RE)).max(200),
   })
   .strict()
-  .refine((b) => b.upsert.length + b.remove.length > 0, { message: 'nothing to change', path: ['upsert'] });
+  .refine((b) => b.upsert.length + b.remove.length > 0, { error: 'nothing to change', path: ['upsert'] });
 
 /** Staff: pause, suspend or reactivate with a reason code and the note the shop reads. */
 export const ShopStandingSchema = z
@@ -79,7 +79,7 @@ export const ShopStandingSchema = z
   })
   .strict()
   .refine((b) => b.status === 'paused' || !b.pausedUntil, {
-    message: 'only a pause can have an end date',
+    error: 'only a pause can have an end date',
     path: ['pausedUntil'],
   });
 

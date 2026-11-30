@@ -128,7 +128,7 @@ const adminList = createRoute({
     query: z
       .object({ city: CityCode.optional(), pincode: Pin.optional() })
       .refine((q) => (q.city === undefined) !== (q.pincode === undefined), {
-        message: 'Give either city or pincode',
+        error: 'Give either city or pincode',
       }),
   },
   responses: {
@@ -193,7 +193,7 @@ const edit = createRoute({
         .strict()
         .refine(
           (b) => b.centroid !== undefined || b.area !== undefined || b.freeDeliveryMinPaise !== undefined,
-          { message: 'Nothing to change' },
+          { error: 'Nothing to change' },
         )
         .openapi('AdminPincodeEdit'),
     ),

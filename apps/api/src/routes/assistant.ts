@@ -28,7 +28,7 @@ const AskBody = z
       .array(Turn)
       .min(1)
       .max(50)
-      .refine((m) => m.at(-1)?.role === 'user', { message: 'The last message must be from the user' }),
+      .refine((m) => m.at(-1)?.role === 'user', { error: 'The last message must be from the user' }),
   })
   .strict()
   .openapi('AssistantAsk');

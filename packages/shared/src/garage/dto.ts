@@ -291,7 +291,7 @@ export const PartCheckInput = z
   })
   .strict()
   .refine((v) => v.measurementValue !== null || v.bucket !== null, {
-    message: 'Give a measurement or a condition',
+    error: 'Give a measurement or a condition',
     path: ['bucket'],
   });
 export type PartCheckInput = z.infer<typeof PartCheckInput>;
@@ -399,7 +399,7 @@ export const InspectionInput = z
           })
           .strict()
           .refine((v) => v.measurementValue !== null || v.bucket !== null, {
-            message: 'Give a measurement or a condition',
+            error: 'Give a measurement or a condition',
             path: ['bucket'],
           }),
       )
@@ -407,7 +407,7 @@ export const InspectionInput = z
       .max(40),
   })
   .strict()
-  .refine((v) => v.odometerKm !== null || v.checks.length > 0, { message: 'Nothing to record' });
+  .refine((v) => v.odometerKm !== null || v.checks.length > 0, { error: 'Nothing to record' });
 export type InspectionInput = z.infer<typeof InspectionInput>;
 
 export const GarageOdometerSource = z.enum(ODOMETER_SOURCES);

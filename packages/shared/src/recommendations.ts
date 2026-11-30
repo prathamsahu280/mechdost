@@ -45,7 +45,7 @@ export const RecoRuleInputSchema = z
   .strict()
   .refine((v) => (v.triggerCategoryId === undefined) !== (v.triggerProductId === undefined), {
     path: ['triggerCategoryId'],
-    message: 'Choose one category or one product that triggers the rule',
+    error: 'Choose one category or one product that triggers the rule',
   })
   .refine(
     (v) =>
@@ -54,13 +54,13 @@ export const RecoRuleInputSchema = z
         : v.suggestKind === 'product'
           ? v.suggestProductId !== undefined && v.suggestCategoryId === undefined
           : v.suggestCategoryId === undefined && v.suggestProductId === undefined,
-    { path: ['suggestKind'], message: 'The suggestion does not match its kind' },
+    { path: ['suggestKind'], error: 'The suggestion does not match its kind' },
   )
   .refine(
     (v) =>
       (v.triggerCategoryId === undefined || v.triggerCategoryId !== v.suggestCategoryId) &&
       (v.triggerProductId === undefined || v.triggerProductId !== v.suggestProductId),
-    { path: ['suggestCategoryId'], message: 'A rule cannot suggest what triggers it' },
+    { path: ['suggestCategoryId'], error: 'A rule cannot suggest what triggers it' },
   );
 export type RecoRuleInput = z.infer<typeof RecoRuleInputSchema>;
 

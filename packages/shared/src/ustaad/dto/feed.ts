@@ -127,7 +127,7 @@ export const CreateStoryDto = z
     idemKey,
   })
   .strict()
-  .refine((s) => s.posterMediaId !== s.mediaId, { message: 'Duplicate media', path: ['posterMediaId'] });
+  .refine((s) => s.posterMediaId !== s.mediaId, { error: 'Duplicate media', path: ['posterMediaId'] });
 export type CreateStory = z.infer<typeof CreateStoryDto>;
 
 /** `GET /ustaad/feed/limits`: what the composer may offer now (SIM-P6, SIM-P29). A hint; the create calls still check. */
@@ -154,11 +154,11 @@ export const CommentDto = z
   })
   .strict()
   .refine((c) => c.body !== undefined || c.mediaId !== undefined, {
-    message: 'Speak, type or add a photo',
+    error: 'Speak, type or add a photo',
     path: ['body'],
   })
   .refine((c) => c.correction !== 'none' || c.bodyOriginal === undefined, {
-    message: 'No correction was used',
+    error: 'No correction was used',
     path: ['bodyOriginal'],
   });
 export type CommentInput = z.infer<typeof CommentDto>;

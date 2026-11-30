@@ -62,7 +62,7 @@ export const ProfilePatchDto = z
     language: z.enum(['en', 'hi']).optional(),
   })
   .strict()
-  .refine((b) => b.name !== undefined || b.language !== undefined, { message: 'Nothing to update' });
+  .refine((b) => b.name !== undefined || b.language !== undefined, { error: 'Nothing to update' });
 
 // ── Addresses ─────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -88,7 +88,7 @@ export const AddressCreateDto = z
     isDefaultBilling: z.boolean().optional(),
   })
   .strict()
-  .refine(pointTogether, { message: 'Give both lat and lng, or neither' });
+  .refine(pointTogether, { error: 'Give both lat and lng, or neither' });
 export type AddressCreate = z.infer<typeof AddressCreateDto>;
 
 /** Edit: the version you last read plus any of the fields. */
@@ -106,8 +106,8 @@ export const AddressPatchDto = z
     lng: Lng.optional(),
   })
   .strict()
-  .refine(pointTogether, { message: 'Give both lat and lng, or neither' })
-  .refine((b) => Object.keys(b).some((k) => k !== 'version'), { message: 'Nothing to update' });
+  .refine(pointTogether, { error: 'Give both lat and lng, or neither' })
+  .refine((b) => Object.keys(b).some((k) => k !== 'version'), { error: 'Nothing to update' });
 export type AddressPatch = z.infer<typeof AddressPatchDto>;
 
 /** Make this address the default for shipping (the default) or billing; the old default is cleared with it. */
@@ -183,7 +183,7 @@ export const VehiclePatchDto = z
     bodyStyle: z.enum(BODY_STYLES).nullable().optional(),
   })
   .strict()
-  .refine((b) => Object.keys(b).some((k) => k !== 'version'), { message: 'Nothing to update' });
+  .refine((b) => Object.keys(b).some((k) => k !== 'version'), { error: 'Nothing to update' });
 export type VehiclePatch = z.infer<typeof VehiclePatchDto>;
 
 export const VehicleDto = z.object({

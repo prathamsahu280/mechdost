@@ -7,7 +7,7 @@ import { isGstin, normaliseGstin } from './gst';
 
 export const BusinessPurchaseSchema = z
   .object({
-    gstin: z.string().max(30).transform(normaliseGstin).refine(isGstin, { message: 'Check the GSTIN' }),
+    gstin: z.string().max(30).transform(normaliseGstin).refine(isGstin, { error: 'Check the GSTIN' }),
     businessName: z.string().trim().min(2).max(120),
   })
   .strict();
