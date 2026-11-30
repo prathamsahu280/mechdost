@@ -76,7 +76,18 @@ describe('Sentry options', () => {
   const opts = sentryOptions({ dsn: DSN, environment: 'production', release: 'abc' }, 'api', []);
 
   it('sends no default PII, no tracing, no breadcrumbs, and names the service, not the host', () => {
-    expect(opts.sendDefaultPii).toBe(false);
+    // Sentry v11: sendDefaultPii is gone and an unset dataCollection collects everything, so every category is off.
+    expect('sendDefaultPii' in opts).toBe(false);
+    expect(opts.dataCollection).toMatchObject({
+      userInfo: false,
+      cookies: false,
+      httpHeaders: false,
+      httpBodies: [],
+      urlQueryParams: false,
+      databaseQueryData: false,
+      stackFrameVariables: false,
+    });
+    expect(opts.attachStacktrace).toBe(false);
     expect('tracesSampleRate' in opts).toBe(false);
     expect(opts.defaultIntegrations).toBe(false);
     expect(opts.skipOpenTelemetrySetup).toBe(true);

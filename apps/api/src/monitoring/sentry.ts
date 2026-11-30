@@ -6,7 +6,7 @@
  * before it leaves. Two sources: exceptions the API could not map to a response (`errors.ts`) and `log('error', …)`
  * lines (worker loops, jobs), the latter throttled per message so a failing loop cannot use up the quota.
  */
-import { scrubErrorEvent, type ScrubbableEvent } from '@mechdost/shared/error-scrub';
+import { scrubErrorEvent, sentryDataCollectionOff, type ScrubbableEvent } from '@mechdost/shared/error-scrub';
 import { log, safeError, setErrorHook, type ErrorHook } from '../logger';
 
 export interface SentrySettings {
@@ -25,7 +25,10 @@ export function sentryOptions<I>(settings: SentrySettings, service: Service, int
     ...(settings.release ? { release: settings.release } : {}),
     serverName: service,
     initialScope: { tags: { service } },
-    sendDefaultPii: false as const,
+    // v11 collects everything unless told not to (sendDefaultPii is gone): an explicit "nothing" set.
+    dataCollection: sentryDataCollectionOff(),
+    // v11 attaches stack traces to captureMessage by default; keep v10 grouping for the error-log hook.
+    attachStacktrace: false,
     defaultIntegrations: false as const,
     integrations,
     skipOpenTelemetrySetup: true,

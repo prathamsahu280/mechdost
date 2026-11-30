@@ -3630,3 +3630,7 @@ Founder decisions (2026-11-30):
   admin settings (`ustaad.tags.trending_*`). Blocks are not applied because the list carries no post or author (the
   same list for the whole city, cached 5 minutes per city on each API instance). The approved prototype has no
   trending block, so the look follows the rail cards and the approved hashtag style.
+
+## 2026-11-30 — Sentry v11 (founder: "yes do the sentry updates too")
+
+`@sentry/node` + `@sentry/browser` 10.78.0 → 11.18.0 and `@sentry/cli` 2.58.6 → 3.8.2 in one change (Dependabot #10, #11, #12). v11 replaces `sendDefaultPii` with `dataCollection`, whose defaults collect user info, cookies, headers and bodies; we pass an explicit all-off set (`sentryDataCollectionOff()`) in every `init`, keep `scrubErrorEvent`, and keep v10 message grouping on the API (`attachStacktrace: false`). No product behaviour changes. Details: `docs/research/security-vulnerabilities.md`, `docs/runbooks/monitoring.md`.

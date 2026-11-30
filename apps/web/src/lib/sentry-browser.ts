@@ -7,7 +7,7 @@ import {
   init,
   linkedErrorsIntegration,
 } from '@sentry/browser';
-import { scrubErrorEvent } from '@mechdost/shared/error-scrub';
+import { scrubErrorEvent, sentryDataCollectionOff } from '@mechdost/shared/error-scrub';
 
 /**
  * The Sentry browser SDK, loaded by `error-reporting.ts` only after the first error (its own chunk, not counted in
@@ -22,7 +22,8 @@ export function startSentry(dsn: string): (error: unknown) => void {
     // A Docker build passes an unset build argument as "", which also means the default.
     environment: environment !== undefined && environment !== '' ? environment : 'production',
     ...(release ? { release } : {}),
-    // No PII: sendDefaultPii (deprecated in @sentry/core 10.78) defaults to off; never turn on dataCollection here.
+    // v11 collects everything unless told not to (sendDefaultPii is gone): an explicit "nothing" set.
+    dataCollection: sentryDataCollectionOff(),
     defaultIntegrations: false,
     integrations: [
       eventFiltersIntegration(),

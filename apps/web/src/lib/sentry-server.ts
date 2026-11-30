@@ -1,5 +1,5 @@
 import * as Sentry from '@sentry/node';
-import { scrubErrorEvent, scrubUrl } from '@mechdost/shared/error-scrub';
+import { scrubErrorEvent, scrubUrl, sentryDataCollectionOff } from '@mechdost/shared/error-scrub';
 
 /**
  * Sentry for the website's server (server rendering, server functions, route handlers; decision 2026-11-14).
@@ -20,7 +20,8 @@ export function startServerReporting(dsn: string): void {
     environment: environment !== undefined && environment !== '' ? environment : 'production',
     ...(release ? { release } : {}),
     serverName: 'web',
-    // No PII: sendDefaultPii (deprecated in @sentry/core 10.78) defaults to off; never turn on dataCollection here.
+    // v11 collects everything unless told not to (sendDefaultPii is gone): an explicit "nothing" set.
+    dataCollection: sentryDataCollectionOff(),
     defaultIntegrations: false,
     skipOpenTelemetrySetup: true,
     registerEsmLoaderHooks: false,

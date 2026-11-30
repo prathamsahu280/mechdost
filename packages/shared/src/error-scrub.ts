@@ -145,3 +145,26 @@ export function scrubErrorEvent<E extends ScrubbableEvent>(original: E): E {
   if (event.extra) event.extra = scrubValue(event.extra, 0) as Record<string, unknown>;
   return original;
 }
+
+/**
+ * What the Sentry SDK may collect on its own (`dataCollection`, Sentry v11). v11 removed `sendDefaultPii` and an
+ * unset `dataCollection` now collects everything (user info, cookies, headers, request bodies, query strings…), so
+ * every `init` passes this explicit "nothing" set (Sentry major update 2026-11-30). `scrubErrorEvent` still runs in
+ * `beforeSend` as the second line. Structural (no Sentry types here); a fresh object per call so no SDK can mutate
+ * a shared one.
+ */
+export function sentryDataCollectionOff() {
+  return {
+    userInfo: false,
+    cookies: false,
+    httpHeaders: false,
+    httpBodies: [] as never[],
+    urlQueryParams: false,
+    graphQL: { document: false, variables: false },
+    genAI: { inputs: false, outputs: false },
+    mcp: { inputs: false, outputs: false },
+    databaseQueryData: false,
+    queues: false,
+    stackFrameVariables: false,
+  };
+}

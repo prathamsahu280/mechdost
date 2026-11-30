@@ -13,7 +13,7 @@ Decision 2026-11-14 (`docs/decisions.md` "Monitoring"). Both run in the **EU** a
 | Product analytics     | `apps/api/src/analytics/posthog.ts`, started in the worker                               | Consented web events + server events from the event store, every 10 s                                              |
 | Admin → Errors        | `GET /v1/admin/errors` → `apps/api/src/monitoring/sentry-issues.ts`                      | Reads the latest unresolved issues of both Sentry projects (counts and links) for super admin / operations manager |
 
-Nothing personal leaves: Sentry events pass `scrubErrorEvent` (`packages/shared/src/error-scrub.ts`: no user, host, body, headers, cookies, query strings; no emails, phone numbers, tokens or SQL parameters in messages). PostHog gets only events with consent under notice `2026-11-14`+, personless, GeoIP off, props scrubbed again; server events carry no user.
+Nothing personal leaves: Sentry v11 (2026-11-30) is told to collect nothing on its own (`dataCollection: sentryDataCollectionOff()` in every `init`; v11 collects everything when that is unset), and events pass `scrubErrorEvent` (`packages/shared/src/error-scrub.ts`: no user, host, body, headers, cookies, query strings; no emails, phone numbers, tokens or SQL parameters in messages). PostHog gets only events with consent under notice `2026-11-14`+, personless, GeoIP off, props scrubbed again; server events carry no user.
 
 ## Reading 429s (API rate limits)
 
