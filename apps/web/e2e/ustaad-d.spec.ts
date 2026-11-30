@@ -102,7 +102,7 @@ test.describe('Ustaad feed and social (workstream D web)', () => {
     await axe(page, 'dialog[open]');
     await sheet.getByRole('button', { name: /Reply to Imran Khan/ }).click();
     await expect(sheet.getByText('Replying to Imran Khan')).toBeVisible();
-    await sheet.getByRole('textbox', { name: 'Write a comment' }).fill('Mere paas bhi yahi hua tha');
+    await sheet.getByRole('textbox', { name: 'Write a reply' }).fill('Mere paas bhi yahi hua tha');
     await sheet.getByRole('button', { name: 'Send' }).click();
     await expect(sheet.getByText('Mere paas bhi yahi hua tha')).toBeVisible();
     await expect(card.getByRole('button', { name: /Comment/ })).toContainText('4');
