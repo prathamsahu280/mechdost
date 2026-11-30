@@ -8,6 +8,7 @@ import type { AuditCase } from '../cases.ts';
 import type { ApiHooks } from '../harness.ts';
 import { auditMocksFor } from './baseline-fixtures.ts';
 import { clickIfPresent } from './hook-click.ts';
+import { HOME_JOB_CODE } from './home-fixtures.ts';
 import { installApi } from './mock-api.ts';
 import { mockFirebase, persistedUser } from './session.ts';
 import { prepareAttest, prepareJoin, preparePostSheet, prepareWelcome } from './ustaad-identity-hooks.ts';
@@ -387,7 +388,17 @@ async function prepareApi(page: Page, c: AuditCase): Promise<string[]> {
   // Workshop job card of a home visit: open the offer-to-move form, or try a wrong code.
   if (c.code === 'API-WS-HOMEJOB') {
     if (c.state.job === 'offer-move') {
-      await main.locator('[data-track="workshop_home_move_open"]').first().click();
+      // A job the mechanic has reached is not on the portal home's "Today" list since the portal redesign
+      // (2026-11-27): it lives in Jobs, opened in place with `?job=`. Pressing a button that is not there waited out
+      // the 90 s budget (audit 2026-11-30).
+      let move = main.locator('[data-track="workshop_home_move_open"]').first();
+      if ((await move.count()) === 0) {
+        const prefix = new URL(page.url()).pathname.startsWith('/hi') ? '/hi' : '';
+        await page.goto(`${prefix}/partner/workshop/jobs?job=${HOME_JOB_CODE}`);
+        await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => undefined);
+        move = main.locator('[data-track="workshop_home_move_open"]').first();
+      }
+      await clickIfPresent(move, notes, 'no offer-to-move button');
       await settleApi(page);
     } else if (c.state.job === 'arrival-wrong' || c.state.job === 'arrival-locked') {
       const code = main.locator('input[name="arrivalCode"]').first();

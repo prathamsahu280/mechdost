@@ -21,6 +21,8 @@ const iso = (offsetMin: number) => new Date(NOW + offsetMin * 60_000).toISOStrin
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const WORKSHOP_ID = uuid(21);
 const CODE = 'SR-RPR-2026-HND401';
+/** The home-visit job of these fixtures (the HOMEJOB hook opens it in Jobs). */
+export const HOME_JOB_CODE = CODE;
 
 type Dto<S extends { parse(value: unknown): unknown }> = ReturnType<S['parse']>;
 type Detail = Dto<typeof ServiceRequestDetailDto>;
