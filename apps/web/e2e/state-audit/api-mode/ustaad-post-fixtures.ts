@@ -36,10 +36,13 @@ function postView(c: AuditCase, id: string): PostView {
     : author(c, 1, 'Suresh Verma', 'सुरेश वर्मा');
   // `sheet=photo`: a two-photo post, opened in the full-screen viewer (founder 2026-11-30).
   const photos = c.state.sheet === 'photo';
+  // `sheet=pdf`: a PDF post, opened in the in-app viewer (decision 2026-11-30).
+  const pdf = c.state.sheet === 'pdf';
   return post(c, a, {
     id,
-    kind: photos ? 'photo' : 'text',
+    kind: photos ? 'photo' : pdf ? 'document' : 'text',
     ...(photos ? { media: [medium('image', 31), medium('image', 32, { position: 1 })] } : {}),
+    ...(pdf ? { media: [medium('document', 33, { bytes: 37_000 })] } : {}),
     body: name(c, 'Cleaned the carburettor and the idle is smooth again'),
     mine,
     status: c.state.post === 'held' ? 'held' : 'visible',

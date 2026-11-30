@@ -197,3 +197,15 @@ Static review of every item against the code (Opus agent, each claim traced end 
 - **Sandbox (spec 18, runbook deploy.md 7.0):** `execFile` without a shell; 10 s timeout and SIGKILL; `prlimit --as=400000000 --cpu=10 --fsize=20000000` (address space under the container limit so poppler fails its own allocation before the kernel kills the API); PATH-only environment (no keys); a private `mkdtemp` directory on the container's `/tmp` tmpfs removed in `finally`; output capped at 4 MB and each page image at 3.5 MB; only pages 1 to 3 are processed (`-f 1 -l 3`) and `-scale-to 1568` fixes the output size whatever the page size (never `-r`, which is a decompression-bomb path); one PDF at a time per process; the container is non-root, read-only, `no-new-privileges`. The model only ever receives text or PNG pages that WE rendered; the original bytes never leave the server. Pre-checks before poppler runs: magic bytes, the 400 KB cap, structural refusals (object streams, updates, encryption, JavaScript, embedded files), the daily and per-minute limits.
 - **Residual risk:** a poppler bug could run code inside the unprivileged, read-only API container with no secrets in poppler's environment but with the API process's other files readable (Firebase admin key is mounted read-only into the same container). Mitigation to consider before the feature is switched on: run the reader in its own tiny container or user namespace with no mounts and no network (queued Q-GARAGE-AI-6).
 - **Re-check:** https://security-tracker.debian.org/tracker/source-package/poppler at every rebuild; bump the ARG and log it here.
+
+## Dependency check: `pdfjs-dist` 6.5.438 (2026-11-30, in-app PDF viewer)
+
+- **Why:** the founder asked for PDF posts to open inside the Mechanic Network (decision 2026-11-30 "In-app PDF viewer").
+- **Release age:** published 2026-11-01, well past `minimumReleaseAge` (3 days); exact pin in `apps/web/package.json`.
+  No install scripts. Optional dependency `@napi-rs/canvas` (prebuilt Node binaries for server rendering) is installed
+  by pnpm but never loaded by the browser bundle.
+- **Known advisories:** CVE-2024-4367 (arbitrary JavaScript through a crafted font when `isEvalSupported` was on) fixed
+  in 4.2.67; pdf.js 6 removed the eval font path entirely. No open advisory for 6.x at the time of this check.
+- **Controls:** worker and assets from our own origin (CSP `worker-src 'self'`), no scripting sandbox shipped, XFA off,
+  no remote fetches by the document, image/canvas caps, bytes only through the member read check; the docs host stays a
+  download (SR-16 amended, not removed). Re-check advisories on every bump.

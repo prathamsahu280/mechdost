@@ -18,6 +18,8 @@ import { MediaTextNote } from '../media/media-text-note';
 import { playback } from '@/lib/ustaad/voice-ui';
 
 const PhotoViewer = dynamic(() => import('./photo-viewer').then((m) => m.PhotoViewer));
+// pdf.js loads only when a PDF is opened (dynamic import inside the viewer, too).
+const PdfViewer = dynamic(() => import('./pdf-viewer').then((m) => m.PdfViewer));
 
 /**
  * What a post shows under its words (spec 23 § 4 flow 4, § 17 low data): a photo gallery that swipes like the apps
@@ -310,22 +312,36 @@ function VideoPlayer({
 
 function DocChip({ doc }: { doc: PostMediaView }) {
   const t = useTranslations('ustaad.feed');
-  const locale = useLocale();
-  async function open() {
-    const r = await (await socialClient(locale)).mediaUrl(doc.mediaId, 'document');
-    if (r.ok) window.open(r.data.url, '_blank', 'noopener,noreferrer');
-  }
+  const [viewing, setViewing] = useState(false);
+  const opener = useRef<HTMLButtonElement | null>(null);
+  // Opens the in-app viewer (founder 2026-11-30); the download stays one tap away inside it.
   return (
-    <button
-      type="button"
-      onClick={() => void open()}
-      className="press mx-4 flex min-h-14 items-center gap-3 rounded-2xl border border-line-card bg-surface-alt px-4 text-left text-[15px] font-bold text-ink focus-visible:outline-3 focus-visible:outline-focus"
-    >
-      <span className="flex size-10 items-center justify-center rounded-xl bg-accent-soft text-accent-soft-text">
-        <UstaadIcon name="doc" />
-      </span>
-      <span>{t('docOpen', { size: sizeLabel(doc.bytes) })}</span>
-    </button>
+    <>
+      <button
+        ref={opener}
+        type="button"
+        data-pdf-open
+        onClick={() => {
+          setViewing(true);
+        }}
+        className="press mx-4 flex min-h-14 items-center gap-3 rounded-2xl border border-line-card bg-surface-alt px-4 text-left text-[15px] font-bold text-ink focus-visible:outline-3 focus-visible:outline-focus"
+      >
+        <span className="flex size-10 items-center justify-center rounded-xl bg-accent-soft text-accent-soft-text">
+          <UstaadIcon name="doc" />
+        </span>
+        <span>{t('docView', { size: sizeLabel(doc.bytes) })}</span>
+      </button>
+      {viewing ? (
+        <PdfViewer
+          mediaId={doc.mediaId}
+          sizeLabel={sizeLabel(doc.bytes)}
+          onClose={() => {
+            setViewing(false);
+            opener.current?.focus();
+          }}
+        />
+      ) : null}
+    </>
   );
 }
 

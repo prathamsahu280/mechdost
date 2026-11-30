@@ -124,6 +124,8 @@ export interface SocialClient {
   promoHide(id: string, reason: PromoHideReason): Promise<ApiResult<{ hidden: true }>>;
   /** A short-lived signed URL (≤ 10 min) for a post, comment, story or message file the member may see. */
   mediaUrl(mediaId: string, kind: MediaKind): Promise<ApiResult<{ url: string }>>;
+  /** The bytes of a PDF the member may see, for the in-app viewer (decision 2026-11-30); never a public link. */
+  pdfBytes(mediaId: string): Promise<ApiResult<Uint8Array>>;
 }
 
 const cache = new Map<string, Promise<SocialClient>>();

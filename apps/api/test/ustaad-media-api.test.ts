@@ -250,6 +250,38 @@ describe('Ustaad media API', () => {
     expect(photoWithText.status).toBe(400);
   });
 
+  it('in-app PDF viewer: the owner gets the bytes as an opaque attachment; images and other members 404', async () => {
+    const doc = new TextEncoder().encode(
+      ['%PDF-1.4', '1 0 obj << /Type /Catalog >> endobj', 'trailer << /Root 1 0 R >>', '%%EOF', ''].join(
+        '\n',
+      ),
+    );
+    const d = await call(owner, 'POST', '/ustaad/media', {
+      kind: 'document',
+      mime: 'application/pdf',
+      bytes: doc.byteLength,
+      sha256: sha(doc),
+    });
+    expect(d.status).toBe(201);
+    host.upload((d.body.put as { url: string }).url, doc, 'application/pdf');
+    const id = d.body.mediaId as string;
+    expect((await call(owner, 'POST', `/ustaad/media/${id}/complete`, {})).status).toBe(200);
+    const res = await ctx.app.request(`/v1/ustaad/media/${id}/pdf`, { headers: owner.headers });
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toBe('application/octet-stream');
+    expect(res.headers.get('content-disposition')).toMatch(/^attachment/);
+    expect(res.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(res.headers.get('content-security-policy')).toMatch(/default-src 'none'/);
+    expect(res.headers.get('cache-control')).toBe('private, no-store');
+    expect(new Uint8Array(await res.arrayBuffer())).toEqual(doc);
+    // Another member: the same read check as a signed URL (unlinked media is the owner's only).
+    expect((await call(other, 'GET', `/ustaad/media/${id}/pdf`)).status).toBe(404);
+    // A photo is never served here.
+    const img = await declareAndUpload(owner, photo);
+    expect((await call(owner, 'POST', `/ustaad/media/${img}/complete`, {})).status).toBe(200);
+    expect((await call(owner, 'GET', `/ustaad/media/${img}/pdf`)).status).toBe(404);
+  });
+
   it('non-members never reach the media routes (preview: unknown-path 404)', async () => {
     const r = await call(outsider, 'POST', '/ustaad/media', { kind: 'image' });
     expect(r.status).toBe(404);

@@ -106,6 +106,23 @@ const url = createRoute({
   },
 });
 
+/** Largest PDF the in-app viewer streams (the upload cap `media.doc_max_mb` is 5 MB; a margin, never the whole file). */
+export const PDF_VIEW_MAX_BYTES = 16 * 1024 * 1024;
+
+const pdf = createRoute({
+  method: 'get',
+  path: '/ustaad/media/{id}/pdf',
+  tags: ['ustaad'],
+  summary:
+    'The bytes of a PDF the member may see, for the in-app viewer (no store, never rendered by the browser here)',
+  security: [{ bearerAuth: [] }],
+  request: { params: Id },
+  responses: {
+    200: { description: 'PDF bytes', content: { 'application/octet-stream': { schema: z.string() } } },
+    ...errorResponses,
+  },
+});
+
 export function ustaadMediaRoutes(deps: AppDeps) {
   const app = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
   const member = (c: Context<AppEnv>) => {
@@ -120,11 +137,12 @@ export function ustaadMediaRoutes(deps: AppDeps) {
   const memberKey = (c: Context<AppEnv>) => c.get('auth').user.id;
   for (const path of ['/ustaad/media', '/ustaad/media/*']) app.use(path, requireUstaadMember(deps));
   app.on('POST', '/ustaad/media', rateLimit(deps.rateLimiter, USTAAD_RATE_RULES.mediaUploads, memberKey));
-  app.on(
-    'GET',
-    '/ustaad/media/:id/url',
-    rateLimit(deps.rateLimiter, USTAAD_RATE_RULES.mediaReadsPerIp, (c) => c.get('clientIp')),
-  );
+  for (const path of ['/ustaad/media/:id/url', '/ustaad/media/:id/pdf'])
+    app.on(
+      'GET',
+      path,
+      rateLimit(deps.rateLimiter, USTAAD_RATE_RULES.mediaReadsPerIp, (c) => c.get('clientIp')),
+    );
 
   return app
     .openapi(declare, async (c) => {
@@ -243,5 +261,28 @@ export function ustaadMediaRoutes(deps: AppDeps) {
       });
       c.header('Cache-Control', 'private, no-store');
       return c.json({ url: signed, expiresAt: w.expiresAt.toISOString() }, 200);
+    })
+    .openapi(pdf, async (c) => {
+      // In-app PDF viewer (founder 2026-11-30, decision "in-app PDF viewer"): the same read check as a signed URL;
+      // the bytes go to the web's pdf.js (in a worker, no scripting, no eval) through this API, and the docs host
+      // stays a download only. An attachment of an opaque type (and the API's own default-src 'none' policy), so
+      // opening this URL directly never renders the file on the API origin.
+      const host = hostOf();
+      const row = await readableUstaadMedia(deps.db, {
+        mediaId: c.req.valid('param').id,
+        viewerMemberId: member(c).id,
+      });
+      if (!row || row.kind !== 'document' || row.bucket !== 'docs')
+        throw new ApiError(404, 'NOT_FOUND', 'Not found');
+      const meta = await host.head('docs', row.objectKey);
+      if (!meta || meta.bytes < 1) throw new ApiError(404, 'NOT_FOUND', 'Not found');
+      if (meta.bytes > PDF_VIEW_MAX_BYTES)
+        throw new ApiError(422, 'MEDIA_TOO_LARGE', 'Too large to view here');
+      const bytes = await host.getRange('docs', row.objectKey, 0, meta.bytes - 1);
+      c.header('Cache-Control', 'private, no-store');
+      c.header('Content-Type', 'application/octet-stream');
+      c.header('Content-Disposition', 'attachment; filename="document.pdf"');
+      c.header('X-Content-Type-Options', 'nosniff');
+      return c.body(new Uint8Array(bytes), 200);
     });
 }

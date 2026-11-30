@@ -81,6 +81,45 @@ export async function call<T>(
     : { ok: false, status: res.status, code: 'BAD_RESPONSE' };
 }
 
+/**
+ * Signed-in download of raw bytes (the in-app PDF viewer, decision 2026-11-30): same token rules as `authed` (one fresh
+ * token after an auth refusal), `maxBytes` checked against the length before anything is kept.
+ */
+export async function authedBytes(
+  locale: string,
+  path: string,
+  maxBytes: number,
+): Promise<ApiResult<Uint8Array>> {
+  if (!API) return { ok: false, status: 0, code: 'UNAVAILABLE' };
+  const once = async (bearer: string): Promise<ApiResult<Uint8Array>> => {
+    let res: Response;
+    try {
+      res = await fetch(`${API}/v1${path}`, {
+        headers: { authorization: `Bearer ${bearer}` },
+        cache: 'no-store',
+        signal: AbortSignal.timeout(TIMEOUT_MS * 2),
+      });
+    } catch {
+      return { ok: false, status: 0, code: 'NETWORK' };
+    }
+    if (!res.ok) {
+      const body: unknown = await res.json().catch(() => null);
+      return { ok: false, status: res.status, code: errorCode(body) ?? `HTTP_${String(res.status)}` };
+    }
+    const declared = Number(res.headers.get('content-length') ?? '0');
+    if (declared > maxBytes) return { ok: false, status: 413, code: 'MEDIA_TOO_LARGE' };
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    if (bytes.byteLength > maxBytes) return { ok: false, status: 413, code: 'MEDIA_TOO_LARGE' };
+    return { ok: true, data: bytes };
+  };
+  const first = await token(locale);
+  if (!first) return { ok: false, ...missingToken() };
+  const res = await once(first);
+  if (res.ok || !needsFreshToken(res.status, res.code)) return res;
+  const fresh = await token(locale, true);
+  return fresh ? once(fresh) : res;
+}
+
 /** Signed-in call; refreshes the token once when the API says the verification facts changed. */
 export async function authed<T>(
   locale: string,

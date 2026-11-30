@@ -636,7 +636,8 @@ nothing in it is ever readable by a member, SR-12), **`ustaad-media`** (verified
 **`ustaad-docs`** (PDFs, served from a separate cookieless host, SR-16). Env: `MEDIA_HOST` (`supabase|r2`),
 `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_QUARANTINE`, `R2_BUCKET_MEDIA`,
 `R2_BUCKET_DOCS`, `R2_MEDIA_HOST`, `R2_DOCS_HOST` — all added to `.env.example`. CSP: `connect-src` gains the R2
-S3 endpoint (PUT), `img-src` / `media-src` the media host; the docs host is only ever a download link.
+S3 endpoint (PUT), `img-src` / `media-src` the media host; the docs host is only ever a download link (the in-app
+PDF viewer reads through the API, decision 2026-11-30).
 
 1. **Phone first (client).** Images: resize to ≤ 1080 px long side, WebP (quality ~0.75), EXIF dropped by re-drawing
    on a canvas; a blur brush and "blur faces and number plates" (on by default, on-device face detection where the
@@ -666,7 +667,9 @@ S3 endpoint (PUT), `img-src` / `media-src` the media host; the docs host is only
    classifier needs frames): after the byte checks they are copied to `ustaad-media` with a new random key; a poster
    frame captured on the phone is uploaded and verified as an image. **PDFs** are copied to `ustaad-docs` and always
    served as a download (`Content-Disposition: attachment`, `X-Content-Type-Options: nosniff`, `Content-Security-Policy:
-sandbox`) from the separate docs host, never rendered inline on the main site; sanitising and an antivirus scan
+sandbox`) from the separate docs host, never rendered by the browser on a site origin. The in-app viewer (decision
+   2026-11-30) instead gets the bytes from `GET /v1/ustaad/media/{id}/pdf` (same read check, opaque attachment, no store,
+   ≤ 16 MB) and draws them with pdf.js in a same-origin worker, scripting and XFA off; sanitising and an antivirus scan
    (SR-16, EICAR test) are part of the same next step and, until then, documents from accounts younger than 30 days
    are pre-moderated. A failed check deletes the object and marks the media `rejected` with a reason code.
 4. **Child-safety and nudity screening (SR-18, compliance § 13):** an `ImageSafetyClassifier` adapter (NSFW score on

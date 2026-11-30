@@ -6,9 +6,15 @@ import { USTAAD_CLIENT_EVENT_SCHEMAS } from '@mechdost/shared/ustaad/analytics';
 import { DOUBLE_TAP_MS } from '@/lib/ustaad/reactions';
 import {
   PHOTO_OPEN_DELAY_MS,
+  ZOOM_MAX,
+  clampPan,
+  clampZoom,
   isSwipeDownClose,
   nextPhotoIndex,
   photoOpenDelay,
+  pinchScale,
+  swipeStep,
+  zoomStep,
 } from '@/lib/ustaad/photo-viewer';
 
 const read = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8');
@@ -64,5 +70,50 @@ describe('full-screen post photos', () => {
     const schema = USTAAD_CLIENT_EVENT_SCHEMAS.ustaad_photo_opened;
     expect(schema.safeParse({ photos: 3 }).success).toBe(true);
     expect(schema.safeParse({ photos: 3, mediaId: 'x' }).success).toBe(false);
+  });
+});
+
+// Approved redesign 2026-11-30: "2 / 4" counter, pinch zoom 1–3×, swipe down follows the finger, desktop lightbox
+// with arrows, keys and zoom buttons, double tap likes inside the viewer too.
+describe('redesigned photo viewer', () => {
+  it('zoom stays between fit and 3× for pinch and buttons', () => {
+    expect(clampZoom(0.4)).toBe(1);
+    expect(clampZoom(9)).toBe(ZOOM_MAX);
+    expect(clampZoom(Number.NaN)).toBe(1);
+    expect(pinchScale(1, 100, 200)).toBe(2);
+    expect(pinchScale(2, 100, 400)).toBe(3);
+    expect(pinchScale(2, 0, 50)).toBe(2);
+    expect(zoomStep(1, 1)).toBe(1.5);
+    expect(zoomStep(3, 1)).toBe(3);
+    expect(zoomStep(1, -1)).toBe(1);
+    expect(zoomStep(1.7, -1)).toBe(1);
+  });
+
+  it('a zoomed photo moves only as far as it sticks out', () => {
+    expect(clampPan({ x: 500, y: -500 }, 2, { width: 200, height: 100 })).toEqual({ x: 100, y: -50 });
+    expect(clampPan({ x: 30, y: 10 }, 1, { width: 200, height: 100 })).toEqual({ x: 0, y: 0 });
+  });
+
+  it('sideways swipes move photos, short or downward ones do not', () => {
+    expect(swipeStep(-80, 10)).toBe(1);
+    expect(swipeStep(80, 10)).toBe(-1);
+    expect(swipeStep(40, 0)).toBe(0);
+    expect(swipeStep(70, 120)).toBe(0);
+  });
+
+  it('shows the "2 / 4" counter, zoom buttons and a hint in both languages', () => {
+    const viewer = read('../src/components/ustaad/feed/photo-viewer.tsx');
+    expect(viewer).toContain("t('photoCount', { n: index + 1, total })");
+    expect(viewer).toContain("t('zoomIn')");
+    expect(viewer).toContain("t('zoomOut')");
+    expect(viewer).toContain('u-bigheart');
+    expect(viewer).toContain('prefers-reduced-motion');
+    for (const b of [en, hi]) {
+      expect(b.ustaad.feed.photoCount).toContain('{n}');
+      expect(b.ustaad.feed.zoomIn.length).toBeGreaterThan(0);
+      expect(b.ustaad.feed.zoomOut.length).toBeGreaterThan(0);
+      expect(b.ustaad.feed.viewerHintTouch.length).toBeGreaterThan(0);
+      expect(b.ustaad.feed.viewerHintKeys.length).toBeGreaterThan(0);
+    }
   });
 });

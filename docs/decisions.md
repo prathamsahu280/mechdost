@@ -3494,3 +3494,25 @@ Builder's rulings (2026-11-30, within the approved design):
 - **Double-tap thresholds (2026-11-30):** `DOUBLE_TAP_MS` 250 → **300 ms**, plus **24 px** between the taps and each tap
   **under 10 px and 400 ms** (`isDoubleTapAt`, `useDoubleTap`). Works on the words and the photos; a mouse uses the
   browser's double click (desktop), with the Like button the primary way. The photo-open delay follows the window.
+
+## 2026-11-30 — In-app PDF viewer (founder: "u need to have inbuilt pdf viewer too") and the restyled photo viewer
+
+- **What:** a PDF post opens inside the Mechanic Network instead of leaving the app. Phone: full screen, pages scroll,
+  pinch or the buttons zoom (1–3×), swipe down at the top closes; computer: a centred lightbox with page and zoom
+  buttons and ← / → / + / − keys. Counter, page count, Download (the existing signed attachment) and Share (the file,
+  where the phone supports sharing files). Event `ustaad_pdf_opened {pages}`. The photo viewer is restyled to the
+  approved prototype: "2 / 4" counter, pinch zoom 1–3× with drag, swipe down that follows the finger, zoom buttons on
+  computers, a heart on double tap (the card likes the post).
+- **Amends SR-16 ("PDFs only ever a download from the docs host, never rendered inline").** The docs host stays exactly
+  as it was (a cookieless download, attachment, sandbox). The viewer gets the bytes from a new member route
+  `GET /v1/ustaad/media/{id}/pdf`: the same read check as a signed URL, rate-limited like it, `application/octet-stream`,
+  `attachment`, `nosniff`, `private, no-store`, the API's own `default-src 'none'` policy, refused above 16 MB. The page
+  draws them with pdf.js 6.5.438 (`pdfjs-dist`, exact pin) in a Web Worker served from our own `/vendor/pdfjs-<version>/`
+  (copied at build, like the map worker): no XFA, no annotation scripting (the QuickJS scripting files are never
+  copied), no remote fonts or CMaps, fonts and image decoders only from our origin, `stopAtErrors`, image and canvas
+  caps, only the visible page and its neighbours drawn. pdf.js 6 has no `eval` font path (the CVE-2024-4367 class), so
+  the old `isEvalSupported` switch no longer exists. A file that is not `%PDF-` or fails to parse shows "can't be shown
+  here" with the download. New accounts' PDFs stay pre-moderated until the sanitiser and antivirus exist (Q-U6).
+- **Why this is acceptable:** the risk SR-16 guarded against was the browser's own PDF plug-in rendering a hostile file
+  on a site origin with cookies; pdf.js runs the parse in a worker with no DOM, the result is pixels on a canvas, and
+  the API origin never renders the bytes. Firefox ships the same engine as its built-in viewer.

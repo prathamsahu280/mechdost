@@ -23,3 +23,31 @@ for (const file of readdirSync(outDir)) {
 }
 copyFileSync(source, join(outDir, target));
 console.log(`map worker → public/vendor/${target}`);
+
+/**
+ * pdf.js for the in-app PDF viewer (decision 2026-11-30 "In-app PDF viewer"): its worker, the 14 standard fonts and
+ * the image decoders (JPEG 2000, JBIG2, colour profiles) under /vendor/pdfjs-<version>/, same origin (CSP
+ * worker-src / connect-src 'self'). The QuickJS scripting files are never copied: PDF scripts never run here.
+ */
+const pdfPkgPath = require.resolve('pdfjs-dist/package.json');
+const pdfVersion = JSON.parse(readFileSync(pdfPkgPath, 'utf8')).version;
+const pdfRoot = dirname(pdfPkgPath);
+const pdfOut = join(outDir, `pdfjs-${pdfVersion}`);
+for (const file of readdirSync(outDir)) {
+  if (file.startsWith('pdfjs-') && file !== `pdfjs-${pdfVersion}`)
+    rmSync(join(outDir, file), { recursive: true });
+}
+mkdirSync(join(pdfOut, 'standard_fonts'), { recursive: true });
+mkdirSync(join(pdfOut, 'wasm'), { recursive: true });
+copyFileSync(join(pdfRoot, 'build', 'pdf.worker.min.mjs'), join(pdfOut, 'pdf.worker.min.mjs'));
+for (const file of readdirSync(join(pdfRoot, 'standard_fonts')))
+  copyFileSync(join(pdfRoot, 'standard_fonts', file), join(pdfOut, 'standard_fonts', file));
+for (const file of [
+  'openjpeg.wasm',
+  'jbig2.wasm',
+  'qcms_bg.wasm',
+  'openjpeg_nowasm_fallback.js',
+  'jbig2_nowasm_fallback.js',
+])
+  copyFileSync(join(pdfRoot, 'wasm', file), join(pdfOut, 'wasm', file));
+console.log(`pdf.js worker, fonts, decoders → public/vendor/pdfjs-${pdfVersion}/`);

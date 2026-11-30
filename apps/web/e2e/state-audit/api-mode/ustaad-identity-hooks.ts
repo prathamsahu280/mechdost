@@ -146,6 +146,15 @@ export async function preparePostSheet(page: Page, c: AuditCase, notes: string[]
     await settle(page);
     return;
   }
+  if (sheet === 'pdf') {
+    // Decision 2026-11-30: the PDF card opens the in-app viewer; wait for the pages to be drawn.
+    await clickIfPresent(page.locator('[data-pdf-open]').first(), notes, 'no PDF to open');
+    if (await appears(dialog, notes, 'the PDF viewer')) {
+      await appears(dialog.locator('[data-pdf-page] canvas').first(), notes, 'a drawn PDF page');
+    }
+    await settle(page);
+    return;
+  }
   if (sheet === 'comments') {
     await clickIfPresent(track('ustaad_post_comment'), notes, 'no Comment button');
     await appears(dialog, notes, 'the comments sheet');

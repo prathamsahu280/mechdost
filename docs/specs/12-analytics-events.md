@@ -290,7 +290,7 @@ applicants list of their job (rows on the first page). Moves on an application s
 ## Ustaad feed and social screens (2026-11-26, spec 23 § 21g)
 
 No new event names: the feed web screens send the catalogue's client events `ustaad_feed_viewed { tab }` (once per tab
-shown), `ustaad_post_liked {}` and `ustaad_post_saved {}` (only when turned on), `ustaad_item_save_toggled { kind,
+shown), `ustaad_pdf_opened { pages }` (in-app PDF viewer opened, page count only, decision 2026-11-30), `ustaad_post_liked {}` and `ustaad_post_saved {}` (only when turned on), `ustaad_item_save_toggled { kind,
 saved }` (the shared Save control for posts, questions, answers, jobs and lessons, 2026-11-28; no ids),
 `ustaad_saved_filter { by, kind? }` (the Saved page: `by` is `all`, `kind` or `collection`; `kind` only for `by: kind`; never a
 collection name or id) and `ustaad_collection_changed { action }` (`created`, `renamed`, `deleted`, `item_added`,

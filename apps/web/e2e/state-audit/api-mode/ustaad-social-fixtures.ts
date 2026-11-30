@@ -22,6 +22,7 @@ import { ProfileViewDto } from '@mechdost/shared/ustaad/dto/social';
 import { MyCardDto } from '@mechdost/shared/ustaad/dto/verification';
 import type { AuditCase } from '../cases.ts';
 import type { Mock, Reply } from './mock-api.ts';
+import { samplePdf } from '../../../src/lib/ustaad/sample-pdf.ts';
 import { AUDIT_API_ORIGIN } from './session.ts';
 import {
   failed,
@@ -52,6 +53,17 @@ export const mediaMocks = (): Mock[] => [
     method: 'GET',
     path: /^\/ustaad\/media\/pixel$/,
     reply: (): Reply => ({ raw: { contentType: 'image/png', base64: PIXEL } }),
+  },
+  // In-app PDF viewer (2026-11-30): the bytes of a labelled 3-page sample PDF.
+  {
+    method: 'GET',
+    path: /^\/ustaad\/media\/[^/]+\/pdf$/,
+    reply: (): Reply => ({
+      raw: {
+        contentType: 'application/octet-stream',
+        base64: Buffer.from(samplePdf('MechDost sample PDF', 3)).toString('base64'),
+      },
+    }),
   },
 ];
 

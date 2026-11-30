@@ -13,6 +13,7 @@ import type { ConnectionView, MemberCard, ProfileView } from '@mechdost/shared/u
 import type { ApiResult } from '@/lib/orders-api';
 import { firstMessageProblem } from '@/lib/ustaad/feed-view';
 import type { MediaKind, SocialClient } from '@/lib/ustaad/social-client';
+import { samplePdf } from '@/lib/ustaad/sample-pdf';
 import { silentWav } from './ustaad';
 
 /**
@@ -929,5 +930,7 @@ export function demoSocialClient(): SocialClient {
       if (k === 'image') return ok({ url: tile(TINTS.get(mediaId) ?? 0) });
       return fail(404, 'NOT_FOUND');
     },
+    // A labelled sample PDF for every document post of the demo (the in-app viewer, 2026-11-30).
+    pdfBytes: () => ok(samplePdf('MechDost sample PDF', 3)),
   };
 }

@@ -37,7 +37,8 @@ import {
   MemberPageDto,
   ProfileViewDto,
 } from '@mechdost/shared/ustaad/dto/social';
-import { authed, type ApiResult, type Schema } from '../orders-api';
+import { authed, authedBytes, type ApiResult, type Schema } from '../orders-api';
+import { PDF_VIEW_MAX_BYTES } from './pdf-viewer';
 import type { SocialClient } from './social-client';
 
 /**
@@ -142,6 +143,7 @@ export function apiSocialClient(locale: string): SocialClient {
     promoClick: (id) => send(`/ustaad/promotions/${enc(id)}/click`, PromotionClickResultDto),
     mediaUrl: async (id) =>
       map(await get(`/ustaad/media/${enc(id)}/url`, SignedUrlResponse), (d) => ({ url: d.url })),
+    pdfBytes: (id) => authedBytes(locale, `/ustaad/media/${enc(id)}/pdf`, PDF_VIEW_MAX_BYTES),
     promoHide: (id, reason) =>
       send(`/ustaad/promotions/${enc(id)}/hide`, PromotionHiddenResponse, { reason }),
   };
