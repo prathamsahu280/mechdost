@@ -3521,3 +3521,18 @@ Builder's rulings (2026-11-30, within the approved design):
   do), so the post replies sheet keeps time order and the **brass best-answer frame is built where best answers exist**
   (the Q&A thread). Everything else of the prototype sheet is built: grab handle, rail, rank tags, voice waveform,
   pinned "Reply as <name> · <level>" composer with photo and hold-to-talk mic, and a right-side panel from 1024 px.
+
+## 2026-11-30 — Mechanic Network redesign, Me and Profile (builder D, within the approved prototype)
+
+- Profile shows **Izzat** and the **held medals** of the member (new `ProfileView.izzat` and `ProfileView.medals`,
+  read-only; revoked awards never). The approved prototype shows both on the profile card; no phone, garage or
+  location is added (SR-34).
+- Profile actions are **one row: Follow · Message · more**; **Connect moves into "more"** (with Mute, Block, Report),
+  as in the prototype. This replaces the founder-video layout (Follow across the top, Connect · Message · more under it).
+- **Tabs Posts / About** on Profile; the prototype's third tab "Best answers" waits for an API that lists a member's
+  best answers (not invented).
+- The ID card is a fixed navy pass in both themes (like the metals; white text on navy, AA); everything off the card
+  uses theme tokens.
+- My choices consent labels shortened with a hint line (same meaning, same consent purposes): "Keep my voice notes" /
+  "Stored so others can play them on your answers."; "Better spelling fixes" / "Sends your typed text, phone numbers
+  hidden, to the correction service."

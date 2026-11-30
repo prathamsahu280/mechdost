@@ -543,6 +543,20 @@ async function prepareApi(page: Page, c: AuditCase): Promise<string[]> {
     await settleApi(page);
   }
 
+  // Profile (redesign 2026-11-30): the About tab, or the "more" sheet where Connect now sits.
+  if (c.code === 'API-USTAAD-PROFILE' && (c.state.tab === 'about' || c.state.tab === 'more')) {
+    const target =
+      c.state.tab === 'about'
+        ? page.locator('#profile-tab-about')
+        : page.locator('.u-actions button[aria-haspopup="dialog"]');
+    await target
+      .first()
+      .waitFor({ timeout: 5_000 })
+      .catch(() => notes.push(c.state.tab === 'about' ? 'no About tab' : 'no more button'));
+    await clickIfPresent(target, notes, c.state.tab === 'about' ? 'no About tab' : 'no more button');
+    await settleApi(page);
+  }
+
   if (c.code === 'API-USTAAD-CREATE') await prepareCreate(page, c, notes);
   if (c.code === 'API-USTAAD-JOIN') await prepareJoin(page, c, notes);
   if (c.code === 'API-USTAAD-WELCOME') await prepareWelcome(page, c, notes);

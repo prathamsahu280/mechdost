@@ -6,6 +6,8 @@ import { MemberGate } from '@/components/ustaad/common';
 import { RulesLink } from '@/components/ustaad/rules-link';
 import type { Locale } from '@/i18n/routing';
 import { guardUstaadPage } from '@/lib/ustaad/page-guard';
+// The ID card, meters and My choices controls of the redesign (2026-11-30).
+import '../ustaad-id.css';
 
 interface Props {
   params: Promise<{ locale: Locale }>;

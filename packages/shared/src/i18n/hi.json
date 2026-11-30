@@ -7551,7 +7551,9 @@
       "momentDone": "ठीक है",
       "momentShareBadge": "मुझे MechDost के मैकेनिक नेटवर्क पर {name} मेडल मिला।",
       "momentShareLevel": "अब मैं MechDost के मैकेनिक नेटवर्क पर {level} हूँ।",
-      "momentNext": "अगला"
+      "momentNext": "अगला",
+      "statsLabel": "गिनती",
+      "helpedNoun": "मिस्त्रियों की आपने इस हफ़्ते मदद की"
     },
     "qa": {
       "title": "उस्तादों से पूछें",
@@ -8793,7 +8795,11 @@
       "captionsLang": "कैप्शन की भाषा",
       "captionsLangHi": "हिंदी",
       "captionsLangEn": "अंग्रेज़ी",
-      "noCaptions": "कैप्शन नहीं हैं"
+      "noCaptions": "कैप्शन नहीं हैं",
+      "consentVoiceShort": "मेरे वॉइस नोट रखें",
+      "consentVoiceHint": "रखे जाते हैं ताकि दूसरे आपके जवाबों पर उन्हें सुन सकें।",
+      "consentCorrectionShort": "बेहतर स्पेलिंग सुधार",
+      "consentCorrectionHint": "आपका लिखा हुआ टेक्स्ट, फ़ोन नंबर छिपाकर, सुधार सेवा को भेजा जाता है।"
     },
     "labels": {
       "seg_ev": "EV",
@@ -8903,7 +8909,12 @@
       "dmNote": "मैसेज पहले रिक्वेस्ट जाता है। जब तक वे न मानें, लिंक या फ़ोन नंबर नहीं।",
       "profileGone": "यह प्रोफ़ाइल उपलब्ध नहीं है।",
       "err_USTAAD_DAILY_CAP": "आज के लिए बहुत हो गया। कल फिर कोशिश करें।",
-      "err_USTAAD_CONNECT_COOLDOWN": "आपने हाल ही में पूछा था। कुछ दिन बाद फिर कोशिश करें।"
+      "err_USTAAD_CONNECT_COOLDOWN": "आपने हाल ही में पूछा था। कुछ दिन बाद फिर कोशिश करें।",
+      "profileTabs": "प्रोफ़ाइल के हिस्से",
+      "tabAbout": "परिचय",
+      "aboutArea": "इलाक़ा",
+      "aboutAnswers": "नेटवर्क में",
+      "aboutAnswersLine": "{helpful} काम के जवाब · {best} सबसे अच्छे जवाब · {posts} पोस्ट"
     },
     "messages": {
       "title": "मैसेज",

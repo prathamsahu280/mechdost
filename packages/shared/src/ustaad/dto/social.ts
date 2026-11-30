@@ -111,6 +111,18 @@ export const ProfileViewDto = z.object({
   posts: z.number().int(),
   helpfulAnswers: z.number().int(),
   bestAnswers: z.number().int(),
+  /** Izzat as shown (shownIzzat): respect from helping, never money (redesign 2026-11-30, profile ID card). */
+  izzat: z.number().int().min(0),
+  /** Medals the member holds (revoked ones never), for the ID card's medal row; names in both languages. */
+  medals: z.array(
+    z.object({
+      code: z.string(),
+      icon: z.string(),
+      kind: z.string(),
+      nameEn: z.string(),
+      nameHi: z.string(),
+    }),
+  ),
   relationship: RelationshipDto.nullable(),
 });
 export type ProfileView = z.infer<typeof ProfileViewDto>;

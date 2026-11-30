@@ -391,6 +391,27 @@ function profile(c: AuditCase): Out<typeof ProfileViewDto> {
     posts: 14,
     helpfulAnswers: 41,
     bestAnswers: 9,
+    // Redesign 2026-11-30: Izzat and held medals on the ID card (a new member has none).
+    izzat: verified ? 1240 : 12,
+    medals: verified
+      ? [
+          {
+            code: 'founding_ustaad',
+            icon: 'star',
+            kind: 'fun',
+            nameEn: 'Founding Ustaad',
+            nameHi: 'संस्थापक उस्ताद',
+          },
+          { code: 'pehla_jawab', icon: 'reply', kind: 'fun', nameEn: 'Pehla jawab', nameHi: 'पहला जवाब' },
+          {
+            code: 'battery_expert',
+            icon: 'battery',
+            kind: 'speciality',
+            nameEn: 'Battery expert',
+            nameHi: 'बैटरी एक्सपर्ट',
+          },
+        ]
+      : [],
     relationship: relationship(c),
   };
 }

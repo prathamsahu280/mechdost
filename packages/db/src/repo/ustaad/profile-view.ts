@@ -6,11 +6,19 @@
  * like their content (`authorShown`). Mutes hide authors in feeds only, so a muted member's own profile still lists
  * their posts. Reads only; nothing is written.
  */
-import { and, desc, eq, lt, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, isNull, lt, or, sql } from 'drizzle-orm';
 import type { FeedPage } from '@mechdost/shared/ustaad/dto/feed';
 import type { ProfileView } from '@mechdost/shared/ustaad/dto/social';
 import type { UstaadSpecialityCode } from '@mechdost/shared/ustaad/codes';
-import { ustaadMemberCounters, ustaadMembers, ustaadMemberSpecialities, ustaadPosts } from '../../schema';
+import { shownIzzat } from '@mechdost/shared/ustaad/izzat';
+import {
+  ustaadBadgeAwards,
+  ustaadBadges,
+  ustaadMemberCounters,
+  ustaadMembers,
+  ustaadMemberSpecialities,
+  ustaadPosts,
+} from '../../schema';
 import { decodeCursor, encodeCursor } from '../cursor';
 import { NotFoundError } from '../errors';
 import type { Tx } from '../orders';
@@ -51,6 +59,25 @@ export async function ustaadProfileByHandle(
     .select({ code: ustaadMemberSpecialities.code })
     .from(ustaadMemberSpecialities)
     .where(eq(ustaadMemberSpecialities.memberId, m.id));
+  // Held, active, not revoked: the same medals the member sees on Me (served by the award index on member + badge).
+  const medals = await db
+    .select({
+      code: ustaadBadges.code,
+      icon: ustaadBadges.icon,
+      kind: ustaadBadges.kind,
+      nameEn: ustaadBadges.nameEn,
+      nameHi: ustaadBadges.nameHi,
+    })
+    .from(ustaadBadgeAwards)
+    .innerJoin(ustaadBadges, eq(ustaadBadges.code, ustaadBadgeAwards.badgeCode))
+    .where(
+      and(
+        eq(ustaadBadgeAwards.memberId, m.id),
+        isNull(ustaadBadgeAwards.revokedAt),
+        eq(ustaadBadges.active, true),
+      ),
+    )
+    .orderBy(asc(ustaadBadgeAwards.awardedAt), asc(ustaadBadges.code));
   const s = await readUstaadSettingValues(db, ['ustaad.feed.show_follower_counts']);
   const showCounts = s['ustaad.feed.show_follower_counts'] === true;
   return {
@@ -62,6 +89,8 @@ export async function ustaadProfileByHandle(
     posts: counters?.posts ?? 0,
     helpfulAnswers: counters?.helpfulAnswers ?? 0,
     bestAnswers: counters?.bestAnswers ?? 0,
+    izzat: shownIzzat(counters?.izzat ?? 0),
+    medals,
     relationship: mine ? null : await ustaadRelationship(db, actor, m.id),
   };
 }

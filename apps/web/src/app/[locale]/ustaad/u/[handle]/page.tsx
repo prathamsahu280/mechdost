@@ -4,6 +4,8 @@ import { ClientMessages } from '@/components/ui/client-messages';
 import { MemberGate } from '@/components/ustaad/common';
 import { ProfileScreen } from '@/components/ustaad/feed/profile-screen';
 import { guardUstaadPage } from '@/lib/ustaad/page-guard';
+// The ID card, meters and My choices controls of the redesign (2026-11-30).
+import '../../ustaad-id.css';
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
@@ -19,12 +21,13 @@ export default async function UstaadProfilePage({ params }: Props) {
   const { handle } = await params;
   if (!HANDLE.test(handle)) notFound();
   return (
-    <div className="mx-auto grid max-w-2xl gap-4">
+    <div className="mx-auto grid max-w-2xl gap-4 min-[1024px]:max-w-5xl">
       <ClientMessages
         namespaces={[
           'ustaad.shell',
           'ustaad.standing',
           'ustaad.social',
+          'ustaad.card',
           'ustaad.feed',
           'ustaad.videoLink',
           'ustaad.home',

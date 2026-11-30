@@ -79,14 +79,21 @@ export function EmblemShield({ level, size = 18 }: { level: EmblemKey; size?: nu
  * The emblem ladder on Me: Chhotu steel → Naya bronze → Pakka silver → Bada gold → Master enamel, the member's step lit
  * with "You", steps reached in metal, steps ahead as outlines. Each step is named in words (colour never the only cue).
  */
-export function EmblemLadder({ card }: { card: MyCard }) {
+export function EmblemLadder({ card, inline = false }: { card: MyCard; inline?: boolean }) {
   const t = useTranslations('ustaad.card');
   const now = emblemOf(card.current).index;
   return (
-    <section aria-labelledby="ustaad-emblems" className="grid gap-3">
-      <h2 id="ustaad-emblems" className={sectionH}>
-        {t('emblemsTitle')}
-      </h2>
+    <section
+      aria-labelledby={inline ? undefined : 'ustaad-emblems'}
+      aria-label={inline ? t('emblemsTitle') : undefined}
+      className="grid gap-3"
+    >
+      {/* Inline (inside the next-level panel on Me, redesign 2026-11-30) the panel heading names the section. */}
+      {inline ? null : (
+        <h2 id="ustaad-emblems" className={sectionH}>
+          {t('emblemsTitle')}
+        </h2>
+      )}
       <ol className="u-emblems">
         {EMBLEM_LADDER.map((e, i) => {
           const name = t(`emblem_${e.key}`);

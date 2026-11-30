@@ -7551,7 +7551,9 @@
       "momentDone": "Done",
       "momentShareBadge": "I earned the {name} medal on the Mechanic Network on MechDost.",
       "momentShareLevel": "I am now {level} on the Mechanic Network on MechDost.",
-      "momentNext": "Next"
+      "momentNext": "Next",
+      "statsLabel": "Counts",
+      "helpedNoun": "{n, plural, one {mechanic you helped this week} other {mechanics you helped this week}}"
     },
     "qa": {
       "title": "Ask the Ustaads",
@@ -8793,7 +8795,11 @@
       "captionsLang": "Caption language",
       "captionsLangHi": "Hindi",
       "captionsLangEn": "English",
-      "noCaptions": "No captions"
+      "noCaptions": "No captions",
+      "consentVoiceShort": "Keep my voice notes",
+      "consentVoiceHint": "Stored so others can play them on your answers.",
+      "consentCorrectionShort": "Better spelling fixes",
+      "consentCorrectionHint": "Sends your typed text, phone numbers hidden, to the correction service."
     },
     "labels": {
       "seg_ev": "EV",
@@ -8903,7 +8909,12 @@
       "dmNote": "Messages start as a request. No links or phone numbers until they accept.",
       "profileGone": "This member is not available.",
       "err_USTAAD_DAILY_CAP": "You have done a lot today. Try again tomorrow.",
-      "err_USTAAD_CONNECT_COOLDOWN": "You asked recently. Try again after a few days."
+      "err_USTAAD_CONNECT_COOLDOWN": "You asked recently. Try again after a few days.",
+      "profileTabs": "Profile sections",
+      "tabAbout": "About",
+      "aboutArea": "Area",
+      "aboutAnswers": "In the network",
+      "aboutAnswersLine": "{helpful} helpful answers · {best} best answers · {posts} posts"
     },
     "messages": {
       "title": "Messages",

@@ -1,0 +1,361 @@
+/*
+ * Mechanic Network redesign, Me and Profile (founder approved 2026-11-30, docs/design/ustaad-2026-11-30 § Me, § Profile):
+ * the navy ID card (a workshop pass: navy in light and dark, like the metals), the metal rank chip, stats inside the
+ * card, the medal row, the helped count, filling meters, the segmented control and switches of My choices. Text on
+ * the card is white on navy (AA in both themes); everything off the card uses the theme tokens. Motion is
+ * transform/opacity only and stops with reduced motion.
+ */
+
+/* ── ID card ──────────────────────────────────────────────────────────────────────────────────────────────── */
+.u-id {
+  position: relative;
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  overflow: hidden;
+  border-radius: 24px;
+  color: #edf2f9;
+  background: linear-gradient(
+    160deg,
+    color-mix(in oklab, var(--color-navy) 82%, #3a5a8c),
+    var(--color-navy) 70%
+  );
+  box-shadow:
+    0 1px 0 #ffffff1a inset,
+    0 18px 40px #08111f40;
+}
+/* The metal sheen and the brass glow of the pass (decorative). */
+.u-id::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 30%, #ffffff12 45%, transparent 60%);
+  pointer-events: none;
+}
+.u-id::after {
+  content: '';
+  position: absolute;
+  top: -40px;
+  right: -40px;
+  width: 180px;
+  height: 180px;
+  border-radius: 50%;
+  background: radial-gradient(#e0a52640, transparent 70%);
+  pointer-events: none;
+}
+.u-id > * {
+  position: relative;
+  z-index: 1;
+}
+.u-id-top {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+}
+.u-id-avatar {
+  display: grid;
+  place-items: center;
+  width: 66px;
+  height: 66px;
+  border-radius: 50%;
+  background: #ffffff1a;
+  color: #fff;
+  font: 800 24px var(--font-heading, inherit);
+  box-shadow:
+    0 0 0 3px #e0a526,
+    0 0 0 7px #e0a52626;
+}
+.u-id-name {
+  font: 800 21px/1.2 var(--font-heading, inherit);
+  color: #fff;
+  overflow-wrap: anywhere;
+}
+.u-id-sub {
+  font-size: 13px;
+  color: #c9d4e3;
+  overflow-wrap: anywhere;
+}
+.u-id-rankline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+/* The level as a metal plate: the emblem metal of the level (Chhotu steel … Master enamel). */
+.u-rank {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 10px 4px 6px;
+  border-radius: 8px;
+  font: 800 12px/1.1 var(--font-body, inherit);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #fff;
+}
+button.u-rank {
+  cursor: pointer;
+}
+button.u-rank:hover {
+  filter: brightness(1.08);
+}
+button.u-rank:focus-visible,
+.u-id :focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+.u-rank .u-shield {
+  width: 22px;
+  height: 25px;
+}
+.u-ver {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  font: 700 12px var(--font-body, inherit);
+  background: #3ddc9726;
+  color: #8ff0c4;
+}
+.u-ver-not {
+  background: #ffffff14;
+  color: #c9d4e3;
+}
+.u-id-stats {
+  display: grid;
+  grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr));
+  padding: 10px 4px;
+  border-radius: 14px;
+  text-align: center;
+  background: #ffffff0d;
+  box-shadow: 0 0 0 1px #ffffff14 inset;
+}
+.u-id-stats > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.u-id-stats dd {
+  order: -1;
+  font: 800 18px var(--font-heading, inherit);
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+.u-id-stats dt {
+  font-size: 11px;
+  line-height: 1.2;
+  color: #c9d4e3;
+  overflow-wrap: anywhere;
+}
+.u-id-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.u-id-chips > li {
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #edf2f9;
+  background: #ffffff14;
+  border: 1px solid #ffffff1f;
+}
+/* The held-medal row on a profile card: small medals, rib and disc. */
+.u-id-medals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.u-id-medals > li {
+  display: grid;
+  justify-items: center;
+}
+.u-id-medals .u-rib {
+  width: 18px;
+  height: 11px;
+  margin-bottom: -6px;
+}
+.u-id-medals .u-disc {
+  width: 40px;
+  height: 40px;
+}
+
+/* ── Profile actions and tabs ─────────────────────────────────────────────────────────────────────────────── */
+.u-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 48px;
+  gap: 8px;
+}
+.u-actions > * {
+  min-width: 0;
+}
+.u-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--color-line-card);
+}
+.u-tabs > button {
+  flex: 1;
+  min-height: 48px;
+  padding: 0 6px;
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--color-muted);
+  border-bottom: 2px solid transparent;
+}
+.u-tabs > button:hover {
+  color: var(--color-ink);
+}
+.u-tabs > button[aria-selected='true'] {
+  color: var(--color-ink);
+  border-color: var(--color-accent-button);
+}
+.u-tabs > button:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: -3px;
+}
+
+/* ── Helped this week ─────────────────────────────────────────────────────────────────────────────────────── */
+.u-helped {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: linear-gradient(160deg, var(--color-success-bg), var(--color-surface));
+  border: 1px solid var(--color-line-card);
+}
+.u-helped-n {
+  font: 800 32px var(--font-heading, inherit);
+  color: var(--color-success);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Meters that fill (next level) ────────────────────────────────────────────────────────────────────────── */
+.u-bar {
+  height: 10px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--color-pill);
+  box-shadow: 0 1px 2px #0000001a inset;
+}
+.u-bar > i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--color-accent-button), #e0a526);
+  transform-origin: left;
+  transform: scaleX(var(--p, 0));
+  animation: u-id-grow 1100ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes u-id-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* ── My choices: segmented control and switches (real radios and checkboxes underneath) ───────────────────── */
+.u-seg {
+  display: grid;
+  grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--color-pill);
+}
+.u-seg > label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 6px 4px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  color: var(--color-muted);
+  cursor: pointer;
+}
+.u-seg > label:hover {
+  color: var(--color-ink);
+}
+.u-seg input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+  cursor: pointer;
+}
+.u-seg > label:has(input:checked) {
+  background: var(--color-surface);
+  color: var(--color-ink);
+  box-shadow: 0 1px 3px #0000002b;
+}
+.u-seg > label:has(input:focus-visible) {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 1px;
+}
+.u-switch-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  min-height: 48px;
+  font-size: 15px;
+  color: var(--color-ink);
+  cursor: pointer;
+}
+.u-switch-row small {
+  display: block;
+  font-size: 12.5px;
+  color: var(--color-muted);
+}
+.u-switch {
+  appearance: none;
+  position: relative;
+  width: 48px;
+  height: 28px;
+  margin: 0;
+  border-radius: 999px;
+  background: var(--color-line-input, var(--color-line-card));
+  cursor: pointer;
+  transition: background 180ms;
+}
+.u-switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px #0003;
+  transition: transform 220ms cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.u-switch:checked {
+  background: var(--color-accent-button);
+}
+.u-switch:checked::after {
+  transform: translateX(20px);
+}
+.u-switch:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .u-bar > i,
+  .u-switch,
+  .u-switch::after {
+    animation: none;
+    transition: none;
+  }
+}

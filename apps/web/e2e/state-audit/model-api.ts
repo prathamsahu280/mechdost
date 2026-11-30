@@ -1462,7 +1462,7 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     code: 'API-USTAAD-ME',
     page: 'Ustaad my card (/ustaad/me)',
     component:
-      'ID card (level chip, verified tick, specialities), level emblems (steel → enamel, "You"), stats, level ladder with "You are here" and qualified followers, medal case (bronze/silver/gold, not-yet outlines with progress), the full-screen moment (level up + new medal), help replay',
+      'Navy ID card (metal rank plate opening the level sheet, verified, counts inside the card, specialities, WhatsApp card), helped-this-week count, next level with the emblem ladder (steel → enamel, "You") and filling meters, medal case (bronze/silver/gold, not-yet outlines with progress), the full-screen moment (level up + new medal), My choices (segmented control, switches), help replay; two columns from 1024 px',
     path: '/ustaad/me',
     scope: 'main',
     strategy: 'pairwise',
@@ -1656,7 +1656,7 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     code: 'API-USTAAD-PROFILE',
     page: 'Ustaad member profile (/ustaad/u/[handle])',
     component:
-      'Card (level, verified, area, specialities), stats (followers only when shown), Follow / Connect (requested, accept, connected) / Message, More sheet (mute, block confirm, report), posts list; own profile; gone',
+      'Navy ID card (metal rank plate, verified, Izzat and counts, held medals, specialities), one row Follow / Message / more, More sheet (Connect: requested, accept, connected; mute, block confirm, report), Posts and About tabs; own profile; gone (redesign 2026-11-30, phone and two columns from 1024 px)',
     path: '/ustaad/u/somebody',
     scope: 'main',
     strategy: 'pairwise',
@@ -1668,6 +1668,7 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
         values: ['other', 'mine', 'following', 'requested', 'incoming', 'connected', 'muted', 'gone'],
       },
       { name: 'counts', values: ['shown', 'hidden'] },
+      { name: 'tab', values: ['posts', 'about', 'more'] },
       stress,
     ],
     checks: [...BASE_CHECKS, 'axe'],

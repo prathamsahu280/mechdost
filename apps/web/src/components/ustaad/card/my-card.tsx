@@ -12,6 +12,7 @@ import { whatsappShareHref } from '@/lib/ustaad/card';
 import type { Celebration } from '@mechdost/shared/ustaad/medals';
 import { markCelebrated, momentsFor, readCelebrated } from '@/lib/ustaad/celebrations';
 import { LevelSheet } from './level-sheet';
+import { IdChips, IdStats, RankPlate, VerifiedChip } from './id-parts';
 import { EmblemLadder, MedalCase } from './medals';
 
 // The full-screen moment is loaded only when one is due (confetti and rays stay out of the Me bundle).
@@ -30,107 +31,75 @@ import { HelpedNote, MeShortcuts, NextLevelProgress } from './next-level';
 import { btnBase, btnFillPrimary, btnOnNavy, btnOutline, panel } from './styles';
 
 /**
- * The ID card (pehchaan): the one bold thing on the screen (design § 3.8). Navy like a workshop pass; the level chip
- * is a button that opens the level sheet; ONE primary action (send my card on WhatsApp).
+ * The ID card (pehchaan): the one bold thing on the screen (design § 3.8; redesign 2026-11-30 § Me). A navy workshop
+ * pass: the level as a metal plate (a button that opens the level sheet), verified, the four counts inside the card,
+ * what the mechanic works on, and ONE primary action (send my card on WhatsApp).
  */
 function IdCard({ card, onLevel }: { card: MyCard; onLevel: (el: HTMLButtonElement) => void }) {
   const t = useTranslations('ustaad.card');
   const locale = useLocale();
+  const nf = new Intl.NumberFormat(locale === 'hi' ? 'hi-IN' : 'en-IN');
   const m = card.member;
-  const verified = m.verificationState === 'verified';
-  const pending = m.level === 'ustaad_pending' || m.level === 'apprentice';
   const level = t(`level_${m.level}`);
   const joinUrl =
     typeof window === 'undefined' ? '' : `${window.location.origin}${localePath('/ustaad/join', locale)}`;
   return (
-    <section
-      aria-label={t('cardLabel')}
-      data-navy-panel
-      className="overflow-hidden rounded-card bg-navy text-white shadow-float"
-    >
-      <div className="flex items-center justify-between gap-3 bg-accent-button px-5 py-2.5 text-sm font-bold">
-        <span className="inline-flex items-center gap-2">
-          <UstaadIcon name="card" size={18} />
-          {t('cardLabel')}
+    <section aria-label={t('cardLabel')} data-navy-panel className="u-id">
+      <div className="u-id-top">
+        <span aria-hidden="true" className="u-id-avatar">
+          {(m.displayName.trim()[0] ?? '?').toUpperCase()}
         </span>
-        <span data-user-content>@{m.handle}</span>
-      </div>
-      <div className="grid gap-4 p-5">
-        <div className="flex items-start gap-4">
-          <span
-            aria-hidden="true"
-            className="flex size-16 shrink-0 items-center justify-center rounded-full bg-white/10 font-heading text-2xl font-extrabold"
-          >
-            {(m.displayName.trim()[0] ?? '?').toUpperCase()}
-          </span>
-          <div className="grid min-w-0 gap-1">
-            <h2 className="font-heading text-2xl font-extrabold leading-tight">
-              <span data-user-content>{m.displayName}</span>
-            </h2>
-            <p className="text-sm text-white/85">
-              {m.showGarage && m.garageName ? (
-                <span data-user-content>{m.garageName}</span>
-              ) : (
-                t('garageHidden')
-              )}
-              {', '}
-              <span data-user-content>{locale === 'hi' && m.areaLabelHi ? m.areaLabelHi : m.areaLabel}</span>
-            </p>
-            <p className="text-sm text-white/85">{t('years', { n: m.yearsClaimed })}</p>
-          </div>
+        <div className="grid min-w-0 gap-1">
+          <h2 className="u-id-name">
+            <span data-user-content>{m.displayName}</span>
+          </h2>
+          <p className="u-id-sub">
+            <span data-user-content>@{m.handle}</span>
+            {' · '}
+            {m.showGarage && m.garageName ? <span data-user-content>{m.garageName}</span> : t('garageHidden')}
+            {', '}
+            <span data-user-content>{locale === 'hi' && m.areaLabelHi ? m.areaLabelHi : m.areaLabel}</span>
+          </p>
+          <p className="u-id-sub">{t('years', { n: m.yearsClaimed })}</p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={(e) => {
-              onLevel(e.currentTarget);
-            }}
-            aria-label={t('openLevelSheet', { level })}
-            className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-bold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-white ${
-              pending ? 'border border-dashed border-white/60 text-white' : 'bg-white text-navy'
-            }`}
-          >
-            {level}
-            <UstaadIcon name="chevronRight" size={16} />
-          </button>
-          <span
-            className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-sm font-bold ${
-              verified ? 'bg-success-bg text-success' : 'bg-white/10 text-white/85'
-            }`}
-          >
-            {verified ? <span aria-hidden="true">✓ </span> : null}
-            {verified ? t('verified') : t('notVerified')}
-          </span>
-          {m.official ? (
-            <span className="inline-flex min-h-9 items-center rounded-full bg-accent-button px-3 text-sm font-bold">
-              {t('official')}
-            </span>
-          ) : null}
-        </div>
-        {m.specialities.length > 0 ? (
-          <ul className="flex flex-wrap gap-2" aria-label={t('specialities')}>
-            {m.specialities.map((s) => (
-              <li key={s} className="rounded-full bg-white/10 px-3 py-1 text-sm">
-                {/* Speciality names live with the join copy (`ustaad.join.spec_*`). */}
-                <SpecName code={s} />
-              </li>
-            ))}
-          </ul>
-        ) : null}
-        <a
-          href={whatsappShareHref(t('shareText'), joinUrl)}
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={() => {
-            track('ustaad_card_shared', { channel: 'whatsapp' });
-          }}
-          className={`${btnBase} ${btnOnNavy}`}
-        >
-          <UstaadIcon name="whatsapp" size={20} />
-          {t('sendCard')}
-          <span className="sr-only"> {t('opensNewTab')}</span>
-        </a>
       </div>
+      <div className="u-id-rankline">
+        <RankPlate level={m.level} name={level} label={t('openLevelSheet', { level })} onOpen={onLevel} />
+        <VerifiedChip verified={m.verificationState === 'verified'} />
+        {m.official ? <span className="u-ver u-ver-not">{t('official')}</span> : null}
+      </div>
+      <IdStats
+        label={t('statsLabel')}
+        stats={[
+          [t('stat_izzat'), nf.format(card.izzat)],
+          [t('stat_followers'), card.followers],
+          [t('stat_answers'), nf.format(card.answers)],
+          [t('stat_best'), nf.format(card.bestAnswers)],
+        ]}
+      />
+      {m.specialities.length > 0 ? (
+        <IdChips label={t('specialities')}>
+          {m.specialities.map((sp) => (
+            <li key={sp}>
+              {/* Speciality names live with the join copy (`ustaad.join.spec_*`). */}
+              <SpecName code={sp} />
+            </li>
+          ))}
+        </IdChips>
+      ) : null}
+      <a
+        href={whatsappShareHref(t('shareText'), joinUrl)}
+        target="_blank"
+        rel="noopener noreferrer"
+        onClick={() => {
+          track('ustaad_card_shared', { channel: 'whatsapp' });
+        }}
+        className={`${btnBase} ${btnOnNavy}`}
+      >
+        <UstaadIcon name="whatsapp" size={20} />
+        {t('sendCard')}
+        <span className="sr-only"> {t('opensNewTab')}</span>
+      </a>
     </section>
   );
 }
@@ -138,32 +107,6 @@ function IdCard({ card, onLevel }: { card: MyCard; onLevel: (el: HTMLButtonEleme
 function SpecName({ code }: { code: string }) {
   const t = useTranslations('ustaad.join');
   return <>{t(`spec_${code}` as 'spec_two_wheeler')}</>;
-}
-
-/** One compact stat row (design § 3.8): every count kept, followers visible (ruling), Izzat never money. */
-function StatRow({ card }: { card: MyCard }) {
-  const t = useTranslations('ustaad.card');
-  const locale = useLocale();
-  const nf = new Intl.NumberFormat(locale === 'hi' ? 'hi-IN' : 'en-IN');
-  const stats: [string, string][] = [
-    ['stat_izzat', nf.format(card.izzat)],
-    ['stat_followers', card.followers],
-    ['stat_answers', nf.format(card.answers)],
-    ['stat_best', nf.format(card.bestAnswers)],
-  ];
-  return (
-    <section className="grid gap-2">
-      <dl className="grid grid-cols-4 divide-x divide-line-card rounded-card border border-line-card bg-surface py-3">
-        {stats.map(([k, v]) => (
-          <div key={k} className="grid min-w-0 gap-0.5 px-1 text-center">
-            <dt className="text-xs leading-snug text-muted">{t(k as 'stat_izzat')}</dt>
-            <dd className="font-heading text-xl font-extrabold tabular-nums text-ink">{v}</dd>
-          </div>
-        ))}
-      </dl>
-      <p className="text-sm text-muted">{t('izzatNote')}</p>
-    </section>
-  );
 }
 
 /**
@@ -252,6 +195,7 @@ export function MyCardScreen() {
             openSheet(el, true);
           }}
         />
+        <p className="-mt-3 text-sm text-muted">{t('izzatNote')}</p>
         <Link
           href={localePath('/partners/status', locale)}
           className={`${btnBase} ${verified ? btnOutline : btnFillPrimary}`}
@@ -261,14 +205,13 @@ export function MyCardScreen() {
         <HelpedNote n={card.helpedThisWeek} />
         <NextLevelProgress
           card={card}
+          emblems={<EmblemLadder card={card} inline />}
           onExplain={() => {
             if (document.activeElement instanceof HTMLElement) openSheet(document.activeElement, true);
           }}
         />
-        <EmblemLadder card={card} />
       </div>
       <div className="grid min-w-0 gap-6">
-        <StatRow card={card} />
         <MedalCase card={card} />
         <MeShortcuts />
         <section className={`${panel} grid gap-2`}>

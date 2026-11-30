@@ -719,6 +719,34 @@ export function demoSocialClient(): SocialClient {
         posts: posts.filter((p) => p.author.id === m.id).length,
         helpfulAnswers: person?.helpfulAnswers ?? 12,
         bestAnswers: person?.bestAnswers ?? 4,
+        // Redesign 2026-11-30: Izzat and held medals on the ID card (demo numbers, labelled as a sample).
+        izzat: (person?.helpfulAnswers ?? 12) + 10 * (person?.bestAnswers ?? 4),
+        medals:
+          (person?.bestAnswers ?? 4) > 0
+            ? [
+                {
+                  code: 'founding_ustaad',
+                  icon: 'star',
+                  kind: 'fun',
+                  nameEn: 'Founding Ustaad',
+                  nameHi: 'संस्थापक उस्ताद',
+                },
+                {
+                  code: 'pehla_jawab',
+                  icon: 'reply',
+                  kind: 'fun',
+                  nameEn: 'Pehla jawab',
+                  nameHi: 'पहला जवाब',
+                },
+                {
+                  code: 'battery_expert',
+                  icon: 'battery',
+                  kind: 'speciality',
+                  nameEn: 'Battery expert',
+                  nameHi: 'बैटरी एक्सपर्ट',
+                },
+              ]
+            : [],
         relationship: mine
           ? null
           : {

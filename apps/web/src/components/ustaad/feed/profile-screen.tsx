@@ -6,22 +6,12 @@ import { useEffect, useRef, useState } from 'react';
 import type { ProfileView } from '@mechdost/shared/ustaad/dto/social';
 import { localePath } from '@/lib/locale-path';
 import { btnPrimary, btnQuiet, card, LoadFailed, LoadingBlock, SampleNote, useCodeLabel } from '../common';
-import { PehchaanTag } from '../common/pehchaan-tag';
+import { IdChips, IdMedalRow, IdStats, RankPlate, VerifiedChip } from '../card/id-parts';
 import { UstaadIcon } from '../shell/icons';
 import { PostList } from './feed-list';
 import { ReportForm } from './post-menu';
 import { Sheet } from './sheet';
-import { Avatar, useMemberName, useSocial, useSocialAction, useSocialError } from './social-common';
-
-/** One count of the Me stat row (design § 3.8): the word above, the number below; wraps after three. */
-function Stat({ value, label }: { value: number; label: string }) {
-  return (
-    <div className="grid min-w-0 content-start gap-0.5 px-1 text-center">
-      <dt className="text-xs leading-snug break-words text-muted">{label}</dt>
-      <dd className="font-heading text-xl font-extrabold text-ink tabular-nums">{value}</dd>
-    </div>
-  );
-}
+import { useMemberName, useSocial, useSocialAction, useSocialError } from './social-common';
 
 /**
  * `/ustaad/u/[handle]` (spec 23 § 4 flow 7, § 5; workstream D web): who this mechanic is (name, level, verified,
@@ -32,6 +22,7 @@ function Stat({ value, label }: { value: number; label: string }) {
  */
 export function ProfileScreen({ handle }: { handle: string }) {
   const t = useTranslations('ustaad.social');
+  const c = useTranslations('ustaad.card');
   const f = useTranslations('ustaad.feed');
   const l = useTranslations('ustaad.labels');
   const locale = useLocale();
@@ -43,6 +34,7 @@ export function ProfileScreen({ handle }: { handle: string }) {
   const [status, setStatus] = useState('');
   const [sheet, setSheet] = useState<null | 'menu' | 'report' | 'block'>(null);
   const [gone, setGone] = useState(false);
+  const [tab, setTab] = useState<'posts' | 'about'>('posts');
   const busy = useRef(false);
   const moreRef = useRef<HTMLButtonElement>(null);
   const sheetBody = useRef<HTMLDivElement>(null);
@@ -153,88 +145,95 @@ export function ProfileScreen({ handle }: { handle: string }) {
     );
 
   const conn = rel?.connection;
-  // Connect and Message share a row with "…" from 320 px ("Request sent", "रिक्वेस्ट भेजी"): less side padding and words that may wrap
-  // inside the button instead of pushing it out of the grid.
-  const btnGrid = `${btnQuiet.replace(' px-4 ', ' px-2.5 ')} text-center leading-tight`;
-  const connectBtn = !rel ? null : conn?.status === 'accepted' ? (
-    <button type="button" aria-disabled="true" className={btnGrid}>
-      <UstaadIcon name="check" />
-      {t('connected')}
-    </button>
+  const sheetRow =
+    'press flex min-h-14 w-full items-center gap-3 rounded-xl px-3 text-left text-[16px] font-bold text-ink hover:bg-pill focus-visible:outline-3 focus-visible:outline-focus';
+  // Connect sits in "more" with Mute, Block and Report (redesign 2026-11-30: one row Follow, Message, more).
+  const connectRow = !rel ? null : conn?.status === 'accepted' ? (
+    <li>
+      <p className={`${sheetRow} text-muted`}>
+        <UstaadIcon name="check" />
+        {t('connected')}
+      </p>
+    </li>
   ) : conn?.status === 'requested' && conn.mine ? (
-    <button type="button" aria-disabled="true" className={btnGrid}>
-      {t('requested')}
-    </button>
+    <li>
+      <p className={`${sheetRow} text-muted`}>
+        <UstaadIcon name="users" />
+        {t('requested')}
+      </p>
+    </li>
   ) : conn?.status === 'requested' ? (
-    <Link href={href('/ustaad/network')} className={btnGrid}>
-      <UstaadIcon name="users" />
-      {t('acceptConnect')}
-    </Link>
+    <li>
+      <Link href={href('/ustaad/network')} className={sheetRow}>
+        <UstaadIcon name="users" />
+        {t('acceptConnect')}
+      </Link>
+    </li>
   ) : (
-    <button type="button" onClick={() => void connect()} className={btnGrid}>
-      <UstaadIcon name="users" />
-      {t('connect')}
-    </button>
+    <li>
+      <button
+        type="button"
+        onClick={() => {
+          setSheet(null);
+          moreRef.current?.focus();
+          void connect();
+        }}
+        className={sheetRow}
+      >
+        <UstaadIcon name="users" />
+        {t('connect')}
+      </button>
+    </li>
   );
+  const nf = new Intl.NumberFormat(locale === 'hi' ? 'hi-IN' : 'en-IN');
+  const stats: [string, string][] = [
+    [c('stat_izzat'), nf.format(p.izzat)],
+    ...(p.followers !== null ? ([[t('statFollowers'), nf.format(p.followers)]] as [string, string][]) : []),
+    [t('statHelpful'), nf.format(p.helpfulAnswers)],
+    [t('statBest'), nf.format(p.bestAnswers)],
+  ];
+  const medals = p.medals.map((m) => ({ ...m, name: locale === 'hi' ? m.nameHi : m.nameEn }));
 
   return (
-    <div className="grid gap-4">
-      <SampleNote show={sample} />
-      <section aria-labelledby="profile-name" className={`${card} grid gap-4`}>
-        <div className="flex items-start gap-4">
-          <Avatar name={who} id={p.member.id} size={72} />
-          <div className="grid min-w-0 flex-1 gap-1">
-            <h1
-              id="profile-name"
-              className="font-heading text-base leading-snug font-extrabold break-words text-ink"
-            >
-              <span data-user-content>{who}</span>
-            </h1>
-            <p className="text-sm text-muted">
-              <span data-user-content>@{p.member.handle}</span>
-            </p>
-            <div className="flex flex-wrap items-center gap-2 text-sm">
-              <PehchaanTag level={p.member.level} size="md" interactive={false} />
-              {p.member.verified ? (
-                <span className="inline-flex min-h-8 items-center gap-1 rounded-full bg-success-bg px-2.5 font-bold text-success">
-                  <UstaadIcon name="check" size={16} />
-                  {t('verified')}
+    // Phone: one column. From 1024 px the card and actions stay on the left (sticky) and the posts or about tab on
+    // the right (founder 2026-11-30: built for mobile AND desktop).
+    <div className="grid gap-4 min-[1024px]:grid-cols-[minmax(0,360px)_minmax(0,1fr)] min-[1024px]:items-start min-[1024px]:gap-6">
+      <div className="grid gap-4 min-[1024px]:sticky min-[1024px]:top-24">
+        <SampleNote show={sample} />
+        {/* The navy ID card (redesign 2026-11-30 § Profile): no phone, garage or exact location ever (SR-34). */}
+        <section aria-labelledby="profile-name" data-navy-panel className="u-id">
+          <div className="u-id-top">
+            <span aria-hidden="true" className="u-id-avatar">
+              {(who.trim()[0] ?? '?').toUpperCase()}
+            </span>
+            <div className="grid min-w-0 gap-1">
+              <h1 id="profile-name" className="u-id-name">
+                <span data-user-content>{who}</span>
+              </h1>
+              <p className="u-id-sub">
+                <span data-user-content>@{p.member.handle}</span>
+                {' · '}
+                <span data-user-content={locale === 'hi' && p.member.areaLabelHi ? undefined : true}>
+                  {area}
                 </span>
-              ) : null}
-              {rel?.followsMe ? <span className="text-muted">{t('followsYou')}</span> : null}
+              </p>
+              {rel?.followsMe ? <p className="u-id-sub">{t('followsYou')}</p> : null}
             </div>
-            <p className="flex items-center gap-1 text-sm text-muted">
-              <UstaadIcon name="pin" size={16} />
-              <span data-user-content={locale === 'hi' && p.member.areaLabelHi ? undefined : true}>
-                {area}
-              </span>
-            </p>
           </div>
-        </div>
-
-        <dl className="grid grid-cols-3 gap-y-3 rounded-card border border-line-card bg-surface py-3 [&>div]:border-l [&>div]:border-line-card [&>div:nth-child(3n+1)]:border-l-0">
-          <Stat value={p.helpfulAnswers} label={t('statHelpful')} />
-          <Stat value={p.bestAnswers} label={t('statBest')} />
-          <Stat value={p.posts} label={t('statPosts')} />
-          {p.followers !== null ? <Stat value={p.followers} label={t('statFollowers')} /> : null}
-          {p.following !== null ? <Stat value={p.following} label={t('statFollowing')} /> : null}
-        </dl>
-
-        {p.specialities.length > 0 ? (
-          <div>
-            <h2 className="text-sm font-bold text-muted">{t('worksOn')}</h2>
-            <ul className="mt-2 flex flex-wrap gap-2">
-              {p.specialities.map((s) => (
-                <li
-                  key={s}
-                  className="rounded-full bg-accent-soft px-3 py-1 text-sm font-bold text-accent-soft-text"
-                >
-                  {codeLabel(s) ?? s}
-                </li>
+          <div className="u-id-rankline">
+            <RankPlate level={p.member.level} name={c(`level_${p.member.level}`)} />
+            <VerifiedChip verified={p.member.verified} />
+          </div>
+          <IdStats label={c('statsLabel')} stats={stats} />
+          <IdMedalRow label={c('medalsTitle')} medals={medals} />
+          {p.specialities.length > 0 ? (
+            <IdChips label={t('worksOn')}>
+              {p.specialities.map((sp) => (
+                <li key={sp}>{codeLabel(sp) ?? sp}</li>
               ))}
-            </ul>
-          </div>
-        ) : null}
+            </IdChips>
+          ) : null}
+        </section>
 
         {p.mine ? (
           <div className="grid gap-2">
@@ -246,25 +245,24 @@ export function ProfileScreen({ handle }: { handle: string }) {
           </div>
         ) : rel ? (
           <div className="grid gap-2">
-            {/* One tidy grid (founder video 2026-11-30: Follow and Connect on one row, Message and "…" wrapped under them
-                at uneven widths): Follow across the top, then Connect · Message · more. */}
-            <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-2 [&>*]:min-w-0">
+            {/* One row (redesign 2026-11-30): Follow, Message, more; Connect, Mute, Block and Report sit in "more". */}
+            <div className="u-actions">
               <button
                 type="button"
                 onClick={() => void follow()}
-                className={`${rel.following ? btnQuiet : btnPrimary} col-span-3`}
+                aria-pressed={rel.following}
+                className={rel.following ? btnQuiet : btnPrimary}
               >
                 <UstaadIcon name={rel.following ? 'check' : 'plus'} />
                 {rel.following ? t('following') : t('follow')}
               </button>
-              {connectBtn}
               <Link
                 href={
                   rel.threadId
                     ? href(`/ustaad/messages/${rel.threadId}`)
                     : href(`/ustaad/messages?to=${p.member.handle}`)
                 }
-                className={btnGrid}
+                className={btnQuiet}
               >
                 <UstaadIcon name="message" />
                 {t('message')}
@@ -277,7 +275,7 @@ export function ProfileScreen({ handle }: { handle: string }) {
                   setSheet('menu');
                 }}
                 aria-label={t('moreActions')}
-                className={`${btnQuiet} px-3`}
+                className={`${btnQuiet} px-0`}
               >
                 <UstaadIcon name="more" />
               </button>
@@ -288,18 +286,95 @@ export function ProfileScreen({ handle }: { handle: string }) {
         <p role="status" className="text-sm font-bold text-ink empty:sr-only">
           {status}
         </p>
-      </section>
+      </div>
 
-      <section aria-labelledby="profile-posts" className="grid gap-3">
-        <h2 id="profile-posts" className="font-heading text-lg font-extrabold text-ink">
-          {t('postsTitle')}
-        </h2>
-        <PostList
-          listKey={`member-posts-${p.member.id}`}
-          load={(c, cursor) => c.memberPosts(p.member.id, cursor)}
-          empty={<p className={`${card} text-[15px] text-muted`}>{t('noPosts')}</p>}
-        />
-      </section>
+      <div className="grid min-w-0 gap-3">
+        <div role="tablist" aria-label={t('profileTabs')} className="u-tabs">
+          {(
+            [
+              ['posts', t('postsTitle')],
+              ['about', t('tabAbout')],
+            ] as const
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              id={`profile-tab-${key}`}
+              aria-selected={tab === key}
+              aria-controls={`profile-panel-${key}`}
+              tabIndex={tab === key ? 0 : -1}
+              onClick={() => {
+                setTab(key);
+              }}
+              onKeyDown={(e) => {
+                if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+                const next = key === 'posts' ? 'about' : 'posts';
+                setTab(next);
+                document.getElementById(`profile-tab-${next}`)?.focus();
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <section
+          role="tabpanel"
+          id="profile-panel-posts"
+          aria-labelledby="profile-tab-posts"
+          hidden={tab !== 'posts'}
+          className="grid gap-3"
+        >
+          {tab === 'posts' ? (
+            <PostList
+              listKey={`member-posts-${p.member.id}`}
+              load={(cl, cursor) => cl.memberPosts(p.member.id, cursor)}
+              empty={<p className={`${card} text-[15px] text-muted`}>{t('noPosts')}</p>}
+            />
+          ) : null}
+        </section>
+        <section
+          role="tabpanel"
+          id="profile-panel-about"
+          aria-labelledby="profile-tab-about"
+          hidden={tab !== 'about'}
+          className={`${card} grid gap-3`}
+        >
+          <dl className="grid gap-3 text-[15px]">
+            <div className="grid gap-0.5">
+              <dt className="text-sm font-bold text-muted">{t('aboutArea')}</dt>
+              <dd className="flex items-center gap-1 text-ink">
+                <UstaadIcon name="pin" size={16} />
+                <span data-user-content={locale === 'hi' && p.member.areaLabelHi ? undefined : true}>
+                  {area}
+                </span>
+              </dd>
+            </div>
+            {p.specialities.length > 0 ? (
+              <div className="grid gap-0.5">
+                <dt className="text-sm font-bold text-muted">{t('worksOn')}</dt>
+                <dd className="text-ink">{p.specialities.map((sp) => codeLabel(sp) ?? sp).join(', ')}</dd>
+              </div>
+            ) : null}
+            <div className="grid gap-0.5">
+              <dt className="text-sm font-bold text-muted">{t('aboutAnswers')}</dt>
+              <dd className="text-ink tabular-nums">
+                {t('aboutAnswersLine', {
+                  helpful: nf.format(p.helpfulAnswers),
+                  best: nf.format(p.bestAnswers),
+                  posts: nf.format(p.posts),
+                })}
+              </dd>
+            </div>
+            {p.following !== null ? (
+              <div className="grid gap-0.5">
+                <dt className="text-sm font-bold text-muted">{t('statFollowing')}</dt>
+                <dd className="text-ink tabular-nums">{nf.format(p.following)}</dd>
+              </div>
+            ) : null}
+          </dl>
+        </section>
+      </div>
 
       {sheet && rel ? (
         <Sheet
@@ -318,6 +393,7 @@ export function ProfileScreen({ handle }: { handle: string }) {
           <div ref={sheetBody}>
             {sheet === 'menu' ? (
               <ul className="grid gap-1">
+                {connectRow}
                 {(
                   [
                     ['bell', rel.muted ? t('unmute') : t('mute'), () => void mute(), false],

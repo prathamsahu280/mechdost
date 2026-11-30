@@ -2645,6 +2645,26 @@ ul li button` row order) are unrun. No row of the Mechanic Network is left witho
   founder-video fixes), Home (new-post chip, live replies), Profile; the Izzat header chip and the "author is reading"
   dot with them.
 
+### 21z.2 Step Me + Profile (redesign builder D, 2026-11-30)
+
+- **ID card (Me and Profile)**: a navy pass (`.u-id`, `app/[locale]/ustaad/ustaad-id.css`): avatar with a brass ring,
+  name, @handle and area (Me adds garage when shown and years of work), the level as a **metal plate** in its emblem
+  metal (Chhotu steel … Master enamel; on Me a button that opens the level sheet), verified chip, the **counts inside
+  the card** (Me: Izzat, followers, answers, best; Profile: Izzat, followers when shown, helpful, best), what the
+  mechanic works on as chips. Shared parts in `components/ustaad/card/id-parts.tsx`. Never a phone, garage (Profile)
+  or exact location (SR-34).
+- **Profile** (`/ustaad/u/[handle]`): the card also shows the **held medals** in a small row (`ProfileView.medals`,
+  held and not revoked, names in both languages) and **Izzat** (`ProfileView.izzat`, `shownIzzat` of the counters).
+  One row **Follow · Message · more**; Connect (requested, accept, connected), Mute, Block and Report sit in "more".
+  **Posts / About** tabs (real tabs, arrow keys); About lists area, works on, the answers line and following. From
+  1024 px two columns: the card and actions on the left (sticky), the tabs on the right. "Best answers" as a third tab
+  is not built: no API lists a member's best answers yet.
+- **Me**: the separate stat row is gone (counts are on the card; the Izzat note stays under it). "N mechanics you
+  helped this week" as a big number (hidden at zero). The emblem ladder sits inside the next-level panel; each meter
+  fills once (transform, `.u-bar`) over a visually hidden native `<progress>`. **My choices**: the correction mode as
+  a segmented control of real radios, the two consents as switches (real checkboxes, `role="switch"`) with a one-line
+  hint, "Saved." in green. The dock stays visible on radios and switches (a2381163).
+
 ### 21z.1 Step tool strip + viewer (2026-11-30)
 
 - **Tool strip** (every post card): Like · Kaam ka · Replies · Save · Share in one grid row, icon + count on one line,

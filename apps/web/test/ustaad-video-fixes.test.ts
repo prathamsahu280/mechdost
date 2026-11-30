@@ -29,16 +29,13 @@ describe('post action bar: one consistent row', () => {
   });
 });
 
-describe('profile actions: one tidy grid', () => {
+// The founder-video grid (Follow across the top, Connect · Message · more) is replaced by the approved redesign
+// (2026-11-30): one row Follow · Message · more, Connect in the "more" sheet (ustaad-redesign-me-profile.test.ts).
+describe('profile actions: one tidy row', () => {
   const profile = read('../src/components/ustaad/feed/profile-screen.tsx');
 
-  it('Follow spans the top, then Connect · Message · more share one row', () => {
-    expect(profile).toContain('grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-2');
-    expect(profile).toMatch(/btnPrimary\} col-span-3/);
+  it('Follow, Message and more share one row of equal-height buttons', () => {
+    expect(profile).toContain('className="u-actions"');
     expect(profile).not.toContain('<div className="flex flex-wrap gap-2">');
-  });
-
-  it('Connect and Message may wrap their words inside the button instead of overflowing', () => {
-    expect(profile).toContain("btnQuiet.replace(' px-4 ', ' px-2.5 ')} text-center leading-tight");
   });
 });

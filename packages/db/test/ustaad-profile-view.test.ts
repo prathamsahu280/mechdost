@@ -161,6 +161,42 @@ describe('profile by handle', () => {
   });
 });
 
+describe('profile ID card (redesign 2026-11-30)', () => {
+  it('shows the held medals (never a revoked one) and the shown Izzat from the counters', async () => {
+    const me = await member();
+    const star = await member();
+    const [b1, b2] = await db.select({ code: s.ustaadBadges.code }).from(s.ustaadBadges).limit(2);
+    if (!b1 || !b2) throw new Error('seed badges missing');
+    await db.insert(s.ustaadBadgeAwards).values([
+      { memberId: star.memberId, badgeCode: b1.code, awardedAt: new Date(Date.now() - 2 * DAY) },
+      {
+        memberId: star.memberId,
+        badgeCode: b2.code,
+        revokedAt: new Date(),
+        revokedReasonCode: 'staff_review',
+      },
+    ]);
+    await db
+      .update(s.ustaadMemberCounters)
+      .set({ izzat: 215 })
+      .where(eq(s.ustaadMemberCounters.memberId, star.memberId));
+    const p = await ustaadProfileByHandle(t(), me, star.handle);
+    expect(p.medals.map((m) => m.code)).toEqual([b1.code]);
+    expect(p.medals[0]).toMatchObject({ code: b1.code, icon: expect.any(String), kind: expect.any(String) });
+    expect(p.medals[0]?.nameEn.length).toBeGreaterThan(0);
+    expect(p.medals[0]?.nameHi.length).toBeGreaterThan(0);
+    expect(p.izzat).toBe(215);
+  });
+
+  it('a new member has no medals and zero Izzat', async () => {
+    const me = await member();
+    const other = await member();
+    const p = await ustaadProfileByHandle(t(), me, other.handle);
+    expect(p.medals).toEqual([]);
+    expect(p.izzat).toBe(0);
+  });
+});
+
 describe('member posts', () => {
   it('lists the member posts newest first with a keyset cursor', async () => {
     const a = await member();

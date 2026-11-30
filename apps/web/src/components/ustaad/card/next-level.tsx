@@ -2,19 +2,28 @@
 
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import type { MyCard } from '@mechdost/shared/ustaad/dto/verification';
 import { UstaadIcon } from '@/components/ustaad/shell/icons';
 import { track } from '@/lib/analytics';
 import { localePath } from '@/lib/locale-path';
 import { helpedBand, nextLevelProgress } from '@/lib/ustaad/card';
-import { btnBase, btnOutline, helpedNote, panel, progressBar, sectionH } from './styles';
+import { btnBase, btnOutline, panel, sectionH } from './styles';
 
 /**
  * "Next level in plain numbers" (E7, design § 3.8): the next step's closest rule group, each row as a real
  * `<progress>` with the numbers in words ("17/25 · 8 more"). Rules the card has no number for show their text only.
  */
-export function NextLevelProgress({ card, onExplain }: { card: MyCard; onExplain: () => void }) {
+export function NextLevelProgress({
+  card,
+  onExplain,
+  emblems,
+}: {
+  card: MyCard;
+  onExplain: () => void;
+  /** The emblem ladder, shown inside the panel under its heading (redesign 2026-11-30 § Me). */
+  emblems?: ReactNode;
+}) {
   const t = useTranslations('ustaad.card');
   const locale = useLocale();
   const nf = new Intl.NumberFormat(locale === 'hi' ? 'hi-IN' : 'en-IN');
@@ -30,6 +39,7 @@ export function NextLevelProgress({ card, onExplain }: { card: MyCard; onExplain
         <h2 id="ustaad-next" className={sectionH}>
           {t('ladderTitle')}
         </h2>
+        {emblems}
         <p className="text-base text-ink">{card.current === 'master' ? t('topLevel') : t('verifyFirst')}</p>
         {explain}
       </section>
@@ -39,6 +49,7 @@ export function NextLevelProgress({ card, onExplain }: { card: MyCard; onExplain
       <h2 id="ustaad-next" className={sectionH}>
         {t('nextLevel', { level: t(`level_${next.level}`) })}
       </h2>
+      {emblems}
       <ul className="grid gap-4">
         {next.rows.map((r) => {
           const label = t(`rule_${r.key}`, { n: r.need });
@@ -66,9 +77,13 @@ export function NextLevelProgress({ card, onExplain }: { card: MyCard; onExplain
                   )}
                 </span>
               </div>
-              <progress id={id} value={Math.min(r.have, r.need)} max={r.need} className={progressBar}>
+              {/* The native progress stays for assistive tech; the bar people see fills once (transform only). */}
+              <progress id={id} value={Math.min(r.have, r.need)} max={r.need} className="sr-only">
                 {nf.format(r.have)}/{nf.format(r.need)}
               </progress>
+              <span className="u-bar" aria-hidden="true">
+                <i style={{ ['--p' as string]: String(Math.min(1, r.have / r.need)) }} />
+              </span>
             </li>
           );
         })}
@@ -88,12 +103,16 @@ export function HelpedNote({ n }: { n: number }) {
   }, [n]);
   if (n <= 0) return null;
   return (
-    <section aria-label={t('helpedWeek', { n })} className={helpedNote}>
-      <p className="flex items-center gap-2 font-heading text-lg font-extrabold">
-        <UstaadIcon name="users" size={20} />
-        {t('helpedWeek', { n })}
+    <section aria-label={t('helpedWeek', { n })} className="u-helped">
+      <b className="u-helped-n" aria-hidden="true">
+        {n}
+      </b>
+      <p className="grid gap-0.5">
+        <strong className="font-heading text-base font-extrabold text-ink" aria-hidden="true">
+          {t('helpedNoun', { n })}
+        </strong>
+        <span className="text-sm text-muted">{t('helpedLead')}</span>
       </p>
-      <p className="mt-0.5 text-sm">{t('helpedLead')}</p>
     </section>
   );
 }

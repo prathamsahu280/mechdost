@@ -13,22 +13,20 @@ const screen = readFileSync(
 );
 const page = readFileSync(new URL('../src/app/[locale]/ustaad/u/[handle]/page.tsx', import.meta.url), 'utf8');
 
+// Superseded by the approved redesign (founder 2026-11-30, docs/design/ustaad-2026-11-30 § Profile): the header is the
+// navy ID card with the metal rank plate (ustaad-redesign-me-profile.test.ts covers its parts).
 describe('profile header', () => {
-  it('shows the level as the key-tag badge, not a plain pill', () => {
-    expect(screen).toContain("from '../common/pehchaan-tag'");
-    expect(screen).toMatch(/<PehchaanTag[^>]*level=\{p\.member\.level\}/);
+  it('shows the level as the metal rank plate on the navy ID card', () => {
+    expect(screen).toContain('className="u-id"');
+    expect(screen).toContain('<RankPlate level={p.member.level}');
     expect(screen).not.toMatch(/rounded-full bg-pill px-2\.5 py-0\.5/);
   });
-  it('sets the name at 16 px / 800 and prints the handle', () => {
-    const h1 = /<h1[^>]*id="profile-name"[^>]*className="([^"]*)"/s.exec(screen)?.[1] ?? '';
-    expect(h1).toContain('text-base');
-    expect(h1).toContain('font-extrabold');
-    expect(h1).toContain('font-heading');
+  it('names the member in the card heading and prints the handle', () => {
+    expect(screen).toMatch(/<h1 id="profile-name" className="u-id-name">/);
     expect(screen).toContain('@{p.member.handle}');
   });
-  it('keeps the Me stat row look: one divided list of counts with words, no tiles', () => {
-    expect(screen).toContain('<dl');
-    expect(screen).toContain('[&>div]:border-l');
+  it('keeps the counts as one list of numbers with words, inside the card', () => {
+    expect(screen).toContain('<IdStats');
     expect(screen).not.toContain('bg-surface-alt');
   });
   it('uses tokens only', () => {
