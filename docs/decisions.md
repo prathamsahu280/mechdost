@@ -3669,6 +3669,9 @@ and should be something more welcoming. Ruling (spec 07 § "Your partner space")
   show those numbers. Can be added later if the founder wants it.
 - **Copy** lives in the locale files (`home.partnerSpace`, en + hi), the same way as the pitch it replaces (that copy
   is not admin-editable today; spec 08 known gap).
+- **Customer-copy guard:** `home.partnerSpace.*` is exempt from ruling A's no-shop/seller check
+  (`packages/shared/test/customer-copy.test.ts`): it renders only for signed-in partners, like `pages.partners.*`
+  (batch merge 2026-12-01).
 
 ## 2026-11-30 — Sentry v11 (founder: "yes do the sentry updates too")
 

@@ -69,6 +69,8 @@ const CUSTOMER_PREFIXES = [
  */
 const EXEMPT_PREFIXES: Record<string, string> = {
   'pages.partners.': 'partner page: aimed at shops and sellers',
+  'home.partnerSpace.':
+    'shown only to signed-in partners (shop, workshop, mechanic, delivery) instead of the partner pitch (decisions 2026-12-01)',
   'seo.partners': 'partner page SEO: aimed at shops and sellers',
   'assistant.a_partner': 'answer about applying as a partner',
   'assistant.s_partner': 'partner suggestion',
