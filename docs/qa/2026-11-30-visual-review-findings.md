@@ -62,3 +62,30 @@ Downloads run at about 6 MB a minute here, so shards were taken one at a time an
   beyond capture artefacts (sticky header and tab bar painted mid-page in full-page shots).
 - **Not reviewed:** api-2 to api-6 (about 630 MB). They include the signed-in api My Garage scenes. Owed on a faster
   connection, or after the next visual-review run, with the 2026-11-30 garage batch live.
+
+## Third pass: api run 46430377583 on b81e3fe7 (live redesign, 2026-11-30 night)
+
+Shards reviewed: api-2 (account devices, deletion, notify-me, privacy, security; service pay, bill and reschedule;
+admin Mechanic Network console, support tools, recommendations, demand, service routing; workshop "My workshop"),
+api-3 (shop portal, tiers, offers, staff, slips, stock step; order refund lines; admin refund queue; workshop calendar
+and master-detail), api-4 (admin on phones: garage, shops, coins, queue, errors, analytics, usage; workshop
+performance; partner status), api-5 (product gallery and viewer, quote thread, wishlist; admin policies, company,
+coupons, settings, reviews, quotes, content, photos, layout), api-7 (the redesigned Mechanic Network: feed, profile,
+Me and medals, post sheets, create, story viewer, attest, partner status, tag pages). Not reviewed: api-1, api-6,
+api-8 (time).
+
+| #   | Severity | Where                                | Width / theme / lang | What                                                                                                                                                                         | Status                                                                                                                 |
+| --- | -------- | ------------------------------------ | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| 1   | High     | Mechanic Network Home, quick actions | 390 and 1440, all    | `API-USTAAD-FEED … feed_kinds_counts_shown`: the Ask tile with a count ("1") is taller than the other four tiles (the founder's live report).                                | Handed to the Home/Feed helper (fix in progress on `redesign-gaps`).                                                   |
+| 2   | Medium   | Feed and profile post cards          | all                  | Posts say "3 comments" / "3 कमेंट" while the sheet and post page say "Replies" / "जवाब".                                                                                       | Handed to the Home/Feed helper (post card copy).                                                                       |
+| 3   | Low      | Account, "Where you're signed in"    | 390                  | A wrapped meta line started with the separator ("· Active 2 days ago").                                                                                                      | **Fixed** on `vr-fix` (3b88134a): non-breaking space before the dot, guard test.                                       |
+| 4   | Low      | Screenshot set                       | —                    | The demo visual review never captured `/garage`, so My Garage (signed in) was never in any screenshot set; the api model has no My Garage rows either (demo `ACC-MYGARAGE`). | **Fixed** on `vr-fix` (37233ff3): `/garage` added to the customer pages. Review it on the next demo visual-review run. |
+| 5   | Low      | Shop portal header card              | 390                  | A very long shop name (stress case) runs six lines at hero size.                                                                                                             | Not changed (stress data; real names are short). Same as the second pass.                                              |
+| 6   | Info     | Me, medal case                       | all                  | Every medal shows the same rule text.                                                                                                                                        | Fixture only (`ustaad-social-fixtures.ts` gives every badge one rule); real badges carry their own.                    |
+| 7   | Info     | Profile and post author plates       | all                  | The profile card says Naya Ustaad while the same member's posts show Pakka Ustaad.                                                                                           | Fixture mismatch, not product.                                                                                         |
+| 8   | Info     | Floating "Ask MechDost", tab bar     | all                  | Painted over content mid-page.                                                                                                                                               | Full-page capture artefact (fixed elements), as before.                                                                |
+
+Looked right: the admin pages on phones (slim staff footer, compact header), the service bill and request timeline,
+the redesigned Me page (ID card, level ladder, medal case), the profile ID card with one action row on phones and two
+columns on desktop, the network Home on desktop (left nav, waiting-question rail), Hindi throughout (English only in
+user-written posts and brand names).

@@ -20,3 +20,10 @@ describe('device list messages', () => {
     expect(card).not.toMatch(/Object\.entries\(useMessages\(\)\.gstStates\)/);
   });
 });
+
+// Visual review 2026-11-30: a wrapped meta line started with "· Active 2 days ago"; the dot stays with the place.
+describe('device meta line', () => {
+  it('joins place and time with a non-breaking space before the dot', () => {
+    expect(read('components/account/devices-card.tsx')).toContain(".join('\u00a0· ')");
+  });
+});
