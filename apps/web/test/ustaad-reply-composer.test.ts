@@ -65,8 +65,9 @@ describe('reply composer: the text box', () => {
   });
   it('the phone sheet lifts above the keyboard (visualViewport)', () => {
     const s = src('components/ustaad/feed/sheet.tsx');
-    expect(s).toContain('window.visualViewport');
-    expect(s).toContain("'--u-kb'");
+    // Shared with every bottom sheet since the sweep of 2026-12-01 (src/lib/use-keyboard-lift.ts).
+    expect(s).toContain("useKeyboardLift(ref, '--u-kb', '--u-vvh')");
+    expect(src('lib/use-keyboard-lift.ts')).toContain('window.visualViewport');
     expect(css).toMatch(/\.u-sheet \{\s*margin-bottom: var\(--u-kb, 0px\);/);
   });
 });

@@ -28,6 +28,20 @@ questions/answers → Q-U-MINE1. **Next:** run the two api-mode audit rows on Gi
 
 Signed-in partners (shop, workshop, delivery agent, approved mechanic) no longer see "Become a partner" / "Apply as …" for kinds they hold: home teaser and `/partners` show a welcome block (name, role chips, one dashboard button per role, open mechanic/delivery application status, quiet "Also …? Apply" links); the footer swaps held kinds' apply links for dashboard links. Guests, customers and staff unchanged. Roles from the `/v1/me` grants read at sign-in (`partnerKinds` on the web account, no new API); pre-paint `md-partner` hint so there is no flash (decisions 2026-12-01, spec 07 § "Your partner space", spec 12 click ids). Tests `apps/web/test/partner-space.test.ts`; audit rows HOME-PARTNER-SPACE, PTN-SPACE. **Note:** accounts signed in before this change carry only their landing role until the next sign-in (a shop+workshop owner sees only the shop dashboard until then). **Next:** render-test the two rows on GitHub; check signed in as a partner on live after deploy.
 
+## 2026-12-01 — Composer sweep: one tap, growing boxes, keyboard lift (branch sweep-composers)
+
+Founder: find the reply-composer bug classes (82ca0198) everywhere. Found and fixed: **A two-tap** — DM composer Photo
+(panel with "Add a photo" first) and Voice (second mic), Create post tiles Speak / Take photo / Video and story kinds;
+**B clipped boxes** — DM message box, story caption, quote chat (customer + demo), admin quote reply (api + demo) all
+`rows={1}` without auto-grow, now `useAutoGrow`; placeholders shortened en+hi (quote chat, DM caption, Pin your garage
+landmark, My Garage Ask); **C keyboard** — My Garage `GSheet` now lifts (shared `useKeyboardLift`, the Mechanic
+Network `Sheet` refactored onto it); **D** — quote attachment remove dot 32 → 44 px tap area. Checked and fine (one tap
+already): support/ticket photo pickers, quote PhotoPicker, delivery proof photo, job photos, garage papers, My Garage AI
+tools, workshop AI voice card, Ask/answer recorders, pin-garage signboard picker, jobs apply sheet (no text field).
+Guards: `apps/web/test/composer-sweep.test.ts` (generic rules + instances), `ustaad-reply-composer.test.ts` updated,
+DM e2e uses the file chooser on the first tap. **Next:** check on a phone after deploy (DM photo/voice, Create post
+tiles, My Garage odometer sheet with the keyboard open).
+
 ## 2026-11-30 night — Feed photo mosaic (founder)
 
 The swipe strip under feed posts is now the approved prototype's photo mosaic (1 full width, 2 side by side, 3+ one large + two stacked with "+N"); each tile opens the full-screen viewer at that photo, double tap still likes (spec 23 § 21z.7). Founder decisions recorded (decisions 2026-11-30): mosaic approved, Home keeps 5 quick-action tiles incl. More, tile counts stay a badge on the icon. `SignedImage` gained `fill` + `sizes`. State audit `API-USTAAD-FEED` gained `photos`; checklist regenerated. **Next:** check the mosaic on the live feed (phone and desktop) after deploy.

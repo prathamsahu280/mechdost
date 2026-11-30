@@ -117,24 +117,21 @@ test.describe('Ustaad messages (D2 web)', () => {
     await expect(field).toBeFocused();
     await expect(page.getByText('Message sent.')).toBeAttached();
 
-    // Voice and Photo open a panel in place; Escape closes it and focus is back in the composer.
+    // Voice opens its panel and starts at once (sweep 2026-12-01: no second mic to press); Escape closes it and focus
+    // is back in the composer.
     await page.getByRole('button', { name: 'Voice', exact: true }).click();
     const voicePanel = page.getByRole('group', { name: 'Voice message' });
-    await expect(voicePanel).toBeFocused();
+    await expect.poll(() => voicePanel.evaluate((el) => el.contains(document.activeElement))).toBe(true);
     await page.keyboard.press('Escape');
     await expect(voicePanel).toHaveCount(0);
     // Focus is back in the composer (its field or the Voice button), never on the page body.
     await expect(page.locator('main form :focus')).toHaveCount(1);
+    // Photo opens the phone's picker on the first tap (no in-between "Add a photo" button).
+    const chooser = page.waitForEvent('filechooser');
     await page.getByRole('button', { name: 'Photo', exact: true }).click();
+    await (await chooser).setFiles({ name: 'gauge.png', mimeType: 'image/png', buffer: PNG });
     await expect(page.getByRole('group', { name: 'Take or pick a photo' })).toBeFocused();
-    await page.keyboard.press('Escape');
-    await expect(page.getByRole('group', { name: 'Take or pick a photo' })).toHaveCount(0);
-
-    await page.getByRole('button', { name: 'Photo', exact: true }).click();
-    await page
-      .locator('input[type="file"]')
-      .setInputFiles({ name: 'gauge.png', mimeType: 'image/png', buffer: PNG });
-    await expect(page.getByText('Photo ready.')).toBeVisible();
+    await expect(page.getByRole('img', { name: 'Your photo' })).toBeVisible();
     await page.getByLabel('Photo caption').fill('Yeh dekho');
     await page.getByRole('button', { name: 'Send', exact: true }).click();
     await expect(convo.getByText('Yeh dekho')).toBeVisible();

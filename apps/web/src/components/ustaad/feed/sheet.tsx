@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useKeyboardLift } from '@/lib/use-keyboard-lift';
 import { UstaadIcon } from '../shell/icons';
 
 /**
@@ -45,23 +46,7 @@ export function Sheet({
   // The phone keyboard (founder video 2026-11-30): Android Chrome shrinks only the visual viewport, so a sheet pinned to
   // the bottom of the layout viewport had its reply box under the keyboard. The sheet is lifted by the keyboard's
   // height and kept within the visible area while it is open.
-  useEffect(() => {
-    const d = ref.current;
-    const vv = window.visualViewport;
-    if (!d || !vv) return;
-    const fit = () => {
-      const kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
-      d.style.setProperty('--u-kb', `${String(Math.round(kb))}px`);
-      d.style.setProperty('--u-vvh', `${String(Math.round(vv.height))}px`);
-    };
-    fit();
-    vv.addEventListener('resize', fit);
-    vv.addEventListener('scroll', fit);
-    return () => {
-      vv.removeEventListener('resize', fit);
-      vv.removeEventListener('scroll', fit);
-    };
-  }, []);
+  useKeyboardLift(ref, '--u-kb', '--u-vvh');
   return (
     <dialog
       ref={ref}

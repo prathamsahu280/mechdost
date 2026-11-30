@@ -393,3 +393,8 @@ Founder, 2026-11-29: "my garage looks nothing like the html u gave", "my garage 
 - **Last bay (I14):** the bay last opened is remembered on this device (`md-garage-bay-v1`, a convenience only); a `?vehicle=` link wins.
 - **Names and widths:** a My vehicles row is named by its visible text (name, year · fuel · km, plate); names wrap on words (no "…"); under 400 px Edit and Remove sit under the row. Road stops show "label km" with a space (their name starts the same). Spend bars contain their hidden names (`relative`), the shelf strip may shrink (`min-width: 0`): the page no longer scrolls sideways at 320 px.
 - **Audit:** state-audit row `ACC-MYGARAGE-VEHICLES` (the My vehicles sheet, opened by "Manage vehicles"; one / limit / long Hindi; full audit only, the per-push subset stays at its cap).
+- **Keyboard and the Ask placeholder (sweep 2026-12-01):** every My Garage sheet (`GSheet`: odometer, add vehicle,
+  job, paper, My vehicles) lifts above the phone keyboard (`useKeyboardLift` sets `--g-kb` / `--g-vvh` from
+  `visualViewport`; `garage.css` under 640 px) so the field being typed in stays visible on Android. The Ask-about-this-
+  vehicle placeholder is now one line: "When did I last change the oil?" / "ऑयल आख़िरी बार कब बदला?". Guard:
+  `apps/web/test/composer-sweep.test.ts`.

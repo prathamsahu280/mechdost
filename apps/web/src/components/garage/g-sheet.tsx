@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, type ReactNode } from 'react';
+import { useKeyboardLift } from '@/lib/use-keyboard-lift';
 
 /**
  * A bottom sheet on a native `<dialog>` (focus trap, Escape and the backdrop come with it). One sheet at a time:
@@ -30,6 +31,9 @@ export function GSheet({
       if (opener.current instanceof HTMLElement && opener.current.isConnected) opener.current.focus();
     };
   }, []);
+  // Phone keyboard (sweep 2026-12-01, same fix as the Mechanic Network sheet): Android Chrome shrinks only the visual
+  // viewport, so the sheet is lifted by the keyboard's height and kept inside the visible area (garage.css).
+  useKeyboardLift(ref, '--g-kb', '--g-vvh');
 
   return (
     <dialog

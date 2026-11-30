@@ -21,6 +21,7 @@ import { correctForSend, SmartCorrection, type CorrectionMeta } from '../correct
 import { prepareImage, type PreparedImage } from '../media/image-picker';
 import { UploadProgress } from '../media/upload-progress';
 import { RulesLink } from '../rules-link';
+import { useAutoGrow } from '@/lib/use-auto-grow';
 import { useDraft } from '../use-draft';
 import { VoiceRecorder, type Recording } from '../media/voice-recorder';
 import { UstaadIcon, type UstaadIconName } from '../shell/icons';
@@ -37,6 +38,9 @@ import { VideoLinkComposerPreview } from '../link-embed/composer-preview';
 const FALLBACK_MAX_PHOTOS = 6;
 const MAX_TAGS = 5;
 const VOICE_MAX_S = 120;
+/** The post body is a plain multi-line box: only the one-line story caption auto-grows. */
+const NO_FIELD = { current: null };
+
 /** One signed PUT carries at most 16 MB (the resumable path is not built yet, Q-U-DW1). */
 const SINGLE_PUT_BYTES = 16 * 1024 * 1024;
 
@@ -218,6 +222,12 @@ export function Composer({ story }: { story: boolean }) {
   const [linkUrl, setLinkUrl] = useState('');
   const [tags, setTags] = useState<TagListItem[]>([]);
   const [storyKind, setStoryKind] = useState<'photo' | 'voice' | 'video'>('photo');
+  // Sweep 2026-12-01 (one tap each): the Speak tile starts recording, Take photo opens the camera and Video opens the
+  // video picker straight from the tile's own tap, instead of revealing a second button to press first.
+  const [voiceAuto, setVoiceAuto] = useState(false);
+  const cameraQuick = useRef<HTMLInputElement>(null);
+  const galleryQuick = useRef<HTMLInputElement>(null);
+  const videoQuick = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -237,6 +247,8 @@ export function Composer({ story }: { story: boolean }) {
   const clearPostDraft = useDraft(story ? 'story' : 'post', body, restoreDraft, done === null);
   const idem = useRef(`p${crypto.randomUUID().replace(/-/g, '').slice(0, 24)}`);
   const bodyRef = useRef<HTMLTextAreaElement>(null);
+  // The one-line story caption grows with its text (sweep 2026-12-01: a fixed one-row box clipped it).
+  useAutoGrow(story ? bodyRef : NO_FIELD, body, story);
   const heading = useRef<HTMLHeadingElement>(null);
   const doneRef = useRef<HTMLDivElement>(null);
   const ids = {
@@ -295,6 +307,38 @@ export function Composer({ story }: { story: boolean }) {
       }
     }
     setPhotos((xs) => [...xs, ...picked]);
+  }
+
+  function pickVideo(f: File | undefined) {
+    if (!f) return;
+    void videoDuration(f).then((ms) => {
+      // SIM-F6/P28: type and length are checked here, before anything is uploaded.
+      const problem = videoDeclaredMime(f.type, f.name) === null ? 'type' : videoLengthProblem(ms);
+      if (problem) {
+        setVideo(null);
+        setError(
+          problem === 'type'
+            ? t('err_video_type')
+            : problem === 'too_long'
+              ? t('err_video_too_long')
+              : t('err_video_unknown_length'),
+        );
+        return;
+      }
+      setError(null);
+      setVideo({ file: f, durationMs: ms });
+    });
+  }
+
+  /**
+   * Runs inside the tile's own tap (the same user gesture, so phones allow the picker): Speak records at once, Take
+   * photo opens the camera, Video opens the video picker. Only for a first pick; afterwards the panel's own buttons
+   * (Camera, Gallery, Change) are there.
+   */
+  function quickStart(k: 'photo' | 'voice' | 'video', camera: boolean) {
+    if (k === 'voice') setVoiceAuto(true);
+    else if (k === 'photo' && photos.length === 0) (camera ? cameraQuick : galleryQuick).current?.click();
+    else if (k === 'video' && !video) videoQuick.current?.click();
   }
 
   async function upload(file: Blob, declare: MediaDeclare): Promise<string | null> {
@@ -437,6 +481,7 @@ export function Composer({ story }: { story: boolean }) {
         setChoice(c);
         setError(null);
         if (c === 'before_after') setPhotos((xs) => xs.slice(0, 2));
+        if (c === 'voice' || c === 'photo' || c === 'video') quickStart(c, true);
       }}
       className={`press flex flex-col items-center justify-center gap-1.5 rounded-2xl border px-2 text-center font-bold focus-visible:outline-3 focus-visible:outline-focus ${big ? 'min-h-24 text-[15px]' : 'min-h-[84px] text-[14px]'} ${choice === c ? 'border-accent bg-accent-soft text-accent-soft-text' : 'border-line-card bg-surface text-ink hover:border-accent'}`}
     >
@@ -513,6 +558,7 @@ export function Composer({ story }: { story: boolean }) {
                     aria-pressed={storyKind === k}
                     onClick={() => {
                       setStoryKind(k);
+                      quickStart(k, false);
                     }}
                     className={`press flex min-h-[76px] flex-col items-center justify-center gap-1.5 rounded-2xl border text-[14px] font-bold focus-visible:outline-3 focus-visible:outline-focus ${storyKind === k ? 'border-accent bg-accent-soft text-accent-soft-text' : 'border-line-card bg-surface text-ink'}`}
                   >
@@ -561,8 +607,58 @@ export function Composer({ story }: { story: boolean }) {
             </>
           )}
 
+          {/* Pickers opened by the kind tiles' own tap (quickStart): hidden, never focusable. */}
+          <input
+            ref={cameraQuick}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            tabIndex={-1}
+            aria-hidden="true"
+            className="hidden"
+            onClick={() => {
+              track('ustaad_camera_opened', { source: 'camera' });
+            }}
+            onChange={(e) => {
+              void addPhotos(e.target.files);
+              e.target.value = '';
+            }}
+          />
+          <input
+            ref={galleryQuick}
+            type="file"
+            accept="image/*"
+            tabIndex={-1}
+            aria-hidden="true"
+            className="hidden"
+            onClick={() => {
+              track('ustaad_camera_opened', { source: 'gallery' });
+            }}
+            onChange={(e) => {
+              void addPhotos(e.target.files);
+              e.target.value = '';
+            }}
+          />
+          <input
+            ref={videoQuick}
+            type="file"
+            accept={VIDEO_ACCEPT}
+            tabIndex={-1}
+            aria-hidden="true"
+            className="hidden"
+            onChange={(e) => {
+              pickVideo(e.target.files?.[0]);
+            }}
+          />
+
           {wantsVoice ? (
-            <VoiceRecorder maxSeconds={VOICE_MAX_S} onChange={setVoice} label={t('kind_voice')} hint="" />
+            <VoiceRecorder
+              autoStart={voiceAuto}
+              maxSeconds={VOICE_MAX_S}
+              onChange={setVoice}
+              label={t('kind_voice')}
+              hint=""
+            />
           ) : null}
 
           {wantsPhotos ? (
@@ -668,26 +764,7 @@ export function Composer({ story }: { story: boolean }) {
                   accept={VIDEO_ACCEPT}
                   className="sr-only"
                   onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    if (f)
-                      void videoDuration(f).then((ms) => {
-                        // SIM-F6/P28: type and length are checked here, before anything is uploaded.
-                        const problem =
-                          videoDeclaredMime(f.type, f.name) === null ? 'type' : videoLengthProblem(ms);
-                        if (problem) {
-                          setVideo(null);
-                          setError(
-                            problem === 'type'
-                              ? t('err_video_type')
-                              : problem === 'too_long'
-                                ? t('err_video_too_long')
-                                : t('err_video_unknown_length'),
-                          );
-                          return;
-                        }
-                        setError(null);
-                        setVideo({ file: f, durationMs: ms });
-                      });
+                    pickVideo(e.target.files?.[0]);
                   }}
                 />
               </label>
@@ -773,7 +850,7 @@ export function Composer({ story }: { story: boolean }) {
                   setBody(e.target.value);
                   setMeta({ correction: 'none', original: null });
                 }}
-                className={`${fieldClass} ${story ? 'min-h-12' : 'min-h-24'}`}
+                className={`${fieldClass} ${story ? 'min-h-12 resize-none overflow-y-auto leading-6' : 'min-h-24'}`}
               />
               {!story ? (
                 <SmartCorrection

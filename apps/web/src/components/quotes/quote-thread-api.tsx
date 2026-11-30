@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState, type SyntheticEvent } from 'react';
+import { useAutoGrow } from '@/lib/use-auto-grow';
 import type { QuoteDetail, QuoteOffer, QuotePay } from '@mechdost/shared/quote-api';
 import { QUOTE_DECLINE_REASONS, type QuoteDeclineReason, type QuoteStatus } from '@mechdost/shared/state';
 import { track } from '@/lib/analytics';
@@ -700,6 +701,9 @@ function Chat({
   const locale = useLocale();
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
+  const draftField = useRef<HTMLTextAreaElement>(null);
+  // One line that grows to about five, then scrolls (sweep 2026-12-01: a fixed one-row box clipped long text).
+  useAutoGrow(draftField, draft);
   const [problem, setProblem] = useState<QuoteMessageKey | null>(null);
   const [files, setFiles] = useState<File[]>([]);
   const end = useRef<HTMLLIElement>(null);
@@ -818,6 +822,7 @@ function Chat({
             </label>
             <textarea
               id="quote-message"
+              ref={draftField}
               rows={1}
               maxLength={1000}
               value={draft}
@@ -832,7 +837,7 @@ function Chat({
                   e.currentTarget.form?.requestSubmit();
                 }
               }}
-              className="min-h-11 flex-1 resize-none rounded-input border border-input-border bg-surface px-3 py-2.5 text-[15px] text-ink placeholder:text-muted"
+              className="min-h-11 flex-1 resize-none overflow-y-auto rounded-input border border-input-border bg-surface px-3 py-2.5 text-[15px] leading-6 text-ink placeholder:text-muted"
             />
             <button
               type="submit"

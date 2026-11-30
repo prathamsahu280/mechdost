@@ -322,3 +322,12 @@ progress and the "You" mark use theme tokens (`ink`, `muted`, `brass-text`) on t
 emblems ahead are dashed or outlined in `muted`, never greyed to invisibility. Motion (shine sweep, progress fill,
 celebration rays, confetti, rise) is transform and opacity only and stops with `prefers-reduced-motion`. Decision:
 `docs/decisions.md` 2026-11-30 "Mechanic Network redesign approved".
+
+## Composer controls (sweep 2026-12-01)
+
+One tap each: an attach/photo/camera icon opens the phone's picker itself (hidden input `click()` inside the tap) and a
+mic/Voice/Speak control starts recording itself (`VoiceRecorder autoStart`; the voice-consent card still comes first on
+first use). One-line message boxes auto-grow (`apps/web/src/lib/use-auto-grow.ts`: 44 px to 142 px, then scroll) and
+keep their placeholder to one line in English and Hindi. Bottom sheets with a text field lift above the phone keyboard
+(`apps/web/src/lib/use-keyboard-lift.ts`). Composer buttons and remove dots have a 44 px tap area. Bug catalogue
+H20-H23; guard `apps/web/test/composer-sweep.test.ts`.
