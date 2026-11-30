@@ -1,0 +1,71 @@
+/**
+ * Switch WhatsApp on for every catalogue event (founder 2026-12-01: "u can switch on whatsapp templates for
+ * everything"). For each WHATSAPP_TEMPLATES key and language: an existing template row is enabled (its text kept); a
+ * missing one is created with the default text from packages/shared/src/notify-templates. Saves go through
+ * `saveNotificationTemplate` (validation, version, audit log) as the staff user "QA Admin". Sending still needs Meta's
+ * approval per language (`whatsAppEnabledFor`), so pending or rejected templates stay silent.
+ *
+ *   pnpm --filter @mechdost/db exec tsx scripts/wa-enable-all.ts --dry-run
+ *   pnpm --filter @mechdost/db exec tsx scripts/wa-enable-all.ts
+ */
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { eq } from 'drizzle-orm';
+import { WHATSAPP_TEMPLATES } from '@mechdost/shared/whatsapp';
+import { createDb } from '../src/client';
+import { users } from '../src/schema';
+import { listNotificationTemplates, saveNotificationTemplate } from '../src/repo';
+
+const url = process.env.DATABASE_URL;
+if (!url) throw new Error('DATABASE_URL is not set');
+const dryRun = process.argv.includes('--dry-run');
+const STAFF_NAME = 'QA Admin';
+const LOCALES = ['en', 'hi'] as const;
+
+type Tree = Record<string, unknown>;
+const tpl = (locale: string): Tree =>
+  JSON.parse(
+    readFileSync(
+      fileURLToPath(new URL(`../../shared/src/notify-templates/${locale}.json`, import.meta.url)),
+      'utf8',
+    ),
+  ) as Tree;
+const at = (tree: Tree, key: string): string | null => {
+  let cur: unknown = tree;
+  for (const part of key.split('.')) cur = (cur as Tree | undefined)?.[part];
+  return typeof cur === 'string' ? cur : null;
+};
+
+const { db, sql } = createDb(url, { max: 1 });
+try {
+  const [staff] = await db.select({ id: users.id }).from(users).where(eq(users.name, STAFF_NAME));
+  if (!staff) throw new Error(`${STAFF_NAME} not found`);
+  const existing = await listNotificationTemplates(db);
+  const trees = { en: tpl('en'), hi: tpl('hi') };
+  const done: string[] = [];
+  for (const key of Object.keys(WHATSAPP_TEMPLATES)) {
+    for (const locale of LOCALES) {
+      const row = existing.find((r) => r.key === key && r.channel === 'whatsapp' && r.locale === locale);
+      if (row?.enabled) continue;
+      const body = row?.body ?? at(trees[locale], key);
+      if (!body) {
+        done.push(`SKIP ${key}:${locale} (no default text)`);
+        continue;
+      }
+      if (!dryRun)
+        await saveNotificationTemplate(db, {
+          key,
+          channel: 'whatsapp',
+          locale,
+          body,
+          enabled: true,
+          expectedVersion: row ? row.version : null,
+          staffUserId: staff.id,
+        });
+      done.push(`${row ? 'ENABLE' : 'CREATE'} ${key}:${locale}`);
+    }
+  }
+  console.log(`${dryRun ? '[dry-run] ' : ''}${done.length ? done.join('\n') : 'nothing to change'}`);
+} finally {
+  await sql.end();
+}
