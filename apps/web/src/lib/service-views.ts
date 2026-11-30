@@ -63,7 +63,15 @@ export function requestStatusKey(status: ServiceRequestStatus): string {
       return 'cancelledTitle';
     case 'rejected':
       return 'api_stage_rejected';
-    default:
+    case 'proposed':
+    case 'confirmed':
+    case 'estimate_sent':
+    case 'approved':
+    case 'in_progress':
+    case 'ready':
+    case 'billed':
+    case 'completed':
+    case 'no_work_approved':
       return `stage_${status}`;
   }
 }
@@ -109,7 +117,13 @@ export function workshopNextAction(status: ServiceRequestStatus): WorkshopAction
       return 'paid';
     case 'no_work_approved':
       return 'return';
-    default:
+    // Before a workshop is chosen, and every closed state: nothing for the workshop to do.
+    case 'requested':
+    case 'needs_routing':
+    case 'paid':
+    case 'completed':
+    case 'cancelled':
+    case 'rejected':
       return null;
   }
 }

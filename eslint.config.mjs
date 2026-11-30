@@ -32,6 +32,13 @@ export default tseslint.config(
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
       '@typescript-eslint/restrict-template-expressions': ['error', { allowNumber: true }],
       '@typescript-eslint/no-non-null-assertion': 'warn',
+      // Status fallthrough guard (2026-12-01): a `default:` must never silently swallow a union member (a cancelled
+      // order once showed "Finding a delivery partner"). Every member of a status union is listed with its own
+      // behaviour; a default stays only on switches over non-union values (string, number).
+      '@typescript-eslint/switch-exhaustiveness-check': [
+        'error',
+        { considerDefaultExhaustiveForUnions: false, allowDefaultCaseForExhaustiveSwitch: false },
+      ],
       eqeqeq: ['error', 'always'],
       'no-console': ['warn', { allow: ['warn', 'error'] }],
       curly: ['error', 'multi-line'],

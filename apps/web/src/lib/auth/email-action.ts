@@ -46,6 +46,7 @@ export function actionFailFor(code: string | undefined): ActionFail {
       return 'network';
     case 'auth/weak-password':
       return 'weak';
+    case undefined:
     default:
       return 'unavailable';
   }

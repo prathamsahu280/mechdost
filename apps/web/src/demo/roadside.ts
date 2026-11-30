@@ -233,8 +233,6 @@ export function demoStep(
         }),
       );
       return true;
-    default:
-      return false;
   }
 }
 

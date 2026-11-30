@@ -382,7 +382,8 @@ export function shopCategory(subject: string): string | null {
       return 'filters';
     case 'brake':
       return 'spare-parts';
-    default:
+    case 'service':
+    case 'other':
       return null;
   }
 }

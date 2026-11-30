@@ -45,6 +45,7 @@ export function changeFailFor(code: string | undefined): ChangeFail {
       return 'recent';
     case 'auth/network-request-failed':
       return 'network';
+    case undefined:
     default:
       return 'unavailable';
   }

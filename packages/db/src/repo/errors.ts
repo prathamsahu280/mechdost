@@ -78,6 +78,7 @@ export function mapPgError(err: unknown): never {
       throw new ValidationError('A referenced record does not exist', 'FOREIGN_KEY_VIOLATION');
     case '40001':
       throw new ConflictError('Concurrent update, please retry', 'SERIALIZATION_FAILURE');
+    case undefined:
     default:
       throw err;
   }

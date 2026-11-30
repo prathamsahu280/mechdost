@@ -177,7 +177,10 @@ export function JobCard({ request: r, workshopSlug }: { request: DemoServiceRequ
       case 'no_work_approved':
         body = step('return');
         break;
-      default:
+      // Waiting on the customer, or closed: no workshop action on this card.
+      case 'requested':
+      case 'proposed':
+      case 'completed':
         body = null;
     }
   }

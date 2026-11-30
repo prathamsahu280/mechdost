@@ -274,3 +274,14 @@ Each class below was seen at least twice; the guard is named, or listed in `docs
 - **T11 · Fresh worktree typecheck noise** (T-B3, L318 worktree) — web `tsc` fails on image imports without the
   gitignored `apps/web/next-env.d.ts`. Rule: copy it from the main checkout first; not a code error (bootstrap guard
   to add).
+
+## U. State labels
+
+- **U1 · Status fallthrough** (2026-12-01) — a `default:` branch or a 2-way ternary (`status === 'paid' ? A : B`)
+  silently labels every other state, including closed ones, as the "in progress" case: "Finding a delivery partner"
+  on a cancelled order, "Online payment pending" on a refunded one → **lint guard**:
+  `@typescript-eslint/switch-exhaustiveness-check` with `considerDefaultExhaustiveForUnions: false` and
+  `allowDefaultCaseForExhaustiveSwitch: false` (root `eslint.config.mjs`) forces every union member to be listed;
+  for a text column, narrow to the union first (`onlinePaymentView`) and switch exhaustively; a unit test iterates
+  the state list (`ORDER_STATES`, `PAYMENT_STATES`, ...) and asserts each closed state's label
+  (`apps/web/test/status-fallthrough.test.ts`, `packages/shared/test/status-fallthrough.test.ts`).

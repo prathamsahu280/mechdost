@@ -12,7 +12,7 @@ import {
   warningReasonPhrase,
 } from '@mechdost/shared/email-phrases';
 import { BILL_REF_KEY, isBillAttachmentTemplate } from '@mechdost/shared/bill-document';
-import type { OrderStatus, ServiceRequestStatus } from '@mechdost/shared/state';
+import { holdsOnlineMoney, type OrderStatus, type ServiceRequestStatus } from '@mechdost/shared/state';
 import {
   cities,
   orderGroups,
@@ -73,7 +73,8 @@ export async function queueOrderStatusEmail(
     .where(eq(orders.id, input.orderId))
     .limit(1);
   if (!row) return;
-  const paidOnline = row.method === 'online' && row.paymentStatus === 'paid';
+  // A part rejected after another part was already refunded still holds paid money (status partially_refunded).
+  const paidOnline = row.method === 'online' && holdsOnlineMoney(row.paymentStatus);
   await queueEmail(tx, {
     template,
     entityId: input.orderId,

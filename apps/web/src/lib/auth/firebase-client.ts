@@ -427,6 +427,7 @@ export async function passwordSignIn(input: {
     case 'STAFF_CODE_EXPIRED':
     case 'STAFF_CODE_INVALID':
       return { ok: false, reason: 'staff_expired' };
+    case undefined:
     default:
       return { ok: false, reason: 'unavailable' };
   }
