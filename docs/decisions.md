@@ -3536,3 +3536,21 @@ Builder's rulings (2026-11-30, within the approved design):
 - My choices consent labels shortened with a hint line (same meaning, same consent purposes): "Keep my voice notes" /
   "Stored so others can play them on your answers."; "Better spelling fixes" / "Sends your typed text, phone numbers
   hidden, to the correction service."
+
+## 2026-11-30 — Mechanic Network Home redesign: builder C choices (founder approval of the prototype)
+
+Built from `docs/design/ustaad-2026-11-30` (founder: build it; "1 new post" chip and "author is reading" dot approved).
+
+- **Every number is real.** Izzat chip = `GET /ustaad/me/card` izzat; tile counts and "N questions near you" = the first
+  page of `questions?filter=for_you` (unanswered, not mine) and of open jobs, shown as "n+" when more pages exist,
+  hidden at 0. Loaded one after the other (shared pool rule), remembered for the tab (social-cache, cleared on sign-out).
+- **"1 new post" chip** = the existing `/feed/fresh` poll (90 s, paused when the tab is hidden or data saver is on),
+  restyled in accent with the real count. The Firebase RTDB live channel is still not created (Q160), so polling stays.
+- **"Author is reading" dot and live reply counts: not built.** They sit on the post card and need true presence; without
+  the RTDB channel there is no honest source, and a "replied in the last N minutes" fallback needs a new post field.
+  Queued for when RTDB exists (or as a card field in the tool-strip/replies step).
+- **"Not my line"** hides that question for this tab only (memory), never sent: no server-side skip list yet.
+- **Trending tags rail: not built** (no API). The right rail (≥ 1024 px, 280 px, sticky) has the waiting question and
+  jobs near me; the network nav is the left rail.
+- **Pull to refresh**: touch only, from the top of the page, 70 px threshold, reloads the Home lists in place through
+  one window event; keyboard and mouse users have the chip and a normal reload.

@@ -2291,6 +2291,18 @@ One commit per item, test first. Ids from `D:\mechdost-qa\ustaad-sim-2026-11-27\
   Ustaad" kept as the card's text button; four tiles (Ask, Jobs, Dukaan, Learn) + **More** (sheet loaded on tap:
   Discover, My network, Area map, Saved, Pin garage, My card). Feed tab links keep scroll (`scroll={false}`) and each
   tab restores its own position from session storage (`lib/ustaad/home-feed.ts`).
+- **Home redesign (founder approval 2026-11-30, prototype `docs/design/ustaad-2026-11-30`).** Izzat chip in the network
+  header on every screen (`GET /ustaad/me/card`, remembered for the tab, cleared on sign-out; nothing until a real
+  number). Under the greeting "N questions near you need an Ustaad" (answerers). Real counts under the Ask and Jobs
+  tiles (first page of `questions?filter=for_you` unanswered and not mine, and open jobs; "n+" when more pages; hidden
+  at 0; fixed line height, no shift). "Waiting for an answer" card: the first such question with **Answer** (opens it)
+  and **Not my line** (hides it for this tab only, next one shown; nothing sent). Story row empty state: "No stories
+  yet today" + one line. Pull to refresh (touch, from the top, 70 px): a wrench follows the finger and spins while
+  the feed, stories, waiting card and counts reload in place (`HOME_REFRESH_EVENT`). New-posts chip in accent with
+  the real count ("1 new post"). From 1024 px a two-column Home: feed column + 280 px sticky right rail (waiting
+  question, jobs near me, "See all jobs"); the left rail is the network nav. Not built (no honest source yet):
+  trending tags rail (no API), the "author is reading" dot and live reply counts on cards (presence needs the RTDB
+  live channel, which is not created; decision 2026-11-30).
 - **New posts (E11, closes SIM-F4).** `GET /v1/ustaad/feed/fresh?tab=&since=<ISO>` → `{count}` (0–10): member gate,
   `memberReads`, same candidates as the tab (visible, not story, not blocked/muted/hidden author; For you = my city,
   followed or tag/speciality match; Following = followed), never my own posts; bounded `limit 10` read

@@ -26,6 +26,15 @@ builder B's rewritten viewer replaced that layout (B owns its audit). Audit row 
 audit of POST-SHEETS + THREAD: 134/137 passed before the viewer fix (the 3 were the viewer overlap). Next builders:
 B photo + PDF viewer, C Home, D Profile + Me.
 
+## 2026-11-30 — Mechanic Network redesign, builder C: Home
+
+Branch `redesign-c` (worktree `C:/w/c`). Izzat chip in the network header (every screen), Home hello line "N questions
+near you need an Ustaad", real Ask/Jobs tile counts, waiting-question card (Answer / Not my line), story empty state,
+pull to refresh (wrench), new-posts chip in accent with the real count, desktop two-column Home with a sticky right rail
+(waiting question, jobs near me). Not built (decision 2026-11-30): author-reading dot, live reply counts, trending tags.
+Api-mode audit: quiet mocks for `/ustaad/me/card`, `/ustaad/questions`, `/ustaad/jobs`; API-USTAAD-FEED gains
+`waiting: none | one`. Ships after builder A (tool strip + replies) is on main.
+
 ## 2026-11-30 evening — CSS no longer inlined twice
 
 `experimental.inlineCss` removed (`apps/web/next.config.ts`): the stylesheet was in every HTML response twice (style tag + RSC payload, documented Next limitation). Interleaved A/B, 12 runs/page: HTML gzip halves, `/hi` phone LCP 3,558 → 2,764 ms (10/12 pairs), FCP earlier on `/`, `/hi`, `/shop`, nothing measurably worse, repeat visits 16–75 KB lighter; screenshots identical. Details: `docs/qa/2026-11-30-signed-out-speed-pass.md` § CSS sent twice. Owed: re-measure on live after deploy.
