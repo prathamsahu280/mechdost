@@ -112,6 +112,7 @@ export function ShortcutCount({ kind }: { kind: 'ask' | 'jobs' }) {
 /** "Waiting for an answer": the first question near me that has none yet, with Answer and Not my line. */
 export function WaitingQuestion({ empty }: { empty: ReactNode }) {
   const t = useTranslations('ustaad.home');
+  const labels = useTranslations('ustaad.labels');
   const locale = useLocale();
   const d = useHomeData();
   const [, setTick] = useState(0);
@@ -128,6 +129,9 @@ export function WaitingQuestion({ empty }: { empty: ReactNode }) {
       </>
     );
   const who = locale === 'hi' && q.asker.displayNameHi ? q.asker.displayNameHi : q.asker.displayName;
+  // Approved prototype 2026-11-30: "Sonu · Chhotu · 18 min ago · voice note" (the asker's rank, as on the rank plate).
+  const rankKey = `lvl_${q.asker.level}` as 'lvl_naya';
+  const rank = labels.has(rankKey) ? labels(rankKey) : null;
   const ago = agoParts(q.createdAt, Date.now());
   const when = new Intl.RelativeTimeFormat(locale === 'hi' ? 'hi-IN' : 'en-IN', { numeric: 'auto' }).format(
     ago.value,
@@ -140,7 +144,8 @@ export function WaitingQuestion({ empty }: { empty: ReactNode }) {
         {q.title ?? t('waitingVoice')}
       </p>
       <p className="text-[13px] text-muted">
-        <span data-user-content>{who}</span> · {when}
+        <span data-user-content>{who}</span>
+        {rank ? ` · ${rank}` : ''} · {when}
         {q.hasVoice ? ` · ${t('waitingVoice')}` : ''}
       </p>
       <div className="flex flex-wrap gap-2">
