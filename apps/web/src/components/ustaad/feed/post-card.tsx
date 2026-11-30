@@ -240,7 +240,9 @@ export function PostCard({
         {post.fix ? <FixLogBody fix={post.fix} /> : null}
         <PostMedia post={post} onVote={(id) => void vote(id)} eager={eager} />
         {post.tags.length > 0 ? (
-          <ul className="flex flex-wrap gap-2 px-4">
+          <ul className="flex flex-wrap gap-x-3.5 px-4">
+            {/* Plain accent text like the approved prototype (founder 2026-11-30: "make them like the above image"),
+                not pills; each link keeps a 36 px tall tap area without a visible box. */}
             {post.tags.map((tg) => (
               <li key={tg.slug}>
                 <Link
@@ -248,7 +250,7 @@ export function PostCard({
                   onClick={() => {
                     track('ustaad_tag_opened', {});
                   }}
-                  className="press inline-flex min-h-11 items-center rounded-full bg-pill px-3.5 text-sm font-bold text-ink hover:bg-accent-soft hover:text-accent-soft-text focus-visible:outline-3 focus-visible:outline-focus"
+                  className="inline-flex min-h-9 items-center rounded-sm text-[15px] font-bold text-accent-soft-text underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
                   #{locale === 'hi' ? tg.nameHi : tg.nameEn}
                 </Link>
