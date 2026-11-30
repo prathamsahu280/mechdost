@@ -81,7 +81,7 @@ export async function fetchCataloguePage(
 /** Visible categories (top level and sub-categories) in the page language; the shop resolves a sub-category slug. */
 export async function fetchCatalogueCategories(
   locale: Locale,
-): Promise<{ slug: string; parentSlug: string | null; name: string }[]> {
+): Promise<{ slug: string; parentSlug: string | null; name: string; liveProducts: number }[]> {
   const url = new URL(`${base()}/v1/catalogue/categories`);
   url.searchParams.set('locale', locale);
   const res = await get(url, { revalidate: 300, tags: ['catalogue'] });

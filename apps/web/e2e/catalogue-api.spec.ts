@@ -52,19 +52,19 @@ test.describe('catalogue on the API', () => {
   test('load more appends the next page, moves focus to it and announces it', async ({ page }) => {
     await page.goto('/shop');
     await expect(page.locator('article')).toHaveCount(8, SLOW);
-    await page.getByRole('button', { name: 'Load more products' }).click();
+    await page.getByRole('link', { name: 'Load more products' }).click();
     await expect(page.locator('article')).toHaveCount(16, SLOW);
     await expect(page.getByRole('status').filter({ hasText: '8 more products loaded' })).toBeAttached();
     await expect(page.locator('li:focus')).toHaveCount(1);
-    await page.getByRole('button', { name: 'Load more products' }).click();
+    await page.getByRole('link', { name: 'Load more products' }).click();
     await expect(page.locator('article')).toHaveCount(23, SLOW);
-    await expect(page.getByRole('button', { name: 'Load more products' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Load more products' })).toHaveCount(0);
     await expect(page.getByText('23 products', { exact: true })).toBeVisible();
   });
 
   test('quick details on a card added by Load more open that card (unique ids)', async ({ page }) => {
     await page.goto('/shop');
-    await page.getByRole('button', { name: 'Load more products' }).click();
+    await page.getByRole('link', { name: 'Load more products' }).click();
     await expect(page.locator('article')).toHaveCount(16, SLOW);
     const ninth = page.locator('article').nth(8);
     const name = (await ninth.getByRole('heading', { level: 3 }).innerText()).trim();
@@ -83,7 +83,7 @@ test.describe('catalogue on the API', () => {
     await page.locator('a[href="/shop"]').filter({ visible: true }).first().click();
     await expect(page.getByText('Showing 8 products')).toBeVisible(SLOW);
     await expect(page.getByRole('link', { name: /All categories/ })).toHaveAttribute('aria-current', 'page');
-    await page.getByRole('button', { name: 'Load more products' }).click();
+    await page.getByRole('link', { name: 'Load more products' }).click();
     await expect(page.locator('article')).toHaveCount(16, SLOW);
   });
 
@@ -91,7 +91,7 @@ test.describe('catalogue on the API', () => {
     page,
   }) => {
     await page.goto('/shop');
-    await page.getByRole('button', { name: 'Load more products' }).click();
+    await page.getByRole('link', { name: 'Load more products' }).click();
     await expect(page.locator('article')).toHaveCount(16, SLOW);
     await page.locator('article').nth(12).getByRole('heading', { level: 3 }).getByRole('link').click();
     await expect(page).toHaveURL(/\/shop\/[a-z0-9-]+$/, SLOW);

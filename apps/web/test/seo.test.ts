@@ -8,7 +8,13 @@ import { DEMO_PRODUCTS } from '../src/demo/catalogue';
 import { DEMO_WORKSHOPS } from '../src/demo/workshops';
 import type { ProductView } from '../src/lib/catalogue/view';
 import { absoluteUrl, metaDescription, siteOrigin } from '../src/lib/seo';
-import { CATEGORY_PATHS, PRIVATE_PATHS, STATIC_PATHS, sitemapEntries } from '../src/lib/sitemap-entries';
+import {
+  CATEGORY_PATHS,
+  PRIVATE_PATHS,
+  STATIC_PATHS,
+  sitemapEntries,
+  subCategoryPaths,
+} from '../src/lib/sitemap-entries';
 import {
   breadcrumbLd,
   jsonLdText,
@@ -366,5 +372,18 @@ describe('indexing is open in every data mode (user 2026-11-19)', () => {
     expect(STATIC_PATHS).toContain('/quotes/new');
     expect(en.seo.bulkTitle).toContain('{region}');
     expect(hi.seo.bulkDescription).toMatch(/[ऀ-ॿ]/);
+  });
+});
+
+describe('sub-category landing pages in the sitemap (decisions 2026-11-30 "Shop crawl path")', () => {
+  it('lists sub-categories of a known category that have live products, never empty or orphan ones', () => {
+    expect(
+      subCategoryPaths([
+        { slug: 'lubricants', parentSlug: null, liveProducts: 5 },
+        { slug: 'car-engine-oil', parentSlug: 'lubricants', liveProducts: 62 },
+        { slug: 'inverter-ups', parentSlug: 'batteries', liveProducts: 0 },
+        { slug: 'stray', parentSlug: 'unknown-parent', liveProducts: 9 },
+      ]),
+    ).toEqual(['/shop?category=car-engine-oil']);
   });
 });

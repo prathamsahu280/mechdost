@@ -1,7 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { CATEGORY_KEYS, CATEGORY_SLUGS, DEMO_PRODUCTS } from '@/demo/catalogue';
 import { routing } from '@/i18n/routing';
-import { fetchCataloguePage } from './catalogue/api-source';
+import { fetchCatalogueCategories, fetchCataloguePage } from './catalogue/api-source';
 import { DATA_MODE } from './data-mode';
 import { localePath } from './locale-path';
 import { absoluteUrl } from './seo';
@@ -62,6 +62,29 @@ export const CATEGORY_PATHS: readonly string[] = CATEGORY_KEYS.map(
   (k) => `/shop?category=${CATEGORY_SLUGS[k]}`,
 );
 
+/**
+ * Sub-category landing pages (`/shop?category=car-engine-oil`, real data only): each lists at most a few pages of
+ * products, so Google reaches every product from a short list (decisions 2026-11-30 "Shop crawl path"). Only
+ * sub-categories of a known top-level category with live products (an empty one is a thin page).
+ */
+export function subCategoryPaths(
+  categories: readonly { slug: string; parentSlug: string | null; liveProducts: number }[],
+): string[] {
+  const tops = new Set<string>(Object.values(CATEGORY_SLUGS));
+  return categories
+    .filter((c) => c.parentSlug !== null && tops.has(c.parentSlug) && c.liveProducts > 0)
+    .map((c) => `/shop?category=${c.slug}`);
+}
+
+async function liveSubCategoryPaths(): Promise<string[]> {
+  if (DATA_MODE !== 'api') return [];
+  try {
+    return subCategoryPaths(await fetchCatalogueCategories('en'));
+  } catch {
+    return []; // the API is down: the top-level categories still ship
+  }
+}
+
 /** Products in the sitemap at most (48 per catalogue page); raise it with a sitemap index when the catalogue grows. */
 const MAX_PRODUCT_PAGES = 40;
 
@@ -111,7 +134,11 @@ export function entriesFor(
 }
 
 export async function sitemapEntries(): Promise<MetadataRoute.Sitemap> {
-  const [products, workshops] = await Promise.all([productSlugs(), workshopSlugs()]);
+  const [products, workshops, subCategories] = await Promise.all([
+    productSlugs(),
+    workshopSlugs(),
+    liveSubCategoryPaths(),
+  ]);
   return [
     ...entriesFor('/', { changeFrequency: 'daily', priority: 1 }),
     ...STATIC_PATHS.filter((p) => p !== '/').flatMap((p) =>
@@ -121,6 +148,7 @@ export async function sitemapEntries(): Promise<MetadataRoute.Sitemap> {
       }),
     ),
     ...CATEGORY_PATHS.flatMap((p) => entriesFor(p, { changeFrequency: 'daily', priority: 0.8 })),
+    ...subCategories.flatMap((p) => entriesFor(p, { changeFrequency: 'daily', priority: 0.7 })),
     ...[...new Set(products)].flatMap((slug) =>
       entriesFor(`/shop/${slug}`, { changeFrequency: 'daily', priority: 0.7 }),
     ),

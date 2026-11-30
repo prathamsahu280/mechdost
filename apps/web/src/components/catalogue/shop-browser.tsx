@@ -644,17 +644,24 @@ export function ShopBrowser({
                 <p className="text-sm text-muted">{c('endOfList', { count: shownCount })}</p>
               ) : null}
               {nextCursor ? (
-                <button
-                  type="button"
+                // A real link to the next `?pages=N` (search engines follow it to every product; it also opens in
+                // a new tab); a plain click loads the next page in place (decisions 2026-11-30 "Shop crawl path").
+                <a
+                  href={withPages(
+                    urlFor(basePath, listingState(server.query, initial)),
+                    (appended?.pages ?? server.pages) + 1,
+                  )}
                   aria-disabled={loadState === 'loading' || navigating || undefined}
                   aria-busy={loadState === 'loading' || undefined}
-                  onClick={() => {
+                  onClick={(e) => {
+                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                    e.preventDefault();
                     void loadMore();
                   }}
                   className="press inline-flex min-h-11 items-center rounded-button border border-input-border bg-surface px-5 text-sm font-bold text-ink hover:bg-pill aria-disabled:cursor-wait aria-disabled:opacity-70"
                 >
                   {loadState === 'loading' ? c('loadingMore') : c('loadMore')}
-                </button>
+                </a>
               ) : null}
             </div>
           ) : null}

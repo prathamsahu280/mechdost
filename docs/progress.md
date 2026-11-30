@@ -1,5 +1,9 @@
 # Progress ledger — read this first after any context compaction
 
+## 2026-11-30 — SEO crawl path (user: "pull the new changes and see what we can do")
+
+Search Console: 60 indexed, 2,117 "Discovered – currently not indexed" (mostly /hi products, never crawled). Built (uncommitted until the user pushes): shop "Load more" is a real link to `?pages=N+1` (click still loads in place), `?pages=N` self-canonical with "Page N" title (en + hi), sub-categories with live products in sitemap.xml (decisions 2026-11-30 "Shop crawl path"). Open for the user: Google Business Profile, directory listings, Merchant Center; test workshop `qa-raipur-auto-care` live; `home-power` not a web category key.
+
 ## 2026-11-30 night — Redesign gaps: tiles + rail fix live, social proof and post header
 
 Pushed: Home tiles one row with counts (badge on the icon), desktop rail one shrinkable column, honest Kaam ka float ("+1 kaam ka", not Izzat), "Ramesh and 17 others found it kaam ka" (usefulBy API), post header (rank plate · ✓ · time · area). Local api-mode audit API-USTAAD-FEED- 56/56. Open (docs/qa/2026-11-30-redesign-diff.md): POLL kind tag, photo mosaic, poll time-left, 4 vs 5 Home tiles, feed tabs inline with the heading, waiting-card details. Founder question: should a post Kaam ka earn Izzat (default no).

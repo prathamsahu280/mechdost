@@ -19,6 +19,11 @@ export function appendFresh<T extends { slug: string }>(
   return fresh;
 }
 
+/** The `?pages=N` value as the server renders it: a whole number from 1 to `MAX_LIST_PAGES` (anything else is 1). */
+export function pagesParam(raw: string | undefined): number {
+  return Math.min(MAX_LIST_PAGES, Math.max(1, Math.trunc(Number(raw)) || 1));
+}
+
 /** The address of the list with `pages` pages open: the listing's own URL plus `pages` (omitted for page 1). */
 export function withPages(listingUrl: string, pages: number): string {
   const url = new URL(listingUrl, 'https://x.invalid');

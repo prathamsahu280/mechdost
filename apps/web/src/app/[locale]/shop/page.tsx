@@ -14,7 +14,7 @@ import { legacyVehicleRedirect, resolveCategoryParam } from '@/lib/catalogue/sho
 import { permanentRedirect } from 'next/navigation';
 import type { CardView } from '@/lib/catalogue/view';
 import { DATA_MODE } from '@/lib/data-mode';
-import { MAX_LIST_PAGES } from '@/lib/catalogue/load-more';
+import { pagesParam, withPages } from '@/lib/catalogue/load-more';
 import { loadMoreCards, type ListingQuery } from './actions';
 import { alternatesFor, openGraphFor } from '@/lib/seo';
 import { site } from '@/lib/site';
@@ -44,9 +44,10 @@ const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v
 const SORTS: SortKey[] = ['popular', 'price_asc', 'price_desc'];
 
 /**
- * The plain shop and each category are landing pages with their own canonical (`/shop?category=tyres`); sort,
- * segment and page parameters point back to that canonical, and a search result is `noindex, follow` (thin,
- * endless URL space).
+ * The plain shop and each category are landing pages with their own canonical (`/shop?category=tyres`); sort and
+ * segment parameters point back to that canonical, and a search result is `noindex, follow` (thin, endless URL
+ * space). `?pages=N` (the link behind "Load more") is its own canonical page with "Page N" in the title, so Google
+ * follows it to every product of the list (decisions 2026-11-30 "Shop crawl path").
  */
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const [{ locale }, sp] = await Promise.all([params, searchParams]);
@@ -60,8 +61,13 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const category = resolved.category;
   const searched = Boolean(first(sp.q)?.trim());
   const label = resolved.sub?.name ?? (category ? c(category) : '');
-  const href = category ? `/shop?category=${resolved.sub?.slug ?? CATEGORY_SLUGS[category]}` : '/shop';
-  const title = category ? t('categoryTitle', { category: label, region }) : t('shopTitle', { region });
+  const pages = searched ? 1 : pagesParam(first(sp.pages));
+  const href = withPages(
+    category ? `/shop?category=${resolved.sub?.slug ?? CATEGORY_SLUGS[category]}` : '/shop',
+    pages,
+  );
+  const listTitle = category ? t('categoryTitle', { category: label, region }) : t('shopTitle', { region });
+  const title = pages > 1 ? t('pageTitle', { title: listTitle, page: pages }) : listTitle;
   const description = category
     ? t('categoryDescription', { category: label, region })
     : t('shopDescription', { region });
@@ -126,7 +132,7 @@ export default async function ShopPage({ searchParams }: Props) {
       sort: sort === 'popular' ? null : sort,
       segments: [...initial.segments],
     };
-    const pages = Math.min(MAX_LIST_PAGES, Math.max(1, Math.trunc(Number(first(sp.pages))) || 1));
+    const pages = pagesParam(first(sp.pages));
     const items: CardView[] = [];
     let cursor: string | null = null;
     let segmentFacets: SegmentChip[] = [];

@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import en from '../../../packages/shared/src/i18n/en.json';
 import hi from '../../../packages/shared/src/i18n/hi.json';
-import { appendFresh, MAX_LIST_PAGES, withPages } from '../src/lib/catalogue/load-more';
+import { appendFresh, MAX_LIST_PAGES, pagesParam, withPages } from '../src/lib/catalogue/load-more';
 
 const src = (p: string) => readFileSync(join(__dirname, '..', p), 'utf8');
 const c = (...slugs: string[]) => slugs.map((slug) => ({ slug }));
@@ -45,7 +45,8 @@ describe('shop Load more source guards', () => {
     expect(shop).toMatch(/c\('endOfList'/);
   });
   it('the page and the helper share one cap', () => {
-    expect(src('src/app/[locale]/shop/page.tsx')).toMatch(/MAX_LIST_PAGES/);
+    // pagesParam applies MAX_LIST_PAGES (the page reads ?pages=N only through it).
+    expect(src('src/app/[locale]/shop/page.tsx')).toMatch(/pagesParam\(first\(sp\.pages\)\)/);
   });
   it('every message exists in both languages', () => {
     for (const m of [en, hi]) {
@@ -79,5 +80,31 @@ describe('Load more never blanks the page (user video 2026-11-23: the list becam
     );
     expect(fn).toMatch(/startTransition\(\(\) => \{[\s\S]*setMore\(/);
     expect(fn).toMatch(/startTransition\(\(\) => \{[\s\S]*setFocusSlug\(/);
+  });
+});
+
+describe('pagesParam', () => {
+  it('reads a whole page count from 1 to the cap; anything else is page 1', () => {
+    expect(pagesParam('3')).toBe(3);
+    expect(pagesParam('2.9')).toBe(2);
+    expect(pagesParam('99')).toBe(MAX_LIST_PAGES);
+    for (const bad of [undefined, '', '0', '-4', 'abc']) expect(pagesParam(bad)).toBe(1);
+  });
+});
+
+describe('search engines can follow Load more (decisions 2026-11-30 "Shop crawl path")', () => {
+  const browser = src('src/components/catalogue/shop-browser.tsx');
+  const page = src('src/app/[locale]/shop/page.tsx');
+  it('Load more is a real link to the next ?pages=N; a plain click still loads in place', () => {
+    const link = browser.slice(browser.indexOf('A real link to the next'), browser.indexOf("c('loadMore')"));
+    expect(link).toMatch(/<a\s+href=\{withPages\(/);
+    expect(link).toMatch(/\+ 1,?\s*\)\}/);
+    expect(link).toMatch(/e\.preventDefault\(\);\s*void loadMore\(\);/);
+  });
+  it('?pages=N is its own canonical page with the page number in the title', () => {
+    expect(page).toMatch(/const href = withPages\(/);
+    expect(page).toMatch(/t\('pageTitle', \{ title: listTitle, page: pages \}\)/);
+    expect(en.seo.pageTitle).toContain('{page}');
+    expect(hi.seo.pageTitle).toMatch(/पेज \{page\}/);
   });
 });
