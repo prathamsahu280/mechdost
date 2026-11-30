@@ -3630,3 +3630,29 @@ Founder decisions (2026-11-30):
   admin settings (`ustaad.tags.trending_*`). Blocks are not applied because the list carries no post or author (the
   same list for the whole city, cached 5 minutes per city on each API instance). The approved prototype has no
   trending block, so the look follows the rail cards and the approved hashtag style.
+
+## 2026-12-01 — Signed-in partners see "Your partner space", not "Become a partner" (founder)
+
+Founder (2026-12-01): partners who are already signed in (shop owner/staff, workshop owner/staff, approved mechanic,
+delivery agent) still saw "Become a partner" and "Apply as a seller / workshop / mechanic"; that is pointless for them
+and should be something more welcoming. Ruling (spec 07 § "Your partner space"):
+
+- **Where:** the home partner teaser and the `/partners` page show "Your partner space" instead of the pitch: greeting
+  by name, role chips, one dashboard button per held kind (main one primary: shop, workshop, delivery, Mechanic
+  Network), the status of an open application of another kind ("under review" / "approved, sign in again"), and quiet
+  "Also …? Apply" links for the kinds they do not hold. The footer's "For partners" panel swaps each held kind's
+  "Apply as …" for that kind's dashboard link.
+- **Never an apply link for a held kind;** a workshop already gets the Mechanic Network, so no "Apply as a mechanic".
+- **Unchanged:** signed-out visitors, plain customers and staff see exactly what they saw before.
+- **Role source:** the `GET /v1/me` grants already read at sign-in (no new API). The web account now stores every
+  partner kind (`partnerKinds`), not only the landing role. Open applications come from the two existing
+  account-scoped reads (`/me/mechanic-application`, `/me/delivery-agent-applications`), asked only for a partner and
+  only for kinds they do not hold. Seller and workshop applications are guest forms looked up by reference, so their
+  status is not known on these surfaces (they keep the apply link).
+- **No flash, no layout shift, pages stay static:** an identity-free `md-partner` cookie (kinds only, e.g.
+  `shop.mechanic`) is read by the existing pre-paint script, which marks `<html data-partner>` only while the
+  signed-in hint is set; CSS hides the pitch and shows the slot. Presentation only: portals and the API check grants.
+- **No live line** ("orders waiting", "jobs today"): no cheap existing read on these public pages; the dashboards
+  show those numbers. Can be added later if the founder wants it.
+- **Copy** lives in the locale files (`home.partnerSpace`, en + hi), the same way as the pitch it replaces (that copy
+  is not admin-editable today; spec 08 known gap).

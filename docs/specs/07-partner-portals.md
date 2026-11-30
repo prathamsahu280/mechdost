@@ -523,3 +523,31 @@ On a job the workshop holds (from "vehicle received" until the bill: `vehicle_re
 - **Code:** `apps/web/src/components/portal/workshop-inspection.tsx` (form), `workshop-inspection-wired.tsx` (API and demo wiring), `apps/web/src/lib/garage/inspection.ts` (local copy of part codes and en/hi names, body builder, error mapping; swap for `@mechdost/shared/garage` and the endpoint DTO at merge). Strings: namespace `workshopInspection` (en + hi), added to the workshop layout's `ClientMessages`.
 - **Analytics:** `click` ids `workshop_inspection_open`, `workshop_inspection_review`, `workshop_inspection_back`, `workshop_inspection_cancel`, `workshop_inspection_saved` (spec 12).
 - **Tests:** `apps/web/test/garage-inspection.test.ts` (part lists, body builder: untouched parts never sent, decimal comma, validation; summary; error mapping; open statuses). State-audit row `API-WS-INSPECTION`.
+
+## "Your partner space" for signed-in partners (2026-12-01, founder)
+
+Decision 2026-12-01. A signed-in partner never sees "Become a partner" or "Apply as …" for a kind they already hold.
+
+- **Kinds** (`apps/web/src/lib/partner-space.ts`): `shop` (any grant with a shop), `workshop` (any grant with a
+  workshop), `delivery_agent`, `mechanic` (the Mechanic Network grant). Read from `GET /v1/me` at sign-in
+  (`partnerKindsFromRoles`) and stored on the web account (`partnerKinds`); demo accounts use their role. Staff
+  (`admin`) are not partners here.
+- **Variant** (`partnerSpace`): `checking` until the session is read; `pitch` for guests, customers and staff (today's
+  pitch, unchanged); `space` for partners with `kinds` (main first: shop, workshop, delivery, mechanic), `pending`
+  (open applications of other kinds) and `alsoApply` (the rest; never a held kind, never "mechanic" for a workshop).
+- **Surfaces:** home partner teaser (`components/home/partner-teaser.tsx`), `/partners` (the block is the page h1),
+  footer "For partners" panel (per kind: "Apply as …" or "Your … dashboard"). `/mechanics` keeps its own rule
+  (`lib/mechanics-entry.ts`: members and workshops get "Open Mechanic Network"); the home "For mechanics" band already
+  hides its pitch when signed in.
+- **Dashboards:** shop `/partner/shop`, workshop `/partner/workshop`, delivery `/partner/delivery`, mechanic `/ustaad`.
+- **Pending status:** mechanic (`GET /v1/me/mechanic-application`) and delivery partner
+  (`GET /v1/me/delivery-agent-applications`), real sign-in only, asked only for kinds not held. `new`/`in_review` →
+  "under review", `approved` → "approved, sign in again" (the new grant arrives with the next `/me`), `rejected` →
+  the apply link again.
+- **No shift:** pre-paint `html[data-partner]` from the identity-free `md-partner` cookie (kinds only) while the
+  signed-in hint is set; `.pp-out` (pitch) / `.pp-in` (space slot, holds its height while the session is read);
+  footer `.pp-hide-<kind>` / `.pp-show-<kind>`. `writePartnerHint` keeps cookie and attribute in step on sign-in and
+  sign-out; `syncPartnerHint` corrects a stale hint once per page load.
+- **Copy:** `home.partnerSpace.*` (en + hi). **Events:** click ids in spec 12.
+- **Tests:** `apps/web/test/partner-space.test.ts` (variants: guest, customer, staff, each kind, multi-role, pending;
+  grants; pre-paint hint; surfaces; copy). State audit rows `HOME-PARTNER-SPACE`, `PTN-SPACE` (shop, workshop, agent).
