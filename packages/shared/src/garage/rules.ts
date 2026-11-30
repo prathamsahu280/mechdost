@@ -36,6 +36,7 @@ import {
   type PartStatus,
   type ReminderKind,
   type ReminderStatus,
+  KM_UPDATE_DAYS,
 } from './codes';
 
 const DAY_MS = 86_400_000;
@@ -518,6 +519,8 @@ export interface GarageRemindersInput {
     serviceMonths: number;
     kmPerMonth: number | null;
   } | null;
+  /** IST date of the newest odometer reading (any source); null or absent = never recorded (no km reminder). */
+  lastReadingOn?: string | null;
 }
 
 export function garageReminders(i: GarageRemindersInput): ReminderItem[] {
@@ -582,6 +585,26 @@ export function garageReminders(i: GarageRemindersInput): ReminderItem[] {
         },
       });
     }
+  }
+
+  // Monthly "update your km" (founder 2026-11-30): a vehicle with a reading that is KM_UPDATE_DAYS old. The refCode is
+  // the IST month, so the send dedupe and the owner's tick-off both last one calendar month.
+  if (i.lastReadingOn) {
+    const daysSince = daysBetween(i.lastReadingOn, i.today);
+    if (daysSince >= KM_UPDATE_DAYS)
+      out.push({
+        key: 'km:update',
+        kind: 'km',
+        refCode: i.today.slice(0, 7),
+        status: 'due',
+        lead: null,
+        dueDate: null,
+        why: {
+          ...(i.odometerKm === null ? {} : { lastKm: i.odometerKm }),
+          lastReadOn: i.lastReadingOn,
+          daysSince,
+        },
+      });
   }
   return out;
 }

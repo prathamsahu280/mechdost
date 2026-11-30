@@ -24,6 +24,7 @@ import {
   PART_FRESHNESS,
   REMINDER_CHANNELS,
   REMINDER_KINDS,
+  GARAGE_PAINTS,
   REMINDER_STATUSES,
   SNOOZE_DAYS_MAX,
 } from './codes';
@@ -54,7 +55,8 @@ export const GarageVehicleDto = z.object({
   variant: z.string().nullable(),
   year: z.number().int().nullable(),
   registrationLast4: z.string().nullable(),
-  colour: z.string().nullable(),
+  /** My Garage paint id (founder 2026-11-30: kept on the account); null = not chosen yet. */
+  colour: z.enum(GARAGE_PAINTS).nullable(),
   purchaseMonth: z
     .string()
     .regex(/^\d{4}-\d{2}$/)

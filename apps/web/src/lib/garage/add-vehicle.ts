@@ -1,5 +1,5 @@
 import { normaliseRegistration, type VehicleFuel } from '@mechdost/shared/account';
-import type { BodyStyle } from '@mechdost/shared/garage';
+import type { BodyStyle, GaragePaint } from '@mechdost/shared/garage';
 import type { VehicleType } from '@mechdost/shared/vehicles';
 import { addVehicle, removeVehicle, sessionSnapshot, updateVehicle } from '@/demo/session';
 import {
@@ -22,6 +22,8 @@ export interface NewVehicle {
   bodyStyle: BodyStyle | null;
   /** The meter reading now, when the owner typed one. */
   odometerKm: number | null;
+  /** The paint picked when parking, kept on the account (founder 2026-11-30). */
+  colour: GaragePaint;
 }
 
 /** The browser demo keeps four fuels; the API's five map onto them. */
@@ -53,6 +55,7 @@ export async function addVehicleToGarage(locale: string, v: NewVehicle): Promise
       registration,
       ...(v.bodyStyle ? { bodyStyle: v.bodyStyle } : {}),
       ...(v.odometerKm === null ? {} : { odometerKm: v.odometerKm }),
+      colour: v.colour,
     });
     return res.ok ? { ok: true, id: res.data.id } : { ok: false, reason: 'failed' };
   }

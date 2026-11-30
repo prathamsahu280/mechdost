@@ -4169,6 +4169,7 @@
     "tpl_garage_paper_due": "My Garage: a paper is due",
     "tpl_garage_part_due": "My Garage: a part is due",
     "tpl_garage_service_due": "My Garage: service is due",
+    "tpl_garage_km_update": "My Garage: update the km",
     "tpl_ticket_received": "Support request received",
     "tpl_ticket_reply": "Support reply",
     "tpl_ticket_resolved": "Support request resolved",
@@ -4731,6 +4732,10 @@
     "garage_service_due": {
       "title": "Service is due",
       "body": "{vehicle} is due for its next service."
+    },
+    "garage_km_update": {
+      "title": "Update your km",
+      "body": "{vehicle}: it has been a month since the last km reading. Add today's reading."
     },
     "garage_flag_kept": {
       "title": "We checked the entry you flagged",
@@ -11125,6 +11130,7 @@
     "historyEmpty": "No services recorded yet.",
     "historyEmptyHelp": "Jobs you book on MechDost appear here by themselves. Log other visits yourself.",
     "rem_service": "Service is coming up",
+    "rem_km": "Time to update the km",
     "rem_paper": "Renew {name}",
     "rem_part": "Replace {name}",
     "whyLabel": "Why:",
@@ -11133,6 +11139,7 @@
     "why_part_due": "Only {pct}% life was left at the last check.",
     "why_service_km": "About {km} km away at your recent pace.",
     "why_service_time": "It has been long enough since your last service.",
+    "why_km_update": "Your last km reading was {days} days ago.",
     "inToday": "today",
     "inDays": "{days, plural, one {in # day} other {in # days}}",
     "snoozedUntil": "Snoozed until {date}",
@@ -11276,6 +11283,14 @@
     "g_s_puc": "PUC",
     "g_s_rc": "RC",
     "g_s_rem": "Reminders",
+    "g_kmTitle": "Update your km",
+    "g_kmBody": "Last reading: {km} km on {date}.",
+    "g_kmCta": "Add today's reading",
+    "g_stripTitle": "Finish setting up",
+    "g_strip_km": "Add the km",
+    "g_strip_papers": "Add insurance or PUC date",
+    "g_strip_reminders": "Choose reminders",
+    "g_stripHide": "Hide",
     "g_toolsLabel": "Garage tools",
     "g_close": "Close",
     "g_odoHelp": "Last saved {km} km. Read it off the meter.",

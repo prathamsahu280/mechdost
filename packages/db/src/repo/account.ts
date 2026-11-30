@@ -1,7 +1,7 @@
 import { and, asc, eq, isNull, max, sql } from 'drizzle-orm';
 import type { PgUpdateSetSource } from 'drizzle-orm/pg-core';
 import { MAX_ACCOUNT_ITEMS, type AddressLabel, type VehicleFuel } from '@mechdost/shared/account';
-import type { BodyStyle } from '@mechdost/shared/garage';
+import type { BodyStyle, GaragePaint } from '@mechdost/shared/garage';
 import { istDateString } from '@mechdost/shared/time';
 import type { VehicleType } from '@mechdost/shared/vehicles';
 import { addresses, auditLog, pincodes, vehicleOdometerLog, vehicles } from '../schema';
@@ -69,6 +69,8 @@ export interface VehicleRecord {
   odometerKm: number | null;
   /** Two-wheelers only: scooter or motorcycle (picks the parts list); null = not said (treated as a motorcycle). */
   bodyStyle: BodyStyle | null;
+  /** My Garage paint (founder 2026-11-30: kept on the account); null = not chosen. */
+  colour: GaragePaint | null;
   version: number;
 }
 
@@ -82,6 +84,7 @@ export interface VehicleInput {
   registration?: string | null | undefined;
   odometerKm?: number | null | undefined;
   bodyStyle?: BodyStyle | null | undefined;
+  colour?: GaragePaint | null | undefined;
 }
 
 export type VehicleChanges = Partial<VehicleInput>;
@@ -450,6 +453,7 @@ const vehicleColumns = {
   registration: vehicles.registration,
   odometerKm: vehicles.odometerKm,
   bodyStyle: vehicles.bodyStyle,
+  colour: vehicles.colour,
   version: vehicles.version,
 };
 
@@ -464,6 +468,7 @@ interface VehicleRow {
   registration: string | null;
   odometerKm: number | null;
   bodyStyle: string | null;
+  colour: string | null;
   version: number;
 }
 
@@ -472,6 +477,7 @@ const toVehicle = (r: VehicleRow): VehicleRecord => ({
   type: r.type as VehicleType,
   fuel: r.fuel as VehicleFuel,
   bodyStyle: r.bodyStyle as BodyStyle | null,
+  colour: r.colour as GaragePaint | null,
 });
 
 export async function listVehicles(db: Tx, userId: string): Promise<VehicleRecord[]> {
@@ -532,6 +538,7 @@ export async function createVehicle(db: Tx, userId: string, input: VehicleInput)
           odometerKm: input.odometerKm ?? null,
           // Scooter or motorcycle only means something for a two-wheeler (simulation B7, 2026-11-29).
           bodyStyle: input.type === '2W' ? (input.bodyStyle ?? null) : null,
+          colour: input.colour ?? null,
         })
         .returning(vehicleColumns);
       if (!row) throw new Error('vehicle insert returned nothing');
@@ -573,6 +580,7 @@ export async function updateVehicle(
         'registration',
         'odometerKm',
         'bodyStyle',
+        'colour',
       ] as const) {
         const v = changes[k];
         if (v !== undefined) Object.assign(set, { [k]: v });
@@ -609,6 +617,11 @@ export async function updateVehicle(
         userId,
         props: { vehicleId: id, type: row.type, fuel: row.fuel, action: 'updated' },
       });
+      if (changes.colour !== undefined && changes.colour !== null)
+        await recordServerEvent(tx, 'garage_paint_saved', {
+          userId,
+          props: { vehicleId: id, paint: changes.colour },
+        });
       return toVehicle(row);
     })
     .catch(mapVehicleError);

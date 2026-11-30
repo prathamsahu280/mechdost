@@ -78,9 +78,13 @@ describe('editing a vehicle', () => {
     });
     expect(await editVehicleInGarage('en', 'v1', 3, {})).toEqual({ ok: true });
     expect(calls).toEqual([]);
+    await editVehicleInGarage('en', 'v1', 3, { colour: 'red' });
+    expect(calls[0]?.args[3]).toEqual({ colour: 'red' });
+    calls.length = 0;
+    expect(calls).toEqual([]);
   });
 
-  it('adding sends the body style and the odometer the owner typed', async () => {
+  it('adding sends the body style, the odometer the owner typed and the paint (kept on the account)', async () => {
     const { addVehicleToGarage } = await import('../src/lib/garage/add-vehicle');
     await addVehicleToGarage('en', {
       type: '2W',
@@ -92,8 +96,14 @@ describe('editing a vehicle', () => {
       registration: '',
       bodyStyle: 'scooter',
       odometerKm: 12_450,
+      colour: 'blue',
     });
-    expect(calls[0]?.args[1]).toMatchObject({ bodyStyle: 'scooter', odometerKm: 12_450, year: 2021 });
+    expect(calls[0]?.args[1]).toMatchObject({
+      bodyStyle: 'scooter',
+      odometerKm: 12_450,
+      year: 2021,
+      colour: 'blue',
+    });
   });
 });
 

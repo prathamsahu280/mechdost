@@ -83,8 +83,9 @@ export interface ServiceLogDto {
   version: number | null;
 }
 
-export type ReminderKind = 'paper' | 'part' | 'service';
-export type ReminderWhy = 'paper_expiry' | 'part_due' | 'service_km' | 'service_time';
+/** `km`: the monthly "update your km" (founder 2026-11-30). */
+export type ReminderKind = 'paper' | 'part' | 'service' | 'km';
+export type ReminderWhy = 'paper_expiry' | 'part_due' | 'service_km' | 'service_time' | 'km_update';
 
 export interface ReminderDto {
   id: string;

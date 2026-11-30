@@ -114,6 +114,9 @@ function reminder(r: ApiReminder, odometerKm: number | null, now: Date): Reminde
   } else if (r.kind === 'part') {
     why = 'part_due';
     whyValue = num('lifeLeftPct');
+  } else if (r.kind === 'km') {
+    why = 'km_update';
+    whyValue = num('daysSince');
   } else {
     const dueKm = num('dueKm');
     why = dueKm === null ? 'service_time' : 'service_km';
@@ -122,7 +125,7 @@ function reminder(r: ApiReminder, odometerKm: number | null, now: Date): Reminde
   return {
     id: r.key,
     kind: r.kind,
-    subject: r.kind === 'service' ? 'service' : r.refCode,
+    subject: r.kind === 'service' ? 'service' : r.kind === 'km' ? 'km' : r.refCode,
     why,
     whyValue,
     dueDate: r.dueDate,

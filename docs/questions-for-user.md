@@ -741,7 +741,7 @@ storefront keeps its 180 KB budget. Recommended: (c) now; (a) only if field data
 
 - **Q-GAR-COST (Decision, P1) Typical Raipur costs on "Next up".** Default used: rough constants per vehicle type in `lib/garage/page-model.ts` (oil, service, tyres, battery, brakes, filter), shown as "a rough guide, not a quote" (the demo said "estimate from past bills", which we cannot back). Want them admin-editable, or filled from real bills?
 - **Q-GAR-FINE (Decision, P1) Fine amounts in the paper date sheet.** Default used: the demo's figures (insurance 2,000; PUC 10,000; RC 5,000; licence 5,000) as constants. Confirm the wording and amounts with a legal check, and say if admin should edit them.
-- **Q-GAR-PAINT (Decision, P2) Vehicle paint colour.** Default used: kept in this browser only (the vehicle API has no colour field). Add a `colour` field to the vehicle create/patch API so it follows the owner across devices?
+- **Q-GAR-PAINT (Decision, P2) Vehicle paint colour.** **Answered 2026-11-30 (founder): "yes we can save the vehicle colour to our account instead of the device".** Built: `vehicles.colour` holds a paint id (migration 0130), the vehicle create/patch API takes `colour`, and a paint saved on a device moves to the account once.
 - **Q-GAR-SHELF (Decision, P2) "Fits your vehicle" shelf.** The catalogue has no per-model fit data, so the shelf links to oil, battery and tyres narrowed by vehicle type. Real per-model fit (and example prices like the demo) needs fit data in the catalogue.
 - **Q-GAR-MILE (Info) Milestones tab.** The demo's log had a Milestones tab; the API has no milestone records, so the tabs are All / MechDost jobs / Logged by you. Milestone confetti still fires when the odometer crosses a 5,000 km (10,000 km for cars) mark.
 

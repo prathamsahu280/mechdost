@@ -495,6 +495,42 @@
 .g-flip span[data-go='true'] {
   animation: g-flipd 0.5s cubic-bezier(0.3, 1.4, 0.5, 1);
 }
+/* Rolling odometer (founder 2026-11-30): each cell shows one row of a 0–9 strip; the strip slides to the digit. */
+.g-odo > span {
+  overflow: hidden;
+  place-items: start stretch;
+}
+.g-odo .g-roll {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 1000%;
+  will-change: transform;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.g-odo .g-roll::after {
+  content: none;
+}
+.g-odo[data-live='true'] .g-roll {
+  transition: transform 0.9s cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+.g-odo .g-roll > span {
+  display: grid;
+  place-items: center;
+  height: 10%;
+  flex: none;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  width: auto;
+  border-radius: 0;
+}
+.g-odo .g-roll > span::after {
+  content: none;
+}
 @keyframes g-flipd {
   from {
     transform: rotateX(90deg);
@@ -820,6 +856,26 @@
 .g-ev .a {
   font: 700 14px var(--font-heading);
   white-space: nowrap;
+}
+
+/* "Update your km" card and the set-up strip after parking (founder 2026-11-30) */
+.g-prompt {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  border-color: #ff6a2b55;
+}
+.g-x {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 12px;
+  color: var(--g-soft);
+}
+.g-x:hover {
+  color: var(--g-text);
 }
 
 /* Set-up ring card */

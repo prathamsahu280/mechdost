@@ -26,6 +26,8 @@ function whyText(t: Loose, fmt: (n: number) => string, r: ReminderDto): string {
       return t('why_service_km', { km: fmt(value) });
     case 'service_time':
       return t('why_service_time');
+    case 'km_update':
+      return t('why_km_update', { days: value });
   }
 }
 
@@ -45,7 +47,8 @@ function ReminderRow({
   const loose = useLoose();
   const name =
     r.kind === 'paper' ? loose(`paper_${r.subject}`) : r.kind === 'part' ? partName(r.subject) : '';
-  const title = r.kind === 'service' ? t('rem_service') : t(`rem_${r.kind}`, { name });
+  const title =
+    r.kind === 'service' ? t('rem_service') : r.kind === 'km' ? t('rem_km') : t(`rem_${r.kind}`, { name });
   const when =
     r.daysLeft === null ? null : r.daysLeft <= 0 ? t('inToday') : t('inDays', { days: r.daysLeft });
   const done = r.status === 'done';

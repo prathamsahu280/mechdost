@@ -88,7 +88,22 @@ export function guessBodyStyle(model: string): BodyStyle {
   return SCOOTER_MODELS.test(model) ? 'scooter' : 'motorcycle';
 }
 
-export const REMINDER_KINDS = ['paper', 'part', 'service'] as const;
+/**
+ * Reminder kinds. `km`: the monthly "update your km" nudge (founder 2026-11-30): once a month per vehicle when the last
+ * odometer reading is {@link KM_UPDATE_DAYS} days old or older; its `refCode` is the IST month (`YYYY-MM`), so it is
+ * sent at most once a month and a tick-off lasts that month.
+ */
+export const REMINDER_KINDS = ['paper', 'part', 'service', 'km'] as const;
+
+/** Days since the last odometer reading after which the monthly km reminder is due. */
+export const KM_UPDATE_DAYS = 30;
+
+/**
+ * Vehicle paints of My Garage (founder 2026-11-30: saved to the account, not the device). Stored in `vehicles.colour`;
+ * the web maps each id to its two drawing colours (same order as `PAINTS` in the web page model).
+ */
+export const GARAGE_PAINTS = ['orange', 'blue', 'white', 'black', 'red'] as const;
+export type GaragePaint = (typeof GARAGE_PAINTS)[number];
 export type ReminderKind = (typeof REMINDER_KINDS)[number];
 
 export const REMINDER_STATUSES = ['upcoming', 'due', 'overdue'] as const;

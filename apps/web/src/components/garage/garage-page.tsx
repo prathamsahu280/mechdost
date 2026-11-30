@@ -9,7 +9,15 @@ import { useHydrated } from '@/demo/store';
 import { track } from '@/lib/analytics';
 import { DATA_MODE } from '@/lib/data-mode';
 import { confetti } from '@/lib/garage/confetti';
-import { MAX_BAYS, paperOfKind, rememberBay, rememberedBay, type RoadGroup } from '@/lib/garage/page-model';
+import {
+  devicePaints,
+  MAX_BAYS,
+  paintsToMove,
+  paperOfKind,
+  rememberBay,
+  rememberedBay,
+  type RoadGroup,
+} from '@/lib/garage/page-model';
 import type { GarageVehicleDto, PaperDto } from '@/lib/garage/types';
 import { useGarage } from '@/lib/garage/use-garage';
 import { loginHref } from '@/lib/record-links';
@@ -18,12 +26,13 @@ import { GDetails, GSetup, type DetailTab } from './g-details';
 import { GHealth } from './g-health';
 import { GLog, GSpends } from './g-ledger';
 import { GGate } from './g-gate';
+import { GKmPrompt, GSetupStrip } from './g-prompts';
 import { GNext, GRoad, GShelf } from './g-road';
 import { GTop } from './g-top';
 import { GVitals } from './g-vitals';
 import type { Notice } from './g-sheets';
 import { usePrefix } from './garage-ui';
-import { removeVehicleFromGarage } from '@/lib/garage/add-vehicle';
+import { editVehicleInGarage, removeVehicleFromGarage } from '@/lib/garage/add-vehicle';
 
 // Sheets and the print view load when first opened (JS budget).
 const OdometerSheet = lazy(() => import('./g-sheets').then((m) => ({ default: m.OdometerSheet })));
@@ -192,6 +201,25 @@ export function GaragePage() {
   useEffect(() => {
     if (restored.current && vehicleId !== null) rememberBay(vehicleId);
   }, [vehicleId]);
+  // A paint chosen on this device before the account kept paints (founder 2026-11-30) moves to the account once.
+  const paintsMoved = useRef(false);
+  useEffect(() => {
+    if (DATA_MODE !== 'api' || paintsMoved.current || !ready) return;
+    paintsMoved.current = true;
+    const moves = paintsToMove(ready.vehicles, devicePaints());
+    if (moves.length === 0) return;
+    void (async () => {
+      let any = false;
+      for (const m of moves) {
+        const v = ready.vehicles.find((x) => x.id === m.id);
+        if (!v) continue;
+        // One at a time (each is a compare-and-set on the vehicle's version).
+        const res = await editVehicleInGarage(locale, v.id, v.version, { colour: m.colour });
+        any = any || res.ok;
+      }
+      if (any) reload();
+    })();
+  }, [ready, locale, reload]);
   const atLimit = vehicles.length >= MAX_BAYS;
   const openAdd = () => {
     if (!atLimit) setSheet({ k: 'add' });
@@ -261,6 +289,25 @@ export function GaragePage() {
           />
         </div>
         <div className="g-col-b">
+          <GKmPrompt
+            vehicle={v}
+            onOdometer={() => {
+              setSheet({ k: 'odo' });
+            }}
+          />
+          <GSetupStrip
+            key={v.id}
+            vehicle={v}
+            now={now}
+            onStep={(step) => {
+              if (step === 'km') setSheet({ k: 'odo' });
+              else if (step === 'papers') setSheet({ k: 'paper', kind: 'insurance_tp' });
+              else {
+                setTab('reminders');
+                document.getElementById('garage-details')?.scrollIntoView({ block: 'start' });
+              }
+            }}
+          />
           <GHealth vehicle={v} />
           <GRoad
             vehicle={v}

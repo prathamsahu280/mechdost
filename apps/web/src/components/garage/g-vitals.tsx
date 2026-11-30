@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   paperVital,
   serviceVital,
@@ -35,22 +35,41 @@ function Ring({ frac, tone }: { frac: number; tone: Tone }) {
   );
 }
 
-/** The odometer as flip digits; the ones that changed since the last reading flip in. */
-function Flip({ km }: { km: number }) {
-  const prev = useRef(km);
-  const [from, setFrom] = useState<string | null>(null);
+/** The six odometer digits of a reading (capped at 999,999, as on a real meter). */
+export function odoDigits(km: number): number[] {
+  return String(Math.min(Math.max(0, Math.round(km)), 999_999))
+    .padStart(6, '0')
+    .split('')
+    .map(Number);
+}
+
+/**
+ * The odometer as rolling digits (founder 2026-11-30): each column is a 0–9 strip moved to its digit, so a new reading
+ * or another bay rolls the changed columns like a real meter. The first paint does not roll (no transition until
+ * mounted); the reading itself is the screen-reader text next to it; reduced motion turns the roll off (garage.css).
+ */
+function Roll({ km }: { km: number }) {
+  const [live, setLive] = useState(false);
   useEffect(() => {
-    if (prev.current !== km) {
-      setFrom(String(Math.min(prev.current, 999_999)).padStart(6, '0'));
-      prev.current = km;
-    }
-  }, [km]);
-  const now = String(Math.min(km, 999_999)).padStart(6, '0').split('');
+    const id = requestAnimationFrame(() => {
+      setLive(true);
+    });
+    return () => {
+      cancelAnimationFrame(id);
+    };
+  }, []);
   return (
-    <span className="g-flip tabular-nums" aria-hidden="true">
-      {now.map((d, i) => (
-        <span key={`${String(i)}-${d}`} data-go={from !== null && from[i] !== d ? 'true' : 'false'}>
-          {d}
+    <span className="g-flip g-odo tabular-nums" aria-hidden="true" data-live={live ? 'true' : 'false'}>
+      {odoDigits(km).map((d, i) => (
+        <span key={i}>
+          <span
+            className="g-roll"
+            style={{ transform: `translateY(-${String(d * 10)}%)`, transitionDelay: `${String(i * 60)}ms` }}
+          >
+            {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => (
+              <span key={n}>{n}</span>
+            ))}
+          </span>
         </span>
       ))}
     </span>
@@ -140,7 +159,7 @@ export function GVitals({
         <span className="g-k">{t('odometer')}</span>
         {/* The flip digits are decorative; the name comes from the content (no aria-label, so it can never differ from the visible words). */}
         <span className="sr-only">{t('odometerReading', { km: fmt(vehicle.odometerKm) })}</span>
-        <Flip km={vehicle.odometerKm} />
+        <Roll km={vehicle.odometerKm} />
         <span className="g-s">{t('g_odoTap')}</span>
       </button>
       {sv.kind === 'none' ? (

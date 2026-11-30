@@ -467,6 +467,37 @@ describe('garageReminders', () => {
   });
 });
 
+describe('monthly km reminder (founder 2026-11-30)', () => {
+  const none = { papers: [], parts: [], odometerKm: 12450, service: null } as const;
+  it('is due once the last reading is 30 days old, keyed by the IST month', () => {
+    const list = garageReminders({ ...none, today: '2026-11-30', lastReadingOn: '2026-10-31' });
+    const km = list.find((r) => r.kind === 'km');
+    expect(km).toMatchObject({
+      key: 'km:update',
+      refCode: '2026-11',
+      status: 'due',
+      lead: null,
+      dueDate: null,
+    });
+    expect(km?.why).toMatchObject({ lastKm: 12450, lastReadOn: '2026-10-31', daysSince: 30 });
+  });
+  it('is not due inside 30 days, or with no reading at all', () => {
+    expect(
+      garageReminders({ ...none, today: '2026-11-30', lastReadingOn: '2026-11-01' }).some(
+        (r) => r.kind === 'km',
+      ),
+    ).toBe(false);
+    expect(
+      garageReminders({ ...none, today: '2026-11-30', lastReadingOn: null }).some((r) => r.kind === 'km'),
+    ).toBe(false);
+    expect(garageReminders({ ...none, today: '2026-11-30' }).some((r) => r.kind === 'km')).toBe(false);
+  });
+  it('changes its refCode each month, so a tick-off lasts one month and the next month sends again', () => {
+    const dec = garageReminders({ ...none, today: '2026-12-15', lastReadingOn: '2026-10-31' });
+    expect(dec.find((r) => r.kind === 'km')?.refCode).toBe('2026-12');
+  });
+});
+
 describe('per-model interval overrides', () => {
   const o = (over: Partial<PartOverride> = {}): PartOverride => ({
     code: 'engine_oil',

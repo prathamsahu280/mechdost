@@ -295,6 +295,14 @@ export const NOTICE_CATALOGUE = {
     text: ['vehicle'],
     link: garage,
   }),
+  // Monthly "update your km" (founder 2026-11-30): the last reading is a month old.
+  'garage.km_update': def({
+    category: 'reminders',
+    entity: 'account',
+    audience: 'customer',
+    text: ['vehicle'],
+    link: garage,
+  }),
   // Staff decisions on an owner's flag (admin My Garage, 2026-11-29): the owner hears the outcome, the workshop hears
   // when one of its entries was voided. Names only the vehicle make and model, never a plate, reading or reason text.
   'garage.flag_kept': def({

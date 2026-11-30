@@ -211,6 +211,24 @@ describe('vehicles', () => {
     expect(await logOf(v.id)).toHaveLength(2);
   });
 
+  it('keeps the My Garage paint on the account (founder 2026-11-30)', async () => {
+    const u = await freshUser();
+    const v = await createVehicle(t(), u, veh({ colour: 'blue' }));
+    expect(v.colour).toBe('blue');
+    const plain = await createVehicle(t(), u, veh());
+    expect(plain.colour).toBeNull();
+    const red = await updateVehicle(t(), u, v.id, v.version, { colour: 'red' });
+    expect(red.colour).toBe('red');
+    const painted = rowsOf<{ props: Record<string, unknown> }>(
+      await db.execute(sql`select props from events where user_id = ${u} and event = 'garage_paint_saved'`),
+    );
+    expect(painted.map((e) => e.props)).toEqual([{ vehicleId: v.id, paint: 'red' }]);
+    // The database itself refuses anything but a paint id.
+    await expect(
+      db.update(s.vehicles).set({ colour: 'pink' }).where(eq(s.vehicles.id, v.id)),
+    ).rejects.toThrow();
+  });
+
   it('creates, lists, edits (compare-and-set) and soft-deletes', async () => {
     const u = await freshUser();
     const v = await createVehicle(t(), u, veh({ registration: 'CG04AB1234', odometerKm: 12000 }));

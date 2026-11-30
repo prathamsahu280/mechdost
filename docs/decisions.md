@@ -3411,6 +3411,10 @@ At 320 px the 121 px wordmark plus Messages and the bell left about 49 px for "M
 
 The banner is server-rendered for every visitor and shown by CSS only when a pre-paint script (`lib/consent-init.ts`, like the theme script) finds no valid choice on this device; after hydration the banner component decides as before. While the choice is open the "Ask MechDost" button is hidden instead of riding above the banner (moving it after hydration was the site-wide layout shift, CLS 0.078 at 390 px). Why: CLS budget 0.05 and phone LCP (the banner text was the largest paint and waited for hydration). Supersedes the 2026-11-15 "launcher rides above the banner" rule; one floating thing at a time still holds. Report: `docs/qa/2026-11-30-signed-out-speed-pass.md`.
 
+## 2026-11-30 — My Garage: paint on the account, monthly km reminder, rolling odometer, set-up strip (founder)
+
+Founder: "yes we can save the vehicle colour to our account instead of the device, yes we can do the monthly reminder to update the km and odometer digits that roll when km changes yea" (answers Q-GAR-PAINT; approves the r2 simulation items). The paint is a fixed id list (`GARAGE_PAINTS`) in `vehicles.colour` (CHECK, migration 0130), moved from the device once. The km reminder is a fourth reminder kind `km`, keyed by the IST month (at most once a month per vehicle), on the existing opt-in channels and weekly cap, never WhatsApp (Q-GAR-2), and only for a vehicle with at least one reading. The odometer digits roll (0–9 strips) instead of flipping. The set-up strip's "hide" stays per device (no account column; listed in spec 01). Spec 01, spec 10, spec 12.
+
 ## 2026-11-30 — Staff chrome on phones, account tiles, line icons on home tiles (founder)
 
 From the visual review (`docs/qa/2026-11-30-visual-review-findings.md`), the founder approved all four "for your call" items:

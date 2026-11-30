@@ -23,7 +23,7 @@ import {
   normaliseRegistration,
 } from './account';
 import { PINCODE_RE } from './geo';
-import { BODY_STYLES } from './garage/codes';
+import { BODY_STYLES, GARAGE_PAINTS } from './garage/codes';
 import { cleanLine } from './text';
 import { VEHICLE_TYPES } from './vehicles';
 
@@ -165,6 +165,8 @@ export const VehicleCreateDto = z
     odometerKm: Odometer.nullable().optional(),
     /** Two-wheelers: scooter or motorcycle (picks the My Garage parts list); ignored for other types. */
     bodyStyle: z.enum(BODY_STYLES).nullable().optional(),
+    /** My Garage paint (founder 2026-11-30: kept on the account). */
+    colour: z.enum(GARAGE_PAINTS).nullable().optional(),
   })
   .strict();
 export type VehicleCreate = z.infer<typeof VehicleCreateDto>;
@@ -181,6 +183,7 @@ export const VehiclePatchDto = z
     registration: Registration.nullable().optional(),
     odometerKm: Odometer.nullable().optional(),
     bodyStyle: z.enum(BODY_STYLES).nullable().optional(),
+    colour: z.enum(GARAGE_PAINTS).nullable().optional(),
   })
   .strict()
   .refine((b) => Object.keys(b).some((k) => k !== 'version'), { error: 'Nothing to update' });
@@ -198,6 +201,8 @@ export const VehicleDto = z.object({
   odometerKm: z.number().int().nullable(),
   /** Missing in an answer from before 2026-11-29 = not said. */
   bodyStyle: z.enum(BODY_STYLES).nullable().default(null),
+  /** My Garage paint; missing in an answer from before 2026-11-30 = not chosen. */
+  colour: z.enum(GARAGE_PAINTS).nullable().default(null),
   version: z.number().int(),
 });
 export type SavedVehicle = z.infer<typeof VehicleDto>;

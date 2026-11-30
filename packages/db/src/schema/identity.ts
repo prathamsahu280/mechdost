@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { GARAGE_AI_CONSENT_PURPOSE } from '@mechdost/shared/garage/codes';
+import { GARAGE_AI_CONSENT_PURPOSE, GARAGE_PAINTS } from '@mechdost/shared/garage/codes';
 import { USTAAD_CONSENT_PURPOSES } from '@mechdost/shared/ustaad/codes';
 import {
   boolean,
@@ -16,6 +16,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 import { citext, createdAt, encryptedCheck, geographyPoint, id, ts, updatedAt, version } from './_common';
+import { inList } from './ustaad-common';
 import { cities, pincodes, states } from './geography';
 import { workshops } from './services';
 
@@ -322,7 +323,8 @@ export const vehicles = pgTable(
   (t) => [
     check('vehicles_type_valid', sql`${t.type} in ('2W','3W','4W')`),
     check('vehicles_fuel_valid', sql`${t.fuel} in ('petrol','diesel','cng_lpg','hybrid','electric')`),
-    check('vehicles_colour_len', sql`${t.colour} is null or char_length(${t.colour}) between 2 and 30`),
+    // A My Garage paint id (0130, founder 2026-11-30: the paint is kept on the account).
+    check('vehicles_colour_paint', sql`${t.colour} is null or ${t.colour} in (${inList(GARAGE_PAINTS)})`),
     check(
       'vehicles_purchase_month_shape',
       sql`${t.purchaseMonth} is null or ${t.purchaseMonth} ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'`,

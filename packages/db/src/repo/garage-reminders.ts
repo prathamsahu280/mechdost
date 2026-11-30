@@ -1,5 +1,6 @@
 import { and, eq, gte, sql } from 'drizzle-orm';
 import {
+  KM_UPDATE_DAYS,
   REMINDER_DEFAULT_CHANNELS,
   REMINDER_WEEKLY_CAP,
   type ReminderChannel,
@@ -42,12 +43,14 @@ const EMAIL_OF = {
   paper: 'garage_paper_due',
   part: 'garage_part_due',
   service: 'garage_service_due',
+  km: 'garage_km_update',
 } as const;
 
 const KIND_OF = {
   paper: 'garage.paper_due',
   part: 'garage.part_due',
   service: 'garage.service_due',
+  km: 'garage.km_update',
 } as const;
 
 async function readState(tx: Tx): Promise<SweepState | null> {
@@ -112,6 +115,8 @@ async function nextVehicles(
           or exists (select 1 from vehicle_part_checks c where c.vehicle_id = v.id)
           or exists (select 1 from vehicle_service_logs l where l.vehicle_id = v.id and l.deleted_at is null)
           or v.last_service_at is not null
+          or exists (select 1 from vehicle_odometer_log o where o.vehicle_id = v.id
+                     and o.read_on <= ${today}::date - ${KM_UPDATE_DAYS}::int)
           or exists (select 1 from service_requests r where r.vehicle_id = v.id
                      and r.status in ('billed','paid','completed'))
         )

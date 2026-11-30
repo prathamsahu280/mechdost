@@ -63,7 +63,7 @@ export function VehiclesSheet({
                 }}
               >
                 <span className="g-vrow-art" aria-hidden="true">
-                  <VehicleArt kind={vehicleKind(v)} paint={paintFor(v.id)} id={`row${v.id}`} />
+                  <VehicleArt kind={vehicleKind(v)} paint={paintFor(v.id, v.colour)} id={`row${v.id}`} />
                 </span>
                 <span className="min-w-0 flex-1 text-left">
                   <span className="g-vrow-name" data-user-content>

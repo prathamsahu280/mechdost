@@ -9,7 +9,9 @@ import { addVehicleToGarage, editVehicleInGarage } from '@/lib/garage/add-vehicl
 import {
   bodyStyleFor,
   fuelsFor,
-  paintFor,
+  devicePaints,
+  paintIdAt,
+  paintIndex,
   PAINTS,
   POPULAR,
   savePaint,
@@ -80,7 +82,9 @@ export function AddSheet({
     () => typeof initial?.year === 'number' && !YEARS.includes(initial.year),
   );
   const [fuel, setFuel] = useState<VehicleFuel>(initial?.fuel ?? 'petrol');
-  const [paint, setPaint] = useState(() => (editing ? Math.max(0, PAINTS.indexOf(paintFor(editing.id))) : 0));
+  const [paint, setPaint] = useState(() =>
+    editing ? paintIndex(editing.id, editing.colour, devicePaints()[editing.id]) : 0,
+  );
   const [reg, setReg] = useState('');
   const [odo, setOdo] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -126,11 +130,8 @@ export function AddSheet({
     setError(null);
     if (editing && initial) {
       const name = `${make.trim()} ${model.trim()}`;
-      const saved = await editVehicleInGarage(
-        locale,
-        editing.id,
-        editing.version,
-        vehiclePatch(initial, {
+      const saved = await editVehicleInGarage(locale, editing.id, editing.version, {
+        ...vehiclePatch(initial, {
           type,
           make: make.trim(),
           model: model.trim(),
@@ -140,7 +141,8 @@ export function AddSheet({
           bodyStyle: type === '2W' ? body : null,
           registration: reg,
         }),
-      );
+        ...(paintIdAt(paint) === editing.colour ? {} : { colour: paintIdAt(paint) }),
+      });
       setBusy(false);
       if (!saved.ok) {
         setError(t('g_editFail'));
@@ -160,6 +162,7 @@ export function AddSheet({
       registration: reg,
       bodyStyle: type === '2W' ? body : null,
       odometerKm: odoKm,
+      colour: paintIdAt(paint),
     });
     setBusy(false);
     if (!res.ok) {

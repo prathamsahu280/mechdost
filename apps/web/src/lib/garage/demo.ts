@@ -389,6 +389,21 @@ export const DEFAULT_PREFS: ReminderPrefsDto = {
 
 const DEMO_FUEL = { petrol: 'petrol', diesel: 'diesel', cng: 'cng_lpg', ev: 'electric' } as const;
 
+/** Every third demo vehicle has a reading older than a month (the monthly km reminder shows for it). */
+const staleKm = (k: number): boolean => k % 3 === 0;
+
+const kmReminder = (): ReminderDto => ({
+  id: 'km:update',
+  kind: 'km',
+  subject: 'km',
+  why: 'km_update',
+  whyValue: 40,
+  dueDate: null,
+  daysLeft: null,
+  status: 'open',
+  snoozedUntil: null,
+});
+
 /** One saved demo vehicle as a full garage record. */
 export function demoGarageVehicle(v: DemoVehicle, now: Date = new Date(), hi = false): GarageVehicleDto {
   const k = spread(v.id);
@@ -407,13 +422,14 @@ export function demoGarageVehicle(v: DemoVehicle, now: Date = new Date(), hi = f
     registration: v.registration,
     colour: null,
     odometerKm: v.odometerKm,
-    odometerUpdatedAt: dateAt(now, -4),
+    // Some demo vehicles have a month-old reading, so the "update your km" card shows (founder 2026-11-30).
+    odometerUpdatedAt: dateAt(now, staleKm(k) ? -40 : -4),
     nextService: { dueKm: Math.ceil((v.odometerKm + 1) / 1000) * 1000 + 1_000, dueDate: dateAt(now, 47) },
     score: demoScore(parts, papers, services, now),
     parts,
     papers,
     services,
-    reminders: buildReminders(parts, papers, now),
+    reminders: [...buildReminders(parts, papers, now), ...(staleKm(k) ? [kmReminder()] : [])],
     cost: { labourPaise: 154_900, partsPaise: 275_000, insurancePaise: 640_000, km12m: 4_200 },
     reminderPrefs: DEFAULT_PREFS,
   };

@@ -242,6 +242,52 @@ describe('garage reminder sweep', () => {
     });
   });
 
+  it('sends the monthly km reminder once a month when the last reading is 30 days old (founder 2026-11-30)', async () => {
+    await resetDay();
+    const u = await freshUser();
+    // A vehicle saved without km, then one owner reading 40 days ago (the log is append-only).
+    const v = await createVehicle(t(), u, {
+      type: '2W',
+      fuel: 'petrol',
+      make: 'Hero',
+      model: 'Splendor',
+      variant: null,
+      year: 2023,
+      registration: null,
+      odometerKm: null,
+    });
+    await db
+      .insert(s.vehicleOdometerLog)
+      .values({ vehicleId: v.id, km: 14_000, source: 'owner', readOn: addDays(TODAY, -40), recordedBy: u });
+    const kmNotices = () =>
+      db
+        .select()
+        .from(s.notifications)
+        .where(and(eq(s.notifications.userId, u), eq(s.notifications.kind, 'garage.km_update')));
+    await sweep();
+    expect(await kmNotices()).toHaveLength(1);
+    const [sent] = await db
+      .select()
+      .from(s.garageReminderSends)
+      .where(and(eq(s.garageReminderSends.vehicleId, v.id), eq(s.garageReminderSends.kind, 'km')));
+    expect(sent?.refCode).toBe(TODAY.slice(0, 7));
+    await resetDay();
+    await sweep();
+    expect(await kmNotices()).toHaveLength(1);
+  });
+
+  it('sends no km reminder while the last reading is fresh', async () => {
+    await resetDay();
+    const u = await freshUser();
+    await vehicleOf(u);
+    await sweep();
+    const rows = await db
+      .select()
+      .from(s.notifications)
+      .where(and(eq(s.notifications.userId, u), eq(s.notifications.kind, 'garage.km_update')));
+    expect(rows).toHaveLength(0);
+  });
+
   it('does nothing before the morning hour', async () => {
     await resetDay();
     const res = await runGarageReminderSweep(t(), { now: new Date('2026-11-29T00:30:00Z') });

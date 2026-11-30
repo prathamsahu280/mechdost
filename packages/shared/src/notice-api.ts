@@ -70,6 +70,7 @@ export const NOTICE_PRIORITY_OF_KIND = {
   'garage.paper_due': 'action',
   'garage.part_due': 'action',
   'garage.service_due': 'action',
+  'garage.km_update': 'action',
   'garage.flag_kept': 'info',
   'garage.flag_voided': 'success',
   'garage.entry_voided': 'info',

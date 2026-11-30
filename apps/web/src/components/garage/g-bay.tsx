@@ -75,7 +75,7 @@ export function GBay({
           data-dir={rolledIn === v.id || dir === null ? undefined : dir}
           key={`${v.id}-${String(rolledIn === v.id)}-${String(paintTick)}`}
         >
-          <VehicleArt kind={vehicleKind(v)} paint={paintFor(v.id)} id={`bay${String(index)}`} />
+          <VehicleArt kind={vehicleKind(v)} paint={paintFor(v.id, v.colour)} id={`bay${String(index)}`} />
         </div>
         <div className="g-bay-nav">
           <button

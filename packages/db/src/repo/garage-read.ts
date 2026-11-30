@@ -72,7 +72,7 @@ function vehicleDto(v: GarageVehicleRow, segment: string, odometerAt: Date | nul
     variant: v.variant,
     year: v.year,
     registrationLast4: last4(v.registration),
-    colour: v.colour,
+    colour: v.colour as GarageDto['vehicle']['colour'],
     purchaseMonth: v.purchaseMonth,
     bodyStyle: v.bodyStyle as GarageDto['vehicle']['bodyStyle'],
     segment,
@@ -494,6 +494,8 @@ function assembleGarage(
     }),
     odometerKm: v.odometerKm,
     service: serviceInput,
+    // The monthly km reminder (founder 2026-11-30) runs from the newest reading's date.
+    lastReadingOn: readings.at(-1)?.readOn ?? (lastOdometerAt ? istDateString(lastOdometerAt) : null),
   });
   const stateByKey = new Map(states.map((s) => [s.reminderKey, s]));
   const reminders: ReminderDto[] = items.map((r) => {

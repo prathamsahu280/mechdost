@@ -764,6 +764,28 @@ export const EMAIL_CATALOGUE = {
       button: 'मेरा गैराज खोलें',
     },
   }),
+  /** Monthly "update your km" (founder 2026-11-30): the last odometer reading of the vehicle is a month old. */
+  garage_km_update: def({
+    purpose: 'updates',
+    category: 'transactional',
+    audience: T.customer,
+    text: ['vehicle'],
+    params: ['vehicle', 'vehicleId'],
+    button: garage,
+    sample: { vehicle: 'Honda Activa', vehicleId: '' },
+    en: {
+      subject: '{vehicle}: time to update the km',
+      heading: 'Update your km',
+      body: 'It has been a month since the last km reading of your {vehicle}.\n\nOpen My Garage and type the number on the meter. It keeps your service and part dates right.',
+      button: 'Update km',
+    },
+    hi: {
+      subject: '{vehicle}: किलोमीटर अपडेट करने का समय',
+      heading: 'किलोमीटर अपडेट करें',
+      body: 'आपकी {vehicle} की पिछली किलोमीटर रीडिंग को एक महीना हो गया।\n\nमेरा गैराज खोलें और मीटर पर दिख रहा नंबर लिखें। इससे सर्विस और पुर्ज़ों की तारीख़ें सही रहती हैं।',
+      button: 'किलोमीटर अपडेट करें',
+    },
+  }),
   // ----- Support ---------------------------------------------------------------------------------------------
   ticket_received: def({
     purpose: 'support',

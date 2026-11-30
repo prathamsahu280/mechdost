@@ -1326,12 +1326,13 @@ export const COMPONENTS: readonly ComponentDef[] = [
   })),
 
   // My Garage, the full-screen page (founder 2026-11-29): bays, vitals, road, spends, log and details at none / one /
-  // the limit of 10 / long Hindi text (demo mode builds the garage from the saved vehicles).
+  // the limit of 10 / long Hindi text (demo mode builds the garage from the saved vehicles). Since 2026-11-30 also the
+  // "update your km" card (every third demo vehicle has a month-old reading) and the set-up strip after parking.
   {
     code: 'ACC-MYGARAGE',
     page: 'My Garage (/garage)',
     component:
-      'My Garage: bays, vitals, road ahead, spends, service log, details; empty, one, the limit, long Hindi text',
+      'My Garage: bays, rolling odometer, vitals, update-your-km card, set-up strip, road ahead, spends, service log, details; empty, one, the limit, long Hindi text',
     path: '/garage',
     scope: 'main',
     strategy: 'pairwise',

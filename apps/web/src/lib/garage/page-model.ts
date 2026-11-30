@@ -1,5 +1,10 @@
 import type { VehicleFuel } from '@mechdost/shared/account';
-import { guessBodyStyle, type BodyStyle } from '@mechdost/shared/garage/codes';
+import {
+  GARAGE_PAINTS,
+  guessBodyStyle,
+  type BodyStyle,
+  type GaragePaint,
+} from '@mechdost/shared/garage/codes';
 import { SEGMENT_OF_VEHICLE_TYPE } from '@mechdost/shared/vehicle-segments';
 import type { GarageVehicleDto, PaperDto, PartHealthDto } from './types';
 import { daysUntil, roadAhead, todayIst } from './view';
@@ -48,7 +53,7 @@ export function yearOk(year: number, now: Date = new Date()): boolean {
 
 export const MAX_BAYS = 10;
 
-/** Paint colours offered when parking a vehicle (two stops each: body and shade). */
+/** Paint colours offered when parking a vehicle (two stops each: body and shade), in `GARAGE_PAINTS` order. */
 export const PAINTS: readonly (readonly [string, string])[] = [
   ['#ff8a3d', '#9c3b0e'],
   ['#2f6fe4', '#0f2c6b'],
@@ -71,19 +76,49 @@ function readPaints(): Record<string, number> {
   }
 }
 
-/** The paint chosen for a vehicle (a look kept on this device); a steady default from its id otherwise. */
-export function paintFor(vehicleId: string): readonly [string, string] {
-  const saved = readPaints()[vehicleId];
-  const index =
-    saved !== undefined && saved >= 0 && saved < PAINTS.length
-      ? saved
-      : (() => {
-          let n = 0;
-          for (let i = 0; i < vehicleId.length; i += 1) n += vehicleId.charCodeAt(i);
-          return n % PAINTS.length;
-        })();
-  return PAINTS[index] ?? PAINTS[0] ?? ['#ff8a3d', '#9c3b0e'];
+const validIndex = (n: number | undefined): n is number =>
+  n !== undefined && Number.isInteger(n) && n >= 0 && n < PAINTS.length;
+
+/**
+ * Which paint a vehicle shows (founder 2026-11-30: the paint is kept on the account): the account's paint, else one
+ * saved on this device before that, else a steady default from the id.
+ */
+export function paintIndex(
+  vehicleId: string,
+  colour: string | null | undefined,
+  saved: number | undefined,
+): number {
+  const own = colour ? (GARAGE_PAINTS as readonly string[]).indexOf(colour) : -1;
+  if (own >= 0) return own;
+  if (validIndex(saved)) return saved;
+  let n = 0;
+  for (let i = 0; i < vehicleId.length; i += 1) n += vehicleId.charCodeAt(i);
+  return n % PAINTS.length;
 }
+
+/** The paint id of a picker position. */
+export const paintIdAt = (index: number): GaragePaint => GARAGE_PAINTS[index] ?? 'orange';
+
+/** The two drawing colours of a vehicle (see {@link paintIndex}). */
+export function paintFor(vehicleId: string, colour?: string | null): readonly [string, string] {
+  return (
+    PAINTS[paintIndex(vehicleId, colour, readPaints()[vehicleId])] ?? PAINTS[0] ?? ['#ff8a3d', '#9c3b0e']
+  );
+}
+
+/** Device paints to move to the account once: vehicles the account has no paint for, with a valid device paint. */
+export function paintsToMove(
+  vehicles: readonly { id: string; colour: string | null }[],
+  saved: Readonly<Record<string, number>>,
+): { id: string; colour: GaragePaint }[] {
+  return vehicles.flatMap((v) => {
+    const n = saved[v.id];
+    return v.colour === null && validIndex(n) ? [{ id: v.id, colour: paintIdAt(n) }] : [];
+  });
+}
+
+/** Paints saved on this device (before the account kept them), for {@link paintsToMove}. */
+export const devicePaints = (): Record<string, number> => readPaints();
 
 const BAY_KEY = 'md-garage-bay-v1';
 
@@ -397,6 +432,58 @@ export function setupItems(v: GarageVehicleDto, now: Date): { key: string; done:
   ];
 }
 
+/**
+ * The "update your km" card (founder 2026-11-30): while the monthly km reminder is open (not ticked off or snoozed),
+ * the last reading, its IST date and how many days ago; null otherwise.
+ */
+export function kmPrompt(v: GarageVehicleDto): { km: number; on: string | null; days: number | null } | null {
+  const r = v.reminders.find((x) => x.kind === 'km' && x.status === 'open');
+  if (!r) return null;
+  return {
+    km: v.odometerKm,
+    on: v.odometerUpdatedAt === null ? null : v.odometerUpdatedAt.slice(0, 10),
+    days: r.whyValue,
+  };
+}
+
+export type SetupStep = 'km' | 'papers' | 'reminders';
+
+/**
+ * The one-time set-up strip after parking a vehicle (simulation r2, 2026-11-30): the steps still to do (a km this
+ * month, an insurance or PUC date, a reminder channel), empty once all are done or the owner dismissed it.
+ */
+export function setupStrip(v: GarageVehicleDto, now: Date, dismissed: boolean): SetupStep[] {
+  if (dismissed) return [];
+  const done = new Map(setupItems(v, now).map((i) => [i.key, i.done]));
+  const out: SetupStep[] = [];
+  if (done.get('km') !== true) out.push('km');
+  if (done.get('ins') !== true && done.get('puc') !== true) out.push('papers');
+  if (done.get('rem') !== true) out.push('reminders');
+  return out;
+}
+
+const STRIP_KEY = 'md-garage-setup-strip-v1';
+
+/** Vehicles whose set-up strip was dismissed on this device (no account column for it; a convenience only). */
+export function stripDismissed(vehicleId: string): boolean {
+  try {
+    const raw: unknown = JSON.parse(globalThis.localStorage.getItem(STRIP_KEY) ?? '[]');
+    return Array.isArray(raw) && raw.includes(vehicleId);
+  } catch {
+    return false;
+  }
+}
+
+export function dismissStrip(vehicleId: string): void {
+  try {
+    const raw: unknown = JSON.parse(globalThis.localStorage.getItem(STRIP_KEY) ?? '[]');
+    const list = Array.isArray(raw) ? raw.filter((x): x is string => typeof x === 'string') : [];
+    globalThis.localStorage.setItem(STRIP_KEY, JSON.stringify([...new Set([...list, vehicleId])].slice(-20)));
+  } catch {
+    // Private mode or full storage: the strip simply shows again next time.
+  }
+}
+
 /** Brand and model names to pick from when parking a vehicle (Latin script on purpose: brands). */
 export const POPULAR: Record<GarageVehicleDto['type'], Record<string, readonly string[]>> = {
   '2W': {
@@ -464,6 +551,8 @@ export interface VehicleFormValues {
 export type VehicleEditPatch = Partial<Omit<VehicleFormValues, 'variant'>> & {
   variant?: string | null;
   registration?: string;
+  /** The paint, kept on the account (founder 2026-11-30). */
+  colour?: GaragePaint;
 };
 
 /**

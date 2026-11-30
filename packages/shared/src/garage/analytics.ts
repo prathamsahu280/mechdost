@@ -39,6 +39,8 @@ export interface GarageServerEventProps {
   garage_record_flagged: { vehicleId: string; target: string; reason: string };
   garage_reminder_prefs_saved: { channels: string[]; hasLeadOverride: boolean };
   garage_reminder_actioned: { vehicleId: string; key: string; action: 'done' | 'snooze' };
+  /** A vehicle paint saved on the account (founder 2026-11-30), from the paint picker or moved once from a device. */
+  garage_paint_saved: { vehicleId: string; paint: string };
   /** Admin → My Garage (2026-11-29): staff edits and decisions; codes and ids only, never a note or a plate. */
   admin_garage_part_saved: {
     partId: string;
