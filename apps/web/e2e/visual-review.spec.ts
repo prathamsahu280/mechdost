@@ -48,6 +48,8 @@ const GUEST_PAGES = [
 
 const CUSTOMER_PAGES = [
   '/account',
+  // My Garage is its own page since 2026-11-29 (`/account/vehicles` redirects to it); it was never captured.
+  '/garage',
   ...ACCOUNT_SECTIONS.filter((s) => s !== 'overview').map((s) => `/account/${s}`),
   `/orders/${CODES.shipped}`,
   `/service/${CODES.proposed}`,
