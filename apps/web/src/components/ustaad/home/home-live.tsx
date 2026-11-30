@@ -191,9 +191,9 @@ export function RailJobs() {
       ) : jobs.length === 0 ? (
         <p className="mt-2 text-sm text-muted">{t('railJobsEmpty')}</p>
       ) : (
-        <ul className="mt-2 grid gap-1">
+        <ul className="mt-2 grid grid-cols-1 gap-1">
           {jobs.map((j) => (
-            <li key={j.id}>
+            <li key={j.id} className="min-w-0">
               <Link
                 href={localePath(`/ustaad/jobs/${encodeURIComponent(j.code)}`, locale)}
                 data-track="ustaad_home_rail_job"

@@ -47,5 +47,6 @@ describe('Home desktop rail fits its 280 px column', () => {
       '<aside className="hidden min-w-0 nav:sticky nav:top-[72px] nav:grid nav:grid-cols-1',
     );
     expect(live).toMatch(/aria-labelledby="ustaad-rail-jobs"\s+className="min-w-0 /);
+    expect(live).toContain('<ul className="mt-2 grid grid-cols-1 gap-1">');
   });
 });
