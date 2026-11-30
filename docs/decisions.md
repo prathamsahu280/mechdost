@@ -3676,6 +3676,7 @@ and should be something more welcoming. Ruling (spec 07 § "Your partner space")
 ## 2026-11-30 — Sentry v11 (founder: "yes do the sentry updates too")
 
 `@sentry/node` + `@sentry/browser` 10.78.0 → 11.18.0 and `@sentry/cli` 2.58.6 → 3.8.2 in one change (Dependabot #10, #11, #12). v11 replaces `sendDefaultPii` with `dataCollection`, whose defaults collect user info, cookies, headers and bodies; we pass an explicit all-off set (`sentryDataCollectionOff()`) in every `init`, keep `scrubErrorEvent`, keep v10 message grouping on the API (`attachStacktrace: false`), and use the renamed v11 options `enableOpenTelemetrySetup: false` + `enableRuntimeChannelInjection: false` (were `skipOpenTelemetrySetup` / `registerEsmLoaderHooks`). No product behaviour changes. Details: `docs/research/security-vulnerabilities.md`, `docs/runbooks/monitoring.md`.
+
 ## 2026-12-01 — Who is told when an order is cancelled (live ₹1 rider test)
 
 Live test 2026-11-30 (MD-RPR-2026-GH5KND-1: prepaid, accepted, packed, ready for pickup, rider offer lapsed, staff cancel): the shop that packed the order was never told, and the customer got "confirmed" on WhatsApp but nothing for the cancel. Decided (lead's brief, spec 05 "Notifications: shop and admin queues"):

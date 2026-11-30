@@ -1,5 +1,19 @@
 # Progress ledger — read this first after any context compaction
 
+## 2026-12-01 03:20 IST — Night handoff (PC shutdown 05:30)
+
+**Live:** batch 4866e342 (My posts + Liked/Kaam ka, partner welcome block, one-tap pickers and auto-grow boxes site-wide, replies wording, cancelled-order delivery card + payment labels, exhaustive status switches lint rule, Sentry v11 with data collection off). Earlier tonight: empty add-vehicle form, Kaam ka Izzat on posts (migration 0131 applied), speciality steps + Best answers + Trending (migration 0132 applied), photo mosaic, reply composer fix, WhatsApp senders.
+
+**Pushed, CI pending:** 36e0deeb + this commit: shop and rider told on cancellation, customer WhatsApp on staff cancel, rider offer bell resolved on close, every WhatsApp send through queueWhatsApp (language approval + opt-out gate, guard test). First CI run failed only on Prettier (docs/decisions.md), fixed here.
+
+**Rider ₹1 lapse test PASSED** (MD-RPR-2026-GH5KND-1): offer expired 10 s after expiry, job back in Needs an agent, order cancelled, ₹1 refund processed, settings restored (riders off, 15-min offers, Sharma self-delivery, test rider offline). Bugs it found are fixed (delivery card on cancelled order, payment label, shop/rider not told).
+
+**WhatsApp:** every catalogue event enabled for en + hi (scripts/wa-enable-all.ts); sends still need Meta approval per language. Watch: Hindi quote_price_reminder listed as Marketing.
+
+**Open for the founder:** Q-U-MINE1 (edit posts / close polls early), Q-NT-1..3 (customer self-cancel WhatsApp template, partner cancel templates, offer-lapse and slow-rider notices), network launch + QA post cleanup, older inbox items. **Next for me:** checkout error the founder hit while paying (likely stale page after a deploy: add chunk-load recovery), live walk-through of every flow to its closed states, Hindi home LCP (crit-css branch, unmeasured), render tests after deploy.
+
+**Process lessons:** forks copy the whole conversation (~600k tokens each), so helpers now start fresh with a focused brief; helpers push to branches and the coordinator batch-merges after full per-package checks (CI runs once); the PC (7.7 GB) cannot run next build alongside anything else. C:\w helper copies removed (all heads on GitHub).
+
 ## 2026-12-01 — Batch merge to main (branch batch-2026-12-01; one CI run)
 
 Merged in one push, in order: order-closed-labels, exhaustive-status, my-posts, partner-aware, sweep-composers,
