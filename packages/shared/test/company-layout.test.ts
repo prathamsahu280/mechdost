@@ -116,7 +116,11 @@ describe('home layout', () => {
   it('renders visible sections in order and the default six tiles until chosen', () => {
     const r = cleanHomeLayout({ ...ok, order: ['faq', 'trust'], hidden: ['trust'] });
     expect(r.ok && visibleSections(r.layout)[0]).toBe('roadside');
-    expect(r.ok && visibleSections(r.layout).indexOf('faq')).toBeLessThan(3);
+    // The saved order put faq before every later default section (not an absolute index: new sections such as
+    // 'mechanics', 2026-11-30, slot in at their default place before it).
+    const v = r.ok ? visibleSections(r.layout) : [];
+    expect(v.indexOf('faq')).toBeGreaterThan(-1);
+    expect(v.indexOf('faq')).toBeLessThan(v.indexOf('categories'));
     expect(r.ok && visibleSections(r.layout)).not.toContain('trust');
     expect(featuredCategories(DEFAULT_HOME_LAYOUT)).toEqual(DEFAULT_FEATURED);
   });
