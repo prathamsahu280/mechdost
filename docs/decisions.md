@@ -3558,3 +3558,7 @@ Built from `docs/design/ustaad-2026-11-30` (founder: build it; "1 new post" chip
 ## 2026-11-30 — Mechanic Network: no "author is reading" dot or live reply counts (founder)
 
 Founder (19:00 IST): "the live reading replies is kinda useless we can skip that". The author-reading dot and live-updating reply counts are dropped from the redesign scope (they were not built: no honest data source before the live channel). The "1 new post" chip (real counts, polling) stays.
+
+## 2026-11-30 — Speed round 2: star ratings and hero preload unchanged (measured, no gain)
+
+Rating stars as one CSS-masked element cut the HTML by 79 KB raw but only 2–5 KB gzip, with no measured phone LCP change (8 interleaved runs per page): not shipped, kept on branch `speed2`. The hero photo keeps its preload: React 19 preloads eager images itself and drops `media` on JSX preload links, so a phone-only skip needs `loading="lazy"`, which would slow desktop. Next lever: critical CSS (docs/qa/2026-11-30-signed-out-speed-pass.md).

@@ -222,3 +222,43 @@ the product page are even (4/12 and 6/12 pairs are within noise); repeat visits 
 measurably worse. Screenshots of 7 pages × 390/1440 were byte-identical except the animated garage lamp (looked
 identical). **Shipped:** `experimental.inlineCss` removed in `next.config.ts`. This supersedes the earlier "not
 shipped" A/B above (5 non-interleaved runs, noise-limited). Next lever unchanged: shrink the RSC payload and the CSS itself.
+
+## Speed round 2 (2026-11-30, 19:30–20:15 IST): new baseline, stars and hero tested, nothing shipped
+
+**New baseline** (local production build of `ff566fa0`, demo data, `next start` gzip, HTTP/1.1, 390 px, 150 ms RTT /
+1.6 Mbit/s, 4× CPU; 8 interleaved runs per page, medians). Since the CSS file shipped, phone LCP is **/ 1,678 ms,
+/hi 2,210 ms, /shop 1,324 ms**. Only `/hi` is above the 2 s budget (spec 16). Local, so optimistic on the network side.
+
+**What the home HTML is now** (`/`, 404 KB raw / 56 KB gzip): RSC flight data 208 KB (the page tree itself, sent once as
+HTML and once as flight data: inherent to the App Router), inline SVG 92 KB, of which **70 rating stars = 46 KB**
+(10 lucide SVGs per rating: a grey star plus a clipped coloured star, five times). On /shop: 302 stars = 197 KB of
+1,057 KB raw.
+
+**Stars as one CSS-masked element** (lucide star path as a repeating `mask`, gradient fill to `--n` stars + `--f` of
+the next; same shape, colours and 2 px gap; built on branch `speed2`, commit 250a7281, with `test/star-rating.test.ts`).
+
+| Page    | HTML raw       | HTML gzip      | Cold LCP before → stars | Pairs stars faster | Warm KB   |
+| ------- | -------------- | -------------- | ----------------------- | ------------------ | --------- |
+| `/`     | 404 → 326 KB   | 55.7 → 53.6 KB | 1,678 → 1,732           | 2/8                | 199 → 159 |
+| `/hi`   | 447 → 369 KB   | 61.5 → 59.1 KB | 2,210 → 2,206           | 5/8                | 265 → 142 |
+| `/shop` | 1,057 → 736 KB | 68.6 → 63.5 KB | 1,324 → 1,470           | 2/8                | 289 → 276 |
+
+Repeated SVG compresses very well, so the wire saving is only 2–5 KB gzip and LCP did not move (2 of 8 and 5 of 8 pairs
+are noise). **Not shipped** (rule: only measured wins). Worth revisiting for DOM size / memory on /shop if INP work
+needs it; the branch is ready.
+
+**Hero photo preload:** on phones the hero photo is below the copy and out of view, yet preloaded. Removing Next's
+`preload` does not remove the preload: React 19 emits its own `<link rel=preload as=image>` for any eager image with a
+`srcSet`, and a JSX `<link rel=preload media=…>` is turned into a React resource that **drops `media`** (both tags
+were in the HTML). The only way out is `loading="lazy"` on the hero, which delays it on desktop where it is visible.
+Not changed.
+
+**Trace of `/hi`** (Chrome DevTools, same throttling): LCP 2,170 ms = TTFB 564 ms + render delay 1,606 ms. The
+**render-blocking global CSS file** (152 KB raw, 27 KB gzip) took 1,135 ms on a cold visit (queued at 649 ms, sharing the
+connection with the 62 KB HTML); RenderBlocking insight estimates −1,098 ms FCP/LCP if it did not block. Other insights:
+ImageDelivery 17 KB, LegacyJavaScript 14 KB (both 0 ms LCP), DOMSize.
+
+**Next lever (planned change, not a quick fix):** inline only the critical above-the-fold CSS of the storefront shell
+and load the rest without blocking (or cut the sheet itself). Measure on the live server first: production uses
+HTTP/2 and Brotli (22 KB) through Caddy, so the cold CSS cost there is lower than this HTTP/1.1 gzip test. Scripts and
+raw data: `C:/w/ab-s.mjs`, `C:/w/ab-stars.json`.

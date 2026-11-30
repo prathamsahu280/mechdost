@@ -1,5 +1,9 @@
 # Progress ledger — read this first after any context compaction
 
+## 2026-11-30 20:15 — Speed round 2: nothing shipped (measured)
+
+Baseline after the CSS-file change (local, 390 px, Slow 4G-ish, 4× CPU, 8 interleaved runs): phone LCP / 1,678 ms, /hi 2,210 ms, /shop 1,324 ms; only /hi over the 2 s budget. Stars as one CSS-masked element (branch speed2, 250a7281): HTML −79 KB raw / −2–5 KB gzip, no LCP change → not shipped. Hero preload cannot be made desktop-only (React 19 auto-preloads eager images and drops `media` on JSX preload links). /hi trace: the render-blocking CSS file costs ~1.1 s on a cold visit. Next: critical CSS for the storefront shell, measured on live HTTP/2 + Brotli. Details: docs/qa/2026-11-30-signed-out-speed-pass.md § Speed round 2.
+
 ## 2026-11-30 19:40 — Photo viewer swipe (founder)
 
 Cause of "cant slide to the next image": the viewer live until ~19:00 wrapped each photo in `touch-pinch-zoom`, blocking sideways pans on the photo. The rewritten viewer (live in 34b77395) swipes correctly: proven by `e2e/ustaad-photo-swipe.spec.ts` (real CDP touch on the Pixel 7 project: 1→2→3→2 and swipe-down closes; desktop ← → keys and arrow buttons), now part of CI Browser suites. Ask the founder to retry on his phone.
