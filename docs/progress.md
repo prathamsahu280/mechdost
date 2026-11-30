@@ -1,5 +1,9 @@
 # Progress ledger — read this first after any context compaction
 
+## 2026-11-30 12:05 — Paused by the founder
+
+Running on GitHub at pause: api UI state audit 46366657483 and api visual review 46366661450 on 770a5763 (previous api audit 46362753345 had only 3 failures, all Hindi on /admin/garage: PUC fixed in 5be17c1b, Maruti allowlisted in 770a5763). CI 770a5763 and Deploy 5be17c1b were in progress. Read both run results first on resume (count timeouts too, not only layout errors). Next: split Tailwind utilities per area (plan in docs/qa/2026-11-30-signed-out-speed-pass.md), founder answers (Q-GAR-ADDPRESET, Q-GAR-AISTATUS, Q-GAR-PAINT, Q-GAR-2, Sentry majors #10–#12, rider ₹1 test).
+
 ## 2026-11-30 11:40 — Global stylesheet breakdown
 
 152 KB global sheet = 109 KB Tailwind utilities for every class in the app (all areas) + ~43 KB base/theme/tokens/map/shell. Route CSS was already split (garage, MapLibre). Shipped: Tailwind scans `src` only (−567 B, 4 unused classes). Next: split utilities per area (admin/portal/Ustaad) — planned change, see docs/qa/2026-11-30-signed-out-speed-pass.md.
