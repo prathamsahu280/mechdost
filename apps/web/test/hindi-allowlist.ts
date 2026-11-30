@@ -64,6 +64,8 @@ const VEHICLE_MODELS = [
   'Jupiter',
   'Access',
   'Maruti Suzuki',
+  // Maruti alone: the make on Admin → Garage odometer and papers rows (audit 2026-11-30).
+  'Maruti',
   'Dzire',
   'Amaze',
   'Xcent',
