@@ -3554,3 +3554,7 @@ Built from `docs/design/ustaad-2026-11-30` (founder: build it; "1 new post" chip
   jobs near me; the network nav is the left rail.
 - **Pull to refresh**: touch only, from the top of the page, 70 px threshold, reloads the Home lists in place through
   one window event; keyboard and mouse users have the chip and a normal reload.
+
+## 2026-11-30 — Mechanic Network: no "author is reading" dot or live reply counts (founder)
+
+Founder (19:00 IST): "the live reading replies is kinda useless we can skip that". The author-reading dot and live-updating reply counts are dropped from the redesign scope (they were not built: no honest data source before the live channel). The "1 new post" chip (real counts, polling) stays.

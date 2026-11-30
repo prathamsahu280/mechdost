@@ -1,5 +1,9 @@
 # Progress ledger — read this first after any context compaction
 
+## 2026-11-30 19:10 — Mechanic Network redesign LIVE (web 34b77395)
+
+CI 46424675159 green, deployed. Live: Me/medals, tool strip, replies sheet, Me/Profile, photo + PDF viewer, Home (Izzat chip, 1-new-post chip), chip-row scrollbar fix. Pushed after: post page heading "Replies". **Remind the founder:** he has not yet tested tapping #hashtags on live (links to /ustaad/tags/<slug> exist, slugs valid); ask him to test and report. **Open:** founder reported the old live photo viewer cannot swipe between photos; verify the new viewer with an emulated-touch test now that it is live, fix + regression test if still broken. Then: four render tests on live, phone and desktop walk as 0009. Dropped by the founder: author-reading dot, live reply counts.
+
 ## 2026-11-30 18:40 — Paused by the founder (Mechanic Network redesign all on main)
 
 All redesign steps are on main (founder-approved prototype docs/design/ustaad-2026-11-30): Me/medals 48f99203, tool strip 7b78ec52, replies sheet af9439ef, Me/Profile 1623f3a1, photo + in-app PDF viewer 6ab978b8 (pdfjs-dist 6.5.438), Home + Izzat chip + live chip c5feeab7/178c105c/4ff98652, fixes 1b362b56, f7a90481, 02b80534, 34b77395; site-wide chip-row scrollbar fix 216e019c. At pause CI on 34b77395 was running (earlier runs failed on i18n placeholder and lint, both fixed). FIRST on resume: read that CI; if green the deploy follows automatically; if red, fix. Then run all four render tests (ui-state-audit demo+api, visual-review demo+api) on the live code and walk the redesign live on phone + desktop with test account 09. Owed: post page inline heading says Comments while the sheet says Replies; FEED audit rows only partly run locally; GitHub render tests for every redesign screen. Leftover folders C:/w/b, C:/w/css, scratchpad/fx (long paths, no links) can be deleted by hand.
