@@ -1,5 +1,9 @@
 # Progress ledger — read this first after any context compaction
 
+## 2026-12-01 — Closed order page: delivery card and payment line (founder bug, branch order-closed-labels)
+
+A prepaid agent-delivery order cancelled by admin after packing (job `cancelled`, payment `refunded`) read "Finding a delivery partner" and "Online payment pending". Causes: `customerDeliveryBlock` mapped job status with a `default` → `finding_agent` that caught `cancelled`; the order summary showed "Paid online" only for `paid` and "pending" for everything else. Fixes: `customerDeliveryStage` (exhaustive switch, no default; `cancelled` → no block), `orderPaymentKey` (every payment status, en + hi), `showDeliveryBlock` (no delivery progress on a cancelled/rejected part). Tests: db `delivery-agents.test.ts` (+2), web `order-payment-label.test.ts`; audit row `API-ORD-CLOSED`; specs 04 + 24.
+
 ## 2026-11-30 night — Feed photo mosaic (founder)
 
 The swipe strip under feed posts is now the approved prototype's photo mosaic (1 full width, 2 side by side, 3+ one large + two stacked with "+N"); each tile opens the full-screen viewer at that photo, double tap still likes (spec 23 § 21z.7). Founder decisions recorded (decisions 2026-11-30): mosaic approved, Home keeps 5 quick-action tiles incl. More, tile counts stay a badge on the icon. `SignedImage` gained `fill` + `sizes`. State audit `API-USTAAD-FEED` gained `photos`; checklist regenerated. **Next:** check the mosaic on the live feed (phone and desktop) after deploy.

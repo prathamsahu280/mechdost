@@ -44,9 +44,14 @@ import {
   suggestAgents,
   cityScopeFrom,
   saveNotificationTemplate,
+  cancelOrderAsStaff,
+  customerDeliveryBlock,
+  customerDeliveryStage,
 } from '../src/repo';
 import * as s from '../src/schema';
 import { MyOrderDto } from '@mechdost/shared/checkout-api';
+import { CUSTOMER_DELIVERY_STAGES } from '@mechdost/shared/delivery/api';
+import { DELIVERY_JOB_STATES } from '@mechdost/shared/state';
 import {
   jobOf,
   keyring,
@@ -700,6 +705,39 @@ describe('switch to the shop, shop mode, ratings', () => {
     const o = await orderOf(w, code);
     expect(o).toMatchObject({ status: 'packed', deliveryMode: 'shop' });
     expect((await jobOf(w, orderId)).status).toBe('cancelled');
+  });
+
+  it('an order cancelled by admin after the shop packed it shows no delivery block (founder 2026-12-01)', async () => {
+    const { code, orderId, groupCode } = await packedOnlineOrder(w);
+    await ready(code);
+    const o = await orderOf(w, code);
+    await cancelOrderAsStaff(w.t(), {
+      cityIds: 'all',
+      code,
+      reasonCode: 'other',
+      expectedVersion: o.version,
+      staffUserId: w.staff,
+    });
+    expect((await jobOf(w, orderId)).status).toBe('cancelled');
+    expect(await customerDeliveryBlock(w.t(), orderId)).toBeNull();
+    const mine = await getMyOrder(w.t(), w.customer, groupCode, { keyring, locale: 'en' });
+    const sub = (mine as { orders: { status: string; delivery: unknown }[] }).orders[0]!;
+    expect(sub.status).toBe('cancelled');
+    expect(sub.delivery).toBeNull();
+  });
+
+  it('every job status maps to a customer stage or to no block (exhaustive)', () => {
+    for (const status of DELIVERY_JOB_STATES) {
+      const stage = customerDeliveryStage({ status, failedAttempts: 0, returnOutcome: null });
+      if (status === 'cancelled') expect(stage).toBeNull();
+      else expect(CUSTOMER_DELIVERY_STAGES).toContain(stage);
+    }
+    expect(customerDeliveryStage({ status: 'needs_agent', failedAttempts: 1, returnOutcome: null })).toBe(
+      'retrying',
+    );
+    expect(customerDeliveryStage({ status: 'returned', failedAttempts: 1, returnOutcome: 'close' })).toBe(
+      'returned',
+    );
   });
 
   it('a shop asks to deliver itself; staff approve; history kept', async () => {

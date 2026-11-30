@@ -351,7 +351,10 @@ For an agent-delivered part: "Finding a delivery partner" → "{name} will pick 
 try with its reason; "Returned, refund on its way" with the refund wording of Lead's call 13 (full, or parts only
 when refused / unreachable again; Coins and coupon restored). Never the shop, never the agent's phone. After
 delivery: **Rate your delivery** (1–5 stars as native radios, quick reasons: on time, polite, careful with the parcel,
-late, rude, parcel damaged, other + note), editable for 24 h (founder ruling 2026-11-26).
+late, rude, parcel damaged, other + note), editable for 24 h (founder ruling 2026-11-26). A `cancelled` job (order
+cancelled, or switched to the shop's own delivery) gives the customer no delivery block at all: `customerDeliveryStage`
+returns `null`, exhaustive over `DeliveryJobStatus` with no default (founder bug 2026-12-01: a cancelled order read
+"Finding a delivery partner"); the page also hides delivery progress on any cancelled or rejected part.
 
 ### Admin → Delivery (`/admin/delivery`, Operations group; demo and API)
 
