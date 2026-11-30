@@ -32,6 +32,7 @@ export default async function UstaadMyPostsPage({ params }: Props) {
           'ustaad.labels',
           'ustaad.mine',
           'ustaad.feed',
+          'ustaad.media',
           'segments',
         ]}
       >
