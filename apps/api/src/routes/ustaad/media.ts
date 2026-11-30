@@ -272,7 +272,7 @@ export function ustaadMediaRoutes(deps: AppDeps) {
         mediaId: c.req.valid('param').id,
         viewerMemberId: member(c).id,
       });
-      if (!row || row.kind !== 'document' || row.bucket !== 'docs')
+      if (row?.kind !== 'document' || row.bucket !== 'docs')
         throw new ApiError(404, 'NOT_FOUND', 'Not found');
       const meta = await host.head('docs', row.objectKey);
       if (!meta || meta.bytes < 1) throw new ApiError(404, 'NOT_FOUND', 'Not found');
