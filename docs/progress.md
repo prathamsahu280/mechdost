@@ -1,5 +1,17 @@
 # Progress ledger — read this first after any context compaction
 
+## 2026-12-01 — Batch merge to main (branch batch-2026-12-01; one CI run)
+
+Merged in one push, in order: order-closed-labels, exhaustive-status, my-posts, partner-aware, sweep-composers,
+replies-wording, vr-fix, wa-enable, rider-drive, sentry-major (PR #22, Sentry v11; Dependabot #10 #11 #12 closed by it).
+The payment line was fixed twice (order-closed-labels and exhaustive-status): one implementation kept,
+`orderPaymentKey` + `showDeliveryBlock` in `apps/web/src/lib/order-payment.ts` (unknown status reads "Online payment",
+never pending); the duplicate in `lib/order-status.ts` and its keys `order.api_payPartRefunded` / `api_payRefunded`
+removed (en + hi keep `api_paidOnlineRefunded`, `api_paidOnlinePartRefunded`, `api_payFailed`, `api_payExpired`,
+`api_payOnline`). Shared `onlinePaymentView` / `holdsOnlineMoney` stay (rejection email in `email-events.ts`).
+`apps/web/test/status-fallthrough.test.ts` now tests `lib/order-payment`. Docs conflicts kept both sides; the UI state
+checklist regenerated. No new migration in the batch.
+
 ## 2026-12-01 — Closed order page: delivery card and payment line (founder bug, branch order-closed-labels)
 
 A prepaid agent-delivery order cancelled by admin after packing (job `cancelled`, payment `refunded`) read "Finding a delivery partner" and "Online payment pending". Causes: `customerDeliveryBlock` mapped job status with a `default` → `finding_agent` that caught `cancelled`; the order summary showed "Paid online" only for `paid` and "pending" for everything else. Fixes: `customerDeliveryStage` (exhaustive switch, no default; `cancelled` → no block), `orderPaymentKey` (every payment status, en + hi), `showDeliveryBlock` (no delivery progress on a cancelled/rejected part). Tests: db `delivery-agents.test.ts` (+2), web `order-payment-label.test.ts`; audit row `API-ORD-CLOSED`; specs 04 + 24.
