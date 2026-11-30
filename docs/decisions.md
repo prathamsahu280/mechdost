@@ -3431,6 +3431,21 @@ A/B, 8 runs per page), while admin, partner and Ustaad pages would carry ~16 KB 
 area files. Not shipped; numbers in `docs/qa/2026-11-30-signed-out-speed-pass.md`. Revisit together with removing the
 second copy of the inlined CSS from the page data.
 
+## 2026-11-30 — Mechanic Network only for workshops and approved mechanics (founder)
+
+Founder: "workshops and mechanics would only be able to access that network … the ones who applied as mechanics and
+workshop"; answers: workshop **owner + staff** (each with their own login); existing unlinked members (the 7 QA test
+accounts) are **linked, posts kept**; QA test posts **kept for now**. Built: shared rule `ustaad/eligibility.ts`, db
+`ustaadEligibilityOf` (workshop_owner/workshop_staff on a non-suspended workshop, or an approved mechanic application
+filed by the account — never matched by a typed phone), enforced in the API at join, `/ustaad/me` (403
+`USTAAD_NOT_ELIGIBLE`) and every member route (generic 404 when the link is lost; content kept). Staff preview without
+a link; staff need a link to join. Combines with `ustaad.access`/testers: testers still need a link; `open` = any linked
+account. "Apply as a mechanic" became a real signed-in application in every access mode (supersedes 2026-11-26
+"Apply as a mechanic follows ustaad.access" and the 410 `MOVED_TO_USTAAD`), approved by staff with
+`approve-mechanic`. The 6 unlinked QA accounts were linked by `packages/db/scripts/ustaad-link-testers.ts` (approved
+mechanic applications by QA Admin with a reason; 0004 is a workshop owner); afterwards 7 members, 0 unlinked. No
+migration.
+
 ## 2026-11-30 — Mechanic Network entry points on the main site (founder: "mechanics can atleast find the mechanic network easily")
 
 New public page `/mechanics` and links to it from the header ("Mechanics"), the home audiences band (fourth card), the

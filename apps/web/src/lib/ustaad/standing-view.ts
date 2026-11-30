@@ -39,10 +39,14 @@ type GateLoad =
  * network page instead of each page's "check your internet"; a restricted or under-review member gets the page with
  * the one limited banner (SIM-P23); a non-member the join card. Any other failure lets the page show its own error.
  */
-export function memberGateView(loaded: GateLoad): 'loading' | 'banned' | 'limited' | 'join' | 'member' {
+export function memberGateView(
+  loaded: GateLoad,
+): 'loading' | 'banned' | 'limited' | 'join' | 'not_eligible' | 'member' {
   if (loaded.state === 'loading') return 'loading';
   if (loaded.state === 'error') {
     if (loaded.code === 'USTAAD_BANNED') return 'banned';
+    // Founder 2026-11-30: only workshops (owner, staff) and approved mechanics; the card says how to get in.
+    if (loaded.code === 'USTAAD_NOT_ELIGIBLE') return 'not_eligible';
     if (loaded.code === 'USTAAD_NOT_MEMBER') return 'join';
     return 'member';
   }

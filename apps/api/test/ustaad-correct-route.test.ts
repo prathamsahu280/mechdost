@@ -6,6 +6,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { ensureUser, getGlobalSetting, grantRole, putGlobalSetting } from '@mechdost/db/repo';
 import * as s from '@mechdost/db/schema';
+import { grantUstaadEligibilityForTest } from '@mechdost/db/testing';
 import type { CorrectResponseView } from '@mechdost/shared/ustaad/correction';
 import { MemoryRateLimiter } from '../src/rate-limit/limiter';
 import { createAnthropicCorrection } from '../src/ustaad/correction/anthropic';
@@ -40,6 +41,8 @@ async function person(
   });
   if (opts.staff) await grantRole(ctx.db, { userId: user.id, role: 'super_admin', grantedBy: null });
   if (opts.member !== false) {
+    // Founder 2026-11-30: members are linked accounts (here an approved mechanic application).
+    await grantUstaadEligibilityForTest(ctx.db, user.id);
     await grantRole(ctx.db, { userId: user.id, role: 'mechanic', grantedBy: null });
     await ctx.db.insert(s.ustaadMembers).values({
       userId: user.id,
@@ -158,6 +161,7 @@ describe('POST /v1/ustaad/correct — gate and membership', () => {
     const userId =
       (await ctx.db.select().from(s.users)).find((u) => u.firebaseUid === `sc-${String(n).padStart(2, '0')}`)
         ?.id ?? '';
+    await grantUstaadEligibilityForTest(ctx.db, userId);
     await grantRole(ctx.db, { userId, role: 'mechanic', grantedBy: null });
     await ctx.db.insert(s.ustaadMembers).values({
       userId,

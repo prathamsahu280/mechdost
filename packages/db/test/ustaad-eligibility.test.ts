@@ -1,0 +1,181 @@
+/**
+ * Founder 2026-11-30: the Mechanic Network is linked to roles. Eligible = a workshop owner or staff grant on a workshop
+ * that is not suspended, or a mechanic application that staff approved. Plain customers are not. Also the real
+ * "Apply as a mechanic" path: a signed-in submit and the staff approval.
+ */
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { eq } from 'drizzle-orm';
+import {
+  approveMechanicApplication,
+  grantRole,
+  rejectApplication,
+  setWorkshopStanding,
+  submitMechanicApplication,
+  syncRbacCatalogue,
+  ustaadEligibilityOf,
+  type Tx,
+} from '../src/repo';
+import * as s from '../src/schema';
+import { createTestDb, type TestDb } from '../src/testing';
+import { addWorkshop, seedServiceFixture, type Fixture } from './service-fixture';
+
+let db: TestDb;
+let client: Awaited<ReturnType<typeof createTestDb>>['client'];
+let f: Fixture;
+const t = () => db as unknown as Tx;
+let n = 0;
+
+async function user(verified = true): Promise<{ id: string; phone: string }> {
+  n += 1;
+  const phone = `+9198200${String(n).padStart(5, '0')}`;
+  const [u] = await db
+    .insert(s.users)
+    .values({
+      firebaseUid: `elig-${String(n)}`,
+      phone,
+      name: `Mistri ${String(n)}`,
+      phoneVerifiedAt: verified ? new Date() : null,
+    })
+    .returning({ id: s.users.id });
+  if (!u) throw new Error('no user');
+  return { id: u.id, phone };
+}
+
+const APPLY = {
+  name: 'Raju Sahu',
+  pincode: '492001',
+  details: 'Bike mechanic for 6 years in Gudhiyari, Raipur.',
+};
+
+beforeAll(async () => {
+  ({ db, client } = await createTestDb());
+  await syncRbacCatalogue(t());
+  f = await seedServiceFixture(db);
+});
+
+afterAll(async () => {
+  await client.close();
+});
+
+describe('ustaadEligibilityOf', () => {
+  it('refuses a plain customer', async () => {
+    const u = await user();
+    expect(await ustaadEligibilityOf(t(), u.id)).toEqual({ eligible: false, via: null });
+  });
+
+  it('lets in a workshop owner and a workshop staff member, not once the workshop is suspended', async () => {
+    const w = await addWorkshop(db, f);
+    const owner = await user();
+    const staff = await user();
+    await grantRole(t(), { userId: owner.id, role: 'workshop_owner', workshopId: w.id, grantedBy: f.staff });
+    await grantRole(t(), { userId: staff.id, role: 'workshop_staff', workshopId: w.id, grantedBy: f.staff });
+    expect(await ustaadEligibilityOf(t(), owner.id)).toEqual({ eligible: true, via: 'workshop' });
+    expect(await ustaadEligibilityOf(t(), staff.id)).toEqual({ eligible: true, via: 'workshop' });
+    const [row] = await db
+      .select({ version: s.workshops.version })
+      .from(s.workshops)
+      .where(eq(s.workshops.id, w.id));
+    await setWorkshopStanding(t(), {
+      scope: { all: true },
+      staffUserId: f.staff,
+      workshopId: w.id,
+      status: 'suspended',
+      reason: 'quality_complaints',
+      expectedVersion: row?.version ?? 1,
+    });
+    expect((await ustaadEligibilityOf(t(), staff.id)).eligible).toBe(false);
+  });
+
+  it('a submitted application is not enough; an approved one is; a rejected one is not', async () => {
+    const a = await user();
+    const r = await submitMechanicApplication(t(), { userId: a.id, ...APPLY });
+    expect(r.status).toBe('new');
+    expect((await ustaadEligibilityOf(t(), a.id)).eligible).toBe(false);
+    await approveMechanicApplication(t(), {
+      scope: { all: true },
+      code: r.code,
+      expectedVersion: 1,
+      staffUserId: f.staff,
+      note: 'Checked on the phone',
+    });
+    expect(await ustaadEligibilityOf(t(), a.id)).toEqual({ eligible: true, via: 'mechanic_application' });
+
+    const b = await user();
+    const rb = await submitMechanicApplication(t(), { userId: b.id, ...APPLY });
+    await rejectApplication(t(), {
+      scope: { all: true },
+      code: rb.code,
+      expectedVersion: 1,
+      staffUserId: f.staff,
+      reasonCode: 'documents_invalid',
+    });
+    expect((await ustaadEligibilityOf(t(), b.id)).eligible).toBe(false);
+  });
+
+  it('an approved mechanic application filed by another account never counts for this one', async () => {
+    const a = await user();
+    const other = await user();
+    const r = await submitMechanicApplication(t(), { userId: other.id, ...APPLY });
+    await approveMechanicApplication(t(), {
+      scope: { all: true },
+      code: r.code,
+      expectedVersion: 1,
+      staffUserId: f.staff,
+    });
+    expect((await ustaadEligibilityOf(t(), a.id)).eligible).toBe(false);
+  });
+});
+
+describe('submitMechanicApplication / approveMechanicApplication', () => {
+  it('needs a verified phone, keeps one open application per account and writes the account phone', async () => {
+    const unverified = await user(false);
+    await expect(submitMechanicApplication(t(), { userId: unverified.id, ...APPLY })).rejects.toMatchObject({
+      code: 'VERIFICATION_REQUIRED',
+    });
+    const u = await user();
+    const r = await submitMechanicApplication(t(), { userId: u.id, ...APPLY });
+    const [row] = await db.select().from(s.partnerApplications).where(eq(s.partnerApplications.code, r.code));
+    expect(row).toMatchObject({ kind: 'mechanic', phone: u.phone, applicantUserId: u.id, status: 'new' });
+    await expect(submitMechanicApplication(t(), { userId: u.id, ...APPLY })).rejects.toMatchObject({
+      code: 'APPLICATION_OPEN',
+    });
+  });
+
+  it('approves only mechanic applications, checks the version and writes the audit row', async () => {
+    const u = await user();
+    const r = await submitMechanicApplication(t(), { userId: u.id, ...APPLY });
+    await expect(
+      approveMechanicApplication(t(), {
+        scope: { all: true },
+        code: r.code,
+        expectedVersion: 9,
+        staffUserId: f.staff,
+      }),
+    ).rejects.toMatchObject({ code: 'STALE_APPLICATION' });
+    await approveMechanicApplication(t(), {
+      scope: { all: true },
+      code: r.code,
+      expectedVersion: 1,
+      staffUserId: f.staff,
+    });
+    const [app] = await db
+      .select({ id: s.partnerApplications.id, status: s.partnerApplications.status })
+      .from(s.partnerApplications)
+      .where(eq(s.partnerApplications.code, r.code));
+    expect(app?.status).toBe('approved');
+    const audit = await db
+      .select()
+      .from(s.auditLog)
+      .where(eq(s.auditLog.entityId, app?.id ?? ''));
+    expect(audit.map((a) => a.action)).toContain('partner_application.approved');
+    // An approved application cannot be approved again.
+    await expect(
+      approveMechanicApplication(t(), {
+        scope: { all: true },
+        code: r.code,
+        expectedVersion: 2,
+        staffUserId: f.staff,
+      }),
+    ).rejects.toThrow();
+  });
+});

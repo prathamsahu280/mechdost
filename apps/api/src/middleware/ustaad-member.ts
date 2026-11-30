@@ -10,6 +10,9 @@
  * 2. `requireUstaadMember` — member routes: an active member row (404 otherwise; `USTAAD_BANNED` 403). The row and
  *    the `mechanic` grant are written in one transaction, so the guard reads the row (fresh) and never trusts a cached
  *    session: a member who just left is out at once, a member who just joined is in at once.
+ * 3. Eligibility (founder 2026-11-30, `@mechdost/shared/ustaad/eligibility`): only workshop owners and staff and
+ *    approved mechanics. Read fresh with the member row; a member who lost the link is treated as not a member (404,
+ *    content kept). Staff in a staff session preview without a link.
  */
 import type { Context, MiddlewareHandler } from 'hono';
 import { createMiddleware } from 'hono/factory';
@@ -17,6 +20,7 @@ import {
   readUstaadAccess,
   readUstaadPreviewTesterIds,
   readUstaadSettingValues,
+  ustaadEligibilityOf,
   ustaadMemberOfUser,
 } from '@mechdost/db/repo';
 import { isStaffGrant } from '@mechdost/shared/auth';
@@ -109,6 +113,12 @@ export function ustaadGate(
   });
 }
 
+/** Linked to a workshop or an approved mechanic application, or staff in a staff session (founder 2026-11-30). */
+export async function linkedOrStaff(deps: Pick<AppDeps, 'db'>, c: Context<AppEnv>): Promise<boolean> {
+  if (isUstaadStaff(c)) return true;
+  return (await ustaadEligibilityOf(deps.db, c.get('auth').user.id)).eligible;
+}
+
 /**
  * The member's own standing and appeal routes only (SIM-P27): like `requireUstaadMember`, but a banned member is let
  * through, so the banned screen can say why and offer the appeal. Members who left and non-members still get 404.
@@ -117,6 +127,7 @@ export function requireUstaadMemberAnyStanding(deps: Pick<AppDeps, 'db'>): Middl
   return createMiddleware<AppEnv>(async (c, next) => {
     const member = await ustaadMemberOfUser(deps.db, c.get('auth').user.id);
     if (!member || member.status === 'left') return handleNotFound(c);
+    if (!(await linkedOrStaff(deps, c))) return handleNotFound(c);
     const s = await readUstaadSettingValues(deps.db, ['ustaad.general.enabled']);
     if (!s['ustaad.general.enabled'] && !isUstaadStaff(c)) return handleNotFound(c);
     c.set('ustaadMember', member);
@@ -129,6 +140,8 @@ export function requireUstaadMember(deps: Pick<AppDeps, 'db'>): MiddlewareHandle
   return createMiddleware<AppEnv>(async (c, next) => {
     const member = await ustaadMemberOfUser(deps.db, c.get('auth').user.id);
     if (!member || member.status === 'left') return handleNotFound(c);
+    // A member who lost the workshop or mechanic link is not a member any more (content kept; founder 2026-11-30).
+    if (!(await linkedOrStaff(deps, c))) return handleNotFound(c);
     if (member.status === 'banned')
       throw new ApiError(403, 'USTAAD_BANNED', 'This account cannot use the network');
     // `general.enabled` off hides the network from members; staff keep their preview.

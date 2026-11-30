@@ -4,6 +4,7 @@ import type { Context } from 'hono';
 import {
   acceptAgreement,
   approveApplication,
+  approveMechanicApplication,
   cityIdByCode,
   cityScopeFrom,
   createInvite,
@@ -13,15 +14,16 @@ import {
   listApplications,
   listInvites,
   listPriceRequests,
+  myMechanicApplication,
   NotFoundError,
   findOpenInvite,
   openInvite,
   publishAgreement,
-  readUstaadAccess,
   rejectApplication,
   revokeInvite,
   shopAgreementStatus,
   shopIdsFrom,
+  submitMechanicApplication,
   submitPriceRequest,
   submitSellerApplication,
   withdrawPriceRequest,
@@ -29,6 +31,8 @@ import {
 import {
   APPLICATION_REJECT_REASONS,
   InviteSchema,
+  MechanicApplicationSchema,
+  MyMechanicApplicationSchema,
   PRICE_REJECT_REASONS,
   SellerApplicationSchema,
 } from '@mechdost/shared/partners';
@@ -138,17 +142,6 @@ export async function human(deps: AppDeps, c: Context<AppEnv>, token: string) {
   if (!ok) throw new ApiError(400, 'TURNSTILE_FAILED', 'Complete the check and try again');
 }
 
-/**
- * Spec 23 § 4a: once the Ustaad Network is open to everyone (`ustaad.access` = `open`), a mechanic application is the
- * network join and old clients get a stable 410. While it is `off` or `staff_preview` the public form behaves exactly
- * as before and never mentions the network (lead 2026-11-26).
- */
-async function refuseMechanicWhenOpen(deps: AppDeps, raw: unknown): Promise<void> {
-  if (typeof raw !== 'object' || raw === null || (raw as { kind?: unknown }).kind !== 'mechanic') return;
-  if ((await readUstaadAccess(deps.db)) === 'open')
-    throw new ApiError(410, 'MOVED_TO_USTAAD', 'Mechanics now join the Mechanic Network at /ustaad/join');
-}
-
 function parseApplication(raw: unknown) {
   const parsed = SellerApplicationSchema.safeParse(raw);
   if (!parsed.success)
@@ -184,7 +177,6 @@ export function partnerPublicRoutes(deps: AppDeps) {
     }),
     async (c) => {
       const b = c.req.valid('json');
-      await refuseMechanicWhenOpen(deps, b.application);
       const application = parseApplication(b.application);
       await human(deps, c, b.turnstileToken);
       await enforceRate(c, deps.rateLimiter, APPLY_PER_PHONE, phoneKey(application.phone), 1);
@@ -277,6 +269,7 @@ export function partnerAdminRoutes(deps: AppDeps, cache: SessionCache) {
   }
   app.on('POST', '/admin/partner-applications/:code/approve', requirePermission('partners:approve'));
   app.on('POST', '/admin/partner-applications/:code/reject', requirePermission('partners:approve'));
+  app.on('POST', '/admin/partner-applications/:code/approve-mechanic', requirePermission('partners:approve'));
   // An invite pre-approves a seller, so creating one needs the approval permission (security review 2026-11-13).
   app.on('POST', '/admin/partner-invites', requirePermission('partners:approve'));
   const scope = (c: Context<AppEnv>, permission: string) => cityScopeFrom(c.get('auth').grants, permission);
@@ -360,6 +353,36 @@ export function partnerAdminRoutes(deps: AppDeps, cache: SessionCache) {
         keyring: keyringOf(deps),
       });
       return c.json(r, 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: 'post',
+      path: '/admin/partner-applications/{code}/approve-mechanic',
+      tags: ['admin'],
+      summary: 'Approve a mechanic: the account can then join the Mechanic Network (founder 2026-11-30)',
+      security: [{ bearerAuth: [] }],
+      request: {
+        params: z.object({ code: Code }),
+        ...body(
+          z
+            .object({ version: z.number().int().min(1), note: z.string().trim().max(300).optional() })
+            .strict(),
+        ),
+      },
+      responses: { 200: json(z.object({ status: z.string() }), 'Approved'), ...conflict, ...errorResponses },
+    }),
+    async (c) => {
+      const b = c.req.valid('json');
+      await approveMechanicApplication(deps.db, {
+        scope: scope(c, 'partners:approve'),
+        code: c.req.valid('param').code,
+        expectedVersion: b.version,
+        staffUserId: c.get('auth').user.id,
+        note: b.note ?? null,
+      });
+      return c.json({ status: 'approved' }, 200);
     },
   );
 
@@ -727,4 +750,61 @@ export function shopOnboardingRoutes(deps: AppDeps, cache: SessionCache) {
     },
   );
   return app;
+}
+
+/** One mechanic application a day per account (a person applies once; a rejected applicant can try again tomorrow). */
+const MECHANIC_APPLY_PER_USER: RateRule = { name: 'mechanic_apply_user', limit: 1, windowSeconds: 86_400 };
+
+/**
+ * "Apply as a mechanic", signed in (founder 2026-11-30: the Mechanic Network is for workshops and approved mechanics;
+ * staff approve under Partners › Applications). The application is tied to the account and its verified phone.
+ */
+export function partnerMechanicRoutes(deps: AppDeps, cache: SessionCache) {
+  const app = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
+  app.use('/me/mechanic-application', authenticate(deps, cache));
+  app.use(
+    '/me/mechanic-application',
+    rateLimit(deps.rateLimiter, RATE_RULES.apiPerUser, (c) => c.get('auth').user.id),
+  );
+  return app
+    .openapi(
+      createRoute({
+        method: 'get',
+        path: '/me/mechanic-application',
+        tags: ['partners'],
+        summary: 'My latest mechanic application, or null',
+        security: [{ bearerAuth: [] }],
+        responses: { 200: json(MyMechanicApplicationSchema, 'Application'), ...errorResponses },
+      }),
+      async (c) => {
+        const a = await myMechanicApplication(deps.db, c.get('auth').user.id);
+        return c.json(
+          MyMechanicApplicationSchema.parse({
+            application: a ? { ...a, createdAt: a.createdAt.toISOString() } : null,
+          }),
+          200,
+        );
+      },
+    )
+    .openapi(
+      createRoute({
+        method: 'post',
+        path: '/me/mechanic-application',
+        tags: ['partners'],
+        summary: 'Apply as a mechanic while signed in: verified phone, one open application per account',
+        security: [{ bearerAuth: [] }],
+        request: body(MechanicApplicationSchema),
+        responses: {
+          201: json(z.object({ code: z.string(), status: z.string() }), 'Received'),
+          ...conflict,
+          ...errorResponses,
+        },
+      }),
+      async (c) => {
+        const userId = c.get('auth').user.id;
+        await enforceRate(c, deps.rateLimiter, MECHANIC_APPLY_PER_USER, userId, 1);
+        const r = await submitMechanicApplication(deps.db, { userId, ...c.req.valid('json') });
+        return c.json(r, 201);
+      },
+    );
 }

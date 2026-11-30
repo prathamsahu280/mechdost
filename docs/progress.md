@@ -1,5 +1,15 @@
 # Progress ledger — read this first after any context compaction
 
+## 2026-11-30 afternoon — Mechanic Network only for workshops and approved mechanics (founder)
+
+Eligibility rule (shared + db + API, every member route), `USTAAD_NOT_ELIGIBLE` on join and `/ustaad/me`, not-eligible
+card on the network pages and the join, real signed-in "Apply as a mechanic" (`/me/mechanic-application`) and staff
+"Approve mechanic" (`approve-mechanic`). Live data: the 6 unlinked QA accounts linked by
+`scripts/ustaad-link-testers.ts` (run 2026-11-30, idempotent); 7 members, 0 unlinked. No migration. Tests: shared
+4, db `ustaad-eligibility` 6 + members, API `ustaad-eligibility-api` 7 (role-leak rows) + all ustaad API files (members
+linked via `grantUstaadEligibilityForTest`), web standing view + join. Owed: GitHub render tests for the not-eligible
+card and the real mechanic form; the state-audit model rows for them.
+
 ## 2026-11-30 afternoon — Mechanic Network entry points (founder: "mechanics can atleast find the mechanic network easily")
 
 New public `/mechanics` (always available, in the sitemap; honest "Opening soon" / "Open now"; five benefits + who can join; one primary action from `mechanicsCta`: apply / sign in / open / workshop-soon) and links from the header ("Mechanics", after For business, ≥ 1024 px), the fourth home audiences card, the footer For business column, the account menu (customers + workshop accounts) and a card on the workshop portal Today tab. Gate untouched. Spec 23 § 4b, spec 12 click ids, decision 2026-11-30, state-audit row BIZ-MECHANICS (checklist regenerated). Owed: the GitHub render tests on the deployed page (header at 1440 with seven items, the four-card home band at 768/1024).

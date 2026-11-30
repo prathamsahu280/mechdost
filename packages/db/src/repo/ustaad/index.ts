@@ -18,6 +18,7 @@ export * from './attest';
 export * from './maintenance';
 export * from './onboarding';
 export * from './application-links';
+export * from './eligibility';
 export * from './card';
 // G1 (Admin → Ustaad settings and tables).
 export * from './admin';

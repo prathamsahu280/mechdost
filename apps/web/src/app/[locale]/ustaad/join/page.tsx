@@ -30,7 +30,8 @@ export default async function UstaadJoinPage({ params, searchParams }: Props) {
         <p className="mt-1 text-base text-ink-muted">{t('lead')}</p>
       </div>
       <div className="rounded-card border border-line-card bg-surface p-5 shadow-card tab:p-7">
-        <ClientMessages namespaces={['ustaad.join']}>
+        {/* `ustaad.shell`: the not-eligible card (founder 2026-11-30). */}
+        <ClientMessages namespaces={['ustaad.join', 'ustaad.shell']}>
           <UstaadJoinFlow via="ustaad" fromApplication={from && CODE_RE.test(from) ? from : undefined} />
         </ClientMessages>
       </div>

@@ -9,6 +9,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { loadKeyring } from '@mechdost/db/crypto';
 import { ensureUser, grantRole } from '@mechdost/db/repo';
 import * as s from '@mechdost/db/schema';
+import { grantUstaadEligibilityForTest } from '@mechdost/db/testing';
 import { bearer, buildApp, FakeTurnstile, type ErrorJson } from './helpers';
 
 let ctx: Awaited<ReturnType<typeof buildApp>>;
@@ -34,6 +35,8 @@ async function person(opts: { role?: string; cityId?: string } = {}): Promise<Pe
   };
   const token = ctx.verifier.add(`token-ustaad-b3-0000000${id}`, { ...identity, staff2fa: true });
   const user = await ensureUser(ctx.db, identity);
+  // Founder 2026-11-30: only linked accounts may join; test mechanics are approved ones.
+  await grantUstaadEligibilityForTest(ctx.db, user.id);
   if (opts.role)
     await grantRole(ctx.db, {
       userId: user.id,

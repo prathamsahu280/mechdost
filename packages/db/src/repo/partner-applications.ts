@@ -18,9 +18,10 @@ import {
   shopPincodes,
   shopUsers,
   shops,
+  users,
 } from '../schema';
 import { queueApplicationEmail } from './email-events';
-import { ConflictError, NotFoundError, ValidationError } from './errors';
+import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from './errors';
 import { newShopDeliveryMode } from './delivery-common';
 import { productVisible } from './visibility';
 import { recordServerEvent } from './events';
@@ -431,6 +432,127 @@ export async function rejectApplication(
     if (app.version !== input.expectedVersion)
       throw new ConflictError('Someone else changed this application; reload', 'STALE_APPLICATION');
     await decide(tx, app, 'rejected', input.staffUserId, input.reasonCode, input.note ?? null);
+  });
+}
+
+/**
+ * "Apply as a mechanic", signed in (founder 2026-11-30: the Mechanic Network is for workshops and approved mechanics).
+ * The application belongs to the account that sends it (`applicant_user_id`) and carries that account's verified
+ * phone, so an approval can only ever make this account eligible (never a number typed by someone else). One open
+ * application per account (`APPLICATION_OPEN`); a rejected one can be followed by a new one.
+ */
+export async function submitMechanicApplication(
+  db: Tx,
+  input: { userId: string; name: string; pincode: string; details: string },
+): Promise<{ code: string; status: ApplicationStatus }> {
+  return db.transaction(async (tx) => {
+    const [u] = await tx
+      .select({ phone: users.phone, phoneVerifiedAt: users.phoneVerifiedAt, email: users.email })
+      .from(users)
+      .where(eq(users.id, input.userId))
+      .limit(1);
+    if (!u?.phone || !u.phoneVerifiedAt)
+      throw new ForbiddenError('Verify your phone number to continue', 'VERIFICATION_REQUIRED');
+    const [place] = rowsOf<{ city_id: string; code: string }>(
+      await tx.execute(sql`select c.id as city_id, c.code from pincodes p join cities c on c.id = p.city_id
+        where p.pincode = ${input.pincode}`),
+    );
+    if (!place) throw new ValidationError('We do not serve this PIN code yet', 'PINCODE_NOT_SERVED');
+    const [open] = await tx
+      .select({ id: partnerApplications.id })
+      .from(partnerApplications)
+      .where(
+        and(
+          eq(partnerApplications.applicantUserId, input.userId),
+          eq(partnerApplications.kind, 'mechanic'),
+          inArray(partnerApplications.status, ['new', 'in_review', 'approved']),
+        ),
+      )
+      .limit(1)
+      .for('update');
+    if (open) throw new ConflictError('You have already applied', 'APPLICATION_OPEN');
+    const code = publicCode('PA', place.code);
+    const [row] = await tx
+      .insert(partnerApplications)
+      .values({
+        code,
+        kind: 'mechanic',
+        name: input.name,
+        phone: u.phone,
+        email: u.email ?? null,
+        pincode: input.pincode,
+        details: input.details,
+        source: 'public',
+        applicantUserId: input.userId,
+        applicantClaimedAt: new Date(),
+        consentAt: new Date(),
+      })
+      .returning({ id: partnerApplications.id });
+    if (!row) throw new Error('application insert returned no row');
+    await tx.insert(auditLog).values({
+      actorUserId: input.userId,
+      actorRole: 'customer',
+      action: 'partner_application.submitted',
+      entity: 'partner_application',
+      entityId: row.id,
+      after: { code, kind: 'mechanic', status: 'new' },
+    });
+    await recordServerEvent(tx, 'partner_application_submitted', {
+      userId: input.userId,
+      cityId: place.city_id,
+      props: { kind: 'mechanic', source: 'public', gstStatus: 'none', products: 0, locationSource: 'none' },
+    });
+    await queueStaffNotice(tx, {
+      kind: 'staff.new_application',
+      cityId: place.city_id,
+      entityId: row.id,
+      version: 1,
+    });
+    return { code, status: 'new' as const };
+  });
+}
+
+/** The caller's latest mechanic application, or null (the apply page shows its status instead of a second form). */
+export async function myMechanicApplication(
+  db: Tx,
+  userId: string,
+): Promise<{ code: string; status: ApplicationStatus; createdAt: Date } | null> {
+  const [row] = await db
+    .select({
+      code: partnerApplications.code,
+      status: partnerApplications.status,
+      createdAt: partnerApplications.createdAt,
+    })
+    .from(partnerApplications)
+    .where(and(eq(partnerApplications.applicantUserId, userId), eq(partnerApplications.kind, 'mechanic')))
+    .orderBy(desc(partnerApplications.createdAt))
+    .limit(1);
+  return row ? { ...row, status: row.status as ApplicationStatus } : null;
+}
+
+/**
+ * Staff approve a mechanic application: no shop or workshop is created; the applicant's account becomes eligible for
+ * the Mechanic Network (`ustaadEligibilityOf`). Same state machine, version check, audit, event and email as the
+ * other decisions.
+ */
+export async function approveMechanicApplication(
+  db: Tx,
+  input: {
+    scope: CityScope;
+    code: string;
+    expectedVersion: number;
+    staffUserId: string;
+    note?: string | null;
+  },
+): Promise<void> {
+  await db.transaction(async (tx) => {
+    const app = await lockApplication(tx, input.scope, input.code);
+    if (app.kind !== 'mechanic')
+      throw new ConflictError('Only mechanic applications are approved here', 'NOT_A_MECHANIC');
+    applicationMachine.assert(app.status, 'approved', 'admin');
+    if (app.version !== input.expectedVersion)
+      throw new ConflictError('Someone else changed this application; reload', 'STALE_APPLICATION');
+    await decide(tx, app, 'approved', input.staffUserId, null, input.note ?? null);
   });
 }
 

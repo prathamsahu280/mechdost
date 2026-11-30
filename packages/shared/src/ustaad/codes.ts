@@ -350,6 +350,8 @@ export const USTAAD_CONSENT_NOTICE_VERSION = 'ustaad-2026-11-26';
 /** Stable error codes (spec 23 § 8). */
 export const USTAAD_ERRORS = [
   'USTAAD_NOT_MEMBER',
+  // Founder 2026-11-30: only workshops (owner, staff) and approved mechanics may join (eligibility.ts).
+  'USTAAD_NOT_ELIGIBLE',
   'USTAAD_BANNED',
   'USTAAD_RESTRICTED',
   'USTAAD_REGION',

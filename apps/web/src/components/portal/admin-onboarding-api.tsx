@@ -204,6 +204,29 @@ function ApplicationCard({ row: a, onChanged }: { row: ApplicationRowDto; onChan
     if (!open) void loadDetail();
   }
 
+  const [approving, setApproving] = useState(false);
+  /** Founder 2026-11-30: approving a mechanic lets that account join the Mechanic Network (no shop is created). */
+  async function approveMechanic() {
+    if (!detail) return;
+    setApproving(true);
+    const res = await adminApi(
+      locale,
+      `/admin/partner-applications/${a.code}/approve-mechanic`,
+      StatusAnswer,
+      {
+        method: 'POST',
+        body: { version: detail.version },
+      },
+    );
+    setApproving(false);
+    if (!res.ok) {
+      setError(errorText(res.code));
+      return;
+    }
+    track('click', { id: 'admin_application_mechanic_approved', path: window.location.pathname });
+    decidedNow();
+  }
+
   /** After approve or reject: the card shows the decision, the list shows the new status. */
   function decidedNow() {
     setMode('idle');
@@ -274,6 +297,15 @@ function ApplicationCard({ row: a, onChanged }: { row: ApplicationRowDto; onChan
                     className={portalPrimary}
                   >
                     {t('appApproveWithArea')}
+                  </button>
+                ) : a.kind === 'mechanic' ? (
+                  <button
+                    type="button"
+                    disabled={approving}
+                    onClick={() => void approveMechanic()}
+                    className={portalPrimary}
+                  >
+                    {approving ? t('appApprovingMechanic') : t('appApproveMechanic')}
                   </button>
                 ) : null}
                 <button

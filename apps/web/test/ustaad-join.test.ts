@@ -112,8 +112,9 @@ describe('Ustaad join draft', () => {
 });
 
 describe('/partners/apply/mechanic (spec 23 § 4a, lead 2026-11-26)', () => {
-  it('shows the Ustaad join only when the network is open; otherwise the old mechanic application', () => {
-    expect(mechanicApplyView('open')).toBe('ustaad_join');
+  it('shows the mechanic application in every access mode (founder 2026-11-30)', () => {
+    // Founder 2026-11-30: the application comes first in every mode (the network is for approved mechanics).
+    expect(mechanicApplyView('open')).toBe('application');
     expect(mechanicApplyView('staff_preview')).toBe('application');
     expect(mechanicApplyView('off')).toBe('application');
   });

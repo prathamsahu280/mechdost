@@ -8,6 +8,7 @@ import { useSession } from '@/demo/session';
 import { useHydrated } from '@/demo/store';
 import { track } from '@/lib/analytics';
 import { localePath } from '@/lib/locale-path';
+import { UstaadNotEligible } from '../not-eligible';
 import {
   emptyJoinDraft,
   JOIN_STEPS,
@@ -191,6 +192,19 @@ export function UstaadJoinFlow({
   const heading = useRef<HTMLHeadingElement>(null);
   const form = useRef<HTMLFormElement>(null);
   const moved = useRef(false);
+  // Founder 2026-11-30: only workshops (owner, staff) and approved mechanics may join; say so before the five steps.
+  const [notEligible, setNotEligible] = useState(false);
+  useEffect(() => {
+    if (!session) return;
+    let live = true;
+    void import('@/lib/ustaad/client').then(async ({ ustaadClient }) => {
+      const r = await (await ustaadClient(locale)).me();
+      if (live && !r.ok && r.code === 'USTAAD_NOT_ELIGIBLE') setNotEligible(true);
+    });
+    return () => {
+      live = false;
+    };
+  }, [session, locale]);
 
   useEffect(() => {
     if (moved.current) heading.current?.focus();
@@ -223,6 +237,8 @@ export function UstaadJoinFlow({
       </div>
     );
   }
+
+  if (notEligible) return <UstaadNotEligible />;
 
   if (done)
     return (
@@ -298,6 +314,10 @@ export function UstaadJoinFlow({
       if (back) {
         setStep(JOIN_STEPS.indexOf(back.step));
         setErrors({ [back.field]: back.key });
+        return;
+      }
+      if (res.code === 'USTAAD_NOT_ELIGIBLE') {
+        setNotEligible(true);
         return;
       }
       setFormError(t(joinErrorKey(res.code)));

@@ -37,6 +37,8 @@ describe('member standing (SIM-P19 / SIM-P23 / SIM-P27)', () => {
     });
     expect(memberGateView(me('banned'))).toBe('banned');
     expect(memberGateView({ state: 'error', status: 403, code: 'USTAAD_BANNED' })).toBe('banned');
+    // Founder 2026-11-30: a customer without a workshop or approved mechanic link gets the not-eligible card.
+    expect(memberGateView({ state: 'error', status: 403, code: 'USTAAD_NOT_ELIGIBLE' })).toBe('not_eligible');
     expect(memberGateView(me('restricted'))).toBe('limited');
     expect(memberGateView(me('active', 'minor_report'))).toBe('limited');
     expect(memberGateView(me('active'))).toBe('member');

@@ -55,7 +55,12 @@ import {
 } from './routes/business-applications';
 import { meRoutes } from './routes/me';
 import { sessionRoutes } from './routes/sessions';
-import { partnerAdminRoutes, partnerPublicRoutes, shopOnboardingRoutes } from './routes/partner-onboarding';
+import {
+  partnerAdminRoutes,
+  partnerMechanicRoutes,
+  partnerPublicRoutes,
+  shopOnboardingRoutes,
+} from './routes/partner-onboarding';
 import { shopInventoryRoutes } from './routes/shop-inventory';
 import { shopTeamRoutes } from './routes/shop-team';
 import { shopStaffPerformanceRoutes } from './routes/shop-staff-performance';
@@ -194,6 +199,7 @@ export function createApp(deps: AppDeps) {
   v1.route('/', partnerPublicRoutes(deps));
   v1.route('/', partnerStatusRoutes(deps));
   v1.route('/', partnerAdminRoutes(deps, sessions));
+  v1.route('/', partnerMechanicRoutes(deps, sessions));
   v1.route('/', shopOnboardingRoutes(deps, sessions));
   v1.route('/', workshopPublicRoutes(deps));
   v1.route('/', workshopAdminRoutes(deps, sessions));

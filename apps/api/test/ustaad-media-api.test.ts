@@ -8,7 +8,7 @@ import sharp from 'sharp';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { ensureUser, grantRole } from '@mechdost/db/repo';
 import * as s from '@mechdost/db/schema';
-import { eq } from '@mechdost/db/testing';
+import { eq, grantUstaadEligibilityForTest } from '@mechdost/db/testing';
 import { bearer, buildApp, FakeTurnstile, type ErrorJson } from './helpers';
 import { MemoryHost } from './ustaad-memory-host';
 
@@ -30,6 +30,8 @@ async function person(role?: string): Promise<Person> {
   };
   const token = ctx.verifier.add(`token-ustaad-media-0000${id}`, identity);
   const user = await ensureUser(ctx.db, identity);
+  // Founder 2026-11-30: only linked accounts may join; test mechanics are approved ones.
+  await grantUstaadEligibilityForTest(ctx.db, user.id);
   if (role) await grantRole(ctx.db, { userId: user.id, role, grantedBy: null });
   return { id: user.id, headers: { ...bearer(token), 'content-type': 'application/json' } };
 }

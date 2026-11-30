@@ -5,7 +5,7 @@
  * testers too; add/remove are super admin only (community manager, ops: 403), audited, and apply at once (cache).
  */
 import { beforeAll, describe, expect, it } from 'vitest';
-import { eq } from '@mechdost/db/testing';
+import { eq, grantUstaadEligibilityForTest } from '@mechdost/db/testing';
 import { ensureUser, grantRole } from '@mechdost/db/repo';
 import * as s from '@mechdost/db/schema';
 import { bearer, buildApp, FakeTurnstile, type ErrorJson } from './helpers';
@@ -29,6 +29,8 @@ async function person(opts: { role?: string; cityId?: string } = {}): Promise<Pe
   };
   const token = ctx.verifier.add(`token-ustaad-tester-00000${id}`, { ...identity, staff2fa: true });
   const user = await ensureUser(ctx.db, identity);
+  // Founder 2026-11-30: only linked accounts may join; test mechanics are approved ones.
+  await grantUstaadEligibilityForTest(ctx.db, user.id);
   if (opts.role)
     await grantRole(ctx.db, {
       userId: user.id,

@@ -130,3 +130,29 @@ export type TestDb = Awaited<ReturnType<typeof createTestDb>>['db'];
 
 /** Query helper for the API's tests, which do not depend on drizzle-orm themselves. */
 export { eq, sql } from 'drizzle-orm';
+
+let eligibleSeq = 0;
+/**
+ * Tests only: make an account eligible for the Mechanic Network (founder 2026-11-30: workshops and approved mechanics
+ * only) the way production does it, with an approved mechanic application filed by that account. Callers that test
+ * the refusal simply do not call it.
+ */
+export async function grantUstaadEligibilityForTest(
+  db: { insert: TestDb['insert'] },
+  userId: string,
+  pincode = '492001',
+): Promise<void> {
+  eligibleSeq += 1;
+  await db.insert(schema.partnerApplications).values({
+    code: `PA-TST-2026-${String(eligibleSeq).padStart(6, '0')}`,
+    kind: 'mechanic',
+    name: 'Test Mechanic',
+    details: 'Test mechanic, approved for the network in tests.',
+    phone: `+9190${String(eligibleSeq).padStart(8, '0')}`,
+    pincode,
+    status: 'approved',
+    applicantUserId: userId,
+    applicantClaimedAt: new Date(),
+    consentAt: new Date(),
+  });
+}

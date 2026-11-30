@@ -36,7 +36,7 @@ Devanagari for Hindi), light and dark themes, WCAG 2.2 AA. The demo's own colour
 | Age              | **No age check** (no age screen, no date of birth, no age column). Legal cost recorded in decisions 2026-11-26                                                                      |
 | Currency         | **Izzat** = reputation, never spendable; **MechDost Coins** (spec 20, discount only) are the only reward. No other currency                                                         |
 | Verification     | Garage owner confirms + Ustaad vouch; **MechDost staff give final approval**; certificate upload not decided (off)                                                                  |
-| Who can join     | Open to all mechanics from day one (no invite-only phase)                                                                                                                           |
+| Who can join     | **Linked accounts only (founder 2026-11-30):** workshop owners and their workshop staff, and people whose mechanic application staff approved. Never a plain customer               |
 | Out of scope     | Udhaar/credit, job card / GST invoice for mechanics, trade prices: **decide later** (PENDING #25–#27)                                                                               |
 | Location         | Default = area name + rough circle; **exact pin only if the mechanic opts in**                                                                                                      |
 | Short video      | Up to **180 s**, admin-configurable                                                                                                                                                 |
@@ -871,6 +871,18 @@ interface SmartCorrectionEngine {
 - **Response.** `{ mode, engine, text, original, changed, changes, segments[] }`; `engine` null and the text unchanged
   when the mode is `off` or the language is switched off. Mode = network default, or (when
   `correction.member_can_change`) the request's mode, else the member's own; a member's own `off` always wins.
+- **Eligibility (founder 2026-11-30).** After the access gate: `ustaadEligibilityOf` (db) = a `workshop_owner` /
+  `workshop_staff` grant on a workshop that is not suspended, **or** a mechanic `partner_applications` row with
+  `status = approved` filed by this account (`applicant_user_id`). `POST /ustaad/join` and `GET /ustaad/me` answer 403
+  `USTAAD_NOT_ELIGIBLE` without it (staff join needs it too); every member route (`requireUstaadMember`,
+  `requireUstaadMemberAnyStanding`) answers the generic 404 for a member who lost the link (row and content kept) —
+  staff in a staff session preview without a link. It combines with `ustaad.access` and the preview testers: in
+  `staff_preview` a tester still needs a link; when `open`, any linked account may join. Mechanics apply signed in
+  (`GET/POST /v1/me/mechanic-application`: verified phone, one open application per account, 1 a day) at
+  `/partners/apply/mechanic` in every access mode (replaces § 4a "the Ustaad join once open" and the 410
+  `MOVED_TO_USTAAD`); staff approve with `POST /v1/admin/partner-applications/{code}/approve-mechanic`
+  (`partners:approve`; Partners › Applications "Approve mechanic"). The web shows a not-eligible card (apply as a
+  mechanic, or the pending application; "own a workshop? register it"; workshop staff ask their owner).
 - **Gate.** `ustaad.access` off, or staff preview without a staff session → the generic 404 even for anonymous callers
   (checked before sign-in); open + anonymous → 401; non-members and members who left → 404; banned → 403
   `USTAAD_BANNED`. The route is mounted in `ustaadRoutes` behind A3's `ustaadGate` and `requireUstaadMember`; the

@@ -2,17 +2,16 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { ApplicationForm } from '@/components/partners/application-form';
+import { MechanicApplicationForm } from '@/components/partners/mechanic-application-form';
 import { AgentApplyForm } from '@/components/delivery/agent-apply-form';
 import { SellerApplicationForm } from '@/components/partners/seller-application-form';
-import { UstaadJoinFlow } from '@/components/ustaad/join/join-flow';
 import { ClientMessages } from '@/components/ui/client-messages';
 import { LocalLink } from '@/components/ui/local-link';
 import { Container, PageIntro } from '@/components/ui/page-intro';
 import type { PartnerKind } from '@/demo/store';
 import { routing, type Locale } from '@/i18n/routing';
+import { AUTH_MODE } from '@/lib/auth/mode';
 import { alternatesFor } from '@/lib/seo';
-import { publishedUstaadAccess } from '@/lib/site-config-content';
-import { mechanicApplyView } from '@/lib/ustaad/join';
 
 /** `delivery_agent` (spec 24) has its own short form; the others are partner applications (spec 07). */
 type Kind = PartnerKind | 'delivery_agent';
@@ -36,12 +35,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     return { title: d('title'), alternates: alternatesFor(`/partners/apply/${kind}`, locale) };
   }
   const t = await getTranslations({ locale, namespace: 'apply' });
-  // Spec 23 § 4a: while the network is open, the mechanic page is the Ustaad join and says so.
-  const title =
-    kind === 'mechanic' && mechanicApplyView(await publishedUstaadAccess()) === 'ustaad_join'
-      ? (await getTranslations({ locale, namespace: 'ustaad.join' }))('title')
-      : t(`title_${kind}`);
-  return { title, alternates: alternatesFor(`/partners/apply/${kind}`, locale) };
+  // Founder 2026-11-30: the mechanic page is always the application (the network is for approved mechanics).
+  return { title: t(`title_${kind}`), alternates: alternatesFor(`/partners/apply/${kind}`, locale) };
 }
 
 /** Partner application form (spec 07) — replaces the concept's WhatsApp hand-off. */
@@ -50,9 +45,6 @@ export default async function ApplyPage({ params }: Props) {
   if (!isKind(kind)) notFound();
   if (kind === 'delivery_agent') return <DeliveryAgentApply />;
   const t = await getTranslations('apply');
-  const ustaadJoin =
-    kind === 'mechanic' && mechanicApplyView(await publishedUstaadAccess()) === 'ustaad_join';
-  const tj = await getTranslations('ustaad.join');
   return (
     <Container className="py-10 tab:py-14">
       <LocalLink
@@ -62,22 +54,20 @@ export default async function ApplyPage({ params }: Props) {
         ← {t('back')}
       </LocalLink>
       <div className="mt-5 grid gap-8 nav:grid-cols-[1fr_minmax(0,640px)] nav:items-start">
-        {ustaadJoin ? (
-          <PageIntro eyebrow={tj('eyebrow')} line1={tj('title')} lead={tj('lead')} />
-        ) : (
-          <PageIntro eyebrow={t('eyebrow')} line1={t(`title_${kind}`)} lead={t('intro')} />
-        )}
+        <PageIntro eyebrow={t('eyebrow')} line1={t(`title_${kind}`)} lead={t('intro')} />
         <div className="rounded-card border border-line-card bg-surface p-6 shadow-card tab:p-8">
-          {ustaadJoin ? (
-            // Spec 23 § 4a: once the network is open, "Apply as a mechanic" is the Ustaad join (same as /ustaad/join).
-            <ClientMessages namespaces={['ustaad.join']}>
-              <UstaadJoinFlow via="partners_apply" />
-            </ClientMessages>
-          ) : (
+          {
             <ClientMessages namespaces={['apply', 'categories', 'map', 'trust']}>
-              {kind === 'seller' ? <SellerApplicationForm /> : <ApplicationForm kind={kind} />}
+              {kind === 'seller' ? (
+                <SellerApplicationForm />
+              ) : kind === 'mechanic' && AUTH_MODE === 'firebase' ? (
+                // Founder 2026-11-30: a real, signed-in application staff approve; it opens the Mechanic Network.
+                <MechanicApplicationForm />
+              ) : (
+                <ApplicationForm kind={kind} />
+              )}
             </ClientMessages>
-          )}
+          }
         </div>
       </div>
     </Container>

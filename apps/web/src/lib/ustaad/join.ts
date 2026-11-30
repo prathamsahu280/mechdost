@@ -9,11 +9,12 @@ import type { USTAAD_JOIN_CONSENTS, UstaadSpecialityCode, UstaadTrack } from '@m
 import type { Join } from '@mechdost/shared/ustaad/dto/members';
 
 /**
- * What `/partners/apply/mechanic` shows (spec 23 § 4a, lead 2026-11-26): the Ustaad join only once the network is open
- * to everyone; during `off` and `staff_preview` the old mechanic application stays, with no mention of the network.
+ * What `/partners/apply/mechanic` shows: always the mechanic application (founder 2026-11-30: the Mechanic Network is
+ * for workshops and approved mechanics, so the application comes first in every access mode; an approved mechanic then
+ * joins at `/ustaad/join`). Replaces lead 2026-11-26 ("the Ustaad join once the network is open").
  */
-export function mechanicApplyView(access: 'off' | 'staff_preview' | 'open'): 'ustaad_join' | 'application' {
-  return access === 'open' ? 'ustaad_join' : 'application';
+export function mechanicApplyView(_access: 'off' | 'staff_preview' | 'open'): 'ustaad_join' | 'application' {
+  return 'application';
 }
 
 export const JOIN_STEPS = ['who', 'work', 'details', 'verify', 'choices'] as const;

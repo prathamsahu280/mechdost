@@ -4,7 +4,7 @@
  * held jobs invisible to others, no phone number and no distance number in any response.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
-import { eq } from '@mechdost/db/testing';
+import { eq, grantUstaadEligibilityForTest } from '@mechdost/db/testing';
 import { ensureUser, grantRole } from '@mechdost/db/repo';
 import * as s from '@mechdost/db/schema';
 import { bearer, buildApp, FakeTurnstile, type ErrorJson } from './helpers';
@@ -27,6 +27,8 @@ async function person(opts: { role?: string } = {}): Promise<Person> {
   };
   const token = ctx.verifier.add(`token-ustaad-local-00000${id}`, { ...identity, staff2fa: true });
   const user = await ensureUser(ctx.db, identity);
+  // Founder 2026-11-30: only linked accounts may join; test mechanics are approved ones.
+  await grantUstaadEligibilityForTest(ctx.db, user.id);
   if (opts.role) await grantRole(ctx.db, { userId: user.id, role: opts.role, cityId: null, grantedBy: null });
   return { id: user.id, headers: { ...bearer(token), 'content-type': 'application/json' } };
 }

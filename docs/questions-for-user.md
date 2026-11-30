@@ -702,6 +702,8 @@ storefront keeps its 180 KB budget. Recommended: (c) now; (a) only if field data
   week, per city in the caller's scope, at the top of Admin → Ustaad → Members.
 - **Q-U-B12 — BUILT 2026-11-29 (G5) Takedown item picker.** Search by the author's handle or words, choose the item;
   no id to paste. A person is acted on from Members (a takedown removes content).
+- **Q-U-ELIG (Info, answered 2026-11-30)** Mechanic Network access = workshops (owner + staff) and approved mechanics;
+  test accounts linked, test posts kept for now. Built (decisions 2026-11-30).
 - **Q-U-P29 (Info)** `ustaad.posts.max_photos` is capped 1-10 in settings; the composer follows the live value (built).
 - **Q-U-LEAD8 — BUILT 2026-11-29 (G5) reCAPTCHA badge.** The inline badge is hidden and Google's required sentence
   with its Privacy Policy and Terms of Service links is shown under the sign-in form and the application-status phone

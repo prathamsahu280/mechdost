@@ -71,3 +71,32 @@ export const InviteSchema = z
   })
   .strict();
 export type Invite = z.infer<typeof InviteSchema>;
+
+/**
+ * "Apply as a mechanic", signed in (founder 2026-11-30: the Mechanic Network is for workshops and approved mechanics).
+ * The phone is the account's verified one, never typed here.
+ */
+export const MechanicApplicationSchema = z
+  .object({
+    name: z.string().trim().min(2).max(80),
+    pincode: z.string().regex(/^[1-9]\d{5}$/),
+    details: z.string().trim().min(20).max(1000),
+  })
+  .strict();
+export type MechanicApplication = z.infer<typeof MechanicApplicationSchema>;
+
+/** The caller's latest mechanic application (the apply page shows it instead of a second form). */
+export const MyMechanicApplicationSchema = z.object({
+  application: z
+    .object({
+      code: z.string(),
+      status: z.enum(['new', 'in_review', 'approved', 'rejected']),
+      createdAt: z.string(),
+    })
+    .nullable(),
+});
+export type MyMechanicApplication = z.infer<typeof MyMechanicApplicationSchema>;
+
+/** The answer to a mechanic application: its reference and status. */
+export const MechanicApplicationReceivedSchema = z.object({ code: z.string(), status: z.string() });
+export type MechanicApplicationReceived = z.infer<typeof MechanicApplicationReceivedSchema>;

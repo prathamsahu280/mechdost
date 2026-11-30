@@ -10,6 +10,7 @@ import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { ensureUser, recordSecurityAudit } from '@mechdost/db/repo';
 import * as s from '@mechdost/db/schema';
+import { grantUstaadEligibilityForTest } from '@mechdost/db/testing';
 import { parseSignInIdentifier } from '@mechdost/shared/auth';
 import {
   loadQaTurnstileBypass,
@@ -332,6 +333,8 @@ describe('over HTTP: Ustaad join by preview testers (user-id hashes)', () => {
     for (const identity of identities) {
       const u = await ensureUser(db, identity);
       users.push(u);
+      // Founder 2026-11-30: only linked accounts may join (an approved mechanic application here).
+      await grantUstaadEligibilityForTest(db, u.id);
       // Both are preview testers (they pass the gate); only the first is on the bypass allowlist.
       await db.insert(s.ustaadPreviewTesters).values({ userId: u.id, reasonCode: 'qa_run' });
     }

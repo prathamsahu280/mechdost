@@ -7,6 +7,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { ensureUser, grantRole } from '@mechdost/db/repo';
 import * as s from '@mechdost/db/schema';
+import { grantUstaadEligibilityForTest } from '@mechdost/db/testing';
 import { bearer, buildApp, FakeTurnstile, type ErrorJson } from './helpers';
 
 let ctx: Awaited<ReturnType<typeof buildApp>>;
@@ -27,6 +28,8 @@ async function person(opts: { role?: string; cityId?: string } = {}): Promise<Pe
   };
   const token = ctx.verifier.add(`token-ustaad-idn-000000${id}`, { ...identity, staff2fa: true });
   const user = await ensureUser(ctx.db, identity);
+  // Founder 2026-11-30: only linked accounts may join; test mechanics are approved ones.
+  await grantUstaadEligibilityForTest(ctx.db, user.id);
   if (opts.role)
     await grantRole(ctx.db, {
       userId: user.id,
@@ -226,14 +229,9 @@ describe('Apply as a mechanic moves to the network only when it is open (§ 4a, 
     expect(r.status).toBe(200);
   }
 
-  it('open: a mechanic application body gets 410 MOVED_TO_USTAAD', async () => {
-    await access('open');
-    const r = await call(null, 'POST', '/partner-applications', mechanicBody);
-    expect(r.status).toBe(410);
-    expect(r.body.error.code).toBe('MOVED_TO_USTAAD');
-  });
-
-  for (const mode of ['off', 'staff_preview'] as const)
+  // Founder 2026-11-30: the network is for workshops and approved mechanics, so a mechanic application is never
+  // "moved" to the network join; mechanics apply signed in (POST /me/mechanic-application) in every mode.
+  for (const mode of ['off', 'staff_preview', 'open'] as const)
     it(`${mode}: the public form behaves as before (never 410, never mentions the network)`, async () => {
       await access(mode);
       const r = await call(null, 'POST', '/partner-applications', mechanicBody);

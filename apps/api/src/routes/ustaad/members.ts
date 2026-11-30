@@ -6,12 +6,18 @@
  */
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
 import type { Context } from 'hono';
-import { joinUstaad, leaveUstaad, readUstaadSettingValues, ustaadMemberOfUser } from '@mechdost/db/repo';
+import {
+  joinUstaad,
+  leaveUstaad,
+  readUstaadSettingValues,
+  ustaadEligibilityOf,
+  ustaadMemberOfUser,
+} from '@mechdost/db/repo';
 import { canAnswerQuestions, JoinDto, MemberViewDto } from '@mechdost/shared/ustaad/dto/members';
 import type { SessionCache } from '../../auth/session-cache';
 import { ApiError } from '../../errors';
 import { log, safeError } from '../../logger';
-import { isUstaadStaff, requireUstaadMember } from '../../middleware/ustaad-member';
+import { isUstaadStaff, linkedOrStaff, requireUstaadMember } from '../../middleware/ustaad-member';
 import { rateLimit } from '../../middleware/rate-limit';
 import { USTAAD_RATE_RULES } from '../../rate-limit/ustaad-rules';
 import type { AppDeps, AppEnv } from '../../types';
@@ -28,7 +34,7 @@ const me = createRoute({
   path: '/ustaad/me',
   tags: ['ustaad'],
   summary:
-    'My membership (null with staffPreview for staff during the preview; 404 USTAAD_NOT_MEMBER otherwise)',
+    'My membership (null with staffPreview for staff during the preview; 403 USTAAD_NOT_ELIGIBLE without a workshop or approved mechanic link; 404 USTAAD_NOT_MEMBER otherwise)',
   security: [{ bearerAuth: [] }],
   responses: { 200: json(Me, 'Membership'), ...errorResponses },
 });
@@ -82,6 +88,13 @@ export function ustaadMemberRoutes(deps: AppDeps, sessions: SessionCache) {
 
   return app
     .openapi(me, async (c) => {
+      // Founder 2026-11-30: only workshops (owner, staff) and approved mechanics; the join screen says what to do.
+      if (!(await linkedOrStaff(deps, c)))
+        throw new ApiError(
+          403,
+          'USTAAD_NOT_ELIGIBLE',
+          'The Mechanic Network is for workshops and approved mechanics',
+        );
       const member = await ustaadMemberOfUser(deps.db, c.get('auth').user.id);
       const active = member && member.status !== 'left' ? member : null;
       if (!active && !isUstaadStaff(c))
@@ -104,6 +117,13 @@ export function ustaadMemberRoutes(deps: AppDeps, sessions: SessionCache) {
         throw new ApiError(403, 'VERIFICATION_REQUIRED', 'Verify your phone number to continue', {
           phoneVerified: false,
         });
+      // Joining needs the link itself, staff included (staff preview without joining stays open to them).
+      if (!(await ustaadEligibilityOf(deps.db, auth.user.id)).eligible)
+        throw new ApiError(
+          403,
+          'USTAAD_NOT_ELIGIBLE',
+          'The Mechanic Network is for workshops and approved mechanics',
+        );
       const b = c.req.valid('json');
       await human(c, b.turnstileToken);
       const member = await joinUstaad(deps.db, { userId: auth.user.id }, b, { via: b.via ?? 'ustaad' });
