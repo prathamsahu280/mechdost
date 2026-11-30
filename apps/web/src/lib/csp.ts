@@ -1,4 +1,6 @@
 import { createHash } from 'node:crypto';
+import { CONSENT_INIT_SCRIPT } from './consent-init';
+import { SIGNED_IN_INIT_SCRIPT } from './signed-in-hint';
 import { SITE_LAYOUT_SCRIPT } from './site-layout';
 import { THEME_INIT_SCRIPT } from './theme';
 
@@ -53,9 +55,13 @@ const FIREBASE_PUSH_APIS = [
  * The root layout's two fixed inline scripts (theme before first paint, admin home layout). The shared layout
  * cannot read a nonce without making every page dynamic, so under a nonce policy they are allowed by hash.
  */
-export const INLINE_SCRIPT_HASHES = [THEME_INIT_SCRIPT, SITE_LAYOUT_SCRIPT].map(
-  (source) => `'sha256-${createHash('sha256').update(source).digest('base64')}'`,
-);
+export const INLINE_SCRIPT_HASHES = [
+  THEME_INIT_SCRIPT,
+  SITE_LAYOUT_SCRIPT,
+  // Every pre-paint script in the root layout `<head>` must be listed (2026-11-30: the consent script was missing).
+  CONSENT_INIT_SCRIPT,
+  SIGNED_IN_INIT_SCRIPT,
+].map((source) => `'sha256-${createHash('sha256').update(source).digest('base64')}'`);
 
 // Razorpay Standard Checkout (pay online, real-sign-in builds): checkout.js, its iframe and its API.
 const RAZORPAY_SCRIPTS = ['https://checkout.razorpay.com'];

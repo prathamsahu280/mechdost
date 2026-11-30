@@ -32,3 +32,10 @@ export const ustaadHiddenOnServer = (
   hint: string | undefined,
   mode: 'api' | 'demo',
 ): boolean => mode === 'api' && access === 'staff_preview' && hint !== '1';
+
+/**
+ * Runs before first paint (root layout `<head>`): marks `<html data-signed-in>` when the hint cookie is set, so home
+ * blocks that differ for signed-in and signed-out visitors (the "For mechanics" band, founder 2026-11-30) paint the
+ * right version without a flash or a layout shift, while the page stays static. Presentation only, never access.
+ */
+export const SIGNED_IN_INIT_SCRIPT = `(function(){try{if(document.cookie.split('; ').indexOf('${SIGNED_IN_HINT}=1')!==-1)document.documentElement.setAttribute('data-signed-in','');}catch(e){}})();`;

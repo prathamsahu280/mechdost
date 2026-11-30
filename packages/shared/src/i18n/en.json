@@ -211,6 +211,23 @@
       "title": "Parts for trucks, tractors and machines",
       "lead": "Tyres, batteries and oils for the vehicles that earn a living.",
       "viewAll": "All vehicle types"
+    },
+    "mechanicsBand": {
+      "eyebrow": "For mechanics",
+      "title": "Join the Mechanic Network",
+      "lead": "A free network for mechanics and workshops across Chhattisgarh.",
+      "b1Title": "Stuck on a job? Ask an Ustaad",
+      "b1Body": "Mechanics with years on the job answer, in Hindi, Hinglish or English.",
+      "b2Title": "Get verified by MechDost",
+      "b2Body": "A verified badge on your profile, so other mechanics and garages trust your work.",
+      "b3Title": "Connect with mechanics near you",
+      "b3Body": "Follow, message and find work at garages near you.",
+      "join": "Join as a mechanic",
+      "how": "See how it works",
+      "memberTitle": "Mechanic Network",
+      "memberBody": "Ask, answer and share your fixes with mechanics near you.",
+      "memberIzzat": "{izzat, number} Izzat",
+      "open": "Open Mechanic Network"
     }
   },
   "footer": {
@@ -306,8 +323,8 @@
     },
     "mechanics": {
       "eyebrow": "Mechanic Network",
-      "titleLine1": "Made for mechanics.",
-      "titleLine2": "Ask, share, grow.",
+      "titleLine1": "Join the Mechanic Network.",
+      "titleLine2": "Get help, get verified, get work.",
       "lead": "A free network for the mechanics and workshops of Chhattisgarh. Ask an Ustaad when you are stuck, share how you fixed it, find work nearby and learn new jobs, in Hindi, Hinglish or English.",
       "statusPreview": "Opening soon",
       "statusOpen": "Open now",
@@ -332,7 +349,11 @@
       "ctaOpenBody": "You are part of the network.",
       "ctaOpen": "Open Mechanic Network",
       "ctaChecking": "Checking your account",
-      "ctaWorkshopSoon": "Your workshop gets you in. We will tell you as soon as the network opens."
+      "ctaWorkshopSoon": "Your workshop gets you in. We will tell you as soon as the network opens.",
+      "b6Title": "Get verified by MechDost",
+      "b6Body": "Our team checks your details and your work. Verified mechanics get a badge that other mechanics and garages trust.",
+      "b7Title": "Connect with mechanics across Chhattisgarh",
+      "b7Body": "Follow mechanics, message them and build your circle beyond your own street."
     },
     "businessFleets": {
       "eyebrowNote": "Fleet programme",
@@ -2317,6 +2338,7 @@
     "section_workshops": "Top-rated workshops",
     "section_faq": "Questions (FAQ)",
     "section_audiences": "Who are you shopping for? (three entry cards)",
+    "section_mechanics": "For mechanics (join pitch when signed out, network card for members)",
     "section_roadside": "Roadside help (shown only where roadside is on)",
     "section_partners": "Partner invitation",
     "categories_title": "Category shortcuts",

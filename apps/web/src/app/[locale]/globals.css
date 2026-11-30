@@ -1194,3 +1194,11 @@ html:has([data-shell-compact]) .ustaad-seg [aria-selected='true'] {
   background-color: var(--lane-count-on-bg);
   color: var(--lane-count-on-fg);
 }
+
+/* "For mechanics" home band (founder 2026-11-30): the join pitch is for signed-out visitors, the member card for
+   signed-in ones. `html[data-signed-in]` is set before first paint from the sign-in hint cookie
+   (SIGNED_IN_INIT_SCRIPT), so the right one paints with the page: no flash, no layout shift. */
+html[data-signed-in] .mn-out,
+html:not([data-signed-in]) .mn-in {
+  display: none;
+}

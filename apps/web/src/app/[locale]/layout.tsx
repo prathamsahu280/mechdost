@@ -12,6 +12,7 @@ import { PanelDismiss } from '@/components/site/panel-dismiss';
 import { AnalyticsListener } from '@/components/site/analytics-listener';
 import { ConsentBanner } from '@/components/site/consent-banner';
 import { CONSENT_INIT_SCRIPT } from '@/lib/consent-init';
+import { SIGNED_IN_INIT_SCRIPT } from '@/lib/signed-in-hint';
 import { Footer } from '@/components/site/footer';
 import { AnnouncementBar, Header } from '@/components/site/header';
 import { MobileTabBar } from '@/components/site/mobile-tab-bar';
@@ -174,6 +175,8 @@ export default async function LocaleLayout({
         <script dangerouslySetInnerHTML={{ __html: CONSENT_INIT_SCRIPT }} />
         {/* Admin home layout (demo, browser-stored) applied as CSS before first paint — no React JS. */}
         <script dangerouslySetInnerHTML={{ __html: SITE_LAYOUT_SCRIPT }} />
+        {/* Marks a signed-in browser before first paint (cookie hint), for blocks that differ by sign-in. */}
+        <script dangerouslySetInnerHTML={{ __html: SIGNED_IN_INIT_SCRIPT }} />
       </head>
       <body>
         <a

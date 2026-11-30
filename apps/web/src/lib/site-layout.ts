@@ -12,6 +12,9 @@ export const SITE_CONFIG_KEY = 'mechdost-demo-site';
 export const HOME_SECTIONS = [
   'roadside',
   'audiences',
+  // "For mechanics" band (founder 2026-11-30: promote the Mechanic Network): a join pitch to signed-out visitors,
+  // an "Open Mechanic Network" card to members; nothing for signed-in customers.
+  'mechanics',
   'trust',
   'categories',
   'vehicles',

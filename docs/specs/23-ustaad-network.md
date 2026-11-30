@@ -256,6 +256,8 @@ own profile" is **not** adopted because it contradicts the founder's "open to al
 
 ### 4b. Entry points from the main site (founder 2026-11-30)
 
+- **Home "For mechanics" band** (founder 2026-11-30: "promote mechanic network a lot bit more … even for the users that are signed out"; copy in docs/research/mechanic-network-promo-copy.md): a home section (`mechanics`, after `audiences`, admin can move or hide it). Signed out: "Join the Mechanic Network", three benefits (ask an Ustaad, get verified by MechDost, connect with mechanics near you), one primary action "Join as a mechanic" → `/partners/apply/mechanic`, secondary "See how it works" → `/mechanics`. Signed in: the pitch is hidden before first paint (`html[data-signed-in]` from the sign-in hint cookie, `SIGNED_IN_INIT_SCRIPT`) and a member card ("Open Mechanic Network", their real Izzat, hidden at 0) shows only when `GET /v1/ustaad/me/card` answers; customers see nothing. `/mechanics` gains "Get verified by MechDost" and "Connect with mechanics across Chhattisgarh".
+
 Founder: "there should be option so the mechanics can atleast find the mechanic network easily rn theres no way".
 The network pages stay behind the API gate; the main site now points to one public page, `/mechanics` (always
 available, never gated, in the sitemap): what the network is (ask an Ustaad, fix logs and tips, jobs, learn, izzat and

@@ -214,6 +214,8 @@ Click ids (`data-track`, delegated `click` event): `home_audience_retail`, `home
 
 Mechanic Network entry points (founder 2026-11-30, "mechanics can atleast find the mechanic network easily"), same delegated `click` event: `home_audience_mechanics` (fourth home band card), `nav_mechanics` (header link), `footer_mechanic_network` (footer "For business" column), `menu_mechanics` (account menu, customers and workshop accounts), `workshop_portal_mechanic_network` (workshop portal Today card), and on `/mechanics` `mechanics_apply` (primary action for visitors and non-members), `mechanics_sign_in` (signed-out secondary link) and `mechanics_open_network` (primary action for members and, once the network is open, workshop accounts). No new event types, no personal data.
 
+"For mechanics" home band (founder 2026-11-30, promote the network), same delegated `click` event: `home_mechanics_join` (signed-out pitch, primary: the mechanic application), `home_mechanics_how` (signed-out pitch, secondary: `/mechanics`), `home_mechanics_open` (member card: open the network). No properties beyond the click id.
+
 ## Business applications (design 2026-11-22)
 
 Server: `business_application_submitted { kind, signedIn }`, `business_application_decided { kind, decision: approved|rejected|closed, reasonCode }`, `trade_account_verified { via: application|restored }`, `trade_account_revoked { reasonCode }`. Ids and codes only. Click ids (web): `business_apply_trade`, `business_apply_fleet`, `admin_business_in_review`, `admin_business_approved`, `admin_business_closed`, `admin_trade_revoked`, `admin_trade_restored`.

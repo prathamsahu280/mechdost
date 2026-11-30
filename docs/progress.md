@@ -4,6 +4,10 @@
 
 Pushed: Home tiles one row with counts (badge on the icon), desktop rail one shrinkable column, honest Kaam ka float ("+1 kaam ka", not Izzat), "Ramesh and 17 others found it kaam ka" (usefulBy API), post header (rank plate · ✓ · time · area). Local api-mode audit API-USTAAD-FEED- 56/56. Open (docs/qa/2026-11-30-redesign-diff.md): POLL kind tag, photo mosaic, poll time-left, 4 vs 5 Home tiles, feed tabs inline with the heading, waiting-card details. Founder question: should a post Kaam ka earn Izzat (default no).
 
+## 2026-11-30 night — Mechanic Network promoted on the main home page
+
+Home section `mechanics` (signed-out pitch → /partners/apply/mechanic, member card with Izzat, nothing for customers), `/mechanics` copy (verified + connect benefits), pre-paint `data-signed-in` mark, CSP hashes for all head scripts, research doc docs/research/mechanic-network-promo-copy.md. Owed: state-audit rows for the member card (api mode, needs a `/ustaad/me/card` mock on the home page) and a GitHub render-test run of the home band at 320–1920.
+
 ## 2026-11-30 20:15 — Speed round 2: nothing shipped (measured)
 
 Baseline after the CSS-file change (local, 390 px, Slow 4G-ish, 4× CPU, 8 interleaved runs): phone LCP / 1,678 ms, /hi 2,210 ms, /shop 1,324 ms; only /hi over the 2 s budget. Stars as one CSS-masked element (branch speed2, 250a7281): HTML −79 KB raw / −2–5 KB gzip, no LCP change → not shipped. Hero preload cannot be made desktop-only (React 19 auto-preloads eager images and drops `media` on JSX preload links). /hi trace: the render-blocking CSS file costs ~1.1 s on a cold visit. Next: critical CSS for the storefront shell, measured on live HTTP/2 + Brotli. Details: docs/qa/2026-11-30-signed-out-speed-pass.md § Speed round 2.

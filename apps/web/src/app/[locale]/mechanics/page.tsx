@@ -30,7 +30,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-const BENEFITS = ['b1', 'b2', 'b3', 'b4', 'b5'] as const;
+// Ask, get verified, connect first (founder 2026-11-30, docs/research/mechanic-network-promo-copy.md).
+const BENEFITS = ['b1', 'b6', 'b7', 'b3', 'b2', 'b4', 'b5'] as const;
 
 /**
  * `/mechanics`: the public way into the Mechanic Network (founder 2026-11-30: "there should be option so the mechanics
@@ -57,7 +58,7 @@ export default async function MechanicsPage({ params }: Props) {
         {status}
         {open ? null : <p className="text-sm text-muted">{t('previewNote')}</p>}
       </div>
-      <ul aria-label={t('benefitsTitle')} className="mt-10 grid gap-4 tab:grid-cols-2 nav:grid-cols-3">
+      <ul aria-label={t('benefitsTitle')} className="mt-10 grid gap-4 tab:grid-cols-2 nav:grid-cols-4">
         {BENEFITS.map((b) => (
           <Benefit key={b} title={t(`${b}Title`)} body={t(`${b}Body`)} />
         ))}

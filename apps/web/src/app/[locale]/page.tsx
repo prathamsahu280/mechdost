@@ -11,6 +11,7 @@ import { TopWorkshops } from '@/components/home/top-workshops';
 import { VehicleTiles } from '@/components/home/vehicle-tiles';
 import { TrustStrip } from '@/components/home/trust-strip';
 import { AudienceBand } from '@/components/home/audience-band';
+import { MechanicsBand } from '@/components/home/mechanics-band';
 import type { Locale } from '@/i18n/routing';
 import { JsonLd } from '@/components/site/json-ld';
 import { homeRangeCards } from '@/lib/catalogue/home-range';
@@ -56,6 +57,8 @@ export default async function HomePage({ params }: { params: Promise<{ locale: L
     // Roadside help (spec 22): nothing where the city has it off, so the band is never a dead end.
     roadside: roadside.enabled ? <RoadsideBand alwaysOpen={roadside.alwaysOpen} /> : null,
     audiences: <AudienceBand />,
+    // "For mechanics" (founder 2026-11-30): join pitch when signed out, network card for members, nothing for customers.
+    mechanics: <MechanicsBand />,
     trust: <TrustStrip />,
     categories: <CategoryTiles featured={featuredCategories(layout)} emoji={layout.emoji} />,
     // "Shop by vehicle" (design 2026-11-25): nothing when no segment can be shown, so there is no empty heading.
