@@ -221,7 +221,7 @@ export function DevicesCard() {
                       </span>
                     ) : null}
                   </p>
-                  <p className="text-sm text-muted">{[where, ago(d)].filter(Boolean).join(' · ')}</p>
+                  <p className="text-sm text-muted">{[where, ago(d)].filter(Boolean).join(' · ')}</p>
                 </div>
                 {d.current ? null : confirm === d.id ? (
                   <div
