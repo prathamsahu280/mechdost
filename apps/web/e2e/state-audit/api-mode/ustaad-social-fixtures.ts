@@ -258,6 +258,7 @@ function feedItems(c: AuditCase): PostView[] {
       return [];
     case 'held-own':
       return heldOwn(c);
+    case undefined:
     default:
       return kinds(c);
   }

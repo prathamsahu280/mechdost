@@ -302,7 +302,7 @@ export function homeFor(role: DemoRole): string {
       return '/admin';
     case 'delivery_agent':
       return '/partner/delivery';
-    default:
+    case 'customer':
       return '/account';
   }
 }

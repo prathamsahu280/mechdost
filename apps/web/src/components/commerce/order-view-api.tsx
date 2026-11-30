@@ -11,7 +11,13 @@ import { track } from '@/lib/analytics';
 import { formatDate, formatPrice } from '@/lib/format';
 import { loginHref, orderGroupCode } from '@/lib/record-links';
 import { useSignedOut } from '@/lib/use-signed-out';
-import { ORDER_STEPS, cancelHelpShown, isClosedStatus, orderStepIndex } from '@/lib/order-status';
+import {
+  ORDER_STEPS,
+  cancelHelpShown,
+  isClosedStatus,
+  orderPaymentKey,
+  orderStepIndex,
+} from '@/lib/order-status';
 import { requestedPartCode } from '@/lib/order-parts';
 import { OrderAgain } from '@/components/account/order-again';
 import { orderTotalLines } from '@/lib/order-totals';
@@ -104,6 +110,7 @@ export function OrderViewApi({
   const parts = order.orders;
   const anyOpen = parts.some((p) => !isClosedStatus(p.status));
   const totals = orderTotalLines(order);
+  const payKey = orderPaymentKey(order.paymentMethod, order.paymentStatus);
   const requested = requestedPartCode(
     code,
     parts.map((p) => p.code),
@@ -118,14 +125,11 @@ export function OrderViewApi({
       ) : null}
       <section className={`${box} text-sm`}>
         <p className="text-muted">{t('placedOn', { date: formatDate(order.placedAt, locale) })}</p>
-        <p className="mt-1 text-ink">
-          <span className="font-bold">{t('payment')}:</span>{' '}
-          {order.paymentMethod === 'cod'
-            ? t('cod')
-            : order.paymentStatus === 'paid'
-              ? t('api_paidOnline')
-              : t('api_payPending')}
-        </p>
+        {payKey ? (
+          <p className="mt-1 text-ink">
+            <span className="font-bold">{t('payment')}:</span> {t(payKey)}
+          </p>
+        ) : null}
         {order.coins ? (
           <p className="mt-1 text-success">
             {t('coinsLine', { coins: order.coins.coins })}: −{formatPrice(order.coins.discountPaise)}

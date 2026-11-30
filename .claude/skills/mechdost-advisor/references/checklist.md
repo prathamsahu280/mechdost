@@ -9,6 +9,9 @@ Mark each touched item ✅ / ⚠️ / ❌. Anything ❌ blocks implementation un
 - [ ] Docs to update are listed and will change in the same commit (spec, decisions, progress, README index).
 - [ ] No user question blocks work: it is queued in `docs/questions-for-user.md` with a default.
 - [ ] Commit message has no AI attribution.
+- [ ] Status labels and branches: every member of a status union is handled on purpose (no `default:` or 2-way
+      ternary that lumps closed states — cancelled, rejected, expired, refunded, withdrawn, failed, returned — into
+      the "in progress" case); the switch-exhaustiveness lint rule enforces the switch form (bug catalogue U1).
 - [ ] `pnpm check` (format, typecheck, lint 0 warnings, tests) will be run and its output shown.
 - [ ] For UI work: the plan names the world states and the cross-role checks, and the summary says which were
       rendered (theme × language × widths).

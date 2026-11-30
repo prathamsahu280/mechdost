@@ -58,7 +58,10 @@ export function advanceRequest(code: string) {
         return r.bill ? { ...r, stage: stageAt('completed'), bill: { ...r.bill, paidAt: now } } : null;
       case 'no_work_approved':
         return { ...r, stage: stageAt('completed'), closedAt: now };
-      default:
+      // The customer's own choices are never simulated, and a completed request has no next step.
+      case 'proposed':
+      case 'estimate_sent':
+      case 'completed':
         return null;
     }
   });

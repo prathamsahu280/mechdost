@@ -9,6 +9,13 @@ Neat, consistent, optimised code is enforced by tooling, not by memory. A change
 - **ESLint** (`eslint.config.mjs`): `typescript-eslint` strict + stylistic **type-checked** rules, `eqeqeq`,
   `prefer-const`, consistent `import type`, no unused vars, no floating promises, no unnecessary casts or
   conditions. `--max-warnings=0` in every package. Never disable a rule inline without a comment explaining why.
+- **Exhaustive status switches** (2026-12-01): `@typescript-eslint/switch-exhaustiveness-check` is an error with
+  `considerDefaultExhaustiveForUnions: false` and `allowDefaultCaseForExhaustiveSwitch: false`. A `default:` never
+  excuses a missing union member, and a switch that lists them all has no `default:`; list closed states (cancelled,
+  rejected, expired, refunded, …) with their own behaviour. A `default:` stays only on non-union values (`string`,
+  `number`; add `case undefined:` when the value is optional). A status stored as text is narrowed to its union
+  first (e.g. `onlinePaymentView`). Do not label a multi-state status with a 2-way ternary
+  (`status === 'paid' ? A : B`); map it through an exhaustive helper (bug catalogue U1).
 - **TypeScript**: `strict`, `noUncheckedIndexedAccess`, `verbatimModuleSyntax`. No `any`; prefer `unknown` + narrowing.
 
 ## Repository layout

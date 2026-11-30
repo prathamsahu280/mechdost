@@ -310,7 +310,11 @@ export function contactStage(status: DeliveryJobStatus): ContactStage {
       return 'drop';
     case 'returning':
       return 'return';
-    default:
+    // Not yet offered to anyone, or closed: the agent sees codes only.
+    case 'needs_agent':
+    case 'delivered':
+    case 'returned':
+    case 'cancelled':
       return 'none';
   }
 }

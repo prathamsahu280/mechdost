@@ -109,7 +109,7 @@ function describe(e: CoinEntry, t: ReturnType<typeof useTranslations<'account'>>
       return t('coinsRestored', { code: e.orderCode ?? '' });
     case 'adjust':
       return e.delta > 0 ? t('coinsAdded', { reason: e.reason }) : t('coinsRemoved', { reason: e.reason });
-    default:
+    case 'earn':
       return e.reason === 'Demo coins' ? t('coinsDemo') : t('coinsEarned', { reason: e.reason });
   }
 }

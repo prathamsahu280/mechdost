@@ -1,5 +1,16 @@
 # Progress ledger — read this first after any context compaction
 
+## 2026-12-01 — Status fallthrough guard (branch exhaustive-status)
+
+Founder: "how are these bugs even arising" (cancelled order showed "Finding a delivery partner"; a `default:` swallowed
+`cancelled`). `@typescript-eslint/switch-exhaustiveness-check` now errors (default never excuses a union member;
+no default on a complete switch; docs/conventions/code-style.md). 16 hits fixed across shared, db, web. Behaviour
+changes: order page payment line names refunded / part refunded / failed / expired online payments (was "Online
+payment pending"; new `order.api_pay*` keys en + hi); the rejection/cancel email says a refund is starting when the
+group is `partially_refunded` (was "nothing to refund"). The remaining hit, `customerDeliveryBlock` in
+`packages/db/src/repo/delivery-jobs.ts`, is fixed on branch order-closed-labels: merge that first or db lint fails.
+Tests: `apps/web/test/status-fallthrough.test.ts`, `packages/shared/test/status-fallthrough.test.ts`. Bug catalogue U1.
+
 ## 2026-11-30 night — Feed photo mosaic (founder)
 
 The swipe strip under feed posts is now the approved prototype's photo mosaic (1 full width, 2 side by side, 3+ one large + two stacked with "+N"); each tile opens the full-screen viewer at that photo, double tap still likes (spec 23 § 21z.7). Founder decisions recorded (decisions 2026-11-30): mosaic approved, Home keeps 5 quick-action tiles incl. More, tile counts stay a badge on the icon. `SignedImage` gained `fill` + `sizes`. State audit `API-USTAAD-FEED` gained `photos`; checklist regenerated. **Next:** check the mosaic on the live feed (phone and desktop) after deploy.

@@ -295,6 +295,38 @@ export const paymentMachine = /* @__PURE__ */ defineMachine(
 );
 
 /**
+ * What the customer is told about an online payment (status fallthrough guard, 2026-12-01): every payment state has
+ * its own answer, so a refunded or failed payment is never shown as "pending". `null` for a value outside the machine
+ * (the column is text): the caller shows no payment state rather than a guess.
+ */
+export type OnlinePaymentView = 'pending' | 'paid' | 'part_refunded' | 'refunded' | 'failed' | 'expired';
+
+export function onlinePaymentView(status: string): OnlinePaymentView | null {
+  if (!(PAYMENT_STATES as readonly string[]).includes(status)) return null;
+  switch (status as PaymentStatus) {
+    case 'created':
+    case 'attempted':
+      return 'pending';
+    case 'paid':
+      return 'paid';
+    case 'partially_refunded':
+      return 'part_refunded';
+    case 'refunded':
+      return 'refunded';
+    case 'failed':
+      return 'failed';
+    case 'expired':
+      return 'expired';
+  }
+}
+
+/** True while MechDost still holds some of the customer's online money (a rejected or cancelled part is refunded). */
+export function holdsOnlineMoney(status: string): boolean {
+  const view = onlinePaymentView(status);
+  return view === 'paid' || view === 'part_refunded';
+}
+
+/**
  * Support ticket status (docs/specs/09-support.md). A customer reply (web, app or WhatsApp) moves a ticket that is
  * waiting on them back to review; a reply to a resolved ticket reopens it; closing is final.
  */

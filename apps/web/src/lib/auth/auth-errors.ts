@@ -27,6 +27,7 @@ export function phoneSendFailFor(code: string | undefined): PhoneFail {
       return 'captcha';
     case 'auth/network-request-failed':
       return 'network';
+    case undefined:
     default:
       return 'unavailable';
   }

@@ -1,3 +1,5 @@
+import { onlinePaymentView } from '@mechdost/shared/state';
+
 /**
  * The customer's view of an API order status (spec 04): the six-step stepper and the label shown in lists. Order
  * states come from `ORDER_STATES` in `@mechdost/shared/state`; anything new falls back to the first step.
@@ -44,4 +46,40 @@ export function orderStatusKey(status: string): `stage_${OrderStep}` | 'cancelle
   if (status === 'rejected') return 'rejectedTitle';
   const step = ORDER_STEPS[Math.min(orderStepIndex(status), ORDER_STEPS.length - 1)] ?? 'placed';
   return `stage_${step}`;
+}
+
+/**
+ * `order.*` key for the payment line on the order page. Every online payment state has its own label (status
+ * fallthrough guard, 2026-12-01): a refunded order once read "Online payment pending". `null` for an unknown state.
+ */
+export function orderPaymentKey(
+  method: string,
+  paymentStatus: string,
+):
+  | 'cod'
+  | 'api_paidOnline'
+  | 'api_payPending'
+  | 'api_payPartRefunded'
+  | 'api_payRefunded'
+  | 'api_payFailed'
+  | 'api_payExpired'
+  | null {
+  if (method === 'cod') return 'cod';
+  const view = onlinePaymentView(paymentStatus);
+  switch (view) {
+    case 'pending':
+      return 'api_payPending';
+    case 'paid':
+      return 'api_paidOnline';
+    case 'part_refunded':
+      return 'api_payPartRefunded';
+    case 'refunded':
+      return 'api_payRefunded';
+    case 'failed':
+      return 'api_payFailed';
+    case 'expired':
+      return 'api_payExpired';
+    case null:
+      return null;
+  }
 }
