@@ -60,3 +60,32 @@ export function swipeStep(dx: number, dy: number): -1 | 0 | 1 {
   if (Math.abs(dx) < 60 || Math.abs(dx) <= Math.abs(dy)) return 0;
   return dx < 0 ? 1 : -1;
 }
+
+/**
+ * The feed card's photo mosaic (approved prototype 2026-11-30, founder decision 2026-11-30): one photo fills the width,
+ * two sit side by side, three or more show one large tile and two stacked, the last one carrying "+N" for the photos
+ * not shown. Every tile opens the full-screen viewer at that photo; the hidden ones are reached by swiping there.
+ */
+export interface PhotoMosaic {
+  layout: 'one' | 'two' | 'three';
+  /** How many tiles are drawn (1–3). */
+  shown: number;
+  /** Photos past the drawn tiles, shown as "+N" on the last tile (0 = no badge). */
+  extra: number;
+}
+
+export function photoMosaic(total: number): PhotoMosaic {
+  const n = Math.max(0, Math.floor(total));
+  if (n <= 1) return { layout: 'one', shown: n, extra: 0 };
+  if (n === 2) return { layout: 'two', shown: 2, extra: 0 };
+  return { layout: 'three', shown: 3, extra: n - 3 };
+}
+
+/**
+ * A single photo keeps its own shape inside fixed bounds (no layout shift, no endless tall photo): width / height
+ * clamped between 4:5 (portrait) and 2:1 (wide). Unknown sizes fall back to 4:3.
+ */
+export function singlePhotoRatio(width: number | null, height: number | null): number {
+  if (!width || !height || width <= 0 || height <= 0) return 4 / 3;
+  return Math.max(4 / 5, Math.min(2, width / height));
+}

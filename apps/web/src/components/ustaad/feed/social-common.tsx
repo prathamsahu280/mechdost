@@ -139,6 +139,8 @@ export function SignedImage({
   kind = 'image',
   className = '',
   eager = false,
+  fill = false,
+  sizes,
 }: {
   mediaId: string;
   alt: string;
@@ -147,6 +149,9 @@ export function SignedImage({
   kind?: MediaKind;
   className?: string;
   eager?: boolean;
+  /** Fill a parent box that sets its own size (the feed's photo mosaic tiles); the photo is cropped to cover it. */
+  fill?: boolean;
+  sizes?: string;
 }) {
   const locale = useLocale();
   const box = useRef<HTMLDivElement>(null);
@@ -182,10 +187,12 @@ export function SignedImage({
   return (
     <div
       ref={box}
-      style={{ aspectRatio: `${String(w)} / ${String(h)}` }}
-      className={`relative w-full overflow-hidden bg-surface-alt ${className}`}
+      style={fill ? undefined : { aspectRatio: `${String(w)} / ${String(h)}` }}
+      className={`${fill ? 'absolute inset-0' : 'relative w-full'} overflow-hidden bg-surface-alt ${className}`}
     >
-      {url ? (
+      {url && fill ? (
+        <Image src={url} alt={alt} fill sizes={sizes ?? '100vw'} unoptimized className="object-cover" />
+      ) : url ? (
         <Image src={url} alt={alt} width={w} height={h} unoptimized className="size-full object-cover" />
       ) : alt ? (
         <span role="img" aria-label={alt} aria-busy="true" className="skeleton absolute inset-0" />

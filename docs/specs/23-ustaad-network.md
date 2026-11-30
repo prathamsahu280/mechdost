@@ -1909,7 +1909,7 @@ new_threads | connect_requests`; one conditional upsert `n + k where n < cap`, n
 - **Post card** (`components/ustaad/feed/post-card.tsx`): author (link to the profile), level chip or MechDost badge,
   time, segment; the locked Sponsored label (`SPONSORED_LABEL`) when `contentType = sponsored`; held note on one's own
   post; template chip; corrected text with "see original" (`EditedText`); fix log as a definition list; media
-  (`post-media.tsx`: swipe gallery with scroll-snap + Previous / Next + "Photo 1 of 3" live text, before/after chips,
+  (`post-media.tsx`: photo mosaic, see § 21z.7 (replaced the swipe gallery 2026-11-30), before/after chips,
   video cover with duration and size that loads nothing before the tap, voice note, PDF chip, link card "opens outside
   MechDost" with the registrable host, poll with whole-percent bars that add to 100); tags as links; four actions with
   icons and words: Like + count (`aria-pressed`, rolls back on refusal; no count when the admin hides likes), Comment +
@@ -2714,3 +2714,7 @@ ul li button` row order) are unrun. No row of the Mechanic Network is left witho
 ### 21z.6 Redesign gaps round (2026-11-30)
 
 `PostView.usefulBy` (≤ 3: id, displayName, displayNameHi, photoMediaId; repo `ustaadUsefulBy`, one windowed query per page; excludes the viewer, blocks either way, the viewer's mutes and members not shown) drives "Ramesh and 17 others found it kaam ka" (`ustaad.feed.usefulProof`, ICU plural on `others` = `counts.useful` − 1) under posts. `PostAuthorDto` gains optional `verified`, `areaLabel`, `areaLabelHi` (feed, tag, saved and detail posts) for the header "rank plate · ✓ · 5 h · area" (`ustaad.feed.authorVerified`). Hashtags are plain accent text. The Kaam ka float reads "+1 kaam ka for <author>" (`ustaad.feed.usefulFloat`; no Izzat, § 21i-U2). Home quick-action counts are a badge on the icon (`.u-sc-count`), the desktop rail is `grid-cols-1 min-w-0`. Diff list: `docs/qa/2026-11-30-redesign-diff.md`. Tests: db `ustaad-feed` ("usefulBy"), web `ustaad-useful-proof`, `ustaad-post-header`, `ustaad-home-tiles`.
+
+### 21z.7 Feed photo mosaic (founder decision 2026-11-30)
+
+`PhotoGallery` in `post-media.tsx` draws the approved prototype's mosaic: `photoMosaic(total)` (`lib/ustaad/photo-viewer.ts`) gives `one` (full width, box shape `singlePhotoRatio` = width / height clamped to 4:5–2:1, 4:3 when unknown), `two` (two columns in a 4:3 box) or `three` (`grid-cols-[2fr_1fr] grid-rows-2`, first tile `row-span-2`, 4:3 box) with `extra` = photos not drawn, shown as "+N" over the last tile (`data-photo-more`). Tiles sit inside the card's 16 px side padding, 4 px gap, 16 px radius. Each tile is a `button[data-photo-open]` named "Open photo N of M" (+ Before/After word, + "+N more photos", `ustaad.feed.morePhotos`) that opens the full-screen viewer at that photo after the double-tap window (`photoOpenDelay`; keyboard opens at once; the card's double tap still likes). Photos are `SignedImage fill` with per-tile `sizes`, loaded when near the viewport (only the first tile of an eager card is eager), in fixed aspect boxes (no layout shift). Tests: web `ustaad-photo-viewer` ("feed photo mosaic"), e2e `ustaad-photo-swipe`; state audit `API-USTAAD-FEED` param `photos` (one / two / three / six-more).

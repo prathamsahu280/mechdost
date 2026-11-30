@@ -11,8 +11,10 @@ import {
   clampZoom,
   isSwipeDownClose,
   nextPhotoIndex,
+  photoMosaic,
   photoOpenDelay,
   pinchScale,
+  singlePhotoRatio,
   swipeStep,
   zoomStep,
 } from '@/lib/ustaad/photo-viewer';
@@ -115,5 +117,43 @@ describe('redesigned photo viewer', () => {
       expect(b.ustaad.feed.viewerHintTouch.length).toBeGreaterThan(0);
       expect(b.ustaad.feed.viewerHintKeys.length).toBeGreaterThan(0);
     }
+  });
+});
+
+// Founder decision 2026-11-30: the approved prototype's photo mosaic replaces the swipe strip in the feed card.
+describe('feed photo mosaic', () => {
+  it('one photo full width, two side by side, three or more as one large + two stacked with "+N"', () => {
+    expect(photoMosaic(0)).toEqual({ layout: 'one', shown: 0, extra: 0 });
+    expect(photoMosaic(1)).toEqual({ layout: 'one', shown: 1, extra: 0 });
+    expect(photoMosaic(2)).toEqual({ layout: 'two', shown: 2, extra: 0 });
+    expect(photoMosaic(3)).toEqual({ layout: 'three', shown: 3, extra: 0 });
+    expect(photoMosaic(6)).toEqual({ layout: 'three', shown: 3, extra: 3 });
+    expect(photoMosaic(10)).toEqual({ layout: 'three', shown: 3, extra: 7 });
+  });
+
+  it('a single photo keeps its shape between 4:5 and 2:1 (fixed box, no layout shift)', () => {
+    expect(singlePhotoRatio(1600, 1200)).toBeCloseTo(4 / 3);
+    expect(singlePhotoRatio(900, 3000)).toBe(4 / 5);
+    expect(singlePhotoRatio(4000, 1000)).toBe(2);
+    expect(singlePhotoRatio(null, 800)).toBe(4 / 3);
+    expect(singlePhotoRatio(0, 0)).toBe(4 / 3);
+  });
+
+  it('tiles are fixed-size fill boxes that open the viewer at that photo; the swipe strip is gone', () => {
+    const media = read('../src/components/ustaad/feed/post-media.tsx');
+    expect(media).toContain('photoMosaic(total)');
+    expect(media).toContain("'aspect-[4/3] grid-cols-[2fr_1fr] grid-rows-2'");
+    expect(media).toContain('row-span-2');
+    expect(media).toMatch(/<SignedImage[\s\S]*?\bfill\b[\s\S]*?sizes=\{sizesFor\(i\)\}/);
+    expect(media).toContain("t('morePhotos', { count: more })");
+    expect(media).toContain('data-photo-more');
+    expect(media).toContain('<PhotoViewer');
+    expect(media).toContain('start={viewing}');
+    expect(media).not.toContain('snap-x');
+    expect(media).not.toContain("t('prevPhoto')");
+    const common = read('../src/components/ustaad/feed/social-common.tsx');
+    expect(common).toMatch(/<Image src=\{url\} alt=\{alt\} fill sizes=/);
+    expect(en.ustaad.feed.morePhotos).toBe('+{count} more photos');
+    expect(hi.ustaad.feed.morePhotos).toContain('+{count}');
   });
 });

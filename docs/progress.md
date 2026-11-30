@@ -1,5 +1,9 @@
 # Progress ledger — read this first after any context compaction
 
+## 2026-11-30 night — Feed photo mosaic (founder)
+
+The swipe strip under feed posts is now the approved prototype's photo mosaic (1 full width, 2 side by side, 3+ one large + two stacked with "+N"); each tile opens the full-screen viewer at that photo, double tap still likes (spec 23 § 21z.7). Founder decisions recorded (decisions 2026-11-30): mosaic approved, Home keeps 5 quick-action tiles incl. More, tile counts stay a badge on the icon. `SignedImage` gained `fill` + `sizes`. State audit `API-USTAAD-FEED` gained `photos`; checklist regenerated. **Next:** check the mosaic on the live feed (phone and desktop) after deploy.
+
 ## 2026-11-30 night — WhatsApp senders wired (fc8eb13c)
 
 Meta status read on the server and saved to the app: rider templates approved; the 7 submitted 2026-11-29 still pending (Hindi `quote_price_reminder` shown as Marketing while pending: check before switching on). Founder answered Q-GAR-2 yes. Wired, each off until Meta approves the recipient's language and staff switch it on: `service.proposed`, `service.ready`, `service.billed`, `order.delivery_failed`, `garage.paper_due`, `garage.service_due`, new `garage.km_update` (template `garage_km_update` en+hi submitted, pending). New per-language gate `whatsAppEnabledFor` and the person's WhatsApp opt-out (`notification_preferences` whatsapp/transactional). **Next:** when Meta approves, run the status save and switch the events on in Admin → Notifications.

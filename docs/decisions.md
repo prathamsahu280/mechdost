@@ -3604,3 +3604,11 @@ Founder: "start it empty". The add-vehicle wizard no longer pre-picks TVS Jupite
 ## 2026-11-30 — Kaam ka on a post earns its author Izzat (founder)
 
 Founder (night): "well those should give points aswell right" — a "Kaam ka" (useful) mark on someone else's post now earns its author Izzat, like a "helpful" vote on an answer. Reason `post_useful_received`, admin value `ustaad.izzat.post_useful_received` (default +1, 0 switches it off). Protections: never for your own post; one grant per giver and post ever; only counting Ustaad authors; sponsored/MechDost posts earn nothing; anti-farming caps per giver per IST day (10 across authors, 2 towards one author; admin-tunable); turning it off and the post leaving "visible" write reversal rows. The tool-strip float says "+1 Izzat to <author>" only when the server confirms points were given, else "+1 kaam ka for <author>". Replaces the earlier rule (§ 21i-U2) that a post's Kaam ka never touches Izzat. Spec 23 § 9.1; migration 0131.
+
+## 2026-11-30 — Mechanic Network: photo mosaic in the feed, Home tiles unchanged (founder)
+
+Founder decisions (2026-11-30):
+
+- **Photo mosaic approved.** Feed posts with photos show the approved prototype's mosaic (`docs/design/ustaad-2026-11-30/index.html` `.photos`) instead of the swipe strip: 1 photo full width (its own shape clamped to 4:5–2:1), 2 side by side, 3 or more as one large tile and two stacked in a 4:3 box (2fr / 1fr, 4 px gap, 16 px radius), the last tile showing "+N" for the photos not drawn. Every tile opens the full-screen photo viewer at that photo (the hidden ones are reached by swiping or the arrows there); a single tap waits for the double-tap window, double tap still likes. Before/After template posts keep their own Before | After view. The Previous / Next buttons and the "Photo 1 of 3" line under the strip are gone (the viewer has them).
+- **Home keeps 5 quick-action tiles**, "More" included (no change to the shipped Home).
+- **Tile counts stay a badge on the icon** (`.u-sc-count`, as shipped in § 21z.6 of spec 23).

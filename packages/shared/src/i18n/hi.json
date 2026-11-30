@@ -7714,6 +7714,7 @@
       "reason_other": "कुछ और",
       "photoOf": "फ़ोटो {n} / {total}",
       "openPhoto": "फ़ोटो {n} / {total} खोलें",
+      "morePhotos": "+{count} और फ़ोटो",
       "closePhoto": "फ़ोटो बंद करें",
       "photoViewer": "फ़ोटो",
       "prevPhoto": "पिछली फ़ोटो",

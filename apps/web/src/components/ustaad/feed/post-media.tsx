@@ -7,7 +7,7 @@ import type { PostMediaView, PostView } from '@mechdost/shared/ustaad/dto/feed';
 import { track } from '@/lib/analytics';
 import { durationLabel, pollShares, pollTimeLeft, sizeLabel } from '@/lib/ustaad/feed-format';
 import { useDoubleTap } from './use-double-tap';
-import { photoOpenDelay } from '@/lib/ustaad/photo-viewer';
+import { photoMosaic, photoOpenDelay, singlePhotoRatio } from '@/lib/ustaad/photo-viewer';
 import { socialClient } from '@/lib/ustaad/social-client';
 import { LinkEmbed } from '../link-embed/link-embed';
 import { VoiceNote } from '../media/voice-note';
@@ -22,21 +22,28 @@ const PhotoViewer = dynamic(() => import('./photo-viewer').then((m) => m.PhotoVi
 const PdfViewer = dynamic(() => import('./pdf-viewer').then((m) => m.PdfViewer));
 
 /**
- * What a post shows under its words (spec 23 § 4 flow 4, § 17 low data): a photo gallery that swipes like the apps
- * mechanics use (scroll-snap, plus Previous/Next buttons and "1 / 3" for keyboards and screen readers), a voice note
- * (tap to load), a video that loads nothing until tapped (duration and data size on the cover), a PDF chip, a link
- * card that says it opens outside MechDost, and a poll. Nothing plays by itself.
+ * What a post shows under its words (spec 23 § 4 flow 4, § 17 low data): a photo mosaic like the approved prototype
+ * (one photo full width, two side by side, three or more as one large and two stacked with "+N" on the last; every
+ * tile opens the full-screen viewer at that photo), a voice note (tap to load), a video that loads nothing until tapped
+ * (duration and data size on the cover), a PDF chip, a link card that says it opens outside MechDost, and a poll.
+ * Nothing plays by itself.
  */
+
+/** Rendered width hints per tile (the feed column is at most about 640 px wide). */
+const TILE_SIZES = {
+  full: '(min-width: 1024px) 640px, 100vw',
+  half: '(min-width: 1024px) 320px, 50vw',
+  large: '(min-width: 1024px) 430px, 66vw',
+  small: '(min-width: 1024px) 215px, 34vw',
+} as const;
 
 export function PhotoGallery({ media, eager = false }: { media: PostMediaView[]; eager?: boolean }) {
   const t = useTranslations('ustaad.feed');
-  const strip = useRef<HTMLUListElement>(null);
-  const [index, setIndex] = useState(0);
-  const [said, setSaid] = useState('');
   const [viewing, setViewing] = useState<number | null>(null);
   const pendingOpen = useRef<ReturnType<typeof setTimeout> | null>(null);
   const opener = useRef<HTMLButtonElement | null>(null);
   const total = media.length;
+  const mosaic = photoMosaic(total);
   useEffect(
     () => () => {
       if (pendingOpen.current) clearTimeout(pendingOpen.current);
@@ -61,90 +68,91 @@ export function PhotoGallery({ media, eager = false }: { media: PostMediaView[];
     if (wait === 0) open();
     else pendingOpen.current = setTimeout(open, wait);
   };
-  const go = (i: number) => {
-    const next = Math.max(0, Math.min(total - 1, i));
-    const el = strip.current?.children[next] as HTMLElement | undefined;
-    el?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'start' });
-    setIndex(next);
-    // Announce only when a button moved the strip (a swipe is seen, and scroll ticks would be noisy).
-    setSaid(t('photoOf', { n: next + 1, total }));
-  };
   const roleWord = (m: PostMediaView) =>
     m.role === 'before' ? t('before') : m.role === 'after' ? t('after') : null;
+  const tiles = media.slice(0, mosaic.shown);
+  const first = media[0];
+  // Fixed boxes so nothing moves when a photo arrives (CLS): one photo keeps its own shape within 4:5–2:1, the
+  // others sit in a 4:3 box.
+  const boxStyle =
+    mosaic.layout === 'one' && first
+      ? { aspectRatio: String(singlePhotoRatio(first.width, first.height)) }
+      : undefined;
+  const grid =
+    mosaic.layout === 'three'
+      ? 'aspect-[4/3] grid-cols-[2fr_1fr] grid-rows-2'
+      : mosaic.layout === 'two'
+        ? 'aspect-[4/3] grid-cols-2'
+        : 'grid-cols-1';
+  const sizesFor = (i: number) =>
+    mosaic.layout === 'one'
+      ? TILE_SIZES.full
+      : mosaic.layout === 'two'
+        ? TILE_SIZES.half
+        : i === 0
+          ? TILE_SIZES.large
+          : TILE_SIZES.small;
   return (
-    <div data-post-photo className="relative">
+    <div data-post-photo data-mosaic={mosaic.layout} className="px-4">
       <ul
-        ref={strip}
-        tabIndex={0}
         aria-label={t('kind_photo')}
-        onScroll={(e) => {
-          const w = e.currentTarget.clientWidth;
-          if (w > 0) setIndex(Math.round(e.currentTarget.scrollLeft / w));
-        }}
-        className="flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] focus-visible:outline-3 focus-visible:-outline-offset-4 focus-visible:outline-focus"
+        style={boxStyle}
+        className={`grid gap-1 overflow-hidden rounded-2xl ${grid}`}
       >
-        {media.map((m, i) => (
-          <li key={m.mediaId} className="relative w-full shrink-0 snap-start">
-            <button
-              type="button"
-              data-photo-open
-              aria-label={[t('openPhoto', { n: i + 1, total }), roleWord(m)].filter(Boolean).join(', ')}
-              onClick={(e) => {
-                openAt(i, e.currentTarget, e.detail);
-              }}
-              className="block w-full cursor-zoom-in focus-visible:outline-3 focus-visible:-outline-offset-4 focus-visible:outline-focus"
+        {tiles.map((m, i) => {
+          const more = i === mosaic.shown - 1 && mosaic.extra > 0 ? mosaic.extra : 0;
+          const name = [
+            t('openPhoto', { n: i + 1, total }),
+            roleWord(m),
+            more > 0 ? t('morePhotos', { count: more }) : null,
+          ]
+            .filter(Boolean)
+            .join(', ');
+          return (
+            <li
+              key={m.mediaId}
+              className={`relative min-h-0 min-w-0 ${mosaic.layout === 'three' && i === 0 ? 'row-span-2' : ''}`}
             >
-              <SignedImage
-                mediaId={m.mediaId}
-                width={m.width}
-                height={m.height}
-                eager={eager && i === 0}
-                alt=""
-              />
-            </button>
-            {roleWord(m) ? (
-              <span
-                aria-hidden="true"
-                className="absolute top-3 left-3 rounded-full bg-navy/85 px-3 py-1 text-sm font-bold text-white"
+              <button
+                type="button"
+                data-photo-open
+                aria-label={name}
+                onClick={(e) => {
+                  openAt(i, e.currentTarget, e.detail);
+                }}
+                className="absolute inset-0 block size-full cursor-zoom-in overflow-hidden focus-visible:outline-3 focus-visible:-outline-offset-4 focus-visible:outline-focus"
               >
-                {roleWord(m)}
-              </span>
-            ) : null}
-          </li>
-        ))}
+                <SignedImage
+                  mediaId={m.mediaId}
+                  width={m.width}
+                  height={m.height}
+                  fill
+                  sizes={sizesFor(i)}
+                  eager={eager && i === 0}
+                  alt=""
+                />
+                {more > 0 ? (
+                  <span
+                    aria-hidden="true"
+                    data-photo-more
+                    className="absolute inset-0 grid place-items-center bg-black/55 font-heading text-2xl font-extrabold text-white"
+                  >
+                    +{more}
+                  </span>
+                ) : null}
+              </button>
+              {roleWord(m) ? (
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-3 left-3 rounded-full bg-navy/85 px-3 py-1 text-sm font-bold text-white"
+                >
+                  {roleWord(m)}
+                </span>
+              ) : null}
+            </li>
+          );
+        })}
       </ul>
-      {total > 1 ? (
-        <div className="mt-2 flex items-center justify-between gap-2 px-1">
-          <button
-            type="button"
-            onClick={() => {
-              go(index - 1);
-            }}
-            aria-disabled={index === 0}
-            aria-label={t('prevPhoto')}
-            className="press inline-flex size-11 items-center justify-center rounded-full bg-pill text-ink aria-disabled:opacity-40 focus-visible:outline-3 focus-visible:outline-focus"
-          >
-            <UstaadIcon name="chevronLeft" />
-          </button>
-          <p aria-hidden="true" className="text-sm font-bold text-muted tabular-nums">
-            {t('photoOf', { n: index + 1, total })}
-          </p>
-          <span role="status" className="sr-only">
-            {said}
-          </span>
-          <button
-            type="button"
-            onClick={() => {
-              go(index + 1);
-            }}
-            aria-disabled={index === total - 1}
-            aria-label={t('nextPhoto')}
-            className="press inline-flex size-11 items-center justify-center rounded-full bg-pill text-ink aria-disabled:opacity-40 focus-visible:outline-3 focus-visible:outline-focus"
-          >
-            <UstaadIcon name="chevronRight" />
-          </button>
-        </div>
-      ) : null}
       {viewing !== null ? (
         <PhotoViewer
           media={media}
@@ -475,7 +483,7 @@ export function PostMedia({
     <>
       {video ? <VideoTile video={video} poster={images[0]} /> : null}
       {!video && images.length > 0 ? (
-        // Double tap = like (button stays the equivalent, 2.5.7); taps still reach the strip and its buttons.
+        // Double tap = like (button stays the equivalent, 2.5.7); taps still reach the mosaic tiles.
         <div className="touch-manipulation" {...tap}>
           {photos}
         </div>
