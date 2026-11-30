@@ -22,9 +22,11 @@ on:
 permissions:
   contents: read
 
+# On main a running CI finishes (2026-11-30: helpers pushing every 10-15 min cancelled every 25-min run, so nothing
+# deployed for hours); GitHub keeps only the newest pending run, which starts next. Branches still cancel.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 env:
   TURBO_TELEMETRY_DISABLED: '1'
