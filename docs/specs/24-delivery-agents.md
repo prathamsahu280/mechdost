@@ -191,7 +191,9 @@ the offer: it runs out (worker sweep), staff take it back, the rider is paused o
 cancelled, or the rider accepts or declines (`closeOfferBells` in `delivery-jobs.ts`; Q-NT-4, 2026-12-01). The offer
 WhatsApp passes the same gates as every WhatsApp send: event on, the rider's language enabled and (once synced)
 Meta-approved (`whatsAppEnabledFor`), and the rider's own WhatsApp updates switch on (`whatsAppUpdatesOn`). Test:
-`packages/db/test/delivery-offer-notice.test.ts`. The WhatsApp invite carries **no token** (lock screens, chat
+`packages/db/test/delivery-offer-notice.test.ts`. The application and invite WhatsApp go through the same gate
+(`queueWhatsApp`, spec 10): the applicant's switch; for the invite, the account holding that phone (its language and
+switch) or, with no account, the approval gate only in English. The WhatsApp invite carries **no token** (lock screens, chat
 backups): it sends the person to the join page, where signing in with the same OTP-proven phone finds the open invite.
 The email carries the link. Details: spec 10.
 

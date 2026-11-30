@@ -61,9 +61,10 @@ the transaction that closes the offer (expiry sweep, staff withdraw, rider pause
 accept, decline; `closeOfferBells` in `packages/db/src/repo/delivery-jobs.ts`), and the offer WhatsApp now also checks
 `whatsAppEnabledFor` (rider's language, Meta approval) and `whatsAppUpdatesOn` (rider's own switch). Test
 `packages/db/test/delivery-offer-notice.test.ts` (8). Specs 24 § 10 and 10 updated; Q-NT-4 marked fixed. **Next:**
-merge cancel-notify with the next batch. Same gap seen (not fixed here, follow-up): WhatsApp sends in `delivery-agents.ts`
-(application, invite), `roadside-messages.ts` and `quote-notifications.ts` check only `notificationChannelEnabled`, not
-`whatsAppEnabledFor` / `whatsAppUpdatesOn`.
+merge cancel-notify with the next batch. Follow-up done the same night (coordinator: urgent, every template switched on): **one
+WhatsApp send gate** `queueWhatsApp` (`packages/db/src/repo/whatsapp-send.ts`) for every WhatsApp enqueue (order,
+service, quote, roadside x2, garage reminders, ticket replies, rider offer, application, invite); no-account invite and
+WhatsApp support-thread replies keep the approval gate only (spec 10). Source guard `packages/db/test/whatsapp-gate.test.ts`.
 
 ## 2026-12-01 — Cancel notifications (branch cancel-notify; live ₹1 rider test gaps)
 

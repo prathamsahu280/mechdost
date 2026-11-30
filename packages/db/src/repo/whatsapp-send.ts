@@ -1,0 +1,48 @@
+import type { WhatsAppLocale, WhatsAppTemplateKey } from '@mechdost/shared/whatsapp';
+import { whatsAppEnabledFor, whatsAppUpdatesOn } from './notification-admin';
+import { enqueueNotification } from './notify';
+import type { Tx } from './orders';
+
+/**
+ * Who a WhatsApp message goes to. `userId: null` is a phone with no account (a rider invite before joining): there is
+ * no WhatsApp switch to read, so only the approval gate applies. `supportThread` marks a reply on a support ticket the
+ * person raised on WhatsApp: it answers them on the channel they chose (and has no email fallback), so it is not an
+ * "order and booking update" and the updates switch does not silence it; the approval gate still applies.
+ */
+export interface WhatsAppRecipient {
+  userId: string | null;
+  phone: string;
+  locale: WhatsAppLocale;
+  supportThread?: true;
+}
+
+/**
+ * The one way to queue a WhatsApp message (spec 10; Q-NT-4 follow-up 2026-12-01). Queues only when the recipient's
+ * language has an enabled template that Meta approved (once statuses are synced; `whatsAppEnabledFor`) and, for a
+ * person with an account, their WhatsApp updates switch is on (`whatsAppUpdatesOn`). Called inside the transaction of
+ * the change it announces (outbox). Returns false when a gate said no or the dedupe key was already queued.
+ * `packages/db/test/whatsapp-gate.test.ts` fails when any other file enqueues a WhatsApp row directly.
+ */
+export async function queueWhatsApp(
+  tx: Tx,
+  input: {
+    event: WhatsAppTemplateKey;
+    dedupeKey: string;
+    to: WhatsAppRecipient;
+    payload: Record<string, string | number>;
+  },
+): Promise<boolean> {
+  const { to } = input;
+  if (!(await whatsAppEnabledFor(tx, input.event, to.locale))) return false;
+  if (to.userId !== null && to.supportThread !== true && !(await whatsAppUpdatesOn(tx, to.userId)))
+    return false;
+  return enqueueNotification(tx, {
+    dedupeKey: input.dedupeKey,
+    channel: 'whatsapp',
+    recipientUserId: to.userId,
+    recipient: to.phone,
+    templateKey: input.event,
+    locale: to.locale,
+    payload: input.payload,
+  });
+}

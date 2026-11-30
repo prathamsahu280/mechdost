@@ -4,6 +4,7 @@
  * the shop's `shop.order_routed`; and the offer WhatsApp goes through the same gates as every other WhatsApp send:
  * the rider's language must be enabled (and Meta-approved once synced) and the rider's own WhatsApp switch on.
  */
+import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { and, eq, sql } from 'drizzle-orm';
 import * as s from '../src/schema';
@@ -11,10 +12,13 @@ import {
   acceptDeliveryOffer,
   advanceShopOrder,
   cancelOrderAsStaff,
+  createAgentInvite,
   declineDeliveryOffer,
   expireDueDeliveryOffers,
   offerDeliveryJob,
   setAgentStatus,
+  submitAgentApplication,
+  submitMyAgentApplication,
   withdrawDeliveryJob,
 } from '../src/repo';
 import {
@@ -173,5 +177,95 @@ describe('the rider offer WhatsApp passes the usual gates (Q-NT-4 b)', () => {
         .values({ userId: a.userId, channel: 'whatsapp', category: 'transactional', enabled: false });
     });
     expect(await offerWhatsApp(x.userId)).toHaveLength(0);
+  });
+});
+
+describe('rider application and invite WhatsApp pass the same gates', () => {
+  const outboxFor = (dedupe: string) =>
+    w.db.select().from(s.notificationOutbox).where(eq(s.notificationOutbox.dedupeKey, dedupe));
+  async function account(phone: string, opts: { language?: 'en' | 'hi'; optedOut?: boolean } = {}) {
+    const [u] = await w.db
+      .insert(s.users)
+      .values({
+        firebaseUid: `fb-dl-g-${randomUUID()}`,
+        phone,
+        phoneVerifiedAt: new Date(),
+        language: opts.language ?? 'en',
+      })
+      .returning();
+    if (opts.optedOut)
+      await w.db
+        .insert(s.notificationPreferences)
+        .values({ userId: u!.id, channel: 'whatsapp', category: 'transactional', enabled: false });
+    return u!.id;
+  }
+  async function inviteFromApplication(phone: string) {
+    await submitAgentApplication(w.t(), {
+      name: 'Kiran Patel',
+      phone,
+      cityCode: 'RPR',
+      vehicleType: 'scooter',
+    });
+    const [app] = await w.db
+      .select({ code: s.partnerApplications.code })
+      .from(s.partnerApplications)
+      .where(eq(s.partnerApplications.phone, phone));
+    const inv = await createAgentInvite(w.t(), {
+      scope: { all: true },
+      staffUserId: w.staff,
+      keyring,
+      from: { applicationCode: app!.code },
+    });
+    return outboxFor(`delivery_agent_invite:${inv.id}:whatsapp`);
+  }
+
+  it('signed-in application: none when the applicant turned WhatsApp off', async () => {
+    await w.db
+      .insert(s.notificationTemplates)
+      .values({
+        key: 'delivery.agent_application',
+        channel: 'whatsapp',
+        locale: 'en',
+        body: 'x',
+        enabled: true,
+      })
+      .onConflictDoNothing();
+    const userId = await account('+919720000001', { optedOut: true });
+    await submitMyAgentApplication(w.t(), {
+      name: 'Raju Verma',
+      cityCode: 'RPR',
+      vehicleType: 'bike',
+      userId,
+    });
+    const rows = await w.db
+      .select()
+      .from(s.notificationOutbox)
+      .where(
+        and(
+          eq(s.notificationOutbox.channel, 'whatsapp'),
+          eq(s.notificationOutbox.templateKey, 'delivery.agent_application'),
+        ),
+      );
+    expect(rows).toHaveLength(0);
+  });
+
+  it('invite to a phone with no account: queued (approval gate only, no switch to read)', async () => {
+    const rows = await inviteFromApplication('+919720000002');
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.recipientUserId).toBeNull();
+  });
+
+  it('invite to an account that turned WhatsApp off, or reads Hindi with only English on: none', async () => {
+    await account('+919720000003', { optedOut: true });
+    expect(await inviteFromApplication('+919720000003')).toHaveLength(0);
+    await account('+919720000004', { language: 'hi' });
+    expect(await inviteFromApplication('+919720000004')).toHaveLength(0);
+  });
+
+  it('invite to an account with WhatsApp on: queued in their language, tied to the account', async () => {
+    const userId = await account('+919720000005');
+    const rows = await inviteFromApplication('+919720000005');
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ recipientUserId: userId, locale: 'en' });
   });
 });

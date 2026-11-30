@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { and, desc, eq, inArray, lt, lte, or, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, lt, lte, or, sql } from 'drizzle-orm';
 import {
   AGENT_DOCUMENT_KINDS,
   documentNumberProblem,
@@ -36,6 +36,7 @@ import { queueNotice, queueStaffNotice } from './notices';
 import { notificationChannelEnabled } from './notification-admin';
 import { enqueueNotification, type Locale } from './notify';
 import { sealPayloadField } from './order-notifications';
+import { queueWhatsApp } from './whatsapp-send';
 import type { Tx } from './orders';
 import { insertUserRole } from './rbac';
 import type { CityScope } from './routing';
@@ -179,17 +180,16 @@ async function insertAgentApplication(
       payload: { code },
     });
   // WhatsApp only when signed in (the phone is the account's OTP-proved one; a typed phone could be anyone's), and,
-  // like every WhatsApp event (spec 10), only while staff switched the channel on for it.
+  // like every WhatsApp event (spec 10), only in an enabled, Meta-approved language and while the applicant's own
+  // WhatsApp switch is on (`queueWhatsApp`).
   if (
     input.applicantUserId &&
     (await notificationChannelEnabled(tx, 'delivery.agent_application', 'whatsapp'))
   )
-    await enqueueNotification(tx, {
+    await queueWhatsApp(tx, {
+      event: 'delivery.agent_application',
       dedupeKey: `delivery_agent_application:${row.id}:whatsapp`,
-      channel: 'whatsapp',
-      recipient: input.phone,
-      templateKey: 'delivery.agent_application',
-      locale,
+      to: { userId: input.applicantUserId, phone: input.phone, locale },
       payload: { code },
     });
   return { created: true, code };
@@ -447,16 +447,23 @@ export async function createAgentInvite(
     if (
       applicationCode !== null &&
       (await notificationChannelEnabled(tx, 'delivery.agent_invite', 'whatsapp'))
-    )
-      await enqueueNotification(tx, {
+    ) {
+      // The phone may already have an account (applied signed in, or a customer): then its language and its WhatsApp
+      // switch apply. With no account there is no switch to read: the approval gate only, in English.
+      const [holder] = await tx
+        .select({ id: users.id, language: users.language })
+        .from(users)
+        .where(and(eq(users.phone, phone), isNull(users.deletedAt)))
+        .limit(1);
+      await queueWhatsApp(tx, {
+        event: 'delivery.agent_invite',
         dedupeKey: `delivery_agent_invite:${row.id}:whatsapp`,
-        channel: 'whatsapp',
-        recipient: phone,
-        templateKey: 'delivery.agent_invite',
+        to: { userId: holder?.id ?? null, phone, locale: holder?.language === 'hi' ? 'hi' : 'en' },
         // Never the token on WhatsApp (lock screens, backups): the join page finds the invite by the signed-in phone.
         // A status update on their own application (Meta utility rule): the reference and the hours, no free text.
         payload: { code: applicationCode, hours },
       });
+    }
     await auditDelivery(tx, {
       actorUserId: input.staffUserId,
       actorRole: 'staff',

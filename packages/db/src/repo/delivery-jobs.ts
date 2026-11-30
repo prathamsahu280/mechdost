@@ -61,7 +61,8 @@ import { recordServerEvent } from './events';
 import { restoreCommittedStock } from './inventory';
 import { queueNotice, queueStaffNotice, resolveNotices } from './notices';
 import { enqueueNotification } from './notify';
-import { notificationChannelEnabled, whatsAppEnabledFor, whatsAppUpdatesOn } from './notification-admin';
+import { queueWhatsApp } from './whatsapp-send';
+import { notificationChannelEnabled } from './notification-admin';
 import { lockOrder, transitionOrder, type Tx } from './orders';
 import { queueOrderWhatsApp } from './order-notifications';
 import type { CityScope } from './routing';
@@ -457,21 +458,13 @@ export async function offerDeliveryJob(
         params: { orderCode: o.code, minutes },
       });
       const locale = agentUser.language === 'hi' ? 'hi' : 'en';
-      // Same gates as every WhatsApp send (Q-NT-4): the event is on, the rider's language is enabled and (once
-      // synced) Meta-approved, and the rider has not turned WhatsApp updates off.
-      if (
-        agentUser.phone &&
-        (await notificationChannelEnabled(tx, 'delivery.offer', 'whatsapp')) &&
-        (await whatsAppEnabledFor(tx, 'delivery.offer', locale)) &&
-        (await whatsAppUpdatesOn(tx, agentUser.userId))
-      )
-        await enqueueNotification(tx, {
+      // Same gates as every WhatsApp send (Q-NT-4): the rider's language enabled and (once synced) Meta-approved,
+      // and the rider has not turned WhatsApp updates off (`queueWhatsApp`).
+      if (agentUser.phone && (await notificationChannelEnabled(tx, 'delivery.offer', 'whatsapp')))
+        await queueWhatsApp(tx, {
+          event: 'delivery.offer',
           dedupeKey: `delivery.offer:${offer.id}:whatsapp`,
-          channel: 'whatsapp',
-          recipientUserId: agentUser.userId,
-          recipient: agentUser.phone,
-          templateKey: 'delivery.offer',
-          locale,
+          to: { userId: agentUser.userId, phone: agentUser.phone, locale },
           payload: { orderCode: o.code, minutes },
         });
       if (agentUser.email && agentUser.emailVerifiedAt)

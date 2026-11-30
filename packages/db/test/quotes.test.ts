@@ -562,10 +562,20 @@ describe('WhatsApp notices (templates off until staff switch them on)', () => {
       })
       .from(s.notificationOutbox)
       .where(eq(s.notificationOutbox.channel, 'whatsapp'));
+  // Both languages: the customer here reads Hindi, and a WhatsApp goes only in an enabled language (`queueWhatsApp`;
+  // before 2026-12-01 this test passed with only English on, i.e. it queued Hindi with no Hindi template).
   const turnOn = (key: string) =>
     db
       .insert(s.notificationTemplates)
-      .values({ key, channel: 'whatsapp', locale: 'en', body: 'Quote {{1}} updated.', enabled: true })
+      .values(
+        (['en', 'hi'] as const).map((locale) => ({
+          key,
+          channel: 'whatsapp',
+          locale,
+          body: 'Quote {{1}} updated.',
+          enabled: true,
+        })),
+      )
       .onConflictDoNothing();
 
   it('queues nothing while the events are off, then one message per offer version, reply and withdrawal', async () => {

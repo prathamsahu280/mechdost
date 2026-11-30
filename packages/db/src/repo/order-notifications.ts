@@ -2,9 +2,9 @@ import { eq } from 'drizzle-orm';
 import type { OrderCancelReason } from '@mechdost/shared/state';
 import { decryptField, encryptField, type Keyring } from '../crypto';
 import { orderGroups, orders, users } from '../schema';
-import { notificationChannelEnabled, whatsAppEnabledFor, whatsAppUpdatesOn } from './notification-admin';
-import { enqueueNotification } from './notify';
+import { notificationChannelEnabled } from './notification-admin';
 import type { Tx } from './orders';
+import { queueWhatsApp } from './whatsapp-send';
 
 /**
  * Customer WhatsApp updates for order milestones (spec 10; decision 2026-11-02). Called inside the transaction
@@ -64,18 +64,11 @@ export async function queueOrderWhatsApp(
     .limit(1);
   if (!row?.phone) return false;
   // The recipient's own language must be approved by Meta (once synced), and the person may have turned WhatsApp off.
-  const locale = row.language === 'hi' ? 'hi' : 'en';
-  if (!(await whatsAppEnabledFor(tx, input.event, locale))) return false;
-  if (!(await whatsAppUpdatesOn(tx, row.userId))) return false;
-  const payload: Record<string, string> = { orderCode: row.code };
-  return enqueueNotification(tx, {
+  return queueWhatsApp(tx, {
+    event: input.event,
     dedupeKey: `${input.event}:${input.orderId}:v${String(input.orderVersion)}:whatsapp`,
-    channel: 'whatsapp',
-    recipientUserId: row.userId,
-    recipient: row.phone,
-    templateKey: input.event,
-    locale,
-    payload,
+    to: { userId: row.userId, phone: row.phone, locale: row.language === 'hi' ? 'hi' : 'en' },
+    payload: { orderCode: row.code },
   });
 }
 

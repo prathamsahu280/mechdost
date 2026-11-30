@@ -1,8 +1,8 @@
 import { eq } from 'drizzle-orm';
 import { serviceRequests, users } from '../schema';
-import { notificationChannelEnabled, whatsAppEnabledFor, whatsAppUpdatesOn } from './notification-admin';
-import { enqueueNotification } from './notify';
+import { notificationChannelEnabled } from './notification-admin';
 import type { Tx } from './orders';
+import { queueWhatsApp } from './whatsapp-send';
 
 /**
  * Customer WhatsApp updates for service requests (spec 06 "Notifications", spec 10). Called inside the transaction
@@ -26,16 +26,11 @@ export async function queueServiceWhatsApp(
     .where(eq(serviceRequests.id, input.requestId))
     .limit(1);
   if (!row?.phone) return false;
-  const locale = row.language === 'hi' ? 'hi' : 'en';
-  if (!(await whatsAppEnabledFor(tx, input.event, locale))) return false;
-  if (!(await whatsAppUpdatesOn(tx, row.userId))) return false;
-  return enqueueNotification(tx, {
+  // The language gate (Meta approval) and the person's WhatsApp switch live in `queueWhatsApp`.
+  return queueWhatsApp(tx, {
+    event: input.event,
     dedupeKey: `${input.event}:${input.requestId}:v${String(input.requestVersion)}:whatsapp`,
-    channel: 'whatsapp',
-    recipientUserId: row.userId,
-    recipient: row.phone,
-    templateKey: input.event,
-    locale,
+    to: { userId: row.userId, phone: row.phone, locale: row.language === 'hi' ? 'hi' : 'en' },
     payload: { requestCode: row.code },
   });
 }

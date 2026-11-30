@@ -15,8 +15,8 @@ import { recordServerEvent } from './events';
 import { getGarage } from './garage-read';
 import { notificationChannelEnabled, whatsAppEnabledFor } from './notification-admin';
 import { queueNotice, type NoticeParams } from './notices';
-import { enqueueNotification } from './notify';
 import type { Tx } from './orders';
+import { queueWhatsApp } from './whatsapp-send';
 import { rowsOf } from './sql-rows';
 
 /**
@@ -313,13 +313,12 @@ async function queueGarageWhatsApp(
     if (typeof last !== 'string') return false;
     payload = { when: emailDate(last, locale), vehicleId: input.vehicleId };
   }
-  return enqueueNotification(tx, {
+  // `queueWhatsApp` re-checks the language gate and honours the owner's WhatsApp switch (a saved "off" wins over the
+  // reminder's channel choice).
+  return queueWhatsApp(tx, {
+    event,
     dedupeKey: `${event}:${input.vehicleId}:${input.version}:whatsapp`,
-    channel: 'whatsapp',
-    recipientUserId: input.userId,
-    recipient: owner.phone,
-    templateKey: event,
-    locale,
+    to: { userId: input.userId, phone: owner.phone, locale },
     payload,
   });
 }

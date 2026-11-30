@@ -5,15 +5,16 @@ import type { WhatsAppTemplateKey } from '@mechdost/shared/whatsapp';
 import { userRoles, users, workshops } from '../schema';
 import { queueEmail } from './email-notifications';
 import { notificationChannelEnabled } from './notification-admin';
-import { enqueueNotification, type Locale } from './notify';
+import type { Locale } from './notify';
 import type { Tx } from './orders';
+import { queueWhatsApp } from './whatsapp-send';
 
 /**
  * Roadside email and WhatsApp (spec 10, spec 22). Both go through the outbox in the transaction of the change they
  * announce, so a rolled-back change sends nothing and a retried one sends once (dedupe key per template, request and
  * version). Email: the catalogue templates `rsa_*` (sender by purpose, en and hi). WhatsApp: UTILITY templates that carry
  * only the request code (never the arrival code or an amount) and are queued only while staff switched the event on and
- * Meta approved that language (`notificationChannelEnabled`), so nothing is sent before approval.
+ * Meta approved the reader's language, and only to a person who has not turned WhatsApp updates off (`queueWhatsApp`).
  */
 export type RsaEmailTemplate = Extract<
   EmailTemplateKey,
@@ -83,13 +84,10 @@ export async function queueRsaWhatsApp(
     .where(eq(users.id, input.userId))
     .limit(1);
   if (u?.status !== 'active' || !u.phone) return false;
-  return enqueueNotification(tx, {
+  return queueWhatsApp(tx, {
+    event: input.event,
     dedupeKey: `${input.event}:${input.requestId}:v${String(input.version)}:whatsapp`,
-    channel: 'whatsapp',
-    recipientUserId: input.userId,
-    recipient: u.phone,
-    templateKey: input.event,
-    locale: u.language === 'hi' ? 'hi' : 'en',
+    to: { userId: input.userId, phone: u.phone, locale: u.language === 'hi' ? 'hi' : 'en' },
     payload: { rsaCode: input.code },
   });
 }
@@ -107,13 +105,10 @@ export async function queueRsaOfferWhatsApp(
     .where(eq(userRoles.workshopId, input.workshopId));
   for (const p of people) {
     if (p.status !== 'active' || !p.phone) continue;
-    await enqueueNotification(tx, {
+    await queueWhatsApp(tx, {
+      event: 'rsa.offer',
       dedupeKey: `rsa.offer:${input.offerId}:${p.userId}:whatsapp`,
-      channel: 'whatsapp',
-      recipientUserId: p.userId,
-      recipient: p.phone,
-      templateKey: 'rsa.offer',
-      locale: p.language === 'hi' ? 'hi' : 'en',
+      to: { userId: p.userId, phone: p.phone, locale: p.language === 'hi' ? 'hi' : 'en' },
       payload: { rsaCode: input.code, acceptMinutes: input.minutes },
     });
   }

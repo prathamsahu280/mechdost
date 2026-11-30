@@ -200,6 +200,17 @@ Live status check 2026-11-29: every catalogue template exists at Meta; `quote_pr
 
 - **CLI** `pnpm wa:templates` (runbook `docs/runbooks/whatsapp-templates.md`): builds one Meta create payload per catalogue template and language (`en`, `hi`; category from the catalogue; BODY with `{{n}}` and sample values; a URL button where the catalogue has `urlParam`), validates it offline (name pattern, placeholder numbering, one sample per variable, 1024 characters, no variable at the start or end, button label 25 characters, no offer wording), and offers `--dry-run` (default), `--status [--save]` and `--submit --yes` (missing only, never edits or deletes). Rate limits retried with backoff; the token is read from env by name and scrubbed from every output line.
 - **Approval status:** `--status --save` writes `notifications.whatsapp_template_status` (`{ syncedAt, templates: { key: { en, hi } } }`, Meta status lower case; missing ones are absent). `notificationChannelEnabled(key, 'whatsapp')` then requires an enabled template row whose language Meta approved; before the first sync only the admin switch counts.
+- **One send gate (2026-12-01, Q-NT-4 follow-up; every template was switched on that night):** every WhatsApp message
+  is queued through `queueWhatsApp` (`packages/db/src/repo/whatsapp-send.ts`), never `enqueueNotification` directly. It
+  queues only when the recipient's language has an enabled template that Meta approved (once synced;
+  `whatsAppEnabledFor`) and, for a person with an account, their WhatsApp updates switch is on (`whatsAppUpdatesOn`).
+  Two cases skip the switch and keep the approval gate: a phone with **no account** (a rider invite before joining:
+  nothing to read; if the phone has an account its language and switch apply) and a **reply on a support ticket the
+  person raised on WhatsApp** (`supportThread`: they chose that channel and the reply has no email fallback). Routed
+  through it: order, service, quote, roadside (customer and workshop offer), My Garage reminders (a saved "off" now wins
+  over the reminder's WhatsApp choice), ticket replies, rider offer, rider application, rider invite. Guard:
+  `packages/db/test/whatsapp-gate.test.ts` fails when any file other than the helper enqueues a WhatsApp row or inserts
+  outbox rows outside `notify.ts`.
 - **Admin:** each WhatsApp event card shows the approval per language; `GET /v1/admin/notifications/templates` carries `status` and `whatsappStatusSyncedAt`.
 - **Tests:** `packages/shared/test/whatsapp-meta.test.ts`, `apps/api/test/wa-templates-cli.test.ts` (fake fetch), `packages/db/test/notification-admin.test.ts` (gate), `apps/api/test/admin-notifications.test.ts` (status in the list), `apps/web/test/admin-api-views.test.ts`.
 

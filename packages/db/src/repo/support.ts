@@ -29,7 +29,7 @@ import { ConflictError, NotFoundError, ValidationError } from './errors';
 import { recordServerEvent } from './events';
 import { firstReplyDueAt } from './support-sla';
 import { notificationChannelEnabled } from './notification-admin';
-import { enqueueNotification } from './notify';
+import { queueWhatsApp } from './whatsapp-send';
 import type { Tx } from './orders';
 import type { StoredImage } from './service-photos';
 
@@ -843,13 +843,16 @@ export async function staffReplyTicket(
             .where(eq(users.id, t.userId))
         : [{ phone: t.guestPhone, language: 'en' }];
       if (person?.phone) {
-        await enqueueNotification(tx, {
+        // A reply on the thread the person opened on WhatsApp: approval gate, not the updates switch (`supportThread`).
+        await queueWhatsApp(tx, {
+          event: 'ticket.replied',
           dedupeKey: `ticket.replied:${message.id}:whatsapp`,
-          channel: 'whatsapp',
-          recipientUserId: t.userId,
-          recipient: person.phone,
-          templateKey: 'ticket.replied',
-          locale: person.language === 'hi' ? 'hi' : 'en',
+          to: {
+            userId: t.userId,
+            phone: person.phone,
+            locale: person.language === 'hi' ? 'hi' : 'en',
+            supportThread: true,
+          },
           payload: { ticketCode: t.code },
         });
       }
