@@ -182,7 +182,9 @@ describe('profile ID card (redesign 2026-11-30)', () => {
       .where(eq(s.ustaadMemberCounters.memberId, star.memberId));
     const p = await ustaadProfileByHandle(t(), me, star.handle);
     expect(p.medals.map((m) => m.code)).toEqual([b1.code]);
-    expect(p.medals[0]).toMatchObject({ code: b1.code, icon: expect.any(String), kind: expect.any(String) });
+    expect(p.medals[0]?.code).toBe(b1.code);
+    expect(typeof p.medals[0]?.icon).toBe('string');
+    expect(typeof p.medals[0]?.kind).toBe('string');
     expect(p.medals[0]?.nameEn.length).toBeGreaterThan(0);
     expect(p.medals[0]?.nameHi.length).toBeGreaterThan(0);
     expect(p.izzat).toBe(215);
