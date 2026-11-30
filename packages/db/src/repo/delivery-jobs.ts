@@ -56,6 +56,7 @@ import {
 } from './delivery-common';
 import { issueDeliveryCode, overrideShipmentInTx, verifyDeliveryCode } from './delivery';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from './errors';
+import { queueEmail } from './email-notifications';
 import { recordServerEvent } from './events';
 import { restoreCommittedStock } from './inventory';
 import { queueNotice, queueStaffNotice } from './notices';
@@ -221,12 +222,13 @@ export async function cancelActiveDeliveryJob(
   if (!job) return false;
   if (!['needs_agent', 'offered', 'accepted'].includes(job.status))
     throw new ConflictError('The parcel is already with an agent', 'JOB_PICKED_UP');
-  await tx
+  const withdrawn = await tx
     .update(deliveryJobOffers)
     .set({ status: 'withdrawn', respondedAt: sql`now()`, reasonCode: 'order_changed' })
     .where(
       and(eq(deliveryJobOffers.jobId, job.id), inArray(deliveryJobOffers.status, ['offered', 'accepted'])),
-    );
+    )
+    .returning({ id: deliveryJobOffers.id, agentId: deliveryJobOffers.agentId });
   await transitionJob(tx, {
     job,
     to: 'cancelled',
@@ -236,23 +238,32 @@ export async function cancelActiveDeliveryJob(
     reasonCode: input.reason,
   });
   await closeHandoverCode(tx, job.id, 'pickup');
-  if (job.agentId) {
-    const [a] = await tx
-      .select({ userId: deliveryAgents.userId })
-      .from(deliveryAgents)
-      .where(eq(deliveryAgents.id, job.agentId))
-      .limit(1);
+  // The agent who accepted the job, or still had the offer open, is told the job is off (bell + email), so nobody
+  // rides to the shop for a cancelled parcel (live test 2026-11-30).
+  if (withdrawn.length > 0) {
     const o = await orderInfo(tx, input.orderId);
-    if (a)
-      await queueNotice(tx, {
-        kind: 'delivery.job_withdrawn',
-        userId: a.userId,
-        entityId: job.id,
-        version: job.version + 1,
-        params: { orderCode: o.code },
-      });
+    for (const offer of withdrawn)
+      await tellAgentJobOff(tx, { offerId: offer.id, agentId: offer.agentId, orderCode: o.code });
   }
   return true;
+}
+
+/** "The job is off" for one withdrawn offer: bell + email (`delivery_job_withdrawn`), once per offer. */
+async function tellAgentJobOff(tx: Tx, input: { offerId: string; agentId: string; orderCode: string }) {
+  const [a] = await tx
+    .select({ userId: deliveryAgents.userId })
+    .from(deliveryAgents)
+    .where(eq(deliveryAgents.id, input.agentId))
+    .limit(1);
+  if (!a) return;
+  await queueEmail(tx, {
+    template: 'delivery_job_withdrawn',
+    entityId: input.offerId,
+    version: 1,
+    audience: 'partner',
+    userId: a.userId,
+    payload: { orderCode: input.orderCode },
+  });
 }
 
 // ── suggestions and offers (staff) ─────────────────────────────────────────────────────────────────────────────
@@ -742,19 +753,7 @@ export async function withdrawDeliveryJob(
         actor: 'admin',
         actorId: input.staffUserId,
       });
-      const [a] = await tx
-        .select({ userId: deliveryAgents.userId })
-        .from(deliveryAgents)
-        .where(eq(deliveryAgents.id, offer.agentId))
-        .limit(1);
-      if (a)
-        await queueNotice(tx, {
-          kind: 'delivery.job_withdrawn',
-          userId: a.userId,
-          entityId: offer.id,
-          version: 1,
-          params: { orderCode: o.code },
-        });
+      await tellAgentJobOff(tx, { offerId: offer.id, agentId: offer.agentId, orderCode: o.code });
       await recordServerEvent(tx, 'delivery_offer_withdrawn', {
         userId: input.staffUserId,
         cityId: job.cityId,

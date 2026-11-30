@@ -9,7 +9,7 @@ import { createOrderRewards, recordShopCoinDiscount, restoreCoinsForSubOrder } f
 import { recordShopCouponDiscount, releaseCouponIfOrderDead } from './coupons';
 import { queueOrderStatusEmail } from './email-events';
 import { resolveOrderNotices } from './notice-events';
-import { queueOrderWhatsApp, type OrderWhatsAppEvent } from './order-notifications';
+import { cancelIsOurs, queueOrderWhatsApp, type OrderWhatsAppEvent } from './order-notifications';
 import { syncOrderSavingsSafely } from './savings';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -52,6 +52,21 @@ const WHATSAPP_ON: Partial<Record<OrderStatus, OrderWhatsAppEvent>> = {
   rejected: 'order.rejected',
 };
 
+/** The customer WhatsApp a move sends, if any (spec 10 "Order milestones"). */
+function whatsAppEventOf(args: {
+  to: OrderStatus;
+  actor: ActorContext;
+  patch?: OrderPatch;
+}): OrderWhatsAppEvent | undefined {
+  // A cancel the customer did not ask for (staff: customer unreachable or another reason of ours) uses the approved
+  // "we could not fulfil your order" template (live test 2026-11-30: the cancel and refund had no WhatsApp at all).
+  if (args.to === 'cancelled')
+    return args.actor.type === 'admin' && cancelIsOurs(args.patch?.statusReasonCode)
+      ? 'order.rejected'
+      : undefined;
+  return WHATSAPP_ON[args.to];
+}
+
 export async function transitionOrder(
   tx: Tx,
   args: {
@@ -92,7 +107,7 @@ export async function transitionOrder(
     );
   // A notice that asked someone to act on this order (route it, answer the offer) is done now: same transaction.
   await resolveOrderNotices(tx, { orderId: row.id, groupId: row.groupId, from: args.from });
-  const event = WHATSAPP_ON[args.to];
+  const event = whatsAppEventOf(args);
   if (event) await queueOrderWhatsApp(tx, { orderId: row.id, event, orderVersion: row.version });
   // Customer email for the milestone (spec 10, design 2026-11-15), same transaction: a rolled-back change sends nothing.
   await queueOrderStatusEmail(tx, { orderId: row.id, to: args.to, version: row.version });

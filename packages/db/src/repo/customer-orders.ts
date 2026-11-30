@@ -23,6 +23,7 @@ import {
 } from '../schema';
 import { deliveryCodeFor } from './delivery';
 import { recordServerEvent } from './events';
+import { queueShopOrderCancelledEmail } from './email-events';
 import { ConflictError, NotFoundError, ValidationError } from './errors';
 import { releaseReservation } from './inventory';
 import { localized } from './localized';
@@ -295,6 +296,9 @@ export async function getMyOrder(
   };
 }
 
+/** Statuses in which a shop has accepted the order and may hold the parcel. */
+const SHOP_HOLDS: readonly OrderStatus[] = ['confirmed', 'packed', 'ready_for_pickup'];
+
 /** Shared by customer, staff and system cancel: withdraw the offer, free or restock, move to `cancelled`. */
 export async function cancelInTx(
   tx: Tx,
@@ -356,10 +360,19 @@ export async function cancelInTx(
     reason: input.reasonCode,
   });
   const [info] = await tx
-    .select({ code: orders.code, cityId: orders.cityId })
+    .select({ code: orders.code, cityId: orders.cityId, shopId: orders.shopId })
     .from(orders)
     .where(eq(orders.id, input.order.id))
     .limit(1);
+  // The shop had already accepted the order (it may have packed it): tell it not to hand the parcel over (spec 05).
+  // A shop that cancelled its own order knows already.
+  if (info?.shopId && SHOP_HOLDS.includes(input.order.status) && input.actor.type !== 'shop')
+    await queueShopOrderCancelledEmail(tx, {
+      orderId: input.order.id,
+      shopId: info.shopId,
+      orderCode: info.code,
+      version: row.version,
+    });
   if (info)
     await recordServerEvent(tx, 'order_cancelled', {
       userId: input.actor.userId ?? null,

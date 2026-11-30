@@ -73,7 +73,13 @@ This supersedes the self-service return/replacement/exchange flows above; the re
 - **Reason codes** `ORDER_CANCEL_REASONS` (changed_mind, ordered_by_mistake, found_cheaper, delivery_too_slow, customer_unreachable, other); a cancelled order always has one (migration 0029 CHECK `orders_cancelled_explained`).
 - **One transaction:** order → `cancelled` (CAS on version; races with a shop accept resolve to exactly one winner), an open shop offer → `withdrawn`, held stock released, stock already taken by an accept put back on the shelf, audit row `order.cancelled`. COD has nothing to refund; prepaid refunds come with online payment.
 - **Tracking** `GET /v1/orders` (newest first, keyset-paged: `?limit=` ≤ 50, pass `nextCursor` back as `?cursor=`; a tampered cursor is 422 `INVALID_CURSOR`) and `GET /v1/orders/{groupCode}`: per sub-order status, items, the customer-visible timeline, the seller once accepted, the rejection message, the 4-digit delivery code while out for delivery, and `canCancel`.
-- Not yet: cancellation window by time, fees after dispatch, faulty-part tickets → replace/refund flow, notifications on cancel.
+- Not yet: cancellation window by time, fees after dispatch, faulty-part tickets → replace/refund flow.
+- **Who is told (built 2026-12-01; live ₹1 rider test MD-RPR-2026-GH5KND-1, where the shop that had packed the order never heard of the cancel):** all in the cancel's transaction, once each (dedupe per order version, person or offer).
+  - **Customer:** bell + email `order_cancelled` always; WhatsApp `order_rejected_refund` only for a staff cancel the customer did not ask for (spec 10 "Cancelled by us"). The refund request follows (`refund.requested`).
+  - **Shop:** when the order was `confirmed`, `packed` or `ready_for_pickup` (the shop accepted it), every person of the shop gets the bell `shop.order_cancelled` (urgent) and the email `shop_order_cancelled`: "do not pack, send or hand it over; keep the item in your stock" (the stock is already back on its MechDost count). Not when the shop cancelled it itself. No WhatsApp: no approved partner template fits (Q-NT-2). An order cancelled while the offer was still open only resolves the offer notice (spec 10).
+  - **Delivery agent:** every agent whose offer was open or accepted gets the bell `delivery.job_withdrawn` and the email `delivery_job_withdrawn` (spec 24 § 10).
+  - **Rejected** orders (only from `placed` / `needs_rerouting`, no shop holds them) tell the customer (bell, email, WhatsApp `order_rejected_refund`); no shop notice.
+  - Tests: `packages/db/test/order-cancel-notify.test.ts`.
 
 ### Demo screens (2026-11-03, same rules as the API)
 

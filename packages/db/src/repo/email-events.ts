@@ -404,6 +404,26 @@ export async function queueShopOrderRoutedEmail(
     });
 }
 
+/**
+ * An order the shop already accepted was cancelled (spec 05; live test 2026-11-30: a shop packed an order that staff
+ * had cancelled and nobody told it). Bell + email to every person of the shop, in the cancel's transaction, once per
+ * person and order version. Only the sub-order code: never the customer's name, phone or address.
+ */
+export async function queueShopOrderCancelledEmail(
+  tx: Tx,
+  input: { orderId: string; shopId: string; orderCode: string; version: number },
+): Promise<void> {
+  for (const userId of await shopPeople(tx, input.shopId))
+    await queueEmail(tx, {
+      template: 'shop_order_cancelled',
+      entityId: `${input.orderId}:${userId}`,
+      version: input.version,
+      audience: 'partner',
+      userId,
+      payload: { orderCode: input.orderCode },
+    });
+}
+
 /** A warning was issued to a shop: calm wording, count in the rolling window (workshops have no login email yet). */
 export async function queueShopWarningEmail(
   tx: Tx,

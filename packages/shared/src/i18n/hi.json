@@ -4291,6 +4291,7 @@
     "tpl_fleet_application_received": "फ़्लीट पूछताछ मिली",
     "tpl_trade_account_verified": "ट्रेड खाता सत्यापित",
     "tpl_shop_order_routed": "दुकान के लिए नया ऑर्डर",
+    "tpl_shop_order_cancelled": "दुकान का ऑर्डर रद्द",
     "tpl_partner_warning_issued": "पार्टनर के लिए नोट",
     "tpl_auth_verify_email": "ईमेल पता कन्फ़र्म करें",
     "tpl_auth_password_reset": "पासवर्ड रीसेट करें",
@@ -4309,6 +4310,7 @@
     "tpl_delivery_agent_invite": "डिलीवरी एजेंट का न्योता",
     "tpl_delivery_agent_application": "डिलीवरी एजेंट आवेदन मिला",
     "tpl_delivery_offer": "एजेंट के लिए नया डिलीवरी काम",
+    "tpl_delivery_job_withdrawn": "डिलीवरी काम वापस लिया गया",
     "tpl_ustaad_content_removed": "मैकेनिक नेटवर्क: पोस्ट हटाई गई",
     "tpl_ustaad_strike": "मैकेनिक नेटवर्क: चेतावनी",
     "tpl_ustaad_banned": "मैकेनिक नेटवर्क: खाता रोका गया",
@@ -4522,6 +4524,10 @@
     "shop_order_routed": {
       "title": "स्वीकार करने के लिए नया ऑर्डर",
       "body": "ऑर्डर {orderCode} इंतज़ार में है। {minutes} मिनट के भीतर स्वीकार करें।"
+    },
+    "shop_order_cancelled": {
+      "title": "ऑर्डर रद्द: इसे किसी को न सौंपें",
+      "body": "ऑर्डर {orderCode} रद्द हो गया है। इसे किसी को न सौंपें; सामान अपने स्टॉक में रखें।"
     },
     "shop_offer_expiring": {
       "title": "ऑफ़र जल्द खत्म होगा",

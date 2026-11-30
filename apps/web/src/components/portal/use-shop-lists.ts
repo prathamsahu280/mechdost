@@ -44,6 +44,8 @@ export function useShopLists() {
   }, [offers, active, done]);
   // A new order (or its "about to expire" reminder) reaches the bell within seconds: show it without the 30 s wait.
   useNoticeRefresh(['shop.order_routed', 'shop.offer_expiring'], offers.reload);
+  // An accepted order was cancelled: it leaves the active list at once, so nobody packs or hands it over.
+  useNoticeRefresh(['shop.order_cancelled'], refresh);
   const openOffers = liveOffers(offers.items, now);
   const [loadedAt, setLoadedAt] = useState<number | null>(null);
   useEffect(() => {

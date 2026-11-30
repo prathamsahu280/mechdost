@@ -171,8 +171,8 @@ export async function mediaFor(
   return m!.id;
 }
 
-/** A prepaid sub-order routed to the agents-mode shop, accepted and packed. */
-export async function packedOnlineOrder(w: World, method: 'online' | 'cod' = 'online') {
+/** A placed sub-order (prepaid ones paid), not routed yet. */
+export async function placeOnlineOrder(w: World, method: 'online' | 'cod' = 'online') {
   n += 1;
   const lines = [{ sku: OIL, qty: 2 }];
   const q = await quoteCheckout(w.t(), { pincode: '492004', lines, locale: 'en' });
@@ -206,7 +206,12 @@ export async function packedOnlineOrder(w: World, method: 'online' | 'cod' = 'on
       method: 'upi',
     });
   }
-  const code = placed.orders[0]!.code;
+  return { code: placed.orders[0]!.code, groupCode: placed.code };
+}
+
+/** A prepaid sub-order routed to the agents-mode shop, accepted and packed. */
+export async function packedOnlineOrder(w: World, method: 'online' | 'cod' = 'online') {
+  const { code, groupCode } = await placeOnlineOrder(w, method);
   let [o] = await w.db.select().from(s.orders).where(eq(s.orders.code, code));
   const r = await routeOrder(w.t(), {
     scope: { all: true },
@@ -229,7 +234,7 @@ export async function packedOnlineOrder(w: World, method: 'online' | 'cod' = 'on
     staffUserId: w.shopUser,
     keyring,
   });
-  return { code, orderId: o!.id, groupCode: placed.code };
+  return { code, orderId: o!.id, groupCode };
 }
 
 export const orderOf = async (w: World, code: string) =>

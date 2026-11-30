@@ -1,4 +1,5 @@
 import { eq } from 'drizzle-orm';
+import type { OrderCancelReason } from '@mechdost/shared/state';
 import { decryptField, encryptField, type Keyring } from '../crypto';
 import { orderGroups, orders, users } from '../schema';
 import { notificationChannelEnabled, whatsAppEnabledFor, whatsAppUpdatesOn } from './notification-admin';
@@ -21,6 +22,25 @@ export type OrderWhatsAppEvent =
   | 'order.out_for_delivery'
   // A delivery attempt that failed (template order_delivery_missed, wired 2026-11-30); one per attempt.
   | 'order.delivery_failed';
+
+/**
+ * Cancel reasons that come from the customer (they asked us, or support, to cancel): no "we could not fulfil your
+ * order" WhatsApp for these; the customer gets the cancel email and the bell. The system's own unpaid-order cancel
+ * (`payment_not_completed`) sends none either: nothing was paid and no shop had the order. Every other staff reason
+ * (customer unreachable, other) is ours, and the customer must hear it on WhatsApp (live test 2026-11-30).
+ */
+const CUSTOMER_CANCEL_REASONS: ReadonlySet<string> = new Set<OrderCancelReason>([
+  'changed_mind',
+  'ordered_by_mistake',
+  'found_cheaper',
+  'delivery_too_slow',
+  'payment_not_completed',
+]);
+
+/** True when a staff cancel with this reason was not asked for by the customer. */
+export function cancelIsOurs(reasonCode: string | null | undefined): boolean {
+  return typeof reasonCode === 'string' && !CUSTOMER_CANCEL_REASONS.has(reasonCode);
+}
 
 const SECRET_KEYS = ['deliveryCode', 'token'] as const;
 const aadFor = (key: string) => `notification_outbox.payload.${key}`;

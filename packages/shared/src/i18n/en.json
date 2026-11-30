@@ -4291,6 +4291,7 @@
     "tpl_fleet_application_received": "Fleet enquiry received",
     "tpl_trade_account_verified": "Trade account verified",
     "tpl_shop_order_routed": "New order for a shop",
+    "tpl_shop_order_cancelled": "Order cancelled for a shop",
     "tpl_partner_warning_issued": "Note to a partner",
     "tpl_auth_verify_email": "Confirm your email address",
     "tpl_auth_password_reset": "Reset your password",
@@ -4309,6 +4310,7 @@
     "tpl_delivery_agent_invite": "Delivery agent invitation",
     "tpl_delivery_agent_application": "Delivery agent application received",
     "tpl_delivery_offer": "New delivery job for an agent",
+    "tpl_delivery_job_withdrawn": "Delivery job taken back",
     "tpl_ustaad_content_removed": "Mechanic Network: content removed",
     "tpl_ustaad_strike": "Mechanic Network: strike",
     "tpl_ustaad_banned": "Mechanic Network: account blocked",
@@ -4522,6 +4524,10 @@
     "shop_order_routed": {
       "title": "New order to accept",
       "body": "Order {orderCode} is waiting. Accept within {minutes} minutes."
+    },
+    "shop_order_cancelled": {
+      "title": "Order cancelled: don't hand it over",
+      "body": "Order {orderCode} is cancelled. Do not hand it over; keep the item in your stock."
     },
     "shop_offer_expiring": {
       "title": "Offer about to expire",

@@ -1025,6 +1025,31 @@ export const EMAIL_CATALOGUE = {
       button: 'ऑर्डर खोलें',
     },
   }),
+  /**
+   * An order the shop already accepted was cancelled (by staff, by the customer or by the system; spec 05, live test
+   * 2026-11-30): the shop must not hand the parcel to anyone. The stock went back to its MechDost count in the cancel.
+   */
+  shop_order_cancelled: def({
+    purpose: 'updates',
+    category: 'transactional',
+    audience: T.partner,
+    text: ['orderCode'],
+    params: ['orderCode'],
+    button: partnerHome,
+    sample: { orderCode: 'MD-RPR-2026-4K7Q2M-1' },
+    en: {
+      subject: 'Order {orderCode} is cancelled: do not hand it over',
+      heading: 'This order is cancelled',
+      body: 'Order {orderCode}, which you accepted, is cancelled.\n\nDo not pack, send or hand this parcel to anyone, including a delivery partner. If you already packed it, unpack it and keep the item in your stock: it is already added back to your stock on MechDost.\n\nYou do not need to do anything else.',
+      button: 'Open your orders',
+    },
+    hi: {
+      subject: 'ऑर्डर {orderCode} रद्द हो गया: इसे किसी को न सौंपें',
+      heading: 'यह ऑर्डर रद्द हो गया है',
+      body: 'आपका स्वीकार किया हुआ ऑर्डर {orderCode} रद्द हो गया है।\n\nइस पार्सल को पैक न करें, न भेजें और किसी को न सौंपें, डिलीवरी पार्टनर को भी नहीं। अगर आपने इसे पैक कर लिया है, तो खोलकर सामान अपने स्टॉक में रखें: MechDost पर यह आपके स्टॉक में वापस जोड़ दिया गया है।\n\nआपको और कुछ नहीं करना है।',
+      button: 'अपने ऑर्डर खोलें',
+    },
+  }),
   // ----- Account emails (decision 2026-11-24): sent by us, not by Firebase, so the link is on mechdost.com -----
   /** Verify the address (sign-up, "send again"): the button opens `/auth/action` with the one-time code (`token`). */
   auth_verify_email: def({
@@ -1272,6 +1297,28 @@ export const EMAIL_CATALOGUE = {
       subject: 'नया डिलीवरी काम {orderCode}',
       heading: 'एक डिलीवरी काम आपका इंतज़ार कर रहा है',
       body: 'ऑर्डर {orderCode} आपको दिया गया है। अपना डिलीवरी पोर्टल खोलें और {minutes} मिनट में स्वीकार या मना करें।',
+      button: 'डिलीवरी पोर्टल खोलें',
+    },
+  }),
+  /** A delivery job offered to or accepted by the agent was taken back (order cancelled, staff withdrew it; spec 24 § 10). */
+  delivery_job_withdrawn: def({
+    purpose: 'updates',
+    category: 'transactional',
+    audience: T.partner,
+    text: ['orderCode'],
+    params: ['orderCode'],
+    button: () => '/partner/delivery',
+    sample: { orderCode: 'MD-RPR-2026-7K3QWX-1' },
+    en: {
+      subject: 'Delivery job {orderCode} is off',
+      heading: 'This delivery job is off',
+      body: 'MechDost took back the delivery job for order {orderCode}.\n\nDo not go to the shop to pick it up. You do not need to do anything else.',
+      button: 'Open the delivery portal',
+    },
+    hi: {
+      subject: 'डिलीवरी काम {orderCode} रद्द हो गया',
+      heading: 'यह डिलीवरी काम रद्द हो गया है',
+      body: 'MechDost ने ऑर्डर {orderCode} का डिलीवरी काम वापस ले लिया है।\n\nइसे लेने के लिए दुकान पर न जाएँ। आपको और कुछ नहीं करना है।',
       button: 'डिलीवरी पोर्टल खोलें',
     },
   }),

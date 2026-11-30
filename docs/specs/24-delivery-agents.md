@@ -184,7 +184,7 @@ Notice kinds: agent (`delivery.offer`, `delivery.job_withdrawn`, `delivery.retry
 `order.delivery_failed`, `order.returned`); staff (`staff.delivery_agent_application`, `staff.delivery_documents`,
 `staff.delivery_needs_agent`, `staff.delivery_offer_expired`, `staff.delivery_declined`, `staff.delivery_failed`,
 `staff.delivery_switch_declined`, `staff.shop_delivery_mode_request`, `staff.delivery_agent_unavailable`,
-`staff.delivery_low_rating`). Email templates `delivery_agent_invite`, `delivery_offer`. WhatsApp templates
+`staff.delivery_low_rating`). Email templates `delivery_agent_invite`, `delivery_offer`, `delivery_job_withdrawn` (2026-12-01). When a job is cancelled with its order, or staff withdraw it, **every agent whose offer was open or accepted** gets the bell `delivery.job_withdrawn` and that email, once per offer (`tellAgentJobOff`; before, only an agent who had accepted got the bell and nobody got an email). WhatsApp templates
 `delivery.agent_invite`, `delivery.offer`: **not submitted to Meta** (needs the founder's go-ahead; Meta names
 `partner_delivery_approved`, `partner_delivery_offer`). The WhatsApp invite carries **no token** (lock screens, chat
 backups): it sends the person to the join page, where signing in with the same OTP-proven phone finds the open invite.

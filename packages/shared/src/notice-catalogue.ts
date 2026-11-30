@@ -355,6 +355,14 @@ export const NOTICE_CATALOGUE = {
     text: ['orderCode', 'minutes'],
     link: at('/partner/shop'),
   }),
+  // An order the shop already accepted was cancelled: do not hand it over (spec 05, live test 2026-11-30).
+  'shop.order_cancelled': def({
+    category: T,
+    entity: 'order',
+    audience: 'partner',
+    text: ['orderCode'],
+    link: at('/partner/shop'),
+  }),
   'shop.offer_expiring': def({
     category: 'reminders',
     entity: 'order',
@@ -863,6 +871,8 @@ export const NOTICE_FOR_EMAIL: Partial<Record<EmailTemplateKey, NoticeKind>> = {
   ticket_reply: 'ticket.reply',
   ticket_resolved: 'ticket.resolved',
   shop_order_routed: 'shop.order_routed',
+  shop_order_cancelled: 'shop.order_cancelled',
+  delivery_job_withdrawn: 'delivery.job_withdrawn',
   partner_warning_issued: 'partner.warning',
   cod_approved: 'account.cod_approved',
   cod_rejected: 'account.cod_rejected',
