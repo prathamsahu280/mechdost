@@ -317,11 +317,13 @@ job), `staff.delivery_low_rating`.
 - **WhatsApp (not submitted to Meta; needs the founder's go-ahead):** `delivery.agent_invite` (Meta name
   `partner_delivery_approved`; no token in the message: it sends the person to the join page, where signing in with the
   OTP-proven phone finds the invite bound to it; the email carries the link) and `delivery.offer`
-  (`partner_delivery_offer`: order code and minutes) and `delivery.agent_application` (`partner_delivery_application`: the
+  (`partner_delivery_offer`: order code and minutes; queued only while the rider's language is enabled and Meta-approved
+  and the rider's WhatsApp updates switch is on, like the customer messages, Q-NT-4) and `delivery.agent_application` (`partner_delivery_application`: the
   `PA-…` reference only, to the signed-in applicant's own OTP-proved phone, new applications only; never for a signed-out
   application; queued only while staff switched the channel on). See `docs/runbooks/whatsapp-templates.md`.
 - Notices queue in the same transaction as the move (outbox); actionable staff notices resolve when the queue item is
-  handled (2026-11-23 rule).
+  handled (2026-11-23 rule). The rider's `delivery.offer` bell resolves when the offer closes (runs out, withdrawn,
+  rider paused, order cancelled, accepted, declined; Q-NT-4, 2026-12-01).
 
 - 2026-11-28 (live fix): the bill PDF on bill emails has its own 8 s budget (`attachmentBudgetMs`); past it the mail goes without the attachment (`email_attachment_skipped`, PhaseTimeoutError). The worker's mail lookups use their own 2-connection pool, not the sweep pool. Cause: every `order_delivered` mail failed 6 retries with `send_timeout` on 2026-11-27 because the lookups queued behind the sweeps. Test: `apps/api/test/email-attachments.test.ts` (never-settling PDF).
 

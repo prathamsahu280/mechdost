@@ -59,9 +59,9 @@ import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '.
 import { queueEmail } from './email-notifications';
 import { recordServerEvent } from './events';
 import { restoreCommittedStock } from './inventory';
-import { queueNotice, queueStaffNotice } from './notices';
+import { queueNotice, queueStaffNotice, resolveNotices } from './notices';
 import { enqueueNotification } from './notify';
-import { notificationChannelEnabled } from './notification-admin';
+import { notificationChannelEnabled, whatsAppEnabledFor, whatsAppUpdatesOn } from './notification-admin';
 import { lockOrder, transitionOrder, type Tx } from './orders';
 import { queueOrderWhatsApp } from './order-notifications';
 import type { CityScope } from './routing';
@@ -238,6 +238,10 @@ export async function cancelActiveDeliveryJob(
     reasonCode: input.reason,
   });
   await closeHandoverCode(tx, job.id, 'pickup');
+  await closeOfferBells(
+    tx,
+    withdrawn.map((o) => o.id),
+  );
   // The agent who accepted the job, or still had the offer open, is told the job is off (bell + email), so nobody
   // rides to the shop for a cancelled parcel (live test 2026-11-30).
   if (withdrawn.length > 0) {
@@ -264,6 +268,14 @@ async function tellAgentJobOff(tx: Tx, input: { offerId: string; agentId: string
     userId: a.userId,
     payload: { orderCode: input.orderCode },
   });
+}
+
+/**
+ * The rider's urgent "new delivery offer" bell is done once the offer is closed (ran out, taken back, rider paused,
+ * order cancelled, accepted or declined): called in the transaction that closed the offer (Q-NT-4, spec 24 § 10).
+ */
+async function closeOfferBells(tx: Tx, offerIds: readonly string[]): Promise<void> {
+  await resolveNotices(tx, { kinds: ['delivery.offer'], entityIds: offerIds });
 }
 
 // ── suggestions and offers (staff) ─────────────────────────────────────────────────────────────────────────────
@@ -445,7 +457,14 @@ export async function offerDeliveryJob(
         params: { orderCode: o.code, minutes },
       });
       const locale = agentUser.language === 'hi' ? 'hi' : 'en';
-      if (agentUser.phone && (await notificationChannelEnabled(tx, 'delivery.offer', 'whatsapp')))
+      // Same gates as every WhatsApp send (Q-NT-4): the event is on, the rider's language is enabled and (once
+      // synced) Meta-approved, and the rider has not turned WhatsApp updates off.
+      if (
+        agentUser.phone &&
+        (await notificationChannelEnabled(tx, 'delivery.offer', 'whatsapp')) &&
+        (await whatsAppEnabledFor(tx, 'delivery.offer', locale)) &&
+        (await whatsAppUpdatesOn(tx, agentUser.userId))
+      )
         await enqueueNotification(tx, {
           dedupeKey: `delivery.offer:${offer.id}:whatsapp`,
           channel: 'whatsapp',
@@ -552,6 +571,7 @@ export async function acceptDeliveryOffer(
       .where(and(eq(deliveryJobOffers.id, offer.id), eq(deliveryJobOffers.status, 'offered')))
       .returning({ id: deliveryJobOffers.id });
     if (taken.length === 0) throw new ConflictError('This offer is no longer open', 'OFFER_EXPIRED');
+    await closeOfferBells(tx, [offer.id]);
     const now = new Date();
     const row = await transitionJob(tx, {
       job,
@@ -595,6 +615,7 @@ export async function declineDeliveryOffer(
         note: input.note ?? null,
       })
       .where(and(eq(deliveryJobOffers.id, offer.id), eq(deliveryJobOffers.status, 'offered')));
+    await closeOfferBells(tx, [offer.id]);
     await transitionJob(tx, {
       job,
       to: 'needs_agent',
@@ -669,6 +690,7 @@ export async function expireDueDeliveryOffers(
           )
           .returning({ id: deliveryJobOffers.id });
         if (closed.length === 0) return false;
+        await closeOfferBells(tx, [d.id]);
         if (job.status === 'offered')
           await transitionJob(tx, { job, to: 'needs_agent', actor: 'system', offerId: d.id });
         await jobEvent(tx, {
@@ -744,6 +766,7 @@ export async function withdrawDeliveryJob(
     });
     const o = await orderInfo(tx, job.orderId);
     if (offer) {
+      await closeOfferBells(tx, [offer.id]);
       await jobEvent(tx, {
         job,
         kind: 'offer_withdrawn',
@@ -2295,6 +2318,7 @@ export async function releaseAgentWork(
         )
         .returning({ id: deliveryJobOffers.id });
       if (offer) {
+        await closeOfferBells(tx, [offer.id]);
         await transitionJob(tx, {
           job,
           to: 'needs_agent',

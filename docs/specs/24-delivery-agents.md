@@ -186,7 +186,12 @@ Notice kinds: agent (`delivery.offer`, `delivery.job_withdrawn`, `delivery.retry
 `staff.delivery_switch_declined`, `staff.shop_delivery_mode_request`, `staff.delivery_agent_unavailable`,
 `staff.delivery_low_rating`). Email templates `delivery_agent_invite`, `delivery_offer`, `delivery_job_withdrawn` (2026-12-01). When a job is cancelled with its order, or staff withdraw it, **every agent whose offer was open or accepted** gets the bell `delivery.job_withdrawn` and that email, once per offer (`tellAgentJobOff`; before, only an agent who had accepted got the bell and nobody got an email). WhatsApp templates
 `delivery.agent_invite`, `delivery.offer`: **not submitted to Meta** (needs the founder's go-ahead; Meta names
-`partner_delivery_approved`, `partner_delivery_offer`). The WhatsApp invite carries **no token** (lock screens, chat
+`partner_delivery_approved`, `partner_delivery_offer`). The rider's urgent `delivery.offer` bell is **marked done** (`resolved_at`, read) in the transaction that closes
+the offer: it runs out (worker sweep), staff take it back, the rider is paused or a document replaced, the order is
+cancelled, or the rider accepts or declines (`closeOfferBells` in `delivery-jobs.ts`; Q-NT-4, 2026-12-01). The offer
+WhatsApp passes the same gates as every WhatsApp send: event on, the rider's language enabled and (once synced)
+Meta-approved (`whatsAppEnabledFor`), and the rider's own WhatsApp updates switch on (`whatsAppUpdatesOn`). Test:
+`packages/db/test/delivery-offer-notice.test.ts`. The WhatsApp invite carries **no token** (lock screens, chat
 backups): it sends the person to the join page, where signing in with the same OTP-proven phone finds the open invite.
 The email carries the link. Details: spec 10.
 

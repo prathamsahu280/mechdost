@@ -53,6 +53,18 @@ tools, workshop AI voice card, Ask/answer recorders, pin-garage signboard picker
 Guards: `apps/web/test/composer-sweep.test.ts` (generic rules + instances), `ustaad-reply-composer.test.ts` updated,
 DM e2e uses the file chooser on the first tap. **Next:** check on a phone after deploy (DM photo/voice, Create post
 tiles, My Garage odometer sheet with the keyboard open).
+
+## 2026-12-01 — Rider offer bell and WhatsApp gates (Q-NT-4, branch cancel-notify)
+
+Rebased on main 4866e342. Fixed without asking (standing rule): the rider's urgent `delivery.offer` bell is resolved in
+the transaction that closes the offer (expiry sweep, staff withdraw, rider paused / document replaced, order cancel,
+accept, decline; `closeOfferBells` in `packages/db/src/repo/delivery-jobs.ts`), and the offer WhatsApp now also checks
+`whatsAppEnabledFor` (rider's language, Meta approval) and `whatsAppUpdatesOn` (rider's own switch). Test
+`packages/db/test/delivery-offer-notice.test.ts` (8). Specs 24 § 10 and 10 updated; Q-NT-4 marked fixed. **Next:**
+merge cancel-notify with the next batch. Same gap seen (not fixed here, follow-up): WhatsApp sends in `delivery-agents.ts`
+(application, invite), `roadside-messages.ts` and `quote-notifications.ts` check only `notificationChannelEnabled`, not
+`whatsAppEnabledFor` / `whatsAppUpdatesOn`.
+
 ## 2026-12-01 — Cancel notifications (branch cancel-notify; live ₹1 rider test gaps)
 
 Built: a cancel of an order the shop accepted (confirmed / packed / ready for pickup) tells every person of the shop (bell `shop.order_cancelled` urgent + email `shop_order_cancelled`, en + hi, "don't hand it over; keep the item in stock"; the shop portal reloads its lists on that bell); every rider whose offer was open or accepted is told the job is off (bell + new email `delivery_job_withdrawn`); a staff cancel we caused (`customer_unreachable`, `other`) sends the customer the approved `order_rejected_refund` WhatsApp. Tests `packages/db/test/order-cancel-notify.test.ts`. Queued Q-NT-1..4 (customer self-cancel WhatsApp, partner WhatsApp templates, rider offer-lapse and delivery-delay messages, rider offer bell resolve + gate). No migration. **Next:** lead merges, deploy; staff keep `order.rejected` WhatsApp on.
