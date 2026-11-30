@@ -6,6 +6,7 @@
  */
 import { z } from 'zod';
 import { USTAAD_SAVE_KINDS } from './saved';
+import { MY_CONTENT_FILTERS, MY_REACTION_TYPES } from './dto/mine';
 import {
   type CORRECTION_APPLIED,
   type JOB_ROLES,
@@ -384,7 +385,15 @@ export const USTAAD_CLIENT_EVENT_SCHEMAS = {
   /** U4 (founder Q-UI-2): the weekly "you helped N mechanics" note was shown; a band, never names. */
   ustaad_helped_note_seen: z.object({ band: z.enum(['1', '2-5', '6+']) }).strict(),
   /** U4 (founder Q-UI-1): Learn and Discover reached from the Me shortcuts. */
-  ustaad_me_shortcut: z.object({ to: z.enum(['learn', 'discover', 'saved']) }).strict(),
+  ustaad_me_shortcut: z
+    .object({ to: z.enum(['learn', 'discover', 'saved', 'my_posts', 'reactions']) })
+    .strict(),
+  /** Me → My posts (founder 2026-11-30): the kind tab picked (a code; never an id or words). */
+  ustaad_my_posts_filter: z.object({ kind: z.enum(MY_CONTENT_FILTERS) }).strict(),
+  /** Me → My posts: I deleted one of my posts from the list (the server event `hidden_by_author` keeps the id). */
+  ustaad_my_post_deleted: z.object({}).strict(),
+  /** Me → Liked / Kaam ka: which tab was opened. */
+  ustaad_my_reactions_viewed: z.object({ type: z.enum(MY_REACTION_TYPES) }).strict(),
   /** U4 (§ 3.5): "Continue" on a half-watched video. */
   ustaad_learn_continue_tapped: z.object({}).strict(),
   /** U4 (§ 3.6): the one-line scam warning on Jobs expanded. */

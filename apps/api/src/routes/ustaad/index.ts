@@ -21,6 +21,7 @@ import { ustaadMediaRoutes } from './media';
 import { ustaadCorrectRoutes } from './correct';
 import { ustaadFeedRoutes, ustaadShareTeaserRoutes } from './feed';
 import { ustaadSavedRoutes } from './saved';
+import { ustaadMineRoutes } from './mine';
 import { ustaadLocalRoutes } from './local';
 import { ustaadMemberRoutes } from './members';
 import { ustaadProfileRoutes } from './profile';
@@ -66,6 +67,7 @@ export function ustaadRoutes(deps: AppDeps, sessions: SessionCache, access: Usta
   app.route('/', ustaadQaRoutes(deps));
   app.route('/', ustaadFeedRoutes(deps)); // D part 1: feed, posts, stories, comments, tags
   app.route('/', ustaadSavedRoutes(deps)); // Saved of every kind + collections (2026-11-28)
+  app.route('/', ustaadMineRoutes(deps)); // My posts, Liked / Kaam ka on Me (2026-11-30)
   // D2: graph, messages, Discover, promotions (each guards only its own path prefixes).
   app.route('/', ustaadSocialRoutes(deps));
   app.route('/', ustaadMessageRoutes(deps));
