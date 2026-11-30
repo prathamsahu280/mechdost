@@ -45,3 +45,20 @@ images, no dark-mode contrast problems beyond the above, and no horizontal scrol
 - Workshop profile (Telibandha Car Clinic) at 390: navy hero card and a readable service menu with prices.
 - Service request page (SR-…HND104): the numbered status timeline with per-line estimate approval.
 - Mechanic Network Discover and Saved at 390: tidy cards, chips and empty states.
+
+## Second pass: api shards (2026-11-30 afternoon)
+
+Downloads run at about 6 MB a minute here, so shards were taken one at a time and deleted after review.
+
+- **api-1** (customer account sections, login, notifications, admin, guest pages, service and workshop scenes):
+  - The workshop portal on phones showed the shop footer with the WhatsApp help card, the same as admin. **Fixed** by
+    the staff chrome change (`/partner` below 760 px).
+  - Account overview at 390 and 1440 showed the three tiles with an empty slot. **Fixed** (tiles fill the row).
+  - Low, not changed: the workshop name card on the partner home sets a very long shop name (stress case) at hero size,
+    five lines on a phone. Real names are shorter; revisit if partners register long names.
+  - Error states ("We couldn't load this", "Could not load notifications") are the capture's unmocked calls; their
+    layout reads fine.
+- **api-7** (Mechanic Network feed, create, profile, story viewer, sheets): same scenes as the first pass; nothing new
+  beyond capture artefacts (sticky header and tab bar painted mid-page in full-page shots).
+- **Not reviewed:** api-2 to api-6 (about 630 MB). They include the signed-in api My Garage scenes. Owed on a faster
+  connection, or after the next visual-review run, with the 2026-11-30 garage batch live.

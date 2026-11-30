@@ -350,9 +350,8 @@ export function AdminFrame({ children }: { children: ReactNode }) {
   const path = `/admin${section === 'overview' ? '' : `/${section}`}`;
   const permissions = useAdminPermissions();
   const allowed = sectionsFor(ADMIN_SECTIONS, permissions);
-  const t = useTranslations('portal');
   return (
-    <PortalGuard role="admin" path={path} phoneTitle={t('adminTitle')}>
+    <PortalGuard role="admin" path={path} compactPhone>
       {() => (
         <div className="grid gap-6 nav:grid-cols-[220px_minmax(0,1fr)] nav:items-start">
           <AdminNav current={section} sections={allowed} />

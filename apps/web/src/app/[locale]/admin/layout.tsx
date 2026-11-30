@@ -2,7 +2,8 @@ import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 import { AdminFrame } from '@/components/portal/admin-console';
 import { ClientMessages } from '@/components/ui/client-messages';
-import { Container, PageIntro } from '@/components/ui/page-intro';
+import { PortalSignOut } from '@/components/portal/portal-guard';
+import { Container, Eyebrow } from '@/components/ui/page-intro';
 
 /**
  * Admin console frame (spec 08), shared by `/admin` and `/admin/[section]`. A layout stays mounted when the admin
@@ -14,11 +15,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   const t = await getTranslations('portal');
   return (
     <Container className="py-10 tab:py-14">
-      {/* Phones: the title sits in the sign-out row instead (AdminFrame `phoneTitle`, founder 2026-11-30). */}
-      <div className="hidden tab:block">
-        <PageIntro eyebrow="MechDost" line1={t('adminTitle')} />
-      </div>
-      <div className="tab:mt-8">
+      <div>
         <ClientMessages
           namespaces={[
             'portal',
@@ -87,7 +84,23 @@ export default async function AdminLayout({ children }: { children: ReactNode })
             'adminPinAreas',
           ]}
         >
-          <AdminFrame>{children}</AdminFrame>
+          {/*
+            One h1 at every width (a11y; hindi-coverage reads the first h1). From 760 px it is the concept intro; on
+            phones it shrinks into one row with Sign out, so two rows of chrome come before the console (founder
+            2026-11-30). The guard's own signed-in row then shows from 760 px only.
+          */}
+          <header className="flex items-center justify-between gap-3 tab:block tab:max-w-3xl">
+            <div className="min-w-0">
+              <Eyebrow className="hidden tab:block">MechDost</Eyebrow>
+              <h1 className="font-heading text-xl font-extrabold text-ink tab:mt-4 tab:text-[clamp(34px,4vw,56px)] tab:leading-[1.05] tab:tracking-[-0.03em]">
+                {t('adminTitle')}
+              </h1>
+            </div>
+            <PortalSignOut className="tab:hidden" />
+          </header>
+          <div className="mt-4 tab:mt-8">
+            <AdminFrame>{children}</AdminFrame>
+          </div>
         </ClientMessages>
       </div>
     </Container>

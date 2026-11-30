@@ -27,7 +27,7 @@ export function PortalGuard({
   role,
   path,
   demoNote = SHOW_DEMO_CONTROLS,
-  phoneTitle,
+  compactPhone = false,
   children,
 }: {
   role: DemoRole;
@@ -35,10 +35,10 @@ export function PortalGuard({
   /** "Stored on this device" note; off for screens that run on the API (real sign-in). */
   demoNote?: boolean;
   /**
-   * On phones the page title shares the sign-out row and the page intro above is hidden (founder 2026-11-30: four
-   * rows of chrome before any admin content). The layout hides its intro below 760 px when it passes this.
+   * The page heading row carries Sign out on phones (`PortalSignOut`), so the signed-in row shows from 760 px only
+   * (founder 2026-11-30: two rows of chrome before the admin console on a phone, not four).
    */
-  phoneTitle?: string;
+  compactPhone?: boolean;
   children: (account: DemoAccount) => ReactNode;
 }) {
   const t = useTranslations('portal');
@@ -50,46 +50,38 @@ export function PortalGuard({
   if (!hydrated) return <div className="skeleton h-96 rounded-card" aria-hidden="true" />;
   if (session?.role !== role) {
     return (
-      <div className="space-y-4">
-        {phoneTitle ? (
-          <h1 className="font-heading text-xl font-extrabold text-ink tab:hidden">{phoneTitle}</h1>
-        ) : null}
-        <div className="rounded-card border border-line-card bg-surface p-6 shadow-card tab:p-8">
-          <SessionEndedNotice />
-          <h2 className="font-heading text-xl font-extrabold text-ink">{t('guardTitle')}</h2>
-          <p className="mt-1 text-sm text-muted">{t('guardBody', { role: auth(`role_${role}`) })}</p>
-          <div className="mt-5 flex flex-wrap gap-3">
-            <Link
-              href={`${prefix}/login?next=${encodeURIComponent(`${prefix}${path}`)}`}
-              className="press inline-flex min-h-11 items-center rounded-button bg-accent-button px-5 text-sm font-bold text-white hover:bg-accent-button-hover"
+      <div className="rounded-card border border-line-card bg-surface p-6 shadow-card tab:p-8">
+        <SessionEndedNotice />
+        <h2 className="font-heading text-xl font-extrabold text-ink">{t('guardTitle')}</h2>
+        <p className="mt-1 text-sm text-muted">{t('guardBody', { role: auth(`role_${role}`) })}</p>
+        <div className="mt-5 flex flex-wrap gap-3">
+          <Link
+            href={`${prefix}/login?next=${encodeURIComponent(`${prefix}${path}`)}`}
+            className="press inline-flex min-h-11 items-center rounded-button bg-accent-button px-5 text-sm font-bold text-white hover:bg-accent-button-hover"
+          >
+            {t('signIn')}
+          </Link>
+          {session ? (
+            <button
+              type="button"
+              onClick={() => {
+                void signOutEverywhere();
+              }}
+              className="press inline-flex min-h-11 items-center rounded-button border border-input-border px-4 text-sm font-bold text-ink hover:bg-pill"
             >
-              {t('signIn')}
-            </Link>
-            {session ? (
-              <button
-                type="button"
-                onClick={() => {
-                  void signOutEverywhere();
-                }}
-                className="press inline-flex min-h-11 items-center rounded-button border border-input-border px-4 text-sm font-bold text-ink hover:bg-pill"
-              >
-                {t('signOut')}
-              </button>
-            ) : null}
-          </div>
+              {t('signOut')}
+            </button>
+          ) : null}
         </div>
       </div>
     );
   }
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted">
-        {phoneTitle ? (
-          <h1 className="min-w-0 font-heading text-xl font-extrabold text-ink tab:hidden">{phoneTitle}</h1>
-        ) : null}
-        <p data-user-content className={phoneTitle ? 'hidden tab:block' : undefined}>
-          {t('signedInAs', { name: session.name })}
-        </p>
+      <div
+        className={`${compactPhone ? 'hidden tab:flex' : 'flex'} flex-wrap items-center justify-between gap-3 text-sm text-muted`}
+      >
+        <p data-user-content>{t('signedInAs', { name: session.name })}</p>
         <button
           type="button"
           onClick={() => {
@@ -103,5 +95,27 @@ export function PortalGuard({
       <PortalAccountContext.Provider value={session}>{children(session)}</PortalAccountContext.Provider>
       {demoNote ? <p className="text-xs text-muted">{t('demoNote')}</p> : null}
     </div>
+  );
+}
+
+/**
+ * Sign out for a page heading row (the admin title on phones, founder 2026-11-30). Renders only for a signed-in person,
+ * so a visitor who is not signed in never sees it.
+ */
+export function PortalSignOut({ className = '' }: { className?: string }) {
+  const t = useTranslations('portal');
+  const hydrated = useHydrated();
+  const session = useSession();
+  if (!hydrated || !session) return null;
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        void signOutEverywhere();
+      }}
+      className={`press inline-flex min-h-11 shrink-0 items-center rounded-button border border-input-border px-4 text-sm font-bold text-ink hover:bg-pill ${className}`}
+    >
+      {t('signOut')}
+    </button>
   );
 }

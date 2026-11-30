@@ -61,3 +61,13 @@ describe('the slim footer keeps what the law and the person need', () => {
     expect(slimSrc).not.toContain('whatsapp');
   });
 });
+
+describe('the admin heading (CI 2026-11-30: the only h1 was hidden on phones)', () => {
+  const layout = readFileSync(join(__dirname, '../src/app/[locale]/admin/layout.tsx'), 'utf8');
+  it('has exactly one h1, never inside a phone-hidden wrapper, with Sign out beside it on phones', () => {
+    expect(layout.match(/<h1\b/g)).toHaveLength(1);
+    expect(layout).not.toMatch(/hidden tab:block[^>]*>\s*<PageIntro/);
+    expect(layout).not.toMatch(/<h1[^>]*\bhidden\b/);
+    expect(layout).toContain('<PortalSignOut className="tab:hidden" />');
+  });
+});

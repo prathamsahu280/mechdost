@@ -49,7 +49,9 @@ describe('portal frames live in layouts', () => {
       const text = read(layout);
       expect(text).toMatch(new RegExp(`<${frame}[\\s>]`));
       expect(text).toContain('ClientMessages');
-      expect(text).toContain('PageIntro');
+      // The page heading lives in the layout too: the concept intro, or (admin, 2026-11-30) one responsive h1 that
+      // shares a row with Sign out on phones.
+      expect(text).toMatch(/PageIntro|<h1[\s>]/);
     });
 
     it(`${dir}: section pages render only the section, never the frame`, () => {
