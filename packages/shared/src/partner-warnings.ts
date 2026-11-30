@@ -28,7 +28,7 @@ export const IssueWarningSchema = z
   })
   .strict()
   .refine((w) => w.reasonCode !== 'other' || Boolean(w.note), {
-    message: 'Say what happened',
+    error: 'Say what happened',
     path: ['note'],
   });
 

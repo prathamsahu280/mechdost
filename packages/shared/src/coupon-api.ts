@@ -84,7 +84,7 @@ export const CouponPauseBodySchema = z
     version: z.number().int().min(1),
   })
   .strict()
-  .refine((v) => !v.paused || v.reason !== null, { path: ['reason'], message: 'Say why it is paused' });
+  .refine((v) => !v.paused || v.reason !== null, { path: ['reason'], error: 'Say why it is paused' });
 export type CouponPauseBody = z.infer<typeof CouponPauseBodySchema>;
 
 export const CouponUpdateBodySchema = z

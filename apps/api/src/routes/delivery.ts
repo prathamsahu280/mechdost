@@ -947,7 +947,7 @@ export function deliveryAdminRoutes(deps: AppDeps, cache: SessionCache) {
               .strict()
               .refine((v) => v.reasonCode !== 'other' || v.note !== undefined, {
                 path: ['note'],
-                message: 'NOTE_REQUIRED',
+                error: 'NOTE_REQUIRED',
               })
               .openapi('AgentApplicationReject'),
           ),

@@ -83,7 +83,7 @@ const nearby = createRoute({
         locale: Locale,
       })
       .refine((q) => (q.lat !== undefined && q.lng !== undefined) || q.pincode !== undefined, {
-        message: 'give lat and lng, or a pincode',
+        error: 'give lat and lng, or a pincode',
         path: ['pincode'],
       }),
   },

@@ -37,7 +37,7 @@ export const AskQuestionDto = z
   })
   .strict()
   .refine((q) => q.title !== undefined || q.voiceMediaId !== undefined, {
-    message: 'Speak or type the question',
+    error: 'Speak or type the question',
     path: ['title'],
   });
 export type AskQuestion = z.infer<typeof AskQuestionDto>;
@@ -52,7 +52,7 @@ export const AnswerDto = z
   })
   .strict()
   .refine((a) => a.body !== undefined || a.voiceMediaId !== undefined, {
-    message: 'Speak or type the answer',
+    error: 'Speak or type the answer',
     path: ['body'],
   });
 export type AnswerInput = z.infer<typeof AnswerDto>;
@@ -61,7 +61,7 @@ export const BestAnswerDto = z.object({ answerId: z.uuid() }).strict();
 export const AnswerPartsDto = z
   .object({ productIds: z.array(z.uuid()).max(5) })
   .strict()
-  .refine((p) => new Set(p.productIds).size === p.productIds.length, { message: 'Duplicate part' });
+  .refine((p) => new Set(p.productIds).size === p.productIds.length, { error: 'Duplicate part' });
 
 export const QUESTION_FILTERS = ['all', 'for_you', 'mine', 'unanswered'] as const;
 export type QuestionFilter = (typeof QUESTION_FILTERS)[number];
@@ -150,7 +150,7 @@ export const LearnProgressDto = z
   })
   .strict()
   .refine((p) => (p.deltaSeconds === undefined) !== (p.selfMark === undefined), {
-    message: 'Send watched seconds or a self mark',
+    error: 'Send watched seconds or a self mark',
   });
 export type LearnProgress = z.infer<typeof LearnProgressDto>;
 

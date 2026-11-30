@@ -192,7 +192,7 @@ export const UsageAlertConfigInput = z
     expectedVersion: z.number().int().min(1),
   })
   .strict()
-  .refine((v) => v.warnPct < v.criticalPct, { path: ['warnPct'], message: 'USAGE_THRESHOLD_ORDER' });
+  .refine((v) => v.warnPct < v.criticalPct, { path: ['warnPct'], error: 'USAGE_THRESHOLD_ORDER' });
 export type UsageAlertConfigInputDto = z.infer<typeof UsageAlertConfigInput>;
 
 export const UsageLimitInput = z

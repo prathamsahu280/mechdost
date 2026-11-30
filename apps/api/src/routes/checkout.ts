@@ -54,7 +54,7 @@ const Lines = z
   )
   .min(1)
   .max(CART_MAX_LINES)
-  .refine((l) => new Set(l.map((x) => x.sku)).size === l.length, { message: 'Each product appears once' });
+  .refine((l) => new Set(l.map((x) => x.sku)).size === l.length, { error: 'Each product appears once' });
 
 const QuoteBody = z
   .object({ pincode: Pincode, lines: Lines, locale: Locale })

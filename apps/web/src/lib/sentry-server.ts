@@ -20,7 +20,7 @@ export function startServerReporting(dsn: string): void {
     environment: environment !== undefined && environment !== '' ? environment : 'production',
     ...(release ? { release } : {}),
     serverName: 'web',
-    sendDefaultPii: false,
+    // No PII: sendDefaultPii (deprecated in @sentry/core 10.78) defaults to off; never turn on dataCollection here.
     defaultIntegrations: false,
     skipOpenTelemetrySetup: true,
     registerEsmLoaderHooks: false,

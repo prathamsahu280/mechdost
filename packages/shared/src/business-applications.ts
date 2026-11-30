@@ -28,7 +28,7 @@ const OptionalGstin = z
     const n = normaliseGstin(v ?? '');
     return n === '' ? undefined : n;
   })
-  .refine((v) => v === undefined || isGstin(v), { message: 'GSTIN' });
+  .refine((v) => v === undefined || isGstin(v), { error: 'GSTIN' });
 
 export const TradeApplicationSchema = z
   .object({

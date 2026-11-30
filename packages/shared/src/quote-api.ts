@@ -46,7 +46,7 @@ export const CreateQuoteSchema = z
       .min(1)
       .max(QUOTE_MAX_LINES)
       .refine((ls) => new Set(ls.map((l) => `${l.slug}|${l.sku ?? ''}`)).size === ls.length, {
-        message: 'Each product appears once',
+        error: 'Each product appears once',
       }),
     address: z
       .object({
@@ -96,7 +96,7 @@ export const SendOfferSchema = z
       .min(1)
       .max(QUOTE_MAX_LINES)
       .refine((ls) => new Set(ls.map((l) => l.lineNo)).size === ls.length, {
-        message: 'Each line appears once',
+        error: 'Each line appears once',
       }),
     deliveryPaise: z.number().int().min(0).max(QUOTE_OFFER_MAX_DELIVERY_PAISE),
     validDays: z.number().int().min(QUOTE_OFFER_MIN_DAYS).max(QUOTE_OFFER_MAX_DAYS),

@@ -22,7 +22,7 @@ export function startSentry(dsn: string): (error: unknown) => void {
     // A Docker build passes an unset build argument as "", which also means the default.
     environment: environment !== undefined && environment !== '' ? environment : 'production',
     ...(release ? { release } : {}),
-    sendDefaultPii: false,
+    // No PII: sendDefaultPii (deprecated in @sentry/core 10.78) defaults to off; never turn on dataCollection here.
     defaultIntegrations: false,
     integrations: [
       eventFiltersIntegration(),

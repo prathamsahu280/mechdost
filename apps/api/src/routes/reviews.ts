@@ -122,7 +122,7 @@ const NewReview = z
   })
   .strict()
   .refine((b) => (b.orderCode === undefined) !== (b.serviceCode === undefined), {
-    message: 'Give exactly one of orderCode or serviceCode',
+    error: 'Give exactly one of orderCode or serviceCode',
   })
   .openapi('ReviewCreate');
 
@@ -193,7 +193,7 @@ const eligible = createRoute({
         locale: z.enum(['en', 'hi']).default('en'),
       })
       .refine((q) => (q.order === undefined) !== (q.service === undefined), {
-        message: 'Give exactly one of order or service',
+        error: 'Give exactly one of order or service',
       }),
   },
   responses: { 200: json(Targets, 'Targets'), ...conflict, ...errorResponses },
