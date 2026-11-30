@@ -216,6 +216,8 @@ Mechanic Network entry points (founder 2026-11-30, "mechanics can atleast find t
 
 "For mechanics" home band (founder 2026-11-30, promote the network), same delegated `click` event: `home_mechanics_join` (signed-out pitch, primary: the mechanic application), `home_mechanics_how` (signed-out pitch, secondary: `/mechanics`), `home_mechanics_open` (member card: open the network). No properties beyond the click id.
 
+"Your partner space" (founder 2026-12-01, signed-in partners), same delegated `click` event, no properties beyond the click id: `home_partner_space_open_<kind>` and `partners_partner_space_open_<kind>` (dashboard buttons; `<kind>` = `shop`, `workshop`, `delivery_agent`, `mechanic`), `home_partner_space_apply_<kind>` and `partners_partner_space_apply_<kind>` (quiet "Also …? Apply" links; `<kind>` = `seller`, `garage`, `mechanic`, `delivery_agent`), `footer_partner_dashboard_<kind>` (footer dashboard link in place of "Apply as …"; apply-kind slug). No person data (pseudonymous analytics): the id names only the button pressed.
+
 ## Business applications (design 2026-11-22)
 
 Server: `business_application_submitted { kind, signedIn }`, `business_application_decided { kind, decision: approved|rejected|closed, reasonCode }`, `trade_account_verified { via: application|restored }`, `trade_account_revoked { reasonCode }`. Ids and codes only. Click ids (web): `business_apply_trade`, `business_apply_fleet`, `admin_business_in_review`, `admin_business_approved`, `admin_business_closed`, `admin_trade_revoked`, `admin_trade_restored`.

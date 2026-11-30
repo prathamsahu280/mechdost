@@ -8,6 +8,7 @@ import { customerAllowed } from './customer-blocks';
 import type { PasswordHash } from './passwords';
 import { demoStorage } from './store';
 import { syncSignedInHint } from '@/lib/signed-in-hint';
+import { partnerKindsOf, syncPartnerHint, type PartnerKind } from '@/lib/partner-space';
 import type { VehicleType } from '@mechdost/shared/vehicles';
 
 export const DEMO_OTP = '123456';
@@ -49,6 +50,11 @@ export interface DemoAccount {
   role: DemoRole;
   /** Shop or workshop slug for partner roles. */
   partner: string | null;
+  /**
+   * Every partner kind of a real account (from `GET /v1/me` grants; founder 2026-12-01 "your partner space"): one
+   * account can run a shop and a workshop, or be an approved mechanic. Absent on demo accounts (their role says it).
+   */
+  partnerKinds?: PartnerKind[];
   language: 'en' | 'hi';
   vehicles: DemoVehicle[];
   addresses: DemoAddress[];
@@ -247,6 +253,7 @@ export function sessionSnapshot(): DemoAccount | null {
   lastSession = { record, accounts, blocked, value };
   // SIM-B1: the server-readable signed-in flag follows the session (once per page load).
   syncSignedInHint(value !== null);
+  syncPartnerHint(partnerKindsOf(value));
   return value;
 }
 

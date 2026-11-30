@@ -11,6 +11,7 @@ import { BrandMark } from './header';
 import { LanguageSwitcher } from './language-switcher';
 import { ThemeToggle } from './theme-toggle';
 import { DATA_MODE, QUOTES_AVAILABLE } from '@/lib/data-mode';
+import { KIND_FOR_APPLY, PARTNER_PORTAL, type ApplyKind } from '@/lib/partner-space';
 
 interface FooterLink {
   href: string;
@@ -50,6 +51,7 @@ export function Footer({ roadside = false }: { roadside?: boolean }) {
   const cat = useTranslations('categories');
   const account = useTranslations('account');
   const partners = useTranslations('pages.partners');
+  const space = useTranslations('home.partnerSpace');
   const chrome = useTranslations('chrome');
   const locale = useLocale();
   const language = useTranslations('language');
@@ -119,26 +121,30 @@ export function Footer({ roadside = false }: { roadside?: boolean }) {
     },
   ];
 
-  const partnerLinks: FooterLink[] = [
+  const partnerLinks: (FooterLink & { kind: ApplyKind })[] = [
     {
+      kind: 'seller',
       href: '/partners/apply/seller',
       label: partners('sellerAction'),
       track: 'footer_apply_seller',
       icon: tile(<Store size={15} strokeWidth={1.9} />),
     },
     {
+      kind: 'garage',
       href: '/partners/apply/garage',
       label: partners('garageAction'),
       track: 'footer_apply_garage',
       icon: tile(<Wrench size={15} strokeWidth={1.9} />),
     },
     {
+      kind: 'mechanic',
       href: '/partners/apply/mechanic',
       label: partners('mechanicAction'),
       track: 'footer_apply_mechanic',
       icon: tile(<UserRound size={15} strokeWidth={1.9} />),
     },
     {
+      kind: 'delivery_agent',
       href: '/partners/apply/delivery_agent',
       label: partners('delivery_agentAction'),
       track: 'footer_apply_delivery_agent',
@@ -209,8 +215,10 @@ export function Footer({ roadside = false }: { roadside?: boolean }) {
                 {t('partnersLabel')}
               </h2>
               <ul className="flex flex-col gap-0.5 tab:grid tab:grid-cols-2 min-[1100px]:flex">
-                {partnerLinks.map((link) => (
-                  <li key={link.href}>
+                {/* A partner's held kinds show their dashboard in place of "Apply as …" (founder 2026-12-01; CSS
+                    `.pp-hide-*` / `.pp-show-*` from the pre-paint partner hint, so the footer stays static). */}
+                {partnerLinks.flatMap((link) => [
+                  <li key={link.href} className={`pp-hide-${link.kind}`}>
                     <LocalLink
                       href={link.href}
                       data-track={link.track}
@@ -219,8 +227,18 @@ export function Footer({ roadside = false }: { roadside?: boolean }) {
                       {link.icon}
                       {link.label}
                     </LocalLink>
-                  </li>
-                ))}
+                  </li>,
+                  <li key={`dash-${link.kind}`} className={`pp-show-${link.kind}`}>
+                    <LocalLink
+                      href={PARTNER_PORTAL[KIND_FOR_APPLY[link.kind]]}
+                      data-track={`footer_partner_dashboard_${link.kind}`}
+                      className={`${linkClass} group/link leading-snug font-semibold text-ink`}
+                    >
+                      {link.icon}
+                      {space(`dash_${KIND_FOR_APPLY[link.kind]}`)}
+                    </LocalLink>
+                  </li>,
+                ])}
               </ul>
               <LocalLink
                 href="/partners"

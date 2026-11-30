@@ -24,6 +24,10 @@ merges): `/ustaad/me/posts` (kind chips, status rows, Open, Delete with inline c
 API-USTAAD-MY-POSTS / -MY-REACTIONS, spec 23 § 21z.8. Not offered (no rule exists): edit, close poll early, delete
 questions/answers → Q-U-MINE1. **Next:** run the two api-mode audit rows on GitHub after the merge; founder walk on live.
 
+## 2026-12-01 — "Your partner space" for signed-in partners (founder; branch partner-aware)
+
+Signed-in partners (shop, workshop, delivery agent, approved mechanic) no longer see "Become a partner" / "Apply as …" for kinds they hold: home teaser and `/partners` show a welcome block (name, role chips, one dashboard button per role, open mechanic/delivery application status, quiet "Also …? Apply" links); the footer swaps held kinds' apply links for dashboard links. Guests, customers and staff unchanged. Roles from the `/v1/me` grants read at sign-in (`partnerKinds` on the web account, no new API); pre-paint `md-partner` hint so there is no flash (decisions 2026-12-01, spec 07 § "Your partner space", spec 12 click ids). Tests `apps/web/test/partner-space.test.ts`; audit rows HOME-PARTNER-SPACE, PTN-SPACE. **Note:** accounts signed in before this change carry only their landing role until the next sign-in (a shop+workshop owner sees only the shop dashboard until then). **Next:** render-test the two rows on GitHub; check signed in as a partner on live after deploy.
+
 ## 2026-11-30 night — Feed photo mosaic (founder)
 
 The swipe strip under feed posts is now the approved prototype's photo mosaic (1 full width, 2 side by side, 3+ one large + two stacked with "+N"); each tile opens the full-screen viewer at that photo, double tap still likes (spec 23 § 21z.7). Founder decisions recorded (decisions 2026-11-30): mosaic approved, Home keeps 5 quick-action tiles incl. More, tile counts stay a badge on the icon. `SignedImage` gained `fill` + `sizes`. State audit `API-USTAAD-FEED` gained `photos`; checklist regenerated. **Next:** check the mosaic on the live feed (phone and desktop) after deploy.

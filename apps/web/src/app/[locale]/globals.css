@@ -1202,3 +1202,21 @@ html[data-signed-in] .mn-out,
 html:not([data-signed-in]) .mn-in {
   display: none;
 }
+
+/* "Your partner space" (founder 2026-12-01): a signed-in partner sees their space where everyone else sees the
+   "Become a partner" pitch, and the footer swaps each held kind's "Apply as …" for that kind's dashboard.
+   `html[data-partner="shop mechanic"]` comes from the partner hint before first paint (SIGNED_IN_INIT_SCRIPT) and
+   is kept in step by `writePartnerHint`. A workshop already gets the Mechanic Network: no "Apply as a mechanic". */
+html[data-partner] .pp-out,
+html:not([data-partner]) .pp-in,
+html[data-partner~='shop'] .pp-hide-seller,
+html[data-partner~='workshop'] .pp-hide-garage,
+html[data-partner~='workshop'] .pp-hide-mechanic,
+html[data-partner~='mechanic'] .pp-hide-mechanic,
+html[data-partner~='delivery_agent'] .pp-hide-delivery_agent,
+html:not([data-partner~='shop']) .pp-show-seller,
+html:not([data-partner~='workshop']) .pp-show-garage,
+html:not([data-partner~='mechanic']) .pp-show-mechanic,
+html:not([data-partner~='delivery_agent']) .pp-show-delivery_agent {
+  display: none;
+}

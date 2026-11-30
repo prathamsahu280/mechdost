@@ -817,6 +817,18 @@ export const COMPONENTS: readonly ComponentDef[] = [
           : undefined,
   })),
   {
+    // Founder 2026-12-01: a signed-in partner sees "Your partner space" where everyone else sees the partner teaser
+    // (greeting, role chips, one dashboard button per role, quiet "Also …? Apply" links). Customers keep HOME-PARTNER.
+    code: 'HOME-PARTNER-SPACE',
+    page: 'Home',
+    component: 'Your partner space (signed-in partners, in place of the partner teaser)',
+    path: '/',
+    scope: 'section[aria-labelledby="home-partner-space-title"]',
+    strategy: 'pairwise',
+    params: [...env, { name: 'auth', values: ['shop', 'workshop', 'agent'] }],
+    sweep: 10,
+  },
+  {
     code: 'HOME-FAQ',
     page: 'Home',
     component: 'FAQ (details/summary accordion)',
@@ -1468,6 +1480,16 @@ export const COMPONENTS: readonly ComponentDef[] = [
     scope: 'main',
     strategy: 'pairwise',
     params: [...env, authOutIn, { name: 'trust', values: [...TRUST_STATES] }],
+    sweep: 10,
+  },
+  {
+    code: 'PTN-SPACE',
+    page: 'Partners (/partners)',
+    component: 'Your partner space (signed-in partners: dashboards instead of the apply cards, page h1)',
+    path: '/partners',
+    scope: 'section[aria-labelledby="partners-partner-space-title"]',
+    strategy: 'pairwise',
+    params: [...env, { name: 'auth', values: ['shop', 'workshop', 'agent'] }],
     sweep: 10,
   },
   {
