@@ -74,7 +74,8 @@ export type Check =
   | 'pinned'
   | 'dismiss'
   | 'paired'
-  | 'consistency';
+  | 'consistency'
+  | 'sweep';
 
 /** What each check asserts (checklist header and failure messages). */
 export const CHECK_TEXT: Readonly<Record<Check, string>> = {
@@ -104,6 +105,8 @@ export const CHECK_TEXT: Readonly<Record<Check, string>> = {
     'controls side by side in one row (input + prefix/suffix/button, stepper, segmented buttons, select + input) share height and top within 1 px; opt out with data-align-exempt (e2e/state-audit/consistency.ts)',
   consistency:
     'UI consistency, notes only (P2): control heights, type scale, token radii and colours, icon sizes, 4 px spacing rhythm, same-component look, token focus ring; opt out with data-consistency-exempt="reason" (e2e/state-audit/consistency.ts)',
+  sweep:
+    'scroll sweep: scrolling the page in steps (at most 8, pages over 1.2 windows), no sticky or fixed panel covers in-flow text or a control, and a sticky grid item has its column to itself (e2e/state-audit/scroll-sweep.ts)',
   pinned:
     'scrolled state (600 px): a card marked data-pinned-card stays fully inside the viewport and above the phone dock, and the page does not scroll sideways (e2e/state-audit/pinned.ts)',
   nav: 'navigation: one current marker where the route is a nav target, the current item in view, and with walk=yes every item opens a page with its heading (no 404, no wrong landing)',
@@ -121,6 +124,7 @@ export const BASE_CHECKS: readonly Check[] = [
   'console',
   'paired',
   'consistency',
+  'sweep',
 ];
 
 export const PRODUCTS = {
@@ -1330,6 +1334,28 @@ export const COMPONENTS: readonly ComponentDef[] = [
     sweep: 12,
     core: section === 'overview' || section === 'orders' ? coreAt([390]) : undefined,
   })),
+
+  // The account overview with every data-dependent block seeded (recently viewed, coins, vehicles, addresses) at the
+  // desktop widths where the sticky side menu sits beside the content (founder 2026-12-01: the menu was drawn over
+  // "Recently viewed"; the audit never rendered that block). The scroll sweep and grid-leak check guard it.
+  {
+    code: 'ACC-OVERVIEW-FULL',
+    page: 'Account (/account)',
+    component:
+      'Account overview with recently viewed, coins, saved vehicles and addresses seeded (full world)',
+    path: '/account',
+    scope: 'main',
+    strategy: 'pairwise',
+    params: [
+      { name: 'width', values: [1024, 1280, 1440] },
+      theme,
+      locale,
+      { name: 'auth', values: ['customer'] },
+      { name: 'world', values: ['full'] },
+    ],
+    sweep: 12,
+    core: coreAt([1280], (r) => r.locale === 'en'),
+  },
 
   // Saved vehicles and addresses (design 2026-11-15): the lists at none / one / the limit of 10 / long Hindi text.
   ...(['addresses'] as const).map((section): ComponentDef => ({

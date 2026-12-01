@@ -2326,3 +2326,8 @@ Built per the founder's rulings (spec 01 "My Garage v4", decisions 2026-11-29): 
 - Audit run 46265487048 (demo, ~85 failing rows): causes and fixes in `.claude/skills/website-testing/references/learnings.md` (WT-G8-1..6): confetti canvas always on (covered), road-ahead stops overlapping (lanes), partner rail under the sticky header, 5-tab dock at 320 px, size-tile struck MRP contrast, odometer aria-label mismatch, spends bars; stale model: `/garage` is not a header/tab-bar route (full-screen), search surface scope covers the phone inline panel, nav walk returns when the bar is hidden, clipped rule judges scroller rails by the rail. Checklist regenerated (6,729 items). API-mode run 46265490484 was still running; its failures are not read yet.
 - Task B: `GET /v1/me/garage/full`; web `fetchGarage` uses it. Founder asks: skeleton matches the layout and gives up after 8 s; account menu says My Garage and opens `/garage`.
 - Not run here: Playwright (no memory). Needs a CI re-run of the demo audit and a look at the api-mode run.
+
+## 2026-12-01 — UI audit: scroll sweep + seeded full world (branch from worktree-agent-a206efa071f27908a, NOT merged)
+
+- Built on the consistency layer branch (`worktree-agent-ad7b3ce2bf98608fa`): check `sweep` on every row (`e2e/state-audit/scroll-sweep.ts`: `sweep-overlap`, `grid-leak`, P1), world `full` (`e2e/fixtures/full-world.ts`), row `ACC-OVERVIEW-FULL` (1024/1280/1440). Docs: runbook ui-test-catalogue § 9.15, bug class W1, learnings, decisions 2026-12-01. Checklist regenerated.
+- Not run: Playwright. Needs `gh workflow run ui-state-audit.yml -f only=ACC- -f mode=demo` on this branch; expect `grid-leak` on ACC-OVERVIEW-FULL until batch 6 (the account layout fix) is merged.

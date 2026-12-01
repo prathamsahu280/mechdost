@@ -956,3 +956,30 @@ Founder (2026-12-01, iPhone): the "+91" box on sign-up was taller than the numbe
 - **`consistency` (P2, notes only, never fails a row).** Rules `c-height` (field heights 40/44/48/56, buttons from 36 px 40/44/48/52/56), `c-font` (type scale, line height 0.95-1.8 x size), `c-radius` (the `--radius-*` tokens, 0 or fully round), `c-colour` (text, background and border equal a token colour of the active theme, tolerance 6/255; images, gradients and `data-user-content` skipped), `c-icon` (16/17/18/20/24), `c-spacing` (flex/grid gaps and card padding in multiples of 4), `c-component` (elements sharing a marker: `data-slot`, `press`, `rounded-card`, `rounded-tile`, `rounded-button`; the minority variant is reported when 60 % or more agree), `c-focus` (3 px solid `--color-focus`, offset 3 px, from the Tab sweep). Colours and radii are parsed from `packages/ui/src/tokens.css` (`parseTokens`), the single source; the scales are constants at the top of `consistency.ts` derived from this design system. Every message gives the element, the value found and the allowed set. **Exempt** with `data-consistency-exempt="<reason>"` (reason mandatory, reviewed in the PR) on the element or an ancestor; `data-user-content` skips font and colour.
 - **Summary.** Each row writes `consistency/<id>-<worker>.json` (counts per rule and up to 200 findings; directory = `STATE_AUDIT_CONSISTENCY`, default `test-results/consistency`). `node apps/web/scripts/state-audit-consistency-summary.mjs <dir…>` prints a table of counts per check per page plus the most frequent findings (the workflow appends it to the job summary and uploads the files). The lead hands the founder that list.
 - **WebKit (iPhone 13 profile).** `STATE_AUDIT_BROWSER=webkit` switches both audit configs (`playwright.state-audit.config.ts`, `playwright.state-audit-api.config.ts`) to `devices['iPhone 13']` and runs only the curated rows in `e2e/state-audit/webkit-rows.ts` at phone widths (<= 480): sign-in/sign-up/forgot (`API-LOGIN-FLOW`, `LOGIN-FORM`), `CHK-FORM`, `CART-`, `PDP-BUYBOX`, network feed, composer and Me (`API-USTAAD-FEED`, `API-USTAAD-POST-SHEETS`, `API-USTAAD-ME`), `ACC-MYGARAGE`, `HOME-`. `STATE_AUDIT_ONLY` overrides the list. Workflow `ui-state-audit.yml` input `browser=chromium|webkit` (default chromium): webkit installs WebKit with the same `playwright install --with-deps` step and uses 2 shards instead of 10, so a webkit run costs about 2 x (install + build + a few minutes) and the default nightly is unchanged. Not run locally (7.7 GB PC). Run: `gh workflow run ui-state-audit.yml -f mode=demo -f browser=webkit` and `-f mode=api -f browser=webkit`.
+
+### 9.15 Scroll sweep and seeded worlds (2026-12-01)
+
+Founder (desktop photo of `/account`): the sticky side menu was drawn over "Recently viewed"; "how did that overlap even
+pass thru". Two blind spots: every check ran at the initial scroll position (a sticky or fixed element never passes
+over content there), and no row seeded "recently viewed", so the block never rendered.
+
+- **Check `sweep`** (every row; `e2e/state-audit/scroll-sweep.ts`, unit tests `apps/web/test/scroll-sweep.test.ts`).
+  After the other checks the page is scrolled to the top, then in steps of 40 % of the window to the bottom (at most 8
+  positions, none when the page is at most 1.2 windows tall), and back to the top. At each position the page collects
+  its sticky and fixed panels and the in-flow text lines and controls in view. P1 `sweep-overlap`: a panel covers
+  content that is not inside it by more than 4 px each way (message: panel, content, px, scroll position). Exempt:
+  edge bars (touching the top or bottom of the window or at least 90 % wide: headers, docks, composer bars), small
+  fixed buttons (96 px or less, the launcher has its own check), and anything inside or opened as a layer
+  (`aria-modal`, dialog, listbox, menu, `[data-overlay]`). P1 `grid-leak` (once, at the top): a sticky grid item must
+  have its column to itself; an in-flow sibling of the same grid container in its column, above or below it, is the
+  cause of the `/account` bug (a second block auto-placed under the menu). A sticky bar as wide as its grid is exempt.
+- **Cost:** one extra page load of nothing; at most 8 scrolls, each two animation frames and one `evaluate` over at
+  most 1,500 text lines and controls, about 0.5 to 1.5 s per tall row and 0 s for short pages.
+- **World `full`** (`e2e/fixtures/full-world.ts`): the busy world plus 8 recently viewed products (`mechdost-recent`),
+  coins (earn and redeem entries), and, through the harness, 3 saved vehicles and 3 saved addresses. Wishlist, the
+  notification list and saved Ustaad posts exist only with the real API and are covered by the api-mode rows.
+- **Row `ACC-OVERVIEW-FULL`**: `/account` signed in, world `full`, widths 1024, 1280, 1440 (the sticky side menu is beside
+  the content from 1024 px), both themes and languages; it fails with a P0 `present` when `[data-reco-surface="account"]`
+  does not render. The old account layout (batch 5, the fragment in the menu column) fails `grid-leak` in a unit test
+  that feeds its geometry.
+- Run: `gh workflow run ui-state-audit.yml -f only=ACC- -f mode=demo` (or `-f only=ACC-OVERVIEW-FULL-`).
