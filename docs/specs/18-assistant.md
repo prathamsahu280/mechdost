@@ -111,6 +111,13 @@ three styles, user context per role / guest / injection, suggestions never from 
 fail-closed, semaphore), `packages/shared/test/assistant-faq-seed.test.ts` (seed self-match ≥ 85 %, live data never
 matched, three styles, style detection, clustering, speed), `apps/web/test/assistant.test.ts` (transport).
 
+**UI state audit:** rows ADM-AICOST, ADM-CHATBOT, ASSIST-PANEL (real sign-in build, mocked API:
+`apps/web/e2e/state-audit/api-mode/assistant-fixtures.ts` + hooks in `hooks.ts`). Accessibility review 2026-12-01 applied:
+chat log is a focusable `role="log"` region, focus stays in the panel after retry and vote, Esc handled on the panel,
+reduced motion respected, 12 px minimum text, 44 px chips, cards wrap long names; admin selected period/tab shown by
+border and fill (not colour alone), one-tap failures announced, Approve/Dismiss name their suggestion, focus moves to
+the result message after an editor closes, content fields carry their language (`lang`, `data-user-content`).
+
 **Switch on:** apply migration 0138 → `pnpm db:seed:assistant-faqs` → `ASSISTANT_ENABLED=true` (the
 `ANTHROPIC_API_KEY` is already on the server for smart correction; leave `ASSISTANT_MODEL` unset for Haiku) → restart
 API and worker. Off: `ASSISTANT_ENABLED=false`, or ₹ cap 0 in Admin → Settings (free answers keep working).
