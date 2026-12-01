@@ -23,6 +23,7 @@ import { buildUserContext, partnerRoles } from '../assistant/user-context';
 import type { SessionCache } from '../auth/session-cache';
 import { ApiError } from '../errors';
 import { log } from '../logger';
+import { createMiddleware } from 'hono/factory';
 import { authenticate } from '../middleware/auth';
 import { rateLimit } from '../middleware/rate-limit';
 import { RateLimitUnavailable, type RateRule } from '../rate-limit/limiter';
@@ -117,10 +118,11 @@ export function assistantRoutes(deps: AppDeps, cache: SessionCache, runtime: Ass
   );
   // Signed-in callers are identified (their own orders, bookings and context); guests stay anonymous.
   const auth = authenticate(deps, cache);
-  app.use('/assistant/messages', async (c, next) => {
+  const optionalAuth = createMiddleware<AppEnv>(async (c, next) => {
     if (c.req.header('authorization')) return auth(c, next);
     await next();
   });
+  app.use('/assistant/messages', optionalAuth);
 
   const data = deps.assistantData ?? createAssistantData(deps.db, deps.config.defaultCityCode);
   const counter = async (rule: RateRule, key: string): Promise<boolean> => {
@@ -154,14 +156,10 @@ export function assistantRoutes(deps: AppDeps, cache: SessionCache, runtime: Ass
       const hit = matchFaq(last, snap.faqs);
       const faq = hit ? snap.faqs.find((f) => f.id === hit.id) : undefined;
       if (faq) {
-        const text =
-          (style === 'hinglish' && faq.answer.hinglish) ||
-          (style === 'hi' ? faq.answer.hi : faq.answer.en) ||
-          faq.answer.en;
-        const label =
-          (style === 'hinglish' && faq.link?.label.hinglish) ||
-          (style === 'hi' ? faq.link?.label.hi : faq.link?.label.en) ||
-          '';
+        const inStyle = (t: { en: string; hi: string; hinglish: string }) =>
+          style === 'hinglish' && t.hinglish ? t.hinglish : style === 'hi' && t.hi ? t.hi : t.en;
+        const text = inStyle(faq.answer);
+        const label = faq.link ? inStyle(faq.link.label) : '';
         const id = uuidv7();
         runtime.questions.push({
           id,
@@ -202,7 +200,8 @@ export function assistantRoutes(deps: AppDeps, cache: SessionCache, runtime: Ass
         !(await counter({ name: 'assistant_day', limit: settings.dailyMessages, windowSeconds: DAY }, 'site'))
       )
         return capped('site_messages');
-      const signedIn: AuthContext | undefined = c.get('auth');
+      // Guests have no `auth` (optional sign-in above).
+      const signedIn = c.get('auth') as AuthContext | undefined;
       const userId = signedIn?.user.id ?? null;
       if (
         userId &&

@@ -75,7 +75,7 @@ export function createAnthropicAssistant(opts: { apiKey: string; model: string }
                 ? { type: 'tool_use', id: b.id, name: b.name, input: b.input }
                 : { type: 'other', raw: b },
           ),
-          content: r.content as Anthropic.ContentBlockParam[],
+          content: r.content,
           usage: r.usage,
         };
       } catch (err) {
