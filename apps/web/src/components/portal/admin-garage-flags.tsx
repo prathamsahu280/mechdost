@@ -146,7 +146,7 @@ function FlagRow({
             </p>
           ) : null}
         </div>
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-2">
           <StatusBadge tone="muted">{t(`flag_target_${f.target}`)}</StatusBadge>
           <StatusBadge tone="warning">{t(`flag_reason_${f.reason}`)}</StatusBadge>
           {f.resolution ? (

@@ -277,7 +277,7 @@ function Thread({ quote }: { quote: QuoteDetail }) {
         return (
           <li key={m.id} className={`flex ${ours ? 'justify-end' : 'justify-start'}`}>
             <div
-              className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm text-ink ${ours ? 'rounded-br-md bg-accent-soft' : 'rounded-bl-md bg-surface-alt'}`}
+              className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm text-ink ${ours ? 'rounded-br-lg bg-accent-soft' : 'rounded-bl-lg bg-surface-alt'}`}
             >
               <p className="text-[11px] font-extrabold text-muted">
                 {ours ? q('team') : <span data-user-content>{quote.address.contactName}</span>} ·{' '}

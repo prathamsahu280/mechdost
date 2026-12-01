@@ -72,10 +72,7 @@ export function OverviewTile({
       </span>
       <span className="order-3 flex items-center gap-1 text-xs font-bold text-accent-soft-text">
         {t('kpi_view')}
-        <ArrowRight
-          aria-hidden="true"
-          className="size-3.5 transition-transform group-hover:translate-x-0.5"
-        />
+        <ArrowRight aria-hidden="true" className="size-4 transition-transform group-hover:translate-x-0.5" />
       </span>
     </Link>
   );

@@ -77,10 +77,10 @@ function Skeleton({ onRetry }: { onRetry: () => void }) {
   return (
     <div className="g-wrap" aria-hidden="true" data-testid="garage-skeleton">
       <div className="g-col-a">
-        <div className="skeleton g-skel-bay h-[400px] rounded-[28px]" />
+        <div className="skeleton g-skel-bay h-[400px] rounded-[24px]" />
         <div className="grid grid-cols-2 gap-3">
           {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="skeleton h-24 rounded-[20px]" />
+            <div key={i} className="skeleton h-24 rounded-[18px]" />
           ))}
         </div>
       </div>

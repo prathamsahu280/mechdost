@@ -38,7 +38,7 @@ export function Faq() {
             target="_blank"
             rel="noopener noreferrer"
             data-track="home_faq_whatsapp"
-            className="mt-4 inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-accent-soft-text underline-offset-4 hover:underline"
+            className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm font-bold text-accent-soft-text underline-offset-4 hover:underline"
           >
             <span aria-hidden="true">💬</span>
             {t('more')}

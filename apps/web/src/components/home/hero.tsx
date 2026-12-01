@@ -64,7 +64,7 @@ export function Hero({ region }: { region: string }) {
             <label htmlFor="hero-search" className="text-[13px] text-hero-copy">
               {t('searchLabel')}
             </label>
-            <div className="mt-3 flex flex-col gap-2 rounded-[11px] border-2 border-white/80 bg-surface p-1.5 min-[480px]:flex-row">
+            <div className="mt-3 flex flex-col gap-2 rounded-[12px] border-2 border-white/80 bg-surface p-1.5 min-[480px]:flex-row">
               <input
                 id="hero-search"
                 name="q"
@@ -88,7 +88,7 @@ export function Hero({ region }: { region: string }) {
           {/* Trust lines (design 2026-11-15): admin-editable per language, hidden when the admin hides all three. */}
           <ul
             aria-label={trust('homeLabel')}
-            className="mt-6 flex max-w-md flex-col gap-1.5 text-[13px] text-hero-copy empty:hidden"
+            className="mt-6 flex max-w-md flex-col gap-2 text-[13px] text-hero-copy empty:hidden"
           >
             {(['homeGenuine', 'homeBill', 'homeEstimates'] as const).map((placement) => (
               <TrustLine
@@ -112,7 +112,7 @@ export function Hero({ region }: { region: string }) {
             className="object-cover"
           />
           <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-navy/50 to-transparent" />
-          <figcaption className="eyebrow absolute top-6 left-6 max-w-[calc(100%-3rem)] rounded-lg bg-navy/85 px-3 py-2 text-[9px] text-white">
+          <figcaption className="eyebrow absolute top-6 left-6 max-w-[calc(100%-3rem)] rounded-lg bg-navy/85 px-3 py-2 text-[10px] text-white">
             {t('imageLabel')}
           </figcaption>
           <div className="absolute right-[4%] bottom-[5%] w-[min(320px,58%)] -rotate-3 overflow-hidden rounded-xl border-[6px] border-white shadow-dialog">
@@ -123,7 +123,7 @@ export function Hero({ region }: { region: string }) {
               sizes="320px"
               className="aspect-[16/10] h-auto w-full object-cover"
             />
-            <p className="eyebrow absolute inset-x-0 bottom-0 bg-gradient-to-t from-navy/90 to-transparent px-3 pt-6 pb-2 text-[8px] text-white">
+            <p className="eyebrow absolute inset-x-0 bottom-0 bg-gradient-to-t from-navy/90 to-transparent px-3 pt-6 pb-2 text-[10px] text-white">
               {t('insetLabel')}
             </p>
           </div>

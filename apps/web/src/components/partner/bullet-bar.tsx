@@ -31,7 +31,7 @@ export function BulletBar({
   const t = useTranslations('partnerKit');
   const g = bulletGeometry(value, city, max);
   return (
-    <div className="grid gap-1.5">
+    <div className="grid gap-2">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
         <span className="text-sm font-bold text-ink">{label}</span>
         <span className="font-heading text-lg font-extrabold text-ink tabular-nums">{valueText}</span>

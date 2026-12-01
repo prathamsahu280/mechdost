@@ -26,7 +26,7 @@ const primary =
 const secondary =
   'press inline-flex min-h-11 items-center justify-center gap-2 rounded-button border border-line bg-surface px-5 text-sm font-bold text-ink transition-colors duration-200 hover:bg-pill focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus';
 const quietLink =
-  'inline-flex min-h-11 items-center gap-1.5 rounded-button text-muted hover:text-ink focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus';
+  'inline-flex min-h-11 items-center gap-2 rounded-button text-muted hover:text-ink focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus';
 
 type Applications = Partial<Record<ApplyKind, ApplicationStatus>>;
 
@@ -153,7 +153,7 @@ export function PartnerSpace({
             {state.kinds.map((kind) => (
               <li
                 key={kind}
-                className="inline-flex items-center gap-1.5 rounded-pill bg-accent-soft px-3 py-1 text-sm font-bold text-accent-soft-text"
+                className="inline-flex items-center gap-2 rounded-pill bg-accent-soft px-3 py-1 text-sm font-bold text-accent-soft-text"
               >
                 <BadgeCheck aria-hidden="true" className="size-4 shrink-0" />
                 {t(`role_${kind}`)}

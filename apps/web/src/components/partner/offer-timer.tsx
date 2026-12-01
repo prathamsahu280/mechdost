@@ -43,7 +43,7 @@ export function OfferTimer({
           ? t('timer_five')
           : '';
   return (
-    <div className="grid gap-1.5" data-urgent={s.urgent || undefined}>
+    <div className="grid gap-2" data-urgent={s.urgent || undefined}>
       <p className="flex flex-wrap items-baseline gap-x-2">
         <span
           aria-hidden="true"

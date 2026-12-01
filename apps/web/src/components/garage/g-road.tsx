@@ -265,7 +265,7 @@ export function GShelf({ vehicle }: { vehicle: GarageVehicleDto }) {
             >
               <span className="g-pic" dangerouslySetInnerHTML={{ __html: ART[s.key] }} />
               <span className="text-[13.5px] font-semibold leading-snug">{t(s.label)}</span>
-              <span className="text-[11.5px] font-bold text-(--g-ok)">
+              <span className="text-[12px] font-bold text-(--g-ok)">
                 {/* The vehicle type never breaks at its hyphen ("two-" / "wheeler" at 768 px, simulation r2). */}
                 ✓{' '}
                 {t.rich('g_shelfFor', {

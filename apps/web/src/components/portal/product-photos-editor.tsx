@@ -175,7 +175,7 @@ export function ProductPhotosEditor({ slug, scope }: { slug: string; scope: Phot
                 />
               </div>
               <div className="min-w-0 flex-1 space-y-1">
-                <p className="flex flex-wrap items-center gap-1.5 text-xs font-bold">
+                <p className="flex flex-wrap items-center gap-2 text-xs font-bold">
                   {i === 0 ? (
                     <span className="rounded-pill bg-accent-soft px-2 py-0.5 text-accent-soft-text">
                       {t('photosCover')}
@@ -188,7 +188,7 @@ export function ProductPhotosEditor({ slug, scope }: { slug: string; scope: Phot
                 <p className="line-clamp-2 text-sm text-ink" data-user-content>
                   {locale === 'hi' ? p.altHi : p.alt}
                 </p>
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap gap-2">
                   {scope === 'staff' ? (
                     <>
                       <button

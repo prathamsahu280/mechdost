@@ -54,7 +54,7 @@ export function OfferCard({ offer }: { offer: PublicOffer }) {
           <div className="flex flex-wrap items-center gap-3">
             <p className="text-sm text-muted">
               {t('codeLabel')}{' '}
-              <code className="rounded-md border border-dashed border-line-card bg-pill px-2 py-1 font-mono text-base font-bold tracking-wider text-ink select-all">
+              <code className="rounded-lg border border-dashed border-line-card bg-pill px-2 py-1 font-mono text-base font-bold tracking-wider text-ink select-all">
                 {offer.code}
               </code>
             </p>

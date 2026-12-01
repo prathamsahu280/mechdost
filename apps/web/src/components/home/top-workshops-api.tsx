@@ -92,15 +92,15 @@ export async function TopWorkshopsApi({ region }: { region: string }) {
                       <p className="mt-4 text-sm font-bold text-success">{w('api_newOnMechdost')}</p>
                     )}
                     <ul className="mt-3 flex flex-wrap gap-2 text-[11px] font-bold">
-                      <li className="rounded-md bg-pill px-2 py-1 text-ink">{ws.vehicleTypes.join(' · ')}</li>
+                      <li className="rounded-lg bg-pill px-2 py-1 text-ink">{ws.vehicleTypes.join(' · ')}</li>
                       {ws.pickup ? (
-                        <li className="rounded-md bg-pill px-2 py-1 text-ink">
+                        <li className="rounded-lg bg-pill px-2 py-1 text-ink">
                           <span aria-hidden="true">🚐 </span>
                           {t('pickup')}
                         </li>
                       ) : null}
                       {ws.evBasic ? (
-                        <li className="rounded-md bg-pill px-2 py-1 text-ink">
+                        <li className="rounded-lg bg-pill px-2 py-1 text-ink">
                           <span aria-hidden="true">⚡ </span>
                           {t('ev')}
                         </li>

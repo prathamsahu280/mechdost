@@ -147,7 +147,7 @@ function CustomerRow({
             {maskPhone(`91${account.phone}`)}
           </p>
         </div>
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-2">
           {active.length === 0 ? (
             <StatusBadge tone="success">{t('customersClear')}</StatusBadge>
           ) : (

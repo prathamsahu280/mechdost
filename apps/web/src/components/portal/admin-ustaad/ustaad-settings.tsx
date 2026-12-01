@@ -623,7 +623,7 @@ function SettingRow({
         <p className="mt-1 flex flex-wrap gap-2">
           {locked ? (
             <StatusBadge tone="neutral">
-              <Lock aria-hidden="true" className="mr-1 size-3.5" />
+              <Lock aria-hidden="true" className="mr-1 size-4" />
               {t('locked')}
             </StatusBadge>
           ) : null}
@@ -730,7 +730,7 @@ function LockedItemRow({ item }: { item: (typeof USTAAD_LOCKED_ITEMS)[number] })
         <p className="mt-0.5 text-sm text-muted">{t(adminMessage(`help_${flat}`))}</p>
         <p className="mt-1">
           <StatusBadge tone="neutral">
-            <Lock aria-hidden="true" className="mr-1 size-3.5" />
+            <Lock aria-hidden="true" className="mr-1 size-4" />
             {t('locked')}
           </StatusBadge>
         </p>

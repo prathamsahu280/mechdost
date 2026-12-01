@@ -173,7 +173,7 @@ function PartRow({
                 })}
           </p>
         </div>
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-2">
           <StatusBadge tone={p.confidence === 'md_default' ? 'muted' : 'success'}>
             {t(`confidence_${p.confidence}`)}
           </StatusBadge>

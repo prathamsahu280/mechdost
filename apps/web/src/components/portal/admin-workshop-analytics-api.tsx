@@ -141,7 +141,7 @@ function WorkshopTable({ data, locale }: { data: AdminWorkshopAnalytics; locale:
                     <button
                       type="button"
                       data-track="admin_workshop_analytics_sort"
-                      className="press min-h-11 rounded-md px-1 font-bold"
+                      className="press min-h-11 rounded-lg px-1 font-bold"
                       onClick={() => {
                         setSort((s) => ({
                           key: c.key,

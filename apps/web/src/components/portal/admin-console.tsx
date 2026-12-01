@@ -425,7 +425,7 @@ function AdminNav({ current, sections }: { current: AdminSection; sections: read
             ) : null}
             <ul
               aria-labelledby={g.heading ? `admin-nav-${g.heading}` : undefined}
-              className="contents nav:flex nav:flex-col nav:gap-0.5"
+              className="contents nav:flex nav:flex-col nav:gap-1"
             >
               {g.sections.map((s) => {
                 const Icon = SECTION_ICON[s];
@@ -434,7 +434,7 @@ function AdminNav({ current, sections }: { current: AdminSection; sections: read
                     <PortalNavLink
                       href={`${prefix}/admin${s === 'overview' ? '' : `/${s}`}`}
                       aria-current={s === current ? 'page' : undefined}
-                      className={`press flex min-h-11 items-center gap-2.5 rounded-pill px-4 text-sm font-bold whitespace-nowrap focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-focus nav:min-h-10 nav:rounded-button nav:px-3 nav:py-2 nav:leading-snug nav:whitespace-normal ${
+                      className={`press flex min-h-11 items-center gap-3 rounded-pill px-4 text-sm font-bold whitespace-nowrap focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-focus nav:min-h-10 nav:rounded-button nav:px-3 nav:py-2 nav:leading-snug nav:whitespace-normal ${
                         s === current ? 'bg-accent-soft text-accent-soft-text' : 'text-ink hover:bg-pill'
                       }`}
                     >
@@ -1284,7 +1284,7 @@ function QuoteNegotiation({ quote }: { quote: DemoQuote }) {
             return (
               <li key={m.id} className={`flex ${ours ? 'justify-end' : 'justify-start'}`}>
                 <div
-                  className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm text-ink ${ours ? 'rounded-br-md bg-accent-soft' : 'rounded-bl-md bg-surface-alt'}`}
+                  className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm text-ink ${ours ? 'rounded-br-lg bg-accent-soft' : 'rounded-bl-lg bg-surface-alt'}`}
                 >
                   <p className="text-[11px] font-extrabold text-muted">
                     {ours ? q('team') : <span data-user-content>{quote.customer.name}</span>} ·{' '}

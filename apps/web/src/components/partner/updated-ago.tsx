@@ -47,7 +47,7 @@ export function UpdatedAgo({ at, onRefresh }: { at: number | null; onRefresh?: (
               onClick={onRefresh}
               className="inline-flex min-h-11 items-center gap-1 font-bold text-ink underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
-              <RefreshCw aria-hidden="true" className="size-3.5" />
+              <RefreshCw aria-hidden="true" className="size-4" />
               {t('refresh')}
             </button>
           ) : null}

@@ -156,7 +156,7 @@ export function CustomerBlocks({ userId }: { userId: string }) {
         >
           {userId}
         </p>
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-2">
           {active.length === 0 ? (
             <StatusBadge tone="success">{t('customersClear')}</StatusBadge>
           ) : (

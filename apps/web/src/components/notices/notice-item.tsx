@@ -62,7 +62,7 @@ export function NoticeItem({
     <>
       <span
         aria-hidden="true"
-        className={`grid size-[34px] shrink-0 place-items-center rounded-[10px] ${view.tile}`}
+        className={`grid size-[34px] shrink-0 place-items-center rounded-[9px] ${view.tile}`}
       >
         <Icon className="size-[17px]" />
       </span>
@@ -93,11 +93,11 @@ export function NoticeItem({
       </span>
     </>
   );
-  const rowClass = `flex min-h-11 min-w-0 flex-1 items-start gap-2.5 rounded-xl py-2.5 pr-1 pl-3.5 hover:bg-pill focus-visible:bg-pill ${
+  const rowClass = `flex min-h-11 min-w-0 flex-1 items-start gap-3 rounded-xl py-2.5 pr-1 pl-3.5 hover:bg-pill focus-visible:bg-pill ${
     unread ? '' : 'opacity-90'
   }`;
   return (
-    <div className="relative flex items-start gap-0.5 rounded-xl">
+    <div className="relative flex items-start gap-1 rounded-xl">
       <span
         aria-hidden="true"
         className={`absolute inset-y-2 left-0 w-1 rounded-full ${view.bar} ${unread ? '' : 'opacity-70'}`}

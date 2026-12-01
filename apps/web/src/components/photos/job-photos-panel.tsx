@@ -179,7 +179,7 @@ export function JobPhotosPanel({
                         className="press inline-flex size-11 shrink-0 items-center justify-center rounded-full"
                       >
                         <span className="inline-flex size-6 items-center justify-center rounded-full bg-ink text-white">
-                          <X aria-hidden="true" className="size-3.5" />
+                          <X aria-hidden="true" className="size-4" />
                         </span>
                       </button>
                     ) : null}

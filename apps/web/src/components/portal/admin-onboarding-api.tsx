@@ -372,7 +372,7 @@ function Chips({ label, items }: { label: string; items: readonly string[] }) {
   return (
     <div>
       <dt className="text-xs font-bold text-muted">{label}</dt>
-      <dd className="mt-1 flex flex-wrap gap-1.5">
+      <dd className="mt-1 flex flex-wrap gap-2">
         {items.map((i) => (
           <span key={i} className="rounded-pill bg-pill px-2.5 py-0.5 text-xs font-bold text-ink">
             {i}

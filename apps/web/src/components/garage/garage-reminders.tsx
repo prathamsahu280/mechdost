@@ -135,7 +135,7 @@ function Channels({ vehicle, actions }: { vehicle: GarageVehicleDto; actions: Ga
         ))}
         {(['whatsapp', 'sms'] as const).map((c) => (
           <li key={c} className="flex min-h-11 items-center gap-3 text-sm text-muted">
-            <span aria-hidden="true" className="inline-block size-5 rounded border border-line-card" />
+            <span aria-hidden="true" className="inline-block size-5 rounded-lg border border-line-card" />
             <span>
               {t(`ch_${c}`)} · <span className="font-bold">{t('comingSoon')}</span>
             </span>
