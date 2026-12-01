@@ -71,6 +71,7 @@ import { ustaadFeedMocks, ustaadMeMocks, ustaadProfileMocks } from './ustaad-soc
 import { ustaadPostSheetsMocks, ustaadTagSavedMocks, ustaadTeaserMocks } from './ustaad-post-fixtures.ts';
 import {
   ustaadAttestMocks,
+  ustaadEntryMocks,
   ustaadJoinMocks,
   ustaadPartnersStatusMocks,
   ustaadWelcomeMocks,
@@ -2017,6 +2018,8 @@ export function mocksFor(c: AuditCase): Mock[] {
       return [meMock(), ...roadsideTrackMocks()];
     case 'API-GUEST-SUPPORT':
       return [];
+    case 'API-USTAAD-ENTRY':
+      return ustaadEntryMocks();
     case 'API-USTAAD-PREVIEW':
       return []; // static placeholder: it asks the API for nothing
     default:

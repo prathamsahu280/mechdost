@@ -1752,6 +1752,26 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     note: API_NOTE,
     realApi: true,
   },
+  // Founder 2026-12-01: signed in but not a member: the same placeholder, with apply or verification progress.
+  {
+    code: 'API-USTAAD-ENTRY',
+    page: 'Mechanic Network placeholder (/ustaad), signed in but not a member',
+    component:
+      'The same blurred sample under the blue shield; the card by application: none = Apply as a mechanic (no Sign in link); in review = "being checked" line and See verification progress (opens the application status); rejected = "not approved, apply again" and Apply; lookup failed = a note and Apply (never a crash); loading = a skeleton holding the card\'s space; nothing from the real feed drawn',
+    path: '/ustaad',
+    scope: 'main',
+    strategy: 'pairwise',
+    params: [
+      ...env,
+      { name: 'auth', values: ['customer'] },
+      { name: 'entry', values: ['apply', 'review', 'rejected', 'error', 'loading'] },
+      stress,
+    ],
+    checks: [...BASE_CHECKS, 'axe'],
+    sweep: 5,
+    note: API_NOTE,
+    realApi: true,
+  },
   // ─────────────── Ustaad messages, My network, Discover (spec 23 § 4 flows 7–8, § 5; D2 web) ───────────────
   {
     code: 'API-USTAAD-MESSAGES',

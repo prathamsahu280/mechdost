@@ -1,4 +1,5 @@
 import { getTranslations } from 'next-intl/server';
+import type { ReactNode } from 'react';
 import { ButtonLink } from '@/components/ui/button-link';
 import type { Locale } from '@/i18n/routing';
 import { localePath } from '@/lib/locale-path';
@@ -21,7 +22,20 @@ const PHOTO_TONES = [
  * imported, so deleting the blur in DevTools reveals only this placeholder text. The API remains the real boundary.
  * Server component, no client JS. The card sits in the upper part with room under it for the phone dock.
  */
-export async function UstaadSignedOutPreview({ locale }: { locale: Locale }) {
+export function UstaadSignedOutPreview({ locale }: { locale: Locale }) {
+  return (
+    <UstaadPreviewFrame locale={locale}>
+      <UstaadPreviewGuestCard locale={locale} />
+    </UstaadPreviewFrame>
+  );
+}
+
+/**
+ * The placeholder itself (blurred sample + shield + the card box). The card's content is the caller's: the guest card
+ * below, or the signed-in non-member card (`entry-card.tsx`: apply, or verification progress). Still static: it takes
+ * no data, so nothing real can sit behind the blur whoever is looking.
+ */
+export async function UstaadPreviewFrame({ locale, children }: { locale: Locale; children: ReactNode }) {
   const t = await getTranslations({ locale, namespace: 'ustaad.signedOutPreview' });
   return (
     <section
@@ -63,33 +77,43 @@ export async function UstaadSignedOutPreview({ locale }: { locale: Locale }) {
       {/* The shield: a blue wash over the sample, and the one card. pb-28 keeps the card clear of the phone dock. */}
       <div className="col-start-1 row-start-1 flex items-start justify-center rounded-2xl bg-linear-to-b from-info-bg/50 via-info-bg/75 to-info-bg/90 px-3 pt-10 pb-28 tab:pt-16">
         <div className="grid w-full max-w-md justify-items-center gap-3 rounded-card border border-line-card bg-surface p-6 text-center shadow-float tab:p-8">
-          <h1
-            id="ustaad-preview-title"
-            className="font-heading text-xl font-extrabold tracking-[-0.02em] text-ink tab:text-2xl"
-          >
-            {t('title')}
-          </h1>
-          <p className="text-[15px] leading-relaxed text-muted">{t('body')}</p>
-          <p className="sr-only">{t('previewLabel')}</p>
-          <ButtonLink
-            href="/partners/apply/mechanic"
-            arrow={false}
-            data-track="ustaad_preview_apply"
-            className="mt-1 min-h-12 w-full"
-          >
-            {t('apply')}
-          </ButtonLink>
-          <ButtonLink
-            href={`/login?next=${encodeURIComponent(localePath('/ustaad', locale))}`}
-            variant="quiet"
-            arrow={false}
-            data-track="ustaad_preview_sign_in"
-            className="min-h-11 w-full underline"
-          >
-            {t('signIn')}
-          </ButtonLink>
+          {children}
         </div>
       </div>
     </section>
+  );
+}
+
+/** The signed-out card: what the network is, "Apply as a mechanic" (primary) and "Sign in" (returns to /ustaad). */
+async function UstaadPreviewGuestCard({ locale }: { locale: Locale }) {
+  const t = await getTranslations({ locale, namespace: 'ustaad.signedOutPreview' });
+  return (
+    <>
+      <h1
+        id="ustaad-preview-title"
+        className="font-heading text-xl font-extrabold tracking-[-0.02em] text-ink tab:text-2xl"
+      >
+        {t('title')}
+      </h1>
+      <p className="text-[15px] leading-relaxed text-muted">{t('body')}</p>
+      <p className="sr-only">{t('previewLabel')}</p>
+      <ButtonLink
+        href="/partners/apply/mechanic"
+        arrow={false}
+        data-track="ustaad_preview_apply"
+        className="mt-1 min-h-12 w-full"
+      >
+        {t('apply')}
+      </ButtonLink>
+      <ButtonLink
+        href={`/login?next=${encodeURIComponent(localePath('/ustaad', locale))}`}
+        variant="quiet"
+        arrow={false}
+        data-track="ustaad_preview_sign_in"
+        className="min-h-11 w-full underline"
+      >
+        {t('signIn')}
+      </ButtonLink>
+    </>
   );
 }

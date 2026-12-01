@@ -1,5 +1,9 @@
 # Progress ledger — read this first after any context compaction
 
+## 2026-12-01 — Placeholder for signed-in non-members (branch worktree-agent-a79fa08d59434a0bb, not merged)
+
+- Founder ruling: signed in but not a mechanic → the preview with Apply; applied and not yet verified → the verification progress button. Built: `lib/ustaad/entry-state.ts` (pure, tested), `components/ustaad/entry-card.tsx`, `UstaadPreviewFrame` split out of the signed-out placeholder, gate `entry` slot (staff preview), Home `BannedGate notEligible` slot (open mode). Audit row `API-USTAAD-ENTRY` (entry=apply|review|rejected|error|loading), checklist regenerated. Playwright not run locally; run `gh workflow run ui-state-audit.yml -f only=API-USTAAD-ENTRY,API-USTAAD-PREVIEW` before merging.
+
 ## 2026-12-01 — Signed-out /ustaad placeholder (branch worktree-agent-a788cb90608e4f30c, pushed, not merged)
 
 - Root cause of the 404: `ustaad.access = staff_preview` + no `md-signed-in` cookie, so the layout and guard called `notFound()`. Now the Home renders a static blurred placeholder (`components/ustaad/signed-out-preview.tsx`) with Apply as a mechanic and Sign in; other network pages still 404; API untouched. Decision logged 2026-12-01. State-audit row `API-USTAAD-PREVIEW`, checklist regenerated. Playwright and the hindi-coverage crawl not run locally (instruction); they run in CI.

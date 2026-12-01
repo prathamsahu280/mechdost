@@ -191,10 +191,17 @@ export function useCodeLabel() {
  * SIM-RT1: a whole page that must not show its member content to a banned member, without a loading block for
  * everyone else (the Home renders at once; only a banned member's view swaps to the banned screen).
  */
-export function BannedGate({ children }: { children: ReactNode }) {
+export function BannedGate({
+  children,
+  notEligible,
+}: {
+  children: ReactNode;
+  /** The Home passes the placeholder with the signed-in card (founder 2026-12-01); other pages keep the plain card. */
+  notEligible?: ReactNode;
+}) {
   const { loaded } = useUstaad((c) => c.me(), 'gate-me');
   if (memberGateView(loaded) === 'banned') return <BannedScreen />;
-  if (memberGateView(loaded) === 'not_eligible') return <UstaadNotEligible />;
+  if (memberGateView(loaded) === 'not_eligible') return notEligible ?? <UstaadNotEligible />;
   return <>{children}</>;
 }
 

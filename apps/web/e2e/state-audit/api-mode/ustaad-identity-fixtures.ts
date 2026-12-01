@@ -22,7 +22,7 @@ import {
 } from '@mechdost/shared/ustaad/dto/verification';
 import type { AuditCase } from '../cases.ts';
 import type { Mock, Reply } from './mock-api.ts';
-import { mediaMocks } from './ustaad-social-fixtures.ts';
+import { mediaMocks, ustaadFeedMocks } from './ustaad-social-fixtures.ts';
 import {
   failed,
   get,
@@ -68,6 +68,41 @@ export const ustaadJoinMocks = (): Mock[] => [
     schema: MemberViewDto,
     reply: (): Reply => ({ body: MEMBER satisfies Out<typeof MemberViewDto> }),
   },
+];
+
+// ── Signed in, not a member: the placeholder's own card (founder 2026-12-01) ──────────────────────────────────
+
+/**
+ * `/ustaad` for a signed-in customer who is not a workshop or approved mechanic: the member probe answers 403
+ * USTAAD_NOT_ELIGIBLE, so the Home shows the placeholder with the account's own card. `entry=apply` has no application,
+ * `review` is in review, `rejected` was refused, `error` fails the application lookup (the card still offers Apply),
+ * `loading` holds the lookup back (the skeleton keeps the card's space). The feed mocks stay behind these because the
+ * Home starts drawing before the probe answers (the first matching mock wins).
+ */
+export const ustaadEntryMocks = (): Mock[] => [
+  {
+    method: 'GET',
+    path: /^\/ustaad\/me$/,
+    schema: MemberViewDto,
+    reply: (): Reply => ({ status: 403, code: 'USTAAD_NOT_ELIGIBLE' }),
+  },
+  {
+    method: 'GET',
+    path: /^\/me\/mechanic-application$/,
+    schema: MyMechanicApplicationSchema,
+    reply: ({ c }): Reply => {
+      const entry = c.state.entry;
+      if (entry === 'error') return { status: 500, code: 'INTERNAL' };
+      const status = entry === 'review' ? 'in_review' : entry === 'rejected' ? 'rejected' : null;
+      return {
+        ...(entry === 'loading' ? { delayMs: 15_000 } : {}),
+        body: {
+          application: status ? { code: 'PA-RPR-2026-ABC234', status, createdAt: iso(4320) } : null,
+        } satisfies Out<typeof MyMechanicApplicationSchema>,
+      };
+    },
+  },
+  ...ustaadFeedMocks(),
 ];
 
 // ── Welcome (first-time guide) ────────────────────────────────────────────────────────────────────────────────
