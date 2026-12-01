@@ -155,6 +155,7 @@ describe('admin routing on the API', () => {
     expect(closedGroup('delivered')).toBe('delivered');
     expect(closedGroup('rejected')).toBe('rejected');
     expect(closedGroup('cancelled')).toBe('cancelled');
+    expect(closedGroup('returned')).toBe('returned');
     expect(closedGroup('packed')).toBeNull();
   });
 

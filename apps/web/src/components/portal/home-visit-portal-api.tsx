@@ -165,7 +165,7 @@ export function HomeJobExtrasApi({
   const h = useTranslations('homeService');
   const home = detail.home;
   if (!home) return null;
-  const move = pendingMove(home);
+  const move = pendingMove(home, detail.status);
   return (
     <div className="mt-3 space-y-3 text-sm">
       {home.address ? (

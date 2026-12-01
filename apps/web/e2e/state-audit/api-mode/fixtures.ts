@@ -376,7 +376,7 @@ function orderClosedMock(): Mock {
     schema: MyOrderDto,
     reply: ({ c }) => {
       const pay = c.state.payment ?? 'refunded';
-      const part = c.state.part === 'rejected' ? 'rejected' : 'cancelled';
+      const part = c.state.part === 'rejected' || c.state.part === 'returned' ? c.state.part : 'cancelled';
       const title = long(c) ? loc(c) : 'Castrol Activ 4T 20W-40 900 ml';
       return {
         body: {
@@ -409,7 +409,7 @@ function orderClosedMock(): Mock {
               deliveryCode: null,
               canCancel: false,
               delivery: {
-                stage: 'finding_agent',
+                stage: part === 'returned' ? 'returned' : 'finding_agent',
                 agentFirstName: null,
                 vehicleType: null,
                 failReason: null,
@@ -525,6 +525,8 @@ function shopOrders(c: AuditCase, view: string): ShopOrderDto[] {
             }),
           ]
         : [];
+  if (view === 'done' && kind === 'returned-history')
+    return [shopOrder(c, 8, { status: 'returned', payoutPaise: null, collectPaise: null, address: null })];
   if (view === 'done')
     return kind === 'given-up-history'
       ? [
@@ -905,12 +907,21 @@ function queueMocks(): Mock[] {
       reply: ({ c, query }): Reply => {
         if (c.state.queue === 'error') return { status: 500, code: 'INTERNAL' };
         const q = c.state.queue ?? 'empty';
+        // The closed view holds every closed status; each must land in a group of its own (returned once vanished).
+        const closed = ['delivered', 'rejected', 'cancelled', 'returned'].map((status, i) => ({
+          ...item(i + 1, false),
+          status,
+        }));
         const items =
-          query.get('view') !== 'needs_routing' || q === 'empty'
-            ? []
-            : q === 'many'
-              ? Array.from({ length: 6 }, (_, i) => item(i + 1, i % 2 === 0))
-              : [item(1, q === 'reason-line' || q === 'both')];
+          query.get('view') === 'closed'
+            ? q === 'closed-all'
+              ? closed
+              : []
+            : query.get('view') !== 'needs_routing' || q === 'empty'
+              ? []
+              : q === 'many'
+                ? Array.from({ length: 6 }, (_, i) => item(i + 1, i % 2 === 0))
+                : [item(1, q === 'reason-line' || q === 'both')];
         return { body: { items, nextCursor: null } satisfies Dto<typeof RoutingQueue> };
       },
     },

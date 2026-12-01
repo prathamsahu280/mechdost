@@ -27,7 +27,7 @@ export function HomeVisitBox({ req, onChanged }: { req: Detail; onChanged: () =>
   const h = useTranslations('homeService');
   const home = req.home;
   if (!home) return null;
-  const move = pendingMove(home);
+  const move = pendingMove(home, req.status);
   const code = req.status === 'confirmed' ? home.arrivalCode : null;
   const showArrived = home.arrivedVia !== null && req.serviceMode === 'home';
   const decided = home.move && home.move.status !== 'proposed' ? home.move : null;
@@ -76,7 +76,7 @@ function MoveOffer({ req, onChanged }: { req: Detail; onChanged: () => Promise<v
   const locale = useLocale();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const move = pendingMove(req.home);
+  const move = pendingMove(req.home, req.status);
   if (!move) return null;
 
   async function answer(accept: boolean) {

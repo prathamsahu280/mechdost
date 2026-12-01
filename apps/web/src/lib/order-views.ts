@@ -112,7 +112,7 @@ export function addressLines(address: Record<string, unknown> | null): AddressLi
 
 // ── Admin routing ───────────────────────────────────────────────────────────────────────────────────────────────
 
-export type AdminGroup = 'needs' | 'awaiting' | 'done' | 'delivered' | 'rejected' | 'cancelled';
+export type AdminGroup = 'needs' | 'awaiting' | 'done' | 'delivered' | 'rejected' | 'cancelled' | 'returned';
 
 /** The API view each group is read from; the closed view is split by status like the demo's lists. */
 export const GROUP_VIEW: Record<AdminGroup, 'needs_routing' | 'awaiting_shop' | 'in_progress' | 'closed'> = {
@@ -122,10 +122,14 @@ export const GROUP_VIEW: Record<AdminGroup, 'needs_routing' | 'awaiting_shop' | 
   delivered: 'closed',
   rejected: 'closed',
   cancelled: 'closed',
+  returned: 'closed',
 };
 
-export function closedGroup(status: string): 'delivered' | 'rejected' | 'cancelled' | null {
-  return status === 'delivered' || status === 'rejected' || status === 'cancelled' ? status : null;
+/** The closed view holds every closed status; one that had no group here (returned) vanished from the queue. */
+export function closedGroup(status: string): 'delivered' | 'rejected' | 'cancelled' | 'returned' | null {
+  return status === 'delivered' || status === 'rejected' || status === 'cancelled' || status === 'returned'
+    ? status
+    : null;
 }
 
 /** What staff may do to a sub-order now, from the shared state machine (the API checks the same). */

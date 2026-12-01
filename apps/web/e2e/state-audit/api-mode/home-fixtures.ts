@@ -277,6 +277,16 @@ export function detailOf(variant: string, c: AuditCase): Detail {
         odometerKm: 21_400,
         home: { ...home, arrivedVia: 'code', move: move('declined') },
       };
+    // Staff cancelled while the offer to move was still waiting (closed-state row, 2026-12-01): no Accept/Decline,
+    // no "waiting for the customer's answer", no "fee will be added".
+    case 'cancelled-move':
+      return {
+        ...base,
+        status: 'cancelled',
+        reasonCode: 'workshop_unavailable',
+        odometerKm: 21_400,
+        home: { ...home, arrivedVia: 'code', move: move('proposed') },
+      };
     case 'fee-waived':
       return {
         ...base,
@@ -373,9 +383,11 @@ export function homeJobMocks(c: AuditCase): Mock[] {
           ? 'move-offer'
           : job === 'fee-due'
             ? 'move-declined'
-            : job === 'propose'
-              ? 'propose'
-              : 'confirmed-code';
+            : job === 'cancelled-offer'
+              ? 'cancelled-move'
+              : job === 'propose'
+                ? 'propose'
+                : 'confirmed-code';
   const full = detailOf(variant, c);
   // The workshop never sees the arrival code (the API returns null to it).
   const detail: Detail = { ...full, home: full.home ? { ...full.home, arrivalCode: null } : null };

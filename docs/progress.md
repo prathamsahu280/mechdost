@@ -1,5 +1,9 @@
 # Progress ledger — read this first after any context compaction
 
+## 2026-12-01 - Closed-state sweep (branch closed-state-sweep)
+
+Walked all state machines to their closed states against the screens. Fixed with tests first: `returned` order on the customer page/list, in the admin closed view and in the shop lanes; a cancelled home request offering the customer a move answer and the workshop a "fee will be added" note. Five audit values added (prefixes API-ORD-CLOSED, API-ADM-QUEUE, API-SHOP-PORTAL, API-SVC-HOMEREQ, API-WS-HOMEJOB); checklist regenerated. Queued: Q-CS-1 (workshop told on cancel), Q-CS-2 (lane label). Decision entry "Closed-state sweep". Playwright not run locally (runs on GitHub).
+
 ## 2026-12-01 03:20 IST — Night handoff (PC shutdown 05:30)
 
 **Live:** batch 4866e342 (My posts + Liked/Kaam ka, partner welcome block, one-tap pickers and auto-grow boxes site-wide, replies wording, cancelled-order delivery card + payment labels, exhaustive status switches lint rule, Sentry v11 with data collection off). Earlier tonight: empty add-vehicle form, Kaam ka Izzat on posts (migration 0131 applied), speciality steps + Best answers + Trending (migration 0132 applied), photo mosaic, reply composer fix, WhatsApp senders.

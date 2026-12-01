@@ -1,3 +1,5 @@
+import en from '@mechdost/shared/i18n/en.json';
+import hi from '@mechdost/shared/i18n/hi.json';
 import { describe, expect, it } from 'vitest';
 import { ORDER_STATES } from '@mechdost/shared/state';
 import { ORDER_STEPS, isClosedStatus, orderStatusKey, orderStepIndex } from '../src/lib/order-status';
@@ -6,9 +8,16 @@ describe('order status for customers', () => {
   it('maps every API order state to a step or a closed label', () => {
     for (const s of ORDER_STATES) {
       const key = orderStatusKey(s);
-      if (isClosedStatus(s)) expect(['cancelledTitle', 'rejectedTitle']).toContain(key);
+      if (isClosedStatus(s)) expect(['cancelledTitle', 'rejectedTitle', 'returnedTitle']).toContain(key);
       else expect(key).toMatch(/^stage_/);
     }
+  });
+
+  it('treats a returned part (delivery failed, refund owed) as closed, never as "Out for delivery"', () => {
+    expect(isClosedStatus('returned')).toBe(true);
+    expect(orderStatusKey('returned')).toBe('returnedTitle');
+    expect(en.order.returnedTitle).toBeTruthy();
+    expect(hi.order.returnedTitle).toBeTruthy();
   });
 
   it('shows routing while the shop decides or the order is being rerouted', () => {

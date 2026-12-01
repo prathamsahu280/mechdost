@@ -32,7 +32,10 @@ export function orderPaymentKey(method: string, status: string): OrderPaymentKey
   return Object.hasOwn(ONLINE_KEY, status) ? ONLINE_KEY[status as PaymentStatus] : 'api_payOnline';
 }
 
-/** Delivery progress shows only on an open part: a cancelled or rejected part has its closed banner instead. */
+/**
+ * Delivery progress shows only on an open part: a cancelled or rejected part has its closed banner instead. A returned
+ * part keeps its card, which says the refund is on its way.
+ */
 export function showDeliveryBlock(status: string, delivery: { stage: string } | null): boolean {
-  return delivery !== null && !isClosedStatus(status);
+  return delivery !== null && (!isClosedStatus(status) || status === 'returned');
 }

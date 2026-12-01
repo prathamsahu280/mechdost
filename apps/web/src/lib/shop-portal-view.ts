@@ -60,8 +60,11 @@ export function shopLaneOf(status: string, deliveryMode?: 'agent' | 'shop'): Sho
       return deliveryMode === 'agent' ? 'ready' : 'packing';
     case 'delivered':
       return 'delivered';
+    // Closed without a delivery: given back, cancelled, or brought back after a failed delivery (spec 24).
     case 'given_up':
     case 'cancelled':
+    case 'rejected':
+    case 'returned':
       return 'given_up';
     default:
       return 'packing';
