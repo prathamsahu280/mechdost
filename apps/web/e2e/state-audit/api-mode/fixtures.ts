@@ -53,7 +53,6 @@ import { garageMocks } from './garage-fixtures.ts';
 import { vehicleAdminMocks, vehiclePickerMocks } from './vehicle-fixtures.ts';
 import { usageMocks } from './usage-fixtures.ts';
 import { aiCostMocks, assistantPanelMocks, chatbotMocks } from './assistant-fixtures.ts';
-import { homeFinderMocks, homeJobMocks, homeRequestMocks } from './home-fixtures.ts';
 import { homeFinderMocks, homeJobMocks, homeRequestMocks, roleMock } from './home-fixtures.ts';
 import { adminWorkshopAnalyticsMocks, workshopPerformanceMocks } from './workshop-analytics-fixtures.ts';
 import { growthMocks } from './growth-fixtures.ts';
