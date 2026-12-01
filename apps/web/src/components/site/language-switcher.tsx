@@ -18,11 +18,14 @@ export function LanguageSwitcher({
   target,
   text,
   icon,
+  textClassName,
 }: {
   target: SiteLocale;
   text: string;
   /** The globe icon, rendered by the server. */
   icon: ReactNode;
+  /** Classes for the text span (My Garage hides the word under 480 px so its title is never overlapped). */
+  textClassName?: string;
 }) {
   const pathname = usePathname();
   const href = switchLocalePath(pathname, target);
@@ -42,7 +45,7 @@ export function LanguageSwitcher({
       <span aria-hidden="true" className="inline-grid size-[18px] place-items-center">
         {icon}
       </span>
-      {text}
+      <span className={textClassName}>{text}</span>
     </a>
   );
 }

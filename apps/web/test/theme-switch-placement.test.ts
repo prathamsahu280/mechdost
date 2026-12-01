@@ -30,6 +30,17 @@ describe('theme switch placement', () => {
     expect(src).toContain('garage_theme_toggle');
   });
 
+  it('the garage top bar leaves the title room at 320-480 px (back and language words appear from 480 px)', () => {
+    const src = read('src/components/garage/g-top.tsx');
+    expect(src).toContain('hidden min-[480px]:inline');
+    expect(src).toContain('max-[479px]:sr-only');
+  });
+
+  it('the network Me theme case has the same mocks as the Me card', () => {
+    const src = read('e2e/state-audit/api-mode/fixtures.ts');
+    expect(src).toMatch(/case 'API-USTAAD-THEME':\s*return ustaadMeMocks\(\)/);
+  });
+
   it('reuses the footer toggle logic (no second theme system) and keeps 44 px targets', () => {
     const src = read('src/components/site/theme-switch.tsx');
     expect(src).toContain("from '@/lib/theme-client'");

@@ -37,7 +37,7 @@ export function GTop({
           className="g-icon-btn g-press shrink-0 no-underline"
         >
           <ChevronLeft aria-hidden="true" className="size-5" />
-          <span className="hidden min-[380px]:inline">{t('g_back')}</span>
+          <span className="hidden min-[480px]:inline">{t('g_back')}</span>
         </Link>
         <div className="min-w-0 flex-1 text-center">
           <h1 className="font-heading text-[22px] leading-tight font-extrabold">{t('title')}</h1>
@@ -50,6 +50,7 @@ export function GTop({
         <LanguageSwitcher
           target={target}
           text={lang('other')}
+          textClassName="max-[479px]:sr-only"
           icon={<Globe aria-hidden="true" size={16} />}
         />
         <ThemeIconButton
