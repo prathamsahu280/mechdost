@@ -1409,6 +1409,8 @@ export const COMPONENTS: readonly ComponentDef[] = [
       { name: 'auth', values: ['customer'] },
       { name: 'data', values: ['one'] },
       { name: 'pick', values: ['none', 'type'] },
+      // `prepare` opens the sheet only for a case with `open` set (the hook sits inside that branch).
+      { name: 'open', values: ['first'] },
     ],
     sweep: 8,
     // Full audit only (the per-push subset is at its cap).

@@ -2430,22 +2430,22 @@ Pairwise (all pairs of values); 24 states; scope `.g-sheet[aria-labelledby="g-ve
 
 Pairwise (all pairs of values); 16 states; scope `.g-sheet[aria-labelledby="g-add-t"]`.
 
-- [ ] ACC-MYGARAGE-ADD-001 · 320px · light · en · customer · world=empty · /garage · data=one · pick=none · asserts: present inside overlap covered clipped tap hscroll focus console axe
-- [ ] ACC-MYGARAGE-ADD-002 · 320px · dark · hi · customer · world=empty · /garage · data=one · pick=type · asserts: present inside overlap covered clipped tap hscroll focus console hindi
-- [ ] ACC-MYGARAGE-ADD-003 · 390px · light · hi · customer · world=empty · /garage · data=one · pick=none · asserts: present inside overlap covered clipped tap hscroll focus console hindi
-- [ ] ACC-MYGARAGE-ADD-004 · 390px · dark · en · customer · world=empty · /garage · data=one · pick=type · asserts: present inside overlap covered clipped tap hscroll focus console
-- [ ] ACC-MYGARAGE-ADD-005 · 480px · light · en · customer · world=empty · /garage · data=one · pick=type · asserts: present inside overlap covered clipped tap hscroll focus console axe
-- [ ] ACC-MYGARAGE-ADD-006 · 480px · dark · hi · customer · world=empty · /garage · data=one · pick=none · asserts: present inside overlap covered clipped tap hscroll focus console hindi
-- [ ] ACC-MYGARAGE-ADD-007 · 768px · light · en · customer · world=empty · /garage · data=one · pick=none · asserts: present inside overlap covered clipped tap hscroll focus console
-- [ ] ACC-MYGARAGE-ADD-008 · 768px · dark · hi · customer · world=empty · /garage · data=one · pick=type · asserts: present inside overlap covered clipped tap hscroll focus console hindi
-- [ ] ACC-MYGARAGE-ADD-009 · 1024px · light · en · customer · world=empty · /garage · data=one · pick=none · asserts: present inside overlap covered clipped tap hscroll focus console axe
-- [ ] ACC-MYGARAGE-ADD-010 · 1024px · dark · hi · customer · world=empty · /garage · data=one · pick=type · asserts: present inside overlap covered clipped tap hscroll focus console hindi
-- [ ] ACC-MYGARAGE-ADD-011 · 1280px · light · en · customer · world=empty · /garage · data=one · pick=none · asserts: present inside overlap covered clipped tap hscroll focus console
-- [ ] ACC-MYGARAGE-ADD-012 · 1280px · dark · hi · customer · world=empty · /garage · data=one · pick=type · asserts: present inside overlap covered clipped tap hscroll focus console hindi
-- [ ] ACC-MYGARAGE-ADD-013 · 1440px · light · en · customer · world=empty · /garage · data=one · pick=none · asserts: present inside overlap covered clipped tap hscroll focus console axe
-- [ ] ACC-MYGARAGE-ADD-014 · 1440px · dark · hi · customer · world=empty · /garage · data=one · pick=type · asserts: present inside overlap covered clipped tap hscroll focus console hindi
-- [ ] ACC-MYGARAGE-ADD-015 · 1920px · light · en · customer · world=empty · /garage · data=one · pick=none · asserts: present inside overlap covered clipped tap hscroll focus console
-- [ ] ACC-MYGARAGE-ADD-016 · 1920px · dark · hi · customer · world=empty · /garage · data=one · pick=type · asserts: present inside overlap covered clipped tap hscroll focus console hindi
+- [ ] ACC-MYGARAGE-ADD-001 · 320px · light · en · customer · world=empty · /garage · data=one · pick=none · open=first · asserts: present inside overlap covered clipped tap hscroll focus console axe
+- [ ] ACC-MYGARAGE-ADD-002 · 320px · dark · hi · customer · world=empty · /garage · data=one · pick=type · open=first · asserts: present inside overlap covered clipped tap hscroll focus console hindi
+- [ ] ACC-MYGARAGE-ADD-003 · 390px · light · hi · customer · world=empty · /garage · data=one · pick=none · open=first · asserts: present inside overlap covered clipped tap hscroll focus console hindi
+- [ ] ACC-MYGARAGE-ADD-004 · 390px · dark · en · customer · world=empty · /garage · data=one · pick=type · open=first · asserts: present inside overlap covered clipped tap hscroll focus console
+- [ ] ACC-MYGARAGE-ADD-005 · 480px · light · en · customer · world=empty · /garage · data=one · pick=type · open=first · asserts: present inside overlap covered clipped tap hscroll focus console axe
+- [ ] ACC-MYGARAGE-ADD-006 · 480px · dark · hi · customer · world=empty · /garage · data=one · pick=none · open=first · asserts: present inside overlap covered clipped tap hscroll focus console hindi
+- [ ] ACC-MYGARAGE-ADD-007 · 768px · light · en · customer · world=empty · /garage · data=one · pick=none · open=first · asserts: present inside overlap covered clipped tap hscroll focus console
+- [ ] ACC-MYGARAGE-ADD-008 · 768px · dark · hi · customer · world=empty · /garage · data=one · pick=type · open=first · asserts: present inside overlap covered clipped tap hscroll focus console hindi
+- [ ] ACC-MYGARAGE-ADD-009 · 1024px · light · en · customer · world=empty · /garage · data=one · pick=none · open=first · asserts: present inside overlap covered clipped tap hscroll focus console axe
+- [ ] ACC-MYGARAGE-ADD-010 · 1024px · dark · hi · customer · world=empty · /garage · data=one · pick=type · open=first · asserts: present inside overlap covered clipped tap hscroll focus console hindi
+- [ ] ACC-MYGARAGE-ADD-011 · 1280px · light · en · customer · world=empty · /garage · data=one · pick=none · open=first · asserts: present inside overlap covered clipped tap hscroll focus console
+- [ ] ACC-MYGARAGE-ADD-012 · 1280px · dark · hi · customer · world=empty · /garage · data=one · pick=type · open=first · asserts: present inside overlap covered clipped tap hscroll focus console hindi
+- [ ] ACC-MYGARAGE-ADD-013 · 1440px · light · en · customer · world=empty · /garage · data=one · pick=none · open=first · asserts: present inside overlap covered clipped tap hscroll focus console axe
+- [ ] ACC-MYGARAGE-ADD-014 · 1440px · dark · hi · customer · world=empty · /garage · data=one · pick=type · open=first · asserts: present inside overlap covered clipped tap hscroll focus console hindi
+- [ ] ACC-MYGARAGE-ADD-015 · 1920px · light · en · customer · world=empty · /garage · data=one · pick=none · open=first · asserts: present inside overlap covered clipped tap hscroll focus console
+- [ ] ACC-MYGARAGE-ADD-016 · 1920px · dark · hi · customer · world=empty · /garage · data=one · pick=type · open=first · asserts: present inside overlap covered clipped tap hscroll focus console hindi
 
 ## Workshops (/workshops)
 

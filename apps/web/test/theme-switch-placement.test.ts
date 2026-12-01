@@ -41,6 +41,18 @@ describe('theme switch placement', () => {
     expect(src).toMatch(/case 'API-USTAAD-THEME':\s*return ustaadMeMocks\(\)/);
   });
 
+  it('the network name is words-for-screen-readers from 480 to 639 px (it overlapped the Izzat chip there)', () => {
+    const src = read('src/app/[locale]/ustaad/layout.tsx');
+    expect(src).toContain('min-[480px]:sr-only');
+    expect(src).toContain('min-[640px]:not-sr-only');
+  });
+
+  it('the garage add-vehicle audit row opens its sheet (the hook only runs for a case with `open`)', () => {
+    const src = read('e2e/state-audit/model.ts');
+    const row = src.slice(src.indexOf("code: 'ACC-MYGARAGE-ADD'"), src.indexOf("code: 'WS-FINDER'"));
+    expect(row).toContain("{ name: 'open', values: ['first'] }");
+  });
+
   it('reuses the footer toggle logic (no second theme system) and keeps 44 px targets', () => {
     const src = read('src/components/site/theme-switch.tsx');
     expect(src).toContain("from '@/lib/theme-client'");
