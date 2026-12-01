@@ -15,6 +15,7 @@
     "lint": "eslint . --max-warnings=0",
     "import:catalogue": "tsx --env-file-if-exists=../../.env src/cli/import-catalogue.ts",
     "eval:garage-ai": "tsx --env-file-if-exists=../../.env src/cli/garage-ai-eval.ts",
+    "eval:assistant": "tsx --env-file-if-exists=../../.env src/cli/assistant-eval.ts",
     "geoip:india": "tsx src/cli/geoip-india.ts",
     "usage:check": "tsx --env-file-if-exists=../../.env src/cli/usage-check.ts",
     "import:exide": "tsx --env-file-if-exists=../../.env src/cli/import-exide.ts",

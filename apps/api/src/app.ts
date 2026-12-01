@@ -21,6 +21,8 @@ import { adminOrderRoutes } from './routes/admin-orders';
 import { adminSettingsRoutes } from './routes/admin-settings';
 import { adminErrorRoutes } from './routes/admin-errors';
 import { adminUsageRoutes } from './routes/admin-usage';
+import { adminAssistantRoutes } from './routes/admin-assistant';
+import { createAssistantRuntime } from './assistant/runtime';
 import { adminGarageRoutes } from './routes/admin-garage';
 import { assistantRoutes } from './routes/assistant';
 import { garageAiRoutes } from './routes/garage-ai';
@@ -128,6 +130,9 @@ const requestLog = createMiddleware<AppEnv>(async (c, next) => {
  */
 export function createApp(deps: AppDeps) {
   const sessions = new SessionCache();
+  // Customer assistant: in-process FAQ cache, caps and buffered logs (founder 2026-12-01; spec 18).
+  const assistantRuntime =
+    deps.assistantRuntime ?? createAssistantRuntime(deps.db, deps.aiMeter ? { meter: deps.aiMeter } : {});
   const app = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
 
   app.use('*', ...securityMiddleware(deps.config));
@@ -156,7 +161,7 @@ export function createApp(deps: AppDeps) {
   v1.route('/', garageRoutes(deps, sessions));
   v1.route('/', storefrontRoutes(deps, sessions));
   v1.route('/', noticeRoutes(deps, sessions));
-  v1.route('/', assistantRoutes(deps));
+  v1.route('/', assistantRoutes(deps, sessions, assistantRuntime));
   v1.route('/', garageAiRoutes(deps, sessions));
   v1.route('/', garageAiToolsRoutes(deps, sessions));
   v1.route('/', catalogueRoutes(deps));
@@ -188,6 +193,7 @@ export function createApp(deps: AppDeps) {
   v1.route('/', adminAnalyticsRoutes(deps, sessions));
   v1.route('/', adminErrorRoutes(deps, sessions));
   v1.route('/', adminUsageRoutes(deps, sessions));
+  v1.route('/', adminAssistantRoutes(deps, sessions, assistantRuntime));
   v1.route('/', adminGarageRoutes(deps, sessions));
   v1.route('/', adminContentRoutes(deps, sessions));
   v1.route('/', shopOrderRoutes(deps, sessions));

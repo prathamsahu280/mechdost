@@ -80,6 +80,9 @@ export const PERMISSIONS = {
   'audit:read': 'Read the audit log',
   'exports:run': 'Download CSV exports of orders, refunds, service requests, partners and customers',
   'analytics:read': 'Read dashboards and reports',
+  // Admin → AI usage & cost and Admin → Chatbot (founder 2026-12-01): finance and super admin.
+  'ai_cost:read': 'Read AI usage and cost per feature (today, week, month)',
+  'assistant:manage': 'Edit the assistant FAQ answers and notes; approve or dismiss FAQ suggestions',
   // Growth tab (founder 2026-12-01): site-wide visitors, sign-ups, retention; needs an all-cities grant too.
   'analytics:growth': 'Read growth analytics: visitors, sign-ups, retention, funnels and time metrics',
   // Ustaad Network (spec 23 § 3). Member permissions sit on the `mechanic` role; levels, track and status are checked
@@ -244,6 +247,7 @@ export const ROLES = {
       'analytics:growth',
       'audit:read',
       'coins:read',
+      'ai_cost:read',
     ],
   },
   catalogue_manager: {

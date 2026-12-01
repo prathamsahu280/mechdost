@@ -2,7 +2,10 @@ import type { Keyring } from '@mechdost/db/crypto';
 import type { Tx, UserRecord } from '@mechdost/db/repo';
 import type { Grant } from '@mechdost/shared/rbac';
 import type { MemberView } from '@mechdost/shared/ustaad/dto/members';
-import type { AssistantProvider } from './assistant/provider';
+import type { AssistantModel } from './assistant/provider';
+import type { AssistantData } from './assistant/tools';
+import type { AiMeter } from './ai-usage/meter';
+import type { AssistantRuntime } from './assistant/runtime';
 import type { GarageAiProvider } from './garage-ai/provider';
 import type { GarageAiTools } from './garage-ai/provider-tools';
 import type { PdfReader } from './garage-ai/pdf-reader';
@@ -35,8 +38,14 @@ export interface AppDeps {
   db: Tx;
   verifier: TokenVerifier;
   rateLimiter: RateLimiter;
-  /** LLM provider for /v1/assistant (null when no key is configured → 503, the web falls back to static answers). */
-  assistant?: AssistantProvider | null;
+  /** Customer assistant model (spec 18); null unless ASSISTANT_ENABLED=true and the key is set → 503, the web falls back. */
+  assistant?: AssistantModel | null;
+  /** The assistant tools' read-only data access; absent = the repositories (tests inject a fake). */
+  assistantData?: AssistantData;
+  /** Records every model call in the AI cost log (founder 2026-12-01); absent = one built on `db`. */
+  aiMeter?: AiMeter;
+  /** The assistant's process state (caches, caps, log writers); absent = one built in `createApp` (tests may inject). */
+  assistantRuntime?: AssistantRuntime;
   /** My Garage AI model (decision 2026-11-29); null/absent = off (routes answer 503 GARAGE_AI_DISABLED). */
   garageAi?: GarageAiProvider | null;
   /** My Garage AI second batch (quote check, upsell guard, message draft, photo check, voice card); null/absent = off. */

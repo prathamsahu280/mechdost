@@ -23,6 +23,11 @@ export class TtlCache<T> {
     return hit.value;
   }
 
+  /** Forget `key` (an admin change); a load already running still finishes and stores its value. */
+  delete(key: string): void {
+    this.entries.delete(key);
+  }
+
   /** Store `value` and return it (so a miss can be filled in one expression). */
   set(key: string, value: T): T {
     this.entries.delete(key);

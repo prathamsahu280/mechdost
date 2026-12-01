@@ -11,6 +11,7 @@ import {
   rewordMessage,
   voiceMessage,
 } from './prompts-tools';
+import type { AiMeter } from '../ai-usage/meter';
 import { createStructuredCall, type AiResult, type GarageAiTier } from './provider';
 
 /**
@@ -101,8 +102,9 @@ export function createAnthropicGarageTools(opts: {
   apiKey: string;
   model: string;
   strongModel: string;
+  meter?: AiMeter;
 }): GarageAiTools {
-  const call = createStructuredCall(opts.apiKey);
+  const call = createStructuredCall(opts.apiKey, opts.meter, 'garage_ai_tools');
   const modelFor = (tier: GarageAiTier) => (tier === 'strong' ? opts.strongModel : opts.model);
   return {
     modelFor,

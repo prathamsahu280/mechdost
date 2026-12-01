@@ -15,4 +15,17 @@ export interface AssistantCopy {
   suggestionsLabel: string;
   suggestions: { intent: Exclude<Intent, 'fallback' | 'contact'>; label: string }[];
   answers: Record<Intent, { text: string; action?: { label: string; href: string; external?: boolean } }>;
+  /** Page language (sent to the API; the reply still follows the language the person writes in). */
+  locale: 'en' | 'hi';
+  /** "Contact support on WhatsApp" button under a hand-off. */
+  whatsapp: { label: string; href: string };
+  helpful: string;
+  notHelpful: string;
+  voteThanks: string;
+  voteLabel: string;
+  error: string;
+  retry: string;
+  answering: string;
+  cardsLabel: string;
+  freeTag: string;
 }
