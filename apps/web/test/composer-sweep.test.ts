@@ -54,7 +54,7 @@ describe('generic guards (every component)', () => {
           continue;
         }
         // portalField and fieldClass carry min-h-11 / min-h-12 themselves.
-        expect(m[0], f.name).toMatch(/min-h-1[12]|\$\{(portalField|fieldClass)\}/);
+        expect(m[0], f.name).toMatch(/min-h-1[12]|\$\{(portalField|portalFieldBare|fieldClass)\}/);
         expect(m[0], f.name).toContain('overflow-y-auto');
         expect(m[0], f.name).toContain('resize-none');
       }

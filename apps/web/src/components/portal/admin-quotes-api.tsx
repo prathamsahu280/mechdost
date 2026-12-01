@@ -373,7 +373,7 @@ function Reply({ quote, onChanged }: { quote: QuoteDetail; onChanged: () => Prom
           onChange={(e) => {
             setReply(e.target.value);
           }}
-          className={`${portalFieldBare} resize-none overflow-y-auto py-2.5 leading-6`}
+          className={`${portalFieldBare} resize-none overflow-y-auto py-[9px] leading-6`}
         />
         <button
           type="submit"

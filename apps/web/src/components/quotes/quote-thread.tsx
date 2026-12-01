@@ -298,7 +298,7 @@ function OfferCard({ quote, offer }: { quote: DemoQuote; offer: QuoteOffer }) {
               onClick={() => {
                 declineQuote(quote.code);
               }}
-              className="inline-flex min-h-11 items-center px-2 text-sm font-bold text-muted underline-offset-4 hover:underline"
+              className="inline-flex min-h-12 items-center px-2 text-sm font-bold text-muted underline-offset-4 hover:underline"
             >
               {t('decline')}
             </button>
@@ -388,7 +388,7 @@ function Chat({ quote, closed }: { quote: DemoQuote; closed: boolean }) {
                 e.currentTarget.form?.requestSubmit();
               }
             }}
-            className="min-h-11 flex-1 resize-none overflow-y-auto rounded-input border border-input-border bg-surface px-3 py-2.5 text-[15px] leading-6 text-ink placeholder:text-muted"
+            className="min-h-11 flex-1 resize-none overflow-y-auto rounded-input border border-input-border bg-surface px-3 py-[9px] text-[15px] leading-6 text-ink placeholder:text-muted"
           />
           {/* Nothing to send yet: the button says so by being off (QA 2026-11-14, crawler F11). */}
           <button
