@@ -208,7 +208,7 @@ describe('submitMechanicApplication / approveMechanicApplication', () => {
   it('keeps old free-text applications readable (typed fields null)', async () => {
     const u = await user();
     await db.insert(s.partnerApplications).values({
-      code: `PA-RPR-2026-OLD${String(u.phone.slice(-4))}`,
+      code: `PA-RPR-2026-OLD${u.phone.slice(-4)}`,
       kind: 'mechanic',
       name: 'Old Mistri',
       phone: u.phone,
