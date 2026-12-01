@@ -31,6 +31,11 @@
     outline-offset: 3px;
   }
 
+  /* An icon keeps its size when a label beside it is squeezed (the audit read 9-15 px icons in narrow rows). */
+  svg.lucide {
+    flex-shrink: 0;
+  }
+
   /* Product cards in a list share the list's rows (user report 2026-11-15: prices and "In stock" at different
      heights): each item and its card span the card's eight rows as a subgrid, so a row of cards lines up whatever
      the name length (ProductCard; checked by the UI state audit's aligned rule). */
