@@ -1838,6 +1838,7 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
           'typed',
           'composer-fixed',
           'keyboard-open',
+          'photo-viewer',
         ],
       },
       stress,

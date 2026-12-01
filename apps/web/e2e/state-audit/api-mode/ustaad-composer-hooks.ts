@@ -39,10 +39,24 @@ const assertPinned = (b: Box, what: string, lift = 0) => {
 
 export async function prepareComposerBar(page: Page, c: AuditCase): Promise<string[]> {
   const panel = String(c.state.panel);
-  if (!['typed', 'composer-fixed', 'keyboard-open'].includes(panel)) return [];
+  if (!['typed', 'composer-fixed', 'keyboard-open', 'photo-viewer'].includes(panel)) return [];
   await page.locator(BAR).waitFor({ timeout: 5_000 });
+  if (panel === 'photo-viewer') {
+    // Tap a photo: the shared viewer opens; Escape closes it and focus goes back to the tapped photo.
+    const photo = page.locator('[data-ustaad-thread] [data-photo-open]').first();
+    await photo.click({ timeout: 5_000 });
+    await page.locator('dialog[open]').waitFor({ timeout: 5_000 });
+    await page.keyboard.press('Escape');
+    await page.locator('dialog[open]').waitFor({ state: 'detached', timeout: 5_000 });
+    const back = await photo.evaluate((el) => el === document.activeElement);
+    if (!back) throw new Error('focus did not return to the tapped photo');
+    return [];
+  }
   if (panel === 'typed') {
     // Set through the native setter plus an input event (no actionability wait: the page may still be settling).
+    // Decide, waiting and closed conversations have no text field (Accept / Decline or a note instead): nothing to type.
+    if ((await page.locator(`${BAR} textarea`).count()) === 0)
+      return ['no text field in this conversation state'];
     const words = c.locale === 'hi' ? 'नमस्ते' : 'Namaste';
     await page.locator(`${BAR} textarea`).evaluate((el, v) => {
       const field = el as HTMLTextAreaElement;

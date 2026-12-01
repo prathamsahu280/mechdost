@@ -23,6 +23,7 @@ export default async function UstaadThreadPage({ params }: Props) {
         'ustaad.shell',
         'ustaad.standing',
         'ustaad.messages',
+        'ustaad.feed',
         'ustaad.media',
         'ustaad.labels',
         'segments',

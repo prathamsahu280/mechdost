@@ -21,6 +21,7 @@ import { localePath } from '@/lib/locale-path';
 import { socialClient, type MessageView, type ThreadView } from '@/lib/ustaad/messages-api';
 import { LoadFailed, LoadingBlock, SampleNote, btnPrimary, btnQuiet } from '../common';
 import { VoiceNote } from '../media/voice-note';
+import { useLightbox } from '../media/lightbox';
 import { Composer } from './composer';
 import { ComposerBar } from './composer-bar';
 import { ReportDialog } from './report-dialog';
@@ -89,6 +90,11 @@ export function ThreadScreen({ id }: { id: string }) {
   );
   const messages = chronological(merged);
   const days = groupByDay(messages);
+  // Every photo of the conversation in reading order: a tap opens the shared viewer and a swipe moves between them.
+  const photoIds = days.flatMap((d) =>
+    d.items.flatMap((m) => (m.kind === 'photo' && m.mediaId ? [m.mediaId] : [])),
+  );
+  const lightbox = useLightbox(photoIds);
   const nowIso = new Date().toISOString();
   const dayLabel = (day: string) =>
     new Intl.DateTimeFormat(locale === 'hi' ? 'hi-IN' : 'en-IN', {
@@ -284,7 +290,7 @@ export function ThreadScreen({ id }: { id: string }) {
                     <ol className="grid gap-2.5">
                       {d.items.map((m) => (
                         <li key={m.id} className={`flex ${m.mine ? 'justify-end' : 'justify-start'}`}>
-                          <Bubble m={m} fresh={arrived.has(m.id)} />
+                          <Bubble m={m} fresh={arrived.has(m.id)} onPhoto={lightbox.open} />
                         </li>
                       ))}
                     </ol>
@@ -296,6 +302,7 @@ export function ThreadScreen({ id }: { id: string }) {
           )}
         </>
       ) : null}
+      {lightbox.viewer}
     </div>
   );
 }
@@ -638,7 +645,15 @@ function FooterBody({
   return null;
 }
 
-function Bubble({ m, fresh }: { m: MessageView; fresh: boolean }) {
+function Bubble({
+  m,
+  fresh,
+  onPhoto,
+}: {
+  m: MessageView;
+  fresh: boolean;
+  onPhoto: (mediaId: string, opener: HTMLElement) => void;
+}) {
   const t = useTranslations('ustaad.messages');
   const locale = useLocale();
   const tick = tickState(m);
@@ -662,7 +677,7 @@ function Bubble({ m, fresh }: { m: MessageView; fresh: boolean }) {
       {m.kind === 'voice' && m.mediaId ? (
         <VoiceNote mediaId={m.mediaId} tone={mine ? 'dark' : 'light'} info={{ ...m.voice, mine }} />
       ) : null}
-      {m.kind === 'photo' && m.mediaId ? <PhotoBubble mediaId={m.mediaId} /> : null}
+      {m.kind === 'photo' && m.mediaId ? <PhotoBubble mediaId={m.mediaId} onOpen={onPhoto} /> : null}
       {m.kind === 'post_share' && m.postId ? (
         <Link
           href={localePath(`/ustaad/p/${m.postId}`, locale)}
@@ -709,7 +724,13 @@ function Bubble({ m, fresh }: { m: MessageView; fresh: boolean }) {
 }
 
 /** A photo in a message: the short-lived URL is fetched only when the bubble scrolls into view (low data). */
-function PhotoBubble({ mediaId }: { mediaId: string }) {
+function PhotoBubble({
+  mediaId,
+  onOpen,
+}: {
+  mediaId: string;
+  onOpen: (mediaId: string, opener: HTMLElement) => void;
+}) {
   const t = useTranslations('ustaad.messages');
   const locale = useLocale();
   const box = useRef<HTMLDivElement>(null);
@@ -741,12 +762,23 @@ function PhotoBubble({ mediaId }: { mediaId: string }) {
     // below its own time line (UI state audit 2026-11-29: "9:12 pm" stuck out of a photo bubble by 24 px at 320 px).
     <div ref={box} className="relative aspect-[4/3] w-64 max-w-[60vw] overflow-hidden rounded-xl bg-white/10">
       {url ? (
-        <Image src={url} alt={t('photoAlt')} fill unoptimized sizes="256px" className="object-cover" />
+        <Image src={url} alt="" fill unoptimized sizes="256px" className="object-cover" />
       ) : (
         <span className="absolute inset-0 grid place-items-center p-2 text-center text-sm">
           {failed ? t('photoFailed') : t('photoLoading')}
         </span>
       )}
+      {/* The whole photo is one button (founder video 2026-12-01: tapping a photo did nothing): it opens the same
+          full-screen viewer as the feed, over all photos of this conversation. */}
+      <button
+        type="button"
+        aria-label={t('openPhoto')}
+        data-photo-open
+        onClick={(e) => {
+          onOpen(mediaId, e.currentTarget);
+        }}
+        className="absolute inset-0 block size-full cursor-zoom-in focus-visible:outline-3 focus-visible:-outline-offset-4 focus-visible:outline-focus"
+      />
     </div>
   );
 }
