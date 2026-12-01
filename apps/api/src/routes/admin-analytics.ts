@@ -4,6 +4,7 @@ import {
   analyticsCities,
   analyticsDashboard,
   cityScopeFrom,
+  growthReport,
   NotFoundError,
   recoFunnel,
   type AnalyticsResult,
@@ -11,6 +12,8 @@ import {
   type OverviewScopes,
 } from '@mechdost/db/repo';
 import { AdminOverviewDto, AnalyticsDashboardDto } from '@mechdost/shared/admin-analytics-api';
+import { GrowthDto, GrowthQuerySchema, type Growth } from '@mechdost/shared/growth-api';
+import { istDateString } from '@mechdost/shared/time';
 import { resolveAnalyticsRange } from '@mechdost/shared/analytics-range';
 import { RecoFunnelDto, RecoFunnelQuerySchema } from '@mechdost/shared/recommendations';
 import { AdminWorkshopAnalyticsDto, workshopMedians } from '@mechdost/shared/workshop-analytics-api';
@@ -99,6 +102,24 @@ const workshopsRoute = createRoute({
   },
 });
 
+/**
+ * Growth (founder 2026-12-01; docs/research/startup-analytics.md): visitors vs sign-ups, DAU/WAU/MAU, retention,
+ * funnels and time metrics. Read from the nightly roll-up only (plus today so far), cached five minutes per
+ * (range, granularity, IST day). Site-wide data: `analytics:growth` with an all-cities grant.
+ */
+const growthRoute = createRoute({
+  method: 'get',
+  path: '/admin/analytics/growth',
+  tags: ['admin'],
+  summary:
+    'Growth analytics for an IST date range (default the last 30 days, at most 180), by day, week or month',
+  security: [{ bearerAuth: [] }],
+  request: {
+    query: GrowthQuerySchema.openapi('GrowthQuery'),
+  },
+  responses: { 200: json(GrowthDto, 'Growth'), ...errorResponses },
+});
+
 const overviewRoute = createRoute({
   method: 'get',
   path: '/admin/overview',
@@ -111,6 +132,9 @@ const overviewRoute = createRoute({
 
 const CACHE_HEADER = 'private, max-age=60';
 const CACHE_TTL_MS = 120_000;
+/** Growth reads only roll-up rows; five minutes keeps even "today so far" to 12 small reads an hour per range. */
+const GROWTH_TTL_MS = 300_000;
+const GROWTH_CACHE_HEADER = 'private, max-age=300';
 
 /** The scope as a permission grants it; null when no grant holds the permission at all. */
 function scopeOrNull(grants: readonly Grant[], permission: Permission): CityScope | null {
@@ -121,6 +145,7 @@ function scopeOrNull(grants: readonly Grant[], permission: Permission): CityScop
 export function adminAnalyticsRoutes(deps: AppDeps, cache: SessionCache) {
   const app = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
   const dashboards = new TtlCache<AnalyticsResult>(CACHE_TTL_MS, 200);
+  const growth = new TtlCache<Growth>(GROWTH_TTL_MS, 100);
   for (const path of ['/admin/analytics/*', '/admin/overview']) {
     app.use(path, authenticate(deps, cache));
     app.use(
@@ -130,6 +155,7 @@ export function adminAnalyticsRoutes(deps: AppDeps, cache: SessionCache) {
     app.use(path, requireVerified);
   }
   app.use('/admin/analytics/*', requirePermission('analytics:read'));
+  app.use('/admin/analytics/growth', requirePermission('analytics:growth'));
 
   return app
     .openapi(recoFunnelRoute, async (c) => {
@@ -176,6 +202,33 @@ export function adminAnalyticsRoutes(deps: AppDeps, cache: SessionCache) {
         },
         200,
       );
+    })
+    .openapi(growthRoute, async (c) => {
+      // Web events carry no city: growth is site-wide, so only an all-cities grant may read it.
+      if (!cityScopeFrom(c.get('auth').grants, 'analytics:growth').all)
+        throw Forbidden('ALL_CITIES_REQUIRED', 'Growth analytics cover every city');
+      const q = c.req.valid('query');
+      const now = new Date();
+      const range = resolveAnalyticsRange({ from: q.from, to: q.to }, now);
+      if (!range.ok)
+        throw new ApiError(
+          400,
+          range.code,
+          range.code === 'RANGE_TOO_LONG'
+            ? 'The range is longer than 180 days'
+            : 'The date range is not valid',
+        );
+      const granularity = q.granularity ?? 'day';
+      const key = JSON.stringify([range.fromDate, range.toDate, granularity, istDateString(now)]);
+      const data = await growth.getOrLoad(key, () =>
+        growthReport(deps.db, {
+          range: { fromDate: range.fromDate, toDate: range.toDate, days: range.days },
+          granularity,
+          now,
+        }),
+      );
+      c.header('Cache-Control', GROWTH_CACHE_HEADER);
+      return c.json(data, 200);
     })
     .openapi(workshopsRoute, async (c) => {
       const q = c.req.valid('query');

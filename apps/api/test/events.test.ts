@@ -6,13 +6,16 @@ import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { events } from '@mechdost/db/repo';
 import { EVENTS_PER_BATCH, EVENTS_RATE, EVENTS_ROWS_RATE } from '../src/routes/events';
-import { MemoryRateLimiter } from '../src/rate-limit/limiter';
+import { MemoryRateLimiter, type RateLimiter } from '../src/rate-limit/limiter';
 import { buildApp } from './helpers';
+
+const BROWSER_UA =
+  'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
 
 const post = async (ctx: Awaited<ReturnType<typeof buildApp>>, body: unknown) =>
   ctx.app.request('/v1/events', {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', 'user-agent': BROWSER_UA },
     body: JSON.stringify(body),
   });
 
@@ -131,5 +134,95 @@ describe('POST /v1/events', () => {
     // Single-event pings cost one each: the same number of requests stays within budget.
     const pings = await buildApp({ rateLimiter: new MemoryRateLimiter(() => 1_000_000) });
     for (let i = 0; i <= fullBatches; i += 1) expect((await post(pings, batch(1))).status).toBe(202);
+  });
+});
+
+describe('POST /v1/events: growth analytics (2026-12-01)', () => {
+  const batch = (anonymousId: string) => ({
+    source: 'web',
+    anonymousId,
+    sessionId: 'session-0002',
+    consent: { analytics: true, version: '2026-11' },
+    events: [
+      {
+        event: 'page_view',
+        occurredAt: new Date().toISOString(),
+        props: { path: '/shop', locale: 'en', srcGroup: 'whatsapp', refHost: 'wa.me' },
+      },
+      {
+        event: 'page_engaged',
+        occurredAt: new Date().toISOString(),
+        props: { path: '/shop', section: 'shop', seconds: 42 },
+      },
+      {
+        event: 'auth_code_sent',
+        occurredAt: new Date().toISOString(),
+        props: { kind: 'signup', resend: false, path: '/login' },
+      },
+    ],
+  });
+  const send = (ctx: Awaited<ReturnType<typeof buildApp>>, body: unknown, ua?: string) =>
+    ctx.app.request('/v1/events', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...(ua === undefined ? {} : { 'user-agent': ua }) },
+      body: JSON.stringify(body),
+    });
+
+  it('drops bots, headless browsers and an empty User-Agent without storing anything', async () => {
+    const ctx = await buildApp();
+    const ids: string[] = [];
+    for (const ua of [
+      '',
+      'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)',
+      'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/131.0.0.0 Safari/537.36',
+      'curl/8.5.0',
+      'facebookexternalhit/1.1',
+    ]) {
+      const anonymousId = randomUUID();
+      ids.push(anonymousId);
+      const res = await send(ctx, batch(anonymousId), ua);
+      expect(res.status).toBe(202);
+      expect(await res.json()).toEqual({ stored: 0, rejected: 0 });
+    }
+    const rows = (await ctx.db.select().from(events)).filter((r) => ids.includes(r.anonymousId ?? ''));
+    expect(rows).toHaveLength(0);
+  });
+
+  it('stores the device kind (never the User-Agent) and the new events', async () => {
+    const ctx = await buildApp();
+    const anonymousId = randomUUID();
+    const res = await send(ctx, batch(anonymousId), BROWSER_UA);
+    expect(await res.json()).toEqual({ stored: 3, rejected: 0 });
+    const rows = (await ctx.db.select().from(events)).filter((r) => r.anonymousId === anonymousId);
+    expect(rows.every((r) => JSON.stringify(r.device) === JSON.stringify({ kind: 'mobile' }))).toBe(true);
+    expect(JSON.stringify(rows)).not.toMatch(/Pixel|Chrome\/131/);
+  });
+
+  it('costs one insert per batch and two rate-limit hits, as before (nothing extra per event)', async () => {
+    const inner = new MemoryRateLimiter();
+    let hits = 0;
+    const limiter: RateLimiter = {
+      hit: (rule, key, weight) => {
+        hits += 1;
+        return inner.hit(rule, key, weight);
+      },
+      reset: (rule, key) => inner.reset(rule, key),
+    };
+    const ctx = await buildApp({ rateLimiter: limiter });
+    const realInsert = ctx.db.insert.bind(ctx.db);
+    let inserts = 0;
+    ctx.db.insert = ((table: Parameters<typeof realInsert>[0]) => {
+      inserts += 1;
+      return realInsert(table);
+    }) as typeof ctx.db.insert;
+    try {
+      await send(ctx, batch(randomUUID()), BROWSER_UA);
+    } finally {
+      ctx.db.insert = realInsert;
+    }
+    expect(inserts).toBe(1);
+    // The global per-IP API limit may also count the request; the events route adds exactly two (request + rows).
+    expect(hits).toBeGreaterThanOrEqual(2);
+    expect(hits).toBeLessThanOrEqual(3);
   });
 });

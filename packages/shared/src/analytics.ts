@@ -6,6 +6,7 @@ import { COD_CART_REASONS, COD_PERSON_REASONS } from './cod-eligibility';
 import { DEVICE_BROWSERS, DEVICE_KINDS, DEVICE_OSES } from './devices';
 import { ORDER_CANCEL_REASONS } from './state';
 import { VEHICLE_SEGMENTS } from './vehicle-segments';
+import { HOST, PAGE_ENGAGED_MAX_SECONDS, PAGE_SECTIONS, TRAFFIC_GROUPS, UTM_CODE } from './growth';
 import { RECO_ALGOS, RECO_SURFACES } from './recommendation-limits';
 import { USTAAD_CLIENT_EVENT_SCHEMAS, type UstaadServerEventProps } from './ustaad/analytics';
 import type { DeliveryServerEventProps } from './delivery/analytics';
@@ -625,6 +626,10 @@ export interface ServerEventProps
     ms: number;
   };
   profile_updated: { fields: string[] };
+  /** A `users` row was created (growth analytics, 2026-12-01), in the provisioning transaction. */
+  auth_signup_completed: { method: 'phone' };
+  /** The API finished a sign-in and issued its token (growth analytics, 2026-12-01). Never the identifier. */
+  auth_signin_completed: { method: 'password' | 'staff_code'; deviceKind: (typeof DEVICE_KINDS)[number] };
   /** Product photos (spec 02): ids, codes and counts only. */
   product_photo_added: {
     productId: string;
@@ -711,6 +716,7 @@ const id = z
   .regex(/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,79}$/)
   .refine((v) => !/\d{7,}/u.test(v), 'looks like a phone number');
 const path = ANALYTICS_PATH;
+const utmCode = z.string().regex(UTM_CODE);
 
 /** A stage duration in whole milliseconds (capped at 10 minutes). */
 const AUTH_MS = z.number().int().min(0).max(600_000);
@@ -725,7 +731,41 @@ export const CLIENT_EVENT_SCHEMAS = {
   ...DELIVERY_CLIENT_EVENT_SCHEMAS,
   // Partner portals' shared kit (design 2026-11-27), kept in its own file.
   ...PARTNER_CLIENT_EVENT_SCHEMAS,
-  page_view: z.object({ path, locale: z.enum(['en', 'hi']) }).strict(),
+  // Traffic source fields (growth analytics, 2026-12-01) ride only on the first page view of a tab session: a group,
+  // UTM codes and the referrer host — never the full referrer URL or query string.
+  page_view: z
+    .object({
+      path,
+      locale: z.enum(['en', 'hi']),
+      srcGroup: z.enum(TRAFFIC_GROUPS).optional(),
+      utmSource: utmCode.optional(),
+      utmMedium: utmCode.optional(),
+      utmCampaign: utmCode.optional(),
+      refHost: z.string().regex(HOST).optional(),
+    })
+    .strict(),
+  // Engaged (visible) seconds on one page view (growth analytics, 2026-12-01): at most one per page view, queued on
+  // the first time the page is hidden; first-party only (never forwarded to PostHog).
+  page_engaged: z
+    .object({
+      path,
+      section: z.enum(PAGE_SECTIONS),
+      seconds: z.number().int().min(0).max(PAGE_ENGAGED_MAX_SECONDS),
+    })
+    .strict(),
+  // Sign-in and sign-up success (growth analytics, 2026-12-01). Kinds and methods only: never the phone or email.
+  auth_code_sent: z
+    .object({ kind: z.enum(['signup', 'reset', 'staff']), resend: z.boolean(), path })
+    .strict(),
+  auth_code_verified: z.object({ kind: z.enum(['signup', 'reset', 'staff']), path }).strict(),
+  auth_signup_completed: z.object({ path }).strict(),
+  auth_signin_completed: z
+    .object({
+      method: z.enum(['password', 'staff_code', 'phone_reset']),
+      actor: z.enum(['customer', 'partner', 'staff']),
+      path,
+    })
+    .strict(),
   click: z.object({ id, path }).strict(),
   // A phone-code send or check failed (2026-11-16): the Firebase error code only, never the phone number.
   auth_code_failed: z
