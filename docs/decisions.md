@@ -3869,7 +3869,7 @@ from and stuff"; "make sure u don't slow the api down or increase any usage cost
 - **Performance:** FAQ path = one in-memory match (no DB read, no extra Redis call); model path adds one cached settings
   read per minute, one spend read per minute and one user-facts read per person per 2 minutes; logs never block the
   reply. Measured per-message overhead outside the model call: see spec 18.
-- **Switch on (lead, after deploy):** apply migration 0135, run `pnpm db:seed:assistant-faqs`, set
+- **Switch on (lead, after deploy):** apply migration 0138, run `pnpm db:seed:assistant-faqs`, set
   `ASSISTANT_ENABLED=true` (the key is already set for smart correction; `ASSISTANT_MODEL` may stay unset = Haiku),
   restart API and worker. Off again: `ASSISTANT_ENABLED=false`, or the admin sets the ₹ cap to 0 (free answers keep
   working).

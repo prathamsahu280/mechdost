@@ -2,7 +2,7 @@
 
 Founder requests (chatbot with proper context, usage optimised, daily/weekly/monthly AI cost, en/hi/Hinglish, product
 knowledge, 0-API replies, self-learning, user context, no API slowdown). Research `docs/research/assistant-chatbot.md`
-(summaries sent to the lead twice); decisions entry 2026-12-01; spec 18 "As built 2026-12-01". Migration **0135 not
+(summaries sent to the lead twice); decisions entry 2026-12-01; spec 18 "As built 2026-12-01". Migration **0138 not
 applied**; seed `pnpm db:seed:assistant-faqs` not run. Switch-on steps in spec 18. Playwright not run locally.
 
 ## 2026-12-01 - /ustaad placeholder card pinned over the scrolling blurred posts (branch worktree-agent-a6d451e2188b4e493, pushed, not merged)

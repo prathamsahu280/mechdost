@@ -1,6 +1,6 @@
 /**
  * Customer assistant and AI cost (founder 2026-12-01; spec 18; research docs/research/assistant-chatbot.md; migration
- * 0135). `ai_usage_events` is the one append-only log of every model call in the product (no user, no text).
+ * 0138). `ai_usage_events` is the one append-only log of every model call in the product (no user, no text).
  * `assistant_faqs` are the free answers the admin controls (hard rule 8); `assistant_questions` is the masked,
  * unlinked question log the nightly job learns from (deleted after `assistant.log_retention_days`);
  * `assistant_feedback` holds thumbs up/down; `assistant_faq_suggestions` are what the admin approves or dismisses.

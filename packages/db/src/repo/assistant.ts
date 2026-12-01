@@ -1,5 +1,5 @@
 /**
- * Customer assistant and AI cost (founder 2026-12-01; spec 18; migration 0135). Writes are batched by the API's
+ * Customer assistant and AI cost (founder 2026-12-01; spec 18; migration 0138). Writes are batched by the API's
  * buffered writer (never on the reply path); the FAQ list is read into an in-process cache, never per message.
  */
 import { and, asc, desc, eq, gte, inArray, sql } from 'drizzle-orm';
@@ -106,7 +106,7 @@ export async function aiUsageView(db: Tx, now = new Date()): Promise<AiUsageView
         sum(${aiUsageEvents.cacheReadTokens})::bigint as cr, sum(${aiUsageEvents.outputTokens})::bigint as output,
         sum(${aiUsageEvents.costMicroPaise})::bigint as cost
       from ${aiUsageEvents}
-      where ${aiUsageEvents.createdAt} >= ${from}
+      where ${aiUsageEvents.createdAt} >= ${from.toISOString()}::timestamptz
       group by 1, 2`),
   );
   const period = (start: string) => {
@@ -434,7 +434,7 @@ export async function purgeOldQuestions(db: Tx, now = new Date(), batch = 5000):
     await db.execute(sql`
       with gone as (
         delete from ${assistantQuestions} where id in (
-          select id from ${assistantQuestions} where ${assistantQuestions.createdAt} < ${before} limit ${batch})
+          select id from ${assistantQuestions} where ${assistantQuestions.createdAt} < ${before.toISOString()}::timestamptz limit ${batch})
         returning 1)
       select count(*)::int as n from gone`),
   );
@@ -663,12 +663,12 @@ export async function chatbotStats(db: Tx, now = new Date(), days = 30): Promise
         count(f.id) filter (where f.vote = 1)::int as up,
         count(f.id) filter (where f.vote = -1)::int as down
       from ${assistantQuestions} q left join ${assistantFeedback} f on f.question_id = q.id
-      where q.created_at >= ${since}`),
+      where q.created_at >= ${since.toISOString()}::timestamptz`),
   );
   const flagged = rowsOf<{ faq_id: string }>(
     await db.execute(sql`
       select q.faq_id from ${assistantQuestions} q join ${assistantFeedback} f on f.question_id = q.id
-      where q.created_at >= ${since} and q.faq_id is not null
+      where q.created_at >= ${since.toISOString()}::timestamptz and q.faq_id is not null
       group by q.faq_id
       having count(*) >= 10 and count(*) filter (where f.vote = -1) * 5 >= count(*)`),
   );

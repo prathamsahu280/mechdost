@@ -111,7 +111,7 @@ three styles, user context per role / guest / injection, suggestions never from 
 fail-closed, semaphore), `packages/shared/test/assistant-faq-seed.test.ts` (seed self-match ≥ 85 %, live data never
 matched, three styles, style detection, clustering, speed), `apps/web/test/assistant.test.ts` (transport).
 
-**Switch on:** apply migration 0135 → `pnpm db:seed:assistant-faqs` → `ASSISTANT_ENABLED=true` (the
+**Switch on:** apply migration 0138 → `pnpm db:seed:assistant-faqs` → `ASSISTANT_ENABLED=true` (the
 `ANTHROPIC_API_KEY` is already on the server for smart correction; leave `ASSISTANT_MODEL` unset for Haiku) → restart
 API and worker. Off: `ASSISTANT_ENABLED=false`, or ₹ cap 0 in Admin → Settings (free answers keep working).
 
