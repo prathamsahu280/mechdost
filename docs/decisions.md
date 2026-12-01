@@ -853,7 +853,7 @@ User 2026-11-15 ~01:00 IST: "go ahead and work on the 1,2,3,4,5,6" (6 = shop Wha
 
 ## 2026-12-01 — Home page crashed for every signed-in partner (hotfix)
 
-Live 09:40 IST: "Your partner space" read the raw `getMessages()` group; next-intl precompiles messages (`precompile: true`), so `title` ("Welcome back, {name}", the only one with an argument) reached the island as compiled data and `.replace` threw, taking the home page to the error page. Fix: the slot builds the copy with the translator (`partnerSpaceCopy`, `title` keeps a literal `{name}`), and the island falls back to the key for any non-string value. Rule: never pass raw `getMessages()` values to components as strings (only `NextIntlClientProvider` takes them). Why tests missed it: the state audit renders the demo build with a hand-made message object. Guard: `apps/web/test/partner-space.test.ts` "partner space copy reaches the island as plain text".
+Live 09:40 IST: "Your partner space" read the raw `getMessages()` group; next-intl precompiles messages (`precompile: true`), so `title` ("Welcome back, {name}", the only one with an argument) reached the island as compiled data and `.replace` threw, taking the home page to the error page. Fix: the slot builds the copy with the translator (`partnerSpaceCopy`, `title` keeps a literal `{name}`), and the island falls back to the key for any non-string value. Rule: never pass raw `getMessages()` values to components as strings (only `NextIntlClientProvider` takes them). Correction (same day): the UI state audit rows HOME-PARTNER-SPACE-* do catch it ("N(...).replace is not a function", run 46573008310), but the batch was deployed before those new rows were run. Rule from now on: every new or changed state-audit row runs on GitHub (`gh workflow run ui-state-audit.yml -f only=<prefixes>`) and passes before the batch is merged to main. Guard: `apps/web/test/partner-space.test.ts` "partner space copy reaches the island as plain text".
 
 ## 2026-12-01 — Mechanic Network: members can edit their own posts; polls are never closed early (founder, Q-U-MINE1)
 
@@ -862,6 +862,10 @@ Founder: "yes they can edit the posts and no the polls close by themselves". Mem
 ## 2026-12-01 — Deploys never show the error page to an open tab (version skew)
 
 Founder hit the error page on /checkout while paying (live ₹1 rider test). Evidence: the Deploy run for a008e8cd swapped the stack 19:05:19–19:06:19 UTC and order MD-RPR-2026-GH5KND-1 was placed at 19:06:27 UTC; the open page ran the old build and asked the new server for files it no longer had. Fix: `deploymentId` = the build commit (NEXT_PUBLIC_SENTRY_RELEASE, already passed by the Deploy workflow), so navigations after a deploy are full loads; and `lib/version-skew.ts` makes the three error boundaries reload once on chunk-load / dynamic-import / unknown Server Action errors (at most once a minute per tab, never when storage is blocked; those errors are not sent to Sentry). Guard: `apps/web/test/version-skew.test.ts`.
+
+## 2026-12-01 — Dock "Network" tab for Mechanic Network members (founder)
+
+Founder: "for mechanics at the bottom bar … remove one of the 4 … and then add mechanic network down there for easy accessibility". Builder call on which one: "Workshops" (finding a workshop is for vehicle owners) becomes "Network" (/ustaad) for anyone the pre-paint partner hint marks mechanic or workshop (the people the network is for); everyone else keeps today's dock. CSS swap (`.tab-guest-only` / `.tab-member-only`), no session read, no layout shift. Guard: `apps/web/test/network-tab.test.ts`.
 
 ## PENDING DECISIONS (ask "what's pending" to review)
 

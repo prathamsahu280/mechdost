@@ -17,6 +17,8 @@ export interface NavItem {
   icon: ReactNode;
   /** Roadside help (spec 22): drawn in the accent colour so it stands out from the other destinations. */
   emphasis?: boolean;
+  /** Dock only: `tab-member-only` / `tab-guest-only` (CSS swap for Mechanic Network members, globals.css). */
+  className?: string;
 }
 
 /**

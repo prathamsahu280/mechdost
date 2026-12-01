@@ -1207,6 +1207,14 @@ html:not([data-signed-in]) .mn-in {
    "Become a partner" pitch, and the footer swaps each held kind's "Apply as …" for that kind's dashboard.
    `html[data-partner="shop mechanic"]` comes from the partner hint before first paint (SIGNED_IN_INIT_SCRIPT) and
    is kept in step by `writePartnerHint`. A workshop already gets the Mechanic Network: no "Apply as a mechanic". */
+/* Dock "Network" tab (founder 2026-12-01): Mechanic Network members (mechanic or workshop) see it in place of
+   "Workshops"; everyone else keeps today's dock. Same pre-paint hint as the partner space. */
+html[data-partner~='mechanic'] .tab-guest-only,
+html[data-partner~='workshop'] .tab-guest-only,
+html:not([data-partner~='mechanic']):not([data-partner~='workshop']) .tab-member-only {
+  display: none;
+}
+
 html[data-partner] .pp-out,
 html:not([data-partner]) .pp-in,
 html[data-partner~='shop'] .pp-hide-seller,

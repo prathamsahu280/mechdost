@@ -19,7 +19,7 @@ import { MobileTabBar } from '@/components/site/mobile-tab-bar';
 import { navIcon } from '@/components/site/nav-icons';
 import type { NavItem } from '@/components/site/nav-links';
 import { routing } from '@/i18n/routing';
-import { BUSINESS_NAV, MECHANICS_NAV, PRIMARY_NAV, ROADSIDE_NAV } from '@/lib/nav';
+import { BUSINESS_NAV, MECHANICS_NAV, NETWORK_TAB, PRIMARY_NAV, ROADSIDE_NAV } from '@/lib/nav';
 import { publishedRoadside } from '@/lib/site-config-content';
 import { site } from '@/lib/site';
 import { SITE_LAYOUT_SCRIPT } from '@/lib/site-layout';
@@ -136,14 +136,30 @@ export default async function LocaleLayout({
       icon: navIcon(ROADSIDE_NAV.key, 17),
       emphasis: true,
     });
-  const tabItems = [
-    ...PRIMARY_NAV.map((item) => ({
-      ...item,
-      href: localised(item.href),
-      label: tabs(item.key),
-      icon: navIcon(item.key, 20),
-      emphasis: false,
-    })),
+  const tabItems: NavItem[] = [
+    ...PRIMARY_NAV.flatMap((item): NavItem[] => {
+      const tab = {
+        ...item,
+        href: localised(item.href),
+        label: tabs(item.key),
+        icon: navIcon(item.key, 20),
+        emphasis: false,
+      };
+      if (item.key !== NETWORK_TAB.replaces) return [tab];
+      // Mechanic Network members get "Network" in this slot (founder 2026-12-01); CSS picks one before paint.
+      return [
+        { ...tab, className: 'tab-guest-only' },
+        {
+          key: NETWORK_TAB.key,
+          href: localised(NETWORK_TAB.href),
+          activePrefix: localised(NETWORK_TAB.activePrefix),
+          label: tabs('network'),
+          icon: navIcon(NETWORK_TAB.key, 20),
+          emphasis: false,
+          className: 'tab-member-only',
+        },
+      ];
+    }),
     ...(roadside.enabled
       ? [
           {

@@ -67,7 +67,8 @@
     "shop": "Shop",
     "workshops": "Workshops",
     "vehicles": "Garage",
-    "roadside": "SOS"
+    "roadside": "SOS",
+    "network": "Network"
   },
   "language": {
     "label": "Language",
