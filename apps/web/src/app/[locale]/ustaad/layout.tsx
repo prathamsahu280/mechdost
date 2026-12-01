@@ -11,6 +11,7 @@ import { ButtonLink } from '@/components/ui/button-link';
 import { Container, EmptyState } from '@/components/ui/page-intro';
 import { NeutralFrame } from '@/components/ustaad/common/shape-skeleton';
 import { UstaadIcon } from '@/components/ustaad/shell/icons';
+import { ThemeIconButton } from '@/components/site/theme-switch';
 import { IzzatChip } from '@/components/ustaad/shell/izzat-chip';
 import { RouteShape, UstaadGate } from '@/components/ustaad/shell/ustaad-gate';
 import { ClientMessages } from '@/components/ui/client-messages';
@@ -169,10 +170,10 @@ export default async function UstaadLayout({ children, params }: Props) {
         <span aria-hidden="true" className="hidden h-6 w-px shrink-0 bg-line min-[480px]:block" />
         {/* Under 360 px the Izzat chip leaves the name about 60 px ("Mecha…"): the name is then for screen readers
             only and the spacer keeps the chip and buttons on the right (UI state audit 2026-11-30). */}
-        <p className="sr-only min-w-0 flex-1 truncate font-heading text-[16px] leading-normal font-extrabold text-ink min-[360px]:not-sr-only min-[480px]:text-[17px]">
+        <p className="sr-only min-w-0 flex-1 truncate font-heading text-[16px] leading-normal font-extrabold text-ink min-[360px]:not-sr-only min-[480px]:sr-only min-[480px]:text-[17px] min-[640px]:not-sr-only">
           {t('brand')}
         </p>
-        <span aria-hidden="true" className="flex-1 min-[360px]:hidden" />
+        <span aria-hidden="true" className="flex-1 min-[360px]:hidden min-[480px]:block min-[640px]:hidden" />
         {/* Izzat on every network screen (redesign 2026-11-30); renders nothing until the server sends a number. */}
         <IzzatChip template={t('izzatChip', { count: '{count}' })} locale={locale} />
         <Link
@@ -183,6 +184,13 @@ export default async function UstaadLayout({ children, params }: Props) {
         >
           <UstaadIcon name="message" />
         </Link>
+        {/* Theme switch in the header from 768 px; under that the name, Izzat chip, Messages and bell fill it (audits 2026-12-01) and the switch lives in
+            Me > My choices (founder 2026-12-01). */}
+        <ThemeIconButton
+          label={t('themeDark')}
+          track="ustaad_theme_toggle"
+          className={`${HEADER_BTN} hidden min-[768px]:inline-flex`}
+        />
         <Link
           href={localePath('/notifications', locale)}
           aria-label={t('bell')}

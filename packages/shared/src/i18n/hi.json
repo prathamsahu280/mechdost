@@ -7333,7 +7333,8 @@
       "discover": "खोजें",
       "learn": "सीखें",
       "unread": "{count} नई",
-      "izzatChip": "इज़्ज़त {count}"
+      "izzatChip": "इज़्ज़त {count}",
+      "themeDark": "डार्क मोड"
     },
     "home": {
       "title": "मैकेनिक नेटवर्क होम",
@@ -9038,6 +9039,8 @@
       "consentVoice": "मेरे आवाज़ वाले संदेश रखें और सुनाएँ",
       "consentCorrection": "बेहतर सुधार के लिए मेरा लिखा हुआ, फ़ोन नंबर छिपाकर, सुधार सेवा को भेजें",
       "choicesSaved": "सेव हो गया।",
+      "themeDark": "डार्क मोड",
+      "themeHint": "लाइट या डार्क, इसी फ़ोन पर याद रहेगा",
       "err_USTAAD_VOICE_CONSENT": "पहले आवाज़ वाले संदेश की इजाज़त दें।",
       "recStopWord": "रोको",
       "recCancel": "रद्द करो",
@@ -11686,6 +11689,7 @@
     "part_ev_battery_pack": "ईवी बैटरी पैक की सेहत",
     "g_back": "वापस",
     "g_backLabel": "MechDost पर वापस",
+    "g_theme": "डार्क मोड",
     "g_bays": "10 में से {count} बे",
     "g_add": "गाड़ी जोड़ें",
     "g_prev": "पिछला बे",

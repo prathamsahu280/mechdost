@@ -3906,3 +3906,12 @@ Ruling: the form uses the network's own lists (no new lists) and stores typed fi
 Approval: no member exists at approval (a membership needs the person's own consent at join), so "copy to the member profile" is done where the member is made: after approval, the join flow starts filled from the approved application (vehicles, work, years, PIN, area name) and the staff review screen shows the answers as chips; `db:ustaad:map-mechanic-applications` writes the same fields into the invite prefill. The radius is kept on the application and the prefill; the member profile has no radius column yet (queued: PENDING, add `service_radius_km` to `ustaad_members` with a Me setting). The signed-out/demo build (`ApplicationForm kind=mechanic`, demo store only) still has the free-text box; real sign-in builds never show it (queued for the user in questions-for-user if wanted changed).
 
 Rule learned: never replace a structured form with free text without asking.
+
+## 2026-12-01 - Light/dark switch inside the Mechanic Network and My Garage
+
+Founder: "we need to give the users option to switch between dark and light mode when in mechanic network or my garage rn i dont think they can do it". The footer toggle is the only switch and neither screen shows the footer.
+
+- One theme system: `components/site/theme-switch.tsx` reuses `lib/theme-client.ts` (`html[data-theme]` + the saved choice the pre-paint script reads); no second storage. The toggle is light/dark only (no "phone setting" option exists), so the Me row is a "Dark mode" switch, not a three-way choice.
+- Network: a "Dark mode" switch row in Me > My choices (`ustaad_theme_toggle`, always) and an icon button in the header from 768 px (below it the name, Izzat chip, Messages and bell fill the header; a 480 px audit found the name overlapped).
+- My Garage: a 44 px icon button in the garage's own top bar beside the language switch (`garage_theme_toggle`), the least intrusive spot (the garage has no menu). Look otherwise unchanged.
+- Labels en "Dark mode" / hi "डार्क मोड" (`ustaad.shell.themeDark`, `ustaad.media.themeDark|themeHint`, `garage.g_theme`). Audit rows `ACC-MYGARAGE-THEME`, `API-USTAAD-THEME` (action `theme-toggle`).

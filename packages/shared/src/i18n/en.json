@@ -7333,7 +7333,8 @@
       "discover": "Discover",
       "learn": "Learn",
       "unread": "{count} new",
-      "izzatChip": "Izzat {count}"
+      "izzatChip": "Izzat {count}",
+      "themeDark": "Dark mode"
     },
     "home": {
       "title": "Mechanic Network home",
@@ -9038,6 +9039,8 @@
       "consentVoice": "Store and play my voice notes",
       "consentCorrection": "Send my typed text, with phone numbers hidden, to the correction service for better fixes",
       "choicesSaved": "Saved.",
+      "themeDark": "Dark mode",
+      "themeHint": "Light or dark, kept on this phone",
       "err_USTAAD_VOICE_CONSENT": "Allow voice notes first.",
       "recStopWord": "Stop",
       "recCancel": "Cancel",
@@ -11686,6 +11689,7 @@
     "part_ev_battery_pack": "EV battery pack health",
     "g_back": "Back",
     "g_backLabel": "Back to MechDost",
+    "g_theme": "Dark mode",
     "g_bays": "{count} of 10 bays",
     "g_add": "Add vehicle",
     "g_prev": "Previous bay",

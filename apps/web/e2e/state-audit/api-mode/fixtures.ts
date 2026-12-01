@@ -1974,6 +1974,7 @@ export function mocksFor(c: AuditCase): Mock[] {
     case 'API-USTAAD-PROFILE':
       return ustaadProfileMocks();
     case 'API-USTAAD-ME':
+    case 'API-USTAAD-THEME':
       return ustaadMeMocks();
     case 'API-USTAAD-MESSAGES':
       return ustaadMessagesMocks();
