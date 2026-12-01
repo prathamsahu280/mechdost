@@ -65,6 +65,14 @@ jobs:
           file: apps/api/Dockerfile
           push: true
           provenance: false
+          # Source-map upload to Sentry (EU) inside the build, for the same release name the runtime reports.
+          build-args: |
+            SENTRY_RELEASE=${{ steps.sha.outputs.sha }}
+            SENTRY_ORG=${{ vars.SENTRY_ORG }}
+            SENTRY_PROJECT_API=${{ vars.SENTRY_PROJECT_API }}
+            SENTRY_URL=${{ vars.SENTRY_URL || 'https://de.sentry.io' }}
+          secrets: |
+            sentry_auth_token=${{ secrets.SENTRY_AUTH_TOKEN }}
           tags: |
             ${{ env.API_IMAGE }}:${{ steps.sha.outputs.sha }}
             ${{ env.API_IMAGE }}:main

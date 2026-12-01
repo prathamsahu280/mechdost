@@ -34,6 +34,9 @@ const nextConfig: NextConfig = {
   // The monorepo root, so workspace packages are traced into the standalone output.
   outputFileTracingRoot: fileURLToPath(new URL('../../', import.meta.url)),
   poweredByHeader: false,
+  // In-memory ISR/fetch cache bounded to 32 MB (default 50 MB; RAM decision 2026-12-01). Pages stay cached on disk and
+  // the Cache-Control headers are unchanged; only the hot in-process copy is smaller.
+  cacheMaxMemorySize: 32 * 1024 * 1024,
   // Version skew (founder 2026-12-01, checkout error during a deploy): each build carries its commit as the
   // deployment id, so a page opened before a deploy does a full load on its next navigation instead of asking the
   // new server for files and Server Actions it no longer has. The Deploy workflow passes the commit as
