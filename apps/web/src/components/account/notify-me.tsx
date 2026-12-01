@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { fetchWaitlist, joinWaitlist, leaveWaitlist } from '@/lib/waitlist-api';
 
 const quiet =
-  'press inline-flex min-h-11 items-center justify-center rounded-button border border-input-border px-4 text-sm font-bold text-ink hover:bg-pill disabled:opacity-60';
+  'press inline-flex min-h-11 items-center justify-center rounded-button border border-input-border px-5 text-sm font-bold text-ink hover:bg-pill disabled:opacity-60';
 
 type State = 'idle' | 'waiting' | 'saving' | 'full' | 'error';
 

@@ -15,7 +15,7 @@ const RAIPUR: PinPoint = { lat: 21.2514, lng: 81.6296 };
 /** One arrow-key press moves the pin about 20 m. */
 const NUDGE = 0.0002;
 const quiet =
-  'press inline-flex min-h-11 items-center justify-center rounded-button border border-input-border px-4 text-sm font-bold text-ink hover:bg-pill';
+  'press inline-flex min-h-11 items-center justify-center rounded-button border border-input-border px-5 text-sm font-bold text-ink hover:bg-pill';
 
 function currentTheme(): 'light' | 'dark' {
   const explicit = document.documentElement.dataset.theme;

@@ -178,7 +178,7 @@ export default function BellController({
               <button
                 type="button"
                 onClick={() => void feed.refresh()}
-                className="press inline-flex min-h-11 items-center rounded-button border border-input-border px-4 text-sm font-bold text-ink hover:bg-pill"
+                className="press inline-flex min-h-11 items-center rounded-button border border-input-border px-5 text-sm font-bold text-ink hover:bg-pill"
               >
                 {copy.retry}
               </button>
@@ -189,7 +189,7 @@ export default function BellController({
               <p className="text-sm text-muted">{copy.emptyBody}</p>
               <Link
                 href={`${prefix}${action.href}`}
-                className="press mt-3 inline-flex min-h-11 items-center rounded-button bg-accent-button px-4 text-sm font-bold text-white hover:bg-accent-button-hover"
+                className="press mt-3 inline-flex min-h-11 items-center rounded-button bg-accent-button px-5 text-sm font-bold text-white hover:bg-accent-button-hover"
                 onClick={() => {
                   setOpen(false);
                 }}

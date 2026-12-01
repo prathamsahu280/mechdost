@@ -10,7 +10,7 @@ import { formatDate, formatPrice } from '@/lib/format';
 
 const card = 'rounded-card border border-line-card bg-surface p-5 shadow-card tab:p-6';
 const quiet =
-  'press inline-flex min-h-11 items-center justify-center rounded-button border border-input-border px-4 text-sm font-bold text-ink hover:bg-pill';
+  'press inline-flex min-h-11 items-center justify-center rounded-button border border-input-border px-5 text-sm font-bold text-ink hover:bg-pill';
 
 /**
  * Account → MechDost Coins on the API (real data mode; spec 20): balance, coins on the way (usable after the unlock

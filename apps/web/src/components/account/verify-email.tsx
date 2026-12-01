@@ -6,7 +6,7 @@ import { useRef, useState, type Ref } from 'react';
 import type { EmailState } from '@/lib/auth/use-email-status';
 
 const BUTTON =
-  'press inline-flex min-h-11 items-center rounded-button border border-input-border px-4 text-sm font-bold text-ink hover:bg-pill aria-disabled:cursor-wait aria-disabled:opacity-70';
+  'press inline-flex min-h-11 items-center rounded-button border border-input-border px-5 text-sm font-bold text-ink hover:bg-pill aria-disabled:cursor-wait aria-disabled:opacity-70';
 
 /**
  * Email state pill for the account hero (real sign-in mode). The state word is in the text and the icon follows

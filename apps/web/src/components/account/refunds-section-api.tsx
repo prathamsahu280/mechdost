@@ -10,7 +10,7 @@ import { RefundsFrame, RefundsList } from './refunds-list';
 
 const card = 'rounded-card border border-line-card bg-surface p-5 shadow-card tab:p-6';
 const quiet =
-  'press inline-flex min-h-11 items-center justify-center rounded-button border border-input-border px-4 text-sm font-bold text-ink hover:bg-pill';
+  'press inline-flex min-h-11 items-center justify-center rounded-button border border-input-border px-5 text-sm font-bold text-ink hover:bg-pill';
 
 /**
  * Account → Refunds on the API (real data mode; spec 05): the customer's own refunds, newest first, "Show more" by

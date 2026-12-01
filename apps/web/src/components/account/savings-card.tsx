@@ -104,7 +104,7 @@ export function SavingsCard({ override }: { override: string | null }) {
             type="button"
             aria-disabled={retrying}
             onClick={() => void retry()}
-            className="press mt-3 inline-flex min-h-11 items-center rounded-button border border-input-border px-4 text-sm font-bold text-ink hover:bg-pill"
+            className="press mt-3 inline-flex min-h-11 items-center rounded-button border border-input-border px-5 text-sm font-bold text-ink hover:bg-pill"
           >
             {t('retry')}
           </button>
@@ -115,7 +115,7 @@ export function SavingsCard({ override }: { override: string | null }) {
           <Link
             href={`${prefix}/shop`}
             data-track="savings_empty_shop"
-            className="press mt-3 inline-flex min-h-11 items-center rounded-button border border-input-border px-4 text-sm font-bold text-ink hover:bg-pill"
+            className="press mt-3 inline-flex min-h-11 items-center rounded-button border border-input-border px-5 text-sm font-bold text-ink hover:bg-pill"
           >
             {t('emptyAction')}
           </Link>

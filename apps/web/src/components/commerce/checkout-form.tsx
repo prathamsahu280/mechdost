@@ -691,7 +691,7 @@ export function CheckoutForm() {
                     onClick={() => {
                       setCodPanel(true);
                     }}
-                    className="press mt-2 min-h-11 rounded-button border border-input-border bg-surface px-4 text-sm font-bold text-ink hover:bg-pill"
+                    className="press mt-2 min-h-11 rounded-button border border-input-border bg-surface px-5 text-sm font-bold text-ink hover:bg-pill"
                   >
                     {t('codAction_request')}
                   </button>

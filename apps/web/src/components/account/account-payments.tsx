@@ -162,7 +162,7 @@ export default function AccountPayments({ account }: { account: DemoAccount }) {
               <button
                 type="button"
                 onClick={refresh}
-                className="press mt-2 min-h-11 rounded-button border border-input-border px-4 text-sm font-bold text-ink hover:bg-pill"
+                className="press mt-2 min-h-11 rounded-button border border-input-border px-5 text-sm font-bold text-ink hover:bg-pill"
               >
                 {t('retry')}
               </button>
@@ -253,7 +253,7 @@ export default function AccountPayments({ account }: { account: DemoAccount }) {
                       type="button"
                       aria-disabled={busy === r.id}
                       onClick={() => void withdraw(r)}
-                      className="press mt-2 min-h-11 rounded-button border border-input-border px-4 text-sm font-bold text-ink hover:bg-pill aria-disabled:opacity-70"
+                      className="press mt-2 min-h-11 rounded-button border border-input-border px-5 text-sm font-bold text-ink hover:bg-pill aria-disabled:opacity-70"
                     >
                       {busy === r.id ? t('withdrawing') : t('withdraw')}
                     </button>

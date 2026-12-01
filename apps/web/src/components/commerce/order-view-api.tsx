@@ -403,7 +403,7 @@ function CancelPart({ part, onChanged }: { part: TrackedOrder; onChanged: () => 
       <div className="flex flex-wrap gap-2 pt-1">
         <button
           type="submit"
-          className="press inline-flex min-h-11 items-center rounded-button border border-ink px-4 text-sm font-bold text-ink hover:bg-surface-alt"
+          className="press inline-flex min-h-11 items-center rounded-button border border-ink px-5 text-sm font-bold text-ink hover:bg-surface-alt"
         >
           {t('cancelConfirm')}
         </button>

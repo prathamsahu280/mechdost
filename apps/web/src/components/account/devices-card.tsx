@@ -18,9 +18,9 @@ import { AUTH_MODE } from '@/lib/auth/mode';
 
 const card = 'rounded-card border border-line-card bg-surface p-5 shadow-card tab:p-6';
 const quiet =
-  'press inline-flex min-h-11 items-center justify-center rounded-button border border-input-border px-4 text-sm font-bold text-ink hover:bg-pill disabled:opacity-60';
+  'press inline-flex min-h-11 items-center justify-center rounded-button border border-input-border px-5 text-sm font-bold text-ink hover:bg-pill disabled:opacity-60';
 const danger =
-  'press inline-flex min-h-11 items-center justify-center rounded-button border border-error px-4 text-sm font-bold text-error hover:bg-pill disabled:opacity-60';
+  'press inline-flex min-h-11 items-center justify-center rounded-button border border-error px-5 text-sm font-bold text-error hover:bg-pill disabled:opacity-60';
 
 /** Brand names stay in Latin on /hi (hard rule 10); "other" is translated. */
 const BROWSER_NAME: Record<Exclude<DeviceBrowser, 'other'>, string> = {

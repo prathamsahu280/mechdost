@@ -206,7 +206,7 @@ export default function CheckoutCoupon({
             type="button"
             disabled={working}
             onClick={() => void onCheck()}
-            className="press min-h-11 shrink-0 rounded-button border border-input-border px-4 text-sm font-bold text-ink hover:bg-pill disabled:opacity-60"
+            className="press min-h-11 shrink-0 rounded-button border border-input-border px-5 text-sm font-bold text-ink hover:bg-pill disabled:opacity-60"
           >
             {working ? t('checking') : t('check')}
           </button>
@@ -273,7 +273,7 @@ export default function CheckoutCoupon({
           ) : null}
           <button
             type="button"
-            className="press mt-3 min-h-11 rounded-button bg-accent-button px-4 text-sm font-bold text-white hover:bg-accent-button-hover"
+            className="press mt-3 min-h-11 rounded-button bg-accent-button px-5 text-sm font-bold text-white hover:bg-accent-button-hover"
             onClick={() => {
               track('apply_coupon', { result: 'applied', reason: null, funder: found.coupon.funder });
               onApply(found);

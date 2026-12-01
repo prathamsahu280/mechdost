@@ -143,7 +143,7 @@ export default function CodRequestPanel({
             type="button"
             data-panel-cancel="cod-request"
             onClick={onClose}
-            className="press mt-3 min-h-11 rounded-button border border-input-border px-4 text-sm font-bold text-ink hover:bg-pill"
+            className="press mt-3 min-h-11 rounded-button border border-input-border px-5 text-sm font-bold text-ink hover:bg-pill"
           >
             {t('close')}
           </button>

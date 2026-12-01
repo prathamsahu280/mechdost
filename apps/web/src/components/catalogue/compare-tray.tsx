@@ -236,7 +236,7 @@ function noticeText(p: ComparePrompt, labels: CompareTrayLabels): string {
 const PANEL =
   'pointer-events-auto w-[min(22rem,calc(100vw-2rem))] rounded-card border border-line-card bg-surface shadow-dialog';
 const SECONDARY =
-  'press inline-flex min-h-11 items-center rounded-button border border-input-border bg-surface px-4 text-sm font-bold text-ink hover:border-ink';
+  'press inline-flex min-h-11 items-center rounded-button border border-input-border bg-surface px-5 text-sm font-bold text-ink hover:border-ink';
 
 function Panel({
   prompt,
@@ -294,7 +294,7 @@ function Panel({
           onClick={() => {
             onAnswer(true);
           }}
-          className="press inline-flex min-h-11 items-center rounded-button bg-accent-button px-4 text-sm font-bold text-white hover:bg-accent-button-hover"
+          className="press inline-flex min-h-11 items-center rounded-button bg-accent-button px-5 text-sm font-bold text-white hover:bg-accent-button-hover"
         >
           {labels.switchStart}
         </button>
