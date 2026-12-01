@@ -312,8 +312,10 @@ export function devicesMocks(c: AuditCase): Mock[] {
 
 /** Admin → Partner applications cards (founder 2026-12-01): one application by kind and status, list and detail. */
 export function appsCardsMocks(c: AuditCase): Mock[] {
-  const kind = c.state.kind === 'seller' || c.state.kind === 'garage' ? c.state.kind : 'mechanic';
-  const status = c.state.status === 'approved' || c.state.status === 'rejected' ? c.state.status : 'new';
+  const kind: 'mechanic' | 'seller' | 'garage' =
+    c.state.kind === 'seller' ? 'seller' : c.state.kind === 'garage' ? 'garage' : 'mechanic';
+  const status: 'new' | 'approved' | 'rejected' =
+    c.state.status === 'approved' ? 'approved' : c.state.status === 'rejected' ? 'rejected' : 'new';
   const long = c.state.stress === 'long-text';
   const name = long ? 'Satyajit Sarangi Bahut Lambe Naam Wala Aavedak' : 'Satyajit Sarangi';
   const shopName =
