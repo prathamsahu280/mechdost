@@ -26,9 +26,10 @@ export async function UstaadSignedOutPreview({ locale }: { locale: Locale }) {
   return (
     <section
       aria-labelledby="ustaad-preview-title"
-      className="relative isolate mx-auto grid w-full max-w-2xl"
+      className="relative isolate mx-auto grid w-full max-w-2xl grid-cols-[minmax(0,1fr)] overflow-hidden px-4 tab:px-0"
     >
-      {/* The sample: decorative, not focusable, not read out. */}
+      {/* The sample: decorative, not focusable, not read out. One shrinkable column and a clipped edge: at 320 px the
+          blurred stack scrolled the page sideways by 6 px (UI state audit run 46578019076). */}
       <div
         aria-hidden="true"
         inert
@@ -83,7 +84,7 @@ export async function UstaadSignedOutPreview({ locale }: { locale: Locale }) {
             variant="quiet"
             arrow={false}
             data-track="ustaad_preview_sign_in"
-            className="min-h-11 underline"
+            className="min-h-11 w-full underline"
           >
             {t('signIn')}
           </ButtonLink>
