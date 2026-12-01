@@ -20,6 +20,11 @@ const securityHeaders = [
   },
 ];
 
+/** An empty build argument means no id (Docker passes unset build args as an empty string). */
+function deploymentIdFromEnv(value: string | undefined): string | undefined {
+  return value === undefined || value === '' ? undefined : value;
+}
+
 const nextConfig: NextConfig = {
   // Build output folder: always `.next` for the deployed image; the API-mode UI audit builds a second, real-mode copy
   // into `.next-api` beside it (runbook ui-test-catalogue § 9.7) so the demo build is not overwritten.
@@ -29,6 +34,11 @@ const nextConfig: NextConfig = {
   // The monorepo root, so workspace packages are traced into the standalone output.
   outputFileTracingRoot: fileURLToPath(new URL('../../', import.meta.url)),
   poweredByHeader: false,
+  // Version skew (founder 2026-12-01, checkout error during a deploy): each build carries its commit as the
+  // deployment id, so a page opened before a deploy does a full load on its next navigation instead of asking the
+  // new server for files and Server Actions it no longer has. The Deploy workflow passes the commit as
+  // NEXT_PUBLIC_SENTRY_RELEASE; local and CI builds have none and keep the default behaviour.
+  deploymentId: deploymentIdFromEnv(process.env.NEXT_PUBLIC_SENTRY_RELEASE),
   // Sentry's Node SDK stays a runtime dependency of the server, not bundled (instrumentation.ts, decision 2026-11-14).
   serverExternalPackages: ['@sentry/node'],
   // Browser source maps only for the Docker build that uploads them to Sentry; the same step deletes them, so they

@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { rememberedErrorCopy } from '@/lib/error-copy';
 import { reportClientError } from '@/lib/error-reporting';
+import { reloadIfNewVersion } from '@/lib/version-skew';
 
 /**
  * Last-resort error page: the root layout itself failed, so this replaces the whole document (review 2026-11-14).
@@ -19,6 +20,8 @@ export default function GlobalError({
   reset: () => void;
 }) {
   useEffect(() => {
+    // A page from before a deploy: reload once instead (lib/version-skew).
+    if (reloadIfNewVersion(error)) return;
     reportClientError(error);
   }, [error]);
 
