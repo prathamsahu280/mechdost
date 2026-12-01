@@ -19,6 +19,7 @@ export default async function UstaadDiscoverPage({ searchParams }: Props) {
   return (
     <ClientMessages
       namespaces={[
+        'ustaad.media',
         'ustaad.shell',
         'ustaad.standing',
         'ustaad.discover',
