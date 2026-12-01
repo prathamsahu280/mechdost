@@ -3,7 +3,6 @@ import type { AnalyticsRange } from '@mechdost/shared/analytics-range';
 import {
   addDays,
   daysOf,
-  DEVICE_KINDS,
   funnelDropOffs,
   PAGE_SECTIONS,
   periodStart,
@@ -13,6 +12,7 @@ import {
   TRAFFIC_GROUPS,
   type GrowthGranularity,
 } from '@mechdost/shared/growth';
+import { DEVICE_KINDS } from '@mechdost/shared/devices';
 import { SHOPPING_STEPS, SIGNUP_STEPS, type Growth } from '@mechdost/shared/growth-api';
 import { ROLES } from '@mechdost/shared/rbac';
 import { istDateString, istStartOfDay } from '@mechdost/shared/time';

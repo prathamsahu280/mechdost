@@ -12,6 +12,7 @@ import {
   type SyntheticEvent,
 } from 'react';
 import { track } from '@/lib/analytics';
+import { useAdminPermissions } from '@/lib/use-admin-permissions';
 import type { AnalyticsDashboard } from '@mechdost/shared/admin-analytics-api';
 import { resolveAnalyticsRange } from '@mechdost/shared/analytics-range';
 import { commonErrorKey, type CommonErrorKey } from '@/lib/api-error-key';
@@ -35,6 +36,8 @@ import { AdminToolbar } from './admin-page-header';
 const WorkshopsTab = lazy(() =>
   import('./admin-workshop-analytics-api').then((m) => ({ default: m.AdminWorkshopAnalyticsApi })),
 );
+/** Growth (founder 2026-12-01) is its own chunk too, shown only with `analytics:growth`. */
+const GrowthTab = lazy(() => import('./admin-growth-api').then((m) => ({ default: m.AdminGrowthApi })));
 
 const PRESETS: readonly RangePreset[] = [7, 30, 90];
 const PRESET_LABEL = {
@@ -59,7 +62,12 @@ export function AdminAnalyticsApi() {
   const t = useTranslations('portal');
   const w = useTranslations('workshopAnalytics');
   const locale = useLocale();
-  const [tab, setTab] = useState<'overview' | 'workshops'>('overview');
+  const [tab, setTab] = useState<'overview' | 'workshops' | 'growth'>('overview');
+  const permissions = useAdminPermissions();
+  const tabs =
+    permissions?.includes('analytics:growth') === true
+      ? (['overview', 'workshops', 'growth'] as const)
+      : (['overview', 'workshops'] as const);
   const [query, setQuery] = useState<Query>(() => ({ city: null, ...rangePreset(30, new Date()) }));
   const [draft, setDraft] = useState<Query>(query);
   const [rangeError, setRangeError] = useState(false);
@@ -116,90 +124,96 @@ export function AdminAnalyticsApi() {
 
   return (
     <section aria-labelledby="admin-page-title" className="space-y-6">
-      <form onSubmit={onSubmit} aria-label={t('analytics_api_filters')} className={`${adminCard} space-y-4`}>
-        <AdminToolbar label={t('analytics_api_filters')}>
-          {PRESETS.map((days) => {
-            const preset = rangePreset(days, new Date());
-            const on = query.from === preset.from && query.to === preset.to;
-            return (
-              <button
-                key={days}
-                type="button"
-                aria-pressed={on}
-                data-track={`admin_analytics_preset_${String(days)}`}
-                onClick={() => {
-                  apply({ ...draft, ...preset });
+      {tab === 'growth' ? null : (
+        <form
+          onSubmit={onSubmit}
+          aria-label={t('analytics_api_filters')}
+          className={`${adminCard} space-y-4`}
+        >
+          <AdminToolbar label={t('analytics_api_filters')}>
+            {PRESETS.map((days) => {
+              const preset = rangePreset(days, new Date());
+              const on = query.from === preset.from && query.to === preset.to;
+              return (
+                <button
+                  key={days}
+                  type="button"
+                  aria-pressed={on}
+                  data-track={`admin_analytics_preset_${String(days)}`}
+                  onClick={() => {
+                    apply({ ...draft, ...preset });
+                  }}
+                  className={`press min-h-11 rounded-pill px-4 text-sm font-bold ${
+                    on ? 'bg-accent-soft text-accent-soft-text' : 'bg-pill text-ink'
+                  }`}
+                >
+                  {t(PRESET_LABEL[days])}
+                </button>
+              );
+            })}
+          </AdminToolbar>
+          <div className="grid gap-3 tab:grid-cols-[1fr_1fr_1fr_auto] tab:items-end">
+            <label className="block text-sm font-bold text-ink">
+              {t('analytics_api_from')}
+              <input
+                type="date"
+                required
+                max={today}
+                value={draft.from}
+                aria-invalid={rangeError}
+                aria-describedby={rangeError ? 'analytics-range-error' : undefined}
+                onChange={(e) => {
+                  setDraft({ ...draft, from: e.target.value });
                 }}
-                className={`press min-h-11 rounded-pill px-4 text-sm font-bold ${
-                  on ? 'bg-accent-soft text-accent-soft-text' : 'bg-pill text-ink'
-                }`}
+                className={portalField}
+              />
+            </label>
+            <label className="block text-sm font-bold text-ink">
+              {t('analytics_api_to')}
+              <input
+                type="date"
+                required
+                max={today}
+                value={draft.to}
+                aria-invalid={rangeError}
+                aria-describedby={rangeError ? 'analytics-range-error' : undefined}
+                onChange={(e) => {
+                  setDraft({ ...draft, to: e.target.value });
+                }}
+                className={portalField}
+              />
+            </label>
+            <label className="block text-sm font-bold text-ink">
+              {t('analytics_api_city')}
+              <select
+                value={draft.city ?? ''}
+                onChange={(e) => {
+                  setDraft({ ...draft, city: e.target.value === '' ? null : e.target.value });
+                }}
+                className={portalField}
               >
-                {t(PRESET_LABEL[days])}
-              </button>
-            );
-          })}
-        </AdminToolbar>
-        <div className="grid gap-3 tab:grid-cols-[1fr_1fr_1fr_auto] tab:items-end">
-          <label className="block text-sm font-bold text-ink">
-            {t('analytics_api_from')}
-            <input
-              type="date"
-              required
-              max={today}
-              value={draft.from}
-              aria-invalid={rangeError}
-              aria-describedby={rangeError ? 'analytics-range-error' : undefined}
-              onChange={(e) => {
-                setDraft({ ...draft, from: e.target.value });
-              }}
-              className={portalField}
-            />
-          </label>
-          <label className="block text-sm font-bold text-ink">
-            {t('analytics_api_to')}
-            <input
-              type="date"
-              required
-              max={today}
-              value={draft.to}
-              aria-invalid={rangeError}
-              aria-describedby={rangeError ? 'analytics-range-error' : undefined}
-              onChange={(e) => {
-                setDraft({ ...draft, to: e.target.value });
-              }}
-              className={portalField}
-            />
-          </label>
-          <label className="block text-sm font-bold text-ink">
-            {t('analytics_api_city')}
-            <select
-              value={draft.city ?? ''}
-              onChange={(e) => {
-                setDraft({ ...draft, city: e.target.value === '' ? null : e.target.value });
-              }}
-              className={portalField}
-            >
-              <option value="">{t('analytics_api_city_all')}</option>
-              {(data?.cities ?? []).map((c) => (
-                <option key={c.code} value={c.code}>
-                  {localName(c, locale)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button type="submit" data-track="admin_analytics_apply" className={portalPrimary}>
-            {t('analytics_api_apply')}
-          </button>
-        </div>
-        {rangeError ? (
-          <p id="analytics-range-error" role="alert" className="text-sm font-bold text-error">
-            {t('analytics_api_err_range')}
-          </p>
-        ) : null}
-      </form>
+                <option value="">{t('analytics_api_city_all')}</option>
+                {(data?.cities ?? []).map((c) => (
+                  <option key={c.code} value={c.code}>
+                    {localName(c, locale)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button type="submit" data-track="admin_analytics_apply" className={portalPrimary}>
+              {t('analytics_api_apply')}
+            </button>
+          </div>
+          {rangeError ? (
+            <p id="analytics-range-error" role="alert" className="text-sm font-bold text-error">
+              {t('analytics_api_err_range')}
+            </p>
+          ) : null}
+        </form>
+      )}
 
       <AdminToolbar label={w('admin_tabs')}>
-        {(['overview', 'workshops'] as const).map((id) => (
+        {tabs.map((id) => (
           <button
             key={id}
             type="button"
@@ -218,7 +232,11 @@ export function AdminAnalyticsApi() {
         ))}
       </AdminToolbar>
 
-      {tab === 'workshops' ? (
+      {tab === 'growth' ? (
+        <Suspense fallback={<div className="skeleton h-64 rounded-card" aria-hidden="true" />}>
+          <GrowthTab />
+        </Suspense>
+      ) : tab === 'workshops' ? (
         <Suspense fallback={<div className="skeleton h-64 rounded-card" aria-hidden="true" />}>
           <WorkshopsTab query={query} />
         </Suspense>

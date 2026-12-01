@@ -1,3 +1,7 @@
+## 2026-12-01 - Growth analytics: Admin → Analytics → Growth (branch worktree-agent-a9fa826e874278fee, pushed, not merged)
+
+Founder: visitors vs sign-ups by day/week/month, retention and time metrics, without slowing the API or adding cost. Built: research `docs/research/startup-analytics.md`; events `auth_code_sent|auth_code_verified|auth_signup_completed|auth_signin_completed|page_engaged` + page_view source/prev-seconds and server sign-up/sign-in events; bot drop + device kind at ingest; `analytics_daily` (migration 0135, journal idx 129, **not applied**); worker roll-up at 03:30 IST; `GET /v1/admin/analytics/growth` (`analytics:growth`); Growth tab (en + hi); audit row `API-ADM-GROWTH`. Decisions entry 2026-12-01; questions Q-GROWTH-1..3. Open: apply 0135, then the first roll-up runs at 03:30 IST; Playwright not run locally (`gh workflow run ui-state-audit.yml -f only=API-ADM-GROWTH`); if another branch also took 0135, renumber on merge.
+
 ## 2026-12-01 - /ustaad placeholder card pinned over the scrolling blurred posts (branch worktree-agent-a6d451e2188b4e493, pushed, not merged)
 
 Founder request. 8 sample posts, card `sticky top-[88px]`, section `overflow-x-clip`; audit check `pinned` added to rows `API-USTAAD-PREVIEW` and `API-USTAAD-ENTRY`, checklist regenerated. Playwright not run locally (needs the audit in CI). Decisions entry 2026-12-01.

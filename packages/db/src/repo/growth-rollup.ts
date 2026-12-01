@@ -244,15 +244,24 @@ async function sessionMetrics(db: Tx, w: Window): Promise<GrowthRow[]> {
       push('signups_web', 'all', 'all', r.s_signup);
     }
   }
+  // Engaged seconds per section: `page_engaged` (the page a visitor hid) plus `page_view.prevSeconds` (a page left
+  // by in-site navigation), so every page view is counted once.
   const sections = rowsOf<Record<string, unknown>>(
     await db.execute(sql`
-      with ${staffAnon(w)}
-      select e.props->>'section' as sec, count(*)::int as n,
-        percentile_cont(0.5) within group (order by (e.props->>'seconds')::int) as p50
-      from events e
-      where e.event = 'page_engaged' and ${WEB} and ${notStaffAnon}
-        and e.occurred_at >= ${ts(w.at(0))} and e.occurred_at < ${ts(w.at(1))}
-      group by 1`),
+      with ${staffAnon(w)},
+      eng as (
+        select e.props->>'section' as sec, (e.props->>'seconds')::int as secs
+        from events e
+        where e.event = 'page_engaged' and ${WEB} and ${notStaffAnon}
+          and e.occurred_at >= ${ts(w.at(0))} and e.occurred_at < ${ts(w.at(1))}
+        union all
+        select e.props->>'prevSection', (e.props->>'prevSeconds')::int
+        from events e
+        where e.event = 'page_view' and ${WEB} and ${notStaffAnon} and e.props ? 'prevSeconds'
+          and e.occurred_at >= ${ts(w.at(0))} and e.occurred_at < ${ts(w.at(1))}
+      )
+      select sec, count(*)::int as n, percentile_cont(0.5) within group (order by secs) as p50
+      from eng where sec is not null group by 1`),
   );
   for (const r of sections) {
     const sec = typeof r.sec === 'string' ? r.sec : 'other';

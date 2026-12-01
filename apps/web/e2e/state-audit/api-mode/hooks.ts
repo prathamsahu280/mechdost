@@ -468,6 +468,20 @@ async function prepareApi(page: Page, c: AuditCase): Promise<string[]> {
       await settleApi(page);
     }
   }
+  // Growth (founder 2026-12-01): open the tab, then the chosen grouping.
+  if (c.code === 'API-ADM-GROWTH') {
+    const tab = main.locator('[data-track="admin_analytics_tab_growth"]');
+    if ((await tab.count()) === 0) notes.push('no Growth tab');
+    else {
+      await tab.click();
+      await settleApi(page);
+      const gran = c.state.gran ?? 'day';
+      if (gran !== 'day') {
+        await main.locator(`[data-track="admin_growth_by_${gran}"]`).click();
+        await settleApi(page);
+      }
+    }
+  }
   // The Numbers tab (/partner/workshop/numbers, 2026-11-27 tab split) shows Performance without a toggle.
   if (c.code === 'API-WS-PERFORMANCE') {
     await settleApi(page);

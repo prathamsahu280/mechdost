@@ -4,7 +4,8 @@
  * No personal data: counts per day, device, traffic group or page section.
  */
 import { z } from 'zod';
-import { DEVICE_KINDS, GROWTH_GRANULARITIES, PAGE_SECTIONS, TRAFFIC_GROUPS } from './growth';
+import { DEVICE_KINDS } from './devices';
+import { GROWTH_GRANULARITIES, PAGE_SECTIONS, TRAFFIC_GROUPS } from './growth';
 
 const Count = z.number().int().min(0);
 const Bp = z.number().int().min(0).nullable();

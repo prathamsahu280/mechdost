@@ -110,17 +110,17 @@ time-to-propose (Overview and Workshops tabs) — these are MechDost's **liquidi
   flushed on hide); `page_engaged` is one event per page view at most, queued on the first hide. Server events
   (`auth_signup_completed`, `auth_signin_completed`) are one extra insert inside the existing sign-up transaction /
   after the existing sign-in session row; no Redis call. The ingest route does the same DB/Redis calls per batch as
-  before (guard test `apps/api/test/events-ingest-cost.test.ts`).
+  before (guard test `apps/api/test/events.test.ts`).
 - **No aggregation on admin reads.** A worker job at **03:30 IST** rolls up the previous IST day (incremental, one
   day at a time, catches up at most 7 missed days per run, 60 s statement timeout) into `analytics_daily`. The Growth
   API reads only `analytics_daily` plus a "today so far" query bounded to today's partition, cached 5 minutes.
-- **No new index on `events`.** The rollup reads one day (plus a 30-day lookback for "new" and retention) through the
+- **No new index on `events`.** The rollup reads one day (plus a 60-day lookback of page views: "new" needs 30 days before each cohort day, and the day-30 cohort is 30 days back) through the
   existing `(event, occurred_at)` index and partition pruning; adding an index would tax the insert path.
 - **Storage.** `analytics_daily` ≈ 400 rows/day × ~90 B ≈ 36 KB/day ≈ 13 MB/year. `page_engaged` at 10k DAU ≈
-  1.5 rows per visitor-day ≈ 15k rows/day ≈ 5 MB/day; the rollup needs only yesterday's rows, so raw `page_engaged` rows
-  older than 35 days are deleted by the same job (bounded batches of 5,000), plateauing near 175 MB at 10k DAU; at
-  today's traffic (< 500 DAU) it is ~0.25 MB/day (~9 MB at the plateau). The existing `page_view` volume is the larger
-  cost at scale (≈ 17 MB/day at 10k DAU). Plan: move raw events to cheaper storage or a paid tier before ~3k DAU
-  (Q-GROWTH-3).
+  1.5 rows per visitor-day ≈ 15k rows/day ≈ 5 MB/day; at today's traffic (< 500 DAU) about 0.25 MB/day. Raw rows
+  cannot be pruned early: `events` is append-only (trigger since 0030), so volume is kept low by design (at most one
+  `page_engaged` per page view, only on the first hide; a page left by in-site navigation reports on the next
+  `page_view` at no extra row). The existing `page_view` volume is the larger cost at scale (≈ 17 MB/day at 10k DAU).
+  Plan: drop old monthly partitions or move raw events to cheaper storage before about 3k DAU (Q-GROWTH-3).
 - **PostHog.** `page_engaged` is first-party only (never forwarded), so the PostHog free tier (1M events/month) is not
   touched by it; the three auth events are forwarded (low volume).

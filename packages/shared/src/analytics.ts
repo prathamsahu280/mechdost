@@ -742,10 +742,14 @@ export const CLIENT_EVENT_SCHEMAS = {
       utmMedium: utmCode.optional(),
       utmCampaign: utmCode.optional(),
       refHost: z.string().regex(HOST).optional(),
+      // Engaged seconds of the page view before this one in the tab (no extra event for in-site navigation).
+      prevSection: z.enum(PAGE_SECTIONS).optional(),
+      prevSeconds: z.number().int().min(0).max(PAGE_ENGAGED_MAX_SECONDS).optional(),
     })
     .strict(),
-  // Engaged (visible) seconds on one page view (growth analytics, 2026-12-01): at most one per page view, queued on
-  // the first time the page is hidden; first-party only (never forwarded to PostHog).
+  // Engaged (visible) seconds on one page view (growth analytics, 2026-12-01): at most one per page view, queued the
+  // first time the tab is hidden (a page left by in-site navigation reports through the next `page_view` instead);
+  // first-party only (never forwarded to PostHog).
   page_engaged: z
     .object({
       path,
@@ -1144,7 +1148,15 @@ export const CLIENT_EVENT_SCHEMAS = {
     .strict(),
   // Workshop analytics (design 2026-11-15): the owner opened Performance for a range; admin switched the tab.
   workshop_analytics_viewed: z.object({ rangeDays: z.number().int().min(1).max(180) }).strict(),
-  admin_analytics_tab: z.object({ tab: z.enum(['overview', 'workshops']) }).strict(),
+  admin_analytics_tab: z.object({ tab: z.enum(['overview', 'workshops', 'growth']) }).strict(),
+  // Growth tab (2026-12-01): range preset, granularity and CSV export; codes only.
+  admin_growth_view: z
+    .object({
+      preset: z.enum(['today', '7d', '30d', 'month', 'custom']),
+      granularity: z.enum(['day', 'week', 'month']),
+    })
+    .strict(),
+  admin_growth_export: z.object({ rows: z.number().int().min(0).max(1000) }).strict(),
   // CSV exports (design 2026-11-15): which dataset and what happened; never the range text or any row content.
   // Roadside assistance (spec 22): the customer's steps in the browser. Codes only; never the pin or the note.
   rsa_started: z.object({ path }).strict(),

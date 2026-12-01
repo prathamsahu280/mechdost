@@ -886,6 +886,19 @@ Founder hit the error page on /checkout while paying (live ₹1 rider test). Evi
 
 Founder: "for mechanics at the bottom bar … remove one of the 4 … and then add mechanic network down there for easy accessibility". Builder call on which one: "Workshops" (finding a workshop is for vehicle owners) becomes "Network" (/ustaad) for anyone the pre-paint partner hint marks mechanic or workshop (the people the network is for); everyone else keeps today's dock. CSS swap (`.tab-guest-only` / `.tab-member-only`), no session read, no layout shift. Guard: `apps/web/test/network-tab.test.ts`.
 
+## 2026-12-01 — Growth analytics (Admin → Analytics → Growth)
+
+Founder: "in the analytics we also need analytics like how many users visited the site vs how many users signed up for daily, day wise, weekly monthly etc u can research more on common startup analytics"; "you also need to show like retention rate and times and stuff like that too so we can improve on the basis of that"; "make sure u don't slow the api down or increase any usage cost".
+
+- **Metric set and definitions:** `docs/research/startup-analytics.md` (AARRR + marketplace; visitor = distinct `anonymous_id`; new = no page view in the 30 days before; sessions split after 30 minutes; bounce = one page and under 10 engaged seconds; activated = first order, booking or network post; N-day retention on daily cohorts, weekly rows are sums; IST days, Monday weeks).
+- **Cost rule:** no new request or Redis call on any customer path; aggregation only in the worker at 03:30 IST (incremental, one day per transaction, 60 s timeout, catch-up up to 7 days); the admin reads only `analytics_daily` plus a today-only query, cached five minutes; **no index added to `events`**; `page_engaged` is never forwarded to PostHog.
+- **Raw `page_engaged` is not pruned:** `events` is append-only (`events_append_only` trigger, 0030), so the "delete after 35 days" idea in the first research draft is dropped. Volume is kept low instead: at most one per page view, only on the first hide; in-site navigation rides on the next `page_view`. Raw-event retention by partition drop stays as spec 12 says (Q-GROWTH-3 for the storage plan).
+- **Charts:** the brief said Recharts; the dependency-free SVG charts stay (decision 2026-11-14 "Analytics charts in SVG", JS budget), one measure per chart (visitors and sign-ups are two charts, never a dual axis).
+- **Permission:** new `analytics:growth` (super_admin through all permissions, finance, marketing) plus an all-cities grant, because web events carry no city. Marketing sees network **counts** only, never network content.
+- **Bots:** dropped at ingest by User-Agent (an empty UA too); our own Playwright CI (HeadlessChrome) is therefore never stored.
+- **Sign-up and sign-in success events** added (client + server), see spec 12.
+- **Week 1 to 8 retention curves** are left for a follow-up (they need a per-visitor first-seen store or a longer scan); D1/D7/D14/D30 ship now.
+
 ## PENDING DECISIONS (ask "what's pending" to review)
 
 | #   | Topic                                                                                                                                                                                                                                                                                                            | Leaning                                                                                                   | When                                            |

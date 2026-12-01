@@ -114,9 +114,7 @@ const growthRoute = createRoute({
   summary:
     'Growth analytics for an IST date range (default the last 30 days, at most 180), by day, week or month',
   security: [{ bearerAuth: [] }],
-  request: {
-    query: GrowthQuerySchema.openapi('GrowthQuery'),
-  },
+  request: { query: GrowthQuerySchema },
   responses: { 200: json(GrowthDto, 'Growth'), ...errorResponses },
 });
 

@@ -231,8 +231,6 @@ export type GrowthMetric = (typeof GROWTH_METRICS)[number];
 
 export const GROWTH_DIMS = ['all', 'device', 'source', 'section'] as const;
 export type GrowthDim = (typeof GROWTH_DIMS)[number];
-export { DEVICE_KINDS } from './devices';
-export type { DeviceKind as GrowthDeviceKind } from './devices';
 
 // ── Periods ──────────────────────────────────────────────────────────────────────────────────────────────────────
 

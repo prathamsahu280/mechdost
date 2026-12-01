@@ -198,7 +198,7 @@ describe('POST /v1/events: growth analytics (2026-12-01)', () => {
     expect(JSON.stringify(rows)).not.toMatch(/Pixel|Chrome\/131/);
   });
 
-  it('costs one insert per batch and two rate-limit hits, as before (nothing extra per event)', async () => {
+  it('costs the same database and rate-limit calls for one event as for many (nothing extra per event)', async () => {
     const inner = new MemoryRateLimiter();
     let hits = 0;
     const limiter: RateLimiter = {
@@ -215,14 +215,20 @@ describe('POST /v1/events: growth analytics (2026-12-01)', () => {
       inserts += 1;
       return realInsert(table);
     }) as typeof ctx.db.insert;
+    const cost = async (events: number) => {
+      hits = 0;
+      inserts = 0;
+      const b = batch(randomUUID());
+      await send(ctx, { ...b, events: b.events.slice(0, events) }, BROWSER_UA);
+      return { hits, inserts };
+    };
     try {
-      await send(ctx, batch(randomUUID()), BROWSER_UA);
+      const one = await cost(1);
+      const three = await cost(3);
+      expect(one.inserts).toBe(1);
+      expect(three).toEqual(one);
     } finally {
       ctx.db.insert = realInsert;
     }
-    expect(inserts).toBe(1);
-    // The global per-IP API limit may also count the request; the events route adds exactly two (request + rows).
-    expect(hits).toBeGreaterThanOrEqual(2);
-    expect(hits).toBeLessThanOrEqual(3);
   });
 });
