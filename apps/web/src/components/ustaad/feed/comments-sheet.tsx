@@ -10,6 +10,7 @@ import { LoadFailed, LoadingBlock, SampleNote, useTimeAgo, useUstaad } from '../
 import { PehchaanTag } from '../common/pehchaan-tag';
 import { correctForSend } from '../correction/smart-correction';
 import { EditedText } from '../correction/edited-text';
+import { useLightbox } from '../media/lightbox';
 import { prepareImage, type PreparedImage } from '../media/image-picker';
 import { UploadProgress } from '../media/upload-progress';
 import { VoiceNote } from '../media/voice-note';
@@ -54,6 +55,8 @@ function CommentItem({
   const t = useTranslations('ustaad.feed');
   const name = useMemberName()(c.author);
   const timeAgo = useTimeAgo();
+  // A photo in a reply opens in the shared full-screen viewer (founder 2026-12-01: photos must be tappable).
+  const lightbox = useLightbox(c.media?.kind === 'image' ? [c.media.mediaId] : []);
   return (
     <div className="u-reply">
       <Avatar name={name} id={c.author.id} size={36} />
@@ -80,12 +83,18 @@ function CommentItem({
           ) : null}
           {c.media?.kind === 'image' ? (
             <div className="mt-2 max-w-60 overflow-hidden rounded-xl">
-              <SignedImage
-                mediaId={c.media.mediaId}
-                width={c.media.width}
-                height={c.media.height}
-                alt={t('commentPhotoAlt')}
-              />
+              <button
+                type="button"
+                aria-label={t('openPhotoOne')}
+                data-photo-open
+                onClick={(e) => {
+                  if (c.media) lightbox.open(c.media.mediaId, e.currentTarget);
+                }}
+                className="block w-full cursor-zoom-in rounded-xl focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              >
+                <SignedImage mediaId={c.media.mediaId} width={c.media.width} height={c.media.height} alt="" />
+              </button>
+              {lightbox.viewer}
             </div>
           ) : null}
           {c.status === 'held' ? <p className="mt-1 text-sm text-warning">{t('commentHeld')}</p> : null}

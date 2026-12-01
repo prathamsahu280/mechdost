@@ -656,6 +656,8 @@ html:has([data-compare-tray]) {
 html:has([data-ustaad-thread]) {
   scroll-padding-top: 144px;
   scroll-padding-bottom: calc(112px + env(safe-area-inset-bottom));
+  /* The composer is a fixed bar: the page never rubber-bands or pulls to refresh under it (founder 2026-12-01). */
+  overscroll-behavior-y: contain;
 }
 html[data-consent-open] {
   scroll-padding-bottom: calc(84px + env(safe-area-inset-bottom) + var(--consent-h, 13rem));

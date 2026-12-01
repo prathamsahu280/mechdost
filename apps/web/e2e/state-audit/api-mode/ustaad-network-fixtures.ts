@@ -238,6 +238,14 @@ function conversation(c: AuditCase, cursor: string | null): Out<typeof MessagePa
         }
       : { thread: head({}), items: page, nextCursor: 'older1' };
   }
+  if (state === 'long-list')
+    return {
+      thread: head({}),
+      items: Array.from({ length: 30 }, (_, i) =>
+        message(c, 40 + i, i % 2 === 0, minutes(0, i + 1), { text: `Message number ${String(i + 1)}` }),
+      ),
+      nextCursor: null,
+    };
   if (state === 'held')
     return {
       thread: head({}),

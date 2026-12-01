@@ -45,6 +45,14 @@ describe('generic guards (every component)', () => {
     for (const f of files.filter((x) => x.text.includes('useAutoGrow(') && x.text.includes('rows={1}'))) {
       for (const m of f.text.matchAll(/<textarea[\s\S]*?\/>/g)) {
         if (!m[0].includes('rows={1}')) continue;
+        // PILL_FIELD (the messages composer's rounded pill) carries the same three classes in its constant.
+        if (m[0].includes('className={PILL_FIELD}')) {
+          const pill = /const PILL_FIELD =\s*'([^']*)'/.exec(f.text)?.[1] ?? '';
+          expect(pill, f.name).toContain('min-h-12');
+          expect(pill, f.name).toContain('overflow-y-auto');
+          expect(pill, f.name).toContain('resize-none');
+          continue;
+        }
         // portalField and fieldClass carry min-h-11 / min-h-12 themselves.
         expect(m[0], f.name).toMatch(/min-h-1[12]|\$\{(portalField|fieldClass)\}/);
         expect(m[0], f.name).toContain('overflow-y-auto');
@@ -127,7 +135,9 @@ describe('Mechanic Network messages composer (A + B)', () => {
     expect(c).toMatch(
       /function openPhotoPicker\(\) \{\s*setError\(null\);\s*photoInput\.current\?\.click\(\);\s*\}/,
     );
-    expect(c).toMatch(/onClick=\{openPhotoPicker\}\s*data-track="ustaad_message_photo_open"/);
+    expect(c).toMatch(
+      /onClick=\{openPhotoPicker\}\s*aria-label=\{t\('photo'\)\}\s*data-track="ustaad_message_photo_open"/,
+    );
     expect(c).toMatch(/ref=\{photoInput\}\s*type="file"/);
     expect(c).not.toContain('<ImagePicker');
     expect(c).not.toContain('data-disclosure-trigger="message-photo"');

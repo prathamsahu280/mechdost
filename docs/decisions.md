@@ -3802,3 +3802,13 @@ hundred posts in 60 days. Spec 23 § 9.5 and the settings table updated.
 - **Unchanged:** migrations first, backward compatible (runbook § 6); deploy key, secrets, actions pinned by SHA; image pruning before and after.
 - **Alternatives:** `docker compose up --scale web=2` + `--no-recreate` (compose has no health-aware traffic switch, and the replaced container still gets requests until it is gone); another proxy such as Traefik (a new moving part for one server); Docker Swarm rolling updates (a new orchestrator); Caddy retries alone (still a window longer than 20 s).
 - **Docs:** `docs/runbooks/deploy.md` §§ 1, 4 (incl. 4.1 first switch, 4.2 how to verify zero 502s), 5, 8. Tests: `packages/shared/test/zero-downtime-deploy.test.ts` (compose, Caddyfile, page, workflow, `release.sh` in `DRY_RUN=1`).
+
+## 2026-12-01 — Conversation composer: a fixed bottom bar with round WhatsApp-style buttons (founder)
+
+Founder (Android Chrome, /ustaad/messages/<id>): "in the messages where i told u i can scroll the bottom bar up its still like that, i can still scroll the type a message, photo, voice up and also the photo and voice button doesnt look proper so check that".
+
+- Root cause: the bar was `sticky bottom-0` inside the scrolling page, so it was part of the document flow and could be dragged with it (the earlier margin / min-height fix only changed how far). It is now `position: fixed` to the bottom of the visible area (`ComposerBar`, `components/ustaad/messages/composer-bar.tsx`), lined up with the thread column on wide screens, safe-area padding, opaque with a top border, `z-30`.
+- Keyboard: kept the default `interactive-widget` (resizes-visual; changing the viewport meta would touch every page) and lifted the bar with the existing `useKeyboardLift` (`--u-kb`). The bar's measured height is published as `--composer-h` on the thread, which pads the list so the newest message ends above the bar; the pin-to-newest logic scrolls to the real page bottom and also follows visual-viewport resizes. `overscroll-behavior-y: contain` on the page while a thread is open (no pull-to-refresh).
+- Buttons: rounded text pill; Photo is a round 48 px quiet camera button; one round 48 px accent slot shows Mic when the field is empty and Send when there is text. No captions; each keeps its name through `aria-label` (existing keys `photo`, `voice`, `send`, `closePhoto`). Tokens only.
+- Swept: no other network screen has a sticky bottom composer (question answer box and comment sheets are in-flow or dialogs already lifted by the keyboard hook).
+- Tests: `apps/web/test/ustaad-composer-bar.test.ts`; audit row API-USTAAD-THREAD gets panels `typed`, `composer-fixed`, `keyboard-open` and thread `long-list`.

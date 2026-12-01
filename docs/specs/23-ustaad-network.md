@@ -2876,3 +2876,7 @@ answer`, with the `version` the member saw) → `EditResult`. `PostView`, `Quest
 ## 21z.10 Launch cleanup (2026-12-01)
 
 Before `ustaad.access` goes to `open`, QA content (authors on the preview-tester list or the Firebase test-number range, plus the text markers `(QA`, `QA TEST`, `QA test`) is removed with `pnpm db:ustaad:launch-cleanup` through `removeUstaadTarget` (status, archive, events, media). Dry run by default; steps in `docs/runbooks/ustaad-launch.md`; decisions 2026-12-01.
+
+## 21i-N. Conversation composer as a fixed bar (2026-12-01, founder phone report)
+
+The composer of an open conversation is a `fixed` bottom bar (`ComposerBar`): it never scrolls with the page, is lifted by the phone keyboard (`useKeyboardLift`, `--u-kb`) and publishes its height as `--composer-h`, which the thread pads its list with. Buttons are WhatsApp-style: text pill, round 48 px Photo, one round 48 px slot that is Mic when empty and Send with text (names via `aria-label`). The photo picker still opens inside the tap. Decisions entry 2026-12-01; tests `ustaad-composer-bar.test.ts`.
