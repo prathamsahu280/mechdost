@@ -2910,6 +2910,7 @@
     "notify_ev_service_proposed": "वर्कशॉप ने समय और खर्च भेजा",
     "notify_ev_service_ready": "सर्विस हुआ वाहन तैयार",
     "notify_ev_service_billed": "सर्विस का बिल तैयार",
+    "notify_ev_service_workshop_cancelled": "वर्कशॉप की बुकिंग रद्द",
     "notify_ev_order_delivery_failed": "डिलीवरी की कोशिश नाकाम",
     "notify_ev_garage_paper_due": "मेरा गैराज: कोई कागज़ जल्द खत्म",
     "notify_ev_garage_service_due": "मेरा गैराज: सर्विस या पार्ट जाँच बाकी",
@@ -4295,6 +4296,7 @@
     "tpl_trade_account_verified": "ट्रेड खाता सत्यापित",
     "tpl_shop_order_routed": "दुकान के लिए नया ऑर्डर",
     "tpl_shop_order_cancelled": "दुकान का ऑर्डर रद्द",
+    "tpl_workshop_booking_cancelled": "वर्कशॉप की बुकिंग रद्द",
     "tpl_partner_warning_issued": "पार्टनर के लिए नोट",
     "tpl_auth_verify_email": "ईमेल पता कन्फ़र्म करें",
     "tpl_auth_password_reset": "पासवर्ड रीसेट करें",
@@ -4531,6 +4533,10 @@
     "shop_order_cancelled": {
       "title": "ऑर्डर रद्द: इसे किसी को न सौंपें",
       "body": "ऑर्डर {orderCode} रद्द हो गया है। इसे किसी को न सौंपें; सामान अपने स्टॉक में रखें।"
+    },
+    "workshop_booking_cancelled": {
+      "title": "बुकिंग रद्द: काम की ज़रूरत नहीं",
+      "body": "बुकिंग {requestCode} रद्द हो गई है। इस गाड़ी पर आपको काम करने की ज़रूरत नहीं है।"
     },
     "shop_offer_expiring": {
       "title": "ऑफ़र जल्द खत्म होगा",

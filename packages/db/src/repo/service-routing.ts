@@ -6,6 +6,7 @@ import type {
 } from '@mechdost/shared/state';
 import { auditLog, serviceBills, serviceEvents, serviceRequests } from '../schema';
 import { queueServiceCancelledEmail } from './email-events';
+import { queueWorkshopBookingCancelled } from './service-notifications';
 import { recordServerEvent } from './events';
 import { requestRefundForServiceBill } from './refunds';
 import { ConflictError, NotFoundError, ValidationError } from './errors';
@@ -263,6 +264,12 @@ export async function cancelServiceRequestByStaff(
     const refundId = bill
       ? await requestRefundForServiceBill(tx, { billId: bill.id, source: 'service_cancelled' })
       : null;
+    await queueWorkshopBookingCancelled(tx, {
+      requestId: r.id,
+      code: r.code,
+      workshopId,
+      version: out.version,
+    });
     await queueServiceCancelledEmail(tx, {
       request: { id: r.id, code: r.code, userId: r.userId, workshopId },
       version: out.version,

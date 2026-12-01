@@ -118,6 +118,7 @@ export const META_TEMPLATE_COPY: Record<WhatsAppTemplateKey, { button?: ButtonCo
   'service.proposed': {
     button: { label: { en: 'Review proposal', hi: 'प्रस्ताव देखें' }, path: '/service/{{1}}' },
   },
+  'service.workshop_cancelled': {},
   'service.ready': {
     button: { label: { en: 'View request', hi: 'रिक्वेस्ट देखें' }, path: '/service/{{1}}' },
   },

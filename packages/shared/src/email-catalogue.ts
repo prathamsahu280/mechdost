@@ -39,6 +39,7 @@ const service = (p: Record<string, string>) => `/service/${enc(p.requestCode ?? 
 const ticket = (p: Record<string, string>) => `/account/support?ticket=${enc(p.ticketCode ?? '')}`;
 const roadside = (p: Record<string, string>) => `/roadside/${enc(p.requestCode ?? '')}`;
 const partnerHome = () => '/partner/shop';
+const workshopHome = () => '/partner/workshop';
 const garage = (p: Record<string, string>) =>
   `/account/garage${p.vehicleId ? `?vehicle=${enc(p.vehicleId)}` : ''}`;
 /** Mechanic Network decisions open the member's standing page (reasons, end dates, appeal; spec 23 § 12, SIM-F1). */
@@ -1048,6 +1049,31 @@ export const EMAIL_CATALOGUE = {
       heading: 'यह ऑर्डर रद्द हो गया है',
       body: 'आपका स्वीकार किया हुआ ऑर्डर {orderCode} रद्द हो गया है।\n\nइस पार्सल को पैक न करें, न भेजें और किसी को न सौंपें, डिलीवरी पार्टनर को भी नहीं। अगर आपने इसे पैक कर लिया है, तो खोलकर सामान अपने स्टॉक में रखें: MechDost पर यह आपके स्टॉक में वापस जोड़ दिया गया है।\n\nआपको और कुछ नहीं करना है।',
       button: 'अपने ऑर्डर खोलें',
+    },
+  }),
+  /**
+   * A booking the workshop holds was cancelled by the customer or by staff (founder 2026-12-01, Q-CS-1): do not start or
+   * continue work. Only the request code; never the customer's name, phone or vehicle.
+   */
+  workshop_booking_cancelled: def({
+    purpose: 'updates',
+    category: 'transactional',
+    audience: T.partner,
+    text: ['requestCode'],
+    params: ['requestCode'],
+    button: workshopHome,
+    sample: { requestCode: 'SR-RPR-2026-7M2P9X' },
+    en: {
+      subject: 'Booking {requestCode} is cancelled: no work needed',
+      heading: 'This booking is cancelled',
+      body: 'Booking {requestCode} for your workshop is cancelled.\n\nYou do not need to work on this vehicle. If you already started, please stop. Any hour held for this booking is free again.\n\nYou do not need to do anything else.',
+      button: 'Open your jobs',
+    },
+    hi: {
+      subject: 'बुकिंग {requestCode} रद्द हो गई: काम की ज़रूरत नहीं',
+      heading: 'यह बुकिंग रद्द हो गई है',
+      body: 'आपकी वर्कशॉप की बुकिंग {requestCode} रद्द हो गई है।\n\nइस गाड़ी पर आपको काम करने की ज़रूरत नहीं है। अगर काम शुरू कर चुके हैं, तो कृपया रोक दें। इस बुकिंग के लिए रोका गया समय फिर से खाली हो गया है।\n\nआपको और कुछ नहीं करना है।',
+      button: 'अपने जॉब खोलें',
     },
   }),
   // ----- Account emails (decision 2026-11-24): sent by us, not by Firebase, so the link is on mechdost.com -----

@@ -10,6 +10,7 @@
     "estimate_sent": "The workshop has sent an estimate for your service request {{1}}. Review and approve each item before any work starts.",
     "proposed": "The workshop proposed a time and an expected cost for your service request {{1}}. Tap below to accept it or ask for another time.",
     "ready": "Your vehicle for service request {{1}} is ready at the workshop. Tap below for the bill and pickup details.",
+    "workshop_cancelled": "Booking {{1}} for your workshop is cancelled. You do not need to work on this vehicle.",
     "billed": "The final bill for your service request {{1}} is ready. Tap below to check each item and pay."
   },
   "quote": {

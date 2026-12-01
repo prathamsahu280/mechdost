@@ -23,6 +23,7 @@ export const EVENT_LABEL = {
   'service.proposed': 'notify_ev_service_proposed',
   'service.ready': 'notify_ev_service_ready',
   'service.billed': 'notify_ev_service_billed',
+  'service.workshop_cancelled': 'notify_ev_service_workshop_cancelled',
   'order.delivery_failed': 'notify_ev_order_delivery_failed',
   'garage.paper_due': 'notify_ev_garage_paper_due',
   'garage.service_due': 'notify_ev_garage_service_due',
