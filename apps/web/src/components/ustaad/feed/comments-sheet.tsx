@@ -428,7 +428,7 @@ export function CommentsPanel({
             onClick={openPhotoPicker}
             data-track="ustaad_photo_pick"
             aria-label={photo ? m('photoChange') : t('replyPhotoAria')}
-            className="press inline-flex size-11 items-center justify-center rounded-full bg-pill text-ink hover:bg-line focus-visible:outline-3 focus-visible:outline-focus"
+            className="press inline-flex size-12 items-center justify-center rounded-full bg-pill text-ink hover:bg-line focus-visible:outline-3 focus-visible:outline-focus"
           >
             <UstaadIcon name="photo" />
           </button>

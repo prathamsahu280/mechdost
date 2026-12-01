@@ -504,7 +504,7 @@ export function Composer({ story }: { story: boolean }) {
         <Link
           href={localePath('/ustaad', locale)}
           aria-label={t('close')}
-          className="press inline-flex size-11 items-center justify-center rounded-full bg-pill text-ink hover:bg-line focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus"
+          className="press inline-flex size-12 items-center justify-center rounded-full bg-pill text-ink hover:bg-line focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus"
         >
           <UstaadIcon name="close" />
         </Link>
