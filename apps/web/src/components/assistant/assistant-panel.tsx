@@ -188,7 +188,7 @@ export default function AssistantPanel({
                   ) : null}
                   <span className="whitespace-pre-line">{m.text}</span>
                   {r?.link ? (
-                    <Link href={r.link.href} onClick={onClose} className={linkClass}>
+                    <Link href={r.link.href} prefetch={false} onClick={onClose} className={linkClass}>
                       {r.link.label}
                       <ArrowUpRight aria-hidden="true" className="size-4 shrink-0" />
                     </Link>
@@ -199,6 +199,7 @@ export default function AssistantPanel({
                         <li key={card.href}>
                           <Link
                             href={card.href}
+                            prefetch={false}
                             onClick={() => {
                               track('assistant_link_opened', { kind: card.kind });
                               onClose();

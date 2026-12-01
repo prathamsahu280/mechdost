@@ -77,6 +77,9 @@ function focusAfterFrame(ref: { current: HTMLElement | null }) {
   requestAnimationFrame(() => ref.current?.focus());
 }
 
+/** The language of each reply style's text (Hinglish is Hindi in Latin script); content fields carry it. */
+const STYLE_LANG = { en: 'en', hi: 'hi', hinglish: 'hi-Latn' } as const;
+
 export function AdminChatbotApi() {
   const t = useTranslations('adminChatbot');
   const tp = useTranslations('portal');
@@ -418,7 +421,7 @@ function SuggestionCard({
   const t = useTranslations('adminChatbot');
   const open = s.status === 'pending';
   return (
-    <article className={`${adminCard} min-w-0`} aria-label={s.canonicalQuestion}>
+    <article className={`${adminCard} min-w-0`}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <h4
           className="min-w-0 font-heading text-base font-extrabold text-ink [overflow-wrap:anywhere]"
@@ -445,7 +448,7 @@ function SuggestionCard({
             <dt className="font-bold text-ink">
               {t('sug_answer')} · {t(`style_${style}`)}
             </dt>
-            <dd className="text-ink" lang={style === 'hi' ? 'hi' : undefined}>
+            <dd className="text-ink" lang={STYLE_LANG[style]} data-user-content>
               {s.answer[style] || <span className="text-muted">{t('sug_no_answer')}</span>}
             </dd>
           </div>
@@ -474,7 +477,10 @@ function SuggestionCard({
             className={portalPrimary}
           >
             {t('approve')}
-            <span className="sr-only"> {s.canonicalQuestion}</span>
+            <span className="sr-only" data-user-content>
+              {' '}
+              {s.canonicalQuestion}
+            </span>
           </button>
           <button
             type="button"
@@ -492,7 +498,10 @@ function SuggestionCard({
             className={`${portalQuiet} ${busyClass}`}
           >
             {t('dismiss')}
-            <span className="sr-only"> {s.canonicalQuestion}</span>
+            <span className="sr-only" data-user-content>
+              {' '}
+              {s.canonicalQuestion}
+            </span>
           </button>
         </div>
       ) : null}
@@ -706,6 +715,7 @@ function FaqRow({
             aria-checked={f.active}
             aria-disabled={busy}
             aria-label={t('active_switch', { name })}
+            data-user-content
             data-track="admin_chatbot_toggle"
             onClick={() => {
               void write(
@@ -728,7 +738,10 @@ function FaqRow({
           {!editing ? (
             <button type="button" data-track="admin_chatbot_edit" onClick={onEdit} className={portalQuiet}>
               {t('edit')}
-              <span className="sr-only"> {name}</span>
+              <span className="sr-only" data-user-content>
+                {' '}
+                {name}
+              </span>
             </button>
           ) : null}
         </div>
@@ -814,7 +827,10 @@ function NotesTab({
                         className={portalQuiet}
                       >
                         {t('edit')}
-                        <span className="sr-only"> {f.answer.en.slice(0, 40)}</span>
+                        <span className="sr-only" data-user-content>
+                          {' '}
+                          {f.answer.en.slice(0, 40)}
+                        </span>
                       </button>
                     ) : null}
                   </div>
@@ -942,6 +958,8 @@ function EntryEditor({
             rows={4}
             maxLength={EDITOR_LIMITS.answer}
             value={s.answer.en}
+            lang="en"
+            data-user-content
             aria-describedby={`${id}-note-hint`}
             onChange={(e) => {
               setS((cur) => ({ ...cur, answer: { ...cur.answer, en: e.target.value } }));
@@ -988,7 +1006,8 @@ function EntryEditor({
                   rows={4}
                   value={s.phrasings[style]}
                   aria-describedby={`${id}-p-hint`}
-                  lang={style === 'hi' ? 'hi' : undefined}
+                  lang={STYLE_LANG[style]}
+                  data-user-content
                   onChange={(e) => {
                     setStyle('phrasings', style, e.target.value);
                   }}
@@ -1009,7 +1028,8 @@ function EntryEditor({
                   rows={4}
                   maxLength={EDITOR_LIMITS.answer}
                   value={s.answer[style]}
-                  lang={style === 'hi' ? 'hi' : undefined}
+                  lang={STYLE_LANG[style]}
+                  data-user-content
                   onChange={(e) => {
                     setStyle('answer', style, e.target.value);
                   }}
@@ -1025,7 +1045,8 @@ function EntryEditor({
                   type="text"
                   maxLength={EDITOR_LIMITS.label}
                   value={s.linkLabel[style]}
-                  lang={style === 'hi' ? 'hi' : undefined}
+                  lang={STYLE_LANG[style]}
+                  data-user-content
                   onChange={(e) => {
                     setStyle('linkLabel', style, e.target.value);
                   }}

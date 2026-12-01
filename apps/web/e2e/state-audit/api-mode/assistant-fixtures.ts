@@ -271,20 +271,25 @@ function answer(c: AuditCase): Reply {
           tools: ['search_products'],
           reply:
             (hi
-              ? 'Exide Mileage 35Ah ₹4,321 में है और अभी ऑर्डर हो सकती है।'
+              ? 'Exide की 35Ah बैटरी ₹4,321 में है और अभी ऑर्डर हो सकती है।'
               : 'The Exide Mileage 35Ah is ₹4,321 and can be ordered now.') + w,
           cards: [
             {
               kind: 'product',
-              title: `Exide Mileage ML38B20L 35Ah${w}`,
+              title: `${hi ? 'Exide 35Ah बैटरी' : 'Exide Mileage ML38B20L 35Ah'}${w}`,
               subtitle: '₹4,321',
               href: '/shop/exide-mileage-35ah',
             },
-            { kind: 'product', title: 'Amaron Go 35Ah', subtitle: '₹4,050', href: '/shop/amaron-go-35ah' },
+            {
+              kind: 'product',
+              title: hi ? 'Amaron 35Ah बैटरी' : 'Amaron Go 35Ah',
+              subtitle: '₹4,050',
+              href: '/shop/amaron-go-35ah',
+            },
             {
               kind: 'workshop',
-              title: 'Sahu Auto Works',
-              subtitle: 'Shankar Nagar · 1.8 km',
+              title: hi ? 'साहू ऑटो वर्क्स' : 'Sahu Auto Works',
+              subtitle: hi ? 'शंकर नगर · 1.8 km' : 'Shankar Nagar · 1.8 km',
               href: '/workshops/sahu-auto-works',
             },
           ],

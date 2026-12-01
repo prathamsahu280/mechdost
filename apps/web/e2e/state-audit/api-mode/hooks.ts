@@ -119,7 +119,12 @@ async function prepareApi(page: Page, c: AuditCase): Promise<string[]> {
   }
 
   // Admin → AI usage & cost (founder 2026-12-01): the period switch of the per-feature table.
-  if (c.code === 'ADM-AICOST' && c.state.period && c.state.period !== 'today') {
+  if (
+    c.code === 'ADM-AICOST' &&
+    (c.state.aicost === 'data' || c.state.aicost === 'empty') &&
+    c.state.period &&
+    c.state.period !== 'today'
+  ) {
     const index = c.state.period === 'week' ? 1 : 2;
     await clickIfPresent(
       main.locator('button[data-track="admin_ai_cost_period"]').nth(index),
