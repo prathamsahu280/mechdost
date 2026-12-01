@@ -4,6 +4,10 @@ Founder request. 8 sample posts, card `sticky top-[88px]`, section `overflow-x-c
 
 # Progress ledger — read this first after any context compaction
 
+## 2026-12-01 - Mechanic Network WhatsApp templates reworded for UTILITY (branch worktree-agent-a422f929cc83cf44f, not merged)
+
+Three templates Meta classed MARKETING renamed to `_v2` with factual wording, old names retired, tests added, runbook + decisions updated. Lead submits after deploy (`--submit --yes`, then `--status --save`, then wa-enable-all); see runbook section "Reworded 2026-12-01".
+
 ## 2026-12-01 - Mechanic Network WhatsApp templates + anti-spam cooldown (branch worktree-agent-a8bb87869018be1ac, pushed, not merged)
 
 Founder: five network templates and a smartly built cooldown. Built: catalogue + en/hi copy + static buttons (`ustaad.*` events), pure policy `ustaad/whatsapp-policy.ts` (tests first, 24 cases), `ustaad_whatsapp_holds` (migration 0134, not applied anywhere), `repo/ustaad/whatsapp.ts` (`sendUstaadWhatsApp`, `releaseUstaadWhatsAppHolds`, `touchUstaadMemberActive`), worker sweep, 8 `ustaad.notify.wa_*` settings, server event `ustaad_whatsapp_decision`. Decisions entry 2026-12-01. Open: submit the templates to Meta after the merge (nothing submitted), apply 0134, switch events on; journal idx note: last journal idx was 127 for tag 0133, mine is idx 128 tag 0134.

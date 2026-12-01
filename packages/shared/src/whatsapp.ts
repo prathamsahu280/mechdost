@@ -245,24 +245,35 @@ export const WHATSAPP_TEMPLATES = {
     audience: 'customer',
   },
   'ustaad.message_request': {
-    name: 'ustaad_message_request',
+    name: 'ustaad_message_request_v2',
     category: 'utility',
     params: ['count'],
     audience: 'customer',
   },
   'ustaad.question_answered': {
-    name: 'ustaad_question_answered',
+    name: 'ustaad_answer_received_v2',
     category: 'utility',
     params: ['count'],
     audience: 'customer',
   },
   'ustaad.account_notice': {
-    name: 'ustaad_account_notice',
+    name: 'ustaad_account_update_v2',
     category: 'utility',
     params: ['notice'],
     audience: 'customer',
   },
 } as const satisfies Record<string, WhatsAppTemplate>;
+
+/**
+ * Template names Meta classified as MARKETING (2026-12-01) and that were replaced by the `_v2` names above. Meta cannot change
+ * a template's category, so these stay on the WABA unused: no catalogue entry points at them, so nothing ever sends them and
+ * `wa:templates --status` lists them as "not in catalogue". Never reuse a retired name.
+ */
+export const RETIRED_WHATSAPP_TEMPLATE_NAMES = [
+  'ustaad_account_notice',
+  'ustaad_message_request',
+  'ustaad_question_answered',
+] as const;
 
 export type WhatsAppTemplateKey = keyof typeof WHATSAPP_TEMPLATES;
 
