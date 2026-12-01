@@ -107,6 +107,37 @@ the panel shows "Contact support on WhatsApp" instead of an error.
 - Privacy: message text is never logged or stored; usage rows carry feature, model, token counts, cost, time — no
   user id, no text.
 
+## (f) Three languages: English, Hindi, Hinglish (founder add-on 2026-12-01)
+
+Founder: "it needs to work in hindi, english and hinglish all three and also the chatbot needs to have context of the
+products and stuff".
+
+- **Detect per message, in code** (no model call): any Devanagari letter → `hi` (reply in Hindi, Devanagari script);
+  Latin script with Hindi function words (`kya`, `hai`, `kaise`, `mera`, `chahiye`, `kitna`, `kab`, `nahi`, …) or the
+  Hinglish entries of the search vocabulary (`tel`, `gaadi`, `baitri`, …) → `hinglish` (reply in Hinglish, Latin
+  script); otherwise `en`. The detected style is sent to the model as a one-line note in the user turn (not in the
+  cached system block), so the reply follows the message, not the page locale. The page locale is the fallback for
+  one-word messages.
+- **FAQ layer matches all three**: each FAQ entry has keywords in English, Devanagari and Hinglish; the question is
+  normalised with the search tokeniser (`tokenise` in `@mechdost/shared/search`: NFKC, lower case, ड़ one spelling)
+  and expanded with the search synonym list (`DEFAULT_SEARCH_VOCAB`: `tel`→oil, `बैटरी`→battery, `tayar`→tyre …);
+  small typos are forgiven with the search `isTypoOf`. The FAQ answer is served in the detected language: Hindi text
+  for `hi`, English text for `en`, and for `hinglish` the entry's Hinglish answer when the admin wrote one, else the
+  English text.
+- The eval set has questions in all three styles and checks the reply script.
+
+## (g) Product knowledge without a large prompt
+
+The cached brief carries **catalogue awareness**, not data: the category list with what each covers (from the
+catalogue category names in the locale files), the brands carried (Exide, Amaron, Tata Green, CEAT, MRF, Apollo, HP,
+Bharat Petroleum MAK, Servo — the importers in the repo), how fitment works (vehicle make/model/year → the product's
+fitment list; "MechDost checks fitment before dispatch"), and how to read specs (battery Ah and voltage, tyre size
+`175/65 R14` = width/aspect ratio/rim, oil viscosity `10W-30` and pack size, bike vs car). Every **price, stock,
+delivery charge and fitment answer comes from a tool call** (`search_products` with the vehicle text, in the
+caller's city) and is never quoted from memory; the workshop service menu (service categories from the locale files)
+is in the brief and nearby workshops come from `find_workshops`. This keeps the brief near 2,500 tokens and every
+specific number live.
+
 ## (e) Cost per 1,000 conversations
 
 Assumptions: 3 user messages per conversation; 40 % of model turns use one tool round (1.4 calls per answered
@@ -128,9 +159,10 @@ stop abuse, not normal traffic. For comparison the old default (Opus 5.5, $4 / $
 
 ## Recommended design (built in this change)
 
-1. Server FAQ layer first (admin-editable FAQ list + policy sections; ₹0; counted as `faq` in analytics).
+1. Server FAQ layer first (admin-editable FAQ list + policy sections; ₹0; counted as `faq` in analytics), matching
+   English, Hindi and Hinglish; reply language detected per message (section f).
 2. Haiku 5.5, effort low, 400 max tokens, last 8 turns, 12 user messages max.
-3. One cached stable prefix: tools + short rules + compact MechDost brief built from the locale files and specs +
+3. One cached stable prefix: tools + short rules + compact MechDost brief (incl. catalogue awareness, section g) built from the locale files and specs +
    admin extra notes (`assistant.extra_notes` content key). ≤ 3,000 tokens, checked by a unit test.
 4. Five read-only tools: `search_products`, `find_workshops`, `my_orders`, `my_service_requests`, `policy_lookup`.
 5. Caps: per IP, per user per day, per conversation, site messages per day, site ₹ per day (reserve → settle).
