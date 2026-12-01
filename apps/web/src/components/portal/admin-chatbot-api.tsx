@@ -72,6 +72,11 @@ const SOURCE_TONE: Record<AdminFaqDto['source'], BadgeTone> = {
  * with its switches and the notes given to the model. One list call (`suggestions=all`); every write reloads it, and a
  * 409 (someone changed it meanwhile) says so and reloads. Super admins only (`assistant:manage`).
  */
+/** Focus an element once React has painted the change that shows it. */
+function focusAfterFrame(ref: { current: HTMLElement | null }) {
+  requestAnimationFrame(() => ref.current?.focus());
+}
+
 export function AdminChatbotApi() {
   const t = useTranslations('adminChatbot');
   const tp = useTranslations('portal');
@@ -80,6 +85,9 @@ export function AdminChatbotApi() {
   const [tab, setTab] = useState<Tab>('suggestions');
   const [edit, setEdit] = useState<Edit>(null);
   const [notice, setNotice] = useState<Notice>(null);
+  // After an editor closes its controls are gone: focus moves to the message that says what happened (WCAG 2.4.3).
+  const statusRef = useRef<HTMLParagraphElement>(null);
+  const alertRef = useRef<HTMLParagraphElement>(null);
   const [retrying, setRetrying] = useState(false);
   const [busy, setBusy] = useState(false);
   const tabRefs = useRef<Partial<Record<Tab, HTMLButtonElement | null>>>({});
@@ -95,7 +103,13 @@ export function AdminChatbotApi() {
 
   /** One write: reloads the list on success and on a stale version; returns the error text, or null when done. */
   const write = useCallback(
-    async (path: string, method: 'POST' | 'PUT', body: unknown, done: string): Promise<string | null> => {
+    async (
+      path: string,
+      method: 'POST' | 'PUT',
+      body: unknown,
+      done: string,
+      notify = false,
+    ): Promise<string | null> => {
       if (busy) return null;
       setBusy(true);
       const res = await adminApi(locale, path, AnyBody, { method, body });
@@ -104,14 +118,17 @@ export function AdminChatbotApi() {
         setEdit(null);
         setNotice({ kind: 'ok', text: done });
         await load();
+        if (!notify) focusAfterFrame(statusRef);
         return null;
       }
       if (res.status === 409) {
         setEdit(null);
         setNotice({ kind: 'error', text: t('err_stale') });
         await load();
+        focusAfterFrame(alertRef);
         return t('err_stale');
       }
+      if (notify) setNotice({ kind: 'error', text: t('err_save') });
       return t('err_save');
     },
     [busy, load, locale, t],
@@ -192,11 +209,11 @@ export function AdminChatbotApi() {
 
       <Stats stats={data.stats} locale={locale} />
 
-      <p role="status" className="min-h-5 text-sm font-bold text-ink">
+      <p ref={statusRef} tabIndex={-1} role="status" className="min-h-5 text-sm font-bold text-ink">
         {notice?.kind === 'ok' ? notice.text : ''}
       </p>
       {notice?.kind === 'error' ? (
-        <p role="alert" className="text-sm font-bold text-error">
+        <p ref={alertRef} tabIndex={-1} role="alert" className="text-sm font-bold text-error">
           {notice.text}
         </p>
       ) : null}
@@ -219,7 +236,7 @@ export function AdminChatbotApi() {
               setTab(k);
               setEdit(null);
             }}
-            className={`${portalQuiet} ${tab === k ? 'bg-pill' : ''}`}
+            className={`${portalQuiet} aria-selected:border-accent-button aria-selected:bg-accent-soft aria-selected:text-accent-soft-text`}
           >
             {t(`tab_${k}`)} ({formatCount(counts[k], locale)})
           </button>
@@ -262,7 +279,14 @@ export function AdminChatbotApi() {
   );
 }
 
-type Write = (path: string, method: 'POST' | 'PUT', body: unknown, done: string) => Promise<string | null>;
+/** `notify`: a one-tap action (switch, dismiss) with no form to show its error, so a failure becomes the notice. */
+type Write = (
+  path: string,
+  method: 'POST' | 'PUT',
+  body: unknown,
+  done: string,
+  notify?: boolean,
+) => Promise<string | null>;
 
 function Stats({ stats, locale }: { stats: AdminChatbotView['stats']; locale: string }) {
   const t = useTranslations('adminChatbot');
@@ -450,6 +474,7 @@ function SuggestionCard({
             className={portalPrimary}
           >
             {t('approve')}
+            <span className="sr-only"> {s.canonicalQuestion}</span>
           </button>
           <button
             type="button"
@@ -461,11 +486,13 @@ function SuggestionCard({
                 'POST',
                 { expectedVersion: s.version },
                 t('dismissed_done'),
+                true,
               );
             }}
             className={`${portalQuiet} ${busyClass}`}
           >
             {t('dismiss')}
+            <span className="sr-only"> {s.canonicalQuestion}</span>
           </button>
         </div>
       ) : null}
@@ -686,6 +713,7 @@ function FaqRow({
                 'PUT',
                 { entry: entryFromFaq(f, { active: !f.active }), expectedVersion: f.version },
                 t('saved'),
+                true,
               );
             }}
             className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-button focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${busyClass}`}

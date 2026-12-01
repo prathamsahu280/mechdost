@@ -185,7 +185,7 @@ function FeatureTable({
               onClick={() => {
                 onPeriod(p);
               }}
-              className={`${portalQuiet} ${p === period ? 'bg-pill' : ''}`}
+              className={`${portalQuiet} aria-pressed:border-accent-button aria-pressed:bg-accent-soft aria-pressed:text-accent-soft-text`}
             >
               {t(`tile_${p}`)}
             </button>
