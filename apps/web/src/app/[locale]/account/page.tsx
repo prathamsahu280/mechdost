@@ -20,11 +20,13 @@ export default async function AccountPage({ params }: { params: Promise<{ locale
   const { locale } = await params;
   const [savings, recent] = await Promise.all([publishedSavings(locale), recentLabels()]);
   // The admin's "Your savings" wording travels as a prop (decision 2026-11-26): no content fetch in the browser.
+  // One root = the content column of the account grid (menu | content): a second sibling fell into the menu's column
+  // and slid under the sticky menu (founder photo 2026-12-01; test/account-single-column.test.ts).
   return (
-    <>
+    <div className="grid min-w-0 gap-6">
       <AccountSectionBody section="overview" savingsOverride={savings['savings.account'] ?? null} />
       {/* Recently viewed with Clear and the "remember on this device" switch (personalisation phase 2); signed in only. */}
       <RecentlyViewedLazy surface="account" locale={locale} labels={recent} showSwitch signedInOnly />
-    </>
+    </div>
   );
 }

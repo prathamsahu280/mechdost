@@ -899,6 +899,10 @@ Founder hit the error page on /checkout while paying (live ₹1 rider test). Evi
 
 Founder: "for mechanics at the bottom bar … remove one of the 4 … and then add mechanic network down there for easy accessibility". Builder call on which one: "Workshops" (finding a workshop is for vehicle owners) becomes "Network" (/ustaad) for anyone the pre-paint partner hint marks mechanic or workshop (the people the network is for); everyone else keeps today's dock. CSS swap (`.tab-guest-only` / `.tab-member-only`), no session read, no layout shift. Guard: `apps/web/test/network-tab.test.ts`.
 
+## 2026-12-01 — Account menu drawn over "Recently viewed" (founder desktop photo)
+
+Cause: /account returned two siblings (overview + Recently viewed) into the account grid (220px menu | content); the second landed in the menu column on row 2 and slid under the sticky menu on scroll. Fix: the page returns one content column. Guard: apps/web/test/account-single-column.test.ts (no account page returns a fragment of sibling blocks). Why the audit missed it: no account row seeds Recently viewed at desktop width and scrolls; added to the consistency sweep follow-ups.
+
 ## PENDING DECISIONS (ask "what's pending" to review)
 
 | #   | Topic                                                                                                                                                                                                                                                                                                            | Leaning                                                                                                   | When                                            |
