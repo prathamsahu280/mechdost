@@ -84,7 +84,7 @@ export function StoryRow() {
                   className="story-ring mt-[5px] flex size-[60px] items-center justify-center"
                   data-seen={r.allSeen ? '' : undefined}
                 >
-                  <Avatar name={who} id={r.author.id} size={60} />
+                  <Avatar name={who} id={r.author.id} size={60} photoMediaId={r.author.photoMediaId} />
                 </span>
                 <span
                   data-user-content={r.mine ? undefined : true}

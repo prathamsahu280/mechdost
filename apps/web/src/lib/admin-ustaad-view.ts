@@ -42,6 +42,7 @@ const SECTION_BY_PREFIX: readonly [string, UstaadAdminSection][] = [
   ['ustaad.limits.', 'general'],
   ['ustaad.dm.', 'general'],
   ['ustaad.notify.', 'general'],
+  ['ustaad.profile.', 'general'],
   ['ustaad.levels.', 'levels'],
   ['ustaad.izzat.', 'levels'],
   ['ustaad.badges.', 'levels'],

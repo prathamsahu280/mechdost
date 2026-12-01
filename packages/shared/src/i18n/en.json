@@ -7693,7 +7693,25 @@
       "specAskers": "{have} / {need} different askers",
       "specTop": "Top step reached",
       "specialitiesTitle": "Specialities",
-      "specMedalName": "{name} · {step}"
+      "specMedalName": "{name} · {step}",
+      "photoTitle": "Profile photo (optional)",
+      "photoHelp": "Other mechanics in the network see it next to your name. You can skip this; the first letter of your name shows instead.",
+      "photoAdd": "Add a photo",
+      "photoChange": "Change photo",
+      "photoRemove": "Remove photo",
+      "photoUse": "Use this photo",
+      "photoCancel": "Cancel",
+      "photoZoom": "Zoom",
+      "photoCropHelp": "The middle of the picture is kept. Slide to come closer.",
+      "photoPreviewAlt": "Preview of your profile photo",
+      "photoSaved": "Photo saved. Mechanics in the network can see it.",
+      "photoRemoved": "Photo removed.",
+      "photoErrFlagged": "This photo cannot be used. Please choose another one.",
+      "photoErrOff": "Profile photos are switched off for now.",
+      "photoErrBig": "This photo is too big. Please choose a smaller one.",
+      "photoErrBusy": "Too many uploads right now. Please try again a little later.",
+      "photoErrGeneric": "Could not save the photo. Please try again.",
+      "photoErrRead": "This picture could not be opened. Please choose another one."
     },
     "qa": {
       "title": "Ask the Ustaads",
@@ -8928,7 +8946,9 @@
       "lbl_tags_trending_min_uses": "Trending tags: uses needed",
       "help_tags_trending_min_uses": "A tag shows as trending only with at least this many uses.",
       "lbl_tags_trending_min_authors": "Trending tags: different members needed",
-      "help_tags_trending_min_authors": "Those uses must come from at least this many different members, so one person cannot make a tag trend."
+      "help_tags_trending_min_authors": "Those uses must come from at least this many different members, so one person cannot make a tag trend.",
+      "lbl_profile_photos_enabled": "Profile photos",
+      "help_profile_photos_enabled": "Off hides the optional profile photo control and every member photo (the first letter shows instead)."
     },
     "tutorial": {
       "title": "How Mechanic Network works",

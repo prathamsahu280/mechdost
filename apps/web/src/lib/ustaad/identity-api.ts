@@ -10,7 +10,15 @@ import {
   type Tutorial,
   type VerificationView,
 } from '@mechdost/shared/ustaad/dto/verification';
+import { MemberViewDto, type MemberView } from '@mechdost/shared/ustaad/dto/members';
 import { authed, type ApiResult } from '../orders-api';
+
+/** The optional profile photo (spec 23 § 5): use one of my own cleared uploads, or go back to the initials. */
+export const setMyPhoto = (locale: string, mediaId: string): Promise<ApiResult<MemberView>> =>
+  authed(locale, '/ustaad/me/photo', MemberViewDto, { method: 'PUT', body: { mediaId } });
+
+export const clearMyPhoto = (locale: string): Promise<ApiResult<MemberView>> =>
+  authed(locale, '/ustaad/me/photo', MemberViewDto, { method: 'DELETE' });
 
 /**
  * Ustaad identity calls from the browser (spec 23 § 8): my card, the tutorial and its progress, verification status.

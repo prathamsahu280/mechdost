@@ -88,6 +88,7 @@ async function viewOf(tx: Tx, m: MemberRow): Promise<MemberView> {
   return {
     id: m.id,
     handle: m.handle,
+    photoMediaId: m.photoMediaId,
     displayName: m.displayName,
     displayNameHi: m.displayNameHi,
     track: m.track as MemberView['track'],
