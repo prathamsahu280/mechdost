@@ -32,6 +32,7 @@
     "seed:pincode-areas": "tsx src/seed-pincode-areas.ts",
     "seed:ustaad-starter": "tsx src/seed-ustaad-starter.ts",
     "seed:garage-parts": "tsx src/seed-garage-parts.ts",
+    "seed:assistant-faqs": "tsx src/seed-assistant-faqs.ts",
     "grant-role": "tsx src/grant-role.ts",
     "ustaad:map-mechanic-applications": "tsx src/ustaad/map-mechanic-applications.ts",
     "ustaad:launch-cleanup": "tsx scripts/ustaad-launch-cleanup.ts",

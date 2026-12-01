@@ -1,0 +1,73 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import {
+  clusterQuestions,
+  detectReplyStyle,
+  matchFaq,
+  needsLiveData,
+  type FaqCandidate,
+} from '../src/assistant';
+
+interface Seed {
+  key: string;
+  phrasings: { en: string[]; hi: string[]; hinglish: string[] };
+}
+const seed = JSON.parse(
+  readFileSync(new URL('../../db/seed/assistant-faqs.json', import.meta.url), 'utf8'),
+) as Seed[];
+const entries: FaqCandidate[] = seed.map((s) => ({ id: s.key, phrasings: s.phrasings }));
+
+describe('FAQ seed against the free matcher (founder 2026-12-01: good 0-API answers)', () => {
+  it('almost every seed phrasing finds its own entry', () => {
+    const misses: string[] = [];
+    let total = 0;
+    for (const s of seed)
+      for (const p of [...s.phrasings.en, ...s.phrasings.hi, ...s.phrasings.hinglish]) {
+        if (needsLiveData(p)) continue;
+        total++;
+        const hit = matchFaq(p, entries);
+        if (hit?.id !== s.key) misses.push(`${s.key}: "${p}" -> ${hit?.id ?? 'none'}`);
+      }
+    if (misses.length > 0)
+      console.log(`seed self-match misses ${String(misses.length)}/${String(total)}`, misses);
+    expect(misses.length / total).toBeLessThan(0.15);
+  });
+
+  it('never answers a live-data question from the FAQ', () => {
+    for (const q of [
+      'price of exide battery',
+      'mera order kab aayega',
+      'MD-RPR-2026-7K3Q9X status',
+      'कीमत कितनी है',
+      'will this tyre fit my swift',
+    ])
+      expect(matchFaq(q, entries), q).toBeNull();
+  });
+
+  it('answers paraphrases in all three styles', () => {
+    const asked = ['can i pay cash on delivery', 'cod milega kya', 'क्या कैश ऑन डिलीवरी है'];
+    for (const q of asked) expect(matchFaq(q, entries), q).not.toBeNull();
+  });
+
+  it('detects the reply style per message', () => {
+    expect(detectReplyStyle('रिफ़ंड कब मिलेगा', 'en')).toBe('hi');
+    expect(detectReplyStyle('cod milega kya', 'en')).toBe('hinglish');
+    expect(detectReplyStyle('paisa wapas kaise milega', 'en')).toBe('hinglish');
+    expect(detectReplyStyle('Do you deliver to Raipur?', 'hi')).toBe('en');
+  });
+
+  it('clusters the same question in three styles together, deterministically', () => {
+    const items = [
+      { id: '1', text: 'how do i get a refund' },
+      { id: '2', text: 'refund kaise milega' },
+      { id: '3', text: 'रिफ़ंड कैसे मिलेगा' },
+      { id: '4', text: 'do you have helmets' },
+      { id: '5', text: 'refund kaise milega bhai' },
+    ];
+    const a = clusterQuestions(items);
+    const b = clusterQuestions([...items].reverse());
+    expect(a).toEqual(b);
+    const refund = a.find((c) => c.members.includes('2'));
+    expect(refund?.members.sort()).toEqual(['1', '2', '3', '5']);
+  });
+});

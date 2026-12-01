@@ -61,6 +61,9 @@ import { FailureBackoff } from './backoff';
 import { dispatchDueRefunds, reconcileDueRefunds } from './payments/refunds';
 import { httpRazorpay } from './payments/razorpay';
 import { ConfigError, loadConfig } from './config';
+import { createAiMeter } from './ai-usage/meter';
+import { runAssistantLearning } from './assistant/learning';
+import { createAnthropicAssistant } from './assistant/provider';
 import { pollingPublisher, type LivePublisher } from './live/publisher';
 import { withDeadline } from './notify/deadline';
 import { startDispatcher, type ChannelAdapter } from './notify/dispatcher';
@@ -670,6 +673,30 @@ const ustaadZoneTimer = setInterval(() => {
     });
 }, 3_600_000);
 ustaadZoneTimer.unref();
+// Assistant FAQ learning (founder 2026-12-01; spec 18, research section h): nightly at 04:00 IST (checked hourly), the
+// question-log retention sweep, clustering of the last 30 days' model answers and the FAQ suggestions (bounded reads,
+// 60 s statement timeout, at most `assistant.learning_daily_calls` Haiku calls, metered as `assistant_learning`).
+// Auto-publish stays off unless the admin turned it on. Skipped while the previous run is still going.
+const assistantAi = createAiMeter(db);
+const assistantModel = config.assistant ? createAnthropicAssistant(config.assistant) : null;
+let learning = false;
+const assistantLearningTimer = setInterval(() => {
+  const istHour = new Date(Date.now() + 5.5 * 3_600_000).getUTCHours();
+  if (istHour !== 4 || learning) return;
+  learning = true;
+  void runAssistantLearning(db, { model: assistantModel, meter: assistantAi.meter })
+    .then((r) => {
+      log('info', 'assistant_learning_done', { ...r });
+    })
+    .catch((err: unknown) => {
+      log('error', 'assistant_learning_failed', safeError(err));
+    })
+    .finally(() => {
+      learning = false;
+      void assistantAi.writer.flush();
+    });
+}, 3_600_000);
+assistantLearningTimer.unref();
 // b) `ustaad_jobs_expire`: open/paused jobs past their expiry → expired, live applications closed (every 10 min;
 //    conditional updates on (id, status, version), so overlapping workers are harmless).
 let expiringJobs = false;
@@ -910,10 +937,11 @@ function shutdown(signal: string) {
   clearInterval(exportTimer);
   clearInterval(waitlistTimer);
   clearInterval(ustaadZoneTimer);
+  clearInterval(assistantLearningTimer);
   clearInterval(ustaadJobsTimer);
   clearInterval(ustaadClockTimer);
   clearInterval(ustaadHousekeepingTimer);
-  void Promise.all([relay.stop(), dispatcher.stop(), posthog?.stop()])
+  void Promise.all([relay.stop(), dispatcher.stop(), posthog?.stop(), assistantAi.writer.flush()])
     .then(() =>
       Promise.all([
         sql.end({ timeout: 5 }),

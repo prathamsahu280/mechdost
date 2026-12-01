@@ -165,7 +165,6 @@ const STOP: ReadonlySet<string> = new Set([
   'this',
   'that',
   'any',
-  'get',
   'have',
   'has',
   'want',
@@ -247,6 +246,7 @@ const STOP: ReadonlySet<string> = new Set([
   'बताओ',
   'हूँ',
   'हूं',
+  'ऑन',
 ]);
 
 /** Hinglish/Hindi word → canonical word (the search synonym list plus assistant words). */
@@ -271,6 +271,18 @@ const CANON: ReadonlyMap<string, string> = (() => {
     वापस: 'refund',
     पैसा: 'refund',
     पैसे: 'refund',
+    // receive
+    get: 'get',
+    receive: 'get',
+    milega: 'get',
+    milegi: 'get',
+    milta: 'get',
+    मिलेगा: 'get',
+    मिलेगी: 'get',
+    मिलता: 'get',
+    मिलती: 'get',
+    milti: 'get',
+    milte: 'get',
     // cancel
     cancel: 'cancel',
     cancelled: 'cancel',
@@ -410,8 +422,6 @@ const LIVE_WORDS: ReadonlySet<string> = new Set([
   'available',
   'availability',
   'instock',
-  'milega',
-  'milegi',
   'fit',
   'fits',
   'fitment',
@@ -438,7 +448,7 @@ const DIGITS = /\p{Nd}{3,}/u;
  */
 export function needsLiveData(text: string): boolean {
   if (CODE.test(text) || OWN_THING.test(text) || DIGITS.test(text)) return true;
-  return tokenise(text).some((w) => LIVE_WORDS.has(w) || w === 'kab' || w === 'कब');
+  return tokenise(text).some((w) => LIVE_WORDS.has(w));
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -508,6 +518,33 @@ export const FaqEntryInput = z
   })
   .strict();
 export type FaqEntryInput = z.infer<typeof FaqEntryInput>;
+
+/** The seed file `packages/db/seed/assistant-faqs.json` (add-only seed; every entry names its source). */
+export const FaqSeedFile = z.array(
+  z
+    .object({
+      key: z.string().regex(/^[a-z0-9][a-z0-9-]{1,79}$/u),
+      topic: z.enum(FAQ_TOPICS),
+      phrasings: Phrasings,
+      answer: z
+        .object({
+          en: z.string().trim().min(1).max(FAQ_LIMITS.answer),
+          hi: z.string().trim().min(1).max(FAQ_LIMITS.answer),
+          hinglish: z.string().trim().max(FAQ_LIMITS.answer),
+        })
+        .strict(),
+      link: z
+        .object({
+          href: SitePath,
+          label: z.object({ en: z.string().min(1), hi: z.string().min(1), hinglish: z.string() }).strict(),
+        })
+        .strict()
+        .nullable(),
+      liveData: z.literal(false).optional(),
+      source: z.string().min(3).max(500),
+    })
+    .strict(),
+);
 
 /** What the matcher needs from an FAQ row. */
 export interface FaqCandidate {
@@ -662,3 +699,69 @@ export const AssistantAnswerDto = z.object({
   link: z.object({ href: z.string(), label: z.string() }).nullable(),
 });
 export type AssistantAnswer = z.infer<typeof AssistantAnswerDto>;
+
+// ---------------------------------------------------------------------------------------------------------------
+// Admin → Chatbot
+
+const StyleText = z.object({ en: z.string(), hi: z.string(), hinglish: z.string() });
+const StyleList = z.object({
+  en: z.array(z.string()),
+  hi: z.array(z.string()),
+  hinglish: z.array(z.string()),
+});
+
+export const AdminFaqDto = z.object({
+  id: z.string(),
+  key: z.string(),
+  kind: z.enum(['faq', 'note']),
+  topic: z.enum(FAQ_TOPICS),
+  phrasings: StyleList,
+  answer: StyleText,
+  link: z.object({ href: z.string(), label: StyleText }).nullable(),
+  active: z.boolean(),
+  source: z.enum(['seed', 'admin', 'suggestion', 'auto']),
+  sourceRef: z.string().nullable(),
+  adminEdited: z.boolean(),
+  version: z.number().int(),
+  updatedAt: z.string(),
+});
+export type AdminFaqDto = z.infer<typeof AdminFaqDto>;
+
+export const SUGGESTION_STATUSES = ['pending', 'approved', 'dismissed', 'auto_published'] as const;
+
+export const AdminSuggestionDto = z.object({
+  id: z.string(),
+  clusterKey: z.string(),
+  status: z.enum(SUGGESTION_STATUSES),
+  canonicalQuestion: z.string(),
+  variants: StyleList,
+  answer: StyleText,
+  answerSource: z.enum(['model_common', 'consolidated']),
+  occurrences: z.number().int(),
+  avgCostMicroPaise: z.number().int(),
+  consistent: z.boolean(),
+  downVotes: z.number().int(),
+  faqId: z.string().nullable(),
+  version: z.number().int(),
+  createdAt: z.string(),
+});
+export type AdminSuggestionDto = z.infer<typeof AdminSuggestionDto>;
+
+export const ChatbotStatsDto = z.object({
+  days: z.number().int(),
+  freeAnswers: z.number().int(),
+  aiAnswers: z.number().int(),
+  aiCostPaise: z.number().int(),
+  savedPaise: z.number().int(),
+  pendingSuggestions: z.number().int(),
+  votesUp: z.number().int(),
+  votesDown: z.number().int(),
+  flaggedFaqIds: z.array(z.string()),
+});
+
+export const AdminChatbotView = z.object({
+  faqs: z.array(AdminFaqDto),
+  suggestions: z.array(AdminSuggestionDto),
+  stats: ChatbotStatsDto,
+});
+export type AdminChatbotView = z.infer<typeof AdminChatbotView>;

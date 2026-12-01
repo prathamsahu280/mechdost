@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { AiMeter } from '../../ai-usage/meter';
 import {
   CorrectionEngineError,
   fetchFailure,
@@ -26,6 +27,16 @@ export const ANTHROPIC_MESSAGES_URL = 'https://api.anthropic.com/v1/messages';
 export const ANTHROPIC_API_VERSION = '2026-10-21';
 
 const Reply = z.object({
+  model: z.string().optional(),
+  usage: z
+    .object({
+      input_tokens: z.number().nullish(),
+      output_tokens: z.number().nullish(),
+      cache_creation_input_tokens: z.number().nullish(),
+      cache_read_input_tokens: z.number().nullish(),
+    })
+    .loose()
+    .optional(),
   stop_reason: z.string().nullable(),
   content: z.array(z.object({ type: z.string(), text: z.string().optional() }).loose()),
 });
@@ -34,6 +45,8 @@ export function createAnthropicCorrection(opts: {
   apiKey: string;
   model: string;
   fetch?: FetchLike;
+  /** Records the call in the AI cost log (founder 2026-12-01); never the text. */
+  meter?: AiMeter;
 }): SmartCorrectionEngine {
   const doFetch: FetchLike = opts.fetch ?? ((input, init) => fetch(input, init));
   return {
@@ -74,7 +87,8 @@ export function createAnthropicCorrection(opts: {
       }
       const parsed = Reply.safeParse(body);
       if (!parsed.success) throw new CorrectionEngineError('bad_reply');
-      const { stop_reason: stop, content } = parsed.data;
+      const { stop_reason: stop, content, usage } = parsed.data;
+      if (usage) opts.meter?.('ustaad_correction', parsed.data.model ?? opts.model, usage);
       if (stop === 'refusal') throw new CorrectionEngineError('refusal');
       if (stop !== 'end_turn') throw new CorrectionEngineError('truncated');
       // Read blocks by type: a reply can start with (empty) thinking blocks.

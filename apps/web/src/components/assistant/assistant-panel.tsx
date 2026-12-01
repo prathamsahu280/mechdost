@@ -1,23 +1,31 @@
 'use client';
 
-import { ArrowUpRight, Bot, Send, X } from 'lucide-react';
+import { ArrowUpRight, Bot, MessageCircle, RotateCcw, Send, ThumbsDown, ThumbsUp, X } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
 import type { AssistantCopy } from '@/assistant/copy';
 import type { Intent } from '@/assistant/intents';
-import { defaultTransport, type ChatMessage } from '@/assistant/transport';
+import { defaultTransport, type AssistantReply, type ChatMessage } from '@/assistant/transport';
 import { track } from '@/lib/analytics';
 
 interface Entry extends ChatMessage {
   id: number;
   intent?: Intent;
+  reply?: AssistantReply;
+  /** The question this failed answer belongs to (for "Try again"). */
+  retryText?: string;
+  vote?: 1 | -1;
 }
 
 const MAX_INPUT = 500;
+const linkClass =
+  'mt-2 flex items-center gap-1 font-bold text-accent-soft-text underline-offset-4 hover:underline';
 
 /**
  * Assistant chat panel (spec 18). Non-modal dialog: the page stays usable, Esc closes and focus returns to the
- * launcher. Messages are announced politely. Answers come from the transport (static today, API later).
+ * launcher. Messages are announced politely. Answers come from the transport: free FAQ answers and model answers
+ * from the API (with result links, a WhatsApp hand-off and a thumbs up/down), or the built-in answers when the API is
+ * off. A failed request shows the built-in answer with "Try again"; focus never moves on its own.
  */
 export default function AssistantPanel({
   copy,
@@ -35,7 +43,7 @@ export default function AssistantPanel({
   const listRef = useRef<HTMLOListElement>(null);
   const nextId = useRef(1);
   // One transport per panel: the API one remembers when the server has no assistant configured.
-  const [transport] = useState(defaultTransport);
+  const [transport] = useState(() => defaultTransport(copy.locale));
 
   useEffect(() => {
     if (open) inputRef.current?.focus();
@@ -57,26 +65,37 @@ export default function AssistantPanel({
     };
   }, [open, onClose]);
 
-  async function ask(text: string) {
+  async function ask(text: string, history?: Entry[]) {
     const clean = text.trim().slice(0, MAX_INPUT);
     if (!clean || typing) return;
     const user: Entry = { id: nextId.current++, role: 'user', text: clean };
-    const history = [...entries, user];
-    setEntries(history);
+    const base = history ?? [...entries, user];
+    if (!history) setEntries(base);
     setDraft('');
     setTyping(true);
     const [reply] = await Promise.all([
-      transport.reply(history),
-      new Promise((resolve) => setTimeout(resolve, 550)), // brief typing beat so answers do not feel abrupt
+      transport.reply(base),
+      new Promise((resolve) => setTimeout(resolve, 350)), // brief typing beat so answers do not feel abrupt
     ]);
-    track('assistant_message', { intent: reply.intent, length: clean.length });
+    // Analytics (spec 12): who answered and the tools used; never the text.
+    track('assistant_message_sent', {
+      source: reply.source,
+      ...(reply.style ? { style: reply.style } : {}),
+      length: clean.length,
+    });
+    for (const tool of reply.tools ?? []) track('assistant_tool_used', { tool });
+    if (reply.source === 'capped') track('assistant_capped', {});
+    else if (reply.handoff)
+      track('assistant_handoff', { reason: reply.source === 'handoff' ? 'fixed' : 'in_answer' });
     setEntries((prev) => [
-      ...prev,
+      ...prev.filter((e) => !(history && e.retryText === clean)),
       {
         id: nextId.current++,
         role: 'assistant',
         text: reply.text ?? copy.answers[reply.intent].text,
         intent: reply.intent,
+        reply,
+        ...(reply.failed ? { retryText: clean } : {}),
       },
     ]);
     setTyping(false);
@@ -85,6 +104,17 @@ export default function AssistantPanel({
   function onSubmit(e: SyntheticEvent) {
     e.preventDefault();
     void ask(draft);
+  }
+
+  function vote(entry: Entry, value: 1 | -1) {
+    const id = entry.reply?.id;
+    if (!id || entry.vote) return;
+    void transport.vote?.(id, value);
+    track('assistant_feedback', {
+      vote: value === 1 ? 'up' : 'down',
+      source: entry.reply?.source === 'faq' ? 'faq' : 'answer',
+    });
+    setEntries((prev) => prev.map((e) => (e.id === entry.id ? { ...e, vote: value } : e)));
   }
 
   return (
@@ -118,38 +148,127 @@ export default function AssistantPanel({
 
       <ol ref={listRef} aria-live="polite" className="flex-1 space-y-3 overflow-y-auto px-4 py-4">
         {entries.map((m) => {
-          const action = m.role === 'assistant' && m.intent ? copy.answers[m.intent].action : undefined;
+          const r = m.reply;
+          // Built-in answers keep their action link; API answers bring their own link and cards.
+          const action =
+            m.role === 'assistant' && m.intent && (!r || r.source === 'static')
+              ? copy.answers[m.intent].action
+              : undefined;
           return (
             <li key={m.id} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
               <div
-                className={`animate-page-in max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
+                className={`animate-page-in max-w-[85%] min-w-0 rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed break-words ${
                   m.role === 'user'
                     ? 'rounded-br-md bg-accent-button text-white'
                     : 'rounded-bl-md bg-pill text-ink'
                 }`}
               >
                 <span className="sr-only">{m.role === 'user' ? copy.you : copy.bot}: </span>
-                {m.text}
+                {r?.source === 'faq' ? (
+                  <span className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-muted">
+                    {copy.freeTag}
+                  </span>
+                ) : null}
+                <span className="whitespace-pre-line">{m.text}</span>
+                {r?.link ? (
+                  <Link href={r.link.href} onClick={onClose} className={linkClass}>
+                    {r.link.label}
+                    <ArrowUpRight aria-hidden="true" className="size-4 shrink-0" />
+                  </Link>
+                ) : null}
+                {r?.cards && r.cards.length > 0 ? (
+                  <ul aria-label={copy.cardsLabel} className="mt-2 space-y-1.5">
+                    {r.cards.slice(0, 3).map((card) => (
+                      <li key={card.href}>
+                        <Link
+                          href={card.href}
+                          onClick={() => {
+                            track('assistant_link_opened', { kind: card.kind });
+                            onClose();
+                          }}
+                          className="press flex min-h-11 items-center justify-between gap-2 rounded-xl border border-line-card bg-surface px-3 py-2 text-ink hover:border-accent-soft-text"
+                        >
+                          <span className="min-w-0">
+                            <span className="block truncate font-bold">{card.title}</span>
+                            {card.subtitle ? (
+                              <span className="block truncate text-xs text-muted">{card.subtitle}</span>
+                            ) : null}
+                          </span>
+                          <ArrowUpRight aria-hidden="true" className="size-4 shrink-0" />
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+                {r?.handoff ? (
+                  <a
+                    href={copy.whatsapp.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="press mt-2 inline-flex min-h-11 items-center gap-2 rounded-pill bg-navy px-3.5 text-xs font-bold text-white"
+                  >
+                    <MessageCircle aria-hidden="true" className="size-4" />
+                    {copy.whatsapp.label}
+                  </a>
+                ) : null}
                 {action ? (
                   action.external ? (
-                    <a
-                      href={action.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="mt-2 flex items-center gap-1 font-bold text-accent-soft-text underline-offset-4 hover:underline"
-                    >
+                    <a href={action.href} target="_blank" rel="noopener noreferrer" className={linkClass}>
                       {action.label}
                       <ArrowUpRight aria-hidden="true" className="size-4" />
                     </a>
                   ) : (
-                    <Link
-                      href={action.href}
-                      onClick={onClose}
-                      className="mt-2 flex items-center gap-1 font-bold text-accent-soft-text underline-offset-4 hover:underline"
-                    >
+                    <Link href={action.href} onClick={onClose} className={linkClass}>
                       {action.label}
                       <ArrowUpRight aria-hidden="true" className="size-4" />
                     </Link>
+                  )
+                ) : null}
+                {m.retryText ? (
+                  <span className="mt-2 block">
+                    <span className="block text-xs text-muted">{copy.error}</span>
+                    <button
+                      type="button"
+                      disabled={typing}
+                      onClick={() => {
+                        void ask(
+                          m.retryText ?? '',
+                          entries.filter((e) => e.id !== m.id),
+                        );
+                      }}
+                      className="press mt-1 inline-flex min-h-11 items-center gap-1.5 font-bold text-accent-soft-text disabled:opacity-50"
+                    >
+                      <RotateCcw aria-hidden="true" className="size-4" />
+                      {copy.retry}
+                    </button>
+                  </span>
+                ) : null}
+                {r?.id && (r.source === 'faq' || r.source === 'answer') ? (
+                  m.vote ? (
+                    <span className="mt-2 block text-xs text-muted">{copy.voteThanks}</span>
+                  ) : (
+                    <span role="group" aria-label={copy.voteLabel} className="mt-1 flex gap-1">
+                      <button
+                        type="button"
+                        aria-label={copy.helpful}
+                        onClick={() => {
+                          vote(m, 1);
+                        }}
+                        className="press inline-flex size-11 items-center justify-center rounded-full text-muted hover:bg-surface hover:text-ink"
+                      >
+                        <ThumbsUp aria-hidden="true" className="size-4" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={copy.notHelpful}
+                        onClick={() => {
+                          vote(m, -1);
+                        }}
+                        className="press inline-flex size-11 items-center justify-center rounded-full text-muted hover:bg-surface hover:text-ink"
+                      >
+                        <ThumbsDown aria-hidden="true" className="size-4" />
+                      </button>
+                    </span>
                   )
                 ) : null}
               </div>
@@ -157,8 +276,9 @@ export default function AssistantPanel({
           );
         })}
         {typing ? (
-          <li className="flex justify-start" aria-hidden="true">
-            <span className="flex gap-1 rounded-2xl rounded-bl-md bg-pill px-4 py-3">
+          <li className="flex justify-start">
+            <span className="sr-only">{copy.answering}</span>
+            <span aria-hidden="true" className="flex gap-1 rounded-2xl rounded-bl-md bg-pill px-4 py-3">
               {[0, 1, 2].map((i) => (
                 <span
                   key={i}

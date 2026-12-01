@@ -41,7 +41,8 @@ const schema = z
     K_SERVICE: z.string().optional(),
     API_DOCS: z.enum(['on', 'off']).optional(),
     ANTHROPIC_API_KEY: z.string().min(20).optional(),
-    ASSISTANT_MODEL: z.string().default('claude-opus-5-5'),
+    /** Haiku (founder 2026-11-26 / 2026-12-01: cost first; research docs/research/assistant-chatbot.md). */
+    ASSISTANT_MODEL: z.string().default('claude-haiku-5-5'),
     /** Customer assistant chat (spec 18). Off unless `true`, even with ANTHROPIC_API_KEY set (founder 2026-11-26: off for now). */
     ASSISTANT_ENABLED: z.enum(['true', 'false']).default('false'),
     /**

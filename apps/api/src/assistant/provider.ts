@@ -1,20 +1,9 @@
 import Anthropic from '@anthropic-ai/sdk';
-import { systemPrompt } from './context';
 
-export interface AssistantTurn {
-  role: 'user' | 'assistant';
-  text: string;
-}
-
-export interface AssistantAnswer {
-  text: string;
-  model: string;
-}
-
-/** Thrown when the provider cannot answer (network, rate limit, refusal). Mapped to 502 by the route. */
+/** Thrown when the provider cannot answer (network, rate limit, timeout). The route hands off instead of erroring. */
 export class AssistantUnavailableError extends Error {
   constructor(
-    readonly reason: 'provider_error' | 'rate_limited' | 'refused' | 'empty',
+    readonly reason: 'provider_error' | 'rate_limited' | 'timeout',
     readonly upstreamStatus?: number,
   ) {
     super(reason);
@@ -22,42 +11,77 @@ export class AssistantUnavailableError extends Error {
   }
 }
 
-/**
- * Provider seam (spec 18): Anthropic today; an OpenAI adapter can implement the same interface (inbox Q19).
- * Keys live only on the server (Secret Manager in production, root `.env` locally).
- */
-export interface AssistantProvider {
-  reply(turns: readonly AssistantTurn[]): Promise<AssistantAnswer>;
+/** The parts of a model reply the loop reads (the SDK's `Message`, narrowed so tests can fake it simply). */
+export type ReplyBlock =
+  | { type: 'text'; text: string }
+  | { type: 'tool_use'; id: string; name: string; input: unknown }
+  | { type: 'other'; raw: Anthropic.ContentBlock };
+export interface ModelReply {
+  model: string;
+  stopReason: string | null;
+  blocks: ReplyBlock[];
+  /** The raw content, sent back unchanged as the assistant turn (thinking blocks included). */
+  content: Anthropic.ContentBlockParam[];
+  usage: {
+    input_tokens: number;
+    output_tokens: number;
+    cache_creation_input_tokens?: number | null;
+    cache_read_input_tokens?: number | null;
+  };
 }
 
-export function createAnthropicProvider(opts: { apiKey: string; model: string }): AssistantProvider {
-  const client = new Anthropic({ apiKey: opts.apiKey, maxRetries: 1, timeout: 20_000 });
-  const system = systemPrompt();
+/**
+ * Provider seam (spec 18): the route and the loop see only this, so tests use a fake and never call the real API.
+ * Keys live only on the server (`ANTHROPIC_API_KEY`).
+ */
+export interface AssistantModel {
+  readonly model: string;
+  create(params: {
+    system: string;
+    messages: Anthropic.MessageParam[];
+    tools: readonly Anthropic.Tool[];
+    toolChoice: 'auto' | 'none';
+    maxTokens: number;
+  }): Promise<ModelReply>;
+}
 
+/**
+ * Anthropic adapter: Haiku by default (founder 2026-11-26/12-01: cost first), effort `low`, the system block cached
+ * (tools render before it, so they are inside the same cached prefix; Haiku 5.5's minimum cacheable prefix is 512
+ * tokens, ours is ~2,500). One retry, 15 s timeout: a slow provider hands off rather than holding the request.
+ */
+export function createAnthropicAssistant(opts: { apiKey: string; model: string }): AssistantModel {
+  const client = new Anthropic({ apiKey: opts.apiKey, maxRetries: 1, timeout: 15_000 });
   return {
-    async reply(turns) {
+    model: opts.model,
+    async create(p) {
       try {
-        const response = await client.beta.messages.create({
+        const r = await client.messages.create({
           model: opts.model,
-          max_tokens: 1024,
-          // Short support answers: low effort keeps latency and cost down for chat (claude-api skill guidance).
+          max_tokens: p.maxTokens,
           output_config: { effort: 'low' },
-          // If a safety classifier declines, the API retries on a suitable model inside the same call.
-          betas: ['server-side-fallback-2026-07-01'],
-          fallbacks: 'default',
-          system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }],
-          messages: turns.map((t) => ({ role: t.role, content: t.text })),
+          system: [{ type: 'text', text: p.system, cache_control: { type: 'ephemeral' } }],
+          tools: [...p.tools],
+          tool_choice: { type: p.toolChoice },
+          messages: p.messages,
         });
-        if (response.stop_reason === 'refusal') throw new AssistantUnavailableError('refused');
-        const text = response.content
-          .flatMap((block) => (block.type === 'text' ? [block.text] : []))
-          .join('\n')
-          .trim();
-        if (!text) throw new AssistantUnavailableError('empty');
-        return { text, model: response.model };
+        return {
+          model: r.model,
+          stopReason: r.stop_reason,
+          blocks: r.content.map((b): ReplyBlock =>
+            b.type === 'text'
+              ? { type: 'text', text: b.text }
+              : b.type === 'tool_use'
+                ? { type: 'tool_use', id: b.id, name: b.name, input: b.input }
+                : { type: 'other', raw: b },
+          ),
+          content: r.content as Anthropic.ContentBlockParam[],
+          usage: r.usage,
+        };
       } catch (err) {
-        if (err instanceof AssistantUnavailableError) throw err;
         if (err instanceof Anthropic.RateLimitError) throw new AssistantUnavailableError('rate_limited', 429);
+        if (err instanceof Anthropic.APIConnectionTimeoutError)
+          throw new AssistantUnavailableError('timeout');
         if (err instanceof Anthropic.APIError) {
           const status: unknown = err.status;
           throw new AssistantUnavailableError(
