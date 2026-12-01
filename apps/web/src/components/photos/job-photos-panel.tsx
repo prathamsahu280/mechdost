@@ -172,6 +172,8 @@ export function JobPhotosPanel({
                     {canRemove ? (
                       <button
                         type="button"
+                        // A 44 px round remove button centred beside a 96 px thumbnail: the size difference is the design.
+                        data-align-exempt
                         onClick={() => void onRemove(stage, p.id)}
                         aria-label={t('remove', { stage: t(`stage_${stage}`), n: i + 1 })}
                         className="press inline-flex size-11 shrink-0 items-center justify-center rounded-full"

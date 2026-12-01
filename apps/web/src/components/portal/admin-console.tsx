@@ -99,7 +99,7 @@ import { useNow } from './use-now';
 import { StatusBadge, adminCard } from './admin-ui';
 import { OverviewTile, type TileTone } from './admin-overview-tile';
 import { AdminPageHeader } from './admin-page-header';
-import { portalField, portalPrimary, portalQuiet } from './portal-styles';
+import { portalField, portalFieldBare, portalPrimary, portalQuiet } from './portal-styles';
 import { offerLeftParams } from '@/lib/offer-time';
 import { Applications } from './admin-applications';
 import { GstInvoiceLine } from '@/components/commerce/gst-invoice-line';
@@ -1322,7 +1322,7 @@ function QuoteNegotiation({ quote }: { quote: DemoQuote }) {
               onChange={(e) => {
                 setReply(e.target.value);
               }}
-              className={`${portalField} mt-0 resize-none overflow-y-auto py-2.5 leading-6`}
+              className={`${portalFieldBare} resize-none overflow-y-auto py-2.5 leading-6`}
             />
             <button type="submit" disabled={!reply.trim()} className={portalPrimary}>
               {q('send')}

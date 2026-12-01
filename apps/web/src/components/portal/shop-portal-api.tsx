@@ -25,7 +25,7 @@ import {
 } from '@/lib/order-views';
 import { ApiError, ApiListState } from './api-list-state';
 import { useNow } from './use-now';
-import { portalCard, portalField, portalPrimary, portalQuiet } from './portal-styles';
+import { portalCard, portalField, portalFieldBare, portalPrimary, portalQuiet } from './portal-styles';
 import { OfferTimer, OrderSoundButton, UpdatedAgo, useNewWorkAlert } from '@/components/partner';
 import { shopTodayCounts } from '@/lib/shop-today';
 import { ShopTodayTiles } from './shop-today-tiles';
@@ -585,7 +585,7 @@ function DeliveryCodeForm({
           {...inputProps}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${inputId}-error` : `${inputId}-hint`}
-          className={`${portalField} mt-0 w-full min-[420px]:w-32 text-center font-heading text-xl font-extrabold tracking-[0.4em] tabular-nums`}
+          className={`${portalFieldBare} w-full min-[420px]:w-32 text-center font-heading text-xl font-extrabold tracking-[0.4em] tabular-nums`}
         />
         <button
           type="submit"

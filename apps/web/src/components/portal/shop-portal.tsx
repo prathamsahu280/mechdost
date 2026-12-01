@@ -29,7 +29,7 @@ import { useShopAccount } from './shop/shop-frame';
 import type { ShopTab } from '@/lib/shop-portal-view';
 
 import { useNow } from './use-now';
-import { portalCard, portalPrimary, portalQuiet, portalField } from './portal-styles';
+import { portalCard, portalPrimary, portalQuiet, portalField, portalFieldBare } from './portal-styles';
 import { offerLeftParams } from '@/lib/offer-time';
 import { GstInvoiceLine } from '@/components/commerce/gst-invoice-line';
 import { useDemoShopDelivery } from '@/components/delivery/demo-shop-delivery';
@@ -466,7 +466,7 @@ function DeliveryCodeForm({ order, shopSlug }: { order: DemoOrder; shopSlug: str
           {...inputProps}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${inputId}-error` : `${inputId}-hint`}
-          className={`${portalField} mt-0 w-full min-[420px]:w-32 text-center font-heading text-xl font-extrabold tracking-[0.4em] tabular-nums`}
+          className={`${portalFieldBare} w-full min-[420px]:w-32 text-center font-heading text-xl font-extrabold tracking-[0.4em] tabular-nums`}
         />
         <button
           type="submit"

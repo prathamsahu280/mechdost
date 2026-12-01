@@ -22,7 +22,7 @@ import {
   type QuoteMessageKey,
 } from '@/lib/quote-views';
 import { PhotoPicker, QuoteAttachments, SeenMark } from '@/components/quotes/quote-attachments';
-import { portalField, portalPrimary, portalQuiet } from './portal-styles';
+import { portalField, portalFieldBare, portalPrimary, portalQuiet } from './portal-styles';
 import { adminCard } from './admin-ui';
 import { AdminToolbar } from './admin-page-header';
 
@@ -373,7 +373,7 @@ function Reply({ quote, onChanged }: { quote: QuoteDetail; onChanged: () => Prom
           onChange={(e) => {
             setReply(e.target.value);
           }}
-          className={`${portalField} mt-0 resize-none overflow-y-auto py-2.5 leading-6`}
+          className={`${portalFieldBare} resize-none overflow-y-auto py-2.5 leading-6`}
         />
         <button
           type="submit"

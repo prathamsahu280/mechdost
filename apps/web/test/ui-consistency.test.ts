@@ -2,7 +2,7 @@
  * UI consistency layer of the state audit (e2e/state-audit/consistency.ts): the pure analysers, with the founder's
  * +91 prefix box (2026-12-01) as the first case.
  */
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
@@ -227,5 +227,25 @@ describe('component fixes found by paired-align (audit 2026-12-01)', () => {
     const s = read('components/auth/login-flow.tsx');
     expect(s).toContain('${authInputBase} box-border h-12 min-h-0');
     expect(read('components/auth/password-field.tsx')).not.toMatch(/authInputBase =\s*'mt-/);
+  });
+});
+
+describe('margin overrides that lose to the stylesheet order (audit 2026-12-01)', () => {
+  const walk = (dir: string): string[] =>
+    readdirSync(dir).flatMap((n) => {
+      const p = join(dir, n);
+      return statSync(p).isDirectory() ? walk(p) : n.endsWith('.tsx') ? [p] : [];
+    });
+  it('no field class that starts with mt-1 is followed by a plain mt-0 (use portalFieldBare / authInputBase)', () => {
+    const bad = walk(join(__dirname, '..', 'src')).filter((f) =>
+      /\$\{(?:portalField|authInput)\}\s+mt-0\b/.test(readFileSync(f, 'utf8')),
+    );
+    expect(bad).toEqual([]);
+  });
+  it('the delivery-code field and its button sit on one top (portalFieldBare, no margin)', () => {
+    for (const f of ['portal/shop-portal.tsx', 'portal/shop-portal-api.tsx'])
+      expect(readFileSync(join(__dirname, '..', 'src', 'components', f), 'utf8')).toContain(
+        '${portalFieldBare} w-full min-[420px]:w-32',
+      );
   });
 });
