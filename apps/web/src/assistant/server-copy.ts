@@ -14,6 +14,17 @@ export async function assistantCopy(locale: Locale): Promise<AssistantCopy> {
   const path = (href: string) => localePath(href, locale);
   const phone = site.supportPhone;
   return {
+    locale: locale === 'hi' ? 'hi' : 'en',
+    whatsapp: { label: t('go_whatsapp'), href: whatsappLink(wa('general')) },
+    helpful: t('helpful'),
+    notHelpful: t('notHelpful'),
+    voteThanks: t('voteThanks'),
+    voteLabel: t('voteLabel'),
+    error: t('error'),
+    retry: t('retry'),
+    answering: t('answering'),
+    cardsLabel: t('cardsLabel'),
+    freeTag: t('freeTag'),
     launcher: t('launcher'),
     title: t('title'),
     subtitle: t('subtitle'),

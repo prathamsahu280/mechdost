@@ -127,7 +127,7 @@ no focus ring, page error, axe serious); **P2** polish (targets under 44 px, foc
 | ACC-MYGARAGE                | My Garage (/garage)                                                                                                                | My Garage: bays, rolling odometer, vitals, update-your-km card, set-up strip, road ahead, spends, service log, details; empty, one, the limit, long Hindi text                                                                                                                                                                                                                                                                                                                                   | pairwise | 32       | 2       |
 | ACC-MYGARAGE-THEME          | My Garage (/garage)                                                                                                                | Top bar theme icon button: present, 44 px, inside the bar; pressing flips the theme and back                                                                                                                                                                                                                                                                                                                                                                                                     | pairwise | 6        | 0       |
 | ACC-MYGARAGE-VEHICLES       | My Garage (/garage)                                                                                                                | My vehicles sheet: rows with art, name, year · fuel · km, plate chip, Edit and Remove; one, the limit, long Hindi text                                                                                                                                                                                                                                                                                                                                                                           | pairwise | 24       | 0       |
-| ACC-MYGARAGE-ADD            | My Garage (/garage)                                                                                                                | Add vehicle sheet step 1: empty start (Next waits with a hint) or a type chosen and the make list                                                                                                                                                                                                                                                                                                                                                                                                | pairwise | 16       | 0       |
+| ACC-MYGARAGE-ADD            | My Garage (/garage)                                                                                                                | Add vehicle sheet step 1: empty start (Next waits with a hint) or a type chosen and the vehicle picker (demo mode has no catalogue list, so the make and model show as two text fields with the "we add new vehicles" note, founder 2026-12-01)                                                                                                                                                                                                                                                  | pairwise | 16       | 0       |
 | WS-FINDER                   | Workshops (/workshops)                                                                                                             | Finder: PIN, vehicle, use my location, list cards, map toggle (map canvas excluded)                                                                                                                                                                                                                                                                                                                                                                                                              | pairwise | 16       | 2       |
 | WS-ROADSIDE-CARD            | Workshops (/workshops)                                                                                                             | Highlighted roadside card at the top of the page (spec 22, 2026-11-24): accent border, siren, one outlined link to /roadside                                                                                                                                                                                                                                                                                                                                                                     | pairwise | 16       | 0       |
 | OFFERS-PAGE                 | Offers (/offers)                                                                                                                   | Public offers list (2026-11-16): offer cards with conditions, IST end time and copy-code button; the demo build has no offers, so it shows the empty state with one next action                                                                                                                                                                                                                                                                                                                  | pairwise | 16       | 2       |
@@ -227,6 +227,9 @@ no focus ring, page error, axe serious); **P2** polish (targets under 44 px, foc
 | API-ADM-QUEUE               | Admin → Orders (needs routing), real sign-in                                                                                       | Reroute queue card with the shop's give-up reason and the "gave this order up before" tag                                                                                                                                                                                                                                                                                                                                                                                                        | pairwise | 64       | 0       |
 | API-ADM-ERRORS              | Admin → Errors, real sign-in                                                                                                       | Sentry issues of the website and the API: not connected, none, many, one project down                                                                                                                                                                                                                                                                                                                                                                                                            | pairwise | 48       | 0       |
 | API-ADM-USAGE               | Admin → Usage & limits, real sign-in                                                                                               | Bullet bars with warning and critical marks, 30-day sparklines, provider status, inline limit edit, alert settings; never checked, full, read-only, R2 not set up and Supabase failed, read error                                                                                                                                                                                                                                                                                                | pairwise | 40       | 0       |
+| ADM-AICOST                  | Admin → AI usage & cost, real sign-in                                                                                              | Today / week / month tiles, per-feature table with a period switch (today, week, month), 31-day bar chart with its table of values, assistant caps card with the Settings link, price-table footnote; loading, read error, no AI calls yet, with data                                                                                                                                                                                                                                            | pairwise | 15       | 0       |
+| ADM-CHATBOT                 | Admin → Chatbot, real sign-in                                                                                                      | Stat tiles; tabs Suggestions, Answers, Notes; suggestion cards (empty, list, auto-added), approve editor open, dismiss, stale-409 message; answer rows (list, search and topic filter, flagged badge, active switch, edit, add); notes (empty, list, add, edit)                                                                                                                                                                                                                                  | pairwise | 38       | 0       |
+| ASSIST-PANEL                | Any page, assistant panel, real sign-in                                                                                            | Panel open; answering (typing indicator); free answer with the Quick answer tag and a link; model answer with result cards; hand-off with the WhatsApp button; capped for the day; error with Try again; thumbs voted                                                                                                                                                                                                                                                                            | pairwise | 24       | 0       |
 | API-ADM-GARAGE              | Admin → My Garage, real sign-in                                                                                                    | Owner flags, suspect odometer readings, parts catalogue and paper reminder days: rows with badges, the decision and edit panels; empty, full, read error                                                                                                                                                                                                                                                                                                                                         | pairwise | 32       | 0       |
 | API-ADM-ANALYTICS           | Admin → Analytics, real sign-in                                                                                                    | Dashboard: KPI tiles, daily chart, funnel, top lists, areas, shop and workshop tables, range and city                                                                                                                                                                                                                                                                                                                                                                                            | pairwise | 40       | 0       |
 | API-ADM-WORKSHOPS           | Admin → Analytics → Workshops, real sign-in                                                                                        | Workshops tab: city note, totals with city medians, sortable table; no / one / two (no medians) / many workshops, a quiet one among them, a city-scoped staff member, a timeout                                                                                                                                                                                                                                                                                                                  | pairwise | 48       | 0       |
@@ -252,8 +255,8 @@ no focus ring, page error, axe serious); **P2** polish (targets under 44 px, foc
 | API-ADM-AUDIT               | Admin → Audit log, real sign-in                                                                                                    | Audit log: filters, entries (closed and open with before/after), more, empty, load error                                                                                                                                                                                                                                                                                                                                                                                                         | pairwise | 32       | 0       |
 | API-ADM-EXPORTS             | Admin → Exports, real sign-in                                                                                                      | CSV exports: the form (dataset, city, dates), customers with masked or open contacts, done, empty file, too many rows, expired link, range over 180 days, nothing allowed, load error                                                                                                                                                                                                                                                                                                            | pairwise | 80       | 0       |
 | API-ADM-SCROLL              | Admin console, real sign-in                                                                                                        | Scroll geometry: the page is the only vertical scroller, the side bar stays in view under the header after scrolling, never two tall columns stuck (overview, orders, catalogue, customers, settings, audit log)                                                                                                                                                                                                                                                                                 | cross    | 30       | 0       |
-| API-ADM-HEADER              | Admin console, real sign-in                                                                                                        | Page pattern: one header per section (title = side bar item, one-line description, primary action on the right), status badges, empty states, table boxes; 320 to 1920 px, both themes, English and Hindi                                                                                                                                                                                                                                                                                        | pairwise | 162      | 0       |
-| API-NAV-ADMIN               | Navigation, real sign-in                                                                                                           | Admin section bar with every real-mode section (Analytics, Refunds, Errors included): current item, scroll, walk                                                                                                                                                                                                                                                                                                                                                                                 | cross    | 216      | 0       |
+| API-ADM-HEADER              | Admin console, real sign-in                                                                                                        | Page pattern: one header per section (title = side bar item, one-line description, primary action on the right), status badges, empty states, table boxes; 320 to 1920 px, both themes, English and Hindi                                                                                                                                                                                                                                                                                        | pairwise | 174      | 0       |
+| API-NAV-ADMIN               | Navigation, real sign-in                                                                                                           | Admin section bar with every real-mode section (Analytics, Refunds, Errors included): current item, scroll, walk                                                                                                                                                                                                                                                                                                                                                                                 | cross    | 232      | 0       |
 | API-NAV-ACCOUNT             | Navigation, real sign-in                                                                                                           | Account section bar in a real-sign-in build: current item, scroll, walk                                                                                                                                                                                                                                                                                                                                                                                                                          | cross    | 104      | 0       |
 | API-MECHANIC-APPLY          | Apply as a mechanic (/partners/apply/mechanic), signed in                                                                          | Name; vehicle-type and kind-of-work chips (at least one of each); years chosen from a list 0-60; base area chosen from the city PIN list (typed PIN field when the list cannot load); travel radius 2/5/10/20 km; optional short note (no phone numbers); consent. Errors inline, first one focused; no free-text box for skills or experience                                                                                                                                                   | pairwise | 24       | 0       |
 | API-USTAAD-JOIN             | Ustaad join (/ustaad/join; the same flow on /partners/apply/mechanic while access is open)                                         | Five-step join: who are you, what you fix, details, how to verify, choices (one required consent); errors focused                                                                                                                                                                                                                                                                                                                                                                                | pairwise | 41       | 0       |
@@ -269,6 +272,8 @@ no focus ring, page error, axe serious); **P2** polish (targets under 44 px, foc
 | API-USTAAD-TAG-SAVED        | Ustaad tag page (/ustaad/tags/[slug])                                                                                              | Tag header with Follow tag (pressed state) and its posts; empty states with one action (Saved has its own row, API-USTAAD-SAVED)                                                                                                                                                                                                                                                                                                                                                                 | pairwise | 32       | 0       |
 | API-USTAAD-PROFILE          | Ustaad member profile (/ustaad/u/[handle])                                                                                         | Navy ID card (metal rank plate, verified, Izzat and counts, held medals, specialities), one row Follow / Message / more, More sheet (Connect: requested, accept, connected; mute, block confirm, report), Posts, Best answers and About tabs; own profile; gone (redesign 2026-11-30, phone and two columns from 1024 px)                                                                                                                                                                        | pairwise | 64       | 0       |
 | API-USTAAD-TEASER           | Ustaad share teaser (/ustaad/s/[token]), signed out and signed in                                                                  | Generic card (no text, picture, name or count) with Sign in; "not working" for a bad or removed link; a signed-in member goes straight to the post; no network shell                                                                                                                                                                                                                                                                                                                             | pairwise | 24       | 0       |
+| API-VEHICLE-PICKER          | Workshop finder (/workshops) → "Let MechDost choose", real sign-in                                                                 | Vehicle picker: type chips, make and model comboboxes (popular first, years beside models), "Other / not in the list" opening two text fields, My Garage chips with a masked plate and "Another vehicle", the list failing (two text fields and a note), typing into the make search                                                                                                                                                                                                             | pairwise | 40       | 0       |
+| API-VEHICLE-ADMIN           | Admin → Catalogue → Vehicles, real sign-in                                                                                         | Vehicles panel: tabs (makes and models / vehicles people typed), make select with model counts, model rows with type, body, years, fuels and shown / popular / edited badges, typed entries with count and last form, Add to catalogue and Dismiss, empty and failing lists                                                                                                                                                                                                                      | pairwise | 24       | 0       |
 | API-USTAAD-PREVIEW          | Mechanic Network placeholder (/ustaad), signed out                                                                                 | Blurred, inert, aria-hidden sample posts (made-up names, plain-gradient photo blocks) under a blue shield; one card: "for verified mechanics and workshops", Apply as a mechanic (primary), Sign in (returns to /ustaad); nothing from the real feed fetched; card clear of the phone dock; scrolled 600 px the card stays pinned inside the viewport above the dock                                                                                                                             | pairwise | 16       | 0       |
 | API-USTAAD-ENTRY            | Mechanic Network placeholder (/ustaad), signed in but not a member                                                                 | The same blurred sample under the blue shield; the card by application: none = Apply as a mechanic (no Sign in link); in review = "being checked" line and See verification progress (opens the application status); rejected = "not approved, apply again" and Apply; lookup failed = a note and Apply (never a crash); loading = a skeleton holding the card's space; nothing from the real feed drawn                                                                                         | pairwise | 40       | 0       |
 | API-USTAAD-MESSAGES         | Ustaad messages (/ustaad/messages), member                                                                                         | Chats / Requests / Sent tab links, rows with initials, unread dot and "New", muted bell, empty state, Show more; ?to=<handle> request form: rules note, field error, not-found card, existing conversation                                                                                                                                                                                                                                                                                       | pairwise | 56       | 0       |
@@ -285,6 +290,7 @@ no focus ring, page error, axe serious); **P2** polish (targets under 44 px, foc
 | API-ADM-APPS-CARDS          | Admin → Partner applications (/admin/applications), real sign-in                                                                   | Application card by kind and status: name as title, kind · status pill, meta line without the name, kind-only details (a mechanic shows vehicles, work, years, areas as chips and no "Sells"), one action row (Approve, Reject, same height) with the helper line under it, "Show details" only on decided cards (founder 2026-12-01)                                                                                                                                                            | pairwise | 24       | 0       |
 | API-ADM-APPS-USTAAD         | Admin → Partner applications (/admin/applications), real sign-in                                                                   | Notice "Mechanic applications moved to the Ustaad Network" with the open verification count and the queue link (only for verifying staff while access is open)                                                                                                                                                                                                                                                                                                                                   | pairwise | 32       | 0       |
 | **Total**                   |                                                                                                                                    |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |          | **7439** | **108** |
+| **Total**                   |                                                                                                                                    |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |          | **7568** | **108** |
 
 ## Chrome
 
@@ -2436,7 +2442,7 @@ Pairwise (all pairs of values); 24 states; scope `.g-sheet[aria-labelledby="g-ve
 - [ ] ACC-MYGARAGE-VEHICLES-023 · 1440px · light · en · customer · world=empty · /garage · data=long · open=first · asserts: present inside overlap covered clipped tap hscroll focus console paired consistency
 - [ ] ACC-MYGARAGE-VEHICLES-024 · 1920px · dark · hi · customer · world=empty · /garage · data=limit · open=first · asserts: present inside overlap covered clipped tap hscroll focus console paired consistency hindi
 
-### ACC-MYGARAGE-ADD — Add vehicle sheet step 1: empty start (Next waits with a hint) or a type chosen and the make list
+### ACC-MYGARAGE-ADD — Add vehicle sheet step 1: empty start (Next waits with a hint) or a type chosen and the vehicle picker (demo mode has no catalogue list, so the make and model show as two text fields with the "we add new vehicles" note, founder 2026-12-01)
 
 Pairwise (all pairs of values); 16 states; scope `.g-sheet[aria-labelledby="g-add-t"]`.
 
@@ -5968,6 +5974,104 @@ Pairwise (all pairs of values); 40 states; scope `main`.
 - [ ] API-ADM-USAGE-039 · 1920px · light · en · admin · world=empty · /admin/usage · usage=readonly · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console paired consistency
 - [ ] API-ADM-USAGE-040 · 1920px · dark · hi · admin · world=empty · /admin/usage · usage=mixed · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console paired consistency hindi
 
+## Admin → AI usage & cost, real sign-in
+
+### ADM-AICOST — Today / week / month tiles, per-feature table with a period switch (today, week, month), 31-day bar chart with its table of values, assistant caps card with the Settings link, price-table footnote; loading, read error, no AI calls yet, with data
+
+Pairwise (all pairs of values); 15 states; scope `main`.
+
+- [ ] ADM-AICOST-001 · 320px · light · en · admin · world=empty · /admin/ai_cost · aicost=loading · period=today · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console axe
+- [ ] ADM-AICOST-002 · 320px · dark · hi · admin · world=empty · /admin/ai_cost · aicost=error · period=week · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console hindi
+- [ ] ADM-AICOST-003 · 768px · light · hi · admin · world=empty · /admin/ai_cost · aicost=empty · period=month · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console hindi
+- [ ] ADM-AICOST-004 · 768px · dark · en · admin · world=empty · /admin/ai_cost · aicost=data · period=today · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console
+- [ ] ADM-AICOST-005 · 1440px · light · en · admin · world=empty · /admin/ai_cost · aicost=error · period=week · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console axe
+- [ ] ADM-AICOST-006 · 1440px · dark · hi · admin · world=empty · /admin/ai_cost · aicost=loading · period=month · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console hindi
+- [ ] ADM-AICOST-007 · 320px · dark · en · admin · world=empty · /admin/ai_cost · aicost=empty · period=month · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console
+- [ ] ADM-AICOST-008 · 320px · light · hi · admin · world=empty · /admin/ai_cost · aicost=data · period=today · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console hindi
+- [ ] ADM-AICOST-009 · 768px · light · en · admin · world=empty · /admin/ai_cost · aicost=loading · period=week · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console axe
+- [ ] ADM-AICOST-010 · 768px · dark · hi · admin · world=empty · /admin/ai_cost · aicost=error · period=today · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console hindi
+- [ ] ADM-AICOST-011 · 1440px · light · en · admin · world=empty · /admin/ai_cost · aicost=empty · period=today · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console
+- [ ] ADM-AICOST-012 · 1440px · dark · hi · admin · world=empty · /admin/ai_cost · aicost=data · period=week · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console hindi
+- [ ] ADM-AICOST-013 · 320px · light · en · admin · world=empty · /admin/ai_cost · aicost=error · period=month · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console axe
+- [ ] ADM-AICOST-014 · 768px · dark · hi · admin · world=empty · /admin/ai_cost · aicost=empty · period=week · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console hindi
+- [ ] ADM-AICOST-015 · 1440px · light · en · admin · world=empty · /admin/ai_cost · aicost=data · period=month · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console
+
+## Admin → Chatbot, real sign-in
+
+### ADM-CHATBOT — Stat tiles; tabs Suggestions, Answers, Notes; suggestion cards (empty, list, auto-added), approve editor open, dismiss, stale-409 message; answer rows (list, search and topic filter, flagged badge, active switch, edit, add); notes (empty, list, add, edit)
+
+Pairwise (all pairs of values); 38 states; scope `main`.
+
+- [ ] ADM-CHATBOT-001 · 320px · light · en · admin · world=empty · /admin/chatbot · chatbot=loading · editor=closed · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console axe
+- [ ] ADM-CHATBOT-002 · 320px · dark · hi · admin · world=empty · /admin/chatbot · chatbot=error · editor=approve · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console hindi
+- [ ] ADM-CHATBOT-003 · 768px · light · hi · admin · world=empty · /admin/chatbot · chatbot=suggestions-empty · editor=edit · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console hindi
+- [ ] ADM-CHATBOT-004 · 768px · dark · en · admin · world=empty · /admin/chatbot · chatbot=suggestions · editor=add · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console
+- [ ] ADM-CHATBOT-005 · 1440px · light · en · admin · world=empty · /admin/chatbot · chatbot=answers · editor=stale · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console axe
+- [ ] ADM-CHATBOT-006 · 1440px · dark · hi · admin · world=empty · /admin/chatbot · chatbot=flagged · editor=closed · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console hindi
+- [ ] ADM-CHATBOT-007 · 320px · dark · en · admin · world=empty · /admin/chatbot · chatbot=suggestions-empty · editor=edit · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console
+- [ ] ADM-CHATBOT-008 · 320px · light · hi · admin · world=empty · /admin/chatbot · chatbot=suggestions · editor=add · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console hindi
+- [ ] ADM-CHATBOT-009 · 320px · dark · hi · admin · world=empty · /admin/chatbot · chatbot=answers · editor=stale · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console hindi axe
+- [ ] ADM-CHATBOT-010 · 320px · light · en · admin · world=empty · /admin/chatbot · chatbot=flagged · editor=approve · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console
+- [ ] ADM-CHATBOT-011 · 320px · light · en · admin · world=empty · /admin/chatbot · chatbot=notes · editor=closed · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console
+- [ ] ADM-CHATBOT-012 · 768px · dark · hi · admin · world=empty · /admin/chatbot · chatbot=loading · editor=approve · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console hindi
+- [ ] ADM-CHATBOT-013 · 768px · light · en · admin · world=empty · /admin/chatbot · chatbot=error · editor=stale · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console axe
+- [ ] ADM-CHATBOT-014 · 768px · dark · hi · admin · world=empty · /admin/chatbot · chatbot=answers · editor=closed · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console hindi
+- [ ] ADM-CHATBOT-015 · 768px · light · en · admin · world=empty · /admin/chatbot · chatbot=flagged · editor=edit · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console
+- [ ] ADM-CHATBOT-016 · 768px · dark · hi · admin · world=empty · /admin/chatbot · chatbot=notes · editor=add · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console hindi
+- [ ] ADM-CHATBOT-017 · 1440px · light · en · admin · world=empty · /admin/chatbot · chatbot=loading · editor=edit · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console axe
+- [ ] ADM-CHATBOT-018 · 1440px · dark · hi · admin · world=empty · /admin/chatbot · chatbot=error · editor=add · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console hindi
+- [ ] ADM-CHATBOT-019 · 1440px · light · en · admin · world=empty · /admin/chatbot · chatbot=suggestions-empty · editor=approve · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console
+- [ ] ADM-CHATBOT-020 · 1440px · dark · hi · admin · world=empty · /admin/chatbot · chatbot=suggestions · editor=stale · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console hindi
+- [ ] ADM-CHATBOT-021 · 1440px · light · en · admin · world=empty · /admin/chatbot · chatbot=notes · editor=approve · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console axe
+- [ ] ADM-CHATBOT-022 · 320px · dark · hi · admin · world=empty · /admin/chatbot · chatbot=loading · editor=add · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console hindi
+- [ ] ADM-CHATBOT-023 · 768px · light · en · admin · world=empty · /admin/chatbot · chatbot=loading · editor=stale · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console
+- [ ] ADM-CHATBOT-024 · 1440px · dark · hi · admin · world=empty · /admin/chatbot · chatbot=error · editor=closed · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console hindi
+- [ ] ADM-CHATBOT-025 · 320px · light · en · admin · world=empty · /admin/chatbot · chatbot=error · editor=edit · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console axe
+- [ ] ADM-CHATBOT-026 · 768px · dark · hi · admin · world=empty · /admin/chatbot · chatbot=suggestions-empty · editor=closed · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console hindi
+- [ ] ADM-CHATBOT-027 · 1440px · light · en · admin · world=empty · /admin/chatbot · chatbot=suggestions-empty · editor=add · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console
+- [ ] ADM-CHATBOT-028 · 320px · dark · hi · admin · world=empty · /admin/chatbot · chatbot=suggestions-empty · editor=stale · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console hindi
+- [ ] ADM-CHATBOT-029 · 768px · light · en · admin · world=empty · /admin/chatbot · chatbot=suggestions · editor=closed · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console axe
+- [ ] ADM-CHATBOT-030 · 1440px · dark · hi · admin · world=empty · /admin/chatbot · chatbot=suggestions · editor=approve · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console hindi
+- [ ] ADM-CHATBOT-031 · 320px · light · en · admin · world=empty · /admin/chatbot · chatbot=suggestions · editor=edit · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console
+- [ ] ADM-CHATBOT-032 · 768px · dark · hi · admin · world=empty · /admin/chatbot · chatbot=answers · editor=approve · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console hindi
+- [ ] ADM-CHATBOT-033 · 1440px · light · en · admin · world=empty · /admin/chatbot · chatbot=answers · editor=edit · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console axe
+- [ ] ADM-CHATBOT-034 · 320px · dark · hi · admin · world=empty · /admin/chatbot · chatbot=answers · editor=add · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console hindi
+- [ ] ADM-CHATBOT-035 · 768px · light · en · admin · world=empty · /admin/chatbot · chatbot=flagged · editor=add · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console
+- [ ] ADM-CHATBOT-036 · 1440px · dark · hi · admin · world=empty · /admin/chatbot · chatbot=flagged · editor=stale · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console hindi
+- [ ] ADM-CHATBOT-037 · 320px · light · en · admin · world=empty · /admin/chatbot · chatbot=notes · editor=edit · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console axe
+- [ ] ADM-CHATBOT-038 · 768px · dark · hi · admin · world=empty · /admin/chatbot · chatbot=notes · editor=stale · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console hindi
+
+## Any page, assistant panel, real sign-in
+
+### ASSIST-PANEL — Panel open; answering (typing indicator); free answer with the Quick answer tag and a link; model answer with result cards; hand-off with the WhatsApp button; capped for the day; error with Try again; thumbs voted
+
+Pairwise (all pairs of values); 24 states; scope `[role="dialog"]`.
+
+- [ ] ASSIST-PANEL-001 · 320px · light · en · signed out · world=empty · / · panel=open · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console axe
+- [ ] ASSIST-PANEL-002 · 320px · dark · hi · signed out · world=empty · / · panel=typing · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console hindi
+- [ ] ASSIST-PANEL-003 · 768px · light · hi · signed out · world=empty · / · panel=free-answer · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console hindi
+- [ ] ASSIST-PANEL-004 · 768px · dark · en · signed out · world=empty · / · panel=model-answer-cards · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console
+- [ ] ASSIST-PANEL-005 · 1440px · light · en · signed out · world=empty · / · panel=handoff · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console axe
+- [ ] ASSIST-PANEL-006 · 1440px · dark · hi · signed out · world=empty · / · panel=capped · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console hindi
+- [ ] ASSIST-PANEL-007 · 320px · dark · en · signed out · world=empty · / · panel=free-answer · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console
+- [ ] ASSIST-PANEL-008 · 320px · light · hi · signed out · world=empty · / · panel=model-answer-cards · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console hindi
+- [ ] ASSIST-PANEL-009 · 320px · dark · hi · signed out · world=empty · / · panel=handoff · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console hindi axe
+- [ ] ASSIST-PANEL-010 · 320px · light · en · signed out · world=empty · / · panel=capped · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console
+- [ ] ASSIST-PANEL-011 · 320px · light · en · signed out · world=empty · / · panel=error · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console
+- [ ] ASSIST-PANEL-012 · 320px · dark · hi · signed out · world=empty · / · panel=voted · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console hindi
+- [ ] ASSIST-PANEL-013 · 768px · dark · hi · signed out · world=empty · / · panel=open · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console hindi axe
+- [ ] ASSIST-PANEL-014 · 768px · light · en · signed out · world=empty · / · panel=typing · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console
+- [ ] ASSIST-PANEL-015 · 768px · light · en · signed out · world=empty · / · panel=handoff · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console
+- [ ] ASSIST-PANEL-016 · 768px · dark · hi · signed out · world=empty · / · panel=capped · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console hindi
+- [ ] ASSIST-PANEL-017 · 768px · dark · hi · signed out · world=empty · / · panel=error · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console hindi axe
+- [ ] ASSIST-PANEL-018 · 768px · light · en · signed out · world=empty · / · panel=voted · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console
+- [ ] ASSIST-PANEL-019 · 1440px · light · en · signed out · world=empty · / · panel=open · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console
+- [ ] ASSIST-PANEL-020 · 1440px · dark · hi · signed out · world=empty · / · panel=typing · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console hindi
+- [ ] ASSIST-PANEL-021 · 1440px · light · en · signed out · world=empty · / · panel=free-answer · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console axe
+- [ ] ASSIST-PANEL-022 · 1440px · dark · hi · signed out · world=empty · / · panel=model-answer-cards · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console hindi
+- [ ] ASSIST-PANEL-023 · 1440px · light · en · signed out · world=empty · / · panel=error · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console
+- [ ] ASSIST-PANEL-024 · 1440px · dark · hi · signed out · world=empty · / · panel=voted · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console hindi
+
 ## Admin → My Garage, real sign-in
 
 ### API-ADM-GARAGE — Owner flags, suspect odometer readings, parts catalogue and paper reminder days: rows with badges, the decision and edit panels; empty, full, read error
@@ -7136,7 +7240,7 @@ Full cross of the high-risk dimensions, the rest pairwise; 30 states; scope `mai
 
 ### API-ADM-HEADER — Page pattern: one header per section (title = side bar item, one-line description, primary action on the right), status badges, empty states, table boxes; 320 to 1920 px, both themes, English and Hindi
 
-Pairwise (all pairs of values); 162 states; scope `main`.
+Pairwise (all pairs of values); 174 states; scope `main`.
 
 - [ ] API-ADM-HEADER-001 · 320px · light · en · admin · world=empty · /admin · asserts: present adminhead hscroll console axe
 - [ ] API-ADM-HEADER-002 · 320px · dark · hi · admin · world=empty · /admin/analytics · asserts: present adminhead hscroll console hindi
@@ -7164,148 +7268,160 @@ Pairwise (all pairs of values); 162 states; scope `main`.
 - [ ] API-ADM-HEADER-024 · 320px · dark · hi · admin · world=empty · /admin/exports · asserts: present adminhead hscroll console hindi
 - [ ] API-ADM-HEADER-025 · 320px · light · en · admin · world=empty · /admin/errors · asserts: present adminhead hscroll console axe
 - [ ] API-ADM-HEADER-026 · 320px · dark · hi · admin · world=empty · /admin/usage · asserts: present adminhead hscroll console hindi
-- [ ] API-ADM-HEADER-027 · 320px · light · en · admin · world=empty · /admin/ustaad · asserts: present adminhead hscroll console
-- [ ] API-ADM-HEADER-028 · 390px · dark · hi · admin · world=empty · /admin · asserts: present adminhead hscroll console hindi
-- [ ] API-ADM-HEADER-029 · 390px · light · en · admin · world=empty · /admin/analytics · asserts: present adminhead hscroll console axe
-- [ ] API-ADM-HEADER-030 · 390px · dark · en · admin · world=empty · /admin/orders · asserts: present adminhead hscroll console
-- [ ] API-ADM-HEADER-031 · 390px · light · hi · admin · world=empty · /admin/refunds · asserts: present adminhead hscroll console hindi
-- [ ] API-ADM-HEADER-032 · 390px · dark · hi · admin · world=empty · /admin/services · asserts: present adminhead hscroll console hindi
-- [ ] API-ADM-HEADER-033 · 390px · light · en · admin · world=empty · /admin/roadside · asserts: present adminhead hscroll console axe
-- [ ] API-ADM-HEADER-034 · 390px · dark · hi · admin · world=empty · /admin/delivery · asserts: present adminhead hscroll console hindi
-- [ ] API-ADM-HEADER-035 · 390px · light · en · admin · world=empty · /admin/quotes · asserts: present adminhead hscroll console
-- [ ] API-ADM-HEADER-036 · 390px · dark · hi · admin · world=empty · /admin/garage · asserts: present adminhead hscroll console hindi
-- [ ] API-ADM-HEADER-037 · 390px · light · en · admin · world=empty · /admin/applications · asserts: present adminhead hscroll console axe
-- [ ] API-ADM-HEADER-038 · 390px · dark · hi · admin · world=empty · /admin/partners · asserts: present adminhead hscroll console hindi
-- [ ] API-ADM-HEADER-039 · 390px · light · en · admin · world=empty · /admin/catalogue · asserts: present adminhead hscroll console
-- [ ] API-ADM-HEADER-040 · 390px · dark · hi · admin · world=empty · /admin/customers · asserts: present adminhead hscroll console hindi
-- [ ] API-ADM-HEADER-041 · 390px · light · en · admin · world=empty · /admin/reviews · asserts: present adminhead hscroll console axe
-- [ ] API-ADM-HEADER-042 · 390px · dark · hi · admin · world=empty · /admin/support · asserts: present adminhead hscroll console hindi
-- [ ] API-ADM-HEADER-043 · 390px · light · en · admin · world=empty · /admin/coins · asserts: present adminhead hscroll console
-- [ ] API-ADM-HEADER-044 · 390px · dark · hi · admin · world=empty · /admin/coupons · asserts: present adminhead hscroll console hindi
-- [ ] API-ADM-HEADER-045 · 390px · light · en · admin · world=empty · /admin/content · asserts: present adminhead hscroll console axe
-- [ ] API-ADM-HEADER-046 · 390px · dark · hi · admin · world=empty · /admin/layout · asserts: present adminhead hscroll console hindi
-- [ ] API-ADM-HEADER-047 · 390px · light · en · admin · world=empty · /admin/settings · asserts: present adminhead hscroll console
-- [ ] API-ADM-HEADER-048 · 390px · dark · hi · admin · world=empty · /admin/notifications · asserts: present adminhead hscroll console hindi
-- [ ] API-ADM-HEADER-049 · 390px · light · en · admin · world=empty · /admin/staff · asserts: present adminhead hscroll console axe
-- [ ] API-ADM-HEADER-050 · 390px · dark · hi · admin · world=empty · /admin/audit · asserts: present adminhead hscroll console hindi
-- [ ] API-ADM-HEADER-051 · 390px · light · en · admin · world=empty · /admin/exports · asserts: present adminhead hscroll console
-- [ ] API-ADM-HEADER-052 · 390px · dark · hi · admin · world=empty · /admin/errors · asserts: present adminhead hscroll console hindi
-- [ ] API-ADM-HEADER-053 · 390px · light · en · admin · world=empty · /admin/usage · asserts: present adminhead hscroll console axe
-- [ ] API-ADM-HEADER-054 · 390px · dark · hi · admin · world=empty · /admin/ustaad · asserts: present adminhead hscroll console hindi
-- [ ] API-ADM-HEADER-055 · 768px · light · en · admin · world=empty · /admin · asserts: present adminhead hscroll console
-- [ ] API-ADM-HEADER-056 · 768px · dark · hi · admin · world=empty · /admin/analytics · asserts: present adminhead hscroll console hindi
-- [ ] API-ADM-HEADER-057 · 768px · light · en · admin · world=empty · /admin/orders · asserts: present adminhead hscroll console axe
-- [ ] API-ADM-HEADER-058 · 768px · dark · hi · admin · world=empty · /admin/refunds · asserts: present adminhead hscroll console hindi
-- [ ] API-ADM-HEADER-059 · 768px · light · en · admin · world=empty · /admin/services · asserts: present adminhead hscroll console
-- [ ] API-ADM-HEADER-060 · 768px · dark · hi · admin · world=empty · /admin/roadside · asserts: present adminhead hscroll console hindi
-- [ ] API-ADM-HEADER-061 · 768px · light · en · admin · world=empty · /admin/delivery · asserts: present adminhead hscroll console axe
-- [ ] API-ADM-HEADER-062 · 768px · dark · hi · admin · world=empty · /admin/quotes · asserts: present adminhead hscroll console hindi
-- [ ] API-ADM-HEADER-063 · 768px · light · en · admin · world=empty · /admin/garage · asserts: present adminhead hscroll console
-- [ ] API-ADM-HEADER-064 · 768px · dark · hi · admin · world=empty · /admin/applications · asserts: present adminhead hscroll console hindi
-- [ ] API-ADM-HEADER-065 · 768px · light · en · admin · world=empty · /admin/partners · asserts: present adminhead hscroll console axe
-- [ ] API-ADM-HEADER-066 · 768px · dark · hi · admin · world=empty · /admin/catalogue · asserts: present adminhead hscroll console hindi
-- [ ] API-ADM-HEADER-067 · 768px · light · en · admin · world=empty · /admin/customers · asserts: present adminhead hscroll console
-- [ ] API-ADM-HEADER-068 · 768px · dark · hi · admin · world=empty · /admin/reviews · asserts: present adminhead hscroll console hindi
-- [ ] API-ADM-HEADER-069 · 768px · light · en · admin · world=empty · /admin/support · asserts: present adminhead hscroll console axe
-- [ ] API-ADM-HEADER-070 · 768px · dark · hi · admin · world=empty · /admin/coins · asserts: present adminhead hscroll console hindi
-- [ ] API-ADM-HEADER-071 · 768px · light · en · admin · world=empty · /admin/coupons · asserts: present adminhead hscroll console
-- [ ] API-ADM-HEADER-072 · 768px · dark · hi · admin · world=empty · /admin/content · asserts: present adminhead hscroll console hindi
-- [ ] API-ADM-HEADER-073 · 768px · light · en · admin · world=empty · /admin/layout · asserts: present adminhead hscroll console axe
-- [ ] API-ADM-HEADER-074 · 768px · dark · hi · admin · world=empty · /admin/settings · asserts: present adminhead hscroll console hindi
-- [ ] API-ADM-HEADER-075 · 768px · light · en · admin · world=empty · /admin/notifications · asserts: present adminhead hscroll console
-- [ ] API-ADM-HEADER-076 · 768px · dark · hi · admin · world=empty · /admin/staff · asserts: present adminhead hscroll console hindi
-- [ ] API-ADM-HEADER-077 · 768px · light · en · admin · world=empty · /admin/audit · asserts: present adminhead hscroll console axe
-- [ ] API-ADM-HEADER-078 · 768px · dark · hi · admin · world=empty · /admin/exports · asserts: present adminhead hscroll console hindi
-- [ ] API-ADM-HEADER-079 · 768px · light · en · admin · world=empty · /admin/errors · asserts: present adminhead hscroll console
-- [ ] API-ADM-HEADER-080 · 768px · dark · hi · admin · world=empty · /admin/usage · asserts: present adminhead hscroll console hindi
-- [ ] API-ADM-HEADER-081 · 768px · light · en · admin · world=empty · /admin/ustaad · asserts: present adminhead hscroll console axe
-- [ ] API-ADM-HEADER-082 · 1024px · dark · hi · admin · world=empty · /admin · asserts: present adminhead hscroll console hindi
-- [ ] API-ADM-HEADER-083 · 1024px · light · en · admin · world=empty · /admin/analytics · asserts: present adminhead hscroll console
-- [ ] API-ADM-HEADER-084 · 1024px · dark · hi · admin · world=empty · /admin/orders · asserts: present adminhead hscroll console hindi
-- [ ] API-ADM-HEADER-085 · 1024px · light · en · admin · world=empty · /admin/refunds · asserts: present adminhead hscroll console axe
-- [ ] API-ADM-HEADER-086 · 1024px · dark · hi · admin · world=empty · /admin/services · asserts: present adminhead hscroll console hindi
-- [ ] API-ADM-HEADER-087 · 1024px · light · en · admin · world=empty · /admin/roadside · asserts: present adminhead hscroll console
-- [ ] API-ADM-HEADER-088 · 1024px · dark · hi · admin · world=empty · /admin/delivery · asserts: present adminhead hscroll console hindi
-- [ ] API-ADM-HEADER-089 · 1024px · light · en · admin · world=empty · /admin/quotes · asserts: present adminhead hscroll console axe
-- [ ] API-ADM-HEADER-090 · 1024px · dark · hi · admin · world=empty · /admin/garage · asserts: present adminhead hscroll console hindi
-- [ ] API-ADM-HEADER-091 · 1024px · light · en · admin · world=empty · /admin/applications · asserts: present adminhead hscroll console
-- [ ] API-ADM-HEADER-092 · 1024px · dark · hi · admin · world=empty · /admin/partners · asserts: present adminhead hscroll console hindi
-- [ ] API-ADM-HEADER-093 · 1024px · light · en · admin · world=empty · /admin/catalogue · asserts: present adminhead hscroll console axe
-- [ ] API-ADM-HEADER-094 · 1024px · dark · hi · admin · world=empty · /admin/customers · asserts: present adminhead hscroll console hindi
-- [ ] API-ADM-HEADER-095 · 1024px · light · en · admin · world=empty · /admin/reviews · asserts: present adminhead hscroll console
-- [ ] API-ADM-HEADER-096 · 1024px · dark · hi · admin · world=empty · /admin/support · asserts: present adminhead hscroll console hindi
-- [ ] API-ADM-HEADER-097 · 1024px · light · en · admin · world=empty · /admin/coins · asserts: present adminhead hscroll console axe
-- [ ] API-ADM-HEADER-098 · 1024px · dark · hi · admin · world=empty · /admin/coupons · asserts: present adminhead hscroll console hindi
-- [ ] API-ADM-HEADER-099 · 1024px · light · en · admin · world=empty · /admin/content · asserts: present adminhead hscroll console
-- [ ] API-ADM-HEADER-100 · 1024px · dark · hi · admin · world=empty · /admin/layout · asserts: present adminhead hscroll console hindi
-- [ ] API-ADM-HEADER-101 · 1024px · light · en · admin · world=empty · /admin/settings · asserts: present adminhead hscroll console axe
-- [ ] API-ADM-HEADER-102 · 1024px · dark · hi · admin · world=empty · /admin/notifications · asserts: present adminhead hscroll console hindi
-- [ ] API-ADM-HEADER-103 · 1024px · light · en · admin · world=empty · /admin/staff · asserts: present adminhead hscroll console
-- [ ] API-ADM-HEADER-104 · 1024px · dark · hi · admin · world=empty · /admin/audit · asserts: present adminhead hscroll console hindi
-- [ ] API-ADM-HEADER-105 · 1024px · light · en · admin · world=empty · /admin/exports · asserts: present adminhead hscroll console axe
-- [ ] API-ADM-HEADER-106 · 1024px · dark · hi · admin · world=empty · /admin/errors · asserts: present adminhead hscroll console hindi
-- [ ] API-ADM-HEADER-107 · 1024px · light · en · admin · world=empty · /admin/usage · asserts: present adminhead hscroll console
-- [ ] API-ADM-HEADER-108 · 1024px · dark · hi · admin · world=empty · /admin/ustaad · asserts: present adminhead hscroll console hindi
-- [ ] API-ADM-HEADER-109 · 1440px · light · en · admin · world=empty · /admin · asserts: present adminhead hscroll console axe
-- [ ] API-ADM-HEADER-110 · 1440px · dark · hi · admin · world=empty · /admin/analytics · asserts: present adminhead hscroll console hindi
-- [ ] API-ADM-HEADER-111 · 1440px · light · en · admin · world=empty · /admin/orders · asserts: present adminhead hscroll console
-- [ ] API-ADM-HEADER-112 · 1440px · dark · hi · admin · world=empty · /admin/refunds · asserts: present adminhead hscroll console hindi
-- [ ] API-ADM-HEADER-113 · 1440px · light · en · admin · world=empty · /admin/services · asserts: present adminhead hscroll console axe
-- [ ] API-ADM-HEADER-114 · 1440px · dark · hi · admin · world=empty · /admin/roadside · asserts: present adminhead hscroll console hindi
-- [ ] API-ADM-HEADER-115 · 1440px · light · en · admin · world=empty · /admin/delivery · asserts: present adminhead hscroll console
-- [ ] API-ADM-HEADER-116 · 1440px · dark · hi · admin · world=empty · /admin/quotes · asserts: present adminhead hscroll console hindi
-- [ ] API-ADM-HEADER-117 · 1440px · light · en · admin · world=empty · /admin/garage · asserts: present adminhead hscroll console axe
-- [ ] API-ADM-HEADER-118 · 1440px · dark · hi · admin · world=empty · /admin/applications · asserts: present adminhead hscroll console hindi
-- [ ] API-ADM-HEADER-119 · 1440px · light · en · admin · world=empty · /admin/partners · asserts: present adminhead hscroll console
-- [ ] API-ADM-HEADER-120 · 1440px · dark · hi · admin · world=empty · /admin/catalogue · asserts: present adminhead hscroll console hindi
-- [ ] API-ADM-HEADER-121 · 1440px · light · en · admin · world=empty · /admin/customers · asserts: present adminhead hscroll console axe
-- [ ] API-ADM-HEADER-122 · 1440px · dark · hi · admin · world=empty · /admin/reviews · asserts: present adminhead hscroll console hindi
-- [ ] API-ADM-HEADER-123 · 1440px · light · en · admin · world=empty · /admin/support · asserts: present adminhead hscroll console
-- [ ] API-ADM-HEADER-124 · 1440px · dark · hi · admin · world=empty · /admin/coins · asserts: present adminhead hscroll console hindi
-- [ ] API-ADM-HEADER-125 · 1440px · light · en · admin · world=empty · /admin/coupons · asserts: present adminhead hscroll console axe
-- [ ] API-ADM-HEADER-126 · 1440px · dark · hi · admin · world=empty · /admin/content · asserts: present adminhead hscroll console hindi
-- [ ] API-ADM-HEADER-127 · 1440px · light · en · admin · world=empty · /admin/layout · asserts: present adminhead hscroll console
-- [ ] API-ADM-HEADER-128 · 1440px · dark · hi · admin · world=empty · /admin/settings · asserts: present adminhead hscroll console hindi
-- [ ] API-ADM-HEADER-129 · 1440px · light · en · admin · world=empty · /admin/notifications · asserts: present adminhead hscroll console axe
-- [ ] API-ADM-HEADER-130 · 1440px · dark · hi · admin · world=empty · /admin/staff · asserts: present adminhead hscroll console hindi
-- [ ] API-ADM-HEADER-131 · 1440px · light · en · admin · world=empty · /admin/audit · asserts: present adminhead hscroll console
-- [ ] API-ADM-HEADER-132 · 1440px · dark · hi · admin · world=empty · /admin/exports · asserts: present adminhead hscroll console hindi
-- [ ] API-ADM-HEADER-133 · 1440px · light · en · admin · world=empty · /admin/errors · asserts: present adminhead hscroll console axe
-- [ ] API-ADM-HEADER-134 · 1440px · dark · hi · admin · world=empty · /admin/usage · asserts: present adminhead hscroll console hindi
-- [ ] API-ADM-HEADER-135 · 1440px · light · en · admin · world=empty · /admin/ustaad · asserts: present adminhead hscroll console
-- [ ] API-ADM-HEADER-136 · 1920px · dark · hi · admin · world=empty · /admin · asserts: present adminhead hscroll console hindi
-- [ ] API-ADM-HEADER-137 · 1920px · light · en · admin · world=empty · /admin/analytics · asserts: present adminhead hscroll console axe
-- [ ] API-ADM-HEADER-138 · 1920px · dark · hi · admin · world=empty · /admin/orders · asserts: present adminhead hscroll console hindi
-- [ ] API-ADM-HEADER-139 · 1920px · light · en · admin · world=empty · /admin/refunds · asserts: present adminhead hscroll console
-- [ ] API-ADM-HEADER-140 · 1920px · dark · hi · admin · world=empty · /admin/services · asserts: present adminhead hscroll console hindi
-- [ ] API-ADM-HEADER-141 · 1920px · light · en · admin · world=empty · /admin/roadside · asserts: present adminhead hscroll console axe
-- [ ] API-ADM-HEADER-142 · 1920px · dark · hi · admin · world=empty · /admin/delivery · asserts: present adminhead hscroll console hindi
-- [ ] API-ADM-HEADER-143 · 1920px · light · en · admin · world=empty · /admin/quotes · asserts: present adminhead hscroll console
-- [ ] API-ADM-HEADER-144 · 1920px · dark · hi · admin · world=empty · /admin/garage · asserts: present adminhead hscroll console hindi
-- [ ] API-ADM-HEADER-145 · 1920px · light · en · admin · world=empty · /admin/applications · asserts: present adminhead hscroll console axe
-- [ ] API-ADM-HEADER-146 · 1920px · dark · hi · admin · world=empty · /admin/partners · asserts: present adminhead hscroll console hindi
-- [ ] API-ADM-HEADER-147 · 1920px · light · en · admin · world=empty · /admin/catalogue · asserts: present adminhead hscroll console
-- [ ] API-ADM-HEADER-148 · 1920px · dark · hi · admin · world=empty · /admin/customers · asserts: present adminhead hscroll console hindi
-- [ ] API-ADM-HEADER-149 · 1920px · light · en · admin · world=empty · /admin/reviews · asserts: present adminhead hscroll console axe
-- [ ] API-ADM-HEADER-150 · 1920px · dark · hi · admin · world=empty · /admin/support · asserts: present adminhead hscroll console hindi
-- [ ] API-ADM-HEADER-151 · 1920px · light · en · admin · world=empty · /admin/coins · asserts: present adminhead hscroll console
-- [ ] API-ADM-HEADER-152 · 1920px · dark · hi · admin · world=empty · /admin/coupons · asserts: present adminhead hscroll console hindi
-- [ ] API-ADM-HEADER-153 · 1920px · light · en · admin · world=empty · /admin/content · asserts: present adminhead hscroll console axe
-- [ ] API-ADM-HEADER-154 · 1920px · dark · hi · admin · world=empty · /admin/layout · asserts: present adminhead hscroll console hindi
-- [ ] API-ADM-HEADER-155 · 1920px · light · en · admin · world=empty · /admin/settings · asserts: present adminhead hscroll console
-- [ ] API-ADM-HEADER-156 · 1920px · dark · hi · admin · world=empty · /admin/notifications · asserts: present adminhead hscroll console hindi
-- [ ] API-ADM-HEADER-157 · 1920px · light · en · admin · world=empty · /admin/staff · asserts: present adminhead hscroll console axe
-- [ ] API-ADM-HEADER-158 · 1920px · dark · hi · admin · world=empty · /admin/audit · asserts: present adminhead hscroll console hindi
-- [ ] API-ADM-HEADER-159 · 1920px · light · en · admin · world=empty · /admin/exports · asserts: present adminhead hscroll console
-- [ ] API-ADM-HEADER-160 · 1920px · dark · hi · admin · world=empty · /admin/errors · asserts: present adminhead hscroll console hindi
-- [ ] API-ADM-HEADER-161 · 1920px · light · en · admin · world=empty · /admin/usage · asserts: present adminhead hscroll console axe
-- [ ] API-ADM-HEADER-162 · 1920px · dark · hi · admin · world=empty · /admin/ustaad · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-027 · 320px · light · en · admin · world=empty · /admin/ai_cost · asserts: present adminhead hscroll console
+- [ ] API-ADM-HEADER-028 · 320px · dark · hi · admin · world=empty · /admin/chatbot · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-029 · 320px · light · en · admin · world=empty · /admin/ustaad · asserts: present adminhead hscroll console axe
+- [ ] API-ADM-HEADER-030 · 390px · dark · hi · admin · world=empty · /admin · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-031 · 390px · light · en · admin · world=empty · /admin/analytics · asserts: present adminhead hscroll console
+- [ ] API-ADM-HEADER-032 · 390px · dark · en · admin · world=empty · /admin/orders · asserts: present adminhead hscroll console
+- [ ] API-ADM-HEADER-033 · 390px · light · hi · admin · world=empty · /admin/refunds · asserts: present adminhead hscroll console hindi axe
+- [ ] API-ADM-HEADER-034 · 390px · dark · hi · admin · world=empty · /admin/services · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-035 · 390px · light · en · admin · world=empty · /admin/roadside · asserts: present adminhead hscroll console
+- [ ] API-ADM-HEADER-036 · 390px · dark · hi · admin · world=empty · /admin/delivery · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-037 · 390px · light · en · admin · world=empty · /admin/quotes · asserts: present adminhead hscroll console axe
+- [ ] API-ADM-HEADER-038 · 390px · dark · hi · admin · world=empty · /admin/garage · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-039 · 390px · light · en · admin · world=empty · /admin/applications · asserts: present adminhead hscroll console
+- [ ] API-ADM-HEADER-040 · 390px · dark · hi · admin · world=empty · /admin/partners · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-041 · 390px · light · en · admin · world=empty · /admin/catalogue · asserts: present adminhead hscroll console axe
+- [ ] API-ADM-HEADER-042 · 390px · dark · hi · admin · world=empty · /admin/customers · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-043 · 390px · light · en · admin · world=empty · /admin/reviews · asserts: present adminhead hscroll console
+- [ ] API-ADM-HEADER-044 · 390px · dark · hi · admin · world=empty · /admin/support · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-045 · 390px · light · en · admin · world=empty · /admin/coins · asserts: present adminhead hscroll console axe
+- [ ] API-ADM-HEADER-046 · 390px · dark · hi · admin · world=empty · /admin/coupons · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-047 · 390px · light · en · admin · world=empty · /admin/content · asserts: present adminhead hscroll console
+- [ ] API-ADM-HEADER-048 · 390px · dark · hi · admin · world=empty · /admin/layout · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-049 · 390px · light · en · admin · world=empty · /admin/settings · asserts: present adminhead hscroll console axe
+- [ ] API-ADM-HEADER-050 · 390px · dark · hi · admin · world=empty · /admin/notifications · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-051 · 390px · light · en · admin · world=empty · /admin/staff · asserts: present adminhead hscroll console
+- [ ] API-ADM-HEADER-052 · 390px · dark · hi · admin · world=empty · /admin/audit · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-053 · 390px · light · en · admin · world=empty · /admin/exports · asserts: present adminhead hscroll console axe
+- [ ] API-ADM-HEADER-054 · 390px · dark · hi · admin · world=empty · /admin/errors · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-055 · 390px · light · en · admin · world=empty · /admin/usage · asserts: present adminhead hscroll console
+- [ ] API-ADM-HEADER-056 · 390px · dark · hi · admin · world=empty · /admin/ai_cost · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-057 · 390px · light · en · admin · world=empty · /admin/chatbot · asserts: present adminhead hscroll console axe
+- [ ] API-ADM-HEADER-058 · 390px · dark · hi · admin · world=empty · /admin/ustaad · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-059 · 768px · light · en · admin · world=empty · /admin · asserts: present adminhead hscroll console
+- [ ] API-ADM-HEADER-060 · 768px · dark · hi · admin · world=empty · /admin/analytics · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-061 · 768px · light · en · admin · world=empty · /admin/orders · asserts: present adminhead hscroll console axe
+- [ ] API-ADM-HEADER-062 · 768px · dark · hi · admin · world=empty · /admin/refunds · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-063 · 768px · light · en · admin · world=empty · /admin/services · asserts: present adminhead hscroll console
+- [ ] API-ADM-HEADER-064 · 768px · dark · hi · admin · world=empty · /admin/roadside · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-065 · 768px · light · en · admin · world=empty · /admin/delivery · asserts: present adminhead hscroll console axe
+- [ ] API-ADM-HEADER-066 · 768px · dark · hi · admin · world=empty · /admin/quotes · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-067 · 768px · light · en · admin · world=empty · /admin/garage · asserts: present adminhead hscroll console
+- [ ] API-ADM-HEADER-068 · 768px · dark · hi · admin · world=empty · /admin/applications · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-069 · 768px · light · en · admin · world=empty · /admin/partners · asserts: present adminhead hscroll console axe
+- [ ] API-ADM-HEADER-070 · 768px · dark · hi · admin · world=empty · /admin/catalogue · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-071 · 768px · light · en · admin · world=empty · /admin/customers · asserts: present adminhead hscroll console
+- [ ] API-ADM-HEADER-072 · 768px · dark · hi · admin · world=empty · /admin/reviews · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-073 · 768px · light · en · admin · world=empty · /admin/support · asserts: present adminhead hscroll console axe
+- [ ] API-ADM-HEADER-074 · 768px · dark · hi · admin · world=empty · /admin/coins · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-075 · 768px · light · en · admin · world=empty · /admin/coupons · asserts: present adminhead hscroll console
+- [ ] API-ADM-HEADER-076 · 768px · dark · hi · admin · world=empty · /admin/content · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-077 · 768px · light · en · admin · world=empty · /admin/layout · asserts: present adminhead hscroll console axe
+- [ ] API-ADM-HEADER-078 · 768px · dark · hi · admin · world=empty · /admin/settings · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-079 · 768px · light · en · admin · world=empty · /admin/notifications · asserts: present adminhead hscroll console
+- [ ] API-ADM-HEADER-080 · 768px · dark · hi · admin · world=empty · /admin/staff · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-081 · 768px · light · en · admin · world=empty · /admin/audit · asserts: present adminhead hscroll console axe
+- [ ] API-ADM-HEADER-082 · 768px · dark · hi · admin · world=empty · /admin/exports · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-083 · 768px · light · en · admin · world=empty · /admin/errors · asserts: present adminhead hscroll console
+- [ ] API-ADM-HEADER-084 · 768px · dark · hi · admin · world=empty · /admin/usage · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-085 · 768px · light · en · admin · world=empty · /admin/ai_cost · asserts: present adminhead hscroll console axe
+- [ ] API-ADM-HEADER-086 · 768px · dark · hi · admin · world=empty · /admin/chatbot · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-087 · 768px · light · en · admin · world=empty · /admin/ustaad · asserts: present adminhead hscroll console
+- [ ] API-ADM-HEADER-088 · 1024px · dark · hi · admin · world=empty · /admin · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-089 · 1024px · light · en · admin · world=empty · /admin/analytics · asserts: present adminhead hscroll console axe
+- [ ] API-ADM-HEADER-090 · 1024px · dark · hi · admin · world=empty · /admin/orders · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-091 · 1024px · light · en · admin · world=empty · /admin/refunds · asserts: present adminhead hscroll console
+- [ ] API-ADM-HEADER-092 · 1024px · dark · hi · admin · world=empty · /admin/services · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-093 · 1024px · light · en · admin · world=empty · /admin/roadside · asserts: present adminhead hscroll console axe
+- [ ] API-ADM-HEADER-094 · 1024px · dark · hi · admin · world=empty · /admin/delivery · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-095 · 1024px · light · en · admin · world=empty · /admin/quotes · asserts: present adminhead hscroll console
+- [ ] API-ADM-HEADER-096 · 1024px · dark · hi · admin · world=empty · /admin/garage · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-097 · 1024px · light · en · admin · world=empty · /admin/applications · asserts: present adminhead hscroll console axe
+- [ ] API-ADM-HEADER-098 · 1024px · dark · hi · admin · world=empty · /admin/partners · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-099 · 1024px · light · en · admin · world=empty · /admin/catalogue · asserts: present adminhead hscroll console
+- [ ] API-ADM-HEADER-100 · 1024px · dark · hi · admin · world=empty · /admin/customers · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-101 · 1024px · light · en · admin · world=empty · /admin/reviews · asserts: present adminhead hscroll console axe
+- [ ] API-ADM-HEADER-102 · 1024px · dark · hi · admin · world=empty · /admin/support · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-103 · 1024px · light · en · admin · world=empty · /admin/coins · asserts: present adminhead hscroll console
+- [ ] API-ADM-HEADER-104 · 1024px · dark · hi · admin · world=empty · /admin/coupons · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-105 · 1024px · light · en · admin · world=empty · /admin/content · asserts: present adminhead hscroll console axe
+- [ ] API-ADM-HEADER-106 · 1024px · dark · hi · admin · world=empty · /admin/layout · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-107 · 1024px · light · en · admin · world=empty · /admin/settings · asserts: present adminhead hscroll console
+- [ ] API-ADM-HEADER-108 · 1024px · dark · hi · admin · world=empty · /admin/notifications · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-109 · 1024px · light · en · admin · world=empty · /admin/staff · asserts: present adminhead hscroll console axe
+- [ ] API-ADM-HEADER-110 · 1024px · dark · hi · admin · world=empty · /admin/audit · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-111 · 1024px · light · en · admin · world=empty · /admin/exports · asserts: present adminhead hscroll console
+- [ ] API-ADM-HEADER-112 · 1024px · dark · hi · admin · world=empty · /admin/errors · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-113 · 1024px · light · en · admin · world=empty · /admin/usage · asserts: present adminhead hscroll console axe
+- [ ] API-ADM-HEADER-114 · 1024px · dark · hi · admin · world=empty · /admin/ai_cost · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-115 · 1024px · light · en · admin · world=empty · /admin/chatbot · asserts: present adminhead hscroll console
+- [ ] API-ADM-HEADER-116 · 1024px · dark · hi · admin · world=empty · /admin/ustaad · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-117 · 1440px · light · en · admin · world=empty · /admin · asserts: present adminhead hscroll console axe
+- [ ] API-ADM-HEADER-118 · 1440px · dark · hi · admin · world=empty · /admin/analytics · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-119 · 1440px · light · en · admin · world=empty · /admin/orders · asserts: present adminhead hscroll console
+- [ ] API-ADM-HEADER-120 · 1440px · dark · hi · admin · world=empty · /admin/refunds · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-121 · 1440px · light · en · admin · world=empty · /admin/services · asserts: present adminhead hscroll console axe
+- [ ] API-ADM-HEADER-122 · 1440px · dark · hi · admin · world=empty · /admin/roadside · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-123 · 1440px · light · en · admin · world=empty · /admin/delivery · asserts: present adminhead hscroll console
+- [ ] API-ADM-HEADER-124 · 1440px · dark · hi · admin · world=empty · /admin/quotes · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-125 · 1440px · light · en · admin · world=empty · /admin/garage · asserts: present adminhead hscroll console axe
+- [ ] API-ADM-HEADER-126 · 1440px · dark · hi · admin · world=empty · /admin/applications · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-127 · 1440px · light · en · admin · world=empty · /admin/partners · asserts: present adminhead hscroll console
+- [ ] API-ADM-HEADER-128 · 1440px · dark · hi · admin · world=empty · /admin/catalogue · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-129 · 1440px · light · en · admin · world=empty · /admin/customers · asserts: present adminhead hscroll console axe
+- [ ] API-ADM-HEADER-130 · 1440px · dark · hi · admin · world=empty · /admin/reviews · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-131 · 1440px · light · en · admin · world=empty · /admin/support · asserts: present adminhead hscroll console
+- [ ] API-ADM-HEADER-132 · 1440px · dark · hi · admin · world=empty · /admin/coins · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-133 · 1440px · light · en · admin · world=empty · /admin/coupons · asserts: present adminhead hscroll console axe
+- [ ] API-ADM-HEADER-134 · 1440px · dark · hi · admin · world=empty · /admin/content · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-135 · 1440px · light · en · admin · world=empty · /admin/layout · asserts: present adminhead hscroll console
+- [ ] API-ADM-HEADER-136 · 1440px · dark · hi · admin · world=empty · /admin/settings · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-137 · 1440px · light · en · admin · world=empty · /admin/notifications · asserts: present adminhead hscroll console axe
+- [ ] API-ADM-HEADER-138 · 1440px · dark · hi · admin · world=empty · /admin/staff · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-139 · 1440px · light · en · admin · world=empty · /admin/audit · asserts: present adminhead hscroll console
+- [ ] API-ADM-HEADER-140 · 1440px · dark · hi · admin · world=empty · /admin/exports · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-141 · 1440px · light · en · admin · world=empty · /admin/errors · asserts: present adminhead hscroll console axe
+- [ ] API-ADM-HEADER-142 · 1440px · dark · hi · admin · world=empty · /admin/usage · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-143 · 1440px · light · en · admin · world=empty · /admin/ai_cost · asserts: present adminhead hscroll console
+- [ ] API-ADM-HEADER-144 · 1440px · dark · hi · admin · world=empty · /admin/chatbot · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-145 · 1440px · light · en · admin · world=empty · /admin/ustaad · asserts: present adminhead hscroll console axe
+- [ ] API-ADM-HEADER-146 · 1920px · dark · hi · admin · world=empty · /admin · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-147 · 1920px · light · en · admin · world=empty · /admin/analytics · asserts: present adminhead hscroll console
+- [ ] API-ADM-HEADER-148 · 1920px · dark · hi · admin · world=empty · /admin/orders · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-149 · 1920px · light · en · admin · world=empty · /admin/refunds · asserts: present adminhead hscroll console axe
+- [ ] API-ADM-HEADER-150 · 1920px · dark · hi · admin · world=empty · /admin/services · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-151 · 1920px · light · en · admin · world=empty · /admin/roadside · asserts: present adminhead hscroll console
+- [ ] API-ADM-HEADER-152 · 1920px · dark · hi · admin · world=empty · /admin/delivery · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-153 · 1920px · light · en · admin · world=empty · /admin/quotes · asserts: present adminhead hscroll console axe
+- [ ] API-ADM-HEADER-154 · 1920px · dark · hi · admin · world=empty · /admin/garage · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-155 · 1920px · light · en · admin · world=empty · /admin/applications · asserts: present adminhead hscroll console
+- [ ] API-ADM-HEADER-156 · 1920px · dark · hi · admin · world=empty · /admin/partners · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-157 · 1920px · light · en · admin · world=empty · /admin/catalogue · asserts: present adminhead hscroll console axe
+- [ ] API-ADM-HEADER-158 · 1920px · dark · hi · admin · world=empty · /admin/customers · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-159 · 1920px · light · en · admin · world=empty · /admin/reviews · asserts: present adminhead hscroll console
+- [ ] API-ADM-HEADER-160 · 1920px · dark · hi · admin · world=empty · /admin/support · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-161 · 1920px · light · en · admin · world=empty · /admin/coins · asserts: present adminhead hscroll console axe
+- [ ] API-ADM-HEADER-162 · 1920px · dark · hi · admin · world=empty · /admin/coupons · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-163 · 1920px · light · en · admin · world=empty · /admin/content · asserts: present adminhead hscroll console
+- [ ] API-ADM-HEADER-164 · 1920px · dark · hi · admin · world=empty · /admin/layout · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-165 · 1920px · light · en · admin · world=empty · /admin/settings · asserts: present adminhead hscroll console axe
+- [ ] API-ADM-HEADER-166 · 1920px · dark · hi · admin · world=empty · /admin/notifications · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-167 · 1920px · light · en · admin · world=empty · /admin/staff · asserts: present adminhead hscroll console
+- [ ] API-ADM-HEADER-168 · 1920px · dark · hi · admin · world=empty · /admin/audit · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-169 · 1920px · light · en · admin · world=empty · /admin/exports · asserts: present adminhead hscroll console axe
+- [ ] API-ADM-HEADER-170 · 1920px · dark · hi · admin · world=empty · /admin/errors · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-171 · 1920px · light · en · admin · world=empty · /admin/usage · asserts: present adminhead hscroll console
+- [ ] API-ADM-HEADER-172 · 1920px · dark · hi · admin · world=empty · /admin/ai_cost · asserts: present adminhead hscroll console hindi
+- [ ] API-ADM-HEADER-173 · 1920px · light · en · admin · world=empty · /admin/chatbot · asserts: present adminhead hscroll console axe
+- [ ] API-ADM-HEADER-174 · 1920px · dark · hi · admin · world=empty · /admin/ustaad · asserts: present adminhead hscroll console hindi
 
 ## Navigation, real sign-in
 
 ### API-NAV-ADMIN — Admin section bar with every real-mode section (Analytics, Refunds, Errors included): current item, scroll, walk
 
-Full cross of the high-risk dimensions, the rest pairwise; 216 states; scope `main nav.overflow-x-auto`.
+Full cross of the high-risk dimensions, the rest pairwise; 232 states; scope `main nav.overflow-x-auto`.
 
 - [ ] API-NAV-ADMIN-001 · 320px · light · en · admin · world=empty · /admin · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console paired consistency nav axe
 - [ ] API-NAV-ADMIN-002 · 320px · dark · hi · admin · world=empty · /admin/analytics · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console paired consistency nav hindi
@@ -7523,6 +7639,238 @@ Full cross of the high-risk dimensions, the rest pairwise; 216 states; scope `ma
 - [ ] API-NAV-ADMIN-214 · 1920px · dark · hi · admin · world=empty · /admin/errors · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console paired consistency nav hindi
 - [ ] API-NAV-ADMIN-215 · 1920px · light · en · admin · world=empty · /admin/usage · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console paired consistency nav
 - [ ] API-NAV-ADMIN-216 · 1920px · dark · hi · admin · world=empty · /admin/ustaad · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console paired consistency nav hindi
+- [ ] API-NAV-ADMIN-001 · 320px · light · en · admin · world=empty · /admin · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ADMIN-002 · 320px · dark · hi · admin · world=empty · /admin/analytics · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-003 · 320px · light · hi · admin · world=empty · /admin/orders · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-004 · 320px · dark · en · admin · world=empty · /admin/refunds · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ADMIN-005 · 320px · light · en · admin · world=empty · /admin/services · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ADMIN-006 · 320px · dark · hi · admin · world=empty · /admin/roadside · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-007 · 320px · light · en · admin · world=empty · /admin/delivery · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ADMIN-008 · 320px · dark · hi · admin · world=empty · /admin/quotes · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-009 · 320px · light · en · admin · world=empty · /admin/garage · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ADMIN-010 · 320px · dark · hi · admin · world=empty · /admin/applications · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-011 · 320px · light · en · admin · world=empty · /admin/partners · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ADMIN-012 · 320px · dark · hi · admin · world=empty · /admin/catalogue · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-013 · 320px · light · en · admin · world=empty · /admin/customers · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ADMIN-014 · 320px · dark · hi · admin · world=empty · /admin/reviews · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-015 · 320px · light · en · admin · world=empty · /admin/support · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ADMIN-016 · 320px · dark · hi · admin · world=empty · /admin/coins · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-017 · 320px · light · en · admin · world=empty · /admin/coupons · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ADMIN-018 · 320px · dark · hi · admin · world=empty · /admin/content · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-019 · 320px · light · en · admin · world=empty · /admin/layout · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ADMIN-020 · 320px · dark · hi · admin · world=empty · /admin/settings · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-021 · 320px · light · en · admin · world=empty · /admin/notifications · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ADMIN-022 · 320px · dark · hi · admin · world=empty · /admin/staff · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-023 · 320px · light · en · admin · world=empty · /admin/audit · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ADMIN-024 · 320px · dark · hi · admin · world=empty · /admin/exports · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-025 · 320px · light · en · admin · world=empty · /admin/errors · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ADMIN-026 · 320px · dark · hi · admin · world=empty · /admin/usage · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-027 · 320px · light · en · admin · world=empty · /admin/ai_cost · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ADMIN-028 · 320px · dark · hi · admin · world=empty · /admin/chatbot · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-029 · 320px · light · en · admin · world=empty · /admin/ustaad · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ADMIN-030 · 390px · dark · hi · admin · world=empty · /admin · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-031 · 390px · light · en · admin · world=empty · /admin/analytics · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ADMIN-032 · 390px · dark · en · admin · world=empty · /admin/orders · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ADMIN-033 · 390px · light · hi · admin · world=empty · /admin/refunds · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi axe
+- [ ] API-NAV-ADMIN-034 · 390px · dark · hi · admin · world=empty · /admin/services · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-035 · 390px · light · en · admin · world=empty · /admin/roadside · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ADMIN-036 · 390px · dark · hi · admin · world=empty · /admin/delivery · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-037 · 390px · light · en · admin · world=empty · /admin/quotes · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ADMIN-038 · 390px · dark · hi · admin · world=empty · /admin/garage · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-039 · 390px · light · en · admin · world=empty · /admin/applications · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ADMIN-040 · 390px · dark · hi · admin · world=empty · /admin/partners · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-041 · 390px · light · en · admin · world=empty · /admin/catalogue · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ADMIN-042 · 390px · dark · hi · admin · world=empty · /admin/customers · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-043 · 390px · light · en · admin · world=empty · /admin/reviews · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ADMIN-044 · 390px · dark · hi · admin · world=empty · /admin/support · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-045 · 390px · light · en · admin · world=empty · /admin/coins · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ADMIN-046 · 390px · dark · hi · admin · world=empty · /admin/coupons · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-047 · 390px · light · en · admin · world=empty · /admin/content · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ADMIN-048 · 390px · dark · hi · admin · world=empty · /admin/layout · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-049 · 390px · light · en · admin · world=empty · /admin/settings · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ADMIN-050 · 390px · dark · hi · admin · world=empty · /admin/notifications · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-051 · 390px · light · en · admin · world=empty · /admin/staff · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ADMIN-052 · 390px · dark · hi · admin · world=empty · /admin/audit · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-053 · 390px · light · en · admin · world=empty · /admin/exports · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ADMIN-054 · 390px · dark · hi · admin · world=empty · /admin/errors · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-055 · 390px · light · en · admin · world=empty · /admin/usage · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ADMIN-056 · 390px · dark · hi · admin · world=empty · /admin/ai_cost · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-057 · 390px · light · en · admin · world=empty · /admin/chatbot · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ADMIN-058 · 390px · dark · hi · admin · world=empty · /admin/ustaad · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-059 · 480px · light · en · admin · world=empty · /admin · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ADMIN-060 · 480px · dark · hi · admin · world=empty · /admin/analytics · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-061 · 480px · light · en · admin · world=empty · /admin/orders · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ADMIN-062 · 480px · dark · hi · admin · world=empty · /admin/refunds · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-063 · 480px · light · en · admin · world=empty · /admin/services · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ADMIN-064 · 480px · dark · hi · admin · world=empty · /admin/roadside · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-065 · 480px · light · en · admin · world=empty · /admin/delivery · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ADMIN-066 · 480px · dark · hi · admin · world=empty · /admin/quotes · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-067 · 480px · light · en · admin · world=empty · /admin/garage · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ADMIN-068 · 480px · dark · hi · admin · world=empty · /admin/applications · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-069 · 480px · light · en · admin · world=empty · /admin/partners · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ADMIN-070 · 480px · dark · hi · admin · world=empty · /admin/catalogue · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-071 · 480px · light · en · admin · world=empty · /admin/customers · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ADMIN-072 · 480px · dark · hi · admin · world=empty · /admin/reviews · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-073 · 480px · light · en · admin · world=empty · /admin/support · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ADMIN-074 · 480px · dark · hi · admin · world=empty · /admin/coins · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-075 · 480px · light · en · admin · world=empty · /admin/coupons · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ADMIN-076 · 480px · dark · hi · admin · world=empty · /admin/content · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-077 · 480px · light · en · admin · world=empty · /admin/layout · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ADMIN-078 · 480px · dark · hi · admin · world=empty · /admin/settings · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-079 · 480px · light · en · admin · world=empty · /admin/notifications · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ADMIN-080 · 480px · dark · hi · admin · world=empty · /admin/staff · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-081 · 480px · light · en · admin · world=empty · /admin/audit · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ADMIN-082 · 480px · dark · hi · admin · world=empty · /admin/exports · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-083 · 480px · light · en · admin · world=empty · /admin/errors · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ADMIN-084 · 480px · dark · hi · admin · world=empty · /admin/usage · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-085 · 480px · light · en · admin · world=empty · /admin/ai_cost · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ADMIN-086 · 480px · dark · hi · admin · world=empty · /admin/chatbot · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-087 · 480px · light · en · admin · world=empty · /admin/ustaad · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ADMIN-088 · 768px · dark · hi · admin · world=empty · /admin · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-089 · 768px · light · en · admin · world=empty · /admin/analytics · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ADMIN-090 · 768px · dark · hi · admin · world=empty · /admin/orders · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-091 · 768px · light · en · admin · world=empty · /admin/refunds · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ADMIN-092 · 768px · dark · hi · admin · world=empty · /admin/services · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-093 · 768px · light · en · admin · world=empty · /admin/roadside · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ADMIN-094 · 768px · dark · hi · admin · world=empty · /admin/delivery · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-095 · 768px · light · en · admin · world=empty · /admin/quotes · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ADMIN-096 · 768px · dark · hi · admin · world=empty · /admin/garage · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-097 · 768px · light · en · admin · world=empty · /admin/applications · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ADMIN-098 · 768px · dark · hi · admin · world=empty · /admin/partners · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-099 · 768px · light · en · admin · world=empty · /admin/catalogue · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ADMIN-100 · 768px · dark · hi · admin · world=empty · /admin/customers · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-101 · 768px · light · en · admin · world=empty · /admin/reviews · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ADMIN-102 · 768px · dark · hi · admin · world=empty · /admin/support · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-103 · 768px · light · en · admin · world=empty · /admin/coins · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ADMIN-104 · 768px · dark · hi · admin · world=empty · /admin/coupons · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-105 · 768px · light · en · admin · world=empty · /admin/content · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ADMIN-106 · 768px · dark · hi · admin · world=empty · /admin/layout · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-107 · 768px · light · en · admin · world=empty · /admin/settings · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ADMIN-108 · 768px · dark · hi · admin · world=empty · /admin/notifications · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-109 · 768px · light · en · admin · world=empty · /admin/staff · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ADMIN-110 · 768px · dark · hi · admin · world=empty · /admin/audit · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-111 · 768px · light · en · admin · world=empty · /admin/exports · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ADMIN-112 · 768px · dark · hi · admin · world=empty · /admin/errors · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-113 · 768px · light · en · admin · world=empty · /admin/usage · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ADMIN-114 · 768px · dark · hi · admin · world=empty · /admin/ai_cost · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-115 · 768px · light · en · admin · world=empty · /admin/chatbot · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ADMIN-116 · 768px · dark · hi · admin · world=empty · /admin/ustaad · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-117 · 1024px · light · en · admin · world=empty · /admin · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ADMIN-118 · 1024px · dark · hi · admin · world=empty · /admin/analytics · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-119 · 1024px · light · en · admin · world=empty · /admin/orders · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ADMIN-120 · 1024px · dark · hi · admin · world=empty · /admin/refunds · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-121 · 1024px · light · en · admin · world=empty · /admin/services · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ADMIN-122 · 1024px · dark · hi · admin · world=empty · /admin/roadside · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-123 · 1024px · light · en · admin · world=empty · /admin/delivery · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ADMIN-124 · 1024px · dark · hi · admin · world=empty · /admin/quotes · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-125 · 1024px · light · en · admin · world=empty · /admin/garage · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ADMIN-126 · 1024px · dark · hi · admin · world=empty · /admin/applications · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-127 · 1024px · light · en · admin · world=empty · /admin/partners · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ADMIN-128 · 1024px · dark · hi · admin · world=empty · /admin/catalogue · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-129 · 1024px · light · en · admin · world=empty · /admin/customers · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ADMIN-130 · 1024px · dark · hi · admin · world=empty · /admin/reviews · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-131 · 1024px · light · en · admin · world=empty · /admin/support · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ADMIN-132 · 1024px · dark · hi · admin · world=empty · /admin/coins · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-133 · 1024px · light · en · admin · world=empty · /admin/coupons · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ADMIN-134 · 1024px · dark · hi · admin · world=empty · /admin/content · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-135 · 1024px · light · en · admin · world=empty · /admin/layout · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ADMIN-136 · 1024px · dark · hi · admin · world=empty · /admin/settings · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-137 · 1024px · light · en · admin · world=empty · /admin/notifications · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ADMIN-138 · 1024px · dark · hi · admin · world=empty · /admin/staff · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-139 · 1024px · light · en · admin · world=empty · /admin/audit · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ADMIN-140 · 1024px · dark · hi · admin · world=empty · /admin/exports · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-141 · 1024px · light · en · admin · world=empty · /admin/errors · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ADMIN-142 · 1024px · dark · hi · admin · world=empty · /admin/usage · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-143 · 1024px · light · en · admin · world=empty · /admin/ai_cost · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ADMIN-144 · 1024px · dark · hi · admin · world=empty · /admin/chatbot · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-145 · 1024px · light · en · admin · world=empty · /admin/ustaad · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ADMIN-146 · 1280px · dark · hi · admin · world=empty · /admin · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-147 · 1280px · light · en · admin · world=empty · /admin/analytics · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ADMIN-148 · 1280px · dark · hi · admin · world=empty · /admin/orders · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-149 · 1280px · light · en · admin · world=empty · /admin/refunds · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ADMIN-150 · 1280px · dark · hi · admin · world=empty · /admin/services · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-151 · 1280px · light · en · admin · world=empty · /admin/roadside · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ADMIN-152 · 1280px · dark · hi · admin · world=empty · /admin/delivery · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-153 · 1280px · light · en · admin · world=empty · /admin/quotes · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ADMIN-154 · 1280px · dark · hi · admin · world=empty · /admin/garage · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-155 · 1280px · light · en · admin · world=empty · /admin/applications · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ADMIN-156 · 1280px · dark · hi · admin · world=empty · /admin/partners · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-157 · 1280px · light · en · admin · world=empty · /admin/catalogue · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ADMIN-158 · 1280px · dark · hi · admin · world=empty · /admin/customers · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-159 · 1280px · light · en · admin · world=empty · /admin/reviews · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ADMIN-160 · 1280px · dark · hi · admin · world=empty · /admin/support · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-161 · 1280px · light · en · admin · world=empty · /admin/coins · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ADMIN-162 · 1280px · dark · hi · admin · world=empty · /admin/coupons · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-163 · 1280px · light · en · admin · world=empty · /admin/content · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ADMIN-164 · 1280px · dark · hi · admin · world=empty · /admin/layout · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-165 · 1280px · light · en · admin · world=empty · /admin/settings · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ADMIN-166 · 1280px · dark · hi · admin · world=empty · /admin/notifications · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-167 · 1280px · light · en · admin · world=empty · /admin/staff · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ADMIN-168 · 1280px · dark · hi · admin · world=empty · /admin/audit · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-169 · 1280px · light · en · admin · world=empty · /admin/exports · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ADMIN-170 · 1280px · dark · hi · admin · world=empty · /admin/errors · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-171 · 1280px · light · en · admin · world=empty · /admin/usage · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ADMIN-172 · 1280px · dark · hi · admin · world=empty · /admin/ai_cost · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-173 · 1280px · light · en · admin · world=empty · /admin/chatbot · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ADMIN-174 · 1280px · dark · hi · admin · world=empty · /admin/ustaad · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-175 · 1440px · light · en · admin · world=empty · /admin · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ADMIN-176 · 1440px · dark · hi · admin · world=empty · /admin/analytics · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-177 · 1440px · light · en · admin · world=empty · /admin/orders · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ADMIN-178 · 1440px · dark · hi · admin · world=empty · /admin/refunds · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-179 · 1440px · light · en · admin · world=empty · /admin/services · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ADMIN-180 · 1440px · dark · hi · admin · world=empty · /admin/roadside · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-181 · 1440px · light · en · admin · world=empty · /admin/delivery · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ADMIN-182 · 1440px · dark · hi · admin · world=empty · /admin/quotes · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-183 · 1440px · light · en · admin · world=empty · /admin/garage · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ADMIN-184 · 1440px · dark · hi · admin · world=empty · /admin/applications · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-185 · 1440px · light · en · admin · world=empty · /admin/partners · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ADMIN-186 · 1440px · dark · hi · admin · world=empty · /admin/catalogue · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-187 · 1440px · light · en · admin · world=empty · /admin/customers · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ADMIN-188 · 1440px · dark · hi · admin · world=empty · /admin/reviews · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-189 · 1440px · light · en · admin · world=empty · /admin/support · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ADMIN-190 · 1440px · dark · hi · admin · world=empty · /admin/coins · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-191 · 1440px · light · en · admin · world=empty · /admin/coupons · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ADMIN-192 · 1440px · dark · hi · admin · world=empty · /admin/content · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-193 · 1440px · light · en · admin · world=empty · /admin/layout · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ADMIN-194 · 1440px · dark · hi · admin · world=empty · /admin/settings · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-195 · 1440px · light · en · admin · world=empty · /admin/notifications · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ADMIN-196 · 1440px · dark · hi · admin · world=empty · /admin/staff · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-197 · 1440px · light · en · admin · world=empty · /admin/audit · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ADMIN-198 · 1440px · dark · hi · admin · world=empty · /admin/exports · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-199 · 1440px · light · en · admin · world=empty · /admin/errors · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ADMIN-200 · 1440px · dark · hi · admin · world=empty · /admin/usage · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-201 · 1440px · light · en · admin · world=empty · /admin/ai_cost · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ADMIN-202 · 1440px · dark · hi · admin · world=empty · /admin/chatbot · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-203 · 1440px · light · en · admin · world=empty · /admin/ustaad · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ADMIN-204 · 1920px · dark · hi · admin · world=empty · /admin · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-205 · 1920px · light · en · admin · world=empty · /admin/analytics · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ADMIN-206 · 1920px · dark · hi · admin · world=empty · /admin/orders · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-207 · 1920px · light · en · admin · world=empty · /admin/refunds · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ADMIN-208 · 1920px · dark · hi · admin · world=empty · /admin/services · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-209 · 1920px · light · en · admin · world=empty · /admin/roadside · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ADMIN-210 · 1920px · dark · hi · admin · world=empty · /admin/delivery · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-211 · 1920px · light · en · admin · world=empty · /admin/quotes · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ADMIN-212 · 1920px · dark · hi · admin · world=empty · /admin/garage · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-213 · 1920px · light · en · admin · world=empty · /admin/applications · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ADMIN-214 · 1920px · dark · hi · admin · world=empty · /admin/partners · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-215 · 1920px · light · en · admin · world=empty · /admin/catalogue · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ADMIN-216 · 1920px · dark · hi · admin · world=empty · /admin/customers · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-217 · 1920px · light · en · admin · world=empty · /admin/reviews · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ADMIN-218 · 1920px · dark · hi · admin · world=empty · /admin/support · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-219 · 1920px · light · en · admin · world=empty · /admin/coins · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ADMIN-220 · 1920px · dark · hi · admin · world=empty · /admin/coupons · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-221 · 1920px · light · en · admin · world=empty · /admin/content · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ADMIN-222 · 1920px · dark · hi · admin · world=empty · /admin/layout · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-223 · 1920px · light · en · admin · world=empty · /admin/settings · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ADMIN-224 · 1920px · dark · hi · admin · world=empty · /admin/notifications · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-225 · 1920px · light · en · admin · world=empty · /admin/staff · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ADMIN-226 · 1920px · dark · hi · admin · world=empty · /admin/audit · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-227 · 1920px · light · en · admin · world=empty · /admin/exports · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ADMIN-228 · 1920px · dark · hi · admin · world=empty · /admin/errors · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-229 · 1920px · light · en · admin · world=empty · /admin/usage · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav axe
+- [ ] API-NAV-ADMIN-230 · 1920px · dark · hi · admin · world=empty · /admin/ai_cost · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
+- [ ] API-NAV-ADMIN-231 · 1920px · light · en · admin · world=empty · /admin/chatbot · walk=no · asserts: present inside overlap covered clipped tap hscroll focus console nav
+- [ ] API-NAV-ADMIN-232 · 1920px · dark · hi · admin · world=empty · /admin/ustaad · walk=yes · asserts: present inside overlap covered clipped tap hscroll focus console nav hindi
 
 ### API-NAV-ACCOUNT — Account section bar in a real-sign-in build: current item, scroll, walk
 
@@ -8383,6 +8731,84 @@ Pairwise (all pairs of values); 24 states; scope `main`.
 - [ ] API-USTAAD-TEASER-022 · 1280px · dark · hi · customer · world=empty · /ustaad/s/aaaaaaaaaaaaaaaaaaaaaa.bbbbbbbbbbbbbbbbbbbbbb · teaser=live · asserts: present inside overlap covered clipped tap hscroll focus console paired consistency axe hindi
 - [ ] API-USTAAD-TEASER-023 · 1440px · light · en · signed out · world=empty · /ustaad/s/aaaaaaaaaaaaaaaaaaaaaa.bbbbbbbbbbbbbbbbbbbbbb · teaser=member-redirect · asserts: present inside overlap covered clipped tap hscroll focus console paired consistency axe
 - [ ] API-USTAAD-TEASER-024 · 1920px · dark · hi · customer · world=empty · /ustaad/s/aaaaaaaaaaaaaaaaaaaaaa.bbbbbbbbbbbbbbbbbbbbbb · teaser=gone · asserts: present inside overlap covered clipped tap hscroll focus console paired consistency axe hindi
+
+## Workshop finder (/workshops) → "Let MechDost choose", real sign-in
+
+### API-VEHICLE-PICKER — Vehicle picker: type chips, make and model comboboxes (popular first, years beside models), "Other / not in the list" opening two text fields, My Garage chips with a masked plate and "Another vehicle", the list failing (two text fields and a note), typing into the make search
+
+Pairwise (all pairs of values); 40 states; scope `main`.
+
+- [ ] API-VEHICLE-PICKER-001 · 320px · light · en · customer · world=empty · /workshops · picker=empty · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console axe
+- [ ] API-VEHICLE-PICKER-002 · 320px · dark · hi · customer · world=empty · /workshops · picker=saved · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console axe hindi
+- [ ] API-VEHICLE-PICKER-003 · 390px · light · hi · customer · world=empty · /workshops · picker=searching · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console axe hindi
+- [ ] API-VEHICLE-PICKER-004 · 390px · dark · en · customer · world=empty · /workshops · picker=other · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console axe
+- [ ] API-VEHICLE-PICKER-005 · 480px · light · en · customer · world=empty · /workshops · picker=error · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console axe
+- [ ] API-VEHICLE-PICKER-006 · 480px · dark · hi · customer · world=empty · /workshops · picker=empty · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console axe hindi
+- [ ] API-VEHICLE-PICKER-007 · 768px · light · en · customer · world=empty · /workshops · picker=saved · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console axe
+- [ ] API-VEHICLE-PICKER-008 · 768px · dark · hi · customer · world=empty · /workshops · picker=error · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console axe hindi
+- [ ] API-VEHICLE-PICKER-009 · 1024px · light · en · customer · world=empty · /workshops · picker=searching · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console axe
+- [ ] API-VEHICLE-PICKER-010 · 1024px · dark · hi · customer · world=empty · /workshops · picker=other · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console axe hindi
+- [ ] API-VEHICLE-PICKER-011 · 1280px · light · en · customer · world=empty · /workshops · picker=other · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console axe
+- [ ] API-VEHICLE-PICKER-012 · 1280px · dark · hi · customer · world=empty · /workshops · picker=searching · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console axe hindi
+- [ ] API-VEHICLE-PICKER-013 · 1440px · light · en · customer · world=empty · /workshops · picker=empty · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console axe
+- [ ] API-VEHICLE-PICKER-014 · 1440px · dark · hi · customer · world=empty · /workshops · picker=saved · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console axe hindi
+- [ ] API-VEHICLE-PICKER-015 · 1920px · light · en · customer · world=empty · /workshops · picker=error · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console axe
+- [ ] API-VEHICLE-PICKER-016 · 1920px · dark · hi · customer · world=empty · /workshops · picker=empty · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console axe hindi
+- [ ] API-VEHICLE-PICKER-017 · 320px · light · en · customer · world=empty · /workshops · picker=searching · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console axe
+- [ ] API-VEHICLE-PICKER-018 · 320px · dark · hi · customer · world=empty · /workshops · picker=other · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console axe hindi
+- [ ] API-VEHICLE-PICKER-019 · 320px · light · en · customer · world=empty · /workshops · picker=error · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console axe
+- [ ] API-VEHICLE-PICKER-020 · 390px · dark · hi · customer · world=empty · /workshops · picker=empty · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console axe hindi
+- [ ] API-VEHICLE-PICKER-021 · 390px · light · en · customer · world=empty · /workshops · picker=saved · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console axe
+- [ ] API-VEHICLE-PICKER-022 · 390px · dark · hi · customer · world=empty · /workshops · picker=error · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console axe hindi
+- [ ] API-VEHICLE-PICKER-023 · 480px · light · en · customer · world=empty · /workshops · picker=saved · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console axe
+- [ ] API-VEHICLE-PICKER-024 · 480px · dark · hi · customer · world=empty · /workshops · picker=searching · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console axe hindi
+- [ ] API-VEHICLE-PICKER-025 · 480px · light · en · customer · world=empty · /workshops · picker=other · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console axe
+- [ ] API-VEHICLE-PICKER-026 · 768px · dark · hi · customer · world=empty · /workshops · picker=empty · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console axe hindi
+- [ ] API-VEHICLE-PICKER-027 · 768px · light · en · customer · world=empty · /workshops · picker=searching · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console axe
+- [ ] API-VEHICLE-PICKER-028 · 768px · dark · hi · customer · world=empty · /workshops · picker=other · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console axe hindi
+- [ ] API-VEHICLE-PICKER-029 · 1024px · light · en · customer · world=empty · /workshops · picker=empty · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console axe
+- [ ] API-VEHICLE-PICKER-030 · 1024px · dark · hi · customer · world=empty · /workshops · picker=saved · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console axe hindi
+- [ ] API-VEHICLE-PICKER-031 · 1024px · light · en · customer · world=empty · /workshops · picker=error · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console axe
+- [ ] API-VEHICLE-PICKER-032 · 1280px · dark · hi · customer · world=empty · /workshops · picker=empty · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console axe hindi
+- [ ] API-VEHICLE-PICKER-033 · 1280px · light · en · customer · world=empty · /workshops · picker=saved · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console axe
+- [ ] API-VEHICLE-PICKER-034 · 1280px · dark · hi · customer · world=empty · /workshops · picker=error · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console axe hindi
+- [ ] API-VEHICLE-PICKER-035 · 1440px · light · en · customer · world=empty · /workshops · picker=searching · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console axe
+- [ ] API-VEHICLE-PICKER-036 · 1440px · dark · hi · customer · world=empty · /workshops · picker=other · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console axe hindi
+- [ ] API-VEHICLE-PICKER-037 · 1440px · light · en · customer · world=empty · /workshops · picker=error · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console axe
+- [ ] API-VEHICLE-PICKER-038 · 1920px · dark · hi · customer · world=empty · /workshops · picker=saved · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console axe hindi
+- [ ] API-VEHICLE-PICKER-039 · 1920px · light · en · customer · world=empty · /workshops · picker=searching · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console axe
+- [ ] API-VEHICLE-PICKER-040 · 1920px · dark · hi · customer · world=empty · /workshops · picker=other · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console axe hindi
+
+## Admin → Catalogue → Vehicles, real sign-in
+
+### API-VEHICLE-ADMIN — Vehicles panel: tabs (makes and models / vehicles people typed), make select with model counts, model rows with type, body, years, fuels and shown / popular / edited badges, typed entries with count and last form, Add to catalogue and Dismiss, empty and failing lists
+
+Pairwise (all pairs of values); 24 states; scope `[data-admin-vehicles]`.
+
+- [ ] API-VEHICLE-ADMIN-001 · 320px · light · en · admin · world=empty · /admin/catalogue · tab=makes · data=some · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console axe
+- [ ] API-VEHICLE-ADMIN-002 · 320px · dark · hi · admin · world=empty · /admin/catalogue · tab=typed · data=empty · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console axe hindi
+- [ ] API-VEHICLE-ADMIN-003 · 390px · light · hi · admin · world=empty · /admin/catalogue · tab=makes · data=error · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console axe hindi
+- [ ] API-VEHICLE-ADMIN-004 · 390px · dark · en · admin · world=empty · /admin/catalogue · tab=typed · data=some · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console axe
+- [ ] API-VEHICLE-ADMIN-005 · 480px · light · en · admin · world=empty · /admin/catalogue · tab=typed · data=empty · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console axe
+- [ ] API-VEHICLE-ADMIN-006 · 480px · dark · hi · admin · world=empty · /admin/catalogue · tab=makes · data=error · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console axe hindi
+- [ ] API-VEHICLE-ADMIN-007 · 768px · light · en · admin · world=empty · /admin/catalogue · tab=makes · data=empty · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console axe
+- [ ] API-VEHICLE-ADMIN-008 · 768px · dark · hi · admin · world=empty · /admin/catalogue · tab=typed · data=some · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console axe hindi
+- [ ] API-VEHICLE-ADMIN-009 · 1024px · light · en · admin · world=empty · /admin/catalogue · tab=makes · data=error · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console axe
+- [ ] API-VEHICLE-ADMIN-010 · 1024px · dark · hi · admin · world=empty · /admin/catalogue · tab=typed · data=some · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console axe hindi
+- [ ] API-VEHICLE-ADMIN-011 · 1280px · light · en · admin · world=empty · /admin/catalogue · tab=makes · data=empty · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console axe
+- [ ] API-VEHICLE-ADMIN-012 · 1280px · dark · hi · admin · world=empty · /admin/catalogue · tab=typed · data=error · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console axe hindi
+- [ ] API-VEHICLE-ADMIN-013 · 1440px · light · en · admin · world=empty · /admin/catalogue · tab=makes · data=some · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console axe
+- [ ] API-VEHICLE-ADMIN-014 · 1440px · dark · hi · admin · world=empty · /admin/catalogue · tab=typed · data=empty · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console axe hindi
+- [ ] API-VEHICLE-ADMIN-015 · 1920px · light · en · admin · world=empty · /admin/catalogue · tab=makes · data=error · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console axe
+- [ ] API-VEHICLE-ADMIN-016 · 1920px · dark · hi · admin · world=empty · /admin/catalogue · tab=typed · data=some · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console axe hindi
+- [ ] API-VEHICLE-ADMIN-017 · 320px · light · en · admin · world=empty · /admin/catalogue · tab=makes · data=error · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console axe
+- [ ] API-VEHICLE-ADMIN-018 · 390px · dark · hi · admin · world=empty · /admin/catalogue · tab=typed · data=empty · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console axe hindi
+- [ ] API-VEHICLE-ADMIN-019 · 480px · light · en · admin · world=empty · /admin/catalogue · tab=makes · data=some · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console axe
+- [ ] API-VEHICLE-ADMIN-020 · 768px · dark · hi · admin · world=empty · /admin/catalogue · tab=typed · data=error · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console axe hindi
+- [ ] API-VEHICLE-ADMIN-021 · 1024px · light · en · admin · world=empty · /admin/catalogue · tab=makes · data=empty · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console axe
+- [ ] API-VEHICLE-ADMIN-022 · 1280px · dark · hi · admin · world=empty · /admin/catalogue · tab=typed · data=some · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console axe hindi
+- [ ] API-VEHICLE-ADMIN-023 · 1440px · light · en · admin · world=empty · /admin/catalogue · tab=makes · data=error · stress=none · asserts: present inside overlap covered clipped tap hscroll focus console axe
+- [ ] API-VEHICLE-ADMIN-024 · 1920px · dark · hi · admin · world=empty · /admin/catalogue · tab=typed · data=empty · stress=long-text · asserts: present inside overlap covered clipped tap hscroll focus console axe hindi
 
 ## Mechanic Network placeholder (/ustaad), signed out
 

@@ -120,6 +120,7 @@ export type RiskReason =
   | 'risk_agentsOn'
   | 'risk_agentsOff'
   | 'risk_assistantOff'
+  | 'risk_faqAutopublish'
   | 'risk_redeemOff'
   | 'risk_verifiedEmail'
   | 'risk_agreement'
@@ -141,7 +142,11 @@ export function riskOfChange(
     case 'delivery.agents_enabled':
       return to === true ? 'risk_agentsOn' : to === false ? 'risk_agentsOff' : null;
     case 'assistant.daily_messages':
+    case 'assistant.daily_cost_cap_paise':
       return to === 0 ? 'risk_assistantOff' : null;
+    // Self-learning (founder 2026-12-01): learned answers go live without a person reading them.
+    case 'assistant.faq_autopublish':
+      return to === true ? 'risk_faqAutopublish' : null;
     case 'coins.max_redeem_bp':
       return to === 0 ? 'risk_redeemOff' : null;
     case 'customers.require_verified_email':

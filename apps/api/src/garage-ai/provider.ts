@@ -1,4 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
+import type { AiFeature } from '@mechdost/shared/ai-usage';
+import type { AiMeter } from '../ai-usage/meter';
 import { z } from 'zod';
 import { GARAGE_AI_FUELS, GARAGE_AI_PAPER_KINDS, GARAGE_AI_POLICY_TYPES } from '@mechdost/shared/garage-ai';
 import {
@@ -126,7 +128,12 @@ export type StructuredCall = <T>(args: {
   maxInputTokens?: number;
 }) => Promise<AiResult<T>>;
 
-export function createStructuredCall(apiKey: string): StructuredCall {
+/** `meter` records every answered call in the AI cost log (founder 2026-12-01); `feature` names the caller. */
+export function createStructuredCall(
+  apiKey: string,
+  meter?: AiMeter,
+  feature: AiFeature = 'garage_ai',
+): StructuredCall {
   const client = new Anthropic({ apiKey, maxRetries: 1, timeout: 25_000 });
   async function call<T>(args: {
     model: string;
@@ -155,6 +162,7 @@ export function createStructuredCall(apiKey: string): StructuredCall {
         output_config: { effort: 'low', format: { type: 'json_schema', schema: schemaOf(args.schema) } },
       });
       // The provider answered: whatever it reports as used is billed, even when the answer is unusable.
+      meter?.(feature, response.model, response.usage);
       const used: AiUsage = {
         inputTokens:
           response.usage.input_tokens +
@@ -213,8 +221,9 @@ export function createAnthropicGarageAi(opts: {
   apiKey: string;
   model: string;
   strongModel: string;
+  meter?: AiMeter;
 }): GarageAiProvider {
-  const call = createStructuredCall(opts.apiKey);
+  const call = createStructuredCall(opts.apiKey, opts.meter, 'garage_ai');
   const modelFor = (tier: GarageAiTier) => (tier === 'strong' ? opts.strongModel : opts.model);
 
   return {

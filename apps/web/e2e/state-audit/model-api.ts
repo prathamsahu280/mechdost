@@ -51,6 +51,9 @@ export const REAL_ADMIN_SECTIONS = [
   'errors',
   // Usage & limits (founder 2026-11-26).
   'usage',
+  // AI usage and cost, and the chatbot's answers (founder 2026-12-01).
+  'ai_cost',
+  'chatbot',
   // Ustaad Network settings (spec 23, task G1).
   'ustaad',
 ] as const;
@@ -77,6 +80,8 @@ export const REAL_ACCOUNT_SECTIONS = [
 
 const adminPath = (s: string) => (s === 'overview' ? '/admin' : `/admin/${s}`);
 const accountPath = (s: string) => (s === 'overview' ? '/account' : `/account/${s}`);
+/** The three widths of the 2026-12-01 admin and assistant screens (phone, tablet, desktop). */
+const env80: Param[] = [{ name: 'width', values: [320, 768, 1440] }, theme, locale];
 const stress: Param = { name: 'stress', values: ['none', 'long-text'] };
 const walk: Param = { name: 'walk', values: ['no', 'yes'] };
 const NAV: readonly Check[] = [...BASE_CHECKS, 'nav'];
@@ -945,6 +950,82 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     ],
     sweep: 10,
     note: API_NOTE,
+    realApi: true,
+  },
+
+  // ─────────────── Admin → AI usage & cost (founder 2026-12-01) ───────────────
+  {
+    code: 'ADM-AICOST',
+    page: 'Admin → AI usage & cost, real sign-in',
+    component:
+      'Today / week / month tiles, per-feature table with a period switch (today, week, month), 31-day bar chart with its table of values, assistant caps card with the Settings link, price-table footnote; loading, read error, no AI calls yet, with data',
+    path: '/admin/ai_cost',
+    scope: 'main',
+    strategy: 'pairwise',
+    params: [
+      ...env80,
+      { name: 'auth', values: ['admin'] },
+      { name: 'aicost', values: ['loading', 'error', 'empty', 'data'] },
+      { name: 'period', values: ['today', 'week', 'month'] },
+      stress,
+    ],
+    sweep: 10,
+    note: API_NOTE + ' Fixtures: api-mode/assistant-fixtures.ts.',
+    realApi: true,
+  },
+
+  // ─────────────── Admin → Chatbot (founder 2026-12-01) ───────────────
+  {
+    code: 'ADM-CHATBOT',
+    page: 'Admin → Chatbot, real sign-in',
+    component:
+      'Stat tiles; tabs Suggestions, Answers, Notes; suggestion cards (empty, list, auto-added), approve editor open, dismiss, stale-409 message; answer rows (list, search and topic filter, flagged badge, active switch, edit, add); notes (empty, list, add, edit)',
+    path: '/admin/chatbot',
+    scope: 'main',
+    strategy: 'pairwise',
+    params: [
+      ...env80,
+      { name: 'auth', values: ['admin'] },
+      {
+        name: 'chatbot',
+        values: ['loading', 'error', 'suggestions-empty', 'suggestions', 'answers', 'flagged', 'notes'],
+      },
+      { name: 'editor', values: ['closed', 'approve', 'edit', 'add', 'stale'] },
+      stress,
+    ],
+    sweep: 10,
+    note: API_NOTE + ' Fixtures: api-mode/assistant-fixtures.ts (editor=stale answers 409).',
+    realApi: true,
+  },
+
+  // ─────────────── Customer assistant panel (founder 2026-12-01; spec 21 assistant) ───────────────
+  {
+    code: 'ASSIST-PANEL',
+    page: 'Any page, assistant panel, real sign-in',
+    component:
+      'Panel open; answering (typing indicator); free answer with the Quick answer tag and a link; model answer with result cards; hand-off with the WhatsApp button; capped for the day; error with Try again; thumbs voted',
+    path: '/',
+    scope: '[role="dialog"]',
+    strategy: 'pairwise',
+    params: [
+      ...env80,
+      {
+        name: 'panel',
+        values: [
+          'open',
+          'typing',
+          'free-answer',
+          'model-answer-cards',
+          'handoff',
+          'capped',
+          'error',
+          'voted',
+        ],
+      },
+      stress,
+    ],
+    sweep: 8,
+    note: API_NOTE + ' Fixtures: api-mode/assistant-fixtures.ts (POST /assistant/messages per panel state).',
     realApi: true,
   },
 
@@ -1852,6 +1933,47 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     ],
     checks: [...BASE_CHECKS, 'axe'],
     sweep: 4,
+    note: API_NOTE,
+    realApi: true,
+  },
+  // Vehicle picker (founder 2026-12-01): "Let MechDost choose" on the finder holds the same picker as every form.
+  {
+    code: 'API-VEHICLE-PICKER',
+    page: 'Workshop finder (/workshops) → "Let MechDost choose", real sign-in',
+    component:
+      'Vehicle picker: type chips, make and model comboboxes (popular first, years beside models), "Other / not in the list" opening two text fields, My Garage chips with a masked plate and "Another vehicle", the list failing (two text fields and a note), typing into the make search',
+    path: '/workshops',
+    scope: 'main',
+    strategy: 'pairwise',
+    params: [
+      ...env,
+      { name: 'auth', values: ['customer'] },
+      { name: 'picker', values: ['empty', 'saved', 'searching', 'other', 'error'] },
+      stress,
+    ],
+    checks: [...BASE_CHECKS, 'axe'],
+    sweep: 8,
+    note: API_NOTE,
+    realApi: true,
+  },
+  // Admin → Catalogue → Vehicles (founder 2026-12-01): makes and models, and the queue of typed vehicles.
+  {
+    code: 'API-VEHICLE-ADMIN',
+    page: 'Admin → Catalogue → Vehicles, real sign-in',
+    component:
+      'Vehicles panel: tabs (makes and models / vehicles people typed), make select with model counts, model rows with type, body, years, fuels and shown / popular / edited badges, typed entries with count and last form, Add to catalogue and Dismiss, empty and failing lists',
+    path: '/admin/catalogue',
+    scope: '[data-admin-vehicles]',
+    strategy: 'pairwise',
+    params: [
+      ...env,
+      { name: 'auth', values: ['admin'] },
+      { name: 'tab', values: ['makes', 'typed'] },
+      { name: 'data', values: ['some', 'empty', 'error'] },
+      stress,
+    ],
+    checks: [...BASE_CHECKS, 'axe'],
+    sweep: 6,
     note: API_NOTE,
     realApi: true,
   },

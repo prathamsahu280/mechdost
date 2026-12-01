@@ -18,7 +18,6 @@
  */
 import { DEMO_PRODUCTS } from '../src/demo/catalogue';
 import { SEEDED_ACCOUNTS } from '../src/demo/session';
-import { POPULAR } from '../src/lib/garage/page-model';
 
 /** Our brand and the products/services we name (brand names stay in Latin script). */
 // Meta: the company that runs WhatsApp (admin WhatsApp setup copy, decision 2026-11-02).
@@ -79,14 +78,6 @@ const VEHICLE_MODELS = [
   'Splendor',
 ] as const;
 
-/**
- * My Garage's popular makes and models (the add-vehicle sheet): brand and model names stay Latin on /hi (hard rule 10).
- * Read from the page's own list so the allowlist never drifts from it (audit 2026-12-01: TVS, Bajaj, Royal Enfield).
- */
-const GARAGE_POPULAR = Object.values(POPULAR).flatMap((makes) =>
-  Object.entries(makes).flatMap(([make, models]) => [make, ...models]),
-);
-
 /** Units and technical tokens Indian shoppers read in Latin script. */
 const TECHNICAL = [
   'GST',
@@ -126,7 +117,6 @@ export const HINDI_ALLOWLIST: readonly string[] = [
   ...PRODUCT_BRANDS,
   ...PRODUCT_MODELS,
   ...VEHICLE_MODELS,
-  ...GARAGE_POPULAR,
   ...TECHNICAL,
   ...PROPER_NAMES,
   ...PEOPLE,

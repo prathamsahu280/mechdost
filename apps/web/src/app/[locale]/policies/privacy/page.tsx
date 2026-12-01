@@ -31,6 +31,7 @@ const SECTIONS = [
   { key: 'share', emoji: '🤝' },
   { key: 'photos', emoji: '📷' },
   { key: 'analytics', emoji: '📊' },
+  { key: 'assistant', emoji: '🤖' },
   { key: 'errors', emoji: '🛠️' },
   { key: 'devices', emoji: '📱' },
   { key: 'safe', emoji: '🔒' },

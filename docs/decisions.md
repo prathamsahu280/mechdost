@@ -938,12 +938,75 @@ Founder: "in the analytics we also need analytics like how many users visited th
 
 ## PENDING DECISIONS (ask "what's pending" to review)
 
+| #   | Topic                                                                                                                                                                                                                                                                                                            | Leaning                                                                             | When                                 |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------ |
+| 1   | Payment methods at launch (COD + Razorpay vs COD only vs Razorpay only)                                                                                                                                                                                                                                          | Most probably COD + Razorpay                                                        | Later                                |
+| 2   | Post-purchase P1 items at launch (exchanges, reminders, disputes, order chat)                                                                                                                                                                                                                                    | Probably include all (option 3)                                                     | Later (user, 2026-11-01)             |
+| 3   | WhatsApp handoff from support tickets — **built 2026-11-03**: inbound WhatsApp → tickets, replies inside the 24 h window (spec 09)                                                                                                                                                                               | —                                                                                   | Later                                |
+| 4   | Vehicle master data source (curated CSV vs licensed DB)                                                                                                                                                                                                                                                          | Most probably curated CSV, admin-editable, Vahan later                              | Later                                |
+| 5   | Vehicle fields may change                                                                                                                                                                                                                                                                                        | Option 1 for now                                                                    | Open                                 |
+| 6   | Messaging provider (MSG91 vs Twilio) — **SMS only**; WhatsApp decided 2026-11-02: Meta Cloud API direct                                                                                                                                                                                                          | MSG91                                                                               | Later (setup only, not during build) |
+| 7   | Geocoding/autocomplete + routing provider (Google Places vs Ola Maps; OSRM/Ola routing)                                                                                                                                                                                                                          | Decide via 50-address Raipur bake-off                                               | During service-flow build (Phase 2)  |
+| 8   | ~~Hindi UI at launch or P1~~ decided: both at launch                                                                                                                                                                                                                                                             | —                                                                                   | Done                                 |
+| 9   | Commission and payout model for shops/workshops                                                                                                                                                                                                                                                                  | Ledger built generically; rates configurable per category/partner; user will decide | Later ("ill tell u on this later")   |
+| 11  | GSTIN + address confirmed 2026-11-01; CIN + grievance officer name still needed                                                                                                                                                                                                                                  | —                                                                                   | Before launch                        |
+| 12  | Razorpay MCP connection (test keys)                                                                                                                                                                                                                                                                              | Add when Razorpay account is ready                                                  | Later                                |
+| 13  | ~~"ux superpower" skill identity~~ confirmed obra/superpowers (2026-11-01)                                                                                                                                                                                                                                       | —                                                                                   | Done                                 |
+| 14  | Baseline walkthrough: remaining untouched P0 items use the baseline defaults (coupons engine, attribute sets, part numbers, SEO, OOS handling, admin CRUD conventions, impersonation in P1)                                                                                                                      | Defaults                                                                            | Confirm anytime                      |
+| 15  | Vehicle fields, commission, payment methods, post-purchase P1 — see rows 1, 2, 5, 9                                                                                                                                                                                                                              | —                                                                                   | —                                    |
+| 16  | Hindi map: roads without `name:hi` in OSM show their local (English) name on `/hi` — keep, or hide them (inbox Q64)                                                                                                                                                                                              | Keep showing the local name; refs (NH30) always                                     | Before launch                        |
+| 17  | Bulk quotes: attachments (≤ 5 MB images/PDF) and read receipts in the thread (spec 19)                                                                                                                                                                                                                           | Build with Supabase Storage after launch                                            | After launch                         |
+| 18  | Bulk quotes: online payment (Razorpay) for an accepted offer, and whether staff choose COD / online per offer                                                                                                                                                                                                    | COD only at launch; add online with the Razorpay live keys                          | After launch                         |
+| 19  | Coin order-reward guard: what stops order → delivery → claim → repeat farming before `coins.earn_order_bp` / `coins.first_order_bonus` can be above 0 (options: rewards only after the claim window with no open ticket, per-customer monthly cap, minimum order, first order only for verified phone + address) | Decide when enabling (user 2026-11-14); saving above 0 is refused meanwhile         | Before order rewards are switched on |
+| 20  | Job photo purge: how long soft-deleted and orphaned photo objects stay in the private bucket, and who may restore one                                                                                                                                                                                            | Keep them (audit and complaints) until a retention job is chosen                    | Before launch                        |
+
+## 2026-12-01 — Vehicle catalogue and vehicle picker; closes pending decision #4 (founder)
+
+Founder (photo of the workshop form, "Make and model: e.g. Honda Activa 6G" typed by hand): "we need to have the users
+select their vehicles you can try and get a list of vehicles used in India instead of just having the user type it all
+so get that properly u can scrape from multiple websites and research etc and give an others option for the ones we
+can't find so user can select others and then type it".
+
+- **Decision (closes pending #4, "vehicle master data source"):** a curated, sourced catalogue of Indian makes and
+  models (2W, 3W, 4W; current, 2010 onwards and common older ones), every row with its sources, admin-editable, grown
+  from what people type under "Other". 914 models in 77 makes at first build; sources, method and the quality caveats
+  (734 rows from builder knowledge only, 408 with approximate years) in `docs/research/vehicle-catalogue.md`.
+  Aggregators that forbid copying (CarDekho, CarWale, BikeWale, ZigWheels…) were not used. Licensed data or Vahan stays
+  possible later (the `source` / `sources` columns take another origin).
+- **Schema (migration 0139, additive, not applied):** `vehicle_makes` + `name_hi`, `aliases`, `popular_types`,
+  `sort_order`, `active`, `source`, `sources`, `edited_at/by`, `version`, `updated_at`; `vehicle_models` + `slug`,
+  `name_hi`, `aliases`, `body` (`VEHICLE_BODIES`: scooter, motorcycle, moped, auto_passenger, auto_cargo, e_rickshaw,
+  hatchback, sedan, suv, muv, van, pickup; named "body", not "segment", because `vehicle_segments` already means the
+  product shopping segments), `fuels[]`, `year_from/to`, `years_approx`, `discontinued`, `popular`, `active`, `source`,
+  `sources`, `edited_at/by`, `version`; new `vehicle_custom_entries` (deny-all RLS, no user id); `vehicles`,
+  `service_requests` and `rsa_requests` + `vehicle_make_id`, `vehicle_model_id`, `vehicle_custom`. Old free-text rows
+  stay valid (ids null, `vehicle_custom` false).
+- **Seed:** `pnpm db:seed:vehicles [--dry-run] [--update]`, add-only; `--update` never touches a row an admin edited.
+- **Picker lists from the API, not a static JSON:** `GET /v1/vehicles/makes?type=` and
+  `GET /v1/vehicles/models?makeId=&type=`, public, per-IP limit (120/min), 2-minute per-instance cache + 5-minute shared
+  cache. Reason: the admin edits the catalogue (hard rule 8) and only the lists a person opens are fetched; a static
+  file would ship ~60 KB to every form and go stale between deploys. No Zod in the browser for these answers.
+- **Forms wired:** workshop booking and "Let MechDost choose" (`booking-form-api.tsx`), My Garage add / edit
+  (`g-add.tsx`, replaces the hard-coded `POPULAR` list), roadside help (optional). Each sends the catalogue ids or
+  `vehicleCustom` with the typed names; the API checks ids (exist, active, same type) and stores catalogue names, so a
+  tampered text cannot hide the real pick. Signed-in people see their My Garage vehicles first as one-tap chips (plate
+  masked "CG04 •• 1234"). The demo-mode forms and the unused account `VehiclesApi` form were not changed (the picker
+  falls back to two text fields when the list cannot load).
+- **Admin:** Catalogue → Vehicles (`categories:write`: super admin, catalogue manager): makes and models list / search /
+  edit / add (compare-and-set, audited, marked edited), and "Vehicles people typed" with "Add to catalogue" / "Dismiss".
+- **Analytics:** client `vehicle_picker_custom_used`, `vehicle_picker_saved_used`, `vehicle_picker_completed`; server
+  `vehicle_custom_recorded`, `admin_vehicle_make_saved`, `admin_vehicle_model_saved`, `admin_vehicle_custom_resolved`.
+- **Alternatives:** a static JSON built at deploy (rejected above); a licensed database (cost, licence, not needed to
+  start); scraping aggregators (their terms forbid it).
+
+## PENDING DECISIONS (ask "what's pending" to review)
+
 | #   | Topic                                                                                                                                                                                                                                                                                                            | Leaning                                                                                                   | When                                                                                      |
 | --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | 1   | Payment methods at launch (COD + Razorpay vs COD only vs Razorpay only)                                                                                                                                                                                                                                          | Most probably COD + Razorpay                                                                              | Later                                                                                     |
 | 2   | Post-purchase P1 items at launch (exchanges, reminders, disputes, order chat)                                                                                                                                                                                                                                    | Probably include all (option 3)                                                                           | Later (user, 2026-11-01)                                                                  |
 | 3   | WhatsApp handoff from support tickets — **built 2026-11-03**: inbound WhatsApp → tickets, replies inside the 24 h window (spec 09)                                                                                                                                                                               | —                                                                                                         | Later                                                                                     |
-| 4   | Vehicle master data source (curated CSV vs licensed DB)                                                                                                                                                                                                                                                          | Most probably curated CSV, admin-editable, Vahan later                                                    | Later                                                                                     |
+| 4   | Vehicle master data source (curated CSV vs licensed DB) — **decided 2026-12-01**: curated, sourced catalogue, admin-editable, grown from typed "Other" entries (`docs/research/vehicle-catalogue.md`)                                                                                                            | Most probably curated CSV, admin-editable, Vahan later                                                    | Later                                                                                     |
 | 5   | Vehicle fields may change                                                                                                                                                                                                                                                                                        | Option 1 for now                                                                                          | Open                                                                                      |
 | 6   | Messaging provider (MSG91 vs Twilio) — **SMS only**; WhatsApp decided 2026-11-02: Meta Cloud API direct                                                                                                                                                                                                          | MSG91                                                                                                     | Later (setup only, not during build)                                                      |
 | 7   | Geocoding/autocomplete + routing provider (Google Places vs Ola Maps; OSRM/Ola routing)                                                                                                                                                                                                                          | Decide via 50-address Raipur bake-off                                                                     | During service-flow build (Phase 2)                                                       |
@@ -3875,6 +3938,59 @@ Founder: "if i go under the liked section to see the posts i liked and then i un
 ## 2026-12-01 — UI audit: paired-align, consistency layer and a WebKit run
 
 Founder (iPhone): "how did that pass the render tests … did u skip other such cases too", then "I've told u that ui consistency is needed". The audit never compared controls sitting side by side, never compared values with the design's scales, ran Chromium only, and had no row for the sign-up and forgot-password steps. Decided: check `paired` (rule `paired-align`, P1, fails the row; exempt `data-align-exempt`) and check `consistency` (P2 notes: heights, type, radii, colours, icons, 4 px spacing, same component, focus ring; exempt `data-consistency-exempt="reason"`), both in `BASE_CHECKS`; allowed colours and radii are read from `packages/ui/src/tokens.css`, the scales sit in `e2e/state-audit/consistency.ts`; per-page summary file; row `API-LOGIN-FLOW`; WebKit (iPhone 13) run of curated rows via `ui-state-audit.yml` input `browser` (default chromium, webkit = 2 shards). No new colours, fonts or radii. Detail: docs/runbooks/ui-test-catalogue.md § 9.14.
+
+## 2026-12-01 — Customer assistant ready to switch on: FAQ first, Haiku, caps, AI cost view, self-learning (founder)
+
+Founder: "we need to get the chatbot running aswell so give it properly context"; "Research on the chatbot first. And
+make it very usage optimised and I need the admin to be able to see daily, weekly and monthly ai cost"; "it needs to
+work in hindi, english and hinglish all three and also the chatbot needs to have context of the products and stuff";
+"make good 0 api call message replies for the chatbot and also add self improvement … it can learn from the
+frequently asked questions that required api call and the reply and then work by itself"; "research on the chatbot
+self learning too"; "the chatbot needs to have proper context of the user too like what his login is and where he is
+from and stuff"; "make sure u don't slow the api down or increase any usage cost". Research:
+`docs/research/assistant-chatbot.md` (sources, cost table, self-learning, DPDP). Spec 18 has the as-built detail.
+
+- **Order of work per message (cheapest first):** per-IP limit (20 / 10 min) → **free FAQ answer** from an in-process
+  cache (matcher in `@mechdost/shared/assistant`: search tokeniser + Hindi/Hinglish synonyms, F1 overlap ≥ 0.67 with a
+  clear margin, never for price/stock/fitment/own-order/number questions) → max 12 user messages → site **₹ cap per IST
+  day** (`assistant.daily_cost_cap_paise`, default **₹300**; in-process total refreshed from the cost log every minute,
+  fails closed) → site daily messages (existing `assistant.daily_messages`, 500) → signed-in person's daily messages
+  (`assistant.user_daily_messages`, 60) → at most **8 concurrent** model conversations per API process → Haiku.
+  Every cap answers 200 `kind: capped` with "Contact support on WhatsApp", never an error.
+- **Model:** `ASSISTANT_MODEL` default changed from `claude-opus-5-5` to **`claude-haiku-5-5`** (decision 2026-11-26
+  "Haiku when on"); effort `low`, 400 output tokens, 2 tool rounds, last 8 turns, 15 s timeout, one retry. No Sonnet or
+  Opus route. Provider trouble, refusals and cut-off replies hand off.
+- **Cached context:** tools + rules + a compact brief (categories from the locale files, brands carried, fitment and
+  spec reading, orders, no returns, refunds, Coins, workshop bookings, roadside, My Garage, Mechanic Network, partners)
+  - the admin's notes; ~2,400 tokens, `cache_control` 5 minutes (Haiku 5.5 minimum 512). Per-request **user context**
+    (first name, partner roles, language, area/city/PIN of the default address, up to 3 garage vehicles, open order and
+    booking counts; guests: style and city only) is a block in the latest user turn, after the cache breakpoint. Never a
+    phone, e-mail, street address, registration, payment detail or another person's data; not logged.
+- **Tools (read-only, actor-scoped):** `search_products` (catalogue search in the city/PIN), `find_workshops` (PIN),
+  `my_orders` and `my_service_requests` (the verified caller's id only; guests get `sign_in_required`; the tools take no
+  id argument), `policy_lookup` (published policy, else the locale-file text). No write tool.
+- **AI cost log:** one append-only `ai_usage_events` row per model call in the product (assistant, assistant_learning,
+  Ustaad smart correction, My Garage AI, My Garage AI tools): feature, model, input / cache-write / cache-read / output
+  tokens, cost in micro-paise from the price table (`@mechdost/shared/ai-usage`, INR 90/USD); no user, no text. Written
+  by one shared meter through a buffered writer (every 5 s or 100 rows) after the reply. Admin → **AI usage & cost**
+  (`ai_cost:read`: finance + super admin) shows today / this week / this month (IST) per feature, a 31-day chart and the
+  caps. Speech-to-text (Sarvam/OpenAI) is not an Anthropic call and is not in this log yet.
+- **Free answers:** `assistant_faqs` (admin-editable, en + hi + Hinglish answers and phrasings, optional site link) and
+  notes for the model (kind `note`). 59 starter entries in `packages/db/seed/assistant-faqs.json`, each with its source,
+  seeded add-only by `pnpm db:seed:assistant-faqs` (never overwrites admin edits).
+- **Self-learning (human-approved):** masked, unlinked question log `assistant_questions` (90-day retention setting,
+  worker sweep) + thumbs up/down `assistant_feedback`; nightly at 04:00 IST the worker clusters the last 30 days' model
+  answers that used no live-data tool (token Jaccard, no embeddings), turns clusters of ≥ 5 into
+  `assistant_faq_suggestions`, and makes at most 10 Haiku calls a night to write one consolidated en/hi/Hinglish answer.
+  Admin → **Chatbot** (`assistant:manage`: super admin) approves (→ free FAQ), edits or dismisses. **Auto-publish off by
+  default** (`assistant.faq_autopublish`; when on: ≥ 25 occurrences, consistent answers, no thumbs-down, labelled).
+- **Performance:** FAQ path = one in-memory match (no DB read, no extra Redis call); model path adds one cached settings
+  read per minute, one spend read per minute and one user-facts read per person per 2 minutes; logs never block the
+  reply. Measured per-message overhead outside the model call: see spec 18.
+- **Switch on (lead, after deploy):** apply migration 0138, run `pnpm db:seed:assistant-faqs`, set
+  `ASSISTANT_ENABLED=true` (the key is already set for smart correction; `ASSISTANT_MODEL` may stay unset = Haiku),
+  restart API and worker. Off again: `ASSISTANT_ENABLED=false`, or the admin sets the ₹ cap to 0 (free answers keep
+  working).
 
 ## 2026-12-01 - Phone-code send: a refused reCAPTCHA token is retried once with a new verifier
 

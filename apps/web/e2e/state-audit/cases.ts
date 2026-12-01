@@ -58,7 +58,8 @@ export const CHUNKS: Readonly<Record<string, string>> = {
   E: 'PRT-,ADM-,DLV-',
   F: 'NAV-',
   // Real-sign-in screens: run with playwright.state-audit-api.config.ts (mocked API), not with the demo config.
-  G: 'API-',
+  // ASSIST-: the chatbot panel rows (model-api.ts, mocked API, 2026-12-01).
+  G: 'API-,ASSIST-',
 };
 
 const ENV_KEYS = new Set(['width', 'theme', 'locale', 'auth', 'world']);

@@ -19,6 +19,8 @@ export default async function AdminLayout({ children }: { children: ReactNode })
         <ClientMessages
           namespaces={[
             'portal',
+            'vehiclePicker',
+            'adminVehicles',
             // Admin → Workshops analytics renders the partner kit (bullet bars, updated line; 2026-11-28).
             'partnerKit',
             'roadside',
@@ -82,6 +84,9 @@ export default async function AdminLayout({ children }: { children: ReactNode })
             'ustaad.console',
             // Admin → Usage & limits (founder 2026-11-26).
             'adminUsage',
+            // Admin → AI usage & cost and Admin → Chatbot (founder 2026-12-01).
+            'adminAiCost',
+            'adminChatbot',
             // Admin → My Garage (catalogue, paper reminder days, owner flags, suspect odometer readings; 2026-11-29).
             'adminGarage',
             // Admin → Settings → PIN areas (exact PIN boundaries, 2026-11-29).

@@ -12,6 +12,7 @@ import {
 import { useSelectedLayoutSegment } from 'next/navigation';
 import {
   Bell,
+  Bot,
   ChartColumn,
   Coins,
   FileDown,
@@ -32,6 +33,7 @@ import {
   ScrollText,
   Settings,
   Siren,
+  Sparkles,
   Star,
   Store,
   Tag,
@@ -132,6 +134,17 @@ const AdminUsageApi = dynamic(() => import('./admin-usage-api').then((m) => m.Ad
   loading: () => <div className="skeleton h-96 rounded-card" aria-hidden="true" />,
 });
 
+/** Real sign-in: Admin → AI usage & cost (founder 2026-12-01); demo builds never load it. */
+const AdminAiCostApi = dynamic(() => import('./admin-ai-cost-api').then((m) => m.AdminAiCostApi), {
+  ssr: false,
+  loading: () => <div className="skeleton h-96 rounded-card" aria-hidden="true" />,
+});
+/** Real sign-in: Admin → Chatbot (founder 2026-12-01); demo builds never load it. */
+const AdminChatbotApi = dynamic(() => import('./admin-chatbot-api').then((m) => m.AdminChatbotApi), {
+  ssr: false,
+  loading: () => <div className="skeleton h-96 rounded-card" aria-hidden="true" />,
+});
+
 /** Real sign-in: review moderation on the API (spec 02 § Reviews, 2026-11-14); demo builds never load it. */
 const AdminReviewsApi = dynamic(() => import('./admin-reviews-api').then((m) => m.AdminReviewsApi), {
   ssr: false,
@@ -223,6 +236,10 @@ const AdminRecoApi = dynamic(() => import('./admin-reco-api').then((m) => m.Admi
 });
 
 /** Real sign-in: Admin → My Garage (2026-11-29); demo builds never load it. */
+// Catalogue → Vehicles (founder 2026-12-01): makes, models and the queue of typed vehicles; real sign-in only.
+const AdminVehiclesApi = dynamic(() => import('./admin-vehicles-api').then((m) => m.AdminVehiclesApi), {
+  ssr: false,
+});
 const AdminGarageApi = dynamic(() => import('./admin-garage-api').then((m) => m.AdminGarageApi), {
   ssr: false,
   loading: () => <div className="skeleton h-64 rounded-card" aria-hidden="true" />,
@@ -255,6 +272,8 @@ const SECTION_ICON: Record<AdminSection, LucideIcon> = {
   exports: FileDown,
   errors: TriangleAlert,
   usage: Gauge,
+  ai_cost: Sparkles,
+  chatbot: Bot,
   garage: CarFront,
   ustaad: HardHat,
 };
@@ -297,6 +316,7 @@ export function AdminConsole({
       {section === 'catalogue' ? (
         <div className="space-y-6">
           <AdminCatalogue />
+          {AUTH_MODE === 'firebase' ? <AdminVehiclesApi /> : null}
           {AUTH_MODE === 'firebase' ? <AdminRecoApi /> : null}
         </div>
       ) : null}
@@ -328,6 +348,8 @@ export function AdminConsole({
       {section === 'exports' && AUTH_MODE === 'firebase' ? <AdminExportsApi /> : null}
       {section === 'errors' && AUTH_MODE === 'firebase' ? <AdminErrorsApi /> : null}
       {section === 'usage' && AUTH_MODE === 'firebase' ? <AdminUsageApi /> : null}
+      {section === 'ai_cost' && AUTH_MODE === 'firebase' ? <AdminAiCostApi /> : null}
+      {section === 'chatbot' && AUTH_MODE === 'firebase' ? <AdminChatbotApi /> : null}
       {section === 'garage' && AUTH_MODE === 'firebase' ? <AdminGarageApi /> : null}
       {section === 'ustaad' && AUTH_MODE === 'firebase' ? <AdminUstaadApi /> : null}
     </div>

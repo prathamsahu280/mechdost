@@ -70,6 +70,9 @@ export const ALL_ADMIN_SECTIONS = [
   'errors',
   // Usage and free-plan limits of R2, Supabase, the server and email (founder 2026-11-26); real sign-in only.
   'usage',
+  // AI usage and cost (founder 2026-12-01) and the assistant's chatbot answers (spec 08): real sign-in only.
+  'ai_cost',
+  'chatbot',
   // Ustaad Network settings and tables (spec 23 § 15, task G1): real sign-in only (it reads the API).
   'ustaad',
 ] as const;
@@ -92,6 +95,8 @@ const REAL_SIGN_IN_ONLY: readonly string[] = [
   'analytics',
   'errors',
   'usage',
+  'ai_cost',
+  'chatbot',
   'refunds',
   'staff',
   'audit',

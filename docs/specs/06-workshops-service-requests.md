@@ -295,3 +295,20 @@ Founder, Sarona: real PIN 492099, OpenStreetMap 493332. Built on the Department 
 - Tests: `packages/db/test/pincode-areas.test.ts` (seed, lookup, border rule, replacement), `apps/api/test/pincode-areas.test.ts`
   (Sarona 492099, Pachpedi Naka 492001, station area 492009, Mantralaya 492018, border choices, Mumbai not served, admin),
   `apps/web/test/reverse-geocode.test.ts`.
+
+## Vehicle picker (founder 2026-12-01)
+
+Every form that asks for a vehicle uses one picker (`apps/web/src/components/vehicles/vehicle-picker.tsx`): the form's
+vehicle-type chips, then a searchable **make** combobox (popular makes first) and a **model** combobox (popular first,
+years shown, Hinglish- and typo-tolerant search: "splender", "dezire", "एक्टिवा"), then an optional year and fuel. The
+last option of each list is **"Other / not in the list"**: it opens a text field; the typed names are stored as before,
+flagged `vehicle_custom = true`, and counted in the admin queue "Vehicles people typed". Signed-in customers see their
+My Garage vehicles first as one-tap chips (plate masked "CG04 •• 1234") plus "Another vehicle". If the list cannot load,
+the picker becomes two text fields (the form never blocks). WAI-ARIA combobox pattern (input keeps focus, arrows,
+Enter, Escape, polite match count). Data: catalogue ids (`vehicle_make_id`, `vehicle_model_id`) + the text snapshot;
+the API checks ids (exist, active, same type) and stores the catalogue names. Catalogue and sources:
+`docs/research/vehicle-catalogue.md`; decision 2026-12-01.
+
+Here: the booking form and "Let MechDost choose" (`booking-form-api.tsx`) send `vehicle` (text) plus
+`vehicleMakeId` / `vehicleModelId` / `vehicleCustom` / `vehicleMakeName` / `vehicleModelName`, or `vehicleId` for a My
+Garage chip (its catalogue ids are copied onto the request). Error `VEHICLE_NOT_IN_CATALOGUE` (422) for a bad id.

@@ -2,7 +2,10 @@ import { syncRbacCatalogue } from '@mechdost/db/repo';
 import { createTestDb, type TestDb } from '@mechdost/db/testing';
 import type { Keyring } from '@mechdost/db/crypto';
 import { createApp } from '../src/app';
-import type { AssistantProvider } from '../src/assistant/provider';
+import type { AssistantModel } from '../src/assistant/provider';
+import type { AssistantRuntime } from '../src/assistant/runtime';
+import type { AssistantData } from '../src/assistant/tools';
+import type { AiMeter } from '../src/ai-usage/meter';
 import type { GarageAiProvider } from '../src/garage-ai/provider';
 import type { GarageAiTools } from '../src/garage-ai/provider-tools';
 import type { GarageRecords } from '../src/garage-ai/records';
@@ -197,7 +200,10 @@ export async function buildApp(
   opts: {
     rateLimiter?: RateLimiter;
     env?: Record<string, string>;
-    assistant?: AssistantProvider | null;
+    assistant?: AssistantModel | null;
+    assistantData?: AssistantData;
+    assistantRuntime?: AssistantRuntime;
+    aiMeter?: AiMeter;
     garageAi?: GarageAiProvider | null;
     garageRecords?: GarageRecords | null;
     garageAiTools?: GarageAiTools | null;
@@ -236,6 +242,9 @@ export async function buildApp(
     verifier,
     rateLimiter: opts.rateLimiter ?? new MemoryRateLimiter(),
     assistant: opts.assistant ?? null,
+    ...(opts.assistantData ? { assistantData: opts.assistantData } : {}),
+    ...(opts.assistantRuntime ? { assistantRuntime: opts.assistantRuntime } : {}),
+    ...(opts.aiMeter ? { aiMeter: opts.aiMeter } : {}),
     garageAi: opts.garageAi ?? null,
     garageRecords: opts.garageRecords ?? null,
     garageAiTools: opts.garageAiTools ?? null,
