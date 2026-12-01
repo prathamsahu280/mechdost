@@ -35,7 +35,7 @@ type Answer =
   | { state: 'error' };
 
 const row =
-  'flex min-h-12 w-full cursor-pointer items-center gap-3 px-3 py-2 text-left text-[15px] text-ink aria-selected:bg-surface-alt';
+  'flex min-h-12 w-full cursor-pointer items-center gap-3 overflow-hidden px-3 py-2 text-left text-[15px] text-ink aria-selected:bg-surface-alt';
 
 /** The typed part of a name, marked (a sound-alike or typo match shows the name plain). */
 function Marked({ text, typed }: { text: string; typed: string }) {

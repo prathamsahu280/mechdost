@@ -535,6 +535,25 @@ export async function auditDom(opts: DomAuditOptions): Promise<Finding[]> {
     }
   }
 
+  // An open combobox popup (the listbox an `aria-expanded="true"` combobox controls) floats over what lies below it,
+  // like a popover. Only the content UNDER the popup is excused (`behindPopup`); the combobox, the box it sits in
+  // (its field and button) and the popup's own rows are still judged, so a popup that covers its own field is a bug.
+  const popups = [...document.querySelectorAll('[role="combobox"][aria-expanded="true"][aria-controls]')]
+    .map((c) => ({
+      list: document.getElementById(c.getAttribute('aria-controls') ?? ''),
+      own: c.parentElement,
+    }))
+    .filter((p) => p.list !== null && p.own !== null && p.list.checkVisibility());
+  const behindPopup = (inner: Element, other: Element): boolean =>
+    popups.some(
+      (p) =>
+        p.list !== null &&
+        p.own !== null &&
+        p.list.contains(inner) &&
+        !p.list.contains(other) &&
+        !p.own.contains(other),
+    );
+
   // ── overlap ──
   if (has('overlap')) {
     const cell = 64;
@@ -568,6 +587,7 @@ export async function auditDom(opts: DomAuditOptions): Promise<Finding[]> {
           // dock) is inert and painted under the backdrop, so a pair across that line never overlaps on screen
           // (audit 2026-11-29: the Ustaad report and post sheets "overlapped" the header's Messages and bell).
           if (openModal && openModal.contains(a.el) !== openModal.contains(b.el)) continue;
+          if (behindPopup(a.el, b.el) || behindPopup(b.el, a.el)) continue;
           // By design: a control marked data-inset-control over the field of its own wrapper (rule: insetOverlapAllowed).
           const insetOf = (it: (typeof items)[number], other: (typeof items)[number]) =>
             it.el.hasAttribute('data-inset-control') &&
@@ -684,6 +704,7 @@ export async function auditDom(opts: DomAuditOptions): Promise<Finding[]> {
         (it.kind === 'control' || it.el.textContent.includes('₹'));
       if (inFixed(hit) && !it.fixed && !launcherHit) return null;
       if (behindModal(it.el, hit)) return null;
+      if (behindPopup(hit, it.el)) return null;
       const coverControl = hit.closest(CONTROL);
       if (it.kind === 'text' && (!coverControl || coverControl.contains(it.el))) return null;
       if (it.kind === 'control' && it.el.matches('input, select, textarea') && hit.closest('label'))
@@ -1011,13 +1032,25 @@ export function behindOpenLayer(node: Element): boolean {
   const r = node.getBoundingClientRect();
   const cx = (r.left + r.right) / 2;
   const cy = (r.top + r.bottom) / 2;
-  return layers.some((m) => {
-    if (m.contains(node)) return false;
-    // A modal dialog's ::backdrop covers the whole viewport and belongs to the dialog: nothing outside it is reachable.
-    if (m.matches(':modal')) return true;
-    const b = m.getBoundingClientRect();
-    return cx >= b.left && cx <= b.right && cy >= b.top && cy <= b.bottom;
-  });
+  return (
+    layers.some((m) => {
+      if (m.contains(node)) return false;
+      // A modal dialog's ::backdrop covers the whole viewport and belongs to the dialog: nothing outside it is reachable.
+      if (m.matches(':modal')) return true;
+      const b = m.getBoundingClientRect();
+      return cx >= b.left && cx <= b.right && cy >= b.top && cy <= b.bottom;
+    }) ||
+    // An open combobox popup (not the node's own, nor its combobox's box) floats over it like a popover.
+    [...document.querySelectorAll('[role="combobox"][aria-expanded="true"][aria-controls]')]
+      .filter((c) => c.matches('[role="combobox"]'))
+      .some((c) => {
+        const list = document.getElementById(c.getAttribute('aria-controls') ?? '');
+        if (!list || !list.checkVisibility() || list.contains(node) || c.parentElement?.contains(node))
+          return false;
+        const b = list.getBoundingClientRect();
+        return cx >= b.left && cx <= b.right && cy >= b.top && cy <= b.bottom;
+      })
+  );
 }
 
 /** One ancestor between a card's last control and the card, as `footBottom` reads it. */
