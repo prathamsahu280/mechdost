@@ -142,8 +142,13 @@ export const mechanicApplyMocks = (): Mock[] => [
             body: {
               city: 'RPR',
               pincodes: [
-                { pincode: '492001', area: 'Raipur Chowk', lat: 21.25, lng: 81.63 },
-                { pincode: '492004', area: 'Pandri', lat: 21.23, lng: 81.64 },
+                {
+                  pincode: '492001',
+                  area: c.locale === 'hi' ? 'रायपुर चौक' : 'Raipur Chowk',
+                  lat: 21.25,
+                  lng: 81.63,
+                },
+                { pincode: '492004', area: c.locale === 'hi' ? 'पंडरी' : 'Pandri', lat: 21.23, lng: 81.64 },
                 { pincode: '492099', area: null, lat: null, lng: null },
               ],
             } satisfies Out<typeof PublicPincodeList>,
