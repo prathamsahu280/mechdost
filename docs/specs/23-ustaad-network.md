@@ -2890,3 +2890,29 @@ Before `ustaad.access` goes to `open`, QA content (authors on the preview-tester
 ## 21i-N. Conversation composer as a fixed bar (2026-12-01, founder phone report)
 
 The composer of an open conversation is a `fixed` bottom bar (`ComposerBar`): it never scrolls with the page, is lifted by the phone keyboard (`useKeyboardLift`, `--u-kb`) and publishes its height as `--composer-h`, which the thread pads its list with. Buttons are WhatsApp-style: text pill, round 48 px Photo, one round 48 px slot that is Mic when empty and Send with text (names via `aria-label`). The photo picker still opens inside the tap. Decisions entry 2026-12-01; tests `ustaad-composer-bar.test.ts`.
+
+### 21z.10 Optional profile photo (founder 2026-12-01)
+
+Founder: "give mechanics option to add a profile photo in the mechanic network its completely optional tho". Decision
+entry "Mechanic Network: an optional profile photo" in `docs/decisions.md`.
+
+- **Data:** no migration; `ustaad_members.photo_media_id` (§ 11) is set through `PUT /ustaad/me/photo {mediaId}` and
+  cleared through `DELETE /ustaad/me/photo` (repo `repo/ustaad/profile-photo.ts`; member write rate rule; events
+  `photo_set` / `photo_removed`). The file must be the caller's own `verified` image in the live bucket, without a
+  `safety_flagged` event (`PHOTO_FLAGGED`), not used by a post, comment, message or another member
+  (`USTAAD_MEDIA_INVALID`; `PHOTO_NOT_CLEARED` while pending or rejected). A refusal sets nothing.
+- **Setting:** `ustaad.profile.photos_enabled` (default on). Off: `PHOTOS_OFF` on set, no control on Me, and
+  `readableUstaadMedia` no longer serves member photos (initials everywhere).
+- **Visibility:** the same rule as the profile: only network members, never a blocked pair, never a member who left or
+  is banned; never in WhatsApp or email. A removed, blocked or unreadable photo shows the initials.
+- **Moderation:** `removeUstaadMemberPhotoByStaff` clears it with a reason code (never on one's own row); the report
+  flow's `member` target already includes the photo.
+- **Screens:** Me → "Profile photo (optional)" under the ID card (none / cropping / uploading / set / error); the
+  `Avatar` of the feed, comments, stories, "found it useful" row, Discover, Messages (list, thread, new chat) and My
+  network shows the photo over the initials, fixed box, lazy signed URL cached 5 minutes, `alt=""`.
+- **Events:** server `ustaad_profile_photo_set {replaced}`, `ustaad_profile_photo_removed {by: member|staff}`; client
+  `data-track` `ustaad_profile_photo_pick|save|cancel|remove`.
+- **Tests:** db `packages/db/test/ustaad-profile-photo.test.ts`; API `apps/api/test/ustaad-profile-photo-api.test.ts`;
+  web `apps/web/test/ustaad-avatar-photo.test.ts`. Audit axis `photo` on `API-USTAAD-ME` (none, set, off),
+  `API-USTAAD-FEED`, `API-USTAAD-MESSAGES`, `API-USTAAD-DISCOVER` (none, set).
+  Update 2026-12-01 (section 12 WhatsApp): the template names `ustaad_message_request`, `ustaad_question_answered`, `ustaad_account_notice` are retired (Meta classed them MARKETING); the events use `ustaad_message_request_v2`, `ustaad_answer_received_v2`, `ustaad_account_update_v2` with factual, non-promotional wording (decisions 2026-12-01).

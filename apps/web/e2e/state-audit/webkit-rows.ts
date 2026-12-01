@@ -12,7 +12,7 @@ export const WEBKIT_PREFIXES: readonly string[] = [
   'PDP-BUYBOX',
   'API-USTAAD-FEED',
   'API-USTAAD-POST-SHEETS', // composer
-  'API-USTAAD-ME',
+  'API-USTAAD-ME-',
   'ACC-MYGARAGE',
   'HOME-',
 ];

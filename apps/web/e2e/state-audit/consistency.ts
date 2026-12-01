@@ -64,6 +64,8 @@ export interface ElementFact {
   boxed: boolean;
   /** position absolute or fixed: overlays do not belong to a row. */
   absolute: boolean;
+  /** A `kbd` hint or an aria-hidden element: decoration. */
+  decorative: boolean;
   alignExempt: boolean;
   consistencyExempt: boolean;
   userContent: boolean;
@@ -116,6 +118,8 @@ export const SPACING_STEP = 4;
 export const FOCUS_RING = { width: 3, style: 'solid', offset: 3 } as const;
 export const PAIR_MAX_GAP = 12;
 export const PAIR_TOLERANCE = 1;
+/** A textarea up to this height counts as one row (rows=1 or an auto-grow field at its minimum). */
+export const TEXTAREA_ONE_ROW_MAX = 56;
 export const COLOUR_TOLERANCE = 6;
 export const RADIUS_TOLERANCE = 0.6;
 
@@ -193,6 +197,10 @@ export function pairedAlign(facts: readonly ElementFact[]): ConsistencyFinding[]
   for (const f of facts) {
     if (!visible(f) || f.absolute || f.alignExempt || f.parent < 0) continue;
     if (!(f.control || f.boxed)) continue;
+    // Decoration (a `kbd` shortcut hint, an aria-hidden chip) is no part of a control group; a multi-line textarea is
+    // legitimately taller than its neighbour, only a one-row textarea is compared.
+    if (f.decorative && !f.control) continue;
+    if (f.tag === 'textarea' && f.rect.h > TEXTAREA_ONE_ROW_MAX) continue;
     const list = byParent.get(f.parent) ?? [];
     list.push(f);
     byParent.set(f.parent, list);

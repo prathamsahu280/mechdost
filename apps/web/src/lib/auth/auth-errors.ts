@@ -22,6 +22,9 @@ export function phoneSendFailFor(code: string | undefined): PhoneFail {
     case 'auth/quota-exceeded':
       return 'rate';
     case 'auth/captcha-check-failed':
+    case 'auth/invalid-recaptcha-token':
+    case 'auth/missing-recaptcha-token':
+    case 'auth/recaptcha-not-enabled':
     case 'auth/invalid-app-credential':
     case 'auth/missing-app-credential':
       return 'captcha';

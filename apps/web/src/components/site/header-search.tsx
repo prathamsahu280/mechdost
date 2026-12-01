@@ -260,7 +260,7 @@ export default function HeaderSearch({ data, onClose, inline = false }: SearchPa
             setActive(-1);
           }}
           onKeyDown={onInputKey}
-          className="min-h-11 min-w-0 flex-1 appearance-none rounded-lg border-0 bg-transparent px-1 text-base font-semibold text-ink placeholder:text-muted [&::-webkit-search-cancel-button]:hidden"
+          className={`${inline ? 'h-12' : 'h-11'} min-w-0 flex-1 appearance-none rounded-lg border-0 bg-transparent px-1 text-base font-semibold text-ink placeholder:text-muted [&::-webkit-search-cancel-button]:hidden`}
         />
         <kbd
           aria-hidden="true"

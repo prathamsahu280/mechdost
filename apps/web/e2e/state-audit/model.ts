@@ -1573,6 +1573,17 @@ export const COMPONENTS: readonly ComponentDef[] = [
     checks: [...BASE_CHECKS, 'axe'],
   },
   {
+    code: 'LOGIN-SIGNUP-PHONE',
+    page: 'Sign in (/login)',
+    component: 'Create-account phone step (+91 box and number field share one height)',
+    path: '/login',
+    scope: 'main',
+    strategy: 'pairwise',
+    params: [...env, { name: 'form', values: ['clean', 'errors'] }],
+    sweep: 10,
+    checks: [...BASE_CHECKS, 'axe'],
+  },
+  {
     code: 'POL-PAGE',
     page: 'Policies',
     component: 'Policy pages (sections, anchors)',

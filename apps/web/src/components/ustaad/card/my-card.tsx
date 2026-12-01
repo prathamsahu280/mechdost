@@ -11,7 +11,9 @@ import { localePath } from '@/lib/locale-path';
 import { whatsappShareHref } from '@/lib/ustaad/card';
 import type { Celebration } from '@mechdost/shared/ustaad/medals';
 import { markCelebrated, momentsFor, readCelebrated } from '@/lib/ustaad/celebrations';
+import { AvatarPhoto } from '../feed/social-common';
 import { LevelSheet } from './level-sheet';
+import { PhotoControl } from './photo-control';
 import { IdChips, IdStats, RankPlate, VerifiedChip } from './id-parts';
 import { EmblemLadder, MedalCase } from './medals';
 
@@ -46,8 +48,9 @@ function IdCard({ card, onLevel }: { card: MyCard; onLevel: (el: HTMLButtonEleme
   return (
     <section aria-label={t('cardLabel')} data-navy-panel className="u-id">
       <div className="u-id-top">
-        <span aria-hidden="true" className="u-id-avatar">
+        <span aria-hidden="true" className="u-id-avatar relative overflow-hidden">
           {(m.displayName.trim()[0] ?? '?').toUpperCase()}
+          {m.photoMediaId ? <AvatarPhoto mediaId={m.photoMediaId} size={66} /> : null}
         </span>
         <div className="grid min-w-0 gap-1">
           <h2 className="u-id-name">
@@ -196,6 +199,15 @@ export function MyCardScreen() {
           }}
         />
         <p className="-mt-3 text-sm text-muted">{t('izzatNote')}</p>
+        {/* The optional profile photo (decision 2026-12-01); the admin switch can hide it. */}
+        {card.photosEnabled === false ? null : (
+          <PhotoControl
+            member={card.member}
+            onChange={(member) => {
+              setCard({ ...card, member });
+            }}
+          />
+        )}
         <Link
           href={localePath('/partners/status', locale)}
           className={`${btnBase} ${verified ? btnOutline : btnFillPrimary}`}

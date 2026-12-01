@@ -82,6 +82,10 @@ export const PatchMeDto = z
   .strict();
 export type PatchMe = z.infer<typeof PatchMeDto>;
 
+/** `PUT /ustaad/me/photo`: one of my own cleared images becomes my (optional) profile photo. */
+export const ProfilePhotoDto = z.object({ mediaId: z.uuid() }).strict();
+export type ProfilePhoto = z.infer<typeof ProfilePhotoDto>;
+
 /** `PUT /ustaad/me/specialities`: the full list (codes from the shared list; earned steps are kept). */
 export const SpecialitiesDto = z
   .object({ codes: z.array(z.enum(USTAAD_SPECIALITY_CODES)).min(1).max(12) })
@@ -141,6 +145,8 @@ export type ChoicesView = z.infer<typeof ChoicesViewDto>;
 export const MemberViewDto = z.object({
   id: z.uuid(),
   handle: z.string(),
+  /** The optional profile photo (a verified media id), or null / absent: initials show instead. */
+  photoMediaId: z.uuid().nullable().optional(),
   displayName: z.string(),
   displayNameHi: z.string().nullable(),
   track: z.enum(USTAAD_TRACKS),

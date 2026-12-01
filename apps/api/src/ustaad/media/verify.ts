@@ -118,6 +118,13 @@ export async function completeAndVerify(
       await deps.host.put('media', k1080, out.large.data, 'image/webp');
       await deps.host.put('media', k480, out.small.data, 'image/webp');
       await deps.host.remove(q, privateKey);
+      // The classifier verdict is written BEFORE the file becomes `verified`, so a profile photo (which needs
+      // `verified`) can never be set in the gap between the two (security review 2026-12-01).
+      if (safety?.checked && safety.nsfwScorePct !== null) {
+        const s = await readUstaadSettingValues(deps.db, ['ustaad.mod.nsfw_hold_score_pct']);
+        if (safety.nsfwScorePct >= Number(s['ustaad.mod.nsfw_hold_score_pct']))
+          await flagUstaadMediaUnsafe(deps.db, { mediaId: row.id, scorePct: safety.nsfwScorePct });
+      }
       const verified = await markUstaadMediaVerified(deps.db, uploaded, {
         bucket: 'media',
         objectKey: k1080,
@@ -142,11 +149,6 @@ export async function completeAndVerify(
           height: out.small.height,
         },
       ]);
-      if (safety?.checked && safety.nsfwScorePct !== null) {
-        const s = await readUstaadSettingValues(deps.db, ['ustaad.mod.nsfw_hold_score_pct']);
-        if (safety.nsfwScorePct >= Number(s['ustaad.mod.nsfw_hold_score_pct']))
-          await flagUstaadMediaUnsafe(deps.db, { mediaId: row.id, scorePct: safety.nsfwScorePct });
-      }
       return verified;
     }
 

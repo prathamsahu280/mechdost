@@ -291,7 +291,7 @@ function PersonCard({
   return (
     <article className={`${card} grid grid-cols-1 gap-3`} aria-labelledby={nameId}>
       <div className="flex items-start gap-3">
-        <Avatar name={name} size="lg" />
+        <Avatar name={name} size="lg" photoMediaId={p.photoMediaId} />
         <div className="min-w-0 flex-1">
           <MemberLine
             m={p}
@@ -432,7 +432,7 @@ function TopPostRow({ post }: { post: TopPost }) {
       className="flex min-h-[72px] items-center gap-3 rounded-2xl border border-line-card bg-surface px-4 py-3 shadow-card hover:border-accent focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       data-track="ustaad_discover_top_post"
     >
-      <Avatar name={name} />
+      <Avatar name={name} photoMediaId={post.author.photoMediaId} />
       <span className="grid min-w-0 flex-1 gap-0.5">
         <span className="font-heading text-[16px] font-extrabold text-ink">
           {t.rich('topBy', {

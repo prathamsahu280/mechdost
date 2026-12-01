@@ -32,6 +32,7 @@ const fact = (o: Partial<ElementFact> & { x?: number; y?: number; w?: number; h?
   button: false,
   boxed: false,
   absolute: false,
+  decorative: false,
   alignExempt: false,
   consistencyExempt: false,
   userContent: false,
@@ -80,6 +81,12 @@ describe('paired-align', () => {
     expect(pairedAlign([a, fact({ control: true, x: 100, h: 40, parent: 9 })])).toEqual([]);
     expect(pairedAlign([a, fact({ control: true, x: 100, h: 40, absolute: true })])).toEqual([]);
     expect(pairedAlign([a, fact({ control: true, x: 100, h: 40, alignExempt: true })])).toEqual([]);
+  });
+  it('skips decoration (kbd hint) and multi-line textareas, still compares a one-row textarea', () => {
+    const btn = fact({ control: true, button: true, x: 100, y: 0, w: 44, h: 44 });
+    expect(pairedAlign([fact({ boxed: true, tag: 'kbd', decorative: true, x: 60, h: 20 }), btn])).toEqual([]);
+    expect(pairedAlign([fact({ control: true, tag: 'textarea', x: 0, w: 100, h: 120 }), btn])).toEqual([]);
+    expect(pairedAlign([fact({ control: true, tag: 'textarea', x: 0, w: 100, h: 52 }), btn])).toHaveLength(1);
   });
   it('does not pair a plain label with an input', () => {
     expect(pairedAlign([fact({ x: 0, h: 20 }), fact({ control: true, x: 50, h: 48 })])).toEqual([]);

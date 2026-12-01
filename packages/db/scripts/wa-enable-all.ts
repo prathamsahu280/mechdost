@@ -21,6 +21,9 @@ if (!url) throw new Error('DATABASE_URL is not set');
 const dryRun = process.argv.includes('--dry-run');
 const STAFF_NAME = 'QA Admin';
 const LOCALES = ['en', 'hi'] as const;
+// Reworded 2026-12-01 (Meta put the first wording in MARKETING): an existing row for these is brought to the new default
+// text, so the admin screen shows what is really sent under the `_v2` template names.
+const REWORDED = new Set(['ustaad.message_request', 'ustaad.question_answered', 'ustaad.account_notice']);
 
 type Tree = Record<string, unknown>;
 const tpl = (locale: string): Tree =>
@@ -46,8 +49,10 @@ try {
   for (const key of Object.keys(WHATSAPP_TEMPLATES)) {
     for (const locale of LOCALES) {
       const row = existing.find((r) => r.key === key && r.channel === 'whatsapp' && r.locale === locale);
-      if (row?.enabled) continue;
-      const body = row?.body ?? at(trees[locale], key);
+      const fresh = at(trees[locale], key);
+      const reword = REWORDED.has(key) && row !== undefined && fresh !== null && row.body !== fresh;
+      if (row?.enabled && !reword) continue;
+      const body = reword ? fresh : (row?.body ?? fresh);
       if (!body) {
         done.push(`SKIP ${key}:${locale} (no default text)`);
         continue;

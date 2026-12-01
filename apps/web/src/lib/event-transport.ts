@@ -91,7 +91,9 @@ function forgetVisitor() {
 
 // Security review 2026-11-03: consent can also end in another tab or with a new notice version. Whenever this
 // tab loads or the consent record changes anywhere, a visitor without current consent keeps no id.
-if (typeof window !== 'undefined') {
+// `addEventListener` is checked too: tests and workers can expose a partial `window` (firebase-client now imports
+// analytics for the sign-up retry event, 2026-12-01).
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
   if (!analyticsAllowed()) forgetVisitor();
   window.addEventListener('storage', (e) => {
     if (e.key === CONSENT_KEY || e.key === null) {

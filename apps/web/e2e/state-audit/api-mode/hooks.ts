@@ -13,8 +13,7 @@ import { installApi } from './mock-api.ts';
 import { mockFirebase, persistedUser } from './session.ts';
 import { prepareAttest, prepareJoin, preparePostSheet, prepareWelcome } from './ustaad-identity-hooks.ts';
 import { prepareComposerBar } from './ustaad-composer-hooks.ts';
-import en from '../../../../../packages/shared/src/i18n/en.json';
-import hi from '../../../../../packages/shared/src/i18n/hi.json';
+import { readFileSync } from 'node:fs';
 import { PIXEL } from './ustaad-social-fixtures.ts';
 
 const UID: Readonly<Record<string, string>> = {
@@ -24,6 +23,16 @@ const UID: Readonly<Record<string, string>> = {
   admin: 'audit-admin',
 };
 const PHONE = '9876543210';
+
+/** Sign-in labels per language, read from the locale files (a JSON import needs an import attribute in the runner). */
+const authLabels = (locale: string) => {
+  const file = new URL(
+    `../../../../../packages/shared/src/i18n/${locale === 'hi' ? 'hi' : 'en'}.json`,
+    import.meta.url,
+  );
+  const all = JSON.parse(readFileSync(file, 'utf8')) as { auth: Record<string, string> };
+  return all.auth;
+};
 
 const CSV_SAMPLE = ['sku,stock', 'AB-12,1', ''].join(String.fromCharCode(10));
 const settleApi = (page: Page) => page.waitForTimeout(500);
@@ -99,14 +108,18 @@ async function prepareApi(page: Page, c: AuditCase): Promise<string[]> {
 
   // Sign-in steps (client state of /login): each step is reached by the buttons a visitor presses.
   if (c.code === 'API-LOGIN-FLOW' && c.state.step && c.state.step !== 'signin') {
-    const auth = (c.locale === 'hi' ? hi : en).auth;
+    const auth = authLabels(c.locale);
     const step = c.state.step;
     if (step === 'signup-phone')
-      await clickIfPresent(main.getByRole('button', { name: auth.createAccount }), notes, 'no sign-up link');
+      await clickIfPresent(
+        main.getByRole('button', { name: auth.createAccount ?? '' }),
+        notes,
+        'no sign-up link',
+      );
     else {
-      await clickIfPresent(main.getByRole('button', { name: auth.forgot }), notes, 'no forgot link');
+      await clickIfPresent(main.getByRole('button', { name: auth.forgot ?? '' }), notes, 'no forgot link');
       await settleApi(page);
-      const route = step === 'forgot-email' ? auth.forgotByEmail : auth.forgotByPhone;
+      const route = (step === 'forgot-email' ? auth.forgotByEmail : auth.forgotByPhone) ?? '';
       if (step !== 'forgot')
         await clickIfPresent(main.getByRole('button', { name: route }), notes, 'no forgot option');
     }

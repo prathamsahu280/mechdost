@@ -146,13 +146,13 @@ export const META_TEMPLATE_COPY: Record<WhatsAppTemplateKey, { button?: ButtonCo
     button: { label: { en: 'See status', hi: 'स्थिति देखें' }, path: '/ustaad/me' },
   },
   'ustaad.message_request': {
-    button: { label: { en: 'See requests', hi: 'रिक्वेस्ट देखें' }, path: '/ustaad/messages' },
+    button: { label: { en: 'View requests', hi: 'रिक्वेस्ट देखें' }, path: '/ustaad/messages' },
   },
   'ustaad.question_answered': {
-    button: { label: { en: 'Read answers', hi: 'जवाब पढ़ें' }, path: '/ustaad/notifications' },
+    button: { label: { en: 'View answers', hi: 'जवाब देखें' }, path: '/ustaad/notifications' },
   },
   'ustaad.account_notice': {
-    button: { label: { en: 'See details', hi: 'जानकारी देखें' }, path: '/ustaad/me/standing' },
+    button: { label: { en: 'View details', hi: 'विवरण देखें' }, path: '/ustaad/me/standing' },
   },
 };
 

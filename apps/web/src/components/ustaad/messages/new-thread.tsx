@@ -124,7 +124,7 @@ function RequestForm({ member, connected }: { member: MemberCard; connected: boo
   return (
     <form className={`${card} grid gap-4`} onSubmit={(e) => void submit(e)} noValidate>
       <div className="flex items-center gap-3">
-        <Avatar name={name} size="lg" />
+        <Avatar name={name} size="lg" photoMediaId={member.photoMediaId} />
         <MemberLine m={member} />
       </div>
       <div

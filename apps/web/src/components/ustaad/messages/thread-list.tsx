@@ -152,7 +152,7 @@ function ThreadRow({ th, box }: { th: ThreadView; box: ThreadBox }) {
       className="press flex min-h-[72px] items-center gap-3 px-4 py-3 hover:bg-pill focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-focus"
       data-track="ustaad_thread_open"
     >
-      <Avatar name={name} />
+      <Avatar name={name} photoMediaId={th.other.photoMediaId} />
       {th.unread ? <span className="sr-only">{t('unreadWord')}</span> : null}
       <span className="grid min-w-0 flex-1 grid-cols-1 gap-0.5">
         <span className="flex min-w-0 items-center gap-2">

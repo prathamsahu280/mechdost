@@ -48,3 +48,11 @@ describe('phone search: icon in the top bar, inline field', () => {
     expect(src('header-search.tsx')).toMatch(/inline \? 'size-12' : 'size-11'/);
   });
 });
+
+describe('search field and close button share one height (paired-align, founder 2026-12-01)', () => {
+  const file = src('header-search.tsx');
+  it('the input is as high as the close button in both layouts (48 inline, 44 in the palette)', () => {
+    expect(file).toMatch(/inline \? 'h-12' : 'h-11'[^`]*\} min-w-0 flex-1/);
+    expect(file).toMatch(/\$\{inline \? 'size-12' : 'size-11'\} shrink-0/);
+  });
+});

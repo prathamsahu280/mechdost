@@ -7,8 +7,10 @@
 import { createRoute, OpenAPIHono } from '@hono/zod-openapi';
 import type { Context } from 'hono';
 import {
+  clearUstaadProfilePhoto,
   getUstaadChoices,
   saveUstaadChoices,
+  setUstaadProfilePhoto,
   setUstaadSpecialities,
   updateUstaadProfile,
 } from '@mechdost/db/repo';
@@ -17,6 +19,7 @@ import {
   ChoicesViewDto,
   MemberViewDto,
   PatchMeDto,
+  ProfilePhotoDto,
   SpecialitiesDto,
 } from '@mechdost/shared/ustaad/dto/members';
 import { requireUstaadMember } from '../../middleware/ustaad-member';
@@ -39,6 +42,23 @@ const r = {
     summary: 'Edit my profile (with the version I read; names checked against reserved and look-alike names)',
     request: { body: body(PatchMeDto) },
     responses: { 200: json(MemberViewDto, 'Profile'), ...conflict, ...errorResponses },
+  }),
+  setPhoto: createRoute({
+    method: 'put',
+    path: '/ustaad/me/photo',
+    tags,
+    security: sec,
+    summary: 'Use one of my own cleared images as my optional profile photo (a flagged image is refused)',
+    request: { body: body(ProfilePhotoDto) },
+    responses: { 200: json(MemberViewDto, 'Profile'), ...conflict, ...errorResponses },
+  }),
+  clearPhoto: createRoute({
+    method: 'delete',
+    path: '/ustaad/me/photo',
+    tags,
+    security: sec,
+    summary: 'Remove my profile photo (the initials show again)',
+    responses: { 200: json(MemberViewDto, 'Profile'), ...errorResponses },
   }),
   specialities: createRoute({
     method: 'put',
@@ -71,12 +91,12 @@ const r = {
 export function ustaadProfileRoutes(deps: AppDeps) {
   const app = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
   const userKey = (c: Context<AppEnv>) => c.get('auth').user.id;
-  const paths = ['/ustaad/me/specialities', '/ustaad/me/choices'];
+  const paths = ['/ustaad/me/specialities', '/ustaad/me/choices', '/ustaad/me/photo'];
   app.on('PATCH', '/ustaad/me', requireUstaadMember(deps));
   for (const p of paths) app.use(p, requireUstaadMember(deps));
   app.on('GET', '/ustaad/me/choices', rateLimit(deps.rateLimiter, USTAAD_RATE_RULES.memberReads, userKey));
   app.on(
-    ['PATCH', 'PUT'],
+    ['PATCH', 'PUT', 'DELETE'],
     ['/ustaad/me', ...paths],
     rateLimit(deps.rateLimiter, USTAAD_RATE_RULES.membershipWrites, userKey),
   );
@@ -86,6 +106,10 @@ export function ustaadProfileRoutes(deps: AppDeps) {
     .openapi(r.patchMe, async (c) =>
       c.json(await updateUstaadProfile(deps.db, actor(c), c.req.valid('json')), 200),
     )
+    .openapi(r.setPhoto, async (c) =>
+      c.json(await setUstaadProfilePhoto(deps.db, actor(c), c.req.valid('json')), 200),
+    )
+    .openapi(r.clearPhoto, async (c) => c.json(await clearUstaadProfilePhoto(deps.db, actor(c)), 200))
     .openapi(r.specialities, async (c) =>
       c.json(await setUstaadSpecialities(deps.db, actor(c), c.req.valid('json')), 200),
     )

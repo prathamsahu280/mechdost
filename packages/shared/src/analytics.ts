@@ -735,6 +735,9 @@ export const CLIENT_EVENT_SCHEMAS = {
       path,
     })
     .strict(),
+  // The reCAPTCHA token for a phone-code send was refused and the send was tried once more with a new verifier
+  // (2026-12-01): the first Firebase code only, never the phone number.
+  auth_code_retry: z.object({ code: z.string().regex(/^(auth\/[a-z0-9-]{1,60}|unknown)$/), path }).strict(),
   // A one-time or delivery code was sent for checking (2026-11-25); `auto` = sent by itself at full length, not by
   // the Submit button. Never the code.
   code_submitted: z

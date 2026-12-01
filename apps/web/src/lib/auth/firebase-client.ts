@@ -27,6 +27,8 @@ import {
   type PhoneFail,
 } from './auth-errors';
 import { isTransientAuthCode, retryOnce } from './sign-in-retry';
+import { captchaTimeoutError, sendWithCaptchaRetry, warmVerifierUsable } from './phone-send';
+import { track } from '@/lib/analytics';
 import { readDeviceKey, saveDeviceKey } from './device-key';
 import { changeFailForApi, type ChangeFail } from './password-change';
 import type { RealMe } from './real-account';
@@ -54,7 +56,7 @@ let auth: Auth | null = null;
 let confirmation: ConfirmationResult | null = null;
 let verifier: RecaptchaVerifier | null = null;
 /** A verifier made and rendered while the person types, not yet used for a send (see `warmRecaptcha`). */
-let warmed: { verifier: RecaptchaVerifier; host: HTMLElement } | null = null;
+let warmed: { verifier: RecaptchaVerifier; host: HTMLElement; createdAt: number } | null = null;
 
 function firebaseAuth(locale: string): Auth {
   if (!auth) {
@@ -103,7 +105,7 @@ export function warmRecaptcha(locale: string, containerId: string): void {
   const host = document.createElement('div');
   container.appendChild(host);
   const made = new RecaptchaVerifier(a, host, { size: 'invisible', badge: 'inline' });
-  warmed = { verifier: made, host };
+  warmed = { verifier: made, host, createdAt: Date.now() };
   made.render().catch(() => {
     if (warmed?.verifier === made) warmed = null;
     made.clear();
@@ -125,34 +127,43 @@ export async function sendPhoneCode(
 ): Promise<{ ok: true } | { ok: false; reason: PhoneFail; code: string }> {
   const a = firebaseAuth(locale);
   try {
-    verifier?.clear();
-    const ready = warmed;
-    warmed = null;
-    if (ready?.host.isConnected) {
-      verifier = ready.verifier; // already rendered while the person typed
-    } else {
-      ready?.verifier.clear();
-      // A fresh host element per attempt: a retry on the same page that rendered into the container a cleared or
-      // abandoned verifier had used failed as "Sign-in isn't working right now" (real-API pass 3, 2026-11-16).
-      const container = document.getElementById(containerId);
-      if (!container)
-        throw Object.assign(new Error('recaptcha container missing'), { code: 'auth/internal-error' });
-      container.replaceChildren();
-      const host = document.createElement('div');
-      container.appendChild(host);
-      verifier = new RecaptchaVerifier(a, host, { size: 'invisible', badge: 'inline' });
-    }
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const timeout = new Promise<never>((_, reject) => {
-      timer = setTimeout(() => {
-        reject(Object.assign(new Error('captcha timeout'), { code: 'auth/captcha-check-failed' }));
-      }, SEND_TIMEOUT_MS);
-    });
-    try {
-      confirmation = await Promise.race([signInWithPhoneNumber(a, e164, verifier), timeout]);
-    } finally {
-      clearTimeout(timer);
-    }
+    await sendWithCaptchaRetry(
+      async (retry) => {
+        verifier?.clear();
+        const ready = warmed;
+        warmed = null;
+        // A retry never reuses the warmed verifier, and a warmed one older than ~90 s holds a stale token.
+        if (!retry && ready?.host.isConnected && warmVerifierUsable(ready.createdAt, Date.now())) {
+          verifier = ready.verifier; // already rendered while the person typed
+        } else {
+          ready?.verifier.clear();
+          // A fresh host element per attempt: a retry on the same page that rendered into the container a cleared or
+          // abandoned verifier had used failed as "Sign-in isn't working right now" (real-API pass 3, 2026-11-16).
+          const container = document.getElementById(containerId);
+          if (!container)
+            throw Object.assign(new Error('recaptcha container missing'), { code: 'auth/internal-error' });
+          container.replaceChildren();
+          const host = document.createElement('div');
+          container.appendChild(host);
+          verifier = new RecaptchaVerifier(a, host, { size: 'invisible', badge: 'inline' });
+        }
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const timeout = new Promise<never>((_, reject) => {
+          timer = setTimeout(() => {
+            reject(captchaTimeoutError());
+          }, SEND_TIMEOUT_MS);
+        });
+        try {
+          confirmation = await Promise.race([signInWithPhoneNumber(a, e164, verifier), timeout]);
+        } finally {
+          clearTimeout(timer);
+        }
+      },
+      // One retry with a brand-new verifier; only the Firebase code is recorded, never the number.
+      (first) => {
+        track('auth_code_retry', { code: analyticsAuthCode(first), path: window.location.pathname });
+      },
+    );
     return { ok: true };
   } catch (err) {
     verifier?.clear();
