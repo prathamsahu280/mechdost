@@ -6,11 +6,11 @@
 
 /* Izzat in the header on every network screen (brass = Useful/Izzat, decision 2026-11-27 night). */
 .izzat-chip {
-  background: color-mix(in srgb, var(--color-brass) 18%, var(--color-surface));
+  background: var(--color-brass-tint);
   color: var(--color-brass-text);
 }
 .izzat-chip:hover {
-  background: color-mix(in srgb, var(--color-brass) 28%, var(--color-surface));
+  background: var(--color-brass-tint-hover);
 }
 
 /* Pull to refresh: a wrench that follows the finger, spins while the lists reload. */

@@ -32,14 +32,6 @@
     border-radius: 4px;
   }
 
-  /* One focus ring everywhere (founder 2026-12-01, "fix all, make them gates"): 3 px solid --color-focus, offset 3 px.
-     Component classes (focus-visible:outline-offset-2, an inset -3, a navy ring) lose to this selector's specificity,
-     so a new component cannot draw its own ring; the audit rule c-focus asserts it on every row. */
-  html :focus-visible {
-    outline: 3px solid var(--color-focus);
-    outline-offset: 3px;
-  }
-
   /* Product cards in a list share the list's rows (user report 2026-11-15: prices and "In stock" at different
      heights): each item and its card span the card's eight rows as a subgrid, so a row of cards lines up whatever
      the name length (ProductCard; checked by the UI state audit's aligned rule). */
@@ -1247,4 +1239,15 @@ html:not([data-partner~='delivery_agent']) .pp-show-delivery_agent {
  */
 .grecaptcha-badge {
   visibility: hidden !important;
+}
+
+/* One focus ring everywhere (founder 2026-12-01, "fix all, make them gates"): 3 px solid --color-focus, offset 3 px.
+   Unlayered and !important, so no utility class (focus-visible:outline-offset-2, an inset -3, a navy or white ring) and no
+   component stylesheet can draw its own; the audit rule c-focus asserts it on every row. Elements that show focus
+   another way (a box-shadow track) have no outline and are not matched. */
+html :focus-visible {
+  outline-width: 3px !important;
+  outline-style: solid !important;
+  outline-color: var(--color-focus) !important;
+  outline-offset: 3px !important;
 }

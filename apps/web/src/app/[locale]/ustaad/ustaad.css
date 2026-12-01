@@ -52,13 +52,13 @@
   color: var(--color-ink);
 }
 .u-tier-bronze {
-  background: #c98a4f33;
+  background: var(--color-tier-bronze);
 }
 .u-tier-silver {
-  background: #8794a533;
+  background: var(--color-tier-silver);
 }
 .u-tier-gold {
-  background: #e0a52633;
+  background: var(--color-tier-gold);
 }
 .u-rib {
   width: 30px;
@@ -387,7 +387,7 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 46px;
+  min-height: 44px;
   min-width: 44px;
   border-radius: 12px;
   font-size: 13px;

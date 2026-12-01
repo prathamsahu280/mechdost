@@ -56,6 +56,12 @@
   --color-zinc: #c3ccd7;
   --color-brass: #e0a526;
   --color-brass-text: #865800;
+  /* Tints of the metals and brass (decision 2026-12-01): the flat colours the Izzat chip and the level words used to mix in CSS */
+  --color-brass-tint: #f9efd8;
+  --color-brass-tint-hover: #f6e6c2;
+  --color-tier-bronze: #f4e7dc;
+  --color-tier-silver: #e7eaee;
+  --color-tier-gold: #f9eed4;
   --color-surface-raised: #ffffff;
   /* Level metals, 2-stop sheen (visual language § 3.6 A, decision 2026-11-28): steel, brass, blackened steel */
   --color-naya-top: #d6dde6;
@@ -194,6 +200,11 @@
   --color-zinc: #3d4f68;
   --color-brass: #e0a526;
   --color-brass-text: #f2c461;
+  --color-brass-tint: #35352f;
+  --color-brass-tint-hover: #4a432e;
+  --color-tier-bronze: #353337;
+  --color-tier-silver: #2b3548;
+  --color-tier-gold: #3a382f;
   --color-surface-raised: #16263e;
   --color-naya-top: #4a5d78;
   --color-naya-bottom: #33445c;
@@ -269,6 +280,11 @@
     --color-zinc: #3d4f68;
     --color-brass: #e0a526;
     --color-brass-text: #f2c461;
+    --color-brass-tint: #35352f;
+    --color-brass-tint-hover: #4a432e;
+    --color-tier-bronze: #353337;
+    --color-tier-silver: #2b3548;
+    --color-tier-gold: #3a382f;
     --color-surface-raised: #16263e;
     --color-naya-top: #4a5d78;
     --color-naya-bottom: #33445c;

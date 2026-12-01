@@ -189,6 +189,17 @@ export function AvatarPhoto({ mediaId, size }: { mediaId: string; size: number }
  * A round avatar: the member's optional photo when they added one, else their initial. Decorative; the name is always
  * next to it. The box has its final size from the start (no layout shift).
  */
+const AVATAR_FONT_STEPS = [10, 11, 12, 13, 14, 16, 18, 20, 24, 28, 32, 36] as const;
+
+/** The initial's size: 42 % of the circle, snapped to the type scale (a 21 px or 9 px letter is off-scale). */
+export function avatarFontSize(size: number): number {
+  const want = size * 0.42;
+  return AVATAR_FONT_STEPS.reduce(
+    (best, step) => (Math.abs(step - want) < Math.abs(best - want) ? step : best),
+    10,
+  );
+}
+
 export function Avatar({
   name,
   id,
@@ -204,7 +215,7 @@ export function Avatar({
   return (
     <span
       aria-hidden="true"
-      style={{ width: size, height: size, fontSize: Math.round(size * 0.42) }}
+      style={{ width: size, height: size, fontSize: avatarFontSize(size) }}
       className={`relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full font-heading font-extrabold ${tint}`}
     >
       {firstLetter(name)}

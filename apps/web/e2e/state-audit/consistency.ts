@@ -430,7 +430,8 @@ export function sameComponent(facts: readonly ElementFact[]): ConsistencyFinding
     for (const m of f.markers) {
       // `press` is on every button variant: primary, quiet and icon buttons are different components, told apart by
       // their background colour; the same variant must look the same.
-      const key = m === 'press' ? `press (${f.bg || 'no fill'})` : m;
+      const round = (f.radii[0] ?? 0) >= Math.min(f.rect.w, f.rect.h) / 2 - 0.5;
+      const key = m === 'press' ? `press ${f.tag} (${f.bg || 'no fill'}${round ? ', round' : ''})` : m;
       const g = groups.get(key) ?? [];
       g.push(f);
       groups.set(key, g);
@@ -441,7 +442,10 @@ export function sameComponent(facts: readonly ElementFact[]): ConsistencyFinding
     if (members.length < 3) continue;
     const dims: [string, (f: ElementFact) => number | null][] = [
       ['radius', (f) => (f.radii[0] === undefined ? null : r1(f.radii[0]))],
-      ['padding', (f) => (f.padding[0] === undefined ? null : r1(f.padding[0] + (f.padding[1] ?? 0)))],
+      [
+        'padding',
+        (f) => (f.padding.every((p) => p === 0) ? null : r1((f.padding[0] ?? 0) + (f.padding[1] ?? 0))),
+      ],
     ];
     const controls = members.filter((m) => m.control);
     if (controls.length === members.length) {
