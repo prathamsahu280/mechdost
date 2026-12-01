@@ -515,34 +515,6 @@ export function dismissStrip(vehicleId: string): void {
   }
 }
 
-/** Brand and model names to pick from when parking a vehicle (Latin script on purpose: brands). */
-export const POPULAR: Record<GarageVehicleDto['type'], Record<string, readonly string[]>> = {
-  '2W': {
-    Honda: ['Activa 6G', 'Shine 125', 'Unicorn', 'Dio'],
-    Hero: ['Splendor Plus', 'Pleasure+', 'HF Deluxe', 'Destini 125'],
-    TVS: ['Jupiter', 'Apache RTR 160', 'Ntorq 125', 'Raider 125'],
-    Bajaj: ['Pulsar 150', 'Platina 110', 'Chetak'],
-    'Royal Enfield': ['Classic 350', 'Bullet 350', 'Hunter 350'],
-    Suzuki: ['Access 125', 'Burgman Street'],
-    Yamaha: ['FZ-S', 'R15', 'Fascino 125'],
-  },
-  '3W': {
-    Bajaj: ['RE Compact', 'Maxima'],
-    Piaggio: ['Ape City', 'Ape Xtra'],
-    Mahindra: ['Treo', 'Alfa'],
-  },
-  '4W': {
-    'Maruti Suzuki': ['Swift', 'Wagon R', 'Baleno', 'Alto K10', 'Dzire', 'Ertiga'],
-    Hyundai: ['i20', 'Creta', 'Grand i10', 'Venue'],
-    Tata: ['Nexon', 'Punch', 'Tiago'],
-    Mahindra: ['Bolero', 'Scorpio', 'XUV700'],
-    Toyota: ['Innova Crysta', 'Glanza', 'Fortuner'],
-    Kia: ['Sonet', 'Seltos', 'Carens'],
-    Honda: ['City', 'Amaze', 'Elevate'],
-    Renault: ['Kwid', 'Triber', 'Kiger'],
-  },
-};
-
 /**
  * A paper's name inside an English sentence: "a valid third-party insurance", not "a valid Third-party insurance"
  * (simulation B10). Only a capital followed by a lowercase letter is lowered, so "PUC" and Hindi stay as they are.
@@ -586,6 +558,8 @@ export type VehicleEditPatch = Partial<Omit<VehicleFormValues, 'variant'>> & {
   colour?: GaragePaint;
   /** Hide the one-time "Finish setting up" strip on the account (2026-11-30). */
   setupStripHidden?: true;
+  /** A new pick from the vehicle picker (founder 2026-12-01): sent with a changed make or model. */
+  catalogue?: { makeId: string | null; modelId: string | null; custom: boolean };
 };
 
 /**

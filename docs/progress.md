@@ -2,6 +2,16 @@
 
 Founder: +91 box taller than the number input on iPhone; "ui consistency is needed". New audit checks `paired` (P1) and `consistency` (P2 notes + summary script), row `API-LOGIN-FLOW`, WebKit curated run (`browser` input of ui-state-audit.yml), checklist regenerated, runbook § 9.14, bug classes V1-V3. Playwright not run locally; the lead runs the workflow (commands in the hand-off). Next: read the summary of a full chromium run and the webkit run, fix the P1 mismatches, then decide which P2 classes become gates.
 
+## 2026-12-01 - Customer assistant ready to switch on + AI usage & cost + self-learning FAQ (branch worktree-agent-ad9e4dedb2b69ed2a, pushed, not merged)
+
+Founder requests (chatbot with proper context, usage optimised, daily/weekly/monthly AI cost, en/hi/Hinglish, product
+knowledge, 0-API replies, self-learning, user context, no API slowdown). Research `docs/research/assistant-chatbot.md`
+(summaries sent to the lead twice); decisions entry 2026-12-01; spec 18 "As built 2026-12-01". Migration **0138 not
+applied**; seed `pnpm db:seed:assistant-faqs` not run. Switch-on steps in spec 18. Playwright not run locally.
+Merged `origin/batch7` (migrations 0135–0137): ours is **0138** (journal idx 132, `when` after 0137, snapshot `prevId` =
+0137's id, `drizzle-kit generate` reports no changes). Mocked-API audit fixtures `api-mode/assistant-fixtures.ts` +
+hooks for rows ADM-AICOST, ADM-CHATBOT, ASSIST-PANEL; service policy copy now says Roadside help is live (en, hi).
+
 ## 2026-12-01 - Growth analytics: Admin → Analytics → Growth (branch worktree-agent-a9fa826e874278fee, pushed, not merged)
 
 Founder: visitors vs sign-ups by day/week/month, retention and time metrics, without slowing the API or adding cost. Built: research `docs/research/startup-analytics.md`; events `auth_code_sent|auth_code_verified|auth_signup_completed|auth_signin_completed|page_engaged` + page_view source/prev-seconds and server sign-up/sign-in events; bot drop + device kind at ingest; `analytics_daily` (migration 0135, journal idx 129, **not applied**); worker roll-up at 03:30 IST; `GET /v1/admin/analytics/growth` (`analytics:growth`); Growth tab (en + hi); audit row `API-ADM-GROWTH`. Decisions entry 2026-12-01; questions Q-GROWTH-1..3. Open: apply 0135, then the first roll-up runs at 03:30 IST; Playwright not run locally (`gh workflow run ui-state-audit.yml -f only=API-ADM-GROWTH`); if another branch also took 0135, renumber on merge.
@@ -13,6 +23,15 @@ Founder (angry): experience and skills must be selectable, then areas too. Typed
 ## 2026-12-01 - Admin partner applications card redone (branch worktree-agent-a32b981a6960edf3c, not merged)
 
 Founder: "this looks ugly". One heading, kind-only details (mechanic chips, no Sells), Approve/Reject equal-height row with helper text, decided cards "Hide details", name not repeated in meta, reCAPTCHA badge hidden globally. Audit rows API-ADM-APPS-CARDS (checklist regenerated, Playwright not run). Decision entry 2026-12-01. Open: typed mechanic fields come from branch worktree-agent-a7e04cc3842b3f3c3 (DTO has optional `mechanic`); business-application card still uses its own toggle.
+
+## 2026-12-01 - Vehicle catalogue + vehicle picker (branch worktree-agent-a7c975a60b63058df, pushed, not merged)
+
+Founder: users pick their vehicle from a list of Indian vehicles, with "Other" to type. Built: 914 models / 77 makes
+(2W 409, 3W 62, 4W 443) with sources (`docs/research/vehicle-catalogue.md`), seed `pnpm db:seed:vehicles`, migration
+**0139** (additive, NOT applied; journal idx 133, tag 0139, `when` 1796300000000 so it sorts after 0135–0138; merged origin/batch7, snapshot regenerated on 0137, `drizzle-kit generate` says no changes), public `GET /v1/vehicles/makes|models`, picker wired into
+booking + "Let MechDost choose", My Garage add/edit, roadside; admin Catalogue → Vehicles with "Vehicles people typed".
+Decision 2026-12-01 closes pending #4. Open: apply 0139 then run the seed; data quality pass (Q-VEH-1); audit rows
+`API-VEHICLE-PICKER-*` need the CI state audit (Playwright not run locally).
 
 ## 2026-12-01 - /ustaad placeholder card pinned over the scrolling blurred posts (branch worktree-agent-a6d451e2188b4e493, pushed, not merged)
 

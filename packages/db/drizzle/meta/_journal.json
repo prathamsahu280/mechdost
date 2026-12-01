@@ -925,6 +925,20 @@
       "when": 1796183654241,
       "tag": "0137_ustaad_discover_suggest",
       "breakpoints": true
+    },
+    {
+      "idx": 132,
+      "version": "7",
+      "when": 1796190000000,
+      "tag": "0138_assistant_ai_usage",
+      "breakpoints": true
+    },
+    {
+      "idx": 133,
+      "version": "7",
+      "when": 1796300000000,
+      "tag": "0139_vehicle_catalogue",
+      "breakpoints": true
     }
   ]
 }

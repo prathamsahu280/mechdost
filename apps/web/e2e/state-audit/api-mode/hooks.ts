@@ -149,6 +149,82 @@ async function prepareApi(page: Page, c: AuditCase): Promise<string[]> {
     }
   }
 
+  // Admin → AI usage & cost (founder 2026-12-01): the period switch of the per-feature table.
+  if (
+    c.code === 'ADM-AICOST' &&
+    (c.state.aicost === 'data' || c.state.aicost === 'empty') &&
+    c.state.period &&
+    c.state.period !== 'today'
+  ) {
+    const index = c.state.period === 'week' ? 1 : 2;
+    await clickIfPresent(
+      main.locator('button[data-track="admin_ai_cost_period"]').nth(index),
+      notes,
+      'no period switch',
+    );
+    await settleApi(page);
+  }
+
+  // Admin → Chatbot: the tab of the state, then the editor (approve a suggestion, edit or add an answer, or a save
+  // that answers 409 because someone else changed the answer).
+  if (c.code === 'ADM-CHATBOT') {
+    const state = String(c.state.chatbot);
+    const tab = state === 'answers' || state === 'flagged' ? 1 : state === 'notes' ? 2 : 0;
+    if (tab > 0) await clickIfPresent(main.locator('[role="tab"]').nth(tab), notes, 'chatbot tab not found');
+    await settleApi(page);
+    const editor = c.state.editor ?? 'closed';
+    if (editor === 'approve')
+      await clickIfPresent(
+        main.locator('button[data-track="admin_chatbot_approve_open"]').first(),
+        notes,
+        'no suggestion to approve',
+      );
+    if (editor === 'add')
+      await clickIfPresent(
+        main.locator('button[data-track="admin_chatbot_add"]').first(),
+        notes,
+        'no add button',
+      );
+    if (editor === 'edit' || editor === 'stale') {
+      if (tab === 0)
+        await clickIfPresent(main.locator('[role="tab"]').nth(1), notes, 'chatbot tab not found');
+      await clickIfPresent(
+        main.locator('button[data-track="admin_chatbot_edit"]').first(),
+        notes,
+        'no answer to edit',
+      );
+      if (editor === 'stale')
+        await clickIfPresent(
+          main.locator('button[data-track="admin_chatbot_save"]').first(),
+          notes,
+          'no save button',
+        );
+    }
+    await settleApi(page);
+  }
+
+  // Customer assistant panel: open it from the floating button, ask one question (the fixture picks the answer),
+  // and press "Helpful" for the voted state. `typing` holds the answer back, so the typing indicator is captured.
+  if (c.code === 'ASSIST-PANEL') {
+    await clickIfPresent(page.locator('button.assistant-launcher'), notes, 'no assistant button');
+    await page.waitForTimeout(800);
+    if (c.state.panel !== 'open') {
+      const input = page.locator('#assistant-input');
+      if ((await input.count()) === 0) notes.push('no assistant input');
+      else {
+        await input.fill(c.locale === 'hi' ? 'डिलीवरी कितने दिन में होगी?' : 'How long does delivery take?');
+        await input.press('Enter');
+        await page.waitForTimeout(c.state.panel === 'typing' ? 400 : 1_200);
+      }
+      if (c.state.panel === 'voted')
+        await clickIfPresent(
+          page.locator('#assistant-panel [role="group"] button').first(),
+          notes,
+          'no vote buttons',
+        );
+    }
+  }
+
   if (c.code === 'API-ADM-GARAGE') {
     if (c.state.tab && c.state.tab !== 'flags')
       await clickIfPresent(
@@ -456,6 +532,42 @@ async function prepareApi(page: Page, c: AuditCase): Promise<string[]> {
   // Public status form: submit it empty so the field errors show.
   if (c.code === 'API-PARTNER-STATUS' && c.state.form === 'invalid') {
     await main.locator('form button[type="submit"]').first().click();
+    await settleApi(page);
+  }
+  // Vehicle picker (founder 2026-12-01): open "Let MechDost choose", then search, or pick "Other" and type.
+  if (c.code === 'API-VEHICLE-PICKER') {
+    await clickIfPresent(
+      main.locator('[data-disclosure-trigger="finder-choose"]').first(),
+      notes,
+      'no choose toggle',
+    );
+    await settleApi(page);
+    const picker = main.locator('[data-vehicle-picker]').first();
+    const make = picker.locator('input[role="combobox"]').first();
+    if (c.state.picker === 'searching' && (await make.count()) > 0) {
+      await make.fill('hon');
+      await settleApi(page);
+    }
+    if (c.state.picker === 'other' && (await make.count()) > 0) {
+      await make.focus();
+      await clickIfPresent(picker.locator('[role="option"]').last(), notes, 'no Other option');
+      const typed = picker.locator('input:not([role="combobox"])');
+      if ((await typed.count()) >= 2) {
+        await typed.nth(0).fill('Shree Ganesh');
+        await typed.nth(1).fill('E-Rickshaw Deluxe');
+      } else notes.push('no typed fields');
+    }
+  }
+  // Admin → Catalogue → Vehicles: the typed queue tab, or the first make's models.
+  if (c.code === 'API-VEHICLE-ADMIN') {
+    const panel = main.locator('[data-admin-vehicles]').first();
+    if (c.state.tab === 'typed')
+      await clickIfPresent(panel.locator('[data-track="admin_vehicles_tab_typed"]'), notes, 'no typed tab');
+    else if (c.state.data !== 'error') {
+      const select = panel.locator('select').first();
+      if ((await select.count()) > 0)
+        await select.selectOption({ index: 1 }).catch(() => notes.push('no make'));
+    }
     await settleApi(page);
   }
   // Home servicing: switch the finder to "At my home" and pick the first pinned address.

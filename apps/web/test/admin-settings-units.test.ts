@@ -15,11 +15,11 @@ describe('settings units (DC-B2)', () => {
     expect(settingUnit('refunds.approval_sla_hours')).toBe('hours');
   });
 
-  it('keeps "messages" only for the assistant message cap', () => {
+  it('keeps "messages" only for the assistant message caps (all users, and per person since the chatbot)', () => {
     expect(settingUnit('assistant.daily_messages')).toBe('messages');
     const keys = Object.keys(OPERATIONAL_SETTINGS) as SettingKey[];
     const messageKeys = keys.filter((k) => settingUnit(k) === 'messages');
-    expect(messageKeys).toEqual(['assistant.daily_messages']);
+    expect(messageKeys.sort()).toEqual(['assistant.daily_messages', 'assistant.user_daily_messages']);
   });
 
   it('has an en and hi word for every unit label, and "count" shows no word', () => {

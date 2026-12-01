@@ -39,6 +39,7 @@ export default function GarageLayout({ children }: { children: ReactNode }) {
         namespaces={[
           'garage',
           'garageAi',
+          'vehiclePicker',
           // The AI tools in the Ask area (quote check, photo check, paper read; decision 2026-11-29).
           'garageAiTools',
           'account',

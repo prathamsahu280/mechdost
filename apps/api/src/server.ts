@@ -10,7 +10,9 @@ import { createApp } from './app';
 import { r2MediaHost } from './ustaad/media/r2';
 import { supabaseMediaHost } from './ustaad/media/supabase';
 import { countingMediaHost, createUsageCounter } from './usage/counter';
-import { createAnthropicProvider } from './assistant/provider';
+import { createAnthropicAssistant } from './assistant/provider';
+import { createAiMeter } from './ai-usage/meter';
+import { createAssistantRuntime } from './assistant/runtime';
 import { createGarageRecords } from './garage-ai/db-records';
 import { createAnthropicGarageAi } from './garage-ai/provider';
 import { createAnthropicGarageTools } from './garage-ai/provider-tools';
@@ -102,7 +104,12 @@ if (um.host === 'r2' && !um.r2)
   log('warn', 'ustaad_media_r2_missing', { note: 'R2_* not set — using Supabase Storage' });
 if (!mediaHost) log('warn', 'ustaad_media_disabled', { note: 'no media host — Ustaad uploads answer 503' });
 
+// AI cost log (founder 2026-12-01): one meter for every model call; rows are written in batches after the reply.
+const ai = createAiMeter(db);
+const assistantRuntime = createAssistantRuntime(db, { meter: ai.meter });
 const app = createApp({
+  aiMeter: ai.meter,
+  assistantRuntime,
   keyring,
   config,
   db,
@@ -110,12 +117,12 @@ const app = createApp({
   rateLimiter,
   // Device list places (decision 2026-11-28): null without GEOIP_CITY_DB or when the file cannot be read.
   geoip: await openGeoIp(config.geoipCityDb),
-  assistant: config.assistant ? createAnthropicProvider(config.assistant) : null,
+  assistant: config.assistant ? createAnthropicAssistant(config.assistant) : null,
   // My Garage AI (decision 2026-11-29): the model, and the owner's own garage as the only records it may read.
-  garageAi: config.garageAi ? createAnthropicGarageAi(config.garageAi) : null,
+  garageAi: config.garageAi ? createAnthropicGarageAi({ ...config.garageAi, meter: ai.meter }) : null,
   garageRecords: createGarageRecords(db),
   // Second batch (founder 2026-11-29): same switches; the speech vendor is chosen by GARAGE_STT_PROVIDER (none = voice off).
-  garageAiTools: config.garageAi ? createAnthropicGarageTools(config.garageAi) : null,
+  garageAiTools: config.garageAi ? createAnthropicGarageTools({ ...config.garageAi, meter: ai.meter }) : null,
   // The PDF reader runs poppler (apps/api/Dockerfile) as a limited child process; without poppler it answers "send a photo".
   pdfReader: createPopplerPdfReader(),
   speechToText: !config.garageStt
@@ -127,7 +134,7 @@ const app = createApp({
   smartCorrection: !config.smartCorrection
     ? null
     : config.smartCorrection.provider === 'anthropic'
-      ? createAnthropicCorrection(config.smartCorrection)
+      ? createAnthropicCorrection({ ...config.smartCorrection, meter: ai.meter })
       : createGeminiCorrection(config.smartCorrection),
   correctionCache: redis ? redisCorrectionCache(redis) : memoryCorrectionCache(),
   feedSnapshots: redis ? redisFeedSnapshots(redis) : memoryFeedSnapshots(),
@@ -189,7 +196,7 @@ function shutdown(signal: string) {
   stopWarm();
   clearInterval(usageFlushTimer);
   server.close(() => {
-    void flushUsage()
+    void Promise.all([flushUsage(), ai.writer.flush(), assistantRuntime.flush()])
       .then(() => Promise.all([sql.end({ timeout: 5 }), sentry.flush()]))
       .finally(() => process.exit(0));
   });

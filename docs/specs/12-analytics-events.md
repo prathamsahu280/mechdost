@@ -477,3 +477,11 @@ Research and metric definitions: `docs/research/startup-analytics.md`. Spec 08 "
 - **Roll-up table `analytics_daily`** (migration 0135, additive, not applied): `(period day|week|month, day, metric, dim all|device|source|section, dim_value) -> value bigint`, primary key on those five; RLS on, no client access; version/updated_at triggers. Metric keys `GROWTH_METRICS` (`packages/shared/src/growth.ts`); cohort rows are keyed by the cohort day. Written only by the worker (03:30 to 06:00 IST), read only by the growth API. Size about 400 rows a day (~13 MB a year).
 - **Exclusions:** visitor ids that completed a staff sign-in (client `auth_signin_completed actor=staff`, 90-day lookback) and users holding any staff role. Consent: web events exist only for visitors who allowed analytics, so visitor metrics are consented visitors (sign-ups count everyone; Q-GROWTH-1).
 - **Admin events:** `admin_analytics_tab {tab: overview|workshops|growth}`, `admin_growth_view {preset, granularity}`, `admin_growth_export {rows}`.
+
+## Vehicle picker events (2026-12-01)
+
+Client: `vehicle_picker_custom_used` {surface, type, field make|model} (once per form view), `vehicle_picker_saved_used`
+{surface, type}, `vehicle_picker_completed` {surface, type, custom, withYear} (after the form was sent). Server:
+`vehicle_custom_recorded` {entryId, type, surface, makeKnown}, `admin_vehicle_make_saved` {makeId, action},
+`admin_vehicle_model_saved` {modelId, makeId, type, action}, `admin_vehicle_custom_resolved` {entryId, action,
+modelId}. Surfaces: `service_request`, `garage`, `roadside`. Never the typed text or a plate.

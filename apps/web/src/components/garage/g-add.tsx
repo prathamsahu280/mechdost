@@ -14,7 +14,6 @@ import {
   paintIdAt,
   paintIndex,
   PAINTS,
-  POPULAR,
   savePaint,
   vehicleKind,
   vehiclePatch,
@@ -27,17 +26,18 @@ import { useLoose } from './garage-ui';
 import { VehicleArt } from './g-art';
 import type { Notice } from './g-sheets';
 import type { GarageVehicleDto } from '@/lib/garage/types';
+import type { VehiclePick } from '@mechdost/shared/vehicle-catalogue';
+import { trackPickCompleted, VehiclePicker } from '../vehicles/vehicle-picker';
 
 const TYPES: readonly VehicleType[] = ['2W', '3W', '4W'];
 const TYPE_KEY = { '2W': 'g_w2', '3W': 'g_w3', '4W': 'g_w4' } as const;
-const OTHER = '__other__';
 /** The demo's year chips; "Other year" takes any year from 1990 (simulation B9, 2026-11-29). */
 const YEARS = [2026, 2025, 2024, 2022, 2020, 2018];
 const BODIES: readonly BodyStyle[] = ['scooter', 'motorcycle'];
 
 /**
  * "Add vehicle": three steps (type and make; model, body, year and fuel; paint, number plate and odometer), then
- * "Park in bay". Popular makes and models are one tap each; "Other" lets the owner type any name or year. A
+ * "Park in bay". Make and model come from the vehicle picker (the catalogue; "Other" to type, founder 2026-12-01). A
  * two-wheeler says scooter or motorcycle (guessed from the model, changeable): it picks the parts list. Fuels follow
  * the type. The paint is a look kept on this device. Confetti and the shutter lift come from the page.
  * With `editing` it is the same form for an edit (simulation I2: one form for add and edit): filled in, the plate typed
@@ -74,14 +74,10 @@ export function AddSheet({
   // A new vehicle starts with nothing chosen (founder 2026-11-30, Q-GAR-ADDPRESET): null = not chosen yet. An edit
   // starts from the vehicle's own values. "Other" is its own flag, so an empty typed name is not "not chosen".
   const [type, setType] = useState<VehicleType | null>(initial?.type ?? null);
+  // Make and model come from the vehicle picker (founder 2026-12-01: the catalogue, "Other" to type).
   const [make, setMake] = useState<string | null>(initial?.make ?? null);
-  const [customMake, setCustomMake] = useState(
-    () => initial !== null && !Object.keys(POPULAR[initial.type]).includes(initial.make),
-  );
   const [model, setModel] = useState<string | null>(initial?.model ?? null);
-  const [customModel, setCustomModel] = useState(
-    () => initial !== null && !(POPULAR[initial.type][initial.make] ?? []).includes(initial.model),
-  );
+  const [pick, setPick] = useState<VehiclePick | null>(null);
   const [variant, setVariant] = useState(initial?.variant ?? '');
   const [body, setBody] = useState<BodyStyle | null>(initial ? initial.bodyStyle : null);
   const [year, setYear] = useState<number | null>(initial?.year ?? null);
@@ -97,36 +93,36 @@ export function AddSheet({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const makes = type === null ? [] : Object.keys(POPULAR[type]);
-  const models = type === null || make === null ? [] : (POPULAR[type][make] ?? []);
   const odoKm = odo.trim() === '' ? null : Number(odo);
   const odoBad = odoKm !== null && (!Number.isInteger(odoKm) || odoKm < 0 || odoKm > ODOMETER_MAX_KM);
-  const missing = step === 3 ? null : addStepMissing(step, { type, make, model, year, fuel });
+  // Step 1 now holds the make and the model (one picker); step 2 keeps body, year and fuel.
+  const missing =
+    step === 3
+      ? null
+      : step === 1
+        ? (addStepMissing(1, { type, make, model, year, fuel }) ??
+          (model === null || model.trim().length < 1 ? 'model' : null))
+        : addStepMissing(2, { type, make, model, year, fuel });
 
   // The model picks the body style until the owner changes it; fuels follow the type. A new type clears the make and
-  // model (they belong to the type) and a fuel the type does not offer; a new make clears the model. Nothing is guessed.
-  function pickModel(next: string, custom: boolean) {
-    setModel(next);
-    setCustomModel(custom);
-    setBody(type === null ? null : bodyStyleFor(type, next));
-  }
+  // model (they belong to the type) and a fuel the type does not offer. Nothing is guessed.
   function pickType(next: VehicleType) {
     setType(next);
     setMake(null);
-    setCustomMake(false);
     setModel(null);
-    setCustomModel(false);
+    setPick(null);
     setBody(null);
     if (fuel !== null && !fuelsFor(next).includes(fuel)) setFuel(null);
   }
-  function pickMake(next: string) {
-    const other = next === OTHER;
-    setMake(other ? '' : next);
-    setCustomMake(other);
-    setModel(null);
-    setCustomModel(false);
-    setBody(null);
+  function onPick(p: VehiclePick | null) {
+    setPick(p);
+    if (p === null) return;
+    setMake(p.make);
+    setModel(p.model);
+    setBody(bodyStyleFor(p.type, p.model));
+    if (p.fuel !== null && fuelsFor(p.type).includes(p.fuel)) setFuel(p.fuel);
   }
+  const catalogue = pick ? { makeId: pick.makeId, modelId: pick.modelId, custom: pick.custom } : undefined;
 
   const opt = (label: string, on: boolean, click: () => void, key?: string) => (
     <button key={key ?? label} type="button" className="g-opt g-press" aria-pressed={on} onClick={click}>
@@ -166,6 +162,9 @@ export function AddSheet({
           registration: reg,
         }),
         ...(paintIdAt(paint) === editing.colour ? {} : { colour: paintIdAt(paint) }),
+        ...(catalogue && (make.trim() !== initial.make || model.trim() !== initial.model)
+          ? { catalogue }
+          : {}),
       });
       setBusy(false);
       if (!saved.ok) {
@@ -187,8 +186,10 @@ export function AddSheet({
       bodyStyle: type === '2W' ? body : null,
       odometerKm: odoKm,
       colour: paintIdAt(paint),
+      ...(catalogue ? { catalogue } : {}),
     });
     setBusy(false);
+    if (pick && res.ok) trackPickCompleted('garage', { ...pick, year });
     if (!res.ok) {
       setError(res.reason === 'full' ? t('g_limit', { max }) : t('g_addFail'));
       return;
@@ -219,68 +220,20 @@ export function AddSheet({
           </div>
         </fieldset>
         {type === null ? null : (
-          <fieldset className="g-field">
-            <legend>{t('g_make')}</legend>
-            <div className="g-opts">
-              {makes.map((m) =>
-                opt(m, !customMake && make === m, () => {
-                  pickMake(m);
-                }),
-              )}
-              {opt(
-                t('g_otherName'),
-                customMake,
-                () => {
-                  pickMake(OTHER);
-                },
-                OTHER,
-              )}
-            </div>
-            {customMake ? (
-              <input
-                aria-label={t('g_make')}
-                value={make ?? ''}
-                maxLength={40}
-                autoComplete="off"
-                onChange={(e) => {
-                  setMake(e.currentTarget.value);
-                }}
-              />
-            ) : null}
-          </fieldset>
+          <div className="g-field">
+            <VehiclePicker
+              key={type}
+              surface="garage"
+              type={type}
+              askYear={false}
+              initial={initial?.type === type ? { make: initial.make, model: initial.model } : undefined}
+              onChange={onPick}
+            />
+          </div>
         )}
       </>
     ) : step === 2 ? (
       <>
-        <fieldset className="g-field">
-          <legend>{t('g_model')}</legend>
-          <div className="g-opts">
-            {models.map((m) =>
-              opt(m, !customModel && model === m, () => {
-                pickModel(m, false);
-              }),
-            )}
-            {opt(
-              t('g_otherName'),
-              customModel,
-              () => {
-                pickModel('', true);
-              },
-              OTHER,
-            )}
-          </div>
-          {customModel ? (
-            <input
-              aria-label={t('g_model')}
-              value={model ?? ''}
-              maxLength={60}
-              autoComplete="off"
-              onChange={(e) => {
-                pickModel(e.currentTarget.value, true);
-              }}
-            />
-          ) : null}
-        </fieldset>
         <div className="g-field">
           <label htmlFor="g-add-variant">{t('g_variant')}</label>
           <input

@@ -5,7 +5,10 @@ import {
   confirmPasswordReset,
   connectAuthEmulator,
   EmailAuthProvider,
-  getAuth,
+  browserLocalPersistence,
+  browserSessionPersistence,
+  indexedDBLocalPersistence,
+  initializeAuth,
   linkWithCredential,
   onAuthStateChanged,
   RecaptchaVerifier,
@@ -70,7 +73,11 @@ function firebaseAuth(locale: string): Auth {
         // Web push (Q103) reads the same app: the sender id must be on whichever code created it first.
         messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
       });
-    auth = getAuth(app);
+    // The default persistence of Firebase's own getAuth, without its popup/redirect resolver: Firebase starts that one proactively on Safari and
+    // iOS (apis.google.com script + an auth iframe) although sign-in here is by phone only (WebKit audit 2026-12-01).
+    auth = initializeAuth(app, {
+      persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence],
+    });
     const emulator = process.env.NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_HOST;
     if (emulator) connectAuthEmulator(auth, `http://${emulator}`, { disableWarnings: true });
   }

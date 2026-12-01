@@ -610,3 +610,37 @@ source (Department of Posts 2025 or uploaded by staff), size in km², and per ro
 `admin_edited`, and writes an `audit_log` row (`pincode_area.replaced`). Errors are codes (`PINCODE_AREA_GEOJSON | _INVALID | _PARTS |
 _SIZE | _OUTSIDE_CITY`, `STALE_PINCODE_AREA`) with en + hi messages. Analytics: `admin_pincode_change {action: area_replaced}`.
 **Later:** editing the outline on a map (draw, move edges, preview neighbours).
+
+## AI usage & cost and Chatbot (founder 2026-12-01)
+
+Two real-sign-in sections (`src/lib/sections.ts` REAL_SIGN_IN_ONLY; `admin-nav-permissions.ts`; side bar groups System and Content).
+
+- **AI usage & cost** (`ai_cost`, permission `ai_cost:read`: finance + super admin; `components/portal/admin-ai-cost-api.tsx`, from
+  `GET /v1/admin/ai-usage`). Three tiles (today, this week from Monday, this month; IST) with ₹ total (two decimals, `formatINR`) and
+  calls; a per-feature table for the chosen period (calls, input, cache read, cache write, output tokens, ₹; every feature listed,
+  zero rows included); a 31-day bar chart (inline SVG like the Usage sparkline, plus a table of the values in a disclosure; Recharts
+  is not a web dependency yet, so none was added); a card with the assistant's daily ₹ cap and message cap linking to Admin →
+  Settings; footnote "estimates from token counts x price table at ₹{inrPerUsd}/USD". Read-only, no primary action.
+- **Chatbot** (`chatbot`, permission `assistant:manage`: super admin; `admin-chatbot-api.tsx`, `GET /v1/admin/assistant?suggestions=all`).
+  Tiles (last `days` days: free share = free/(free+AI), estimated ₹ saved, AI ₹ cost, suggestions waiting, thumbs up/down); tabs
+  Suggestions (pending cards with question, count, average cost, answers per style, consistent badge; **Approve and publish** opens
+  one inline editor prefilled from the suggestion, **Dismiss**; automatically added ones listed below without actions), Answers
+  (search, topic filter, source badge seed/admin/suggestion/auto, active switch, "Many thumbs-down" badge from
+  `stats.flaggedFaqIds`, Edit, Add answer) and Notes (facts for the model, never shown to customers). The editor validates with the
+  shared `FaqEntryInput` schema (one phrasing per line; link must be a site path); writes carry `expectedVersion`; a 409 shows
+  "changed meanwhile" and reloads. Helpers and their tests: `src/lib/admin-ai-view.ts`, `test/admin-ai-view.test.ts`.
+- Analytics clicks (`data-track`): `admin_ai_cost_period`, `admin_ai_cost_caps_edit`, `admin_chatbot_tab`, `admin_chatbot_add`,
+  `admin_chatbot_approve_open`, `admin_chatbot_dismiss`, `admin_chatbot_toggle`, `admin_chatbot_edit`, `admin_chatbot_save`.
+- UI state audit rows: `ADM-AICOST`, `ADM-CHATBOT`, `ASSIST-PANEL` in `e2e/state-audit/model-api.ts` (real API harness; the mocked API
+  fixtures for these states are still to be added to `e2e/state-audit/api-mode/fixtures.ts`).
+
+## Catalogue → Vehicles (founder 2026-12-01)
+
+Panel in the Catalogue section (real sign-in), permission `categories:write` (super admin, catalogue manager); the API
+checks it on every call (`/v1/admin/vehicles/*`, no-store, per-user limit, verified staff). Two tabs: **Makes and
+models** (choose a make or search; edit or add a make: name, Hindi name only if the brand uses one, search words,
+"listed first for" types, order, shown; edit or add a model: name, type, body, fuels, years, approximate, popular,
+shown) and **Vehicles people typed** (open / added / dismissed; most typed first; "Add to catalogue" opens the model
+form prefilled and creates the make if new; "Dismiss"). Every write is compare-and-set on `version` (409
+`STALE_VERSION`), audited (`audit_log` entity `vehicle_catalogue`), records a server event, and marks the row edited so
+the seed's `--update` never overwrites it. Public picker lists refresh within about 7 minutes of an edit.

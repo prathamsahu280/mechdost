@@ -14,6 +14,7 @@ import {
   type ServiceRequestStatus,
 } from '@mechdost/shared/state';
 import { istDateString } from '@mechdost/shared/time';
+import { normaliseVehicleText } from '@mechdost/shared/vehicle-catalogue';
 import { MAX_RESCHEDULES } from '@mechdost/shared/workshop-slots';
 import type { VehicleType } from '@mechdost/shared/vehicles';
 import {
@@ -48,6 +49,7 @@ import { localized } from './localized';
 import type { Tx } from './orders';
 import { rowsOf } from './sql-rows';
 import { releaseRequestSlots } from './workshop-slots';
+import { resolveVehiclePick, type ResolvedVehicle } from './vehicle-catalogue';
 
 /**
  * Service requests (spec 06), customer side and the shared core. Every status change goes through
@@ -715,6 +717,16 @@ export function assertBookableDate(date: string, days: number, now = new Date())
     throw new ValidationError(`Pick a date from today up to ${String(days)} days ahead`, 'DATE_OUT_OF_RANGE');
 }
 
+/**
+ * The stored vehicle text: what the form showed, unless it does not name the picked catalogue model (then the
+ * catalogue's "Make Model"), so a tampered text never hides the real pick.
+ */
+export function vehicleSnapshotText(typed: string, picked: ResolvedVehicle): string {
+  if (picked.modelId === null) return typed;
+  const norm = (x: string) => normaliseVehicleText(x).replace(/ /g, '');
+  return norm(typed).includes(norm(picked.model)) ? typed : `${picked.make} ${picked.model}`.slice(0, 80);
+}
+
 const vehicleKeyOf = (vehicleId: string | null | undefined, text: string) =>
   vehicleId ?? `text:${text.trim().toLowerCase().replace(/\s+/g, ' ')}`;
 
@@ -761,9 +773,15 @@ export async function createServiceRequest(
       .limit(1);
     if (!place?.cityId) throw new ValidationError('We do not serve this PIN code yet', 'PINCODE_NOT_SERVED');
 
+    let saved: { makeId: string | null; modelId: string | null; custom: boolean } | null = null;
     if (b.vehicleId) {
       const [v] = await tx
-        .select({ id: vehicles.id })
+        .select({
+          id: vehicles.id,
+          makeId: vehicles.vehicleMakeId,
+          modelId: vehicles.vehicleModelId,
+          custom: vehicles.vehicleCustom,
+        })
         .from(vehicles)
         .where(
           and(
@@ -774,6 +792,7 @@ export async function createServiceRequest(
         )
         .limit(1);
       if (!v) throw new NotFoundError('Vehicle not found');
+      saved = { makeId: v.makeId, modelId: v.modelId, custom: v.custom };
     }
 
     // Home visit: a pinned saved address of this customer decides the place (and the PIN must be the address's).
@@ -853,6 +872,24 @@ export async function createServiceRequest(
       throw new ValidationError('Describe the concern so we can choose a workshop', 'CONCERN_REQUIRED');
     }
 
+    // Vehicle picker (founder 2026-12-01): catalogue ids are checked; a typed "Other" vehicle is counted for the admin.
+    const fromPicker = await resolveVehiclePick(
+      tx,
+      {
+        type: b.vehicleType,
+        makeId: b.vehicleMakeId,
+        modelId: b.vehicleModelId,
+        make: b.vehicleMakeName ?? '',
+        model: b.vehicleModelName ?? '',
+        surface: 'service_request',
+      },
+      { countTyped: b.vehicleCustom === true && Boolean(b.vehicleMakeName) && Boolean(b.vehicleModelName) },
+    );
+    // A saved My Garage vehicle carries its own catalogue pick (already checked when it was saved).
+    const picked: ResolvedVehicle =
+      saved && fromPicker.modelId === null && !fromPicker.custom
+        ? { ...fromPicker, makeId: saved.makeId, modelId: saved.modelId, custom: saved.custom }
+        : fromPicker;
     const values = {
       userId: input.userId,
       cityId: place.cityId,
@@ -860,7 +897,10 @@ export async function createServiceRequest(
       routingMode: workshopId ? 'chosen' : 'mechdost',
       vehicleId: b.vehicleId ?? null,
       vehicleType: b.vehicleType,
-      vehicleText: b.vehicle,
+      vehicleText: vehicleSnapshotText(b.vehicle, picked),
+      vehicleMakeId: picked.makeId,
+      vehicleModelId: picked.modelId,
+      vehicleCustom: picked.custom,
       vehicleKey: vehicleKeyOf(b.vehicleId, b.vehicle),
       services,
       concern: b.concern ?? null,
