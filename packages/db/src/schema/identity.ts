@@ -434,10 +434,10 @@ export const vehicles = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
     vehicleVariantId: uuid().references(() => vehicleVariants.id, { onDelete: 'set null' }),
-    /** Catalogue picks (0135, founder 2026-12-01); null for typed ("Other") and older free-text rows. */
+    /** Catalogue picks (0139, founder 2026-12-01); null for typed ("Other") and older free-text rows. */
     vehicleMakeId: uuid().references(() => vehicleMakes.id, { onDelete: 'set null' }),
     vehicleModelId: uuid().references(() => vehicleModels.id, { onDelete: 'set null' }),
-    /** The owner used "Other" and typed the make or model (rows before 0135 are false with null ids). */
+    /** The owner used "Other" and typed the make or model (rows before 0139 are false with null ids). */
     vehicleCustom: boolean().notNull().default(false),
     type: text().notNull(),
     make: text().notNull(),

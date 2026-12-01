@@ -50,8 +50,9 @@ import {
 import type { AuditCase } from '../cases.ts';
 import { layoutMocks, policyMocks, settingsMocks } from './admin-config-fixtures.ts';
 import { garageMocks } from './garage-fixtures.ts';
+import { vehicleAdminMocks, vehiclePickerMocks } from './vehicle-fixtures.ts';
 import { usageMocks } from './usage-fixtures.ts';
-import { homeFinderMocks, homeJobMocks, homeRequestMocks } from './home-fixtures.ts';
+import { homeFinderMocks, homeJobMocks, homeRequestMocks, roleMock } from './home-fixtures.ts';
 import { adminWorkshopAnalyticsMocks, workshopPerformanceMocks } from './workshop-analytics-fixtures.ts';
 import { customerPhotoMocks, productPhotoMocks, workshopPhotoMocks } from './photo-fixtures.ts';
 import { accountDeletionMocks, accountSupportMocks, adminSupportMocks } from './support-fixtures.ts';
@@ -2048,6 +2049,10 @@ export function mocksFor(c: AuditCase): Mock[] {
       return [];
     case 'API-USTAAD-ENTRY':
       return ustaadEntryMocks();
+    case 'API-VEHICLE-PICKER':
+      return [roleMock(c), ...vehiclePickerMocks(c)];
+    case 'API-VEHICLE-ADMIN':
+      return [meMock(), ...vehicleAdminMocks(c)];
     case 'API-USTAAD-PREVIEW':
       return []; // static placeholder: it asks the API for nothing
     default:

@@ -1,3 +1,12 @@
+## 2026-12-01 - Vehicle catalogue + vehicle picker (branch worktree-agent-a7c975a60b63058df, pushed, not merged)
+
+Founder: users pick their vehicle from a list of Indian vehicles, with "Other" to type. Built: 914 models / 77 makes
+(2W 409, 3W 62, 4W 443) with sources (`docs/research/vehicle-catalogue.md`), seed `pnpm db:seed:vehicles`, migration
+**0139** (additive, NOT applied; journal idx 133, tag 0139; 0135–0138 belong to other branches, the lead re-checks idx at merge), public `GET /v1/vehicles/makes|models`, picker wired into
+booking + "Let MechDost choose", My Garage add/edit, roadside; admin Catalogue → Vehicles with "Vehicles people typed".
+Decision 2026-12-01 closes pending #4. Open: apply 0139 then run the seed; data quality pass (Q-VEH-1); audit rows
+`API-VEHICLE-PICKER-*` need the CI state audit (Playwright not run locally).
+
 ## 2026-12-01 - /ustaad placeholder card pinned over the scrolling blurred posts (branch worktree-agent-a6d451e2188b4e493, pushed, not merged)
 
 Founder request. 8 sample posts, card `sticky top-[88px]`, section `overflow-x-clip`; audit check `pinned` added to rows `API-USTAAD-PREVIEW` and `API-USTAAD-ENTRY`, checklist regenerated. Playwright not run locally (needs the audit in CI). Decisions entry 2026-12-01.

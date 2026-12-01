@@ -165,7 +165,7 @@ export const rsaRequests = pgTable(
     vehicleType: text().notNull(),
     fuel: text().notNull(),
     vehicleLabel: text(),
-    /** Catalogue pick behind the label (0135); null for "Other" (typed, `vehicle_custom`) and older requests. */
+    /** Catalogue pick behind the label (0139); null for "Other" (typed, `vehicle_custom`) and older requests. */
     vehicleMakeId: uuid().references(() => vehicleMakes.id, { onDelete: 'set null' }),
     vehicleModelId: uuid().references(() => vehicleModels.id, { onDelete: 'set null' }),
     vehicleCustom: boolean().notNull().default(false),

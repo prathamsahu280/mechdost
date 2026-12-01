@@ -147,7 +147,7 @@ export async function resolveVehiclePick(
         ),
       )
       .limit(1);
-    if (!row || row.type !== pick.type || (pick.makeId && pick.makeId !== row.makeId))
+    if (row?.type !== pick.type || (pick.makeId && pick.makeId !== row.makeId))
       throw new ValidationError('This vehicle is not in the catalogue', 'VEHICLE_NOT_IN_CATALOGUE');
     return { makeId: row.makeId, modelId: row.modelId, make: row.make, model: row.model, custom: false };
   }
@@ -241,7 +241,7 @@ export async function adminListVehicleMakes(db: Tx): Promise<AdminVehicleMake[]>
     sortOrder: m.sortOrder,
     active: m.active,
     source: m.source,
-    models: Number(models),
+    models,
     edited: m.editedAt !== null,
     version: m.version,
   }));

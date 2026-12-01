@@ -170,7 +170,11 @@ export function buildVehicleCatalogue(
 }
 
 const csvCell = (v: unknown): string => {
-  const s = Array.isArray(v) ? v.join(';') : v === null || v === undefined ? '' : String(v);
+  const s = Array.isArray(v)
+    ? v.join(';')
+    : typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean'
+      ? String(v)
+      : '';
   return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 

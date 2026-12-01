@@ -22,6 +22,7 @@ import { adminSettingsRoutes } from './routes/admin-settings';
 import { adminErrorRoutes } from './routes/admin-errors';
 import { adminUsageRoutes } from './routes/admin-usage';
 import { adminGarageRoutes } from './routes/admin-garage';
+import { vehicleAdminRoutes, vehiclePublicRoutes } from './routes/vehicles';
 import { assistantRoutes } from './routes/assistant';
 import { garageAiRoutes } from './routes/garage-ai';
 import { garageAiToolsRoutes } from './routes/garage-ai-tools';
@@ -189,6 +190,9 @@ export function createApp(deps: AppDeps) {
   v1.route('/', adminErrorRoutes(deps, sessions));
   v1.route('/', adminUsageRoutes(deps, sessions));
   v1.route('/', adminGarageRoutes(deps, sessions));
+  // Vehicle catalogue + picker lists (founder 2026-12-01).
+  v1.route('/', vehiclePublicRoutes(deps));
+  v1.route('/', vehicleAdminRoutes(deps, sessions));
   v1.route('/', adminContentRoutes(deps, sessions));
   v1.route('/', shopOrderRoutes(deps, sessions));
   v1.route('/', shopInventoryRoutes(deps, sessions));

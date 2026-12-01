@@ -455,3 +455,11 @@ Server events (typed in `packages/shared/src/analytics.ts`; ids, codes, counts, 
   `{ code, from, to }`.
 - **2026-11-30 (web):** Home trending tags reuse `ustaad_tag_opened {}`; the links carry `data-track`
   `ustaad_home_trending_rail` / `ustaad_home_trending_row`.
+
+## Vehicle picker events (2026-12-01)
+
+Client: `vehicle_picker_custom_used` {surface, type, field make|model} (once per form view), `vehicle_picker_saved_used`
+{surface, type}, `vehicle_picker_completed` {surface, type, custom, withYear} (after the form was sent). Server:
+`vehicle_custom_recorded` {entryId, type, surface, makeKnown}, `admin_vehicle_make_saved` {makeId, action},
+`admin_vehicle_model_saved` {modelId, makeId, type, action}, `admin_vehicle_custom_resolved` {entryId, action,
+modelId}. Surfaces: `service_request`, `garage`, `roadside`. Never the typed text or a plate.

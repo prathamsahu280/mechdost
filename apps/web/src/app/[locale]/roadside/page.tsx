@@ -22,7 +22,7 @@ export default async function RoadsidePage() {
     <Container className="py-10 tab:py-14">
       <PageIntro eyebrow={t('eyebrow')} line1={t('title')} lead={t('lead')} />
       <div className="mt-8">
-        <ClientMessages namespaces={['roadside', 'finder']}>
+        <ClientMessages namespaces={['roadside', 'finder', 'vehiclePicker', 'accountApi']}>
           <RoadsideRequest />
         </ClientMessages>
       </div>

@@ -600,3 +600,14 @@ source (Department of Posts 2025 or uploaded by staff), size in km², and per ro
 `admin_edited`, and writes an `audit_log` row (`pincode_area.replaced`). Errors are codes (`PINCODE_AREA_GEOJSON | _INVALID | _PARTS |
 _SIZE | _OUTSIDE_CITY`, `STALE_PINCODE_AREA`) with en + hi messages. Analytics: `admin_pincode_change {action: area_replaced}`.
 **Later:** editing the outline on a map (draw, move edges, preview neighbours).
+
+## Catalogue → Vehicles (founder 2026-12-01)
+
+Panel in the Catalogue section (real sign-in), permission `categories:write` (super admin, catalogue manager); the API
+checks it on every call (`/v1/admin/vehicles/*`, no-store, per-user limit, verified staff). Two tabs: **Makes and
+models** (choose a make or search; edit or add a make: name, Hindi name only if the brand uses one, search words,
+"listed first for" types, order, shown; edit or add a model: name, type, body, fuels, years, approximate, popular,
+shown) and **Vehicles people typed** (open / added / dismissed; most typed first; "Add to catalogue" opens the model
+form prefilled and creates the make if new; "Dismiss"). Every write is compare-and-set on `version` (409
+`STALE_VERSION`), audited (`audit_log` entity `vehicle_catalogue`), records a server event, and marks the row edited so
+the seed's `--update` never overwrites it. Public picker lists refresh within about 7 minutes of an edit.

@@ -398,3 +398,20 @@ Founder, 2026-11-29: "my garage looks nothing like the html u gave", "my garage 
   `visualViewport`; `garage.css` under 640 px) so the field being typed in stays visible on Android. The Ask-about-this-
   vehicle placeholder is now one line: "When did I last change the oil?" / "ऑयल आख़िरी बार कब बदला?". Guard:
   `apps/web/test/composer-sweep.test.ts`.
+
+## Vehicle picker (founder 2026-12-01)
+
+Every form that asks for a vehicle uses one picker (`apps/web/src/components/vehicles/vehicle-picker.tsx`): the form's
+vehicle-type chips, then a searchable **make** combobox (popular makes first) and a **model** combobox (popular first,
+years shown, Hinglish- and typo-tolerant search: "splender", "dezire", "एक्टिवा"), then an optional year and fuel. The
+last option of each list is **"Other / not in the list"**: it opens a text field; the typed names are stored as before,
+flagged `vehicle_custom = true`, and counted in the admin queue "Vehicles people typed". Signed-in customers see their
+My Garage vehicles first as one-tap chips (plate masked "CG04 •• 1234") plus "Another vehicle". If the list cannot load,
+the picker becomes two text fields (the form never blocks). WAI-ARIA combobox pattern (input keeps focus, arrows,
+Enter, Escape, polite match count). Data: catalogue ids (`vehicle_make_id`, `vehicle_model_id`) + the text snapshot;
+the API checks ids (exist, active, same type) and stores the catalogue names. Catalogue and sources:
+`docs/research/vehicle-catalogue.md`; decision 2026-12-01.
+
+Here: My Garage "Add vehicle" step 1 is the type and the picker (make + model; the hard-coded popular list is gone);
+edit opens a typed vehicle under "Other" with its names filled in. `POST/PATCH /v1/me/vehicles` take `vehicleMakeId`,
+`vehicleModelId`, `vehicleCustom`; the answer carries `vehicleModelId`.

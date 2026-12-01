@@ -298,3 +298,11 @@ New tables, all RLS on with no client grants (listed `none` in `test/rls-invento
 New table `vehicle_part_check_reviews` (append-only, update refused by trigger; unique per `part_check_id`; reason code; RLS on, listed `none` in `test/rls-inventory.ts`): staff void a workshop part check without editing or deleting it, and every reader skips a voided check (`latestChecks`). `vehicle_record_flags` gains `resolution` (`kept` / `voided`) and `resolution_reason` (the shared review reason codes) with CHECKs; a flag is decided once by a conditional UPDATE on `version` and `status = 'open'`. Odometer voids reuse `vehicle_odometer_reviews`. Migration file `0124_garage_admin_review` (journal idx 119; file numbers run ahead of the journal index).
 
 - `pincode_areas` (2026-11-29, migration 0128): PK = `pincodes.pincode` (FK restrict) so one polygon per PIN; `city_id` FK; `geom` valid non-empty MultiPolygon (CHECK `ST_IsValid`) with a GIST index; `source` in (`dop_2025`,`admin`) and `(source='admin') = admin_edited` CHECKs; attribution length CHECK. RLS on, anon/authenticated revoked, version and updated_at triggers; writes only through `packages/db/src/repo/pincode-areas.ts` (compare-and-set on `version`, audited) and the add-only seed (`pincode-areas-seed.ts`, advisory lock).
+
+## Vehicle catalogue (2026-12-01, migration 0139)
+
+`vehicle_makes` / `vehicle_models` are admin-edited with compare-and-set on `version` (bump + touch triggers);
+CHECKs on body (fits the type in the repository), fuels, years, `discontinued = (year_to is not null)`, source.
+`vehicle_custom_entries` has one row per normalised make + model + type (unique `norm_key`, upsert increments
+`use_count`; no user id). Requests and vehicles keep a text snapshot plus nullable catalogue ids (`on delete set
+null`) and `vehicle_custom`. Seed is add-only and never overwrites an edited row.

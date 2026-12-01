@@ -186,7 +186,7 @@ export const serviceRequests = pgTable(
     vehicleType: text().notNull(),
     /** Snapshot of what the customer typed or picked ("Honda Activa 6G"). */
     vehicleText: text().notNull(),
-    /** Catalogue pick (0135); null for "Other" (typed, `vehicle_custom`) and for requests before the picker. */
+    /** Catalogue pick (0139); null for "Other" (typed, `vehicle_custom`) and for requests before the picker. */
     vehicleMakeId: uuid().references(() => vehicleMakes.id, { onDelete: 'set null' }),
     vehicleModelId: uuid().references(() => vehicleModels.id, { onDelete: 'set null' }),
     vehicleCustom: boolean().notNull().default(false),

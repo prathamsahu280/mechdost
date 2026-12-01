@@ -886,6 +886,45 @@ Founder hit the error page on /checkout while paying (live ₹1 rider test). Evi
 
 Founder: "for mechanics at the bottom bar … remove one of the 4 … and then add mechanic network down there for easy accessibility". Builder call on which one: "Workshops" (finding a workshop is for vehicle owners) becomes "Network" (/ustaad) for anyone the pre-paint partner hint marks mechanic or workshop (the people the network is for); everyone else keeps today's dock. CSS swap (`.tab-guest-only` / `.tab-member-only`), no session read, no layout shift. Guard: `apps/web/test/network-tab.test.ts`.
 
+## 2026-12-01 — Vehicle catalogue and vehicle picker; closes pending decision #4 (founder)
+
+Founder (photo of the workshop form, "Make and model: e.g. Honda Activa 6G" typed by hand): "we need to have the users
+select their vehicles you can try and get a list of vehicles used in India instead of just having the user type it all
+so get that properly u can scrape from multiple websites and research etc and give an others option for the ones we
+can't find so user can select others and then type it".
+
+- **Decision (closes pending #4, "vehicle master data source"):** a curated, sourced catalogue of Indian makes and
+  models (2W, 3W, 4W; current, 2010 onwards and common older ones), every row with its sources, admin-editable, grown
+  from what people type under "Other". 914 models in 77 makes at first build; sources, method and the quality caveats
+  (734 rows from builder knowledge only, 408 with approximate years) in `docs/research/vehicle-catalogue.md`.
+  Aggregators that forbid copying (CarDekho, CarWale, BikeWale, ZigWheels…) were not used. Licensed data or Vahan stays
+  possible later (the `source` / `sources` columns take another origin).
+- **Schema (migration 0139, additive, not applied):** `vehicle_makes` + `name_hi`, `aliases`, `popular_types`,
+  `sort_order`, `active`, `source`, `sources`, `edited_at/by`, `version`, `updated_at`; `vehicle_models` + `slug`,
+  `name_hi`, `aliases`, `body` (`VEHICLE_BODIES`: scooter, motorcycle, moped, auto_passenger, auto_cargo, e_rickshaw,
+  hatchback, sedan, suv, muv, van, pickup; named "body", not "segment", because `vehicle_segments` already means the
+  product shopping segments), `fuels[]`, `year_from/to`, `years_approx`, `discontinued`, `popular`, `active`, `source`,
+  `sources`, `edited_at/by`, `version`; new `vehicle_custom_entries` (deny-all RLS, no user id); `vehicles`,
+  `service_requests` and `rsa_requests` + `vehicle_make_id`, `vehicle_model_id`, `vehicle_custom`. Old free-text rows
+  stay valid (ids null, `vehicle_custom` false).
+- **Seed:** `pnpm db:seed:vehicles [--dry-run] [--update]`, add-only; `--update` never touches a row an admin edited.
+- **Picker lists from the API, not a static JSON:** `GET /v1/vehicles/makes?type=` and
+  `GET /v1/vehicles/models?makeId=&type=`, public, per-IP limit (120/min), 2-minute per-instance cache + 5-minute shared
+  cache. Reason: the admin edits the catalogue (hard rule 8) and only the lists a person opens are fetched; a static
+  file would ship ~60 KB to every form and go stale between deploys. No Zod in the browser for these answers.
+- **Forms wired:** workshop booking and "Let MechDost choose" (`booking-form-api.tsx`), My Garage add / edit
+  (`g-add.tsx`, replaces the hard-coded `POPULAR` list), roadside help (optional). Each sends the catalogue ids or
+  `vehicleCustom` with the typed names; the API checks ids (exist, active, same type) and stores catalogue names, so a
+  tampered text cannot hide the real pick. Signed-in people see their My Garage vehicles first as one-tap chips (plate
+  masked "CG04 •• 1234"). The demo-mode forms and the unused account `VehiclesApi` form were not changed (the picker
+  falls back to two text fields when the list cannot load).
+- **Admin:** Catalogue → Vehicles (`categories:write`: super admin, catalogue manager): makes and models list / search /
+  edit / add (compare-and-set, audited, marked edited), and "Vehicles people typed" with "Add to catalogue" / "Dismiss".
+- **Analytics:** client `vehicle_picker_custom_used`, `vehicle_picker_saved_used`, `vehicle_picker_completed`; server
+  `vehicle_custom_recorded`, `admin_vehicle_make_saved`, `admin_vehicle_model_saved`, `admin_vehicle_custom_resolved`.
+- **Alternatives:** a static JSON built at deploy (rejected above); a licensed database (cost, licence, not needed to
+  start); scraping aggregators (their terms forbid it).
+
 ## PENDING DECISIONS (ask "what's pending" to review)
 
 | #   | Topic                                                                                                                                                                                                                                                                                                            | Leaning                                                                                                   | When                                            |
@@ -893,7 +932,7 @@ Founder: "for mechanics at the bottom bar … remove one of the 4 … and then a
 | 1   | Payment methods at launch (COD + Razorpay vs COD only vs Razorpay only)                                                                                                                                                                                                                                          | Most probably COD + Razorpay                                                                              | Later                                           |
 | 2   | Post-purchase P1 items at launch (exchanges, reminders, disputes, order chat)                                                                                                                                                                                                                                    | Probably include all (option 3)                                                                           | Later (user, 2026-11-01)                        |
 | 3   | WhatsApp handoff from support tickets — **built 2026-11-03**: inbound WhatsApp → tickets, replies inside the 24 h window (spec 09)                                                                                                                                                                               | —                                                                                                         | Later                                           |
-| 4   | Vehicle master data source (curated CSV vs licensed DB)                                                                                                                                                                                                                                                          | Most probably curated CSV, admin-editable, Vahan later                                                    | Later                                           |
+| 4   | Vehicle master data source (curated CSV vs licensed DB) — **decided 2026-12-01**: curated, sourced catalogue, admin-editable, grown from typed "Other" entries (`docs/research/vehicle-catalogue.md`)                                                                                                            | Most probably curated CSV, admin-editable, Vahan later                                                    | Later                                           |
 | 5   | Vehicle fields may change                                                                                                                                                                                                                                                                                        | Option 1 for now                                                                                          | Open                                            |
 | 6   | Messaging provider (MSG91 vs Twilio) — **SMS only**; WhatsApp decided 2026-11-02: Meta Cloud API direct                                                                                                                                                                                                          | MSG91                                                                                                     | Later (setup only, not during build)            |
 | 7   | Geocoding/autocomplete + routing provider (Google Places vs Ola Maps; OSRM/Ola routing)                                                                                                                                                                                                                          | Decide via 50-address Raipur bake-off                                                                     | During service-flow build (Phase 2)             |

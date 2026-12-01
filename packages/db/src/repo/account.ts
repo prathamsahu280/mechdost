@@ -74,7 +74,7 @@ export interface VehicleRecord {
   colour: GaragePaint | null;
   /** My Garage: the owner hid the one-time "Finish setting up" strip (kept on the account, 2026-11-30). */
   setupStripHidden: boolean;
-  /** Catalogue model behind the names (vehicle picker, 0135); null = typed or saved before the picker. */
+  /** Catalogue model behind the names (vehicle picker, 0139); null = typed or saved before the picker. */
   vehicleModelId: string | null;
   version: number;
 }
