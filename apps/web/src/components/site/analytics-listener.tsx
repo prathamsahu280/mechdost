@@ -4,9 +4,19 @@ import { usePathname } from 'next/navigation';
 import { useEffect } from 'react';
 import { scrubFreeText } from '@mechdost/shared/privacy';
 import { track } from '@/lib/analytics';
+import { createEngagement, sessionSource } from '@/lib/engagement';
 import { rememberErrorCopy } from '@/lib/error-copy';
 import { startErrorReporting } from '@/lib/error-reporting';
 import { stripLocale, type SiteLocale } from '@/lib/locale-path';
+
+// One engagement timer per tab (growth analytics, 2026-12-01): visible seconds per page view, no extra request.
+const engagement =
+  typeof window === 'undefined'
+    ? null
+    : createEngagement({
+        now: () => performance.now(),
+        visible: () => document.visibilityState === 'visible',
+      });
 
 /**
  * One tiny client island for the whole site (hard rule 9 without turning server components into client ones):
@@ -17,9 +27,27 @@ export function AnalyticsListener({ locale }: { locale: SiteLocale }) {
   const pathname = usePathname();
 
   useEffect(() => {
-    // Path without the locale prefix, so English and Hindi views of a page aggregate together.
-    track('page_view', { path: stripLocale(pathname), locale });
+    // Path without the locale prefix, so English and Hindi views of a page aggregate together. The first view of a
+    // tab session carries its traffic source; every view carries the previous page's engaged seconds.
+    const path = stripLocale(pathname);
+    track('page_view', { path, locale, ...sessionSource(), ...(engagement?.pageView(path) ?? {}) });
   }, [pathname, locale]);
+
+  useEffect(() => {
+    if (!engagement) return;
+    const tracker = engagement;
+    function onVisibility() {
+      if (document.visibilityState === 'hidden') {
+        const engaged = tracker.hidden();
+        if (engaged) track('page_engaged', engaged);
+      } else tracker.visible();
+    }
+    // Registered before the transport's own hide listener flushes, so the event leaves in that same batch.
+    document.addEventListener('visibilitychange', onVisibility, { capture: true });
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility, { capture: true });
+    };
+  }, []);
 
   useEffect(() => {
     startErrorReporting();

@@ -11,7 +11,12 @@
  * Network `tab`, `list=empty|one|more|error`; Discover `discover=top|search|filters|no-match|more|cap|error`
  * (`cap` = the page set-up presses Connect and the API answers the daily cap); every row `stress=long-text`.
  */
-import { DiscoverPageDto, DiscoverTagsDto, TopPostsDto } from '@mechdost/shared/ustaad/dto/discover';
+import {
+  DiscoverPageDto,
+  DiscoverSuggestDto,
+  DiscoverTagsDto,
+  TopPostsDto,
+} from '@mechdost/shared/ustaad/dto/discover';
 import { MessagePageDto, ThreadPageDto } from '@mechdost/shared/ustaad/dto/messages';
 import { ReportCreatedDto } from '@mechdost/shared/ustaad/dto/moderation';
 import {
@@ -443,5 +448,45 @@ export function ustaadDiscoverMocks(): Mock[] {
           ? { status: 429, code: 'USTAAD_DAILY_CAP' }
           : { body: { id: uuid(1950), status: 'requested' } },
     },
+  ];
+}
+
+/** Discover with the search suggestions: the page itself plus `GET /ustaad/discover/suggest` in the case's state. */
+export function ustaadDiscoverSuggestMocks(): Mock[] {
+  return [
+    ...ustaadDiscoverMocks(),
+    get(/^\/ustaad\/discover\/suggest$/, DiscoverSuggestDto, (c) => {
+      if (c.state.suggest === 'error') return failed();
+      if (c.state.suggest === 'no-match')
+        return {
+          body: { members: [], capped: false, works: [], tags: [] } satisfies Out<typeof DiscoverSuggestDto>,
+        };
+      const capped = c.state.suggest === 'capped';
+      const members = (capped ? [] : [1, 2, 3]).map((n) => {
+        const p = card(c, n);
+        return {
+          id: p.id,
+          handle: p.handle,
+          displayName: p.displayName,
+          displayNameHi: p.displayNameHi,
+          level: p.level,
+          verified: p.verified,
+          areaLabel: p.areaLabel,
+          areaLabelHi: p.areaLabelHi,
+          photoMediaId: null,
+          topSpeciality: 'battery' as const,
+        };
+      });
+      return {
+        // `loading` holds the answer back so the shot catches the "Looking..." row.
+        ...(c.state.suggest === 'loading' ? { delayMs: 15_000 } : {}),
+        body: {
+          members,
+          capped,
+          works: ['battery'],
+          tags: [{ slug: 'battery', nameEn: 'Battery', nameHi: 'बैटरी' }],
+        } satisfies Out<typeof DiscoverSuggestDto>,
+      };
+    }),
   ];
 }

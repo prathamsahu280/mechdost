@@ -32,6 +32,31 @@ afterEach(() => {
   delete (globalThis as { document?: unknown }).document;
 });
 
+describe('an open combobox popup is a layer like a popover (Discover suggestions)', () => {
+  const popupDoc = (list: unknown, box: unknown) => {
+    const combo = {
+      matches: (sel: string) => sel === '[role="combobox"]',
+      getAttribute: () => 'list',
+      parentElement: box,
+    };
+    (globalThis as { document?: unknown }).document = {
+      querySelectorAll: (sel: string) => (sel.includes('combobox') ? [combo] : []),
+      getElementById: () => list,
+    };
+  };
+  it('excuses a control under the popup, but never the combobox box or the popup rows', () => {
+    const row = fake(rect(20, 140, 300, 190));
+    const list = fake(rect(10, 100, 320, 400), { children: [row] });
+    const field = fake(rect(10, 40, 250, 90));
+    const box = fake(rect(10, 40, 320, 90), { children: [field] });
+    popupDoc(list, box);
+    expect(behindOpenLayer(fake(rect(20, 200, 80, 244)) as unknown as Element)).toBe(true);
+    expect(behindOpenLayer(field as unknown as Element)).toBe(false);
+    expect(behindOpenLayer(row as unknown as Element)).toBe(false);
+    expect(behindOpenLayer(fake(rect(500, 200, 560, 244)) as unknown as Element)).toBe(false);
+  });
+});
+
 describe('behindOpenLayer: no hover under an open dialog, popover or viewer (batch 3c-3)', () => {
   it('is true when the control centre is under an open layer, wherever the layer sits in the DOM', () => {
     withLayers([fake(rect(100, 100, 500, 500))]);

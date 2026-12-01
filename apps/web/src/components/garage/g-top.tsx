@@ -4,13 +4,14 @@ import { ChevronLeft, Globe, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { MAX_BAYS } from '@/lib/garage/page-model';
+import { ThemeIconButton } from '../site/theme-switch';
 import { LanguageSwitcher } from '../site/language-switcher';
 import type { SiteLocale } from '@/lib/locale-path';
 
 /**
  * My Garage's own top bar (founder 2026-11-29: full-screen like the demo; "its own top bar with back to MechDost, no
  * site header, no bottom tab bar, no account menus"): back to MechDost, the title with the bay count, the language
- * switch and "add vehicle". The theme follows the site's, so there is no toggle here.
+ * switch and "add vehicle". A theme icon button sits beside the language switch (founder 2026-12-01: the footer toggle is not on this page).
  */
 export function GTop({
   bays,
@@ -36,7 +37,7 @@ export function GTop({
           className="g-icon-btn g-press shrink-0 no-underline"
         >
           <ChevronLeft aria-hidden="true" className="size-5" />
-          <span className="hidden min-[380px]:inline">{t('g_back')}</span>
+          <span className="hidden min-[480px]:inline">{t('g_back')}</span>
         </Link>
         <div className="min-w-0 flex-1 text-center">
           <h1 className="font-heading text-[22px] leading-tight font-extrabold">{t('title')}</h1>
@@ -49,7 +50,13 @@ export function GTop({
         <LanguageSwitcher
           target={target}
           text={lang('other')}
+          textClassName="max-[479px]:sr-only"
           icon={<Globe aria-hidden="true" size={16} />}
+        />
+        <ThemeIconButton
+          label={t('g_theme')}
+          track="garage_theme_toggle"
+          className="g-icon-btn g-press shrink-0"
         />
         {onAdd ? (
           <button

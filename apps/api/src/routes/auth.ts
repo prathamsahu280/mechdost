@@ -3,6 +3,7 @@ import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
 import {
   discardUnissuedSession,
   findPasswordAccount,
+  recordServerEvent,
   recordSignInAudit,
   recordStaffSignIn,
   startUserSession,
@@ -245,10 +246,11 @@ export function authRoutes(deps: AppDeps) {
     // in memory and only its names are kept; the address and User-Agent are not stored. Best effort: if the row cannot
     // be written the person still signs in, as an "earlier sign-in" without a row.
     let session: { publicId: string; resumeKey: string } | null = null;
+    const device = parseUserAgent(c.req.header('user-agent'));
     try {
       session = await startUserSession(deps.db, {
         userId: account.userId,
-        device: parseUserAgent(c.req.header('user-agent')),
+        device,
         place: deps.geoip?.lookup(ip) ?? null,
       });
       claims = { ...claims, [SESSION_CLAIM]: session.publicId };
@@ -283,6 +285,14 @@ export function authRoutes(deps: AppDeps) {
           log('error', 'password_changed_catchup_failed', safeError(err));
         });
     }
+    // Growth analytics (2026-12-01): one row per completed sign-in, after the answer is ready and never in its way
+    // (no await on the response path; a failure is only logged).
+    void recordServerEvent(deps.db, 'auth_signin_completed', {
+      userId: account.userId,
+      props: { method: account.staff ? 'staff_code' : 'password', deviceKind: device.deviceKind },
+    }).catch((err: unknown) => {
+      log('error', 'signin_event_failed', safeError(err));
+    });
     c.header('Cache-Control', 'private, no-store');
     return c.json(
       { status: 'signed_in' as const, customToken, ...(session ? { resumeKey: session.resumeKey } : {}) },

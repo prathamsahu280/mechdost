@@ -5,6 +5,18 @@ knowledge, 0-API replies, self-learning, user context, no API slowdown). Researc
 (summaries sent to the lead twice); decisions entry 2026-12-01; spec 18 "As built 2026-12-01". Migration **0138 not
 applied**; seed `pnpm db:seed:assistant-faqs` not run. Switch-on steps in spec 18. Playwright not run locally.
 
+## 2026-12-01 - Growth analytics: Admin → Analytics → Growth (branch worktree-agent-a9fa826e874278fee, pushed, not merged)
+
+Founder: visitors vs sign-ups by day/week/month, retention and time metrics, without slowing the API or adding cost. Built: research `docs/research/startup-analytics.md`; events `auth_code_sent|auth_code_verified|auth_signup_completed|auth_signin_completed|page_engaged` + page_view source/prev-seconds and server sign-up/sign-in events; bot drop + device kind at ingest; `analytics_daily` (migration 0135, journal idx 129, **not applied**); worker roll-up at 03:30 IST; `GET /v1/admin/analytics/growth` (`analytics:growth`); Growth tab (en + hi); audit row `API-ADM-GROWTH`. Decisions entry 2026-12-01; questions Q-GROWTH-1..3. Open: apply 0135, then the first roll-up runs at 03:30 IST; Playwright not run locally (`gh workflow run ui-state-audit.yml -f only=API-ADM-GROWTH`); if another branch also took 0135, renumber on merge.
+
+## 2026-12-01 - Mechanic application: skills, experience, area selectable again (regression of b3bb50c4; branch worktree-agent-a7e04cc3842b3f3c3, pushed, not merged)
+
+Founder (angry): experience and skills must be selectable, then areas too. Typed fields `specialities`, `years_claimed`, `service_radius_km` (migration 0135, additive, NOT applied), chips from the network's own lists, years list 0-60, PIN picked from the city list + radius 2/5/10/20, optional note; join flow prefilled from the approved application; staff review shows chips; old free-text applications still readable; new free-text bodies refused. State-audit row `API-MECHANIC-APPLY`, checklist regenerated, Playwright not run locally. Open: member `service_radius_km` column; demo build form still free text. Decisions entry 2026-12-01; spec 23 § 4a-ter; learning recorded.
+
+## 2026-12-01 - Admin partner applications card redone (branch worktree-agent-a32b981a6960edf3c, not merged)
+
+Founder: "this looks ugly". One heading, kind-only details (mechanic chips, no Sells), Approve/Reject equal-height row with helper text, decided cards "Hide details", name not repeated in meta, reCAPTCHA badge hidden globally. Audit rows API-ADM-APPS-CARDS (checklist regenerated, Playwright not run). Decision entry 2026-12-01. Open: typed mechanic fields come from branch worktree-agent-a7e04cc3842b3f3c3 (DTO has optional `mechanic`); business-application card still uses its own toggle.
+
 ## 2026-12-01 - /ustaad placeholder card pinned over the scrolling blurred posts (branch worktree-agent-a6d451e2188b4e493, pushed, not merged)
 
 Founder request. 8 sample posts, card `sticky top-[88px]`, section `overflow-x-clip`; audit check `pinned` added to rows `API-USTAAD-PREVIEW` and `API-USTAAD-ENTRY`, checklist regenerated. Playwright not run locally (needs the audit in CI). Decisions entry 2026-12-01.
@@ -60,6 +72,19 @@ Founder: "completely optional". No migration (`photo_media_id` existed). `PUT/DE
 `ustaad.profile.photos_enabled`, Me control (square crop + zoom, 480 px, EXIF-free), `Avatar` shows the photo everywhere
 with initials as the fallback, staff takedown repo function. Decisions entry 2026-12-01; spec 23 § 21z.10; spec 12.
 Open: no admin button for the staff takedown yet (repo function ready); Playwright not run locally.
+
+## 2026-12-01 - Discover autocomplete (branch worktree-agent-a76952182c3dc39d8, pushed, not merged)
+
+Founder: "the discover section search for mechanics should have autocomplete too". `GET /ustaad/discover/suggest`
+(40/min), `suggestUstaadDiscover` (names, both scripts, typo tolerant, blocks, `suggest_me` rule), combobox
+`components/ustaad/discover/suggest-box.tsx`, pure logic `lib/ustaad/suggest.ts`, en + hi strings, events
+`ustaad_discover_suggest_shown/_picked`, migration `0135` (two trigram indexes, NOT applied). Spec 23 § 9.4a, spec 12,
+decisions 2026-12-01. State-audit row `API-USTAAD-DISCOVER-SUGGEST`. Open: real-browser check of the list at 320 px
+signed in; apply 0135.
+
+## 2026-12-01 - Theme switch in the network and My Garage (branch worktree-agent-ad37721c6e9a3cc43, not merged)
+
+Founder: users could not switch light/dark inside the network or My Garage. Shared `site/theme-switch.tsx` (ThemeRow, ThemeIconButton over the footer toggle's `theme-client`): Me > My choices row, network header icon from 768 px, garage top-bar icon. Source guard `test/theme-switch-placement.test.ts`; audit rows `ACC-MYGARAGE-THEME`, `API-USTAAD-THEME` (harness action `theme-toggle`), checklist regenerated. Decision entry 2026-12-01. Playwright not run locally.
 
 ## 2026-12-01 - Workshop told when a held booking is cancelled (branch worktree-agent-a3367fe61ce7e2dc7, pushed, not merged)
 

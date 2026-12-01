@@ -36,5 +36,7 @@ export * from './delivery';
 export * from './user-sessions';
 // My Garage v3 (design 2026-11-29, migration 0123).
 export * from './garage';
-// Customer assistant and AI cost (founder 2026-12-01, migration 0135).
+// Customer assistant and AI cost (founder 2026-12-01, migration 0138).
 export * from './assistant';
+// Growth analytics roll-up (founder 2026-12-01, migration 0135).
+export * from './analytics';

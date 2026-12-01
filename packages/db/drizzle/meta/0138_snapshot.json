@@ -1,6 +1,6 @@
 {
   "id": "4b8fa1ab-b19a-44e2-b095-bdb38c04dc7e",
-  "prevId": "8f25c5a1-b18f-46e7-98c3-a77b02ce838e",
+  "prevId": "ac85f6eb-c782-4eb1-bb9b-ee4f9c415d79",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -11806,6 +11806,24 @@
           "primaryKey": false,
           "notNull": false
         },
+        "specialities": {
+          "name": "specialities",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "years_claimed": {
+          "name": "years_claimed",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "service_radius_km": {
+          "name": "service_radius_km",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": false
+        },
         "kyc_enc": {
           "name": "kyc_enc",
           "type": "text",
@@ -12224,6 +12242,18 @@
         "partner_applications_kyc_encrypted": {
           "name": "partner_applications_kyc_encrypted",
           "value": "\"partner_applications\".\"kyc_enc\" is null or \"partner_applications\".\"kyc_enc\" ~ '^v1\\.[A-Za-z0-9_-]{1,16}\\.[A-Za-z0-9_-]{16}\\.[A-Za-z0-9_-]*\\.[A-Za-z0-9_-]{22}$'"
+        },
+        "partner_applications_specialities_valid": {
+          "name": "partner_applications_specialities_valid",
+          "value": "\"partner_applications\".\"specialities\" is null or (cardinality(\"partner_applications\".\"specialities\") between 1 and 12 and \"partner_applications\".\"specialities\" <@ array['two_wheeler','three_wheeler','car_suv','light_commercial','truck_bus','tractor_farm','ev','engine','electrical','ac','diagnostics','tyres','battery','denting_painting','suspension_brakes']::text[])"
+        },
+        "partner_applications_years_range": {
+          "name": "partner_applications_years_range",
+          "value": "\"partner_applications\".\"years_claimed\" is null or \"partner_applications\".\"years_claimed\" between 0 and 60"
+        },
+        "partner_applications_radius_valid": {
+          "name": "partner_applications_radius_valid",
+          "value": "\"partner_applications\".\"service_radius_km\" is null or \"partner_applications\".\"service_radius_km\" in (2,5,10,20)"
         },
         "partner_applications_source_valid": {
           "name": "partner_applications_source_valid",
@@ -24549,6 +24579,36 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "ustaad_members_name_trgm": {
+          "name": "ustaad_members_name_trgm",
+          "columns": [
+            {
+              "expression": "lower(\"display_name\") gin_trgm_ops",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "gin",
+          "with": {}
+        },
+        "ustaad_members_name_hi_trgm": {
+          "name": "ustaad_members_name_hi_trgm",
+          "columns": [
+            {
+              "expression": "lower(coalesce(\"display_name_hi\", '')) gin_trgm_ops",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "gin",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -32122,7 +32182,7 @@
       "checkConstraints": {
         "ustaad_daily_counters_kind_valid": {
           "name": "ustaad_daily_counters_kind_valid",
-          "value": "\"ustaad_daily_counters\".\"kind\" in ('promo_served','profiles_served','follows','new_threads','connect_requests')"
+          "value": "\"ustaad_daily_counters\".\"kind\" in ('promo_served','profiles_served','suggest_served','follows','new_threads','connect_requests')"
         },
         "ustaad_daily_counters_n": {
           "name": "ustaad_daily_counters_n",
@@ -43762,6 +43822,106 @@
       },
       "isRLSEnabled": false
     },
+    "public.analytics_daily": {
+      "name": "analytics_daily",
+      "schema": "",
+      "columns": {
+        "period": {
+          "name": "period",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "day": {
+          "name": "day",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "metric": {
+          "name": "metric",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "dim": {
+          "name": "dim",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'all'"
+        },
+        "dim_value": {
+          "name": "dim_value",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'all'"
+        },
+        "value": {
+          "name": "value",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "analytics_daily_period_day_metric_dim_dim_value_pk": {
+          "name": "analytics_daily_period_day_metric_dim_dim_value_pk",
+          "columns": [
+            "period",
+            "day",
+            "metric",
+            "dim",
+            "dim_value"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "analytics_daily_period_valid": {
+          "name": "analytics_daily_period_valid",
+          "value": "\"analytics_daily\".\"period\" in ('day', 'week', 'month')"
+        },
+        "analytics_daily_dim_valid": {
+          "name": "analytics_daily_dim_valid",
+          "value": "\"analytics_daily\".\"dim\" in ('all', 'device', 'source', 'section')"
+        },
+        "analytics_daily_value_nonneg": {
+          "name": "analytics_daily_value_nonneg",
+          "value": "\"analytics_daily\".\"value\" >= 0"
+        },
+        "analytics_daily_metric_format": {
+          "name": "analytics_daily_metric_format",
+          "value": "\"analytics_daily\".\"metric\" ~ '^[a-z][a-z0-9_]{0,47}$'"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.ai_usage_events": {
       "name": "ai_usage_events",
       "schema": "",
@@ -43877,235 +44037,6 @@
         "ai_usage_events_model_len": {
           "name": "ai_usage_events_model_len",
           "value": "char_length(\"ai_usage_events\".\"model\") between 1 and 80"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.assistant_faq_suggestions": {
-      "name": "assistant_faq_suggestions",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "cluster_key": {
-          "name": "cluster_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "status": {
-          "name": "status",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'pending'"
-        },
-        "canonical_question": {
-          "name": "canonical_question",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "variants": {
-          "name": "variants",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "answer": {
-          "name": "answer",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "answer_source": {
-          "name": "answer_source",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "occurrences": {
-          "name": "occurrences",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "avg_cost_micro_paise": {
-          "name": "avg_cost_micro_paise",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "consistent": {
-          "name": "consistent",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "down_votes": {
-          "name": "down_votes",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "faq_id": {
-          "name": "faq_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version": {
-          "name": "version",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
-        },
-        "decided_by": {
-          "name": "decided_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "decided_at": {
-          "name": "decided_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "assistant_faq_suggestions_pending_uq": {
-          "name": "assistant_faq_suggestions_pending_uq",
-          "columns": [
-            {
-              "expression": "cluster_key",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"assistant_faq_suggestions\".\"status\" = 'pending'",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "assistant_faq_suggestions_status_idx": {
-          "name": "assistant_faq_suggestions_status_idx",
-          "columns": [
-            {
-              "expression": "status",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "assistant_faq_suggestions_faq_id_index": {
-          "name": "assistant_faq_suggestions_faq_id_index",
-          "columns": [
-            {
-              "expression": "faq_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "assistant_faq_suggestions_decided_by_index": {
-          "name": "assistant_faq_suggestions_decided_by_index",
-          "columns": [
-            {
-              "expression": "decided_by",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "assistant_faq_suggestions_faq_id_assistant_faqs_id_fk": {
-          "name": "assistant_faq_suggestions_faq_id_assistant_faqs_id_fk",
-          "tableFrom": "assistant_faq_suggestions",
-          "tableTo": "assistant_faqs",
-          "columnsFrom": [
-            "faq_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "assistant_faq_suggestions_decided_by_users_id_fk": {
-          "name": "assistant_faq_suggestions_decided_by_users_id_fk",
-          "tableFrom": "assistant_faq_suggestions",
-          "tableTo": "users",
-          "columnsFrom": [
-            "decided_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "assistant_faq_suggestions_status_valid": {
-          "name": "assistant_faq_suggestions_status_valid",
-          "value": "\"assistant_faq_suggestions\".\"status\" in ('pending','approved','dismissed','auto_published')"
-        },
-        "assistant_faq_suggestions_source_valid": {
-          "name": "assistant_faq_suggestions_source_valid",
-          "value": "\"assistant_faq_suggestions\".\"answer_source\" in ('model_common','consolidated')"
-        },
-        "assistant_faq_suggestions_counts": {
-          "name": "assistant_faq_suggestions_counts",
-          "value": "\"assistant_faq_suggestions\".\"occurrences\" >= 1 and \"assistant_faq_suggestions\".\"avg_cost_micro_paise\" >= 0 and \"assistant_faq_suggestions\".\"down_votes\" >= 0"
         }
       },
       "isRLSEnabled": false
@@ -44337,80 +44268,6 @@
       },
       "isRLSEnabled": false
     },
-    "public.assistant_feedback": {
-      "name": "assistant_feedback",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "question_id": {
-          "name": "question_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "vote": {
-          "name": "vote",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "assistant_feedback_question_uq": {
-          "name": "assistant_feedback_question_uq",
-          "columns": [
-            {
-              "expression": "question_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "assistant_feedback_question_id_assistant_questions_id_fk": {
-          "name": "assistant_feedback_question_id_assistant_questions_id_fk",
-          "tableFrom": "assistant_feedback",
-          "tableTo": "assistant_questions",
-          "columnsFrom": [
-            "question_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "assistant_feedback_vote_valid": {
-          "name": "assistant_feedback_vote_valid",
-          "value": "\"assistant_feedback\".\"vote\" in (-1, 1)"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.assistant_questions": {
       "name": "assistant_questions",
       "schema": "",
@@ -44583,6 +44440,309 @@
         "assistant_questions_cost": {
           "name": "assistant_questions_cost",
           "value": "\"assistant_questions\".\"cost_micro_paise\" >= 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.assistant_feedback": {
+      "name": "assistant_feedback",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "question_id": {
+          "name": "question_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "vote": {
+          "name": "vote",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "assistant_feedback_question_uq": {
+          "name": "assistant_feedback_question_uq",
+          "columns": [
+            {
+              "expression": "question_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "assistant_feedback_question_id_assistant_questions_id_fk": {
+          "name": "assistant_feedback_question_id_assistant_questions_id_fk",
+          "tableFrom": "assistant_feedback",
+          "tableTo": "assistant_questions",
+          "columnsFrom": [
+            "question_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "assistant_feedback_vote_valid": {
+          "name": "assistant_feedback_vote_valid",
+          "value": "\"assistant_feedback\".\"vote\" in (-1, 1)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.assistant_faq_suggestions": {
+      "name": "assistant_faq_suggestions",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "cluster_key": {
+          "name": "cluster_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'pending'"
+        },
+        "canonical_question": {
+          "name": "canonical_question",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "variants": {
+          "name": "variants",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "answer": {
+          "name": "answer",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "answer_source": {
+          "name": "answer_source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "occurrences": {
+          "name": "occurrences",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "avg_cost_micro_paise": {
+          "name": "avg_cost_micro_paise",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "consistent": {
+          "name": "consistent",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "down_votes": {
+          "name": "down_votes",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "faq_id": {
+          "name": "faq_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "decided_by": {
+          "name": "decided_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "decided_at": {
+          "name": "decided_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "assistant_faq_suggestions_pending_uq": {
+          "name": "assistant_faq_suggestions_pending_uq",
+          "columns": [
+            {
+              "expression": "cluster_key",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"assistant_faq_suggestions\".\"status\" = 'pending'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "assistant_faq_suggestions_status_idx": {
+          "name": "assistant_faq_suggestions_status_idx",
+          "columns": [
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "assistant_faq_suggestions_faq_id_index": {
+          "name": "assistant_faq_suggestions_faq_id_index",
+          "columns": [
+            {
+              "expression": "faq_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "assistant_faq_suggestions_decided_by_index": {
+          "name": "assistant_faq_suggestions_decided_by_index",
+          "columns": [
+            {
+              "expression": "decided_by",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "assistant_faq_suggestions_faq_id_assistant_faqs_id_fk": {
+          "name": "assistant_faq_suggestions_faq_id_assistant_faqs_id_fk",
+          "tableFrom": "assistant_faq_suggestions",
+          "tableTo": "assistant_faqs",
+          "columnsFrom": [
+            "faq_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "assistant_faq_suggestions_decided_by_users_id_fk": {
+          "name": "assistant_faq_suggestions_decided_by_users_id_fk",
+          "tableFrom": "assistant_faq_suggestions",
+          "tableTo": "users",
+          "columnsFrom": [
+            "decided_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "assistant_faq_suggestions_status_valid": {
+          "name": "assistant_faq_suggestions_status_valid",
+          "value": "\"assistant_faq_suggestions\".\"status\" in ('pending','approved','dismissed','auto_published')"
+        },
+        "assistant_faq_suggestions_source_valid": {
+          "name": "assistant_faq_suggestions_source_valid",
+          "value": "\"assistant_faq_suggestions\".\"answer_source\" in ('model_common','consolidated')"
+        },
+        "assistant_faq_suggestions_counts": {
+          "name": "assistant_faq_suggestions_counts",
+          "value": "\"assistant_faq_suggestions\".\"occurrences\" >= 1 and \"assistant_faq_suggestions\".\"avg_cost_micro_paise\" >= 0 and \"assistant_faq_suggestions\".\"down_votes\" >= 0"
         }
       },
       "isRLSEnabled": false

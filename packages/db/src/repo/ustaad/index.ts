@@ -48,6 +48,7 @@ export * from './connections';
 export * from './blocks';
 export * from './messages';
 export * from './discover';
+export * from './discover-suggest';
 export * from './promotions';
 // D web: another member's profile and posts.
 export * from './profile-view';

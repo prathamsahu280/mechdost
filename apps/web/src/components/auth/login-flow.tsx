@@ -298,6 +298,17 @@ export function LoginFlow() {
 
   function done(account: DemoAccount, event: string): Outcome {
     track('click', { id: event, path: window.location.pathname });
+    // Growth analytics (2026-12-01): sign-in and sign-up success, by method and kind of account; never who.
+    const path = window.location.pathname;
+    if (event === 'sign_up') track('auth_signup_completed', { path });
+    else if (event.startsWith('login_') || event === 'password_reset_phone') {
+      track('auth_signin_completed', {
+        method:
+          event === 'password_reset_phone' ? 'phone_reset' : step === 'staff' ? 'staff_code' : 'password',
+        actor: actorOf(account.role),
+        path,
+      });
+    }
     router.push(next ?? `${prefix}${homeFor(account.role)}`);
     return 'leaving';
   }
@@ -595,6 +606,7 @@ export function LoginFlow() {
         phoneFail(sent.reason === 'phone' ? 'unavailable' : sent.reason, sent.code);
         return undefined;
       }
+      track('auth_code_sent', { kind: 'staff', resend: false, path: window.location.pathname });
       staffChallenge.set(res.staffChallenge);
       pendingPassword.current = password;
       setIdentifier(who);
@@ -651,6 +663,7 @@ export function LoginFlow() {
         codeFail(confirmed.reason, confirmed.code);
         return undefined;
       }
+      track('auth_code_verified', { kind: 'staff', path: window.location.pathname });
       const res = await signInChecked(
         r,
         { identifier, password: pendingPassword.current, phoneToken: true },
@@ -685,6 +698,11 @@ export function LoginFlow() {
       phoneFail(sent.reason === 'phone' ? 'unavailable' : sent.reason, sent.code);
       return false;
     }
+    track('auth_code_sent', {
+      kind: step === 'staff' ? 'staff' : step === 'signup-otp' ? 'signup' : 'reset',
+      resend: true,
+      path: window.location.pathname,
+    });
     setCodeExpired(false);
     setError(null);
     return true;
@@ -715,6 +733,11 @@ export function LoginFlow() {
           id: target === 'signup-otp' ? 'signup_otp_sent' : 'reset_otp_sent',
           path: window.location.pathname,
         });
+        track('auth_code_sent', {
+          kind: target === 'signup-otp' ? 'signup' : 'reset',
+          resend: false,
+          path: window.location.pathname,
+        });
         goTo(target);
         return undefined;
       });
@@ -733,6 +756,7 @@ export function LoginFlow() {
     if (!REAL) {
       codeSent('signup', auto);
       const result = verifyPhoneOtp(phone, otp);
+      if (result.ok) track('auth_code_verified', { kind: 'signup', path: window.location.pathname });
       if (!result.ok) fail(t('errOtp'), 'login-otp');
       else if (result.exists) phoneHasAccount();
       else goTo('signup-profile');
@@ -750,6 +774,7 @@ export function LoginFlow() {
         codeFail(confirmed.reason, confirmed.code);
         return undefined;
       }
+      track('auth_code_verified', { kind: 'signup', path: window.location.pathname });
       if (confirmed.hasPassword) {
         await r.signOutReal();
         phoneHasAccount();
@@ -829,6 +854,7 @@ export function LoginFlow() {
       void import('@/lib/cart-sync').then((m) => m.mergeAtSignIn(locale === 'hi' ? 'hi' : 'en'));
       setCreated({ account: adoptRealAccount({ ...saved, name }), email });
       track('click', { id: 'sign_up', path: window.location.pathname });
+      track('auth_signup_completed', { path: window.location.pathname });
       goTo('signup-done');
       return undefined;
     });
@@ -1555,4 +1581,10 @@ function CodeField({
       </p>
     </>
   );
+}
+
+/** The kind of account for analytics (growth, 2026-12-01): staff visitors are left out of visitor metrics. */
+function actorOf(role: DemoRole): 'customer' | 'partner' | 'staff' {
+  if (role === 'admin') return 'staff';
+  return role === 'customer' ? 'customer' : 'partner';
 }

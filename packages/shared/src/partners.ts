@@ -9,7 +9,8 @@ import { isGstEnrolmentNumber, isGstin } from './gst';
 // The code lists live in a Zod-free module so browser code (the demo store on every page) can use them without
 // pulling Zod into the page bundle (JS budget, spec 16; CI 2026-11-13).
 export * from './partner-codes';
-import { GST_STATUSES, LOCATION_SOURCES } from './partner-codes';
+import { GST_STATUSES, LOCATION_SOURCES, MECHANIC_SERVICE_RADII_KM } from './partner-codes';
+import { USTAAD_SEGMENT_CODES, USTAAD_SPECIALITY_CODES, USTAAD_WORK_CODES } from './ustaad/codes';
 
 /** At most this many products on one application (a large shop can add more after approval). */
 export const APPLICATION_PRODUCTS_MAX = 500;
@@ -73,16 +74,29 @@ export const InviteSchema = z
 export type Invite = z.infer<typeof InviteSchema>;
 
 /**
- * "Apply as a mechanic", signed in (founder 2026-11-30: the Mechanic Network is for workshops and approved mechanics).
- * The phone is the account's verified one, never typed here.
+ * Regression fix 2026-12-01 (founder: "the experience and skill set should be selectable for the application"):
+ * vehicle types and kinds of work are the Mechanic Network's own codes (at least one of each), experience is a number
+ * of years, the working area is the base PIN plus a service radius; the only free text is an optional short note.
  */
 export const MechanicApplicationSchema = z
   .object({
     name: z.string().trim().min(2).max(80),
     pincode: z.string().regex(/^[1-9]\d{5}$/),
-    details: z.string().trim().min(20).max(1000),
+    specialities: z.array(z.enum(USTAAD_SPECIALITY_CODES)).max(12),
+    yearsClaimed: z.number().int().min(0).max(60),
+    serviceRadiusKm: z.literal([...MECHANIC_SERVICE_RADII_KM]),
+    note: z.string().trim().max(300).optional(),
   })
-  .strict();
+  .strict()
+  .superRefine((app, ctx) => {
+    const set = new Set<string>(app.specialities);
+    if (set.size !== app.specialities.length)
+      ctx.addIssue({ code: 'custom', path: ['specialities'], message: 'DUPLICATE' });
+    if (!USTAAD_SEGMENT_CODES.some((c) => set.has(c)))
+      ctx.addIssue({ code: 'custom', path: ['specialities'], message: 'VEHICLE_REQUIRED' });
+    if (!USTAAD_WORK_CODES.some((c) => set.has(c)))
+      ctx.addIssue({ code: 'custom', path: ['specialities'], message: 'WORK_REQUIRED' });
+  });
 export type MechanicApplication = z.infer<typeof MechanicApplicationSchema>;
 
 /** The caller's latest mechanic application (the apply page shows it instead of a second form). */
@@ -92,6 +106,11 @@ export const MyMechanicApplicationSchema = z.object({
       code: z.string(),
       status: z.enum(['new', 'in_review', 'approved', 'rejected']),
       createdAt: z.string(),
+      /** Structured answers (null on applications sent before 2026-12-01, which only had free text). */
+      pincode: z.string().nullable().default(null),
+      specialities: z.array(z.enum(USTAAD_SPECIALITY_CODES)).nullable().default(null),
+      yearsClaimed: z.number().int().nullable().default(null),
+      serviceRadiusKm: z.number().int().nullable().default(null),
     })
     .nullable(),
 });

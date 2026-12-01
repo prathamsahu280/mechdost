@@ -79,7 +79,10 @@ try {
         userId: u.id,
         name: (member?.name ?? u.name ?? 'QA Mechanic').slice(0, 80),
         pincode: member?.pincode ?? '492001',
-        details: `${NOTE}. Test account, not a real person.`,
+        specialities: ['car_suv', 'engine'],
+        yearsClaimed: 5,
+        serviceRadiusKm: 5,
+        note: `${NOTE}. Test account, not a real person.`,
       });
       code = r.code;
       version = 1;

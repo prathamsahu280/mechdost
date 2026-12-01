@@ -4,32 +4,58 @@ import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useState, type SyntheticEvent } from 'react';
 import type { MyMechanicApplication } from '@mechdost/shared/partners';
+import {
+  USTAAD_SEGMENT_CODES,
+  USTAAD_WORK_CODES,
+  type UstaadSpecialityCode,
+} from '@mechdost/shared/ustaad/codes';
+import { Choice, Group } from '@/components/ustaad/join/choice';
 import { useSession } from '@/demo/session';
 import { useHydrated } from '@/demo/store';
 import { track } from '@/lib/analytics';
 import { localePath } from '@/lib/locale-path';
+import {
+  emptyMechanicDraft,
+  mechanicBody,
+  mechanicErrors,
+  MECHANIC_RADII,
+  MECHANIC_YEARS,
+  type MechanicDraft,
+  type MechanicField,
+} from '@/lib/mechanic-apply';
 
-type Field = 'name' | 'pincode' | 'details' | 'consent';
 type Loaded = { state: 'loading' } | { state: 'ready'; app: MyMechanicApplication['application'] };
+interface PinOption {
+  pincode: string;
+  area: string | null;
+}
 
 const primary =
   'press inline-flex min-h-12 items-center justify-center rounded-button bg-accent-button px-6 text-base font-bold text-white hover:bg-accent-button-hover focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus';
 const input =
   'mt-1 min-h-11 w-full rounded-input border border-input-border bg-surface px-3 text-[15px] text-ink placeholder:text-muted aria-[invalid=true]:border-error';
+/** Launch city; the PIN list is the city's own (spec 15). */
+const CITY = 'RPR';
 
 /**
  * "Apply as a mechanic", signed in (founder 2026-11-30: the Mechanic Network is for workshops and approved mechanics).
- * The application is tied to the account and its verified phone (`POST /v1/me/mechanic-application`), so no phone
- * field. Already applied → its status, never a second form; approved → the way into the network; rejected → apply
- * again. Inline errors, focus on the first one, one primary action.
+ * Founder 2026-12-01: experience, skills and the working area are SELECTED, never typed. Vehicle types and kinds of
+ * work are the network's own chips (same codes and labels as the join flow), years are chosen from a list, the base
+ * area is a PIN chosen from the city's list and the travel radius is 2 / 5 / 10 / 20 km; the only free text is an
+ * optional short note. The application is tied to the account and its verified phone (`POST /v1/me/mechanic-application`),
+ * so no phone field. Already applied → its status, never a second form; approved → the way into the network;
+ * rejected → apply again. Inline errors, focus on the first one, one primary action.
  */
 export function MechanicApplicationForm() {
   const t = useTranslations('apply');
+  const tj = useTranslations('ustaad.join');
   const locale = useLocale();
   const hydrated = useHydrated();
   const session = useSession();
   const [loaded, setLoaded] = useState<Loaded>({ state: 'loading' });
-  const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
+  const [draft, setDraft] = useState<MechanicDraft>(emptyMechanicDraft);
+  const [pins, setPins] = useState<PinOption[]>([]);
+  const [errors, setErrors] = useState<Partial<Record<MechanicField, string>>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -40,10 +66,26 @@ export function MechanicApplicationForm() {
       const r = await myMechanicApplication(locale);
       if (live) setLoaded({ state: 'ready', app: r.ok ? r.data.application : null });
     });
+    void import('@/lib/city-pincodes-api').then(async ({ cityPincodes }) => {
+      const r = await cityPincodes(CITY, locale);
+      if (live && r.ok) setPins(r.data);
+    });
     return () => {
       live = false;
     };
   }, [session, locale]);
+
+  const set = <K extends keyof MechanicDraft>(k: K, v: MechanicDraft[K]) => {
+    setDraft((d) => ({ ...d, [k]: v }));
+  };
+  const toggle = (code: UstaadSpecialityCode) => {
+    set(
+      'specialities',
+      draft.specialities.includes(code)
+        ? draft.specialities.filter((c) => c !== code)
+        : [...draft.specialities, code],
+    );
+  };
 
   if (!hydrated) return <div className="skeleton h-64 w-full rounded-card" aria-hidden="true" />;
   if (!session) {
@@ -78,32 +120,32 @@ export function MechanicApplicationForm() {
       </p>
     );
 
+  const focusId: Record<MechanicField, string> = {
+    name: 'mech-name',
+    pincode: 'mech-pincode',
+    specialities: 'mech-specialities',
+    yearsClaimed: 'mech-yearsClaimed',
+    serviceRadiusKm: 'mech-radius',
+    consent: 'mech-consent',
+  };
+
   async function onSubmit(e: SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
-    const data = new FormData(e.currentTarget);
-    const value = (k: string) => {
-      const v = data.get(k);
-      return typeof v === 'string' ? v.trim() : '';
-    };
-    const next: Partial<Record<Field, string>> = {};
-    if (value('name').length < 2) next.name = t('errName');
-    if (!/^[1-9]\d{5}$/.test(value('pincode'))) next.pincode = t('errPincode');
-    if (value('details').length < 20) next.details = t('errDetails');
-    if (data.get('consent') !== 'on') next.consent = t('errConsent');
+    const found = mechanicErrors(draft);
+    const next: Partial<Record<MechanicField, string>> = {};
+    for (const [field, key] of Object.entries(found)) next[field as MechanicField] = t(key);
     setErrors(next);
     setFormError(null);
-    const first = Object.keys(next)[0];
+    const first = (Object.keys(focusId) as MechanicField[]).find((f) => found[f]);
     if (first) {
-      document.getElementById(`mech-${first}`)?.focus();
+      const el = document.getElementById(focusId[first]);
+      // A group focuses its first control; a field focuses itself.
+      (el?.matches('fieldset') ? el.querySelector<HTMLElement>('input') : el)?.focus();
       return;
     }
     setBusy(true);
     const { submitMechanicApplication } = await import('@/lib/mechanic-application-api');
-    const r = await submitMechanicApplication(locale, {
-      name: value('name'),
-      pincode: value('pincode'),
-      details: value('details'),
-    });
+    const r = await submitMechanicApplication(locale, mechanicBody(draft));
     setBusy(false);
     if (!r.ok) {
       if (r.code === 'PINCODE_NOT_SERVED') {
@@ -117,72 +159,194 @@ export function MechanicApplicationForm() {
     track('click', { id: 'partner_application_mechanic', path: window.location.pathname });
     setLoaded({
       state: 'ready',
-      app: { code: r.data.code, status: 'new', createdAt: new Date().toISOString() },
+      app: {
+        code: r.data.code,
+        status: 'new',
+        createdAt: new Date().toISOString(),
+        pincode: draft.pincode,
+        specialities: draft.specialities,
+        yearsClaimed: Number(draft.yearsClaimed),
+        serviceRadiusKm: draft.serviceRadiusKm,
+      },
     });
   }
 
-  const aria = (id: Field) => ({
-    id: `mech-${id}`,
+  const aria = (id: MechanicField, domId: string) => ({
+    id: domId,
     'aria-invalid': errors[id] ? true : undefined,
-    'aria-describedby': errors[id] ? `mech-${id}-error` : undefined,
+    'aria-describedby': errors[id] ? `${domId}-error` : undefined,
   });
-  const err = (id: Field) =>
+  const err = (id: MechanicField, domId: string) =>
     errors[id] ? (
-      <p id={`mech-${id}-error`} className="mt-1 text-sm font-bold text-error">
+      <p id={`${domId}-error`} className="mt-1 text-sm font-bold text-error">
         {errors[id]}
       </p>
     ) : null;
 
   return (
-    <form noValidate onSubmit={(e) => void onSubmit(e)} className="space-y-5">
+    <form noValidate onSubmit={(e) => void onSubmit(e)} className="space-y-6">
       {app?.status === 'rejected' ? <p className="text-sm text-muted">{t('mechRejected')}</p> : null}
       {formError ? (
         <p role="alert" className="rounded-lg bg-warning-bg px-3 py-2 text-sm font-bold text-warning">
           {formError}
         </p>
       ) : null}
+      <div>
+        <label htmlFor="mech-name" className="text-sm font-bold text-ink">
+          {t('name')}
+        </label>
+        <input
+          {...aria('name', 'mech-name')}
+          name="name"
+          autoComplete="name"
+          maxLength={80}
+          value={draft.name}
+          onChange={(e) => {
+            set('name', e.target.value);
+          }}
+          className={input}
+        />
+        {err('name', 'mech-name')}
+      </div>
+
+      <Group id="mech-specialities" legend={t('mechSkillsTitle')} error={errors.specialities}>
+        {[
+          { legend: tj('workVehicles'), codes: USTAAD_SEGMENT_CODES, id: 'mech-vehicles' },
+          { legend: tj('workKinds'), codes: USTAAD_WORK_CODES, id: 'mech-kinds' },
+        ].map((g) => (
+          <Group key={g.id} id={g.id} legend={g.legend}>
+            <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
+              {g.codes.map((code) => (
+                <Choice
+                  key={code}
+                  type="checkbox"
+                  name="specialities"
+                  checked={draft.specialities.includes(code)}
+                  onChange={() => {
+                    toggle(code);
+                  }}
+                  title={tj(`spec_${code}`)}
+                />
+              ))}
+            </div>
+          </Group>
+        ))}
+      </Group>
+
       <div className="grid gap-4 min-[600px]:grid-cols-2">
         <div>
-          <label htmlFor="mech-name" className="text-sm font-bold text-ink">
-            {t('name')}
+          <label htmlFor="mech-yearsClaimed" className="text-sm font-bold text-ink">
+            {tj('years')}
           </label>
-          <input {...aria('name')} name="name" autoComplete="name" maxLength={80} className={input} />
-          {err('name')}
+          <select
+            {...aria('yearsClaimed', 'mech-yearsClaimed')}
+            name="yearsClaimed"
+            value={draft.yearsClaimed}
+            onChange={(e) => {
+              set('yearsClaimed', e.target.value);
+            }}
+            className={input}
+          >
+            <option value="">{t('mechYearsChoose')}</option>
+            {MECHANIC_YEARS.map((n) => (
+              <option key={n} value={String(n)}>
+                {t('mechYearsOption', { n })}
+              </option>
+            ))}
+          </select>
+          {err('yearsClaimed', 'mech-yearsClaimed')}
         </div>
         <div>
           <label htmlFor="mech-pincode" className="text-sm font-bold text-ink">
-            {t('pincode')}
+            {pins.length > 0 ? t('mechAreaLabel') : t('pincode')}
           </label>
-          <input
-            {...aria('pincode')}
-            name="pincode"
-            inputMode="numeric"
-            autoComplete="postal-code"
-            maxLength={6}
-            className={input}
-          />
-          {err('pincode')}
+          {pins.length > 0 ? (
+            <select
+              {...aria('pincode', 'mech-pincode')}
+              name="pincode"
+              value={draft.pincode}
+              autoComplete="postal-code"
+              onChange={(e) => {
+                set('pincode', e.target.value);
+              }}
+              className={input}
+            >
+              <option value="">{t('mechPincodeChoose')}</option>
+              {pins.map((p) => (
+                <option key={p.pincode} value={p.pincode}>
+                  {p.area ? `${p.area} · ${p.pincode}` : p.pincode}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <input
+              {...aria('pincode', 'mech-pincode')}
+              name="pincode"
+              inputMode="numeric"
+              autoComplete="postal-code"
+              maxLength={6}
+              value={draft.pincode}
+              onChange={(e) => {
+                set('pincode', e.target.value.replace(/\D/g, ''));
+              }}
+              className={input}
+            />
+          )}
+          {err('pincode', 'mech-pincode')}
         </div>
       </div>
+
+      <Group id="mech-radius" legend={t('mechRadiusLegend')} error={errors.serviceRadiusKm}>
+        <div className="grid grid-cols-2 gap-3 min-[420px]:grid-cols-4">
+          {MECHANIC_RADII.map((km) => (
+            <Choice
+              key={km}
+              type="radio"
+              name="serviceRadiusKm"
+              checked={draft.serviceRadiusKm === km}
+              onChange={() => {
+                set('serviceRadiusKm', km);
+              }}
+              title={t('mechRadiusKm', { km })}
+            />
+          ))}
+        </div>
+        <p className="text-xs text-muted">{t('mechRadiusHint')}</p>
+      </Group>
+
       <div>
-        <label htmlFor="mech-details" className="text-sm font-bold text-ink">
-          {t('details_mechanic')}
+        <label htmlFor="mech-note" className="text-sm font-bold text-ink">
+          {t('mechNoteLabel')}
         </label>
-        <textarea {...aria('details')} name="details" rows={5} maxLength={1000} className={`${input} py-2`} />
+        <textarea
+          id="mech-note"
+          name="note"
+          rows={3}
+          maxLength={300}
+          value={draft.note}
+          onChange={(e) => {
+            set('note', e.target.value);
+          }}
+          className={`${input} py-2`}
+        />
         <p className="mt-1 text-xs text-muted">{t('mechPhoneNote')}</p>
-        {err('details')}
       </div>
+
       <div>
         <label className="flex items-start gap-3 text-sm text-ink">
           <input
-            {...aria('consent')}
+            {...aria('consent', 'mech-consent')}
             type="checkbox"
             name="consent"
+            checked={draft.consent}
+            onChange={(e) => {
+              set('consent', e.target.checked);
+            }}
             className="mt-0.5 size-5 shrink-0 accent-[var(--color-accent-button)]"
           />
           <span>{t('consent')}</span>
         </label>
-        {err('consent')}
+        {err('consent', 'mech-consent')}
       </div>
       <button type="submit" disabled={busy} className={`${primary} w-full`}>
         {busy ? t('submitting') : t('submit')}

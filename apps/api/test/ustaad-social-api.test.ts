@@ -148,6 +148,7 @@ const ROUTES: [string, string, unknown][] = [
   ['POST', `/ustaad/threads/${ZERO}/read`, undefined],
   ['PUT', `/ustaad/threads/${ZERO}/mute`, {}],
   ['GET', '/ustaad/discover', undefined],
+  ['GET', '/ustaad/discover/suggest?q=su', undefined],
   ['GET', '/ustaad/discover/tags', undefined],
   ['GET', '/ustaad/discover/trending-tags', undefined],
   ['GET', '/ustaad/discover/top-posts', undefined],
@@ -285,6 +286,38 @@ describe('follow, connect, message (flow 7)', () => {
     const r = await call(fan, 'PUT', `/ustaad/follows/${targets[20]?.memberId ?? ''}`);
     expect(r.status).toBe(429);
     expect(r.headers.get('retry-after')).not.toBeNull();
+  });
+});
+
+describe('Discover suggestions (autocomplete)', () => {
+  it('answers up to 6 members with area and speciality, private cache, no phone; the caller is not suggested', async () => {
+    const r = await call(a, 'GET', '/ustaad/discover/suggest?q=sur');
+    expect(r.status).toBe(200);
+    expect(r.headers.get('cache-control')).toMatch(/private/);
+    const members = r.body.members as { displayName: string; areaLabel: string }[];
+    expect(members.map((m) => m.displayName)).toContain('Suresh Verma');
+    expect(members.length).toBeLessThanOrEqual(6);
+    expect(r.body.capped).toBe(false);
+    expect(r.text).not.toMatch(/\+91|distance/);
+    const self = await call(a, 'GET', '/ustaad/discover/suggest?q=ramesh');
+    expect((self.body.members as { displayName: string }[]).map((m) => m.displayName)).not.toContain(
+      'Ramesh Sahu',
+    );
+  });
+
+  it('refuses an empty or over-long typing and unknown parameters (400)', async () => {
+    expect((await call(a, 'GET', '/ustaad/discover/suggest')).status).toBe(400);
+    expect((await call(a, 'GET', '/ustaad/discover/suggest?q=')).status).toBe(400);
+    expect((await call(a, 'GET', `/ustaad/discover/suggest?q=${'x'.repeat(41)}`)).status).toBe(400);
+    expect((await call(a, 'GET', '/ustaad/discover/suggest?q=su&extra=1')).status).toBe(400);
+  });
+
+  it('is limited to 40 a minute per member, with Retry-After, and does not use up the search budget', async () => {
+    const fan = await memberOf('Limit Tester');
+    let last = 0;
+    for (let i = 0; i < 41; i += 1) last = (await call(fan, 'GET', '/ustaad/discover/suggest?q=li')).status;
+    expect(last).toBe(429);
+    expect((await call(fan, 'GET', '/ustaad/discover')).status).toBe(200);
   });
 });
 

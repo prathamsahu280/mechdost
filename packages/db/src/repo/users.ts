@@ -154,6 +154,8 @@ async function provision(db: Tx, id: VerifiedIdentity): Promise<UserRecord> {
         entityId: row.id,
         after: { phoneVerified: id.phone !== null, emailVerified: row.emailVerifiedAt !== null },
       });
+      // Growth analytics (2026-12-01): the authoritative sign-up event, in the same transaction as the row.
+      await recordServerEvent(tx, 'auth_signup_completed', { userId: row.id, props: { method: 'phone' } });
       return row;
     });
   } catch (err) {

@@ -11,7 +11,13 @@ import { clickIfPresent } from './hook-click.ts';
 import { HOME_JOB_CODE } from './home-fixtures.ts';
 import { installApi } from './mock-api.ts';
 import { mockFirebase, persistedUser } from './session.ts';
-import { prepareAttest, prepareJoin, preparePostSheet, prepareWelcome } from './ustaad-identity-hooks.ts';
+import {
+  prepareAttest,
+  prepareJoin,
+  prepareMechanicApply,
+  preparePostSheet,
+  prepareWelcome,
+} from './ustaad-identity-hooks.ts';
 import { prepareComposerBar } from './ustaad-composer-hooks.ts';
 import { PIXEL } from './ustaad-social-fixtures.ts';
 
@@ -468,6 +474,20 @@ async function prepareApi(page: Page, c: AuditCase): Promise<string[]> {
       await settleApi(page);
     }
   }
+  // Growth (founder 2026-12-01): open the tab, then the chosen grouping.
+  if (c.code === 'API-ADM-GROWTH') {
+    const tab = main.locator('[data-track="admin_analytics_tab_growth"]');
+    if ((await tab.count()) === 0) notes.push('no Growth tab');
+    else {
+      await tab.click();
+      await settleApi(page);
+      const gran = c.state.gran ?? 'day';
+      if (gran !== 'day') {
+        await main.locator(`[data-track="admin_growth_by_${gran}"]`).click();
+        await settleApi(page);
+      }
+    }
+  }
   // The Numbers tab (/partner/workshop/numbers, 2026-11-27 tab split) shows Performance without a toggle.
   if (c.code === 'API-WS-PERFORMANCE') {
     await settleApi(page);
@@ -591,6 +611,22 @@ async function prepareApi(page: Page, c: AuditCase): Promise<string[]> {
     await settleApi(page);
   }
 
+  // Discover suggestions: type two letters in the search field; the list opens (the debounce and the answer settle).
+  if (c.code === 'API-USTAAD-DISCOVER-SUGGEST') {
+    const field = page.getByRole('combobox');
+    await field
+      .first()
+      .waitFor({ timeout: 5_000 })
+      .catch(() => notes.push('no search combobox'));
+    await field.first().fill('su');
+    await page
+      .locator('[role="listbox"]')
+      .first()
+      .waitFor({ timeout: 5_000 })
+      .catch(() => notes.push('no suggestion list'));
+    if (c.state.suggest !== 'loading') await settleApi(page);
+  }
+
   // Profile (redesign 2026-11-30): the About tab, or the "more" sheet where Connect now sits.
   if (
     c.code === 'API-USTAAD-PROFILE' &&
@@ -610,6 +646,7 @@ async function prepareApi(page: Page, c: AuditCase): Promise<string[]> {
 
   if (c.code === 'API-USTAAD-CREATE') await prepareCreate(page, c, notes);
   if (c.code === 'API-USTAAD-JOIN') await prepareJoin(page, c, notes);
+  if (c.code === 'API-MECHANIC-APPLY') await prepareMechanicApply(page, c, notes);
   if (c.code === 'API-USTAAD-WELCOME') await prepareWelcome(page, c, notes);
   if (c.code === 'API-USTAAD-ATTEST') await prepareAttest(page, c, notes);
   if (c.code === 'API-USTAAD-POST-SHEETS') await preparePostSheet(page, c, notes);

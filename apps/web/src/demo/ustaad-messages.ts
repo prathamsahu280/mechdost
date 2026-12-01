@@ -504,6 +504,28 @@ export function demoSocialClient(): SocialClient {
         );
       return ok(paged(people, cursor));
     },
+    suggest: (q) => {
+      const needle = q.trim().toLowerCase();
+      const members = ALL.filter(
+        (m) =>
+          visible(m.id) &&
+          [m.displayName, m.displayNameHi ?? '', m.handle].some((x) => x.toLowerCase().includes(needle)),
+      )
+        .slice(0, 6)
+        .map((m) => ({
+          id: m.id,
+          handle: m.handle,
+          displayName: m.displayName,
+          displayNameHi: m.displayNameHi,
+          level: m.level,
+          verified: m.verified,
+          areaLabel: m.areaLabel,
+          areaLabelHi: m.areaLabelHi,
+          photoMediaId: m.photoMediaId,
+          topSpeciality: PROFILE[m.id]?.specialities[0] ?? null,
+        }));
+      return ok({ members, capped: false, works: [], tags: [] });
+    },
     discoverTags: () => ok({ items: TAGS }),
     topPosts: () => ok({ items: TOP.filter((p) => visible(p.author.id)) }),
     report: () => ok({ code: 'UR-RPR-2026-SAMPLE' }),

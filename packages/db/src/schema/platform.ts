@@ -23,6 +23,7 @@ import { PARTNER_WARNING_REASONS, WARNING_PARTNER_KINDS } from '@mechdost/shared
 import { REVIEW_HIDE_REASONS, REVIEW_STATES } from '@mechdost/shared/reviews';
 import { APPLICATION_STATES, INVITE_STATES } from '@mechdost/shared/state';
 import { SUPPORT_ISSUE_CODES } from '@mechdost/shared/support-thread';
+import { USTAAD_SPECIALITY_CODES } from '@mechdost/shared/ustaad/codes';
 import { citext, createdAt, encryptedCheck, geographyPoint, id, ts, updatedAt, version } from './_common';
 import { cities } from './geography';
 import { users } from './identity';
@@ -635,6 +636,13 @@ export const partnerApplications = pgTable(
     cityId: uuid().references(() => cities.id, { onDelete: 'restrict' }),
     vehicleType: text(),
     details: text(),
+    /**
+     * Mechanic applications (2026-12-01): typed answers instead of free text. Null on older rows and other kinds.
+     * `specialities` are Mechanic Network codes (vehicle + work); the member profile is pre-filled from them at join.
+     */
+    specialities: text().array(),
+    yearsClaimed: smallint(),
+    serviceRadiusKm: smallint(),
     /** KYC details (PAN, GSTIN, bank/UPI for payouts) as encrypted JSON (`encryptField(…, 'partner_applications.kyc_enc')`). */
     kycEnc: text(),
     gstStatus: text(),
@@ -683,6 +691,18 @@ export const partnerApplications = pgTable(
     check('partner_applications_status_valid', sql`${t.status} in (${inList(APPLICATION_STATES)})`),
     check('partner_applications_pincode', sql`${t.pincode} is null or ${t.pincode} ~ '^[1-9][0-9]{5}$'`),
     check('partner_applications_kyc_encrypted', encryptedCheck(t.kycEnc)),
+    check(
+      'partner_applications_specialities_valid',
+      sql`${t.specialities} is null or (cardinality(${t.specialities}) between 1 and 12 and ${t.specialities} <@ array[${inList(USTAAD_SPECIALITY_CODES)}]::text[])`,
+    ),
+    check(
+      'partner_applications_years_range',
+      sql`${t.yearsClaimed} is null or ${t.yearsClaimed} between 0 and 60`,
+    ),
+    check(
+      'partner_applications_radius_valid',
+      sql`${t.serviceRadiusKm} is null or ${t.serviceRadiusKm} in (2,5,10,20)`,
+    ),
     check('partner_applications_source_valid', sql`${t.source} in ('public','invite')`),
     check(
       'partner_applications_gst_status_valid',

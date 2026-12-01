@@ -176,6 +176,8 @@ export const MESSAGE_HOLD_REASONS = ['screened', 'scam_phrase'] as const;
 export const USTAAD_DAILY_COUNTER_KINDS = [
   'promo_served',
   'profiles_served',
+  /** Members shown by the Discover search suggestions (cap `discover.suggest_profiles_per_day`). */
+  'suggest_served',
   'follows',
   'new_threads',
   'connect_requests',

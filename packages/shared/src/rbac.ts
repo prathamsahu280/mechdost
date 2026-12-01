@@ -83,6 +83,8 @@ export const PERMISSIONS = {
   // Admin → AI usage & cost and Admin → Chatbot (founder 2026-12-01): finance and super admin.
   'ai_cost:read': 'Read AI usage and cost per feature (today, week, month)',
   'assistant:manage': 'Edit the assistant FAQ answers and notes; approve or dismiss FAQ suggestions',
+  // Growth tab (founder 2026-12-01): site-wide visitors, sign-ups, retention; needs an all-cities grant too.
+  'analytics:growth': 'Read growth analytics: visitors, sign-ups, retention, funnels and time metrics',
   // Ustaad Network (spec 23 § 3). Member permissions sit on the `mechanic` role; levels, track and status are checked
   // in the repositories on every call, never cached in the token.
   // My Garage admin (2026-11-29): vehicles belong to no city, so both need an all-cities grant (spec 08, spec 15).
@@ -242,6 +244,7 @@ export const ROLES = {
       'gst:export',
       'partners:read',
       'analytics:read',
+      'analytics:growth',
       'audit:read',
       'coins:read',
       'ai_cost:read',
@@ -281,6 +284,8 @@ export const ROLES = {
       'notifications:manage',
       'reviews:moderate',
       'analytics:read',
+      // Growth tab (founder 2026-12-01): counts only, incl. network member and post counts — never network content.
+      'analytics:growth',
       // Ustaad promotions slots only (spec 23 § 3); marketing never reads the network.
       'ustaad:promotions',
     ],

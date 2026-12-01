@@ -254,6 +254,10 @@ own profile" is **not** adopted because it contradicts the founder's "open to al
   The `kind` CHECK keeps `mechanic` so history stays valid; the public API refuses new `mechanic` application bodies
   with 410 `MOVED_TO_USTAAD` (the web form never sends one).
 
+### 4a-ter. The signed-in mechanic application is selectable, never free text (founder 2026-12-01; regression of b3bb50c4)
+
+`/partners/apply/mechanic` (signed in) asks: name; **vehicle types and kinds of work** as the network's own chips (the same codes and labels as the join's "My work"; at least one of each; at most 12); **years** chosen from a list 0–60 (`errYears` rule); **base area** chosen from the city's PIN list (area name and PIN; a typed PIN only if the list cannot load); **travel radius** 2 / 5 / 10 / 20 km; an optional note (300 characters, no phone numbers); consent. Typed fields on `partner_applications`: `specialities text[]`, `years_claimed`, `service_radius_km` (migration 0135; CHECKs on codes, 0–60, radius set); `details` holds only the note. Old applications (free text only) stay readable with null typed fields; a new submission in the old shape is refused (400). Staff review shows the answers as chips (skills, experience, travel, note). After approval the join flow starts filled from the approved application (vehicles, work, years, PIN, area name) and `db:ustaad:map-mechanic-applications` writes the same fields into the invite prefill. Open: the member profile has no radius column yet (PENDING in `docs/decisions.md`). Tests: `packages/shared/test/mechanic-application.test.ts`, `apps/web/test/mechanic-apply.test.ts`, `apps/api/test/ustaad-eligibility-api.test.ts`, `packages/db/test/ustaad-eligibility.test.ts`; state-audit row `API-MECHANIC-APPLY`.
+
 ### 4a-bis. Signed-out visitor on `/ustaad` (founder 2026-12-01)
 
 Not a 404 any more on the Home: a static placeholder of the feed (eight made-up "Sample …" posts, the four texts cycled; the card is pinned `position: sticky` (top 88 px, clear of the headers) while they scroll beneath it and leaves with the preview section, `overflow-x: clip` not `hidden` so the page stays the scroller; audit check `pinned`: scrolled 600 px the card is inside the viewport above the dock, no sideways scroll; from the locale files, plain-gradient photo blocks, blurred, dimmed, `inert`, `aria-hidden`) under the info-blue tokens, with one card "for verified mechanics and workshops", "Apply as a mechanic" (`/partners/apply/mechanic`, `ustaad_preview_apply`) and "Sign in" (returns to `/ustaad`, `ustaad_preview_sign_in`). Server-rendered, no client code, nothing fetched, no network component imported; HTTP 200, noindex. Other `/ustaad/*` pages still 404 for the signed-out in the staff preview; in `open` mode the gate shows the same placeholder instead of the old sign-in card. Test: `apps/web/test/ustaad-signed-out-preview.test.ts`; state-audit row `API-USTAAD-PREVIEW`.
@@ -608,6 +612,46 @@ best-answer rate with a 90-day half-life + `discover.w_breadth` (15) × distinct
 (the founder's rule counts followers for **levels**; Discover is "ranked by helpful and best answers, not by
 followers", prototype copy). Members with `suggest_me = false` never appear in suggestions (search by name still finds
 them).
+
+### 9.4a Discover autocomplete (founder 2026-12-01)
+
+Founder: "the discover section search for mechanics should have autocomplete too".
+
+- **What it is:** the Discover search field is a WAI-ARIA combobox. From 2 characters, after a 200 ms pause, a list
+  floats under the field (it never moves the page): up to **6 mechanics** (initials, name in the viewer's script,
+  verified tick, level chip, the public area label, top speciality), then up to 3 **work words** ("Mechanics for Battery"
+  opens Discover filtered by that work) and up to 3 **tags**, and always last "See all results for "..."" (runs the full
+  search the form already does). Up / Down (wrap), Enter (opens the highlighted row; without one the form submits as
+  before), Escape (closes, text stays), tap and hover work; the matched part of a name is marked; 320 px, dark and Hindi
+  as the rest of Discover. Loading shows one "Looking..." row (no layout shift); no match shows "No mechanic found" with
+  the "See all results" row as its one next action; an error says suggestions did not load and the Search button still
+  works.
+- **API:** `GET /ustaad/discover/suggest?q=` (Zod `.strict()`, 1-40 characters, member-only like the rest of Discover),
+  answer `{ members[<=6], works[<=3], tags[<=3] }`, `Cache-Control: private, max-age=30`. Its own rate rule
+  `ustaad_suggest` 40 a minute per member (typing never uses up the 60/min search budget; the search budget now lists
+  its paths instead of the `/ustaad/discover/*` wildcard). Security review 2026-12-01: two-letter prefixes could list the
+  directory, so the members it returns count against their own daily (IST) counter `suggest_served`, cap
+  `ustaad.discover.suggest_profiles_per_day` (admin setting, 50-2000, default 300, en + hi label). Past the cap the answer
+  has `members: []` and `capped: true` (work words and tags stay) and the list says "That is enough suggestions for
+  today. Use the full search to keep looking." next to the "See all results" row; no error. The rate rule system has
+  per-minute windows only, so the day limit is the counter.
+- **Matching (`discover-suggest.ts`):** names only (either script) and handle, in the caller's city, never the area or
+  work text (so a member with `suggest_me = false` is found by name and by nothing else, § 9.4 above). Rank: 0 the name or
+  handle starts with the typing, 1 a later word starts with it, 2 it appears inside, 3 the same name in the other
+  script (the consonant key of the full search, SIM-P22: "ramesh" finds "रमेश वर्मा"), 4 a typo (trigram word
+  similarity >= 0.55). Ties by helpful answers, then id. Restricted, banned and left members, the caller and anyone
+  blocked either way never appear. The row carries only fields the member card already shows (no phone, no distance
+  band, no point), so the location display rules of § 9.6 hold.
+- **Performance:** one read of the caller's city (`ustaad_members_city_id_level_index`), the `ILIKE '%typed%'` on
+  `lower(display_name)` / `lower(coalesce(display_name_hi,''))` is backed by the trigram GIN indexes of migration
+  `0135_ustaad_discover_suggest` (additive, two indexes), key and typo tests run on that city's rows, `LIMIT 6`, then
+  one read for the 6 cards and one for their specialities; tags use the existing `ustaad_tags_name_trgm`. A city has
+  hundreds to a few thousand members, so p95 stays far under 150 ms; revisit with `EXPLAIN` when a city passes 50 000.
+- **Analytics:** `ustaad_discover_suggest_shown { members, works, tags }` (once per opening, counts only) and
+  `ustaad_discover_suggest_picked { kind, position }`; never the typed text (it can be a name), never the member.
+- **Tests:** `packages/db/test/ustaad-discover-suggest.test.ts`, `apps/api/test/ustaad-social-api.test.ts` ("Discover
+  suggestions"), `apps/web/test/ustaad-discover-suggest.test.ts` (keyboard reducer, options, highlight, strings, ARIA
+  wiring). State-audit row `API-USTAAD-DISCOVER-SUGGEST`.
 
 ### 9.5 Feed ranking
 
@@ -1237,7 +1281,7 @@ spec 15). A member's city comes from their area/PIN; joining from an unenabled c
 | `verify.vouch_min_account_days` / `vouch_per_month`                                                                                                                                                           | 60 / 3 (SR-7)                                                                                        | 30–365 / 1–10                                                                                                                                               |
 | distance band edges                                                                                                                                                                                           | 2 / 5 / 10 km (SR-29), **locked**                                                                    | changing them would let differencing reveal positions                                                                                                       |
 | `loc.exact_fuzz_m` / `big_move_km` / `big_move_accuracy_m`                                                                                                                                                    | 50 / 1 / 50 (SR-30, SR-32)                                                                           | 20–200 / 0.5–5 / 10–100                                                                                                                                     |
-| `discover.profiles_per_day` / `limits.new_threads_per_day`                                                                                                                                                    | 200 / 20 (SR-37, SR-33)                                                                              | 50–1000 / 5–50                                                                                                                                              |
+| `discover.profiles_per_day` / `discover.suggest_profiles_per_day` (300) / `limits.new_threads_per_day`                                                                                                        | 200 / 20 (SR-37, SR-33)                                                                              | 50–1000 / 5–50                                                                                                                                              |
 | tutorial cards, coach-marks (tables)                                                                                                                                                                          | 6 cards + 6 coach-marks (§ 4 flow 15), en + hi                                                       | admin-editable copy, pictures and narration                                                                                                                 |
 
 **Built (G1, 2026-11-26):** Admin → Network settings (spec 08 "Ustaad Network settings"). Registry names that
@@ -1704,7 +1748,7 @@ new_threads | connect_requests`; one conditional upsert `n + k where n < cap`, n
   `ustaad_dm_read_by_staff`, `ustaad_discover_served`, `ustaad_promo_served`, `ustaad_promo_clicked`,
   `ustaad_promo_hidden_by_member` (ids and codes only). Settings added `limits.connect_requests_per_day`,
   `limits.connect_cooldown_days` (en + hi labels).
-- **Rate rules (SR-43):** follows 20/day, connects 20/day, new threads 20/day, messages 120/h, search 60/min, reads and
+- **Rate rules (SR-43):** follows 20/day, connects 20/day, new threads 20/day, messages 120/h, search 60/min, search suggestions 40/min (§ 9.4a), reads and
   promotion calls the member read rule, block/mute/unfollow the membership write rule, staff read 300/min. Member guard
   and limits are bound to each file's own prefixes (`onUstaadPaths`).
 - **Tests:** `packages/shared/test/ustaad-social.test.ts` (12), `packages/db/test/ustaad-social.test.ts` (31: double

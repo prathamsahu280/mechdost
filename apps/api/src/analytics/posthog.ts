@@ -98,7 +98,14 @@ export function scrubProps(props: unknown, source: PropsSource = 'client'): Reco
 }
 
 /** One stored event as a PostHog batch item, or null when it must not be forwarded. */
+/**
+ * High-volume first-party events never sent to PostHog (founder 2026-12-01: no added usage cost). `page_engaged` is
+ * about one per page view; the growth roll-up reads it from our own table.
+ */
+export const NOT_FORWARDED_EVENTS: ReadonlySet<string> = new Set(['page_engaged']);
+
 export function toPosthogEvent(row: ForwardableEvent, webBaseUrl: string): PosthogEvent | null {
+  if (NOT_FORWARDED_EVENTS.has(row.event)) return null;
   const server = row.source === 'server';
   if (!server) {
     if (!row.anonymousId || !consentAllowsForwarding(row.consentVersion)) return null;
