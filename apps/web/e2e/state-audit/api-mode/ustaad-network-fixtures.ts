@@ -313,6 +313,7 @@ const range = (n: number, from = 1) => Array.from({ length: n }, (_, i) => from 
 export function ustaadNetworkMocks(): Mock[] {
   return [
     meMember(),
+    ...mediaMocks(),
     get(/^\/ustaad\/follows$/, MemberPageDto, (c, q) => {
       if (c.state.list === 'error') return failed();
       const cursor = q.get('cursor');
@@ -390,6 +391,7 @@ function discoverPage(c: AuditCase, cursor: string | null): Out<typeof DiscoverP
 export function ustaadDiscoverMocks(): Mock[] {
   return [
     meMember(),
+    ...mediaMocks(),
     get(/^\/ustaad\/discover$/, DiscoverPageDto, (c, q) =>
       c.state.discover === 'error' ? failed() : { body: discoverPage(c, q.get('cursor')) },
     ),

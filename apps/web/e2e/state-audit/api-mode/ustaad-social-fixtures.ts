@@ -663,6 +663,7 @@ function card(c: AuditCase): Out<typeof MyCardDto> {
 
 export function ustaadMeMocks(): Mock[] {
   return [
+    ...mediaMocks(),
     get(/^\/ustaad\/me$/, MeResponseDto, (c) => {
       const l = levelOf(c);
       return {
