@@ -1,0 +1,127 @@
+/**
+ * Zero-downtime deploys (decision 2026-12-01; evidence: 43 x 502 in Caddy's log during one deploy, 07:30-07:32 UTC).
+ * Guards the pieces that make a release invisible to visitors: two slots per app, Caddy retrying and switching by
+ * file, the "updating" page, and the release script's order of steps (checked in its DRY_RUN mode).
+ */
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+const root = join(__dirname, '..', '..', '..');
+const read = (p: string) => readFileSync(join(root, p), 'utf8');
+const compose = read('deploy/compose.yml');
+const caddyfile = read('deploy/Caddyfile');
+const workflow = read('.github/workflows/deploy.yml');
+
+function hasBash(): boolean {
+  try {
+    execFileSync('bash', ['-c', 'true']);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function dryRun(files: Record<string, string>, env: Record<string, string>): string[] {
+  const dir = mkdtempSync(join(tmpdir(), 'md-release-'));
+  for (const [name, body] of Object.entries(files)) writeFileSync(join(dir, name), body);
+  const out = execFileSync('bash', [join(root, 'deploy', 'release.sh'), 'abc123'], {
+    env: { PATH: process.env.PATH ?? '', STACK_DIR: dir, DRY_RUN: '1', ...env },
+    encoding: 'utf8',
+  });
+  return out.split('\n');
+}
+
+describe('compose: blue and green slots', () => {
+  it('has two slots of web and api and no always-on web/api service', () => {
+    for (const s of ['web_blue', 'web_green', 'api_blue', 'api_green'])
+      expect(compose).toMatch(new RegExp(`^  ${s}:`, 'm'));
+    expect(compose).not.toMatch(/^ {2}web:/m);
+    expect(compose).not.toMatch(/^ {2}api:/m);
+  });
+
+  it('keeps slots out of a plain `up -d` (profiles) and takes each slot tag from its own variable', () => {
+    expect(compose).toMatch(/profiles: \[slot-blue\]/);
+    expect(compose).toMatch(/profiles: \[slot-green\]/);
+    for (const v of ['WEB_BLUE_TAG', 'WEB_GREEN_TAG', 'API_BLUE_TAG', 'API_GREEN_TAG'])
+      expect(compose).toContain(v);
+  });
+
+  it('mounts the live-slot files and the updating page into Caddy', () => {
+    expect(compose).toContain('./slots:/etc/caddy/slots:ro');
+    expect(compose).toContain('./errors:/etc/caddy/errors:ro');
+  });
+});
+
+describe('Caddyfile: waits and shows the updating page instead of a bare 502', () => {
+  it('imports the live slot per app and retries for 20 s', () => {
+    expect(caddyfile).toContain('import /etc/caddy/slots/web.caddy');
+    expect(caddyfile).toContain('import /etc/caddy/slots/api.caddy');
+    expect(caddyfile).toMatch(/lb_try_duration 20s/);
+    expect(caddyfile).toMatch(/lb_try_interval 250ms/);
+    expect(caddyfile).toMatch(/health_uri \/health/);
+  });
+
+  it('answers 502/503/504 with the updating page (website) or JSON (API)', () => {
+    expect(caddyfile).toMatch(/\{err\.status_code\} in \[502, 503, 504\]/);
+    expect(caddyfile).toContain('rewrite * /updating.html');
+    expect(caddyfile).toContain('import updating_page');
+    expect(caddyfile).toContain('import updating_json');
+  });
+
+  it('the updating page is self-contained, English and Hindi, and reloads itself', () => {
+    const html = read('deploy/errors/updating.html');
+    expect(html).not.toMatch(/(src|href)="https?:/);
+    expect(html).toMatch(/location\.reload/);
+    expect(html).toMatch(/http-equiv="refresh" content="5"/);
+    expect(html).toMatch(/lang="hi"/);
+    expect(html).toContain('#ea5728');
+  });
+});
+
+describe('deploy workflow hands the stack update to release.sh', () => {
+  it('copies release.sh and the errors folder, then runs it with the commit tag', () => {
+    expect(workflow).toContain('deploy/release.sh');
+    expect(workflow).toContain('deploy/errors');
+    expect(workflow).toMatch(/\.\/release\.sh '\$TAG'/);
+    expect(workflow).not.toMatch(/docker compose up -d --wait/);
+  });
+});
+
+describe.skipIf(!hasBash())('release.sh dry run', () => {
+  const env = '.env';
+  it('first release: starts the new slot before the old one stops, API before web, switch between', () => {
+    const out = dryRun({ [env]: 'COMPOSE_PROFILES=api\n' }, { MD_LEGACY: 'web,api' });
+    const at = (needle: string, from = 0) => {
+      const i = out.findIndex((l, n) => n >= from && l.includes(needle));
+      expect(i, needle).toBeGreaterThan(-1);
+      return i;
+    };
+    const apiUp = at('up -d --no-deps --force-recreate api_blue');
+    const apiSwitch = at('slots/api.caddy: to api_blue:4000', apiUp);
+    const apiStop = at('stop and remove the legacy api container', apiSwitch);
+    const webUp = at('up -d --no-deps --force-recreate web_blue', apiStop);
+    const webSwitch = at('slots/web.caddy: to web_blue:3000', webUp);
+    at('stop and remove the legacy web container', webSwitch);
+    expect(out.join('\n')).not.toMatch(/--remove-orphans/);
+  });
+
+  it('later release: flips to the idle slot and stops the old one after a drain', () => {
+    const out = dryRun({ [env]: 'COMPOSE_PROFILES=api\n', '.slots': 'web=blue\napi=green\n' }, {}).join('\n');
+    expect(out).toContain('up -d --no-deps --force-recreate api_blue');
+    expect(out).toContain('up -d --no-deps --force-recreate web_green');
+    expect(out).toMatch(/sleep 15[\s\S]*stop -t 30 api_green/);
+    expect(out).toMatch(/sleep 15[\s\S]*stop -t 30 web_blue/);
+  });
+
+  it('refuses a tag with unexpected characters', () => {
+    expect(() =>
+      execFileSync('bash', [join(root, 'deploy', 'release.sh'), 'a;rm -rf /'], {
+        env: { PATH: process.env.PATH ?? '', STACK_DIR: tmpdir(), DRY_RUN: '1' },
+        stdio: 'pipe',
+      }),
+    ).toThrow();
+  });
+});

@@ -15,11 +15,11 @@ push to main ─▶ CI (format, types, lint, tests)
               Deploy workflow
               ├─ images: build web + API images (Buildx, cached) ─▶ ghcr.io/prathamsahu280/mechdost-{web,api}:<sha>
               └─ deploy: ssh ubuntu@13.207.157.3 ─▶ /opt/mechdost
-                                                     docker compose pull && up -d --wait
+                                                     ./release.sh <sha>  (blue/green, § 4)
                                                      ┌──────────────────────────────────────────┐
   shoppers ─▶ https://mechdost.com ────────────────▶ │ caddy :80/:443 (HTTPS, Let's Encrypt)    │
-  apps     ─▶ https://api.mechdost.com ────────────▶ │   ├─ web  :3000 (Next.js standalone)     │
-                                                     │   └─ api  :4000 (Hono)  [profile: api]   │
+  apps     ─▶ https://api.mechdost.com ────────────▶ │   ├─ web_blue|green :3000 (Next.js)      │
+                                                     │   └─ api_blue|green :4000 (Hono) [api]   │
                                                      └──────────────────────────────────────────┘
                                                                    │
                                                                    ▼
@@ -38,7 +38,7 @@ push to main ─▶ CI (format, types, lint, tests)
 
 - `apps/web/Dockerfile` and `apps/api/Dockerfile`: multi-stage, pinned `node:24.22.1-bookworm-slim` digest, run as the `node` user, with health checks.
 - `.dockerignore`: keeps `.env`, keys and local builds out of the build context.
-- `deploy/compose.yml`, `deploy/Caddyfile`, `deploy/bootstrap.sh`, `deploy/env.server.example`, `deploy/set-env.sh` (sets `.env` lines from stdin, prints names only), `deploy/supabase-ca-2021.crt` (public Supabase CA).
+- `deploy/compose.yml`, `deploy/Caddyfile`, `deploy/release.sh` (zero-downtime release, § 4), `deploy/errors/updating.html` (shown during a gap), `deploy/bootstrap.sh`, `deploy/env.server.example`, `deploy/set-env.sh` (sets `.env` lines from stdin, prints names only), `deploy/supabase-ca-2021.crt` (public Supabase CA).
 - `.github/workflows/deploy.yml`.
 - `apps/web/next.config.ts`: `output: 'standalone'` for the web image.
 
@@ -218,7 +218,9 @@ Once § 3.5 is done (§ 3.3 already is):
 
 Until `DEPLOY_ENABLED=true`, the workflow only builds and pushes images (which also proves the Dockerfiles still build), and the deploy job is skipped.
 
-## 4. How a deploy works
+## 4. How a deploy works (zero downtime since 2026-12-01)
+
+**Why:** until 2026-12-01 every deploy recreated the `web` and `api` containers in place, so visitors got about a minute of 502s (one deploy: 43 × 502 in Caddy's log between 07:30 and 07:32 UTC). Now each app has two slots, **blue** and **green**; the new release starts in the idle slot, and Caddy is switched over only once it is healthy.
 
 1. **Trigger:** `CI` finishes green on `main`, and `Deploy` starts (`workflow_run`). A manual run (`workflow_dispatch`) takes an optional `ref`.
    - Since 2026-11-14, CI also builds both Docker images without pushing them (job "Docker images (build only)"). A broken Dockerfile now fails CI on every push and pull request, and never reaches the deploy.
@@ -228,38 +230,60 @@ Until `DEPLOY_ENABLED=true`, the workflow only builds and pushes images (which a
    - pushes `:<sha>` and `:main` to GHCR with the job's own token (no stored registry password).
 3. **Job `deploy`** (only with `DEPLOY_ENABLED=true`) runs over SSH with the deploy key and the pinned host key:
    1. stops with a clear error if `/opt/mechdost/.env` is missing;
-   2. copies `deploy/compose.yml`, `deploy/Caddyfile`, `deploy/supabase-ca-2021.crt` and `deploy/set-env.sh` to `/opt/mechdost/`;
+   2. copies `deploy/compose.yml`, `deploy/Caddyfile`, `deploy/supabase-ca-2021.crt`, `deploy/set-env.sh`, `deploy/release.sh` and the folder `deploy/errors/` to `/opt/mechdost/`;
    3. logs in to GHCR on the server with the job's short-lived token, and logs out afterwards;
-   4. writes `IMAGE_TAG=<sha>` into `.env` (replacing the previous line), runs `docker compose pull`, then `docker compose up -d --wait --wait-timeout 120 --remove-orphans`;
-   5. prunes old images and prints `docker compose ps`.
-4. **Health:** `up --wait` fails the job if a container does not become healthy within 120 s:
-   - web: `GET /` on :3000;
-   - API: `GET /health` on :4000.
-   - The old container keeps serving until the new one is up.
-   - **Stack stays up (2026-11-16):** 45 s later the job checks again: every service `running` and the worker
-     logged `worker_started`, else it fails and prints only the worker's event names (the Actions logs are public; read the log itself on the server). `up --wait` alone passed while
-     the worker (no healthcheck) crash-looped on a bundle error.
-5. **Public check:** a last, non-blocking step requests `https://mechdost.com/` from GitHub, to show whether the site is reachable from the internet.
-6. **Warm the page cache:** a non-blocking step runs `node apps/web/scripts/warm-cache.mjs` (GET only, one page a second, 8 minutes at most) so the first visit to each shop and product page after the deploy is not a full render (spec 16, incident 2026-11-22). A failure here never fails the deploy.
+   4. prunes unused images (room for the pull), then runs **`./release.sh <sha>`** on the server (below), then prunes again and prints `docker compose ps`.
+4. **`release.sh`** (`deploy/release.sh`; live slots in `.slots`, tags in `.env`; `DRY_RUN=1 ./release.sh <tag>` prints every command without running anything):
+   1. writes `IMAGE_TAG=<sha>` into `.env`; makes sure `slots/web.caddy` and `slots/api.caddy` exist (one line each, `to <service>:<port>`: the live slot);
+   2. `docker compose up -d redis srh caddy` (shared services, left alone when unchanged), then validates and gracefully reloads Caddy;
+   3. **per app, API first, then website:** write the new tag (`API_GREEN_TAG` and so on), `pull`, start the idle slot, wait until its container health check says `healthy` (up to 120 s, checked every 5 s), request it once from inside Caddy's network (`/health` or `/`), write the new `slots/<app>.caddy`, `caddy validate`, `caddy reload`, wait 15 s for requests still running on the old slot (`DRAIN_SECONDS`), stop the old slot (30 s grace) and remove it, record the slot in `.slots`;
+   4. restarts the worker on the new image (compose stops the old one first, so there is never a second copy; the jobs also lock their rows, so an overlap would be safe anyway);
+   5. **if the new slot never becomes healthy** (or Caddy refuses the config), it is stopped, the old slot keeps serving, and the step fails with "nothing changed for visitors". Look at `docker compose logs --tail 100 <app>_<slot>`.
+5. **Caddy** (`deploy/Caddyfile`) in front: `lb_try_duration 20s` / `lb_try_interval 250ms` make a request wait up to 20 s for an upstream instead of failing; `dial_timeout 2s` and passive `fail_duration 5s` skip a dead upstream; the API also has an active check on `/health` every 5 s. If a 502/503/504 still happens, the website answers with `deploy/errors/updating.html` ("Updating MechDost", English + Hindi, reloads itself every 5 s, no external files) and the API with a small JSON body, both with `Retry-After: 5`.
+6. **Stack stays up (2026-11-16):** 45 s later the job checks again: every service `running` and the worker logged `worker_started`, else it fails and prints only the worker's event names (the Actions logs are public; read the log itself on the server).
+7. **Public check:** a last, non-blocking step requests `https://mechdost.com/` from GitHub, to show whether the site is reachable from the internet.
+8. **Warm the page cache:** a non-blocking step runs `node apps/web/scripts/warm-cache.mjs` (GET only, one page a second, 8 minutes at most) so the first visit to each shop and product page after the deploy is not a full render (spec 16, incident 2026-11-22). A failure here never fails the deploy.
 
 **Concurrency:** one deploy at a time (`deploy-production` group); a second one waits.
+
+**Memory budget (server 1.9 GB RAM + 2 GB swap).** Container limits in `deploy/compose.yml`: web 512 MB, API 448 MB, worker 256 MB, srh 160 MB, Caddy 128 MB, Redis 96 MB = 1,600 MB; measured use before this change about 1.4 GB. During a release one extra container runs: first an API (limit 448 MB), then, after the old API is gone, a web container (limit 512 MB). The apps are switched **one after the other, never both at once**, so the peak is the steady state plus one container, about 1.4 GB + 0.3 to 0.5 GB = **1.7 to 1.9 GB**: tight, and it relies on swap for a minute. Before the first rollout measure the real numbers (`free -m; docker stats --no-stream` on the server, and again in the middle of a release). If swap use during a release is more than a few hundred MB, either raise the instance to 4 GB (t3.medium, also noted in § 8) or stop the worker for the release (`docker compose stop worker` before `release.sh`; the script starts it again). The worker is the cheapest thing to pause: it only sends queued messages, which wait in the outbox.
+
+**What changes for visitors:** nothing. In-flight requests finish on the old slot (drain), new ones go to the new slot. A tab that stays open across a deploy still needs the version-skew reload (decisions 2026-12-01, `lib/version-skew.ts`): that is a separate matter from downtime.
+
+### 4.1 First release after this change (one-time switch from the single-slot layout)
+
+The old layout ran services `web` and `api`. `release.sh` detects them (compose labels) as slot `legacy`, starts `blue` next to them, switches Caddy, then removes the old containers. Only the Caddy container is recreated once (it gains two new mounts), which closes port 443 for a few seconds: do it when traffic is low. Everything else switches without a gap. The exact steps for the lead are in the progress ledger entry of 2026-12-01 (zero-downtime deploys).
+
+### 4.2 Check that a release was invisible (zero 502s)
+
+Caddy's access log is JSON in the `caddy_logs` volume. After a deploy, look for 5xx in the deploy window:
+
+```bash
+cd /opt/mechdost
+# every 502/503/504 since the last 30 minutes (expect no lines)
+docker compose exec -T caddy sh -c 'cat /var/log/caddy/access.log' | grep -E '"status":(502|503|504)' | tail -20
+# the same count per minute, to compare with the deploy's start and end
+docker compose exec -T caddy sh -c 'cat /var/log/caddy/access.log' | grep -oE '"status":50[234]' | sort | uniq -c
+```
+
+Expected: nothing in the deploy window. While watching a release you can also run `while sleep 0.5; do curl -s -o /dev/null -w '%{http_code}\n' https://mechdost.com/; done | uniq -c` from your machine: only `200` (a request that lands in a switch is slower, never an error).
 
 ## 5. Everyday operations
 
 All commands run on the server (`ssh ubuntu@13.207.157.3`, then `cd /opt/mechdost`), unless they say `gh`.
 
-| Task                         | Command                                                                                                                                                                                                                                                                                                                                  |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| What is running              | `docker compose ps` · `grep IMAGE_TAG .env`                                                                                                                                                                                                                                                                                              |
-| Logs (follow)                | `docker compose logs -f web` · `… api` · `… caddy` (last hour: `--since 1h`)                                                                                                                                                                                                                                                             |
-| Restart one service          | `docker compose restart web`                                                                                                                                                                                                                                                                                                             |
-| Settings changed in `.env`   | `docker compose up -d` (recreates the services whose settings changed)                                                                                                                                                                                                                                                                   |
-| Turn the API on or off       | set or unset `COMPOSE_PROFILES=api` in `.env`, then `docker compose up -d --remove-orphans`                                                                                                                                                                                                                                              |
-| Deploy the latest `main` now | `gh workflow run deploy.yml`                                                                                                                                                                                                                                                                                                             |
-| **Roll back**                | `gh workflow run deploy.yml -f ref=<older commit sha>`. The image is rebuilt from that commit, or reused from cache. On the server only, as an emergency: `IMAGE_TAG=<sha> docker compose up -d` (needs `docker login ghcr.io` with a token that can read packages)                                                                      |
-| Memory and disk              | `docker stats --no-stream` · `free -h` · `df -h /` · `docker system df`                                                                                                                                                                                                                                                                  |
-| Free disk                    | `docker image prune -af` (keeps the running images). Every deploy now does this before the pull and after the stack is up, and logs `df -h /` both times (incident 2026-11-15: the 19 GB disk filled with old release images after ~8 deploys in a day; the pull failed with "no space left on device" and the old release kept running) |
-| Certificates                 | `docker compose logs caddy \| grep -i -E "certificate\|acme"`                                                                                                                                                                                                                                                                            |
+| Task                         | Command                                                                                                                                                                                                                                                                                                                                                                                     |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| What is running              | `docker compose ps` · `cat .slots` (live slot per app) · `grep IMAGE_TAG .env`                                                                                                                                                                                                                                                                                                              |
+| Logs (follow)                | `docker compose logs -f web_blue` (or `web_green`, see `cat .slots`) · `… api_blue` · `… caddy` (last hour: `--since 1h`)                                                                                                                                                                                                                                                                   |
+| Restart one service          | `docker compose restart worker` · for web or API prefer `./release.sh $(grep ^IMAGE_TAG= .env \| cut -d= -f2)` (swaps to the other slot, no downtime); `docker compose restart web_blue` (live slot per `cat .slots`) is a short outage                                                                                                                                                     |
+| Settings changed in `.env`   | web or API settings: `./release.sh $(grep ^IMAGE_TAG= .env \| cut -d= -f2)` (re-creates the app in the idle slot and switches, no downtime); other services: `docker compose up -d` (it never touches the blue/green slots: they have profiles)                                                                                                                                             |
+| Turn the API on or off       | set or unset `COMPOSE_PROFILES=api` in `.env`, then `docker compose up -d --remove-orphans`                                                                                                                                                                                                                                                                                                 |
+| Deploy the latest `main` now | `gh workflow run deploy.yml`                                                                                                                                                                                                                                                                                                                                                                |
+| **Roll back**                | `gh workflow run deploy.yml -f ref=<older commit sha>`. The image is rebuilt from that commit, or reused from cache. On the server only, as an emergency, also without downtime: `./release.sh <older sha>` (needs `docker login ghcr.io` with a token that can read packages, and the older images still in GHCR). Both ways swap to the idle slot, so a rollback is as gentle as a deploy |
+| Memory and disk              | `docker stats --no-stream` · `free -h` · `df -h /` · `docker system df`                                                                                                                                                                                                                                                                                                                     |
+| Free disk                    | `docker image prune -af` (keeps the running images). Every deploy now does this before the pull and after the stack is up, and logs `df -h /` both times (incident 2026-11-15: the 19 GB disk filled with old release images after ~8 deploys in a day; the pull failed with "no space left on device" and the old release kept running)                                                    |
+| Certificates                 | `docker compose logs caddy \| grep -i -E "certificate\|acme"`                                                                                                                                                                                                                                                                                                                               |
 
 ### 5.1 GeoIP file for the device list's rough place (2026-11-28)
 
@@ -301,7 +325,7 @@ When a separate production Supabase project exists, migrations move into the pip
 - **Secrets:** they live only in `/opt/mechdost/.env` (mode 600) and in the GitHub environment `production` (secrets `DEPLOY_SSH_KEY`, `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_KNOWN_HOSTS`; main branch only). They are never in images (`.dockerignore`), the repo, variables or logs.
 - **Pinned sources:** actions are pinned by commit SHA, and the Node and Caddy images by digest (hard rule 4). To update one, replace the SHA or digest in the same change as the version comment.
 - **Containers:**
-  - all run as non-root, with `no-new-privileges` and memory limits (web 512 MB, API 384 MB, Caddy 128 MB);
+  - all run as non-root, with `no-new-privileges` and memory limits (web 512 MB, API 448 MB, worker 256 MB, Caddy 128 MB);
   - the API runs on a read-only filesystem;
   - only Caddy publishes ports (80/443).
 - **Headers:** security headers (CSP, HSTS preload, frame and referrer policy) come from `apps/web/next.config.ts` and the API. Caddy adds HTTPS and compression only.
@@ -360,11 +384,11 @@ interface can stay).
 | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Deploy fails "`.env` is missing"                                           | § 3.5 not done                                                                                                                                         | Create `/opt/mechdost/.env`.                                                                                                                                                                                          |
 | Deploy fails at `ssh` / host key                                           | Deploy key not on the server, or the server was rebuilt                                                                                                | § 3.3 (re-run the `ssh-keyscan` line).                                                                                                                                                                                |
-| Deploy fails in `up --wait`                                                | New container unhealthy                                                                                                                                | `docker compose logs --since 10m api` (or `web`). The API prints which production setting is missing. Roll back if needed.                                                                                            |
+| Deploy fails in `release.sh` ("did not become healthy")                    | New container unhealthy; visitors were not affected, the old slot kept serving. `docker compose logs --tail 100 <app>_<slot>`                          | `docker compose logs --since 10m api` (or `web`). The API prints which production setting is missing. Roll back if needed.                                                                                            |
 | `https://mechdost.com` does not load, `http://13.207.157.3` does           | DNS not pointing here yet, or ports closed                                                                                                             | § 3.6 / § 3.2; then `docker compose logs caddy`.                                                                                                                                                                      |
 | Certificate errors in Caddy logs (`2.57.91.91: … no application protocol`) | Let's Encrypt still saw the old DNS answer from its cache just after the records changed (seen 2026-11-13), or an extra AAAA record, or port 80 closed | Check the authoritative answer (`nslookup mechdost.com hermes.dns-parking.com`). Once it is right, `docker compose restart caddy` retries at once (otherwise Caddy backs off and may try ZeroSSL, which can be slow). |
 | 502 on `api.mechdost.com`                                                  | API not enabled (`COMPOSE_PROFILES=api` missing) or crashed                                                                                            | § 3.5; `docker compose ps`.                                                                                                                                                                                           |
-| Site slow, server swapping                                                 | Out of memory                                                                                                                                          | `docker stats`; the instance may need 4 GB (t3.medium) when the API and worker both run.                                                                                                                              |
+| Site slow, server swapping                                                 | Out of memory (a release briefly runs one extra container, § 4)                                                                                        | `docker stats`; the instance may need 4 GB (t3.medium) when the API and worker both run.                                                                                                                              |
 
 ## 9. Not covered yet (queued)
 

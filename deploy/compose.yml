@@ -3,6 +3,11 @@
 # The deploy workflow sets IMAGE_TAG to the commit being deployed. The database is Supabase (not here).
 # The API only starts when .env has COMPOSE_PROFILES=api: its production settings (Upstash, Turnstile, Firebase
 # web key) must all be present first, or it refuses to boot (apps/api/src/config.ts).
+#
+# Zero-downtime releases (decision 2026-12-01): `web` and `api` each exist as two slots, blue and green. Only one slot
+# of each runs at a time (plus the other briefly during a release): deploy/release.sh starts the idle slot with the
+# new image, waits for its health check, points Caddy at it (slots/*.caddy), then stops the old slot. The slot
+# services have profiles so a plain `docker compose up -d` never starts or recreates them; start one by naming it.
 name: mechdost
 
 services:
@@ -18,13 +23,17 @@ services:
       - caddy_data:/data
       - caddy_config:/config
       - caddy_logs:/var/log/caddy
-    # The API is optional (profile `api`); a missing or failing API never takes the website down.
-    depends_on:
-      - web
+      # Which slot is live: one `to <service>:<port>` line per app, rewritten by release.sh (a directory mount, so the
+      # atomic replace is seen). The "updating" page is shown on 502/503/504 (deploy/errors/).
+      - ./slots:/etc/caddy/slots:ro
+      - ./errors:/etc/caddy/errors:ro
     mem_limit: 128m
 
-  web:
-    image: ghcr.io/prathamsahu280/mechdost-web:${IMAGE_TAG:?set IMAGE_TAG}
+  # Website slots. Same settings in both; the image tag comes from WEB_BLUE_TAG / WEB_GREEN_TAG (written by
+  # release.sh), falling back to IMAGE_TAG.
+  web_blue: &web
+    image: ghcr.io/prathamsahu280/mechdost-web:${WEB_BLUE_TAG:-${IMAGE_TAG:?set IMAGE_TAG}}
+    profiles: [slot-blue]
     restart: unless-stopped
     environment:
       NODE_ENV: production
@@ -36,10 +45,20 @@ services:
       REVALIDATE_SECRET: ${REVALIDATE_SECRET:-}
     expose:
       - '3000'
+    # Faster first check than the image's 30 s so a new slot is switched in as soon as it is up (release.sh waits
+    # for "healthy"); the test itself still comes from the image's HEALTHCHECK.
+    healthcheck:
+      interval: 5s
+      start_period: 20s
     mem_limit: 512m
     # Writable filesystem: Next.js keeps its page and image cache under .next/ (ISR).
     security_opt:
       - no-new-privileges:true
+
+  web_green:
+    <<: *web
+    image: ghcr.io/prathamsahu280/mechdost-web:${WEB_GREEN_TAG:-${IMAGE_TAG:?set IMAGE_TAG}}
+    profiles: [slot-green]
 
   # Rate-limit counters and short caches (decision 2026-11-24): Redis on this server instead of Upstash (the free
   # Upstash plan's 500,000 requests a month ran out and every API call failed). Nothing here is customer data: on a
@@ -84,9 +103,10 @@ services:
     security_opt:
       - no-new-privileges:true
 
-  api:
-    image: ghcr.io/prathamsahu280/mechdost-api:${IMAGE_TAG:?set IMAGE_TAG}
-    profiles: [api]
+  # API slots (see web slots). They need the settings of profile `api` in .env, like the worker.
+  api_blue: &api
+    image: ghcr.io/prathamsahu280/mechdost-api:${API_BLUE_TAG:-${IMAGE_TAG:?set IMAGE_TAG}}
+    profiles: [slot-blue]
     restart: unless-stopped
     env_file: .env
     environment:
@@ -109,16 +129,25 @@ services:
       - ./supabase-ca-2021.crt:/run/secrets/supabase-ca.crt:ro
       - ./firebase-admin.json:/run/secrets/firebase-admin.json:ro
       - ./geoip:/geoip:ro
-    depends_on:
-      - srh
+    # srh (profile `api`) is started before the slots by release.sh; no depends_on across profiles.
     expose:
       - '4000'
+    # Faster first check than the image's 30 s so a new slot is switched in as soon as it is up (release.sh waits
+    # for "healthy"); the test itself still comes from the image's HEALTHCHECK.
+    healthcheck:
+      interval: 5s
+      start_period: 20s
     mem_limit: 448m
     read_only: true
     tmpfs:
       - /tmp
     security_opt:
       - no-new-privileges:true
+
+  api_green:
+    <<: *api
+    image: ghcr.io/prathamsahu280/mechdost-api:${API_GREEN_TAG:-${IMAGE_TAG:?set IMAGE_TAG}}
+    profiles: [slot-green]
 
   # Background jobs (2026-11-14): sends queued WhatsApp/email messages (outbox), expires shop offers, releases stock
   # holds, expires unpaid online orders, resumes ended pauses, turns WhatsApp replies into support tickets, and the
@@ -142,8 +171,6 @@ services:
     # The image's health check calls the API port; the worker has none.
     healthcheck:
       disable: true
-    depends_on:
-      - api
     mem_limit: 256m
     read_only: true
     tmpfs:

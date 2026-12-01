@@ -1,5 +1,9 @@
 # Progress ledger — read this first after any context compaction
 
+## 2026-12-01 - Zero-downtime deploys (branch worktree-agent-aba60ce036b0f5483, pushed, not merged, NOT rolled out)
+
+Blue/green slots for web and API, `deploy/release.sh`, Caddy retries + "Updating MechDost" page, workflow calls the script; decisions entry 2026-12-01, runbook § 4. Next (lead): measure memory on the server, review, merge, then the one-time switch (runbook § 4.1; steps in the branch report). Open: the first real release is the proof; watch Caddy's log for 5xx (runbook § 4.2).
+
 ## 2026-12-01 - Workshop told when a held booking is cancelled (branch worktree-agent-a3367fe61ce7e2dc7, pushed, not merged)
 
 Founder Q-CS-1 answered yes (+ WhatsApp template). Customer and staff cancel now queue, in the cancel's transaction, bell `workshop.booking_cancelled` + email + WhatsApp `service.workshop_cancelled` (template `workshop_booking_cancelled`) for every person of the holding workshop (`queueWorkshopBookingCancelled`). Reroute-away is not notified (open note in Q-CS-1). **The WhatsApp template is NOT submitted to Meta**: after merge run `pnpm wa:templates --submit --yes`, `--status --save`, then switch the event on. Tests: `packages/db/test/workshop-cancel-notify.test.ts`. Decisions entry 2026-12-01.
