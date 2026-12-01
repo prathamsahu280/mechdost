@@ -15,6 +15,8 @@ const TABLES = new Set([
   'components/catalogue/compare-table.tsx',
   'components/portal/admin-catalogue-add.tsx',
   'components/portal/admin-ui.tsx',
+  // Admin → AI cost: the per-day cost table (a data table keeps its scrollbar, as adminTableClass elsewhere).
+  'components/portal/admin-ai-cost-api.tsx',
   'components/portal/admin-ustaad/preview-testers.tsx',
   'components/ui/scroll-region.tsx',
 ]);

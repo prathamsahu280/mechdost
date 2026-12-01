@@ -2072,7 +2072,8 @@ export function mocksFor(c: AuditCase): Mock[] {
     case 'API-VEHICLE-PICKER':
       return [roleMock(c), ...vehiclePickerMocks(c)];
     case 'API-VEHICLE-ADMIN':
-      return [meMock(), ...vehicleAdminMocks(c)];
+      // The catalogue page also loads its product list and the recommendation rules under the vehicles panel.
+      return [meMock(), ...vehicleAdminMocks(c), ...adminRecoMocks(c)];
     case 'API-USTAAD-PREVIEW':
       return []; // static placeholder: it asks the API for nothing
     default:
