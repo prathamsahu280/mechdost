@@ -2,7 +2,7 @@
 // summary: counts per check per page, plus the most frequent messages. Prints to stdout (the workflow appends it to
 // the job summary) and writes consistency-summary.json next to the files.
 // Usage: node apps/web/scripts/state-audit-consistency-summary.mjs <dir> [<dir> ...]
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const dirs = process.argv.slice(2);
@@ -42,6 +42,7 @@ else {
   );
   for (const [m, n] of [...messages].sort((a, b) => b[1] - a[1]).slice(0, 60)) lines.push(`- x${n} ${m}`);
 }
+mkdirSync(dirs[0], { recursive: true });
 writeFileSync(
   join(dirs[0], 'consistency-summary.json'),
   JSON.stringify(

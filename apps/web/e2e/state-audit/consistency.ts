@@ -581,6 +581,7 @@ export function collectConsistencyFacts(args: { scope: string; max: number }): E
       button: isButton,
       boxed: bw > 0 || !bgAlpha,
       absolute: cs.position === 'absolute' || cs.position === 'fixed',
+      decorative: tag === 'kbd' || el.closest('[aria-hidden="true"]') !== null,
       alignExempt:
         el.closest('[data-align-exempt]') !== null || el.closest('[data-consistency-exempt]') !== null,
       consistencyExempt: el.closest('[data-consistency-exempt]') !== null,
