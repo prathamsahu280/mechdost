@@ -1763,7 +1763,7 @@
     "errTooManyCodes": "Too many code requests. Wait a few minutes, then try again.",
     "errTooManyResets": "Too many reset link requests. Wait a while, then try again.",
     "errUnavailable": "Sign-in isn't working right now. Try again in a few minutes, or call 7978776551.",
-    "errBotCheck": "We couldn't finish the security check. Press the button again.",
+    "errBotCheck": "We couldn't confirm you're not a robot. Please press the button again.",
     "errNetwork": "We couldn't reach the sign-in service. Check your connection and try again.",
     "sessionEndedNotice": "You were signed out on this device. Sign in again to continue.",
     "errStaffOtherAccount": "This code was for a different account. Use the latest code sent to your phone.",

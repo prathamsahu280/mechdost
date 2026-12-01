@@ -261,6 +261,10 @@ export async function prepare(page: Page, c: AuditCase): Promise<string[]> {
       // The sheet is a lazy chunk behind "Manage vehicles": wait for it, never measure the gap before it mounts.
       await page.locator('[data-track="garage_manage_open"]').click();
       await page.locator(c.scope).waitFor({ state: 'visible' });
+    } else if (c.code === 'LOGIN-SIGNUP-PHONE') {
+      // "Create an account" opens the phone step; its +91 box is measured against the number field.
+      await page.locator('[data-step-signup]').click();
+      await page.locator('[data-phone-prefix]').waitFor({ state: 'visible' });
     } else if (c.code === 'CHR-ASSIST') {
       await page.locator('.assistant-launcher').click();
       // The panel is a lazy chunk: wait for it, so the audit never measures the gap between click and mount.

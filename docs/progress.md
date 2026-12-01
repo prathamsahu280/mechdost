@@ -2322,3 +2322,8 @@ Built per the founder's rulings (spec 01 "My Garage v4", decisions 2026-11-29): 
 - Audit run 46265487048 (demo, ~85 failing rows): causes and fixes in `.claude/skills/website-testing/references/learnings.md` (WT-G8-1..6): confetti canvas always on (covered), road-ahead stops overlapping (lanes), partner rail under the sticky header, 5-tab dock at 320 px, size-tile struck MRP contrast, odometer aria-label mismatch, spends bars; stale model: `/garage` is not a header/tab-bar route (full-screen), search surface scope covers the phone inline panel, nav walk returns when the bar is hidden, clipped rule judges scroller rails by the rail. Checklist regenerated (6,729 items). API-mode run 46265490484 was still running; its failures are not read yet.
 - Task B: `GET /v1/me/garage/full`; web `fetchGarage` uses it. Founder asks: skeleton matches the layout and gives up after 8 s; account menu says My Garage and opens `/garage`.
 - Not run here: Playwright (no memory). Needs a CI re-run of the demo audit and a look at the api-mode run.
+
+## 2026-12-01 - Phone sign-up: refused reCAPTCHA token retried once (branch from this worktree, NOT merged)
+
+- Founder iPhone "Sign-in isn't working right now" on Send code = `auth/invalid-recaptcha-token` (unmapped). Fixed: mapped to the bot-check message, one automatic retry with a new verifier (`auth_code_retry` event), warm verifier dropped after 90 s. See decisions 2026-12-01 and `apps/web/src/lib/auth/phone-send.ts`.
+- Console side (not code): phone enforcement ENFORCE and toll-fraud block at 0.5 are being relaxed by the lead/founder. Verify on a real iPhone after deploy by comparing `auth_code_retry` with `auth_code_failed`.
