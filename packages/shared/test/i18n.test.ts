@@ -85,6 +85,7 @@ describe('locale messages', () => {
       'garageAiTools.langHinglish',
       'garage.kmAt', // "{km} km": a unit only (My Garage history, 2026-11-29)
       // Assistant replies to a Hinglish message (founder 2026-12-01): Latin script is how Hinglish is written.
+      'growth.source_whatsapp', // the brand name WhatsApp (growth traffic source, batch 7)
       'assistant.srv_handoff_hinglish',
       'assistant.srv_capped_hinglish',
       'assistant.srv_max_turns_hinglish',
