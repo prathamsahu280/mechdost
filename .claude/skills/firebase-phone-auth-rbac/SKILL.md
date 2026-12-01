@@ -66,3 +66,5 @@ both must be verified before ordering/booking/partner/staff actions (`docs/decis
 - Do not use `hono/jwt` to verify Firebase tokens (key rotation, `aud`, revocation); use firebase-admin.
 
 Open inbox item: Q3 (Firebase project + config). Until then the emulator is the default.
+
+- 2026-12-01 · firebase-phone-auth-rbac · send step: refused reCAPTCHA token -> one retry with a fresh verifier (phone-send.ts); see decisions 2026-12-01.
