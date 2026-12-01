@@ -297,7 +297,7 @@ export function MechanicApplicationForm() {
       </div>
 
       <Group id="mech-radius" legend={t('mechRadiusLegend')} error={errors.serviceRadiusKm}>
-        <div className="grid grid-cols-2 gap-3 min-[420px]:grid-cols-4">
+        <div className="flex flex-wrap gap-3">
           {MECHANIC_RADII.map((km) => (
             <Choice
               key={km}

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { MechanicApplicationSchema } from '@mechdost/shared/partners';
 import { emptyMechanicDraft, mechanicBody, mechanicErrors, type MechanicDraft } from '@/lib/mechanic-apply';
@@ -42,5 +43,17 @@ describe('mechanic application form rules (founder 2026-12-01)', () => {
     expect(body).not.toHaveProperty('note');
     expect(MechanicApplicationSchema.safeParse(body).success).toBe(true);
     expect(mechanicBody({ ...filled, note: ' near the bus stand ' }).note).toBe('near the bus stand');
+  });
+});
+
+describe('travel-radius options fit their box (audit 46655118833)', () => {
+  it('the options row wraps and never uses a fixed-column grid', () => {
+    const src = readFileSync(
+      new URL('../src/components/partners/mechanic-application-form.tsx', import.meta.url),
+      'utf8',
+    );
+    const row = src.slice(src.indexOf('id="mech-radius"'), src.indexOf('mechRadiusHint'));
+    expect(row).toContain('flex flex-wrap');
+    expect(row).not.toMatch(/grid-cols/);
   });
 });
