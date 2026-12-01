@@ -7,6 +7,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import hi from '../../../packages/shared/src/i18n/hi.json';
 
 const src = readFileSync(resolve(__dirname, '../src/components/portal/admin-growth-api.tsx'), 'utf8');
 
@@ -21,5 +22,13 @@ describe('admin-growth-api layout', () => {
 
   it('lets tile labels and hints wrap', () => {
     expect(src).toMatch(/<dt className="[^"]*break-words/);
+  });
+});
+
+describe('growth Hindi copy (audit run 46662579857: "English on /hi: DAU, WAU, MAU, whatsapp")', () => {
+  it('uses no English abbreviations or lower-case codes in visible Hindi text', () => {
+    const text = Object.values(hi.growth).join(' ');
+    expect(text).not.toMatch(/\b(DAU|WAU|MAU)\b/);
+    expect(text).not.toMatch(/whatsapp/);
   });
 });
