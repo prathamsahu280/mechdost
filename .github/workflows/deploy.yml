@@ -196,7 +196,8 @@ jobs:
       - name: Warm the page cache (never fails the deploy)
         continue-on-error: true
         timeout-minutes: 10
-        run: node apps/web/scripts/warm-cache.mjs https://mechdost.com --max-seconds 480
+        # Lean CI profile (docs/runbooks/ci-minutes.md): half the budget, runner minutes are billed once private.
+        run: node apps/web/scripts/warm-cache.mjs https://mechdost.com --max-seconds ${{ vars.CI_PROFILE == 'lean' && 240 || 480 }}
       - name: Remove the key
         if: always()
         run: rm -f ~/.ssh/deploy_key

@@ -3770,3 +3770,7 @@ Founder: "create whatsapp templates for the mechanic network too" ... "make sure
   are left (they hide with the content) and reported as counts; bells are soft-dismissed. No notice goes to the authors.
 - The 7 linked QA member profiles stay members; ban or hide is a separate founder decision (runbook step 2).
 - Runbook: `docs/runbooks/ustaad-launch.md`. Tests: `packages/db/test/ustaad-launch-cleanup.test.ts`.
+
+## 2026-12-01 — Lean CI profile for private-repository mode (prepared, not active)
+
+Founder: repository goes private after launch, Actions minutes must not be wasted (free plan: 2,000 Linux minutes a month). Prepared behind the repository variable `CI_PROFILE=lean`; unset = today's pipeline unchanged. Lean: per push only the scoped `check` job; browser suites, real-mode build and Docker build-only nightly (02:00 IST, skipped on idle nights) and on manual run; Deploy builds the images once (CI builds none in lean) with a 240 s cache warm. Measured 24 Nov to 1 Dec: 12,536 billed minutes in 8 days, about 40 per push-and-deploy; lean is about 18 per merge + about 19 per night, so it fits 2,000 only at up to 2 deploys a day (merges must be batched). Numbers, switch and trade-offs: `docs/runbooks/ci-minutes.md`. Status: **prepared, not active** until the founder sets the variable.

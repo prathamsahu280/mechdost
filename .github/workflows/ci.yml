@@ -18,6 +18,10 @@ on:
   pull_request:
     paths: ['**', '!docs/**', '!**/*.md', 'docs/qa/ui-state-checklist.md']
   workflow_dispatch:
+  # Nightly 02:00 IST (20:30 UTC). Does nothing unless the repository variable CI_PROFILE is `lean`
+  # (docs/runbooks/ci-minutes.md): every job below is skipped for a schedule event otherwise.
+  schedule:
+    - cron: '30 20 * * *'
 
 permissions:
   contents: read
@@ -32,15 +36,46 @@ env:
   TURBO_TELEMETRY_DISABLED: '1'
   NEXT_TELEMETRY_DISABLED: '1'
 
+# CI profiles (docs/runbooks/ci-minutes.md, prepared 2026-12-01, NOT active). One switch: repository variable
+# CI_PROFILE. Unset (today, repository public, minutes free) = every job on every push exactly as before.
+# `lean` (repository private, 2,000 free minutes a month) = per push only the `check` job, limited to the packages the
+# push touched; the browser suites, the real-mode build and the Docker build-only check run nightly and on demand
+# (the nightly run skips `check`: every push already ran it).
+# The `if:` on the heavy jobs reads: manual run, or nightly while lean, or push/PR while not lean.
 jobs:
+  # Nightly only, lean only: skip the night when main has no code change in the last 26 h (one minute billed).
+  gate:
+    name: Nightly gate (lean profile)
+    if: github.event_name == 'schedule' && vars.CI_PROFILE == 'lean'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.since.outputs.run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 100
+          persist-credentials: false
+      - id: since
+        run: |
+          n=$(git log --since='26 hours ago' --oneline -- . ':!docs' ':!*.md' | wc -l)
+          echo "commits with code changes in 26 h: $n"
+          if [ "$n" -gt 0 ]; then echo 'run=true' >> "$GITHUB_OUTPUT"; else echo 'run=false' >> "$GITHUB_OUTPUT"; fi
+
   check:
     name: Format, types, lint, unit tests
+    needs: gate
+    if: >-
+      ${{ !cancelled() && (needs.gate.result == 'skipped' || needs.gate.outputs.run == 'true') &&
+      github.event_name != 'schedule' }}
     runs-on: ubuntu-latest
     # 20 → 30 (2026-11-28): run 642ea842 passed every test and was cut off in the build step at 20:14 on a slow runner.
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # Lean needs the previous push's commit to find the touched packages; unset keeps the shallow clone.
+          fetch-depth: ${{ vars.CI_PROFILE == 'lean' && 200 || 1 }}
           persist-credentials: false
 
       # Version comes from `packageManager` in package.json.
@@ -54,15 +89,49 @@ jobs:
       - name: Install (frozen lockfile)
         run: pnpm install --frozen-lockfile
 
+      # Lean only: which workspace packages did this push touch (plus everything that depends on them)? Anything
+      # outside apps/ and packages/ (lockfile, workspace config, turbo, lint/format config, workflows), a missing or
+      # unreachable previous commit, a manual run and the nightly run all fall back to the full run.
+      - name: Scope (lean profile)
+        if: vars.CI_PROFILE == 'lean' && github.event_name == 'push'
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          scope=full
+          if git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
+            if git diff --name-only "$BEFORE" HEAD | grep -Evq '^(apps|packages)/'; then
+              echo 'a file outside apps/ and packages/ changed: full run'
+            else
+              scope="--filter=...[$BEFORE]"
+            fi
+          else
+            echo 'previous commit not available: full run'
+          fi
+          if [ "$scope" = full ]; then scope=''; fi
+          echo "TURBO_SCOPE=$scope" >> "$GITHUB_ENV"
+          echo "turbo scope: ${scope:-all packages}"
+
+      # Next.js build cache (official guidance): keyed on the lockfile and the web sources, falls back to the newest
+      # entry for the same lockfile. Lean only, so today's cache budget (the Docker layers) is untouched.
+      - name: Next.js build cache (lean profile)
+        if: vars.CI_PROFILE == 'lean'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: apps/web/.next/cache
+          key: nextjs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('apps/web/src/**') }}
+          restore-keys: |
+            nextjs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
+
       - name: Prettier
         run: pnpm format:check
 
+      # $TURBO_SCOPE is empty (all packages) unless the lean scope step set it.
       - name: Typecheck, lint (zero warnings), unit tests
-        run: pnpm exec turbo run typecheck lint test --concurrency=2
+        run: pnpm exec turbo run typecheck lint test --concurrency=2 $TURBO_SCOPE
 
       # Build-only failures (server/client boundary, prerender) pass typecheck and tests (learnings L26, T30).
       - name: Production build
-        run: pnpm exec turbo run build --concurrency=2
+        run: pnpm exec turbo run build --concurrency=2 $TURBO_SCOPE
 
       # Report-only for now: a fix may need a release older than the 3-day minimum age (Q67).
       - name: Dependency audit (high and critical)
@@ -74,6 +143,12 @@ jobs:
   # Reads the deploy's layer cache but never writes it (a pull request cannot change what production builds from).
   images:
     name: Docker images (build only)
+    needs: gate
+    if: >-
+      ${{ !cancelled() && (needs.gate.result == 'skipped' || needs.gate.outputs.run == 'true') &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'schedule' && vars.CI_PROFILE == 'lean') ||
+      (github.event_name != 'schedule' && vars.CI_PROFILE != 'lean')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -120,6 +195,12 @@ jobs:
   # deploy, no secrets: the Firebase values are public, fake audit values (same as state-audit-api-build.mjs).
   web-real-mode:
     name: Web build (real sign-in + API data)
+    needs: gate
+    if: >-
+      ${{ !cancelled() && (needs.gate.result == 'skipped' || needs.gate.outputs.run == 'true') &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'schedule' && vars.CI_PROFILE == 'lean') ||
+      (github.event_name != 'schedule' && vars.CI_PROFILE != 'lean')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -151,6 +232,12 @@ jobs:
 
   e2e-demo:
     name: Browser suites (demo mode)
+    needs: gate
+    if: >-
+      ${{ !cancelled() && (needs.gate.result == 'skipped' || needs.gate.outputs.run == 'true') &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'schedule' && vars.CI_PROFILE == 'lean') ||
+      (github.event_name != 'schedule' && vars.CI_PROFILE != 'lean')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -171,8 +258,22 @@ jobs:
       - name: Build the web (demo data)
         run: pnpm --filter @mechdost/web build
 
+      # Lean only: keep the downloaded Chromium between nightly runs; the system libraries are still installed.
+      - name: Playwright browsers cache (lean profile)
+        id: pw-cache
+        if: vars.CI_PROFILE == 'lean'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+
       - name: Install Chromium for Playwright
-        run: pnpm --filter @mechdost/web exec playwright install --with-deps chromium
+        run: |
+          if [ "${{ steps.pw-cache.outputs.cache-hit }}" = true ]; then
+            pnpm --filter @mechdost/web exec playwright install-deps chromium
+          else
+            pnpm --filter @mechdost/web exec playwright install --with-deps chromium
+          fi
 
       # Shell + demo flows (incl. axe) and the Hindi coverage gate (hard rule 10).
       - name: Playwright
