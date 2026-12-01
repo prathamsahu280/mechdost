@@ -78,7 +78,7 @@ function Field({
         }}
         // w-full min-w-0: the field fills its column and never takes its built-in width (UI state audit 2026-11-29:
         // in the two-column PIN / years row at 480 px the years field ran 16 px past the card and overlapped).
-        className="min-h-12 w-full min-w-0 rounded-input border border-line-card bg-surface px-3 text-base text-ink focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        className="min-h-12 w-full min-w-0 rounded-input border border-line-card bg-surface px-3 text-base text-ink focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus"
       />
       {error ? (
         <p id={`${id}-error`} className="text-sm font-bold text-error">
@@ -185,7 +185,7 @@ export function UstaadJoinFlow({
         <p className="text-base text-ink">{t('signInFirst')}</p>
         <Link
           href={`${localePath('/login', locale)}?next=${encodeURIComponent(back)}`}
-          className="press inline-flex min-h-12 items-center justify-center rounded-button bg-accent-button px-6 text-base font-bold text-white hover:bg-accent-button-hover focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="press inline-flex min-h-12 items-center justify-center rounded-button bg-accent-button px-6 text-base font-bold text-white hover:bg-accent-button-hover focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus"
         >
           {t('signIn')}
         </Link>
@@ -201,14 +201,14 @@ export function UstaadJoinFlow({
         <h2
           ref={heading}
           tabIndex={-1}
-          className="font-heading text-2xl font-extrabold text-ink outline-none focus-visible:ring-2 focus-visible:ring-accent-button"
+          className="font-heading text-2xl font-extrabold text-ink outline-none focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus"
         >
           {t('doneTitle')}
         </h2>
         <p className="text-base text-ink-muted">{t('doneBody')}</p>
         <Link
           href={localePath('/ustaad/welcome', locale)}
-          className="press inline-flex min-h-12 items-center justify-center rounded-button bg-accent-button px-6 text-base font-bold text-white hover:bg-accent-button-hover focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="press inline-flex min-h-12 items-center justify-center rounded-button bg-accent-button px-6 text-base font-bold text-white hover:bg-accent-button-hover focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus"
         >
           {t('doneCta')}
         </Link>
@@ -306,7 +306,7 @@ export function UstaadJoinFlow({
         <h2
           ref={heading}
           tabIndex={-1}
-          className="mt-4 font-heading text-[clamp(22px,4vw,28px)] font-extrabold text-ink outline-none focus-visible:ring-2 focus-visible:ring-accent-button"
+          className="mt-4 font-heading text-2xl sm:text-[28px] font-extrabold text-ink outline-none focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus"
         >
           <span className="sr-only">{t('stepHeading', { n: step + 1, total: JOIN_STEPS.length })}</span>
           {t(`step_${key}`)}
@@ -537,7 +537,7 @@ export function UstaadJoinFlow({
         <button
           type="submit"
           aria-disabled={busy}
-          className={`press min-h-12 rounded-button bg-accent-button px-6 text-base font-bold text-white hover:bg-accent-button-hover focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${busy ? 'opacity-70' : ''}`}
+          className={`press min-h-12 rounded-button bg-accent-button px-6 text-base font-bold text-white hover:bg-accent-button-hover focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus ${busy ? 'opacity-70' : ''}`}
         >
           {last ? (busy ? t('submitting') : t('submit')) : t('next')}
         </button>
@@ -549,7 +549,7 @@ export function UstaadJoinFlow({
               setFormError(null);
               setStep((s) => s - 1);
             }}
-            className="press min-h-12 rounded-button border border-line-card px-6 text-base font-bold text-ink focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="press min-h-12 rounded-button border border-line-card px-6 text-base font-bold text-ink focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus"
           >
             {t('back')}
           </button>

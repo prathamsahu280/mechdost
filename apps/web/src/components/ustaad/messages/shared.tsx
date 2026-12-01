@@ -202,7 +202,7 @@ export function MemberLine({
       id={nameId}
       href={localePath(`/ustaad/u/${encodeURIComponent(m.handle)}`, locale)}
       // inline-block min-h-6: a 24 px target (WCAG 2.5.8; UI state audit 2026-11-29 measured 22 px).
-      className="inline-block min-h-6 rounded-lg font-heading text-[16px] font-extrabold break-words text-ink underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+      className="inline-block min-h-6 rounded-lg font-heading text-[16px] font-extrabold break-words text-ink underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus"
       data-track="ustaad_member_open"
     >
       <span data-user-content>{name}</span>
@@ -328,7 +328,7 @@ export function TabLinks<K extends string>({
                 aria-current={k === current ? 'page' : undefined}
                 scroll={false}
                 data-track={`${track}_${k}`}
-                className={`press inline-flex min-h-12 items-center gap-2 rounded-full px-5 text-[15px] font-bold whitespace-nowrap focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
+                className={`press inline-flex min-h-12 items-center gap-2 rounded-full px-5 text-[15px] font-bold whitespace-nowrap focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus ${
                   k === current
                     ? 'bg-navy text-white'
                     : 'border border-line-card bg-surface text-ink hover:border-accent'
@@ -351,7 +351,7 @@ export function TabLinks<K extends string>({
 
 /** "Back to …" link above a screen's content. */
 export const backLink =
-  'press inline-flex min-h-12 items-center gap-2 justify-self-start rounded-full pr-4 text-[15px] font-bold text-ink hover:text-accent-soft-text focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus';
+  'press inline-flex min-h-12 items-center gap-2 justify-self-start rounded-full pr-4 text-[15px] font-bold text-ink hover:text-accent-soft-text focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus';
 
 /** One polite live region per screen, always mounted (L-UCE2). */
 export function LiveNote({

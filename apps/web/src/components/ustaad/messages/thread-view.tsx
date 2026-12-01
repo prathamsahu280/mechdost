@@ -408,7 +408,7 @@ function ThreadHeader({
         <Link
           href={localePath('/ustaad/messages', locale)}
           aria-label={t('backToMessages')}
-          className="press -ml-2 inline-flex size-12 shrink-0 items-center justify-center rounded-full text-ink hover:bg-pill focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="press -ml-2 inline-flex size-12 shrink-0 items-center justify-center rounded-full text-ink hover:bg-pill focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus"
           data-track="ustaad_thread_back"
         >
           <ArrowLeft aria-hidden="true" className="size-6" />
@@ -427,7 +427,7 @@ function ThreadHeader({
             setConfirmBlock(false);
           }}
           aria-label={t('more')}
-          className="press inline-flex size-12 shrink-0 items-center justify-center rounded-full text-ink hover:bg-pill focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="press inline-flex size-12 shrink-0 items-center justify-center rounded-full text-ink hover:bg-pill focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus"
           data-track="ustaad_thread_more"
         >
           <MoreVertical aria-hidden="true" className="size-6" />
@@ -681,7 +681,7 @@ function Bubble({
       {m.kind === 'post_share' && m.postId ? (
         <Link
           href={localePath(`/ustaad/p/${m.postId}`, locale)}
-          className={`inline-flex min-h-12 scroll-mt-32 scroll-mb-28 items-center gap-2 rounded-xl px-3 font-bold underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
+          className={`inline-flex min-h-12 scroll-mt-32 scroll-mb-28 items-center gap-2 rounded-xl px-3 font-bold underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus ${
             mine ? 'bg-white/12 text-white' : 'bg-pill text-ink'
           }`}
           data-track="ustaad_thread_post_open"
@@ -783,7 +783,7 @@ function PhotoBubble({
           onClick={(e) => {
             onOpen(mediaId, e.currentTarget);
           }}
-          className="absolute inset-0 block size-full cursor-zoom-in focus-visible:outline-3 focus-visible:-outline-offset-4 focus-visible:outline-focus"
+          className="absolute inset-0 block size-full cursor-zoom-in rounded-none focus-visible:outline-3 focus-visible:-outline-offset-4 focus-visible:outline-focus"
         />
       )}
     </div>

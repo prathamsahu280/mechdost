@@ -272,7 +272,7 @@ export function VoiceNote({
   const parts = valueTextParts(cur, dur);
   const ariaParts = valueTextParts(ariaS, dur);
   const bars = waveformHeights(mediaId);
-  const focusRing = 'focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus';
+  const focusRing = 'focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus';
   return (
     <div className="grid gap-2">
       {label ? (
@@ -290,7 +290,7 @@ export function VoiceNote({
           aria-describedby={
             [label ? `${summaryId}-from` : '', summary ? summaryId : ''].join(' ').trim() || undefined
           }
-          className={`press inline-flex min-h-14 items-center gap-3 rounded-full py-1 pr-5 pl-1.5 text-[15px] font-bold ${focusRing} ${surface}`}
+          className={`press inline-flex min-h-14 items-center gap-3 rounded-full py-0 pr-5 pl-1.5 text-[15px] font-bold ${focusRing} ${surface}`}
         >
           <span className="flex size-9 items-center justify-center rounded-full bg-accent-button text-white">
             {playing ? (

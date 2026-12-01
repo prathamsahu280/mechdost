@@ -86,7 +86,7 @@ export function ScamLine() {
             if (!open) track('ustaad_job_scam_line_opened', {});
             setOpen(!open);
           }}
-          className="min-h-11 underline underline-offset-2 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="min-h-11 underline underline-offset-2 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus"
         >
           {open ? t('showLess') : t('learnMore')}
         </button>
@@ -214,7 +214,7 @@ export function JobsList({ role }: { role: JobRole | null }) {
               <Link
                 href={localePath(`/ustaad/jobs/${j.code}`, locale)}
                 data-track="ustaad_job_open"
-                className="press block rounded-2xl border border-line-card bg-surface p-4 shadow-card hover:border-accent focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                className="press block rounded-2xl border border-line-card bg-surface p-4 shadow-card hover:border-accent focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
@@ -344,7 +344,7 @@ export function JobDetail({ code }: { code: string }) {
           <h1
             id="ustaad-job-h"
             data-user-content
-            className="mt-1 font-heading text-[clamp(22px,4.6vw,28px)] leading-snug font-extrabold text-ink"
+            className="mt-1 font-heading text-2xl sm:text-[28px] leading-snug font-extrabold text-ink"
           >
             {j.title}
           </h1>

@@ -6,7 +6,7 @@ import { BACK_PARENTS, type BackParent } from '@/lib/ustaad/back-parents';
 
 /** One class constant: at least 44 px tall (min-h-12), visible focus ring, same look as "Back to messages". */
 const BACK_CLASS =
-  'press inline-flex min-h-12 items-center gap-2 justify-self-start rounded-full pr-4 text-[15px] font-bold text-ink hover:text-accent-soft-text focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus';
+  'press inline-flex min-h-12 items-center gap-2 justify-self-start rounded-full pr-4 text-[15px] font-bold text-ink hover:text-accent-soft-text focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus';
 
 /**
  * "Back to Me" above a network sub-page's heading (founder 2026-12-01: "no back button to directly go back").

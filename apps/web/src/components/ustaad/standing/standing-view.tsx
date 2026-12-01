@@ -201,7 +201,7 @@ export function LimitedBanner() {
       </p>
       <Link
         href={localePath('/ustaad/me/standing', locale)}
-        className="inline-flex min-h-11 items-center justify-self-start text-[15px] font-bold text-info underline underline-offset-4 hover:no-underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        className="inline-flex min-h-11 items-center justify-self-start text-[15px] font-bold text-info underline underline-offset-4 hover:no-underline focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus"
         data-track="ustaad_limited_banner_open"
       >
         {t('seeStanding')}
@@ -238,7 +238,7 @@ export function StandingPanel({ heading }: { heading: 'title' | 'bannedTitle' })
       <section aria-labelledby="ustaad-standing-h" className={`${card} grid gap-3`}>
         <h1
           id="ustaad-standing-h"
-          className="flex items-center gap-2 font-heading text-[clamp(22px,4.6vw,28px)] leading-snug font-extrabold text-ink"
+          className="flex items-center gap-2 font-heading text-2xl sm:text-[28px] leading-snug font-extrabold text-ink"
         >
           {summary.kind === 'clear' ? null : (
             <ShieldAlert aria-hidden="true" className="size-6 shrink-0 text-warning" />

@@ -100,7 +100,7 @@ export function ThreadList({ box }: { box: ThreadBox }) {
       {requestCount > 0 ? (
         <Link
           href={localePath('/ustaad/messages?box=requests', locale)}
-          className="press flex min-h-14 items-center gap-3 rounded-2xl border border-line-card bg-surface-raised px-4 text-[15px] font-bold text-ink shadow-card hover:border-accent focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="press flex min-h-14 items-center gap-3 rounded-2xl border border-line-card bg-surface-raised px-4 text-[15px] font-bold text-ink shadow-card hover:border-accent focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus"
           data-track="ustaad_messages_requests_group"
         >
           <Inbox aria-hidden="true" className="size-5 shrink-0 text-accent-soft-text" />

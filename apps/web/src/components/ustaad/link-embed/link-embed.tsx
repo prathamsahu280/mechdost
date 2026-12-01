@@ -148,7 +148,7 @@ export function LinkEmbed({ video, eager = false }: { video: LinkEmbedVideo; eag
                 returnFocus.current = true;
                 setPlaying(false);
               }}
-              className="press inline-flex min-h-11 items-center rounded-full bg-pill px-4 font-bold text-ink focus-visible:outline-3 focus-visible:outline-focus"
+              className="press inline-flex min-h-12 items-center rounded-full bg-pill px-4 font-bold text-ink focus-visible:outline-3 focus-visible:outline-focus"
             >
               {t('close')}
             </button>

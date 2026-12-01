@@ -129,10 +129,7 @@ export function QuestionThread({ code }: { code: string }) {
             <EditedMark edited={Boolean(q.editedAt)} />
           </span>
         </div>
-        <h1
-          id="ustaad-q-h"
-          className="mt-3 font-heading text-[clamp(20px,4.4vw,26px)] leading-snug font-extrabold"
-        >
+        <h1 id="ustaad-q-h" className="mt-3 font-heading text-2xl sm:text-[26px] leading-snug font-extrabold">
           {q.title === null ? t('voiceQuestion') : <span data-user-content>{q.title}</span>}
         </h1>
         {q.body !== null ? (
@@ -397,7 +394,7 @@ function AnswerBubble({
                 onBest();
               }}
               data-track="ustaad_answer_best"
-              className="press inline-flex min-h-11 items-center rounded-button bg-accent-button px-4 text-sm font-bold text-white hover:bg-accent-button-hover focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="press inline-flex min-h-11 items-center rounded-button bg-accent-button px-4 text-sm font-bold text-white hover:bg-accent-button-hover focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus"
             >
               {t('confirmYes')}
             </button>

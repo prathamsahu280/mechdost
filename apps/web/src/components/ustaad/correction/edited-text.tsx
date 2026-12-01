@@ -41,7 +41,7 @@ export function EditedText({
           onClick={() => {
             setShowOriginal((v) => !v);
           }}
-          className="press inline-flex min-h-11 items-center gap-2 self-start rounded-pill bg-info-bg px-3 text-[13px] font-bold text-info hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="press inline-flex min-h-11 items-center gap-2 self-start rounded-pill bg-info-bg px-3 text-[13px] font-bold text-info hover:underline focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus"
         >
           <WandSparkles aria-hidden="true" className="size-4" />
           {showOriginal ? t('seeFixed') : t('edited')}

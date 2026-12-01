@@ -485,7 +485,7 @@ export function Composer({ story }: { story: boolean }) {
       }}
       className={`press flex flex-col items-center justify-center gap-2 rounded-2xl border px-2 text-center font-bold focus-visible:outline-3 focus-visible:outline-focus ${big ? 'min-h-24 text-[15px]' : 'min-h-[84px] text-[14px]'} ${choice === c ? 'border-accent bg-accent-soft text-accent-soft-text' : 'border-line-card bg-surface text-ink hover:border-accent'}`}
     >
-      <UstaadIcon name={icon} size={big ? 32 : 26} />
+      <UstaadIcon name={icon} size={big ? 24 : 20} />
       {label}
     </button>
   );
@@ -497,14 +497,14 @@ export function Composer({ story }: { story: boolean }) {
           id="ustaad-create-title"
           ref={heading}
           tabIndex={-1}
-          className="font-heading text-[clamp(22px,4.6vw,28px)] font-extrabold text-ink focus-visible:outline-3 focus-visible:outline-focus"
+          className="font-heading text-2xl sm:text-[28px] font-extrabold text-ink focus-visible:outline-3 focus-visible:outline-focus"
         >
           {story ? t('createStoryTitle') : t('createTitle')}
         </h1>
         <Link
           href={localePath('/ustaad', locale)}
           aria-label={t('close')}
-          className="press inline-flex size-12 items-center justify-center rounded-full bg-pill text-ink hover:bg-line focus-visible:outline-3 focus-visible:outline-focus"
+          className="press inline-flex size-12 items-center justify-center rounded-full bg-pill text-ink hover:bg-line focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus"
         >
           <UstaadIcon name="close" />
         </Link>

@@ -276,7 +276,7 @@ export function PostCard({
                   onClick={() => {
                     track('ustaad_tag_opened', {});
                   }}
-                  className="inline-flex min-h-9 items-center rounded-lg text-[15px] font-bold text-accent-soft-text underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                  className="inline-flex min-h-9 items-center rounded-lg text-[15px] font-bold text-accent-soft-text underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus"
                 >
                   #{locale === 'hi' ? tg.nameHi : tg.nameEn}
                 </Link>
@@ -291,7 +291,7 @@ export function PostCard({
           <p className="mx-4 flex items-center gap-2 text-[13px] text-muted">
             <span className="flex" aria-hidden="true">
               {post.usefulBy.map((u, i) => (
-                <span key={u.id} className={`rounded-full ring-2 ring-surface ${i > 0 ? '-ml-1.5' : ''}`}>
+                <span key={u.id} className={`rounded-full ring-2 ring-surface ${i > 0 ? '-ml-1' : ''}`}>
                   <Avatar name={name(u)} id={u.id} size={22} photoMediaId={u.photoMediaId} />
                 </span>
               ))}
