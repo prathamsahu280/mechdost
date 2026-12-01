@@ -62,6 +62,15 @@ Founder: "completely optional". No migration (`photo_media_id` existed). `PUT/DE
 with initials as the fallback, staff takedown repo function. Decisions entry 2026-12-01; spec 23 § 21z.10; spec 12.
 Open: no admin button for the staff takedown yet (repo function ready); Playwright not run locally.
 
+## 2026-12-01 - Discover autocomplete (branch worktree-agent-a76952182c3dc39d8, pushed, not merged)
+
+Founder: "the discover section search for mechanics should have autocomplete too". `GET /ustaad/discover/suggest`
+(40/min), `suggestUstaadDiscover` (names, both scripts, typo tolerant, blocks, `suggest_me` rule), combobox
+`components/ustaad/discover/suggest-box.tsx`, pure logic `lib/ustaad/suggest.ts`, en + hi strings, events
+`ustaad_discover_suggest_shown/_picked`, migration `0135` (two trigram indexes, NOT applied). Spec 23 § 9.4a, spec 12,
+decisions 2026-12-01. State-audit row `API-USTAAD-DISCOVER-SUGGEST`. Open: real-browser check of the list at 320 px
+signed in; apply 0135.
+
 ## 2026-12-01 - Workshop told when a held booking is cancelled (branch worktree-agent-a3367fe61ce7e2dc7, pushed, not merged)
 
 Founder Q-CS-1 answered yes (+ WhatsApp template). Customer and staff cancel now queue, in the cancel's transaction, bell `workshop.booking_cancelled` + email + WhatsApp `service.workshop_cancelled` (template `workshop_booking_cancelled`) for every person of the holding workshop (`queueWorkshopBookingCancelled`). Reroute-away is not notified (open note in Q-CS-1). **The WhatsApp template is NOT submitted to Meta**: after merge run `pnpm wa:templates --submit --yes`, `--status --save`, then switch the event on. Tests: `packages/db/test/workshop-cancel-notify.test.ts`. Decisions entry 2026-12-01.

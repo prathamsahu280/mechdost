@@ -611,6 +611,22 @@ async function prepareApi(page: Page, c: AuditCase): Promise<string[]> {
     await settleApi(page);
   }
 
+  // Discover suggestions: type two letters in the search field; the list opens (the debounce and the answer settle).
+  if (c.code === 'API-USTAAD-DISCOVER-SUGGEST') {
+    const field = page.getByRole('combobox');
+    await field
+      .first()
+      .waitFor({ timeout: 5_000 })
+      .catch(() => notes.push('no search combobox'));
+    await field.first().fill('su');
+    await page
+      .locator('[role="listbox"]')
+      .first()
+      .waitFor({ timeout: 5_000 })
+      .catch(() => notes.push('no suggestion list'));
+    if (c.state.suggest !== 'loading') await settleApi(page);
+  }
+
   // Profile (redesign 2026-11-30): the About tab, or the "more" sheet where Connect now sits.
   if (
     c.code === 'API-USTAAD-PROFILE' &&

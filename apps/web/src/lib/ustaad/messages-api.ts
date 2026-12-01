@@ -1,9 +1,11 @@
 import { USTAAD_CONNECTION_STATUSES, USTAAD_THREAD_STATUSES } from '@mechdost/shared/state';
 import {
   DiscoverPageDto,
+  DiscoverSuggestDto,
   DiscoverTagsDto,
   TopPostsDto,
   type DiscoverPerson,
+  type DiscoverSuggest,
   type TopPost,
 } from '@mechdost/shared/ustaad/dto/discover';
 import {
@@ -55,7 +57,16 @@ export interface DiscoverQueryInput {
   work: string | null;
   level: string | null;
 }
-export type { ConnectionView, DiscoverPerson, MemberCard, MessageView, Relationship, ThreadView, TopPost };
+export type {
+  ConnectionView,
+  DiscoverPerson,
+  DiscoverSuggest,
+  MemberCard,
+  MessageView,
+  Relationship,
+  ThreadView,
+  TopPost,
+};
 
 export interface SocialClient {
   /** True for the browser demo: screens show the "sample data" note. */
@@ -90,6 +101,8 @@ export interface SocialClient {
   muteMember(memberId: string, on: boolean): Promise<ApiResult<{ muted: boolean }>>;
   blocks(): Promise<ApiResult<{ blocked: MemberCard[]; muted: MemberCard[] }>>;
   discover(q: DiscoverQueryInput, cursor: string | null): Promise<ApiResult<Page<DiscoverPerson>>>;
+  /** Autocomplete for the Discover search: up to 6 members, 3 work words, 3 tags (founder 2026-12-01). */
+  suggest(q: string): Promise<ApiResult<DiscoverSuggest>>;
   discoverTags(): Promise<ApiResult<{ items: DiscoverTag[] }>>;
   topPosts(): Promise<ApiResult<{ items: TopPost[] }>>;
   report(body: CreateReportBody): Promise<ApiResult<{ code: string }>>;
@@ -186,6 +199,7 @@ export function apiSocialClient(locale: string): SocialClient {
     muteMember: (memberId, on) => call(`/ustaad/mutes/${memberId}`, Muted, on ? 'PUT' : 'DELETE'),
     blocks: () => get('/ustaad/blocks', BlockListDto),
     discover,
+    suggest: (q) => get(`/ustaad/discover/suggest${qs({ q })}`, DiscoverSuggestDto),
     discoverTags: () => get('/ustaad/discover/tags', DiscoverTagsDto),
     topPosts: () => get('/ustaad/discover/top-posts', TopPostsDto),
     report: async (body) =>

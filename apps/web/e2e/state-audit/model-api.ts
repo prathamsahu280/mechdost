@@ -1989,6 +1989,25 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     note: API_NOTE,
     realApi: true,
   },
+  {
+    code: 'API-USTAAD-DISCOVER-SUGGEST',
+    page: 'Ustaad Discover search with suggestions (/ustaad/discover), member',
+    component:
+      'Search field as a combobox with its floating list: mechanic rows (initials, name with the typed part marked, verified tick, level chip, area, top speciality), work and tag rows, "See all results" last; loading row; "No mechanic found"; error row',
+    path: '/ustaad/discover',
+    scope: 'main',
+    strategy: 'pairwise',
+    params: [
+      ...env,
+      { name: 'auth', values: ['customer'] },
+      { name: 'suggest', values: ['open', 'no-match', 'capped', 'loading', 'error'] },
+      stress,
+    ],
+    checks: [...BASE_CHECKS, 'axe'],
+    sweep: 8,
+    note: API_NOTE,
+    realApi: true,
+  },
   // ─────────────── Mechanic Network Learn, Jobs, Saved (spec 23 § 21i-L; batch D1, 2026-11-28) ───────────────
   {
     code: 'API-USTAAD-LEARN',

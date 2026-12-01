@@ -123,6 +123,12 @@ export const ustaadMembers = pgTable(
     index().on(t.photoMediaId),
     index().on(t.sourceApplicationId),
     index().on(t.createdBy),
+    // Discover autocomplete (founder 2026-12-01): name ILIKE '%typed%' in either script.
+    index('ustaad_members_name_trgm').using('gin', sql`lower(${t.displayName}) gin_trgm_ops`),
+    index('ustaad_members_name_hi_trgm').using(
+      'gin',
+      sql`lower(coalesce(${t.displayNameHi}, '')) gin_trgm_ops`,
+    ),
     check('ustaad_members_handle_format', sql`${t.handle} ~ '^[a-z0-9_]{3,24}$'`),
     check('ustaad_members_track_valid', oneOf(t.track, USTAAD_TRACKS)),
     check('ustaad_members_level_valid', oneOf(t.level, USTAAD_LEVELS)),

@@ -864,6 +864,26 @@ Founder: "give mechanics option to add a profile photo in the mechanic network i
 - **Reason:** founder request; reuses the media pipeline, safety pass and visibility rules instead of a second photo path. **Alternatives:** a crop library (new dependency, rejected: the centred zoom crop is enough); a new `member_photo` report target (the `member` target already covers the photo).
 - Tests: `packages/db/test/ustaad-profile-photo.test.ts`, `apps/api/test/ustaad-profile-photo-api.test.ts`, `apps/web/test/ustaad-avatar-photo.test.ts`; state-audit axes `photo` on API-USTAAD-ME / FEED / MESSAGES / DISCOVER.
 
+## 2026-12-01 — Mechanic Network Discover search gets autocomplete (founder)
+
+Founder: "the discover section search for mechanics should have autocomplete too".
+
+- The Discover search field is now a combobox: from 2 characters (200 ms pause) up to 6 mechanics by name (either
+  script, typo tolerant, prefix before contains before sound-alike before typo, then helpful answers), up to 3 work
+  words and 3 tags, and "See all results" last. Names only, so `suggest_me = false` members are still found by name and
+  nothing else; blocks both ways, restricted, banned and left members and the caller never appear; rows carry only the
+  public member card fields (no distance, phone or point). Spec 23 § 9.4a has the full rules.
+- API `GET /ustaad/discover/suggest`: own rate rule 40/min (so typing never eats the 60/min search budget) and, after the
+  security review (enumeration by two-letter prefixes), its own daily allowance: members returned count against
+  `suggest_served` (admin setting `ustaad.discover.suggest_profiles_per_day`, default 300); past it `members: []`,
+  `capped: true`, the UI points to the full search (no error).
+- Migration `0135_ustaad_discover_suggest.sql` (two trigram GIN indexes on `ustaad_members`, and the `suggest_served` kind in the `ustaad_daily_counters` check), additive, **not applied**:
+  the lead applies it **before** the code goes live (the new counter kind needs the widened check, or the suggestions
+  would fail with a constraint error for members who get rows). The trigram indexes are only a speed-up.
+  `0135_snapshot.json` was written by hand from the 0133 snapshot (`generate` numbers from the journal and emitted a
+  `0128_*` file); 0031 and 0116 also have no snapshot, so the repo does not require one per migration.
+- Analytics: `ustaad_discover_suggest_shown` and `_picked`; no typed text (spec 12 PII rule).
+
 ## 2026-12-01 — The workshop is told when a booking it holds is cancelled (founder, Q-CS-1)
 
 Founder: "Yes workshops should get the cancel notice", and "U can create a WhatsApp template for them too".

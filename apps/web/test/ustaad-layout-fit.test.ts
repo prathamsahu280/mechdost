@@ -34,7 +34,7 @@ describe('Mechanic Network layouts stay inside their box (audit 2026-11-29)', ()
 
   it('text fields take their column, not their built-in width (join PIN / years, Discover search)', () => {
     expect(src('components/ustaad/join/join-flow.tsx')).toContain('min-h-12 w-full min-w-0 rounded-input');
-    expect(src('components/ustaad/discover/discover-view.tsx')).toContain('w-0 min-w-0 flex-1');
+    expect(src('components/ustaad/discover/suggest-box.tsx')).toContain('w-0 min-w-0 flex-1');
   });
 
   it('the block confirmation replaces the three menu buttons (it was pushed out of the 40 vh menu)', () => {
