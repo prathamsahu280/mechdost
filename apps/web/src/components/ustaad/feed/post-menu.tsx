@@ -73,7 +73,7 @@ export function ReportForm({
           {REPORT_REASONS.map((r) => (
             <label
               key={r}
-              className="press flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-line-card px-3 text-[15px] font-bold text-ink has-checked:border-accent has-checked:bg-accent-soft has-checked:text-accent-soft-text has-focus-visible:outline-3 has-focus-visible:outline-focus"
+              className="press flex min-h-12 cursor-pointer items-center gap-3 rounded-button border border-line-card px-3 text-[15px] font-bold text-ink has-checked:border-accent has-checked:bg-accent-soft has-checked:text-accent-soft-text has-focus-visible:outline-3 has-focus-visible:outline-focus"
             >
               <input
                 type="radio"
@@ -184,7 +184,7 @@ export function PostMenu({
         ref={ref}
         type="button"
         onClick={onClick}
-        className={`press flex min-h-14 w-full items-center gap-3 rounded-xl px-3 text-left text-[16px] font-bold hover:bg-pill focus-visible:outline-3 focus-visible:outline-focus ${danger ? 'text-error' : 'text-ink'}`}
+        className={`press flex min-h-14 w-full items-center gap-3 rounded-button px-3 text-left text-[16px] font-bold hover:bg-pill focus-visible:outline-3 focus-visible:outline-focus ${danger ? 'text-error' : 'text-ink'}`}
       >
         <UstaadIcon name={icon} />
         {label}
