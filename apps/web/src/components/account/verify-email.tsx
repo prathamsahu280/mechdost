@@ -36,7 +36,7 @@ export function EmailPill({
       tabIndex={-1}
       className="inline-flex items-center gap-2 rounded-pill bg-white/12 px-3 py-1.5 focus-visible:outline-2 focus-visible:outline-white"
     >
-      <Icon aria-hidden="true" className="size-4" />
+      <Icon aria-hidden="true" className="size-4 shrink-0" />
       {label}
     </li>
   );

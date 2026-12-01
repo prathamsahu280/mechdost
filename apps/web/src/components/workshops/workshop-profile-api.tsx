@@ -45,19 +45,19 @@ export async function WorkshopProfileApi({ workshop: w }: { workshop: PublicWork
 
       <header className="mt-5 rounded-hero bg-navy p-6 text-white tab:p-10">
         <p className="eyebrow inline-flex items-center gap-2 text-accent-light">
-          <BadgeCheck aria-hidden="true" className="size-4" />
+          <BadgeCheck aria-hidden="true" className="size-4 shrink-0" />
           {t('api_checked')}
         </p>
-        <h1 className="mt-3 font-heading text-[clamp(28px,3.6vw,48px)] leading-tight font-extrabold tracking-[-0.03em]">
+        <h1 className="mt-3 font-heading text-[28px] tab:text-[36px] nav:text-[48px] leading-tight font-extrabold tracking-[-0.03em]">
           {w.name}
         </h1>
         <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-hero-copy">
           <li className="flex items-center gap-2">
-            <MapPin aria-hidden="true" className="size-4" />
+            <MapPin aria-hidden="true" className="size-4 shrink-0" />
             {w.address} · {w.pincode}
           </li>
           <li className="flex items-center gap-2">
-            <Clock aria-hidden="true" className="size-4" />
+            <Clock aria-hidden="true" className="size-4 shrink-0" />
             {hours}
           </li>
           {w.ratingAvg !== null && w.ratingCount > 0 ? (
@@ -68,13 +68,13 @@ export async function WorkshopProfileApi({ workshop: w }: { workshop: PublicWork
           ) : null}
           {w.pickup ? (
             <li className="flex items-center gap-2">
-              <Truck aria-hidden="true" className="size-4" />
+              <Truck aria-hidden="true" className="size-4 shrink-0" />
               {f('pickup')}
             </li>
           ) : null}
           {w.evBasic ? (
             <li className="flex items-center gap-2">
-              <Zap aria-hidden="true" className="size-4" />
+              <Zap aria-hidden="true" className="size-4 shrink-0" />
               {f('ev')}
             </li>
           ) : null}
@@ -90,7 +90,7 @@ export async function WorkshopProfileApi({ workshop: w }: { workshop: PublicWork
           />
           {w.home ? (
             <li className="flex items-center gap-2">
-              <Home aria-hidden="true" className="size-4" />
+              <Home aria-hidden="true" className="size-4 shrink-0" />
               {h('homeBadge')} · {h('cardRadius', { km: w.home.radiusKm })} ·{' '}
               {w.home.visitFeePaise === 0
                 ? h('cardFeeFree')
@@ -167,7 +167,7 @@ export async function WorkshopProfileApi({ workshop: w }: { workshop: PublicWork
               rel="noopener noreferrer"
               className="press inline-flex min-h-11 items-center gap-2 rounded-button border border-input-border px-4 font-bold text-ink hover:bg-pill"
             >
-              <MapPin aria-hidden="true" className="size-4" />
+              <MapPin aria-hidden="true" className="size-4 shrink-0" />
               {f('directions')}
             </a>
           </p>

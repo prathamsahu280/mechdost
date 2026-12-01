@@ -29,7 +29,7 @@ export function TradeBadge() {
   const Icon = status === 'verified' ? BadgeCheck : Hourglass;
   return (
     <li className="inline-flex items-center gap-2 rounded-pill bg-white/12 px-3 py-1.5">
-      <Icon aria-hidden="true" className="size-4" />
+      <Icon aria-hidden="true" className="size-4 shrink-0" />
       {status === 'verified' ? t('tradeBadge') : t('tradePending')}
     </li>
   );

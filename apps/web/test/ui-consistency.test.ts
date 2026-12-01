@@ -259,3 +259,40 @@ describe('audit leftovers (2026-12-01)', () => {
     expect(e2e('nav-run.ts')).toContain('waitForURL((u) => u.pathname !== before');
   });
 });
+
+describe('customer-area source guards (consistency-a)', () => {
+  const root = join(__dirname, '..', 'src');
+  const read = (p: string) => readFileSync(join(root, p), 'utf8');
+  it('the product page and size box use the 44 px Add to cart height of the cards', () => {
+    expect(read('app/[locale]/shop/[slug]/page.tsx')).not.toMatch(/className="min-h-12"/);
+    expect(read('components/catalogue/size-buy-box.tsx')).not.toMatch(/className="min-h-12"/);
+  });
+  it('round icon buttons on the shop use the one pill radius at 44 px', () => {
+    for (const f of ['wishlist-heart', 'product-info-button']) {
+      expect(read(`components/catalogue/${f}.tsx`)).not.toMatch(/size-10[^"]*rounded-full/);
+    }
+  });
+  it('home headings use stepped scale sizes, not fluid clamp()', () => {
+    for (const f of readdirSync(join(root, 'components/home'))) {
+      expect(read(`components/home/${f}`)).not.toMatch(/text-\[clamp\(/);
+    }
+  });
+  it('inline icons in the customer components cannot be squashed by long text', () => {
+    const bad: string[] = [];
+    const walk = (dir: string) => {
+      for (const e of readdirSync(join(root, dir))) {
+        const p = `${dir}/${e}`;
+        if (statSync(join(root, p)).isDirectory()) walk(p);
+        else if (
+          p.endsWith('.tsx') &&
+          /aria-hidden="true" className="size-[45]( text-[a-z-]+)?"/.test(read(p))
+        )
+          bad.push(p);
+      }
+    };
+    for (const d of ['catalogue', 'commerce', 'home', 'account', 'workshops', 'roadside', 'auth']) {
+      walk(`components/${d}`);
+    }
+    expect(bad).toEqual([]);
+  });
+});

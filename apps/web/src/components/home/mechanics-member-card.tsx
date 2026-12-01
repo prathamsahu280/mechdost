@@ -63,7 +63,7 @@ export function MechanicsMemberCard({ locale, copy }: { locale: string; copy: Me
         <p className="mt-1 text-sm text-white/80">{copy.body}</p>
         {number ? (
           <p className="mt-3 inline-flex items-center gap-2 rounded-pill bg-white/10 px-3 py-1 text-sm font-bold tabular-nums">
-            <Star aria-hidden="true" className="size-4 text-brass" />
+            <Star aria-hidden="true" className="size-4 shrink-0 text-brass" />
             {copy.izzat.replace('{izzat}', number)}
           </p>
         ) : null}

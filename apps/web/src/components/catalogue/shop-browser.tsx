@@ -693,7 +693,7 @@ export function ShopBrowser({
             data-track="shop_empty_whatsapp"
             className="press mt-5 inline-flex min-h-11 items-center gap-2 rounded-button bg-whatsapp px-5 text-sm font-bold text-white"
           >
-            <MessageCircle aria-hidden="true" className="size-4" />
+            <MessageCircle aria-hidden="true" className="size-4 shrink-0" />
             {shop('emptyAction')}
             <span className="sr-only"> ({whatsappNote})</span>
           </a>

@@ -110,7 +110,7 @@ export function Vehicles({ account }: { account: DemoAccount }) {
                   aria-label={t('editItem', { name: `${v.make} ${v.model}` })}
                   className="press inline-flex size-11 shrink-0 items-center justify-center rounded-button text-muted hover:bg-pill"
                 >
-                  <Pencil aria-hidden="true" className="size-5" />
+                  <Pencil aria-hidden="true" className="size-5 shrink-0" />
                 </button>
                 <button
                   type="button"
@@ -120,7 +120,7 @@ export function Vehicles({ account }: { account: DemoAccount }) {
                   aria-label={t('remove', { name: `${v.make} ${v.model}` })}
                   className="press inline-flex size-11 shrink-0 items-center justify-center rounded-button text-muted hover:bg-pill"
                 >
-                  <Trash2 aria-hidden="true" className="size-5" />
+                  <Trash2 aria-hidden="true" className="size-5 shrink-0" />
                 </button>
               </div>
             </li>

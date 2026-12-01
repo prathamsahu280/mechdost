@@ -146,7 +146,7 @@ export function WishlistSectionApi() {
                   onClick={() => void remove(i.slug)}
                   className="press inline-flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-pill"
                 >
-                  <Trash2 aria-hidden="true" className="size-5" />
+                  <Trash2 aria-hidden="true" className="size-5 shrink-0" />
                 </button>
               </li>
             ))}

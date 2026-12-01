@@ -80,7 +80,7 @@ export function PayBillApi({
         onClick={() => void pay()}
         className="press mt-3 inline-flex min-h-11 items-center gap-2 rounded-button bg-accent-button px-5 text-sm font-bold text-white hover:bg-accent-button-hover disabled:opacity-70"
       >
-        <CreditCard aria-hidden="true" className="size-4" />
+        <CreditCard aria-hidden="true" className="size-4 shrink-0" />
         {phase === 'opening' ? t('api_payOnlineBusy') : t('api_payOnline')}
       </button>
       <p className="mt-2 text-sm text-muted">{t('api_payAtWorkshopAlt')}</p>

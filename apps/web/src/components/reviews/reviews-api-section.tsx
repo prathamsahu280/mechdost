@@ -116,7 +116,7 @@ export async function ReviewsApiSection({ target, slug }: { target: ReviewTarget
                     <span className="font-bold text-ink">{t('api_customer')}</span>
                   )}
                   <span className="inline-flex items-center gap-1 font-bold text-success">
-                    <BadgeCheck aria-hidden="true" className="size-4" />
+                    <BadgeCheck aria-hidden="true" className="size-4 shrink-0" />
                     {target === 'product' ? t('verifiedPurchase') : t('verifiedService')}
                   </span>
                 </p>

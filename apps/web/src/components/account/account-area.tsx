@@ -430,7 +430,7 @@ function Overview({ account, savingsOverride }: { account: DemoAccount; savingsO
         </div>
         <ul className="mt-5 flex flex-wrap gap-2 text-xs font-bold">
           <li className="inline-flex items-center gap-2 rounded-pill bg-white/12 px-3 py-1.5">
-            <BadgeCheck aria-hidden="true" className="size-4" />
+            <BadgeCheck aria-hidden="true" className="size-4 shrink-0" />
             {t('phoneVerified')} · +91 {account.phone}
           </li>
           {AUTH_MODE === 'firebase' ? (
@@ -442,7 +442,7 @@ function Overview({ account, savingsOverride }: { account: DemoAccount; savingsO
             </>
           ) : (
             <li className="inline-flex items-center gap-2 rounded-pill bg-white/12 px-3 py-1.5">
-              <BadgeCheck aria-hidden="true" className="size-4" />
+              <BadgeCheck aria-hidden="true" className="size-4 shrink-0" />
               {t('emailVerified')} · {account.email}
             </li>
           )}
@@ -628,7 +628,7 @@ function OrdersList({ limit }: { limit?: number }) {
                 {formatPrice(order.totalPaise)} · {o(order.statusKey)}
               </span>
             </span>
-            <ChevronRight aria-hidden="true" className="size-4 text-muted" />
+            <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-muted" />
           </Link>
           {order.reorderable ? <OrderAgain code={order.code} source="list" /> : null}
         </li>
@@ -669,7 +669,7 @@ function ServicesList({ limit }: { limit?: number }) {
                 {req.workshop ?? r('api_workshopPending')} · {r(req.statusKey as 'stage_requested')}
               </span>
             </span>
-            <ChevronRight aria-hidden="true" className="size-4 text-muted" />
+            <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-muted" />
           </Link>
         </li>
       ))}
@@ -710,7 +710,7 @@ function QuotesList({ limit }: { limit?: number }) {
                 {formatDate(quote.createdAt, locale)} · {q(quote.statusKey)}
               </span>
             </span>
-            <ChevronRight aria-hidden="true" className="size-4 text-muted" />
+            <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-muted" />
           </Link>
         </li>
       ))}
@@ -805,7 +805,7 @@ function Addresses({ account }: { account: DemoAccount }) {
                 aria-label={t('remove', { name: a.label || t('labelDefault') })}
                 className="press inline-flex size-11 shrink-0 items-center justify-center rounded-button text-muted hover:bg-pill"
               >
-                <Trash2 aria-hidden="true" className="size-5" />
+                <Trash2 aria-hidden="true" className="size-5 shrink-0" />
               </button>
             </div>
             {!a.isDefault ? (

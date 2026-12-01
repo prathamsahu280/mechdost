@@ -185,7 +185,7 @@ export function QuoteRequestForm() {
                   })}
                   className="press inline-flex size-11 items-center justify-center rounded-button text-muted hover:bg-pill disabled:opacity-40"
                 >
-                  <X aria-hidden="true" className="size-5" />
+                  <X aria-hidden="true" className="size-5 shrink-0" />
                 </button>
               </li>
             );

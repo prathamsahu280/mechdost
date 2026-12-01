@@ -91,7 +91,7 @@ export function ProductPhotoViewer({ photos, index, onIndex, onClose }: ProductP
               aria-label={p('prev')}
               className="press inline-flex size-11 items-center justify-center rounded-button border border-input-border disabled:opacity-40"
             >
-              <ChevronLeft aria-hidden="true" className="size-5" />
+              <ChevronLeft aria-hidden="true" className="size-5 shrink-0" />
             </button>
             <p role="status" className="text-sm font-bold text-muted">
               {p('position', { n: index + 1, total: photos.length })}
@@ -105,7 +105,7 @@ export function ProductPhotoViewer({ photos, index, onIndex, onClose }: ProductP
               aria-label={p('next')}
               className="press inline-flex size-11 items-center justify-center rounded-button border border-input-border disabled:opacity-40"
             >
-              <ChevronRight aria-hidden="true" className="size-5" />
+              <ChevronRight aria-hidden="true" className="size-5 shrink-0" />
             </button>
             <button
               type="button"
@@ -113,7 +113,7 @@ export function ProductPhotoViewer({ photos, index, onIndex, onClose }: ProductP
               aria-label={p('close')}
               className="press inline-flex size-11 items-center justify-center rounded-button bg-accent-button text-white hover:bg-accent-button-hover"
             >
-              <X aria-hidden="true" className="size-5" />
+              <X aria-hidden="true" className="size-5 shrink-0" />
             </button>
           </div>
         </div>

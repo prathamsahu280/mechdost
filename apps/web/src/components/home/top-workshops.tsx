@@ -32,7 +32,7 @@ function DemoTopWorkshops({ region }: { region: string }) {
             <Eyebrow>{t('eyebrow', { region })}</Eyebrow>
             <h2
               id="top-workshops"
-              className="mt-4 font-heading text-[clamp(26px,2.8vw,36px)] font-extrabold tracking-[-0.03em] text-ink"
+              className="mt-4 font-heading text-[26px] tab:text-[30px] nav:text-[36px] font-extrabold tracking-[-0.03em] text-ink"
             >
               {t('title')}
             </h2>

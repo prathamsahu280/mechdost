@@ -41,7 +41,7 @@ export function HomeVisitBox({ req, onChanged }: { req: Detail; onChanged: () =>
       ) : code ? (
         <div className="rounded-tile border border-accent-soft bg-accent-soft p-5">
           <p className="flex items-center gap-2 text-sm font-bold text-accent-soft-text">
-            <KeyRound aria-hidden="true" className="size-4" />
+            <KeyRound aria-hidden="true" className="size-4 shrink-0" />
             {h('arrivalTitle')}
           </p>
           <p

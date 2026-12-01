@@ -356,7 +356,7 @@ export function QuoteRequestFormApi() {
               aria-label={t('api_search')}
               className="press inline-flex size-11 shrink-0 items-center justify-center rounded-button border border-input-border text-ink hover:bg-pill disabled:opacity-50"
             >
-              <Search aria-hidden="true" className="size-5" />
+              <Search aria-hidden="true" className="size-5 shrink-0" />
             </button>
           </div>
           <div aria-live="polite">
@@ -430,7 +430,7 @@ export function QuoteRequestFormApi() {
                   aria-label={t('remove', { name: line.title })}
                   className="press inline-flex size-11 items-center justify-center rounded-button text-muted hover:bg-pill"
                 >
-                  <X aria-hidden="true" className="size-5" />
+                  <X aria-hidden="true" className="size-5 shrink-0" />
                 </button>
               </li>
             ))}

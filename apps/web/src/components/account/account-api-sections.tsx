@@ -228,7 +228,7 @@ export function AddressesApi({ defaults }: { defaults: { name: string; phone: st
                     aria-label={t('editItem', { name: a(`label_${addr.label}`) })}
                     className={iconButton}
                   >
-                    <Pencil aria-hidden="true" className="size-5" />
+                    <Pencil aria-hidden="true" className="size-5 shrink-0" />
                   </button>
                   <button
                     type="button"
@@ -238,7 +238,7 @@ export function AddressesApi({ defaults }: { defaults: { name: string; phone: st
                     aria-label={t('remove', { name: a(`label_${addr.label}`) })}
                     className={iconButton}
                   >
-                    <Trash2 aria-hidden="true" className="size-5" />
+                    <Trash2 aria-hidden="true" className="size-5 shrink-0" />
                   </button>
                 </div>
               </div>
@@ -639,7 +639,7 @@ export function VehiclesApi() {
                   aria-label={t('editItem', { name: `${v.make} ${v.model}` })}
                   className={iconButton}
                 >
-                  <Pencil aria-hidden="true" className="size-5" />
+                  <Pencil aria-hidden="true" className="size-5 shrink-0" />
                 </button>
                 <button
                   type="button"
@@ -649,7 +649,7 @@ export function VehiclesApi() {
                   aria-label={t('remove', { name: `${v.make} ${v.model}` })}
                   className={iconButton}
                 >
-                  <Trash2 aria-hidden="true" className="size-5" />
+                  <Trash2 aria-hidden="true" className="size-5 shrink-0" />
                 </button>
               </div>
             </li>

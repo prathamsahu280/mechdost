@@ -116,7 +116,7 @@ export default function BellController({
         }}
         className="press relative inline-flex size-10 items-center justify-center rounded-xl text-ink hover:bg-pill"
       >
-        <BellIcon aria-hidden="true" className="size-5" />
+        <BellIcon aria-hidden="true" className="size-5 shrink-0" />
         {badge ? (
           <span
             aria-hidden="true"

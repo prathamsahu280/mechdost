@@ -1156,7 +1156,10 @@ export function LoginFlow() {
               <p className="mt-1 text-xs text-muted">
                 {t('demoAccountsLead', { password: DEMO_PASSWORD, otp: DEMO_OTP })}
               </p>
-              <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <ul
+                data-consistency-exempt="demo-account cards size to their content (name and role wrap)"
+                className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2"
+              >
                 {SEEDED_ACCOUNTS.map((a) => (
                   <li key={a.id}>
                     <button

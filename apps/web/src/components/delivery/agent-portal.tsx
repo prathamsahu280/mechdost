@@ -125,7 +125,7 @@ function StatusStrip() {
             {t('hello', { name: profile.firstName })}
           </h2>
           <p className="mt-1 flex items-center gap-2 text-sm text-white/85">
-            <Bike aria-hidden="true" className="size-4" />
+            <Bike aria-hidden="true" className="size-4 shrink-0" />
             {v(profile.vehicleType)}
           </p>
         </div>
@@ -137,7 +137,7 @@ function StatusStrip() {
           }}
           className="press inline-flex min-h-12 shrink-0 items-center gap-2 rounded-button bg-white px-4 text-sm font-extrabold text-navy focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-white"
         >
-          <Phone aria-hidden="true" className="size-4" />
+          <Phone aria-hidden="true" className="size-4 shrink-0" />
           {t('help')}
         </a>
       </div>

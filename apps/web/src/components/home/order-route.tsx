@@ -32,7 +32,7 @@ export function OrderRoute() {
           <p className="eyebrow text-accent-light">{t('eyebrow')}</p>
           <h2
             id="route-title"
-            className="mt-4 max-w-3xl font-heading text-[clamp(28px,3.2vw,44px)] leading-[1.08] font-extrabold tracking-[-0.03em]"
+            className="mt-4 max-w-3xl font-heading text-[28px] tab:text-[36px] nav:text-[44px] leading-[1.08] font-extrabold tracking-[-0.03em]"
           >
             {t('title')}
           </h2>

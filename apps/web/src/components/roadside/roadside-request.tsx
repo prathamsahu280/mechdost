@@ -309,7 +309,7 @@ export function RoadsideRequest() {
                       />
                       {(() => {
                         const Icon = VEHICLE_LUCIDE[vt];
-                        return <Icon aria-hidden="true" className="size-5" />;
+                        return <Icon aria-hidden="true" className="size-5 shrink-0" />;
                       })()}
                       {v(VEHICLE_LABEL_KEY[vt])}
                     </label>

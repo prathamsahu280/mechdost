@@ -29,7 +29,7 @@ export function ProductInfoButton({ product, scope }: { product: CardView; scope
         data-track={`product_info_${product.slug}`}
         className="press inline-flex size-11 shrink-0 items-center justify-center rounded-pill border border-line-card bg-surface text-ink hover:bg-pill"
       >
-        <Info aria-hidden="true" className="size-5" />
+        <Info aria-hidden="true" className="size-5 shrink-0" />
       </button>
       <div
         id={id}
@@ -53,7 +53,7 @@ export function ProductInfoButton({ product, scope }: { product: CardView; scope
             autoFocus
             className="press inline-flex size-11 shrink-0 items-center justify-center rounded-pill hover:bg-pill"
           >
-            <X aria-hidden="true" className="size-5" />
+            <X aria-hidden="true" className="size-5 shrink-0" />
           </button>
         </div>
         <div className="space-y-4 px-5 py-4 text-sm">
@@ -85,12 +85,12 @@ export function ProductInfoButton({ product, scope }: { product: CardView; scope
           ) : null}
           {product.leadDays !== null ? (
             <p className="flex items-center gap-2 text-ink">
-              <Truck aria-hidden="true" className="size-4 text-muted" />
+              <Truck aria-hidden="true" className="size-4 shrink-0 text-muted" />
               {t('delivery', { days: product.leadDays })}
             </p>
           ) : null}
           <p className="flex items-center gap-2 text-ink">
-            <ShieldCheck aria-hidden="true" className="size-4 text-muted" />
+            <ShieldCheck aria-hidden="true" className="size-4 shrink-0 text-muted" />
             {t('fitNote')}
           </p>
         </div>

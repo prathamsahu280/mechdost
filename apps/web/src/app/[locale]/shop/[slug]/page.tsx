@@ -468,7 +468,7 @@ export default async function ProductPage({ params }: Props) {
                         removed: t('cartRemoved'),
                         inCart: t('inCart', { count: '#' }),
                       }}
-                      className="min-h-12"
+                      className="min-h-11"
                     />
                   ) : (
                     <a
@@ -478,7 +478,7 @@ export default async function ProductPage({ params }: Props) {
                       target="_blank"
                       rel="noopener noreferrer"
                       data-track="product_ask_whatsapp"
-                      className="press inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-button bg-whatsapp px-5 text-sm font-bold text-white"
+                      className="press inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-button bg-whatsapp px-5 text-sm font-bold text-white"
                     >
                       <MessageCircle aria-hidden="true" className="size-4" />
                       {t('askAboutProduct')}

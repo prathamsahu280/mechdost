@@ -29,7 +29,7 @@ export function Hero({ region }: { region: string }) {
           </p>
           <h1
             id="hero-title"
-            className="mt-5 font-heading text-[clamp(40px,3.8vw,60px)] leading-[1.02] font-extrabold tracking-[-0.045em]"
+            className="mt-5 font-heading text-[40px] tab:text-[48px] nav:text-[60px] leading-[1.02] font-extrabold tracking-[-0.045em]"
           >
             <SiteText k="hero.titleLine1" locale={locale} fallback={t('titleLine1')} />
             <br />
@@ -80,7 +80,7 @@ export function Hero({ region }: { region: string }) {
                 aria-label={t('searchSubmit')}
                 className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-input bg-accent-button px-4 text-white hover:bg-accent-button-hover"
               >
-                <Search aria-hidden="true" className="size-5" strokeWidth={2.5} />
+                <Search aria-hidden="true" className="size-5 shrink-0" strokeWidth={2.5} />
               </button>
             </div>
           </form>

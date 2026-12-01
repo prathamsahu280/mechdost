@@ -74,7 +74,7 @@ export function OrderAgain({ code, source }: { code: string; source: 'list' | 'p
         onClick={() => void press()}
         className="press inline-flex min-h-11 items-center justify-center gap-2 rounded-button border border-input-border px-4 text-sm font-bold text-ink hover:bg-pill disabled:cursor-progress disabled:opacity-70"
       >
-        <RotateCcw aria-hidden="true" className="size-4" />
+        <RotateCcw aria-hidden="true" className="size-4 shrink-0" />
         {busy ? t('againBusy') : t('again')}
         <span className="sr-only">: {code}</span>
       </button>

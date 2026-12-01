@@ -397,7 +397,7 @@ function Chat({ quote, closed }: { quote: DemoQuote; closed: boolean }) {
             disabled={!draft.trim()}
             className="press inline-flex size-11 shrink-0 items-center justify-center rounded-button bg-accent-button text-white hover:bg-accent-button-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <Send aria-hidden="true" className="size-4" />
+            <Send aria-hidden="true" className="size-4 shrink-0" />
           </button>
         </form>
       )}

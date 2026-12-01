@@ -249,7 +249,7 @@ export function WorkshopFinderApi() {
             data-track="finder_use_location"
             className="press inline-flex min-h-11 items-center justify-center gap-2 rounded-button bg-navy px-5 text-sm font-bold text-white hover:opacity-90"
           >
-            <LocateFixed aria-hidden="true" className="size-4" />
+            <LocateFixed aria-hidden="true" className="size-4 shrink-0" />
             {locating ? t('locating') : t('useLocation')}
           </button>
         </div>
@@ -496,25 +496,25 @@ function WorkshopCardApi({
       </div>
       <ul className="mt-3 flex flex-wrap gap-2 text-[11px] font-bold">
         <li className="inline-flex items-center gap-1 rounded-lg bg-pill px-2 py-1 text-ink">
-          <BadgeCheck aria-hidden="true" className="size-4 text-success" />
+          <BadgeCheck aria-hidden="true" className="size-4 shrink-0 text-success" />
           {t('checked')}
         </li>
         {ws.pickup ? (
           <li className="inline-flex items-center gap-1 rounded-lg bg-pill px-2 py-1 text-ink">
-            <Truck aria-hidden="true" className="size-4" />
+            <Truck aria-hidden="true" className="size-4 shrink-0" />
             {t('pickup')}
           </li>
         ) : null}
         {ws.evBasic ? (
           <li className="inline-flex items-center gap-1 rounded-lg bg-pill px-2 py-1 text-ink">
-            <Zap aria-hidden="true" className="size-4" />
+            <Zap aria-hidden="true" className="size-4 shrink-0" />
             {t('ev')}
           </li>
         ) : null}
         <li className="rounded-lg bg-pill px-2 py-1 text-ink">{ws.vehicleTypes.join(' · ')}</li>
         {ws.home ? (
           <li className="inline-flex items-center gap-1 rounded-lg bg-pill px-2 py-1 text-ink">
-            <Home aria-hidden="true" className="size-4" />
+            <Home aria-hidden="true" className="size-4 shrink-0" />
             {h('homeBadge')} · {h('cardRadius', { km: ws.home.radiusKm })}
           </li>
         ) : null}
@@ -547,7 +547,7 @@ function WorkshopCardApi({
           aria-pressed={active}
           className="press ml-auto inline-flex min-h-11 items-center gap-2 rounded-button border border-input-border px-3 text-sm font-bold text-ink hover:bg-pill"
         >
-          <MapPin aria-hidden="true" className="size-4" />
+          <MapPin aria-hidden="true" className="size-4 shrink-0" />
           {t('viewOnMap')}
         </button>
         <Link

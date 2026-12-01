@@ -56,7 +56,7 @@ export async function MechanicsBand() {
             {BENEFITS.map(({ key, Icon }) => (
               <li key={key} className="flex gap-3 tab:flex-col">
                 <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-accent-soft text-accent-soft-text">
-                  <Icon aria-hidden="true" className="size-5" />
+                  <Icon aria-hidden="true" className="size-5 shrink-0" />
                 </span>
                 <span className="min-w-0">
                   <span className="block font-heading font-extrabold text-ink">{t(`${key}Title`)}</span>

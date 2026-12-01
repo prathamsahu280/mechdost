@@ -40,7 +40,7 @@ export function CallSupport({ label }: { label: string }) {
       }}
       className={`${bigQuiet} mt-2 gap-2`}
     >
-      <Phone aria-hidden="true" className="size-4" />
+      <Phone aria-hidden="true" className="size-4 shrink-0" />
       {label}
     </a>
   );
@@ -322,7 +322,7 @@ export function PhotoCapture({
       ) : null}
       <div className="flex flex-wrap items-center gap-3">
         <label htmlFor={id} className={`${bigQuiet} file-pick cursor-pointer gap-2`}>
-          <Camera aria-hidden="true" className="size-5" />
+          <Camera aria-hidden="true" className="size-5 shrink-0" />
           <span id={`${id}-btn`}>{preview ? t('retakePhoto') : t('takePhoto')}</span>
           <input
             ref={input}

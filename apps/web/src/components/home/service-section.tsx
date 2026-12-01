@@ -14,7 +14,7 @@ export function ServiceSection({ region }: { region: string }) {
           <Eyebrow>{t('eyebrow')}</Eyebrow>
           <h2
             id="service-title"
-            className="mt-5 font-heading text-[clamp(32px,3.6vw,48px)] leading-[1.05] font-extrabold tracking-[-0.035em] text-ink"
+            className="mt-5 font-heading text-[32px] tab:text-[40px] nav:text-[48px] leading-[1.05] font-extrabold tracking-[-0.035em] text-ink"
           >
             {t('titleLine1')}
             <br />

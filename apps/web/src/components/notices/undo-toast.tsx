@@ -80,7 +80,7 @@ export function UndoToast({
         onClick={onDismiss ?? onClose}
         className="press inline-flex size-11 shrink-0 items-center justify-center rounded-xl hover:bg-surface/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-surface"
       >
-        <X aria-hidden="true" className="size-4" />
+        <X aria-hidden="true" className="size-4 shrink-0" />
       </button>
     </div>
   );

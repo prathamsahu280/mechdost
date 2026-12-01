@@ -48,7 +48,7 @@ export function VehicleTiles({ tiles }: { tiles: readonly HomeSegmentTile[] }) {
             <Eyebrow>{t('eyebrow')}</Eyebrow>
             <h2
               id="vehicles-title"
-              className="mt-4 font-heading text-[clamp(28px,3vw,40px)] font-extrabold tracking-[-0.03em] text-ink"
+              className="mt-4 font-heading text-[28px] tab:text-[32px] nav:text-[40px] font-extrabold tracking-[-0.03em] text-ink"
             >
               {t('title')}
             </h2>

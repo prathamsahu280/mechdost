@@ -118,7 +118,7 @@ export function ProductGallery({
                   aria-label={p('productEnlarge', { n: i + 1, total })}
                   className="press absolute top-3 right-3 inline-flex size-11 items-center justify-center rounded-full bg-surface/90 text-ink shadow-md"
                 >
-                  <Maximize2 aria-hidden="true" className="size-5" />
+                  <Maximize2 aria-hidden="true" className="size-5 shrink-0" />
                 </button>
               </div>
             </div>
@@ -138,7 +138,7 @@ export function ProductGallery({
                 aria-label={p('prev')}
                 className="press pointer-events-auto inline-flex size-11 items-center justify-center rounded-full bg-surface/90 text-ink shadow-md disabled:opacity-40"
               >
-                <ChevronLeft aria-hidden="true" className="size-5" />
+                <ChevronLeft aria-hidden="true" className="size-5 shrink-0" />
               </button>
               <button
                 type="button"
@@ -149,7 +149,7 @@ export function ProductGallery({
                 aria-label={p('next')}
                 className="press pointer-events-auto inline-flex size-11 items-center justify-center rounded-full bg-surface/90 text-ink shadow-md disabled:opacity-40"
               >
-                <ChevronRight aria-hidden="true" className="size-5" />
+                <ChevronRight aria-hidden="true" className="size-5 shrink-0" />
               </button>
             </div>
             <p

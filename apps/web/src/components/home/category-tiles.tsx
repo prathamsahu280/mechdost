@@ -56,7 +56,7 @@ export function CategoryTiles({
             <Eyebrow>{t('eyebrow')}</Eyebrow>
             <h2
               id="categories-title"
-              className="mt-4 font-heading text-[clamp(28px,3vw,40px)] font-extrabold tracking-[-0.03em] text-ink"
+              className="mt-4 font-heading text-[28px] tab:text-[32px] nav:text-[40px] font-extrabold tracking-[-0.03em] text-ink"
             >
               {t('title')}
             </h2>

@@ -173,7 +173,7 @@ function TrackerBody({
                   aria-hidden="true"
                   className={`grid size-6 place-items-center rounded-full text-xs ${i <= idx ? 'bg-success text-white' : 'bg-pill'}`}
                 >
-                  {i < idx ? <Check aria-hidden="true" className="size-4" /> : i + 1}
+                  {i < idx ? <Check aria-hidden="true" className="size-4 shrink-0" /> : i + 1}
                 </span>
                 {t(`step_${s}` as 'step_requested')}
               </li>

@@ -158,7 +158,7 @@ export function CartView({
                     }}
                     className="press inline-flex size-10 items-center justify-center text-ink disabled:opacity-40"
                   >
-                    <Minus aria-hidden="true" className="size-4" />
+                    <Minus aria-hidden="true" className="size-4 shrink-0" />
                   </button>
                   <span className="min-w-8 text-center text-sm font-bold tabular-nums" aria-live="polite">
                     {qty}
@@ -172,7 +172,7 @@ export function CartView({
                     }}
                     className="press inline-flex size-10 items-center justify-center text-ink disabled:opacity-40"
                   >
-                    <Plus aria-hidden="true" className="size-4" />
+                    <Plus aria-hidden="true" className="size-4 shrink-0" />
                   </button>
                 </div>
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -187,7 +187,7 @@ export function CartView({
                     }}
                     className="press inline-flex min-h-10 items-center gap-1 rounded-lg px-2 text-xs font-bold text-muted hover:text-error"
                   >
-                    <Trash2 aria-hidden="true" className="size-4" />
+                    <Trash2 aria-hidden="true" className="size-4 shrink-0" />
                     {t('remove')}
                   </button>
                 </div>

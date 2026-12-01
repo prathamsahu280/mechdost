@@ -45,9 +45,9 @@ export function CopyCodeButton({ code, kind }: { code: string; kind: 'percent' |
       className="press inline-flex min-h-11 items-center gap-2 rounded-button border border-input-border px-4 text-sm font-bold text-ink hover:bg-pill focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
     >
       {copied ? (
-        <Check aria-hidden="true" className="size-4" strokeWidth={2.5} />
+        <Check aria-hidden="true" className="size-4 shrink-0" strokeWidth={2.5} />
       ) : (
-        <Copy aria-hidden="true" className="size-4" strokeWidth={2.5} />
+        <Copy aria-hidden="true" className="size-4 shrink-0" strokeWidth={2.5} />
       )}
       <span aria-live="polite">{copied ? t('copied') : t('copy')}</span>
     </button>

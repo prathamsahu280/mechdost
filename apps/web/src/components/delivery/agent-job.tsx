@@ -274,7 +274,7 @@ function ShopCard({ job }: { job: AgentJobDetailView }) {
             track('delivery_contact_tapped', { target: 'shop', action: 'call' });
           }}
         >
-          <Phone aria-hidden="true" className="size-4" />
+          <Phone aria-hidden="true" className="size-4 shrink-0" />
           {t('callShop')}
         </a>
         <a
@@ -290,7 +290,7 @@ function ShopCard({ job }: { job: AgentJobDetailView }) {
             track('delivery_contact_tapped', { target: 'shop', action: 'maps' });
           }}
         >
-          <MapPin aria-hidden="true" className="size-4" />
+          <MapPin aria-hidden="true" className="size-4 shrink-0" />
           {t('openMaps')}
         </a>
       </div>
@@ -352,7 +352,7 @@ function CustomerCard({ job }: { job: AgentJobDetailView }) {
                   track('delivery_contact_tapped', { target: 'customer', action: 'call' });
                 }}
               >
-                <Phone aria-hidden="true" className="size-4" />
+                <Phone aria-hidden="true" className="size-4 shrink-0" />
                 {t('callCustomer')}
               </a>
             ) : null}
@@ -365,7 +365,7 @@ function CustomerCard({ job }: { job: AgentJobDetailView }) {
                 track('delivery_contact_tapped', { target: 'customer', action: 'maps' });
               }}
             >
-              <MapPin aria-hidden="true" className="size-4" />
+              <MapPin aria-hidden="true" className="size-4 shrink-0" />
               {t('openMaps')}
             </a>
           </div>

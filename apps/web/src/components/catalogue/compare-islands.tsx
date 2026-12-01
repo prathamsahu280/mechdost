@@ -127,7 +127,7 @@ export function CompareRemove({
       }}
       className="press inline-flex size-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-surface-alt hover:text-ink"
     >
-      <X aria-hidden="true" className="size-4" />
+      <X aria-hidden="true" className="size-4 shrink-0" />
     </button>
   );
 }

@@ -124,7 +124,7 @@ export function NoticeItem({
         }}
         className="press inline-flex size-11 shrink-0 items-center justify-center rounded-xl text-muted hover:bg-pill hover:text-ink"
       >
-        <X aria-hidden="true" className="size-4" />
+        <X aria-hidden="true" className="size-4 shrink-0" />
       </button>
     </div>
   );

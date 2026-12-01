@@ -155,9 +155,9 @@ export function AddToCartButton({
           >
             <span>
               {inCart === 1 ? (
-                <Trash2 aria-hidden="true" className="size-4" />
+                <Trash2 aria-hidden="true" className="size-4 shrink-0" />
               ) : (
-                <Minus aria-hidden="true" className="size-4" strokeWidth={3} />
+                <Minus aria-hidden="true" className="size-4 shrink-0" strokeWidth={3} />
               )}
             </span>
           </button>
@@ -181,7 +181,7 @@ export function AddToCartButton({
             className="press cart-step"
           >
             <span>
-              <Plus aria-hidden="true" className="size-4" strokeWidth={3} />
+              <Plus aria-hidden="true" className="size-4 shrink-0" strokeWidth={3} />
             </span>
           </button>
         </div>

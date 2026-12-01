@@ -254,15 +254,15 @@ export function SizeBuyBox({
       <ul className="mt-5 space-y-2 text-sm">
         <li className={`flex items-center gap-2 font-bold ${buyable ? 'text-success' : 'text-warning'}`}>
           {buyable ? (
-            <CheckCircle2 aria-hidden="true" className="size-4" />
+            <CheckCircle2 aria-hidden="true" className="size-4 shrink-0" />
           ) : (
-            <Clock aria-hidden="true" className="size-4" />
+            <Clock aria-hidden="true" className="size-4 shrink-0" />
           )}
           {current.availabilityText}
         </li>
         {current.deliveryText ? (
           <li className="flex items-center gap-2 text-ink">
-            <Truck aria-hidden="true" className="size-4 text-muted" />
+            <Truck aria-hidden="true" className="size-4 shrink-0 text-muted" />
             {current.deliveryText}
           </li>
         ) : null}
@@ -281,7 +281,7 @@ export function SizeBuyBox({
               sku={current.sku}
               defaultSku={defaultSku}
               labels={cartLabels}
-              className="min-h-12"
+              className="min-h-11"
             />
           ) : (
             <a
@@ -289,9 +289,9 @@ export function SizeBuyBox({
               target="_blank"
               rel="noopener noreferrer"
               data-track="product_ask_whatsapp"
-              className="press inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-button bg-whatsapp px-5 text-sm font-bold text-white"
+              className="press inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-button bg-whatsapp px-5 text-sm font-bold text-white"
             >
-              <MessageCircle aria-hidden="true" className="size-4" />
+              <MessageCircle aria-hidden="true" className="size-4 shrink-0" />
               {labels.askAbout}
               <span className="sr-only"> ({labels.whatsappNote})</span>
             </a>

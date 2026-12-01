@@ -98,7 +98,7 @@ export function PhotoPicker({
         onClick={() => input.current?.click()}
         className="press inline-flex min-h-11 items-center gap-2 rounded-button border border-input-border px-3 text-sm font-bold text-ink hover:bg-pill disabled:opacity-50"
       >
-        <Paperclip aria-hidden="true" className="size-4" />
+        <Paperclip aria-hidden="true" className="size-4 shrink-0" />
         {t('api_attach')}
       </button>
       {files.length > 0 ? (
@@ -127,7 +127,7 @@ export function PhotoPicker({
                 className="press absolute -right-3.5 -top-3.5 inline-flex size-11 touch-manipulation items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2"
               >
                 <span className="inline-flex size-8 items-center justify-center rounded-full bg-ink text-white">
-                  <X aria-hidden="true" className="size-4" />
+                  <X aria-hidden="true" className="size-4 shrink-0" />
                 </span>
               </button>
             </li>

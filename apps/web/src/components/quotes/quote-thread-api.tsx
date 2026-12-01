@@ -853,7 +853,7 @@ function Chat({
               disabled={(!draft.trim() && files.length === 0) || busy}
               className="press inline-flex size-11 shrink-0 items-center justify-center rounded-button bg-accent-button text-white hover:bg-accent-button-hover disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <Send aria-hidden="true" className="size-4" />
+              <Send aria-hidden="true" className="size-4 shrink-0" />
             </button>
           </div>
         </form>
