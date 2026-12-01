@@ -42,7 +42,13 @@ export async function prepareComposerBar(page: Page, c: AuditCase): Promise<stri
   if (!['typed', 'composer-fixed', 'keyboard-open'].includes(panel)) return [];
   await page.locator(BAR).waitFor({ timeout: 5_000 });
   if (panel === 'typed') {
-    await page.locator(`${BAR} textarea`).fill('Namaste');
+    // Set through the native setter plus an input event (no actionability wait: the page may still be settling).
+    const words = c.locale === 'hi' ? 'नमस्ते' : 'Namaste';
+    await page.locator(`${BAR} textarea`).evaluate((el, v) => {
+      const field = el as HTMLTextAreaElement;
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set?.call(field, v);
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+    }, words);
     await page.locator('[data-track="ustaad_message_text_send"]').waitFor({ timeout: 3_000 });
     return [];
   }
@@ -64,10 +70,16 @@ export async function prepareComposerBar(page: Page, c: AuditCase): Promise<stri
       );
     return [];
   }
-  // keyboard-open: the lift variable the visual-viewport hook writes (a phone keyboard is not emulated here).
-  await page.evaluate((sel) => {
-    document.querySelector<HTMLElement>(sel)?.style.setProperty('--u-kb', '300px');
-  }, BAR);
+  // keyboard-open: shrink the real visual viewport by 300 px and fire its resize event, so `useKeyboardLift` works the
+  // lift out itself (the real path on Android Chrome).
+  await page.evaluate(() => {
+    const vv = window.visualViewport;
+    if (!vv) throw new Error('no visualViewport');
+    const full = window.innerHeight;
+    Object.defineProperty(vv, 'height', { configurable: true, get: () => full - 300 });
+    vv.dispatchEvent(new Event('resize'));
+  });
+  await page.waitForTimeout(100);
   assertPinned(await measure(page), 'keyboard open', 300);
   return [];
 }

@@ -295,6 +295,7 @@ export function Composer({
               ref={field}
               id={fieldId}
               rows={1}
+              data-user-content
               maxLength={1000}
               value={text}
               onChange={(e) => {

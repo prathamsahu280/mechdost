@@ -53,7 +53,9 @@ export function ComposerBar({ children }: { children: ReactNode }) {
     <div
       ref={ref}
       data-ustaad-composer-bar
-      className="fixed bottom-[var(--u-kb,0px)] left-[var(--bar-left,0px)] z-30 w-[var(--bar-w,100%)] border-t border-line-card bg-surface-raised px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] tab:px-6"
+      // Placed with inline styles on the variables (not arbitrary Tailwind values) so the keyboard lift cannot be lost.
+      style={{ bottom: 'var(--u-kb, 0px)', left: 'var(--bar-left, 0px)', width: 'var(--bar-w, 100%)' }}
+      className="fixed z-30 border-t border-line-card bg-surface-raised px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] tab:px-6"
     >
       {children}
     </div>
