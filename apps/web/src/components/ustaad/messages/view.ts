@@ -169,3 +169,22 @@ export function countIncoming(
   if (known === null) return 0;
   return messages.filter((m) => !m.mine && !known.has(m.id)).length;
 }
+
+/** How far from the bottom (px) still counts as "reading the newest message" (a bubble, a late image). */
+export const PIN_SLACK_PX = 96;
+
+/** True when the page is scrolled to (or within `slack` px of) its bottom. */
+export function isNearBottom(
+  m: { scrollY: number; innerHeight: number; docHeight: number },
+  slack: number = PIN_SLACK_PX,
+): boolean {
+  return m.docHeight - (m.scrollY + m.innerHeight) <= slack;
+}
+
+/**
+ * Whether the thread must scroll to its newest message after the content changed: always on the first load of a
+ * conversation, afterwards only while the person was already at the bottom, never when they scrolled up to read.
+ */
+export function shouldPinToBottom(s: { firstLoad: boolean; wasPinned: boolean }): boolean {
+  return s.firstLoad || s.wasPinned;
+}

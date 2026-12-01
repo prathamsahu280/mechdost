@@ -16,7 +16,7 @@ import {
 import Image from 'next/image';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { localePath } from '@/lib/locale-path';
 import { socialClient, type MessageView, type ThreadView } from '@/lib/ustaad/messages-api';
 import { LoadFailed, LoadingBlock, SampleNote, btnPrimary, btnQuiet } from '../common';
@@ -40,6 +40,8 @@ import {
   dayWord,
   groupByDay,
   isClosedThread,
+  isNearBottom,
+  shouldPinToBottom,
   tickState,
 } from './view';
 
@@ -76,6 +78,8 @@ export function ThreadScreen({ id }: { id: string }) {
   const endRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLOListElement>(null);
   const scrolled = useRef(false);
+  const pinned = useRef(true);
+  const rootRef = useRef<HTMLDivElement>(null);
   const readSent = useRef(false);
 
   const data = loaded.state === 'ok' ? loaded.data : null;
@@ -138,12 +142,49 @@ export function ThreadScreen({ id }: { id: string }) {
       document.removeEventListener('visibilitychange', onVisible);
     };
   }, [refresh]);
-  // Like a chat: the newest message is in view on first open.
-  useEffect(() => {
-    if (!data || scrolled.current) return;
-    scrolled.current = true;
+  // Like a chat: the newest message is in view on first open, and stays in view while the person is at the bottom
+  // (a new message, an image or voice note that finishes loading, the list coming back after a skeleton). Scrolled up
+  // to read, the view never moves (founder video 2026-12-01: the chat jumped to the oldest message).
+  const toBottom = useCallback(() => {
     endRef.current?.scrollIntoView({ block: 'end' });
-  }, [data]);
+  }, []);
+  useEffect(() => {
+    const onScroll = () => {
+      pinned.current = isNearBottom({
+        scrollY: window.scrollY,
+        innerHeight: window.innerHeight,
+        docHeight: document.documentElement.scrollHeight,
+      });
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+    };
+  }, []);
+  useEffect(() => {
+    if (!data) {
+      // A skeleton or error replaced the list: the next list opens at the newest message again.
+      scrolled.current = false;
+      pinned.current = true;
+      return;
+    }
+    if (shouldPinToBottom({ firstLoad: !scrolled.current, wasPinned: pinned.current })) {
+      scrolled.current = true;
+      toBottom();
+    }
+  }, [data, toBottom]);
+  // Late-loading media and growing bubbles change the height after the first scroll: follow while pinned.
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => {
+      if (pinned.current) toBottom();
+    });
+    ro.observe(root);
+    return () => {
+      ro.disconnect();
+    };
+  }, [toBottom]);
 
   async function loadOlder() {
     if (!next || olderBusy) return;
@@ -165,8 +206,9 @@ export function ThreadScreen({ id }: { id: string }) {
     // As tall as the content area: the sticky header sticks within this box, so a short thread (a blocked one) does
     // not carry its header up under the network bar when the page scrolls (UI state audit 2026-11-29, 480 px).
     <div
+      ref={rootRef}
       data-ustaad-thread
-      className="mx-auto grid min-h-[calc(100dvh-56px-64px)] max-w-2xl grid-cols-1 content-start gap-3"
+      className="mx-auto -mb-8 grid min-h-[calc(100dvh-56px-16px)] max-w-2xl grid-cols-1 content-start gap-3 nav:-mb-14 nav:min-h-[calc(100dvh-56px-32px)]"
     >
       {thread ? null : (
         <>

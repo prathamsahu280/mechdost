@@ -4,6 +4,13 @@
 
 Founder Q-CS-1 answered yes (+ WhatsApp template). Customer and staff cancel now queue, in the cancel's transaction, bell `workshop.booking_cancelled` + email + WhatsApp `service.workshop_cancelled` (template `workshop_booking_cancelled`) for every person of the holding workshop (`queueWorkshopBookingCancelled`). Reroute-away is not notified (open note in Q-CS-1). **The WhatsApp template is NOT submitted to Meta**: after merge run `pnpm wa:templates --submit --yes`, `--status --save`, then switch the event on. Tests: `packages/db/test/workshop-cancel-notify.test.ts`. Decisions entry 2026-12-01.
 
+## 2026-12-01 — Network chat fixes from the founder's phone video (branch worktree-agent-a91a3f356f752be84, not merged)
+
+- Thread pinned to the newest message (follows late media, never moves when scrolled up), composer no longer floats
+  above the bottom (shell padding cancelled, no dock reserve), "New chat" on Messages, voice pill and Listen stable.
+  Decisions entry 2026-12-01. Tests: `apps/web/test/ustaad-thread-pin.test.ts`. Audit rows: API-USTAAD-MESSAGES,
+  API-USTAAD-THREAD, API-USTAAD-QUESTION-VOICE. Open: confirm on the phone (spinner over the header not reproduced).
+
 ## 2026-12-01 — Signed-out /ustaad placeholder (branch worktree-agent-a788cb90608e4f30c, pushed, not merged)
 
 - Root cause of the 404: `ustaad.access = staff_preview` + no `md-signed-in` cookie, so the layout and guard called `notFound()`. Now the Home renders a static blurred placeholder (`components/ustaad/signed-out-preview.tsx`) with Apply as a mechanic and Sign in; other network pages still 404; API untouched. Decision logged 2026-12-01. State-audit row `API-USTAAD-PREVIEW`, checklist regenerated. Playwright and the hindi-coverage crawl not run locally (instruction); they run in CI.

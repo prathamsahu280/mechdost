@@ -73,7 +73,11 @@ export function ListenButton({ text }: { text: string }) {
       ) : (
         <Volume2 aria-hidden="true" className="size-[18px]" />
       )}
-      <span>{speaking ? t('listenStop') : t('listen')}</span>
+      {/* Both words share one cell, so the button keeps one width whether it reads "Listen" or "Stop reading". */}
+      <span className="grid">
+        <span className={`[grid-area:1/1] ${speaking ? '' : 'invisible'}`}>{t('listenStop')}</span>
+        <span className={`[grid-area:1/1] ${speaking ? 'invisible' : ''}`}>{t('listen')}</span>
+      </span>
     </button>
   );
 }

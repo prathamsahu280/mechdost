@@ -140,7 +140,8 @@ export function QuestionThread({ code }: { code: string }) {
             <EditedText body={q.body} bodyOriginal={q.bodyOriginal} />
           </div>
         ) : null}
-        <div className="mt-4 flex flex-wrap items-center gap-2">
+        {/* Listen always on its own row below the voice note, so play/pause never moves it (founder video 2026-12-01). */}
+        <div className="mt-4 grid justify-items-start gap-2">
           {q.voiceMediaId ? (
             <VoiceNote
               mediaId={q.voiceMediaId}
