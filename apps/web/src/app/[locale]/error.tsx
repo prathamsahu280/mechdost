@@ -5,6 +5,7 @@ import { useEffect, useRef, useSyncExternalStore, useTransition } from 'react';
 import { track } from '@/lib/analytics';
 import { readErrorCopy, type ErrorCopy } from '@/lib/error-copy';
 import { reportClientError } from '@/lib/error-reporting';
+import { reloadIfNewVersion } from '@/lib/version-skew';
 
 const noSubscribe = () => () => undefined;
 // useSyncExternalStore needs the same object on every read: parse the data block once.
@@ -32,8 +33,10 @@ export default function LocaleError({
     heading.current?.focus();
   }, [copy]);
 
-  // A caught render error never reaches the window handlers: report it here (Sentry, decision 2026-11-14).
+  // A page from before a deploy asking for a file the new build no longer has: reload once (lib/version-skew).
+  // Any other caught render error never reaches the window handlers: report it here (Sentry, decision 2026-11-14).
   useEffect(() => {
+    if (reloadIfNewVersion(error)) return;
     reportClientError(error);
   }, [error]);
 

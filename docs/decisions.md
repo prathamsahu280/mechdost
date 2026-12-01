@@ -855,6 +855,14 @@ User 2026-11-15 ~01:00 IST: "go ahead and work on the 1,2,3,4,5,6" (6 = shop Wha
 
 Live 09:40 IST: "Your partner space" read the raw `getMessages()` group; next-intl precompiles messages (`precompile: true`), so `title` ("Welcome back, {name}", the only one with an argument) reached the island as compiled data and `.replace` threw, taking the home page to the error page. Fix: the slot builds the copy with the translator (`partnerSpaceCopy`, `title` keeps a literal `{name}`), and the island falls back to the key for any non-string value. Rule: never pass raw `getMessages()` values to components as strings (only `NextIntlClientProvider` takes them). Why tests missed it: the state audit renders the demo build with a hand-made message object. Guard: `apps/web/test/partner-space.test.ts` "partner space copy reaches the island as plain text".
 
+## 2026-12-01 — Mechanic Network: members can edit their own posts; polls are never closed early (founder, Q-U-MINE1)
+
+Founder: "yes they can edit the posts and no the polls close by themselves". Members edit their own posts, questions and answers from My posts and from the post itself, any time. The new text goes through the same moderation as a new post, the post shows "Edited", and every earlier version is kept (append-only) for moderators and complaints. A poll's question and options cannot be changed once anyone has voted (builder call: changing them would change what people voted for); its body text can. Polls end only at their set end time; there is no "close early". Deleting a question or an answer stays not offered (not asked).
+
+## 2026-12-01 — Deploys never show the error page to an open tab (version skew)
+
+Founder hit the error page on /checkout while paying (live ₹1 rider test). Evidence: the Deploy run for a008e8cd swapped the stack 19:05:19–19:06:19 UTC and order MD-RPR-2026-GH5KND-1 was placed at 19:06:27 UTC; the open page ran the old build and asked the new server for files it no longer had. Fix: `deploymentId` = the build commit (NEXT_PUBLIC_SENTRY_RELEASE, already passed by the Deploy workflow), so navigations after a deploy are full loads; and `lib/version-skew.ts` makes the three error boundaries reload once on chunk-load / dynamic-import / unknown Server Action errors (at most once a minute per tab, never when storage is blocked; those errors are not sent to Sentry). Guard: `apps/web/test/version-skew.test.ts`.
+
 ## PENDING DECISIONS (ask "what's pending" to review)
 
 | #   | Topic                                                                                                                                                                                                                                                                                                            | Leaning                                                                                                   | When                                            |

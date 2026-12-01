@@ -1,5 +1,13 @@
 # Progress ledger — read this first after any context compaction
 
+## 2026-12-01 09:35 IST — morning (founder deadline 11:00)
+
+- Batch 2 (7dc61388) LIVE, deploy run 46524069174 green; containers healthy.
+- Checkout error root-caused (deploy version skew, see decisions 2026-12-01); fix on branch fix/deploy-skew.
+- Founder: Q-U-MINE1 answered (edit yes, polls close by themselves); helper building post editing on its own branch.
+- Founder: delete old helper worktrees: done (9 had node_modules junctions into the main tree; unlinked first, main install verified).
+- Note: web `client-messages-coverage` took 19 s and timed out once inside the full suite on this PC; passes alone.
+
 ## 2026-12-01 03:20 IST — Night handoff (PC shutdown 05:30)
 
 **Live:** batch 4866e342 (My posts + Liked/Kaam ka, partner welcome block, one-tap pickers and auto-grow boxes site-wide, replies wording, cancelled-order delivery card + payment labels, exhaustive status switches lint rule, Sentry v11 with data collection off). Earlier tonight: empty add-vehicle form, Kaam ka Izzat on posts (migration 0131 applied), speciality steps + Best answers + Trending (migration 0132 applied), photo mosaic, reply composer fix, WhatsApp senders.
