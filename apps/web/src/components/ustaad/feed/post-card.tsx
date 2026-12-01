@@ -173,7 +173,7 @@ export function PostCard({
           <UstaadIcon name="heart" filled />
         </span>
       ))}
-      <header className="flex items-center gap-3 px-4 pt-4">
+      <header className="flex items-center gap-2 pt-4 pr-2 pl-4">
         <Avatar name={author} id={post.author.id} photoMediaId={post.author.photoMediaId} />
         <div className="min-w-0 flex-1">
           {/* Approved prototype 2026-11-30: the name alone on the first line; the rank plate, the verified tick and
