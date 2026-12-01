@@ -225,6 +225,7 @@ const USTAAD_NONE = [
   'assistant_feedback',
   'assistant_faq_suggestions',
   'analytics_daily',
+  'vehicle_custom_entries',
   'ustaad_story_views',
   'ustaad_strikes',
   'ustaad_tag_follows',

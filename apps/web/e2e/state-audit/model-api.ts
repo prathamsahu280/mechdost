@@ -1917,6 +1917,47 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     note: API_NOTE,
     realApi: true,
   },
+  // Vehicle picker (founder 2026-12-01): "Let MechDost choose" on the finder holds the same picker as every form.
+  {
+    code: 'API-VEHICLE-PICKER',
+    page: 'Workshop finder (/workshops) → "Let MechDost choose", real sign-in',
+    component:
+      'Vehicle picker: type chips, make and model comboboxes (popular first, years beside models), "Other / not in the list" opening two text fields, My Garage chips with a masked plate and "Another vehicle", the list failing (two text fields and a note), typing into the make search',
+    path: '/workshops',
+    scope: 'main',
+    strategy: 'pairwise',
+    params: [
+      ...env,
+      { name: 'auth', values: ['customer'] },
+      { name: 'picker', values: ['empty', 'saved', 'searching', 'other', 'error'] },
+      stress,
+    ],
+    checks: [...BASE_CHECKS, 'axe'],
+    sweep: 8,
+    note: API_NOTE,
+    realApi: true,
+  },
+  // Admin → Catalogue → Vehicles (founder 2026-12-01): makes and models, and the queue of typed vehicles.
+  {
+    code: 'API-VEHICLE-ADMIN',
+    page: 'Admin → Catalogue → Vehicles, real sign-in',
+    component:
+      'Vehicles panel: tabs (makes and models / vehicles people typed), make select with model counts, model rows with type, body, years, fuels and shown / popular / edited badges, typed entries with count and last form, Add to catalogue and Dismiss, empty and failing lists',
+    path: '/admin/catalogue',
+    scope: '[data-admin-vehicles]',
+    strategy: 'pairwise',
+    params: [
+      ...env,
+      { name: 'auth', values: ['admin'] },
+      { name: 'tab', values: ['makes', 'typed'] },
+      { name: 'data', values: ['some', 'empty', 'error'] },
+      stress,
+    ],
+    checks: [...BASE_CHECKS, 'axe'],
+    sweep: 6,
+    note: API_NOTE,
+    realApi: true,
+  },
   // Founder 2026-12-01: signed out, /ustaad shows a static blurred placeholder instead of "page not found".
   {
     code: 'API-USTAAD-PREVIEW',

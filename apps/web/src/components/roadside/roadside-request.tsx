@@ -15,6 +15,9 @@ import { DATA_MODE } from '@/lib/data-mode';
 import { formatPrice } from '@/lib/format';
 import { roadsideCall, roadsideErrorKey, type RoadsideAvailability } from '@/lib/roadside';
 import { newIdempotencyKey } from '@/lib/service-views';
+import { useSavedVehicleChips } from '@/lib/saved-vehicle-chips';
+import { vehiclePickText, type VehiclePick } from '@mechdost/shared/vehicle-catalogue';
+import { trackPickCompleted, VehiclePicker } from '../vehicles/vehicle-picker';
 
 /** Line icons (decorative, `aria-hidden`; the label carries the meaning). */
 const VEHICLE_LUCIDE: Record<VehicleType, LucideIcon> = { '2W': Bike, '3W': Truck, '4W': Car };
@@ -51,6 +54,7 @@ export function RoadsideRequest() {
   const router = useRouter();
   const base = locale === 'hi' ? '/hi' : '';
   const role = useSession()?.role;
+  const savedChips = useSavedVehicleChips(DATA_MODE === 'api' && role === 'customer', locale);
   const signedIn = role === 'customer';
   const [pincode, setPincode] = useState('');
   const [point, setPoint] = useState<Point | null>(null);
@@ -58,6 +62,8 @@ export function RoadsideRequest() {
   const [avail, setAvail] = useState<RoadsideAvailability | null>(null);
   const [vehicleType, setVehicleType] = useState<VehicleType | ''>('');
   const [fuel, setFuel] = useState<RsaFuel>('petrol');
+  // Optional make and model (vehicle picker, founder 2026-12-01): helps the responder bring the right part.
+  const [pick, setPick] = useState<VehiclePick | null>(null);
   const [problem, setProblem] = useState<RsaProblemType | 'skipped'>('skipped');
   const [note, setNote] = useState('');
   const [step, setStep] = useState<'form' | 'review'>('form');
@@ -160,6 +166,20 @@ export function RoadsideRequest() {
       body: {
         vehicleType,
         fuel,
+        ...(pick
+          ? {
+              vehicleLabel: vehiclePickText({ ...pick, year: null }).slice(0, 60),
+              ...(pick.savedVehicleId
+                ? {}
+                : {
+                    vehicleMakeId: pick.makeId,
+                    vehicleModelId: pick.modelId,
+                    vehicleCustom: pick.custom,
+                    vehicleMakeName: pick.make,
+                    vehicleModelName: pick.model,
+                  }),
+            }
+          : {}),
         ...(problemType ? { problemType } : {}),
         ...(note.trim() ? { note: note.trim() } : {}),
         lat: where.lat,
@@ -181,6 +201,7 @@ export function RoadsideRequest() {
       return;
     }
     const { payRoadside } = await import('@/lib/payments/pay-roadside');
+    if (pick) trackPickCompleted('roadside', pick);
     const paid = await payRoadside({ code: made.data.code, purpose: 'advance', locale });
     // The request exists either way: the tracking page shows "pay the advance" again if payment did not complete.
     if (!paid.ok && paid.reason !== 'cancelled' && paid.reason !== 'failed') setError(`pay_${paid.reason}`);
@@ -294,6 +315,22 @@ export function RoadsideRequest() {
                     </label>
                   ))}
                 </div>
+                {vehicleType ? (
+                  <VehiclePicker
+                    surface="roadside"
+                    type={vehicleType}
+                    types={avail.vehicleTypes}
+                    saved={savedChips}
+                    askYear={false}
+                    onChange={(p) => {
+                      setPick(p);
+                      if (p && p.type !== vehicleType && avail.vehicleTypes.includes(p.type))
+                        setVehicleType(p.type);
+                      const f = p?.fuel;
+                      if (f && (RSA_FUELS as readonly string[]).includes(f)) setFuel(f as RsaFuel);
+                    }}
+                  />
+                ) : null}
                 <label className="block text-sm font-bold text-ink">
                   {t('fuel')}
                   <select

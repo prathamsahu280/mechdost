@@ -17,7 +17,6 @@ import {
   bodyStyleFor,
   fuelsFor,
   yearOk,
-  POPULAR,
   spends,
   inSentence,
   typicalCostRupees,
@@ -323,11 +322,6 @@ describe('add flow helpers (simulation B7, B9, I10)', () => {
     expect(vehicleKind({ type: '2W', model: 'Custom 110', bodyStyle: 'scooter' })).toBe('scooter');
     expect(vehicleKind({ type: '2W', model: 'Activa 6G', bodyStyle: 'motorcycle' })).toBe('bike');
     expect(vehicleKind({ type: '2W', model: 'Activa 6G' })).toBe('scooter');
-  });
-
-  it('lists the big car makes and more models', () => {
-    expect(Object.keys(POPULAR['4W'])).toEqual(expect.arrayContaining(['Toyota', 'Kia', 'Honda', 'Renault']));
-    expect(POPULAR['4W']['Maruti Suzuki']).toEqual(expect.arrayContaining(['Alto K10', 'Dzire', 'Ertiga']));
   });
 });
 

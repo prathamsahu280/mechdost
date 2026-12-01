@@ -633,3 +633,14 @@ Two real-sign-in sections (`src/lib/sections.ts` REAL_SIGN_IN_ONLY; `admin-nav-p
   `admin_chatbot_approve_open`, `admin_chatbot_dismiss`, `admin_chatbot_toggle`, `admin_chatbot_edit`, `admin_chatbot_save`.
 - UI state audit rows: `ADM-AICOST`, `ADM-CHATBOT`, `ASSIST-PANEL` in `e2e/state-audit/model-api.ts` (real API harness; the mocked API
   fixtures for these states are still to be added to `e2e/state-audit/api-mode/fixtures.ts`).
+
+## Catalogue → Vehicles (founder 2026-12-01)
+
+Panel in the Catalogue section (real sign-in), permission `categories:write` (super admin, catalogue manager); the API
+checks it on every call (`/v1/admin/vehicles/*`, no-store, per-user limit, verified staff). Two tabs: **Makes and
+models** (choose a make or search; edit or add a make: name, Hindi name only if the brand uses one, search words,
+"listed first for" types, order, shown; edit or add a model: name, type, body, fuels, years, approximate, popular,
+shown) and **Vehicles people typed** (open / added / dismissed; most typed first; "Add to catalogue" opens the model
+form prefilled and creates the make if new; "Dismiss"). Every write is compare-and-set on `version` (409
+`STALE_VERSION`), audited (`audit_log` entity `vehicle_catalogue`), records a server event, and marks the row edited so
+the seed's `--update` never overwrites it. Public picker lists refresh within about 7 minutes of an edit.

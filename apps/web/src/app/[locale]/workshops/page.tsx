@@ -51,7 +51,7 @@ export default async function WorkshopsPage() {
         <ClientMessages
           namespaces={
             DATA_MODE === 'api'
-              ? ['finder', 'map', 'workshop', 'request', 'homeService', 'accountApi']
+              ? ['finder', 'map', 'workshop', 'request', 'homeService', 'accountApi', 'vehiclePicker']
               : ['finder', 'map']
           }
         >

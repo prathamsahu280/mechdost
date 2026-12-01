@@ -12,6 +12,7 @@ import {
   RSA_ROUTING_MODES,
   rsaLineTotalPaise,
 } from './rsa';
+import { VehiclePickIds } from './vehicle-catalogue-api';
 import { VEHICLE_TYPES, type VehicleType } from './vehicles';
 
 /** Zod request and response contracts of roadside assistance (spec 22). Constants and helpers: `rsa.ts` (Zod-free). */
@@ -74,6 +75,8 @@ export const CreateRsaRequestBody = z
     fuel: z.enum(RSA_FUELS),
     /** Optional make/model the customer typed, snapshot on the request. */
     vehicleLabel: z.string().trim().min(1).max(60).optional(),
+    /** Vehicle picker (founder 2026-12-01): catalogue ids behind the label, or the typed names under "Other". */
+    ...VehiclePickIds,
     /** Optional: `unknown` is the "I don't know what's wrong" choice; omitted is the same to dispatch. */
     problemType: z.enum(RSA_PROBLEM_TYPES).optional(),
     note: Note.optional(),

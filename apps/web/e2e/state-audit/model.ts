@@ -1403,7 +1403,7 @@ export const COMPONENTS: readonly ComponentDef[] = [
     code: 'ACC-MYGARAGE-ADD',
     page: 'My Garage (/garage)',
     component:
-      'Add vehicle sheet step 1: empty start (Next waits with a hint) or a type chosen and the make list',
+      'Add vehicle sheet step 1: empty start (Next waits with a hint) or a type chosen and the vehicle picker (demo mode has no catalogue list, so the make and model show as two text fields with the "we add new vehicles" note, founder 2026-12-01)',
     path: '/garage',
     scope: '.g-sheet[aria-labelledby="g-add-t"]',
     strategy: 'pairwise',

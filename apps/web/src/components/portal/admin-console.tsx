@@ -236,6 +236,10 @@ const AdminRecoApi = dynamic(() => import('./admin-reco-api').then((m) => m.Admi
 });
 
 /** Real sign-in: Admin → My Garage (2026-11-29); demo builds never load it. */
+// Catalogue → Vehicles (founder 2026-12-01): makes, models and the queue of typed vehicles; real sign-in only.
+const AdminVehiclesApi = dynamic(() => import('./admin-vehicles-api').then((m) => m.AdminVehiclesApi), {
+  ssr: false,
+});
 const AdminGarageApi = dynamic(() => import('./admin-garage-api').then((m) => m.AdminGarageApi), {
   ssr: false,
   loading: () => <div className="skeleton h-64 rounded-card" aria-hidden="true" />,
@@ -312,6 +316,7 @@ export function AdminConsole({
       {section === 'catalogue' ? (
         <div className="space-y-6">
           <AdminCatalogue />
+          {AUTH_MODE === 'firebase' ? <AdminVehiclesApi /> : null}
           {AUTH_MODE === 'firebase' ? <AdminRecoApi /> : null}
         </div>
       ) : null}

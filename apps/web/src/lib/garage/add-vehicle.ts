@@ -24,6 +24,8 @@ export interface NewVehicle {
   odometerKm: number | null;
   /** The paint picked when parking, kept on the account (founder 2026-11-30). */
   colour: GaragePaint;
+  /** Vehicle picker (founder 2026-12-01): catalogue ids, or `custom` when typed under "Other". */
+  catalogue?: { makeId: string | null; modelId: string | null; custom: boolean };
 }
 
 /** The browser demo keeps four fuels; the API's five map onto them. */
@@ -56,6 +58,13 @@ export async function addVehicleToGarage(locale: string, v: NewVehicle): Promise
       ...(v.bodyStyle ? { bodyStyle: v.bodyStyle } : {}),
       ...(v.odometerKm === null ? {} : { odometerKm: v.odometerKm }),
       colour: v.colour,
+      ...(v.catalogue
+        ? {
+            vehicleMakeId: v.catalogue.makeId,
+            vehicleModelId: v.catalogue.modelId,
+            vehicleCustom: v.catalogue.custom,
+          }
+        : {}),
     });
     return res.ok ? { ok: true, id: res.data.id } : { ok: false, reason: 'failed' };
   }
@@ -87,10 +96,17 @@ export async function editVehicleInGarage(
     registration = normaliseRegistration(patch.registration);
     if (registration === null) return { ok: false, reason: 'invalid' };
   }
-  const { registration: _typed, ...rest } = patch;
+  const { registration: _typed, catalogue, ...rest } = patch;
   if (DATA_MODE === 'api') {
     const res = await updateVehicleApi(locale, id, version, {
       ...rest,
+      ...(catalogue
+        ? {
+            vehicleMakeId: catalogue.makeId,
+            vehicleModelId: catalogue.modelId,
+            vehicleCustom: catalogue.custom,
+          }
+        : {}),
       ...(registration === undefined ? {} : { registration }),
     });
     return res.ok ? { ok: true } : { ok: false, reason: 'failed' };

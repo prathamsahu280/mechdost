@@ -25,6 +25,7 @@ import { mocksFor } from './fixtures.ts';
 import { roadsideQuietMocks } from './roadside-fixtures.ts';
 import { navQuietMocks } from './nav-fixtures.ts';
 import { lateQuietMocks } from './late-fixtures.ts';
+import { vehicleQuietMocks } from './vehicle-fixtures.ts';
 
 type Dto<S extends { parse(value: unknown): unknown }> = ReturnType<S['parse']>;
 
@@ -159,6 +160,8 @@ export function baselineMocks(c: AuditCase): Mock[] {
     ...roadsideQuietMocks(),
     // The screens added 2026-11-24 → 29 (COD, delivery jobs, Ustaad notice, devices, shop strip …): quiet answers.
     ...lateQuietMocks(),
+    // Vehicle picker lists, saved vehicles and the admin Vehicles panel (founder 2026-12-01): calm answers.
+    ...vehicleQuietMocks(c),
   ];
 }
 

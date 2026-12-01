@@ -22,6 +22,7 @@ import { lockRsa, requireRsaStatus, transitionRsa } from './roadside-core';
 import { assertRsaServiceable, getRsaSettings } from './roadside-settings';
 import { createSupportTicket } from './support';
 import { rowsOf } from './sql-rows';
+import { resolveVehiclePick } from './vehicle-catalogue';
 
 /**
  * The customer's side of a roadside request (spec 22). Create is idempotent per (user, `Idempotency-Key`), snapshots the
@@ -99,6 +100,25 @@ export async function createRsaRequest(
     );
     if (live) throw new ConflictError('You already have a roadside request open', 'RSA_ALREADY_OPEN');
 
+    // Vehicle picker (founder 2026-12-01): the label stays the snapshot; ids are checked, typed names counted.
+    const picked =
+      b.vehicleModelId || b.vehicleMakeId || b.vehicleCustom
+        ? await resolveVehiclePick(
+            tx,
+            {
+              type: b.vehicleType,
+              makeId: b.vehicleMakeId,
+              modelId: b.vehicleModelId,
+              make: b.vehicleMakeName ?? '',
+              model: b.vehicleModelName ?? '',
+              surface: 'roadside',
+            },
+            {
+              countTyped:
+                b.vehicleCustom === true && Boolean(b.vehicleMakeName) && Boolean(b.vehicleModelName),
+            },
+          )
+        : null;
     for (let attempt = 0; attempt < CODE_RETRIES; attempt += 1) {
       const code = publicCode('RSA', place.cityCode, now);
       await tx.execute(sql`savepoint rsa_create`);
@@ -112,7 +132,13 @@ export async function createRsaRequest(
             status: 'awaiting_payment',
             vehicleType: b.vehicleType,
             fuel: b.fuel,
-            vehicleLabel: b.vehicleLabel ?? null,
+            vehicleLabel:
+              picked?.modelId && b.vehicleLabel === undefined
+                ? `${picked.make} ${picked.model}`.slice(0, 60)
+                : (b.vehicleLabel ?? null),
+            vehicleMakeId: picked?.makeId ?? null,
+            vehicleModelId: picked?.modelId ?? null,
+            vehicleCustom: picked?.custom ?? false,
             problemType: b.problemType ?? null,
             note: b.note ?? null,
             location: { lat: b.lat, lng: b.lng },

@@ -31,7 +31,7 @@ import {
 import { ESTIMATE_GST_RATES_BP } from '@mechdost/shared/service-bill';
 import { createdAt, encryptedCheck, geographyPoint, id, paise, ts, updatedAt, version } from './_common';
 import { cities, pincodes } from './geography';
-import { addresses, users, vehicles } from './identity';
+import { addresses, users, vehicleMakes, vehicleModels, vehicles } from './identity';
 
 const inList = (values: readonly (string | number)[]) =>
   sql.raw(values.map((v) => (typeof v === 'number' ? String(v) : `'${v}'`)).join(','));
@@ -186,6 +186,10 @@ export const serviceRequests = pgTable(
     vehicleType: text().notNull(),
     /** Snapshot of what the customer typed or picked ("Honda Activa 6G"). */
     vehicleText: text().notNull(),
+    /** Catalogue pick (0139); null for "Other" (typed, `vehicle_custom`) and for requests before the picker. */
+    vehicleMakeId: uuid().references(() => vehicleMakes.id, { onDelete: 'set null' }),
+    vehicleModelId: uuid().references(() => vehicleModels.id, { onDelete: 'set null' }),
+    vehicleCustom: boolean().notNull().default(false),
     /** Odometer history key: the saved vehicle id, or the normalised vehicle text. */
     vehicleKey: text().notNull(),
     /** Snapshot of the chosen menu lines: [{ key, title, titleHi, lowPaise, highPaise }]. */
@@ -251,6 +255,8 @@ export const serviceRequests = pgTable(
     check('service_requests_reschedule_range', sql`${t.rescheduleCount} between 0 and 2`),
     index().on(t.addressId),
     index().on(t.arrivalOverrideBy),
+    index().on(t.vehicleMakeId),
+    index().on(t.vehicleModelId),
     check('service_requests_code_format', sql`${t.code} ~ '^SR-[A-Z]{3}-[0-9]{4}-[0-9A-HJKMNP-TV-Z]{6}$'`),
     check('service_requests_status_valid', sql`${t.status} in (${inList(SERVICE_REQUEST_STATES)})`),
     check('service_requests_routing_valid', sql`${t.routingMode} in ('chosen','mechdost')`),
