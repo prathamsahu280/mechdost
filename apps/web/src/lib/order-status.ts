@@ -28,6 +28,8 @@ export function orderStepIndex(status: string): number {
 
 /** Closed parts: no stepper, no cancel, no "still on its way". `returned` = the delivery failed for good (refund owed). */
 export function isClosedStatus(status: string): boolean {
+  // Kept as a plain list on purpose: this file loads on every customer page and must not pull in the state machines
+  // (JS budget). `test/closed-state-views-machine.test.ts` fails when it drifts from `orderMachine.isTerminal`.
   return status === 'cancelled' || status === 'rejected' || status === 'returned';
 }
 

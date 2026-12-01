@@ -15,7 +15,7 @@ import { LocalLink } from '@/components/ui/local-link';
 import { track } from '@/lib/analytics';
 import { useLiveReload } from '@/lib/delivery/use-delivery-client';
 import type { AgentJobDetailView } from '@/lib/delivery/types';
-import { agentStep, mapsHref, telNumber } from '@/lib/delivery/view';
+import { agentStep, jobIsFinished, mapsHref, telNumber } from '@/lib/delivery/view';
 import { useAgent } from './agent-portal';
 import {
   BigCode,
@@ -222,14 +222,12 @@ function JobBody({ job, onChanged: reload }: { job: AgentJobDetailView; onChange
           <BigCode code={job.returnCode} />
         </section>
       ) : null}
-      {['delivered', 'returned', 'cancelled'].includes(job.status) || job.contact.stage === 'none' ? (
+      {jobIsFinished(job.status) || job.contact.stage === 'none' ? (
         <div className={card}>
           {job.status === 'delivered' ? (
             <p className="text-[15px] font-bold text-success">{t('delivered')}</p>
           ) : null}
-          {!['delivered', 'returned', 'cancelled'].includes(job.status) ? (
-            <p className="text-[15px] text-ink">{t('finished_other')}</p>
-          ) : null}
+          {!jobIsFinished(job.status) ? <p className="text-[15px] text-ink">{t('finished_other')}</p> : null}
           <LocalLink href="/partner/delivery/jobs" className={`${bigQuiet} mt-3`}>
             {t('backToJobs')}
           </LocalLink>

@@ -3,10 +3,17 @@
  * contract's error codes (`delivery.errors.*`). Zod-free and React-free, unit-tested in `test/delivery-view.test.ts`.
  */
 import type { DeliveryJobStatus } from '@mechdost/shared/delivery/codes';
+import { DELIVERY_JOB_STATES, deliveryJobMachine } from '@mechdost/shared/state';
 import type { ShopOrderDeliveryView } from './types';
 
 /** Under a minute left: the countdown turns to the warning colour and is announced once. */
 const URGENT_S = 60;
+
+/** A delivery job is finished exactly when the machine says its state is terminal (never a hand-kept list). */
+export function jobIsFinished(status: string): boolean {
+  const known = DELIVERY_JOB_STATES.find((s) => s === status);
+  return known !== undefined && deliveryJobMachine.isTerminal(known);
+}
 
 export function countdown(
   expiresAt: string | null,

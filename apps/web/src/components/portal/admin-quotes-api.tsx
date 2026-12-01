@@ -9,13 +9,14 @@ import {
   type QuoteDetail,
   type QuoteSummary,
 } from '@mechdost/shared/quote-api';
-import { QUOTE_WITHDRAW_REASONS, type QuoteStatus, type QuoteWithdrawReason } from '@mechdost/shared/state';
+import { QUOTE_WITHDRAW_REASONS, type QuoteWithdrawReason } from '@mechdost/shared/state';
 import { track } from '@/lib/analytics';
 import { formatDate, formatPrice } from '@/lib/format';
 import {
   lowPriceLines,
   offerDraft,
   quoteErrorKey,
+  quoteIsOpen,
   quotePhotoProblem,
   quoteStatusKey,
   type QuoteMessageKey,
@@ -35,7 +36,6 @@ type Detail =
   | { kind: 'error'; code: string }
   | { kind: 'ok'; quote: QuoteDetail };
 
-const OPEN: readonly QuoteStatus[] = ['open', 'negotiating', 'offered'];
 const POLL_MS = 20_000;
 
 /**
@@ -201,7 +201,7 @@ function QuoteWork({ quote, onChanged }: { quote: QuoteDetail; onChanged: () => 
   const t = useTranslations('portal');
   const q = useTranslations('quote');
   const locale = useLocale();
-  const open = OPEN.includes(quote.status);
+  const open = quoteIsOpen(quote.status);
   const offer = quote.currentOffer;
   return (
     <div className="space-y-6">

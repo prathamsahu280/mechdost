@@ -17,6 +17,7 @@ import {
   acceptBlocked,
   newQuoteKey,
   quoteErrorKey,
+  quoteIsOpen,
   quotePhotoProblem,
   quoteStatusKey,
   type QuoteMessageKey,
@@ -28,7 +29,6 @@ const POLL_MS = 20_000;
 const card = 'rounded-card border border-line-card bg-surface p-6 shadow-card';
 const primary =
   'press inline-flex min-h-11 items-center rounded-button bg-accent-button px-5 text-sm font-bold text-white hover:bg-accent-button-hover';
-const OPEN: readonly QuoteStatus[] = ['open', 'negotiating', 'offered'];
 
 const STATUS_STYLE: Record<QuoteStatus, string> = {
   open: 'bg-warning-bg text-warning',
@@ -155,7 +155,7 @@ export function QuoteThreadApi({ code }: { code: string }) {
     );
 
   const quote = load.quote;
-  const open = OPEN.includes(quote.status);
+  const open = quoteIsOpen(quote.status);
   const offer = quote.currentOffer;
 
   return (
@@ -313,21 +313,29 @@ function AcceptedCard({
 
 function ClosedNote({ quote }: { quote: QuoteDetail }) {
   const t = useTranslations('quote');
-  if (quote.status === 'declined') return <p className={`${card} text-sm text-muted`}>{t('declinedBody')}</p>;
-  if (quote.status === 'expired')
-    return <p className={`${card} text-sm text-muted`}>{t('api_expiredBody')}</p>;
-  if (quote.status === 'withdrawn')
-    return (
-      <div className={`${card} text-sm`}>
-        <p className="font-bold text-ink">{t('api_withdrawnBody')}</p>
-        {quote.closingMessage ? (
-          <p data-user-content className="mt-2 rounded-lg bg-surface-alt p-3 text-ink">
-            {quote.closingMessage}
-          </p>
-        ) : null}
-      </div>
-    );
-  return null;
+  // Exhaustive (no `default`): a new quote state must say here what the customer reads.
+  switch (quote.status) {
+    case 'declined':
+      return <p className={`${card} text-sm text-muted`}>{t('declinedBody')}</p>;
+    case 'expired':
+      return <p className={`${card} text-sm text-muted`}>{t('api_expiredBody')}</p>;
+    case 'withdrawn':
+      return (
+        <div className={`${card} text-sm`}>
+          <p className="font-bold text-ink">{t('api_withdrawnBody')}</p>
+          {quote.closingMessage ? (
+            <p data-user-content className="mt-2 rounded-lg bg-surface-alt p-3 text-ink">
+              {quote.closingMessage}
+            </p>
+          ) : null}
+        </div>
+      );
+    case 'open':
+    case 'negotiating':
+    case 'offered':
+    case 'accepted':
+      return null;
+  }
 }
 
 function RequestedLines({ quote, waiting }: { quote: QuoteDetail; waiting: boolean }) {

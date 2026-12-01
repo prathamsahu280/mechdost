@@ -8,7 +8,14 @@ import { demoStep, demoView, useDemoRoadside } from '@/demo/roadside';
 import { track } from '@/lib/analytics';
 import { DATA_MODE } from '@/lib/data-mode';
 import { formatPrice } from '@/lib/format';
-import { CUSTOMER_STEPS, roadsideCall, roadsideErrorKey, stepIndex, type RoadsideView } from '@/lib/roadside';
+import {
+  CUSTOMER_STEPS,
+  roadsideCall,
+  roadsideErrorKey,
+  rsaStatusHintKey,
+  stepIndex,
+  type RoadsideView,
+} from '@/lib/roadside';
 
 const POLL_MS = 15_000;
 const primary =
@@ -151,7 +158,7 @@ function TrackerBody({
             {t(`status_${view.status}` as 'status_requested')}
           </h2>
           <p className="mt-1 text-sm text-muted">
-            {t(`statusHint_${view.status}` as 'statusHint_requested')}
+            {t(rsaStatusHintKey(view.status, view.advancePaid) as 'statusHint_requested')}
           </p>
         </div>
         {view.status !== 'awaiting_payment' && !cancelled ? (

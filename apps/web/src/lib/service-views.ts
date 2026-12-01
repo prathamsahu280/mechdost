@@ -1,6 +1,8 @@
 import {
   ESTIMATE_SENDABLE_FROM,
   SERVICE_CUSTOMER_CANCELLABLE,
+  SERVICE_REQUEST_STATES,
+  serviceRequestMachine,
   type ServiceRequestStatus,
 } from '@mechdost/shared/state';
 import type { VehicleType } from '@mechdost/shared/vehicles';
@@ -130,7 +132,17 @@ export function workshopNextAction(status: ServiceRequestStatus): WorkshopAction
 
 /** A revised estimate may be sent from these states (never while the customer is deciding; spec 06). */
 export function workshopMayRevise(status: ServiceRequestStatus): boolean {
-  return status !== 'vehicle_received' && (ESTIMATE_SENDABLE_FROM as readonly string[]).includes(status);
+  return (
+    !serviceRequestMachine.isTerminal(status) &&
+    status !== 'vehicle_received' &&
+    (ESTIMATE_SENDABLE_FROM as readonly string[]).includes(status)
+  );
+}
+
+/** A request is finished exactly when the machine says its state is terminal (never a hand-kept list). */
+export function requestIsFinished(status: string): boolean {
+  const known = SERVICE_REQUEST_STATES.find((s) => s === status);
+  return known !== undefined && serviceRequestMachine.isTerminal(known);
 }
 
 /** API path segment of a one-click job step. */

@@ -3727,6 +3727,14 @@ Live test 2026-11-30 (MD-RPR-2026-GH5KND-1: prepaid, accepted, packed, ready for
 - No behaviour of money, state machines or notifications changed. Not fixed, queued: workshops get no bell or email when a booking they hold is cancelled (Q-CS-1); lane label wording (Q-CS-2).
 - UI state audit rows added (values on existing rows): `API-ORD-CLOSED` part=returned; `API-ADM-QUEUE` queue=closed-all; `API-SHOP-PORTAL` orders=returned-history; `API-SVC-HOMEREQ` home=cancelled-move; `API-WS-HOMEJOB` job=cancelled-offer. Checklist regenerated.
 
+## Closed-state sweep, part 2: closed states come from the machines (builder, 2026-12-01)
+
+- Follow-up to the sweep above, same rule: a screen asks the state machine what is closed, never a list of its own. `workshopMayRevise` also refuses any terminal state; the admin services list asks `requestIsFinished` (machine) instead of a `FINISHED` array; the quote screens use `quoteIsOpen` instead of two copies of `OPEN`; the delivery job screen uses `jobIsFinished`. `ClosedNote` (quote thread), `stepIndex` (roadside) and `shopStageKey` (shop portal, admin) are exhaustive switches with no `default`, so a new state fails the type check where it is shown.
+- `shopStageKey` no longer answers "Confirmed" for anything unknown: every order status has its own key (new `order.stage_cancelled` and `order.stage_rejected`, en + hi; placed and routing reuse existing keys); an unknown text from the API reads "Order placed".
+- Found while rendering the closed roadside states: a request dropped before its advance was paid said "Your advance goes back to you". New `roadside.statusHint_cancelled_unpaid` (en + hi) through `rsaStatusHintKey(status, advancePaid)`; paid cancels keep the refund wording.
+- Kept as short lists on purpose, guarded by `apps/web/test/closed-state-views-machine.test.ts` (fails when the machine's terminal set changes): `isClosedStatus` (order-status.ts loads on every customer page; importing the machines would grow the bundle), `closedGroup` with the admin closed lanes, the roadside tracker's "completed or cancelled", and `visitFeeDue`.
+- UI state audit rows: `API-RSA-CLOSED` (new; rsa = completed, cancelled_paid, cancelled_refunded, cancelled_unpaid), `API-QUOTE-THREAD` thread = declined, expired, withdrawn, `API-ADM-QUOTES` quotes = closed (opens the withdrawn quote). The workshop roadside panel and the dispatch queue only list active requests, so they have no closed card to audit. Checklist regenerated.
+
 ## 2026-12-01 — Signed out, /ustaad shows a blurred placeholder instead of "page not found" (founder)
 
 Founder: "for the users that open /ustaad and it shows page not found when not signed in … show a lil blue demo preview … ask them to get verified as a mechanic … make sure it's not the real mechanic network as they can just inspect and delete the blur shield."

@@ -1,6 +1,6 @@
 import { QUOTE_ATTACH_MAX } from '@mechdost/shared/quote-rules';
 import { PHOTO_MAX_BYTES } from '@mechdost/shared/service-photos';
-import type { QuoteStatus } from '@mechdost/shared/state';
+import { quoteMachine, type QuoteStatus } from '@mechdost/shared/state';
 import { parseRupees, type RupeeError } from './money-input';
 
 /**
@@ -117,6 +117,11 @@ const STATUS_KEY = {
 } as const satisfies Record<QuoteStatus, string>;
 
 export type QuoteStatusKey = (typeof STATUS_KEY)[QuoteStatus];
+
+/** A quote still being negotiated: exactly the states the machine does not close (never a hand-kept list). */
+export function quoteIsOpen(status: QuoteStatus): boolean {
+  return !quoteMachine.isTerminal(status);
+}
 
 export function quoteStatusKey(status: QuoteStatus): QuoteStatusKey {
   return STATUS_KEY[status];

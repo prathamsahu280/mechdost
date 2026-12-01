@@ -1439,6 +1439,8 @@ function quotesMocks(): Mock[] {
     'expired',
     'withdrawn',
   ] as const;
+  // The closed views of the desk (closed-state sweep, 2026-12-01): every state the machine ends a quote in but accepted.
+  const closedStatuses = ['withdrawn', 'declined', 'expired'] as const;
   return [
     meMock(),
     {
@@ -1448,11 +1450,14 @@ function quotesMocks(): Mock[] {
       reply: ({ c }): Reply => {
         const mode = c.state.quotes ?? 'mixed';
         if (mode === 'error') return { status: 500, code: 'INTERNAL' };
-        const count = mode === 'none' ? 0 : mode === 'one' ? 1 : 7;
+        const closedOnly = mode === 'closed';
+        const count = mode === 'none' ? 0 : mode === 'one' ? 1 : closedOnly ? 3 : 7;
         return {
           body: {
             items: Array.from({ length: count }, (_, i) => {
-              const status = statuses[i % statuses.length] ?? 'open';
+              const status = closedOnly
+                ? (closedStatuses[i % closedStatuses.length] ?? 'withdrawn')
+                : (statuses[i % statuses.length] ?? 'open');
               return {
                 code: `QT-RPR-2026-HND70${String(i)}`,
                 status,
@@ -1488,6 +1493,13 @@ function quotesMocks(): Mock[] {
 const QUOTE_PIXEL =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 
+/** The code the API records for each closed state (decline, withdraw, expiry: `QUOTE_*_REASONS`). */
+function closedReason(state: 'declined' | 'expired' | 'withdrawn' | null): string | null {
+  if (state === 'declined') return 'price_too_high';
+  if (state === 'withdrawn') return 'cannot_supply';
+  return state === 'expired' ? 'inactive' : null;
+}
+
 function quoteThreadMocks(): Mock[] {
   const photo = (n: number) => ({
     id: uuid(700 + n),
@@ -1511,17 +1523,19 @@ function quoteThreadMocks(): Mock[] {
     },
     {
       method: 'GET',
-      path: /^\/quotes\/[^/]+$/,
+      path: /^\/(admin\/)?quotes\/[^/]+$/,
       schema: QuoteDetailDto,
       reply: ({ c }): Reply => {
-        const mode = c.state.thread ?? 'offered';
+        // The admin desk reads the same detail (`API-ADM-QUOTES` with the closed list opens the first quote).
+        const mode = c.state.thread ?? (c.state.quotes === 'closed' ? 'withdrawn' : 'offered');
         if (mode === 'error') return { status: 500, code: 'INTERNAL' };
         const accepted = mode === 'accepted_unpaid' || mode === 'accepted_paid';
+        const closedState = mode === 'declined' || mode === 'expired' || mode === 'withdrawn' ? mode : null;
         const photos = mode === 'photos_seen';
         return {
           body: {
             code: 'QT-RPR-2026-HND901',
-            status: accepted ? 'accepted' : 'offered',
+            status: closedState ?? (accepted ? 'accepted' : 'offered'),
             cityCode: 'RPR',
             pincode: '492001',
             lines: 1,
@@ -1529,7 +1543,9 @@ function quoteThreadMocks(): Mock[] {
             listTotalPaise: 4_590_000,
             lastMessageAt: iso(-30),
             lastMessageBy: 'staff',
-            offer: { version: 1, totalPaise: 4_250_000, validUntil: iso(60 * 20), expired: false },
+            offer: closedState
+              ? null
+              : { version: 1, totalPaise: 4_250_000, validUntil: iso(60 * 20), expired: false },
             orderCode: accepted ? 'MD-RPR-2026-HND901' : null,
             orderPayment: accepted
               ? { method: 'online', status: mode === 'accepted_paid' ? 'paid' : 'created' }
@@ -1551,7 +1567,7 @@ function quoteThreadMocks(): Mock[] {
             ],
             currentOffer: {
               version: 1,
-              status: accepted ? 'accepted' : 'active',
+              status: accepted ? 'accepted' : closedState ? 'closed' : 'active',
               lines: [{ lineNo: 1, unitPaise: 35_000 }],
               subtotalPaise: 4_200_000,
               deliveryPaise: 50_000,
@@ -1586,8 +1602,8 @@ function quoteThreadMocks(): Mock[] {
               landmark: null,
               pincode: '492001',
             },
-            reasonCode: null,
-            closingMessage: null,
+            reasonCode: closedReason(closedState),
+            closingMessage: closedState === 'withdrawn' ? 'We cannot supply this quantity right now.' : null,
           } satisfies Dto<typeof QuoteDetailDto>,
         };
       },
@@ -2015,6 +2031,7 @@ export function mocksFor(c: AuditCase): Mock[] {
     case 'API-ACC-DELETION':
       return accountDeletionMocks(c);
     case 'RSA-TRACK':
+    case 'API-RSA-CLOSED':
       return [meMock(), ...roadsideTrackMocks()];
     case 'API-GUEST-SUPPORT':
       return [];
