@@ -127,6 +127,7 @@ export function UstaadJoinFlow({
     if (!session) return;
     // An object, not a `let`: TypeScript narrows a plain flag after the first check and loses the await gap.
     const run = { live: true };
+    const alive = () => run.live;
     void import('@/lib/ustaad/client').then(async ({ ustaadClient }) => {
       const r = await (await ustaadClient(locale)).me();
       if (run.live && !r.ok && r.code === 'USTAAD_NOT_ELIGIBLE') setNotEligible(true);
@@ -141,7 +142,7 @@ export function UstaadJoinFlow({
         const pin = a.pincode ?? '';
         const list = await cityPincodes('RPR', locale);
         const area = (list.ok ? list.data.find((p) => p.pincode === pin)?.area : null) ?? '';
-        if (!run.live) return;
+        if (!alive()) return;
         setDraft((d) =>
           d.specialities.length > 0 || d.yearsClaimed !== ''
             ? d
