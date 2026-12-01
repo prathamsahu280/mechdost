@@ -116,6 +116,30 @@ describe.skipIf(!hasBash())('release.sh dry run', () => {
     expect(out).toMatch(/sleep 15[\s\S]*stop -t 30 web_blue/);
   });
 
+  /**
+   * Live 2026-12-01 (first blue-green deploy): the server .env holds exactly `COMPOSE_PROFILES=api`, the detection
+   * regex could not match it, so the API was never switched and the worker never restarted. The dry run used to force
+   * the API on (`MD_API`), which hid the bug: these cases read the profiles from the .env alone.
+   */
+  it.each([
+    ['COMPOSE_PROFILES=api\n', true],
+    ['COMPOSE_PROFILES=api,ops\n', true],
+    ['COMPOSE_PROFILES=ops,api\n', true],
+    ['COMPOSE_PROFILES="api"\n', true],
+    ['COMPOSE_PROFILES=api\r\n', true],
+    ['COMPOSE_PROFILES=\n', false],
+    ['COMPOSE_PROFILES=apix\n', false],
+    ['', false],
+  ])('reads the API profile from the .env as written (%j)', (dotenv, on) => {
+    const out = dryRun({ [env]: dotenv, '.slots': 'web=blue\napi=green\n' }, { MD_API: '' }).join('\n');
+    if (on) {
+      expect(out).toContain('up -d --no-deps --force-recreate api_blue');
+      expect(out).toContain('up -d --no-deps worker');
+    } else {
+      expect(out).not.toContain('api_blue');
+    }
+  });
+
   it('refuses a tag with unexpected characters', () => {
     expect(() =>
       execFileSync('bash', [join(root, 'deploy', 'release.sh'), 'a;rm -rf /'], {

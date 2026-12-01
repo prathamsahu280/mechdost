@@ -193,9 +193,13 @@ ensure_slot_files
 
 # Shared services (redis, srh, caddy): started or left alone. No --remove-orphans here: it would remove the old
 # single-slot containers before their replacement is live.
+# The API runs when `api` is one of the COMPOSE_PROFILES in the stack's .env (`COMPOSE_PROFILES=api`, `a,api`,
+# quoted or with a Windows line end). Live 2026-12-01: the old pattern never matched `COMPOSE_PROFILES=api`, so the
+# first blue-green deploy switched only the web. Dry runs read the same .env; MD_API=1 forces it on for tests.
 api_on=0
-if grep -qE '^COMPOSE_PROFILES=.*(^|[=,])api($|,)' .env 2>/dev/null; then api_on=1; fi
-[ "$DRY_RUN" = 1 ] && [ "${MD_API:-1}" = 1 ] && api_on=1
+profiles=$(grep -E '^COMPOSE_PROFILES=' .env 2>/dev/null | tail -n 1 | cut -d= -f2- | tr -d '" ' || true)
+case ",${profiles}," in *,api,*) api_on=1 ;; esac
+[ "$DRY_RUN" = 1 ] && [ "${MD_API:-}" = 1 ] && api_on=1
 if [ "$api_on" = 1 ]; then
   run docker compose up -d redis srh caddy
 else
