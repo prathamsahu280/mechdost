@@ -46,7 +46,19 @@ export function useLightbox(ids: readonly string[]): {
         start={at}
         onClose={() => {
           setAt(null);
-          opener.current?.focus();
+          // The viewer is a modal: the page behind it is inert until it has unmounted, so focus goes back one frame
+          // later, to the photo that opened it (found again by its id if the element was replaced meanwhile).
+          const target = opener.current;
+          const id = target?.getAttribute('data-photo-id');
+          requestAnimationFrame(() => {
+            const el =
+              target?.isConnected === true
+                ? target
+                : id
+                  ? document.querySelector<HTMLElement>(`[data-photo-id="${id}"]`)
+                  : null;
+            el?.focus();
+          });
         }}
       />
     );

@@ -18,7 +18,9 @@ describe('photos outside posts open the shared viewer', () => {
   it('the lightbox reuses the feed viewer (no second viewer) and returns focus to the opener', () => {
     const l = src('components/ustaad/media/lightbox.tsx');
     expect(l).toContain("import('../feed/photo-viewer')");
-    expect(l).toContain('opener.current?.focus()');
+    // After the modal viewer has unmounted (the page behind it is inert until then), not in the same tick.
+    expect(l).toContain('requestAnimationFrame');
+    expect(l).toContain('el?.focus()');
   });
   it('a chat photo is a button named "Open photo" over all photos of the conversation', () => {
     const v = src('components/ustaad/messages/thread-view.tsx');

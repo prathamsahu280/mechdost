@@ -764,21 +764,28 @@ function PhotoBubble({
       {url ? (
         <Image src={url} alt="" fill unoptimized sizes="256px" className="object-cover" />
       ) : (
-        <span className="absolute inset-0 grid place-items-center p-2 text-center text-sm">
+        // Loading is told to screen readers only (the box is already a quiet placeholder): visible words would sit under
+        // the photo's button. A failed photo shows its words and has no button.
+        <span
+          className={failed ? 'absolute inset-0 grid place-items-center p-2 text-center text-sm' : 'sr-only'}
+        >
           {failed ? t('photoFailed') : t('photoLoading')}
         </span>
       )}
       {/* The whole photo is one button (founder video 2026-12-01: tapping a photo did nothing): it opens the same
           full-screen viewer as the feed, over all photos of this conversation. */}
-      <button
-        type="button"
-        aria-label={t('openPhoto')}
-        data-photo-open
-        onClick={(e) => {
-          onOpen(mediaId, e.currentTarget);
-        }}
-        className="absolute inset-0 block size-full cursor-zoom-in focus-visible:outline-3 focus-visible:-outline-offset-4 focus-visible:outline-focus"
-      />
+      {failed ? null : (
+        <button
+          type="button"
+          aria-label={t('openPhoto')}
+          data-photo-open
+          data-photo-id={mediaId}
+          onClick={(e) => {
+            onOpen(mediaId, e.currentTarget);
+          }}
+          className="absolute inset-0 block size-full cursor-zoom-in focus-visible:outline-3 focus-visible:-outline-offset-4 focus-visible:outline-focus"
+        />
+      )}
     </div>
   );
 }

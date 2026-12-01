@@ -44,10 +44,23 @@ export async function prepareComposerBar(page: Page, c: AuditCase): Promise<stri
   if (panel === 'photo-viewer') {
     // Tap a photo: the shared viewer opens; Escape closes it and focus goes back to the tapped photo.
     const photo = page.locator('[data-ustaad-thread] [data-photo-open]').first();
+    // Held, decide, waiting and closed conversations (and a photo still loading) show no photo to tap.
+    if (
+      !(await photo
+        .waitFor({ timeout: 3_000 })
+        .then(() => true)
+        .catch(() => false))
+    )
+      return ['no photo in this conversation state'];
+    // Centre it first: the fixed composer bar would otherwise cover a photo near the bottom of the page.
+    await photo.evaluate((el) => {
+      el.scrollIntoView({ block: 'center' });
+    });
     await photo.click({ timeout: 5_000 });
     await page.locator('dialog[open]').waitFor({ timeout: 5_000 });
     await page.keyboard.press('Escape');
     await page.locator('dialog[open]').waitFor({ state: 'detached', timeout: 5_000 });
+    await page.waitForTimeout(250);
     const back = await photo.evaluate((el) => el === document.activeElement);
     if (!back) throw new Error('focus did not return to the tapped photo');
     return [];
