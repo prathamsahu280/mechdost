@@ -1,3 +1,7 @@
+## 2026-12-01 - Admin partner applications card redone (branch worktree-agent-a32b981a6960edf3c, not merged)
+
+Founder: "this looks ugly". One heading, kind-only details (mechanic chips, no Sells), Approve/Reject equal-height row with helper text, decided cards "Hide details", name not repeated in meta, reCAPTCHA badge hidden globally. Audit rows API-ADM-APPS-CARDS (checklist regenerated, Playwright not run). Decision entry 2026-12-01. Open: typed mechanic fields come from branch worktree-agent-a7e04cc3842b3f3c3 (DTO has optional `mechanic`); business-application card still uses its own toggle.
+
 ## 2026-12-01 - /ustaad placeholder card pinned over the scrolling blurred posts (branch worktree-agent-a6d451e2188b4e493, pushed, not merged)
 
 Founder request. 8 sample posts, card `sticky top-[88px]`, section `overflow-x-clip`; audit check `pinned` added to rows `API-USTAAD-PREVIEW` and `API-USTAAD-ENTRY`, checklist regenerated. Playwright not run locally (needs the audit in CI). Decisions entry 2026-12-01.

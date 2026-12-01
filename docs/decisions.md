@@ -3862,3 +3862,14 @@ Live server (1.9 GB): API 369 MB, web 358 MB, worker 141 MB. Measured: parsing `
 - **Next.js:** `cacheMaxMemorySize` 32 MB (default 50 MB); disk caching and Cache-Control headers unchanged. The image optimiser keeps its on-disk cache.
 - **GeoIP:** the API reads an India-only copy of DB-IP City Lite (125 MB to 4.1 MB, 300,000 random IPv4 lookups: all Indian answers identical, none outside India), made by `geoip-india` from the world file after the monthly download (runbook 5.1). Outside India the device list shows no place (it was "Near Montreal"; Indian accounts are the launch market). CC BY 4.0 credit unchanged. Alternative rejected: DB-IP Country Lite (loses the city, which the device list shows).
 - Guard: `packages/shared/test/ram-budget.test.ts`; GeoIP: `apps/api/test/mmdb-india.test.ts`.
+
+## 2026-12-01 - Admin partner applications card: one heading, kind-only details, one action row
+
+Founder (phone screenshot): "this looks ugly". The page title was repeated by a section heading, the meta line repeated the applicant's name, a lone "Close" button had no clear meaning, "Sells: 0 products" showed on a mechanic, the primary button wrapped and the buttons had mixed widths, and Google's reCAPTCHA badge floated over the corner.
+
+- One h1/h2 per screen: the section uses the admin page header (`admin-page-title`); no second heading.
+- Card: name as title, a `StatusBadge` "kind · status", meta = code · PIN · date (the applicant's name only when the title is a shop name). Waiting applications (new, in review) open their details on their own; decided ones keep a "Show details" / "Hide details" toggle (was "Close").
+- Details by kind: mechanic = vehicles, work, years, areas as chips + their note (`details`; typed `mechanic` fields render when the API sends them); seller = GSTIN, address, location, products. "Sells" never shows on a mechanic or garage.
+- Actions: one grid, two equal full-width buttons at the portal control height (`min-h-11`): primary "Approve", quiet "Reject"; what approving does is helper text under the row (`appApproveHelp*`), not in the button.
+- reCAPTCHA: the floating `.grecaptcha-badge` is hidden site-wide in `globals.css` (`visibility`, the check still works); Google's required text stays on the sign-in form and status lookup (`RecaptchaNotice`). Supersedes the inline-only hiding of SIM-LEAD-8.
+- `GET /admin/partner-applications/{code}` also returns `details` (nullable) and an optional `mechanic` object.

@@ -675,6 +675,7 @@ export async function getApplication(
     location_accuracy_m: number | null;
     location_source: string | null;
     reason_code: string | null;
+    details: string | null;
     created_at: string;
     city_id: string;
   }>(
@@ -717,6 +718,7 @@ export async function getApplication(
     products: slugs.length,
     productSlugs: slugs.map((s) => s.slug).sort(),
     reasonCode: a.reason_code,
+    details: a.details,
     createdAt: new Date(a.created_at).toISOString(),
   };
 }

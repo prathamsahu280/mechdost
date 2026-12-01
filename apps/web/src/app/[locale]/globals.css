@@ -1230,3 +1230,13 @@ html:not([data-partner~='mechanic']) .pp-show-mechanic,
 html:not([data-partner~='delivery_agent']) .pp-show-delivery_agent {
   display: none;
 }
+
+/*
+ * Google's reCAPTCHA badge never floats over a page (founder 2026-12-01: it sat over the bottom-right corner of the
+ * admin screens). Firebase's own script can add a fixed badge outside the sign-in form's inline host; Google allows
+ * hiding it when the "protected by reCAPTCHA, Privacy and Terms" text is shown (`RecaptchaNotice`, on every form that
+ * runs the check). `visibility` keeps the check working.
+ */
+.grecaptcha-badge {
+  visibility: hidden !important;
+}

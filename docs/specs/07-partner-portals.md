@@ -115,7 +115,7 @@ API screen is a separate module loaded with `next/dynamic` / `import()` only in 
   mobile number masked (`••••••1234`); the submit omits name, email and phone (the API takes them from the invite).
 - **Status page**: the API has no public status lookup, so it confirms the reference and says the team calls within
   2 working days (no invented timeline).
-- **Admin** (`admin-onboarding-api.tsx`): applications (list + detail, approve with the delivery area typed as PIN
+- **Admin** (`admin-onboarding-api.tsx`): applications (list + detail; one heading, kind-only details, one Approve/Reject row, decision 2026-12-01; approve with the delivery area typed as PIN
   codes + one charge + days, reject with a reason code never preselected + optional note), invites (create → link
   shown once to copy, list, revoke), price queue (approve / reject with reason), seller agreement (publish en + hi).
 - **Shop** (`shop-onboarding-api.tsx`): "Your prices" from `/v1/shops/{shopId}/inventory` + the shop's price requests

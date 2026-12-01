@@ -2054,6 +2054,25 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     realApi: true,
   },
   {
+    code: 'API-ADM-APPS-CARDS',
+    page: 'Admin → Partner applications (/admin/applications), real sign-in',
+    component:
+      'Application card by kind and status: name as title, kind · status pill, meta line without the name, kind-only details (a mechanic shows vehicles, work, years, areas as chips and no "Sells"), one action row (Approve, Reject, same height) with the helper line under it, "Show details" only on decided cards (founder 2026-12-01)',
+    path: '/admin/applications',
+    scope: 'main',
+    strategy: 'pairwise',
+    params: [
+      ...env,
+      { name: 'auth', values: ['admin'] },
+      { name: 'kind', values: ['mechanic', 'seller', 'garage'] },
+      { name: 'status', values: ['new', 'approved', 'rejected'] },
+      stress,
+    ],
+    sweep: 8,
+    note: API_NOTE,
+    realApi: true,
+  },
+  {
     code: 'API-ADM-APPS-USTAAD',
     page: 'Admin → Partner applications (/admin/applications), real sign-in',
     component:

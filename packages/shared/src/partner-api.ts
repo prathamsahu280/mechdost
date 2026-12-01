@@ -70,6 +70,18 @@ export const ApplicationDetail = z.object({
   products: z.number().int(),
   productSlugs: z.array(z.string()),
   reasonCode: z.string().nullable(),
+  /** The applicant's own words (a mechanic's free text); null for sellers. */
+  details: z.string().nullable().optional(),
+  /** A mechanic's typed answers (vehicles, work, years, areas); absent until the application carries them. */
+  mechanic: z
+    .object({
+      vehicles: z.array(z.string()),
+      work: z.array(z.string()),
+      yearsExperience: z.number().int().nullable(),
+      areas: z.array(z.string()),
+    })
+    .nullable()
+    .optional(),
   createdAt: Iso,
 });
 export type ApplicationDetailDto = z.infer<typeof ApplicationDetail>;
