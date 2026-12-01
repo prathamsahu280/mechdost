@@ -54,6 +54,7 @@ export const POLICY_PAGES: Record<
       { key: 'purpose', emoji: '🎯' },
       { key: 'share', emoji: '🤝' },
       { key: 'analytics', emoji: '📊' },
+      { key: 'assistant', emoji: '🤖' },
       { key: 'errors', emoji: '🛠️' },
       { key: 'safe', emoji: '🔒' },
       { key: 'rights', emoji: '✋' },

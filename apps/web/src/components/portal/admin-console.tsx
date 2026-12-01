@@ -12,6 +12,7 @@ import {
 import { useSelectedLayoutSegment } from 'next/navigation';
 import {
   Bell,
+  Bot,
   ChartColumn,
   Coins,
   FileDown,
@@ -32,6 +33,7 @@ import {
   ScrollText,
   Settings,
   Siren,
+  Sparkles,
   Star,
   Store,
   Tag,
@@ -128,6 +130,17 @@ const AdminErrorsApi = dynamic(() => import('./admin-errors-api').then((m) => m.
 });
 /** Real sign-in: Admin → Usage & limits (founder 2026-11-26); demo builds never load it. */
 const AdminUsageApi = dynamic(() => import('./admin-usage-api').then((m) => m.AdminUsageApi), {
+  ssr: false,
+  loading: () => <div className="skeleton h-96 rounded-card" aria-hidden="true" />,
+});
+
+/** Real sign-in: Admin → AI usage & cost (founder 2026-12-01); demo builds never load it. */
+const AdminAiCostApi = dynamic(() => import('./admin-ai-cost-api').then((m) => m.AdminAiCostApi), {
+  ssr: false,
+  loading: () => <div className="skeleton h-96 rounded-card" aria-hidden="true" />,
+});
+/** Real sign-in: Admin → Chatbot (founder 2026-12-01); demo builds never load it. */
+const AdminChatbotApi = dynamic(() => import('./admin-chatbot-api').then((m) => m.AdminChatbotApi), {
   ssr: false,
   loading: () => <div className="skeleton h-96 rounded-card" aria-hidden="true" />,
 });
@@ -255,6 +268,8 @@ const SECTION_ICON: Record<AdminSection, LucideIcon> = {
   exports: FileDown,
   errors: TriangleAlert,
   usage: Gauge,
+  ai_cost: Sparkles,
+  chatbot: Bot,
   garage: CarFront,
   ustaad: HardHat,
 };
@@ -328,6 +343,8 @@ export function AdminConsole({
       {section === 'exports' && AUTH_MODE === 'firebase' ? <AdminExportsApi /> : null}
       {section === 'errors' && AUTH_MODE === 'firebase' ? <AdminErrorsApi /> : null}
       {section === 'usage' && AUTH_MODE === 'firebase' ? <AdminUsageApi /> : null}
+      {section === 'ai_cost' && AUTH_MODE === 'firebase' ? <AdminAiCostApi /> : null}
+      {section === 'chatbot' && AUTH_MODE === 'firebase' ? <AdminChatbotApi /> : null}
       {section === 'garage' && AUTH_MODE === 'firebase' ? <AdminGarageApi /> : null}
       {section === 'ustaad' && AUTH_MODE === 'firebase' ? <AdminUstaadApi /> : null}
     </div>
