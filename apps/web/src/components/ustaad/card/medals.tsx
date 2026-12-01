@@ -47,7 +47,7 @@ export function MedalDisc({
   icon,
   accent = false,
   shine = false,
-  size = 28,
+  size = 24,
 }: {
   metal: MedalMetal | null;
   icon: UstaadIconName;

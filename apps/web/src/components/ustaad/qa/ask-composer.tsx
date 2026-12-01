@@ -140,7 +140,7 @@ export function AskComposer() {
           id="ustaad-compose-title"
           ref={heading}
           tabIndex={-1}
-          className="font-heading text-[clamp(22px,4.6vw,28px)] font-extrabold text-ink focus-visible:outline-3 focus-visible:outline-focus"
+          className="font-heading text-2xl sm:text-[28px] font-extrabold text-ink focus-visible:outline-3 focus-visible:outline-focus"
         >
           {t('composeTitle')}
         </h1>

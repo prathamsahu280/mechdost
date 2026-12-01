@@ -348,7 +348,7 @@ button.u-rank:focus-visible,
 }
 .u-switch:focus-visible {
   outline: 3px solid var(--color-focus);
-  outline-offset: 2px;
+  outline-offset: 3px;
 }
 
 @media (prefers-reduced-motion: reduce) {

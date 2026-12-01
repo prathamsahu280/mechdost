@@ -344,7 +344,7 @@ export function JobDetail({ code }: { code: string }) {
           <h1
             id="ustaad-job-h"
             data-user-content
-            className="mt-1 font-heading text-[clamp(22px,4.6vw,28px)] leading-snug font-extrabold text-ink"
+            className="mt-1 font-heading text-2xl sm:text-[28px] leading-snug font-extrabold text-ink"
           >
             {j.title}
           </h1>

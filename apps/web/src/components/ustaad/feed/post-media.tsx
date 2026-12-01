@@ -120,7 +120,7 @@ export function PhotoGallery({ media, eager = false }: { media: PostMediaView[];
                 onClick={(e) => {
                   openAt(i, e.currentTarget, e.detail);
                 }}
-                className="absolute inset-0 block size-full cursor-zoom-in overflow-hidden focus-visible:outline-3 focus-visible:-outline-offset-4 focus-visible:outline-focus"
+                className="absolute inset-0 block size-full cursor-zoom-in overflow-hidden rounded-none focus-visible:outline-3 focus-visible:-outline-offset-4 focus-visible:outline-focus"
               >
                 <SignedImage
                   mediaId={m.mediaId}

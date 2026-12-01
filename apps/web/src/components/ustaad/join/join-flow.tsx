@@ -306,7 +306,7 @@ export function UstaadJoinFlow({
         <h2
           ref={heading}
           tabIndex={-1}
-          className="mt-4 font-heading text-[clamp(22px,4vw,28px)] font-extrabold text-ink outline-none focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus"
+          className="mt-4 font-heading text-2xl sm:text-[28px] font-extrabold text-ink outline-none focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus"
         >
           <span className="sr-only">{t('stepHeading', { n: step + 1, total: JOIN_STEPS.length })}</span>
           {t(`step_${key}`)}

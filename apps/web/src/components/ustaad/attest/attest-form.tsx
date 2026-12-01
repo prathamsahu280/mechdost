@@ -9,7 +9,7 @@ const TURNSTILE_ID = 'ustaad-attest-turnstile';
 const field =
   'mt-1 min-h-11 w-full rounded-input border border-input-border bg-surface px-3 text-[15px] uppercase text-ink placeholder:normal-case placeholder:text-muted aria-[invalid=true]:border-error';
 const primary =
-  'press inline-flex min-h-11 w-full items-center justify-center rounded-button bg-accent-button px-6 text-base font-bold text-white hover:bg-accent-button-hover aria-disabled:opacity-60';
+  'press inline-flex min-h-11 w-full items-center justify-center rounded-button bg-accent-button px-5 text-base font-bold text-white hover:bg-accent-button-hover aria-disabled:opacity-60';
 const quiet =
   'press inline-flex min-h-11 w-full items-center justify-center rounded-button border border-line-card bg-surface px-5 text-base font-bold text-ink aria-disabled:cursor-not-allowed aria-disabled:opacity-60';
 

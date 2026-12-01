@@ -238,7 +238,7 @@ export function StandingPanel({ heading }: { heading: 'title' | 'bannedTitle' })
       <section aria-labelledby="ustaad-standing-h" className={`${card} grid gap-3`}>
         <h1
           id="ustaad-standing-h"
-          className="flex items-center gap-2 font-heading text-[clamp(22px,4.6vw,28px)] leading-snug font-extrabold text-ink"
+          className="flex items-center gap-2 font-heading text-2xl sm:text-[28px] leading-snug font-extrabold text-ink"
         >
           {summary.kind === 'clear' ? null : (
             <ShieldAlert aria-hidden="true" className="size-6 shrink-0 text-warning" />

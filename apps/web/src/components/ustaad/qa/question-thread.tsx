@@ -129,10 +129,7 @@ export function QuestionThread({ code }: { code: string }) {
             <EditedMark edited={Boolean(q.editedAt)} />
           </span>
         </div>
-        <h1
-          id="ustaad-q-h"
-          className="mt-3 font-heading text-[clamp(20px,4.4vw,26px)] leading-snug font-extrabold"
-        >
+        <h1 id="ustaad-q-h" className="mt-3 font-heading text-2xl sm:text-[26px] leading-snug font-extrabold">
           {q.title === null ? t('voiceQuestion') : <span data-user-content>{q.title}</span>}
         </h1>
         {q.body !== null ? (
