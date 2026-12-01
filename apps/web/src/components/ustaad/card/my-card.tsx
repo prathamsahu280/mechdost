@@ -155,7 +155,7 @@ export function MyCardScreen() {
         ref={top}
         tabIndex={-1}
         role="alert"
-        className="grid gap-3 outline-none focus-visible:ring-2 focus-visible:ring-accent-button"
+        className="grid gap-3 outline-none focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus"
       >
         <p className="text-base text-ink">{t('error')}</p>
         <button
@@ -189,7 +189,7 @@ export function MyCardScreen() {
       tabIndex={-1}
       // Phone: one column. From 1024 px two columns (founder 2026-11-30: built for mobile AND desktop): who I am and
       // where I stand on the left, what I have earned on the right.
-      className="grid gap-6 outline-none focus-visible:ring-2 focus-visible:ring-accent-button min-[1024px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] min-[1024px]:items-start"
+      className="grid gap-6 outline-none focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus min-[1024px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] min-[1024px]:items-start"
     >
       <div className="grid min-w-0 gap-6">
         <IdCard

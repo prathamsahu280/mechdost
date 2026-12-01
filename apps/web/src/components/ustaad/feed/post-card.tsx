@@ -291,7 +291,7 @@ export function PostCard({
           <p className="mx-4 flex items-center gap-2 text-[13px] text-muted">
             <span className="flex" aria-hidden="true">
               {post.usefulBy.map((u, i) => (
-                <span key={u.id} className={`rounded-full ring-2 ring-surface ${i > 0 ? '-ml-1.5' : ''}`}>
+                <span key={u.id} className={`rounded-full ring-2 ring-surface ${i > 0 ? '-ml-1' : ''}`}>
                   <Avatar name={name(u)} id={u.id} size={22} photoMediaId={u.photoMediaId} />
                 </span>
               ))}

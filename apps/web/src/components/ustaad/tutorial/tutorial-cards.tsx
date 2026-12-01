@@ -204,7 +204,7 @@ export function TutorialCards() {
         <h2
           ref={heading}
           tabIndex={-1}
-          className="font-heading text-[clamp(22px,5vw,28px)] font-extrabold outline-none focus-visible:ring-2 focus-visible:ring-accent-button"
+          className="font-heading text-[clamp(22px,5vw,28px)] font-extrabold outline-none focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus"
         >
           {card.title}
         </h2>
