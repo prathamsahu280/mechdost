@@ -46,6 +46,33 @@ const stale = () =>
   new ConflictError('This changed since you opened it, reload and try again', 'USTAAD_EDIT_STALE');
 const notFound = () => new NotFoundError('Not found');
 
+/**
+ * New option words, only while no option has a vote. Conditional per row (`votes = 0`), so a vote that lands after the
+ * lock check makes the update miss a row and the whole edit roll back (rule 3: no read-then-write race). A vote after
+ * this update waits on the row lock and counts against the new words.
+ */
+export async function relabelUstaadPollOptions(
+  tx: Tx,
+  pollId: string,
+  labels: readonly string[],
+): Promise<void> {
+  for (const [position, label] of labels.entries()) {
+    const done = await tx
+      .update(ustaadPollOptions)
+      .set({ label })
+      .where(
+        and(
+          eq(ustaadPollOptions.pollId, pollId),
+          eq(ustaadPollOptions.position, position),
+          eq(ustaadPollOptions.votes, 0),
+        ),
+      )
+      .returning({ id: ustaadPollOptions.id });
+    if (done.length === 0)
+      throw new ValidationError('Someone already voted, so the options stay', 'USTAAD_POLL_LOCKED');
+  }
+}
+
 /** The first pass over the new words: `block` refuses the edit, `hold` keeps it for a manager. */
 async function screenEdit(
   tx: Tx,
@@ -241,12 +268,7 @@ async function editPost(
     )
     .returning({ version: ustaadPosts.version, editedAt: ustaadPosts.editedAt });
   if (!done?.editedAt) throw stale();
-  if (poll && !sameOptions)
-    for (const [position, label] of options.entries())
-      await tx
-        .update(ustaadPollOptions)
-        .set({ label })
-        .where(and(eq(ustaadPollOptions.pollId, poll.pollId), eq(ustaadPollOptions.position, position)));
+  if (poll && !sameOptions) await relabelUstaadPollOptions(tx, poll.pollId, options);
   await recordEdit(tx, actor, {
     kind: 'post',
     id: p.id,

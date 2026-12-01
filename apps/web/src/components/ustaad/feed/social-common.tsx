@@ -110,16 +110,23 @@ function firstLetter(name: string): string {
   return first.done ? '?' : first.value.segment.toUpperCase();
 }
 
-const AVATAR_TINTS = ['bg-navy', 'bg-accent-button', 'bg-success', 'bg-ink'] as const;
+// Background + text pairs that read in both themes: `success` and `ink` turn light in dark mode, so white initials on
+// them failed contrast (UI state audit 2026-12-01); the soft tints use their own token text colour.
+const AVATAR_TINTS = [
+  'bg-navy text-white',
+  'bg-accent-button text-white',
+  'bg-success-bg text-success',
+  'bg-info-bg text-info',
+] as const;
 
 /** A round initial (no photos of people in the feed yet); decorative, the name is always next to it. */
 export function Avatar({ name, id, size = 44 }: { name: string; id: string; size?: number }) {
-  const tint = AVATAR_TINTS[id.charCodeAt(id.length - 1) % AVATAR_TINTS.length] ?? 'bg-navy';
+  const tint = AVATAR_TINTS[id.charCodeAt(id.length - 1) % AVATAR_TINTS.length] ?? 'bg-navy text-white';
   return (
     <span
       aria-hidden="true"
       style={{ width: size, height: size, fontSize: Math.round(size * 0.42) }}
-      className={`inline-flex shrink-0 items-center justify-center rounded-full font-heading font-extrabold text-white ${tint}`}
+      className={`inline-flex shrink-0 items-center justify-center rounded-full font-heading font-extrabold ${tint}`}
     >
       {firstLetter(name)}
     </span>

@@ -16,6 +16,7 @@ import {
   listUstaadContentRevisions,
   listUstaadMyContent,
   loadEditableUstaadContent,
+  relabelUstaadPollOptions,
   syncRbacCatalogue,
   ustaadPostDetail,
   voteUstaadPoll,
@@ -294,6 +295,24 @@ describe('editing a poll', () => {
       .where(and(eq(s.ustaadContentRevisions.entityId, p.id)))
       .orderBy(asc(s.ustaadContentRevisions.revisionNo));
     expect(revs[0]?.pollOptions).toEqual(['10W30', '20W40']);
+  });
+
+  it('relabelling refuses by itself when a vote lands after the check (no read-then-write race)', async () => {
+    const me = await member();
+    const p = own(
+      me,
+      await post(me, 'Which plug?', { kind: 'poll', poll: { options: ['A', 'B'], closesInHours: 24 } }),
+    );
+    const detail = await ustaadPostDetail(t(), me, p.id);
+    const pollId = detail.poll?.id ?? '';
+    // A vote committed between the lock check and the update.
+    await db
+      .update(s.ustaadPollOptions)
+      .set({ votes: 1 })
+      .where(and(eq(s.ustaadPollOptions.pollId, pollId), eq(s.ustaadPollOptions.position, 1)));
+    await expect(relabelUstaadPollOptions(t(), pollId, ['C', 'D'])).rejects.toMatchObject({
+      code: 'USTAAD_POLL_LOCKED',
+    });
   });
 });
 
