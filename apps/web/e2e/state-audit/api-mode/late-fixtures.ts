@@ -361,15 +361,17 @@ export function appsCardsMocks(c: AuditCase): Mock[] {
           reasonCode: status === 'rejected' ? 'duplicate' : null,
           details:
             kind === 'mechanic'
-              ? 'Ten years on two-wheelers and cars, own tools, can travel across Raipur.'
+              ? c.locale === 'hi'
+                ? 'दोपहिया और कार पर दस साल का काम, अपने औज़ार, पूरे रायपुर में जा सकता हूँ।'
+                : 'Ten years on two-wheelers and cars, own tools, can travel across Raipur.'
               : null,
           mechanic:
             kind === 'mechanic'
               ? {
-                  vehicles: ['Two-wheeler', 'Car'],
-                  work: ['Engine', 'Brakes'],
+                  vehicles: c.locale === 'hi' ? ['दोपहिया', 'कार'] : ['Two-wheeler', 'Car'],
+                  work: c.locale === 'hi' ? ['इंजन', 'ब्रेक'] : ['Engine', 'Brakes'],
                   yearsExperience: 10,
-                  areas: ['492099', 'Tatibandh'],
+                  areas: ['492099', c.locale === 'hi' ? 'तेलीबांधा' : 'Tatibandh'],
                 }
               : null,
         } satisfies Dto<typeof ApplicationDetail>,

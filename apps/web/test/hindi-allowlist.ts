@@ -76,6 +76,12 @@ const VEHICLE_MODELS = [
   // Hero Splendor: the vehicle on Admin → Garage reading flags (audit 2026-11-29).
   'Hero',
   'Splendor',
+  // Make names of the vehicle catalogue (vehicle picker and Admin → Vehicles rows, audit 2026-12-02).
+  'MotoCorp',
+  'TVS',
+  'Royal',
+  'Enfield',
+  'Shine',
 ] as const;
 
 /** Units and technical tokens Indian shoppers read in Latin script. */
