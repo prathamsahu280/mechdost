@@ -53,6 +53,7 @@ import { garageMocks } from './garage-fixtures.ts';
 import { usageMocks } from './usage-fixtures.ts';
 import { homeFinderMocks, homeJobMocks, homeRequestMocks } from './home-fixtures.ts';
 import { adminWorkshopAnalyticsMocks, workshopPerformanceMocks } from './workshop-analytics-fixtures.ts';
+import { growthMocks } from './growth-fixtures.ts';
 import { customerPhotoMocks, productPhotoMocks, workshopPhotoMocks } from './photo-fixtures.ts';
 import { accountDeletionMocks, accountSupportMocks, adminSupportMocks } from './support-fixtures.ts';
 import { myWorkshopMocks, profileMocks } from './tier1-fixtures.ts';
@@ -63,6 +64,7 @@ import { ustaadAdminMocks } from './ustaad-admin-fixtures.ts';
 import { ustaadCreateMocks, ustaadStoryViewerMocks } from './ustaad-compose-fixtures.ts';
 import {
   ustaadDiscoverMocks,
+  ustaadDiscoverSuggestMocks,
   ustaadMessagesMocks,
   ustaadNetworkMocks,
   ustaadThreadMocks,
@@ -70,6 +72,7 @@ import {
 import { ustaadFeedMocks, ustaadMeMocks, ustaadProfileMocks } from './ustaad-social-fixtures.ts';
 import { ustaadPostSheetsMocks, ustaadTagSavedMocks, ustaadTeaserMocks } from './ustaad-post-fixtures.ts';
 import {
+  mechanicApplyMocks,
   ustaadAttestMocks,
   ustaadEntryMocks,
   ustaadJoinMocks,
@@ -80,7 +83,7 @@ import { ustaadJobsMocks, ustaadLearnMocks, ustaadSavedMocks } from './ustaad-me
 import { ustaadMyPostsMocks, ustaadMyReactionsMocks } from './ustaad-mine-fixtures.ts';
 import { photoQueueMocks, wishlistMocks } from './storefront-fixtures.ts';
 import { roadsideTrackMocks } from './roadside-fixtures.ts';
-import { appsUstaadMocks, devicesMocks } from './late-fixtures.ts';
+import { appsCardsMocks, appsUstaadMocks, devicesMocks } from './late-fixtures.ts';
 import type { Mock, MockCtx, Reply } from './mock-api.ts';
 
 const NOW = Date.parse('2026-11-15T10:00:00.000Z');
@@ -1898,6 +1901,8 @@ export function mocksFor(c: AuditCase): Mock[] {
     case 'API-ACC-DEVICES':
     case 'API-ACC-SECURITY':
       return [meMock(), ...devicesMocks(c)];
+    case 'API-ADM-APPS-CARDS':
+      return [meMock(), ...appsCardsMocks(c)];
     case 'API-ADM-APPS-USTAAD':
       return [meMock(), ...appsUstaadMocks(c)];
     case 'API-SHOP-STAFF':
@@ -1918,6 +1923,9 @@ export function mocksFor(c: AuditCase): Mock[] {
       return analyticsMocks();
     case 'API-ADM-WORKSHOPS':
       return [...analyticsMocks(), ...adminWorkshopAnalyticsMocks(c)];
+    case 'API-ADM-GROWTH':
+      // The staff member's `/me` (with `analytics:growth`) comes first, so the Growth tab shows.
+      return [...growthMocks(c), ...analyticsMocks()];
     case 'API-WS-PERFORMANCE':
       return [...workshopPerformanceMocks(c), ...profileMocks(c)];
     case 'API-ADM-COINS':
@@ -1968,6 +1976,7 @@ export function mocksFor(c: AuditCase): Mock[] {
     case 'API-USTAAD-PROFILE':
       return ustaadProfileMocks();
     case 'API-USTAAD-ME':
+    case 'API-USTAAD-THEME':
       return ustaadMeMocks();
     case 'API-USTAAD-MESSAGES':
       return ustaadMessagesMocks();
@@ -1977,6 +1986,8 @@ export function mocksFor(c: AuditCase): Mock[] {
       return ustaadNetworkMocks();
     case 'API-USTAAD-DISCOVER':
       return ustaadDiscoverMocks();
+    case 'API-USTAAD-DISCOVER-SUGGEST':
+      return ustaadDiscoverSuggestMocks();
     case 'API-USTAAD-CREATE':
       return ustaadCreateMocks();
     case 'API-USTAAD-STORY-VIEWER':
@@ -2048,6 +2059,8 @@ export function mocksFor(c: AuditCase): Mock[] {
       return [];
     case 'API-USTAAD-ENTRY':
       return ustaadEntryMocks();
+    case 'API-MECHANIC-APPLY':
+      return mechanicApplyMocks();
     case 'API-USTAAD-PREVIEW':
       return []; // static placeholder: it asks the API for nothing
     default:

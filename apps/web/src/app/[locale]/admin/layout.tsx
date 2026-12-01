@@ -34,6 +34,8 @@ export default async function AdminLayout({ children }: { children: ReactNode })
             'request',
             'quote',
             'apply',
+            // Admin → Applications → a mechanic's selected skills show as the network's own chips (2026-12-01).
+            'ustaad.join',
             'categories',
             'support',
             // Admin → Catalogue: vehicle type labels and specification names/values (plan 2026-11-14 B).
@@ -66,6 +68,8 @@ export default async function AdminLayout({ children }: { children: ReactNode })
             'adminExports',
             'refunds',
             'workshopAnalytics',
+            // Analytics → Growth tab (2026-12-01).
+            'growth',
             'shopGiveUp',
             'supportThread',
             'storefront',

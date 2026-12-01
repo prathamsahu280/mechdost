@@ -312,7 +312,17 @@ export async function prepare(page: Page, c: AuditCase): Promise<string[]> {
   if (action && action !== 'none') {
     const card = (slug: string) => page.locator(`main article:has(a[data-track="product_${slug}"])`);
     const lub = card(PRODUCTS.castrol);
-    if (action === 'compare-other' || action === 'start-new') {
+    if (action === 'theme-toggle') {
+      // Theme switch (founder 2026-12-01): pressing flips <html data-theme> at once (no reload); again flips back.
+      const before = await page.evaluate(() => document.documentElement.dataset.theme ?? '');
+      const sw = page.locator('[data-track$="_theme_toggle"]:visible').first();
+      await sw.click({ timeout: 3_000 }).catch(() => notes.push('theme switch not clickable'));
+      const flipped = await page.evaluate(() => document.documentElement.dataset.theme ?? '');
+      if (flipped === before) notes.push('theme switch did not change html[data-theme]');
+      await sw.click({ timeout: 3_000 }).catch(() => notes.push('theme switch not clickable (2nd)'));
+      const back = await page.evaluate(() => document.documentElement.dataset.theme ?? '');
+      if (back !== before) notes.push('theme switch did not flip back');
+    } else if (action === 'compare-other' || action === 'start-new') {
       await lub.locator('input[type="checkbox"][data-compare-toggle]').click();
       // The tray asks (compare redesign 2026-11-14): "Start new" is the question's first button.
       if (action === 'start-new')

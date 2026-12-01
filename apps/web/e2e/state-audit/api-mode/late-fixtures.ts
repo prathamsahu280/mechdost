@@ -9,7 +9,7 @@ import { AdminCodRequestsDto, MyCodDto } from '@mechdost/shared/cod-api';
 import { AdminJobCounts, AdminJobPage } from '@mechdost/shared/delivery/api';
 import { DevicesDto, DevicesSignedOutDto } from '@mechdost/shared/devices';
 import { AdminPincodeAreaList } from '@mechdost/shared/geo-api';
-import { ApplicationPage } from '@mechdost/shared/partner-api';
+import { ApplicationDetail, ApplicationPage } from '@mechdost/shared/partner-api';
 import { BusinessApplicationPage } from '@mechdost/shared/business-api';
 import { MySavingsDto } from '@mechdost/shared/savings-api';
 import { ServiceRequestPageDto } from '@mechdost/shared/service-api';
@@ -305,6 +305,74 @@ export function devicesMocks(c: AuditCase): Mock[] {
       reply: (): Reply => ({
         body: { signedOut: 1 } satisfies Dto<typeof DevicesSignedOutDto>,
         delayMs: kind === 'busy' ? 20_000 : 0,
+      }),
+    },
+  ];
+}
+
+/** Admin → Partner applications cards (founder 2026-12-01): one application by kind and status, list and detail. */
+export function appsCardsMocks(c: AuditCase): Mock[] {
+  const kind: 'mechanic' | 'seller' | 'garage' =
+    c.state.kind === 'seller' ? 'seller' : c.state.kind === 'garage' ? 'garage' : 'mechanic';
+  const status: 'new' | 'approved' | 'rejected' =
+    c.state.status === 'approved' ? 'approved' : c.state.status === 'rejected' ? 'rejected' : 'new';
+  const long = c.state.stress === 'long-text';
+  const name = long ? 'Satyajit Sarangi Bahut Lambe Naam Wala Aavedak' : 'Satyajit Sarangi';
+  const shopName =
+    kind === 'mechanic' ? null : long ? 'Sarangi Auto Parts And Accessories Wholesale' : 'Sarangi Auto Parts';
+  const row = {
+    code: 'PA-RPR-2026-E5XT7S',
+    kind,
+    status,
+    source: 'public',
+    name,
+    shopName,
+    pincode: '492099',
+    gstStatus: kind === 'mechanic' ? null : 'registered',
+    createdAt: iso(60),
+  };
+  return [
+    {
+      method: 'GET',
+      path: /^\/admin\/partner-applications$/,
+      schema: ApplicationPage,
+      reply: (): Reply => ({
+        body: { items: [row], nextCursor: null } satisfies Dto<typeof ApplicationPage>,
+      }),
+    },
+    {
+      method: 'GET',
+      path: /^\/admin\/partner-applications\/PA-RPR-2026-E5XT7S$/,
+      schema: ApplicationDetail,
+      reply: (): Reply => ({
+        body: {
+          ...row,
+          version: 1,
+          phone: '+919999900001',
+          email: null,
+          businessName: shopName,
+          gstNumber: kind === 'mechanic' ? null : '22AAAAA0000A1Z5',
+          duplicateGstin: false,
+          addressLine: kind === 'mechanic' ? null : 'Shop 4, Main Road',
+          landmark: null,
+          location: null,
+          products: kind === 'seller' ? 12 : 0,
+          productSlugs: [],
+          reasonCode: status === 'rejected' ? 'duplicate' : null,
+          details:
+            kind === 'mechanic'
+              ? 'Ten years on two-wheelers and cars, own tools, can travel across Raipur.'
+              : null,
+          mechanic:
+            kind === 'mechanic'
+              ? {
+                  vehicles: ['Two-wheeler', 'Car'],
+                  work: ['Engine', 'Brakes'],
+                  yearsExperience: 10,
+                  areas: ['492099', 'Tatibandh'],
+                }
+              : null,
+        } satisfies Dto<typeof ApplicationDetail>,
       }),
     },
   ];

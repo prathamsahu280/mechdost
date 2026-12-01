@@ -10,6 +10,7 @@
  * `stress=long-text` for long en and hi names. Nothing here keeps state between calls: the answer is built from the
  * case and the request.
  */
+import { PublicPincodeList } from '@mechdost/shared/geo-api';
 import { MyMechanicApplicationSchema } from '@mechdost/shared/partners';
 import { MemberViewDto } from '@mechdost/shared/ustaad/dto/members';
 import {
@@ -97,12 +98,62 @@ export const ustaadEntryMocks = (): Mock[] => [
       return {
         ...(entry === 'loading' ? { delayMs: 15_000 } : {}),
         body: {
-          application: status ? { code: 'PA-RPR-2026-ABC234', status, createdAt: iso(4320) } : null,
+          application: status
+            ? {
+                code: 'PA-RPR-2026-ABC234',
+                status,
+                createdAt: iso(4320),
+                pincode: '492001',
+                specialities: ['two_wheeler', 'engine'],
+                yearsClaimed: 6,
+                serviceRadiusKm: 5,
+              }
+            : null,
         } satisfies Out<typeof MyMechanicApplicationSchema>,
       };
     },
   },
   ...ustaadFeedMocks(),
+];
+
+// ── Apply as a mechanic, signed in (founder 2026-12-01: skills, experience and area are selected) ──────────────
+
+/**
+ * `/partners/apply/mechanic`: no application yet, so the form shows. `pins=list` answers the city's PIN list (the area
+ * is a select with area names), `pins=down` fails it (the PIN falls back to a typed field, never a crash).
+ */
+export const mechanicApplyMocks = (): Mock[] => [
+  {
+    method: 'GET',
+    path: /^\/me\/mechanic-application$/,
+    schema: MyMechanicApplicationSchema,
+    reply: (): Reply => ({
+      body: { application: null } satisfies Out<typeof MyMechanicApplicationSchema>,
+    }),
+  },
+  {
+    method: 'GET',
+    path: /^\/cities\/RPR\/pincodes$/,
+    schema: PublicPincodeList,
+    reply: ({ c }): Reply =>
+      c.state.pins === 'down'
+        ? { status: 500, code: 'INTERNAL' }
+        : {
+            body: {
+              city: 'RPR',
+              pincodes: [
+                {
+                  pincode: '492001',
+                  area: c.locale === 'hi' ? 'रायपुर चौक' : 'Raipur Chowk',
+                  lat: 21.25,
+                  lng: 81.63,
+                },
+                { pincode: '492004', area: c.locale === 'hi' ? 'पंडरी' : 'Pandri', lat: 21.23, lng: 81.64 },
+                { pincode: '492099', area: null, lat: null, lng: null },
+              ],
+            } satisfies Out<typeof PublicPincodeList>,
+          },
+  },
 ];
 
 // ── Welcome (first-time guide) ────────────────────────────────────────────────────────────────────────────────

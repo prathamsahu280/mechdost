@@ -88,6 +88,8 @@ export * from './quotes';
 export * from './reviews';
 export * from './analytics';
 export * from './workshop-analytics';
+export * from './growth-rollup';
+export * from './growth-report';
 export * from './account';
 export * from './my-refunds';
 export * from './notice-events';

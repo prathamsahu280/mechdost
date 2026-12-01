@@ -1,5 +1,6 @@
 'use client';
 
+import { USTAAD_SPECIALITY_CODES, type UstaadSpecialityCode } from '@mechdost/shared/ustaad/codes';
 import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useState, type ReactNode, type SyntheticEvent } from 'react';
 import {
@@ -33,7 +34,7 @@ import { formatDate, formatPrice } from '@/lib/format';
 import { parseCoverage } from '@/lib/partner-onboarding-view';
 import { GenuineClauseButton } from './genuine-clause';
 import { portalField, portalPrimary, portalQuiet } from './portal-styles';
-import { adminCard } from './admin-ui';
+import { StatusBadge, adminCard } from './admin-ui';
 import { UstaadMechanicNotice } from './admin-ustaad/ustaad-mechanic-notice';
 
 /**
@@ -155,10 +156,7 @@ export function ApplicationsApi() {
   const t = useTranslations('portal');
   const list = usePaged<ApplicationRowDto>('/admin/partner-applications', ApplicationPage);
   return (
-    <section aria-labelledby="applications-title">
-      <h2 id="applications-title" className="font-heading text-xl font-extrabold text-ink">
-        {t('nav_applications')}
-      </h2>
+    <section aria-labelledby="admin-page-title">
       <UstaadMechanicNotice />
       <ListState
         loading={list.loading}
@@ -183,7 +181,9 @@ function ApplicationCard({ row: a, onChanged }: { row: ApplicationRowDto; onChan
   const locale = useLocale();
   const errorText = useErrorText();
   const [detail, setDetail] = useState<ApplicationDetailDto | null>(null);
-  const [open, setOpen] = useState(false);
+  /** Waiting applications open on their own: staff decide from what they see (founder 2026-12-01). */
+  const pending = a.status === 'new' || a.status === 'in_review';
+  const [open, setOpen] = useState(pending);
   const [error, setError] = useState<string | null>(null);
   const [mode, setMode] = useState<'idle' | 'approve' | 'reject'>('idle');
   const field = `app-${a.code}`;
@@ -203,6 +203,11 @@ function ApplicationCard({ row: a, onChanged }: { row: ApplicationRowDto; onChan
     setOpen(!open);
     if (!open) void loadDetail();
   }
+
+  useEffect(() => {
+    if (pending) void loadDetail();
+    // Once per card: `loadDetail` closes over the application code only.
+  }, []);
 
   const [approving, setApproving] = useState(false);
   /** Founder 2026-11-30: approving a mechanic lets that account join the Mechanic Network (no shop is created). */
@@ -234,31 +239,50 @@ function ApplicationCard({ row: a, onChanged }: { row: ApplicationRowDto; onChan
     onChanged();
   }
 
+  const title = a.shopName ?? a.name;
   return (
     <li className={adminCard}>
-      <p className="mb-2 inline-flex rounded-pill bg-pill px-3 py-1 text-xs font-extrabold text-ink">
-        {a.kind === 'seller' ? t('kind_seller') : a.kind === 'garage' ? t('kind_garage') : t('kind_mechanic')}{' '}
-        · {t(`api_on_status_${a.status}`)}
-        {a.source === 'invite' ? ` · ${t('appInvited')}` : ''}
+      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+        <p
+          data-user-content
+          className="min-w-0 font-heading text-lg font-extrabold [overflow-wrap:anywhere] text-ink"
+        >
+          {title}
+        </p>
+        <StatusBadge code={a.status}>
+          {a.kind === 'seller'
+            ? t('kind_seller')
+            : a.kind === 'garage'
+              ? t('kind_garage')
+              : t('kind_mechanic')}
+          {' · '}
+          {t(`api_on_status_${a.status}`)}
+          {a.source === 'invite' ? ` · ${t('appInvited')}` : ''}
+        </StatusBadge>
+      </div>
+      <p className="mt-1 text-sm text-muted">
+        {a.code}
+        {title === a.name ? null : (
+          <>
+            {' · '}
+            <span data-user-content>{a.name}</span>
+          </>
+        )}
+        {` · PIN ${a.pincode} · ${formatDate(a.createdAt, locale)}`}
       </p>
-      <p data-user-content className="font-heading text-lg font-extrabold text-ink">
-        {a.shopName ?? a.name}
-      </p>
-      <p className="text-sm text-muted">
-        {a.code} · <span data-user-content>{a.name}</span> · PIN {a.pincode} ·{' '}
-        {formatDate(a.createdAt, locale)}
-      </p>
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={`${field}-detail`}
-        data-disclosure-trigger={`review-${a.code}`}
-        data-panel-cancel={open ? `review-${a.code}` : undefined}
-        onClick={toggle}
-        className={`${portalQuiet} mt-3`}
-      >
-        {open ? t('api_on_hide') : t('api_on_review', { code: a.code })}
-      </button>
+      {pending ? null : (
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={`${field}-detail`}
+          data-disclosure-trigger={`review-${a.code}`}
+          data-panel-cancel={open ? `review-${a.code}` : undefined}
+          onClick={toggle}
+          className={`${portalQuiet} mt-3`}
+        >
+          {open ? t('api_on_hide') : t('api_on_review', { code: a.code })}
+        </button>
+      )}
       {open ? (
         <div id={`${field}-detail`} data-panel-for={`review-${a.code}`} className="mt-3">
           <Alert text={error} />
@@ -267,7 +291,7 @@ function ApplicationCard({ row: a, onChanged }: { row: ApplicationRowDto; onChan
               {t('api_on_loading')}
             </p>
           ) : null}
-          {detail ? <ApplicationDetails app={detail} /> : null}
+          {detail ? <ApplicationDetails app={detail} kind={a.kind} /> : null}
           {detail && !decided ? (
             mode === 'approve' ? (
               <CoverageForm
@@ -286,38 +310,47 @@ function ApplicationCard({ row: a, onChanged }: { row: ApplicationRowDto; onChan
                 onDone={decidedNow}
               />
             ) : (
-              <div className="mt-4 flex flex-wrap gap-2">
-                {a.kind === 'seller' ? (
+              <div className="mt-4">
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {a.kind === 'seller' ? (
+                    <button
+                      data-disclosure-trigger={`approve-${a.code}`}
+                      type="button"
+                      aria-describedby={`${field}-help`}
+                      onClick={() => {
+                        setMode('approve');
+                      }}
+                      className={`${portalPrimary} w-full`}
+                    >
+                      {t('appApprove')}
+                    </button>
+                  ) : a.kind === 'mechanic' ? (
+                    <button
+                      type="button"
+                      disabled={approving}
+                      aria-describedby={`${field}-help`}
+                      onClick={() => void approveMechanic()}
+                      className={`${portalPrimary} w-full`}
+                    >
+                      {approving ? t('appApprovingMechanic') : t('appApprove')}
+                    </button>
+                  ) : null}
                   <button
-                    data-disclosure-trigger={`approve-${a.code}`}
+                    data-disclosure-trigger={`reject-${a.code}`}
                     type="button"
                     onClick={() => {
-                      setMode('approve');
+                      setMode('reject');
                     }}
-                    className={portalPrimary}
+                    className={`${portalQuiet} w-full`}
                   >
-                    {t('appApproveWithArea')}
+                    {t('rejectApplication')}
                   </button>
-                ) : a.kind === 'mechanic' ? (
-                  <button
-                    type="button"
-                    disabled={approving}
-                    onClick={() => void approveMechanic()}
-                    className={portalPrimary}
-                  >
-                    {approving ? t('appApprovingMechanic') : t('appApproveMechanic')}
-                  </button>
+                </div>
+                {a.kind === 'seller' || a.kind === 'mechanic' ? (
+                  <p id={`${field}-help`} className="mt-2 text-xs text-muted">
+                    {a.kind === 'seller' ? t('appApproveHelpSeller') : t('appApproveHelpMechanic')}
+                  </p>
                 ) : null}
-                <button
-                  data-disclosure-trigger={`reject-${a.code}`}
-                  type="button"
-                  onClick={() => {
-                    setMode('reject');
-                  }}
-                  className={portalQuiet}
-                >
-                  {t('rejectApplication')}
-                </button>
               </div>
             )
           ) : null}
@@ -327,63 +360,114 @@ function ApplicationCard({ row: a, onChanged }: { row: ApplicationRowDto; onChan
   );
 }
 
+const SPECIALITIES: readonly string[] = USTAAD_SPECIALITY_CODES;
 const LOCATION_SOURCE = {
   gps: 'appLocationSource_gps',
   search: 'appLocationSource_search',
   pin: 'appLocationSource_pin',
 } as const;
 
-function ApplicationDetails({ app: a }: { app: ApplicationDetailDto }) {
+function Chips({ label, items }: { label: string; items: readonly string[] }) {
+  if (items.length === 0) return null;
+  return (
+    <div>
+      <dt className="text-xs font-bold text-muted">{label}</dt>
+      <dd className="mt-1 flex flex-wrap gap-1.5">
+        {items.map((i) => (
+          <span key={i} className="rounded-pill bg-pill px-2.5 py-0.5 text-xs font-bold text-ink">
+            {i}
+          </span>
+        ))}
+      </dd>
+    </div>
+  );
+}
+
+/** What the applicant told us, by kind: a mechanic never shows shop fields (founder 2026-12-01). */
+function ApplicationDetails({ app: a, kind }: { app: ApplicationDetailDto; kind: string }) {
   const t = useTranslations('portal');
+  const tj = useTranslations('ustaad.join');
   const source = a.location?.source;
   const reason = APPLICATION_REJECT_REASONS.find((r) => r === a.reasonCode);
+  const m = a.mechanic;
+  // Network codes → the join flow's own en/hi labels (unknown codes shown as sent).
+  const specLabel = (code: string) =>
+    SPECIALITIES.includes(code) ? tj(`spec_${code as UstaadSpecialityCode}`) : code;
   return (
     <>
-      <dl className="space-y-1 text-sm text-ink">
-        {a.businessName ? (
-          <div data-user-content className="font-bold">
-            {a.businessName}
-          </div>
-        ) : null}
-        {a.gstNumber ? (
-          <div>
-            <dt className="inline font-bold">
-              {a.gstStatus === 'enrolled' ? t('appEnrolment') : t('appGstin')}:
-            </dt>{' '}
-            <dd className="inline">{a.gstNumber}</dd>
-          </div>
-        ) : null}
-        {a.addressLine ? (
-          <div>
-            <dt className="inline font-bold">{t('appAddress')}:</dt>{' '}
-            <dd data-user-content className="inline">
-              {a.addressLine}
-              {a.landmark ? `, ${a.landmark}` : ''}
-            </dd>
-          </div>
-        ) : null}
-        {a.location ? (
-          <div>
-            <dt className="inline font-bold">{t('appLocation')}:</dt>{' '}
-            <dd className="inline">
-              <a
-                href={`https://www.openstreetmap.org/?mlat=${String(a.location.lat)}&mlon=${String(a.location.lng)}#map=17/${String(a.location.lat)}/${String(a.location.lng)}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-bold text-accent-soft-text underline"
-              >
-                {source === 'gps' || source === 'search' || source === 'pin'
-                  ? t(LOCATION_SOURCE[source])
-                  : t('appLocation')}
-              </a>
-            </dd>
-          </div>
-        ) : null}
-        <div>
-          <dt className="inline font-bold">{t('appProducts')}:</dt>{' '}
-          <dd className="inline">{t('appProductCount', { count: a.products })}</dd>
-        </div>
-      </dl>
+      {kind === 'mechanic' ? (
+        <dl className="space-y-2 text-sm text-ink">
+          {m ? (
+            <>
+              <Chips label={t('appMechVehicles')} items={m.vehicles.map(specLabel)} />
+              <Chips label={t('appMechWork')} items={m.work.map(specLabel)} />
+              {m.yearsExperience === null ? null : (
+                <div>
+                  <dt className="inline font-bold">{t('appMechYears')}:</dt>{' '}
+                  <dd className="inline">{t('appMechYearsValue', { count: m.yearsExperience })}</dd>
+                </div>
+              )}
+              <Chips label={t('appMechAreas')} items={m.areas} />
+            </>
+          ) : null}
+          {a.details ? (
+            <div>
+              <dt className="text-xs font-bold text-muted">{t('appMechNote')}</dt>
+              <dd data-user-content className="mt-1 whitespace-pre-line">
+                {a.details}
+              </dd>
+            </div>
+          ) : null}
+        </dl>
+      ) : (
+        <dl className="space-y-1 text-sm text-ink">
+          {a.businessName ? (
+            <div data-user-content className="font-bold">
+              {a.businessName}
+            </div>
+          ) : null}
+          {a.gstNumber ? (
+            <div>
+              <dt className="inline font-bold">
+                {a.gstStatus === 'enrolled' ? t('appEnrolment') : t('appGstin')}:
+              </dt>{' '}
+              <dd className="inline">{a.gstNumber}</dd>
+            </div>
+          ) : null}
+          {a.addressLine ? (
+            <div>
+              <dt className="inline font-bold">{t('appAddress')}:</dt>{' '}
+              <dd data-user-content className="inline">
+                {a.addressLine}
+                {a.landmark ? `, ${a.landmark}` : ''}
+              </dd>
+            </div>
+          ) : null}
+          {a.location ? (
+            <div>
+              <dt className="inline font-bold">{t('appLocation')}:</dt>{' '}
+              <dd className="inline">
+                <a
+                  href={`https://www.openstreetmap.org/?mlat=${String(a.location.lat)}&mlon=${String(a.location.lng)}#map=17/${String(a.location.lat)}/${String(a.location.lng)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-bold text-accent-soft-text underline"
+                >
+                  {source === 'gps' || source === 'search' || source === 'pin'
+                    ? t(LOCATION_SOURCE[source])
+                    : t('appLocation')}
+                </a>
+              </dd>
+            </div>
+          ) : null}
+          {kind === 'seller' ? (
+            <div>
+              <dt className="inline font-bold">{t('appProducts')}:</dt>{' '}
+              <dd className="inline">{t('appProductCount', { count: a.products })}</dd>
+            </div>
+          ) : null}
+        </dl>
+      )}
       {a.duplicateGstin ? (
         <p role="note" className="mt-2 rounded-lg bg-warning-bg px-3 py-2 text-sm font-bold text-warning">
           {t('api_on_duplicateGstin')}

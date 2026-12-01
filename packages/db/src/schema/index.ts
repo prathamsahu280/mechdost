@@ -36,3 +36,5 @@ export * from './delivery';
 export * from './user-sessions';
 // My Garage v3 (design 2026-11-29, migration 0123).
 export * from './garage';
+// Growth analytics roll-up (founder 2026-12-01, migration 0135).
+export * from './analytics';

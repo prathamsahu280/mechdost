@@ -64,6 +64,42 @@ export async function prepareJoin(page: Page, c: AuditCase, notes: string[]): Pr
   await settle(page);
 }
 
+// ── Apply as a mechanic (founder 2026-12-01) ──────────────────────────────────────────────────────────────────
+
+/** `form=filled` selects chips, years, area and radius; `form=errors` presses Submit on the empty form. */
+export async function prepareMechanicApply(page: Page, c: AuditCase, notes: string[]): Promise<void> {
+  if (c.auth !== 'customer') return;
+  const form = page.locator('main form');
+  if (!(await appears(form, notes, 'the mechanic application form'))) return;
+  const choice = (name: string, n: number) =>
+    clickIfPresent(
+      form.locator(`label:has(input[name="${name}"])`).nth(n),
+      notes,
+      `no ${name} choice ${String(n)}`,
+    );
+  if (c.state.form === 'filled') {
+    await form.locator('#mech-name').fill('Ramesh Sahu');
+    await choice('specialities', 0);
+    await choice('specialities', 8);
+    await form
+      .locator('#mech-yearsClaimed')
+      .selectOption('6')
+      .catch(() => notes.push('no years select'));
+    if (c.state.pins === 'down') await form.locator('#mech-pincode').fill('492001');
+    else
+      await form
+        .locator('#mech-pincode')
+        .selectOption('492004')
+        .catch(() => notes.push('no area select'));
+    await choice('serviceRadiusKm', 1);
+    await form.locator('#mech-note').fill('Gudhiyari side');
+  }
+  if (c.state.form === 'errors') {
+    await clickIfPresent(form.locator('button[type="submit"]'), notes, 'no Submit');
+  }
+  await settle(page);
+}
+
 // ── Welcome ───────────────────────────────────────────────────────────────────────────────────────────────────
 
 const CARDS_BEFORE: Readonly<Record<string, number>> = { middle: 2, last: 5 };

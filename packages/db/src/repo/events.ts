@@ -87,6 +87,8 @@ export async function recordClientEvents(
     anonymousId: string;
     sessionId: string | null;
     consentVersion: string | null;
+    /** Coarse device kind read from the User-Agent at ingest (growth analytics, 2026-12-01); never the UA. */
+    device?: { kind: string } | null;
     rows: readonly ClientEventRow[];
   },
 ): Promise<number> {
@@ -101,6 +103,7 @@ export async function recordClientEvents(
       sessionId: input.sessionId,
       page: r.page,
       props: r.props,
+      device: input.device ?? null,
       consentVersion: input.consentVersion,
     })),
   );

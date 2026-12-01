@@ -51,6 +51,8 @@ export default async function ShopPortalLayout({ children }: { children: ReactNo
             // Partner kit (design 2026-11-27): offer timer, order sound, updated line.
             'partnerKit',
             'partnerShop',
+            // The agreement card's chunk (admin-onboarding-api) also reads the mechanic join labels.
+            'ustaad.join',
           ]}
         >
           <ShopFrame>{children}</ShopFrame>

@@ -1013,6 +1013,29 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     realApi: true,
   },
   {
+    code: 'API-ADM-GROWTH',
+    page: 'Admin → Analytics → Growth, real sign-in',
+    component:
+      'Growth tab (founder 2026-12-01): range presets, day/week/month, CSV; tiles with what-to-improve hints, visitors and sign-ups charts, shopping and sign-up funnels with the worst step, device table, weekly cohorts (young and small cells), time metrics, sources, Mechanic Network; empty, roll-up not run yet, error',
+    path: '/admin/analytics',
+    scope: 'main',
+    strategy: 'pairwise',
+    params: [
+      ...env,
+      { name: 'auth', values: ['admin'] },
+      { name: 'growth', values: ['empty', 'full', 'young', 'error'] },
+      { name: 'gran', values: ['day', 'week', 'month'] },
+      stress,
+    ],
+    checks: [...BASE_CHECKS, 'aligned'],
+    align: TABLE_ALIGN,
+    sweep: 14,
+    note:
+      API_NOTE +
+      ' Long numbers (stress) in the tiles and the cohort table at 320 to 1440 are the stress state; charts are measured as boxes only.',
+    realApi: true,
+  },
+  {
     code: 'API-WS-PERFORMANCE',
     page: 'Workshop portal (/partner/workshop), real sign-in',
     component:
@@ -1504,6 +1527,26 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     realApi: true,
   },
   // ─────────────── Ustaad Network identity (spec 23 § 4 flows 1, 2, 15; § 4a) ───────────────
+  // Founder 2026-12-01 (regression): skills, experience and area are selected, never typed.
+  {
+    code: 'API-MECHANIC-APPLY',
+    page: 'Apply as a mechanic (/partners/apply/mechanic), signed in',
+    component:
+      'Name; vehicle-type and kind-of-work chips (at least one of each); years chosen from a list 0-60; base area chosen from the city PIN list (typed PIN field when the list cannot load); travel radius 2/5/10/20 km; optional short note (no phone numbers); consent. Errors inline, first one focused; no free-text box for skills or experience',
+    path: '/partners/apply/mechanic',
+    scope: 'main',
+    strategy: 'pairwise',
+    params: [
+      ...env,
+      { name: 'auth', values: ['customer'] },
+      { name: 'form', values: ['empty', 'filled', 'errors'] },
+      { name: 'pins', values: ['list', 'down'] },
+      stress,
+    ],
+    sweep: 8,
+    note: API_NOTE,
+    realApi: true,
+  },
   {
     code: 'API-USTAAD-JOIN',
     page: 'Ustaad join (/ustaad/join; the same flow on /partners/apply/mechanic while access is open)',
@@ -1560,6 +1603,28 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
       stress,
     ],
     sweep: 10,
+    note: API_NOTE,
+    realApi: true,
+  },
+  // Mechanic Network theme switch (founder 2026-12-01): the "Dark mode" row in My choices (all widths) and the header
+  // icon button (from 480 px); pressing flips html[data-theme] and back, with no reload.
+  {
+    code: 'API-USTAAD-THEME',
+    page: 'Ustaad my card (/ustaad/me)',
+    component:
+      'My choices theme row: a switch, 44 px row, inside the card; pressing flips the theme and back',
+    path: '/ustaad/me',
+    scope: '[data-track="ustaad_theme_toggle"]',
+    strategy: 'pairwise',
+    params: [
+      { name: 'width', values: [320, 390, 1280] },
+      theme,
+      locale,
+      { name: 'auth', values: ['customer'] },
+      { name: 'card', values: ['chhotu'] },
+      { name: 'action', values: ['theme-toggle'] },
+    ],
+    sweep: 6,
     note: API_NOTE,
     realApi: true,
   },
@@ -1965,6 +2030,25 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     note: API_NOTE,
     realApi: true,
   },
+  {
+    code: 'API-USTAAD-DISCOVER-SUGGEST',
+    page: 'Ustaad Discover search with suggestions (/ustaad/discover), member',
+    component:
+      'Search field as a combobox with its floating list: mechanic rows (initials, name with the typed part marked, verified tick, level chip, area, top speciality), work and tag rows, "See all results" last; loading row; "No mechanic found"; error row',
+    path: '/ustaad/discover',
+    scope: 'main',
+    strategy: 'pairwise',
+    params: [
+      ...env,
+      { name: 'auth', values: ['customer'] },
+      { name: 'suggest', values: ['open', 'no-match', 'capped', 'loading', 'error'] },
+      stress,
+    ],
+    checks: [...BASE_CHECKS, 'axe'],
+    sweep: 8,
+    note: API_NOTE,
+    realApi: true,
+  },
   // ─────────────── Mechanic Network Learn, Jobs, Saved (spec 23 § 21i-L; batch D1, 2026-11-28) ───────────────
   {
     code: 'API-USTAAD-LEARN',
@@ -2068,6 +2152,25 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
       stress,
     ],
     checks: [...BASE_CHECKS, 'axe'],
+    sweep: 8,
+    note: API_NOTE,
+    realApi: true,
+  },
+  {
+    code: 'API-ADM-APPS-CARDS',
+    page: 'Admin → Partner applications (/admin/applications), real sign-in',
+    component:
+      'Application card by kind and status: name as title, kind · status pill, meta line without the name, kind-only details (a mechanic shows vehicles, work, years, areas as chips and no "Sells"), one action row (Approve, Reject, same height) with the helper line under it, "Show details" only on decided cards (founder 2026-12-01)',
+    path: '/admin/applications',
+    scope: 'main',
+    strategy: 'pairwise',
+    params: [
+      ...env,
+      { name: 'auth', values: ['admin'] },
+      { name: 'kind', values: ['mechanic', 'seller', 'garage'] },
+      { name: 'status', values: ['new', 'approved', 'rejected'] },
+      stress,
+    ],
     sweep: 8,
     note: API_NOTE,
     realApi: true,

@@ -2,13 +2,14 @@
 
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { USTAAD_SEGMENT_CODES, USTAAD_WORK_CODES } from '@mechdost/shared/ustaad/codes';
 import { useSession } from '@/demo/session';
 import { useHydrated } from '@/demo/store';
 import { track } from '@/lib/analytics';
 import { localePath } from '@/lib/locale-path';
 import { UstaadNotEligible } from '../not-eligible';
+import { Choice, Group } from './choice';
 import {
   emptyJoinDraft,
   JOIN_STEPS,
@@ -31,78 +32,6 @@ const CONSENTS: readonly JoinConsent[] = [
   'ustaad_offers',
 ];
 const PROOFS: readonly JoinProof[] = ['owner', 'vouch'];
-
-/** One big tappable choice (≥ 48 px): a native radio or checkbox inside a label, so keyboard and screen readers work. */
-function Choice({
-  type,
-  name,
-  checked,
-  onChange,
-  title,
-  hint,
-  disabled,
-  required,
-}: {
-  type: 'radio' | 'checkbox';
-  name: string;
-  checked: boolean;
-  onChange: () => void;
-  title: string;
-  hint?: string | undefined;
-  disabled?: boolean;
-  required?: boolean;
-}) {
-  return (
-    <label
-      className={`flex min-h-12 cursor-pointer items-start gap-3 rounded-card border-2 px-4 py-3 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus ${
-        checked ? 'border-accent bg-accent/10' : 'border-line-card bg-surface'
-      } ${disabled ? 'cursor-not-allowed opacity-60' : ''}`}
-    >
-      <input
-        type={type}
-        name={name}
-        checked={checked}
-        disabled={disabled}
-        aria-required={required ? true : undefined}
-        onChange={onChange}
-        className="mt-0.5 size-6 shrink-0 accent-[var(--color-accent-button)]"
-      />
-      <span className="grid gap-0.5">
-        <span className="text-base font-bold text-ink">{title}</span>
-        {hint ? <span className="text-sm text-ink-muted">{hint}</span> : null}
-      </span>
-    </label>
-  );
-}
-
-function Group({
-  id,
-  legend,
-  error,
-  children,
-}: {
-  id: string;
-  legend: string;
-  error?: string | undefined;
-  children: ReactNode;
-}) {
-  return (
-    <fieldset
-      id={id}
-      data-invalid={error ? true : undefined}
-      aria-describedby={error ? `${id}-error` : undefined}
-      className="grid gap-3"
-    >
-      <legend className="mb-2 text-sm font-bold text-ink">{legend}</legend>
-      {children}
-      {error ? (
-        <p id={`${id}-error`} className="text-sm font-bold text-error">
-          {error}
-        </p>
-      ) : null}
-    </fieldset>
-  );
-}
 
 function Field({
   id,
@@ -196,13 +125,39 @@ export function UstaadJoinFlow({
   const [notEligible, setNotEligible] = useState(false);
   useEffect(() => {
     if (!session) return;
-    let live = true;
+    // An object, not a `let`: TypeScript narrows a plain flag after the first check and loses the await gap.
+    const run = { live: true };
+    const alive = () => run.live;
     void import('@/lib/ustaad/client').then(async ({ ustaadClient }) => {
       const r = await (await ustaadClient(locale)).me();
-      if (live && !r.ok && r.code === 'USTAAD_NOT_ELIGIBLE') setNotEligible(true);
+      if (run.live && !r.ok && r.code === 'USTAAD_NOT_ELIGIBLE') setNotEligible(true);
     });
+    // Regression fix 2026-12-01: what the approved mechanic selected on the application (vehicles, work, years, area)
+    // starts filled here, so nobody fills it twice. Only an untouched draft is filled.
+    void Promise.all([import('@/lib/mechanic-application-api'), import('@/lib/city-pincodes-api')]).then(
+      async ([{ myMechanicApplication }, { cityPincodes }]) => {
+        const mine = await myMechanicApplication(locale);
+        const a = mine.ok ? mine.data.application : null;
+        if (!run.live || a?.status !== 'approved' || !a.specialities) return;
+        const pin = a.pincode ?? '';
+        const list = await cityPincodes('RPR', locale);
+        const area = (list.ok ? list.data.find((p) => p.pincode === pin)?.area : null) ?? '';
+        if (!alive()) return;
+        setDraft((d) =>
+          d.specialities.length > 0 || d.yearsClaimed !== ''
+            ? d
+            : {
+                ...d,
+                specialities: a.specialities ?? [],
+                yearsClaimed: a.yearsClaimed === null ? '' : String(a.yearsClaimed),
+                pincode: d.pincode || pin,
+                areaLabel: d.areaLabel || area,
+              },
+        );
+      },
+    );
     return () => {
-      live = false;
+      run.live = false;
     };
   }, [session, locale]);
 

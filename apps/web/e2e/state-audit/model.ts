@@ -1367,6 +1367,25 @@ export const COMPONENTS: readonly ComponentDef[] = [
     sweep: 12,
     core: coreAt([390], (r) => r.data === 'limit' || r.data === 'long'),
   },
+  // My Garage theme switch (founder 2026-12-01): the top bar's icon button flips html[data-theme] and back, with no
+  // reload; 44 px target, inside the bar, at 320 / 390 / 1280 in both themes.
+  {
+    code: 'ACC-MYGARAGE-THEME',
+    page: 'My Garage (/garage)',
+    component: 'Top bar theme icon button: present, 44 px, inside the bar; pressing flips the theme and back',
+    path: '/garage',
+    scope: 'header [data-track="garage_theme_toggle"]',
+    strategy: 'pairwise',
+    params: [
+      { name: 'width', values: [320, 390, 1280] },
+      theme,
+      locale,
+      { name: 'auth', values: ['customer'] },
+      { name: 'data', values: ['one'] },
+      { name: 'action', values: ['theme-toggle'] },
+    ],
+    sweep: 6,
+  },
   // My Garage → "My vehicles" sheet (rebuilt 2026-11-29, simulation B2): full-width rows with the vehicle art, name on
   // one line, year · fuel · km, plate chip, Edit and Remove, at one / the limit of 10 / long Hindi text.
   {
@@ -1401,6 +1420,8 @@ export const COMPONENTS: readonly ComponentDef[] = [
       { name: 'auth', values: ['customer'] },
       { name: 'data', values: ['one'] },
       { name: 'pick', values: ['none', 'type'] },
+      // `prepare` opens the sheet only for a case with `open` set (the hook sits inside that branch).
+      { name: 'open', values: ['first'] },
     ],
     sweep: 8,
     // Full audit only (the per-push subset is at its cap).
