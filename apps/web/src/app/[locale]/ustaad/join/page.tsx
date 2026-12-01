@@ -3,6 +3,7 @@ import { ClientMessages } from '@/components/ui/client-messages';
 import { UstaadJoinFlow } from '@/components/ustaad/join/join-flow';
 import type { Locale } from '@/i18n/routing';
 import { guardUstaadPage } from '@/lib/ustaad/page-guard';
+import { PageBackLink } from '@/components/ustaad/shell/page-back-link';
 
 interface Props {
   params: Promise<{ locale: Locale }>;
@@ -23,6 +24,7 @@ export default async function UstaadJoinPage({ params, searchParams }: Props) {
   const t = await getTranslations({ locale, namespace: 'ustaad.join' });
   return (
     <div className="mx-auto grid max-w-xl gap-6">
+      <PageBackLink to="home" page="join" framed={false} />
       <div>
         <h1 className="font-heading text-[clamp(24px,5vw,32px)] font-extrabold tracking-[-0.02em] text-ink">
           {t('title')}

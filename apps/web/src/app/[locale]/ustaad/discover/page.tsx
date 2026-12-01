@@ -4,6 +4,7 @@ import { MemberGate } from '@/components/ustaad/common';
 import { DiscoverView } from '@/components/ustaad/discover/discover-view';
 import { parseDiscoverFilters } from '@/components/ustaad/messages/view';
 import { guardUstaadPage } from '@/lib/ustaad/page-guard';
+import { PageBackLink } from '@/components/ustaad/shell/page-back-link';
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
@@ -27,6 +28,7 @@ export default async function UstaadDiscoverPage({ searchParams }: Props) {
         'segments',
       ]}
     >
+      <PageBackLink to="home" page="discover" />
       <MemberGate>
         <DiscoverView filters={filters} />
       </MemberGate>

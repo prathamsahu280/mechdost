@@ -3,6 +3,7 @@ import { ClientMessages } from '@/components/ui/client-messages';
 import { MemberGate } from '@/components/ustaad/common';
 import { AskComposer } from '@/components/ustaad/qa/ask-composer';
 import { guardUstaadPage } from '@/lib/ustaad/page-guard';
+import { PageBackLink } from '@/components/ustaad/shell/page-back-link';
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
@@ -21,6 +22,7 @@ export default async function UstaadAskNewPage() {
         'segments',
       ]}
     >
+      <PageBackLink to="ask" page="ask_new" />
       <MemberGate>
         <AskComposer />
       </MemberGate>

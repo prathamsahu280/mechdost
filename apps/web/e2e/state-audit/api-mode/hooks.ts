@@ -241,6 +241,17 @@ async function prepareApi(page: Page, c: AuditCase): Promise<string[]> {
     await settleApi(page);
   }
 
+  // Liked / Kaam ka (founder 2026-12-01): take the reaction off the first card; it leaves at once (after=removed, with
+  // Undo and the "Removed" line) or the API refuses and it comes back (after=refused, with the message).
+  if (c.code === 'API-USTAAD-MY-REACTIONS' && (c.state.after === 'removed' || c.state.after === 'refused')) {
+    const track = c.state.type === 'useful' ? 'ustaad_post_useful' : 'ustaad_post_like';
+    const btn = main.locator(`button[data-track="${track}"]`).first();
+    await btn.waitFor({ timeout: 5_000 }).catch(() => notes.push('no reaction button'));
+    await clickIfPresent(btn, notes, 'take reaction off');
+    await settleApi(page);
+    await page.waitForTimeout(400);
+  }
+
   // Saved (Mechanic Network): press the first collection chip, so the list is the collection's own.
   if (c.code === 'API-USTAAD-SAVED' && c.state.list === 'collection') {
     const chip = main.locator('[role="group"]').nth(1).locator('button[aria-pressed]').first();

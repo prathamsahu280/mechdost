@@ -10,6 +10,7 @@
  */
 import { z } from 'zod';
 import { POST_KINDS, POST_TEMPLATES } from '../codes';
+import { PostViewDto } from './feed';
 
 /** What My posts lists; `all` mixes the three. */
 export const MY_CONTENT_KINDS = ['post', 'question', 'answer'] as const;
@@ -26,7 +27,7 @@ export const MY_REACTION_TYPES = ['like', 'useful'] as const;
 export type MyReactionType = (typeof MY_REACTION_TYPES)[number];
 
 /** The most words of an item a row shows (the item itself opens for the rest). */
-export const MY_CONTENT_TEXT_MAX = 160;
+export const MY_CONTENT_TEXT_MAX = 2000;
 
 const cursor = z.string().max(300).optional();
 const limit = z.coerce.number().int().min(1).max(30).default(20);
@@ -46,7 +47,7 @@ export const MyContentItemDto = z.object({
   postKind: z.enum(POST_KINDS).nullable(),
   /** A post's template (`fix_log`, `tip`, `before_after`); null otherwise. */
   template: z.enum(POST_TEMPLATES).nullable(),
-  /** Up to 160 characters of my own words (a question's title, a post's body or fix symptom); may be empty. */
+  /** My own words in full, up to 2,000 characters (a question's title, an answer's body, a post's body or fix symptom); may be empty. The screen clamps long text with "Read more". */
   text: z.string(),
   /** The question's public code (`UQ-…`) for a question or an answer; null for a post. */
   code: z.string().nullable(),
@@ -69,6 +70,11 @@ export const MyContentItemDto = z.object({
   canEdit: z.boolean(),
   /** True after an edit: the row shows "Edited". */
   edited: z.boolean(),
+  /**
+   * The same post view the feed uses, for my live or held posts (founder 2026-12-01: "if it properly even renders the
+   * whole post"): the screen renders the real post card with its menu. Null for questions, answers and removed posts.
+   */
+  post: PostViewDto.nullable(),
 });
 export type MyContentItem = z.infer<typeof MyContentItemDto>;
 

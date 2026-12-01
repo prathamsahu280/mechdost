@@ -2821,6 +2821,16 @@ created_at)`, `ustaad_answers (author_id, created_at)`, `ustaad_reactions (membe
   removal), web `apps/web/test/ustaad-mine.test.ts` (7). Audit rows `API-USTAAD-MY-POSTS` (`list`, `delete=asking`) and
   `API-USTAAD-MY-REACTIONS` (`type`, `list`), fixtures `e2e/state-audit/api-mode/ustaad-mine-fixtures.ts`.
 
+### 21z.8a Lists update in place, back links, edit-sheet media (founder 2026-12-01)
+
+- Liked / Kaam ka: taking the reaction off the card removes it at once (collapse 200 ms, none with reduced motion), a status line says so, an Undo button (focused) repeats the reaction through the same API; if the API refuses the card comes back with "Couldn't remove it". Empty state shows when the last card leaves. Pure helpers: `lib/ustaad/list-removal.ts`.
+- Saved: Unsave removes the row with the same Undo; a refused call puts the row back. My posts: Delete asks, then the row leaves; the tab count of its own kind drops (was always "posts").
+- Back link: `PageBackLink` (server component, `ustaad.back.*`) above the heading on Me / My posts / Liked / Standing / Location / Saved / Network / a post / a question / a job / post a job / a profile / a tag / Discover / Ask. Guard: `apps/web/test/ustaad-back-links.test.ts`.
+- Edit sheet: `GET /ustaad/me/posts/{id}` now returns `media` (read-only); the sheet shows an inert strip (photo tiles, video, voice with seconds, document chip) and "Photos, videos and voice notes stay as they are. You can change the words."
+- My posts renders the whole post: `GET /ustaad/me/posts` items carry `post` (the feed's own `PostView`, built by `ustaadPostsByIds`) for my live or held posts, and the screen renders the real post card (media, poll, fix log, link, menu with Edit and Delete). A removed post keeps its summary row with the reason and the way to appeal. Questions and answers keep their row with the full words (up to 2,000 characters) and "Read more". `MY_CONTENT_TEXT_MAX` is 2000 (was 160).
+- Back links: the question and job screens carry their own link inside the component (one each, not repeated by the page). `PageBackLink` is framed in the same column as the screen (`framed={false}` when the page already has a container). Added to Area, Learn and Join (to Home).
+- Other lists (Following/Followers, Blocked/Muted, Connections requests): the row already leaves after the server confirms, by a silent refresh with a live note and focus on the heading (no reload); no Undo (decline and remove are not reversible by the same call). Message requests are accepted or declined inside the thread.
+
 ### 21z.9 Members edit their own posts, questions and answers (founder 2026-12-01, Q-U-MINE1)
 
 Founder: "yes they can edit the posts and no the polls close by themselves". Decision entry "Mechanic Network: members can

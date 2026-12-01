@@ -9,11 +9,26 @@
 import { EditableContentDto } from '@mechdost/shared/ustaad/dto/edit';
 import { FeedPageDto } from '@mechdost/shared/ustaad/dto/feed';
 import { MyContentPageDto, type MyContentItem } from '@mechdost/shared/ustaad/dto/mine';
-import { StatusResponse } from '@mechdost/shared/ustaad/dto/responses';
+import {
+  LikeStateResponse,
+  StatusResponse,
+  UsefulStateResponse,
+} from '@mechdost/shared/ustaad/dto/responses';
 import type { AuditCase } from '../cases.ts';
 import type { Mock, Reply } from './mock-api.ts';
 import { failed, get, iso, LONG_EN, long, meMember, type Out, uuid } from './ustaad-member-fixtures.ts';
 import { author, mediaMocks, medium, name, post } from './ustaad-social-fixtures.ts';
+
+/** Media of the post the edit sheet opens on (`editMedia`): photos, one video, one voice note or one PDF. */
+function editMedia(c: AuditCase) {
+  const by: Record<string, () => ReturnType<typeof medium>[]> = {
+    photos: () => [medium('image', 41), medium('image', 42), medium('image', 43)],
+    video: () => [medium('video', 44)],
+    voice: () => [medium('audio', 45, { durationMs: 42_000 })],
+    pdf: () => [medium('document', 46)],
+  };
+  return by[c.state.editMedia ?? '']?.() ?? [];
+}
 
 const words = (c: AuditCase, en: string) => (long(c) ? `${en} ${LONG_EN}` : en);
 
@@ -31,12 +46,57 @@ function row(over: Partial<MyContentItem> & Pick<MyContentItem, 'id' | 'kind'>):
     canDelete: over.kind === 'post',
     canEdit: true,
     edited: false,
+    post: null,
     ...over,
   };
 }
 
+/** A post row carries the feed's post view (the screen renders the real card); a removed post keeps its summary. */
+function withPost(c: AuditCase, r: MyContentItem): MyContentItem {
+  if (r.kind !== 'post' || r.status === 'removed') return r;
+  const media: Record<string, string> = {
+    photo: 'image',
+    voice: 'audio',
+    video: 'video',
+    document: 'document',
+  };
+  const kind = r.postKind ?? 'text';
+  const mk = media[kind];
+  return {
+    ...r,
+    post: post(c, author(c, 9, 'Me', 'मैं'), {
+      id: r.id,
+      kind,
+      template: r.template,
+      body: r.template === 'fix_log' ? null : r.text,
+      fix:
+        r.template === 'fix_log'
+          ? { symptom: r.text, cause: words(c, 'Plug gap too wide'), fix: words(c, 'Set the gap to 0.8 mm') }
+          : null,
+      media: mk ? [medium(mk, 60 + r.id.length)] : [],
+      mine: true,
+      status: r.status === 'held' ? 'held' : 'visible',
+      createdAt: r.createdAt,
+    }),
+  };
+}
+
 function myItems(c: AuditCase): MyContentItem[] {
+  return rawItems(c).map((r) => withPost(c, r));
+}
+
+function rawItems(c: AuditCase): MyContentItem[] {
   if (c.state.list === 'empty') return [];
+  // One row per kind of post, so every kind's row (badge, words, counts, Open) is checked.
+  if (c.state.list === 'all-kinds')
+    return (['text', 'photo', 'voice', 'video', 'document', 'poll'] as const).map((k, i) =>
+      row({
+        id: uuid(3200 + i),
+        kind: 'post',
+        postKind: k,
+        text: words(c, `A ${k} post, with its own words`),
+      }),
+    );
   const posts = [
     row({ id: uuid(3001), kind: 'post', text: words(c, 'Battery terminal cleaned and tightened') }),
     row({
@@ -73,7 +133,7 @@ function myItems(c: AuditCase): MyContentItem[] {
     row({
       id: uuid(3005),
       kind: 'answer',
-      text: '',
+      text: words(c, 'Set the plug gap to 0.8 mm and clean the carburettor jet'),
       code: 'UQ-RPR-2026-AAAAA2',
       counts: { likes: null, useful: 4, replies: 0 },
       createdAt: iso(60 * 50),
@@ -95,6 +155,7 @@ export const editableMock = (): Mock =>
       fixFix: null,
       pollOptions: null,
       pollLocked: false,
+      media: editMedia(c),
       held: false,
       editedAt: null,
     } satisfies Out<typeof EditableContentDto>,
@@ -104,6 +165,7 @@ export function ustaadMyPostsMocks(): Mock[] {
   return [
     meMember(),
     editableMock(),
+    ...mediaMocks(),
     get(/^\/ustaad\/me\/posts$/, MyContentPageDto, (c, q) => {
       if (c.state.list === 'error') return failed();
       const all = myItems(c);
@@ -129,6 +191,21 @@ export function ustaadMyReactionsMocks(): Mock[] {
   return [
     meMember(),
     ...mediaMocks(),
+    // Taking a reaction off (the card leaves the list at once; `after=refused`: the API says no and it comes back).
+    {
+      method: 'DELETE',
+      path: /^\/ustaad\/posts\/[^/]+\/like$/,
+      schema: LikeStateResponse,
+      reply: ({ c }): Reply =>
+        c.state.after === 'refused' ? failed() : { body: { liked: false, likes: 11 } },
+    },
+    {
+      method: 'DELETE',
+      path: /^\/ustaad\/posts\/[^/]+\/useful$/,
+      schema: UsefulStateResponse,
+      reply: ({ c }): Reply =>
+        c.state.after === 'refused' ? failed() : { body: { useful: false, usefulCount: 1, izzat: 0 } },
+    },
     get(/^\/ustaad\/me\/reactions$/, FeedPageDto, (c, q) => {
       if (c.state.list === 'error') return failed();
       if (c.state.list === 'empty') return { body: { items: [], nextCursor: null } };

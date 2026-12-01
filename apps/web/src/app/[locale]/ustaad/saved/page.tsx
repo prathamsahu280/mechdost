@@ -5,6 +5,7 @@ import { MemberGate } from '@/components/ustaad/common';
 import { SavedScreen } from '@/components/ustaad/saved/saved-screen';
 import type { Locale } from '@/i18n/routing';
 import { guardUstaadPage } from '@/lib/ustaad/page-guard';
+import { PageBackLink } from '@/components/ustaad/shell/page-back-link';
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
@@ -19,6 +20,7 @@ export default async function UstaadSavedPage({ params }: Props) {
   const t = await getTranslations({ locale, namespace: 'ustaad.saved' });
   return (
     <div className="mx-auto grid max-w-2xl gap-4">
+      <PageBackLink to="me" page="saved" framed={false} />
       <header>
         <h1 className="font-heading text-[clamp(24px,5vw,32px)] font-extrabold tracking-[-0.02em] text-ink">
           {t('title')}

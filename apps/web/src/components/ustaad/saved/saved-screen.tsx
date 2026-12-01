@@ -39,7 +39,8 @@ const chip = (on: boolean) =>
 /**
  * `/ustaad/saved` (spec 23 § 5, § 21i): everything I saved, newest first, only for me. Chips by kind and by collection
  * (with counts), a word search, a row per item that opens the item, "Add to collection" per row, "Load more" by the
- * API's cursor. Unsaving keeps the row until the next load (so a slip can be undone with the same button).
+ * API's cursor. Unsaving takes the row out at once with an Undo (founder 2026-12-01: a list must not need a reload);
+ * a refused call puts it back with a message.
  */
 export function SavedScreen() {
   const t = useTranslations('ustaad.saved');
@@ -56,7 +57,15 @@ export function SavedScreen() {
   const [page, setPage] = useState<Page>({ status: 'loading' });
   const [loadingMore, setLoadingMore] = useState(false);
   const [tick, setTick] = useState(0);
-  const [unsaved, setUnsaved] = useState<ReadonlySet<string>>(new Set());
+  const [note, setNote] = useState('');
+  const [undo, setUndo] = useState<{ it: SavedItem; index: number } | null>(null);
+  const undoRef = useRef<HTMLButtonElement>(null);
+  /** The same value as `undo`, for the Save button of a row that has already left (its callbacks are from an older render). */
+  const pending = useRef<{ it: SavedItem; index: number } | null>(null);
+  const noteRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (undo) undoRef.current?.focus();
+  }, [undo]);
   const [sheet, setSheet] = useState<{ item: SavedItem | null } | null>(null);
   const [collections, setCollections] = useState<SaveCollection[] | null>(null);
   const [sample, setSample] = useState(false);
@@ -96,7 +105,8 @@ export function SavedScreen() {
         }
         setItems(r.data.items);
         setNext(r.data.nextCursor);
-        setUnsaved(new Set());
+        setUndo(null);
+        setNote('');
         setPage({ status: 'ok' });
       })
       .catch(() => {
@@ -142,6 +152,43 @@ export function SavedScreen() {
   function openSheet(item: SavedItem | null, from: HTMLElement) {
     opener.current = from;
     setSheet({ item });
+  }
+
+  const same = (a: SavedItem, b: SavedItem) => a.kind === b.kind && a.id === b.id;
+  /** Takes the row out at once (the Save button already flipped); the API call is the Save button's own. */
+  function unsave(it: SavedItem) {
+    const index = items.findIndex((x) => same(x, it));
+    if (index < 0) return;
+    setItems((cur) => cur.filter((x) => !same(x, it)));
+    pending.current = { it, index };
+    setUndo({ it, index });
+    setNote(t('unsavedDone'));
+    summary.refresh();
+  }
+  /** Puts the row back where it was (Undo, or the API refused the unsave). Never twice. */
+  function putBack(why: 'undo' | 'refused') {
+    const p = pending.current;
+    if (!p) return;
+    const { it, index } = p;
+    pending.current = null;
+    setItems((cur) => {
+      if (cur.some((x) => same(x, it))) return cur;
+      const at = Math.min(index, cur.length);
+      return [...cur.slice(0, at), it, ...cur.slice(at)];
+    });
+    setUndo(null);
+    setNote(why === 'undo' ? t('undone') : t('unsaveFailed'));
+    noteRef.current?.focus();
+    summary.refresh();
+  }
+  async function undoUnsave() {
+    if (!undo) return;
+    const r = await (await ustaadClient(locale)).setSaved(undo.it.kind, undo.it.id, true);
+    if (r.ok) putBack('undo');
+    else {
+      setNote(t('unsaveFailed'));
+      noteRef.current?.focus();
+    }
   }
 
   const filtered = kind !== null || collectionId !== null || q !== '';
@@ -252,6 +299,25 @@ export function SavedScreen() {
       <p role="status" className="sr-only">
         {page.status === 'ok' ? t('resultCount', { count: items.length }) : ''}
       </p>
+      <p
+        ref={noteRef}
+        tabIndex={-1}
+        role="status"
+        className="text-sm font-bold text-ink empty:hidden focus-visible:outline-3 focus-visible:outline-focus"
+      >
+        {note}
+      </p>
+      {undo ? (
+        <button
+          ref={undoRef}
+          type="button"
+          className={`${btnQuiet} justify-self-start`}
+          data-track="ustaad_saved_undo"
+          onClick={() => void undoUnsave()}
+        >
+          {t('undo')}
+        </button>
+      ) : null}
 
       {page.status === 'loading' ? <LoadingBlock /> : null}
       {page.status === 'error' ? (
@@ -275,7 +341,6 @@ export function SavedScreen() {
       {page.status === 'ok' && items.length > 0 ? (
         <ul className="grid gap-3">
           {items.map((it) => {
-            const gone = unsaved.has(`${it.kind}:${it.id}`);
             const words = it.kind === 'lesson' && locale === 'hi' && it.textHi ? it.textHi : it.text;
             return (
               <li key={`${it.kind}:${it.id}`} className={`${card} grid gap-2`}>
@@ -301,34 +366,25 @@ export function SavedScreen() {
                   <SaveControl
                     kind={it.kind}
                     id={it.id}
-                    saved={!gone}
+                    saved
                     onChange={(on) => {
-                      setUnsaved((cur) => {
-                        const n = new Set(cur);
-                        if (on) n.delete(`${it.kind}:${it.id}`);
-                        else n.add(`${it.kind}:${it.id}`);
-                        return n;
-                      });
-                      if (!on)
-                        setItems((cur) => cur.map((x) => (x === it ? { ...x, collectionIds: [] } : x)));
-                      summary.refresh();
+                      if (!on) unsave(it);
+                      else putBack('refused');
                     }}
                   />
-                  {gone ? null : (
-                    <button
-                      type="button"
-                      className={btnQuiet}
-                      aria-haspopup="dialog"
-                      data-disclosure-trigger={`saved-collections-${it.kind}`}
-                      data-track="ustaad_saved_add_to_collection"
-                      onClick={(e) => {
-                        openSheet(it, e.currentTarget);
-                      }}
-                    >
-                      <UstaadIcon name="plus" />
-                      {t('addToCollection')}
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    className={btnQuiet}
+                    aria-haspopup="dialog"
+                    data-disclosure-trigger={`saved-collections-${it.kind}`}
+                    data-track="ustaad_saved_add_to_collection"
+                    onClick={(e) => {
+                      openSheet(it, e.currentTarget);
+                    }}
+                  >
+                    <UstaadIcon name="plus" />
+                    {t('addToCollection')}
+                  </button>
                   {it.collectionIds.length > 0 ? (
                     <span className="text-[13px] text-muted">
                       {t('inCollections', { count: it.collectionIds.length })}

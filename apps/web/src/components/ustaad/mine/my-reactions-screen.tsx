@@ -15,7 +15,7 @@ import { UstaadIcon } from '../shell/icons';
  * Me → Liked / Kaam ka (founder 2026-11-30, spec 23 § 21z.8): live posts I liked or marked kaam ka, newest first, only
  * for me, as the feed's own post cards (like, kaam ka, save, replies and the menu all work here). Two tabs are links
  * (`?type=useful`), so Back and a shared address keep the tab. Removed, held, blocked, muted and left authors' posts
- * never show (the API leaves them out). Un-liking keeps the card until the next load, so a slip can be undone.
+ * never show (the API leaves them out). Taking the reaction off removes the card at once, with Undo (founder 2026-12-01); a refused call puts it back.
  */
 export function MyReactionsScreen({ type }: { type: MyReactionType }) {
   const t = useTranslations('ustaad.mine');
@@ -55,6 +55,7 @@ export function MyReactionsScreen({ type }: { type: MyReactionType }) {
       <PostList
         key={type}
         listKey={`my-reactions-${type}`}
+        reactionList={type}
         load={(c, cursor) => c.myReactions(type, cursor)}
         empty={
           <div className={`${card} grid justify-items-center gap-3 text-center`}>

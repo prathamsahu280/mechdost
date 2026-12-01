@@ -2011,9 +2011,11 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     params: [
       ...env,
       { name: 'auth', values: ['customer'] },
-      { name: 'list', values: ['mixed', 'posts-only', 'empty', 'error'] },
+      { name: 'list', values: ['mixed', 'posts-only', 'all-kinds', 'empty', 'error'] },
       { name: 'delete', values: ['idle', 'asking'] },
       { name: 'edit', values: ['idle', 'open'] },
+      // The media shown (read-only) above the words in the edit sheet; only meaningful with edit=open.
+      { name: 'editMedia', values: ['none', 'photos', 'video', 'voice', 'pdf'] },
       stress,
     ],
     checks: [...BASE_CHECKS, 'axe'],
@@ -2034,10 +2036,12 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
       { name: 'auth', values: ['customer'] },
       { name: 'type', values: ['like', 'useful'] },
       { name: 'list', values: ['posts', 'empty', 'error'] },
+      // After taking the reaction off the first card: idle, removed (card gone, Undo shown), refused (card back + message).
+      { name: 'after', values: ['idle', 'removed', 'refused'] },
       stress,
     ],
     checks: [...BASE_CHECKS, 'axe'],
-    sweep: 6,
+    sweep: 8,
     note: API_NOTE,
     realApi: true,
   },

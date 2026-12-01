@@ -8065,7 +8065,21 @@
       "editWords": "Your words",
       "editOptions": "Poll options",
       "editOption": "Option {n}",
-      "editTextOnly": "Photos and files cannot be changed here. Your earlier words are kept for our team."
+      "editTextOnly": "Photos and files cannot be changed here. Your earlier words are kept for our team.",
+      "editMediaKept": "Photos, videos and voice notes stay as they are. You can change the words.",
+      "editMediaPhotos": "{count, plural, one {# photo} other {# photos}}",
+      "editMediaVideos": "{count, plural, one {# video} other {# videos}}",
+      "editMediaVoices": "{count, plural, one {# voice note} other {# voice notes}}",
+      "editMediaDocs": "{count, plural, one {# document} other {# documents}}",
+      "editMediaVideoChip": "Video",
+      "editMediaDocChip": "Document",
+      "editMediaSeconds": "{seconds} s",
+      "reaction_undo": "Undo",
+      "reaction_unlikedDone": "Removed from Liked.",
+      "reaction_unusefulDone": "Removed from Kaam ka.",
+      "reaction_restoredDone": "Put back.",
+      "reaction_restoreFailed": "Couldn't put it back. Try again.",
+      "reaction_removeFailed": "Couldn't remove it, so it is back in the list."
     },
     "local": {
       "title": "Pin my garage",
@@ -9875,7 +9889,11 @@
       "err_failed": "Did not work. Try again.",
       "err_empty": "Write a name.",
       "err_tooLong": "Use at most 40 letters.",
-      "err_invalid": "Remove the marks < and >."
+      "err_invalid": "Remove the marks < and >.",
+      "unsavedDone": "Removed from Saved.",
+      "undo": "Undo",
+      "undone": "Put back in Saved.",
+      "unsaveFailed": "Couldn't change Saved. Try again."
     },
     "mine": {
       "postsTitle": "My posts",
@@ -9941,6 +9959,12 @@
       "close": "Close video",
       "recognised": "YouTube video: it will play inside the post",
       "startsAt": "Starts at {time}"
+    },
+    "back": {
+      "me": "Back to Me",
+      "home": "Back to Home",
+      "ask": "Back to Questions",
+      "jobs": "Back to Jobs"
     }
   },
   "savings": {

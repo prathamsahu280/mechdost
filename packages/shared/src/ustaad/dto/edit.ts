@@ -6,6 +6,7 @@
  */
 import { z } from 'zod';
 import { CORRECTION_APPLIED } from '../codes';
+import { PostMediaViewDto } from './feed';
 
 export const USTAAD_EDITABLE_KINDS = ['post', 'question', 'answer'] as const;
 export type UstaadEditableKind = (typeof USTAAD_EDITABLE_KINDS)[number];
@@ -32,6 +33,8 @@ export const EditableContentDto = z.object({
   pollOptions: z.array(z.string()).nullable(),
   /** True once anyone voted: the options can no longer change (the body still can). */
   pollLocked: z.boolean(),
+  /** A post's attached media (read-only in the edit sheet, which shows them as a strip); empty for Q&A. */
+  media: z.array(PostMediaViewDto),
   /** True for a held item: an edit keeps it held until a community manager decides. */
   held: z.boolean(),
   /** The time of the last edit; null when never edited. */

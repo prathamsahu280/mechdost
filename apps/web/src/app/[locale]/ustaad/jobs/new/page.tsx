@@ -3,6 +3,7 @@ import { ClientMessages } from '@/components/ui/client-messages';
 import { MemberGate } from '@/components/ustaad/common';
 import { JobPostForm } from '@/components/ustaad/jobs/job-post-form';
 import { guardUstaadPage } from '@/lib/ustaad/page-guard';
+import { PageBackLink } from '@/components/ustaad/shell/page-back-link';
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
@@ -23,6 +24,7 @@ export default async function UstaadJobNewPage() {
         'segments',
       ]}
     >
+      <PageBackLink to="jobs" page="job_new" />
       <MemberGate>
         <JobPostForm />
       </MemberGate>

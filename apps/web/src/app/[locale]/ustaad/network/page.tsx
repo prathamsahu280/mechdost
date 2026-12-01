@@ -4,6 +4,7 @@ import { MemberGate } from '@/components/ustaad/common';
 import { parseNetworkTab } from '@/components/ustaad/messages/view';
 import { NetworkView } from '@/components/ustaad/network/network-view';
 import { guardUstaadPage } from '@/lib/ustaad/page-guard';
+import { PageBackLink } from '@/components/ustaad/shell/page-back-link';
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
@@ -26,6 +27,7 @@ export default async function UstaadNetworkPage({ searchParams }: Props) {
         'segments',
       ]}
     >
+      <PageBackLink to="me" page="network" />
       <MemberGate>
         <NetworkView tab={tab} />
       </MemberGate>
