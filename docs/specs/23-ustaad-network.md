@@ -2890,3 +2890,5 @@ Before `ustaad.access` goes to `open`, QA content (authors on the preview-tester
 ## 21i-N. Conversation composer as a fixed bar (2026-12-01, founder phone report)
 
 The composer of an open conversation is a `fixed` bottom bar (`ComposerBar`): it never scrolls with the page, is lifted by the phone keyboard (`useKeyboardLift`, `--u-kb`) and publishes its height as `--composer-h`, which the thread pads its list with. Buttons are WhatsApp-style: text pill, round 48 px Photo, one round 48 px slot that is Mic when empty and Send with text (names via `aria-label`). The photo picker still opens inside the tap. Decisions entry 2026-12-01; tests `ustaad-composer-bar.test.ts`.
+
+Update 2026-12-01 (section 12 WhatsApp): the template names `ustaad_message_request`, `ustaad_question_answered`, `ustaad_account_notice` are retired (Meta classed them MARKETING); the events use `ustaad_message_request_v2`, `ustaad_answer_received_v2`, `ustaad_account_update_v2` with factual, non-promotional wording (decisions 2026-12-01).
