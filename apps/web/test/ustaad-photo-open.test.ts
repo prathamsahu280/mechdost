@@ -29,7 +29,13 @@ describe('photos outside posts open the shared viewer', () => {
     expect(v).toContain('data-photo-open');
     expect(v).toContain('{lightbox.viewer}');
   });
-  it('a photo in a reply opens it too', () => {
+  it('a post photo returns focus a frame after the modal viewer closes', () => {
+    const p = src('components/ustaad/feed/post-media.tsx');
+    expect(p).toMatch(
+      /setViewing\(null\);[\s\S]{0,260}requestAnimationFrame\(\(\) => \{\s*opener\.current\?\.focus\(\)/,
+    );
+  });
+  it('a photo in a reply opens it too (through the lightbox, which restores focus the same way)', () => {
     const c = src('components/ustaad/feed/comments-sheet.tsx');
     expect(c).toContain('useLightbox(');
     expect(c).toContain("aria-label={t('openPhotoOne')}");

@@ -159,7 +159,10 @@ export function PhotoGallery({ media, eager = false }: { media: PostMediaView[];
           start={viewing}
           onClose={() => {
             setViewing(null);
-            opener.current?.focus();
+            // The viewer is a modal: the page behind it is inert until it has unmounted, so focus returns a frame later.
+            requestAnimationFrame(() => {
+              opener.current?.focus();
+            });
           }}
         />
       ) : null}
