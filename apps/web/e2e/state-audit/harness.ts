@@ -35,6 +35,7 @@ import { filledFieldValue } from './fill-values.ts';
 import { echoedWords, withoutEcho } from './hindi-echo.ts';
 import { knownIssueFor } from './known-issues.ts';
 import { navCheck } from './nav-run.ts';
+import { pinnedCheck } from './pinned.ts';
 import { CARTS, COMPARES, PRODUCTS, TRUST_KEYS } from './model.ts';
 
 /** Never measured: the map canvas, its controls and pins (dedicated map tests cover them, T10). */
@@ -613,6 +614,8 @@ export async function runCase(page: Page, c: AuditCase, info: TestInfo, api?: Ap
 
   // Panels opened by a button can be closed (clicks the openers, so it runs after the measurements).
   if (has('dismiss')) findings.push(...(await dismissCheck(page, c.scope)));
+
+  if (has('pinned')) findings.push(...(await pinnedCheck(page)));
 
   // Last: the walk leaves the page.
   if (has('nav')) findings.push(...(await navCheck(page, c)));
