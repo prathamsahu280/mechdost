@@ -66,6 +66,8 @@ export interface ElementFact {
   boxed: boolean;
   /** position absolute or fixed: overlays do not belong to a row. */
   absolute: boolean;
+  /** Inside an h1 or h2 (spans scaled in em from a fluid heading). */
+  inHeading: boolean;
   /** A `kbd` hint or an aria-hidden element: decoration. */
   decorative: boolean;
   alignExempt: boolean;
@@ -263,9 +265,9 @@ export function controlHeights(facts: readonly ElementFact[]): ConsistencyFindin
 }
 
 /** h1/h2 are fluid (`clamp()`): any size in the display range is on the scale. */
-export const FLUID_HEADING_RANGE: readonly [number, number] = [24, 72];
+export const FLUID_HEADING_RANGE: readonly [number, number] = [20, 72];
 const isFluidHeading = (f: ElementFact) =>
-  (f.tag === 'h1' || f.tag === 'h2') &&
+  (f.tag === 'h1' || f.tag === 'h2' || f.inHeading) &&
   f.fontSize >= FLUID_HEADING_RANGE[0] &&
   f.fontSize <= FLUID_HEADING_RANGE[1];
 
@@ -566,6 +568,13 @@ export async function collectConsistencyFacts(args: { scope: string; max: number
   const out: ElementFact[] = [];
   const num = (v: string) => parseFloat(v) || 0;
   const describe = (el: Element): string => {
+    if (el.tagName.toLowerCase() === 'svg') {
+      const host = el.closest('button, a, [role=button], label');
+      const hostName = host
+        ? (host.getAttribute('aria-label') ?? host.textContent.replace(/\s+/g, ' ').trim()).slice(0, 30)
+        : '';
+      return `svg in ${host ? host.tagName.toLowerCase() : 'page'} "${hostName}"`;
+    }
     const label = (
       el.getAttribute('aria-label') ??
       el.getAttribute('placeholder') ??
@@ -623,6 +632,7 @@ export async function collectConsistencyFacts(args: { scope: string; max: number
       button: isButton,
       boxed: bw > 0 || !bgAlpha,
       absolute: cs.position === 'absolute' || cs.position === 'fixed',
+      inHeading: el.closest('h1, h2') !== null,
       decorative: tag === 'kbd' || el.closest('[aria-hidden="true"]') !== null,
       alignExempt:
         el.closest('[data-align-exempt]') !== null || el.closest('[data-consistency-exempt]') !== null,

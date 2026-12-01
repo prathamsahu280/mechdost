@@ -97,7 +97,7 @@ export function ConsentBanner({ copy }: { copy: ConsentCopy }) {
   };
   // Compact on phones: the full notice stays, but it must not hide the page's main action (QA 2026-11-14, P5).
   const button =
-    'press inline-flex min-h-11 flex-1 items-center justify-center rounded-button border border-ink px-3 text-[13px] font-bold text-ink hover:bg-surface-alt nav:px-4 nav:text-sm';
+    'press inline-flex min-h-11 flex-1 items-center leading-tight justify-center rounded-button border border-ink px-3 text-[13px] font-bold text-ink hover:bg-surface-alt nav:px-4 nav:text-sm';
 
   return (
     <section

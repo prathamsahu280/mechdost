@@ -34,6 +34,7 @@ const fact = (o: Partial<ElementFact> & { x?: number; y?: number; w?: number; h?
   button: false,
   boxed: false,
   absolute: false,
+  inHeading: false,
   decorative: false,
   alignExempt: false,
   consistencyExempt: false,
