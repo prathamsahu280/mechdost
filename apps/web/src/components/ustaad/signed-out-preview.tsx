@@ -75,7 +75,7 @@ export async function UstaadPreviewFrame({ locale, children }: { locale: Locale;
         ))}
       </div>
       {/* The shield: a blue wash over the sample, and the one card. pb-28 keeps the card clear of the phone dock. */}
-      <div className="col-start-1 row-start-1 flex items-start justify-center rounded-2xl bg-linear-to-b from-info-bg/50 via-info-bg/75 to-info-bg/90 px-3 pt-10 pb-28 tab:pt-16">
+      <div className="relative z-10 col-start-1 row-start-1 flex items-start justify-center rounded-2xl bg-linear-to-b from-info-bg/50 via-info-bg/75 to-info-bg/90 px-3 pt-10 pb-28 tab:pt-16">
         <div className="grid w-full max-w-md justify-items-center gap-3 rounded-card border border-line-card bg-surface p-6 text-center shadow-float tab:p-8">
           {children}
         </div>

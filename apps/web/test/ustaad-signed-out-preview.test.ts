@@ -87,3 +87,21 @@ describe('/ustaad answers the preview (not a 404) for a signed-out visitor', () 
     expect(ustaadHiddenOnServer('open', undefined, 'api')).toBe(false);
   });
 });
+
+/**
+ * Live 2026-12-01: the blurred sample (opacity + blur = its own stacking context) painted OVER the card, so the
+ * title and buttons showed through a haze. The shield holding the card must sit on its own layer above the sample.
+ */
+describe('placeholder layering', () => {
+  it('the shield with the card is positioned above the blurred sample', () => {
+    const file = readFileSync(
+      new URL('../src/components/ustaad/signed-out-preview.tsx', import.meta.url),
+      'utf8',
+    );
+    // The grid cell that holds the card needs its own layer above the blurred sample.
+    const shield = /<div className="([^"]*)">\s*<div className="grid w-full max-w-md/.exec(file)?.[1] ?? '';
+    expect(shield).toMatch(/\bcol-start-1\b/);
+    expect(shield).toMatch(/\brelative\b/);
+    expect(shield).toMatch(/\bz-10\b/);
+  });
+});
