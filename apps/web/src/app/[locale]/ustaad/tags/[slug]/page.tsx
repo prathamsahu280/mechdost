@@ -20,7 +20,7 @@ export default async function UstaadTagPage({ params }: Props) {
   if (!TAG_SLUG_RE.test(slug)) notFound();
   return (
     <div className="mx-auto grid max-w-2xl gap-4">
-      <PageBackLink to="home" page="tag" />
+      <PageBackLink to="home" page="tag" framed={false} />
       <ClientMessages
         namespaces={[
           'ustaad.shell',

@@ -8,7 +8,8 @@ import { BACK_PARENTS } from '../src/lib/ustaad/back-parents';
 /**
  * Source guard (founder 2026-12-01: "no back button to directly go back"): every network sub-page reached from Me or a
  * list renders `PageBackLink` (a real link to the parent, not history.back) above its heading.
- * `/ustaad/me/verify` and `/ustaad/notifications` only redirect, so they have none.
+ * `/ustaad/me/verify` and `/ustaad/notifications` only redirect, and the question and job screens carry their own
+ * back link inside the component (exactly one each), so they are not listed.
  */
 const PAGES_WITH_BACK_LINK = [
   'me/posts',
@@ -18,8 +19,9 @@ const PAGES_WITH_BACK_LINK = [
   'saved',
   'network',
   'p/[id]',
-  'q/[code]',
-  'jobs/[code]',
+  'area',
+  'learn',
+  'join',
   'jobs/new',
   'u/[handle]',
   'tags/[slug]',
@@ -30,7 +32,7 @@ const PAGES_WITH_BACK_LINK = [
 describe('network sub-pages have a back link', () => {
   it.each(PAGES_WITH_BACK_LINK)('/ustaad/%s renders PageBackLink to a known parent', (p) => {
     const src = readFileSync(join(__dirname, '../src/app/[locale]/ustaad', p, 'page.tsx'), 'utf8');
-    const m = /<PageBackLink to="(\w+)" page="[a-z_]+" \/>/.exec(src);
+    const m = /<PageBackLink to="(\w+)" page="[a-z_]+"( framed=\{false\})? \/>/.exec(src);
     expect(m, p).not.toBeNull();
     expect(Object.keys(BACK_PARENTS)).toContain(m?.[1]);
   });

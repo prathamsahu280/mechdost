@@ -23,7 +23,7 @@ export default async function UstaadProfilePage({ params }: Props) {
   if (!HANDLE.test(handle)) notFound();
   return (
     <div className="mx-auto grid max-w-2xl gap-4 min-[1024px]:max-w-5xl">
-      <PageBackLink to="home" page="profile" />
+      <PageBackLink to="home" page="profile" framed={false} />
       <ClientMessages
         namespaces={[
           'ustaad.shell',

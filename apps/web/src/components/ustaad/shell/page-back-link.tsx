@@ -13,9 +13,18 @@ const BACK_CLASS =
  * A real link to the parent page (not `history.back`), so a deep link or a shared address still has a way back.
  * Server component: the label comes from `ustaad.back` (en + hi), the address from the parent table.
  */
-export async function PageBackLink({ to, page }: { to: BackParent; page: string }) {
+export async function PageBackLink({
+  to,
+  page,
+  framed = true,
+}: {
+  to: BackParent;
+  page: string;
+  /** Default: the link brings the same centred column as the screen below it. `false`: the page already has one. */
+  framed?: boolean;
+}) {
   const [locale, t] = await Promise.all([getLocale(), getTranslations('ustaad.back')]);
-  return (
+  const link = (
     <Link
       href={localePath(BACK_PARENTS[to], locale)}
       className={BACK_CLASS}
@@ -26,4 +35,5 @@ export async function PageBackLink({ to, page }: { to: BackParent; page: string 
       {t(to)}
     </Link>
   );
+  return framed ? <div className="mx-auto mb-3 grid max-w-2xl">{link}</div> : link;
 }

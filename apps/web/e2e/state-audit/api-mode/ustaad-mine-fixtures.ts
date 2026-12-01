@@ -46,11 +46,46 @@ function row(over: Partial<MyContentItem> & Pick<MyContentItem, 'id' | 'kind'>):
     canDelete: over.kind === 'post',
     canEdit: true,
     edited: false,
+    post: null,
     ...over,
   };
 }
 
+/** A post row carries the feed's post view (the screen renders the real card); a removed post keeps its summary. */
+function withPost(c: AuditCase, r: MyContentItem): MyContentItem {
+  if (r.kind !== 'post' || r.status === 'removed') return r;
+  const media: Record<string, string> = {
+    photo: 'image',
+    voice: 'audio',
+    video: 'video',
+    document: 'document',
+  };
+  const kind = r.postKind ?? 'text';
+  const mk = media[kind];
+  return {
+    ...r,
+    post: post(c, author(c, 9, 'Me', 'मैं'), {
+      id: r.id,
+      kind,
+      template: r.template,
+      body: r.template === 'fix_log' ? null : r.text,
+      fix:
+        r.template === 'fix_log'
+          ? { symptom: r.text, cause: words(c, 'Plug gap too wide'), fix: words(c, 'Set the gap to 0.8 mm') }
+          : null,
+      media: mk ? [medium(mk, 60 + r.id.length)] : [],
+      mine: true,
+      status: r.status === 'held' ? 'held' : 'visible',
+      createdAt: r.createdAt,
+    }),
+  };
+}
+
 function myItems(c: AuditCase): MyContentItem[] {
+  return rawItems(c).map((r) => withPost(c, r));
+}
+
+function rawItems(c: AuditCase): MyContentItem[] {
   if (c.state.list === 'empty') return [];
   // One row per kind of post, so every kind's row (badge, words, counts, Open) is checked.
   if (c.state.list === 'all-kinds')
@@ -98,7 +133,7 @@ function myItems(c: AuditCase): MyContentItem[] {
     row({
       id: uuid(3005),
       kind: 'answer',
-      text: '',
+      text: words(c, 'Set the plug gap to 0.8 mm and clean the carburettor jet'),
       code: 'UQ-RPR-2026-AAAAA2',
       counts: { likes: null, useful: 4, replies: 0 },
       createdAt: iso(60 * 50),
@@ -130,6 +165,7 @@ export function ustaadMyPostsMocks(): Mock[] {
   return [
     meMember(),
     editableMock(),
+    ...mediaMocks(),
     get(/^\/ustaad\/me\/posts$/, MyContentPageDto, (c, q) => {
       if (c.state.list === 'error') return failed();
       const all = myItems(c);

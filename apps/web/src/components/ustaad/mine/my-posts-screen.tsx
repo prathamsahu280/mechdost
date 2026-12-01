@@ -3,12 +3,15 @@
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState } from 'react';
+import type { PostView } from '@mechdost/shared/ustaad/dto/feed';
 import type { MyContentCounts, MyContentFilter, MyContentItem } from '@mechdost/shared/ustaad/dto/mine';
 import { track } from '@/lib/analytics';
 import { localePath } from '@/lib/locale-path';
 import { myItemHref, myKindKey, myReasonKey, myTabs } from '@/lib/ustaad/mine-view';
 import { btnPrimary, btnQuiet, card, LoadFailed, LoadingBlock, SampleNote, useTimeAgo } from '../common';
+import { ClampedBody } from '../feed/clamped-body';
 import { EditSheet } from '../feed/edit-form';
+import { PostCard, type PostGone } from '../feed/post-card';
 import { EditedMark } from '../feed/edited-mark';
 import { useSocial, useSocialAction, useSocialError } from '../feed/social-common';
 import { UstaadIcon } from '../shell/icons';
@@ -164,7 +167,15 @@ export function MyPostsScreen() {
         <ul className="grid gap-3">
           {items.map((it) => (
             <li key={`${it.kind}:${it.id}`}>
-              <MyRow item={it} onDeleted={deleted} onError={setStatus} onEdited={edited} />
+              <MyRow
+                item={it}
+                onDeleted={deleted}
+                onError={setStatus}
+                onEdited={edited}
+                onPost={(post) => {
+                  setItems((xs) => xs.map((x) => (x.id === post.id ? { ...x, post } : x)));
+                }}
+              />
             </li>
           ))}
         </ul>
@@ -190,8 +201,10 @@ function MyRow({
   onDeleted,
   onError,
   onEdited,
+  onPost,
 }: {
   item: MyContentItem;
+  onPost: (post: PostView) => void;
   onDeleted: (item: MyContentItem) => void;
   onError: (text: string) => void;
   onEdited: (message: string) => void;
@@ -230,6 +243,31 @@ function MyRow({
     onDeleted(item);
   }
 
+  // My live or held posts show as the real post card (media, poll, fix log, link, menu with Edit and Delete), the
+  // same one the feed uses; the row keeps its status line above. Removed posts and Q&A keep the summary row.
+  if (item.post) {
+    return (
+      <div className="grid gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className={`rounded-full px-2.5 py-0.5 text-[13px] font-bold ${STATUS_TONE[item.status]}`}>
+            {t(`status_${item.status}`)}
+          </span>
+          {item.status === 'held' ? <span className="text-[14px] text-muted">{t('heldNote')}</span> : null}
+        </div>
+        <PostCard
+          post={item.post}
+          onChange={onPost}
+          onGone={(_id: string, why: PostGone) => {
+            if (why === 'deleted') {
+              track('ustaad_my_post_deleted', {});
+              onDeleted(item);
+            }
+          }}
+        />
+      </div>
+    );
+  }
+
   const counts: string[] = [];
   if (item.kind === 'post') {
     if (item.counts.likes !== null) counts.push(t('countLikes', { count: item.counts.likes }));
@@ -257,9 +295,15 @@ function MyRow({
           <EditedMark edited={item.edited} />
         </span>
       </div>
-      <p id={wordsId} className="text-[16px] leading-snug break-words text-ink" {...userText}>
-        {words}
-      </p>
+      <ClampedBody chars={words.length} clamp className="grid gap-1">
+        <p
+          id={wordsId}
+          className="text-[16px] leading-snug break-words whitespace-pre-line text-ink"
+          {...userText}
+        >
+          {words}
+        </p>
+      </ClampedBody>
       {item.status === 'removed' ? (
         <p className="text-[14px] text-ink">
           {standing('reasonLabel', { reason: standing(myReasonKey(item.removedReason) as 'reason_other') })}

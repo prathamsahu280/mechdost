@@ -24,7 +24,7 @@ export default async function UstaadPostPage({ params }: Props) {
   const t = await getTranslations({ locale, namespace: 'ustaad.feed' });
   return (
     <div className="mx-auto grid max-w-2xl grid-cols-1 gap-4">
-      <PageBackLink to="home" page="post" />
+      <PageBackLink to="home" page="post" framed={false} />
       <h1 className="sr-only">{t('postTitle')}</h1>
       <ClientMessages
         namespaces={[

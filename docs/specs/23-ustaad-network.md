@@ -2808,7 +2808,9 @@ created_at)`, `ustaad_answers (author_id, created_at)`, `ustaad_reactions (membe
 - Saved: Unsave removes the row with the same Undo; a refused call puts the row back. My posts: Delete asks, then the row leaves; the tab count of its own kind drops (was always "posts").
 - Back link: `PageBackLink` (server component, `ustaad.back.*`) above the heading on Me / My posts / Liked / Standing / Location / Saved / Network / a post / a question / a job / post a job / a profile / a tag / Discover / Ask. Guard: `apps/web/test/ustaad-back-links.test.ts`.
 - Edit sheet: `GET /ustaad/me/posts/{id}` now returns `media` (read-only); the sheet shows an inert strip (photo tiles, video, voice with seconds, document chip) and "Photos, videos and voice notes stay as they are. You can change the words."
-- Known gap: My posts rows are text summaries (kind badge, words, counts, Open); they do not render media. "Open" goes to the full post.
+- My posts renders the whole post: `GET /ustaad/me/posts` items carry `post` (the feed's own `PostView`, built by `ustaadPostsByIds`) for my live or held posts, and the screen renders the real post card (media, poll, fix log, link, menu with Edit and Delete). A removed post keeps its summary row with the reason and the way to appeal. Questions and answers keep their row with the full words (up to 2,000 characters) and "Read more". `MY_CONTENT_TEXT_MAX` is 2000 (was 160).
+- Back links: the question and job screens carry their own link inside the component (one each, not repeated by the page). `PageBackLink` is framed in the same column as the screen (`framed={false}` when the page already has a container). Added to Area, Learn and Join (to Home).
+- Other lists (Following/Followers, Blocked/Muted, Connections requests): the row already leaves after the server confirms, by a silent refresh with a live note and focus on the heading (no reload); no Undo (decline and remove are not reversible by the same call). Message requests are accepted or declined inside the thread.
 
 ### 21z.9 Members edit their own posts, questions and answers (founder 2026-12-01, Q-U-MINE1)
 

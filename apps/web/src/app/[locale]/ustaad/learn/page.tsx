@@ -3,6 +3,7 @@ import { ClientMessages } from '@/components/ui/client-messages';
 import { MemberGate } from '@/components/ustaad/common';
 import { LearnView } from '@/components/ustaad/learn/learn-view';
 import { guardUstaadPage } from '@/lib/ustaad/page-guard';
+import { PageBackLink } from '@/components/ustaad/shell/page-back-link';
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
@@ -21,6 +22,7 @@ export default async function UstaadLearnPage() {
         'segments',
       ]}
     >
+      <PageBackLink to="home" page="learn" />
       <MemberGate>
         <LearnView />
       </MemberGate>

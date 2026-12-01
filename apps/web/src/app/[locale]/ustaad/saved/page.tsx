@@ -20,7 +20,7 @@ export default async function UstaadSavedPage({ params }: Props) {
   const t = await getTranslations({ locale, namespace: 'ustaad.saved' });
   return (
     <div className="mx-auto grid max-w-2xl gap-4">
-      <PageBackLink to="me" page="saved" />
+      <PageBackLink to="me" page="saved" framed={false} />
       <header>
         <h1 className="font-heading text-[clamp(24px,5vw,32px)] font-extrabold tracking-[-0.02em] text-ink">
           {t('title')}

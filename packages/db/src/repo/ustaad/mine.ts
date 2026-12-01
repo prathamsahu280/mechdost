@@ -104,6 +104,16 @@ export async function listUstaadMyContent(
   const showLikes = s['ustaad.feed.show_like_counts'] === true;
   const slice = rows.slice(0, query.limit);
   const last = slice.at(-1);
+  // The real post view (the feed's own builder) for my live or held posts; a removed post keeps its summary row.
+  const views = new Map(
+    (
+      await ustaadPostsByIds(
+        db,
+        actor,
+        slice.filter((r) => r.kind === 'post' && r.raw_status !== 'removed').map((r) => r.id),
+      )
+    ).map((v) => [v.id, v]),
+  );
   const items: MyContentItem[] = slice.map((r) => {
     const status = STATUS_OF[r.raw_status] ?? 'removed';
     return {
@@ -126,6 +136,7 @@ export async function listUstaadMyContent(
       canDelete: r.kind === 'post' && status !== 'removed',
       canEdit: status !== 'removed',
       edited: r.edited_at !== null,
+      post: r.kind === 'post' ? (views.get(r.id) ?? null) : null,
     };
   });
   return {

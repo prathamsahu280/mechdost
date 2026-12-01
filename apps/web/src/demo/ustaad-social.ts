@@ -49,6 +49,7 @@ function myItemOf(p: PostView): MyContentItem {
     canDelete: true,
     canEdit: true,
     edited: p.editedAt !== null && p.editedAt !== undefined,
+    post: p,
   };
 }
 const MY_SAMPLE_ITEMS: MyContentItem[] = [
@@ -67,6 +68,7 @@ const MY_SAMPLE_ITEMS: MyContentItem[] = [
     canDelete: false,
     canEdit: true,
     edited: false,
+    post: null,
   },
   {
     kind: 'answer',
@@ -83,6 +85,7 @@ const MY_SAMPLE_ITEMS: MyContentItem[] = [
     canDelete: false,
     canEdit: true,
     edited: false,
+    post: null,
   },
   {
     kind: 'post',
@@ -99,6 +102,7 @@ const MY_SAMPLE_ITEMS: MyContentItem[] = [
     canDelete: false,
     canEdit: false,
     edited: false,
+    post: null,
   },
 ];
 
