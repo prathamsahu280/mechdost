@@ -547,7 +547,15 @@ export function countByRule(fs: readonly ConsistencyFinding[]): Record<string, n
 // ── In the page ─────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** Measures every visible element inside the scope. Self-contained: it is serialised into the page. */
-export function collectConsistencyFacts(args: { scope: string; max: number }): ElementFact[] {
+export async function collectConsistencyFacts(args: { scope: string; max: number }): Promise<ElementFact[]> {
+  // Measure after the animations settled: a press scale (16 x 0.96 = 15.3) or a slide-in reads off-scale mid-way.
+  // Endless animations (spinners) never finish, so the wait is capped.
+  await Promise.race([
+    Promise.allSettled(document.getAnimations().map((a) => a.finished)),
+    new Promise<void>((done) => {
+      setTimeout(done, 800);
+    }),
+  ]);
   const CONTROL =
     'input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]), select, textarea, button, [role=combobox], [role=button]';
   const TEXT_INPUT =
@@ -599,7 +607,11 @@ export function collectConsistencyFacts(args: { scope: string; max: number }): E
     const bgAlpha = /rgba\([^)]*,\s*0\)$/.test(cs.backgroundColor) || cs.backgroundColor === 'transparent';
     const lh = parseFloat(cs.lineHeight);
     const fs = parseFloat(cs.fontSize);
-    const svgSize = tag === 'svg' && el.closest('button, a, [role=button], input, label') ? r.width : 0;
+    // The laid-out size (computed width), not the transformed box: a press scale must not read as an off-scale icon.
+    const svgSize =
+      tag === 'svg' && el.closest('button, a, [role=button], input, label')
+        ? parseFloat(cs.width) || r.width
+        : 0;
     out.push({
       id,
       parent: parentEl ? (ids.get(parentEl) ?? -1) : -1,

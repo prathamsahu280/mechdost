@@ -29,7 +29,6 @@
   :focus-visible {
     outline: 3px solid var(--color-focus);
     outline-offset: 3px;
-    border-radius: 4px;
   }
 
   /* Product cards in a list share the list's rows (user report 2026-11-15: prices and "In stock" at different

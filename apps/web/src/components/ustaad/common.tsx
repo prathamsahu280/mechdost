@@ -26,7 +26,7 @@ const LimitedBanner = dynamic(() => import('./standing/standing-view').then((m) 
 export const btnPrimary =
   'press inline-flex min-h-12 items-center leading-tight justify-center gap-2 rounded-button bg-accent-button px-6 text-[15px] font-bold text-white hover:bg-accent-button-hover disabled:opacity-60 aria-disabled:opacity-60 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus';
 export const btnQuiet =
-  'press inline-flex min-h-12 items-center leading-tight justify-center gap-2 rounded-xl border border-input-border bg-surface px-4 text-[15px] font-bold text-ink hover:bg-pill disabled:opacity-60 aria-disabled:opacity-60 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus';
+  'press inline-flex min-h-12 items-center leading-tight justify-center gap-2 rounded-button border border-input-border bg-surface px-4 text-[15px] font-bold text-ink hover:bg-pill disabled:opacity-60 aria-disabled:opacity-60 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus';
 export const card = 'rounded-2xl border border-line-card bg-surface p-4 shadow-card tab:p-5';
 export const fieldClass =
   'min-h-12 w-full rounded-[8px] border border-input-border bg-surface px-3.5 py-2.5 text-base text-ink placeholder:text-muted focus-visible:outline-3 focus-visible:outline-offset-1 focus-visible:outline-focus';
