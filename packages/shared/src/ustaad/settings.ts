@@ -221,6 +221,15 @@ export const USTAAD_SETTINGS = {
   'ustaad.dm.default_mode': { kind: 'enum', values: USTAAD_DM_MODES, default: 'request' },
   // ── Notifications (A) ─────────────────────────────────────────────────────────────────────────────────────
   'ustaad.notify.digest': bool(true),
+  // WhatsApp anti-spam (founder 2026-12-01; `whatsapp-policy.ts`): the cooldown, active-in-app skip, daily cap and quiet hours.
+  'ustaad.notify.wa_enabled': bool(true),
+  'ustaad.notify.wa_request_cooldown_h': int(1, 48, 6),
+  'ustaad.notify.wa_answer_cooldown_h': int(1, 48, 3),
+  'ustaad.notify.wa_active_skip_min': int(0, 120, 15),
+  'ustaad.notify.wa_daily_cap': int(1, 10, 3),
+  'ustaad.notify.wa_quiet_enabled': bool(true),
+  'ustaad.notify.wa_quiet_start_h': int(0, 23, 21),
+  'ustaad.notify.wa_quiet_end_h': int(0, 23, 8),
 } as const satisfies Record<`ustaad.${string}`, UstaadSettingSpec>;
 
 export type UstaadSettingKey = keyof typeof USTAAD_SETTINGS;

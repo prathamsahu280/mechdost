@@ -86,6 +86,8 @@ import {
 import { releaseUstaadHeldTarget } from './publish';
 import { keptStatusOf, loadUstaadTarget, moveUstaadTarget, type UstaadTarget } from './targets';
 import { ustaadVoucherLostTrust } from './verification';
+import { sendUstaadWhatsApp } from './whatsapp';
+import type { UstaadWaNoticeCode } from '@mechdost/shared/ustaad/whatsapp-policy';
 
 export type { ScreenKind, ScreenOutcome } from '@mechdost/shared/ustaad/moderation';
 
@@ -897,7 +899,22 @@ async function notifyAuthor(
   await notifyUstaad(tx, kind, { userId: m.userId, entityId, version: kind, params });
   // SIM-F1: spec 23 § 12 — bell + email for decisions about the member (same transaction, outbox).
   await emailUstaadDecision(tx, kind, { userId: m.userId, entityId, params });
+  // Founder 2026-12-01: WhatsApp for removed posts, strikes and bans only, through the cooldown policy.
+  const notice = USTAAD_NOTICE_OF_DECISION[kind as string];
+  if (notice)
+    await sendUstaadWhatsApp(tx, {
+      kind: 'account_notice',
+      userId: m.userId,
+      subjectKey: `${entityId}:${kind}:${t.authorMemberId}`,
+      notice,
+    });
 }
+
+const USTAAD_NOTICE_OF_DECISION: Record<string, UstaadWaNoticeCode | undefined> = {
+  'ustaad.content_removed': 'content_removed',
+  'ustaad.strike': 'strike',
+  'ustaad.banned': 'banned',
+};
 
 /** Lifts the minor-report restricted mode once a community manager has decided (§ 13 "until review"). */
 async function liftMinorRestriction(

@@ -21,6 +21,7 @@ import {
   readUstaadPreviewTesterIds,
   readUstaadSettingValues,
   ustaadEligibilityOf,
+  touchUstaadMemberActive,
   ustaadMemberOfUser,
 } from '@mechdost/db/repo';
 import { isStaffGrant } from '@mechdost/shared/auth';
@@ -131,6 +132,8 @@ export function requireUstaadMemberAnyStanding(deps: Pick<AppDeps, 'db'>): Middl
     const s = await readUstaadSettingValues(deps.db, ['ustaad.general.enabled']);
     if (!s['ustaad.general.enabled'] && !isUstaadStaff(c)) return handleNotFound(c);
     c.set('ustaadMember', member);
+    // The WhatsApp cooldown skips a member who is in the app (founder 2026-12-01); at most one write a minute, never blocks.
+    void touchUstaadMemberActive(deps.db, c.get('auth').user.id).catch(() => undefined);
     await next();
   });
 }

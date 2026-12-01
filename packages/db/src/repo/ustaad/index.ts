@@ -13,6 +13,7 @@ export * from './izzat';
 export * from './levels';
 export * from './moderation';
 export * from './notify';
+export * from './whatsapp';
 export * from './verification';
 export * from './attest';
 export * from './maintenance';

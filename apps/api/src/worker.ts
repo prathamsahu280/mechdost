@@ -35,6 +35,7 @@ import {
   recordDailyPrices,
   buildUstaadZoneCounts,
   expireUstaadJobs,
+  releaseUstaadWhatsAppHolds,
   purgeUstaadRemovedArchive,
   runUstaadReportClock,
   sendUstaadRulesReminders,
@@ -687,6 +688,25 @@ const ustaadJobsTimer = setInterval(() => {
     });
 }, 600_000);
 ustaadJobsTimer.unref();
+// b2) `ustaad_whatsapp_release` (every minute, founder 2026-12-01): Mechanic Network WhatsApps held by the cooldown, the daily
+//     cap or the quiet hours are decided again once their time came; a burst leaves as ONE message with its count. Rows are
+//     claimed with FOR UPDATE SKIP LOCKED and every queued message has an idempotency key, so overlapping workers are harmless.
+let releasingUstaadWhatsApp = false;
+const ustaadWhatsAppTimer = setInterval(() => {
+  if (releasingUstaadWhatsApp) return;
+  releasingUstaadWhatsApp = true;
+  void boundedShared('ustaad_whatsapp', (pool) => releaseUstaadWhatsAppHolds(pool))
+    .then((r) => {
+      if (r.sent + r.skipped + r.held > 0) log('info', 'ustaad_whatsapp_released', r);
+    })
+    .catch((err: unknown) => {
+      log('error', 'ustaad_whatsapp_release_failed', safeError(err));
+    })
+    .finally(() => {
+      releasingUstaadWhatsApp = false;
+    });
+}, 60_000);
+ustaadWhatsAppTimer.unref();
 // c) `ustaad_report_clock` (every minute, F2): moderators get `staff.ustaad_report_overdue` at 50 % and 100 % of each
 //    report's clock (once per stage, the notice version dedupes), and bans/restrictions past their end date end.
 let ustaadClockRunning = false;

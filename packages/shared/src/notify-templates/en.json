@@ -38,5 +38,12 @@
     "paper_due": "Reminder from My Garage: the {{1}} of one of your vehicles ends on {{2}}. Tap below to see which vehicle and the details.",
     "service_due": "Reminder from My Garage: a service or part check for one of your vehicles is due around {{1}}. Tap below to see what needs attention.",
     "km_update": "Reminder from My Garage: the km reading of one of your vehicles was last updated on {{1}}. Tap below to add today's reading so your service and part reminders stay right."
+  },
+  "ustaad": {
+    "verified": "Good news: your MechDost Mechanic Network verification is approved. You are now a verified member. Tap below to open the network.",
+    "verification_update": "Update on your MechDost Mechanic Network verification: {{1}}. Tap below to see your status and what to do next.",
+    "message_request": "You have {{1}} new message request(s) from mechanics on the MechDost Mechanic Network. Tap below to see who wants to talk to you.",
+    "question_answered": "Your question on the MechDost Mechanic Network has {{1}} new answer(s). Tap below to read them.",
+    "account_notice": "Notice about your MechDost Mechanic Network account: {{1}}. Tap below to see the details and what you can do."
   }
 }

@@ -122,7 +122,7 @@ export async function runWaTemplates(
       );
       if (body?.type === 'BODY') {
         say(`        ${body.text}`);
-        say(`        samples: ${(body.example.body_text[0] ?? []).join(', ')}`);
+        say(`        samples: ${(body.example?.body_text[0] ?? []).join(', ')}`);
       }
       for (const p of own) say(`        problem: ${p}`);
     }

@@ -38,9 +38,9 @@ describe('Meta template payloads built from the catalogue', () => {
     for (const t of all) {
       const def = WHATSAPP_TEMPLATES[t.key];
       const body = t.payload.components.find((c) => c.type === 'BODY');
-      expect(body?.type === 'BODY' && body.example.body_text[0]).toHaveLength(def.params.length);
+      expect(body?.type === 'BODY' && (body.example?.body_text[0] ?? [])).toHaveLength(def.params.length);
       const buttons = t.payload.components.find((c) => c.type === 'BUTTONS');
-      expect(Boolean(buttons)).toBe('urlParam' in def);
+      expect(Boolean(buttons)).toBe(Boolean(META_TEMPLATE_COPY[t.key].button));
     }
   });
 
