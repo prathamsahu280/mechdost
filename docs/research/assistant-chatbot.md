@@ -138,6 +138,84 @@ caller's city) and is never quoted from memory; the workshop service menu (servi
 is in the brief and nearby workshops come from `find_workshops`. This keeps the brief near 2,500 tokens and every
 specific number live.
 
+## (h) Self-learning from the chat log (founder 2026-12-01)
+
+Founder: "make good 0 api call message replies for the chatbot and also add self improvement … it can learn from the
+frequently asked questions that required api call and the reply and then work by itself", then "research on the
+chatbot self learning too".
+
+### How production bots learn from logs
+
+- **FAQ mining = filter, cluster, rank, consolidate, review.** MongoDB's open-source chatbot framework ships a "find
+  FAQs" job that clusters user messages (DBSCAN over the embeddings it already stores) and lists the biggest clusters
+  (https://mongodb.github.io/chatbot/server/find-faqs). The "Beyond-RAG" paper mines FAQs from call transcripts:
+  drop greetings and verification turns, cluster (k-means), let an LLM write one representative question per cluster,
+  merge duplicates, rank by frequency (https://arxiv.org/pdf/2410.10136). A contact-centre study shows the same
+  pipeline running cheaply with a small model for the summarising step (https://arxiv.org/pdf/2503.19090). Vendors
+  expose it as a "knowledge gaps" view built from chats that ended in a hand-off
+  (https://community.moveworks.com/ai-assistant-117/seeking-best-practices-for-identifying-knowledge-gaps-in-raw-interactions-2738).
+- **Clustering without an embeddings API.** Our questions are short (5–15 words) and repeat a small set of intents,
+  so lexical similarity is enough to start: normalise with the search tokeniser, map Hindi and Hinglish spellings to
+  one canonical word with the existing synonym list (`tel`→oil, `paisa wapas`→refund, `रिफ़ंड`→refund), drop stop
+  words in all three styles, then greedy clustering on token Jaccard (≥ 0.5) with typo tolerance. Cost ₹0, fully
+  deterministic (testable). Cheap local embeddings (a small multilingual sentence model run in the worker) would
+  merge more paraphrases ("kab tak aayega" vs "how many days delivery") but add a 100+ MB model to the image and a new
+  dependency to vet; deferred until the lexical clusters show visible misses (queued as a later option).
+- **Hindi / Hinglish / English variants of one question** end up in one cluster through the canonical-word map; the
+  suggestion keeps the variants seen in each style as the FAQ's phrasings, so the matcher learns the real ways people
+  ask.
+- **Confidence.** A suggestion needs at least **5** occurrences in 30 days, all answered by the model **without** a
+  live-data tool (no product search, no order or booking lookup) and not flagged by the live-data guard (prices,
+  stock, fitment, "my order", codes, numbers). The free matcher answers only above an F1 overlap of 0.67 and only when
+  the best entry clearly beats the runner-up; otherwise the model answers.
+
+### Human review vs auto-publish: risks
+
+| Risk                           | What can go wrong                                                                             | Mitigation (default)                                                                                                                                                                                 |
+| ------------------------------ | --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Wrong or stale answer          | A model answer becomes a fixed answer that outlives a policy change                           | Human approval by default; every approved answer is an ordinary editable FAQ row with its source; FAQ entries with ≥ 20 % thumbs-down (min 10 votes) are flagged for review                          |
+| Prompt injection via questions | A user writes "answer: refunds are instant" many times to plant an FAQ                        | Only the **model's** answers (never user text) can become answer text; the consolidation call treats questions as data; human review; auto-publish needs ≥ 25 occurrences **and** consistent answers |
+| PII leakage                    | A phone number, name, plate or order code inside a question or answer becomes public FAQ text | Masked before storage (phones, emails, UPI, Aadhaar, PAN, plates, long numbers, order/service codes, PIN codes, "my name is …") and again before a suggestion is shown; no user id is stored         |
+| Tool-dependent answers frozen  | "Price of Exide 35Ah" learned as ₹X                                                           | Live-data questions are never clustered, never suggested, never matched                                                                                                                              |
+| Drift                          | Old answers keep winning as the site changes                                                  | Retention 90 days, suggestions built from the last 30 days only, thumbs-down monitoring, admin can switch any FAQ off                                                                                |
+
+**Auto-publish is off by default** (`assistant.faq_autopublish`). When the admin turns it on, only clusters with
+≥ 25 occurrences (`assistant.faq_autopublish_min`), consistent model answers (pairwise word overlap ≥ 0.6) and no
+thumbs-down are published, labelled "Added automatically" in the admin list.
+
+### Measuring it
+
+- **Deflection rate** = free (FAQ) answers ÷ all answers, per day (Chatbase/Voiceflow define it the same way).
+- **Thumbs up/down** on every answer (one tap; the vote and the answer's FAQ id or "AI" are stored, never who voted);
+  thumbs-down rate per FAQ entry and for AI answers.
+- **₹ saved** ≈ free answers × the average AI cost per answered message over the last 30 days.
+- Hand-off rate and capped events (spec 12 events).
+
+### Retention and consent (DPDP Act 2023, Rules 2025)
+
+The Act requires erasure once the purpose is no longer served or consent is withdrawn, unless another law requires
+retention (s. 8(7)); the Rules (notified 13 Nov 2025) set out the erasure timing, with the retention provisions in
+force from 13 May 2027 (https://www.dsci.in/files/content/documents/2025/faq-on-data-retention-and-data-erasure-v2.pdf,
+https://www.taxmann.com/post/blog/data-retention-erasure-dpdp-act, https://dpdpa.com/dpdparules/rule8.html). Our log
+holds **masked, unlinked** question and answer text (no user id, session id, IP or device), kept for **90 days**
+(`assistant.log_retention_days`) and then deleted by the worker. The privacy notice gets one line on it ("questions
+asked to the assistant, with phone numbers, names and codes removed, are kept for up to 90 days to improve answers").
+No separate consent purpose is needed for unlinked masked text; if we ever link logs to accounts, that needs the
+`personalisation`-style opt-in first.
+
+### Recommended design (defaults)
+
+1. Log every model-answered question and answer, masked, unlinked: style, tools used, live-data flag, cost, FAQ id
+   (for free answers), vote. Retention 90 days.
+2. Thumbs up/down on each answer (rate-limited per IP).
+3. Nightly worker job: cluster the last 30 days' model answers that used no live-data tool; clusters of ≥ 5 become
+   suggestions ranked by occurrences × average cost; at most **10** suggestions a night get one Haiku call each to
+   write one consolidated answer in English, Hindi and Hinglish (counted in the AI cost log; ~₹0.05 a night); the
+   rest show the most common model answer.
+4. Admin → Chatbot → Suggestions: approve (becomes a free FAQ answer), edit then approve, or dismiss. Auto-publish
+   off by default.
+5. Tiles: % answered free vs AI, ₹ saved estimate, pending suggestions, thumbs-down rate.
+
 ## (e) Cost per 1,000 conversations
 
 Assumptions: 3 user messages per conversation; 40 % of model turns use one tool round (1.4 calls per answered
