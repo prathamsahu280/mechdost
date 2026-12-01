@@ -238,7 +238,7 @@ function JobsTab({ client }: { client: AdminDeliveryClient }) {
             key={v}
             type="button"
             aria-pressed={view === v}
-            className={`press inline-flex min-h-11 items-center gap-1 rounded-pill border px-3 text-sm text-ink ${view === v ? 'border-ink bg-pill font-extrabold' : 'border-input-border font-bold hover:bg-pill'}`}
+            className={`press inline-flex min-h-11 items-center gap-1 rounded-button border px-3 text-sm text-ink ${view === v ? 'border-ink bg-pill font-extrabold' : 'border-input-border font-bold hover:bg-pill'}`}
             onClick={() => {
               setView(v);
               setOpen(null);

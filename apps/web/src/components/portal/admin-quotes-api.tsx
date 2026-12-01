@@ -108,7 +108,7 @@ export function QuoteDeskApi() {
                 setView(v);
                 setList({ kind: 'loading' });
               }}
-              className={`press min-h-10 rounded-pill px-3 text-sm font-bold ${
+              className={`press min-h-10 rounded-button px-3 text-sm font-bold ${
                 view === v
                   ? 'bg-accent-soft text-accent-soft-text'
                   : 'border border-line-card text-ink hover:bg-pill'

@@ -31,7 +31,7 @@ import {
 
 const card = 'rounded-card border border-line-card bg-surface p-4 shadow-card';
 const linkBtn =
-  'press inline-flex min-h-12 items-center justify-center gap-2 rounded-button border border-input-border px-4 text-base font-bold text-ink hover:bg-pill focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus';
+  'press inline-flex min-h-12 items-center justify-center gap-2 rounded-button border border-input-border px-5 text-base font-bold text-ink hover:bg-pill focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus';
 
 /** "I'm at the shop / customer" is the agent's own tap: kept on this device (local storage, per job and status). */
 function useArrived(jobId: string, status: string): [boolean, (v: boolean) => void] {

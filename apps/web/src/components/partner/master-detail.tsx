@@ -8,7 +8,7 @@ import { masterDetailFocusPlan } from '@/lib/partner-kit';
 import { WideSwitch, isWideNow } from './wide-layout';
 
 const quietLink =
-  'press min-h-11 items-center justify-center rounded-button border border-input-border px-4 text-sm font-bold text-ink hover:bg-pill focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus';
+  'press min-h-11 items-center justify-center rounded-button border border-input-border px-5 text-sm font-bold text-ink hover:bg-pill focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus';
 
 /**
  * Master–detail for the shop Orders tab and the workshop Jobs tab (design 2026-11-27 § 6.3; spec 07). One tree at every

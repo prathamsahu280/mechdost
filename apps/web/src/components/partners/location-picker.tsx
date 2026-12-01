@@ -124,7 +124,7 @@ export function LocationPicker({
         onClick={open}
         aria-invalid={invalid === true ? true : undefined}
         aria-describedby={describedBy}
-        className="press inline-flex min-h-11 items-center gap-2 rounded-button border border-input-border bg-surface px-4 text-sm font-bold text-ink hover:bg-pill"
+        className="press inline-flex min-h-11 items-center gap-2 rounded-button border border-input-border bg-surface px-5 text-sm font-bold text-ink hover:bg-pill"
       >
         <MapPin aria-hidden="true" className="size-4" />
         {value ? t('locationChange') : t('locationButton')}
@@ -148,7 +148,7 @@ export function LocationPicker({
             type="button"
             onClick={useMine}
             disabled={busy !== null}
-            className="press inline-flex min-h-11 items-center gap-2 rounded-button border border-input-border px-4 text-sm font-bold"
+            className="press inline-flex min-h-11 items-center gap-2 rounded-button border border-input-border px-5 text-sm font-bold"
           >
             <LocateFixed aria-hidden="true" className="size-4" />
             {busy === 'gps' ? t('locationLocating') : t('locationUseMine')}
@@ -178,7 +178,7 @@ export function LocationPicker({
               type="button"
               onClick={() => void search()}
               disabled={busy !== null}
-              className="press inline-flex min-h-11 items-center gap-2 rounded-button border border-input-border px-4 text-sm font-bold"
+              className="press inline-flex min-h-11 items-center gap-2 rounded-button border border-input-border px-5 text-sm font-bold"
             >
               <Search aria-hidden="true" className="size-4" />
               {t('locationSearchButton')}
@@ -241,7 +241,7 @@ export function LocationPicker({
               type="button"
               onClick={confirm}
               disabled={!draft}
-              className="press min-h-11 rounded-button bg-accent-button px-6 text-sm font-bold text-white hover:bg-accent-button-hover disabled:opacity-60"
+              className="press min-h-11 rounded-button bg-accent-button px-5 text-sm font-bold text-white hover:bg-accent-button-hover disabled:opacity-60"
             >
               {t('locationConfirm')}
             </button>

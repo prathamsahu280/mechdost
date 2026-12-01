@@ -51,7 +51,7 @@
   --g-edge2: #ffffff29;
   --g-text: #eef3fa;
   --g-soft: #9fb0c6;
-  --g-faint: #8496ad;
+  --g-faint: #a3b3c7;
   --g-lamp: #ff6a2b;
   --g-lamp2: #ffb347;
   --g-ok: #3ddc97;
@@ -117,7 +117,7 @@
   transform: scale(0.96);
 }
 .g-btn {
-  min-height: 50px;
+  min-height: 48px;
   border: 0;
   border-radius: 16px;
   padding: 0 20px;
@@ -481,7 +481,7 @@
   color: #eef3fa;
   display: grid;
   place-items: center;
-  font: 800 21px/1 var(--font-heading);
+  font: 800 20px/1 var(--font-heading);
   position: relative;
   box-shadow: 0 4px 8px #0006;
 }
@@ -728,7 +728,7 @@
 
 /* Spends */
 .g-big {
-  font: 800 34px/1 var(--font-heading);
+  font: 800 32px/1 var(--font-heading);
 }
 .g-delta {
   font-size: 13px;
@@ -1018,7 +1018,7 @@ dialog.g-sheet::backdrop {
   color: var(--g-soft);
 }
 .g-field input {
-  min-height: 52px;
+  min-height: 48px;
   border-radius: 15px;
   border: 1px solid var(--g-edge2);
   background: var(--g-panel2);
@@ -1366,7 +1366,7 @@ dialog.g-sheet::backdrop {
   flex: none;
   width: 84px;
   border-radius: 15px;
-  background: #0a101c;
+  background: #0d192b;
   padding: 4px 6px 0;
 }
 /* The whole name, wrapping on words (never "…", never letter by letter: local audit 2026-11-30 cut "Honda Activa 1"
@@ -1425,5 +1425,5 @@ dialog.g-sheet::backdrop {
 
 /* The bay's loading shape is the dark room it becomes (no light flash before the lit bay: simulation I7). */
 .garage-root .skeleton.g-skel-bay {
-  background: #0a101c;
+  background: #0d192b;
 }

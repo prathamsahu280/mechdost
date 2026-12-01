@@ -111,7 +111,7 @@ export function AdminUstaadConsole() {
         onClick={() => {
           go(p, 'list');
         }}
-        className={`press flex min-h-11 w-full items-center rounded-pill px-4 text-left text-sm font-bold whitespace-nowrap min-[1200px]:rounded-button min-[1200px]:whitespace-normal focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
+        className={`press flex min-h-11 w-full items-center rounded-button px-5 text-left text-sm font-bold whitespace-nowrap min-[1200px]:rounded-button min-[1200px]:whitespace-normal focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
           isCurrent(p) ? 'bg-accent-soft text-accent-soft-text' : 'text-ink hover:bg-pill'
         }`}
       >

@@ -150,7 +150,7 @@ export function ApplicationForm({ kind }: { kind: PartnerKind }) {
             {(['2W', '3W', '4W', 'EV'] as const).map((v) => (
               <label
                 key={v}
-                className="press inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-button border border-input-border px-4 text-sm font-bold text-ink has-checked:border-accent-button has-checked:bg-accent-soft has-checked:text-accent-soft-text"
+                className="press inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-button border border-input-border px-5 text-sm font-bold text-ink has-checked:border-accent-button has-checked:bg-accent-soft has-checked:text-accent-soft-text"
               >
                 <input
                   type="checkbox"
@@ -204,7 +204,7 @@ export function ApplicationForm({ kind }: { kind: PartnerKind }) {
       <button
         type="submit"
         disabled={submitting}
-        className="press inline-flex min-h-12 w-full items-center justify-center rounded-button bg-accent-button px-6 text-sm font-bold text-white hover:bg-accent-button-hover disabled:opacity-70 min-[600px]:w-auto"
+        className="press inline-flex min-h-12 w-full items-center justify-center rounded-button bg-accent-button px-5 text-sm font-bold text-white hover:bg-accent-button-hover disabled:opacity-70 min-[600px]:w-auto"
       >
         {submitting ? t('submitting') : t('submit')}
       </button>

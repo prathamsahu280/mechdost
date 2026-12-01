@@ -84,7 +84,7 @@ function DemoProductPicker({ value, onChange, invalid, describedBy }: ProductPic
         onClick={open}
         aria-invalid={invalid === true ? true : undefined}
         aria-describedby={describedBy}
-        className="press inline-flex min-h-11 items-center gap-2 rounded-button border border-input-border bg-surface px-4 text-sm font-bold text-ink hover:bg-pill"
+        className="press inline-flex min-h-11 items-center gap-2 rounded-button border border-input-border bg-surface px-5 text-sm font-bold text-ink hover:bg-pill"
       >
         <PackageCheck aria-hidden="true" className="size-4" />
         {value.length > 0 ? t('productsChange') : t('productsButton')}
@@ -161,7 +161,7 @@ function DemoProductPicker({ value, onChange, invalid, describedBy }: ProductPic
                 onChange([...draft]);
                 dialog.current?.close();
               }}
-              className="press min-h-11 rounded-button bg-accent-button px-6 text-sm font-bold text-white hover:bg-accent-button-hover"
+              className="press min-h-11 rounded-button bg-accent-button px-5 text-sm font-bold text-white hover:bg-accent-button-hover"
             >
               {t('productsDone')}
             </button>

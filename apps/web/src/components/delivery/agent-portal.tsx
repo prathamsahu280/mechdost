@@ -135,7 +135,7 @@ function StatusStrip() {
           onClick={() => {
             track('delivery_contact_tapped', { target: 'support', action: 'call' });
           }}
-          className="press inline-flex min-h-12 shrink-0 items-center gap-2 rounded-button bg-white px-4 text-sm font-extrabold text-navy focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-white"
+          className="press inline-flex min-h-12 shrink-0 items-center gap-2 rounded-button bg-white px-5 text-sm font-extrabold text-navy focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-white"
         >
           <Phone aria-hidden="true" className="size-4" />
           {t('help')}

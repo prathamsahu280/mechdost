@@ -69,7 +69,7 @@ export function ProductPickerApi({ value, onChange, invalid, describedBy }: Prod
         onClick={open}
         aria-invalid={invalid === true ? true : undefined}
         aria-describedby={describedBy}
-        className="press inline-flex min-h-11 items-center gap-2 rounded-button border border-input-border bg-surface px-4 text-sm font-bold text-ink hover:bg-pill"
+        className="press inline-flex min-h-11 items-center gap-2 rounded-button border border-input-border bg-surface px-5 text-sm font-bold text-ink hover:bg-pill"
       >
         <PackageCheck aria-hidden="true" className="size-4" />
         {value.length > 0 ? t('productsChange') : t('productsButton')}
@@ -109,7 +109,7 @@ export function ProductPickerApi({ value, onChange, invalid, describedBy }: Prod
               <button
                 type="button"
                 onClick={() => void load(query, null)}
-                className="press min-h-11 shrink-0 rounded-button border border-input-border px-4 text-sm font-bold text-ink hover:bg-pill"
+                className="press min-h-11 shrink-0 rounded-button border border-input-border px-5 text-sm font-bold text-ink hover:bg-pill"
               >
                 {t('picker_api_search')}
               </button>
@@ -156,7 +156,7 @@ export function ProductPickerApi({ value, onChange, invalid, describedBy }: Prod
                 <button
                   type="button"
                   onClick={() => void load(query, null)}
-                  className="press min-h-11 rounded-button border border-input-border px-4 text-sm font-bold text-ink hover:bg-pill"
+                  className="press min-h-11 rounded-button border border-input-border px-5 text-sm font-bold text-ink hover:bg-pill"
                 >
                   {t('picker_api_retry')}
                 </button>
@@ -169,7 +169,7 @@ export function ProductPickerApi({ value, onChange, invalid, describedBy }: Prod
               <button
                 type="button"
                 onClick={() => void load(query, next)}
-                className="press min-h-11 rounded-button border border-input-border px-4 text-sm font-bold text-ink hover:bg-pill"
+                className="press min-h-11 rounded-button border border-input-border px-5 text-sm font-bold text-ink hover:bg-pill"
               >
                 {t('picker_api_more')}
               </button>
@@ -185,7 +185,7 @@ export function ProductPickerApi({ value, onChange, invalid, describedBy }: Prod
                 onChange([...draft]);
                 dialog.current?.close();
               }}
-              className="press min-h-11 rounded-button bg-accent-button px-6 text-sm font-bold text-white hover:bg-accent-button-hover"
+              className="press min-h-11 rounded-button bg-accent-button px-5 text-sm font-bold text-white hover:bg-accent-button-hover"
             >
               {t('productsDone')}
             </button>
