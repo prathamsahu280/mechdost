@@ -5,7 +5,12 @@ import Link from 'next/link';
 import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
 import type { AssistantCopy } from '@/assistant/copy';
 import type { Intent } from '@/assistant/intents';
-import { defaultTransport, type AssistantReply, type ChatMessage } from '@/assistant/transport';
+import {
+  defaultTransport,
+  staticTransport,
+  type AssistantReply,
+  type ChatMessage,
+} from '@/assistant/transport';
 import { track } from '@/lib/analytics';
 
 interface Entry extends ChatMessage {
@@ -40,7 +45,7 @@ export default function AssistantPanel({
   const [draft, setDraft] = useState('');
   const [typing, setTyping] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
-  const listRef = useRef<HTMLOListElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   const nextId = useRef(1);
   // One transport per panel: the API one remembers when the server has no assistant configured.
   const [transport] = useState(() => defaultTransport(copy.locale));
@@ -51,19 +56,9 @@ export default function AssistantPanel({
 
   useEffect(() => {
     const list = listRef.current;
-    if (list) list.scrollTo({ top: list.scrollHeight, behavior: 'smooth' });
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (list) list.scrollTo({ top: list.scrollHeight, behavior: reduce ? 'auto' : 'smooth' });
   }, [entries, typing]);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => {
-      window.removeEventListener('keydown', onKey);
-    };
-  }, [open, onClose]);
 
   async function ask(text: string, history?: Entry[]) {
     const clean = text.trim().slice(0, MAX_INPUT);
@@ -73,10 +68,16 @@ export default function AssistantPanel({
     if (!history) setEntries(base);
     setDraft('');
     setTyping(true);
-    const [reply] = await Promise.all([
-      transport.reply(base),
-      new Promise((resolve) => setTimeout(resolve, 350)), // brief typing beat so answers do not feel abrupt
-    ]);
+    let reply: AssistantReply;
+    try {
+      [reply] = await Promise.all([
+        transport.reply(base),
+        new Promise((resolve) => setTimeout(resolve, 350)), // brief typing beat so answers do not feel abrupt
+      ]);
+    } catch {
+      // The transports never throw; if one ever does, answer with the built-in text and offer "Try again".
+      reply = { ...(await staticTransport.reply(base)), failed: true };
+    }
     // Analytics (spec 12): who answered and the tools used; never the text.
     track('assistant_message_sent', {
       source: reply.source,
@@ -99,6 +100,8 @@ export default function AssistantPanel({
       },
     ]);
     setTyping(false);
+    // Focus stays in the panel (a retried or voted entry is replaced, so its button disappears).
+    inputRef.current?.focus();
   }
 
   function onSubmit(e: SyntheticEvent) {
@@ -115,6 +118,8 @@ export default function AssistantPanel({
       source: entry.reply?.source === 'faq' ? 'faq' : 'answer',
     });
     setEntries((prev) => prev.map((e) => (e.id === entry.id ? { ...e, vote: value } : e)));
+    // The vote buttons are replaced by the thanks line: keep focus in the panel.
+    inputRef.current?.focus();
   }
 
   return (
@@ -124,7 +129,11 @@ export default function AssistantPanel({
       aria-modal="false"
       aria-labelledby="assistant-title"
       hidden={!open}
-      className="animate-page-in fixed right-4 z-50 flex h-[min(560px,calc(100dvh-200px))] w-[min(380px,calc(100vw-2rem))] flex-col overflow-hidden rounded-dialog border border-line-card bg-surface shadow-dialog bottom-[calc(84px+env(safe-area-inset-bottom))] nav:right-6 nav:bottom-6"
+      onKeyDown={(e) => {
+        // Esc closes the panel (the launcher takes focus back); a key another control handled is left alone.
+        if (e.key === 'Escape' && !e.defaultPrevented) onClose();
+      }}
+      className="motion-safe:animate-page-in fixed right-4 z-50 flex h-[min(560px,calc(100dvh-200px))] min-h-[min(20rem,calc(100dvh-1rem))] w-[min(380px,calc(100vw-2rem))] flex-col overflow-hidden rounded-dialog border border-line-card bg-surface shadow-dialog bottom-[calc(84px+env(safe-area-inset-bottom))] nav:right-6 nav:bottom-6"
     >
       <header className="flex items-start gap-3 bg-navy px-4 py-3 text-white">
         <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-white/10">
@@ -146,150 +155,161 @@ export default function AssistantPanel({
         </button>
       </header>
 
-      <ol ref={listRef} aria-live="polite" className="flex-1 space-y-3 overflow-y-auto px-4 py-4">
-        {entries.map((m) => {
-          const r = m.reply;
-          // Built-in answers keep their action link; API answers bring their own link and cards.
-          const action =
-            m.role === 'assistant' && m.intent && (!r || r.source === 'static')
-              ? copy.answers[m.intent].action
-              : undefined;
-          return (
-            <li key={m.id} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-              <div
-                className={`animate-page-in max-w-[85%] min-w-0 rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed break-words ${
-                  m.role === 'user'
-                    ? 'rounded-br-md bg-accent-button text-white'
-                    : 'rounded-bl-md bg-pill text-ink'
-                }`}
-              >
-                <span className="sr-only">{m.role === 'user' ? copy.you : copy.bot}: </span>
-                {r?.source === 'faq' ? (
-                  <span className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-muted">
-                    {copy.freeTag}
-                  </span>
-                ) : null}
-                <span className="whitespace-pre-line">{m.text}</span>
-                {r?.link ? (
-                  <Link href={r.link.href} onClick={onClose} className={linkClass}>
-                    {r.link.label}
-                    <ArrowUpRight aria-hidden="true" className="size-4 shrink-0" />
-                  </Link>
-                ) : null}
-                {r?.cards && r.cards.length > 0 ? (
-                  <ul aria-label={copy.cardsLabel} className="mt-2 space-y-1.5">
-                    {r.cards.slice(0, 3).map((card) => (
-                      <li key={card.href}>
-                        <Link
-                          href={card.href}
-                          onClick={() => {
-                            track('assistant_link_opened', { kind: card.kind });
-                            onClose();
-                          }}
-                          className="press flex min-h-11 items-center justify-between gap-2 rounded-xl border border-line-card bg-surface px-3 py-2 text-ink hover:border-accent-soft-text"
-                        >
-                          <span className="min-w-0">
-                            <span className="block truncate font-bold">{card.title}</span>
-                            {card.subtitle ? (
-                              <span className="block truncate text-xs text-muted">{card.subtitle}</span>
-                            ) : null}
-                          </span>
-                          <ArrowUpRight aria-hidden="true" className="size-4 shrink-0" />
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
-                {r?.handoff ? (
-                  <a
-                    href={copy.whatsapp.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="press mt-2 inline-flex min-h-11 items-center gap-2 rounded-pill bg-navy px-3.5 text-xs font-bold text-white"
-                  >
-                    <MessageCircle aria-hidden="true" className="size-4" />
-                    {copy.whatsapp.label}
-                  </a>
-                ) : null}
-                {action ? (
-                  action.external ? (
-                    <a href={action.href} target="_blank" rel="noopener noreferrer" className={linkClass}>
-                      {action.label}
-                      <ArrowUpRight aria-hidden="true" className="size-4" />
-                    </a>
-                  ) : (
-                    <Link href={action.href} onClick={onClose} className={linkClass}>
-                      {action.label}
-                      <ArrowUpRight aria-hidden="true" className="size-4" />
+      <div
+        ref={listRef}
+        role="log"
+        aria-live="polite"
+        aria-label={copy.title}
+        tabIndex={0}
+        className="flex-1 overflow-y-auto px-4 py-4"
+      >
+        <ol className="space-y-3">
+          {entries.map((m) => {
+            const r = m.reply;
+            // Built-in answers keep their action link; API answers bring their own link and cards.
+            const action =
+              m.role === 'assistant' && m.intent && (!r || r.source === 'static')
+                ? copy.answers[m.intent].action
+                : undefined;
+            return (
+              <li key={m.id} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+                <div
+                  className={`motion-safe:animate-page-in max-w-[85%] min-w-0 rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed break-words ${
+                    m.role === 'user'
+                      ? 'rounded-br-md bg-accent-button text-white'
+                      : 'rounded-bl-md bg-pill text-ink'
+                  }`}
+                >
+                  <span className="sr-only">{m.role === 'user' ? copy.you : copy.bot}: </span>
+                  {r?.source === 'faq' ? (
+                    <span className="mb-1 block text-xs font-bold uppercase tracking-wide text-muted">
+                      {copy.freeTag}
+                    </span>
+                  ) : null}
+                  <span className="whitespace-pre-line">{m.text}</span>
+                  {r?.link ? (
+                    <Link href={r.link.href} onClick={onClose} className={linkClass}>
+                      {r.link.label}
+                      <ArrowUpRight aria-hidden="true" className="size-4 shrink-0" />
                     </Link>
-                  )
-                ) : null}
-                {m.retryText ? (
-                  <span className="mt-2 block">
-                    <span className="block text-xs text-muted">{copy.error}</span>
-                    <button
-                      type="button"
-                      disabled={typing}
-                      onClick={() => {
-                        void ask(
-                          m.retryText ?? '',
-                          entries.filter((e) => e.id !== m.id),
-                        );
-                      }}
-                      className="press mt-1 inline-flex min-h-11 items-center gap-1.5 font-bold text-accent-soft-text disabled:opacity-50"
+                  ) : null}
+                  {r?.cards && r.cards.length > 0 ? (
+                    <ul aria-label={copy.cardsLabel} className="mt-2 space-y-1.5">
+                      {r.cards.slice(0, 3).map((card) => (
+                        <li key={card.href}>
+                          <Link
+                            href={card.href}
+                            onClick={() => {
+                              track('assistant_link_opened', { kind: card.kind });
+                              onClose();
+                            }}
+                            className="press flex min-h-11 items-center justify-between gap-2 rounded-xl border border-line-card bg-surface px-3 py-2 text-ink hover:border-accent-soft-text"
+                          >
+                            <span className="min-w-0">
+                              <span className="block truncate font-bold">{card.title}</span>
+                              {card.subtitle ? (
+                                <span className="block truncate text-xs text-muted">{card.subtitle}</span>
+                              ) : null}
+                            </span>
+                            <ArrowUpRight aria-hidden="true" className="size-4 shrink-0" />
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                  {r?.handoff ? (
+                    <a
+                      href={copy.whatsapp.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="press mt-2 inline-flex min-h-11 items-center gap-2 rounded-pill bg-navy px-3.5 text-xs font-bold text-white"
                     >
-                      <RotateCcw aria-hidden="true" className="size-4" />
-                      {copy.retry}
-                    </button>
-                  </span>
-                ) : null}
-                {r?.id && (r.source === 'faq' || r.source === 'answer') ? (
-                  m.vote ? (
-                    <span className="mt-2 block text-xs text-muted">{copy.voteThanks}</span>
-                  ) : (
-                    <span role="group" aria-label={copy.voteLabel} className="mt-1 flex gap-1">
+                      <MessageCircle aria-hidden="true" className="size-4" />
+                      {copy.whatsapp.label}
+                    </a>
+                  ) : null}
+                  {action ? (
+                    action.external ? (
+                      <a href={action.href} target="_blank" rel="noopener noreferrer" className={linkClass}>
+                        {action.label}
+                        <ArrowUpRight aria-hidden="true" className="size-4" />
+                      </a>
+                    ) : (
+                      <Link href={action.href} onClick={onClose} className={linkClass}>
+                        {action.label}
+                        <ArrowUpRight aria-hidden="true" className="size-4" />
+                      </Link>
+                    )
+                  ) : null}
+                  {m.retryText ? (
+                    <span className="mt-2 block">
+                      <span className="block text-xs text-muted">{copy.error}</span>
                       <button
                         type="button"
-                        aria-label={copy.helpful}
+                        disabled={typing}
                         onClick={() => {
-                          vote(m, 1);
+                          void ask(
+                            m.retryText ?? '',
+                            entries.filter((e) => e.id !== m.id),
+                          );
                         }}
-                        className="press inline-flex size-11 items-center justify-center rounded-full text-muted hover:bg-surface hover:text-ink"
+                        className="press mt-1 inline-flex min-h-11 items-center gap-1.5 font-bold text-accent-soft-text disabled:opacity-50"
                       >
-                        <ThumbsUp aria-hidden="true" className="size-4" />
-                      </button>
-                      <button
-                        type="button"
-                        aria-label={copy.notHelpful}
-                        onClick={() => {
-                          vote(m, -1);
-                        }}
-                        className="press inline-flex size-11 items-center justify-center rounded-full text-muted hover:bg-surface hover:text-ink"
-                      >
-                        <ThumbsDown aria-hidden="true" className="size-4" />
+                        <RotateCcw aria-hidden="true" className="size-4" />
+                        {copy.retry}
                       </button>
                     </span>
-                  )
-                ) : null}
-              </div>
+                  ) : null}
+                  {r?.id && (r.source === 'faq' || r.source === 'answer') ? (
+                    m.vote ? (
+                      <span role="status" className="mt-2 block text-xs text-muted">
+                        {copy.voteThanks}
+                      </span>
+                    ) : (
+                      <span role="group" aria-label={copy.voteLabel} className="mt-1 flex gap-1">
+                        <button
+                          type="button"
+                          aria-label={copy.helpful}
+                          onClick={() => {
+                            vote(m, 1);
+                          }}
+                          className="press inline-flex size-11 items-center justify-center rounded-full text-muted hover:bg-surface hover:text-ink"
+                        >
+                          <ThumbsUp aria-hidden="true" className="size-4" />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={copy.notHelpful}
+                          onClick={() => {
+                            vote(m, -1);
+                          }}
+                          className="press inline-flex size-11 items-center justify-center rounded-full text-muted hover:bg-surface hover:text-ink"
+                        >
+                          <ThumbsDown aria-hidden="true" className="size-4" />
+                        </button>
+                      </span>
+                    )
+                  ) : null}
+                </div>
+              </li>
+            );
+          })}
+          {typing ? (
+            <li className="flex justify-start">
+              <span className="sr-only">{copy.answering}</span>
+              <span aria-hidden="true" className="flex gap-1 rounded-2xl rounded-bl-md bg-pill px-4 py-3">
+                {[0, 1, 2].map((i) => (
+                  <span
+                    key={i}
+                    className="size-2 motion-safe:animate-bounce rounded-full bg-muted"
+                    style={{ animationDelay: `${i * 120}ms` }}
+                  />
+                ))}
+              </span>
             </li>
-          );
-        })}
-        {typing ? (
-          <li className="flex justify-start">
-            <span className="sr-only">{copy.answering}</span>
-            <span aria-hidden="true" className="flex gap-1 rounded-2xl rounded-bl-md bg-pill px-4 py-3">
-              {[0, 1, 2].map((i) => (
-                <span
-                  key={i}
-                  className="size-2 animate-bounce rounded-full bg-muted"
-                  style={{ animationDelay: `${i * 120}ms` }}
-                />
-              ))}
-            </span>
-          </li>
-        ) : null}
-      </ol>
+          ) : null}
+        </ol>
+      </div>
 
       <div className="border-t border-line px-3 pt-2">
         <ul aria-label={copy.suggestionsLabel} className="flex flex-wrap gap-2 pb-2">
@@ -300,7 +320,7 @@ export default function AssistantPanel({
                 onClick={() => {
                   void ask(s.label);
                 }}
-                className="press inline-flex min-h-9 items-center py-1 text-start rounded-pill border border-line-card px-3 text-xs font-bold text-ink hover:bg-pill"
+                className="press inline-flex min-h-11 items-center rounded-pill border border-line-card px-3 text-xs font-bold text-ink hover:bg-pill"
               >
                 {s.label}
               </button>
@@ -332,7 +352,7 @@ export default function AssistantPanel({
             <Send aria-hidden="true" className="size-4" />
           </button>
         </form>
-        <p className="pb-2 text-center text-[11px] text-muted">{copy.note}</p>
+        <p className="pb-2 text-center text-xs text-muted">{copy.note}</p>
       </div>
     </section>
   );
