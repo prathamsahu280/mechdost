@@ -50,6 +50,7 @@ export function UstaadGate({
   access,
   notFound,
   signIn,
+  entry,
   preview,
   placeholder,
   children,
@@ -59,6 +60,11 @@ export function UstaadGate({
   access: Exclude<UstaadAccessMode, 'off'>;
   notFound: ReactNode;
   signIn: ReactNode;
+  /**
+   * A signed-in viewer the network is not open to (staff preview, not staff or a tester): the placeholder with their
+   * own card (apply, or verification progress) instead of "page not found" (founder 2026-12-01).
+   */
+  entry: ReactNode;
   preview: ReactNode;
   /**
    * What shows until the answer is known (UI upgrade U1, design § 7.1): the neutral frame (final geometry, no network
@@ -75,7 +81,7 @@ export function UstaadGate({
   const tester = useTesterProbe(probe, session?.id ?? null, locale);
   if (!hydrated || tester === null) return placeholder;
   const decision = ustaadAccessDecision(access, { signedIn: session !== null, staff, tester });
-  if (decision === 'hidden') return notFound;
+  if (decision === 'hidden') return session !== null ? entry : notFound;
   if (decision === 'sign_in') return signIn;
   return (
     <>

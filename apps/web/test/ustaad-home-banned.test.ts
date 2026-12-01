@@ -9,7 +9,7 @@ const common = readFileSync(new URL('../src/components/ustaad/common.tsx', impor
 describe('banned member on the network Home', () => {
   it('the whole Home sits inside BannedGate with the standing messages loaded', () => {
     expect(common).toMatch(/export function BannedGate\(/);
-    const gate = page.indexOf('<BannedGate>');
+    const gate = page.search(/<BannedGate[\s>]/);
     expect(gate).toBeGreaterThan(-1);
     expect(page.indexOf('ustaad-stories')).toBeGreaterThan(gate);
     expect(page.indexOf('ustaad-feed')).toBeGreaterThan(gate);

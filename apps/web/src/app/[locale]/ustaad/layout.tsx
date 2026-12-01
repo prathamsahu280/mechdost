@@ -13,7 +13,9 @@ import { NeutralFrame } from '@/components/ustaad/common/shape-skeleton';
 import { UstaadIcon } from '@/components/ustaad/shell/icons';
 import { IzzatChip } from '@/components/ustaad/shell/izzat-chip';
 import { RouteShape, UstaadGate } from '@/components/ustaad/shell/ustaad-gate';
-import { UstaadSignedOutPreview } from '@/components/ustaad/signed-out-preview';
+import { ClientMessages } from '@/components/ui/client-messages';
+import { UstaadEntryCard } from '@/components/ustaad/entry-card';
+import { UstaadPreviewFrame, UstaadSignedOutPreview } from '@/components/ustaad/signed-out-preview';
 import { UstaadNav, type UstaadTab } from '@/components/ustaad/shell/ustaad-nav';
 import { UstaadPublicSwitch } from '@/components/ustaad/shell/public-switch';
 import { USTAAD_TABS } from '@/components/ustaad/shell/tabs';
@@ -91,6 +93,14 @@ export default async function UstaadLayout({ children, params }: Props) {
   );
   // Open network, signed out: the same static placeholder as the staff-preview Home (founder 2026-12-01).
   const signIn = <UstaadSignedOutPreview locale={locale} />;
+  // Signed in but not a member (founder 2026-12-01): the same placeholder, with apply or verification progress.
+  const entry = (
+    <UstaadPreviewFrame locale={locale}>
+      <ClientMessages namespaces={['ustaad.signedOutPreview']}>
+        <UstaadEntryCard />
+      </ClientMessages>
+    </UstaadPreviewFrame>
+  );
   const preview = (
     <p
       role="note"
@@ -203,6 +213,7 @@ export default async function UstaadLayout({ children, params }: Props) {
       access={access}
       notFound={notFoundView}
       signIn={signIn}
+      entry={entry}
       preview={preview}
       placeholder={placeholder}
     >

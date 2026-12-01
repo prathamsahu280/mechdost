@@ -17,7 +17,8 @@ import { TrendingTags } from '@/components/ustaad/home/trending-tags';
 import { RulesLink } from '@/components/ustaad/rules-link';
 import { UstaadIcon, type UstaadIconName } from '@/components/ustaad/shell/icons';
 import { CoachMark } from '@/components/ustaad/tutorial/coach-mark';
-import { UstaadSignedOutPreview } from '@/components/ustaad/signed-out-preview';
+import { UstaadEntryCard } from '@/components/ustaad/entry-card';
+import { UstaadPreviewFrame, UstaadSignedOutPreview } from '@/components/ustaad/signed-out-preview';
 import { UstaadGreeting } from '@/components/ustaad/shell/ustaad-gate';
 import type { Locale } from '@/i18n/routing';
 import { localePath } from '@/lib/locale-path';
@@ -78,7 +79,16 @@ export default async function UstaadHome({ params, searchParams }: Props) {
       <ClientMessages
         namespaces={['ustaad.standing', 'ustaad.shell', 'ustaad.labels', 'ustaad.home', 'segments']}
       >
-        <BannedGate>
+        <BannedGate
+          notEligible={
+            // Signed in, not a workshop or approved mechanic (founder 2026-12-01): the placeholder with their own card.
+            <UstaadPreviewFrame locale={locale}>
+              <ClientMessages namespaces={['ustaad.signedOutPreview']}>
+                <UstaadEntryCard />
+              </ClientMessages>
+            </UstaadPreviewFrame>
+          }
+        >
           <div className="grid min-w-0 gap-5">
             <PullToRefresh />
             <div>

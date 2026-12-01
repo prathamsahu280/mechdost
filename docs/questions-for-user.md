@@ -630,7 +630,7 @@ storefront keeps its 180 KB budget. Recommended: (c) now; (a) only if field data
 
 - **Q-QB-1** **ANSWERED 2026-11-28 — see decisions.md** Banned-words starter list (`packages/db/src/ustaad/starter-lists.ts`): founder/legal review before
   `pnpm db:seed:ustaad-starter` runs on production. Default: run it as is; admins edit in Admin → Ustaad.
-- **Q-QB-2** A signed-in non-member, non-tester still gets the client gate's 200 "page not found" with the network
+- **Q-QB-2** **ANSWERED 2026-12-01 — see decisions.md (signed-in non-member sees the placeholder with Apply or verification progress)** A signed-in non-member, non-tester still gets the client gate's 200 "page not found" with the network
   rendered underneath (SIM-B1 fixed only for signed-out visitors). Closing it needs a server-verified session cookie.
   Default: leave as is during the staff preview.
 - **Q-QB-3** Moderation emails are skipped when a member switched transactional email off (the notifications skill
