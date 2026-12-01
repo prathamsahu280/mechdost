@@ -48,6 +48,8 @@ describe('showDeliveryBlock', () => {
     const view = { stage: 'finding_agent' };
     expect(showDeliveryBlock('cancelled', view)).toBe(false);
     expect(showDeliveryBlock('rejected', view)).toBe(false);
+    // A returned part keeps its delivery card: it is the one that says the refund is on its way.
+    expect(showDeliveryBlock('returned', { stage: 'returned' })).toBe(true);
     expect(showDeliveryBlock('ready_for_pickup', view)).toBe(true);
     expect(showDeliveryBlock('delivered', { stage: 'delivered' })).toBe(true);
     expect(showDeliveryBlock('ready_for_pickup', null)).toBe(false);

@@ -70,6 +70,7 @@ const QUEUE_TONE: Record<AdminGroup, BadgeTone> = {
   delivered: 'success',
   rejected: 'danger',
   cancelled: 'muted',
+  returned: 'warning',
 };
 
 export function OrderRoutingApi() {
@@ -105,7 +106,7 @@ export function OrderRoutingApi() {
     { key: 'needs', list: needs, items: needs.items },
     { key: 'awaiting', list: awaiting, items: awaiting.items },
     { key: 'done', list: progress, items: progress.items },
-    ...(['delivered', 'rejected', 'cancelled'] as const).map((key) => ({
+    ...(['delivered', 'rejected', 'cancelled', 'returned'] as const).map((key) => ({
       key,
       list: closed,
       items: closed.items.filter((i) => closedGroup(i.status) === key),
@@ -145,7 +146,7 @@ export function OrderRoutingApi() {
             </ul>
           ) : null}
           {/* The closed view is shared by three lists: its "Load more" sits under the last one only. */}
-          {key === 'needs' || key === 'awaiting' || key === 'done' || key === 'cancelled' ? (
+          {key === 'needs' || key === 'awaiting' || key === 'done' || key === 'returned' ? (
             <LoadMore show={Boolean(list.next)} onClick={() => void list.loadMore()} />
           ) : null}
         </section>

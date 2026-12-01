@@ -12,7 +12,7 @@ const STEP_OF: Record<string, number> = {
   confirmed: 2,
   packed: 3,
   // Agent-delivered parts (spec 24): waiting for the delivery partner still reads "Packed" for the customer; a part
-  // brought back after a failed delivery stays on "Out for delivery" and the delivery block says what happened.
+  // brought back for another try stays on "Out for delivery"; a part returned for good is closed (`isClosedStatus`).
   ready_for_pickup: 3,
   returned: 4,
   shipped: 4,
@@ -26,8 +26,9 @@ export function orderStepIndex(status: string): number {
   return STEP_OF[status] ?? 0;
 }
 
+/** Closed parts: no stepper, no cancel, no "still on its way". `returned` = the delivery failed for good (refund owed). */
 export function isClosedStatus(status: string): boolean {
-  return status === 'cancelled' || status === 'rejected';
+  return status === 'cancelled' || status === 'rejected' || status === 'returned';
 }
 
 /**
@@ -39,8 +40,11 @@ export function cancelHelpShown(part: { status: string; canCancel: boolean }): b
 }
 
 /** The `order` locale key that names an API status for the customer. */
-export function orderStatusKey(status: string): `stage_${OrderStep}` | 'cancelledTitle' | 'rejectedTitle' {
+export function orderStatusKey(
+  status: string,
+): `stage_${OrderStep}` | 'cancelledTitle' | 'rejectedTitle' | 'returnedTitle' {
   if (status === 'cancelled') return 'cancelledTitle';
+  if (status === 'returned') return 'returnedTitle';
   if (status === 'rejected') return 'rejectedTitle';
   const step = ORDER_STEPS[Math.min(orderStepIndex(status), ORDER_STEPS.length - 1)] ?? 'placed';
   return `stage_${step}`;

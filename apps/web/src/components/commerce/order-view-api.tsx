@@ -11,7 +11,13 @@ import { track } from '@/lib/analytics';
 import { formatDate, formatPrice } from '@/lib/format';
 import { loginHref, orderGroupCode } from '@/lib/record-links';
 import { useSignedOut } from '@/lib/use-signed-out';
-import { ORDER_STEPS, cancelHelpShown, isClosedStatus, orderStepIndex } from '@/lib/order-status';
+import {
+  ORDER_STEPS,
+  cancelHelpShown,
+  isClosedStatus,
+  orderStatusKey,
+  orderStepIndex,
+} from '@/lib/order-status';
 import { requestedPartCode } from '@/lib/order-parts';
 import { orderPaymentKey, showDeliveryBlock } from '@/lib/order-payment';
 import { OrderAgain } from '@/components/account/order-again';
@@ -211,9 +217,7 @@ function OrderPart({
       {label ? <p className="text-xs font-extrabold text-muted uppercase">{label}</p> : null}
       {closed ? (
         <div role="status" className="rounded-tile bg-pill p-5 text-ink">
-          <p className="font-heading font-bold">
-            {part.status === 'cancelled' ? t('cancelledTitle') : t('rejectedTitle')}
-          </p>
+          <p className="font-heading font-bold">{t(orderStatusKey(part.status) as 'cancelledTitle')}</p>
           {part.message ? (
             <p className="mt-1 text-sm text-muted" data-user-content>
               {part.message}

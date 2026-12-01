@@ -90,6 +90,12 @@ describe('home servicing view helpers', () => {
     ).toBe(false);
     expect(pendingMove(home({ move: proposed }))).toEqual(proposed);
     expect(pendingMove(home({ move: { ...proposed, status: 'accepted' } }))).toBeNull();
+    // A cancelled or closed request cannot be answered: no waiting offer, no fee due.
+    expect(pendingMove(home({ move: proposed }), 'cancelled')).toBeNull();
+    expect(pendingMove(home({ move: proposed }), 'vehicle_received')).toEqual(proposed);
+    expect(visitFeeDue({ status: 'cancelled', home: home() })).toBe(false);
+    expect(visitFeeDue({ status: 'rejected', home: home() })).toBe(false);
+    expect(visitFeeDue({ status: 'ready', home: home() })).toBe(true);
     expect(mayWaiveFee({ status: 'ready', home: home() })).toBe(true);
     expect(mayWaiveFee({ status: 'billed', home: home() })).toBe(false);
     expect(mayWaiveFee({ status: 'ready', home: home({ feeWaivedReason: 'other' }) })).toBe(false);

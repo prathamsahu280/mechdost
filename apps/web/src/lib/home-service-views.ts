@@ -1,6 +1,12 @@
 import type { SavedAddress } from '@mechdost/shared/account-api';
 import { VISIT_FEE_GST_RATE_BP } from '@mechdost/shared/service-bill';
-import { MOVE_REASONS, MOVE_TRANSPORTS, VISIT_FEE_WAIVE_REASONS } from '@mechdost/shared/state';
+import {
+  MOVE_REASONS,
+  MOVE_TRANSPORTS,
+  VISIT_FEE_WAIVE_REASONS,
+  serviceRequestMachine,
+  type ServiceRequestStatus,
+} from '@mechdost/shared/state';
 import type { HomeVisit, ServiceRequestDetail } from '@mechdost/shared/service-api';
 import { workshopNextAction, type WorkshopAction } from './service-views';
 
@@ -56,8 +62,12 @@ export function spacedCode(code: string): string {
 }
 
 /** Home job whose visit fee will still be charged: not waived and above zero. */
-export function visitFeeDue(detail: Pick<ServiceRequestDetail, 'home'>): boolean {
+export function visitFeeDue(
+  detail: Pick<ServiceRequestDetail, 'home'> & { status?: ServiceRequestStatus },
+): boolean {
   const h = detail.home;
+  // A cancelled or rejected request charges nothing (the fee is "not charged if cancelled"): no "will be added" note.
+  if (detail.status === 'cancelled' || detail.status === 'rejected') return false;
   return h !== null && h.feeWaivedReason === null && h.visitFeePaise > 0;
 }
 
@@ -70,7 +80,9 @@ export function homeJobNextAction(
 }
 
 /** An offer to move the job is waiting for the customer's answer. */
-export function pendingMove(home: HomeVisit | null): HomeVisit['move'] {
+export function pendingMove(home: HomeVisit | null, status?: ServiceRequestStatus): HomeVisit['move'] {
+  // The offer stays "proposed" in the database when staff cancel the request: it can no longer be answered.
+  if (status !== undefined && serviceRequestMachine.isTerminal(status)) return null;
   return home?.move?.status === 'proposed' ? home.move : null;
 }
 
@@ -79,7 +91,7 @@ export function mayOfferMove(detail: Pick<ServiceRequestDetail, 'status' | 'serv
   return (
     detail.serviceMode === 'home' &&
     (detail.status === 'vehicle_received' || detail.status === 'estimate_sent') &&
-    pendingMove(detail.home) === null
+    pendingMove(detail.home, detail.status) === null
   );
 }
 

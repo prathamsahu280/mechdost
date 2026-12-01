@@ -53,6 +53,9 @@ describe('order lanes by real order state', () => {
     expect(shopLaneOf('delivered')).toBe('delivered');
     expect(shopLaneOf('given_up')).toBe('given_up');
     expect(shopLaneOf('cancelled')).toBe('given_up');
+    // A delivery that failed and came back is closed: it never sits in the to-pack lane.
+    expect(shopLaneOf('returned')).toBe('given_up');
+    expect(shopLaneOf('rejected')).toBe('given_up');
   });
   it('shows "Ready for pickup" only for shops with agent delivery', () => {
     expect(lanesFor(false)).toEqual(['packing', 'out', 'delivered', 'given_up']);

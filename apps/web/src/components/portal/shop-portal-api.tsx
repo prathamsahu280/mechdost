@@ -146,7 +146,7 @@ export function StatusPill({ status }: { status: string }) {
   const t = useTranslations('portal');
   const o = useTranslations('order');
   const g = useTranslations('shopGiveUp');
-  const muted = status === 'cancelled' || status === 'given_up';
+  const muted = status === 'cancelled' || status === 'given_up' || status === 'returned';
   return (
     <p
       className={`mb-2 inline-flex rounded-pill px-3 py-1 text-xs font-extrabold ${
