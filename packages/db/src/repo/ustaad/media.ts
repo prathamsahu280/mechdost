@@ -427,6 +427,8 @@ export async function readableUstaadMedia(
                 and t.status = 'open'
                 and ${v} in (t.low_id, t.high_id))
       or (exists (select 1 from ustaad_members mb where mb.photo_media_id = ${m} and mb.status in ('active', 'restricted'))
+          and not exists (select 1 from ustaad_events se where se.entity_type = 'media'
+              and se.entity_id = ${m} and se.kind = 'safety_flagged')
           and not exists (select 1 from settings st where st.city_id is null
               and st.key = 'ustaad.profile.photos_enabled' and st.value = 'false'::jsonb))
       or exists (select 1 from ustaad_job_applications ja join ustaad_jobs j on j.id = ja.job_id

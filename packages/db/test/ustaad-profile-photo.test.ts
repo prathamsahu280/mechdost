@@ -8,6 +8,7 @@ import { eq } from 'drizzle-orm';
 import {
   clearUstaadProfilePhoto,
   declareUstaadMedia,
+  flagUstaadMediaUnsafe,
   joinUstaad,
   markUstaadMediaUploaded,
   markUstaadMediaVerified,
@@ -216,6 +217,21 @@ describe('profile photo', () => {
       (await removeUstaadMemberPhotoByStaff(t(), { userId: f.other }, { memberId: a, reasonCode: 'x' }))
         .removed,
     ).toBe(false);
+  });
+
+  it('a flag that arrives after the photo was set clears it, notes it by system, and it is no longer readable', async () => {
+    const m = await verified(a, f.customer);
+    await setUstaadProfilePhoto(t(), { userId: f.customer }, { mediaId: m.id });
+    expect(await readableUstaadMedia(t(), { mediaId: m.id, viewerMemberId: b })).not.toBeNull();
+    await flagUstaadMediaUnsafe(t(), { mediaId: m.id, scorePct: 95 });
+    expect(await photoOf(a)).toBeNull();
+    const ev = await db.select().from(s.ustaadEvents).where(eq(s.ustaadEvents.entityId, a));
+    expect(ev.some((e) => e.kind === 'photo_removed' && e.actorRole === 'system')).toBe(true);
+    expect(await readableUstaadMedia(t(), { mediaId: m.id, viewerMemberId: b })).toBeNull();
+    // defence in depth: even if the column is pointed at a flagged file again, others cannot read it
+    await db.update(s.ustaadMembers).set({ photoMediaId: m.id }).where(eq(s.ustaadMembers.id, a));
+    expect(await readableUstaadMedia(t(), { mediaId: m.id, viewerMemberId: b })).toBeNull();
+    await db.update(s.ustaadMembers).set({ photoMediaId: null }).where(eq(s.ustaadMembers.id, a));
   });
 
   it('the admin switch refuses new photos', async () => {
