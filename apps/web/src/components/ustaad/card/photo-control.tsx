@@ -222,7 +222,7 @@ export function PhotoControl({
           <div className="flex flex-wrap gap-3">
             <label
               htmlFor={inputId}
-              className={`${btnBase} ${hasPhoto ? btnOutline : btnFillPrimary} cursor-pointer focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus`}
+              className={`file-pick ${btnBase} ${hasPhoto ? btnOutline : btnFillPrimary} cursor-pointer`}
             >
               <Camera aria-hidden="true" className="size-5" />
               {hasPhoto ? t('photoChange') : t('photoAdd')}
