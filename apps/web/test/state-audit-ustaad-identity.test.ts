@@ -188,6 +188,8 @@ describe('Mechanic Network identity, share and tag rows', () => {
         'report-error',
         'block',
         'delete',
+        // Founder 2026-12-01: members edit their own posts.
+        'edit',
         'photo',
         'pdf',
       ]),

@@ -134,17 +134,18 @@ describe('For business navigation', () => {
     expect(f).toContain("t('colBusiness')");
     expect(f).toContain('aria-labelledby={`footer-col-${col.id}`}');
   });
-  it('header nav gets one For business item and one Mechanics item (no new client file); the tab bar has four plus the roadside tab', () => {
+  it('header nav gets one For business item and one Mechanics item (no new client file); the tab bar has four plus the roadside tab (members see Network in place of Workshops)', () => {
     const nav = src('lib/nav.ts');
     expect(nav).toContain("key: 'business'");
-    expect(nav.match(/key: '/g)).toHaveLength(7);
+    // Seven destinations plus the dock's Network tab (founder 2026-12-01, NETWORK_TAB reuses the `mechanics` key).
+    expect(nav.match(/key: '/g)).toHaveLength(8);
     expect(nav).toContain("key: 'mechanics'");
     expect(src('components/site/nav-links.tsx')).toContain("aria-current={active ? 'page' : undefined}");
     const layout = src('app/[locale]/layout.tsx');
     expect(layout).toContain('BUSINESS_NAV');
     expect(layout).toContain('MECHANICS_NAV');
     // The tab bar is built from PRIMARY_NAV, plus the roadside tab where the city has it.
-    expect(layout).toMatch(/PRIMARY_NAV\.map/);
+    expect(layout).toMatch(/PRIMARY_NAV\.(flatMap|map)/);
     expect(layout).toContain('ROADSIDE_NAV');
     expect(src('components/site/mobile-tab-bar.tsx')).toContain('grid-cols-5');
   });
