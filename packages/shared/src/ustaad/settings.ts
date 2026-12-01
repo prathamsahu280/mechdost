@@ -151,7 +151,14 @@ export const USTAAD_SETTINGS = {
   'ustaad.feed.w_tag': int(0, 100, 20),
   'ustaad.feed.w_recency': int(0, 100, 15),
   'ustaad.feed.w_helpful': int(0, 100, 10),
-  'ustaad.feed.window_days': int(3, 60, 14),
+  /** Days of posts the For you feed considers. Raised from 14 to 60 for launch (founder 2026-12-01). */
+  'ustaad.feed.window_days': int(3, 60, 60),
+  /**
+   * Which posts For you may rank (founder 2026-12-01: "push every post to the feed for the start"). `all` = every
+   * visible post inside the window from the viewer's city or any enabled reach city; `matched` = followed members,
+   * followed or matching tags, the viewer's city and their own posts.
+   */
+  'ustaad.feed.candidates': { kind: 'enum', values: ['all', 'matched'], default: 'all' },
   'ustaad.tags.max_per_post': int(1, 5, 5),
   /** Trending tags (Home rail, 2026-11-30): window, age half-life, and the uses and different members a tag needs. */
   'ustaad.tags.trending_window_days': int(1, 30, 7),

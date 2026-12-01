@@ -3782,3 +3782,13 @@ Founder: "create whatsapp templates for the mechanic network too" ... "make sure
 ## 2026-12-01 — Lean CI profile for private-repository mode (prepared, not active)
 
 Founder: repository goes private after launch, Actions minutes must not be wasted (free plan: 2,000 Linux minutes a month). Prepared behind the repository variable `CI_PROFILE=lean`; unset = today's pipeline unchanged. Lean: per push only the scoped `check` job; browser suites, real-mode build and Docker build-only nightly (02:00 IST, skipped on idle nights) and on manual run; Deploy builds the images once (CI builds none in lean) with a 240 s cache warm. Measured 24 Nov to 1 Dec: 12,536 billed minutes in 8 days, about 40 per push-and-deploy; lean is about 18 per merge + about 19 per night, so it fits 2,000 only at up to 2 deploys a day (merges must be batched). Numbers, switch and trade-offs: `docs/runbooks/ci-minutes.md`. Status: **prepared, not active** until the founder sets the variable.
+
+## 2026-12-01 — Ustaad For you: every post is a candidate at launch (founder)
+
+Founder, launch day: "can we just push every post to the feed for the start since we dont really have a lot of content at
+the start". New admin setting `ustaad.feed.candidates` (`all` | `matched`, default `all`): `all` makes every visible post
+in the window a candidate (viewer's city plus every enabled `ustaad_reach_cities` city; held, removed, story, blocked,
+muted and not-shown authors never), `matched` is the earlier rule. `ustaad.feed.window_days` default 14 raised to 60 (still
+3-60, admin-editable). Ranking, weights, the 300-id snapshot and promotions are unchanged, so followed and same-city posts
+still rank first. The reach setting is never bypassed. Revisit (switch to `matched`) once the network has more than a few
+hundred posts in 60 days. Spec 23 § 9.5 and the settings table updated.
