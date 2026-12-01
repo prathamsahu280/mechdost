@@ -1,3 +1,15 @@
+## 2026-12-02 02:30 IST — LEDGER (read first on resume)
+
+**Live (main):** batch7 ee782159 deployed (theme switch, admin application card, selectable mechanic application, Growth analytics, Discover suggest, JS-budget fix). Network access = **open** (founder 2026-12-01). Migrations 0135–0139 applied; vehicle catalogue (914 models) and 59 assistant FAQs seeded. Server `.env` ASSISTANT_ENABLED=true (backup .env.bak-*), model claude-haiku-5-5.
+
+**Deploying:** 04493c37 = chatbot + vehicle picker + Safari auth fix (initializeAuth without popup resolver) + Hindi/lint CI fixes. After live: send test questions (en/hi/Hinglish), check Admin → AI usage & cost, report to founder.
+
+**In progress:** UI consistency "fix all, make them gates" (founder). Shared branch worktree-agent-ad7b3ce2bf98608fa merging consistency-a/-b/-c + main; remaining: checker icon-transient fix (getBoundingClientRect includes transforms), focus-visible border-radius, Ustaad btnPrimary/btnQuiet radius, Hindi words in vehicle picker rows, axe definition-list; then 4 final audits (api/demo × chromium/webkit) and merge to main.
+
+**Founder pending:** WhatsApp v2 templates in Meta review (2 relabelled MARKETING — reword if they stick); launch cleanup apply (49 QA items) + 7 QA profiles; paid upgrades; Q-VEH-1 second research pass; PENDING #30 member radius; demo-mode application form; Q-GROWTH-1..3.
+
+**Later:** delete old worktrees safely (never through junctions); staff route to remove a member photo; Hindi LCP crit-css; geoip world file (/opt/mechdost/geoip/dbip-city-lite.mmdb) can be deleted once logs show geoip_ready on the India file.
+
 ## 2026-12-01 - Customer assistant ready to switch on + AI usage & cost + self-learning FAQ (branch worktree-agent-ad9e4dedb2b69ed2a, pushed, not merged)
 
 Founder requests (chatbot with proper context, usage optimised, daily/weekly/monthly AI cost, en/hi/Hinglish, product
