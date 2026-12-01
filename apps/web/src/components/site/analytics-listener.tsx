@@ -4,19 +4,26 @@ import { usePathname } from 'next/navigation';
 import { useEffect } from 'react';
 import { scrubFreeText } from '@mechdost/shared/privacy';
 import { track } from '@/lib/analytics';
-import { createEngagement, sessionSource } from '@/lib/engagement';
+import type * as EngagementModule from '@/lib/engagement';
 import { rememberErrorCopy } from '@/lib/error-copy';
 import { startErrorReporting } from '@/lib/error-reporting';
 import { stripLocale, type SiteLocale } from '@/lib/locale-path';
 
-// One engagement timer per tab (growth analytics, 2026-12-01): visible seconds per page view, no extra request.
-const engagement =
-  typeof window === 'undefined'
-    ? null
-    : createEngagement({
-        now: () => performance.now(),
-        visible: () => document.visibilityState === 'visible',
-      });
+// One engagement timer per tab (growth analytics, 2026-12-01): visible seconds per page view, no extra request. Loaded
+// after the page, not with it: the timer and the source rules are ~1.2 KB that every page would otherwise ship up
+// front (JS budget, spec 16 — /shop went to 180.5 KB). The first page view waits for it (a cached chunk, ms).
+let engagementModule: Promise<typeof EngagementModule> | null = null;
+let engagement: ReturnType<typeof EngagementModule.createEngagement> | null = null;
+function loadEngagement() {
+  engagementModule ??= import('@/lib/engagement').then((m) => {
+    engagement ??= m.createEngagement({
+      now: () => performance.now(),
+      visible: () => document.visibilityState === 'visible',
+    });
+    return m;
+  });
+  return engagementModule;
+}
 
 /**
  * One tiny client island for the whole site (hard rule 9 without turning server components into client ones):
@@ -30,13 +37,16 @@ export function AnalyticsListener({ locale }: { locale: SiteLocale }) {
     // Path without the locale prefix, so English and Hindi views of a page aggregate together. The first view of a
     // tab session carries its traffic source; every view carries the previous page's engaged seconds.
     const path = stripLocale(pathname);
-    track('page_view', { path, locale, ...sessionSource(), ...(engagement?.pageView(path) ?? {}) });
+    // Never dropped: a quick next navigation still records this view (its own effect queues behind it).
+    void loadEngagement().then((m) => {
+      track('page_view', { path, locale, ...m.sessionSource(), ...(engagement?.pageView(path) ?? {}) });
+    });
   }, [pathname, locale]);
 
   useEffect(() => {
-    if (!engagement) return;
-    const tracker = engagement;
     function onVisibility() {
+      const tracker = engagement;
+      if (!tracker) return;
       if (document.visibilityState === 'hidden') {
         const engaged = tracker.hidden();
         if (engaged) track('page_engaged', engaged);
