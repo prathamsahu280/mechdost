@@ -851,6 +851,10 @@ User 2026-11-15 ~01:00 IST: "go ahead and work on the 1,2,3,4,5,6" (6 = shop Wha
 - **Reason:** founder, 2026-11-29: "a lot of stuff failing to load and asking me to sign in again while i just signed in like 2 minutes ago". API logs showed no 401s but four `GET /v1/me/garage` 504s at the API's 10 s timeout. Every API helper treated "no token" as "signed out" and swallowed errors from the token refresh (`.catch(() => null)`), and a resume that failed to connect ended the site session.
 - **Alternatives:** map 5xx to the sign-in message less often (does not fix the null token path); a global statement timeout on the pool (Supabase transaction pooler may reject the startup parameter; queued as Q-STMT-1 in `docs/questions-for-user.md`).
 
+## 2026-12-01 — Home page crashed for every signed-in partner (hotfix)
+
+Live 09:40 IST: "Your partner space" read the raw `getMessages()` group; next-intl precompiles messages (`precompile: true`), so `title` ("Welcome back, {name}", the only one with an argument) reached the island as compiled data and `.replace` threw, taking the home page to the error page. Fix: the slot builds the copy with the translator (`partnerSpaceCopy`, `title` keeps a literal `{name}`), and the island falls back to the key for any non-string value. Rule: never pass raw `getMessages()` values to components as strings (only `NextIntlClientProvider` takes them). Why tests missed it: the state audit renders the demo build with a hand-made message object. Guard: `apps/web/test/partner-space.test.ts` "partner space copy reaches the island as plain text".
+
 ## PENDING DECISIONS (ask "what's pending" to review)
 
 | #   | Topic                                                                                                                                                                                                                                                                                                            | Leaning                                                                                                   | When                                            |

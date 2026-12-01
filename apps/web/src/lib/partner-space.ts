@@ -42,6 +42,19 @@ export const PARTNER_SPACE_KEYS: readonly string[] = [
   ...APPLY_KINDS.flatMap((k) => [`review_${k}`, `approved_${k}`, `also_${k}`]),
 ];
 
+/**
+ * The island's copy as plain text, built with the server translator. Raw `getMessages()` values are precompiled by
+ * next-intl (next.config.ts), so a message with an argument is compiled data, not a string (live crash 2026-12-01).
+ * `title` keeps a literal `{name}` slot: the island fills in the name it reads from the session.
+ */
+export function partnerSpaceCopy(
+  t: (key: string, values?: Record<string, string>) => string,
+): Record<string, string> {
+  return Object.fromEntries(
+    PARTNER_SPACE_KEYS.map((key) => [key, key === 'title' ? t(key, { name: '{name}' }) : t(key)]),
+  );
+}
+
 const isKind = (v: unknown): v is PartnerKind =>
   typeof v === 'string' && (PARTNER_KINDS as readonly string[]).includes(v);
 

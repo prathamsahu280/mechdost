@@ -11,6 +11,7 @@ import {
   partnerSpace,
   PARTNER_PORTAL,
   PARTNER_SPACE_KEYS,
+  partnerSpaceCopy,
 } from '@/lib/partner-space';
 import { SIGNED_IN_INIT_SCRIPT } from '@/lib/signed-in-hint';
 
@@ -202,5 +203,35 @@ describe('surfaces', () => {
     }
     expect(e.title).toContain('{name}');
     expect(h.title).toContain('{name}');
+  });
+});
+
+/**
+ * Live 2026-12-01 09:40 IST: every signed-in partner got the error page on the home page ("N(...).replace is not a
+ * function"). next-intl precompiles messages (next.config.ts `precompile: true`), so the raw `getMessages()` group
+ * handed `title` ("Welcome back, {name}", the only one with an argument) to the island as compiled data, not text.
+ */
+describe('partner space copy reaches the island as plain text', () => {
+  it('is built with the translator, the {name} slot kept for the island', () => {
+    const calls: [string, Record<string, string> | undefined][] = [];
+    const t = (key: string, values?: Record<string, string>) => {
+      calls.push([key, values]);
+      const raw = (en.home.partnerSpace as Record<string, string>)[key] ?? key;
+      return values ? raw.replace('{name}', values.name ?? '') : raw;
+    };
+    const copy = partnerSpaceCopy(t);
+    expect(Object.keys(copy).sort()).toEqual([...PARTNER_SPACE_KEYS].sort());
+    expect(Object.values(copy).every((v) => typeof v === 'string')).toBe(true);
+    expect(copy.title).toBe('Welcome back, {name}');
+  });
+
+  it('the slot never passes raw messages (precompiled ones are not strings)', () => {
+    const slot = src('components/partners/partner-space-slot.tsx');
+    expect(slot).not.toMatch(/getMessages\(/);
+    expect(slot).toMatch(/partnerSpaceCopy\(/);
+  });
+
+  it('the island survives a non-string value instead of crashing the page', () => {
+    expect(src('components/partners/partner-space.tsx')).toMatch(/typeof v === 'string'/);
   });
 });

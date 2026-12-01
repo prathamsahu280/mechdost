@@ -1,4 +1,5 @@
-import { getLocale, getMessages } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
+import { partnerSpaceCopy } from '@/lib/partner-space';
 import { PartnerSpace } from './partner-space';
 
 /**
@@ -15,9 +16,12 @@ export async function PartnerSpaceSlot({
   className?: string;
   heading?: 'h1' | 'h2';
 }) {
-  const [messages, locale] = await Promise.all([getMessages(), getLocale()]);
-  // The whole `home.partnerSpace` group (plain strings; `title` keeps its {name}, the island fills in the name).
-  const copy = messages.home.partnerSpace;
+  const [t, locale] = await Promise.all([getTranslations('home.partnerSpace'), getLocale()]);
+  // Plain strings through the translator (raw messages are precompiled); `title` keeps its {name} for the island.
+  const copy = partnerSpaceCopy((key, values) =>
+    // PARTNER_SPACE_KEYS is unit-tested against both locale files.
+    t(key as Parameters<typeof t>[0], values),
+  );
   return (
     <div className={`pp-in ${className}`}>
       <PartnerSpace copy={copy} locale={locale} surface={surface} heading={heading} />

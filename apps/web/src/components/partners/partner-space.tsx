@@ -126,7 +126,11 @@ export function PartnerSpace({
   if (state.variant === 'pitch') return null;
 
   const name = session?.name.trim() ?? '';
-  const t = (key: string) => copy[key] ?? key;
+  // Never let a non-string value (precompiled message) take the page down: fall back to the key.
+  const t = (key: string): string => {
+    const v: unknown = copy[key];
+    return typeof v === 'string' ? v : key;
+  };
   const Heading = heading;
 
   return (
