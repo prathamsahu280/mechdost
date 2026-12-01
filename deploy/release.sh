@@ -1,0 +1,219 @@
+#!/usr/bin/env bash
+# Zero-downtime release of the MechDost stack (decision 2026-12-01, docs/runbooks/deploy.md § 4).
+# Runs ON THE SERVER in /opt/mechdost (the Deploy workflow copies it there and calls it over SSH); also the
+# one-command rollback: `./release.sh <older commit sha>`.
+#
+#   usage:  ./release.sh <image-tag>
+#   env:    DRY_RUN=1          print every command instead of running it (state is read from STACK_DIR)
+#           STACK_DIR          default /opt/mechdost
+#           DRAIN_SECONDS      wait after switching Caddy before the old slot is stopped (default 15)
+#           HEALTH_TIMEOUT     seconds to wait for a new slot to become healthy (default 120)
+#           MD_LEGACY          dry-run/test only: comma list of apps (web,api) treated as running the old
+#                              single-slot containers
+#
+# Per app (api first, then web): start the idle slot with the new image, wait until healthy, check it through
+# Caddy's network, switch Caddy (slots/<app>.caddy + graceful reload), wait for in-flight requests, stop the old
+# slot. If the new slot is not healthy it is stopped and the old one keeps serving: a failed release changes nothing
+# for visitors. Never prints .env values.
+set -euo pipefail
+
+STACK_DIR=${STACK_DIR:-/opt/mechdost}
+DRAIN_SECONDS=${DRAIN_SECONDS:-15}
+HEALTH_TIMEOUT=${HEALTH_TIMEOUT:-120}
+DRY_RUN=${DRY_RUN:-0}
+TAG=${1:?usage: release.sh <image-tag>}
+
+cd "$STACK_DIR"
+
+log() { printf '[release] %s\n' "$*"; }
+die() { printf '[release] ERROR: %s\n' "$*" >&2; exit 1; }
+
+# Run (or, in a dry run, only print) a command that changes something.
+run() {
+  if [ "$DRY_RUN" = 1 ]; then printf '+ %s\n' "$*"; else "$@"; fi
+}
+compose() { docker compose "$@"; }
+
+case "$TAG" in
+  *[!A-Za-z0-9._-]* | '') die "image tag has unexpected characters" ;;
+esac
+
+port_of() { case "$1" in web) echo 3000 ;; api) echo 4000 ;; esac; }
+path_of() { case "$1" in web) echo / ;; api) echo /health ;; esac; }
+other_slot() { case "$1" in blue) echo green ;; green) echo blue ;; *) echo blue ;; esac; }
+
+# Edit one KEY=value line of .env (replace or append); the value is never printed.
+set_env() {
+  if [ "$DRY_RUN" = 1 ]; then printf '+ .env: %s=<value>\n' "$1"; return; fi
+  sed -i "/^$1=/d" .env
+  printf '%s=%s\n' "$1" "$2" >> .env
+}
+
+# Running containers of the old single-slot layout (compose services `web` / `api`, before 2026-12-01).
+has_legacy() {
+  case ",${MD_LEGACY:-}," in *",$1,"*) return 0 ;; esac
+  command -v docker >/dev/null 2>&1 || return 1
+  [ -n "$(docker ps -q --filter "label=com.docker.compose.project=mechdost" --filter "label=com.docker.compose.service=$1" 2>/dev/null)" ]
+}
+
+# Which slot of an app is live: blue | green | legacy | none (nothing running).
+get_slot() {
+  local app=$1 line
+  line=$(grep "^$app=" .slots 2>/dev/null || true)
+  if [ -n "$line" ]; then echo "${line#*=}"; return; fi
+  if has_legacy "$app"; then echo legacy; else echo none; fi
+}
+
+set_slot() {
+  if [ "$DRY_RUN" = 1 ]; then printf '+ .slots: %s=%s\n' "$1" "$2"; return; fi
+  { grep -v "^$1=" .slots 2>/dev/null || true; printf '%s=%s\n' "$1" "$2"; } > .slots.tmp
+  mv .slots.tmp .slots
+}
+
+upstream_of() { # app slot
+  case "$2" in
+    blue | green) echo "${1}_${2}:$(port_of "$1")" ;;
+    *) echo "${1}:$(port_of "$1")" ;; # legacy container (network alias = service name)
+  esac
+}
+
+# Caddy reads these on start; they must exist before the first `up` of the new Caddy mounts.
+ensure_slot_files() {
+  run mkdir -p slots
+  local app
+  for app in web api; do
+    if [ ! -f "slots/$app.caddy" ] || [ "$DRY_RUN" = 1 ]; then
+      if [ "$DRY_RUN" = 1 ]; then
+        printf '+ slots/%s.caddy (if missing): to %s\n' "$app" "$(upstream_of "$app" "$(get_slot "$app")")"
+      else
+        printf 'to %s\n' "$(upstream_of "$app" "$(get_slot "$app")")" > "slots/$app.caddy"
+      fi
+    fi
+  done
+}
+
+# Validate first (a bad file must never reach the running Caddy), then a graceful reload. A just-started Caddy needs
+# a moment before its admin endpoint answers, so the reload is retried.
+caddy_reload() {
+  local try
+  run docker compose exec -T caddy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile || return 1
+  for try in 1 2 3 4 5 6 7 8 9 10; do
+    if run docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile; then return 0; fi
+    sleep 1
+  done
+  return 1
+}
+
+wait_healthy() { # service
+  local svc=$1 waited=0 id status
+  [ "$DRY_RUN" = 1 ] && { printf '+ wait until %s is healthy (<= %ss)\n' "$svc" "$HEALTH_TIMEOUT"; return 0; }
+  while [ "$waited" -lt "$HEALTH_TIMEOUT" ]; do
+    id=$(compose ps -q "$svc")
+    if [ -n "$id" ]; then
+      status=$(docker inspect -f '{{.State.Status}} {{if .State.Health}}{{.State.Health.Status}}{{end}}' "$id")
+      case "$status" in
+        "running healthy") return 0 ;;
+        exited* | dead*) return 1 ;;
+      esac
+    fi
+    sleep 2
+    waited=$((waited + 2))
+  done
+  return 1
+}
+
+stop_slot() { # app slot
+  local app=$1 slot=$2 ids
+  case "$slot" in
+    blue | green)
+      run docker compose stop -t 30 "${app}_${slot}"
+      run docker compose rm -f "${app}_${slot}"
+      ;;
+    legacy)
+      if [ "$DRY_RUN" = 1 ]; then printf '+ stop and remove the legacy %s container\n' "$app"; return; fi
+      ids=$(docker ps -aq --filter "label=com.docker.compose.project=mechdost" --filter "label=com.docker.compose.service=$app")
+      # shellcheck disable=SC2086 # ids are container ids, word splitting is wanted
+      [ -z "$ids" ] || { docker stop -t 30 $ids >/dev/null; docker rm $ids >/dev/null; }
+      ;;
+  esac
+}
+
+deploy_app() { # app
+  local app=$1 old new svc port path tagvar
+  old=$(get_slot "$app")
+  new=$(other_slot "$old")
+  svc="${app}_${new}"
+  port=$(port_of "$app")
+  path=$(path_of "$app")
+  tagvar="$(echo "$app" | tr a-z A-Z)_$(echo "$new" | tr a-z A-Z)_TAG"
+  log "$app: live slot '$old', starting '$new' with tag ${TAG:0:12}"
+
+  set_env "$tagvar" "$TAG"
+  run docker compose pull --quiet "$svc"
+  run docker compose up -d --no-deps --force-recreate "$svc"
+
+  if ! wait_healthy "$svc"; then
+    log "$app: new slot did not become healthy; leaving '$old' live"
+    [ "$DRY_RUN" = 1 ] || compose logs --tail 40 "$svc" 2>&1 | grep -oE '"message":"[a-z_]+"' | sort | uniq -c || true
+    run docker compose stop "$svc"
+    die "$app: release aborted, nothing changed for visitors"
+  fi
+  # Reachable from Caddy's own network, which is the path visitors take.
+  if ! run docker compose exec -T caddy wget -q -O /dev/null -T 10 "http://$svc:$port$path"; then
+    run docker compose stop "$svc"
+    die "$app: new slot is healthy but not reachable from Caddy; release aborted, nothing changed"
+  fi
+
+  local prev=""
+  [ "$DRY_RUN" = 1 ] || { [ -f "slots/$app.caddy" ] && prev=$(cat "slots/$app.caddy"); }
+  if [ "$DRY_RUN" = 1 ]; then
+    printf '+ slots/%s.caddy: to %s\n' "$app" "$(upstream_of "$app" "$new")"
+  else
+    printf 'to %s\n' "$(upstream_of "$app" "$new")" > "slots/$app.caddy.tmp"
+    mv "slots/$app.caddy.tmp" "slots/$app.caddy"
+  fi
+  if ! caddy_reload; then
+    [ "$DRY_RUN" = 1 ] || printf '%s\n' "$prev" > "slots/$app.caddy"
+    run docker compose stop "$svc"
+    die "$app: Caddy refused the new config; restored the old slot file, nothing changed"
+  fi
+  set_slot "$app" "$new"
+
+  log "$app: switched to '$new'; draining ${DRAIN_SECONDS}s, then stopping '$old'"
+  run sleep "$DRAIN_SECONDS"
+  stop_slot "$app" "$old"
+}
+
+# ------------------------------------------------------------------------------------------------------------
+[ "$DRY_RUN" = 1 ] || [ -f .env ] || die ".env is missing in $STACK_DIR"
+[ "$DRY_RUN" = 1 ] || { free -m | sed -n '1,2p'; }
+
+set_env IMAGE_TAG "$TAG"
+ensure_slot_files
+
+# Shared services (redis, srh, caddy): started or left alone. No --remove-orphans here: it would remove the old
+# single-slot containers before their replacement is live.
+api_on=0
+if grep -qE '^COMPOSE_PROFILES=.*(^|[=,])api($|,)' .env 2>/dev/null; then api_on=1; fi
+[ "$DRY_RUN" = 1 ] && [ "${MD_API:-1}" = 1 ] && api_on=1
+if [ "$api_on" = 1 ]; then
+  run docker compose up -d redis srh caddy
+else
+  run docker compose up -d caddy
+fi
+# A changed Caddyfile (copied by the deploy) is picked up by a graceful reload, not a restart.
+caddy_reload || die "Caddy refused the Caddyfile; nothing was switched"
+
+# API first: the website only ever talks to an API that is the same or newer (migrations are expand-first, § 6).
+if [ "$api_on" = 1 ]; then deploy_app api; fi
+deploy_app web
+
+if [ "$api_on" = 1 ]; then
+  # One worker at a time: compose stops the old one before it starts the new one. (The jobs lock their rows, so an
+  # overlap would also be safe; this keeps it simple.)
+  run docker compose up -d --no-deps worker
+fi
+
+log "done"
+run docker compose ps
+[ "$DRY_RUN" = 1 ] || { free -m | sed -n '1,2p'; }

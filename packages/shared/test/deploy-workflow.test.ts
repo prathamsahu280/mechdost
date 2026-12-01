@@ -19,14 +19,14 @@ const step = workflow.slice(
 describe('deploy workflow keeps the server disk clear', () => {
   it('removes unused images before pulling the new ones', () => {
     const prune = step.indexOf('docker image prune -af');
-    const pull = step.indexOf('docker compose pull');
+    const pull = step.indexOf('./release.sh');
     expect(prune).toBeGreaterThan(-1);
     expect(pull).toBeGreaterThan(-1);
     expect(prune).toBeLessThan(pull);
   });
 
   it('removes unused images again after the stack is up, and reports free disk space', () => {
-    const up = step.indexOf('docker compose up');
+    const up = step.indexOf('./release.sh');
     expect(step.indexOf('docker image prune -af', up)).toBeGreaterThan(up);
     expect(step).toMatch(/df -h/);
   });

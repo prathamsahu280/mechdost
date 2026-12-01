@@ -148,16 +148,19 @@ jobs:
           ssh_ 'test -f /opt/mechdost/.env' \
             || { echo "::error::/opt/mechdost/.env is missing on the server (docs/runbooks/deploy.md § Server settings)"; exit 1; }
           scp -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes -o BatchMode=yes \
-            deploy/compose.yml deploy/Caddyfile deploy/supabase-ca-2021.crt deploy/set-env.sh "$SSH_USER@$HOST:/opt/mechdost/"
+            deploy/compose.yml deploy/Caddyfile deploy/supabase-ca-2021.crt deploy/set-env.sh deploy/release.sh "$SSH_USER@$HOST:/opt/mechdost/"
+          scp -r -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes -o BatchMode=yes \
+            deploy/errors "$SSH_USER@$HOST:/opt/mechdost/"
           printf '%s' "$GHCR_TOKEN" | ssh_ "docker login ghcr.io -u '$GHCR_USER' --password-stdin" >/dev/null
-          # IMAGE_TAG lives in .env (one line, replaced on every deploy) so manual `docker compose` commands work.
+          # Zero-downtime release (decision 2026-12-01, docs/runbooks/deploy.md § 4): deploy/release.sh writes
+          # IMAGE_TAG into .env, pulls the new images, starts the idle blue/green slot of the API and the website,
+          # waits for it to be healthy, switches Caddy to it, then stops the old slot. A new slot that does not
+          # become healthy leaves the old one serving and fails this step.
           # Disk (incident 2026-11-15, "no space left on device"): every deploy left its tagged images behind. Remove
           # every image no container uses before the pull (room for the new layers; the running stack keeps its own)
           # and again after the stack is up (the previous release's images). Older releases stay in GHCR for a rollback.
           ssh_ "cd /opt/mechdost && df -h / | tail -1 && docker image prune -af >/dev/null \
-            && sed -i '/^IMAGE_TAG=/d' .env && echo 'IMAGE_TAG=$TAG' >> .env && rm -f .image-tag \
-            && docker compose pull --quiet \
-            && docker compose up -d --wait --wait-timeout 120 --remove-orphans; rc=\$?; \
+            && rm -f .image-tag && chmod +x release.sh && ./release.sh '$TAG'; rc=\$?; \
             docker logout ghcr.io >/dev/null; docker image prune -af >/dev/null; df -h / | tail -1; \
             docker compose ps; exit \$rc"
       # `up --wait` counts a container without a healthcheck as up the moment it starts; the worker crash-looped after
