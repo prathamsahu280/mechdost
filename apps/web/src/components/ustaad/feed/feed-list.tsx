@@ -4,11 +4,19 @@ import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import type { FeedTab, PostView } from '@mechdost/shared/ustaad/dto/feed';
+import type { MyReactionType } from '@mechdost/shared/ustaad/dto/mine';
 import type { ServedPromotion } from '@mechdost/shared/ustaad/dto/promotions';
 import { PROMOTION_HIDE_REASONS } from '@mechdost/shared/ustaad/codes';
 import { track } from '@/lib/analytics';
 import { localePath } from '@/lib/locale-path';
 import { feedExpired } from '@/lib/ustaad/feed-format';
+import {
+  leavesReactionList,
+  reactionOfList,
+  removeItem,
+  restoreItem,
+  type Removed,
+} from '@/lib/ustaad/list-removal';
 import { FRESH_POLL_MS, recallScroll, rememberScroll, shouldPollFresh } from '@/lib/ustaad/home-feed';
 import { HOME_REFRESH_EVENT } from '@/lib/ustaad/home-live';
 import type { ApiResult } from '@/lib/orders-api';
@@ -109,12 +117,18 @@ export function PostList({
   empty,
   promo = false,
   first = false,
+  reactionList,
 }: {
   load: (c: SocialClient, cursor: string | null) => Promise<ApiResult<ListPage>>;
   listKey: string;
   empty: React.ReactNode;
   promo?: boolean;
   first?: boolean;
+  /**
+   * Me → Liked / Kaam ka: taking the reaction off makes the card leave this list at once (short collapse, none with
+   * reduced motion), with an Undo that repeats the reaction through the same API; a refused call puts the card back.
+   */
+  reactionList?: MyReactionType;
 }) {
   const t = useTranslations('ustaad.feed');
   const client = useSocialAction();
@@ -126,6 +140,23 @@ export function PostList({
   const [status, setStatus] = useState('');
   const [ad, setAd] = useState<ServedPromotion | null>(null);
   const statusRef = useRef<HTMLParagraphElement>(null);
+  const undoRef = useRef<HTMLButtonElement>(null);
+  /** Cards that left this list because their reaction was taken off, with where they were (for Undo and rollback). */
+  const removedRef = useRef(new Map<string, Removed<PostView>>());
+  const timers = useRef(new Map<string, number>());
+  const [leaving, setLeaving] = useState<ReadonlySet<string>>(new Set());
+  const [undo, setUndo] = useState<string | null>(null);
+  useEffect(() => {
+    const open = timers.current;
+    return () => {
+      open.forEach((id) => {
+        window.clearTimeout(id);
+      });
+    };
+  }, []);
+  useEffect(() => {
+    if (undo) undoRef.current?.focus();
+  }, [undo]);
   /** A removed card takes the focus with it: put it on the status line that says what happened. */
   const focusStatus = () => {
     window.setTimeout(() => statusRef.current?.focus(), 150);
@@ -169,6 +200,80 @@ export function PostList({
     setCursor(r.data.nextCursor);
   }
 
+  /** A card's reaction changed. On a reactions list, taking it off removes the card; a rollback or Undo puts it back. */
+  function changed(next: PostView) {
+    if (!reactionList) {
+      setItems((xs) => xs.map((x) => (x.id === next.id ? next : x)));
+      return;
+    }
+    const leave = leavesReactionList(reactionList, next);
+    const was = removedRef.current.get(next.id);
+    if (leave && !was) {
+      const hit = removeItem(items, next.id);
+      if (!hit) return;
+      removedRef.current.set(next.id, hit.removed);
+      setLeaving((l) => new Set(l).add(next.id));
+      setUndo(next.id);
+      setStatus(t(reactionList === 'like' ? 'reaction_unlikedDone' : 'reaction_unusefulDone'));
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      timers.current.set(
+        next.id,
+        window.setTimeout(
+          () => {
+            timers.current.delete(next.id);
+            setItems((xs) => xs.filter((x) => x.id !== next.id));
+            setLeaving((l) => {
+              const n = new Set(l);
+              n.delete(next.id);
+              return n;
+            });
+          },
+          reduce ? 0 : 200,
+        ),
+      );
+      return;
+    }
+    if (!leave && was) {
+      // The API refused (the card rolls its own change back): the card comes back, with a message.
+      removedRef.current.delete(next.id);
+      const timer = timers.current.get(next.id);
+      if (timer !== undefined) {
+        window.clearTimeout(timer);
+        timers.current.delete(next.id);
+        setLeaving((l) => {
+          const n = new Set(l);
+          n.delete(next.id);
+          return n;
+        });
+        setItems((xs) => xs.map((x) => (x.id === next.id ? next : x)));
+      } else setItems((xs) => restoreItem(xs, { ...was, item: next }));
+      setUndo(null);
+      setStatus(t('reaction_removeFailed'));
+      focusStatus();
+      return;
+    }
+    setItems((xs) => xs.map((x) => (x.id === next.id ? next : x)));
+  }
+
+  /** Undo: repeat the reaction through the same API; the card returns only when the server says yes. */
+  async function undoRemoval() {
+    const id = undo;
+    const was = id ? removedRef.current.get(id) : undefined;
+    if (!id || !was || !reactionList) return;
+    const c = await client();
+    const r = reactionOfList(reactionList) === 'like' ? await c.like(id, true) : await c.useful(id, true);
+    if (!r.ok) {
+      setStatus(t('reaction_restoreFailed'));
+      focusStatus();
+      return;
+    }
+    removedRef.current.delete(id);
+    setUndo(null);
+    setItems((xs) => restoreItem(xs, was));
+    setStatus(t('reaction_restoredDone'));
+    focusStatus();
+  }
+
   function gone(id: string, why: PostGone, authorId: string) {
     setItems((xs) =>
       xs.filter((p) => p.id !== id && !((why === 'muted' || why === 'blocked') && p.author.id === authorId)),
@@ -203,18 +308,26 @@ export function PostList({
       >
         {status}
       </p>
+      {undo ? (
+        <button
+          ref={undoRef}
+          type="button"
+          className={`${btnQuiet} justify-self-start`}
+          data-track="ustaad_reactions_undo"
+          onClick={() => void undoRemoval()}
+        >
+          {t('reaction_undo')}
+        </button>
+      ) : null}
       {items.length === 0 ? empty : null}
       <ul className="grid gap-2.5">
         {items.map((p, i) => (
-          <li key={p.id} className="grid gap-2.5">
-            <PostCard
-              post={p}
-              eager={first && i === 0}
-              onChange={(next) => {
-                setItems((xs) => xs.map((x) => (x.id === next.id ? next : x)));
-              }}
-              onGone={gone}
-            />
+          <li
+            key={p.id}
+            className={`grid gap-2.5 ${leaving.has(p.id) ? 'pointer-events-none scale-95 opacity-0 transition-all duration-200 motion-reduce:transition-none' : ''}`}
+            aria-hidden={leaving.has(p.id) ? true : undefined}
+          >
+            <PostCard post={p} eager={first && i === 0} onChange={changed} onGone={gone} />
             {ad && i === Math.min(PROMO_AFTER, items.length) - 1 ? (
               <PromoCard
                 promo={ad}

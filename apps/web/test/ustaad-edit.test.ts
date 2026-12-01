@@ -24,6 +24,7 @@ const base: EditableContent = {
   fixFix: null,
   pollOptions: null,
   pollLocked: false,
+  media: [],
   held: false,
   editedAt: null,
 };

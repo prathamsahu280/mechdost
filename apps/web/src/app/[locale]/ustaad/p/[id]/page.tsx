@@ -6,6 +6,7 @@ import { MemberGate } from '@/components/ustaad/common';
 import { PostDetail } from '@/components/ustaad/feed/feed-screens';
 import type { Locale } from '@/i18n/routing';
 import { guardUstaadPage } from '@/lib/ustaad/page-guard';
+import { PageBackLink } from '@/components/ustaad/shell/page-back-link';
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
@@ -23,6 +24,7 @@ export default async function UstaadPostPage({ params }: Props) {
   const t = await getTranslations({ locale, namespace: 'ustaad.feed' });
   return (
     <div className="mx-auto grid max-w-2xl grid-cols-1 gap-4">
+      <PageBackLink to="home" page="post" />
       <h1 className="sr-only">{t('postTitle')}</h1>
       <ClientMessages
         namespaces={[

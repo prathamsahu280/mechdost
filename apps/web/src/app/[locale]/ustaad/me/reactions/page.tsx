@@ -6,6 +6,7 @@ import { MyReactionsScreen } from '@/components/ustaad/mine/my-reactions-screen'
 import type { Locale } from '@/i18n/routing';
 import { reactionTypeOf } from '@/lib/ustaad/mine-view';
 import { guardUstaadPage } from '@/lib/ustaad/page-guard';
+import { PageBackLink } from '@/components/ustaad/shell/page-back-link';
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
@@ -22,6 +23,7 @@ export default async function UstaadMyReactionsPage({ params, searchParams }: Pr
   const t = await getTranslations({ locale, namespace: 'ustaad.mine' });
   return (
     <div className="mx-auto grid max-w-2xl gap-4">
+      <PageBackLink to="me" page="my_reactions" />
       <header>
         <h1 className="font-heading text-[clamp(24px,5vw,32px)] font-extrabold tracking-[-0.02em] text-ink">
           {t('reactionsTitle')}

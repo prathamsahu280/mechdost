@@ -750,6 +750,7 @@ export function demoSocialClient(): SocialClient {
         fixFix: p.fix?.fix ?? null,
         pollOptions: p.poll ? p.poll.options.map((o) => o.label) : null,
         pollLocked: p.poll ? p.poll.options.some((o) => o.votes > 0) : false,
+        media: p.media,
         held: p.status === 'held',
         editedAt: p.editedAt ?? null,
       });

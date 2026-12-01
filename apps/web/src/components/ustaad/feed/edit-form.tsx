@@ -5,6 +5,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { EditableContent, EditContent, EditResult } from '@mechdost/shared/ustaad/dto/edit';
 import { track } from '@/lib/analytics';
 import { btnPrimary, btnQuiet, fieldClass, LoadFailed, LoadingBlock } from '../common';
+import { EditMediaStrip } from './edit-media-strip';
 import { Sheet } from './sheet';
 import { useSocialAction, useSocialError } from './social-common';
 
@@ -223,6 +224,7 @@ export function EditForm({
         void save(content, draft);
       }}
     >
+      <EditMediaStrip media={content.media} />
       {content.held ? (
         <p className="rounded-xl bg-warning-bg p-3 text-[14px] font-bold text-warning">{t('editHeldNote')}</p>
       ) : null}

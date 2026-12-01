@@ -5,6 +5,7 @@ import { ClientMessages } from '@/components/ui/client-messages';
 import { MemberGate } from '@/components/ustaad/common';
 import { JobDetail } from '@/components/ustaad/jobs/jobs-view';
 import { guardUstaadPage } from '@/lib/ustaad/page-guard';
+import { PageBackLink } from '@/components/ustaad/shell/page-back-link';
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
@@ -31,6 +32,7 @@ export default async function UstaadJobPage({ params }: Props) {
         'ustaad.saveControl',
       ]}
     >
+      <PageBackLink to="jobs" page="job" />
       <MemberGate>
         <JobDetail code={code} />
       </MemberGate>

@@ -5,6 +5,7 @@ import { ClientMessages } from '@/components/ui/client-messages';
 import { MemberGate } from '@/components/ustaad/common';
 import { TagScreen } from '@/components/ustaad/feed/feed-screens';
 import { guardUstaadPage } from '@/lib/ustaad/page-guard';
+import { PageBackLink } from '@/components/ustaad/shell/page-back-link';
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
@@ -19,6 +20,7 @@ export default async function UstaadTagPage({ params }: Props) {
   if (!TAG_SLUG_RE.test(slug)) notFound();
   return (
     <div className="mx-auto grid max-w-2xl gap-4">
+      <PageBackLink to="home" page="tag" />
       <ClientMessages
         namespaces={[
           'ustaad.shell',

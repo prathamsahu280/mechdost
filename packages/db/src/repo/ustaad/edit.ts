@@ -28,6 +28,7 @@ import { ConflictError, NotFoundError, ValidationError } from '../errors';
 import type { Tx } from '../orders';
 import { recordUstaadEvent } from './events';
 import { feedMember, feedWriter, type UstaadActor } from './feed-common';
+import { ustaadMediaViews } from './posts';
 import { openUstaadAutoHoldReport, screenUstaadContent } from './moderation';
 import { ustaadScreenText, ustaadStoredOriginal } from './screen-text';
 
@@ -503,6 +504,7 @@ export async function loadEditableUstaadContent(
       fixFix: p.fixFix,
       pollOptions: poll ? poll.options.map((o) => o.label) : null,
       pollLocked: poll?.locked ?? false,
+      media: (await ustaadMediaViews(db, [p.id])).get(p.id) ?? [],
       held: p.status === 'held',
       editedAt: p.editedAt?.toISOString() ?? null,
     };
@@ -521,6 +523,7 @@ export async function loadEditableUstaadContent(
   if (q)
     return {
       ...blank,
+      media: [],
       kind: 'question',
       id: q.id,
       version: q.version,
@@ -545,6 +548,7 @@ export async function loadEditableUstaadContent(
   if (!a) throw notFound();
   return {
     ...blank,
+    media: [],
     kind: 'answer',
     id: a.a.id,
     version: a.a.version,

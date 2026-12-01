@@ -8056,7 +8056,21 @@
       "editWords": "आपके शब्द",
       "editOptions": "पोल के विकल्प",
       "editOption": "विकल्प {n}",
-      "editTextOnly": "फ़ोटो और फ़ाइलें यहाँ नहीं बदली जा सकतीं। आपके पुराने शब्द हमारी टीम के पास रखे रहते हैं।"
+      "editTextOnly": "फ़ोटो और फ़ाइलें यहाँ नहीं बदली जा सकतीं। आपके पुराने शब्द हमारी टीम के पास रखे रहते हैं।",
+      "editMediaKept": "फ़ोटो, वीडियो और आवाज़ नोट जैसे हैं वैसे रहेंगे। आप सिर्फ़ शब्द बदल सकते हैं।",
+      "editMediaPhotos": "{count, plural, one {# फ़ोटो} other {# फ़ोटो}}",
+      "editMediaVideos": "{count, plural, one {# वीडियो} other {# वीडियो}}",
+      "editMediaVoices": "{count, plural, one {# आवाज़ नोट} other {# आवाज़ नोट}}",
+      "editMediaDocs": "{count, plural, one {# दस्तावेज़} other {# दस्तावेज़}}",
+      "editMediaVideoChip": "वीडियो",
+      "editMediaDocChip": "दस्तावेज़",
+      "editMediaSeconds": "{seconds} सेकंड",
+      "reaction_undo": "पलटें",
+      "reaction_unlikedDone": "पसंद की सूची से हटाया।",
+      "reaction_unusefulDone": "काम का की सूची से हटाया।",
+      "reaction_restoredDone": "वापस रख दिया।",
+      "reaction_restoreFailed": "वापस नहीं रख सके। फिर कोशिश करें।",
+      "reaction_removeFailed": "हटा नहीं सके, इसलिए वह सूची में वापस है।"
     },
     "local": {
       "title": "मेरा गैराज नक्शे पर",
@@ -9845,7 +9859,11 @@
       "err_failed": "नहीं हुआ। फिर से कोशिश करें।",
       "err_empty": "नाम लिखें।",
       "err_tooLong": "ज़्यादा से ज़्यादा 40 अक्षर रखें।",
-      "err_invalid": "< और > के निशान हटाएँ।"
+      "err_invalid": "< और > के निशान हटाएँ।",
+      "unsavedDone": "सेव की सूची से हटाया।",
+      "undo": "पलटें",
+      "undone": "फिर से सेव में रख दिया।",
+      "unsaveFailed": "सेव की सूची बदल नहीं सके। फिर कोशिश करें।"
     },
     "mine": {
       "postsTitle": "मेरी पोस्ट",
@@ -9911,6 +9929,12 @@
       "close": "वीडियो बंद करें",
       "recognised": "YouTube वीडियो: पोस्ट के अंदर ही चलेगा",
       "startsAt": "{time} से शुरू"
+    },
+    "back": {
+      "me": "मेरे पेज पर वापस",
+      "home": "होम पर वापस",
+      "ask": "सवालों पर वापस",
+      "jobs": "नौकरियों पर वापस"
     }
   },
   "savings": {

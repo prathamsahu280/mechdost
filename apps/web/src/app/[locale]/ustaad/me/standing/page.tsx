@@ -3,6 +3,7 @@ import { ClientMessages } from '@/components/ui/client-messages';
 import { MemberGate } from '@/components/ustaad/common';
 import { StandingPanel } from '@/components/ustaad/standing/standing-view';
 import { guardUstaadPage } from '@/lib/ustaad/page-guard';
+import { PageBackLink } from '@/components/ustaad/shell/page-back-link';
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
@@ -14,6 +15,7 @@ export default async function UstaadStandingPage() {
   await guardUstaadPage();
   return (
     <ClientMessages namespaces={['ustaad.shell', 'ustaad.standing', 'ustaad.labels', 'segments']}>
+      <PageBackLink to="me" page="standing" />
       <MemberGate>
         <div className="mx-auto grid max-w-2xl gap-5">
           <StandingPanel heading="title" />

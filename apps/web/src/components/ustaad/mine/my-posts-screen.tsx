@@ -72,7 +72,7 @@ export function MyPostsScreen() {
 
   function deleted(item: MyContentItem) {
     setItems((xs) => xs.filter((x) => x.id !== item.id));
-    setCounts((c) => (c ? { ...c, post: Math.max(0, c.post - 1) } : c));
+    setCounts((c) => (c ? { ...c, [item.kind]: Math.max(0, c[item.kind] - 1) } : c));
     setStatus(t('deleteDone'));
     window.setTimeout(() => statusRef.current?.focus(), 150);
   }
