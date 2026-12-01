@@ -1517,7 +1517,7 @@ function quoteThreadMocks(): Mock[] {
     },
     {
       method: 'POST',
-      path: /^\/quotes\/[^/]+\/read$/,
+      path: /^\/(admin\/)?quotes\/[^/]+\/read$/,
       schema: QuoteReadDto,
       reply: (): Reply => ({ body: { readThrough: null } satisfies Dto<typeof QuoteReadDto> }),
     },
@@ -1525,16 +1525,21 @@ function quoteThreadMocks(): Mock[] {
       method: 'GET',
       path: /^\/(admin\/)?quotes\/[^/]+$/,
       schema: QuoteDetailDto,
-      reply: ({ c }): Reply => {
-        // The admin desk reads the same detail (`API-ADM-QUOTES` with the closed list opens the first quote).
-        const mode = c.state.thread ?? (c.state.quotes === 'closed' ? 'withdrawn' : 'offered');
+      reply: ({ c, path }): Reply => {
+        // The admin desk reads the same detail for ANY code of its list: with the closed list the state follows the
+        // list row (`...HND70<i>` is `closed[i % 3]`), so the opened quote matches the card.
+        const rowState = ['withdrawn', 'declined', 'expired'] as const;
+        const row = /HND70(\d)$/.exec(path)?.[1];
+        const adminClosed =
+          c.state.quotes === 'closed' ? (rowState[Number(row ?? 0) % 3] ?? 'withdrawn') : null;
+        const mode = c.state.thread ?? adminClosed ?? 'offered';
         if (mode === 'error') return { status: 500, code: 'INTERNAL' };
         const accepted = mode === 'accepted_unpaid' || mode === 'accepted_paid';
         const closedState = mode === 'declined' || mode === 'expired' || mode === 'withdrawn' ? mode : null;
         const photos = mode === 'photos_seen';
         return {
           body: {
-            code: 'QT-RPR-2026-HND901',
+            code: path.split('/').pop() ?? 'QT-RPR-2026-HND901',
             status: closedState ?? (accepted ? 'accepted' : 'offered'),
             cityCode: 'RPR',
             pincode: '492001',
@@ -1932,7 +1937,9 @@ export function mocksFor(c: AuditCase): Mock[] {
       // The closed list opens its first quote: the detail mock of the thread answers the admin path too.
       return [
         ...quotesMocks(),
-        ...quoteThreadMocks().filter((m) => m.path.test('/admin/quotes/QT-RPR-2026-HND700')),
+        ...quoteThreadMocks().filter(
+          (m) => m.path.test('/admin/quotes/QT-ANY') || m.path.test('/admin/quotes/QT-ANY/read'),
+        ),
       ];
     case 'API-ADM-CONTENT':
       // The trust lines plus the policy editor under them (no policy published: it lists none and no history).
