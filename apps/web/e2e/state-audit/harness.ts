@@ -253,7 +253,21 @@ export async function prepare(page: Page, c: AuditCase): Promise<string[]> {
       }
     } else if (c.code === 'ACC-MYGARAGE-ADD') {
       // "Add vehicle" sits in the top bar once a vehicle is parked; the sheet is a lazy chunk: wait for it.
-      await page.locator('[data-track="garage_add_open"]').click();
+      // A click before the page hydrates is lost (the lazy chunk then never loads): press again until the sheet shows.
+      const addBtn = page.locator('[data-track="garage_add_open"]');
+      for (let attempt = 0; attempt < 3; attempt++) {
+        await addBtn.click();
+        if (
+          await page
+            .locator(c.scope)
+            .waitFor({ state: 'visible', timeout: 8_000 })
+            .then(
+              () => true,
+              () => false,
+            )
+        )
+          break;
+      }
       await page.locator(c.scope).waitFor({ state: 'visible' });
       if (c.state.pick === 'type') await page.locator(`${c.scope} .g-opt`).first().click();
     } else if (c.code === 'ACC-MYGARAGE-VEHICLES') {

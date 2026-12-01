@@ -18,10 +18,10 @@ describe('theme switch placement', () => {
     expect(src).toContain('ustaad_theme_toggle');
   });
 
-  it('the network header shows the icon button from 480 px only (the 320 px header is full)', () => {
+  it('the network header shows the icon button from 768 px only (below it the name, Izzat chip and buttons fill the header)', () => {
     const src = read('src/app/[locale]/ustaad/layout.tsx');
     expect(src).toContain('<ThemeIconButton');
-    expect(src).toContain('hidden min-[480px]:inline-flex');
+    expect(src).toContain('hidden min-[768px]:inline-flex');
   });
 
   it('the garage top bar renders the icon button with its click id', () => {

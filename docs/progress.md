@@ -2,7 +2,7 @@
 
 ## 2026-12-01 - Theme switch in the network and My Garage (branch worktree-agent-ad37721c6e9a3cc43, not merged)
 
-Founder: users could not switch light/dark inside the network or My Garage. Shared `site/theme-switch.tsx` (ThemeRow, ThemeIconButton over the footer toggle's `theme-client`): Me > My choices row, network header icon from 480 px, garage top-bar icon. Source guard `test/theme-switch-placement.test.ts`; audit rows `ACC-MYGARAGE-THEME`, `API-USTAAD-THEME` (harness action `theme-toggle`), checklist regenerated. Decision entry 2026-12-01. Playwright not run locally.
+Founder: users could not switch light/dark inside the network or My Garage. Shared `site/theme-switch.tsx` (ThemeRow, ThemeIconButton over the footer toggle's `theme-client`): Me > My choices row, network header icon from 768 px, garage top-bar icon. Source guard `test/theme-switch-placement.test.ts`; audit rows `ACC-MYGARAGE-THEME`, `API-USTAAD-THEME` (harness action `theme-toggle`), checklist regenerated. Decision entry 2026-12-01. Playwright not run locally.
 
 ## 2026-12-01 - Workshop told when a held booking is cancelled (branch worktree-agent-a3367fe61ce7e2dc7, pushed, not merged)
 

@@ -3750,6 +3750,6 @@ Founder: "for the users that open /ustaad and it shows page not found when not s
 Founder: "we need to give the users option to switch between dark and light mode when in mechanic network or my garage rn i dont think they can do it". The footer toggle is the only switch and neither screen shows the footer.
 
 - One theme system: `components/site/theme-switch.tsx` reuses `lib/theme-client.ts` (`html[data-theme]` + the saved choice the pre-paint script reads); no second storage. The toggle is light/dark only (no "phone setting" option exists), so the Me row is a "Dark mode" switch, not a three-way choice.
-- Network: a "Dark mode" switch row in Me > My choices (`ustaad_theme_toggle`, always) and an icon button in the header from 480 px (the 320 px header is already full: mark, Izzat chip, Messages, bell).
+- Network: a "Dark mode" switch row in Me > My choices (`ustaad_theme_toggle`, always) and an icon button in the header from 768 px (below it the name, Izzat chip, Messages and bell fill the header; a 480 px audit found the name overlapped).
 - My Garage: a 44 px icon button in the garage's own top bar beside the language switch (`garage_theme_toggle`), the least intrusive spot (the garage has no menu). Look otherwise unchanged.
 - Labels en "Dark mode" / hi "डार्क मोड" (`ustaad.shell.themeDark`, `ustaad.media.themeDark|themeHint`, `garage.g_theme`). Audit rows `ACC-MYGARAGE-THEME`, `API-USTAAD-THEME` (action `theme-toggle`).

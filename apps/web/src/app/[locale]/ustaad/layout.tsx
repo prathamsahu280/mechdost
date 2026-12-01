@@ -184,12 +184,12 @@ export default async function UstaadLayout({ children, params }: Props) {
         >
           <UstaadIcon name="message" />
         </Link>
-        {/* Theme switch in the header from 480 px; under that the header is full (320 px audit) and the switch lives in
+        {/* Theme switch in the header from 768 px; under that the name, Izzat chip, Messages and bell fill it (audits 2026-12-01) and the switch lives in
             Me > My choices (founder 2026-12-01). */}
         <ThemeIconButton
           label={t('themeDark')}
           track="ustaad_theme_toggle"
-          className={`${HEADER_BTN} hidden min-[480px]:inline-flex`}
+          className={`${HEADER_BTN} hidden min-[768px]:inline-flex`}
         />
         <Link
           href={localePath('/notifications', locale)}
