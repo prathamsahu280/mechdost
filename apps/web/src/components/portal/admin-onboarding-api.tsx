@@ -1,5 +1,6 @@
 'use client';
 
+import { USTAAD_SPECIALITY_CODES, type UstaadSpecialityCode } from '@mechdost/shared/ustaad/codes';
 import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useState, type ReactNode, type SyntheticEvent } from 'react';
 import {
@@ -327,6 +328,7 @@ function ApplicationCard({ row: a, onChanged }: { row: ApplicationRowDto; onChan
   );
 }
 
+const SPECIALITIES: readonly string[] = USTAAD_SPECIALITY_CODES;
 const LOCATION_SOURCE = {
   gps: 'appLocationSource_gps',
   search: 'appLocationSource_search',
@@ -335,6 +337,8 @@ const LOCATION_SOURCE = {
 
 function ApplicationDetails({ app: a }: { app: ApplicationDetailDto }) {
   const t = useTranslations('portal');
+  const ta = useTranslations('apply');
+  const tj = useTranslations('ustaad.join');
   const source = a.location?.source;
   const reason = APPLICATION_REJECT_REASONS.find((r) => r === a.reasonCode);
   return (
@@ -379,10 +383,48 @@ function ApplicationDetails({ app: a }: { app: ApplicationDetailDto }) {
             </dd>
           </div>
         ) : null}
-        <div>
-          <dt className="inline font-bold">{t('appProducts')}:</dt>{' '}
-          <dd className="inline">{t('appProductCount', { count: a.products })}</dd>
-        </div>
+        {a.mechanic ? (
+          <>
+            <div>
+              <dt className="font-bold">{t('appSkills')}:</dt>
+              <dd className="mt-1">
+                <ul className="flex flex-wrap gap-2">
+                  {[...a.mechanic.vehicles, ...a.mechanic.work].map((code) => (
+                    <li key={code} className="rounded-pill bg-pill px-3 py-1 text-xs font-extrabold text-ink">
+                      {SPECIALITIES.includes(code) ? tj(`spec_${code as UstaadSpecialityCode}`) : code}
+                    </li>
+                  ))}
+                </ul>
+              </dd>
+            </div>
+            {a.mechanic.yearsExperience !== null ? (
+              <div>
+                <dt className="inline font-bold">{t('appExperience')}:</dt>{' '}
+                <dd className="inline">{ta('mechYearsOption', { n: a.mechanic.yearsExperience })}</dd>
+              </div>
+            ) : null}
+            {a.mechanic.areas.length > 0 ? (
+              <div>
+                <dt className="inline font-bold">{t('appTravel')}:</dt>{' '}
+                <dd className="inline">{a.mechanic.areas.join(' · ')}</dd>
+              </div>
+            ) : null}
+          </>
+        ) : null}
+        {a.details ? (
+          <div>
+            <dt className="inline font-bold">{t('appNote')}:</dt>{' '}
+            <dd data-user-content className="inline">
+              {a.details}
+            </dd>
+          </div>
+        ) : null}
+        {a.mechanic ? null : (
+          <div>
+            <dt className="inline font-bold">{t('appProducts')}:</dt>{' '}
+            <dd className="inline">{t('appProductCount', { count: a.products })}</dd>
+          </div>
+        )}
       </dl>
       {a.duplicateGstin ? (
         <p role="note" className="mt-2 rounded-lg bg-warning-bg px-3 py-2 text-sm font-bold text-warning">

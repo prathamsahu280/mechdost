@@ -11,7 +11,13 @@ import { clickIfPresent } from './hook-click.ts';
 import { HOME_JOB_CODE } from './home-fixtures.ts';
 import { installApi } from './mock-api.ts';
 import { mockFirebase, persistedUser } from './session.ts';
-import { prepareAttest, prepareJoin, preparePostSheet, prepareWelcome } from './ustaad-identity-hooks.ts';
+import {
+  prepareAttest,
+  prepareJoin,
+  prepareMechanicApply,
+  preparePostSheet,
+  prepareWelcome,
+} from './ustaad-identity-hooks.ts';
 import { prepareComposerBar } from './ustaad-composer-hooks.ts';
 import { PIXEL } from './ustaad-social-fixtures.ts';
 
@@ -624,6 +630,7 @@ async function prepareApi(page: Page, c: AuditCase): Promise<string[]> {
 
   if (c.code === 'API-USTAAD-CREATE') await prepareCreate(page, c, notes);
   if (c.code === 'API-USTAAD-JOIN') await prepareJoin(page, c, notes);
+  if (c.code === 'API-MECHANIC-APPLY') await prepareMechanicApply(page, c, notes);
   if (c.code === 'API-USTAAD-WELCOME') await prepareWelcome(page, c, notes);
   if (c.code === 'API-USTAAD-ATTEST') await prepareAttest(page, c, notes);
   if (c.code === 'API-USTAAD-POST-SHEETS') await preparePostSheet(page, c, notes);

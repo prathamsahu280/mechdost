@@ -45,3 +45,7 @@ export type PartnerStandingReason = (typeof PARTNER_STANDING_REASONS)[number];
 export const STAFF_STANDING_REASONS = PARTNER_STANDING_REASONS.filter(
   (r): r is Exclude<PartnerStandingReason, 'pause_ended'> => r !== 'pause_ended',
 );
+
+/** Service radii a mechanic can pick (km around the base PIN): the same steps as the roadside radius. */
+export const MECHANIC_SERVICE_RADII_KM = [2, 5, 10, 20] as const;
+export type MechanicServiceRadiusKm = (typeof MECHANIC_SERVICE_RADII_KM)[number];

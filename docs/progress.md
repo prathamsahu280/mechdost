@@ -2,6 +2,10 @@
 
 Founder: visitors vs sign-ups by day/week/month, retention and time metrics, without slowing the API or adding cost. Built: research `docs/research/startup-analytics.md`; events `auth_code_sent|auth_code_verified|auth_signup_completed|auth_signin_completed|page_engaged` + page_view source/prev-seconds and server sign-up/sign-in events; bot drop + device kind at ingest; `analytics_daily` (migration 0135, journal idx 129, **not applied**); worker roll-up at 03:30 IST; `GET /v1/admin/analytics/growth` (`analytics:growth`); Growth tab (en + hi); audit row `API-ADM-GROWTH`. Decisions entry 2026-12-01; questions Q-GROWTH-1..3. Open: apply 0135, then the first roll-up runs at 03:30 IST; Playwright not run locally (`gh workflow run ui-state-audit.yml -f only=API-ADM-GROWTH`); if another branch also took 0135, renumber on merge.
 
+## 2026-12-01 - Mechanic application: skills, experience, area selectable again (regression of b3bb50c4; branch worktree-agent-a7e04cc3842b3f3c3, pushed, not merged)
+
+Founder (angry): experience and skills must be selectable, then areas too. Typed fields `specialities`, `years_claimed`, `service_radius_km` (migration 0135, additive, NOT applied), chips from the network's own lists, years list 0-60, PIN picked from the city list + radius 2/5/10/20, optional note; join flow prefilled from the approved application; staff review shows chips; old free-text applications still readable; new free-text bodies refused. State-audit row `API-MECHANIC-APPLY`, checklist regenerated, Playwright not run locally. Open: member `service_radius_km` column; demo build form still free text. Decisions entry 2026-12-01; spec 23 § 4a-ter; learning recorded.
+
 ## 2026-12-01 - /ustaad placeholder card pinned over the scrolling blurred posts (branch worktree-agent-a6d451e2188b4e493, pushed, not merged)
 
 Founder request. 8 sample posts, card `sticky top-[88px]`, section `overflow-x-clip`; audit check `pinned` added to rows `API-USTAAD-PREVIEW` and `API-USTAAD-ENTRY`, checklist regenerated. Playwright not run locally (needs the audit in CI). Decisions entry 2026-12-01.

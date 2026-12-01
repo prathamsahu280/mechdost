@@ -69,6 +69,19 @@ export const ApplicationDetail = z.object({
     .nullable(),
   products: z.number().int(),
   productSlugs: z.array(z.string()),
+  /** Mechanic applications: the typed answers (null on other kinds and on older free-text applications). */
+  mechanic: z
+    .object({
+      vehicles: z.array(z.string()),
+      work: z.array(z.string()),
+      yearsExperience: z.number().int().nullable(),
+      /** The base PIN, then the travel radius as "5 km". */
+      areas: z.array(z.string()),
+    })
+    .nullable()
+    .default(null),
+  /** The free-text note (a mechanic's optional note, or the old free-text answer). */
+  details: z.string().nullable().default(null),
   reasonCode: z.string().nullable(),
   createdAt: Iso,
 });

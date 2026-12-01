@@ -22303,7 +22303,7 @@
         },
         "recommendation_rules_label_hi_script": {
           "name": "recommendation_rules_label_hi_script",
-          "value": "\"recommendation_rules\".\"label_hi\" ~ '[ऀ-ॿ]'"
+          "value": "\"recommendation_rules\".\"label_hi\" ~ '[\u0900-\u097f]'"
         },
         "recommendation_rules_priority_range": {
           "name": "recommendation_rules_priority_range",

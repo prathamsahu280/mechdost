@@ -71,6 +71,7 @@ import {
 import { ustaadFeedMocks, ustaadMeMocks, ustaadProfileMocks } from './ustaad-social-fixtures.ts';
 import { ustaadPostSheetsMocks, ustaadTagSavedMocks, ustaadTeaserMocks } from './ustaad-post-fixtures.ts';
 import {
+  mechanicApplyMocks,
   ustaadAttestMocks,
   ustaadEntryMocks,
   ustaadJoinMocks,
@@ -2052,6 +2053,8 @@ export function mocksFor(c: AuditCase): Mock[] {
       return [];
     case 'API-USTAAD-ENTRY':
       return ustaadEntryMocks();
+    case 'API-MECHANIC-APPLY':
+      return mechanicApplyMocks();
     case 'API-USTAAD-PREVIEW':
       return []; // static placeholder: it asks the API for nothing
     default:

@@ -4,12 +4,17 @@
  * "Apply as a mechanic" path: a signed-in submit and the staff approval.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { randomBytes } from 'node:crypto';
 import { eq } from 'drizzle-orm';
+import { loadKeyring } from '../src/crypto';
 import {
   approveMechanicApplication,
+  getApplication,
   grantRole,
   rejectApplication,
   setWorkshopStanding,
+  mapMechanicApplications,
+  myMechanicApplication,
   submitMechanicApplication,
   syncRbacCatalogue,
   ustaadEligibilityOf,
@@ -41,10 +46,19 @@ async function user(verified = true): Promise<{ id: string; phone: string }> {
   return { id: u.id, phone };
 }
 
+const KEYRING = loadKeyring({
+  DATA_ENCRYPTION_KEYS: `k1:${randomBytes(32).toString('base64')}`,
+  DATA_ENCRYPTION_KEY_ID: 'k1',
+  DATA_INDEX_KEY: randomBytes(32).toString('base64'),
+});
+
 const APPLY = {
   name: 'Raju Sahu',
   pincode: '492001',
-  details: 'Bike mechanic for 6 years in Gudhiyari, Raipur.',
+  specialities: ['two_wheeler', 'engine', 'electrical'],
+  yearsClaimed: 6,
+  serviceRadiusKm: 5 as const,
+  note: 'Gudhiyari side.',
 };
 
 beforeAll(async () => {
@@ -139,6 +153,73 @@ describe('submitMechanicApplication / approveMechanicApplication', () => {
     await expect(submitMechanicApplication(t(), { userId: u.id, ...APPLY })).rejects.toMatchObject({
       code: 'APPLICATION_OPEN',
     });
+  });
+
+  it('stores the selected skills, years and radius as typed fields and shows them to the account and to the link', async () => {
+    const u = await user();
+    const r = await submitMechanicApplication(t(), { userId: u.id, ...APPLY });
+    const [row] = await db.select().from(s.partnerApplications).where(eq(s.partnerApplications.code, r.code));
+    expect(row).toMatchObject({
+      specialities: ['two_wheeler', 'engine', 'electrical'],
+      yearsClaimed: 6,
+      serviceRadiusKm: 5,
+      details: 'Gudhiyari side.',
+    });
+    const mine = await myMechanicApplication(t(), u.id);
+    expect(mine).toMatchObject({
+      pincode: '492001',
+      specialities: ['two_wheeler', 'engine', 'electrical'],
+      yearsClaimed: 6,
+      serviceRadiusKm: 5,
+    });
+    const detail = await getApplication(t(), { all: true }, r.code, KEYRING);
+    expect(detail.mechanic).toEqual({
+      vehicles: ['two_wheeler'],
+      work: ['engine', 'electrical'],
+      yearsExperience: 6,
+      areas: ['492001', '5 km'],
+    });
+    expect(detail.details).toBe('Gudhiyari side.');
+    await mapMechanicApplications(t(), { dryRun: false });
+    const [link] = await db
+      .select({ prefill: s.ustaadApplicationLinks.prefill })
+      .from(s.ustaadApplicationLinks)
+      .where(eq(s.ustaadApplicationLinks.applicationId, row?.id ?? ''));
+    expect(link?.prefill).toMatchObject({
+      specialities: ['two_wheeler', 'engine', 'electrical'],
+      yearsClaimed: 6,
+      serviceRadiusKm: 5,
+    });
+  });
+
+  it('refuses codes outside the network list and out-of-range years or radius at the database', async () => {
+    const u = await user();
+    await expect(
+      submitMechanicApplication(t(), { userId: u.id, ...APPLY, specialities: ['not_a_code'] }),
+    ).rejects.toThrow();
+    await expect(
+      submitMechanicApplication(t(), { userId: u.id, ...APPLY, yearsClaimed: 61 }),
+    ).rejects.toThrow();
+    await expect(
+      submitMechanicApplication(t(), { userId: u.id, ...APPLY, serviceRadiusKm: 7 }),
+    ).rejects.toThrow();
+  });
+
+  it('keeps old free-text applications readable (typed fields null)', async () => {
+    const u = await user();
+    await db.insert(s.partnerApplications).values({
+      code: `PA-RPR-2026-OLD${String(u.phone.slice(-4))}`,
+      kind: 'mechanic',
+      name: 'Old Mistri',
+      phone: u.phone,
+      pincode: '492001',
+      details: 'Bike mechanic for 6 years in Gudhiyari, Raipur.',
+      applicantUserId: u.id,
+      applicantClaimedAt: new Date(),
+      consentAt: new Date(),
+    });
+    const mine = await myMechanicApplication(t(), u.id);
+    expect(mine).toMatchObject({ specialities: null, yearsClaimed: null, serviceRadiusKm: null });
   });
 
   it('approves only mechanic applications, checks the version and writes the audit row', async () => {
