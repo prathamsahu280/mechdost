@@ -1,17 +1,18 @@
 /**
  * The Home feed (spec 23 § 9.5; plan task D2). Mechanics only (the gate and the member guard come first).
- *  - For you: candidates from the last `feed.window_days` (posts by members I follow, posts with a tag I follow or
- *    my vehicle speciality, my city, my own), ranked by the pure `rankFeed` with the admin weights `feed.w_*`, at most
+ *  - For you: candidates from the last `feed.window_days` (60 at launch). `feed.candidates` = `all` (default,
+ *    founder 2026-12-01): every visible post from my city or any enabled reach city; `matched`: posts by members I
+ *    follow, with a tag I follow or my vehicle speciality, my city, my own. Ranked by the pure `rankFeed` with the admin weights `feed.w_*`, at most
  *    300 ids. The API keeps that list as a 10-minute snapshot and pages through it (no repeats, no skips); each page is
  *    hydrated by `ustaadPostsByIds`, which re-checks visibility (removed, blocked, expired posts drop out).
  *  - Following: posts by members I follow, newest first, keyset on `(created_at, id)`.
  * Both leave out stories, held posts, muted and blocked authors and authors who are not shown (left, banned,
  * restricted). No trending tab, no promotions here (workstream D part 2).
  */
-import { and, desc, eq, gt, lt, ne, or, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, lt, ne, or, sql } from 'drizzle-orm';
 import type { FeedPage } from '@mechdost/shared/ustaad/dto/feed';
 import { FEED_SNAPSHOT_MAX, rankFeed } from '@mechdost/shared/ustaad/feed-score';
-import { ustaadPostCounters, ustaadPosts } from '../../schema';
+import { ustaadPostCounters, ustaadPosts, ustaadReachCities } from '../../schema';
 import { decodeCursor, encodeCursor } from '../cursor';
 import type { Tx } from '../orders';
 import { feedMember, notMuted, postVisibleTo, type UstaadActor } from './feed-common';
@@ -19,6 +20,19 @@ import { ustaadPostsByIds } from './posts';
 import { readUstaadSettingValues } from './settings';
 
 const truthy = (v: unknown) => v === true || v === 't';
+
+/**
+ * Cities whose posts the `all` candidate mode covers: the viewer's own city plus every enabled reach city
+ * (`ustaad_reach_cities`; multi-city rule, hard rule 7). A plain `city_id in (...)` keeps the
+ * `(city_id, status, created_at)` index usable.
+ */
+async function reachCityIds(db: Tx, ownCityId: string): Promise<string[]> {
+  const rows = await db
+    .select({ id: ustaadReachCities.cityId })
+    .from(ustaadReachCities)
+    .where(eq(ustaadReachCities.enabled, true));
+  return [...new Set([ownCityId, ...rows.map((r) => r.id)])];
+}
 
 /** Ranked post ids for the For you tab (≤ 300). */
 export async function ustaadForYouIds(db: Tx, actor: UstaadActor, now = new Date()): Promise<string[]> {
@@ -30,6 +44,7 @@ export async function ustaadForYouIds(db: Tx, actor: UstaadActor, now = new Date
     'ustaad.feed.w_recency',
     'ustaad.feed.w_helpful',
     'ustaad.feed.window_days',
+    'ustaad.feed.candidates',
   ]);
   const p = ustaadPosts;
   const followed = sql<boolean>`exists (select 1 from ustaad_follows fo
@@ -60,7 +75,9 @@ export async function ustaadForYouIds(db: Tx, actor: UstaadActor, now = new Date
         sql`${p.createdAt} > now() - make_interval(days => ${Number(s['ustaad.feed.window_days'])})`,
         postVisibleTo(me.id),
         notMuted(me.id),
-        or(eq(p.authorId, me.id), eq(p.cityId, me.cityId), followed, tagMatch),
+        s['ustaad.feed.candidates'] === 'matched'
+          ? or(eq(p.authorId, me.id), eq(p.cityId, me.cityId), followed, tagMatch)
+          : inArray(p.cityId, await reachCityIds(db, me.cityId)),
       ),
     )
     .orderBy(desc(p.createdAt))
@@ -145,6 +162,9 @@ export async function countUstaadFreshFeed(
   q: { tab: 'for_you' | 'following'; since: Date },
 ): Promise<number> {
   const me = await feedMember(db, actor.memberId);
+  const candidates = (await readUstaadSettingValues(db, ['ustaad.feed.candidates']))[
+    'ustaad.feed.candidates'
+  ];
   const p = ustaadPosts;
   const followed = sql<boolean>`exists (select 1 from ustaad_follows fo
       where fo.follower_id = ${me.id} and fo.followee_id = ${p.authorId})`;
@@ -164,7 +184,11 @@ export async function countUstaadFreshFeed(
         ne(p.authorId, me.id),
         postVisibleTo(me.id),
         notMuted(me.id),
-        q.tab === 'following' ? followed : or(eq(p.cityId, me.cityId), followed, tagMatch),
+        q.tab === 'following'
+          ? followed
+          : candidates === 'matched'
+            ? or(eq(p.cityId, me.cityId), followed, tagMatch)
+            : inArray(p.cityId, await reachCityIds(db, me.cityId)),
       ),
     )
     .limit(FEED_FRESH_MAX);

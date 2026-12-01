@@ -752,14 +752,112 @@ describe('feed', () => {
     expect(await ustaadForYouIds(t(), viewer)).not.toContain(removed.id);
   });
 
-  it('posts older than feed.window_days are not candidates', async () => {
+  it('posts older than feed.window_days are not candidates (default window 60 days, admin-editable)', async () => {
     const viewer = await member();
     const old = await post(ramesh);
+    const mid = await post(ramesh);
+    await db
+      .update(s.ustaadPosts)
+      .set({ createdAt: new Date(Date.now() - 70 * 86_400_000) })
+      .where(eq(s.ustaadPosts.id, old.id));
     await db
       .update(s.ustaadPosts)
       .set({ createdAt: new Date(Date.now() - 20 * 86_400_000) })
-      .where(eq(s.ustaadPosts.id, old.id));
-    expect(await ustaadForYouIds(t(), viewer)).not.toContain(old.id);
+      .where(eq(s.ustaadPosts.id, mid.id));
+    const ids = await ustaadForYouIds(t(), viewer);
+    expect(ids).not.toContain(old.id);
+    expect(ids).toContain(mid.id);
+    await setSetting('ustaad.feed.window_days', 14);
+    expect(await ustaadForYouIds(t(), viewer)).not.toContain(mid.id);
+  });
+
+  describe('candidates setting (founder 2026-12-01: every post at launch)', () => {
+    const ago = (id: string, days: number) =>
+      db
+        .update(s.ustaadPosts)
+        .set({ createdAt: new Date(Date.now() - days * 86_400_000) })
+        .where(eq(s.ustaadPosts.id, id));
+
+    it('all (the default): a stranger, no follow, no tag, another reach city all appear', async () => {
+      const viewer = await member();
+      const stranger = await member();
+      const elsewhere = await member();
+      await db
+        .update(s.ustaadMembers)
+        .set({ cityId: f.bhilai })
+        .where(eq(s.ustaadMembers.id, elsewhere.memberId));
+      await db.insert(s.ustaadReachCities).values({ cityId: f.bhilai }).onConflictDoNothing();
+      const a = await post(stranger);
+      const b = await post(elsewhere);
+      await db.update(s.ustaadPosts).set({ cityId: f.bhilai }).where(eq(s.ustaadPosts.id, b.id));
+      const ids = await ustaadForYouIds(t(), viewer);
+      expect(ids).toContain(a.id);
+      expect(ids).toContain(b.id);
+    });
+
+    it('all never shows removed, held, story, blocked, muted, restricted or out-of-reach posts', async () => {
+      const viewer = await member();
+      const author = await member();
+      const removed = await post(author);
+      const held = await post(author);
+      const blockedAuthor = await member();
+      const blocked = await post(blockedAuthor);
+      const mutedAuthor = await member();
+      const muted = await post(mutedAuthor);
+      const out = await member();
+      const outside = await post(out);
+      await db.update(s.ustaadPosts).set({ status: 'removed' }).where(eq(s.ustaadPosts.id, removed.id));
+      await db.update(s.ustaadPosts).set({ status: 'held' }).where(eq(s.ustaadPosts.id, held.id));
+      await db.insert(s.ustaadBlocks).values({ memberId: blockedAuthor.memberId, targetId: viewer.memberId });
+      await db.insert(s.ustaadMutes).values({ memberId: viewer.memberId, targetId: mutedAuthor.memberId });
+      const [other] = await db
+        .insert(s.cities)
+        .values({
+          stateId: (await db.select().from(s.states))[0]?.id ?? '',
+          code: 'DUG',
+          slug: 'durg',
+          name: 'Durg',
+          status: 'live',
+        })
+        .returning();
+      await db
+        .update(s.ustaadPosts)
+        .set({ cityId: other?.id ?? '' })
+        .where(eq(s.ustaadPosts.id, outside.id));
+      const ids = await ustaadForYouIds(t(), viewer);
+      for (const x of [removed, held, blocked, muted, outside]) expect(ids).not.toContain(x.id);
+    });
+
+    it('all respects the window; a matched viewer still ranks a followed post first', async () => {
+      const viewer = await member();
+      const star = await member();
+      const stranger = await member();
+      const old = await post(stranger);
+      await ago(old.id, 90);
+      const s1 = await post(stranger);
+      const f1 = await post(star);
+      await ago(f1.id, 3);
+      await db.insert(s.ustaadFollows).values({ followerId: viewer.memberId, followeeId: star.memberId });
+      const ids = await ustaadForYouIds(t(), viewer);
+      expect(ids).not.toContain(old.id);
+      expect(ids.indexOf(f1.id)).toBeLessThan(ids.indexOf(s1.id));
+    });
+
+    it('matched keeps the old rule: followed, matching tag or own city only', async () => {
+      await setSetting('ustaad.feed.candidates', 'matched');
+      const viewer = await member();
+      const elsewhere = await member();
+      await db
+        .update(s.ustaadMembers)
+        .set({ cityId: f.bhilai })
+        .where(eq(s.ustaadMembers.id, elsewhere.memberId));
+      const far = await post(elsewhere);
+      await db.update(s.ustaadPosts).set({ cityId: f.bhilai }).where(eq(s.ustaadPosts.id, far.id));
+      const same = await post(ramesh);
+      const ids = await ustaadForYouIds(t(), viewer);
+      expect(ids).toContain(same.id);
+      expect(ids).not.toContain(far.id);
+    });
   });
 
   it('Following: only followed authors, newest first, keyset pages never repeat or skip', async () => {

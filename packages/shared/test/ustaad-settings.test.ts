@@ -37,6 +37,20 @@ describe('Ustaad settings registry (spec 23 § 15)', () => {
     expect(ustaadSettingProblem('ustaad.access', 1)).toBe('type');
   });
 
+  it('feed candidates: enum all | matched (default all), window 3-60 days (default 60)', () => {
+    expect(USTAAD_SETTINGS['ustaad.feed.candidates']).toMatchObject({
+      kind: 'enum',
+      values: ['all', 'matched'],
+      default: 'all',
+    });
+    expect(ustaadSettingProblem('ustaad.feed.candidates', 'matched')).toBeNull();
+    expect(ustaadSettingProblem('ustaad.feed.candidates', 'some')).toBe('range');
+    expect(ustaadSettingProblem('ustaad.feed.candidates', true)).toBe('type');
+    expect(USTAAD_SETTINGS['ustaad.feed.window_days']).toMatchObject({ min: 3, max: 60, default: 60 });
+    expect(ustaadSettingProblem('ustaad.feed.window_days', 61)).toBe('range');
+    expect(ustaadSettingProblem('ustaad.feed.window_days', 2)).toBe('range');
+  });
+
   it('int and boolean kinds check type and range', () => {
     expect(ustaadSettingProblem('ustaad.posts.max_photos', 11)).toBe('range');
     expect(ustaadSettingProblem('ustaad.posts.max_photos', 6.5)).toBe('type');

@@ -3744,3 +3744,13 @@ Founder: "for the users that open /ustaad and it shows page not found when not s
 - **Composer gap:** the sticky footer sat inside the shell's `pb-8` (`nav:pb-14`) content padding and the thread reserved 64 px for the dock, which is hidden on a conversation, so the composer stopped 32-56 px above the bottom and, when the address bar hid and `dvh` grew, a further strip. The thread now cancels that padding (`-mb-8`, `nav:-mb-14`) and no longer reserves the dock height. `keyboardLift` was not involved (the thread does not use it; its maths is unchanged and tested: closed or toolbar hidden gives 0).
 - **New chat:** a primary "New chat" button (en "New chat", hi "नई चैट") in the Messages header goes to Discover, where a member's profile opens the existing request form; no new messaging rule. The empty state keeps its own "Find mechanics" button (one primary per screen).
 - **Voice pill:** the Play / Loading / Pause words share one grid cell so the pill keeps its widest width; Listen always sits on its own row under the voice note on a question; Listen / Stop reading keep one width.
+
+## 2026-12-01 — Ustaad For you: every post is a candidate at launch (founder)
+
+Founder, launch day: "can we just push every post to the feed for the start since we dont really have a lot of content at
+the start". New admin setting `ustaad.feed.candidates` (`all` | `matched`, default `all`): `all` makes every visible post
+in the window a candidate (viewer's city plus every enabled `ustaad_reach_cities` city; held, removed, story, blocked,
+muted and not-shown authors never), `matched` is the earlier rule. `ustaad.feed.window_days` default 14 raised to 60 (still
+3-60, admin-editable). Ranking, weights, the 300-id snapshot and promotions are unchanged, so followed and same-city posts
+still rank first. The reach setting is never bypassed. Revisit (switch to `matched`) once the network has more than a few
+hundred posts in 60 days. Spec 23 § 9.5 and the settings table updated.
