@@ -29,7 +29,7 @@ describe('FAQ seed against the free matcher (founder 2026-12-01: good 0-API answ
         if (hit?.id !== s.key) misses.push(`${s.key}: "${p}" -> ${hit?.id ?? 'none'}`);
       }
     if (misses.length > 0)
-      console.log(`seed self-match misses ${String(misses.length)}/${String(total)}`, misses);
+      console.warn(`seed self-match misses ${String(misses.length)}/${String(total)}`, misses);
     expect(misses.length / total).toBeLessThan(0.15);
   });
 
@@ -61,7 +61,7 @@ describe('FAQ seed against the free matcher (founder 2026-12-01: good 0-API answ
     const start = performance.now();
     for (let i = 0; i < runs; i++) matchFaq(asked[i % asked.length] ?? '', entries);
     const perMessage = (performance.now() - start) / runs;
-    console.log(`matchFaq over ${String(entries.length)} entries: ${perMessage.toFixed(3)} ms per message`);
+    console.warn(`matchFaq over ${String(entries.length)} entries: ${perMessage.toFixed(3)} ms per message`);
     expect(perMessage).toBeLessThan(5);
   });
 
