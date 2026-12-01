@@ -33,7 +33,7 @@ describe('API transport (spec 18, founder 2026-12-01)', () => {
       id: '0190-faq',
     });
     const init = fetchMock.mock.calls[0]?.[1];
-    expect(JSON.parse(String(init?.body))).toMatchObject({ locale: 'hi' });
+    expect(JSON.parse(typeof init?.body === 'string' ? init.body : '{}')).toMatchObject({ locale: 'hi' });
     // No signed-in hint cookie: no Authorization header, Firebase is never loaded.
     expect(JSON.stringify(init?.headers)).not.toContain('Authorization');
   });
