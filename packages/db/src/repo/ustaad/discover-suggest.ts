@@ -24,7 +24,13 @@ import type { UstaadSpecialityCode } from '@mechdost/shared/ustaad/codes';
 import { ustaadMembers } from '../../schema';
 import type { Tx } from '../orders';
 import { rowsOf } from '../sql-rows';
-import { ustaadActingMember, ustaadMemberCards, ustaadNotBlockedSql } from './graph-common';
+import {
+  bumpUstaadDailyCounter,
+  ustaadActingMember,
+  ustaadMemberCards,
+  ustaadNotBlockedSql,
+} from './graph-common';
+import { readUstaadSettingValues } from './settings';
 import type { UstaadActor } from './qa';
 
 const LIMIT = 6;
@@ -40,7 +46,7 @@ export async function suggestUstaadDiscover(
 ): Promise<DiscoverSuggest> {
   const me = await ustaadActingMember(db, actor.memberId);
   const typed = input.q.normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim();
-  if (!typed) return { members: [], works: [], tags: [] };
+  if (!typed) return { members: [], capped: false, works: [], tags: [] };
   const starts = `${esc(typed)}%`;
   const wordStarts = `% ${esc(typed)}%`;
   const inside = `%${esc(typed)}%`;
@@ -79,7 +85,18 @@ export async function suggestUstaadDiscover(
     left join ustaad_member_counters c on c.member_id = m.id
     order by m.rank, coalesce(c.helpful_answers, 0) desc, m.id
     limit ${LIMIT}`);
-  const ids = rowsOf<{ id: string }>(res).map((r) => r.id);
+  let ids = rowsOf<{ id: string }>(res).map((r) => r.id);
+  // A daily allowance of members shown (SR-37 reasoning): typing two-letter prefixes must not list the directory.
+  // One conditional upsert, so parallel calls cannot pass the cap. Past it: no members, the words and tags stay.
+  let capped = false;
+  if (ids.length > 0) {
+    const s = await readUstaadSettingValues(db, ['ustaad.discover.suggest_profiles_per_day']);
+    const cap = Number(s['ustaad.discover.suggest_profiles_per_day']);
+    if (!(await bumpUstaadDailyCounter(db, me.id, 'suggest_served', ids.length, cap))) {
+      capped = true;
+      ids = [];
+    }
+  }
   const cards = await suggestionRows(db, ids);
   const tagRes = await db.execute(sql`
     select t.slug, t.name_en, t.name_hi from ustaad_tags t
@@ -88,6 +105,7 @@ export async function suggestUstaadDiscover(
         or t.slug like ${starts})
     order by t.slug limit 3`);
   return {
+    capped,
     members: ids.flatMap((id) => {
       const c = cards.get(id);
       return c ? [c] : [];

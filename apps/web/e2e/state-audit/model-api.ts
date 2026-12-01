@@ -1906,7 +1906,7 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     params: [
       ...env,
       { name: 'auth', values: ['customer'] },
-      { name: 'suggest', values: ['open', 'no-match', 'loading', 'error'] },
+      { name: 'suggest', values: ['open', 'no-match', 'capped', 'loading', 'error'] },
       stress,
     ],
     checks: [...BASE_CHECKS, 'axe'],

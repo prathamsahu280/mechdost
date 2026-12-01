@@ -79,8 +79,10 @@ export const SuggestMemberDto = MemberCardDto.pick({
 export type SuggestMember = z.infer<typeof SuggestMemberDto>;
 
 export const DiscoverSuggestDto = z.object({
-  /** At most 6, best match first. */
+  /** At most 6, best match first. Empty once today's suggestion cap is reached (`capped`). */
   members: z.array(SuggestMemberDto).max(6),
+  /** True when the member used today's suggestion allowance: the screen offers the full search instead. */
+  capped: z.boolean(),
   /** Work codes matching the typing (at most 3). */
   works: z.array(z.enum(USTAAD_SPECIALITY_CODES)).max(3),
   /** Active tags matching the typing (at most 3). */

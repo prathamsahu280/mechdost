@@ -26,6 +26,7 @@ describe('Discover autocomplete: options', () => {
   it('lists members, work words, tags, and always "See all results" last', () => {
     const o = buildOptions({
       members: [member('1'), member('2')],
+      capped: false,
       works: ['battery'],
       tags: [{ slug: 'a', nameEn: 'A', nameHi: 'ए' }],
     });
@@ -109,6 +110,7 @@ describe('Discover autocomplete: strings and screen wiring', () => {
       'aria-autocomplete="list"',
       'role="listbox"',
       'role="option"',
+      'suggestCapped',
       'ustaad_discover_suggest_shown',
       'ustaad_discover_suggest_picked',
     ])

@@ -168,8 +168,36 @@ describe('Discover suggestions', () => {
     expect((res.rows[0] as { c: number }).c).toBeGreaterThan(5);
   });
 
+  it('stops listing members once the daily allowance is used, keeps work words and tags, never errors', async () => {
+    await db.delete(s.settings).where(sql`${s.settings.key} = 'ustaad.discover.suggest_profiles_per_day'`);
+    await db
+      .insert(s.settings)
+      .values({ key: 'ustaad.discover.suggest_profiles_per_day', cityId: null, value: 50 });
+    try {
+      const greedy = await member('Greedy Lister');
+      let last = await suggestUstaadDiscover(t(), greedy, { q: 'mohan' });
+      expect(last.capped).toBe(false);
+      for (let i = 0; i < 12 && !last.capped; i += 1)
+        last = await suggestUstaadDiscover(t(), greedy, { q: 'mohan' });
+      expect(last.capped).toBe(true);
+      expect(last.members).toEqual([]);
+      const words = await suggestUstaadDiscover(t(), greedy, { q: 'batt' });
+      expect(words.capped).toBe(false);
+      expect(words.works).toContain('battery');
+      // Another member has their own allowance.
+      expect((await suggestUstaadDiscover(t(), viewer, { q: 'mohan' })).capped).toBe(false);
+    } finally {
+      await db.delete(s.settings).where(sql`${s.settings.key} = 'ustaad.discover.suggest_profiles_per_day'`);
+    }
+  });
+
   it('answers 404 for a caller who is not a member', async () => {
-    const user = await ensureUser(db, { firebaseUid: 'ustaad-suggest-out', phone: '+919560099999' });
+    const user = await ensureUser(db, {
+      firebaseUid: 'ustaad-suggest-out',
+      phone: '+919560099999',
+      email: 'ustaad-suggest-out@example.com',
+      emailVerified: true,
+    });
     await expect(
       suggestUstaadDiscover(t(), { userId: user.id, memberId: crypto.randomUUID() }, { q: 'rak' }),
     ).rejects.toMatchObject({ status: 404 });

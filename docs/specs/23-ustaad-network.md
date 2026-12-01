@@ -625,8 +625,12 @@ Founder: "the discover section search for mechanics should have autocomplete too
 - **API:** `GET /ustaad/discover/suggest?q=` (Zod `.strict()`, 1-40 characters, member-only like the rest of Discover),
   answer `{ members[<=6], works[<=3], tags[<=3] }`, `Cache-Control: private, max-age=30`. Its own rate rule
   `ustaad_suggest` 40 a minute per member (typing never uses up the 60/min search budget; the search budget now lists
-  its paths instead of the `/ustaad/discover/*` wildcard). It does **not** count towards the daily profile cap (rows
-  carry no counts, distances or stats and at most 6 come per call, behind the rate rule).
+  its paths instead of the `/ustaad/discover/*` wildcard). Security review 2026-12-01: two-letter prefixes could list the
+  directory, so the members it returns count against their own daily (IST) counter `suggest_served`, cap
+  `ustaad.discover.suggest_profiles_per_day` (admin setting, 50-2000, default 300, en + hi label). Past the cap the answer
+  has `members: []` and `capped: true` (work words and tags stay) and the list says "That is enough suggestions for
+  today. Use the full search to keep looking." next to the "See all results" row; no error. The rate rule system has
+  per-minute windows only, so the day limit is the counter.
 - **Matching (`discover-suggest.ts`):** names only (either script) and handle, in the caller's city, never the area or
   work text (so a member with `suggest_me = false` is found by name and by nothing else, § 9.4 above). Rank: 0 the name or
   handle starts with the typing, 1 a later word starts with it, 2 it appears inside, 3 the same name in the other
@@ -1254,7 +1258,7 @@ spec 15). A member's city comes from their area/PIN; joining from an unenabled c
 | `verify.vouch_min_account_days` / `vouch_per_month`                                                                                                                                                           | 60 / 3 (SR-7)                                                                                        | 30–365 / 1–10                                                                                                                                               |
 | distance band edges                                                                                                                                                                                           | 2 / 5 / 10 km (SR-29), **locked**                                                                    | changing them would let differencing reveal positions                                                                                                       |
 | `loc.exact_fuzz_m` / `big_move_km` / `big_move_accuracy_m`                                                                                                                                                    | 50 / 1 / 50 (SR-30, SR-32)                                                                           | 20–200 / 0.5–5 / 10–100                                                                                                                                     |
-| `discover.profiles_per_day` / `limits.new_threads_per_day`                                                                                                                                                    | 200 / 20 (SR-37, SR-33)                                                                              | 50–1000 / 5–50                                                                                                                                              |
+| `discover.profiles_per_day` / `discover.suggest_profiles_per_day` (300) / `limits.new_threads_per_day`                                                                                                        | 200 / 20 (SR-37, SR-33)                                                                              | 50–1000 / 5–50                                                                                                                                              |
 | tutorial cards, coach-marks (tables)                                                                                                                                                                          | 6 cards + 6 coach-marks (§ 4 flow 15), en + hi                                                       | admin-editable copy, pictures and narration                                                                                                                 |
 
 **Built (G1, 2026-11-26):** Admin → Network settings (spec 08 "Ustaad Network settings"). Registry names that

@@ -165,6 +165,8 @@ export const USTAAD_SETTINGS = {
   'ustaad.discover.w_new': int(0, 100, 5),
   'ustaad.discover.new_slots': int(0, 5, 2),
   'ustaad.discover.profiles_per_day': int(50, 1000, 200),
+  /** Members the search suggestions may show one member a day (stops listing the directory by two-letter prefixes). */
+  'ustaad.discover.suggest_profiles_per_day': int(50, 2000, 300),
   // ── Promotions (D) ────────────────────────────────────────────────────────────────────────────────────────
   'ustaad.promo.enabled': bool(true),
   /** Floor 8 locked (SR-41): checked as an invariant. */

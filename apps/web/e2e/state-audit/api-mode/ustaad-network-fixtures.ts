@@ -447,8 +447,11 @@ export function ustaadDiscoverSuggestMocks(): Mock[] {
     get(/^\/ustaad\/discover\/suggest$/, DiscoverSuggestDto, (c) => {
       if (c.state.suggest === 'error') return failed();
       if (c.state.suggest === 'no-match')
-        return { body: { members: [], works: [], tags: [] } satisfies Out<typeof DiscoverSuggestDto> };
-      const members = [1, 2, 3].map((n) => {
+        return {
+          body: { members: [], capped: false, works: [], tags: [] } satisfies Out<typeof DiscoverSuggestDto>,
+        };
+      const capped = c.state.suggest === 'capped';
+      const members = (capped ? [] : [1, 2, 3]).map((n) => {
         const p = card(c, n);
         return {
           id: p.id,
@@ -468,6 +471,7 @@ export function ustaadDiscoverSuggestMocks(): Mock[] {
         ...(c.state.suggest === 'loading' ? { delayMs: 15_000 } : {}),
         body: {
           members,
+          capped,
           works: ['battery'],
           tags: [{ slug: 'battery', nameEn: 'Battery', nameHi: 'बैटरी' }],
         } satisfies Out<typeof DiscoverSuggestDto>,

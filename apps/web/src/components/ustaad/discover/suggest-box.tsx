@@ -193,16 +193,19 @@ export function SuggestInput({
     }
   }
 
-  const empty = data !== null && data.members.length + data.works.length + data.tags.length === 0;
+  const capped = data?.capped === true;
+  const empty = data !== null && !capped && data.members.length + data.works.length + data.tags.length === 0;
   const status = !expanded
     ? ''
     : answer.state === 'error'
       ? t('suggestError')
       : data === null
         ? t('suggestLoading')
-        : empty
-          ? t('suggestNone')
-          : t('suggestCount', { n: options.length - 1 });
+        : capped
+          ? t('suggestCapped')
+          : empty
+            ? t('suggestNone')
+            : t('suggestCount', { n: options.length - 1 });
 
   return (
     <div className="relative flex gap-2">
@@ -262,6 +265,12 @@ export function SuggestInput({
           {answer.state === 'error' ? (
             <li role="presentation" className="min-h-12 px-3 py-3 text-[15px] text-ink">
               {t('suggestError')}
+            </li>
+          ) : null}
+          {capped ? (
+            <li role="presentation" className="grid min-h-12 gap-0.5 px-3 py-3">
+              <span className="text-[15px] font-bold text-ink">{t('suggestCapped')}</span>
+              <span className="text-sm text-muted">{t('suggestCappedHint')}</span>
             </li>
           ) : null}
           {empty ? (

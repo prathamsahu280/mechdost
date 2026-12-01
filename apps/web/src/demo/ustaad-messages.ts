@@ -524,7 +524,7 @@ export function demoSocialClient(): SocialClient {
           photoMediaId: m.photoMediaId,
           topSpeciality: PROFILE[m.id]?.specialities[0] ?? null,
         }));
-      return ok({ members, works: [], tags: [] });
+      return ok({ members, capped: false, works: [], tags: [] });
     },
     discoverTags: () => ok({ items: TAGS }),
     topPosts: () => ok({ items: TOP.filter((p) => visible(p.author.id)) }),

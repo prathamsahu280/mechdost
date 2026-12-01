@@ -297,6 +297,7 @@ describe('Discover suggestions (autocomplete)', () => {
     const members = r.body.members as { displayName: string; areaLabel: string }[];
     expect(members.map((m) => m.displayName)).toContain('Suresh Verma');
     expect(members.length).toBeLessThanOrEqual(6);
+    expect(r.body.capped).toBe(false);
     expect(r.text).not.toMatch(/\+91|distance/);
     const self = await call(a, 'GET', '/ustaad/discover/suggest?q=ramesh');
     expect((self.body.members as { displayName: string }[]).map((m) => m.displayName)).not.toContain(
