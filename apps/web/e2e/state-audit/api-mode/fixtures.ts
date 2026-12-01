@@ -2017,6 +2017,8 @@ export function mocksFor(c: AuditCase): Mock[] {
       return [meMock(), ...roadsideTrackMocks()];
     case 'API-GUEST-SUPPORT':
       return [];
+    case 'API-USTAAD-PREVIEW':
+      return []; // static placeholder: it asks the API for nothing
     default:
       // Navigation rows: the bar is under test; the screen behind it answers "not mocked" (see `mock-api.ts`).
       return [meMock()];

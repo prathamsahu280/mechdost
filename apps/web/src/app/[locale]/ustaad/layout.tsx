@@ -13,6 +13,7 @@ import { NeutralFrame } from '@/components/ustaad/common/shape-skeleton';
 import { UstaadIcon } from '@/components/ustaad/shell/icons';
 import { IzzatChip } from '@/components/ustaad/shell/izzat-chip';
 import { RouteShape, UstaadGate } from '@/components/ustaad/shell/ustaad-gate';
+import { UstaadSignedOutPreview } from '@/components/ustaad/signed-out-preview';
 import { UstaadNav, type UstaadTab } from '@/components/ustaad/shell/ustaad-nav';
 import { UstaadPublicSwitch } from '@/components/ustaad/shell/public-switch';
 import { USTAAD_TABS } from '@/components/ustaad/shell/tabs';
@@ -50,8 +51,9 @@ export default async function UstaadLayout({ children, params }: Props) {
   const hint = (await cookies()).get(SIGNED_IN_HINT)?.value;
   const access = await publishedUstaadAccess();
   if (access === 'off') notFound();
-  // SIM-B1: signed out during the staff preview → the real 404 (status, title, body), nothing of the network rendered.
-  if (ustaadHiddenOnServer(access, hint, DATA_MODE)) notFound();
+  // SIM-B1: signed out during the staff preview → no shell and nothing of the network rendered. The Home answers with
+  // the static placeholder (founder 2026-12-01); every other network page 404s itself (`guardUstaadPage`).
+  if (ustaadHiddenOnServer(access, hint, DATA_MODE)) return <>{children}</>;
   const [t, nf, common] = await Promise.all([
     getTranslations({ locale, namespace: 'ustaad.shell' }),
     getTranslations({ locale, namespace: 'pages.notFound' }),
@@ -87,24 +89,8 @@ export default async function UstaadLayout({ children, params }: Props) {
       </div>
     </Container>
   );
-  const signIn = (
-    <Container className="py-16">
-      <h1 className="font-heading text-[clamp(26px,3vw,38px)] font-extrabold text-ink">{t('signInTitle')}</h1>
-      <div className="mt-6 max-w-2xl">
-        <EmptyState
-          body={t('signInBody')}
-          action={
-            <ButtonLink
-              href={`/login?next=${encodeURIComponent(localePath('/ustaad', locale))}`}
-              data-track="ustaad_sign_in"
-            >
-              {t('signIn')}
-            </ButtonLink>
-          }
-        />
-      </div>
-    </Container>
-  );
+  // Open network, signed out: the same static placeholder as the staff-preview Home (founder 2026-12-01).
+  const signIn = <UstaadSignedOutPreview locale={locale} />;
   const preview = (
     <p
       role="note"

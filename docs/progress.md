@@ -1,5 +1,9 @@
 # Progress ledger — read this first after any context compaction
 
+## 2026-12-01 — Signed-out /ustaad placeholder (branch worktree-agent-a788cb90608e4f30c, pushed, not merged)
+
+- Root cause of the 404: `ustaad.access = staff_preview` + no `md-signed-in` cookie, so the layout and guard called `notFound()`. Now the Home renders a static blurred placeholder (`components/ustaad/signed-out-preview.tsx`) with Apply as a mechanic and Sign in; other network pages still 404; API untouched. Decision logged 2026-12-01. State-audit row `API-USTAAD-PREVIEW`, checklist regenerated. Playwright and the hindi-coverage crawl not run locally (instruction); they run in CI.
+
 ## 2026-12-01 09:35 IST — morning (founder deadline 11:00)
 
 - Batch 2 (7dc61388) LIVE, deploy run 46524069174 green; containers healthy.
