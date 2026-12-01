@@ -61,7 +61,7 @@ export function KpiTile({
       }}
       className={`press group flex h-full rounded-card border bg-surface shadow-card hover:border-ink/30 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${style.ring} ${
         compact
-          ? 'min-h-[4.5rem] flex-col justify-start gap-1 px-2 py-2.5 text-center'
+          ? 'min-h-[4.5rem] flex-col justify-start gap-1 px-2 py-3 text-center'
           : 'min-h-28 flex-col gap-2 p-4'
       }`}
     >

@@ -469,7 +469,7 @@ export function sameComponent(facts: readonly ElementFact[]): ConsistencyFinding
         if (v === null) continue;
         // The same size variant: elements within 4 px of this one's height (a 32 px chip and a 48 px button are not
         // the same component, a 44 and a 46 px one are). Height itself is compared within 8 px.
-        const band = name === 'height' ? 8 : 4;
+        const band = name === 'height' ? 2 : 4;
         const peers = members.filter((o) => o === m || Math.abs(o.rect.h - m.rect.h) <= band);
         const vals = peers.map(get).filter((x): x is number => x !== null);
         const ref = mode(vals);

@@ -87,7 +87,7 @@ export function PortalGuard({
           onClick={() => {
             void signOutEverywhere();
           }}
-          className="press inline-flex min-h-11 items-center rounded-button border border-input-border px-4 font-bold text-ink hover:bg-pill"
+          className="press inline-flex min-h-11 items-center rounded-button border border-input-border px-5 font-bold text-ink hover:bg-pill"
         >
           {t('signOut')}
         </button>
