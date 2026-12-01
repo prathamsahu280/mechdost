@@ -12160,7 +12160,7 @@
     "source_direct": "सीधे",
     "source_search": "सर्च",
     "source_social": "सोशल मीडिया",
-    "source_whatsapp": "WhatsApp",
+    "source_whatsapp": "व्हाट्सऐप",
     "source_referral": "दूसरी वेबसाइटें",
     "source_campaign": "कैंपेन",
     "hint_sources": "शेयर किए लिंक में utm_source जोड़ें (जैसे utm_source=whatsapp) ताकि पता चले कौन सा कैंपेन लोग लाता है।",

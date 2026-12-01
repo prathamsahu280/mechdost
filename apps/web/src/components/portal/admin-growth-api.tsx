@@ -110,8 +110,8 @@ export function AdminGrowthApi() {
     `press min-h-11 rounded-pill px-4 text-sm font-bold ${on ? 'bg-accent-soft text-accent-soft-text' : 'bg-pill text-ink'}`;
 
   return (
-    <div className="space-y-6">
-      <div className={`${adminCard} space-y-4`}>
+    <div className="min-w-0 space-y-6">
+      <div className={`${adminCard} min-w-0 space-y-4`}>
         <AdminToolbar label={t('filters')}>
           {GROWTH_PRESETS.map((p) => (
             <button
@@ -187,7 +187,7 @@ export function AdminGrowthApi() {
       </div>
 
       {error && data === null ? (
-        <div role="alert" className={`${adminCard} space-y-3`}>
+        <div role="alert" className={`${adminCard} min-w-0 space-y-3`}>
           <p className="text-sm font-bold text-error">{t('err_load')}</p>
           <button
             type="button"
@@ -289,7 +289,7 @@ function GrowthBody({
           ]}
         />
         <div className="grid gap-4 xl:grid-cols-2">
-          <div className={adminCard}>
+          <div className={`${adminCard} min-w-0`}>
             <DailyBars
               title={t('chart_visitors')}
               days={series((s) => s.visitors)}
@@ -298,7 +298,7 @@ function GrowthBody({
               tone="accent"
             />
           </div>
-          <div className={adminCard}>
+          <div className={`${adminCard} min-w-0`}>
             <DailyBars
               title={t('chart_signups')}
               days={series((s) => s.signups)}
@@ -356,7 +356,7 @@ function GrowthBody({
             n={n}
           />
         </div>
-        <div className={adminCard}>
+        <div className={`${adminCard} min-w-0`}>
           <h4 className="font-bold text-ink">{t('by_device')}</h4>
           <DataTable
             caption={t('by_device')}
@@ -394,7 +394,7 @@ function GrowthBody({
             },
           ]}
         />
-        <div className={adminCard}>
+        <div className={`${adminCard} min-w-0`}>
           <h4 className="font-bold text-ink">{t('cohorts_title')}</h4>
           <p className="mt-1 max-w-prose text-xs text-muted">{t('cohorts_note')}</p>
           <DataTable
@@ -445,7 +445,7 @@ function GrowthBody({
             },
           ]}
         />
-        <div className={adminCard}>
+        <div className={`${adminCard} min-w-0`}>
           <h4 className="font-bold text-ink">{t('sections_title')}</h4>
           <DataTable
             caption={t('sections_title')}
@@ -466,7 +466,7 @@ function GrowthBody({
 
       <Section title={t('sec_sources')} note={t('hint_sources')}>
         <div className="grid gap-4 xl:grid-cols-2">
-          <div className={adminCard}>
+          <div className={`${adminCard} min-w-0`}>
             <DataTable
               caption={t('sec_sources')}
               columns={[
@@ -478,7 +478,7 @@ function GrowthBody({
               empty={t('table_empty')}
             />
           </div>
-          <div className={adminCard}>
+          <div className={`${adminCard} min-w-0`}>
             <DataTable
               caption={t('by_device')}
               columns={[
@@ -519,7 +519,7 @@ function GrowthBody({
 
 function Section({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
   return (
-    <section className="space-y-4">
+    <section className="min-w-0 space-y-4">
       <div>
         <h3 className="font-heading text-lg font-extrabold text-ink">{title}</h3>
         {note ? <p className="mt-1 max-w-prose text-sm text-muted">{note}</p> : null}
@@ -539,7 +539,7 @@ function Tiles({
     <dl className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2 tab:grid-cols-3 xl:grid-cols-4">
       {items.map((item) => (
         <div key={item.label} className={`${adminCard} min-w-0 p-3 min-[400px]:p-4`}>
-          <dt className="text-sm text-muted">{item.label}</dt>
+          <dt className="text-sm break-words text-muted">{item.label}</dt>
           <dd className="mt-1 font-heading text-xl font-extrabold break-words text-ink tabular-nums min-[400px]:text-2xl">
             {item.value}
           </dd>
@@ -565,7 +565,7 @@ function FunnelCard({
   const t = useTranslations('growth');
   const max = Math.max(1, ...funnel.steps.map((s) => s.count));
   return (
-    <div className={adminCard}>
+    <div className={`${adminCard} min-w-0`}>
       <h4 className="font-bold text-ink">{title}</h4>
       <ol className="mt-3 space-y-3">
         {funnel.steps.map((s) => {

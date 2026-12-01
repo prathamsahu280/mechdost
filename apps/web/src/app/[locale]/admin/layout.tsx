@@ -68,6 +68,8 @@ export default async function AdminLayout({ children }: { children: ReactNode })
             'adminExports',
             'refunds',
             'workshopAnalytics',
+            // Analytics → Growth tab (2026-12-01).
+            'growth',
             'shopGiveUp',
             'supportThread',
             'storefront',
