@@ -32,7 +32,7 @@ import {
 import { RSA_OFFER_STATES, RSA_STATES } from '@mechdost/shared/state';
 import { createdAt, encryptedCheck, geographyPoint, id, paise, ts, updatedAt, version } from './_common';
 import { cities } from './geography';
-import { users } from './identity';
+import { users, vehicleMakes, vehicleModels } from './identity';
 import { workshops } from './services';
 
 const inList = (values: readonly (string | number)[]) =>
@@ -165,6 +165,10 @@ export const rsaRequests = pgTable(
     vehicleType: text().notNull(),
     fuel: text().notNull(),
     vehicleLabel: text(),
+    /** Catalogue pick behind the label (0135); null for "Other" (typed, `vehicle_custom`) and older requests. */
+    vehicleMakeId: uuid().references(() => vehicleMakes.id, { onDelete: 'set null' }),
+    vehicleModelId: uuid().references(() => vehicleModels.id, { onDelete: 'set null' }),
+    vehicleCustom: boolean().notNull().default(false),
     /** What the customer thinks happened; null when skipped, `unknown` when they said they do not know. */
     problemType: text(),
     note: text(),
@@ -201,6 +205,8 @@ export const rsaRequests = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [
+    index().on(t.vehicleMakeId),
+    index().on(t.vehicleModelId),
     check('rsa_requests_status_valid', sql`${t.status} in (${inList(RSA_STATES)})`),
     check('rsa_requests_vehicle_type', sql`${t.vehicleType} in (${inList(VEHICLE_TYPES)})`),
     check('rsa_requests_fuel', sql`${t.fuel} in (${inList(RSA_FUELS)})`),

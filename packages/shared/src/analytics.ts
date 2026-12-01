@@ -6,6 +6,8 @@ import { COD_CART_REASONS, COD_PERSON_REASONS } from './cod-eligibility';
 import { DEVICE_BROWSERS, DEVICE_KINDS, DEVICE_OSES } from './devices';
 import { ORDER_CANCEL_REASONS } from './state';
 import { VEHICLE_SEGMENTS } from './vehicle-segments';
+import { VEHICLE_PICK_SURFACES } from './vehicle-catalogue';
+import { VEHICLE_TYPES } from './vehicles';
 import { RECO_ALGOS, RECO_SURFACES } from './recommendation-limits';
 import { USTAAD_CLIENT_EVENT_SCHEMAS, type UstaadServerEventProps } from './ustaad/analytics';
 import type { DeliveryServerEventProps } from './delivery/analytics';
@@ -677,6 +679,11 @@ export interface ServerEventProps
   usage_alert_raised: { metric: string; level: 'warn' | 'critical'; percentBp: number; period: string };
   /** The admin changed a limit or its alerts (`limit` null = back to the default). */
   admin_usage_limit_saved: { metric: string; limit: number | null; alerts: boolean };
+  /** Vehicle catalogue (founder 2026-12-01): a typed ("Other") vehicle was counted in the admin queue. */
+  vehicle_custom_recorded: { entryId: string; type: string; surface: string; makeKnown: boolean };
+  admin_vehicle_make_saved: { makeId: string; action: 'created' | 'updated' };
+  admin_vehicle_model_saved: { modelId: string; makeId: string; type: string; action: 'created' | 'updated' };
+  admin_vehicle_custom_resolved: { entryId: string; action: 'added' | 'dismissed'; modelId: string | null };
   /** The admin changed the thresholds or recipients; counts only, never the addresses. */
   admin_usage_alerts_saved: {
     warnPct: number;
@@ -904,6 +911,25 @@ export const CLIENT_EVENT_SCHEMAS = {
     })
     .strict(),
   booking_started: z.object({ workshop: id }).strict(),
+  // Vehicle picker (founder 2026-12-01): "Other" used (typed make or model), a My Garage chip used, a pick finished.
+  vehicle_picker_custom_used: z
+    .object({
+      surface: z.enum(VEHICLE_PICK_SURFACES),
+      type: z.enum(VEHICLE_TYPES),
+      field: z.enum(['make', 'model']),
+    })
+    .strict(),
+  vehicle_picker_saved_used: z
+    .object({ surface: z.enum(VEHICLE_PICK_SURFACES), type: z.enum(VEHICLE_TYPES) })
+    .strict(),
+  vehicle_picker_completed: z
+    .object({
+      surface: z.enum(VEHICLE_PICK_SURFACES),
+      type: z.enum(VEHICLE_TYPES),
+      custom: z.boolean(),
+      withYear: z.boolean(),
+    })
+    .strict(),
   // Cash on delivery not offered to this person or cart (founder ruling 2026-11-26): the reason code and the surface.
   checkout_cod_unavailable_shown: z
     .object({

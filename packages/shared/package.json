@@ -58,6 +58,8 @@
     "./catalogue-groups": "./src/catalogue-groups.ts",
     "./catalogue-import": "./src/catalogue-import.ts",
     "./vehicles": "./src/vehicles.ts",
+    "./vehicle-catalogue": "./src/vehicle-catalogue.ts",
+    "./vehicle-catalogue-api": "./src/vehicle-catalogue-api.ts",
     "./garage": "./src/garage/index.ts",
     "./garage/notice-words": "./src/garage/notice-words.ts",
     "./garage/codes": "./src/garage/codes.ts",

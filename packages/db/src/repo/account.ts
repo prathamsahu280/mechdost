@@ -9,6 +9,7 @@ import { ConflictError, mapPgError, NotFoundError, pgCode, ValidationError } fro
 import { recordServerEvent } from './events';
 import type { Tx } from './orders';
 import { rowsOf } from './sql-rows';
+import { resolveVehiclePick } from './vehicle-catalogue';
 
 /**
  * The customer's saved addresses and vehicles (design 2026-11-15; spec 01). Every function takes the signed-in
@@ -73,6 +74,8 @@ export interface VehicleRecord {
   colour: GaragePaint | null;
   /** My Garage: the owner hid the one-time "Finish setting up" strip (kept on the account, 2026-11-30). */
   setupStripHidden: boolean;
+  /** Catalogue model behind the names (vehicle picker, 0135); null = typed or saved before the picker. */
+  vehicleModelId: string | null;
   version: number;
 }
 
@@ -87,6 +90,10 @@ export interface VehicleInput {
   odometerKm?: number | null | undefined;
   bodyStyle?: BodyStyle | null | undefined;
   colour?: GaragePaint | null | undefined;
+  /** Vehicle picker (founder 2026-12-01): catalogue ids, or `vehicleCustom` when the owner typed under "Other". */
+  vehicleMakeId?: string | null | undefined;
+  vehicleModelId?: string | null | undefined;
+  vehicleCustom?: boolean | undefined;
 }
 
 /** `setupStripHidden: true` hides the one-time set-up strip for good (it is never shown again by an edit). */
@@ -458,6 +465,7 @@ const vehicleColumns = {
   bodyStyle: vehicles.bodyStyle,
   colour: vehicles.colour,
   setupStripHiddenAt: vehicles.setupStripHiddenAt,
+  vehicleModelId: vehicles.vehicleModelId,
   version: vehicles.version,
 };
 
@@ -474,6 +482,7 @@ interface VehicleRow {
   bodyStyle: string | null;
   colour: string | null;
   setupStripHiddenAt: Date | null;
+  vehicleModelId: string | null;
   version: number;
 }
 
@@ -530,14 +539,29 @@ export async function createVehicle(db: Tx, userId: string, input: VehicleInput)
       await lockUser(tx, userId);
       if ((await liveCount(tx, userId, vehicles)) >= MAX_ACCOUNT_ITEMS)
         throw new ValidationError('You can save up to 10 vehicles', 'LIMIT_REACHED');
+      const picked = await resolveVehiclePick(
+        tx,
+        {
+          type: input.type,
+          makeId: input.vehicleMakeId,
+          modelId: input.vehicleModelId,
+          make: input.make,
+          model: input.model,
+          surface: 'garage',
+        },
+        { countTyped: input.vehicleCustom === true },
+      );
       const [row] = await tx
         .insert(vehicles)
         .values({
           userId,
           type: input.type,
           fuel: input.fuel,
-          make: input.make,
-          model: input.model,
+          make: picked.make,
+          model: picked.model,
+          vehicleMakeId: picked.makeId,
+          vehicleModelId: picked.modelId,
+          vehicleCustom: picked.custom,
           variant: input.variant ?? null,
           year: input.year ?? null,
           registration: input.registration ?? null,
@@ -590,6 +614,43 @@ export async function updateVehicle(
       ] as const) {
         const v = changes[k];
         if (v !== undefined) Object.assign(set, { [k]: v });
+      }
+      // A new make or model (or a new pick) is checked against the catalogue; an edit that keeps the name keeps the ids.
+      if (
+        changes.make !== undefined ||
+        changes.model !== undefined ||
+        changes.vehicleModelId !== undefined ||
+        changes.vehicleMakeId !== undefined
+      ) {
+        const [cur] = await tx
+          .select({ type: vehicles.type, make: vehicles.make, model: vehicles.model })
+          .from(vehicles)
+          .where(and(eq(vehicles.id, id), eq(vehicles.userId, userId), isNull(vehicles.deletedAt)))
+          .limit(1);
+        if (cur) {
+          const picked = await resolveVehiclePick(
+            tx,
+            {
+              type: changes.type ?? (cur.type as VehicleType),
+              makeId: changes.vehicleMakeId,
+              modelId: changes.vehicleModelId,
+              make: changes.make ?? cur.make,
+              model: changes.model ?? cur.model,
+              surface: 'garage',
+            },
+            { countTyped: changes.vehicleCustom === true },
+          );
+          Object.assign(set, {
+            make: picked.make,
+            model: picked.model,
+            vehicleMakeId: picked.makeId,
+            vehicleModelId: picked.modelId,
+            vehicleCustom: picked.custom,
+          });
+        }
+      } else if (changes.type !== undefined) {
+        // A new type without a new pick: the old catalogue model belongs to another type.
+        Object.assign(set, { vehicleMakeId: null, vehicleModelId: null });
       }
       // Hiding the set-up strip keeps the first time it was hidden.
       if (changes.setupStripHidden === true)
