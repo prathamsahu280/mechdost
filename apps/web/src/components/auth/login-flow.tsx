@@ -42,7 +42,7 @@ import type { CodeFail, PhoneFail } from '@/lib/auth/auth-errors';
 import { AUTH_MODE } from '@/lib/auth/mode';
 import { RECAPTCHA_HOST_CLASS, RecaptchaNotice } from './recaptcha-notice';
 import { useAutoSubmitCode } from '@/lib/auth/use-auto-submit-code';
-import { PasswordField, authInput } from './password-field';
+import { PasswordField, authInput, authInputBase } from './password-field';
 import { SessionEndedNotice } from './session-ended-notice';
 
 type Step =
@@ -987,7 +987,7 @@ export function LoginFlow() {
           onChange={(e) => {
             setPhone(e.target.value);
           }}
-          className={`${authInput} mt-0 box-border h-12 min-h-0`}
+          className={`${authInputBase} box-border h-12 min-h-0`}
         />
       </div>
       {fieldError('login-phone')}

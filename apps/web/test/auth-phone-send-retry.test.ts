@@ -89,7 +89,8 @@ describe('+91 prefix box and number field share one height (founder 2026-12-01)'
     const src = read('src/components/auth/login-flow.tsx');
     const form = src.slice(src.indexOf('const phoneForm'), src.indexOf('const codeField'));
     expect(form).toMatch(/data-phone-prefix\s+className="(?=[^"]*\bh-12\b)[^"]*\bbox-border\b/);
-    expect(form).toContain('mt-0 box-border h-12 min-h-0');
+    // `mt-0` lost to `mt-1` in the stylesheet order (iPhone and WebKit audit: input 4 px lower than the box): no margin at all.
+    expect(form).toContain('${authInputBase} box-border h-12 min-h-0');
     expect(read('e2e/state-audit/geometry.ts')).toContain("rule: 'phone-prefix'");
     expect(read('e2e/state-audit/model.ts')).toContain("code: 'LOGIN-SIGNUP-PHONE'");
   });

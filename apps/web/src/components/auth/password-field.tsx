@@ -4,8 +4,11 @@ import { Eye, EyeOff } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState, type Ref } from 'react';
 
-export const authInput =
-  'mt-1 min-h-12 w-full rounded-input border border-input-border bg-surface px-3 text-[16px] text-ink placeholder:text-muted aria-[invalid=true]:border-error';
+/** The field without an outer margin: beside a prefix box both must share one top (audit rule paired-align). */
+export const authInputBase =
+  'min-h-12 w-full rounded-input border border-input-border bg-surface px-3 text-[16px] text-ink placeholder:text-muted aria-[invalid=true]:border-error';
+
+export const authInput = `mt-1 ${authInputBase}`;
 
 /**
  * Password input with a show/hide toggle (paste allowed, no composition rules: NIST SP 800-63B-4). The toggle is
