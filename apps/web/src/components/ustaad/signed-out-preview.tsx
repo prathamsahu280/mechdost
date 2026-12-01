@@ -53,7 +53,7 @@ export async function UstaadPreviewFrame({ locale, children }: { locale: Locale;
         className="pointer-events-none col-start-1 row-start-1 grid gap-3 opacity-70 blur-[5px] select-none"
       >
         {SAMPLES.map((i) => {
-          const n = ((i - 1) % 4) + 1;
+          const n = (((i - 1) % 4) + 1) as 1 | 2 | 3 | 4;
           return (
             <article key={i} className="rounded-2xl border border-line-card bg-surface p-4 shadow-card">
               <div className="flex items-center gap-3">
