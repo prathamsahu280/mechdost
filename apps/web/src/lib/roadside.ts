@@ -188,9 +188,35 @@ export const CUSTOMER_STEPS = [
 
 /** Where a status sits on the customer's steps (offered and en route belong to the step before them). */
 export function stepIndex(status: RsaStatus): number {
-  if (status === 'awaiting_payment') return -1;
-  if (status === 'requested' || status === 'offered') return 0;
-  if (status === 'accepted' || status === 'en_route') return 1;
-  if (status === 'cancelled') return 0;
-  return CUSTOMER_STEPS.indexOf(status);
+  // Exhaustive (no `default`): a new roadside state fails the type check here instead of landing on a wrong step.
+  switch (status) {
+    case 'awaiting_payment':
+      return -1;
+    case 'requested':
+    case 'offered':
+    case 'cancelled':
+      return 0;
+    case 'accepted':
+    case 'en_route':
+      return 1;
+    case 'arrived':
+      return 2;
+    case 'in_progress':
+      return 3;
+    case 'billed':
+      return 4;
+    case 'completed':
+      return 5;
+  }
+}
+
+/**
+ * The line under the status title. A cancelled request that never had its advance paid (the customer dropped it
+ * before paying) must not promise a refund, so it has its own wording.
+ */
+export function rsaStatusHintKey(
+  status: RsaStatus,
+  advancePaid: boolean,
+): `statusHint_${RsaStatus}` | 'statusHint_cancelled_unpaid' {
+  return status === 'cancelled' && !advancePaid ? 'statusHint_cancelled_unpaid' : `statusHint_${status}`;
 }

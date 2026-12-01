@@ -15,6 +15,10 @@ Founder: five network templates and a smartly built cooldown. Built: catalogue +
 
 `CI_PROFILE=lean` repository variable switches CI to per-push scoped check + nightly browser suites for private-repo minutes; unset = unchanged. Usage measured, estimate and flip steps in `docs/runbooks/ci-minutes.md`; decision entry in `docs/decisions.md`. First real run happens only after the founder sets the variable.
 
+## 2026-12-01 - Closed-state sweep part 2 (branch worktree-agent-a5078d4fd24f5d9e1, not merged)
+
+Closed states now come from the machines: `workshopMayRevise`, admin services `FINISHED`, quote `OPEN` x2, delivery job; `shopStageKey`, `stepIndex`, quote `ClosedNote` exhaustive. Roadside "dropped before paying" no longer promises a refund. Audit rows to dispatch: `API-RSA-CLOSED`, `API-QUOTE-THREAD`, `API-ADM-QUOTES`. Decisions entry "Closed-state sweep, part 2". Playwright not run here.
+
 ## 2026-12-01 - Workshop told when a held booking is cancelled (branch worktree-agent-a3367fe61ce7e2dc7, pushed, not merged)
 
 Founder Q-CS-1 answered yes (+ WhatsApp template). Customer and staff cancel now queue, in the cancel's transaction, bell `workshop.booking_cancelled` + email + WhatsApp `service.workshop_cancelled` (template `workshop_booking_cancelled`) for every person of the holding workshop (`queueWorkshopBookingCancelled`). Reroute-away is not notified (open note in Q-CS-1). **The WhatsApp template is NOT submitted to Meta**: after merge run `pnpm wa:templates --submit --yes`, `--status --save`, then switch the event on. Tests: `packages/db/test/workshop-cancel-notify.test.ts`. Decisions entry 2026-12-01.

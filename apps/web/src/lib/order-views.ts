@@ -29,13 +29,28 @@ export function itemTitle(item: { title: string; titleHi: string | null }, local
 export function shopStageKey(
   status: string,
 ):
+  | 'stage_placed'
+  | 'stage_routing'
   | 'stage_confirmed'
   | 'stage_packed'
   | 'stage_ready_for_pickup'
   | 'stage_shipped'
   | 'stage_delivered'
-  | 'stage_returned' {
-  switch (status) {
+  | 'stage_returned'
+  | 'stage_cancelled'
+  | 'stage_rejected' {
+  // Exhaustive over the machine's states (no `default`): a new order state fails the type check here, so a closed
+  // order can never fall through to "Confirmed" (closed-state sweep, 2026-12-01).
+  const known = asOrderStatus(status);
+  if (known === null) return 'stage_placed';
+  switch (known) {
+    case 'placed':
+      return 'stage_placed';
+    case 'awaiting_shop':
+    case 'needs_rerouting':
+      return 'stage_routing';
+    case 'confirmed':
+      return 'stage_confirmed';
     case 'packed':
       return 'stage_packed';
     // Agent-delivered sub-orders (spec 24; DC-P13 / DC-P9 follow-up): never fall back to "Confirmed".
@@ -48,8 +63,10 @@ export function shopStageKey(
       return 'stage_shipped';
     case 'delivered':
       return 'stage_delivered';
-    default:
-      return 'stage_confirmed';
+    case 'cancelled':
+      return 'stage_cancelled';
+    case 'rejected':
+      return 'stage_rejected';
   }
 }
 

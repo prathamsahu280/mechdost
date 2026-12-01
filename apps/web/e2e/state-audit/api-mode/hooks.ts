@@ -318,6 +318,12 @@ async function prepareApi(page: Page, c: AuditCase): Promise<string[]> {
     await settleApi(page);
   }
 
+  // Quote desk, closed list: open the first (withdrawn) quote to read its closed detail.
+  if (c.code === 'API-ADM-QUOTES' && c.state.quotes === 'closed') {
+    await clickIfPresent(main.locator('section ul li button').first(), notes, 'no closed quote to open');
+    await settleApi(page);
+  }
+
   // Support threads: submit the opener empty (its own error), or open the inbox conversation.
   if (c.code === 'API-ACC-SUPPORT' && c.state.form === 'error') {
     await main.locator('form:has(fieldset) button[type="submit"]').first().click();

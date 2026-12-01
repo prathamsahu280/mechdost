@@ -24,7 +24,7 @@ import { useCallback, useEffect, useState, type SyntheticEvent } from 'react';
 import { adminApi } from '@/lib/admin-api';
 import { track } from '@/lib/analytics';
 import { formatDate } from '@/lib/format';
-import { requestStatusKey, routableWorkshops } from '@/lib/service-views';
+import { requestIsFinished, requestStatusKey, routableWorkshops } from '@/lib/service-views';
 import { useAdminWorkshops } from './admin-workshops-api';
 import { ApiListState, LoadMore } from './api-list-state';
 import { portalField, portalPrimary, portalQuiet } from './portal-styles';
@@ -143,8 +143,6 @@ function RequestHead({ request: r }: { request: ServiceRequestSummary }) {
   );
 }
 
-const FINISHED: readonly string[] = ['completed', 'cancelled', 'rejected'];
-
 function RequestCard({
   request,
   canCancel,
@@ -157,7 +155,7 @@ function RequestCard({
   return (
     <article className={adminCard}>
       <RequestHead request={request} />
-      {canCancel && !FINISHED.includes(request.status) ? (
+      {canCancel && !requestIsFinished(request.status) ? (
         <StaffCancel request={request} onDone={onChanged} />
       ) : null}
     </article>

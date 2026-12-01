@@ -1147,14 +1147,32 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
   {
     code: 'API-ADM-QUOTES',
     page: 'Admin → Bulk quotes, real sign-in',
-    component: 'Quote desk: queue views, every quote status, offer and order chips',
+    component:
+      'Quote desk: queue views, every quote status, offer and order chips; the closed list and a closed quote opened (withdrawn: message shown, no reply box, no offer builder, no withdraw)',
     path: '/admin/quotes',
     scope: 'main',
     strategy: 'pairwise',
     params: [
       ...env,
       { name: 'auth', values: ['admin'] },
-      { name: 'quotes', values: ['none', 'one', 'mixed', 'error'] },
+      { name: 'quotes', values: ['none', 'one', 'mixed', 'closed', 'error'] },
+    ],
+    sweep: 12,
+    note: API_NOTE,
+    realApi: true,
+  },
+  {
+    code: 'API-RSA-CLOSED',
+    page: 'Roadside request (/roadside/{code}), real sign-in',
+    component:
+      'Roadside tracking of a closed request (closed-state sweep 2026-12-01): done and paid, cancelled with the advance refund waiting, cancelled with the refund back, cancelled before the advance was paid (no refund promised); no steps, no arrival code, "Ask again" as the one link. The workshop panel and the dispatch queue list active requests only, so a closed one has no card there',
+    path: '/roadside/RSA-RPR-2026-DEMO10',
+    scope: 'main',
+    strategy: 'pairwise',
+    params: [
+      ...env,
+      { name: 'auth', values: ['customer'] },
+      { name: 'rsa', values: ['completed', 'cancelled_paid', 'cancelled_refunded', 'cancelled_unpaid'] },
     ],
     sweep: 12,
     note: API_NOTE,
@@ -1165,14 +1183,26 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     code: 'API-QUOTE-THREAD',
     page: 'Bulk quote thread, real sign-in',
     component:
-      'Quote thread: offer card with the payment choice, "Pay now" on an unpaid online order, a paid order, photos and "Seen" on messages, failed load with retry',
+      'Quote thread: offer card with the payment choice, "Pay now" on an unpaid online order, a paid order, photos and "Seen" on messages, every closed state (declined, expired, withdrawn with the team message; chat closed, no offer buttons), failed load with retry',
     path: '/quotes/QT-RPR-2026-HND901',
     scope: 'main',
     strategy: 'pairwise',
     params: [
       ...env,
       { name: 'auth', values: ['customer'] },
-      { name: 'thread', values: ['offered', 'accepted_unpaid', 'accepted_paid', 'photos_seen', 'error'] },
+      {
+        name: 'thread',
+        values: [
+          'offered',
+          'accepted_unpaid',
+          'accepted_paid',
+          'photos_seen',
+          'declined',
+          'expired',
+          'withdrawn',
+          'error',
+        ],
+      },
     ],
     sweep: 12,
     note: API_NOTE,
