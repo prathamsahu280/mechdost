@@ -117,7 +117,7 @@ describe('type and spacing (network only)', () => {
   });
   it('post padding 16, card gap 10', () => {
     expect(card).toContain('px-4 pt-4');
-    expect(list).toMatch(/<ul className="grid gap-2\.5">/);
+    expect(list).toMatch(/<ul className="grid gap-3">/);
   });
 });
 

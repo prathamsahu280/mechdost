@@ -154,7 +154,7 @@ function ThreadRow({ th, box }: { th: ThreadView; box: ThreadBox }) {
     >
       <Avatar name={name} photoMediaId={th.other.photoMediaId} />
       {th.unread ? <span className="sr-only">{t('unreadWord')}</span> : null}
-      <span className="grid min-w-0 flex-1 grid-cols-1 gap-0.5">
+      <span className="grid min-w-0 flex-1 grid-cols-1 gap-1">
         <span className="flex min-w-0 items-center gap-2">
           <span
             data-user-content
@@ -172,7 +172,7 @@ function ThreadRow({ th, box }: { th: ThreadView; box: ThreadBox }) {
           ) : null}
         </span>
         <span
-          className={`flex min-w-0 items-center gap-1.5 text-sm ${th.unread ? 'font-bold text-ink' : 'text-muted'}`}
+          className={`flex min-w-0 items-center gap-2 text-sm ${th.unread ? 'font-bold text-ink' : 'text-muted'}`}
         >
           {preview?.kind === 'voice' ? <Mic aria-hidden="true" className="size-4 shrink-0" /> : null}
           {preview?.kind === 'photo' ? <Camera aria-hidden="true" className="size-4 shrink-0" /> : null}

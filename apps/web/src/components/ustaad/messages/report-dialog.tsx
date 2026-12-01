@@ -151,7 +151,7 @@ export function ReportDialog({
           tone="error"
           text={missing && !reason ? t('reportPick') : error ? errorText(error) : null}
         />
-        <div className="grid gap-1.5">
+        <div className="grid gap-2">
           <label htmlFor={noteId} className="text-[15px] font-bold">
             {t('reportNote')}
           </label>

@@ -482,7 +482,7 @@ function WorkshopCardApi({
         </div>
         {ws.ratingAvg !== null && ws.ratingCount > 0 ? (
           <p className="flex shrink-0 items-center gap-1 rounded-lg bg-success-bg px-2 py-1 text-xs font-bold text-success">
-            <Star aria-hidden="true" className="size-3.5 fill-current" />
+            <Star aria-hidden="true" className="size-4 fill-current" />
             {ws.ratingAvg.toFixed(1)}
             <span className="sr-only">
               {t('rating', { rating: ws.ratingAvg.toFixed(1), count: ws.ratingCount })}
@@ -495,26 +495,26 @@ function WorkshopCardApi({
         )}
       </div>
       <ul className="mt-3 flex flex-wrap gap-2 text-[11px] font-bold">
-        <li className="inline-flex items-center gap-1 rounded-md bg-pill px-2 py-1 text-ink">
-          <BadgeCheck aria-hidden="true" className="size-3.5 text-success" />
+        <li className="inline-flex items-center gap-1 rounded-lg bg-pill px-2 py-1 text-ink">
+          <BadgeCheck aria-hidden="true" className="size-4 text-success" />
           {t('checked')}
         </li>
         {ws.pickup ? (
-          <li className="inline-flex items-center gap-1 rounded-md bg-pill px-2 py-1 text-ink">
-            <Truck aria-hidden="true" className="size-3.5" />
+          <li className="inline-flex items-center gap-1 rounded-lg bg-pill px-2 py-1 text-ink">
+            <Truck aria-hidden="true" className="size-4" />
             {t('pickup')}
           </li>
         ) : null}
         {ws.evBasic ? (
-          <li className="inline-flex items-center gap-1 rounded-md bg-pill px-2 py-1 text-ink">
-            <Zap aria-hidden="true" className="size-3.5" />
+          <li className="inline-flex items-center gap-1 rounded-lg bg-pill px-2 py-1 text-ink">
+            <Zap aria-hidden="true" className="size-4" />
             {t('ev')}
           </li>
         ) : null}
-        <li className="rounded-md bg-pill px-2 py-1 text-ink">{ws.vehicleTypes.join(' · ')}</li>
+        <li className="rounded-lg bg-pill px-2 py-1 text-ink">{ws.vehicleTypes.join(' · ')}</li>
         {ws.home ? (
-          <li className="inline-flex items-center gap-1 rounded-md bg-pill px-2 py-1 text-ink">
-            <Home aria-hidden="true" className="size-3.5" />
+          <li className="inline-flex items-center gap-1 rounded-lg bg-pill px-2 py-1 text-ink">
+            <Home aria-hidden="true" className="size-4" />
             {h('homeBadge')} · {h('cardRadius', { km: ws.home.radiusKm })}
           </li>
         ) : null}
@@ -545,7 +545,7 @@ function WorkshopCardApi({
           type="button"
           onClick={onShowOnMap}
           aria-pressed={active}
-          className="press ml-auto inline-flex min-h-11 items-center gap-1.5 rounded-button border border-input-border px-3 text-sm font-bold text-ink hover:bg-pill"
+          className="press ml-auto inline-flex min-h-11 items-center gap-2 rounded-button border border-input-border px-3 text-sm font-bold text-ink hover:bg-pill"
         >
           <MapPin aria-hidden="true" className="size-4" />
           {t('viewOnMap')}

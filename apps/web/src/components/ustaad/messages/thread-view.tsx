@@ -283,11 +283,11 @@ export function ThreadScreen({ id }: { id: string }) {
                 className="grid gap-4 rounded-xl py-2 focus-visible:outline-3 focus-visible:outline-focus"
               >
                 {days.map((d) => (
-                  <li key={d.day} className="grid gap-2.5">
+                  <li key={d.day} className="grid gap-3">
                     <h2 className="justify-self-center rounded-full bg-pill px-3 py-1 text-xs font-bold text-muted">
                       {dayWord(d.day, nowIso) ? t(dayWord(d.day, nowIso) ?? 'today') : dayLabel(d.day)}
                     </h2>
-                    <ol className="grid gap-2.5">
+                    <ol className="grid gap-3">
                       {d.items.map((m) => (
                         <li key={m.id} className={`flex ${m.mine ? 'justify-end' : 'justify-start'}`}>
                           <Bubble m={m} fresh={arrived.has(m.id)} onPhoto={lightbox.open} />
@@ -665,12 +665,12 @@ function Bubble({
   const mine = m.mine;
   return (
     <div
-      className={`grid max-w-[85%] gap-2 rounded-[20px] px-4 py-3 shadow-card sm:max-w-[75%] ${
+      className={`grid max-w-[85%] gap-2 rounded-[18px] px-4 py-3 shadow-card sm:max-w-[75%] ${
         fresh ? 'ustaad-bubble-in ' : ''
       }${
         mine
-          ? `rounded-br-md border border-white/15 bg-navy-raised text-white ${m.pending ? 'outline-2 outline-offset-2 outline-warning outline-dashed' : ''}`
-          : 'rounded-bl-md border border-line-card bg-surface text-ink'
+          ? `rounded-br-lg border border-white/15 bg-navy-raised text-white ${m.pending ? 'outline-2 outline-offset-2 outline-warning outline-dashed' : ''}`
+          : 'rounded-bl-lg border border-line-card bg-surface text-ink'
       }`}
     >
       <span className="sr-only">{mine ? t('you') : t('them')}</span>
@@ -695,13 +695,13 @@ function Bubble({
           {m.text}
         </p>
       ) : null}
-      <p className={`flex items-center justify-end gap-1.5 text-xs ${mine ? 'text-white/80' : 'text-muted'}`}>
+      <p className={`flex items-center justify-end gap-2 text-xs ${mine ? 'text-white/80' : 'text-muted'}`}>
         <time dateTime={m.createdAt} className="whitespace-nowrap">
           {time}
         </time>
         {tick === 'pending' ? (
           <span className="inline-flex items-center gap-1 rounded-full bg-warning-bg px-2 py-0.5 font-bold text-warning">
-            <Clock aria-hidden="true" className="size-3.5" />
+            <Clock aria-hidden="true" className="size-4" />
             {t('tick_pending')}
           </span>
         ) : null}

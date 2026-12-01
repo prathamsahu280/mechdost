@@ -133,7 +133,7 @@ export function AskComposer() {
   return (
     <section
       aria-labelledby="ustaad-compose-title"
-      className="mx-auto grid max-w-2xl gap-5 rounded-t-[26px] bg-surface p-4 shadow-dialog tab:rounded-[26px] tab:p-6"
+      className="mx-auto grid max-w-2xl gap-5 rounded-t-[24px] bg-surface p-4 shadow-dialog tab:rounded-[24px] tab:p-6"
     >
       <header className="flex items-center justify-between gap-3">
         <h1
@@ -192,7 +192,7 @@ export function AskComposer() {
 
           <fieldset className="grid gap-3">
             <legend className="font-heading text-base font-extrabold text-ink">{t('typeH')}</legend>
-            <div className="grid gap-1.5">
+            <div className="grid gap-2">
               <label htmlFor="ustaad-q-title" className="text-sm font-bold text-ink">
                 {t('titleLabel')}
               </label>
@@ -220,7 +220,7 @@ export function AskComposer() {
                 {t('titleHelp')} {voice ? t('titleOptional') : ''}
               </p>
             </div>
-            <div className="grid gap-1.5">
+            <div className="grid gap-2">
               <label htmlFor="ustaad-q-body" className="text-sm font-bold text-ink">
                 {t('detailsLabel')}
               </label>

@@ -202,7 +202,7 @@ export function MemberLine({
       id={nameId}
       href={localePath(`/ustaad/u/${encodeURIComponent(m.handle)}`, locale)}
       // inline-block min-h-6: a 24 px target (WCAG 2.5.8; UI state audit 2026-11-29 measured 22 px).
-      className="inline-block min-h-6 rounded-sm font-heading text-[16px] font-extrabold break-words text-ink underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+      className="inline-block min-h-6 rounded-lg font-heading text-[16px] font-extrabold break-words text-ink underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       data-track="ustaad_member_open"
     >
       <span data-user-content>{name}</span>
@@ -217,7 +217,7 @@ export function MemberLine({
     </span>
   );
   return (
-    <div className="grid min-w-0 gap-0.5">
+    <div className="grid min-w-0 gap-1">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         {heading ? <h1 className="min-w-0 text-[16px]">{nameEl}</h1> : nameEl}
         {m.verified ? (

@@ -173,9 +173,9 @@ function QuestionRow({ q }: { q: QuestionCard }) {
                 : 'bg-pill text-ink'
           }`}
         >
-          {chip.key === 'solved' ? <CheckCircle2 aria-hidden="true" className="size-3.5" /> : null}
-          {chip.key === 'answers' ? <MessageCircle aria-hidden="true" className="size-3.5" /> : null}
-          {chip.key === 'new' ? <Clock aria-hidden="true" className="size-3.5" /> : null}
+          {chip.key === 'solved' ? <CheckCircle2 aria-hidden="true" className="size-4" /> : null}
+          {chip.key === 'answers' ? <MessageCircle aria-hidden="true" className="size-4" /> : null}
+          {chip.key === 'new' ? <Clock aria-hidden="true" className="size-4" /> : null}
           {/* U3 (design § 3.4): state words "Solved" / "No answer yet", icon + word. */}
           {chip.key === 'solved'
             ? t('stateSolved')
@@ -187,7 +187,7 @@ function QuestionRow({ q }: { q: QuestionCard }) {
       <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted">
         {q.hasVoice && q.title !== null ? (
           <span className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2 py-0.5 text-xs font-bold text-accent-soft-text">
-            <Mic aria-hidden="true" className="size-3.5" />
+            <Mic aria-hidden="true" className="size-4" />
             {t('voiceQuestion')}
           </span>
         ) : null}

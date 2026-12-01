@@ -24,7 +24,7 @@ import { NETWORK_TABS, type NetworkTab } from '../messages/view';
 
 const small = 'min-h-12 px-3.5 text-[14px]';
 const h2Class =
-  'rounded-sm font-heading text-lg font-extrabold text-ink focus-visible:outline-3 focus-visible:outline-focus';
+  'rounded-lg font-heading text-lg font-extrabold text-ink focus-visible:outline-3 focus-visible:outline-focus';
 
 /**
  * My network (spec 23 § 5 `/ustaad/network`; § 4 flow 7): Followers, Following, Connections, Requests (to me: accept

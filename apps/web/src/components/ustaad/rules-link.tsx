@@ -25,7 +25,7 @@ export function RulesLink({
     <Link
       href={localePath('/policies/community-rules', locale)}
       data-track={`ustaad_rules_link_${place}`}
-      className={`inline-flex min-h-6 w-fit items-center rounded text-sm font-bold underline underline-offset-4 focus-visible:outline-3 focus-visible:outline-focus ${inheritColor ? 'text-current' : 'text-accent-soft-text'} ${className}`}
+      className={`inline-flex min-h-6 w-fit items-center rounded-lg text-sm font-bold underline underline-offset-4 focus-visible:outline-3 focus-visible:outline-focus ${inheritColor ? 'text-current' : 'text-accent-soft-text'} ${className}`}
     >
       {t('rulesLink')}
     </Link>

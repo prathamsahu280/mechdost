@@ -45,7 +45,7 @@ describe('reply composer: the text box', () => {
       /useLayoutEffect\(\(\) => \{\s*fitField\(field\.current\);\s*\}, \[text, mode\]\);/,
     );
     const field = /className="u-reply-field ([^"]+)"/.exec(sheet)?.[1] ?? '';
-    for (const c of ['min-h-11', 'resize-none', 'overflow-y-auto', 'leading-6', 'py-2.5']) {
+    for (const c of ['min-h-11', 'resize-none', 'overflow-y-auto', 'leading-6', 'py-[9px]']) {
       expect(field.split(' ')).toContain(c);
     }
     // No stray fixed height that would clip the text again.

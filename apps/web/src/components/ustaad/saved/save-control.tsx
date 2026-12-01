@@ -60,7 +60,7 @@ export function SaveControl({
         aria-pressed={saved}
         aria-label={saved ? t('savedAria') : t('saveAria')}
         data-track="ustaad_item_save"
-        className={`press inline-flex min-h-12 items-center justify-center gap-1.5 rounded-xl px-3 py-1 text-[14px] leading-tight font-bold transition-colors duration-200 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
+        className={`press inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-3 py-1 text-[14px] leading-tight font-bold transition-colors duration-200 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
           saved ? 'bg-accent-soft text-accent-soft-text' : 'text-ink hover:bg-pill'
         }`}
       >

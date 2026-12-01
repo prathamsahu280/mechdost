@@ -116,7 +116,7 @@ export function QuestionThread({ code }: { code: string }) {
       <article
         aria-labelledby="ustaad-q-h"
         data-navy-panel
-        className="rounded-[22px] rounded-tl-md bg-navy p-5 text-white shadow-float"
+        className="rounded-[24px] rounded-tl-lg bg-navy p-5 text-white shadow-float"
       >
         <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-white/80">
           {q.mine ? (
@@ -280,7 +280,7 @@ function AnswerBubble({
   return (
     <article
       aria-labelledby={a.isBest ? stampId : undefined}
-      className={`rounded-[22px] rounded-tr-md border p-4 shadow-card ${
+      className={`rounded-[24px] rounded-tr-lg border p-4 shadow-card ${
         a.isBest ? 'u-best-frame' : a.mine ? 'border-accent/30 bg-accent-soft' : 'border-line-card bg-surface'
       }`}
     >
@@ -289,7 +289,7 @@ function AnswerBubble({
         <p
           id={stampId}
           // Bench kit stamp (visual language § 3.5/4): radius 6, 2 px border + 1 px outline 2 px out, −2°.
-          className={`${wasBest.current ? '' : 'ustaad-stamp-press '}mb-3 ml-1 inline-flex -rotate-2 items-center gap-1.5 rounded-[6px] u-best-stamp px-3 py-1 text-[13px] font-extrabold`}
+          className={`${wasBest.current ? '' : 'ustaad-stamp-press '}mb-3 ml-1 inline-flex -rotate-2 items-center gap-2 rounded-[8px] u-best-stamp px-3 py-1 text-[13px] font-extrabold`}
         >
           <BadgeCheck aria-hidden="true" className="size-4" />
           {t('bestStamp')}
@@ -303,7 +303,7 @@ function AnswerBubble({
         </span>
       </div>
       {a.body !== null ? (
-        <div className="mt-2 text-[15.5px] leading-relaxed text-ink">
+        <div className="mt-2 text-[16px] leading-relaxed text-ink">
           <EditedText body={a.body} bodyOriginal={a.bodyOriginal} />
         </div>
       ) : null}
@@ -351,7 +351,7 @@ function AnswerBubble({
             }}
             aria-pressed={a.votedByMe}
             data-track="ustaad_answer_helpful"
-            className="press inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line-card bg-surface px-4 text-sm font-bold text-ink hover:border-accent aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent-soft-text focus-visible:outline-3 focus-visible:outline-focus"
+            className="press inline-flex min-h-11 items-center gap-2 rounded-full border border-line-card bg-surface px-4 text-sm font-bold text-ink hover:border-accent aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent-soft-text focus-visible:outline-3 focus-visible:outline-focus"
           >
             <ThumbsUp aria-hidden="true" className="size-4" />
             <span>{t('helpfulCount', { n: a.helpfulCount })}</span>
@@ -373,7 +373,7 @@ function AnswerBubble({
               setConfirming(true);
             }}
             data-track="ustaad_answer_best_ask"
-            className="press inline-flex min-h-11 items-center gap-1.5 rounded-full border border-input-border bg-surface px-4 text-sm font-bold text-ink hover:border-accent focus-visible:outline-3 focus-visible:outline-focus"
+            className="press inline-flex min-h-11 items-center gap-2 rounded-full border border-input-border bg-surface px-4 text-sm font-bold text-ink hover:border-accent focus-visible:outline-3 focus-visible:outline-focus"
           >
             <Award aria-hidden="true" className="size-4" />
             {t('chooseBest')}
@@ -515,7 +515,7 @@ function AnswerComposer({ q, onPosted }: { q: QuestionDetail; onPosted: () => vo
           label={t('speakAnswer')}
           hint=""
         />
-        <div className="grid gap-1.5">
+        <div className="grid gap-2">
           <label htmlFor="ustaad-answer" className="text-sm font-bold text-ink">
             {t('answerLabel')}
           </label>

@@ -17,7 +17,7 @@ import { useSocial, useSocialAction, useSocialError } from '../feed/social-commo
 import { UstaadIcon } from '../shell/icons';
 
 const chip = (on: boolean) =>
-  `press inline-flex min-h-12 items-center gap-1.5 rounded-full px-4 text-[15px] font-bold whitespace-nowrap focus-visible:outline-3 focus-visible:outline-focus ${
+  `press inline-flex min-h-12 items-center gap-2 rounded-full px-4 text-[15px] font-bold whitespace-nowrap focus-visible:outline-3 focus-visible:outline-focus ${
     on ? 'bg-navy text-white' : 'border border-line-card bg-surface text-ink hover:border-accent'
   }`;
 

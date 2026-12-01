@@ -193,7 +193,7 @@ export function TutorialCards() {
         role="group"
         aria-roledescription="slide"
         aria-label={t('cardOf', { n: i + 1, total })}
-        className="grid justify-items-center gap-4 rounded-[26px] bg-navy px-5 py-8 text-center text-white shadow-float"
+        className="grid justify-items-center gap-4 rounded-[24px] bg-navy px-5 py-8 text-center text-white shadow-float"
       >
         <span
           aria-hidden="true"
@@ -224,7 +224,7 @@ export function TutorialCards() {
         </p>
       </div>
 
-      <div className="flex justify-center gap-1.5" aria-hidden="true">
+      <div className="flex justify-center gap-2" aria-hidden="true">
         {cards.map((c, n) => (
           <span
             key={c.code}

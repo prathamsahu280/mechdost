@@ -9,7 +9,7 @@ const src = (path: string) => readFileSync(join(__dirname, '..', 'src', path), '
 describe('Mechanic Network layouts stay inside their box (audit 2026-11-29)', () => {
   it('the post actions stack until the CARD is wide enough, not the screen (WhatsApp stuck out by 90 px)', () => {
     const card = src('components/ustaad/feed/post-card.tsx');
-    expect(card).toContain('@container relative overflow-hidden rounded-[22px]');
+    expect(card).toContain('@container relative overflow-hidden rounded-[24px]');
     expect(card).not.toContain('min-[420px]:flex-row');
     // Redesign 2026-11-30: on a narrow CARD the strip becomes five equal cells and the share word moves into the name.
     const css = src('app/[locale]/ustaad/ustaad.css');

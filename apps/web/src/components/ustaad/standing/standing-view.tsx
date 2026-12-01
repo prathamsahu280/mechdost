@@ -245,7 +245,7 @@ export function StandingPanel({ heading }: { heading: 'title' | 'bannedTitle' })
           )}
           {heading === 'bannedTitle' ? t('bannedTitle') : t('title')}
         </h1>
-        <p className="text-[15.5px] leading-relaxed text-ink">
+        <p className="text-[16px] leading-relaxed text-ink">
           <StandingSummaryText summary={summary} />
         </p>
         {summary.kind === 'clear' && v.items.length === 0 ? (
