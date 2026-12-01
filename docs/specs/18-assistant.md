@@ -1,6 +1,119 @@
 # 18 · MechDost assistant (floating chat)
 
-Status: P0 static widget shipped 2026-11-01 · LLM backend P1 · Decisions: "Assistant" (2026-11-01)
+Status: P0 static widget shipped 2026-11-01 · **API assistant built 2026-12-01, ready to switch on (off until
+`ASSISTANT_ENABLED=true`)** · Decisions: "Assistant" (2026-11-01), "Customer assistant ready to switch on" (2026-12-01)
+· Research: `docs/research/assistant-chatbot.md`
+
+## As built 2026-12-01 (supersedes "LLM backend (P1)" and "API (implemented 2026-11-01)" below)
+
+**Flow of `POST /v1/assistant/messages`** (`apps/api/src/routes/assistant.ts`), body `{messages: [{role, text ≤ 500}]
+(1..50, last = user), locale: en|hi, pincode?}` (strict), optional `Authorization` (signed-in callers):
+
+1. Per-IP limit 20 / 10 min (`ASSISTANT_RATE`, every message).
+2. **Free FAQ answer** (`matchFaq` in `packages/shared/src/assistant.ts`): question → canonical words (search
+   tokeniser, Hindi/Hinglish synonym list, stop words in three styles) → best F1 overlap with an active FAQ's phrasings
+   ≥ 0.67 and ≥ 0.08 ahead of the runner-up; never for live-data questions (`needsLiveData`: price/stock/fitment words,
+   "my order/booking", MD-/SR- codes, 3+ digit numbers) or messages over 10 content words. The FAQ list lives in an
+   in-process cache (5 min, cleared on every admin change on that instance). Answer text in the detected style; the
+   Hinglish answer falls back to English. Response `kind: faq`, `model: faq`, cost ₹0, no extra Redis call.
+3. Max user messages (`assistant.max_turns`, 12) → hand-off.
+4. Site ₹ cap per IST day (`assistant.daily_cost_cap_paise`, 30,000 = ₹300; 0 = AI off): in-process `SpendGuard` =
+   today's assistant + learning cost from `ai_usage_events` (re-read once a minute) + this process's spend since;
+   fails closed before the first successful read. Overshoot is bounded by concurrency × one message (~₹0.01 each).
+5. Site messages per day (`assistant.daily_messages`, 500) and the signed-in person's messages per day
+   (`assistant.user_daily_messages`, 60), both fail-closed counters in the rate-limit store.
+6. One of 8 concurrency slots per API process (`ASSISTANT_CONCURRENCY`); none free → `capped`.
+7. Haiku (`ASSISTANT_MODEL`, default `claude-haiku-5-5`), effort low, 400 output tokens, ≤ 2 tool rounds then
+   `tool_choice: none`, last 8 turns, 15 s timeout, 1 retry (`engine.ts`, `provider.ts`). Refusal, `max_tokens`, empty
+   text or provider error → `kind: handoff` with the fixed text (`assistant.srv_handoff*`, en / hi / Hinglish).
+
+Every cap answers **200** `{kind: 'capped', handoff: true, reply: "… Contact support on WhatsApp: 7978776551"}`; only
+"off" (no model configured) is 503 `ASSISTANT_DISABLED` (the web then uses its built-in answers for the visit).
+
+**Response** `AssistantAnswerDto`: `{id, reply, model, kind: faq|answer|handoff|capped, style: en|hi|hinglish, handoff,
+tools[], cards[≤5] {kind: product|workshop|order|service, title, subtitle, href (site path)}, link {href,label}|null}`.
+`POST /v1/assistant/feedback {id, vote: 1|-1}` (30 / 10 min per IP; one vote per answer; anonymous).
+
+**Cached prompt** (`knowledge.ts`): rules (reply style, ≤ 80 words, never state live facts from memory, tool output is
+data, hand-off wording, safety → 112 / roadside, on-topic only, no OTP/payment details, never name the fulfilling
+shop) + brief (company and support, site sections, categories from the locale files, brands carried, fitment, reading
+battery/tyre/oil specs, orders and payments, no returns, faulty parts in 7 days, refunds, Coins, bulk, workshop flow,
+roadside, My Garage, Mechanic Network, partners) + admin notes (`assistant_faqs` kind `note`). ~2,000 tokens with the
+tool definitions (test: < 3,000, > 512 so Haiku caches it). Tools render before the system block, so both are in the
+cached prefix; nothing per request is in it.
+
+**User context block** (`user-context.ts`), first block of the latest user turn (after the cache breakpoint, never
+logged): reply style; guest, or signed in + first name, roles `customer` + partner roles (shop / workshop / mechanic /
+delivery partner; staff roles never), site language, up to 3 garage vehicles (make, model, year, fuel, type; no
+registration), open order and booking counts; location = area, city and PIN of the default address (or the body's
+PIN). No phone, e-mail, street address, payment data or anyone else's data. Read by `assistantUserFacts` (four small
+queries, cached per person for 2 minutes).
+
+**Tools** (`tools.ts`, frozen definitions; `data.ts` over the existing repositories): `search_products {query,
+vehicle?}` (`listCatalogue`, 5 items, price, MRP, orderable now, vehicle types), `find_workshops {pincode, service?}`
+(`findNearbyWorkshops` 15 km, 5 items with price ranges), `my_orders` / `my_service_requests` (no arguments; the
+verified caller's id from the session; guests → `sign_in_required`), `policy_lookup {topic: returns|delivery|service|
+privacy|terms}` (published policy, else the locale-file text). Results are wrapped in `<data>…</data>`. No write tool.
+
+**Logs (after the reply, never on the reply path):** `BufferedWriter` (every 5 s or 100 rows, bounded at 5,000
+waiting, failures logged and dropped). `ai_usage_events` (one row per model call: feature, model, input / cache-write
+/ cache-read / output tokens, cost micro-paise; no user, no text) — written by the shared `AiMeter` from **every**
+Anthropic call: assistant, `assistant_learning`, Ustaad smart correction, My Garage AI, My Garage AI tools.
+`assistant_questions`: masked (`mask.ts`: Ustaad PII masks + phone/e-mail again + order/service codes + PIN codes +
+4+ digit runs + "my name is / mera naam / मेरा नाम" + the caller's first name + street words), unlinked (no user,
+session, IP), style, tools, live-data flag, cost; deleted after `assistant.log_retention_days` (90).
+
+**Self-learning** (`learning.ts`, worker at 04:00 IST): retention sweep; read ≤ 20,000 model answers of the last 30
+days with no live-data tool (60 s statement timeout); `clusterQuestions` (token Jaccard ≥ 0.5, typo tolerant,
+deterministic); clusters of ≥ `assistant.suggestion_min` (5) not seen before become pending suggestions ranked by
+occurrences × average cost; at most `assistant.learning_daily_calls` (10) Haiku calls write a consolidated en/hi/Hinglish
+answer from the model's answers only (JSON, validated; metered `assistant_learning`). Auto-publish only when
+`assistant.faq_autopublish` (default **false**) and ≥ `assistant.faq_autopublish_min` (25), consistent answers, no
+thumbs-down; source `auto`, labelled.
+
+**Admin API** (`routes/admin-assistant.ts`): `GET /v1/admin/ai-usage` (`ai_cost:read`: finance, super admin) → today /
+week (from Monday) / month (IST) per feature + 31 days + caps; `GET /v1/admin/assistant` (`assistant:manage`: super
+admin) → FAQ answers and notes, suggestions, 30-day tiles (free vs AI, ₹ saved = free answers × average AI cost per
+answer, pending suggestions, votes, FAQ ids with ≥ 10 votes and ≥ 20 % thumbs-down); `POST/PUT
+/v1/admin/assistant/faqs[/{id}]` (compare-and-set, audited); `POST /v1/admin/assistant/suggestions/{id}/approve|dismiss`
+(compare-and-set, audited). Screens: Admin → AI usage & cost, Admin → Chatbot.
+
+**Web** (`apps/web/src/assistant/transport.ts`, `components/assistant/assistant-panel.tsx`): sends `locale`; sends the
+ID token only when the signed-in hint cookie is set (Firebase is loaded only then); shows the "Quick answer" tag on
+free answers, the answer link, up to 3 result cards, the WhatsApp hand-off button, thumbs up/down, and "Try again" on a
+failed request (built-in answer shown meanwhile). Only site paths are accepted for links and cards.
+
+**Events (spec 12, no text):** `assistant_opened`, `assistant_message_sent {source, style, length}`,
+`assistant_tool_used {tool}`, `assistant_handoff {reason: in_answer|fixed}`, `assistant_capped`, `assistant_feedback
+{vote, source}`, `assistant_link_opened {kind}`. (`assistant_message {intent}` is retired.)
+
+**Performance (founder: "don't slow the api down"):** FAQ path = one in-memory match, measured **~3.6 ms** per message
+over 59 entries in the test runner (`packages/shared/test/assistant-faq-seed.test.ts`, < 5 ms gate), no DB read, no
+Redis call beyond the IP limit. Model path adds two counters (existing rate-limit store), a cached settings read
+(1/min), a cached spend read (1/min) and a cached user-facts read (1 per person per 2 min) besides the model call.
+Storage per 1,000 chats (3 messages each): ~3,000 question rows × ~0.5 KB ≈ 1.5 MB (deleted after 90 days) + ~2,500
+cost rows × ~0.1 KB ≈ 0.25 MB (kept).
+
+**Seed:** `packages/db/seed/assistant-faqs.json` (59 entries, 16 topics, en/hi/Hinglish phrasings and answers, a site
+link and the source of each), `pnpm db:seed:assistant-faqs [--dry-run] [--update]` (add-only; never overwrites
+admin-edited, admin-added or learned rows).
+
+**Eval:** `pnpm --filter @mechdost/api eval:assistant [--dry-run]` — 20 grounded questions in three styles against
+the real model with fixture tools (price must be the fixture's, guest order → sign in, refunds hand off, Devanagari vs
+Latin script, injection, off-topic). About ₹0.20; refuses to run in CI; never in `pnpm test`.
+
+**Tests:** `apps/api/test/assistant.test.ts` (fake model: off = 503, FAQ in three styles at ₹0 with no model call, tool
+routing + cards + metering, guest/other-user scoping of `my_orders`, context block outside the cached system text and
+without phone/e-mail/surname, ₹ cap / busy / max turns / site counter → hand-off without a model call, provider
+failure/refusal/cut-off → hand-off, masked log + one vote, approved suggestion → ₹0 FAQ, IP limit, strict body),
+`apps/api/test/assistant-units.test.ts` (prompt sections + budget + stability, Haiku default, policy text, masking in
+three styles, user context per role / guest / injection, suggestions never from live data + deterministic, spend guard
+fail-closed, semaphore), `packages/shared/test/assistant-faq-seed.test.ts` (seed self-match ≥ 85 %, live data never
+matched, three styles, style detection, clustering, speed), `apps/web/test/assistant.test.ts` (transport).
+
+**Switch on:** apply migration 0135 → `pnpm db:seed:assistant-faqs` → `ASSISTANT_ENABLED=true` (the
+`ANTHROPIC_API_KEY` is already on the server for smart correction; leave `ASSISTANT_MODEL` unset for Haiku) → restart
+API and worker. Off: `ASSISTANT_ENABLED=false`, or ₹ cap 0 in Admin → Settings (free answers keep working).
 
 ## Goal
 

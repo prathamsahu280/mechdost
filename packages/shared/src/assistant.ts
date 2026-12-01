@@ -552,6 +552,19 @@ export interface FaqCandidate {
   phrasings: { en: readonly string[]; hi: readonly string[]; hinglish: readonly string[] };
 }
 
+/** Each entry's phrasings as word lists, computed once per entry object (the API keeps one snapshot for minutes). */
+const PREPARED = new WeakMap<FaqCandidate, string[][]>();
+function phrasingWords(e: FaqCandidate): string[][] {
+  let words = PREPARED.get(e);
+  if (!words) {
+    words = [...e.phrasings.en, ...e.phrasings.hi, ...e.phrasings.hinglish]
+      .map(questionWords)
+      .filter((w) => w.length > 0);
+    PREPARED.set(e, words);
+  }
+  return words;
+}
+
 /** Minimum F1 overlap for a free answer; below it the model answers. Tuned on the seed phrasings (tests). */
 export const FAQ_MATCH_THRESHOLD = 0.67;
 /** The best entry must beat the runner-up by this much, else the question is ambiguous and goes to the model. */
@@ -571,8 +584,8 @@ export function matchFaq(
   const scored = entries
     .map((e) => {
       let best = 0;
-      for (const p of [...e.phrasings.en, ...e.phrasings.hi, ...e.phrasings.hinglish]) {
-        const s = overlapScore(q, questionWords(p));
+      for (const words of phrasingWords(e)) {
+        const s = overlapScore(q, words);
         if (s > best) best = s;
       }
       return { id: e.id, score: best };

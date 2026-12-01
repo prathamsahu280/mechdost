@@ -251,3 +251,20 @@ stop abuse, not normal traffic. For comparison the old default (Opus 5.5, $4 / $
 7. Events: `assistant_opened`, `assistant_message_sent`, `assistant_tool_used {tool}`, `assistant_handoff`,
    `assistant_capped` — never message text.
 8. Offline eval (`eval:assistant`, ~20 grounded questions) is manual only; it costs money and is not run in CI.
+
+## (i) What is sent to Anthropic (founder 2026-12-01: "proper context of the user too")
+
+Per model call: the cached system prompt (rules, MechDost brief, admin notes; no personal data), the tool definitions,
+the last 8 turns of the conversation as typed, tool results (catalogue items, nearby workshops, the caller's own latest
+5 orders or bookings with codes and statuses, policy text), and one **context block**: reply style; guest or signed in;
+first name only; partner roles (shop, workshop, mechanic, delivery partner; never staff roles); site language; area,
+city and PIN of the default address; up to 3 garage vehicles (make, model, year, fuel, type; no registration); counts
+of open orders and bookings. Never a phone number, e-mail, street address, registration number, payment detail or
+another person's data. The block is built per request on the server from the verified session and is not logged
+(the cost log has no user and no text; the question log is masked and unlinked).
+
+Purpose under the DPDP Act: providing the service the person asked for (answering their question about their own
+orders, vehicles and area), the same purpose as the account pages that show this data. The privacy notice gets one
+line: "When you use the assistant, your question, your first name, your area and the vehicles in My Garage are sent to
+our AI provider to answer it; your phone number, e-mail and address are not. Questions are kept for up to 90 days with
+names, numbers and codes removed, to improve the answers."

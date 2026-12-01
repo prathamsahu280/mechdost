@@ -3820,3 +3820,56 @@ Founder: "the dialogue box for sign in or apply as a mechanic can be fixed and w
 ## 2026-12-01 — Lists update in place; back links on network sub-pages; edit sheet shows media
 
 Founder: "if i go under the liked section to see the posts i liked and then i unlike a post it doesnt remove without a reload so check that also and check that at other places aswell"; "at the top of those there is no back button to directly go back"; "also do check the my posts section too". Rulings: (1) a row whose reason to be on a list is taken away leaves the list at once (short collapse, none with reduced motion), an Undo repeats the action through the same API, a refused call puts the row back with a message; the server stays the truth. Applies to Liked / Kaam ka and Saved; My posts delete already removed the row (its count for questions and answers was wrong, fixed). (2) Every network sub-page reached from Me or a list has a real "Back to <parent>" link (`PageBackLink`, parent table `lib/ustaad/back-parents.ts`), at least 44 px, above the heading. (3) The edit sheet shows the post's attachments as an inert strip and says only the words change (`EditableContent.media`, no write path added).
+
+## 2026-12-01 — Customer assistant ready to switch on: FAQ first, Haiku, caps, AI cost view, self-learning (founder)
+
+Founder: "we need to get the chatbot running aswell so give it properly context"; "Research on the chatbot first. And
+make it very usage optimised and I need the admin to be able to see daily, weekly and monthly ai cost"; "it needs to
+work in hindi, english and hinglish all three and also the chatbot needs to have context of the products and stuff";
+"make good 0 api call message replies for the chatbot and also add self improvement … it can learn from the
+frequently asked questions that required api call and the reply and then work by itself"; "research on the chatbot
+self learning too"; "the chatbot needs to have proper context of the user too like what his login is and where he is
+from and stuff"; "make sure u don't slow the api down or increase any usage cost". Research:
+`docs/research/assistant-chatbot.md` (sources, cost table, self-learning, DPDP). Spec 18 has the as-built detail.
+
+- **Order of work per message (cheapest first):** per-IP limit (20 / 10 min) → **free FAQ answer** from an in-process
+  cache (matcher in `@mechdost/shared/assistant`: search tokeniser + Hindi/Hinglish synonyms, F1 overlap ≥ 0.67 with a
+  clear margin, never for price/stock/fitment/own-order/number questions) → max 12 user messages → site **₹ cap per IST
+  day** (`assistant.daily_cost_cap_paise`, default **₹300**; in-process total refreshed from the cost log every minute,
+  fails closed) → site daily messages (existing `assistant.daily_messages`, 500) → signed-in person's daily messages
+  (`assistant.user_daily_messages`, 60) → at most **8 concurrent** model conversations per API process → Haiku.
+  Every cap answers 200 `kind: capped` with "Contact support on WhatsApp", never an error.
+- **Model:** `ASSISTANT_MODEL` default changed from `claude-opus-5-5` to **`claude-haiku-5-5`** (decision 2026-11-26
+  "Haiku when on"); effort `low`, 400 output tokens, 2 tool rounds, last 8 turns, 15 s timeout, one retry. No Sonnet or
+  Opus route. Provider trouble, refusals and cut-off replies hand off.
+- **Cached context:** tools + rules + a compact brief (categories from the locale files, brands carried, fitment and
+  spec reading, orders, no returns, refunds, Coins, workshop bookings, roadside, My Garage, Mechanic Network, partners)
+  - the admin's notes; ~2,400 tokens, `cache_control` 5 minutes (Haiku 5.5 minimum 512). Per-request **user context**
+    (first name, partner roles, language, area/city/PIN of the default address, up to 3 garage vehicles, open order and
+    booking counts; guests: style and city only) is a block in the latest user turn, after the cache breakpoint. Never a
+    phone, e-mail, street address, registration, payment detail or another person's data; not logged.
+- **Tools (read-only, actor-scoped):** `search_products` (catalogue search in the city/PIN), `find_workshops` (PIN),
+  `my_orders` and `my_service_requests` (the verified caller's id only; guests get `sign_in_required`; the tools take no
+  id argument), `policy_lookup` (published policy, else the locale-file text). No write tool.
+- **AI cost log:** one append-only `ai_usage_events` row per model call in the product (assistant, assistant_learning,
+  Ustaad smart correction, My Garage AI, My Garage AI tools): feature, model, input / cache-write / cache-read / output
+  tokens, cost in micro-paise from the price table (`@mechdost/shared/ai-usage`, INR 90/USD); no user, no text. Written
+  by one shared meter through a buffered writer (every 5 s or 100 rows) after the reply. Admin → **AI usage & cost**
+  (`ai_cost:read`: finance + super admin) shows today / this week / this month (IST) per feature, a 31-day chart and the
+  caps. Speech-to-text (Sarvam/OpenAI) is not an Anthropic call and is not in this log yet.
+- **Free answers:** `assistant_faqs` (admin-editable, en + hi + Hinglish answers and phrasings, optional site link) and
+  notes for the model (kind `note`). 59 starter entries in `packages/db/seed/assistant-faqs.json`, each with its source,
+  seeded add-only by `pnpm db:seed:assistant-faqs` (never overwrites admin edits).
+- **Self-learning (human-approved):** masked, unlinked question log `assistant_questions` (90-day retention setting,
+  worker sweep) + thumbs up/down `assistant_feedback`; nightly at 04:00 IST the worker clusters the last 30 days' model
+  answers that used no live-data tool (token Jaccard, no embeddings), turns clusters of ≥ 5 into
+  `assistant_faq_suggestions`, and makes at most 10 Haiku calls a night to write one consolidated en/hi/Hinglish answer.
+  Admin → **Chatbot** (`assistant:manage`: super admin) approves (→ free FAQ), edits or dismisses. **Auto-publish off by
+  default** (`assistant.faq_autopublish`; when on: ≥ 25 occurrences, consistent answers, no thumbs-down, labelled).
+- **Performance:** FAQ path = one in-memory match (no DB read, no extra Redis call); model path adds one cached settings
+  read per minute, one spend read per minute and one user-facts read per person per 2 minutes; logs never block the
+  reply. Measured per-message overhead outside the model call: see spec 18.
+- **Switch on (lead, after deploy):** apply migration 0135, run `pnpm db:seed:assistant-faqs`, set
+  `ASSISTANT_ENABLED=true` (the key is already set for smart correction; `ASSISTANT_MODEL` may stay unset = Haiku),
+  restart API and worker. Off again: `ASSISTANT_ENABLED=false`, or the admin sets the ₹ cap to 0 (free answers keep
+  working).

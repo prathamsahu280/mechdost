@@ -1,3 +1,10 @@
+## 2026-12-01 - Customer assistant ready to switch on + AI usage & cost + self-learning FAQ (branch worktree-agent-ad9e4dedb2b69ed2a, pushed, not merged)
+
+Founder requests (chatbot with proper context, usage optimised, daily/weekly/monthly AI cost, en/hi/Hinglish, product
+knowledge, 0-API replies, self-learning, user context, no API slowdown). Research `docs/research/assistant-chatbot.md`
+(summaries sent to the lead twice); decisions entry 2026-12-01; spec 18 "As built 2026-12-01". Migration **0135 not
+applied**; seed `pnpm db:seed:assistant-faqs` not run. Switch-on steps in spec 18. Playwright not run locally.
+
 ## 2026-12-01 - /ustaad placeholder card pinned over the scrolling blurred posts (branch worktree-agent-a6d451e2188b4e493, pushed, not merged)
 
 Founder request. 8 sample posts, card `sticky top-[88px]`, section `overflow-x-clip`; audit check `pinned` added to rows `API-USTAAD-PREVIEW` and `API-USTAAD-ENTRY`, checklist regenerated. Playwright not run locally (needs the audit in CI). Decisions entry 2026-12-01.

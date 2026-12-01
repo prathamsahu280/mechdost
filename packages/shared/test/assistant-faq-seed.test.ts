@@ -49,6 +49,22 @@ describe('FAQ seed against the free matcher (founder 2026-12-01: good 0-API answ
     for (const q of asked) expect(matchFaq(q, entries), q).not.toBeNull();
   });
 
+  it('a free answer costs well under 5 ms of CPU (founder: do not slow the API down)', () => {
+    const asked = [
+      'refund kab milega',
+      'do you deliver to my area',
+      'क्या कैश ऑन डिलीवरी है',
+      'how do i book a workshop',
+    ];
+    matchFaq(asked[0] ?? '', entries); // warm the regex and synonym tables
+    const runs = 200;
+    const start = performance.now();
+    for (let i = 0; i < runs; i++) matchFaq(asked[i % asked.length] ?? '', entries);
+    const perMessage = (performance.now() - start) / runs;
+    console.log(`matchFaq over ${String(entries.length)} entries: ${perMessage.toFixed(3)} ms per message`);
+    expect(perMessage).toBeLessThan(5);
+  });
+
   it('detects the reply style per message', () => {
     expect(detectReplyStyle('रिफ़ंड कब मिलेगा', 'en')).toBe('hi');
     expect(detectReplyStyle('cod milega kya', 'en')).toBe('hinglish');
