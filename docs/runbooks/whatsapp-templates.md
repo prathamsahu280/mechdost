@@ -99,6 +99,8 @@ Live status read from Meta on 2026-11-29 (on the server; the token never left it
 
 The English and Hindi bodies are in `packages/shared/src/notify-templates/{en,hi}.json` (`pnpm wa:templates` prints them). **No sender queues the six new events yet** (catalogue only), and `quote.expiring` now waits for `quote_price_reminder` to be approved. Nothing is sent until a sender is wired (service, delivery-failed, garage), Meta approves the language, `pnpm wa:templates --status --save` has run and staff switch the event on in Admin → Notifications. The garage ones also wait for the founder's answer to Q-GAR-2.
 
+**Added 2026-12-01 (founder Q-CS-1), not yet submitted:** `service.workshop_cancelled` -> `workshop_booking_cancelled`, utility, en + hi, no button, `{{1}}` request code ("Booking {{1}} for your workshop is cancelled. You do not need to work on this vehicle."). Sent to every person of the workshop when a customer or staff cancels a booking it holds. Submit after the merge (`--submit --yes` creates only the missing one), then `--status --save`, then switch the event on.
+
 **Not added (on purpose):** Mechanic Network (no WhatsApp by design, spec 23), order delivered / cancelled and refunds for orders (email and the bell cover them; WhatsApp only where the person must act), partner application status for shops and workshops (email), shop offer reminders (`partner_new_order` plus the portal timer), cold rider invites (founder ruling 2026-11-29), WhatsApp OTP (`mechdost_otp`, Q56).
 
 ## If something fails

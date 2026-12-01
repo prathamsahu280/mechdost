@@ -2910,6 +2910,7 @@
     "notify_ev_service_proposed": "Workshop proposed a time and cost",
     "notify_ev_service_ready": "Serviced vehicle ready",
     "notify_ev_service_billed": "Service bill ready",
+    "notify_ev_service_workshop_cancelled": "Booking cancelled for a workshop",
     "notify_ev_order_delivery_failed": "Delivery attempt failed",
     "notify_ev_garage_paper_due": "My Garage: a paper ends soon",
     "notify_ev_garage_service_due": "My Garage: service or part check due",
@@ -4295,6 +4296,7 @@
     "tpl_trade_account_verified": "Trade account verified",
     "tpl_shop_order_routed": "New order for a shop",
     "tpl_shop_order_cancelled": "Order cancelled for a shop",
+    "tpl_workshop_booking_cancelled": "Booking cancelled for a workshop",
     "tpl_partner_warning_issued": "Note to a partner",
     "tpl_auth_verify_email": "Confirm your email address",
     "tpl_auth_password_reset": "Reset your password",
@@ -4531,6 +4533,10 @@
     "shop_order_cancelled": {
       "title": "Order cancelled: don't hand it over",
       "body": "Order {orderCode} is cancelled. Do not hand it over; keep the item in your stock."
+    },
+    "workshop_booking_cancelled": {
+      "title": "Booking cancelled: no work needed",
+      "body": "Booking {requestCode} is cancelled. You do not need to work on this vehicle."
     },
     "shop_offer_expiring": {
       "title": "Offer about to expire",

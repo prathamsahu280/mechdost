@@ -188,6 +188,14 @@ export const WHATSAPP_TEMPLATES = {
     urlParam: 'requestCode',
     audience: 'customer',
   },
+  // The workshop holding a booking is told it is cancelled (founder 2026-12-01, Q-CS-1). Partner template: no button, the
+  // code only (never the customer's name, phone or vehicle).
+  'service.workshop_cancelled': {
+    name: 'workshop_booking_cancelled',
+    category: 'utility',
+    params: ['requestCode'],
+    audience: 'partner',
+  },
   // A delivery attempt that failed (order.delivery_failed): the customer must know the parcel did not arrive.
   'order.delivery_failed': {
     name: 'order_delivery_missed',

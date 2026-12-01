@@ -1,5 +1,9 @@
 # Progress ledger — read this first after any context compaction
 
+## 2026-12-01 - Workshop told when a held booking is cancelled (branch worktree-agent-a3367fe61ce7e2dc7, pushed, not merged)
+
+Founder Q-CS-1 answered yes (+ WhatsApp template). Customer and staff cancel now queue, in the cancel's transaction, bell `workshop.booking_cancelled` + email + WhatsApp `service.workshop_cancelled` (template `workshop_booking_cancelled`) for every person of the holding workshop (`queueWorkshopBookingCancelled`). Reroute-away is not notified (open note in Q-CS-1). **The WhatsApp template is NOT submitted to Meta**: after merge run `pnpm wa:templates --submit --yes`, `--status --save`, then switch the event on. Tests: `packages/db/test/workshop-cancel-notify.test.ts`. Decisions entry 2026-12-01.
+
 ## 2026-12-01 — Signed-out /ustaad placeholder (branch worktree-agent-a788cb90608e4f30c, pushed, not merged)
 
 - Root cause of the 404: `ustaad.access = staff_preview` + no `md-signed-in` cookie, so the layout and guard called `notFound()`. Now the Home renders a static blurred placeholder (`components/ustaad/signed-out-preview.tsx`) with Apply as a mechanic and Sign in; other network pages still 404; API untouched. Decision logged 2026-12-01. State-audit row `API-USTAAD-PREVIEW`, checklist regenerated. Playwright and the hindi-coverage crawl not run locally (instruction); they run in CI.

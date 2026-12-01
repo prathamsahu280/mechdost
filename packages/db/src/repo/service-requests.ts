@@ -42,6 +42,7 @@ import { issueArrivalCode } from './arrival-code';
 import { ConflictError, NotFoundError, pgCode, ValidationError } from './errors';
 import { queueServiceReceivedEmail, queueServiceStatusEmail } from './email-events';
 import { resolveServiceNotices } from './notice-events';
+import { queueWorkshopBookingCancelled } from './service-notifications';
 import { recordServerEvent } from './events';
 import { localized } from './localized';
 import type { Tx } from './orders';
@@ -994,6 +995,12 @@ export async function cancelMyServiceRequest(
       reasonCode: input.reasonCode,
     });
     await withdrawPendingProposals(tx, r.id);
+    await queueWorkshopBookingCancelled(tx, {
+      requestId: r.id,
+      code: r.code,
+      workshopId: r.workshopId,
+      version: out.version,
+    });
     return out;
   });
 }

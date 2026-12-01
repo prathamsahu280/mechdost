@@ -363,6 +363,14 @@ export const NOTICE_CATALOGUE = {
     text: ['orderCode'],
     link: at('/partner/shop'),
   }),
+  // A booking the workshop holds was cancelled (customer or staff): no work needed (founder 2026-12-01, Q-CS-1).
+  'workshop.booking_cancelled': def({
+    category: T,
+    entity: 'service_request',
+    audience: 'partner',
+    text: ['requestCode'],
+    link: at('/partner/workshop'),
+  }),
   'shop.offer_expiring': def({
     category: 'reminders',
     entity: 'order',
@@ -872,6 +880,7 @@ export const NOTICE_FOR_EMAIL: Partial<Record<EmailTemplateKey, NoticeKind>> = {
   ticket_resolved: 'ticket.resolved',
   shop_order_routed: 'shop.order_routed',
   shop_order_cancelled: 'shop.order_cancelled',
+  workshop_booking_cancelled: 'workshop.booking_cancelled',
   delivery_job_withdrawn: 'delivery.job_withdrawn',
   partner_warning_issued: 'partner.warning',
   cod_approved: 'account.cod_approved',

@@ -81,6 +81,7 @@ export const NOTICE_PRIORITY_OF_KIND = {
   'rsa.offer': 'urgent',
   'shop.order_routed': 'urgent',
   'shop.order_cancelled': 'urgent',
+  'workshop.booking_cancelled': 'urgent',
   'shop.offer_expiring': 'urgent',
   'partner.warning': 'action',
   // Ustaad Network (spec 23 § 12)
