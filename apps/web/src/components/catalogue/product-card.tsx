@@ -89,23 +89,23 @@ export function ProductCard({
         />
         {/* Badges under the picture, in normal flow (audit 2026-11-15, item 1: over the picture they covered the SKU
             printed at its foot on narrow cards). They wrap, so no width or language can make them overlap anything. */}
-        <div data-slot="card-badges" className="mt-2 flex flex-wrap gap-1.5 px-1">
+        <div data-slot="card-badges" className="mt-2 flex flex-wrap gap-2 px-1">
           {product.popular ? (
-            <span className="rounded-md bg-accent-button px-2 py-0.5 text-[11px] font-bold text-white">
+            <span className="rounded-lg bg-accent-button px-2 py-0.5 text-[11px] font-bold text-white">
               {t('bestseller')}
             </span>
           ) : null}
           {segment ? (
             <span
               data-slot="card-segment"
-              className="rounded-md bg-accent-soft px-2 py-0.5 text-[11px] font-bold text-accent-soft-text"
+              className="rounded-lg bg-accent-soft px-2 py-0.5 text-[11px] font-bold text-accent-soft-text"
             >
               <span className="sr-only">{seg('suitableFor')} </span>
               {segment.name}
             </span>
           ) : null}
           {product.vehicleTypes.length > 0 || !segment ? (
-            <span className="rounded-md bg-surface/95 px-2 py-0.5 text-[11px] font-bold text-ink">
+            <span className="rounded-lg bg-surface/95 px-2 py-0.5 text-[11px] font-bold text-ink">
               {product.vehicleTypes.length > 0 ? (
                 <>
                   <span className="sr-only">{t('fitsLabel')} </span>
@@ -130,7 +130,7 @@ export function ProductCard({
             height on every card, so the eight shared rows still line up. */}
         <div data-slot="card-tools" className="mt-1.5 flex items-center justify-between gap-2 px-1">
           <p className="min-w-0 flex-1 text-xs text-muted">{categoryName ?? ''}</p>
-          <div className="flex shrink-0 items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-2">
             <ProductInfoButton product={product} scope={scope} />
             <WishlistHeartLazy
               slug={product.slug}
@@ -176,7 +176,7 @@ export function ProductCard({
             </div>
           ) : null}
           {rating ? (
-            <p className="flex items-center gap-1.5 text-xs text-muted">
+            <p className="flex items-center gap-2 text-xs text-muted">
               <StarRating
                 rating={rating.avg}
                 label={r('ratedBy', { rating: rating.avg.toFixed(1), count: rating.count })}
@@ -210,7 +210,7 @@ export function ProductCard({
                   <span className="text-xs text-muted line-through">
                     {t('mrp', { price: formatPrice(price.mrpPaise) })}
                   </span>
-                  <span className="rounded-md bg-success-bg px-1.5 py-0.5 text-[11px] font-bold text-success">
+                  <span className="rounded-lg bg-success-bg px-1.5 py-0.5 text-[11px] font-bold text-success">
                     {t('save', { percent: off })}
                   </span>
                 </>

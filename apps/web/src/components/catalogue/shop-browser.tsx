@@ -411,7 +411,7 @@ export function ShopBrowser({
   }
 
   const chip = (active: boolean) =>
-    `press inline-flex min-h-10 items-center gap-1.5 rounded-pill border px-4 text-[13px] font-bold whitespace-nowrap transition-colors duration-[var(--duration-base)] ${
+    `press inline-flex min-h-10 items-center gap-2 rounded-pill border px-4 text-[13px] font-bold whitespace-nowrap transition-colors duration-[var(--duration-base)] ${
       active
         ? 'border-accent-soft bg-accent-soft text-accent-soft-text'
         : 'border-line-card bg-surface text-ink hover:bg-pill'

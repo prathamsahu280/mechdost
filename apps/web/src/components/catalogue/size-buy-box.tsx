@@ -208,7 +208,7 @@ export function SizeBuyBox({
                       />
                       <span className="pr-5 leading-snug font-bold">{s.label}</span>
                       {price ? (
-                        <span className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5 text-xs">
+                        <span className="mt-0.5 flex flex-wrap items-baseline gap-x-2 text-xs">
                           <span className="font-bold">{price}</span>
                           {s.mrpText ? <span className="font-normal line-through">{s.mrpText}</span> : null}
                         </span>
@@ -232,11 +232,11 @@ export function SizeBuyBox({
       {current.priceText ? (
         <>
           <div className="mt-5 flex flex-wrap items-baseline gap-3">
-            <span className="font-heading text-[34px] font-extrabold text-ink">{current.priceText}</span>
+            <span className="font-heading text-[36px] font-extrabold text-ink">{current.priceText}</span>
             {current.mrpText && current.saveText ? (
               <>
                 <span className="text-sm text-muted line-through">{current.mrpText}</span>
-                <span className="rounded-md bg-success-bg px-2 py-0.5 text-xs font-bold text-success">
+                <span className="rounded-lg bg-success-bg px-2 py-0.5 text-xs font-bold text-success">
                   {current.saveText}
                 </span>
               </>

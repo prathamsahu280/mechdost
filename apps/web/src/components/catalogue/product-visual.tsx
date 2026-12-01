@@ -57,7 +57,7 @@ export function ProductVisual({
         }`}
         strokeWidth={1}
       />
-      <span className="absolute top-3 left-3 rounded-md bg-white/12 px-2 py-1 text-[11px] font-extrabold tracking-wide text-white">
+      <span className="absolute top-3 left-3 rounded-lg bg-white/12 px-2 py-1 text-[11px] font-extrabold tracking-wide text-white">
         {brand}
       </span>
       {sku ? (

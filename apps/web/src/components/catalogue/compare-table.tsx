@@ -80,7 +80,7 @@ export function CompareTable({
   }
 
   const badge = (text: string) => (
-    <span className="mt-1.5 block w-fit rounded-md bg-success-bg px-1.5 py-0.5 text-[11px] leading-tight font-bold text-success">
+    <span className="mt-1.5 block w-fit rounded-lg bg-success-bg px-1.5 py-0.5 text-[11px] leading-tight font-bold text-success">
       {text}
     </span>
   );
@@ -137,7 +137,7 @@ export function CompareTable({
                     <p className="flex flex-wrap items-baseline gap-x-2 font-heading text-lg font-extrabold text-ink">
                       {formatPrice(p.price.pricePaise)}
                       {isLowestPrice(i) ? (
-                        <span className="rounded-md bg-success-bg px-1.5 py-0.5 font-sans text-[11px] font-bold text-success">
+                        <span className="rounded-lg bg-success-bg px-1.5 py-0.5 font-sans text-[11px] font-bold text-success">
                           {t('lowestPrice')}
                         </span>
                       ) : null}
@@ -191,7 +191,7 @@ export function CompareTable({
                           <ProductVisual category={p.category.key} brand={p.brand} />
                         )}
                       </div>
-                      <div className="mt-2 flex min-h-5 items-center gap-1.5 text-xs text-muted">
+                      <div className="mt-2 flex min-h-5 items-center gap-2 text-xs text-muted">
                         {rating ? (
                           <>
                             <StarRating

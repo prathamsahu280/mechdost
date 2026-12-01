@@ -41,7 +41,7 @@ export function CartPill({
         data-track="header_cart"
         title={label}
         // v4 (decision 2026-11-23): a quiet icon button on phones, the navy cart button (accent in dark mode) from 640 px.
-        className="press relative inline-flex size-10 shrink-0 items-center justify-center rounded-xl text-ink hover:bg-pill sm:size-auto sm:h-10 sm:gap-2.5 sm:bg-cart sm:pr-2 sm:pl-3.5 sm:text-[14px] sm:font-bold sm:text-white sm:shadow-[0_8px_18px_-8px_rgb(16_31_52/0.7)] sm:hover:bg-cart sm:hover:brightness-110"
+        className="press relative inline-flex size-10 shrink-0 items-center justify-center rounded-xl text-ink hover:bg-pill sm:size-auto sm:h-10 sm:gap-3 sm:bg-cart sm:pr-2 sm:pl-3.5 sm:text-[14px] sm:font-bold sm:text-white sm:shadow-[0_8px_18px_-8px_rgb(16_31_52/0.7)] sm:hover:bg-cart sm:hover:brightness-110"
       >
         <span aria-hidden="true" className="flex">
           {icon}
@@ -51,7 +51,7 @@ export function CartPill({
           aria-hidden="true"
           // Fixed box (user 2026-11-22: "the top bar keeps moving with the cart items"): the same size for 0, 1, 12 or
           // 99+, so the header never reflows when the count changes. On phones it is a small badge on the icon.
-          className={`grid size-[18px] place-items-center rounded-full bg-cart-badge text-[9px] font-extrabold text-cart-badge-text tabular-nums max-sm:absolute max-sm:top-0 max-sm:right-0 sm:size-6 sm:rounded-lg sm:text-xs ${
+          className={`grid size-[18px] place-items-center rounded-full bg-cart-badge text-[10px] font-extrabold text-cart-badge-text tabular-nums max-sm:absolute max-sm:top-0 max-sm:right-0 sm:size-6 sm:rounded-lg sm:text-xs ${
             count > 0 ? '' : 'max-sm:invisible'
           }`}
         >

@@ -43,7 +43,7 @@ export function GBay({
   };
   const bayNo = String(index + 1).padStart(2, '0');
   return (
-    <div className="grid gap-2.5">
+    <div className="grid gap-3">
       <section
         className="g-bay"
         aria-label={t('g_bayAria', { name: `${v.make} ${v.model}`, n: index + 1 })}

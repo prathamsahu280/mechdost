@@ -124,8 +124,8 @@ export default function AssistantPanel({
               <div
                 className={`animate-page-in max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
                   m.role === 'user'
-                    ? 'rounded-br-md bg-accent-button text-white'
-                    : 'rounded-bl-md bg-pill text-ink'
+                    ? 'rounded-br-lg bg-accent-button text-white'
+                    : 'rounded-bl-lg bg-pill text-ink'
                 }`}
               >
                 <span className="sr-only">{m.role === 'user' ? copy.you : copy.bot}: </span>
@@ -158,7 +158,7 @@ export default function AssistantPanel({
         })}
         {typing ? (
           <li className="flex justify-start" aria-hidden="true">
-            <span className="flex gap-1 rounded-2xl rounded-bl-md bg-pill px-4 py-3">
+            <span className="flex gap-1 rounded-2xl rounded-bl-lg bg-pill px-4 py-3">
               {[0, 1, 2].map((i) => (
                 <span
                   key={i}

@@ -32,6 +32,8 @@ import { fileURLToPath } from 'node:url';
 
 export type ConsistencySeverity = 'P1' | 'P2';
 
+/** Founder 2026-12-01 ("Fix all, make them gates"): every c-* rule fails the row. */
+
 export interface ConsistencyFinding {
   rule: string;
   severity: ConsistencySeverity;
@@ -238,14 +240,14 @@ export function controlHeights(facts: readonly ElementFact[]): ConsistencyFindin
     if (f.field && f.rect.h < 80 && !near(f.rect.h, FIELD_HEIGHTS))
       out.push({
         rule: 'c-height',
-        severity: 'P2',
+        severity: 'P1',
         where: f.desc,
         detail: `field is ${String(r1(f.rect.h))} px high; allowed ${list(FIELD_HEIGHTS)}`,
       });
     if (f.button && f.rect.h >= BUTTON_MIN_JUDGED && f.rect.h < 80 && !near(f.rect.h, BUTTON_HEIGHTS))
       out.push({
         rule: 'c-height',
-        severity: 'P2',
+        severity: 'P1',
         where: f.desc,
         detail: `button is ${String(r1(f.rect.h))} px high; allowed ${list(BUTTON_HEIGHTS)}`,
       });
@@ -253,21 +255,29 @@ export function controlHeights(facts: readonly ElementFact[]): ConsistencyFindin
   return out;
 }
 
+/** h1/h2 are fluid (`clamp()`): any size in the display range is on the scale. */
+export const FLUID_HEADING_RANGE: readonly [number, number] = [24, 72];
+const isFluidHeading = (f: ElementFact) =>
+  (f.tag === 'h1' || f.tag === 'h2') &&
+  f.fontSize >= FLUID_HEADING_RANGE[0] &&
+  f.fontSize <= FLUID_HEADING_RANGE[1];
+
 export function fontScale(facts: readonly ElementFact[]): ConsistencyFinding[] {
   const out: ConsistencyFinding[] = [];
   for (const f of facts) {
     if (!f.text || !visible(f) || f.consistencyExempt || f.userContent) continue;
+    if (isFluidHeading(f)) continue;
     if (!near(f.fontSize, FONT_SIZES, 0.05))
       out.push({
         rule: 'c-font',
-        severity: 'P2',
+        severity: 'P1',
         where: f.desc,
         detail: `font-size ${String(r1(f.fontSize))} px; allowed ${list(FONT_SIZES)}`,
       });
     else if (!Number.isNaN(f.lineRatio) && (f.lineRatio < LINE_RATIO[0] || f.lineRatio > LINE_RATIO[1]))
       out.push({
         rule: 'c-font',
-        severity: 'P2',
+        severity: 'P1',
         where: f.desc,
         detail: `line-height ${String(Math.round(f.lineRatio * 100) / 100)} x size; allowed ${String(LINE_RATIO[0])}-${String(LINE_RATIO[1])}`,
       });
@@ -287,7 +297,7 @@ export function radiusScale(
       if (r === 0 || r >= half - 0.5 || near(r, tokens.radii, RADIUS_TOLERANCE)) continue;
       out.push({
         rule: 'c-radius',
-        severity: 'P2',
+        severity: 'P1',
         where: f.desc,
         detail: `border-radius ${String(r1(r))} px; allowed ${list(tokens.radii)}, 0 or fully round`,
       });
@@ -351,7 +361,7 @@ export function colourTokens(
       if (colourAllowed(css, set) === false)
         out.push({
           rule: 'c-colour',
-          severity: 'P2',
+          severity: 'P1',
           where: f.desc,
           detail: `${kind} colour ${css} is not a ${theme} token colour (${String(set.length)} allowed, tolerance ${String(COLOUR_TOLERANCE)}/255)`,
         });
@@ -367,7 +377,7 @@ export function iconScale(facts: readonly ElementFact[]): ConsistencyFinding[] {
     if (!near(f.icon, ICON_SIZES))
       out.push({
         rule: 'c-icon',
-        severity: 'P2',
+        severity: 'P1',
         where: f.desc,
         detail: `icon is ${String(r1(f.icon))} px; allowed ${list(ICON_SIZES)}`,
       });
@@ -385,14 +395,14 @@ export function spacingRhythm(facts: readonly ElementFact[]): ConsistencyFinding
       if (!onGrid(g))
         out.push({
           rule: 'c-spacing',
-          severity: 'P2',
+          severity: 'P1',
           where: f.desc,
           detail: `gap ${String(r1(g))} px between siblings; must be a multiple of ${String(SPACING_STEP)}`,
         });
     if (f.markers.includes('rounded-card') && f.padding.some((p) => !onGrid(p)))
       out.push({
         rule: 'c-spacing',
-        severity: 'P2',
+        severity: 'P1',
         where: f.desc,
         detail: `card padding ${f.padding.map((p) => String(r1(p))).join('/')} px; each must be a multiple of ${String(SPACING_STEP)}`,
       });
@@ -418,9 +428,12 @@ export function sameComponent(facts: readonly ElementFact[]): ConsistencyFinding
   for (const f of facts) {
     if (!visible(f) || f.consistencyExempt) continue;
     for (const m of f.markers) {
-      const g = groups.get(m) ?? [];
+      // `press` is on every button variant: primary, quiet and icon buttons are different components, told apart by
+      // their background colour; the same variant must look the same.
+      const key = m === 'press' ? `press (${f.bg || 'no fill'})` : m;
+      const g = groups.get(key) ?? [];
       g.push(f);
-      groups.set(m, g);
+      groups.set(key, g);
     }
   }
   const out: ConsistencyFinding[] = [];
@@ -444,7 +457,7 @@ export function sameComponent(facts: readonly ElementFact[]): ConsistencyFinding
         if (name === 'height' && Math.abs(v - ref.value) > 8) continue;
         out.push({
           rule: 'c-component',
-          severity: 'P2',
+          severity: 'P1',
           where: m.desc,
           detail: `${marker}: ${name} ${String(v)} px, but ${String(Math.round(ref.share * 100))}% of ${String(vals.length)} elements with this marker use ${String(ref.value)} px`,
         });
@@ -479,7 +492,7 @@ export function focusRing(
     if (bad.length > 0)
       out.push({
         rule: 'c-focus',
-        severity: 'P2',
+        severity: 'P1',
         where: f.desc,
         detail: `focus ring differs: ${bad.join(', ')}`,
       });
@@ -584,7 +597,10 @@ export function collectConsistencyFacts(args: { scope: string; max: number }): E
       decorative: tag === 'kbd' || el.closest('[aria-hidden="true"]') !== null,
       alignExempt:
         el.closest('[data-align-exempt]') !== null || el.closest('[data-consistency-exempt]') !== null,
-      consistencyExempt: el.closest('[data-consistency-exempt]') !== null,
+      // MapLibre draws its own controls (36 px buttons, library radii): a genuine exception, not our component.
+      consistencyExempt:
+        el.closest('[data-consistency-exempt], .maplibregl-ctrl, .maplibregl-popup, .maplibregl-marker') !==
+        null,
       userContent: el.closest('[data-user-content]') !== null,
       text: own,
       fontSize: fs,

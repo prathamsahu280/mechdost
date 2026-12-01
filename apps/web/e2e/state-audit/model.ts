@@ -103,7 +103,7 @@ export const CHECK_TEXT: Readonly<Record<Check, string>> = {
   paired:
     'controls side by side in one row (input + prefix/suffix/button, stepper, segmented buttons, select + input) share height and top within 1 px; opt out with data-align-exempt (e2e/state-audit/consistency.ts)',
   consistency:
-    'UI consistency, notes only (P2): control heights, type scale, token radii and colours, icon sizes, 4 px spacing rhythm, same-component look, token focus ring; opt out with data-consistency-exempt="reason" (e2e/state-audit/consistency.ts)',
+    'UI consistency, a gate (P1, founder 2026-12-01): control heights, type scale, token radii and colours, icon sizes, 4 px spacing rhythm, same-component look, token focus ring; opt out with data-consistency-exempt="reason" (e2e/state-audit/consistency.ts)',
   pinned:
     'scrolled state (600 px): a card marked data-pinned-card stays fully inside the viewport and above the phone dock, and the page does not scroll sideways (e2e/state-audit/pinned.ts)',
   nav: 'navigation: one current marker where the route is a nav target, the current item in view, and with walk=yes every item opens a page with its heading (no 404, no wrong landing)',

@@ -265,7 +265,7 @@ export default async function ProductPage({ params }: Props) {
     <Container className="py-8 tab:py-12">
       <JsonLd data={productData ? [productData, breadcrumbLd(crumbs)] : breadcrumbLd(crumbs)} />
       <nav aria-label={t('breadcrumb')} className="text-sm text-muted">
-        <ol className="flex flex-wrap items-center gap-1.5">
+        <ol className="flex flex-wrap items-center gap-2">
           <li>
             <LocalLink href="/shop" className="font-bold text-ink hover:underline">
               {t('back')}
@@ -388,7 +388,7 @@ export default async function ProductPage({ params }: Props) {
               {price ? (
                 <>
                   <div className="mt-5 flex flex-wrap items-baseline gap-3">
-                    <span className="font-heading text-[34px] font-extrabold text-ink">
+                    <span className="font-heading text-[36px] font-extrabold text-ink">
                       {formatPrice(price.pricePaise)}
                     </span>
                     {price.mrpPaise && off ? (
@@ -396,7 +396,7 @@ export default async function ProductPage({ params }: Props) {
                         <span className="text-sm text-muted line-through">
                           {t('mrp', { price: formatPrice(price.mrpPaise) })}
                         </span>
-                        <span className="rounded-md bg-success-bg px-2 py-0.5 text-xs font-bold text-success">
+                        <span className="rounded-lg bg-success-bg px-2 py-0.5 text-xs font-bold text-success">
                           {t('save', { percent: off })}
                         </span>
                       </>

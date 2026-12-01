@@ -43,7 +43,7 @@ export function GSpends({ vehicle, now }: { vehicle: GarageVehicleDto; now: Date
         <p className="mt-3 text-sm text-(--g-soft)">{t('g_spendsNone')}</p>
       ) : (
         <>
-          <div className="mt-2 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+          <div className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <span className="g-big tabular-nums">{formatPrice(shown)}</span>
             {picked || diff !== null ? (
               <span className="g-delta tabular-nums" data-up={diff !== null && diff > 0 ? 'true' : 'false'}>

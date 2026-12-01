@@ -71,7 +71,7 @@ export default async function UstaadLayout({ children, params }: Props) {
       label: t(`tab_${tab.key}`),
       ...(tab.key === 'create' ? { ariaLabel: t('tab_create_aria') } : {}),
       icon: <UstaadIcon name={icon} size={tab.key === 'create' ? 24 : 22} />,
-      iconCurrent: <UstaadIcon name={icon} size={22} filled />,
+      iconCurrent: <UstaadIcon name={icon} size={20} filled />,
     };
   });
 
@@ -116,7 +116,7 @@ export default async function UstaadLayout({ children, params }: Props) {
     key,
     href: localePath(`/ustaad/${key}`, locale),
     label: t(key),
-    icon: <UstaadIcon name={key === 'messages' ? 'message' : key} size={22} />,
+    icon: <UstaadIcon name={key === 'messages' ? 'message' : key} size={20} />,
   }));
 
   /** One compact network header (56 px, sticky): MechDost mark (back to the store), the network's name, Messages, bell. */

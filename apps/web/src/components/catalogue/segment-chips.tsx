@@ -30,7 +30,7 @@ export function SegmentChips({
   const shown = chips.filter((c) => c.count > 0 || selected.includes(c.code));
   if (shown.length === 0) return null;
   const chip = (active: boolean) =>
-    `press inline-flex min-h-11 items-center gap-1.5 rounded-pill border px-4 text-[13px] font-bold whitespace-nowrap transition-colors duration-[var(--duration-base)] ${
+    `press inline-flex min-h-11 items-center gap-2 rounded-pill border px-4 text-[13px] font-bold whitespace-nowrap transition-colors duration-[var(--duration-base)] ${
       active
         ? 'border-accent-soft bg-accent-soft text-accent-soft-text'
         : 'border-line-card bg-surface text-ink hover:bg-pill'

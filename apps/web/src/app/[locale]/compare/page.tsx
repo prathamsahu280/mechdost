@@ -103,7 +103,7 @@ export default async function ComparePage({ params, searchParams }: Props) {
                   <LocalLink
                     href={`/shop?category=${category.slug}`}
                     data-track="compare_add_more"
-                    className="press inline-flex min-h-11 items-center gap-1.5 rounded-pill border border-dashed border-input-border px-4 text-sm font-bold text-ink hover:border-ink"
+                    className="press inline-flex min-h-11 items-center gap-2 rounded-pill border border-dashed border-input-border px-4 text-sm font-bold text-ink hover:border-ink"
                   >
                     <Plus aria-hidden="true" className="size-4" />
                     {t('addMore', { count: items.length, max: COMPARE_MAX })}

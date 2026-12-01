@@ -31,7 +31,7 @@ import type { AccountMenuCopy } from './account-menu';
  */
 const SAVED_AVAILABLE = ACCOUNT_SECTIONS.includes('wishlist');
 const ROW =
-  'press group flex min-h-11 w-full items-center gap-[11px] rounded-[10px] px-2.5 text-left text-sm font-medium hover:bg-pill focus-visible:bg-pill';
+  'press group flex min-h-11 w-full items-center gap-[12px] rounded-[9px] px-2.5 text-left text-sm font-medium hover:bg-pill focus-visible:bg-pill';
 
 function Row({
   icon: Icon,
@@ -159,7 +159,7 @@ export default function AccountMenuPanel({
         </span>
         <div className="min-w-0" data-user-content>
           <b className="block truncate font-heading text-[15px] font-extrabold text-ink">{name}</b>
-          <small className="block truncate text-[12.5px] text-muted">{phone ? `+91 ${phone}` : ''}</small>
+          <small className="block truncate text-[13px] text-muted">{phone ? `+91 ${phone}` : ''}</small>
         </div>
       </div>
       <div ref={menu} role="menu" aria-label={copy.account} onKeyDown={onKeyDown}>

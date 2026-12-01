@@ -638,9 +638,14 @@ export async function runCase(page: Page, c: AuditCase, info: TestInfo, api?: Ap
   }
 
   if (focusRings.length > 0) consistency.push(...focusRing(focusRings, loadTokens(), c.theme));
-  for (const f of consistency)
-    if (f.severity === 'P1')
-      findings.push({ rule: f.rule, severity: 'P1', where: f.where, detail: f.detail });
+  // The same element repeats across widths and states: one finding per rule, element and message.
+  const gated = new Set<string>();
+  for (const f of consistency) {
+    const key = `${f.rule}|${f.where}|${f.detail}`;
+    if (f.severity !== 'P1' || gated.has(key)) continue;
+    gated.add(key);
+    findings.push({ rule: f.rule, severity: 'P1', where: f.where, detail: f.detail });
+  }
   if (wantsConsistency) writeConsistency(info, c, consistency);
 
   if (has('axe')) {
@@ -731,7 +736,10 @@ export async function runCase(page: Page, c: AuditCase, info: TestInfo, api?: Ap
   const message = [
     `${c.id} · ${describeCase(c)}`,
     ...notes.map((n) => `note: ${n}`),
-    ...failing.map((f) => `${f.severity} ${f.rule} · ${f.where} · ${f.detail}`),
+    ...failing.slice(0, 40).map((f) => `${f.severity} ${f.rule} · ${f.where} · ${f.detail}`),
+    ...(failing.length > 40
+      ? [`... and ${String(failing.length - 40)} more (see the consistency file)`]
+      : []),
   ].join('\n');
   expect(failing.length, message).toBe(0);
 }

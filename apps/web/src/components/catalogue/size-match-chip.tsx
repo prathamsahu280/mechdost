@@ -32,9 +32,9 @@ export function SizeMatchChip({
       onClick={() => {
         track('search_size_match_clicked', { slug, sku, source: 'results' });
       }}
-      className="press inline-flex min-h-6 max-w-full items-start gap-1 rounded-md bg-success-bg px-2 py-0.5 text-xs leading-snug font-bold text-success hover:underline"
+      className="press inline-flex min-h-6 max-w-full items-start gap-1 rounded-lg bg-success-bg px-2 py-0.5 text-xs leading-snug font-bold text-success hover:underline"
     >
-      <Check aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+      <Check aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
       <span className="min-w-0 break-words">{text}</span>
       {more ? <span className="sr-only">. {more}</span> : null}
     </NextLink>

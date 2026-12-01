@@ -429,7 +429,7 @@ function Overview({ account, savingsOverride }: { account: DemoAccount; savingsO
           </div>
         </div>
         <ul className="mt-5 flex flex-wrap gap-2 text-xs font-bold">
-          <li className="inline-flex items-center gap-1.5 rounded-pill bg-white/12 px-3 py-1.5">
+          <li className="inline-flex items-center gap-2 rounded-pill bg-white/12 px-3 py-1.5">
             <BadgeCheck aria-hidden="true" className="size-4" />
             {t('phoneVerified')} · +91 {account.phone}
           </li>
@@ -441,7 +441,7 @@ function Overview({ account, savingsOverride }: { account: DemoAccount; savingsO
               </Suspense>
             </>
           ) : (
-            <li className="inline-flex items-center gap-1.5 rounded-pill bg-white/12 px-3 py-1.5">
+            <li className="inline-flex items-center gap-2 rounded-pill bg-white/12 px-3 py-1.5">
               <BadgeCheck aria-hidden="true" className="size-4" />
               {t('emailVerified')} · {account.email}
             </li>

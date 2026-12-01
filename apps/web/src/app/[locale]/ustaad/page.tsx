@@ -135,7 +135,7 @@ export default async function UstaadHome({ params, searchParams }: Props) {
                   data-track="ustaad_home_ask"
                   className="press inline-flex size-16 shrink-0 items-center justify-center rounded-full bg-accent-button text-white ring-4 ring-white/15 hover:bg-accent-button-hover focus-visible:outline-3 focus-visible:outline-focus"
                 >
-                  <UstaadIcon name="mic" size={28} />
+                  <UstaadIcon name="mic" size={24} />
                 </Link>
                 <div className="min-w-0 flex-1">
                   <h2 id="ustaad-ask" className="font-heading text-lg font-extrabold tab:text-xl">

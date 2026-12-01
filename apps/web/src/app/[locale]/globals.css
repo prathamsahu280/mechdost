@@ -32,6 +32,14 @@
     border-radius: 4px;
   }
 
+  /* One focus ring everywhere (founder 2026-12-01, "fix all, make them gates"): 3 px solid --color-focus, offset 3 px.
+     Component classes (focus-visible:outline-offset-2, an inset -3, a navy ring) lose to this selector's specificity,
+     so a new component cannot draw its own ring; the audit rule c-focus asserts it on every row. */
+  html :focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 3px;
+  }
+
   /* Product cards in a list share the list's rows (user report 2026-11-15: prices and "In stock" at different
      heights): each item and its card span the card's eight rows as a subgrid, so a row of cards lines up whatever
      the name length (ProductCard; checked by the UI state audit's aligned rule). */
@@ -450,7 +458,7 @@
   min-width: 200px;
   padding: 12px 14px;
   border: 1px solid var(--color-line-card);
-  border-radius: 14px;
+  border-radius: 15px;
   background: var(--color-surface);
   color: var(--color-ink);
   box-shadow: var(--shadow-card-hover);
@@ -537,10 +545,10 @@
   background: var(--color-pill);
 }
 
-/* Controls: larger touch targets, rounded to match cards. */
+/* Controls: larger touch targets, rounded-lg to match cards. */
 .md-map .maplibregl-ctrl-group {
   overflow: hidden;
-  border-radius: 10px;
+  border-radius: 9px;
   box-shadow: 0 2px 8px #101f3433;
 }
 .md-map .maplibregl-ctrl-group button {
@@ -556,7 +564,7 @@
 .md-map .maplibregl-ctrl-group button.md-map-mode {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   width: auto;
   height: 36px;
   padding: 0 12px;
@@ -1115,7 +1123,7 @@ html:has([data-shell-compact]) [data-ustaad-dock] a[aria-current='page'] > svg {
   width: 44px;
   height: 28px;
   padding: 3px 10px;
-  border-radius: 10px;
+  border-radius: 9px;
   background-color: var(--color-accent-soft);
   color: var(--color-accent-soft-text);
 }
