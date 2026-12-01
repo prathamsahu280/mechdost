@@ -130,6 +130,6 @@ describe('member-written text is marked for the Hindi check', () => {
     const spans = src.match(/<span className="sr-only"[^>]*>\s*: \{words\}/g) ?? [];
     expect(spans).toHaveLength(3);
     for (const s of spans) expect(s).toContain('{...userText}');
-    expect(src).toMatch(/<p id=\{wordsId\}[^>]*\{\.\.\.userText\}/);
+    expect(src).toMatch(/<p\s+id=\{wordsId\}[^>]*\{\.\.\.userText\}/);
   });
 });
