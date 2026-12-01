@@ -54,6 +54,7 @@ import {
   resumeEndedPauses,
   withStatementTimeout,
   type Tx,
+  rollupGrowth,
 } from '@mechdost/db/repo';
 import { createPosthogSender, startPosthogForwarder } from './analytics/posthog';
 import { runUstaadHourly, runUstaadNightly, type UstaadHourlyState } from './ustaad/identity-jobs';
@@ -650,6 +651,28 @@ const priceStart = setTimeout(recordPricesNow, 90_000);
 priceStart.unref();
 const priceTimer = setInterval(recordPricesNow, 3_600_000);
 priceTimer.unref();
+// Growth analytics roll-up (founder 2026-12-01; docs/research/startup-analytics.md): yesterday's IST day (and up to six
+// missed days) into `analytics_daily`, between 03:30 and 06:00 IST, checked every 15 minutes. Each day is one
+// transaction with a 60 s statement timeout; a finished day writes a marker, so later checks cost one tiny indexed read.
+// Idempotent (upserts), so a second worker or a re-run writes the same rows. The admin reads only these rows.
+let rollingGrowth = false;
+const growthTimer = setInterval(() => {
+  const ist = new Date(Date.now() + 5.5 * 3_600_000);
+  const minutes = ist.getUTCHours() * 60 + ist.getUTCMinutes();
+  if (minutes < 3 * 60 + 30 || minutes >= 6 * 60 || rollingGrowth) return;
+  rollingGrowth = true;
+  void rollupGrowth(db, new Date())
+    .then((days) => {
+      if (days.length > 0) log('info', 'growth_rollup_done', { days: days.length, last: days.at(-1) });
+    })
+    .catch((err: unknown) => {
+      log('error', 'growth_rollup_failed', safeError(err));
+    })
+    .finally(() => {
+      rollingGrowth = false;
+    });
+}, 15 * 60_000);
+growthTimer.unref();
 // Ustaad Network (spec 23 § 8 worker jobs, plan workstream E):
 // a) `ustaad_zone_counts`: zone counts rebuilt nightly (02:00 IST, checked hourly) under an advisory lock, so two
 //    workers never overlap; the member API bands them (SR-31). Refresh nightly only (no on-demand rebuild).
@@ -905,6 +928,7 @@ function shutdown(signal: string) {
   clearInterval(retentionTimer);
   clearTimeout(copurchaseStart);
   clearInterval(copurchaseTimer);
+  clearInterval(growthTimer);
   clearInterval(priceTimer);
   clearTimeout(priceStart);
   clearInterval(exportTimer);

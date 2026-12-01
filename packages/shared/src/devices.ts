@@ -90,6 +90,20 @@ export function parseUserAgent(ua: string | null | undefined): ParsedUserAgent {
   return { deviceKind, browser, os };
 }
 
+/**
+ * Automated clients whose page views must never count as visitors (growth analytics, 2026-12-01): crawlers,
+ * link-preview fetchers, headless browsers (our own Playwright CI), Lighthouse / PageSpeed, HTTP libraries, and an
+ * empty User-Agent. Checked once per ingest batch; such batches are answered 202 and not stored.
+ */
+const BOT_UA =
+  /[a-z]bot\b|\bbot\b|bot\/|crawl|spider|slurp|headless|lighthouse|pagespeed|gtmetrix|pingdom|uptimerobot|facebookexternalhit|whatsapp\/|telegrambot|discordbot|embedly|curl\/|wget\/|python-|httpclient|okhttp|axios\/|node-fetch|undici|go-http|java\/|libwww|phantomjs|puppeteer|playwright|selenium|scrapy|bytespider|petalbot|ahrefs|semrush/i;
+
+export function isLikelyBotUserAgent(ua: string | null | undefined): boolean {
+  const s = (ua ?? '').trim();
+  if (s.length < 10) return true;
+  return BOT_UA.test(s.slice(0, 512));
+}
+
 /** Normalise a place name for table lookups: lower case, no accents or punctuation. */
 const norm = (s: string) =>
   s

@@ -1013,6 +1013,29 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     realApi: true,
   },
   {
+    code: 'API-ADM-GROWTH',
+    page: 'Admin → Analytics → Growth, real sign-in',
+    component:
+      'Growth tab (founder 2026-12-01): range presets, day/week/month, CSV; tiles with what-to-improve hints, visitors and sign-ups charts, shopping and sign-up funnels with the worst step, device table, weekly cohorts (young and small cells), time metrics, sources, Mechanic Network; empty, roll-up not run yet, error',
+    path: '/admin/analytics',
+    scope: 'main',
+    strategy: 'pairwise',
+    params: [
+      ...env,
+      { name: 'auth', values: ['admin'] },
+      { name: 'growth', values: ['empty', 'full', 'young', 'error'] },
+      { name: 'gran', values: ['day', 'week', 'month'] },
+      stress,
+    ],
+    checks: [...BASE_CHECKS, 'aligned'],
+    align: TABLE_ALIGN,
+    sweep: 14,
+    note:
+      API_NOTE +
+      ' Long numbers (stress) in the tiles and the cohort table at 320 to 1440 are the stress state; charts are measured as boxes only.',
+    realApi: true,
+  },
+  {
     code: 'API-WS-PERFORMANCE',
     page: 'Workshop portal (/partner/workshop), real sign-in',
     component:

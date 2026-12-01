@@ -53,6 +53,7 @@ import { garageMocks } from './garage-fixtures.ts';
 import { usageMocks } from './usage-fixtures.ts';
 import { homeFinderMocks, homeJobMocks, homeRequestMocks } from './home-fixtures.ts';
 import { adminWorkshopAnalyticsMocks, workshopPerformanceMocks } from './workshop-analytics-fixtures.ts';
+import { growthMocks } from './growth-fixtures.ts';
 import { customerPhotoMocks, productPhotoMocks, workshopPhotoMocks } from './photo-fixtures.ts';
 import { accountDeletionMocks, accountSupportMocks, adminSupportMocks } from './support-fixtures.ts';
 import { myWorkshopMocks, profileMocks } from './tier1-fixtures.ts';
@@ -1918,6 +1919,9 @@ export function mocksFor(c: AuditCase): Mock[] {
       return analyticsMocks();
     case 'API-ADM-WORKSHOPS':
       return [...analyticsMocks(), ...adminWorkshopAnalyticsMocks(c)];
+    case 'API-ADM-GROWTH':
+      // The staff member's `/me` (with `analytics:growth`) comes first, so the Growth tab shows.
+      return [...growthMocks(c), ...analyticsMocks()];
     case 'API-WS-PERFORMANCE':
       return [...workshopPerformanceMocks(c), ...profileMocks(c)];
     case 'API-ADM-COINS':

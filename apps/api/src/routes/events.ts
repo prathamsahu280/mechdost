@@ -1,6 +1,7 @@
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
 import { recordClientEvents, type ClientEventRow } from '@mechdost/db/repo';
 import { ANALYTICS_PATH, CLIENT_EVENT_SCHEMAS } from '@mechdost/shared/analytics';
+import { isLikelyBotUserAgent, parseUserAgent } from '@mechdost/shared/devices';
 import { enforceRate, rateLimit } from '../middleware/rate-limit';
 import type { RateRule } from '../rate-limit/limiter';
 import type { AppDeps, AppEnv } from '../types';
@@ -82,6 +83,11 @@ export function eventRoutes(deps: AppDeps) {
   return app.openapi(ingest, async (c) => {
     const batch = c.req.valid('json');
     if (!batch.consent.analytics) return c.json({ stored: 0, rejected: 0 }, 202);
+    // Growth analytics (2026-12-01): crawlers, headless browsers and HTTP libraries never become visitors. Read from
+    // the request header already in memory: no extra database or Redis call. Only the device kind is kept, never the
+    // User-Agent itself.
+    const ua = c.req.header('user-agent');
+    if (isLikelyBotUserAgent(ua)) return c.json({ stored: 0, rejected: 0 }, 202);
     await enforceRate(c, deps.rateLimiter, EVENTS_ROWS_RATE, c.get('clientIp'), batch.events.length);
     const now = Date.now();
     const rows: ClientEventRow[] = [];
@@ -105,6 +111,7 @@ export function eventRoutes(deps: AppDeps) {
       anonymousId: batch.anonymousId,
       sessionId: batch.sessionId ?? null,
       consentVersion: batch.consent.version,
+      device: { kind: parseUserAgent(ua).deviceKind },
       rows,
     });
     return c.json({ stored, rejected }, 202);
