@@ -3915,3 +3915,14 @@ Founder: "we need to give the users option to switch between dark and light mode
 - Network: a "Dark mode" switch row in Me > My choices (`ustaad_theme_toggle`, always) and an icon button in the header from 768 px (below it the name, Izzat chip, Messages and bell fill the header; a 480 px audit found the name overlapped).
 - My Garage: a 44 px icon button in the garage's own top bar beside the language switch (`garage_theme_toggle`), the least intrusive spot (the garage has no menu). Look otherwise unchanged.
 - Labels en "Dark mode" / hi "डार्क मोड" (`ustaad.shell.themeDark`, `ustaad.media.themeDark|themeHint`, `garage.g_theme`). Audit rows `ACC-MYGARAGE-THEME`, `API-USTAAD-THEME` (action `theme-toggle`).
+
+## 2026-12-01 - Admin partner applications card: one heading, kind-only details, one action row
+
+Founder (phone screenshot): "this looks ugly". The page title was repeated by a section heading, the meta line repeated the applicant's name, a lone "Close" button had no clear meaning, "Sells: 0 products" showed on a mechanic, the primary button wrapped and the buttons had mixed widths, and Google's reCAPTCHA badge floated over the corner.
+
+- One h1/h2 per screen: the section uses the admin page header (`admin-page-title`); no second heading.
+- Card: name as title, a `StatusBadge` "kind · status", meta = code · PIN · date (the applicant's name only when the title is a shop name). Waiting applications (new, in review) open their details on their own; decided ones keep a "Show details" / "Hide details" toggle (was "Close").
+- Details by kind: mechanic = vehicles, work, years, areas as chips + their note (`details`; typed `mechanic` fields render when the API sends them); seller = GSTIN, address, location, products. "Sells" never shows on a mechanic or garage.
+- Actions: one grid, two equal full-width buttons at the portal control height (`min-h-11`): primary "Approve", quiet "Reject"; what approving does is helper text under the row (`appApproveHelp*`), not in the button.
+- reCAPTCHA: the floating `.grecaptcha-badge` is hidden site-wide in `globals.css` (`visibility`, the check still works); Google's required text stays on the sign-in form and status lookup (`RecaptchaNotice`). Supersedes the inline-only hiding of SIM-LEAD-8.
+- `GET /admin/partner-applications/{code}` also returns `details` (nullable) and an optional `mechanic` object.
