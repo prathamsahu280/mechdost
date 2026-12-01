@@ -518,7 +518,7 @@ export function ShopBrowser({
         </div>
         <button
           type="submit"
-          className="press min-h-11 rounded-button bg-accent-button px-6 text-sm font-bold text-white hover:bg-accent-button-hover"
+          className="press min-h-11 rounded-button bg-accent-button px-3 text-sm font-bold text-white hover:bg-accent-button-hover"
         >
           {c('searchSubmit')}
         </button>

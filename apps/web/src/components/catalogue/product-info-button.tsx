@@ -27,7 +27,7 @@ export function ProductInfoButton({ product, scope }: { product: CardView; scope
         popoverTarget={id}
         aria-label={t('info', { name: product.name })}
         data-track={`product_info_${product.slug}`}
-        className="press inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-line-card bg-surface text-ink hover:bg-pill"
+        className="press inline-flex size-11 shrink-0 items-center justify-center rounded-pill border border-line-card bg-surface text-ink hover:bg-pill"
       >
         <Info aria-hidden="true" className="size-5" />
       </button>
@@ -51,7 +51,7 @@ export function ProductInfoButton({ product, scope }: { product: CardView; scope
             popoverTargetAction="hide"
             aria-label={t('close')}
             autoFocus
-            className="press inline-flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-pill"
+            className="press inline-flex size-11 shrink-0 items-center justify-center rounded-pill hover:bg-pill"
           >
             <X aria-hidden="true" className="size-5" />
           </button>

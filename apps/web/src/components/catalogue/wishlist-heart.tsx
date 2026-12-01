@@ -96,7 +96,7 @@ export default function WishlistHeart({
       aria-busy={busy}
       aria-label={label}
       onClick={(e) => void press(e.currentTarget)}
-      className="press inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-line-card bg-surface text-ink hover:bg-pill"
+      className="press inline-flex size-11 shrink-0 items-center justify-center rounded-pill border border-line-card bg-surface text-ink hover:bg-pill"
     >
       <Heart aria-hidden="true" className={`size-5 ${on ? 'fill-accent text-accent' : ''}`} />
     </button>
