@@ -272,7 +272,7 @@ export function VoiceNote({
   const parts = valueTextParts(cur, dur);
   const ariaParts = valueTextParts(ariaS, dur);
   const bars = waveformHeights(mediaId);
-  const focusRing = 'focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus';
+  const focusRing = 'focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus';
   return (
     <div className="grid gap-2">
       {label ? (

@@ -20,7 +20,7 @@ export interface Recording {
 type State = 'idle' | 'recording' | 'done' | 'denied' | 'unsupported';
 
 const quiet =
-  'press inline-flex min-h-12 items-center justify-center gap-2 rounded-button border border-input-border bg-surface px-4 text-[15px] font-bold text-ink hover:bg-pill focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus';
+  'press inline-flex min-h-12 items-center justify-center gap-2 rounded-button border border-input-border bg-surface px-4 text-[15px] font-bold text-ink hover:bg-pill focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus';
 
 /**
  * Hold-to-talk voice note (spec 23 § 4 flow 3; audio only, no speech-to-text). Hold the big mic and speak, let go to
@@ -275,7 +275,7 @@ export function VoiceRecorder({
             <button
               ref={allowBtn}
               type="button"
-              className="press inline-flex min-h-12 items-center justify-center gap-2 rounded-button bg-accent-button px-6 text-[15px] font-bold text-white hover:bg-accent-button-hover focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="press inline-flex min-h-12 items-center justify-center gap-2 rounded-button bg-accent-button px-6 text-[15px] font-bold text-white hover:bg-accent-button-hover focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus"
               data-track="ustaad_voice_consent_allow"
               onClick={() => {
                 void grantVoiceConsent(locale, ask.version).then((ok) => {
@@ -332,7 +332,7 @@ export function VoiceRecorder({
               onChange={(e) => {
                 saveSummary(e.target.value);
               }}
-              className="min-h-12 w-full rounded-input border border-input-border bg-surface px-3 py-2 text-[15px] text-ink focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="min-h-12 w-full rounded-input border border-input-border bg-surface px-3 py-2 text-[15px] text-ink focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus"
             />
             <p id={`${hintId}-summary-left`} className="text-sm text-muted tabular-nums">
               {t('summaryLeft', { n: summaryLeft(summary) })}

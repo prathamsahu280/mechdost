@@ -201,7 +201,7 @@ export function LimitedBanner() {
       </p>
       <Link
         href={localePath('/ustaad/me/standing', locale)}
-        className="inline-flex min-h-11 items-center justify-self-start text-[15px] font-bold text-info underline underline-offset-4 hover:no-underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        className="inline-flex min-h-11 items-center justify-self-start text-[15px] font-bold text-info underline underline-offset-4 hover:no-underline focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus"
         data-track="ustaad_limited_banner_open"
       >
         {t('seeStanding')}

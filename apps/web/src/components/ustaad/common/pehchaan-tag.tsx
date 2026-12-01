@@ -110,7 +110,7 @@ export function PehchaanTag({
 
 /** Focus and press for the interactive tag (one place for the polish pass; motion only under motion-safe). */
 export const pehchaanTagClass =
-  'press inline-flex min-h-6 items-center rounded-[8px] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus motion-safe:transition-transform motion-safe:active:-rotate-3';
+  'press inline-flex min-h-6 items-center rounded-[8px] focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus motion-safe:transition-transform motion-safe:active:-rotate-3';
 
 /** A member's name as written (user content, its own direction). */
 export function MemberName({ name, className = '' }: { name: string; className?: string }) {

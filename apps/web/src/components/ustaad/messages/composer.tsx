@@ -29,7 +29,7 @@ type Panel = 'text' | 'voice' | 'photo';
 // WhatsApp-style bar (founder 2026-12-01: the Photo and Voice buttons "doesn't look proper"): a rounded-lg text pill and
 // round 48 px icon buttons; every button's name comes from aria-label, not from a squeezed caption.
 const ROUND =
-  'press inline-flex size-12 shrink-0 items-center justify-center rounded-full focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus aria-disabled:opacity-60';
+  'press inline-flex size-12 shrink-0 items-center justify-center rounded-full focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus aria-disabled:opacity-60';
 const ROUND_QUIET = `${ROUND} border border-input-border bg-surface text-ink hover:bg-pill`;
 const ROUND_PRIMARY = `${ROUND} bg-accent-button text-white hover:bg-accent-button-hover`;
 const PILL_FIELD =

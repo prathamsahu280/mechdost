@@ -183,7 +183,7 @@ export function TutorialCards() {
           onClick={() => {
             leave('skipped');
           }}
-          className="press min-h-12 rounded-button px-4 text-base font-bold text-ink underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="press min-h-12 rounded-button px-4 text-base font-bold text-ink underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus"
         >
           {t('skip')}
         </button>
@@ -214,7 +214,7 @@ export function TutorialCards() {
           onClick={() => {
             void listen(card);
           }}
-          className="press inline-flex min-h-12 items-center gap-2 rounded-full bg-white px-5 text-base font-bold text-navy focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="press inline-flex min-h-12 items-center gap-2 rounded-full bg-white px-5 text-base font-bold text-navy focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus"
         >
           <UstaadIcon name="mic" size={20} />
           {playing ? t('stop') : t('listen')}
@@ -240,7 +240,7 @@ export function TutorialCards() {
             onClick={() => {
               go(i - 1);
             }}
-            className="press min-h-12 flex-1 rounded-button border border-line-card text-base font-bold text-ink focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="press min-h-12 flex-1 rounded-button border border-line-card text-base font-bold text-ink focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus"
           >
             {t('back')}
           </button>
@@ -251,7 +251,7 @@ export function TutorialCards() {
             if (last) leave('completed');
             else go(i + 1);
           }}
-          className="press min-h-12 flex-[2] rounded-button bg-accent-button text-base font-bold text-white hover:bg-accent-button-hover focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="press min-h-12 flex-[2] rounded-button bg-accent-button text-base font-bold text-white hover:bg-accent-button-hover focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus"
         >
           {last ? t('done') : t('next')}
         </button>

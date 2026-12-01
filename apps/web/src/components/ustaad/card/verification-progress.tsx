@@ -80,7 +80,7 @@ export function UstaadVerificationProgress() {
       )}
       <Link
         href={localePath('/ustaad/me', locale)}
-        className="press inline-flex min-h-12 items-center justify-center rounded-button bg-accent-button px-5 text-base font-bold text-white hover:bg-accent-button-hover focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus min-[520px]:justify-self-start"
+        className="press inline-flex min-h-12 items-center justify-center rounded-button bg-accent-button px-5 text-base font-bold text-white hover:bg-accent-button-hover focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus min-[520px]:justify-self-start"
       >
         {t('openNetwork')}
       </Link>

@@ -90,7 +90,7 @@ function CommentItem({
                 onClick={(e) => {
                   if (c.media) lightbox.open(c.media.mediaId, e.currentTarget);
                 }}
-                className="block w-full cursor-zoom-in rounded-xl focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                className="block w-full cursor-zoom-in rounded-xl focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus"
               >
                 <SignedImage mediaId={c.media.mediaId} width={c.media.width} height={c.media.height} alt="" />
               </button>

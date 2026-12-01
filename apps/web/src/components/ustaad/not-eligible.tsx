@@ -8,7 +8,7 @@ import { localePath } from '@/lib/locale-path';
 /** Same classes as `../common` (kept here so the join page does not load the whole network bundle). */
 const card = 'rounded-2xl border border-line-card bg-surface p-4 shadow-card tab:p-5';
 const btnPrimary =
-  'press inline-flex min-h-12 items-center justify-center gap-2 rounded-button bg-accent-button px-6 text-[15px] font-bold text-white hover:bg-accent-button-hover disabled:opacity-60 aria-disabled:opacity-60 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus';
+  'press inline-flex min-h-12 items-center justify-center gap-2 rounded-button bg-accent-button px-6 text-[15px] font-bold text-white hover:bg-accent-button-hover disabled:opacity-60 aria-disabled:opacity-60 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus';
 
 /**
  * Founder 2026-11-30: the network is for workshops (owner, staff) and approved mechanics. A signed-in account without

@@ -136,7 +136,7 @@ export function CelebrationMoment({
             onClick={() => {
               track('ustaad_moment_shared', { kind: moment.kind });
             }}
-            className="press inline-flex min-h-12 items-center justify-center gap-2 rounded-button bg-white px-5 font-bold text-navy focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-white"
+            className="press inline-flex min-h-12 items-center justify-center gap-2 rounded-button bg-white px-5 font-bold text-navy focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-white"
           >
             <UstaadIcon name="whatsapp" size={20} />
             {t('momentShare')}
@@ -146,7 +146,7 @@ export function CelebrationMoment({
             ref={done}
             type="button"
             onClick={onDone}
-            className="press inline-flex min-h-12 items-center justify-center rounded-button border border-white/40 px-5 font-bold text-white focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-white"
+            className="press inline-flex min-h-12 items-center justify-center rounded-button border border-white/40 px-5 font-bold text-white focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-white"
           >
             {hasMore ? t('momentNext') : t('momentDone')}
           </button>

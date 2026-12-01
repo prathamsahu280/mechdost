@@ -378,7 +378,7 @@ function Tags() {
               onClick={() => {
                 track('ustaad_tag_opened', {});
               }}
-              className="press inline-flex min-h-12 items-center gap-2 rounded-full border border-line-card bg-surface px-4 text-[15px] font-bold text-ink hover:border-accent focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="press inline-flex min-h-12 items-center gap-2 rounded-full border border-line-card bg-surface px-4 text-[15px] font-bold text-ink hover:border-accent focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus"
               data-track="ustaad_discover_tag"
             >
               <Hash aria-hidden="true" className="size-4 text-accent-soft-text" />
@@ -417,7 +417,7 @@ function TopPostRow({ post }: { post: TopPost }) {
   return (
     <Link
       href={localePath(`/ustaad/p/${post.id}`, locale)}
-      className="flex min-h-[72px] items-center gap-3 rounded-2xl border border-line-card bg-surface px-4 py-3 shadow-card hover:border-accent focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+      className="flex min-h-[72px] items-center gap-3 rounded-2xl border border-line-card bg-surface px-4 py-3 shadow-card hover:border-accent focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus"
       data-track="ustaad_discover_top_post"
     >
       <Avatar name={name} photoMediaId={post.author.photoMediaId} />

@@ -104,7 +104,7 @@ button.u-rank:hover {
 button.u-rank:focus-visible,
 .u-id :focus-visible {
   outline: 3px solid #fff;
-  outline-offset: 2px;
+  outline-offset: 3px;
 }
 .u-rank .u-shield {
   width: 22px;

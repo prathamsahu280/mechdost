@@ -306,7 +306,7 @@ function Resource({
     <div
       id={`lesson-${r.id}`}
       tabIndex={-1}
-      className="grid scroll-mt-24 gap-3 rounded-xl focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+      className="grid scroll-mt-24 gap-3 rounded-xl focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus"
     >
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">

@@ -27,7 +27,7 @@ export function videoTextDeclare(v: VideoText): {
 }
 
 const field =
-  'w-full rounded-input border border-input-border bg-surface px-3 py-2 text-[15px] text-ink focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus';
+  'w-full rounded-input border border-input-border bg-surface px-3 py-2 text-[15px] text-ink focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus';
 
 /**
  * A video's text alternative (founder 2026-11-27 night; spec 23 § 10a; WCAG 1.2.2): an optional one-line summary and

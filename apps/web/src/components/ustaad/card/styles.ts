@@ -6,7 +6,7 @@
 
 /** The shared button base (sizes and focus ring); pair it with one of the fills below. */
 export const btnBase =
-  'press inline-flex min-h-12 items-center justify-center gap-2 rounded-button px-5 text-base font-bold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus';
+  'press inline-flex min-h-12 items-center justify-center gap-2 rounded-button px-5 text-base font-bold focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus';
 export const btnFillPrimary = 'bg-accent-button text-white hover:bg-accent-button-hover';
 export const btnOutline = 'border border-line-card bg-surface text-ink hover:bg-pill';
 export const btnOnNavy = 'bg-white text-navy';
