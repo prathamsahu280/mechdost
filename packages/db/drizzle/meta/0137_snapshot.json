@@ -29820,8 +29820,8 @@
           "name": "ustaad_content_revisions_screen_valid",
           "value": "\"ustaad_content_revisions\".\"screen\" in ('ok','hold')"
         },
-        "ustaad_content_revisions_no_positive": {
-          "name": "ustaad_content_revisions_no_positive",
+        "ustaad_content_revisions_revision_positive": {
+          "name": "ustaad_content_revisions_revision_positive",
           "value": "\"ustaad_content_revisions\".\"revision_no\" >= 1"
         }
       },
