@@ -254,6 +254,10 @@ own profile" is **not** adopted because it contradicts the founder's "open to al
   The `kind` CHECK keeps `mechanic` so history stays valid; the public API refuses new `mechanic` application bodies
   with 410 `MOVED_TO_USTAAD` (the web form never sends one).
 
+### 4a-bis. Signed-out visitor on `/ustaad` (founder 2026-12-01)
+
+Not a 404 any more on the Home: a static placeholder of the feed (four made-up "Sample …" posts from the locale files, plain-gradient photo blocks, blurred, dimmed, `inert`, `aria-hidden`) under the info-blue tokens, with one card "for verified mechanics and workshops", "Apply as a mechanic" (`/partners/apply/mechanic`, `ustaad_preview_apply`) and "Sign in" (returns to `/ustaad`, `ustaad_preview_sign_in`). Server-rendered, no client code, nothing fetched, no network component imported; HTTP 200, noindex. Other `/ustaad/*` pages still 404 for the signed-out in the staff preview; in `open` mode the gate shows the same placeholder instead of the old sign-in card. Test: `apps/web/test/ustaad-signed-out-preview.test.ts`; state-audit row `API-USTAAD-PREVIEW`.
+
 ### 4b. Entry points from the main site (founder 2026-11-30)
 
 - **Home "For mechanics" band** (founder 2026-11-30: "promote mechanic network a lot bit more … even for the users that are signed out"; copy in docs/research/mechanic-network-promo-copy.md): a home section (`mechanics`, after `audiences`, admin can move or hide it). Signed out: "Join the Mechanic Network", three benefits (ask an Ustaad, get verified by MechDost, connect with mechanics near you), one primary action "Join as a mechanic" → `/partners/apply/mechanic`, secondary "See how it works" → `/mechanics`. Signed in: the pitch is hidden before first paint (`html[data-signed-in]` from the sign-in hint cookie, `SIGNED_IN_INIT_SCRIPT`) and a member card ("Open Mechanic Network", their real Izzat, hidden at 0) shows only when `GET /v1/ustaad/me/card` answers; customers see nothing. `/mechanics` gains "Get verified by MechDost" and "Connect with mechanics across Chhattisgarh".

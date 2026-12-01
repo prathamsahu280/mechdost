@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
@@ -22,7 +22,9 @@ describe('every Mechanic Network page guards itself on the server', () => {
     it(f.slice(root.length), () => {
       const src = readFileSync(f, 'utf8');
       if (/\bredirect\(/.test(src) && !src.includes('ClientMessages')) return; // redirect-only pages render nothing
-      expect(src).toMatch(/await guardUstaadPage\(\)/);
+      expect(src).toMatch(/await guardUstaadPage\(/);
+      // Only the Home may take the signed-out placeholder (founder 2026-12-01); every other page keeps the real 404.
+      if (!f.endsWith(`ustaad${sep}page.tsx`)) expect(src).not.toMatch(/allowPreview/);
     });
   }
   it('the guard 404s when the network is off or hidden from this viewer', () => {

@@ -1725,6 +1725,21 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     note: API_NOTE,
     realApi: true,
   },
+  // Founder 2026-12-01: signed out, /ustaad shows a static blurred placeholder instead of "page not found".
+  {
+    code: 'API-USTAAD-PREVIEW',
+    page: 'Mechanic Network placeholder (/ustaad), signed out',
+    component:
+      'Blurred, inert, aria-hidden sample posts (made-up names, plain-gradient photo blocks) under a blue shield; one card: "for verified mechanics and workshops", Apply as a mechanic (primary), Sign in (returns to /ustaad); nothing from the real feed fetched; card clear of the phone dock',
+    path: '/ustaad',
+    scope: 'main',
+    strategy: 'pairwise',
+    params: [...env, { name: 'auth', values: ['out'] }, stress],
+    checks: [...BASE_CHECKS, 'axe'],
+    sweep: 4,
+    note: API_NOTE,
+    realApi: true,
+  },
   // ─────────────── Ustaad messages, My network, Discover (spec 23 § 4 flows 7–8, § 5; D2 web) ───────────────
   {
     code: 'API-USTAAD-MESSAGES',

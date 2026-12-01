@@ -17,6 +17,7 @@ import { TrendingTags } from '@/components/ustaad/home/trending-tags';
 import { RulesLink } from '@/components/ustaad/rules-link';
 import { UstaadIcon, type UstaadIconName } from '@/components/ustaad/shell/icons';
 import { CoachMark } from '@/components/ustaad/tutorial/coach-mark';
+import { UstaadSignedOutPreview } from '@/components/ustaad/signed-out-preview';
 import { UstaadGreeting } from '@/components/ustaad/shell/ustaad-gate';
 import type { Locale } from '@/i18n/routing';
 import { localePath } from '@/lib/locale-path';
@@ -29,7 +30,8 @@ interface Props {
 
 /**
  * No network name in the tab title: during the staff preview the same page is served to everyone and the client gate
- * shows "page not found" to those refused, so the title must not name the network (review 2026-11-26).
+ * shows "page not found" to those refused, so the title must not name the network (review 2026-11-26). Still noindex
+ * for the signed-out placeholder (founder 2026-12-01, decision logged): it is not a landing page.
  */
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
@@ -57,8 +59,16 @@ const SHORTCUTS: readonly { key: ShortcutKey; icon: UstaadIconName; path: string
  * action); B–E fill stories, questions and the feed. Server-rendered; the greeting is the only client island.
  */
 export default async function UstaadHome({ params, searchParams }: Props) {
-  await guardUstaadPage();
+  const access = await guardUstaadPage({ allowPreview: true });
   const { locale } = await params;
+  // Signed out during the staff preview (founder 2026-12-01): the static placeholder, before anything of the network.
+  if (access === 'preview') {
+    return (
+      <div className="mx-auto w-full max-w-[1200px] px-4 py-6 tab:px-6 tab:py-10">
+        <UstaadSignedOutPreview locale={locale} />
+      </div>
+    );
+  }
   const following = (await searchParams)?.tab === 'following';
   const t = await getTranslations({ locale, namespace: 'ustaad.home' });
   const href = (path: string) => localePath(path, locale);

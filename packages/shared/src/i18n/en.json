@@ -7235,6 +7235,28 @@
     "tileOpen": "Shop {name}"
   },
   "ustaad": {
+    "signedOutPreview": {
+      "title": "The Mechanic Network is for verified mechanics and workshops",
+      "body": "Ask an Ustaad, share your work and find jobs near you. Get verified as a mechanic to open it.",
+      "apply": "Apply as a mechanic",
+      "signIn": "Already approved? Sign in",
+      "previewLabel": "A sample of the Mechanic Network feed with made-up posts. The real network opens after you are verified.",
+      "sampleTag": "Sample",
+      "p1Name": "Sample Mechanic A",
+      "p1Role": "Two-wheeler mechanic",
+      "p1Text": "Sample post: bike was jerking at low speed. Cleaned the carburettor jets and set the idle screw. Runs smooth now.",
+      "p2Name": "Sample Mechanic B",
+      "p2Role": "Car AC mechanic",
+      "p2Text": "Sample post: AC not cooling in a hatchback. Found the condenser fan relay dead. Changed it, gas pressure checked, cooling is back.",
+      "p3Name": "Sample Mechanic C",
+      "p3Role": "Truck mechanic",
+      "p3Text": "Sample question: truck pulling to one side after a long trip. What should I check first, brake drum or alignment?",
+      "p4Name": "Sample Mechanic D",
+      "p4Role": "Workshop owner",
+      "p4Text": "Sample tip: always torque the wheel nuts in a star pattern and check them again after 50 km.",
+      "likes": "Like",
+      "comments": "Comment"
+    },
     "shell": {
       "brand": "Mechanic Network",
       "tagline": "Hunar dikhao. Pehchaan banao.",
