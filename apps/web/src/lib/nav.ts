@@ -37,6 +37,19 @@ export const MECHANICS_NAV = {
   href: '/mechanics',
   activePrefix: '/mechanics',
 } as const;
+/**
+ * The dock's "Network" tab (founder 2026-12-01: "for mechanics at the bottom bar … add mechanic network down there").
+ * Shown to Mechanic Network members (approved mechanics and workshops, from the pre-paint partner hint) in place of
+ * "Workshops", which is for vehicle owners finding a workshop. The swap is CSS (`.tab-member-only`, `.tab-guest-only`
+ * in globals.css), so the page stays static and nothing shifts.
+ */
+export const NETWORK_TAB = {
+  key: 'mechanics',
+  href: '/ustaad',
+  activePrefix: '/ustaad',
+  replaces: 'workshops',
+} as const;
+
 export type NavKey =
   PrimaryNavKey | typeof BUSINESS_NAV.key | typeof ROADSIDE_NAV.key | typeof MECHANICS_NAV.key;
 
