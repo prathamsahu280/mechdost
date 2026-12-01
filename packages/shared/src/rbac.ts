@@ -80,6 +80,9 @@ export const PERMISSIONS = {
   'audit:read': 'Read the audit log',
   'exports:run': 'Download CSV exports of orders, refunds, service requests, partners and customers',
   'analytics:read': 'Read dashboards and reports',
+  // Admin → AI usage & cost and Admin → Chatbot (founder 2026-12-01): finance and super admin.
+  'ai_cost:read': 'Read AI usage and cost per feature (today, week, month)',
+  'assistant:manage': 'Edit the assistant FAQ answers and notes; approve or dismiss FAQ suggestions',
   // Ustaad Network (spec 23 § 3). Member permissions sit on the `mechanic` role; levels, track and status are checked
   // in the repositories on every call, never cached in the token.
   // My Garage admin (2026-11-29): vehicles belong to no city, so both need an all-cities grant (spec 08, spec 15).
@@ -241,6 +244,7 @@ export const ROLES = {
       'analytics:read',
       'audit:read',
       'coins:read',
+      'ai_cost:read',
     ],
   },
   catalogue_manager: {

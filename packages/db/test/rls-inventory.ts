@@ -218,6 +218,12 @@ const USTAAD_NONE = [
   'ustaad_save_collections',
   'ustaad_saved_items',
   'ustaad_whatsapp_holds',
+  // Customer assistant and AI cost (migration 0135): API and worker only.
+  'ai_usage_events',
+  'assistant_faqs',
+  'assistant_questions',
+  'assistant_feedback',
+  'assistant_faq_suggestions',
   'ustaad_story_views',
   'ustaad_strikes',
   'ustaad_tag_follows',

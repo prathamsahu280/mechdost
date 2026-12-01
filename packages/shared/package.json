@@ -45,6 +45,8 @@
     "./devices": "./src/devices.ts",
     "./password-policy": "./src/password-policy.ts",
     "./usage": "./src/usage.ts",
+    "./ai-usage": "./src/ai-usage.ts",
+    "./assistant": "./src/assistant.ts",
     "./usage-copy": "./src/usage-copy.ts",
     "./content": "./src/content.ts",
     "./policy": "./src/policy.ts",

@@ -1,0 +1,1565 @@
+[
+  {
+    "key": "delivery-areas-pin-check",
+    "topic": "delivery",
+    "phrasings": {
+      "en": [
+        "do you deliver to my area",
+        "which areas do you deliver to",
+        "how do i check delivery for my pin code"
+      ],
+      "hi": ["क्या आप मेरे इलाके में डिलीवरी करते हैं", "किन इलाकों में डिलीवरी होती है"],
+      "hinglish": [
+        "mere area me delivery hoti hai kya",
+        "kis kis area me delivery milti hai",
+        "pin code se delivery check kaise kare"
+      ]
+    },
+    "answer": {
+      "en": "We are starting in Raipur. Enter your PIN code on the product page or at checkout: it shows whether we can deliver to you, the price, the delivery charge and how many days it takes.",
+      "hi": "हम रायपुर से शुरू कर रहे हैं। प्रोडक्ट पेज या चेकआउट पर अपना पिन कोड डालें: इससे पता चलता है कि हम आप तक पहुँचा सकते हैं या नहीं, दाम, डिलीवरी शुल्क और कितने दिन लगेंगे।",
+      "hinglish": "Hum Raipur se shuru kar rahe hain. Product page ya checkout par apna PIN code daalein: isse pata chalta hai ki delivery hogi ya nahi, daam, delivery charge aur kitne din lagenge."
+    },
+    "link": {
+      "href": "/policies/delivery",
+      "label": {
+        "en": "Delivery and payment",
+        "hi": "डिलीवरी और भुगतान",
+        "hinglish": "Delivery aur payment"
+      }
+    },
+    "liveData": false,
+    "source": "packages/shared/src/i18n/en.json policies.delivery.pinBody, checkout.pincodeHint; CLAUDE.md (launch in Raipur)"
+  },
+  {
+    "key": "delivery-time-days",
+    "topic": "delivery",
+    "phrasings": {
+      "en": ["how many days will delivery take", "when will my order arrive", "how long does delivery take"],
+      "hi": ["डिलीवरी में कितने दिन लगेंगे", "मेरा ऑर्डर कब पहुँचेगा"],
+      "hinglish": ["delivery kitne din me hogi", "order kab tak aayega", "kab tak milega saman"]
+    },
+    "answer": {
+      "en": "Delivery days depend on the part and your PIN code. Enter your PIN code on the product page to see the exact number of days before you order.",
+      "hi": "डिलीवरी के दिन पार्ट और आपके पिन कोड पर निर्भर करते हैं। ऑर्डर से पहले प्रोडक्ट पेज पर पिन कोड डालकर दिनों की सही संख्या देखें।",
+      "hinglish": "Delivery ke din part aur aapke PIN code par depend karte hain. Order se pehle product page par PIN code daalkar din ki sahi ginti dekh lein."
+    },
+    "link": {
+      "href": "/policies/delivery",
+      "label": {
+        "en": "Delivery and payment",
+        "hi": "डिलीवरी और भुगतान",
+        "hinglish": "Delivery aur payment"
+      }
+    },
+    "liveData": false,
+    "source": "packages/shared/src/i18n/en.json policies.delivery.pinBody"
+  },
+  {
+    "key": "delivery-charge-free",
+    "topic": "delivery",
+    "phrasings": {
+      "en": [
+        "what is the delivery charge",
+        "is delivery free",
+        "do you charge for delivery",
+        "free delivery limit"
+      ],
+      "hi": ["डिलीवरी शुल्क कितना है", "क्या डिलीवरी मुफ़्त है"],
+      "hinglish": ["delivery charge kitna hai", "delivery free hai kya", "delivery ka paisa lagta hai kya"]
+    },
+    "answer": {
+      "en": "The delivery charge is shown separately before you order. Delivery is free above the amount shown at checkout. Part prices already include GST.",
+      "hi": "डिलीवरी शुल्क ऑर्डर से पहले अलग से दिखता है। चेकआउट पर दिखाई गई रकम से ऊपर के ऑर्डर पर डिलीवरी मुफ़्त है। पार्ट्स के दामों में GST शामिल है।",
+      "hinglish": "Delivery charge order se pehle alag se dikhta hai. Checkout par dikhayi gayi raqam se upar ke order par delivery free hai. Part ke daam me GST shamil hai."
+    },
+    "link": {
+      "href": "/policies/delivery",
+      "label": {
+        "en": "Delivery and payment",
+        "hi": "डिलीवरी और भुगतान",
+        "hinglish": "Delivery aur payment"
+      }
+    },
+    "liveData": false,
+    "source": "packages/shared/src/i18n/en.json policies.delivery.pricesBody"
+  },
+  {
+    "key": "delivery-code-handover",
+    "topic": "delivery",
+    "phrasings": {
+      "en": [
+        "what is the delivery code",
+        "who should i give the delivery code to",
+        "do i need an otp for delivery"
+      ],
+      "hi": ["डिलीवरी कोड क्या है", "डिलीवरी कोड किसे बताना है"],
+      "hinglish": [
+        "delivery code kya hota hai",
+        "delivery code kisko dena hai",
+        "delivery otp kab batana hai"
+      ]
+    },
+    "answer": {
+      "en": "When your order is out for delivery you get a 4-digit delivery code. Give it to the delivery person only when the parts are in your hands.",
+      "hi": "ऑर्डर डिलीवरी के लिए निकलते ही आपको 4 अंकों का डिलीवरी कोड मिलता है। यह कोड डिलीवरी करने वाले को तभी दें जब पार्ट्स आपके हाथ में हों।",
+      "hinglish": "Order delivery ke liye nikalte hi aapko 4 ank ka delivery code milta hai. Ye code delivery karne wale ko tabhi dein jab parts aapke haath me ho."
+    },
+    "link": {
+      "href": "/policies/delivery",
+      "label": {
+        "en": "Delivery and payment",
+        "hi": "डिलीवरी और भुगतान",
+        "hinglish": "Delivery aur payment"
+      }
+    },
+    "liveData": false,
+    "source": "packages/shared/src/i18n/en.json policies.delivery.codeBody"
+  },
+  {
+    "key": "payment-methods",
+    "topic": "payments",
+    "phrasings": {
+      "en": ["how can i pay", "which payment methods do you accept", "can i pay by upi or card"],
+      "hi": ["मैं भुगतान कैसे कर सकता हूँ", "कौन-कौन से पेमेंट तरीके चलते हैं"],
+      "hinglish": ["payment kaise kare", "upi se payment ho jayega kya", "card ya netbanking chalta hai kya"]
+    },
+    "answer": {
+      "en": "You can pay online with UPI, cards or net banking through Razorpay. Online payment is taken when you place the order. Cash on delivery is available for approved customers.",
+      "hi": "आप Razorpay से UPI, कार्ड या नेट बैंकिंग द्वारा ऑनलाइन भुगतान कर सकते हैं। ऑनलाइन भुगतान ऑर्डर देते समय लिया जाता है। मंज़ूर किए गए ग्राहकों के लिए कैश ऑन डिलीवरी भी है।",
+      "hinglish": "Aap Razorpay se UPI, card ya net banking se online payment kar sakte hain. Online payment order dete samay liya jata hai. Approved customers ke liye cash on delivery bhi hai."
+    },
+    "link": {
+      "href": "/policies/delivery",
+      "label": {
+        "en": "Delivery and payment",
+        "hi": "डिलीवरी और भुगतान",
+        "hinglish": "Delivery aur payment"
+      }
+    },
+    "liveData": false,
+    "source": "packages/shared/src/i18n/en.json policies.delivery.payBody; checkout.onlineRazorpay, codNot_not_approved"
+  },
+  {
+    "key": "cod-who-can-use",
+    "topic": "payments",
+    "phrasings": {
+      "en": ["can i pay cash on delivery", "is cod available", "who can use cash on delivery"],
+      "hi": ["क्या कैश ऑन डिलीवरी मिलती है", "कैश ऑन डिलीवरी कौन ले सकता है"],
+      "hinglish": ["cod milega kya", "cash on delivery hai kya", "cod kiske liye hai"]
+    },
+    "answer": {
+      "en": "Cash on delivery is for customers we approve and for verified Mechanic Network members. If it is not on your account yet, pay online now or ask for it from your account.",
+      "hi": "कैश ऑन डिलीवरी हमारे मंज़ूर किए ग्राहकों और सत्यापित मैकेनिक नेटवर्क सदस्यों के लिए है। अगर आपके अकाउंट पर अभी नहीं है, तो ऑनलाइन भुगतान करें या अकाउंट से इसके लिए अनुरोध करें।",
+      "hinglish": "Cash on delivery un customers ke liye hai jinhe hum approve karte hain aur verified Mechanic Network members ke liye. Agar abhi aapke account par nahi hai to online pay karein ya account se request karein."
+    },
+    "link": {
+      "href": "/account/payments",
+      "label": {
+        "en": "My payments",
+        "hi": "मेरे भुगतान",
+        "hinglish": "Mere payments"
+      }
+    },
+    "liveData": false,
+    "source": "packages/shared/src/i18n/en.json checkout.codNot_not_approved, codNot_ustaad_not_member; policies.terms.accountBody"
+  },
+  {
+    "key": "cod-limit-request",
+    "topic": "payments",
+    "phrasings": {
+      "en": [
+        "what is the cod limit",
+        "how do i request cash on delivery",
+        "why is cod not showing at checkout"
+      ],
+      "hi": ["कैश ऑन डिलीवरी की सीमा कितनी है", "कैश ऑन डिलीवरी के लिए अनुरोध कैसे करें"],
+      "hinglish": [
+        "cod ki limit kitni hai",
+        "cod ke liye request kaise kare",
+        "checkout par cod kyu nahi dikh raha"
+      ]
+    },
+    "answer": {
+      "en": "Cash on delivery works up to the limit shown at checkout, and not at every PIN code. To ask for it, open your account, go to payments and send a request; our team usually answers within a day.",
+      "hi": "कैश ऑन डिलीवरी चेकआउट पर दिखाई गई सीमा तक चलती है, और हर पिन कोड पर नहीं। इसके लिए अकाउंट में भुगतान खोलकर अनुरोध भेजें; हमारी टीम आमतौर पर एक दिन में जवाब देती है।",
+      "hinglish": "Cash on delivery checkout par dikhayi gayi limit tak chalta hai, har PIN code par nahi. Iske liye account me payments kholkar request bhejein; hamari team aam taur par ek din me jawab deti hai."
+    },
+    "link": {
+      "href": "/account/payments",
+      "label": {
+        "en": "My payments",
+        "hi": "मेरे भुगतान",
+        "hinglish": "Mere payments"
+      }
+    },
+    "liveData": false,
+    "source": "packages/shared/src/i18n/en.json policies.delivery.payBody; checkout.codNot_over_cap, codNot_pincode; codRequest.intro"
+  },
+  {
+    "key": "payment-taken-when",
+    "topic": "payments",
+    "phrasings": {
+      "en": [
+        "when is my online payment charged",
+        "what if my order cannot be delivered after i paid",
+        "is my payment safe"
+      ],
+      "hi": ["ऑनलाइन भुगतान कब कटता है", "पैसे देने के बाद ऑर्डर न पहुँचे तो क्या होगा"],
+      "hinglish": [
+        "online payment kab katta hai",
+        "payment ke baad order na aaye to kya hoga",
+        "paisa kat gaya order nahi hua"
+      ]
+    },
+    "answer": {
+      "en": "Online payments are taken when you place the order. If we cannot fulfil an order, the full amount is refunded to the way you paid, and you pay nothing on cash-on-delivery orders.",
+      "hi": "ऑनलाइन भुगतान ऑर्डर देते समय लिया जाता है। अगर हम ऑर्डर पूरा नहीं कर पाते, तो पूरी रकम उसी तरीके से लौटाई जाती है जिससे आपने भुगतान किया था, और कैश ऑन डिलीवरी ऑर्डर पर आप कुछ नहीं चुकाते।",
+      "hinglish": "Online payment order dete samay liya jata hai. Agar hum order pura nahi kar paate to poori raqam usi tarike se wapas hoti hai jisse aapne pay kiya tha, aur cash on delivery order par aap kuch nahi dete."
+    },
+    "link": {
+      "href": "/policies/delivery",
+      "label": {
+        "en": "Delivery and payment",
+        "hi": "डिलीवरी और भुगतान",
+        "hinglish": "Delivery aur payment"
+      }
+    },
+    "liveData": false,
+    "source": "packages/shared/src/i18n/en.json policies.delivery.payBody, policies.returns.unfulfilledBody"
+  },
+  {
+    "key": "track-order",
+    "topic": "orders",
+    "phrasings": {
+      "en": ["where is my order", "how do i track my order", "order status"],
+      "hi": ["मेरा ऑर्डर कहाँ है", "ऑर्डर ट्रैक कैसे करें"],
+      "hinglish": ["order kaha hai", "order track kaise kare", "mera order kab aayega status"]
+    },
+    "answer": {
+      "en": "Sign in and open your orders in your account to see live status. Each order has a code like MD-... Keep it handy if you contact support.",
+      "hi": "साइन इन करके अकाउंट में अपने ऑर्डर खोलें, वहाँ लाइव स्थिति दिखती है। हर ऑर्डर का एक कोड होता है, जैसे MD-...। सहायता से बात करते समय उसे पास रखें।",
+      "hinglish": "Sign in karke account me apne orders kholein, wahan live status dikhta hai. Har order ka ek code hota hai, jaise MD-.... Support se baat karte samay use paas rakhein."
+    },
+    "link": {
+      "href": "/account/orders",
+      "label": {
+        "en": "My orders",
+        "hi": "मेरे ऑर्डर",
+        "hinglish": "Mere orders"
+      }
+    },
+    "liveData": false,
+    "source": "packages/shared/src/i18n/en.json assistant.a_track; CLAUDE.md (public codes MD-...)"
+  },
+  {
+    "key": "order-confirmed-meaning",
+    "topic": "orders",
+    "phrasings": {
+      "en": [
+        "what happens after i place an order",
+        "how does my order get confirmed",
+        "order placed but not confirmed"
+      ],
+      "hi": ["ऑर्डर देने के बाद क्या होता है", "मेरा ऑर्डर पक्का कैसे होता है"],
+      "hinglish": [
+        "order dene ke baad kya hota hai",
+        "order confirm kaise hota hai",
+        "order confirm kab hoga"
+      ]
+    },
+    "answer": {
+      "en": "MechDost checks availability for your PIN code. Once your order is confirmed, we tell you it is on its way. If we cannot fulfil it, we let you know and you pay nothing.",
+      "hi": "MechDost आपके पिन कोड के लिए उपलब्धता जाँचता है। ऑर्डर पक्का होते ही हम आपको बताते हैं कि वह रास्ते में है। अगर हम उसे पूरा नहीं कर पाते, तो आपको बताते हैं और आपको कुछ नहीं चुकाना पड़ता।",
+      "hinglish": "MechDost aapke PIN code ke liye availability check karta hai. Order pakka hote hi hum batate hain ki wo raste me hai. Agar hum pura nahi kar paate to aapko batate hain aur aapko kuch nahi dena padta."
+    },
+    "link": {
+      "href": "/policies/delivery",
+      "label": {
+        "en": "Delivery and payment",
+        "hi": "डिलीवरी और भुगतान",
+        "hinglish": "Delivery aur payment"
+      }
+    },
+    "liveData": false,
+    "source": "packages/shared/src/i18n/en.json policies.delivery.confirmBody; decisions.md (MechDost the only party named)"
+  },
+  {
+    "key": "order-notifications",
+    "topic": "orders",
+    "phrasings": {
+      "en": ["how will i get order updates", "will i get whatsapp updates", "how to stop whatsapp messages"],
+      "hi": ["ऑर्डर की जानकारी कैसे मिलेगी", "WhatsApp पर अपडेट कैसे बंद करें"],
+      "hinglish": [
+        "order ke updates kaise milenge",
+        "whatsapp messages band kaise kare",
+        "stop kaise kare whatsapp"
+      ]
+    },
+    "answer": {
+      "en": "We send updates about your orders, bookings and support requests by SMS, email, WhatsApp and in the app. Offers and promotions come only if you agreed, and you can stop them any time; on WhatsApp reply STOP.",
+      "hi": "हम आपके ऑर्डर, बुकिंग और सहायता अनुरोधों की जानकारी SMS, ईमेल, WhatsApp और ऐप में भेजते हैं। ऑफ़र सिर्फ़ तभी आते हैं जब आपने हामी भरी हो, और आप कभी भी रोक सकते हैं; WhatsApp पर STOP लिखें।",
+      "hinglish": "Hum aapke order, booking aur support requests ke updates SMS, email, WhatsApp aur app me bhejte hain. Offers sirf tab aate hain jab aapne haami bhari ho, aur aap kabhi bhi rok sakte hain; WhatsApp par STOP likhein."
+    },
+    "link": {
+      "href": "/account/orders",
+      "label": {
+        "en": "My orders",
+        "hi": "मेरे ऑर्डर",
+        "hinglish": "Mere orders"
+      }
+    },
+    "liveData": false,
+    "source": "packages/shared/src/i18n/en.json policies.terms.messagesBody"
+  },
+  {
+    "key": "cancel-order",
+    "topic": "cancel_refund",
+    "phrasings": {
+      "en": ["how do i cancel my order", "can i cancel an order", "cancel order"],
+      "hi": ["ऑर्डर रद्द कैसे करें", "क्या मैं ऑर्डर कैंसल कर सकता हूँ"],
+      "hinglish": ["order cancel kaise kare", "order cancel ho sakta hai kya", "order radd karna hai"]
+    },
+    "answer": {
+      "en": "You can cancel until your order is packed. Open the order in your account to cancel it. Online payments are refunded in full once our team approves it, and cash-on-delivery orders cost you nothing.",
+      "hi": "ऑर्डर पैक होने से पहले तक आप उसे रद्द कर सकते हैं। अकाउंट में ऑर्डर खोलकर रद्द करें। ऑनलाइन भुगतान हमारी टीम की मंज़ूरी के बाद पूरा लौटाया जाता है, और कैश ऑन डिलीवरी ऑर्डर पर आप कुछ नहीं चुकाते।",
+      "hinglish": "Order pack hone se pehle tak aap use cancel kar sakte hain. Account me order kholkar cancel karein. Online payment hamari team ki approval ke baad poora wapas hota hai, aur cash on delivery order par aap kuch nahi dete."
+    },
+    "link": {
+      "href": "/account/orders",
+      "label": {
+        "en": "My orders",
+        "hi": "मेरे ऑर्डर",
+        "hinglish": "Mere orders"
+      }
+    },
+    "liveData": false,
+    "source": "packages/shared/src/i18n/en.json policies.delivery.cancelBody, policies.returns.unfulfilledBody"
+  },
+  {
+    "key": "no-returns-exchange",
+    "topic": "cancel_refund",
+    "phrasings": {
+      "en": [
+        "can i return a part",
+        "do you take returns",
+        "can i exchange a part",
+        "i ordered the wrong part can i return it"
+      ],
+      "hi": ["क्या पार्ट वापस कर सकते हैं", "क्या पार्ट बदला जा सकता है"],
+      "hinglish": [
+        "return ho sakta hai kya",
+        "part exchange hoga kya",
+        "galat part mangaya wapas kar sakta hu"
+      ]
+    },
+    "answer": {
+      "en": "No. Products cannot be returned or exchanged if you change your mind, order the wrong part or no longer need it, so please check fitment first. Faulty, damaged or wrong parts are handled through support.",
+      "hi": "नहीं। मन बदलने, ग़लत पार्ट ऑर्डर करने या ज़रूरत न रहने पर प्रोडक्ट वापस या बदले नहीं जाते, इसलिए पहले फ़िटमेंट जाँच लें। ख़राब, टूटे या ग़लत पार्ट सहायता से देखे जाते हैं।",
+      "hinglish": "Nahi. Mann badalne, galat part order karne ya zarurat na rehne par product wapas ya exchange nahi hote, isliye pehle fitment check kar lein. Kharab, toote ya galat part support ke zariye dekhe jaate hain."
+    },
+    "link": {
+      "href": "/policies/returns",
+      "label": {
+        "en": "Returns and refunds",
+        "hi": "रिटर्न, रिफ़ंड और ख़राब पार्ट",
+        "hinglish": "Returns aur refund"
+      }
+    },
+    "liveData": false,
+    "source": "packages/shared/src/i18n/en.json policies.returns.noReturnsBody, lead"
+  },
+  {
+    "key": "refund-how-long",
+    "topic": "cancel_refund",
+    "phrasings": {
+      "en": [
+        "when will i get my refund",
+        "how long does a refund take",
+        "where does my refund go",
+        "refund for cash on delivery order"
+      ],
+      "hi": ["रिफ़ंड कब मिलेगा", "रिफ़ंड कहाँ आएगा"],
+      "hinglish": [
+        "refund kab milega",
+        "paisa wapas kab aayega",
+        "refund kitne din me aata hai",
+        "cod ka refund kaise milega"
+      ]
+    },
+    "answer": {
+      "en": "Refunds go back the way you paid; for cash-on-delivery orders, to your bank account or UPI ID. We start the refund within 2 working days of approval, and banks usually take 5 to 7 working days.",
+      "hi": "रिफ़ंड उसी तरीके से लौटता है जिससे आपने भुगतान किया था; कैश ऑन डिलीवरी ऑर्डर के लिए आपके बैंक खाते या UPI ID में। मंज़ूरी के 2 कामकाजी दिनों में हम रिफ़ंड शुरू करते हैं; बैंक आमतौर पर 5 से 7 कामकाजी दिन लेते हैं।",
+      "hinglish": "Refund usi tarike se wapas aata hai jisse aapne pay kiya tha; cash on delivery order ke liye aapke bank account ya UPI ID me. Approval ke 2 working days me hum refund shuru karte hain; bank aam taur par 5 se 7 working days lete hain."
+    },
+    "link": {
+      "href": "/policies/returns",
+      "label": {
+        "en": "Returns and refunds",
+        "hi": "रिटर्न, रिफ़ंड और ख़राब पार्ट",
+        "hinglish": "Returns aur refund"
+      }
+    },
+    "liveData": false,
+    "source": "packages/shared/src/i18n/en.json policies.returns.refundsBody"
+  },
+  {
+    "key": "refund-status-where",
+    "topic": "cancel_refund",
+    "phrasings": {
+      "en": ["how do i see my refund status", "refund not received"],
+      "hi": ["रिफ़ंड की स्थिति कहाँ देखें", "रिफ़ंड नहीं मिला"],
+      "hinglish": ["refund ka status kaha dekhe", "refund nahi mila abhi tak"]
+    },
+    "answer": {
+      "en": "Open Refunds in your account to see where each refund stands. If it is past the times above, raise a support request with your order code.",
+      "hi": "अकाउंट में रिफ़ंड खोलकर देखें कि हर रिफ़ंड किस चरण में है। अगर ऊपर बताए समय से ज़्यादा हो गया है, तो अपने ऑर्डर कोड के साथ सहायता अनुरोध भेजें।",
+      "hinglish": "Account me Refunds kholkar dekhein ki har refund kis stage me hai. Agar upar bataye samay se zyada ho gaya hai to apne order code ke saath support request bhejein."
+    },
+    "link": {
+      "href": "/support",
+      "label": {
+        "en": "Raise a support request",
+        "hi": "सहायता अनुरोध भेजें",
+        "hinglish": "Support request bhejein"
+      }
+    },
+    "liveData": false,
+    "source": "packages/shared/src/i18n/en.json myRefunds namespace; docs/specs/05-cancellations-returns-refunds.md; policies.returns.refundsBody"
+  },
+  {
+    "key": "faulty-damaged-wrong-part",
+    "topic": "faulty",
+    "phrasings": {
+      "en": ["my part is faulty", "part arrived damaged", "i received the wrong part", "part not working"],
+      "hi": ["पार्ट ख़राब निकला", "ग़लत पार्ट आ गया", "पार्ट टूटा हुआ आया"],
+      "hinglish": ["part kharab nikla", "galat part aa gaya", "part toota hua aaya hai"]
+    },
+    "answer": {
+      "en": "Contact support within 7 days of delivery with photos. Our team checks it, then replaces the part or refunds you. Raise it from your order in your account.",
+      "hi": "डिलीवरी के 7 दिनों के अंदर फ़ोटो के साथ सहायता से संपर्क करें। हमारी टीम जाँच करके पार्ट बदलती है या पैसे लौटाती है। अकाउंट में अपने ऑर्डर से अनुरोध भेजें।",
+      "hinglish": "Delivery ke 7 din ke andar photos ke saath support se contact karein. Hamari team check karke part badalti hai ya paise lautati hai. Account me apne order se request bhejein."
+    },
+    "link": {
+      "href": "/support",
+      "label": {
+        "en": "Raise a support request",
+        "hi": "सहायता अनुरोध भेजें",
+        "hinglish": "Support request bhejein"
+      }
+    },
+    "liveData": false,
+    "source": "packages/shared/src/i18n/en.json policies.returns.faultyBody (days = 7, CLAIM_DAYS); support.kind_order_issue"
+  },
+  {
+    "key": "claim-window-days",
+    "topic": "faulty",
+    "phrasings": {
+      "en": ["how many days do i have to report a faulty part", "claim period for damaged part"],
+      "hi": ["ख़राब पार्ट की शिकायत के लिए कितने दिन हैं"],
+      "hinglish": [
+        "kharab part ki complaint kitne din me kar sakte hai",
+        "damage claim ke liye kitne din milte hain"
+      ]
+    },
+    "answer": {
+      "en": "You have 7 days from delivery. Send photos of the part and the packing with your support request so our team can check it quickly.",
+      "hi": "डिलीवरी से 7 दिन का समय है। अपने सहायता अनुरोध के साथ पार्ट और पैकिंग की फ़ोटो भेजें ताकि हमारी टीम जल्दी जाँच सके।",
+      "hinglish": "Delivery se 7 din ka samay hai. Apne support request ke saath part aur packing ki photos bhejein taaki hamari team jaldi check kar sake."
+    },
+    "link": {
+      "href": "/policies/returns",
+      "label": {
+        "en": "Returns and refunds",
+        "hi": "रिटर्न, रिफ़ंड और ख़राब पार्ट",
+        "hinglish": "Returns aur refund"
+      }
+    },
+    "liveData": false,
+    "source": "packages/shared/src/i18n/en.json policies.returns.faultyBody"
+  },
+  {
+    "key": "part-warranty",
+    "topic": "faulty",
+    "phrasings": {
+      "en": ["is there a warranty on parts", "how do i claim manufacturer warranty"],
+      "hi": ["क्या पार्ट्स पर वारंटी मिलती है"],
+      "hinglish": ["part par warranty milti hai kya", "warranty claim kaise kare"]
+    },
+    "answer": {
+      "en": "Manufacturer warranties stay with the manufacturer, and we help you use them. Contact support with your order code and we will guide you.",
+      "hi": "निर्माता की वारंटी निर्माता के पास ही रहती है, और उसका फ़ायदा लेने में हम आपकी मदद करते हैं। अपने ऑर्डर कोड के साथ सहायता से संपर्क करें, हम बताएँगे।",
+      "hinglish": "Manufacturer ki warranty manufacturer ke paas hi rehti hai, aur use lene me hum aapki madad karte hain. Apne order code ke saath support se contact karein, hum guide karenge."
+    },
+    "link": {
+      "href": "/support",
+      "label": {
+        "en": "Raise a support request",
+        "hi": "सहायता अनुरोध भेजें",
+        "hinglish": "Support request bhejein"
+      }
+    },
+    "liveData": false,
+    "source": "packages/shared/src/i18n/en.json policies.terms.returnsBody"
+  },
+  {
+    "key": "coins-what-are",
+    "topic": "coins",
+    "phrasings": {
+      "en": ["what are mechdost coins", "how do coins work", "what are coins"],
+      "hi": ["MechDost कॉइन क्या हैं", "कॉइन कैसे काम करते हैं"],
+      "hinglish": ["mechdost coins kya hain", "coins kaise kaam karte hain", "coin ka kya matlab hai"]
+    },
+    "answer": {
+      "en": "MechDost Coins are a discount on later orders, not a wallet. At checkout each coin gives a fixed amount off, on up to a share of the product price (not delivery). See your balance in your account.",
+      "hi": "MechDost कॉइन आगे के ऑर्डर पर छूट हैं, वॉलेट नहीं। चेकआउट पर हर कॉइन से तय रकम की छूट मिलती है, प्रोडक्ट के दाम के एक हिस्से तक (डिलीवरी पर नहीं)। बैलेंस अकाउंट में देखें।",
+      "hinglish": "MechDost Coins aage ke orders par discount hain, wallet nahi. Checkout par har coin se tay raqam ki chhoot milti hai, product ke daam ke ek hisse tak (delivery par nahi). Balance account me dekhein."
+    },
+    "link": {
+      "href": "/account/coins",
+      "label": {
+        "en": "My MechDost Coins",
+        "hi": "मेरे MechDost कॉइन",
+        "hinglish": "Mere MechDost Coins"
+      }
+    },
+    "liveData": false,
+    "source": "packages/shared/src/i18n/en.json account.coinsLead, coinsRule1-3; policies.terms.coinsBody"
+  },
+  {
+    "key": "coins-cash-value",
+    "topic": "coins",
+    "phrasings": {
+      "en": ["can i withdraw coins as cash", "do coins have cash value", "can i transfer coins"],
+      "hi": ["क्या कॉइन को नकद में निकाल सकते हैं"],
+      "hinglish": ["coins ko cash me nikal sakte hain kya", "coin transfer ho sakta hai kya"]
+    },
+    "answer": {
+      "en": "No. Coins have no cash value and cannot be withdrawn, transferred, sold or exchanged for money. Refunds never become Coins either; they go to your original payment method.",
+      "hi": "नहीं। कॉइन का कोई नकद मूल्य नहीं है; इन्हें निकाला, ट्रांसफ़र, बेचा या पैसों में बदला नहीं जा सकता। रिफ़ंड भी कभी कॉइन नहीं बनता; वह आपके मूल भुगतान तरीके में लौटता है।",
+      "hinglish": "Nahi. Coins ka koi cash value nahi hai; inhe nikala, transfer, becha ya paison me badla nahi ja sakta. Refund bhi kabhi coins nahi banta; wo aapke original payment method me wapas aata hai."
+    },
+    "link": {
+      "href": "/account/coins",
+      "label": {
+        "en": "My MechDost Coins",
+        "hi": "मेरे MechDost कॉइन",
+        "hinglish": "Mere MechDost Coins"
+      }
+    },
+    "liveData": false,
+    "source": "packages/shared/src/i18n/en.json account.coinsRule3; policies.terms.coinsBody"
+  },
+  {
+    "key": "coins-cancelled-order",
+    "topic": "coins",
+    "phrasings": {
+      "en": ["i used coins and cancelled the order", "do i get my coins back"],
+      "hi": ["कॉइन वाला ऑर्डर रद्द हुआ तो कॉइन मिलेंगे"],
+      "hinglish": ["coins use kiye aur order cancel ho gaya", "cancel hone par coins wapas milenge kya"]
+    },
+    "answer": {
+      "en": "Yes. If an order that used coins is cancelled, the coins come back to you as coins. You can see them in your coin history.",
+      "hi": "हाँ। अगर कॉइन वाला ऑर्डर रद्द होता है, तो कॉइन आपको कॉइन के रूप में ही वापस मिल जाते हैं। कॉइन इतिहास में आप उन्हें देख सकते हैं।",
+      "hinglish": "Haan. Agar coins wala order cancel hota hai to coins aapko coins ke roop me hi wapas mil jaate hain. Coin history me aap unhe dekh sakte hain."
+    },
+    "link": {
+      "href": "/account/coins",
+      "label": {
+        "en": "My MechDost Coins",
+        "hi": "मेरे MechDost कॉइन",
+        "hinglish": "Mere MechDost Coins"
+      }
+    },
+    "liveData": false,
+    "source": "packages/shared/src/i18n/en.json policies.returns.coinsBody, account.coinsRule4"
+  },
+  {
+    "key": "book-workshop-how",
+    "topic": "workshop",
+    "phrasings": {
+      "en": ["how do i book a workshop", "how to get my vehicle serviced", "book a service"],
+      "hi": ["वर्कशॉप कैसे बुक करें", "गाड़ी की सर्विस कैसे करवाएँ"],
+      "hinglish": ["workshop kaise book kare", "gaadi ki service kaise karwaye", "service book karni hai"]
+    },
+    "answer": {
+      "en": "Tell us where your vehicle is. We show verified workshops nearby; pick one, or let MechDost choose for you. The workshop then proposes a time and expected cost, and your booking is confirmed when you accept.",
+      "hi": "बताएँ कि आपका वाहन कहाँ है। हम पास की सत्यापित वर्कशॉप दिखाते हैं; किसी एक को चुनें, या MechDost को आपके लिए चुनने दें। फिर वर्कशॉप समय और अनुमानित ख़र्च बताती है, और आपके स्वीकार करने पर बुकिंग पक्की होती है।",
+      "hinglish": "Batayein ki aapki gaadi kaha hai. Hum paas ki verified workshops dikhate hain; kisi ek ko chunein, ya MechDost ko aapke liye chunne dein. Phir workshop time aur expected cost batati hai, aur aapke accept karne par booking pakki hoti hai."
+    },
+    "link": {
+      "href": "/workshops",
+      "label": {
+        "en": "Find a workshop",
+        "hi": "वर्कशॉप खोजें",
+        "hinglish": "Workshop dhundhein"
+      }
+    },
+    "liveData": false,
+    "source": "packages/shared/src/i18n/en.json policies.service.findBody, proposalBody; CLAUDE.md (service flow)"
+  },
+  {
+    "key": "workshop-let-mechdost-choose",
+    "topic": "workshop",
+    "phrasings": {
+      "en": [
+        "can mechdost choose a workshop for me",
+        "how do i pick a workshop",
+        "are the workshops verified"
+      ],
+      "hi": ["क्या MechDost मेरे लिए वर्कशॉप चुन सकता है", "क्या वर्कशॉप सत्यापित हैं"],
+      "hinglish": [
+        "mechdost mere liye workshop chun lega kya",
+        "workshop kaise chune",
+        "kya workshop verified hain"
+      ]
+    },
+    "answer": {
+      "en": "Yes. We show verified workshops near you with their details, and you can pick one yourself or choose \"Let MechDost choose\". Location comes first, so allow your location or type your address or PIN code.",
+      "hi": "हाँ। हम आपके पास की सत्यापित वर्कशॉप उनकी जानकारी के साथ दिखाते हैं, और आप खुद चुन सकते हैं या \"MechDost चुने\" चुन सकते हैं। सबसे पहले लोकेशन चाहिए, इसलिए लोकेशन की अनुमति दें या पता या पिन कोड लिखें।",
+      "hinglish": "Haan. Hum aapke paas ki verified workshops unki details ke saath dikhate hain, aur aap khud chun sakte hain ya \"MechDost chune\" chun sakte hain. Sabse pehle location chahiye, isliye location allow karein ya address ya PIN code likhein."
+    },
+    "link": {
+      "href": "/workshops",
+      "label": {
+        "en": "Find a workshop",
+        "hi": "वर्कशॉप खोजें",
+        "hinglish": "Workshop dhundhein"
+      }
+    },
+    "liveData": false,
+    "source": "packages/shared/src/i18n/en.json policies.service.findBody; CLAUDE.md (service request flow)"
+  },
+  {
+    "key": "estimate-approval-per-line",
+    "topic": "workshop",
+    "phrasings": {
+      "en": [
+        "do i have to approve the estimate",
+        "will the workshop do extra work without asking",
+        "what is an itemised estimate"
+      ],
+      "hi": ["क्या मुझे अनुमान मंज़ूर करना होगा", "क्या वर्कशॉप बिना पूछे अतिरिक्त काम करेगी"],
+      "hinglish": [
+        "estimate approve karna padega kya",
+        "workshop bina puche extra kaam karegi kya",
+        "estimate me har line approve kaise hota hai"
+      ]
+    },
+    "answer": {
+      "en": "After checking your vehicle, the workshop sends an itemised estimate. You approve or decline each line. Work you have not approved is not done and not charged, and new work needs your new approval.",
+      "hi": "वाहन जाँचने के बाद वर्कशॉप हर काम का अलग-अलग अनुमान भेजती है। आप हर काम को मंज़ूर या नामंज़ूर करते हैं। जिस काम को आपने मंज़ूरी नहीं दी, वह न किया जाता है, न उसका पैसा लिया जाता है; नए काम के लिए आपकी नई मंज़ूरी चाहिए।",
+      "hinglish": "Gaadi check karne ke baad workshop har kaam ka alag-alag estimate bhejti hai. Aap har line approve ya decline karte hain. Jis kaam ko aapne approve nahi kiya wo na kiya jata hai na uska paisa liya jata hai; naye kaam ke liye aapki nayi approval chahiye."
+    },
+    "link": {
+      "href": "/policies/service-terms",
+      "label": {
+        "en": "Workshop bookings",
+        "hi": "वर्कशॉप बुकिंग",
+        "hinglish": "Workshop booking"
+      }
+    },
+    "liveData": false,
+    "source": "packages/shared/src/i18n/en.json policies.service.estimateBody, policies.terms.servicesBody"
+  },
+  {
+    "key": "cancel-booking-free",
+    "topic": "workshop",
+    "phrasings": {
+      "en": ["can i cancel my workshop booking", "is there a charge to cancel a service booking"],
+      "hi": ["क्या वर्कशॉप बुकिंग रद्द कर सकते हैं"],
+      "hinglish": ["workshop booking cancel kar sakte hain kya", "booking cancel karne par charge lagega kya"]
+    },
+    "answer": {
+      "en": "Yes. You can cancel a booking free of charge until the workshop has your vehicle. Open the service request in your account to cancel it.",
+      "hi": "हाँ। वर्कशॉप के पास वाहन पहुँचने से पहले तक आप बिना किसी शुल्क के बुकिंग रद्द कर सकते हैं। अकाउंट में सर्विस अनुरोध खोलकर रद्द करें।",
+      "hinglish": "Haan. Workshop ke paas gaadi pahunchne se pehle tak aap bina kisi charge ke booking cancel kar sakte hain. Account me service request kholkar cancel karein."
+    },
+    "link": {
+      "href": "/policies/service-terms",
+      "label": {
+        "en": "Workshop bookings",
+        "hi": "वर्कशॉप बुकिंग",
+        "hinglish": "Workshop booking"
+      }
+    },
+    "liveData": false,
+    "source": "packages/shared/src/i18n/en.json policies.service.cancelBody"
+  },
+  {
+    "key": "pay-workshop-bill",
+    "topic": "workshop",
+    "phrasings": {
+      "en": [
+        "how do i pay the workshop",
+        "when do i pay for the service",
+        "what will the final bill include"
+      ],
+      "hi": ["वर्कशॉप का बिल कैसे चुकाएँ"],
+      "hinglish": [
+        "workshop ka bill kaise bharu",
+        "service ka payment kab karna hai",
+        "final bill me kya hoga"
+      ]
+    },
+    "answer": {
+      "en": "When the work is done you get a final bill with only the work you approved, and you pay that bill. You pay the workshop for the work it did.",
+      "hi": "काम पूरा होने पर आपको सिर्फ़ मंज़ूर किए गए काम का अंतिम बिल मिलता है, और आप वही बिल चुकाते हैं। आप वर्कशॉप को उसके किए काम का भुगतान करते हैं।",
+      "hinglish": "Kaam poora hone par aapko sirf approve kiye gaye kaam ka final bill milta hai, aur aap wahi bill bharte hain. Aap workshop ko uske kiye kaam ka payment karte hain."
+    },
+    "link": {
+      "href": "/policies/service-terms",
+      "label": {
+        "en": "Workshop bookings",
+        "hi": "वर्कशॉप बुकिंग",
+        "hinglish": "Workshop booking"
+      }
+    },
+    "liveData": false,
+    "source": "packages/shared/src/i18n/en.json policies.service.billBody, policies.terms.servicesBody"
+  },
+  {
+    "key": "labour-promise-redo",
+    "topic": "workshop",
+    "phrasings": {
+      "en": [
+        "the workshop work was not right",
+        "can i get free redo of labour",
+        "what is the labour promise"
+      ],
+      "hi": ["वर्कशॉप का काम ठीक नहीं हुआ"],
+      "hinglish": ["workshop ne kaam theek nahi kiya", "labour promise kya hai", "free redo kaise milega"]
+    },
+    "answer": {
+      "en": "If MechDost runs a labour promise, the workshop redoes faulty labour free within the days printed on your bill. Open your service request and ask for a free redo, and support will contact the workshop.",
+      "hi": "अगर MechDost का मज़दूरी वादा लागू है, तो वर्कशॉप ख़राब काम को आपके बिल पर छपे दिनों के अंदर मुफ़्त दोबारा करती है। अपना सर्विस अनुरोध खोलकर मुफ़्त दोबारा करवाने को कहें, सहायता वर्कशॉप से बात करेगी।",
+      "hinglish": "Agar MechDost ka labour promise lagu hai to workshop kharab kaam ko aapke bill par likhe dino ke andar free me dobara karti hai. Apna service request kholkar free redo maangein, support workshop se baat karega."
+    },
+    "link": {
+      "href": "/support",
+      "label": {
+        "en": "Raise a support request",
+        "hi": "सहायता अनुरोध भेजें",
+        "hinglish": "Support request bhejein"
+      }
+    },
+    "liveData": false,
+    "source": "packages/shared/src/i18n/en.json trust.labourPromise*, labourClaim, support.kind_labour_redo"
+  },
+  {
+    "key": "estimate-before-booking",
+    "topic": "workshop",
+    "phrasings": {
+      "en": ["how much will my service cost", "what is the workshop price"],
+      "hi": ["सर्विस का ख़र्च कितना होगा"],
+      "hinglish": ["service ka kharcha kitna hoga", "workshop ka rate kya hai"]
+    },
+    "answer": {
+      "en": "The workshop suggests a date, a time slot and an expected cost range when you ask for a booking. The final amount follows the estimate lines you approve, so you see the cost before work begins.",
+      "hi": "बुकिंग माँगने पर वर्कशॉप तारीख़, समय और अनुमानित ख़र्च की सीमा बताती है। अंतिम रकम आपके मंज़ूर किए अनुमान की लाइनों के हिसाब से होती है, इसलिए काम शुरू होने से पहले ख़र्च दिख जाता है।",
+      "hinglish": "Booking maangne par workshop date, time slot aur expected cost range batati hai. Final raqam aapke approve kiye estimate lines ke hisab se hoti hai, isliye kaam shuru hone se pehle kharcha dikh jata hai."
+    },
+    "link": {
+      "href": "/workshops",
+      "label": {
+        "en": "Find a workshop",
+        "hi": "वर्कशॉप खोजें",
+        "hinglish": "Workshop dhundhein"
+      }
+    },
+    "liveData": false,
+    "source": "packages/shared/src/i18n/en.json policies.service.proposalBody, estimateBody"
+  },
+  {
+    "key": "roadside-what-is",
+    "topic": "roadside",
+    "phrasings": {
+      "en": ["my vehicle broke down on the road", "what is roadside help", "i am stuck on the road"],
+      "hi": ["गाड़ी सड़क पर ख़राब हो गई", "रोडसाइड मदद क्या है"],
+      "hinglish": ["gaadi raste me kharab ho gayi", "roadside help kya hai", "road par phans gaya hu"]
+    },
+    "answer": {
+      "en": "A verified mechanic or workshop comes to you. Allow your location or type your PIN code, pick your vehicle, and send the request. For an emergency, call 112.",
+      "hi": "एक जाँचा हुआ मैकेनिक या वर्कशॉप आपके पास आता है। लोकेशन की अनुमति दें या पिन कोड लिखें, वाहन चुनें और अनुरोध भेजें। आपातकाल में 112 पर कॉल करें।",
+      "hinglish": "Ek verified mechanic ya workshop aapke paas aata hai. Location allow karein ya PIN code likhein, vehicle chunein aur request bhejein. Emergency me 112 par call karein."
+    },
+    "link": {
+      "href": "/roadside",
+      "label": {
+        "en": "Get roadside help",
+        "hi": "रोडसाइड मदद पाएँ",
+        "hinglish": "Roadside help lein"
+      }
+    },
+    "liveData": false,
+    "source": "packages/shared/src/i18n/en.json roadside.lead, whereTitle, sos; docs/specs/22-roadside-assistance.md"
+  },
+  {
+    "key": "roadside-cost-advance",
+    "topic": "roadside",
+    "phrasings": {
+      "en": [
+        "how much does roadside help cost",
+        "what is the roadside advance",
+        "how do i pay the mechanic who comes"
+      ],
+      "hi": ["रोडसाइड मदद का ख़र्च कितना है", "रोडसाइड में एडवांस क्या है"],
+      "hinglish": [
+        "roadside help ka kitna charge hai",
+        "roadside advance kya hota hai",
+        "mechanic ko payment kaise karna hai"
+      ]
+    },
+    "answer": {
+      "en": "You see the advance before you confirm and pay it to send the request. After the work the mechanic adds the bill, and you pay only what is left after the advance, online or in cash to the mechanic.",
+      "hi": "पुष्टि से पहले आप अग्रिम राशि देखते हैं और अनुरोध भेजने के लिए उसे चुकाते हैं। काम के बाद मैकेनिक बिल जोड़ता है, और आप अग्रिम के बाद बची रकम ऑनलाइन या मैकेनिक को नकद चुकाते हैं।",
+      "hinglish": "Confirm karne se pehle aap advance dekhte hain aur request bhejne ke liye use dete hain. Kaam ke baad mechanic bill jodta hai, aur aap advance ke baad bachi raqam online ya mechanic ko cash me dete hain."
+    },
+    "link": {
+      "href": "/roadside",
+      "label": {
+        "en": "Get roadside help",
+        "hi": "रोडसाइड मदद पाएँ",
+        "hinglish": "Roadside help lein"
+      }
+    },
+    "liveData": false,
+    "source": "packages/shared/src/i18n/en.json roadside.advanceExplain, orCash, balance; docs/specs/22 Goal"
+  },
+  {
+    "key": "roadside-area-hours",
+    "topic": "roadside",
+    "phrasings": {
+      "en": [
+        "is roadside help available in my area",
+        "is roadside help available at night",
+        "which vehicles does roadside cover"
+      ],
+      "hi": ["क्या मेरे इलाके में रोडसाइड मदद मिलती है"],
+      "hinglish": [
+        "mere area me roadside help hai kya",
+        "raat me roadside help milegi kya",
+        "roadside me kaun si gaadi cover hoti hai"
+      ]
+    },
+    "answer": {
+      "en": "Roadside help works by PIN code and hours set for each city, and not every area is covered yet. Open the roadside page and enter your location; it tells you at once if your area, hour or vehicle type is not covered.",
+      "hi": "रोडसाइड मदद हर शहर के लिए तय पिन कोड और समय के हिसाब से चलती है, और अभी हर इलाका शामिल नहीं है। रोडसाइड पेज पर अपनी लोकेशन डालें; अगर आपका इलाका, समय या वाहन का प्रकार शामिल नहीं है तो तुरंत बता दिया जाता है।",
+      "hinglish": "Roadside help har shehar ke liye tay PIN code aur hours ke hisab se chalti hai, aur abhi har area cover nahi hai. Roadside page par apni location daalein; agar aapka area, time ya vehicle type cover nahi hai to turant bata diya jata hai."
+    },
+    "link": {
+      "href": "/roadside",
+      "label": {
+        "en": "Get roadside help",
+        "hi": "रोडसाइड मदद पाएँ",
+        "hinglish": "Roadside help lein"
+      }
+    },
+    "liveData": false,
+    "source": "packages/shared/src/i18n/en.json roadside.closed_RSA_*, err_RSA_*; docs/specs/22 Rulings"
+  },
+  {
+    "key": "roadside-arrival-code",
+    "topic": "roadside",
+    "phrasings": {
+      "en": ["what is the roadside arrival code", "what if no mechanic accepts my roadside request"],
+      "hi": ["रोडसाइड का अराइवल कोड क्या है"],
+      "hinglish": ["arrival code kya hai", "roadside request par koi mechanic na mile to kya hoga"]
+    },
+    "answer": {
+      "en": "Once a mechanic accepts, you get an arrival code. Show it only when the mechanic reaches you. If we cannot find a mechanic, the request is cancelled and your advance goes back after our team approves the refund.",
+      "hi": "मैकेनिक के स्वीकार करते ही आपको अराइवल कोड मिलता है। उसे तभी दिखाएँ जब मैकेनिक आप तक पहुँच जाए। अगर हमें मैकेनिक नहीं मिलता, तो अनुरोध रद्द हो जाता है और हमारी टीम की मंज़ूरी के बाद आपका अग्रिम लौटाया जाता है।",
+      "hinglish": "Mechanic ke accept karte hi aapko arrival code milta hai. Use tabhi dikhayein jab mechanic aap tak pahunch jaye. Agar hume mechanic nahi milta to request cancel ho jati hai aur hamari team ki approval ke baad aapka advance wapas hota hai."
+    },
+    "link": {
+      "href": "/roadside",
+      "label": {
+        "en": "Get roadside help",
+        "hi": "रोडसाइड मदद पाएँ",
+        "hinglish": "Roadside help lein"
+      }
+    },
+    "liveData": false,
+    "source": "packages/shared/src/i18n/en.json roadside.arrivalCodeHint, statusHint_cancelled"
+  },
+  {
+    "key": "garage-what-is",
+    "topic": "garage",
+    "phrasings": {
+      "en": ["what is my garage", "how do i add my vehicle", "where can i see all my vehicles"],
+      "hi": ["मेरा गैराज क्या है", "अपनी गाड़ी कैसे जोड़ें"],
+      "hinglish": ["my garage kya hai", "apni gaadi kaise add kare", "meri gaadiyan kaha dikhengi"]
+    },
+    "answer": {
+      "en": "My Garage keeps your vehicles, their parts, papers and reminders in one place. Add your vehicle to start. It is a guide built from workshop checks and what you add, not a diagnosis.",
+      "hi": "मेरा गैराज में आपके वाहन, उनके पार्ट्स, कागज़ात और रिमाइंडर एक जगह रहते हैं। शुरू करने के लिए अपना वाहन जोड़ें। यह वर्कशॉप की जाँच और आपकी जोड़ी जानकारी से बना मार्गदर्शन है, निदान नहीं।",
+      "hinglish": "My Garage me aapki gaadiyan, unke parts, papers aur reminders ek jagah rehte hain. Shuru karne ke liye apni gaadi add karein. Ye workshop ki jaanch aur aapki jodi jaankari se bana guide hai, diagnosis nahi."
+    },
+    "link": {
+      "href": "/garage",
+      "label": {
+        "en": "Open My Garage",
+        "hi": "मेरा गैराज खोलें",
+        "hinglish": "My Garage kholein"
+      }
+    },
+    "liveData": false,
+    "source": "packages/shared/src/i18n/en.json garage.title, emptyBody, footerNote"
+  },
+  {
+    "key": "garage-papers-reminders",
+    "topic": "garage",
+    "phrasings": {
+      "en": ["will it remind me when my puc or insurance expires", "how do i add my vehicle papers"],
+      "hi": ["क्या पीयूसी या बीमा ख़त्म होने पर रिमाइंडर मिलेगा"],
+      "hinglish": ["puc ya insurance khatam hone par reminder milega kya", "gaadi ke papers kaise add kare"]
+    },
+    "answer": {
+      "en": "Yes. Add the date printed on each paper (PUC, RC, road tax, licence, fitness, permit) and My Garage reminds you before it runs out. Keep official copies in DigiLocker or mParivahan.",
+      "hi": "हाँ। हर कागज़ (पीयूसी, आरसी, रोड टैक्स, लाइसेंस, फ़िटनेस, परमिट) पर छपी तारीख़ जोड़ें, और मेरा गैराज ख़त्म होने से पहले याद दिलाएगा। असली कॉपी DigiLocker या mParivahan में रखें।",
+      "hinglish": "Haan. Har paper (PUC, RC, road tax, licence, fitness, permit) par chhapi date add karein, aur My Garage khatam hone se pehle yaad dilayega. Asli copy DigiLocker ya mParivahan me rakhein."
+    },
+    "link": {
+      "href": "/garage",
+      "label": {
+        "en": "Open My Garage",
+        "hi": "मेरा गैराज खोलें",
+        "hinglish": "My Garage kholein"
+      }
+    },
+    "liveData": false,
+    "source": "packages/shared/src/i18n/en.json garage.paper_*, paperAddHelp, digilockerNote, rem_paper"
+  },
+  {
+    "key": "garage-parts-health",
+    "topic": "garage",
+    "phrasings": {
+      "en": ["how is the parts health score worked out", "how do i log a service done elsewhere"],
+      "hi": ["पार्ट्स का हेल्थ स्कोर कैसे बनता है"],
+      "hinglish": ["parts health score kaise banta hai", "bahar karwayi service garage me kaise likhe"]
+    },
+    "answer": {
+      "en": "The score uses parts (50), papers (25) and servicing (25), from dated checks only. A part not checked yet is left out. A check at a workshop fills it in, and you can log services done elsewhere yourself.",
+      "hi": "स्कोर पार्ट्स (50), कागज़ात (25) और सर्विस (25) से बनता है, सिर्फ़ तारीख़ वाली जाँच से। जिस पार्ट की जाँच नहीं हुई वह छोड़ दिया जाता है। वर्कशॉप की जाँच से वह भर जाता है, और बाहर करवाई सर्विस आप खुद दर्ज कर सकते हैं।",
+      "hinglish": "Score parts (50), papers (25) aur servicing (25) se banta hai, sirf dated checks se. Jis part ka check nahi hua wo chhod diya jata hai. Workshop ke check se wo bhar jata hai, aur bahar karwayi service aap khud log kar sakte hain."
+    },
+    "link": {
+      "href": "/garage",
+      "label": {
+        "en": "Open My Garage",
+        "hi": "मेरा गैराज खोलें",
+        "hinglish": "My Garage kholein"
+      }
+    },
+    "liveData": false,
+    "source": "packages/shared/src/i18n/en.json garage.howIntro, howLeftOut, logService"
+  },
+  {
+    "key": "mechanic-network-what",
+    "topic": "mechanic_network",
+    "phrasings": {
+      "en": [
+        "what is the mechanic network",
+        "who can join the mechanic network",
+        "can customers join the mechanic network"
+      ],
+      "hi": ["मैकेनिक नेटवर्क क्या है", "मैकेनिक नेटवर्क में कौन जुड़ सकता है"],
+      "hinglish": [
+        "mechanic network kya hai",
+        "mechanic network me kaun join kar sakta hai",
+        "kya customer mechanic network join kar sakta hai"
+      ]
+    },
+    "answer": {
+      "en": "The Mechanic Network is only for people who repair vehicles, to learn from each other. Customers and the public do not see its posts. Apply as a mechanic with your own details and one account.",
+      "hi": "मैकेनिक नेटवर्क सिर्फ़ गाड़ियाँ ठीक करने वालों के लिए है, ताकि वे एक-दूसरे से सीखें। ग्राहक और आम लोग इसकी पोस्ट नहीं देखते। मैकेनिक के रूप में अपनी जानकारी और एक ही खाते से आवेदन करें।",
+      "hinglish": "Mechanic Network sirf gaadi theek karne walon ke liye hai, taaki wo ek dusre se seekhein. Customers aur aam log iske posts nahi dekhte. Mechanic ke roop me apni jaankari aur ek hi account se apply karein."
+    },
+    "link": {
+      "href": "/mechanics",
+      "label": {
+        "en": "Mechanic Network",
+        "hi": "मैकेनिक नेटवर्क",
+        "hinglish": "Mechanic Network"
+      }
+    },
+    "liveData": false,
+    "source": "packages/shared/src/i18n/en.json policies.communityRules.whoBody; policies.privacy.ustaadAudienceBody"
+  },
+  {
+    "key": "mechanic-network-join-verify",
+    "topic": "mechanic_network",
+    "phrasings": {
+      "en": ["how do i join the mechanic network", "how do i get verified as a mechanic"],
+      "hi": ["मैकेनिक नेटवर्क में कैसे जुड़ें", "मैकेनिक के रूप में सत्यापन कैसे करवाएँ"],
+      "hinglish": ["mechanic network join kaise kare", "mechanic verification kaise hota hai"]
+    },
+    "answer": {
+      "en": "Sign in with your mobile number and apply as a mechanic. You can start using the network right away; verification, by a garage owner or other mechanics vouching, then final approval by MechDost staff, comes after. We never ask for Aadhaar.",
+      "hi": "अपने मोबाइल नंबर से साइन इन करके मैकेनिक के रूप में आवेदन करें। आप तुरंत नेटवर्क इस्तेमाल करना शुरू कर सकते हैं; सत्यापन बाद में होता है, गैराज मालिक या दूसरे मैकेनिकों के भरोसे से, फिर MechDost स्टाफ़ की अंतिम मंज़ूरी से। हम आधार कभी नहीं माँगते।",
+      "hinglish": "Apne mobile number se sign in karke mechanic ke roop me apply karein. Aap turant network use karna shuru kar sakte hain; verification baad me hota hai, garage owner ya dusre mechanics ke vouch se, phir MechDost staff ki final approval se. Hum Aadhaar kabhi nahi maangte."
+    },
+    "link": {
+      "href": "/mechanics",
+      "label": {
+        "en": "Mechanic Network",
+        "hi": "मैकेनिक नेटवर्क",
+        "hinglish": "Mechanic Network"
+      }
+    },
+    "liveData": false,
+    "source": "packages/shared/src/i18n/en.json apply.mechSignIn; policies.privacy.ustaadConsentsBody; docs/specs/23-ustaad-network.md §3"
+  },
+  {
+    "key": "mechanic-network-levels-izzat",
+    "topic": "mechanic_network",
+    "phrasings": {
+      "en": ["what are izzat points", "what are the levels in the mechanic network"],
+      "hi": ["इज़्ज़त पॉइंट क्या हैं", "मैकेनिक नेटवर्क में लेवल क्या हैं"],
+      "hinglish": [
+        "izzat kya hai",
+        "mechanic network ke levels kaun se hain",
+        "chhotu naya pakka bada master kya hai"
+      ]
+    },
+    "answer": {
+      "en": "Members climb levels from Chhotu through Naya, Pakka and Bada to Master. Izzat is respect earned by helping others. Levels and Izzat have no money value and cannot be exchanged for Coins or cash.",
+      "hi": "सदस्य छोटू से नया, पक्का और बड़ा होते हुए मास्टर तक लेवल चढ़ते हैं। इज़्ज़त दूसरों की मदद से मिला सम्मान है। लेवल और इज़्ज़त का कोई पैसों का मूल्य नहीं है और इन्हें कॉइन या नकद में नहीं बदला जा सकता।",
+      "hinglish": "Members Chhotu se Naya, Pakka aur Bada hote hue Master tak level chadhte hain. Izzat doosron ki madad se mili respect hai. Level aur Izzat ka koi paison ka value nahi hai aur inhe Coins ya cash me nahi badla ja sakta."
+    },
+    "link": {
+      "href": "/policies/community-rules",
+      "label": {
+        "en": "Community rules",
+        "hi": "कम्युनिटी नियम",
+        "hinglish": "Community rules"
+      }
+    },
+    "liveData": false,
+    "source": "packages/shared/src/i18n/en.json policies.terms.ustaadBody; docs/specs/23-ustaad-network.md §1"
+  },
+  {
+    "key": "mechanic-network-privacy-rules",
+    "topic": "mechanic_network",
+    "phrasings": {
+      "en": ["is my phone number visible in the mechanic network", "how do i report a post in the network"],
+      "hi": ["क्या नेटवर्क में मेरा फ़ोन नंबर दिखता है"],
+      "hinglish": ["network me mera number dikhta hai kya", "network me post report kaise kare"]
+    },
+    "answer": {
+      "en": "Your phone number is never shown to other members. To report a post, comment, profile, job or message, use Report on it; our team checks every report. The community rules explain what is allowed.",
+      "hi": "आपका फ़ोन नंबर दूसरे सदस्यों को कभी नहीं दिखता। किसी पोस्ट, कमेंट, प्रोफ़ाइल, नौकरी या संदेश की शिकायत के लिए उस पर रिपोर्ट दबाएँ; हमारी टीम हर रिपोर्ट जाँचती है। क्या मना है, यह कम्युनिटी नियमों में है।",
+      "hinglish": "Aapka phone number dusre members ko kabhi nahi dikhta. Kisi post, comment, profile, job ya message ki shikayat ke liye us par Report dabayein; hamari team har report check karti hai. Kya allowed hai ye community rules me hai."
+    },
+    "link": {
+      "href": "/policies/community-rules",
+      "label": {
+        "en": "Community rules",
+        "hi": "कम्युनिटी नियम",
+        "hinglish": "Community rules"
+      }
+    },
+    "liveData": false,
+    "source": "packages/shared/src/i18n/en.json policies.privacy.ustaadBody, policies.communityRules.reportBody"
+  },
+  {
+    "key": "become-shop-partner",
+    "topic": "partners",
+    "phrasings": {
+      "en": ["how do i sell on mechdost", "i own a parts shop how can i join", "become a seller"],
+      "hi": ["MechDost पर बेचना कैसे शुरू करें", "मेरी पार्ट्स की दुकान है, कैसे जुड़ूँ"],
+      "hinglish": [
+        "mechdost par becha kaise jaye",
+        "meri parts ki dukaan hai kaise join karu",
+        "seller kaise bane"
+      ]
+    },
+    "answer": {
+      "en": "Shops can apply on the partners page. Our team reviews every application and calls you within 2 working days. The application does not create a listing yet.",
+      "hi": "दुकानें पार्टनर पेज पर आवेदन कर सकती हैं। हमारी टीम हर आवेदन की समीक्षा करती है और 2 कामकाजी दिनों में आपको कॉल करती है। आवेदन से अभी लिस्टिंग नहीं बनती।",
+      "hinglish": "Dukaane partners page par apply kar sakti hain. Hamari team har application review karti hai aur 2 working days me aapko call karti hai. Application se abhi listing nahi banti."
+    },
+    "link": {
+      "href": "/partners",
+      "label": {
+        "en": "Partner options",
+        "hi": "पार्टनर विकल्प",
+        "hinglish": "Partner options"
+      }
+    },
+    "liveData": false,
+    "source": "packages/shared/src/i18n/en.json apply.intro, title_seller; assistant.a_partner"
+  },
+  {
+    "key": "register-garage-workshop",
+    "topic": "partners",
+    "phrasings": {
+      "en": ["how do i register my garage", "how can my workshop get customers from mechdost"],
+      "hi": ["अपना गैराज कैसे रजिस्टर करें"],
+      "hinglish": ["apna garage register kaise kare", "workshop ko mechdost se customers kaise milenge"]
+    },
+    "answer": {
+      "en": "Garages and workshops can register on the partners page with name, PIN code, vehicles you work on and services. Our team checks every application and calls you; we ask for verification later.",
+      "hi": "गैराज और वर्कशॉप पार्टनर पेज पर नाम, पिन कोड, जिन वाहनों पर आप काम करते हैं और सेवाओं के साथ रजिस्टर कर सकते हैं। हमारी टीम हर आवेदन जाँचकर कॉल करती है; सत्यापन बाद में माँगा जाता है।",
+      "hinglish": "Garage aur workshop partners page par naam, PIN code, jin vehicles par aap kaam karte hain aur services ke saath register kar sakte hain. Hamari team har application check karke call karti hai; verification baad me maanga jata hai."
+    },
+    "link": {
+      "href": "/partners",
+      "label": {
+        "en": "Partner options",
+        "hi": "पार्टनर विकल्प",
+        "hinglish": "Partner options"
+      }
+    },
+    "liveData": false,
+    "source": "packages/shared/src/i18n/en.json apply.title_garage, garageName, detailsHint, intro"
+  },
+  {
+    "key": "become-delivery-agent",
+    "topic": "partners",
+    "phrasings": {
+      "en": ["how do i become a delivery rider", "i want to deliver parts with my bike"],
+      "hi": ["डिलीवरी एजेंट कैसे बनें"],
+      "hinglish": ["delivery rider kaise bane", "delivery agent ke liye apply kaise kare"]
+    },
+    "answer": {
+      "en": "Delivery agents pick up parts from local shops and deliver them to customers on their own vehicle. Apply on the delivery agent page; MechDost will call you.",
+      "hi": "डिलीवरी एजेंट स्थानीय दुकानों से पार्ट्स उठाकर अपने वाहन से ग्राहकों तक पहुँचाते हैं। डिलीवरी एजेंट पेज पर आवेदन करें; MechDost आपको कॉल करेगा।",
+      "hinglish": "Delivery agents local dukaano se parts uthakar apne vehicle se customers tak pahunchate hain. Delivery agent page par apply karein; MechDost aapko call karega."
+    },
+    "link": {
+      "href": "/partners/delivery-application",
+      "label": {
+        "en": "Apply as a delivery agent",
+        "hi": "डिलीवरी एजेंट के लिए आवेदन",
+        "hinglish": "Delivery agent ke liye apply"
+      }
+    },
+    "liveData": false,
+    "source": "packages/shared/src/i18n/en.json deliveryApply.lead, title"
+  },
+  {
+    "key": "trade-account-garages",
+    "topic": "partners",
+    "phrasings": {
+      "en": ["how do i get a trade account", "trade prices for garages and mechanics"],
+      "hi": ["ट्रेड खाता कैसे मिलेगा"],
+      "hinglish": ["trade account kaise milta hai", "garage aur mechanic ke liye trade price"]
+    },
+    "answer": {
+      "en": "Mechanics, garages and parts retailers can apply for a trade account. Our team checks every application and may call you. A verified account gets a badge and its GST number filled in at checkout; trade prices come later.",
+      "hi": "मैकेनिक, गैराज और पार्ट्स रिटेलर ट्रेड खाते के लिए आवेदन कर सकते हैं। हमारी टीम हर आवेदन जाँचती है और कॉल कर सकती है। सत्यापित खाते को बैज मिलता है और चेकआउट पर उसका GST नंबर भर जाता है; ट्रेड दाम बाद में आएँगे।",
+      "hinglish": "Mechanics, garages aur parts retailers trade account ke liye apply kar sakte hain. Hamari team har application check karti hai aur call kar sakti hai. Verified account ko badge milta hai aur checkout par uska GST number bhar jata hai; trade prices baad me aayenge."
+    },
+    "link": {
+      "href": "/business/apply",
+      "label": {
+        "en": "Apply for a trade account",
+        "hi": "ट्रेड खाते के लिए आवेदन",
+        "hinglish": "Trade account ke liye apply"
+      }
+    },
+    "liveData": false,
+    "source": "packages/shared/src/i18n/en.json business.intro_trade"
+  },
+  {
+    "key": "bulk-order-price",
+    "topic": "bulk",
+    "phrasings": {
+      "en": ["i want to buy in bulk", "do you give a discount on bulk orders", "how to get a bulk price"],
+      "hi": ["थोक में ख़रीदना है", "बल्क ऑर्डर का दाम कैसे पूछें"],
+      "hinglish": ["bulk me kharidna hai", "bulk order par discount milega kya", "bulk price kaise pooche"]
+    },
+    "answer": {
+      "en": "Share the products and quantities. Our team replies in a chat, sets a final price for you, and you accept it with one tap. The order then follows the normal flow.",
+      "hi": "प्रोडक्ट और मात्रा बताएँ। हमारी टीम चैट में जवाब देती है, आपके लिए अंतिम दाम तय करती है, और आप एक टैप से उसे स्वीकार करते हैं। फिर ऑर्डर सामान्य तरीके से आगे बढ़ता है।",
+      "hinglish": "Products aur quantity batayein. Hamari team chat me jawab deti hai, aapke liye final price tay karti hai, aur aap ek tap se accept karte hain. Phir order normal flow me aage badhta hai."
+    },
+    "link": {
+      "href": "/quotes/new",
+      "label": {
+        "en": "Ask for a bulk price",
+        "hi": "बल्क दाम पूछें",
+        "hinglish": "Bulk price poochhein"
+      }
+    },
+    "liveData": false,
+    "source": "packages/shared/src/i18n/en.json quote.intro; assistant.a_bulk"
+  },
+  {
+    "key": "fleet-enquiry",
+    "topic": "bulk",
+    "phrasings": {
+      "en": ["i have a fleet of vehicles", "fleet parts and service enquiry"],
+      "hi": ["मेरे पास वाहनों का बेड़ा है"],
+      "hinglish": ["meri fleet hai gaadiyon ki", "fleet ke liye parts aur service chahiye"]
+    },
+    "answer": {
+      "en": "Tell us about your vehicles and what you need on the fleet enquiry form. Someone from our team will contact you. It is an enquiry, not an order.",
+      "hi": "फ़्लीट पूछताछ फ़ॉर्म में अपने वाहनों और ज़रूरत के बारे में बताएँ। हमारी टीम से कोई आपसे संपर्क करेगा। यह पूछताछ है, ऑर्डर नहीं।",
+      "hinglish": "Fleet enquiry form me apni gaadiyon aur zarurat ke baare me batayein. Hamari team se koi aapse contact karega. Ye enquiry hai, order nahi."
+    },
+    "link": {
+      "href": "/business/apply",
+      "label": {
+        "en": "Apply for a trade account",
+        "hi": "ट्रेड खाते के लिए आवेदन",
+        "hinglish": "Trade account ke liye apply"
+      }
+    },
+    "liveData": false,
+    "source": "packages/shared/src/i18n/en.json business.intro_fleet"
+  },
+  {
+    "key": "contact-support",
+    "topic": "support",
+    "phrasings": {
+      "en": ["how do i contact support", "what is the support number", "can i talk to someone"],
+      "hi": ["सहायता से कैसे संपर्क करें", "सहायता का नंबर क्या है"],
+      "hinglish": ["support se contact kaise kare", "support ka number kya hai", "kisi se baat karni hai"]
+    },
+    "answer": {
+      "en": "Contact support on WhatsApp or call {phone}. You can also raise a support request from your account.",
+      "hi": "WhatsApp पर सहायता से बात करें या {phone} पर कॉल करें। आप अपने अकाउंट से सहायता अनुरोध भी भेज सकते हैं।",
+      "hinglish": "WhatsApp par support se baat karein ya {phone} par call karein. Aap apne account se support request bhi bhej sakte hain."
+    },
+    "link": {
+      "href": "/policies/company",
+      "label": {
+        "en": "Company and contact",
+        "hi": "कंपनी और संपर्क",
+        "hinglish": "Company aur contact"
+      }
+    },
+    "liveData": false,
+    "source": "packages/shared/src/i18n/en.json assistant.a_contact, footer.whatsapp, policies.company"
+  },
+  {
+    "key": "raise-support-request",
+    "topic": "support",
+    "phrasings": {
+      "en": [
+        "how do i raise a support request",
+        "i have a problem with my order",
+        "will it fit my vehicle ask support"
+      ],
+      "hi": ["सहायता अनुरोध कैसे भेजें", "मेरे ऑर्डर में दिक्कत है"],
+      "hinglish": ["support request kaise bheje", "mere order me problem hai", "ticket kaise banaye"]
+    },
+    "answer": {
+      "en": "Open support, choose what it is about (faulty part, refund, fitment, account or something else) and tell us. Photos help. Include your order code so we find it quickly.",
+      "hi": "सहायता खोलें, चुनें कि मामला किस बारे में है (ख़राब पार्ट, रिफ़ंड, फ़िटमेंट, अकाउंट या कुछ और) और हमें बताएँ। फ़ोटो से मदद मिलती है। जल्दी ढूँढने के लिए ऑर्डर कोड लिखें।",
+      "hinglish": "Support kholein, chunein ki baat kis bare me hai (kharab part, refund, fitment, account ya kuch aur) aur humein batayein. Photos se madad milti hai. Jaldi dhundhne ke liye order code likhein."
+    },
+    "link": {
+      "href": "/support",
+      "label": {
+        "en": "Raise a support request",
+        "hi": "सहायता अनुरोध भेजें",
+        "hinglish": "Support request bhejein"
+      }
+    },
+    "liveData": false,
+    "source": "packages/shared/src/i18n/en.json support.intro, kindLabel, kind_*"
+  },
+  {
+    "key": "complaint-timeline",
+    "topic": "support",
+    "phrasings": {
+      "en": ["how long will my complaint take", "i want to make a complaint", "who is the grievance officer"],
+      "hi": ["शिकायत कैसे करें", "शिकायत पर कितना समय लगता है"],
+      "hinglish": ["complaint kaise kare", "shikayat kitne din me suljhegi", "grievance officer kaun hai"]
+    },
+    "answer": {
+      "en": "Call us, contact support on WhatsApp, or raise a support request from your account. We confirm that we have your complaint within 48 hours and resolve it within one month.",
+      "hi": "हमें कॉल करें, WhatsApp पर सहायता से बात करें, या अकाउंट से सहायता अनुरोध भेजें। हम 48 घंटे के भीतर बताते हैं कि आपकी शिकायत हमें मिल गई है, और एक महीने के भीतर उसका समाधान करते हैं।",
+      "hinglish": "Humein call karein, WhatsApp par support se baat karein, ya account se support request bhejein. Hum 48 ghante ke andar batate hain ki aapki complaint humein mil gayi hai, aur ek mahine ke andar uska samadhan karte hain."
+    },
+    "link": {
+      "href": "/policies/company",
+      "label": {
+        "en": "Company and contact",
+        "hi": "कंपनी और संपर्क",
+        "hinglish": "Company aur contact"
+      }
+    },
+    "liveData": false,
+    "source": "packages/shared/src/i18n/en.json policies.company.complaintsBody, policies.terms.contactBody"
+  },
+  {
+    "key": "sign-up-first-time",
+    "topic": "account",
+    "phrasings": {
+      "en": ["how do i create an account", "how do i sign up", "do i need an otp every time"],
+      "hi": ["अकाउंट कैसे बनाएँ", "क्या हर बार ओटीपी चाहिए"],
+      "hinglish": ["account kaise banaye", "sign up kaise kare", "har baar otp aayega kya"]
+    },
+    "answer": {
+      "en": "New here? We confirm your mobile number once with a one-time code, then you set a name, email and password. After that you sign in with your phone or email and your password.",
+      "hi": "नए हैं? हम आपका मोबाइल नंबर एक बार कोड से पक्का करते हैं, फिर आप नाम, ईमेल और पासवर्ड रखते हैं। उसके बाद आप फ़ोन या ईमेल और पासवर्ड से साइन इन करते हैं।",
+      "hinglish": "Naye hain? Hum aapka mobile number ek baar code se pakka karte hain, phir aap naam, email aur password rakhte hain. Uske baad aap phone ya email aur password se sign in karte hain."
+    },
+    "link": {
+      "href": "/login",
+      "label": {
+        "en": "Sign in",
+        "hi": "साइन इन",
+        "hinglish": "Sign in"
+      }
+    },
+    "liveData": false,
+    "source": "packages/shared/src/i18n/en.json auth.lead, signupLead, profileLead; docs/specs/01-auth-accounts.md"
+  },
+  {
+    "key": "forgot-password",
+    "topic": "account",
+    "phrasings": {
+      "en": ["i forgot my password", "how do i reset my password"],
+      "hi": ["पासवर्ड भूल गया", "पासवर्ड रीसेट कैसे करें"],
+      "hinglish": ["password bhul gaya", "password reset kaise kare", "password badalna hai"]
+    },
+    "answer": {
+      "en": "On the sign-in page choose Forgot password. You can get a code on your phone or a reset link by email; the link works once and expires soon. Then choose a new password.",
+      "hi": "साइन इन पेज पर पासवर्ड भूल गए? चुनें। आपको फ़ोन पर कोड या ईमेल पर रीसेट लिंक मिल सकता है; लिंक एक बार चलता है और जल्दी ख़त्म हो जाता है। फिर नया पासवर्ड चुनें।",
+      "hinglish": "Sign in page par Forgot password chunein. Aapko phone par code ya email par reset link mil sakta hai; link ek baar chalta hai aur jaldi expire ho jata hai. Phir naya password chunein."
+    },
+    "link": {
+      "href": "/login",
+      "label": {
+        "en": "Sign in",
+        "hi": "साइन इन",
+        "hinglish": "Sign in"
+      }
+    },
+    "liveData": false,
+    "source": "packages/shared/src/i18n/en.json auth.forgotTitle, forgotByPhone, forgotByEmail"
+  },
+  {
+    "key": "security-check-failed",
+    "topic": "account",
+    "phrasings": {
+      "en": ["the security check is not working", "i am not a robot check fails", "captcha not loading"],
+      "hi": ["सुरक्षा जाँच नहीं हो रही", "कैप्चा लोड नहीं हो रहा"],
+      "hinglish": [
+        "captcha nahi chal raha",
+        "i am not a robot nahi ho raha",
+        "security check fail ho raha hai"
+      ]
+    },
+    "answer": {
+      "en": "Refresh the page, check your internet connection and try again. If it still fails, contact support on WhatsApp or call {phone} and we will help you.",
+      "hi": "पेज रीफ़्रेश करें, इंटरनेट कनेक्शन जाँचें और दोबारा कोशिश करें। फिर भी न हो, तो WhatsApp पर सहायता से बात करें या {phone} पर कॉल करें, हम मदद करेंगे।",
+      "hinglish": "Page refresh karein, internet connection check karein aur dobara try karein. Phir bhi na ho to WhatsApp par support se baat karein ya {phone} par call karein, hum madad karenge."
+    },
+    "link": {
+      "href": "/support",
+      "label": {
+        "en": "Raise a support request",
+        "hi": "सहायता अनुरोध भेजें",
+        "hinglish": "Support request bhejein"
+      }
+    },
+    "liveData": false,
+    "source": "packages/shared/src/i18n/en.json auth.errTurnstile, err_TURNSTILE_FAILED, stillChecking"
+  },
+  {
+    "key": "sign-in-locked-wrong-password",
+    "topic": "account",
+    "phrasings": {
+      "en": ["it says too many attempts", "my password is not working", "cannot sign in"],
+      "hi": ["बहुत ज़्यादा कोशिशें कह रहा है", "साइन इन नहीं हो रहा"],
+      "hinglish": ["too many attempts bata raha hai", "password kaam nahi kar raha", "sign in nahi ho raha"]
+    },
+    "answer": {
+      "en": "Check that your mobile number or email and password are exact. After too many tries you are locked out for a few minutes: wait, or reset your password from the sign-in page.",
+      "hi": "जाँचें कि आपका मोबाइल नंबर या ईमेल और पासवर्ड बिल्कुल सही हैं। बहुत ज़्यादा कोशिशों के बाद कुछ मिनट के लिए रोक लग जाती है: रुकें, या साइन इन पेज से पासवर्ड रीसेट करें।",
+      "hinglish": "Check karein ki aapka mobile number ya email aur password bilkul sahi hain. Bahut zyada koshishon ke baad kuch minute ke liye lock lag jata hai: ruk jayein, ya sign in page se password reset karein."
+    },
+    "link": {
+      "href": "/login",
+      "label": {
+        "en": "Sign in",
+        "hi": "साइन इन",
+        "hinglish": "Sign in"
+      }
+    },
+    "liveData": false,
+    "source": "packages/shared/src/i18n/en.json auth.errSignIn, locked, forgot"
+  },
+  {
+    "key": "delete-account-privacy",
+    "topic": "account",
+    "phrasings": {
+      "en": ["how do i delete my account", "what data do you keep about me", "is my data sold"],
+      "hi": ["अकाउंट कैसे डिलीट करें", "आप मेरा कौन-सा डेटा रखते हैं"],
+      "hinglish": ["account delete kaise kare", "mera kaun sa data rakhte ho", "kya mera data bechte ho"]
+    },
+    "answer": {
+      "en": "We never sell your data. You can ask us to show, correct or delete it from a support request. Deletion is confirmed by our support team first, and order and invoice records stay as long as tax law requires.",
+      "hi": "हम आपका डेटा कभी नहीं बेचते। आप सहायता अनुरोध से इसे दिखाने, सुधारने या हटाने को कह सकते हैं। हटाने की पुष्टि पहले हमारी सहायता टीम करती है, और ऑर्डर व इनवॉइस रिकॉर्ड कर कानून की ज़रूरत तक रखे जाते हैं।",
+      "hinglish": "Hum aapka data kabhi nahi bechte. Aap support request se ise dikhane, sudharne ya hatane ko keh sakte hain. Hatane ki confirmation pehle hamari support team karti hai, aur order aur invoice records tax law ki zarurat tak rakhe jaate hain."
+    },
+    "link": {
+      "href": "/policies/privacy",
+      "label": {
+        "en": "Privacy",
+        "hi": "प्राइवेसी",
+        "hinglish": "Privacy"
+      }
+    },
+    "liveData": false,
+    "source": "packages/shared/src/i18n/en.json policies.privacy.shareBody, rightsBody; support.kind_deletion_request"
+  },
+  {
+    "key": "genuine-parts",
+    "topic": "products",
+    "phrasings": {
+      "en": ["are the parts genuine", "do you sell original parts", "are these original or duplicate"],
+      "hi": ["क्या पार्ट्स असली हैं", "क्या आप ओरिजिनल पार्ट बेचते हैं"],
+      "hinglish": ["parts genuine hain kya", "original part milta hai ya duplicate", "asli part hai na"]
+    },
+    "answer": {
+      "en": "MechDost sells only original parts, and each product page shows the genuine brand part. You get a GST bill with every order.",
+      "hi": "MechDost सिर्फ़ असली पार्ट्स बेचता है, और हर प्रोडक्ट पेज असली ब्रांड का पार्ट दिखाता है। हर ऑर्डर के साथ GST बिल मिलता है।",
+      "hinglish": "MechDost sirf original parts bechta hai, aur har product page genuine brand part dikhata hai. Har order ke saath GST bill milta hai."
+    },
+    "link": {
+      "href": "/shop",
+      "label": {
+        "en": "Open the shop",
+        "hi": "शॉप खोलें",
+        "hinglish": "Shop kholein"
+      }
+    },
+    "liveData": false,
+    "source": "packages/shared/src/i18n/en.json trust.checkout, trust.product, trust.homeBill"
+  },
+  {
+    "key": "gst-invoice",
+    "topic": "products",
+    "phrasings": {
+      "en": ["will i get a gst invoice", "do prices include gst", "can i get a gst bill for my business"],
+      "hi": ["क्या GST बिल मिलेगा", "क्या दामों में GST शामिल है"],
+      "hinglish": [
+        "gst bill milega kya",
+        "price me gst included hai kya",
+        "business ke liye gst invoice chahiye"
+      ]
+    },
+    "answer": {
+      "en": "Yes, there is a GST bill with every order, and part prices include GST. Verified trade accounts get their GST number filled in at checkout.",
+      "hi": "हाँ, हर ऑर्डर के साथ GST बिल मिलता है, और पार्ट्स के दामों में GST शामिल है। सत्यापित ट्रेड खातों का GST नंबर चेकआउट पर भर जाता है।",
+      "hinglish": "Haan, har order ke saath GST bill milta hai, aur part ke daam me GST shamil hai. Verified trade accounts ka GST number checkout par bhar jata hai."
+    },
+    "link": {
+      "href": "/business/apply",
+      "label": {
+        "en": "Apply for a trade account",
+        "hi": "ट्रेड खाते के लिए आवेदन",
+        "hinglish": "Trade account ke liye apply"
+      }
+    },
+    "liveData": false,
+    "source": "packages/shared/src/i18n/en.json trust.productGst, policies.delivery.pricesBody; business.intro_trade"
+  },
+  {
+    "key": "will-it-fit-my-vehicle",
+    "topic": "products",
+    "phrasings": {
+      "en": ["will this part fit my vehicle", "how do i know if a part is compatible", "check fitment"],
+      "hi": ["क्या यह पार्ट मेरी गाड़ी में लगेगा", "फ़िटमेंट कैसे जाँचें"],
+      "hinglish": [
+        "ye part meri gaadi me lagega kya",
+        "compatible hai ya nahi kaise pata kare",
+        "fitment check karna hai"
+      ]
+    },
+    "answer": {
+      "en": "Check the specification and fitment on the product page. Not sure? Tell us your vehicle make, model and year in a support request and choose \"Will it fit my vehicle?\". Our team checks fitment before dispatch.",
+      "hi": "प्रोडक्ट पेज पर स्पेसिफ़िकेशन और फ़िटमेंट देखें। पक्का नहीं है? सहायता अनुरोध में अपने वाहन की कंपनी, मॉडल और साल बताएँ और \"क्या यह मेरी गाड़ी में लगेगा?\" चुनें। भेजने से पहले हमारी टीम फ़िटमेंट जाँचती है।",
+      "hinglish": "Product page par specification aur fitment dekhein. Pakka nahi hai? Support request me apni gaadi ki make, model aur year batayein aur \"Will it fit my vehicle?\" chunein. Dispatch se pehle hamari team fitment check karti hai."
+    },
+    "link": {
+      "href": "/support",
+      "label": {
+        "en": "Raise a support request",
+        "hi": "सहायता अनुरोध भेजें",
+        "hinglish": "Support request bhejein"
+      }
+    },
+    "liveData": false,
+    "source": "packages/shared/src/i18n/en.json product.fitNote, details, support.kind_fitment; policies.returns.lead"
+  },
+  {
+    "key": "search-by-part-number",
+    "topic": "products",
+    "phrasings": {
+      "en": ["how do i find a part", "can i search by part number or brand"],
+      "hi": ["पार्ट कैसे खोजें"],
+      "hinglish": ["part kaise dhundhe", "part number ya brand se search kar sakte hain kya"]
+    },
+    "answer": {
+      "en": "Browse the shop by category, or search for a product, brand or part number. Our team confirms price, stock and delivery for your PIN before an order is accepted.",
+      "hi": "कैटेगरी से शॉप देखें या प्रोडक्ट, ब्रांड या पार्ट नंबर खोजें। ऑर्डर स्वीकार करने से पहले हमारी टीम आपके पिन के लिए दाम, स्टॉक और डिलीवरी की पुष्टि करती है।",
+      "hinglish": "Category se shop dekhein ya product, brand ya part number search karein. Order accept karne se pehle hamari team aapke PIN ke liye daam, stock aur delivery confirm karti hai."
+    },
+    "link": {
+      "href": "/shop",
+      "label": {
+        "en": "Open the shop",
+        "hi": "शॉप खोलें",
+        "hinglish": "Shop kholein"
+      }
+    },
+    "liveData": false,
+    "source": "packages/shared/src/i18n/en.json assistant.a_shop"
+  },
+  {
+    "key": "what-is-mechdost",
+    "topic": "general",
+    "phrasings": {
+      "en": ["what is mechdost", "who runs mechdost", "what do you offer"],
+      "hi": ["MechDost क्या है", "MechDost कौन चलाता है"],
+      "hinglish": ["mechdost kya hai", "mechdost kaun chalata hai", "aap log kya karte ho"]
+    },
+    "answer": {
+      "en": "MechDost is a marketplace for vehicle parts and workshop services, starting in Raipur, Chhattisgarh. It is run by Shourya Integrated Services Pvt Ltd. Buy genuine parts, book verified workshops and get roadside help.",
+      "hi": "MechDost गाड़ी के पार्ट्स और वर्कशॉप सेवाओं का बाज़ार है, जो रायपुर, छत्तीसगढ़ से शुरू हो रहा है। इसे Shourya Integrated Services Pvt Ltd चलाती है। असली पार्ट्स ख़रीदें, सत्यापित वर्कशॉप बुक करें और रोडसाइड मदद पाएँ।",
+      "hinglish": "MechDost gaadi ke parts aur workshop services ka marketplace hai, jo Raipur, Chhattisgarh se shuru ho raha hai. Ise Shourya Integrated Services Pvt Ltd chalati hai. Genuine parts kharidein, verified workshop book karein aur roadside help paayein."
+    },
+    "link": {
+      "href": "/policies/company",
+      "label": {
+        "en": "Company and contact",
+        "hi": "कंपनी और संपर्क",
+        "hinglish": "Company aur contact"
+      }
+    },
+    "liveData": false,
+    "source": "CLAUDE.md (project overview); packages/shared/src/i18n/en.json policies.terms.whoBody, policies.company"
+  },
+  {
+    "key": "language-english-hindi",
+    "topic": "general",
+    "phrasings": {
+      "en": ["can i use mechdost in hindi", "how do i change the language"],
+      "hi": ["क्या MechDost हिंदी में है", "भाषा कैसे बदलें"],
+      "hinglish": ["mechdost hindi me hai kya", "language kaise badle", "hindi me dikhao"]
+    },
+    "answer": {
+      "en": "MechDost works in English and Hindi. Use the language switch on the site to change it, and the team on WhatsApp can chat with you in English or Hindi.",
+      "hi": "MechDost अंग्रेज़ी और हिंदी दोनों में चलता है। भाषा बदलने के लिए साइट पर भाषा बटन इस्तेमाल करें, और WhatsApp पर हमारी टीम अंग्रेज़ी या हिंदी में बात कर सकती है।",
+      "hinglish": "MechDost English aur Hindi dono me chalta hai. Language badalne ke liye site par language switch use karein, aur WhatsApp par hamari team English ya Hindi me baat kar sakti hai."
+    },
+    "link": {
+      "href": "/account",
+      "label": {
+        "en": "My account",
+        "hi": "मेरा अकाउंट",
+        "hinglish": "Mera account"
+      }
+    },
+    "liveData": false,
+    "source": "packages/shared/src/i18n/en.json language.label, trust strip (\"Chat with the MechDost team in English or Hindi\"); CLAUDE.md rule 10"
+  }
+]

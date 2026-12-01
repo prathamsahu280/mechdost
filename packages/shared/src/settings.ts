@@ -131,6 +131,31 @@ export const OPERATIONAL_SETTINGS = {
    */
   'assistant.daily_messages': { kind: 'int', min: 0, max: 100_000, default: 500, globalOnly: true },
   /*
+   * Customer assistant cost and abuse caps (founder 2026-12-01 "very usage optimised"; research
+   * docs/research/assistant-chatbot.md). Spend per IST day for the whole site in paise (estimated before each model call,
+   * settled from the real usage after; 0 = AI answers off, free FAQ answers keep working); messages per signed-in person
+   * per day; user messages per conversation before the hand-off.
+   */
+  'assistant.daily_cost_cap_paise': {
+    kind: 'int',
+    min: 0,
+    max: 10_000_000,
+    default: 30_000,
+    globalOnly: true,
+  },
+  'assistant.user_daily_messages': { kind: 'int', min: 1, max: 1_000, default: 60, globalOnly: true },
+  'assistant.max_turns': { kind: 'int', min: 2, max: 40, default: 12, globalOnly: true },
+  /*
+   * Self-learning (founder 2026-12-01): masked question log retention in days; FAQ suggestions need this many
+   * occurrences; auto-publish (default OFF) needs `faq_autopublish_min` occurrences with consistent answers; at most
+   * `learning_daily_calls` model calls a night to write consolidated answers (0 = use the most common answer only).
+   */
+  'assistant.log_retention_days': { kind: 'int', min: 7, max: 365, default: 90, globalOnly: true },
+  'assistant.suggestion_min': { kind: 'int', min: 2, max: 1_000, default: 5, globalOnly: true },
+  'assistant.faq_autopublish': { kind: 'boolean', default: false, globalOnly: true },
+  'assistant.faq_autopublish_min': { kind: 'int', min: 10, max: 10_000, default: 25, globalOnly: true },
+  'assistant.learning_daily_calls': { kind: 'int', min: 0, max: 50, default: 10, globalOnly: true },
+  /*
    * My Garage AI (decision 2026-11-29). All of it is also off unless GARAGE_AI_ENABLED=true and the key is set; these
    * are the admin's switches and caps on top. One switch per feature; a site-wide daily number of model calls; per-person
    * daily limits; and the most one vehicle may spend per month (paise; the server estimates tokens x price and refuses
