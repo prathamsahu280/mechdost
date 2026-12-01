@@ -1,3 +1,7 @@
+## 2026-12-02 - UI consistency gates, merged branch (worktree-agent-ad7b3ce2bf98608fa, pushed, not merged)
+
+Merged consistency-a/b/c and main (04493c37). Every c-* audit rule is a failing gate (P1). Audit runs on head 62ce1790: api chromium 46748907028, api webkit 46748913189, demo chromium 46748920526, demo webkit 46748929274 (read failures with `gh run view <id> --log | grep "P1 c-"`). Last known remaining classes (from the runs before this head): c-icon off-scale svgs (14, 13.3, 12.9 px; findings now name their button), `press` button variants (radius 9 vs 12, padding 16 vs 20, height 44 vs 48), card padding odd values. Exemptions: MapLibre controls, the job-photo remove button (data-align-exempt), consistency-c's route-to-shop buttons. If this ledger entry still lists run ids with no result, the runs were not read before the machine shut down: read them first.
+
 ## 2026-12-01 - UI audit blind spot: paired-align, consistency layer, WebKit run (branch worktree-agent-ad7b3ce2bf98608fa, pushed, not merged)
 
 Founder: +91 box taller than the number input on iPhone; "ui consistency is needed". New audit checks `paired` (P1) and `consistency` (P2 notes + summary script), row `API-LOGIN-FLOW`, WebKit curated run (`browser` input of ui-state-audit.yml), checklist regenerated, runbook § 9.14, bug classes V1-V3. Playwright not run locally; the lead runs the workflow (commands in the hand-off). Next: read the summary of a full chromium run and the webkit run, fix the P1 mismatches, then decide which P2 classes become gates.
