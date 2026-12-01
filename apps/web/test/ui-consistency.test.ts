@@ -2,6 +2,8 @@
  * UI consistency layer of the state audit (e2e/state-audit/consistency.ts): the pure analysers, with the founder's
  * +91 prefix box (2026-12-01) as the first case.
  */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   colourTokens,
@@ -208,5 +210,19 @@ describe('focus ring and tokens', () => {
   });
   it('counts by rule', () => {
     expect(countByRule([{ rule: 'x', severity: 'P2', where: '', detail: '' }])).toEqual({ x: 1 });
+  });
+});
+
+describe('component fixes found by paired-align (audit 2026-12-01)', () => {
+  const read = (p: string) => readFileSync(join(__dirname, '..', 'src', p), 'utf8');
+  it('the one-row reply field is exactly as high as its 44 px round buttons (24 line + 2 x 9 + 2 border)', () => {
+    const s = read('components/ustaad/feed/comments-sheet.tsx');
+    expect(s).toMatch(/u-reply-field[^"]*\bpy-\[9px\]/);
+    expect(s).not.toMatch(/u-reply-field[^"]*\bpy-2\.5/);
+  });
+  it('the phone number input carries no own top margin beside the +91 box (mt-0 lost to mt-1)', () => {
+    const s = read('components/auth/login-flow.tsx');
+    expect(s).toContain('${authInputBase} box-border h-12 min-h-0');
+    expect(read('components/auth/password-field.tsx')).not.toMatch(/authInputBase =\s*'mt-/);
   });
 });
