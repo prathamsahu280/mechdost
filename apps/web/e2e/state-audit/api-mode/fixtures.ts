@@ -51,6 +51,7 @@ import type { AuditCase } from '../cases.ts';
 import { layoutMocks, policyMocks, settingsMocks } from './admin-config-fixtures.ts';
 import { garageMocks } from './garage-fixtures.ts';
 import { usageMocks } from './usage-fixtures.ts';
+import { aiCostMocks, assistantPanelMocks, chatbotMocks } from './assistant-fixtures.ts';
 import { homeFinderMocks, homeJobMocks, homeRequestMocks } from './home-fixtures.ts';
 import { adminWorkshopAnalyticsMocks, workshopPerformanceMocks } from './workshop-analytics-fixtures.ts';
 import { growthMocks } from './growth-fixtures.ts';
@@ -1917,6 +1918,12 @@ export function mocksFor(c: AuditCase): Mock[] {
       return errorsMocks();
     case 'API-ADM-USAGE':
       return [meMock(), ...usageMocks(c)];
+    case 'ADM-AICOST':
+      return aiCostMocks(c);
+    case 'ADM-CHATBOT':
+      return chatbotMocks(c);
+    case 'ASSIST-PANEL':
+      return assistantPanelMocks(c);
     case 'API-ADM-GARAGE':
       return [meMock(), ...garageMocks(c)];
     case 'API-ADM-ANALYTICS':

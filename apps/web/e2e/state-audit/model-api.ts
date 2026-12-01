@@ -970,7 +970,7 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
       stress,
     ],
     sweep: 10,
-    note: API_NOTE + ' Fixtures for the aicost states are still to be added to api-mode/fixtures.ts.',
+    note: API_NOTE + ' Fixtures: api-mode/assistant-fixtures.ts.',
     realApi: true,
   },
 
@@ -994,7 +994,7 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
       stress,
     ],
     sweep: 10,
-    note: API_NOTE + ' Fixtures for the chatbot states are still to be added to api-mode/fixtures.ts.',
+    note: API_NOTE + ' Fixtures: api-mode/assistant-fixtures.ts (editor=stale answers 409).',
     realApi: true,
   },
 
@@ -1025,7 +1025,7 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
       stress,
     ],
     sweep: 8,
-    note: API_NOTE + ' Panel states need the /v1/assistant fixtures (to be added to api-mode/fixtures.ts).',
+    note: API_NOTE + ' Fixtures: api-mode/assistant-fixtures.ts (POST /assistant/messages per panel state).',
     realApi: true,
   },
 
