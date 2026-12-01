@@ -26,6 +26,7 @@ export * from './qa';
 export * from './learn';
 // D part 1 (feed): posts, stories, comments, reactions, tags, previews, feed.
 export * from './posts';
+export * from './edit';
 export * from './stories';
 export * from './compose-limits';
 export * from './comments';

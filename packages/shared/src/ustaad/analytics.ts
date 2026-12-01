@@ -71,6 +71,14 @@ export interface UstaadServerEventProps {
     correction: Of<typeof CORRECTION_APPLIED>;
   };
   ustaad_answer_posted: { answerId: string; input: 'voice' | 'photo' | 'text' };
+  /** Founder 2026-12-01 (Q-U-MINE1): a member edited the words of their own post, question or answer; ids and counts only. */
+  ustaad_content_edited: {
+    kind: 'post' | 'question' | 'answer';
+    targetId: string;
+    revision: number;
+    held: boolean;
+    fields: number;
+  };
   ustaad_answer_helpful: { answerId: string };
   ustaad_best_answer_chosen: { questionCode: string; answerId: string };
   ustaad_followed: { followerId: string; followeeId: string };
@@ -169,6 +177,7 @@ export const USTAAD_SERVER_EVENTS = [
   'ustaad_comment_posted',
   'ustaad_question_asked',
   'ustaad_answer_posted',
+  'ustaad_content_edited',
   'ustaad_answer_helpful',
   'ustaad_best_answer_chosen',
   'ustaad_followed',
@@ -396,6 +405,20 @@ export const USTAAD_CLIENT_EVENT_SCHEMAS = {
   ustaad_my_posts_filter: z.object({ kind: z.enum(MY_CONTENT_FILTERS) }).strict(),
   /** Me → My posts: I deleted one of my posts from the list (the server event `hidden_by_author` keeps the id). */
   ustaad_my_post_deleted: z.object({}).strict(),
+  /** Founder 2026-12-01 (Q-U-MINE1): the edit sheet opened (kind and where from; a saved edit is the server event `ustaad_content_edited`). */
+  ustaad_edit_opened: z
+    .object({
+      kind: z.enum(['post', 'question', 'answer']),
+      from: z.enum(['my_posts', 'post_menu', 'thread']),
+    })
+    .strict(),
+  /** The edit was refused: a code, never the words. */
+  ustaad_edit_refused: z
+    .object({
+      kind: z.enum(['post', 'question', 'answer']),
+      reason: z.enum(['stale', 'blocked', 'poll_locked', 'other']),
+    })
+    .strict(),
   /** Me → Liked / Kaam ka: which tab was opened. */
   ustaad_my_reactions_viewed: z.object({ type: z.enum(MY_REACTION_TYPES) }).strict(),
   /** U4 (§ 3.5): "Continue" on a half-watched video. */

@@ -16,6 +16,7 @@ import { RulesLink } from '../rules-link';
 import { PehchaanTag } from '../common/pehchaan-tag';
 import { UstaadIcon } from '../shell/icons';
 import { ClampedBody } from './clamped-body';
+import { EditedMark } from './edited-mark';
 import { FixLogBody, TipTag } from './fix-log-body';
 import { PostMedia } from './post-media';
 import { useDoubleTap } from './use-double-tap';
@@ -204,6 +205,7 @@ export function PostCard({
             ) : null}
             <span>
               <time dateTime={post.createdAt}>{timeAgo(post.createdAt)}</time>
+              <EditedMark edited={Boolean(post.editedAt)} />
               {authorArea ? <span data-user-content>{` · ${authorArea}`}</span> : null}
               {post.segmentCode && codeLabel(post.segmentCode)
                 ? ` · ${codeLabel(post.segmentCode) ?? ''}`
@@ -438,6 +440,12 @@ export function PostCard({
           onGone={(why) => {
             setMenu(false);
             onGone(post.id, why, post.author.id);
+          }}
+          onEdited={() => {
+            void (async () => {
+              const r = await (await client()).post(post.id);
+              if (r.ok) onChange(r.data);
+            })();
           }}
         />
       ) : null}

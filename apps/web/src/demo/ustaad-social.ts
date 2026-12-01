@@ -47,6 +47,8 @@ function myItemOf(p: PostView): MyContentItem {
     removedReason: null,
     counts: { likes: p.counts.likes, useful: p.counts.useful, replies: p.counts.comments },
     canDelete: true,
+    canEdit: true,
+    edited: p.editedAt !== null && p.editedAt !== undefined,
   };
 }
 const MY_SAMPLE_ITEMS: MyContentItem[] = [
@@ -63,6 +65,8 @@ const MY_SAMPLE_ITEMS: MyContentItem[] = [
     removedReason: null,
     counts: { likes: null, useful: 0, replies: 2 },
     canDelete: false,
+    canEdit: true,
+    edited: false,
   },
   {
     kind: 'answer',
@@ -77,6 +81,8 @@ const MY_SAMPLE_ITEMS: MyContentItem[] = [
     removedReason: null,
     counts: { likes: null, useful: 3, replies: 0 },
     canDelete: false,
+    canEdit: true,
+    edited: false,
   },
   {
     kind: 'post',
@@ -91,6 +97,8 @@ const MY_SAMPLE_ITEMS: MyContentItem[] = [
     removedReason: 'spam',
     counts: { likes: 0, useful: 0, replies: 0 },
     canDelete: false,
+    canEdit: false,
+    edited: false,
   },
 ];
 
@@ -727,6 +735,31 @@ export function demoSocialClient(): SocialClient {
         nextCursor: null,
         counts: { post: count('post'), question: count('question'), answer: count('answer') },
       });
+    },
+    editable: (id) => {
+      const p = posts.find((x) => x.id === id && x.mine);
+      if (!p) return fail(404, 'NOT_FOUND');
+      return ok({
+        kind: 'post',
+        id: p.id,
+        version: 1,
+        title: null,
+        body: p.body,
+        fixSymptom: p.fix?.symptom ?? null,
+        fixCause: p.fix?.cause ?? null,
+        fixFix: p.fix?.fix ?? null,
+        pollOptions: p.poll ? p.poll.options.map((o) => o.label) : null,
+        pollLocked: p.poll ? p.poll.options.some((o) => o.votes > 0) : false,
+        held: p.status === 'held',
+        editedAt: p.editedAt ?? null,
+      });
+    },
+    editContent: (id, input) => {
+      const p = posts.find((x) => x.id === id && x.mine);
+      if (!p || input.kind !== 'post') return fail(404, 'NOT_FOUND');
+      if (input.body !== undefined) p.body = input.body;
+      p.editedAt = new Date().toISOString();
+      return ok({ kind: 'post', id: p.id, version: 2, status: p.status, editedAt: p.editedAt });
     },
     myReactions: (type) =>
       ok({

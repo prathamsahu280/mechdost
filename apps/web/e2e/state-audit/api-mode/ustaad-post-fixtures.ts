@@ -24,6 +24,7 @@ import type { AuditCase } from '../cases.ts';
 import type { Mock, Reply } from './mock-api.ts';
 import { author, medium, mediaMocks, name, nameHi, post } from './ustaad-social-fixtures.ts';
 import { get, iso, MEMBER, meMember, type Out, uuid } from './ustaad-member-fixtures.ts';
+import { editableMock } from './ustaad-mine-fixtures.ts';
 
 const gone = (): Reply => ({ status: 404, code: 'NOT_FOUND' });
 
@@ -118,6 +119,7 @@ function comments(c: AuditCase, postId: string): CommentView[] {
 function postMocks(): Mock[] {
   return [
     meMember(),
+    editableMock(),
     ...mediaMocks(),
     get(/^\/ustaad\/posts\/[^/]+$/, PostViewDto, (c) => {
       if (c.state.post === 'gone') return gone();

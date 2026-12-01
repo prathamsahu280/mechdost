@@ -2783,9 +2783,8 @@ created_at)`, `ustaad_answers (author_id, created_at)`, `ustaad_reactions (membe
 - **Manage:** Open (post page, or the question thread for questions and answers), and **Delete** for my live or held
   posts with an inline "Delete this post?" (Yes, delete / Keep it), using the existing `DELETE /ustaad/posts/{id}`
   (soft, `hidden_author`; removal rules unchanged). A removed item shows the reason and "See why and appeal" →
-  `/ustaad/me/standing`. **Not offered, because the network has no such rule today:** editing a post, question or
-  answer, closing a poll early, deleting a question or an answer. Adding any of them is a new permission (founder
-  question if wanted).
+  `/ustaad/me/standing`. **Edit** is offered since 2026-12-01 (§ 21z.9). **Still not offered:** deleting a question or an
+  answer; closing a poll early (founder 2026-12-01: polls close only by themselves).
 - **Web:** `components/ustaad/mine/my-posts-screen.tsx` (Saved's layout: kind chips with counts, a kind shows only when
   I have one; rows with kind, status pill, time, words, counts; "Show more"); `my-reactions-screen.tsx` (two tab links,
   the feed's own `PostList` / `PostCard`, so like, kaam ka, save and the menu work there). Helpers
@@ -2798,3 +2797,55 @@ created_at)`, `ustaad_answers (author_id, created_at)`, `ustaad_reactions (membe
   `apps/api/test/ustaad-mine-api.test.ts` (4: 401/404 non-member, strict queries, role-leak both lists, delete and
   removal), web `apps/web/test/ustaad-mine.test.ts` (7). Audit rows `API-USTAAD-MY-POSTS` (`list`, `delete=asking`) and
   `API-USTAAD-MY-REACTIONS` (`type`, `list`), fixtures `e2e/state-audit/api-mode/ustaad-mine-fixtures.ts`.
+
+### 21z.9 Members edit their own posts, questions and answers (founder 2026-12-01, Q-U-MINE1)
+
+Founder: "yes they can edit the posts and no the polls close by themselves". Decision entry "Mechanic Network: members can
+edit their own posts; polls are never closed early" in `docs/decisions.md`. The lead settled the design with the founder
+before the build (no separate brainstorm).
+
+- **What can change (text only, any time):** a post's `body`, a fix log's symptom / cause / fix, and a poll's option
+  words **until anyone has voted**; a question's `title` and `body`; an answer's `body`. Photos, voice, video, files,
+  links, tags and the vehicle stay as they were. A poll never closes early (nothing in the API or screens offers it);
+  a question or answer still cannot be deleted. A voice-only item can gain words; words cannot be cleared.
+- **Same path as a new item:** the new words (all of them, with the pre-correction original when smart correction was
+  used) go through `screenUstaadContent`. `block` refuses the edit (`USTAAD_CONTENT_BLOCKED`, or the phone / plate
+  variants), nothing is saved. `hold`: a post or answer moves `visible → held` (system, `held_reason_code =
+auto_screen`) and gets the usual auto-hold report with its clock; a question has no held status, so it stays and gets
+  the same report. An edit **never releases** a held item: a community manager decides. Same length limits as the
+  create DTOs (body 3000 for posts, 2000 for questions and answers, title 200, fix fields 500, options 80). Tags are
+  curated and not parsed from text, so there is no hashtag or mention step; a link post's preview is not refetched.
+- **Integrity:** one transaction per edit, member row locked, **one conditional UPDATE on `(id, status, version)`**:
+  a stale `version` is **409 `USTAAD_EDIT_STALE`** and nothing changes (the sheet shows "This changed while you were
+  editing" and a Reload button). Actor-scoped: another member's id, or a removed / hidden item, is **404**. A poll whose
+  options already have votes refuses an option change with `USTAAD_POLL_LOCKED` (422; a poll keeps its number of
+  options). An unchanged text is a no-op (no revision, no "Edited"). Restricted (read-only) members are refused.
+- **Data:** migration `0133_ustaad_content_edits`: `edited_at` (nullable `timestamptz`) on `ustaad_posts`,
+  `ustaad_questions`, `ustaad_answers` (null = never edited; the "Edited" marker), and the new **`ustaad_content_revisions`**
+  (append-only, trigger `forbid_update_delete`, RLS on, `REVOKE ALL` from anon and authenticated, no policy; in
+  `rls-inventory` as `none`): one row per edit holding the **replaced** words (`title`, `body`, `body_original`,
+  `correction`, `fix_*`, `poll_options text[]`), `previous_status`, `screen` (`ok` | `hold`, what the first pass said of
+  the new words), `editor_id`, `city_id`, `revision_no` (unique per `(entity_type, entity_id)`). Every edit also writes the
+  `ustaad_events` row `edited` (from/to status, `{revision, screen, fields}`).
+- **API** (`apps/api/src/routes/ustaad/mine.ts`, members only; reads on the member-read rate rule, **PATCH on the
+  member-write rule**): `GET /ustaad/me/posts/{id}` → `EditableContent` (full current words, `version`, `pollLocked`,
+  `held`); `PATCH /ustaad/me/posts/{id}` body `EditContent` (strict, discriminated on `kind` = `post | question |
+answer`, with the `version` the member saw) → `EditResult`. `PostView`, `QuestionCard` and `AnswerView` carry
+  `editedAt`; `MyContentItem` carries `canEdit` and `edited`. Repo `packages/db/src/repo/ustaad/edit.ts`
+  (`editUstaadContent`, `loadEditableUstaadContent`), `revisions.ts` (`listUstaadContentRevisions`).
+- **Staff:** the moderation report detail (`GET /admin/ustaad/moderation/reports/{code}`, the console's one per-item
+  view) now returns `revisions` (oldest first, phone numbers masked like `text`) for a reported post, question or
+  answer. No separate console panel was built; the console can render the list when wanted.
+- **Web:** `components/ustaad/feed/edit-form.tsx` (`EditForm`: loads the words, sends only changed fields, messages for
+  saved / saved-and-held / stale / blocked / poll-locked; `EditSheet` wraps it in the shared sheet) and
+  `edited-mark.tsx` (`EditedMark`, " · Edited" after the time on a post, question or answer). Where: the post's ⋯ menu
+  (**Edit my post**, above Delete; the sheet swaps its content, no second dialog), My posts (an **Edit** button per row;
+  the list reloads quietly), the question thread (Edit on my question and on my answers). Words: `ustaad.feed.edit*`,
+  `ustaad.feed.editedMark`, `ustaad.mine.edit` (en + hi).
+- **Events (spec 12):** server `ustaad_content_edited {kind, targetId, revision, held, fields}` (written in the same
+  transaction; none for a restricted member); client `ustaad_edit_opened {kind, from: my_posts|post_menu|thread}`,
+  `ustaad_edit_refused {kind, reason: stale|blocked|poll_locked|other}`; `data-track` on Edit and Save.
+- **Tests:** db `packages/db/test/ustaad-edit.test.ts` (8: save + Edited + append-only revisions, stale 409, foreign
+  404, block and hold (never auto-released), removed 404, fix-field refusal, poll lock, question and answer),
+  API `apps/api/test/ustaad-mine-api.test.ts` (edit route), `ustaad-schema` / `rls-inventory` list the new table.
+  Audit rows `API-USTAAD-MY-POSTS` (`edit=open`) and `API-USTAAD-POST-SHEETS` (`sheet=edit`).

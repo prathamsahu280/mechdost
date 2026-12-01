@@ -173,3 +173,28 @@ describe('my lists API', () => {
     expect(row).toMatchObject({ status: 'removed', canDelete: false });
   });
 });
+
+describe('edit my own post (founder 2026-12-01, Q-U-MINE1)', () => {
+  it('saves, shows Edited, stale is 409, foreign is 404, mass assignment is 400, signed out 401', async () => {
+    const id = await newPost(ramesh, 'Original words about the earth wire');
+    const loaded = await call(ramesh, 'GET', `/ustaad/me/posts/${id}`);
+    expect(loaded.status, loaded.text).toBe(200);
+    const version = loaded.body.version as number;
+    expect((await call(suresh, 'GET', `/ustaad/me/posts/${id}`)).status).toBe(404);
+    const patch = (who: Person | null, payload: unknown) =>
+      call(who, 'PATCH', `/ustaad/me/posts/${id}`, payload);
+    expect((await patch(suresh, { kind: 'post', version, body: 'Hijack' })).status).toBe(404);
+    for (const extra of [{ status: 'removed' }, { authorId: randomUUID() }])
+      expect((await patch(ramesh, { kind: 'post', version, body: 'x', ...extra })).status).toBe(400);
+    const saved = await patch(ramesh, { kind: 'post', version, body: 'Earth wire first, then the relay' });
+    expect(saved.status, saved.text).toBe(200);
+    const detail = await call(ramesh, 'GET', `/ustaad/posts/${id}`);
+    expect(detail.body).toMatchObject({ body: 'Earth wire first, then the relay' });
+    expect(detail.body.editedAt).toBeTypeOf('string');
+    const stale = await patch(ramesh, { kind: 'post', version, body: 'Late' });
+    expect(stale.status).toBe(409);
+    expect(stale.body.error.code).toBe('USTAAD_EDIT_STALE');
+    expect((await patch(customer, { kind: 'post', version, body: 'x' })).status).toBe(404);
+    expect((await patch(null, { kind: 'post', version, body: 'x' })).status).toBe(401);
+  });
+});

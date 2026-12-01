@@ -11,6 +11,8 @@ import { ustaadClient } from '@/lib/ustaad/client';
 import { newIdemKey } from '@/lib/ustaad/qa-view';
 import { EditedText } from '../correction/edited-text';
 import { SmartCorrection, correctForSend, type CorrectionMeta } from '../correction/smart-correction';
+import { EditSheet } from '../feed/edit-form';
+import { EditedMark } from '../feed/edited-mark';
 import { ListenButton } from '../media/listen-button';
 import { UploadProgress } from '../media/upload-progress';
 import { VoiceNote } from '../media/voice-note';
@@ -19,6 +21,7 @@ import type { Recording } from '../media/voice-recorder';
 import {
   AuthorLine,
   btnPrimary,
+  btnQuiet,
   fieldClass,
   LoadFailed,
   LoadingBlock,
@@ -52,6 +55,8 @@ export function QuestionThread({ code }: { code: string }) {
   const errorText = useErrorText('qa');
   const { loaded, reload, refresh, sample, set } = useUstaad((c) => c.question(code), code);
   const [status, setStatus] = useState<string | null>(null);
+  const f = useTranslations('ustaad.feed');
+  const [editing, setEditing] = useState<{ id: string; kind: 'question' | 'answer' } | null>(null);
 
   if (loaded.state === 'loading') return <LoadingBlock />;
   if (loaded.state === 'error')
@@ -119,7 +124,10 @@ export function QuestionThread({ code }: { code: string }) {
           ) : (
             <AuthorLine author={q.asker} tone="light" />
           )}
-          <time dateTime={q.createdAt}>{ago(q.createdAt)}</time>
+          <span>
+            <time dateTime={q.createdAt}>{ago(q.createdAt)}</time>
+            <EditedMark edited={Boolean(q.editedAt)} />
+          </span>
         </div>
         <h1
           id="ustaad-q-h"
@@ -161,8 +169,20 @@ export function QuestionThread({ code }: { code: string }) {
         </ul>
       </article>
 
-      <div className="flex">
+      <div className="flex flex-wrap items-center gap-2">
         <SaveControl kind="question" id={q.id} saved={q.savedByMe} />
+        {q.mine ? (
+          <button
+            type="button"
+            className={btnQuiet}
+            onClick={() => {
+              setEditing({ id: q.id, kind: 'question' });
+            }}
+            data-track="ustaad_question_edit"
+          >
+            {f('edit')}
+          </button>
+        ) : null}
       </div>
 
       {q.safetyTag ? (
@@ -188,6 +208,9 @@ export function QuestionThread({ code }: { code: string }) {
                 canChooseBest={q.can.chooseBest && !a.mine}
                 onVote={() => void vote(a)}
                 onBest={() => void chooseBest(a)}
+                onEdit={() => {
+                  setEditing({ id: a.id, kind: 'answer' });
+                }}
               />
             </li>
           ))}
@@ -197,6 +220,22 @@ export function QuestionThread({ code }: { code: string }) {
         </p>
         <p className="text-sm leading-relaxed text-muted">{t('disclaimer')}</p>
       </section>
+
+      {editing ? (
+        <EditSheet
+          id={editing.id}
+          kind={editing.kind}
+          from="thread"
+          onClose={() => {
+            setEditing(null);
+          }}
+          onSaved={(_result, message) => {
+            setEditing(null);
+            setStatus(message);
+            refresh();
+          }}
+        />
+      ) : null}
 
       {q.can.answer ? (
         <AnswerComposer q={q} onPosted={refresh} />
@@ -214,13 +253,16 @@ function AnswerBubble({
   canChooseBest,
   onVote,
   onBest,
+  onEdit,
 }: {
   a: AnswerView;
   canChooseBest: boolean;
   onVote: () => void;
   onBest: () => void;
+  onEdit: () => void;
 }) {
   const t = useTranslations('ustaad.qa');
+  const f = useTranslations('ustaad.feed');
   const l = useTranslations('ustaad.labels');
   const locale = useLocale();
   const ago = useTimeAgo();
@@ -254,7 +296,10 @@ function AnswerBubble({
       ) : null}
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted">
         {a.mine ? <span className="font-bold text-ink">{l('you')}</span> : <AuthorLine author={a.author} />}
-        <time dateTime={a.createdAt}>{ago(a.createdAt)}</time>
+        <span>
+          <time dateTime={a.createdAt}>{ago(a.createdAt)}</time>
+          <EditedMark edited={Boolean(a.editedAt)} />
+        </span>
       </div>
       {a.body !== null ? (
         <div className="mt-2 text-[15.5px] leading-relaxed text-ink">
@@ -311,6 +356,11 @@ function AnswerBubble({
             <span>{t('helpfulCount', { n: a.helpfulCount })}</span>
           </button>
         )}
+        {a.mine ? (
+          <button type="button" className={btnQuiet} onClick={onEdit} data-track="ustaad_answer_edit">
+            {f('edit')}
+          </button>
+        ) : null}
         {a.mine && a.helpfulCount > 0 ? (
           <span className="text-sm font-bold text-muted">{t('helpfulCount', { n: a.helpfulCount })}</span>
         ) : null}

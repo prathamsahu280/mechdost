@@ -64,6 +64,8 @@ export const ustaadQuestions = pgTable(
     hideGarage: boolean().notNull().default(false),
     idemKey: text(),
     widenedAt: ts(),
+    /** Set by the asker's text edit (founder 2026-12-01); null = never edited. */
+    editedAt: ts(),
     version: version(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -111,6 +113,8 @@ export const ustaadAnswers = pgTable(
     countsForLevels: boolean().notNull().default(false),
     helpfulCount: integer().notNull().default(0),
     idemKey: text(),
+    /** Set by the author's text edit (founder 2026-12-01); null = never edited. */
+    editedAt: ts(),
     version: version(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),

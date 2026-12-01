@@ -16,6 +16,8 @@
  * Appeal outcome names (spec 23 § 7.6, ruled 2026-11-26 F2): `upheld` = the decision stands; `overturned` = it is
  * reversed (content restored, strikes overturned, sanctions lifted).
  */
+import type { ContentRevision } from '@mechdost/shared/ustaad/dto/edit';
+import { listUstaadContentRevisions } from './revisions';
 import { and, asc, count, desc, eq, gt, inArray, isNotNull, lte, ne, or, sql, type SQL } from 'drizzle-orm';
 import { ustaadMediaMachine, ustaadReportMachine, type UstaadReportStatus } from '@mechdost/shared/state';
 import {
@@ -512,6 +514,22 @@ async function pendingBanOf(tx: Tx, report: ReportRow) {
   return p?.kind === 'ban_proposed' ? p : null;
 }
 
+/** Earlier versions of an edited post, question or answer for the console, with phone numbers masked like `text`. */
+async function maskedRevisionsOf(tx: Tx, targetType: string, targetId: string): Promise<ContentRevision[]> {
+  if (targetType !== 'post' && targetType !== 'question' && targetType !== 'answer') return [];
+  const mask = (v: string | null) => (v ? maskContactsInText(v) : v);
+  return (await listUstaadContentRevisions(tx, targetType, targetId)).map((rev) => ({
+    ...rev,
+    title: mask(rev.title),
+    body: mask(rev.body),
+    bodyOriginal: mask(rev.bodyOriginal),
+    fixSymptom: mask(rev.fixSymptom),
+    fixCause: mask(rev.fixCause),
+    fixFix: mask(rev.fixFix),
+    pollOptions: rev.pollOptions?.map((o) => maskContactsInText(o)) ?? null,
+  }));
+}
+
 /** One report for the console: masked text (no phone numbers), the author without contact details, history. */
 export async function ustaadReportDetail(
   tx: Tx,
@@ -564,6 +582,7 @@ export async function ustaadReportDetail(
         }
       : null,
     mediaIds: target && target.type !== 'message' ? target.mediaIds : [],
+    revisions: await maskedRevisionsOf(tx, r.targetType, r.targetId),
     pendingBan: pending
       ? { proposalId: pending.id, days: pendingDays ?? null, proposedByMe: pending.actorId === staff.userId }
       : null,

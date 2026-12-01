@@ -65,6 +65,10 @@ export const MyContentItemDto = z.object({
   }),
   /** Only a live or held post can be deleted by its author (spec 23 § 7.4); questions and answers have no delete. */
   canDelete: z.boolean(),
+  /** A live or held post, a question that is not removed, or an answer of mine: the words can be edited (Q-U-MINE1). */
+  canEdit: z.boolean(),
+  /** True after an edit: the row shows "Edited". */
+  edited: z.boolean(),
 });
 export type MyContentItem = z.infer<typeof MyContentItemDto>;
 

@@ -41,6 +41,7 @@ import { allOf, nullOrOneOf, oneOf } from './ustaad-common';
 import { ustaadMedia } from './ustaad-media';
 import { ustaadMembers } from './ustaad-members';
 import { ustaadAnswers, ustaadQuestions } from './ustaad-qa';
+import { USTAAD_EDITABLE_KINDS } from '@mechdost/shared/ustaad/dto/edit';
 
 const member = () =>
   uuid()
@@ -133,6 +134,8 @@ export const ustaadPosts = pgTable(
     status: text().notNull().default('visible'),
     heldReasonCode: text(),
     expiresAt: ts(),
+    /** Set by the author's text edit (founder 2026-12-01); null = never edited. The old words are in `ustaad_content_revisions`. */
+    editedAt: ts(),
     idemKey: text(),
     version: version(),
     createdAt: createdAt(),
@@ -432,5 +435,44 @@ export const ustaadLinkPreviews = pgTable(
       'ustaad_link_previews_len',
       sql`(${t.title} is null or char_length(${t.title}) <= 200) and (${t.description} is null or char_length(${t.description}) <= 500) and (${t.authorName} is null or char_length(${t.authorName}) <= 100)`,
     ),
+  ],
+);
+
+/**
+ * Every earlier version of an edited post, question or answer (founder 2026-12-01, Q-U-MINE1): one row per edit holding
+ * the words that were replaced, append-only (a trigger refuses UPDATE and DELETE). The entity row carries the current
+ * words and `edited_at`; staff read these rows for moderation and complaints. `entity_id` is polymorphic (no FK; the
+ * entity is never hard-deleted) and is read through `(entity_type, entity_id, revision_no)`.
+ */
+export const ustaadContentRevisions = pgTable(
+  'ustaad_content_revisions',
+  {
+    id: id(),
+    entityType: text().notNull(),
+    entityId: uuid().notNull(),
+    revisionNo: integer().notNull(),
+    editorId: member(),
+    cityId: uuid().references(() => cities.id, { onDelete: 'set null' }),
+    title: text(),
+    body: text(),
+    bodyOriginal: text(),
+    correction: text().notNull().default('none'),
+    fixSymptom: text(),
+    fixCause: text(),
+    fixFix: text(),
+    pollOptions: text().array(),
+    /** The entity's status before this edit, and what the first pass said about the new words (`ok` or `hold`). */
+    previousStatus: text().notNull(),
+    screen: text().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex('ustaad_content_revisions_entity_uq').on(t.entityType, t.entityId, t.revisionNo),
+    index().on(t.editorId),
+    index().on(t.cityId),
+    check('ustaad_content_revisions_type_valid', oneOf(t.entityType, USTAAD_EDITABLE_KINDS)),
+    check('ustaad_content_revisions_correction_valid', oneOf(t.correction, CORRECTION_APPLIED)),
+    check('ustaad_content_revisions_screen_valid', oneOf(t.screen, ['ok', 'hold'] as const)),
+    check('ustaad_content_revisions_revision_positive', sql`${t.revisionNo} >= 1`),
   ],
 );

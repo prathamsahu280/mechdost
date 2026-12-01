@@ -1,3 +1,4 @@
+import type { EditableContent, EditContent, EditResult } from '@mechdost/shared/ustaad/dto/edit';
 import type {
   CommentInput,
   CommentView,
@@ -79,6 +80,9 @@ export interface SocialClient {
   saved(cursor: string | null): Promise<ApiResult<FeedPage>>;
   /** Me → My posts (founder 2026-11-30): my posts, questions and answers with status and counts. */
   myPosts(kind: MyContentFilter, cursor: string | null): Promise<ApiResult<MyContentPage>>;
+  /** Edit my own words (founder 2026-12-01, Q-U-MINE1): the full current words, then the save. */
+  editable(id: string): Promise<ApiResult<EditableContent>>;
+  editContent(id: string, input: EditContent): Promise<ApiResult<EditResult>>;
   /** Me → Liked / Kaam ka: live posts I reacted to, newest reaction first. */
   myReactions(type: MyReactionType, cursor: string | null): Promise<ApiResult<FeedPage>>;
   stories(): Promise<ApiResult<StoryRing[]>>;

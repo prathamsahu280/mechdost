@@ -197,6 +197,7 @@ export function ustaadConsoleMocks(c: AuditCase): Mock[] {
               activeStrikes: 1,
             },
             mediaIds: item.targetType === 'post' ? [uuid(3), uuid(4)] : [],
+            revisions: [],
             pendingBan: item.banWaiting ? { proposalId: uuid(5), days: 30, proposedByMe: false } : null,
             actions:
               item.status === 'appealed'

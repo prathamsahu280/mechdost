@@ -592,6 +592,7 @@ export async function ustaadPostsByIds(
         areaLabelHi: authorExtra.areaLabelHi,
       },
       createdAt: p.createdAt.toISOString(),
+      editedAt: p.editedAt?.toISOString() ?? null,
       expiresAt: p.expiresAt?.toISOString() ?? null,
     });
   }

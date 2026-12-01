@@ -8018,7 +8018,32 @@
       "bestAnswerStamp": "Best answer",
       "voiceQuestion": "Voice question",
       "voiceAnswer": "Voice answer",
-      "bestHelpful": "{n, plural, one {# found it useful} other {# found it useful}}"
+      "bestHelpful": "{n, plural, one {# found it useful} other {# found it useful}}",
+      "edit": "Edit",
+      "editPost": "Edit my post",
+      "editedMark": "Edited",
+      "editTitle_post": "Edit your post",
+      "editTitle_question": "Edit your question",
+      "editTitle_answer": "Edit your answer",
+      "editLoadFailed": "Could not open it for editing. Try again.",
+      "editNothing": "Change something first, then save.",
+      "editNeedWords": "Write your answer first.",
+      "editStale": "This changed while you were editing. Reload to see the latest, then edit again.",
+      "editBlocked": "These words cannot be shared as they are. Take out phone numbers, number plates or rude words and try again.",
+      "editPollLocked": "Someone has already voted, so the options cannot change. You can still edit the words above the poll.",
+      "editReload": "Reload",
+      "editSave": "Save changes",
+      "editSaved": "Saved. It now shows Edited.",
+      "editSavedHeld": "Saved. Our team will check it first, so it may take a little while to show.",
+      "editHeldNote": "Our team is checking this. Your change keeps it waiting.",
+      "editQuestionTitle": "Your question",
+      "editSymptom": "The problem",
+      "editCause": "The cause (optional)",
+      "editFix": "What fixed it",
+      "editWords": "Your words",
+      "editOptions": "Poll options",
+      "editOption": "Option {n}",
+      "editTextOnly": "Photos and files cannot be changed here. Your earlier words are kept for our team."
     },
     "local": {
       "title": "Pin my garage",
@@ -9857,7 +9882,8 @@
       "empty_like_body": "Tap the heart on a post you like. It stays here, only for you.",
       "empty_useful_title": "No kaam ka posts yet",
       "empty_useful_body": "Tap Kaam ka on a post that helps your work. It stays here, only for you.",
-      "emptyHomeCta": "Go to Home"
+      "emptyHomeCta": "Go to Home",
+      "edit": "Edit"
     },
     "videoLink": {
       "play": "Play video: {title}",

@@ -5,6 +5,7 @@
 import { z } from 'zod';
 import { TICKET_CODE_RE } from '../../support-guest';
 import { REPORT_REASONS, REPORT_TARGETS } from '../codes';
+import { ContentRevisionDto } from './edit';
 
 export const USTAAD_REPORT_CODE_RE = /^UR-[A-Z]{3}-[0-9]{4}-[A-Z2-7]{6}$/;
 const reasonCode = z.string().regex(/^[a-z][a-z0-9_]{1,40}$/);
@@ -156,6 +157,8 @@ export const ReportDetailDto = ReportQueueItemDto.extend({
     .nullable(),
   /** Moderator protection: media previews are blurred by default; ids only (signed through the staff path). */
   mediaIds: z.array(z.string()),
+  /** Earlier versions of an edited post, question or answer, oldest first (founder 2026-12-01; masked like `text`). */
+  revisions: z.array(ContentRevisionDto).default([]),
   pendingBan: z
     .object({ proposalId: z.string(), days: z.number().int().nullable(), proposedByMe: z.boolean() })
     .nullable(),

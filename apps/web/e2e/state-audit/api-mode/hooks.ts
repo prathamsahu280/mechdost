@@ -219,6 +219,18 @@ async function prepareApi(page: Page, c: AuditCase): Promise<string[]> {
     await settleApi(page);
   }
 
+  // My posts (founder 2026-12-01, Q-U-MINE1): press the first Edit, so the edit sheet shows.
+  if (c.code === 'API-USTAAD-MY-POSTS' && c.state.edit === 'open') {
+    const ed = main.locator('button[data-track="ustaad_my_posts_edit"]').first();
+    await ed.waitFor({ timeout: 5_000 }).catch(() => notes.push('no Edit button'));
+    await clickIfPresent(ed, notes, 'Edit');
+    await page
+      .locator('dialog[open] form')
+      .waitFor({ timeout: 5_000 })
+      .catch(() => notes.push('no edit sheet'));
+    await settleApi(page);
+  }
+
   // Liked / Kaam ka: open the Kaam ka tab (a link to ?type=useful).
   if (c.code === 'API-USTAAD-MY-REACTIONS' && c.state.type === 'useful') {
     const tab = main.locator('nav a[href*="type=useful"]').first();

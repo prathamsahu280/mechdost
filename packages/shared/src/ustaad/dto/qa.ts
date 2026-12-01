@@ -98,6 +98,8 @@ export const QuestionCardDto = z.object({
   /** Whether the signed-in member has saved it (spec 23 § 21i-L); the Save control starts in this state. */
   savedByMe: z.boolean(),
   createdAt: z.string(),
+  /** When the asker last edited the words (founder 2026-12-01); absent or null = never. */
+  editedAt: z.string().nullable().optional(),
 });
 export type QuestionCard = z.infer<typeof QuestionCardDto>;
 
@@ -120,6 +122,7 @@ export const AnswerViewDto = z.object({
     z.object({ productId: z.uuid(), slug: z.string(), name: z.string(), nameHi: z.string().nullable() }),
   ),
   createdAt: z.string(),
+  editedAt: z.string().nullable().optional(),
 });
 export type AnswerView = z.infer<typeof AnswerViewDto>;
 

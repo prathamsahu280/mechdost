@@ -8,6 +8,7 @@ import { btnPrimary, btnQuiet, fieldClass } from '../common';
 import { RulesLink } from '../rules-link';
 import { UstaadIcon, type UstaadIconName } from '../shell/icons';
 import type { PostGone } from './post-card';
+import { EditForm } from './edit-form';
 import { Sheet } from './sheet';
 import { useMemberName, useSocialAction, useSocialError } from './social-common';
 
@@ -118,7 +119,7 @@ export function ReportForm({
   );
 }
 
-type Step = 'menu' | 'report' | 'block' | 'delete';
+type Step = 'menu' | 'report' | 'block' | 'delete' | 'edit';
 
 /**
  * ⋯ on a post (spec 23 § 4 flow 5, § 7.9): Report, Hide this post (from this screen), Mute and Block the author, or
@@ -128,10 +129,13 @@ export function PostMenu({
   post,
   onClose,
   onGone,
+  onEdited,
 }: {
   post: PostView;
   onClose: (message?: string) => void;
   onGone: (why: PostGone) => void;
+  /** My own text edit was saved: the card reloads the post (it now shows "Edited"). */
+  onEdited: () => void;
 }) {
   const t = useTranslations('ustaad.feed');
   const l = useTranslations('ustaad.labels');
@@ -145,7 +149,8 @@ export function PostMenu({
   useEffect(() => {
     // The clicked row unmounts with the step: focus the new step's first control (never the page body).
     if (step === 'menu') first.current?.focus();
-    else if (step === 'report') body.current?.querySelector<HTMLElement>('input, button, textarea')?.focus();
+    else if (step === 'report' || step === 'edit')
+      body.current?.querySelector<HTMLElement>('input, button, textarea')?.focus();
     else body.current?.querySelector<HTMLElement>('[data-confirm-cancel]')?.focus();
   }, [step]);
 
@@ -190,11 +195,13 @@ export function PostMenu({
   const title =
     step === 'report'
       ? t('reportTitle')
-      : step === 'menu'
-        ? t('menuTitle')
-        : step === 'block'
-          ? t('block', { name })
-          : t('deletePost');
+      : step === 'edit'
+        ? t('editTitle_post')
+        : step === 'menu'
+          ? t('menuTitle')
+          : step === 'block'
+            ? t('block', { name })
+            : t('deletePost');
   return (
     <Sheet
       title={title}
@@ -208,6 +215,19 @@ export function PostMenu({
             {post.status === 'visible'
               ? row('copy', t('copyLink'), () => void copy(), false, post.mine ? first : undefined)
               : null}
+            {post.mine && post.status !== 'removed' ? (
+              <>
+                {row(
+                  'edit',
+                  t('editPost'),
+                  () => {
+                    setStep('edit');
+                  },
+                  false,
+                  post.status === 'visible' ? undefined : first,
+                )}
+              </>
+            ) : null}
             {post.mine ? (
               row(
                 'close',
@@ -255,6 +275,19 @@ export function PostMenu({
             targetId={post.id}
             onDone={(msg) => {
               onClose(msg);
+            }}
+          />
+        ) : null}
+        {step === 'edit' ? (
+          <EditForm
+            id={post.id}
+            from="post_menu"
+            onSaved={(_r, message) => {
+              onEdited();
+              onClose(message);
+            }}
+            onCancel={() => {
+              setStep('menu');
             }}
           />
         ) : null}
