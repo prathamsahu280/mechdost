@@ -1929,7 +1929,11 @@ export function mocksFor(c: AuditCase): Mock[] {
     case 'API-QUOTE-THREAD':
       return quoteThreadMocks();
     case 'API-ADM-QUOTES':
-      return quotesMocks();
+      // The closed list opens its first quote: the detail mock of the thread answers the admin path too.
+      return [
+        ...quotesMocks(),
+        ...quoteThreadMocks().filter((m) => m.path.test('/admin/quotes/QT-RPR-2026-HND700')),
+      ];
     case 'API-ADM-CONTENT':
       // The trust lines plus the policy editor under them (no policy published: it lists none and no history).
       return [...contentMocks(), ...policyMocks({ ...c, state: { ...c.state, policies: 'none' } }).slice(1)];
