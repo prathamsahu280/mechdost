@@ -1512,6 +1512,28 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     note: API_NOTE,
     realApi: true,
   },
+  // Mechanic Network theme switch (founder 2026-12-01): the "Dark mode" row in My choices (all widths) and the header
+  // icon button (from 480 px); pressing flips html[data-theme] and back, with no reload.
+  {
+    code: 'API-USTAAD-THEME',
+    page: 'Ustaad my card (/ustaad/me)',
+    component:
+      'My choices theme row: a switch, 44 px row, inside the card; pressing flips the theme and back',
+    path: '/ustaad/me',
+    scope: '[data-track="ustaad_theme_toggle"]',
+    strategy: 'pairwise',
+    params: [
+      { name: 'width', values: [320, 390, 1280] },
+      theme,
+      locale,
+      { name: 'auth', values: ['customer'] },
+      { name: 'card', values: ['chhotu'] },
+      { name: 'action', values: ['theme-toggle'] },
+    ],
+    sweep: 6,
+    note: API_NOTE,
+    realApi: true,
+  },
   {
     code: 'API-USTAAD-PARTNERS-STATUS',
     page: 'Partner status (/partners/status), signed-in member',

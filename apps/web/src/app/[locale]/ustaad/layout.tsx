@@ -11,6 +11,7 @@ import { ButtonLink } from '@/components/ui/button-link';
 import { Container, EmptyState } from '@/components/ui/page-intro';
 import { NeutralFrame } from '@/components/ustaad/common/shape-skeleton';
 import { UstaadIcon } from '@/components/ustaad/shell/icons';
+import { ThemeIconButton } from '@/components/site/theme-switch';
 import { IzzatChip } from '@/components/ustaad/shell/izzat-chip';
 import { RouteShape, UstaadGate } from '@/components/ustaad/shell/ustaad-gate';
 import { ClientMessages } from '@/components/ui/client-messages';
@@ -183,6 +184,13 @@ export default async function UstaadLayout({ children, params }: Props) {
         >
           <UstaadIcon name="message" />
         </Link>
+        {/* Theme switch in the header from 480 px; under that the header is full (320 px audit) and the switch lives in
+            Me > My choices (founder 2026-12-01). */}
+        <ThemeIconButton
+          label={t('themeDark')}
+          track="ustaad_theme_toggle"
+          className={`${HEADER_BTN} hidden min-[480px]:inline-flex`}
+        />
         <Link
           href={localePath('/notifications', locale)}
           aria-label={t('bell')}

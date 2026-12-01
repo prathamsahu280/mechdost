@@ -3744,3 +3744,12 @@ Founder: "for the users that open /ustaad and it shows page not found when not s
 - **Composer gap:** the sticky footer sat inside the shell's `pb-8` (`nav:pb-14`) content padding and the thread reserved 64 px for the dock, which is hidden on a conversation, so the composer stopped 32-56 px above the bottom and, when the address bar hid and `dvh` grew, a further strip. The thread now cancels that padding (`-mb-8`, `nav:-mb-14`) and no longer reserves the dock height. `keyboardLift` was not involved (the thread does not use it; its maths is unchanged and tested: closed or toolbar hidden gives 0).
 - **New chat:** a primary "New chat" button (en "New chat", hi "नई चैट") in the Messages header goes to Discover, where a member's profile opens the existing request form; no new messaging rule. The empty state keeps its own "Find mechanics" button (one primary per screen).
 - **Voice pill:** the Play / Loading / Pause words share one grid cell so the pill keeps its widest width; Listen always sits on its own row under the voice note on a question; Listen / Stop reading keep one width.
+
+## 2026-12-01 - Light/dark switch inside the Mechanic Network and My Garage
+
+Founder: "we need to give the users option to switch between dark and light mode when in mechanic network or my garage rn i dont think they can do it". The footer toggle is the only switch and neither screen shows the footer.
+
+- One theme system: `components/site/theme-switch.tsx` reuses `lib/theme-client.ts` (`html[data-theme]` + the saved choice the pre-paint script reads); no second storage. The toggle is light/dark only (no "phone setting" option exists), so the Me row is a "Dark mode" switch, not a three-way choice.
+- Network: a "Dark mode" switch row in Me > My choices (`ustaad_theme_toggle`, always) and an icon button in the header from 480 px (the 320 px header is already full: mark, Izzat chip, Messages, bell).
+- My Garage: a 44 px icon button in the garage's own top bar beside the language switch (`garage_theme_toggle`), the least intrusive spot (the garage has no menu). Look otherwise unchanged.
+- Labels en "Dark mode" / hi "डार्क मोड" (`ustaad.shell.themeDark`, `ustaad.media.themeDark|themeHint`, `garage.g_theme`). Audit rows `ACC-MYGARAGE-THEME`, `API-USTAAD-THEME` (action `theme-toggle`).

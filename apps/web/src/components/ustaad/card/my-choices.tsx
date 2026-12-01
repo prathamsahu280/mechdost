@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { useId, useRef, useState } from 'react';
 import type { Choices, ChoicesView } from '@mechdost/shared/ustaad/dto/members';
+import { ThemeRow } from '@/components/site/theme-switch';
 import { ustaadClient } from '@/lib/ustaad/client';
 import { correctionModeChoices } from '@/lib/ustaad/voice-consent';
 import { card, LoadingBlock, useUstaad } from '../common';
@@ -86,6 +87,9 @@ export function MyChoices() {
       <div className="grid gap-1">
         {consentRow('ustaad_voice', t('consentVoiceShort'), t('consentVoiceHint'))}
         {consentRow('ustaad_correction', t('consentCorrectionShort'), t('consentCorrectionHint'))}
+      </div>
+      <div className="grid gap-1">
+        <ThemeRow label={t('themeDark')} hint={t('themeHint')} track="ustaad_theme_toggle" />
       </div>
       <p role="status" className="text-sm font-bold text-success empty:sr-only">
         {status}
