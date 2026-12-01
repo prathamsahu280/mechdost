@@ -8,6 +8,14 @@ Founder request. 8 sample posts, card `sticky top-[88px]`, section `overflow-x-c
 
 # Progress ledger — read this first after any context compaction
 
+## 2026-12-01 - Mechanic Network WhatsApp templates reworded for UTILITY (branch worktree-agent-a422f929cc83cf44f, not merged)
+
+Three templates Meta classed MARKETING renamed to `_v2` with factual wording, old names retired, tests added, runbook + decisions updated. Lead submits after deploy (`--submit --yes`, then `--status --save`, then wa-enable-all); see runbook section "Reworded 2026-12-01".
+
+## 2026-12-01 - RAM reduction (branch worktree-agent-a0b40553406077737, pushed, not merged)
+
+API/worker source maps uploaded to Sentry at build, `--enable-source-maps` removed, heap caps (api 256, worker 160, web 320 MB), web `cacheMaxMemorySize` 32 MB, India-only GeoIP file (125 MB to 4.1 MB, `geoip-india` tool in the API image, runbook 5.1). Needs on deploy: GitHub variable `SENTRY_PROJECT_API`; on the server run the shrink command once and the compose `GEOIP_CITY_DB` now points to `dbip-city-lite-in.mmdb`. Decisions 2026-12-01.
+
 ## 2026-12-01 - Mechanic Network WhatsApp templates + anti-spam cooldown (branch worktree-agent-a8bb87869018be1ac, pushed, not merged)
 
 Founder: five network templates and a smartly built cooldown. Built: catalogue + en/hi copy + static buttons (`ustaad.*` events), pure policy `ustaad/whatsapp-policy.ts` (tests first, 24 cases), `ustaad_whatsapp_holds` (migration 0134, not applied anywhere), `repo/ustaad/whatsapp.ts` (`sendUstaadWhatsApp`, `releaseUstaadWhatsAppHolds`, `touchUstaadMemberActive`), worker sweep, 8 `ustaad.notify.wa_*` settings, server event `ustaad_whatsapp_decision`. Decisions entry 2026-12-01. Open: submit the templates to Meta after the merge (nothing submitted), apply 0134, switch events on; journal idx note: last journal idx was 127 for tag 0133, mine is idx 128 tag 0134.
@@ -42,6 +50,13 @@ Founder phone report: the type / photo / voice bar could still be scrolled up. R
 ## 2026-12-01 — Stale lists, back links, edit-sheet media (branch worktree-agent-a63e9080b8a364d98, not merged)
 
 Founder: unliking on Liked did not remove the card without a reload; no back button on Me sub-pages; check My posts and the edit sheet. Built: `PostList reactionList` (card leaves at once, Undo, rollback), Saved unsave removes the row with Undo, My posts delete decrements the right kind count, `PageBackLink` on 14 network sub-pages (guard test `ustaad-back-links.test.ts`), edit sheet shows the post's media read-only (`EditableContent.media`). Pure helpers `lib/ustaad/list-removal.ts` (tested). State-audit rows extended (API-USTAAD-MY-REACTIONS after=, MY-POSTS list=all-kinds, editMedia=). Playwright not run locally. Round 2: My posts renders the real PostCard (API items carry `post`), duplicate back links removed on question/job, back links on Area/Learn/Join, framed link. Remaining lists reviewed (see spec 23 § 21z.8a).
+
+## 2026-12-01 - Optional profile photo in the Mechanic Network (branch worktree-agent-aaf4087b03a9b49b0, not merged)
+
+Founder: "completely optional". No migration (`photo_media_id` existed). `PUT/DELETE /ustaad/me/photo`, setting
+`ustaad.profile.photos_enabled`, Me control (square crop + zoom, 480 px, EXIF-free), `Avatar` shows the photo everywhere
+with initials as the fallback, staff takedown repo function. Decisions entry 2026-12-01; spec 23 § 21z.10; spec 12.
+Open: no admin button for the staff takedown yet (repo function ready); Playwright not run locally.
 
 ## 2026-12-01 - Workshop told when a held booking is cancelled (branch worktree-agent-a3367fe61ce7e2dc7, pushed, not merged)
 
@@ -2331,3 +2346,8 @@ Built per the founder's rulings (spec 01 "My Garage v4", decisions 2026-11-29): 
 
 - Built on the consistency layer branch (`worktree-agent-ad7b3ce2bf98608fa`): check `sweep` on every row (`e2e/state-audit/scroll-sweep.ts`: `sweep-overlap`, `grid-leak`, P1), world `full` (`e2e/fixtures/full-world.ts`), row `ACC-OVERVIEW-FULL` (1024/1280/1440). Docs: runbook ui-test-catalogue § 9.15, bug class W1, learnings, decisions 2026-12-01. Checklist regenerated.
 - Not run: Playwright. Needs `gh workflow run ui-state-audit.yml -f only=ACC- -f mode=demo` on this branch; expect `grid-leak` on ACC-OVERVIEW-FULL until batch 6 (the account layout fix) is merged.
+
+## 2026-12-01 - Phone sign-up: refused reCAPTCHA token retried once (branch from this worktree, NOT merged)
+
+- Founder iPhone "Sign-in isn't working right now" on Send code = `auth/invalid-recaptcha-token` (unmapped). Fixed: mapped to the bot-check message, one automatic retry with a new verifier (`auth_code_retry` event), warm verifier dropped after 90 s. See decisions 2026-12-01 and `apps/web/src/lib/auth/phone-send.ts`.
+- Console side (not code): phone enforcement ENFORCE and toll-fraud block at 0.5 are being relaxed by the lead/founder. Verify on a real iPhone after deploy by comparing `auth_code_retry` with `auth_code_failed`.

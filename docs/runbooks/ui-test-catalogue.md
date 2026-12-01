@@ -983,3 +983,5 @@ over content there), and no row seeded "recently viewed", so the block never ren
   does not render. The old account layout (batch 5, the fragment in the menu column) fails `grid-leak` in a unit test
   that feeds its geometry.
 - Run: `gh workflow run ui-state-audit.yml -f only=ACC- -f mode=demo` (or `-f only=ACC-OVERVIEW-FULL-`).
+
+Found by the first proof run of the sweep (run 46627695722): the "Recently viewed" strip used viewport breakpoints for its columns (`nav:grid-cols-4`), so in a narrow column the four cards were about 50 px wide and a card's link overlapped the neighbours' price and brand text (`overlap`). The strip now uses container-based columns (`repeat(auto-fill, minmax(min(100%, 15rem), 1fr))`); guard `apps/web/test/recently-viewed-layout.test.ts`.

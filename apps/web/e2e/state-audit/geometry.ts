@@ -995,6 +995,25 @@ export async function auditDom(opts: DomAuditOptions): Promise<Finding[]> {
     }
   }
 
+  // ── phone prefix: the "+91" box and the number field share one height (founder 2026-12-01) ──
+  if (has('inside')) {
+    for (const prefix of document.querySelectorAll('[data-phone-prefix]')) {
+      if (!visible(prefix) || !inScope(prefix) || ignored(prefix)) continue;
+      const field = prefix.parentElement?.querySelector('input');
+      if (!field || !visible(field)) continue;
+      const a = prefix.getBoundingClientRect();
+      const b = field.getBoundingClientRect();
+      if (Math.abs(a.height - b.height) > 1 || Math.abs(a.top - b.top) > 1)
+        add({
+          rule: 'phone-prefix',
+          severity: 'P1',
+          where: describe(field),
+          detail: `the +91 box is ${String(Math.round(a.height))} px tall and the number field ${String(Math.round(b.height))} px (tops ${String(Math.round(a.top))} / ${String(Math.round(b.top))}); they must match`,
+          box: toBox(a),
+        });
+    }
+  }
+
   return findings;
 }
 

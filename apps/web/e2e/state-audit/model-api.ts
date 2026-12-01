@@ -1555,6 +1555,8 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
       ...env,
       { name: 'auth', values: ['customer'] },
       { name: 'card', values: ['chhotu', 'pending', 'pakka', 'master', 'no-badges', 'moment', 'error'] },
+      // Optional profile photo (2026-12-01): initials + Add a photo / photo + Change and Remove / switched off by admin.
+      { name: 'photo', values: ['none', 'set', 'off'] },
       stress,
     ],
     sweep: 10,
@@ -1620,6 +1622,8 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
       { name: 'waiting', values: ['none', 'one'] },
       // Photo mosaic (founder decision 2026-11-30): 1 full width, 2 side by side, 3 = large + two stacked, 6 = "+3".
       { name: 'photos', values: ['one', 'two', 'three', 'six-more'] },
+      // Authors with their optional profile photo (2026-12-01) or the initials.
+      { name: 'photo', values: ['none', 'set'] },
       // Trending tags strip (phone) and rail card (desktop), 2026-11-30.
       { name: 'trending', values: ['some', 'none'] },
       stress,
@@ -1840,6 +1844,8 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
       { name: 'auth', values: ['customer'] },
       { name: 'box', values: ['inbox', 'requests', 'sent', 'empty', 'more', 'error', 'new-chat-button'] },
       { name: 'to', values: ['none', 'form', 'form-errors', 'not-found', 'existing'] },
+      // Avatars with the optional profile photo (2026-12-01) or the initials.
+      { name: 'photo', values: ['none', 'set'] },
       stress,
     ],
     checks: [...BASE_CHECKS, 'axe'],
@@ -1950,6 +1956,8 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
       ...env,
       { name: 'auth', values: ['customer'] },
       { name: 'discover', values: ['top', 'search', 'filters', 'no-match', 'more', 'cap', 'error'] },
+      // Avatars with the optional profile photo (2026-12-01) or the initials.
+      { name: 'photo', values: ['none', 'set'] },
       stress,
     ],
     checks: [...BASE_CHECKS, 'axe'],

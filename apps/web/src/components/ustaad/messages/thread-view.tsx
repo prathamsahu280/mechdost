@@ -413,7 +413,7 @@ function ThreadHeader({
         >
           <ArrowLeft aria-hidden="true" className="size-6" />
         </Link>
-        <Avatar name={name} />
+        <Avatar name={name} photoMediaId={thread.other.photoMediaId} />
         <div className="min-w-0 flex-1">
           <MemberLine m={thread.other} heading />
         </div>

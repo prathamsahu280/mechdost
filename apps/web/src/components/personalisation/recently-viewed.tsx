@@ -305,10 +305,14 @@ export default function RecentlyViewed({
           </p>
         </div>
       ) : null}
+      {/* Columns follow the width of the container, not the window: in a narrow column, viewport breakpoints made
+          four cards of 50 px that overlapped (audit 2026-12-01). */}
       {visible ? (
-        <ul className="mt-5 grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 nav:grid-cols-4">
+        <ul className="mt-5 grid grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] gap-3">
           {cards.map((c) => (
-            <li key={c.slug}>{c.node}</li>
+            <li key={c.slug} className="min-w-0">
+              {c.node}
+            </li>
           ))}
         </ul>
       ) : null}

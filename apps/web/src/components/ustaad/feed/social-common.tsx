@@ -4,6 +4,7 @@ import Image from 'next/image';
 import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ApiResult } from '@/lib/orders-api';
+import { avatarFace, createUrlCache } from '@/lib/ustaad/avatar';
 import { initialSocial, rememberSocial } from '@/lib/ustaad/social-cache';
 import { socialClient, type MediaKind, type SocialClient } from '@/lib/ustaad/social-client';
 import type { Loaded } from '../common';
@@ -119,16 +120,95 @@ const AVATAR_TINTS = [
   'bg-info-bg text-info',
 ] as const;
 
-/** A round initial (no photos of people in the feed yet); decorative, the name is always next to it. */
-export function Avatar({ name, id, size = 44 }: { name: string; id: string; size?: number }) {
+/** The locale the avatar URL lookups run in (the cache is shared by every avatar on the page). */
+let avatarLocale = 'en';
+const avatarUrls = createUrlCache(async (mediaId) => {
+  const r = await (await socialClient(avatarLocale)).mediaUrl(mediaId, 'image');
+  return r.ok ? r.data.url : null;
+});
+
+/**
+ * The member's own photo over the initials (optional profile photo, decision 2026-12-01). The box is the avatar's own
+ * fixed size, so nothing moves; the signed URL is asked for only when the box nears the screen (200 px) and shared by
+ * every avatar of the same member; a missing, removed or blocked photo leaves the initials showing. `alt=""`: the
+ * name is always next to it.
+ */
+export function AvatarPhoto({ mediaId, size }: { mediaId: string; size: number }) {
+  const locale = useLocale();
+  const box = useRef<HTMLSpanElement>(null);
+  const [near, setNear] = useState(false);
+  const [url, setUrl] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (near || !box.current) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) setNear(true);
+      },
+      { rootMargin: '200px' },
+    );
+    io.observe(box.current);
+    return () => {
+      io.disconnect();
+    };
+  }, [near]);
+  useEffect(() => {
+    if (!near) return;
+    let live = true;
+    avatarLocale = locale;
+    void avatarUrls.get(mediaId).then((u) => {
+      if (!live) return;
+      setUrl(u);
+      setFailed(u === null);
+    });
+    return () => {
+      live = false;
+    };
+  }, [near, locale, mediaId]);
+  return (
+    <span ref={box} aria-hidden="true" className="absolute inset-0 overflow-hidden rounded-full">
+      {url && avatarFace(mediaId, failed) === 'photo' ? (
+        <Image
+          src={url}
+          alt=""
+          width={size}
+          height={size}
+          unoptimized
+          className="size-full object-cover"
+          onError={() => {
+            avatarUrls.forget(mediaId);
+            setFailed(true);
+          }}
+        />
+      ) : null}
+    </span>
+  );
+}
+
+/**
+ * A round avatar: the member's optional photo when they added one, else their initial. Decorative; the name is always
+ * next to it. The box has its final size from the start (no layout shift).
+ */
+export function Avatar({
+  name,
+  id,
+  size = 44,
+  photoMediaId,
+}: {
+  name: string;
+  id: string;
+  size?: number;
+  photoMediaId?: string | null | undefined;
+}) {
   const tint = AVATAR_TINTS[id.charCodeAt(id.length - 1) % AVATAR_TINTS.length] ?? 'bg-navy text-white';
   return (
     <span
       aria-hidden="true"
       style={{ width: size, height: size, fontSize: Math.round(size * 0.42) }}
-      className={`inline-flex shrink-0 items-center justify-center rounded-full font-heading font-extrabold ${tint}`}
+      className={`relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full font-heading font-extrabold ${tint}`}
     >
       {firstLetter(name)}
+      {photoMediaId ? <AvatarPhoto mediaId={photoMediaId} size={size} /> : null}
     </span>
   );
 }

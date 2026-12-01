@@ -9,7 +9,8 @@ const external = Object.keys(pkg.dependencies ?? {}).filter((d) => !d.startsWith
 
 await build({
   // server = stateless HTTP API; worker = always-on background loops (live relay; pg-boss jobs later).
-  entryPoints: { server: 'src/server.ts', worker: 'src/worker.ts' },
+  // geoip-india = the monthly GeoIP shrink tool, run from the API image on the server (runbook § 5.1).
+  entryPoints: { server: 'src/server.ts', worker: 'src/worker.ts', 'geoip-india': 'src/cli/geoip-india.ts' },
   outdir: 'dist',
   outExtension: { '.js': '.mjs' },
   bundle: true,

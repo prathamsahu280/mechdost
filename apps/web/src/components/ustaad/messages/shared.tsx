@@ -9,6 +9,7 @@ import type { ApiResult } from '@/lib/orders-api';
 import { socialClient, type MemberCard, type Page, type SocialClient } from '@/lib/ustaad/messages-api';
 import { btnQuiet, type Loaded } from '../common';
 import { PehchaanTag } from '../common/pehchaan-tag';
+import { AvatarPhoto } from '../feed/social-common';
 import { dmErrorKey, initials } from './view';
 
 /**
@@ -146,15 +147,24 @@ export function useAct() {
   return { act, busy, error, setError };
 }
 
-export function Avatar({ name, size = 'md' }: { name: string; size?: 'md' | 'lg' }) {
+export function Avatar({
+  name,
+  size = 'md',
+  photoMediaId,
+}: {
+  name: string;
+  size?: 'md' | 'lg';
+  photoMediaId?: string | null | undefined;
+}) {
   return (
     <span
       aria-hidden="true"
-      className={`flex shrink-0 items-center justify-center rounded-full bg-accent-soft font-heading font-extrabold text-accent-soft-text ${
+      className={`relative flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-accent-soft font-heading font-extrabold text-accent-soft-text ${
         size === 'lg' ? 'size-14 text-lg' : 'size-12 text-base'
       }`}
     >
       {initials(name)}
+      {photoMediaId ? <AvatarPhoto mediaId={photoMediaId} size={size === 'lg' ? 56 : 48} /> : null}
     </span>
   );
 }
