@@ -697,6 +697,7 @@ function cardOf(
     mine: q.askerId === viewerId,
     savedByMe,
     createdAt: q.createdAt.toISOString(),
+    editedAt: q.editedAt?.toISOString() ?? null,
   };
 }
 
@@ -784,6 +785,7 @@ export async function ustaadQuestionDetail(
         .filter((p) => p.answerId === r.a.id)
         .map(({ productId, slug, name, nameHi }) => ({ productId, slug, name, nameHi })),
       createdAt: r.a.createdAt.toISOString(),
+      editedAt: r.a.editedAt?.toISOString() ?? null,
     }))
     .sort((x, y) => Number(y.isBest) - Number(x.isBest));
   const open = q.status === 'open' || q.status === 'answered';

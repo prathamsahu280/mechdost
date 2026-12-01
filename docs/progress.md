@@ -1,5 +1,18 @@
 # Progress ledger — read this first after any context compaction
 
+## 2026-12-01 — Members edit their own network posts (branch ustaad-edit, founder Q-U-MINE1)
+
+Built per the decision "Mechanic Network: members can edit their own posts; polls are never closed early": text-only edit of
+my post, question or answer from My posts, the post's ⋯ menu and the question thread; same first pass as a new post
+(block refuses, hold keeps it held and queues a report, an edit never releases a held item); "Edited" marker (en + hi);
+every earlier version kept in the append-only `ustaad_content_revisions`; a poll's options lock once anyone voted, no
+"close poll early" anywhere; stale `version` = 409, foreign id = 404, member-write rate rule, Zod strict. Spec 23 § 21z.9,
+spec 12 events, audit rows (`API-USTAAD-MY-POSTS edit=open`, `API-USTAAD-POST-SHEETS sheet=edit`) and the regenerated
+checklist. **Migration `0133_ustaad_content_edits` is NOT applied** (the lead applies it; journal idx 127 follows
+`0132_garage_setup_strip_hidden`; drizzle-kit named it 0127 by journal count, renamed by hand along with its snapshot).
+Staff see earlier versions through `revisions` on the moderation report detail (no new console panel). Not built: media
+edits, deleting questions or answers.
+
 ## 2026-12-01 03:20 IST — Night handoff (PC shutdown 05:30)
 
 **Live:** batch 4866e342 (My posts + Liked/Kaam ka, partner welcome block, one-tap pickers and auto-grow boxes site-wide, replies wording, cancelled-order delivery card + payment labels, exhaustive status switches lint rule, Sentry v11 with data collection off). Earlier tonight: empty add-vehicle form, Kaam ka Izzat on posts (migration 0131 applied), speciality steps + Best answers + Trending (migration 0132 applied), photo mosaic, reply composer fix, WhatsApp senders.

@@ -38,19 +38,19 @@ function myRows(meId: string): SQL {
   return sql`
     select 'post'::text as kind, p.id, p.created_at, p.kind as post_kind, p.template,
            coalesce(p.body, p.fix_symptom, p.link_title, '') as text, null::text as code,
-           p.status as raw_status, null::text as q_status,
+           p.status as raw_status, null::text as q_status, p.edited_at,
            coalesce(c.likes, 0) as likes, coalesce(c.useful, 0) as useful, coalesce(c.comments, 0) as replies
       from ustaad_posts p left join ustaad_post_counters c on c.post_id = p.id
      where p.author_id = ${meId} and p.kind <> 'story' and p.status in ('visible', 'held', 'removed')
     union all
     select 'question', q.id, q.created_at, null, null, q.title, q.code,
-           case when q.status = 'removed' then 'removed' else 'visible' end, q.status,
+           case when q.status = 'removed' then 'removed' else 'visible' end, q.status, q.edited_at,
            0, 0, (select count(*)::int from ustaad_answers a where a.question_id = q.id and a.status = 'visible')
       from ustaad_questions q
      where q.asker_id = ${meId}
     union all
     select 'answer', a.id, a.created_at, null, null, coalesce(a.body, ''), q.code,
-           case when q.status = 'removed' then 'removed' else a.status end, null,
+           case when q.status = 'removed' then 'removed' else a.status end, null, a.edited_at,
            0, a.helpful_count, 0
       from ustaad_answers a join ustaad_questions q on q.id = a.question_id
      where a.author_id = ${meId} and a.status in ('visible', 'held', 'removed')`;
@@ -82,6 +82,7 @@ export async function listUstaadMyContent(
     code: string | null;
     raw_status: string;
     q_status: 'open' | 'answered' | 'solved' | 'closed' | 'removed' | null;
+    edited_at: string | null;
     likes: number | string;
     useful: number | string;
     replies: number | string;
@@ -89,7 +90,7 @@ export async function listUstaadMyContent(
   }>(
     await db.execute(sql`
       select mc.kind, mc.id, mc.created_at::text as k, mc.post_kind, mc.template, mc.text, mc.code,
-             mc.raw_status, mc.q_status, mc.likes, mc.useful, mc.replies,
+             mc.raw_status, mc.q_status, mc.edited_at, mc.likes, mc.useful, mc.replies,
              case when mc.raw_status = 'removed' then (
                select e.reason_code from ustaad_events e
                 where e.entity_type = mc.kind and e.entity_id = mc.id and e.to_status = 'removed'
@@ -123,6 +124,8 @@ export async function listUstaadMyContent(
         replies: Number(r.replies),
       },
       canDelete: r.kind === 'post' && status !== 'removed',
+      canEdit: status !== 'removed',
+      edited: r.edited_at !== null,
     };
   });
   return {

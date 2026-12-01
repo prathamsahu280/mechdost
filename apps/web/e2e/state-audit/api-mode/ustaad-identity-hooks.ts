@@ -183,8 +183,18 @@ export async function preparePostSheet(page: Page, c: AuditCase, notes: string[]
     if (mine) notes.push('Block is not offered on one’s own post');
     else await row(lead + 3, 'Block');
   }
+  // Own post rows: [Copy link], Edit, Delete (Edit, founder 2026-12-01).
+  if (sheet === 'edit') {
+    if (mine) {
+      await row(lead, 'Edit');
+      await dialog
+        .locator('form')
+        .waitFor({ timeout: 5_000 })
+        .catch(() => notes.push('no edit form'));
+    } else notes.push('Edit is only offered on one’s own post');
+  }
   if (sheet === 'delete') {
-    if (mine) await row(lead, 'Delete');
+    if (mine) await row(lead + 1, 'Delete');
     else notes.push('Delete is only offered on one’s own post');
   }
   await settle(page);

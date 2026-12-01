@@ -169,6 +169,7 @@ const USTAAD_NONE = [
   'ustaad_coachmarks',
   'ustaad_comments',
   'ustaad_connections',
+  'ustaad_content_revisions',
   'ustaad_courses',
   'ustaad_daily_counters',
   'ustaad_events',

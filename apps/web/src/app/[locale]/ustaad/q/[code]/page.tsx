@@ -23,6 +23,7 @@ export default async function UstaadQuestionPage({ params }: Props) {
         'ustaad.shell',
         'ustaad.standing',
         'ustaad.qa',
+        'ustaad.feed',
         'ustaad.media',
         'ustaad.labels',
         'ustaad.correction',

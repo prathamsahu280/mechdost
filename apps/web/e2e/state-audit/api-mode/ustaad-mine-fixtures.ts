@@ -6,6 +6,7 @@
  * reason, a question and an answer), `delete=idle|asking` (asking = the page set-up in `hooks.ts` presses the first
  * Delete); Liked / Kaam ka `type=like|useful`, `list=posts|empty|error`; every row `stress=long-text`.
  */
+import { EditableContentDto } from '@mechdost/shared/ustaad/dto/edit';
 import { FeedPageDto } from '@mechdost/shared/ustaad/dto/feed';
 import { MyContentPageDto, type MyContentItem } from '@mechdost/shared/ustaad/dto/mine';
 import { StatusResponse } from '@mechdost/shared/ustaad/dto/responses';
@@ -28,6 +29,8 @@ function row(over: Partial<MyContentItem> & Pick<MyContentItem, 'id' | 'kind'>):
     removedReason: null,
     counts: { likes: over.kind === 'post' ? 12 : null, useful: 2, replies: 3 },
     canDelete: over.kind === 'post',
+    canEdit: true,
+    edited: false,
     ...over,
   };
 }
@@ -78,9 +81,29 @@ function myItems(c: AuditCase): MyContentItem[] {
   ];
 }
 
+/** The edit sheet's load (`GET /ustaad/me/posts/{id}`, Q-U-MINE1): the full words of one of my own posts. */
+export const editableMock = (): Mock =>
+  get(/^\/ustaad\/me\/posts\/[^/]+$/, EditableContentDto, (c) => ({
+    body: {
+      kind: 'post',
+      id: uuid(3001),
+      version: 3,
+      title: null,
+      body: words(c, 'Battery terminal cleaned and tightened'),
+      fixSymptom: null,
+      fixCause: null,
+      fixFix: null,
+      pollOptions: null,
+      pollLocked: false,
+      held: false,
+      editedAt: null,
+    } satisfies Out<typeof EditableContentDto>,
+  }));
+
 export function ustaadMyPostsMocks(): Mock[] {
   return [
     meMember(),
+    editableMock(),
     get(/^\/ustaad\/me\/posts$/, MyContentPageDto, (c, q) => {
       if (c.state.list === 'error') return failed();
       const all = myItems(c);

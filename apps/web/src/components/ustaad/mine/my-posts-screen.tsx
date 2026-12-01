@@ -2,12 +2,14 @@
 
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { MyContentCounts, MyContentFilter, MyContentItem } from '@mechdost/shared/ustaad/dto/mine';
 import { track } from '@/lib/analytics';
 import { localePath } from '@/lib/locale-path';
 import { myItemHref, myKindKey, myReasonKey, myTabs } from '@/lib/ustaad/mine-view';
 import { btnPrimary, btnQuiet, card, LoadFailed, LoadingBlock, SampleNote, useTimeAgo } from '../common';
+import { EditSheet } from '../feed/edit-form';
+import { EditedMark } from '../feed/edited-mark';
 import { useSocial, useSocialAction, useSocialError } from '../feed/social-common';
 import { UstaadIcon } from '../shell/icons';
 
@@ -34,7 +36,7 @@ export function MyPostsScreen() {
   const client = useSocialAction();
   const errorText = useSocialError('feed');
   const [kind, setKind] = useState<MyContentFilter>('all');
-  const { loaded, reload, sample } = useSocial((c) => c.myPosts(kind, null), `my-posts-${kind}`);
+  const { loaded, reload, refresh, sample } = useSocial((c) => c.myPosts(kind, null), `my-posts-${kind}`);
   const [items, setItems] = useState<MyContentItem[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
   const [counts, setCounts] = useState<MyContentCounts | null>(null);
@@ -72,6 +74,13 @@ export function MyPostsScreen() {
     setItems((xs) => xs.filter((x) => x.id !== item.id));
     setCounts((c) => (c ? { ...c, post: Math.max(0, c.post - 1) } : c));
     setStatus(t('deleteDone'));
+    window.setTimeout(() => statusRef.current?.focus(), 150);
+  }
+
+  function edited(message: string) {
+    // The list reloads quietly: the row shows the new words, "Edited" and, when held, "waiting for a check".
+    refresh();
+    setStatus(message);
     window.setTimeout(() => statusRef.current?.focus(), 150);
   }
 
@@ -155,7 +164,7 @@ export function MyPostsScreen() {
         <ul className="grid gap-3">
           {items.map((it) => (
             <li key={`${it.kind}:${it.id}`}>
-              <MyRow item={it} onDeleted={deleted} onError={setStatus} />
+              <MyRow item={it} onDeleted={deleted} onError={setStatus} onEdited={edited} />
             </li>
           ))}
         </ul>
@@ -180,10 +189,12 @@ function MyRow({
   item,
   onDeleted,
   onError,
+  onEdited,
 }: {
   item: MyContentItem;
   onDeleted: (item: MyContentItem) => void;
   onError: (text: string) => void;
+  onEdited: (message: string) => void;
 }) {
   const t = useTranslations('ustaad.mine');
   const feed = useTranslations('ustaad.feed');
@@ -193,6 +204,8 @@ function MyRow({
   const client = useSocialAction();
   const errorText = useSocialError('feed');
   const [asking, setAsking] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const editBtn = useRef<HTMLButtonElement>(null);
   const [busy, setBusy] = useState(false);
   const deleteBtn = useRef<HTMLButtonElement>(null);
   const noBtn = useRef<HTMLButtonElement>(null);
@@ -226,8 +239,11 @@ function MyRow({
   else counts.push(t('countHelpful', { count: item.counts.useful }));
 
   const words = item.text || t('noText');
+  const wordsId = useId();
+  // Member-written text is marked so the Hindi coverage check skips it (brand, model names and user text stay as typed).
+  const userText = item.text ? { 'data-user-content': true } : {};
   return (
-    <article className={`${card} grid gap-2`} aria-label={`${kindLabel}: ${words}`}>
+    <article className={`${card} grid gap-2`} aria-labelledby={wordsId}>
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-[13px] font-bold text-accent-soft-text">{kindLabel}</span>
         <span className={`rounded-full px-2.5 py-0.5 text-[13px] font-bold ${STATUS_TONE[item.status]}`}>
@@ -236,12 +252,12 @@ function MyRow({
         {item.questionStatus ? (
           <span className="text-[13px] text-muted">{t(`q_${item.questionStatus}`)}</span>
         ) : null}
-        <span className="ms-auto text-[13px] text-muted">{timeAgo(item.createdAt)}</span>
+        <span className="ms-auto text-[13px] text-muted">
+          {timeAgo(item.createdAt)}
+          <EditedMark edited={item.edited} />
+        </span>
       </div>
-      <p
-        className="text-[16px] leading-snug break-words text-ink"
-        {...(item.text ? { 'data-user-content': true } : {})}
-      >
+      <p id={wordsId} className="text-[16px] leading-snug break-words text-ink" {...userText}>
         {words}
       </p>
       {item.status === 'removed' ? (
@@ -290,8 +306,26 @@ function MyRow({
             }
           >
             {item.status === 'removed' ? t('seeWhy') : t('open')}
-            <span className="sr-only">: {words}</span>
+            <span className="sr-only" {...userText}>
+              : {words}
+            </span>
           </Link>
+          {item.canEdit ? (
+            <button
+              ref={editBtn}
+              type="button"
+              className={btnQuiet}
+              onClick={() => {
+                setEditing(true);
+              }}
+              data-track="ustaad_my_posts_edit"
+            >
+              {t('edit')}
+              <span className="sr-only" {...userText}>
+                : {words}
+              </span>
+            </button>
+          ) : null}
           {item.canDelete ? (
             <button
               ref={deleteBtn}
@@ -303,11 +337,27 @@ function MyRow({
               data-track="ustaad_my_posts_delete"
             >
               {t('delete')}
-              <span className="sr-only">: {words}</span>
+              <span className="sr-only" {...userText}>
+                : {words}
+              </span>
             </button>
           ) : null}
         </div>
       )}
+      {editing ? (
+        <EditSheet
+          id={item.id}
+          kind={item.kind}
+          from="my_posts"
+          onClose={() => {
+            setEditing(false);
+          }}
+          onSaved={(_result, message) => {
+            setEditing(false);
+            onEdited(message);
+          }}
+        />
+      ) : null}
     </article>
   );
 }

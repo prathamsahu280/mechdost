@@ -97,6 +97,7 @@ const SPEC_TABLES = [
   'ustaad_thread_members',
   'ustaad_daily_counters',
   'ustaad_promo_hides',
+  'ustaad_content_revisions',
 ];
 
 async function rejects(p: Promise<unknown>, code?: string): Promise<void> {

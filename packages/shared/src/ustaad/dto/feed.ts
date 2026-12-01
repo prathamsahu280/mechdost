@@ -298,6 +298,8 @@ export const PostViewDto = z.object({
   status: z.string(),
   author: PostAuthorDto,
   createdAt: z.string(),
+  /** When the author last edited the words (founder 2026-12-01); absent or null = never. Shown as "Edited". */
+  editedAt: z.string().nullable().optional(),
   expiresAt: z.string().nullable(),
 });
 export type PostView = z.infer<typeof PostViewDto>;

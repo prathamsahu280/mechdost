@@ -1,6 +1,7 @@
 import { ComposeLimitsDto, FeedFreshDto, FeedPageDto, PostViewDto } from '@mechdost/shared/ustaad/dto/feed';
 import { BestAnswersPageDto } from '@mechdost/shared/ustaad/dto/qa';
 import { DiscoverPageDto, DiscoverTagsDto, TopPostsDto } from '@mechdost/shared/ustaad/dto/discover';
+import { EditableContentDto, EditResultDto } from '@mechdost/shared/ustaad/dto/edit';
 import { MyContentPageDto } from '@mechdost/shared/ustaad/dto/mine';
 import { MessagePageDto, ThreadPageDto } from '@mechdost/shared/ustaad/dto/messages';
 import { ReportCreatedDto } from '@mechdost/shared/ustaad/dto/moderation';
@@ -63,7 +64,7 @@ export function apiSocialClient(locale: string): SocialClient {
     path: string,
     schema: Schema<T>,
     body?: unknown,
-    method: 'POST' | 'PUT' | 'DELETE' = 'POST',
+    method: 'POST' | 'PUT' | 'PATCH' | 'DELETE' = 'POST',
   ) => authed(locale, path, schema, body === undefined ? { method } : { method, body });
   const toggle = <T>(path: string, schema: Schema<T>, on: boolean) =>
     send(path, schema, undefined, on ? 'PUT' : 'DELETE');
@@ -91,6 +92,8 @@ export function apiSocialClient(locale: string): SocialClient {
     vote: (pollId, optionId) => send(`/ustaad/polls/${enc(pollId)}/vote`, VotedResponse, { optionId }),
     saved: (cursor) => get(`/ustaad/saved${qs({ cursor })}`, FeedPageDto),
     myPosts: (kind, cursor) => get(`/ustaad/me/posts${qs({ kind, cursor })}`, MyContentPageDto),
+    editable: (id) => get(`/ustaad/me/posts/${enc(id)}`, EditableContentDto),
+    editContent: (id, input) => send(`/ustaad/me/posts/${enc(id)}`, EditResultDto, input, 'PATCH'),
     myReactions: (type, cursor) => get(`/ustaad/me/reactions${qs({ type, cursor })}`, FeedPageDto),
     stories: async () => map(await get('/ustaad/stories', StoryRingsResponse), (d) => d.rings),
     addStory: async (input) =>
