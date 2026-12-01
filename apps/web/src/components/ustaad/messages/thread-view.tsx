@@ -783,7 +783,7 @@ function PhotoBubble({
           onClick={(e) => {
             onOpen(mediaId, e.currentTarget);
           }}
-          className="absolute inset-0 block size-full cursor-zoom-in focus-visible:outline-3 focus-visible:-outline-offset-4 focus-visible:outline-focus"
+          className="absolute inset-0 block size-full cursor-zoom-in rounded-none focus-visible:outline-3 focus-visible:-outline-offset-4 focus-visible:outline-focus"
         />
       )}
     </div>
