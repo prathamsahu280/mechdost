@@ -4,6 +4,9 @@ Founder requests (chatbot with proper context, usage optimised, daily/weekly/mon
 knowledge, 0-API replies, self-learning, user context, no API slowdown). Research `docs/research/assistant-chatbot.md`
 (summaries sent to the lead twice); decisions entry 2026-12-01; spec 18 "As built 2026-12-01". Migration **0138 not
 applied**; seed `pnpm db:seed:assistant-faqs` not run. Switch-on steps in spec 18. Playwright not run locally.
+Merged `origin/batch7` (migrations 0135–0137): ours is **0138** (journal idx 132, `when` after 0137, snapshot `prevId` =
+0137's id, `drizzle-kit generate` reports no changes). Mocked-API audit fixtures `api-mode/assistant-fixtures.ts` +
+hooks for rows ADM-AICOST, ADM-CHATBOT, ASSIST-PANEL; service policy copy now says Roadside help is live (en, hi).
 
 ## 2026-12-01 - Growth analytics: Admin → Analytics → Growth (branch worktree-agent-a9fa826e874278fee, pushed, not merged)
 
