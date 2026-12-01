@@ -23,7 +23,8 @@ export default defineConfig({
     baseURL: `http://localhost:${process.env.STATE_AUDIT_PORT ?? '3100'}`,
     trace: 'off',
     screenshot: 'off',
-    ...devices['Desktop Chrome'],
+    // STATE_AUDIT_BROWSER=webkit: the iPhone 13 profile on WebKit (curated rows, e2e/state-audit/webkit-rows.ts).
+    ...(process.env.STATE_AUDIT_BROWSER === 'webkit' ? devices['iPhone 13'] : devices['Desktop Chrome']),
   },
   projects: [{ name: 'audit' }],
   webServer: {

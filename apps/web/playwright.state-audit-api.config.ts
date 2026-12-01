@@ -22,7 +22,8 @@ export default defineConfig({
     baseURL: `http://localhost:${process.env.STATE_AUDIT_PORT ?? '3101'}`,
     trace: 'off',
     screenshot: 'off',
-    ...devices['Desktop Chrome'],
+    // STATE_AUDIT_BROWSER=webkit: the iPhone 13 profile on WebKit (curated rows, e2e/state-audit/webkit-rows.ts).
+    ...(process.env.STATE_AUDIT_BROWSER === 'webkit' ? devices['iPhone 13'] : devices['Desktop Chrome']),
   },
   // The Next server fetches the catalogue from the API origin while it renders; the browser mock cannot answer
   // that, so a small local server does (`e2e/state-audit/api-mode/server-mock.ts`, runbook § 9.10).

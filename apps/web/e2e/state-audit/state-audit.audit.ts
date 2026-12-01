@@ -8,6 +8,7 @@
  */
 import { test } from '@playwright/test';
 import { buildCases, titleOf } from './cases.ts';
+import { webkitKeeps } from './webkit-rows.ts';
 import { runCase } from './harness.ts';
 
 const tier = process.env.STATE_AUDIT_TIER ?? 'full';
@@ -18,7 +19,9 @@ const only = (process.env.STATE_AUDIT_ONLY ?? '')
 
 const cases = buildCases().filter(
   (c) =>
-    (tier !== 'core' || c.tier === 'core') && (only.length === 0 || only.some((p) => c.id.startsWith(p))),
+    (tier !== 'core' || c.tier === 'core') &&
+    (only.length === 0 || only.some((p) => c.id.startsWith(p))) &&
+    webkitKeeps(c.id, c.width, only),
 );
 
 // Real-API screens run under playwright.state-audit-api.config.ts (state-audit-api.audit.ts), never here.

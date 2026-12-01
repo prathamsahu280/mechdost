@@ -300,3 +300,9 @@ Each class below was seen at least twice; the guard is named, or listed in `docs
   for a text column, narrow to the union first (`onlinePaymentView`) and switch exhaustively; a unit test iterates
   the state list (`ORDER_STATES`, `PAYMENT_STATES`, ...) and asserts each closed state's label
   (`apps/web/test/status-fallthrough.test.ts`, `packages/shared/test/status-fallthrough.test.ts`).
+
+## V. Paired controls and browser-only rendering (2026-12-01)
+
+- **V1 · Paired controls misaligned** (founder, iPhone: the "+91" prefix box taller than the mobile number input; "how did that pass the render tests") — controls that form one control (input + prefix/suffix/button, stepper, segmented buttons, select + input) differ in height or top, because each has its own padding/line-height/border → give both one explicit height (`h-12`) or `items-stretch` with no own padding; guarded by the audit check `paired` / rule `paired-align` on every row (`e2e/state-audit/consistency.ts`, unit tests `apps/web/test/ui-consistency.test.ts`) and the row `API-LOGIN-FLOW`. Exempt only with `data-align-exempt` plus a comment.
+- **V2 · Safari-only rendering** — WebKit draws native inputs, selects, date fields, `line-height` of inputs and `min-height` of flex children differently from Chromium; a Chromium-only audit never sees it → the `webkit` run (`STATE_AUDIT_BROWSER=webkit`, iPhone 13 profile, curated rows in `e2e/state-audit/webkit-rows.ts`, workflow input `browser=webkit`); run it before any release that touches form controls.
+- **V3 · Off-scale UI values** (founder: "ui consistency is needed") — a 42 px button, 13.2 px text, a 10 px radius or a raw Tailwind colour beside the design's scale → P2 notes `c-height`, `c-font`, `c-radius`, `c-colour`, `c-icon`, `c-spacing`, `c-component`, `c-focus` with a per-page summary (`state-audit-consistency-summary.mjs`); exempt with `data-consistency-exempt="reason"`.

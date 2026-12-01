@@ -1,3 +1,7 @@
+## 2026-12-01 - UI audit blind spot: paired-align, consistency layer, WebKit run (branch worktree-agent-ad7b3ce2bf98608fa, pushed, not merged)
+
+Founder: +91 box taller than the number input on iPhone; "ui consistency is needed". New audit checks `paired` (P1) and `consistency` (P2 notes + summary script), row `API-LOGIN-FLOW`, WebKit curated run (`browser` input of ui-state-audit.yml), checklist regenerated, runbook § 9.14, bug classes V1-V3. Playwright not run locally; the lead runs the workflow (commands in the hand-off). Next: read the summary of a full chromium run and the webkit run, fix the P1 mismatches, then decide which P2 classes become gates.
+
 ## 2026-12-01 - /ustaad placeholder card pinned over the scrolling blurred posts (branch worktree-agent-a6d451e2188b4e493, pushed, not merged)
 
 Founder request. 8 sample posts, card `sticky top-[88px]`, section `overflow-x-clip`; audit check `pinned` added to rows `API-USTAAD-PREVIEW` and `API-USTAAD-ENTRY`, checklist regenerated. Playwright not run locally (needs the audit in CI). Decisions entry 2026-12-01.

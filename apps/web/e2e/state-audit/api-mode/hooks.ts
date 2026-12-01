@@ -13,6 +13,8 @@ import { installApi } from './mock-api.ts';
 import { mockFirebase, persistedUser } from './session.ts';
 import { prepareAttest, prepareJoin, preparePostSheet, prepareWelcome } from './ustaad-identity-hooks.ts';
 import { prepareComposerBar } from './ustaad-composer-hooks.ts';
+import en from '../../../../../packages/shared/src/i18n/en.json';
+import hi from '../../../../../packages/shared/src/i18n/hi.json';
 import { PIXEL } from './ustaad-social-fixtures.ts';
 
 const UID: Readonly<Record<string, string>> = {
@@ -94,6 +96,22 @@ async function prepareApi(page: Page, c: AuditCase): Promise<string[]> {
   const notes: string[] = [];
   const main = page.locator('main');
   await settleApi(page);
+
+  // Sign-in steps (client state of /login): each step is reached by the buttons a visitor presses.
+  if (c.code === 'API-LOGIN-FLOW' && c.state.step && c.state.step !== 'signin') {
+    const auth = (c.locale === 'hi' ? hi : en).auth;
+    const step = c.state.step;
+    if (step === 'signup-phone')
+      await clickIfPresent(main.getByRole('button', { name: auth.createAccount }), notes, 'no sign-up link');
+    else {
+      await clickIfPresent(main.getByRole('button', { name: auth.forgot }), notes, 'no forgot link');
+      await settleApi(page);
+      const route = step === 'forgot-email' ? auth.forgotByEmail : auth.forgotByPhone;
+      if (step !== 'forgot')
+        await clickIfPresent(main.getByRole('button', { name: route }), notes, 'no forgot option');
+    }
+    await settleApi(page);
+  }
 
   if (c.code === 'API-ADM-REFUNDQ' && (c.state.detail === 'open' || c.state.form !== 'clean')) {
     await main.locator('section[aria-labelledby="refund-list"] ul li button').first().click();

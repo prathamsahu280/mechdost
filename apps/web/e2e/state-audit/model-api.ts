@@ -1091,6 +1091,25 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
   },
 
   {
+    // Blind spot found 2026-12-01 (founder, iPhone: the +91 box taller than the number input): the real sign-in
+    // steps were never in the audit. Signed out; the paired-align check fails a prefix box that differs in height.
+    code: 'API-LOGIN-FLOW',
+    page: 'Sign in, sign up and forgot password, real sign-in',
+    component: 'Sign-in (phone or email), sign-up phone step, forgot-password choice, by phone and by email',
+    path: '/login',
+    scope: 'main',
+    strategy: 'pairwise',
+    params: [
+      ...env,
+      { name: 'auth', values: ['out'] },
+      { name: 'step', values: ['signin', 'signup-phone', 'forgot', 'forgot-phone', 'forgot-email'] },
+    ],
+    checks: [...BASE_CHECKS, 'axe'],
+    sweep: 10,
+    note: API_NOTE,
+    realApi: true,
+  },
+  {
     code: 'API-WISHLIST',
     page: 'Account → Wishlist, real sign-in',
     component:

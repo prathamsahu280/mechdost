@@ -8,6 +8,7 @@
 import { test } from '@playwright/test';
 import { buildCases, titleOf } from './cases.ts';
 import { apiHooks } from './api-mode/hooks.ts';
+import { webkitKeeps } from './webkit-rows.ts';
 import { runCase } from './harness.ts';
 
 const only = (process.env.STATE_AUDIT_ONLY ?? '')
@@ -16,7 +17,10 @@ const only = (process.env.STATE_AUDIT_ONLY ?? '')
   .filter(Boolean);
 
 for (const c of buildCases().filter(
-  (x) => x.realApi && (only.length === 0 || only.some((p) => x.id.startsWith(p))),
+  (x) =>
+    x.realApi &&
+    (only.length === 0 || only.some((p) => x.id.startsWith(p))) &&
+    webkitKeeps(x.id, x.width, only),
 ))
   test(titleOf(c), async ({ page }, info) => {
     test.setTimeout(Number(process.env.STATE_AUDIT_TIMEOUT ?? 90_000));

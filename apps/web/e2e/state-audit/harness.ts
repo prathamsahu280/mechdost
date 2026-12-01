@@ -4,6 +4,8 @@
  * (`geometry.ts`), sweeps hover and keyboard focus over the component's controls, runs axe and the Hindi gate,
  * and fails with a screenshot (offending boxes outlined) and the state description.
  */
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, type TestInfo } from '@playwright/test';
 import { CONSENT_NOTICE_VERSION } from '@mechdost/shared/privacy';
@@ -29,6 +31,16 @@ import {
   type Box,
   type Finding,
 } from './geometry.ts';
+import {
+  analyseConsistency,
+  collectConsistencyFacts,
+  countByRule,
+  focusRing,
+  loadTokens,
+  readFocusRing,
+  type ConsistencyFinding,
+  type FocusFact,
+} from './consistency.ts';
 import { isBlockedOriginNoise } from './console-noise.ts';
 import { dismissCheck } from './dismiss.ts';
 import { filledFieldValue } from './fill-values.ts';
@@ -384,6 +396,23 @@ async function takeReviewShot(page: Page, c: AuditCase): Promise<void> {
   await page.screenshot({ path: `${dir}/${c.id}.png` });
 }
 
+/** One JSON file per row next to the report: counts and findings per consistency rule (summary script totals them). */
+function writeConsistency(info: TestInfo, c: AuditCase, fs: readonly ConsistencyFinding[]): void {
+  const dir = process.env.STATE_AUDIT_CONSISTENCY ?? 'test-results/consistency';
+  mkdirSync(dir, { recursive: true });
+  const file = join(dir, `${c.id.replace(/[^A-Za-z0-9_-]+/g, '_')}-${String(info.workerIndex)}.json`);
+  writeFileSync(
+    file,
+    JSON.stringify({
+      id: c.id,
+      path: c.path,
+      state: describeCase(c),
+      counts: countByRule(fs),
+      findings: fs.slice(0, 200),
+    }),
+  );
+}
+
 const summarise = (fs: readonly Finding[]) => {
   const counts = new Map<string, number>();
   for (const f of [...fs].sort((a, b) => a.severity.localeCompare(b.severity))) {
@@ -495,6 +524,17 @@ export async function runCase(page: Page, c: AuditCase, info: TestInfo, api?: Ap
   if (c.mustShow && (await page.locator(c.scope).filter({ hasText: c.mustShow }).count()) === 0)
     findings.push({ rule: 'present', severity: 'P0', where: c.scope, detail: `must show "${c.mustShow}"` });
 
+  // Consistency layer (consistency.ts): paired-align fails the row (P1); the c-* rules are P2 notes written to a file
+  // per row that `scripts/state-audit-consistency-summary.mjs` totals.
+  const focusRings: FocusFact[] = [];
+  const consistency: ConsistencyFinding[] = [];
+  const wantsConsistency = has('paired') || has('consistency');
+  if (wantsConsistency) {
+    const facts = await page.evaluate(collectConsistencyFacts, { scope: c.scope, max: 3000 });
+    const all = analyseConsistency(facts, [], loadTokens(), c.theme);
+    consistency.push(...all.filter((f) => (f.rule === 'paired-align' ? has('paired') : has('consistency'))));
+  }
+
   if (has('sync'))
     for (const p of [
       ...(await page.evaluate(syncFacts)),
@@ -555,6 +595,10 @@ export async function runCase(page: Page, c: AuditCase, info: TestInfo, api?: Ap
       await page.keyboard.press('Tab');
       const f = await page.evaluate(focusFacts, { scope: c.scope });
       if (!f.inScope) break;
+      if (has('consistency')) {
+        const ring = await page.evaluate(readFocusRing);
+        if (ring) focusRings.push(ring);
+      }
       if (!f.visible)
         findings.push({
           rule: 'focus',
@@ -578,6 +622,12 @@ export async function runCase(page: Page, c: AuditCase, info: TestInfo, api?: Ap
       }
     }
   }
+
+  if (focusRings.length > 0) consistency.push(...focusRing(focusRings, loadTokens(), c.theme));
+  for (const f of consistency)
+    if (f.severity === 'P1')
+      findings.push({ rule: f.rule, severity: 'P1', where: f.where, detail: f.detail });
+  if (wantsConsistency) writeConsistency(info, c, consistency);
 
   if (has('axe')) {
     // From the top of the page: a sticky side bar that has slid under the sticky header at the end of a scan is not

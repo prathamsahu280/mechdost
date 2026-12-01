@@ -23,12 +23,18 @@ on:
         default: demo
         type: choice
         options: [demo, api]
+      browser:
+        description: 'chromium = the full audit (default); webkit = iPhone 13 profile on the curated typing screens (e2e/state-audit/webkit-rows.ts, 2 shards)'
+        required: false
+        default: chromium
+        type: choice
+        options: [chromium, webkit]
 
 permissions:
   contents: read
 
 concurrency:
-  group: ui-state-audit-${{ inputs.mode }}-${{ github.ref }}
+  group: ui-state-audit-${{ inputs.mode }}-${{ inputs.browser }}-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -37,13 +43,14 @@ env:
 
 jobs:
   audit:
-    name: UI state audit (${{ inputs.mode }}, shard ${{ matrix.shard }}/10)
+    name: UI state audit (${{ inputs.mode }}, ${{ inputs.browser }}, shard ${{ matrix.shard }}/${{ inputs.browser == 'webkit' && 2 || 10 }})
     runs-on: ubuntu-latest
     timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+        # webkit runs a few dozen rows: two shards keep the extra minutes small (the default chromium run is unchanged)
+        shard: ${{ fromJSON(inputs.browser == 'webkit' && '[1, 2]' || '[1, 2, 3, 4, 5, 6, 7, 8, 9, 10]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -67,30 +74,37 @@ jobs:
         if: inputs.mode == 'api'
         run: node apps/web/scripts/state-audit-api-build.mjs
 
-      - name: Install Chromium for Playwright
-        run: pnpm --filter @mechdost/web exec playwright install --with-deps chromium
+      - name: Install the browser for Playwright
+        run: pnpm --filter @mechdost/web exec playwright install --with-deps ${{ inputs.browser == 'webkit' && 'webkit' || 'chromium' }}
 
-      - name: Playwright (shard ${{ matrix.shard }} of 10)
+      - name: Playwright (shard ${{ matrix.shard }} of ${{ inputs.browser == 'webkit' && 2 || 10 }})
         id: audit
         working-directory: apps/web
         env:
           STATE_AUDIT_ONLY: ${{ inputs.only }}
-          STATE_AUDIT_REPORT: test-results/state-audit-report-${{ inputs.mode }}-${{ matrix.shard }}.json
-          STATE_AUDIT_OUTPUT: test-results/state-audit-${{ inputs.mode }}-${{ matrix.shard }}
+          STATE_AUDIT_BROWSER: ${{ inputs.browser }}
+          STATE_AUDIT_REPORT: test-results/state-audit-report-${{ inputs.mode }}-${{ inputs.browser }}-${{ matrix.shard }}.json
+          STATE_AUDIT_OUTPUT: test-results/state-audit-${{ inputs.mode }}-${{ inputs.browser }}-${{ matrix.shard }}
+          STATE_AUDIT_CONSISTENCY: test-results/consistency-${{ inputs.mode }}-${{ inputs.browser }}-${{ matrix.shard }}
           AUDIT_CONFIG: ${{ inputs.mode == 'api' && 'playwright.state-audit-api.config.ts' || 'playwright.state-audit.config.ts' }}
-        run: pnpm exec playwright test -c "$AUDIT_CONFIG" --shard=${{ matrix.shard }}/10
+        run: pnpm exec playwright test -c "$AUDIT_CONFIG" --shard=${{ matrix.shard }}/${{ inputs.browser == 'webkit' && 2 || 10 }}
         continue-on-error: true
 
       - name: Upload report and screenshots
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ui-state-audit-${{ inputs.mode }}-${{ matrix.shard }}
+          name: ui-state-audit-${{ inputs.mode }}-${{ inputs.browser }}-${{ matrix.shard }}
           retention-days: 14
           if-no-files-found: ignore
           path: |
-            apps/web/test-results/state-audit-report-${{ inputs.mode }}-${{ matrix.shard }}.json
-            apps/web/test-results/state-audit-${{ inputs.mode }}-${{ matrix.shard }}/**/*.png
+            apps/web/test-results/state-audit-report-${{ inputs.mode }}-${{ inputs.browser }}-${{ matrix.shard }}.json
+            apps/web/test-results/state-audit-${{ inputs.mode }}-${{ inputs.browser }}-${{ matrix.shard }}/**/*.png
+            apps/web/test-results/consistency-${{ inputs.mode }}-${{ inputs.browser }}-${{ matrix.shard }}/*.json
+
+      - name: Consistency summary (counts per check per page)
+        if: always()
+        run: node apps/web/scripts/state-audit-consistency-summary.mjs "apps/web/test-results/consistency-${{ inputs.mode }}-${{ inputs.browser }}-${{ matrix.shard }}" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Fail when items failed
         if: steps.audit.outcome == 'failure'

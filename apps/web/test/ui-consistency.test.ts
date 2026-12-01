@@ -1,0 +1,205 @@
+/**
+ * UI consistency layer of the state audit (e2e/state-audit/consistency.ts): the pure analysers, with the founder's
+ * +91 prefix box (2026-12-01) as the first case.
+ */
+import { describe, expect, it } from 'vitest';
+import {
+  colourTokens,
+  controlHeights,
+  countByRule,
+  focusRing,
+  fontScale,
+  iconScale,
+  pairedAlign,
+  parseColour,
+  parseTokens,
+  radiusScale,
+  sameComponent,
+  spacingRhythm,
+  loadTokens,
+  type ElementFact,
+} from '../e2e/state-audit/consistency';
+
+let n = 0;
+const fact = (o: Partial<ElementFact> & { x?: number; y?: number; w?: number; h?: number }): ElementFact => ({
+  id: n++,
+  parent: 1,
+  desc: o.desc ?? `el${String(n)}`,
+  tag: 'div',
+  rect: { x: o.x ?? 0, y: o.y ?? 0, w: o.w ?? 50, h: o.h ?? 48 },
+  control: false,
+  field: false,
+  button: false,
+  boxed: false,
+  absolute: false,
+  alignExempt: false,
+  consistencyExempt: false,
+  userContent: false,
+  text: false,
+  fontSize: 16,
+  lineRatio: 1.5,
+  radii: [0, 0, 0, 0],
+  color: 'rgb(16, 31, 52)',
+  bg: '',
+  border: '',
+  padding: [0, 0, 0, 0],
+  gaps: null,
+  icon: 0,
+  markers: [],
+  ...o,
+});
+
+describe('paired-align', () => {
+  it('flags the +91 prefix box taller than its input (founder, iPhone)', () => {
+    const prefix = fact({ desc: 'span "+91"', boxed: true, x: 0, y: 0, w: 56, h: 52 });
+    const input = fact({ desc: 'input tel', control: true, field: true, x: 56, y: 2, w: 200, h: 48 });
+    const f = pairedAlign([prefix, input]);
+    expect(f).toHaveLength(1);
+    expect(f[0]?.severity).toBe('P1');
+    expect(f[0]?.detail).toContain('52 vs 48');
+  });
+  it('passes equal heights and tops (within 1 px)', () => {
+    expect(
+      pairedAlign([
+        fact({ boxed: true, x: 0, y: 10, w: 56, h: 48 }),
+        fact({ control: true, x: 56, y: 10.8, w: 200, h: 48.6 }),
+      ]),
+    ).toEqual([]);
+  });
+  it('flags a stepper button of another height and a top offset', () => {
+    const minus = fact({ control: true, button: true, x: 0, y: 0, w: 44, h: 44 });
+    const count = fact({ boxed: true, x: 44, y: 6, w: 40, h: 44 });
+    const f = pairedAlign([minus, count]);
+    expect(f[0]?.detail).toContain('tops');
+    expect(f[0]?.detail).not.toContain('heights');
+  });
+  it('ignores far apart controls, other rows, other parents, absolute and exempt elements', () => {
+    const a = fact({ control: true, x: 0, y: 0, w: 100, h: 48 });
+    expect(pairedAlign([a, fact({ control: true, x: 130, y: 0, h: 40 })])).toEqual([]);
+    expect(pairedAlign([a, fact({ control: true, x: 100, y: 60, h: 40 })])).toEqual([]);
+    expect(pairedAlign([a, fact({ control: true, x: 100, h: 40, parent: 9 })])).toEqual([]);
+    expect(pairedAlign([a, fact({ control: true, x: 100, h: 40, absolute: true })])).toEqual([]);
+    expect(pairedAlign([a, fact({ control: true, x: 100, h: 40, alignExempt: true })])).toEqual([]);
+  });
+  it('does not pair a plain label with an input', () => {
+    expect(pairedAlign([fact({ x: 0, h: 20 }), fact({ control: true, x: 50, h: 48 })])).toEqual([]);
+  });
+});
+
+describe('control heights', () => {
+  it('reports a 46 px field and a 50 px button with the allowed set', () => {
+    const f = controlHeights([
+      fact({ field: true, control: true, h: 46, desc: 'in' }),
+      fact({ button: true, control: true, h: 50, desc: 'bt' }),
+      fact({ button: true, control: true, h: 44 }),
+      fact({ button: true, control: true, h: 28 }),
+    ]);
+    expect(f.map((x) => x.where)).toEqual(['in', 'bt']);
+    expect(f[0]?.detail).toContain('40/44/48/56');
+  });
+});
+
+describe('type scale', () => {
+  it('flags 13.2 px text and an odd line height, not user content', () => {
+    const f = fontScale([
+      fact({ text: true, fontSize: 13.2, desc: 'p' }),
+      fact({ text: true, fontSize: 13.5 }),
+      fact({ text: true, fontSize: 16, lineRatio: 2.4, desc: 'tall' }),
+      fact({ text: true, fontSize: 13.2, userContent: true }),
+    ]);
+    expect(f.map((x) => x.where)).toEqual(['p', 'tall']);
+  });
+});
+
+describe('radii', () => {
+  const tokens = { radii: [8, 9, 15, 16, 18, 24, 25] };
+  it('allows token, zero and fully round; flags the rest', () => {
+    const f = radiusScale(
+      [
+        fact({ boxed: true, radii: [16, 16, 16, 16], h: 100, w: 100 }),
+        fact({ boxed: true, radii: [0, 0, 0, 0] }),
+        fact({ boxed: true, radii: [20, 20, 20, 20], w: 40, h: 40 }),
+        fact({ boxed: true, radii: [10, 10, 10, 10], h: 100, w: 100, desc: 'odd' }),
+      ],
+      tokens,
+    );
+    expect(f.map((x) => x.where)).toEqual(['odd']);
+  });
+});
+
+describe('colours', () => {
+  const tokens = { light: ['16,31,52', '255,255,255'], dark: ['232,238,245'] };
+  it('parses rgb, rgba and srgb', () => {
+    expect(parseColour('rgb(1, 2, 3)')).toEqual([1, 2, 3, 1]);
+    expect(parseColour('rgba(1, 2, 3, 0.5)')).toEqual([1, 2, 3, 0.5]);
+    expect(parseColour('color(srgb 1 0 0 / 0.5)')).toEqual([255, 0, 0, 0.5]);
+    expect(parseColour('oklab(0 0 0)')).toBeNull();
+  });
+  it('flags an off-token text colour, accepts a near one', () => {
+    const f = colourTokens(
+      [
+        fact({ text: true, color: 'rgb(16, 31, 52)' }),
+        fact({ text: true, color: 'rgb(18, 33, 50)' }),
+        fact({ text: true, color: 'rgb(220, 38, 38)', desc: 'red' }),
+        fact({ text: true, color: 'rgb(220, 38, 38)', userContent: true }),
+      ],
+      tokens,
+      'light',
+    );
+    expect(f.map((x) => x.where)).toEqual(['red']);
+  });
+});
+
+describe('icons, spacing', () => {
+  it('flags a 22 px icon', () => {
+    expect(iconScale([fact({ icon: 22, desc: 'ic' }), fact({ icon: 20 })]).map((x) => x.where)).toEqual([
+      'ic',
+    ]);
+  });
+  it('flags odd gaps and card padding', () => {
+    const f = spacingRhythm([
+      fact({ gaps: [10, 8], desc: 'row' }),
+      fact({ gaps: [12, 0] }),
+      fact({ markers: ['rounded-card'], padding: [18, 20, 20, 20], desc: 'card' }),
+      fact({ gaps: [10, 10], consistencyExempt: true }),
+    ]);
+    expect(f.map((x) => x.where)).toEqual(['row', 'card']);
+  });
+});
+
+describe('same component', () => {
+  it('reports the minority height among press buttons', () => {
+    const mk = (h: number, d: string) =>
+      fact({ control: true, button: true, markers: ['press'], h, desc: d });
+    const f = sameComponent([mk(44, 'a'), mk(44, 'b'), mk(44, 'c'), mk(42, 'odd'), mk(32, 'small')]);
+    const h = f.filter((x) => x.detail.includes('height'));
+    expect(h.map((x) => x.where)).toEqual(['odd']);
+    expect(h[0]?.detail).toContain('use 44 px');
+  });
+});
+
+describe('focus ring and tokens', () => {
+  const css = `@theme { --color-focus: #e65325; --radius-card: 16px; --radius-button: 9px; --color-ink: #101f34; }
+:root[data-theme='dark'] { --color-focus: #ff8b59; --color-ink: #e8eef5; }`;
+  it('parses radii and colours from the token css', () => {
+    const t = parseTokens(css);
+    expect(t.radii).toEqual([9, 16]);
+    expect(t.light).toContain('16,31,52');
+    expect(t.dark).toContain('232,238,245');
+    expect(t.focus).toEqual({ light: '230,83,37', dark: '255,139,89' });
+  });
+  it('reads the real tokens file', () => {
+    const t = loadTokens();
+    expect(t.radii).toContain(16);
+    expect(t.focus.light).not.toBe('');
+  });
+  it('flags a 2px ring', () => {
+    const t = parseTokens(css);
+    const ok = { desc: 'a', width: 3, style: 'solid', color: 'rgb(230, 83, 37)', offset: 3 };
+    expect(focusRing([ok, { ...ok, desc: 'b', width: 2 }], t, 'light').map((x) => x.where)).toEqual(['b']);
+    expect(focusRing([ok], t, 'dark')).toHaveLength(1);
+  });
+  it('counts by rule', () => {
+    expect(countByRule([{ rule: 'x', severity: 'P2', where: '', detail: '' }])).toEqual({ x: 1 });
+  });
+});
