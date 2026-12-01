@@ -64,7 +64,7 @@ export function ShareTeaser({ token }: { token: string }) {
   return (
     <section className="mx-auto grid max-w-md justify-items-center gap-4 rounded-[24px] bg-navy p-8 text-center text-white shadow-float">
       <span className="flex size-16 items-center justify-center rounded-full bg-accent-button">
-        <UstaadIcon name={state === 'gone' ? 'lock' : 'users'} size={32} />
+        <UstaadIcon name={state === 'gone' ? 'lock' : 'users'} size={24} />
       </span>
       <h1 className="font-heading text-2xl font-extrabold">
         {state === 'gone' ? t('teaserGone') : t('teaserTitle')}

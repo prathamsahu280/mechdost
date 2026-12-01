@@ -179,7 +179,7 @@ describe('icons, spacing', () => {
 describe('same component', () => {
   it('reports the minority height among press buttons', () => {
     const mk = (h: number, d: string) =>
-      fact({ control: true, button: true, markers: ['press'], h, desc: d });
+      fact({ control: true, button: true, markers: ['press'], bg: 'rgb(210, 70, 26)', h, desc: d });
     const f = sameComponent([mk(44, 'a'), mk(44, 'b'), mk(44, 'c'), mk(42, 'odd'), mk(32, 'small')]);
     const h = f.filter((x) => x.detail.includes('height'));
     expect(h.map((x) => x.where)).toEqual(['odd']);

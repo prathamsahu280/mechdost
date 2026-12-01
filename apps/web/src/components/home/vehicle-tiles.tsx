@@ -72,7 +72,7 @@ export function VehicleTiles({ tiles }: { tiles: readonly HomeSegmentTile[] }) {
                     aria-hidden="true"
                     className="grid size-14 shrink-0 place-items-center rounded-full bg-accent-soft text-accent-soft-text transition-transform duration-[var(--duration-base)] group-hover:scale-110"
                   >
-                    <Icon className="size-7" strokeWidth={1.8} />
+                    <Icon className="size-6" strokeWidth={1.8} />
                   </span>
                   <span className="min-w-0">
                     <span className="block text-[16px] font-bold text-ink">{tile.name}</span>

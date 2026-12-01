@@ -290,7 +290,7 @@ export function VoiceNote({
           aria-describedby={
             [label ? `${summaryId}-from` : '', summary ? summaryId : ''].join(' ').trim() || undefined
           }
-          className={`press inline-flex min-h-12 items-center gap-3 rounded-full py-1.5 pr-5 pl-1.5 text-[15px] font-bold ${focusRing} ${surface}`}
+          className={`press inline-flex min-h-14 items-center gap-3 rounded-full py-1 pr-5 pl-1.5 text-[15px] font-bold ${focusRing} ${surface}`}
         >
           <span className="flex size-9 items-center justify-center rounded-full bg-accent-button text-white">
             {playing ? (

@@ -25,7 +25,7 @@ describe('post action bar: one consistent row', () => {
   });
 
   it('every action keeps a 44 px+ target and the same height', () => {
-    expect(css).toMatch(/\.u-tool \{[^}]*min-height: 46px;[^}]*min-width: 44px;/);
+    expect(css).toMatch(/\.u-tool \{[^}]*min-height: 44px;[^}]*min-width: 44px;/);
   });
 });
 

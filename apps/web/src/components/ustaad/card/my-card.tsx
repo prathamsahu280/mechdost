@@ -238,7 +238,7 @@ export function MyCardScreen() {
                   router.push(localePath('/ustaad/welcome', locale));
                 });
             }}
-            className={`${btnBase} ${btnOutline}`}
+            className={`${btnBase} ${btnOutline} py-0 leading-5`}
           >
             {t('help')}
           </button>

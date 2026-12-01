@@ -82,7 +82,7 @@ export function CategoryTiles({
                     aria-hidden="true"
                     className="grid size-14 place-items-center rounded-full bg-accent-soft text-[28px] leading-none text-accent-soft-text transition-transform duration-[var(--duration-base)] group-hover:scale-110"
                   >
-                    {saved ?? <Icon className="size-7" strokeWidth={1.8} />}
+                    {saved ?? <Icon className="size-6" strokeWidth={1.8} />}
                   </span>
                   <span>
                     <span className="block text-[15px] font-bold text-ink">{c(key)}</span>

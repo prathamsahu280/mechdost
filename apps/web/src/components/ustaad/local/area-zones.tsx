@@ -79,7 +79,7 @@ export function AreaZones() {
         {loaded.code === 'USTAAD_VERIFIED_ONLY' ? (
           <div className={`${card} grid justify-items-center gap-3 text-center`}>
             <span className="flex size-14 items-center justify-center rounded-full bg-accent-soft text-accent-soft-text">
-              <Lock aria-hidden="true" className="size-7" />
+              <Lock aria-hidden="true" className="size-6" />
             </span>
             <h2 className="font-heading text-lg font-extrabold text-ink">{t('lockH')}</h2>
             <p className="text-[15px] text-muted">{t('lockS')}</p>

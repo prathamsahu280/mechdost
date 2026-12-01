@@ -423,7 +423,7 @@ export function VoiceRecorder({
             >
               {recording ? (
                 <span className="flex flex-col items-center gap-1">
-                  <Square aria-hidden="true" className="size-7" />
+                  <Square aria-hidden="true" className="size-6" />
                   {/* The visible word is the button's name while recording ("Stop" / "रोको"). */}
                   <span className="text-base leading-none font-extrabold">{t('recStopWord')}</span>
                 </span>

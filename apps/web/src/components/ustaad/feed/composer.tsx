@@ -523,7 +523,7 @@ export function Composer({ story }: { story: boolean }) {
           className="grid justify-items-center gap-3 text-center focus-visible:outline-3 focus-visible:outline-focus"
         >
           <span className="flex size-14 items-center justify-center rounded-full bg-success-bg text-success">
-            <UstaadIcon name="check" size={30} />
+            <UstaadIcon name="check" size={24} />
           </span>
           <p className="text-[17px] font-bold text-ink">{done.held ? t('postedHeld') : t('posted')}</p>
           <div className="flex flex-wrap justify-center gap-3">

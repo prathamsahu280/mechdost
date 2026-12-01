@@ -70,7 +70,7 @@ export default async function UstaadLayout({ children, params }: Props) {
       href: localePath(tab.path, locale),
       label: t(`tab_${tab.key}`),
       ...(tab.key === 'create' ? { ariaLabel: t('tab_create_aria') } : {}),
-      icon: <UstaadIcon name={icon} size={tab.key === 'create' ? 24 : 22} />,
+      icon: <UstaadIcon name={icon} size={tab.key === 'create' ? 24 : 20} />,
       iconCurrent: <UstaadIcon name={icon} size={20} filled />,
     };
   });

@@ -62,6 +62,9 @@
   --color-tier-bronze: #f4e7dc;
   --color-tier-silver: #e7eaee;
   --color-tier-gold: #f9eed4;
+  /* "Verified" chip on the navy member card (both themes: the card is navy in both) */
+  --color-success-on-navy: #8ff0c4;
+  --color-success-on-navy-bg: #3ddc9726;
   --color-surface-raised: #ffffff;
   /* Level metals, 2-stop sheen (visual language § 3.6 A, decision 2026-11-28): steel, brass, blackened steel */
   --color-naya-top: #d6dde6;
@@ -205,6 +208,8 @@
   --color-tier-bronze: #353337;
   --color-tier-silver: #2b3548;
   --color-tier-gold: #3a382f;
+  --color-success-on-navy: #8ff0c4;
+  --color-success-on-navy-bg: #3ddc9726;
   --color-surface-raised: #16263e;
   --color-naya-top: #4a5d78;
   --color-naya-bottom: #33445c;
@@ -285,6 +290,8 @@
     --color-tier-bronze: #353337;
     --color-tier-silver: #2b3548;
     --color-tier-gold: #3a382f;
+    --color-success-on-navy: #8ff0c4;
+    --color-success-on-navy-bg: #3ddc9726;
     --color-surface-raised: #16263e;
     --color-naya-top: #4a5d78;
     --color-naya-bottom: #33445c;

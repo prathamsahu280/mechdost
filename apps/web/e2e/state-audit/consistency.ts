@@ -106,6 +106,8 @@ export const FIELD_HEIGHTS: readonly number[] = [40, 44, 48, 56];
 export const BUTTON_HEIGHTS: readonly number[] = [40, 44, 48, 52, 56];
 /** Smallest button the c-height rule judges. */
 export const BUTTON_MIN_JUDGED = 36;
+/** A button taller than this is a list row or a tile (a role picker row, a card used as a button), not a control. */
+export const BUTTON_MAX_JUDGED = 60;
 /** Tailwind scale plus the sizes the design system names (11 badges, 13.5 nav, 15 row labels, 17 card price). */
 export const FONT_SIZES: readonly number[] = [
   10, 11, 12, 13, 13.5, 14, 15, 16, 17, 18, 19, 20, 22, 24, 26, 28, 30, 32, 36, 40, 44, 48, 60, 72,
@@ -244,7 +246,12 @@ export function controlHeights(facts: readonly ElementFact[]): ConsistencyFindin
         where: f.desc,
         detail: `field is ${String(r1(f.rect.h))} px high; allowed ${list(FIELD_HEIGHTS)}`,
       });
-    if (f.button && f.rect.h >= BUTTON_MIN_JUDGED && f.rect.h < 80 && !near(f.rect.h, BUTTON_HEIGHTS))
+    if (
+      f.button &&
+      f.rect.h >= BUTTON_MIN_JUDGED &&
+      f.rect.h <= BUTTON_MAX_JUDGED &&
+      !near(f.rect.h, BUTTON_HEIGHTS)
+    )
       out.push({
         rule: 'c-height',
         severity: 'P1',
@@ -431,7 +438,9 @@ export function sameComponent(facts: readonly ElementFact[]): ConsistencyFinding
       // `press` is on every button variant: primary, quiet and icon buttons are different components, told apart by
       // their background colour; the same variant must look the same.
       const round = (f.radii[0] ?? 0) >= Math.min(f.rect.w, f.rect.h) / 2 - 0.5;
-      const key = m === 'press' ? `press ${f.tag} (${f.bg || 'no fill'}${round ? ', round' : ''})` : m;
+      // Ghost buttons (no fill) are list rows, chips and icon buttons of many roles: only solid buttons are compared.
+      if (m === 'press' && !f.bg) continue;
+      const key = m === 'press' ? `press ${f.tag} (${f.bg}${round ? ', round' : ''})` : m;
       const g = groups.get(key) ?? [];
       g.push(f);
       groups.set(key, g);
@@ -442,28 +451,32 @@ export function sameComponent(facts: readonly ElementFact[]): ConsistencyFinding
     if (members.length < 3) continue;
     const dims: [string, (f: ElementFact) => number | null][] = [
       ['radius', (f) => (f.radii[0] === undefined ? null : r1(f.radii[0]))],
-      [
-        'padding',
-        (f) => (f.padding.every((p) => p === 0) ? null : r1((f.padding[0] ?? 0) + (f.padding[1] ?? 0))),
-      ],
     ];
     const controls = members.filter((m) => m.control);
     if (controls.length === members.length) {
+      // Cards and tiles pad by density (p-4, p-5, p-6); controls of one size pad alike.
+      dims.push([
+        'padding',
+        (f) => (f.padding.every((p) => p === 0) ? null : r1((f.padding[0] ?? 0) + (f.padding[1] ?? 0))),
+      ]);
       dims.push(['height', (f) => r1(f.rect.h)], ['font-size', (f) => (f.text ? r1(f.fontSize) : null)]);
     }
     for (const [name, get] of dims) {
-      const vals = members.map(get).filter((v): v is number => v !== null);
-      const ref = mode(vals);
-      if (!ref || ref.share < 0.6 || vals.length < 3) continue;
       for (const m of members) {
         const v = get(m);
-        if (v === null || v === ref.value) continue;
-        if (name === 'height' && Math.abs(v - ref.value) > 8) continue;
+        if (v === null) continue;
+        // The same size variant: elements within 4 px of this one's height (a 32 px chip and a 48 px button are not
+        // the same component, a 44 and a 46 px one are). Height itself is compared within 8 px.
+        const band = name === 'height' ? 8 : 4;
+        const peers = members.filter((o) => o === m || Math.abs(o.rect.h - m.rect.h) <= band);
+        const vals = peers.map(get).filter((x): x is number => x !== null);
+        const ref = mode(vals);
+        if (!ref || ref.share < 0.6 || vals.length < 3 || v === ref.value) continue;
         out.push({
           rule: 'c-component',
           severity: 'P1',
           where: m.desc,
-          detail: `${marker}: ${name} ${String(v)} px, but ${String(Math.round(ref.share * 100))}% of ${String(vals.length)} elements with this marker use ${String(ref.value)} px`,
+          detail: `${marker}: ${name} ${String(v)} px, but ${String(Math.round(ref.share * 100))}% of ${String(vals.length)} elements of this size with this marker use ${String(ref.value)} px`,
         });
       }
     }
@@ -634,7 +647,15 @@ export function collectConsistencyFacts(args: { scope: string; max: number }): E
 }
 
 /** Focus ring of the focused element (called after a Tab press, keyboard modality). */
-export function readFocusRing(): FocusFact | null {
+export async function readFocusRing(): Promise<FocusFact | null> {
+  // The ring's colour and offset transition (`transition-colors`, `transition: all`): read the settled values.
+  await new Promise<void>((done) => {
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        done();
+      });
+    });
+  });
   const el = document.activeElement;
   if (!el || el === document.body || !el.matches(':focus-visible')) return null;
   const cs = getComputedStyle(el);

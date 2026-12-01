@@ -22,7 +22,7 @@ export function RoadsideBand({ alwaysOpen }: { alwaysOpen: boolean }) {
       <Container>
         <div className="flex flex-col gap-5 rounded-hero border border-accent/45 bg-accent-soft p-6 tab:flex-row tab:items-center tab:gap-6 tab:p-8">
           <span className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-accent-button text-white">
-            <Siren aria-hidden="true" className="size-7" strokeWidth={1.9} />
+            <Siren aria-hidden="true" className="size-6" strokeWidth={1.9} />
           </span>
           <div className="min-w-0 flex-1">
             <h2
