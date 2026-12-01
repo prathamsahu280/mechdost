@@ -131,6 +131,9 @@ export interface UstaadServerEventProps {
   /** Workstream B round 3: profile and choices saves (field counts, never values). */
   ustaad_profile_updated: { memberId: string; fields: number };
   ustaad_choices_saved: { memberId: string; fields: number };
+  /** The optional profile photo: set (new media) or removed by the member or by staff. */
+  ustaad_profile_photo_set: { memberId: string; replaced: boolean };
+  ustaad_profile_photo_removed: { memberId: string; by: 'member' | 'staff' };
   /** SR-2: perks and job posting paused after a credential change on a Pakka+ account. */
   ustaad_security_freeze: {
     memberId: string;
@@ -210,6 +213,8 @@ export const USTAAD_SERVER_EVENTS = [
   'ustaad_restricted_mode',
   'ustaad_profile_updated',
   'ustaad_choices_saved',
+  'ustaad_profile_photo_set',
+  'ustaad_profile_photo_removed',
   'ustaad_security_freeze',
   'ustaad_attest_link_issued',
   'ustaad_counter_drift',

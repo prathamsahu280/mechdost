@@ -84,7 +84,8 @@ export const author = (c: AuditCase, n: number, en: string, hi: string, level = 
   level,
   track: 'ustaad',
   official: false,
-  photoMediaId: null,
+  // Optional profile photo (2026-12-01): the `photo` axis puts one on every author; the media URL answers a pixel.
+  photoMediaId: c.state.photo === 'set' ? uuid(950 + n) : null,
   // The post header (approved prototype 2026-11-30): verified tick and "5 h · area".
   verified: level !== 'apprentice',
   areaLabel: long(c) ? `Golbazar ${LONG_EN}` : 'Golbazar',
@@ -602,6 +603,7 @@ function card(c: AuditCase): Out<typeof MyCardDto> {
       ...MEMBER,
       displayName: name(c, MEMBER.displayName),
       displayNameHi: nameHi(c, MEMBER.displayNameHi),
+      photoMediaId: c.state.photo === 'set' ? uuid(949) : null,
       level: l.level,
       track: l.track,
       verificationState: l.state,
@@ -615,6 +617,8 @@ function card(c: AuditCase): Out<typeof MyCardDto> {
     videos: top ? 40 : 3,
     recommendations: top ? 12 : 1,
     helpedThisWeek: c.state.card === 'master' || c.state.card === 'pakka' ? 7 : 0,
+    // Optional profile photo (2026-12-01): none (initials + Add a photo), set (photo + Change / Remove), off (admin switch).
+    photosEnabled: c.state.photo !== 'off',
     badges: [
       badge('helper', 'Helper', 'मददगार', !none),
       badge('storyteller', 'Storyteller', 'किस्सागो', !none && top, 'speciality'),

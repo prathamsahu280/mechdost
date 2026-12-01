@@ -2853,3 +2853,28 @@ answer`, with the `version` the member saw) → `EditResult`. `PostView`, `Quest
   404, block and hold (never auto-released), removed 404, fix-field refusal, poll lock, question and answer),
   API `apps/api/test/ustaad-mine-api.test.ts` (edit route), `ustaad-schema` / `rls-inventory` list the new table.
   Audit rows `API-USTAAD-MY-POSTS` (`edit=open`) and `API-USTAAD-POST-SHEETS` (`sheet=edit`).
+
+### 21z.10 Optional profile photo (founder 2026-12-01)
+
+Founder: "give mechanics option to add a profile photo in the mechanic network its completely optional tho". Decision
+entry "Mechanic Network: an optional profile photo" in `docs/decisions.md`.
+
+- **Data:** no migration; `ustaad_members.photo_media_id` (§ 11) is set through `PUT /ustaad/me/photo {mediaId}` and
+  cleared through `DELETE /ustaad/me/photo` (repo `repo/ustaad/profile-photo.ts`; member write rate rule; events
+  `photo_set` / `photo_removed`). The file must be the caller's own `verified` image in the live bucket, without a
+  `safety_flagged` event (`PHOTO_FLAGGED`), not used by a post, comment, message or another member
+  (`USTAAD_MEDIA_INVALID`; `PHOTO_NOT_CLEARED` while pending or rejected). A refusal sets nothing.
+- **Setting:** `ustaad.profile.photos_enabled` (default on). Off: `PHOTOS_OFF` on set, no control on Me, and
+  `readableUstaadMedia` no longer serves member photos (initials everywhere).
+- **Visibility:** the same rule as the profile: only network members, never a blocked pair, never a member who left or
+  is banned; never in WhatsApp or email. A removed, blocked or unreadable photo shows the initials.
+- **Moderation:** `removeUstaadMemberPhotoByStaff` clears it with a reason code (never on one's own row); the report
+  flow's `member` target already includes the photo.
+- **Screens:** Me → "Profile photo (optional)" under the ID card (none / cropping / uploading / set / error); the
+  `Avatar` of the feed, comments, stories, "found it useful" row, Discover, Messages (list, thread, new chat) and My
+  network shows the photo over the initials, fixed box, lazy signed URL cached 5 minutes, `alt=""`.
+- **Events:** server `ustaad_profile_photo_set {replaced}`, `ustaad_profile_photo_removed {by: member|staff}`; client
+  `data-track` `ustaad_profile_photo_pick|save|cancel|remove`.
+- **Tests:** db `packages/db/test/ustaad-profile-photo.test.ts`; API `apps/api/test/ustaad-profile-photo-api.test.ts`;
+  web `apps/web/test/ustaad-avatar-photo.test.ts`. Audit axis `photo` on `API-USTAAD-ME` (none, set, off),
+  `API-USTAAD-FEED`, `API-USTAAD-MESSAGES`, `API-USTAAD-DISCOVER` (none, set).

@@ -71,7 +71,8 @@ function card(c: AuditCase, n: number, level: Card['level'] = 'pakka', verified 
     official: false,
     areaLabel: 'Telibandha',
     areaLabelHi: 'तेलीबांधा',
-    photoMediaId: null,
+    // Optional profile photo (2026-12-01): the `photo` axis gives the odd members a photo, the rest keep initials.
+    photoMediaId: c.state.photo === 'set' && n % 2 === 1 ? uuid(960 + n) : null,
   };
 }
 

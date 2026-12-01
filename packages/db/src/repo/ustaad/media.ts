@@ -426,7 +426,9 @@ export async function readableUstaadMedia(
               where msg.media_id = ${m} and msg.deleted_at is null and msg.held_reason_code is null
                 and t.status = 'open'
                 and ${v} in (t.low_id, t.high_id))
-      or exists (select 1 from ustaad_members mb where mb.photo_media_id = ${m} and mb.status in ('active', 'restricted'))
+      or (exists (select 1 from ustaad_members mb where mb.photo_media_id = ${m} and mb.status in ('active', 'restricted'))
+          and not exists (select 1 from settings st where st.city_id is null
+              and st.key = 'ustaad.profile.photos_enabled' and st.value = 'false'::jsonb))
       or exists (select 1 from ustaad_job_applications ja join ustaad_jobs j on j.id = ja.job_id
               where ja.voice_intro_media_id = ${m} and ${v} in (ja.member_id, j.employer_member_id))
       or exists (select 1 from ustaad_learning_resources lr where lr.media_id = ${m} and lr.active)

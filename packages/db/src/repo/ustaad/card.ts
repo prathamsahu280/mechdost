@@ -168,6 +168,10 @@ export async function ustaadMyCard(tx: Tx, userId: string, lang: 'hi' | 'en'): P
     member,
     specialities,
     helpedThisWeek: helped?.n ?? 0,
+    photosEnabled:
+      (await readUstaadSettingValues(tx, ['ustaad.profile.photos_enabled']))[
+        'ustaad.profile.photos_enabled'
+      ] !== false,
     followers: roundedCount(c?.followers ?? 0),
     qualifiedFollowers: qualified,
     izzat: shownIzzat(c?.izzat ?? 0),

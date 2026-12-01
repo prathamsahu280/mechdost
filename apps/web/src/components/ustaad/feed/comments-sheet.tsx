@@ -56,7 +56,7 @@ function CommentItem({
   const timeAgo = useTimeAgo();
   return (
     <div className="u-reply">
-      <Avatar name={name} id={c.author.id} size={36} />
+      <Avatar name={name} id={c.author.id} size={36} photoMediaId={c.author.photoMediaId} />
       <div className="min-w-0">
         <div>
           <p className="u-who">

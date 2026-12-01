@@ -1,5 +1,12 @@
 # Progress ledger — read this first after any context compaction
 
+## 2026-12-01 - Optional profile photo in the Mechanic Network (branch worktree-agent-aaf4087b03a9b49b0, not merged)
+
+Founder: "completely optional". No migration (`photo_media_id` existed). `PUT/DELETE /ustaad/me/photo`, setting
+`ustaad.profile.photos_enabled`, Me control (square crop + zoom, 480 px, EXIF-free), `Avatar` shows the photo everywhere
+with initials as the fallback, staff takedown repo function. Decisions entry 2026-12-01; spec 23 § 21z.10; spec 12.
+Open: no admin button for the staff takedown yet (repo function ready); Playwright not run locally.
+
 ## 2026-12-01 - Workshop told when a held booking is cancelled (branch worktree-agent-a3367fe61ce7e2dc7, pushed, not merged)
 
 Founder Q-CS-1 answered yes (+ WhatsApp template). Customer and staff cancel now queue, in the cancel's transaction, bell `workshop.booking_cancelled` + email + WhatsApp `service.workshop_cancelled` (template `workshop_booking_cancelled`) for every person of the holding workshop (`queueWorkshopBookingCancelled`). Reroute-away is not notified (open note in Q-CS-1). **The WhatsApp template is NOT submitted to Meta**: after merge run `pnpm wa:templates --submit --yes`, `--status --save`, then switch the event on. Tests: `packages/db/test/workshop-cancel-notify.test.ts`. Decisions entry 2026-12-01.

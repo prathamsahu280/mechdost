@@ -174,7 +174,7 @@ export function PostCard({
         </span>
       ))}
       <header className="flex items-center gap-3 px-4 pt-4">
-        <Avatar name={author} id={post.author.id} />
+        <Avatar name={author} id={post.author.id} photoMediaId={post.author.photoMediaId} />
         <div className="min-w-0 flex-1">
           {/* Approved prototype 2026-11-30: the name alone on the first line; the rank plate, the verified tick and
               "5 h · area" on the second. */}
@@ -292,7 +292,7 @@ export function PostCard({
             <span className="flex" aria-hidden="true">
               {post.usefulBy.map((u, i) => (
                 <span key={u.id} className={`rounded-full ring-2 ring-surface ${i > 0 ? '-ml-1.5' : ''}`}>
-                  <Avatar name={name(u)} id={u.id} size={22} />
+                  <Avatar name={name(u)} id={u.id} size={22} photoMediaId={u.photoMediaId} />
                 </span>
               ))}
             </span>
