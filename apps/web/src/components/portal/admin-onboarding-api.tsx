@@ -1,5 +1,6 @@
 'use client';
 
+import { USTAAD_SPECIALITY_CODES, type UstaadSpecialityCode } from '@mechdost/shared/ustaad/codes';
 import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useState, type ReactNode, type SyntheticEvent } from 'react';
 import {
@@ -327,6 +328,7 @@ function ApplicationCard({ row: a, onChanged }: { row: ApplicationRowDto; onChan
   );
 }
 
+const SPECIALITIES: readonly string[] = USTAAD_SPECIALITY_CODES;
 const LOCATION_SOURCE = {
   gps: 'appLocationSource_gps',
   search: 'appLocationSource_search',
@@ -389,7 +391,7 @@ function ApplicationDetails({ app: a }: { app: ApplicationDetailDto }) {
                 <ul className="flex flex-wrap gap-2">
                   {[...a.mechanic.vehicles, ...a.mechanic.work].map((code) => (
                     <li key={code} className="rounded-pill bg-pill px-3 py-1 text-xs font-extrabold text-ink">
-                      {tj.has(`spec_${code}`) ? tj(`spec_${code}`) : code}
+                      {SPECIALITIES.includes(code) ? tj(`spec_${code as UstaadSpecialityCode}`) : code}
                     </li>
                   ))}
                 </ul>
