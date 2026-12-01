@@ -157,7 +157,7 @@ function InboxTicket({
         aria-controls={`${field}-body`}
         data-disclosure-trigger={`ticket-${ticket.code}`}
         onClick={onToggle}
-        className="flex w-full flex-wrap items-baseline justify-between gap-2 text-left"
+        className="flex min-h-11 w-full flex-wrap items-baseline justify-between gap-2 text-left"
       >
         <span>
           <span className="block font-heading text-base font-extrabold text-ink">

@@ -1170,6 +1170,7 @@ function QuoteDesk() {
                   onClick={() => {
                     setSelected(x.code);
                   }}
+                  data-consistency-exempt="list row: height follows its content"
                   className={`press w-full rounded-tile border p-3 text-left ${
                     active?.code === x.code
                       ? 'border-accent-button bg-accent-soft'

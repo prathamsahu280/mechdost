@@ -6,16 +6,16 @@
  * work light needs a dark room to read). Contrast pairs are asserted by apps/web/test/garage-tokens.test.ts.
  */
 .garage-root {
-  --g-lamp-glow: #ff6a2b55;
-  --g-ok-glow: #3ddc9733;
-  --g-warn-glow: #ffc04833;
-  --g-bad-glow: #ff5d5d33;
+  --g-lamp-glow: color-mix(in srgb, var(--g-lamp) 33%, transparent);
+  --g-ok-glow: color-mix(in srgb, var(--g-ok) 20%, transparent);
+  --g-warn-glow: color-mix(in srgb, var(--g-warn) 20%, transparent);
+  --g-bad-glow: color-mix(in srgb, var(--g-bad) 20%, transparent);
   --font-heading: var(--font-bricolage), var(--font-devanagari), system-ui, sans-serif;
   --font-sans: var(--font-inter), var(--font-devanagari), system-ui, sans-serif;
   --radius-card: 24px;
   --radius-tile: 18px;
-  --radius-button: 14px;
-  --radius-input: 14px;
+  --radius-button: 15px;
+  --radius-input: 15px;
   font-family: var(--font-sans);
   background: var(--g-night);
   color: var(--g-text);
@@ -27,16 +27,16 @@
 .garage-root {
   --g-night: #eef2f7;
   --g-panel: #ffffff;
-  --g-panel2: #f3f6fa;
+  --g-panel2: #f5f7fa;
   --g-edge: #101f3414;
   --g-edge2: #101f3433;
   --g-text: #101f34;
-  --g-soft: #46576b;
-  --g-faint: #56677b;
+  --g-soft: #536376;
+  --g-faint: #536376;
   --g-lamp: #d2461a;
-  --g-lamp2: #a14a00;
+  --g-lamp2: #bf3c12;
   --g-ok: #14683c;
-  --g-warn: #7a5200;
+  --g-warn: #674e2d;
   --g-bad: #b42318;
   --g-card-shadow: 0 0 0 1px #101f340d, 0 1px 2px #101f340f, 0 10px 28px -18px #101f3433;
   --g-sheet-bg: #ffffff;
@@ -44,31 +44,23 @@
 }
 
 :root[data-theme='dark'] .garage-root {
-  --g-night: #06090f;
-  --g-panel: #111a2b;
-  --g-panel2: #16223a;
+  --g-night: #0a1424;
+  --g-panel: #101d31;
+  --g-panel2: #16263e;
   --g-edge: #ffffff14;
   --g-edge2: #ffffff29;
-  --g-text: #eef3fa;
-  --g-soft: #9fb0c6;
+  --g-text: #e8eef5;
+  --g-soft: #a3b3c7;
   --g-faint: #a3b3c7;
-  --g-lamp: #ff6a2b;
-  --g-lamp2: #ffb347;
-  --g-ok: #3ddc97;
-  --g-warn: #ffc048;
-  --g-bad: #ff5d5d;
+  --g-lamp: #ff8b59;
+  --g-lamp2: #ffb99c;
+  --g-ok: #84d6a6;
+  --g-warn: #f2c461;
+  --g-bad: #ff9282;
   --g-card-shadow: none;
-  --g-sheet-bg: linear-gradient(180deg, #16223a, #0e1626);
+  --g-sheet-bg: linear-gradient(180deg, #16263e, #101d31);
   --g-scrim: #000000bb;
-  /* The site tokens the reused panels (parts, papers, reminders, forms) read, in the night colours. */
-  --color-bg: #06090f;
-  --color-surface: #111a2b;
-  --color-surface-alt: #0c1220;
-  --color-pill: #16223a;
-  --color-line: #ffffff1f;
-  --color-line-card: #ffffff24;
-  --color-ink: #eef3fa;
-  --color-muted: #9fb0c6;
+  /* The reused panels read the site's dark tokens as they are (no garage-only night colours). */
   --shadow-card: none;
 }
 
@@ -133,7 +125,7 @@
   background: #d2461a;
   color: #fff;
   box-shadow:
-    0 10px 26px -8px #ff6a2b99,
+    0 10px 26px -8px color-mix(in srgb, var(--g-lamp) 60%, transparent),
     inset 0 1px 0 #ffffff40;
 }
 .g-btn-go:hover {
@@ -301,7 +293,7 @@
   font: 800 24px/1.1 var(--font-heading);
 }
 .g-vsub {
-  color: #b4c2d4;
+  color: var(--g-soft);
   font-size: 13px;
   margin-top: 2px;
 }
@@ -557,7 +549,7 @@
   position: absolute;
   inset: 54px 0 auto;
   height: 4px;
-  border-radius: 2px;
+  border-radius: 0;
   background: repeating-linear-gradient(90deg, var(--g-edge2) 0 10px, transparent 10px 18px);
 }
 .g-lit {
@@ -566,7 +558,7 @@
   top: 53px;
   height: 6px;
   border-radius: 3px;
-  background: linear-gradient(90deg, #ff6a2b00, var(--g-lamp));
+  background: linear-gradient(90deg, color-mix(in srgb, var(--g-lamp) 0%, transparent), var(--g-lamp));
   box-shadow: 0 0 14px var(--g-lamp-glow);
   transition: width 1s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -584,7 +576,7 @@
   border-radius: 50%;
   background: var(--g-lamp);
   box-shadow:
-    0 0 0 6px #ff6a2b33,
+    0 0 0 6px color-mix(in srgb, var(--g-lamp) 20%, transparent),
     0 0 22px var(--g-lamp);
   margin-top: 16px;
 }
@@ -648,8 +640,10 @@
   overflow: hidden;
   border-radius: 24px;
   padding: 18px;
-  border: 1px solid #ff6a2b44;
-  background: radial-gradient(90% 120% at 100% 0%, #ff6a2b2b, transparent 60%), var(--g-panel);
+  border: 1px solid color-mix(in srgb, var(--g-lamp) 27%, transparent);
+  background:
+    radial-gradient(90% 120% at 100% 0%, color-mix(in srgb, var(--g-lamp) 17%, transparent), transparent 60%),
+    var(--g-panel);
   display: grid;
   gap: 12px;
   box-shadow: var(--g-card-shadow);
@@ -716,7 +710,7 @@
 .g-pic {
   height: 96px;
   border-radius: 15px;
-  background: radial-gradient(70% 70% at 50% 40%, #ffffff12, transparent), #0b111c;
+  background: radial-gradient(70% 70% at 50% 40%, #ffffff12, transparent), var(--color-navy);
   display: grid;
   place-items: center;
 }
@@ -794,7 +788,7 @@
 .g-split i {
   width: 8px;
   height: 8px;
-  border-radius: 2px;
+  border-radius: 0;
   display: inline-block;
 }
 
@@ -864,7 +858,7 @@
   flex-wrap: wrap;
   gap: 12px;
   align-items: center;
-  border-color: #ff6a2b55;
+  border-color: color-mix(in srgb, var(--g-lamp) 33%, transparent);
 }
 .g-x {
   display: grid;
@@ -926,7 +920,7 @@ dialog.g-sheet::backdrop {
   background: var(--g-sheet-bg);
   border: 1px solid var(--g-edge2);
   border-bottom: 0;
-  border-radius: 24px 28px 0 0;
+  border-radius: 24px 24px 0 0;
   padding: 10px max(18px, env(safe-area-inset-left, 0px)) calc(22px + env(safe-area-inset-bottom, 0px));
   max-height: 90dvh;
   overflow: auto;
@@ -998,7 +992,7 @@ dialog.g-sheet::backdrop {
 }
 .g-opt[aria-pressed='true'] {
   border-color: var(--g-lamp);
-  background: #ff6a2b1f;
+  background: color-mix(in srgb, var(--g-lamp) 12%, transparent);
   color: var(--g-text);
   box-shadow: inset 0 0 0 1px var(--g-lamp);
 }
@@ -1039,7 +1033,7 @@ dialog.g-sheet::backdrop {
 .g-steps i {
   flex: 1;
   height: 4px;
-  border-radius: 2px;
+  border-radius: 0;
   background: var(--g-edge2);
 }
 .g-steps i[data-on='true'] {

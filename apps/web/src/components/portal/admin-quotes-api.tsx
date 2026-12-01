@@ -147,6 +147,7 @@ export function QuoteDeskApi() {
                     setSelected(x.code);
                     setDetail({ kind: 'loading' });
                   }}
+                  data-consistency-exempt="list row: height follows its content"
                   className={`press w-full rounded-tile border p-3 text-left ${
                     selected === x.code
                       ? 'border-accent-button bg-accent-soft'

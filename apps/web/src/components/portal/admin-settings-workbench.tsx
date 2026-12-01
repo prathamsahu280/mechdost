@@ -562,6 +562,7 @@ function Row({
               onChange={(e) => {
                 onChange(item.id, e.target.value.replace(/\D/g, ''));
               }}
+              style={{ borderRadius: 0 }}
               className="min-h-10 w-24 scroll-mb-32 bg-transparent text-right tabular-nums text-[15px] font-bold text-ink focus-visible:outline-none"
             />
             {item.unit ? <span className="text-sm text-muted">{item.unit}</span> : null}

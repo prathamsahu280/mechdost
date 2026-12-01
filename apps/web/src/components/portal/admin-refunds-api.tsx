@@ -139,6 +139,7 @@ export function RefundQueueApi() {
                   onClick={() => {
                     setSelected(x.id);
                   }}
+                  data-consistency-exempt="list row: height follows its content"
                   className={`press w-full rounded-tile border p-3 text-left ${
                     selected === x.id
                       ? 'border-accent-button bg-accent-soft'

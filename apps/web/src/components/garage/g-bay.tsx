@@ -62,6 +62,7 @@ export function GBay({
         <div
           className="g-bayno tabular-nums"
           aria-hidden="true"
+          data-consistency-exempt="decorative 150 px bay numeral (illustration)"
           data-dir={dir ?? undefined}
           key={`no-${v.id}`}
         >
