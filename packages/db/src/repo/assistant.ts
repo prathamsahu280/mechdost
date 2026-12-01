@@ -748,7 +748,7 @@ export async function assistantUserFacts(db: Tx, userId: string): Promise<Assist
       type: v.type,
       make: v.make,
       model: v.model,
-      year: v.year === null ? null : Number(v.year),
+      year: v.year,
       fuel: v.fuel,
     })),
     openOrders: num(n?.orders ?? 0),

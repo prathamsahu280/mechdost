@@ -32,7 +32,7 @@ if (isMain) {
     // CI provides env vars directly.
   }
   const entries = loadAssistantFaqSeed();
-  console.log(`FAQ file: ${String(entries.length)} entries`);
+  process.stdout.write(`FAQ file: ${String(entries.length)} entries\n`);
   const dryRun = process.argv.includes('--dry-run');
   const url = process.env.DATABASE_URL;
   if (!url || url.includes('<')) {
@@ -44,9 +44,9 @@ if (isMain) {
     const r = await db.transaction((tx) =>
       seedFaqs(tx, entries, { update: process.argv.includes('--update'), dryRun }),
     );
-    console.log(
+    process.stdout.write(
       `${dryRun ? 'Would add' : 'Added'} ${String(r.added)}, ${dryRun ? 'would refresh' : 'refreshed'} ${String(r.updated)}; ` +
-        `${String(r.keptAdminEdits)} admin-edited or admin-added rows left as they were; ${String(r.unchanged)} unchanged.`,
+        `${String(r.keptAdminEdits)} admin-edited or admin-added rows left as they were; ${String(r.unchanged)} unchanged.\n`,
     );
   } finally {
     await sql.end();
