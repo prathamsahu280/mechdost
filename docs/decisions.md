@@ -3744,3 +3744,17 @@ Founder: "for the users that open /ustaad and it shows page not found when not s
 - **Composer gap:** the sticky footer sat inside the shell's `pb-8` (`nav:pb-14`) content padding and the thread reserved 64 px for the dock, which is hidden on a conversation, so the composer stopped 32-56 px above the bottom and, when the address bar hid and `dvh` grew, a further strip. The thread now cancels that padding (`-mb-8`, `nav:-mb-14`) and no longer reserves the dock height. `keyboardLift` was not involved (the thread does not use it; its maths is unchanged and tested: closed or toolbar hidden gives 0).
 - **New chat:** a primary "New chat" button (en "New chat", hi "नई चैट") in the Messages header goes to Discover, where a member's profile opens the existing request form; no new messaging rule. The empty state keeps its own "Find mechanics" button (one primary per screen).
 - **Voice pill:** the Play / Loading / Pause words share one grid cell so the pill keeps its widest width; Listen always sits on its own row under the voice note on a question; Listen / Stop reading keep one width.
+
+## 2026-12-01 — Mechanic Network launch cleanup (founder: "we will most probably launch mechanic network today")
+
+- Launch = remove QA test content, then set `ustaad.access` to `open`. The cleanup is a script, not a migration:
+  `pnpm db:ustaad:launch-cleanup` (dry run by default; `--apply --yes` removes; `--media` also deletes storage files).
+- Selection is by author, not by guessing: a QA tester is any row of `ustaad_preview_testers` (active or removed) or an
+  account on the Firebase test-number range (`+91 90000 00NNNN`). Plus explicit text markers `(QA`, `QA TEST`, `QA test`.
+  A marker on a non-tester content is only listed ("needs a human look"), never removed.
+- Removal uses the existing moderation path (`removeUstaadTarget`, formerly private `removeTarget`): status `removed`,
+  archive row (retention days), `ustaad_events` row, media to `removed_archived`. Append-only tables are only appended
+  to; one `audit_log` row `ustaad.launch_cleanup` with counts. Tester reactions, saves, follows, votes and applications
+  are left (they hide with the content) and reported as counts; bells are soft-dismissed. No notice goes to the authors.
+- The 7 linked QA member profiles stay members; ban or hide is a separate founder decision (runbook step 2).
+- Runbook: `docs/runbooks/ustaad-launch.md`. Tests: `packages/db/test/ustaad-launch-cleanup.test.ts`.

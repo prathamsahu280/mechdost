@@ -2853,3 +2853,7 @@ answer`, with the `version` the member saw) → `EditResult`. `PostView`, `Quest
   404, block and hold (never auto-released), removed 404, fix-field refusal, poll lock, question and answer),
   API `apps/api/test/ustaad-mine-api.test.ts` (edit route), `ustaad-schema` / `rls-inventory` list the new table.
   Audit rows `API-USTAAD-MY-POSTS` (`edit=open`) and `API-USTAAD-POST-SHEETS` (`sheet=edit`).
+
+## 21z.10 Launch cleanup (2026-12-01)
+
+Before `ustaad.access` goes to `open`, QA content (authors on the preview-tester list or the Firebase test-number range, plus the text markers `(QA`, `QA TEST`, `QA test`) is removed with `pnpm db:ustaad:launch-cleanup` through `removeUstaadTarget` (status, archive, events, media). Dry run by default; steps in `docs/runbooks/ustaad-launch.md`; decisions 2026-12-01.

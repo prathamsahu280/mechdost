@@ -47,6 +47,7 @@ Read `../CLAUDE.md` first (hard rules). Then:
 - `runbooks/payments.md` — Razorpay keys, how to try online payment end to end (quote → place → Checkout → verify), the webhook (Q75), unpaid-order expiry (2026-11-12).
 - `runbooks/photos.md` — job photos: the private `service-photos` bucket (created by the API on start), how pictures are served, limits, orphans, first live check (2026-11-15).
 - `runbooks/ustaad.md` — Ustaad Network moderation and legal duties: grievance desk, 24×7 rota, clocks, takedown fast path, agency requests (72 h), POCSO steps, CERT-In 6 h / DPDP 72 h incident runbook with en + hi templates, ICT logs, archive purge, rules reminder, tabletop drill (2026-11-26, task F3).
+- `runbooks/ustaad-launch.md` — Mechanic Network launch checklist (2026-12-01): merge check, QA cleanup dry run and apply (`pnpm db:ustaad:launch-cleanup`), flip `ustaad.access` to `open`, verify on live, WhatsApp templates, rollback.
 - `runbooks/catalogue-import.md` — adding products: the admin form and the CSV import (columns, attribute codes, problem codes, limits, API); sample file `runbooks/catalogue-import-sample.csv` (2026-11-14).
 - `runbooks/firebase.md` — Firebase projects, local keys, production checklist for sign-in.
 - `runbooks/staff-roles.md` — giving and removing staff roles from Admin → Staff, finding a customer, reading the audit log; the CLI stays for the first admin (2026-11-15).
