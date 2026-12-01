@@ -60,5 +60,33 @@ export const TopPostDto = z.object({
 export type TopPost = z.infer<typeof TopPostDto>;
 export const TopPostsDto = z.object({ items: z.array(TopPostDto) });
 
+/** `GET /ustaad/discover/suggest?q=`: autocomplete for the Discover search (founder 2026-12-01). 1–40 characters. */
+export const DiscoverSuggestQueryDto = z.object({ q: z.string().trim().min(1).max(40) }).strict();
+export type DiscoverSuggestQuery = z.infer<typeof DiscoverSuggestQueryDto>;
+
+/** What a suggestion row shows: name, level, the public area label and the top speciality. No distance, no phone. */
+export const SuggestMemberDto = MemberCardDto.pick({
+  id: true,
+  handle: true,
+  displayName: true,
+  displayNameHi: true,
+  level: true,
+  verified: true,
+  areaLabel: true,
+  areaLabelHi: true,
+  photoMediaId: true,
+}).extend({ topSpeciality: z.enum(USTAAD_SPECIALITY_CODES).nullable() });
+export type SuggestMember = z.infer<typeof SuggestMemberDto>;
+
+export const DiscoverSuggestDto = z.object({
+  /** At most 6, best match first. */
+  members: z.array(SuggestMemberDto).max(6),
+  /** Work codes matching the typing (at most 3). */
+  works: z.array(z.enum(USTAAD_SPECIALITY_CODES)).max(3),
+  /** Active tags matching the typing (at most 3). */
+  tags: z.array(z.object({ slug: z.string(), nameEn: z.string(), nameHi: z.string() })).max(3),
+});
+export type DiscoverSuggest = z.infer<typeof DiscoverSuggestDto>;
+
 /** `GET /ustaad/discover/trending-tags`: at most 10, decayed and thresholded (`uses` = raw uses in the window). */
 export const TrendingTagsDto = DiscoverTagsDto;

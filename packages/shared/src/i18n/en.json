@@ -9330,7 +9330,18 @@
       "connectedNote": "You are now connected with {name}.",
       "connectSentNote": "Connect request sent to {name}. They can accept in My network.",
       "working": "Working…",
-      "resultsCount": "{n, plural, one {# mechanic found} other {# mechanics found}}"
+      "resultsCount": "{n, plural, one {# mechanic found} other {# mechanics found}}",
+      "suggestLabel": "Suggestions",
+      "suggestCount": "{n, plural, one {# suggestion} other {# suggestions}}. Use the up and down arrow keys, then Enter.",
+      "suggestNone": "No mechanic found",
+      "suggestNoneHint": "Check the spelling, or search all results by area and work too.",
+      "suggestLoading": "Looking…",
+      "suggestError": "Suggestions did not load. You can still press Search.",
+      "suggestAll": "See all results for “{q}”",
+      "suggestKindWork": "Work",
+      "suggestKindTag": "Tag",
+      "suggestWork": "Mechanics for {work}",
+      "suggestTag": "Posts tagged {tag}"
     },
     "console": {
       "nav_label": "Community console sections",

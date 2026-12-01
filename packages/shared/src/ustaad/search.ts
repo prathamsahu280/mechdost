@@ -99,6 +99,16 @@ export const USTAAD_WORK_WORDS: Readonly<Record<string, readonly string[]>> = {
   two_wheeler: ['bike', 'scooter', 'two wheeler', 'बाइक', 'स्कूटर'],
 };
 
+/** Work codes whose words start with what is being typed (autocomplete; at least 2 characters), at most 3. */
+export function ustaadWorkCodesStartingWith(typed: string): string[] {
+  const q = typed.normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim();
+  if (q.length < 2) return [];
+  return Object.entries(USTAAD_WORK_WORDS)
+    .filter(([, list]) => list.some((w) => w.startsWith(q)))
+    .map(([code]) => code)
+    .slice(0, 3);
+}
+
 /** Work codes a query names (whole words, either script). */
 export function ustaadWorkCodesFor(query: string): string[] {
   const q = query.normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim();

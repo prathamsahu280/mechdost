@@ -9330,7 +9330,18 @@
       "connectedNote": "अब आप {name} से जुड़ गए।",
       "connectSentNote": "{name} को जुड़ने का अनुरोध भेजा। वे मेरा नेटवर्क में मान सकते हैं।",
       "working": "हो रहा है…",
-      "resultsCount": "{n} मिस्त्री मिले"
+      "resultsCount": "{n} मिस्त्री मिले",
+      "suggestLabel": "सुझाव",
+      "suggestCount": "{n, plural, one {# सुझाव} other {# सुझाव}}। ऊपर-नीचे तीर की कुंजी से चुनें, फिर एंटर दबाएँ।",
+      "suggestNone": "कोई मैकेनिक नहीं मिला",
+      "suggestNoneHint": "वर्तनी जाँचें, या इलाक़े और काम से भी सब नतीजे खोजें।",
+      "suggestLoading": "खोज रहे हैं…",
+      "suggestError": "सुझाव नहीं आ सके। आप फिर भी खोजें दबा सकते हैं।",
+      "suggestAll": "“{q}” के सब नतीजे देखें",
+      "suggestKindWork": "काम",
+      "suggestKindTag": "टैग",
+      "suggestWork": "{work} के मैकेनिक",
+      "suggestTag": "{tag} टैग वाली पोस्ट"
     },
     "console": {
       "nav_label": "कम्युनिटी कंसोल के हिस्से",

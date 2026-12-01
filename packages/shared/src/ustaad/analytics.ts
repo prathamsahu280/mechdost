@@ -264,6 +264,12 @@ export const USTAAD_CLIENT_EVENT_SCHEMAS = {
   /** The facade was tapped and the embedded player loaded (spec 23 § 10b). */
   ustaad_video_link_played: z.object({ provider: z.enum(VIDEO_PROVIDERS) }).strict(),
   ustaad_discover_searched: z.object({ results: count }).strict(),
+  /** The Discover autocomplete list opened with these rows (founder 2026-12-01). Never the typed text (it may be a name). */
+  ustaad_discover_suggest_shown: z.object({ members: count, works: count, tags: count }).strict(),
+  /** A suggestion was chosen: which kind, and its 1-based position in the list. Never the typed text or the member. */
+  ustaad_discover_suggest_picked: z
+    .object({ kind: z.enum(['member', 'work', 'tag', 'all']), position: count })
+    .strict(),
   ustaad_tag_opened: z.object({}).strict(),
   /** A best answer opened from a member's Profile "Best answers" tab (2026-11-30). */
   ustaad_best_answer_opened: z.object({}).strict(),

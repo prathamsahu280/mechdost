@@ -45,6 +45,7 @@ import {
   useSocial,
 } from '../messages/shared';
 import type { DiscoverFilters } from '../messages/view';
+import { SuggestInput } from './suggest-box';
 
 const small = 'min-h-12 px-3.5 text-[14px]';
 
@@ -115,25 +116,12 @@ function SearchForm({ filters }: { filters: DiscoverFilters }) {
         <label htmlFor={qId} className="text-[15px] font-bold text-ink">
           {t('searchLabel')}
         </label>
-        <div className="flex gap-2">
-          <input
-            id={qId}
-            name="q"
-            type="search"
-            maxLength={60}
-            enterKeyHint="search"
-            aria-describedby={hintId}
-            defaultValue={filters.q ?? ''}
-            placeholder={t('searchPh')}
-            // w-0: the field takes the row left by the button and adds no width of its own (audit 2026-11-29: its
-            // built-in width pushed the page 24 px sideways at 320 px).
-            className={`${fieldClass} w-0 min-w-0 flex-1`}
-          />
+        <SuggestInput id={qId} hintId={hintId} defaultValue={filters.q ?? ''} placeholder={t('searchPh')}>
           <button type="submit" className={`${btnPrimary} px-4`} data-track="ustaad_discover_search">
             <Search aria-hidden="true" className="size-5" />
             {t('search')}
           </button>
-        </div>
+        </SuggestInput>
         <p id={hintId} className="text-sm text-muted">
           {t('searchHint')}
         </p>

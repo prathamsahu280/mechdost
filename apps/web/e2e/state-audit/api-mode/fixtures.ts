@@ -63,6 +63,7 @@ import { ustaadAdminMocks } from './ustaad-admin-fixtures.ts';
 import { ustaadCreateMocks, ustaadStoryViewerMocks } from './ustaad-compose-fixtures.ts';
 import {
   ustaadDiscoverMocks,
+  ustaadDiscoverSuggestMocks,
   ustaadMessagesMocks,
   ustaadNetworkMocks,
   ustaadThreadMocks,
@@ -1950,6 +1951,8 @@ export function mocksFor(c: AuditCase): Mock[] {
       return ustaadNetworkMocks();
     case 'API-USTAAD-DISCOVER':
       return ustaadDiscoverMocks();
+    case 'API-USTAAD-DISCOVER-SUGGEST':
+      return ustaadDiscoverSuggestMocks();
     case 'API-USTAAD-CREATE':
       return ustaadCreateMocks();
     case 'API-USTAAD-STORY-VIEWER':

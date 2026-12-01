@@ -609,6 +609,42 @@ best-answer rate with a 90-day half-life + `discover.w_breadth` (15) × distinct
 followers", prototype copy). Members with `suggest_me = false` never appear in suggestions (search by name still finds
 them).
 
+### 9.4a Discover autocomplete (founder 2026-12-01)
+
+Founder: "the discover section search for mechanics should have autocomplete too".
+
+- **What it is:** the Discover search field is a WAI-ARIA combobox. From 2 characters, after a 200 ms pause, a list
+  floats under the field (it never moves the page): up to **6 mechanics** (initials, name in the viewer's script,
+  verified tick, level chip, the public area label, top speciality), then up to 3 **work words** ("Mechanics for Battery"
+  opens Discover filtered by that work) and up to 3 **tags**, and always last "See all results for "..."" (runs the full
+  search the form already does). Up / Down (wrap), Enter (opens the highlighted row; without one the form submits as
+  before), Escape (closes, text stays), tap and hover work; the matched part of a name is marked; 320 px, dark and Hindi
+  as the rest of Discover. Loading shows one "Looking..." row (no layout shift); no match shows "No mechanic found" with
+  the "See all results" row as its one next action; an error says suggestions did not load and the Search button still
+  works.
+- **API:** `GET /ustaad/discover/suggest?q=` (Zod `.strict()`, 1-40 characters, member-only like the rest of Discover),
+  answer `{ members[<=6], works[<=3], tags[<=3] }`, `Cache-Control: private, max-age=30`. Its own rate rule
+  `ustaad_suggest` 40 a minute per member (typing never uses up the 60/min search budget; the search budget now lists
+  its paths instead of the `/ustaad/discover/*` wildcard). It does **not** count towards the daily profile cap (rows
+  carry no counts, distances or stats and at most 6 come per call, behind the rate rule).
+- **Matching (`discover-suggest.ts`):** names only (either script) and handle, in the caller's city, never the area or
+  work text (so a member with `suggest_me = false` is found by name and by nothing else, § 9.4 above). Rank: 0 the name or
+  handle starts with the typing, 1 a later word starts with it, 2 it appears inside, 3 the same name in the other
+  script (the consonant key of the full search, SIM-P22: "ramesh" finds "रमेश वर्मा"), 4 a typo (trigram word
+  similarity >= 0.55). Ties by helpful answers, then id. Restricted, banned and left members, the caller and anyone
+  blocked either way never appear. The row carries only fields the member card already shows (no phone, no distance
+  band, no point), so the location display rules of § 9.6 hold.
+- **Performance:** one read of the caller's city (`ustaad_members_city_id_level_index`), the `ILIKE '%typed%'` on
+  `lower(display_name)` / `lower(coalesce(display_name_hi,''))` is backed by the trigram GIN indexes of migration
+  `0135_ustaad_discover_suggest` (additive, two indexes), key and typo tests run on that city's rows, `LIMIT 6`, then
+  one read for the 6 cards and one for their specialities; tags use the existing `ustaad_tags_name_trgm`. A city has
+  hundreds to a few thousand members, so p95 stays far under 150 ms; revisit with `EXPLAIN` when a city passes 50 000.
+- **Analytics:** `ustaad_discover_suggest_shown { members, works, tags }` (once per opening, counts only) and
+  `ustaad_discover_suggest_picked { kind, position }`; never the typed text (it can be a name), never the member.
+- **Tests:** `packages/db/test/ustaad-discover-suggest.test.ts`, `apps/api/test/ustaad-social-api.test.ts` ("Discover
+  suggestions"), `apps/web/test/ustaad-discover-suggest.test.ts` (keyboard reducer, options, highlight, strings, ARIA
+  wiring). State-audit row `API-USTAAD-DISCOVER-SUGGEST`.
+
 ### 9.5 Feed ranking
 
 Candidates (last `feed.window_days` 14): posts by followed members, posts with followed or matching tags, same city;
@@ -1685,7 +1721,7 @@ new_threads | connect_requests`; one conditional upsert `n + k where n < cap`, n
   `ustaad_dm_read_by_staff`, `ustaad_discover_served`, `ustaad_promo_served`, `ustaad_promo_clicked`,
   `ustaad_promo_hidden_by_member` (ids and codes only). Settings added `limits.connect_requests_per_day`,
   `limits.connect_cooldown_days` (en + hi labels).
-- **Rate rules (SR-43):** follows 20/day, connects 20/day, new threads 20/day, messages 120/h, search 60/min, reads and
+- **Rate rules (SR-43):** follows 20/day, connects 20/day, new threads 20/day, messages 120/h, search 60/min, search suggestions 40/min (§ 9.4a), reads and
   promotion calls the member read rule, block/mute/unfollow the membership write rule, staff read 300/min. Member guard
   and limits are bound to each file's own prefixes (`onUstaadPaths`).
 - **Tests:** `packages/shared/test/ustaad-social.test.ts` (12), `packages/db/test/ustaad-social.test.ts` (31: double

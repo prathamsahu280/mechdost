@@ -851,6 +851,25 @@ User 2026-11-15 ~01:00 IST: "go ahead and work on the 1,2,3,4,5,6" (6 = shop Wha
 - **Reason:** founder, 2026-11-29: "a lot of stuff failing to load and asking me to sign in again while i just signed in like 2 minutes ago". API logs showed no 401s but four `GET /v1/me/garage` 504s at the API's 10 s timeout. Every API helper treated "no token" as "signed out" and swallowed errors from the token refresh (`.catch(() => null)`), and a resume that failed to connect ended the site session.
 - **Alternatives:** map 5xx to the sign-in message less often (does not fix the null token path); a global statement timeout on the pool (Supabase transaction pooler may reject the startup parameter; queued as Q-STMT-1 in `docs/questions-for-user.md`).
 
+## 2026-12-01 — Mechanic Network Discover search gets autocomplete (founder)
+
+Founder: "the discover section search for mechanics should have autocomplete too".
+
+- The Discover search field is now a combobox: from 2 characters (200 ms pause) up to 6 mechanics by name (either
+  script, typo tolerant, prefix before contains before sound-alike before typo, then helpful answers), up to 3 work
+  words and 3 tags, and "See all results" last. Names only, so `suggest_me = false` members are still found by name and
+  nothing else; blocks both ways, restricted, banned and left members and the caller never appear; rows carry only the
+  public member card fields (no distance, phone or point). Spec 23 § 9.4a has the full rules.
+- API `GET /ustaad/discover/suggest`: own rate rule 40/min (so typing never eats the 60/min search budget); not counted in
+  the 200-profiles-a-day cap (no stats, at most 6 rows, rate limited). Choice recorded because a stricter reading of
+  SR-37 could count it; raise it if scraping shows up.
+- Migration `0135_ustaad_discover_suggest.sql` (two trigram GIN indexes on `ustaad_members`), additive, **not applied**:
+  the lead applies it with the next batch. Until then the query still works (a scan of the city's rows). No drizzle
+  snapshot was generated for it: the repository's snapshot numbering is out of step with the file numbers (a `generate`
+  run emitted a `0128_*` file and rewrote `0128_snapshot.json`), so the migration and the journal entry are hand-written;
+  regenerate the snapshot when numbering is next reconciled.
+- Analytics: `ustaad_discover_suggest_shown` and `_picked`; no typed text (spec 12 PII rule).
+
 ## 2026-12-01 — The workshop is told when a booking it holds is cancelled (founder, Q-CS-1)
 
 Founder: "Yes workshops should get the cancel notice", and "U can create a WhatsApp template for them too".

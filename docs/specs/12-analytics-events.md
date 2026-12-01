@@ -331,6 +331,13 @@ sent (`{ kind, held }`) and Discover pages served are counted server-side (D2 ev
 (the client catalogue is shared and outside this task): a thread-opened and a network-tab event; the server events
 cover the writes. Never text, names, handles, phones or locations.
 
+## Ustaad Discover autocomplete (2026-12-01, spec 23 § 9.4a)
+
+Two client events: `ustaad_discover_suggest_shown { members, works, tags }` (the list opened with an answer; counts
+only, once per opening) and `ustaad_discover_suggest_picked { kind: member|work|tag|all, position }` (1-based). The typed
+text is never sent (it can be a person's name) and the picked member is not named; the full search that follows sends
+the existing `ustaad_discover_searched { results }`. `data-track` names unchanged for the form.
+
 ## Suggestions and recently viewed (2026-11-26, shopping personalisation phases 2 and 3)
 
 Client (strict, `CLIENT_EVENT_SCHEMAS`): `reco_impression { surface, algo, count }` (a suggestion section half in view

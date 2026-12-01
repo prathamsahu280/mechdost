@@ -5,10 +5,17 @@
  */
 import { createRoute, OpenAPIHono } from '@hono/zod-openapi';
 import type { Context } from 'hono';
-import { discoverUstaadPeople, discoverUstaadTags, ustaadTopPosts } from '@mechdost/db/repo';
+import {
+  discoverUstaadPeople,
+  discoverUstaadTags,
+  suggestUstaadDiscover,
+  ustaadTopPosts,
+} from '@mechdost/db/repo';
 import {
   DiscoverPageDto,
   DiscoverQueryDto,
+  DiscoverSuggestDto,
+  DiscoverSuggestQueryDto,
   DiscoverTagsDto,
   TopPostsDto,
   TrendingTagsDto,
@@ -35,6 +42,16 @@ const r = {
     summary: 'Find mechanics by name, area, work or level; ranked by helpful and best answers, not followers',
     request: { query: DiscoverQueryDto },
     responses: { 200: json(DiscoverPageDto, 'People'), ...errorResponses },
+  }),
+  suggest: createRoute({
+    method: 'get',
+    path: '/ustaad/discover/suggest',
+    tags,
+    security: sec,
+    summary:
+      'Autocomplete for the Discover search: up to 6 members by name, 3 work words, 3 tags (40 a minute)',
+    request: { query: DiscoverSuggestQueryDto },
+    responses: { 200: json(DiscoverSuggestDto, 'Suggestions'), ...errorResponses },
   }),
   tags: createRoute({
     method: 'get',
@@ -68,10 +85,21 @@ export function ustaadDiscoverRoutes(deps: AppDeps) {
   app.use('/ustaad/*', onUstaadPaths(['/ustaad/discover'], requireUstaadMember(deps)));
   app.on(
     'GET',
-    ['/ustaad/discover', '/ustaad/discover/*'],
+    [
+      '/ustaad/discover',
+      '/ustaad/discover/tags',
+      '/ustaad/discover/trending-tags',
+      '/ustaad/discover/top-posts',
+    ],
     rateLimit(deps.rateLimiter, USTAAD_RATE_RULES.search, userKey),
   );
+  app.get('/ustaad/discover/suggest', rateLimit(deps.rateLimiter, USTAAD_RATE_RULES.suggest, userKey));
   return app
+    .openapi(r.suggest, async (c) => {
+      // Typing-time answers differ per member (blocks) and per city: never shared, kept a short while by the browser.
+      c.header('Cache-Control', 'private, max-age=30');
+      return c.json(await suggestUstaadDiscover(deps.db, ustaadActor(c), c.req.valid('query')), 200);
+    })
     .openapi(r.people, async (c) =>
       c.json(
         await discoverUstaadPeople(deps.db, ustaadActor(c), c.req.valid('query'), {

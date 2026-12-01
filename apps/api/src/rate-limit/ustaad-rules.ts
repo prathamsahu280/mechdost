@@ -40,6 +40,8 @@ export const USTAAD_RATE_RULES = {
   messages: { name: 'ustaad_messages', limit: 120, windowSeconds: H },
   // Discover (D)
   search: { name: 'ustaad_search', limit: 60, windowSeconds: 60 },
+  /** Autocomplete while typing (debounced ~200 ms in the app): its own budget, so typing never eats the search one. */
+  suggest: { name: 'ustaad_suggest', limit: 40, windowSeconds: 60 },
   profileViews: { name: 'ustaad_profile_views', limit: 200, windowSeconds: DAY },
   // Location and jobs (E)
   location: { name: 'ustaad_location', limit: 10, windowSeconds: DAY },
