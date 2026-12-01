@@ -166,7 +166,7 @@ export function PostCard({
       ref={articleRef}
       aria-label={t('postBy', { name: author })}
       data-post-kind={post.kind}
-      className="@container relative overflow-hidden rounded-[22px] border border-line-card bg-surface shadow-card"
+      className="@container relative overflow-hidden rounded-[24px] border border-line-card bg-surface shadow-card"
     >
       {hearts.map((h) => (
         <span key={h.id} className="u-bigheart" style={{ left: h.x, top: h.y }} aria-hidden="true">
@@ -183,12 +183,12 @@ export function PostCard({
               href={href(`/ustaad/u/${post.author.handle}`)}
               data-track="ustaad_post_author"
               data-user-content
-              className="inline-flex min-h-6 items-center rounded text-base font-extrabold text-ink hover:underline focus-visible:outline-3 focus-visible:outline-focus"
+              className="inline-flex min-h-6 items-center rounded-lg text-base font-extrabold text-ink hover:underline focus-visible:outline-3 focus-visible:outline-focus"
             >
               {author}
             </Link>
           </p>
-          <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[13px] text-muted">
+          <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted">
             {post.author.official ? (
               <span className="rounded-full bg-navy px-2.5 py-0.5 text-xs font-bold text-white">
                 {t('officialBadge')}
@@ -241,12 +241,12 @@ export function PostCard({
 
       <div className="grid gap-3 py-3" {...bodyTap}>
         {post.template && post.template !== 'tip' ? (
-          <p className="mx-4 inline-flex w-fit items-center gap-1.5 rounded-full bg-accent-soft px-3 py-1 text-xs font-bold text-accent-soft-text">
+          <p className="mx-4 inline-flex w-fit items-center gap-2 rounded-full bg-accent-soft px-3 py-1 text-xs font-bold text-accent-soft-text">
             {t(`tpl_${post.template}` as 'tpl_tip')}
           </p>
         ) : !post.template && post.kind === 'poll' ? (
           // Approved prototype 2026-11-30: every post kind carries its tag; a plain poll had none.
-          <p className="mx-4 inline-flex w-fit items-center gap-1.5 rounded-full bg-pill px-3 py-1 text-xs font-bold text-ink">
+          <p className="mx-4 inline-flex w-fit items-center gap-2 rounded-full bg-pill px-3 py-1 text-xs font-bold text-ink">
             {t('kindPoll')}
           </p>
         ) : null}
@@ -266,7 +266,7 @@ export function PostCard({
         {post.fix ? <FixLogBody fix={post.fix} /> : null}
         <PostMedia post={post} onVote={(id) => void vote(id)} eager={eager} />
         {post.tags.length > 0 ? (
-          <ul className="flex flex-wrap gap-x-3.5 px-4">
+          <ul className="flex flex-wrap gap-x-4 px-4">
             {/* Plain accent text like the approved prototype (founder 2026-11-30: "make them like the above image"),
                 not pills; each link keeps a 36 px tall tap area without a visible box. */}
             {post.tags.map((tg) => (
@@ -276,7 +276,7 @@ export function PostCard({
                   onClick={() => {
                     track('ustaad_tag_opened', {});
                   }}
-                  className="inline-flex min-h-9 items-center rounded-sm text-[15px] font-bold text-accent-soft-text underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                  className="inline-flex min-h-9 items-center rounded-lg text-[15px] font-bold text-accent-soft-text underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
                   #{locale === 'hi' ? tg.nameHi : tg.nameEn}
                 </Link>
@@ -311,7 +311,7 @@ export function PostCard({
         {linkToDetail && post.counts.comments > 0 ? (
           <Link
             href={href(`/ustaad/p/${post.id}`)}
-            className="mx-4 inline-flex min-h-6 w-fit items-center rounded text-sm font-bold text-muted hover:text-ink hover:underline focus-visible:outline-3 focus-visible:outline-focus"
+            className="mx-4 inline-flex min-h-6 w-fit items-center rounded-lg text-sm font-bold text-muted hover:text-ink hover:underline focus-visible:outline-3 focus-visible:outline-focus"
           >
             {t('commentsN', { count: post.counts.comments })}
           </Link>

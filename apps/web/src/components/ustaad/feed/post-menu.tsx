@@ -92,7 +92,7 @@ export function ReportForm({
           ))}
         </div>
       </fieldset>
-      <div className="grid gap-1.5">
+      <div className="grid gap-2">
         <label htmlFor={noteId} className="text-[15px] font-bold text-ink">
           {t('reportNote')}
         </label>

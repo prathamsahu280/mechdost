@@ -26,7 +26,7 @@ const VOICE_MAX_S = 90;
 
 type Panel = 'text' | 'voice' | 'photo';
 
-// WhatsApp-style bar (founder 2026-12-01: the Photo and Voice buttons "doesn't look proper"): a rounded text pill and
+// WhatsApp-style bar (founder 2026-12-01: the Photo and Voice buttons "doesn't look proper"): a rounded-lg text pill and
 // round 48 px icon buttons; every button's name comes from aria-label, not from a squeezed caption.
 const ROUND =
   'press inline-flex size-12 shrink-0 items-center justify-center rounded-full focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus aria-disabled:opacity-60';

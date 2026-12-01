@@ -368,7 +368,7 @@ function LinkCard({ link }: { link: NonNullable<PostView['link']> }) {
       <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent-soft-text">
         <UstaadIcon name="link" />
       </span>
-      <span className="grid min-w-0 gap-0.5">
+      <span className="grid min-w-0 gap-1">
         {link.preview?.title ? (
           <span data-user-content className="font-bold break-words">
             {link.preview.title}

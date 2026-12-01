@@ -16,7 +16,7 @@ import { SignedImage, useMemberName, useSocialAction } from './social-common';
 
 /** Visible control buttons (U1, design § 3.3): word + icon, 48 px; one constant for the visual-language pass. */
 const STORY_BTN =
-  'press inline-flex min-h-12 items-center justify-center gap-1.5 rounded-pill bg-white/15 px-3 text-[14px] font-bold text-white focus-visible:outline-3 focus-visible:outline-white';
+  'press inline-flex min-h-12 items-center justify-center gap-2 rounded-pill bg-white/15 px-3 text-[14px] font-bold text-white focus-visible:outline-3 focus-visible:outline-white';
 
 /**
  * Full-screen story viewer (spec 23 § 4 flow 6): tap the right side for the next story, the left for the previous,
@@ -114,7 +114,7 @@ export function StoryViewer({
         e.preventDefault();
         onClose();
       }}
-      className="m-0 h-dvh max-h-none w-full max-w-none bg-navy p-0 text-white backdrop:bg-navy tab:m-auto tab:h-[min(92dvh,860px)] tab:max-w-md tab:rounded-[26px]"
+      className="m-0 h-dvh max-h-none w-full max-w-none bg-navy p-0 text-white backdrop:bg-navy tab:m-auto tab:h-[min(92dvh,860px)] tab:max-w-md tab:rounded-[24px]"
     >
       <div
         className="relative flex h-full flex-col"

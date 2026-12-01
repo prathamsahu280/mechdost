@@ -289,7 +289,7 @@ export function PdfViewer({
                     {drawn.has(n) ? (
                       <PdfPage doc={state.doc} n={n} width={width} height={height} zoom={zoom} />
                     ) : (
-                      <div aria-hidden="true" className="h-full w-full rounded-sm bg-white/90" />
+                      <div aria-hidden="true" className="h-full w-full rounded-lg bg-white/90" />
                     )}
                   </li>
                 );
@@ -404,5 +404,5 @@ function PdfPage({
       task?.cancel();
     };
   }, [doc, n, width, height, zoom]);
-  return <canvas ref={canvas} aria-hidden="true" className="h-full w-full rounded-sm bg-white shadow-lg" />;
+  return <canvas ref={canvas} aria-hidden="true" className="h-full w-full rounded-lg bg-white shadow-lg" />;
 }

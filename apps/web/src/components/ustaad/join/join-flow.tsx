@@ -295,7 +295,7 @@ export function UstaadJoinFlow({
         <p className="text-sm font-bold text-ink-muted">
           {t('stepOf', { n: step + 1, total: JOIN_STEPS.length })}
         </p>
-        <div className="mt-2 flex gap-1.5" aria-hidden="true">
+        <div className="mt-2 flex gap-2" aria-hidden="true">
           {JOIN_STEPS.map((s, i) => (
             <span
               key={s}

@@ -39,7 +39,7 @@ export function VideoTextFields({ value, onChange }: { value: VideoText; onChang
   const id = useId();
   return (
     <div className="grid gap-3 rounded-2xl border border-line-card bg-surface-alt p-4">
-      <div className="grid gap-1.5">
+      <div className="grid gap-2">
         <label htmlFor={`${id}-s`} className="text-[15px] font-bold text-ink">
           {t('summaryLabel')}
         </label>
@@ -59,7 +59,7 @@ export function VideoTextFields({ value, onChange }: { value: VideoText; onChang
           {t('summaryLeft', { n: summaryLeft(value.summary) })}
         </p>
       </div>
-      <div className="grid gap-1.5">
+      <div className="grid gap-2">
         <label htmlFor={`${id}-c`} className="text-[15px] font-bold text-ink">
           {t('captionsLabel')}
         </label>
@@ -79,7 +79,7 @@ export function VideoTextFields({ value, onChange }: { value: VideoText; onChang
           className={`min-h-24 ${field}`}
         />
       </div>
-      <div className="grid gap-1.5">
+      <div className="grid gap-2">
         <label htmlFor={`${id}-l`} className="text-[15px] font-bold text-ink">
           {t('captionsLang')}
         </label>

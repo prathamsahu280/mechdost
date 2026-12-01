@@ -112,7 +112,7 @@ export function TagScreen({ slug }: { slug: string }) {
       <SampleNote show={sample} />
       <header className={`${card} flex flex-wrap items-center gap-4`}>
         <span className="flex size-14 items-center justify-center rounded-2xl bg-accent-soft text-accent-soft-text">
-          <UstaadIcon name="hash" size={28} />
+          <UstaadIcon name="hash" size={24} />
         </span>
         {/* A 12 rem floor: a long tag name pushes Follow to its own line instead of running under it (audit 2026-11-29). */}
         <div className="min-w-0 flex-1 basis-48">

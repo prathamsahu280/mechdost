@@ -292,7 +292,7 @@ export function PhotoViewer({
                       height={m.height}
                       eager={Math.abs(i - start) <= 1}
                       alt={t('photoOf', { n: i + 1, total })}
-                      className="rounded-md bg-black"
+                      className="rounded-lg bg-black"
                     />
                   </div>
                 </div>

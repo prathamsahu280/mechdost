@@ -193,7 +193,7 @@ export function AreaZones() {
                         {cells.length > 0 ? (
                           <>
                             <p className="text-sm font-extrabold text-ink">{t('whoHere')}</p>
-                            <ul className="mt-2 grid gap-1.5">
+                            <ul className="mt-2 grid gap-2">
                               {cells.map(([code, b]) => (
                                 <li key={code} className="flex justify-between gap-3 text-[15px] text-ink">
                                   <span>{label(code) ?? code}</span>

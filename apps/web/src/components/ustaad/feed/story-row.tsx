@@ -33,7 +33,7 @@ export function StoryRow() {
   const opener = useRef<HTMLButtonElement | null>(null);
   const rings = loaded.state === 'ok' ? loaded.data : [];
   const ringBtn =
-    'press flex w-[76px] flex-col items-center gap-1.5 rounded-2xl text-center text-[13px] font-bold text-ink focus-visible:outline-3 focus-visible:outline-focus';
+    'press flex w-[76px] flex-col items-center gap-2 rounded-2xl text-center text-[13px] font-bold text-ink focus-visible:outline-3 focus-visible:outline-focus';
 
   function seen(ri: number, si: number) {
     const next: StoryRing[] = rings.map((r, i) => {
@@ -57,7 +57,7 @@ export function StoryRow() {
             className={ringBtn}
           >
             <span className="flex size-[64px] items-center justify-center rounded-full border-2 border-dashed border-accent bg-surface text-accent-soft-text">
-              <UstaadIcon name="plus" size={26} />
+              <UstaadIcon name="plus" size={24} />
             </span>
             {t('addStory')}
           </Link>
@@ -105,7 +105,7 @@ export function StoryRow() {
           );
         })}
         {loaded.state === 'ok' && rings.length === 0 ? (
-          <li className="flex max-w-[260px] flex-col justify-center gap-0.5 text-sm leading-snug">
+          <li className="flex max-w-[260px] flex-col justify-center gap-1 text-sm leading-snug">
             <b className="font-heading font-extrabold text-ink">{t('storiesEmpty')}</b>
             <span className="text-muted">{t('storiesEmptyBody')}</span>
           </li>

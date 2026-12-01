@@ -30,8 +30,8 @@ export function TrendingTags({ variant }: { variant: 'rail' | 'row' }) {
       <ul
         className={
           variant === 'rail'
-            ? 'flex flex-wrap gap-x-3.5'
-            : 'no-scrollbar flex gap-x-3.5 overflow-x-auto whitespace-nowrap px-1 py-1'
+            ? 'flex flex-wrap gap-x-4'
+            : 'no-scrollbar flex gap-x-4 overflow-x-auto whitespace-nowrap px-1 py-1'
         }
       >
         {items.map((tg) => (
@@ -42,7 +42,7 @@ export function TrendingTags({ variant }: { variant: 'rail' | 'row' }) {
               onClick={() => {
                 track('ustaad_tag_opened', {});
               }}
-              className="inline-flex min-h-9 items-center rounded-sm text-[15px] font-bold text-accent-soft-text underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="inline-flex min-h-9 items-center rounded-lg text-[15px] font-bold text-accent-soft-text underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               #{locale === 'hi' ? tg.nameHi : tg.nameEn}
             </Link>

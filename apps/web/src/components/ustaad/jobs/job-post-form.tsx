@@ -146,7 +146,7 @@ export function JobPostForm() {
           void submit();
         }}
       >
-        <div className="grid gap-1.5">
+        <div className="grid gap-2">
           <label htmlFor={`${ids}-role`} className="text-sm font-bold text-ink">
             {t('roleL')}
           </label>
@@ -166,7 +166,7 @@ export function JobPostForm() {
           </select>
         </div>
 
-        <div className="grid gap-1.5">
+        <div className="grid gap-2">
           <label htmlFor={`${ids}-title`} className="text-sm font-bold text-ink">
             {t('titleL')}
           </label>
@@ -183,7 +183,7 @@ export function JobPostForm() {
           {err('title')}
         </div>
 
-        <div className="grid gap-1.5">
+        <div className="grid gap-2">
           <label htmlFor={`${ids}-description`} className="text-sm font-bold text-ink">
             {t('descL')}
           </label>
@@ -207,7 +207,7 @@ export function JobPostForm() {
         </div>
 
         <div className="grid gap-4 min-[480px]:grid-cols-2">
-          <div className="grid gap-1.5">
+          <div className="grid gap-2">
             <label htmlFor={`${ids}-areaLabel`} className="text-sm font-bold text-ink">
               {t('areaL')}
             </label>
@@ -222,7 +222,7 @@ export function JobPostForm() {
             />
             {err('areaLabel')}
           </div>
-          <div className="grid gap-1.5">
+          <div className="grid gap-2">
             <label htmlFor={`${ids}-areaHi`} className="text-sm font-bold text-ink">
               {t('areaHiL')}
             </label>
@@ -242,7 +242,7 @@ export function JobPostForm() {
         <fieldset className="grid gap-2">
           <legend className="text-sm font-bold text-ink">{t('payH')}</legend>
           <div className="grid gap-4 min-[480px]:grid-cols-2">
-            <div className="grid gap-1.5">
+            <div className="grid gap-2">
               <label htmlFor={`${ids}-pay`} className="text-sm text-ink">
                 {t('payMinL')}
               </label>
@@ -256,7 +256,7 @@ export function JobPostForm() {
                 className={fieldClass}
               />
             </div>
-            <div className="grid gap-1.5">
+            <div className="grid gap-2">
               <label htmlFor={`${ids}-payMax`} className="text-sm text-ink">
                 {t('payMaxL')}
               </label>
@@ -277,7 +277,7 @@ export function JobPostForm() {
         </fieldset>
 
         <div className="grid gap-4 min-[480px]:grid-cols-2">
-          <div className="grid gap-1.5">
+          <div className="grid gap-2">
             <label htmlFor={`${ids}-timing`} className="text-sm font-bold text-ink">
               {t('timingL')}
             </label>
@@ -293,7 +293,7 @@ export function JobPostForm() {
             />
             {err('timing')}
           </div>
-          <div className="grid gap-1.5">
+          <div className="grid gap-2">
             <label htmlFor={`${ids}-exp`} className="text-sm font-bold text-ink">
               {t('expL')}
             </label>
@@ -334,7 +334,7 @@ export function JobPostForm() {
           </div>
         </fieldset>
 
-        <div className="grid gap-1.5">
+        <div className="grid gap-2">
           <label className="flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border-2 border-line-card px-3 text-[15px] font-bold text-ink has-checked:border-success has-checked:bg-success-bg">
             <input
               {...a11y('adult')}

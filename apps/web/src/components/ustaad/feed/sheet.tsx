@@ -58,7 +58,7 @@ export function Sheet({
       onClick={(e) => {
         if (e.target === e.currentTarget) close.current();
       }}
-      className={`u-sheet m-0 mt-auto max-h-[88dvh] w-full max-w-none overscroll-contain rounded-t-[26px] bg-surface p-0 text-ink shadow-dialog backdrop:bg-navy/55 tab:m-auto tab:rounded-[26px] ${wide ? 'tab:max-w-2xl' : 'tab:max-w-lg'} ${side ? 'u-side-sheet' : ''}`}
+      className={`u-sheet m-0 mt-auto max-h-[88dvh] w-full max-w-none overscroll-contain rounded-t-[24px] bg-surface p-0 text-ink shadow-dialog backdrop:bg-navy/55 tab:m-auto tab:rounded-[24px] ${wide ? 'tab:max-w-2xl' : 'tab:max-w-lg'} ${side ? 'u-side-sheet' : ''}`}
     >
       <div className="u-sheet-body flex max-h-[88dvh] flex-col">
         {side ? <span className="u-grab" aria-hidden="true" /> : null}

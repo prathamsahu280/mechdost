@@ -84,7 +84,7 @@ function ContinueEntry({ view }: { view: LearnView }) {
       <h2 id={labelId} className="font-heading text-base font-extrabold text-ink">
         {t('continueH')}
       </h2>
-      <p className="text-[15.5px] leading-snug font-bold text-ink">
+      <p className="text-[16px] leading-snug font-bold text-ink">
         {locale === 'hi' ? r.titleHi : r.titleEn}
         {pct > 0 ? <span className="font-normal text-muted"> · {t('progress', { pct })}</span> : null}
       </p>
@@ -306,11 +306,11 @@ function Resource({
     <div
       id={`lesson-${r.id}`}
       tabIndex={-1}
-      className="grid scroll-mt-24 gap-2.5 rounded-xl focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+      className="grid scroll-mt-24 gap-3 rounded-xl focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
     >
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
-          <p className="text-[15.5px] leading-snug font-bold text-ink">{title}</p>
+          <p className="text-[16px] leading-snug font-bold text-ink">{title}</p>
           <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
             {length ? <span>{length}</span> : null}
             {sizeText ? <span>{sizeText}</span> : null}

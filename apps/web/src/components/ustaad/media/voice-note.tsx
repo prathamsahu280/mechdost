@@ -290,7 +290,7 @@ export function VoiceNote({
           aria-describedby={
             [label ? `${summaryId}-from` : '', summary ? summaryId : ''].join(' ').trim() || undefined
           }
-          className={`press inline-flex min-h-12 items-center gap-2.5 rounded-full py-1.5 pr-5 pl-1.5 text-[15px] font-bold ${focusRing} ${surface}`}
+          className={`press inline-flex min-h-12 items-center gap-3 rounded-full py-1.5 pr-5 pl-1.5 text-[15px] font-bold ${focusRing} ${surface}`}
         >
           <span className="flex size-9 items-center justify-center rounded-full bg-accent-button text-white">
             {playing ? (
@@ -336,7 +336,7 @@ export function VoiceNote({
             onPointerUp={onPointerUp}
             onPointerCancel={onPointerCancel}
             data-track="ustaad_voice_seek"
-            className={`relative flex h-11 cursor-pointer touch-pan-y items-center gap-[2px] rounded-lg select-none ${focusRing}`}
+            className={`relative flex h-11 cursor-pointer touch-pan-y items-center gap-[4px] rounded-lg select-none ${focusRing}`}
           >
             {bars.map((h, i) => (
               <span
@@ -356,7 +356,7 @@ export function VoiceNote({
             {dragging ? (
               <span
                 aria-hidden="true"
-                className="absolute -top-7 -translate-x-1/2 rounded-md bg-navy px-1.5 py-0.5 text-xs font-bold text-white tabular-nums"
+                className="absolute -top-7 -translate-x-1/2 rounded-lg bg-navy px-1.5 py-0.5 text-xs font-bold text-white tabular-nums"
                 style={{ left: `${String(fraction * 100)}%` }}
               >
                 {parts.elapsed}

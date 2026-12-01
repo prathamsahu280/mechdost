@@ -315,7 +315,7 @@ export function VoiceRecorder({
           <p className="font-bold text-ink">{t('recDone', { time: clockText(rec.durationMs) })}</p>
           {/* Native controls: play, pause and seek with keyboard and screen readers. */}
           <audio controls preload="metadata" src={rec.url} className="w-full" aria-label={t('voiceNote')} />
-          <div className="grid gap-1.5">
+          <div className="grid gap-2">
             <label htmlFor={`${hintId}-summary`} className="text-[15px] font-bold text-ink">
               {t('summaryLabel')}
             </label>
@@ -351,7 +351,7 @@ export function VoiceRecorder({
         </div>
       ) : (
         <div className="flex items-center gap-4">
-          <div className="flex shrink-0 flex-col items-center gap-1.5">
+          <div className="flex shrink-0 flex-col items-center gap-2">
             <button
               ref={mic}
               type="button"
@@ -422,7 +422,7 @@ export function VoiceRecorder({
               }`}
             >
               {recording ? (
-                <span className="flex flex-col items-center gap-0.5">
+                <span className="flex flex-col items-center gap-1">
                   <Square aria-hidden="true" className="size-7" />
                   {/* The visible word is the button's name while recording ("Stop" / "रोको"). */}
                   <span className="text-base leading-none font-extrabold">{t('recStopWord')}</span>

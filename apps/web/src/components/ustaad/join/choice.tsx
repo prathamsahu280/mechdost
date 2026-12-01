@@ -35,7 +35,7 @@ export function Choice({
         onChange={onChange}
         className="mt-0.5 size-6 shrink-0 accent-[var(--color-accent-button)]"
       />
-      <span className="grid gap-0.5">
+      <span className="grid gap-1">
         <span className="text-base font-bold text-ink">{title}</span>
         {hint ? <span className="text-sm text-ink-muted">{hint}</span> : null}
       </span>

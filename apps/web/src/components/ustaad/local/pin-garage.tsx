@@ -269,7 +269,7 @@ export function PinGarage() {
           </div>
         </fieldset>
         {needLandmark || landmark !== '' ? (
-          <div className="grid gap-1.5">
+          <div className="grid gap-2">
             <label htmlFor={`${ids}-landmark`} className="text-sm font-bold text-ink">
               {t('landmarkL')}
             </label>

@@ -152,7 +152,7 @@ function RequestForm({ member, connected }: { member: MemberCard; connected: boo
           </>
         )}
       </div>
-      <div className="grid gap-1.5">
+      <div className="grid gap-2">
         <label htmlFor={fieldId} className="text-[15px] font-bold text-ink">
           {t('firstMessage')}
         </label>

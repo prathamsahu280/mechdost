@@ -98,7 +98,7 @@ export function JobApplicants({ code }: { code: string }) {
               <li key={a.applicationId} className="grid gap-3 rounded-xl bg-surface-alt p-3">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="flex flex-wrap items-center gap-1.5 text-[16px] font-extrabold text-ink">
+                    <p className="flex flex-wrap items-center gap-2 text-[16px] font-extrabold text-ink">
                       <span data-user-content>{name}</span>
                       {a.member.verified ? (
                         <span className="inline-flex items-center gap-1 text-sm font-bold text-success">

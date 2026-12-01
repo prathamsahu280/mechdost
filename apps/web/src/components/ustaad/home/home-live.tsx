@@ -118,7 +118,7 @@ export function WaitingQuestion({ empty }: { empty: ReactNode }) {
   const [, setTick] = useState(0);
   const [note, setNote] = useState('');
   const q = d.questions ? pickWaiting(d.questions.items, skipped) : null;
-  if (!d.questions) return <div aria-hidden="true" className="skeleton h-[148px] rounded-[20px]" />;
+  if (!d.questions) return <div aria-hidden="true" className="skeleton h-[148px] rounded-[18px]" />;
   if (!q)
     return (
       <>
@@ -152,7 +152,7 @@ export function WaitingQuestion({ empty }: { empty: ReactNode }) {
         <Link
           href={localePath(`/ustaad/q/${encodeURIComponent(q.code)}`, locale)}
           data-track="ustaad_home_waiting_answer"
-          className="press inline-flex min-h-11 items-center gap-1.5 rounded-pill bg-accent-button px-4 text-[15px] font-bold text-white hover:bg-accent-button-hover focus-visible:outline-3 focus-visible:outline-focus"
+          className="press inline-flex min-h-11 items-center gap-2 rounded-pill bg-accent-button px-4 text-[15px] font-bold text-white hover:bg-accent-button-hover focus-visible:outline-3 focus-visible:outline-focus"
         >
           <UstaadIcon name="mic" size={18} />
           {t('answerNow')}

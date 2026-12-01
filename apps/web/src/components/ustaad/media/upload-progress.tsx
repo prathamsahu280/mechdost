@@ -10,7 +10,7 @@ export function UploadProgress({ pct }: { pct: number }) {
   const t = useTranslations('ustaad.media');
   const text = pct >= 100 ? t('uploadDone') : t('uploading', { pct });
   return (
-    <div className="grid gap-1.5">
+    <div className="grid gap-2">
       <progress
         max={100}
         value={pct}

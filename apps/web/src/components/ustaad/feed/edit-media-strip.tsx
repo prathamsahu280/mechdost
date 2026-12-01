@@ -10,7 +10,7 @@ const MAX_TILES = 4;
 
 const tile = 'relative size-14 shrink-0 overflow-hidden rounded-xl bg-pill';
 const chip =
-  'inline-flex h-14 shrink-0 items-center gap-1.5 rounded-xl bg-pill px-3 text-[13px] font-bold text-muted';
+  'inline-flex h-14 shrink-0 items-center gap-2 rounded-xl bg-pill px-3 text-[13px] font-bold text-muted';
 
 /**
  * Read-only strip above the edit field (founder 2026-12-01: "how editing works for posts with images/voice/video"):

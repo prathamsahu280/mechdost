@@ -320,11 +320,11 @@ export function PostList({
         </button>
       ) : null}
       {items.length === 0 ? empty : null}
-      <ul className="grid gap-2.5">
+      <ul className="grid gap-3">
         {items.map((p, i) => (
           <li
             key={p.id}
-            className={`grid gap-2.5 ${leaving.has(p.id) ? 'pointer-events-none scale-95 opacity-0 transition-all duration-200 motion-reduce:transition-none' : ''}`}
+            className={`grid gap-3 ${leaving.has(p.id) ? 'pointer-events-none scale-95 opacity-0 transition-all duration-200 motion-reduce:transition-none' : ''}`}
             aria-hidden={leaving.has(p.id) ? true : undefined}
           >
             <PostCard post={p} eager={first && i === 0} onChange={changed} onGone={gone} />
@@ -484,7 +484,7 @@ function NewPostsPill({ count, onShow }: { count: number; onShow: () => void }) 
 
 /** One class constant for the pill (the visual-language pass restyles it here). Arrow icon rotated to point up. */
 const NEW_POSTS_PILL =
-  'new-posts-pill u-settle press pointer-events-auto inline-flex min-h-11 items-center gap-1.5 rounded-pill bg-accent-button px-4 text-[14px] font-bold text-white shadow-float hover:bg-accent-button-hover focus-visible:outline-3 focus-visible:outline-focus [&>svg]:rotate-90';
+  'new-posts-pill u-settle press pointer-events-auto inline-flex min-h-11 items-center gap-2 rounded-pill bg-accent-button px-4 text-[14px] font-bold text-white shadow-float hover:bg-accent-button-hover focus-visible:outline-3 focus-visible:outline-focus [&>svg]:rotate-90';
 
 /** Each feed tab keeps its scroll position for the session (no reload feel when switching tabs). */
 function useTabScrollMemory(tab: FeedTab) {

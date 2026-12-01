@@ -354,7 +354,7 @@ export function ProfileScreen({ handle }: { handle: string }) {
           className={`${card} grid gap-3`}
         >
           <dl className="grid gap-3 text-[15px]">
-            <div className="grid gap-0.5">
+            <div className="grid gap-1">
               <dt className="text-sm font-bold text-muted">{t('aboutArea')}</dt>
               <dd className="flex items-center gap-1 text-ink">
                 <UstaadIcon name="pin" size={16} />
@@ -364,12 +364,12 @@ export function ProfileScreen({ handle }: { handle: string }) {
               </dd>
             </div>
             {p.specialities.length > 0 ? (
-              <div className="grid gap-0.5">
+              <div className="grid gap-1">
                 <dt className="text-sm font-bold text-muted">{t('worksOn')}</dt>
                 <dd className="text-ink">{p.specialities.map((sp) => codeLabel(sp) ?? sp).join(', ')}</dd>
               </div>
             ) : null}
-            <div className="grid gap-0.5">
+            <div className="grid gap-1">
               <dt className="text-sm font-bold text-muted">{t('aboutAnswers')}</dt>
               <dd className="text-ink tabular-nums">
                 {t('aboutAnswersLine', {
@@ -380,7 +380,7 @@ export function ProfileScreen({ handle }: { handle: string }) {
               </dd>
             </div>
             {p.following !== null ? (
-              <div className="grid gap-0.5">
+              <div className="grid gap-1">
                 <dt className="text-sm font-bold text-muted">{t('statFollowing')}</dt>
                 <dd className="text-ink tabular-nums">{nf.format(p.following)}</dd>
               </div>

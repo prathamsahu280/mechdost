@@ -109,7 +109,7 @@ function EmployerLine({ job }: { job: Job }) {
   if (!job.employer) return null;
   const name = locale === 'hi' && job.employer.nameHi ? job.employer.nameHi : job.employer.name;
   return (
-    <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-ink">
+    <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink">
       <span data-user-content className="font-bold">
         {name}
       </span>
@@ -185,7 +185,7 @@ export function JobsList({ role }: { role: JobRole | null }) {
                 aria-current={r === role ? 'page' : undefined}
                 scroll={false}
                 data-track="ustaad_jobs_filter"
-                className={`inline-flex min-h-12 items-center gap-1.5 rounded-full px-5 text-[15px] font-bold whitespace-nowrap ${
+                className={`inline-flex min-h-12 items-center gap-2 rounded-full px-5 text-[15px] font-bold whitespace-nowrap ${
                   r === role
                     ? 'border border-accent bg-accent-soft text-accent-soft-text'
                     : 'border border-line-card bg-surface text-ink hover:border-accent'
@@ -246,7 +246,7 @@ export function JobsList({ role }: { role: JobRole | null }) {
                   <time dateTime={j.createdAt}>{ago(j.createdAt)}</time>
                 </div>
                 {/* RS5: the warning sits on the card too, one line. */}
-                <p className="mt-2 inline-flex items-center gap-1.5 text-sm font-bold text-warning">
+                <p className="mt-2 inline-flex items-center gap-2 text-sm font-bold text-warning">
                   <ShieldAlert aria-hidden="true" className="size-4 shrink-0" />
                   {t('scamLine')}
                 </p>
@@ -360,7 +360,7 @@ export function JobDetail({ code }: { code: string }) {
         ) : null}
         <dl className="grid gap-3 min-[480px]:grid-cols-2">
           {facts.map((f) => (
-            <div key={f.label} className="grid min-w-0 gap-0.5 rounded-xl bg-surface-alt p-3">
+            <div key={f.label} className="grid min-w-0 gap-1 rounded-xl bg-surface-alt p-3">
               <dt className="flex items-center gap-2 text-xs font-bold text-muted">
                 <f.icon aria-hidden="true" className="size-4 shrink-0 text-accent-soft-text" />
                 {f.label}
@@ -386,7 +386,7 @@ export function JobDetail({ code }: { code: string }) {
             </ul>
           </div>
         ) : null}
-        <p data-user-content className="text-[15.5px] leading-relaxed whitespace-pre-line text-ink">
+        <p data-user-content className="text-[16px] leading-relaxed whitespace-pre-line text-ink">
           {j.description}
         </p>
         <p className="flex items-start gap-2 text-sm text-ink">
@@ -576,7 +576,7 @@ function ApplySheet({ code, onClose }: { code: string; onClose: (applied: boolea
         dialog.current?.close();
         onClose(false);
       }}
-      className="m-0 mt-auto max-h-[92dvh] overscroll-contain w-full max-w-none rounded-t-[26px] bg-surface p-0 text-ink shadow-dialog backdrop:bg-navy/50 tab:m-auto tab:max-w-lg tab:rounded-[26px]"
+      className="m-0 mt-auto max-h-[92dvh] overscroll-contain w-full max-w-none rounded-t-[24px] bg-surface p-0 text-ink shadow-dialog backdrop:bg-navy/50 tab:m-auto tab:max-w-lg tab:rounded-[24px]"
     >
       <div className="grid gap-4 p-5">
         <div className="flex items-start justify-between gap-3">
