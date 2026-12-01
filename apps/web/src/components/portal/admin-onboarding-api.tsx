@@ -207,7 +207,6 @@ function ApplicationCard({ row: a, onChanged }: { row: ApplicationRowDto; onChan
   useEffect(() => {
     if (pending) void loadDetail();
     // Once per card: `loadDetail` closes over the application code only.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const [approving, setApproving] = useState(false);

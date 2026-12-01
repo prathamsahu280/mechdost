@@ -125,10 +125,11 @@ export function UstaadJoinFlow({
   const [notEligible, setNotEligible] = useState(false);
   useEffect(() => {
     if (!session) return;
-    let live = true;
+    // An object, not a `let`: TypeScript narrows a plain flag after the first check and loses the await gap.
+    const run = { live: true };
     void import('@/lib/ustaad/client').then(async ({ ustaadClient }) => {
       const r = await (await ustaadClient(locale)).me();
-      if (live && !r.ok && r.code === 'USTAAD_NOT_ELIGIBLE') setNotEligible(true);
+      if (run.live && !r.ok && r.code === 'USTAAD_NOT_ELIGIBLE') setNotEligible(true);
     });
     // Regression fix 2026-12-01: what the approved mechanic selected on the application (vehicles, work, years, area)
     // starts filled here, so nobody fills it twice. Only an untouched draft is filled.
@@ -136,11 +137,11 @@ export function UstaadJoinFlow({
       async ([{ myMechanicApplication }, { cityPincodes }]) => {
         const mine = await myMechanicApplication(locale);
         const a = mine.ok ? mine.data.application : null;
-        if (!live || a?.status !== 'approved' || !a.specialities) return;
+        if (!run.live || a?.status !== 'approved' || !a.specialities) return;
         const pin = a.pincode ?? '';
         const list = await cityPincodes('RPR', locale);
         const area = (list.ok ? list.data.find((p) => p.pincode === pin)?.area : null) ?? '';
-        if (!live) return;
+        if (!run.live) return;
         setDraft((d) =>
           d.specialities.length > 0 || d.yearsClaimed !== ''
             ? d
@@ -155,7 +156,7 @@ export function UstaadJoinFlow({
       },
     );
     return () => {
-      live = false;
+      run.live = false;
     };
   }, [session, locale]);
 
