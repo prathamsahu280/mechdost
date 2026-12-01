@@ -28,7 +28,10 @@ vi.mock('@firebase/auth', () => {
     confirmPasswordReset: noop,
     connectAuthEmulator: noop,
     EmailAuthProvider: {},
-    getAuth: () => ({
+    browserLocalPersistence: {},
+    browserSessionPersistence: {},
+    indexedDBLocalPersistence: {},
+    initializeAuth: () => ({
       languageCode: '',
       authStateReady: () => fake.ready,
       get currentUser() {
