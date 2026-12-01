@@ -12,6 +12,7 @@ import { HOME_JOB_CODE } from './home-fixtures.ts';
 import { installApi } from './mock-api.ts';
 import { mockFirebase, persistedUser } from './session.ts';
 import { prepareAttest, prepareJoin, preparePostSheet, prepareWelcome } from './ustaad-identity-hooks.ts';
+import { prepareComposerBar } from './ustaad-composer-hooks.ts';
 import { PIXEL } from './ustaad-social-fixtures.ts';
 
 const UID: Readonly<Record<string, string>> = {
@@ -557,6 +558,7 @@ async function prepareApi(page: Page, c: AuditCase): Promise<string[]> {
       if (panel === 'report') await clickIfPresent(track('ustaad_thread_report'), notes, 'no Report button');
       if (panel === 'block-confirm')
         await clickIfPresent(track('ustaad_thread_block'), notes, 'no Block button');
+      notes.push(...(await prepareComposerBar(page, c)));
     }
     await settleApi(page);
   }

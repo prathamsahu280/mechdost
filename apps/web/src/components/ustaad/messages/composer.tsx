@@ -7,7 +7,7 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { SendMessage } from '@mechdost/shared/ustaad/dto/messages';
 import { useAutoGrow } from '@/lib/use-auto-grow';
-import { btnPrimary, btnQuiet, fieldClass } from '../common';
+import { btnPrimary, btnQuiet } from '../common';
 import type { PreparedImage } from '../media/image-picker';
 import { UploadProgress } from '../media/upload-progress';
 import type { Recording } from '../media/voice-recorder';
@@ -25,6 +25,15 @@ const PHOTO_ACCEPT = 'image/jpeg,image/png,image/webp,image/heic,image/heif';
 const VOICE_MAX_S = 90;
 
 type Panel = 'text' | 'voice' | 'photo';
+
+// WhatsApp-style bar (founder 2026-12-01: the Photo and Voice buttons "doesn't look proper"): a rounded text pill and
+// round 48 px icon buttons; every button's name comes from aria-label, not from a squeezed caption.
+const ROUND =
+  'press inline-flex size-12 shrink-0 items-center justify-center rounded-full focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus aria-disabled:opacity-60';
+const ROUND_QUIET = `${ROUND} border border-input-border bg-surface text-ink hover:bg-pill`;
+const ROUND_PRIMARY = `${ROUND} bg-accent-button text-white hover:bg-accent-button-hover`;
+const PILL_FIELD =
+  'min-h-12 w-full resize-none overflow-y-auto rounded-3xl border border-input-border bg-surface px-4 py-3 text-base leading-6 text-ink placeholder:text-muted focus-visible:outline-3 focus-visible:outline-offset-1 focus-visible:outline-focus';
 
 /**
  * The message composer of an open conversation (WhatsApp habit): a text line with Send, a Voice button that starts
@@ -303,66 +312,67 @@ export function Composer({
               aria-keyshortcuts="Enter"
               enterKeyHint="send"
               aria-invalid={error ? true : undefined}
-              className={`${fieldClass} min-h-11 resize-none overflow-y-auto leading-6`}
+              className={PILL_FIELD}
             />
           </div>
           {panel === 'photo' ? (
             <>
               <button
                 type="button"
-                className={`${btnQuiet} min-w-12 px-3`}
+                className={ROUND_QUIET}
                 onClick={() => {
                   open('text');
                 }}
+                aria-label={t('closePhoto')}
                 data-panel-cancel="message-photo"
                 data-track="ustaad_message_photo_close"
               >
-                <X aria-hidden="true" className="size-5" />
-                <span className="sr-only sm:not-sr-only">{t('closePhoto')}</span>
+                <X aria-hidden="true" className="size-6" />
               </button>
               <button
                 type="submit"
-                className={`${btnPrimary} px-4`}
+                className={ROUND_PRIMARY}
+                aria-label={busy ? t('working') : t('send')}
                 aria-disabled={busy !== null}
                 data-track="ustaad_message_photo_send"
               >
-                <Send aria-hidden="true" className="size-5" />
-                {busy ? t('working') : t('send')}
+                <Send aria-hidden="true" className="size-6" />
               </button>
             </>
           ) : (
             <>
               <button
                 type="button"
-                className={`${btnQuiet} flex-col gap-0.5 px-3 text-xs`}
+                className={ROUND_QUIET}
                 onClick={openPhotoPicker}
+                aria-label={t('photo')}
                 data-track="ustaad_message_photo_open"
               >
-                <Camera aria-hidden="true" className="size-5" />
-                {t('photo')}
+                <Camera aria-hidden="true" className="size-6" />
               </button>
+              {/* One slot for the main action, so nothing jumps while typing: Voice when empty, Send with text. */}
               {text.trim() ? (
                 <button
                   type="submit"
-                  className={`${btnPrimary} flex-col gap-0.5 px-4 text-xs`}
+                  className={ROUND_PRIMARY}
+                  aria-label={t('send')}
                   aria-disabled={busy !== null}
                   data-track="ustaad_message_text_send"
                 >
-                  <Send aria-hidden="true" className="size-5" />
-                  {t('send')}
+                  <Send aria-hidden="true" className="size-6" />
                 </button>
               ) : (
                 <button
                   type="button"
-                  className={`${btnPrimary} flex-col gap-0.5 px-4 text-xs`}
+                  className={ROUND_PRIMARY}
                   onClick={() => {
                     open('voice');
                   }}
+                  aria-label={t('voice')}
                   data-disclosure-trigger="message-voice"
                   data-track="ustaad_message_voice_open"
                 >
-                  <Mic aria-hidden="true" className="size-5" />
-                  {t('voice')}
+                  <Mic aria-hidden="true" className="size-6" />
                 </button>
               )}
             </>

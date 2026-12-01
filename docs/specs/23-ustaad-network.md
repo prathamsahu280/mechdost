@@ -2853,3 +2853,7 @@ answer`, with the `version` the member saw) → `EditResult`. `PostView`, `Quest
   404, block and hold (never auto-released), removed 404, fix-field refusal, poll lock, question and answer),
   API `apps/api/test/ustaad-mine-api.test.ts` (edit route), `ustaad-schema` / `rls-inventory` list the new table.
   Audit rows `API-USTAAD-MY-POSTS` (`edit=open`) and `API-USTAAD-POST-SHEETS` (`sheet=edit`).
+
+## 21i-N. Conversation composer as a fixed bar (2026-12-01, founder phone report)
+
+The composer of an open conversation is a `fixed` bottom bar (`ComposerBar`): it never scrolls with the page, is lifted by the phone keyboard (`useKeyboardLift`, `--u-kb`) and publishes its height as `--composer-h`, which the thread pads its list with. Buttons are WhatsApp-style: text pill, round 48 px Photo, one round 48 px slot that is Mic when empty and Send with text (names via `aria-label`). The photo picker still opens inside the tap. Decisions entry 2026-12-01; tests `ustaad-composer-bar.test.ts`.

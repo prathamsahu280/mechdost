@@ -22,6 +22,7 @@ import { socialClient, type MessageView, type ThreadView } from '@/lib/ustaad/me
 import { LoadFailed, LoadingBlock, SampleNote, btnPrimary, btnQuiet } from '../common';
 import { VoiceNote } from '../media/voice-note';
 import { Composer } from './composer';
+import { ComposerBar } from './composer-bar';
 import { ReportDialog } from './report-dialog';
 import {
   Avatar,
@@ -55,11 +56,9 @@ import {
  */
 /** How long the polite line stays before it is cleared (so the next arrival is announced again). */
 const ANNOUNCE_MS = 5000;
-/** The thread's own header, sticky under the 56 px network header; the composer below sticks to the bottom edge. */
+/** The thread's own header, sticky under the 56 px network header; the composer is a fixed bar (composer-bar.tsx). */
 const STICKY_HEAD =
   'sticky top-14 z-20 -mx-4 grid gap-3 border-b border-line-card bg-surface-raised px-4 py-2 tab:-mx-6 tab:px-6';
-const STICKY_FOOT =
-  'sticky bottom-0 z-20 -mx-4 border-t border-line-card bg-surface-raised px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] tab:-mx-6 tab:px-6';
 
 export function ThreadScreen({ id }: { id: string }) {
   const t = useTranslations('ustaad.messages');
@@ -75,7 +74,6 @@ export function ThreadScreen({ id }: { id: string }) {
   const [announce, setAnnounce] = useState('');
   const knownIds = useRef<Set<string> | null>(null);
   const [arrived, setArrived] = useState<ReadonlySet<string>>(new Set());
-  const endRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLOListElement>(null);
   const scrolled = useRef(false);
   const pinned = useRef(true);
@@ -146,7 +144,9 @@ export function ThreadScreen({ id }: { id: string }) {
   // (a new message, an image or voice note that finishes loading, the list coming back after a skeleton). Scrolled up
   // to read, the view never moves (founder video 2026-12-01: the chat jumped to the oldest message).
   const toBottom = useCallback(() => {
-    endRef.current?.scrollIntoView({ block: 'end' });
+    // The real bottom of the page: the list's bottom padding (the fixed bar's height) is included, so the newest
+    // message ends above the bar.
+    window.scrollTo({ top: document.documentElement.scrollHeight });
   }, []);
   useEffect(() => {
     const onScroll = () => {
@@ -161,6 +161,18 @@ export function ThreadScreen({ id }: { id: string }) {
       window.removeEventListener('scroll', onScroll);
     };
   }, []);
+  // The keyboard opening or closing changes the visible height, not the page: keep the newest message in view.
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const onResize = () => {
+      if (pinned.current) toBottom();
+    };
+    vv.addEventListener('resize', onResize);
+    return () => {
+      vv.removeEventListener('resize', onResize);
+    };
+  }, [toBottom]);
   useEffect(() => {
     if (!data) {
       // A skeleton or error replaced the list: the next list opens at the newest message again.
@@ -208,7 +220,7 @@ export function ThreadScreen({ id }: { id: string }) {
     <div
       ref={rootRef}
       data-ustaad-thread
-      className="mx-auto -mb-8 grid min-h-[calc(100dvh-56px-16px)] max-w-2xl grid-cols-1 content-start gap-3 nav:-mb-14 nav:min-h-[calc(100dvh-56px-32px)]"
+      className="mx-auto -mb-8 grid pb-[var(--composer-h,0px)] min-h-[calc(100dvh-56px-16px)] max-w-2xl grid-cols-1 content-start gap-3 nav:-mb-14 nav:min-h-[calc(100dvh-56px-32px)]"
     >
       {thread ? null : (
         <>
@@ -279,7 +291,6 @@ export function ThreadScreen({ id }: { id: string }) {
                   </li>
                 ))}
               </ol>
-              <div ref={endRef} />
               <ThreadFooter thread={thread} onChanged={refresh} onNote={setNote} />
             </>
           )}
@@ -524,9 +535,9 @@ function ThreadFooter(props: {
   onNote: (s: string | null) => void;
 }) {
   return (
-    <div className={STICKY_FOOT}>
+    <ComposerBar>
       <FooterBody {...props} />
-    </div>
+    </ComposerBar>
   );
 }
 
