@@ -24,7 +24,10 @@ vi.mock('@firebase/auth', () => {
   }
   return {
     RecaptchaVerifier,
-    getAuth: () => ({ languageCode: null }),
+    initializeAuth: () => ({ languageCode: null }),
+    browserLocalPersistence: {},
+    browserSessionPersistence: {},
+    indexedDBLocalPersistence: {},
     connectAuthEmulator: () => undefined,
     signInWithPhoneNumber: () => {
       calls.sends += 1;
