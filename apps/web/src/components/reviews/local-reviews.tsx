@@ -185,7 +185,7 @@ export function LocalReviews({ target, slug }: { target: ReviewTarget; slug: str
                 setRating(0);
                 setErrors({});
               }}
-              className="press inline-flex min-h-11 items-center rounded-button px-4 text-sm font-bold text-ink underline hover:bg-pill"
+              className="press inline-flex min-h-11 items-center rounded-button px-5 text-sm font-bold text-ink underline hover:bg-pill"
             >
               {t('cancel')}
             </button>

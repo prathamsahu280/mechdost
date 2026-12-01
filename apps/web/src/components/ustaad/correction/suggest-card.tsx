@@ -11,9 +11,9 @@ import type {
 import { textLang, visibleSegments } from '@/lib/ustaad/correction';
 
 const primary =
-  'press inline-flex min-h-11 items-center justify-center gap-2 rounded-button bg-accent-button px-4 text-sm font-bold text-white hover:bg-accent-button-hover focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus';
+  'press inline-flex min-h-11 items-center justify-center gap-2 rounded-button bg-accent-button px-5 text-sm font-bold text-white hover:bg-accent-button-hover focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus';
 const quiet =
-  'press inline-flex min-h-11 items-center justify-center rounded-button border border-input-border bg-surface px-4 text-sm font-bold text-ink hover:bg-pill focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus';
+  'press inline-flex min-h-11 items-center justify-center rounded-button border border-input-border bg-surface px-5 text-sm font-bold text-ink hover:bg-pill focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus';
 
 /**
  * Suggest card (spec 23 § 11, suggest mode): "Suggestion: a clearer version" with the changed words marked (a tinted

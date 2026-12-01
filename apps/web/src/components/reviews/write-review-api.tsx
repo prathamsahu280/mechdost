@@ -263,7 +263,7 @@ function TargetRow({
           data-panel-cancel={id}
           data-track={`review_cancel_${target.targetType}`}
           onClick={onCancel}
-          className="press inline-flex min-h-11 items-center rounded-button px-4 text-sm font-bold text-ink underline hover:bg-pill disabled:opacity-60"
+          className="press inline-flex min-h-11 items-center rounded-button px-5 text-sm font-bold text-ink underline hover:bg-pill disabled:opacity-60"
         >
           {t('cancel')}
         </button>

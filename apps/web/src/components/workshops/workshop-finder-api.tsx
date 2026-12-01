@@ -303,7 +303,7 @@ export function WorkshopFinderApi() {
               <button
                 type="button"
                 onClick={() => void search(query)}
-                className="press inline-flex min-h-11 items-center rounded-button border border-input-border px-4 text-sm font-bold text-ink hover:bg-pill"
+                className="press inline-flex min-h-11 items-center rounded-button border border-input-border px-5 text-sm font-bold text-ink hover:bg-pill"
               >
                 {w('api_retry')}
               </button>
@@ -417,7 +417,7 @@ export function WorkshopFinderApi() {
                 onClick={() => {
                   setChoosing(false);
                 }}
-                className="press mt-3 inline-flex min-h-11 items-center rounded-button border border-input-border px-4 text-sm font-bold text-ink hover:bg-pill"
+                className="press mt-3 inline-flex min-h-11 items-center rounded-button border border-input-border px-5 text-sm font-bold text-ink hover:bg-pill"
               >
                 {w('api_chooseCancel')}
               </button>
@@ -553,7 +553,7 @@ function WorkshopCardApi({
         <Link
           href={href}
           data-track={`finder_view_${ws.slug}`}
-          className="press inline-flex min-h-11 items-center rounded-button bg-accent-button px-4 text-sm font-bold text-white hover:bg-accent-button-hover"
+          className="press inline-flex min-h-11 items-center rounded-button bg-accent-button px-5 text-sm font-bold text-white hover:bg-accent-button-hover"
         >
           {t('view')}
         </Link>

@@ -236,7 +236,7 @@ function DemoRequestView({ code }: { code: string }) {
                 onClick={() => {
                   advanceRequest(request.code);
                 }}
-                className="press mt-3 inline-flex min-h-10 items-center rounded-button border border-input-border px-4 text-sm font-bold text-ink hover:bg-pill"
+                className="press mt-3 inline-flex min-h-10 items-center rounded-button border border-input-border px-5 text-sm font-bold text-ink hover:bg-pill"
               >
                 {demo('advance')}
               </button>
@@ -365,7 +365,7 @@ function CancelRequest({ request }: { request: DemoServiceRequest }) {
       <div className="flex flex-wrap gap-2 pt-1">
         <button
           type="submit"
-          className="press inline-flex min-h-11 items-center rounded-button border border-ink px-4 text-sm font-bold text-ink hover:bg-surface-alt"
+          className="press inline-flex min-h-11 items-center rounded-button border border-ink px-5 text-sm font-bold text-ink hover:bg-surface-alt"
         >
           {t('cancelConfirm')}
         </button>

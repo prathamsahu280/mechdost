@@ -116,7 +116,7 @@ describe('type and spacing (network only)', () => {
     expect(section).toMatch(/:lang\(hi\) \[data-post-body\]\s*\{[^}]*font-size:\s*17px/);
   });
   it('post padding 16, card gap 10', () => {
-    expect(card).toContain('px-4 pt-4');
+    expect(card).toContain('pt-4 pr-2 pl-4');
     expect(list).toMatch(/<ul className="grid gap-3">/);
   });
 });

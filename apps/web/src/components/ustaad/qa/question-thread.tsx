@@ -394,7 +394,7 @@ function AnswerBubble({
                 onBest();
               }}
               data-track="ustaad_answer_best"
-              className="press inline-flex min-h-11 items-center rounded-button bg-accent-button px-4 text-sm font-bold text-white hover:bg-accent-button-hover focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus"
+              className="press inline-flex min-h-11 items-center rounded-button bg-accent-button px-5 text-sm font-bold text-white hover:bg-accent-button-hover focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus"
             >
               {t('confirmYes')}
             </button>
@@ -405,7 +405,7 @@ function AnswerBubble({
                 window.setTimeout(() => chooseRef.current?.focus(), 0);
               }}
               data-track="ustaad_answer_best_cancel"
-              className="press inline-flex min-h-11 items-center rounded-button border border-input-border bg-surface px-4 text-sm font-bold text-ink focus-visible:outline-3 focus-visible:outline-focus"
+              className="press inline-flex min-h-11 items-center rounded-button border border-input-border bg-surface px-5 text-sm font-bold text-ink focus-visible:outline-3 focus-visible:outline-focus"
             >
               {t('confirmNo')}
             </button>

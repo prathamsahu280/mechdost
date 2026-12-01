@@ -33,7 +33,7 @@ export function useHomeAddresses(enabled: boolean): HomeAddresses {
 }
 
 const radio = (on: boolean) =>
-  `press inline-flex min-h-11 cursor-pointer items-center rounded-button border px-4 text-sm font-bold ${
+  `press inline-flex min-h-11 cursor-pointer items-center rounded-button border px-5 text-sm font-bold ${
     on ? 'border-accent-button bg-accent-soft text-accent-soft-text' : 'border-input-border text-ink'
   }`;
 

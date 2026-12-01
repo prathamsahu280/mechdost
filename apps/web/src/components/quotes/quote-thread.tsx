@@ -113,7 +113,7 @@ export function QuoteThread({ code }: { code: string }) {
               onClick={() => {
                 postQuoteMessage(quote.code, 'admin', t('demoReplyText'));
               }}
-              className="press inline-flex min-h-10 items-center rounded-button border border-input-border px-4 text-sm font-bold text-ink hover:bg-pill"
+              className="press inline-flex min-h-10 items-center rounded-button border border-input-border px-5 text-sm font-bold text-ink hover:bg-pill"
             >
               {t('demoReply')}
             </button>
@@ -130,7 +130,7 @@ export function QuoteThread({ code }: { code: string }) {
                   note: '',
                 });
               }}
-              className="press inline-flex min-h-10 items-center rounded-button border border-input-border px-4 text-sm font-bold text-ink hover:bg-pill"
+              className="press inline-flex min-h-10 items-center rounded-button border border-input-border px-5 text-sm font-bold text-ink hover:bg-pill"
             >
               {t('demoOffer')}
             </button>

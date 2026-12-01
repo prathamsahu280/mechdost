@@ -126,7 +126,7 @@ export function RequestViewApi({ code }: { code: string }) {
         <button
           type="button"
           onClick={() => void refresh()}
-          className="press inline-flex min-h-11 items-center rounded-button border border-input-border px-4 text-sm font-bold text-ink hover:bg-pill"
+          className="press inline-flex min-h-11 items-center rounded-button border border-input-border px-5 text-sm font-bold text-ink hover:bg-pill"
         >
           {t('api_retry')}
         </button>
@@ -504,7 +504,7 @@ function CancelRequestApi({ req, onChanged }: { req: ServiceRequestDetail; onCha
         <button
           type="submit"
           disabled={busy}
-          className="press inline-flex min-h-11 items-center rounded-button border border-ink px-4 text-sm font-bold text-ink hover:bg-surface-alt disabled:opacity-70"
+          className="press inline-flex min-h-11 items-center rounded-button border border-ink px-5 text-sm font-bold text-ink hover:bg-surface-alt disabled:opacity-70"
         >
           {t('cancelConfirm')}
         </button>

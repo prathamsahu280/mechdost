@@ -148,7 +148,7 @@ export function BookingForm({ workshop }: { workshop: DemoWorkshop }) {
             {workshop.vehicles.map((v) => (
               <label
                 key={v}
-                className={`press inline-flex min-h-11 cursor-pointer items-center rounded-button border px-4 text-sm font-bold ${
+                className={`press inline-flex min-h-11 cursor-pointer items-center rounded-button border px-5 text-sm font-bold ${
                   vehicleType === v
                     ? 'border-accent-button bg-accent-soft text-accent-soft-text'
                     : 'border-input-border text-ink'

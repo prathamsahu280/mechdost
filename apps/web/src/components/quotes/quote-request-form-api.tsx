@@ -277,7 +277,7 @@ export function QuoteRequestFormApi() {
             setRules({ kind: 'loading' });
             void loadRules();
           }}
-          className="press inline-flex min-h-11 items-center rounded-button border border-input-border px-4 text-sm font-bold text-ink hover:bg-pill"
+          className="press inline-flex min-h-11 items-center rounded-button border border-input-border px-5 text-sm font-bold text-ink hover:bg-pill"
         >
           {t('api_retry')}
         </button>

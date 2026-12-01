@@ -128,7 +128,7 @@ function DemoApplicationStatus({ code }: { code: string }) {
               onClick={() => {
                 updateApplication(app.code, { stage: app.stage + 1 });
               }}
-              className="press mt-3 inline-flex min-h-10 items-center rounded-button border border-input-border px-4 text-sm font-bold text-ink hover:bg-pill"
+              className="press mt-3 inline-flex min-h-10 items-center rounded-button border border-input-border px-5 text-sm font-bold text-ink hover:bg-pill"
             >
               {demo('advance')}
             </button>

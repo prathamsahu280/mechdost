@@ -197,7 +197,7 @@ export function QuoteRequestForm() {
             onClick={() => {
               setLines((ls) => [...ls, { slug: '', qty: minUnits }]);
             }}
-            className="press mt-3 inline-flex min-h-11 items-center rounded-button border border-dashed border-input-border px-4 text-sm font-bold text-ink hover:bg-pill"
+            className="press mt-3 inline-flex min-h-11 items-center rounded-button border border-dashed border-input-border px-5 text-sm font-bold text-ink hover:bg-pill"
           >
             + {t('add')}
           </button>

@@ -275,7 +275,7 @@ export default function RecentlyViewed({
             type="button"
             onClick={clear}
             aria-label={labels.clearName}
-            className="press inline-flex min-h-11 items-center rounded-button border border-input-border bg-surface px-4 text-sm font-bold text-ink hover:bg-pill"
+            className="press inline-flex min-h-11 items-center rounded-button border border-input-border bg-surface px-5 text-sm font-bold text-ink hover:bg-pill"
           >
             {labels.clear}
           </button>

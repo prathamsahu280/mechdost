@@ -20,7 +20,7 @@ import {
 import { SuggestCard } from './suggest-card';
 
 const quiet =
-  'press inline-flex min-h-11 items-center justify-center gap-2 rounded-button border border-input-border bg-surface px-4 text-sm font-bold text-ink hover:bg-pill aria-disabled:opacity-60 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus';
+  'press inline-flex min-h-11 items-center justify-center gap-2 rounded-button border border-input-border bg-surface px-5 text-sm font-bold text-ink hover:bg-pill aria-disabled:opacity-60 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus';
 
 /** What a composer stores with the text (spec 23 § 6.3: `body`, `body_original`, `correction`). */
 export interface CorrectionMeta {

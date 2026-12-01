@@ -399,7 +399,7 @@ function WorkshopCard({
         <Link
           href={href}
           data-track={`finder_view_${w.slug}`}
-          className="press inline-flex min-h-11 items-center rounded-button bg-accent-button px-4 text-sm font-bold text-white hover:bg-accent-button-hover"
+          className="press inline-flex min-h-11 items-center rounded-button bg-accent-button px-5 text-sm font-bold text-white hover:bg-accent-button-hover"
         >
           {t('view')}
         </Link>
