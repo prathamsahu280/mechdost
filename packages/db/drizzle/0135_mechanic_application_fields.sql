@@ -1,0 +1,6 @@
+ALTER TABLE "partner_applications" ADD COLUMN "specialities" text[];--> statement-breakpoint
+ALTER TABLE "partner_applications" ADD COLUMN "years_claimed" smallint;--> statement-breakpoint
+ALTER TABLE "partner_applications" ADD COLUMN "service_radius_km" smallint;--> statement-breakpoint
+ALTER TABLE "partner_applications" ADD CONSTRAINT "partner_applications_specialities_valid" CHECK ("partner_applications"."specialities" is null or (cardinality("partner_applications"."specialities") between 1 and 12 and "partner_applications"."specialities" <@ array['two_wheeler','three_wheeler','car_suv','light_commercial','truck_bus','tractor_farm','ev','engine','electrical','ac','diagnostics','tyres','battery','denting_painting','suspension_brakes']::text[]));--> statement-breakpoint
+ALTER TABLE "partner_applications" ADD CONSTRAINT "partner_applications_years_range" CHECK ("partner_applications"."years_claimed" is null or "partner_applications"."years_claimed" between 0 and 60);--> statement-breakpoint
+ALTER TABLE "partner_applications" ADD CONSTRAINT "partner_applications_radius_valid" CHECK ("partner_applications"."service_radius_km" is null or "partner_applications"."service_radius_km" in (2,5,10,20));

@@ -1485,6 +1485,26 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     realApi: true,
   },
   // ─────────────── Ustaad Network identity (spec 23 § 4 flows 1, 2, 15; § 4a) ───────────────
+  // Founder 2026-12-01 (regression): skills, experience and area are selected, never typed.
+  {
+    code: 'API-MECHANIC-APPLY',
+    page: 'Apply as a mechanic (/partners/apply/mechanic), signed in',
+    component:
+      'Name; vehicle-type and kind-of-work chips (at least one of each); years chosen from a list 0-60; base area chosen from the city PIN list (typed PIN field when the list cannot load); travel radius 2/5/10/20 km; optional short note (no phone numbers); consent. Errors inline, first one focused; no free-text box for skills or experience',
+    path: '/partners/apply/mechanic',
+    scope: 'main',
+    strategy: 'pairwise',
+    params: [
+      ...env,
+      { name: 'auth', values: ['customer'] },
+      { name: 'form', values: ['empty', 'filled', 'errors'] },
+      { name: 'pins', values: ['list', 'down'] },
+      stress,
+    ],
+    sweep: 8,
+    note: API_NOTE,
+    realApi: true,
+  },
   {
     code: 'API-USTAAD-JOIN',
     page: 'Ustaad join (/ustaad/join; the same flow on /partners/apply/mechanic while access is open)',

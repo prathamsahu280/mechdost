@@ -6,6 +6,7 @@ import {
   type SellerApplication,
 } from '@mechdost/shared/partners';
 import { OPERATIONAL_SETTINGS } from '@mechdost/shared/settings';
+import { USTAAD_SEGMENT_CODES, USTAAD_WORK_CODES } from '@mechdost/shared/ustaad/codes';
 import { applicationMachine, type ApplicationStatus } from '@mechdost/shared/state';
 import { blindIndex, decryptField, encryptField, type Keyring } from '../crypto';
 import {
@@ -443,7 +444,15 @@ export async function rejectApplication(
  */
 export async function submitMechanicApplication(
   db: Tx,
-  input: { userId: string; name: string; pincode: string; details: string },
+  input: {
+    userId: string;
+    name: string;
+    pincode: string;
+    specialities: readonly string[];
+    yearsClaimed: number;
+    serviceRadiusKm: number;
+    note?: string | undefined;
+  },
 ): Promise<{ code: string; status: ApplicationStatus }> {
   return db.transaction(async (tx) => {
     const [u] = await tx
@@ -481,7 +490,10 @@ export async function submitMechanicApplication(
         phone: u.phone,
         email: u.email ?? null,
         pincode: input.pincode,
-        details: input.details,
+        details: input.note ?? null,
+        specialities: [...new Set(input.specialities)],
+        yearsClaimed: input.yearsClaimed,
+        serviceRadiusKm: input.serviceRadiusKm,
         source: 'public',
         applicantUserId: input.userId,
         applicantClaimedAt: new Date(),
@@ -512,16 +524,31 @@ export async function submitMechanicApplication(
   });
 }
 
+export interface MyMechanicApplicationRow {
+  code: string;
+  status: ApplicationStatus;
+  createdAt: Date;
+  pincode: string | null;
+  /** Null on applications sent before the structured form (they only had free text). */
+  specialities: string[] | null;
+  yearsClaimed: number | null;
+  serviceRadiusKm: number | null;
+}
+
 /** The caller's latest mechanic application, or null (the apply page shows its status instead of a second form). */
 export async function myMechanicApplication(
   db: Tx,
   userId: string,
-): Promise<{ code: string; status: ApplicationStatus; createdAt: Date } | null> {
+): Promise<MyMechanicApplicationRow | null> {
   const [row] = await db
     .select({
       code: partnerApplications.code,
       status: partnerApplications.status,
       createdAt: partnerApplications.createdAt,
+      pincode: partnerApplications.pincode,
+      specialities: partnerApplications.specialities,
+      yearsClaimed: partnerApplications.yearsClaimed,
+      serviceRadiusKm: partnerApplications.serviceRadiusKm,
     })
     .from(partnerApplications)
     .where(and(eq(partnerApplications.applicantUserId, userId), eq(partnerApplications.kind, 'mechanic')))
@@ -642,6 +669,14 @@ export interface ApplicationDetail {
   location: { lat: number; lng: number; accuracyM: number | null; source: string | null } | null;
   products: number;
   productSlugs: string[];
+  /** Mechanic applications with typed answers (codes, not labels); null on other kinds and old free-text ones. */
+  mechanic: {
+    vehicles: string[];
+    work: string[];
+    yearsExperience: number | null;
+    areas: string[];
+  } | null;
+  details: string | null;
   reasonCode: string | null;
   createdAt: string;
 }
@@ -675,6 +710,10 @@ export async function getApplication(
     location_accuracy_m: number | null;
     location_source: string | null;
     reason_code: string | null;
+    specialities: string[] | null;
+    years_claimed: number | null;
+    service_radius_km: number | null;
+    details: string | null;
     created_at: string;
     city_id: string;
   }>(
@@ -716,6 +755,15 @@ export async function getApplication(
         : { lat: num(a.lat), lng: num(a.lng), accuracyM: a.location_accuracy_m, source: a.location_source },
     products: slugs.length,
     productSlugs: slugs.map((s) => s.slug).sort(),
+    mechanic: a.specialities
+      ? {
+          vehicles: a.specialities.filter((c) => (USTAAD_SEGMENT_CODES as readonly string[]).includes(c)),
+          work: a.specialities.filter((c) => (USTAAD_WORK_CODES as readonly string[]).includes(c)),
+          yearsExperience: a.years_claimed,
+          areas: [a.pincode, ...(a.service_radius_km === null ? [] : [`${String(a.service_radius_km)} km`])],
+        }
+      : null,
+    details: a.details,
     reasonCode: a.reason_code,
     createdAt: new Date(a.created_at).toISOString(),
   };

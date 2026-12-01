@@ -36,6 +36,9 @@ export async function mapMechanicApplications(tx: Tx, opts: { dryRun: boolean })
       name: partnerApplications.name,
       pincode: partnerApplications.pincode,
       details: partnerApplications.details,
+      specialities: partnerApplications.specialities,
+      yearsClaimed: partnerApplications.yearsClaimed,
+      serviceRadiusKm: partnerApplications.serviceRadiusKm,
       status: partnerApplications.status,
     })
     .from(partnerApplications)
@@ -53,6 +56,10 @@ export async function mapMechanicApplications(tx: Tx, opts: { dryRun: boolean })
           name: r.name,
           pincode: r.pincode,
           note: r.details?.slice(0, 500) ?? null,
+          // Typed answers (2026-12-01): copied so the member profile starts filled (null on free-text applications).
+          specialities: r.specialities,
+          yearsClaimed: r.yearsClaimed,
+          serviceRadiusKm: r.serviceRadiusKm,
         },
         status: r.status === 'new' || r.status === 'in_review' ? 'invited' : 'closed',
       })),

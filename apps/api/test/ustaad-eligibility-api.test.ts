@@ -67,7 +67,10 @@ const JOIN = {
 const APPLY = {
   name: 'Raju Sahu',
   pincode: '492001',
-  details: 'Bike mechanic for 6 years in Gudhiyari, Raipur.',
+  specialities: ['two_wheeler', 'engine'],
+  yearsClaimed: 6,
+  serviceRadiusKm: 5,
+  note: 'Gudhiyari side.',
 };
 
 let superAdmin: Person;
@@ -140,11 +143,32 @@ describe('eligibility (founder 2026-11-30)', () => {
     expect((await call(customer, 'GET', '/ustaad/threads')).status).toBe(404);
   });
 
+  it('refuses an application without a vehicle type, a kind of work, years or a radius, and old free text', async () => {
+    const p = await person();
+    const bad = async (body: Record<string, unknown>) =>
+      (await call(p, 'POST', '/me/mechanic-application', body)).status;
+    expect(await bad({ ...APPLY, specialities: ['engine'] })).toBe(400);
+    expect(await bad({ ...APPLY, specialities: ['two_wheeler'] })).toBe(400);
+    expect(await bad({ ...APPLY, specialities: ['two_wheeler', 'wizardry'] })).toBe(400);
+    expect(await bad({ ...APPLY, yearsClaimed: 61 })).toBe(400);
+    expect(await bad({ ...APPLY, serviceRadiusKm: 7 })).toBe(400);
+    const { yearsClaimed: _y, ...noYears } = APPLY;
+    expect(await bad(noYears)).toBe(400);
+    expect(
+      await bad({ name: 'Raju Sahu', pincode: '492001', details: 'Bike mechanic for 6 years in Raipur.' }),
+    ).toBe(400);
+  });
+
   it('a submitted (not yet approved) mechanic application is not enough', async () => {
     const p = await person();
     expect((await call(p, 'POST', '/me/mechanic-application', APPLY)).status).toBe(201);
     const mine = await call(p, 'GET', '/me/mechanic-application');
-    expect((mine.body.application as { status: string }).status).toBe('new');
+    expect(mine.body.application).toMatchObject({
+      status: 'new',
+      specialities: ['two_wheeler', 'engine'],
+      yearsClaimed: 6,
+      serviceRadiusKm: 5,
+    });
     expect((await call(p, 'POST', '/ustaad/join', JOIN)).body.error.code).toBe('USTAAD_NOT_ELIGIBLE');
     // One open application per account.
     expect((await call(p, 'POST', '/me/mechanic-application', APPLY)).status).toBe(429);
