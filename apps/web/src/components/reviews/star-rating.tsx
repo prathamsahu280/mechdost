@@ -15,7 +15,7 @@ export function StarRating({
 }) {
   const px = size === 'lg' ? 'size-6' : size === 'md' ? 'size-5' : 'size-4';
   return (
-    <span role="img" aria-label={label} className="inline-flex items-center gap-0.5">
+    <span role="img" aria-label={label} className="inline-flex items-center gap-1">
       {[0, 1, 2, 3, 4].map((i) => {
         const fill = Math.max(0, Math.min(1, rating - i));
         return (

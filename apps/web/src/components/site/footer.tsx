@@ -33,10 +33,10 @@ const POLICY_LINKS = [
 ] as const;
 
 const linkClass =
-  'inline-flex min-h-10 min-w-6 items-center gap-[9px] rounded-lg text-sm text-muted underline-offset-4 hover:text-ink hover:underline';
+  'inline-flex min-h-10 min-w-6 items-center gap-[8px] rounded-lg text-sm text-muted underline-offset-4 hover:text-ink hover:underline';
 
 /**
- * Site footer (v4, user-approved design 2026-11-23): one rounded card. The top holds the help card (WhatsApp/call)
+ * Site footer (v4, user-approved design 2026-11-23): one rounded-lg card. The top holds the help card (WhatsApp/call)
  * beside five link columns (shop, vehicle care, account, business, and "For partners" in a softly tinted panel with
  * small icon tiles); then a row with the logo, the operator, GSTIN and registered office (confirmed by the user, inbox
  * Q15) and the language and dark-mode buttons; then the policy links, privacy choices, credits and copyright.
@@ -127,28 +127,28 @@ export function Footer({ roadside = false }: { roadside?: boolean }) {
       href: '/partners/apply/seller',
       label: partners('sellerAction'),
       track: 'footer_apply_seller',
-      icon: tile(<Store size={15} strokeWidth={1.9} />),
+      icon: tile(<Store size={16} strokeWidth={1.9} />),
     },
     {
       kind: 'garage',
       href: '/partners/apply/garage',
       label: partners('garageAction'),
       track: 'footer_apply_garage',
-      icon: tile(<Wrench size={15} strokeWidth={1.9} />),
+      icon: tile(<Wrench size={16} strokeWidth={1.9} />),
     },
     {
       kind: 'mechanic',
       href: '/partners/apply/mechanic',
       label: partners('mechanicAction'),
       track: 'footer_apply_mechanic',
-      icon: tile(<UserRound size={15} strokeWidth={1.9} />),
+      icon: tile(<UserRound size={16} strokeWidth={1.9} />),
     },
     {
       kind: 'delivery_agent',
       href: '/partners/apply/delivery_agent',
       label: partners('delivery_agentAction'),
       track: 'footer_apply_delivery_agent',
-      icon: tile(<Bike size={15} strokeWidth={1.9} />),
+      icon: tile(<Bike size={16} strokeWidth={1.9} />),
     },
   ];
 
@@ -187,7 +187,7 @@ export function Footer({ roadside = false }: { roadside?: boolean }) {
             </div>
           </section>
 
-          <div className="grid grid-cols-2 gap-x-[22px] gap-y-8 tab:grid-cols-3 min-[1100px]:grid-cols-[repeat(4,minmax(0,1fr))_minmax(210px,1.35fr)]">
+          <div className="grid grid-cols-2 gap-x-[24px] gap-y-8 tab:grid-cols-3 min-[1100px]:grid-cols-[repeat(4,minmax(0,1fr))_minmax(210px,1.35fr)]">
             {columns.map((col) => (
               <nav key={col.id} aria-labelledby={`footer-col-${col.id}`}>
                 <h2
@@ -196,7 +196,7 @@ export function Footer({ roadside = false }: { roadside?: boolean }) {
                 >
                   {col.title}
                 </h2>
-                <ul className="flex flex-col gap-0.5">
+                <ul className="flex flex-col gap-1">
                   {col.links.map((link) => (
                     <li key={link.href}>
                       <LocalLink href={link.href} data-track={link.track} className={linkClass}>
@@ -214,7 +214,7 @@ export function Footer({ roadside = false }: { roadside?: boolean }) {
               <h2 id="footer-col-partners" className="mb-3 font-heading text-sm font-extrabold text-ink">
                 {t('partnersLabel')}
               </h2>
-              <ul className="flex flex-col gap-0.5 tab:grid tab:grid-cols-2 min-[1100px]:flex">
+              <ul className="flex flex-col gap-1 tab:grid tab:grid-cols-2 min-[1100px]:flex">
                 {/* A partner's held kinds show their dashboard in place of "Apply as …" (founder 2026-12-01; CSS
                     `.pp-hide-*` / `.pp-show-*` from the pre-paint partner hint, so the footer stays static). */}
                 {partnerLinks.flatMap((link) => [
@@ -251,7 +251,7 @@ export function Footer({ roadside = false }: { roadside?: boolean }) {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-[18px] border-t border-line p-5 tab:px-8 tab:py-5">
+        <div className="flex flex-wrap items-center justify-between gap-[20px] border-t border-line p-5 tab:px-8 tab:py-5">
           <div className="space-y-2">
             <BrandMark variant="footer" />
             <p className="max-w-xl text-sm text-muted">{t('accountNote')}</p>
@@ -278,7 +278,7 @@ export function Footer({ roadside = false }: { roadside?: boolean }) {
 
         <div className="border-t border-line px-5 py-3 tab:px-8">
           <nav aria-label={t('policiesLabel')}>
-            <ul className="flex flex-wrap gap-x-[18px]">
+            <ul className="flex flex-wrap gap-x-[20px]">
               {POLICY_LINKS.map((link) => (
                 <li key={link.href}>
                   <LocalLink

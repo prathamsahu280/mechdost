@@ -112,7 +112,7 @@ function SearchForm({ filters }: { filters: DiscoverFilters }) {
       role="search"
       noValidate
     >
-      <div className="grid gap-1.5">
+      <div className="grid gap-2">
         <label htmlFor={qId} className="text-[15px] font-bold text-ink">
           {t('searchLabel')}
         </label>
@@ -127,7 +127,7 @@ function SearchForm({ filters }: { filters: DiscoverFilters }) {
         </p>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
-        <div className="grid gap-1.5">
+        <div className="grid gap-2">
           <label htmlFor={workId} className="text-[15px] font-bold text-ink">
             {t('filterWork')}
           </label>
@@ -140,7 +140,7 @@ function SearchForm({ filters }: { filters: DiscoverFilters }) {
             ))}
           </select>
         </div>
-        <div className="grid gap-1.5">
+        <div className="grid gap-2">
           <label htmlFor={levelId} className="text-[15px] font-bold text-ink">
             {t('filterLevel')}
           </label>
@@ -196,7 +196,7 @@ function People({ filters, searching }: { filters: DiscoverFilters; searching: b
       <h2
         ref={heading}
         tabIndex={-1}
-        className="rounded-sm font-heading text-xl font-extrabold text-ink focus-visible:outline-3 focus-visible:outline-focus"
+        className="rounded-lg font-heading text-xl font-extrabold text-ink focus-visible:outline-3 focus-visible:outline-focus"
       >
         {searching ? t('results') : t('topHelpers')}
       </h2>
@@ -289,13 +289,13 @@ function PersonCard({
         </div>
         {p.isNew ? (
           <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent-soft px-2.5 py-1 text-xs font-bold text-accent-soft-text">
-            <Sparkles aria-hidden="true" className="size-3.5" />
+            <Sparkles aria-hidden="true" className="size-4" />
             {t('newUstaad')}
           </span>
         ) : null}
       </div>
       {p.specialities.length > 0 ? (
-        <ul aria-label={t('specialities')} className="flex flex-wrap gap-1.5">
+        <ul aria-label={t('specialities')} className="flex flex-wrap gap-2">
           {p.specialities.map((s) => (
             <li
               key={s}
@@ -307,11 +307,11 @@ function PersonCard({
         </ul>
       ) : null}
       <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink">
-        <span className="inline-flex items-center gap-1.5">
+        <span className="inline-flex items-center gap-2">
           <ThumbsUp aria-hidden="true" className="size-4 text-success" />
           {t('helpful', { n: p.helpfulAnswers })}
         </span>
-        <span className="inline-flex items-center gap-1.5">
+        <span className="inline-flex items-center gap-2">
           <Award aria-hidden="true" className="size-4 text-accent-soft-text" />
           {t('best', { n: p.bestAnswers })}
         </span>
@@ -378,7 +378,7 @@ function Tags() {
               onClick={() => {
                 track('ustaad_tag_opened', {});
               }}
-              className="press inline-flex min-h-12 items-center gap-1.5 rounded-full border border-line-card bg-surface px-4 text-[15px] font-bold text-ink hover:border-accent focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="press inline-flex min-h-12 items-center gap-2 rounded-full border border-line-card bg-surface px-4 text-[15px] font-bold text-ink hover:border-accent focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
               data-track="ustaad_discover_tag"
             >
               <Hash aria-hidden="true" className="size-4 text-accent-soft-text" />
@@ -421,7 +421,7 @@ function TopPostRow({ post }: { post: TopPost }) {
       data-track="ustaad_discover_top_post"
     >
       <Avatar name={name} photoMediaId={post.author.photoMediaId} />
-      <span className="grid min-w-0 flex-1 gap-0.5">
+      <span className="grid min-w-0 flex-1 gap-1">
         <span className="font-heading text-[16px] font-extrabold text-ink">
           {t.rich('topBy', {
             kind: t(`kind_${post.kind}`),

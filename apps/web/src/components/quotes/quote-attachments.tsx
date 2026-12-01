@@ -127,7 +127,7 @@ export function PhotoPicker({
                 className="press absolute -right-3.5 -top-3.5 inline-flex size-11 touch-manipulation items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2"
               >
                 <span className="inline-flex size-8 items-center justify-center rounded-full bg-ink text-white">
-                  <X aria-hidden="true" className="size-3.5" />
+                  <X aria-hidden="true" className="size-4" />
                 </span>
               </button>
             </li>

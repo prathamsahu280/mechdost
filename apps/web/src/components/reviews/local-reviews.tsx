@@ -85,7 +85,7 @@ export function LocalReviews({ target, slug }: { target: ReviewTarget; slug: str
                   {r.name}
                 </span>
                 {r.status === 'pending' ? (
-                  <span className="rounded-md bg-warning-bg px-1.5 py-0.5 font-bold text-warning">
+                  <span className="rounded-lg bg-warning-bg px-1.5 py-0.5 font-bold text-warning">
                     {t('awaiting')}
                   </span>
                 ) : null}

@@ -52,7 +52,7 @@ export function BeforeAfter({
           {(['before', 'after'] as const).map((s) => (
             <label
               key={s}
-              className={`press relative flex min-h-11 cursor-pointer items-center justify-center rounded-[7px] text-[15px] font-bold has-focus-visible:outline-3 has-focus-visible:outline-focus ${side === s ? 'bg-surface text-ink shadow-card' : 'text-muted'}`}
+              className={`press relative flex min-h-11 cursor-pointer items-center justify-center rounded-[8px] text-[15px] font-bold has-focus-visible:outline-3 has-focus-visible:outline-focus ${side === s ? 'bg-surface text-ink shadow-card' : 'text-muted'}`}
             >
               <input
                 type="radio"

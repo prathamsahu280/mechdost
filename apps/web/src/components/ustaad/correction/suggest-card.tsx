@@ -57,7 +57,7 @@ export function SuggestCard({
           ) : (
             <mark
               key={i}
-              className="rounded-sm bg-warning-bg px-0.5 text-ink underline decoration-2 underline-offset-4"
+              className="rounded-lg bg-warning-bg px-0.5 text-ink underline decoration-2 underline-offset-4"
             >
               {s.text}
               <span className="sr-only"> ({t('changedWord')})</span>

@@ -55,7 +55,7 @@ export function ClampedBody({
             setOpen(true);
             requestAnimationFrame(() => box.current?.focus());
           }}
-          className="press mt-1 inline-flex min-h-11 items-center rounded text-sm font-bold text-accent-soft-text hover:underline focus-visible:outline-3 focus-visible:outline-focus"
+          className="press mt-1 inline-flex min-h-11 items-center rounded-lg text-sm font-bold text-accent-soft-text hover:underline focus-visible:outline-3 focus-visible:outline-focus"
         >
           {t('readMore')}
         </button>
@@ -70,7 +70,7 @@ export function ClampedBody({
             setOpen(false);
             requestAnimationFrame(() => opener.current?.focus());
           }}
-          className="press mt-1 inline-flex min-h-11 items-center rounded text-sm font-bold text-accent-soft-text hover:underline focus-visible:outline-3 focus-visible:outline-focus"
+          className="press mt-1 inline-flex min-h-11 items-center rounded-lg text-sm font-bold text-accent-soft-text hover:underline focus-visible:outline-3 focus-visible:outline-focus"
         >
           {t('readLess')}
         </button>

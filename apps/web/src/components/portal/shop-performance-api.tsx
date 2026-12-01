@@ -92,11 +92,11 @@ function Metrics({ w, hours }: { w: Window; hours: number }) {
     <div className="mt-4 space-y-5">
       <div className="flex flex-wrap gap-4 text-xs font-bold text-muted" aria-hidden="true">
         <span className="inline-flex items-center gap-1">
-          <span className="size-3 rounded-sm bg-accent-button" />
+          <span className="size-3 rounded-lg bg-accent-button" />
           {t('perfYou')}
         </span>
         <span className="inline-flex items-center gap-1">
-          <span className="size-3 rounded-sm bg-ink" />
+          <span className="size-3 rounded-lg bg-ink" />
           {t('perfCity')}
         </span>
       </div>

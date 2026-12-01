@@ -107,7 +107,7 @@ function Field({
     className: `${fieldClass} ${readOnly ? 'bg-pill text-muted' : ''}`,
   };
   return (
-    <div className="grid gap-1.5">
+    <div className="grid gap-2">
       <label htmlFor={id} className="text-[15px] font-bold text-ink">
         {label}
       </label>

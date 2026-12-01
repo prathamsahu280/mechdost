@@ -71,7 +71,7 @@ export function BestAnswersList({ memberId }: { memberId: string }) {
                 }}
                 className={`${card} u-best-frame grid gap-2 hover:border-accent focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus`}
               >
-                <span className="u-best-stamp inline-flex w-fit items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-extrabold">
+                <span className="u-best-stamp inline-flex w-fit items-center gap-2 rounded-full px-2.5 py-0.5 text-xs font-extrabold">
                   <UstaadIcon name="medal" size={16} />
                   {t('bestAnswerStamp')}
                 </span>

@@ -144,7 +144,7 @@ export function WorkshopCalendarApi() {
                 <LocalLink
                   href={`/partner/workshop/calendar?day=${d}`}
                   aria-current={current ? 'date' : undefined}
-                  className="press flex min-h-16 min-w-14 flex-col items-center justify-center gap-0.5 rounded-card border border-line-card bg-surface px-2 py-1 text-ink hover:border-ink/30 aria-[current=date]:border-navy aria-[current=date]:bg-navy aria-[current=date]:text-white focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                  className="press flex min-h-16 min-w-14 flex-col items-center justify-center gap-1 rounded-card border border-line-card bg-surface px-2 py-1 text-ink hover:border-ink/30 aria-[current=date]:border-navy aria-[current=date]:bg-navy aria-[current=date]:text-white focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
                   <span className="text-xs font-bold">{label}</span>
                   <span className="font-heading text-lg font-extrabold tabular-nums">

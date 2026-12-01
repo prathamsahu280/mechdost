@@ -8,7 +8,7 @@ import { isPortalPath } from '@/lib/portal-path';
 import type { NavItem } from './nav-links';
 
 /**
- * Floating dock under 1024px (v4, decision 2026-11-23): a glass rounded bar inset from the screen edges with 4 tabs,
+ * Floating dock under 1024px (v4, decision 2026-11-23): a glass rounded-lg bar inset from the screen edges with 4 tabs,
  * line icon over a label, the current one a soft orange tile. Safe-area aware, ≥48px targets. Labels are translated
  * and icons rendered on the server and passed in (no i18n runtime or icon code in the browser).
  */
@@ -24,7 +24,7 @@ export function MobileTabBar({ label, items }: { label: string; items: readonly 
     <nav
       aria-label={label}
       data-dock
-      className={`fixed ${five ? 'inset-x-2 max-[359px]:inset-x-1.5' : 'inset-x-3.5'} bottom-[calc(12px+env(safe-area-inset-bottom))] z-40 mx-auto max-w-xl rounded-[22px] bg-surface/92 ${five ? 'p-1 max-[359px]:p-0.5' : 'p-1.5'} shadow-float backdrop-blur-[16px] backdrop-saturate-150 nav:hidden`}
+      className={`fixed ${five ? 'inset-x-2 max-[359px]:inset-x-1.5' : 'inset-x-3.5'} bottom-[calc(12px+env(safe-area-inset-bottom))] z-40 mx-auto max-w-xl rounded-[24px] bg-surface/92 ${five ? 'p-1 max-[359px]:p-0.5' : 'p-1.5'} shadow-float backdrop-blur-[16px] backdrop-saturate-150 nav:hidden`}
     >
       <ul className={five ? 'grid grid-cols-5 gap-0' : 'grid grid-cols-4 gap-1'}>
         {items.map((item) => {
@@ -35,7 +35,7 @@ export function MobileTabBar({ label, items }: { label: string; items: readonly 
                 href={item.href}
                 aria-current={active ? 'page' : undefined}
                 data-track={`tab_${item.key}`}
-                className={`flex min-h-[52px] flex-col items-center justify-center gap-[3px] rounded-2xl ${five ? 'px-0 max-[359px]:text-[10.5px]' : 'px-1'} text-center text-[11px] leading-tight font-bold transition-colors duration-200 ${
+                className={`flex min-h-[52px] flex-col items-center justify-center gap-[4px] rounded-2xl ${five ? 'px-0 max-[359px]:text-[11px]' : 'px-1'} text-center text-[11px] leading-tight font-bold transition-colors duration-200 ${
                   active
                     ? 'bg-accent-soft text-accent-soft-text'
                     : item.emphasis

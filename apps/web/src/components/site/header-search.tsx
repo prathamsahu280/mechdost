@@ -220,7 +220,7 @@ export default function HeaderSearch({ data, onClose, inline = false }: SearchPa
   }
 
   const chip =
-    'press m-1 inline-flex min-h-11 items-center gap-1.5 rounded-pill bg-pill px-3.5 text-[13px] font-semibold text-ink hover:bg-line';
+    'press m-1 inline-flex min-h-11 items-center gap-2 rounded-pill bg-pill px-3.5 text-[13px] font-semibold text-ink hover:bg-line';
 
   // Phone (inline, founder 2026-11-27 night): the panel sits on the header bar (its positioned ancestor), the field
   // row is exactly the bar's height so nothing shifts, and the suggestions drop under it. Desktop: the modal palette.
@@ -238,7 +238,7 @@ export default function HeaderSearch({ data, onClose, inline = false }: SearchPa
       }
     >
       <div
-        className={`flex items-center gap-2.5 border-b border-line ${inline ? 'h-14 pr-1 pl-3' : 'px-4 py-3'}`}
+        className={`flex items-center gap-3 border-b border-line ${inline ? 'h-14 pr-1 pl-3' : 'px-4 py-3'}`}
       >
         <Search aria-hidden="true" className="size-5 shrink-0 text-muted" />
         <input
@@ -265,7 +265,7 @@ export default function HeaderSearch({ data, onClose, inline = false }: SearchPa
         <kbd
           aria-hidden="true"
           lang="en"
-          className="hidden rounded-md bg-pill px-1.5 py-0.5 font-sans text-[11px] font-bold text-muted min-[560px]:inline"
+          className="hidden rounded-lg bg-pill px-1.5 py-0.5 font-sans text-[11px] font-bold text-muted min-[560px]:inline"
         >
           {copy.esc}
         </kbd>
@@ -329,7 +329,7 @@ export default function HeaderSearch({ data, onClose, inline = false }: SearchPa
       ) : (
         <>
           <section aria-label={copy.popular} className="p-2">
-            <h2 className="px-3 py-1.5 text-[12.5px] font-bold text-muted">{copy.popular}</h2>
+            <h2 className="px-3 py-1.5 text-[13px] font-bold text-muted">{copy.popular}</h2>
             <ul className="flex flex-wrap">
               {data.popular.map((text) => (
                 <li key={text}>
@@ -349,7 +349,7 @@ export default function HeaderSearch({ data, onClose, inline = false }: SearchPa
             </ul>
           </section>
           <section aria-label={copy.categories} className="p-2 pt-0">
-            <h2 className="px-3 py-1.5 text-[12.5px] font-bold text-muted">{copy.categories}</h2>
+            <h2 className="px-3 py-1.5 text-[13px] font-bold text-muted">{copy.categories}</h2>
             <ul className="flex flex-wrap">
               {data.categories.map((c) => (
                 <li key={c.href}>

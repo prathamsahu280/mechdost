@@ -61,7 +61,7 @@ export function NextLevelProgress({
             );
           const id = `ustaad-next-${r.key}`;
           return (
-            <li key={r.key} className="grid gap-1.5">
+            <li key={r.key} className="grid gap-2">
               <div className="flex flex-wrap items-baseline justify-between gap-x-3">
                 <label htmlFor={id} className="text-base font-bold text-ink">
                   {label}
@@ -107,7 +107,7 @@ export function HelpedNote({ n }: { n: number }) {
       <b className="u-helped-n" aria-hidden="true">
         {n}
       </b>
-      <p className="grid gap-0.5">
+      <p className="grid gap-1">
         <strong className="font-heading text-base font-extrabold text-ink" aria-hidden="true">
           {t('helpedNoun', { n })}
         </strong>
@@ -144,7 +144,7 @@ export function MeShortcuts() {
               }}
               className={`${btnBase} ${btnOutline} w-full justify-start`}
             >
-              <UstaadIcon name={it.icon} size={22} />
+              <UstaadIcon name={it.icon} size={20} />
               {it.label}
             </Link>
           </li>

@@ -27,7 +27,7 @@ export function RankPlate({
   const e = emblemOf(level);
   const body = (
     <>
-      <EmblemShield level={e.key} size={14} />
+      <EmblemShield level={e.key} size={16} />
       {name}
     </>
   );
@@ -43,7 +43,7 @@ export function RankPlate({
       className={`${cls} press`}
     >
       {body}
-      <UstaadIcon name="chevronRight" size={14} />
+      <UstaadIcon name="chevronRight" size={16} />
     </button>
   );
 }
@@ -53,7 +53,7 @@ export function VerifiedChip({ verified }: { verified: boolean }) {
   const t = useTranslations('ustaad.card');
   return (
     <span className={`u-ver${verified ? '' : ' u-ver-not'}`}>
-      {verified ? <UstaadIcon name="check" size={14} /> : null}
+      {verified ? <UstaadIcon name="check" size={16} /> : null}
       {verified ? t('verified') : t('notVerified')}
     </span>
   );

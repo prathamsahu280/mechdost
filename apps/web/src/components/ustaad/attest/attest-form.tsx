@@ -225,8 +225,8 @@ export function AttestForm({ token }: { token: string }) {
       {step === 'loading' ? <h1 className="sr-only">{t('metaTitle')}</h1> : null}
       {step === 'loading' ? (
         <div aria-hidden="true" className="grid gap-3">
-          <div className="h-8 w-4/5 animate-pulse rounded bg-pill motion-reduce:animate-none" />
-          <div className="h-4 w-3/5 animate-pulse rounded bg-pill motion-reduce:animate-none" />
+          <div className="h-8 w-4/5 animate-pulse rounded-lg bg-pill motion-reduce:animate-none" />
+          <div className="h-4 w-3/5 animate-pulse rounded-lg bg-pill motion-reduce:animate-none" />
         </div>
       ) : null}
 

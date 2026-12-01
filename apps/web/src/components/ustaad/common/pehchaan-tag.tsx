@@ -17,9 +17,9 @@ import { pehchaanTone } from './pehchaan-tones';
 /** The level sheet opens this far into the 420 ms swing (visual language § 5, M2). */
 const SHEET_OPEN_MS = 260;
 const OUTER =
-  'rounded-r-[7px] [clip-path:polygon(8px_0,100%_0,100%_100%,8px_100%,0_50%)] [mask:radial-gradient(circle_4px_at_11px_50%,transparent_96%,black_100%)]';
+  'rounded-r-[8px] [clip-path:polygon(8px_0,100%_0,100%_100%,8px_100%,0_50%)] [mask:radial-gradient(circle_4px_at_11px_50%,transparent_96%,black_100%)]';
 const INNER =
-  'rounded-r-[6px] [clip-path:polygon(7px_0,100%_0,100%_100%,7px_100%,0_50%)] [mask:radial-gradient(circle_3px_at_10px_50%,transparent_96%,black_100%)]';
+  'rounded-r-[8px] [clip-path:polygon(7px_0,100%_0,100%_100%,7px_100%,0_50%)] [mask:radial-gradient(circle_3px_at_10px_50%,transparent_96%,black_100%)]';
 
 export function PehchaanTag({
   level,
@@ -67,11 +67,11 @@ export function PehchaanTag({
   const body: ReactNode = (
     <span className={`inline-flex p-px ${OUTER} ${edge}`}>
       <span
-        className={`inline-flex items-center gap-1.5 pr-2.5 pl-[18px] leading-[1.45] font-bold ${size === 'md' ? 'min-h-8 text-sm' : 'min-h-[26px] text-[13px] [&:lang(hi)]:min-h-7 [&:lang(hi)]:text-sm'} ${INNER} ${fill}`}
+        className={`inline-flex items-center gap-2 pr-2.5 pl-[18px] leading-[1.45] font-bold ${size === 'md' ? 'min-h-8 text-sm' : 'min-h-[26px] text-[13px] [&:lang(hi)]:min-h-7 [&:lang(hi)]:text-sm'} ${INNER} ${fill}`}
       >
         <span className="whitespace-nowrap">{l(key)}</span>
         {t.lines > 0 ? (
-          <span aria-hidden="true" className="inline-flex gap-[2px]">
+          <span aria-hidden="true" className="inline-flex gap-[4px]">
             {Array.from({ length: t.lines }, (_, i) => (
               <span key={i} className="h-[9px] w-[2px] rounded-full bg-current opacity-90" />
             ))}
@@ -110,7 +110,7 @@ export function PehchaanTag({
 
 /** Focus and press for the interactive tag (one place for the polish pass; motion only under motion-safe). */
 export const pehchaanTagClass =
-  'press inline-flex min-h-6 items-center rounded-[7px] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus motion-safe:transition-transform motion-safe:active:-rotate-3';
+  'press inline-flex min-h-6 items-center rounded-[8px] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus motion-safe:transition-transform motion-safe:active:-rotate-3';
 
 /** A member's name as written (user content, its own direction). */
 export function MemberName({ name, className = '' }: { name: string; className?: string }) {

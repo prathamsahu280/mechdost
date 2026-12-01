@@ -137,7 +137,7 @@ function TagPicker({ value, onChange }: { value: TagListItem[]; onChange: (tags:
                   search.current?.focus();
                 }}
                 aria-label={t('tagRemove', { name: label(x) })}
-                className="press inline-flex min-h-11 items-center gap-1.5 rounded-full bg-navy px-3.5 text-sm font-bold text-white focus-visible:outline-3 focus-visible:outline-focus"
+                className="press inline-flex min-h-11 items-center gap-2 rounded-full bg-navy px-3.5 text-sm font-bold text-white focus-visible:outline-3 focus-visible:outline-focus"
               >
                 {label(x)}
                 <UstaadIcon name="close" size={16} />
@@ -483,7 +483,7 @@ export function Composer({ story }: { story: boolean }) {
         if (c === 'before_after') setPhotos((xs) => xs.slice(0, 2));
         if (c === 'voice' || c === 'photo' || c === 'video') quickStart(c, true);
       }}
-      className={`press flex flex-col items-center justify-center gap-1.5 rounded-2xl border px-2 text-center font-bold focus-visible:outline-3 focus-visible:outline-focus ${big ? 'min-h-24 text-[15px]' : 'min-h-[84px] text-[14px]'} ${choice === c ? 'border-accent bg-accent-soft text-accent-soft-text' : 'border-line-card bg-surface text-ink hover:border-accent'}`}
+      className={`press flex flex-col items-center justify-center gap-2 rounded-2xl border px-2 text-center font-bold focus-visible:outline-3 focus-visible:outline-focus ${big ? 'min-h-24 text-[15px]' : 'min-h-[84px] text-[14px]'} ${choice === c ? 'border-accent bg-accent-soft text-accent-soft-text' : 'border-line-card bg-surface text-ink hover:border-accent'}`}
     >
       <UstaadIcon name={icon} size={big ? 32 : 26} />
       {label}
@@ -560,9 +560,9 @@ export function Composer({ story }: { story: boolean }) {
                       setStoryKind(k);
                       quickStart(k, false);
                     }}
-                    className={`press flex min-h-[76px] flex-col items-center justify-center gap-1.5 rounded-2xl border text-[14px] font-bold focus-visible:outline-3 focus-visible:outline-focus ${storyKind === k ? 'border-accent bg-accent-soft text-accent-soft-text' : 'border-line-card bg-surface text-ink'}`}
+                    className={`press flex min-h-[76px] flex-col items-center justify-center gap-2 rounded-2xl border text-[14px] font-bold focus-visible:outline-3 focus-visible:outline-focus ${storyKind === k ? 'border-accent bg-accent-soft text-accent-soft-text' : 'border-line-card bg-surface text-ink'}`}
                   >
-                    <UstaadIcon name={k === 'photo' ? 'photo' : k === 'voice' ? 'mic' : 'video'} size={26} />
+                    <UstaadIcon name={k === 'photo' ? 'photo' : k === 'voice' ? 'mic' : 'video'} size={24} />
                     {t(`kind_${k}`)}
                   </button>
                 ))}
@@ -588,7 +588,7 @@ export function Composer({ story }: { story: boolean }) {
                     if (e.currentTarget.open) track('ustaad_composer_more_opened', {});
                   }}
                 >
-                  <summary className="press inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg text-sm font-bold text-ink focus-visible:outline-3 focus-visible:outline-focus">
+                  <summary className="press inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg text-sm font-bold text-ink focus-visible:outline-3 focus-visible:outline-focus">
                     <UstaadIcon name="more" size={18} />
                     {t('moreWays')}
                   </summary>
@@ -598,7 +598,7 @@ export function Composer({ story }: { story: boolean }) {
                 </details>
                 <Link
                   href={localePath('/ustaad/ask/new', locale)}
-                  className="mt-1 inline-flex min-h-11 items-center gap-1.5 rounded-lg text-sm font-bold text-accent-soft-text hover:underline focus-visible:outline-3 focus-visible:outline-focus"
+                  className="mt-1 inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-bold text-accent-soft-text hover:underline focus-visible:outline-3 focus-visible:outline-focus"
                 >
                   <UstaadIcon name="mic" size={18} />
                   {t('askInstead')}
@@ -804,7 +804,7 @@ export function Composer({ story }: { story: boolean }) {
           {template === 'fix_log' ? (
             <div className="grid gap-3">
               {(['symptom', 'cause', 'fix'] as const).map((k) => (
-                <label key={k} className="grid gap-1.5 text-[15px] font-bold text-ink">
+                <label key={k} className="grid gap-2 text-[15px] font-bold text-ink">
                   {t(k === 'symptom' ? 'fixSymptom' : k === 'cause' ? 'fixCause' : 'fixFix')}
                   <textarea
                     data-user-content
@@ -826,7 +826,7 @@ export function Composer({ story }: { story: boolean }) {
           ) : null}
 
           {choice || story ? (
-            <div className="grid gap-1.5">
+            <div className="grid gap-2">
               <label htmlFor={ids.body} className="text-[15px] font-bold text-ink">
                 {story
                   ? t('captionLabel')
@@ -900,7 +900,7 @@ export function Composer({ story }: { story: boolean }) {
           ) : null}
 
           {kind === 'link' && !story ? (
-            <div className="grid gap-1.5">
+            <div className="grid gap-2">
               <label htmlFor={ids.link} className="text-[15px] font-bold text-ink">
                 {t('linkLabel')}
               </label>

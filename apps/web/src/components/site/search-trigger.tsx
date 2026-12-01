@@ -130,7 +130,7 @@ export function SearchTrigger(
         {props.variant === 'bar' ? (
           <kbd
             aria-hidden="true"
-            className="ml-auto hidden rounded-md bg-surface px-1.5 py-0.5 font-sans text-[11px] font-bold text-muted ring-1 ring-line min-[1440px]:inline"
+            className="ml-auto hidden rounded-lg bg-surface px-1.5 py-0.5 font-sans text-[11px] font-bold text-muted ring-1 ring-line min-[1440px]:inline"
           >
             {props.hint}
           </kbd>

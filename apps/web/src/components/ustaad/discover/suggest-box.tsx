@@ -43,7 +43,7 @@ function Marked({ text, typed }: { text: string; typed: string }) {
   return (
     <>
       {before}
-      {match ? <mark className="rounded-sm bg-accent-soft px-0.5 text-accent-soft-text">{match}</mark> : null}
+      {match ? <mark className="rounded-lg bg-accent-soft px-0.5 text-accent-soft-text">{match}</mark> : null}
       {after}
     </>
   );
@@ -268,13 +268,13 @@ export function SuggestInput({
             </li>
           ) : null}
           {capped ? (
-            <li role="presentation" className="grid min-h-12 gap-0.5 px-3 py-3">
+            <li role="presentation" className="grid min-h-12 gap-1 px-3 py-3">
               <span className="text-[15px] font-bold text-ink">{t('suggestCapped')}</span>
               <span className="text-sm text-muted">{t('suggestCappedHint')}</span>
             </li>
           ) : null}
           {empty ? (
-            <li role="presentation" className="grid min-h-12 gap-0.5 px-3 py-3">
+            <li role="presentation" className="grid min-h-12 gap-1 px-3 py-3">
               <span className="text-[15px] font-bold text-ink">{t('suggestNone')}</span>
               <span className="text-sm text-muted">{t('suggestNoneHint')}</span>
             </li>
@@ -343,7 +343,7 @@ function Option({ o, typed }: { o: SuggestOption; typed: string }) {
   return (
     <>
       <Avatar name={name} />
-      <span className="grid min-w-0 flex-1 gap-0.5">
+      <span className="grid min-w-0 flex-1 gap-1">
         <span className="flex flex-wrap items-center gap-x-2">
           <span data-user-content className="font-heading font-extrabold break-words">
             <Marked text={name} typed={typed} />
