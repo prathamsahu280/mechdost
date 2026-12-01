@@ -1,5 +1,9 @@
 # Progress ledger — read this first after any context compaction
 
+## 2026-12-01 - Lean CI profile prepared (branch worktree-agent-a7550c539cc50326e, pushed, not merged, NOT active)
+
+`CI_PROFILE=lean` repository variable switches CI to per-push scoped check + nightly browser suites for private-repo minutes; unset = unchanged. Usage measured, estimate and flip steps in `docs/runbooks/ci-minutes.md`; decision entry in `docs/decisions.md`. First real run happens only after the founder sets the variable.
+
 ## 2026-12-01 - Workshop told when a held booking is cancelled (branch worktree-agent-a3367fe61ce7e2dc7, pushed, not merged)
 
 Founder Q-CS-1 answered yes (+ WhatsApp template). Customer and staff cancel now queue, in the cancel's transaction, bell `workshop.booking_cancelled` + email + WhatsApp `service.workshop_cancelled` (template `workshop_booking_cancelled`) for every person of the holding workshop (`queueWorkshopBookingCancelled`). Reroute-away is not notified (open note in Q-CS-1). **The WhatsApp template is NOT submitted to Meta**: after merge run `pnpm wa:templates --submit --yes`, `--status --save`, then switch the event on. Tests: `packages/db/test/workshop-cancel-notify.test.ts`. Decisions entry 2026-12-01.
