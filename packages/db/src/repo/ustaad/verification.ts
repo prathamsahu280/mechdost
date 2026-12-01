@@ -46,6 +46,7 @@ import { recordUstaadEvent } from './events';
 import { recordIzzat } from './izzat';
 import { recomputeUstaadLevel } from './levels';
 import { notifyUstaad } from './notify';
+import { sendUstaadWhatsApp } from './whatsapp';
 import { readUstaadSettingValues } from './settings';
 
 type VerificationRow = typeof ustaadVerifications.$inferSelect;
@@ -1031,6 +1032,11 @@ export async function approveUstaadVerification(
       version: row.version,
       params: {},
     });
+    await sendUstaadWhatsApp(tx, {
+      kind: 'verified',
+      userId: m.userId,
+      subjectKey: `${v.id}:${String(row.version)}`,
+    });
     await recomputeUstaadLevel(tx, m.id);
     return viewOf(tx, row);
   });
@@ -1101,6 +1107,15 @@ export async function rejectUstaadVerification(
       entityId: v.id,
       version: row.version,
       params: {},
+    });
+    await sendUstaadWhatsApp(tx, {
+      kind: 'verification_update',
+      userId: m.userId,
+      subjectKey: `${v.id}:${String(row.version)}`,
+      reason:
+        input.reasonCode === 'owner_unreachable' || input.reasonCode === 'proofs_mismatch'
+          ? 'needs_info'
+          : 'not_approved',
     });
     return viewOf(tx, row);
   });

@@ -217,6 +217,7 @@ const USTAAD_NONE = [
   'ustaad_save_collection_items',
   'ustaad_save_collections',
   'ustaad_saved_items',
+  'ustaad_whatsapp_holds',
   'ustaad_story_views',
   'ustaad_strikes',
   'ustaad_tag_follows',

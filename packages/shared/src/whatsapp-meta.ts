@@ -30,13 +30,15 @@ export type MetaCategory = (typeof META_CATEGORY)[keyof typeof META_CATEGORY];
 export interface MetaBodyComponent {
   type: 'BODY';
   text: string;
-  example: { body_text: string[][] };
+  /** Absent when the body has no variable (Meta refuses samples for none). */
+  example?: { body_text: string[][] };
 }
 export interface MetaUrlButton {
   type: 'URL';
   text: string;
   url: string;
-  example: string[];
+  /** Absent on a static button (a URL without a variable). */
+  example?: string[];
 }
 export interface MetaButtonsComponent {
   type: 'BUTTONS';
@@ -69,11 +71,14 @@ const SAMPLE: Record<string, string> = {
   paper: 'PUC',
   when: '15 Dec 2026',
   vehicleId: '0193f2a4-7c1e-7b2a-9d3e-5f6a7b8c9d0e',
+  reason: 'we need a few more details',
+  count: '3',
+  notice: 'one of your posts was removed',
 };
 
 interface ButtonCopy {
   label: Record<WhatsAppLocale, string>;
-  /** Path after the origin, ending in `{{1}}`. */
+  /** Path after the origin; ends in `{{1}}` for a dynamic button, has none for a static one (Mechanic Network). */
   path: string;
 }
 
@@ -135,6 +140,20 @@ export const META_TEMPLATE_COPY: Record<WhatsAppTemplateKey, { button?: ButtonCo
   'garage.km_update': {
     button: { label: { en: 'Update the km', hi: 'किलोमीटर अपडेट करें' }, path: '/garage?vehicle={{1}}' },
   },
+  // Mechanic Network: static buttons (no variable in the URL).
+  'ustaad.verified': { button: { label: { en: 'Open the network', hi: 'नेटवर्क खोलें' }, path: '/ustaad' } },
+  'ustaad.verification_update': {
+    button: { label: { en: 'See status', hi: 'स्थिति देखें' }, path: '/ustaad/me' },
+  },
+  'ustaad.message_request': {
+    button: { label: { en: 'See requests', hi: 'रिक्वेस्ट देखें' }, path: '/ustaad/messages' },
+  },
+  'ustaad.question_answered': {
+    button: { label: { en: 'Read answers', hi: 'जवाब पढ़ें' }, path: '/ustaad/notifications' },
+  },
+  'ustaad.account_notice': {
+    button: { label: { en: 'See details', hi: 'जानकारी देखें' }, path: '/ustaad/me/standing' },
+  },
 };
 
 const BODIES: Record<
@@ -147,6 +166,7 @@ const BODIES: Record<
     rsa: Record<string, string>;
     delivery: Record<string, string>;
     garage: Record<string, string>;
+    ustaad: Record<string, string>;
   }
 > = {
   en,
@@ -156,7 +176,7 @@ const BODIES: Record<
 /** The locale-file text of a catalogue event, e.g. `order.confirmed` → `notifyTemplates.order.confirmed`. */
 export function whatsAppBodyText(key: WhatsAppTemplateKey, locale: WhatsAppLocale): string {
   const [group, event] = key.split('.') as [
-    'order' | 'service' | 'ticket' | 'quote' | 'rsa' | 'delivery' | 'garage',
+    'order' | 'service' | 'ticket' | 'quote' | 'rsa' | 'delivery' | 'garage' | 'ustaad',
     string,
   ];
   return BODIES[locale][group][event] ?? '';
@@ -176,12 +196,14 @@ export function buildMetaTemplates(): BuiltMetaTemplate[] {
         {
           type: 'BODY',
           text: whatsAppBodyText(key, language),
-          example: { body_text: [def.params.map((p) => SAMPLE[p] ?? 'sample')] },
+          ...(def.params.length > 0
+            ? { example: { body_text: [def.params.map((p) => SAMPLE[p] ?? 'sample')] } }
+            : {}),
         },
       ];
       const button = META_TEMPLATE_COPY[key].button;
-      if (def.urlParam && button) {
-        const sample = SAMPLE[def.urlParam] ?? 'sample';
+      if (button && (def.urlParam || !button.path.includes('{{1}}'))) {
+        const sample = SAMPLE[def.urlParam ?? ''] ?? 'sample';
         components.push({
           type: 'BUTTONS',
           buttons: [
@@ -189,7 +211,9 @@ export function buildMetaTemplates(): BuiltMetaTemplate[] {
               type: 'URL',
               text: button.label[language],
               url: `${WHATSAPP_BUTTON_ORIGIN}${button.path}`,
-              example: [`${WHATSAPP_BUTTON_ORIGIN}${button.path.replace('{{1}}', sample)}`],
+              ...(def.urlParam
+                ? { example: [`${WHATSAPP_BUTTON_ORIGIN}${button.path.replace('{{1}}', sample)}`] }
+                : {}),
             },
           ],
         });
@@ -229,7 +253,7 @@ export function metaTemplateProblems(p: MetaTemplatePayload): MetaProblem[] {
     if (placeholderProblem(body.text, count) !== null || (count > 0 && Math.max(...numbers) !== count)) {
       problems.push('placeholder_numbering');
     }
-    if ((body.example.body_text[0]?.length ?? 0) !== count) problems.push('example_count');
+    if ((body.example?.body_text[0]?.length ?? 0) !== count) problems.push('example_count');
     if (/^\s*\{\{\d+\}\}/.test(body.text) || /\{\{\d+\}\}[\s.!?।]*$/.test(body.text))
       problems.push('param_at_edge');
     if (p.category === 'UTILITY' && utilityTemplateProblem(body.text) === 'promo_wording') {
@@ -241,7 +265,7 @@ export function metaTemplateProblems(p: MetaTemplatePayload): MetaProblem[] {
     for (const b of c.buttons) {
       if (b.text.length > 25) problems.push('button_text_too_long');
       if (b.url.length > 2000) problems.push('button_url_too_long');
-      if (b.url.includes('{{1}}') && b.example.length !== 1) problems.push('button_example');
+      if (b.url.includes('{{1}}') && (b.example?.length ?? 0) !== 1) problems.push('button_example');
     }
   }
   return problems;

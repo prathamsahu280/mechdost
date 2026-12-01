@@ -101,7 +101,9 @@ The English and Hindi bodies are in `packages/shared/src/notify-templates/{en,hi
 
 **Added 2026-12-01 (founder Q-CS-1), not yet submitted:** `service.workshop_cancelled` -> `workshop_booking_cancelled`, utility, en + hi, no button, `{{1}}` request code ("Booking {{1}} for your workshop is cancelled. You do not need to work on this vehicle."). Sent to every person of the workshop when a customer or staff cancels a booking it holds. Submit after the merge (`--submit --yes` creates only the missing one), then `--status --save`, then switch the event on.
 
-**Not added (on purpose):** Mechanic Network (no WhatsApp by design, spec 23), order delivered / cancelled and refunds for orders (email and the bell cover them; WhatsApp only where the person must act), partner application status for shops and workshops (email), shop offer reminders (`partner_new_order` plus the portal timer), cold rider invites (founder ruling 2026-11-29), WhatsApp OTP (`mechdost_otp`, Q56).
+**Added 2026-12-01 (founder), not yet submitted:** the Mechanic Network five, utility, en + hi, static URL buttons (no variable in the URL, so no sample): `ustaad_verified`, `ustaad_verification_update` (`{{1}}` a fixed phrase), `ustaad_message_request` (`{{1}}` count), `ustaad_question_answered` (`{{1}}` count), `ustaad_account_notice` (`{{1}}` a fixed phrase). Submit after the merge (`--submit --yes` creates only the missing ones), then `--status --save`, then switch the five events on in Admin → Notifications. They send only through the cooldown policy (spec 23 § 12; decisions 2026-12-01); the dry run prints all ten texts.
+
+**Not added (on purpose):** the rest of the Mechanic Network (likes, Kaam ka, follows, new posts, chat: bell only; spec 23), order delivered / cancelled and refunds for orders (email and the bell cover them; WhatsApp only where the person must act), partner application status for shops and workshops (email), shop offer reminders (`partner_new_order` plus the portal timer), cold rider invites (founder ruling 2026-11-29), WhatsApp OTP (`mechdost_otp`, Q56).
 
 ## If something fails
 

@@ -229,6 +229,39 @@ export const WHATSAPP_TEMPLATES = {
     urlParam: 'vehicleId',
     audience: 'customer',
   },
+  // Mechanic Network notices (founder 2026-12-01; spec 23 section 12). Sent only through `sendUstaadWhatsApp`, which applies the
+  // cooldown policy (`ustaad/whatsapp-policy.ts`). Likes, Kaam ka, follows and new posts never use WhatsApp. Static buttons
+  // (no URL variable), so no `urlParam`; params are a count or a word from a fixed list, never member-written text.
+  'ustaad.verified': {
+    name: 'ustaad_verified',
+    category: 'utility',
+    params: [],
+    audience: 'customer',
+  },
+  'ustaad.verification_update': {
+    name: 'ustaad_verification_update',
+    category: 'utility',
+    params: ['reason'],
+    audience: 'customer',
+  },
+  'ustaad.message_request': {
+    name: 'ustaad_message_request',
+    category: 'utility',
+    params: ['count'],
+    audience: 'customer',
+  },
+  'ustaad.question_answered': {
+    name: 'ustaad_question_answered',
+    category: 'utility',
+    params: ['count'],
+    audience: 'customer',
+  },
+  'ustaad.account_notice': {
+    name: 'ustaad_account_notice',
+    category: 'utility',
+    params: ['notice'],
+    audience: 'customer',
+  },
 } as const satisfies Record<string, WhatsAppTemplate>;
 
 export type WhatsAppTemplateKey = keyof typeof WHATSAPP_TEMPLATES;

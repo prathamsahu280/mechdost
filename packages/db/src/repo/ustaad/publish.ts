@@ -31,6 +31,7 @@ import type { Tx } from '../orders';
 import { recordUstaadEvent, type UstaadEventInput } from './events';
 import { recordIzzat } from './izzat';
 import { notifyUstaad } from './notify';
+import { sendUstaadWhatsApp } from './whatsapp';
 import { readUstaadSettingValues } from './settings';
 import type { UstaadTarget } from './targets';
 
@@ -169,6 +170,8 @@ export async function publishUstaadAnswer(tx: Tx, answerId: string): Promise<voi
       version: 1,
       params: { memberName: author.displayName, questionCode: q.code },
     });
+  // WhatsApp for answers is coalesced by the cooldown policy (founder 2026-12-01); the bell stays one per answer.
+  if (asker && author) await sendUstaadWhatsApp(tx, { kind: 'question_answered', userId: asker.userId });
 }
 
 /** A visible comment goes out: the post's reply count grows and the post author (and the parent's author) are told. */
@@ -260,6 +263,9 @@ export async function publishUstaadMessage(tx: Tx, messageId: string): Promise<v
         memberName: locale === 'hi' ? (me.displayNameHi ?? me.displayName) : me.displayName,
       }),
     });
+  // Message requests only (not chat messages): WhatsApp is coalesced by the cooldown policy (founder 2026-12-01).
+  if (other && other.muted !== true && me && requested)
+    await sendUstaadWhatsApp(tx, { kind: 'message_request', userId: other.userId });
 }
 
 /** True when the item already went out once (created visible, or released before). */

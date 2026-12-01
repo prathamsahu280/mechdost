@@ -72,6 +72,17 @@ export interface UstaadServerEventProps {
   };
   ustaad_answer_posted: { answerId: string; input: 'voice' | 'photo' | 'text' };
   /** Founder 2026-12-01 (Q-U-MINE1): a member edited the words of their own post, question or answer; ids and counts only. */
+  /**
+   * Founder 2026-12-01: what the WhatsApp cooldown did with one Mechanic Network notice. `kind` is the template
+   * kind, `reason` a code from `whatsapp-policy.ts`, `count` the events folded into the message (1 when not coalesced).
+   * No phone, no text; the member is the event's user id.
+   */
+  ustaad_whatsapp_decision: {
+    kind: 'verified' | 'verification_update' | 'message_request' | 'question_answered' | 'account_notice';
+    action: 'sent' | 'held' | 'coalesced' | 'skipped';
+    reason: string;
+    count: number;
+  };
   ustaad_content_edited: {
     kind: 'post' | 'question' | 'answer';
     targetId: string;
@@ -178,6 +189,7 @@ export const USTAAD_SERVER_EVENTS = [
   'ustaad_question_asked',
   'ustaad_answer_posted',
   'ustaad_content_edited',
+  'ustaad_whatsapp_decision',
   'ustaad_answer_helpful',
   'ustaad_best_answer_chosen',
   'ustaad_followed',

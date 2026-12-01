@@ -28,6 +28,11 @@ export const EVENT_LABEL = {
   'garage.paper_due': 'notify_ev_garage_paper_due',
   'garage.service_due': 'notify_ev_garage_service_due',
   'garage.km_update': 'notify_ev_garage_km_update',
+  'ustaad.verified': 'notify_ev_ustaad_verified',
+  'ustaad.verification_update': 'notify_ev_ustaad_verification_update',
+  'ustaad.message_request': 'notify_ev_ustaad_message_request',
+  'ustaad.question_answered': 'notify_ev_ustaad_question_answered',
+  'ustaad.account_notice': 'notify_ev_ustaad_account_notice',
 } as const satisfies Record<WhatsAppTemplateKey, string>;
 
 export const PROBLEM_LABEL = {
@@ -53,12 +58,17 @@ export const SAMPLES: Record<string, string> = {
   code: 'PA-RPR-2026-7K3QWX',
   paper: 'PUC',
   when: '15 Dec 2026',
+  reason: 'we need a few more details',
+  count: '3',
+  notice: 'one of your posts was removed',
 };
 
 /** Hindi preview values where the English sample is a word, not a code (hindi-coverage, 2026-11-30). */
 const SAMPLES_HI: Record<string, string> = {
   paper: 'प्रदूषण जाँच',
   when: '15 दिसंबर 2026',
+  reason: 'कुछ और जानकारी चाहिए',
+  notice: 'आपकी एक पोस्ट हटाई गई',
 };
 
 /** The preview values of a template's params in the language of the text being previewed. */

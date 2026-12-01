@@ -977,6 +977,16 @@ interface SmartCorrectionEngine {
 | `ustaad.security_freeze` (SR-2)                                                                                   | member (old channels too)      | bell/push + email                                     | —                          |
 | `staff.ustaad_report` / `staff.ustaad_report_overdue` / `staff.ustaad_media_budget` / `staff.ustaad_verification` | community managers in the city | bell/push                                             | decided                    |
 
+**WhatsApp, five notices only (founder 2026-12-01).** `ustaad_verified`, `ustaad_verification_update`, `ustaad_message_request`,
+`ustaad_question_answered`, `ustaad_account_notice` (UTILITY, en + hi, static button into `/ustaad…`); everything else in this
+table is bell (and email where listed) only, and the other WhatsApp cells above are not wired. They go through an anti-spam
+cooldown (`whatsapp-policy.ts`): urgent kinds (verified, verification update, account notice) once per decision, held only by
+the quiet hours (a ban goes at any hour); message requests (6 h) and answers (3 h) have a per-member cooldown, events inside
+it are counted and leave as ONE message with the count, nothing is sent if the member opened the network after the events or
+is in the app (15 min); at most 3 network WhatsApps per member per IST day; quiet hours 21:00 to 08:00 IST hold chatty kinds
+to the morning. All thresholds are `ustaad.notify.wa_*` settings. Queue: `ustaad_whatsapp_holds`; worker `ustaad_whatsapp_release`
+(60 s); event `ustaad_whatsapp_decision`. Decisions 2026-12-01.
+
 WhatsApp templates (UTILITY, en + hi) are catalogued but stay off until Meta approves them and staff switch them on
 (spec 10 approval gate). Offers on WhatsApp only with the `ustaad_offers` consent, MARKETING category, at most
 `promo.whatsapp_per_week` (2). No streak timers, no guilt copy. Weekly digest instead of many pings for low-priority
