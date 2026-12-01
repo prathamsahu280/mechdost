@@ -1,6 +1,16 @@
 'use client';
 
-import { BellOff, Camera, ChevronRight, Inbox, MessageCircle, Mic, Share2, Users } from 'lucide-react';
+import {
+  BellOff,
+  Camera,
+  ChevronRight,
+  Inbox,
+  MessageCircle,
+  MessageCirclePlus,
+  Mic,
+  Share2,
+  Users,
+} from 'lucide-react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useRef } from 'react';
@@ -35,15 +45,29 @@ export function ThreadList({ box }: { box: ThreadBox }) {
 
   return (
     <div className="mx-auto grid max-w-2xl grid-cols-1 gap-5">
-      <header className="grid gap-1">
-        <h1
-          ref={heading}
-          tabIndex={-1}
-          className="font-heading text-[clamp(24px,5vw,32px)] font-extrabold tracking-[-0.02em] text-ink"
-        >
-          {t('title')}
-        </h1>
-        <p className="text-[15px] leading-relaxed text-muted">{t('intro')}</p>
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div className="grid min-w-0 flex-1 gap-1 basis-56">
+          <h1
+            ref={heading}
+            tabIndex={-1}
+            className="font-heading text-[clamp(24px,5vw,32px)] font-extrabold tracking-[-0.02em] text-ink"
+          >
+            {t('title')}
+          </h1>
+          <p className="text-[15px] leading-relaxed text-muted">{t('intro')}</p>
+        </div>
+        {/* The one way to start a conversation: pick a member (their profile's Message opens the request form,
+            so a first message is still a request until accepted). The empty state carries its own button. */}
+        {loaded.state === 'ok' && items.length === 0 ? null : (
+          <Link
+            href={localePath('/ustaad/discover', locale)}
+            className={`${btnPrimary} shrink-0`}
+            data-track="ustaad_messages_new_chat"
+          >
+            <MessageCirclePlus aria-hidden="true" className="size-5" />
+            {t('newChat')}
+          </Link>
+        )}
       </header>
 
       <TabLinks

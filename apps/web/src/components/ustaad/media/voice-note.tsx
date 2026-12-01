@@ -299,7 +299,17 @@ export function VoiceNote({
               <Play aria-hidden="true" className="size-5" />
             )}
           </span>
-          {playing ? t('pauseVoice') : state === 'loading' ? t('voiceLoading') : t('playVoice')}
+          {/* The three words share one cell, so the pill keeps the widest width whatever the state: Listen and
+              everything below never move when play turns to pause (founder video 2026-12-01). */}
+          <span className="grid text-left">
+            <span className={`[grid-area:1/1] ${playing ? '' : 'invisible'}`}>{t('pauseVoice')}</span>
+            <span className={`[grid-area:1/1] ${state === 'loading' ? '' : 'invisible'}`}>
+              {t('voiceLoading')}
+            </span>
+            <span className={`[grid-area:1/1] ${!playing && state !== 'loading' ? '' : 'invisible'}`}>
+              {t('playVoice')}
+            </span>
+          </span>
           {meta ? <span className="font-semibold tabular-nums">{meta}</span> : null}
         </button>
         <p role="status" className={state === 'failed' ? 'text-sm font-bold text-error' : 'sr-only'}>
