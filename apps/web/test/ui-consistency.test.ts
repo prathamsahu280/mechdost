@@ -220,6 +220,9 @@ describe('component fixes found by paired-align (audit 2026-12-01)', () => {
     expect(s).toMatch(/u-reply-field[^"]*\bpy-\[9px\]/);
     expect(s).not.toMatch(/u-reply-field[^"]*\bpy-2\.5/);
   });
+  it('the conversation composer field is 48 px, as high as its round buttons (24 line + 2 x 11 + 2 border)', () => {
+    expect(read('components/ustaad/messages/composer.tsx')).toMatch(/min-h-12 w-full[^']*\bpy-\[11px\]/);
+  });
   it('the phone number input carries no own top margin beside the +91 box (mt-0 lost to mt-1)', () => {
     const s = read('components/auth/login-flow.tsx');
     expect(s).toContain('${authInputBase} box-border h-12 min-h-0');

@@ -33,7 +33,7 @@ const ROUND =
 const ROUND_QUIET = `${ROUND} border border-input-border bg-surface text-ink hover:bg-pill`;
 const ROUND_PRIMARY = `${ROUND} bg-accent-button text-white hover:bg-accent-button-hover`;
 const PILL_FIELD =
-  'min-h-12 w-full resize-none overflow-y-auto rounded-3xl border border-input-border bg-surface px-4 py-3 text-base leading-6 text-ink placeholder:text-muted focus-visible:outline-3 focus-visible:outline-offset-1 focus-visible:outline-focus';
+  'min-h-12 w-full resize-none overflow-y-auto rounded-3xl border border-input-border bg-surface px-4 py-[11px] text-base leading-6 text-ink placeholder:text-muted focus-visible:outline-3 focus-visible:outline-offset-1 focus-visible:outline-focus';
 
 /**
  * The message composer of an open conversation (WhatsApp habit): a text line with Send, a Voice button that starts
