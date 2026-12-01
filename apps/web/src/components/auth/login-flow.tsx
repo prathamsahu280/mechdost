@@ -967,7 +967,10 @@ export function LoginFlow() {
         {t('phone')}
       </label>
       <div className="mt-1 flex items-stretch gap-2">
-        <span className="inline-flex min-h-12 items-center rounded-input border border-input-border bg-surface-alt px-3 text-[16px] font-bold text-ink">
+        <span
+          data-phone-prefix
+          className="box-border inline-flex h-12 shrink-0 items-center rounded-input border border-input-border bg-surface-alt px-3 text-[16px] leading-6 font-bold text-ink"
+        >
           +91
         </span>
         <input
@@ -984,7 +987,7 @@ export function LoginFlow() {
           onChange={(e) => {
             setPhone(e.target.value);
           }}
-          className={`${authInput} mt-0`}
+          className={`${authInput} mt-0 box-border h-12 min-h-0`}
         />
       </div>
       {fieldError('login-phone')}
@@ -1105,6 +1108,7 @@ export function LoginFlow() {
             {t('newHere')}{' '}
             <button
               type="button"
+              data-step-signup
               onClick={() => {
                 goTo('signup-phone');
               }}

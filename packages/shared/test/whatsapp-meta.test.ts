@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { WHATSAPP_TEMPLATES, type WhatsAppTemplateKey } from '../src/whatsapp';
+import {
+  RETIRED_WHATSAPP_TEMPLATE_NAMES,
+  WHATSAPP_TEMPLATES,
+  type WhatsAppTemplateKey,
+} from '../src/whatsapp';
 import {
   META_TEMPLATE_COPY,
   buildMetaTemplates,
@@ -166,5 +170,44 @@ describe('quote templates reach Meta (2026-11-16 merge: quote catalogue entries 
     const ready = built.find((t) => t.payload.name === 'quote_price_ready' && t.payload.language === 'en');
     expect(JSON.stringify(ready)).toContain('QT-RPR-2026');
     expect(JSON.stringify(ready)).toContain('/quotes/{{1}}');
+  });
+});
+
+describe('Mechanic Network templates reworded for UTILITY (2026-12-01; Meta had classed the first wording MARKETING)', () => {
+  const reworded = {
+    'ustaad.message_request': 'ustaad_message_request_v2',
+    'ustaad.question_answered': 'ustaad_answer_received_v2',
+    'ustaad.account_notice': 'ustaad_account_update_v2',
+  } as const;
+  const rewordedNames: string[] = Object.values(reworded);
+
+  it('points each event at its _v2 name, UTILITY, en + hi, passing the offline Meta rules', () => {
+    const built = buildMetaTemplates();
+    for (const [key, name] of Object.entries(reworded)) {
+      expect(WHATSAPP_TEMPLATES[key as keyof typeof reworded].name).toBe(name);
+      for (const language of ['en', 'hi']) {
+        const t = built.find((b) => b.payload.name === name && b.payload.language === language);
+        expect(t, `${name} ${language}`).toBeDefined();
+        expect(t?.payload.category).toBe('UTILITY');
+        if (!t) throw new Error(`${name} ${language} missing`);
+        expect(metaTemplateProblems(t.payload)).toEqual([]);
+      }
+    }
+  });
+
+  it('has no call-to-action or curiosity wording in the bodies', () => {
+    const bad = /\b(tap|click|check out|see who|good news)\b|खुशखबरी|टैप/i;
+    for (const t of buildMetaTemplates().filter((b) => rewordedNames.includes(b.payload.name))) {
+      const body = t.payload.components.find((c) => c.type === 'BODY');
+      expect(body && 'text' in body ? body.text : '').not.toMatch(bad);
+    }
+  });
+
+  it('never references a retired name from any event, and the CLI lists them as not in the catalogue', () => {
+    const names: string[] = keys.map((k) => WHATSAPP_TEMPLATES[k].name);
+    for (const old of RETIRED_WHATSAPP_TEMPLATE_NAMES) {
+      expect(names).not.toContain(old);
+      expect(statusesByKey([{ name: old, language: 'en', status: 'APPROVED' }])).toEqual({});
+    }
   });
 });

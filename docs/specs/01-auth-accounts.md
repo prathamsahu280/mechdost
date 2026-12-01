@@ -148,6 +148,7 @@ A new account section `wishlist` (real sign-in only; `lib/sections.ts`): saved p
 
 - Signed in with an account that has no name: the sign-in page says "You're already signed in." (`auth.alreadySignedInNoName`) with the same account link, never "signed in as ." (like `account.helloNoName`).
 - Phone-code send failures are mapped by the pure `phoneSendFailFor(code)` in `lib/auth/auth-errors.ts`: `auth/invalid-phone-number` -> phone field error; `auth/invalid-app-credential`, `auth/missing-app-credential`, `auth/captcha-check-failed` -> security-check message (`errBotCheck`); `auth/too-many-requests`, `auth/quota-exceeded` -> `errTooManyCodes`; `auth/network-request-failed` -> `errNetwork` ("check your connection"); anything else (incl. `auth/operation-not-allowed`) -> generic `errUnavailable`. The partner status check has the matching `statusErr_network`.
+- A refused reCAPTCHA token (`auth/invalid-recaptcha-token`, `auth/captcha-check-failed`; not the 60 s timeout) is retried once automatically with a new verifier on a fresh host (event `auth_code_retry`); a warmed verifier older than 90 s is replaced at send time; `invalid-/missing-recaptcha-token` and `recaptcha-not-enabled` show the bot-check message instead of the generic one (2026-12-01).
 - Every send/confirm failure also records the client event `auth_code_failed` with the Firebase code only (spec 12). Tests: `apps/web/test/auth-send-errors.test.ts`.
 
 ## Change password, Security card, header Sign out (built 2026-11-22, user request, Q213)

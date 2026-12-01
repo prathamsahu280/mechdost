@@ -79,6 +79,8 @@ export const USTAAD_SETTINGS = {
   'ustaad.posts.video_max_s': int(15, 300, 180),
   'ustaad.posts.max_photos': int(1, 10, 6),
   'ustaad.posts.per_day': int(1, 100, 20),
+  /** Off hides the optional profile photo control and every member photo (initials show instead); content kept. */
+  'ustaad.profile.photos_enabled': bool(true),
   'ustaad.posts.types.voice': bool(true),
   'ustaad.posts.types.photo': bool(true),
   'ustaad.posts.types.video': bool(true),

@@ -246,7 +246,9 @@ Until `DEPLOY_ENABLED=true`, the workflow only builds and pushes images (which a
 
 **Concurrency:** one deploy at a time (`deploy-production` group); a second one waits.
 
-**Memory budget (server 1.9 GB RAM + 2 GB swap).** Container limits in `deploy/compose.yml`: web 512 MB, API 448 MB, worker 256 MB, srh 160 MB, Caddy 128 MB, Redis 96 MB = 1,600 MB; measured use before this change about 1.4 GB. During a release one extra container runs: first an API (limit 448 MB), then, after the old API is gone, a web container (limit 512 MB). The apps are switched **one after the other, never both at once**, so the peak is the steady state plus one container, about 1.4 GB + 0.3 to 0.5 GB = **1.7 to 1.9 GB**: tight, and it relies on swap for a minute. Before the first rollout measure the real numbers (`free -m; docker stats --no-stream` on the server, and again in the middle of a release). If swap use during a release is more than a few hundred MB, either raise the instance to 4 GB (t3.medium, also noted in § 8) or stop the worker for the release (`docker compose stop worker` before `release.sh`; the script starts it again). The worker is the cheapest thing to pause: it only sends queued messages, which wait in the outbox.
+**Memory budget (server 1.9 GB RAM + 2 GB swap).** Container limits in `deploy/compose.yml`: web 512 MB, API 448 MB, worker 256 MB, srh 160 MB, Caddy 128 MB, Redis 96 MB = 1,600 MB; measured use before this change about 1.4 GB.
+
+**Expected after the RAM change (2026-12-01; verify with the commands in `docs/runbooks/monitoring.md` § Memory):** API about 140 to 180 MB (was 369 MB: runtime source maps about 124 MB and the 121 MB GeoIP file gone, heap capped at 256 MB), worker about 100 MB (was 141 MB, heap cap 160 MB), web below 330 MB (was 358 MB, heap cap 320 MB, in-memory page cache 32 MB). Heap caps (`--max-old-space-size`) sit about 25 to 40 % under each container limit so code, buffers and sharp fit outside the heap: API 256 of 448 MB, worker 160 of 256 MB, web 320 of 512 MB. Total about 1.0 GB steady state, so a release peak is about 1.3 GB. During a release one extra container runs: first an API (limit 448 MB), then, after the old API is gone, a web container (limit 512 MB). The apps are switched **one after the other, never both at once**, so the peak is the steady state plus one container, about 1.4 GB + 0.3 to 0.5 GB = **1.7 to 1.9 GB**: tight, and it relies on swap for a minute. Before the first rollout measure the real numbers (`free -m; docker stats --no-stream` on the server, and again in the middle of a release). If swap use during a release is more than a few hundred MB, either raise the instance to 4 GB (t3.medium, also noted in § 8) or stop the worker for the release (`docker compose stop worker` before `release.sh`; the script starts it again). The worker is the cheapest thing to pause: it only sends queued messages, which wait in the outbox.
 
 **What changes for visitors:** nothing. In-flight requests finish on the old slot (drain), new ones go to the new slot. A tab that stays open across a deploy still needs the version-skew reload (decisions 2026-12-01, `lib/version-skew.ts`): that is a separate matter from downtime.
 
@@ -290,17 +292,21 @@ All commands run on the server (`ssh ubuntu@13.207.157.3`, then `cd /opt/mechdos
 The "Where you're signed in" list shows "Near Raipur, Chhattisgarh" from the free **DB-IP City Lite** file (CC BY 4.0, credit
 shown on the screen). The file is not in git and not downloaded by the app: you put it on the server, once, then monthly.
 Without it everything works and no place is shown. The compose file mounts `/opt/mechdost/geoip` read-only into the API as
-`/geoip` and sets `GEOIP_CITY_DB=/geoip/dbip-city-lite.mmdb`.
+`/geoip` and sets `GEOIP_CITY_DB=/geoip/dbip-city-lite-in.mmdb` (since 2026-12-01 the **India-only copy**, 4 MB; the 125 MB world
+file was read whole into the API's memory, about 121 MB of its RSS). Outside India no place is shown (same as no match).
 
 ```
 cd /opt/mechdost && mkdir -p geoip && cd geoip
 M=$(date +%Y-%m)    # the file for the current month is published on the 1st; use the previous month before it exists
 curl -fL -o dbip-city-lite.mmdb.gz "https://download.db-ip.com/free/dbip-city-lite-$M.mmdb.gz"
 gunzip -f dbip-city-lite.mmdb.gz && ls -l dbip-city-lite.mmdb
+# Shrink to the India-only file the API reads (tool is in the API image; ~15 s, needs ~400 MB free RAM for a moment):
+docker run --rm -e NODE_OPTIONS=--max-old-space-size=1024 -v /opt/mechdost/geoip:/geoip --user 1000 \n  ghcr.io/prathamsahu280/mechdost-api:main node dist/geoip-india.mjs /geoip/dbip-city-lite.mmdb /geoip/dbip-city-lite-in.mmdb
+ls -l dbip-city-lite-in.mmdb && rm dbip-city-lite.mmdb   # ~4 MB; keep the world file only while shrinking
 docker compose restart api   # first time only; later refreshes are picked up by the running API without a restart
 ```
 
-- **Refresh monthly** (same commands; replace the file in place). The API watches the file and reloads it.
+- **Refresh monthly** (same commands; the output is written to a temp name and renamed, so the reload never sees a half file). The API watches the file and reloads it.
 - If the download page changes, get the "IP to City Lite" MMDB from https://db-ip.com/db/download/ip-to-city-lite.
 - Check: `docker compose logs api | grep geoip` shows `geoip_ready` (or `geoip_unavailable` with the reason).
 - The mapping from the compose file: if `geoip/` did not exist when the API started, Docker created it empty; download the

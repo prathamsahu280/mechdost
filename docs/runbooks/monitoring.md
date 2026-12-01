@@ -28,7 +28,7 @@ A 429 `RATE_LIMITED` response carries `Retry-After` and `RateLimit-Limit/Remaini
 | `SENTRY_RELEASE`                                                              | set by `deploy/compose.yml` (`IMAGE_TAG`) | the deployed commit                                                                   |
 | `NEXT_PUBLIC_SENTRY_DSN`                                                      | GitHub variable (build argument)          | DSN of project `mechdost-api` (the website project — the slug is a historic accident) |
 | `SENTRY_AUTH_TOKEN`                                                           | GitHub **secret** only                    | org token with CI scope (source-map upload); never on the server                      |
-| `SENTRY_ORG`, `SENTRY_PROJECT_WEB`, `SENTRY_URL`                              | GitHub variables                          | `mechdost`, `mechdost-api`, `https://de.sentry.io`                                    |
+| `SENTRY_ORG`, `SENTRY_PROJECT_WEB`, `SENTRY_PROJECT_API`, `SENTRY_URL`        | GitHub variables                          | `mechdost`, `mechdost-api`, `https://de.sentry.io`                                    |
 | `SENTRY_API_TOKEN`                                                            | server `.env`                             | read-only Internal Integration token (64 hex) for Admin → Errors                      |
 | `SENTRY_ORG`, `SENTRY_PROJECT_WEB`, `SENTRY_PROJECT_API`, `SENTRY_REGION_URL` | server `.env`                             | `mechdost`, `mechdost-api`, `mechdost-api-actual`, `https://de.sentry.io`             |
 | `POSTHOG_KEY`                                                                 | server `.env`                             | project API key `phc_…`                                                               |
@@ -156,3 +156,8 @@ server, resend}`; failures `usage_check_failed` (never stops the worker).
 - Tables (migration 0103): `usage_runs`, `usage_snapshots` (append-only, ML-ready: metric code with its unit, bigint
   value, limit at the time, source, UTC time), `usage_alerts` (append-only, unique per metric + level + month),
   `usage_limits` and `usage_alert_config` (the admin's, versioned and audited), `usage_counters` (our R2 counts).
+
+## API and worker traces, and memory (2026-12-01)
+
+- The API image no longer runs with `--enable-source-maps`. Its source maps are uploaded to Sentry at image build (project `SENTRY_PROJECT_API`, release = the commit, the same value the runtime reports as `SENTRY_RELEASE`) and removed from the image. Sentry shows TypeScript file and line; `docker compose logs api` shows bundled `dist/server.mjs:LINE` frames. To read a log frame locally: build the API (`pnpm --filter @mechdost/api build`) at the same commit and open `dist/server.mjs.map`, or find the same error in Sentry. If Sentry frames are minified, the Deploy run had no `SENTRY_AUTH_TOKEN` secret or no `SENTRY_PROJECT_API` variable (the build prints "Sentry source-map upload failed" and still deploys).
+- Memory check after a deploy: `docker stats --no-stream`; per process `docker exec <api-container> sh -c 'grep -E "VmRSS|RssAnon|RssFile" /proc/1/status'` (RssAnon is the heap plus buffers); the heap cap in force: `docker exec <api-container> printenv NODE_OPTIONS`.

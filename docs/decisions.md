@@ -851,6 +851,19 @@ User 2026-11-15 ~01:00 IST: "go ahead and work on the 1,2,3,4,5,6" (6 = shop Wha
 - **Reason:** founder, 2026-11-29: "a lot of stuff failing to load and asking me to sign in again while i just signed in like 2 minutes ago". API logs showed no 401s but four `GET /v1/me/garage` 504s at the API's 10 s timeout. Every API helper treated "no token" as "signed out" and swallowed errors from the token refresh (`.catch(() => null)`), and a resume that failed to connect ended the site session.
 - **Alternatives:** map 5xx to the sign-in message less often (does not fix the null token path); a global statement timeout on the pool (Supabase transaction pooler may reject the startup parameter; queued as Q-STMT-1 in `docs/questions-for-user.md`).
 
+## 2026-12-01 — Mechanic Network: an optional profile photo (founder)
+
+Founder: "give mechanics option to add a profile photo in the mechanic network its completely optional tho".
+
+- **No migration:** `ustaad_members.photo_media_id` (nullable FK to `ustaad_media`, `ON DELETE SET NULL`, indexed) has existed since `0088`; the member card DTO, the post author DTO, `usefulBy` and the "profile photo of a member who has not left and is not banned" host of `readableUstaadMedia` already carry it. What was missing is the way to set it, the UI and the setting.
+- **API:** `PUT /ustaad/me/photo {mediaId}` and `DELETE /ustaad/me/photo` (actor-scoped, strict Zod, the member write rate rule, `ustaad_events` `photo_set` / `photo_removed`, analytics `ustaad_profile_photo_set {replaced}` / `ustaad_profile_photo_removed {by}`). The media must be the caller's own image in the live bucket, `verified` (cleared by the upload pipeline), without a `safety_flagged` event (`PHOTO_FLAGGED`), not yet used by a post, comment, message or another member (`USTAAD_MEDIA_INVALID` for foreign, missing, wrong kind or reused: one answer, no probing; `PHOTO_NOT_CLEARED` for pending or rejected). A conditional update on the member `version` (409 `STALE_MEMBER`). `MemberView` and the card now carry `photoMediaId`.
+- **Admin control:** `ustaad.profile.photos_enabled` (default on; Admin → Ustaad → General). Off: new photos refused (`PHOTOS_OFF`), the control disappears from Me, and `readableUstaadMedia` stops serving member photos, so every avatar falls back to the initials. Nothing is deleted.
+- **Moderation:** staff can take a photo down with `removeUstaadMemberPhotoByStaff` (clears the column, event `photo_removed` with a reason code, never on one's own member row). The existing report/removal flow already treats a member's photo as part of the `member` target. A removed or blocked photo is simply unreadable (404) and the avatar keeps its initials. Not built: an admin screen button for the takedown (the repository function is ready; queued with the console round).
+- **Web:** Me → under the ID card, "Profile photo (optional)": pick (camera or gallery) → square crop preview with a zoom slider (centred crop, no new dependency) → the picture is redrawn at 480 x 480 on the phone (no EXIF) → the normal upload with progress → set. Change / Remove when set. `Avatar` (feed, comments, stories, "found it useful" row, Discover, Messages list and thread, new chat, My network) shows the photo over the initials in a box of fixed size (no layout shift), the signed URL is asked for only near the screen and cached 5 minutes per photo, `alt=""` (the name is next to it). Never shown to non-members, never in WhatsApp or email.
+- **Security review fix (2026-12-01):** in the image pipeline the file became `verified` before the classifier verdict was written, so a photo could be set in that gap. The verdict (`safety_flagged`) is now written BEFORE `verified`; `flagUstaadMediaUnsafe` also clears any member photo pointing at the file in the same transaction (`photo_removed` by system, reason `safety_flagged`); `readableUstaadMedia` refuses a flagged file in the member-photo branch. The staff takedown API route is not built (needs city scoping and audit wiring); the repository function is ready and the route is queued.
+- **Reason:** founder request; reuses the media pipeline, safety pass and visibility rules instead of a second photo path. **Alternatives:** a crop library (new dependency, rejected: the centred zoom crop is enough); a new `member_photo` report target (the `member` target already covers the photo).
+- Tests: `packages/db/test/ustaad-profile-photo.test.ts`, `apps/api/test/ustaad-profile-photo-api.test.ts`, `apps/web/test/ustaad-avatar-photo.test.ts`; state-audit axes `photo` on API-USTAAD-ME / FEED / MESSAGES / DISCOVER.
+
 ## 2026-12-01 — The workshop is told when a booking it holds is cancelled (founder, Q-CS-1)
 
 Founder: "Yes workshops should get the cancel notice", and "U can create a WhatsApp template for them too".
@@ -885,6 +898,10 @@ Founder hit the error page on /checkout while paying (live ₹1 rider test). Evi
 ## 2026-12-01 — Dock "Network" tab for Mechanic Network members (founder)
 
 Founder: "for mechanics at the bottom bar … remove one of the 4 … and then add mechanic network down there for easy accessibility". Builder call on which one: "Workshops" (finding a workshop is for vehicle owners) becomes "Network" (/ustaad) for anyone the pre-paint partner hint marks mechanic or workshop (the people the network is for); everyone else keeps today's dock. CSS swap (`.tab-guest-only` / `.tab-member-only`), no session read, no layout shift. Guard: `apps/web/test/network-tab.test.ts`.
+
+## 2026-12-01 — Account menu drawn over "Recently viewed" (founder desktop photo)
+
+Cause: /account returned two siblings (overview + Recently viewed) into the account grid (220px menu | content); the second landed in the menu column on row 2 and slid under the sticky menu on scroll. Fix: the page returns one content column. Guard: apps/web/test/account-single-column.test.ts (no account page returns a fragment of sibling blocks). Why the audit missed it: no account row seeds Recently viewed at desktop width and scrolls; added to the consistency sweep follow-ups.
 
 ## PENDING DECISIONS (ask "what's pending" to review)
 
@@ -3873,3 +3890,28 @@ from and stuff"; "make sure u don't slow the api down or increase any usage cost
   `ASSISTANT_ENABLED=true` (the key is already set for smart correction; `ASSISTANT_MODEL` may stay unset = Haiku),
   restart API and worker. Off again: `ASSISTANT_ENABLED=false`, or the admin sets the ₹ cap to 0 (free answers keep
   working).
+
+## 2026-12-01 - Phone-code send: a refused reCAPTCHA token is retried once with a new verifier
+
+Founder (iPhone, sign-up "Send code"): "Sign-in isn't working right now". Analytics `auth_code_failed` stage `send` showed `auth/invalid-recaptcha-token` (about 8 times since 2026-11-22) and 3x `auth/captcha-check-failed`. The Firebase project had phone enforcement ENFORCE plus SMS toll-fraud protection (console side, handled by the founder/lead, not code).
+
+- Cause in code: `auth/invalid-recaptcha-token` was not mapped, so it fell to "unavailable" (the generic message); a warmed verifier rendered while the person typed could also hold a stale token.
+- Fix: `invalid-recaptcha-token`, `missing-recaptcha-token`, `recaptcha-not-enabled` map to the `captcha` reason; `sendPhoneCode` retries once with a brand-new verifier on a fresh host when the token is refused (never on the 60 s closed-challenge timeout, never twice) and records `auth_code_retry { code, path }`; a warmed verifier older than 90 s is dropped. Rules live in `apps/web/src/lib/auth/phone-send.ts`; tests in `apps/web/test/auth-phone-send-retry.test.ts`.
+- `errBotCheck` copy now says "We couldn't confirm you're not a robot. Please press the button again." (en + hi; shared with the Turnstile refusal, so it names "the button").
+- Challenge visibility checked: the badge host is `h-0 overflow-hidden`, but Google's v2 fallback challenge is appended to `document.body` as its own fixed overlay, so the host clipping and the bottom dock do not hide it.
+
+- Same day, founder (iPhone screenshot): the "+91" box was taller than the number input. Both now have an explicit `h-12` with `box-border` (the input only had `min-h-12`, which the 16 px iOS font and line height could grow past the box); one shared row (`phoneForm`) for sign-up, forgot password and the staff step. Audit row `LOGIN-SIGNUP-PHONE` opens "Create an account" and the geometry rule `phone-prefix` fails when the two heights or tops differ by more than 1 px. Checkout and other forms have no prefix box.
+
+## 2026-12-01 — Three Mechanic Network WhatsApp templates reworded and resubmitted as `_v2` (Meta put the first wording in MARKETING)
+
+Founder: "Reword those 5 templates and resubmit them in proper category". Meta classed `ustaad_account_notice` (en, hi), `ustaad_message_request` (en, hi) and `ustaad_question_answered` (hi) as MARKETING (about 6 to 7 times the price, delivery caps); a template's category cannot be changed. Ruling: new names (`ustaad_account_update_v2`, `ustaad_message_request_v2`, `ustaad_answer_received_v2`; one name per event for both languages, so `question_answered` en moves too), the three old names are listed in `RETIRED_WHATSAPP_TEMPLATE_NAMES` and never sent. Wording follows Meta's template guidelines (utility = tied to the person's own account/transaction, no promotional or persuasive intent): no "Good news", no "Tap below to see...", no vague hook; each body states the fact about the person's own account or activity, with a plain "View ..." button to the specific page. Details and texts: `docs/runbooks/whatsapp-templates.md`. `wa-enable-all.ts` brings an existing admin row for these three events to the new default text.
+
+## 2026-12-01 - RAM: API/worker source maps to Sentry, no runtime source maps, heap caps, India-only GeoIP
+
+Live server (1.9 GB): API 369 MB, web 358 MB, worker 141 MB. Measured: parsing `server.mjs.map` under `--enable-source-maps` cost about 124 MB RSS, and `maxmind` read the 121 MB DB-IP world file whole into memory.
+
+- **Source maps:** the API image build injects debug ids, uploads `dist/*.mjs.map` to Sentry EU for release = the commit (secret `sentry_auth_token` as a build secret, args `SENTRY_ORG`, `SENTRY_PROJECT_API`, `SENTRY_RELEASE`; `@sentry/cli` 3.8.2 is a dev dependency of the API) and deletes every `.map`. `--enable-source-maps` is gone from the image; Node logs show bundled line numbers, Sentry shows TypeScript frames.
+- **Heap caps:** API 256 MB (Dockerfile), worker 160 MB (compose env), web 320 MB (Dockerfile), each about 25 to 40 % under its container limit. A cap makes a leak fail fast with a clean restart instead of swapping the 1.9 GB host.
+- **Next.js:** `cacheMaxMemorySize` 32 MB (default 50 MB); disk caching and Cache-Control headers unchanged. The image optimiser keeps its on-disk cache.
+- **GeoIP:** the API reads an India-only copy of DB-IP City Lite (125 MB to 4.1 MB, 300,000 random IPv4 lookups: all Indian answers identical, none outside India), made by `geoip-india` from the world file after the monthly download (runbook 5.1). Outside India the device list shows no place (it was "Near Montreal"; Indian accounts are the launch market). CC BY 4.0 credit unchanged. Alternative rejected: DB-IP Country Lite (loses the city, which the device list shows).
+- Guard: `packages/shared/test/ram-budget.test.ts`; GeoIP: `apps/api/test/mmdb-india.test.ts`.

@@ -90,7 +90,8 @@ describe('deploy workflow hands the stack update to release.sh', () => {
   });
 });
 
-describe.skipIf(!hasBash())('release.sh dry run', () => {
+// Each case spawns bash on the real script: 5–9 s on a loaded Windows machine, so the default 5 s limit flaked.
+describe.skipIf(!hasBash())('release.sh dry run', { timeout: 60_000 }, () => {
   const env = '.env';
   it('first release: starts the new slot before the old one stops, API before web, switch between', () => {
     const out = dryRun({ [env]: 'COMPOSE_PROFILES=api\n' }, { MD_LEGACY: 'web,api' });

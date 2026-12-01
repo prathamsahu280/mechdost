@@ -1666,6 +1666,23 @@ export async function flagUstaadMediaUnsafe(
     actorRole: 'system',
     props: { scorePct: input.scorePct },
   });
+  // A member photo that was set before the verdict arrived is taken down in the same transaction (initials show).
+  const holders = await tx
+    .update(ustaadMembers)
+    .set({ photoMediaId: null })
+    .where(eq(ustaadMembers.photoMediaId, input.mediaId))
+    .returning({ id: ustaadMembers.id, cityId: ustaadMembers.cityId });
+  for (const h of holders)
+    await recordUstaadEvent(tx, {
+      entityType: 'member',
+      entityId: h.id,
+      kind: 'photo_removed',
+      reasonCode: 'safety_flagged',
+      actorId: null,
+      actorRole: 'system',
+      cityId: h.cityId,
+      props: { mediaId: input.mediaId },
+    });
 }
 
 /**

@@ -202,6 +202,8 @@ export type Tutorial = z.infer<typeof TutorialDto>;
 
 export const MyCardDto = z.object({
   member: MemberViewDto,
+  /** Admin switch `ustaad.profile.photos_enabled`: off hides the optional photo control. Absent = on. */
+  photosEnabled: z.boolean().optional(),
   /** Plain follower count, rounded above 1,000 ("1.2k"). */
   followers: z.string(),
   /** Followers that count for levels (SR-9), shown next to the rule. */

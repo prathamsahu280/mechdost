@@ -71,7 +71,8 @@ function card(c: AuditCase, n: number, level: Card['level'] = 'pakka', verified 
     official: false,
     areaLabel: 'Telibandha',
     areaLabelHi: 'तेलीबांधा',
-    photoMediaId: null,
+    // Optional profile photo (2026-12-01): the `photo` axis gives the odd members a photo, the rest keep initials.
+    photoMediaId: c.state.photo === 'set' && n % 2 === 1 ? uuid(960 + n) : null,
   };
 }
 
@@ -320,6 +321,7 @@ const range = (n: number, from = 1) => Array.from({ length: n }, (_, i) => from 
 export function ustaadNetworkMocks(): Mock[] {
   return [
     meMember(),
+    ...mediaMocks(),
     get(/^\/ustaad\/follows$/, MemberPageDto, (c, q) => {
       if (c.state.list === 'error') return failed();
       const cursor = q.get('cursor');
@@ -397,6 +399,7 @@ function discoverPage(c: AuditCase, cursor: string | null): Out<typeof DiscoverP
 export function ustaadDiscoverMocks(): Mock[] {
   return [
     meMember(),
+    ...mediaMocks(),
     get(/^\/ustaad\/discover$/, DiscoverPageDto, (c, q) =>
       c.state.discover === 'error' ? failed() : { body: discoverPage(c, q.get('cursor')) },
     ),
