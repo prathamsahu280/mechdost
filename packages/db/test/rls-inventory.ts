@@ -219,6 +219,7 @@ const USTAAD_NONE = [
   'ustaad_saved_items',
   'ustaad_whatsapp_holds',
   'analytics_daily',
+  'vehicle_custom_entries',
   'ustaad_story_views',
   'ustaad_strikes',
   'ustaad_tag_follows',

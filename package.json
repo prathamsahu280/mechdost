@@ -20,6 +20,7 @@
     "db:seed:pincode-areas": "pnpm --filter @mechdost/db seed:pincode-areas",
     "db:seed:ustaad-starter": "pnpm --filter @mechdost/db seed:ustaad-starter",
     "db:seed:garage-parts": "pnpm --filter @mechdost/db seed:garage-parts",
+    "db:seed:vehicles": "pnpm --filter @mechdost/db seed:vehicles",
     "db:grant-role": "pnpm --filter @mechdost/db grant-role",
     "db:ustaad:map-mechanic-applications": "pnpm --filter @mechdost/db ustaad:map-mechanic-applications",
     "db:ustaad:launch-cleanup": "pnpm --filter @mechdost/db ustaad:launch-cleanup",

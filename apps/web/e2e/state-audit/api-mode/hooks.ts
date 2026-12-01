@@ -427,6 +427,42 @@ async function prepareApi(page: Page, c: AuditCase): Promise<string[]> {
     await main.locator('form button[type="submit"]').first().click();
     await settleApi(page);
   }
+  // Vehicle picker (founder 2026-12-01): open "Let MechDost choose", then search, or pick "Other" and type.
+  if (c.code === 'API-VEHICLE-PICKER') {
+    await clickIfPresent(
+      main.locator('[data-disclosure-trigger="finder-choose"]').first(),
+      notes,
+      'no choose toggle',
+    );
+    await settleApi(page);
+    const picker = main.locator('[data-vehicle-picker]').first();
+    const make = picker.locator('input[role="combobox"]').first();
+    if (c.state.picker === 'searching' && (await make.count()) > 0) {
+      await make.fill('hon');
+      await settleApi(page);
+    }
+    if (c.state.picker === 'other' && (await make.count()) > 0) {
+      await make.focus();
+      await clickIfPresent(picker.locator('[role="option"]').last(), notes, 'no Other option');
+      const typed = picker.locator('input:not([role="combobox"])');
+      if ((await typed.count()) >= 2) {
+        await typed.nth(0).fill('Shree Ganesh');
+        await typed.nth(1).fill('E-Rickshaw Deluxe');
+      } else notes.push('no typed fields');
+    }
+  }
+  // Admin → Catalogue → Vehicles: the typed queue tab, or the first make's models.
+  if (c.code === 'API-VEHICLE-ADMIN') {
+    const panel = main.locator('[data-admin-vehicles]').first();
+    if (c.state.tab === 'typed')
+      await clickIfPresent(panel.locator('[data-track="admin_vehicles_tab_typed"]'), notes, 'no typed tab');
+    else if (c.state.data !== 'error') {
+      const select = panel.locator('select').first();
+      if ((await select.count()) > 0)
+        await select.selectOption({ index: 1 }).catch(() => notes.push('no make'));
+    }
+    await settleApi(page);
+  }
   // Home servicing: switch the finder to "At my home" and pick the first pinned address.
   if (c.code === 'API-SVC-HOMEFIND' && c.state.mode === 'home') {
     await main.locator('input[name="serviceMode"][value="home"]').check({ force: true });

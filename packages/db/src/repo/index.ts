@@ -154,3 +154,4 @@ export * from './garage-write';
 export * from './garage-reminders';
 export * from './garage-admin';
 export * from './garage-ai-tools';
+export * from './vehicle-catalogue';

@@ -173,6 +173,8 @@ const EXEMPT: Record<string, string> = {
     'file-check steps: "Choose another file" resets; the file field is always visible',
   'components/garage/g-ledger.tsx':
     'opens LogForm (garage/garage-history.tsx), whose Cancel button carries data-panel-cancel="garage-log"; the opener here carries data-disclosure-trigger="garage-log"',
+  'components/vehicles/vehicle-picker.tsx':
+    'setOpen drives the combobox listbox (WAI-ARIA combobox: Escape and leaving the field close it, focus never leaves the input); "Other" swaps the field, with a "Choose from the list instead" button back',
   'components/account/account-payments.tsx':
     'opens the lazy CodRequestPanel (commerce/cod-request-panel.tsx), whose Close button carries data-panel-cancel="cod-request"; the opener here carries data-disclosure-trigger',
 };

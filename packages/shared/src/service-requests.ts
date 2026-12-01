@@ -15,6 +15,7 @@ import {
   SERVICE_STAFF_CANCEL_REASONS,
   VISIT_FEE_WAIVE_REASONS,
 } from './state';
+import { VehiclePickIds } from './vehicle-catalogue-api';
 import { VEHICLE_TYPES } from './vehicles';
 import { MAX_SLOT_CAPACITY } from './workshop-slots';
 
@@ -198,6 +199,8 @@ export const CreateServiceRequestSchema = z
     /** A saved vehicle of the customer (odometer history follows it), or free text only. */
     vehicleId: z.uuid().nullable().optional(),
     vehicle: text(2, 80),
+    /** Vehicle picker (founder 2026-12-01): catalogue ids, or `vehicleCustom` with the typed names. Optional (old clients). */
+    ...VehiclePickIds,
     /** Menu keys of the chosen workshop (ignored for "Let MechDost choose", which uses the concern). */
     serviceKeys: z
       .array(z.string().min(2).max(40).regex(SERVICE_KEY_RE))

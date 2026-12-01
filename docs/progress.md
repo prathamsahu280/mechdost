@@ -10,6 +10,15 @@ Founder (angry): experience and skills must be selectable, then areas too. Typed
 
 Founder: "this looks ugly". One heading, kind-only details (mechanic chips, no Sells), Approve/Reject equal-height row with helper text, decided cards "Hide details", name not repeated in meta, reCAPTCHA badge hidden globally. Audit rows API-ADM-APPS-CARDS (checklist regenerated, Playwright not run). Decision entry 2026-12-01. Open: typed mechanic fields come from branch worktree-agent-a7e04cc3842b3f3c3 (DTO has optional `mechanic`); business-application card still uses its own toggle.
 
+## 2026-12-01 - Vehicle catalogue + vehicle picker (branch worktree-agent-a7c975a60b63058df, pushed, not merged)
+
+Founder: users pick their vehicle from a list of Indian vehicles, with "Other" to type. Built: 914 models / 77 makes
+(2W 409, 3W 62, 4W 443) with sources (`docs/research/vehicle-catalogue.md`), seed `pnpm db:seed:vehicles`, migration
+**0139** (additive, NOT applied; journal idx 133, tag 0139, `when` 1796300000000 so it sorts after 0135–0138; merged origin/batch7, snapshot regenerated on 0137, `drizzle-kit generate` says no changes), public `GET /v1/vehicles/makes|models`, picker wired into
+booking + "Let MechDost choose", My Garage add/edit, roadside; admin Catalogue → Vehicles with "Vehicles people typed".
+Decision 2026-12-01 closes pending #4. Open: apply 0139 then run the seed; data quality pass (Q-VEH-1); audit rows
+`API-VEHICLE-PICKER-*` need the CI state audit (Playwright not run locally).
+
 ## 2026-12-01 - /ustaad placeholder card pinned over the scrolling blurred posts (branch worktree-agent-a6d451e2188b4e493, pushed, not merged)
 
 Founder request. 8 sample posts, card `sticky top-[88px]`, section `overflow-x-clip`; audit check `pinned` added to rows `API-USTAAD-PREVIEW` and `API-USTAAD-ENTRY`, checklist regenerated. Playwright not run locally (needs the audit in CI). Decisions entry 2026-12-01.

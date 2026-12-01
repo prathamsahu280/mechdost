@@ -4,17 +4,8 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { VEHICLE_ICON, VEHICLE_TYPES, type VehicleType } from '@mechdost/shared/vehicles';
-import {
-  lazy,
-  Suspense,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type SyntheticEvent,
-} from 'react';
-import type { SavedVehicle } from '@mechdost/shared/account-api';
+import { useId, useMemo, useRef, useState, useSyncExternalStore, type SyntheticEvent } from 'react';
+import { vehiclePickText, type VehiclePick } from '@mechdost/shared/vehicle-catalogue';
 import type { ServiceMode } from '@mechdost/shared/state';
 import { useSession } from '@/demo/session';
 import { AUTH_MODE } from '@/lib/auth/mode';
@@ -22,6 +13,8 @@ import { track } from '@/lib/analytics';
 import { formatPrice } from '@/lib/format';
 import { homeErrorKey } from '@/lib/home-service-views';
 import { istDate, newIdempotencyKey, rangeOf, serviceErrorKey, servicesFor } from '@/lib/service-views';
+import { useSavedVehicleChips } from '@/lib/saved-vehicle-chips';
+import { trackPickCompleted, VehiclePicker } from '../vehicles/vehicle-picker';
 import { HomeAddressPicker, ServiceModeSwitch, VisitFeeLine, useHomeAddresses } from './home-mode-fields';
 
 /** The API takes bookings from today up to 30 days ahead (IST). */
@@ -29,11 +22,6 @@ const MAX_DAYS_AHEAD = 30;
 const SLOTS = ['morning', 'afternoon', 'evening'] as const;
 type Slot = (typeof SLOTS)[number];
 const noopSubscribe = () => () => undefined;
-
-// Real sign-in: the customer's saved vehicles (design 2026-11-15), loaded only for a signed-in customer.
-const SavedVehiclePicker = lazy(() =>
-  import('../account/saved-pickers').then((m) => ({ default: m.SavedVehiclePicker })),
-);
 
 export interface BookingWorkshop {
   slug: string;
@@ -106,9 +94,10 @@ export function BookingFormApi({
   const types = workshop ? workshop.vehicleTypes : [...VEHICLE_TYPES];
   const [vehicleType, setVehicleType] = useState<VehicleType>(types[0] ?? '2W');
   const [selected, setSelected] = useState<string[]>([]);
-  // A saved vehicle picked from the API (real sign-in) fills the type and the name below (design 2026-11-15).
-  const [savedVehicle, setSavedVehicle] = useState<SavedVehicle | null>(null);
+  // Vehicle picker (founder 2026-12-01): catalogue make and model, "Other" to type, My Garage chips when signed in.
+  const [pick, setPick] = useState<VehiclePick | null>(null);
   const signedIn = useSession()?.role === 'customer';
+  const savedChips = useSavedVehicleChips(AUTH_MODE === 'firebase' && signedIn, locale);
   const addresses = useHomeAddresses(Boolean(workshop?.home) && signedIn && AUTH_MODE === 'firebase');
   const address =
     addresses.state === 'ready' ? (addresses.pinned.find((a) => a.id === addressId) ?? null) : null;
@@ -153,7 +142,7 @@ export function BookingFormApi({
     const next: Partial<Record<Field, string>> = {};
     if (home && !address) next.address = h('err_ADDRESS_REQUIRED');
     else if (!home && !/^[1-9]\d{5}$/.test(pincode)) next.pincode = t('api_errPincode');
-    if (value('vehicle').length < 2) next.vehicle = t('errVehicle');
+    if (!pick) next.vehicle = t('errVehicle');
     if (choose && concern.length < 3) next.concern = t('api_errConcern');
     if (home && chosen.length === 0) next.services = h('err_SERVICE_REQUIRED');
     else if (!choose && chosen.length === 0 && concern.length < 3)
@@ -176,7 +165,17 @@ export function BookingFormApi({
       {
         workshopSlug: workshop?.slug ?? null,
         vehicleType,
-        vehicle: value('vehicle'),
+        vehicle: pick ? vehiclePickText(pick) : '',
+        ...(pick?.savedVehicleId ? { vehicleId: pick.savedVehicleId } : {}),
+        ...(pick && !pick.savedVehicleId
+          ? {
+              vehicleMakeId: pick.makeId,
+              vehicleModelId: pick.modelId,
+              vehicleCustom: pick.custom,
+              vehicleMakeName: pick.make,
+              vehicleModelName: pick.model,
+            }
+          : {}),
         serviceKeys: chosen.map((s) => s.key),
         concern: concern.length >= 3 ? concern : null,
         pincode,
@@ -193,6 +192,7 @@ export function BookingFormApi({
     );
     if (res.ok) {
       attemptKey.current = null;
+      if (pick) trackPickCompleted('service_request', pick);
       track('booking_confirmed', { code: res.data.code, workshop: workshopId, demo: false });
       router.push(`${prefix}/service/${res.data.code}?new=1`);
       return;
@@ -316,42 +316,21 @@ export function BookingFormApi({
         </p>
       )}
 
-      <div>
-        {AUTH_MODE === 'firebase' && signedIn ? (
-          <Suspense fallback={null}>
-            <div className="mb-3">
-              <SavedVehiclePicker
-                types={types}
-                onPick={(v) => {
-                  setSavedVehicle(v);
-                  if (v && types.includes(v.type)) {
-                    setVehicleType(v.type);
-                    setSelected([]);
-                  }
-                }}
-              />
-            </div>
-          </Suspense>
-        ) : null}
-        <label htmlFor={fid('vehicle')} className="text-sm font-bold text-ink">
-          {t('vehicle')}
-        </label>
-        <input
-          {...aria('vehicle')}
-          key={savedVehicle?.id ?? 'typed'}
-          defaultValue={
-            savedVehicle
-              ? [savedVehicle.make, savedVehicle.model, savedVehicle.variant]
-                  .filter((x) => x !== null)
-                  .join(' ')
-              : ''
-          }
-          name="vehicle"
-          maxLength={80}
-          placeholder={t('vehiclePlaceholder')}
-          className={inputClass}
+      <div id={fid('vehicle')} tabIndex={-1}>
+        <VehiclePicker
+          surface="service_request"
+          type={vehicleType}
+          types={types}
+          saved={savedChips}
+          error={errors.vehicle}
+          onChange={(p) => {
+            setPick(p);
+            if (p && p.type !== vehicleType && types.includes(p.type)) {
+              setVehicleType(p.type);
+              setSelected([]);
+            }
+          }}
         />
-        {err('vehicle')}
       </div>
 
       {workshop ? (

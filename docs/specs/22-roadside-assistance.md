@@ -179,3 +179,19 @@ rows `CHR-HEADER-ROADSIDE`, `CHR-TABBAR-5`, `CHR-SEARCH-ROADSIDE`, `HOME-ROADSID
 ## Note 2026-11-25: who sees what on `/roadside`
 
 Only a customer account gets the request form (unchanged). A guest sees "Sign in with your phone number to ask for roadside help." and a Sign in button (the line "You do not need a verified email." was removed on the user's request; the rule itself, verified email not required, stands). A signed-in staff, shop or workshop account no longer falls into the guest branch: staff see `roadside.staffNotice` ("... You are signed in as staff.") with a link to Admin → Roadside help (the page itself enforces `roadside:*`), shop and workshop accounts see `roadside.partnerNotice` and no link. No Sign in button for any signed-in account. Tests: `apps/web/e2e/search-suggest-close.spec.ts`.
+
+## Vehicle picker (founder 2026-12-01)
+
+Every form that asks for a vehicle uses one picker (`apps/web/src/components/vehicles/vehicle-picker.tsx`): the form's
+vehicle-type chips, then a searchable **make** combobox (popular makes first) and a **model** combobox (popular first,
+years shown, Hinglish- and typo-tolerant search: "splender", "dezire", "एक्टिवा"), then an optional year and fuel. The
+last option of each list is **"Other / not in the list"**: it opens a text field; the typed names are stored as before,
+flagged `vehicle_custom = true`, and counted in the admin queue "Vehicles people typed". Signed-in customers see their
+My Garage vehicles first as one-tap chips (plate masked "CG04 •• 1234") plus "Another vehicle". If the list cannot load,
+the picker becomes two text fields (the form never blocks). WAI-ARIA combobox pattern (input keeps focus, arrows,
+Enter, Escape, polite match count). Data: catalogue ids (`vehicle_make_id`, `vehicle_model_id`) + the text snapshot;
+the API checks ids (exist, active, same type) and stores the catalogue names. Catalogue and sources:
+`docs/research/vehicle-catalogue.md`; decision 2026-12-01.
+
+Here: optional, under the vehicle type. `vehicleLabel` stays the snapshot; the request also stores the catalogue ids or
+`vehicle_custom`.

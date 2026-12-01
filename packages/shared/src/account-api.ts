@@ -25,6 +25,7 @@ import {
 import { PINCODE_RE } from './geo';
 import { BODY_STYLES, GARAGE_PAINTS } from './garage/codes';
 import { cleanLine } from './text';
+import { VehiclePickIds } from './vehicle-catalogue-api';
 import { VEHICLE_TYPES } from './vehicles';
 
 const Version = z.number().int().min(1);
@@ -167,6 +168,10 @@ export const VehicleCreateDto = z
     bodyStyle: z.enum(BODY_STYLES).nullable().optional(),
     /** My Garage paint (founder 2026-11-30: kept on the account). */
     colour: z.enum(GARAGE_PAINTS).nullable().optional(),
+    /** Vehicle picker (founder 2026-12-01): catalogue ids, or `vehicleCustom` when typed under "Other". */
+    vehicleMakeId: VehiclePickIds.vehicleMakeId,
+    vehicleModelId: VehiclePickIds.vehicleModelId,
+    vehicleCustom: VehiclePickIds.vehicleCustom,
   })
   .strict();
 export type VehicleCreate = z.infer<typeof VehicleCreateDto>;
@@ -184,6 +189,9 @@ export const VehiclePatchDto = z
     odometerKm: Odometer.nullable().optional(),
     bodyStyle: z.enum(BODY_STYLES).nullable().optional(),
     colour: z.enum(GARAGE_PAINTS).nullable().optional(),
+    vehicleMakeId: VehiclePickIds.vehicleMakeId,
+    vehicleModelId: VehiclePickIds.vehicleModelId,
+    vehicleCustom: VehiclePickIds.vehicleCustom,
     /** Hide the one-time My Garage "Finish setting up" strip for good (kept on the account, 2026-11-30). */
     setupStripHidden: z.literal(true).optional(),
   })
@@ -207,6 +215,8 @@ export const VehicleDto = z.object({
   colour: z.enum(GARAGE_PAINTS).nullable().default(null),
   /** Missing in an answer from before 2026-11-30 = not hidden. */
   setupStripHidden: z.boolean().default(false),
+  /** Catalogue model behind the names; missing in an answer from before 2026-12-01 = typed. */
+  vehicleModelId: z.string().nullable().default(null),
   version: z.number().int(),
 });
 export type SavedVehicle = z.infer<typeof VehicleDto>;
