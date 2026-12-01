@@ -748,7 +748,7 @@ async function recordServerEventFor(
  * Removes the item: status → removed, archive snapshot (retention days, optional legal hold), media → removed_archived
  * (new signed URLs refused at once). Returns the media to move out of the live bucket.
  */
-async function removeTarget(
+export async function removeUstaadTarget(
   tx: Tx,
   t: UstaadTarget,
   reasonCode: string,
@@ -1097,13 +1097,13 @@ export async function actOnUstaadReport(
       await releaseUstaadHeldTarget(tx, t, staff.userId);
       await writeAction(tx, { ...base, action: 'keep' });
     } else if (body.action === 'remove') {
-      media = await removeTarget(tx, t, body.reasonCode, now);
+      media = await removeUstaadTarget(tx, t, body.reasonCode, now);
       await writeAction(tx, { ...base, action: 'remove', note: body.note ?? null });
       await notifyAuthor(tx, t, 'ustaad.content_removed', r.id);
     } else if (body.action === 'warn') {
       // SIM-B8: a warning on a held item (a scam DM the first pass held) also takes the item down: it was never
       // shown and must not stay in limbo. The author hears one notice: the strike.
-      if (keptStatusOf(t)) media = await removeTarget(tx, t, body.reasonCode, now);
+      if (keptStatusOf(t)) media = await removeUstaadTarget(tx, t, body.reasonCode, now);
       const actionId = await writeAction(tx, { ...base, action: 'warn', note: body.note ?? null });
       await addUstaadStrike(tx, {
         memberId: t.authorMemberId,
@@ -1553,7 +1553,7 @@ export async function executeUstaadTakedown(
       now,
     });
     if (!report) throw new Error('takedown report not created');
-    const media = await removeTarget(tx, t, body.basis, now, legal ? 'legal_order' : null);
+    const media = await removeUstaadTarget(tx, t, body.basis, now, legal ? 'legal_order' : null);
     await tx.insert(auditLog).values({
       actorUserId: staff.userId,
       actorRole: 'staff',

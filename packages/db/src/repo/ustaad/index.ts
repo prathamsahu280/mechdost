@@ -58,6 +58,7 @@ export * from './standing';
 export * from './reports';
 export * from './strikes';
 export * from './removed-archive';
+export * from './launch-cleanup';
 // G2: the community manager console (media view, members for staff, legal list, own audit trail) and the
 // publish side effects a keep runs.
 export * from './console';

@@ -3756,3 +3756,17 @@ Founder: "create whatsapp templates for the mechanic network too" ... "make sure
 - **Worker:** `ustaad_whatsapp_release` every 60 s (`releaseUstaadWhatsAppHolds`, `FOR UPDATE SKIP LOCKED`, one transaction per row). `ustaad_members.last_active_at` (existing column, never written before) is now stamped at most once a minute by `requireUstaadMember`.
 - **Wiring:** sent where the bell notice is written, in the same transaction: verification approved / rejected (verification.ts), content removed / strike / ban (moderation.ts `notifyAuthor`), message request (publish.ts, requests only, not muted threads), answer received (publish.ts).
 - **Not done / to decide:** templates are not submitted (run `pnpm wa:templates --submit --yes` after the merge, then `--status --save`, then switch the five events on in Admin → Notifications). Hindi shows the brand name in Latin like the other templates.
+
+## 2026-12-01 — Mechanic Network launch cleanup (founder: "we will most probably launch mechanic network today")
+
+- Launch = remove QA test content, then set `ustaad.access` to `open`. The cleanup is a script, not a migration:
+  `pnpm db:ustaad:launch-cleanup` (dry run by default; `--apply --yes` removes; `--media` also deletes storage files).
+- Selection is by author, not by guessing: a QA tester is any row of `ustaad_preview_testers` (active or removed) or an
+  account on the Firebase test-number range (`+91 90000 00NNNN`). Plus explicit text markers `(QA`, `QA TEST`, `QA test`.
+  A marker on a non-tester content is only listed ("needs a human look"), never removed.
+- Removal uses the existing moderation path (`removeUstaadTarget`, formerly private `removeTarget`): status `removed`,
+  archive row (retention days), `ustaad_events` row, media to `removed_archived`. Append-only tables are only appended
+  to; one `audit_log` row `ustaad.launch_cleanup` with counts. Tester reactions, saves, follows, votes and applications
+  are left (they hide with the content) and reported as counts; bells are soft-dismissed. No notice goes to the authors.
+- The 7 linked QA member profiles stay members; ban or hide is a separate founder decision (runbook step 2).
+- Runbook: `docs/runbooks/ustaad-launch.md`. Tests: `packages/db/test/ustaad-launch-cleanup.test.ts`.

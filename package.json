@@ -22,6 +22,7 @@
     "db:seed:garage-parts": "pnpm --filter @mechdost/db seed:garage-parts",
     "db:grant-role": "pnpm --filter @mechdost/db grant-role",
     "db:ustaad:map-mechanic-applications": "pnpm --filter @mechdost/db ustaad:map-mechanic-applications",
+    "db:ustaad:launch-cleanup": "pnpm --filter @mechdost/db ustaad:launch-cleanup",
     "wa:templates": "pnpm --filter @mechdost/api wa:templates",
     "usage:check": "pnpm --filter @mechdost/api usage:check",
     "format": "prettier --write .",
