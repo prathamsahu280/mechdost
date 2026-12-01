@@ -207,9 +207,11 @@ export default function AssistantPanel({
                             className="press flex min-h-11 items-center justify-between gap-2 rounded-xl border border-line-card bg-surface px-3 py-2 text-ink hover:border-accent-soft-text"
                           >
                             <span className="min-w-0">
-                              <span className="block truncate font-bold">{card.title}</span>
+                              <span className="block font-bold [overflow-wrap:anywhere]">{card.title}</span>
                               {card.subtitle ? (
-                                <span className="block truncate text-xs text-muted">{card.subtitle}</span>
+                                <span className="block text-xs text-muted [overflow-wrap:anywhere]">
+                                  {card.subtitle}
+                                </span>
                               ) : null}
                             </span>
                             <ArrowUpRight aria-hidden="true" className="size-4 shrink-0" />
