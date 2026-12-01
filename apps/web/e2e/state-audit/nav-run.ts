@@ -47,6 +47,7 @@ export async function navCheck(page: Page, c: AuditCase): Promise<Finding[]> {
       continue;
     }
     const link = page.locator(c.scope).locator('a[href]:visible').nth(i);
+    const before = pathOf(page);
     try {
       await link.scrollIntoViewIfNeeded({ timeout: 3_000 });
       await link.click({ timeout: 5_000 });
@@ -59,6 +60,10 @@ export async function navCheck(page: Page, c: AuditCase): Promise<Finding[]> {
       });
       continue;
     }
+    // A soft navigation commits after the click returns: wait for the address to change before judging it (one footer
+    // link read "/hi" on a slow runner, audit 2026-12-01). A link to the page itself keeps the address: the wait then
+    // times out quietly.
+    await page.waitForURL((u) => u.pathname !== before, { timeout: 8_000 }).catch(() => undefined);
     await page.waitForLoadState('domcontentloaded');
     await page.waitForTimeout(250);
     const path = pathOf(page);

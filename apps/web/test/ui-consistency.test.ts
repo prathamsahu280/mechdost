@@ -249,3 +249,13 @@ describe('margin overrides that lose to the stylesheet order (audit 2026-12-01)'
       );
   });
 });
+
+describe('audit leftovers (2026-12-01)', () => {
+  const e2e = (p: string) => readFileSync(join(__dirname, '..', 'e2e', 'state-audit', p), 'utf8');
+  it('the Hindi best-answer title gets a Hindi long tail, never the English one', () => {
+    expect(e2e('api-mode/ustaad-social-fixtures.ts')).toContain("nameHi(c, 'एक्टिवा 6G पिकअप कम है')");
+  });
+  it('the footer walk waits for the address to change before judging where a link landed', () => {
+    expect(e2e('nav-run.ts')).toContain('waitForURL((u) => u.pathname !== before');
+  });
+});

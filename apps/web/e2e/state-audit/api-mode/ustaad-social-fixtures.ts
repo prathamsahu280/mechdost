@@ -521,7 +521,9 @@ export function ustaadProfileMocks(): Mock[] {
           {
             answerId: '019a0000-0000-7000-8000-0000000000b1',
             questionCode: 'UQ-RPR-2026-BEST01',
-            questionTitle: name(c, c.locale === 'hi' ? 'एक्टिवा 6G पिकअप कम है' : 'Activa 6G pickup is low'),
+            // The Hindi page gets a Hindi title and a Hindi long tail (an English tail failed the Hindi gate, audit 2026-12-01).
+            questionTitle:
+              c.locale === 'hi' ? nameHi(c, 'एक्टिवा 6G पिकअप कम है') : name(c, 'Activa 6G pickup is low'),
             segmentCode: 'two_wheeler',
             workCode: 'engine',
             excerpt:
