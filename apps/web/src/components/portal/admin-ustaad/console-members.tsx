@@ -117,6 +117,7 @@ export function MembersSection({ caps, headId }: { caps: ConsoleCaps; headId: st
                     onClick={() => {
                       setSelected(m.memberId);
                     }}
+                    data-consistency-exempt="list row: height follows its content"
                     className={`press w-full rounded-tile border p-3 text-left focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
                       selected === m.memberId
                         ? 'border-accent bg-accent-soft'

@@ -310,7 +310,7 @@ export function SellerApplicationForm({
           {(['registered', 'enrolled'] as const).map((s) => (
             <label
               key={s}
-              className="press inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-button border border-input-border px-4 text-sm font-bold text-ink has-checked:border-accent-button has-checked:bg-accent-soft has-checked:text-accent-soft-text"
+              className="press inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-button border border-input-border px-5 text-sm font-bold text-ink has-checked:border-accent-button has-checked:bg-accent-soft has-checked:text-accent-soft-text"
             >
               <input
                 type="radio"
@@ -422,7 +422,7 @@ export function SellerApplicationForm({
       <button
         type="submit"
         disabled={submitting}
-        className="press min-h-11 w-full rounded-button bg-accent-button px-6 text-sm font-bold text-white hover:bg-accent-button-hover disabled:opacity-60 min-[600px]:w-auto"
+        className="press min-h-11 w-full rounded-button bg-accent-button px-5 text-sm font-bold text-white hover:bg-accent-button-hover disabled:opacity-60 min-[600px]:w-auto"
       >
         {submitting ? t('submitting') : t('submit')}
       </button>

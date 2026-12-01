@@ -106,7 +106,7 @@ export function AdminSupportApi() {
               setItems(null);
               setFilter(f);
             }}
-            className={`press min-h-11 rounded-pill px-4 text-sm font-bold ${
+            className={`press min-h-11 rounded-button px-5 text-sm font-bold ${
               filter === f ? 'bg-accent-soft text-accent-soft-text' : 'bg-pill text-ink'
             }`}
           >
@@ -346,7 +346,7 @@ ${text}`
         aria-controls={`${field}-body`}
         data-disclosure-trigger={`ticket-${item.code}`}
         onClick={onToggle}
-        className="flex w-full flex-wrap items-baseline justify-between gap-2 text-left"
+        className="flex min-h-11 w-full flex-wrap items-baseline justify-between gap-2 text-left"
       >
         <span>
           <span className="block font-heading text-base font-extrabold text-ink">

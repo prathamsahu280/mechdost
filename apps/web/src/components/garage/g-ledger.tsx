@@ -11,7 +11,7 @@ import { timeline } from '@/lib/garage/view';
 import { useDateLabel, useNumber, usePartName } from './garage-ui';
 import { LogForm, RemoveEntry } from './garage-history';
 
-const SPLIT_COLOURS = ['#ff6a2b', '#ffb347', '#7aa2ff'];
+const SPLIT_COLOURS = ['var(--g-lamp)', 'var(--g-lamp2)', 'var(--color-info)'];
 
 /** Spends: this year's total (or one tapped month), against last year, the 12 monthly bars, and the split. */
 export function GSpends({ vehicle, now }: { vehicle: GarageVehicleDto; now: Date }) {

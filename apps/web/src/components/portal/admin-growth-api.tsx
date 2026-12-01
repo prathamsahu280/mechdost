@@ -107,7 +107,7 @@ export function AdminGrowthApi() {
 
   const today = growthRange('today', new Date()).to;
   const pill = (on: boolean) =>
-    `press min-h-11 rounded-pill px-4 text-sm font-bold ${on ? 'bg-accent-soft text-accent-soft-text' : 'bg-pill text-ink'}`;
+    `press min-h-11 rounded-button px-5 text-sm font-bold ${on ? 'bg-accent-soft text-accent-soft-text' : 'bg-pill text-ink'}`;
 
   return (
     <div className="min-w-0 space-y-6">

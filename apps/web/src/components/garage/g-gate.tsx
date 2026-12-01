@@ -41,7 +41,12 @@ export function GGate({
         <div className="g-bay g-bay-empty" aria-hidden="true">
           <div className="g-cone" />
           <div className="g-lamp" />
-          <div className="g-bayno tabular-nums">01</div>
+          <div
+            className="g-bayno tabular-nums"
+            data-consistency-exempt="decorative 150 px bay numeral (illustration, aria-hidden scene)"
+          >
+            01
+          </div>
           <div className="g-floor" />
           <div className="g-puddle" />
           <div className="g-veh g-veh-ghost">

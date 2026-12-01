@@ -26,7 +26,7 @@ export async function WorkshopNetworkCard() {
       <LocalLink
         href="/mechanics"
         data-track="workshop_portal_mechanic_network"
-        className="press inline-flex min-h-11 items-center justify-center rounded-button border border-line-card px-4 text-sm font-bold text-ink hover:bg-pill focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        className="press inline-flex min-h-11 items-center justify-center rounded-button border border-line-card px-5 text-sm font-bold text-ink hover:bg-pill focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         {t('networkAction')}
       </LocalLink>

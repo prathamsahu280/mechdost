@@ -315,7 +315,7 @@ export function AddSheet({
       </>
     ) : (
       <>
-        <div className="rounded-[18px] border border-(--g-edge) bg-[#0a101c] px-5 pt-2.5">
+        <div className="rounded-[18px] border border-(--g-edge) bg-[#0d192b] px-5 pt-2.5">
           <VehicleArt
             kind={vehicleKind({ type: type ?? '2W', model: model ?? '', bodyStyle: body })}
             paint={PAINTS[paint] ?? PAINTS[0] ?? ['#fff', '#888']}

@@ -456,7 +456,7 @@ function AdminNav({ current, sections }: { current: AdminSection; sections: read
                     <PortalNavLink
                       href={`${prefix}/admin${s === 'overview' ? '' : `/${s}`}`}
                       aria-current={s === current ? 'page' : undefined}
-                      className={`press flex min-h-11 items-center gap-3 rounded-pill px-4 text-sm font-bold whitespace-nowrap focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-focus nav:min-h-10 nav:rounded-button nav:px-3 nav:py-2 nav:leading-snug nav:whitespace-normal ${
+                      className={`press flex min-h-11 items-center gap-3 rounded-button px-5 text-sm font-bold whitespace-nowrap focus-visible:outline-3 focus-visible:outline-focus nav:min-h-10 nav:rounded-button nav:px-3 nav:py-2 nav:leading-snug nav:whitespace-normal ${
                         s === current ? 'bg-accent-soft text-accent-soft-text' : 'text-ink hover:bg-pill'
                       }`}
                     >
@@ -893,6 +893,7 @@ function RoutingCard({ order, now }: { order: DemoOrder; now: number }) {
                     routeOrder(order.code, s.slug);
                     track('click', { id: 'admin_order_routed', path: window.location.pathname });
                   }}
+                  data-consistency-exempt="label carries the shop name and wraps on two lines"
                   className={i === 0 ? portalPrimary : portalQuiet}
                 >
                   {t('routeTo', { shop: s.name })}
@@ -1170,6 +1171,7 @@ function QuoteDesk() {
                   onClick={() => {
                     setSelected(x.code);
                   }}
+                  data-consistency-exempt="list row: height follows its content"
                   className={`press w-full rounded-tile border p-3 text-left ${
                     active?.code === x.code
                       ? 'border-accent-button bg-accent-soft'

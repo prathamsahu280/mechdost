@@ -290,7 +290,7 @@ export function SettingsWorkbench(props: WorkbenchProps) {
                     onClick={() => {
                       pick(c.id, 'list');
                     }}
-                    className={`press flex min-h-11 w-full items-center gap-2 rounded-pill px-4 text-left text-sm font-bold whitespace-nowrap min-[1200px]:whitespace-normal focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus min-[1200px]:rounded-button ${
+                    className={`press flex min-h-11 w-full items-center gap-2 rounded-button px-5 text-left text-sm font-bold whitespace-nowrap min-[1200px]:whitespace-normal focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus min-[1200px]:rounded-button ${
                       !searching && c.id === active
                         ? 'bg-accent-soft text-accent-soft-text'
                         : searching && hits(c.id) === 0
@@ -562,6 +562,7 @@ function Row({
               onChange={(e) => {
                 onChange(item.id, e.target.value.replace(/\D/g, ''));
               }}
+              style={{ borderRadius: 0 }}
               className="min-h-10 w-24 scroll-mb-32 bg-transparent text-right tabular-nums text-[15px] font-bold text-ink focus-visible:outline-none"
             />
             {item.unit ? <span className="text-sm text-muted">{item.unit}</span> : null}

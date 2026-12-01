@@ -189,6 +189,7 @@ export function ReportsSection({ queue, caps, headId }: { queue: Queue; caps: Co
                       onClick={() => {
                         setSelected(it.code);
                       }}
+                      data-consistency-exempt="list row: height follows its content"
                       className={`press w-full rounded-tile border p-3 text-left focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
                         selected === it.code
                           ? 'border-accent bg-accent-soft'

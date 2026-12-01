@@ -274,7 +274,7 @@ function ShopManager({ shopId, onChanged }: { shopId: string; onChanged: () => P
             onClick={() => {
               setPanel(p);
             }}
-            className={`press inline-flex min-h-11 items-center rounded-pill px-4 text-sm font-bold ${
+            className={`press inline-flex min-h-11 items-center rounded-button px-5 text-sm font-bold ${
               panel === p
                 ? 'bg-accent-soft text-accent-soft-text'
                 : 'border border-line-card text-ink hover:bg-pill'

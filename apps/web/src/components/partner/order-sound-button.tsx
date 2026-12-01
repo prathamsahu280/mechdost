@@ -16,7 +16,7 @@ export function OrderSoundButton({ alert }: { alert: NewWorkAlert }) {
         <button
           type="button"
           onClick={alert.unlock}
-          className="press inline-flex min-h-12 items-center gap-2 rounded-button bg-accent-soft px-4 text-sm font-extrabold text-accent-soft-text focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="press inline-flex min-h-12 items-center gap-2 rounded-button bg-accent-soft px-5 text-sm font-extrabold text-accent-soft-text focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           <Bell aria-hidden="true" className="size-4" />
           {t('sound_on')}

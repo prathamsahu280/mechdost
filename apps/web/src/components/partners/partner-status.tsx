@@ -18,7 +18,7 @@ const field =
 const primary =
   'press inline-flex min-h-11 items-center justify-center rounded-button bg-accent-button px-5 text-sm font-bold text-white hover:bg-accent-button-hover disabled:opacity-60';
 const quiet =
-  'press inline-flex min-h-11 items-center justify-center rounded-button border border-input-border px-4 text-sm font-bold text-ink hover:bg-pill';
+  'press inline-flex min-h-11 items-center justify-center rounded-button border border-input-border px-5 text-sm font-bold text-ink hover:bg-pill';
 const RECAPTCHA_ID = 'status-recaptcha';
 /** Delivery-agent applications (spec 24) share the lookup: the shared status kind includes `delivery_agent` (G3). */
 type ApplicationStatusView = SharedStatusView;

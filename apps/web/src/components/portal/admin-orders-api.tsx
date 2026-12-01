@@ -343,6 +343,7 @@ function RoutingCard({
                       track('click', { id: 'admin_order_routed', path: window.location.pathname });
                     })
                   }
+                  data-consistency-exempt="label carries the shop name and wraps on two lines"
                   className={i === 0 ? portalPrimary : portalQuiet}
                 >
                   {t('routeTo', { shop: s.name })}

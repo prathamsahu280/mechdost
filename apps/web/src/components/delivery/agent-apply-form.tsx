@@ -161,7 +161,7 @@ export function AgentApplyForm() {
         <Link
           href={`${prefix}/login?next=${encodeURIComponent(here)}`}
           data-track="delivery_apply_signin"
-          className="press inline-flex min-h-12 items-center justify-center rounded-button bg-accent-button px-6 text-base font-bold text-white hover:bg-accent-button-hover focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="press inline-flex min-h-12 items-center justify-center rounded-button bg-accent-button px-5 text-base font-bold text-white hover:bg-accent-button-hover focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           {t('signInCta')}
         </Link>
@@ -298,7 +298,7 @@ export function AgentApplyForm() {
       <button
         type="submit"
         aria-disabled={sending || undefined}
-        className="press min-h-12 w-full rounded-button bg-accent-button px-6 text-base font-bold text-white hover:bg-accent-button-hover focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus min-[600px]:w-auto"
+        className="press min-h-12 w-full rounded-button bg-accent-button px-5 text-base font-bold text-white hover:bg-accent-button-hover focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus min-[600px]:w-auto"
       >
         {sending ? t('sending') : t('submit')}
       </button>
