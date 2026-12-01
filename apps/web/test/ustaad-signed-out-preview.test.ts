@@ -99,9 +99,34 @@ describe('placeholder layering', () => {
       'utf8',
     );
     // The grid cell that holds the card needs its own layer above the blurred sample.
-    const shield = /<div className="([^"]*)">\s*<div className="grid w-full max-w-md/.exec(file)?.[1] ?? '';
+    const shield =
+      /<div className="([^"]*)">\s*<div\s+data-pinned-card\s+className="sticky/.exec(file)?.[1] ?? '';
     expect(shield).toMatch(/\bcol-start-1\b/);
     expect(shield).toMatch(/\brelative\b/);
     expect(shield).toMatch(/\bz-10\b/);
+  });
+});
+
+/** Founder 2026-12-01: the card stays pinned over the blurred part while the posts scroll beneath it. */
+describe('pinned card', () => {
+  const file = readFileSync(
+    new URL('../src/components/ustaad/signed-out-preview.tsx', import.meta.url),
+    'utf8',
+  );
+  const code = file.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\{\/\*[\s\S]*?\*\/\}/g, '');
+
+  it('the card wrapper is sticky, below the site header', () => {
+    const card = /data-pinned-card\s+className="([^"]*)"/.exec(code)?.[1] ?? '';
+    expect(card).toMatch(/sticky/);
+    expect(card).toMatch(/top-\[(7[2-9]|8\d|9\d)px\]/);
+  });
+
+  it('no element of the frame clips with overflow-hidden/auto/scroll (it would break position: sticky)', () => {
+    expect(code).not.toMatch(/overflow-(hidden|auto|scroll|y-)/);
+    expect(code).toMatch(/overflow-x-clip/);
+  });
+
+  it('there are enough sample posts to scroll under the card', () => {
+    expect(code).toMatch(/SAMPLES = \[1, 2, 3, 4, 5, 6, 7, 8\]/);
   });
 });
