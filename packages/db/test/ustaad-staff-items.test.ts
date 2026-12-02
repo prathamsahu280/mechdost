@@ -347,7 +347,7 @@ describe('network analytics roll-up and report', () => {
 
     const report = await ustaadAnalyticsReport(
       t(),
-      { cityIds: [f.raipur], withHandles: false },
+      { cityIds: [f.raipur], identityCityIds: [] },
       { from: addDays(today, -6), to: today, cityCodes: ['RPR'] },
       now,
     );
@@ -362,10 +362,34 @@ describe('network analytics roll-up and report', () => {
     const blob = JSON.stringify(report);
     for (const m of [a, b, c]) expect(blob).not.toContain(m.memberId);
     expect(blob).not.toMatch(/karigar/i);
+    // Analytics for Raipur + Bilaspur but read rights in Bilaspur only: Raipur contributors stay anonymous.
+    await db.insert(s.ustaadIzzatLedger).values({
+      memberId: a.memberId,
+      delta: 5,
+      reasonCode: 'answer_posted',
+      sourceType: 'test',
+      idemKey: key(),
+    });
+    await rollupUstaadAnalyticsDay(t(), today);
+    const mixed = await ustaadAnalyticsReport(
+      t(),
+      { cityIds: [f.raipur, otherCityId], identityCityIds: [otherCityId] },
+      { from: today, to: today, cityCodes: ['BLP', 'RPR'] },
+      now,
+    );
+    expect(mixed.topContributors.length).toBeGreaterThan(0);
+    expect(mixed.topContributors.every((x) => x.memberId === null && x.handle === null)).toBe(true);
+    const readRaipur = await ustaadAnalyticsReport(
+      t(),
+      { cityIds: [f.raipur], identityCityIds: [f.raipur] },
+      { from: today, to: today, cityCodes: ['RPR'] },
+      now,
+    );
+    expect(readRaipur.topContributors.find((x) => x.memberId === a.memberId)?.handle).toBeTruthy();
     // Another city's scope sees nothing of Raipur.
     const other = await ustaadAnalyticsReport(
       t(),
-      { cityIds: [otherCityId], withHandles: true },
+      { cityIds: [otherCityId], identityCityIds: null },
       { from: today, to: today, cityCodes: ['BLP'] },
       now,
     );

@@ -9,7 +9,8 @@
  * City: posts, questions, reports and applications count in their own city; everything a member does (answers,
  * comments, likes, saves, follows, messages, Izzat) counts in the member's city. Staff accounts never post as members
  * in numbers that matter, so they are not excluded here (the growth roll-up's staff filter is for web visitors).
- * Counts only; handles appear only in the report's top-contributor list, for `ustaad:read` holders.
+ * Counts only; handles appear only in the report's top-contributor list, for members of cities where the viewer
+ * holds `ustaad:read` or `ustaad:moderate` (security review 2026-12-02).
  */
 import { sql, type SQL } from 'drizzle-orm';
 import { addDays } from '@mechdost/shared/growth';
@@ -277,8 +278,11 @@ const MEDIANS = new Set(['first_answer_median_min', 'action_median_min']);
 export interface UstaadAnalyticsScope {
   /** null = every city. */
   cityIds: readonly string[] | null;
-  /** Holders of `ustaad:read` see top-contributor handles; others get counts only. */
-  withHandles: boolean;
+  /**
+   * Cities whose members the viewer may identify (their `ustaad:read | ustaad:moderate` scope): null = every city,
+   * `[]` = none (counts only, e.g. marketing). A top contributor outside these cities comes back without id or handle.
+   */
+  identityCityIds: readonly string[] | null;
 }
 
 interface StoredRow {
@@ -394,16 +398,18 @@ export async function ustaadAnalyticsReport(
   };
   const contributors = top(dims.member, 10);
   const handles = new Map<string, string>();
-  if (scope.withHandles && contributors.length) {
-    for (const h of rowsOf<{ id: string; handle: string }>(
+  const identifies = scope.identityCityIds === null || scope.identityCityIds.length > 0;
+  if (identifies && contributors.length) {
+    for (const h of rowsOf<{ id: string; handle: string; city_id: string }>(
       await tx.execute(
-        sql`select id, handle from ustaad_members where id in (${sql.join(
+        sql`select id, handle, city_id from ustaad_members where id in (${sql.join(
           contributors.map((c) => sql`${c.key}::uuid`),
           sql`, `,
         )})`,
       ),
     ))
-      handles.set(h.id, h.handle);
+      if (scope.identityCityIds === null || scope.identityCityIds.includes(h.city_id))
+        handles.set(h.id, h.handle);
   }
   const series: UstaadAnalyticsReport['series'] = [];
   for (let d = range.from; d <= range.to; d = addDays(d, 1)) {
@@ -433,10 +439,11 @@ export async function ustaadAnalyticsReport(
     byPincode: top(dims.pincode, 10),
     topTags: top(dims.tag, 10),
     reportReasons: top(dims.reason, 12),
-    // Counts-only viewers (no ustaad:read, e.g. marketing) get the rank and Izzat only: no member id, no handle.
+    // Members outside the viewer's read cities (all of them for counts-only viewers such as marketing) come back
+    // as a rank and Izzat only: no member id, no handle.
     topContributors: contributors.map((c) => ({
-      memberId: scope.withHandles ? c.key : null,
-      handle: scope.withHandles ? (handles.get(c.key) ?? null) : null,
+      memberId: handles.has(c.key) ? c.key : null,
+      handle: handles.get(c.key) ?? null,
       izzat: c.value,
     })),
     retention: {

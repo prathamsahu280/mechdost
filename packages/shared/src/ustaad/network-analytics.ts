@@ -65,7 +65,6 @@ export const USTAAD_ANALYTICS_METRICS = [
   'featured_posts',
   'pinned_featured_likes',
   'pinned_featured_comments',
-  'pinned_featured_views',
   // Retention (cohort rows: new members of the day, and how many came back on day N)
   'cohort_members',
   'ret_d1',

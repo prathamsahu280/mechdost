@@ -231,10 +231,17 @@ export function adminUstaadStaffRoutes(deps: AppDeps, cache: SessionCache) {
       } else cityIds = scope.all ? null : [...scope.cityIds];
       const codes =
         cityIds === null ? [] : ((await ustaadScopeCityCodes(deps.db, { all: false, cityIds })) ?? []);
-      const withHandles = can(grants, 'ustaad:read') || can(grants, 'ustaad:moderate');
-      const key = JSON.stringify([cityIds, withHandles, from, to, today]);
+      // Identities only for members of cities where the caller may read the network (security review 2026-12-02):
+      // the union of the `ustaad:read` and `ustaad:moderate` scopes; none for counts-only roles.
+      const readScopes = (['ustaad:read', 'ustaad:moderate'] as const)
+        .filter((p) => can(grants, p))
+        .map((p) => cityScopeFrom(grants, p));
+      const identityCityIds = readScopes.some((sc) => sc.all)
+        ? null
+        : [...new Set(readScopes.flatMap((sc) => (sc.all ? [] : sc.cityIds)))];
+      const key = JSON.stringify([cityIds, identityCityIds, from, to, today]);
       const data = await reports.getOrLoad(key, () =>
-        ustaadAnalyticsReport(deps.db, { cityIds, withHandles }, { from, to, cityCodes: codes }, now),
+        ustaadAnalyticsReport(deps.db, { cityIds, identityCityIds }, { from, to, cityCodes: codes }, now),
       );
       c.header('Cache-Control', 'private, max-age=300');
       return c.json(data, 200);
