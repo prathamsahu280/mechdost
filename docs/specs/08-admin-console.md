@@ -599,6 +599,8 @@ API (`apps/api/src/routes/admin-garage.ts`, verified staff, 120 requests a minut
 
 State audit: model row `API-ADM-GARAGE` (tabs x full / empty / error x panel closed / open), fixtures `e2e/state-audit/api-mode/garage-fixtures.ts`, checklist regenerated.
 
+**Vehicle photos switch (2026-12-02):** Admin → Settings → Catalogue, `garage.vehicle_photos_enabled` ("My Garage: real vehicle photos", on by default, global only). Off: every garage bay shows the drawings and no photo credit line. A single model's photo is taken down by moving it to `gaps` in `packages/db/seed/vehicle-photos/manifest.json` (and regenerating the credits file).
+
 ## PIN areas (2026-11-29, spec 15 "PIN boundaries")
 
 Admin → Settings → Service area group → **PIN areas** (real sign-in builds). A city's PINs (city code input) with: polygon yes/no,

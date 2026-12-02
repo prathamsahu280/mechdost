@@ -48,7 +48,8 @@ describe('the loading state', () => {
     expect(skeleton).toContain('className="g-wrap"');
     expect(skeleton).toContain('g-col-a');
     expect(skeleton).toContain('g-col-b');
-    expect(skeleton).toContain('h-[400px]');
+    expect(skeleton).toContain('h-[430px]');
+    expect(skeleton).toContain('lg:h-[440px]');
     expect(skeleton).toContain('grid-cols-2');
   });
 

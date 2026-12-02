@@ -145,6 +145,21 @@ describe('the whole garage in one call (GET /me/garage/full)', () => {
     expect(theirs.vehicles).toEqual([]);
     expect((await call(stranger, 'GET', `/me/garage/${ids[0] ?? ''}`)).status).toBe(404);
   });
+
+  it('says whether vehicle photos are on (admin switch garage.vehicle_photos_enabled, on by default)', async () => {
+    const me = await person('07');
+    const on = GarageFullDto.parse((await call(me, 'GET', '/me/garage/full')).body);
+    expect(on.vehiclePhotos).toBe(true);
+    await ctx.db
+      .insert(s.settings)
+      .values({ key: 'garage.vehicle_photos_enabled', cityId: null, value: false });
+    const off = GarageFullDto.parse((await call(me, 'GET', '/me/garage/full')).body);
+    expect(off.vehiclePhotos).toBe(false);
+    await ctx.db
+      .insert(s.settings)
+      .values({ key: 'garage.vehicle_photos_enabled', cityId: null, value: true })
+      .onConflictDoUpdate({ target: [s.settings.cityId, s.settings.key], set: { value: true } });
+  });
 });
 
 describe('papers', () => {

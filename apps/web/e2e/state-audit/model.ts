@@ -1456,6 +1456,29 @@ export const COMPONENTS: readonly ComponentDef[] = [
     // Full audit only (the per-push subset is at its cap).
   },
 
+  // My Garage bay with real photos (founder-approved demo v2, 2026-12-02): the photo stage (Splendor+, Swift, Bajaj RE)
+  // and a vehicle without a photo (typed Activa 6G: the drawing), lamp on and off, the credit line under the bay and
+  // the rail. The audit always runs with reduced motion, so the shutter and roll-in are off in every shot.
+  {
+    code: 'ACC-MYGARAGE-BAY',
+    page: 'My Garage (/garage)',
+    component:
+      'Garage bay: real photo or drawing, pull-cord lamp on / off (headlights and tail lights), credit line, tilt switch, rail of vehicles',
+    path: '/garage',
+    scope: 'main',
+    strategy: 'pairwise',
+    params: [
+      { name: 'width', values: [320, 390, 768, 1024, 1440] },
+      theme,
+      locale,
+      { name: 'auth', values: ['customer'] },
+      { name: 'data', values: ['photos', 'one'] },
+      { name: 'action', values: ['none', 'lamp-off'] },
+    ],
+    sweep: 12,
+    // Full audit only (the per-push subset is at its cap); run it with STATE_AUDIT_ONLY=ACC-MYGARAGE-BAY.
+  },
+
   // ───────────────────────────── Workshops ─────────────────────────────
   {
     code: 'WS-FINDER',

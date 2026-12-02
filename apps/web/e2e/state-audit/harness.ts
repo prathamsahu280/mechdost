@@ -92,6 +92,22 @@ const LONG_HI = 'महात्मा गांधी मार्ग, शं�
  * The signed-in demo customer with saved vehicles and addresses at a given size (state `data`): none, one, the
  * limit of 10, or one of each with very long Hindi text. Same shape as `DemoAccount` (`src/demo/session-state.ts`).
  */
+const PHOTO_VEHICLES = [
+  ['2W', 'Hero MotoCorp', 'Splendor+', 'CG04 LP 0951', 41_236],
+  ['4W', 'Maruti Suzuki', 'Swift', 'CG04 AZ 4410', 26_950],
+  ['3W', 'Bajaj', 'RE', 'CG04 E 7723', 88_412],
+  ['2W', 'Honda', 'Activa 6G', 'CG04 MK 2201', 12_180],
+].map(([type, make, model, registration, km], i) => ({
+  id: `veh-photo-${String(i)}`,
+  type,
+  make,
+  model,
+  year: 2021,
+  fuel: 'petrol',
+  registration,
+  odometerKm: km,
+}));
+
 function customerWithSavedData(kind: string) {
   const count = kind === 'empty' ? 0 : kind === 'limit' ? 10 : kind === FULL_WORLD_ADDRESSES ? 3 : 1;
   const long = kind === 'long';
@@ -105,16 +121,20 @@ function customerWithSavedData(kind: string) {
     partner: null,
     language: 'en',
     createdAt: '2026-09-12T10:00:00.000Z',
-    vehicles: Array.from({ length: count }, (_, i) => ({
-      id: `veh-audit-${String(i)}`,
-      type: types[i % 3],
-      make: long ? LONG_HI.slice(0, 40) : 'Honda',
-      model: long ? LONG_HI.slice(0, 60) : `Activa ${String(i + 1)}`,
-      year: 2015 + (i % 10),
-      fuel: 'petrol',
-      registration: `CG04 MK 22${String(i).padStart(2, '0')}`,
-      odometerKm: 10_000 * (i + 1),
-    })),
+    // `photos` (2026-12-02): three catalogue models with a reviewed photo plus one typed model without (drawing).
+    vehicles:
+      kind === 'photos'
+        ? PHOTO_VEHICLES
+        : Array.from({ length: count }, (_, i) => ({
+            id: `veh-audit-${String(i)}`,
+            type: types[i % 3],
+            make: long ? LONG_HI.slice(0, 40) : 'Honda',
+            model: long ? LONG_HI.slice(0, 60) : `Activa ${String(i + 1)}`,
+            year: 2015 + (i % 10),
+            fuel: 'petrol',
+            registration: `CG04 MK 22${String(i).padStart(2, '0')}`,
+            odometerKm: 10_000 * (i + 1),
+          })),
     addresses: Array.from({ length: count }, (_, i) => ({
       id: `addr-audit-${String(i)}`,
       label: long ? LONG_HI.slice(0, 30) : '',
@@ -327,7 +347,12 @@ export async function prepare(page: Page, c: AuditCase): Promise<string[]> {
   if (action && action !== 'none') {
     const card = (slug: string) => page.locator(`main article:has(a[data-track="product_${slug}"])`);
     const lub = card(PRODUCTS.castrol);
-    if (action === 'theme-toggle') {
+    if (action === 'lamp-off') {
+      // My Garage bay (2026-12-02): the pull-cord lamp switches the bay to its lamp-off look (aria-pressed false).
+      const lamp = page.locator('.gb-lamp');
+      await lamp.click({ timeout: 3_000 }).catch(() => notes.push('garage lamp not clickable'));
+      if ((await lamp.getAttribute('aria-pressed')) !== 'false') notes.push('garage lamp did not switch off');
+    } else if (action === 'theme-toggle') {
       // Theme switch (founder 2026-12-01): pressing flips <html data-theme> at once (no reload); again flips back.
       const before = await page.evaluate(() => document.documentElement.dataset.theme ?? '');
       const sw = page.locator('[data-track$="_theme_toggle"]:visible').first();

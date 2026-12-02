@@ -21,6 +21,7 @@ const BASE_PAGES = [
   '/policies/returns',
   '/policies/privacy',
   '/terms',
+  '/photo-credits',
   '/policies/delivery',
   '/policies/community-rules',
   '/policies/service-terms',
