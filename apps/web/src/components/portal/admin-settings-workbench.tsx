@@ -85,6 +85,12 @@ export interface WorkbenchProps {
   focusRequest: { id: string; n: number } | null;
   /** Below the list: recent changes / audit link. */
   footer?: ReactNode;
+  /**
+   * The person may read but not save (no `settings:write`, audit batch B 2026-12-02): every field is disabled and the
+   * save bar never opens; `readOnlyNote` says why once.
+   */
+  readOnly?: boolean;
+  readOnlyNote?: string;
 }
 
 type Via = 'list' | 'select' | 'search';
@@ -149,7 +155,7 @@ export function SettingsWorkbench(props: WorkbenchProps) {
       window.clearTimeout(timer);
     };
   }, [status]);
-  const barOpen = dirty.length > 0 || busy || flash;
+  const barOpen = !props.readOnly && (dirty.length > 0 || busy || flash);
   const risky = dirty.filter((i) => i.risk);
   const dirtyIn = (c: SettingsCategoryId) => dirty.filter((i) => i.category === c).length;
   const hits = (c: SettingsCategoryId) =>
@@ -333,13 +339,20 @@ export function SettingsWorkbench(props: WorkbenchProps) {
           ) : (
             <CategoryHeading category={visible.find((c) => c.id === active)} prefix={prefix} />
           )}
-          <Rows
-            items={shownItems}
-            panels={shownPanels}
-            grouped={searching}
-            onChange={onChange}
-            baseId={baseId}
-          />
+          {props.readOnly && props.readOnlyNote ? (
+            <p role="note" className="rounded-tile bg-pill px-4 py-3 text-sm text-ink">
+              {props.readOnlyNote}
+            </p>
+          ) : null}
+          <fieldset disabled={props.readOnly === true} className="m-0 min-w-0 border-0 p-0">
+            <Rows
+              items={shownItems}
+              panels={shownPanels}
+              grouped={searching}
+              onChange={onChange}
+              baseId={baseId}
+            />
+          </fieldset>
           {props.footer}
         </div>
       </div>

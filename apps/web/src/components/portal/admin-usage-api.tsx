@@ -15,6 +15,7 @@ import {
 } from '@mechdost/shared/usage';
 import { adminApi } from '@/lib/admin-api';
 import { formatDate } from '@/lib/format';
+import { useAdminCan } from '@/lib/use-admin-permissions';
 import type { BadgeTone } from '@/lib/admin-status-tone';
 import { ApiError } from './api-list-state';
 import { AdminHeaderActions } from './admin-page-header';
@@ -93,10 +94,12 @@ export function AdminUsageApi() {
   }, [load, t]);
 
   const data = state.kind === 'ready' ? state.data : null;
+  // "Check now" needs settings:write from an all-cities grant (audit batch B): read-only staff only read.
+  const mayCheck = useAdminCan('usage_check');
 
   return (
     <div className="space-y-4" aria-busy={state.kind === 'loading'}>
-      {state.kind !== 'failed' ? (
+      {state.kind !== 'failed' && mayCheck ? (
         <AdminHeaderActions>
           <button
             type="button"

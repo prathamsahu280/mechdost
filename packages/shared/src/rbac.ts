@@ -495,3 +495,18 @@ export function permissionsOf(grants: readonly Grant[]): Set<Permission> {
   for (const g of grants) for (const p of g.permissions) out.add(p);
   return out;
 }
+
+/**
+ * Permissions held through an all-cities STAFF grant (no city, shop or workshop on the grant; a known non-staff role
+ * never counts): the same rule as `cityScopeFrom(grants, p).all` in the repositories. `/v1/me` lists them so admin
+ * menus hide platform-wide screens from city-scoped staff (audit batch B, 2026-12-02). Never an authorization check.
+ */
+export function allCitiesPermissionsOf(grants: readonly Grant[]): Set<Permission> {
+  const out = new Set<Permission>();
+  for (const g of grants) {
+    if (g.cityId !== null || g.shopId !== null || g.workshopId !== null) continue;
+    if (isRoleKey(g.role) && !ROLES[g.role].staff) continue;
+    for (const p of g.permissions) out.add(p);
+  }
+  return out;
+}

@@ -11,6 +11,7 @@ import {
 } from '@mechdost/shared/admin-config-api';
 import { SETTING_KEYS, isGlobalOnly, isSettingKey, type SettingKey } from '@mechdost/shared/settings';
 import { adminApi } from '@/lib/admin-api';
+import { useAdminCan } from '@/lib/use-admin-permissions';
 import {
   fromInput,
   isNullable,
@@ -22,7 +23,7 @@ import {
 import { categoryOfKey, riskOfChange } from '@/lib/admin-settings-registry';
 import { commonErrorKey, type CommonErrorKey } from '@/lib/api-error-key';
 import { track } from '@/lib/analytics';
-import { CityPicker } from './admin-city-picker';
+import { CityPicker, useScopeCities } from './admin-city-picker';
 import { LoadState } from './admin-site-api';
 import {
   ConfirmDialog,
@@ -302,7 +303,12 @@ export function SettingsApi() {
   const [focus, setFocus] = useState<{ id: string; n: number } | null>(null);
   const loaded = useRef<{ city: string; rows: AdminSettingRowDto[] } | null>(null);
 
+  // A city manager reads only its own cities: wait for them, never ask for the all-cities values (404).
+  const scope = useScopeCities('settings:read');
+  const canSave = useAdminCan('settings_save');
+  const ready = scope !== null && (scope.all || city !== '');
   const load = useCallback(async () => {
+    if (!ready) return;
     const res = await adminApi(locale, `/admin/settings${city ? `?city=${city}` : ''}`, AdminSettingList);
     if (!res.ok) {
       setError(commonErrorKey(res.code));
@@ -323,7 +329,7 @@ export function SettingsApi() {
       }
       return next;
     });
-  }, [locale, city]);
+  }, [locale, city, ready]);
 
   useEffect(() => {
     loaded.current = null;
@@ -507,6 +513,8 @@ export function SettingsApi() {
           <>
             <CityPicker
               id="settings-city"
+              permission="settings:read"
+              scope={scope}
               value={city}
               onChange={(code) => {
                 if (dirtyCount > 0) setPendingCity(code);
@@ -541,6 +549,8 @@ export function SettingsApi() {
           void onSave();
         }}
         onDiscard={onDiscard}
+        readOnly={!canSave}
+        readOnlyNote={a('readOnlyNote')}
         busy={busy}
         status={status}
         focusRequest={focus}
