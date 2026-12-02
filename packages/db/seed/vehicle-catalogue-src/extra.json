@@ -91,6 +91,105 @@
       "publisher": "India Yamaha Motor",
       "licence": "facts (model names)",
       "usedFor": "current Yamaha 2W model names"
+    },
+    {
+      "accessed": "2026-12-02",
+      "id": "W-MARUTI",
+      "title": "Maruti Suzuki (Wikipedia): current and discontinued model tables",
+      "url": "https://en.wikipedia.org/wiki/Maruti_Suzuki",
+      "publisher": "Wikipedia",
+      "licence": "CC BY-SA 4.0 (facts only, attributed)",
+      "usedFor": "Maruti model names with introduction and discontinuation years"
+    },
+    {
+      "accessed": "2026-12-02",
+      "id": "O-TATA",
+      "title": "Tata Motors passenger cars range",
+      "url": "https://tata.cars/",
+      "publisher": "Tata Motors Passenger Vehicles",
+      "licence": "facts (model names)",
+      "usedFor": "current Tata car and EV names (Aeris, Sierra, Xpres)"
+    },
+    {
+      "accessed": "2026-12-02",
+      "id": "W-TATAPV",
+      "title": "Tata Motors Passenger Vehicles (Wikipedia)",
+      "url": "https://en.wikipedia.org/wiki/Tata_Motors_Passenger_Vehicles",
+      "publisher": "Wikipedia",
+      "licence": "CC BY-SA 4.0 (facts only, attributed)",
+      "usedFor": "Tata current and former car names with years"
+    },
+    {
+      "accessed": "2026-12-02",
+      "id": "O-MAH",
+      "title": "Mahindra Automotive range",
+      "url": "https://auto.mahindra.com/",
+      "publisher": "Mahindra & Mahindra",
+      "licence": "facts (model names)",
+      "usedFor": "current Mahindra SUV, pickup and electric 3W names"
+    },
+    {
+      "accessed": "2026-12-02",
+      "id": "O-MAHEV",
+      "title": "Mahindra electric origin SUVs",
+      "url": "https://www.mahindraelectricsuv.com/",
+      "publisher": "Mahindra & Mahindra",
+      "licence": "facts (model names)",
+      "usedFor": "BE 6, XEV 9e, XEV 9S"
+    },
+    {
+      "accessed": "2026-12-02",
+      "id": "W-MAH",
+      "title": "Mahindra & Mahindra (Wikipedia)",
+      "url": "https://en.wikipedia.org/wiki/Mahindra_%26_Mahindra",
+      "publisher": "Wikipedia",
+      "licence": "CC BY-SA 4.0 (facts only, attributed)",
+      "usedFor": "Mahindra current and former vehicle names with years, pickups, Alfa 3W"
+    },
+    {
+      "accessed": "2026-12-02",
+      "id": "O-MAH7XO",
+      "title": "Hello Mahindra XUV 7XO (press release, January 2026)",
+      "url": "https://auto.mahindra.com/press-release/hello-mahindra-xuv-7xo.html",
+      "publisher": "Mahindra & Mahindra",
+      "licence": "facts (model names, dates)",
+      "usedFor": "XUV700 evolves into XUV 7XO; XUV700 production concludes"
+    },
+    {
+      "accessed": "2026-12-02",
+      "id": "W-HMIL",
+      "title": "Hyundai Motor India (Wikipedia)",
+      "url": "https://en.wikipedia.org/wiki/Hyundai_Motor_India",
+      "publisher": "Wikipedia",
+      "licence": "CC BY-SA 4.0 (facts only, attributed)",
+      "usedFor": "Hyundai current and discontinued models with years"
+    },
+    {
+      "accessed": "2026-12-02",
+      "id": "O-HMIL",
+      "title": "Hyundai India model range",
+      "url": "https://www.hyundai.com/in/en",
+      "publisher": "Hyundai Motor India",
+      "licence": "facts (model names)",
+      "usedFor": "current Hyundai model names (Bayon, N Line, Prime fleet)"
+    },
+    {
+      "accessed": "2026-12-02",
+      "id": "W-TKM",
+      "title": "Toyota Kirloskar Motor (Wikipedia)",
+      "url": "https://en.wikipedia.org/wiki/Toyota_Kirloskar_Motor",
+      "publisher": "Wikipedia",
+      "licence": "CC BY-SA 4.0 (facts only, attributed)",
+      "usedFor": "Toyota and Lexus India models with years"
+    },
+    {
+      "accessed": "2026-12-02",
+      "id": "W-KIA",
+      "title": "Kia India (Wikipedia)",
+      "url": "https://en.wikipedia.org/wiki/Kia_India",
+      "publisher": "Wikipedia",
+      "licence": "CC BY-SA 4.0 (facts only, attributed)",
+      "usedFor": "Kia India models with introduction years"
     }
   ],
   "makes": [
@@ -140,7 +239,7 @@
       "name": "Alfa Plus",
       "type": "3W",
       "segment": "auto_cargo",
-      "fuels": ["diesel"],
+      "fuels": ["diesel", "cng_lpg"],
       "yearFrom": 2014,
       "yearTo": null,
       "yearsApprox": true,
@@ -148,7 +247,7 @@
       "nameHi": null,
       "aliases": ["alfa plus", "alpha plus", "अल्फा"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-MAH"]
     },
     {
       "make": "Mahindra",
@@ -163,7 +262,7 @@
       "nameHi": null,
       "aliases": ["e alfa super", "e-alpha super", "e rickshaw"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-MAH"]
     },
     {
       "make": "Mahindra",
@@ -178,7 +277,7 @@
       "nameHi": null,
       "aliases": ["e alfa cargo", "e cart", "ई कार्ट"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-MAH"]
     },
     {
       "make": "Mahindra",
@@ -193,7 +292,7 @@
       "nameHi": null,
       "aliases": ["treo yari", "treo yaari"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-MAH"]
     },
     {
       "make": "Mahindra",

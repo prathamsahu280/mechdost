@@ -6639,15 +6639,25 @@
       "name": "Alfa",
       "type": "3W",
       "segment": "auto_passenger",
-      "fuels": ["diesel"],
+      "fuels": ["diesel", "cng_lpg"],
       "yearFrom": 2005,
       "yearTo": null,
       "yearsApprox": true,
       "discontinued": false,
       "nameHi": null,
-      "aliases": ["alfa", "mahindra alfa", "अल्फा", "alfa load", "alfa plus", "auto rickshaw", "tuk tuk"],
+      "aliases": [
+        "alfa",
+        "mahindra alfa",
+        "अल्फा",
+        "alfa load",
+        "alfa plus",
+        "auto rickshaw",
+        "tuk tuk",
+        "alfa dx",
+        "alfa dx cng"
+      ],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["W-MAH"]
     },
     {
       "make": "Mahindra",
@@ -6722,7 +6732,7 @@
       "nameHi": null,
       "aliases": ["treo", "ट्रियो", "mahindra treo", "auto rickshaw", "tuk tuk"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["O-MAH"]
     },
     {
       "make": "Mahindra",
@@ -6737,7 +6747,7 @@
       "nameHi": null,
       "aliases": [],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-MAH"]
     },
     {
       "make": "Mahindra",
@@ -6752,7 +6762,7 @@
       "nameHi": null,
       "aliases": ["zor", "zor grand"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-MAH"]
     },
     {
       "make": "Mahindra",

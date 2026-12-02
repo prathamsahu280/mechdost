@@ -363,12 +363,12 @@
       "fuels": ["petrol", "cng_lpg"],
       "yearFrom": 1983,
       "yearTo": 2014,
-      "yearsApprox": true,
+      "yearsApprox": false,
       "discontinued": true,
       "nameHi": null,
       "aliases": ["800", "maruti 800", "maruti800", "मारुति 800"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["W-MARUTI"]
     },
     {
       "make": "Maruti Suzuki",
@@ -383,7 +383,7 @@
       "nameHi": null,
       "aliases": ["alto", "एल्टो"],
       "popular": true,
-      "sources": ["C1", "K"]
+      "sources": ["C1", "W-MARUTI"]
     },
     {
       "make": "Maruti Suzuki",
@@ -398,7 +398,7 @@
       "nameHi": null,
       "aliases": ["alto 800", "alto800", "alto-800", "ऑल्टो 800"],
       "popular": true,
-      "sources": ["C1", "K"]
+      "sources": ["C1", "W-MARUTI"]
     },
     {
       "make": "Maruti Suzuki",
@@ -413,7 +413,7 @@
       "nameHi": null,
       "aliases": ["alto k10", "altok10", "alto-k10", "alto k 10", "ऑल्टो k10"],
       "popular": true,
-      "sources": ["C1", "K"]
+      "sources": ["C1", "W-MARUTI"]
     },
     {
       "make": "Maruti Suzuki",
@@ -428,7 +428,7 @@
       "nameHi": null,
       "aliases": ["wagon r", "wagonr", "wagon-r", "wagnor", "वैगन आर"],
       "popular": true,
-      "sources": ["C1", "K"]
+      "sources": ["C1", "W-MARUTI"]
     },
     {
       "make": "Maruti Suzuki",
@@ -443,7 +443,7 @@
       "nameHi": null,
       "aliases": ["celerio", "selerio", "सेलेरियो"],
       "popular": true,
-      "sources": ["C1", "K"]
+      "sources": ["C1", "W-MARUTI"]
     },
     {
       "make": "Maruti Suzuki",
@@ -468,12 +468,12 @@
       "fuels": ["petrol"],
       "yearFrom": 1993,
       "yearTo": 2006,
-      "yearsApprox": true,
+      "yearsApprox": false,
       "discontinued": true,
       "nameHi": null,
       "aliases": ["zen", "maruti zen"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-MARUTI"]
     },
     {
       "make": "Maruti Suzuki",
@@ -482,13 +482,13 @@
       "segment": "hatchback",
       "fuels": ["petrol"],
       "yearFrom": 2006,
-      "yearTo": 2014,
+      "yearTo": 2013,
       "yearsApprox": false,
       "discontinued": true,
       "nameHi": null,
       "aliases": ["zen estilo", "zenestilo", "zen-estilo", "estilo"],
       "popular": false,
-      "sources": ["C1", "K"]
+      "sources": ["W-MARUTI"]
     },
     {
       "make": "Maruti Suzuki",
@@ -503,7 +503,7 @@
       "nameHi": null,
       "aliases": ["a-star", "astar", "a star"],
       "popular": false,
-      "sources": ["C1", "K"]
+      "sources": ["C1", "W-MARUTI"]
     },
     {
       "make": "Maruti Suzuki",
@@ -518,7 +518,7 @@
       "nameHi": null,
       "aliases": ["ritz"],
       "popular": false,
-      "sources": ["C1", "K"]
+      "sources": ["C1", "W-MARUTI"]
     },
     {
       "make": "Maruti Suzuki",
@@ -533,7 +533,7 @@
       "nameHi": null,
       "aliases": ["swift", "स्विफ्ट", "swift vxi", "swift zxi"],
       "popular": true,
-      "sources": ["C1", "K"]
+      "sources": ["C1", "W-MARUTI"]
     },
     {
       "make": "Maruti Suzuki",
@@ -556,7 +556,7 @@
         "dezire"
       ],
       "popular": true,
-      "sources": ["C1", "K"]
+      "sources": ["C1", "W-MARUTI"]
     },
     {
       "make": "Maruti Suzuki",
@@ -571,7 +571,7 @@
       "nameHi": null,
       "aliases": ["dzire", "dezire", "desire", "डिज़ायर", "डिजायर"],
       "popular": true,
-      "sources": ["C1", "K"]
+      "sources": ["C1", "W-MARUTI"]
     },
     {
       "make": "Maruti Suzuki",
@@ -586,7 +586,7 @@
       "nameHi": null,
       "aliases": ["baleno", "बलेनो"],
       "popular": true,
-      "sources": ["C1", "K"]
+      "sources": ["C1", "W-MARUTI"]
     },
     {
       "make": "Maruti Suzuki",
@@ -595,13 +595,20 @@
       "segment": "sedan",
       "fuels": ["petrol", "diesel"],
       "yearFrom": 1999,
-      "yearTo": 2007,
-      "yearsApprox": true,
+      "yearTo": 2006,
+      "yearsApprox": false,
       "discontinued": true,
       "nameHi": null,
-      "aliases": ["baleno (1999)", "baleno(1999)", "baleno-(1999)", "baleno sedan", "old baleno"],
+      "aliases": [
+        "baleno (1999)",
+        "baleno(1999)",
+        "baleno-(1999)",
+        "baleno sedan",
+        "old baleno",
+        "baleno altura"
+      ],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-MARUTI"]
     },
     {
       "make": "Maruti Suzuki",
@@ -610,13 +617,13 @@
       "segment": "hatchback",
       "fuels": ["petrol"],
       "yearFrom": 2017,
-      "yearTo": null,
+      "yearTo": 2026,
       "yearsApprox": false,
-      "discontinued": false,
+      "discontinued": true,
       "nameHi": null,
       "aliases": ["ignis", "इग्निस"],
       "popular": true,
-      "sources": ["C1", "K"]
+      "sources": ["W-MARUTI"]
     },
     {
       "make": "Maruti Suzuki",
@@ -631,7 +638,7 @@
       "nameHi": null,
       "aliases": ["s-presso", "spresso", "s presso", "एस प्रेसो"],
       "popular": true,
-      "sources": ["C1", "K"]
+      "sources": ["C1", "W-MARUTI"]
     },
     {
       "make": "Maruti Suzuki",
@@ -640,13 +647,13 @@
       "segment": "sedan",
       "fuels": ["petrol", "diesel"],
       "yearFrom": 1994,
-      "yearTo": 2008,
-      "yearsApprox": true,
+      "yearTo": 2007,
+      "yearsApprox": false,
       "discontinued": true,
       "nameHi": null,
       "aliases": ["esteem"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-MARUTI"]
     },
     {
       "make": "Maruti Suzuki",
@@ -655,13 +662,13 @@
       "segment": "sedan",
       "fuels": ["petrol", "diesel"],
       "yearFrom": 2007,
-      "yearTo": 2015,
+      "yearTo": 2014,
       "yearsApprox": false,
       "discontinued": true,
       "nameHi": null,
       "aliases": ["sx4"],
       "popular": false,
-      "sources": ["C1", "K"]
+      "sources": ["W-MARUTI"]
     },
     {
       "make": "Maruti Suzuki",
@@ -670,13 +677,13 @@
       "segment": "sedan",
       "fuels": ["petrol", "diesel", "hybrid"],
       "yearFrom": 2014,
-      "yearTo": 2023,
+      "yearTo": 2025,
       "yearsApprox": false,
       "discontinued": true,
       "nameHi": null,
       "aliases": ["ciaz", "सियाज़"],
       "popular": false,
-      "sources": ["C1", "K"]
+      "sources": ["W-MARUTI"]
     },
     {
       "make": "Maruti Suzuki",
@@ -686,12 +693,12 @@
       "fuels": ["petrol"],
       "yearFrom": 2011,
       "yearTo": 2014,
-      "yearsApprox": true,
+      "yearsApprox": false,
       "discontinued": true,
       "nameHi": null,
       "aliases": ["kizashi"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-MARUTI"]
     },
     {
       "make": "Maruti Suzuki",
@@ -701,12 +708,12 @@
       "fuels": ["petrol", "cng_lpg"],
       "yearFrom": 1984,
       "yearTo": 2019,
-      "yearsApprox": true,
+      "yearsApprox": false,
       "discontinued": true,
       "nameHi": null,
       "aliases": ["omni", "maruti van", "ओमनी"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["W-MARUTI"]
     },
     {
       "make": "Maruti Suzuki",
@@ -721,7 +728,7 @@
       "nameHi": null,
       "aliases": ["eeco", "eco", "ईको", "maruti eeco"],
       "popular": true,
-      "sources": ["C1", "K"]
+      "sources": ["C1", "W-MARUTI"]
     },
     {
       "make": "Maruti Suzuki",
@@ -731,12 +738,12 @@
       "fuels": ["petrol"],
       "yearFrom": 2001,
       "yearTo": 2010,
-      "yearsApprox": true,
+      "yearsApprox": false,
       "discontinued": true,
       "nameHi": null,
       "aliases": ["versa"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-MARUTI"]
     },
     {
       "make": "Maruti Suzuki",
@@ -746,12 +753,12 @@
       "fuels": ["petrol"],
       "yearFrom": 1985,
       "yearTo": 2019,
-      "yearsApprox": true,
+      "yearsApprox": false,
       "discontinued": true,
       "nameHi": null,
       "aliases": ["gypsy", "gipsy", "जिप्सी"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["W-MARUTI"]
     },
     {
       "make": "Maruti Suzuki",
@@ -766,7 +773,7 @@
       "nameHi": null,
       "aliases": ["grand vitara", "grandvitara", "grand-vitara", "ग्रैंड विटारा"],
       "popular": true,
-      "sources": ["C1", "K"]
+      "sources": ["C1", "W-MARUTI"]
     },
     {
       "make": "Maruti Suzuki",
@@ -775,13 +782,13 @@
       "segment": "suv",
       "fuels": ["petrol"],
       "yearFrom": 2007,
-      "yearTo": 2013,
-      "yearsApprox": true,
+      "yearTo": 2014,
+      "yearsApprox": false,
       "discontinued": true,
       "nameHi": null,
       "aliases": ["grand vitara (2007)", "grandvitara(2007)", "grand-vitara-(2007)", "old grand vitara"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-MARUTI"]
     },
     {
       "make": "Maruti Suzuki",
@@ -796,7 +803,7 @@
       "nameHi": null,
       "aliases": ["vitara brezza", "vitarabrezza", "vitara-brezza", "brezza old"],
       "popular": true,
-      "sources": ["C1", "K"]
+      "sources": ["C1", "W-MARUTI"]
     },
     {
       "make": "Maruti Suzuki",
@@ -811,7 +818,7 @@
       "nameHi": null,
       "aliases": ["brezza", "ब्रेज़ा", "breza"],
       "popular": true,
-      "sources": ["C1", "K"]
+      "sources": ["C1", "W-MARUTI"]
     },
     {
       "make": "Maruti Suzuki",
@@ -826,7 +833,7 @@
       "nameHi": null,
       "aliases": ["s-cross", "scross", "s cross"],
       "popular": false,
-      "sources": ["C1", "K"]
+      "sources": ["C1", "W-MARUTI"]
     },
     {
       "make": "Maruti Suzuki",
@@ -841,7 +848,7 @@
       "nameHi": null,
       "aliases": ["xl6", "xl 6"],
       "popular": true,
-      "sources": ["C1", "K"]
+      "sources": ["C1", "W-MARUTI"]
     },
     {
       "make": "Maruti Suzuki",
@@ -856,7 +863,7 @@
       "nameHi": null,
       "aliases": ["ertiga", "अर्टिगा", "ertiga vxi"],
       "popular": true,
-      "sources": ["C1", "K"]
+      "sources": ["C1", "W-MARUTI"]
     },
     {
       "make": "Maruti Suzuki",
@@ -871,7 +878,7 @@
       "nameHi": null,
       "aliases": ["invicto"],
       "popular": true,
-      "sources": ["C1", "K"]
+      "sources": ["C1", "W-MARUTI"]
     },
     {
       "make": "Maruti Suzuki",
@@ -886,7 +893,7 @@
       "nameHi": null,
       "aliases": ["fronx", "frontx", "फ्रॉन्क्स"],
       "popular": true,
-      "sources": ["C1", "K"]
+      "sources": ["C1", "W-MARUTI"]
     },
     {
       "make": "Maruti Suzuki",
@@ -901,7 +908,7 @@
       "nameHi": null,
       "aliases": ["jimny", "जिम्नी"],
       "popular": true,
-      "sources": ["C1", "K"]
+      "sources": ["C1", "W-MARUTI"]
     },
     {
       "make": "Maruti Suzuki",
@@ -916,7 +923,7 @@
       "nameHi": null,
       "aliases": ["victoris"],
       "popular": true,
-      "sources": ["C1", "K"]
+      "sources": ["C1", "W-MARUTI"]
     },
     {
       "make": "Maruti Suzuki",
@@ -926,12 +933,12 @@
       "fuels": ["electric"],
       "yearFrom": 2025,
       "yearTo": null,
-      "yearsApprox": true,
+      "yearsApprox": false,
       "discontinued": false,
       "nameHi": null,
       "aliases": ["e vitara", "evitara", "e-vitara"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["C1", "W-MARUTI"]
     },
     {
       "make": "Maruti Suzuki",
@@ -946,7 +953,7 @@
       "nameHi": null,
       "aliases": ["super carry", "supercarry", "super-carry", "maruti pickup"],
       "popular": true,
-      "sources": ["C1", "K"]
+      "sources": ["C1", "W-MARUTI"]
     },
     {
       "make": "Maruti Suzuki",
@@ -976,7 +983,7 @@
       "nameHi": null,
       "aliases": ["santro", "santro xing", "सेंट्रो"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["W-HMIL"]
     },
     {
       "make": "Hyundai",
@@ -991,7 +998,7 @@
       "nameHi": null,
       "aliases": ["santro (2018)", "santro(2018)", "santro-(2018)", "new santro", "santro 2018"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["W-HMIL"]
     },
     {
       "make": "Hyundai",
@@ -1006,7 +1013,7 @@
       "nameHi": null,
       "aliases": ["eon"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-HMIL"]
     },
     {
       "make": "Hyundai",
@@ -1021,7 +1028,7 @@
       "nameHi": null,
       "aliases": ["i10", "i 10"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-HMIL"]
     },
     {
       "make": "Hyundai",
@@ -1049,9 +1056,9 @@
       "yearsApprox": false,
       "discontinued": false,
       "nameHi": null,
-      "aliases": ["grand i10 nios", "grandi10nios", "grand-i10-nios", "nios", "ग्रैंड आई10 निओस"],
+      "aliases": ["grand i10 nios", "grandi10nios", "grand-i10-nios", "nios", "ग्रैंड आई10 निओस", "prime hb"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["O-HMIL", "W-HMIL"]
     },
     {
       "make": "Hyundai",
@@ -1066,7 +1073,7 @@
       "nameHi": null,
       "aliases": ["xcent"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-HMIL"]
     },
     {
       "make": "Hyundai",
@@ -1079,9 +1086,9 @@
       "yearsApprox": false,
       "discontinued": false,
       "nameHi": null,
-      "aliases": ["aura"],
+      "aliases": ["aura", "prime sd"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["O-HMIL", "W-HMIL"]
     },
     {
       "make": "Hyundai",
@@ -1094,9 +1101,9 @@
       "yearsApprox": false,
       "discontinued": false,
       "nameHi": null,
-      "aliases": ["i20", "i 20", "elite i20", "आई20"],
+      "aliases": ["i20", "i 20", "elite i20", "आई20", "i20 n line"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["O-HMIL", "W-HMIL"]
     },
     {
       "make": "Hyundai",
@@ -1126,7 +1133,7 @@
       "nameHi": null,
       "aliases": ["getz"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-HMIL"]
     },
     {
       "make": "Hyundai",
@@ -1141,7 +1148,7 @@
       "nameHi": null,
       "aliases": ["accent", "accent viva"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["W-HMIL"]
     },
     {
       "make": "Hyundai",
@@ -1156,7 +1163,7 @@
       "nameHi": null,
       "aliases": ["verna", "fluidic verna", "वरना"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["O-HMIL", "W-HMIL"]
     },
     {
       "make": "Hyundai",
@@ -1165,13 +1172,13 @@
       "segment": "sedan",
       "fuels": ["petrol", "diesel"],
       "yearFrom": 2004,
-      "yearTo": null,
-      "yearsApprox": true,
-      "discontinued": false,
+      "yearTo": 2022,
+      "yearsApprox": false,
+      "discontinued": true,
       "nameHi": null,
       "aliases": ["elantra", "neo fluidic elantra"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-HMIL"]
     },
     {
       "make": "Hyundai",
@@ -1179,14 +1186,14 @@
       "type": "4W",
       "segment": "sedan",
       "fuels": ["petrol", "hybrid"],
-      "yearFrom": 2004,
-      "yearTo": 2020,
-      "yearsApprox": true,
+      "yearFrom": 2001,
+      "yearTo": 2015,
+      "yearsApprox": false,
       "discontinued": true,
       "nameHi": null,
       "aliases": ["sonata", "sonata embera"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-HMIL"]
     },
     {
       "make": "Hyundai",
@@ -1199,9 +1206,9 @@
       "yearsApprox": false,
       "discontinued": false,
       "nameHi": null,
-      "aliases": ["creta", "क्रेटा", "creta ev"],
+      "aliases": ["creta", "क्रेटा", "creta ev", "creta n line"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["O-HMIL", "W-HMIL"]
     },
     {
       "make": "Hyundai",
@@ -1214,9 +1221,9 @@
       "yearsApprox": false,
       "discontinued": false,
       "nameHi": null,
-      "aliases": ["venue", "वेन्यू"],
+      "aliases": ["venue", "वेन्यू", "venue n line"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["O-HMIL", "W-HMIL"]
     },
     {
       "make": "Hyundai",
@@ -1231,7 +1238,7 @@
       "nameHi": null,
       "aliases": ["exter"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["O-HMIL", "W-HMIL"]
     },
     {
       "make": "Hyundai",
@@ -1246,7 +1253,7 @@
       "nameHi": null,
       "aliases": ["alcazar", "alcazer"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["O-HMIL", "W-HMIL"]
     },
     {
       "make": "Hyundai",
@@ -1255,13 +1262,13 @@
       "segment": "suv",
       "fuels": ["petrol", "diesel"],
       "yearFrom": 2005,
-      "yearTo": null,
-      "yearsApprox": true,
-      "discontinued": false,
+      "yearTo": 2025,
+      "yearsApprox": false,
+      "discontinued": true,
       "nameHi": null,
       "aliases": ["tucson"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-HMIL"]
     },
     {
       "make": "Hyundai",
@@ -1270,13 +1277,13 @@
       "segment": "suv",
       "fuels": ["electric"],
       "yearFrom": 2019,
-      "yearTo": null,
-      "yearsApprox": true,
-      "discontinued": false,
+      "yearTo": 2024,
+      "yearsApprox": false,
+      "discontinued": true,
       "nameHi": null,
       "aliases": ["kona electric", "konaelectric", "kona-electric", "kona", "kona ev"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-HMIL"]
     },
     {
       "make": "Hyundai",
@@ -1284,14 +1291,14 @@
       "type": "4W",
       "segment": "suv",
       "fuels": ["electric"],
-      "yearFrom": 2022,
+      "yearFrom": 2023,
       "yearTo": null,
-      "yearsApprox": true,
+      "yearsApprox": false,
       "discontinued": false,
       "nameHi": null,
       "aliases": ["ioniq 5", "ioniq5", "ioniq-5"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-HMIL", "W-HMIL"]
     },
     {
       "make": "Hyundai",
@@ -1300,13 +1307,13 @@
       "segment": "suv",
       "fuels": ["diesel"],
       "yearFrom": 2010,
-      "yearTo": 2013,
-      "yearsApprox": true,
+      "yearTo": 2017,
+      "yearsApprox": false,
       "discontinued": true,
       "nameHi": null,
       "aliases": ["santa fe", "santafe", "santa-fe"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-HMIL"]
     },
     {
       "make": "Hyundai",
@@ -1314,14 +1321,14 @@
       "type": "4W",
       "segment": "suv",
       "fuels": ["diesel"],
-      "yearFrom": 2004,
+      "yearFrom": 2003,
       "yearTo": 2007,
-      "yearsApprox": true,
+      "yearsApprox": false,
       "discontinued": true,
       "nameHi": null,
       "aliases": ["terracan"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-HMIL"]
     },
     {
       "make": "Hyundai",
@@ -1331,12 +1338,12 @@
       "fuels": ["electric"],
       "yearFrom": 2025,
       "yearTo": null,
-      "yearsApprox": true,
+      "yearsApprox": false,
       "discontinued": false,
       "nameHi": null,
       "aliases": ["creta electric", "cretaelectric", "creta-electric"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-HMIL", "W-HMIL"]
     },
     {
       "make": "Hyundai",
@@ -1366,7 +1373,7 @@
       "nameHi": null,
       "aliases": ["nano", "tata nano", "नैनो", "lakhtakia"],
       "popular": true,
-      "sources": ["C2", "K"]
+      "sources": ["C2", "W-TATAPV"]
     },
     {
       "make": "Tata",
@@ -1381,7 +1388,7 @@
       "nameHi": null,
       "aliases": ["indica", "indica v2", "इंडिका"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["W-TATAPV"]
     },
     {
       "make": "Tata",
@@ -1390,13 +1397,13 @@
       "segment": "hatchback",
       "fuels": ["petrol", "diesel"],
       "yearFrom": 2008,
-      "yearTo": 2015,
-      "yearsApprox": true,
+      "yearTo": 2016,
+      "yearsApprox": false,
       "discontinued": true,
       "nameHi": null,
       "aliases": ["indica vista", "indicavista", "indica-vista", "vista"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-TATAPV"]
     },
     {
       "make": "Tata",
@@ -1411,7 +1418,7 @@
       "nameHi": null,
       "aliases": ["indigo", "इंडिगो"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["W-TATAPV"]
     },
     {
       "make": "Tata",
@@ -1434,14 +1441,14 @@
       "type": "4W",
       "segment": "hatchback",
       "fuels": ["petrol", "diesel"],
-      "yearFrom": 2004,
-      "yearTo": 2013,
-      "yearsApprox": true,
+      "yearFrom": 2006,
+      "yearTo": 2009,
+      "yearsApprox": false,
       "discontinued": true,
       "nameHi": null,
       "aliases": ["indigo marina", "indigomarina", "indigo-marina", "marina"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-TATAPV"]
     },
     {
       "make": "Tata",
@@ -1450,13 +1457,13 @@
       "segment": "sedan",
       "fuels": ["petrol", "diesel"],
       "yearFrom": 2009,
-      "yearTo": 2015,
+      "yearTo": 2016,
       "yearsApprox": false,
       "discontinued": true,
       "nameHi": null,
       "aliases": ["manza", "indigo manza"],
       "popular": false,
-      "sources": ["C2", "K"]
+      "sources": ["W-TATAPV"]
     },
     {
       "make": "Tata",
@@ -1471,7 +1478,7 @@
       "nameHi": null,
       "aliases": ["zest"],
       "popular": false,
-      "sources": ["C2", "K"]
+      "sources": ["C2", "W-TATAPV"]
     },
     {
       "make": "Tata",
@@ -1486,7 +1493,7 @@
       "nameHi": null,
       "aliases": ["bolt"],
       "popular": false,
-      "sources": ["C2", "K"]
+      "sources": ["C2", "W-TATAPV"]
     },
     {
       "make": "Tata",
@@ -1501,7 +1508,7 @@
       "nameHi": null,
       "aliases": ["tiago", "टियागो", "tiyago"],
       "popular": true,
-      "sources": ["C2", "K"]
+      "sources": ["C2", "O-TATA", "W-TATAPV"]
     },
     {
       "make": "Tata",
@@ -1516,7 +1523,7 @@
       "nameHi": null,
       "aliases": ["tiago ev", "tiagoev", "tiago-ev", "tiago electric"],
       "popular": true,
-      "sources": ["C2", "K"]
+      "sources": ["C2", "O-TATA", "W-TATAPV"]
     },
     {
       "make": "Tata",
@@ -1525,13 +1532,13 @@
       "segment": "sedan",
       "fuels": ["petrol", "cng_lpg"],
       "yearFrom": 2017,
-      "yearTo": null,
+      "yearTo": 2026,
       "yearsApprox": false,
-      "discontinued": false,
+      "discontinued": true,
       "nameHi": null,
-      "aliases": ["tigor"],
+      "aliases": ["tigor", "xpres", "xpres-t"],
       "popular": true,
-      "sources": ["C2", "K"]
+      "sources": ["W-TATAPV", "O-TATA"]
     },
     {
       "make": "Tata",
@@ -1540,13 +1547,13 @@
       "segment": "sedan",
       "fuels": ["electric"],
       "yearFrom": 2021,
-      "yearTo": null,
-      "yearsApprox": false,
-      "discontinued": false,
+      "yearTo": 2025,
+      "yearsApprox": true,
+      "discontinued": true,
       "nameHi": null,
       "aliases": ["tigor ev", "tigorev", "tigor-ev"],
       "popular": true,
-      "sources": ["C2", "K"]
+      "sources": ["W-TATAPV"]
     },
     {
       "make": "Tata",
@@ -1561,7 +1568,7 @@
       "nameHi": null,
       "aliases": ["altroz", "अल्ट्रोज़"],
       "popular": true,
-      "sources": ["C2", "K"]
+      "sources": ["C2", "O-TATA", "W-TATAPV"]
     },
     {
       "make": "Tata",
@@ -1576,7 +1583,7 @@
       "nameHi": null,
       "aliases": ["nexon", "नेक्सॉन"],
       "popular": true,
-      "sources": ["C2", "K"]
+      "sources": ["C2", "O-TATA", "W-TATAPV"]
     },
     {
       "make": "Tata",
@@ -1591,7 +1598,7 @@
       "nameHi": null,
       "aliases": ["nexon ev", "nexonev", "nexon-ev", "nexon electric"],
       "popular": true,
-      "sources": ["C2", "K"]
+      "sources": ["C2", "O-TATA", "W-TATAPV"]
     },
     {
       "make": "Tata",
@@ -1606,7 +1613,7 @@
       "nameHi": null,
       "aliases": ["punch", "पंच"],
       "popular": true,
-      "sources": ["C2", "K"]
+      "sources": ["C2", "O-TATA", "W-TATAPV"]
     },
     {
       "make": "Tata",
@@ -1621,7 +1628,7 @@
       "nameHi": null,
       "aliases": ["punch ev", "punchev", "punch-ev"],
       "popular": true,
-      "sources": ["C2", "K"]
+      "sources": ["C2", "O-TATA", "W-TATAPV"]
     },
     {
       "make": "Tata",
@@ -1636,7 +1643,7 @@
       "nameHi": null,
       "aliases": ["curvv", "curv"],
       "popular": true,
-      "sources": ["C2", "K"]
+      "sources": ["C2", "O-TATA", "W-TATAPV"]
     },
     {
       "make": "Tata",
@@ -1651,7 +1658,7 @@
       "nameHi": null,
       "aliases": ["curvv ev", "curvvev", "curvv-ev"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-TATA", "W-TATAPV"]
     },
     {
       "make": "Tata",
@@ -1666,7 +1673,7 @@
       "nameHi": null,
       "aliases": ["harrier", "हैरियर"],
       "popular": true,
-      "sources": ["C2", "K"]
+      "sources": ["C2", "O-TATA", "W-TATAPV"]
     },
     {
       "make": "Tata",
@@ -1676,12 +1683,12 @@
       "fuels": ["electric"],
       "yearFrom": 2025,
       "yearTo": null,
-      "yearsApprox": true,
+      "yearsApprox": false,
       "discontinued": false,
       "nameHi": null,
       "aliases": ["harrier ev", "harrierev", "harrier-ev"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-TATA", "W-TATAPV"]
     },
     {
       "make": "Tata",
@@ -1696,7 +1703,7 @@
       "nameHi": null,
       "aliases": ["safari", "new safari", "सफारी"],
       "popular": true,
-      "sources": ["C2", "K"]
+      "sources": ["C2", "O-TATA", "W-TATAPV"]
     },
     {
       "make": "Tata",
@@ -1742,13 +1749,13 @@
       "segment": "suv",
       "fuels": ["diesel"],
       "yearFrom": 1994,
-      "yearTo": 2013,
-      "yearsApprox": true,
+      "yearTo": 2019,
+      "yearsApprox": false,
       "discontinued": true,
       "nameHi": null,
       "aliases": ["sumo", "tata sumo", "सुमो"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["W-TATAPV"]
     },
     {
       "make": "Tata",
@@ -1772,7 +1779,7 @@
       "segment": "muv",
       "fuels": ["diesel"],
       "yearFrom": 2005,
-      "yearTo": 2018,
+      "yearTo": 2019,
       "yearsApprox": true,
       "discontinued": true,
       "nameHi": null,
@@ -1787,13 +1794,13 @@
       "segment": "muv",
       "fuels": ["diesel"],
       "yearFrom": 2008,
-      "yearTo": 2014,
-      "yearsApprox": true,
+      "yearTo": 2016,
+      "yearsApprox": false,
       "discontinued": true,
       "nameHi": null,
       "aliases": ["sumo grande", "sumogrande", "sumo-grande", "grande"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-TATAPV"]
     },
     {
       "make": "Tata",
@@ -1808,7 +1815,7 @@
       "nameHi": null,
       "aliases": ["aria"],
       "popular": false,
-      "sources": ["C2", "K"]
+      "sources": ["C2", "W-TATAPV"]
     },
     {
       "make": "Tata",
@@ -1816,14 +1823,14 @@
       "type": "4W",
       "segment": "suv",
       "fuels": ["diesel"],
-      "yearFrom": 2016,
+      "yearFrom": 2017,
       "yearTo": 2020,
       "yearsApprox": false,
       "discontinued": true,
       "nameHi": null,
       "aliases": ["hexa"],
       "popular": false,
-      "sources": ["C2", "K"]
+      "sources": ["W-TATAPV"]
     },
     {
       "make": "Tata",
@@ -1848,12 +1855,12 @@
       "fuels": ["petrol", "diesel", "electric"],
       "yearFrom": 2025,
       "yearTo": null,
-      "yearsApprox": true,
+      "yearsApprox": false,
       "discontinued": false,
       "nameHi": null,
-      "aliases": ["sierra", "new sierra", "sierra 2025"],
+      "aliases": ["sierra", "new sierra", "sierra 2025", "sierra ev", "sierra.ev"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-TATA", "W-TATAPV"]
     },
     {
       "make": "Tata",
@@ -1868,7 +1875,7 @@
       "nameHi": null,
       "aliases": ["estate", "tata estate"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-TATAPV"]
     },
     {
       "make": "Tata",
@@ -1876,14 +1883,14 @@
       "type": "4W",
       "segment": "muv",
       "fuels": ["diesel"],
-      "yearFrom": 2011,
-      "yearTo": 2015,
-      "yearsApprox": true,
+      "yearFrom": 2010,
+      "yearTo": 2017,
+      "yearsApprox": false,
       "discontinued": true,
       "nameHi": null,
       "aliases": ["venture"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-TATAPV"]
     },
     {
       "make": "Tata",
@@ -2063,7 +2070,7 @@
       "nameHi": null,
       "aliases": ["xenon", "xenon xt"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-TATAPV"]
     },
     {
       "make": "Mahindra",
@@ -2078,7 +2085,7 @@
       "nameHi": null,
       "aliases": ["scorpio", "scorpio old", "स्कॉर्पियो", "skorpio", "scorpion"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["W-MAH"]
     },
     {
       "make": "Mahindra",
@@ -2093,7 +2100,7 @@
       "nameHi": null,
       "aliases": ["scorpio classic", "scorpioclassic", "scorpio-classic", "classic scorpio"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["O-MAH"]
     },
     {
       "make": "Mahindra",
@@ -2108,7 +2115,7 @@
       "nameHi": null,
       "aliases": ["scorpio-n", "scorpion", "scorpio n", "z8"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["O-MAH"]
     },
     {
       "make": "Mahindra",
@@ -2117,13 +2124,20 @@
       "segment": "pickup",
       "fuels": ["diesel"],
       "yearFrom": 2007,
-      "yearTo": 2020,
+      "yearTo": null,
       "yearsApprox": true,
-      "discontinued": true,
+      "discontinued": false,
       "nameHi": null,
-      "aliases": ["scorpio getaway", "scorpiogetaway", "scorpio-getaway", "getaway"],
+      "aliases": [
+        "scorpio getaway",
+        "scorpiogetaway",
+        "scorpio-getaway",
+        "getaway",
+        "scorpio lifestyler",
+        "scorpio pickup"
+      ],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-MAH"]
     },
     {
       "make": "Mahindra",
@@ -2138,7 +2152,7 @@
       "nameHi": null,
       "aliases": ["bolero", "बोलेरो", "bolaro"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["O-MAH"]
     },
     {
       "make": "Mahindra",
@@ -2153,7 +2167,7 @@
       "nameHi": null,
       "aliases": ["bolero neo", "boleroneo", "bolero-neo"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["O-MAH"]
     },
     {
       "make": "Mahindra",
@@ -2168,7 +2182,7 @@
       "nameHi": null,
       "aliases": ["bolero neo plus", "boleroneoplus", "bolero-neo-plus", "neo plus"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-MAH"]
     },
     {
       "make": "Mahindra",
@@ -2183,7 +2197,7 @@
       "nameHi": null,
       "aliases": ["bolero camper", "bolerocamper", "bolero-camper", "camper"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["O-MAH"]
     },
     {
       "make": "Mahindra",
@@ -2205,7 +2219,7 @@
         "बोलेरो पिकअप"
       ],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["O-MAH"]
     },
     {
       "make": "Mahindra",
@@ -2223,10 +2237,13 @@
         "boleromaxxpikup",
         "bolero-maxx-pik-up",
         "bolero maxx",
-        "maxx pickup"
+        "maxx pickup",
+        "maxx hd",
+        "maxx city",
+        "maxx pik-up"
       ],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["O-MAH"]
     },
     {
       "make": "Mahindra",
@@ -2239,9 +2256,9 @@
       "yearsApprox": false,
       "discontinued": false,
       "nameHi": null,
-      "aliases": ["supro", "supro profit truck", "supro minitruck"],
+      "aliases": ["supro", "supro profit truck", "supro minitruck", "supro maxi truck", "supro mini truck"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["W-MAH"]
     },
     {
       "make": "Mahindra",
@@ -2254,9 +2271,9 @@
       "yearsApprox": false,
       "discontinued": false,
       "nameHi": null,
-      "aliases": ["jeeto", "jito"],
+      "aliases": ["jeeto", "jito", "jeeto strong"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["W-MAH"]
     },
     {
       "make": "Mahindra",
@@ -2294,14 +2311,14 @@
       "type": "4W",
       "segment": "pickup",
       "fuels": ["diesel"],
-      "yearFrom": 2008,
-      "yearTo": 2020,
-      "yearsApprox": true,
+      "yearFrom": 2010,
+      "yearTo": 2015,
+      "yearsApprox": false,
       "discontinued": true,
       "nameHi": null,
       "aliases": ["maxximo", "maxximo mini van"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-MAH"]
     },
     {
       "make": "Mahindra",
@@ -2316,7 +2333,7 @@
       "nameHi": null,
       "aliases": ["xylo", "ज़ाइलो"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["W-MAH"]
     },
     {
       "make": "Mahindra",
@@ -2331,7 +2348,7 @@
       "nameHi": null,
       "aliases": ["quanto"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-MAH"]
     },
     {
       "make": "Mahindra",
@@ -2339,14 +2356,14 @@
       "type": "4W",
       "segment": "suv",
       "fuels": ["diesel"],
-      "yearFrom": 2015,
-      "yearTo": 2017,
+      "yearFrom": 2016,
+      "yearTo": 2020,
       "yearsApprox": false,
       "discontinued": true,
       "nameHi": null,
       "aliases": ["nuvosport", "nuvo sport"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-MAH"]
     },
     {
       "make": "Mahindra",
@@ -2355,13 +2372,13 @@
       "segment": "hatchback",
       "fuels": ["petrol", "diesel"],
       "yearFrom": 2016,
-      "yearTo": 2020,
+      "yearTo": 2023,
       "yearsApprox": false,
       "discontinued": true,
       "nameHi": null,
       "aliases": ["kuv100", "kuv 100", "kuv"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-MAH"]
     },
     {
       "make": "Mahindra",
@@ -2376,7 +2393,7 @@
       "nameHi": null,
       "aliases": ["tuv300", "tuv 300"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["W-MAH"]
     },
     {
       "make": "Mahindra",
@@ -2391,7 +2408,7 @@
       "nameHi": null,
       "aliases": ["tuv300 plus", "tuv300plus", "tuv300-plus"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-MAH"]
     },
     {
       "make": "Mahindra",
@@ -2406,7 +2423,7 @@
       "nameHi": null,
       "aliases": ["xuv300", "xuv 300"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["W-MAH"]
     },
     {
       "make": "Mahindra",
@@ -2421,7 +2438,7 @@
       "nameHi": null,
       "aliases": ["xuv 3xo", "xuv3xo", "xuv-3xo", "3xo"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["O-MAH"]
     },
     {
       "make": "Mahindra",
@@ -2436,7 +2453,7 @@
       "nameHi": null,
       "aliases": ["xuv500", "xuv 500"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["W-MAH"]
     },
     {
       "make": "Mahindra",
@@ -2445,13 +2462,13 @@
       "segment": "suv",
       "fuels": ["petrol", "diesel"],
       "yearFrom": 2021,
-      "yearTo": null,
+      "yearTo": 2026,
       "yearsApprox": false,
-      "discontinued": false,
+      "discontinued": true,
       "nameHi": null,
       "aliases": ["xuv700", "xuv 700", "एक्सयूवी 700"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["W-MAH", "O-MAH7XO"]
     },
     {
       "make": "Mahindra",
@@ -2466,7 +2483,7 @@
       "nameHi": null,
       "aliases": ["xuv400", "xuv 400"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["O-MAH"]
     },
     {
       "make": "Mahindra",
@@ -2479,9 +2496,9 @@
       "yearsApprox": false,
       "discontinued": false,
       "nameHi": null,
-      "aliases": ["thar", "थार", "thaar"],
+      "aliases": ["thar", "थार", "thaar", "thar og"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["O-MAH"]
     },
     {
       "make": "Mahindra",
@@ -2496,7 +2513,7 @@
       "nameHi": null,
       "aliases": ["thar roxx", "tharroxx", "thar-roxx", "roxx"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["O-MAH"]
     },
     {
       "make": "Mahindra",
@@ -2511,7 +2528,7 @@
       "nameHi": null,
       "aliases": ["marazzo", "marrazo"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-MAH"]
     },
     {
       "make": "Mahindra",
@@ -2520,13 +2537,13 @@
       "segment": "suv",
       "fuels": ["diesel"],
       "yearFrom": 2018,
-      "yearTo": 2024,
-      "yearsApprox": true,
+      "yearTo": 2022,
+      "yearsApprox": false,
       "discontinued": true,
       "nameHi": null,
       "aliases": ["alturas g4", "alturasg4", "alturas-g4", "alturas"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-MAH"]
     },
     {
       "make": "Mahindra",
@@ -2549,14 +2566,14 @@
       "type": "4W",
       "segment": "hatchback",
       "fuels": ["diesel"],
-      "yearFrom": 2012,
-      "yearTo": 2015,
+      "yearFrom": 2013,
+      "yearTo": 2019,
       "yearsApprox": false,
       "discontinued": true,
       "nameHi": null,
       "aliases": ["verito vibe", "veritovibe", "verito-vibe", "vibe"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-MAH"]
     },
     {
       "make": "Mahindra",
@@ -2571,7 +2588,7 @@
       "nameHi": null,
       "aliases": ["logan", "mahindra renault logan"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-MAH"]
     },
     {
       "make": "Mahindra",
@@ -2595,13 +2612,13 @@
       "segment": "hatchback",
       "fuels": ["electric"],
       "yearFrom": 2013,
-      "yearTo": 2019,
+      "yearTo": 2017,
       "yearsApprox": false,
       "discontinued": true,
       "nameHi": null,
       "aliases": ["e2o", "reva"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-MAH"]
     },
     {
       "make": "Mahindra",
@@ -2631,7 +2648,7 @@
       "nameHi": null,
       "aliases": ["xev 9e", "xev9e", "xev-9e"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["O-MAHEV"]
     },
     {
       "make": "Mahindra",
@@ -2644,24 +2661,24 @@
       "yearsApprox": false,
       "discontinued": false,
       "nameHi": null,
-      "aliases": ["be 6", "be6", "be-6", "be 6e"],
+      "aliases": ["be 6", "be6", "be-6", "be 6e", "be 6 sporteq"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["O-MAHEV"]
     },
     {
       "make": "Mahindra",
       "name": "XEV 9S",
       "type": "4W",
-      "segment": "muv",
+      "segment": "suv",
       "fuels": ["electric"],
       "yearFrom": 2025,
       "yearTo": null,
-      "yearsApprox": true,
+      "yearsApprox": false,
       "discontinued": false,
       "nameHi": null,
       "aliases": ["xev 9s", "xev9s", "xev-9s"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-MAHEV"]
     },
     {
       "make": "Mahindra",
@@ -2669,14 +2686,14 @@
       "type": "4W",
       "segment": "suv",
       "fuels": ["diesel"],
-      "yearFrom": 1990,
-      "yearTo": 2013,
-      "yearsApprox": true,
+      "yearFrom": 1993,
+      "yearTo": 2001,
+      "yearsApprox": false,
       "discontinued": true,
       "nameHi": null,
       "aliases": ["armada"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-MAH"]
     },
     {
       "make": "Mahindra",
@@ -2751,7 +2768,7 @@
       "nameHi": null,
       "aliases": ["seltos", "सेल्टोस"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["W-KIA"]
     },
     {
       "make": "Kia",
@@ -2766,7 +2783,7 @@
       "nameHi": null,
       "aliases": ["sonet", "सॉनेट"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["W-KIA"]
     },
     {
       "make": "Kia",
@@ -2781,22 +2798,29 @@
       "nameHi": null,
       "aliases": ["carens", "carence"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["W-KIA"]
     },
     {
       "make": "Kia",
       "name": "Carens Clavis",
       "type": "4W",
       "segment": "muv",
-      "fuels": ["petrol", "diesel"],
+      "fuels": ["petrol", "diesel", "electric"],
       "yearFrom": 2025,
       "yearTo": null,
       "yearsApprox": true,
       "discontinued": false,
       "nameHi": null,
-      "aliases": ["carens clavis", "carensclavis", "carens-clavis", "clavis"],
+      "aliases": [
+        "carens clavis",
+        "carensclavis",
+        "carens-clavis",
+        "clavis",
+        "clavis ev",
+        "carens clavis ev"
+      ],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-KIA"]
     },
     {
       "make": "Kia",
@@ -2806,12 +2830,12 @@
       "fuels": ["petrol", "diesel"],
       "yearFrom": 2025,
       "yearTo": null,
-      "yearsApprox": true,
+      "yearsApprox": false,
       "discontinued": false,
       "nameHi": null,
       "aliases": ["syros"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-KIA"]
     },
     {
       "make": "Kia",
@@ -2826,7 +2850,7 @@
       "nameHi": null,
       "aliases": ["carnival"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["W-KIA"]
     },
     {
       "make": "Kia",
@@ -2836,12 +2860,12 @@
       "fuels": ["electric"],
       "yearFrom": 2022,
       "yearTo": null,
-      "yearsApprox": true,
+      "yearsApprox": false,
       "discontinued": false,
       "nameHi": null,
       "aliases": ["ev6", "ev 6"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-KIA"]
     },
     {
       "make": "Kia",
@@ -2851,12 +2875,12 @@
       "fuels": ["electric"],
       "yearFrom": 2024,
       "yearTo": null,
-      "yearsApprox": true,
+      "yearsApprox": false,
       "discontinued": false,
       "nameHi": null,
       "aliases": ["ev9", "ev 9"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-KIA"]
     },
     {
       "make": "Toyota",
@@ -2871,7 +2895,7 @@
       "nameHi": null,
       "aliases": ["innova", "old innova", "इनोवा"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["W-TKM"]
     },
     {
       "make": "Toyota",
@@ -2886,7 +2910,7 @@
       "nameHi": null,
       "aliases": ["innova crysta", "innovacrysta", "innova-crysta", "crysta", "crista", "इनोवा क्रिस्टा"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["W-TKM"]
     },
     {
       "make": "Toyota",
@@ -2894,14 +2918,14 @@
       "type": "4W",
       "segment": "muv",
       "fuels": ["hybrid", "petrol"],
-      "yearFrom": 2022,
+      "yearFrom": 2023,
       "yearTo": null,
       "yearsApprox": false,
       "discontinued": false,
       "nameHi": null,
       "aliases": ["innova hycross", "innovahycross", "innova-hycross", "hycross", "hi cross"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["W-TKM"]
     },
     {
       "make": "Toyota",
@@ -2916,7 +2940,7 @@
       "nameHi": null,
       "aliases": ["fortuner", "फॉर्च्यूनर", "fortunar", "legender", "fortuner legender"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["W-TKM"]
     },
     {
       "make": "Toyota",
@@ -2931,7 +2955,7 @@
       "nameHi": null,
       "aliases": ["urban cruiser", "urbancruiser", "urban-cruiser"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-TKM"]
     },
     {
       "make": "Toyota",
@@ -2952,7 +2976,7 @@
         "hyrider"
       ],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["W-TKM"]
     },
     {
       "make": "Toyota",
@@ -2967,7 +2991,7 @@
       "nameHi": null,
       "aliases": ["urban cruiser taisor", "urbancruisertaisor", "urban-cruiser-taisor", "taisor"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["W-TKM"]
     },
     {
       "make": "Toyota",
@@ -2982,7 +3006,7 @@
       "nameHi": null,
       "aliases": ["glanza"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["W-TKM"]
     },
     {
       "make": "Toyota",
@@ -2997,7 +3021,7 @@
       "nameHi": null,
       "aliases": ["camry"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["W-TKM"]
     },
     {
       "make": "Toyota",
@@ -3010,7 +3034,7 @@
       "yearsApprox": true,
       "discontinued": true,
       "nameHi": null,
-      "aliases": ["corolla"],
+      "aliases": ["corolla", "corolla (2003)"],
       "popular": false,
       "sources": ["K"]
     },
@@ -3020,14 +3044,14 @@
       "type": "4W",
       "segment": "sedan",
       "fuels": ["petrol", "diesel", "cng_lpg"],
-      "yearFrom": 2008,
+      "yearFrom": 2003,
       "yearTo": 2020,
       "yearsApprox": false,
       "discontinued": true,
       "nameHi": null,
       "aliases": ["corolla altis", "corollaaltis", "corolla-altis", "altis"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["W-TKM"]
     },
     {
       "make": "Toyota",
@@ -3036,13 +3060,13 @@
       "segment": "sedan",
       "fuels": ["petrol", "diesel"],
       "yearFrom": 2010,
-      "yearTo": 2020,
+      "yearTo": 2019,
       "yearsApprox": false,
       "discontinued": true,
       "nameHi": null,
       "aliases": ["etios", "etios platinum"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-TKM"]
     },
     {
       "make": "Toyota",
@@ -3057,7 +3081,7 @@
       "nameHi": null,
       "aliases": ["etios liva", "etiosliva", "etios-liva", "liva"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-TKM"]
     },
     {
       "make": "Toyota",
@@ -3066,13 +3090,13 @@
       "segment": "hatchback",
       "fuels": ["petrol", "diesel"],
       "yearFrom": 2014,
-      "yearTo": 2019,
+      "yearTo": 2016,
       "yearsApprox": false,
       "discontinued": true,
       "nameHi": null,
       "aliases": ["etios cross", "etioscross", "etios-cross"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-TKM"]
     },
     {
       "make": "Toyota",
@@ -3087,7 +3111,7 @@
       "nameHi": null,
       "aliases": ["qualis", "क्वालिस"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["W-TKM"]
     },
     {
       "make": "Toyota",
@@ -3095,14 +3119,14 @@
       "type": "4W",
       "segment": "suv",
       "fuels": ["diesel"],
-      "yearFrom": 2000,
+      "yearFrom": 2010,
       "yearTo": null,
-      "yearsApprox": true,
+      "yearsApprox": false,
       "discontinued": false,
       "nameHi": null,
       "aliases": ["land cruiser", "landcruiser", "land-cruiser"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-TKM"]
     },
     {
       "make": "Toyota",
@@ -3110,14 +3134,14 @@
       "type": "4W",
       "segment": "suv",
       "fuels": ["diesel"],
-      "yearFrom": 2010,
-      "yearTo": 2023,
-      "yearsApprox": true,
+      "yearFrom": 2004,
+      "yearTo": 2020,
+      "yearsApprox": false,
       "discontinued": true,
       "nameHi": null,
       "aliases": ["land cruiser prado", "landcruiserprado", "land-cruiser-prado", "prado"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-TKM"]
     },
     {
       "make": "Toyota",
@@ -3126,28 +3150,13 @@
       "segment": "hatchback",
       "fuels": ["hybrid"],
       "yearFrom": 2010,
-      "yearTo": 2016,
-      "yearsApprox": true,
+      "yearTo": 2020,
+      "yearsApprox": false,
       "discontinued": true,
       "nameHi": null,
       "aliases": ["prius"],
       "popular": false,
-      "sources": ["K"]
-    },
-    {
-      "make": "Toyota",
-      "name": "Alphard",
-      "type": "4W",
-      "segment": "muv",
-      "fuels": ["hybrid"],
-      "yearFrom": 2020,
-      "yearTo": null,
-      "yearsApprox": true,
-      "discontinued": false,
-      "nameHi": null,
-      "aliases": ["alphard"],
-      "popular": false,
-      "sources": ["K"]
+      "sources": ["W-TKM"]
     },
     {
       "make": "Toyota",
@@ -3155,14 +3164,14 @@
       "type": "4W",
       "segment": "muv",
       "fuels": ["hybrid"],
-      "yearFrom": 2021,
+      "yearFrom": 2020,
       "yearTo": null,
-      "yearsApprox": true,
+      "yearsApprox": false,
       "discontinued": false,
       "nameHi": null,
       "aliases": ["vellfire"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-TKM"]
     },
     {
       "make": "Toyota",
@@ -3177,7 +3186,7 @@
       "nameHi": null,
       "aliases": ["hilux"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["W-TKM"]
     },
     {
       "make": "Toyota",
@@ -3187,12 +3196,12 @@
       "fuels": ["petrol", "cng_lpg"],
       "yearFrom": 2023,
       "yearTo": null,
-      "yearsApprox": true,
+      "yearsApprox": false,
       "discontinued": false,
       "nameHi": null,
       "aliases": ["rumion"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-TKM"]
     },
     {
       "make": "Toyota",
@@ -3207,7 +3216,7 @@
       "nameHi": null,
       "aliases": ["yaris"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-TKM"]
     },
     {
       "make": "Honda",
@@ -6822,7 +6831,7 @@
       "nameHi": null,
       "aliases": ["es", "es 300h"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-TKM"]
     },
     {
       "make": "Lexus",
@@ -6831,13 +6840,13 @@
       "segment": "sedan",
       "fuels": ["hybrid"],
       "yearFrom": 2018,
-      "yearTo": null,
+      "yearTo": 2024,
       "yearsApprox": true,
-      "discontinued": false,
+      "discontinued": true,
       "nameHi": null,
       "aliases": ["ls", "ls 500h"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-TKM"]
     },
     {
       "make": "Lexus",
@@ -6852,7 +6861,7 @@
       "nameHi": null,
       "aliases": ["nx", "nx 300h"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-TKM"]
     },
     {
       "make": "Lexus",
@@ -6867,7 +6876,7 @@
       "nameHi": null,
       "aliases": ["rx", "rx 350h"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-TKM"]
     },
     {
       "make": "Lexus",
@@ -6882,7 +6891,7 @@
       "nameHi": null,
       "aliases": ["lx", "lx 500d"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-TKM"]
     },
     {
       "make": "Lexus",
@@ -6912,7 +6921,7 @@
       "nameHi": null,
       "aliases": ["lm", "lm 350h"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-TKM"]
     },
     {
       "make": "Porsche",
@@ -7033,6 +7042,201 @@
       "aliases": ["vf 7", "vf7", "vf-7"],
       "popular": false,
       "sources": ["K"]
+    },
+    {
+      "yearTo": 2000,
+      "yearsApprox": false,
+      "nameHi": null,
+      "aliases": ["maruti 1000", "thousand"],
+      "popular": false,
+      "make": "Maruti Suzuki",
+      "type": "4W",
+      "name": "1000",
+      "segment": "sedan",
+      "fuels": ["petrol"],
+      "yearFrom": 1990,
+      "sources": ["W-MARUTI"],
+      "discontinued": true
+    },
+    {
+      "yearTo": null,
+      "yearsApprox": false,
+      "nameHi": null,
+      "aliases": ["tata aeris", "tigor new"],
+      "popular": false,
+      "make": "Tata",
+      "type": "4W",
+      "name": "Aeris",
+      "segment": "sedan",
+      "fuels": ["petrol", "cng_lpg"],
+      "yearFrom": 2026,
+      "sources": ["O-TATA", "W-TATAPV"],
+      "discontinued": false
+    },
+    {
+      "yearTo": 2011,
+      "yearsApprox": false,
+      "nameHi": null,
+      "aliases": ["sumo spacio"],
+      "popular": false,
+      "make": "Tata",
+      "type": "4W",
+      "name": "Spacio",
+      "segment": "suv",
+      "fuels": ["diesel"],
+      "yearFrom": 2000,
+      "sources": ["W-TATAPV"],
+      "discontinued": true
+    },
+    {
+      "yearTo": 2010,
+      "yearsApprox": false,
+      "nameHi": null,
+      "aliases": ["telcoline", "tata pickup"],
+      "popular": false,
+      "make": "Tata",
+      "type": "4W",
+      "name": "Telcoline",
+      "segment": "pickup",
+      "fuels": ["diesel"],
+      "yearFrom": 1988,
+      "sources": ["W-TATAPV"],
+      "discontinued": true
+    },
+    {
+      "yearTo": null,
+      "yearsApprox": false,
+      "nameHi": null,
+      "aliases": ["xuv7xo", "xuv 700 new", "xuv 7 xo"],
+      "popular": false,
+      "make": "Mahindra",
+      "type": "4W",
+      "fuels": ["petrol", "diesel"],
+      "name": "XUV 7XO",
+      "segment": "suv",
+      "yearFrom": 2026,
+      "sources": ["O-MAH", "O-MAH7XO"],
+      "discontinued": false
+    },
+    {
+      "yearTo": null,
+      "yearsApprox": false,
+      "nameHi": null,
+      "aliases": ["xuv3xo ev", "3xo electric"],
+      "popular": false,
+      "make": "Mahindra",
+      "type": "4W",
+      "fuels": ["electric"],
+      "name": "XUV 3XO EV",
+      "segment": "suv",
+      "yearFrom": 2026,
+      "sources": ["O-MAH", "W-MAH"],
+      "discontinued": false
+    },
+    {
+      "yearTo": null,
+      "yearsApprox": true,
+      "nameHi": null,
+      "aliases": ["mahindra veero"],
+      "popular": false,
+      "make": "Mahindra",
+      "type": "4W",
+      "fuels": ["diesel", "cng_lpg"],
+      "name": "Veero",
+      "segment": "pickup",
+      "yearFrom": 2024,
+      "sources": ["O-MAH", "W-MAH"],
+      "discontinued": false
+    },
+    {
+      "yearTo": 2020,
+      "yearsApprox": false,
+      "nameHi": null,
+      "aliases": ["marksman"],
+      "popular": false,
+      "make": "Mahindra",
+      "type": "4W",
+      "fuels": ["diesel"],
+      "name": "Marksman",
+      "segment": "suv",
+      "yearFrom": 2006,
+      "sources": ["W-MAH"],
+      "discontinued": true
+    },
+    {
+      "yearTo": 2010,
+      "yearsApprox": false,
+      "nameHi": null,
+      "aliases": ["mahindra major", "jeep"],
+      "popular": false,
+      "make": "Mahindra",
+      "type": "4W",
+      "fuels": ["diesel"],
+      "name": "Major",
+      "segment": "suv",
+      "yearFrom": 2004,
+      "sources": ["W-MAH"],
+      "discontinued": true
+    },
+    {
+      "yearTo": 2002,
+      "yearsApprox": false,
+      "nameHi": null,
+      "aliases": ["mahindra voyager"],
+      "popular": false,
+      "make": "Mahindra",
+      "type": "4W",
+      "fuels": ["diesel"],
+      "name": "Voyager",
+      "segment": "van",
+      "yearFrom": 1997,
+      "sources": ["W-MAH"],
+      "discontinued": true
+    },
+    {
+      "yearTo": null,
+      "yearsApprox": false,
+      "nameHi": null,
+      "aliases": ["hyundai bayon"],
+      "popular": false,
+      "make": "Hyundai",
+      "type": "4W",
+      "name": "Bayon",
+      "segment": "suv",
+      "fuels": ["petrol"],
+      "yearFrom": 2026,
+      "sources": ["O-HMIL", "W-HMIL"],
+      "discontinued": false
+    },
+    {
+      "yearTo": null,
+      "yearsApprox": false,
+      "nameHi": null,
+      "aliases": ["ebella", "toyota ev"],
+      "popular": false,
+      "make": "Toyota",
+      "type": "4W",
+      "name": "Urban Cruiser Ebella",
+      "segment": "suv",
+      "fuels": ["electric"],
+      "yearFrom": 2026,
+      "sources": ["W-TKM"],
+      "discontinued": false
+    },
+    {
+      "yearTo": null,
+      "yearsApprox": false,
+      "nameHi": null,
+      "aliases": ["syros electric"],
+      "popular": false,
+      "make": "Kia",
+      "type": "4W",
+      "name": "Syros EV",
+      "segment": "suv",
+      "fuels": ["electric"],
+      "yearFrom": 2026,
+      "sources": ["W-KIA"],
+      "discontinued": false
     }
   ]
 }
