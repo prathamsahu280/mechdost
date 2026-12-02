@@ -18,6 +18,14 @@ security-review fixes (no member ids for counts-only viewers; identities only in
 Specs 23 § 21-RB / 21-ST / 21-AN, spec 12, decisions 2026-12-02. Next: apply 0140 after merge, then a staff
 real-browser check of the menu and the analytics page.
 
+## 2026-12-02 - New accounts land on home + welcome/verify reminder (Q-LAND-1 "Yes"; branch fix/signin-speed)
+
+Founder answered Q-LAND-1 "Yes". `afterSignInPath` has no sign-up exception; home shows a fixed welcome + verify-email card for the account created on this device (mark `md-welcome`, uid + time, 30 days) while its email is unverified; one action "Verify email" → `/account#verify-email-title`; close per device. Loader-only on the home bundle (budget test). Strings en + hi. Audit row `API-HOME-WELCOME` (checklist regenerated); audit runs: 46830336002 failed (all 16 home rows: ButtonLink → LocalLink → next-intl `useLocale` threw in the client island, error screen; fixed with next/link + guard test), 46831714671 green (56/56: API-HOME-WELCOME 16, API-LOGIN-FLOW 40; `LOGIN-` and `API-STAFF` match no api-mode rows). Decisions entry 2026-12-02 (second); spec 01.
+
+## 2026-12-02 - Sign-in speed + landing (branch fix/signin-speed, pushed, not merged)
+
+Founder: sign-in and staff two-step still slow; customers should land on the home page. No password hash of ours (Firebase scrypt); custom tokens signed locally (test). Password sign-in path 7 → 5 outside calls in a row (staff 9 → 5), decision order unchanged; `signed_in` carries `me` (no `/v1/me` before navigating); deactivated/blocked refused at sign-in; applicant shop link at sign-in; Server-Timing on success + `auth_timing` `exchangeMs`/`srv*`; `authenticate` cache miss parallel; landing `afterSignInPath` (customers `/`, partners portal, staff `/admin`, safe `next` wins, sign-up still `/account`). Next: deploy, then read the `srv*` medians (query in spec 12) to see whether Cloudflare + Firebase leave the API under 400 ms p50; Playwright `real-auth`/`roles` landing expectations updated but not run locally. Decisions entry 2026-12-02; spec 01/12/13.
+
 ## 2026-12-02 - UI consistency gates, merged branch (worktree-agent-ad7b3ce2bf98608fa, pushed, not merged)
 
 Merged consistency-a/b/c and main (13ece65a). Every c-* audit rule is a failing gate (P1). Final audits on head 91f7ab3d: demo chromium 46799035098 green, demo webkit 46799039363 green, api webkit 46799030324 green; api chromium 46802651048 (head 91f7ab3d) failed only on a 90 s timeout of API-ADM-REFUNDQ-070 (runner slowness; the rows re-run alone, 46805389726, green). The two earlier api chromium findings (tap ustaad_gate_register_workshop, axe definition-list in the onboarding application detail) are fixed in that head. Exemptions: MapLibre controls, the job-photo remove button (data-align-exempt), consistency-c's route-to-shop buttons. Next: merge this branch (founder's call), then watch the nightly.

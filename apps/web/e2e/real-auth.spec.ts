@@ -11,6 +11,8 @@ import { expect, test, type APIRequestContext, type Page } from '@playwright/tes
 
 const EMULATOR = 'http://127.0.0.1:9099';
 /** Real mode chains several network calls (Firebase, Cloudflare, the API) per step. */
+/** Customers land on the home page after signing in (founder 2026-12-02). */
+const HOME = /^https?:\/\/[^/]+\/$/;
 const SLOW = { timeout: 30_000 };
 const PROJECT = 'demo-mechdost';
 
@@ -103,7 +105,12 @@ test('sign up with a phone code, then email and password; the account area knows
   expect(codes.some((c) => c.email === email && c.requestType === 'VERIFY_EMAIL')).toBe(true);
 
   await page.getByRole('button', { name: 'Continue' }).click();
-  await expect(page).toHaveURL(/\/account$/, SLOW);
+  // New accounts land on the home page too (founder 2026-12-02, Q-LAND-1): it greets them and asks for the email check.
+  await expect(page).toHaveURL(HOME, SLOW);
+  const welcome = page.getByRole('region', { name: `Welcome to MechDost, ${name}` });
+  await expect(welcome).toBeVisible(SLOW);
+  await expect(welcome.getByRole('link', { name: 'Verify email' })).toBeVisible();
+  await page.goto('/account');
   await expect(page.getByRole('heading', { name: `Hello, ${name}` })).toBeVisible();
 
   // Until the link is opened: the pill says so, and the card can send the link again.
@@ -133,11 +140,11 @@ test('password sign-in by email and by phone; a wrong password gets the one gene
   await expect(page.getByLabel('Password', { exact: true })).toBeFocused();
 
   await passwordSignIn(page, email, firstPassword);
-  await expect(page).toHaveURL(/\/account$/, SLOW);
+  await expect(page).toHaveURL(HOME, SLOW);
   await signOut(page);
 
   await passwordSignIn(page, `+91 ${phone10.slice(0, 5)} ${phone10.slice(5)}`, firstPassword);
-  await expect(page).toHaveURL(/\/account$/, SLOW);
+  await expect(page).toHaveURL(HOME, SLOW);
 });
 
 test('forgot password by phone code: new password works, the old one no longer does', async ({
@@ -157,13 +164,13 @@ test('forgot password by phone code: new password works, the old one no longer d
   await page.getByLabel('Create password', { exact: true }).fill(secondPassword);
   await page.getByLabel('Confirm password', { exact: true }).fill(secondPassword);
   await page.getByRole('button', { name: 'Save new password' }).click();
-  await expect(page).toHaveURL(/\/account$/, SLOW);
+  await expect(page).toHaveURL(HOME, SLOW);
 
   await signOut(page);
   await passwordSignIn(page, email, firstPassword);
   await expect(page.getByText(/don't match/).first()).toBeVisible(SLOW);
   await passwordSignIn(page, email, secondPassword);
-  await expect(page).toHaveURL(/\/account$/, SLOW);
+  await expect(page).toHaveURL(HOME, SLOW);
 });
 
 test('forgot password by email: the same message for anyone, and the emulator holds the reset link', async ({

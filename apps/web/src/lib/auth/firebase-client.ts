@@ -36,6 +36,7 @@ import { readDeviceKey, saveDeviceKey } from './device-key';
 import { changeFailForApi, type ChangeFail } from './password-change';
 import type { RealMe } from './real-account';
 import { noteFirebaseUser } from './session-ended';
+import { parseServerTiming, serverTimingProps, type ServerTimingProps } from './server-timing';
 import { acquireToken, type ResumeOutcome } from './token-outcome';
 
 /**
@@ -352,13 +353,34 @@ export function resumeDeviceOutcome(locale: string): Promise<ResumeOutcome> {
   return resuming;
 }
 
+/** Where a successful password sign-in spent its time (the `auth_timing` event, 2026-12-02). */
+export interface SignInTiming {
+  /** The Firebase custom-token exchange in this browser (part of the caller's `apiMs`). */
+  exchangeMs: number;
+  /** The API's own split, from its Server-Timing header. */
+  server: ServerTimingProps;
+}
+
 export type PasswordResult =
-  | { ok: true; status: 'signed_in' }
+  | {
+      ok: true;
+      status: 'signed_in';
+      /** The profile the API sent with the token (as `GET /v1/me`); absent from an older API, then the caller asks. */
+      me?: ApiMe;
+      timing: SignInTiming;
+    }
   | { ok: true; status: 'staff_code'; phone: string; staffChallenge?: string }
   | {
       ok: false;
       reason:
-        'invalid' | 'locked' | 'turnstile' | 'network' | 'unavailable' | 'staff_mismatch' | 'staff_expired';
+        | 'invalid'
+        | 'locked'
+        | 'turnstile'
+        | 'network'
+        | 'unavailable'
+        | 'staff_mismatch'
+        | 'staff_expired'
+        | 'blocked';
       retryAfterSeconds?: number;
     };
 
@@ -404,6 +426,7 @@ export async function passwordSignIn(input: {
     resumeKey?: string;
     phone?: string;
     staffChallenge?: string;
+    me?: ApiMe;
     error?: { code?: string };
   };
   if (res.ok && body.status === 'staff_code' && body.phone)
@@ -415,6 +438,8 @@ export async function passwordSignIn(input: {
     };
   if (res.ok && body.status === 'signed_in' && body.customToken) {
     const customToken = body.customToken;
+    const server = serverTimingProps(parseServerTiming(res.headers.get('server-timing')));
+    const exchangeStarted = performance.now();
     // The one-hour custom token is still good after a network blink: try the exchange once more before failing.
     const exchanged = await retryOnce(
       () =>
@@ -427,7 +452,9 @@ export async function passwordSignIn(input: {
         ),
       (r) => !r.ok && isTransientAuthCode(r.code),
     );
-    return exchanged.ok ? { ok: true, status: 'signed_in' } : { ok: false, reason: 'unavailable' };
+    if (!exchanged.ok) return { ok: false, reason: 'unavailable' };
+    const timing = { exchangeMs: performance.now() - exchangeStarted, server };
+    return { ok: true, status: 'signed_in', timing, ...(body.me ? { me: body.me } : {}) };
   }
   switch (body.error?.code) {
     case 'INVALID_CREDENTIALS':
@@ -440,6 +467,9 @@ export async function passwordSignIn(input: {
       };
     case 'TURNSTILE_FAILED':
       return { ok: false, reason: 'turnstile' };
+    case 'ACCOUNT_BLOCKED':
+    case 'ACCOUNT_DEACTIVATED':
+      return { ok: false, reason: 'blocked' };
     case 'STAFF_CODE_MISMATCH':
       return { ok: false, reason: 'staff_mismatch' };
     case 'STAFF_CODE_EXPIRED':

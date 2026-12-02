@@ -45,12 +45,14 @@ describe('POST /v1/auth/password', () => {
       status: 'signed_in',
       customToken: 'ct:pw-01:{}',
       resumeKey: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/) as string,
+      me: expect.objectContaining({ roles: expect.any(Array) as unknown }) as unknown,
     });
     const byEmail = await signIn({ identifier: a.email.toUpperCase(), password: 'Raipur@2026' });
     expect(await byEmail.json()).toEqual({
       status: 'signed_in',
       customToken: 'ct:pw-01:{}',
       resumeKey: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/) as string,
+      me: expect.objectContaining({ roles: expect.any(Array) as unknown }) as unknown,
     });
   });
 
@@ -118,6 +120,7 @@ describe('POST /v1/auth/password', () => {
       status: 'signed_in',
       customToken: 'ct:pw-11:{}',
       resumeKey: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/) as string,
+      me: expect.objectContaining({ roles: expect.any(Array) as unknown }) as unknown,
     });
   });
 
@@ -148,6 +151,7 @@ describe('POST /v1/auth/password', () => {
       status: 'signed_in',
       customToken: 'ct:pw-05:{"staff_2fa":true}',
       resumeKey: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/) as string,
+      me: expect.objectContaining({ roles: expect.any(Array) as unknown }) as unknown,
     });
     // One audit row per completed staff sign-in feeds the Staff screen's "last sign-in" (design 2026-11-15);
     // the password-only first step wrote none.

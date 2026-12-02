@@ -26,6 +26,8 @@ import { RoadsideBand } from '@/components/roadside/roadside-promo';
 import { RecentlyViewedLazy } from '@/components/personalisation/recently-viewed-lazy';
 import { Container } from '@/components/ui/page-intro';
 import { recentLabels } from '@/lib/recent-labels';
+import { welcomeLabels } from '@/lib/welcome-labels';
+import { WelcomeReminderLazy } from '@/components/home/welcome-reminder-lazy';
 import { RECENT_MIN_HOME } from '@mechdost/shared/recently-viewed';
 import type { ReactNode } from 'react';
 
@@ -53,6 +55,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: L
   const roadside = await publishedRoadside();
   const vehicleTiles = await homeSegmentTiles(locale);
   const recent = await recentLabels();
+  const welcome = await welcomeLabels();
   const sections: Record<HomeSection, ReactNode> = {
     // Roadside help (spec 22): nothing where the city has it off, so the band is never a dead end.
     roadside: roadside.enabled ? <RoadsideBand alwaysOpen={roadside.alwaysOpen} /> : null,
@@ -80,6 +83,8 @@ export default async function HomePage({ params }: { params: Promise<{ locale: L
     <>
       <JsonLd data={[organizationLd(), websiteLd(locale)]} />
       <Hero region={region} />
+      {/* A just-created account (founder 2026-12-02): welcome + verify-email reminder, a fixed card loaded on demand. */}
+      <WelcomeReminderLazy locale={locale} labels={welcome} />
       <div className="flex flex-col">
         {visibleSections(layout)
           .filter((key) => sections[key] !== null)

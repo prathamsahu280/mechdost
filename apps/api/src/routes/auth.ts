@@ -1,17 +1,24 @@
 import { createHash } from 'node:crypto';
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
 import {
+  activeBlockLevels,
   discardUnissuedSession,
   findPasswordAccount,
+  findUserRecord,
+  getTradeProfile,
+  linkApplicantOwner,
+  loadGrants,
   recordServerEvent,
   recordSignInAudit,
   recordStaffSignIn,
   startUserSession,
 } from '@mechdost/db/repo';
 import { parseSignInIdentifier, STAFF_2FA_CLAIM, STAFF_CODE_MAX_AGE_SECONDS } from '@mechdost/shared/auth';
+import { blockEffects } from '@mechdost/shared/customers';
 import { parseUserAgent, SESSION_CLAIM } from '@mechdost/shared/devices';
 import { PASSWORD_CHANGE_WINDOW_MS } from '../auth/email-actions';
 import { announcePasswordChange } from '../auth/password-notice';
+import { StageTimer } from '../auth/server-timing';
 import { readStaffChallenge, signStaffChallenge, STAFF_CHALLENGE_TTL_SECONDS } from '../auth/staff-challenge';
 import { TokenError } from '../auth/token-verifier';
 import { ApiError } from '../errors';
@@ -21,6 +28,7 @@ import { enforceRate } from '../middleware/rate-limit';
 import { RateLimitUnavailable, type RateRule } from '../rate-limit/limiter';
 import type { AppDeps, AppEnv } from '../types';
 import { validationHook } from '../validation';
+import { Me, meView } from './me-view';
 import { errorResponses } from './schemas';
 
 /**
@@ -61,6 +69,8 @@ const Result = z
       customToken: z.string(),
       /** The device's resume secret (response body only, never a token claim; security review 2026-11-29). */
       resumeKey: z.string().optional(),
+      /** The same view as `GET /v1/me`, so the browser can navigate without that call first (2026-12-02). */
+      me: Me,
     }),
     z.object({ status: z.literal('staff_code'), phone: z.string(), staffChallenge: z.string().optional() }),
   ])
@@ -126,12 +136,20 @@ export function authRoutes(deps: AppDeps) {
     if (!passwordAuth || !turnstile) throw unavailable();
     const body = c.req.valid('json');
     const ip = c.get('clientIp');
-    await closed(() => enforceRate(c, deps.rateLimiter, SIGN_IN_PER_IP, ip));
+    // Sign-in speed (founder 2026-12-02): independent steps run side by side; every check still decides in the same
+    // order as before (per-IP limit, Cloudflare, failure count, password, staff code), and nothing is answered or
+    // counted on the strength of a step that has not passed. Stage times go to Server-Timing on success only.
+    const timer = new StageTimer();
+    const ipLimit = timer.time(
+      'rl',
+      closed(() => enforceRate(c, deps.rateLimiter, SIGN_IN_PER_IP, ip)),
+    );
+    ipLimit.catch(() => undefined);
 
     const ident = parseSignInIdentifier(body.identifier);
     // The account lookup does not depend on the Cloudflare answer: both run at once (nothing is revealed or
     // counted before the check passes), which takes one database round trip off every sign-in.
-    const lookup = ident ? findPasswordAccount(deps.db, ident) : Promise.resolve(null);
+    const lookup = timer.time('db', ident ? findPasswordAccount(deps.db, ident) : Promise.resolve(null));
     lookup.catch(() => undefined);
     const phoneToken = BEARER.exec(c.req.header('authorization') ?? '')?.[1];
     // Second staff call: a challenge from the first call (Cloudflare and password passed) replaces a second
@@ -153,53 +171,103 @@ export function authRoutes(deps: AppDeps) {
         human = (await closed(() => deps.rateLimiter.hit(STAFF_CHALLENGE_ONCE, challenge.nonce))).allowed;
       }
     }
+    let check: Promise<boolean> = Promise.resolve(human);
     if (!human) {
-      try {
-        // The subject is the normalised typed identifier (server-side), never a client flag.
-        human = await turnstile.verifyFor({
+      // The subject is the normalised typed identifier (server-side), never a client flag.
+      check = timer.time(
+        'bot',
+        turnstile.verifyFor({
           token: body.turnstileToken,
           ip,
           route: 'auth.password',
           subject: ident ? { kind: 'identifier', ident } : undefined,
           requestId: c.get('requestId'),
-        });
-      } catch (err) {
-        log('error', 'turnstile_unavailable', safeError(err));
-        throw unavailable();
-      }
+        }),
+      );
+      check.catch(() => undefined);
+    }
+    // The per-IP limit decides first (429), as before; it only ran beside Cloudflare.
+    await ipLimit;
+    try {
+      human = await check;
+    } catch (err) {
+      log('error', 'turnstile_unavailable', safeError(err));
+      throw unavailable();
     }
     if (!human) throw new ApiError(400, 'TURNSTILE_FAILED', 'Complete the check and try again');
 
     const key = keyOf(ident ? `${ident.kind}:${ident.value}` : `raw:${body.identifier.trim().toLowerCase()}`);
-    const attempt = await closed(() => deps.rateLimiter.hit(SIGN_IN_FAILURES, key));
+    const attempt = await timer.time(
+      'rl',
+      closed(() => deps.rateLimiter.hit(SIGN_IN_FAILURES, key)),
+    );
     if (!attempt.allowed) {
       c.header('Retry-After', String(Math.max(1, Math.ceil((attempt.resetAt - Date.now()) / 1000))));
       throw new ApiError(429, 'ACCOUNT_LOCKED', 'Too many attempts — wait 15 minutes or reset your password');
     }
 
     const account = await lookup;
+    // Read beside the Firebase password check and used only after it passed: the profile for the answer, and (second
+    // staff call) Firebase's verdict on the phone token. Neither is answered or acted on before the password is right.
+    const profile = account
+      ? timer.time(
+          'db',
+          Promise.all([
+            findUserRecord(deps.db, account.userId),
+            activeBlockLevels(deps.db, account.userId),
+            getTradeProfile(deps.db, account.userId),
+          ]),
+        )
+      : null;
+    profile?.catch(() => undefined);
+    const phoneCheck =
+      account?.staff && phoneToken
+        ? timer.time('stf', deps.verifier.verify(phoneToken, { checkRevoked: true }))
+        : null;
+    phoneCheck?.catch(() => undefined);
+
     let uid: string | null;
     try {
       // Right after sign-up the profile row has no email yet (it syncs on the next API call), but Firebase knows
       // which email the password was linked to. Only such fresh accounts make this extra call.
-      const email = account ? (account.email ?? (await passwordAuth.emailOf(account.firebaseUid))) : null;
-      uid = await passwordAuth.check(email ?? NO_ACCOUNT_EMAIL, body.password);
+      uid = await timer.time('pw', async () => {
+        const email = account ? (account.email ?? (await passwordAuth.emailOf(account.firebaseUid))) : null;
+        return passwordAuth.check(email ?? NO_ACCOUNT_EMAIL, body.password);
+      });
     } catch (err) {
       log('error', 'password_check_unavailable', safeError(err));
       throw unavailable();
     }
 
-    if (uid !== account?.firebaseUid) {
+    if (!account || !profile || uid !== account.firebaseUid) {
       const audit = { userId: account?.userId ?? null, ipTruncated: truncateIp(ip) };
       await recordSignInAudit(deps.db, { action: 'auth.password_failed', ...audit });
       if (attempt.remaining === 0) await recordSignInAudit(deps.db, { action: 'auth.locked', ...audit });
       throw new ApiError(401, 'INVALID_CREDENTIALS', 'That phone number or email and password do not match');
     }
 
-    await closed(() => deps.rateLimiter.reset(SIGN_IN_FAILURES, key));
+    // The password is right: its failures are cleared beside the rest (still fail closed).
+    const cleared = timer.time(
+      'rl',
+      closed(() => deps.rateLimiter.reset(SIGN_IN_FAILURES, key)),
+    );
+    cleared.catch(() => undefined);
+    const [user, blocks, trade] = await profile;
+    // A deactivated or fully blocked account gets no token (it used to get one, then /v1/me refused it).
+    if (user?.status !== 'active') {
+      await cleared;
+      throw new ApiError(403, 'ACCOUNT_DEACTIVATED', 'This account is not active');
+    }
+    if (!blockEffects(blocks).signIn) {
+      await cleared;
+      throw new ApiError(403, 'ACCOUNT_BLOCKED', 'This account is blocked');
+    }
+
     let claims: Record<string, boolean | string> | undefined;
+    let staffAudit: Promise<void> = Promise.resolve();
     if (account.staff) {
-      if (!phoneToken || !account.phone) {
+      if (!phoneCheck || !account.phone) {
+        await cleared;
         const staffChallenge =
           deps.keyring && account.phone
             ? signStaffChallenge(deps.keyring, {
@@ -208,6 +276,7 @@ export function authRoutes(deps: AppDeps) {
                 p: account.phone,
               })
             : undefined;
+        c.header('Server-Timing', timer.header());
         return c.json(
           {
             status: 'staff_code' as const,
@@ -219,7 +288,7 @@ export function authRoutes(deps: AppDeps) {
       }
       let t;
       try {
-        t = await deps.verifier.verify(phoneToken, { checkRevoked: true });
+        t = await phoneCheck;
       } catch (err) {
         if (err instanceof TokenError)
           throw new ApiError(401, 'STAFF_CODE_INVALID', 'The phone code did not work — request a new one');
@@ -231,36 +300,63 @@ export function authRoutes(deps: AppDeps) {
         throw new ApiError(401, 'STAFF_CODE_EXPIRED', 'The code is too old — request a new one');
       // One phone code finishes one staff sign-in: a replay of the same phone session within its lifetime is
       // refused (security review 2026-11-14). Fails closed when the store cannot answer.
-      const once = await closed(() =>
-        deps.rateLimiter.hit(STAFF_CODE_ONCE, `${t.firebaseUid}:${String(t.authTime)}`),
-      );
+      const phoneSession = `${t.firebaseUid}:${String(t.authTime)}`;
+      const [once] = await Promise.all([
+        timer.time(
+          'rl',
+          closed(() => deps.rateLimiter.hit(STAFF_CODE_ONCE, phoneSession)),
+        ),
+        cleared,
+      ]);
       if (!once.allowed)
         throw new ApiError(401, 'STAFF_CODE_USED', 'That code was already used — request a new one');
       claims = { [STAFF_2FA_CLAIM]: true };
       // The Staff screen's "last sign-in" (design 2026-11-15): one audit row per completed staff sign-in.
-      await recordStaffSignIn(deps.db, account.userId);
+      staffAudit = recordStaffSignIn(deps.db, account.userId);
     }
 
     // Device list (decision 2026-11-28): this sign-in becomes a row; its public session id travels in the token claim `mds` and its separate resume secret only in the response body (security review 2026-11-29)
     // (the staff phone-code step comes through here too). The place is looked up from the proxy-derived client address
     // in memory and only its names are kept; the address and User-Agent are not stored. Best effort: if the row cannot
     // be written the person still signs in, as an "earlier sign-in" without a row.
-    let session: { publicId: string; resumeKey: string } | null = null;
     const device = parseUserAgent(c.req.header('user-agent'));
-    try {
-      session = await startUserSession(deps.db, {
-        userId: account.userId,
-        device,
-        place: deps.geoip?.lookup(ip) ?? null,
+    const started = timer
+      .time(
+        'sess',
+        startUserSession(deps.db, {
+          userId: account.userId,
+          device,
+          place: deps.geoip?.lookup(ip) ?? null,
+        }),
+      )
+      .catch((err: unknown) => {
+        log('error', 'session_row_failed', safeError(err));
+        return null;
       });
-      claims = { ...claims, [SESSION_CLAIM]: session.publicId };
-    } catch (err) {
-      log('error', 'session_row_failed', safeError(err));
+    // An approved seller applicant becomes the owner of their shop at sign-in (the phone was proved by OTP at sign-up),
+    // as `authenticate` does, so the profile in this answer already carries the shop role (L317: no stale role).
+    const linked = account.phone
+      ? timer.time('db', linkApplicantOwner(deps.db, { userId: account.userId, phone: account.phone }))
+      : Promise.resolve(0);
+    const [session, rest] = await Promise.all([
+      started,
+      Promise.all([cleared, staffAudit, linked]).then(
+        ([, , n]) => ({ ok: true as const, linked: n }),
+        (err: unknown) => ({ ok: false as const, err }),
+      ),
+    ]);
+    if (!rest.ok) {
+      // No token goes out, so the device row written beside it must not show as a phantom device.
+      if (session) await discardUnissuedSession(deps.db, session.publicId).catch(() => undefined);
+      throw rest.err;
     }
+    if (session) claims = { ...claims, [SESSION_CLAIM]: session.publicId };
+    const grants =
+      rest.linked > 0 ? await timer.time('db', loadGrants(deps.db, account.userId)) : account.grants;
 
     let customToken: string;
     try {
-      customToken = await passwordAuth.customToken(account.firebaseUid, claims);
+      customToken = await timer.time('tok', passwordAuth.customToken(account.firebaseUid, claims));
     } catch (err) {
       log('error', 'custom_token_failed', safeError(err));
       if (session) await discardUnissuedSession(deps.db, session.publicId).catch(() => undefined);
@@ -293,9 +389,14 @@ export function authRoutes(deps: AppDeps) {
     }).catch((err: unknown) => {
       log('error', 'signin_event_failed', safeError(err));
     });
+    // The profile rides with the token, so the browser navigates without a /v1/me round trip. A staff account only
+    // gets here through both steps, so its grants are all usable; any other account holds no staff grant.
+    const me = meView(user, grants, trade.status);
+    log('info', 'auth_signin_timing', { staff: account.staff, ...timer.props() });
     c.header('Cache-Control', 'private, no-store');
+    c.header('Server-Timing', timer.header());
     return c.json(
-      { status: 'signed_in' as const, customToken, ...(session ? { resumeKey: session.resumeKey } : {}) },
+      { status: 'signed_in' as const, customToken, me, ...(session ? { resumeKey: session.resumeKey } : {}) },
       200,
     );
   });

@@ -22,8 +22,9 @@ both must be verified before ordering/booking/partner/staff actions (`docs/decis
   `getIdToken(true)` after role changes.
 - **API (apps/api):** `firebase-admin` `getAuth().verifyIdToken(token, checkRevoked)` behind a `TokenVerifier`
   interface (fake in tests). `checkRevoked = true` for sensitive routes (money, admin, partner actions) and
-  always for staff. Credentials: Workload Identity on Cloud Run; locally `GOOGLE_APPLICATION_CREDENTIALS` path
-  outside the repo, or the emulator (`FIREBASE_AUTH_EMULATOR_HOST`).
+  always for staff. Credentials: the service-account key file `GOOGLE_APPLICATION_CREDENTIALS` (production:
+  `/run/secrets/firebase-admin.json` on the AWS box, so custom tokens are signed in-process, no IAM `signBlob`);
+  locally a path outside the repo, or the emulator (`FIREBASE_AUTH_EMULATOR_HOST`).
 - **Identity → users row:** `ensureUser(identity)` selects by `firebase_uid`, inserts if missing, updates only when
   phone/email/verification changed (avoid a write per request). Cache by uid for 60 s.
 - **RBAC source of truth = Postgres** (`roles`, `permissions`, `role_permissions`, `user_roles` with city/shop/workshop

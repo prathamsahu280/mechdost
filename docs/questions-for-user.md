@@ -799,3 +799,7 @@ storefront keeps its 180 KB budget. Recommended: (c) now; (a) only if field data
 - **Q-UTS-4 (Decision, P1) Duplicate-text spam hold** (same text by one member 3 times in an hour is held). **Default meanwhile:** word lists and daily caps only.
 - **Q-UTS-5 (Decision, P1) Lock comments on a post or question.** **Default meanwhile:** remove the abusive comments.
 - **Q-UTS-6 (Authorization, P1) Apply migration 0140** (network analytics tables, pinned/featured columns, BRIN indexes; additive). **Apply 0140 before or with deploying this branch: the code is not safe on an un-migrated database** (the post reads select the new pin columns, so the feed, post pages and moderation would fail). **Default meanwhile:** not applied; the branch is not merged.
+
+## Sign-in landing (builder, 2026-12-02)
+
+- **Q-LAND-1 (Decision, P2) — Answered 2026-12-02: "Yes" (home page for new accounts too; the welcome + verify-email reminder moved to the home page, see decisions 2026-12-02).** Original: **Where a brand-new account goes after "Continue" at the end of sign-up.** Founder: customers land on the home page after signing in (built for password sign-in and phone reset). A new sign-up still ends on `/account`, where the greeting and the "verify your email" card are. Options: (a) keep `/account` for new sign-ups only; (b) home page for them too (the verify-email card then waits until they open their account). **Default meanwhile:** (a). Code: `apps/web/src/lib/auth/landing.ts` (`signUp`).

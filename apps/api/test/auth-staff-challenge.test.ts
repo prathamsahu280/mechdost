@@ -70,6 +70,7 @@ describe('staff challenge on POST /v1/auth/password', () => {
       status: 'signed_in',
       customToken: 'ct:sc-01:{"staff_2fa":true}',
       resumeKey: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/) as string,
+      me: expect.objectContaining({ roles: expect.any(Array) as unknown }) as unknown,
     });
   });
 

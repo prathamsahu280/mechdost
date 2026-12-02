@@ -30,6 +30,8 @@ import { track } from '@/lib/analytics';
 import type * as RealClientModule from '@/lib/auth/firebase-client';
 import type { PasswordResult } from '@/lib/auth/firebase-client';
 import { createAnnouncer } from '@/lib/auth/announcer';
+import { afterSignInPath } from '@/lib/auth/landing';
+import { writeWelcome } from '@/lib/auth/welcome-flag';
 import { startTiming, type AuthFlow, type AuthOutcome, type AuthTiming } from '@/lib/auth/auth-timing';
 import {
   attemptWithProof,
@@ -64,6 +66,15 @@ type Step =
 const REAL = AUTH_MODE === 'firebase';
 /** Firebase is heavy: loaded only when a real-mode step needs it (JS budget, L63). */
 type RealClient = typeof RealClientModule;
+
+/** Browser storage, or null where it is blocked (private mode). */
+const browserStore = (): Storage | null => {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+};
 let realClient: Promise<RealClient> | null = null;
 const real = () => (realClient ??= import('@/lib/auth/firebase-client'));
 const turnstile = () => import('@/lib/auth/turnstile');
@@ -309,14 +320,23 @@ export function LoginFlow() {
         path,
       });
     }
-    router.push(next ?? `${prefix}${homeFor(account.role)}`);
+    // Landing (founder 2026-12-02): a same-site return path wins; otherwise customers go home, partners and staff to
+    // their own area (`afterSignInPath`, which also refuses open redirects and the sign-in page itself).
+    router.push(afterSignInPath({ next, role: account.role, locale }));
     return 'leaving';
   }
 
-  /** Real mode: load the profile from the API, mirror it for the browser-data screens, go home. */
-  async function finishReal(event: (role: DemoRole) => string): Promise<Outcome> {
+  /**
+   * Real mode: mirror the profile for the browser-data screens and go. The password sign-in answer carries the profile
+   * (2026-12-02), so navigation waits for no other call; without one (an older API) it is loaded from `/v1/me`.
+   */
+  async function finishReal(
+    event: (role: DemoRole) => string,
+    known?: Awaited<ReturnType<RealClient['fetchMe']>>,
+  ): Promise<Outcome> {
     const r = await real();
-    const me = await r.fetchMe();
+    // A profile row made moments ago may not have synced its email yet: then `/v1/me` (which syncs it) is asked.
+    const me = known && known !== 'blocked' && known.email ? known : await r.fetchMe();
     if (me === 'blocked') {
       await r.signOutReal();
       failForm(t('blocked'));
@@ -342,7 +362,11 @@ export function LoginFlow() {
     track('auth_timing', { ...attempt.done(outcome), path: window.location.pathname });
   }
   const outcomeOf = (reason: string): AuthOutcome =>
-    reason === 'invalid' || reason === 'locked' || reason === 'staff_mismatch' || reason === 'staff_expired'
+    reason === 'invalid' ||
+    reason === 'locked' ||
+    reason === 'staff_mismatch' ||
+    reason === 'staff_expired' ||
+    reason === 'blocked'
       ? 'invalid'
       : reason === 'turnstile'
         ? 'bot_check_failed'
@@ -595,6 +619,7 @@ export function LoginFlow() {
       else if (res.reason === 'locked')
         failForm(t('locked', { minutes: Math.max(1, Math.ceil((res.retryAfterSeconds ?? 900) / 60)) }));
       else if (res.reason === 'turnstile') failForm(t('errBotCheck'));
+      else if (res.reason === 'blocked') failForm(t('blocked'));
       else if (res.reason === 'network') failForm(t('errNetwork'));
       else failForm(t('errUnavailable'));
       return undefined;
@@ -614,7 +639,8 @@ export function LoginFlow() {
       goTo('staff');
       return undefined;
     }
-    const finished = await attempt.stage('finishMs', () => finishReal(event));
+    attempt.note({ exchangeMs: res.timing.exchangeMs, ...res.timing.server });
+    const finished = await attempt.stage('finishMs', () => finishReal(event, res.me));
     reportTiming(attempt, finished === 'leaving' ? 'ok' : 'error');
     return finished;
   }
@@ -678,11 +704,13 @@ export function LoginFlow() {
         if (!res.ok && res.reason === 'staff_expired') codeFail('expired');
         else if (!res.ok && res.reason === 'staff_mismatch') failForm(t('errStaffOtherAccount'));
         else if (!res.ok && res.reason === 'turnstile') failForm(t('errBotCheck'));
+        else if (!res.ok && res.reason === 'blocked') failForm(t('blocked'));
         else failForm(t('errUnavailable'));
         return undefined;
       }
       pendingPassword.current = '';
-      const finished = await attempt.stage('finishMs', () => finishReal((role) => `login_${role}`));
+      attempt.note({ exchangeMs: res.timing.exchangeMs, ...res.timing.server });
+      const finished = await attempt.stage('finishMs', () => finishReal((role) => `login_${role}`, res.me));
       reportTiming(attempt, finished === 'leaving' ? 'ok' : 'error');
       return finished;
     });
@@ -852,6 +880,10 @@ export function LoginFlow() {
       await r.resendVerification(locale);
       const saved = (await r.saveProfile(me, { name, language })) ?? me;
       void import('@/lib/cart-sync').then((m) => m.mergeAtSignIn(locale === 'hi' ? 'hi' : 'en'));
+      // New accounts land on the home page (founder 2026-12-02): mark this device so it greets the account and reminds
+      // it to verify its email (`components/home/welcome-reminder.tsx`).
+      const uid = await r.currentUid(locale);
+      if (uid) writeWelcome(browserStore(), { uid, now: Date.now() });
       setCreated({ account: adoptRealAccount({ ...saved, name }), email });
       track('click', { id: 'sign_up', path: window.location.pathname });
       track('auth_signup_completed', { path: window.location.pathname });
