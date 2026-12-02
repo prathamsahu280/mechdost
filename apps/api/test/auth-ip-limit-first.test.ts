@@ -12,7 +12,8 @@ const HUMAN = 'turnstile-ok-0000000000';
 class IpBlockedLimiter implements RateLimiter {
   private readonly inner = new MemoryRateLimiter();
   async hit(rule: RateRule, key: string, weight?: number) {
-    if (rule.name === 'auth_pw_ip') return { allowed: false, remaining: 0, retryAfterSeconds: 60 };
+    if (rule.name === 'auth_pw_ip')
+      return { allowed: false, limit: rule.limit, remaining: 0, resetAt: Date.now() + 60_000 };
     return this.inner.hit(rule, key, weight);
   }
   async reset(rule: RateRule, key: string) {
