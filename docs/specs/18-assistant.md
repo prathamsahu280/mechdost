@@ -122,13 +122,17 @@ the result message after an editor closes, content fields carry their language (
 `ANTHROPIC_API_KEY` is already on the server for smart correction; leave `ASSISTANT_MODEL` unset for Haiku) → restart
 API and worker. Off: `ASSISTANT_ENABLED=false`, or ₹ cap 0 in Admin → Settings (free answers keep working).
 
+## UI v2 (2026-12-02, founder: "better design", "smooth animation")
+
+Chat sheet redesign, no API or engine change: 408 px sheet bottom-right from 640 px (on top of the open privacy banner), full-height keyboard-aware sheet on phones, starter questions filling the empty panel, bubbles with avatar runs, result cards with a kind icon, pill composer with an inside send button, WAAPI open/close from the launcher corner (reduced motion respected), panel chunk preloaded on launcher hover/focus. Rules and sizes: `docs/design-system.md` § "Ask MechDost" chat sheet; decision 2026-12-02. Guard tests: `apps/web/test/assistant-ui.test.ts`; state audit rows CHR-ASSIST, ASSIST-PANEL (descriptions updated).
+
 ## Goal
 
 A floating "Ask MechDost" button on every page that answers common questions (products, workshops, bulk prices, order tracking, partners, contact) and hands off to the right page or to WhatsApp. Today the answers are static; later the same widget talks to an LLM through our API with MechDost context.
 
 ## Current implementation (static)
 
-- `apps/web/src/components/assistant/assistant-launcher.tsx` — fixed button above the mobile tab bar (icon-only under 640px, pill with label above), `aria-expanded`/`aria-controls`; the panel code is lazy-loaded on first open.
+- `apps/web/src/components/assistant/assistant-launcher.tsx` — fixed button above the mobile tab bar (icon-only under 640px, pill with label above), `aria-expanded`/`aria-controls`; the panel code is lazy-loaded on first open (fetched early on pointer-enter/focus since 2026-12-02).
 - `assistant-panel.tsx` — non-modal dialog (`role="dialog"`, `aria-modal="false"`), focus moves to the input on open, Esc closes and returns focus to the launcher, messages list is `aria-live="polite"`, typing indicator, suggestion chips, 500-char input limit.
 - `apps/web/src/assistant/intents.ts` — keyword intents in English, Hindi and Hinglish (word-start matching for Latin keywords; priority bulk → track → partner → workshop → shop → contact → fallback). Unit tests: `apps/web/test/assistant.test.ts`.
 - `apps/web/src/assistant/transport.ts` — `AssistantTransport` interface; `staticTransport` returns an intent; the panel renders the translated answer + one action link (`assistant.*` messages in `packages/shared/src/i18n`).

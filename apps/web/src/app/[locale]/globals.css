@@ -645,6 +645,80 @@ html:not([data-consent-open]) [data-consent-banner] {
   }
 }
 
+/*
+ * "Ask MechDost" chat sheet (assistant-panel.tsx, design 2026-12-02). From 640 px: anchored bottom-right where the
+ * launcher sits, 408 px wide, up to 680 px tall, never over the header (announcement bar + header row); while the privacy choice is open it
+ * stands on top of the banner (--consent-h), so neither covers the other. Phones: a full-height sheet that follows
+ * the visual viewport (--as-vvh / --as-vvt, set by the panel), so the on-screen keyboard never covers the composer.
+ * The panel animates itself (WAAPI: transform + opacity from the launcher's corner); these are its resting boxes.
+ */
+.assistant-sheet {
+  --as-bottom: calc(84px + env(safe-area-inset-bottom));
+  --as-top: 112px;
+  right: 1rem;
+  bottom: var(--as-bottom);
+  width: min(408px, calc(100vw - 2rem));
+  height: min(680px, max(18rem, calc(100dvh - var(--as-bottom) - var(--as-top))));
+  max-height: calc(100dvh - var(--as-bottom) - 0.5rem);
+  border-radius: var(--radius-dialog);
+  transform-origin: calc(100% - 1.75rem) 100%;
+}
+html[data-consent-open] .assistant-sheet {
+  --as-bottom: calc(84px + env(safe-area-inset-bottom) + var(--consent-h, 13rem) + 0.5rem);
+}
+@media (min-width: 1024px) {
+  .assistant-sheet {
+    --as-bottom: 1.5rem;
+    --as-top: 124px;
+    right: 1.5rem;
+  }
+  html[data-consent-open] .assistant-sheet {
+    --as-bottom: calc(1.5rem + var(--consent-h, 13rem) + 0.75rem);
+  }
+}
+@media (max-width: 639.98px) {
+  .assistant-sheet {
+    --as-gap: max(env(safe-area-inset-top), 0.5rem);
+    inset: auto 0;
+    top: calc(var(--as-vvt, 0px) + var(--as-gap));
+    width: auto;
+    height: calc(var(--as-vvh, 100dvh) - var(--as-gap));
+    max-height: none;
+    border-bottom-width: 0;
+    border-radius: var(--radius-dialog) var(--radius-dialog) 0 0;
+    transform-origin: 50% 100%;
+  }
+  .assistant-sheet .assistant-composer {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+@keyframes assistant-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+}
+@keyframes assistant-dot {
+  0%,
+  60%,
+  100% {
+    opacity: 0.45;
+    transform: none;
+  }
+  30% {
+    opacity: 1;
+    transform: translate3d(0, -4px, 0);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .assistant-rise {
+    animation: assistant-rise 260ms var(--ease-out-soft) backwards;
+  }
+  .assistant-dot {
+    animation: assistant-dot 1.1s ease-in-out infinite;
+  }
+}
+
 /* Fixed bottom UI never hides the focused element (WCAG 2.2 2.4.11): the browser scrolls focus above the mobile
    tab bar, the compare tray (its height is published as --tray-h) and the privacy banner while it is open (its
    height is published as --consent-h; 13rem until measured). */

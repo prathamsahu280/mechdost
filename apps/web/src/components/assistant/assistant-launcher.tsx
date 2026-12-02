@@ -26,6 +26,8 @@ export function AssistantLauncher({ copy }: { copy: AssistantCopy }) {
   // The assistant helps shoppers; in the partner and admin portals it covered working controls (QA 2026-11-14,
   // U10 / crawler F9). Hooks above run on every render; only the output stops here.
   if (isPortalPath(pathname)) return null;
+  // Fetch the panel's chunk when a pointer or focus reaches the button, so the first open animates at once.
+  const preload = () => void import('./assistant-panel');
 
   return (
     <>
@@ -45,6 +47,8 @@ export function AssistantLauncher({ copy }: { copy: AssistantCopy }) {
         type="button"
         aria-expanded={open}
         aria-controls={loaded ? 'assistant-panel' : undefined}
+        onPointerEnter={preload}
+        onFocus={preload}
         onClick={() => {
           if (!open) track('assistant_opened', { path: pathname });
           setLoaded(true);

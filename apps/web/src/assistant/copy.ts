@@ -27,5 +27,7 @@ export interface AssistantCopy {
   retry: string;
   answering: string;
   cardsLabel: string;
+  /** Name of the message log (distinct from the dialog's title). */
+  conversationLabel: string;
   freeTag: string;
 }

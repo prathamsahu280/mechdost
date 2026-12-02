@@ -509,7 +509,7 @@
   "assistant": {
     "launcher": "Ask MechDost",
     "title": "MechDost assistant",
-    "subtitle": "Quick answers about products, workshops and orders",
+    "subtitle": "Help with products, workshops and orders",
     "greeting": "Hi! I can help you find products, get a workshop estimate, ask for a bulk-order price or reach our team. What do you need?",
     "placeholder": "Type your question",
     "send": "Send",
@@ -550,6 +550,7 @@
     "retry": "Try again",
     "answering": "MechDost is typing",
     "cardsLabel": "Suggested links",
+    "conversationLabel": "Conversation",
     "freeTag": "Quick answer"
   },
   "categories": {

@@ -1,8 +1,30 @@
 'use client';
 
-import { ArrowUpRight, Bot, MessageCircle, RotateCcw, Send, ThumbsDown, ThumbsUp, X } from 'lucide-react';
+import {
+  ArrowUp,
+  ArrowUpRight,
+  Bot,
+  Car,
+  ChevronRight,
+  MessageCircle,
+  Package,
+  Receipt,
+  RotateCcw,
+  ThumbsDown,
+  ThumbsUp,
+  Wrench,
+  X,
+} from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type SyntheticEvent,
+} from 'react';
+import type { AssistantCard } from '@mechdost/shared/assistant';
 import type { AssistantCopy } from '@/assistant/copy';
 import type { Intent } from '@/assistant/intents';
 import {
@@ -24,13 +46,85 @@ interface Entry extends ChatMessage {
 
 const MAX_INPUT = 500;
 const linkClass =
-  'mt-2 flex items-center gap-1 font-bold text-accent-soft-text underline-offset-4 hover:underline';
+  'press mt-2 inline-flex min-h-11 items-center gap-1 font-bold text-accent-soft-text underline-offset-4 hover:underline';
+const CARD_ICON: Record<AssistantCard['kind'], typeof Package> = {
+  product: Package,
+  workshop: Wrench,
+  order: Receipt,
+  service: Car,
+};
+
+/** Phones get the full-height sheet (the CSS breakpoint in globals.css `.assistant-sheet`). */
+const PHONE = '(max-width: 639.98px)';
+const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const subscribePhone = (change: () => void) => {
+  const q = window.matchMedia(PHONE);
+  q.addEventListener('change', change);
+  return () => {
+    q.removeEventListener('change', change);
+  };
+};
+const isPhone = () => window.matchMedia(PHONE).matches;
+
+/** Makes everything outside `el` inert (each sibling on the way up to <body>); returns the undo. */
+function inertOutside(el: HTMLElement): () => void {
+  const made: HTMLElement[] = [];
+  for (let node: HTMLElement | null = el; node && node !== document.body; node = node.parentElement) {
+    for (const sibling of node.parentElement?.children ?? []) {
+      if (sibling === node || !(sibling instanceof HTMLElement) || sibling.inert) continue;
+      sibling.inert = true;
+      made.push(sibling);
+    }
+  }
+  return () => {
+    for (const m of made) m.inert = false;
+  };
+}
+
+/**
+ * Open and close motion (WAAPI, transform and opacity only, design 2026-12-02): from the launcher's corner on wider
+ * screens, a slide up on phones. Under reduced motion nothing moves.
+ */
+function enter(el: HTMLElement): Animation[] {
+  const phone = window.matchMedia(PHONE).matches;
+  const spring = getComputedStyle(document.documentElement).getPropertyValue('--ease-spring-snappy').trim();
+  return [
+    el.animate(
+      phone
+        ? [{ transform: 'translate3d(0, 100%, 0)' }, { transform: 'none' }]
+        : [{ transform: 'translate3d(0, 16px, 0) scale(0.9)' }, { transform: 'none' }],
+      {
+        duration: phone ? 340 : 420,
+        easing: phone ? 'cubic-bezier(0.22, 1, 0.36, 1)' : spring || 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+      },
+    ),
+    el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: phone ? 160 : 200, easing: 'ease-out' }),
+  ];
+}
+
+function exit(el: HTMLElement): Animation {
+  const phone = window.matchMedia(PHONE).matches;
+  return el.animate(
+    phone
+      ? [{ transform: 'none' }, { transform: 'translate3d(0, 100%, 0)' }]
+      : [
+          { transform: 'none', opacity: 1 },
+          { transform: 'translate3d(0, 10px, 0) scale(0.94)', opacity: 0 },
+        ],
+    // Exit is faster than entry (about 60 %), accelerating away; `forwards` keeps it gone until `hidden` lands.
+    { duration: phone ? 220 : 170, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' },
+  );
+}
 
 /**
  * Assistant chat panel (spec 18). Non-modal dialog: the page stays usable, Esc closes and focus returns to the
  * launcher. Messages are announced politely. Answers come from the transport: free FAQ answers and model answers
  * from the API (with result links, a WhatsApp hand-off and a thumbs up/down), or the built-in answers when the API is
  * off. A failed request shows the built-in answer with "Try again"; focus never moves on its own.
+ *
+ * Layout (design 2026-12-02): a sheet anchored bottom-right from 640 px (lifted above the privacy banner while it is
+ * open), a full-height sheet that follows the on-screen keyboard (visualViewport) on phones. Before the first question
+ * the starter questions fill the panel; afterwards they come back as chips only after an answer that suggests them.
  */
 export default function AssistantPanel({
   copy,
@@ -44,21 +138,82 @@ export default function AssistantPanel({
   const [entries, setEntries] = useState<Entry[]>([{ id: 0, role: 'assistant', text: copy.greeting }]);
   const [draft, setDraft] = useState('');
   const [typing, setTyping] = useState(false);
+  const panelRef = useRef<HTMLElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const nextId = useRef(1);
+  const motion = useRef<Animation[]>([]);
+  const closing = useRef(false);
   // One transport per panel: the API one remembers when the server has no assistant configured.
   const [transport] = useState(() => defaultTransport(copy.locale));
+  // Phones: the sheet covers the page, so it is a modal there (the page behind is inert); a corner sheet elsewhere.
+  const phone = useSyncExternalStore(subscribePhone, isPhone, () => false);
 
+  // Entrance: runs before paint so the first frame is already the animation's first frame (no flash).
+  useLayoutEffect(() => {
+    const el = panelRef.current;
+    if (!open || !el) return;
+    closing.current = false;
+    el.inert = false;
+    for (const a of motion.current) a.cancel();
+    motion.current = reducedMotion() || typeof el.animate !== 'function' ? [] : enter(el);
+    inputRef.current?.focus({ preventScroll: true });
+  }, [open]);
+
+  // Phones: the sheet follows the visual viewport, so the on-screen keyboard never covers the composer.
   useEffect(() => {
-    if (open) inputRef.current?.focus();
+    const el = panelRef.current;
+    const vv = window.visualViewport;
+    if (!open || !el || !vv) return;
+    const phone = window.matchMedia(PHONE);
+    const sync = () => {
+      if (!phone.matches) {
+        el.style.removeProperty('--as-vvh');
+        el.style.removeProperty('--as-vvt');
+        return;
+      }
+      el.style.setProperty('--as-vvh', `${String(Math.round(vv.height))}px`);
+      el.style.setProperty('--as-vvt', `${String(Math.round(vv.offsetTop))}px`);
+    };
+    sync();
+    vv.addEventListener('resize', sync, { passive: true });
+    vv.addEventListener('scroll', sync, { passive: true });
+    phone.addEventListener('change', sync);
+    return () => {
+      vv.removeEventListener('resize', sync);
+      vv.removeEventListener('scroll', sync);
+      phone.removeEventListener('change', sync);
+    };
   }, [open]);
 
   useEffect(() => {
+    const el = panelRef.current;
+    if (!open || !phone || !el) return;
+    return inertOutside(el);
+  }, [open, phone]);
+
+  useEffect(() => {
     const list = listRef.current;
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (list) list.scrollTo({ top: list.scrollHeight, behavior: reduce ? 'auto' : 'smooth' });
+    if (list) list.scrollTo({ top: list.scrollHeight, behavior: reducedMotion() ? 'auto' : 'smooth' });
   }, [entries, typing]);
+
+  /** Every close goes through here: the exit plays, then the launcher's state hides the panel (`hidden`). */
+  function close() {
+    const el = panelRef.current;
+    if (closing.current) return;
+    if (!el || reducedMotion() || typeof el.animate !== 'function') {
+      onClose();
+      return;
+    }
+    closing.current = true;
+    // Out of reach while it leaves: no Tab, Enter or screen reader into a closing panel.
+    el.inert = true;
+    for (const a of motion.current) a.cancel();
+    const out = exit(el);
+    motion.current = [out];
+    // A cancelled exit (reopened meanwhile) rejects: the panel stays.
+    out.finished.then(onClose, () => undefined);
+  }
 
   async function ask(text: string, history?: Entry[]) {
     const clean = text.trim().slice(0, MAX_INPUT);
@@ -67,6 +222,8 @@ export default function AssistantPanel({
     const base = history ?? [...entries, user];
     if (!history) setEntries(base);
     setDraft('');
+    // The pressed starter, chip, Retry or Send goes away or is disabled while answering: focus waits in the input.
+    keepFocus();
     setTyping(true);
     let reply: AssistantReply;
     try {
@@ -101,7 +258,13 @@ export default function AssistantPanel({
     ]);
     setTyping(false);
     // Focus stays in the panel (a retried or voted entry is replaced, so its button disappears).
-    inputRef.current?.focus();
+    keepFocus();
+  }
+
+  /** Puts focus in the input when it is in the panel or lost (on <body>); never pulls it back from the page. */
+  function keepFocus() {
+    const active = document.activeElement;
+    if (!active || active === document.body || panelRef.current?.contains(active)) inputRef.current?.focus();
   }
 
   function onSubmit(e: SyntheticEvent) {
@@ -122,215 +285,311 @@ export default function AssistantPanel({
     inputRef.current?.focus();
   }
 
+  const started = entries.some((e) => e.role === 'user');
+  const last = entries.at(-1);
+  // The built-in "I am still learning" answer points at the suggestions: offer them again under it.
+  const offerChips =
+    started &&
+    !typing &&
+    last?.role === 'assistant' &&
+    last.intent === 'fallback' &&
+    last.reply?.source === 'static';
+
   return (
     <section
+      ref={panelRef}
       id="assistant-panel"
       role="dialog"
-      aria-modal="false"
+      aria-modal={phone ? 'true' : 'false'}
       aria-labelledby="assistant-title"
+      aria-describedby="assistant-subtitle"
       hidden={!open}
       onKeyDown={(e) => {
-        // Esc closes the panel (the launcher takes focus back); a key another control handled is left alone.
-        if (e.key === 'Escape' && !e.defaultPrevented) onClose();
+        // Esc closes the panel (the launcher takes focus back); a key another control handled, or an Esc that ends
+        // an IME composition (Hindi input), is left alone. Handled here, so page panels do not close on it too.
+        if (e.key !== 'Escape' || e.defaultPrevented || e.nativeEvent.isComposing) return;
+        e.preventDefault();
+        close();
       }}
-      className="motion-safe:animate-page-in fixed right-4 z-50 flex h-[min(560px,calc(100dvh-200px))] min-h-[min(20rem,calc(100dvh-1rem))] w-[min(380px,calc(100vw-2rem))] flex-col overflow-hidden rounded-dialog border border-line-card bg-surface shadow-dialog bottom-[calc(84px+env(safe-area-inset-bottom))] nav:right-6 nav:bottom-6"
+      className="assistant-sheet fixed z-[60] flex flex-col overflow-hidden border border-line-card bg-surface shadow-dialog"
     >
-      <header className="flex items-start gap-3 bg-navy px-4 py-3 text-white">
-        <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-white/10">
+      <header className="flex shrink-0 items-center gap-3 border-b border-line bg-navy py-3 pr-2 pl-4 text-white">
+        <span className="relative flex size-10 shrink-0 items-center justify-center rounded-full bg-white/10 ring-1 ring-white/15">
           <Bot aria-hidden="true" className="size-5 text-accent-light" />
         </span>
         <div className="min-w-0 flex-1">
-          <h2 id="assistant-title" className="font-heading text-base font-extrabold">
+          <h2 id="assistant-title" className="truncate font-heading text-base leading-tight font-extrabold">
             {copy.title}
           </h2>
-          <p className="text-xs text-hero-copy">{copy.subtitle}</p>
+          <p id="assistant-subtitle" className="mt-0.5 text-xs leading-normal text-hero-copy">
+            {copy.subtitle}
+          </p>
         </div>
         <button
           type="button"
-          onClick={onClose}
+          onClick={close}
           aria-label={copy.close}
-          className="press inline-flex size-11 items-center justify-center rounded-full hover:bg-white/10"
+          className="press inline-flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-white/10"
         >
           <X aria-hidden="true" className="size-5" />
         </button>
       </header>
 
-      <div
-        ref={listRef}
-        role="log"
-        aria-live="polite"
-        aria-label={copy.title}
-        tabIndex={0}
-        className="flex-1 overflow-y-auto px-4 py-4"
-      >
-        <ol className="space-y-3">
-          {entries.map((m) => {
-            const r = m.reply;
-            // Built-in answers keep their action link; API answers bring their own link and cards.
-            const action =
-              m.role === 'assistant' && m.intent && (!r || r.source === 'static')
-                ? copy.answers[m.intent].action
-                : undefined;
-            return (
-              <li key={m.id} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-                <div
-                  className={`motion-safe:animate-page-in max-w-[85%] min-w-0 rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed break-words ${
-                    m.role === 'user'
-                      ? 'rounded-br-lg bg-accent-button text-white'
-                      : 'rounded-bl-lg bg-pill text-ink'
-                  }`}
+      <div className={`flex min-h-0 flex-1 flex-col bg-surface-alt ${started ? '' : 'max-sm:justify-end'}`}>
+        <div
+          ref={listRef}
+          role="log"
+          aria-live="polite"
+          aria-label={copy.conversationLabel}
+          tabIndex={0}
+          className={`${started ? 'flex-1' : 'max-h-full shrink'} mx-1.5 mt-1.5 min-h-0 overflow-y-auto overscroll-contain px-2.5 pt-2.5 pb-2 [scrollbar-width:thin]`}
+        >
+          <ol className="flex flex-col gap-3">
+            {entries.map((m, i) => {
+              const r = m.reply;
+              const mine = m.role === 'user';
+              // One avatar per run of assistant messages.
+              const avatar = !mine && entries[i - 1]?.role !== 'assistant';
+              // Built-in answers keep their action link; API answers bring their own link and cards.
+              const action =
+                !mine && m.intent && (!r || r.source === 'static')
+                  ? copy.answers[m.intent].action
+                  : undefined;
+              return (
+                <li
+                  key={m.id}
+                  className={`assistant-rise flex items-end gap-2 ${mine ? 'justify-end pl-10' : 'justify-start'}`}
                 >
-                  <span className="sr-only">{m.role === 'user' ? copy.you : copy.bot}: </span>
-                  {r?.source === 'faq' ? (
-                    <span className="mb-1 block text-xs font-bold uppercase tracking-wide text-muted">
-                      {copy.freeTag}
-                    </span>
-                  ) : null}
-                  <span className="whitespace-pre-line">{m.text}</span>
-                  {r?.link ? (
-                    <Link href={r.link.href} prefetch={false} onClick={onClose} className={linkClass}>
-                      {r.link.label}
-                      <ArrowUpRight aria-hidden="true" className="size-4 shrink-0" />
-                    </Link>
-                  ) : null}
-                  {r?.cards && r.cards.length > 0 ? (
-                    <ul aria-label={copy.cardsLabel} className="mt-2 space-y-1.5">
-                      {r.cards.slice(0, 3).map((card) => (
-                        <li key={card.href}>
-                          <Link
-                            href={card.href}
-                            prefetch={false}
-                            onClick={() => {
-                              track('assistant_link_opened', { kind: card.kind });
-                              onClose();
-                            }}
-                            className="press flex min-h-11 items-center justify-between gap-2 rounded-xl border border-line-card bg-surface px-3 py-2 text-ink hover:border-accent-soft-text"
-                          >
-                            <span className="min-w-0">
-                              <span className="block font-bold [overflow-wrap:anywhere]">{card.title}</span>
-                              {card.subtitle ? (
-                                <span className="block text-xs text-muted [overflow-wrap:anywhere]">
-                                  {card.subtitle}
-                                </span>
-                              ) : null}
-                            </span>
-                            <ArrowUpRight aria-hidden="true" className="size-4 shrink-0" />
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : null}
-                  {r?.handoff ? (
-                    <a
-                      href={copy.whatsapp.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="press mt-2 inline-flex min-h-11 items-center gap-2 rounded-pill bg-navy px-3.5 text-xs font-bold text-white"
+                  {mine ? null : (
+                    <span
+                      aria-hidden="true"
+                      className={`flex size-7 shrink-0 items-center justify-center rounded-full bg-accent-soft ring-1 ring-line-card ${avatar ? '' : 'invisible'}`}
                     >
-                      <MessageCircle aria-hidden="true" className="size-4" />
-                      {copy.whatsapp.label}
-                    </a>
-                  ) : null}
-                  {action ? (
-                    action.external ? (
-                      <a href={action.href} target="_blank" rel="noopener noreferrer" className={linkClass}>
-                        {action.label}
-                        <ArrowUpRight aria-hidden="true" className="size-4" />
-                      </a>
-                    ) : (
-                      <Link href={action.href} onClick={onClose} className={linkClass}>
-                        {action.label}
-                        <ArrowUpRight aria-hidden="true" className="size-4" />
-                      </Link>
-                    )
-                  ) : null}
-                  {m.retryText ? (
-                    <span className="mt-2 block">
-                      <span className="block text-xs text-muted">{copy.error}</span>
-                      <button
-                        type="button"
-                        disabled={typing}
-                        onClick={() => {
-                          void ask(
-                            m.retryText ?? '',
-                            entries.filter((e) => e.id !== m.id),
-                          );
-                        }}
-                        className="press mt-1 inline-flex min-h-11 items-center gap-1.5 font-bold text-accent-soft-text disabled:opacity-50"
-                      >
-                        <RotateCcw aria-hidden="true" className="size-4" />
-                        {copy.retry}
-                      </button>
+                      <Bot className="size-4 text-accent-soft-text" />
                     </span>
-                  ) : null}
-                  {r?.id && (r.source === 'faq' || r.source === 'answer') ? (
-                    m.vote ? (
-                      <span role="status" className="mt-2 block text-xs text-muted">
-                        {copy.voteThanks}
+                  )}
+                  <div
+                    className={`min-w-0 rounded-[18px] px-3.5 py-2.5 text-sm leading-relaxed break-words ${
+                      mine
+                        ? 'max-w-full rounded-br-md bg-accent-button text-white'
+                        : 'max-w-[calc(100%-2.25rem)] rounded-bl-md border border-line-card bg-surface text-ink shadow-lift'
+                    }`}
+                  >
+                    <span className="sr-only">{mine ? copy.you : copy.bot}: </span>
+                    {r?.source === 'faq' ? (
+                      <span className="mb-1.5 inline-flex items-center rounded-pill bg-accent-soft px-2 py-0.5 text-xs font-bold text-accent-soft-text">
+                        {copy.freeTag}
                       </span>
-                    ) : (
-                      <span role="group" aria-label={copy.voteLabel} className="mt-1 flex gap-1">
+                    ) : null}
+                    <span
+                      className={`whitespace-pre-line ${mine ? '' : 'block'}`}
+                      data-user-content={mine ? '' : undefined}
+                    >
+                      {m.text}
+                    </span>
+                    {r?.link ? (
+                      <Link href={r.link.href} prefetch={false} onClick={close} className={linkClass}>
+                        {r.link.label}
+                        <ArrowUpRight aria-hidden="true" className="size-4 shrink-0" />
+                      </Link>
+                    ) : null}
+                    {r?.cards && r.cards.length > 0 ? (
+                      <ul aria-label={copy.cardsLabel} className="mt-2.5 space-y-1.5">
+                        {r.cards.slice(0, 3).map((card) => {
+                          const Icon = CARD_ICON[card.kind];
+                          return (
+                            <li key={card.href}>
+                              <Link
+                                href={card.href}
+                                prefetch={false}
+                                onClick={() => {
+                                  track('assistant_link_opened', { kind: card.kind });
+                                  close();
+                                }}
+                                className="press group flex min-h-11 items-center gap-3 rounded-xl border border-line-card bg-surface-alt px-2.5 py-2 text-ink hover:border-accent-soft-text"
+                              >
+                                <span
+                                  aria-hidden="true"
+                                  className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent-soft-text"
+                                >
+                                  <Icon className="size-4" />
+                                </span>
+                                <span className="min-w-0 flex-1">
+                                  <span className="block font-bold leading-snug [overflow-wrap:anywhere]">
+                                    {card.title}
+                                  </span>
+                                  {card.subtitle ? (
+                                    <span className="block text-xs text-muted [overflow-wrap:anywhere]">
+                                      {card.subtitle}
+                                    </span>
+                                  ) : null}
+                                </span>
+                                <ChevronRight
+                                  aria-hidden="true"
+                                  className="size-4 shrink-0 text-muted motion-safe:transition-transform group-hover:translate-x-0.5"
+                                />
+                              </Link>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    ) : null}
+                    {r?.handoff ? (
+                      <a
+                        href={copy.whatsapp.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="press mt-2.5 inline-flex min-h-11 items-center gap-2 rounded-pill bg-navy px-4 text-xs font-bold text-white"
+                      >
+                        <MessageCircle aria-hidden="true" className="size-4" />
+                        {copy.whatsapp.label}
+                      </a>
+                    ) : null}
+                    {action ? (
+                      action.external ? (
+                        <a href={action.href} target="_blank" rel="noopener noreferrer" className={linkClass}>
+                          {action.label}
+                          <ArrowUpRight aria-hidden="true" className="size-4" />
+                        </a>
+                      ) : (
+                        <Link href={action.href} onClick={close} className={linkClass}>
+                          {action.label}
+                          <ArrowUpRight aria-hidden="true" className="size-4" />
+                        </Link>
+                      )
+                    ) : null}
+                    {m.retryText ? (
+                      <span className="mt-2 block">
+                        <span className="block text-xs text-muted">{copy.error}</span>
                         <button
                           type="button"
-                          aria-label={copy.helpful}
+                          disabled={typing}
                           onClick={() => {
-                            vote(m, 1);
+                            void ask(
+                              m.retryText ?? '',
+                              entries.filter((e) => e.id !== m.id),
+                            );
                           }}
-                          className="press inline-flex size-11 items-center justify-center rounded-full text-muted hover:bg-surface hover:text-ink"
+                          className="press mt-1 inline-flex min-h-11 items-center gap-1.5 font-bold text-accent-soft-text disabled:opacity-50"
                         >
-                          <ThumbsUp aria-hidden="true" className="size-4" />
-                        </button>
-                        <button
-                          type="button"
-                          aria-label={copy.notHelpful}
-                          onClick={() => {
-                            vote(m, -1);
-                          }}
-                          className="press inline-flex size-11 items-center justify-center rounded-full text-muted hover:bg-surface hover:text-ink"
-                        >
-                          <ThumbsDown aria-hidden="true" className="size-4" />
+                          <RotateCcw aria-hidden="true" className="size-4" />
+                          {copy.retry}
                         </button>
                       </span>
-                    )
-                  ) : null}
-                </div>
+                    ) : null}
+                    {r?.id && (r.source === 'faq' || r.source === 'answer') ? (
+                      m.vote ? (
+                        <span role="status" className="mt-2 block text-xs text-muted">
+                          {copy.voteThanks}
+                        </span>
+                      ) : (
+                        <span
+                          role="group"
+                          aria-label={copy.voteLabel}
+                          className="-mb-1.5 mt-1 -ml-2 flex gap-0.5 border-t border-line pt-1"
+                        >
+                          <button
+                            type="button"
+                            aria-label={copy.helpful}
+                            onClick={() => {
+                              vote(m, 1);
+                            }}
+                            className="press inline-flex size-11 items-center justify-center rounded-full text-muted hover:bg-pill hover:text-ink"
+                          >
+                            <ThumbsUp aria-hidden="true" className="size-4" />
+                          </button>
+                          <button
+                            type="button"
+                            aria-label={copy.notHelpful}
+                            onClick={() => {
+                              vote(m, -1);
+                            }}
+                            className="press inline-flex size-11 items-center justify-center rounded-full text-muted hover:bg-pill hover:text-ink"
+                          >
+                            <ThumbsDown aria-hidden="true" className="size-4" />
+                          </button>
+                        </span>
+                      )
+                    ) : null}
+                  </div>
+                </li>
+              );
+            })}
+            {typing ? (
+              <li className="assistant-rise flex items-end gap-2">
+                <span
+                  aria-hidden="true"
+                  className={`flex size-7 shrink-0 items-center justify-center rounded-full bg-accent-soft ring-1 ring-line-card ${last?.role === 'assistant' ? 'invisible' : ''}`}
+                >
+                  <Bot className="size-4 text-accent-soft-text" />
+                </span>
+                <span className="sr-only">{copy.answering}</span>
+                <span
+                  aria-hidden="true"
+                  className="flex h-10 items-center gap-1.5 rounded-[18px] rounded-bl-md border border-line-card bg-surface px-4 shadow-lift"
+                >
+                  {[0, 1, 2].map((i) => (
+                    <span
+                      key={i}
+                      className="assistant-dot size-1.5 rounded-full bg-muted"
+                      style={{ animationDelay: `${String(i * 150)}ms` }}
+                    />
+                  ))}
+                </span>
               </li>
-            );
-          })}
-          {typing ? (
-            <li className="flex justify-start">
-              <span className="sr-only">{copy.answering}</span>
-              <span aria-hidden="true" className="flex gap-1 rounded-2xl rounded-bl-lg bg-pill px-4 py-3">
-                {[0, 1, 2].map((i) => (
-                  <span
-                    key={i}
-                    className="size-2 motion-safe:animate-bounce rounded-full bg-muted"
-                    style={{ animationDelay: `${i * 120}ms` }}
-                  />
-                ))}
-              </span>
-            </li>
-          ) : null}
-        </ol>
+            ) : null}
+          </ol>
+        </div>
+
+        {started ? null : (
+          // Starter questions fill the empty panel (outside the live log: they are controls, not messages).
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-2 pb-3 [scrollbar-width:thin] max-sm:flex-none sm:pl-13">
+            <ul aria-label={copy.suggestionsLabel} className="flex flex-wrap gap-2">
+              {copy.suggestions.map((s, i) => (
+                <li
+                  key={s.intent}
+                  className="assistant-rise w-full"
+                  style={{ animationDelay: `${String(80 + i * 40)}ms` }}
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void ask(s.label);
+                    }}
+                    className="press group flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border border-line-card bg-surface px-3.5 py-2 text-left text-sm font-bold text-ink hover:border-accent-soft-text"
+                  >
+                    {s.label}
+                    <ChevronRight
+                      aria-hidden="true"
+                      className="size-4 shrink-0 text-accent-soft-text motion-safe:transition-transform group-hover:translate-x-0.5"
+                    />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
 
-      <div className="border-t border-line px-3 pt-2">
-        <ul aria-label={copy.suggestionsLabel} className="flex flex-wrap gap-2 pb-2">
-          {copy.suggestions.map((s) => (
-            <li key={s.intent}>
-              <button
-                type="button"
-                onClick={() => {
-                  void ask(s.label);
-                }}
-                className="press inline-flex min-h-11 items-center rounded-pill border border-line-card px-3 text-xs font-bold text-ink hover:bg-pill"
-              >
-                {s.label}
-              </button>
-            </li>
-          ))}
-        </ul>
-        <form onSubmit={onSubmit} className="flex items-center gap-2 pb-2">
+      <div className="assistant-composer shrink-0 border-t border-line bg-surface px-3 pt-2.5">
+        {offerChips ? (
+          <ul aria-label={copy.suggestionsLabel} className="flex flex-wrap gap-1.5 pb-2.5">
+            {copy.suggestions.map((s) => (
+              <li key={s.intent}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void ask(s.label);
+                  }}
+                  className="press inline-flex min-h-11 items-center rounded-pill border border-line-card bg-surface px-3 text-xs font-bold text-ink hover:bg-pill"
+                >
+                  {s.label}
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        <form onSubmit={onSubmit} className="relative">
           <label htmlFor="assistant-input" className="sr-only">
             {copy.placeholder}
           </label>
@@ -340,22 +599,24 @@ export default function AssistantPanel({
             value={draft}
             maxLength={MAX_INPUT}
             autoComplete="off"
+            enterKeyHint="send"
             placeholder={copy.placeholder}
             onChange={(e) => {
               setDraft(e.target.value);
             }}
-            className="min-h-11 min-w-0 flex-1 rounded-input border border-input-border bg-surface px-3 text-sm text-ink placeholder:text-muted"
+            // 16 px on phones: iOS Safari zooms the page into a smaller field on focus.
+            className="block min-h-12 w-full rounded-pill border border-input-border bg-surface-alt py-2 pr-14 pl-4 text-base text-ink placeholder:text-muted sm:text-sm"
           />
           <button
             type="submit"
             aria-label={copy.send}
             disabled={!draft.trim() || typing}
-            className="press inline-flex size-11 shrink-0 items-center justify-center rounded-input bg-accent-button text-white hover:bg-accent-button-hover disabled:opacity-50"
+            className="press absolute top-1/2 right-0.5 inline-flex size-11 -translate-y-1/2 items-center justify-center rounded-full bg-accent-button text-white hover:bg-accent-button-hover disabled:bg-pill disabled:text-muted"
           >
-            <Send aria-hidden="true" className="size-4" />
+            <ArrowUp aria-hidden="true" className="size-5" />
           </button>
         </form>
-        <p className="pb-2 text-center text-xs text-muted">{copy.note}</p>
+        <p className="py-2 text-center text-xs leading-normal text-muted">{copy.note}</p>
       </div>
     </section>
   );

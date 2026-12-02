@@ -803,3 +803,7 @@ storefront keeps its 180 KB budget. Recommended: (c) now; (a) only if field data
 ## Sign-in landing (builder, 2026-12-02)
 
 - **Q-LAND-1 (Decision, P2) — Answered 2026-12-02: "Yes" (home page for new accounts too; the welcome + verify-email reminder moved to the home page, see decisions 2026-12-02).** Original: **Where a brand-new account goes after "Continue" at the end of sign-up.** Founder: customers land on the home page after signing in (built for password sign-in and phone reset). A new sign-up still ends on `/account`, where the greeting and the "verify your email" card are. Options: (a) keep `/account` for new sign-ups only; (b) home page for them too (the verify-email card then waits until they open their account). **Default meanwhile:** (a). Code: `apps/web/src/lib/auth/landing.ts` (`signUp`).
+
+## Assistant chat sheet v2 (builder, 2026-12-02)
+
+- **Q-ASSIST-UI-1 (Decision, P2) Phones: the chat sheet while the privacy choice is still open.** From 640 px the sheet stands on top of the banner (neither covers the other). On phones there is no room for both, so the full-height sheet covers the banner while it is open; closing the sheet shows the banner again, unanswered. Options: (a) keep that; (b) on phones, ask the privacy choice first (the sheet opens only after an answer). **Default meanwhile:** (a). The launcher is hidden while the banner is open anyway (decision 2026-11-30), so this only happens when "Privacy choices" is reopened from the footer with the sheet open.

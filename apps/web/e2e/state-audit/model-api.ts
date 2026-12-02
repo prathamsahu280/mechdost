@@ -1015,7 +1015,7 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     code: 'ASSIST-PANEL',
     page: 'Any page, assistant panel, real sign-in',
     component:
-      'Panel open; answering (typing indicator); free answer with the Quick answer tag and a link; model answer with result cards; hand-off with the WhatsApp button; capped for the day; error with Try again; thumbs voted',
+      'Chat sheet (design 2026-12-02): open with the starter questions; answering (typing dots); free answer with the Quick answer tag and a link; model answer with result cards; hand-off with the WhatsApp button; capped for the day; error with Try again; thumbs voted',
     path: '/',
     scope: '[role="dialog"]',
     strategy: 'pairwise',

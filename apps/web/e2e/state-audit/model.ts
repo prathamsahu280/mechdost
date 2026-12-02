@@ -767,12 +767,14 @@ export const COMPONENTS: readonly ComponentDef[] = [
   {
     code: 'CHR-ASSIST',
     page: 'Chrome',
-    component: 'Assistant launcher and panel',
+    component:
+      'Assistant launcher and chat sheet (design 2026-12-02: 408 px sheet bottom-right from 640 px, full-height sheet on phones, starter questions when empty)',
     path: '/',
     scope: '.assistant-launcher, [role="dialog"]',
     strategy: 'pairwise',
     params: [...env, { name: 'open', values: ['closed', 'first'] }],
     sweep: 8,
+    note: 'The sheet stands above the open privacy banner (never under or over it) from 640 px and covers the page on phones; it opens with a scale+fade from the launcher corner and always ends hidden after closing (unit guard test/assistant-ui.test.ts).',
   },
   {
     code: 'CHR-CONSENT',

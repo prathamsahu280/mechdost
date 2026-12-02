@@ -24,6 +24,7 @@ export async function assistantCopy(locale: Locale): Promise<AssistantCopy> {
     retry: t('retry'),
     answering: t('answering'),
     cardsLabel: t('cardsLabel'),
+    conversationLabel: t('conversationLabel'),
     freeTag: t('freeTag'),
     launcher: t('launcher'),
     title: t('title'),
