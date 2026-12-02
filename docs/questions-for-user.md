@@ -820,3 +820,7 @@ Partnr.in competitor review is saved in `docs/research/competitor-partnr.md`. Fo
 ## 2026-12-03 - Q-SKILLS-1 (ON HOLD until 2026-12-03 day, founder)
 
 Design skills test on real screens (https://claude.ai/artifact/DYhrpkxC9VDY9pRCQN1SY8): which skills to adopt (recommended: Impeccable as written guidance only, Emil Kowalski motion skills, better-ui) and which redesign direction. Founder: "we can put a hold to design skills test till tmr". Raise it again on 2026-12-03.
+
+## 2026-12-03 - Q-360-SHOOT (closed)
+
+Own 360 vehicle photo shoot in Raipur: founder 2026-12-03 "we won't really do that rn". Not planned; My Garage keeps the free-licensed photos.
