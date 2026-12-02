@@ -4893,3 +4893,15 @@ field scroll rules are CSS in globals.css, not classes in the shop's JS.
   except (1) at 1440 × 900 the /workshops map surface's top edge (its controls moved away; the audit judges an item's
   centre, which is clear) and (2) at 1024 × 768 the product page's "Add to cart" at the first view (found in this
   check, not fixed; the round button would still touch it there).
+
+## 2026-12-03 — Admin Analytics: Visitors and sign-ins (founder)
+
+Founder: "in the analytics for the admin I also need to see how many users signed in today, and how many visitors we had and all that".
+
+- **What:** a "Visitors and sign-ins" section on top of Admin → Analytics (Today default, Yesterday, 7 and 30 IST days) and three Today tiles on Admin → Overview. Spec 08 "Analytics → Visitors and sign-ins" has the definitions.
+- **Reuses the Growth definitions** (2026-12-01) so the two tabs never disagree: visitor = unique device (pseudonymous `anonymous_id`, consented web events only, staff devices out); sign-up and active-user rules unchanged. **Sign-in = the server `auth_signin_completed` row** added on 2026-12-01 (no new event needed); role is the account's current role at read time.
+- **Cost rule amended, not broken:** the admin reads raw `events` for this section (at most 30 days) but only through `event = … and occurred_at` (existing index + partition pruning), cached two minutes, in one read-only transaction with the 10 s timeout, never on a customer path. Active users for 7/30 days come from the roll-up, because a raw distinct over every server event has no index. **No index on `events`, no migration** (0144 left unused; perf/photo-800 takes 0143).
+- **Site-wide only:** web events carry no city, so `analytics:read` with an all-cities grant; city-scoped staff get 403 `ALL_CITIES_REQUIRED` and the UI hides the section (no invented city join).
+- **Charts stay SVG** (decision 2026-11-14; the brief said Recharts, which is not a dependency), two charts, one measure each.
+- **Sign-in definition gap (for the founder):** resumed sessions and the password set after sign-up issue a token without an `auth_signin_completed` row, so "Sign-ins today" counts fresh sign-ins only; people who stay signed in appear under active users. Adding a server event on resume is a follow-up if he wants "opened the app signed in" counted.
+- **Privacy:** counts only; page paths and named sources need 3 visitors (k-anonymity, like search phrases).

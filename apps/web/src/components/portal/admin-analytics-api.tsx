@@ -13,7 +13,8 @@ import {
   type SyntheticEvent,
 } from 'react';
 import { track } from '@/lib/analytics';
-import { useAdminPermissions } from '@/lib/use-admin-permissions';
+import { useAdminAccess, useAdminPermissions } from '@/lib/use-admin-permissions';
+import { panelsFor } from '@/lib/admin-nav-permissions';
 import type { AnalyticsDashboard } from '@mechdost/shared/admin-analytics-api';
 import { resolveAnalyticsRange } from '@mechdost/shared/analytics-range';
 import { commonErrorKey, type CommonErrorKey } from '@/lib/api-error-key';
@@ -40,6 +41,10 @@ const WorkshopsTab = lazy(() =>
 );
 /** Growth (founder 2026-12-01) is its own chunk too, shown only with `analytics:growth`. */
 const GrowthTab = lazy(() => import('./admin-growth-api').then((m) => ({ default: m.AdminGrowthApi })));
+/** Visitors and sign-ins (founder 2026-12-03): its own chunk, on top of the Overview tab; hidden for city-scoped staff. */
+const AudienceSection = lazy(() =>
+  import('./admin-audience-api').then((m) => ({ default: m.AdminAudienceApi })),
+);
 
 const PRESETS: readonly RangePreset[] = [7, 30, 90];
 const PRESET_LABEL = {
@@ -66,6 +71,7 @@ export function AdminAnalyticsApi() {
   const locale = useLocale();
   const [tab, setTab] = useState<'overview' | 'workshops' | 'growth'>('overview');
   const permissions = useAdminPermissions();
+  const showAudience = panelsFor('analytics', useAdminAccess()).includes('audience');
   const tabs =
     permissions?.includes('analytics:growth') === true
       ? (['overview', 'workshops', 'growth'] as const)
@@ -126,6 +132,11 @@ export function AdminAnalyticsApi() {
 
   return (
     <section aria-labelledby="admin-page-title" className="space-y-6">
+      {tab === 'overview' && showAudience ? (
+        <Suspense fallback={<div className="skeleton h-40 rounded-card" aria-hidden="true" />}>
+          <AudienceSection />
+        </Suspense>
+      ) : null}
       {tab === 'growth' ? null : (
         <form
           onSubmit={onSubmit}

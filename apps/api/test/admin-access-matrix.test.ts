@@ -77,6 +77,9 @@ const SECTION_PROBES: Record<keyof typeof ADMIN_SECTION_ACCESS, Probe[] | null> 
 const PANEL_PROBES: {
   [S in keyof typeof ADMIN_PANEL_ACCESS]: Record<keyof (typeof ADMIN_PANEL_ACCESS)[S], Probe[]>;
 } = {
+  analytics: {
+    audience: [{ path: '/admin/analytics/audience' }],
+  },
   customers: {
     accounts: [{ path: '/admin/customers/search?q=abcd' }],
     cod: [{ path: '/admin/cod-requests' }],

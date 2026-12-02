@@ -39,6 +39,11 @@ export function meets(rules: AdminRules, view: AdminAccessView): boolean {
 // ── panels inside a section: a section is shown when any of its panels is ─────────────────────────────────────
 
 export const ADMIN_PANEL_ACCESS = {
+  analytics: {
+    // Visitors and sign-ins (2026-12-03): web events carry no city, so an all-cities analytics grant only
+    // (`GET /admin/analytics/audience` answers 403 ALL_CITIES_REQUIRED to a city-scoped grant).
+    audience: [r(['analytics:read'], true)],
+  },
   customers: {
     // Customers have no home city yet: an all-cities grant only (Q65, admin-customers.ts `globalOnly`).
     accounts: [r(['customers:read'], true)],

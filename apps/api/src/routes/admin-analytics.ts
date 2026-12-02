@@ -3,6 +3,7 @@ import {
   adminOverviewCounts,
   analyticsCities,
   analyticsDashboard,
+  audienceReport,
   cityScopeFrom,
   growthReport,
   NotFoundError,
@@ -12,6 +13,7 @@ import {
   type OverviewScopes,
 } from '@mechdost/db/repo';
 import { AdminOverviewDto, AnalyticsDashboardDto } from '@mechdost/shared/admin-analytics-api';
+import { AudienceDto, AudienceQuerySchema, type Audience } from '@mechdost/shared/admin-audience-api';
 import { GrowthDto, GrowthQuerySchema, type Growth } from '@mechdost/shared/growth-api';
 import { istDateString } from '@mechdost/shared/time';
 import { resolveAnalyticsRange } from '@mechdost/shared/analytics-range';
@@ -118,6 +120,21 @@ const growthRoute = createRoute({
   responses: { 200: json(GrowthDto, 'Growth'), ...errorResponses },
 });
 
+/**
+ * Audience (founder 2026-12-03): visitors, page views, sign-ins (with the role split), sign-ups and active users for
+ * today, yesterday, 7 or 30 IST days, with an hourly or daily series, top pages and traffic sources. Site-wide (web
+ * events carry no city), so `analytics:read` with an all-cities grant; cached two minutes per (range, IST day).
+ */
+const audienceRoute = createRoute({
+  method: 'get',
+  path: '/admin/analytics/audience',
+  tags: ['admin'],
+  summary: 'Visitors, sign-ins, sign-ups and active users for today, yesterday, 7 or 30 IST days (site-wide)',
+  security: [{ bearerAuth: [] }],
+  request: { query: AudienceQuerySchema },
+  responses: { 200: json(AudienceDto, 'Audience'), ...errorResponses },
+});
+
 const overviewRoute = createRoute({
   method: 'get',
   path: '/admin/overview',
@@ -144,6 +161,7 @@ export function adminAnalyticsRoutes(deps: AppDeps, cache: SessionCache) {
   const app = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
   const dashboards = new TtlCache<AnalyticsResult>(CACHE_TTL_MS, 200);
   const growth = new TtlCache<Growth>(GROWTH_TTL_MS, 100);
+  const audience = new TtlCache<Audience>(CACHE_TTL_MS, 20);
   for (const path of ['/admin/analytics/*', '/admin/overview']) {
     app.use(path, authenticate(deps, cache));
     app.use(
@@ -226,6 +244,19 @@ export function adminAnalyticsRoutes(deps: AppDeps, cache: SessionCache) {
         }),
       );
       c.header('Cache-Control', GROWTH_CACHE_HEADER);
+      return c.json(data, 200);
+    })
+    .openapi(audienceRoute, async (c) => {
+      // Web events carry no city: a city-scoped staff member is refused rather than shown every city's traffic.
+      if (!cityScopeFrom(c.get('auth').grants, 'analytics:read').all)
+        throw Forbidden('ALL_CITIES_REQUIRED', 'Audience figures cover every city');
+      const range = c.req.valid('query').range ?? 'today';
+      const now = new Date();
+      // Keyed by the IST day too, so "today" never serves yesterday's answer after midnight.
+      const data = await audience.getOrLoad(JSON.stringify([range, istDateString(now)]), () =>
+        audienceReport(deps.db, { range, now }),
+      );
+      c.header('Cache-Control', CACHE_HEADER);
       return c.json(data, 200);
     })
     .openapi(workshopsRoute, async (c) => {
