@@ -150,16 +150,30 @@ export function warmRecaptcha(locale: string, containerId: string): void {
 /** A closed reCAPTCHA challenge never settles the send: give up after this long (a11y review 2026-11-09). */
 const SEND_TIMEOUT_MS = 60_000;
 
+type SendResult = { ok: true } | { ok: false; reason: PhoneFail; code: string };
+/** The previous send, settled or not: the next one starts after it (see `sendPhoneCode`). */
+let sendQueue: Promise<void> = Promise.resolve();
+
 /**
  * Send a sign-in code to an Indian mobile (`+91…`). `containerId` holds the reCAPTCHA badge (inline, so no fixed
  * badge covers the mobile tab bar or the focused button: WCAG 2.4.11). If the person closes Google's challenge the
  * send never settles, so it times out and a fresh verifier is made for the retry.
+ *
+ * One send at a time (2026-12-02, pass 2): the staff code step now opens while its send runs, so "Back" and sign in
+ * again, or "Send again" during a slow send, could start a second one. Both would share the module's `verifier` and
+ * `confirmation` (the second clearing the first's verifier, the later one overwriting the confirmation), so a new
+ * call waits for the previous one to settle; the newest send still sets the confirmation last.
  */
-export async function sendPhoneCode(
-  e164: string,
-  locale: string,
-  containerId: string,
-): Promise<{ ok: true } | { ok: false; reason: PhoneFail; code: string }> {
+export function sendPhoneCode(e164: string, locale: string, containerId: string): Promise<SendResult> {
+  const run = sendQueue.then(() => sendPhoneCodeNow(e164, locale, containerId));
+  sendQueue = run.then(
+    () => undefined,
+    () => undefined,
+  );
+  return run;
+}
+
+async function sendPhoneCodeNow(e164: string, locale: string, containerId: string): Promise<SendResult> {
   const a = firebaseAuth(locale);
   try {
     await sendWithCaptchaRetry(

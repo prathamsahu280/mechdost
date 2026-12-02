@@ -14,6 +14,9 @@ const calls = vi.hoisted(() => ({
   renderFails: false,
   enterprise: 0,
   enterpriseFails: false,
+  /** When set, each send waits for it (overlapping-send test); `log` records when sends start and end. */
+  gate: null as Promise<void> | null,
+  log: [] as string[],
 }));
 
 vi.mock('@firebase/app', () => ({ getApps: () => [{}], initializeApp: () => ({}) }));
@@ -42,9 +45,13 @@ vi.mock('@firebase/auth', () => {
     browserSessionPersistence: {},
     indexedDBLocalPersistence: {},
     connectAuthEmulator: () => undefined,
-    signInWithPhoneNumber: () => {
+    signInWithPhoneNumber: async () => {
       calls.sends += 1;
-      return Promise.resolve({ confirm: () => Promise.resolve({ user: { providerData: [] } }) });
+      const n = calls.sends;
+      calls.log.push(`start ${String(n)}`);
+      if (calls.gate) await calls.gate;
+      calls.log.push(`end ${String(n)}`);
+      return { confirm: () => Promise.resolve({ user: { providerData: [] } }) };
     },
     // The rest of the module's imports are unused here.
     applyActionCode: 0,
@@ -87,6 +94,8 @@ beforeEach(() => {
   calls.made = calls.rendered = calls.cleared = calls.sends = calls.enterprise = 0;
   calls.renderFails = false;
   calls.enterpriseFails = false;
+  calls.gate = null;
+  calls.log = [];
   container = node();
   vi.stubGlobal('document', { getElementById: () => container, createElement: () => node() });
 });
@@ -158,5 +167,21 @@ describe('warm reCAPTCHA verifier', () => {
     expect(c.captchaWarmState()).toBe('failed');
     const sent = await c.sendPhoneCode('+919000000005', 'en', 'login-recaptcha');
     expect(sent.ok).toBe(true);
+  });
+
+  it('a second send waits for the one still running (they share the verifier and the confirmation)', async () => {
+    let open!: () => void;
+    calls.gate = new Promise<void>((r) => {
+      open = r;
+    });
+    const c = await import('../src/lib/auth/firebase-client');
+    const first = c.sendPhoneCode('+919000000005', 'en', 'login-recaptcha');
+    const second = c.sendPhoneCode('+919000000005', 'en', 'login-recaptcha');
+    await new Promise((r) => setTimeout(r, 10));
+    expect(calls.log).toEqual(['start 1']); // the second has not started
+    open();
+    await expect(first).resolves.toEqual({ ok: true });
+    await expect(second).resolves.toEqual({ ok: true });
+    expect(calls.log).toEqual(['start 1', 'end 1', 'start 2', 'end 2']);
   });
 });
