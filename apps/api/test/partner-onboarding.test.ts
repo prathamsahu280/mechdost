@@ -320,5 +320,12 @@ describe('agreement editor (final review 2026-11-13)', () => {
     // Agreement text is content (`content:write`, which marketing has); ops does not edit it.
     expect((await ctx.app.request('/v1/admin/agreements/current', { headers: marketing })).status).toBe(200);
     expect((await ctx.app.request('/v1/admin/agreements/current', { headers: ops })).status).toBe(403);
+    // Publishing the legal text is super admin only (founder 2026-12-03, Q-ADM-B4): marketing reads, never publishes.
+    const byMarketing = await post(
+      '/v1/admin/agreements',
+      { textEn: 'Marketing must not publish this text.', textHi: 'मार्केटिंग यह पाठ प्रकाशित नहीं कर सकती।' },
+      marketing,
+    );
+    expect(byMarketing.status).toBe(403);
   });
 });

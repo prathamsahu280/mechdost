@@ -3,6 +3,7 @@
  * list here (hard rule 16); the database CHECKs are generated from these arrays, never retyped. No Zod in this
  * file: browser code imports it and must stay small (spec 16).
  */
+import { ODOMETER_MAX_KM } from '../service-limits';
 
 /** Papers a vehicle can carry. Insurance keeps third-party and own-damage dates apart (they differ). */
 export const PAPER_KINDS = [
@@ -191,5 +192,6 @@ export const ODOMETER_REVIEW_REASONS = [
 export type OdometerReviewReason = (typeof ODOMETER_REVIEW_REASONS)[number];
 
 /** Limits of owner-entered numbers. */
-export const ODOMETER_LOG_MAX_KM = 2_000_000;
+/** One odometer limit everywhere (founder 2026-12-03, Q-ADM-B3). */
+export const ODOMETER_LOG_MAX_KM = ODOMETER_MAX_KM;
 export const MEASURE_SCALE = 100;

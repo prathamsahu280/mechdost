@@ -273,7 +273,8 @@ Earlier sign-ins without the claim are not listed and are ended only by "Sign ou
 - **`GET /v1/admin/scope/cities?permission=`**: verified staff; 403 when the permission is not held or no city is in
   scope; city names only.
 - **Tightened:** `POST /v1/admin/usage/check` needs `settings:write` (all cities); `POST /v1/admin/agreements` needs
-  `content:publish` (all cities). Staff Mechanic Network routers answer `STAFF_2FA_REQUIRED` for a withheld staff
+  the new permission `agreements:publish` (super admin only, founder 2026-12-03, Q-ADM-B4; run the RBAC sync,
+  `pnpm db:seed`, after deploying so the super admin role gets it). Staff Mechanic Network routers answer `STAFF_2FA_REQUIRED` for a withheld staff
   grant (`assertAnyPermission`).
 - **Shop payout entries (HIGH, found in review):** shop and workshop owners hold `payouts:read`, and
   `/v1/admin/payouts/*` checked only the permission, so a shop owner could read every shop's entries. Now

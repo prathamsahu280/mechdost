@@ -60,6 +60,9 @@ describe('admin nav by permission (SIM-B5, DC-B1, audit batch B)', () => {
       'payouts',
     ]);
     expect(panelsFor('partners', as('city_manager'))).not.toContain('agreement');
+    // Only the super admin publishes the seller agreement (founder 2026-12-03, Q-ADM-B4).
+    expect(panelsFor('partners', as('marketing'))).not.toContain('agreement');
+    expect(panelsFor('partners', as('super_admin'))).toContain('agreement');
     expect(panelsFor('partners', as('city_manager'))).not.toContain('price_requests');
     // Roadside settings: super admin only.
     expect(panelsFor('roadside', as('ops_manager'))).toEqual(['queue']);

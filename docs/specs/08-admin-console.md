@@ -651,7 +651,8 @@ the seed's `--update` never overwrites it. Public picker lists refresh within ab
   inside a section) and gated buttons, each with its permissions and, where the API needs it, an all-cities grant
   (Errors, Usage, customer accounts, My Garage, the seller agreement, Usage → Check now). The side nav, the Delivery
   tabs (finance opens on Payouts; ops never sees Payouts), Roadside (Settings for `roadside:settings` only), Partners
-  cards (Invites `partners:write`, Price requests `prices:approve`, Agreement all-cities `content:publish`),
+  cards (Invites `partners:write`, Price requests `prices:approve`, Agreement `agreements:publish` = super admin only,
+  founder 2026-12-03),
   Customers (a city manager sees COD requests only), and the buttons read it through `useAdminPanels` /
   `useAdminCan` (one `/v1/me` per admin frame; nothing gated shows while it loads). Pinned to the API by
   `apps/api/test/admin-access-matrix.test.ts` (every staff role × every entry) and `apps/web/test/admin-nav-permissions.test.ts`.

@@ -115,6 +115,9 @@ describe('workshop job card', () => {
     expect(rupeesToPaise('')).toBeNull();
     expect(parseOdometerKm('12,345')).toBe(12_345);
     expect(parseOdometerKm('3000000')).toBeNull();
+    // One limit everywhere, 999,999 km (founder 2026-12-03, Q-ADM-B3).
+    expect(parseOdometerKm('999,999')).toBe(999_999);
+    expect(parseOdometerKm('1,000,000')).toBeNull();
     expect(parseOdometerKm('-4')).toBeNull();
   });
 

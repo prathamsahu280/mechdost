@@ -4226,3 +4226,19 @@ matrix.test.ts` signs in as every staff role (city-scoped roles with a real city
 - **Not done in this batch (queued):** public rider/mechanic city lists (needs a public live-cities endpoint),
   support phone as an admin setting, report-reason on/off switches in the member UI, `ustaad.notify.digest`, the
   composer media limits, the layout editor's emoji per tile (emoji branch). See questions Q-ADM-B1…B4.
+
+## 2026-12-03 — Audit batch B follow-ups: mechanic pause, one odometer limit, agreement publishing (founder)
+
+Founder answers to Q-ADM-B2…B4 (Q-ADM-B1 not answered: home layout stays read only for city managers).
+
+- **Q-ADM-B2:** only a **suspended** mechanic loses Mechanic Network access; **paused** stays a label with the reason
+  (as built in 0141, which is applied on live).
+- **Q-ADM-B3:** **one odometer limit everywhere, 999,999 km.** Single constant `ODOMETER_MAX_KM` in
+  `packages/shared/src/service-limits.ts` (no Zod), re-exported by `account.ts`, `service-requests.ts` (the workshop's
+  "vehicle received" reading, was 2,000,000) and `garage/codes.ts` (`ODOMETER_LOG_MAX_KM`, was 2,000,000); the web's
+  job form and demo use it. The database CHECKs (0 to 2,000,000) stay as the outer bound (no migration); the API
+  refuses anything above 999,999. Tests: `apps/api/test/service-bill-payments.test.ts` (1,000,000 → 400),
+  `apps/web/test/service-views.test.ts`.
+- **Q-ADM-B4:** **only the super admin publishes the seller agreement.** New permission `agreements:publish` (only on
+  the super admin's `ALL`; marketing no longer can). Access table and matrix test updated; spec 08 and 13. Needs the
+  RBAC sync (`pnpm db:seed`) after deploying, or the super admin is refused too (fails closed).

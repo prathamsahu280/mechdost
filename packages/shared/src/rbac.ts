@@ -66,6 +66,8 @@ export const PERMISSIONS = {
   'reviews:moderate': 'Approve, edit or hide reviews',
   'content:write': 'Edit site content, banners, FAQ and policies',
   'content:publish': 'Publish site content',
+  // The seller agreement is a legal text: super admin only (founder 2026-12-03, Q-ADM-B4). Only `ALL` carries it.
+  'agreements:publish': 'Publish a new version of the seller agreement (English and Hindi)',
   'coupons:write': 'Create and edit coupons and campaigns',
   'coins:read': 'Read customer MechDost Coins balances and history',
   'coins:adjust': 'Grant or deduct MechDost Coins by hand (audited)',

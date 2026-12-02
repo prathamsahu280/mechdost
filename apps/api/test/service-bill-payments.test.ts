@@ -160,6 +160,12 @@ async function billed(): Promise<{ code: string; version: number; totalPaise: nu
     highPaise: 150_000,
   });
   await step(customer, `/service-requests/${code}/proposal`, { accept: true });
+  // One odometer limit everywhere, 999,999 km (founder 2026-12-03, Q-ADM-B3): a job reading above it is refused.
+  const tooFar = await call(owner, 'POST', `/workshop/requests/${code}/vehicle-received`, {
+    odometerKm: 1_000_000,
+    version,
+  });
+  expect(tooFar.status).toBe(400);
   await step(owner, `/workshop/requests/${code}/vehicle-received`, { odometerKm: 12_345 });
   await step(owner, `/workshop/requests/${code}/estimates`, {
     lines: [{ description: 'Labour', serviceKey: 'routine2w', qty: 1, unitPaise: 80_000, gstRateBp: 1800 }],
