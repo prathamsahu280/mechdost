@@ -9,9 +9,19 @@ export const SIGN_IN_ME_TTL_MS = 15_000;
 
 let seed: { me: unknown; at: number } | null = null;
 
-/** Keep the sign-in answer's profile for the landing page. */
+/** Keep the access part of the sign-in answer's profile for the landing page (no name, phone or email kept). */
 export function seedSignInMe(me: unknown, now: number = Date.now()): void {
-  seed = { me, at: now };
+  if (typeof me !== 'object' || me === null) {
+    seed = null;
+    return;
+  }
+  seed = {
+    me: {
+      ...('permissions' in me ? { permissions: me.permissions } : {}),
+      ...('allCitiesPermissions' in me ? { allCitiesPermissions: me.allCitiesPermissions } : {}),
+    },
+    at: now,
+  };
 }
 
 /** The profile of the sign-in that just happened, or null (none, or older than the TTL). */

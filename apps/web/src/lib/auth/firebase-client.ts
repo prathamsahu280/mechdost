@@ -39,8 +39,12 @@ import type { RealMe } from './real-account';
 import { noteFirebaseUser } from './session-ended';
 import { parseServerTiming, serverTimingProps, type ServerTimingProps } from './server-timing';
 import { acquireToken, type ResumeOutcome } from './token-outcome';
+import { watchGoogleCalls } from './google-split';
 
 export { googleSplitSince } from './google-split';
+
+// Keep the Firebase sign-in calls' timings from the moment the sign-in client loads (`auth_timing` split, 2026-12-03).
+watchGoogleCalls();
 
 /**
  * Real sign-in in the browser (spec 01 "Password sign-in", Q69 firebase mode). **Heavy**: import it only with

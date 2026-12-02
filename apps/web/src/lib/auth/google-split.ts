@@ -37,8 +37,38 @@ export function googleSplit(entries: readonly Entry[], since: number): GoogleSpl
   return out;
 }
 
+const FIREBASE_CALL = 'identitytoolkit.googleapis.com/v1/accounts:';
+/** Firebase calls seen by the observer (the Resource Timing buffer stops at 250 entries and client navigations never
+ *  clear it, so on a long visit the sign-in's own calls could be missing from `getEntriesByType`). */
+const seen: Entry[] = [];
+let observer: PerformanceObserver | null = null;
+
+function keep(list: readonly PerformanceEntry[]): void {
+  for (const e of list)
+    if (e.name.includes(FIREBASE_CALL)) {
+      seen.push({ name: e.name, startTime: e.startTime, duration: e.duration });
+      if (seen.length > 50) seen.shift();
+    }
+}
+
+/** Start keeping this page's Firebase sign-in calls (called when the sign-in client loads). Idempotent; never throws. */
+export function watchGoogleCalls(): void {
+  if (observer || typeof PerformanceObserver === 'undefined') return;
+  try {
+    observer = new PerformanceObserver((list) => {
+      keep(list.getEntries());
+    });
+    observer.observe({ type: 'resource', buffered: true });
+  } catch {
+    // No Resource Timing here: the split is simply absent.
+  }
+}
+
 /** The split for this page since `since`; empty where Resource Timing is missing. */
 export function googleSplitSince(since: number): GoogleSplit {
+  // Entries recorded but not yet delivered to the callback (it runs later, as a task).
+  if (observer) keep(observer.takeRecords());
+  if (seen.length > 0) return googleSplit(seen, since);
   if (typeof performance === 'undefined' || typeof performance.getEntriesByType !== 'function') return {};
   return googleSplit(performance.getEntriesByType('resource'), since);
 }

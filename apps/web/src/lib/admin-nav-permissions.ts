@@ -68,6 +68,22 @@ export function accessOf(me: unknown): AdminAccessView | null {
   return { permissions, allCities: strings(all) ? all : permissions };
 }
 
+/**
+ * The admin frame's first state (staff confirm speed, 2026-12-03): `ready` from the profile the sign-in answer carried
+ * (`lib/auth/signin-me.ts`), else `loading` until `/v1/me`; `unknown` when not loading at all (demo). A UI hint only.
+ */
+export function initialAccess(loads: boolean, signInMe: unknown): AdminAccessState {
+  if (!loads) return ACCESS_UNKNOWN;
+  const view = accessOf(signInMe);
+  return view ? { status: 'ready', view } : ACCESS_LOADING;
+}
+
+/** After `/v1/me`: its answer wins; a failed refresh keeps a known access rather than listing everything. */
+export function accessAfterRefresh(prev: AdminAccessState, live: AdminAccessView | null): AdminAccessState {
+  if (live) return { status: 'ready', view: live };
+  return prev.status === 'ready' ? prev : ACCESS_UNKNOWN;
+}
+
 /** The `permissions` array of a live `/v1/me` answer; anything else is "not known". */
 export function permissionsOf(me: unknown): string[] | null {
   return accessOf(me)?.permissions.slice() ?? null;

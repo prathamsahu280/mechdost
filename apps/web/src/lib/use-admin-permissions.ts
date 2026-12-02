@@ -6,10 +6,10 @@ import type { AdminAction, AdminPanel, AdminPanelSection } from '@mechdost/share
 import { AUTH_MODE } from './auth/mode';
 import { peekSignInMe } from './auth/signin-me';
 import {
-  ACCESS_LOADING,
-  ACCESS_UNKNOWN,
+  accessAfterRefresh,
   accessOf,
   canDo,
+  initialAccess,
   panelsFor,
   type AdminAccessState,
 } from './admin-nav-permissions';
@@ -23,11 +23,9 @@ const AccessContext = createContext<AdminAccessState | null>(null);
  */
 function useLoadAccess(enabled: boolean): AdminAccessState {
   const locale = useLocale();
-  const [access, setAccess] = useState<AdminAccessState>(() => {
-    if (!enabled || AUTH_MODE !== 'firebase') return ACCESS_UNKNOWN;
-    const seeded = accessOf(peekSignInMe());
-    return seeded ? { status: 'ready', view: seeded } : ACCESS_LOADING;
-  });
+  const [access, setAccess] = useState<AdminAccessState>(() =>
+    initialAccess(enabled && AUTH_MODE === 'firebase', peekSignInMe()),
+  );
   useEffect(() => {
     if (!enabled || AUTH_MODE !== 'firebase') return;
     let live = true;
@@ -36,11 +34,8 @@ function useLoadAccess(enabled: boolean): AdminAccessState {
         safeParse: (v: unknown) => ({ success: true as const, data: accessOf(v) }),
       });
       if (!live) return;
-      const view = res.ok ? res.data : null;
-      // A failed refresh keeps the sign-in answer's access rather than listing everything.
-      setAccess((prev) =>
-        view ? { status: 'ready', view } : prev.status === 'ready' ? prev : ACCESS_UNKNOWN,
-      );
+      const fresh = res.ok ? res.data : null;
+      setAccess((prev) => accessAfterRefresh(prev, fresh));
     });
     return () => {
       live = false;

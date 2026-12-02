@@ -11,6 +11,12 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { CLIENT_EVENT_SCHEMAS } from '@mechdost/shared/analytics';
 import { startTiming } from '../src/lib/auth/auth-timing';
 import { googleSplit } from '../src/lib/auth/google-split';
+import {
+  ACCESS_LOADING,
+  ACCESS_UNKNOWN,
+  accessAfterRefresh,
+  initialAccess,
+} from '../src/lib/admin-nav-permissions';
 import { clearSignInMe, peekSignInMe, seedSignInMe, SIGN_IN_ME_TTL_MS } from '../src/lib/auth/signin-me';
 
 const src = (p: string) => readFileSync(join(__dirname, '..', p), 'utf8');
@@ -23,7 +29,7 @@ describe('sign-in profile hand-over to the admin frame', () => {
   it('hands the sign-in answer to the next page for a short while only', () => {
     const me = { permissions: ['orders:route'], allCitiesPermissions: [] };
     seedSignInMe(me, 1_000);
-    expect(peekSignInMe(1_000 + SIGN_IN_ME_TTL_MS)).toBe(me);
+    expect(peekSignInMe(1_000 + SIGN_IN_ME_TTL_MS)).toEqual(me);
     expect(peekSignInMe(1_001 + SIGN_IN_ME_TTL_MS)).toBeNull();
   });
 
@@ -33,6 +39,14 @@ describe('sign-in profile hand-over to the admin frame', () => {
     expect(peekSignInMe(20)).toEqual({ permissions: ['b'] });
     clearSignInMe();
     expect(peekSignInMe(20)).toBeNull();
+  });
+
+  it('keeps only the access lists, never the name, phone or email', () => {
+    seedSignInMe(
+      { name: 'A', phone: '+919999999999', email: 'a@b.c', permissions: ['x'], allCitiesPermissions: [] },
+      0,
+    );
+    expect(peekSignInMe(0)).toEqual({ permissions: ['x'], allCitiesPermissions: [] });
   });
 
   it('nothing seeded: the frame loads /v1/me as before', () => {
@@ -113,5 +127,25 @@ describe('Google calls inside a sign-in stage (Resource Timing)', () => {
     const props = timing.done('ok');
     expect(props).toMatchObject({ sendWaitMs: 40, fbVerifyMs: 420, fbLookupMs: 600, fbTokenMs: 380 });
     expect(CLIENT_EVENT_SCHEMAS.auth_timing.safeParse({ ...props, path: '/login' }).success).toBe(true);
+  });
+});
+
+describe('admin frame access: seeded start and refresh', () => {
+  const me = { permissions: ['orders:route'], allCitiesPermissions: ['orders:route'] };
+  const view = { permissions: ['orders:route'], allCities: ['orders:route'] };
+
+  it('starts ready from the sign-in answer, loading without one, unknown in the demo', () => {
+    expect(initialAccess(true, me)).toEqual({ status: 'ready', view });
+    expect(initialAccess(true, null)).toBe(ACCESS_LOADING);
+    expect(initialAccess(true, { name: 'no permissions field' })).toBe(ACCESS_LOADING);
+    expect(initialAccess(false, me)).toBe(ACCESS_UNKNOWN);
+  });
+
+  it('the live /v1/me answer replaces the seed; a failed refresh keeps it instead of listing everything', () => {
+    const seeded = initialAccess(true, me);
+    const live = { permissions: ['support:read'], allCities: [] };
+    expect(accessAfterRefresh(seeded, live)).toEqual({ status: 'ready', view: live });
+    expect(accessAfterRefresh(seeded, null)).toBe(seeded);
+    expect(accessAfterRefresh(ACCESS_LOADING, null)).toBe(ACCESS_UNKNOWN);
   });
 });
