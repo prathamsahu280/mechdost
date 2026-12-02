@@ -86,6 +86,7 @@ export async function ustaadItemsStatusForStaff(
           pinnedAt: ustaadPosts.pinnedAt,
           pinUntil: ustaadPosts.pinUntil,
           featuredUntil: ustaadPosts.featuredUntil,
+          version: ustaadPosts.version,
         })
         .from(ustaadPosts)
         .where(inArray(ustaadPosts.id, postIds))
@@ -107,6 +108,7 @@ export async function ustaadItemsStatusForStaff(
       pinned: pinLive,
       pinUntil: pinLive ? iso(post.pinUntil) : null,
       featuredUntil: featureLive ? iso(post.featuredUntil) : null,
+      version: post?.version ?? null,
     });
   }
   return out;

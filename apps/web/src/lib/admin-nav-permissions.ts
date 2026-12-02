@@ -42,6 +42,7 @@ export const SECTION_PERMISSIONS: Record<AdminSection, readonly string[] | null>
     'ustaad:settings',
     'ustaad:promotions',
     'ustaad:takedown',
+    'ustaad:analytics',
   ],
 };
 

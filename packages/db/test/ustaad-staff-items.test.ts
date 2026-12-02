@@ -357,7 +357,11 @@ describe('network analytics roll-up and report', () => {
     expect(report.series).toHaveLength(7);
     expect(report.reportReasons.find((r) => r.key === 'spam')?.value).toBeGreaterThan(0);
     // Counts only without ustaad:read: no handles.
-    expect(report.topContributors.every((x) => x.handle === null)).toBe(true);
+    expect(report.topContributors.every((x) => x.handle === null && x.memberId === null)).toBe(true);
+    // No member id or handle anywhere in a counts-only report.
+    const blob = JSON.stringify(report);
+    for (const m of [a, b, c]) expect(blob).not.toContain(m.memberId);
+    expect(blob).not.toMatch(/karigar/i);
     // Another city's scope sees nothing of Raipur.
     const other = await ustaadAnalyticsReport(
       t(),

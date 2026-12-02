@@ -433,8 +433,9 @@ export async function ustaadAnalyticsReport(
     byPincode: top(dims.pincode, 10),
     topTags: top(dims.tag, 10),
     reportReasons: top(dims.reason, 12),
+    // Counts-only viewers (no ustaad:read, e.g. marketing) get the rank and Izzat only: no member id, no handle.
     topContributors: contributors.map((c) => ({
-      memberId: c.key,
+      memberId: scope.withHandles ? c.key : null,
       handle: scope.withHandles ? (handles.get(c.key) ?? null) : null,
       izzat: c.value,
     })),

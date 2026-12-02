@@ -36,6 +36,8 @@ export const StaffItemStatusDto = z.object({
   pinned: z.boolean(),
   pinUntil: z.string().nullable(),
   featuredUntil: z.string().nullable(),
+  /** Posts only: the row version pin/feature must send (conditional update); null for other items. */
+  version: z.number().int().nullable(),
 });
 export const StaffItemsStatusListDto = z.object({ items: z.array(StaffItemStatusDto) });
 export type StaffItemStatus = z.infer<typeof StaffItemStatusDto>;
@@ -53,6 +55,14 @@ export const StaffItemActDto = z
   })
   .strict();
 export type StaffItemActBody = z.infer<typeof StaffItemActDto>;
+
+export const StaffItemActResultDto = z.object({
+  code: z.string(),
+  status: z.string(),
+  pendingBan: z.object({ proposalId: z.string() }).optional(),
+  mediaMoved: z.number().int(),
+  mediaMoveFailed: z.number().int(),
+});
 
 /** Why staff pin or feature a post (codes; a note may add detail). */
 export const PIN_REASONS = ['safety_notice', 'great_answer', 'community_update', 'event', 'other'] as const;

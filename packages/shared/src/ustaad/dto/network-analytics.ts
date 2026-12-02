@@ -60,7 +60,10 @@ export const UstaadAnalyticsReportDto = z.object({
   byPincode: Breakdown,
   topTags: Breakdown,
   reportReasons: Breakdown,
-  topContributors: z.array(z.object({ memberId: z.string(), handle: z.string().nullable(), izzat: Count })),
+  /** Ordered by Izzat gained; `memberId` and `handle` are null for counts-only viewers (no `ustaad:read`). */
+  topContributors: z.array(
+    z.object({ memberId: z.string().nullable(), handle: z.string().nullable(), izzat: Count }),
+  ),
   retention: z.object({
     cohortMembers: Count,
     /** Basis points of the cohorts old enough for that day; null when none are. */

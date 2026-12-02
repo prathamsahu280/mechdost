@@ -19,6 +19,8 @@ export const ConsoleCapsDto = z.object({
   verify: z.boolean(),
   takedown: z.boolean(),
   settings: z.boolean(),
+  /** `ustaad:analytics` (founder 2026-12-02): Admin → Ustaad → Analytics. */
+  analytics: z.boolean(),
   /** City codes the grant covers; null = every city. */
   cities: z.array(z.string()).nullable(),
 });

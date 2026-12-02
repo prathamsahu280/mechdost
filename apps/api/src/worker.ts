@@ -55,6 +55,7 @@ import {
   withStatementTimeout,
   type Tx,
   rollupGrowth,
+  rollupUstaadAnalytics,
 } from '@mechdost/db/repo';
 import { createPosthogSender, startPosthogForwarder } from './analytics/posthog';
 import { runUstaadHourly, runUstaadNightly, type UstaadHourlyState } from './ustaad/identity-jobs';
@@ -676,6 +677,28 @@ const growthTimer = setInterval(() => {
     });
 }, 15 * 60_000);
 growthTimer.unref();
+// Mechanic network analytics (founder 2026-12-02; spec 23 § 21-AN): once per IST night between 03:45 and 06:00,
+// recompute the last 7 days into `ustaad_analytics_daily` (one transaction per day, 60 s timeout, upserts). A marker
+// row makes the later checks of the night one tiny read. The admin reads only these rows.
+let rollingUstaad = false;
+const ustaadAnalyticsTimer = setInterval(() => {
+  const ist = new Date(Date.now() + 5.5 * 3_600_000);
+  const minutes = ist.getUTCHours() * 60 + ist.getUTCMinutes();
+  if (minutes < 3 * 60 + 45 || minutes >= 6 * 60 || rollingUstaad) return;
+  rollingUstaad = true;
+  void rollupUstaadAnalytics(db, new Date())
+    .then((days) => {
+      if (days.length > 0)
+        log('info', 'ustaad_analytics_rollup_done', { days: days.length, last: days.at(-1) });
+    })
+    .catch((err: unknown) => {
+      log('error', 'ustaad_analytics_rollup_failed', safeError(err));
+    })
+    .finally(() => {
+      rollingUstaad = false;
+    });
+}, 15 * 60_000);
+ustaadAnalyticsTimer.unref();
 // Ustaad Network (spec 23 § 8 worker jobs, plan workstream E):
 // a) `ustaad_zone_counts`: zone counts rebuilt nightly (02:00 IST, checked hourly) under an advisory lock, so two
 //    workers never overlap; the member API bands them (SR-31). Refresh nightly only (no on-demand rebuild).
@@ -956,6 +979,7 @@ function shutdown(signal: string) {
   clearTimeout(copurchaseStart);
   clearInterval(copurchaseTimer);
   clearInterval(growthTimer);
+  clearInterval(ustaadAnalyticsTimer);
   clearInterval(priceTimer);
   clearTimeout(priceStart);
   clearInterval(exportTimer);

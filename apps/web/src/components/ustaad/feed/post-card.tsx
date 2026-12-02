@@ -4,7 +4,7 @@ import dynamic from 'next/dynamic';
 import { BadgeCheck, Wrench } from 'lucide-react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { PostView } from '@mechdost/shared/ustaad/dto/feed';
 import { track } from '@/lib/analytics';
 import { localePath } from '@/lib/locale-path';
@@ -60,6 +60,11 @@ export function PostCard({
   const [status, setStatus] = useState('');
   const [comments, setComments] = useState(openComments);
   const [menu, setMenu] = useState(false);
+  const pinKind = post.pinned ? 'pinned' : post.featured ? 'featured' : null;
+  useEffect(() => {
+    // Engagement on pinned and featured posts (founder 2026-12-02): one event per card shown, codes only.
+    if (pinKind) track('ustaad_pinned_post_seen', { kind: pinKind });
+  }, [pinKind, post.id]);
   // M1 tick (visual language § 5): counts taps per reaction so the icon springs and the count rolls only after a tap,
   // never on first paint; the number is the React key that restarts the CSS animation (0 KB of motion JS).
   const [taps, setTaps] = useState({ like: 0, useful: 0, save: 0, share: 0 });
@@ -231,6 +236,22 @@ export function PostCard({
       {sponsored ? (
         <p className="mx-4 mt-3 inline-block rounded-full bg-warning-bg px-3 py-1 text-xs font-bold text-warning">
           {t('sponsored')}
+        </p>
+      ) : null}
+      {post.pinned || post.featured ? (
+        // Founder 2026-12-02: "Pinned by MechDost" / "Featured" in words (never colour alone), en + hi.
+        <p className="mx-4 mt-3 flex flex-wrap gap-2" data-pin-tags>
+          {post.pinned ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-info-bg px-3 py-1 text-xs font-bold text-info">
+              <UstaadIcon name="flag" />
+              {t('pinnedTag')}
+            </span>
+          ) : null}
+          {post.featured ? (
+            <span className="inline-flex items-center rounded-full bg-accent-soft px-3 py-1 text-xs font-bold text-accent-soft-text">
+              {t('featuredTag')}
+            </span>
+          ) : null}
         </p>
       ) : null}
       {post.status === 'held' ? (

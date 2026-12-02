@@ -359,6 +359,8 @@ export const USTAAD_CLIENT_EVENT_SCHEMAS = {
         'names',
         'audit',
         'settings',
+        'analytics',
+        'pinned',
       ]),
     })
     .strict(),
@@ -387,10 +389,33 @@ export const USTAAD_CLIENT_EVENT_SCHEMAS = {
         'takedown_pick',
         'name_add',
         'name_toggle',
+        'pin',
+        'unpin',
+        'feature',
+        'unfeature',
       ]),
       outcome: z.enum(['ok', 'refused']),
     })
     .strict(),
+  /**
+   * Staff tools inside the network (founder 2026-12-02): the staff menu opened on an item, and a decision taken there
+   * (codes only; the item id stays in `ustaad_events` / `audit_log`).
+   */
+  ustaad_staff_menu_opened: z
+    .object({ target: z.enum(['post', 'story', 'comment', 'question', 'answer', 'member']) })
+    .strict(),
+  ustaad_staff_action: z
+    .object({
+      target: z.enum(['post', 'story', 'comment', 'question', 'answer', 'member']),
+      action: z.enum(['keep', 'remove', 'warn', 'restrict', 'ban', 'pin', 'unpin', 'feature', 'unfeature']),
+      outcome: z.enum(['ok', 'refused']),
+    })
+    .strict(),
+  /** Admin → Ustaad → Analytics (founder 2026-12-02): opened with a range of N days; CSV downloaded. */
+  admin_ustaad_analytics_viewed: z.object({ days: z.number().int().min(1).max(120) }).strict(),
+  admin_ustaad_analytics_exported: z.object({ days: z.number().int().min(1).max(120) }).strict(),
+  /** A member saw a pinned or featured post card (once per post per page view; codes only). */
+  ustaad_pinned_post_seen: z.object({ kind: z.enum(['pinned', 'featured']) }).strict(),
   /** Shell navigation (A): which bottom tab was opened. */
   ustaad_tab_opened: z
     .object({ tab: z.enum(['home', 'ask', 'create', 'jobs', 'me', 'discover', 'learn']) })
