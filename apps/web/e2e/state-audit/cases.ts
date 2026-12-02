@@ -16,8 +16,12 @@ import {
 } from './model.ts';
 
 export type Role = 'out' | 'customer' | 'shop' | 'workshop' | 'admin' | 'agent' | 'agentshop';
-/** `delivery`: the busy world plus agent-delivered orders and jobs (spec 24). */
-export type World = 'empty' | 'cart' | 'busy' | 'delivery';
+/**
+ * `delivery`: the busy world plus agent-delivered orders and jobs (spec 24). `full`: the busy world plus every
+ * data-dependent block of the signed-in customer pages (recently viewed, coins, saved vehicles and addresses;
+ * `fixtures/full-world.ts`), so those blocks render and are measured (founder 2026-12-01).
+ */
+export type World = 'empty' | 'cart' | 'busy' | 'delivery' | 'full';
 
 export interface AuditCase {
   /** Stable id, e.g. `SHOP-CARD-017`; every test title starts with it. */
@@ -100,6 +104,8 @@ function toCase(def: ComponentDef, row: Row, index: number): AuditCase {
   const checks = new Set<Check>(def.checks ?? BASE_CHECKS);
   if (def.align && def.align.length > 0) checks.add('aligned');
   if (locale === 'hi') checks.add('hindi');
+  // Scroll sweep on every row (sticky and fixed panels against the content they pass over; skips short pages).
+  checks.add('sweep');
   // axe on a sample: every fourth case of a component, and every core case.
   const core = def.core?.(row) ?? false;
   if (index % 4 === 0 || core) checks.add('axe');

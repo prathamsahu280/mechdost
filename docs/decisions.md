@@ -4047,6 +4047,10 @@ from and stuff"; "make sure u don't slow the api down or increase any usage cost
   restart API and worker. Off again: `ASSISTANT_ENABLED=false`, or the admin sets the ₹ cap to 0 (free answers keep
   working).
 
+## 2026-12-01 — UI audit: scroll sweep and the seeded full world
+
+Founder, with a desktop photo of `/account` where the sticky side menu was drawn over "Recently viewed": "how did that overlap even pass thru". Cause (fixed on batch 6): a second page block fell into the menu's grid column and slid under the sticky menu on scroll. The audit missed it because every check ran at the initial scroll position and no account row seeded recently viewed products, so the block never rendered. Decision: a `sweep` check on every row (scroll in steps of 40 % of the window, at most 8, skipped for pages up to 1.2 windows; P1 `sweep-overlap` for sticky or fixed panels over in-flow content, P1 `grid-leak` for a sticky grid item sharing its column), a seeded `full` world (recently viewed, coins, saved vehicles and addresses) and the row `ACC-OVERVIEW-FULL` at 1024, 1280 and 1440 px. Edge bars, small fixed buttons and open layers are exempt. Details: `docs/runbooks/ui-test-catalogue.md` § 9.15; bug class W1 in the website-testing bug catalogue.
+
 ## 2026-12-01 - Phone-code send: a refused reCAPTCHA token is retried once with a new verifier
 
 Founder (iPhone, sign-up "Send code"): "Sign-in isn't working right now". Analytics `auth_code_failed` stage `send` showed `auth/invalid-recaptcha-token` (about 8 times since 2026-11-22) and 3x `auth/captcha-check-failed`. The Firebase project had phone enforcement ENFORCE plus SMS toll-fraud protection (console side, handled by the founder/lead, not code).

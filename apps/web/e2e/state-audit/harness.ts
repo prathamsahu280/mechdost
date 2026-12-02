@@ -12,6 +12,7 @@ import { CONSENT_NOTICE_VERSION } from '@mechdost/shared/privacy';
 import { latinOffenders } from '../../test/hindi-allowlist';
 import { busyWorld } from '../fixtures/demo-world';
 import { deliveryWorld } from '../fixtures/delivery-world';
+import { fullWorld, FULL_WORLD_ADDRESSES } from '../fixtures/full-world';
 import { describeCase, type AuditCase } from './cases.ts';
 import {
   applyStress,
@@ -41,6 +42,13 @@ import {
   type ConsistencyFinding,
   type FocusFact,
 } from './consistency.ts';
+import {
+  analyseGridLeak,
+  analyseSweep,
+  collectSweepFacts,
+  sweepPositions,
+  type SweepFinding,
+} from './scroll-sweep.ts';
 import { isBlockedOriginNoise } from './console-noise.ts';
 import { dismissCheck } from './dismiss.ts';
 import { filledFieldValue } from './fill-values.ts';
@@ -85,7 +93,7 @@ const LONG_HI = 'महात्मा गांधी मार्ग, शं�
  * limit of 10, or one of each with very long Hindi text. Same shape as `DemoAccount` (`src/demo/session-state.ts`).
  */
 function customerWithSavedData(kind: string) {
-  const count = kind === 'empty' ? 0 : kind === 'limit' ? 10 : 1;
+  const count = kind === 'empty' ? 0 : kind === 'limit' ? 10 : kind === FULL_WORLD_ADDRESSES ? 3 : 1;
   const long = kind === 'long';
   const types = ['2W', '3W', '4W'] as const;
   return {
@@ -179,6 +187,13 @@ export function seedFor(c: AuditCase, now: number): Record<string, string> {
   if (c.world === 'delivery')
     for (const [k, v] of Object.entries({ ...busyWorld(now), ...deliveryWorld(now) }))
       seed[k] = JSON.stringify(v);
+  // The busy world plus recently viewed, coins and saved vehicles/addresses (`fixtures/full-world.ts`).
+  if (c.world === 'full') {
+    for (const [k, v] of Object.entries({ ...busyWorld(now), ...fullWorld(now) }))
+      seed[k] = JSON.stringify(v);
+    if (c.state.data === undefined)
+      seed['mechdost-demo-accounts'] = JSON.stringify([customerWithSavedData(FULL_WORLD_ADDRESSES)]);
+  }
   if (c.world === 'cart') {
     seed['mechdost-cart'] = JSON.stringify(CART_WORLD.cart);
     seed['mechdost-compare'] = JSON.stringify(CART_WORLD.compare);
@@ -535,6 +550,14 @@ export async function runCase(page: Page, c: AuditCase, info: TestInfo, api?: Ap
       scan: true,
     })),
   );
+  // The seeded views must render the account's "Recently viewed" block (the founder's overlap photo, 2026-12-01).
+  if (c.code === 'ACC-OVERVIEW-FULL' && (await page.locator('[data-reco-surface="account"]').count()) === 0)
+    findings.push({
+      rule: 'present',
+      severity: 'P0',
+      where: c.scope,
+      detail: 'the seeded world must render "Recently viewed" under the overview',
+    });
   if (c.mustShow && (await page.locator(c.scope).filter({ hasText: c.mustShow }).count()) === 0)
     findings.push({ rule: 'present', severity: 'P0', where: c.scope, detail: `must show "${c.mustShow}"` });
 
@@ -647,6 +670,38 @@ export async function runCase(page: Page, c: AuditCase, info: TestInfo, api?: Ap
     findings.push({ rule: f.rule, severity: 'P1', where: f.where, detail: f.detail });
   }
   if (wantsConsistency) writeConsistency(info, c, consistency);
+
+  // Scroll sweep (scroll-sweep.ts): sticky and fixed panels against the content they pass over, and the grid column
+  // a sticky item must own. Bounded: at most 8 positions, none for short pages.
+  if (has('sweep')) {
+    const sweep: SweepFinding[] = [];
+    const size = await page.evaluate(() => ({
+      page: document.documentElement.scrollHeight,
+      view: window.innerHeight,
+    }));
+    const positions = sweepPositions(size.page, size.view);
+    if (positions.length > 0) {
+      await page.evaluate(() => {
+        window.scrollTo(0, 0);
+      });
+      const first = await page.evaluate(collectSweepFacts, { grids: true, max: 1500 });
+      sweep.push(...analyseGridLeak(first.grids));
+      for (const y of positions) {
+        await page.evaluate(async (to) => {
+          window.scrollTo(0, to);
+          await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        }, y);
+        sweep.push(
+          ...analyseSweep((await page.evaluate(collectSweepFacts, { grids: false, max: 1500 })).facts),
+        );
+      }
+      await page.evaluate(() => {
+        window.scrollTo(0, 0);
+      });
+    }
+    for (const f of sweep)
+      findings.push({ rule: f.rule, severity: f.severity, where: f.where, detail: f.detail });
+  }
 
   if (has('axe')) {
     // From the top of the page: a sticky side bar that has slid under the sticky header at the end of a scan is not

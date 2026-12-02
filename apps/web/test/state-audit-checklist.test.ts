@@ -66,7 +66,8 @@ describe('UI state model', () => {
     // 107 (was 105): the vehicle-segment rows (2026-11-25) add one chips case; the seven new demo products and the two
     // new /shop routes re-draw the pairwise cases of the card and filter rows.
     // 108 (was 107): one delivery-agent case (spec 24, 2026-11-27: the job screen in Hindi at 390 px).
-    expect(core.length).toBeLessThanOrEqual(108);
+    // 109 (was 108): the ACC-OVERVIEW-FULL row (2026-12-01, seeded full world at 1280 px), the scroll-sweep guard.
+    expect(core.length).toBeLessThanOrEqual(109);
   });
 
   it('docs/qa/ui-state-checklist.md lists exactly the cases of the model', () => {
