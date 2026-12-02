@@ -674,3 +674,29 @@ shown) and **Vehicles people typed** (open / added / dismissed; most typed first
 form prefilled and creates the make if new; "Dismiss"). Every write is compare-and-set on `version` (409
 `STALE_VERSION`), audited (`audit_log` entity `vehicle_catalogue`), records a server event, and marks the row edited so
 the seed's `--update` never overwrites it. Public picker lists refresh within about 7 minutes of an edit.
+
+## Admin access from one table; mechanics, workshop changes, shop payouts (audit batch B, 2026-12-02)
+
+- **What each role sees.** `packages/shared/src/admin-access.ts` is the one table of sections, panels (tabs/cards
+  inside a section) and gated buttons, each with its permissions and, where the API needs it, an all-cities grant
+  (Errors, Usage, customer accounts, My Garage, the seller agreement, Usage → Check now). The side nav, the Delivery
+  tabs (finance opens on Payouts; ops never sees Payouts), Roadside (Settings for `roadside:settings` only), Partners
+  cards (Invites `partners:write`, Price requests `prices:approve`, Agreement all-cities `content:publish`),
+  Customers (a city manager sees COD requests only), and the buttons read it through `useAdminPanels` /
+  `useAdminCan` (one `/v1/me` per admin frame; nothing gated shows while it loads). Pinned to the API by
+  `apps/api/test/admin-access-matrix.test.ts` (every staff role × every entry) and `apps/web/test/admin-nav-permissions.test.ts`.
+- **City pickers** list `GET /v1/admin/scope/cities?permission=` (the role's own cities; "All cities" only with an
+  all-cities grant; per-city-only values such as roadside settings never offer it). Settings without
+  `settings:write` are read only.
+- **Content, policies, layout.** A city manager saves drafts for its city; a publisher sees "Draft waiting to be
+  published" and its save publishes the draft. Publish / take down / restore need `content:publish`. The home layout
+  is live on save, so it is read only without `content:publish` (Q-ADM-B1).
+- **Partners → Mechanics (API).** Approved mechanics in the staff member's cities with standing, reason and the last
+  five changes; Pause / Suspend / Resume with a reason code and the note the mechanic reads (`partners:approve`).
+  Suspended = no Mechanic Network access (Q-ADM-B2). Migration 0141. Tests: `packages/db/test/mechanic-standing.test.ts`,
+  `apps/api/test/admin-mechanics.test.ts`.
+- **Partners → Workshop change requests.** The waiting pin / GSTIN requests (`GET /v1/admin/workshop-changes`,
+  `partners:read`); Approve, or Turn down with a reason the workshop sees (`partners:approve`).
+- **Partners → What MechDost owes shops** (`payouts:read`, finance + super admin): read-only list with kind and IST
+  date filters, "Only this shop", total, "Show more", and **Download CSV** from `GET /v1/admin/payouts/entries.csv`
+  (same filters, 5,000 rows, admin export rate limit).

@@ -103,6 +103,8 @@ export function adminUsageRoutes(deps: AppDeps, cache: SessionCache) {
   app.use(prefix, requireVerified);
   app.use(prefix, requirePermission('settings:read'));
   app.on('PUT', prefix, requirePermission('settings:write'));
+  // "Check now" calls every provider and stores a run: an editor's action, not a reader's (audit batch B 2026-12-02).
+  app.on('POST', '/admin/usage/check', requirePermission('settings:write'));
   const sources = deps.usageSources ?? usageSourcesFromConfig(deps.config);
   const canEdit = (c: Parameters<typeof scopedCity>[1]) =>
     cityScopeFrom(c.get('auth').grants, 'settings:write').all;
@@ -114,7 +116,7 @@ export function adminUsageRoutes(deps: AppDeps, cache: SessionCache) {
       return c.json(await usageView(deps.db, { canEdit: canEdit(c) }), 200);
     })
     .openapi(check, async (c) => {
-      await scopedCity(deps, c, null, 'settings:read');
+      await scopedCity(deps, c, null, 'settings:write');
       await enforceRate(c, deps.rateLimiter, RATE_RULES.usageCheck, c.get('auth').user.id, 1);
       await enforceRate(c, deps.rateLimiter, RATE_RULES.usageCheckGlobal, 'all', 1);
       const r = await runUsageCheck(deps.db, sources, {

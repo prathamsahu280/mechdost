@@ -408,7 +408,7 @@ export interface ServerEventProps
   admin_workshop_saved: { workshopId: string; action: 'created' | 'updated'; published: boolean };
   /** Shop management (decision 2026-11-14 "Shop management"; specs 07/08). */
   admin_partner_standing_changed: {
-    partnerKind: 'shop' | 'workshop';
+    partnerKind: 'shop' | 'workshop' | 'mechanic';
     partnerId: string;
     from: string;
     to: string;
@@ -1120,7 +1120,8 @@ export const CLIENT_EVENT_SCHEMAS = {
         'search_synonyms',
         'segments',
       ]),
-      action: z.enum(['save', 'reset', 'publish', 'restore', 'preview']),
+      // 'draft': a city manager's save (no content:publish; audit batch B 2026-12-02).
+      action: z.enum(['save', 'draft', 'reset', 'publish', 'restore', 'preview']),
       fields: z.number().int().min(0).max(1000),
     })
     .strict(),

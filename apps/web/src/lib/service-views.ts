@@ -5,6 +5,7 @@ import {
   serviceRequestMachine,
   type ServiceRequestStatus,
 } from '@mechdost/shared/state';
+import { SERVICE_ODOMETER_MAX_KM } from '@mechdost/shared/service-limits';
 import type { VehicleType } from '@mechdost/shared/vehicles';
 
 /**
@@ -196,7 +197,7 @@ export function parseOdometerKm(text: string): number | null {
   const t = text.replace(/[,\s]/g, '');
   if (!/^\d{1,7}$/.test(t)) return null;
   const n = Number(t);
-  return n <= 2_000_000 ? n : null;
+  return n <= SERVICE_ODOMETER_MAX_KM ? n : null;
 }
 
 // ── Durations and opening hours ─────────────────────────────────────────────────────────────────────────────────

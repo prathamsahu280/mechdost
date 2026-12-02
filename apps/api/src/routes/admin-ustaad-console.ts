@@ -36,8 +36,8 @@ import {
   UnbanMemberDto,
 } from '@mechdost/shared/ustaad/dto/console';
 import type { SessionCache } from '../auth/session-cache';
-import { Forbidden } from '../errors';
-import { authenticate, requireVerified } from '../middleware/auth';
+
+import { assertAnyPermission, authenticate, requireVerified } from '../middleware/auth';
 import { rateLimit } from '../middleware/rate-limit';
 import { USTAAD_RATE_RULES } from '../rate-limit/ustaad-rules';
 import type { AppDeps, AppEnv } from '../types';
@@ -155,9 +155,8 @@ const OWN_PATHS = [
   '/admin/ustaad/my-actions',
 ];
 
-function requireAny(c: Context<AppEnv>, perms: readonly Permission[]): void {
-  if (!perms.some((p) => can(c.get('auth').grants, p))) throw Forbidden('FORBIDDEN', 'Not allowed');
-}
+/** Same answer as the rest of admin: STAFF_2FA_REQUIRED for a withheld staff grant (audit batch B). */
+const requireAny = assertAnyPermission;
 
 const permissionGuard: MiddlewareHandler<AppEnv> = async (c, next) => {
   const p = c.req.path;

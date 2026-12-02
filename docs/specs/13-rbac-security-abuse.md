@@ -262,3 +262,22 @@ Earlier sign-ins without the claim are not listed and are ended only by "Sign ou
 
 - Permissions `garage:manage` (super admin, catalogue manager) and `garage:review` (super admin, operations manager, support agent). Both need an all-cities grant (vehicles have no city): a city-scoped grant is `SCOPE_REQUIRED`, city managers hold neither. Every route is verified-staff only, rate limited per person, strict bodies, `no-store`. Role-leak tests: `apps/api/test/admin-garage.test.ts` (customer, finance, city manager, catalogue manager vs review routes, support vs catalogue routes, anonymous) and `packages/shared/test/garage-admin.test.ts`.
 - Needs `pnpm db:seed` (RBAC catalogue sync) at deploy so the new permissions reach `role_permissions`.
+
+## Audit batch B (2026-12-02)
+
+- **Owner-only shop actions in the API:** "Who delivers your orders" request and withdraw (`/shop/delivery-mode/*`)
+  check the `seller_owner` grant (`ownedShopIds`): staff of the shop 403 `OWNER_ONLY`, another shop 404. Role-leak test
+  `apps/api/test/delivery-mode-owner.test.ts`.
+- **One access table for the console** (`packages/shared/src/admin-access.ts`), held equal to the route guards by
+  `apps/api/test/admin-access-matrix.test.ts`; `/v1/me` adds `allCitiesPermissions` (UI hint only).
+- **`GET /v1/admin/scope/cities?permission=`**: verified staff; 403 when the permission is not held or no city is in
+  scope; city names only.
+- **Tightened:** `POST /v1/admin/usage/check` needs `settings:write` (all cities); `POST /v1/admin/agreements` needs
+  `content:publish` (all cities). Staff Mechanic Network routers answer `STAFF_2FA_REQUIRED` for a withheld staff
+  grant (`assertAnyPermission`).
+- **Shop payout entries (HIGH, found in review):** shop and workshop owners hold `payouts:read`, and
+  `/v1/admin/payouts/*` checked only the permission, so a shop owner could read every shop's entries. Now
+  `requireAllCities('payouts:read')` (staff all-cities grants only; 403 `SCOPE_REQUIRED`). Test in
+  `apps/api/test/coins.test.ts`.
+- **Mechanic standing:** `partners:read` to list, `partners:approve` to change, both scoped by the application's PIN
+  city (404 outside).

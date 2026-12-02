@@ -1630,6 +1630,7 @@ export async function listAgentJobs(
     status: string;
     offer_id: string | null;
     offer_expires_at: Date | string | null;
+    offered_at: Date | string | null;
     items: unknown;
     load_class: string;
     load_weight_g: unknown;
@@ -1643,6 +1644,7 @@ export async function listAgentJobs(
   }>(
     await db.execute(sql`
       select j.id as job_id, o.code, j.status, f.id as offer_id, f.expires_at as offer_expires_at,
+        f.offered_at,
         (select coalesce(sum(oi.qty), 0) from order_items oi where oi.order_id = o.id) as items,
         j.load_class, j.load_weight_g, j.unknown_weight, sp.locality, sp.locality_hi, o.pincode, f.distance_m, j.failed_attempts,
         j.updated_at
@@ -1668,6 +1670,8 @@ export async function listAgentJobs(
     status: r.status as DeliveryJobStatus,
     offerId: r.offer_id,
     offerExpiresAt: r.offer_expires_at ? new Date(r.offer_expires_at).toISOString() : null,
+    // The offer's own window (the city's `delivery.offer_timeout_min` when it was made) for the timer bar.
+    offeredAt: r.offered_at ? new Date(r.offered_at).toISOString() : null,
     itemCount: num(r.items),
     loadClass: r.load_class as LoadClass,
     weightKg: r.unknown_weight ? null : Math.round(num(r.load_weight_g) / 100) / 10,
@@ -1878,6 +1882,7 @@ export async function listAdminJobs(
   const rows = rowsOf<{
     job_id: string;
     code: string;
+    city_id: string;
     city_code: string;
     status: string;
     order_status: string;
@@ -1897,7 +1902,7 @@ export async function listAdminJobs(
     version: number;
   }>(
     await db.execute(sql`
-      select j.id as job_id, o.code, c.code as city_code, j.status, o.status as order_status, s.name as shop_name, s.name_hi as shop_name_hi, o.pincode,
+      select j.id as job_id, o.code, j.city_id, c.code as city_code, j.status, o.status as order_status, s.name as shop_name, s.name_hi as shop_name_hi, o.pincode,
         coalesce(a.id, oa.id) as agent_id, coalesce(a.name, oa.name) as agent_name, coalesce(a.vehicle_type, oa.vehicle_type) as vehicle_type,
         f.expires_at as offer_expires_at, j.load_class, j.load_weight_g, j.unknown_weight, j.failed_attempts, j.fail_reason,
         j.updated_at, j.version
@@ -1922,10 +1927,16 @@ export async function listAdminJobs(
       limit ${input.limit + 1}`),
   );
   const now = Date.now();
-  const items = rows.slice(0, input.limit).map((r) => ({
+  // The "Late" chip follows each city's offer timer (`delivery.offer_timeout_min`, audit batch B 2026-12-02).
+  const page = rows.slice(0, input.limit);
+  const lateAfter = new Map<string, number>();
+  for (const cityId of new Set(page.map((r) => r.city_id)))
+    lateAfter.set(cityId, (await deliverySettings(db, cityId)).offerTimeoutMin);
+  const items = page.map((r) => ({
     jobId: r.job_id,
     orderCode: r.code,
     cityCode: r.city_code,
+    lateAfterMin: lateAfter.get(r.city_id) ?? 15,
     status: r.status as DeliveryJobStatus,
     orderStatus: r.order_status as OrderStatus,
     shopName: r.shop_name,

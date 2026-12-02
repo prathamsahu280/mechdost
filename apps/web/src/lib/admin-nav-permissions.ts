@@ -1,68 +1,74 @@
+import {
+  ADMIN_PANEL_ACCESS,
+  ADMIN_SECTION_ACCESS,
+  adminCan,
+  adminPanelsFor,
+  adminSectionsFor,
+  type AdminAccessView,
+  type AdminAction,
+  type AdminPanel,
+  type AdminPanelSection,
+} from '@mechdost/shared/admin-access';
 import type { AdminSection } from './sections';
 
 /**
- * Which permission opens each admin section (any one of the list), mirrored from the API route guards
- * (`requirePermission` in apps/api/src/routes/admin-*.ts). `null` = every staff member (the overview).
- * The side nav hides what the person cannot use (SIM-B5, DC-B1); the API still refuses every call (hard rule 4),
- * so a wrong entry here can only hide or show a link, never leak data.
+ * What the admin console may show, from the ONE shared table `@mechdost/shared/admin-access` that the API tests hold
+ * equal to the route guards (audit batch B 2026-12-02; SIM-B5, DC-B1). The API still refuses every call (hard rule
+ * 4), so a wrong entry here can only hide or show a control, never leak data.
+ *
+ * - `loading`: real sign-in, `/v1/me` not answered yet: nothing gated is shown (no click can reach a 403 first).
+ * - `unknown`: the demo, or `/v1/me` failed or carried no permissions: everything is listed, as before.
+ * - `ready`: the live permissions and the all-cities ones.
  */
-export const SECTION_PERMISSIONS: Record<AdminSection, readonly string[] | null> = {
-  overview: null,
-  analytics: ['analytics:read'],
-  orders: ['orders:read'],
-  refunds: ['refunds:read'],
-  services: ['service:read'],
-  roadside: ['roadside:read'],
-  delivery: ['delivery_agents:manage', 'delivery_jobs:assign', 'delivery_payouts:manage'],
-  quotes: ['quotes:read'],
-  applications: ['applications:review'],
-  partners: ['partners:read'],
-  catalogue: ['products:write'],
-  customers: ['customers:read', 'customers:cod_approve'],
-  reviews: ['reviews:moderate'],
-  support: ['tickets:read'],
-  coins: ['coins:read'],
-  coupons: ['coupons:write'],
-  content: ['content:write'],
-  layout: ['content:write'],
-  settings: ['settings:read'],
-  notifications: ['notifications:manage'],
-  staff: ['staff:manage'],
-  audit: ['audit:read'],
-  exports: ['exports:run'],
-  errors: ['settings:read'],
-  usage: ['settings:read'],
-  ai_cost: ['ai_cost:read'],
-  chatbot: ['assistant:manage'],
-  garage: ['garage:manage', 'garage:review'],
-  ustaad: [
-    'ustaad:read',
-    'ustaad:moderate',
-    'ustaad:verify',
-    'ustaad:settings',
-    'ustaad:promotions',
-    'ustaad:takedown',
-    'ustaad:analytics',
-  ],
-};
+export type AdminAccessState =
+  | { readonly status: 'loading' }
+  | { readonly status: 'unknown' }
+  | { readonly status: 'ready'; readonly view: AdminAccessView };
 
-/** The sections to list for these permissions; `null` (not known yet, or the demo) lists them all. */
-export function sectionsFor<S extends AdminSection>(
-  sections: readonly S[],
-  permissions: readonly string[] | null,
-): S[] {
-  if (permissions === null) return [...sections];
-  return sections.filter((s) => {
-    const need = SECTION_PERMISSIONS[s];
-    return need === null || need.some((p) => permissions.includes(p));
-  });
+export const ACCESS_LOADING: AdminAccessState = { status: 'loading' };
+export const ACCESS_UNKNOWN: AdminAccessState = { status: 'unknown' };
+
+/** Every section has a rule (pinned by a test against `ALL_ADMIN_SECTIONS`). */
+export const SECTION_ACCESS: Record<AdminSection, (typeof ADMIN_SECTION_ACCESS)[AdminSection]> =
+  ADMIN_SECTION_ACCESS;
+
+/** The sections to list for this state. */
+export function sectionsFor<S extends AdminSection>(sections: readonly S[], access: AdminAccessState): S[] {
+  if (access.status === 'unknown') return [...sections];
+  if (access.status === 'loading') return sections.filter((s) => SECTION_ACCESS[s] === null);
+  return adminSectionsFor(sections, access.view);
 }
 
-/** The `permissions` array of a live `/v1/me` answer, checked by hand; anything else is "not known". */
-export function permissionsOf(me: unknown): string[] | null {
+/** The panels (tabs, cards) of a section to show for this state, in table order. */
+export function panelsFor<S extends AdminPanelSection>(
+  section: S,
+  access: AdminAccessState,
+): AdminPanel<S>[] {
+  if (access.status === 'unknown') return Object.keys(ADMIN_PANEL_ACCESS[section]) as AdminPanel<S>[];
+  if (access.status === 'loading') return [];
+  return adminPanelsFor(section, access.view);
+}
+
+/** May this button show? Hidden while loading; shown when unknown (the API decides). */
+export function canDo(action: AdminAction, access: AdminAccessState): boolean {
+  if (access.status === 'unknown') return true;
+  if (access.status === 'loading') return false;
+  return adminCan(action, access.view);
+}
+
+const strings = (v: unknown): v is string[] => Array.isArray(v) && v.every((p) => typeof p === 'string');
+
+/** The access view of a live `/v1/me` answer, checked by hand; anything else is "not known" (`null`). */
+export function accessOf(me: unknown): AdminAccessView | null {
   if (typeof me !== 'object' || me === null || !('permissions' in me)) return null;
   const { permissions } = me;
-  return Array.isArray(permissions) && permissions.every((p): p is string => typeof p === 'string')
-    ? permissions
-    : null;
+  if (!strings(permissions)) return null;
+  // An older API without the field: treat every permission as all-cities (the API still refuses).
+  const all = 'allCitiesPermissions' in me ? me.allCitiesPermissions : permissions;
+  return { permissions, allCities: strings(all) ? all : permissions };
+}
+
+/** The `permissions` array of a live `/v1/me` answer; anything else is "not known". */
+export function permissionsOf(me: unknown): string[] | null {
+  return accessOf(me)?.permissions.slice() ?? null;
 }

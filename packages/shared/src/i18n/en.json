@@ -3649,7 +3649,60 @@
     "appMechYears": "Experience",
     "appMechYearsValue": "{count, plural, one {# year} other {# years}}",
     "appMechAreas": "Areas",
-    "appMechNote": "In their words"
+    "appMechNote": "In their words",
+    "api_content_saveDraft": "Save draft",
+    "api_content_drafted": "Draft saved. Someone who can publish will put it live.",
+    "api_content_draftNote": "You save drafts for your city; a colleague with publishing rights puts them live.",
+    "api_content_waiting": "Draft waiting to be published",
+    "partnersApi_loadError": "Could not load this list. Try again.",
+    "mechanicsApi_lead": "Approved mechanics. Pause or suspend one with a reason they will see; every change is kept in the history.",
+    "mechanicsApi_change": "Pause, suspend or resume",
+    "mechanicsApi_action_approved": "Resume (active again)",
+    "mechanicsApi_action_paused": "Pause (not taking new work)",
+    "mechanicsApi_action_suspended": "Suspend (no Mechanic Network)",
+    "mechanicsApi_effect_paused": "Paused: marked as not taking new work. The Mechanic Network stays open.",
+    "mechanicsApi_effect_suspended": "Suspended: no Mechanic Network access until resumed.",
+    "mechanicsApi_note": "Note for the mechanic (5 to 300 characters)",
+    "mechanicsApi_errNote": "Write a note of 5 to 300 characters for the mechanic.",
+    "mechanicsApi_errStale": "Someone changed this mechanic meanwhile. We reloaded it: check and save again.",
+    "mechanicsApi_errSave": "Could not save. Try again.",
+    "wchanges_title": "Workshop change requests",
+    "wchanges_lead": "Workshops asking to move their map pin or change their GSTIN. The live values stay until you decide.",
+    "wchanges_empty": "No requests waiting.",
+    "wchanges_asked": "Asked on {date}",
+    "wchanges_kind_location": "Move the map pin",
+    "wchanges_kind_gstin": "Change the GSTIN",
+    "wchanges_newPin": "New pin at {lat}, {lng}",
+    "wchanges_newGstin": "New GSTIN {gstin}",
+    "wchanges_noGstin": "Remove the GSTIN (not GST registered)",
+    "wchanges_approve": "Approve",
+    "wchanges_reject": "Turn down",
+    "wchanges_note": "Why (the workshop sees this, 5 to 300 characters)",
+    "wchanges_errNote": "Say why in 5 to 300 characters.",
+    "wchanges_errDecided": "Someone already decided this request. We reloaded the list.",
+    "wchanges_errSave": "Could not save the decision. Try again.",
+    "payoutsApi_title": "What MechDost owes shops",
+    "payoutsApi_lead": "MechDost Coins and coupon discounts on delivered orders that the shop did not collect from the customer. Read only.",
+    "payoutsApi_kind": "Kind",
+    "payoutsApi_allKinds": "All kinds",
+    "payoutsApi_kind_coin_discount": "MechDost Coins discount",
+    "payoutsApi_kind_coupon_discount": "Coupon discount",
+    "payoutsApi_from": "From",
+    "payoutsApi_to": "To",
+    "payoutsApi_apply": "Show",
+    "payoutsApi_csv": "Download CSV",
+    "payoutsApi_csvDone": "CSV downloaded (up to 5,000 rows).",
+    "payoutsApi_shop": "Shop",
+    "payoutsApi_allShops": "All shops",
+    "payoutsApi_onlyShop": "Only this shop",
+    "payoutsApi_total": "Total for these filters: {amount}",
+    "payoutsApi_empty": "No entries for these filters.",
+    "payoutsApi_more": "Show more",
+    "mechanicsApi_saved": "Saved. The mechanic sees the new status and your note.",
+    "wchanges_approved": "Approved: the new value is live.",
+    "wchanges_rejected": "Turned down. The workshop sees your reason.",
+    "wchanges_rejectConfirm": "Turn down with this reason",
+    "payoutsApi_csvFailed": "The CSV could not be downloaded. Try again."
   },
   "shopGiveUp": {
     "action": "Can't fulfil this order",
@@ -6109,7 +6162,9 @@
     "com_saved": "Saved. The website and emails use these details.",
     "com_invalid": "Fix the field marked above.",
     "pol_name_terms": "Terms of service",
-    "pol_name_communityRules": "Community Rules"
+    "pol_name_communityRules": "Community Rules",
+    "pol_draftOnly": "You save drafts for your city; a colleague with publishing rights publishes them.",
+    "lay_readOnly": "The home layout goes live the moment it is saved, so only staff who can publish change it. You can see it here."
   },
   "workshopAnalytics": {
     "unit_s": "{n} s",
@@ -6389,8 +6444,8 @@
     "f_limit_total": "Total uses",
     "f_limit_total_hint": "Empty means no limit. Every public code should have one.",
     "f_limit_user": "Uses per customer",
-    "f_city": "City code",
-    "f_city_hint": "Empty means every city (all-cities staff only).",
+    "f_city": "City",
+    "f_city_hint": "All cities is offered only to all-cities staff.",
     "f_funder": "Who pays",
     "f_funder_hint": "A shop-funded coupon lowers what that shop is paid for its own products.",
     "f_shop": "Shop",
@@ -7078,7 +7133,8 @@
     "help_assistant_faq_autopublish": "Off: an admin approves every suggestion in Admin → Chatbot. On: suggestions with enough repeats, consistent answers and no thumbs-down go live by themselves, marked \"Added automatically\".",
     "help_assistant_faq_autopublish_min": "Repeats in 30 days a suggestion needs before it can be published automatically (only when automatic publishing is on).",
     "help_assistant_learning_daily_calls": "At most this many AI calls a night to write one combined answer for the top suggestions (counted in AI usage & cost). 0 = use the most common AI answer only.",
-    "risk_faqAutopublish": "Answers the system learns will go live without anyone reading them first."
+    "risk_faqAutopublish": "Answers the system learns will go live without anyone reading them first.",
+    "readOnlyNote": "Your role can read these values but not change them. Ask a super admin to change a setting."
   },
   "roadside": {
     "eyebrow": "Roadside help",
@@ -7301,7 +7357,8 @@
     "err_ARRIVAL_CODE_NOT_LOCKED": "The override is only for a locked code. Ask the customer for the code again.",
     "admin_disputed": "Bill questioned",
     "set_billDispute": "Customers can question a bill (\"Question this bill\" opens a support request)",
-    "err_RSA_DISPUTE_OFF": "Questioning a bill is not available here. Contact MechDost support."
+    "err_RSA_DISPUTE_OFF": "Questioning a bill is not available here. Contact MechDost support.",
+    "set_sosPlaceholder": "+91 and 10 digits"
   },
   "segments": {
     "two_wheeler": "Two-wheeler",
@@ -11338,7 +11395,8 @@
     "trackLink": "Track my application",
     "signIn": "Sign in to apply. We check your mobile number with a code, then show your application reference and send it to that number.",
     "signInCta": "Sign in to apply",
-    "yourPhone": "Your mobile number (from your account)"
+    "yourPhone": "Your mobile number (from your account)",
+    "errCity": "Choose a city."
   },
   "deliveryApplication": {
     "title": "Your delivery agent application",
@@ -11630,7 +11688,8 @@
     "reversal": "Reversal",
     "newJobs": "{count, plural, one {A new job in this queue} other {# new jobs in this queue}}",
     "csvDone": "{count, plural, one {File downloaded: # payout} other {File downloaded: # payouts}}",
-    "amountHint": "In rupees, like 1500 or 1500.50"
+    "amountHint": "In rupees, like 1500 or 1500.50",
+    "cityChoose": "Choose a city"
   },
   "workshopInspection": {
     "title": "Record inspection",

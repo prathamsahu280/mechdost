@@ -147,30 +147,47 @@ describe('content view', () => {
     { key: 'hero.eyebrow', locale: 'hi' as const, draft: { value: 'मसौदा', version: 1 }, published: null },
   ];
 
-  it('edits the live text and keeps the draft version for compare-and-set', () => {
+  it('shows a waiting draft in the box (it is what someone is about to publish), else the live text', () => {
     expect(contentField(entries, 'hero.lead', 'en')).toEqual({
-      text: 'Live',
+      text: 'New',
+      liveText: 'Live',
+      waiting: true,
       draftVersion: 4,
       publishedVersion: 2,
     });
     expect(contentField(entries, 'hero.eyebrow', 'hi')).toEqual({
-      text: '',
+      text: 'मसौदा',
+      liveText: '',
+      waiting: true,
       draftVersion: 1,
       publishedVersion: null,
     });
     expect(contentField(entries, 'hero.titleLine1', 'en')).toEqual({
       text: '',
+      liveText: '',
+      waiting: false,
       draftVersion: null,
       publishedVersion: null,
     });
   });
 
-  it('publishes changes, unpublishes emptied fields and skips the rest', () => {
-    const live = contentField(entries, 'hero.lead', 'en');
-    expect(contentStep(live, ' Live ')).toEqual({ kind: 'none' });
-    expect(contentStep(live, 'Better')).toEqual({ kind: 'publish', text: 'Better', draftVersion: 4 });
-    expect(contentStep(live, '  ')).toEqual({ kind: 'unpublish', version: 2 });
-    expect(contentStep(contentField(entries, 'hero.eyebrow', 'hi'), '')).toEqual({ kind: 'none' });
+  it('a publisher publishes changes and waiting drafts, unpublishes emptied fields, skips the rest', () => {
+    const waiting = contentField(entries, 'hero.lead', 'en');
+    expect(contentStep(waiting, ' New ', true)).toEqual({ kind: 'publishDraft', draftVersion: 4 });
+    expect(contentStep(waiting, 'Better', true)).toEqual({
+      kind: 'publish',
+      text: 'Better',
+      draftVersion: 4,
+    });
+    expect(contentStep(waiting, '  ', true)).toEqual({ kind: 'unpublish', version: 2 });
+    expect(contentStep(contentField(entries, 'hero.titleLine1', 'en'), '', true)).toEqual({ kind: 'none' });
+  });
+
+  it('a city manager (no content:publish) only saves drafts: never publishes or unpublishes (spec 08)', () => {
+    const waiting = contentField(entries, 'hero.lead', 'en');
+    expect(contentStep(waiting, 'New', false)).toEqual({ kind: 'none' });
+    expect(contentStep(waiting, 'Better', false)).toEqual({ kind: 'draft', text: 'Better', draftVersion: 4 });
+    expect(contentStep(waiting, '', false)).toEqual({ kind: 'none' });
   });
 });
 

@@ -358,6 +358,8 @@ describe('Discover and promotions', () => {
     expect(r.body.promotion).toMatchObject({
       label: { en: 'Sponsored', hi: 'प्रायोजित' },
       href: '/shop?category=batteries',
+      // The admin setting `ustaad.promo.every_n` (default 12) reaches the feed (audit batch B).
+      afterPosts: 12,
     });
     const click = await call(a, 'POST', `/ustaad/promotions/${p.id}/click`);
     expect(click.body).toEqual({ href: '/shop?category=batteries' });

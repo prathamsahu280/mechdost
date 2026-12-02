@@ -4181,6 +4181,56 @@ qualifies. A test workshop still named by QA network rows that cannot be unlinke
 (founder's call, Q-PURGE-3). Spec 14 notes the purge as the one exception to append-only. Runbook
 `docs/runbooks/purge-test-transactions.md`. Not applied yet: waits for the founder's OK (Q-PURGE-1…4).
 
+## 2026-12-02 — Audit batch B: admin access from one table, owner-only delivery mode, city-manager drafts, mechanic standing
+
+Lead's audit batch B (security first, then missing admin capability, then hard-coded values).
+
+- **Owner-only "Who delivers your orders" (spec 24).** The change request and its withdrawal are refused in the API for
+  shop staff (403 `OWNER_ONLY`; another shop 404). One helper `apps/api/src/routes/shop-owner.ts` (`ownedShopIds`) is
+  shared with the shop team routes. Reading the card stays open to staff.
+- **One admin access table (spec 08, spec 13).** `packages/shared/src/admin-access.ts` lists, for every admin section,
+  every panel/tab inside a section and every gated button, the permissions it needs and whether they must come from an
+  all-cities grant. The web's side nav, tabs, cards and buttons read only this table; `apps/api/test/admin-access-
+matrix.test.ts` signs in as every staff role (city-scoped roles with a real city) and probes the real route behind
+  each entry, so the table cannot drift from the API guards. `GET /v1/me` adds `allCitiesPermissions` (same rule as
+  `cityScopeFrom(...).all`). While `/v1/me` loads, only the overview shows (no click can land on a 403); the demo and a
+  failed `/v1/me` still list everything (the API refuses as before).
+- **City pickers fed by the role's own cities.** New `GET /v1/admin/scope/cities?permission=` (verified staff holding
+  the permission; `{ all, cities }`). Every console city picker uses it; "All cities" is offered only with an
+  all-cities grant; a city manager starts on its own city. Settings, content, policies and the home layout wait for
+  the scope before their first call (no 404 flash).
+- **Shop payout entries were readable by any shop owner** (owners hold `payouts:read`); `/v1/admin/payouts/*` now
+  needs an all-cities staff grant (`requireAllCities`).
+- **API tightened where the finding was the API:** Usage → "Check now" needs `settings:write` from an all-cities grant
+  (was `settings:read`); publishing a new seller agreement version needs `content:publish` from an all-cities grant
+  (was `content:write`, which city managers hold). Settings without `settings:write` show read only (fields disabled,
+  no save bar).
+- **City managers draft, someone else publishes (spec 08 line "Content API").** Content and policy screens save a
+  draft for the chosen city when the person lacks `content:publish` (no publish, unpublish or restore buttons); a
+  waiting draft shows in the box with "Draft waiting to be published", and a publisher's save publishes it as it
+  stands. The home layout has no draft model ("live on save"): without `content:publish` it is read only (Q-ADM-B1).
+- **Mechanic standing (founder: "pause or suspend any shop, workshop or mechanic with a reason, history kept").** A
+  mechanic is an approved mechanic application; migration **0141** adds `standing`, `standing_reason`,
+  `standing_changed_by`, `standing_changed_at` to `partner_applications` (CHECK: only an approved mechanic leaves
+  `approved`). `setMechanicStanding` = shared machine `MECHANIC_STANDING_NEXT`, compare-and-set on `version`, reason
+  code + the note the mechanic reads, `partner_status_events` (kind `mechanic`), `audit_log`, server event
+  `admin_partner_standing_changed` (partnerKind now includes `mechanic`). Effect today: **suspended → no Mechanic
+  Network eligibility** (like a suspended workshop); paused is a label only until mechanics take work (Q-ADM-B2).
+  API `GET /v1/admin/mechanics` (`partners:read`), `POST /v1/admin/mechanics/{code}/standing` (`partners:approve`),
+  both city-scoped by the application's PIN. The browser demo keeps its own store.
+- **New admin screens on existing APIs:** Partners → Workshop change requests (approve, or turn down with a reason)
+  and Partners → What MechDost owes shops (filters: shop, kind, IST dates; "Download CSV" from the new
+  `GET /v1/admin/payouts/entries.csv`, `payouts:read`, admin export rate limit, 5,000 rows).
+- **Hard-coded values moved (rules 7, 8):** the delivery "Late" chip and the rider's offer timer bar follow the city's
+  `delivery.offer_timeout_min` (`AdminJobRow.lateAfterMin`, `AgentJobCard.offeredAt`); the Mechanic Network feed places
+  its promotion after `ustaad.promo.every_n` posts (`ServedPromotion.afterPosts`, ≥ 8); rider invites, coupons and the
+  PIN pages pick from the staff member's cities; the roadside advance prefill uses `RSA_DEFAULT_ADVANCE_PAISE`; the SOS
+  phone placeholder is neutral text; slot capacity and the service odometer limit come from shared constants; the
+  staff Mechanic Network routers answer `STAFF_2FA_REQUIRED` like the rest of admin (`assertAnyPermission`).
+- **Not done in this batch (queued):** public rider/mechanic city lists (needs a public live-cities endpoint),
+  support phone as an admin setting, report-reason on/off switches in the member UI, `ustaad.notify.digest`, the
+  composer media limits, the layout editor's emoji per tile (emoji branch). See questions Q-ADM-B1…B4.
+
 ## 2026-12-02 - My Garage vehicle pictures: free-licensed real photos (Wikimedia Commons), never scraped
 
 Founder: real vehicle images instead of drawn placeholders, no paid illustrators or 3D artists, "the ways that work

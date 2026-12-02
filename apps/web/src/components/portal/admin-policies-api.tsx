@@ -28,6 +28,8 @@ import { builtInPolicy, POLICY_PATH } from '@/lib/policy-view';
 import { companyFacts, site } from '@/lib/site';
 import { PolicySections } from '../ui/policy-sections';
 import { LoadState } from './admin-site-api';
+import { CityPicker, useScopeCities } from './admin-city-picker';
+import { useAdminCan } from '@/lib/use-admin-permissions';
 import { portalField, portalPrimary, portalQuiet } from './portal-styles';
 import { StatusBadge, adminCard } from './admin-ui';
 
@@ -104,18 +106,24 @@ export function PoliciesApi() {
   const [error, setError] = useState<CommonErrorKey | null>(null);
   const [key, setKey] = useState<PolicyKey>('policy.privacy');
   const [lang, setLang] = useState<Lang>(locale === 'hi' ? 'hi' : 'en');
+  // City code, '' = all cities; a city manager gets its own cities only and saves drafts (spec 08).
+  const [city, setCity] = useState('');
+  const scope = useScopeCities('content:write');
+  const ready = scope !== null && (scope.all || city !== '');
 
   const load = useCallback(async () => {
-    const res = await adminApi(locale, '/admin/content', AdminContentList);
+    if (!ready) return;
+    const res = await adminApi(locale, `/admin/content${city ? `?city=${city}` : ''}`, AdminContentList);
     if (!res.ok) {
       setError(commonErrorKey(res.code));
       return;
     }
     setError(null);
     setEntries(res.data.entries);
-  }, [locale]);
+  }, [locale, city, ready]);
 
   useEffect(() => {
+    setEntries(null);
     void load();
   }, [load]);
 
@@ -128,6 +136,7 @@ export function PoliciesApi() {
         </h2>
         <p className="mt-1 text-sm text-muted">{t('pol_lead')}</p>
       </div>
+      <CityPicker id="policy-city" permission="content:write" scope={scope} value={city} onChange={setCity} />
       <div className={`${adminCard} flex flex-wrap items-end gap-4`}>
         <div>
           <label htmlFor="policy-pick" className="text-sm font-bold text-ink">
@@ -173,7 +182,14 @@ export function PoliciesApi() {
         </fieldset>
       </div>
       {entries ? (
-        <PolicyEditor key={`${key}|${lang}`} policyKey={key} lang={lang} entry={entry} onChanged={load} />
+        <PolicyEditor
+          key={`${city}|${key}|${lang}`}
+          city={city || null}
+          policyKey={key}
+          lang={lang}
+          entry={entry}
+          onChanged={load}
+        />
       ) : (
         <LoadState
           error={error}
@@ -188,11 +204,14 @@ export function PoliciesApi() {
 }
 
 function PolicyEditor({
+  city,
   policyKey,
   lang,
   entry,
   onChanged,
 }: {
+  /** City code, `null` = the all-cities text. */
+  city: string | null;
   policyKey: PolicyKey;
   lang: Lang;
   entry: AdminContentEntryDto | undefined;
@@ -211,9 +230,12 @@ function PolicyEditor({
   const path = `/admin/content/${policyKey}/${lang}`;
   const liveVersion = entry?.published?.version ?? null;
   const hasDraft = Boolean(entry?.draft);
+  // Publish, take down and restore need content:publish: a city manager saves drafts only (spec 08).
+  const canPublish = useAdminCan('content_publish');
+  const cityQuery = city ? `?city=${city}` : '';
 
   const loadVersions = useCallback(async () => {
-    const res = await adminApi(locale, `${path}/versions`, PolicyVersionList);
+    const res = await adminApi(locale, `${path}/versions${cityQuery}`, PolicyVersionList);
     if (res.ok) setVersions(res.data.versions);
   }, [locale, path]);
   useEffect(() => {
@@ -249,7 +271,7 @@ function PolicyEditor({
     }
     const saved = await adminApi(locale, path, AdminContentSaved, {
       method: 'PUT',
-      body: { city: null, value: checked.doc, version: entry?.draft?.version ?? null },
+      body: { city, value: checked.doc, version: entry?.draft?.version ?? null },
     });
     if (!saved.ok) {
       setStatus(saved.code === 'POLICY_INVALID' ? 'invalid' : commonErrorKey(saved.code));
@@ -277,7 +299,7 @@ function PolicyEditor({
     if (version === null) return;
     const live = await adminApi(locale, `${path}/publish`, SavedVersion, {
       method: 'POST',
-      body: { city: null, version },
+      body: { city, version },
     });
     if (!live.ok) {
       setStatus(commonErrorKey(live.code));
@@ -295,7 +317,7 @@ function PolicyEditor({
     setStatus('busy');
     const res = await adminApi(locale, `${path}/unpublish`, OkTrue, {
       method: 'POST',
-      body: { city: null, version: liveVersion },
+      body: { city, version: liveVersion },
     });
     if (!res.ok) {
       setStatus(commonErrorKey(res.code));
@@ -311,7 +333,7 @@ function PolicyEditor({
     setStatus('busy');
     const res = await adminApi(locale, `${path}/restore`, SavedVersion, {
       method: 'POST',
-      body: { city: null, versionNo },
+      body: { city, versionNo },
     });
     setConfirm(null);
     if (!res.ok) {
@@ -549,17 +571,23 @@ function PolicyEditor({
           </p>
         ) : null}
         <div className="flex flex-wrap items-center gap-3 border-t border-line pt-4">
+          {canPublish ? (
+            <button
+              type="button"
+              disabled={status === 'busy'}
+              onClick={() => {
+                void onPublish();
+              }}
+              className={portalPrimary}
+            >
+              {t('pol_publish')}
+            </button>
+          ) : null}
           <button
-            type="button"
+            type="submit"
             disabled={status === 'busy'}
-            onClick={() => {
-              void onPublish();
-            }}
-            className={portalPrimary}
+            className={canPublish ? portalQuiet : portalPrimary}
           >
-            {t('pol_publish')}
-          </button>
-          <button type="submit" disabled={status === 'busy'} className={portalQuiet}>
             {t('pol_saveDraft')}
           </button>
           <button
@@ -573,7 +601,7 @@ function PolicyEditor({
           >
             {preview ? t('pol_hidePreview') : t('pol_preview')}
           </button>
-          {liveVersion !== null ? (
+          {liveVersion !== null && canPublish ? (
             <button
               type="button"
               disabled={status === 'busy'}
@@ -586,6 +614,7 @@ function PolicyEditor({
             </button>
           ) : null}
           <PolicyStatus status={status} />
+          {canPublish ? null : <p className="basis-full text-sm text-muted">{t('pol_draftOnly')}</p>}
         </div>
       </form>
 
@@ -678,7 +707,7 @@ function PolicyEditor({
                       {t('pol_restoreNo')}
                     </button>
                   </span>
-                ) : (
+                ) : canPublish ? (
                   <button
                     type="button"
                     onClick={() => {
@@ -688,7 +717,7 @@ function PolicyEditor({
                   >
                     {t('pol_restore', { n: v.versionNo })}
                   </button>
-                )}
+                ) : null}
               </li>
             ))}
           </ul>

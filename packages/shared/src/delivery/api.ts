@@ -217,6 +217,8 @@ export const AgentJobCard = z.object({
   /** The open offer to this agent (offers view only). */
   offerId: Uuid.nullable(),
   offerExpiresAt: Iso.nullable(),
+  /** When the open offer was made: with `offerExpiresAt` it gives the window the timer bar shows (audit batch B). */
+  offeredAt: Iso.nullable().default(null),
   itemCount: z.number().int(),
   loadClass: z.enum(LOAD_CLASSES),
   weightKg: z.number().nullable(),
@@ -525,6 +527,8 @@ export const AdminJobRow = z.object({
   failReason: z.enum(DELIVERY_FAIL_REASONS).nullable(),
   /** Minutes since the job entered its current status (SLA chips). */
   waitingMin: z.number().int(),
+  /** "Late" from this many minutes: the city's `delivery.offer_timeout_min` (audit batch B 2026-12-02). */
+  lateAfterMin: z.number().int().default(15),
   version: Version,
 });
 /** `GET /v1/admin/delivery/job-counts`: open jobs per filter chip. */

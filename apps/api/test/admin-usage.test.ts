@@ -252,10 +252,18 @@ describe('/v1/admin/usage', () => {
     expect(await get()).toBe(401);
   });
 
-  it('Check now measures, stores, raises the 70 % alert and returns the view without secrets', async () => {
+  it('Check now needs settings:write: the operations manager (read only) is refused (audit batch B)', async () => {
     const res = await ctx.app.request('/v1/admin/usage/check', {
       method: 'POST',
       headers: await person('02', 'ops_manager'),
+    });
+    expect(res.status).toBe(403);
+  });
+
+  it('Check now measures, stores, raises the 70 % alert and returns the view without secrets', async () => {
+    const res = await ctx.app.request('/v1/admin/usage/check', {
+      method: 'POST',
+      headers: await person('01', 'super_admin'),
     });
     expect(res.status).toBe(200);
     const text = await res.text();

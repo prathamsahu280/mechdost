@@ -16,6 +16,7 @@ import { APPLICATION_STAGES } from '@/demo/store';
 import { useApplications } from '@/demo/partner-store';
 import { DEMO_WORKSHOPS } from '@/demo/workshops';
 import { track } from '@/lib/analytics';
+import { useAdminPanels } from '@/lib/use-admin-permissions';
 import { AUTH_MODE } from '@/lib/auth/mode';
 import { formatDate } from '@/lib/format';
 import { portalField, portalPrimary, portalQuiet } from './portal-styles';
@@ -34,9 +35,22 @@ const AdminShopsApi = dynamic(() => import('./admin-shops-api').then((m) => m.Ad
   ssr: false,
   loading: () => <div className="skeleton h-64 rounded-card" aria-hidden="true" />,
 });
-/** The demo partner tabs; with real sign-in shops and workshops live in their own API sections above them. */
-const PARTNER_TABS: readonly PartnerKind[] =
-  AUTH_MODE === 'firebase' ? ['mechanic'] : ['shop', 'workshop', 'mechanic'];
+const panelLoading = () => <div className="skeleton h-40 rounded-card" aria-hidden="true" />;
+/** Real sign-in (audit batch B 2026-12-02): mechanics' standing, workshop change requests, what MechDost owes shops. */
+const AdminMechanicsApi = dynamic(() => import('./admin-partners-api').then((m) => m.AdminMechanicsApi), {
+  ssr: false,
+  loading: panelLoading,
+});
+const AdminWorkshopChangesApi = dynamic(
+  () => import('./admin-partners-api').then((m) => m.AdminWorkshopChangesApi),
+  { ssr: false, loading: panelLoading },
+);
+const AdminPayoutEntriesApi = dynamic(
+  () => import('./admin-partners-api').then((m) => m.AdminPayoutEntriesApi),
+  { ssr: false, loading: panelLoading },
+);
+/** The demo partner tabs (browser store); real sign-in uses the API panels instead. */
+const PARTNER_TABS: readonly PartnerKind[] = ['shop', 'workshop', 'mechanic'];
 
 type Action = 'pause' | 'suspend' | 'resume' | 'reactivate';
 const TARGET: Record<Action, PartnerStatus> = {
@@ -62,6 +76,34 @@ interface Partner {
  * workshop or mechanic with a reason the partner sees, and reactivate. Every change is kept in the history.
  */
 export function AdminPartners({ actor }: { actor: string }) {
+  // Each card only for the roles whose API calls allow it (shared access table, audit batch B).
+  const panels = useAdminPanels('partners');
+
+  return (
+    <section aria-labelledby="admin-page-title" className="space-y-4">
+      {panels.includes('invites') ? <AdminInvites /> : null}
+
+      {panels.includes('price_requests') ? <AdminPriceRequests /> : null}
+
+      {panels.includes('agreement') ? <AdminAgreement /> : null}
+
+      {AUTH_MODE === 'firebase' && panels.includes('shops') ? <AdminShopsApi /> : null}
+
+      {AUTH_MODE === 'firebase' && panels.includes('workshops') ? <AdminWorkshopsApi /> : null}
+
+      {AUTH_MODE === 'firebase' && panels.includes('workshop_changes') ? <AdminWorkshopChangesApi /> : null}
+
+      {AUTH_MODE === 'firebase' && panels.includes('mechanics') ? <AdminMechanicsApi /> : null}
+
+      {AUTH_MODE === 'firebase' && panels.includes('payouts') ? <AdminPayoutEntriesApi /> : null}
+
+      {AUTH_MODE === 'firebase' ? null : <DemoPartnerTabs actor={actor} />}
+    </section>
+  );
+}
+
+/** The browser demo: pause, suspend and resume on the demo store, with its history. */
+function DemoPartnerTabs({ actor }: { actor: string }) {
   const t = useTranslations('portal');
   const locale = useLocale();
   const [tab, setTab] = useState<PartnerKind>(PARTNER_TABS[0] ?? 'mechanic');
@@ -89,17 +131,7 @@ export function AdminPartners({ actor }: { actor: string }) {
   const nameOf = (kind: PartnerKind, slug: string) => lists[kind].find((p) => p.slug === slug)?.name ?? slug;
 
   return (
-    <section aria-labelledby="admin-page-title" className="space-y-4">
-      <AdminInvites />
-
-      <AdminPriceRequests />
-
-      <AdminAgreement />
-
-      {AUTH_MODE === 'firebase' ? <AdminShopsApi /> : null}
-
-      {AUTH_MODE === 'firebase' ? <AdminWorkshopsApi /> : null}
-
+    <>
       <div role="tablist" aria-label={t('nav_partners')} className="flex flex-wrap gap-2">
         {PARTNER_TABS.map((k) => (
           <button
@@ -163,7 +195,7 @@ export function AdminPartners({ actor }: { actor: string }) {
           </ul>
         )}
       </section>
-    </section>
+    </>
   );
 }
 

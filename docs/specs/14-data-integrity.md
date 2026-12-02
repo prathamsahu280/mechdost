@@ -307,6 +307,13 @@ CHECKs on body (fits the type in the repository), fuels, years, `discontinued = 
 `use_count`; no user id). Requests and vehicles keep a text snapshot plus nullable catalogue ids (`on delete set
 null`) and `vehicle_custom`. Seed is add-only and never overwrites an edited row.
 
+- **Mechanic standing (migration 0141, audit batch B 2026-12-02; not applied yet).** `partner_applications.standing`
+  (`approved` | `paused` | `suspended`, CHECK: only an approved mechanic application may leave `approved`),
+  `standing_reason` (5–300), `standing_changed_by` (FK, indexed), `standing_changed_at`. Changed only by
+  `setMechanicStanding`: shared machine `MECHANIC_STANDING_NEXT`, conditional UPDATE on `(id, standing, version)`,
+  append-only `partner_status_events` (kind `mechanic`), `audit_log`, server event, one transaction. Apply 0141 before
+  or with deploying the branch: `ustaadEligibilityOf` reads `standing`, so the network's member gate fails without it.
+
 ## Data model note: System health and ops alerts (migration 0142_ops_alerts, 2026-12-02)
 
 - `ops_monitor_state`: the worker's memory per monitor (level, value, streaks, open level and period, last alert,

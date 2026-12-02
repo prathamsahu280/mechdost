@@ -545,6 +545,7 @@ const PROMO: ServedPromotion = {
   bodyEn: 'Genuine 12 V relays for two-wheelers, delivered to your garage in Raipur.',
   bodyHi: 'दोपहिया के लिए असली 12 V रिले, रायपुर में आपके गैराज तक।',
   href: '/shop?category=electricals',
+  afterPosts: 12,
 };
 
 /** A drawn tile for a sample picture (SVG data URL: the CSP allows `data:` images). */

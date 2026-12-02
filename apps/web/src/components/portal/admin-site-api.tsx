@@ -19,6 +19,8 @@ import {
   type TrustKey,
 } from '@mechdost/shared/content';
 import { adminApi } from '@/lib/admin-api';
+import { useAdminCan } from '@/lib/use-admin-permissions';
+import { CityPicker, useScopeCities } from './admin-city-picker';
 import { contentField, contentStep } from '@/lib/admin-content-view';
 import { commonErrorKey, type CommonErrorKey } from '@/lib/api-error-key';
 import { track } from '@/lib/analytics';
@@ -26,7 +28,7 @@ import type { ContentDefaults } from './admin-site';
 import { portalPrimary, portalQuiet, portalField } from './portal-styles';
 import { adminCard } from './admin-ui';
 
-type SaveStatus = 'idle' | 'busy' | 'saved' | 'invalid' | CommonErrorKey;
+type SaveStatus = 'idle' | 'busy' | 'saved' | 'drafted' | 'invalid' | CommonErrorKey;
 
 const CONTENT_LABEL = {
   'announcement.orders': 'field_announcement_orders',
@@ -68,10 +70,17 @@ function StatusLine({ status }: { status: SaveStatus }) {
       ? t('api_common_saving')
       : status === 'saved'
         ? t('site_saved')
-        : status === 'invalid'
-          ? t('site_invalid')
-          : t(status);
-  const tone = status === 'busy' ? 'text-muted' : status === 'saved' ? 'text-success' : 'text-error';
+        : status === 'drafted'
+          ? t('api_content_drafted')
+          : status === 'invalid'
+            ? t('site_invalid')
+            : t(status);
+  const tone =
+    status === 'busy'
+      ? 'text-muted'
+      : status === 'saved' || status === 'drafted'
+        ? 'text-success'
+        : 'text-error';
   return (
     <p role="status" className={`text-sm font-bold ${tone}`}>
       {text}
@@ -105,25 +114,38 @@ export function ContentApi({ defaults }: { defaults: ContentDefaults }) {
   const locale = useLocale();
   const [entries, setEntries] = useState<AdminContentEntryDto[] | null>(null);
   const [error, setError] = useState<CommonErrorKey | null>(null);
+  // City code, '' = all cities. A city manager gets its own cities only (no "All cities": the API answers 404).
+  const [city, setCity] = useState('');
+  const scope = useScopeCities('content:write');
+  const ready = scope !== null && (scope.all || city !== '');
 
   const load = useCallback(async () => {
-    const res = await adminApi(locale, '/admin/content', AdminContentList);
+    if (!ready) return;
+    const res = await adminApi(locale, `/admin/content${city ? `?city=${city}` : ''}`, AdminContentList);
     if (!res.ok) {
       setError(commonErrorKey(res.code));
       return;
     }
     setError(null);
     setEntries(res.data.entries);
-  }, [locale]);
+  }, [locale, city, ready]);
 
   useEffect(() => {
+    setEntries(null);
     void load();
   }, [load]);
 
   return (
     <section aria-labelledby="admin-page-title" className="space-y-4">
+      <CityPicker
+        id="content-city"
+        permission="content:write"
+        scope={scope}
+        value={city}
+        onChange={setCity}
+      />
       {entries ? (
-        <ContentForm entries={entries} defaults={defaults} onSaved={load} />
+        <ContentForm key={city} city={city || null} entries={entries} defaults={defaults} onSaved={load} />
       ) : (
         <LoadState
           error={error}
@@ -140,10 +162,13 @@ export function ContentApi({ defaults }: { defaults: ContentDefaults }) {
 const draftKey = (key: string, lang: 'en' | 'hi') => `${key}|${lang}`;
 
 function ContentForm({
+  city,
   entries,
   defaults,
   onSaved,
 }: {
+  /** The city code, `null` = the all-cities text. */
+  city: string | null;
   entries: AdminContentEntryDto[];
   defaults: ContentDefaults;
   onSaved: () => Promise<void>;
@@ -159,6 +184,7 @@ function ContentForm({
     ),
   );
   const [status, setStatus] = useState<SaveStatus>('idle');
+  const canPublish = useAdminCan('content_publish');
 
   async function onSubmit(e: SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -166,31 +192,42 @@ function ContentForm({
     let fields = 0;
     for (const key of CONTENT_KEYS)
       for (const lang of ['en', 'hi'] as const) {
-        const step = contentStep(contentField(entries, key, lang), draft[draftKey(key, lang)] ?? '');
+        const step = contentStep(
+          contentField(entries, key, lang),
+          draft[draftKey(key, lang)] ?? '',
+          canPublish,
+        );
         if (step.kind === 'none') continue;
         fields += 1;
         const path = `/admin/content/${key}/${lang}`;
         if (step.kind === 'unpublish') {
           const res = await adminApi(locale, `${path}/unpublish`, OkTrue, {
             method: 'POST',
-            body: { city: null, version: step.version },
+            body: { city, version: step.version },
           });
           if (!res.ok) return fail(res.code);
           continue;
         }
-        const saved = await adminApi(locale, path, AdminContentSaved, {
-          method: 'PUT',
-          body: { city: null, value: step.text, version: step.draftVersion },
-        });
-        if (!saved.ok) return fail(saved.code);
+        let draftVersion: number;
+        if (step.kind === 'publishDraft') draftVersion = step.draftVersion;
+        else {
+          const saved = await adminApi(locale, path, AdminContentSaved, {
+            method: 'PUT',
+            body: { city, value: step.text, version: step.draftVersion },
+          });
+          if (!saved.ok) return fail(saved.code);
+          draftVersion = saved.data.version;
+        }
+        // A city manager stops at the draft: someone with content:publish publishes it (spec 08).
+        if (step.kind === 'draft') continue;
         const live = await adminApi(locale, `${path}/publish`, SavedVersion, {
           method: 'POST',
-          body: { city: null, version: saved.data.version },
+          body: { city, version: draftVersion },
         });
         if (!live.ok) return fail(live.code);
       }
-    setStatus('saved');
-    track('admin_site_change', { area: 'content', action: 'save', fields });
+    setStatus(canPublish ? 'saved' : 'drafted');
+    track('admin_site_change', { area: 'content', action: canPublish ? 'save' : 'draft', fields });
     await onSaved();
   }
 
@@ -263,6 +300,7 @@ function ContentForm({
                             />
                           )}
                           <p id={`${inputId}-hint`} className="mt-1 text-xs text-muted">
+                            {contentField(entries, key, lang).waiting ? `${t('api_content_waiting')} · ` : ''}
                             {value.trim() === TRUST_HIDDEN && isTrustKey(key)
                               ? tt('hidden')
                               : value
@@ -281,9 +319,10 @@ function ContentForm({
       ))}
       <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-line pt-5">
         <button type="submit" disabled={status === 'busy'} className={portalPrimary}>
-          {t('api_content_publish')}
+          {canPublish ? t('api_content_publish') : t('api_content_saveDraft')}
         </button>
         <StatusLine status={status} />
+        {canPublish ? null : <p className="basis-full text-sm text-muted">{t('api_content_draftNote')}</p>}
       </div>
     </form>
   );
