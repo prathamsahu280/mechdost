@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { HOME_ICON_KEYS } from '@mechdost/shared/site-layout';
 import { POLICY_ICON_KEYS } from '@mechdost/shared/policy';
 import { PLACEHOLDER_KINDS } from '../src/lib/picture-frame';
-import { KIND_MOTION, KIND_TONE } from '../src/lib/icon-tones';
+import { CATEGORY_HUES, KIND_HUE, KIND_MOTION } from '../src/lib/icon-tones';
 import { POLICY_ICON } from '../src/components/ui/policy-icon';
 import en from '../../../packages/shared/src/i18n/en.json';
 import hi from '../../../packages/shared/src/i18n/hi.json';
@@ -41,7 +41,7 @@ const TYPOGRAPHIC = new Set([0xa9, 0xae, 0x2122]);
 const isTypographic = (cp: number) => TYPOGRAPHIC.has(cp) || (cp >= 0x2190 && cp <= 0x21ff);
 
 const FILES = /\.(tsx?|css|json|mjs)$/;
-const ANY = /[\p{Extended_Pictographic}️]/u;
+const ANY = /[\p{Extended_Pictographic}\uFE0F]/u;
 
 function walk(dir: string, out: string[]) {
   for (const name of readdirSync(dir)) {
@@ -112,9 +112,25 @@ describe('the icon set stays complete', () => {
     expect([...HOME_ICON_KEYS]).toEqual([...PLACEHOLDER_KINDS]);
   });
 
-  it('every drawing has a tone and a motion', () => {
+  it('the sprite has one symbol per drawing, carries the licence note and no script', () => {
+    const sprite = readFileSync(join(ROOT, 'apps/web/public/icons/category-icons.svg'), 'utf8');
+    for (const k of PLACEHOLDER_KINDS) expect(sprite).toContain(`<symbol id="${k}" viewBox="0 0 256 256">`);
+    expect(sprite).toMatch(/Phosphor Icons[^>]*MIT License/);
+    expect(sprite).not.toMatch(/<script|on\w+=|<image|<foreignObject/i);
+    expect(readFileSync(join(ROOT, 'apps/web/public/icons/PHOSPHOR-LICENSE.txt'), 'utf8')).toMatch(
+      /MIT License/,
+    );
+    expect(sprite.length).toBeLessThan(12_000);
+  });
+
+  it('every category hue has a token, light and dark share it', () => {
+    const tokens = readFileSync(join(ROOT, 'packages/ui/src/tokens.css'), 'utf8');
+    for (const h of CATEGORY_HUES) expect(tokens).toMatch(new RegExp(`--color-cat-${h}: #[0-9a-f]{6};`));
+  });
+
+  it('every drawing has a colour and a motion', () => {
     for (const k of PLACEHOLDER_KINDS) {
-      expect(KIND_TONE[k]).toBeTruthy();
+      expect(KIND_HUE[k]).toBeTruthy();
       expect(KIND_MOTION[k]).toBeTruthy();
     }
   });

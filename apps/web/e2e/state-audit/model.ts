@@ -801,7 +801,7 @@ export const COMPONENTS: readonly ComponentDef[] = [
       ['HOME-TRUST', 'Trust strip', 'main section[aria-label]:not([aria-labelledby])'],
       [
         'HOME-CATS',
-        'Category tiles (duotone icon tiles, hover / focus touch; no emoji, 2026-12-02)',
+        'Category tiles (soft 3D icon squircles, hover / focus lift + sheen; no emoji, 2026-12-03)',
         'section[aria-labelledby="categories-title"]',
       ],
       ['HOME-RANGE', 'Product range (cards without compare)', 'section[aria-labelledby="range-title"]'],
@@ -1007,7 +1007,7 @@ export const COMPONENTS: readonly ComponentDef[] = [
     code: 'SHOP-FILTERS',
     page: 'Shop (/shop)',
     component:
-      'Search, category chips with 24 px icon tiles (no emoji since 2026-12-02), Kind of vehicle chips (no vehicle-type select since 2026-11-26), sort, results count, empty result',
+      'Search, category chips with 24 px soft 3D icon tiles (no emoji since 2026-12-02), Kind of vehicle chips (no vehicle-type select since 2026-11-26), sort, results count, empty result',
     path: (r) => String(r.route),
     scope: 'main',
     strategy: 'pairwise',

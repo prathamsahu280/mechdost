@@ -4193,7 +4193,7 @@ admin saved still wins on a home tile.
   links, partners cards, workshop promise strip, account overview tiles and empty states, policy section cards, demo
   role chips, workshop cards, portal headings, admin empty states). Typography is not emoji and stays: ₹ → · × ✓ ★ ☆ ✕
   ● ○ ⌘ © ™. Emoji people type (Mechanic Network posts and comments, reviews, chats) are their content and are kept.
-- **Visual style PENDING (founder, same day: "those svgs look horrible" about the hand-drawn set):** the branch still draws the tiles with our own placeholder drawings as a stand-in; the founder picks one of three styles built from professional MIT icon families (Option A Phosphor duotone in a calm tinted tile, B Tabler line with an even 1.5 px stroke in a tinted square, C bold: vivid colour chip per category with a crisp white Phosphor glyph, D bold: vivid Phosphor duotone on a light tint of its own hue; review sheets `icon-options-{A,B,C,D}.png` and round 2 `icon-directions-{1-soft3d,2-bulk,3-accent}.png`, Q-ICON-1; founder: "modern and sharp", "eye catchy and not dull"). C or D would need a second set of vivid tokens (decision when picked) and only the chosen SVGs are copied into the repo with their licence (no package dependency). The structure below (one `IconTile`, tones, motion, pickers, guard) stays whatever the style. **Craft rules for the copied SVGs** (lead 2026-12-02): 24 × 24 canvas with a 20 × 20 live area; stroke-based sets at stroke 2 on 24 (3 on 48, 1.5 on 16), `currentColor`, strokes on half-pixel coordinates for odd widths and whole for even, fills on integers, `fill-rule="evenodd"` for holes, optical centring of asymmetric glyphs, corner radius scaling with size; each icon checked in plain `currentColor` and cleaned SVGO-style (no editor attributes, transforms baked) before it lands; licence (MIT, Phosphor / Tabler) kept beside the files.
+- **Visual style (decided 2026-12-03, see the next entry: direction 1, soft 3D squircle). Was pending (founder, same day: "those svgs look horrible" about the hand-drawn set):** the branch still draws the tiles with our own placeholder drawings as a stand-in; the founder picks one of three styles built from professional MIT icon families (Option A Phosphor duotone in a calm tinted tile, B Tabler line with an even 1.5 px stroke in a tinted square, C bold: vivid colour chip per category with a crisp white Phosphor glyph, D bold: vivid Phosphor duotone on a light tint of its own hue; review sheets `icon-options-{A,B,C,D}.png` and round 2 `icon-directions-{1-soft3d,2-bulk,3-accent}.png`, Q-ICON-1; founder: "modern and sharp", "eye catchy and not dull"). C or D would need a second set of vivid tokens (decision when picked) and only the chosen SVGs are copied into the repo with their licence (no package dependency). The structure below (one `IconTile`, tones, motion, pickers, guard) stays whatever the style. **Craft rules for the copied SVGs** (lead 2026-12-02): 24 × 24 canvas with a 20 × 20 live area; stroke-based sets at stroke 2 on 24 (3 on 48, 1.5 on 16), `currentColor`, strokes on half-pixel coordinates for odd widths and whole for even, fills on integers, `fill-rule="evenodd"` for holes, optical centring of asymmetric glyphs, corner radius scaling with size; each icon checked in plain `currentColor` and cleaned SVGO-style (no editor attributes, transforms baked) before it lands; licence (MIT, Phosphor / Tabler) kept beside the files.
 - **Duotone tile** (`components/ui/icon-tile.tsx`): a soft tinted tile with a crisp line drawing (1.5–2 px stroke) over
   a low-opacity fill of the drawing's main body. Our own drawings (the item-placeholder set: tyre, battery, oil can,
   brake disc, filter, spark plug, bulb, chain, bearing, spray bottle, wrench, EV plug, nut, workshop, 2W / 3W / 4W)
@@ -4226,3 +4226,33 @@ amber, green, blue, teal, plum, rose, olive}` and `-bg`), low saturation, derive
   except the My Garage files, which another branch is rewriting (their one ⚠ mark is on the follow-up list).
 - **Shared:** `VEHICLE_ICON` (2W / 3W / 4W emoji) removed from `@mechdost/shared/vehicles`; the web draws the vehicle
   types (`components/ui/vehicle-icon.tsx`, `lib/picture-frame.ts` `vehicleKind`). `lib/emoji.ts` deleted.
+
+## 2026-12-03 — Icon style chosen: soft 3D squircle (Q-ICON-1 = direction 1)
+
+Founder picked direction 1 of the round-2 sheet (`icon-directions-1-soft3d.png`). Applied on `fix/no-emoji-icons`;
+supersedes the "visual style pending" line of 2026-12-02.
+
+- **Category drawings** (tyre, oil, battery, bearing, filter, part, accessory, tools, EV, brake, spark plug, bulb,
+  chain, workshop, 2W, 3W, 4W) render as a **soft 3D squircle**: the category's own hue, lit from the top (a lighter
+  top mixed 78 % hue / 22 % white, a radial sheen), an inner highlight, a 2 px darker lip at the bottom and a soft
+  shadow in the hue (black in dark mode); a white filled glyph with a 1 px cast shadow. Radii are token radii (8 / 9 /
+  12 / 18 / 24 px for the 24 / 32 / 44 / 56 / 80 px tiles).
+- **Glyphs:** Phosphor Icons 2.1.1, fill weight, **MIT** (licence `apps/web/public/icons/PHOSPHOR-LICENSE.txt`), copied
+  as single symbols into one SVG sprite `apps/web/public/icons/category-icons.svg` (17 symbols, 7.7 KB, 3.0 KB gzip,
+  cached; no package dependency). The tyre is our own **front-facing** drawing on the same 256 grid (thick ring with
+  10 tread grooves, hub and four spokes, `fill-rule="evenodd"`), because the Phosphor tyre is side-on and unreadable at
+  20 px. Tiles reference the sprite with `<use>`, so the glyph data adds **no JavaScript** (the old inline line
+  drawings and fill shapes left the tile component; `ItemPlaceholder` keeps its own line drawings). Phosphor's
+  drawings are fill-based on a 256 grid, so the stroke rules of 2026-12-02 apply to our own tyre only (integer and
+  .5 coordinates, even-odd holes).
+- **New colours (rule 2):** 12 category hue tokens `--color-cat-{indigo, amber, emerald, sky, teal, violet, pink,
+orange, lime, coral, blue, cyan}`, the same in both themes (the tile is its own surface); white glyph ≥ 3:1 on the
+  hue and on the lighter top (tokens test). Families: tyres indigo, lubricants amber, batteries emerald, bearings sky,
+  filters teal, spare parts violet, accessories pink, workshop tools orange, EV lime, workshop coral, 2W blue, 3W
+  orange, 4W cyan. Shapes differ for every family (never colour alone).
+- **Motion:** on hover and keyboard focus of the enclosing `.group`, the tile lifts 2 px (transform, no layout shift)
+  and a sheen fades in over its top; the glyph scales 1.06, wheels and bearings roll 36°, tools and nuts turn −12°.
+  `appear` settles the glyph in once (staggered, capped). CSS only; off under `prefers-reduced-motion`.
+- **Unchanged:** lucide icons in tiles (account sections, policy cards, partner steps, login recovery) keep the calm
+  tinted tile; small utility icons stay plain lucide; inline vehicle glyphs (`VehicleIcon`) use the same sprite in the
+  text colour.

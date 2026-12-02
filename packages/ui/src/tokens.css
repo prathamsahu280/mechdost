@@ -65,6 +65,20 @@
   --color-tone-rose: #8c3656;
   --color-tone-olive-bg: #edf2dc;
   --color-tone-olive: #536219;
+  /* Category colours of the soft 3D icon squircle (Q-ICON-1 = direction 1, founder 2026-12-03): one confident hue per
+     family, the same in light and dark (the tile is its own surface); white glyph ≥ 3:1 (tokens test) */
+  --color-cat-indigo: #4f46e5;
+  --color-cat-amber: #b05e04;
+  --color-cat-emerald: #05875f;
+  --color-cat-sky: #0277b5;
+  --color-cat-teal: #0d8278;
+  --color-cat-violet: #7c3aed;
+  --color-cat-pink: #d02670;
+  --color-cat-orange: #d9520b;
+  --color-cat-lime: #467a0a;
+  --color-cat-coral: #d9441b;
+  --color-cat-blue: #2563eb;
+  --color-cat-cyan: #0880a1;
   --color-whatsapp: #167b42;
   --color-whatsapp-bg: #eff8f2;
   /* WhatsApp-green text on its tint or on a surface (the solid button keeps white on --color-whatsapp). */
