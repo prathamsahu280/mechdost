@@ -68,21 +68,25 @@ export function authenticate(
       // user per period (security review 2026-11-14: no route checked it before).
       if (!checkRevoked) await verifyOrThrow(deps.verifier, token, true);
       const user = await ensureUser(deps.db, identity);
-      // An approved seller applicant becomes the owner of their shop on sign-in (the phone was proved by OTP).
-      if (
-        identity.phone &&
-        (await linkApplicantOwner(deps.db, { userId: user.id, phone: identity.phone })) > 0
-      )
-        log('info', 'applicant_owner_linked', { userId: user.id });
+      // After the profile row, the rest of the session load runs side by side (sign-in speed, 2026-12-02): the first
+      // request after every sign-in comes here. Grants wait for the applicant link, which may add a shop grant.
+      const grantsLoad = (async () => {
+        // An approved seller applicant becomes the owner of their shop on sign-in (the phone was proved by OTP).
+        if (
+          identity.phone &&
+          (await linkApplicantOwner(deps.db, { userId: user.id, phone: identity.phone })) > 0
+        )
+          log('info', 'applicant_owner_linked', { userId: user.id });
+        return loadGrants(deps.db, user.id);
+      })();
       // Device list (decision 2026-11-28): a token that carries a session key is valid only while its row is live
       // and the person's own. Tokens without one (phone-code sessions, sign-ins from before the device list) skip
       // this. Checked on the cache-miss path only, so an ended device is out within the cache period.
-      let sessionId: string | null = null;
-      if (identity.sessionKey) {
+      const sessionLoad = (async (): Promise<string | null> => {
+        if (!identity.sessionKey) return null;
         const state = await sessionStateByKey(deps.db, identity.sessionKey);
         if (!state || state.revoked || state.userId !== user.id)
           throw Unauthorized('SESSION_ENDED', 'This sign-in was ended — sign in again');
-        sessionId = state.id;
         // Last active, at most hourly: a failure here is logged and never fails the request.
         if (Date.now() - state.lastActiveAt.getTime() >= DEVICE_ACTIVE_REFRESH_MS) {
           try {
@@ -91,13 +95,14 @@ export function authenticate(
             log('warn', 'session_touch_failed', { message: err instanceof Error ? err.message : 'unknown' });
           }
         }
-      }
-      session = {
-        user,
-        grants: await loadGrants(deps.db, user.id),
-        blocks: await activeBlockLevels(deps.db, user.id),
-        sessionId,
-      };
+        return state.id;
+      })();
+      const [grants, blocks, sessionId] = await Promise.all([
+        grantsLoad,
+        activeBlockLevels(deps.db, user.id),
+        sessionLoad,
+      ]);
+      session = { user, grants, blocks, sessionId };
       cache.set(key, session);
     }
     if (session.user.status !== 'active')

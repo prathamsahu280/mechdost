@@ -42,7 +42,7 @@ const NO = new Set([
 /**
  * Identity Toolkit `accounts:signInWithPassword` with the project's web API key, server side only (the browser
  * never signs in with a password directly: the API accepts only phone and custom tokens). Custom tokens are
- * signed by the Admin SDK (`firebase-app.ts`: key file locally, IAM on Cloud Run). `emulatorHost` points both
+ * signed in-process by the Admin SDK from the key file (`firebase-app.ts`). `emulatorHost` points both
  * at the Auth Emulator.
  */
 export function createFirebasePasswordAuthority(opts: {

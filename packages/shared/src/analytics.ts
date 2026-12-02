@@ -809,6 +809,18 @@ export const CLIENT_EVENT_SCHEMAS = {
       smsSendMs: AUTH_MS.optional(),
       codeConfirmMs: AUTH_MS.optional(),
       finishMs: AUTH_MS.optional(),
+      /** Part of `apiMs`: the browser's Firebase custom-token exchange (2026-12-02). */
+      exchangeMs: AUTH_MS.optional(),
+      /** The API's own split from its Server-Timing header (2026-12-02): total, limits, Cloudflare, database,
+       *  Firebase password check, staff phone-token check, device row, token signing. Successful answers only. */
+      srvMs: AUTH_MS.optional(),
+      srvRateMs: AUTH_MS.optional(),
+      srvBotMs: AUTH_MS.optional(),
+      srvDbMs: AUTH_MS.optional(),
+      srvPwMs: AUTH_MS.optional(),
+      srvStaffMs: AUTH_MS.optional(),
+      srvSessionMs: AUTH_MS.optional(),
+      srvTokenMs: AUTH_MS.optional(),
       totalMs: AUTH_MS,
       challengeShown: z.boolean(),
       /** The second staff call went without a Cloudflare check (signed staff challenge). */

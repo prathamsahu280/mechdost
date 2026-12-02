@@ -30,6 +30,7 @@ import { track } from '@/lib/analytics';
 import type * as RealClientModule from '@/lib/auth/firebase-client';
 import type { PasswordResult } from '@/lib/auth/firebase-client';
 import { createAnnouncer } from '@/lib/auth/announcer';
+import { afterSignInPath } from '@/lib/auth/landing';
 import { startTiming, type AuthFlow, type AuthOutcome, type AuthTiming } from '@/lib/auth/auth-timing';
 import {
   attemptWithProof,
@@ -309,14 +310,22 @@ export function LoginFlow() {
         path,
       });
     }
-    router.push(next ?? `${prefix}${homeFor(account.role)}`);
+    // Landing (founder 2026-12-02): a same-site return path wins; otherwise customers go home, partners and staff to
+    // their own area (`afterSignInPath`, which also refuses open redirects and the sign-in page itself).
+    router.push(afterSignInPath({ next, role: account.role, locale, signUp: event.startsWith('sign_up') }));
     return 'leaving';
   }
 
-  /** Real mode: load the profile from the API, mirror it for the browser-data screens, go home. */
-  async function finishReal(event: (role: DemoRole) => string): Promise<Outcome> {
+  /**
+   * Real mode: mirror the profile for the browser-data screens and go. The password sign-in answer carries the profile
+   * (2026-12-02), so navigation waits for no other call; without one (an older API) it is loaded from `/v1/me`.
+   */
+  async function finishReal(
+    event: (role: DemoRole) => string,
+    known?: Awaited<ReturnType<RealClient['fetchMe']>>,
+  ): Promise<Outcome> {
     const r = await real();
-    const me = await r.fetchMe();
+    const me = known ?? (await r.fetchMe());
     if (me === 'blocked') {
       await r.signOutReal();
       failForm(t('blocked'));
@@ -342,7 +351,11 @@ export function LoginFlow() {
     track('auth_timing', { ...attempt.done(outcome), path: window.location.pathname });
   }
   const outcomeOf = (reason: string): AuthOutcome =>
-    reason === 'invalid' || reason === 'locked' || reason === 'staff_mismatch' || reason === 'staff_expired'
+    reason === 'invalid' ||
+    reason === 'locked' ||
+    reason === 'staff_mismatch' ||
+    reason === 'staff_expired' ||
+    reason === 'blocked'
       ? 'invalid'
       : reason === 'turnstile'
         ? 'bot_check_failed'
@@ -595,6 +608,7 @@ export function LoginFlow() {
       else if (res.reason === 'locked')
         failForm(t('locked', { minutes: Math.max(1, Math.ceil((res.retryAfterSeconds ?? 900) / 60)) }));
       else if (res.reason === 'turnstile') failForm(t('errBotCheck'));
+      else if (res.reason === 'blocked') failForm(t('blocked'));
       else if (res.reason === 'network') failForm(t('errNetwork'));
       else failForm(t('errUnavailable'));
       return undefined;
@@ -614,7 +628,8 @@ export function LoginFlow() {
       goTo('staff');
       return undefined;
     }
-    const finished = await attempt.stage('finishMs', () => finishReal(event));
+    attempt.note({ exchangeMs: res.timing.exchangeMs, ...res.timing.server });
+    const finished = await attempt.stage('finishMs', () => finishReal(event, res.me));
     reportTiming(attempt, finished === 'leaving' ? 'ok' : 'error');
     return finished;
   }
@@ -678,11 +693,13 @@ export function LoginFlow() {
         if (!res.ok && res.reason === 'staff_expired') codeFail('expired');
         else if (!res.ok && res.reason === 'staff_mismatch') failForm(t('errStaffOtherAccount'));
         else if (!res.ok && res.reason === 'turnstile') failForm(t('errBotCheck'));
+        else if (!res.ok && res.reason === 'blocked') failForm(t('blocked'));
         else failForm(t('errUnavailable'));
         return undefined;
       }
       pendingPassword.current = '';
-      const finished = await attempt.stage('finishMs', () => finishReal((role) => `login_${role}`));
+      attempt.note({ exchangeMs: res.timing.exchangeMs, ...res.timing.server });
+      const finished = await attempt.stage('finishMs', () => finishReal((role) => `login_${role}`, res.me));
       reportTiming(attempt, finished === 'leaving' ? 'ok' : 'error');
       return finished;
     });

@@ -71,7 +71,9 @@ test.describe('sign-in (spec 01: phone OTP once, then password)', () => {
     await page.getByRole('button', { name: 'Show password' }).click();
     await expect(page.getByLabel('Password', { exact: true })).toHaveAttribute('type', 'text');
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-    await expect(page).toHaveURL(/\/account$/);
+    // Customers land on the home page (founder 2026-12-02); the account page still greets them.
+    await expect(page).toHaveURL(/^https?:\/\/[^/]+\/$/);
+    await page.goto('/account');
     await expect(page.getByRole('heading', { name: 'Hello, Ravi Sahu' })).toBeVisible();
     // v4 header (2026-11-23): the account link became the avatar button that opens the account menu.
     await expect(page.locator('[data-track="header_account"]')).toHaveAccessibleName(/Account menu,\s*Ravi/);
@@ -211,7 +213,7 @@ test.describe('sign-in (spec 01: phone OTP once, then password)', () => {
     await page.goto('/account/profile');
     await signOut(page);
     await signIn(page, '9876543210', '/login?next=https%3A%2F%2Fevil.example');
-    await expect(page).toHaveURL(/\/account$/);
+    await expect(page).toHaveURL(/^https?:\/\/[^/]+\/$/);
   });
 });
 

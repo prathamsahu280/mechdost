@@ -1,7 +1,7 @@
 import type { Context } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import { ApiError } from '../errors';
-import type { RateLimiter, RateRule } from '../rate-limit/limiter';
+import type { RateLimiter, RateResult, RateRule } from '../rate-limit/limiter';
 import type { AppEnv } from '../types';
 
 /** Limits from docs/specs/13 "Abuse protection". Values tuned later via settings/overrides. */
@@ -46,7 +46,11 @@ export async function enforceRate(
   key: string,
   weight?: number,
 ) {
-  const r = await limiter.hit(rule, key, weight);
+  applyRate(c, await limiter.hit(rule, key, weight), weight);
+}
+
+/** The headers and the 429 of one counted limit (`enforceRate` without the count, for counts made side by side). */
+export function applyRate(c: Context<AppEnv>, r: RateResult, weight?: number) {
   const resetSeconds = Math.max(0, Math.ceil((r.resetAt - Date.now()) / 1000));
   if (weight === undefined) {
     c.header('RateLimit-Limit', String(r.limit));

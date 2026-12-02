@@ -75,6 +75,10 @@ derived by the server (verified session user id on `/v1/ustaad/join`; the normal
 that insert fails there is no bypass. Never on guest forms, partner applications, support, password reset or the attest
 page. Rate limits unchanged. Tests: `apps/api/test/qa-turnstile-bypass.test.ts`. Runbook: deploy.md § 7.1.
 
+## Sign-in speed without weaker checks (2026-12-02)
+
+Password sign-in runs independent steps side by side but decides in the old order (per-IP limit → Cloudflare → failure count before Firebase → password → staff code once). Accepted costs: a request the per-IP limit refuses still made one Cloudflare siteverify call and one account lookup; a staff second call asks Firebase's revocation check beside the password check (its verdict is used only after the password passed). Deactivated and fully blocked accounts get no custom token (403). `Server-Timing` only on successful answers (a failed attempt's stage split could reveal whether an account exists). Spec 01 "Sign-in speed and landing".
+
 ## Acceptance tests
 
 RBAC matrix (every endpoint × role) generated from the permission table; cross-tenant 404s; four-eyes rejection; rate limits 429 with headers; Turnstile verification mocked; CSP header present; webhook signature failure 400; audit row per mutation.

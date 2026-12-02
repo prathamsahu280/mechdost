@@ -1,5 +1,6 @@
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import { isStaffGrant, type SignInIdentifier } from '@mechdost/shared/auth';
+import type { Grant } from '@mechdost/shared/rbac';
 import type { PgUpdateSetSource } from 'drizzle-orm/pg-core';
 import { auditLog, users } from '../schema';
 import { ConflictError, pgCode, ValidationError } from './errors';
@@ -33,6 +34,12 @@ const userColumns = {
 export type UserRecord = Pick<typeof users.$inferSelect, keyof typeof userColumns>;
 
 const E164 = /^\+[1-9][0-9]{7,14}$/;
+
+/** One profile row by id (the sign-in answer's profile), or undefined. */
+export async function findUserRecord(db: Tx, userId: string): Promise<UserRecord | undefined> {
+  const rows = await db.select(userColumns).from(users).where(eq(users.id, userId)).limit(1);
+  return rows[0];
+}
 
 async function findByFirebaseUid(db: Tx, firebaseUid: string): Promise<UserRecord | undefined> {
   const rows = await db.select(userColumns).from(users).where(eq(users.firebaseUid, firebaseUid)).limit(1);
@@ -237,6 +244,8 @@ export interface PasswordAccount {
   status: string;
   /** Holds a staff grant: signs in with password **and** a phone code (decision 2026-11-01). */
   staff: boolean;
+  /** Every grant the account holds (the sign-in answer's profile uses them without a second query). */
+  grants: Grant[];
 }
 
 /**
@@ -262,7 +271,8 @@ export async function findPasswordAccount(db: Tx, ident: SignInIdentifier): Prom
     )
     .limit(1);
   if (!u) return null;
-  return { ...u, staff: (await loadGrants(db, u.userId)).some(isStaffGrant) };
+  const grants = await loadGrants(db, u.userId);
+  return { ...u, staff: grants.some(isStaffGrant), grants };
 }
 
 /**

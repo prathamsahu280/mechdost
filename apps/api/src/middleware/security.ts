@@ -105,6 +105,8 @@ export function securityMiddleware(config: Config) {
         'RateLimit-Limit',
         'RateLimit-Remaining',
         'RateLimit-Reset',
+        // Sign-in stage split, read by the login page for `auth_timing` (2026-12-02); set on successful sign-ins only.
+        'Server-Timing',
       ],
       maxAge: 600,
       credentials: false, // bearer tokens, not cookies → no CSRF surface on the API

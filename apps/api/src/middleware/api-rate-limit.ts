@@ -1,6 +1,6 @@
 import { createMiddleware } from 'hono/factory';
 import { BEARER } from './auth';
-import { enforceRate } from './rate-limit';
+import { applyRate } from './rate-limit';
 import type { ApiLimitsProvider } from '../rate-limit/api-limits';
 import type { AppDeps, AppEnv } from '../types';
 
@@ -16,12 +16,11 @@ export function apiRateLimit(deps: Pick<AppDeps, 'rateLimiter' | 'verifier'>, li
     const ip = c.get('clientIp');
     const { signedInPerMinute, guestPerIpPerMinute, ipFloodPerMinute } = await limits.get();
 
-    await enforceRate(
-      c,
-      deps.rateLimiter,
-      { name: 'api_ip_flood', limit: ipFloodPerMinute, windowSeconds: 60 },
-      ip,
-    );
+    // The flood ceiling and the per-account (or guest) limit are counted side by side (sign-in speed, 2026-12-02):
+    // both counts happen either way, and they decide in the same order as before (flood first).
+    const floodRule = { name: 'api_ip_flood', limit: ipFloodPerMinute, windowSeconds: 60 };
+    const flood = deps.rateLimiter.hit(floodRule, ip);
+    flood.catch(() => undefined);
 
     const token = BEARER.exec(c.req.header('authorization') ?? '')?.[1];
     let uid: string | null = null;
@@ -35,21 +34,14 @@ export function apiRateLimit(deps: Pick<AppDeps, 'rateLimiter' | 'verifier'>, li
       }
     }
 
-    if (uid) {
-      await enforceRate(
-        c,
-        deps.rateLimiter,
-        { name: 'api_user', limit: signedInPerMinute, windowSeconds: 60 },
-        uid,
-      );
-    } else {
-      await enforceRate(
-        c,
-        deps.rateLimiter,
-        { name: 'api_guest', limit: guestPerIpPerMinute, windowSeconds: 60 },
-        ip,
-      );
-    }
+    const [floodResult, ownResult] = await Promise.all([
+      flood,
+      uid
+        ? deps.rateLimiter.hit({ name: 'api_user', limit: signedInPerMinute, windowSeconds: 60 }, uid)
+        : deps.rateLimiter.hit({ name: 'api_guest', limit: guestPerIpPerMinute, windowSeconds: 60 }, ip),
+    ]);
+    applyRate(c, floodResult);
+    applyRate(c, ownResult);
     await next();
   });
 }

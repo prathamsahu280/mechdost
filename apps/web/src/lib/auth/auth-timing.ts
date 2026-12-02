@@ -8,10 +8,23 @@ import type { ClientEvents } from '@mechdost/shared/analytics';
 export type AuthFlow = ClientEvents['auth_timing']['flow'];
 export type AuthOutcome = ClientEvents['auth_timing']['outcome'];
 export type TimedStage = 'botCheckMs' | 'apiMs' | 'smsSendMs' | 'codeConfirmMs' | 'finishMs';
+/** Parts measured elsewhere: the Firebase token exchange inside `apiMs` and the API's own split (Server-Timing). */
+export type NotedPart =
+  | 'exchangeMs'
+  | 'srvMs'
+  | 'srvRateMs'
+  | 'srvBotMs'
+  | 'srvDbMs'
+  | 'srvPwMs'
+  | 'srvStaffMs'
+  | 'srvSessionMs'
+  | 'srvTokenMs';
 
 export interface AuthTiming {
   /** Runs `work`, adding its duration to `name` (a stage that runs twice, e.g. a retry, adds up). */
   stage<T>(name: TimedStage, work: () => Promise<T>): Promise<T>;
+  /** Adds parts measured elsewhere (a part noted twice, e.g. on a retry, adds up). */
+  note(parts: Partial<Record<NotedPart, number>>): void;
   /** Cloudflare asked the person to do something. */
   challengeShown(): void;
   /** The Cloudflare check was not needed (a signed staff challenge stood in for it). */
@@ -24,7 +37,7 @@ const whole = (ms: number) => Math.max(0, Math.min(600_000, Math.round(ms)));
 
 export function startTiming(flow: AuthFlow, now: () => number = () => performance.now()): AuthTiming {
   const began = now();
-  const stages: Partial<Record<TimedStage, number>> = {};
+  const stages: Partial<Record<TimedStage | NotedPart, number>> = {};
   let shown = false;
   let skipped = false;
   return {
@@ -35,6 +48,10 @@ export function startTiming(flow: AuthFlow, now: () => number = () => performanc
       } finally {
         stages[name] = (stages[name] ?? 0) + (now() - at);
       }
+    },
+    note(parts) {
+      for (const [name, ms] of Object.entries(parts) as [NotedPart, number | undefined][])
+        if (ms !== undefined) stages[name] = (stages[name] ?? 0) + ms;
     },
     challengeShown() {
       shown = true;
@@ -50,7 +67,8 @@ export function startTiming(flow: AuthFlow, now: () => number = () => performanc
         challengeShown: shown,
         botCheckSkipped: skipped,
       };
-      for (const [name, ms] of Object.entries(stages) as [TimedStage, number][]) out[name] = whole(ms);
+      for (const [name, ms] of Object.entries(stages) as [TimedStage | NotedPart, number][])
+        out[name] = whole(ms);
       return out;
     },
   };
