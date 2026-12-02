@@ -934,6 +934,12 @@
   gap: 8px;
   min-height: 44px;
 }
+/* Below 360 px a long credit takes two lines (the Tilt switch beside it): keep that height for every vehicle. */
+@media (max-width: 359px) {
+  .gb-under {
+    min-height: 66px;
+  }
+}
 .gb-credit {
   flex: 1;
   min-width: 0;
@@ -1139,8 +1145,10 @@
 }
 /* Rolling odometer (founder 2026-11-30): each cell shows one row of a 0–9 strip; the strip slides to the digit. */
 .g-odo > span {
+  /* A block, not the flip grid: the strip's 1000 % height must resolve against this 34 px cell (a grid cell gave
+     an indefinite row and a 2000 px strip, so the digits showed blank: render check 2026-12-02). */
+  display: block;
   overflow: hidden;
-  place-items: start stretch;
 }
 .g-odo .g-roll {
   display: flex;

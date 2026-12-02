@@ -31,6 +31,10 @@ describe('garage.css', () => {
     expect(lineHeight).toBe('40px');
   });
 
+  it('odometer cells are blocks, so the 0-9 strip resolves 1000 % against the 34 px cell (render check 2026-12-02: a grid cell made the strip 2000 px tall and the digits blank)', () => {
+    expect(rule('.g-odo > span')).toContain('display: block');
+  });
+
   it('the shelf strip may shrink below its content (it widened the page at 320 px)', () => {
     expect(rule('.g-shelf')).toContain('min-width: 0');
   });
