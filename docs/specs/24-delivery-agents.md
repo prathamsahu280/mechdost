@@ -348,7 +348,7 @@ On an agent-delivered order from **Packed**: **Mark ready for pickup** (instead 
 delivery partner" with the **pickup code** (big digits, "tell it only at handover"); when accepted "{first name}
 ({vehicle}) is coming to pick it up"; after pickup "Picked up by …"; **Parcel coming back** with the agent's return
 code entry; MechDost's **"Can you deliver this order yourself?"** with Yes / We can't (reason). A **Who delivers your
-orders** card: the mode in words, one request at a time to change it (owner only; reason codes), withdraw, earlier
+orders** card: the mode in words, one request at a time to change it (owner only, enforced in the API since audit batch B 2026-12-02: shop staff get 403 `OWNER_ONLY`; reason codes), withdraw, earlier
 requests with their outcome.
 
 ### Customer order page
