@@ -34,4 +34,11 @@ describe('home welcome reminder loader', () => {
     expect(page).toContain('<WelcomeReminderLazy locale={locale} labels={welcome} />');
     expect(read('../src/components/home/welcome-reminder.tsx')).not.toContain('next-intl');
   });
+
+  it('the reminder uses no server-only link (LocalLink reads next-intl, and home has no intl provider in the browser)', () => {
+    // Audit run 46830336002: ButtonLink → LocalLink → useLocale() threw and the home page showed its error screen.
+    const runtime = imports(read('../src/components/home/welcome-reminder.tsx')).map((i) => i.from);
+    expect(runtime).not.toContain('@/components/ui/button-link');
+    expect(runtime).not.toContain('@/components/ui/local-link');
+  });
 });

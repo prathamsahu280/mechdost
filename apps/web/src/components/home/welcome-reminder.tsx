@@ -1,11 +1,12 @@
 'use client';
 
 import { MailWarning, X } from 'lucide-react';
+import NextLink from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { ButtonLink } from '@/components/ui/button-link';
 import { useSession } from '@/demo/session-state';
 import { useEmailStatus } from '@/lib/auth/use-email-status';
 import { clearWelcome, readWelcome } from '@/lib/auth/welcome-flag';
+import { localePath } from '@/lib/locale-path';
 
 /** Texts read on the server (`lib/welcome-labels.ts`): this chunk carries no messages. `{name}`/`{email}` are filled here. */
 export interface WelcomeLabels {
@@ -119,14 +120,14 @@ export default function WelcomeReminder({ locale, labels }: WelcomeReminderProps
           <X aria-hidden="true" className="size-5 shrink-0" />
         </button>
       </div>
-      <ButtonLink
-        href="/account#verify-email-title"
-        arrow={false}
+      {/* next/link, not ButtonLink: LocalLink needs the i18n provider, which this island does not have (audit 46830336002). */}
+      <NextLink
+        href={localePath('/account#verify-email-title', locale)}
         data-track="home_welcome_verify"
-        className="mt-4"
+        className="mt-4 inline-flex min-h-11 items-center justify-center rounded-button bg-accent-button px-5 text-sm font-bold text-white transition-colors duration-200 hover:bg-accent-button-hover"
       >
         {labels.verify}
-      </ButtonLink>
+      </NextLink>
     </section>
   );
 }
