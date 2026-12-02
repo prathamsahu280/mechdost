@@ -4301,3 +4301,33 @@ right?"; "I searched 'apply' and it didn't show any page related to that"; "so y
   of this morning only as the carrier of the logic; it is not to be deployed as the final look.
 - **Found on the way:** the live product Amaron Black BL40RMF serves an "image not available" picture (catalogue
   data), worth a look in Admin → Catalogue.
+
+## 2026-12-03 — Header search look: design A, Spotlight with live preview (Q-SEARCH-3)
+
+Founder: first "design B … for now", then the same day "search, we can go ahead with the first one". **A is built**
+(B was started and dropped; nothing of B remains except shared parts).
+
+- **From 1024 px:** a centred palette, 880 px wide, 96 px from the top, radius 24, `shadow-dialog`, over the page dimmed
+  (`navy/50`, 6 px blur). A 76 px field row: accent search icon, 24 px Manrope field, `Esc` key cap, close button.
+  Below: the grouped list (rows 56 px: 40 px icon tile or product photo, bold title with matched words highlighted, a
+  muted line, the price on product rows, an Enter glyph on the highlighted row) and a 320 px **live preview** of what
+  Enter would open (the highlighted row, else the first): a product's large photo, name, brand and spec, price and
+  "View product"; a page's icon, name, description and "Open"; the "Search for …" row and "Show results"; the Ask row
+  and "Ask the assistant". The preview is `aria-hidden` and its button is out of the Tab order (the list is the
+  keyboard and screen-reader path; the button repeats a click on the row). Footer key hints. Opening: fade + slight
+  rise and scale (0.26 s); the preview fades when the highlight moves; none under reduced motion.
+- **Under 1024 px:** a full-height sheet: a 48 px back button and a 52 px field on top (safe area kept), the list only
+  (no preview); "Shop by category" as tiles in three columns.
+- **Content:** before typing: recent searches (Clear), "Go to" shortcuts with one line each (Mechanic Network, My
+  Garage, Roadside help, workshops, track an order, offers or bulk quotes, help), "Shop by category" (six categories,
+  chips from 1024 px). While typing: "Search for …" first; a strong page match before the products, a weak one after;
+  products with photo and price (`pricePaise` / `priceFrom` added to `/v1/search/suggest`: the best offer for the
+  city, else the lowest MRP; "from" when packs differ); categories; brands. Nothing found: a line, the hint, the Ask
+  MechDost row and "Browse all products".
+- **Page finding after the founder's request to fix the blind-set gaps** (Hinglish fillers and verbs as stop words,
+  Hindi verbs and nouns as synonyms, one-letter typos in 4-letter words when the first letter agrees, "band" = off):
+  first blind set 76 % → 96 % (now a tuned regression set); a **new blind set of 40** long, conversational Hinglish
+  sentences, written by a separate model and run once untuned: **32.5 % top-1**. The matcher is strong on short
+  queries and weak on long sentences, where the rule "half of the words must be explained" fails because of the many
+  words no phrase holds ("kisi garage mein", "hamesha ke liye"). Next step (not done, queued as Q-SEARCH-5): score
+  long queries by their best-explained words instead of the share explained, and measure on a third blind set.

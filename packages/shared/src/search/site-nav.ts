@@ -184,8 +184,36 @@ const STOP = new Set(
     'gaya',
     'gayi',
     'gya',
-    'kaise',
+    'dikhao',
+    'dikha',
+    'dikhana',
+    'dekhna',
+    'dekho',
+    'dekhu',
+    'kare',
+    'karu',
+    'karen',
+    'karein',
+    'kar',
+    'aur',
+    'ya',
+    'use',
+    'wala',
+    'wali',
+    'wale',
+    'hona',
+    'raha',
+    'rahi',
+    'sab',
+    'sabhi',
+    'dikhaiye',
+    'batao',
     'कैसे',
+    'दिखाओ',
+    'देखना',
+    'और',
+    'वाला',
+    'सब',
     'कहाँ',
     'कहां',
     'कब',
@@ -384,6 +412,22 @@ const SYNONYMS: Readonly<Record<string, readonly string[]>> = {
   dukaan: ['shop'],
   naukri: ['job'],
   kaam: ['job', 'work'],
+  band: ['off', 'stop'],
+  bandh: ['off', 'stop'],
+  naam: ['name'],
+  डाउनलोड: ['download'],
+  बनाना: ['create', 'new'],
+  बनाएं: ['create', 'new'],
+  बदलना: ['change'],
+  नया: ['new'],
+  अकाउंट: ['account'],
+  डेटा: ['data'],
+  सामान: ['item', 'product'],
+  गलत: ['wrong'],
+  आया: ['received'],
+  थोक: ['bulk', 'wholesale'],
+  कोट: ['quote'],
+  उपयोग: ['use'],
 };
 const SYN_WEIGHT = 0.9;
 
@@ -415,6 +459,7 @@ function baseWordScore(t: Token, p: string): number {
   const pLen = Array.from(p).length;
   if (t.partial && qLen >= 2 && p.startsWith(q)) return qLen >= 3 || pLen <= 4 ? 0.9 : 0.6;
   if (pLen >= 4 && q.startsWith(p)) return 0.8;
+  if (qLen === 4 && pLen >= 5 && p.startsWith(q.slice(0, 1))) return distance(q, p, 1) <= 1 ? 0.7 : 0;
   if (qLen < 5 || pLen < 4) return 0;
   const max = qLen >= 8 ? 2 : 1;
   return distance(q, p, max) <= max ? 0.75 : 0;

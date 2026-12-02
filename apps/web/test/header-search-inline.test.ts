@@ -1,16 +1,17 @@
 /**
- * Phone search (founder 2026-12-02, replaces the inline field of 2026-11-27): under 1024 px the header's search icon
- * opens the same palette as a full-screen sheet with the field on top and the safe areas kept; from 1024 px it is the
- * centred palette. One native modal `<dialog>` for both (top layer: above the privacy banner and the chat sheet;
- * Esc, Back and the close button close it, focus returns to the opener).
+ * Header search, design A (founder 2026-12-03: first B, then "we can go ahead with the first one"; mock-up
+ * `a-spotlight.html`): from 1024 px a centred palette with a big field, the grouped list and a live preview of the
+ * highlighted row; under 1024 px a full-height sheet with a back button, the field on top and the list only. One native
+ * modal `<dialog>` (top layer; Esc, Back and the close buttons close it; focus returns to the opener).
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const src = (f: string) => readFileSync(join(__dirname, '..', 'src', 'components', 'site', f), 'utf8');
+const css = readFileSync(join(__dirname, '..', 'src', 'app', '[locale]', 'globals.css'), 'utf8');
 
-describe('phone search: icon in the top bar, full-screen sheet', () => {
+describe('phone: icon in the top bar, full-screen sheet', () => {
   it('the phone trigger sits inside the top bar', () => {
     const h = src('header.tsx');
     const phone = h.indexOf('variant="phone"');
@@ -24,50 +25,61 @@ describe('phone search: icon in the top bar, full-screen sheet', () => {
     expect(s).toMatch(/aria-expanded=\{isBar \? open : phoneOpen\}/);
     expect(s).toContain('aria-label={label}');
     expect(s).toMatch(/size-12[^']*nav:hidden/);
-    expect(s).not.toContain('inline={');
   });
 
-  it('the palette is a native modal dialog: full screen under 1024 px, centred from 1024 px', () => {
+  it('one native modal dialog: full height with safe areas on phones, a centred 880 px palette from 1024 px', () => {
     const p = src('header-search.tsx');
     expect(p).toContain('<dialog');
     expect(p).toContain('showModal()');
     expect(p).toContain('onCancel=');
     expect(p).toContain("e.key === 'Escape'");
     expect(p).toContain('id={INLINE_PANEL_ID}');
-    // Phone: the whole viewport (dynamic height for the keyboard), safe areas kept; desktop: 640 px, 78vh.
     expect(p).toMatch(/h-dvh/);
-    expect(p).toMatch(/pt-\[env\(safe-area-inset-top\)\]/);
-    expect(p).toMatch(/safe-area-inset-bottom/);
-    expect(p).toMatch(/nav:w-\[min\(640px,100%\)\]/);
-    // The page behind does not scroll while it is open.
+    expect(p).toContain('safe-area-inset-top');
+    expect(p).toContain('safe-area-inset-bottom');
+    expect(p).toContain('nav:w-[min(880px,calc(100%-32px))]');
     expect(p).toMatch(/document\.body\.style\.overflow = 'hidden'/);
   });
-
-  it('footer key hints show from 1024 px only', () => {
-    expect(src('header-search.tsx')).toMatch(/hidden shrink-0 items-center gap-4 border-t[^"]*nav:flex/);
-  });
 });
 
-describe('search field and close button share one height (paired-align, founder 2026-12-01)', () => {
-  const file = src('header-search.tsx');
-  it('48 px on phones, 44 px from 1024 px, for both', () => {
-    expect(file).toMatch(/className="h-12 min-w-0 flex-1[^"]*nav:h-11/);
-    expect(file).toMatch(/grid size-12 shrink-0[^"]*nav:size-11/);
+describe('design A layout (Spotlight with live preview)', () => {
+  const p = src('header-search.tsx');
+  it('a centred 880 px palette from 1024 px with a 76 px field row; the list and a 320 px preview side by side', () => {
+    expect(p).toContain('nav:w-[min(880px,calc(100%-32px))]');
+    expect(p).toContain('nav:h-[76px]');
+    expect(p).toMatch(/<aside\s+aria-hidden="true"\s+className="hidden w-\[320px\]/);
+    expect(p).toContain('const previewRow = rows[active] ?? rows[0];');
   });
-});
-
-describe('rows: one height, a clear selected state, 44 px+ targets', () => {
-  const file = src('header-search.tsx');
-  it('every option is at least 48 px high and the selected one has the accent bar', () => {
-    expect(file).toMatch(/relative flex min-h-12 cursor-pointer items-center/);
-    expect(file).toContain('before:bg-accent');
+  it('the preview button is never in the Tab order (the list is the keyboard path)', () => {
+    expect(p).toContain('tabIndex={-1}');
   });
-  it('section headers label their groups and are not options', () => {
-    expect(file).toMatch(/role="group"\s+aria-labelledby=/);
-    expect(file).toMatch(
-      /role="presentation"[\s\S]{0,240}g\.id === 'recent'\s*\?\s*`\$\{headerClass\} flex min-h-12/,
+  it('phones: a back button and the field on top, the list only', () => {
+    expect(p).toMatch(/ArrowLeft[\s\S]{0,80}size-\[22px\]/);
+    expect(p).toMatch(/hidden w-\[320px\][^"]*nav:flex/);
+  });
+  it('the field and the buttons beside it share one height (paired-align: 48 px phones, 44 px from 1024 px)', () => {
+    expect(p).toMatch(/className="h-12 min-w-0 flex-1[^"]*nav:h-11/);
+    expect(p).toMatch(
+      /grid size-12 shrink-0 place-items-center rounded-xl text-ink hover:bg-pill nav:hidden/,
     );
-    // The listbox exists only when it has options (no empty listbox for axe or screen readers).
-    expect(file).toContain('{rows.length > 0 ? (');
+    expect(p).toMatch(/hidden size-11 shrink-0 place-items-center/);
+  });
+  it('every option is a 48 px+ target with a clear selected state (pill background and the accent bar)', () => {
+    expect(p).toMatch(/relative flex min-h-14 cursor-pointer items-center/);
+    expect(p).toContain('before:bg-accent');
+    expect(p).toMatch(/flex min-h-11 cursor-pointer flex-col items-center/);
+  });
+  it('section headers label their groups and are not options; the listbox exists only with options', () => {
+    expect(p).toMatch(/role="group"\s+aria-labelledby=\{headId\}/);
+    expect(p).toMatch(/id=\{headId\}\s+role="presentation"/);
+    expect(p).toContain('{rows.length > 0 ? (');
+  });
+  it('motion only from 1024 px and never under reduced motion', () => {
+    expect(css).toMatch(
+      /@media \(min-width: 1024px\) and \(prefers-reduced-motion: no-preference\)\s*\{\s*\.search-pop/,
+    );
+  });
+  it('key hints show from 1024 px only', () => {
+    expect(p).toMatch(/hidden h-12 shrink-0 items-center gap-5 border-t[^"]*nav:flex/);
   });
 });

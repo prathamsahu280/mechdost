@@ -262,7 +262,7 @@ export async function prepare(page: Page, c: AuditCase): Promise<string[]> {
         const typed = c.locale === 'hi' && q === 'mechanic network' ? 'मैकेनिक नेटवर्क' : q;
         await page.getByRole('combobox').fill(typed);
         await page.getByRole('option').first().waitFor({ state: 'visible' });
-        if (q !== 'exide') {
+        if (q === 'mechanic network' || q === 'ustaad') {
           await page
             .locator('#header-search-panel [data-row-kind="page"]')
             .first()

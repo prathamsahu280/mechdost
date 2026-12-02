@@ -30,6 +30,18 @@ const SEARCH_SHORTCUTS = [
   'bulk_quote',
   'help',
 ] as const;
+type ShortcutId = (typeof SEARCH_SHORTCUTS)[number];
+const SHORTCUT_SUBTITLE: ReadonlySet<string> = new Set<string>(SEARCH_SHORTCUTS);
+const isShortcut = (id: string): id is ShortcutId => SHORTCUT_SUBTITLE.has(id);
+/** The search palette's "Shop by category" row (design A, founder 2026-12-03). */
+const SEARCH_CATEGORIES = [
+  'batteries',
+  'tyres',
+  'lubricants',
+  'filters',
+  'spareParts',
+  'accessories',
+] as const;
 
 /** Brand SVGs (traced from the supplied logo, Q172): navy + orange for light, white + orange for dark. */
 export const BRAND_LOGO = {
@@ -113,7 +125,6 @@ export function AnnouncementBar({ region }: { region: string }) {
 function useSearchData(locale: string, roadside: boolean, overrides: SearchNavOverrides): SearchData {
   const c = useTranslations('chrome');
   const s = useTranslations('siteSearch');
-  const rsa = useTranslations('roadside');
   const cat = useTranslations('categories');
   // Site navigation (founder 2026-12-02): the destinations this build and city offer, titled here (locale files);
   // the registry's keywords and the matcher load with the palette.
@@ -129,7 +140,7 @@ function useSearchData(locale: string, roadside: boolean, overrides: SearchNavOv
       {
         id: d.id,
         title: s(`dest_${d.id}`),
-        ...(d.id === 'roadside' ? { subtitle: rsa('searchBody') } : {}),
+        ...(isShortcut(d.id) ? { subtitle: s(`sub_${d.id}`) } : {}),
       },
     ];
   });
@@ -175,6 +186,15 @@ function useSearchData(locale: string, roadside: boolean, overrides: SearchNavOv
       hintClose: s('hintClose'),
       enterKey: s('enterKey'),
       askAssistant: s('askAssistant', { query: '{query}' }),
+      shopByCategory: s('shopByCategory'),
+      previewProduct: s('previewProduct'),
+      previewOpen: s('previewOpen'),
+      previewSearch: s('previewSearch'),
+      previewSearchBody: s('previewSearchBody'),
+      previewAskTitle: s('previewAskTitle'),
+      previewAsk: s('previewAsk'),
+      previewAskBody: s('previewAskBody', { query: '{query}' }),
+      priceFrom: s('priceFrom', { price: '{price}' }),
       signInToOpen: s('signInToOpen'),
     },
     pages: [...pages, ...adminPages],
@@ -182,7 +202,8 @@ function useSearchData(locale: string, roadside: boolean, overrides: SearchNavOv
     askAssistant: true,
     shortcuts: SEARCH_SHORTCUTS.filter((id) => offered.has(id)).slice(0, 6),
     popular: [c('popular1'), c('popular2'), c('popular3'), c('popular4'), c('popular5')],
-    categories: (['tyres', 'batteries', 'lubricants', 'filters'] as const).map((key) => ({
+    categories: SEARCH_CATEGORIES.map((key) => ({
+      key,
       label: cat(key),
       href: localePath(`/shop?category=${CATEGORY_SLUGS[key]}`, locale),
     })),

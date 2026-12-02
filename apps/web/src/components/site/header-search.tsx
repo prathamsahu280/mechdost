@@ -5,6 +5,9 @@ import { usePathname, useRouter } from 'next/navigation';
 import {
   BadgeCheck,
   Bell,
+  ArrowLeft,
+  ArrowRight,
+  BatteryFull,
   Bike,
   Boxes,
   CalendarDays,
@@ -15,6 +18,8 @@ import {
   ClipboardList,
   Coins,
   CornerDownLeft,
+  Disc,
+  Droplet,
   FileText,
   Handshake,
   Heart,
@@ -36,8 +41,10 @@ import {
   Shield,
   ShoppingCart,
   Siren,
+  Sparkles,
   Store,
   Tag,
+  TrendingUp,
   Truck,
   UserRound,
   Users,
@@ -46,8 +53,18 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react';
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
+  type ReactNode,
+} from 'react';
 import { createPortal } from 'react-dom';
+import { formatINR } from '@mechdost/shared/money';
 import { productPhotoPath, variantForWidth } from '@mechdost/shared/product-photos';
 import { scrubFreeText } from '@mechdost/shared/privacy';
 import { SUGGEST_MAX, SUGGEST_QUERY_MIN, type SuggestItemDto } from '@mechdost/shared/search-api';
@@ -123,7 +140,7 @@ const ICONS: Record<NavIcon, LucideIcon> = {
   chart: ChartColumn,
 };
 
-type RowKind = 'all' | 'page' | 'recent' | 'ask' | SuggestItemDto['kind'];
+type RowKind = 'all' | 'page' | 'recent' | 'popular' | 'ask' | 'tile' | SuggestItemDto['kind'];
 interface Row {
   key: string;
   kind: RowKind;
@@ -140,12 +157,43 @@ interface Row {
   sizeSku?: string | null;
   /** Shortcut row (before typing) rather than a match. */
   shortcut?: boolean;
+  /** Products: "₹4,818" or "from ₹525". */
+  price?: string | null;
 }
+/**
+ * Design A (founder 2026-12-03, mock-up `a-spotlight.html`): one grouped list of rows (categories before typing are
+ * chips from 1024 px and tiles on phones) and, from 1024 px, a live preview of the highlighted row beside it.
+ */
+type Layout = 'rows' | 'cats';
 interface Group {
   id: string;
   label: string | null;
   rows: Row[];
+  layout: Layout;
 }
+
+/** Icons of the list rows that carry none of their own. */
+const ROW_ICON: Record<RowKind, LucideIcon> = {
+  all: Search,
+  page: Link2,
+  recent: History,
+  popular: TrendingUp,
+  ask: MessageCircleQuestion,
+  tile: Package,
+  brand: BadgeCheck,
+  range: Layers,
+  category: Shapes,
+  product: Package,
+};
+/** The round tiles of "Shop by category" (category keys of the header's list). */
+const CATEGORY_ICONS: Readonly<Record<string, LucideIcon>> = {
+  batteries: BatteryFull,
+  tyres: Disc,
+  lubricants: Droplet,
+  filters: Shapes,
+  spareParts: Package,
+  accessories: Sparkles,
+};
 
 // ── Recent searches: this device only, scrubbed of phone numbers and emails, at most 5 ────────────────────────────
 
@@ -247,6 +295,8 @@ export default function HeaderSearch({ data, onClose: close }: SearchPanelProps)
             subtitle: s.subtitle,
             photo: null,
             matchedSize: null,
+            pricePaise: null,
+            priceFrom: false,
           }));
         }
         if (ctl.signal.aborted) return;
@@ -318,6 +368,7 @@ export default function HeaderSearch({ data, onClose: close }: SearchPanelProps)
     groups.push({
       id: 'all',
       label: null,
+      layout: 'rows',
       rows: [
         {
           key: 'all',
@@ -332,6 +383,7 @@ export default function HeaderSearch({ data, onClose: close }: SearchPanelProps)
     const pages: Group = {
       id: 'pages',
       label: copy.section.pages,
+      layout: 'rows',
       rows: pageMatches.flatMap((m, i) => {
         const d = byId.get(m.id);
         return d
@@ -354,6 +406,7 @@ export default function HeaderSearch({ data, onClose: close }: SearchPanelProps)
     const suggestion = (kinds: readonly SuggestItemDto['kind'][], id: string, label: string): Group => ({
       id,
       label,
+      layout: 'rows',
       rows: items
         .filter((item) => kinds.includes(item.kind))
         .map((item, i) => ({
@@ -371,13 +424,20 @@ export default function HeaderSearch({ data, onClose: close }: SearchPanelProps)
           position: i + 1,
           photo: item.photo,
           sizeSku: item.matchedSize?.sku ?? null,
+          price:
+            item.pricePaise === null
+              ? null
+              : item.priceFrom
+                ? copy.priceFrom.replace('{price}', formatINR(item.pricePaise))
+                : formatINR(item.pricePaise),
         })),
     });
     const strong = (pageMatches[0]?.score ?? 0) >= STRONG_PAGE;
+    // A strong page match ("ustaad", "where is my order") comes before the products; a weak one after them.
     const catalogue = [
+      suggestion(['product'], 'products', copy.section.products),
       suggestion(['category'], 'categories', copy.section.categories),
       suggestion(['brand', 'range'], 'brands', copy.section.brands),
-      suggestion(['product'], 'products', copy.section.products),
     ];
     groups.push(...(strong ? [pages, ...catalogue] : [...catalogue, pages]));
     // Nothing matched well (no strong page, no product yet): offer the assistant with the words (founder 2026-12-02).
@@ -385,6 +445,7 @@ export default function HeaderSearch({ data, onClose: close }: SearchPanelProps)
       groups.push({
         id: 'ask',
         label: null,
+        layout: 'rows',
         rows: [
           {
             key: 'ask',
@@ -402,6 +463,7 @@ export default function HeaderSearch({ data, onClose: close }: SearchPanelProps)
     groups.push({
       id: 'recent',
       label: copy.section.recent,
+      layout: 'rows',
       rows: recent.map((q, i) => ({
         key: `recent:${q}`,
         kind: 'recent' as const,
@@ -415,6 +477,7 @@ export default function HeaderSearch({ data, onClose: close }: SearchPanelProps)
     groups.push({
       id: 'shortcuts',
       label: copy.section.shortcuts,
+      layout: 'rows',
       rows: data.shortcuts.flatMap((id, i) => {
         const d = byId.get(id);
         return d
@@ -423,7 +486,7 @@ export default function HeaderSearch({ data, onClose: close }: SearchPanelProps)
                 key: `page:${d.id}`,
                 kind: 'page' as const,
                 label: d.title,
-                subtitle: null,
+                subtitle: d.subtitle,
                 href: destHref(d),
                 icon: d.icon,
                 dest: d.id,
@@ -433,6 +496,20 @@ export default function HeaderSearch({ data, onClose: close }: SearchPanelProps)
             ]
           : [];
       }),
+    });
+    groups.push({
+      id: 'cats',
+      label: copy.shopByCategory,
+      layout: 'cats',
+      rows: data.categories.map((c, i) => ({
+        key: `tile:${c.key}`,
+        kind: 'tile' as const,
+        label: c.label,
+        subtitle: null,
+        href: c.href,
+        icon: CATEGORY_ICONS[c.key] ?? Package,
+        position: i + 1,
+      })),
     });
   }
   const shown = groups.filter((g) => g.rows.length > 0);
@@ -482,6 +559,15 @@ export default function HeaderSearch({ data, onClose: close }: SearchPanelProps)
       searchTyped(row.label, 'header_recent');
       return;
     }
+    if (row.kind === 'popular') {
+      searchTyped(row.label, 'header');
+      return;
+    }
+    if (row.kind === 'tile') {
+      track('click', { id: 'header_search_category', path: window.location.pathname });
+      go(row.href);
+      return;
+    }
     if (row.kind === 'ask') {
       track('search_nav_selected', {
         dest: 'ask_assistant',
@@ -503,7 +589,12 @@ export default function HeaderSearch({ data, onClose: close }: SearchPanelProps)
       // Roadside keeps its own click id from spec 22 (one series for the promotion).
       if (row.dest === 'roadside')
         track('click', { id: 'header_search_roadside', path: window.location.pathname });
-    } else if (row.kind !== 'page') {
+    } else if (
+      row.kind === 'brand' ||
+      row.kind === 'range' ||
+      row.kind === 'category' ||
+      row.kind === 'product'
+    ) {
       track('search_suggestion_selected', {
         kind: row.kind,
         position: Math.min(Math.max(row.position, 1), 8),
@@ -541,124 +632,284 @@ export default function HeaderSearch({ data, onClose: close }: SearchPanelProps)
     }
   }
 
-  const chip =
-    'press m-1 inline-flex min-h-11 items-center gap-2 rounded-pill bg-pill px-3.5 text-[13px] font-semibold text-ink hover:bg-line';
-  const headerClass = 'px-3 pt-3 pb-1 text-[12px] font-bold text-muted';
+  const headerClass = 'flex items-center px-3 pt-3.5 pb-1.5 text-[12.5px] font-bold text-muted';
+
+  function optionProps(row: Row) {
+    const i = indexOf.get(row.key) ?? -1;
+    return {
+      on: i === active,
+      props: {
+        id: optionId(i),
+        role: 'option' as const,
+        'aria-selected': i === active,
+        'data-row-kind': row.kind,
+        onMouseDown: (e: ReactMouseEvent) => {
+          e.preventDefault(); // keep focus in the field
+        },
+        onClick: () => {
+          choose(i);
+        },
+        onMouseMove: () => {
+          if (i === active) return;
+          mouseMoved.current = true;
+          setActive(i);
+        },
+      },
+    };
+  }
+
+  function label(row: Row) {
+    return row.kind === 'all' || row.kind === 'recent' ? (
+      row.label
+    ) : (
+      <Highlight text={row.label} words={words} />
+    );
+  }
+
+  function thumb(photo: NonNullable<Row['photo']>, cls: string, px: number) {
+    return (
+      <span className={`relative block shrink-0 overflow-hidden bg-white ring-1 ring-line ${cls}`}>
+        <img
+          src={photoSrc(productPhotoPath(photo.path, variantForWidth(px)))}
+          alt=""
+          width={px}
+          height={px}
+          loading="lazy"
+          decoding="async"
+          className="size-full object-contain"
+          {...{ [IMG_FALLBACK_ATTR]: '' }}
+        />
+        <ItemPlaceholder kind="part" size="thumb" fallback />
+      </span>
+    );
+  }
 
   function renderRow(row: Row) {
-    const i = indexOf.get(row.key) ?? -1;
-    const on = i === active;
-    const Icon = row.icon;
+    const { on, props } = optionProps(row);
+    const Icon = row.icon ?? ROW_ICON[row.kind];
+    const accent = row.kind === 'page' || row.kind === 'ask';
     return (
       <li
         key={row.key}
-        id={optionId(i)}
-        role="option"
-        aria-selected={on}
-        data-row-kind={row.kind}
-        onMouseDown={(e) => {
-          e.preventDefault(); // keep focus in the field
-        }}
-        onClick={() => {
-          choose(i);
-        }}
-        onMouseMove={() => {
-          if (on) return;
-          mouseMoved.current = true;
-          setActive(i);
-        }}
-        className={`relative flex min-h-12 cursor-pointer items-center gap-3 rounded-xl px-3 py-1.5 text-sm text-ink ${
+        {...props}
+        className={`relative flex min-h-14 cursor-pointer items-center gap-3.5 rounded-2xl px-3 py-2 text-ink transition-colors duration-150 ${
           on
-            ? 'bg-pill before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-accent'
+            ? 'bg-pill before:absolute before:inset-y-3 before:left-0 before:w-[3px] before:rounded-full before:bg-accent'
             : ''
         }`}
       >
-        {row.kind === 'all' ? (
-          <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent-soft-text">
-            <Search aria-hidden="true" className="size-[18px]" />
-          </span>
-        ) : row.kind === 'product' ? (
+        {row.kind === 'product' ? (
           row.photo ? (
-            <span className="relative size-9 shrink-0 overflow-hidden rounded-inset bg-white">
-              <img
-                src={photoSrc(productPhotoPath(row.photo.path, variantForWidth(96)))}
-                alt=""
-                width={36}
-                height={36}
-                loading="lazy"
-                decoding="async"
-                className="size-9 object-contain"
-                {...{ [IMG_FALLBACK_ATTR]: '' }}
-              />
-              <ItemPlaceholder kind="part" size="thumb" fallback />
-            </span>
+            thumb(row.photo, 'size-10 rounded-[10px]', 96)
           ) : (
-            <span className="block size-9 shrink-0">
+            <span className="block size-10 shrink-0">
               <ItemPlaceholder kind="part" size="thumb" />
             </span>
           )
         ) : (
-          <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-pill text-muted">
-            {Icon ? (
-              <Icon aria-hidden="true" className="size-[18px]" strokeWidth={1.9} />
-            ) : row.kind === 'category' ? (
-              <Shapes aria-hidden="true" className="size-[18px]" strokeWidth={1.9} />
-            ) : row.kind === 'range' ? (
-              <Layers aria-hidden="true" className="size-[18px]" strokeWidth={1.9} />
-            ) : (
-              <BadgeCheck aria-hidden="true" className="size-[18px]" strokeWidth={1.9} />
-            )}
+          <span
+            className={`grid size-10 shrink-0 place-items-center rounded-xl ${
+              accent ? 'bg-accent-soft text-accent-soft-text' : 'bg-pill text-ink'
+            }`}
+          >
+            <Icon aria-hidden="true" className="size-5" strokeWidth={1.9} />
           </span>
         )}
         <span className="min-w-0 flex-1">
-          <span className={`block truncate ${row.kind === 'all' ? 'font-semibold' : 'font-bold'}`}>
-            {row.kind === 'all' || row.kind === 'recent' ? (
-              row.label
-            ) : (
-              <Highlight text={row.label} words={words} />
-            )}
-          </span>
-          {row.subtitle ? <span className="block truncate text-xs text-muted">{row.subtitle}</span> : null}
+          <span className="block truncate text-[15px] font-bold">{label(row)}</span>
+          {row.subtitle ? (
+            <span className="mt-0.5 block truncate text-[13px] text-muted">{row.subtitle}</span>
+          ) : null}
         </span>
-        {on ? (
-          <CornerDownLeft aria-hidden="true" className="hidden size-4 shrink-0 text-muted nav:block" />
+        {row.price ? (
+          <span className="shrink-0 font-heading text-sm font-extrabold text-ink">{row.price}</span>
         ) : null}
+        <CornerDownLeft
+          aria-hidden="true"
+          className={`hidden size-4 shrink-0 text-muted transition-opacity duration-150 nav:block ${on ? 'opacity-100' : 'opacity-0'}`}
+        />
       </li>
+    );
+  }
+
+  /** "Shop by category": chips from 1024 px, round-cornered tiles on phones. */
+  function renderCat(row: Row) {
+    const { on, props } = optionProps(row);
+    const Icon = row.icon ?? Package;
+    return (
+      <li
+        key={row.key}
+        {...props}
+        className={`flex min-h-11 cursor-pointer flex-col items-center gap-2 rounded-[18px] bg-pill px-2.5 py-3.5 text-center text-[13px] font-bold text-ink nav:flex-row nav:rounded-pill nav:px-3.5 nav:py-0 nav:text-sm nav:font-semibold ${
+          on ? 'ring-2 ring-accent' : ''
+        }`}
+      >
+        <span className="grid size-11 place-items-center rounded-[14px] bg-surface text-accent nav:size-auto nav:bg-transparent nav:text-muted">
+          <Icon aria-hidden="true" className="size-[22px] nav:size-4" strokeWidth={1.9} />
+        </span>
+        {row.label}
+      </li>
+    );
+  }
+
+  function renderGroup(g: Group) {
+    const headId = `${listId}-${g.id}`;
+    const render = g.layout === 'cats' ? renderCat : renderRow;
+    if (g.label === null)
+      return (
+        <ul key={g.id} role="presentation" className="pt-1">
+          {g.rows.map(render)}
+        </ul>
+      );
+    return (
+      <ul
+        key={g.id}
+        role="group"
+        aria-labelledby={headId}
+        className={
+          g.layout === 'cats' ? 'grid grid-cols-3 gap-2.5 px-1 nav:flex nav:flex-wrap nav:gap-2' : undefined
+        }
+      >
+        <li
+          id={headId}
+          role="presentation"
+          className={`${headerClass} col-span-full w-full ${g.id === 'recent' ? 'min-h-11 pr-24' : ''}`}
+        >
+          {g.label}
+        </li>
+        {g.rows.map(render)}
+      </ul>
+    );
+  }
+
+  // The live preview (from 1024 px) shows what Enter would open: the highlighted row, else the first.
+  const previewRow = rows[active] ?? rows[0];
+  function preview(row: Row | undefined): ReactNode {
+    if (!row) return null;
+    const cta = (text: string) => (
+      <button
+        type="button"
+        tabIndex={-1}
+        onMouseDown={(e) => {
+          e.preventDefault();
+        }}
+        onClick={() => {
+          choose(indexOf.get(row.key) ?? -1);
+        }}
+        className="press mt-auto inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[14px] bg-accent-button text-[15px] font-bold text-white hover:bg-accent-button-hover"
+      >
+        {text}
+        <ArrowRight aria-hidden="true" className="size-4" />
+      </button>
+    );
+    const big = (Icon: LucideIcon) => (
+      <span className="grid size-[72px] place-items-center rounded-[22px] bg-accent-soft text-accent-soft-text">
+        <Icon aria-hidden="true" className="size-[34px]" strokeWidth={1.8} />
+      </span>
+    );
+    if (row.kind === 'product')
+      return (
+        <>
+          {row.photo ? (
+            thumb(row.photo, 'aspect-square w-full rounded-[18px]', 320)
+          ) : (
+            <span className="block aspect-square w-full overflow-hidden rounded-[18px]">
+              <ItemPlaceholder kind="part" size="card" />
+            </span>
+          )}
+          <span>
+            <span className="block font-heading text-lg leading-snug font-extrabold text-ink">
+              {row.label}
+            </span>
+            {row.subtitle ? <span className="mt-1 block text-sm text-muted">{row.subtitle}</span> : null}
+          </span>
+          {row.price ? (
+            <span className="font-heading text-[22px] font-extrabold text-ink">{row.price}</span>
+          ) : null}
+          {cta(copy.previewProduct)}
+        </>
+      );
+    if (row.kind === 'all' || row.kind === 'recent')
+      return (
+        <>
+          {big(Search)}
+          <span className="block font-heading text-lg font-extrabold text-ink">
+            {copy.searchFor.replace('{query}', row.kind === 'all' ? typed : row.label)}
+          </span>
+          <span className="block text-sm leading-relaxed text-muted">{copy.previewSearchBody}</span>
+          {cta(copy.previewSearch)}
+        </>
+      );
+    if (row.kind === 'ask')
+      return (
+        <>
+          {big(MessageCircleQuestion)}
+          <span className="block font-heading text-lg font-extrabold text-ink">{copy.previewAskTitle}</span>
+          <span className="block text-sm leading-relaxed text-muted">
+            {copy.previewAskBody.replace('{query}', typed)}
+          </span>
+          {cta(copy.previewAsk)}
+        </>
+      );
+    return (
+      <>
+        {big(row.icon ?? ROW_ICON[row.kind])}
+        <span className="block font-heading text-lg font-extrabold text-ink">{row.label}</span>
+        {row.subtitle ? (
+          <span className="block text-sm leading-relaxed text-muted">{row.subtitle}</span>
+        ) : null}
+        {cta(copy.previewOpen)}
+      </>
     );
   }
 
   const panel = (
     <div
       id={INLINE_PANEL_ID}
-      className="flex h-full w-full flex-col overflow-hidden bg-surface pt-[env(safe-area-inset-top)] nav:h-auto nav:max-h-[78vh] nav:w-[min(640px,100%)] nav:rounded-[18px] nav:pt-0 nav:shadow-dialog"
+      className="search-pop flex h-full w-full flex-col overflow-hidden bg-surface nav:mt-24 nav:h-auto nav:max-h-[calc(100dvh-120px)] nav:w-[min(880px,calc(100%-32px))] nav:rounded-3xl nav:shadow-dialog"
     >
-      <div className="flex h-14 shrink-0 items-center gap-2 border-b-2 border-line pr-1 pl-3 focus-within:border-accent nav:h-16 nav:pr-2 nav:pl-4">
-        <Search aria-hidden="true" className="size-5 shrink-0 text-muted" />
-        <input
-          ref={input}
-          type="search"
-          role="combobox"
-          aria-expanded={rows.length > 0}
-          aria-controls={rows.length > 0 ? listId : undefined}
-          aria-activedescendant={activeId}
-          aria-autocomplete="list"
-          aria-label={copy.title}
-          autoComplete="off"
-          enterKeyHint="search"
-          maxLength={80}
-          placeholder={copy.placeholder}
-          value={query}
-          onChange={(e) => {
-            setQuery(e.target.value);
-            setActive(-1);
-          }}
-          onKeyDown={onInputKey}
-          className="h-12 min-w-0 flex-1 appearance-none rounded-lg border-0 bg-transparent px-1 text-base font-semibold text-ink placeholder:text-muted nav:h-11 [&::-webkit-search-cancel-button]:hidden"
-        />
+      <div className="flex shrink-0 items-center gap-2 border-b border-line px-3 pt-[calc(env(safe-area-inset-top)+10px)] pb-3 nav:h-[76px] nav:gap-4 nav:px-6 nav:pt-0 nav:pb-0">
+        <button
+          type="button"
+          aria-label={copy.close}
+          data-track="header_search_close"
+          onClick={onClose}
+          className="press grid size-12 shrink-0 place-items-center rounded-xl text-ink hover:bg-pill nav:hidden"
+        >
+          <ArrowLeft aria-hidden="true" className="size-[22px]" />
+        </button>
+        <div className="flex h-[52px] min-w-0 flex-1 items-center gap-3 rounded-2xl bg-pill px-3.5 nav:h-auto nav:gap-4 nav:bg-transparent nav:px-0">
+          <Search
+            aria-hidden="true"
+            className="size-5 shrink-0 text-ink nav:size-[26px] nav:text-accent"
+            strokeWidth={2.2}
+          />
+          <input
+            ref={input}
+            type="search"
+            role="combobox"
+            aria-expanded={rows.length > 0}
+            aria-controls={rows.length > 0 ? listId : undefined}
+            aria-activedescendant={activeId}
+            aria-autocomplete="list"
+            aria-label={copy.title}
+            autoComplete="off"
+            enterKeyHint="search"
+            maxLength={80}
+            placeholder={copy.placeholder}
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setActive(-1);
+            }}
+            onKeyDown={onInputKey}
+            className="h-12 min-w-0 flex-1 appearance-none rounded-lg border-0 bg-transparent px-1 font-heading text-[17px] font-semibold text-ink placeholder:font-medium placeholder:text-muted nav:h-11 nav:text-2xl nav:tracking-[-0.01em] [&::-webkit-search-cancel-button]:hidden"
+          />
+        </div>
         <kbd
           aria-hidden="true"
           lang="en"
-          className="hidden rounded-lg bg-pill px-1.5 py-0.5 font-sans text-[11px] font-bold text-muted nav:inline"
+          className="hidden rounded-lg bg-pill px-2 py-1 font-sans text-[11px] font-bold text-muted nav:inline"
         >
           {copy.esc}
         </kbd>
@@ -667,7 +918,7 @@ export default function HeaderSearch({ data, onClose: close }: SearchPanelProps)
           aria-label={copy.close}
           data-track="header_search_close"
           onClick={onClose}
-          className="press grid size-12 shrink-0 place-items-center rounded-xl text-muted hover:bg-pill hover:text-ink nav:size-11"
+          className="press hidden size-11 shrink-0 place-items-center rounded-xl text-muted hover:bg-pill hover:text-ink nav:grid"
         >
           <X aria-hidden="true" className="size-5" />
         </button>
@@ -677,8 +928,8 @@ export default function HeaderSearch({ data, onClose: close }: SearchPanelProps)
         {fresh ? copy.count.replace('{count}', String(items.length + pageMatches.length)) : ''}
       </p>
 
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] nav:pb-2">
-        <div className="relative">
+      <div className="flex min-h-0 flex-1 nav:h-[520px] nav:flex-none">
+        <div className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-[max(1rem,env(safe-area-inset-bottom))] nav:px-3 nav:pb-3.5">
           {!long && recent.length > 0 ? (
             <button
               type="button"
@@ -690,124 +941,68 @@ export default function HeaderSearch({ data, onClose: close }: SearchPanelProps)
                 setActive(-1);
                 input.current?.focus();
               }}
-              className="press absolute top-1 right-1 z-10 inline-flex min-h-11 items-center rounded-xl px-3 text-[13px] font-semibold text-muted hover:bg-pill hover:text-ink"
+              className="press absolute top-1.5 right-3 z-10 inline-flex min-h-11 items-center rounded-xl px-3 text-[13px] font-bold text-accent-soft-text hover:bg-pill"
             >
               {copy.clearRecent}
             </button>
           ) : null}
-          {rows.length > 0 ? (
-            <div id={listId} role="listbox" aria-label={copy.suggestions} aria-busy={long && !fresh}>
-              {shown.map((g) =>
-                g.label === null ? (
-                  <ul key={g.id} role="presentation" className="pt-2">
-                    {g.rows.map(renderRow)}
-                  </ul>
-                ) : (
-                  <ul
-                    key={g.id}
-                    role="group"
-                    aria-labelledby={`${listId}-${g.id}`}
-                    // "Go to" shortcuts sit two to a row from 1024 px, so the empty palette fits without scrolling.
-                    className={g.id === 'shortcuts' ? 'nav:grid nav:grid-cols-2 nav:gap-x-1' : undefined}
-                  >
-                    <li
-                      id={`${listId}-${g.id}`}
-                      role="presentation"
-                      // The Recent header is as tall as the Clear button beside it: the button never covers a row.
-                      className={
-                        g.id === 'recent'
-                          ? `${headerClass} flex min-h-12 items-end pr-24`
-                          : `${headerClass} nav:col-span-2`
-                      }
-                    >
-                      {g.label}
-                    </li>
-                    {g.rows.map(renderRow)}
-                  </ul>
-                ),
-              )}
+          {empty ? (
+            <div className="px-3 pt-6 pb-2">
+              <p className="font-heading text-xl font-extrabold text-ink">
+                {copy.noResults.replace('{query}', typed)}
+              </p>
+              <p className="mt-1.5 text-sm text-muted">{copy.hint}</p>
             </div>
           ) : null}
-        </div>
-
-        {empty ? (
-          <div className="px-3 py-4 text-sm text-muted">
-            <p>{copy.noResults.replace('{query}', typed)}</p>
+          {rows.length > 0 ? (
+            <div
+              id={listId}
+              role="listbox"
+              aria-label={copy.suggestions}
+              aria-busy={long && !fresh}
+              className="pt-1"
+            >
+              {shown.map(renderGroup)}
+            </div>
+          ) : null}
+          {empty ? (
             <Link
               href={`${prefix}/shop`}
               data-track="header_search_no_results_browse"
               onClick={onClose}
-              className="press mt-2 inline-flex min-h-11 items-center rounded-xl font-bold text-accent-soft-text underline-offset-4 hover:underline"
+              className="press mx-3 mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-xl font-bold text-accent-soft-text underline-offset-4 hover:underline"
             >
               {copy.noResultsAction}
+              <ArrowRight aria-hidden="true" className="size-4" />
             </Link>
+          ) : null}
+        </div>
+        <aside
+          aria-hidden="true"
+          className="hidden w-[320px] shrink-0 flex-col gap-3.5 overflow-y-auto border-l border-line bg-surface-alt p-6 nav:flex"
+        >
+          <div key={previewRow?.key ?? 'none'} className="search-fade flex flex-1 flex-col gap-3.5">
+            {preview(previewRow)}
           </div>
-        ) : null}
-
-        {long ? null : (
-          <>
-            <section>
-              <h2 id={`${listId}-popular`} className={headerClass}>
-                {copy.popular}
-              </h2>
-              <ul className="flex flex-wrap px-1">
-                {data.popular.map((text) => (
-                  <li key={text}>
-                    <Link
-                      href={shopHref(text)}
-                      data-track="header_search_popular"
-                      onClick={() => {
-                        track('search', { query: text, source: 'header' });
-                        onClose();
-                      }}
-                      className={chip}
-                    >
-                      {text}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </section>
-            <section>
-              <h2 id={`${listId}-categories`} className={headerClass}>
-                {copy.categories}
-              </h2>
-              <ul className="flex flex-wrap px-1">
-                {data.categories.map((c) => (
-                  <li key={c.href}>
-                    <Link
-                      href={c.href}
-                      data-track="header_search_category"
-                      onClick={onClose}
-                      className={chip}
-                    >
-                      {c.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </section>
-            <p className="px-3 pt-3 pb-2 text-xs text-muted">{copy.hint}</p>
-          </>
-        )}
+        </aside>
       </div>
 
       <div
         aria-hidden="true"
-        className="hidden shrink-0 items-center gap-4 border-t border-line px-4 py-2.5 text-xs text-muted nav:flex"
+        className="hidden h-12 shrink-0 items-center gap-5 border-t border-line px-6 text-[12.5px] text-muted nav:flex"
       >
         <span className="inline-flex items-center gap-1.5">
-          <kbd lang="en" className="rounded-md bg-pill px-1.5 py-0.5 font-sans font-bold">
+          <kbd lang="en" className="rounded-md bg-pill px-1.5 py-0.5 font-sans font-bold text-ink">
             ↑↓
           </kbd>
           {copy.hintMove}
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <kbd className="rounded-md bg-pill px-1.5 py-0.5 font-sans font-bold">{copy.enterKey}</kbd>
+          <kbd className="rounded-md bg-pill px-1.5 py-0.5 font-sans font-bold text-ink">{copy.enterKey}</kbd>
           {copy.hintOpen}
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <kbd lang="en" className="rounded-md bg-pill px-1.5 py-0.5 font-sans font-bold">
+          <kbd lang="en" className="rounded-md bg-pill px-1.5 py-0.5 font-sans font-bold text-ink">
             {copy.esc}
           </kbd>
           {copy.hintClose}
@@ -829,7 +1024,7 @@ export default function HeaderSearch({ data, onClose: close }: SearchPanelProps)
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none bg-transparent p-0 backdrop:bg-navy/45 backdrop:backdrop-blur-[3px] open:flex open:items-stretch nav:open:items-start nav:open:justify-center nav:px-3 nav:pt-[10vh]"
+      className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none bg-transparent p-0 backdrop:bg-navy/50 backdrop:backdrop-blur-[6px] open:flex open:flex-col nav:open:items-center"
     >
       {panel}
     </dialog>,

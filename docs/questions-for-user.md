@@ -823,7 +823,7 @@ storefront keeps its 180 KB budget. Recommended: (c) now; (a) only if field data
   business"; there is no photo-credits page (credits are a line in the footer) and no `/business` index (For business
   opens `/business/garages`, listed as "For mechanics and garages", plus "For fleets"). Options: (a) leave it so; (b)
   make a credits page (then it becomes a destination). **Default meanwhile:** (a).
-- **Q-SEARCH-3 (Decision, P1) Search look: pick A, B or C.** Founder: "the search ui is still bad". Three static
+- **Q-SEARCH-3 (Decision, P1) — Answered 2026-12-03: A** (the founder first said B "for now", then "we can go ahead with the first one"; decisions 2026-12-03). Original: **Search look: pick A, B or C.** Founder: "the search ui is still bad". Three static
   mock-ups (open in a browser, switch state, theme and width at the top; ↑ ↓ move the highlight on desktop):
   A Spotlight with preview (centred palette, big field, list + live preview pane), B Storefront panel (the header bar
   grows, a wide panel under it with words and places on the left and product cards on the right), C Navy sheet (a
@@ -835,3 +835,8 @@ storefront keeps its 180 KB budget. Recommended: (c) now; (a) only if field data
   "change password" or "refund status" is offered the account page with "Sign in to open" (the row opens sign in and
   comes back to the page). Options: (a) keep that; (b) show only a "Sign in" row; (c) show nothing for account pages.
   **Default meanwhile:** (a).
+- **Q-SEARCH-5 (Decision, P2) Long, conversational searches.** On short queries the page finding is strong; on long
+  Hinglish sentences ("bike service karwani hai kisi garage mein") a blind set scored 32.5 %. Options: (a) rework the
+  scoring for long sentences next (free, no AI), measured on a new blind set; (b) send sentences of 5+ words that find
+  no page to "Ask MechDost" (already the last row when nothing matches). **Default meanwhile:** (b) as built; (a) when
+  the founder says so.

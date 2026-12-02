@@ -103,6 +103,8 @@ export default function SearchSuggest({
             subtitle: s.subtitle,
             matchedSize: null,
             photo: null,
+            pricePaise: null,
+            priceFrom: false,
           }));
         }
         if (ctl.signal.aborted) return;

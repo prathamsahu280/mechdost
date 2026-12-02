@@ -31,6 +31,18 @@ export interface SearchCopy {
   enterKey: string;
   /** Contains `{query}`: "Ask MechDost: “…”", the last row when nothing matched well. */
   askAssistant: string;
+  /** Design A (founder 2026-12-03): the category row, "from ₹x" and the live preview's lines and buttons. */
+  shopByCategory: string;
+  previewProduct: string;
+  previewOpen: string;
+  previewSearch: string;
+  previewSearchBody: string;
+  previewAskTitle: string;
+  previewAsk: string;
+  /** Contains `{query}`. */
+  previewAskBody: string;
+  /** Contains `{price}`. */
+  priceFrom: string;
   /** The line under an account page a guest reaches through sign in. */
   signInToOpen: string;
 }
@@ -55,7 +67,7 @@ export interface SearchData {
   /** Popular searches: each opens `/shop?q=…`. */
   popular: readonly string[];
   /** Category chips: each opens `/shop?category=…`. */
-  categories: readonly { label: string; href: string }[];
+  categories: readonly { key: string; label: string; href: string }[];
   /**
    * Site navigation (founder 2026-12-02, spec 02): the pages and features search can open, filtered on the server by
    * what this build and city have (roadside only where it is on, L354); role-gated portals are filtered in the

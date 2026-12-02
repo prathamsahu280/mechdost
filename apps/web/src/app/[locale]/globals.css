@@ -1344,3 +1344,26 @@ img[data-img-broken] {
 img[data-img-broken] + [data-img-fallback-placeholder] {
   display: flex;
 }
+
+/* Header search, design A (founder 2026-12-03): from 1024 px the palette rises in (fade + slight scale) and the
+   live preview fades when the highlight moves. Phones get the full-height sheet without motion; reduced motion: none. */
+@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+  .search-pop {
+    animation: search-pop 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .search-fade {
+    animation: search-fade 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+@keyframes search-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+}
+@keyframes search-fade {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}

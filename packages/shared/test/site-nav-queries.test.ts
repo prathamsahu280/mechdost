@@ -23,7 +23,9 @@ const titles = (lang: Record<string, string>): NavCandidate[] =>
     keywords: d.keywords,
   }));
 /** Set after the blind set's first run (a little under it), so it only catches regressions. */
-const BLIND_FLOOR = 0.72; // first run 2026-12-02: 38/50 = 76 %
+const BLIND_FLOOR = 0.9; // tuned on 2026-12-03 (76 % → 96 %); now a regression floor
+/** Set a little under the second blind set's first run, so it only catches regressions. */
+const BLIND_2_FLOOR = 0.3; // first run 2026-12-03: 13/40 = 32.5 % (long conversational Hinglish sentences)
 const EN = titles(en.siteSearch);
 const HI = titles(hi.siteSearch);
 
@@ -293,10 +295,9 @@ describe('page finding: second set (regression)', () => {
 });
 
 /**
- * Blind set (2026-12-02): 50 queries written by a separate model that saw only the page titles and a one-line
- * description (never the phrase table or this matcher), run once and **not tuned against**. Its score is the honest
- * number; the floor sits a little under the first run so it only catches regressions. Do not add phrases to make a
- * row here pass: write a new blind set instead.
+ * First blind set (2026-12-02): 50 queries written by a separate model from the titles only. Its first run scored
+ * 76 %; on 2026-12-03 the founder asked to fix the gaps it showed (Hinglish fillers, Hindi verbs, 4-letter typos,
+ * "notification band"), so it is now a tuned regression set (96 % after). The honest score is BLIND_2 below.
  */
 const BLIND: readonly (readonly [string, string])[] = [
   ['mechanic forum kahan hai', 'mechanic_network'],
@@ -364,5 +365,68 @@ describe('page finding: blind set (honest score)', () => {
     );
     if (misses.length) console.warn(misses.join('\n'));
     expect(score).toBeGreaterThanOrEqual(BLIND_FLOOR);
+  });
+});
+
+/**
+ * Second blind set (2026-12-03): 40 queries by a separate model that saw only the page ids and one-line descriptions,
+ * run once after the 2026-12-03 changes and NOT tuned against. Do not add phrases for its misses: write a third set.
+ */
+const BLIND_2: readonly (readonly [string, string])[] = [
+  ['mistri ka forum kahan hai', 'mechanic_network'],
+  ['meri gaadi ki insurance expiry kab hai', 'my_garage'],
+  ['गाड़ी के कागज़ और PUC की याद दिलाओ', 'my_garage'],
+  ['raste mein gaadi band ho gayi help chahiye', 'roadside'],
+  ['tyre puncture ho gaya abhi kaun aayega', 'roadside'],
+  ['bike service karwani hai kisi garage mein', 'workshops'],
+  ['सर्विस सेंटर बुक करना है', 'workshops'],
+  ['sabhi saman dikhao', 'all_products'],
+  ['ongoing sale aur discount kahan milega', 'offers'],
+  ['thok mein order karna hai 50 pieces ka quote', 'bulk_quote'],
+  ['mera parcel abhi kahan pahuncha', 'track_order'],
+  ['गाड़ी की सर्विस की मेरी बुकिंग कहाँ है', 'my_services'],
+  ['paisa wapas kab aayega', 'refunds'],
+  ['galat cheez aayi hai complaint karni hai', 'support_requests'],
+  ['reward points kitne bache hain', 'coins'],
+  ['payment kis tarah karein cash on delivery', 'payments'],
+  ['ghar ka pata badalna hai delivery address', 'addresses'],
+  ['पसंद की चीज़ें सेव करके रखो', 'wishlist'],
+  ['notification band karni hai sms wale', 'notification_settings'],
+  ['mera account hamesha ke liye hatao data download', 'privacy_settings'],
+  ['naam aur password badalna hai', 'profile'],
+  ['mera khaata dikhao', 'account'],
+  ['basket mein kya hai dekhna hai', 'cart'],
+  ['do cheezon ka muqabla karna hai', 'compare'],
+  ['kisi se seedhe baat karni hai help chahiye whatsapp', 'help'],
+  ['लॉग इन कैसे करूँ नया अकाउंट', 'sign_in'],
+  ['apni dukaan MechDost par chalana chahta hoon', 'apply_seller'],
+  ['mera workshop yahan list karna hai', 'apply_workshop'],
+  ['mistri ki naukri chahiye join karna hai', 'apply_mechanic'],
+  ['bike se delivery ka kaam karna hai rider banna', 'apply_delivery'],
+  ['meri application ka kya hua status', 'application_status'],
+  ['partner banna hai kaise judein', 'partners'],
+  ['company ke GST bill chahiye garage ke liye', 'business_garages'],
+  ['meri gaadiyon ka bada fleet hai', 'fleets'],
+  ['maal wapas karne ki policy kya hai', 'policy_returns'],
+  ['delivery kitne din mein hogi aur payment ka tareeka', 'policy_delivery'],
+  ['आपकी डेटा प्राइवेसी नीति', 'policy_privacy'],
+  ['niyam aur shartein padhni hain', 'policy_terms'],
+  ['office ka pata aur contact number kya hai', 'policy_company'],
+  ['password bhool gaya login nahi ho raha', 'sign_in'],
+];
+
+describe('page finding: second blind set (honest score)', () => {
+  it('reports the untuned top-1 score', () => {
+    const misses: string[] = [];
+    for (const [q, want] of BLIND_2) {
+      const got = matchDestinations(q, EN)[0]?.id ?? '(none)';
+      if (got !== want) misses.push(`${q} → ${got} (want ${want})`);
+    }
+    const score = (BLIND_2.length - misses.length) / BLIND_2.length;
+    console.warn(
+      `site-nav blind-2 top-1: ${String(BLIND_2.length - misses.length)}/${String(BLIND_2.length)} = ${(score * 100).toFixed(1)} %`,
+    );
+    if (misses.length) console.warn(misses.join('\n'));
+    expect(score).toBeGreaterThanOrEqual(BLIND_2_FLOOR);
   });
 });

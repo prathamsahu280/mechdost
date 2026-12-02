@@ -4,6 +4,15 @@
 - Purge APPLIED on live (founder: "remove the test data … everything", "Delete them all now", "Yes, delete mine too"): `db:purge:test-transactions --include-user <founder> --with-network-links --apply --yes`; after it orders, groups, payments, refunds, service requests, quotes, tickets, delivery jobs/agents, shops, workshops all 0; 4 real customers' empty carts kept; no trigger left disabled; products 1,415 untouched. Mechanic Network QA content (49 items) removed earlier with `db:ustaad:launch-cleanup --apply --yes --media`; their 63 R2 objects deleted with `ustaad:r2-purge --apply --yes`; 46 orphaned `service-photos` objects deleted via the Storage API. Backups (personal data, never in the repo): session scratchpad `purge-backup-final`. Site now has NO shops/workshops: ordering and booking wait for the first real partner approvals. Server: old 125 MB world geoip file deleted (founder OK); India file in use.
 - In progress: My Garage interactive bay with real licensed photos (branch `feat/garage-bay-photos`, from the approved demo v2), not merged.
 
+## 2026-12-03 - Header search: design A built (branch feat/site-search-nav, pushed, not merged)
+
+Founder picked B, then A ("we can go ahead with the first one"). Built A: centred palette with a big field, grouped
+list and a live preview from 1024 px; full-height sheet with the list only under it; products with photos and prices
+(`pricePaise`/`priceFrom` on `/v1/search/suggest`). Blind-set gaps fixed (first blind set 76 % → 96 %, now tuned); a
+new blind set of long Hinglish sentences scores 32.5 % untuned (Q-SEARCH-5). Decisions 2026-12-03; design-system
+"Search palette"; spec 02. Next (lead): measure-js in CI before merge (`/shop`, `/cart` at 179.8 KB), the
+CHR-SEARCH* audit rows, merge and deploy.
+
 ## 2026-12-02 - Header search navigates the site + cleaner palette (branch feat/site-search-nav, pushed, not merged)
 
 Founder: "if I search 'mechanic network' or 'ustaad network' it should show those … and the UI of that search could

@@ -687,14 +687,14 @@ export const COMPONENTS: readonly ComponentDef[] = [
     code: 'CHR-SEARCH-NAV',
     page: 'Chrome',
     component:
-      'Search palette site navigation (founder 2026-12-02): "mechanic network" / "मैकेनिक नेटवर्क" typed shows the Pages group first with highlighted matches, one row height, the selected row with the accent bar after ArrowDown; a product word ("exide") shows no page row; guests never see the admin console or partner portals',
+      'Search panel design B (founder 2026-12-03) with words typed: pages first (left), product cards with photos and prices (right), categories; "xyzzy plate" shows the no-results note and the Ask MechDost row. Site navigation (founder 2026-12-02): "mechanic network" / "मैकेनिक नेटवर्क" typed shows the Pages group first with highlighted matches, one row height, the selected row with the accent bar after ArrowDown; a product word ("exide") shows no page row; guests never see the admin console or partner portals',
     path: '/',
     scope: SEARCH_SCOPE,
     strategy: 'pairwise',
     params: [
       ...env,
       authOutIn,
-      { name: 'query', values: ['mechanic network', 'ustaad', 'exide'] },
+      { name: 'query', values: ['mechanic network', 'ustaad', 'exide', 'battery for swift', 'xyzzy plate'] },
       { name: 'open', values: ['first'] },
     ],
     sweep: 8,

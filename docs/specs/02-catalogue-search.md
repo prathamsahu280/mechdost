@@ -112,7 +112,7 @@ and other stuff too." Decision and research: `docs/decisions.md` 2026-12-02 "Hea
   synonyms, product words only count when one phrase explains every word; tuning set 154 queries 100 %, blind set 50 queries 76 % top-1 (not tuned against)
   (`packages/shared/test/site-nav-queries.test.ts`). Audiences from the path: `guest` (/login), `signedIn` (/account,
   /notifications, /partners/status; guests reach these through sign in), the three portals, `admin` (+ the section's permission from `/v1/me`, `lib/site-nav-candidates.ts`). "Ask
-  MechDost" is the last row when nothing matched well. The palette's final look waits for the founder (Q-SEARCH-3).
+  MechDost" is the last row when nothing matched well. Look: design A, Spotlight with live preview (Q-SEARCH-3, 2026-12-03; design-system "Search palette"). Product suggestions carry `pricePaise` and `priceFrom` (city offer, else lowest MRP). Blind scores: first set 76 % before its gaps were fixed (96 % after, now tuned); second blind set of long Hinglish sentences 32.5 % untuned (Q-SEARCH-5).
 
 ## Analytics
 
