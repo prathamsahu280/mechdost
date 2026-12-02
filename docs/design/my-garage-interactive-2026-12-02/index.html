@@ -1,0 +1,2256 @@
+<title>My Garage Bay</title>
+<meta name="claude:viewport-fit-sides" content="cover" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link
+  rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&display=swap"
+/>
+<style>
+  /*
+   * Layout: one working bay you can touch. A ceiling lamp on a pull cord, a roller shutter, the owner's vehicle
+   * (drawn in code per body type, painted with the saved colour) with tappable check points, an odometer that rolls,
+   * a rail of saved vehicles, then the proposal notes. Tokens follow the live My Garage (garage.css, decision
+   * 2026-11-29): Bricolage Grotesque + Inter + Noto Sans Devanagari, lamp orange, navy-tinted light theme.
+   */
+  :root {
+    --night: #eef2f7;
+    --panel: #ffffff;
+    --panel-2: #f5f7fa;
+    --edge: #101f3414;
+    --edge-2: #101f3433;
+    --text: #101f34;
+    --soft: #536376;
+    --lamp: #d2461a;
+    --lamp-2: #bf3c12;
+    --on-lamp: #ffffff;
+    --ok: #14683c;
+    --warn: #8a5a00;
+    --bad: #b42318;
+    --ok-bg: #14683c14;
+    --warn-bg: #f2c46133;
+    --bad-bg: #b4231814;
+    --card-shadow: 0 0 0 1px #101f340d, 0 1px 2px #101f340f, 0 10px 28px -18px #101f3433;
+    /* the bay: daytime room in light theme */
+    --wall-top: #c5d0de;
+    --wall-bot: #9eacbf;
+    --peg: #101f341f;
+    --floor-top: #8391a5;
+    --floor-bot: #5b687c;
+    --daylight: #fff8e8;
+    --dim: #0a1222;
+    --dim-off: 0.52;
+    --bay-text: #101f34;
+    --bay-soft: #34455c;
+    --f-disp: 'Bricolage Grotesque', 'Noto Sans Devanagari', system-ui, sans-serif;
+    --f-body: 'Inter', 'Noto Sans Devanagari', system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) {
+      --night: #0a1424;
+      --panel: #101d31;
+      --panel-2: #16263e;
+      --edge: #ffffff14;
+      --edge-2: #ffffff29;
+      --text: #e8eef5;
+      --soft: #a3b3c7;
+      --lamp: #ff8b59;
+      --lamp-2: #ffb99c;
+      --on-lamp: #1a0d06;
+      --ok: #84d6a6;
+      --warn: #f2c461;
+      --bad: #ff9282;
+      --ok-bg: #84d6a61f;
+      --warn-bg: #f2c4611f;
+      --bad-bg: #ff92821f;
+      --card-shadow: none;
+      --wall-top: #141f33;
+      --wall-bot: #0b1322;
+      --peg: #ffffff0d;
+      --floor-top: #0d1524;
+      --floor-bot: #05080e;
+      --daylight: #2a3a5a;
+      --dim: #02040a;
+      --dim-off: 0.8;
+      --bay-text: #eef3fa;
+      --bay-soft: #a3b3c7;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme='dark'] {
+    --night: #0a1424;
+    --panel: #101d31;
+    --panel-2: #16263e;
+    --edge: #ffffff14;
+    --edge-2: #ffffff29;
+    --text: #e8eef5;
+    --soft: #a3b3c7;
+    --lamp: #ff8b59;
+    --lamp-2: #ffb99c;
+    --on-lamp: #1a0d06;
+    --ok: #84d6a6;
+    --warn: #f2c461;
+    --bad: #ff9282;
+    --ok-bg: #84d6a61f;
+    --warn-bg: #f2c4611f;
+    --bad-bg: #ff92821f;
+    --card-shadow: none;
+    --wall-top: #141f33;
+    --wall-bot: #0b1322;
+    --peg: #ffffff0d;
+    --floor-top: #0d1524;
+    --floor-bot: #05080e;
+    --daylight: #2a3a5a;
+    --dim: #02040a;
+    --dim-off: 0.8;
+    --bay-text: #eef3fa;
+    --bay-soft: #a3b3c7;
+    color-scheme: dark;
+  }
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    background: var(--night);
+    color: var(--text);
+    font: 15px/1.5 var(--f-body);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0 0 auto;
+    height: env(safe-area-inset-top, 0px);
+    z-index: 10;
+    background: var(--night);
+  }
+  button,
+  input {
+    font: inherit;
+    color: inherit;
+  }
+  button {
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  [tabindex='-1']:focus {
+    outline: none;
+  }
+  :focus-visible {
+    outline: 3px solid var(--lamp-2);
+    outline-offset: 3px;
+    border-radius: 10px;
+  }
+  .wrap {
+    max-width: 480px;
+    margin: 0 auto;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 12px 48px;
+    display: grid;
+    gap: 18px;
+  }
+  .wrap > * {
+    min-width: 0;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--f-disp);
+    margin: 0;
+    text-wrap: balance;
+    letter-spacing: -0.01em;
+  }
+  :lang(hi) :is(h1, h2, h3) {
+    letter-spacing: 0;
+  }
+  .tnum {
+    font-variant-numeric: tabular-nums;
+  }
+  .sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  /* top bar */
+  .top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .top h1 {
+    font-size: 26px;
+    font-weight: 800;
+  }
+  .tools {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .chip-btn {
+    min-height: 40px;
+    min-width: 44px;
+    padding: 0 12px;
+    border-radius: 12px;
+    border: 1px solid var(--edge-2);
+    background: var(--panel);
+    font-weight: 600;
+    font-size: 13px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .chip-btn[aria-pressed='true'] {
+    border-color: var(--lamp);
+    color: var(--lamp-2);
+  }
+  .chip-btn svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  /* the bay */
+  .bay {
+    position: relative;
+    height: 430px;
+    border-radius: 28px;
+    overflow: hidden;
+    isolation: isolate;
+    border: 1px solid var(--edge);
+    background: var(--wall-bot);
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .wall {
+    position: absolute;
+    inset: -20px;
+    z-index: 0;
+    background:
+      radial-gradient(circle at 12px 12px, var(--peg) 2px, transparent 2.5px) 0 0 / 24px 24px,
+      linear-gradient(180deg, var(--wall-top), var(--wall-bot));
+    transform: translate3d(var(--wall-x, 0px), 0, 0);
+    transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .bay.dragging .wall,
+  .bay.dragging .veh {
+    transition: none;
+  }
+  .window {
+    position: absolute;
+    right: 9%;
+    top: 112px;
+    width: 26%;
+    height: 70px;
+    border-radius: 6px;
+    background:
+      linear-gradient(90deg, transparent 48%, #0000002a 48% 52%, transparent 52%),
+      linear-gradient(180deg, var(--daylight), color-mix(in srgb, var(--daylight) 60%, var(--wall-top)));
+    box-shadow: inset 0 0 0 3px #00000022;
+    opacity: 0.9;
+  }
+  .rack {
+    position: absolute;
+    left: 40%;
+    top: 150px;
+    display: flex;
+    gap: 10px;
+    opacity: 0.55;
+  }
+  .rack i {
+    display: block;
+    width: 6px;
+    border-radius: 3px;
+    background: var(--bay-soft);
+    opacity: 0.35;
+  }
+  .bayno {
+    position: absolute;
+    left: 14px;
+    top: 160px;
+    font: 800 96px/1 var(--f-disp);
+    color: transparent;
+    -webkit-text-stroke: 1.5px color-mix(in srgb, var(--bay-text) 18%, transparent);
+    pointer-events: none;
+  }
+  .floor {
+    position: absolute;
+    left: -20px;
+    right: -20px;
+    bottom: 0;
+    height: 150px;
+    z-index: 1;
+    background:
+      repeating-linear-gradient(90deg, transparent 0 79px, #ffffff0a 79px 80px),
+      linear-gradient(180deg, var(--floor-top), var(--floor-bot));
+    transform: translate3d(calc(var(--wall-x, 0px) * 0.6), 0, 0);
+    transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .floor::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: 2px;
+    background: #00000033;
+  }
+  .stripe {
+    position: absolute;
+    left: 50%;
+    bottom: 24px;
+    width: 76%;
+    height: 66px;
+    transform: translateX(-50%);
+    border: 2px dashed #f2c46155;
+    border-radius: 8px;
+  }
+  .dim {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    background: var(--dim);
+    opacity: 0;
+    transition: opacity 0.45s ease;
+    pointer-events: none;
+  }
+  .bay.off .dim {
+    opacity: var(--dim-off);
+  }
+  .cone {
+    position: absolute;
+    left: 50%;
+    top: 58px;
+    width: 560px;
+    height: 360px;
+    transform: translateX(-50%);
+    z-index: 3;
+    pointer-events: none;
+    background: conic-gradient(
+      from 180deg at 50% 0%,
+      transparent 150deg,
+      #ffe8d11c 164deg,
+      #ffe8d12a 180deg,
+      #ffe8d11c 196deg,
+      transparent 210deg
+    );
+    transition: opacity 0.3s;
+  }
+  .pool {
+    position: absolute;
+    left: 50%;
+    bottom: 70px;
+    width: 320px;
+    height: 46px;
+    transform: translateX(-50%);
+    z-index: 3;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, #ffd9b54d, transparent);
+    pointer-events: none;
+    transition: opacity 0.3s;
+  }
+  .bay.off .cone,
+  .bay.off .pool {
+    opacity: 0;
+  }
+  .bay.flicker .cone,
+  .bay.flicker .pool {
+    animation: flicker 0.5s steps(1) 1;
+  }
+  @keyframes flicker {
+    0% {
+      opacity: 0.2;
+    }
+    20% {
+      opacity: 1;
+    }
+    35% {
+      opacity: 0.1;
+    }
+    55% {
+      opacity: 1;
+    }
+  }
+
+  /* lamp on its cord */
+  .lamp {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    z-index: 7;
+    width: 120px;
+    height: 104px;
+    margin-left: -60px;
+    padding: 0;
+    border: 0;
+    background: none;
+    transform-origin: 50% 0;
+  }
+  .lamp .wire {
+    position: absolute;
+    left: 59px;
+    top: 0;
+    width: 2px;
+    height: 26px;
+    background: color-mix(in srgb, var(--bay-text) 45%, transparent);
+  }
+  .lamp .shade {
+    position: absolute;
+    left: 22px;
+    top: 24px;
+    width: 76px;
+    height: 30px;
+    border-radius: 38px 38px 6px 6px;
+    background: linear-gradient(180deg, #3a4558, #1d2533);
+    box-shadow: inset 0 2px 0 #ffffff22;
+  }
+  .lamp .bulb {
+    position: absolute;
+    left: 40px;
+    top: 48px;
+    width: 40px;
+    height: 12px;
+    border-radius: 0 0 20px 20px;
+    background: #fff3e3;
+    box-shadow:
+      0 0 16px 4px #ffe3c0aa,
+      0 0 60px 14px #ff9a5a44;
+    transition:
+      background 0.2s,
+      box-shadow 0.3s;
+  }
+  .bay.off .lamp .bulb {
+    background: #4b5466;
+    box-shadow: none;
+  }
+  .lamp .cord {
+    position: absolute;
+    left: 88px;
+    top: 50px;
+    width: 2px;
+    height: 34px;
+    background: color-mix(in srgb, var(--bay-text) 55%, transparent);
+    transition: transform 0.18s cubic-bezier(0.3, 1.6, 0.5, 1);
+    transform-origin: 50% 0;
+  }
+  .lamp .cord::after {
+    content: '';
+    position: absolute;
+    left: -5px;
+    bottom: -10px;
+    width: 12px;
+    height: 14px;
+    border-radius: 6px;
+    background: var(--lamp);
+    box-shadow: 0 0 0 2px #00000033;
+  }
+  .lamp.pull .cord {
+    transform: scaleY(1.35);
+  }
+  .lamp.swing {
+    animation: swing 1.4s cubic-bezier(0.3, 0.6, 0.4, 1);
+  }
+  @keyframes swing {
+    0% {
+      transform: rotate(0);
+    }
+    18% {
+      transform: rotate(5deg);
+    }
+    42% {
+      transform: rotate(-3deg);
+    }
+    64% {
+      transform: rotate(1.6deg);
+    }
+    84% {
+      transform: rotate(-0.6deg);
+    }
+    100% {
+      transform: rotate(0);
+    }
+  }
+  .lamp:focus-visible {
+    outline-offset: -2px;
+  }
+  .lamp-hint {
+    position: absolute;
+    left: calc(50% + 66px);
+    top: 66px;
+    z-index: 7;
+    font-size: 12px;
+    color: var(--bay-soft);
+    pointer-events: none;
+    transition: opacity 0.4s;
+  }
+  .lamp-hint.gone {
+    opacity: 0;
+  }
+
+  /* vehicle stage */
+  .veh {
+    position: absolute;
+    left: 50%;
+    bottom: 54px;
+    z-index: 5;
+    width: min(400px, 94%);
+    aspect-ratio: 2 / 1;
+    max-width: 100%;
+    transform: translate3d(calc(-50% + var(--drag, 0px)), 0, 0) perspective(900px) rotateY(var(--ry, 0deg))
+      rotateX(var(--rx, 0deg));
+    transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .veh svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .veh .body-svg {
+    filter: drop-shadow(0 14px 14px #0009);
+    transition: filter 0.45s ease;
+  }
+  .bay.off .veh .body-svg {
+    filter: brightness(0.34) saturate(0.6) drop-shadow(0 14px 14px #0009);
+  }
+  .lights .lens {
+    transition:
+      fill 0.3s,
+      opacity 0.3s;
+  }
+  .lights .glow,
+  .lights .beam {
+    opacity: 0;
+    transition: opacity 0.5s ease 0.15s;
+  }
+  .bay.off .lights .glow,
+  .bay.off .lights .beam {
+    opacity: 1;
+  }
+  .veh.roll-in {
+    animation: roll-in 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  @keyframes roll-in {
+    from {
+      transform: translate3d(calc(-50% + var(--from, -120%)), 0, 0);
+    }
+  }
+  .veh.roll-in .wheel {
+    animation: spin 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  @keyframes spin {
+    from {
+      transform: rotate(var(--spin, -540deg));
+    }
+  }
+  .wheel {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .note-art {
+    position: absolute;
+    left: 14px;
+    bottom: 12px;
+    z-index: 6;
+    font-size: 11px;
+    color: #ffffffd9;
+    text-shadow: 0 1px 2px #0009;
+  }
+
+  /* check points on the vehicle */
+  .spot {
+    position: absolute;
+    z-index: 2;
+    width: 44px;
+    height: 44px;
+    margin: -22px 0 0 -22px;
+    border: 0;
+    padding: 0;
+    background: none;
+    display: grid;
+    place-items: center;
+  }
+  .spot i {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #ffffffe6;
+    border: 2px solid var(--st, #14683c);
+    box-shadow: 0 2px 8px #0007;
+    position: relative;
+    display: grid;
+    place-items: center;
+    transition: transform 0.15s;
+  }
+  .spot i::after {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--st, #14683c);
+  }
+  .spot:hover i,
+  .spot[aria-expanded='true'] i {
+    transform: scale(1.18);
+  }
+  .spot[data-due] i::before {
+    content: '';
+    position: absolute;
+    inset: -2px;
+    border-radius: 50%;
+    border: 2px solid var(--st);
+    animation: pulse 1.8s ease-out infinite;
+  }
+  @keyframes pulse {
+    from {
+      transform: scale(1);
+      opacity: 0.9;
+    }
+    to {
+      transform: scale(2.3);
+      opacity: 0;
+    }
+  }
+  .bay.off .spot i {
+    background: #0b1322;
+    box-shadow:
+      0 0 10px 2px color-mix(in srgb, var(--st) 70%, transparent),
+      0 0 0 1px var(--st);
+  }
+  .spot .tag {
+    position: absolute;
+    top: 40px;
+    left: 50%;
+    transform: translateX(-50%);
+    white-space: nowrap;
+    font-size: 11px;
+    font-weight: 600;
+    color: #fff;
+    background: #0b1322cc;
+    padding: 2px 7px;
+    border-radius: 7px;
+    opacity: 0;
+    transition: opacity 0.2s;
+    pointer-events: none;
+  }
+  .spot:hover .tag,
+  .spot:focus-visible .tag,
+  .bay.labels .spot .tag {
+    opacity: 1;
+  }
+
+  /* nav + shutter */
+  .bay-nav {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    right: 14px;
+    z-index: 8;
+    display: flex;
+    justify-content: space-between;
+    pointer-events: none;
+  }
+  .bay-nav button {
+    pointer-events: auto;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 1px solid #ffffff3d;
+    background: #0b1322a6;
+    color: #fff;
+    display: grid;
+    place-items: center;
+    backdrop-filter: blur(8px);
+  }
+  .bay-nav svg {
+    width: 18px;
+    height: 18px;
+  }
+  .shutter {
+    position: absolute;
+    inset: 0;
+    z-index: 9;
+    pointer-events: none;
+    background: repeating-linear-gradient(180deg, #2a3448 0 13px, #1a2233 13px 15px, #323d53 15px 16px);
+    box-shadow: inset 0 -6px 0 #0b111d;
+    transform: translateY(-102%);
+  }
+  .shutter::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: 14px;
+    width: 70px;
+    height: 6px;
+    border-radius: 3px;
+    background: #0b111d;
+    transform: translateX(-50%);
+  }
+  .shutter.down {
+    transform: none;
+    transition: transform 0.32s cubic-bezier(0.5, 0, 0.75, 0);
+  }
+  .shutter.up {
+    animation: lift 0.95s cubic-bezier(0.65, 0, 0.3, 1) forwards;
+  }
+  /* opening roll on load: pure CSS so the page is complete at rest even if scripts are slow */
+  .shutter.intro {
+    animation: lift 1.1s cubic-bezier(0.65, 0, 0.3, 1) 0.3s both;
+  }
+  @keyframes lift {
+    0% {
+      transform: none;
+    }
+    22% {
+      transform: translateY(2%);
+    }
+    100% {
+      transform: translateY(-102%);
+    }
+  }
+  .bay-title {
+    position: absolute;
+    left: 18px;
+    right: 18px;
+    top: 70px;
+    z-index: 6;
+    color: var(--bay-text);
+    pointer-events: none;
+    max-width: 44%;
+  }
+  .bay.off .bay-title {
+    color: #eef3fa;
+  }
+  .bay-title h2 {
+    font-size: 22px;
+    font-weight: 800;
+    line-height: 1.1;
+  }
+  .plate {
+    display: inline-flex;
+    margin-top: 8px;
+    border-radius: 6px;
+    overflow: hidden;
+    background: #f5f7fa;
+    color: #0b1220;
+    font: 700 12px/1 var(--f-disp);
+    letter-spacing: 0.8px;
+    border: 1.5px solid #0b1220;
+  }
+  .plate i {
+    font-style: normal;
+    background: #2457c5;
+    color: #fff;
+    font-size: 7px;
+    padding: 0 4px;
+    display: grid;
+    place-items: center;
+  }
+  .plate b {
+    padding: 4px 6px;
+  }
+  .dots {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    margin-top: -6px;
+  }
+  .dots i {
+    width: 6px;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--edge-2);
+    transition: width 0.3s;
+  }
+  .dots i.on {
+    width: 22px;
+    background: var(--lamp);
+  }
+
+  /* cards */
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--edge);
+    border-radius: 24px;
+    padding: 16px;
+    box-shadow: var(--card-shadow);
+  }
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .meta {
+    font-size: 13px;
+    color: var(--soft);
+  }
+  .odo {
+    display: inline-flex;
+    gap: 3px;
+    padding: 6px;
+    border-radius: 12px;
+    background: #0b1322;
+    box-shadow: inset 0 0 0 1px #ffffff1a;
+  }
+  .odo .d {
+    width: 22px;
+    height: 32px;
+    overflow: hidden;
+    border-radius: 5px;
+    background: linear-gradient(180deg, #1c2638, #0f1625 50%, #1c2638);
+    color: #fff3e3;
+    font: 700 22px/32px var(--f-disp);
+    text-align: center;
+  }
+  .odo .d:last-child {
+    background: linear-gradient(180deg, #5a1d0a, #3a1205 50%, #5a1d0a);
+  }
+  .odo .strip {
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.9s cubic-bezier(0.25, 1.2, 0.4, 1);
+  }
+  .odo .strip span {
+    height: 32px;
+  }
+  .km-form {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+    flex-wrap: wrap;
+  }
+  .km-form input {
+    flex: 1 1 140px;
+    min-width: 0;
+    min-height: 48px;
+    border-radius: 15px;
+    border: 1px solid var(--edge-2);
+    background: var(--panel-2);
+    padding: 0 14px;
+  }
+  .btn {
+    min-height: 48px;
+    border-radius: 15px;
+    padding: 0 18px;
+    font: 700 15px var(--f-disp);
+    border: 1px solid var(--edge-2);
+    background: var(--panel-2);
+  }
+  .btn.primary {
+    background: var(--lamp);
+    border-color: var(--lamp);
+    color: var(--on-lamp);
+  }
+  .err {
+    color: var(--bad);
+    font-size: 13px;
+    margin: 6px 0 0;
+  }
+
+  .part {
+    display: grid;
+    gap: 12px;
+    animation: rise 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  @keyframes rise {
+    from {
+      transform: translateY(10px);
+      opacity: 0.4;
+    }
+  }
+  .part h3 {
+    font-size: 19px;
+  }
+  .close {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 1px solid var(--edge-2);
+    background: var(--panel-2);
+    display: grid;
+    place-items: center;
+  }
+  .close svg {
+    width: 16px;
+    height: 16px;
+  }
+  .pill {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 999px;
+  }
+  .pill.ok {
+    color: var(--ok);
+    background: var(--ok-bg);
+  }
+  .pill.warn {
+    color: var(--warn);
+    background: var(--warn-bg);
+  }
+  .pill.bad {
+    color: var(--bad);
+    background: var(--bad-bg);
+  }
+  .meter {
+    height: 10px;
+    border-radius: 5px;
+    background: var(--panel-2);
+    box-shadow: inset 0 0 0 1px var(--edge);
+    overflow: hidden;
+  }
+  .meter b {
+    display: block;
+    height: 100%;
+    border-radius: 5px;
+    background: var(--st);
+    transform-origin: 0 50%;
+    animation: grow 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  @keyframes grow {
+    from {
+      transform: scaleX(0);
+    }
+  }
+  .facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin: 0;
+  }
+  .facts div {
+    background: var(--panel-2);
+    border-radius: 14px;
+    padding: 10px 12px;
+  }
+  .facts dt {
+    font-size: 12px;
+    color: var(--soft);
+  }
+  .facts dd {
+    margin: 2px 0 0;
+    font-weight: 700;
+  }
+  .hint {
+    color: var(--soft);
+    font-size: 13px;
+    margin: 0;
+  }
+
+  /* rail of saved vehicles: native scroller */
+  .rail {
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    padding: 2px 2px 8px;
+    scrollbar-width: thin;
+  }
+  .rail button {
+    flex: 0 0 150px;
+    scroll-snap-align: start;
+    text-align: left;
+    border-radius: 18px;
+    border: 1px solid var(--edge);
+    background: var(--panel);
+    padding: 10px;
+    display: grid;
+    gap: 2px;
+    box-shadow: var(--card-shadow);
+  }
+  .rail button[aria-current='true'] {
+    border-color: var(--lamp);
+    box-shadow: 0 0 0 1px var(--lamp);
+  }
+  .rail .mini {
+    display: block;
+    width: 100%;
+    aspect-ratio: 2 / 1;
+  }
+  .rail .mini svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .rail strong {
+    font: 700 14px/1.2 var(--f-disp);
+  }
+  .rail span.meta {
+    font-size: 12px;
+  }
+
+  /* proposal notes */
+  .notes h2 {
+    font-size: 20px;
+    margin-bottom: 8px;
+  }
+  .notes ul {
+    margin: 0;
+    padding-left: 18px;
+    display: grid;
+    gap: 6px;
+  }
+  .notes p {
+    margin: 0 0 8px;
+  }
+  .tbl {
+    overflow-x: auto;
+    margin-top: 8px;
+  }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    min-width: 520px;
+    font-size: 13px;
+  }
+  th,
+  td {
+    text-align: left;
+    padding: 8px 8px;
+    border-bottom: 1px solid var(--edge);
+    vertical-align: top;
+  }
+  th {
+    font-weight: 700;
+    color: var(--soft);
+  }
+  .rank {
+    font: 800 15px var(--f-disp);
+    color: var(--lamp-2);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+</style>
+
+<div class="wrap" id="app">
+  <header class="top">
+    <h1 data-i="title">My Garage</h1>
+    <div class="tools">
+      <button class="chip-btn" id="langBtn" type="button" aria-label="हिन्दी में देखें">हि</button>
+      <button class="chip-btn" id="themeBtn" type="button" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
+        </svg>
+        <span data-i="dark">Dark</span>
+      </button>
+      <button class="chip-btn" id="soundBtn" type="button" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M11 5 6 9H3v6h3l5 4z" />
+          <path id="soundWave" d="M15.5 8.5a5 5 0 0 1 0 7" opacity=".3" />
+        </svg>
+        <span data-i="sound">Sound</span>
+      </button>
+      <button class="chip-btn" id="tiltBtn" type="button" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <rect x="7" y="2" width="10" height="20" rx="2" transform="rotate(-12 12 12)" />
+        </svg>
+        <span data-i="tilt">Tilt</span>
+      </button>
+    </div>
+  </header>
+
+  <section aria-labelledby="vName">
+    <div
+      class="bay"
+      id="bay"
+      tabindex="0"
+      role="group"
+      aria-roledescription="carousel"
+      aria-label="Bay"
+      data-i-label="bayLabel"
+    >
+      <div class="wall" aria-hidden="true">
+        <div class="window"></div>
+        <div class="bayno" id="bayNo">01</div>
+      </div>
+      <div class="floor" aria-hidden="true"></div>
+      <div class="dim" aria-hidden="true"></div>
+      <div class="cone" aria-hidden="true"></div>
+      <div class="pool" aria-hidden="true"></div>
+
+      <div class="bay-title">
+        <h2 id="vName">Honda Activa 6G</h2>
+        <span class="plate" aria-label="Number plate"><i>IND</i><b id="vPlate">CG 04 MK 2817</b></span>
+      </div>
+
+      <div class="veh" id="veh"></div>
+      <p class="note-art" data-i="artNote">Drawing by body type, not the maker's image</p>
+
+      <button class="lamp" id="lamp" type="button" aria-pressed="true">
+        <span class="sr" data-i="lampLabel">Garage light</span>
+        <span class="wire" aria-hidden="true"></span>
+        <span class="shade" aria-hidden="true"></span>
+        <span class="bulb" aria-hidden="true"></span>
+        <span class="cord" aria-hidden="true"></span>
+      </button>
+      <span class="lamp-hint" id="lampHint" data-i="lampHint">Pull the cord</span>
+
+      <div class="bay-nav">
+        <button type="button" id="prev" aria-label="Previous vehicle" data-i-label="prev">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+            <path d="m15 18-6-6 6-6" />
+          </svg>
+        </button>
+        <button type="button" id="next" aria-label="Next vehicle" data-i-label="next">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+            <path d="m9 18 6-6-6-6" />
+          </svg>
+        </button>
+      </div>
+      <div class="shutter intro" id="shutter" aria-hidden="true"></div>
+    </div>
+    <div class="dots" id="dots" aria-hidden="true"></div>
+    <p class="sr" id="live" aria-live="polite"></p>
+  </section>
+
+  <section class="card" id="partCard" hidden aria-labelledby="partTitle"></section>
+
+  <section class="card" aria-labelledby="odoTitle">
+    <div class="row">
+      <div>
+        <h3 id="odoTitle" style="font-size: 17px" data-i="odoTitle">Odometer</h3>
+        <p class="meta" id="odoMeta">Last reading 12 Nov</p>
+      </div>
+      <div class="odo tnum" id="odo" role="img" aria-label="18,420 km"></div>
+    </div>
+    <form class="km-form" id="kmForm" novalidate>
+      <label class="sr" for="kmIn" data-i="kmLabel">New reading in km</label>
+      <input id="kmIn" inputmode="numeric" autocomplete="off" placeholder="18,732" />
+      <button class="btn" type="submit" data-i="kmSave">Save km</button>
+    </form>
+    <p class="err" id="kmErr" hidden></p>
+  </section>
+
+  <section aria-labelledby="railTitle">
+    <div class="row" style="margin-bottom: 8px">
+      <h3 id="railTitle" style="font-size: 17px" data-i="railTitle">Your vehicles</h3>
+      <span class="meta" data-i="railHint">Swipe the bay or pick one</span>
+    </div>
+    <div class="rail" id="rail"></div>
+  </section>
+
+  <section class="card notes" aria-labelledby="notesTitle">
+    <h2 id="notesTitle" data-i="notesTitle">What this demo proposes</h2>
+    <p class="meta" data-i="notesLead">
+      Everything here is a proposal for the live My Garage. Nothing is built in the app yet.
+    </p>
+    <ul id="propList"></ul>
+  </section>
+
+  <section class="card notes" aria-labelledby="srcTitle">
+    <h2 id="srcTitle" data-i="srcTitle">Where real vehicle pictures can come from</h2>
+    <p class="meta" data-i="srcLead">
+      Full research with sources: docs/research/garage-vehicle-imagery.md. Prices marked “estimate” are not
+      quotes.
+    </p>
+    <div class="tbl">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col" data-i="thRank">Rank</th>
+            <th scope="col" data-i="thOption">Option</th>
+            <th scope="col" data-i="thCovers">Covers</th>
+            <th scope="col" data-i="thCost">Cost</th>
+          </tr>
+        </thead>
+        <tbody id="srcRows"></tbody>
+      </table>
+    </div>
+    <p class="meta" style="margin-top: 10px" data-i="credits">
+      Credits: every vehicle on this page is drawn in code for this demo (generic body shapes, no logos, no
+      maker or third-party images). Fonts: Google Fonts (Open Font License).
+    </p>
+  </section>
+</div>
+
+<script>
+  (() => {
+    'use strict';
+    const $ = (id) => document.getElementById(id);
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+    const store = {
+      get(k) {
+        try {
+          return localStorage.getItem('mdg.' + k);
+        } catch {
+          return null;
+        }
+      },
+      set(k, v) {
+        try {
+          localStorage.setItem('mdg.' + k, v);
+        } catch {
+          /* storage may be blocked */
+        }
+      },
+    };
+    const TODAY = new Date('2026-12-02T12:00:00+05:30');
+
+    /* ---------- words ---------- */
+    const T = {
+      en: {
+        title: 'My Garage',
+        dark: 'Dark',
+        sound: 'Sound',
+        tilt: 'Tilt',
+        bayLabel: 'Garage bay',
+        lampLabel: 'Garage light',
+        lampHint: 'Pull the cord',
+        prev: 'Previous vehicle',
+        next: 'Next vehicle',
+        artNote: "Drawing by body type, not the maker's image",
+        odoTitle: 'Odometer',
+        kmLabel: 'New reading in km',
+        kmSave: 'Save km',
+        railTitle: 'Your vehicles',
+        railHint: 'Swipe the bay or pick one',
+        notesTitle: 'What this demo proposes',
+        notesLead: 'Everything here is a proposal for the live My Garage. Nothing is built in the app yet.',
+        srcTitle: 'Where real vehicle pictures can come from',
+        srcLead:
+          'Full research with sources: docs/research/garage-vehicle-imagery.md. Prices marked “estimate” are not quotes.',
+        thRank: 'Rank',
+        thOption: 'Option',
+        thCovers: 'Covers',
+        thCost: 'Cost',
+        credits:
+          'Credits: every vehicle on this page is drawn in code for this demo (generic body shapes, no logos, no maker or third-party images). Fonts: Google Fonts (Open Font License).',
+        lastRead: (d) => 'Last reading ' + d,
+        kmErrLow: (km) => 'Enter a number above ' + km + ' km.',
+        kmErrNum: 'Enter the km as a number, for example 18732.',
+        kmSaved: (km) => 'Saved. Odometer now ' + km + ' km.',
+        lightOn: 'Light on',
+        lightOff: 'Light off. Headlights and check points glow.',
+        showing: (n, i, c) => n + ', vehicle ' + i + ' of ' + c,
+        tiltDenied: 'This device did not allow tilt. Move the pointer over the bay instead.',
+        tiltNone: 'This device has no tilt sensor. Move the pointer over the bay instead.',
+        close: 'Close',
+        parts: { tyre: 'Tyres', battery: 'Battery', oil: 'Engine oil', papers: 'Papers' },
+        st: { ok: 'Good', warn: 'Due soon', bad: 'Overdue' },
+        tyre: (v) => ({
+          lead: 'Front tyre tread ' + v.tyre.tread + '% left. Pressure checked ' + v.tyre.checked + '.',
+          facts: [
+            ['Tread left', v.tyre.tread + '%'],
+            ['Pressure', v.tyre.psi + ' psi'],
+            ['Fitted', v.tyre.fitted],
+            ['Size', v.tyre.size],
+          ],
+          act: 'Find tyres that fit',
+        }),
+        battery: (v) => ({
+          lead: 'Battery is ' + v.battery.months + ' months old. Most last 36 to 48 months in Raipur heat.',
+          facts: [
+            ['Age', v.battery.months + ' months'],
+            ['Health', v.battery.health + '%'],
+            ['Brand', v.battery.brand],
+            ['Warranty to', v.battery.warranty],
+          ],
+          act: 'Find a battery that fits',
+        }),
+        oil: (v, left) => ({
+          lead:
+            left < 0
+              ? 'Oil change is ' + fmt(-left) + ' km overdue.'
+              : 'Next oil change in ' + fmt(left) + ' km (every ' + fmt(v.oilEvery) + ' km).',
+          facts: [
+            ['Last change at', fmt(v.lastOilKm) + ' km'],
+            ['Due at', fmt(v.lastOilKm + v.oilEvery) + ' km'],
+            ['Grade', v.oilGrade],
+            ['Interval', fmt(v.oilEvery) + ' km'],
+          ],
+          act: 'Book oil change',
+        }),
+        papers: (v, pd) => ({
+          lead:
+            pd.which === 'ins'
+              ? 'Insurance ends in ' + pd.days + ' days. PUC is valid to ' + v.papers.puc + '.'
+              : 'PUC certificate ends in ' +
+                pd.days +
+                ' days. Insurance is valid to ' +
+                v.papers.insurance +
+                '.',
+          facts: [
+            ['PUC ends', v.papers.puc],
+            ['Insurance to', v.papers.insurance],
+            ['RC', v.papers.rc],
+            ['Reminder', '7 days before'],
+          ],
+          act: pd.which === 'ins' ? 'Compare insurance renewals' : 'Find a PUC centre',
+        }),
+        props: [
+          [
+            'Ceiling lamp on a pull cord',
+            'tap to switch off: the bay dims, headlights, tail lights and the check points glow; the lamp swings and flickers back on.',
+          ],
+          ['Roller shutter', 'rolls up when the garage opens and between vehicles.'],
+          [
+            'Swipe between vehicles',
+            'drag the bay, the arrows, arrow keys or the rail; the wall and floor move slower than the vehicle (parallax).',
+          ],
+          [
+            'Tilt',
+            'the vehicle leans with the pointer; on phones only after you tap Tilt (the browser asks first).',
+          ],
+          [
+            'Tap a part',
+            'tyres, battery, engine oil and papers open one card at a time; Esc or Close returns to the part.',
+          ],
+          ['Rolling odometer', 'digits roll to the new reading; the oil due distance updates.'],
+          ['Service-due pulse', 'a check point that is due soon pulses (stops when motion is reduced).'],
+          ['Day and night', 'light theme is a daytime bay with a window; dark theme is the night garage.'],
+          [
+            'Sound',
+            'off by default; when on, a soft switch click, lamp hum and shutter rattle made in the browser.',
+          ],
+          [
+            'Real pictures',
+            'the drawing is a layer: the owner’s photo or a licensed picture can replace it later, the check points stay.',
+          ],
+        ],
+        rows: [
+          [
+            '1',
+            'Our own drawings per body type (12 bodies, painted, check points) + “Use my photo”',
+            'All 997 models',
+            '₹0 (2–3 build days, estimate)',
+          ],
+          [
+            '2',
+            'Commission the 12-body set from an illustrator, copyright assigned to us',
+            'All 997 models',
+            '₹25,000–2,40,000 (estimate), 2–4 weeks',
+          ],
+          [
+            '3',
+            'Licensed car-image API (IMAGIN.studio, EVOX) for 4-wheelers',
+            'Cars 2017+ only, no 2W or 3W',
+            'Quote; single images from US$250',
+          ],
+          [
+            '4',
+            'Official images from makers who partner with MechDost',
+            'Per maker',
+            'Free with written permission',
+          ],
+          [
+            '–',
+            'Not used: real-model 3D files (editorial only), portal or press photos, AI look-alikes of real models',
+            '–',
+            'Legal risk',
+          ],
+        ],
+      },
+      hi: {
+        title: 'मेरा गैराज',
+        dark: 'डार्क',
+        sound: 'आवाज़',
+        tilt: 'झुकाव',
+        bayLabel: 'गैराज बे',
+        lampLabel: 'गैराज की लाइट',
+        lampHint: 'डोरी खींचें',
+        prev: 'पिछला वाहन',
+        next: 'अगला वाहन',
+        artNote: 'बॉडी के प्रकार का चित्र, कंपनी की तस्वीर नहीं',
+        odoTitle: 'ओडोमीटर',
+        kmLabel: 'नई रीडिंग किमी में',
+        kmSave: 'किमी सेव करें',
+        railTitle: 'आपके वाहन',
+        railHint: 'बे को स्वाइप करें या चुनें',
+        notesTitle: 'यह डेमो क्या सुझाता है',
+        notesLead: 'यहाँ सब कुछ लाइव मेरा गैराज के लिए सुझाव है। ऐप में अभी कुछ नहीं बना है।',
+        srcTitle: 'असली वाहन तस्वीरें कहाँ से आ सकती हैं',
+        srcLead:
+          'स्रोतों के साथ पूरा शोध: docs/research/garage-vehicle-imagery.md. “अनुमान” वाली कीमतें कोटेशन नहीं हैं।',
+        thRank: 'क्रम',
+        thOption: 'विकल्प',
+        thCovers: 'किसे कवर करता है',
+        thCost: 'लागत',
+        credits:
+          'श्रेय: इस पेज का हर वाहन इस डेमो के लिए कोड में बनाया गया है (सामान्य बॉडी आकार, कोई लोगो नहीं, कंपनी या किसी और की तस्वीर नहीं)। फ़ॉन्ट: Google Fonts (Open Font License).',
+        lastRead: (d) => 'पिछली रीडिंग ' + d,
+        kmErrLow: (km) => km + ' किमी से बड़ी संख्या लिखें।',
+        kmErrNum: 'किमी अंकों में लिखें, जैसे 18732.',
+        kmSaved: (km) => 'सेव हो गया। ओडोमीटर अब ' + km + ' किमी।',
+        lightOn: 'लाइट चालू',
+        lightOff: 'लाइट बंद। हेडलाइट और जाँच बिंदु चमक रहे हैं।',
+        showing: (n, i, c) => n + ', वाहन ' + i + ' / ' + c,
+        tiltDenied: 'इस डिवाइस ने झुकाव की अनुमति नहीं दी। पॉइंटर को बे पर घुमाएँ।',
+        tiltNone: 'इस डिवाइस में झुकाव सेंसर नहीं है। पॉइंटर को बे पर घुमाएँ।',
+        close: 'बंद करें',
+        parts: { tyre: 'टायर', battery: 'बैटरी', oil: 'इंजन ऑयल', papers: 'कागज़ात' },
+        st: { ok: 'ठीक', warn: 'जल्द ज़रूरी', bad: 'समय निकल गया' },
+        tyre: (v) => ({
+          lead: 'आगे के टायर में ' + v.tyre.tread + '% ग्रिप बाकी है। हवा का दबाव ' + v.tyre.checkedHi + ' जाँचा।',
+          facts: [
+            ['बाकी ग्रिप', v.tyre.tread + '%'],
+            ['हवा का दबाव', v.tyre.psi + ' psi'],
+            ['लगाया गया', v.tyre.fittedHi],
+            ['साइज़', v.tyre.size],
+          ],
+          act: 'फ़िट होने वाले टायर देखें',
+        }),
+        battery: (v) => ({
+          lead: 'बैटरी ' + v.battery.months + ' महीने पुरानी है। रायपुर की गर्मी में ज़्यादातर 36 से 48 महीने चलती है।',
+          facts: [
+            ['उम्र', v.battery.months + ' महीने'],
+            ['सेहत', v.battery.health + '%'],
+            ['ब्रांड', v.battery.brand],
+            ['वारंटी तक', v.battery.warrantyHi],
+          ],
+          act: 'फ़िट होने वाली बैटरी देखें',
+        }),
+        oil: (v, left) => ({
+          lead:
+            left < 0
+              ? 'ऑयल बदलना ' + fmt(-left) + ' किमी से बाकी है।'
+              : 'अगला ऑयल बदलाव ' + fmt(left) + ' किमी में (हर ' + fmt(v.oilEvery) + ' किमी)।',
+          facts: [
+            ['पिछला बदलाव', fmt(v.lastOilKm) + ' किमी'],
+            ['अगला बदलाव', fmt(v.lastOilKm + v.oilEvery) + ' किमी'],
+            ['ग्रेड', v.oilGrade],
+            ['अंतराल', fmt(v.oilEvery) + ' किमी'],
+          ],
+          act: 'ऑयल बदलवाना बुक करें',
+        }),
+        papers: (v, pd) => ({
+          lead:
+            pd.which === 'ins'
+              ? 'बीमा ' + pd.days + ' दिन में खत्म होगा। PUC ' + v.papers.pucHi + ' तक मान्य है।'
+              : 'PUC प्रमाणपत्र ' + pd.days + ' दिन में खत्म होगा। बीमा ' + v.papers.insuranceHi + ' तक मान्य है।',
+          facts: [
+            ['PUC खत्म', v.papers.pucHi],
+            ['बीमा तक', v.papers.insuranceHi],
+            ['RC', v.papers.rcHi],
+            ['रिमाइंडर', '7 दिन पहले'],
+          ],
+          act: pd.which === 'ins' ? 'बीमा नवीनीकरण की तुलना करें' : 'PUC केंद्र खोजें',
+        }),
+        props: [
+          [
+            'डोरी वाला छत का लैंप',
+            'टैप करके बंद करें: बे में अँधेरा, हेडलाइट, टेल लाइट और जाँच बिंदु चमकते हैं; लैंप झूलता है और टिमटिमाकर फिर जलता है।',
+          ],
+          ['रोलर शटर', 'गैराज खुलने पर और वाहन बदलने पर ऊपर उठता है।'],
+          ['वाहनों के बीच स्वाइप', 'बे को खींचें, तीर, कीबोर्ड तीर या नीचे की पट्टी; दीवार और फ़र्श वाहन से धीमे चलते हैं।'],
+          ['झुकाव', 'वाहन पॉइंटर के साथ झुकता है; फ़ोन पर तभी जब आप झुकाव दबाएँ (ब्राउज़र पहले पूछता है)।'],
+          ['पुर्ज़े पर टैप', 'टायर, बैटरी, इंजन ऑयल और कागज़ात का एक कार्ड एक बार में खुलता है; Esc या बंद करें से वापस।'],
+          ['घूमता ओडोमीटर', 'अंक नई रीडिंग तक घूमते हैं; ऑयल की बची दूरी बदलती है।'],
+          ['सर्विस ज़रूरी की धड़कन', 'जल्द ज़रूरी जाँच बिंदु धड़कता है (कम मोशन सेटिंग में रुक जाता है)।'],
+          ['दिन और रात', 'लाइट थीम में खिड़की वाला दिन का बे; डार्क थीम में रात का गैराज।'],
+          ['आवाज़', 'शुरू में बंद; चालू करने पर स्विच की हल्की क्लिक, लैंप की गुनगुनाहट और शटर की खड़खड़, ब्राउज़र में बनी।'],
+          [
+            'असली तस्वीरें',
+            'चित्र एक परत है: बाद में मालिक की फ़ोटो या लाइसेंस वाली तस्वीर लग सकती है, जाँच बिंदु वही रहेंगे।',
+          ],
+        ],
+        rows: [
+          [
+            '1',
+            'हर बॉडी प्रकार के हमारे अपने चित्र (12 बॉडी, रंग, जाँच बिंदु) + “मेरी फ़ोटो लगाएँ”',
+            'सभी 997 मॉडल',
+            '₹0 (2–3 दिन का काम, अनुमान)',
+          ],
+          [
+            '2',
+            '12 बॉडी का सेट किसी चित्रकार से बनवाएँ, कॉपीराइट हमारे नाम',
+            'सभी 997 मॉडल',
+            '₹25,000–2,40,000 (अनुमान), 2–4 हफ़्ते',
+          ],
+          [
+            '3',
+            'चार पहिया के लिए लाइसेंस वाली कार-तस्वीर API (IMAGIN.studio, EVOX)',
+            'केवल 2017+ कारें, दो या तीन पहिया नहीं',
+            'कोटेशन; एक तस्वीर US$250 से',
+          ],
+          ['4', 'साझेदार कंपनियों की आधिकारिक तस्वीरें', 'हर कंपनी अलग', 'लिखित अनुमति से मुफ़्त'],
+          [
+            '–',
+            'इस्तेमाल नहीं: असली मॉडल की 3D फ़ाइलें (सिर्फ़ संपादकीय), पोर्टल या प्रेस फ़ोटो, असली मॉडल जैसी AI तस्वीरें',
+            '–',
+            'कानूनी जोखिम',
+          ],
+        ],
+      },
+    };
+    let lang = store.get('lang') === 'hi' ? 'hi' : 'en';
+    const t = () => T[lang];
+    const fmt = (n) => new Intl.NumberFormat('en-IN').format(n);
+
+    /* ---------- vehicles (example data, clearly a demo) ---------- */
+    const V = [
+      {
+        id: 'activa',
+        name: 'Honda Activa 6G',
+        plate: 'CG 04 MK 2817',
+        body: 'scooter',
+        paint: ['#ff8a4c', '#c2410c'],
+        km: 18420,
+        lastOilKm: 15200,
+        oilEvery: 3500,
+        oilGrade: '10W-30',
+        readDate: '2026-11-12',
+        tyre: {
+          tread: 64,
+          psi: 29,
+          checked: '18 Nov',
+          checkedHi: '18 नवंबर',
+          fitted: 'Mar 2025',
+          fittedHi: 'मार्च 2025',
+          size: '90/90-12',
+        },
+        battery: { months: 22, health: 81, brand: 'Exide', warranty: 'Feb 2027', warrantyHi: 'फ़रवरी 2027' },
+        papers: {
+          puc: '20 Dec 2026',
+          pucHi: '20 दिसंबर 2026',
+          pucDate: '2026-12-20',
+          insurance: '14 Jan 2027',
+          insuranceHi: '14 जनवरी 2027',
+          rc: 'On file',
+          rcHi: 'सेव है',
+        },
+      },
+      {
+        id: 'splendor',
+        name: 'Hero Splendor+',
+        plate: 'CG 04 LP 0951',
+        body: 'motorcycle',
+        paint: ['#3b6fd8', '#1d3f8f'],
+        km: 41236,
+        lastOilKm: 38600,
+        oilEvery: 3000,
+        oilGrade: '10W-30',
+        readDate: '2026-11-28',
+        tyre: {
+          tread: 38,
+          psi: 33,
+          checked: '2 Nov',
+          checkedHi: '2 नवंबर',
+          fitted: 'Aug 2024',
+          fittedHi: 'अगस्त 2024',
+          size: '2.75-18',
+        },
+        battery: { months: 41, health: 46, brand: 'Amaron', warranty: 'Ended', warrantyHi: 'खत्म' },
+        papers: {
+          puc: '8 Mar 2027',
+          pucHi: '8 मार्च 2027',
+          pucDate: '2027-03-08',
+          insurance: '2 Aug 2027',
+          insuranceHi: '2 अगस्त 2027',
+          rc: 'On file',
+          rcHi: 'सेव है',
+        },
+      },
+      {
+        id: 'swift',
+        name: 'Maruti Suzuki Swift',
+        plate: 'CG 07 AZ 4410',
+        body: 'hatchback',
+        paint: ['#e7ebf1', '#a9b3c1'],
+        km: 26950,
+        lastOilKm: 20100,
+        oilEvery: 10000,
+        oilGrade: '0W-16',
+        readDate: '2026-11-30',
+        tyre: {
+          tread: 72,
+          psi: 33,
+          checked: '30 Nov',
+          checkedHi: '30 नवंबर',
+          fitted: 'Jan 2025',
+          fittedHi: 'जनवरी 2025',
+          size: '185/65 R15',
+        },
+        battery: { months: 30, health: 68, brand: 'Amaron', warranty: 'Jun 2027', warrantyHi: 'जून 2027' },
+        papers: {
+          puc: '2 Feb 2027',
+          pucHi: '2 फ़रवरी 2027',
+          pucDate: '2027-02-02',
+          insurance: '10 Dec 2026',
+          insuranceHi: '10 दिसंबर 2026',
+          rc: 'On file',
+          rcHi: 'सेव है',
+        },
+      },
+      {
+        id: 'auto',
+        name: 'Bajaj RE Compact',
+        plate: 'CG 04 T 7723',
+        body: 'auto',
+        paint: ['#f2c230', '#b8860b'],
+        km: 88412,
+        lastOilKm: 84900,
+        oilEvery: 3000,
+        oilGrade: '20W-40',
+        readDate: '2026-11-25',
+        tyre: {
+          tread: 22,
+          psi: 30,
+          checked: '25 Nov',
+          checkedHi: '25 नवंबर',
+          fitted: 'Feb 2024',
+          fittedHi: 'फ़रवरी 2024',
+          size: '4.00-8',
+        },
+        battery: { months: 14, health: 90, brand: 'Exide', warranty: 'Sep 2027', warrantyHi: 'सितंबर 2027' },
+        papers: {
+          puc: '15 Dec 2026',
+          pucHi: '15 दिसंबर 2026',
+          pucDate: '2026-12-15',
+          insurance: '1 Apr 2027',
+          insuranceHi: '1 अप्रैल 2027',
+          rc: 'On file',
+          rcHi: 'सेव है',
+        },
+      },
+    ];
+
+    /* ---------- status per part ---------- */
+    const oilLeft = (v) => v.lastOilKm + v.oilEvery - v.km;
+    const pucDays = (v) => Math.round((new Date(v.papers.pucDate + 'T12:00:00+05:30') - TODAY) / 864e5);
+    const insDays = (v) => Math.round((new Date(insDate(v)) - TODAY) / 864e5);
+    const paperDue = (v) => {
+      const p = pucDays(v);
+      const i = insDays(v);
+      return i < p ? { which: 'ins', days: i } : { which: 'puc', days: p };
+    };
+    function status(v, part) {
+      if (part === 'oil') {
+        const l = oilLeft(v);
+        return l < 0 ? 'bad' : l <= 500 ? 'warn' : 'ok';
+      }
+      if (part === 'tyre') return v.tyre.tread < 25 ? 'bad' : v.tyre.tread < 40 ? 'warn' : 'ok';
+      if (part === 'battery') return v.battery.health < 50 ? 'bad' : v.battery.health < 70 ? 'warn' : 'ok';
+      const d = paperDue(v).days;
+      return d < 0 ? 'bad' : d <= 30 ? 'warn' : 'ok';
+    }
+    function insDate(v) {
+      const m = {
+        Jan: '01',
+        Feb: '02',
+        Mar: '03',
+        Apr: '04',
+        May: '05',
+        Jun: '06',
+        Jul: '07',
+        Aug: '08',
+        Sep: '09',
+        Oct: '10',
+        Nov: '11',
+        Dec: '12',
+      };
+      const [d, mo, y] = v.papers.insurance.split(' ');
+      return y + '-' + m[mo] + '-' + d.padStart(2, '0') + 'T12:00:00+05:30';
+    }
+    const ST_COL = { ok: '#1f9d5c', warn: '#e0a526', bad: '#e5484d' };
+
+    /* ---------- drawings (viewBox 400 x 200, ground at y 178, front to the right) ---------- */
+    function defs(u, v) {
+      return `<defs>
+<linearGradient id="${u}p" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${v.paint[0]}"/><stop offset=".55" stop-color="${v.paint[1]}"/><stop offset="1" stop-color="${v.paint[1]}" stop-opacity=".85"/></linearGradient>
+<linearGradient id="${u}g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9fc3e8"/><stop offset=".45" stop-color="#2b4566"/><stop offset="1" stop-color="#0d1726"/></linearGradient>
+<linearGradient id="${u}c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f7fb"/><stop offset=".5" stop-color="#8d97a6"/><stop offset="1" stop-color="#dfe5ec"/></linearGradient>
+<linearGradient id="${u}s" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".7"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<linearGradient id="${u}k" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3f48"/><stop offset="1" stop-color="#15181d"/></linearGradient>
+<radialGradient id="${u}t" cx=".5" cy=".5" r=".5"><stop offset=".6" stop-color="#16181d"/><stop offset=".86" stop-color="#2c3038"/><stop offset="1" stop-color="#0a0b0e"/></radialGradient>
+<radialGradient id="${u}r" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#f1f4f8"/><stop offset=".6" stop-color="#9ba4b2"/><stop offset="1" stop-color="#5d6674"/></radialGradient>
+<radialGradient id="${u}sh" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#000" stop-opacity=".55"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+</defs>`;
+    }
+    function wheel(u, cx, cy, r, spokes) {
+      let s = '';
+      const n = spokes || 5;
+      for (let i = 0; i < n; i++) {
+        const a = (360 / n) * i;
+        s += `<path d="M${cx - 2.6} ${cy - r * 0.18} L${cx - 1.4} ${cy - r * 0.58} L${cx + 1.4} ${cy - r * 0.58} L${cx + 2.6} ${cy - r * 0.18}Z" fill="#c8cfd9" transform="rotate(${a} ${cx} ${cy})"/>`;
+      }
+      return `<g class="wheel"><circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#${u}t)"/>
+<circle cx="${cx}" cy="${cy}" r="${r - 2.5}" fill="none" stroke="#000" stroke-opacity=".55" stroke-width="3" stroke-dasharray="2.5 3.5"/>
+<circle cx="${cx}" cy="${cy}" r="${r * 0.64}" fill="url(#${u}r)"/>
+<circle cx="${cx}" cy="${cy}" r="${r * 0.6}" fill="#2a2f37"/>${s}
+<circle cx="${cx}" cy="${cy}" r="${r * 0.17}" fill="url(#${u}c)" stroke="#2a2f37" stroke-width="1.5"/></g>`;
+    }
+    const shadow = (u, x, w) => `<ellipse cx="${x}" cy="180" rx="${w}" ry="9" fill="url(#${u}sh)"/>`;
+
+    const BODY = {
+      scooter(u) {
+        return (
+          shadow(u, 205, 150) +
+          `<path d="M128 150 L196 150 L204 160 L132 163Z" fill="#30353e"/>
+<path d="M86 138 C82 116 92 100 116 96 L200 92 C212 92 218 100 218 110 L220 138 C204 146 172 150 140 150 L100 150 C92 150 87 145 86 138Z" fill="url(#${u}p)"/>
+<path d="M98 112 C130 104 170 102 212 104" stroke="url(#${u}s)" stroke-width="3" fill="none"/>
+<path d="M104 96 C108 80 126 75 154 75 L200 77 C212 78 216 84 210 92 L108 98Z" fill="url(#${u}k)"/>
+<path d="M114 84 C140 80 170 79 200 81" stroke="#ffffff22" stroke-width="2" fill="none"/>
+<path d="M206 138 L262 138 L270 148 L202 150Z" fill="#23272e"/>
+<path d="M252 142 C246 116 250 88 262 64 L276 48 C282 42 290 42 294 48 L300 62 C302 92 298 120 292 144 C282 150 262 150 252 142Z" fill="url(#${u}p)"/>
+<path d="M262 70 C258 92 258 116 262 138" stroke="url(#${u}s)" stroke-width="3" fill="none"/>
+<path d="M290 60 L312 160" stroke="url(#${u}c)" stroke-width="6" stroke-linecap="round"/>
+<path d="M282 136 C296 126 322 126 336 138 L333 145 C320 136 298 136 287 142Z" fill="url(#${u}p)"/>
+<path d="M262 40 L304 34" stroke="#2a2f38" stroke-width="6" stroke-linecap="round"/>
+<path d="M296 46 C302 40 314 40 316 48 C316 54 306 58 298 56Z" fill="url(#${u}p)"/>
+<path d="M270 36 L266 22 M298 33 L300 20" stroke="#2a2f38" stroke-width="2.5"/>
+<ellipse cx="266" cy="20" rx="6" ry="3.5" fill="#1d2129"/><ellipse cx="300" cy="18" rx="6" ry="3.5" fill="#1d2129"/>
+<path d="M92 150 C110 146 150 146 168 152" stroke="url(#${u}c)" stroke-width="7" stroke-linecap="round" fill="none"/>` +
+          wheel(u, 112, 158, 22, 5) +
+          wheel(u, 312, 158, 22, 5)
+        );
+      },
+      motorcycle(u) {
+        return (
+          shadow(u, 200, 160) +
+          `<path d="M98 146 L196 128" stroke="#2b3039" stroke-width="7" stroke-linecap="round"/>
+<path d="M60 112 C60 96 70 90 84 90 L108 88" stroke="url(#${u}p)" stroke-width="7" stroke-linecap="round" fill="none"/>
+<path d="M70 92 L110 86 L114 100 L78 104Z" fill="url(#${u}p)"/>
+<path d="M104 86 C116 78 150 76 176 80 L182 96 C152 100 124 101 106 99Z" fill="url(#${u}k)"/>
+<path d="M120 100 L174 98 L170 120 L128 118Z" fill="url(#${u}p)"/>
+<path d="M174 82 C190 66 228 62 254 72 L264 92 C244 100 204 101 180 98Z" fill="url(#${u}p)"/>
+<path d="M184 80 C206 70 232 70 252 77" stroke="url(#${u}s)" stroke-width="3" fill="none"/>
+<path d="M254 74 L288 58" stroke="#2b3039" stroke-width="7" stroke-linecap="round"/>
+<path d="M180 104 L242 104 L248 136 L186 140Z" fill="#3b414c"/>
+<path d="M190 110 L238 110 M191 117 L240 117 M192 124 L242 124 M193 131 L244 131" stroke="#20242b" stroke-width="2"/>
+<circle cx="214" cy="128" r="9" fill="url(#${u}c)"/>
+<path d="M222 142 C186 146 140 142 112 130" stroke="url(#${u}c)" stroke-width="8" stroke-linecap="round" fill="none"/>
+<path d="M286 58 L306 146" stroke="url(#${u}c)" stroke-width="6" stroke-linecap="round"/>
+<path d="M272 50 L304 44" stroke="#2a2f38" stroke-width="5" stroke-linecap="round"/>
+<path d="M278 104 C292 96 318 96 332 106" stroke="url(#${u}p)" stroke-width="6" stroke-linecap="round" fill="none"/>
+<path d="M62 116 C72 104 96 100 116 108" stroke="url(#${u}p)" stroke-width="5" stroke-linecap="round" fill="none"/>
+<circle cx="298" cy="64" r="12" fill="url(#${u}c)"/>` +
+          wheel(u, 96, 146, 32, 6) +
+          wheel(u, 306, 146, 32, 6)
+        );
+      },
+      hatchback(u) {
+        return (
+          shadow(u, 200, 178) +
+          `<path d="M34 152 C26 150 24 140 26 126 L30 104 C32 94 40 88 52 84 L88 58 C98 50 110 46 124 45 L224 44 C240 44 252 48 262 56 L300 84 C330 88 356 94 370 104 C378 110 380 120 380 132 L380 146 C380 152 376 154 370 154Z" fill="url(#${u}p)"/>
+<path d="M96 84 L128 56 C134 52 140 51 148 51 L218 50 C230 50 240 53 248 60 L276 84Z" fill="url(#${u}g)"/>
+<path d="M120 80 L146 56 L160 56 L134 80Z" fill="#ffffff2a"/>
+<rect x="183" y="50" width="7" height="34" fill="${'#1c2a3d'}"/>
+<path d="M96 84 L104 76 L104 84Z" fill="#1c2a3d"/>
+<path d="M44 102 C140 92 262 92 372 110" stroke="url(#${u}s)" stroke-width="2.5" fill="none"/>
+<path d="M98 88 L100 146 M186 88 L188 146 M274 88 L276 140" stroke="#00000033" stroke-width="1.5" fill="none"/>
+<rect x="160" y="98" width="16" height="4" rx="2" fill="#00000040"/><rect x="246" y="98" width="16" height="4" rx="2" fill="#00000040"/>
+<path d="M262 80 L276 76 L282 86 L268 88Z" fill="#1c2128"/>
+<path d="M60 154 A40 40 0 0 1 140 154Z" fill="#0b0f16"/><path d="M264 154 A40 40 0 0 1 344 154Z" fill="#0b0f16"/>
+<path d="M30 140 L60 142 M140 146 L264 146 M344 144 L380 140" stroke="#00000055" stroke-width="5" stroke-linecap="round"/>
+<path d="M356 126 L380 124 L380 136 L360 138Z" fill="#1a1e25"/>` +
+          wheel(u, 100, 152, 30, 5) +
+          wheel(u, 304, 152, 30, 5)
+        );
+      },
+      auto(u) {
+        return (
+          shadow(u, 200, 170) +
+          `<path d="M66 104 L72 50 C74 38 86 32 100 32 L250 32 C262 32 270 40 272 52 L284 104Z" fill="#20242b"/>
+<path d="M74 52 C140 44 210 44 272 50" stroke="#ffffff18" stroke-width="3" fill="none"/>
+<path d="M112 104 L116 56 L222 56 L228 104Z" fill="#0b0d11"/>
+<path d="M126 100 L128 74 C128 70 132 68 136 68 L196 68 C200 68 202 72 202 76 L204 100Z" fill="#3a2f2a"/>
+<path d="M248 46 L282 102 L266 104 L240 50Z" fill="url(#${u}g)"/>
+<path d="M60 152 C52 132 54 114 64 104 L262 104 C272 104 278 112 280 122 L284 152Z" fill="url(#${u}p)"/>
+<path d="M66 116 C140 110 210 110 276 116" stroke="url(#${u}s)" stroke-width="3" fill="none"/>
+<path d="M66 130 L276 132" stroke="#00000066" stroke-width="5"/>
+<path d="M280 124 C296 114 318 112 334 120 L342 142 C334 138 306 136 290 142 L284 152Z" fill="url(#${u}p)"/>
+<path d="M308 98 L318 160" stroke="url(#${u}c)" stroke-width="5" stroke-linecap="round"/>
+<path d="M296 98 L324 94" stroke="#2a2f38" stroke-width="5" stroke-linecap="round"/>
+<path d="M80 152 A32 32 0 0 1 144 152Z" fill="#0b0f16"/>` +
+          wheel(u, 112, 156, 25, 5) +
+          wheel(u, 318, 160, 20, 5)
+        );
+      },
+    };
+    /* light lenses + glow + beams, in their own layer so the lamp-off dimming does not dim them */
+    const LIGHTS = {
+      scooter: { head: [306, 47, 7, 4.5], tail: [86, 116, 5, 4], beam: [312, 48] },
+      motorcycle: { head: [304, 64, 7, 8], tail: [64, 96, 5, 3.5], beam: [310, 64] },
+      hatchback: { head: [366, 110, 9, 5], tail: [32, 110, 5, 7], beam: [374, 110] },
+      auto: { head: [338, 124, 6, 6], tail: [62, 114, 4, 6], beam: [344, 124] },
+    };
+    function lightsSvg(u, v) {
+      const L = LIGHTS[v.body];
+      const [hx, hy, hrx, hry] = L.head;
+      const [tx, ty, trx, try_] = L.tail;
+      const [bx, by] = L.beam;
+      return `<svg class="lights" viewBox="0 0 400 200" aria-hidden="true" focusable="false">
+<defs><filter id="${u}bl" x="-2" y="-2" width="5" height="5"><feGaussianBlur stdDeviation="5"/></filter>
+<linearGradient id="${u}bm" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff1c9" stop-opacity=".75"/><stop offset="1" stop-color="#fff1c9" stop-opacity="0"/></linearGradient></defs>
+<path class="beam" d="M${bx} ${by - 3} L${bx + 190} ${by - 34} L${bx + 190} ${by + 46} L${bx} ${by + 4}Z" fill="url(#${u}bm)"/>
+<ellipse class="glow" cx="${hx}" cy="${hy}" rx="${hrx * 2.4}" ry="${hry * 2.4}" fill="#ffe6a8" filter="url(#${u}bl)"/>
+<ellipse class="glow" cx="${tx}" cy="${ty}" rx="${trx * 2.6}" ry="${try_ * 2.6}" fill="#ff3b30" filter="url(#${u}bl)"/>
+<ellipse class="lens" cx="${hx}" cy="${hy}" rx="${hrx}" ry="${hry}" fill="#fff4d6" stroke="#ffffff" stroke-opacity=".6"/>
+<ellipse class="lens" cx="${tx}" cy="${ty}" rx="${trx}" ry="${try_}" fill="#ff4a3d"/>
+</svg>`;
+    }
+    function bodySvg(u, v, cls) {
+      return `<svg class="${cls}" viewBox="0 0 400 200" aria-hidden="true" focusable="false">${defs(u, v)}${BODY[v.body](u)}</svg>`;
+    }
+    /* check points in viewBox units */
+    const SPOTS = {
+      scooter: { tyre: [312, 158], battery: [234, 128], oil: [150, 150], papers: [156, 84] },
+      motorcycle: { tyre: [306, 146], battery: [146, 109], oil: [214, 116], papers: [218, 76] },
+      hatchback: { tyre: [304, 152], battery: [340, 104], oil: [296, 92], papers: [230, 68] },
+      auto: { tyre: [318, 160], battery: [164, 86], oil: [90, 128], papers: [256, 78] },
+    };
+    const PARTS = ['tyre', 'battery', 'oil', 'papers'];
+
+    /* ---------- state ---------- */
+    let cur = 0;
+    let busy = false;
+    let openPart = null;
+    let lastSpot = null;
+    let lightOn = true;
+    let sound = store.get('sound') === '1';
+    const bay = $('bay');
+    const veh = $('veh');
+
+    /* ---------- sound (made in the page, default off) ---------- */
+    let ac = null;
+    function ctx() {
+      if (!sound) return null;
+      try {
+        ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+        if (ac.state === 'suspended') ac.resume();
+      } catch {
+        ac = null;
+      }
+      return ac;
+    }
+    function click() {
+      const a = ctx();
+      if (!a) return;
+      const o = a.createOscillator();
+      const g = a.createGain();
+      o.type = 'square';
+      o.frequency.value = 1900;
+      g.gain.setValueAtTime(0.06, a.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + 0.04);
+      o.connect(g).connect(a.destination);
+      o.start();
+      o.stop(a.currentTime + 0.05);
+    }
+    function hum() {
+      const a = ctx();
+      if (!a) return;
+      const o = a.createOscillator();
+      const g = a.createGain();
+      o.type = 'sine';
+      o.frequency.value = 100;
+      g.gain.setValueAtTime(0.0001, a.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.035, a.currentTime + 0.08);
+      g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + 0.9);
+      o.connect(g).connect(a.destination);
+      o.start();
+      o.stop(a.currentTime + 1);
+    }
+    function rattle(dur) {
+      const a = ctx();
+      if (!a) return;
+      const len = Math.floor(a.sampleRate * dur);
+      const buf = a.createBuffer(1, len, a.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (i % 900 < 260 ? 1 : 0.15);
+      const src = a.createBufferSource();
+      const f = a.createBiquadFilter();
+      const g = a.createGain();
+      f.type = 'lowpass';
+      f.frequency.value = 900;
+      g.gain.value = 0.05;
+      src.buffer = buf;
+      src.connect(f).connect(g).connect(a.destination);
+      src.start();
+    }
+
+    /* ---------- render ---------- */
+    function renderVehicle(animDir) {
+      const v = V[cur];
+      const u = 'b' + cur;
+      let spots = '';
+      for (const p of PARTS) {
+        const [x, y] = SPOTS[v.body][p];
+        const st = status(v, p);
+        spots += `<button type="button" class="spot" data-part="${p}" ${st !== 'ok' ? 'data-due' : ''} aria-expanded="${openPart === p}" aria-controls="partCard" style="left:${x / 4}%;top:${y / 2}%;--st:${ST_COL[st]}"><i></i><span class="tag">${t().parts[p]}</span><span class="sr"> · ${t().st[st]}</span></button>`;
+      }
+      veh.innerHTML = bodySvg(u, v, 'body-svg') + lightsSvg(u, v) + spots;
+      $('vName').textContent = v.name;
+      $('vPlate').textContent = v.plate;
+      $('bayNo').textContent = String(cur + 1).padStart(2, '0');
+      $('dots').innerHTML = V.map((_, i) => `<i class="${i === cur ? 'on' : ''}"></i>`).join('');
+      [...$('rail').children].forEach((b, i) => b.setAttribute('aria-current', String(i === cur)));
+      if (animDir && !reduce.matches) {
+        veh.style.setProperty('--from', animDir > 0 ? '120%' : '-120%');
+        veh.style.setProperty('--spin', animDir > 0 ? '540deg' : '-540deg');
+        veh.classList.remove('roll-in');
+        void veh.offsetWidth;
+        veh.classList.add('roll-in');
+      }
+      renderOdo(null);
+    }
+    function renderRail() {
+      $('rail').innerHTML = V.map(
+        (v, i) =>
+          `<button type="button" data-i="${i}" aria-current="${i === cur}"><span class="mini">${bodySvg('m' + i, v, 'mini-svg')}</span><strong>${v.name}</strong><span class="meta tnum">${v.plate}</span></button>`,
+      ).join('');
+    }
+    /* odometer: six digit strips 0-9 that roll */
+    function renderOdo(fromKm) {
+      const v = V[cur];
+      const s = String(v.km).padStart(6, '0');
+      const odo = $('odo');
+      if (odo.children.length !== 6) {
+        odo.innerHTML = Array.from(
+          { length: 6 },
+          () =>
+            `<span class="d"><span class="strip">${[...'0123456789'].map((d) => `<span>${d}</span>`).join('')}</span></span>`,
+        ).join('');
+      }
+      [...odo.children].forEach((d, i) => {
+        const strip = d.firstElementChild;
+        if (fromKm == null) {
+          strip.style.transition = 'none';
+          strip.style.transform = `translateY(${-Number(s[i]) * 32}px)`;
+          void strip.offsetWidth;
+          strip.style.transition = '';
+        } else {
+          strip.style.transitionDelay = (5 - i) * 0.06 + 's';
+          strip.style.transform = `translateY(${-Number(s[i]) * 32}px)`;
+        }
+      });
+      odo.setAttribute('aria-label', fmt(v.km) + (lang === 'hi' ? ' किमी' : ' km'));
+      const dt = new Date(v.readDate + 'T12:00:00+05:30');
+      $('odoMeta').textContent = t().lastRead(
+        new Intl.DateTimeFormat(lang === 'hi' ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'short' }).format(
+          dt,
+        ),
+      );
+      $('kmIn').placeholder = fmt(v.km + 312);
+    }
+
+    function renderPart(focus) {
+      const card = $('partCard');
+      if (!openPart) {
+        card.hidden = true;
+        card.innerHTML = '';
+        return;
+      }
+      const v = V[cur];
+      const p = openPart;
+      const st = status(v, p);
+      const W = t();
+      const c = p === 'oil' ? W.oil(v, oilLeft(v)) : p === 'papers' ? W.papers(v, paperDue(v)) : W[p](v);
+      const pct =
+        p === 'tyre'
+          ? v.tyre.tread
+          : p === 'battery'
+            ? v.battery.health
+            : p === 'oil'
+              ? Math.max(0, Math.min(100, (oilLeft(v) / v.oilEvery) * 100))
+              : Math.max(0, Math.min(100, (paperDue(v).days / 180) * 100));
+      card.hidden = false;
+      card.innerHTML = `<div class="part" style="--st:${ST_COL[st]}">
+<div class="row"><div><h3 id="partTitle" tabindex="-1">${W.parts[p]}</h3><span class="pill ${st}">${W.st[st]}</span></div>
+<button type="button" class="close" id="partClose" aria-label="${W.close}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+<p class="hint">${c.lead}</p>
+<div class="meter" role="img" aria-label="${Math.round(pct)}%"><b style="width:${pct}%"></b></div>
+<dl class="facts">${c.facts.map(([k, val]) => `<div><dt>${k}</dt><dd class="tnum">${val}</dd></div>`).join('')}</dl>
+<button type="button" class="btn primary">${c.act}</button></div>`;
+      $('partClose').addEventListener('click', closePart);
+      if (focus) $('partTitle').focus({ preventScroll: true });
+      if (focus) card.scrollIntoView({ block: 'nearest', behavior: reduce.matches ? 'auto' : 'smooth' });
+    }
+    function openSpot(p, btn) {
+      openPart = openPart === p ? null : p;
+      lastSpot = btn ? p : null;
+      click();
+      veh
+        .querySelectorAll('.spot')
+        .forEach((s) => s.setAttribute('aria-expanded', String(s.dataset.part === openPart)));
+      renderPart(true);
+    }
+    function closePart() {
+      const back = lastSpot;
+      openPart = null;
+      renderPart(false);
+      veh.querySelectorAll('.spot').forEach((s) => s.setAttribute('aria-expanded', 'false'));
+      const el = back && veh.querySelector(`.spot[data-part="${back}"]`);
+      if (el) el.focus();
+    }
+
+    /* ---------- switch vehicles with the shutter ---------- */
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    async function go(i, dir) {
+      const n = (i + V.length) % V.length;
+      if (n === cur || busy) return;
+      busy = true;
+      openPart = null;
+      renderPart(false);
+      const sh = $('shutter');
+      if (!reduce.matches) {
+        rattle(0.3);
+        sh.classList.remove('up', 'intro');
+        sh.classList.add('down');
+        bay.style.setProperty('--wall-x', (dir > 0 ? -24 : 24) + 'px');
+        await wait(330);
+      }
+      cur = n;
+      renderVehicle(reduce.matches ? 0 : dir);
+      bay.style.setProperty('--wall-x', '0px');
+      if (!reduce.matches) {
+        sh.classList.remove('down');
+        void sh.offsetWidth;
+        sh.classList.add('up');
+        rattle(0.6);
+      }
+      const W = t();
+      $('live').textContent = W.showing(V[cur].name, cur + 1, V.length);
+      const rb = $('rail').children[cur];
+      if (rb)
+        rb.scrollIntoView({
+          inline: 'nearest',
+          block: 'nearest',
+          behavior: reduce.matches ? 'auto' : 'smooth',
+        });
+      store.set('cur', String(cur));
+      busy = false;
+    }
+    $('prev').addEventListener('click', () => go(cur - 1, -1));
+    $('next').addEventListener('click', () => go(cur + 1, 1));
+    $('rail').addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-i]');
+      if (b) {
+        const i = Number(b.dataset.i);
+        go(i, i > cur ? 1 : -1);
+      }
+    });
+    bay.addEventListener('keydown', (e) => {
+      if (e.target !== bay) return;
+      if (e.key === 'ArrowRight') go(cur + 1, 1);
+      if (e.key === 'ArrowLeft') go(cur - 1, -1);
+    });
+    veh.addEventListener('click', (e) => {
+      const s = e.target.closest('.spot');
+      if (s) openSpot(s.dataset.part, s);
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && openPart) closePart();
+    });
+
+    /* ---------- lamp ---------- */
+    const lamp = $('lamp');
+    lamp.addEventListener('click', () => {
+      lightOn = !lightOn;
+      lamp.setAttribute('aria-pressed', String(lightOn));
+      $('lampHint').classList.add('gone');
+      click();
+      if (!reduce.matches) {
+        lamp.classList.remove('swing', 'pull');
+        void lamp.offsetWidth;
+        lamp.classList.add('swing', 'pull');
+        setTimeout(() => lamp.classList.remove('pull'), 180);
+      }
+      bay.classList.toggle('off', !lightOn);
+      if (lightOn) {
+        hum();
+        if (!reduce.matches) {
+          bay.classList.remove('flicker');
+          void bay.offsetWidth;
+          bay.classList.add('flicker');
+        }
+      }
+      $('live').textContent = lightOn ? t().lightOn : t().lightOff;
+    });
+
+    /* ---------- swipe with parallax ---------- */
+    let sx = null;
+    let dx = 0;
+    bay.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('button') || e.pointerType === 'mouse') return;
+      sx = e.clientX;
+      dx = 0;
+      bay.classList.add('dragging');
+    });
+    bay.addEventListener('pointermove', (e) => {
+      if (sx == null) {
+        tiltFromPointer(e);
+        return;
+      }
+      dx = e.clientX - sx;
+      if (reduce.matches) return;
+      veh.style.setProperty('--drag', dx + 'px');
+      bay.style.setProperty('--wall-x', dx * 0.25 + 'px');
+    });
+    const endDrag = () => {
+      if (sx == null) return;
+      sx = null;
+      bay.classList.remove('dragging');
+      veh.style.setProperty('--drag', '0px');
+      bay.style.setProperty('--wall-x', '0px');
+      if (dx < -60) go(cur + 1, 1);
+      else if (dx > 60) go(cur - 1, -1);
+    };
+    bay.addEventListener('pointerup', endDrag);
+    bay.addEventListener('pointercancel', endDrag);
+
+    /* ---------- tilt: pointer (fine pointers) and device motion (opt-in) ---------- */
+    function setTilt(nx, ny) {
+      if (reduce.matches) return;
+      veh.style.setProperty('--ry', (nx * 10).toFixed(2) + 'deg');
+      veh.style.setProperty('--rx', (-ny * 4).toFixed(2) + 'deg');
+      bay.style.setProperty('--wall-x', (-nx * 10).toFixed(1) + 'px');
+    }
+    function tiltFromPointer(e) {
+      if (e.pointerType !== 'mouse') return;
+      const r = bay.getBoundingClientRect();
+      setTilt((e.clientX - r.left) / r.width - 0.5, (e.clientY - r.top) / r.height - 0.5);
+    }
+    bay.addEventListener('pointerleave', () => {
+      if (sx == null && !tiltOn) setTilt(0, 0);
+    });
+    let tiltOn = false;
+    function onOrient(e) {
+      if (e.gamma == null) return;
+      setTilt(
+        Math.max(-1, Math.min(1, e.gamma / 30)) * 0.5,
+        Math.max(-1, Math.min(1, (e.beta - 45) / 30)) * 0.5,
+      );
+    }
+    $('tiltBtn').addEventListener('click', () => {
+      const btn = $('tiltBtn');
+      if (tiltOn) {
+        tiltOn = false;
+        window.removeEventListener('deviceorientation', onOrient);
+        btn.setAttribute('aria-pressed', 'false');
+        setTilt(0, 0);
+        return;
+      }
+      const DOE = window.DeviceOrientationEvent;
+      if (!DOE) {
+        $('live').textContent = t().tiltNone;
+        return;
+      }
+      const start = () => {
+        tiltOn = true;
+        btn.setAttribute('aria-pressed', 'true');
+        window.addEventListener('deviceorientation', onOrient);
+      };
+      if (typeof DOE.requestPermission === 'function') {
+        /* must be called inside the click, synchronously (iOS Safari) */
+        DOE.requestPermission()
+          .then((s) => (s === 'granted' ? start() : ($('live').textContent = t().tiltDenied)))
+          .catch(() => ($('live').textContent = t().tiltDenied));
+      } else start();
+    });
+
+    /* ---------- km update ---------- */
+    $('kmForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const v = V[cur];
+      const raw = $('kmIn').value.replace(/[,\s]/g, '');
+      const err = $('kmErr');
+      if (!/^\d{1,6}$/.test(raw)) {
+        err.textContent = t().kmErrNum;
+        err.hidden = false;
+        return;
+      }
+      const km = Number(raw);
+      if (km <= v.km) {
+        err.textContent = t().kmErrLow(fmt(v.km));
+        err.hidden = false;
+        return;
+      }
+      err.hidden = true;
+      const from = v.km;
+      v.km = km;
+      v.readDate = '2026-12-02';
+      renderOdo(from);
+      click();
+      $('kmIn').value = '';
+      $('live').textContent = t().kmSaved(fmt(km));
+      /* the oil point may now be due: refresh check points without the roll-in */
+      const keep = openPart;
+      renderVehicle(0);
+      openPart = keep;
+      renderPart(false);
+    });
+
+    /* ---------- theme, language, sound ---------- */
+    function isDark() {
+      const a = document.documentElement.getAttribute('data-theme');
+      return a ? a === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+    }
+    function syncTheme() {
+      $('themeBtn').setAttribute('aria-pressed', String(isDark()));
+    }
+    $('themeBtn').addEventListener('click', () => {
+      const next = isDark() ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      store.set('theme', next);
+      syncTheme();
+    });
+    const savedTheme = store.get('theme');
+    if (savedTheme === 'dark' || savedTheme === 'light')
+      document.documentElement.setAttribute('data-theme', savedTheme);
+    syncTheme();
+
+    $('soundBtn').addEventListener('click', () => {
+      sound = !sound;
+      store.set('sound', sound ? '1' : '0');
+      $('soundBtn').setAttribute('aria-pressed', String(sound));
+      $('soundWave').setAttribute('opacity', sound ? '1' : '.3');
+      click();
+    });
+
+    function applyLang() {
+      document.documentElement.lang = lang;
+      const W = t();
+      document.querySelectorAll('[data-i]').forEach((el) => {
+        const k = el.getAttribute('data-i');
+        if (typeof W[k] === 'string') el.textContent = W[k];
+      });
+      document.querySelectorAll('[data-i-label]').forEach((el) => {
+        const k = el.getAttribute('data-i-label');
+        if (typeof W[k] === 'string') el.setAttribute('aria-label', W[k]);
+      });
+      const lb = $('langBtn');
+      lb.textContent = lang === 'en' ? 'हि' : 'EN';
+      lb.setAttribute('aria-label', lang === 'en' ? 'हिन्दी में देखें' : 'View in English');
+      lb.lang = lang === 'en' ? 'hi' : 'en';
+      $('propList').innerHTML = W.props.map(([a, b]) => `<li><strong>${a}</strong>: ${b}</li>`).join('');
+      $('srcRows').innerHTML = W.rows
+        .map(
+          (r) =>
+            `<tr><td class="rank">${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td class="tnum">${r[3]}</td></tr>`,
+        )
+        .join('');
+      document.querySelector('.plate').setAttribute('aria-label', lang === 'hi' ? 'नंबर प्लेट' : 'Number plate');
+      renderVehicle(0);
+      renderPart(false);
+    }
+    $('langBtn').addEventListener('click', () => {
+      lang = lang === 'en' ? 'hi' : 'en';
+      store.set('lang', lang);
+      applyLang();
+    });
+
+    /* ---------- start: shutter rolls up on open ---------- */
+    const savedCur = Number(store.get('cur'));
+    if (Number.isInteger(savedCur) && savedCur >= 0 && savedCur < V.length) cur = savedCur;
+    $('soundBtn').setAttribute('aria-pressed', String(sound));
+    $('soundWave').setAttribute('opacity', sound ? '1' : '.3');
+    renderRail();
+    applyLang();
+    $('shutter').addEventListener('animationend', (e) => e.target.classList.remove('intro'), { once: true });
+  })();
+</script>
