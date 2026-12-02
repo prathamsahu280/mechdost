@@ -1,3 +1,13 @@
+## 2026-12-03 - Product photo `sizes` table + full view pinned to 1600 (Q-IMG-1 web half, branch perf/photo-800-web, pushed, not merged)
+
+- Built on `perf/photo-800` (rebased onto 0d990456: merge that branch first). `PHOTO_SIZES` table
+  (`apps/web/src/lib/product-photo-sizes.ts`) used by the product page photo + thumbnails, product cards,
+  recommendations, compare and recently viewed; product page photo now `(min-width: 1024px) 620px, (min-width: 768px)
+45vw, 90vw` (same string as `fix/audit-batch-a`), cards/recommendations `30vw` from 760 px. Viewer always the 1600
+  file. Test `apps/web/test/product-photo-sizes.test.ts` (12). Decisions 2026-12-03 "sizes table", spec 02 Storefront.
+- Not verified: `next build` / measure-js JS budget (no new client code; the viewer chunk lost a `sizes` string), real
+  device picks (Chrome geometric-mean rule may choose one step lower), LCP re-measure after deploy + backfill.
+
 ## 2026-12-03 - 800 px product photo size (Q-IMG-1, branch perf/photo-800, pushed, not merged, not deployed)
 
 - Founder approved Q-IMG-1: product photos now store 320/640/800/1600 WebP. Upload route and importers write the 800

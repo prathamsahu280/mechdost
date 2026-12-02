@@ -8,6 +8,7 @@ import { AddToCartButton } from './add-to-cart-button';
 import { CompareToggle } from './compare-toggle';
 import { ProductInfoButton } from './product-info-button';
 import { ProductPhoto } from './product-photo';
+import { PHOTO_SIZES } from '@/lib/product-photo-sizes';
 import { ItemPlaceholder } from '../ui/item-placeholder';
 import { placeholderKindFor } from '@/lib/item-placeholder';
 import { SizeMatchChip } from './size-match-chip';
@@ -75,7 +76,7 @@ export function ProductCard({
           {product.photo ? (
             <ProductPhoto
               photo={product.photo}
-              sizes="(min-width: 1024px) 280px, 50vw"
+              sizes={PHOTO_SIZES.card}
               fallbackKind={kind}
               brand={product.brand}
             />

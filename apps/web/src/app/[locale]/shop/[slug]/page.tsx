@@ -13,6 +13,7 @@ import { availabilityLabel, ProductCard } from '@/components/catalogue/product-c
 import { ClientMessages } from '@/components/ui/client-messages';
 import { ProductGallery } from '@/components/catalogue/product-gallery';
 import { ProductPhoto, productPhotoLoader } from '@/components/catalogue/product-photo';
+import { PHOTO_SIZES } from '@/lib/product-photo-sizes';
 import { ItemPlaceholder } from '@/components/ui/item-placeholder';
 import { placeholderKindFor } from '@/lib/item-placeholder';
 import { RecommendationsSection } from '@/components/catalogue/recommendations-section';
@@ -309,7 +310,7 @@ export default async function ProductPage({ params }: Props) {
                     photo={p}
                     size="hero"
                     priority={i === 0}
-                    sizes="(min-width: 1024px) 560px, 100vw"
+                    sizes={PHOTO_SIZES.hero}
                     fallbackKind={placeholderKind}
                     brand={product.brand}
                   />
@@ -319,7 +320,7 @@ export default async function ProductPage({ params }: Props) {
                     key={p.path}
                     photo={p}
                     size="thumb"
-                    sizes="80px"
+                    sizes={PHOTO_SIZES.thumb}
                     className="rounded-none"
                     fallbackKind={placeholderKind}
                   />

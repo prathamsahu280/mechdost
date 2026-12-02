@@ -10,6 +10,7 @@ import type { ReactNode } from 'react';
 import { ItemPlaceholder } from '../ui/item-placeholder';
 import { placeholderKindFor } from '@/lib/item-placeholder';
 import { ProductPhoto } from './product-photo';
+import { PHOTO_SIZES } from '@/lib/product-photo-sizes';
 
 /**
  * A card with no client code at all (picture or placeholder, brand, name, price, a link): the cart page is at its JavaScript budget
@@ -24,7 +25,7 @@ export async function LeanCard({ product }: { product: CardView }) {
         {product.photo ? (
           <ProductPhoto
             photo={{ ...product.photo, alt: '' }}
-            sizes="(min-width: 1024px) 240px, 50vw"
+            sizes={PHOTO_SIZES.reco}
             fallbackKind={placeholderKindFor(product.category)}
             brand={product.brand}
           />

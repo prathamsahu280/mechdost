@@ -4270,3 +4270,22 @@ loaded the 1600 px file; the stored sizes were 320/640/1600. Adds to "No Next im
   the real file takes over within an hour of the backfill. **Deploy order:** migration, then API (it accepts `/800`),
   then web; one Docker deploy does API and web together (runbook deploy § 6).
 - JS budget: no new client code (one constant and a factor in `variantForWidth`).
+
+## 2026-12-03 - Product photo `sizes` table and a pinned full view (Q-IMG-1, web half; branch perf/photo-800-web)
+
+Builds on "Product photos get an 800 px size" (same day). The 800 file only helps if each picture's `sizes` says how
+wide it is really drawn; the product page said `100vw` under 1024 px although the page has 5 % gutters and is two
+columns from the tablet width, so 2x tablets still loaded 1600.
+
+- **One table:** `apps/web/src/lib/product-photo-sizes.ts` (`PHOTO_SIZES`, strings only, no client code). Product page
+  photo `(min-width: 1024px) 620px, (min-width: 768px) 45vw, 90vw` (identical to `fix/audit-batch-a`, so the merge is
+  clean); cards `(min-width: 1024px) 280px, (min-width: 760px) 30vw, 50vw` (was `50vw` up to 1024: a 2x tablet asked
+  for 828 px); recommendations the same with 240px; thumbnails 80 px, recently viewed 64 px, compare 208 px.
+- **Picks (plain model: smallest candidate at least slot x DPR, what Safari does; Chrome may go one step lower):**
+  390 px at 2x and 412 px at 1.75x → 800; 820 px tablet at 2x → 800 (was 1600); desktop 1x → 640, 2x → 1600; 3x
+  phones → 1600 (Q-IMG-2, default leave it; not forced by under-declaring `sizes`). Cards, thumbnails and compare never
+  above 640. Test: `apps/web/test/product-photo-sizes.test.ts`.
+- **Full-photo viewer pinned to 1600:** one URL through the loader with `unoptimized` (no srcset), so the 95 % mapping
+  cannot hand the full view the 800 file (decision 2026-11-24 "the 1600 px copy").
+- Search suggestions and the header search keep their fixed small `<img>` (variantForWidth of 96 px or less → 320);
+  wishlist stays `80px`. No DTO field: `/800` always answers (1600 bytes until the backfill), so no "has 800" flag.

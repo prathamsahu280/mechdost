@@ -25,7 +25,7 @@ const SWIPE_PX = 40;
 /**
  * Full-view product photos on the native `<dialog>` (same pattern as the job-photo viewer): focus is trapped and
  * Escape closes it by the browser, and focus returns to the picture that opened it. Arrow buttons, arrow keys and a
- * horizontal swipe move between photos. The big copy (1600 px) comes through the shop's image loader. This file is
+ * horizontal swipe move between photos. The big copy is always the 1600 px file (one URL, no srcset; Q-IMG-1, decision 2026-12-03). This file is
  * loaded on first open only (spec 16).
  */
 export function ProductPhotoViewer({
@@ -82,12 +82,12 @@ export function ProductPhotoViewer({
             className="relative mx-auto max-h-[70dvh] w-full overflow-hidden rounded-lg bg-white"
             style={{ aspectRatio: `${String(photo.width)} / ${String(photo.height)}` }}
           >
+            {/* Pinned to the 1600 px copy: a srcset would let a phone pick the 800 file for the full view (Q-IMG-1). */}
             <Image
-              src={photo.path}
+              src={productPhotoLoader({ src: photo.path, width: 1600 })}
               alt={photo.alt}
               fill
-              loader={productPhotoLoader}
-              sizes="(max-width: 900px) 96vw, 900px"
+              unoptimized
               className="object-contain"
               {...{ [IMG_FALLBACK_ATTR]: '' }}
             />

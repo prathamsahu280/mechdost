@@ -3,6 +3,7 @@ import { formatPrice } from '@/lib/format';
 import NextLink from 'next/link';
 import { localePath } from '@/lib/locale-path';
 import { ProductPhoto } from '../catalogue/product-photo';
+import { PHOTO_SIZES } from '@/lib/product-photo-sizes';
 import { ItemPlaceholder } from '../ui/item-placeholder';
 import { placeholderKindFor } from '@/lib/item-placeholder';
 
@@ -26,7 +27,7 @@ export function RecentCard({ product, locale }: { product: CardView; locale: str
           <ProductPhoto
             photo={{ ...product.photo, alt: '' }}
             size="thumb"
-            sizes="64px"
+            sizes={PHOTO_SIZES.recent}
             fallbackKind={placeholderKindFor(product.category)}
           />
         ) : (

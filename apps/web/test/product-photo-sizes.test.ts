@@ -1,8 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { getImageProps } from 'next/image';
+import { NextIntlClientProvider } from 'next-intl';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { PRODUCT_PHOTO_WIDTHS } from '@mechdost/shared/product-photos';
+import en from '../../../packages/shared/src/i18n/en.json';
+import { ProductPhotoViewer } from '../src/components/catalogue/product-photo-viewer';
 import { productPhotoLoader } from '../src/lib/product-photo-loader';
 import { PHOTO_SIZES } from '../src/lib/product-photo-sizes';
 
@@ -114,5 +119,27 @@ describe('every product photo uses the shared sizes', () => {
     const code = src(...path);
     for (const k of keys) expect(code).toContain(`PHOTO_SIZES.${k}`);
     expect(code).not.toMatch(/sizes="[^"]*vw/);
+  });
+});
+
+describe('full-photo viewer', () => {
+  it('always loads the 1600 px copy (spec 02, decision 2026-11-24), with no srcset that could pick 800', () => {
+    const html = renderToStaticMarkup(
+      createElement(NextIntlClientProvider, {
+        locale: 'en',
+        timeZone: 'Asia/Kolkata',
+        messages: en,
+        children: createElement(ProductPhotoViewer, {
+          photos: [{ path: 'p1', alt: 'Front', width: 1600, height: 1600, lqip: null }],
+          fallbackKind: 'part',
+          index: 0,
+          onIndex: () => undefined,
+          onClose: () => undefined,
+        }),
+      }),
+    );
+    const img = /<img[^>]*>/.exec(html)?.[0] ?? '';
+    expect(img).toMatch(/src="[^"]*\/v1\/product-photos\/p1\/1600"/);
+    expect(img.toLowerCase()).not.toContain('srcset');
   });
 });
