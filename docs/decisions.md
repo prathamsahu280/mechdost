@@ -4209,3 +4209,32 @@ not the real network (no fetch, no member data, made-up copy from the locale fil
   `apps/web/test/ustaad-signed-out-preview.test.ts` (reveal order, per-post inert, art file has no images/raw
   colours/ids, sample namespace server-only, Hindi with no Latin words); audit rows `API-USTAAD-PREVIEW` and
   `API-USTAAD-ENTRY` described anew (checklist regenerated).
+
+## 2026-12-03 — Mechanic Network placeholder: tease harder, join card in the feed column, slim bar (founder)
+
+Founder on the 2026-12-02 branch: "make the users more curious with the blur — catfish them" and "I don't like the
+Apply as a mechanic dialogue box, it's too offset" (on desktop it floated off-centre over post 2). Replaces the
+layout of the entry above; the static-placeholder rule (2026-12-01) stands.
+
+- **One feed column, no floating box:** post 1 → the join card (same width and left edge as the posts, left aligned,
+  `id="ustaad-join"`; guest: title, body, Apply as a mechanic, Sign in; signed-in non-members: their entry card) →
+  the teased posts. The card is in the flow: no overlay, no sticky.
+- **Slim bar:** at the end of the teased posts, `position: sticky` to the bottom, 72 px + safe area above the
+  viewport bottom on phones (8 px above the 64 px tab bar), 16 px from 1024 px. Guest: "Join the Mechanic Network"
+  (from 480 px), Apply as a mechanic, Sign in. Signed-in non-members: "For verified mechanics and workshops" and
+  "See your next step" (jumps to their card, which knows their state). It shows only once the join card is half off
+  the top: CSS scroll-driven animation on the card's view timeline (`ustaad.css`, `@supports (animation-timeline:
+view())`; without support it simply stays visible under the teased posts); fade without movement under reduced
+  motion. So a screen never shows two Apply buttons in supporting browsers. Carries `data-pinned-card` for the
+  audit's `pinned` check.
+- **Teases (all static sample, "Sample" tag kept):** the best answer's first words readable, the rest blurred under
+  a "Join to read the answer" lock; "Ustaads near Telibandha" with blurred faces and "Names and workshops show after
+  you join"; a job with title, place and pay readable, the garage's name blurred, "Join to see the garage", and "Garages
+  post jobs like this here"; a fix story cut at "The real cause was …" with the rest and the drawings blurred, "Join to
+  read the fix"; then tip, question, job, fix at 2–5 px blur. **No live-looking numbers** ("answering now", "this
+  week", "online"): a unit test refuses them, because the placeholder must not claim activity that is not real.
+- **Lock chip:** `bg-ink text-surface` (contrast in both themes). No new colours, fonts or radii.
+- Click ids: `ustaad_preview_bar_apply`, `ustaad_preview_bar_sign_in`, `ustaad_entry_bar_next` (the card keeps
+  `ustaad_preview_apply` / `ustaad_preview_sign_in`). Strings en + hi: `ustaad.previewSample` (lockAnswer, lockFix,
+  lockGarage, jobNote, nearTitle, nearNote, p1AnswerLead/Rest, p2Rest) and `ustaad.signedOutPreview` (barTitle,
+  barSignIn, barEntryTitle, barNext).

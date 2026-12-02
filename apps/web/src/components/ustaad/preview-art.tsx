@@ -165,9 +165,12 @@ const LINE = {
   strokeLinejoin: 'round',
 } as const;
 
-/** Small line icons for the counts row and the job card. */
-export function PreviewIcon({ name }: { name: 'like' | 'comment' | 'save' | 'helpful' | 'pin' | 'answers' }) {
-  const d: Record<typeof name, string> = {
+type PreviewIconName = 'like' | 'comment' | 'save' | 'helpful' | 'pin' | 'answers' | 'lock';
+
+/** Small line icons for the counts row, the job card and the "join to read" locks. */
+export function PreviewIcon({ name }: { name: PreviewIconName }) {
+  const d: Record<PreviewIconName, string> = {
+    lock: 'M7 11V8a5 5 0 0 1 10 0v3M5.5 11h13v9h-13z',
     like: 'M12 20s-7-4.4-7-9.6A4 4 0 0 1 12 8a4 4 0 0 1 7 2.4C19 15.6 12 20 12 20z',
     comment: 'M4.5 5.5h15v10.5H10l-5.5 4z',
     save: 'M7 4h10v16l-5-3.8L7 20z',

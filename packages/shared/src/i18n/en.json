@@ -7340,7 +7340,11 @@
       "approvedNote": "You are approved as a mechanic. One step left to open the network.",
       "join": "Join the Mechanic Network",
       "lookupFailed": "We could not check if you already applied. If you did, the next page shows your application.",
-      "previewLabel": "A sample of the Mechanic Network feed with made-up posts. The real network opens after you are verified."
+      "previewLabel": "A sample of the Mechanic Network feed with made-up posts. The real network opens after you are verified.",
+      "barTitle": "Join the Mechanic Network",
+      "barSignIn": "Sign in",
+      "barEntryTitle": "For verified mechanics and workshops",
+      "barNext": "See your next step"
     },
     "previewSample": {
       "sampleTag": "Sample",
@@ -7356,12 +7360,11 @@
       "p1AnswerName": "Sample Ustaad B",
       "p1AnswerLevel": "Master Ustaad",
       "p1AnswerPoints": "1,240 points",
-      "p1AnswerText": "Check the float level: set too high, it floods the carburettor when hot. Then set warm idle to about 1,500 rpm.",
       "p1Answers": "12 answers",
       "p1Helpful": "48 found this helpful",
       "p2Name": "Sample Mechanic C",
       "p2Role": "Bike service workshop",
-      "p2Text": "Sample fix: the front brake was grinding. The disc was scored, so it was skimmed and new pads fitted. Stops clean now.",
+      "p2Text": "Sample fix: front brake kept grinding. New pads twice, still grinding. The real cause was",
       "before": "Before",
       "after": "After",
       "p2Likes": "86 likes",
@@ -7382,7 +7385,16 @@
       "p4Tags": "#tyres #safety #tips",
       "p4Likes": "128 likes",
       "p4Comments": "24 comments",
-      "p4Saves": "31 saves"
+      "p4Saves": "31 saves",
+      "p1AnswerLead": "Check the float level first:",
+      "p1AnswerRest": "set too high, it floods the carburettor when hot. Then set warm idle to about 1,500 rpm.",
+      "lockAnswer": "Join to read the answer",
+      "p2Rest": "a scored disc. Skimmed it, fitted new pads, and it stops clean now.",
+      "lockFix": "Join to read the fix",
+      "lockGarage": "Join to see the garage",
+      "jobNote": "Garages post jobs like this here",
+      "nearTitle": "Ustaads near Telibandha",
+      "nearNote": "Names and workshops show after you join"
     },
     "shell": {
       "brand": "Mechanic Network",
