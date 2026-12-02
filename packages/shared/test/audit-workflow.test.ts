@@ -14,8 +14,9 @@ const workflow = readFileSync(
 
 describe('UI state audit workflow', () => {
   it('splits the run into parallel shards', () => {
-    expect(workflow).toMatch(/shard: \[1, 2, 3, 4, 5, 6, 7, 8, 9, 10\]/);
-    expect(workflow).toContain('--shard=${{ matrix.shard }}/10');
+    // Chromium in 10 shards; WebKit (iPhone, curated rows) in 2 (founder 2026-12-01: iPhone Safari runs).
+    expect(workflow).toContain("'[1, 2]' || '[1, 2, 3, 4, 5, 6, 7, 8, 9, 10]'");
+    expect(workflow).toContain("--shard=${{ matrix.shard }}/${{ inputs.browser == 'webkit' && 2 || 10 }}");
     expect(workflow).toContain('fail-fast: false');
   });
 
@@ -26,7 +27,9 @@ describe('UI state audit workflow', () => {
   });
 
   it('keeps one report per shard and never commits', () => {
-    expect(workflow).toContain('state-audit-report-${{ inputs.mode }}-${{ matrix.shard }}.json');
+    expect(workflow).toContain(
+      'state-audit-report-${{ inputs.mode }}-${{ inputs.browser }}-${{ matrix.shard }}.json',
+    );
     expect(workflow).toContain('contents: read');
     expect(workflow).not.toMatch(/git (commit|push)/);
   });
