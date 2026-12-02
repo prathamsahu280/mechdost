@@ -23,7 +23,10 @@ export function DailyBars({
   format,
   locale,
   tone = 'info',
+  labelOf,
 }: {
+  /** Axis/readout label of a bar key; default: the key is an IST day (`YYYY-MM-DD`). Hours pass their own label. */
+  labelOf?: (key: string) => string;
   /** The measure's colour, the same on every admin chart: counts blue, money green, visitors the brand orange. */
   tone?: 'info' | 'success' | 'accent';
   title: string;
@@ -32,6 +35,7 @@ export function DailyBars({
   locale: string;
 }) {
   const t = useTranslations('portal');
+  const label = labelOf ?? ((d: string) => shortDay(d, locale));
   const hintId = useId();
   const readoutId = useId();
   const [active, setActive] = useState<number | null>(null);
@@ -48,7 +52,7 @@ export function DailyBars({
     title,
     total: format(total),
     max: format(peakDay?.value ?? 0),
-    day: peakDay ? shortDay(peakDay.date, locale) : '',
+    day: peakDay ? label(peakDay.date) : '',
   });
   const shown = active === null ? null : days[active];
 
@@ -76,7 +80,7 @@ export function DailyBars({
       <p id={readoutId} aria-live="polite" className="mt-1 min-h-5 text-sm text-muted tabular-nums">
         {shown
           ? t('analytics_api_chart_readout', {
-              day: shortDay(shown.date, locale),
+              day: label(shown.date),
               value: format(shown.value),
             })
           : summary}
@@ -154,8 +158,8 @@ export function DailyBars({
             })}
           </svg>
           <div aria-hidden="true" className="mt-1 flex justify-between text-[11px] text-muted">
-            <span>{days[0] ? shortDay(days[0].date, locale) : ''}</span>
-            <span>{days.length > 1 ? shortDay(days[days.length - 1]?.date ?? '', locale) : ''}</span>
+            <span>{days[0] ? label(days[0].date) : ''}</span>
+            <span>{days.length > 1 ? label(days[days.length - 1]?.date ?? '') : ''}</span>
           </div>
         </div>
       </div>
@@ -172,7 +176,7 @@ export function DailyBars({
             { label: t('analytics_api_col_day') },
             { label: t('analytics_api_col_value'), numeric: true },
           ]}
-          rows={days.map((d) => [shortDay(d.date, locale), format(d.value)])}
+          rows={days.map((d) => [label(d.date), format(d.value)])}
           empty={t('analytics_api_table_empty')}
         />
       </details>

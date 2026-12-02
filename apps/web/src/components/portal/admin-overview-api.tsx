@@ -5,6 +5,7 @@ import {
   Headset,
   Hourglass,
   IndianRupee,
+  LogIn,
   RotateCcw,
   Route,
   ShieldAlert,
@@ -12,12 +13,15 @@ import {
   Star,
   Tag,
   Truck,
+  UserPlus,
+  Users,
   Wrench,
   type LucideIcon,
 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useState } from 'react';
 import type { AdminOverview } from '@mechdost/shared/admin-analytics-api';
+import type { Audience } from '@mechdost/shared/admin-audience-api';
 import { commonErrorKey, type CommonErrorKey } from '@/lib/api-error-key';
 import { formatCount } from '@/lib/admin-analytics-view';
 import { formatPrice } from '@/lib/format';
@@ -41,7 +45,9 @@ interface Tile {
 /**
  * Admin → Overview on the API (real sign-in builds; the demo store's Overview is not used there). Live work-queue
  * counts from `GET /v1/admin/overview` in the staff member's cities; a queue the staff member cannot read is left
- * out (the API sends null). Today's orders and value appear with `analytics:read`, linking to Analytics.
+ * out (the API sends null). Today's orders and value appear with `analytics:read`, linking to Analytics; today's
+ * visitors, sign-ins and new accounts (founder 2026-12-03) too, for staff whose analytics grant covers every city
+ * (`GET /v1/admin/analytics/audience?range=today`, read once per page open; a 403 just leaves them out).
  */
 export function AdminOverviewApi() {
   const t = useTranslations('portal');
@@ -49,6 +55,7 @@ export function AdminOverviewApi() {
   const prefix = locale === 'hi' ? '/hi' : '';
   const [data, setData] = useState<AdminOverview | null>(null);
   const [error, setError] = useState<CommonErrorKey | null>(null);
+  const [audience, setAudience] = useState<Audience | null>(null);
 
   const load = useCallback(async (): Promise<boolean> => {
     const { fetchAdminOverview } = await import('@/lib/admin-analytics-api');
@@ -68,6 +75,19 @@ export function AdminOverviewApi() {
     void load();
     return startPolling(load);
   }, [load]);
+
+  useEffect(() => {
+    if (!ADMIN_SECTIONS.includes('analytics')) return;
+    let live = true;
+    void import('@/lib/admin-analytics-api')
+      .then(({ fetchAudience }) => fetchAudience(locale, 'today'))
+      .then((res) => {
+        if (live && res.ok) setAudience(res.data);
+      });
+    return () => {
+      live = false;
+    };
+  }, [locale]);
 
   const all: Tile[] = data
     ? [
@@ -144,6 +164,31 @@ export function AdminOverviewApi() {
           tone: 'success',
           icon: IndianRupee,
         },
+        ...(audience
+          ? [
+              {
+                label: t('analytics_api_aud_today_visitors'),
+                value: audience.totals.visitors,
+                href: 'analytics' as const,
+                tone: 'info' as const,
+                icon: Users,
+              },
+              {
+                label: t('analytics_api_aud_today_sign_ins'),
+                value: audience.totals.signIns,
+                href: 'analytics' as const,
+                tone: 'info' as const,
+                icon: LogIn,
+              },
+              {
+                label: t('analytics_api_aud_today_sign_ups'),
+                value: audience.totals.signUps,
+                href: 'analytics' as const,
+                tone: 'info' as const,
+                icon: UserPlus,
+              },
+            ]
+          : []),
       ]
     : [];
   const tiles = all.filter((tile) => tile.value !== null && ADMIN_SECTIONS.includes(tile.href));

@@ -1262,6 +1262,10 @@ export const CLIENT_EVENT_SCHEMAS = {
     })
     .strict(),
   admin_growth_export: z.object({ rows: z.number().int().min(0).max(1000) }).strict(),
+  // Visitors and sign-ins section (2026-12-03): the range chosen (Analytics) or the Overview strip opened it.
+  admin_audience_view: z
+    .object({ range: z.enum(['today', 'yesterday', '7d', '30d']), from: z.enum(['analytics', 'overview']) })
+    .strict(),
   // CSV exports (design 2026-11-15): which dataset and what happened; never the range text or any row content.
   // Roadside assistance (spec 22): the customer's steps in the browser. Codes only; never the pin or the note.
   rsa_started: z.object({ path }).strict(),

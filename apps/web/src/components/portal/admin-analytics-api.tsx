@@ -40,6 +40,10 @@ const WorkshopsTab = lazy(() =>
 );
 /** Growth (founder 2026-12-01) is its own chunk too, shown only with `analytics:growth`. */
 const GrowthTab = lazy(() => import('./admin-growth-api').then((m) => ({ default: m.AdminGrowthApi })));
+/** Visitors and sign-ins (founder 2026-12-03): its own chunk, on top of the Overview tab; hidden for city-scoped staff. */
+const AudienceSection = lazy(() =>
+  import('./admin-audience-api').then((m) => ({ default: m.AdminAudienceApi })),
+);
 
 const PRESETS: readonly RangePreset[] = [7, 30, 90];
 const PRESET_LABEL = {
@@ -126,6 +130,11 @@ export function AdminAnalyticsApi() {
 
   return (
     <section aria-labelledby="admin-page-title" className="space-y-6">
+      {tab === 'overview' ? (
+        <Suspense fallback={<div className="skeleton h-40 rounded-card" aria-hidden="true" />}>
+          <AudienceSection />
+        </Suspense>
+      ) : null}
       {tab === 'growth' ? null : (
         <form
           onSubmit={onSubmit}

@@ -4649,3 +4649,14 @@ API, anything that could make it not properly functional." Branch `feat/ops-aler
 - **Mechanic Network Create:** the dock's Create disc is 52 px, lifted 18 px above the bar with a ring in the dock surface, press scale; label stays on the bar's baseline. Founder: "a bit higher than the bottom bar".
 - **Ops alerts:** approved steps 1, 2, 4, 5 (code + migration 0142_ops_alerts, server recipients, submit `ops_system_alert` to Meta, one real test alert). **Step 3, the GitHub outage watchdog, is ON HOLD:** the repo will go private later and Actions minutes are scarce. `uptime-watchdog.yml` is manual-only and `deploy-failure-alert.yml` runs only when repo variable `OPS_WATCHDOG_ENABLED` is `true`. Founder's idea for later: run it from a separate, empty public repo (Q-OPS-5).
 - **Merge fix:** site search now reads `SECTION_ACCESS` (the shared admin access table from batch B) instead of the removed `SECTION_PERMISSIONS`; the suggest route always answers `pricePaise`/`priceFrom` (null/false) on every row.
+
+## 2026-12-03 — Admin Analytics: Visitors and sign-ins (founder)
+
+Founder: "in the analytics for the admin I also need to see how many users signed in today, and how many visitors we had and all that".
+
+- **What:** a "Visitors and sign-ins" section on top of Admin → Analytics (Today default, Yesterday, 7 and 30 IST days) and three Today tiles on Admin → Overview. Spec 08 "Analytics → Visitors and sign-ins" has the definitions.
+- **Reuses the Growth definitions** (2026-12-01) so the two tabs never disagree: visitor = unique device (pseudonymous `anonymous_id`, consented web events only, staff devices out); sign-up and active-user rules unchanged. **Sign-in = the server `auth_signin_completed` row** added on 2026-12-01 (no new event needed); role is the account's current role at read time.
+- **Cost rule amended, not broken:** the admin reads raw `events` for this section (at most 30 days) but only through `event = … and occurred_at` (existing index + partition pruning), cached two minutes, in one read-only transaction with the 10 s timeout, never on a customer path. Active users for 7/30 days come from the roll-up, because a raw distinct over every server event has no index. **No index on `events`, no migration** (0144 left unused; perf/photo-800 takes 0143).
+- **Site-wide only:** web events carry no city, so `analytics:read` with an all-cities grant; city-scoped staff get 403 `ALL_CITIES_REQUIRED` and the UI hides the section (no invented city join).
+- **Charts stay SVG** (decision 2026-11-14; the brief said Recharts, which is not a dependency), two charts, one measure each.
+- **Privacy:** counts only; page paths and named sources need 3 visitors (k-anonymity, like search phrases).
