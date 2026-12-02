@@ -453,6 +453,7 @@ export function ProfileScreen({ handle }: { handle: string }) {
             {sheet === 'menu' && showsStaffTools(staffCaps) ? (
               <button
                 type="button"
+                data-staff-open
                 onClick={() => {
                   setSheet('staff');
                 }}

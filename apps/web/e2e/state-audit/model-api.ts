@@ -1875,6 +1875,26 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     realApi: true,
   },
   {
+    code: 'API-USTAAD-STAFF-SHEET',
+    page: 'Staff tools inside the network (founder 2026-12-02; spec 23 § 21-ST): post ⋯ sheet, comment, profile More',
+    component:
+      'Staff view pill in the header; "Staff tools" row in the post ⋯ sheet and in the profile More sheet, the inline Staff tools disclosure on a comment in the replies sheet; the staff panel (open-report count, Keep / Remove / Warn / Restrict / Ban choices, reason, note, Pin / Feature, Open in Admin). As a member the same steps show no staff element (role leak, the case fails)',
+    path: (r) =>
+      r.surface === 'profile' ? '/ustaad/u/somebody' : '/ustaad/p/00000000-0000-7000-8000-000000000001',
+    scope: 'main',
+    strategy: 'pairwise',
+    params: [
+      ...env,
+      { name: 'auth', values: ['admin', 'customer'] },
+      { name: 'surface', values: ['post-menu', 'comment', 'profile'] },
+      stress,
+    ],
+    checks: [...BASE_CHECKS, 'axe'],
+    sweep: 10,
+    note: API_NOTE,
+    realApi: true,
+  },
+  {
     code: 'API-USTAAD-CREATE',
     page: 'Ustaad composer (/ustaad/create, ?story=1)',
     component:
