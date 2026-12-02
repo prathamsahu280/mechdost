@@ -14,6 +14,7 @@ import { loadKeyring } from '@mechdost/db/crypto';
 import { seedRaipurDemo, type DemoFixture } from '@mechdost/db/demo-seed';
 import { ensureUser, grantRole } from '@mechdost/db/repo';
 import * as s from '@mechdost/db/schema';
+import { eq } from '@mechdost/db/testing';
 import { createPhotoByteCache } from '../src/photos/byte-cache';
 import type { PhotoStorage } from '../src/photos/storage';
 import { bearer, buildApp, type ErrorJson } from './helpers';
@@ -169,20 +170,25 @@ describe('staff upload and list', () => {
     expect((await call(ops, 'GET', base())).status).toBe(403);
   });
 
-  it('stores three variants under random keys, strips EXIF, and lists the photo', async () => {
+  it('stores four variants under random keys, strips EXIF, and lists the photo', async () => {
     const before = storage.objects.size;
     const r = await upload(admin, base(), await jpeg());
     expect(r.status).toBe(201);
     const photo = r.body.photo as PhotoJson;
     expect(photo).toMatchObject({ status: 'approved', sort: 0 });
     expect(photo.lqip).toMatch(/^data:image\/webp;base64,/);
-    expect(storage.objects.size - before).toBe(3);
-    const keys = [...storage.objects.keys()].slice(-3);
+    expect(storage.objects.size - before).toBe(4);
+    const keys = [...storage.objects.keys()].slice(-4);
     for (const key of keys) {
-      expect(key).toMatch(/^product\/[0-9a-f-]{36}\/[0-9a-f-]{36}(-thumb|-640)?\.webp$/);
+      expect(key).toMatch(/^product\/[0-9a-f-]{36}\/[0-9a-f-]{36}(-thumb|-640|-800)?\.webp$/);
       expect(key).not.toContain('photo.jpg');
     }
-    for (const bytes of [...storage.objects.values()].slice(-3)) {
+    // Q-IMG-1: the 800 px copy sits next to the others, 800 px on its longest edge.
+    const k800 = keys.find((key) => key.endsWith('-800.webp'));
+    expect(k800).toBeDefined();
+    const m800 = await sharp(storage.objects.get(k800 ?? '')).metadata();
+    expect(Math.max(m800.width, m800.height)).toBe(800);
+    for (const bytes of [...storage.objects.values()].slice(-4)) {
       const meta = await sharp(bytes).metadata();
       expect(meta.format).toBe('webp');
       expect(meta.exif).toBeUndefined();
@@ -232,10 +238,10 @@ describe('staff upload and list', () => {
     expect((await ctx.db.select().from(s.productPhotos)).length).toBe(rows);
   });
 
-  it('serves approved photos publicly with a year-long cache, only the three widths', async () => {
+  it('serves approved photos publicly with a year-long cache, only the four widths', async () => {
     const list = photosOf(await call(admin, 'GET', base()));
     const id = list[0]!.id;
-    for (const w of [320, 640, 1600]) {
+    for (const w of [320, 640, 800, 1600]) {
       const res = await image(`/product-photos/${id}/${String(w)}`);
       expect(res.status).toBe(200);
       expect(res.headers.get('content-type')).toBe('image/webp');
@@ -260,6 +266,35 @@ describe('staff upload and list', () => {
     const headers = (r: Response) =>
       [...r.headers.entries()].filter(([n]) => n !== 'x-request-id' && !n.startsWith('ratelimit')).sort();
     expect(headers(hit)).toEqual(headers(miss));
+  });
+
+  it('a photo stored before the 800 px size answers /800 with its 1600 px copy, briefly cached and never kept', async () => {
+    const id = photosOf(await call(admin, 'GET', base()))[0]!.id;
+    const [photo] = await ctx.db.select().from(s.productPhotos).where(eq(s.productPhotos.id, id));
+    const mediaId = photo!.mediaId;
+    const [media] = await ctx.db.select().from(s.mediaObjects).where(eq(s.mediaObjects.id, mediaId));
+    const setPath800 = (path800: string | null) =>
+      ctx.db.update(s.mediaObjects).set({ path800 }).where(eq(s.mediaObjects.id, mediaId));
+    // As if uploaded before Q-IMG-1: no 800 px key on the stored image (the backfill adds it later).
+    await setPath800(null);
+    photoCache.evict(id);
+    try {
+      const big = Buffer.from(await (await image(`/product-photos/${id}/1600`)).arrayBuffer());
+      const res = await image(`/product-photos/${id}/800`);
+      expect(res.status).toBe(200);
+      expect(Buffer.from(await res.arrayBuffer()).equals(big)).toBe(true);
+      // Not immutable: once the backfill has run, browsers and the cache in front pick up the real 800 px copy.
+      expect(res.headers.get('cache-control')).toBe('public, max-age=3600');
+      expect(photoCache.get(id, 800)).toBeNull();
+      // The backfill records the key: the same URL now answers the 800 px copy, cached for a year.
+      await setPath800(media!.path800);
+      const after = await image(`/product-photos/${id}/800`);
+      expect(after.headers.get('cache-control')).toBe('public, max-age=31536000, immutable');
+      const meta = await sharp(Buffer.from(await after.arrayBuffer())).metadata();
+      expect(Math.max(meta.width, meta.height)).toBe(800);
+    } finally {
+      await setPath800(media!.path800);
+    }
   });
 
   it('adds up to eight, refuses a ninth, reorders, edits the description and removes', async () => {
@@ -299,7 +334,7 @@ describe('staff upload and list', () => {
     expect(photoCache.get(first.id, 640)).not.toBeNull(); // warm
     expect((await call(admin, 'DELETE', `${base()}/${first.id}`)).status).toBe(200);
     expect(photoCache.get(first.id, 640)).toBeNull(); // evicted with the photo
-    expect(storage.objects.size).toBe(objects - 3);
+    expect(storage.objects.size).toBe(objects - 4);
     expect((await image(`/product-photos/${first.id}/640`)).status).toBe(404);
     expect(photosOf(await call(admin, 'GET', base()))).toHaveLength(7);
   });
@@ -382,7 +417,7 @@ describe('shop photos', () => {
       reasonCode: 'low_quality',
     });
     expect(out.status).toBe(200);
-    expect(storage.objects.size).toBe(objects - 3);
+    expect(storage.objects.size).toBe(objects - 4);
     expect((await image(photo.previewUrl)).status).toBe(404);
   });
 

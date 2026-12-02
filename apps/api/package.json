@@ -28,7 +28,8 @@
     "import:apollo": "tsx --env-file-if-exists=../../.env src/cli/import-apollo.ts",
     "import:hp": "tsx --env-file-if-exists=../../.env src/cli/import-hp.ts",
     "import:bpcl": "tsx --env-file-if-exists=../../.env src/cli/import-bpcl.ts",
-    "import:servo": "tsx --env-file-if-exists=../../.env src/cli/import-servo.ts"
+    "import:servo": "tsx --env-file-if-exists=../../.env src/cli/import-servo.ts",
+    "photos:backfill-800": "tsx --env-file-if-exists=../../.env src/cli/photos-backfill-800.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.14.0",

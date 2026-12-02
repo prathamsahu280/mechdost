@@ -20,7 +20,11 @@ describe('product photo loader', () => {
     const at = (width: number) => productPhotoLoader({ src: id, width });
     expect(at(256)).toMatch(new RegExp(`/v1/product-photos/${id}/320$`));
     expect(at(384)).toMatch(/\/640$/);
-    expect(at(750)).toMatch(/\/1600$/);
+    expect(at(640)).toMatch(/\/640$/);
+    // Q-IMG-1 (2026-12-03): a 2x phone's 750 and 828 candidates take the 800 px copy, not the 1600 px one.
+    expect(at(750)).toMatch(/\/800$/);
+    expect(at(828)).toMatch(/\/800$/);
+    expect(at(1080)).toMatch(/\/1600$/);
     expect(at(3840)).toMatch(/\/1600$/);
   });
 

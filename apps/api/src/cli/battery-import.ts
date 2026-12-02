@@ -389,9 +389,11 @@ async function placePhoto(
   const path = `${dir}/${mediaId}.webp`;
   const thumbPath = `${dir}/${mediaId}-thumb.webp`;
   const path640 = `${dir}/${mediaId}-640.webp`;
+  const path800 = `${dir}/${mediaId}-800.webp`;
   await storage.put(path, processed.w1600);
   await storage.put(thumbPath, processed.w320);
   await storage.put(path640, processed.w640);
+  await storage.put(path800, processed.w800);
   try {
     const saved = await saveProductPhoto(tx, {
       slug: p.slug,
@@ -405,6 +407,7 @@ async function placePhoto(
         path,
         thumbPath,
         path640,
+        path800,
         width: processed.width,
         height: processed.height,
         bytes: processed.w1600.length,
@@ -417,7 +420,7 @@ async function placePhoto(
     state.idByHash.set(sha256, saved.id);
     return { id: saved.id, existing: false };
   } catch (err) {
-    await Promise.allSettled([path, thumbPath, path640].map((k) => storage.remove(k)));
+    await Promise.allSettled([path, thumbPath, path640, path800].map((k) => storage.remove(k)));
     throw err;
   }
 }

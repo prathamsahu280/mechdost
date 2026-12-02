@@ -1087,6 +1087,7 @@ can't find so user can select others and then type it".
 | 31  | Mechanic Network transparency summary: a public monthly page of reports, removals and appeals (IT Rules monthly report is an SSMI duty at 5 million users; good practice earlier) — `docs/research/ustaad-trust-safety.md`                                                                                       | Not now; the analytics page has the numbers for staff                                                     | After launch, when the network has a month of data                                        |
 | 32  | Mechanic Network member review queues by level (Stack Overflow-style privileges: Bada / Master members review first questions and answers)                                                                                                                                                                       | Not now; staff moderate                                                                                   | Needs trust data and a few months of members                                              |
 | 33  | Mechanic Network: queue filters in the URL; per-sender notification caps; the `ustaad_grievance` ticket kind with its own 24 h / 15-day timers                                                                                                                                                                   | Staff intake for grievances; filters reset on reload                                                      | Comfort and edge cases; grievances already have a path                                    |
+| 34  | Product photos for phones above about 2.4 DPR: a 1200 px size, or cap phones at 2x (Q-IMG-2; decision 2026-12-03 has the width table)                                                                                                                                                                            | Leave it; measure the product page LCP after the 800 backfill first                                       | When LCP on 3x phones still misses 2 s                                                    |
 
 ## 2026-10-31 — Tooling (see `research/tooling-audit.md`)
 
@@ -4649,3 +4650,60 @@ API, anything that could make it not properly functional." Branch `feat/ops-aler
 - **Mechanic Network Create:** the dock's Create disc is 52 px, lifted 18 px above the bar with a ring in the dock surface, press scale; label stays on the bar's baseline. Founder: "a bit higher than the bottom bar".
 - **Ops alerts:** approved steps 1, 2, 4, 5 (code + migration 0142_ops_alerts, server recipients, submit `ops_system_alert` to Meta, one real test alert). **Step 3, the GitHub outage watchdog, is ON HOLD:** the repo will go private later and Actions minutes are scarce. `uptime-watchdog.yml` is manual-only and `deploy-failure-alert.yml` runs only when repo variable `OPS_WATCHDOG_ENABLED` is `true`. Founder's idea for later: run it from a separate, empty public repo (Q-OPS-5).
 - **Merge fix:** site search now reads `SECTION_ACCESS` (the shared admin access table from batch B) instead of the removed `SECTION_PERMISSIONS`; the suggest route always answers `pricePaise`/`priceFrom` (null/false) on every row.
+
+## 2026-12-03 - Product photos get an 800 px size (Q-IMG-1, founder approved)
+
+Why: the product page LCP at 390 px on Slow 4G is about 2.4 s (budget 2 s, rule 6) because a phone above about 1.7 DPR
+loaded the 1600 px file; the stored sizes were 320/640/1600. Adds to "No Next image optimizer for product photos"
+(the loader still maps widths onto stored files, now four).
+
+- **Sizes: 320 / 640 / 800 / 1600 WebP** (`PRODUCT_PHOTO_WIDTHS`). The 800 copy is WebP quality 78 (between the 640's
+  78 and the 1600's 80). Placeholder (16 px LQIP), width/height and the `sizes` strings are unchanged, so no CLS.
+- **Where the key lives:** `media_objects.path800` (nullable, CHECK `…-800.webp`, migration `0143_product_photo_800`,
+  not applied: the lead applies it). On the stored picture, not on `product_photos` (unlike `path640`), because a
+  pattern picture is shared by several products (one image, one 800 copy) and so the backfill never bumps the
+  `version` of a photo row an editor may hold open. Remove and refuse delete the 800 file with the others.
+- **Writers:** the upload route, `db:import:catalogue` and the battery importer (Exide, Amaron, Tata Green, CEAT, MRF,
+  Apollo, HP, BPCL, Servo share it) store `{key}-800.webp` next to the other three.
+- **Width mapping:** the loader takes the smallest stored copy at least **95 %** as wide as asked (was: at least as
+  wide). The 5 % lets next/image's 828 px candidate take the 800 file (4 % upscale, not visible). Table (product page
+  first picture; pairs are `sizes` 90vw (`fix/audit-batch-a`) / 100vw (main)):
+
+  | Phone (CSS px, DPR)           | Slot × DPR  | Candidate   | Before     | Now        |
+  | ----------------------------- | ----------- | ----------- | ---------- | ---------- |
+  | 390, 1.75                     | 614 / 683   | 640 / 750   | 640 / 1600 | 640 / 800  |
+  | 390, 2                        | 702 / 780   | 750 / 828   | 1600       | 800        |
+  | 412, 1.75 (Lighthouse mobile) | 649 / 721   | 750         | 1600       | 800        |
+  | 412, 2.625                    | 973 / 1082  | 1080 / 1200 | 1600       | 1600       |
+  | 390, 3 (iPhone)               | 1053 / 1170 | 1080 / 1200 | 1600       | 1600       |
+  | desktop 620 px slot, 1x / 2x  | 620 / 1240  | 640 / 1920  | 640 / 1600 | 640 / 1600 |
+
+  Phones above about 2.4 DPR still load 1600: mapping 1080/1200 onto 800 would also soften a 2x laptop's slot, because
+  the loader only sees the width. Queued as **Q-IMG-2** (a 1200 px size, or capping phones at 2x); default: leave it.
+
+- **Old photos:** `pnpm db:photos:backfill-800` (runbook `docs/runbooks/photo-backfill-800.md`): dry run by default,
+  idempotent and resumable, never deletes or overwrites, one audit row per applied run (`product_photo.backfill_800`).
+  Until a picture has its 800 copy, `GET /v1/product-photos/{id}/800` answers its 1600 bytes with
+  `Cache-Control: public, max-age=3600` (not immutable, not kept in the in-memory photo cache), so nothing breaks and
+  the real file takes over within an hour of the backfill. **Deploy order:** migration, then API (it accepts `/800`),
+  then web; one Docker deploy does API and web together (runbook deploy § 6).
+- JS budget: no new client code (one constant and a factor in `variantForWidth`).
+
+## 2026-12-03 - Product photo `sizes` table and a pinned full view (Q-IMG-1, web half; branch perf/photo-800-web)
+
+Builds on "Product photos get an 800 px size" (same day). The 800 file only helps if each picture's `sizes` says how
+wide it is really drawn; the product page said `100vw` under 1024 px although the page has 5 % gutters and is two
+columns from the tablet width, so 2x tablets still loaded 1600.
+
+- **One table:** `apps/web/src/lib/product-photo-sizes.ts` (`PHOTO_SIZES`, strings only, no client code). Product page
+  photo `(min-width: 1024px) 620px, (min-width: 768px) 45vw, 90vw` (the same value `fix/audit-batch-a` writes inline;
+  that line conflicts at merge: keep `sizes={PHOTO_SIZES.hero}`, the test refuses an inline `vw` string); cards `(min-width: 1024px) 280px, (min-width: 760px) 30vw, 50vw` (was `50vw` up to 1024: a 2x tablet asked
+  for 828 px); recommendations the same with 240px; thumbnails 80 px, recently viewed 64 px, compare 208 px.
+- **Picks (plain model: smallest candidate at least slot x DPR, what Safari does; Chrome may go one step lower, not verified on devices):**
+  390 px at 2x and 412 px at 1.75x → 800; 820 px tablet at 2x → 800 (was 1600); desktop 1x → 640, 2x → 1600; 3x
+  phones → 1600 (Q-IMG-2, default leave it; not forced by under-declaring `sizes`). Cards, thumbnails and compare never
+  above 640. Test: `apps/web/test/product-photo-sizes.test.ts`.
+- **Full-photo viewer pinned to 1600:** one URL through the loader with `unoptimized` (no srcset), so the 95 % mapping
+  cannot hand the full view the 800 file (decision 2026-11-24 "the 1600 px copy").
+- Search suggestions and the header search keep their fixed small `<img>` (variantForWidth of 96 px or less → 320);
+  wishlist stays `80px`. No DTO field: `/800` always answers (1600 bytes until the backfill), so no "has 800" flag.

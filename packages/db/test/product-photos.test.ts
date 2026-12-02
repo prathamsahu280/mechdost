@@ -11,7 +11,12 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { and, eq, sql } from 'drizzle-orm';
 import { seedRaipurDemo, type DemoFixture } from '../src/demo-seed';
 import {
+  attachSharedProductPhoto,
   findProductPhotoForServing,
+  listProductPhotoMediaWithout800,
+  recordProductPhotoBackfillRun,
+  recordProductPhotoPath800,
+  summariseProductPhotoMediaWithout800,
   getCatalogueProduct,
   listPhotoQueue,
   listProductPhotos,
@@ -52,6 +57,7 @@ const image = (): StoredProductImage => {
     path: `${dir}/${mediaId}.webp`,
     thumbPath: `${dir}/${mediaId}-thumb.webp`,
     path640: `${dir}/${mediaId}-640.webp`,
+    path800: `${dir}/${mediaId}-800.webp`,
     width: 1200,
     height: 900,
     bytes: 5000,
@@ -337,5 +343,109 @@ describe('public catalogue', () => {
       .from(s.productPhotos)
       .where(and(eq(s.productPhotos.productId, productId), eq(s.productPhotos.sort, 0)));
     expect(only?.id).toBe(b.id);
+  });
+});
+
+describe('800 px variant (Q-IMG-1) and its backfill', () => {
+  const old = (over: { slug?: string } = {}) =>
+    saveProductPhoto(t(), {
+      slug: over.slug ?? slug,
+      actor: staff,
+      alt: 'Front of the oil can',
+      altHi: 'तेल के डिब्बे का सामने का हिस्सा',
+      image: { ...image(), path800: null },
+    });
+  const mediaOf = async (photoId: string) => {
+    const [row] = await db.select().from(s.productPhotos).where(eq(s.productPhotos.id, photoId));
+    const [media] = await db.select().from(s.mediaObjects).where(eq(s.mediaObjects.id, row!.mediaId));
+    return { row: row!, media: media! };
+  };
+  const resetAll = async () => {
+    await db.delete(s.productPhotos);
+    await db.delete(s.mediaObjects).where(eq(s.mediaObjects.ownerKind, 'product_photo'));
+  };
+
+  it('a new photo keeps its 800 px key; serving gives it, or null for a photo stored before it', async () => {
+    await resetAll();
+    const fresh = await add();
+    const served = await findProductPhotoForServing(t(), fresh.id);
+    expect(served?.paths[800]).toMatch(/-800\.webp$/);
+    const before = await old();
+    expect((await findProductPhotoForServing(t(), before.id))?.paths[800]).toBeNull();
+  });
+
+  it('removing a photo returns the 800 px key with the others so its file is deleted', async () => {
+    await resetAll();
+    const p = await add();
+    const keys = await removeProductPhoto(t(), { slug, photoId: p.id, actor: staff });
+    expect(keys.paths).toHaveLength(4);
+    expect(keys.paths.some((k) => k.endsWith('-800.webp'))).toBe(true);
+    const q = await old();
+    expect((await removeProductPhoto(t(), { slug, photoId: q.id, actor: staff })).paths).toHaveLength(3);
+  });
+
+  it('lists each stored picture without an 800 px copy once, in pages, skipping removed ones', async () => {
+    await resetAll();
+    const a = await old();
+    const b = await old();
+    await add(); // already has it
+    const gone = await old();
+    await removeProductPhoto(t(), { slug, photoId: gone.id, actor: staff });
+    // A pattern picture shared by a second product is one stored image: listed once.
+    await attachSharedProductPhoto(t(), {
+      slug: otherSlug,
+      actor: staff,
+      alt: 'Front of the oil can',
+      altHi: 'तेल के डिब्बे का सामने का हिस्सा',
+      fromPhotoId: a.id,
+    });
+    const want = [(await mediaOf(a.id)).media.id, (await mediaOf(b.id)).media.id].sort();
+    const first = await listProductPhotoMediaWithout800(t(), { after: null, limit: 1 });
+    expect(first).toHaveLength(1);
+    const second = await listProductPhotoMediaWithout800(t(), { after: first[0]!.mediaId, limit: 10 });
+    expect([...first, ...second].map((m) => m.mediaId)).toEqual(want);
+    expect(first[0]).toMatchObject({ bucket: 'photos', width: 1200, height: 900, bytes: 5000 });
+    expect(first[0]!.path).toMatch(/^product\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.webp$/);
+    expect(await summariseProductPhotoMediaWithout800(t())).toEqual({
+      media: 2,
+      photos: 3,
+      bytes1600: 10000,
+    });
+  });
+
+  it('records the key once (idempotent), never touches the photo rows, and audits the run', async () => {
+    await resetAll();
+    const a = await old();
+    const { media, row } = await mediaOf(a.id);
+    const key = media.path.replace(/\.webp$/, '-800.webp');
+    expect(await recordProductPhotoPath800(t(), { mediaId: media.id, path800: key })).toBe(true);
+    expect(await recordProductPhotoPath800(t(), { mediaId: media.id, path800: key })).toBe(false);
+    expect((await findProductPhotoForServing(t(), a.id))?.paths[800]).toBe(key);
+    expect(await listProductPhotoMediaWithout800(t(), { after: null, limit: 10 })).toEqual([]);
+    // The photo row an editor may hold open keeps its version (the key lives on the stored image).
+    expect((await mediaOf(a.id)).row.version).toBe(row.version);
+    // Only the key that belongs to the picture is accepted.
+    await expect(
+      recordProductPhotoPath800(t(), { mediaId: media.id, path800: 'product/x/y-800.webp' }),
+    ).rejects.toThrow();
+    await recordProductPhotoBackfillRun(t(), { created: 1, copied: 0, failed: 0, bytesAdded: 1234 });
+    const [audit] = await db
+      .select()
+      .from(s.auditLog)
+      .where(eq(s.auditLog.action, 'product_photo.backfill_800'));
+    expect(audit?.after).toEqual({ created: 1, copied: 0, failed: 0, bytesAdded: 1234 });
+  });
+
+  it('a shared photo carries the 800 px copy of the picture it shares', async () => {
+    await resetAll();
+    const a = await add();
+    const shared = await attachSharedProductPhoto(t(), {
+      slug: otherSlug,
+      actor: staff,
+      alt: 'Front of the oil can',
+      altHi: 'तेल के डिब्बे का सामने का हिस्सा',
+      fromPhotoId: a.id,
+    });
+    expect((await findProductPhotoForServing(t(), shared.id))?.paths[800]).toMatch(/-800\.webp$/);
   });
 });

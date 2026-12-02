@@ -60,6 +60,7 @@ const image = (productId: string): StoredProductImage => {
     path: `${dir}/${mediaId}.webp`,
     thumbPath: `${dir}/${mediaId}-thumb.webp`,
     path640: `${dir}/${mediaId}-640.webp`,
+    path800: `${dir}/${mediaId}-800.webp`,
     width: 1200,
     height: 1200,
     bytes: 5000,
@@ -283,7 +284,7 @@ describe('a pattern picture shared by several products', () => {
     expect(still?.deletedAt).toBeNull();
 
     const last = await removeProductPhoto(tx, { slug: b?.slug ?? '', photoId: second.id, actor });
-    expect(last.paths).toHaveLength(3);
+    expect(last.paths).toHaveLength(4); // 1600, 320, 640 and 800 (Q-IMG-1)
     const [gone] = await db
       .select()
       .from(s.mediaObjects)

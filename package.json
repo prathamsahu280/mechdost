@@ -42,7 +42,8 @@
     "db:import:apollo": "pnpm --filter @mechdost/api import:apollo",
     "db:import:hp": "pnpm --filter @mechdost/api import:hp",
     "db:import:bpcl": "pnpm --filter @mechdost/api import:bpcl",
-    "db:import:servo": "pnpm --filter @mechdost/api import:servo"
+    "db:import:servo": "pnpm --filter @mechdost/api import:servo",
+    "db:photos:backfill-800": "pnpm --filter @mechdost/api photos:backfill-800"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

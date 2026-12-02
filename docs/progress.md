@@ -31,6 +31,27 @@ Lead's audit batch B. Fixed: (1) shop "Who delivers your orders" request/withdra
 
 Founder: "warn me whenever Resend is about to hit its monthly limit or anything else — warn me at 90% — … WhatsApp and email both; … anything that might break our system, our website or API". Built: ~25 monitors (free limits incl. Resend day/month fresh every 5 min, server disk/memory sustained/load, DB reachable (in-memory) and connections, worker heartbeat (checked by the API), stuck sweep, outbox backlog and failures, WhatsApp quality/tier/token, API 5xx and p95 from per-instance samples, Razorpay webhook failures, TLS days, AI cap); critical → WhatsApp + email + bell sent directly (not via the outbox, decision 2026-12-02), warning → email + bell; dedupe per level/period, resolve messages for incidents, flap cap, audited mutes; Admin → Usage & limits → System health; GitHub `uptime-watchdog.yml` (every 5 min, Actions-cache state) + `deploy-failure-alert.yml`; `pnpm ops:alert:test [--dry-run|--send]`; WhatsApp template `ops_system_alert` (en + hi) prepared, NOT submitted. Usage & limits keeps the 70 % warning; its 90 % now goes through ops alerts. Next (lead): apply 0142_ops_alerts (after 0141_mechanic_standing), set server env + GitHub secrets (deploy.md § 3.8, Q-OPS-2), submit the template (Q-OPS-1), `pnpm ops:alert:test --send`, then a real-browser check of the System health section. Docs: monitoring.md, deploy.md § 3.8, whatsapp-templates.md, spec 08/12, decisions 2026-12-02, Q-OPS-1…4.
 
+## 2026-12-03 - Product photo `sizes` table + full view pinned to 1600 (Q-IMG-1 web half, branch perf/photo-800-web, pushed, not merged)
+
+- Built on `perf/photo-800` (rebased onto 0d990456: merge that branch first). `PHOTO_SIZES` table
+  (`apps/web/src/lib/product-photo-sizes.ts`) used by the product page photo + thumbnails, product cards,
+  recommendations, compare and recently viewed; product page photo now the same value as `fix/audit-batch-a`
+  (`620px` / `45vw` / `90vw`; the hero line conflicts at merge: keep `PHOTO_SIZES.hero`), cards/recommendations `30vw`
+  from 760 px. Viewer always the 1600 file. fetchpriority untouched here (the `high` fix is in `fix/audit-batch-a`). Test `apps/web/test/product-photo-sizes.test.ts` (12). Decisions 2026-12-03 "sizes table", spec 02 Storefront.
+- Not verified: `next build` / measure-js JS budget (no new client code; the viewer chunk lost a `sizes` string), real
+  device picks (Chrome geometric-mean rule may choose one step lower), LCP re-measure after deploy + backfill.
+
+## 2026-12-03 - 800 px product photo size (Q-IMG-1, branch perf/photo-800, pushed, not merged, not deployed)
+
+- Founder approved Q-IMG-1: product photos now store 320/640/800/1600 WebP. Upload route and importers write the 800
+  copy; `media_objects.path800` (migration `0143_product_photo_800`, NOT applied; number may need a bump at merge,
+  `fix/audit-batch-b` holds 0141). Loader picks the smallest copy at least 95 % as wide (750/828 candidates → 800).
+  `/800` without a stored copy answers the 1600 bytes with a one-hour cache. Decision 2026-12-03, spec 02, runbook
+  `docs/runbooks/photo-backfill-800.md`.
+- Next (lead): apply 0142, deploy API + web together, then `pnpm db:photos:backfill-800` (dry run, `--apply --yes
+--limit 3`, then all) on a machine with spare memory; re-measure product page LCP at 390 px Slow 4G. Q-IMG-2 (1200 px
+  for 3x phones) queued, default: leave it.
+
 ## 2026-12-02 evening - LEDGER: chat v2 + placeholders LIVE (30ca703e), test data purged on live, My Garage bay in progress
 
 - LIVE 30ca703e (CI + Deploy green, 0 5xx): "Ask MechDost" chat sheet v2, image placeholders. Checked live at 320 px: sheet fits, no sideways scroll.

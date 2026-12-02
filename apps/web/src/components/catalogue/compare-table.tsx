@@ -10,6 +10,7 @@ import { LocalLink } from '../ui/local-link';
 import { AddToCartButton } from './add-to-cart-button';
 import { CompareRemove } from './compare-islands';
 import { ProductPhoto } from './product-photo';
+import { PHOTO_SIZES } from '@/lib/product-photo-sizes';
 import { ItemPlaceholder } from '../ui/item-placeholder';
 import { placeholderKindFor } from '@/lib/item-placeholder';
 import { productFullName } from '@/lib/product-name';
@@ -189,7 +190,7 @@ export function CompareTable({
                         {p.photo ? (
                           <ProductPhoto
                             photo={p.photo}
-                            sizes="208px"
+                            sizes={PHOTO_SIZES.compare}
                             fallbackKind={placeholderKindFor(p.category)}
                             brand={p.brand}
                           />
