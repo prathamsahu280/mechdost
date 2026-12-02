@@ -42,7 +42,10 @@ describe('Firebase messaging loads only after "Turn on"', () => {
 
   it('the Turn on button asks the browser only inside the tap handler (no permission call on load)', () => {
     const calls = all.filter((f) => /requestPermission\s*\(/.test(f.text)).map((f) => f.path);
-    expect(calls).toEqual(['lib/push/enable-push.ts']);
+    // The My Garage bay asks for motion sensors (device tilt) inside the Tilt button's click, never on load.
+    expect(calls).toEqual(['components/garage/g-bay.tsx', 'lib/push/enable-push.ts']);
+    const bay = all.find((f) => f.path === 'components/garage/g-bay.tsx')?.text ?? '';
+    expect(bay).toMatch(/function toggleTilt\(\)[\s\S]*requestPermission\(\)/);
     const card = all.find((f) => f.path === 'components/notices/push-card.tsx')?.text ?? '';
     // enablePush runs from click handlers (`turnOn`), never from an effect.
     expect(card).not.toMatch(/useEffect\([^)]*enablePush/s);

@@ -297,7 +297,8 @@
     "policiesLabel": "Policies",
     "companyPolicy": "Company & contact",
     "deliveryPolicy": "Delivery & payment",
-    "serviceTerms": "Workshop bookings"
+    "serviceTerms": "Workshop bookings",
+    "photoCredits": "Photo credits"
   },
   "whatsapp": {
     "general": "Hello MechDost, I have a question.",
@@ -12072,7 +12073,6 @@
     "g_strip_reminders": "Choose reminders",
     "g_stripHide": "Hide",
     "g_toolsLabel": "Garage tools",
-    "g_close": "Close",
     "g_odoHelp": "Last saved {km} km. Read it off the meter.",
     "g_odoSaved": "Odometer set to {km} km",
     "g_milestone": "{km} km. Milestone unlocked.",
@@ -12157,7 +12157,21 @@
     "g_perkPapersBody": "Insurance, PUC and RC dates, with a reminder before each one runs out.",
     "g_perkLogTitle": "Service log",
     "g_perkLogBody": "Every service and bill in one place, ready to print or save as a PDF.",
-    "g_theme": "Dark mode"
+    "g_theme": "Dark mode",
+    "g_bayLabel": "Garage bay",
+    "g_lamp": "Garage light",
+    "g_lampHint": "Pull the cord",
+    "g_lightOn": "Light on",
+    "g_lightOff": "Light off. Headlights and tail lights glow.",
+    "g_tilt": "Tilt",
+    "g_tiltDenied": "This device did not allow tilt. Move the pointer over the bay instead.",
+    "g_tiltNone": "This device has no tilt sensor. Move the pointer over the bay instead.",
+    "g_showing": "{name}, vehicle {n} of {count}",
+    "g_railLabel": "Pick a vehicle",
+    "g_photoBy": "Photo:",
+    "g_photoEdited": "edited",
+    "g_photoPd": "Public domain",
+    "g_close": "Close"
   },
   "adminPinAreas": {
     "title": "PIN areas",
@@ -12710,5 +12724,25 @@
     "errLoad": "Could not load the list. Try again.",
     "retry": "Try again",
     "errBodyType": "This body does not fit the vehicle type."
+  },
+  "photoCredits": {
+    "title": "Photo credits",
+    "intro": "The vehicle photos in My Garage are free-licensed photos from Wikimedia Commons. We edited them: background removed, number plates blurred where visible, cropped and given a soft shadow. Each photo below names its photographer, its source and its licence.",
+    "trademarks": "A photo only shows which vehicle is yours. MechDost is not connected with the vehicle makers, and their names and marks belong to them.",
+    "by": "Photo by",
+    "source": "Source on Wikimedia Commons",
+    "licence": "Licence",
+    "changes": "Changes",
+    "shareAlike": "This edited cut-out is shared under <l>{licence}</l>.",
+    "publicDomain": "Public domain",
+    "count": "{count, plural, one {# photo} other {# photos}}",
+    "mod_bg_removed": "background removed",
+    "mod_plate_blurred": "number plate blurred",
+    "mod_cropped": "cropped",
+    "mod_resized": "resized",
+    "mod_shadow_added": "ground shadow added",
+    "mod_recentred": "centred on a transparent canvas",
+    "mod_flipped": "mirrored",
+    "eyebrow": "My Garage"
   }
 }

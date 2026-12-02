@@ -80,6 +80,8 @@ export const SETTINGS_CATEGORIES: readonly SettingsCategory[] = [
 
 /** Keys whose prefix would put them elsewhere: money going in and out is under Payments. */
 const KEY_CATEGORY: Partial<Record<string, SettingsCategoryId>> = {
+  // My Garage vehicle photos (2026-12-02) sit with the vehicle catalogue they are matched against.
+  'garage.vehicle_photos_enabled': 'catalogue',
   'checkout.cod_cap_paise': 'payments',
   'checkout.cod_everyone': 'payments',
   'checkout.cod_approved_customers': 'payments',

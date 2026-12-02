@@ -28,7 +28,7 @@ describe('vehicle photo mapping', () => {
       const m = bySlug.get(s);
       expect(m, s).toBeDefined();
       if (!m) continue;
-      const hit = photoFor({ make: m.make, model: m.name, type: m.type as '2W' | '3W' | '4W' }, true);
+      const hit = photoFor({ make: m.make, model: m.name, type: m.type }, true);
       expect(hit?.slug, s).toBe(s);
     }
   });

@@ -30,6 +30,8 @@ const POLICY_LINKS = [
   { href: '/policies/delivery', label: 'deliveryPolicy', track: 'footer_delivery_policy' },
   { href: '/policies/returns', label: 'returnsPolicy', track: 'footer_returns_policy' },
   { href: '/policies/service-terms', label: 'serviceTerms', track: 'footer_service_terms' },
+  // Credits for the free-licensed vehicle photos in My Garage (2026-12-02, CC BY / CC BY-SA attribution).
+  { href: '/photo-credits', label: 'photoCredits', track: 'footer_photo_credits' },
 ] as const;
 
 const linkClass =

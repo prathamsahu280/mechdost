@@ -1,23 +1,44 @@
 'use client';
 
-import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { useTranslations } from 'next-intl';
-import { useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight, Smartphone } from 'lucide-react';
+import { useLocale, useTranslations } from 'next-intl';
+import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
+import { photoFor, photoSources, type VehiclePhoto } from '@/content/vehicle-photos';
+import { track } from '@/lib/analytics';
+import { bayLightsSvg } from '@/lib/garage/bay-model';
+import { kmText, paintFor, vehicleKind } from '@/lib/garage/page-model';
 import type { GarageVehicleDto } from '@/lib/garage/types';
-import { paintFor, vehicleKind } from '@/lib/garage/page-model';
 import { VehicleArt } from './g-art';
 
 /**
- * The bay: the numbered stall with the work light, the vehicle drawn in its paint, name and plate, previous and next
- * arrows, and a swipe (the demo's roller shutter lifts each time a bay opens, and the vehicle rolls in when it is new).
- * Under the bay, dots show which of the bays is open.
+ * The bay (founder-approved demo v2, built on real data 2026-12-02): a ceiling lamp on a pull cord that dims the bay
+ * and lights the vehicle's own headlights and tail lights, a roller shutter between vehicles, swipe / arrows / arrow
+ * keys / the rail to switch, a nose-first roll-in with a brake dip, parallax, pointer tilt and opt-in device tilt, a
+ * floor reflection and a contact shadow, the lamp's sheen kept inside the photo, and the photo credit under the bay.
+ * The photo is a reviewed cut-out of the exact catalogue model (`content/vehicle-photos.ts`); every other vehicle keeps
+ * its drawing. Transform and opacity only; reduced motion skips every animation.
+ *
+ * Not built on purpose (founder 2026-12-02): the tap-on-parts check points and their cards (their positions stay in
+ * the data module, `spots`, and `lib/garage/bay-model.ts` reads their status, ready for later) and any sound (real
+ * sounds and a "start the vehicle" interaction are a planned follow-up: they would hang off `gb-rig` and the lamp's
+ * light state without changing this structure).
  */
+const SIZES = '(min-width: 1024px) 420px, 92vw';
+const PAUSE_MS = 330;
+const DECODE_MS = 600;
+
+const reduced = () =>
+  typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const path = () => window.location.pathname;
+const name = (v: GarageVehicleDto) => `${v.make} ${v.model}`;
+
 export function GBay({
   vehicles,
   index,
   onIndex,
   rolledIn,
   paintTick,
+  photosOn,
 }: {
   vehicles: GarageVehicleDto[];
   index: number;
@@ -26,67 +47,302 @@ export function GBay({
   rolledIn: string | null;
   /** Changes when a paint colour is saved, so the drawing repaints. */
   paintTick: number;
+  /** Admin switch `garage.vehicle_photos_enabled`. */
+  photosOn: boolean;
 }) {
   const t = useTranslations('garage');
-  const v = vehicles[index];
-  const startX = useRef<number | null>(null);
+  const locale = useLocale();
+  const bay = useRef<HTMLElement>(null);
+  const veh = useRef<HTMLDivElement>(null);
+  const lamp = useRef<HTMLButtonElement>(null);
+  const drag = useRef<{ x: number; dx: number } | null>(null);
+  const busy = useRef(false);
+  const lift = useRef<(() => void) | null>(null);
+  const orient = useRef<((e: DeviceOrientationEvent) => void) | null>(null);
+  const [lightOn, setLightOn] = useState(true);
+  const [hintGone, setHintGone] = useState(false);
+  const [flicker, setFlicker] = useState(0);
+  const [shutter, setShutter] = useState<'intro' | 'down' | 'up'>('intro');
+  const [roll, setRoll] = useState(0);
+  const [tiltOn, setTiltOn] = useState(false);
+  const [tiltMsg, setTiltMsg] = useState<string | null>(null);
   const [live, setLive] = useState('');
-  /** Which way the last bay switch went (the vehicle glides in from that side); null on first paint. */
-  const [dir, setDir] = useState<'next' | 'prev' | null>(null);
+  const v = vehicles[index];
   if (!v) return null;
-  const go = (i: number) => {
-    if (i < 0 || i >= vehicles.length || i === index) return;
-    setDir(i > index ? 'next' : 'prev');
-    onIndex(i);
-    const next = vehicles[i];
-    if (next) setLive(`${next.make} ${next.model}`);
-  };
+  const photo = photoFor(v, photosOn);
   const bayNo = String(index + 1).padStart(2, '0');
+
+  const setVar = (el: HTMLElement | null, k: string, val: string) => {
+    el?.style.setProperty(k, val);
+  };
+
+  /** Switch bays: the shutter rolls down, the next vehicle parks, the shutter lifts once its photo has decoded. */
+  function go(i: number, how: 'arrow' | 'swipe' | 'key' | 'rail') {
+    const n = (i + vehicles.length) % vehicles.length;
+    if (n === index || busy.current) return;
+    const dir = n > index ? 1 : -1;
+    const next = vehicles[n];
+    if (how !== 'arrow') track('click', { id: `garage_bay_${how}`, path: path() });
+    if (next) setLive(t('g_showing', { name: name(next), n: n + 1, count: vehicles.length }));
+    if (reduced()) {
+      onIndex(n);
+      return;
+    }
+    busy.current = true;
+    setShutter('down');
+    setVar(bay.current, '--wall-x', `${String(dir > 0 ? -24 : 24)}px`);
+    window.setTimeout(() => {
+      onIndex(n);
+      setRoll((r) => r + 1);
+      setVar(bay.current, '--wall-x', '0px');
+      let lifted = false;
+      const up = () => {
+        if (lifted) return;
+        lifted = true;
+        lift.current = null;
+        setShutter('up');
+        busy.current = false;
+      };
+      if (next && photoFor(next, photosOn)) {
+        lift.current = up;
+        window.setTimeout(up, DECODE_MS);
+      } else up();
+    }, PAUSE_MS);
+  }
+
+  function toggleLamp() {
+    const on = !lightOn;
+    setLightOn(on);
+    setHintGone(true);
+    track('click', { id: on ? 'garage_lamp_on' : 'garage_lamp_off', path: path() });
+    const el = lamp.current;
+    if (el && !reduced()) {
+      el.removeAttribute('data-swing');
+      el.getBoundingClientRect(); // restart the swing animation
+      el.setAttribute('data-swing', '');
+      el.setAttribute('data-pull', '');
+      window.setTimeout(() => {
+        el.removeAttribute('data-pull');
+      }, 180);
+    }
+    if (on && !reduced()) setFlicker((f) => f + 1);
+    setLive(on ? t('g_lightOn') : t('g_lightOff'));
+  }
+
+  function tilt(nx: number, ny: number) {
+    if (reduced()) return;
+    setVar(veh.current, '--ry', `${(nx * 10).toFixed(2)}deg`);
+    setVar(veh.current, '--rx', `${(-ny * 4).toFixed(2)}deg`);
+    setVar(bay.current, '--wall-x', `${(-nx * 10).toFixed(1)}px`);
+  }
+
+  function onPointerDown(e: PointerEvent<HTMLElement>) {
+    if ((e.target as HTMLElement).closest('button, a') || e.pointerType === 'mouse') return;
+    drag.current = { x: e.clientX, dx: 0 };
+    bay.current?.setAttribute('data-drag', '');
+  }
+  function onPointerMove(e: PointerEvent<HTMLElement>) {
+    const d = drag.current;
+    if (!d) {
+      if (e.pointerType !== 'mouse' || !bay.current) return;
+      const r = bay.current.getBoundingClientRect();
+      tilt((e.clientX - r.left) / r.width - 0.5, (e.clientY - r.top) / r.height - 0.5);
+      return;
+    }
+    d.dx = e.clientX - d.x;
+    if (reduced()) return;
+    setVar(veh.current, '--drag', `${String(d.dx)}px`);
+    setVar(bay.current, '--wall-x', `${String(d.dx * 0.25)}px`);
+  }
+  function endDrag() {
+    const d = drag.current;
+    if (!d) return;
+    drag.current = null;
+    bay.current?.removeAttribute('data-drag');
+    setVar(veh.current, '--drag', '0px');
+    setVar(bay.current, '--wall-x', '0px');
+    if (d.dx < -60) go(index + 1, 'swipe');
+    else if (d.dx > 60) go(index - 1, 'swipe');
+  }
+  function onKeyDown(e: KeyboardEvent<HTMLElement>) {
+    if (e.target !== bay.current) return;
+    if (e.key === 'ArrowRight') go(index + 1, 'key');
+    if (e.key === 'ArrowLeft') go(index - 1, 'key');
+  }
+
+  function stopTilt() {
+    if (orient.current) window.removeEventListener('deviceorientation', orient.current);
+    orient.current = null;
+    setTiltOn(false);
+    tilt(0, 0);
+  }
+  /** Device tilt is opt-in (iOS asks first, inside this click); pointer tilt works on its own on desktops. */
+  function toggleTilt() {
+    track('click', { id: 'garage_tilt_toggle', path: path() });
+    if (tiltOn) {
+      stopTilt();
+      return;
+    }
+    setTiltMsg(null);
+    const say = (k: 'g_tiltDenied' | 'g_tiltNone') => {
+      setTiltMsg(t(k));
+      setLive(t(k));
+    };
+    const DOE = (
+      window as unknown as {
+        DeviceOrientationEvent?: { requestPermission?: () => Promise<'granted' | 'denied'> };
+      }
+    ).DeviceOrientationEvent;
+    if (!DOE) {
+      say('g_tiltNone');
+      return;
+    }
+    const start = () => {
+      let heard = false;
+      const handler = (e: DeviceOrientationEvent) => {
+        if (e.gamma === null) return;
+        heard = true;
+        const clamp = (n: number) => Math.max(-1, Math.min(1, n));
+        tilt(clamp(e.gamma / 30) * 0.5, clamp(((e.beta ?? 45) - 45) / 30) * 0.5);
+      };
+      orient.current = handler;
+      window.addEventListener('deviceorientation', handler);
+      setTiltOn(true);
+      // No reading within a second (a desktop, or a frame that blocks motion sensors): back off and say why.
+      window.setTimeout(() => {
+        if (!heard && orient.current === handler) {
+          stopTilt();
+          say('g_tiltNone');
+        }
+      }, 1000);
+    };
+    if (typeof DOE.requestPermission === 'function')
+      DOE.requestPermission()
+        .then((r) => {
+          if (r === 'granted') start();
+          else say('g_tiltDenied');
+        })
+        .catch(() => {
+          say('g_tiltDenied');
+        });
+    else start();
+  }
+
+  // The vehicle drives in nose first: from the right when it faces left, else from the left (the drawings face right).
+  const fromRight = photo?.face === 'left';
+  const vehStyle = {
+    '--from': fromRight ? '130%' : '-130%',
+    '--dip': fromRight ? '-0.9deg' : '0.9deg',
+    ...(photo
+      ? {
+          '--g': String(photo.g),
+          '--cl': `${String(photo.contact[0])}%`,
+          '--cr': `${String(photo.contact[1])}%`,
+        }
+      : {}),
+  } as CSSProperties;
+  const rolling = roll > 0 || rolledIn === v.id;
+
   return (
     <div className="grid gap-3">
       <section
-        className="g-bay"
-        aria-label={t('g_bayAria', { name: `${v.make} ${v.model}`, n: index + 1 })}
-        onTouchStart={(e) => {
-          startX.current = e.touches[0]?.clientX ?? null;
-        }}
-        onTouchEnd={(e) => {
-          if (startX.current === null) return;
-          const dx = (e.changedTouches[0]?.clientX ?? startX.current) - startX.current;
-          startX.current = null;
-          if (Math.abs(dx) > 50) go(index + (dx < 0 ? 1 : -1));
+        ref={bay}
+        className="g-bay gb"
+        data-off={lightOn ? undefined : ''}
+        data-flicker={flicker > 0 ? '' : undefined}
+        tabIndex={0}
+        aria-roledescription={t('g_bayLabel')}
+        aria-label={t('g_bayAria', { name: name(v), n: index + 1 })}
+        onKeyDown={onKeyDown}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={endDrag}
+        onPointerCancel={endDrag}
+        onPointerLeave={() => {
+          if (!drag.current && !tiltOn) tilt(0, 0);
         }}
       >
-        <div className="g-cone" data-strike key={`cone-${v.id}`} />
-        <div className="g-lamp" data-strike key={`lamp-${v.id}`} />
-        <div
-          className="g-bayno tabular-nums"
-          aria-hidden="true"
-          data-consistency-exempt="decorative 150 px bay numeral (illustration)"
-          data-dir={dir ?? undefined}
-          key={`no-${v.id}`}
-        >
-          {bayNo}
+        <div className="gb-wall" aria-hidden="true">
+          <div className="gb-window" />
+          <div
+            className="gb-bayno tabular-nums"
+            data-consistency-exempt="decorative bay numeral (illustration)"
+          >
+            {bayNo}
+          </div>
         </div>
-        <div className="g-floor" />
-        <div className="g-puddle" />
-        <div
-          className="g-veh"
-          data-in={rolledIn === v.id ? 'true' : 'false'}
-          data-dir={rolledIn === v.id || dir === null ? undefined : dir}
-          key={`${v.id}-${String(rolledIn === v.id)}-${String(paintTick)}`}
-        >
-          <VehicleArt kind={vehicleKind(v)} paint={paintFor(v.id, v.colour)} id={`bay${String(index)}`} />
+        <div className="gb-floor" aria-hidden="true" />
+        <div className="gb-dim" aria-hidden="true" />
+        <div className="gb-cone" aria-hidden="true" key={`cone-${String(flicker)}`} />
+        <div className="gb-pool" aria-hidden="true" key={`pool-${String(flicker)}`} />
+
+        <div className="gb-title">
+          <div className="g-vname" data-user-content>
+            {name(v)}
+          </div>
+          <div className="g-vsub">
+            {v.variant ? <span data-user-content>{`${v.variant} · `}</span> : null}
+            {[v.year === null ? '' : String(v.year), t(`fuel_${v.fuel}`)].filter(Boolean).join(' · ')}
+          </div>
+          {v.registration ? (
+            <div className="g-plate" data-user-content>
+              <i>IND</i>
+              <b>{v.registration}</b>
+            </div>
+          ) : null}
         </div>
+
+        <div
+          ref={veh}
+          className="gb-veh"
+          data-art={photo ? undefined : ''}
+          data-roll={rolling ? '' : undefined}
+          style={vehStyle}
+          key={`${v.id}-${String(roll)}-${String(paintTick)}-${String(rolledIn === v.id)}`}
+        >
+          <div className="gb-rig">
+            {photo ? (
+              <PhotoStage
+                photo={photo}
+                u={`bay${String(index)}`}
+                flicker={flicker}
+                onLoaded={() => lift.current?.()}
+              />
+            ) : (
+              <VehicleArt kind={vehicleKind(v)} paint={paintFor(v.id, v.colour)} id={`bay${String(index)}`} />
+            )}
+          </div>
+        </div>
+
+        <button
+          ref={lamp}
+          type="button"
+          className="gb-lamp"
+          aria-pressed={lightOn}
+          aria-label={t('g_lamp')}
+          onClick={toggleLamp}
+          onAnimationEnd={(e) => {
+            e.currentTarget.removeAttribute('data-swing');
+          }}
+        >
+          <span className="gb-wire" aria-hidden="true" />
+          <span className="gb-shade" aria-hidden="true" />
+          <span className="gb-bulb" aria-hidden="true" />
+          <span className="gb-cord" aria-hidden="true" />
+        </button>
+        <span className="gb-hint" data-gone={hintGone ? '' : undefined} aria-hidden="true">
+          {t('g_lampHint')}
+        </span>
+
         <div className="g-bay-nav">
           <button
             type="button"
             data-track="garage_bay_switch"
             className="g-press"
             aria-label={t('g_prev')}
-            disabled={index === 0}
+            disabled={vehicles.length < 2}
             onClick={() => {
-              go(index - 1);
+              go(index - 1, 'arrow');
             }}
           >
             <ChevronLeft aria-hidden="true" className="size-5" />
@@ -96,42 +352,165 @@ export function GBay({
             data-track="garage_bay_switch"
             className="g-press"
             aria-label={t('g_nextBay')}
-            disabled={index === vehicles.length - 1}
+            disabled={vehicles.length < 2}
             onClick={() => {
-              go(index + 1);
+              go(index + 1, 'arrow');
             }}
           >
             <ChevronRight aria-hidden="true" className="size-5" />
           </button>
         </div>
-        <div className="g-bay-info">
-          <div className="min-w-0">
-            <div className="g-vname" data-user-content>
-              {v.make} {v.model}
-            </div>
-            <div className="g-vsub">
-              {/* Variant first, as in the demo ("VXi · 2021 · Petrol"; simulation I9); it is the owner's text. */}
-              {v.variant ? <span data-user-content>{`${v.variant} · `}</span> : null}
-              {[v.year === null ? '' : String(v.year), t(`fuel_${v.fuel}`)].filter(Boolean).join(' · ')}
-            </div>
-            {v.registration ? (
-              <div className="g-plate" data-user-content>
-                <i>IND</i>
-                <b>{v.registration}</b>
-              </div>
-            ) : null}
-          </div>
-        </div>
-        <div key={`shutter-${v.id}`} className="g-shutter" data-open="true" aria-hidden="true" />
+        <div
+          className="gb-shutter"
+          data-s={shutter}
+          aria-hidden="true"
+          onAnimationEnd={() => {
+            if (shutter === 'intro') setShutter('up');
+          }}
+        />
       </section>
-      <div className="g-dots" aria-hidden="true">
-        {vehicles.map((x, k) => (
-          <i key={x.id} data-on={k === index ? 'true' : 'false'} />
-        ))}
+
+      <div className="gb-under">
+        <p className="gb-credit">
+          {photo ? (
+            <a
+              href={photo.credit.pageUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-track="garage_photo_credit"
+            >
+              {t('g_photoBy')} <span lang="en">{photo.credit.author}</span>,{' '}
+              {photo.credit.licence === 'Public domain' ? (
+                t('g_photoPd')
+              ) : (
+                <span lang="en">{photo.credit.licence}</span>
+              )}{' '}
+              · {t('g_photoEdited')}
+            </a>
+          ) : null}
+        </p>
+        <button
+          type="button"
+          className="gb-tool g-press"
+          aria-pressed={tiltOn}
+          onClick={toggleTilt}
+          data-track="garage_tilt_toggle"
+        >
+          <Smartphone aria-hidden="true" className="size-4" />
+          {t('g_tilt')}
+        </button>
       </div>
+      {tiltMsg ? <p className="gb-tilt-msg">{tiltMsg}</p> : null}
+
+      {vehicles.length > 1 ? (
+        <>
+          <div className="g-dots" aria-hidden="true">
+            {vehicles.map((x, k) => (
+              <i key={x.id} data-on={k === index ? 'true' : 'false'} />
+            ))}
+          </div>
+          <ul className="gb-rail" aria-label={t('g_railLabel')}>
+            {vehicles.map((x, k) => {
+              const ph = photoFor(x, photosOn);
+              return (
+                <li key={x.id}>
+                  <button
+                    type="button"
+                    aria-current={k === index}
+                    onClick={() => {
+                      go(k, 'rail');
+                    }}
+                  >
+                    <span className="gb-mini" aria-hidden="true">
+                      {ph ? (
+                        <img
+                          src={`/vehicles/${ph.slug}-640.webp`}
+                          alt=""
+                          width={640}
+                          height={400}
+                          loading="lazy"
+                          decoding="async"
+                        />
+                      ) : (
+                        <VehicleArt
+                          kind={vehicleKind(x)}
+                          paint={paintFor(x.id, x.colour)}
+                          id={`rail${String(k)}`}
+                        />
+                      )}
+                    </span>
+                    <strong data-user-content>{name(x)}</strong>
+                    <span className="gb-rail-sub tabular-nums">{kmText(x.odometerKm, locale)}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      ) : null}
       <p role="status" className="sr-only">
         {live}
       </p>
     </div>
+  );
+}
+
+/** The photo with its reflection, contact shadow, masked sheen and lamp-off shade, and its own lights. */
+function PhotoStage({
+  photo,
+  u,
+  flicker,
+  onLoaded,
+}: {
+  photo: VehiclePhoto;
+  u: string;
+  flicker: number;
+  onLoaded: () => void;
+}) {
+  const src = photoSources(photo.slug);
+  const holder = useRef<HTMLSpanElement>(null);
+  const sources = (
+    <>
+      <source type="image/avif" srcSet={src.avif} sizes={SIZES} />
+      <source type="image/webp" srcSet={src.webp} sizes={SIZES} />
+    </>
+  );
+  return (
+    <>
+      <picture className="gb-refl" aria-hidden="true">
+        {sources}
+        <img src={src.fallback} alt="" width={1280} height={800} decoding="async" draggable={false} />
+      </picture>
+      <span className="gb-contact" aria-hidden="true" ref={holder} />
+      <picture className="gb-photo">
+        {sources}
+        <img
+          src={src.fallback}
+          alt={`${photo.make} ${photo.model}`}
+          width={1280}
+          height={800}
+          fetchPriority="high"
+          decoding="async"
+          draggable={false}
+          onLoad={(e) => {
+            // The masked layers reuse the file the browser picked (no second download).
+            const box = holder.current?.closest<HTMLElement>('.gb-veh');
+            if (box) {
+              box.style.setProperty('--mask', `url("${e.currentTarget.currentSrc}")`);
+              box.setAttribute('data-masked', '');
+            }
+            onLoaded();
+          }}
+        />
+      </picture>
+      <span className="gb-sheen" aria-hidden="true" key={`sheen-${String(flicker)}`} />
+      <span className="gb-shade-layer" aria-hidden="true" />
+      {/* Built from our own numbers only (bayLightsSvg), never from user text, like the drawings in g-art. */}
+      <span
+        className="contents"
+        aria-hidden="true"
+        dangerouslySetInnerHTML={{ __html: bayLightsSvg(u, { ...photo.lights, g: photo.g }) }}
+      />
+    </>
   );
 }
