@@ -53,7 +53,7 @@ try {
     );
   } else {
     say(
-      `\nAPPLIED in ${String(Math.round((Date.now() - started) / 1000))} s: scanned ${String(r.scanned)}, created ${String(r.created)}, copied as is ${String(r.copied)}, already stored ${String(r.alreadyStored)}, source missing ${String(r.missingSource)}, failed ${String(r.failed)}; storage added ${mb(r.bytesAdded)}`,
+      `\nAPPLIED in ${String(Math.round((Date.now() - started) / 1000))} s: scanned ${String(r.scanned)}, created ${String(r.created)}, copied as is ${String(r.copied)}, already stored ${String(r.alreadyStored)}, source missing ${String(r.missingSource)}, not recorded ${String(r.notRecorded)}, failed ${String(r.failed)}; storage added ${mb(r.bytesAdded)}`,
     );
     if (r.failed > 0 || r.missingSource > 0)
       say('Some pictures were left as they are: re-run to retry them.');

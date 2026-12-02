@@ -23,8 +23,10 @@ Until a picture has its 800 copy, the site keeps working: `/v1/product-photos/{i
 
 ## Before
 
-1. Migration `0142_product_photo_800` applied (`pnpm db:migrate`, deploy runbook § 6: migrations first).
-2. The API with the 800 size deployed (it accepts `/800`). Web and API ship in the same deploy; never the web alone
+1. Migration `0142_product_photo_800` applied (`pnpm db:migrate`, deploy runbook § 6: migrations first). The backfill
+   needs only the migration, so the best order is: migration, backfill, then deploy API + web. Users then never get
+   the 1600 fallback bytes under `/800`.
+2. The API that accepts `/800` must be live before (or together with) the web that asks for it: never the web alone
    first, or `/800` answers 404 and pictures fall back to the placeholder until the API catches up.
 3. Root `.env` has `DATABASE_URL`; `--apply` also needs `SUPABASE_URL` and `SUPABASE_SECRET_KEY`.
 
@@ -40,7 +42,7 @@ Options: `--limit N` (stop after N pictures), `--concurrency N` (pictures in fli
 download, one resize of a 1600 px image, about 30 MB of memory, and one upload). `--dry-run` is accepted and is the
 default.
 
-## Expected time and storage
+## Expected time and storage (estimates, not measured: the dry run prints the real count and bytes)
 
 - **Storage:** the dry run prints the bytes of the pending 1600 px copies and an estimate of 35 % of that for the 800
   copies (a quarter of the pixels; WebP of plain product shots compresses a little less than linearly). The `--limit 3`

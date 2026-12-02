@@ -44,12 +44,15 @@ export interface Backfill800Result {
   copied: number;
   alreadyStored: number;
   missingSource: number;
+  /** The picture was removed (or recorded by a parallel run) while this run worked on it: file stored, key not. */
+  notRecorded: number;
   failed: number;
   bytesAdded: number;
 }
 
 type Outcome =
-  { kind: 'created' | 'copied'; bytes: number } | { kind: 'alreadyStored' | 'missingSource' | 'failed' };
+  | { kind: 'created' | 'copied'; bytes: number }
+  | { kind: 'alreadyStored' | 'missingSource' | 'notRecorded' | 'failed' };
 
 const keyFor800 = (path: string) => path.replace(/\.webp$/, '-800.webp');
 
@@ -74,7 +77,10 @@ async function one(
       if (!(err instanceof StorageObjectExistsError)) throw err;
       stored = false; // an earlier run stored it and stopped before recording it: keep that file
     }
-    await recordProductPhotoPath800(db, { mediaId: m.mediaId, path800: key });
+    if (!(await recordProductPhotoPath800(db, { mediaId: m.mediaId, path800: key }))) {
+      log(`  picture ${m.mediaId} changed during the run (removed?); its 800 px file is not recorded`);
+      return { kind: 'notRecorded' };
+    }
     if (!stored) return { kind: 'alreadyStored' };
     return { kind: made.copied ? 'copied' : 'created', bytes: made.bytes.length };
   } catch (err) {
@@ -96,6 +102,7 @@ export async function backfill800(opts: Backfill800Options): Promise<Backfill800
     copied: 0,
     alreadyStored: 0,
     missingSource: 0,
+    notRecorded: 0,
     failed: 0,
     bytesAdded: 0,
   };
