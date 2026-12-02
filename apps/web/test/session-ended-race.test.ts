@@ -38,6 +38,7 @@ vi.mock('@firebase/auth', () => {
         return fake.user;
       },
     }),
+    initializeRecaptchaConfig: () => Promise.resolve(),
     linkWithCredential: noop,
     onAuthStateChanged: noop,
     reauthenticateWithCredential: noop,

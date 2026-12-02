@@ -1762,6 +1762,8 @@
     "errConfirm": "The passwords don't match.",
     "staffTitle": "Two-step verification",
     "staffLead": "Staff accounts also need the code we sent to +91 {phone}.",
+    "staffLeadSending": "Staff accounts also need a code. We are sending it to +91 {phone} now; you can type it here as soon as it arrives.",
+    "staffCodeSent": "Code sent to your phone.",
     "forgotTitle": "Reset your password",
     "forgotLead": "Choose how you want to reset it.",
     "forgotByPhone": "Send a code to my phone",

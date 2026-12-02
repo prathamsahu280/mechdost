@@ -31,6 +31,8 @@ import { track } from '@/lib/analytics';
 import type * as RealClientModule from '@/lib/auth/firebase-client';
 import type { PasswordResult } from '@/lib/auth/firebase-client';
 import { createAnnouncer } from '@/lib/auth/announcer';
+import { createSendSlot } from '@/lib/auth/background-send';
+import { warmSignInApi } from '@/lib/auth/warm-api';
 import { afterSignInPath } from '@/lib/auth/landing';
 import { writeWelcome } from '@/lib/auth/welcome-flag';
 import { startTiming, type AuthFlow, type AuthOutcome, type AuthTiming } from '@/lib/auth/auth-timing';
@@ -111,6 +113,8 @@ const WARM_FETCH_ORIGINS = [
   'https://securetoken.googleapis.com',
   apiOrigin(),
 ].filter((o): o is string => o !== null);
+/** The API base the sign-in calls (`firebase-client.ts` uses the same), for the warm-up while typing. */
+const API_BASE = (process.env.NEXT_PUBLIC_API_URL ?? '').replace(/\/$/, '') || null;
 const RECAPTCHA_ID = 'login-recaptcha';
 const TURNSTILE_ID = 'login-turnstile';
 
@@ -189,6 +193,9 @@ export function LoginFlow() {
   /** Real mode, staff: the phone the API named, and the password for the second call (memory only). */
   const [staffPhone, setStaffPhone] = useState('');
   const pendingPassword = useRef('');
+  /** Real mode, staff: the SMS send runs behind the open code step (2026-12-02, pass 2); only the newest one counts. */
+  const staffSend = useRef(createSendSlot<Awaited<ReturnType<RealClient['sendPhoneCode']>>>());
+  const [staffSendState, setStaffSendState] = useState<'sending' | 'sent' | 'failed'>('sent');
   /** Demo only: the code the reset's first step accepted, replayed to the demo store with the new password. */
   const resetOtp = useRef('');
   const [created, setCreated] = useState<{ account: DemoAccount; email: string } | null>(null);
@@ -246,6 +253,8 @@ export function LoginFlow() {
   const prefetched = useRef<{ el: HTMLElement; at: number } | null>(null);
   function onFirstTouch() {
     if (!REAL) return;
+    // The API opens its connections to Cloudflare and Firebase now, not when the button is pressed (at most every 15 s).
+    warmSignInApi(API_BASE);
     // The phone code's reCAPTCHA is made while they type the password (it sends nothing; the staff step sends the
     // code only after the API verified the password), so that send does not wait for Google's script.
     if (step === 'signin' || step === 'signup-phone' || step === 'forgot-phone')
@@ -275,6 +284,11 @@ export function LoginFlow() {
     // first focus (its field takes focus as it opens) starts a new one at once (staff code: 30 s report 2026-11-25).
     if (startsEarlyCheck(s)) prefetched.current = null;
     if (s === 'signin') staffChallenge.clear();
+    // Leaving the code step: a send still running behind it is forgotten (its late answer changes nothing).
+    if (s !== 'staff') {
+      staffSend.current.cancel();
+      setStaffSendState('sent');
+    }
     setError(null);
     setCodeExpired(false);
     if (!keepNotice) setNotice(null);
@@ -362,8 +376,12 @@ export function LoginFlow() {
   }
 
   /** One `auth_timing` event per attempt (spec 12): where the time went, never who. */
-  function reportTiming(attempt: AuthTiming, outcome: AuthOutcome) {
-    track('auth_timing', { ...attempt.done(outcome), path: window.location.pathname });
+  function reportTiming(
+    attempt: AuthTiming,
+    outcome: AuthOutcome,
+    extra: { captchaWarm?: 'cold' | 'pending' | 'ready' | 'failed' } = {},
+  ) {
+    track('auth_timing', { ...attempt.done(outcome), ...extra, path: window.location.pathname });
   }
   const outcomeOf = (reason: string): AuthOutcome =>
     reason === 'invalid' ||
@@ -611,6 +629,9 @@ export function LoginFlow() {
     const r = await real();
     const attempt = startTiming(flow);
     timing.current = attempt;
+    // While the API answers, fetch the likely next page (a customer's landing), so the move after the answer does not
+    // wait for its download (a prefetch only; nothing is shown before the sign-in succeeds).
+    router.prefetch(afterSignInPath({ next, role: 'customer', locale }));
     const res = await signInChecked(r, { identifier: who, password }, { attempt });
     if (!res) {
       reportTiming(attempt, 'bot_check_failed');
@@ -629,24 +650,51 @@ export function LoginFlow() {
       return undefined;
     }
     if (res.status === 'staff_code') {
-      const sent = await attempt.stage('smsSendMs', () => r.sendPhoneCode(res.phone, locale, RECAPTCHA_ID));
-      reportTiming(attempt, sent.ok ? 'ok' : 'error');
-      if (!sent.ok) {
-        phoneFail(sent.reason === 'phone' ? 'unavailable' : sent.reason, sent.code);
-        return undefined;
-      }
-      track('auth_code_sent', { kind: 'staff', resend: false, path: window.location.pathname });
+      // Speed pass 2 (2026-12-02): the code step opens now and the SMS send (8-10 s measured) runs behind it; the
+      // password was verified by the API before it named the phone, so nothing is sent earlier than before.
       staffChallenge.set(res.staffChallenge);
       pendingPassword.current = password;
       setIdentifier(who);
       setStaffPhone(res.phone);
+      attempt.note({ codeStepMs: attempt.elapsed() });
       goTo('staff');
+      setStaffSendState('sending');
+      void startStaffSend(r, res.phone, attempt); // never rejects: its own handlers show the outcome
       return undefined;
     }
     attempt.note({ exchangeMs: res.timing.exchangeMs, ...res.timing.server });
     const finished = await attempt.stage('finishMs', () => finishReal(event, res.me));
     reportTiming(attempt, finished === 'leaving' ? 'ok' : 'error');
     return finished;
+  }
+
+  /**
+   * Staff: send the code behind the open step. The answer is shown on the step (status line, or the error with the
+   * resend open at once); a newer send or leaving the step drops a late answer. `attempt` (first send only) is reported.
+   */
+  function startStaffSend(r: RealClient, phoneE164: string, attempt?: AuthTiming): Promise<boolean> {
+    const captchaWarm = r.captchaWarmState();
+    const send = () => r.sendPhoneCode(phoneE164, locale, RECAPTCHA_ID);
+    return staffSend.current.start(attempt ? () => attempt.stage('smsSendMs', send) : send).then(
+      (sent) => {
+        if (sent === null) return false; // replaced or left: nothing to show
+        if (attempt) reportTiming(attempt, sent.ok ? 'ok' : 'error', { captchaWarm });
+        if (!sent.ok) {
+          setStaffSendState('failed');
+          phoneFail(sent.reason === 'phone' ? 'unavailable' : sent.reason, sent.code);
+          return false;
+        }
+        setStaffSendState('sent');
+        track('auth_code_sent', { kind: 'staff', resend: !attempt, path: window.location.pathname });
+        if (attempt) announce(t('staffCodeSent'));
+        return true;
+      },
+      () => {
+        setStaffSendState('failed');
+        failForm(t('errUnavailable'));
+        return false;
+      },
+    );
   }
 
   /** The Submit button of a code form: the same call as the automatic one, with the field's value. */
@@ -680,6 +728,12 @@ export function LoginFlow() {
     }
     await guarded(t('verifying'), async () => {
       const r = await real();
+      // The code belongs to the send running behind the step: wait for it (Firebase checks a code against that send).
+      const sent = await staffSend.current.latest();
+      if (sent && !sent.ok) {
+        phoneFail(sent.reason === 'phone' ? 'unavailable' : sent.reason, sent.code);
+        return undefined;
+      }
       const attempt = startTiming('staff_code');
       timing.current = attempt;
       // A signed challenge from the password step replaces the second bot check (single use; the API falls back to
@@ -724,14 +778,23 @@ export function LoginFlow() {
   async function resendCode(): Promise<boolean> {
     if (!REAL) return true;
     const r = await real();
-    const target = step === 'staff' ? staffPhone : `+91${phone}`;
+    if (step === 'staff') {
+      setStaffSendState('sending');
+      const ok = await startStaffSend(r, staffPhone);
+      if (ok) {
+        setCodeExpired(false);
+        setError(null);
+      }
+      return ok;
+    }
+    const target = `+91${phone}`;
     const sent = await r.sendPhoneCode(target, locale, RECAPTCHA_ID);
     if (!sent.ok) {
       phoneFail(sent.reason === 'phone' ? 'unavailable' : sent.reason, sent.code);
       return false;
     }
     track('auth_code_sent', {
-      kind: step === 'staff' ? 'staff' : step === 'signup-otp' ? 'signup' : 'reset',
+      kind: step === 'signup-otp' ? 'signup' : 'reset',
       resend: true,
       path: window.location.pathname,
     });
@@ -1068,7 +1131,8 @@ export function LoginFlow() {
       describedBy={describedBy}
       busy={busy}
       onCode={onCode}
-      cooldownOver={codeExpired}
+      // A staff send that failed behind the step may be asked again at once (no 30 s wait for a code that never left).
+      cooldownOver={codeExpired || (step === 'staff' && staffSendState === 'failed')}
       onResend={resendCode}
       announce={announce}
     />
@@ -1230,7 +1294,14 @@ export function LoginFlow() {
       const shown = REAL ? staffPhone.replace(/^\+91/, '') : (staff?.phone ?? '');
       body = (
         <form noValidate aria-labelledby="login-step-title" onSubmit={onCodeForm(submitStaffCode)}>
-          <StepTitle title={t('staffTitle')} lead={t('staffLead', { phone: shown })} />
+          <StepTitle
+            title={t('staffTitle')}
+            lead={
+              REAL && staffSendState === 'sending'
+                ? t('staffLeadSending', { phone: shown })
+                : t('staffLead', { phone: shown })
+            }
+          />
           {codeField('login-step-lead', submitStaffCode)}
           {securityCheck}
           {formError}

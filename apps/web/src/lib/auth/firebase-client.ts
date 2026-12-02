@@ -9,6 +9,7 @@ import {
   browserSessionPersistence,
   indexedDBLocalPersistence,
   initializeAuth,
+  initializeRecaptchaConfig,
   linkWithCredential,
   onAuthStateChanged,
   RecaptchaVerifier,
@@ -61,6 +62,14 @@ let confirmation: ConfirmationResult | null = null;
 let verifier: RecaptchaVerifier | null = null;
 /** A verifier made and rendered while the person types, not yet used for a send (see `warmRecaptcha`). */
 let warmed: { verifier: RecaptchaVerifier; host: HTMLElement; createdAt: number } | null = null;
+/** The reCAPTCHA Enterprise warm-up (`warmRecaptcha`), for the `auth_timing` event: was it done before the send? */
+export type CaptchaWarm = 'cold' | 'pending' | 'ready' | 'failed';
+let enterpriseWarm: CaptchaWarm = 'cold';
+
+/** Where the reCAPTCHA Enterprise warm-up stands right now (read when a send starts). */
+export function captchaWarmState(): CaptchaWarm {
+  return enterpriseWarm;
+}
 
 function firebaseAuth(locale: string): Auth {
   if (!auth) {
@@ -98,17 +107,35 @@ export function warmFirebase(locale: string): void {
 }
 
 /**
- * Make and render the invisible reCAPTCHA verifier for the phone code now, while the form is being filled in, so the
- * send after the password step does not first load Google's script and render the widget (measured 2026-11-25: the
- * code step felt slow). Nothing is sent: Firebase asks reCAPTCHA for a token and sends the SMS only inside
- * `sendPhoneCode`, and the staff screen calls that only after the API verified the password. A no-op while a warm
- * verifier waits or one is in use for a send. A render failure is dropped silently (the send then makes its own).
+ * Get the phone-code check ready while the form is being filled in, so the send after the password step does not
+ * first download and start Google's scripts. Nothing is sent: Firebase sends the SMS only inside `sendPhoneCode`, and
+ * the staff screen calls that only after the API verified the password.
+ *
+ * 1. **reCAPTCHA Enterprise** (sign-in speed pass 2, 2026-12-02). The project enforces Enterprise for phone sign-in
+ *    (decisions 2026-12-01), and then Firebase never uses the v2 verifier below: its first send per page fetched the
+ *    project's reCAPTCHA config, then downloaded `recaptcha/enterprise.js`, waited for it to start and only then ran the
+ *    check, all one after another inside `signInWithPhoneNumber` (SDK `_verifyPhoneNumber` → `handleRecaptchaFlow` →
+ *    `RecaptchaEnterpriseVerifier.verify`). Firebase's own `initializeRecaptchaConfig` does the first three now; the
+ *    send then only asks the started script for a token. Once per page; a failure is dropped (the send does it itself).
+ * 2. **The v2 invisible verifier** (2026-11-25), still used when the project is in AUDIT mode or Enterprise refuses
+ *    (fallback). A no-op while a warm verifier waits or one is in use for a send; a render failure is dropped silently.
  */
 export function warmRecaptcha(locale: string, containerId: string): void {
+  const a = firebaseAuth(locale);
+  if (enterpriseWarm === 'cold') {
+    enterpriseWarm = 'pending';
+    initializeRecaptchaConfig(a).then(
+      () => {
+        enterpriseWarm = 'ready';
+      },
+      () => {
+        enterpriseWarm = 'failed';
+      },
+    );
+  }
   if (warmed?.host.isConnected || verifier) return;
   const container = document.getElementById(containerId);
   if (!container) return;
-  const a = firebaseAuth(locale);
   container.replaceChildren();
   const host = document.createElement('div');
   container.appendChild(host);
@@ -123,16 +150,30 @@ export function warmRecaptcha(locale: string, containerId: string): void {
 /** A closed reCAPTCHA challenge never settles the send: give up after this long (a11y review 2026-11-09). */
 const SEND_TIMEOUT_MS = 60_000;
 
+type SendResult = { ok: true } | { ok: false; reason: PhoneFail; code: string };
+/** The previous send, settled or not: the next one starts after it (see `sendPhoneCode`). */
+let sendQueue: Promise<void> = Promise.resolve();
+
 /**
  * Send a sign-in code to an Indian mobile (`+91…`). `containerId` holds the reCAPTCHA badge (inline, so no fixed
  * badge covers the mobile tab bar or the focused button: WCAG 2.4.11). If the person closes Google's challenge the
  * send never settles, so it times out and a fresh verifier is made for the retry.
+ *
+ * One send at a time (2026-12-02, pass 2): the staff code step now opens while its send runs, so "Back" and sign in
+ * again, or "Send again" during a slow send, could start a second one. Both would share the module's `verifier` and
+ * `confirmation` (the second clearing the first's verifier, the later one overwriting the confirmation), so a new
+ * call waits for the previous one to settle; the newest send still sets the confirmation last.
  */
-export async function sendPhoneCode(
-  e164: string,
-  locale: string,
-  containerId: string,
-): Promise<{ ok: true } | { ok: false; reason: PhoneFail; code: string }> {
+export function sendPhoneCode(e164: string, locale: string, containerId: string): Promise<SendResult> {
+  const run = sendQueue.then(() => sendPhoneCodeNow(e164, locale, containerId));
+  sendQueue = run.then(
+    () => undefined,
+    () => undefined,
+  );
+  return run;
+}
+
+async function sendPhoneCodeNow(e164: string, locale: string, containerId: string): Promise<SendResult> {
   const a = firebaseAuth(locale);
   try {
     await sendWithCaptchaRetry(

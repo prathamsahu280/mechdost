@@ -10,6 +10,8 @@ export type AuthOutcome = ClientEvents['auth_timing']['outcome'];
 export type TimedStage = 'botCheckMs' | 'apiMs' | 'smsSendMs' | 'codeConfirmMs' | 'finishMs';
 /** Parts measured elsewhere: the Firebase token exchange inside `apiMs` and the API's own split (Server-Timing). */
 export type NotedPart =
+  /** Staff: from the button to the code step on screen (the SMS send runs behind it since 2026-12-02, pass 2). */
+  | 'codeStepMs'
   | 'exchangeMs'
   | 'srvMs'
   | 'srvRateMs'
@@ -25,6 +27,8 @@ export interface AuthTiming {
   stage<T>(name: TimedStage, work: () => Promise<T>): Promise<T>;
   /** Adds parts measured elsewhere (a part noted twice, e.g. on a retry, adds up). */
   note(parts: Partial<Record<NotedPart, number>>): void;
+  /** Milliseconds since the attempt began. */
+  elapsed(): number;
   /** Cloudflare asked the person to do something. */
   challengeShown(): void;
   /** The Cloudflare check was not needed (a signed staff challenge stood in for it). */
@@ -52,6 +56,9 @@ export function startTiming(flow: AuthFlow, now: () => number = () => performanc
     note(parts) {
       for (const [name, ms] of Object.entries(parts) as [NotedPart, number | undefined][])
         if (ms !== undefined) stages[name] = (stages[name] ?? 0) + ms;
+    },
+    elapsed() {
+      return now() - began;
     },
     challengeShown() {
       shown = true;
