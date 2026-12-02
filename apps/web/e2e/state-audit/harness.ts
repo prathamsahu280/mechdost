@@ -278,9 +278,7 @@ export async function prepare(page: Page, c: AuditCase): Promise<string[]> {
       await page.locator('[data-step-signup]').click();
       await page.locator('[data-phone-prefix]').waitFor({ state: 'visible' });
     } else if (c.code === 'CHR-ASSIST') {
-      // The button steps aside (hidden) while a control lies under it (decisions 2026-12-02): open it by its own click
-      // handler, as a tap on it would wherever it shows.
-      await page.locator('.assistant-launcher').dispatchEvent('click');
+      await page.locator('.assistant-launcher').click();
       // The panel is a lazy chunk: wait for it, so the audit never measures the gap between click and mount.
       await page.locator('#assistant-panel').waitFor({ state: 'visible' });
     }

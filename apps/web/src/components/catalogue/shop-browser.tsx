@@ -178,7 +178,6 @@ export function ShopBrowser({
   const [loadState, setLoadState] = useState<'idle' | 'loading' | 'failed'>('idle');
   const [announcement, setAnnouncement] = useState('');
   const firstNew = useRef<HTMLLIElement>(null);
-  const chipRow = useRef<HTMLElement>(null);
   const [focusSlug, setFocusSlug] = useState<string | null>(null);
   const appended = more?.key === listingKey ? more : null;
   // Read after an await: the values of the render that is current then, not of the one that started it.
@@ -261,17 +260,6 @@ export function ShopBrowser({
     card.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' });
     card.focus({ preventScroll: true });
   }, [focusSlug]);
-
-  // The chosen category chip is always in view (audit 2026-12-02: at 390 px it was scrolled out of the row). Only the
-  // row scrolls, never the page; layout effect, so it never paints out of view first.
-  useLayoutEffect(() => {
-    const row = chipRow.current;
-    const chip = row?.querySelector<HTMLElement>('[aria-current="page"]');
-    if (!row || !chip) return;
-    const left = chip.offsetLeft - row.offsetLeft;
-    if (left < row.scrollLeft || left + chip.offsetWidth > row.scrollLeft + row.clientWidth)
-      row.scrollLeft = Math.max(0, left - (row.clientWidth - chip.offsetWidth) / 2);
-  }, [state.category]);
 
   // Back/forward restore the filters without a reload.
   useEffect(() => {
@@ -425,7 +413,8 @@ export function ShopBrowser({
   const chip = (active: boolean) =>
     `press inline-flex min-h-10 items-center gap-2 rounded-pill border px-4 text-[13px] font-bold whitespace-nowrap transition-colors duration-[var(--duration-base)] ${
       active
-        ? 'border-accent-soft bg-accent-soft text-accent-soft-text'
+        ? // The chosen chip opens in view of its row (audit 2026-12-02); CSS only, no JS (JS budget).
+          'border-accent-soft bg-accent-soft text-accent-soft-text [scroll-initial-target:nearest]'
         : 'border-line-card bg-surface text-ink hover:bg-pill'
     }`;
   // `scroll-mt-6`: a field scrolled into view (keyboard focus) keeps its label clear of the sticky header too.
@@ -539,7 +528,6 @@ export function ShopBrowser({
 
       {/* Edge fade: a cut-off chip reads as "more this way" (audit 2026-12-02, `.scroll-fade-x` in globals.css). */}
       <nav
-        ref={chipRow}
         aria-label={c('categoryLabel')}
         className="no-scrollbar scroll-fade-x -mx-[5%] mt-5 overflow-x-auto px-[5%] pb-2"
       >

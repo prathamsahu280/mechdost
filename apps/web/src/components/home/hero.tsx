@@ -115,11 +115,7 @@ export function Hero({ region }: { region: string }) {
           <figcaption className="eyebrow absolute top-6 left-6 max-w-[calc(100%-3rem)] rounded-lg bg-navy/85 px-3 py-2 text-[10px] text-white">
             {t('imageLabel')}
           </figcaption>
-          {/* data-launcher-clear: the "Ask MechDost" button steps aside rather than sit on the card's corner (audit 2026-12-02). */}
-          <div
-            data-launcher-clear
-            className="absolute right-[4%] bottom-[5%] w-[min(320px,58%)] -rotate-3 overflow-hidden rounded-xl border-[6px] border-white shadow-dialog"
-          >
+          <div className="absolute right-[4%] bottom-[5%] w-[min(320px,58%)] -rotate-3 overflow-hidden rounded-xl border-[6px] border-white shadow-dialog">
             <Image
               src={insetImage}
               alt={t('insetAlt')}

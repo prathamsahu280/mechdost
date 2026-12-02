@@ -12,13 +12,15 @@
 
   body {
     @apply bg-bg font-sans text-ink antialiased;
-    /* room for the floating dock (64px tall, 12px above the safe area) */
-    padding-bottom: calc(92px + env(safe-area-inset-bottom));
+    /* Room at the end of every page for the floating dock and, above it, the "Ask MechDost" button (bottom 84 px, 52 px
+       tall, + 8 px): the last row of the page always scrolls clear of both (founder 2026-12-03, Q-LAUNCH-1 = A). */
+    padding-bottom: calc(144px + env(safe-area-inset-bottom));
   }
 
   @media (min-width: 1024px) {
     body {
-      padding-bottom: 0;
+      /* The button sits 24 px from the bottom, 48 px tall: the page ends 80 px lower so its last row clears it. */
+      padding-bottom: 80px;
     }
   }
 
@@ -591,12 +593,6 @@
 /* While the privacy choice is open, or the compare tray asks something, the floating assistant button steps aside
    (consent-banner.tsx, compare-tray.tsx): one floating thing at a time. */
 html[data-compare-prompt] .assistant-launcher {
-  visibility: hidden;
-}
-
-/* Never over a control or a price (audit 2026-12-02): the launcher marks itself while one lies under it (scroll and
-   resize check in assistant-launcher.tsx, lib/launcher-clearance.ts) and steps aside until the page moves on. */
-.assistant-launcher[data-over-control] {
   visibility: hidden;
 }
 

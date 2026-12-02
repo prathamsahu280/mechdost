@@ -4197,16 +4197,15 @@ Audit fixes (each verified in code first; tests named in docs/progress.md):
 - **Mechanic Network header:** the network's name links to `/ustaad` (founder 2026-12-01). Where the name is visible it
   is a 48 px tall link with the focus ring; where it was screen-reader text only it stays a plain line (no invisible tab
   stop). Event `ustaad_header_name {}` (spec 12).
-- **"Ask MechDost" never covers a control or a price (supersedes the 2026-11-24 "no JS in the launcher").** CSS alone
-  could not do it: at 390 px the button covered the shop Search button at the first view and a control at 239 of 370
-  scroll positions on /shop (live, 2026-12-02). The launcher now runs one passive scroll/resize check (and three
-  look-agains after each navigation): `document.elementsFromPoint` at its centre and four inset corners; while a
-  control, a label, a short price text or a page-marked `[data-launcher-clear]` area lies under it, it carries
-  `data-over-control` and is `visibility: hidden` (the same "steps aside" treatment as the open banner and the form
-  focus rule). No observer, no React state, no re-render; the check runs in the scroll event, before the frame paints.
-  Rejected: a right gutter (68 px of 390), a body padding only (does not help mid-page), moving the button into the tab
-  bar (founder's navigation). The home hero's photo card is marked `data-launcher-clear` (1440 px). The state audit's
-  `launcher` check is now in every row's base checks and also covers any `[data-floating-overlay]`.
+- **"Ask MechDost" and the page (final, founder 2026-12-03, Q-LAUNCH-1 = A):** the button is **always visible**; the
+  hide-while-covering probe built first on this branch is removed, so the 2026-11-24 rule "no JS in the launcher"
+  stands unchanged (the launcher file has no diff on this branch). Instead every page ends with a bottom safe zone the
+  size of the button's footprint: phones `body` padding 144 px + safe area (dock 76 px, button at 84 px, 52 px tall,
+  - 8 px), from 1024 px 80 px (button 24 px from the bottom, 48 px tall, + 8 px), so the last row of any page scrolls
+    clear of it. Page-level fixed controls already avoid its spot (compare tray bottom-left, consent banner and compare
+    prompt hide the button, the roadside form and focused fields keep the 2026-11-24 rules). The state audit's
+    `launcher` check (no control or price under the button, at every scan step) is in every row's base checks; see
+    "Measured" for where it is expected to fail.
 - **Account › Orders, Service requests, Bulk quotes:** cursor pagination with "Show more" (pages of 20; was the first
   20 only, hard rule 7); the hidden 50-row cap is gone; shared first page kept for the overview and navigation.
   Strings `account.listMore`, `account.listMoreFailed`; clicks `account_orders_more`, `account_services_more`,
@@ -4240,26 +4239,22 @@ Audit fixes (each verified in code first; tests named in docs/progress.md):
 - **Sign-up heading:** the sign-in page's h1 reads "Join MechDost" / "MechDost से जुड़ें" while the flow is in sign-up
   (CSS on `data-auth-flow`, no extra JS).
 - **Shop:** the category chip row fades at the edge that has more (`.scroll-fade-x`, scroll-driven where supported,
-  right edge only elsewhere) and scrolls the chosen chip into view (row only, never the page); search, category and sort
+  right edge only elsewhere) and the chosen chip opens in view of its row (CSS `scroll-initial-target: nearest`,
+  Chromium 133+; no JS, for the budget; elsewhere the row starts at its beginning as before); search, category and sort
   fields have `scroll-margin` so their labels clear the sticky header.
 - **Workshops empty result:** the "no workshop" card has its one next action (workshop mode: "Let MechDost choose",
   which opens the request form; home mode: "Book at a workshop"; demo: "Show all workshops"); the sort line is hidden
   when nothing was found; "At the workshop" / "At my home" are an equal-width pair. Clicks
   `finder_empty_let_mechdost_choose`, `finder_empty_book_at_workshop`, `finder_empty_show_all`.
-- **Measured (2026-12-02, local builds):** live /shop at 390 px: the launcher covered a control at 239 of 370 scroll
-  steps (incl. the Search button at the top). With the fix: 0 of 365 by the same five-point probe (not an independent
-  rect-intersection measure), and the button is **hidden at 236 of 365 steps** on real data; on the demo /shop it never
-  showed in the first 4,000 px (dense card grid). That is the cost of "never cover a control": on card grids the help
-  button shows mostly between rows. Q-LAUNCH-1 asks the founder; default meanwhile: keep it. The probe now also checks
-  the middle of the top edge, 2 px inside the box, and looks again 400 ms after any tap (filters, "Load more" change the
-  page without a scroll). The 1440 px home hero: in the first build the pill still touched the photo card's border by a
-  few pixels (the five probes missed it); the denser probe is unit-tested but **not re-checked in a browser**. Product
-  page trace at 390 px Slow 4G: the LCP-discovery insight's "fetchpriority=high" check passes (the request priority is
-  inferred from that, not read); LCP 2,425 ms live vs 2,403 ms local, one run each: **no measurable change**, still over
-  the 2 s budget (1.25 s download, 0.5 s render delay; Q-IMG-1). JS first load (demo build, `scripts/measure-js.mjs`):
-  / 171.4, /shop 179.8, product 179.1, /cart 179.6, /workshops 175.8 KB gz, all under 180 but /shop and product about
-  0.4–0.5 KB above the last recorded numbers (the launcher check and the chip-row effect): the brief's "must not grow"
-  is **not met**; the lead decides.
+- **Measured (local builds, 2026-12-02/03):** live /shop at 390 px: the button covered a control at 239 of 370 scroll
+  steps, including the shop Search button at the top of the page (y 708–760). A safe zone at the end of the page fixes
+  the last row only: a fixed button over a scrolling grid still sits on cards mid-page and, on /shop at 390 px, on the
+  Search button at the first view. So the `launcher` base check is **expected to fail on card grids and on /shop**
+  until the button's spot is taken out of the scrolling area (options for the founder: a full-height right gutter on
+  phones (68 of 390 px, rejected 2026-11-24), or the button inside the tab bar row so it is part of the fixed chrome).
+  Product page trace at 390 px Slow 4G: the LCP-discovery "fetchpriority=high" check passes (priority inferred from
+  it); LCP 2,425 ms live vs 2,403 ms local, one run each: no measurable change, still over the 2 s budget (1.25 s
+  download, 0.5 s render delay; Q-IMG-1). JS first load: see docs/progress.md (re-measured after the revert).
 - **ISR and the optional list (item 6):** the product page's data fetches revalidate at 30 s (list) and 60 s (product);
   a render without related products can be served from the page cache until the next revalidation (at most about
   30 s), then the list returns.

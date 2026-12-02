@@ -215,10 +215,7 @@ async function prepareApi(page: Page, c: AuditCase): Promise<string[]> {
   // Customer assistant panel: open it from the floating button, ask one question (the fixture picks the answer),
   // and press "Helpful" for the voted state. `typing` holds the answer back, so the typing indicator is captured.
   if (c.code === 'ASSIST-PANEL') {
-    // The button may be stepping aside over a control (decisions 2026-12-02): open it by its click handler.
-    const help = page.locator('button.assistant-launcher');
-    if ((await help.count()) === 0) notes.push('no assistant button');
-    else await help.dispatchEvent('click');
+    await clickIfPresent(page.locator('button.assistant-launcher'), notes, 'no assistant button');
     await page.waitForTimeout(800);
     if (c.state.panel !== 'open') {
       const input = page.locator('#assistant-input');

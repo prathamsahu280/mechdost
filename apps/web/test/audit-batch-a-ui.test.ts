@@ -34,8 +34,9 @@ describe('shop: category chips', () => {
   const shop = read('components/catalogue/shop-browser.tsx');
   it('the row fades at its edges and keeps the chosen chip in view; fields clear the sticky header', () => {
     expect(shop).toContain('scroll-fade-x');
-    expect(shop).toMatch(/querySelector<HTMLElement>\('\[aria-current="page"\]'\)/);
-    expect(shop).toContain('row.scrollLeft =');
+    // CSS only (JS budget): the chosen chip is its row's initial scroll target.
+    expect(shop).toContain('[scroll-initial-target:nearest]');
+    expect(shop).not.toContain('row.scrollLeft =');
     expect(shop).toMatch(/const field =\s*'[^']*scroll-mt-6/);
     const css = read('app/[locale]/globals.css');
     expect(css).toMatch(/\.scroll-fade-x \{\s*mask-image/);
