@@ -83,7 +83,7 @@ function Skeleton({ onRetry }: { onRetry: () => void }) {
   return (
     <div className="g-wrap" aria-hidden="true" data-testid="garage-skeleton">
       <div className="g-col-a">
-        <div className="skeleton g-skel-bay h-[400px] rounded-[24px]" />
+        <div className="skeleton g-skel-bay h-[430px] rounded-[24px] lg:h-[440px]" />
         <div className="grid grid-cols-2 gap-3">
           {[0, 1, 2, 3].map((i) => (
             <div key={i} className="skeleton h-24 rounded-[18px]" />
@@ -271,6 +271,7 @@ export function GaragePage() {
             index={index}
             rolledIn={rolledIn}
             paintTick={paintTick}
+            photosOn={ready?.vehiclePhotos ?? true}
             onIndex={(i) => {
               setSelectedId(vehicles[i]?.id ?? null);
               setRolledIn(null);

@@ -51,7 +51,15 @@ export async function fetchGarage(locale: string): Promise<ApiResult<GarageDto>>
   const vehicles: GarageDto['vehicles'] = full.data.vehicles.map((g) =>
     vehicleFromApi(g, prefs.data, locale, now),
   );
-  return { ok: true, data: { vehicles, aiEnabled: false, aiConsent: consent.data.granted } };
+  return {
+    ok: true,
+    data: {
+      vehicles,
+      aiEnabled: false,
+      aiConsent: consent.data.granted,
+      vehiclePhotos: full.data.vehiclePhotos,
+    },
+  };
 }
 
 /** How long an early garage request may stand in for the first load (I7, 2026-11-29). */

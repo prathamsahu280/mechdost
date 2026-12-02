@@ -297,7 +297,8 @@
     "policiesLabel": "Policies",
     "companyPolicy": "Company & contact",
     "deliveryPolicy": "Delivery & payment",
-    "serviceTerms": "Workshop bookings"
+    "serviceTerms": "Workshop bookings",
+    "photoCredits": "Photo credits"
   },
   "whatsapp": {
     "general": "Hello MechDost, I have a question.",
@@ -3607,6 +3608,7 @@
     "notify_ev_delivery_agent_application": "Application for a delivery agent received",
     "nav_delivery": "Delivery",
     "adminHeader_delivery": "Delivery agents: jobs waiting for an agent, applications, agents, shop requests and the city settings.",
+    "api_set_garage_vehicle_photos_enabled": "My Garage: real vehicle photos",
     "api_set_garage_ai_paper_read_enabled": "Garage AI: read a paper photo",
     "api_set_garage_ai_summary_enabled": "Garage AI: vehicle summary",
     "api_set_garage_ai_ask_enabled": "Garage AI: ask about my vehicle",
@@ -7045,6 +7047,7 @@
     "help_delivery_rank_rating_weight_pct": "0 ignores ratings; 100 ranks by rating first among agents who can carry the order.",
     "help_delivery_low_rating_alert_x10": "Staff get one alert when an agent drops below it.",
     "help_delivery_low_rating_min_count": "A few early ratings do not trigger an alert.",
+    "help_garage_vehicle_photos_enabled": "Shows a free-licensed photo of the owner's model in the garage bay, with its photo credit. Off shows the drawings for everyone.",
     "help_garage_ai_paper_read_enabled": "Lets the assistant read the dates off a photo of a paper. Off stops it for everyone.",
     "help_garage_ai_summary_enabled": "Lets the assistant write a short summary of a vehicle. Off stops it for everyone.",
     "help_garage_ai_ask_enabled": "Lets owners ask the assistant about their own vehicle. Off stops it for everyone.",
@@ -12205,7 +12208,6 @@
     "g_strip_reminders": "Choose reminders",
     "g_stripHide": "Hide",
     "g_toolsLabel": "Garage tools",
-    "g_close": "Close",
     "g_odoHelp": "Last saved {km} km. Read it off the meter.",
     "g_odoSaved": "Odometer set to {km} km",
     "g_milestone": "{km} km. Milestone unlocked.",
@@ -12290,7 +12292,22 @@
     "g_perkPapersBody": "Insurance, PUC and RC dates, with a reminder before each one runs out.",
     "g_perkLogTitle": "Service log",
     "g_perkLogBody": "Every service and bill in one place, ready to print or save as a PDF.",
-    "g_theme": "Dark mode"
+    "g_theme": "Dark mode",
+    "g_bayLabel": "Garage bay",
+    "g_lamp": "Garage light",
+    "g_lampHint": "Pull the cord",
+    "g_lightOn": "Light on",
+    "g_lightOff": "Light off. Headlights and tail lights glow.",
+    "g_tilt": "Tilt",
+    "g_tiltDenied": "This device did not allow tilt. Move the pointer over the bay instead.",
+    "g_tiltNone": "This device has no tilt sensor. Move the pointer over the bay instead.",
+    "g_showing": "{name}, vehicle {n} of {count}",
+    "g_railLabel": "Pick a vehicle",
+    "g_photoBy": "Photo:",
+    "g_photoEdited": "edited",
+    "g_photoPd": "Public domain",
+    "g_close": "Close",
+    "g_bayKeys": "Use the left and right arrow keys to switch vehicles."
   },
   "adminPinAreas": {
     "title": "PIN areas",
@@ -12843,5 +12860,26 @@
     "errLoad": "Could not load the list. Try again.",
     "retry": "Try again",
     "errBodyType": "This body does not fit the vehicle type."
+  },
+  "photoCredits": {
+    "title": "Photo credits",
+    "intro": "The vehicle photos in My Garage are free-licensed photos from <l>Wikimedia Commons</l>. We edited them: background removed, number plates blurred where visible, cropped and given a soft shadow. Each photo below names its photographer, its source and its licence.",
+    "trademarks": "A photo only shows which vehicle is yours. MechDost is not connected with the vehicle makers, and their names and marks belong to them.",
+    "by": "Photo by",
+    "source": "Source on <l>Wikimedia Commons</l>",
+    "licence": "Licence",
+    "changes": "Changes",
+    "shareAlike": "This edited cut-out is shared under <l>{licence}</l>.",
+    "publicDomain": "Public domain",
+    "count": "{count, plural, one {# photo} other {# photos}}",
+    "mod_bg_removed": "background removed",
+    "mod_plate_blurred": "number plate blurred",
+    "mod_cropped": "cropped",
+    "mod_resized": "resized",
+    "mod_shadow_added": "ground shadow added",
+    "mod_recentred": "centred on a transparent canvas",
+    "mod_flipped": "mirrored",
+    "eyebrow": "My Garage",
+    "introPlain": "The vehicle photos in My Garage are free-licensed photos from Wikimedia Commons. We edited them: background removed, number plates blurred where visible, cropped and given a soft shadow. Each photo below names its photographer, its source and its licence."
   }
 }

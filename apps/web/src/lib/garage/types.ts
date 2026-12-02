@@ -172,6 +172,8 @@ export interface GarageDto {
   aiEnabled: boolean;
   /** The owner's separate "use AI on my vehicle records" consent (false until given, withdrawable). */
   aiConsent: boolean;
+  /** Admin switch `garage.vehicle_photos_enabled` (2026-12-02): real photos in the bay, else the drawings. */
+  vehiclePhotos: boolean;
 }
 
 /** What the Add/edit paper form sends. */

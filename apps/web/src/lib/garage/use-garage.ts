@@ -144,7 +144,7 @@ function useDemoGarage(): { load: GarageLoad; actions: GarageActions; reload: ()
   );
 
   const load: GarageLoad = session
-    ? { state: 'ready', garage: { vehicles, aiEnabled: false, aiConsent: consent } }
+    ? { state: 'ready', garage: { vehicles, aiEnabled: false, aiConsent: consent, vehiclePhotos: true } }
     : { state: 'loading' };
   return { load, actions, reload: () => undefined };
 }

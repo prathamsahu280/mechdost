@@ -156,6 +156,11 @@ export const OPERATIONAL_SETTINGS = {
   'assistant.faq_autopublish_min': { kind: 'int', min: 10, max: 10_000, default: 25, globalOnly: true },
   'assistant.learning_daily_calls': { kind: 'int', min: 0, max: 50, default: 10, globalOnly: true },
   /*
+   * My Garage real vehicle photos (founder 2026-12-02): off shows every vehicle as the drawn art (no photo, no credit
+   * line). One model's photo is hidden by moving it to `gaps` in packages/db/seed/vehicle-photos/manifest.json.
+   */
+  'garage.vehicle_photos_enabled': { kind: 'boolean', default: true, globalOnly: true },
+  /*
    * My Garage AI (decision 2026-11-29). All of it is also off unless GARAGE_AI_ENABLED=true and the key is set; these
    * are the admin's switches and caps on top. One switch per feature; a site-wide daily number of model calls; per-person
    * daily limits; and the most one vehicle may spend per month (paise; the server estimates tokens x price and refuses
