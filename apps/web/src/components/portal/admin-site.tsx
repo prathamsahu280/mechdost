@@ -478,7 +478,7 @@ function CategoriesEditor({ actor }: { actor: string }) {
     track('admin_site_change', {
       area: 'categories',
       action: 'save',
-      fields: featured.length,
+      fields: 0,
     });
   }
 

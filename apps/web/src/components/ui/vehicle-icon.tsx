@@ -10,13 +10,19 @@ export function VehicleIcon({
   type,
   size = 16,
   className = '',
+  announce = false,
 }: {
   type: string;
+  /**
+   * Where the icon is the only marker of the type (job rows), screen readers also hear the code (2W / 3W / 4W; codes
+   * stay Latin on /hi).
+   */
+  announce?: boolean;
   /** On the UI icon scale (16 / 18 / 20 / 24). */
   size?: 16 | 18 | 20 | 24;
   className?: string;
 }) {
-  return (
+  const icon = (
     <svg
       aria-hidden="true"
       focusable="false"
@@ -32,5 +38,13 @@ export function VehicleIcon({
     >
       {ITEM_ICON_ART[vehicleKind(type)]}
     </svg>
+  );
+  return announce ? (
+    <>
+      {icon}
+      <span className="sr-only">{type}</span>
+    </>
+  ) : (
+    icon
   );
 }

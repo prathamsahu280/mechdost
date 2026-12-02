@@ -53,7 +53,7 @@ function policyDoc(c: AuditCase, locale: 'en' | 'hi', title: string) {
       {
         heading: locale === 'hi' ? 'हम कौन हैं' : 'Who we are',
         body: '{company}, {address}',
-        icon: 'building',
+        icon: 'building' as const,
       },
       { heading: locale === 'hi' ? 'आपकी जानकारी' : 'Your details', body: text },
     ],

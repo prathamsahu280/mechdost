@@ -41,7 +41,7 @@ export function RequestSummary({ request: r }: { request: DemoServiceRequest }) 
       <p className="text-sm text-muted">
         {/* The vehicle is what the customer typed: marked as user text (QA 2026-11-14, P4). */}
         <span data-user-content>{r.customer.name}</span> ·{' '}
-        <VehicleIcon type={r.vehicleType} className="mr-1" />
+        <VehicleIcon type={r.vehicleType} className="mr-1" announce />
         <span data-user-content>{r.vehicle}</span> · {formatDate(r.date, locale)}, {t(`slot_${r.slot}`)}
       </p>
       <p className="mt-2 text-sm text-ink">

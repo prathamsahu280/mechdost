@@ -133,7 +133,7 @@ function RequestHead({ request: r }: { request: ServiceRequestSummary }) {
       </p>
       <p className="font-heading text-lg font-extrabold text-ink">{r.code}</p>
       <p className="text-sm text-muted">
-        <VehicleIcon type={r.vehicle.type} className="mr-1" />
+        <VehicleIcon type={r.vehicle.type} className="mr-1" announce />
         <span data-user-content>{r.vehicle.text}</span> · {r.pincode} · {formatDate(r.preferredDate, locale)},{' '}
         {t(`slot_${r.preferredSlot}`)}
       </p>
