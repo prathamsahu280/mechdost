@@ -20,6 +20,34 @@ Founder: sign-in and two-step still slow. Root causes with evidence: (1) staff S
 
 Founder approved demo v2 with real images ("we will do the my garage thing after" → now). Built: the interactive bay on real data (`g-bay.tsx`: pull-cord lamp with each photo's own headlights/tail lights, shutter between vehicles, swipe/arrows/keys/rail, nose-first roll-in + brake dip, parallax, pointer tilt + opt-in device tilt, reflection, contact shadow, masked sheen, daytime bay in light theme); 30 reviewed photos (15 rejects, 5 more after the lead's photo QA, 7 unprocessed to manifest gaps; Pulsar 150 photo remapped to the Pulsar 180; pixel cleanup on 7), mapping + per-photo lights/check-point positions in `content/vehicle-photos.ts`; credit line under the bay and `/photo-credits` (en + hi, footer); admin switch `garage.vehicle_photos_enabled` → `GarageFullDto.vehiclePhotos`; analytics ids (spec 12); audit row `ACC-MYGARAGE-BAY`. Founder mid-build: no tap-on-parts check points and no sound for now (positions kept unrendered); planned follow-up: real sounds + "start the vehicle". Merged `assets/garage-vehicle-photos` (temporary workflow deleted). Decisions 2026-12-02 "My Garage bay with real photos is built"; spec 01/08/12, design-system, research coverage, Q-GAR-PHOTO-1 (a) resolved. Next (lead): review screenshots, merge, deploy; staff photos for the gaps (Q-GAR-PHOTO-1 b); rerun the 7 `not_processed` with `--only`.
 
+## 2026-12-03 - Header search: design A built (branch feat/site-search-nav, pushed, not merged)
+
+Founder picked B, then A ("we can go ahead with the first one"). Built A: centred palette with a big field, grouped
+list and a live preview from 1024 px; full-height sheet with the list only under it; products with photos and prices
+(`pricePaise`/`priceFrom` on `/v1/search/suggest`). Blind-set gaps fixed (first blind set 76 % → 96 %, now tuned); a
+new blind set of long Hinglish sentences scores 32.5 % untuned (Q-SEARCH-5). Decisions 2026-12-03; design-system
+"Search palette"; spec 02. Next (lead): measure-js in CI before merge (`/shop`, `/cart` at 179.8 KB), the
+CHR-SEARCH* audit rows, merge and deploy.
+
+## 2026-12-02 - Header search navigates the site + cleaner palette (branch feat/site-search-nav, pushed, not merged)
+
+Founder: "if I search 'mechanic network' or 'ustaad network' it should show those … and the UI of that search could
+improve, it looks a bit too messy". Built: typed registry of 45 pages/features with en/Hinglish/Hindi keywords and
+misspellings + a tiny matcher (`packages/shared/src/search/site-nav.ts`), "Pages" group in the header palette,
+role-gated portals by path prefix, availability from the build/city (`lib/site-nav-available.ts`), admin document
+`site.search_destinations` (API `GET /v1/site/search-destinations`, `GET|PUT /v1/admin/site/search-destinations`,
+Admin → Layout editor), events `search_nav_selected` / `search_zero_results` (header) / `admin_search_nav_saved`.
+Palette rebuilt as one native modal `<dialog>`: grouped listbox (Search for, Pages, Categories, Brands, Products),
+48 px rows, highlighted matches, accent bar on the selected row, desktop key hints, recent searches + "Go to"
+shortcuts, **full-screen sheet under 1024 px (supersedes the inline phone field of 2026-11-27)**. No migration, no
+new dependency. Docs: decisions 2026-12-02 (with research), spec 02 "Site navigation", spec 08, spec 12,
+design-system "Search palette", Q-SEARCH-1/2. State-audit row `CHR-SEARCH-NAV` (checklist regenerated). Next (lead):
+founder picks a search look (Q-SEARCH-3: mock-ups A/B/C in the session scratchpad site-search/mockups/), then the
+palette is rebuilt to that look; do not deploy the current palette look. Later the same day (founder feedback): smart
+page finding (phrase table, stop words, stems, synonyms; tuning set 154 queries 100 %, blind set 50 queries 76 % top-1), role-aware
+(guest / signed-in / partner portals / staff by permission), "apply" fixed (no such phrase before; the live site has
+no page finding yet), "Ask MechDost" last row. UI work paused until the pick.
+
 ## 2026-12-02 - "Ask MechDost" chat sheet v2 (branch feat/assistant-ui-v2, pushed, not merged)
 
 Founder: "the chatbot's UI is dogshit, in desktop mode at least … smooth asf animation and better design". UI only (API, engine, costs, answers unchanged). 408 px sheet bottom-right from 640 px, up to 680 px below the header, standing on top of the open privacy banner (was under it: z-50 tie lost to the banner by DOM order; now launcher z-40 < banner z-50 < sheet z-[55], bottom lifted by --consent-h); full-height keyboard-aware sheet on phones (visualViewport), modal there (page inert). Starter questions fill the empty panel; chips return only under the built-in fallback answer. Bubbles with avatar runs, result cards with a kind icon, pill composer (16 px on phones), WAAPI open/close from the launcher corner, reduced motion respected, panel chunk preloaded on launcher hover/focus. English subtitle shortened; new key `assistant.conversationLabel` (en + hi). "Launcher off-screen at 1440" not reproduced (x 1242.5-1401 of 1425, live and local). Dev-only: `/` 500s under `next dev` (`t.raw` + precompiled messages, `lib/welcome-labels.ts`), not fixed here. Q-ASSIST-UI-1 queued (phones: sheet over an open banner). Decisions 2026-12-02; design-system § "Ask MechDost" chat sheet; spec 18 "UI v2"; tests `apps/web/test/assistant-ui.test.ts`. Next (lead): merge, deploy, real-device check on iPhone Safari (keyboard + safe area) and the ASSIST-PANEL / CHR-ASSIST audit rows.

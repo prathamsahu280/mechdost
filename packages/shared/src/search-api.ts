@@ -19,6 +19,12 @@ export const SuggestItemSchema = z.object({
     .nullable(),
   /** A product found by a size ("90/90-12"): the size that matched, so the list says "Size … available". */
   matchedSize: z.object({ label: z.string(), sku: z.string() }).nullable().default(null),
+  /**
+   * A product's price for the city in paise (the best shop offer, else the lowest MRP), and whether packs differ so the
+   * card says "from" (search design B, founder 2026-12-03). Null for brands, ranges, categories and unpriced products.
+   */
+  pricePaise: z.number().int().nullable().default(null),
+  priceFrom: z.boolean().default(false),
 });
 export type SuggestItemDto = z.infer<typeof SuggestItemSchema>;
 

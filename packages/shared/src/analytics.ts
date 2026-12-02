@@ -225,6 +225,8 @@ export interface ServerEventProps
   admin_setting_city_changed: { key: string; action: 'overridden' | 'reset' };
   /** Company details saved (item 8); `filled` = how many of the fields have text. */
   admin_company_saved: { filled: number; grievanceShown: boolean };
+  /** Header search "Pages" document saved (founder 2026-12-02, spec 02): counts only, never the titles or keywords. */
+  admin_search_nav_saved: { edited: number; hidden: number; custom: number };
   inventory_updated: { shopId: string; sku: string; fields: string[]; by: 'shop' | 'staff' };
   /** Shop stock and price CSV (design 2026-11-15 item 4): a check (dry run) and the one all-or-nothing apply; counts only. */
   shop_csv_previewed: { shopId: string; rows: number; errors: number; changes: number };
@@ -875,6 +877,17 @@ export const CLIENT_EVENT_SCHEMAS = {
       had_suggestion: z.boolean(),
     })
     .strict(),
+  // Site navigation through the header search (founder 2026-12-02, spec 02): a "Pages" row was opened. The
+  // destination's code (`siteSearch` registry id or `custom_<id>`), its row position, where it was shown (typed
+  // query, empty-state shortcut) and the query length; never the query text.
+  search_nav_selected: z
+    .object({
+      dest: id,
+      position: z.number().int().min(1).max(20),
+      from: z.enum(['query', 'shortcut']),
+      query_length: z.number().int().min(0).max(80),
+    })
+    .strict(),
   // Vehicle segments (design 2026-11-25): the shop's segment chips changed (codes and a count; no text) and a home
   // "Shop by vehicle" tile was opened.
   shop_segment_filtered: z
@@ -1105,6 +1118,7 @@ export const CLIENT_EVENT_SCHEMAS = {
         'company',
         'search_synonyms',
         'segments',
+        'search_nav',
       ]),
       action: z.enum(['save', 'reset', 'publish', 'restore', 'preview']),
       fields: z.number().int().min(0).max(1000),

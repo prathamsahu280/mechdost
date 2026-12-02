@@ -4,9 +4,11 @@ import {
   getCompany,
   getHomeLayout,
   getHomeLayoutForAdmin,
+  getSearchNav,
   resetHomeLayout,
   saveCompany,
   saveHomeLayout,
+  saveSearchNav,
 } from '@mechdost/db/repo';
 import { COMPANY_FIELDS, COMPANY_MAX, type CompanyField } from '@mechdost/shared/company';
 import { HOME_CATEGORY_KEYS, HOME_ICON_KEYS, HOME_SECTIONS, MAP_MODES } from '@mechdost/shared/site-layout';
@@ -172,6 +174,83 @@ const saveCompanyRoute = createRoute({
   },
 });
 
+// Header search destinations (founder 2026-12-02, spec 02): the shape is checked here, the rules (internal paths, both
+// titles, known ids, limits) by `cleanSearchNavOverrides` in the repo (422 SEARCH_NAV_INVALID with the problem).
+const NavText = z.string().max(200);
+const SearchNav = z
+  .object({
+    entries: z
+      .record(
+        z.string().max(40),
+        z
+          .object({
+            hidden: z.boolean().optional(),
+            titleEn: NavText.optional(),
+            titleHi: NavText.optional(),
+            keywords: z.array(NavText).max(40).optional(),
+          })
+          .strict(),
+      )
+      .refine((r) => Object.keys(r).length <= 100, 'too many entries'),
+    custom: z
+      .array(
+        z
+          .object({
+            id: z.string().max(40),
+            href: NavText,
+            titleEn: NavText,
+            titleHi: NavText,
+            keywords: z.array(NavText).max(40),
+            hidden: z.boolean().optional(),
+          })
+          .strict(),
+      )
+      .max(40),
+  })
+  .strict()
+  .openapi('SearchDestinations');
+
+const publicSearchNav = createRoute({
+  method: 'get',
+  path: '/site/search-destinations',
+  tags: ['content'],
+  summary: "The admin's changes to the header search's Pages results (empty = the built-in list)",
+  responses: { 200: json(z.object({ destinations: SearchNav }), 'Destinations'), ...errorResponses },
+});
+
+const adminSearchNav = createRoute({
+  method: 'get',
+  path: '/admin/site/search-destinations',
+  tags: ['admin'],
+  summary: 'The search destinations document with the version to save against',
+  security: [{ bearerAuth: [] }],
+  responses: {
+    200: json(z.object({ value: SearchNav, version: z.number().int().nullable() }), 'Destinations'),
+    ...errorResponses,
+  },
+});
+
+const saveSearchNavRoute = createRoute({
+  method: 'put',
+  path: '/admin/site/search-destinations',
+  tags: ['admin'],
+  summary: 'Save the search destinations (compare-and-set; version null creates). Live at once',
+  security: [{ bearerAuth: [] }],
+  request: body(
+    z
+      .object({ value: SearchNav, version: z.number().int().min(1).nullable() })
+      .strict()
+      .openapi('AdminSearchDestinationsSave'),
+  ),
+  responses: {
+    200: json(z.object({ version: z.number().int(), value: SearchNav }), 'Saved'),
+    404: json(ErrorSchema, 'Out of scope'),
+    409: json(ErrorSchema, 'STALE_SETTING'),
+    422: json(ErrorSchema, 'SEARCH_NAV_INVALID (details.problem)'),
+    ...errorResponses,
+  },
+});
+
 /** Public reads: cacheable for a minute in browsers, five at the CDN. */
 const cacheable = 'public, max-age=60, s-maxage=300, stale-while-revalidate=600';
 
@@ -192,6 +271,11 @@ export function siteConfigPublicRoutes(deps: AppDeps) {
         { company: Object.fromEntries(Object.entries(details).filter(([, v]) => v !== '')) },
         200,
       );
+    })
+    .openapi(publicSearchNav, async (c) => {
+      const { value } = await getSearchNav(deps.db);
+      c.header('Cache-Control', cacheable);
+      return c.json({ destinations: value }, 200);
     });
 }
 
@@ -241,6 +325,21 @@ export function siteConfigAdminRoutes(deps: AppDeps, cache: SessionCache) {
       });
       await revalidateWeb(deps, ['site-layout']);
       return c.json({ ok: true as const }, 200);
+    })
+    .openapi(adminSearchNav, async (c) => {
+      await scopedCity(deps, c, null, 'content:write'); // one whole-site document: all-cities grant only
+      return c.json(await getSearchNav(deps.db), 200);
+    })
+    .openapi(saveSearchNavRoute, async (c) => {
+      const b = c.req.valid('json');
+      await scopedCity(deps, c, null, 'content:publish');
+      const saved = await saveSearchNav(deps.db, {
+        value: b.value,
+        expectedVersion: b.version,
+        staffUserId: c.get('auth').user.id,
+      });
+      await revalidateWeb(deps, ['site-layout']);
+      return c.json(saved, 200);
     })
     .openapi(adminCompany, async (c) => {
       await scopedCity(deps, c, null, 'settings:read'); // all-cities grant only

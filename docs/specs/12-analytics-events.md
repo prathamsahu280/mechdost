@@ -102,6 +102,15 @@ text. The change itself is in `audit_log` (`pincode.*`, before/after) in the sam
 
 ## Product comparison events (2026-11-13)
 
+- **Site navigation through the header search (2026-12-02, spec 02):** client `search_nav_selected { dest, position
+1-20, from: query|shortcut, query_length }`: a "Pages" row of the header palette was opened (`dest` is the registry
+  id such as `mechanic_network`, `admin_<section>` for a console section, `custom_<id>` for an admin-added link, or
+  `ask_assistant` for the "Ask MechDost" hand-over row; never the query text). A header search
+  that found no product and no page sends `search_zero_results { source: 'header', had_suggestion: false }` once per
+  query; a recent search run again sends `search { source: 'header_recent' }`. Roadside keeps the click id
+  `header_search_roadside`. Server `admin_search_nav_saved { edited, hidden, custom }` (counts only) on every save of
+  the document; the editor's client `admin_site_change` area `search_nav`. Click ids: `header_search_recent_clear`,
+  `header_search_no_results_browse`, `admin_search_nav_add`.
 - **Smart search events (2026-11-22):** `search_suggestion_selected` (kind brand/range/category/product, position 1-8) and `search_zero_results` (scrubbed query, source, `had_suggestion`) on the client registry; `admin_site_change` gains the area `search_synonyms` (the synonym editor; counts only). No query text beyond the scrubbed search query, no ids.
 - **Client events:** `compare_added` (slug, category, count 1–4), `compare_removed` (slug, count), `compare_opened` (count, category), `compare_differences_toggled` (on). `add_to_cart` gains an optional `source: 'compare'` (optional so events from older open tabs still pass).
 - **Click ids:** `compare_tray_open`, `compare_tray_clear`. Spec 21.

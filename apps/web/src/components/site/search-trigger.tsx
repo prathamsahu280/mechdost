@@ -14,9 +14,9 @@ const WARM_EVENT = 'mechdost:search-warm';
  * dimmed page closes it and focus returns to whatever opened it.
  *
  * `bar` is the desktop pill: it owns the palette and its strings, and listens for `/`. `phone` is a 48 px search icon
- * in the compact top bar (founder 2026-11-27 night): it carries no data of its own and asks the pill to open the same
- * palette **inline** (the field covers the top bar, suggestions drop under it, no modal), so the strings travel in the
- * page once. Close or Escape restores the bar and focus returns to the icon.
+ * in the compact top bar: it carries no data of its own and asks the pill to open the same palette, so the strings
+ * travel in the page once. Under 1024 px the palette is a full-screen sheet with the field on top (founder 2026-12-02,
+ * replaces the inline field of 2026-11-27). Close, Escape or Back closes it and focus returns to the icon.
  */
 export function SearchTrigger(
   props: {
@@ -28,7 +28,6 @@ export function SearchTrigger(
   const { label, text, icon } = props;
   const [Panel, setPanel] = useState<ComponentType<SearchPanelProps> | null>(null);
   const [open, setOpen] = useState(false);
-  const [inline, setInline] = useState(false);
   const [phoneOpen, setPhoneOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const opener = useRef<HTMLElement | null>(null);
@@ -44,10 +43,9 @@ export function SearchTrigger(
   }, []);
 
   const show = useCallback(
-    (from: HTMLElement | null, asInline = false) => {
+    (from: HTMLElement | null) => {
       load();
       opener.current = from;
-      setInline(asInline);
       setOpen(true);
     },
     [load],
@@ -55,25 +53,31 @@ export function SearchTrigger(
 
   const close = useCallback(() => {
     setOpen(false);
-    (opener.current ?? button.current)?.focus();
+    // Back to the opener; if it is hidden at this width (the pill under 1024 px), to the phone icon.
+    const to = opener.current ?? button.current;
+    (to?.getClientRects().length
+      ? to
+      : document.querySelector<HTMLElement>('[data-track="header_search_phone"]')
+    )?.focus();
   }, []);
 
   useEffect(() => {
     if (!isBar) return undefined;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey || e.repeat || e.defaultPrevented) return;
+      if (document.querySelector('dialog[open]')) return;
       const el = document.activeElement;
       const typing =
         el instanceof HTMLElement &&
         (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName));
       if (typing) return;
       e.preventDefault();
-      show(null);
+      show(el instanceof HTMLElement && el !== document.body ? el : null);
     };
     const onOpen = (e: Event) => {
-      // Only the phone icon sends itself as the opener: that open is inline.
+      // The phone icon sends itself as the opener, so focus returns to it.
       const from = e instanceof CustomEvent && e.detail instanceof HTMLElement ? e.detail : null;
-      show(from, from !== null);
+      show(from);
     };
     document.addEventListener('keydown', onKey);
     window.addEventListener(OPEN_EVENT, onOpen);
@@ -136,9 +140,7 @@ export function SearchTrigger(
           </kbd>
         ) : null}
       </button>
-      {props.variant === 'bar' && open && Panel ? (
-        <Panel data={props.data} onClose={close} inline={inline} />
-      ) : null}
+      {props.variant === 'bar' && open && Panel ? <Panel data={props.data} onClose={close} /> : null}
     </>
   );
 }

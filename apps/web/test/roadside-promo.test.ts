@@ -23,7 +23,9 @@ describe('roadside promotion', () => {
     // The card follows the words on screen (typing without a page load), not only the URL the server rendered.
     expect(src('components/catalogue/shop-browser.tsx')).toMatch(/matchesRoadsideIntent\(state\.query\)/);
     expect(src('components/site/footer.tsx')).toMatch(/roadside \? \[\{ href: '\/roadside'/);
-    expect(src('components/site/header.tsx')).toMatch(/roadside\s*\?\s*\{/);
+    // The search palette's "Roadside help" page is offered only where the city has it (founder 2026-12-02: it is a
+    // `requires: ['roadside']` destination; test/site-nav.test.ts checks the filter).
+    expect(src('components/site/header.tsx')).toMatch(/availableNavDestinations\(\{[^}]*roadside,/s);
   });
 
   it('the answer comes from the cached public API and is hidden when it fails (never a dead end)', () => {
@@ -66,9 +68,11 @@ describe('roadside promotion', () => {
     }
   });
 
-  it('the search palette puts the suggestion above everything and counts a click', () => {
+  it('the search palette puts Roadside help on top for a breakdown search and counts a click', () => {
+    // Roadside is a page of the site-navigation registry (founder 2026-12-02): the shared matcher ranks it first for a
+    // breakdown search (matchesRoadsideIntent inside matchDestinations; packages/shared/test/site-nav.test.ts).
     const s = src('components/site/header-search.tsx');
-    expect(s).toContain('matchesRoadsideIntent(typed)');
+    expect(s).toContain('matchDestinations(typed, destinations)');
     expect(s).toContain("id: 'header_search_roadside'");
   });
 });

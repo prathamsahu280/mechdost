@@ -162,6 +162,10 @@ export const AdminHomeLayout = z.object({
 export type AdminHomeLayoutDto = z.infer<typeof AdminHomeLayout>;
 export const AdminLayoutSaved = z.object({ version: Int, layout: HomeLayoutDto });
 
+/** Header search destinations (founder 2026-12-02): the document is read again with `readSearchNavOverrides`. */
+export const AdminSearchNav = z.object({ value: z.unknown(), version: Int.nullable() });
+export const AdminSearchNavSaved = z.object({ version: Int, value: z.unknown() });
+
 export const AdminCompany = z.object({ details: z.record(z.string(), z.string()), version: Int.nullable() });
 export type AdminCompanyDto = z.infer<typeof AdminCompany>;
 export const AdminCompanySaved = z.object({ version: Int, details: z.record(z.string(), z.string()) });

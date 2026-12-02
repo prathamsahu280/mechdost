@@ -36,7 +36,7 @@ Launch: Postgres `tsvector` (name, brand, sku, part numbers, spec — **English 
 - **Ranking** (`SEARCH_WEIGHTS`, one table for SQL and the demo): `ts_rank` + best name/brand similarity, then +1.5 viscosity, +0.8 pack size, +1 Ah, +0.5 voltage, +1 tyre size, +1 part number, +1.5 vehicle intent (product tagged for that type), +0.4 category intent, +0.2 buyable now. Hidden/draft products never appear (the listing's live filter; `TODO(visibility)` seam for the brand/range switches).
 - **Suggestions** `GET /v1/search/suggest?q=&locale=&city=` → ≤ 8 items: brands (≤ 2), ranges (≤ 2, through the `RangeSuggester` seam in `routes/search.ts`, not wired until `product_ranges` exists), categories (≤ 2), then the best products from the same listing (name, brand, photo thumb). Public, per-IP 120/min (`search_suggest_ip`), one answer per (city, language, words) cached 60 s per instance + `Cache-Control: public, max-age=60`; under 2 characters → empty. When nothing matched it also returns `didYouMean` (closest live brand, category or product name by trigram similarity ≥ 0.35; zero-result path only).
 - **Web:** the shop search box is a WAI-ARIA combobox (list autocomplete, manual selection; ↑ ↓ Enter Esc, `aria-activedescendant`, polite live count, closes on Esc / click away / Tab / a pick / Enter or the form submit, and stays closed for those words until different words are typed; fixed 2026-11-25) whose panel is a **lazy chunk loaded on the first focus**; demo mode runs the shared parser over the demo catalogue (also lazy), API mode calls the endpoint. Nothing of it is in the first load of `/`, `/shop`, `/cart` (guard `apps/web/test/search-budget.test.ts`). Zero-result state: "Did you mean …?" button + the `search_zero_results` event (spec 12). Messages `catalogue.suggest*`, `catalogue.didYouMean`, `portal.syn_*` (en + hi, every placeholder given a value because messages are precompiled).
-- **Not in the header:** there is no header search box today (the home hero and `/shop` have the only search fields); the combobox is on `/shop`. The home hero form stays a plain GET form (a client island there would add first-load JS to `/`).
+- **Header search palette** (chrome v4, 2026-11-23; rebuilt 2026-12-02, below): the same suggestions in a modal palette behind the header's search pill and phone icon. The home hero form stays a plain GET form (a client island there would add first-load JS to `/`).
 - Tests: `packages/shared/test/search.test.ts` (66, incl. fast-check), `packages/db/test/smart-search.test.ts` (21), `apps/api/test/search.test.ts` (8), `apps/web/test/smart-search-demo.test.ts`, `search-budget.test.ts`.
 
 ## API
@@ -78,6 +78,41 @@ Only `live` products with an active, in-stock offer from an approved shop coveri
 ## Edge cases
 
 No offers in pincode → "No eligible delivery offers for this PIN yet. Browse all products or request sourcing."; product without fitment data → neutral chip "Fitment not listed" (a11y review 2026-11-10: "Check fitment" read as a command on non-interactive text); search with zero results → suggestions + sourcing CTA; catalogue load failure → retry copy from concept.
+
+## Site navigation through the header search (founder 2026-12-02)
+
+"If I search 'mechanic network' or 'ustaad network' it should show those and I should be able to click and go there,
+and other stuff too." Decision and research: `docs/decisions.md` 2026-12-02 "Header search navigates the site too".
+
+- **Registry** `packages/shared/src/search/site-nav-data.ts` (matcher `site-nav.ts`, `@mechdost/shared/site-nav`): 56 destinations (id, path,
+  icon code, keywords in English, Hinglish and Hindi with misspellings, `requires`: `api` | `quotes` | `roadside` |
+  `realAuth`; who sees it comes from the path, `destinationAudience`). Titles: locale keys `siteSearch.dest_<id>` (en + hi). Test
+  `apps/web/test/site-nav.test.ts` fails when a path is not a page of the app router (route groups and the
+  `account/[section]`, `partners/apply/[kind]` segments checked) or a title is missing in either language.
+- **Matcher** `matchDestinations(query, candidates)`: see "Smart matching and roles" below (the first version's rules are superseded).
+- **Who sees what:** the header (Server Component) offers only what the build and city have
+  (`apps/web/src/lib/site-nav-available.ts`: offers in real data mode, bulk quotes where available, roadside where
+  the city has it, the bell page with real sign-in, account sections of `ACCOUNT_SECTIONS`). The palette filters
+  portals by the session role from the **path prefix** (`destinationAudience`: `/admin` → staff, `/partner/shop`,
+  `/partner/workshop`, `/partner/delivery` → that role; `/partners/…` applications are public); guests and customers
+  never get them. "Sign in" hides once signed in.
+- **Admin control:** document `site.search_destinations` in `settings` (`@mechdost/shared/site-nav-overrides`):
+  `entries[id]` hidden / `titleEn` / `titleHi` / extra `keywords`; `custom[]` up to 20 own links (internal path, both
+  titles, keywords). API public `GET /v1/site/search-destinations`, admin `GET|PUT /v1/admin/site/search-destinations`
+  (spec 08 "Search: pages and features"). Read in the locale layout with the `site-layout` cache tag, in parallel with
+  the roadside answer.
+- **Palette:** groups "Search for …", Pages, Categories, Brands, Products (Pages first when the match is strong, score
+  ≥ 95, else after the products); empty state: recent searches (device only, ≤ 5, scrubbed), "Go to" shortcuts,
+  popular searches, categories. Layout: `docs/design-system.md` "Search palette". State-audit rows `CHR-SEARCH`,
+  `CHR-SEARCH-ROADSIDE`, `CHR-SEARCH-NAV`.
+- **Events:** `search_nav_selected`, `search_zero_results` (source `header`), `search` (source `header_recent`) —
+  spec 12.
+- **Smart matching and roles (later the same day):** phrase table in `site-nav-data.ts` (questions, Hinglish, Hindi,
+  misspellings), stop words, plural stemming, any word order, partial last word, typos from 5 letters, everyday
+  synonyms, product words only count when one phrase explains every word; tuning set 154 queries 100 %, blind set 50 queries 76 % top-1 (not tuned against)
+  (`packages/shared/test/site-nav-queries.test.ts`). Audiences from the path: `guest` (/login), `signedIn` (/account,
+  /notifications, /partners/status; guests reach these through sign in), the three portals, `admin` (+ the section's permission from `/v1/me`, `lib/site-nav-candidates.ts`). "Ask
+  MechDost" is the last row when nothing matched well. Look: design A, Spotlight with live preview (Q-SEARCH-3, 2026-12-03; design-system "Search palette"). Product suggestions carry `pricePaise` and `priceFrom` (city offer, else lowest MRP). Blind scores: first set 76 % before its gaps were fixed (96 % after, now tuned); second blind set of long Hinglish sentences 32.5 % untuned (Q-SEARCH-5).
 
 ## Analytics
 

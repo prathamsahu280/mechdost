@@ -21,7 +21,7 @@ import { navIcon } from '@/components/site/nav-icons';
 import type { NavItem } from '@/components/site/nav-links';
 import { routing } from '@/i18n/routing';
 import { BUSINESS_NAV, MECHANICS_NAV, NETWORK_TAB, PRIMARY_NAV, ROADSIDE_NAV } from '@/lib/nav';
-import { publishedRoadside } from '@/lib/site-config-content';
+import { publishedRoadside, publishedSearchNav } from '@/lib/site-config-content';
 import { site } from '@/lib/site';
 import { SITE_LAYOUT_SCRIPT } from '@/lib/site-layout';
 import { THEME_INIT_SCRIPT } from '@/lib/theme';
@@ -127,7 +127,8 @@ export default async function LocaleLayout({
     },
   ];
   // Roadside help (spec 22, user 2026-11-24): a header link and the fifth tab, only where the city has it switched on.
-  const roadside = await publishedRoadside();
+  // One cached read each, in parallel (the search palette's admin-edited pages ride along with the header).
+  const [roadside, searchNav] = await Promise.all([publishedRoadside(), publishedSearchNav()]);
   if (roadside.enabled)
     navItems.splice(PRIMARY_NAV.length, 0, {
       key: ROADSIDE_NAV.key,
@@ -205,7 +206,7 @@ export default async function LocaleLayout({
           {t('skipToContent')}
         </a>
         <AnnouncementBar region={region} />
-        <Header navItems={navItems} roadside={roadside.enabled} />
+        <Header navItems={navItems} roadside={roadside.enabled} searchNav={searchNav} />
         {/* The root error page's strings as a data block (not executed): no i18n runtime on every page (JS budget). */}
         <script
           id={ERROR_COPY_ID}

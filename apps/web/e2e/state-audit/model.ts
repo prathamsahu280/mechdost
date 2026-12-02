@@ -505,10 +505,10 @@ const DELIVERY_COMPONENTS: readonly ComponentDef[] = [
 ];
 
 /**
- * The search surface: the modal palette behind the desktop pill (from 1024 px), or the inline panel the phone top-bar
- * icon opens over the bar (2026-11-27). Only one exists at a time, so one selector list covers every width.
+ * The search surface: one native modal <dialog> whose panel is the centred palette from 1024 px and a full-screen
+ * sheet under it (founder 2026-12-02; replaces the inline phone field of 2026-11-27). The panel carries the id.
  */
-const SEARCH_SCOPE = '[role="dialog"][aria-modal="true"], #header-search-panel';
+const SEARCH_SCOPE = '#header-search-panel';
 
 const NAVIGATION: readonly ComponentDef[] = [
   {
@@ -669,7 +669,7 @@ export const COMPONENTS: readonly ComponentDef[] = [
     code: 'CHR-SEARCH',
     page: 'Chrome',
     component:
-      'Search palette behind the header search pill (v4): popular searches and categories, close button, Escape, focus trap',
+      'Search palette behind the header search pill (v4; cleaner layout 2026-12-02): recent searches, "Go to" shortcuts, popular searches and categories, close button, Escape, key hints from 1024 px; full-screen sheet with safe areas under 1024 px',
     path: '/',
     scope: SEARCH_SCOPE,
     strategy: 'pairwise',
@@ -680,11 +680,27 @@ export const COMPONENTS: readonly ComponentDef[] = [
     code: 'CHR-SEARCH-ROADSIDE',
     page: 'Chrome',
     component:
-      'Search palette with "puncture" typed: the "Roadside help" suggestion on top (spec 22, 2026-11-24), then the usual rows',
+      'Search palette with "puncture" typed: the "Roadside help" page row on top (spec 22, 2026-11-24), then the usual rows',
     path: '/',
     scope: SEARCH_SCOPE,
     strategy: 'pairwise',
     params: [...env, { name: 'open', values: ['first'] }],
+    sweep: 8,
+  },
+  {
+    code: 'CHR-SEARCH-NAV',
+    page: 'Chrome',
+    component:
+      'Search panel design B (founder 2026-12-03) with words typed: pages first (left), product cards with photos and prices (right), categories; "xyzzy plate" shows the no-results note and the Ask MechDost row. Site navigation (founder 2026-12-02): "mechanic network" / "मैकेनिक नेटवर्क" typed shows the Pages group first with highlighted matches, one row height, the selected row with the accent bar after ArrowDown; a product word ("exide") shows no page row; guests never see the admin console or partner portals',
+    path: '/',
+    scope: SEARCH_SCOPE,
+    strategy: 'pairwise',
+    params: [
+      ...env,
+      authOutIn,
+      { name: 'query', values: ['mechanic network', 'ustaad', 'exide', 'battery for swift', 'xyzzy plate'] },
+      { name: 'open', values: ['first'] },
+    ],
     sweep: 8,
   },
   {

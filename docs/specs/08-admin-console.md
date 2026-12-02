@@ -646,3 +646,14 @@ shown) and **Vehicles people typed** (open / added / dismissed; most typed first
 form prefilled and creates the make if new; "Dismiss"). Every write is compare-and-set on `version` (409
 `STALE_VERSION`), audited (`audit_log` entity `vehicle_catalogue`), records a server event, and marks the row edited so
 the seed's `--update` never overwrites it. Public picker lists refresh within about 7 minutes of an edit.
+
+## Search: pages and features (founder 2026-12-02, spec 02 "Site navigation")
+
+Admin → Layout (real sign-in) shows, under the home layout, the header search's pages: every built-in destination
+(collapsed rows: shown in search on/off, name in English, name in Hindi, extra search words separated by commas) and
+"Your own links" (code, path inside the site starting with one `/`, both names, words; at most 20). One Save
+(compare-and-set; `content:publish`, all-cities grant; `content:write` reads). Problems are named in place
+(`SEARCH_NAV_INVALID`: shape, too_many, custom_id, custom_duplicate, custom_href, custom_title). Saved changes reach
+the site within a minute (cache tag `site-layout`). A link into `/admin` or `/partner/…` is shown only to that role
+(path-prefix rule), so it cannot leak to customers. Component `apps/web/src/components/portal/admin-search-nav-api.tsx`
+(lazy); audit action `search_nav.saved`; event `admin_search_nav_saved`.

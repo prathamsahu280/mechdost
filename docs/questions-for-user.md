@@ -826,3 +826,32 @@ Design skills test on real screens (https://claude.ai/artifact/DYhrpkxC9VDY9pRCQ
 ## 2026-12-03 - Q-360-SHOOT (closed)
 
 Own 360 vehicle photo shoot in Raipur: founder 2026-12-03 "we won't really do that rn". Not planned; My Garage keeps the free-licensed photos.
+
+## Header search navigation (builder, 2026-12-02)
+
+- **Q-SEARCH-1 (Decision, P2) — Answered 2026-12-03: yes, keep them on the device (option a).** Original: **Recent searches kept on the device.** The search palette now shows the last 5 searches
+  typed on this device (Algolia/Baymard pattern), stored only in this browser (`localStorage`, never sent), scrubbed of
+  phone numbers and emails, with a Clear button. Options: (a) keep that; (b) keep them only for the browser tab
+  (session storage); (c) no recent searches. **Default meanwhile:** (a). The privacy notice already covers essential
+  storage on the device; say if the notice should name it.
+- **Q-SEARCH-2 (Decision, P2) Pages without a destination.** The founder's list named "Photo credits" and "For
+  business"; there is no photo-credits page (credits are a line in the footer) and no `/business` index (For business
+  opens `/business/garages`, listed as "For mechanics and garages", plus "For fleets"). Options: (a) leave it so; (b)
+  make a credits page (then it becomes a destination). **Default meanwhile:** (a).
+- **Q-SEARCH-3 (Decision, P1) — Answered 2026-12-03: A** (the founder first said B "for now", then "we can go ahead with the first one"; decisions 2026-12-03). Original: **Search look: pick A, B or C.** Founder: "the search ui is still bad". Three static
+  mock-ups (open in a browser, switch state, theme and width at the top; ↑ ↓ move the highlight on desktop):
+  A Spotlight with preview (centred palette, big field, list + live preview pane), B Storefront panel (the header bar
+  grows, a wide panel under it with words and places on the left and product cards on the right), C Navy sheet (a
+  navy band slides down with a very large field and scope pills, results as big tiles and photo cards). Files:
+  session scratchpad `site-search/mockups/a-spotlight.html`, `b-storefront.html`, `c-navy-sheet.html`; references in
+  `site-search/refs/`. **Default meanwhile:** no UI work; the page-finding logic, roles and "Ask MechDost" are built
+  and tested on the branch.
+- **Q-SEARCH-4 (Decision, P2) — Answered 2026-12-03: yes, "Sign in to open" through `/login?next=` (option a).** Original: **Guests searching for account pages.** A signed-out visitor typing "where is my order",
+  "change password" or "refund status" is offered the account page with "Sign in to open" (the row opens sign in and
+  comes back to the page). Options: (a) keep that; (b) show only a "Sign in" row; (c) show nothing for account pages.
+  **Default meanwhile:** (a).
+- **Q-SEARCH-5 (Decision, P2) Long, conversational searches.** On short queries the page finding is strong; on long
+  Hinglish sentences ("bike service karwani hai kisi garage mein") a blind set scored 32.5 %. Options: (a) rework the
+  scoring for long sentences next (free, no AI), measured on a new blind set; (b) send sentences of 5+ words that find
+  no page to "Ask MechDost" (already the last row when nothing matches). **Default meanwhile:** (b) as built; (a) when
+  the founder says so.

@@ -4331,3 +4331,161 @@ Founder: sign-in and two-step still slow. Production `auth_timing` after the pas
 ## 2026-12-03 — Staff phone code stays checked in the browser (Q-SIGNIN2: no)
 
 Founder (2026-12-03): "no, skip checking the staff code on the server; keep the current two-step design". The staff second step stays as decided on 2026-11-01 and 2026-11-14: the browser confirms the SMS code with Firebase, then repeats `POST /v1/auth/password` with that fresh phone ID token (≤ 5 minutes old, same account, one code per sign-in). The server-side code check proposed in the pass-2 entry above (about 2.5 s saved on the code step) is not built. The code step's remaining time (~6 s: Firebase confirm ~3 s, the API call, the token exchange) is accepted; pass 2's warm connections still apply to it.
+
+## 2026-12-02 — Header search navigates the site too ("Pages" results) and the palette is cleaned up (founder)
+
+Founder: "the search at the top — make it so users can navigate our website via that too: if I search 'mechanic
+network' or 'ustaad network' it should show those and I should be able to click and go there, and other stuff too;
+research how to make it good; and the UI of that search could improve, it looks a bit too messy right now."
+
+**Research (fetched 2026-12-02).**
+[Baymard, autocomplete design](https://baymard.com/blog/autocomplete-design): keep the list short (about 10 on
+desktop, 4 to 8 on phones), no scrolling area on desktop, show the active row with a background and keyboard
+looping, dim the page behind, give phone rows large targets, keep chat widgets and banners from crowding the list.
+[Algolia, federated autocomplete](https://www.algolia.com/doc/guides/solutions/ecommerce/search/autocomplete/federated-search)
+and its recent-searches plugin: one labelled section per source, a small limit per source, recent searches stored on
+the device (shown only when there are some, about 4), useful content in the empty state, a per-section no-result
+message. [Retool, designing the command palette](https://retool.com/blog/designing-the-command-palette): sections
+mirror the site's own structure, but the best match must not sink under weaker matches of another section ("Top
+result"). [W3C APG combobox with list autocomplete](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-autocomplete-list/):
+focus stays in the field, `aria-activedescendant`, ↑ ↓ wrap, Enter picks, Escape closes. Modern Web Guidance
+(dialog close requests): a modal `<dialog>` closes on Esc and, in Chrome/Edge/Firefox, on the Android Back gesture.
+Flipkart/Amazon suggest lists mix query suggestions, categories and products with thumbnails, which the palette
+already did.
+
+**Decided.**
+
+- **Pages and features in the same palette.** _(Superseded the same day by the "later" entry below: the registry is now `site-nav-data.ts` with 56 destinations and a phrase table, the matcher understands questions and Hinglish, and "Sign in" is decided by the path.)_ A typed registry (`packages/shared/src/search/site-nav.ts`, 45
+  destinations: Mechanic Network, My Garage, Roadside help, workshops, all products, offers, bulk orders, track order,
+  the account sections, coins, wishlist, compare, cart, help/WhatsApp, sign in, partner applications (seller,
+  workshop, mechanic, delivery), application status, for garages, fleets, every policy, home; plus the admin console
+  and the shop/workshop/delivery portals). Each has a route, an icon code and keywords in English, Hinglish and Hindi
+  with common misspellings ("ustaad", "ustad", "mistri", "मिस्त्री", "मैकेनिक नेटवर्क", "sos", "puncture", "tow",
+  "my vehicles", "service reminder" …). Titles live in the locale files (`siteSearch.dest_<id>`, hard rule 10) and
+  reach the lazy palette as props for the current language only.
+- **Matcher in the browser, tiny, no library** _(first version; superseded below)_. Every typed word must fit a word of the title or of one keyword:
+  exact 1, prefix 0.85, typo 0.6 (whole words of 5+ letters only, 1 edit, 2 from 8 letters); the whole phrase typed
+  exactly wins; a breakdown search (`matchesRoadsideIntent`) puts Roadside help first. At most 4 page rows. Product
+  words never pull in a page (tests: exide, battery, 20w40, tyre, oil, bulb, brake, filter, clutch, coolant, बैटरी,
+  टायर). No dependency added (checked against `docs/research/security-vulnerabilities.md`: none needed).
+- **Where page rows go.** A strong page match (now score ≥ 85, `NAV_STRONG`; first version 95) shows the Pages group above
+  the catalogue groups ("Top result" idea); a weaker one (a prefix such as "break" → breakdown) shows it after the
+  products. "Search for “…”" stays the first row (Enter with no arrow still searches).
+- **Who sees what.** The build and city decide on the server, with the footer's gates (L354): offers in real data
+  mode, bulk quotes where they exist, roadside only where the city has it, the bell page with real sign-in, account
+  sections only where the build has them. Role-gated rows are decided **by the path prefix**, never by a flag on the
+  entry: `/admin…` only for staff, `/partner/shop|workshop|delivery…` only for that role; guests and customers never
+  see them, and an admin-added link into a portal cannot leak either. "Sign in" hides once signed in.
+- **Admin control (hard rule 8).** One settings document `site.search_destinations` (global; the `site.home_layout`
+  pattern: compare-and-set with `version`, audit `search_nav.saved`, server event `admin_search_nav_saved`, web cache
+  tag `site-layout`). Admin → Layout → "Search: pages and features": hide a built-in page, rename it in English and
+  Hindi, add search words, add up to 20 own links (internal path only: one leading `/`, no `//`, no scheme, no
+  backslash; both titles required). Cleaned on save and again leniently on read (a bad row = the built-in list). API:
+  public `GET /v1/site/search-destinations` (cacheable 60 s / 300 s CDN), `GET|PUT /v1/admin/site/search-destinations`
+  (`content:write` / `content:publish`, all-cities grant). No migration (the `settings` table takes the new key).
+  The demo build has no editor (it shows the built-in list).
+- **Palette UI.** One native modal `<dialog>` (top layer: above the privacy banner and the chat sheet, the page behind
+  inert, Esc and the Android Back gesture close it, focus returns to the opener). From 1024 px the 640 px palette at
+  10vh; **under 1024 px a full-screen sheet** with the field on top, `100dvh`, safe areas kept. **This supersedes the
+  phone part of 2026-11-27** (inline field over the bar, suggestions dropping under it, page still scrolling): the
+  inline drop-down was crowded by the privacy banner and the dock and could not show grouped results (live
+  screenshot 2026-12-02). One listbox of labelled groups (Pages, Categories, Brands, Products; headers are not
+  options), one row height (48 px), a 36 px icon tile or product picture on every row, matched words highlighted
+  (`accent-soft`), the selected row `bg-pill` with a 3 px accent bar and an Enter glyph from 1024 px, key hints in a
+  footer from 1024 px only. Before two letters: recent searches (this device, at most 5, scrubbed of phone numbers
+  and emails, a Clear button; Q-SEARCH-1), "Go to" shortcuts (Mechanic Network, My Garage, Roadside help, workshops,
+  track an order, offers/bulk where offered), popular searches and categories. Previous product rows stay until the
+  next answer lands (no jump); nothing found at all shows one line and one action ("Browse all products").
+- **Analytics (rule 9).** Client `search_nav_selected { dest, position, from: query|shortcut, query_length }` (no
+  query text); a search with no product and no page sends the existing `search_zero_results` with `source: header`;
+  recent-search reruns send `search` with `source: header_recent`; Roadside keeps its click id
+  `header_search_roadside`; the editor sends `admin_site_change` area `search_nav`.
+- **JS budget.** The registry, matcher and override logic import only from the lazy palette chunk and the lazy admin
+  chunk (guard `test/search-budget.test.ts`); the header passes only titles. The always-loaded trigger and the assistant launcher grew slightly (focus
+  fallback, `/` guard, the "Ask MechDost" listener): **not measured on this PC; CI must run `measure-js` before merge**
+  (`/shop` and `/cart` had under 1 KB spare)
+  (the inline mode is gone).
+- **Not built (listed for the founder):** there is no Photo credits page (credits are a footer line) and no
+  `/business` index (For business opens `/business/garages`), so neither is a destination. `/business/apply` needs a
+  `?kind=` and is reached through the business pages.
+
+### 2026-12-02 (later) — Site search: smart page finding, role-aware, "Ask MechDost"; palette look waits for the founder
+
+Founder, the same day: "ew the search ui is still bad … honestly it's worse"; "the search needs to be role aware too
+right?"; "I searched 'apply' and it didn't show any page related to that"; "so you didn't make it smart".
+
+- **Why "apply" failed:** the phrase table had no "apply" (titles said "Sell on MechDost", "Join as a mechanic"), and
+  the live site has no page finding at all yet (this branch is not deployed). Fixed in the table, with a regression
+  test: "apply", "join", "register", "become partner", "work with us", "job", "naukri", "आवेदन" offer Become a
+  partner and every application (seller, workshop, mechanic, delivery; business/fleet pages too).
+- **Smart, free, fast:** the registry moved to `packages/shared/src/search/site-nav-data.ts` with a curated phrase
+  table (15–30 phrases for the important destinations: questions, Hinglish, Hindi, misspellings). The matcher drops
+  stop words in English, Hinglish and Hindi ("how do I", "where is my", "kahan hai", "मेरा"), stems plurals, ignores
+  word order, matches partial last words, allows typos from 5 letters, maps everyday words to the table's words
+  (parcel → order, remove → delete, scooter → bike …), lets words explained by different phrases of one destination
+  add up, and never lets a pure product search ("exide battery", "20w40 oil", "brake") land on a page. No AI call,
+  about 1–2 ms per keystroke after the first (7 ms cold on this PC). Test suites:
+  `packages/shared/test/site-nav-queries.test.ts` — 154 real-world queries (the tuning set) **100 % top-1** (gate
+  ≥ 95 %); a second set of 40 scored **55 %** on its first run, the synonyms, the 50 % rule and the adding-up were
+  then added because of those misses, after which it scores 97.5 % (so it is a regression check, not a held-out
+  score); a **blind set of 50** written by a separate model from the titles only, run once and not tuned against:
+  **76 % top-1** (gate 72 %). The blind misses show the next generic gaps: Hinglish verbs and fillers ("dikhao",
+  "kare", "aur", "use"), Devanagari words that are not in the table ("डाउनलोड", "बनाना"), 4-letter typos ("ordr"),
+  and "notification band karna" landing on Notifications instead of its settings. A product word in the query
+  ("bike battery", "car tyre", "bike oil") is a product search unless one phrase explains every word (negative
+  tests). The phrase table is admin-editable through the same `site.search_destinations` document (now up
+  to 40 phrases of 80 characters per destination).
+- **Role-aware, from the path** (`apps/web/src/lib/site-nav-candidates.ts`, tested per role and permission set in
+  `apps/web/test/site-nav-candidates.test.ts`; the section permission is checked on the final path, so an admin-added
+  `/admin/…` link obeys it too). Guests are also offered the account pages **through sign in** (the row opens
+  `/login?next=…` with "Sign in to open"), so "where is my order" or "change password" still leads somewhere
+  (Q-SEARCH-4). Guests see public pages, sign in and every application; signed-in people see their
+  account pages, the bell and application status (never "Sign in"); shop, workshop and delivery partners see their
+  own portal pages (11 new destinations: orders, stock, profile, numbers …); staff see the admin console sections
+  their permissions open, read from `/v1/me` and the same `SECTION_PERMISSIONS` table the admin nav mirrors from the
+  API guards (none while the permissions are unknown). Tests per role in `packages/shared/test/site-nav.test.ts` and
+  `apps/web/test/site-nav.test.ts`. The admin section titles travel in the page like the other titles (nav labels,
+  not secrets; the API is the boundary).
+- **"Ask MechDost" row:** when no page matches strongly and no product is found, the last row opens the assistant
+  with the typed words in its input (window event `mechdost:assistant-ask`; not in the portals, where the assistant
+  is off). Counted as `search_nav_selected { dest: 'ask_assistant' }`.
+- **Palette look: paused for the founder's pick.** Three static mock-ups (A Spotlight with preview, B Storefront
+  panel, C Navy sheet; 1440 and 390, light and dark, empty / "ustaad" / "battery for swift" / no results, real
+  catalogue photos and prices) and eight reference screenshots (Algolia DocSearch, Vercel, Raycast, Flipkart, Amazon,
+  Blinkit, Airbnb) are in the session scratchpad `site-search/` (Q-SEARCH-3). The branch keeps the working palette
+  of this morning only as the carrier of the logic; it is not to be deployed as the final look.
+- **Found on the way:** the live product Amaron Black BL40RMF serves an "image not available" picture (catalogue
+  data), worth a look in Admin → Catalogue.
+
+## 2026-12-03 — Header search look: design A, Spotlight with live preview (Q-SEARCH-3)
+
+Founder: first "design B … for now", then the same day "search, we can go ahead with the first one". **A is built**
+(B was started and dropped; nothing of B remains except shared parts).
+
+- **From 1024 px:** a centred palette, 880 px wide, 96 px from the top, radius 24, `shadow-dialog`, over the page dimmed
+  (`navy/50`, 6 px blur). A 76 px field row: accent search icon, 24 px Manrope field, `Esc` key cap, close button.
+  Below: the grouped list (rows 56 px: 40 px icon tile or product photo, bold title with matched words highlighted, a
+  muted line, the price on product rows, an Enter glyph on the highlighted row) and a 320 px **live preview** of what
+  Enter would open (the highlighted row, else the first): a product's large photo, name, brand and spec, price and
+  "View product"; a page's icon, name, description and "Open"; the "Search for …" row and "Show results"; the Ask row
+  and "Ask the assistant". The preview is `aria-hidden` and its button is out of the Tab order (the list is the
+  keyboard and screen-reader path; the button repeats a click on the row). Footer key hints. Opening: fade + slight
+  rise and scale (0.26 s); the preview fades when the highlight moves; none under reduced motion.
+- **Under 1024 px:** a full-height sheet: a 48 px back button and a 52 px field on top (safe area kept), the list only
+  (no preview); "Shop by category" as tiles in three columns.
+- **Content:** before typing: recent searches (Clear), "Go to" shortcuts with one line each (Mechanic Network, My
+  Garage, Roadside help, workshops, track an order, offers or bulk quotes, help), "Shop by category" (six categories,
+  chips from 1024 px). While typing: "Search for …" first; a strong page match before the products, a weak one after;
+  products with photo and price (`pricePaise` / `priceFrom` added to `/v1/search/suggest`: the best offer for the
+  city, else the lowest MRP; "from" when packs differ); categories; brands. Nothing found: a line, the hint, the Ask
+  MechDost row and "Browse all products".
+- **Page finding after the founder's request to fix the blind-set gaps** (Hinglish fillers and verbs as stop words,
+  Hindi verbs and nouns as synonyms, one-letter typos in 4-letter words when the first letter agrees, "band" = off):
+  first blind set 76 % → 96 % (now a tuned regression set); a **new blind set of 40** long, conversational Hinglish
+  sentences, written by a separate model and run once untuned: **32.5 % top-1**. The matcher is strong on short
+  queries and weak on long sentences, where the rule "half of the words must be explained" fails because of the many
+  words no phrase holds ("kisi garage mein", "hamesha ke liye"). Next step (not done, queued as Q-SEARCH-5): score
+  long queries by their best-explained words instead of the share explained, and measure on a third blind set.
+- **Founder answers, 2026-12-03:** Q-SEARCH-4 yes — guests are offered account pages as "Sign in to open" through
+  `/login?next=…` (as built); Q-SEARCH-1 yes — recent searches stay stored on the device (as built: at most 5, scrubbed
+  of phone numbers and emails, a Clear button).

@@ -41,6 +41,9 @@ export interface SuggestItem {
   photo: { path: string; alt: string; width: number; height: number } | null;
   /** A product suggestion found by a size ("90/90-12"): the size that matched, so the list can say so. */
   matchedSize: { label: string; sku: string } | null;
+  /** Products: the city price in paise (best offer, else lowest MRP) and "from" when packs differ; else null/false. */
+  pricePaise?: number | null;
+  priceFrom?: boolean;
 }
 
 /**
@@ -125,6 +128,8 @@ export async function suggestCatalogue(
         slug: card.slug,
         subtitle: card.brand.name,
         matchedSize: card.matchedSizes[0] ?? null,
+        pricePaise: card.offer?.pricePaise ?? card.mrpFromPaise,
+        priceFrom: card.sizeCount > 1 || card.mrpVaries,
         photo: card.photo
           ? { path: card.photo.path, alt: card.photo.alt, width: card.photo.width, height: card.photo.height }
           : null,
