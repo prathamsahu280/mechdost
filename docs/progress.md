@@ -14,8 +14,11 @@ launcher-clearance,audit-batch-a-ui}.test.ts`, additions in `cod-view`, `seo`, `
 Later the same night: "Ask MechDost" on phones is a 78 % bottom sheet over the dimmed page (founder; research of 6
 widgets: full screen is the majority, a tall card the minority; decisions 2026-12-02), drag-close and dim-tap tested in
 a demo build; the 404 title comes from `not-found.tsx` metadata (checked in a build); the launcher looks again after a
-tap. Measured: launcher hidden at 236 of 365 /shop steps (Q-LAUNCH-1); product LCP unchanged (2.4 s, Q-IMG-1); JS
-/shop 179.8, product 179.1 KB gz (+0.4–0.5 KB, under 180, "must not grow" not met). Not run here (low memory): the UI
+tap. Then founder 2026-12-03 (Q-LAUNCH-1 = A): the launcher is always visible, its probe is removed (launcher file has
+no diff), pages end with a bottom safe zone (phones 144 px + safe area, desktop 80 px). The state-audit `launcher`
+base check stays and is expected to fail mid-page on card grids (demo /shop 390 px: 354 of 496 steps; home 1440 px: 51
+of 134; page end 0); options for the founder in decisions. JS first load equal to base d43bfb03 (/shop 179.3, /cart
+179.2, product 178.7; /workshops +0.1). Product LCP unchanged (2.4 s, Q-IMG-1). Not run here (low memory): the UI
 state audit rows (incl. CHR-ASSIST and the new `launcher` base check), hindi-coverage e2e, and the e2e specs whose
 launcher clicks were changed (harness CHR-ASSIST, ASSIST-PANEL hook, qa-regressions U10, compare-ui tray).
 Next (lead): review, run the full state audit (the `launcher` check is new in every row), merge, deploy, check live.

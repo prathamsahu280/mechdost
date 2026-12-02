@@ -4249,12 +4249,17 @@ Audit fixes (each verified in code first; tests named in docs/progress.md):
 - **Measured (local builds, 2026-12-02/03):** live /shop at 390 px: the button covered a control at 239 of 370 scroll
   steps, including the shop Search button at the top of the page (y 708–760). A safe zone at the end of the page fixes
   the last row only: a fixed button over a scrolling grid still sits on cards mid-page and, on /shop at 390 px, on the
-  Search button at the first view. So the `launcher` base check is **expected to fail on card grids and on /shop**
+  Search button at the first view (demo build after the change, launcher-box vs control-box intersection every 40 px:
+  /shop at 390 px 354 of 496 steps, home at 1440 px 51 of 134; at the page end 0 on both). So the `launcher` base
+  check is **expected to fail on card grids and on /shop**
   until the button's spot is taken out of the scrolling area (options for the founder: a full-height right gutter on
   phones (68 of 390 px, rejected 2026-11-24), or the button inside the tab bar row so it is part of the fixed chrome).
   Product page trace at 390 px Slow 4G: the LCP-discovery "fetchpriority=high" check passes (priority inferred from
   it); LCP 2,425 ms live vs 2,403 ms local, one run each: no measurable change, still over the 2 s budget (1.25 s
-  download, 0.5 s render delay; Q-IMG-1). JS first load: see docs/progress.md (re-measured after the revert).
+  download, 0.5 s render delay; Q-IMG-1). JS first load (demo builds, `scripts/measure-js.mjs`), base d43bfb03 →
+  this branch: / 171.0 → 171.0, /shop 179.3 → 179.3, product 178.7 → 178.7, /cart 179.2 → 179.2, /workshops 175.3 →
+  175.4 KB gz (the account "Show more" state lives in the account lists, not in the shared row hooks every page
+  loads; the chosen chip uses CSS `scroll-initial-target`, no JS).
 - **ISR and the optional list (item 6):** the product page's data fetches revalidate at 30 s (list) and 60 s (product);
   a render without related products can be served from the page cache until the next revalidation (at most about
   30 s), then the list returns.
