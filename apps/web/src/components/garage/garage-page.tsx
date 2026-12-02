@@ -35,6 +35,12 @@ import { usePrefix } from './garage-ui';
 import { editVehicleInGarage, removeVehicleFromGarage } from '@/lib/garage/add-vehicle';
 
 // Sheets and the print view load when first opened (JS budget).
+/**
+ * Who may open My Garage: customers and admins (founder 2026-12-02: "admins can be given access to my garage aswell").
+ * Every signed-in account is also a customer on the API, so this is the page gate only. Partners keep the card.
+ */
+const GARAGE_ROLES: ReadonlySet<string> = new Set(['customer', 'admin']);
+
 const OdometerSheet = lazy(() => import('./g-sheets').then((m) => ({ default: m.OdometerSheet })));
 const JobSheet = lazy(() => import('./g-sheets').then((m) => ({ default: m.JobSheet })));
 const PaperSheet = lazy(() => import('./g-sheets').then((m) => ({ default: m.PaperSheet })));
@@ -239,7 +245,7 @@ export function GaragePage() {
         }}
       />
     );
-  else if (session.role !== 'customer')
+  else if (!GARAGE_ROLES.has(session.role))
     body = (
       <GGate title={t('g_notCustomer')} body={null} action={{ href: `${prefix}/`, label: t('g_home') }} />
     );

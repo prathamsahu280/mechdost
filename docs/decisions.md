@@ -940,6 +940,10 @@ Founder: "in the analytics we also need analytics like how many users visited th
 
 Live test 2026-12-02 03:35 IST: a Hindi battery-fitment question ended `truncated` at the 400-token ceiling and went to the WhatsApp hand-off. Devanagari costs about 2.5× the tokens of English for the same sentence. Ceilings are now 400 (en), 500 (Hinglish), 1000 (hi) — the same answer length, so about the same cost per answer. A reply that is cut anyway keeps its whole sentences (trimmed at । . ! ?) with its product cards; only a reply with no whole sentence hands off. Code: `assistantMaxTokens`, `trimToSentence` (apps/api/src/assistant/engine.ts); test apps/api/test/assistant-length.test.ts.
 
+## 2026-12-02 — Admins can use My Garage
+
+Founder: "admins can be given access to my garage aswell". Every signed-in account is also a customer on the API (implicit customer role), so only the page gate changed: `GARAGE_ROLES` = customer + admin in apps/web/src/components/garage/garage-page.tsx (test apps/web/test/garage-admin-access.test.ts). Shop and workshop partner accounts keep the "My Garage is for customer accounts" card.
+
 ## PENDING DECISIONS (ask "what's pending" to review)
 
 | #   | Topic                                                                                                                                                                                                                                                                                                            | Leaning                                                                             | When                                 |
