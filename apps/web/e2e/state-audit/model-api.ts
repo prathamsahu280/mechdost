@@ -1560,6 +1560,49 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     realApi: true,
   },
 
+  // Founder 2026-12-02: a staff member whose staff session ended sees one calm card, never "Apply as a mechanic".
+  {
+    code: 'API-STAFF-MENU',
+    page: 'Account menu, staff session expired',
+    component:
+      'Account menu of a staff member whose staff session ended: the portal row reads "Sign in again for staff access" (one action), no customer rows',
+    path: '/',
+    scope: 'header [role="menu"]',
+    strategy: 'pairwise',
+    params: [
+      { name: 'width', values: [320, 390, 1440] },
+      theme,
+      locale,
+      { name: 'auth', values: ['admin'] },
+      { name: 'staff', values: ['expired'] },
+    ],
+    checks: [...BASE_CHECKS, 'axe'],
+    sweep: 4,
+    note: API_NOTE,
+    realApi: true,
+  },
+  {
+    code: 'API-STAFF-ADMIN',
+    page: 'Admin console, staff session expired',
+    component:
+      'Admin page of a staff member whose staff session ended: one card "Staff sign-in needed" with one Sign in again button instead of error boxes',
+    path: '/admin',
+    scope: 'main',
+    strategy: 'pairwise',
+    params: [
+      { name: 'width', values: [320, 390, 1440] },
+      theme,
+      locale,
+      { name: 'auth', values: ['admin'] },
+      { name: 'staff', values: ['expired'] },
+      stress,
+    ],
+    checks: [...BASE_CHECKS, 'axe'],
+    sweep: 4,
+    note: API_NOTE,
+    realApi: true,
+  },
+
   // ─────────────── Navigation in a real-sign-in build ───────────────
   {
     code: 'API-NAV-ADMIN',

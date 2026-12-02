@@ -132,6 +132,12 @@ async function prepareApi(page: Page, c: AuditCase): Promise<string[]> {
     await settleApi(page);
   }
 
+  if (c.code === 'API-STAFF-MENU') {
+    // The menu is a lazy chunk and the staff check answers from `GET /me`: wait for the re-sign-in row itself.
+    await page.locator('header [data-track="header_account"]').click();
+    await page.locator('header [data-track="menu_staff_resignin"]').waitFor({ state: 'visible' });
+  }
+
   if (c.code === 'API-ADM-REFUNDQ' && (c.state.detail === 'open' || c.state.form !== 'clean')) {
     await main.locator('section[aria-labelledby="refund-list"] ul li button').first().click();
     await settleApi(page);
