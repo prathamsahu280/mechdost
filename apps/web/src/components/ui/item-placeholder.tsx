@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { PICTURE_FRAME, type PictureSize, type PlaceholderKind } from '@/lib/item-placeholder';
+import { PICTURE_FRAME, type PictureSize, type PlaceholderKind } from '@/lib/picture-frame';
 
 /**
  * Line drawings on a 24 px grid in the site's icon style (lucide geometry: round caps and joins, stroke from the
@@ -172,7 +172,7 @@ export function ItemPlaceholder({
       data-item-placeholder={kind}
       data-product-visual
       {...(fallback ? { 'data-img-fallback-placeholder': '' } : {})}
-      className={`flex w-full min-w-0 flex-col items-center justify-center gap-2 overflow-hidden bg-surface-alt ring-1 ring-line ring-inset ${
+      className={`flex w-full min-w-0 flex-col [contain:inline-size] items-center justify-center gap-2 overflow-hidden bg-surface-alt ring-1 ring-line ring-inset ${
         fallback ? 'absolute inset-0' : `relative ${PICTURE_FRAME[size]}`
       } ${className}`}
     >

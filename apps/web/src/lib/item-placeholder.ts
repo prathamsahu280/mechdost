@@ -5,32 +5,23 @@
  *
  * The icon follows the product's category CODE (its slug), never its translated name or any free text:
  * 1. the slug itself in the table below (every category live on 2026-12-02 plus the importers' glossary);
- * 2. else the parent's slug, when the caller knows it;
+ * 2. else the parent's slug, when the caller passes it (no caller does yet: the catalogue card carries no parent);
  * 3. else the slug's own code words (`*-tyres`, `*-batteries`, `brake-*`…), so a sub-category an admin adds later
  *    still gets its family's icon without anyone doing anything;
  * 4. else the generic part.
  */
 
-export const PLACEHOLDER_KINDS = [
-  'tyre',
-  'battery',
-  'lubricant',
-  'brake',
-  'filter',
-  'sparkPlug',
-  'lighting',
-  'chain',
-  'bearing',
-  'accessory',
-  'tool',
-  'ev',
-  'part',
-  'workshop',
-  'vehicle2w',
-  'vehicle3w',
-  'vehicle4w',
-] as const;
-export type PlaceholderKind = (typeof PLACEHOLDER_KINDS)[number];
+import type { PlaceholderKind } from './picture-frame';
+
+export {
+  IMG_BROKEN_ATTR,
+  IMG_FALLBACK_ATTR,
+  PICTURE_FRAME,
+  PLACEHOLDER_KINDS,
+  type PictureSize,
+  type PlaceholderKind,
+} from './picture-frame';
+import { IMG_BROKEN_ATTR, IMG_FALLBACK_ATTR } from './picture-frame';
 
 /** Category slug → icon. Top-level slugs first, then every known sub-category. */
 export const CATEGORY_SLUG_KIND: Readonly<Record<string, PlaceholderKind>> = {
@@ -122,7 +113,7 @@ const SLUG_WORD_KIND: readonly (readonly [readonly string[], PlaceholderKind])[]
   [['brake', 'brakes', 'pad', 'pads', 'disc', 'discs', 'shoe', 'shoes'], 'brake'],
   [['filter', 'filters'], 'filter'],
   [['spark', 'plug', 'plugs', 'ignition'], 'sparkPlug'],
-  [['bulb', 'bulbs', 'light', 'lights', 'lighting', 'lamp', 'lamps', 'headlight', 'headlights'], 'lighting'],
+  [['bulb', 'bulbs', 'lighting', 'lamp', 'lamps', 'headlight', 'headlights'], 'lighting'],
   [['chain', 'chains', 'sprocket', 'sprockets'], 'chain'],
   [['bearing', 'bearings'], 'bearing'],
   [['tool', 'tools'], 'tool'],
@@ -155,22 +146,6 @@ export function placeholderKindFor(category: {
 export function vehiclePlaceholderKind(type: string | null | undefined): PlaceholderKind {
   return type === '2W' ? 'vehicle2w' : type === '3W' ? 'vehicle3w' : 'vehicle4w';
 }
-
-/**
- * The frame of a picture and of its placeholder: one table, so the two can never differ in shape (no layout
- * shift when a placeholder stands in, or when a broken photo falls back to one).
- */
-export const PICTURE_FRAME = {
-  hero: 'aspect-square rounded-card',
-  card: 'aspect-[4/3] rounded-inset',
-  thumb: 'aspect-square rounded-inset',
-} as const;
-export type PictureSize = keyof typeof PICTURE_FRAME;
-
-/** Marks an `<img>` whose failure should show the placeholder placed right after it (globals.css). */
-export const IMG_FALLBACK_ATTR = 'data-img-fallback';
-/** Set by the script below on such an `<img>` once it failed; removed again when a later source loads. */
-export const IMG_BROKEN_ATTR = 'data-img-broken';
 
 /**
  * Pre-paint script in the root layout `<head>` (CSP hash in `lib/csp.ts`). Image `error` and `load` events do not

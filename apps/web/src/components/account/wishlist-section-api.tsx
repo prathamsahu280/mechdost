@@ -8,7 +8,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Wishlist } from '@mechdost/shared/wishlist-api';
 import { track } from '@/lib/analytics';
 import { productPhotoLoader } from '@/lib/product-photo-loader';
-import { IMG_FALLBACK_ATTR } from '@/lib/item-placeholder';
+import { IMG_FALLBACK_ATTR } from '@/lib/picture-frame';
 import { ItemPlaceholder } from '../ui/item-placeholder';
 import { fetchWishlist, setWishlisted, useWishlistState } from '@/lib/wishlist-store';
 import { productFullName } from '@/lib/product-name';

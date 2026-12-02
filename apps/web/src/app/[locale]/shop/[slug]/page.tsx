@@ -302,6 +302,7 @@ export default async function ProductPage({ params }: Props) {
             <ClientMessages namespaces={['photos']}>
               <ProductGallery
                 photos={galleryPhotos}
+                fallbackKind={placeholderKind}
                 slides={galleryPhotos.map((p, i) => (
                   <ProductPhoto
                     key={p.path}

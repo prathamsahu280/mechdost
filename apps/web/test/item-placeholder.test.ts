@@ -19,6 +19,7 @@ import {
   placeholderKindFor,
   vehiclePlaceholderKind,
 } from '../src/lib/item-placeholder';
+import { CATEGORY_KEY_KIND } from '../src/lib/picture-frame';
 
 const web = (p: string) => readFileSync(join(__dirname, '..', 'src', p), 'utf8');
 
@@ -104,7 +105,7 @@ describe('category code → icon', () => {
     }
   });
 
-  it('a sub-category an admin adds later falls back to its parent', () => {
+  it('a parent slug, when a caller passes one, decides for an unknown sub-category', () => {
     expect(placeholderKindFor({ slug: 'premium-range-x', parentSlug: 'tyres' })).toBe('tyre');
     expect(placeholderKindFor({ slug: 'zz-new', parentSlug: 'lubricants' })).toBe('lubricant');
   });
@@ -119,7 +120,14 @@ describe('category code → icon', () => {
     expect(placeholderKindFor({ slug: 'agm-batteries' })).toBe('battery');
   });
 
+  it("the cart's demo-key icons agree with the slug table", () => {
+    for (const key of CATEGORY_KEYS)
+      expect(CATEGORY_KEY_KIND[key], key).toBe(placeholderKindFor({ slug: CATEGORY_SLUGS[key] }));
+  });
+
   it('only whole words count, and anything unknown is the generic part', () => {
+    expect(placeholderKindFor({ slug: 'light-commercial-batteries' })).toBe('battery');
+    expect(placeholderKindFor({ slug: 'light-truck-parts' })).toBe('part'); // "light" alone is not a bulb
     expect(placeholderKindFor({ slug: 'toolkit-bags' })).toBe('part'); // "toolkit" is not "tool"
     expect(placeholderKindFor({ slug: 'wiring' })).toBe('part');
     expect(placeholderKindFor({ slug: '' })).toBe('part');
@@ -139,6 +147,18 @@ describe('category code → icon', () => {
     expect(vehiclePlaceholderKind(null)).toBe('vehicle4w');
   });
 
+  it('client lists import only the light module (slug table and script stay out of their bundles)', () => {
+    for (const f of [
+      'components/commerce/cart-view.tsx',
+      'components/catalogue/search-suggest.tsx',
+      'components/account/wishlist-section-api.tsx',
+      'components/catalogue/product-photo-viewer.tsx',
+      'components/catalogue/product-gallery.tsx',
+      'components/ui/item-placeholder.tsx',
+    ])
+      expect(web(f), f).not.toMatch(/lib\/item-placeholder'/);
+  });
+
   it('the icon is never chosen from a translated name or other free text', () => {
     const src = web('lib/item-placeholder.ts');
     expect(src).not.toMatch(/\.name\b/);
@@ -152,6 +172,10 @@ describe('placeholder and photo share one frame (no layout shift)', () => {
     expect(PICTURE_FRAME.card).toContain('aspect-[4/3]');
     expect(PICTURE_FRAME.hero).toContain('aspect-square');
     expect(PICTURE_FRAME.thumb).toContain('aspect-square');
+  });
+
+  it('a long brand never widens the card (audit SHOP-CARD-030: the nowrap caption pushed the grid open)', () => {
+    expect(web('components/ui/item-placeholder.tsx')).toMatch(/\[contain:inline-size\]/);
   });
 
   it('no "image coming soon" text and no emoji in the placeholder', () => {
@@ -247,6 +271,11 @@ describe('onError fallback (pre-paint script)', () => {
     const photo = web('components/catalogue/product-photo.tsx');
     expect(photo).toMatch(/\[IMG_FALLBACK_ATTR\]: ''/);
     expect(photo).toMatch(/<ItemPlaceholder[^>]*fallback \/>/);
+    const viewer = web('components/catalogue/product-photo-viewer.tsx');
+    expect(viewer).toMatch(/\[IMG_FALLBACK_ATTR\]: ''/);
+    expect(viewer).toMatch(
+      /<ItemPlaceholder kind=\{fallbackKind\} size="hero" label=\{photo\.alt\} fallback \/>/,
+    );
     for (const f of [
       'components/catalogue/search-suggest.tsx',
       'components/account/wishlist-section-api.tsx',

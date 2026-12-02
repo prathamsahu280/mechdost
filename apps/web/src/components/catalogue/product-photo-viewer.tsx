@@ -7,9 +7,13 @@ import { useEffect, useRef, type TouchEvent } from 'react';
 import type { CataloguePhoto } from '@mechdost/shared/catalogue';
 import { stepIndex, type PhotoMethod } from '@/lib/gallery-nav';
 import { productPhotoLoader } from '@/lib/product-photo-loader';
+import { IMG_FALLBACK_ATTR, type PlaceholderKind } from '@/lib/picture-frame';
+import { ItemPlaceholder } from '../ui/item-placeholder';
 
 export interface ProductPhotoViewerProps {
   photos: readonly CataloguePhoto[];
+  /** The placeholder's icon if the picture fails to load (decisions 2026-12-02). */
+  fallbackKind: PlaceholderKind;
   /** Index being shown, or null while closed. */
   index: number | null;
   onIndex: (index: number, method: PhotoMethod) => void;
@@ -24,7 +28,13 @@ const SWIPE_PX = 40;
  * horizontal swipe move between photos. The big copy (1600 px) comes through the shop's image loader. This file is
  * loaded on first open only (spec 16).
  */
-export function ProductPhotoViewer({ photos, index, onIndex, onClose }: ProductPhotoViewerProps) {
+export function ProductPhotoViewer({
+  photos,
+  fallbackKind,
+  index,
+  onIndex,
+  onClose,
+}: ProductPhotoViewerProps) {
   const p = useTranslations('photos');
   const ref = useRef<HTMLDialogElement>(null);
   const touchX = useRef<number | null>(null);
@@ -79,7 +89,10 @@ export function ProductPhotoViewer({ photos, index, onIndex, onClose }: ProductP
               loader={productPhotoLoader}
               sizes="(max-width: 900px) 96vw, 900px"
               className="object-contain"
+              {...{ [IMG_FALLBACK_ATTR]: '' }}
             />
+            {/* Shown in place of the picture only if it fails to load (head script + globals.css). */}
+            <ItemPlaceholder kind={fallbackKind} size="hero" label={photo.alt} fallback />
           </div>
           <div className="mt-3 flex items-center justify-between gap-2">
             <button

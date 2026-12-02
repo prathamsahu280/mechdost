@@ -6,7 +6,7 @@ import {
   PICTURE_FRAME,
   type PictureSize,
   type PlaceholderKind,
-} from '@/lib/item-placeholder';
+} from '@/lib/picture-frame';
 import { ItemPlaceholder } from '../ui/item-placeholder';
 
 export { productPhotoLoader };

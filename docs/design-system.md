@@ -319,7 +319,7 @@ decisions.md 2026-12-02 "One placeholder for items without a picture".
   through tokens (`muted` on `surface-alt` 5.7:1 light, 8.3:1 dark).
 - **Icons (lucide geometry, inline SVG):** tyre, battery, lubricant, brake, filter, spark plug, lighting, chain,
   bearing, accessory (car care), tool, EV, part (hex nut, the generic one), workshop, 2W, 3W, 4W.
-- **Which icon:** from the category slug (table → parent slug → whole code words in the slug → generic part), never
+- **Which icon:** from the category slug (table → parent slug when passed → whole code words in the slug → generic part), never
   from a translated name. Vehicles: `vehiclePlaceholderKind('2W' | '3W' | '4W')`.
 - **Accessibility:** `aria-hidden` when a name sits beside it; `label` makes it `role="img"` (product page with no
   photo: `catalogue.photoMissing`).

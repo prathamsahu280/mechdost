@@ -7,7 +7,7 @@ import { SUGGEST_MAX, SUGGEST_QUERY_MIN, type SuggestItemDto } from '@mechdost/s
 import type { CategoryKey } from '@/demo/categories';
 import { suggestSearch } from '@/lib/catalogue-public-api';
 import { photoSrc } from '@/lib/photo-src';
-import { IMG_FALLBACK_ATTR } from '@/lib/item-placeholder';
+import { IMG_FALLBACK_ATTR } from '@/lib/picture-frame';
 import { ItemPlaceholder } from '../ui/item-placeholder';
 import { isSuggestOpen } from './suggest-open';
 
