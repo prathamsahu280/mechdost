@@ -187,7 +187,6 @@ export default async function UstaadLayout({ children, params }: Props) {
         </Link>
         {/* Theme switch in the header from 768 px; under that the name, Izzat chip, Messages and bell fill it (audits 2026-12-01) and the switch lives in
             Me > My choices (founder 2026-12-01). */}
-        <StaffViewBadge label={t('staffView')} hint={t('staffViewHint')} />
         <ThemeIconButton
           label={t('themeDark')}
           track="ustaad_theme_toggle"
@@ -213,7 +212,11 @@ export default async function UstaadLayout({ children, params }: Props) {
         <div>
           <UstaadNav tabs={tabs} extras={extras} label={t('navLabel')} />
         </div>
-        <div className="min-h-[calc(100dvh-56px-64px)] min-w-0">{content}</div>
+        <div className="min-h-[calc(100dvh-56px-64px)] min-w-0">
+          {/* Staff only (founder 2026-12-02): a note above the page, never in the crowded header. */}
+          <StaffViewBadge label={t('staffView')} hint={t('staffViewHint')} />
+          {content}
+        </div>
       </div>
     </>
   );
