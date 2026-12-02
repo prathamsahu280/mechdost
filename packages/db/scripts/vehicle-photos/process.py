@@ -23,6 +23,7 @@ import io
 import json
 import sys
 import time
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -36,7 +37,8 @@ USER_AGENT = "MechDostAssetBot/1.0 (licensed asset pipeline)"
 WIDTHS = (640, 1280)
 CANVAS_RATIO = 0.625  # height / width (16:10)
 PAD = 0.06  # empty margin around the vehicle, fraction of the canvas width
-SOURCE_WIDTH = 2400  # Commons thumbnail width fetched (enough for 1280 output, less bandwidth than the full file)
+SOURCE_WIDTH = 2560  # Commons thumbnail width fetched (a standard thumbnail step; enough for the 1280 output)
+MIN_CUT_WIDTH = 800  # a narrower cut-out would be upscaled too far for the 1280 output
 
 ALLOWED_LICENCES = {"CC0 1.0", "Public domain", "CC BY 2.0", "CC BY 3.0", "CC BY 4.0", "CC BY-SA 2.0",
                     "CC BY-SA 2.5", "CC BY-SA 3.0", "CC BY-SA 4.0", "Unsplash", "Pexels", "Pixabay"}
@@ -135,13 +137,15 @@ def fetch(url: str, dest: Path) -> Path:
     return dest
 
 
-def commons_thumb(file_url: str, width: int) -> str:
-    """https://upload.wikimedia.org/wikipedia/commons/a/ab/X.jpg -> .../commons/thumb/a/ab/X.jpg/<w>px-X.jpg"""
-    if "/wikipedia/commons/" not in file_url or "/thumb/" in file_url:
-        return file_url
-    head, tail = file_url.split("/wikipedia/commons/", 1)
-    name = tail.rsplit("/", 1)[1]
-    return f"{head}/wikipedia/commons/thumb/{tail}/{width}px-{name}"
+def commons_thumb(title: str, width: int) -> str:
+    """Ask the Commons API for a thumbnail URL (hand-built thumb URLs with non-standard widths answer HTTP 400)."""
+    q = urllib.parse.urlencode({"action": "query", "format": "json", "titles": title, "prop": "imageinfo",
+                                "iiprop": "url", "iiurlwidth": width})
+    req = urllib.request.Request(f"https://commons.wikimedia.org/w/api.php?{q}", headers={"User-Agent": USER_AGENT})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        data = json.loads(r.read())
+    page = next(iter(data["query"]["pages"].values()))
+    return page["imageinfo"][0]["thumburl"].split("?")[0]
 
 
 def process(cache: Path, only: set[str] | None) -> int:
@@ -165,7 +169,11 @@ def process(cache: Path, only: set[str] | None) -> int:
         print(slug)
         try:
             src_w = e.get("width", SOURCE_WIDTH)
-            url = commons_thumb(e["fileUrl"], SOURCE_WIDTH) if src_w > SOURCE_WIDTH else e["fileUrl"]
+            if src_w > SOURCE_WIDTH and e.get("title") and not (cache / f"{slug}.src").exists():
+                url = commons_thumb(e["title"], SOURCE_WIDTH)
+                time.sleep(1)
+            else:
+                url = e["fileUrl"]
             raw = fetch(url, cache / f"{slug}.src")
             img = Image.open(io.BytesIO(raw.read_bytes())).convert("RGB")
             w, h = img.size
@@ -186,6 +194,9 @@ def process(cache: Path, only: set[str] | None) -> int:
             if not bbox:
                 raise RuntimeError("empty cut-out")
             cut = cut.crop(bbox)
+            print(f"  cut-out {cut.width}x{cut.height} px")
+            if cut.width < MIN_CUT_WIDTH:
+                raise RuntimeError(f"cut-out only {cut.width} px wide (< {MIN_CUT_WIDTH}); would be upscaled")
             # 4. studio canvas: vehicle centred, standing on a ground line, soft elliptical shadow
             W = max(WIDTHS)
             H = int(W * CANVAS_RATIO)
@@ -207,19 +218,19 @@ def process(cache: Path, only: set[str] | None) -> int:
                                                               Image.Resampling.LANCZOS)
                 out.save(OUT_DIR / f"{slug}-{width}.webp", "WEBP", quality=80, method=6)
                 out.save(OUT_DIR / f"{slug}-{width}.avif", "AVIF", quality=55)
-            sheet.append((slug, canvas.resize((320, 200), Image.Resampling.LANCZOS)))
+            sheet.append((slug, canvas.resize((480, 300), Image.Resampling.LANCZOS)))
         except Exception as exc:  # noqa: BLE001 - one bad photo must not stop the batch
             failures += 1
             print(f"  FAILED {slug}: {exc}")
     if sheet:
-        cols = 6
+        cols = 4
         rows = (len(sheet) + cols - 1) // cols
-        cs = Image.new("RGB", (cols * 320, rows * 220), (236, 239, 243))
+        cs = Image.new("RGB", (cols * 480, rows * 320), (236, 239, 243))
         d = ImageDraw.Draw(cs)
         for i, (slug, im) in enumerate(sheet):
-            x, y = (i % cols) * 320, (i // cols) * 220
+            x, y = (i % cols) * 480, (i // cols) * 320
             cs.paste(im, (x, y), im)
-            d.text((x + 6, y + 202), slug, fill=(16, 31, 52))
+            d.text((x + 6, y + 302), slug, fill=(16, 31, 52))
         cs.save(cache / "contact-sheet.jpg", quality=85)
         print(f"contact sheet: {cache / 'contact-sheet.jpg'}")
     print(f"done, {failures} failed")
