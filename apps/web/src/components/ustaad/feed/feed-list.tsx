@@ -136,6 +136,12 @@ export function PostList({
   const [more, setMore] = useState(false);
   const [status, setStatus] = useState('');
   const [ad, setAd] = useState<ServedPromotion | null>(null);
+  // The promotion's place is fixed when it first shows, so loading more posts never moves (and remounts) the card.
+  const [adSlot, setAdSlot] = useState(0);
+  const firstCount = items.length;
+  useEffect(() => {
+    if (ad && adSlot === 0 && firstCount > 0) setAdSlot(Math.min(ad.afterPosts, firstCount));
+  }, [ad, adSlot, firstCount]);
   const statusRef = useRef<HTMLParagraphElement>(null);
   const undoRef = useRef<HTMLButtonElement>(null);
   /** Cards that left this list because their reaction was taken off, with where they were (for Undo and rollback). */
@@ -326,7 +332,7 @@ export function PostList({
           >
             <PostCard post={p} eager={first && i === 0} onChange={changed} onGone={gone} />
             {/* After `afterPosts` cards (admin setting `ustaad.promo.every_n`, ≥ 8), or after the last card of a shorter page. */}
-            {ad && i === Math.min(ad.afterPosts, items.length) - 1 ? (
+            {ad && i === adSlot - 1 ? (
               <PromoCard
                 promo={ad}
                 onHidden={() => {

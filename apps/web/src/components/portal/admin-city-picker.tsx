@@ -12,9 +12,12 @@ import { adminApi } from '@/lib/admin-api';
 import { portalField } from './portal-styles';
 import { adminCard } from './admin-ui';
 
+/** The scope could not be read: no cities to offer, and the screens load as before (the API still decides). */
+const SCOPE_UNKNOWN: AdminScopeCitiesDto = { all: true, cities: [] };
+
 /**
  * The cities a staff member may act on for `permission` (`GET /admin/scope/cities`, audit batch B 2026-12-02), or
- * `null` while loading / on failure. Every city picker of the console uses it, so it lists the role's own cities.
+ * `null` while loading. Every city picker of the console uses it, so it lists the role's own cities.
  */
 export function useScopeCities(permission: Permission, enabled = true): AdminScopeCitiesDto | null {
   const locale = useLocale();
@@ -23,7 +26,9 @@ export function useScopeCities(permission: Permission, enabled = true): AdminSco
     if (!enabled) return;
     let live = true;
     void adminApi(locale, `/admin/scope/cities?permission=${permission}`, AdminScopeCities).then((res) => {
-      if (live && res.ok) setScope(res.data);
+      // On failure the screens go on as before (the all-cities values) and show the API's own error with a retry,
+      // instead of waiting forever for the scope (no picker: it has no cities).
+      if (live) setScope(res.ok ? res.data : SCOPE_UNKNOWN);
     });
     return () => {
       live = false;
