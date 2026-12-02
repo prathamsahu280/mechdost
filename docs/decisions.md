@@ -4278,10 +4278,10 @@ wide it is really drawn; the product page said `100vw` under 1024 px although th
 columns from the tablet width, so 2x tablets still loaded 1600.
 
 - **One table:** `apps/web/src/lib/product-photo-sizes.ts` (`PHOTO_SIZES`, strings only, no client code). Product page
-  photo `(min-width: 1024px) 620px, (min-width: 768px) 45vw, 90vw` (identical to `fix/audit-batch-a`, so the merge is
-  clean); cards `(min-width: 1024px) 280px, (min-width: 760px) 30vw, 50vw` (was `50vw` up to 1024: a 2x tablet asked
+  photo `(min-width: 1024px) 620px, (min-width: 768px) 45vw, 90vw` (the same value `fix/audit-batch-a` writes inline;
+  that line conflicts at merge: keep `sizes={PHOTO_SIZES.hero}`, the test refuses an inline `vw` string); cards `(min-width: 1024px) 280px, (min-width: 760px) 30vw, 50vw` (was `50vw` up to 1024: a 2x tablet asked
   for 828 px); recommendations the same with 240px; thumbnails 80 px, recently viewed 64 px, compare 208 px.
-- **Picks (plain model: smallest candidate at least slot x DPR, what Safari does; Chrome may go one step lower):**
+- **Picks (plain model: smallest candidate at least slot x DPR, what Safari does; Chrome may go one step lower, not verified on devices):**
   390 px at 2x and 412 px at 1.75x → 800; 820 px tablet at 2x → 800 (was 1600); desktop 1x → 640, 2x → 1600; 3x
   phones → 1600 (Q-IMG-2, default leave it; not forced by under-declaring `sizes`). Cards, thumbnails and compare never
   above 640. Test: `apps/web/test/product-photo-sizes.test.ts`.

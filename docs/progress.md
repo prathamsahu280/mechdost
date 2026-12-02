@@ -2,9 +2,9 @@
 
 - Built on `perf/photo-800` (rebased onto 0d990456: merge that branch first). `PHOTO_SIZES` table
   (`apps/web/src/lib/product-photo-sizes.ts`) used by the product page photo + thumbnails, product cards,
-  recommendations, compare and recently viewed; product page photo now `(min-width: 1024px) 620px, (min-width: 768px)
-45vw, 90vw` (same string as `fix/audit-batch-a`), cards/recommendations `30vw` from 760 px. Viewer always the 1600
-  file. Test `apps/web/test/product-photo-sizes.test.ts` (12). Decisions 2026-12-03 "sizes table", spec 02 Storefront.
+  recommendations, compare and recently viewed; product page photo now the same value as `fix/audit-batch-a`
+  (`620px` / `45vw` / `90vw`; the hero line conflicts at merge: keep `PHOTO_SIZES.hero`), cards/recommendations `30vw`
+  from 760 px. Viewer always the 1600 file. fetchpriority untouched here (the `high` fix is in `fix/audit-batch-a`). Test `apps/web/test/product-photo-sizes.test.ts` (12). Decisions 2026-12-03 "sizes table", spec 02 Storefront.
 - Not verified: `next build` / measure-js JS budget (no new client code; the viewer chunk lost a `sizes` string), real
   device picks (Chrome geometric-mean rule may choose one step lower), LCP re-measure after deploy + backfill.
 
