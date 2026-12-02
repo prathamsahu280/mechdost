@@ -60,6 +60,39 @@ Founder: "warn me whenever Resend is about to hit its monthly limit or anything 
 --limit 3`, then all) on a machine with spare memory; re-measure product page LCP at 390 px Slow 4G. Q-IMG-2 (1200 px
   for 3x phones) queued, default: leave it.
 
+## 2026-12-02 night - Audit batch A fixes (branch fix/audit-batch-a, pushed, NOT merged or deployed)
+
+Thirteen audit findings plus the founder's evening rulings (decisions 2026-12-02 "Audit batch A fixes"): network name
+links to /ustaad; "Ask MechDost" steps aside over any control or price (passive scroll check, state-audit `launcher`
+check now in every row); account Orders/Services/Quotes "Show more" (cursor); Account › Payments uses the saved
+address PIN; product LCP picture `fetchpriority="high"` + column `sizes`; /hi product 500s under a burst traced to two
+hung related-products list calls (504 after 10 s) and fixed by making the list optional (API cause of the hang not
+established, follow-up listed); sitemap adds /roadside and the delivery-agent form (/ustaad and /garage stay noindex);
+/ustaad and 404 titles; admin chatbot "Mechanic Network"; 24 px tap targets, seller "+91" field and checkbox; sign-up
+h1 "Join MechDost"; shop chip fade + chosen chip in view + field scroll-margin; workshops empty card with one action,
+no sort line, equal-width pair; WhatsApp colour kept (approved token). Copy: home step 01 COD line and shop h1
+"Across Chhattisgarh" (founder). Queued: Q-GRIEV-1 (P0), Q-IMG-1. Tests: `apps/web/test/{paged-rows,product-page-load,
+launcher-clearance,audit-batch-a-ui}.test.ts`, additions in `cod-view`, `seo`, `site-chrome-fit`, `ustaad-u1-shell`.
+Later the same night: "Ask MechDost" on phones is a 78 % bottom sheet over the dimmed page (founder; research of 6
+widgets: full screen is the majority, a tall card the minority; decisions 2026-12-02), drag-close and dim-tap tested in
+a demo build; the 404 title comes from `not-found.tsx` metadata (checked in a build); the launcher looks again after a
+tap. Then founder 2026-12-03 (Q-LAUNCH-1 = A): the launcher is always visible, its probe is removed (launcher file has
+no diff), pages end with a bottom safe zone (phones 144 px + safe area, desktop 80 px). The state-audit `launcher`
+base check stays and is expected to fail mid-page on card grids (demo /shop 390 px: 354 of 496 steps; home 1440 px: 51
+of 134; page end 0); options for the founder in decisions. JS first load equal to base d43bfb03 (/shop 179.3, /cart
+179.2, product 178.7; /workshops +0.1). Product LCP unchanged (2.4 s, Q-IMG-1). Not run here (low memory): the UI
+state audit rows (incl. CHR-ASSIST and the new `launcher` base check), hindi-coverage e2e, and the e2e specs whose
+launcher clicks were changed (harness CHR-ASSIST, ASSIST-PANEL hook, qa-regressions U10, compare-ui tray).
+Then founder 2026-12-03 Q-LAUNCH-1 = **B** (floating, always visible, safe zone; overlap while scrolling accepted): the
+`launcher` audit check judges only the unscrolled page and the page end; /shop Search (left-aligned on phones), the home
+hero search and the /workshops field row (60 px short of the button lane on phones) cleared. Checked locally on a demo
+build: nothing interactive under the button at the top or the end on /, /shop, a product page and /workshops at
+390 × 844 and 320 × 568; at 1440 × 900 still under it at the top: the fourth /shop card title and the /workshops map
+edge; then fixed (map controls top-left from 1024 px; round button on the shop listing, `data-launcher-compact`).
+Remaining at rest: 1440 /workshops map surface edge (controls clear), 1024 × 768 product "Add to cart" (not fixed). JS first load equal to base (/shop 179.3, /cart 179.2, product 178.7; /workshops 175.4
+vs 175.3). State audit rows run after the last change: CHR-ASSIST 16/16, WS-FINDER 16/16, SHOP-CARD at 1440 and 390 px 38/38.
+Next (lead): review, run the full state audit (the `launcher` check is new in every row), merge, deploy, check live.
+
 ## 2026-12-02 evening - LEDGER: chat v2 + placeholders LIVE (30ca703e), test data purged on live, My Garage bay in progress
 
 - LIVE 30ca703e (CI + Deploy green, 0 5xx): "Ask MechDost" chat sheet v2, image placeholders. Checked live at 320 px: sheet fits, no sideways scroll.

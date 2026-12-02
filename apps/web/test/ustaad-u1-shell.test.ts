@@ -130,6 +130,7 @@ describe('U1 copy in English and Hindi', () => {
 describe('U1 analytics events are in the typed catalogue', () => {
   it.each([
     'ustaad_shell_home_logo',
+    'ustaad_header_name',
     'ustaad_feed_new_pill_shown',
     'ustaad_feed_new_pill_tapped',
     'ustaad_home_more_opened',
@@ -137,5 +138,17 @@ describe('U1 analytics events are in the typed catalogue', () => {
     'ustaad_story_paused',
   ])('%s', (name) => {
     expect(Object.keys(USTAAD_CLIENT_EVENT_SCHEMAS)).toContain(name);
+  });
+});
+
+describe('Network name in the header opens the network home (founder 2026-12-01)', () => {
+  it('is a locale-aware link to /ustaad with a focus ring', () => {
+    const layout = read('../src/app/[locale]/ustaad/layout.tsx');
+    const link =
+      /<Link\s+href=\{localePath\('\/ustaad', locale\)\}\s+data-track="ustaad_header_name"\s+className="([^"]+)"/.exec(
+        layout,
+      );
+    expect(link).not.toBeNull();
+    expect(link?.[1]).toContain('focus-visible:outline-focus');
   });
 });

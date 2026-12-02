@@ -59,7 +59,8 @@ export function Hero({ region }: { region: string }) {
             action={shopPath}
             method="get"
             data-track-search="hero"
-            className="mt-8 max-w-md"
+            // Phones: the search box stops short of the "Ask MechDost" button's lane (Q-LAUNCH-1 B, 2026-12-03).
+            className="mt-8 max-w-md max-sm:mr-[60px]"
           >
             <label htmlFor="hero-search" className="text-[13px] text-hero-copy">
               {t('searchLabel')}

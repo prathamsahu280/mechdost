@@ -26,7 +26,10 @@ export default async function GuestSupportPage() {
   const t = await getTranslations('supportGuest');
   return (
     <Container className="py-10 tab:py-14">
-      <LocalLink href="/account/support" className="text-sm font-bold text-ink hover:underline">
+      <LocalLink
+        href="/account/support"
+        className="inline-flex min-h-6 items-center text-sm font-bold text-ink hover:underline"
+      >
         ← {t('signInInstead')}
       </LocalLink>
       <div className="mt-5 grid gap-8 nav:grid-cols-[1fr_minmax(0,640px)] nav:items-start">

@@ -4719,3 +4719,138 @@ Independent read-only review of the sign-in path on main (57be299f) and `perf/si
 - **M1 (introduced by speed pass 2):** the per-IP sign-in limit again decides before the account lookup and the Cloudflare check (`apps/api/src/routes/auth.ts`); an IP over its limit costs no outbound call. Costs one Redis round trip (~10–40 ms). Regression test `apps/api/test/auth-ip-limit-first.test.ts`; speed test bounds moved from 5.5 to 6.5 steps.
 - **L2:** `safeNext` re-checks the normalised path (`/a/..//evil.com` → refused) instead of relying on the caller's second check; tests in `apps/web/test/safe-next.test.ts`.
   Open (queued as Q-SEC-1…3 in questions-for-user): **H1** staff second step can be defeated by whoever controls the staff phone (phone-code password reset, then password + SMS code) — options: block phone-only resets for staff / require the email link, or a non-SMS factor (TOTP/passkey) for staff; **H2** (known B3) passwords can be guessed directly at Google with the public web key — needs a separate server-only, IP-restricted Firebase key (console action by the founder); **M2** per-account failure count keyed by identifier (phone and email give two buckets) and anyone can lock a known user — key by user id + backoff. **L4** on `perf/signin-confirm`: a failed /v1/me refresh must drop the admin menus — sent back to that branch.
+
+## 2026-12-02 — Audit batch A fixes (branch fix/audit-batch-a) and founder rulings of the evening
+
+Founder rulings relayed by the lead (2026-12-02):
+
+- **Theme:** keep "follow the phone" (the device's light/dark setting, switching live; an explicit choice still wins).
+  Answers the 2026-11-23 vs 2026-11-27 conflict; no code change.
+- **The 7 QA test mechanic profiles** stay for now.
+- **Copy, only two lines:** the home "How your order reaches you" step 01 no longer promises cash on delivery to
+  everyone ("Browse without a PIN code. Cash on delivery for approved accounts." / hi "बिना पिन कोड के देखें। मंज़ूर
+  अकाउंट के लिए डिलीवरी पर नकद भुगतान।"; decision 2026-11-26 "COD only on request"), and the shop h1 says
+  "Explore products. Across Chhattisgarh." (hi "पूरे छत्तीसगढ़ में।"). Every other marketing line and every policy text
+  unchanged (the shop eyebrow "… · India" and the home "Automotive essentials. Across India." empty-state title were
+  left as they are; the founder decides those).
+- **Grievance officer** stays "To be announced" for now; queued as P0 before launch (Q-GRIEV-1).
+
+Audit fixes (each verified in code first; tests named in docs/progress.md):
+
+- **Mechanic Network header:** the network's name links to `/ustaad` (founder 2026-12-01). Where the name is visible it
+  is a 48 px tall link with the focus ring; where it was screen-reader text only it stays a plain line (no invisible tab
+  stop). Event `ustaad_header_name {}` (spec 12).
+- **"Ask MechDost" and the page (final, founder 2026-12-03, Q-LAUNCH-1 = A):** the button is **always visible**; the
+  hide-while-covering probe built first on this branch is removed, so the 2026-11-24 rule "no JS in the launcher"
+  stands unchanged (the launcher file has no diff on this branch). Instead every page ends with a bottom safe zone the
+  size of the button's footprint: phones `body` padding 144 px + safe area (dock 76 px, button at 84 px, 52 px tall,
+  - 8 px), from 1024 px 80 px (button 24 px from the bottom, 48 px tall, + 8 px), so the last row of any page scrolls
+    clear of it. Page-level fixed controls already avoid its spot (compare tray bottom-left, consent banner and compare
+    prompt hide the button, the roadside form and focused fields keep the 2026-11-24 rules). The state audit's
+    `launcher` check (no control or price under the button, at every scan step) is in every row's base checks; see
+    "Measured" for where it is expected to fail.
+- **Account › Orders, Service requests, Bulk quotes:** cursor pagination with "Show more" (pages of 20; was the first
+  20 only, hard rule 7); the hidden 50-row cap is gone; shared first page kept for the overview and navigation.
+  Strings `account.listMore`, `account.listMoreFailed`; clicks `account_orders_more`, `account_services_more`,
+  `account_quotes_more`.
+- **Account › Payments (COD):** real sign-in checks cash on delivery for the PIN of the customer's own saved delivery
+  address from `GET /me/addresses` (default delivery address, else the first); the browser demo store is demo-only.
+  With no saved address the check uses the launch city's PIN and says so ("Shown for PIN code {pincode} until you save
+  a delivery address."), and the request form starts with an empty PIN. (`GET /me/cod` requires a PIN.)
+- **Product page LCP:** the first gallery picture carries `fetchpriority="high"` (React copies it onto the preload link
+  it adds); `sizes` is the column width (`(min-width: 1024px) 620px, (min-width: 768px) 45vw, 90vw`). The 1600 px file
+  is still chosen on phones with a pixel ratio above about 1.7 because the stored sizes are 320/640/1600 (640 is too
+  small there); a 960 or 1080 px variant would need storage work and a backfill: queued as Q-IMG-1.
+- **/hi product pages answered 500 under a burst (live 2026-12-02 15:19 UTC):** server logs show two
+  `GET /v1/catalogue/products` calls (the "related products" list) that hung until the API's 10 s timeout (504) while
+  every other call took under 200 ms; the web aborted them at 3 s and the abort rejected the page's `Promise.all`, so
+  the whole page failed. Fix: the related list is optional (`loadApiProductPage`): a failed or slow list leaves the
+  section out; the product call still fails loudly (error boundary, never a page that looks real). Not established:
+  why those two list calls hung (both the API timeout and the pool's `connect_timeout` are 10 s; the request log has no
+  query detail). Follow-up for the lead (not done here): log which stage a 504 was in, and check new-connection opens
+  under a burst (pool max 10, two kept warm).
+- **SEO:** `/roadside` (now with a canonical) and `/partners/apply/delivery_agent` are in sitemap.xml. `/ustaad` and
+  `/garage` stay out: both are `noindex` signed-in screens (spec 23 § 13; My Garage). `/ustaad` has its own title and
+  description once the network is open (name from `ustaad.shell.brand`, line from `home.mechanicsBand.lead`); the
+  not-found page is titled "Page not found" / "पेज नहीं मिला" (`generateMetadata` in `[locale]/not-found.tsx`, the root
+  not-found of this app; checked in a build: `<title>Page not found · MechDost</title>`).
+- **Admin chatbot topic** "Mechanic Network" / "मैकेनिक नेटवर्क" (founder 2026-11-27).
+- **Tap targets (WCAG 2.5.8):** breadcrumb and back links are `inline-flex min-h-6`; the in-sentence links ("Read the
+  policy" on the product page and in checkout, Google's Privacy Policy / Terms under the sign-in form) are 24 px inline
+  blocks on a 24 px line. The seller application's mobile field has the sign-up "+91" prefix (shared `PhonePrefix`) and
+  its consent box is the standard 24 px checkbox.
+- **Sign-up heading:** the sign-in page's h1 reads "Join MechDost" / "MechDost से जुड़ें" while the flow is in sign-up
+  (CSS on `data-auth-flow`, no extra JS).
+- **Shop:** the category chip row fades at the edge that has more (`.scroll-fade-x`, scroll-driven where supported,
+  right edge only elsewhere) and the chosen chip opens in view of its row (CSS `scroll-initial-target: nearest`,
+  Chromium 133+; no JS, for the budget; elsewhere the row starts at its beginning as before); search, category and sort
+  fields have `scroll-margin` so their labels clear the sticky header.
+- **Workshops empty result:** the "no workshop" card has its one next action (workshop mode: "Let MechDost choose",
+  which opens the request form; home mode: "Book at a workshop"; demo: "Show all workshops"); the sort line is hidden
+  when nothing was found; "At the workshop" / "At my home" are an equal-width pair. Clicks
+  `finder_empty_let_mechdost_choose`, `finder_empty_book_at_workshop`, `finder_empty_show_all`.
+- **Measured (local builds, 2026-12-02/03):** live /shop at 390 px: the button covered a control at 239 of 370 scroll
+  steps, including the shop Search button at the top of the page (y 708–760). A safe zone at the end of the page fixes
+  the last row only: a fixed button over a scrolling grid still sits on cards mid-page and, on /shop at 390 px, on the
+  Search button at the first view (demo build after the change, launcher-box vs control-box intersection every 40 px:
+  /shop at 390 px 354 of 496 steps, home at 1440 px 51 of 134; at the page end 0 on both). So the `launcher` base
+  check is **expected to fail on card grids and on /shop**
+  until the button's spot is taken out of the scrolling area (options for the founder: a full-height right gutter on
+  phones (68 of 390 px, rejected 2026-11-24), or the button inside the tab bar row so it is part of the fixed chrome).
+  Product page trace at 390 px Slow 4G: the LCP-discovery "fetchpriority=high" check passes (priority inferred from
+  it); LCP 2,425 ms live vs 2,403 ms local, one run each: no measurable change, still over the 2 s budget (1.25 s
+  download, 0.5 s render delay; Q-IMG-1). JS first load (demo builds, `scripts/measure-js.mjs`), base d43bfb03 →
+  this branch: / 171.0 → 171.0, /shop 179.3 → 179.3, product 178.7 → 178.7, /cart 179.2 → 179.2, /workshops 175.3 →
+  175.4 KB gz (the account "Show more" state lives in the account lists, not in the shared row hooks every page
+  loads; the chosen chip uses CSS `scroll-initial-target`, no JS).
+- **ISR and the optional list (item 6):** the product page's data fetches revalidate at 30 s (list) and 60 s (product);
+  a render without related products can be served from the page cache until the next revalidation (at most about
+  30 s), then the list returns.
+- **WhatsApp button colour:** kept. "Ask about this product" uses `bg-whatsapp`, i.e. the approved token
+  `--color-whatsapp` (#167b42, design-system token table; white text about 5.3:1); no change.
+
+## 2026-12-02 — "Ask MechDost" on phones: a 78 % bottom sheet, not full screen (founder)
+
+Founder (2026-12-02): "you don't need to make the chatbot full screen, that's a bit too much" and "you can study common
+website design trends for the chatbot". Supersedes the phone part of "chat sheet v2" (same day); desktop unchanged.
+
+- **Research (390 × 844, live sites and docs, screenshots in the session scratchpad `audit-fix-a/chat-refs/`):**
+  full screen is still the default for support widgets on phones (Intercom, Crisp, Zendesk documented, ChatGPT is a
+  page: 4 of 6), with an X at top right. The minority is a tall card of about 60–85 % with the page visible behind
+  (HubSpot about 75 % container, Tidio about 83 % in a conversation), closed by an X or a down-chevron. Zendesk users
+  have asked for an "about 80 %" option instead of its forced full screen. No reference used a grab handle. Common to
+  all: avatar and status line in the header, a pill input with a round send button, 3–4 starter chips.
+- **Decided (the founder's wish is the rule; within it, the minority tall-card pattern):** under 640 px a bottom sheet
+  of **78 % of the screen** (`min(78dvh, visible height - 8 px)`), rounded top corners, a **grab handle**, the page
+  **dimmed but visible** (`bg-navy/55`, the dim already used by the network sheets; no new colour). It stays a modal
+  (`aria-modal`, page `inert`, focus kept inside): the dim makes that visible. Closing: the X (kept, as every reference
+  does), Esc, a tap on the dim area, or a drag down of more than 96 px on the handle or header (pointer events; header
+  buttons keep their taps). Keyboard: the sheet stands on the keyboard (`--as-kb` = layout height − visual height −
+  offset) and grows to the visible area above it (`--as-vvh`), so the input is never covered; safe-area padding under
+  the composer. Motion: slide up / down as before, the dim fades (200 ms), nothing moves under reduced motion. The
+  launcher is untouched (the search-nav branch edits it).
+- **Tests:** `apps/web/test/assistant-ui.test.ts` (phone geometry, keyboard variables, dim layer with tap-to-close,
+  handle drag, dim layer not inert); state-audit row CHR-ASSIST text updated; checklist regenerated.
+
+## 2026-12-03 — "Ask MechDost" stays floating and visible; clear spot at rest only (founder, Q-LAUNCH-1 = B)
+
+After seeing the options (gutter, tab-bar slot, accept overlap): **B**. The launcher stays a floating, always-visible
+button with the bottom safe zone (phones 144 px + safe area, from 1024 px 80 px); content passing under it while the
+page scrolls is accepted. What it promises: **nothing interactive under it where a visitor rests: the unscrolled page
+and the page end**, at every row and both widths. The state-audit `launcher` check (every row's base checks) judges
+exactly those two positions (`e2e/state-audit/geometry.ts`), not each scan step. Pages fixed for the first view at
+390 × 844 (measured locally): /shop's Search button is left-aligned with its own width on phones, the home hero search
+box and the /workshops PIN / vehicle / location row stop 60 px short of the button's lane on phones. Still under it at
+the first view at 1440 × 900 (not fixed here, the lead decides): the fourth product card's title on /shop and the top
+edge of the /workshops map (its zoom buttons) in the demo build. Supersedes the "expected to fail" note in the
+2026-12-02 audit entry; Q-LAUNCH-1 closed. JS first load stays at the base (/shop 179.3 KB gz): the chosen-chip and
+field scroll rules are CSS in globals.css, not classes in the shop's JS.
+
+- **Desktop first views (same night, lead):** the workshop map's zoom, full-screen, locate and "show all" controls sit
+  top-left from 1024 px (top-right on phones as before); the shop listing carries `data-launcher-compact`, which shows
+  the round 48 px button instead of the "Ask MechDost" pill from 640 px (CSS only, label kept for screen readers), so it
+  no longer rests on the fourth card. Checked on a demo build at 1440 × 900, 1280 × 800, 1024 × 768, 390 × 844 and
+  320 × 568 on /, /shop, a product page and /workshops: nothing interactive under the button at the top or the end,
+  except (1) at 1440 × 900 the /workshops map surface's top edge (its controls moved away; the audit judges an item's
+  centre, which is clear) and (2) at 1024 × 768 the product page's "Add to cart" at the first view (found in this
+  check, not fixed; the round button would still touch it there).

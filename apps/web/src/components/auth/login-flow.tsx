@@ -45,6 +45,7 @@ import {
 } from '@/lib/auth/sign-in-retry';
 import type { CodeFail, PhoneFail } from '@/lib/auth/auth-errors';
 import { AUTH_MODE } from '@/lib/auth/mode';
+import { PhonePrefix } from '@/components/ui/phone-prefix';
 import { RECAPTCHA_HOST_CLASS, RecaptchaNotice } from './recaptcha-notice';
 import { useAutoSubmitCode } from '@/lib/auth/use-auto-submit-code';
 import { PasswordField, authInput, authInputBase } from './password-field';
@@ -1092,12 +1093,7 @@ export function LoginFlow() {
         {t('phone')}
       </label>
       <div className="mt-1 flex items-stretch gap-2">
-        <span
-          data-phone-prefix
-          className="box-border inline-flex h-12 shrink-0 items-center rounded-input border border-input-border bg-surface-alt px-3 text-[16px] leading-6 font-bold text-ink"
-        >
-          +91
-        </span>
+        <PhonePrefix className="h-12" />
         <input
           data-autofocus
           id="login-phone"
@@ -1556,7 +1552,11 @@ export function LoginFlow() {
   }
 
   return (
-    <div ref={root} onFocusCapture={onFirstTouch}>
+    <div
+      ref={root}
+      onFocusCapture={onFirstTouch}
+      data-auth-flow={step.startsWith('signup') ? 'signup' : 'signin'}
+    >
       {body}
       {/* Stable across steps, so a step change never unmounts the reCAPTCHA badge (inline, not fixed). */}
       {REAL ? (

@@ -23,17 +23,21 @@ export interface OrderRow {
 export interface OrderRows {
   rows: OrderRow[];
   status: 'ready' | 'loading' | 'error';
+  /** The next API page (cursor), null on the last one and in demo mode: "Show more" on the account list. */
+  nextCursor: string | null;
 }
 
 // Account overview shows the count and the latest three; one request serves both for a few seconds.
 let shared: { locale: string; at: number; promise: Promise<OrderRows> } | null = null;
 
-async function loadApiRows(locale: string): Promise<OrderRows> {
+/** One API page (pages of 20); the account list loads the next ones with `cursor` ("Show more", hard rule 7). */
+export async function loadOrderPage(locale: string, cursor?: string): Promise<OrderRows> {
   const { fetchMyOrders } = await import('./orders-api');
-  const res = await fetchMyOrders(locale);
-  if (!res.ok) return { rows: [], status: 'error' };
+  const res = await fetchMyOrders(locale, cursor);
+  if (!res.ok) return { rows: [], status: 'error', nextCursor: null };
   return {
     status: 'ready',
+    nextCursor: res.data.nextCursor,
     rows: res.data.orders.map((o) => {
       // A split order shows the first part still moving, else the first part.
       const part = o.orders.find((p) => !isClosedStatus(p.status)) ?? o.orders[0];
@@ -56,13 +60,13 @@ async function loadApiRows(locale: string): Promise<OrderRows> {
 export function useOrderRows(): OrderRows {
   const locale = useLocale();
   const demo = useOrders();
-  const [api, setApi] = useState<OrderRows>({ rows: [], status: 'loading' });
+  const [api, setApi] = useState<OrderRows>({ rows: [], status: 'loading', nextCursor: null });
 
   useEffect(() => {
     if (DATA_MODE !== 'api') return;
     let live = true;
     if (shared?.locale !== locale || Date.now() - shared.at > 5_000)
-      shared = { locale, at: Date.now(), promise: loadApiRows(locale) };
+      shared = { locale, at: Date.now(), promise: loadOrderPage(locale) };
     void shared.promise.then((r) => {
       if (live) setApi(r);
     });
@@ -74,6 +78,7 @@ export function useOrderRows(): OrderRows {
   if (DATA_MODE === 'api') return api;
   return {
     status: 'ready',
+    nextCursor: null,
     rows: demo.map((o) => ({
       code: o.code,
       placedAt: o.createdAt,

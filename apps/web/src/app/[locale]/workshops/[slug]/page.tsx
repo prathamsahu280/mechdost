@@ -113,7 +113,10 @@ export default async function WorkshopPage({ params }: Props) {
     <Container className="py-8 tab:py-12">
       {/* Demo workshops are not real businesses: breadcrumb only, no local-business markup. */}
       <JsonLd data={breadcrumbLd(workshopCrumbs(nav, w.name, crumbPath, locale))} />
-      <LocalLink href="/workshops" className="text-sm font-bold text-ink hover:underline">
+      <LocalLink
+        href="/workshops"
+        className="inline-flex min-h-6 items-center text-sm font-bold text-ink hover:underline"
+      >
         ← {t('back')}
       </LocalLink>
 

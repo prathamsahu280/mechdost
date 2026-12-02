@@ -7,7 +7,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { track } from '@/lib/analytics';
 import { AUTH_MODE } from '@/lib/auth/mode';
-import { codNextAction } from '@/lib/cod-view';
+import { COD_FALLBACK_PINCODE, codNextAction, codPincodeFrom } from '@/lib/cod-view';
 import { DATA_MODE } from '@/lib/data-mode';
 import { formatPrice } from '@/lib/format';
 import { demoCodEligibility, demoCodRequestsOf, useDemoCod, withdrawDemoCod } from '@/demo/cod';
@@ -67,7 +67,11 @@ export default function AccountPayments({ account }: { account: DemoAccount }) {
   const locale = useLocale();
   const prefix = locale === 'hi' ? '/hi' : '';
   const home = account.addresses.find((a) => a.isDefault) ?? account.addresses[0] ?? null;
-  const pincode = home?.pincode ?? '492001';
+  // Real sign-in: the PIN of the customer's saved delivery address from the API (undefined while it loads, null when
+  // they have none); the browser store's addresses belong to the demo only (audit 2026-12-02).
+  const [savedPin, setSavedPin] = useState<string | null | undefined>(undefined);
+  const ownPin = REAL ? savedPin : (home?.pincode ?? null);
+  const pincode = ownPin ?? COD_FALLBACK_PINCODE;
   const demo = useDemoCod();
   const [real, setReal] = useState<Load>({ state: 'loading' });
   const [reload, setReload] = useState(0);
@@ -78,6 +82,19 @@ export default function AccountPayments({ account }: { account: DemoAccount }) {
   useEffect(() => {
     if (!REAL) return;
     let live = true;
+    void import('@/lib/account-api').then(async ({ fetchAddresses }) => {
+      const res = await fetchAddresses(locale);
+      // An address list that fails to load must not block the check: fall back to the launch city's PIN.
+      if (live) setSavedPin(res.ok ? codPincodeFrom(res.data) : null);
+    });
+    return () => {
+      live = false;
+    };
+  }, [locale]);
+
+  useEffect(() => {
+    if (!REAL || savedPin === undefined) return;
+    let live = true;
     void import('@/lib/cod-api').then(async ({ fetchMyCod }) => {
       const res = await fetchMyCod(locale, pincode);
       if (!live) return;
@@ -86,7 +103,7 @@ export default function AccountPayments({ account }: { account: DemoAccount }) {
     return () => {
       live = false;
     };
-  }, [locale, pincode, reload]);
+  }, [locale, pincode, savedPin, reload]);
 
   const load: Load = REAL
     ? real
@@ -184,7 +201,9 @@ export default function AccountPayments({ account }: { account: DemoAccount }) {
               {load.askAgainAt ? (
                 <p className="mt-1 text-sm text-muted">{c('codAskAgain', { date: date(load.askAgainAt) })}</p>
               ) : null}
-              <p className="mt-1 text-xs text-muted">{t('pincodeHint', { pincode })}</p>
+              <p className="mt-1 text-xs text-muted">
+                {ownPin ? t('pincodeHint', { pincode }) : t('pincodeHintNoAddress', { pincode })}
+              </p>
               {action === 'request' && !panel ? (
                 <button
                   type="button"
@@ -209,7 +228,7 @@ export default function AccountPayments({ account }: { account: DemoAccount }) {
                 <Suspense fallback={<div className="skeleton mt-3 h-40 rounded-card" aria-hidden="true" />}>
                   <CodRequestPanel
                     surface="account"
-                    pincode={pincode}
+                    pincode={ownPin ?? ''}
                     accountId={account.id}
                     onClose={() => {
                       setPanel(false);

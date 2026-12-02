@@ -23,6 +23,7 @@ import { UstaadGreeting } from '@/components/ustaad/shell/ustaad-gate';
 import type { Locale } from '@/i18n/routing';
 import { localePath } from '@/lib/locale-path';
 import { guardUstaadPage } from '@/lib/ustaad/page-guard';
+import { publishedUstaadAccess } from '@/lib/site-config-content';
 
 interface Props {
   params: Promise<{ locale: Locale }>;
@@ -30,11 +31,21 @@ interface Props {
 }
 
 /**
- * No network name in the tab title: during the staff preview the same page is served to everyone and the client gate
- * shows "page not found" to those refused, so the title must not name the network (review 2026-11-26). Still noindex
- * for the signed-out placeholder (founder 2026-12-01, decision logged): it is not a landing page.
+ * Tab title: the network's name and line once the network is open to everyone (audit 2026-12-02: it showed the home
+ * page's title). While it is off or in the staff preview the title stays generic, because the gate shows "page not
+ * found" to those refused (review 2026-11-26). Always noindex: it is not a landing page (founder 2026-12-01; `/mechanics`
+ * is the public page).
  */
-export const metadata: Metadata = { robots: { index: false, follow: false } };
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const robots = { index: false, follow: false };
+  if ((await publishedUstaadAccess()) !== 'open') return { robots };
+  const { locale } = await params;
+  const [shell, home] = await Promise.all([
+    getTranslations({ locale, namespace: 'ustaad.shell' }),
+    getTranslations({ locale, namespace: 'home.mechanicsBand' }),
+  ]);
+  return { title: shell('brand'), description: home('lead'), robots };
+}
 
 /** Shortcut tiles (spec 23 § 5 Home). Each opens its workstream's screen (B–E build them). */
 type ShortcutKey =

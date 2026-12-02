@@ -870,9 +870,12 @@ export function CheckoutForm() {
             )}
           </div>
         ) : null}
-        <p className="mt-5 rounded-lg bg-warning-bg px-3 py-2 text-sm text-warning">
+        <p className="mt-5 rounded-lg bg-warning-bg px-3 py-2 text-sm leading-6 text-warning">
           <span className="font-bold">{t('policyTitle')}</span> {t('policyNote')}{' '}
-          <Link href={`${prefix}/policies/returns`} className="font-bold underline underline-offset-2">
+          <Link
+            href={`${prefix}/policies/returns`}
+            className="inline-block min-h-6 font-bold underline underline-offset-2"
+          >
             {t('policyLink')}
           </Link>
         </p>

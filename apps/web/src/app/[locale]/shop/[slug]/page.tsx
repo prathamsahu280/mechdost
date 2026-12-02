@@ -20,7 +20,6 @@ import { RecommendationsSection } from '@/components/catalogue/recommendations-s
 import { SimilarSection, type SimilarItem } from '@/components/catalogue/similar-section';
 import { RecentlyViewedLazy } from '@/components/personalisation/recently-viewed-lazy';
 import { demoSimilar } from '@/lib/catalogue/demo-similar';
-import { fetchRecommendations } from '@/lib/catalogue/recommendations-source';
 import { recentLabels } from '@/lib/recent-labels';
 import { WishlistHeartLazy } from '@/components/catalogue/wishlist-lazy';
 import { AdminEditLazy } from '@/components/catalogue/admin-edit-lazy';
@@ -35,7 +34,7 @@ import { Container } from '@/components/ui/page-intro';
 import { DEMO_PRODUCTS, findProduct } from '@/demo/catalogue';
 import { productRating, productReviews, type RatingSummary, type SeedReview } from '@/demo/reviews';
 import { routing, type Locale } from '@/i18n/routing';
-import { fetchCatalogueProduct, fetchCataloguePage } from '@/lib/catalogue/api-source';
+import { loadApiProductPage } from '@/lib/catalogue/product-page-load';
 import { demoCard, demoProduct } from '@/lib/catalogue/demo-source';
 import type { CardView, ProductView } from '@/lib/catalogue/view';
 import { DATA_MODE, QUOTES_AVAILABLE } from '@/lib/data-mode';
@@ -74,18 +73,9 @@ interface Loaded {
 /** The product, its related products and its reviews; `null` → 404. Cached per request (metadata + page). */
 const load = cache(async (slug: string, locale: Locale): Promise<Loaded | null> => {
   if (DATA_MODE === 'api') {
-    const product = await fetchCatalogueProduct(slug, locale);
-    if (!product) return null;
-    const [page, similar] = await Promise.all([
-      fetchCataloguePage({ locale, category: product.category.slug, limit: 5 }),
-      fetchRecommendations([slug], 'similar', locale),
-    ]);
-    return {
-      product,
-      related: page.items.filter((p) => p.slug !== slug).slice(0, 4),
-      similar: similar.items.map((i) => ({ card: i.card, size: i.reason.size ?? null })),
-      reviews: null,
-    };
+    // A failed "related products" list leaves the section out instead of answering 500 (live 2026-12-02).
+    const data = await loadApiProductPage(slug, locale);
+    return data ? { ...data, reviews: null } : null;
   }
   const found = findProduct(slug);
   if (!found) return null;
@@ -270,7 +260,10 @@ export default async function ProductPage({ params }: Props) {
       <nav aria-label={t('breadcrumb')} className="text-sm text-muted">
         <ol className="flex flex-wrap items-center gap-2">
           <li>
-            <LocalLink href="/shop" className="font-bold text-ink hover:underline">
+            <LocalLink
+              href="/shop"
+              className="inline-flex min-h-6 items-center font-bold text-ink hover:underline"
+            >
               {t('back')}
             </LocalLink>
           </li>
@@ -281,7 +274,7 @@ export default async function ProductPage({ params }: Props) {
                 <LocalLink
                   href="/shop"
                   query={{ category: product.category.slug }}
-                  className="hover:underline"
+                  className="inline-flex min-h-6 items-center hover:underline"
                 >
                   {categoryName}
                 </LocalLink>
@@ -520,14 +513,15 @@ export default async function ProductPage({ params }: Props) {
               </p>
             ) : null}
             {/* A lucide line icon like the stock and delivery lines above (visual review 2026-11-30: the emoji broke the set). */}
-            <p className="mt-2 flex gap-2 text-sm text-muted">
-              <Ban aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-error" />
+            {/* leading-6 + an inline-block link: a 24 px target in the line (WCAG 2.5.8; audit 2026-12-02). */}
+            <p className="mt-2 flex gap-2 text-sm leading-6 text-muted">
+              <Ban aria-hidden="true" className="mt-1 size-4 shrink-0 text-error" />
               <span>
                 {t('policyNote')}{' '}
                 <LocalLink
                   href="/policies/returns"
                   data-track="product_returns_policy"
-                  className="font-bold text-ink underline underline-offset-2"
+                  className="inline-block min-h-6 font-bold text-ink underline underline-offset-2"
                 >
                   {t('policyLink')}
                 </LocalLink>

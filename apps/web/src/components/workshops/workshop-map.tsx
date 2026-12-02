@@ -283,7 +283,10 @@ export function WorkshopMap({
       m.touchZoomRotate.disableRotation();
       m.keyboard.disableRotation();
 
-      m.addControl(new maplibre.NavigationControl({ showCompass: false }), 'top-right');
+      // From 1024 px the map sits in the right column and its top edge can rest in the bottom-right corner, where the
+      // "Ask MechDost" button floats: the controls go top-left there (founder 2026-12-03, Q-LAUNCH-1 B).
+      const side = window.matchMedia('(min-width: 1024px)').matches ? 'top-left' : 'top-right';
+      m.addControl(new maplibre.NavigationControl({ showCompass: false }), side);
       const fullscreen = new maplibre.FullscreenControl({});
       fullscreen.on('fullscreenstart', () => {
         m.cooperativeGestures.disable();
@@ -291,7 +294,7 @@ export function WorkshopMap({
       fullscreen.on('fullscreenend', () => {
         if (touch) m.cooperativeGestures.enable();
       });
-      m.addControl(fullscreen, 'top-right');
+      m.addControl(fullscreen, side);
       const geolocate = new maplibre.GeolocateControl({
         positionOptions: { enableHighAccuracy: false, timeout: 10_000, maximumAge: 300_000 },
         trackUserLocation: false,
@@ -304,7 +307,7 @@ export function WorkshopMap({
         track('map_action', { action: 'locate' });
         locate.current?.({ lat: pos.coords.latitude, lng: pos.coords.longitude });
       });
-      m.addControl(geolocate, 'top-right');
+      m.addControl(geolocate, side);
       // MapLibre creates this button unnamed and labels it only after an async permission check; name it now so it
       // is never announced (or scanned) without a label (CI axe flake 2026-11-13). MapLibre overwrites it later.
       const locateButton = m.getContainer().querySelector<HTMLButtonElement>('.maplibregl-ctrl-geolocate');
@@ -317,7 +320,7 @@ export function WorkshopMap({
           track('map_action', { action: 'show_all' });
           fitAll.current();
         }),
-        'top-right',
+        side,
       );
       m.addControl(new maplibre.ScaleControl({ unit: 'metric', maxWidth: 96 }), 'bottom-left');
       map.current = m;

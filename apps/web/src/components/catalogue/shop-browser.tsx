@@ -415,6 +415,8 @@ export function ShopBrowser({
         ? 'border-accent-soft bg-accent-soft text-accent-soft-text'
         : 'border-line-card bg-surface text-ink hover:bg-pill'
     }`;
+  // The chosen chip opening in view and the fields' scroll margin are rules in globals.css (`.scroll-fade-x`,
+  // `form[role='search']`), not classes here: no bytes in the page's JS (audit 2026-12-02, JS budget).
   const field =
     'mt-1 min-h-11 w-full rounded-input border border-input-border bg-surface px-3 text-[15px] text-ink placeholder:text-muted';
   const filtered =
@@ -517,15 +519,18 @@ export function ShopBrowser({
         </div>
         <button
           type="submit"
-          className="press min-h-11 rounded-button bg-accent-button px-3 text-sm font-bold text-white hover:bg-accent-button-hover"
+          // Phones: a left-aligned button, so the floating "Ask MechDost" button never sits on it when the page opens
+          // (founder 2026-12-03, Q-LAUNCH-1 B: nothing interactive under it at the top and at the end of a page).
+          className="press min-h-11 rounded-button bg-accent-button px-3 text-sm font-bold text-white hover:bg-accent-button-hover max-tab:justify-self-start max-tab:px-6"
         >
           {c('searchSubmit')}
         </button>
       </form>
 
+      {/* Edge fade: a cut-off chip reads as "more this way" (audit 2026-12-02, `.scroll-fade-x` in globals.css). */}
       <nav
         aria-label={c('categoryLabel')}
-        className="no-scrollbar -mx-[5%] mt-5 overflow-x-auto px-[5%] pb-2"
+        className="no-scrollbar scroll-fade-x -mx-[5%] mt-5 overflow-x-auto px-[5%] pb-2"
       >
         <ul className="flex gap-2">
           {[undefined, ...CATEGORY_KEYS].map((k) => {

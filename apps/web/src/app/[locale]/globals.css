@@ -12,13 +12,15 @@
 
   body {
     @apply bg-bg font-sans text-ink antialiased;
-    /* room for the floating dock (64px tall, 12px above the safe area) */
-    padding-bottom: calc(92px + env(safe-area-inset-bottom));
+    /* Room at the end of every page for the floating dock and, above it, the "Ask MechDost" button (bottom 84 px, 52 px
+       tall, + 8 px): the last row of the page always scrolls clear of both (founder 2026-12-03, Q-LAUNCH-1 = A). */
+    padding-bottom: calc(144px + env(safe-area-inset-bottom));
   }
 
   @media (min-width: 1024px) {
     body {
-      padding-bottom: 0;
+      /* The button sits 24 px from the bottom, 48 px tall: the page ends 80 px lower so its last row clears it. */
+      padding-bottom: 80px;
     }
   }
 
@@ -740,6 +742,27 @@ html[data-compare-prompt] .assistant-launcher {
   visibility: hidden;
 }
 
+/* Pages marked data-launcher-compact (the shop listing) show the round 48 px button instead of the "Ask MechDost" pill
+   from 640 px: the pill rested on the last card of the first row at 1440 x 900 (founder 2026-12-03, Q-LAUNCH-1 B). The
+   label stays for screen readers. */
+@media (min-width: 640px) {
+  html:has([data-launcher-compact]) .assistant-launcher {
+    width: 3rem;
+    height: 3rem;
+    min-height: 3rem;
+    padding: 0;
+    border-radius: 9999px;
+  }
+  html:has([data-launcher-compact]) .assistant-launcher > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
 /* A form that carries data-launcher-avoid (the workshop booking form, with prices in its right column) keeps the
    button off the page: a fixed button over the form's right edge covers a price or a control at every scroll
    position, and pages cannot reserve space for something that follows the viewport (QA 2026-11-15, V5). */
@@ -822,13 +845,17 @@ html[data-consent-open] .assistant-sheet {
     --as-bottom: calc(1.5rem + var(--consent-h, 13rem) + 0.75rem);
   }
 }
+/* Phones (founder 2026-12-02: "you don't need to make the chatbot full screen"): a bottom sheet of 78 % of the screen
+   over the dimmed page, with a grab handle. It stands on the on-screen keyboard (--as-kb, the part of the layout
+   viewport the keyboard hides) and, while the keyboard is up, grows to the visible area above it (--as-vvh), so the
+   input is never covered; set by the panel from visualViewport. */
 @media (max-width: 639.98px) {
   .assistant-sheet {
     --as-gap: max(env(safe-area-inset-top), 0.5rem);
     inset: auto 0;
-    top: calc(var(--as-vvt, 0px) + var(--as-gap));
+    bottom: var(--as-kb, 0px);
     width: auto;
-    height: calc(var(--as-vvh, 100dvh) - var(--as-gap));
+    height: min(78dvh, calc(var(--as-vvh, 100dvh) - var(--as-gap)));
     max-height: none;
     border-bottom-width: 0;
     border-radius: var(--radius-dialog) var(--radius-dialog) 0 0;
@@ -836,6 +863,24 @@ html[data-consent-open] .assistant-sheet {
   }
   .assistant-sheet .assistant-composer {
     padding-bottom: env(safe-area-inset-bottom);
+  }
+  .assistant-grab {
+    display: block;
+    width: 42px;
+    height: 5px;
+    margin: 0 auto;
+    border-radius: 3px;
+    background: rgb(255 255 255 / 0.45);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .assistant-backdrop:not([hidden]) {
+    animation: assistant-dim 200ms ease-out;
+  }
+}
+@keyframes assistant-dim {
+  from {
+    opacity: 0;
   }
 }
 @keyframes assistant-rise {
@@ -1511,5 +1556,70 @@ img[data-img-broken] + [data-img-fallback-placeholder] {
   from {
     opacity: 0;
     transform: translateY(4px);
+  }
+}
+
+/* Sign-in page h1 follows the flow's mode (audit 2026-12-02: the sign-up screen still said "Sign in to MechDost").
+   Without :has() the sign-in title stays, as before. */
+.auth-h1-signup {
+  display: none;
+}
+.auth-page:has([data-auth-flow='signup']) .auth-h1-signup {
+  display: inline;
+}
+.auth-page:has([data-auth-flow='signup']) .auth-h1-signin {
+  display: none;
+}
+
+/* A horizontal chip row that runs past the screen fades at the edge that has more (audit 2026-12-02: "EV essenti…" cut
+   off with no sign of more). Where scroll-driven animations exist the fade follows the scroll position (none at the
+   start, none at the end); elsewhere only the right edge fades. */
+@property --fade-l {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --fade-r {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 32px;
+}
+/* The chosen chip opens in view of its row (Chromium 133+; elsewhere the row starts at its beginning). */
+.scroll-fade-x [aria-current='page'] {
+  scroll-initial-target: nearest;
+}
+/* Shop search, category and sort fields scrolled into view by keyboard keep their labels clear of the sticky header. */
+form[role='search'] :is(input, select) {
+  scroll-margin-top: 1.5rem;
+}
+.scroll-fade-x {
+  mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    #000 var(--fade-l),
+    #000 calc(100% - var(--fade-r)),
+    transparent 100%
+  );
+}
+@supports (animation-timeline: scroll()) {
+  .scroll-fade-x {
+    animation: scroll-fade-x linear both;
+    animation-timeline: scroll(self inline);
+  }
+}
+@keyframes scroll-fade-x {
+  0% {
+    --fade-l: 0px;
+    --fade-r: 32px;
+  }
+  8% {
+    --fade-l: 32px;
+  }
+  92% {
+    --fade-r: 32px;
+  }
+  100% {
+    --fade-l: 32px;
+    --fade-r: 0px;
   }
 }

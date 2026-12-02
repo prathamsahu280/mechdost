@@ -4,6 +4,7 @@ import { RoadsideRequest } from '@/components/roadside/roadside-request';
 import { ClientMessages } from '@/components/ui/client-messages';
 import { Container, PageIntro } from '@/components/ui/page-intro';
 import type { Locale } from '@/i18n/routing';
+import { alternatesFor } from '@/lib/seo';
 
 interface Props {
   params: Promise<{ locale: Locale }>;
@@ -12,7 +13,7 @@ interface Props {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'roadside' });
-  return { title: t('title'), description: t('lead') };
+  return { title: t('title'), description: t('lead'), alternates: alternatesFor('/roadside', locale) };
 }
 
 /** Roadside help (spec 22): location, vehicle, optional problem, then the advance. Sign-in is required. */

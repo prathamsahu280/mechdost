@@ -84,7 +84,7 @@ export const CHECK_TEXT: Readonly<Record<Check, string>> = {
   overlap: 'no two controls or text lines overlap, also while each control is hovered and focused',
   covered: 'no control or text is painted over by another control (hover backgrounds included)',
   launcher:
-    'the floating assistant button never sits over a price or a control (it may cover plain text only)',
+    'a floating button (assistant launcher, data-floating-overlay) never sits over a price or a control on the unscrolled page and at the page end (founder 2026-12-03, Q-LAUNCH-1 B: passing under it while scrolling is accepted; it may cover plain text)',
   clipped: 'no text is clipped; ellipsis only where designed and never on prices or button labels',
   aligned: 'cards in a row are equal height with aligned action rows; table cells line up across columns',
   tap: 'every target is at least 24 px (or spaced); under 44 px is noted',
@@ -117,6 +117,8 @@ export const BASE_CHECKS: readonly Check[] = [
   'inside',
   'overlap',
   'covered',
+  // Audit 2026-12-02: the launcher covered controls on rows that did not list this check.
+  'launcher',
   'clipped',
   'tap',
   'hscroll',
@@ -788,13 +790,13 @@ export const COMPONENTS: readonly ComponentDef[] = [
     code: 'CHR-ASSIST',
     page: 'Chrome',
     component:
-      'Assistant launcher and chat sheet (design 2026-12-02: 408 px sheet bottom-right from 640 px, full-height sheet on phones, starter questions when empty)',
+      'Assistant launcher and chat sheet (design 2026-12-02: 408 px sheet bottom-right from 640 px; phones a 78 % bottom sheet over the dimmed page with a grab handle (founder 2026-12-02), starter questions when empty)',
     path: '/',
     scope: '.assistant-launcher, [role="dialog"]',
     strategy: 'pairwise',
     params: [...env, { name: 'open', values: ['closed', 'first'] }],
     sweep: 8,
-    note: 'The sheet stands above the open privacy banner (never under or over it) from 640 px and covers the page on phones; it opens with a scale+fade from the launcher corner and always ends hidden after closing (unit guard test/assistant-ui.test.ts).',
+    note: 'The sheet stands above the open privacy banner (never under or over it) from 640 px; on phones it is a 78 % bottom sheet: the dimmed page shows above it, the dim area and a drag down on the handle close it, and the composer stays above the keyboard. It opens with a scale+fade from the launcher corner and always ends hidden after closing (unit guard test/assistant-ui.test.ts). The dim layer is a designed cover (modal), not a defect.',
   },
   {
     code: 'CHR-CONSENT',

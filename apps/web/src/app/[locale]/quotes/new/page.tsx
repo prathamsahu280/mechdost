@@ -43,7 +43,10 @@ export default async function NewQuotePage() {
   const t = await getTranslations('quote');
   return (
     <Container className="py-10 tab:py-14">
-      <LocalLink href="/shop" className="text-sm font-bold text-ink hover:underline">
+      <LocalLink
+        href="/shop"
+        className="inline-flex min-h-6 items-center text-sm font-bold text-ink hover:underline"
+      >
         ← {t('back')}
       </LocalLink>
       <div className="mt-5 grid gap-8 nav:grid-cols-[1fr_minmax(0,680px)] nav:items-start">

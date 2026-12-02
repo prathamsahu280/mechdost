@@ -16,7 +16,7 @@ export function PageIntro({
   as: Heading = 'h1',
 }: {
   eyebrow: ReactNode;
-  line1: string;
+  line1: ReactNode;
   line2?: string;
   lead?: string;
   as?: 'h1' | 'h2';

@@ -25,6 +25,8 @@ export const STATIC_PATHS: readonly string[] = [
   '/partners/apply/seller',
   '/partners/apply/garage',
   '/partners/apply/mechanic',
+  '/partners/apply/delivery_agent',
+  '/roadside',
   '/support/guest',
   '/policies/company',
   '/policies/delivery',

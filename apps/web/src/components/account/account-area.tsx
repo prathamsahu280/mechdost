@@ -55,10 +55,11 @@ import { CoinsSection } from './coins-section';
 import { useTickets } from '@/demo/support';
 import { SupportSection } from './support-section';
 import { useHydrated } from '@/demo/store';
-import { useOrderRows } from '@/lib/use-order-rows';
+import { useMoreRows, type MoreRows } from '@/lib/paged-rows';
+import { loadOrderPage, useOrderRows } from '@/lib/use-order-rows';
 import { OrderAgain } from './order-again';
-import { useServiceRows } from '@/lib/use-service-rows';
-import { useQuoteRows } from '@/lib/use-quote-rows';
+import { loadServicePage, useServiceRows } from '@/lib/use-service-rows';
+import { loadQuotePage, useQuoteRows } from '@/lib/use-quote-rows';
 import { DATA_MODE, SHOW_DEMO_CONTROLS } from '@/lib/data-mode';
 import { AUTH_MODE } from '@/lib/auth/mode';
 import { signOutEverywhere } from '@/lib/auth/sign-out';
@@ -536,6 +537,7 @@ function ListSection({
   empty,
   section,
   next,
+  more,
   children,
 }: {
   id: string;
@@ -544,8 +546,11 @@ function ListSection({
   /** Whose icon the empty state shows. */
   section: AccountSection;
   next: { href: string; label: string; track: string };
+  /** Full list only (no `limit`): "Show more" while the API has another page (cursor). */
+  more?: { rows: MoreRows; track: string };
   children: ReactNode;
 }) {
+  const t = useTranslations('account');
   // Empty state = one friendly line plus its single next action (design-system UX rules). Once the list has items,
   // the same action moves to the heading row.
   return (
@@ -576,7 +581,27 @@ function ListSection({
           </div>
         </div>
       ) : (
-        <ul className="mt-3 space-y-2">{children}</ul>
+        <>
+          <ul className="mt-3 space-y-2">{children}</ul>
+          {more?.rows.hasMore ? (
+            <div className="mt-3 text-center">
+              <button
+                type="button"
+                data-track={more.track}
+                aria-disabled={more.rows.busy ? true : undefined}
+                onClick={more.rows.load}
+                className={quiet}
+              >
+                {t('listMore')}
+              </button>
+              {more.rows.failed ? (
+                <p role="alert" className="mt-2 text-sm text-muted">
+                  {t('listMoreFailed')}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+        </>
       )}
     </section>
   );
@@ -612,8 +637,10 @@ function OrdersList({ limit }: { limit?: number }) {
   const o = useTranslations('order');
   const locale = useLocale();
   const prefix = usePrefix();
-  const { rows, status } = useOrderRows();
-  const orders = rows.slice(0, limit ?? 50);
+  const first = useOrderRows();
+  const { status } = first;
+  const { rows, more } = useMoreRows(first, locale, loadOrderPage);
+  const orders = limit === undefined ? rows : rows.slice(0, limit);
   return (
     <ListSection
       id={`orders-${String(limit ?? 'all')}`}
@@ -628,6 +655,7 @@ function OrdersList({ limit }: { limit?: number }) {
               : null
       }
       section="orders"
+      more={limit === undefined ? { rows: more, track: 'account_orders_more' } : undefined}
       next={{ href: `${prefix}/shop`, label: t('shopNow'), track: 'account_next_orders' }}
     >
       {orders.map((order) => (
@@ -654,9 +682,12 @@ function OrdersList({ limit }: { limit?: number }) {
 function ServicesList({ limit }: { limit?: number }) {
   const t = useTranslations('account');
   const r = useTranslations('request');
+  const locale = useLocale();
   const prefix = usePrefix();
-  const { rows, status } = useServiceRows();
-  const requests = rows.slice(0, limit ?? 50);
+  const first = useServiceRows();
+  const { status } = first;
+  const { rows, more } = useMoreRows(first, locale, loadServicePage);
+  const requests = limit === undefined ? rows : rows.slice(0, limit);
   return (
     <ListSection
       id={`services-${String(limit ?? 'all')}`}
@@ -671,6 +702,7 @@ function ServicesList({ limit }: { limit?: number }) {
               : null
       }
       section="services"
+      more={limit === undefined ? { rows: more, track: 'account_services_more' } : undefined}
       next={{ href: `${prefix}/workshops`, label: t('bookService'), track: 'account_next_services' }}
     >
       {requests.map((req) => (
@@ -696,8 +728,10 @@ function QuotesList({ limit }: { limit?: number }) {
   const q = useTranslations('quote');
   const locale = useLocale();
   const prefix = usePrefix();
-  const { rows, status } = useQuoteRows();
-  const quotes = rows.slice(0, limit ?? 50);
+  const first = useQuoteRows();
+  const { status } = first;
+  const { rows, more } = useMoreRows(first, locale, loadQuotePage);
+  const quotes = limit === undefined ? rows : rows.slice(0, limit);
   return (
     <ListSection
       id={`quotes-${String(limit ?? 'all')}`}
@@ -712,6 +746,7 @@ function QuotesList({ limit }: { limit?: number }) {
               : null
       }
       section="quotes"
+      more={limit === undefined ? { rows: more, track: 'account_quotes_more' } : undefined}
       next={{ href: `${prefix}/quotes/new`, label: t('newQuote'), track: 'account_next_quotes' }}
     >
       {quotes.map((quote) => (

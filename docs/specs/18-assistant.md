@@ -198,3 +198,15 @@ Evidence: `docs/research/my-garage-ai-how-to.md`. Everything stays OFF. Each ite
 - **Voice** (`stt.ts`): Sarvam sends `language_code=hi-IN`, `mode=codemix` and `keyterms` (up to 50 catalogue part names + brands, saaras:v4 only); `GARAGE_STT_HINDI_HINTS=false` restores auto-detect. Tests `test/garage-ai-stt-params.test.ts` (fake fetch, no vendor).
 - **Paper validators** (`paper-rules.ts`, called from `interpretPaperRead`): registration shape and state/UT list incl. BH series with OCR-confusion repair (O/I/S/B/Z, at most two changes, four-digit serial), validity span per kind, licence/insurance number shape, Devanagari date digits. The result is a draft: nothing is saved by the API, the UI says "check each field, then add them in Papers". Not built: comparing the paper's registration with the garage vehicle's (the AI vehicle facts deliberately carry no registration; queued with Q-GARAGE-AI-5). Tests `test/garage-ai-paper-rules.test.ts`.
 - **Eval set** (`garage-ai/eval/qa-set.ts`, `grade.ts`, CLI `src/cli/garage-ai-eval.ts`, script `eval:garage-ai`): see the decision. Model-free tests `test/garage-ai-eval-set.test.ts` prove every correct answer (arithmetic included) passes the code checks and a wrong figure does not. The real run is manual only.
+
+## Launcher always visible, pages end with a safe zone (2026-12-03, founder Q-LAUNCH-1 = A)
+
+The launcher is always visible (no JS added to it). Every page ends with bottom padding equal to the button's footprint
+(phones 144 px + safe area above the dock, from 1024 px 80 px), so the last row clears it. The state audit's
+`launcher` check runs in every row (decisions 2026-12-02 "Audit batch A fixes" for the expected failures).
+
+## Phones: 78 % bottom sheet (2026-12-02, founder)
+
+Under 640 px the chat is a bottom sheet of 78 % of the screen over the dimmed page (grab handle; the dim area, a drag
+down on the handle/header, the X and Esc close it), still modal and keyboard-aware (`--as-kb`, `--as-vvh`). Research
+and rules: decisions 2026-12-02 "Ask MechDost on phones"; design-system § "Ask MechDost" chat sheet.

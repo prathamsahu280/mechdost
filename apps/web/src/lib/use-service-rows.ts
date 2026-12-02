@@ -21,17 +21,21 @@ export interface ServiceRow {
 export interface ServiceRows {
   rows: ServiceRow[];
   status: 'ready' | 'loading' | 'error';
+  /** The next API page (cursor), null on the last one and in demo mode: "Show more" on the account list. */
+  nextCursor: string | null;
 }
 
 // Navigation, overview and list all read it on one page: one request serves them for a few seconds.
 let shared: { locale: string; at: number; promise: Promise<ServiceRows> } | null = null;
 
-async function loadApiRows(locale: string): Promise<ServiceRows> {
+/** One API page (pages of 20); the account list loads the next ones with `cursor` ("Show more", hard rule 7). */
+export async function loadServicePage(locale: string, cursor?: string): Promise<ServiceRows> {
   const { fetchMyServiceRequests } = await import('./service-api');
-  const res = await fetchMyServiceRequests(locale);
-  if (!res.ok) return { rows: [], status: 'error' };
+  const res = await fetchMyServiceRequests(locale, cursor);
+  if (!res.ok) return { rows: [], status: 'error', nextCursor: null };
   return {
     status: 'ready',
+    nextCursor: res.data.nextCursor,
     rows: res.data.items.map((r) => ({
       code: r.code,
       workshop: r.workshop?.name ?? null,
@@ -48,13 +52,13 @@ async function loadApiRows(locale: string): Promise<ServiceRows> {
 export function useServiceRows(): ServiceRows {
   const locale = useLocale();
   const demo = useRequests();
-  const [api, setApi] = useState<ServiceRows>({ rows: [], status: 'loading' });
+  const [api, setApi] = useState<ServiceRows>({ rows: [], status: 'loading', nextCursor: null });
 
   useEffect(() => {
     if (DATA_MODE !== 'api') return;
     let live = true;
     if (shared?.locale !== locale || Date.now() - shared.at > 5_000)
-      shared = { locale, at: Date.now(), promise: loadApiRows(locale) };
+      shared = { locale, at: Date.now(), promise: loadServicePage(locale) };
     void shared.promise.then((r) => {
       if (live) setApi(r);
     });
@@ -66,6 +70,7 @@ export function useServiceRows(): ServiceRows {
   if (DATA_MODE === 'api') return api;
   return {
     status: 'ready',
+    nextCursor: null,
     rows: demo.map((x) => {
       const stage = requestStage(x);
       return {

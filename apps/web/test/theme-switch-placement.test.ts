@@ -43,8 +43,10 @@ describe('theme switch placement', () => {
 
   it('the network name is words-for-screen-readers from 480 to 639 px (it overlapped the Izzat chip there)', () => {
     const src = read('src/app/[locale]/ustaad/layout.tsx');
-    expect(src).toContain('min-[480px]:sr-only');
-    expect(src).toContain('min-[640px]:not-sr-only');
+    // Since the name became a link (founder 2026-12-01): the link shows from 360 to 479 px and from 640 px; between,
+    // a plain screen-reader line keeps the name without an invisible tab stop.
+    expect(src).toContain('sr-only min-[360px]:hidden min-[480px]:block min-[640px]:hidden');
+    expect(src).toContain('min-[360px]:block min-[480px]:hidden min-[640px]:block');
   });
 
   it('the garage add-vehicle audit row opens its sheet (the hook only runs for a case with `open`)', () => {

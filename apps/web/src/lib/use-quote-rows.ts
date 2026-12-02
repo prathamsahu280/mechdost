@@ -19,18 +19,23 @@ export interface QuoteRow {
 export interface QuoteRows {
   rows: QuoteRow[];
   status: 'ready' | 'loading' | 'error';
+  /** The next API page (cursor), null on the last one and in demo mode: "Show more" on the account list. */
+  nextCursor: string | null;
 }
 
 // Navigation, overview and list all read it on one page: one request serves them for a few seconds.
 let shared: { locale: string; at: number; promise: Promise<QuoteRows> } | null = null;
 
-async function loadApiRows(locale: string): Promise<QuoteRows> {
+/** One API page (pages of 20); the account list loads the next ones with `cursor` ("Show more", hard rule 7). */
+export async function loadQuotePage(locale: string, cursor?: string): Promise<QuoteRows> {
   const { fetchMyQuotes } = await import('./quote-api');
-  const res = await fetchMyQuotes(locale);
+  const res = await fetchMyQuotes(locale, cursor);
   // Signed out: nothing to list (the account page shows the sign-in card), not an error.
-  if (!res.ok) return { rows: [], status: res.code === 'AUTH_REQUIRED' ? 'ready' : 'error' };
+  if (!res.ok)
+    return { rows: [], status: res.code === 'AUTH_REQUIRED' ? 'ready' : 'error', nextCursor: null };
   return {
     status: 'ready',
+    nextCursor: res.data.nextCursor,
     rows: res.data.items.map((q) => ({
       code: q.code,
       createdAt: q.createdAt,
@@ -47,13 +52,13 @@ async function loadApiRows(locale: string): Promise<QuoteRows> {
 export function useQuoteRows(): QuoteRows {
   const locale = useLocale();
   const demo = useQuotes();
-  const [api, setApi] = useState<QuoteRows>({ rows: [], status: 'loading' });
+  const [api, setApi] = useState<QuoteRows>({ rows: [], status: 'loading', nextCursor: null });
 
   useEffect(() => {
     if (DATA_MODE !== 'api') return;
     let live = true;
     if (shared?.locale !== locale || Date.now() - shared.at > 5_000)
-      shared = { locale, at: Date.now(), promise: loadApiRows(locale) };
+      shared = { locale, at: Date.now(), promise: loadQuotePage(locale) };
     void shared.promise.then((r) => {
       if (live) setApi(r);
     });
@@ -65,6 +70,7 @@ export function useQuoteRows(): QuoteRows {
   if (DATA_MODE === 'api') return api;
   return {
     status: 'ready',
+    nextCursor: null,
     rows: demo.map((q) => ({
       code: q.code,
       createdAt: q.createdAt,

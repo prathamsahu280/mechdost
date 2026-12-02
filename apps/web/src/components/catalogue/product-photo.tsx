@@ -45,6 +45,9 @@ export function ProductPhoto({
     height: photo.height,
     sizes,
     preload: priority,
+    // The page's largest paint starts at high priority (audit 2026-12-02: it loaded at Low; React copies this onto
+    // the preload link it adds for the image).
+    ...(priority ? { fetchPriority: 'high' as const } : {}),
     loader: productPhotoLoader,
     // Inline `contain` makes Next size the blur placeholder like the photo (a class would leave it `cover`, so it showed
     // as a haze around the picture once the image fills its box; 2026-11-23).

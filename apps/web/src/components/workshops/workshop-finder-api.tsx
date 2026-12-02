@@ -165,6 +165,13 @@ export function WorkshopFinderApi() {
   );
   const pinUnknown =
     results.kind === 'error' && (results.code === 'PINCODE_UNKNOWN' || results.code === 'VALIDATION');
+  const noneFound = results.kind === 'ok' && list.length === 0;
+  const switchMode = (next: ServiceMode) => {
+    setMode(next);
+    setSelected(null);
+    setResults({ kind: 'idle' });
+    track('service_mode_selected', { mode: next });
+  };
 
   return (
     <div>
@@ -176,15 +183,7 @@ export function WorkshopFinderApi() {
           {t('title')}
         </h2>
         <div className="mt-4">
-          <ServiceModeSwitch
-            mode={mode}
-            onChange={(next) => {
-              setMode(next);
-              setSelected(null);
-              setResults({ kind: 'idle' });
-              track('service_mode_selected', { mode: next });
-            }}
-          />
+          <ServiceModeSwitch mode={mode} onChange={switchMode} />
         </div>
         {home ? (
           <div className="mt-4 max-w-xl space-y-3">
@@ -201,7 +200,10 @@ export function WorkshopFinderApi() {
             />
           </div>
         ) : null}
-        <div className={`mt-4 grid gap-3 tab:grid-cols-[1fr_1fr_auto] tab:items-end ${home ? 'hidden' : ''}`}>
+        {/* Phones: the fields stop short of the "Ask MechDost" button's lane (Q-LAUNCH-1 B, 2026-12-03). */}
+        <div
+          className={`mt-4 grid gap-3 max-tab:pr-[60px] tab:grid-cols-[1fr_1fr_auto] tab:items-end ${home ? 'hidden' : ''}`}
+        >
           <div>
             <label htmlFor="finder-pin" className="text-xs font-bold text-muted">
               {t('pinLabel')}
@@ -315,7 +317,8 @@ export function WorkshopFinderApi() {
             <p role="status" className="text-sm font-bold text-ink">
               {t('results', { count: list.length })}
             </p>
-            {origin ? (
+            {/* No sort line over an empty result (audit 2026-12-02): there is nothing to sort. */}
+            {origin && list.length > 0 ? (
               <p className="text-xs text-muted">
                 {origin.source === 'pin'
                   ? t('sortedByPin', { pin: origin.pin ?? '' })
@@ -328,10 +331,28 @@ export function WorkshopFinderApi() {
         ) : null}
       </div>
 
-      {results.kind === 'ok' && list.length === 0 ? (
-        <p className="mt-4 rounded-card border border-line-card bg-surface p-6 text-muted">
-          {home ? h('homeNone') : w('api_noneNearby')}
-        </p>
+      {/* Empty result: one message and its one next action (design-system empty states; audit 2026-12-02). */}
+      {noneFound ? (
+        <div className="mt-4 rounded-card border border-line-card bg-surface p-6">
+          <p className="text-muted">{home ? h('homeNone') : w('api_noneNearby')}</p>
+          <button
+            type="button"
+            data-track={home ? 'finder_empty_book_at_workshop' : 'finder_empty_let_mechdost_choose'}
+            onClick={() => {
+              if (home) {
+                switchMode('workshop');
+                return;
+              }
+              setChoosing(true);
+              window.requestAnimationFrame(() => {
+                document.getElementById('choose-title')?.scrollIntoView({ block: 'start' });
+              });
+            }}
+            className="press mt-4 inline-flex min-h-11 items-center rounded-button bg-accent-button px-5 text-sm font-bold text-white hover:bg-accent-button-hover"
+          >
+            {home ? h('bookAtWorkshop') : w('api_chooseSubmit')}
+          </button>
+        </div>
       ) : null}
 
       {list.length > 0 ? (
@@ -422,7 +443,7 @@ export function WorkshopFinderApi() {
                 {w('api_chooseCancel')}
               </button>
             </div>
-          ) : (
+          ) : noneFound ? null : (
             <button
               type="button"
               data-track="finder_let_mechdost_choose"

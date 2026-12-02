@@ -521,3 +521,10 @@ The network analytics roll-up reads the network tables and `ustaad_member_active
 - **Audit batch B (2026-12-02):** client `admin_site_change` gains action `draft` (a city manager's content or policy
   save without `content:publish`); click ids `admin_mechanic_{approved|paused|suspended}`,
   `admin_workshop_change_approve|reject`, `admin_payout_entries_csv`.
+
+## Audit batch A clicks (2026-12-02, decisions 2026-12-02 "Audit batch A fixes")
+
+Client clicks through `data-track` (no properties, no ids): `ustaad_header_name` (network name in the network header,
+typed in `USTAAD_CLIENT_EVENT_SCHEMAS`), `account_orders_more`, `account_services_more`, `account_quotes_more`
+("Show more" on the account lists), `finder_empty_let_mechdost_choose`, `finder_empty_book_at_workshop`,
+`finder_empty_show_all` (the one action of the empty workshop result).
