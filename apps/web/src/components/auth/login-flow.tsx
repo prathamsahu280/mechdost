@@ -33,6 +33,7 @@ import type { PasswordResult } from '@/lib/auth/firebase-client';
 import { createAnnouncer } from '@/lib/auth/announcer';
 import { createSendSlot } from '@/lib/auth/background-send';
 import { warmSignInApi } from '@/lib/auth/warm-api';
+import { seedSignInMe } from '@/lib/auth/signin-me';
 import { afterSignInPath } from '@/lib/auth/landing';
 import { writeWelcome } from '@/lib/auth/welcome-flag';
 import { startTiming, type AuthFlow, type AuthOutcome, type AuthTiming } from '@/lib/auth/auth-timing';
@@ -368,6 +369,8 @@ export function LoginFlow() {
     // Real mode: fold the guest cart into the saved one. Started before the session flips so the header's sync waits for it.
     void import('@/lib/cart-sync').then((m) => m.mergeAtSignIn(locale === 'hi' ? 'hi' : 'en'));
     const account = adoptRealAccount(me);
+    // The landing page starts from this answer instead of asking `/v1/me` again first (admin frame, 2026-12-03).
+    seedSignInMe(me);
     return done(account, event(account.role));
   }
 
@@ -658,6 +661,11 @@ export function LoginFlow() {
       setIdentifier(who);
       setStaffPhone(res.phone);
       attempt.note({ codeStepMs: attempt.elapsed() });
+      // While the SMS travels and the code is typed (staff confirm speed, 2026-12-03): fetch the staff landing and the
+      // admin data client, and keep the API connection warm. Prefetches only; nothing is shown before the sign-in ends.
+      router.prefetch(afterSignInPath({ next, role: 'admin', locale }));
+      void import('@/lib/admin-api').catch(() => undefined);
+      warmSignInApi(API_BASE);
       goTo('staff');
       setStaffSendState('sending');
       void startStaffSend(r, res.phone, attempt); // never rejects: its own handlers show the outcome
@@ -729,13 +737,14 @@ export function LoginFlow() {
     }
     await guarded(t('verifying'), async () => {
       const r = await real();
+      const attempt = startTiming('staff_code');
+      const since = performance.now();
       // The code belongs to the send running behind the step: wait for it (Firebase checks a code against that send).
-      const sent = await staffSend.current.latest();
+      const sent = await attempt.stage('sendWaitMs', () => staffSend.current.latest());
       if (sent && !sent.ok) {
         phoneFail(sent.reason === 'phone' ? 'unavailable' : sent.reason, sent.code);
         return undefined;
       }
-      const attempt = startTiming('staff_code');
       timing.current = attempt;
       // A signed challenge from the password step replaces the second bot check (single use; the API falls back to
       // a Cloudflare check when it is refused). Without one, the check runs beside the code check (the token is
@@ -768,7 +777,8 @@ export function LoginFlow() {
         return undefined;
       }
       pendingPassword.current = '';
-      attempt.note({ exchangeMs: res.timing.exchangeMs, ...res.timing.server });
+      // The Google calls inside the confirm and the exchange, from Resource Timing (2026-12-03).
+      attempt.note({ exchangeMs: res.timing.exchangeMs, ...res.timing.server, ...r.googleSplitSince(since) });
       const finished = await attempt.stage('finishMs', () => finishReal((role) => `login_${role}`, res.me));
       reportTiming(attempt, finished === 'leaving' ? 'ok' : 'error');
       return finished;

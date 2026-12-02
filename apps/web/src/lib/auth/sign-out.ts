@@ -2,6 +2,7 @@ import { signOut } from '@/demo/session';
 import { clearCart } from '@/demo/store';
 import { forgetDeviceKey } from './device-key';
 import { AUTH_MODE } from './mode';
+import { clearSignInMe } from './signin-me';
 
 /** `<html data-signing-out>` hides the page content at once, so nothing of the signed-out account stays on screen. */
 export const SIGNING_OUT_ATTRIBUTE = 'data-signing-out';
@@ -60,6 +61,8 @@ export function forgetAccountOnDevice(): void {
   signOut();
   // The device session key goes with the sign-in (decision 2026-11-29): nothing may resume a session after a sign-out.
   forgetDeviceKey();
+  // The sign-in answer's profile kept for the landing page (`signin-me.ts`) goes too.
+  clearSignInMe();
   // Recently viewed (personalisation phase 2) may hold the account's merged list: forget it and the merge mark, so the
   // next person on this browser neither sees it nor sends it to their account (shared devices). Inline keys (same as
   // `RECENT_KEY` in recently-viewed-store.ts and `MERGED_KEY` in recently-viewed-sync.ts; pinned by a test) so the

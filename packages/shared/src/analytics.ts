@@ -845,6 +845,14 @@ export const CLIENT_EVENT_SCHEMAS = {
       codeStepMs: AUTH_MS.optional(),
       /** Staff: where the reCAPTCHA Enterprise warm-up stood when the SMS send started. */
       captchaWarm: z.enum(['cold', 'pending', 'ready', 'failed']).optional(),
+      /** Staff code step (2026-12-03): waiting for the SMS send the code belongs to (~0 when it came by SMS). */
+      sendWaitMs: AUTH_MS.optional(),
+      /** Staff code step (2026-12-03), from Resource Timing: Google checking the code (`accounts:signInWithPhoneNumber`),
+       *  the SDK's user reloads after the confirm and the exchange (`accounts:lookup`, summed), the custom-token
+       *  exchange call (`accounts:signInWithCustomToken`). Absent when the browser has no Resource Timing. */
+      fbVerifyMs: AUTH_MS.optional(),
+      fbLookupMs: AUTH_MS.optional(),
+      fbTokenMs: AUTH_MS.optional(),
       totalMs: AUTH_MS,
       challengeShown: z.boolean(),
       /** The second staff call went without a Cloudflare check (signed staff challenge). */

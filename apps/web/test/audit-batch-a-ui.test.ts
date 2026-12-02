@@ -88,9 +88,11 @@ describe('product page LCP picture', () => {
     expect(read('components/catalogue/product-photo.tsx')).toContain(
       "...(priority ? { fetchPriority: 'high' as const } : {})",
     );
+    // The column width lives in the one sizes table (lib/product-photo-sizes.ts, 2026-12-03); the page uses it.
     const page = read('app/[locale]/shop/[slug]/page.tsx');
-    expect(page).toMatch(
-      /priority=\{i === 0\}[\s\S]{0,160}sizes="\(min-width: 1024px\) 620px, \(min-width: 768px\) 45vw, 90vw"/,
+    expect(page).toMatch(/priority=\{i === 0\}[\s\S]{0,160}sizes=\{PHOTO_SIZES\.hero\}/);
+    expect(read('lib/product-photo-sizes.ts')).toContain(
+      "hero: '(min-width: 1024px) 620px, (min-width: 768px) 45vw, 90vw'",
     );
   });
 });
