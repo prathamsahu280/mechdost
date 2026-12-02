@@ -49,7 +49,7 @@ export function UstaadNotEligible() {
       )}
       <Link
         href={localePath('/partners/apply/garage', locale)}
-        className="text-sm font-bold text-ink underline"
+        className="inline-flex min-h-11 items-center text-sm font-bold text-ink underline"
         data-track="ustaad_gate_register_workshop"
       >
         {t('notEligibleWorkshop')}

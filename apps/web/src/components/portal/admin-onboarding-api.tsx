@@ -420,53 +420,55 @@ function ApplicationDetails({ app: a, kind }: { app: ApplicationDetailDto; kind:
           ) : null}
         </dl>
       ) : (
-        <dl className="space-y-1 text-sm text-ink">
+        <>
           {a.businessName ? (
-            <div data-user-content className="font-bold">
+            <p data-user-content className="text-sm font-bold text-ink">
               {a.businessName}
-            </div>
+            </p>
           ) : null}
-          {a.gstNumber ? (
-            <div>
-              <dt className="inline font-bold">
-                {a.gstStatus === 'enrolled' ? t('appEnrolment') : t('appGstin')}:
-              </dt>{' '}
-              <dd className="inline">{a.gstNumber}</dd>
-            </div>
-          ) : null}
-          {a.addressLine ? (
-            <div>
-              <dt className="inline font-bold">{t('appAddress')}:</dt>{' '}
-              <dd data-user-content className="inline">
-                {a.addressLine}
-                {a.landmark ? `, ${a.landmark}` : ''}
-              </dd>
-            </div>
-          ) : null}
-          {a.location ? (
-            <div>
-              <dt className="inline font-bold">{t('appLocation')}:</dt>{' '}
-              <dd className="inline">
-                <a
-                  href={`https://www.openstreetmap.org/?mlat=${String(a.location.lat)}&mlon=${String(a.location.lng)}#map=17/${String(a.location.lat)}/${String(a.location.lng)}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-bold text-accent-soft-text underline"
-                >
-                  {source === 'gps' || source === 'search' || source === 'pin'
-                    ? t(LOCATION_SOURCE[source])
-                    : t('appLocation')}
-                </a>
-              </dd>
-            </div>
-          ) : null}
-          {kind === 'seller' ? (
-            <div>
-              <dt className="inline font-bold">{t('appProducts')}:</dt>{' '}
-              <dd className="inline">{t('appProductCount', { count: a.products })}</dd>
-            </div>
-          ) : null}
-        </dl>
+          <dl className="space-y-1 text-sm text-ink">
+            {a.gstNumber ? (
+              <div>
+                <dt className="inline font-bold">
+                  {a.gstStatus === 'enrolled' ? t('appEnrolment') : t('appGstin')}:
+                </dt>{' '}
+                <dd className="inline">{a.gstNumber}</dd>
+              </div>
+            ) : null}
+            {a.addressLine ? (
+              <div>
+                <dt className="inline font-bold">{t('appAddress')}:</dt>{' '}
+                <dd data-user-content className="inline">
+                  {a.addressLine}
+                  {a.landmark ? `, ${a.landmark}` : ''}
+                </dd>
+              </div>
+            ) : null}
+            {a.location ? (
+              <div>
+                <dt className="inline font-bold">{t('appLocation')}:</dt>{' '}
+                <dd className="inline">
+                  <a
+                    href={`https://www.openstreetmap.org/?mlat=${String(a.location.lat)}&mlon=${String(a.location.lng)}#map=17/${String(a.location.lat)}/${String(a.location.lng)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-bold text-accent-soft-text underline"
+                  >
+                    {source === 'gps' || source === 'search' || source === 'pin'
+                      ? t(LOCATION_SOURCE[source])
+                      : t('appLocation')}
+                  </a>
+                </dd>
+              </div>
+            ) : null}
+            {kind === 'seller' ? (
+              <div>
+                <dt className="inline font-bold">{t('appProducts')}:</dt>{' '}
+                <dd className="inline">{t('appProductCount', { count: a.products })}</dd>
+              </div>
+            ) : null}
+          </dl>
+        </>
       )}
       {a.duplicateGstin ? (
         <p role="note" className="mt-2 rounded-lg bg-warning-bg px-3 py-2 text-sm font-bold text-warning">
