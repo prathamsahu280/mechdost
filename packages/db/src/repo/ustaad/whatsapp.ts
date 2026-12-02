@@ -14,7 +14,7 @@
  *   conditional on `version`, and every queued message has an idempotency key (`queueWhatsApp` dedupe).
  * - Every decision is one server event `ustaad_whatsapp_decision` with a reason code (spec 12).
  */
-import { and, eq, gte, inArray, isNull, lt, lte, or, sql } from 'drizzle-orm';
+import { and, eq, gte, inArray, lte, sql } from 'drizzle-orm';
 import {
   USTAAD_WA_EVENT,
   USTAAD_WA_KINDS,

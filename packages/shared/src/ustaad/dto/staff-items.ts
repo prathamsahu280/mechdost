@@ -6,7 +6,7 @@
  * Pin and feature (founder 2026-12-02: "yes u can add pinned or featured post") are posts-only.
  */
 import { z } from 'zod';
-import { REPORT_TARGETS } from '../codes';
+import type { REPORT_TARGETS } from '../codes';
 import { MODERATION_DECISIONS } from './moderation';
 
 const reasonCode = z.string().regex(/^[a-z][a-z0-9_]{1,40}$/);
@@ -15,9 +15,9 @@ const note = z.string().trim().min(1).max(500);
 /** Items a staff member may act on in place (messages stay report-only: DM content is read only from a report). */
 export const STAFF_ITEM_TARGETS = ['post', 'story', 'comment', 'question', 'answer', 'member'] as const;
 export type StaffItemTarget = (typeof STAFF_ITEM_TARGETS)[number];
-// Every in-place target is also a report target (compile-time check).
-const _targets: readonly (typeof REPORT_TARGETS)[number][] = STAFF_ITEM_TARGETS;
-void _targets;
+// Every in-place target is also a report target (compile-time check: `never` would not accept `true`).
+type TargetsAreReportTargets = StaffItemTarget extends (typeof REPORT_TARGETS)[number] ? true : never;
+const _targetsAreReportTargets: TargetsAreReportTargets = true;
 
 const Item = z.object({ targetType: z.enum(STAFF_ITEM_TARGETS), targetId: z.uuid() }).strict();
 
