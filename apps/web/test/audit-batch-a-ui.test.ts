@@ -35,9 +35,13 @@ describe('shop: category chips', () => {
   it('the row fades at its edges and keeps the chosen chip in view; fields clear the sticky header', () => {
     expect(shop).toContain('scroll-fade-x');
     // CSS only (JS budget): the chosen chip is its row's initial scroll target.
-    expect(shop).toContain('[scroll-initial-target:nearest]');
+    expect(read('app/[locale]/globals.css')).toMatch(
+      /\.scroll-fade-x \[aria-current='page'\] \{\s*scroll-initial-target: nearest;/,
+    );
     expect(shop).not.toContain('row.scrollLeft =');
-    expect(shop).toMatch(/const field =\s*'[^']*scroll-mt-6/);
+    expect(read('app/[locale]/globals.css')).toMatch(
+      /form\[role='search'\] :is\(input, select\) \{\s*scroll-margin-top/,
+    );
     const css = read('app/[locale]/globals.css');
     expect(css).toMatch(/\.scroll-fade-x \{\s*mask-image/);
     expect(css).toContain('animation-timeline: scroll(self inline)');
@@ -118,5 +122,24 @@ describe('copy fixes (founder 2026-11-27 and 2026-12-02)', () => {
     expect(hi.home.route.step1Body).toContain('मंज़ूर');
     expect(en.pages.shop.titleLine2).toBe('Across Chhattisgarh.');
     expect(hi.pages.shop.titleLine2).toContain('छत्तीसगढ़');
+  });
+});
+
+describe('launcher clear spot at rest (founder 2026-12-03, Q-LAUNCH-1 B)', () => {
+  it('the audit judges the launcher at the top and at the end of the page only', () => {
+    const geo = readFileSync(new URL('../e2e/state-audit/geometry.ts', import.meta.url), 'utf8');
+    expect(geo).toMatch(/has\('launcher'\) &&\s*launcherAt &&/);
+    expect(geo).toContain('for (const y of [0, document.documentElement.scrollHeight - vh])');
+  });
+  it('phone first views keep controls out of the button lane', () => {
+    expect(read('components/catalogue/shop-browser.tsx')).toContain(
+      'max-tab:justify-self-start max-tab:px-6',
+    );
+    expect(read('components/home/hero.tsx')).toContain('max-sm:mr-[60px]');
+    for (const f of [
+      'components/workshops/workshop-finder-api.tsx',
+      'components/workshops/workshop-finder.tsx',
+    ])
+      expect(read(f)).toContain('max-tab:pr-[60px]');
   });
 });

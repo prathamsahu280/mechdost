@@ -1394,6 +1394,14 @@ img[data-img-broken] + [data-img-fallback-placeholder] {
   inherits: false;
   initial-value: 32px;
 }
+/* The chosen chip opens in view of its row (Chromium 133+; elsewhere the row starts at its beginning). */
+.scroll-fade-x [aria-current='page'] {
+  scroll-initial-target: nearest;
+}
+/* Shop search, category and sort fields scrolled into view by keyboard keep their labels clear of the sticky header. */
+form[role='search'] :is(input, select) {
+  scroll-margin-top: 1.5rem;
+}
 .scroll-fade-x {
   mask-image: linear-gradient(
     to right,

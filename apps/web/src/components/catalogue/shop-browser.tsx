@@ -413,13 +413,13 @@ export function ShopBrowser({
   const chip = (active: boolean) =>
     `press inline-flex min-h-10 items-center gap-2 rounded-pill border px-4 text-[13px] font-bold whitespace-nowrap transition-colors duration-[var(--duration-base)] ${
       active
-        ? // The chosen chip opens in view of its row (audit 2026-12-02); CSS only, no JS (JS budget).
-          'border-accent-soft bg-accent-soft text-accent-soft-text [scroll-initial-target:nearest]'
+        ? 'border-accent-soft bg-accent-soft text-accent-soft-text'
         : 'border-line-card bg-surface text-ink hover:bg-pill'
     }`;
-  // `scroll-mt-6`: a field scrolled into view (keyboard focus) keeps its label clear of the sticky header too.
+  // The chosen chip opening in view and the fields' scroll margin are rules in globals.css (`.scroll-fade-x`,
+  // `form[role='search']`), not classes here: no bytes in the page's JS (audit 2026-12-02, JS budget).
   const field =
-    'mt-1 min-h-11 w-full scroll-mt-6 rounded-input border border-input-border bg-surface px-3 text-[15px] text-ink placeholder:text-muted';
+    'mt-1 min-h-11 w-full rounded-input border border-input-border bg-surface px-3 text-[15px] text-ink placeholder:text-muted';
   const filtered =
     state.query !== '' ||
     state.category !== undefined ||
