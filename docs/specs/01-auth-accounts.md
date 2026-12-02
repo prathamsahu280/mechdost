@@ -414,6 +414,15 @@ Founder, 2026-11-29: "my garage looks nothing like the html u gave", "my garage 
   vehicle placeholder is now one line: "When did I last change the oil?" / "ऑयल आख़िरी बार कब बदला?". Guard:
   `apps/web/test/composer-sweep.test.ts`.
 
+## My Garage bay with real photos (2026-12-02, founder-approved demo v2)
+
+- **What the bay is:** the approved demo v2 on real data (`components/garage/g-bay.tsx`): a ceiling lamp on a pull cord (`<button aria-pressed>`) that dims the bay and lights the vehicle's own headlights (beam) and tail lights; a roller shutter that rolls up on open and between vehicles (lifts once the next photo has decoded, at most 600 ms); swipe, the arrows, the arrow keys on the focused bay and a rail of the saved vehicles switch bays; each vehicle drives in nose first and dips as it brakes; parallax wall and floor; pointer tilt on desktops and opt-in device tilt (the Tilt switch; iOS asks inside the click; no reading within 1 s says why); floor reflection, contact shadow, the lamp's sheen and the lamp-off shade masked to the photo. Daytime bay with a window in light theme, the night garage in dark. Transform and opacity only; reduced motion turns every animation and the shutter off.
+- **Which vehicles get a photo:** an exact catalogue make + model + type match (`photoFor` in `content/vehicle-photos.ts`); 35 models today. Others keep the drawing (same lamp, shutter and switching, no lights). Admin switch `garage.vehicle_photos_enabled` (spec 08) arrives as `GarageFullDto.vehiclePhotos` (missing = on); demo mode is always on.
+- **Credits:** under the bay "Photo: <author>, <licence> · edited" linked to the Commons page (the line keeps its height for vehicles without a photo, so nothing shifts); the public page `/photo-credits` (footer) lists every photo with author, source, licence and changes; CC BY-SA ones say the edited cut-out is shared under the same licence.
+- **Not built (founder 2026-12-02):** tap-on-parts check points and part cards (positions kept in the data module, status helper `lib/garage/bay-model.ts` ready), and any sound. Planned: real sounds and a "start the vehicle" interaction.
+- **Images:** `<picture>` AVIF then WebP at 640 / 1280 px, `sizes` 92vw (420 px from 1024 px), width 1280 height 800, the current photo `fetchpriority="high"`, rail minis 640 px WebP `loading="lazy"`. The mask and reflection reuse the file the browser picked (no second download).
+- **Tests:** `test/vehicle-photos.test.ts` (mapping both ways, exact match only, admin switch, credit per photo, coordinates in range, check points ≥ 9 % apart), `test/garage-bay-model.test.ts` (check-point status from real data, lights SVG), `test/garage-photos-switch.test.ts`, API `garage.test.ts` ("says whether vehicle photos are on"), db `vehicle-photos-manifest.test.ts`. Audit row `ACC-MYGARAGE-BAY` (photos / no photo, lamp on / off, 320–1440, both themes, en + hi).
+
 ## Vehicle picker (founder 2026-12-01)
 
 Every form that asks for a vehicle uses one picker (`apps/web/src/components/vehicles/vehicle-picker.tsx`): the form's

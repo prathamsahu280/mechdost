@@ -4191,3 +4191,39 @@ photos are shared under the same CC BY-SA version**, and the app must credit eve
 "Photo: author, licence" line where shown; Q-GAR-PHOTO-1, not built). A copyright licence does not clear trademarks
 or designs: photos only identify the owner's vehicle. Models without a usable photo keep the drawn art (gaps in the
 manifest). Research: `docs/research/garage-vehicle-imagery.md` § Free licensed photos.
+
+## 2026-12-02 - My Garage bay with real photos is built (founder: demo v2 approved, "we will do the my garage thing after")
+
+Founder approved the interactive bay demo v2 with real photos ("first show me the final demo with the real images,
+complete demo" → approved) and accepted the credits (Q-GAR-PHOTO-1 (a) closed). Built on branch `feat/garage-bay-photos`.
+
+- **Which photo:** a vehicle shows a photo only when its make, model and type match a catalogue model exactly (case and
+  spacing aside; what the vehicle picker saves), never through aliases ("Activa" is the 2001-08 model, "auto" is the
+  Bajaj RE): a guess would show the wrong vehicle. Everything else keeps the drawing. Mapping, per-photo ground line,
+  headlights, tail lights, beam direction and check-point positions live in ONE module,
+  `apps/web/src/content/vehicle-photos.ts` (test `apps/web/test/vehicle-photos.test.ts`). The six demo vehicles keep the
+  demo's numbers; the other 29 were placed on 1280 px review sheets.
+- **Photos shipped: 35 models** (every processed output viewed at 1280 px on dark and light backgrounds). 15 rejects
+  moved to manifest `gaps` (background fragments, cut-off parts, one readable plate, a person behind the spokes, a
+  Platina 110 sold as the 100, bank and show liveries) and 7 downloads refused with HTTP 429 moved to gaps as
+  `not_processed` with their candidate kept (rerun with `--only`). Files in `apps/web/public/vehicles/`; the manifest
+  test now requires every file of every credited photo and no orphan files. The temporary photos workflow is deleted.
+- **Licence handling:** a credit line under the bay ("Photo: author, licence · edited", linked to the Commons page;
+  author and licence in `lang="en"`) and a Photo credits page `/photo-credits` (en + hi, footer link) with author,
+  source, licence link, changes from the modification codes, and "This edited cut-out is shared under CC BY-SA x.0"
+  for share-alike photos; a note that a photo only identifies the owner's vehicle (no maker connection).
+- **Admin switch (hard rule 8):** operational setting `garage.vehicle_photos_enabled` (boolean, default on, global;
+  Admin → Settings → Catalogue). The full-garage answer carries it as `vehiclePhotos`; off shows every vehicle as the
+  drawing with no credit line. One model's photo is hidden by moving it to the manifest `gaps` (a per-model setting
+  would need a new setting kind; not needed now).
+- **Daytime bay supersedes "the bay stays a dark room" (2026-11-29) for the live bay:** the approved demo v2 draws a
+  daytime bay with a window in the light theme and the night garage in dark. New scoped tokens `--gb-*` in
+  `garage.css` (wall, pegboard, floor, daylight, lamp-off dim, bay text); the empty-garage gate keeps its dark bay.
+  Bay 430 px (440 from 1024 px), radius 24 px; the skeleton matches.
+- **Left out on purpose (founder 2026-12-02, mid-build):** the tap-on-parts check points and their part cards ("in the
+  garage we need to not make the parts thingy rn"): positions stay in the data module (`spots`) and
+  `lib/garage/bay-model.ts` already reads each point's status from the real parts and papers, unrendered. **No sound**
+  at all for now.
+- **Planned follow-up (founder, not built):** real sounds and a "start the vehicle" interaction (tap to start: engine
+  start sound, the lights come on, a slight shake). It hangs off the bay's vehicle rig and the lamp/light state without
+  changing the bay's structure.

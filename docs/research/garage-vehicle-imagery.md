@@ -170,12 +170,15 @@ to identify the customer's own vehicle (descriptive use), never as an endorsemen
 - `packages/db/test/vehicle-photos-manifest.test.ts`: slugs, licences, attribution, banned hosts, credits mirror the
   manifest.
 
-**Processing status:** not run yet. It must run on a cloud or CI machine, not on the founder's PC, and no cloud
-machine was available to this task. Until it runs, `apps/web/public/vehicles/` is empty and the app keeps its drawn
-art. After the run, every cut-out is checked on the contact sheet; a bad cut-out (spokes, mirrors, cars behind) moves
-to `gaps`.
+**Processing status (2026-12-02):** run on a GitHub runner (run 3: 50 outputs, 7 downloads refused with HTTP 429).
+Every output was viewed at 1280 px on dark and light backgrounds: **35 accepted** and committed to
+`apps/web/public/vehicles/` (140 files, 6.2 MB), **15 rejected** to `gaps` with a reason code (background fragments:
+NS160, Access 125, Apache RTR 160, Sonet, FZ-16, Fascino, Bolero; cut-off parts: CBZ Xtreme, Splendor NXG headlamp,
+Ntorq 125; readable plate and grass on the tyres: Thar Roxx; a person behind the spokes: NS200; Platina 110 sold as the
+Platina 100: `wrong_model`; bank banner on the bonnet: Ertiga; show livery: Wagon R) and **7 not processed**
+(`not_processed`, candidate kept: Celerio, Meteor 350, Bullet 350, R15 V4, Dzire, Bolero Camper, Ola S1 Pro).
 
-### Where the app must show attribution (not built in this change)
+### Where the app shows attribution (built 2026-12-02, branch `feat/garage-bay-photos`)
 
 1. **Photo credits page** (footer link, en + hi): every photo with author, licence name linked to the licence, link to
    the source page, and "Changes: background removed, number plate blurred …" from the codes; the CC BY-SA ones also
@@ -183,7 +186,7 @@ to `gaps`.
 2. **Under each photo** in My Garage: a small line "Photo: <author>, <licence>" linking to the credits entry.
 3. Analytics event for opening the credits page; Hindi strings for every label (author names stay as written).
 
-### Coverage (76 models)
+### Coverage (76 models in the first manifest; 35 shipped after review, 2026-12-02)
 
 | Type | Covered | Notes                                                                                                                                    |
 | ---- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
