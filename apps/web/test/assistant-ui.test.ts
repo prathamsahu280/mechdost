@@ -127,7 +127,10 @@ describe('assistant controls', () => {
 
   it('the input is 16 px on phones (iOS zooms into smaller fields) and keeps a 44 px send button', () => {
     expect(panel).toMatch(/text-base text-ink placeholder:text-muted sm:text-sm/);
-    expect(panel).toMatch(/type="submit"[\s\S]{0,200}size-11/);
+    expect(panel).toMatch(/type="submit"[\s\S]{0,200}size-11 shrink-0/);
+    // Side by side in the pill, never on top of the field (state audit P0 overlap, 2026-12-02).
+    expect(panel).not.toMatch(/type="submit"[\s\S]{0,200}absolute/);
+    expect(panel).toMatch(/className="h-11 min-w-0 flex-1 rounded-pill/);
   });
 
   it('the header subtitle is short enough for one line in both languages (no hard-coded copy)', () => {

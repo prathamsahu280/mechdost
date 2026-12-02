@@ -593,7 +593,11 @@ export default function AssistantPanel({
             ))}
           </ul>
         ) : null}
-        <form onSubmit={onSubmit} className="relative">
+        {/* The pill is the form: the field and the send button sit side by side inside it (never one over the other). */}
+        <form
+          onSubmit={onSubmit}
+          className="flex items-center gap-1 rounded-pill border border-input-border bg-surface-alt p-0.5 pl-1"
+        >
           <label htmlFor="assistant-input" className="sr-only">
             {copy.placeholder}
           </label>
@@ -609,13 +613,13 @@ export default function AssistantPanel({
               setDraft(e.target.value);
             }}
             // 16 px on phones: iOS Safari zooms the page into a smaller field on focus.
-            className="block min-h-12 w-full rounded-pill border border-input-border bg-surface-alt py-2 pr-14 pl-4 text-base text-ink placeholder:text-muted sm:text-sm"
+            className="h-11 min-w-0 flex-1 rounded-pill bg-transparent px-3 text-base text-ink placeholder:text-muted sm:text-sm"
           />
           <button
             type="submit"
             aria-label={copy.send}
             disabled={!draft.trim() || typing}
-            className="press absolute top-1/2 right-0.5 inline-flex size-11 -translate-y-1/2 items-center justify-center rounded-full bg-accent-button text-white hover:bg-accent-button-hover disabled:bg-pill disabled:text-muted"
+            className="press inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-accent-button text-white hover:bg-accent-button-hover disabled:bg-pill disabled:text-muted"
           >
             <ArrowUp aria-hidden="true" className="size-5" />
           </button>
