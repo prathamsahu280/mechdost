@@ -38,6 +38,7 @@ WIDTHS = (640, 1280)
 CANVAS_RATIO = 0.625  # height / width (16:10)
 PAD = 0.06  # empty margin around the vehicle, fraction of the canvas width
 SOURCE_WIDTH = 2560  # Commons thumbnail width fetched (a standard thumbnail step; enough for the 1280 output)
+THUMB_STEPS = (2560, 1920, 1280)  # standard Wikimedia thumbnail widths, largest below the original first
 MIN_CUT_WIDTH = 800  # a narrower cut-out would be upscaled too far for the 1280 output
 
 ALLOWED_LICENCES = {"CC0 1.0", "Public domain", "CC BY 2.0", "CC BY 3.0", "CC BY 4.0", "CC BY-SA 2.0",
@@ -133,7 +134,7 @@ def fetch(url: str, dest: Path) -> Path:
             if attempt == 4:
                 raise
             print(f"  retry {url}: {exc}")
-            time.sleep(5 * (attempt + 1))
+            time.sleep(20 * (attempt + 1))
     return dest
 
 
@@ -142,8 +143,15 @@ def commons_thumb(title: str, width: int) -> str:
     q = urllib.parse.urlencode({"action": "query", "format": "json", "titles": title, "prop": "imageinfo",
                                 "iiprop": "url", "iiurlwidth": width})
     req = urllib.request.Request(f"https://commons.wikimedia.org/w/api.php?{q}", headers={"User-Agent": USER_AGENT})
-    with urllib.request.urlopen(req, timeout=60) as r:
-        data = json.loads(r.read())
+    for attempt in range(5):
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                data = json.loads(r.read())
+            break
+        except Exception:  # noqa: BLE001 - retried, then raised
+            if attempt == 4:
+                raise
+            time.sleep(20 * (attempt + 1))
     page = next(iter(data["query"]["pages"].values()))
     return page["imageinfo"][0]["thumburl"].split("?")[0]
 
@@ -168,12 +176,14 @@ def process(cache: Path, only: set[str] | None) -> int:
             continue
         print(slug)
         try:
+            # Wikimedia throttles original files (HTTP 429): always fetch a thumbnail at a standard step, slowly.
             src_w = e.get("width", SOURCE_WIDTH)
-            if src_w > SOURCE_WIDTH and e.get("title") and not (cache / f"{slug}.src").exists():
-                url = commons_thumb(e["title"], SOURCE_WIDTH)
-                time.sleep(1)
+            if not (cache / f"{slug}.src").exists():
+                step = next((s for s in THUMB_STEPS if s < src_w), THUMB_STEPS[-1])
+                url = commons_thumb(e["title"], step) if e.get("title") else e["fileUrl"]
+                time.sleep(2)
             else:
-                url = e["fileUrl"]
+                url = ""
             raw = fetch(url, cache / f"{slug}.src")
             img = Image.open(io.BytesIO(raw.read_bytes())).convert("RGB")
             w, h = img.size

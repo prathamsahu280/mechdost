@@ -78,7 +78,7 @@
       "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
       "source": "wikimedia-commons",
       "pageUrl": "https://commons.wikimedia.org/wiki/File:BAJAJ_Pulsar_NS160.jpg",
-      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
+      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"],
       "files": [
         "/vehicles/bajaj-pulsar-ns160-2w-640.avif",
         "/vehicles/bajaj-pulsar-ns160-2w-640.webp",
@@ -153,27 +153,12 @@
       "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
       "source": "wikimedia-commons",
       "pageUrl": "https://commons.wikimedia.org/wiki/File:Hero_Honda_Pleasure_(side_view).jpg",
-      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
+      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"],
       "files": [
         "/vehicles/hero-honda-pleasure-2w-640.avif",
         "/vehicles/hero-honda-pleasure-2w-640.webp",
         "/vehicles/hero-honda-pleasure-2w-1280.avif",
         "/vehicles/hero-honda-pleasure-2w-1280.webp"
-      ]
-    },
-    {
-      "slug": "hero-honda-splendor-2w",
-      "author": "Larry Tomlinson",
-      "licence": "CC BY 2.0",
-      "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
-      "source": "wikimedia-commons",
-      "pageUrl": "https://commons.wikimedia.org/wiki/File:Hero_Honda_Splendor_2007.jpg",
-      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
-      "files": [
-        "/vehicles/hero-honda-splendor-2w-640.avif",
-        "/vehicles/hero-honda-splendor-2w-640.webp",
-        "/vehicles/hero-honda-splendor-2w-1280.avif",
-        "/vehicles/hero-honda-splendor-2w-1280.webp"
       ]
     },
     {
@@ -192,48 +177,18 @@
       ]
     },
     {
-      "slug": "hero-motocorp-passion-pro-2w",
-      "author": "User:GOPALGADHWAL",
-      "licence": "CC BY-SA 3.0",
-      "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-      "source": "wikimedia-commons",
-      "pageUrl": "https://commons.wikimedia.org/wiki/File:Hero_passion_pro_bike_2014-05-30_14-18.jpg",
-      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
-      "files": [
-        "/vehicles/hero-motocorp-passion-pro-2w-640.avif",
-        "/vehicles/hero-motocorp-passion-pro-2w-640.webp",
-        "/vehicles/hero-motocorp-passion-pro-2w-1280.avif",
-        "/vehicles/hero-motocorp-passion-pro-2w-1280.webp"
-      ]
-    },
-    {
       "slug": "hero-motocorp-splendor-ismart-2w",
       "author": "Sonachalam 2k Ramalingame",
       "licence": "CC BY-SA 4.0",
       "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
       "source": "wikimedia-commons",
       "pageUrl": "https://commons.wikimedia.org/wiki/File:Hero_Splendor_ISMART_110_2017.jpg",
-      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
+      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"],
       "files": [
         "/vehicles/hero-motocorp-splendor-ismart-2w-640.avif",
         "/vehicles/hero-motocorp-splendor-ismart-2w-640.webp",
         "/vehicles/hero-motocorp-splendor-ismart-2w-1280.avif",
         "/vehicles/hero-motocorp-splendor-ismart-2w-1280.webp"
-      ]
-    },
-    {
-      "slug": "hero-motocorp-splendor-plus-2w",
-      "author": "Sonachalam 2k Ramalingame",
-      "licence": "CC BY-SA 4.0",
-      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-      "source": "wikimedia-commons",
-      "pageUrl": "https://commons.wikimedia.org/wiki/File:Hero_Splendor_Plus_i3s_and_IBS_2018.jpg",
-      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
-      "files": [
-        "/vehicles/hero-motocorp-splendor-plus-2w-640.avif",
-        "/vehicles/hero-motocorp-splendor-plus-2w-640.webp",
-        "/vehicles/hero-motocorp-splendor-plus-2w-1280.avif",
-        "/vehicles/hero-motocorp-splendor-plus-2w-1280.webp"
       ]
     },
     {
@@ -377,8 +332,8 @@
       "licence": "CC BY-SA 4.0",
       "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
       "source": "wikimedia-commons",
-      "pageUrl": "https://commons.wikimedia.org/wiki/File:Hyundai_Venue_QX1_1.6_GLS_Ecotronic_Gray_Pearl_03.jpg",
-      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Hyundai_Venue_QX1_1.6_GL_Atlas_White.jpg",
+      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"],
       "files": [
         "/vehicles/hyundai-venue-4w-640.avif",
         "/vehicles/hyundai-venue-4w-640.webp",
@@ -567,51 +522,6 @@
       ]
     },
     {
-      "slug": "maruti-suzuki-alto-k10-4w",
-      "author": "Vis M",
-      "licence": "CC BY-SA 4.0",
-      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-      "source": "wikimedia-commons",
-      "pageUrl": "https://commons.wikimedia.org/wiki/File:Maruti_Suzuki_Alto_K10.jpg",
-      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
-      "files": [
-        "/vehicles/maruti-suzuki-alto-k10-4w-640.avif",
-        "/vehicles/maruti-suzuki-alto-k10-4w-640.webp",
-        "/vehicles/maruti-suzuki-alto-k10-4w-1280.avif",
-        "/vehicles/maruti-suzuki-alto-k10-4w-1280.webp"
-      ]
-    },
-    {
-      "slug": "maruti-suzuki-baleno-4w",
-      "author": "Milind Kwatra",
-      "licence": "CC BY 3.0",
-      "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
-      "source": "wikimedia-commons",
-      "pageUrl": "https://commons.wikimedia.org/wiki/File:2022_Maruti_Suzuki_Baleno_Alpha_(India)_front_view.jpg",
-      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"],
-      "files": [
-        "/vehicles/maruti-suzuki-baleno-4w-640.avif",
-        "/vehicles/maruti-suzuki-baleno-4w-640.webp",
-        "/vehicles/maruti-suzuki-baleno-4w-1280.avif",
-        "/vehicles/maruti-suzuki-baleno-4w-1280.webp"
-      ]
-    },
-    {
-      "slug": "maruti-suzuki-brezza-4w",
-      "author": "Vis M",
-      "licence": "CC BY-SA 4.0",
-      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-      "source": "wikimedia-commons",
-      "pageUrl": "https://commons.wikimedia.org/wiki/File:Maruti_Suzuki_Brezza_-_front.jpg",
-      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
-      "files": [
-        "/vehicles/maruti-suzuki-brezza-4w-640.avif",
-        "/vehicles/maruti-suzuki-brezza-4w-640.webp",
-        "/vehicles/maruti-suzuki-brezza-4w-1280.avif",
-        "/vehicles/maruti-suzuki-brezza-4w-1280.webp"
-      ]
-    },
-    {
       "slug": "maruti-suzuki-celerio-4w",
       "author": "Biswarup Ganguly",
       "licence": "CC BY 3.0",
@@ -639,21 +549,6 @@
         "/vehicles/maruti-suzuki-dzire-4w-640.webp",
         "/vehicles/maruti-suzuki-dzire-4w-1280.avif",
         "/vehicles/maruti-suzuki-dzire-4w-1280.webp"
-      ]
-    },
-    {
-      "slug": "maruti-suzuki-eeco-4w",
-      "author": "Bams siblings",
-      "licence": "CC BY 3.0",
-      "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
-      "source": "wikimedia-commons",
-      "pageUrl": "https://commons.wikimedia.org/wiki/File:White_Maruti_Eeco_01.jpg",
-      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"],
-      "files": [
-        "/vehicles/maruti-suzuki-eeco-4w-640.avif",
-        "/vehicles/maruti-suzuki-eeco-4w-640.webp",
-        "/vehicles/maruti-suzuki-eeco-4w-1280.avif",
-        "/vehicles/maruti-suzuki-eeco-4w-1280.webp"
       ]
     },
     {
@@ -732,36 +627,6 @@
       ]
     },
     {
-      "slug": "ola-electric-s1-2w",
-      "author": "Ganesh Mohan T",
-      "licence": "CC BY-SA 4.0",
-      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-      "source": "wikimedia-commons",
-      "pageUrl": "https://commons.wikimedia.org/wiki/File:Ola_S1_Blue_3.jpg",
-      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
-      "files": [
-        "/vehicles/ola-electric-s1-2w-640.avif",
-        "/vehicles/ola-electric-s1-2w-640.webp",
-        "/vehicles/ola-electric-s1-2w-1280.avif",
-        "/vehicles/ola-electric-s1-2w-1280.webp"
-      ]
-    },
-    {
-      "slug": "ola-electric-s1-pro-2w",
-      "author": "Ganesh Mohan T",
-      "licence": "CC BY-SA 4.0",
-      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-      "source": "wikimedia-commons",
-      "pageUrl": "https://commons.wikimedia.org/wiki/File:Ola_S1_Purple.jpg",
-      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
-      "files": [
-        "/vehicles/ola-electric-s1-pro-2w-640.avif",
-        "/vehicles/ola-electric-s1-pro-2w-640.webp",
-        "/vehicles/ola-electric-s1-pro-2w-1280.avif",
-        "/vehicles/ola-electric-s1-pro-2w-1280.webp"
-      ]
-    },
-    {
       "slug": "renault-kwid-4w",
       "author": "NaBUru38",
       "licence": "CC BY-SA 4.0",
@@ -789,21 +654,6 @@
         "/vehicles/royal-enfield-bullet-350-2w-640.webp",
         "/vehicles/royal-enfield-bullet-350-2w-1280.avif",
         "/vehicles/royal-enfield-bullet-350-2w-1280.webp"
-      ]
-    },
-    {
-      "slug": "royal-enfield-bullet-electra-2w",
-      "author": "Pinakpani",
-      "licence": "CC BY-SA 4.0",
-      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-      "source": "wikimedia-commons",
-      "pageUrl": "https://commons.wikimedia.org/wiki/File:Royal_Enfield_Bullet_Electra_350,_pure_black_model_04.jpg",
-      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
-      "files": [
-        "/vehicles/royal-enfield-bullet-electra-2w-640.avif",
-        "/vehicles/royal-enfield-bullet-electra-2w-640.webp",
-        "/vehicles/royal-enfield-bullet-electra-2w-1280.avif",
-        "/vehicles/royal-enfield-bullet-electra-2w-1280.webp"
       ]
     },
     {
@@ -864,36 +714,6 @@
         "/vehicles/suzuki-burgman-street-2w-640.webp",
         "/vehicles/suzuki-burgman-street-2w-1280.avif",
         "/vehicles/suzuki-burgman-street-2w-1280.webp"
-      ]
-    },
-    {
-      "slug": "tata-ace-4w",
-      "author": "Matti Blume",
-      "licence": "CC BY-SA 4.0",
-      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
-      "source": "wikimedia-commons",
-      "pageUrl": "https://commons.wikimedia.org/wiki/File:Tata_Ace,_Korle-Klottey_(P1100226).jpg",
-      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"],
-      "files": [
-        "/vehicles/tata-ace-4w-640.avif",
-        "/vehicles/tata-ace-4w-640.webp",
-        "/vehicles/tata-ace-4w-1280.avif",
-        "/vehicles/tata-ace-4w-1280.webp"
-      ]
-    },
-    {
-      "slug": "tata-nexon-4w",
-      "author": "Dairokkan9",
-      "licence": "CC BY-SA 4.0",
-      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-      "source": "wikimedia-commons",
-      "pageUrl": "https://commons.wikimedia.org/wiki/File:2023_Tata_Nexon_XZA%2B_front_view.jpg",
-      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"],
-      "files": [
-        "/vehicles/tata-nexon-4w-640.avif",
-        "/vehicles/tata-nexon-4w-640.webp",
-        "/vehicles/tata-nexon-4w-1280.avif",
-        "/vehicles/tata-nexon-4w-1280.webp"
       ]
     },
     {
@@ -987,21 +807,6 @@
       ]
     },
     {
-      "slug": "tvs-apache-rtr-160-4v-2w",
-      "author": "Ganesh Mohan T",
-      "licence": "CC BY-SA 4.0",
-      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-      "source": "wikimedia-commons",
-      "pageUrl": "https://commons.wikimedia.org/wiki/File:Apache_RTR_160_4V.jpg",
-      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
-      "files": [
-        "/vehicles/tvs-apache-rtr-160-4v-2w-640.avif",
-        "/vehicles/tvs-apache-rtr-160-4v-2w-640.webp",
-        "/vehicles/tvs-apache-rtr-160-4v-2w-1280.avif",
-        "/vehicles/tvs-apache-rtr-160-4v-2w-1280.webp"
-      ]
-    },
-    {
       "slug": "tvs-jupiter-2w",
       "author": "SnapMeUp",
       "licence": "CC BY 4.0",
@@ -1077,21 +882,6 @@
       ]
     },
     {
-      "slug": "yamaha-fz-s-2w",
-      "author": "Praveen120",
-      "licence": "CC BY-SA 3.0",
-      "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-      "source": "wikimedia-commons",
-      "pageUrl": "https://commons.wikimedia.org/wiki/File:YAMAHA_FZ-S.jpg",
-      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
-      "files": [
-        "/vehicles/yamaha-fz-s-2w-640.avif",
-        "/vehicles/yamaha-fz-s-2w-640.webp",
-        "/vehicles/yamaha-fz-s-2w-1280.avif",
-        "/vehicles/yamaha-fz-s-2w-1280.webp"
-      ]
-    },
-    {
       "slug": "yamaha-r15-v1-2w",
       "author": "Rikita",
       "licence": "CC BY-SA 3.0",
@@ -1128,7 +918,7 @@
       "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
       "source": "wikimedia-commons",
       "pageUrl": "https://commons.wikimedia.org/wiki/File:Yamaha_R15_V3.0.jpg",
-      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
+      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"],
       "files": [
         "/vehicles/yamaha-r15-v3-2w-640.avif",
         "/vehicles/yamaha-r15-v3-2w-640.webp",

@@ -22,6 +22,7 @@
       "height": 2448,
       "restrictions": null,
       "flags": [],
+      "note": "Inferred: Commons category Honda Unicorn; photographed in Uruguay",
       "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"]
     },
     {
@@ -41,22 +42,6 @@
       "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"]
     },
     {
-      "slug": "hero-motocorp-splendor-plus-2w",
-      "source": "wikimedia-commons",
-      "title": "File:Hero Splendor Plus i3s and IBS 2018.jpg",
-      "fileUrl": "https://upload.wikimedia.org/wikipedia/commons/a/a0/Hero_Splendor_Plus_i3s_and_IBS_2018.jpg",
-      "pageUrl": "https://commons.wikimedia.org/wiki/File:Hero_Splendor_Plus_i3s_and_IBS_2018.jpg",
-      "author": "Sonachalam 2k Ramalingame",
-      "uploader": "Sonachalam 2k Ramalingame",
-      "licence": "CC BY-SA 4.0",
-      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-      "width": 1280,
-      "height": 862,
-      "restrictions": null,
-      "flags": [],
-      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"]
-    },
-    {
       "slug": "hero-motocorp-splendor-ismart-2w",
       "source": "wikimedia-commons",
       "title": "File:Hero Splendor ISMART 110 2017.jpg",
@@ -70,7 +55,8 @@
       "height": 873,
       "restrictions": null,
       "flags": [],
-      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"]
+      "plateBoxes": [[0.145, 0.47, 0.235, 0.625]],
+      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"]
     },
     {
       "slug": "hero-honda-splendor-nxg-2w",
@@ -84,38 +70,6 @@
       "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
       "width": 1280,
       "height": 796,
-      "restrictions": null,
-      "flags": [],
-      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"]
-    },
-    {
-      "slug": "hero-honda-splendor-2w",
-      "source": "wikimedia-commons",
-      "title": "File:Hero Honda Splendor 2007.jpg",
-      "fileUrl": "https://upload.wikimedia.org/wikipedia/commons/0/09/Hero_Honda_Splendor_2007.jpg",
-      "pageUrl": "https://commons.wikimedia.org/wiki/File:Hero_Honda_Splendor_2007.jpg",
-      "author": "Larry Tomlinson",
-      "uploader": "VortBot",
-      "licence": "CC BY 2.0",
-      "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
-      "width": 1440,
-      "height": 960,
-      "restrictions": null,
-      "flags": [],
-      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"]
-    },
-    {
-      "slug": "hero-motocorp-passion-pro-2w",
-      "source": "wikimedia-commons",
-      "title": "File:Hero passion pro bike 2014-05-30 14-18.jpg",
-      "fileUrl": "https://upload.wikimedia.org/wikipedia/commons/6/6a/Hero_passion_pro_bike_2014-05-30_14-18.jpg",
-      "pageUrl": "https://commons.wikimedia.org/wiki/File:Hero_passion_pro_bike_2014-05-30_14-18.jpg",
-      "author": "User:GOPALGADHWAL",
-      "uploader": "GOPALGADHWAL",
-      "licence": "CC BY-SA 3.0",
-      "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-      "width": 1600,
-      "height": 1200,
       "restrictions": null,
       "flags": [],
       "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"]
@@ -166,7 +120,8 @@
       "height": 1064,
       "restrictions": null,
       "flags": [],
-      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"]
+      "plateBoxes": [[0.895, 0.515, 0.97, 0.605]],
+      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"]
     },
     {
       "slug": "tvs-jupiter-2w",
@@ -196,22 +151,6 @@
       "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
       "width": 2048,
       "height": 1536,
-      "restrictions": null,
-      "flags": [],
-      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"]
-    },
-    {
-      "slug": "tvs-apache-rtr-160-4v-2w",
-      "source": "wikimedia-commons",
-      "title": "File:Apache RTR 160 4V.jpg",
-      "fileUrl": "https://upload.wikimedia.org/wikipedia/commons/e/ea/Apache_RTR_160_4V.jpg",
-      "pageUrl": "https://commons.wikimedia.org/wiki/File:Apache_RTR_160_4V.jpg",
-      "author": "Ganesh Mohan T",
-      "uploader": "Gannu03",
-      "licence": "CC BY-SA 4.0",
-      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-      "width": 16320,
-      "height": 12240,
       "restrictions": null,
       "flags": [],
       "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"]
@@ -344,7 +283,7 @@
       "height": 853,
       "restrictions": null,
       "flags": [],
-      "note": "Pulsar 150 and 180 of this generation share the body",
+      "note": "Inferred: title says only Pulsar; Pulsar 150 and 180 of this generation share the body",
       "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"]
     },
     {
@@ -361,7 +300,11 @@
       "height": 3000,
       "restrictions": null,
       "flags": [],
-      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"]
+      "plateBoxes": [
+        [0.205, 0.4, 0.285, 0.515],
+        [0.87, 0.43, 0.935, 0.53]
+      ],
+      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"]
     },
     {
       "slug": "bajaj-pulsar-ns200-2w",
@@ -429,23 +372,6 @@
       "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"]
     },
     {
-      "slug": "tata-ace-4w",
-      "source": "wikimedia-commons",
-      "title": "File:Tata Ace, Korle-Klottey (P1100226).jpg",
-      "fileUrl": "https://upload.wikimedia.org/wikipedia/commons/7/7c/Tata_Ace%2C_Korle-Klottey_%28P1100226%29.jpg",
-      "pageUrl": "https://commons.wikimedia.org/wiki/File:Tata_Ace,_Korle-Klottey_(P1100226).jpg",
-      "author": "Matti Blume",
-      "uploader": "MB-one",
-      "licence": "CC BY-SA 4.0",
-      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
-      "width": 4608,
-      "height": 3456,
-      "restrictions": null,
-      "flags": [],
-      "plateBoxes": [[0.785, 0.7, 0.855, 0.785]],
-      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"]
-    },
-    {
       "slug": "honda-city-4w",
       "source": "wikimedia-commons",
       "title": "File:Honda City 2020.jpg",
@@ -476,23 +402,6 @@
       "restrictions": null,
       "flags": [],
       "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"]
-    },
-    {
-      "slug": "maruti-suzuki-eeco-4w",
-      "source": "wikimedia-commons",
-      "title": "File:White Maruti Eeco 01.jpg",
-      "fileUrl": "https://upload.wikimedia.org/wikipedia/commons/7/7f/White_Maruti_Eeco_01.jpg",
-      "pageUrl": "https://commons.wikimedia.org/wiki/File:White_Maruti_Eeco_01.jpg",
-      "author": "Bams siblings",
-      "uploader": "Haysnawri10",
-      "licence": "CC BY 3.0",
-      "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
-      "width": 1641,
-      "height": 972,
-      "restrictions": null,
-      "flags": [],
-      "plateBoxes": [[0.665, 0.745, 0.745, 0.815]],
-      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"]
     },
     {
       "slug": "royal-enfield-classic-350-2w",
@@ -597,22 +506,6 @@
       "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"]
     },
     {
-      "slug": "royal-enfield-bullet-electra-2w",
-      "source": "wikimedia-commons",
-      "title": "File:Royal Enfield Bullet Electra 350, pure black model 04.jpg",
-      "fileUrl": "https://upload.wikimedia.org/wikipedia/commons/8/83/Royal_Enfield_Bullet_Electra_350%2C_pure_black_model_04.jpg",
-      "pageUrl": "https://commons.wikimedia.org/wiki/File:Royal_Enfield_Bullet_Electra_350,_pure_black_model_04.jpg",
-      "author": "Pinakpani",
-      "uploader": "Pinakpani",
-      "licence": "CC BY-SA 4.0",
-      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-      "width": 4080,
-      "height": 3060,
-      "restrictions": null,
-      "flags": [],
-      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"]
-    },
-    {
       "slug": "royal-enfield-meteor-350-2w",
       "source": "wikimedia-commons",
       "title": "File:Royal Enfield Meteor 2021-3.jpg",
@@ -677,22 +570,6 @@
       "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"]
     },
     {
-      "slug": "yamaha-fz-s-2w",
-      "source": "wikimedia-commons",
-      "title": "File:YAMAHA FZ-S.jpg",
-      "fileUrl": "https://upload.wikimedia.org/wikipedia/commons/3/33/YAMAHA_FZ-S.jpg",
-      "pageUrl": "https://commons.wikimedia.org/wiki/File:YAMAHA_FZ-S.jpg",
-      "author": "Praveen120",
-      "uploader": "Praveen120",
-      "licence": "CC BY-SA 3.0",
-      "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-      "width": 4928,
-      "height": 3264,
-      "restrictions": null,
-      "flags": [],
-      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"]
-    },
-    {
       "slug": "royal-enfield-bullet-350-2w",
       "source": "wikimedia-commons",
       "title": "File:Enfield Bullet 350, Kathgodam, India.jpg",
@@ -722,6 +599,7 @@
       "height": 2947,
       "restrictions": null,
       "flags": [],
+      "note": "Indonesian-market 2022 YZF-R15, same body as the India R15 V4",
       "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"]
     },
     {
@@ -738,7 +616,8 @@
       "height": 3915,
       "restrictions": null,
       "flags": [],
-      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"]
+      "plateBoxes": [[0.5, 0.3, 0.6, 0.355]],
+      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"]
     },
     {
       "slug": "yamaha-r15-v2-2w",
@@ -784,38 +663,6 @@
       "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
       "width": 4000,
       "height": 3000,
-      "restrictions": null,
-      "flags": [],
-      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"]
-    },
-    {
-      "slug": "ola-electric-s1-pro-2w",
-      "source": "wikimedia-commons",
-      "title": "File:Ola S1 Purple.jpg",
-      "fileUrl": "https://upload.wikimedia.org/wikipedia/commons/1/10/Ola_S1_Purple.jpg",
-      "pageUrl": "https://commons.wikimedia.org/wiki/File:Ola_S1_Purple.jpg",
-      "author": "Ganesh Mohan T",
-      "uploader": "Gannu03",
-      "licence": "CC BY-SA 4.0",
-      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-      "width": 16320,
-      "height": 12240,
-      "restrictions": null,
-      "flags": [],
-      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"]
-    },
-    {
-      "slug": "ola-electric-s1-2w",
-      "source": "wikimedia-commons",
-      "title": "File:Ola S1 Blue 3.jpg",
-      "fileUrl": "https://upload.wikimedia.org/wikipedia/commons/3/3e/Ola_S1_Blue_3.jpg",
-      "pageUrl": "https://commons.wikimedia.org/wiki/File:Ola_S1_Blue_3.jpg",
-      "author": "Ganesh Mohan T",
-      "uploader": "Gannu03",
-      "licence": "CC BY-SA 4.0",
-      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-      "width": 16320,
-      "height": 12240,
       "restrictions": null,
       "flags": [],
       "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"]
@@ -900,6 +747,7 @@
       "height": 3639,
       "restrictions": null,
       "flags": [],
+      "note": "Show car with Compressed Biomethane Gas livery",
       "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"]
     },
     {
@@ -934,39 +782,6 @@
       "restrictions": null,
       "flags": [],
       "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"]
-    },
-    {
-      "slug": "maruti-suzuki-alto-k10-4w",
-      "source": "wikimedia-commons",
-      "title": "File:Maruti Suzuki Alto K10.jpg",
-      "fileUrl": "https://upload.wikimedia.org/wikipedia/commons/1/12/Maruti_Suzuki_Alto_K10.jpg",
-      "pageUrl": "https://commons.wikimedia.org/wiki/File:Maruti_Suzuki_Alto_K10.jpg",
-      "author": "Vis M",
-      "uploader": "Vis M",
-      "licence": "CC BY-SA 4.0",
-      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-      "width": 9248,
-      "height": 6936,
-      "restrictions": null,
-      "flags": [],
-      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"]
-    },
-    {
-      "slug": "maruti-suzuki-baleno-4w",
-      "source": "wikimedia-commons",
-      "title": "File:2022 Maruti Suzuki Baleno Alpha (India) front view.jpg",
-      "fileUrl": "https://upload.wikimedia.org/wikipedia/commons/5/5b/2022_Maruti_Suzuki_Baleno_Alpha_%28India%29_front_view.jpg",
-      "pageUrl": "https://commons.wikimedia.org/wiki/File:2022_Maruti_Suzuki_Baleno_Alpha_(India)_front_view.jpg",
-      "author": "Milind Kwatra",
-      "uploader": "Andra Febrian",
-      "licence": "CC BY 3.0",
-      "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
-      "width": 1920,
-      "height": 1153,
-      "restrictions": null,
-      "flags": [],
-      "plateBoxes": [[0.065, 0.6, 0.165, 0.725]],
-      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"]
     },
     {
       "slug": "maruti-suzuki-dzire-4w",
@@ -1030,22 +845,7 @@
       "height": 3264,
       "restrictions": null,
       "flags": [],
-      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"]
-    },
-    {
-      "slug": "maruti-suzuki-brezza-4w",
-      "source": "wikimedia-commons",
-      "title": "File:Maruti Suzuki Brezza - front.jpg",
-      "fileUrl": "https://upload.wikimedia.org/wikipedia/commons/6/66/Maruti_Suzuki_Brezza_-_front.jpg",
-      "pageUrl": "https://commons.wikimedia.org/wiki/File:Maruti_Suzuki_Brezza_-_front.jpg",
-      "author": "Vis M",
-      "uploader": "Vis M",
-      "licence": "CC BY-SA 4.0",
-      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-      "width": 9248,
-      "height": 6936,
-      "restrictions": null,
-      "flags": [],
+      "note": "Has a bank sticker on the bonnet",
       "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"]
     },
     {
@@ -1103,34 +903,18 @@
     {
       "slug": "hyundai-venue-4w",
       "source": "wikimedia-commons",
-      "title": "File:Hyundai Venue QX1 1.6 GLS Ecotronic Gray Pearl 03.jpg",
-      "fileUrl": "https://upload.wikimedia.org/wikipedia/commons/d/d5/Hyundai_Venue_QX1_1.6_GLS_Ecotronic_Gray_Pearl_03.jpg",
-      "pageUrl": "https://commons.wikimedia.org/wiki/File:Hyundai_Venue_QX1_1.6_GLS_Ecotronic_Gray_Pearl_03.jpg",
+      "title": "File:Hyundai Venue QX1 1.6 GL Atlas White.jpg",
+      "fileUrl": "https://upload.wikimedia.org/wikipedia/commons/e/e5/Hyundai_Venue_QX1_1.6_GL_Atlas_White.jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Hyundai_Venue_QX1_1.6_GL_Atlas_White.jpg",
       "author": "Ethan Llamas",
       "uploader": "Ethan Llamas",
       "licence": "CC BY-SA 4.0",
       "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-      "width": 4365,
-      "height": 2910,
+      "width": 3924,
+      "height": 2208,
       "restrictions": null,
       "flags": [],
-      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"]
-    },
-    {
-      "slug": "tata-nexon-4w",
-      "source": "wikimedia-commons",
-      "title": "File:2023 Tata Nexon XZA+ front view.jpg",
-      "fileUrl": "https://upload.wikimedia.org/wikipedia/commons/e/e5/2023_Tata_Nexon_XZA%2B_front_view.jpg",
-      "pageUrl": "https://commons.wikimedia.org/wiki/File:2023_Tata_Nexon_XZA%2B_front_view.jpg",
-      "author": "Dairokkan9",
-      "uploader": "Dairokkan9",
-      "licence": "CC BY-SA 4.0",
-      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-      "width": 4096,
-      "height": 2304,
-      "restrictions": null,
-      "flags": [],
-      "plateBoxes": [[0.07, 0.63, 0.2, 0.71]],
+      "plateBoxes": [[0.85, 0.565, 0.93, 0.65]],
       "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"]
     },
     {
@@ -1217,6 +1001,7 @@
       "restrictions": null,
       "flags": [],
       "plateBoxes": [[0.93, 0.66, 0.985, 0.76]],
+      "crop": [0, 0, 0.968, 1],
       "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"]
     },
     {
@@ -1282,7 +1067,7 @@
     {
       "slug": "hero-motocorp-glamour-2w",
       "reason": "no_free_photo",
-      "detail": "no whole-vehicle photo with a free licence"
+      "detail": "no matching photo on Commons (search hits are other bikes and unrelated files)"
     },
     {
       "slug": "hero-motocorp-pleasure-plus-2w",
@@ -1352,7 +1137,7 @@
     {
       "slug": "ather-450x-2w",
       "reason": "no_free_photo",
-      "detail": "one partial photo only"
+      "detail": "no matching photo (the only search hit was a wiring diagram)"
     },
     {
       "slug": "mahindra-treo-3w",
@@ -1373,6 +1158,76 @@
       "slug": "mahindra-bolero-pik-up-4w",
       "reason": "wrong_model",
       "detail": "the photo titled Bolero Pik-Up shows an older Mahindra pick-up"
+    },
+    {
+      "slug": "maruti-suzuki-baleno-4w",
+      "reason": "provenance_doubt",
+      "detail": "best photo is a YouTube still whose CC BY licence has not passed Commons licence review"
+    },
+    {
+      "slug": "maruti-suzuki-eeco-4w",
+      "reason": "provenance_doubt",
+      "detail": "best photo is a YouTube still whose CC BY licence has not passed Commons licence review; others show people or other vehicles"
+    },
+    {
+      "slug": "hero-honda-splendor-2w",
+      "reason": "photo_quality",
+      "detail": "a stick behind the bike is fused to the cut-out"
+    },
+    {
+      "slug": "hero-motocorp-passion-pro-2w",
+      "reason": "photo_quality",
+      "detail": "the bike is cut off at the bottom of the photo"
+    },
+    {
+      "slug": "hero-motocorp-splendor-plus-2w",
+      "reason": "photo_quality",
+      "detail": "the bike is cut off at the photo edges"
+    },
+    {
+      "slug": "maruti-suzuki-alto-k10-4w",
+      "reason": "photo_quality",
+      "detail": "a dealer banner is fused above the roof"
+    },
+    {
+      "slug": "maruti-suzuki-brezza-4w",
+      "reason": "photo_quality",
+      "detail": "head-on view; an object is fused at the bumper"
+    },
+    {
+      "slug": "ola-electric-s1-2w",
+      "reason": "people_overlap",
+      "detail": "a person on a showroom poster is fused to the cut-out"
+    },
+    {
+      "slug": "ola-electric-s1-pro-2w",
+      "reason": "people_overlap",
+      "detail": "a person on a showroom poster is fused to the cut-out"
+    },
+    {
+      "slug": "royal-enfield-bullet-electra-2w",
+      "reason": "photo_quality",
+      "detail": "the rear is cut off by the photo edge"
+    },
+    {
+      "slug": "tata-ace-4w",
+      "reason": "photo_quality",
+      "detail": "rubble and a pole are fused to the cut-out"
+    },
+    {
+      "slug": "tata-nexon-4w",
+      "reason": "photo_quality",
+      "detail": "a rod in front of the car crosses the bonnet"
+    },
+    {
+      "slug": "tvs-apache-rtr-160-4v-2w",
+      "reason": "photo_quality",
+      "detail": "the front is cut off by the photo edge"
+    },
+    {
+      "slug": "yamaha-fz-s-2w",
+      "reason": "photo_quality",
+      "detail": "a background streak is fused to the cut-out"
     }
   ]
 }
