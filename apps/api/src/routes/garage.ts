@@ -410,15 +410,13 @@ export function garageRoutes(deps: AppDeps, cache: SessionCache) {
 
   return app
     .openapi(listRoute, async (c) => c.json({ vehicles: await listGarage(deps.db, user(c), today()) }, 200))
-    .openapi(fullRoute, async (c) =>
-      c.json(
-        {
-          vehicles: await listGarageFull(deps.db, user(c), today()),
-          vehiclePhotos: await globalFlagSetting(deps.db, 'garage.vehicle_photos_enabled'),
-        },
-        200,
-      ),
-    )
+    .openapi(fullRoute, async (c) => {
+      // One after the other on purpose: parallel reads on the shared pool took every connection in the 2026-11-29
+      // outage (guard packages/db/test/garage-no-parallel-db.test.ts). The switch is one indexed row.
+      const vehicles = await listGarageFull(deps.db, user(c), today());
+      const vehiclePhotos = await globalFlagSetting(deps.db, 'garage.vehicle_photos_enabled');
+      return c.json({ vehicles, vehiclePhotos }, 200);
+    })
     .openapi(aiConsentGet, async (c) => c.json(await getGarageAiConsent(deps.db, user(c)), 200))
     .openapi(aiConsentPut, async (c) =>
       c.json(await setGarageAiConsent(deps.db, user(c), c.req.valid('json').granted), 200),

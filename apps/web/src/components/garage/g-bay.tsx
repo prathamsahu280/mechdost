@@ -2,7 +2,14 @@
 
 import { ChevronLeft, ChevronRight, Smartphone } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+  type PointerEvent,
+} from 'react';
 import { photoFor, photoSources, type VehiclePhoto } from '@/content/vehicle-photos';
 import { track } from '@/lib/analytics';
 import { bayLightsSvg } from '@/lib/garage/bay-model';
@@ -59,17 +66,38 @@ export function GBay({
   const busy = useRef(false);
   const lift = useRef<(() => void) | null>(null);
   const orient = useRef<((e: DeviceOrientationEvent) => void) | null>(null);
+  /** Pending timers (shutter, decode wait, tilt check): cleared when the garage closes. */
+  const timers = useRef<number[]>([]);
   const [lightOn, setLightOn] = useState(true);
   const [hintGone, setHintGone] = useState(false);
   const [flicker, setFlicker] = useState(0);
   const [shutter, setShutter] = useState<'intro' | 'down' | 'up'>('intro');
-  const [roll, setRoll] = useState(0);
+  /** The vehicle that drives in now (set when the shutter lifts, cleared when the roll ends): never on a repaint. */
+  const [rolling, setRolling] = useState<string | null>(null);
+  /** Photos that failed to load in this visit: they fall back to the drawing (and no credit line). */
+  const [broken, setBroken] = useState<ReadonlySet<string>>(() => new Set());
   const [tiltOn, setTiltOn] = useState(false);
   const [tiltMsg, setTiltMsg] = useState<string | null>(null);
   const [live, setLive] = useState('');
+  useEffect(
+    () => () => {
+      for (const id of timers.current) window.clearTimeout(id);
+      timers.current = [];
+      if (orient.current) window.removeEventListener('deviceorientation', orient.current);
+      orient.current = null;
+    },
+    [],
+  );
   const v = vehicles[index];
   if (!v) return null;
-  const photo = photoFor(v, photosOn);
+  const shown = (x: GarageVehicleDto) => {
+    const p = photoFor(x, photosOn);
+    return p && !broken.has(p.slug) ? p : null;
+  };
+  const photo = shown(v);
+  const later = (fn: () => void, ms: number) => {
+    timers.current.push(window.setTimeout(fn, ms));
+  };
   const bayNo = String(index + 1).padStart(2, '0');
 
   const setVar = (el: HTMLElement | null, k: string, val: string) => {
@@ -82,6 +110,7 @@ export function GBay({
     if (n === index || busy.current) return;
     const dir = n > index ? 1 : -1;
     const next = vehicles[n];
+    // `garage_bay_switch` is sent by the page for every switch; the swipe, key and rail picks are told apart here.
     if (how !== 'arrow') track('click', { id: `garage_bay_${how}`, path: path() });
     if (next) setLive(t('g_showing', { name: name(next), n: n + 1, count: vehicles.length }));
     if (reduced()) {
@@ -91,21 +120,22 @@ export function GBay({
     busy.current = true;
     setShutter('down');
     setVar(bay.current, '--wall-x', `${String(dir > 0 ? -24 : 24)}px`);
-    window.setTimeout(() => {
+    later(() => {
       onIndex(n);
-      setRoll((r) => r + 1);
       setVar(bay.current, '--wall-x', '0px');
       let lifted = false;
+      // The shutter lifts and the vehicle starts its roll-in together, once the photo has decoded (or after 600 ms).
       const up = () => {
         if (lifted) return;
         lifted = true;
         lift.current = null;
+        if (next) setRolling(next.id);
         setShutter('up');
         busy.current = false;
       };
-      if (next && photoFor(next, photosOn)) {
+      if (next && shown(next)) {
         lift.current = up;
-        window.setTimeout(up, DECODE_MS);
+        later(up, DECODE_MS);
       } else up();
     }, PAUSE_MS);
   }
@@ -121,7 +151,7 @@ export function GBay({
       el.getBoundingClientRect(); // restart the swing animation
       el.setAttribute('data-swing', '');
       el.setAttribute('data-pull', '');
-      window.setTimeout(() => {
+      later(() => {
         el.removeAttribute('data-pull');
       }, 180);
     }
@@ -178,7 +208,6 @@ export function GBay({
   }
   /** Device tilt is opt-in (iOS asks first, inside this click); pointer tilt works on its own on desktops. */
   function toggleTilt() {
-    track('click', { id: 'garage_tilt_toggle', path: path() });
     if (tiltOn) {
       stopTilt();
       return;
@@ -209,7 +238,7 @@ export function GBay({
       window.addEventListener('deviceorientation', handler);
       setTiltOn(true);
       // No reading within a second (a desktop, or a frame that blocks motion sensors): back off and say why.
-      window.setTimeout(() => {
+      later(() => {
         if (!heard && orient.current === handler) {
           stopTilt();
           say('g_tiltNone');
@@ -241,7 +270,7 @@ export function GBay({
         }
       : {}),
   } as CSSProperties;
-  const rolling = roll > 0 || rolledIn === v.id;
+  const rollNow = rolling === v.id || rolledIn === v.id;
 
   return (
     <div className="grid gap-3">
@@ -253,6 +282,7 @@ export function GBay({
         tabIndex={0}
         aria-roledescription={t('g_bayLabel')}
         aria-label={t('g_bayAria', { name: name(v), n: index + 1 })}
+        aria-describedby={vehicles.length > 1 ? 'gb-keys' : undefined}
         onKeyDown={onKeyDown}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
@@ -296,9 +326,13 @@ export function GBay({
           ref={veh}
           className="gb-veh"
           data-art={photo ? undefined : ''}
-          data-roll={rolling ? '' : undefined}
+          data-roll={rollNow ? '' : undefined}
           style={vehStyle}
-          key={`${v.id}-${String(roll)}-${String(paintTick)}-${String(rolledIn === v.id)}`}
+          // A saved paint repaints the drawing only; a photo never remounts (and never replays its roll-in) for it.
+          key={photo ? `${v.id}-photo` : `${v.id}-${String(paintTick)}`}
+          onAnimationEnd={(e) => {
+            if (e.target === e.currentTarget) setRolling(null);
+          }}
         >
           <div className="gb-rig">
             {photo ? (
@@ -307,6 +341,10 @@ export function GBay({
                 u={`bay${String(index)}`}
                 flicker={flicker}
                 onLoaded={() => lift.current?.()}
+                onFailed={() => {
+                  setBroken((b) => new Set(b).add(photo.slug));
+                  lift.current?.();
+                }}
               />
             ) : (
               <VehicleArt kind={vehicleKind(v)} paint={paintFor(v.id, v.colour)} id={`bay${String(index)}`} />
@@ -337,7 +375,6 @@ export function GBay({
         <div className="g-bay-nav">
           <button
             type="button"
-            data-track="garage_bay_switch"
             className="g-press"
             aria-label={t('g_prev')}
             disabled={vehicles.length < 2}
@@ -349,7 +386,6 @@ export function GBay({
           </button>
           <button
             type="button"
-            data-track="garage_bay_switch"
             className="g-press"
             aria-label={t('g_nextBay')}
             disabled={vehicles.length < 2}
@@ -360,6 +396,11 @@ export function GBay({
             <ChevronRight aria-hidden="true" className="size-5" />
           </button>
         </div>
+        {tiltMsg ? (
+          <p className="gb-tilt-msg" role="status">
+            {tiltMsg}
+          </p>
+        ) : null}
         <div
           className="gb-shutter"
           data-s={shutter}
@@ -389,18 +430,24 @@ export function GBay({
             </a>
           ) : null}
         </p>
-        <button
-          type="button"
-          className="gb-tool g-press"
-          aria-pressed={tiltOn}
-          onClick={toggleTilt}
-          data-track="garage_tilt_toggle"
-        >
-          <Smartphone aria-hidden="true" className="size-4" />
-          {t('g_tilt')}
-        </button>
+        {'DeviceOrientationEvent' in window ? (
+          <button
+            type="button"
+            className="gb-tool g-press"
+            aria-pressed={tiltOn}
+            onClick={toggleTilt}
+            data-track="garage_tilt_toggle"
+          >
+            <Smartphone aria-hidden="true" className="size-4" />
+            {t('g_tilt')}
+          </button>
+        ) : null}
       </div>
-      {tiltMsg ? <p className="gb-tilt-msg">{tiltMsg}</p> : null}
+      {vehicles.length > 1 ? (
+        <p id="gb-keys" className="sr-only">
+          {t('g_bayKeys')}
+        </p>
+      ) : null}
 
       {vehicles.length > 1 ? (
         <>
@@ -411,7 +458,7 @@ export function GBay({
           </div>
           <ul className="gb-rail" aria-label={t('g_railLabel')}>
             {vehicles.map((x, k) => {
-              const ph = photoFor(x, photosOn);
+              const ph = shown(x);
               return (
                 <li key={x.id}>
                   <button
@@ -461,11 +508,14 @@ function PhotoStage({
   u,
   flicker,
   onLoaded,
+  onFailed,
 }: {
   photo: VehiclePhoto;
   u: string;
   flicker: number;
   onLoaded: () => void;
+  /** The photo could not load: the bay shows the drawing instead (never a broken image). */
+  onFailed: () => void;
 }) {
   const src = photoSources(photo.slug);
   const holder = useRef<HTMLSpanElement>(null);
@@ -501,6 +551,7 @@ function PhotoStage({
             }
             onLoaded();
           }}
+          onError={onFailed}
         />
       </picture>
       <span className="gb-sheen" aria-hidden="true" key={`sheen-${String(flicker)}`} />

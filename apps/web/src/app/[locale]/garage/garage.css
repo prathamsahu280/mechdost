@@ -977,11 +977,21 @@
   border-color: var(--g-lamp);
   color: var(--g-lamp2);
 }
+/* The tilt answer sits inside the bay over the floor (no layout shift under it). */
 .gb-tilt-msg {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 12px;
+  z-index: 8;
   margin: 0;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: #0b1322e6;
+  color: #eef3fa;
   font-size: 13px;
-  color: var(--g-soft);
   text-align: center;
+  pointer-events: none;
 }
 
 /* The rail of saved vehicles: a native scroller of small buttons. */

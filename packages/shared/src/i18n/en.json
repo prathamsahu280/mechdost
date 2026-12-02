@@ -12171,7 +12171,8 @@
     "g_photoBy": "Photo:",
     "g_photoEdited": "edited",
     "g_photoPd": "Public domain",
-    "g_close": "Close"
+    "g_close": "Close",
+    "g_bayKeys": "Use the left and right arrow keys to switch vehicles."
   },
   "adminPinAreas": {
     "title": "PIN areas",
