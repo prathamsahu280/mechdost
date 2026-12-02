@@ -13,6 +13,12 @@ import {
   readHomeLayout,
   type HomeLayout,
 } from '@mechdost/shared/site-layout';
+import {
+  cleanSearchNavOverrides,
+  EMPTY_SEARCH_NAV,
+  readSearchNavOverrides,
+  type SearchNavOverrides,
+} from '@mechdost/shared/site-nav-overrides';
 import { auditLog, settings } from '../schema';
 import { ConflictError, ValidationError } from './errors';
 import { recordServerEvent } from './events';
@@ -220,5 +226,74 @@ export async function saveCompany(
       },
     });
     return { version: saved.version, details };
+  });
+}
+
+// ── Header search destinations ───────────────────────────────────────────────────────────────────────────────────
+
+/**
+ * `site.search_destinations` (founder 2026-12-02, spec 02): the admin's changes to the header search's "Pages" results
+ * (`@mechdost/shared/site-nav-overrides`). Global only (the destinations are the same site in every city); empty means
+ * the code registry. A stored row that no longer validates reads as empty, so the header never breaks.
+ */
+export const SEARCH_NAV_KEY = 'site.search_destinations';
+
+export async function getSearchNav(db: Tx): Promise<{ value: SearchNavOverrides; version: number | null }> {
+  const [row] = await db
+    .select({ value: settings.value, version: settings.version })
+    .from(settings)
+    .where(scopeWhere(SEARCH_NAV_KEY, null));
+  return row
+    ? { value: readSearchNavOverrides(row.value), version: row.version }
+    : { value: EMPTY_SEARCH_NAV, version: null };
+}
+
+/** Save the whole document (`expectedVersion` null creates). Live at once; the caller revalidates the site. */
+export async function saveSearchNav(
+  db: Tx,
+  input: { value: unknown; expectedVersion: number | null; staffUserId: string },
+): Promise<{ version: number; value: SearchNavOverrides }> {
+  const checked = cleanSearchNavOverrides(input.value);
+  if (!checked.ok)
+    throw new ValidationError('These search destinations cannot be saved as written', 'SEARCH_NAV_INVALID', {
+      problem: checked.problem,
+    });
+  const { value } = checked;
+  return db.transaction(async (tx) => {
+    const [before] = await tx.select().from(settings).where(scopeWhere(SEARCH_NAV_KEY, null));
+    let saved: { version: number } | undefined;
+    if (input.expectedVersion === null) {
+      [saved] = await tx
+        .insert(settings)
+        .values({ key: SEARCH_NAV_KEY, cityId: null, value, updatedBy: input.staffUserId })
+        .onConflictDoNothing()
+        .returning({ version: settings.version });
+    } else {
+      [saved] = await tx
+        .update(settings)
+        .set({ value, updatedBy: input.staffUserId })
+        .where(and(scopeWhere(SEARCH_NAV_KEY, null), eq(settings.version, input.expectedVersion)))
+        .returning({ version: settings.version });
+    }
+    if (!saved) throw STALE('search destinations');
+    await tx.insert(auditLog).values({
+      actorUserId: input.staffUserId,
+      actorRole: 'staff',
+      action: 'search_nav.saved',
+      entity: 'settings',
+      entityId: SEARCH_NAV_KEY,
+      before: before ? { value: before.value, version: before.version } : null,
+      after: { value, version: saved.version },
+    });
+    const entries = Object.values(value.entries);
+    await recordServerEvent(tx, 'admin_search_nav_saved', {
+      userId: input.staffUserId,
+      props: {
+        edited: entries.length,
+        hidden: entries.filter((e) => e.hidden === true).length,
+        custom: value.custom.length,
+      },
+    });
+    return { version: saved.version, value };
   });
 }

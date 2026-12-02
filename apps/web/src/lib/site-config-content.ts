@@ -1,6 +1,11 @@
 import { readCompany, type CompanyDetails, EMPTY_COMPANY } from '@mechdost/shared/company';
 import { cleanPolicy, type PolicyDoc, type PolicyKey } from '@mechdost/shared/policy';
 import { DEFAULT_HOME_LAYOUT, readHomeLayout, type HomeLayout } from '@mechdost/shared/site-layout';
+import {
+  EMPTY_SEARCH_NAV,
+  readSearchNavOverrides,
+  type SearchNavOverrides,
+} from '@mechdost/shared/site-nav-overrides';
 import { DATA_MODE } from '@/lib/data-mode';
 
 /**
@@ -37,6 +42,16 @@ const field = (body: unknown, name: string): unknown =>
 export async function publishedLayout(): Promise<HomeLayout> {
   const body = await readJson('/v1/site/home-layout', { city: CITY }, 'site-layout');
   return body === null ? DEFAULT_HOME_LAYOUT : readHomeLayout(field(body, 'layout'));
+}
+
+/**
+ * The admin's changes to the header search's "Pages" results (founder 2026-12-02, spec 02): hidden, renamed and
+ * added destinations. Cached under the `site-layout` tag the API refreshes on save; the demo build, a failed or a
+ * malformed answer mean the built-in list. Read once in the locale layout.
+ */
+export async function publishedSearchNav(): Promise<SearchNavOverrides> {
+  const body = await readJson('/v1/site/search-destinations', {}, 'site-layout');
+  return body === null ? EMPTY_SEARCH_NAV : readSearchNavOverrides(field(body, 'destinations'));
 }
 
 /**

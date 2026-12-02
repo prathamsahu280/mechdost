@@ -11,8 +11,25 @@ import type { SearchData } from './search-data';
 import { SearchTrigger } from './search-trigger';
 import { SiteText } from './site-overrides';
 import { StaffPhoneHidden } from './footer-gate';
-import { DATA_MODE } from '@/lib/data-mode';
+import { EMPTY_SEARCH_NAV, type SearchNavOverrides } from '@mechdost/shared/site-nav-overrides';
+import { AUTH_MODE } from '@/lib/auth/mode';
+import { DATA_MODE, QUOTES_AVAILABLE } from '@/lib/data-mode';
 import { localePath } from '@/lib/locale-path';
+import { ACCOUNT_SECTIONS, ADMIN_SECTIONS } from '@/lib/sections';
+import { isSiteDestinationId } from '@mechdost/shared/site-nav';
+import { availableNavDestinations } from '@/lib/site-nav-available';
+
+/** "Go to" shortcuts in the empty search palette, in this order, where the build offers them (founder 2026-12-02). */
+const SEARCH_SHORTCUTS = [
+  'mechanic_network',
+  'my_garage',
+  'roadside',
+  'workshops',
+  'track_order',
+  'offers',
+  'bulk_quote',
+  'help',
+] as const;
 
 /** Brand SVGs (traced from the supplied logo, Q172): navy + orange for light, white + orange for dark. */
 export const BRAND_LOGO = {
@@ -93,11 +110,38 @@ export function AnnouncementBar({ region }: { region: string }) {
 }
 
 /** Search palette strings and links (the lazy chunk gets them as props: no i18n runtime in the browser). */
-function useSearchData(locale: string, roadside: boolean): SearchData {
+function useSearchData(locale: string, roadside: boolean, overrides: SearchNavOverrides): SearchData {
   const c = useTranslations('chrome');
+  const s = useTranslations('siteSearch');
   const rsa = useTranslations('roadside');
-  const cg = useTranslations('catalogue');
   const cat = useTranslations('categories');
+  // Site navigation (founder 2026-12-02): the destinations this build and city offer, titled here (locale files);
+  // the registry's keywords and the matcher load with the palette.
+  const pages = availableNavDestinations({
+    api: DATA_MODE === 'api',
+    quotes: QUOTES_AVAILABLE,
+    roadside,
+    realAuth: AUTH_MODE === 'firebase',
+    accountSections: ACCOUNT_SECTIONS,
+  }).flatMap((d) => {
+    if (!isSiteDestinationId(d.id)) return [];
+    return [
+      {
+        id: d.id,
+        title: s(`dest_${d.id}`),
+        ...(d.id === 'roadside' ? { subtitle: rsa('searchBody') } : {}),
+      },
+    ];
+  });
+  // Admin console sections, titled as in the admin nav; the palette shows each only to staff whose permissions open
+  // it (`SECTION_PERMISSIONS`, the table the admin nav mirrors from the API guards).
+  const portal = useTranslations('portal');
+  const adminPages = ADMIN_SECTIONS.filter((section) => section !== 'overview').map((section) => ({
+    id: `admin_${section}`,
+    title: portal(`nav_${section}`),
+    section,
+  }));
+  const offered = new Set<string>(pages.map((p) => p.id));
   return {
     locale,
     prefix: locale === 'hi' ? '/hi' : '',
@@ -106,30 +150,36 @@ function useSearchData(locale: string, roadside: boolean): SearchData {
       title: c('searchTitle'),
       placeholder: c('searchPlaceholder'),
       close: c('searchClose'),
-      clear: c('searchClear'),
       popular: c('searchPopular'),
       categories: c('searchCategories'),
       suggestions: c('searchSuggestions'),
       count: c('searchCount', { count: '{count}' }),
-      seeAll: c('searchSeeAll', { query: '{query}' }),
+      searchFor: s('searchFor', { query: '{query}' }),
       sizeAvailable: c('searchSizeAvailable', { size: '{size}' }),
       esc: c('searchEsc'),
       hint: c('searchHint'),
-      kind: {
-        brand: cg('suggestKind_brand'),
-        range: cg('suggestKind_range'),
-        category: cg('suggestKind_category'),
-        product: cg('suggestKind_product'),
+      section: {
+        pages: s('sectionPages'),
+        categories: s('sectionCategories'),
+        brands: s('sectionBrands'),
+        products: s('sectionProducts'),
+        recent: s('sectionRecent'),
+        shortcuts: s('sectionShortcuts'),
       },
+      clearRecent: s('clearRecent'),
+      clearRecentLabel: s('clearRecentLabel'),
+      noResults: s('noResults', { query: '{query}' }),
+      noResultsAction: s('noResultsAction'),
+      hintMove: s('hintMove'),
+      hintOpen: s('hintOpen'),
+      hintClose: s('hintClose'),
+      enterKey: s('enterKey'),
+      askAssistant: s('askAssistant', { query: '{query}' }),
     },
-    roadside: roadside
-      ? {
-          title: rsa('searchTitle'),
-          body: rsa('searchBody'),
-          kind: rsa('searchKind'),
-          href: localePath('/roadside', locale),
-        }
-      : null,
+    pages: [...pages, ...adminPages],
+    overrides,
+    askAssistant: true,
+    shortcuts: SEARCH_SHORTCUTS.filter((id) => offered.has(id)).slice(0, 6),
     popular: [c('popular1'), c('popular2'), c('popular3'), c('popular4'), c('popular5')],
     categories: (['tyres', 'batteries', 'lubricants', 'filters'] as const).map((key) => ({
       label: cat(key),
@@ -143,7 +193,7 @@ function useSearchData(locale: string, roadside: boolean): SearchData {
  * Floating glass header (v4, user-approved design 2026-11-23, `docs/design-system.md` "Site chrome"): the logo, a
  * segmented nav (≥1024px) with a white chip and a small orange "tread" under the current page, the search pill, the
  * bell, the account avatar (menu) and the navy cart button. Under 1024px it is a compact bar (logo, search icon, bell,
- * cart, avatar); the search icon opens the field inline over the bar (founder 2026-11-27 night), and the bottom dock
+ * cart, avatar); the search icon opens the palette as a full-screen sheet (founder 2026-12-02), and the bottom dock
  * carries the tabs. The bar shrinks a little while the page
  * scrolls (CSS scroll-driven animation, none under reduced motion). The outer box keeps a fixed height, so the page
  * never reflows when the bar shrinks.
@@ -151,10 +201,13 @@ function useSearchData(locale: string, roadside: boolean): SearchData {
 export function Header({
   navItems,
   roadside = false,
+  searchNav = EMPTY_SEARCH_NAV,
 }: {
   navItems: readonly NavItem[];
   /** Roadside help is on in this city: the search palette may suggest it (spec 22). */
   roadside?: boolean;
+  /** The admin's changes to the search palette's pages (founder 2026-12-02); empty = the built-in list. */
+  searchNav?: SearchNavOverrides;
 }) {
   const t = useTranslations('nav');
   const auth = useTranslations('auth');
@@ -225,7 +278,7 @@ export function Header({
           <div className="ml-auto flex items-center gap-1 nav:ml-0">
             <SearchTrigger
               variant="bar"
-              data={useSearchData(locale, roadside)}
+              data={useSearchData(locale, roadside, searchNav)}
               label={c('searchOpenLabel')}
               text={c('searchTrigger')}
               hint="/"

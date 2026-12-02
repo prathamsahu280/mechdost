@@ -130,13 +130,22 @@ export default function AssistantPanel({
   copy,
   open,
   onClose,
+  prefill = '',
 }: {
   copy: AssistantCopy;
   open: boolean;
   onClose: () => void;
+  /** Words typed in the header search that found no page (founder 2026-12-02): the input starts with them. */
+  prefill?: string;
 }) {
   const [entries, setEntries] = useState<Entry[]>([{ id: 0, role: 'assistant', text: copy.greeting }]);
-  const [draft, setDraft] = useState('');
+  const [draft, setDraft] = useState(prefill);
+  const [seenPrefill, setSeenPrefill] = useState(prefill);
+  if (prefill !== seenPrefill) {
+    // A new hand-over from the search while the panel stays mounted: put the words in the input (render-time sync).
+    setSeenPrefill(prefill);
+    if (prefill) setDraft(prefill);
+  }
   const [typing, setTyping] = useState(false);
   const panelRef = useRef<HTMLElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);

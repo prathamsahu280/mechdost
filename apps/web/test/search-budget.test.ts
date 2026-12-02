@@ -32,11 +32,19 @@ describe('smart search stays out of the first load', () => {
     './admin-search-synonyms',
     '../demo/smart-search',
     './smart-search',
+    // Site navigation (founder 2026-12-02): the registry, matcher and override logic ship only with the palette.
+    '@mechdost/shared/site-nav',
+    '@mechdost/shared/site-nav-overrides',
   ];
   const allowed = new Set([
     'demo/smart-search.ts', // the lazy matcher itself
     'components/catalogue/search-suggest.tsx', // the lazy panel itself
     'components/portal/admin-search-synonyms.tsx', // the lazy admin chunk
+    'components/site/header-search.tsx', // the lazy search palette
+    'components/portal/admin-search-nav-api.tsx', // the lazy admin editor (dynamic in admin-console)
+    'components/site/header.tsx', // Server Component: titles and the build's list, no client code
+    'lib/site-nav-available.ts', // server-only helper of the header
+    'lib/site-config-content.ts', // Server Components only
   ]);
 
   it('no file imports the parser, the demo matcher or the panel statically (only dynamic import())', () => {

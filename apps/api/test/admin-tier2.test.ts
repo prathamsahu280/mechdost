@@ -191,6 +191,63 @@ describe('home layout API', () => {
   });
 });
 
+describe('header search destinations API (founder 2026-12-02)', () => {
+  const value = {
+    entries: { roadside: { hidden: true }, my_garage: { keywords: ['parking'] } },
+    custom: [
+      { id: 'diwali', href: '/offers', titleEn: 'Diwali sale', titleHi: 'दिवाली सेल', keywords: ['diwali'] },
+    ],
+  };
+
+  it('marketing saves it live; the public read is cacheable; unsafe paths and stale versions are refused', async () => {
+    const marketing = await person('21', 'marketing', null);
+    expect(await (await ctx.app.request('/v1/site/search-destinations')).json()).toEqual({
+      destinations: { entries: {}, custom: [] },
+    });
+    refreshed.length = 0;
+    const saved = await call('PUT', marketing, '/v1/admin/site/search-destinations', {
+      value,
+      version: null,
+    });
+    expect(saved.status).toBe(200);
+    const { version } = (await saved.json()) as { version: number };
+    expect(refreshed).toEqual([['site-layout']]);
+
+    const pub = await ctx.app.request('/v1/site/search-destinations');
+    expect(pub.headers.get('cache-control')).toContain('s-maxage=300');
+    expect(((await pub.json()) as { destinations: typeof value }).destinations.custom[0]?.id).toBe('diwali');
+
+    const evil = await call('PUT', marketing, '/v1/admin/site/search-destinations', {
+      value: { entries: {}, custom: [{ ...value.custom[0], href: '//evil.example' }] },
+      version,
+    });
+    expect(evil.status).toBe(422);
+    expect(((await evil.json()) as ErrorJson).error.details).toMatchObject({ problem: 'custom_href' });
+    const stale = await call('PUT', marketing, '/v1/admin/site/search-destinations', {
+      value,
+      version: version + 4,
+    });
+    expect(stale.status).toBe(409);
+
+    const admin = (await (await call('GET', marketing, '/v1/admin/site/search-destinations')).json()) as {
+      version: number;
+    };
+    expect(admin.version).toBe(version);
+  });
+
+  it('role leaks: support and finance cannot read or save; a city manager cannot reach the global document', async () => {
+    const support = await person('22', 'support_agent', null);
+    const manager = await person('23', 'city_manager', raipurId);
+    const body = { value, version: null };
+    expect((await call('GET', support, '/v1/admin/site/search-destinations')).status).toBe(403);
+    expect((await call('PUT', support, '/v1/admin/site/search-destinations', body)).status).toBe(403);
+    expect((await call('GET', manager, '/v1/admin/site/search-destinations')).status).toBe(404);
+    expect(
+      (await ctx.app.request('/v1/admin/site/search-destinations', { method: 'PUT', body: '{}' })).status,
+    ).toBe(401);
+  });
+});
+
 describe('company details API', () => {
   it('super admin saves; the public read shows only filled fields; invalid formats are refused', async () => {
     const admin = await person('07', 'super_admin', null);

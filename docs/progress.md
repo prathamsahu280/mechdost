@@ -4,6 +4,25 @@
 - Purge APPLIED on live (founder: "remove the test data … everything", "Delete them all now", "Yes, delete mine too"): `db:purge:test-transactions --include-user <founder> --with-network-links --apply --yes`; after it orders, groups, payments, refunds, service requests, quotes, tickets, delivery jobs/agents, shops, workshops all 0; 4 real customers' empty carts kept; no trigger left disabled; products 1,415 untouched. Mechanic Network QA content (49 items) removed earlier with `db:ustaad:launch-cleanup --apply --yes --media`; their 63 R2 objects deleted with `ustaad:r2-purge --apply --yes`; 46 orphaned `service-photos` objects deleted via the Storage API. Backups (personal data, never in the repo): session scratchpad `purge-backup-final`. Site now has NO shops/workshops: ordering and booking wait for the first real partner approvals. Server: old 125 MB world geoip file deleted (founder OK); India file in use.
 - In progress: My Garage interactive bay with real licensed photos (branch `feat/garage-bay-photos`, from the approved demo v2), not merged.
 
+## 2026-12-02 - Header search navigates the site + cleaner palette (branch feat/site-search-nav, pushed, not merged)
+
+Founder: "if I search 'mechanic network' or 'ustaad network' it should show those … and the UI of that search could
+improve, it looks a bit too messy". Built: typed registry of 45 pages/features with en/Hinglish/Hindi keywords and
+misspellings + a tiny matcher (`packages/shared/src/search/site-nav.ts`), "Pages" group in the header palette,
+role-gated portals by path prefix, availability from the build/city (`lib/site-nav-available.ts`), admin document
+`site.search_destinations` (API `GET /v1/site/search-destinations`, `GET|PUT /v1/admin/site/search-destinations`,
+Admin → Layout editor), events `search_nav_selected` / `search_zero_results` (header) / `admin_search_nav_saved`.
+Palette rebuilt as one native modal `<dialog>`: grouped listbox (Search for, Pages, Categories, Brands, Products),
+48 px rows, highlighted matches, accent bar on the selected row, desktop key hints, recent searches + "Go to"
+shortcuts, **full-screen sheet under 1024 px (supersedes the inline phone field of 2026-11-27)**. No migration, no
+new dependency. Docs: decisions 2026-12-02 (with research), spec 02 "Site navigation", spec 08, spec 12,
+design-system "Search palette", Q-SEARCH-1/2. State-audit row `CHR-SEARCH-NAV` (checklist regenerated). Next (lead):
+founder picks a search look (Q-SEARCH-3: mock-ups A/B/C in the session scratchpad site-search/mockups/), then the
+palette is rebuilt to that look; do not deploy the current palette look. Later the same day (founder feedback): smart
+page finding (phrase table, stop words, stems, synonyms; 154 queries 100 % / 40 held-out 97.5 % top-1), role-aware
+(guest / signed-in / partner portals / staff by permission), "apply" fixed (no such phrase before; the live site has
+no page finding yet), "Ask MechDost" last row. UI work paused until the pick.
+
 ## 2026-12-02 - "Ask MechDost" chat sheet v2 (branch feat/assistant-ui-v2, pushed, not merged)
 
 Founder: "the chatbot's UI is dogshit, in desktop mode at least … smooth asf animation and better design". UI only (API, engine, costs, answers unchanged). 408 px sheet bottom-right from 640 px, up to 680 px below the header, standing on top of the open privacy banner (was under it: z-50 tie lost to the banner by DOM order; now launcher z-40 < banner z-50 < sheet z-[55], bottom lifted by --consent-h); full-height keyboard-aware sheet on phones (visualViewport), modal there (page inert). Starter questions fill the empty panel; chips return only under the built-in fallback answer. Bubbles with avatar runs, result cards with a kind icon, pill composer (16 px on phones), WAAPI open/close from the launcher corner, reduced motion respected, panel chunk preloaded on launcher hover/focus. English subtitle shortened; new key `assistant.conversationLabel` (en + hi). "Launcher off-screen at 1440" not reproduced (x 1242.5-1401 of 1425, live and local). Dev-only: `/` 500s under `next dev` (`t.raw` + precompiled messages, `lib/welcome-labels.ts`), not fixed here. Q-ASSIST-UI-1 queued (phones: sheet over an open banner). Decisions 2026-12-02; design-system § "Ask MechDost" chat sheet; spec 18 "UI v2"; tests `apps/web/test/assistant-ui.test.ts`. Next (lead): merge, deploy, real-device check on iPhone Safari (keyboard + safe area) and the ASSIST-PANEL / CHR-ASSIST audit rows.

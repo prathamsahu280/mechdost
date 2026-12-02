@@ -251,14 +251,25 @@ export async function prepare(page: Page, c: AuditCase): Promise<string[]> {
       await page.locator('header [data-track="header_account"]').click();
       // The menu is a lazy chunk: wait for it, so the audit never measures the gap between click and mount.
       await page.locator('header [role="menu"]').waitFor({ state: 'visible' });
-    } else if (c.code === 'CHR-SEARCH' || c.code === 'CHR-SEARCH-ROADSIDE') {
-      // The desktop pill from 1024 px opens the modal palette; under it the top-bar icon opens it inline (2026-11-27).
+    } else if (c.code === 'CHR-SEARCH' || c.code === 'CHR-SEARCH-ROADSIDE' || c.code === 'CHR-SEARCH-NAV') {
+      // The desktop pill from 1024 px, the top-bar icon under it: both open the one modal <dialog> (2026-12-02).
       const pill = page.locator('[data-track="header_search"]');
       const desktop = await pill.isVisible();
       await (desktop ? pill : page.locator('[data-track="header_search_phone"]')).click();
-      await page
-        .locator(desktop ? '[role="dialog"][aria-modal="true"]' : '#header-search-panel')
-        .waitFor({ state: 'visible' });
+      await page.locator('#header-search-panel').waitFor({ state: 'visible' });
+      if (c.code === 'CHR-SEARCH-NAV') {
+        const q = c.state.query ?? 'mechanic network';
+        const typed = c.locale === 'hi' && q === 'mechanic network' ? 'मैकेनिक नेटवर्क' : q;
+        await page.getByRole('combobox').fill(typed);
+        await page.getByRole('option').first().waitFor({ state: 'visible' });
+        if (q !== 'exide') {
+          await page
+            .locator('#header-search-panel [data-row-kind="page"]')
+            .first()
+            .waitFor({ state: 'visible' });
+        }
+        await page.getByRole('combobox').press('ArrowDown');
+      }
       if (c.code === 'CHR-SEARCH-ROADSIDE') {
         // A breakdown word puts "Roadside help" on top of the suggestions (spec 22, 2026-11-24).
         await page.getByRole('combobox').fill(c.locale === 'hi' ? 'पंक्चर' : 'puncture');

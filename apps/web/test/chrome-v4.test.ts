@@ -97,11 +97,12 @@ describe('panels load lazily and stay out of the first load', () => {
     expect(trigger).not.toMatch(/from '\.\/header-search'/);
   });
 
-  it('the palette is a labelled modal dialog (desktop) with a combobox and closes with Escape', () => {
-    // Phones open it inline over the top bar instead (founder 2026-11-27 night; test/header-search-inline.test.ts).
+  it('the palette is a labelled modal dialog with a combobox and closes with Escape', () => {
+    // A native <dialog> opened with showModal() (founder 2026-12-02; phones get it full screen, see
+    // test/header-search-inline.test.ts).
     const palette = src('components/site/header-search.tsx');
-    expect(palette).toContain("role: 'dialog'");
-    expect(palette).toContain("'aria-modal': true");
+    expect(palette).toContain('<dialog');
+    expect(palette).toContain('aria-label={copy.title}');
     expect(palette).toContain('role="combobox"');
     expect(palette).toContain("e.key === 'Escape'");
     expect(palette).toContain('createPortal');
@@ -241,7 +242,8 @@ describe('new strings exist in English and Hindi with the same placeholders', ()
   it('every placeholder is given a value where the message is used', () => {
     const header = src('components/site/header.tsx');
     expect(header).toContain("c('searchCount', { count: '{count}' })");
-    expect(header).toContain("c('searchSeeAll', { query: '{query}' })");
+    expect(header).toContain("s('searchFor', { query: '{query}' })");
+    expect(header).toContain("s('noResults', { query: '{query}' })");
   });
 });
 

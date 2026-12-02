@@ -811,3 +811,23 @@ storefront keeps its 180 KB budget. Recommended: (c) now; (a) only if field data
 ## Assistant chat sheet v2 (builder, 2026-12-02)
 
 - **Q-ASSIST-UI-1 (Decision, P2) Phones: the chat sheet while the privacy choice is still open.** From 640 px the sheet stands on top of the banner (neither covers the other). On phones there is no room for both, so the full-height sheet covers the banner while it is open; closing the sheet shows the banner again, unanswered. Options: (a) keep that; (b) on phones, ask the privacy choice first (the sheet opens only after an answer). **Default meanwhile:** (a). The launcher is hidden while the banner is open anyway (decision 2026-11-30), so this only happens when "Privacy choices" is reopened from the footer with the sheet open.
+
+## Header search navigation (builder, 2026-12-02)
+
+- **Q-SEARCH-1 (Decision, P2) Recent searches kept on the device.** The search palette now shows the last 5 searches
+  typed on this device (Algolia/Baymard pattern), stored only in this browser (`localStorage`, never sent), scrubbed of
+  phone numbers and emails, with a Clear button. Options: (a) keep that; (b) keep them only for the browser tab
+  (session storage); (c) no recent searches. **Default meanwhile:** (a). The privacy notice already covers essential
+  storage on the device; say if the notice should name it.
+- **Q-SEARCH-2 (Decision, P2) Pages without a destination.** The founder's list named "Photo credits" and "For
+  business"; there is no photo-credits page (credits are a line in the footer) and no `/business` index (For business
+  opens `/business/garages`, listed as "For mechanics and garages", plus "For fleets"). Options: (a) leave it so; (b)
+  make a credits page (then it becomes a destination). **Default meanwhile:** (a).
+- **Q-SEARCH-3 (Decision, P1) Search look: pick A, B or C.** Founder: "the search ui is still bad". Three static
+  mock-ups (open in a browser, switch state, theme and width at the top; ↑ ↓ move the highlight on desktop):
+  A Spotlight with preview (centred palette, big field, list + live preview pane), B Storefront panel (the header bar
+  grows, a wide panel under it with words and places on the left and product cards on the right), C Navy sheet (a
+  navy band slides down with a very large field and scope pills, results as big tiles and photo cards). Files:
+  session scratchpad `site-search/mockups/a-spotlight.html`, `b-storefront.html`, `c-navy-sheet.html`; references in
+  `site-search/refs/`. **Default meanwhile:** no UI work; the page-finding logic, roles and "Ask MechDost" are built
+  and tested on the branch.

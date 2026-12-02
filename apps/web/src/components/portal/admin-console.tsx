@@ -222,6 +222,11 @@ const LayoutApi = dynamic(() => import('./admin-layout-api').then((m) => m.Layou
   ssr: false,
   loading: () => <div className="skeleton h-96 rounded-card" aria-hidden="true" />,
 });
+/** Real sign-in: the header search's pages and features (founder 2026-12-02); demo builds never load it. */
+const SearchNavApi = dynamic(() => import('./admin-search-nav-api').then((m) => m.SearchNavApi), {
+  ssr: false,
+  loading: () => <div className="skeleton h-64 rounded-card" aria-hidden="true" />,
+});
 
 /** Real sign-in: coupons, MechDost- and shop-funded (spec 08, 2026-11-15); demo builds never load it. */
 const AdminCouponsApi = dynamic(() => import('./admin-coupons-api').then((m) => m.AdminCouponsApi), {
@@ -334,7 +339,10 @@ export function AdminConsole({
       ) : null}
       {section === 'layout' ? (
         AUTH_MODE === 'firebase' ? (
-          <LayoutApi />
+          <div className="space-y-8">
+            <LayoutApi />
+            <SearchNavApi />
+          </div>
         ) : (
           <LayoutEditor actor={account.name} />
         )
