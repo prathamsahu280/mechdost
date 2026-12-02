@@ -292,7 +292,7 @@ export function GBay({
           if (!drag.current && !tiltOn) tilt(0, 0);
         }}
       >
-        <div className="gb-wall" aria-hidden="true">
+        <div className="gb-wall" aria-hidden="true" data-consistency-exempt="garage scene illustration">
           <div className="gb-window" />
           <div
             className="gb-bayno tabular-nums"
@@ -301,10 +301,20 @@ export function GBay({
             {bayNo}
           </div>
         </div>
-        <div className="gb-floor" aria-hidden="true" />
-        <div className="gb-dim" aria-hidden="true" />
-        <div className="gb-cone" aria-hidden="true" key={`cone-${String(flicker)}`} />
-        <div className="gb-pool" aria-hidden="true" key={`pool-${String(flicker)}`} />
+        <div className="gb-floor" aria-hidden="true" data-consistency-exempt="garage scene illustration" />
+        <div className="gb-dim" aria-hidden="true" data-consistency-exempt="garage scene illustration" />
+        <div
+          className="gb-cone"
+          aria-hidden="true"
+          data-consistency-exempt="garage scene illustration"
+          key={`cone-${String(flicker)}`}
+        />
+        <div
+          className="gb-pool"
+          aria-hidden="true"
+          data-consistency-exempt="garage scene illustration"
+          key={`pool-${String(flicker)}`}
+        />
 
         <div className="gb-title">
           <div className="g-vname" data-user-content>
@@ -325,6 +335,7 @@ export function GBay({
         <div
           ref={veh}
           className="gb-veh"
+          data-consistency-exempt="vehicle photo or drawing (illustration)"
           data-art={photo ? undefined : ''}
           data-roll={rollNow ? '' : undefined}
           style={vehStyle}
@@ -356,6 +367,7 @@ export function GBay({
           ref={lamp}
           type="button"
           className="gb-lamp"
+          data-consistency-exempt="ceiling lamp drawing (illustration)"
           aria-pressed={lightOn}
           aria-label={t('g_lamp')}
           onClick={toggleLamp}
@@ -368,7 +380,12 @@ export function GBay({
           <span className="gb-bulb" aria-hidden="true" />
           <span className="gb-cord" aria-hidden="true" />
         </button>
-        <span className="gb-hint" data-gone={hintGone ? '' : undefined} aria-hidden="true">
+        <span
+          className="gb-hint"
+          data-consistency-exempt="garage scene illustration"
+          data-gone={hintGone ? '' : undefined}
+          aria-hidden="true"
+        >
           {t('g_lampHint')}
         </span>
 
@@ -403,6 +420,7 @@ export function GBay({
         ) : null}
         <div
           className="gb-shutter"
+          data-consistency-exempt="garage scene illustration"
           data-s={shutter}
           aria-hidden="true"
           onAnimationEnd={() => {
@@ -468,7 +486,11 @@ export function GBay({
                       go(k, 'rail');
                     }}
                   >
-                    <span className="gb-mini" aria-hidden="true">
+                    <span
+                      className="gb-mini"
+                      aria-hidden="true"
+                      data-consistency-exempt="vehicle thumbnail (illustration)"
+                    >
                       {ph ? (
                         <img
                           src={`/vehicles/${ph.slug}-640.webp`}

@@ -410,8 +410,8 @@
   --gb-daylight: #fff8e8;
   --gb-dim: #0a1222;
   --gb-dim-off: 0.52;
-  --gb-text: #101f34;
-  --gb-soft: #34455c;
+  --gb-text: var(--g-text);
+  --gb-soft: var(--g-soft);
 }
 :root[data-theme='dark'] .garage-root {
   --gb-wall-top: #141f33;
@@ -422,14 +422,14 @@
   --gb-daylight: #2a3a5a;
   --gb-dim: #02040a;
   --gb-dim-off: 0.8;
-  --gb-text: #eef3fa;
-  --gb-soft: #a3b3c7;
+  --gb-text: var(--g-text);
+  --gb-soft: var(--g-soft);
 }
 .g-bay.gb {
   height: 430px;
   border-radius: 24px;
   isolation: isolate;
-  background: var(--gb-wall-bot);
+  background: linear-gradient(180deg, var(--gb-wall-top), var(--gb-wall-bot));
   color: var(--gb-text);
   user-select: none;
   -webkit-user-select: none;
@@ -689,14 +689,14 @@
 .gb-title {
   position: absolute;
   left: 18px;
-  top: 70px;
+  top: 112px;
   z-index: 6;
-  max-width: 44%;
+  max-width: 48%;
   color: var(--gb-text);
   pointer-events: none;
 }
 .gb[data-off] .gb-title {
-  color: #eef3fa;
+  color: #ffffff;
 }
 .gb-title .g-vname {
   font-size: 22px;
@@ -881,7 +881,6 @@
 }
 .g-bay.gb .g-bay-nav button {
   pointer-events: auto;
-  background: #0b1322a6;
 }
 
 /* The shutter: rolls up on open (pure CSS, so the page is complete even if scripts are slow) and between vehicles. */
@@ -932,7 +931,8 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 44px;
+  /* Two lines of credit (a long author name at 390 px) are 48 px: every vehicle keeps that height. */
+  min-height: 48px;
 }
 /* Below 360 px a long credit takes two lines (the Tilt switch beside it): keep that height for every vehicle. */
 @media (max-width: 359px) {
@@ -997,7 +997,7 @@
 /* The rail of saved vehicles: a native scroller of small buttons. */
 .gb-rail {
   display: flex;
-  gap: 10px;
+  gap: 12px;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
   padding: 2px 2px 8px;
@@ -1019,7 +1019,7 @@
   color: var(--g-text);
   padding: 8px;
   display: grid;
-  gap: 2px;
+  gap: 4px;
   box-shadow: var(--g-card-shadow);
 }
 .gb-rail button[aria-current='true'] {
@@ -1030,7 +1030,7 @@
   display: block;
   aspect-ratio: 16 / 10;
   border-radius: 12px;
-  background: color-mix(in srgb, var(--gb-wall-bot) 55%, transparent);
+  background: var(--g-panel2);
   overflow: hidden;
 }
 .gb-mini img,
