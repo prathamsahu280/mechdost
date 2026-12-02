@@ -41,6 +41,10 @@ const SAMPLE = {
   status: 'Paused',
   document: 'PAN card',
   result: 'Verified',
+  // System health (2026-12-02)
+  what: 'Server disk',
+  level: 'Critical',
+  value: '92%',
 };
 
 describe('notice catalogue', () => {

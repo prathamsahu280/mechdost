@@ -75,7 +75,8 @@ export function opsValueText(code: OpsMonitorCode, value: number | null, locale:
       return fill(c.v_ms ?? '{value}', { value: num.format(Math.round(value)) });
     case 'bp':
       return fill(c.v_bp ?? '{value}', { value: num.format(value / 100) });
-    default:
+    case 'count':
+    case 'state':
       return fill(c.v_count ?? '{value}', { value: num.format(value) });
   }
 }

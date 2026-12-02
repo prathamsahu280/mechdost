@@ -31,9 +31,6 @@ export function createWhatsAppAdapter(
   cfg: WhatsAppConfig,
   opts: { fetchImpl?: typeof fetch; timeoutMs?: number } = {},
 ): ChannelAdapter {
-  const fetchImpl = opts.fetchImpl ?? fetch;
-  const url = `https://graph.facebook.com/${cfg.apiVersion}/${cfg.phoneNumberId}/messages`;
-
   return {
     channel: 'whatsapp',
     async send(row: OutboxRow) {
@@ -63,31 +60,45 @@ export function createWhatsAppAdapter(
         });
       }
 
-      let res: Response;
-      try {
-        res = await fetchImpl(url, {
-          method: 'POST',
-          headers: { authorization: `Bearer ${cfg.accessToken}`, 'content-type': 'application/json' },
-          body: JSON.stringify({
-            messaging_product: 'whatsapp',
-            recipient_type: 'individual',
-            to,
-            type: 'template',
-            template: { name: template.name, language: { code: row.locale }, components },
-          }),
-          signal: AbortSignal.timeout(opts.timeoutMs ?? 8000),
-        });
-      } catch {
-        throw new ChannelError('retry', 'network');
-      }
-      const body = (await res.json().catch(() => ({}))) as GraphError & GraphSend;
-      if (!res.ok) {
-        const code = body.error?.code;
-        throw new ChannelError(classifyWhatsAppError(code, res.status), `meta_${String(code ?? res.status)}`);
-      }
-      const id = body.messages?.[0]?.id;
-      if (!id) throw new ChannelError('retry', 'meta_no_id');
-      return { providerId: id };
+      return sendWhatsAppTemplate(cfg, { to, name: template.name, locale: row.locale, components }, opts);
     },
   };
+}
+
+/**
+ * One template message through the Graph API (shared by the outbox adapter and the ops alert sender). Throws a
+ * `ChannelError` with Meta's error code only; the response body (which can echo the number) is never returned or logged.
+ */
+export async function sendWhatsAppTemplate(
+  cfg: Pick<WhatsAppConfig, 'phoneNumberId' | 'accessToken' | 'apiVersion'>,
+  msg: { to: string; name: string; locale: string; components: unknown[] },
+  opts: { fetchImpl?: typeof fetch; timeoutMs?: number } = {},
+): Promise<{ providerId: string }> {
+  const fetchImpl = opts.fetchImpl ?? fetch;
+  const url = `https://graph.facebook.com/${cfg.apiVersion}/${cfg.phoneNumberId}/messages`;
+  let res: Response;
+  try {
+    res = await fetchImpl(url, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${cfg.accessToken}`, 'content-type': 'application/json' },
+      body: JSON.stringify({
+        messaging_product: 'whatsapp',
+        recipient_type: 'individual',
+        to: msg.to,
+        type: 'template',
+        template: { name: msg.name, language: { code: msg.locale }, components: msg.components },
+      }),
+      signal: AbortSignal.timeout(opts.timeoutMs ?? 8000),
+    });
+  } catch {
+    throw new ChannelError('retry', 'network');
+  }
+  const body = (await res.json().catch(() => ({}))) as GraphError & GraphSend;
+  if (!res.ok) {
+    const code = body.error?.code;
+    throw new ChannelError(classifyWhatsAppError(code, res.status), `meta_${String(code ?? res.status)}`);
+  }
+  const id = body.messages?.[0]?.id;
+  if (!id) throw new ChannelError('retry', 'meta_no_id');
+  return { providerId: id };
 }

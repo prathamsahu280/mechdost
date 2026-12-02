@@ -537,6 +537,34 @@ emailLocale, expectedVersion}`); compare-and-set on `version`, 409 when stale, a
 - **Tests:** `packages/db/test/usage.test.ts`, `apps/api/test/admin-usage.test.ts`, `packages/shared/test/usage.test.ts`,
   state-audit row `API-ADM-USAGE`, `e2e/state-audit/usage.shots.ts` (`playwright.usage.config.ts`).
 - **Later:** a recovery note when a metric drops back; Upstash and Supabase egress numbers (need other keys).
+- **Since 2026-12-02** this page keeps the 70 % warning (bell + email); the 90 % critical goes through System health
+  (WhatsApp + email + bell), below.
+
+## System health and ops alerts (2026-12-02, founder: "warn me … at 90% … WhatsApp and email both; … anything that might break our system, our website or API")
+
+- **Where:** top of Admin → Usage & limits (`/admin/usage`), section "System health" (`components/portal/admin-ops-health.tsx`,
+  inside the already dynamically loaded usage page; no new route). Same people: all-cities `settings:read` read
+  (super admin, operations manager); `settings:write` (super admin) edits. City manager 404, other roles 403.
+- **What:** about 25 monitors in six groups (free plans and budgets, server and worker, database, emails and WhatsApp,
+  API, payments and certificates). Each row: name, reading in words ("92%", "15 min", "5 days left", "yellow"), level
+  badge (Healthy / Warning / Critical / Not measured / Off: text, not colour alone), thresholds, last checked, last
+  alert, "Muted until …". Super admins: **Edit** (inline form: warning, critical, "Check this"; minutes for
+  seconds-based checks, percent for rates; empty warning = critical only) and **Mute** (1, 4, 12, 24 or 72 hours) /
+  **Unmute**. "Who gets the alerts": WhatsApp numbers (E.164, up to 5; masked for readers) and "Send to WhatsApp from"
+  (critical only / warnings and critical), plus counts of the server's own lists. "Recent alerts": the last 20 sent or
+  held back, with each channel's outcome. No primary button in the section (the page's primary stays Check now).
+- **API:** `GET /v1/admin/ops-health` (`OpsHealthView`), `PUT /v1/admin/ops-health/monitors`
+  (`{code, warn|null, critical, enabled, expectedVersion|null}`; warning before critical in the monitor's direction),
+  `PUT /v1/admin/ops-health/mute` (`{code, hours 0-168, expectedVersion|null}`), `PUT /v1/admin/ops-health/recipients`
+  (`{whatsapp[], whatsappMinLevel, expectedVersion}`). Compare-and-set, 409 when stale; audit rows `ops.monitor_saved`,
+  `ops.monitor_muted`, `ops.monitor_unmuted`, `ops.recipients_saved` (numbers masked in the audit row).
+- **Monitors, thresholds, channels, rules, the outage watchdog and how to test:** runbook `monitoring.md` "Ops alerts and
+  System health" and "Outage watchdog". Decision 2026-12-02 in `decisions.md`.
+- **Tests:** `packages/shared/test/ops-alerts.test.ts` (decision rules, copy within Meta's variable rules),
+  `packages/db/test/ops-alerts.test.ts`, `apps/api/test/ops-alerts.test.ts` (sender fallback, no PII in logs, database
+  watch, CLI, watchdog decision, routes).
+- **Analytics:** clicks `admin_ops_monitor_edit`, `admin_ops_monitor_save`, `admin_ops_monitor_mute_open`,
+  `admin_ops_monitor_mute`, `admin_ops_monitor_unmute`, `admin_ops_recipients_save`; server events in spec 12.
 
 ## COD requests (2026-11-26, founder ruling "cash on delivery only on request")
 

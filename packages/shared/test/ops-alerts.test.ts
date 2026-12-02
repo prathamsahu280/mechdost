@@ -10,19 +10,20 @@ import {
   opsLevelFor,
   opsPeriod,
   type OpsMonitorState,
+  type OpsSettings,
 } from '../src/ops-alerts';
 import { opsMessage, opsValueText } from '../src/ops-copy';
 import { WHATSAPP_TEMPLATES, whatsAppParamProblem } from '../src/whatsapp';
 
 const t0 = new Date('2026-12-02T10:00:00Z');
 const at = (min: number) => new Date(t0.getTime() + min * 60_000);
-const limits = { warn: 70, critical: 90, enabled: true, mutedUntil: null };
+const limits: OpsSettings = { warn: 70, critical: 90, enabled: true, mutedUntil: null };
 
 /** Feed readings one per 5 minutes and collect the actions. */
 function run(
   code: Parameters<typeof decideOpsAlert>[0]['code'],
   values: (number | null)[],
-  opts: { start?: OpsMonitorState; settings?: typeof limits; startMin?: number } = {},
+  opts: { start?: OpsMonitorState; settings?: OpsSettings; startMin?: number } = {},
 ) {
   let state = opts.start ?? initialOpsState();
   const actions: string[] = [];

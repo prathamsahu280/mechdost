@@ -1222,7 +1222,7 @@ export const EMAIL_CATALOGUE = {
       button: 'Open System health',
     },
     hi: {
-      subject: 'MechDost {level}: {what}',
+      subject: 'MechDost सिस्टम अलर्ट, {level}: {what}',
       heading: '{level}: {what}',
       body: '{what} अभी {value} है।\n\nसुझाया गया अगला कदम: {action}।\n\nएडमिन कंसोल में सिस्टम हेल्थ हर जाँच, उसकी सीमाएँ और अलर्ट का इतिहास दिखाता है। यह संदेश हर स्तर पर एक बार आता है; कोई समस्या ठीक होने पर एक और संदेश आता है।',
       button: 'सिस्टम हेल्थ खोलें',

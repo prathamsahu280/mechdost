@@ -4180,3 +4180,36 @@ Partner selection uses the QA accounts only (never `--include-user`), and "creat
 qualifies. A test workshop still named by QA network rows that cannot be unlinked stays unless `--with-network-links`
 (founder's call, Q-PURGE-3). Spec 14 notes the purge as the one exception to append-only. Runbook
 `docs/runbooks/purge-test-transactions.md`. Not applied yet: waits for the founder's OK (Q-PURGE-1…4).
+
+## 2026-12-02 — Ops alerts and System health: WhatsApp + email at 90 %, outage watchdog outside the server
+
+Founder: "warn me whenever Resend is about to hit its monthly limit or anything else — warn me at 90% — and I need a
+message sent to my WhatsApp and email both; I need warnings for anything that might break our system, our website or
+API, anything that could make it not properly functional." Branch `feat/ops-alerts`, migration 0141.
+
+- **One registry, two kinds** (`packages/shared/src/ops-alerts.ts`): _limits_ (free plans and budgets: once per level
+  per IST day or UTC month, no "resolved") and _incidents_ (outages: open after N readings in a row, "resolved" after N
+  good ones, a critical reminder every 12 h / 24 h, at most 4-6 messages per monitor per 6 h, mute 1-72 h audited).
+  ~25 monitors; list and thresholds in runbook `monitoring.md` "Ops alerts and System health".
+- **Critical → WhatsApp + email + bell; warning → email + bell** (admin can widen WhatsApp to warnings). Usage & limits
+  keeps its 70 % warning (bell + email) and still records every crossing; its 90 % critical is now sent by the ops
+  alerts, so the founder gets one critical message, not two.
+- **Deviation from "notifications only through the outbox" (spec 10, hard rule 3), on purpose:** ops alerts go straight
+  to Meta and Resend from the worker/API, each channel on its own, because the outbox, its dispatcher, Resend and Meta
+  are among the things being watched (a dead dispatcher must not swallow its own alarm). Durability instead: the
+  decision is committed first under a row lock (no double send across workers), then sent, then the outcome is stored in
+  `ops_alerts` (append-only, no address or number) with the bell in one transaction. The database watch lives in the
+  worker's memory (the database cannot remember an alarm about itself) and falls back to the server env recipients.
+- **WhatsApp template `ops_system_alert`** (utility, en + hi, four variables: level, what, reading, next step; static
+  button to `/admin/usage`), audience `staff` added to the catalogue type. Not submitted: the lead runs
+  `pnpm wa:templates --submit --yes` (outward action). WhatsApp alerts need only `WHATSAPP_PHONE_NUMBER_ID` +
+  `WHATSAPP_ACCESS_TOKEN`, not `WHATSAPP_ENABLED` (our own team, not customers).
+- **Recipients are private:** `OPS_ALERT_WHATSAPP_TO` / `OPS_ALERT_EMAIL_TO` in the server env (invalid entries dropped,
+  never fatal: a typo must not stop the API), plus the admin's lists in the database; never in the repo, docs, tests or
+  logs (logs carry counts and masked values only).
+- **Outage watchdog outside our server:** `.github/workflows/uptime-watchdog.yml` every 5 min (state in the Actions
+  cache), `deploy-failure-alert.yml` on a failed Deploy; both send directly with repository secrets
+  (`OPS_WA_TOKEN`, `OPS_WA_PHONE_ID`, `OPS_WA_TO`, `OPS_RESEND_API_KEY`, `OPS_EMAIL_TO`). Actions pinned by SHA.
+- **Not watched (no clean source):** Firebase phone-auth SMS quota, database backups, Upstash usage, Supabase egress
+  (Q-OPS-3). Alternatives rejected: an external uptime SaaS (another account and vendor for something Actions does for
+  free); alerts through the outbox (fails exactly when needed); Sentry alerts only (no WhatsApp, no limits).

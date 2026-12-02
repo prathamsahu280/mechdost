@@ -33,6 +33,8 @@ export const EVENT_LABEL = {
   'ustaad.message_request': 'notify_ev_ustaad_message_request',
   'ustaad.question_answered': 'notify_ev_ustaad_question_answered',
   'ustaad.account_notice': 'notify_ev_ustaad_account_notice',
+  // Never listed in Admin -> Notifications (staff audience: sent directly by the ops alerts); here for the type only.
+  'ops.system_alert': 'notify_ev_ops_system_alert',
 } as const satisfies Record<WhatsAppTemplateKey, string>;
 
 export const PROBLEM_LABEL = {

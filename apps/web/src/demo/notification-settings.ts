@@ -17,7 +17,10 @@ import {
  */
 export const NOTIFY_KEY = 'mechdost-demo-notifications';
 export type NotifyLocale = 'en' | 'hi';
-export const WHATSAPP_EVENTS = Object.keys(WHATSAPP_TEMPLATES) as WhatsAppTemplateKey[];
+/** Staff templates (ops alerts) are never switchable events (2026-12-02). */
+export const WHATSAPP_EVENTS = (Object.keys(WHATSAPP_TEMPLATES) as WhatsAppTemplateKey[]).filter(
+  (k) => WHATSAPP_TEMPLATES[k].audience !== 'staff',
+);
 
 export interface EventSetting {
   enabled: boolean;

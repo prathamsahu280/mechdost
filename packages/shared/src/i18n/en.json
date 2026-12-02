@@ -2960,6 +2960,7 @@
     "notify_ev_ustaad_message_request": "Mechanic Network: message requests",
     "notify_ev_ustaad_question_answered": "Mechanic Network: your question was answered",
     "notify_ev_ustaad_account_notice": "Mechanic Network: notice about your account",
+    "notify_ev_ops_system_alert": "MechDost team: system alert",
     "notify_audience_customer": "To customers",
     "notify_audience_partner": "To shops",
     "notify_meta_status": "WhatsApp approval: English {en}, Hindi {hi}",
@@ -10664,7 +10665,7 @@
     "v_quality_2": "red or disconnected",
     "mute": "Mute",
     "mute_for": "Mute alerts for",
-    "mute_hours": "{count} hours",
+    "mute_hours": "{count, plural, one {# hour} other {# hours}}",
     "unmute": "Unmute",
     "edit": "Edit",
     "save": "Save",
@@ -10706,7 +10707,10 @@
     "read_only": "Only a super admin can change these.",
     "loading": "Loading…",
     "load_failed": "Could not load system health.",
-    "retry": "Try again"
+    "retry": "Try again",
+    "unit_min": "min",
+    "none": "none",
+    "limits_title": "Usage and free limits"
   },
   "codRequest": {
     "title": "Request cash on delivery",

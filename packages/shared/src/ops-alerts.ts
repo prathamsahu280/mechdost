@@ -350,7 +350,7 @@ export function opsChannelsFor(
 
 // ── API shapes (`/v1/admin/ops-health`) ──────────────────────────────────────────────────────────────────────
 
-const Threshold = z.number().finite().min(0).max(1_000_000);
+const Threshold = z.number().min(0).max(1_000_000);
 
 export const OpsMonitorSettingsInput = z
   .object({
@@ -444,6 +444,8 @@ export type OpsHealthViewDto = z.infer<typeof OpsHealthView>;
 
 /** A versioned save. */
 export const OpsSaved = z.object({ version: z.number().int() });
+/** A mute saved: the version and when it ends (null = unmuted). */
+export const OpsMuteSaved = OpsSaved.extend({ mutedUntil: z.string().nullable() });
 
 /** `+919876500001` → `+91•••••0001` (pages and logs never show a whole number). */
 export function maskPhone(e164: string): string {

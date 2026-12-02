@@ -2960,6 +2960,7 @@
     "notify_ev_ustaad_message_request": "मैकेनिक नेटवर्क: मैसेज रिक्वेस्ट",
     "notify_ev_ustaad_question_answered": "मैकेनिक नेटवर्क: आपके सवाल का जवाब आया",
     "notify_ev_ustaad_account_notice": "मैकेनिक नेटवर्क: आपके अकाउंट की सूचना",
+    "notify_ev_ops_system_alert": "MechDost टीम: सिस्टम अलर्ट",
     "notify_audience_customer": "ग्राहकों को",
     "notify_audience_partner": "दुकानों को",
     "notify_meta_status": "WhatsApp मंज़ूरी: अंग्रेज़ी {en}, हिंदी {hi}",
@@ -10706,7 +10707,10 @@
     "read_only": "इन्हें सिर्फ़ सुपर एडमिन बदल सकते हैं।",
     "loading": "लोड हो रहा है…",
     "load_failed": "सिस्टम हेल्थ लोड नहीं हो सका।",
-    "retry": "फिर कोशिश करें"
+    "retry": "फिर कोशिश करें",
+    "unit_min": "मिनट",
+    "none": "कोई नहीं",
+    "limits_title": "उपयोग और मुफ़्त सीमाएँ"
   },
   "codRequest": {
     "title": "कैश ऑन डिलीवरी का अनुरोध करें",

@@ -218,6 +218,34 @@ Once § 3.5 is done (§ 3.3 already is):
 
 Until `DEPLOY_ENABLED=true`, the workflow only builds and pushes images (which also proves the Dockerfiles still build), and the deploy job is skipped.
 
+### 3.8 Ops alerts: server env and GitHub secrets (2026-12-02, founder: "warn me … WhatsApp and email both")
+
+Server `/opt/mechdost/.env` (then `docker compose up -d api worker`; a plain restart keeps the old environment):
+
+| Variable                | Value                                                               |
+| ----------------------- | ------------------------------------------------------------------- |
+| `OPS_ALERT_WHATSAPP_TO` | the founder's WhatsApp number(s), `+91…`, comma separated (PRIVATE) |
+| `OPS_ALERT_EMAIL_TO`    | the founder's email address(es), comma separated (PRIVATE)          |
+| `OPS_TLS_HOSTS`         | `mechdost.com,api.mechdost.com`                                     |
+
+WhatsApp alerts reuse `WHATSAPP_PHONE_NUMBER_ID` + `WHATSAPP_ACCESS_TOKEN` (already set) and email reuses `RESEND_API_KEY`.
+Check: `docker compose logs worker | grep worker_started` shows `opsAlerts {whatsapp: true, email: true, whatsappTo: 1,
+emailTo: 1, dropped: 0, tlsHosts: 2}` (counts only). Then `pnpm ops:alert:test` (dry run) and once `--send`.
+
+GitHub **repository secrets** for the outage watchdog and the deploy-failure alert (Settings → Secrets and variables →
+Actions → New repository secret; never variables, they are public):
+
+| Secret               | Value                                                                         |
+| -------------------- | ----------------------------------------------------------------------------- |
+| `OPS_WA_TOKEN`       | the WhatsApp access token (same as the server's `WHATSAPP_ACCESS_TOKEN`)      |
+| `OPS_WA_PHONE_ID`    | the WhatsApp phone number id (same as `WHATSAPP_PHONE_NUMBER_ID`)             |
+| `OPS_WA_TO`          | recipient number(s), `+91…`, comma separated                                  |
+| `OPS_RESEND_API_KEY` | a Resend **sending** key (a separate key is best, so it can be revoked alone) |
+| `OPS_EMAIL_TO`       | recipient email(s), comma separated                                           |
+
+Optional repository **variable** `WATCH_EXTRA_URLS`: more `https://` pages to watch (for example one product page).
+Test: Actions → Uptime watchdog → Run workflow (dry run ticked by default). Details: `monitoring.md` "Outage watchdog".
+
 ## 4. How a deploy works (zero downtime since 2026-12-01)
 
 **Why:** until 2026-12-01 every deploy recreated the `web` and `api` containers in place, so visitors got about a minute of 502s (one deploy: 43 × 502 in Caddy's log between 07:30 and 07:32 UTC). Now each app has two slots, **blue** and **green**; the new release starts in the idle slot, and Caddy is switched over only once it is healthy.

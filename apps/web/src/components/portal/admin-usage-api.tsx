@@ -20,6 +20,7 @@ import { ApiError } from './api-list-state';
 import { AdminHeaderActions } from './admin-page-header';
 import { portalField, portalPrimary, portalQuiet } from './portal-styles';
 import { EmptyState, StatusBadge, adminCard } from './admin-ui';
+import { AdminOpsHealth } from './admin-ops-health';
 
 type State = { kind: 'loading' } | { kind: 'failed'; code: string } | { kind: 'ready'; data: UsageViewDto };
 type Notice = { kind: 'ok' | 'error'; text: string } | null;
@@ -60,6 +61,7 @@ const time = (iso: string, locale: string) =>
 export function AdminUsageApi() {
   const t = useTranslations('adminUsage');
   const tp = useTranslations('portal');
+  const th = useTranslations('opsHealth');
   const locale = useLocale();
   const [state, setState] = useState<State>({ kind: 'loading' });
   const [checking, setChecking] = useState(false);
@@ -141,6 +143,10 @@ export function AdminUsageApi() {
           </button>
         </div>
       ) : null}
+
+      {/* System health first (founder 2026-12-02): what could break the site, then the free limits below. */}
+      <AdminOpsHealth />
+      <h2 className="font-heading text-lg font-extrabold text-ink">{th('limits_title')}</h2>
 
       {data && !data.lastCheckedAt ? <EmptyState title={t('empty_title')} hint={t('empty_body')} /> : null}
 

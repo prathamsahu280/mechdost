@@ -57,6 +57,10 @@ describe('locale messages', () => {
       'footer.copyright',
       'assistant.bot',
       'catalogue.mrp',
+      'opsHealth.group_api', // API: a technical token (System health, 2026-12-02)
+      'opsHealth.v_pct', // a number with % (unit)
+      'opsHealth.v_ms', // a number with ms (unit)
+      'opsHealth.v_count', // a bare number
       'portal.priceMrp', // "MRP {mrp}": the abbreviation is used as is in Hindi, like catalogue.mrp
       'compare.row.mrp', // the same abbreviation as a row label
       'compare.value.batteryType.agm', // AGM: a battery technology code

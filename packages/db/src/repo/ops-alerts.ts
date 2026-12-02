@@ -177,6 +177,24 @@ export async function applyOpsReadings(
 }
 
 /**
+ * Show a reading decided elsewhere (the database watch lives in the worker's memory, since the database cannot remember
+ * an alarm about itself): level, value and time only, never the decision fields.
+ */
+export async function noteOpsReading(
+  db: Tx,
+  input: { code: OpsMonitorCode; level: OpsLevel; value: number | null; now?: Date },
+): Promise<void> {
+  const now = input.now ?? new Date();
+  await db
+    .insert(opsMonitorState)
+    .values({ code: input.code, level: input.level, value: input.value, checkedAt: now })
+    .onConflictDoUpdate({
+      target: opsMonitorState.code,
+      set: { level: input.level, value: input.value, checkedAt: now },
+    });
+}
+
+/**
  * Store what was sent and ring the bell for staff with an all-cities `settings:read` (super admin, operations manager),
  * in one transaction. Returns how many bell notices were written.
  */
@@ -279,7 +297,7 @@ export async function opsEmailRecipients(
     );
   return {
     recipients: rows.flatMap((r) =>
-      r.email ? [{ email: r.email, locale: (r.language === 'hi' ? 'hi' : 'en') as Locale }] : [],
+      r.email ? [{ email: r.email, locale: r.language === 'hi' ? 'hi' : 'en' }] : [],
     ),
     locale,
   };
@@ -353,6 +371,19 @@ export async function purgeOpsApiSamples(db: Tx, before: Date): Promise<number> 
 }
 
 // ── Database probes (cheap, indexed) ─────────────────────────────────────────────────────────────────────────
+
+/** `select 1`: the database answers. */
+export async function opsDbPing(db: Tx): Promise<void> {
+  await db.execute(sql`select 1`);
+}
+
+/** `pg_database_size` of this database, bytes (the Supabase free plan counts it). */
+export async function opsDatabaseBytes(db: Tx): Promise<number> {
+  const [r] = rowsOf<{ bytes: number | string }>(
+    await db.execute(sql`select pg_database_size(current_database()) as bytes`),
+  );
+  return Number(r?.bytes ?? 0);
+}
 
 /** Connections in use as a percent of `max_connections` (null when the role may not read it). */
 export async function opsDbConnectionsPct(db: Tx): Promise<number | null> {

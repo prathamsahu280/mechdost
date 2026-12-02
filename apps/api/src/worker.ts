@@ -78,6 +78,9 @@ import { createRtdbPublisher } from './live/rtdb';
 import { log, safeError } from './logger';
 import { startSentry } from './monitoring/sentry';
 import { runUsageCheck, usageSourcesFromConfig } from './usage/check';
+import { startWorkerOps } from './ops/loops';
+import { createReadingCollector } from './ops/readings';
+import { createOpsSender } from './ops/sender';
 
 let config;
 try {
@@ -923,6 +926,33 @@ const usageStart = setTimeout(dailyUsageCheck, 120_000);
 usageStart.unref();
 const usageTimer = setInterval(dailyUsageCheck, 3_600_000);
 usageTimer.unref();
+// System health and ops alerts (founder 2026-12-02; runbook monitoring.md "Ops alerts"): a heartbeat every minute and
+// one round every 5 minutes on its own one-connection pool (swapped for a fresh one when the database probe fails, so a
+// dead pooled connection cannot silence the alarm). Messages go straight to Meta and Resend, never through the outbox.
+const opsPool = recyclingPool(() => {
+  const c = createDb(config.databaseUrl, { max: 1, transactionPooler: true });
+  return { db: c.db, close: () => c.sql.end({ timeout: 0 }) };
+});
+const opsSender = createOpsSender({ whatsapp: config.opsAlerts.whatsapp, email: config.email });
+const opsCollect = createReadingCollector({
+  get db() {
+    return opsPool.db;
+  },
+  diskPath: config.usage.diskPath,
+  outboxChannels: adapters.map((a) => a.channel),
+  sweepInFlightMs: () => deliveryWatch.inFlightMs(Date.now()),
+  whatsapp: config.opsAlerts.whatsapp,
+  tlsHosts: config.opsAlerts.tlsHosts,
+});
+const ops = startWorkerOps({
+  get db() {
+    return opsPool.db;
+  },
+  sender: opsSender,
+  env: { whatsappTo: config.opsAlerts.whatsappTo, emailTo: config.opsAlerts.emailTo },
+  collect: async (now) => opsCollect(now),
+  onDbUnreachable: () => opsPool.recycle(),
+});
 // PostHog EU (decision 2026-11-14): consented events from the store, every 10 s, never on a request path. Rows
 // wait 60 s (late commits); after a restart the read starts 10 minutes back (PostHog drops duplicates by uuid).
 const posthog = config.posthog
@@ -941,6 +971,15 @@ log('info', 'worker_started', {
   live: publisher.name,
   listen: Boolean(config.live.listenUrl),
   channels: adapters.map((a) => a.channel),
+  // Counts only, never the numbers or addresses (runbook monitoring.md "Ops alerts").
+  opsAlerts: {
+    whatsapp: opsSender.configured.whatsapp,
+    email: opsSender.configured.email,
+    whatsappTo: config.opsAlerts.whatsappTo.length,
+    emailTo: config.opsAlerts.emailTo.length,
+    dropped: config.opsAlerts.dropped,
+    tlsHosts: config.opsAlerts.tlsHosts.length,
+  },
 });
 
 // LISTEN needs a session connection (not the transaction pooler); without it the 1 s sweep still delivers.
@@ -973,6 +1012,7 @@ function shutdown(signal: string) {
   clearInterval(partitionTimer);
   clearTimeout(usageStart);
   clearInterval(usageTimer);
+  ops.stop();
   clearInterval(reminderTimer);
   clearInterval(noticeHourlyTimer);
   clearInterval(retentionTimer);
@@ -996,6 +1036,7 @@ function shutdown(signal: string) {
         notifyConn.sql.end({ timeout: 5 }),
         mailLookups.sql.end({ timeout: 5 }),
         deliveryPool.close(),
+        opsPool.close(),
         sweepPool.close(),
         listener?.end(),
         sentry.flush(),

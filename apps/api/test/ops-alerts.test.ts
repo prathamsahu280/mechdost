@@ -1,0 +1,492 @@
+/**
+ * Ops alerts (founder 2026-12-02; spec 08 "System health"): the direct sender (WhatsApp and email each on their own,
+ * one failing never stops the other, no number / address / token in any log line), the template payload, the round
+ * (decide once, send, store), the in-memory database watch, the API metrics, the dry-run CLI, the outage watchdog's
+ * decision, and the admin routes (roles, versioned edits, masked numbers).
+ */
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { ensureUser, grantRole } from '@mechdost/db/repo';
+import * as s from '@mechdost/db/schema';
+import { setLogSink } from '../src/logger';
+import { createApiMetrics } from '../src/ops/api-metrics';
+import { createDbReachableWatch, deliverOpsDecisions, runOpsRound } from '../src/ops/runner';
+import { createOpsSender, type OpsRecipients } from '../src/ops/sender';
+import { runOpsAlertTest } from '../src/ops/test-cli';
+import { cachedProbe, whatsAppHealth } from '../src/ops/probes';
+import { loadConfig } from '../src/config';
+import { bearer, buildApp } from './helpers';
+// The watchdog is a plain Node script run by GitHub Actions; its decision is tested here.
+import * as watchdog from '../../../.github/scripts/ops-watchdog.mjs';
+
+const PHONE = '+919000012345';
+const MAIL = 'founder-test@example.com';
+const TOKEN = 'EAAG-test-token-0123456789';
+const RESEND = 're_test_key_0123456789abcdefghij';
+const recipients: OpsRecipients = {
+  whatsapp: [PHONE],
+  emails: [{ email: MAIL, locale: 'en' }],
+  whatsappLocale: 'en',
+};
+const msg = () => ({
+  level: 'Critical',
+  what: 'Resend emails this month',
+  value: '92%',
+  action: 'Upgrade Resend',
+});
+
+let logs: string[] = [];
+beforeAll(() => {
+  setLogSink((line) => logs.push(line));
+});
+afterEach(() => {
+  logs = [];
+});
+
+const urlOf = (input: string | URL | Request) =>
+  typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+
+function fakeFetch(opts: { whatsapp?: number; resend?: number } = {}) {
+  const calls: { url: string; body: unknown }[] = [];
+  const fn = vi.fn<typeof fetch>((input, init) => {
+    const url = urlOf(input);
+    calls.push({ url, body: typeof init?.body === 'string' ? (JSON.parse(init.body) as unknown) : null });
+    if (url.includes('graph.facebook.com'))
+      return Promise.resolve(
+        opts.whatsapp && opts.whatsapp >= 400
+          ? Response.json(
+              { error: { code: 131026, message: `bad number ${PHONE}` } },
+              { status: opts.whatsapp },
+            )
+          : Response.json({ messages: [{ id: 'wamid.1' }] }),
+      );
+    if (url.includes('api.resend.com'))
+      return Promise.resolve(
+        opts.resend && opts.resend >= 400
+          ? Response.json({ message: `quota exceeded for ${MAIL}` }, { status: opts.resend })
+          : Response.json({ id: 'email-1' }),
+      );
+    return Promise.reject(new Error('unexpected'));
+  });
+  return { fn, calls };
+}
+
+const sender = (f: typeof fetch) =>
+  createOpsSender({
+    whatsapp: { phoneNumberId: '1234567890', accessToken: TOKEN, apiVersion: 'v23.0' },
+    email: { apiKey: RESEND, domain: 'mechdost.com', webBaseUrl: 'https://mechdost.com' },
+    fetchImpl: f,
+  });
+
+describe('ops sender', () => {
+  it('sends the ops_system_alert template with four variables and the email, both on their own', async () => {
+    const { fn, calls } = fakeFetch();
+    const r = await sender(fn).send({
+      code: 'resend_emails_month_pct',
+      message: msg,
+      channels: { whatsapp: true, email: true },
+      recipients,
+      key: 'k1',
+    });
+    expect(r).toEqual({ whatsapp: 'sent', email: 'sent' });
+    const wa = calls.find((c) => c.url.includes('graph.facebook.com'))?.body as {
+      to: string;
+      template: {
+        name: string;
+        language: { code: string };
+        components: { parameters: { text: string }[] }[];
+      };
+    };
+    expect(wa.to).toBe(PHONE.slice(1));
+    expect(wa.template.name).toBe('ops_system_alert');
+    expect(wa.template.components[0]?.parameters.map((p) => p.text)).toEqual([
+      'Critical',
+      'Resend emails this month',
+      '92%',
+      'Upgrade Resend',
+    ]);
+    const mail = calls.find((c) => c.url.includes('api.resend.com'))?.body as {
+      subject: string;
+      to: string[];
+    };
+    expect(mail.subject).toBe('MechDost Critical: Resend emails this month');
+  });
+
+  it('Resend at its limit: WhatsApp still goes out; WhatsApp failing: email still goes out', async () => {
+    const a = fakeFetch({ resend: 429 });
+    expect(
+      await sender(a.fn).send({
+        code: 'x',
+        message: msg,
+        channels: { whatsapp: true, email: true },
+        recipients,
+        key: 'k2',
+      }),
+    ).toEqual({ whatsapp: 'sent', email: 'failed' });
+    const b = fakeFetch({ whatsapp: 400 });
+    expect(
+      await sender(b.fn).send({
+        code: 'x',
+        message: msg,
+        channels: { whatsapp: true, email: true },
+        recipients,
+        key: 'k3',
+      }),
+    ).toEqual({ whatsapp: 'failed', email: 'sent' });
+  });
+
+  it('warnings skip WhatsApp; a missing provider is "not_configured"; nobody to send to is "no_recipients"', async () => {
+    const { fn } = fakeFetch();
+    const s1 = createOpsSender({ whatsapp: null, email: null, fetchImpl: fn });
+    expect(
+      await s1.send({
+        code: 'x',
+        message: msg,
+        channels: { whatsapp: true, email: true },
+        recipients,
+        key: 'k4',
+      }),
+    ).toEqual({ whatsapp: 'not_configured', email: 'not_configured' });
+    expect(
+      await sender(fn).send({
+        code: 'x',
+        message: msg,
+        channels: { whatsapp: false, email: true },
+        recipients: { whatsapp: [], emails: [], whatsappLocale: 'en' },
+        key: 'k5',
+      }),
+    ).toEqual({ whatsapp: 'skipped', email: 'no_recipients' });
+  });
+
+  it('no number, address, token or provider body ever reaches a log line', async () => {
+    const { fn } = fakeFetch({ whatsapp: 400, resend: 500 });
+    await sender(fn).send({
+      code: 'x',
+      message: msg,
+      channels: { whatsapp: true, email: true },
+      recipients,
+      key: 'k6',
+    });
+    const all = logs.join('\n');
+    expect(all).toContain('ops_alert_delivered');
+    for (const secret of [
+      PHONE,
+      PHONE.slice(1),
+      '9000012345',
+      MAIL,
+      TOKEN,
+      RESEND,
+      'quota exceeded',
+      'bad number',
+    ])
+      expect(all).not.toContain(secret);
+  });
+});
+
+describe('the database watch (memory only)', () => {
+  it('alerts after two failed probes and resolves after two good ones', () => {
+    const w = createDbReachableWatch();
+    const t = (m: number) => new Date(Date.UTC(2026, 11, 2, 10, m));
+    expect(w.decide(false, t(0))).toBeNull();
+    expect(w.decide(false, t(5))?.action).toEqual({ kind: 'alert', level: 'critical' });
+    expect(w.decide(true, t(10))).toBeNull();
+    const r = w.decide(true, t(15));
+    expect(r?.action).toEqual({ kind: 'resolve' });
+    expect(r?.incidentLevel).toBe('critical');
+  });
+
+  it('with the database down the round still sends to the server lists, and stores nothing', async () => {
+    const { fn, calls } = fakeFetch();
+    const s1 = sender(fn);
+    const watch = createDbReachableWatch();
+    const deps = {
+      db: {} as never,
+      sender: s1,
+      env: { whatsappTo: [PHONE], emailTo: [MAIL] },
+      dbDeadlineMs: 50,
+    };
+    const last = { value: undefined };
+    await runOpsRound(deps, { readings: [], dbReachable: false, dbWatch: watch, lastRecipients: last });
+    const r = await runOpsRound(deps, {
+      readings: [],
+      dbReachable: false,
+      dbWatch: watch,
+      lastRecipients: last,
+    });
+    expect(r).toMatchObject({ dbFailed: true, sent: 1 });
+    expect(calls.filter((c) => c.url.includes('graph.facebook.com'))).toHaveLength(1);
+    expect(calls.filter((c) => c.url.includes('api.resend.com'))).toHaveLength(1);
+  });
+});
+
+describe('deliverOpsDecisions', () => {
+  it('a held-back decision sends nothing', async () => {
+    const { fn, calls } = fakeFetch();
+    const r = await deliverOpsDecisions(
+      { db: {} as never, sender: sender(fn), env: { whatsappTo: [PHONE], emailTo: [] }, dbDeadlineMs: 50 },
+      [
+        {
+          code: 'db_connections_pct',
+          value: 95,
+          action: { kind: 'suppressed', reason: 'flapping', would: 'alert', level: 'critical' },
+          incidentLevel: null,
+          period: null,
+        },
+      ],
+      { record: false, recipients },
+    );
+    expect(r).toEqual({ sent: 0, held: 1 });
+    expect(calls).toHaveLength(0);
+  });
+});
+
+describe('API metrics', () => {
+  it('counts requests and 5xx, a p95, webhook failures, and starts afresh after each take', () => {
+    const m = createApiMetrics('test');
+    for (let i = 1; i <= 100; i += 1) m.record(i === 100 ? 503 : 200, i);
+    m.webhookFailure();
+    const s1 = m.take(new Date());
+    expect(s1).toMatchObject({
+      instance: 'test',
+      requests: 100,
+      errors5xx: 1,
+      p95Ms: 95,
+      webhookFailures: 1,
+    });
+    expect(m.take(new Date())).toBeNull();
+  });
+});
+
+describe('probes', () => {
+  it('WhatsApp health: quality, tier and token expiry; the token never in a URL query except debug_token input', async () => {
+    const now = new Date('2026-12-02T00:00:00Z');
+    const fn = vi.fn<typeof fetch>((input) => {
+      const url = urlOf(input);
+      if (url.includes('debug_token'))
+        return Promise.resolve(
+          Response.json({ data: { is_valid: true, expires_at: now.getTime() / 1000 + 5 * 86_400 } }),
+        );
+      return Promise.resolve(
+        Response.json({ quality_rating: 'YELLOW', messaging_limit_tier: 'TIER_1K', status: 'CONNECTED' }),
+      );
+    });
+    const h = await whatsAppHealth({ phoneNumberId: '1', accessToken: TOKEN, apiVersion: 'v23.0' }, now, fn);
+    expect(h).toEqual({ quality: 1, tierLimit: 1000, tokenDays: 5 });
+  });
+
+  it('a cached probe asks once per period and keeps the last value through one failure', async () => {
+    let t = 0;
+    let n = 0;
+    const read = vi.fn(() => {
+      n += 1;
+      return n === 2 ? Promise.reject(new Error('x')) : Promise.resolve(n);
+    });
+    const p = cachedProbe(100, read, () => t);
+    expect(await p()).toBe(1);
+    expect(await p()).toBe(1);
+    t = 150;
+    expect(await p()).toBe(1);
+    t = 300;
+    expect(await p()).toBe(3);
+  });
+});
+
+describe('pnpm ops:alert:test', () => {
+  it('dry run prints masked recipients and both languages and sends nothing', async () => {
+    const { fn, calls } = fakeFetch();
+    const out: string[] = [];
+    const code = await runOpsAlertTest(['--dry-run'], {
+      sender: sender(fn),
+      recipients: () => Promise.resolve(recipients),
+      out: (l) => out.push(l),
+    });
+    expect(code).toBe(0);
+    expect(calls).toHaveLength(0);
+    const text = out.join('\n');
+    expect(text).toContain('+91•••••2345');
+    expect(text).toContain('f•••@example.com');
+    expect(text).not.toContain(PHONE);
+    expect(text).not.toContain(MAIL);
+    expect(text).toContain('[hi] template ops_system_alert');
+  });
+
+  it('--send sends the sample once and reports per channel', async () => {
+    const { fn, calls } = fakeFetch({ resend: 500 });
+    const out: string[] = [];
+    const code = await runOpsAlertTest(['--send'], {
+      sender: sender(fn),
+      recipients: () => Promise.resolve(recipients),
+      out: (l) => out.push(l),
+    });
+    expect(code).toBe(0);
+    expect(out.at(-1)).toBe('Sent: WhatsApp sent, email failed');
+    expect(calls).toHaveLength(2);
+  });
+});
+
+describe('outage watchdog (GitHub Actions)', () => {
+  const ok = [{ url: 'https://mechdost.com/', ok: true, status: 200 }];
+  const bad = [{ url: 'https://api.mechdost.com/health', ok: false, status: 502 }];
+  it('alerts after 2 failed rounds, reminds after 6 hours, resolves once', () => {
+    let st = watchdog.initialState();
+    const steps: (string | null)[] = [];
+    for (const [results, at] of [
+      [bad, 0],
+      [bad, 5],
+      [bad, 10],
+      [bad, 6 * 60 + 6],
+      [ok, 6 * 60 + 11],
+      [ok, 6 * 60 + 16],
+    ] as const) {
+      const r = watchdog.nextState(st, [...results], at * 60_000);
+      st = r.state;
+      steps.push(r.send);
+    }
+    expect(steps).toEqual([null, 'down', null, 'reminder', 'up', null]);
+  });
+  it('a broken state file starts from zero; message variables follow Meta rules', () => {
+    expect(watchdog.parseState('not json')).toEqual(watchdog.initialState());
+    const m = watchdog.message('down', ['https://api.mechdost.com/health']);
+    for (const v of [m.level, m.what, m.value, m.action]) {
+      expect(v.length).toBeLessThanOrEqual(60);
+      expect(v).not.toMatch(/\n/);
+    }
+    expect(m.what).toContain('api.mechdost.com/health');
+  });
+  it('notify --dry-run prints masked recipients only', async () => {
+    const out: string[] = [];
+    const code = await watchdog.main(
+      ['notify', '--what', 'Deploy failed', '--dry-run'],
+      { OPS_WA_TO: PHONE, OPS_EMAIL_TO: MAIL },
+      { out: (l: string) => out.push(l) },
+    );
+    expect(code).toBe(0);
+    expect(out.join('\n')).not.toContain(PHONE);
+    expect(out.join('\n')).not.toContain(MAIL);
+  });
+});
+
+describe('config', () => {
+  it('reads the recipient lists, drops invalid entries instead of failing, and WhatsApp needs only id + token', () => {
+    const base = { DATABASE_POOL_URL: 'postgres://x' };
+    const c = loadConfig({
+      ...base,
+      OPS_ALERT_WHATSAPP_TO: `${PHONE}, 12345`,
+      OPS_ALERT_EMAIL_TO: `${MAIL.toUpperCase()},nope`,
+      OPS_TLS_HOSTS: 'mechdost.com,api.mechdost.com',
+      WHATSAPP_PHONE_NUMBER_ID: '1234567890',
+      WHATSAPP_ACCESS_TOKEN: TOKEN,
+    });
+    expect(c.opsAlerts.whatsappTo).toEqual([PHONE]);
+    expect(c.opsAlerts.emailTo).toEqual([MAIL]);
+    expect(c.opsAlerts.dropped).toBe(2);
+    expect(c.opsAlerts.tlsHosts).toEqual(['mechdost.com', 'api.mechdost.com']);
+    expect(c.opsAlerts.whatsapp?.phoneNumberId).toBe('1234567890');
+    expect(c.whatsapp).toBeNull();
+  });
+});
+
+describe('admin → System health routes', () => {
+  let ctx: Awaited<ReturnType<typeof buildApp>>;
+  let raipur = '';
+  async function person(n: string, role: 'super_admin' | 'ops_manager' | 'city_manager' | 'finance' | null) {
+    const phone = `+9198777777${n}`;
+    const token = ctx.verifier.add(`token-ops-00000000${n}`, {
+      firebaseUid: `ops-${n}`,
+      phone,
+      email: `ops-${n}@example.com`,
+      emailVerified: true,
+    });
+    const user = await ensureUser(ctx.db, {
+      firebaseUid: `ops-${n}`,
+      phone,
+      email: `ops-${n}@example.com`,
+      emailVerified: true,
+    });
+    if (role)
+      await grantRole(ctx.db, {
+        userId: user.id,
+        role,
+        cityId: role === 'city_manager' ? raipur : null,
+        grantedBy: null,
+      }).catch(() => undefined);
+    return bearer(token);
+  }
+  beforeAll(async () => {
+    ctx = await buildApp();
+    const existing = await ctx.db.select().from(s.cities);
+    if (existing[0]) raipur = existing[0].id;
+    else {
+      const [state] = await ctx.db
+        .insert(s.states)
+        .values({ code: 'CG', name: 'Chhattisgarh', gstStateCode: '22' })
+        .returning();
+      const [city] = await ctx.db
+        .insert(s.cities)
+        .values({ stateId: state!.id, code: 'RPR', slug: 'raipur', name: 'Raipur', status: 'live' })
+        .returning();
+      raipur = city!.id;
+    }
+  });
+
+  it('super admin and operations manager read it; city manager 404, finance 403, strangers 401', async () => {
+    const get = async (h?: Record<string, string>) =>
+      ctx.app.request('/v1/admin/ops-health', h ? { headers: h } : {});
+    const sup = await get(await person('01', 'super_admin'));
+    expect(sup.status).toBe(200);
+    expect(sup.headers.get('cache-control')).toBe('no-store');
+    const body = (await sup.json()) as { canEdit: boolean; monitors: { code: string }[] };
+    expect(body.canEdit).toBe(true);
+    expect(body.monitors.length).toBeGreaterThan(20);
+    expect((await get(await person('02', 'ops_manager'))).status).toBe(200);
+    expect((await get(await person('03', 'city_manager'))).status).toBe(404);
+    expect((await get(await person('04', 'finance'))).status).toBe(403);
+    expect((await get()).status).toBe(401);
+  });
+
+  it('only the super admin edits: thresholds (ordered, versioned), mute (audited), WhatsApp numbers (masked for readers)', async () => {
+    const sup = await person('01', 'super_admin');
+    const ops = await person('02', 'ops_manager');
+    const put = (path: string, h: Record<string, string>, body: unknown) =>
+      ctx.app.request(`/v1/admin/ops-health/${path}`, {
+        method: 'PUT',
+        headers: { ...h, 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+    const save = { code: 'api_p95_ms', warn: 2000, critical: 6000, enabled: true, expectedVersion: null };
+    expect((await put('monitors', ops, save)).status).toBe(403);
+    expect((await put('monitors', sup, { ...save, warn: 7000 })).status).toBe(400);
+    const saved = await put('monitors', sup, save);
+    expect(saved.status).toBe(200);
+    const { version } = (await saved.json()) as { version: number };
+    expect((await put('monitors', sup, save)).status).toBe(409);
+    const muted = await put('mute', sup, { code: 'api_p95_ms', hours: 4, expectedVersion: version });
+    expect(muted.status).toBe(200);
+    expect(((await muted.json()) as { mutedUntil: string | null }).mutedUntil).not.toBeNull();
+    const audits = (await ctx.db.select().from(s.auditLog)).filter((a) => a.action === 'ops.monitor_muted');
+    expect(audits.length).toBeGreaterThan(0);
+    const [cfg] = await ctx.db.select().from(s.opsAlertConfig);
+    expect(
+      (
+        await put('recipients', sup, {
+          whatsapp: ['12345'],
+          whatsappMinLevel: 'critical',
+          expectedVersion: cfg!.version,
+        })
+      ).status,
+    ).toBe(400);
+    expect(
+      (
+        await put('recipients', sup, {
+          whatsapp: [PHONE],
+          whatsappMinLevel: 'critical',
+          expectedVersion: cfg!.version,
+        })
+      ).status,
+    ).toBe(200);
+    const read = (await (await ctx.app.request('/v1/admin/ops-health', { headers: ops })).json()) as {
+      config: { whatsapp: string[] };
+    };
+    expect(read.config.whatsapp).toEqual(['+91•••••2345']);
+    expect(JSON.stringify(read)).not.toContain(PHONE);
+  });
+});

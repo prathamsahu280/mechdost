@@ -21,6 +21,7 @@ import { adminOrderRoutes } from './routes/admin-orders';
 import { adminSettingsRoutes } from './routes/admin-settings';
 import { adminErrorRoutes } from './routes/admin-errors';
 import { adminUsageRoutes } from './routes/admin-usage';
+import { adminOpsRoutes } from './routes/admin-ops';
 import { adminAssistantRoutes } from './routes/admin-assistant';
 import { createAssistantRuntime } from './assistant/runtime';
 import { adminGarageRoutes } from './routes/admin-garage';
@@ -110,6 +111,7 @@ import { ustaadRoutes } from './routes/ustaad/index';
 import { ustaadAccessCache } from './middleware/ustaad-member';
 import type { AppDeps, AppEnv } from './types';
 import { validationHook } from './validation';
+import { apiMetrics } from './ops/api-metrics';
 
 const REQUEST_TIMEOUT_MS = 10_000;
 
@@ -117,6 +119,8 @@ const REQUEST_TIMEOUT_MS = 10_000;
 const requestLog = createMiddleware<AppEnv>(async (c, next) => {
   const started = performance.now();
   await next();
+  // System health (2026-12-02): counted in memory, flushed once a minute by a timer (ops/api-metrics.ts).
+  apiMetrics.record(c.res.status, performance.now() - started);
   log(c.res.status >= 500 ? 'error' : 'info', 'request', {
     requestId: c.get('requestId'),
     method: c.req.method,
@@ -195,6 +199,7 @@ export function createApp(deps: AppDeps) {
   v1.route('/', adminAnalyticsRoutes(deps, sessions));
   v1.route('/', adminErrorRoutes(deps, sessions));
   v1.route('/', adminUsageRoutes(deps, sessions));
+  v1.route('/', adminOpsRoutes(deps, sessions));
   v1.route('/', adminAssistantRoutes(deps, sessions, assistantRuntime));
   v1.route('/', adminGarageRoutes(deps, sessions));
   // Vehicle catalogue + picker lists (founder 2026-12-01).

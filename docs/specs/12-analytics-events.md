@@ -365,6 +365,16 @@ criticalPct, recipients (count), emailLocale }`. Client clicks (`data-track`): `
 `admin_usage_limit_edit`, `admin_usage_limit_save`, `admin_usage_alerts_save`. The measurements themselves are in
 `usage_snapshots` (append-only, metric code with unit, bigint value, limit, source, UTC time, run id).
 
+## System health and ops alerts (2026-12-02)
+
+Server (codes and counts only, never a number or an address): `ops_alert_sent { monitor, kind alert|resolve|suppressed,
+level warn|critical|null, whatsapp, email (outcome codes sent|failed|skipped|not_configured|no_recipients), bell
+(count) }`, `admin_ops_monitor_saved { monitor, warn|null, critical, enabled }`, `admin_ops_monitor_muted { monitor,
+hours }` (0 = unmuted), `admin_ops_recipients_saved { whatsapp (count), whatsappMinLevel }`. Client clicks
+(`data-track`): `admin_ops_monitor_edit`, `admin_ops_monitor_save`, `admin_ops_monitor_mute_open`,
+`admin_ops_monitor_mute`, `admin_ops_monitor_unmute`, `admin_ops_recipients_save`. The per-message history is
+`ops_alerts` (append-only, monitor code with its unit, level, value, channel outcomes, UTC time).
+
 - **Cash on delivery on request (2026-11-26, founder ruling; spec 03 § Cash-on-delivery eligibility):** server
   `cod_requested {requestId, reasonCode, hasNote}`, `cod_request_withdrawn {requestId}`, `cod_request_approved
 {requestId, customerId, capSet, expires, hoursToDecision}`, `cod_request_rejected {requestId, customerId, reasonCode,
