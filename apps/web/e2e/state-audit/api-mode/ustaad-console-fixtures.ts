@@ -522,7 +522,7 @@ function analytics(c: AuditCase): Dto<typeof UstaadAnalyticsReportDto> {
     bySpeciality: on
       ? [
           { key: 'two_wheeler', value: 240 },
-          { key: 'car', value: 120 },
+          { key: 'car_suv', value: 120 },
         ]
       : [],
     byPincode: on
