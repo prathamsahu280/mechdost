@@ -44,7 +44,9 @@ describe('assistant sheet layout', () => {
     expect(panel).toMatch(/className="assistant-backdrop fixed inset-0 z-\[54\] bg-navy\/55 sm:hidden"/);
     expect(panel).toContain('className="assistant-grab"');
     expect(panel).toMatch(/onPointerDown=\{startDrag\}/);
-    expect(panel).toMatch(/if \(dy > DRAG_CLOSE_PX\) \{[\s\S]{0,120}close\(\);/);
+    expect(panel).toMatch(
+      /if \(e\.type !== 'pointercancel' && dragCloses\(dy, ms\)\) \{[\s\S]{0,120}close\(\);/,
+    );
     // A dragged sheet leaves from where it was let go; the dim fade is cancelled by the next open.
     expect(panel).toContain("const from = el.style.transform || 'none';");
     expect(panel).toContain('motion.current = dim ? [out, dim] : [out];');

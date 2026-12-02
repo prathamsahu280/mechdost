@@ -1521,6 +1521,24 @@ html :focus-visible {
   outline-offset: 3px !important;
 }
 
+/* "Ask MechDost" input (founder 2026-12-03: "the orange highlighter thing is overriding the send button … we just don't
+   want that highlighter"). The field shows focus on its pill instead: the border turns ink and doubles inside the pill
+   (inset, so it never reaches the send button), ink on the sunken well is far above 3:1 in both themes and the border
+   doubles in width (WCAG 2.2 2.4.7 / 1.4.11). The id selector outranks the one-ring rule above; the state audit reads the
+   pill through [data-focus-host]. Every other control in the sheet keeps the one ring. */
+html #assistant-input:focus-visible {
+  outline-style: none !important;
+}
+/* Touch: the conversation log that took focus by script (after a send, an answer or a vote) shows no ring; a key press
+   or a blur removes the marker, so keyboard focus keeps the one ring (founder 2026-12-03). */
+html [data-rest-focus]:focus-visible {
+  outline-style: none !important;
+}
+.assistant-field:has(#assistant-input:focus-visible) {
+  border-color: var(--color-ink);
+  box-shadow: inset 0 0 0 1px var(--color-ink);
+}
+
 /* Broken picture → placeholder (decisions 2026-12-02 "One placeholder for items without a picture"). A product
    picture is an <img data-img-fallback> followed by a hidden <ItemPlaceholder fallback> in the same frame; the
    pre-paint script (IMG_FALLBACK_SCRIPT) marks the image when it fails, and these rules swap the two. Unlayered, so

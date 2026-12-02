@@ -796,7 +796,7 @@ export const COMPONENTS: readonly ComponentDef[] = [
     strategy: 'pairwise',
     params: [...env, { name: 'open', values: ['closed', 'first'] }],
     sweep: 8,
-    note: 'The sheet stands above the open privacy banner (never under or over it) from 640 px; on phones it is a 78 % bottom sheet: the dimmed page shows above it, the dim area and a drag down on the handle close it, and the composer stays above the keyboard. It opens with a scale+fade from the launcher corner and always ends hidden after closing (unit guard test/assistant-ui.test.ts). The dim layer is a designed cover (modal), not a defect.',
+    note: 'The sheet stands above the open privacy banner (never under or over it) from 640 px; on phones it is a 78 % bottom sheet: the dimmed page shows above it, the dim area and a drag down on the handle close it, and the composer stays above the keyboard. It opens with a scale+fade from the launcher corner and always ends hidden after closing (unit guard test/assistant-ui.test.ts). Touch screens (founder 2026-12-03): the input is never focused for the person (open, answers, votes, chips), a send closes the keyboard, the input shows focus on its pill (ink border, no ring over the send button; the focus check reads [data-focus-host]), and a drag of 80 px or a flick on the handle or header closes (test/assistant-touch.test.ts). The dim layer is a designed cover (modal), not a defect.',
   },
   {
     code: 'CHR-CONSENT',
