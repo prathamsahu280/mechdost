@@ -25,6 +25,7 @@
     "db:grant-role": "pnpm --filter @mechdost/db grant-role",
     "db:ustaad:map-mechanic-applications": "pnpm --filter @mechdost/db ustaad:map-mechanic-applications",
     "db:ustaad:launch-cleanup": "pnpm --filter @mechdost/db ustaad:launch-cleanup",
+    "db:purge:test-transactions": "pnpm --filter @mechdost/db purge:test-transactions",
     "wa:templates": "pnpm --filter @mechdost/api wa:templates",
     "usage:check": "pnpm --filter @mechdost/api usage:check",
     "format": "prettier --write .",

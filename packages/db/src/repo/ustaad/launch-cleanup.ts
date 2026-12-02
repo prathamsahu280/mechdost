@@ -52,7 +52,7 @@ export type LaunchCleanupType = (typeof LAUNCH_CLEANUP_TYPES)[number];
 export type LaunchCleanupRule = 'tester_list' | 'qa_test_phone' | 'text_marker';
 
 /** Test phone range of the QA personas (Firebase test numbers); only matched in SQL, never returned. */
-const QA_PHONE_RE = '^\\+91900000[0-9]{4}$';
+export const QA_PHONE_RE = '^\\+91900000[0-9]{4}$';
 const MARKER_SQL_CASE = '\\(QA';
 const MARKER_SQL_ANY = 'QA TEST';
 /** Same markers in JS (kept equal to the SQL pre-filter above). */
@@ -532,4 +532,50 @@ export async function markLaunchMediaPurged(tx: Tx, mediaIds: string[]): Promise
     .where(and(inArray(ustaadMedia.id, mediaIds), eq(ustaadMedia.status, 'removed_archived')))
     .returning({ id: ustaadMedia.id });
   return done.length;
+}
+
+/**
+ * Files on a host this module cannot delete itself (Cloudflare R2; `pnpm --filter @mechdost/api ustaad:r2-purge`
+ * deletes them): media owned by a QA tester, already taken down (`removed_archived`), not under legal hold, on
+ * `host`. Ordinary moderation removals of anyone else are never selected (they keep their retention window).
+ */
+export async function qaTesterHostMedia(tx: Tx, host: string): Promise<CleanupMedia[]> {
+  const testers = await testerMembers(tx);
+  if (testers.size === 0) return [];
+  const rows = await tx
+    .select()
+    .from(ustaadMedia)
+    .where(
+      and(
+        eq(ustaadMedia.host, host),
+        eq(ustaadMedia.status, 'removed_archived'),
+        isNull(ustaadMedia.legalHold),
+        inArray(ustaadMedia.ownerMemberId, [...testers.keys()]),
+      ),
+    )
+    .orderBy(ustaadMedia.createdAt);
+  const variants =
+    rows.length > 0
+      ? await tx
+          .select({ mediaId: ustaadMediaVariants.mediaId, key: ustaadMediaVariants.objectKey })
+          .from(ustaadMediaVariants)
+          .where(
+            inArray(
+              ustaadMediaVariants.mediaId,
+              rows.map((r) => r.id),
+            ),
+          )
+      : [];
+  return rows.map((m) => ({
+    id: m.id,
+    ownerMemberId: m.ownerMemberId,
+    ownerName: testers.get(m.ownerMemberId)?.name ?? '?',
+    kind: m.kind,
+    status: m.status,
+    host: m.host,
+    bucket: m.bucket,
+    objectKey: m.objectKey,
+    variantKeys: variants.filter((v) => v.mediaId === m.id).map((v) => v.key),
+    fromRemovedContent: true,
+  }));
 }

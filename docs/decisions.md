@@ -4160,3 +4160,19 @@ Founder (2026-12-02): "we need a good placeholder for items with no images". Liv
 - **Not done (follow-up for the lead):** the cart quote, search suggestion and wishlist answers carry no category, so they show the generic part icon; adding `categorySlug` to those DTOs (and `parentSlug` to the catalogue card) would give them the family icon. The cart shows no product photo even when one exists (separate change).
 - **Tests:** `apps/web/test/item-placeholder.test.ts` (every live category, parent and word fallback, the fallback script against a fake document, CSP hash, shared frame, no old artwork); `test/state-audit-server-mock.test.ts` (picture fixtures). State audit: `API-SHOP-PICTURES` (new: photo / no photo across six category codes / broken), `API-PDP-GALLERY` and `API-WISHLIST` gained `picture: ok | broken`; `CART-LINES` states that lines always show the placeholder (no pictures loaded, so no broken state). Design system § "Item placeholder".
 - **Gate notes:** the disc carries `data-consistency-exempt` ("placeholder artwork…"): the drawing scales with the frame and is not a UI icon, so the icon-size gate (c-icon) does not apply to it (it fired on gallery thumbnails inside buttons). The placeholder and photo frames use `radius-inset` 12 px everywhere (the card artwork was `radius-tile` 15 px; the wishlist thumbnail box moved from 15 to 12 px), and the fallback layer inherits its frame's radius. A long brand is truncated inside an inline-size-contained tile, so it never widens a card.
+
+## 2026-12-02 — Pre-launch purge of test transactions, test shops and test workshops
+
+Founder: "remove the demo transactions, orders etc etc everything" and "yeah remove the test workshops and shops too".
+Ruling: one script, `pnpm db:purge:test-transactions` (dry run by default, `--apply --yes --backup-dir`), selecting by
+owner (QA test-phone range, preview-tester list, explicit `--include-user`), never "every row"; anything owned by
+someone else is listed as NEEDS A LOOK and kept. Append-only tables are deleted with a named `DISABLE TRIGGER` /
+`ENABLE TRIGGER` pair inside the same transaction (DDL rolls back with it; a final assertion refuses to commit with a
+disabled trigger); no `session_replication_role`. Kept on purpose: users, catalogue, Mechanic Network content,
+`audit_log`, analytics `events`, `webhook_events`. Storage objects are listed, not deleted, by this script. GST invoice
+counters are reported only; a reset needs the founder's OK (none exist on 2026-12-02). Mechanic Network R2 files of
+removed QA content: `pnpm --filter @mechdost/api ustaad:r2-purge` (reuses the API's SigV4 adapter, no new dependency).
+Partner selection uses the QA accounts only (never `--include-user`), and "created by a QA account" alone never
+qualifies. A test workshop still named by QA network rows that cannot be unlinked stays unless `--with-network-links`
+(founder's call, Q-PURGE-3). Spec 14 notes the purge as the one exception to append-only. Runbook
+`docs/runbooks/purge-test-transactions.md`. Not applied yet: waits for the founder's OK (Q-PURGE-1…4).

@@ -18,6 +18,7 @@
     "eval:assistant": "tsx --env-file-if-exists=../../.env src/cli/assistant-eval.ts",
     "geoip:india": "tsx src/cli/geoip-india.ts",
     "usage:check": "tsx --env-file-if-exists=../../.env src/cli/usage-check.ts",
+    "ustaad:r2-purge": "tsx --env-file-if-exists=../../.env src/cli/ustaad-r2-purge.ts",
     "import:exide": "tsx --env-file-if-exists=../../.env src/cli/import-exide.ts",
     "import:amaron": "tsx --env-file-if-exists=../../.env src/cli/import-amaron.ts",
     "import:tatagreen": "tsx --env-file-if-exists=../../.env src/cli/import-tatagreen.ts",
