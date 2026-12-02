@@ -1,5 +1,5 @@
 make,model,slug,type,body,fuels,year_from,year_to,years_approx,discontinued,popular,aliases,sources
-Altigreen,neEV,altigreen-neev-3w,3W,auto_cargo,electric,2018,,false,false,false,neev;altigreen,K
+Altigreen,neEV,altigreen-neev-3w,3W,auto_cargo,electric,2018,,false,false,false,neev;altigreen;neev low deck;neev high deck;neev tez,O-ALTI
 Ampere,Magnus,ampere-magnus-2w,2W,scooter,electric,2014,,false,false,false,magnus,K
 Ampere,Reo,ampere-reo-2w,2W,scooter,electric,2018,,false,false,false,reo,K
 Ampere,Zeal,ampere-zeal-2w,2W,scooter,electric,2022,,false,false,false,zeal,K
@@ -20,11 +20,14 @@ Ather,Rizta,ather-rizta-2w,2W,scooter,electric,2024,,false,false,true,rizta,K
 Ather,450 Apex,ather-450-apex-2w,2W,scooter,electric,2023,,false,false,false,apex,K
 Ather,450 Plus,ather-450-plus-2w,2W,scooter,electric,2018,2020,true,true,false,450 plus,K
 Ather,450S,ather-450s-2w,2W,scooter,electric,2022,,false,false,false,450s,K
-Atul,Elite Plus,atul-elite-plus-3w,3W,e_rickshaw,electric,2019,,true,false,false,atul elite;e rickshaw;toto,K
-Atul,Gem,atul-gem-3w,3W,auto_passenger,diesel,2000,,false,false,false,atul gem;gem;gem cargo;auto rickshaw;tuk tuk,K
-Atul,Gemini,atul-gemini-3w,3W,auto_passenger,diesel,2005,,false,false,false,gemini;auto rickshaw;tuk tuk,K
-Atul,Rik,atul-rik-3w,3W,auto_passenger,diesel;cng_lpg,2013,,true,false,false,atul rik;atul auto,K
-Atul,Shakti,atul-shakti-3w,3W,auto_cargo,diesel,2007,,false,false,false,atul shakti;shakti,K
+Atul,Elite Cargo,atul-elite-cargo-3w,3W,auto_cargo,electric,2020,,true,false,false,atul e cart,O-ATUL
+Atul,Elite Plus,atul-elite-plus-3w,3W,e_rickshaw,electric,2019,,true,false,false,atul elite;e rickshaw;toto;elite paxx,O-ATUL
+Atul,Energie,atul-energie-3w,3W,auto_passenger,electric,2024,,true,false,false,energie2;atul electric auto,O-ATUL
+Atul,Gem,atul-gem-3w,3W,auto_passenger,diesel;cng_lpg,2000,,false,false,false,atul gem;gem;gem cargo;auto rickshaw;tuk tuk;gem paxx,O-ATUL
+Atul,Gem Cargo,atul-gem-cargo-3w,3W,auto_cargo,diesel;cng_lpg,2015,,true,false,false,gem cargo;gem cargo aqua,O-ATUL
+Atul,Gemini,atul-gemini-3w,3W,auto_passenger,diesel,2005,,false,false,false,gemini;auto rickshaw;tuk tuk;gemini+;gemini plus,O-ATUL
+Atul,Rik,atul-rik-3w,3W,auto_passenger,diesel;cng_lpg,2013,,true,false,false,atul rik;atul auto;rik+;rik twin,O-ATUL
+Atul,Shakti,atul-shakti-3w,3W,auto_cargo,diesel,2007,,false,false,false,atul shakti;shakti,O-ATUL
 Audi,A4,audi-a4-4w,4W,sedan,petrol;diesel,2004,,false,false,true,a4,K
 Audi,A6,audi-a6-4w,4W,sedan,petrol;diesel,2004,,false,false,true,a6,K
 Audi,Q3,audi-q3-4w,4W,suv,petrol;diesel,2012,,false,false,true,q3,K
@@ -149,8 +152,9 @@ Citroen,eC3,citroen-ec3-4w,4W,hatchback,electric,2023,,true,false,false,ec3,K
 Datsun,GO,datsun-go-4w,4W,hatchback,petrol,2014,2022,false,true,false,go;datsun go,K
 Datsun,GO+,datsun-go-plus-4w,4W,muv,petrol,2015,2022,false,true,false,go+;go plus,K
 Datsun,redi-GO,datsun-redi-go-4w,4W,hatchback,petrol,2016,2022,false,true,false,redi-go;redigo;redi go,K
-Euler,HiLoad EV,euler-hiload-ev-3w,3W,auto_cargo,electric,2022,,false,false,true,hiload;euler hiload,K
-Euler,Storm EV,euler-storm-ev-3w,3W,auto_cargo,electric,2023,,false,false,false,storm,K
+Euler,HiLoad EV,euler-hiload-ev-3w,3W,auto_cargo,electric,2022,,false,false,true,hiload;euler hiload,O-EULER
+Euler,Turbo EV,euler-turbo-ev-3w,3W,auto_cargo,electric,2025,,true,false,false,euler turbo,O-EULER
+Euler,Storm T1500,euler-storm-t1500-4w,4W,pickup,electric,2024,,true,false,false,storm ev;euler storm,O-EULER
 Fiat,Linea,fiat-linea-4w,4W,sedan,petrol;diesel,2008,2017,false,true,true,linea,K
 Fiat,Palio,fiat-palio-4w,4W,hatchback,petrol;diesel,2001,2013,true,true,true,palio,K
 Fiat,Punto,fiat-punto-4w,4W,hatchback,petrol;diesel,2009,2018,false,true,true,punto;grande punto,K
@@ -459,8 +463,8 @@ LML,Select,lml-select-2w,2W,scooter,petrol,1999,2009,true,true,true,lml select;s
 LML,Vespa,lml-vespa-2w,2W,scooter,petrol,1984,2010,true,true,true,lml vespa;वेस्पा,K
 LML,NV,lml-nv-2w,2W,scooter,petrol,2000,2010,true,true,false,nv;lml nv,K
 LML,Star,lml-star-2w,2W,scooter,petrol,2005,2010,true,true,false,lml star,K
-Lohia,Humsafar,lohia-humsafar-3w,3W,auto_passenger,electric,2012,,false,false,false,humsafar;lohia humsafar;auto rickshaw;tuk tuk,K
-Lohia,Narain,lohia-narain-3w,3W,auto_cargo,electric,2018,,false,false,false,narain,K
+Lohia,Humsafar,lohia-humsafar-3w,3W,auto_passenger,electric,2012,,false,false,false,humsafar;lohia humsafar;auto rickshaw;tuk tuk;youdha humsafar,O-LOHIA
+Lohia,Narain,lohia-narain-3w,3W,e_rickshaw,electric,2018,,false,false,false,narain;narain dlx;narain xi;narain+,O-LOHIA
 Mahindra,Centuro,mahindra-centuro-2w,2W,motorcycle,petrol,2010,2017,true,true,false,centuro;सेंचुरो,K
 Mahindra,Duro,mahindra-duro-2w,2W,scooter,petrol,2012,2016,true,true,false,duro,K
 Mahindra,Flyte,mahindra-flyte-2w,2W,scooter,petrol,2012,2016,true,true,false,flyte,K
@@ -571,7 +575,8 @@ Maruti Suzuki,SX4,maruti-suzuki-sx4-4w,4W,sedan,petrol;diesel,2007,2014,false,tr
 Maruti Suzuki,Versa,maruti-suzuki-versa-4w,4W,van,petrol,2001,2010,false,true,false,versa,W-MARUTI
 Maruti Suzuki,Zen,maruti-suzuki-zen-4w,4W,hatchback,petrol,1993,2006,false,true,false,zen;maruti zen,W-MARUTI
 Maruti Suzuki,Zen Estilo,maruti-suzuki-zen-estilo-4w,4W,hatchback,petrol,2006,2013,false,true,false,zen estilo;zenestilo;zen-estilo;estilo,W-MARUTI
-Mayuri,E-Rickshaw,mayuri-e-rickshaw-3w,3W,e_rickshaw,electric,2013,,false,false,false,mayuri;e rickshaw;toto;ई रिक्शा,K
+Mayuri,E-Cart Loader,mayuri-e-cart-loader-3w,3W,auto_cargo,electric,2016,,true,false,false,mayuri loader;e cart;e loader,O-SAERA
+Mayuri,E-Rickshaw,mayuri-e-rickshaw-3w,3W,e_rickshaw,electric,2013,,false,false,false,mayuri;e rickshaw;toto;ई रिक्शा;mayuri grand;mayuri star;mayuri pro star;saera,O-SAERA
 Mercedes-Benz,C-Class,mercedes-benz-c-class-4w,4W,sedan,petrol;diesel,2000,,false,false,true,c-class;cclass;c class;c200;c220,K
 Mercedes-Benz,E-Class,mercedes-benz-e-class-4w,4W,sedan,petrol;diesel,2000,,false,false,true,e-class;eclass;e class;e200;e220,K
 Mercedes-Benz,GLC,mercedes-benz-glc-4w,4W,suv,petrol;diesel,2016,,false,false,true,glc,K
@@ -614,7 +619,8 @@ Mitsubishi,Montero,mitsubishi-montero-4w,4W,suv,diesel,2007,2012,true,true,false
 Mitsubishi,Outlander,mitsubishi-outlander-4w,4W,suv,petrol,2008,2012,true,true,false,outlander,K
 Mitsubishi,Pajero SFX,mitsubishi-pajero-sfx-4w,4W,suv,diesel,1998,2012,true,true,false,pajero sfx;pajerosfx;pajero-sfx;pajero,K
 Mitsubishi,Pajero Sport,mitsubishi-pajero-sport-4w,4W,suv,diesel,2012,2020,true,true,false,pajero sport;pajerosport;pajero-sport,K
-Montra Electric,Super Auto,montra-electric-super-auto-3w,3W,auto_passenger,electric,2023,,true,false,false,montra super auto;montra auto,K
+Montra Electric,Super Auto,montra-electric-super-auto-3w,3W,auto_passenger,electric,2023,,true,false,false,montra super auto;montra auto,O-MONTRA
+Montra Electric,Super Cargo,montra-electric-super-cargo-3w,3W,auto_cargo,electric,2024,,true,false,false,montra cargo,O-MONTRA
 Nissan,Magnite,nissan-magnite-4w,4W,suv,petrol,2020,,false,false,true,magnite;मैग्नाइट,K
 Nissan,Evalia,nissan-evalia-4w,4W,muv,diesel,2012,2018,false,true,false,evalia,K
 Nissan,GT-R,nissan-gt-r-4w,4W,sedan,petrol,2017,,true,false,false,gt-r;gtr,K
@@ -636,18 +642,27 @@ Ola Electric,S1 X,ola-electric-s1-x-2w,2W,scooter,electric,2023,,false,false,tru
 Ola Electric,Roadster X,ola-electric-roadster-x-2w,2W,motorcycle,electric,2025,,false,false,false,roadster,K
 Ola Electric,S1 Pro+,ola-electric-s1-pro-plus-2w,2W,scooter,electric,2024,,false,false,false,,K
 Ola Electric,S1 X+,ola-electric-s1-x-plus-2w,2W,scooter,electric,2023,,false,false,false,s1x+,K
-Omega Seiki,Rage+,omega-seiki-rage-plus-3w,3W,auto_cargo,electric,2018,,false,false,false,rage plus;rage,K
-Piaggio,Ape City,piaggio-ape-city-3w,3W,auto_passenger,petrol,2002,,true,false,true,ape;ape city;एप सिटी;ape auto;tempo;auto rickshaw;tuk tuk,K
-Piaggio,Ape City+,piaggio-ape-city-plus-3w,3W,auto_passenger,petrol;cng_lpg;diesel,2017,,true,false,true,ape city plus;ape plus;एप सिटी,K
-Piaggio,Ape Xtra,piaggio-ape-xtra-3w,3W,auto_cargo,diesel;cng_lpg,2011,,true,false,true,ape xtra;ape extra;एप एक्स्ट्रा,K
-Piaggio,Ape Auto DX,piaggio-ape-auto-dx-3w,3W,auto_passenger,diesel,2008,,false,false,false,ape dx;auto rickshaw;tuk tuk,K
-Piaggio,Ape E-City,piaggio-ape-e-city-3w,3W,auto_passenger,electric,2018,,false,false,false,ape electric;auto rickshaw;tuk tuk,K
+Omega Seiki,Rage+,omega-seiki-rage-plus-3w,3W,auto_cargo,electric,2020,,false,false,false,rage plus;rage;rage+ frost,W-OSM
+Omega Seiki,Stream,omega-seiki-stream-3w,3W,auto_passenger,electric,2022,,true,false,false,osm stream;stream city,W-OSM
+Piaggio,Ape City,piaggio-ape-city-3w,3W,auto_passenger,petrol;diesel;cng_lpg,2002,,true,false,true,ape;ape city;एप सिटी;ape auto;tempo;auto rickshaw;tuk tuk,O-PIAGGIO
+Piaggio,Ape City+,piaggio-ape-city-plus-3w,3W,auto_passenger,petrol;cng_lpg;diesel,2017,,true,false,true,ape city plus;ape plus;एप सिटी,O-PIAGGIO
+Piaggio,Ape Xtra,piaggio-ape-xtra-3w,3W,auto_cargo,diesel;cng_lpg,2011,,true,false,true,ape xtra;ape extra;एप एक्स्ट्रा;ape xtra 600;ape xtra classic,O-PIAGGIO
+Piaggio,Ape Auto Bada,piaggio-ape-auto-bada-3w,3W,auto_passenger,diesel;cng_lpg,2023,,true,false,false,ape bada,O-PIAGGIO
+Piaggio,Ape Auto DX,piaggio-ape-auto-dx-3w,3W,auto_passenger,diesel,2008,,false,false,false,ape dx;auto rickshaw;tuk tuk;ape auto dxl;ape dxl,O-PIAGGIO
+Piaggio,Ape Auto+,piaggio-ape-auto-plus-3w,3W,auto_passenger,diesel;cng_lpg,2014,,true,false,false,ape auto plus,O-PIAGGIO
+Piaggio,Ape E-City,piaggio-ape-e-city-3w,3W,auto_passenger,electric,2018,,false,false,false,ape electric;auto rickshaw;tuk tuk;ape e-city swap,O-PIAGGIO
 Piaggio,Ape E-City FX,piaggio-ape-e-city-fx-3w,3W,auto_passenger,electric,2021,,true,false,false,ape e city fx;ape electric,K
+Piaggio,Ape E-City Maxx,piaggio-ape-e-city-maxx-3w,3W,auto_passenger,electric,2024,,true,false,false,ape e city maxx,O-PIAGGIO
+Piaggio,Ape E-City Ultra,piaggio-ape-e-city-ultra-3w,3W,auto_passenger,electric,2025,,true,false,false,ape e city ultra,O-PIAGGIO
 Piaggio,Ape E-Xtra FX,piaggio-ape-e-xtra-fx-3w,3W,auto_cargo,electric,2020,,false,false,false,ape e xtra,K
-Piaggio,Ape E-Xtra FX Max,piaggio-ape-e-xtra-fx-max-3w,3W,auto_cargo,electric,2022,,false,false,false,,K
-Piaggio,Ape HT,piaggio-ape-ht-3w,3W,auto_cargo,diesel,2005,2017,true,true,false,ape ht;ape loader,K
+Piaggio,Ape E-Xtra FX Max,piaggio-ape-e-xtra-fx-max-3w,3W,auto_cargo,electric,2022,,false,false,false,,O-PIAGGIO
+Piaggio,Ape E-Xtra Ultra,piaggio-ape-e-xtra-ultra-3w,3W,auto_cargo,electric,2025,,true,false,false,ape e xtra ultra,O-PIAGGIO
+Piaggio,Ape HT,piaggio-ape-ht-3w,3W,auto_cargo,diesel;petrol;cng_lpg,2005,,true,false,false,ape ht;ape loader;ape xtra ht,O-PIAGGIO
+Piaggio,Ape Metro,piaggio-ape-metro-3w,3W,auto_passenger,diesel;cng_lpg,2019,,true,false,false,ape metro,O-PIAGGIO
 Piaggio,Ape Mini,piaggio-ape-mini-3w,3W,auto_cargo,diesel,2008,,false,false,false,,K
-Piaggio,Ape Xtra LDX,piaggio-ape-xtra-ldx-3w,3W,auto_cargo,diesel,2017,,false,false,false,ape xtra;xtra ldx,K
+Piaggio,Ape NXT+,piaggio-ape-nxt-plus-3w,3W,auto_passenger,petrol;cng_lpg;diesel,2019,,true,false,false,ape nxt plus;ape nxt,O-PIAGGIO
+Piaggio,Ape Xtra Bada,piaggio-ape-xtra-bada-3w,3W,auto_cargo,diesel;cng_lpg,2021,,true,false,false,ape xtra bada 700;ape xtra bada 330,O-PIAGGIO
+Piaggio,Ape Xtra LDX,piaggio-ape-xtra-ldx-3w,3W,auto_cargo,diesel,2017,,false,false,false,ape xtra;xtra ldx,O-PIAGGIO
 Piaggio,Porter 600,piaggio-porter-600-4w,4W,pickup,diesel,2014,2019,true,true,false,porter 600;porter600;porter-600,K
 Piaggio,Porter 700,piaggio-porter-700-4w,4W,pickup,diesel,2012,2019,true,true,false,porter 700;porter700;porter-700;porter;piaggio porter,K
 Porsche,718 Boxster,porsche-718-boxster-4w,4W,sedan,petrol,2014,,true,false,false,718 boxster;718boxster;718-boxster;boxster;718,K
@@ -704,10 +719,10 @@ Royal Enfield,Super Meteor 650,royal-enfield-super-meteor-650-2w,2W,motorcycle,p
 Royal Enfield,Taurus,royal-enfield-taurus-2w,2W,motorcycle,petrol,1989,2003,true,true,false,taurus;diesel bullet,K
 Royal Enfield,Thunderbird 350,royal-enfield-thunderbird-350-2w,2W,motorcycle,petrol,2002,2020,true,true,false,thunderbird;tbird;थंडरबर्ड,K
 Royal Enfield,Thunderbird 500,royal-enfield-thunderbird-500-2w,2W,motorcycle,petrol,2012,2020,true,true,false,thunderbird 500,K
-Saera,E-Rickshaw,saera-e-rickshaw-3w,3W,e_rickshaw,electric,2014,,false,false,false,saera erickshaw;e rickshaw;toto;ई रिक्शा,K
-Scooters India,Lambretta,scooters-india-lambretta-2w,2W,scooter,petrol,1955,1997,true,true,false,lambretta;lambro,K
-Scooters India,Vijai Super,scooters-india-vijai-super-2w,2W,scooter,petrol,1972,1997,true,true,false,vijai super;vijai,K
-Scooters India,Vikram,scooters-india-vikram-3w,3W,auto_passenger,diesel,1975,,true,false,true,vikram;lambretta vikram;vikram tempo;विक्रम;tempo;auto rickshaw;tuk tuk,K
+Saera,E-Rickshaw,saera-e-rickshaw-3w,3W,e_rickshaw,electric,2014,,false,false,false,saera erickshaw;e rickshaw;toto;ई रिक्शा;sunehri;mayuri,O-SAERA
+Scooters India,Lambretta,scooters-india-lambretta-2w,2W,scooter,petrol,1955,1997,true,true,false,lambretta;lambro,W-SIL
+Scooters India,Vijai Super,scooters-india-vijai-super-2w,2W,scooter,petrol,1972,1997,true,true,false,vijai super;vijai;vijay super,W-SIL
+Scooters India,Vikram,scooters-india-vikram-3w,3W,auto_passenger,diesel,1975,2022,true,true,true,vikram;lambretta vikram;vikram tempo;विक्रम;tempo;auto rickshaw;tuk tuk,W-SIL
 Simple Energy,One,simple-energy-one-2w,2W,scooter,electric,2023,,false,false,true,simple one;simple energy one,K
 Simple Energy,Dot One,simple-energy-dot-one-2w,2W,scooter,electric,2024,,false,false,false,dot one,K
 Skoda,Kushaq,skoda-kushaq-4w,4W,suv,petrol,2021,,false,false,true,kushaq,K

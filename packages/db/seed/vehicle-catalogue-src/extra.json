@@ -190,6 +190,87 @@
       "publisher": "Wikipedia",
       "licence": "CC BY-SA 4.0 (facts only, attributed)",
       "usedFor": "Kia India models with introduction years"
+    },
+    {
+      "accessed": "2026-12-02",
+      "id": "O-PIAGGIO",
+      "title": "Piaggio Vehicles India commercial range",
+      "url": "https://www.piaggio-cv.co.in/",
+      "publisher": "Piaggio Vehicles",
+      "licence": "facts (model names)",
+      "usedFor": "current Ape passenger, cargo and electric names"
+    },
+    {
+      "accessed": "2026-12-02",
+      "id": "O-ATUL",
+      "title": "Atul Auto range",
+      "url": "https://atulauto.co.in/",
+      "publisher": "Atul Auto",
+      "licence": "facts (model names)",
+      "usedFor": "current Atul Rik, Gem, Gemini, Shakti, Elite and energie names"
+    },
+    {
+      "accessed": "2026-12-02",
+      "id": "O-LOHIA",
+      "title": "Lohia Auto range",
+      "url": "https://www.lohiaauto.com/",
+      "publisher": "Lohia Auto Industries",
+      "licence": "facts (model names)",
+      "usedFor": "Narain e-rickshaw family and Youdha Humsafar"
+    },
+    {
+      "accessed": "2026-12-02",
+      "id": "O-SAERA",
+      "title": "Saera Electric Auto range (Mayuri brand)",
+      "url": "https://www.saeraauto.com/",
+      "publisher": "Saera Electric Auto",
+      "licence": "facts (model names)",
+      "usedFor": "Mayuri e-rickshaws and e-carts made by Saera"
+    },
+    {
+      "accessed": "2026-12-02",
+      "id": "O-EULER",
+      "title": "Euler Motors range",
+      "url": "https://www.eulermotors.com/",
+      "publisher": "Euler Motors",
+      "licence": "facts (model names)",
+      "usedFor": "HiLoad EV, Turbo EV (3W) and Storm T1500 (4W)"
+    },
+    {
+      "accessed": "2026-12-02",
+      "id": "O-ALTI",
+      "title": "Altigreen range",
+      "url": "https://www.altigreen.com/",
+      "publisher": "Altigreen Propulsion Labs",
+      "licence": "facts (model names)",
+      "usedFor": "neEV cargo three-wheeler family"
+    },
+    {
+      "accessed": "2026-12-02",
+      "id": "O-MONTRA",
+      "title": "Montra Electric range",
+      "url": "https://www.montraelectric.com/",
+      "publisher": "Montra Electric (TI Clean Mobility)",
+      "licence": "facts (model names)",
+      "usedFor": "Super Auto and Super Cargo"
+    },
+    {
+      "accessed": "2026-12-02",
+      "id": "W-OSM",
+      "title": "Omega Seiki Mobility (Wikipedia)",
+      "url": "https://en.wikipedia.org/wiki/Omega_Seiki_Mobility",
+      "publisher": "Wikipedia",
+      "licence": "CC BY-SA 4.0 (facts only, attributed)",
+      "usedFor": "Rage+ (Auto Expo 2020) and Stream"
+    },
+    {
+      "accessed": "2026-12-02",
+      "id": "W-SIL",
+      "title": "Scooters India Limited (Wikipedia)",
+      "url": "https://en.wikipedia.org/wiki/Scooters_India_Limited",
+      "publisher": "Wikipedia",
+      "licence": "CC BY-SA 4.0 (facts only, attributed)",
+      "usedFor": "Vijai Super (ended 1997), Vikram three-wheeler, factory closed 2022"
     }
   ],
   "makes": [
@@ -322,22 +403,22 @@
       "nameHi": null,
       "aliases": ["ape city plus", "ape plus", "एप सिटी"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["O-PIAGGIO"]
     },
     {
       "make": "Piaggio",
       "name": "Ape HT",
       "type": "3W",
       "segment": "auto_cargo",
-      "fuels": ["diesel"],
+      "fuels": ["diesel", "petrol", "cng_lpg"],
       "yearFrom": 2005,
-      "yearTo": 2017,
+      "yearTo": null,
       "yearsApprox": true,
-      "discontinued": true,
+      "discontinued": false,
       "nameHi": null,
-      "aliases": ["ape ht", "ape loader"],
+      "aliases": ["ape ht", "ape loader", "ape xtra ht"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-PIAGGIO"]
     },
     {
       "make": "Piaggio",
@@ -350,9 +431,9 @@
       "yearsApprox": true,
       "discontinued": false,
       "nameHi": null,
-      "aliases": ["ape xtra", "ape extra", "एप एक्स्ट्रा"],
+      "aliases": ["ape xtra", "ape extra", "एप एक्स्ट्रा", "ape xtra 600", "ape xtra classic"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["O-PIAGGIO"]
     },
     {
       "make": "Piaggio",
@@ -380,9 +461,9 @@
       "yearsApprox": true,
       "discontinued": false,
       "nameHi": null,
-      "aliases": ["atul elite", "e rickshaw", "toto"],
+      "aliases": ["atul elite", "e rickshaw", "toto", "elite paxx"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-ATUL"]
     },
     {
       "make": "Atul",
@@ -395,9 +476,9 @@
       "yearsApprox": true,
       "discontinued": false,
       "nameHi": null,
-      "aliases": ["atul rik", "atul auto"],
+      "aliases": ["atul rik", "atul auto", "rik+", "rik twin"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-ATUL"]
     },
     {
       "make": "Kinetic Green",
@@ -442,7 +523,7 @@
       "nameHi": null,
       "aliases": ["montra super auto", "montra auto"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-MONTRA"]
     },
     {
       "make": "TVS",

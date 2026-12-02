@@ -6784,7 +6784,7 @@
       "name": "Ape City",
       "type": "3W",
       "segment": "auto_passenger",
-      "fuels": ["petrol"],
+      "fuels": ["petrol", "diesel", "cng_lpg"],
       "yearFrom": 2002,
       "yearTo": null,
       "yearsApprox": true,
@@ -6792,7 +6792,7 @@
       "nameHi": null,
       "aliases": ["ape", "ape city", "एप सिटी", "ape auto", "tempo", "auto rickshaw", "tuk tuk"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["O-PIAGGIO"]
     },
     {
       "make": "Piaggio",
@@ -6807,7 +6807,7 @@
       "nameHi": null,
       "aliases": ["ape xtra", "xtra ldx"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-PIAGGIO"]
     },
     {
       "make": "Piaggio",
@@ -6820,9 +6820,9 @@
       "yearsApprox": false,
       "discontinued": false,
       "nameHi": null,
-      "aliases": ["ape dx", "auto rickshaw", "tuk tuk"],
+      "aliases": ["ape dx", "auto rickshaw", "tuk tuk", "ape auto dxl", "ape dxl"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-PIAGGIO"]
     },
     {
       "make": "Piaggio",
@@ -6835,9 +6835,9 @@
       "yearsApprox": false,
       "discontinued": false,
       "nameHi": null,
-      "aliases": ["ape electric", "auto rickshaw", "tuk tuk"],
+      "aliases": ["ape electric", "auto rickshaw", "tuk tuk", "ape e-city swap"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-PIAGGIO"]
     },
     {
       "make": "Piaggio",
@@ -6867,7 +6867,7 @@
       "nameHi": null,
       "aliases": [],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-PIAGGIO"]
     },
     {
       "make": "Piaggio",
@@ -7054,15 +7054,15 @@
       "name": "Gem",
       "type": "3W",
       "segment": "auto_passenger",
-      "fuels": ["diesel"],
+      "fuels": ["diesel", "cng_lpg"],
       "yearFrom": 2000,
       "yearTo": null,
       "yearsApprox": false,
       "discontinued": false,
       "nameHi": null,
-      "aliases": ["atul gem", "gem", "gem cargo", "auto rickshaw", "tuk tuk"],
+      "aliases": ["atul gem", "gem", "gem cargo", "auto rickshaw", "tuk tuk", "gem paxx"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-ATUL"]
     },
     {
       "make": "Atul",
@@ -7075,9 +7075,9 @@
       "yearsApprox": false,
       "discontinued": false,
       "nameHi": null,
-      "aliases": ["gemini", "auto rickshaw", "tuk tuk"],
+      "aliases": ["gemini", "auto rickshaw", "tuk tuk", "gemini+", "gemini plus"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-ATUL"]
     },
     {
       "make": "Atul",
@@ -7092,7 +7092,7 @@
       "nameHi": null,
       "aliases": ["atul shakti", "shakti"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-ATUL"]
     },
     {
       "make": "Euler",
@@ -7107,22 +7107,7 @@
       "nameHi": null,
       "aliases": ["hiload", "euler hiload"],
       "popular": true,
-      "sources": ["K"]
-    },
-    {
-      "make": "Euler",
-      "name": "Storm EV",
-      "type": "3W",
-      "segment": "auto_cargo",
-      "fuels": ["electric"],
-      "yearFrom": 2023,
-      "yearTo": null,
-      "yearsApprox": false,
-      "discontinued": false,
-      "nameHi": null,
-      "aliases": ["storm"],
-      "popular": false,
-      "sources": ["K"]
+      "sources": ["O-EULER"]
     },
     {
       "make": "Altigreen",
@@ -7135,9 +7120,9 @@
       "yearsApprox": false,
       "discontinued": false,
       "nameHi": null,
-      "aliases": ["neev", "altigreen"],
+      "aliases": ["neev", "altigreen", "neev low deck", "neev high deck", "neev tez"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-ALTI"]
     },
     {
       "make": "Omega Seiki",
@@ -7145,14 +7130,14 @@
       "type": "3W",
       "segment": "auto_cargo",
       "fuels": ["electric"],
-      "yearFrom": 2018,
+      "yearFrom": 2020,
       "yearTo": null,
       "yearsApprox": false,
       "discontinued": false,
       "nameHi": null,
-      "aliases": ["rage plus", "rage"],
+      "aliases": ["rage plus", "rage", "rage+ frost"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-OSM"]
     },
     {
       "make": "Lohia",
@@ -7165,24 +7150,24 @@
       "yearsApprox": false,
       "discontinued": false,
       "nameHi": null,
-      "aliases": ["humsafar", "lohia humsafar", "auto rickshaw", "tuk tuk"],
+      "aliases": ["humsafar", "lohia humsafar", "auto rickshaw", "tuk tuk", "youdha humsafar"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-LOHIA"]
     },
     {
       "make": "Lohia",
       "name": "Narain",
       "type": "3W",
-      "segment": "auto_cargo",
+      "segment": "e_rickshaw",
       "fuels": ["electric"],
       "yearFrom": 2018,
       "yearTo": null,
       "yearsApprox": false,
       "discontinued": false,
       "nameHi": null,
-      "aliases": ["narain"],
+      "aliases": ["narain", "narain dlx", "narain xi", "narain+"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-LOHIA"]
     },
     {
       "make": "YC Electric",
@@ -7210,9 +7195,9 @@
       "yearsApprox": false,
       "discontinued": false,
       "nameHi": null,
-      "aliases": ["saera erickshaw", "e rickshaw", "toto", "ई रिक्शा"],
+      "aliases": ["saera erickshaw", "e rickshaw", "toto", "ई रिक्शा", "sunehri", "mayuri"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-SAERA"]
     },
     {
       "make": "Mayuri",
@@ -7225,9 +7210,18 @@
       "yearsApprox": false,
       "discontinued": false,
       "nameHi": null,
-      "aliases": ["mayuri", "e rickshaw", "toto", "ई रिक्शा"],
+      "aliases": [
+        "mayuri",
+        "e rickshaw",
+        "toto",
+        "ई रिक्शा",
+        "mayuri grand",
+        "mayuri star",
+        "mayuri pro star",
+        "saera"
+      ],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-SAERA"]
     },
     {
       "make": "Scooters India",
@@ -7236,13 +7230,13 @@
       "segment": "auto_passenger",
       "fuels": ["diesel"],
       "yearFrom": 1975,
-      "yearTo": null,
+      "yearTo": 2022,
       "yearsApprox": true,
-      "discontinued": false,
+      "discontinued": true,
       "nameHi": null,
       "aliases": ["vikram", "lambretta vikram", "vikram tempo", "विक्रम", "tempo", "auto rickshaw", "tuk tuk"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["W-SIL"]
     },
     {
       "make": "Scooters India",
@@ -7257,7 +7251,7 @@
       "nameHi": null,
       "aliases": ["lambretta", "lambro"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-SIL"]
     },
     {
       "make": "Scooters India",
@@ -7270,9 +7264,9 @@
       "yearsApprox": true,
       "discontinued": true,
       "nameHi": null,
-      "aliases": ["vijai super", "vijai"],
+      "aliases": ["vijai super", "vijai", "vijay super"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-SIL"]
     },
     {
       "yearTo": null,
@@ -7827,6 +7821,231 @@
       "segment": "scooter",
       "yearFrom": 2026,
       "sources": ["O-YAM"],
+      "discontinued": false
+    },
+    {
+      "yearTo": null,
+      "yearsApprox": true,
+      "nameHi": null,
+      "aliases": ["ape auto plus"],
+      "popular": false,
+      "make": "Piaggio",
+      "type": "3W",
+      "sources": ["O-PIAGGIO"],
+      "name": "Ape Auto+",
+      "segment": "auto_passenger",
+      "fuels": ["diesel", "cng_lpg"],
+      "yearFrom": 2014,
+      "discontinued": false
+    },
+    {
+      "yearTo": null,
+      "yearsApprox": true,
+      "nameHi": null,
+      "aliases": ["ape nxt plus", "ape nxt"],
+      "popular": false,
+      "make": "Piaggio",
+      "type": "3W",
+      "sources": ["O-PIAGGIO"],
+      "name": "Ape NXT+",
+      "segment": "auto_passenger",
+      "fuels": ["petrol", "cng_lpg", "diesel"],
+      "yearFrom": 2019,
+      "discontinued": false
+    },
+    {
+      "yearTo": null,
+      "yearsApprox": true,
+      "nameHi": null,
+      "aliases": ["ape metro"],
+      "popular": false,
+      "make": "Piaggio",
+      "type": "3W",
+      "sources": ["O-PIAGGIO"],
+      "name": "Ape Metro",
+      "segment": "auto_passenger",
+      "fuels": ["diesel", "cng_lpg"],
+      "yearFrom": 2019,
+      "discontinued": false
+    },
+    {
+      "yearTo": null,
+      "yearsApprox": true,
+      "nameHi": null,
+      "aliases": ["ape bada"],
+      "popular": false,
+      "make": "Piaggio",
+      "type": "3W",
+      "sources": ["O-PIAGGIO"],
+      "name": "Ape Auto Bada",
+      "segment": "auto_passenger",
+      "fuels": ["diesel", "cng_lpg"],
+      "yearFrom": 2023,
+      "discontinued": false
+    },
+    {
+      "yearTo": null,
+      "yearsApprox": true,
+      "nameHi": null,
+      "aliases": ["ape xtra bada 700", "ape xtra bada 330"],
+      "popular": false,
+      "make": "Piaggio",
+      "type": "3W",
+      "sources": ["O-PIAGGIO"],
+      "name": "Ape Xtra Bada",
+      "segment": "auto_cargo",
+      "fuels": ["diesel", "cng_lpg"],
+      "yearFrom": 2021,
+      "discontinued": false
+    },
+    {
+      "yearTo": null,
+      "yearsApprox": true,
+      "nameHi": null,
+      "aliases": ["ape e city ultra"],
+      "popular": false,
+      "make": "Piaggio",
+      "type": "3W",
+      "sources": ["O-PIAGGIO"],
+      "name": "Ape E-City Ultra",
+      "segment": "auto_passenger",
+      "fuels": ["electric"],
+      "yearFrom": 2025,
+      "discontinued": false
+    },
+    {
+      "yearTo": null,
+      "yearsApprox": true,
+      "nameHi": null,
+      "aliases": ["ape e city maxx"],
+      "popular": false,
+      "make": "Piaggio",
+      "type": "3W",
+      "sources": ["O-PIAGGIO"],
+      "name": "Ape E-City Maxx",
+      "segment": "auto_passenger",
+      "fuels": ["electric"],
+      "yearFrom": 2024,
+      "discontinued": false
+    },
+    {
+      "yearTo": null,
+      "yearsApprox": true,
+      "nameHi": null,
+      "aliases": ["ape e xtra ultra"],
+      "popular": false,
+      "make": "Piaggio",
+      "type": "3W",
+      "sources": ["O-PIAGGIO"],
+      "name": "Ape E-Xtra Ultra",
+      "segment": "auto_cargo",
+      "fuels": ["electric"],
+      "yearFrom": 2025,
+      "discontinued": false
+    },
+    {
+      "yearTo": null,
+      "yearsApprox": true,
+      "nameHi": null,
+      "aliases": ["gem cargo", "gem cargo aqua"],
+      "popular": false,
+      "make": "Atul",
+      "type": "3W",
+      "sources": ["O-ATUL"],
+      "name": "Gem Cargo",
+      "segment": "auto_cargo",
+      "fuels": ["diesel", "cng_lpg"],
+      "yearFrom": 2015,
+      "discontinued": false
+    },
+    {
+      "yearTo": null,
+      "yearsApprox": true,
+      "nameHi": null,
+      "aliases": ["atul e cart"],
+      "popular": false,
+      "make": "Atul",
+      "type": "3W",
+      "sources": ["O-ATUL"],
+      "name": "Elite Cargo",
+      "segment": "auto_cargo",
+      "fuels": ["electric"],
+      "yearFrom": 2020,
+      "discontinued": false
+    },
+    {
+      "yearTo": null,
+      "yearsApprox": true,
+      "nameHi": null,
+      "aliases": ["energie2", "atul electric auto"],
+      "popular": false,
+      "make": "Atul",
+      "type": "3W",
+      "sources": ["O-ATUL"],
+      "name": "Energie",
+      "segment": "auto_passenger",
+      "fuels": ["electric"],
+      "yearFrom": 2024,
+      "discontinued": false
+    },
+    {
+      "yearTo": null,
+      "yearsApprox": true,
+      "nameHi": null,
+      "aliases": ["mayuri loader", "e cart", "e loader"],
+      "popular": false,
+      "make": "Mayuri",
+      "type": "3W",
+      "name": "E-Cart Loader",
+      "segment": "auto_cargo",
+      "fuels": ["electric"],
+      "yearFrom": 2016,
+      "sources": ["O-SAERA"],
+      "discontinued": false
+    },
+    {
+      "yearTo": null,
+      "yearsApprox": true,
+      "nameHi": null,
+      "aliases": ["euler turbo"],
+      "popular": false,
+      "make": "Euler",
+      "type": "3W",
+      "name": "Turbo EV",
+      "segment": "auto_cargo",
+      "fuels": ["electric"],
+      "yearFrom": 2025,
+      "sources": ["O-EULER"],
+      "discontinued": false
+    },
+    {
+      "yearTo": null,
+      "yearsApprox": true,
+      "nameHi": null,
+      "aliases": ["montra cargo"],
+      "popular": false,
+      "make": "Montra Electric",
+      "type": "3W",
+      "name": "Super Cargo",
+      "segment": "auto_cargo",
+      "fuels": ["electric"],
+      "yearFrom": 2024,
+      "sources": ["O-MONTRA"],
+      "discontinued": false
+    },
+    {
+      "yearTo": null,
+      "yearsApprox": true,
+      "nameHi": null,
+      "aliases": ["osm stream", "stream city"],
+      "popular": false,
+      "make": "Omega Seiki",
+      "type": "3W",
+      "name": "Stream",
+      "segment": "auto_passenger",
+      "fuels": ["electric"],
+      "yearFrom": 2022,
+      "sources": ["W-OSM"],
       "discontinued": false
     }
   ]

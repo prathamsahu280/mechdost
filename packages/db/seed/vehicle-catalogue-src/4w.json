@@ -7237,6 +7237,21 @@
       "yearFrom": 2026,
       "sources": ["W-KIA"],
       "discontinued": false
+    },
+    {
+      "yearTo": null,
+      "yearsApprox": true,
+      "nameHi": null,
+      "aliases": ["storm ev", "euler storm"],
+      "popular": false,
+      "make": "Euler",
+      "type": "4W",
+      "name": "Storm T1500",
+      "segment": "pickup",
+      "fuels": ["electric"],
+      "yearFrom": 2024,
+      "sources": ["O-EULER"],
+      "discontinued": false
     }
   ]
 }
