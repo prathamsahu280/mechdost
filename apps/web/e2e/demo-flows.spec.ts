@@ -526,7 +526,13 @@ test.describe('theme and assistant', () => {
     await launcher.click();
     const panel = page.getByRole('dialog', { name: 'MechDost assistant' });
     await expect(panel).toBeVisible();
-    await expect(page.getByLabel('Type your question')).toBeFocused();
+    // From 640 px focus goes to the input; on phones to the conversation, so the keyboard does not cover the starter
+    // questions (design 2026-12-02), and the sheet is modal there.
+    const phone = (page.viewportSize()?.width ?? 1440) < 640;
+    await expect(
+      phone ? panel.getByRole('log', { name: 'Conversation' }) : page.getByLabel('Type your question'),
+    ).toBeFocused();
+    await expect(panel).toHaveAttribute('aria-modal', phone ? 'true' : 'false');
     await page.getByLabel('Type your question').fill('I need 40 batteries, bulk price?');
     await page.getByRole('button', { name: 'Send' }).click();
     await expect(panel.getByText(/negotiate the price directly/)).toBeVisible();

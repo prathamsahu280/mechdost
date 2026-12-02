@@ -124,7 +124,7 @@ API and worker. Off: `ASSISTANT_ENABLED=false`, or ₹ cap 0 in Admin → Settin
 
 ## UI v2 (2026-12-02, founder: "better design", "smooth animation")
 
-Chat sheet redesign, no API or engine change: 408 px sheet bottom-right from 640 px (on top of the open privacy banner), full-height keyboard-aware sheet on phones, starter questions filling the empty panel, bubbles with avatar runs, result cards with a kind icon, pill composer with an inside send button, WAAPI open/close from the launcher corner (reduced motion respected), panel chunk preloaded on launcher hover/focus. Rules and sizes: `docs/design-system.md` § "Ask MechDost" chat sheet; decision 2026-12-02. Guard tests: `apps/web/test/assistant-ui.test.ts`; state audit rows CHR-ASSIST, ASSIST-PANEL (descriptions updated).
+Chat sheet redesign, no API or engine change: 408 px sheet bottom-right from 640 px (on top of the open privacy banner), full-height keyboard-aware sheet on phones (modal there: page inert, focus on the conversation), starter questions filling the empty panel, bubbles with avatar runs, result cards with a kind icon, pill composer with an inside send button, WAAPI open/close from the launcher corner (reduced motion respected), panel chunk preloaded on launcher hover/focus. Rules and sizes: `docs/design-system.md` § "Ask MechDost" chat sheet; decision 2026-12-02. Guard tests: `apps/web/test/assistant-ui.test.ts`; state audit rows CHR-ASSIST, ASSIST-PANEL (descriptions updated).
 
 ## Goal
 

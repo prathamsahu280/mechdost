@@ -25,7 +25,7 @@ function rule(selector: string): string {
 
 describe('assistant sheet layout', () => {
   it('is one class of geometry in CSS (bottom-right sheet, full-height sheet on phones)', () => {
-    expect(panel).toContain('assistant-sheet fixed z-[60]');
+    expect(panel).toContain('assistant-sheet fixed z-[55]');
     const sheet = rule('.assistant-sheet');
     expect(sheet).toMatch(/width:\s*min\(408px, calc\(100vw - 2rem\)\)/);
     expect(sheet).toMatch(/height:\s*min\(680px,/);
@@ -72,7 +72,9 @@ describe('assistant motion', () => {
 
   it('always ends hidden: the exit keeps its last frame and hands over to `hidden` when it finishes', () => {
     expect(panel).toContain("fill: 'forwards'");
-    expect(panel).toMatch(/out\.finished\.then\(onClose, \(\) => undefined\)/);
+    expect(panel).toMatch(
+      /out\.finished\.then\(onClose, \(\) => \{\s*closing\.current = false;\s*el\.inert = false;/,
+    );
     expect(panel).toContain('hidden={!open}');
     // Every close path goes through the animated close (Esc, the close button, a followed link or card).
     expect(panel).not.toMatch(/onClick=\{onClose\}|onClose\(\);\s*\}\}\s*className/);

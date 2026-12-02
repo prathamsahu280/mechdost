@@ -78,10 +78,10 @@ describe('CHR-ASSIST: the assistant button never lies invisible over the page', 
   it('names the panel in aria-controls only once the panel exists (axe aria-valid-attr-value)', () => {
     expect(launcher).toContain("aria-controls={loaded ? 'assistant-panel' : undefined}");
   });
-  it('stays above page content (z-40), below the consent banner (z-50) and the panel (z-[60], design 2026-12-02)', () => {
+  it('stays above page content (z-40), below the consent banner (z-50) and the panel (z-[55], design 2026-12-02)', () => {
     expect(launcher).toContain('fixed right-4 z-40');
     expect(src('components/site/consent-banner.tsx')).toContain('z-50');
-    expect(src('components/assistant/assistant-panel.tsx')).toContain('fixed z-[60]');
+    expect(src('components/assistant/assistant-panel.tsx')).toContain('fixed z-[55]');
   });
 });
 

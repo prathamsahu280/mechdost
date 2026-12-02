@@ -117,8 +117,8 @@ function exit(el: HTMLElement): Animation {
 }
 
 /**
- * Assistant chat panel (spec 18). Non-modal dialog: the page stays usable, Esc closes and focus returns to the
- * launcher. Messages are announced politely. Answers come from the transport: free FAQ answers and model answers
+ * Assistant chat panel (spec 18). Non-modal dialog from 640 px (the page stays usable); on phones, where it covers
+ * the page, a modal one (aria-modal, the page behind inert). Esc closes and focus returns to the launcher. Messages are announced politely. Answers come from the transport: free FAQ answers and model answers
  * from the API (with result links, a WhatsApp hand-off and a thumbs up/down), or the built-in answers when the API is
  * off. A failed request shows the built-in answer with "Try again"; focus never moves on its own.
  *
@@ -157,7 +157,8 @@ export default function AssistantPanel({
     el.inert = false;
     for (const a of motion.current) a.cancel();
     motion.current = reducedMotion() || typeof el.animate !== 'function' ? [] : enter(el);
-    inputRef.current?.focus({ preventScroll: true });
+    // Phones: focus the conversation, not the input, so the keyboard does not rise over the starter questions.
+    (isPhone() ? listRef.current : inputRef.current)?.focus({ preventScroll: true });
   }, [open]);
 
   // Phones: the sheet follows the visual viewport, so the on-screen keyboard never covers the composer.
@@ -212,7 +213,10 @@ export default function AssistantPanel({
     const out = exit(el);
     motion.current = [out];
     // A cancelled exit (reopened meanwhile) rejects: the panel stays.
-    out.finished.then(onClose, () => undefined);
+    out.finished.then(onClose, () => {
+      closing.current = false;
+      el.inert = false;
+    });
   }
 
   async function ask(text: string, history?: Entry[]) {
@@ -311,7 +315,7 @@ export default function AssistantPanel({
         e.preventDefault();
         close();
       }}
-      className="assistant-sheet fixed z-[60] flex flex-col overflow-hidden border border-line-card bg-surface shadow-dialog"
+      className="assistant-sheet fixed z-[55] flex flex-col overflow-hidden border border-line-card bg-surface shadow-dialog"
     >
       <header className="flex shrink-0 items-center gap-3 border-b border-line bg-navy py-3 pr-2 pl-4 text-white">
         <span className="relative flex size-10 shrink-0 items-center justify-center rounded-full bg-white/10 ring-1 ring-white/15">
@@ -369,10 +373,10 @@ export default function AssistantPanel({
                     </span>
                   )}
                   <div
-                    className={`min-w-0 rounded-[18px] px-3.5 py-2.5 text-sm leading-relaxed break-words ${
+                    className={`min-w-0 rounded-dialog px-3.5 py-2.5 text-sm leading-relaxed break-words ${
                       mine
-                        ? 'max-w-full rounded-br-md bg-accent-button text-white'
-                        : 'max-w-[calc(100%-2.25rem)] rounded-bl-md border border-line-card bg-surface text-ink shadow-lift'
+                        ? 'max-w-full rounded-br-input bg-accent-button text-white'
+                        : 'max-w-[calc(100%-2.25rem)] rounded-bl-input border border-line-card bg-surface text-ink shadow-lift'
                     }`}
                   >
                     <span className="sr-only">{mine ? copy.you : copy.bot}: </span>
@@ -394,7 +398,7 @@ export default function AssistantPanel({
                       </Link>
                     ) : null}
                     {r?.cards && r.cards.length > 0 ? (
-                      <ul aria-label={copy.cardsLabel} className="mt-2.5 space-y-1.5">
+                      <ul aria-label={copy.cardsLabel} className="mt-2.5 grid gap-2">
                         {r.cards.slice(0, 3).map((card) => {
                           const Icon = CARD_ICON[card.kind];
                           return (
@@ -486,7 +490,7 @@ export default function AssistantPanel({
                         <span
                           role="group"
                           aria-label={copy.voteLabel}
-                          className="-mb-1.5 mt-1 -ml-2 flex gap-0.5 border-t border-line pt-1"
+                          className="-mb-1.5 mt-1 -ml-2 flex gap-1 border-t border-line pt-1"
                         >
                           <button
                             type="button"
@@ -526,7 +530,7 @@ export default function AssistantPanel({
                 <span className="sr-only">{copy.answering}</span>
                 <span
                   aria-hidden="true"
-                  className="flex h-10 items-center gap-1.5 rounded-[18px] rounded-bl-md border border-line-card bg-surface px-4 shadow-lift"
+                  className="flex h-10 items-center gap-1 rounded-dialog rounded-bl-input border border-line-card bg-surface px-4 shadow-lift"
                 >
                   {[0, 1, 2].map((i) => (
                     <span
@@ -573,7 +577,7 @@ export default function AssistantPanel({
 
       <div className="assistant-composer shrink-0 border-t border-line bg-surface px-3 pt-2.5">
         {offerChips ? (
-          <ul aria-label={copy.suggestionsLabel} className="flex flex-wrap gap-1.5 pb-2.5">
+          <ul aria-label={copy.suggestionsLabel} className="flex flex-wrap gap-2 pb-2.5">
             {copy.suggestions.map((s) => (
               <li key={s.intent}>
                 <button
