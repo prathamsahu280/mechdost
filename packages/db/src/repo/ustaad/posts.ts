@@ -582,6 +582,8 @@ export async function ustaadPostsByIds(
       usefulBy: usefulBy.get(p.id) ?? [],
       savedByMe: savedSet.has(p.id),
       mine,
+      pinned: p.pinnedAt !== null && (p.pinUntil === null || p.pinUntil > new Date()),
+      featured: p.featuredUntil !== null && p.featuredUntil > new Date(),
       status: p.status,
       author: {
         ...author,

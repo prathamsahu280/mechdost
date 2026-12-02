@@ -225,6 +225,9 @@ const USTAAD_NONE = [
   'assistant_feedback',
   'assistant_faq_suggestions',
   'analytics_daily',
+  // Network analytics (migration 0140): API and worker only.
+  'ustaad_analytics_daily',
+  'ustaad_member_active_days',
   'vehicle_custom_entries',
   'ustaad_story_views',
   'ustaad_strikes',

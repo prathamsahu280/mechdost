@@ -185,4 +185,29 @@ describe('feed score (§ 9.5)', () => {
     );
     expect(ranked).toEqual(['b', 'c', 'd']);
   });
+
+  it('pinned posts come first (newest pin first); a featured post gets the boost (founder 2026-12-02)', () => {
+    const now = Date.parse('2026-12-02T10:00:00Z');
+    const c = (id: string, over: Record<string, unknown>, ageH = 1) => ({
+      id,
+      createdAt: new Date(now - ageH * 3_600_000),
+      ...base,
+      ...over,
+    });
+    const ranked = rankFeed(
+      [
+        c('follow', { followed: true }),
+        c('old-pin', { pinnedAt: new Date(now - 7_200_000) }, 500),
+        c('new-pin', { pinnedAt: new Date(now - 60_000) }, 900),
+        c('featured', { featured: true }, 2),
+        c('plain', {}),
+      ],
+      w,
+      now,
+    );
+    expect(ranked.slice(0, 2)).toEqual(['new-pin', 'old-pin']);
+    // Featured (+50) beats a followed post (+30) of the same age band.
+    expect(ranked.indexOf('featured')).toBeLessThan(ranked.indexOf('follow'));
+    expect(ranked.at(-1)).toBe('plain');
+  });
 });

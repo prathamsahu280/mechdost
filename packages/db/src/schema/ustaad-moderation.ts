@@ -60,6 +60,8 @@ export const ustaadReports = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [
+    // Network analytics read one IST day at a time (founder 2026-12-02; BRIN, tiny).
+    index('ustaad_reports_created_brin').using('brin', t.createdAt),
     uniqueIndex('ustaad_reports_code_uq').on(t.code),
     uniqueIndex('ustaad_reports_one_open_uq')
       .on(t.targetType, t.targetId, t.reporterId)
@@ -125,6 +127,8 @@ export const ustaadModerationActions = pgTable(
     createdAt: createdAt(),
   },
   (t) => [
+    // Network analytics read one IST day at a time (founder 2026-12-02; BRIN, tiny).
+    index('ustaad_moderation_actions_created_brin').using('brin', t.createdAt),
     index().on(t.targetType, t.targetId, t.createdAt),
     index().on(t.reportId),
     index().on(t.actorId),
