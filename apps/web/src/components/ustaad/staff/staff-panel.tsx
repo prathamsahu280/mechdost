@@ -146,9 +146,7 @@ export function StaffItemPanel({
         >
           {t('title')}
         </h3>
-        <span className="rounded-full bg-info-bg px-2.5 py-0.5 text-xs font-bold text-info">
-          {t('badge')}
-        </span>
+        <span className="rounded-full bg-info-bg px-3 py-1 text-xs font-bold text-info">{t('badge')}</span>
       </div>
       <p role="status" className="text-[15px] text-ink">
         {failed

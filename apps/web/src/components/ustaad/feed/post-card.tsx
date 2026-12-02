@@ -242,7 +242,7 @@ export function PostCard({
         // Founder 2026-12-02: "Pinned by MechDost" / "Featured" in words (never colour alone), en + hi.
         <p className="mx-4 mt-3 flex flex-wrap gap-2" data-pin-tags>
           {post.pinned ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-info-bg px-3 py-1 text-xs font-bold text-info">
+            <span className="inline-flex items-center gap-2 rounded-full bg-info-bg px-3 py-1 text-xs font-bold text-info">
               <UstaadIcon name="flag" />
               {t('pinnedTag')}
             </span>

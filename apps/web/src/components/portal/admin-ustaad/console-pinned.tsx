@@ -87,7 +87,7 @@ export function PinnedSection({ caps, headId }: { caps: ConsoleCaps; headId: str
               { label: c('pn_col_actions') },
             ]}
             rows={rows.map((r) => [
-              <span key="p" className="grid gap-0.5">
+              <span key="p" className="grid gap-1">
                 <span data-user-content className="max-w-[28ch] truncate">
                   {r.excerpt ?? c('pn_no_text')}
                 </span>
@@ -95,7 +95,7 @@ export function PinnedSection({ caps, headId }: { caps: ConsoleCaps; headId: str
                   <span data-user-content>@{r.authorHandle}</span> · {r.cityCode}
                 </span>
               </span>,
-              <span key="s" className="grid gap-0.5 text-sm">
+              <span key="s" className="grid gap-1 text-sm">
                 {r.pinned ? (
                   <span>
                     {r.pinUntil ? c('pn_pinned_until', { when: when(r.pinUntil) }) : c('pn_pinned')}
