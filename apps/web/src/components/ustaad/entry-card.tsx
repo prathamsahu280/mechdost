@@ -6,6 +6,8 @@ import { useSession } from '@/demo/session';
 import { ButtonLink } from '@/components/ui/button-link';
 import { useStaffResignIn } from '@/components/auth/staff-resign-in-card';
 import { useStaffSessionExpired } from '@/lib/auth/staff-session';
+import { memberGateView } from '@/lib/ustaad/standing-view';
+import { useUstaad } from './common';
 import { ustaadEntryState, type EntryApplication } from '@/lib/ustaad/entry-state';
 
 /**
@@ -42,7 +44,8 @@ export function UstaadEntryCard() {
     };
   }, [userId, locale]);
 
-  const staffExpired = useStaffSessionExpired();
+  const { loaded } = useUstaad((c) => c.me(), 'gate-me');
+  const staffExpired = useStaffSessionExpired() || memberGateView(loaded) === 'staff_2fa';
   const resign = useStaffResignIn();
   const isStaff = session?.role === 'admin';
   const state = ustaadEntryState({ signedIn: userId !== null, application });

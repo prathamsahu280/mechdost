@@ -201,10 +201,18 @@ export function BannedGate({
   notEligible?: ReactNode;
 }) {
   const { loaded } = useUstaad((c) => c.me(), 'gate-me');
-  if (memberGateView(loaded) === 'banned') return <BannedScreen />;
-  if (memberGateView(loaded) === 'staff_2fa')
-    return <StaffResignInCard ns="ustaad.shell" track="ustaad_staff_resignin_click" />;
-  if (memberGateView(loaded) === 'not_eligible') return notEligible ?? <UstaadNotEligible />;
+  const view = memberGateView(loaded);
+  if (view === 'banned') return <BannedScreen />;
+  // The placeholder's card says "sign in again" itself for staff whose staff session ended (entry-card.tsx).
+  if (view === 'not_eligible' || view === 'staff_2fa')
+    return (
+      notEligible ??
+      (view === 'staff_2fa' ? (
+        <StaffResignInCard ns="ustaad.shell" track="ustaad_staff_resignin_click" />
+      ) : (
+        <UstaadNotEligible />
+      ))
+    );
   return <>{children}</>;
 }
 
