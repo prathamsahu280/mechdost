@@ -4707,3 +4707,7 @@ columns from the tablet width, so 2x tablets still loaded 1600.
   cannot hand the full view the 800 file (decision 2026-11-24 "the 1600 px copy").
 - Search suggestions and the header search keep their fixed small `<img>` (variantForWidth of 96 px or less → 320);
   wishlist stays `80px`. No DTO field: `/800` always answers (1600 bytes until the backfill), so no "has 800" flag.
+
+## 2026-12-03 — Pre-launch: audit log emptied on live (founder, explicit)
+
+Founder 2026-12-03 ~02:05 IST, after being told the audit log is append-only and why it is kept: "Audit logs i want you to delete all of them". Done at 02:08 IST: 4,878 rows (2026-11-14 → 2026-12-02) deleted from `public.audit_log` on live in one transaction with `audit_log_append_only` disabled only inside it and re-enabled (checked `tgenabled = O`). A full JSON backup (4,878 rows) was written outside the repo first (session scratchpad, `audit-backup/audit_log-2026-12-03.json`; move it somewhere durable if it should be kept). One-off pre-launch reset; the append-only rule (hard rule 3) stands for everything from now on.
