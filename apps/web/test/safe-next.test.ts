@@ -46,3 +46,14 @@ describe('sign-up errors (review B15)', () => {
     expect(passwordLinkedFor([{ providerId: 'phone', email: null }], 'ravi@example.com')).toBe(false);
   });
 });
+
+describe('post-login destination: normalised paths (security review 2026-12-03, L2)', () => {
+  it('refuses paths that normalise to a protocol-relative URL', () => {
+    for (const next of ['/a/..//evil.com', '/.//evil.com', '/%2e%2e//evil.com', '/x/../..//evil.com/path'])
+      expect(safeNext(next), next).toBeNull();
+  });
+  it('still accepts ordinary paths', () => {
+    expect(safeNext('/account/orders?tab=open#top')).toBe('/account/orders?tab=open#top');
+    expect(safeNext('/a/../shop')).toBe('/shop');
+  });
+});

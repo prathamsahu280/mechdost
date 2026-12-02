@@ -164,7 +164,9 @@ export function authRoutes(deps: AppDeps) {
       'rl',
       closed(() => enforceRate(c, deps.rateLimiter, SIGN_IN_PER_IP, ip)),
     );
-    ipLimit.catch(() => undefined);
+    // The per-IP limit decides BEFORE any outbound or database work (security review 2026-12-03, M1): an IP over its
+    // limit must not still cost a Cloudflare call and two queries. It costs one Redis round trip.
+    await ipLimit;
 
     const ident = parseSignInIdentifier(body.identifier);
     // The account lookup does not depend on the Cloudflare answer: both run at once (nothing is revealed or
@@ -206,8 +208,6 @@ export function authRoutes(deps: AppDeps) {
       );
       check.catch(() => undefined);
     }
-    // The per-IP limit decides first (429), as before; it only ran beside Cloudflare.
-    await ipLimit;
     try {
       human = await check;
     } catch (err) {

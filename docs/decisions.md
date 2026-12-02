@@ -4711,3 +4711,11 @@ columns from the tablet width, so 2x tablets still loaded 1600.
 ## 2026-12-03 — Pre-launch: audit log emptied on live (founder, explicit)
 
 Founder 2026-12-03 ~02:05 IST, after being told the audit log is append-only and why it is kept: "Audit logs i want you to delete all of them". Done at 02:08 IST: 4,878 rows (2026-11-14 → 2026-12-02) deleted from `public.audit_log` on live in one transaction with `audit_log_append_only` disabled only inside it and re-enabled (checked `tgenabled = O`). A full JSON backup (4,878 rows) was written outside the repo first (session scratchpad, `audit-backup/audit_log-2026-12-03.json`; move it somewhere durable if it should be kept). One-off pre-launch reset; the append-only rule (hard rule 3) stands for everything from now on.
+
+## 2026-12-03 — Sign-in security review: fixes and open items (founder: "make sure you don't create any security vulnerabilities")
+
+Independent read-only review of the sign-in path on main (57be299f) and `perf/signin-confirm`. Fixed now:
+
+- **M1 (introduced by speed pass 2):** the per-IP sign-in limit again decides before the account lookup and the Cloudflare check (`apps/api/src/routes/auth.ts`); an IP over its limit costs no outbound call. Costs one Redis round trip (~10–40 ms). Regression test `apps/api/test/auth-ip-limit-first.test.ts`; speed test bounds moved from 5.5 to 6.5 steps.
+- **L2:** `safeNext` re-checks the normalised path (`/a/..//evil.com` → refused) instead of relying on the caller's second check; tests in `apps/web/test/safe-next.test.ts`.
+  Open (queued as Q-SEC-1…3 in questions-for-user): **H1** staff second step can be defeated by whoever controls the staff phone (phone-code password reset, then password + SMS code) — options: block phone-only resets for staff / require the email link, or a non-SMS factor (TOTP/passkey) for staff; **H2** (known B3) passwords can be guessed directly at Google with the public web key — needs a separate server-only, IP-restricted Firebase key (console action by the founder); **M2** per-account failure count keyed by identifier (phone and email give two buckets) and anyone can lock a known user — key by user id + backoff. **L4** on `perf/signin-confirm`: a failed /v1/me refresh must drop the admin menus — sent back to that branch.

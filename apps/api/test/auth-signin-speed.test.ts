@@ -98,13 +98,14 @@ beforeAll(async () => {
 });
 
 describe('password sign-in: time on the path', () => {
-  it('a customer sign-in waits for at most five outside calls one after another (was seven)', async () => {
+  it('a customer sign-in waits for at most six outside calls one after another (was seven)', async () => {
     const a = await account('01');
     const { res, ms } = await timed(() => signIn({ identifier: a.phone, password: 'Raipur@2026' }));
     expect(res.status).toBe(200);
-    // Global limit (both counters at once) · per-IP limit beside Cloudflare · failure count · Firebase password check
-    // · clearing the failures beside the device row.
-    expect(ms).toBeLessThan(5.5 * D);
+    // Global limit (both counters at once) · per-IP limit (first, on its own: security review 2026-12-03 M1) ·
+    // Cloudflare beside the account lookup · failure count · Firebase password check · clearing the failures beside
+    // the device row.
+    expect(ms).toBeLessThan(6.5 * D);
   });
 
   it('the staff code step checks the phone token beside the password (was nine calls in a row)', async () => {
@@ -119,7 +120,8 @@ describe('password sign-in: time on the path', () => {
       signIn({ identifier: a.email, password: 'Raipur@2026' }, bearer(phone)),
     );
     expect(((await res.json()) as { status: string }).status).toBe('signed_in');
-    expect(ms).toBeLessThan(5.5 * D);
+    // One more step than the speed pass: the per-IP limit now decides before anything else (security review M1).
+    expect(ms).toBeLessThan(6.5 * D);
   });
 });
 

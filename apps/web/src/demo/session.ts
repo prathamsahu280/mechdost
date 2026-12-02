@@ -294,7 +294,11 @@ export function safeNext(next: string | null): string | null {
     return null;
   }
   if (url.origin !== PROBE_ORIGIN) return null;
-  return `${url.pathname}${url.search}${url.hash}`;
+  const out = `${url.pathname}${url.search}${url.hash}`;
+  // The normalised path can itself start with `//` ("/a/..//evil.com"): check the output too (security review
+  // 2026-12-03, L2), so this function is safe on its own and not only because a caller checks again.
+  if (out.startsWith('//') || out.includes('\\')) return null;
+  return out;
 }
 
 function updateSignedIn(change: (a: DemoAccount) => DemoAccount) {
