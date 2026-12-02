@@ -12,6 +12,18 @@ export interface PhotoStorage {
   ensureBucket(): Promise<void>;
 }
 
+/**
+ * `put` never overwrites (`x-upsert: false`): an existing key is this error, so a caller that writes deterministic keys
+ * (the 800 px backfill) can tell "already there" from a failure. Supabase answers 409, or 400 with "Duplicate" in the
+ * body on older Storage versions.
+ */
+export class StorageObjectExistsError extends Error {
+  constructor() {
+    super('storage put refused: the object already exists');
+    this.name = 'StorageObjectExistsError';
+  }
+}
+
 export interface StorageConfig {
   url: string;
   secretKey: string;
@@ -45,7 +57,11 @@ export function supabaseStorage(cfg: StorageConfig, fetchImpl: typeof fetch = fe
         headers: { 'Content-Type': 'image/webp', 'x-upsert': 'false' },
         body: new Uint8Array(bytes),
       });
-      if (!res.ok) throw new Error(`storage put failed (${String(res.status)})`);
+      if (res.ok) return;
+      if (res.status === 409) throw new StorageObjectExistsError();
+      if (res.status === 400 && /duplicate|already exists/i.test(await res.text().catch(() => '')))
+        throw new StorageObjectExistsError();
+      throw new Error(`storage put failed (${String(res.status)})`);
     },
     async get(path) {
       const res = await call(objectUrl(path), { method: 'GET' });

@@ -4,7 +4,7 @@
  * object read as null. Never calls the real service.
  */
 import { describe, expect, it } from 'vitest';
-import { supabaseStorage } from '../src/photos/storage';
+import { StorageObjectExistsError, supabaseStorage } from '../src/photos/storage';
 
 const KEY = 'sb_secret_abcdefghijklmnopqrstuvwxyz0123';
 const cfg = { url: 'https://abcdefgh1234.supabase.co', secretKey: KEY, bucket: 'service-photos' };
@@ -74,5 +74,28 @@ describe('supabaseStorage', () => {
     const { calls, storage } = fake([new Response('{}', { status: 404 })]);
     expect(await storage.get('job/a b/../c.webp')).toBeNull();
     expect(calls[0]?.url).toContain('job/a%20b/');
+  });
+
+  it('never overwrites: an existing key is StorageObjectExistsError (409, or 400 "Duplicate"), other errors stay plain', async () => {
+    const dup = JSON.stringify({
+      statusCode: '409',
+      error: 'Duplicate',
+      message: 'The resource already exists',
+    });
+    const { calls, storage } = fake([
+      new Response('{}', { status: 409 }),
+      new Response(dup, { status: 400 }),
+      new Response('{"error":"Invalid key"}', { status: 400 }),
+    ]);
+    await expect(storage.put('product/a/b-800.webp', Buffer.from('x'))).rejects.toBeInstanceOf(
+      StorageObjectExistsError,
+    );
+    await expect(storage.put('product/a/b-800.webp', Buffer.from('x'))).rejects.toBeInstanceOf(
+      StorageObjectExistsError,
+    );
+    const other = storage.put('product/a/b-800.webp', Buffer.from('x'));
+    await expect(other).rejects.toThrow('storage put failed (400)');
+    await expect(other).rejects.not.toBeInstanceOf(StorageObjectExistsError);
+    expect(calls[0]?.headers['x-upsert']).toBe('false');
   });
 });

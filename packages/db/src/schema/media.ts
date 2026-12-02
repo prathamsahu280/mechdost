@@ -36,6 +36,11 @@ export const mediaObjects = pgTable(
     /** Random object keys, never derived from the file name. */
     path: text().notNull(),
     thumbPath: text().notNull(),
+    /**
+     * Product photos only: the 800 px variant (Q-IMG-1, decision 2026-12-03). Null for other owners and for product
+     * photos stored before it, until `pnpm db:photos:backfill-800` adds it; the image route then serves the 1600.
+     */
+    path800: text(),
     mime: text().notNull().default('image/webp'),
     width: integer().notNull(),
     height: integer().notNull(),
@@ -64,6 +69,10 @@ export const mediaObjects = pgTable(
     check(
       'media_objects_path_safe',
       sql`${t.path} ~ '^[a-z0-9-]+/[0-9a-f-]{36}/[0-9a-f-]{36}[.]webp$' and ${t.thumbPath} ~ '^[a-z0-9-]+/[0-9a-f-]{36}/[0-9a-f-]{36}-thumb[.]webp$'`,
+    ),
+    check(
+      'media_objects_path800_safe',
+      sql`${t.path800} is null or ${t.path800} ~ '^[a-z0-9-]+/[0-9a-f-]{36}/[0-9a-f-]{36}-800[.]webp$'`,
     ),
     uniqueIndex('media_objects_path_uq').on(t.bucket, t.path),
     index().on(t.ownerKind, t.ownerId),

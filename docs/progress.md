@@ -1,3 +1,14 @@
+## 2026-12-03 - 800 px product photo size (Q-IMG-1, branch perf/photo-800, pushed, not merged, not deployed)
+
+- Founder approved Q-IMG-1: product photos now store 320/640/800/1600 WebP. Upload route and importers write the 800
+  copy; `media_objects.path800` (migration `0142_product_photo_800`, NOT applied; number may need a bump at merge,
+  `fix/audit-batch-b` holds 0141). Loader picks the smallest copy at least 95 % as wide (750/828 candidates → 800).
+  `/800` without a stored copy answers the 1600 bytes with a one-hour cache. Decision 2026-12-03, spec 02, runbook
+  `docs/runbooks/photo-backfill-800.md`.
+- Next (lead): apply 0142, deploy API + web together, then `pnpm db:photos:backfill-800` (dry run, `--apply --yes
+--limit 3`, then all) on a machine with spare memory; re-measure product page LCP at 390 px Slow 4G. Q-IMG-2 (1200 px
+  for 3x phones) queued, default: leave it.
+
 ## 2026-12-02 evening - LEDGER: chat v2 + placeholders LIVE (30ca703e), test data purged on live, My Garage bay in progress
 
 - LIVE 30ca703e (CI + Deploy green, 0 5xx): "Ask MechDost" chat sheet v2, image placeholders. Checked live at 320 px: sheet fits, no sideways scroll.

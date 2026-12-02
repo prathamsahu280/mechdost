@@ -1087,6 +1087,7 @@ can't find so user can select others and then type it".
 | 31  | Mechanic Network transparency summary: a public monthly page of reports, removals and appeals (IT Rules monthly report is an SSMI duty at 5 million users; good practice earlier) — `docs/research/ustaad-trust-safety.md`                                                                                       | Not now; the analytics page has the numbers for staff                                                     | After launch, when the network has a month of data                                        |
 | 32  | Mechanic Network member review queues by level (Stack Overflow-style privileges: Bada / Master members review first questions and answers)                                                                                                                                                                       | Not now; staff moderate                                                                                   | Needs trust data and a few months of members                                              |
 | 33  | Mechanic Network: queue filters in the URL; per-sender notification caps; the `ustaad_grievance` ticket kind with its own 24 h / 15-day timers                                                                                                                                                                   | Staff intake for grievances; filters reset on reload                                                      | Comfort and edge cases; grievances already have a path                                    |
+| 34  | Product photos for phones above about 2.4 DPR: a 1200 px size, or cap phones at 2x (Q-IMG-2; decision 2026-12-03 has the width table)                                                                                                                                                                            | Leave it; measure the product page LCP after the 800 backfill first                                       | When LCP on 3x phones still misses 2 s                                                    |
 
 ## 2026-10-31 — Tooling (see `research/tooling-audit.md`)
 
@@ -4231,3 +4232,41 @@ complete demo" → approved) and accepted the credits (Q-GAR-PHOTO-1 (a) closed)
 - **Planned follow-up (founder, not built):** real sounds and a "start the vehicle" interaction (tap to start: engine
   start sound, the lights come on, a slight shake). It hangs off the bay's vehicle rig and the lamp/light state without
   changing the bay's structure.
+
+## 2026-12-03 - Product photos get an 800 px size (Q-IMG-1, founder approved)
+
+Why: the product page LCP at 390 px on Slow 4G is about 2.4 s (budget 2 s, rule 6) because a phone above about 1.7 DPR
+loaded the 1600 px file; the stored sizes were 320/640/1600. Adds to "No Next image optimizer for product photos"
+(the loader still maps widths onto stored files, now four).
+
+- **Sizes: 320 / 640 / 800 / 1600 WebP** (`PRODUCT_PHOTO_WIDTHS`). The 800 copy is WebP quality 78 (between the 640's
+  78 and the 1600's 80). Placeholder (16 px LQIP), width/height and the `sizes` strings are unchanged, so no CLS.
+- **Where the key lives:** `media_objects.path800` (nullable, CHECK `…-800.webp`, migration `0142_product_photo_800`,
+  not applied: the lead applies it). On the stored picture, not on `product_photos` (unlike `path640`), because a
+  pattern picture is shared by several products (one image, one 800 copy) and so the backfill never bumps the
+  `version` of a photo row an editor may hold open. Remove and refuse delete the 800 file with the others.
+- **Writers:** the upload route, `db:import:catalogue` and the battery importer (Exide, Amaron, Tata Green, CEAT, MRF,
+  Apollo, HP, BPCL, Servo share it) store `{key}-800.webp` next to the other three.
+- **Width mapping:** the loader takes the smallest stored copy at least **95 %** as wide as asked (was: at least as
+  wide). The 5 % lets next/image's 828 px candidate take the 800 file (4 % upscale, not visible). Table (product page
+  first picture; pairs are `sizes` 90vw (`fix/audit-batch-a`) / 100vw (main)):
+
+  | Phone (CSS px, DPR)           | Slot × DPR  | Candidate   | Before     | Now        |
+  | ----------------------------- | ----------- | ----------- | ---------- | ---------- |
+  | 390, 1.75                     | 614 / 683   | 640 / 750   | 640 / 1600 | 640 / 800  |
+  | 390, 2                        | 702 / 780   | 750 / 828   | 1600       | 800        |
+  | 412, 1.75 (Lighthouse mobile) | 649 / 721   | 750         | 1600       | 800        |
+  | 412, 2.625                    | 973 / 1082  | 1080 / 1200 | 1600       | 1600       |
+  | 390, 3 (iPhone)               | 1053 / 1170 | 1080 / 1200 | 1600       | 1600       |
+  | desktop 620 px slot, 1x / 2x  | 620 / 1240  | 640 / 1920  | 640 / 1600 | 640 / 1600 |
+
+  Phones above about 2.4 DPR still load 1600: mapping 1080/1200 onto 800 would also soften a 2x laptop's slot, because
+  the loader only sees the width. Queued as **Q-IMG-2** (a 1200 px size, or capping phones at 2x); default: leave it.
+
+- **Old photos:** `pnpm db:photos:backfill-800` (runbook `docs/runbooks/photo-backfill-800.md`): dry run by default,
+  idempotent and resumable, never deletes or overwrites, one audit row per applied run (`product_photo.backfill_800`).
+  Until a picture has its 800 copy, `GET /v1/product-photos/{id}/800` answers its 1600 bytes with
+  `Cache-Control: public, max-age=3600` (not immutable, not kept in the in-memory photo cache), so nothing breaks and
+  the real file takes over within an hour of the backfill. **Deploy order:** migration, then API (it accepts `/800`),
+  then web; one Docker deploy does API and web together (runbook deploy § 6).
+- JS budget: no new client code (one constant and a factor in `variantForWidth`).

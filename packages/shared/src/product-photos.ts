@@ -1,15 +1,19 @@
 /**
  * Product photos (spec 02 "Product photos", design 2026-11-15 item 1): the constants, the shapes the API returns and
  * the website validates (hard rule 4). Unlike job photos these are public once approved, so a photo is reached by its
- * id alone: `/v1/product-photos/{id}/{width}` where the width is one of the three stored variants. No storage key or
+ * id alone: `/v1/product-photos/{id}/{width}` where the width is one of the four stored variants. No storage key or
  * bucket name ever appears here.
  */
 import { z } from 'zod';
 
 /** At most this many photos per product (live rows, pending and approved together). */
 export const PRODUCT_PHOTO_MAX = 8;
-/** The stored WebP variants (px, longest edge); `next/image` picks one through the loader. */
-export const PRODUCT_PHOTO_WIDTHS = [320, 640, 1600] as const;
+/**
+ * The stored WebP variants (px, longest edge); `next/image` picks one through the loader. 800 joined on 2026-12-03
+ * (Q-IMG-1): photos stored earlier get it from `pnpm db:photos:backfill-800`; until then the API answers `/800` with
+ * the 1600 px copy (short cache), so a URL is never broken.
+ */
+export const PRODUCT_PHOTO_WIDTHS = [320, 640, 800, 1600] as const;
 export type ProductPhotoWidth = (typeof PRODUCT_PHOTO_WIDTHS)[number];
 /** Alt text limits, in English and in Hindi (both required, hard rule 10). */
 export const PRODUCT_PHOTO_ALT_MIN = 3;
@@ -51,9 +55,13 @@ export const PRODUCT_PHOTO_ERROR_CODES = [
 export const productPhotoPath = (photoId: string, width: ProductPhotoWidth): string =>
   `/product-photos/${photoId}/${String(width)}`;
 
-/** Which stored width serves a requested pixel width: the smallest that is at least as wide, else the largest. */
+/**
+ * Which stored width serves a requested pixel width: the smallest that is at least 95 % as wide, else the largest.
+ * The 5 % lets next/image's 828 px candidate (a 390 px phone at 2x) take the 800 px copy instead of the 1600 px one
+ * (Q-IMG-1, decision 2026-12-03); 4 % of upscaling is not visible.
+ */
 export const variantForWidth = (px: number): ProductPhotoWidth =>
-  PRODUCT_PHOTO_WIDTHS.find((w) => w >= px) ?? 1600;
+  PRODUCT_PHOTO_WIDTHS.find((w) => w >= px * 0.95) ?? 1600;
 
 export const ProductPhotoAltSchema = z.string().trim().min(PRODUCT_PHOTO_ALT_MIN).max(PRODUCT_PHOTO_ALT_MAX);
 

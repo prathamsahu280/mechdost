@@ -28,6 +28,7 @@ import {
   PhotoRemovedDto,
   PRODUCT_PHOTO_MAX,
   PRODUCT_PHOTO_UPLOAD_WINDOW_SECONDS,
+  PRODUCT_PHOTO_WIDTHS,
   PRODUCT_PHOTO_UPLOADS_PER_WINDOW,
   ProductPhotoAltSchema,
   productPhotoPath,
@@ -53,12 +54,12 @@ import { errorResponses, ErrorSchema } from './schemas';
  *   queue for shops' photos (approve, or refuse with a reason code).
  * - Shops (`inventory:write`, their own shops): add photos to products they sell, only while the setting
  *   `catalogue.shop_photo_uploads` is on; a photo waits for approval; they may remove their own pending photo.
- * - Public: `GET /product-photos/{id}/{320|640|1600}`. Ruling 2026-11-15: product photos are public once approved, so
+ * - Public: `GET /product-photos/{id}/{320|640|800|1600}`. Ruling 2026-11-15: product photos are public once approved, so
  *   the answer is a cacheable one-year `immutable` image by its (never reused) id; the bucket itself stays private and
  *   Storage is reached only here. A photo that is pending, refused or removed is 404 unless the URL carries a valid
  *   10-minute signature (the previews the editor and the shop see).
  * The image goes through the same gate as job photos (first bytes, decode, re-encode, EXIF gone) and is cut into three
- * variants plus a placeholder. Without Storage keys (Q112) every upload answers 503 `PHOTOS_UNAVAILABLE`.
+ * variants (320, 640, 800, 1600) plus a placeholder. Without Storage keys (Q112) every upload answers 503 `PHOTOS_UNAVAILABLE`.
  */
 export const PRODUCT_PHOTO_UPLOAD_RATE: RateRule = {
   name: 'product_photo_upload_user',
@@ -79,7 +80,9 @@ const Slug = z
   .regex(/^[a-z0-9][a-z0-9-]{0,119}$/)
   .openapi({ param: { name: 'slug', in: 'path' } });
 const PhotoId = z.uuid().openapi({ param: { name: 'photoId', in: 'path' } });
-const Width = z.enum(['320', '640', '1600']);
+const Width = z.enum(PRODUCT_PHOTO_WIDTHS.map(String) as [string, ...string[]]);
+/** A picture stored before the 800 px size (Q-IMG-1) answers /800 with its 1600 copy, cached briefly (not immutable). */
+const FALLBACK_CACHE = 'public, max-age=3600';
 const problems = {
   404: json(ErrorSchema, 'Not found'),
   409: json(ErrorSchema, 'Conflict (limit, changed, already reviewed)'),
@@ -232,12 +235,16 @@ async function uploadPhoto(deps: AppDeps, c: Context<AppEnv>, slug: string, acto
   const path = `${dir}/${mediaId}.webp`;
   const thumbPath = `${dir}/${mediaId}-thumb.webp`;
   const path640 = `${dir}/${mediaId}-640.webp`;
+  const path800 = `${dir}/${mediaId}-800.webp`;
   const cleanup = () =>
-    Promise.allSettled([path, thumbPath, path640].map((p) => kc.storage.remove(p))).then(() => undefined);
+    Promise.allSettled([path, thumbPath, path640, path800].map((p) => kc.storage.remove(p))).then(
+      () => undefined,
+    );
   try {
     await kc.storage.put(path, processed.w1600);
     await kc.storage.put(thumbPath, processed.w320);
     await kc.storage.put(path640, processed.w640);
+    await kc.storage.put(path800, processed.w800);
   } catch (err) {
     log('error', 'photo_storage_failed', {
       op: 'put',
@@ -258,6 +265,7 @@ async function uploadPhoto(deps: AppDeps, c: Context<AppEnv>, slug: string, acto
         path,
         thumbPath,
         path640,
+        path800,
         width: processed.width,
         height: processed.height,
         bytes: processed.w1600.length,
@@ -435,10 +443,16 @@ export function productPhotoRoutes(deps: AppDeps, cache: SessionCache) {
     if (!served.approved && !signed) throw new ApiError(404, 'NOT_FOUND', 'Not found');
     // Only approved (public, immutable) photos use the cache; previews and errors always go to Storage.
     const cache = served.approved ? (deps.photoCache ?? null) : null;
-    const w = Number(width.data);
+    const asked = Number(width.data) as ProductPhotoWidth;
+    // No 800 px copy yet (stored before Q-IMG-1, backfill pending): the 1600 copy, cached under 1600 only, so the real
+    // 800 px file takes over as soon as the backfill records it.
+    const fallback = asked === 800 && served.paths[800] === null;
+    const w: ProductPhotoWidth = fallback ? 1600 : asked;
+    const key = served.paths[w];
+    if (key === null) throw new ApiError(404, 'NOT_FOUND', 'Not found');
     let bytes = cache?.get(id.data, w) ?? null;
     if (!bytes) {
-      bytes = await kc.storage.get(served.paths[w as ProductPhotoWidth]);
+      bytes = await kc.storage.get(key);
       if (!bytes) throw new ApiError(404, 'NOT_FOUND', 'Not found');
       cache?.set(id.data, w, bytes);
     }
@@ -446,7 +460,11 @@ export function productPhotoRoutes(deps: AppDeps, cache: SessionCache) {
       'Content-Type': 'image/webp',
       'Content-Disposition': 'inline; filename="product.webp"',
       'X-Content-Type-Options': 'nosniff',
-      'Cache-Control': served.approved ? 'public, max-age=31536000, immutable' : 'private, max-age=300',
+      'Cache-Control': !served.approved
+        ? 'private, max-age=300'
+        : fallback
+          ? FALLBACK_CACHE
+          : 'public, max-age=31536000, immutable',
       'Cross-Origin-Resource-Policy': 'cross-origin',
     });
   });

@@ -79,9 +79,11 @@ export async function processPhoto(
 }
 
 export interface ProcessedProductImage {
-  /** 320, 640 and 1600 px (longest edge) WebP copies; metadata is gone from every one. */
+  /** 320, 640, 800 and 1600 px (longest edge) WebP copies; metadata is gone from every one. */
   w320: Buffer;
   w640: Buffer;
+  /** Q-IMG-1 (decision 2026-12-03): what a 2x phone loads instead of the 1600 px copy. */
+  w800: Buffer;
   w1600: Buffer;
   /** Size of the 1600 px copy. */
   width: number;
@@ -90,9 +92,33 @@ export interface ProcessedProductImage {
   lqip: string;
 }
 
+/** WebP quality of the 800 px copy: between the 640 (78) and the 1600 (80), like its size. */
+const WEBP_800_QUALITY = 78;
+
+/**
+ * The 800 px copy of a picture that is already stored (the backfill, Q-IMG-1): the source is our own 1600 px WebP (the
+ * original upload is never kept), so it is only resized; a source no bigger than 800 px is returned as it is.
+ */
+export async function productPhoto800From1600(stored: Buffer): Promise<{ bytes: Buffer; copied: boolean }> {
+  return slot(async () => {
+    const meta = await sharp(stored, { limitInputPixels: PHOTO_MAX_PIXELS }).metadata();
+    if (meta.format !== 'webp') throw new Error('the stored copy is not WebP');
+    if (Math.max(meta.width, meta.height) <= 800) return { bytes: stored, copied: true };
+    const bytes = await sharp(stored, {
+      limitInputPixels: PHOTO_MAX_PIXELS,
+      failOn: 'error',
+      animated: false,
+    })
+      .resize({ width: 800, height: 800, fit: 'inside', withoutEnlargement: true })
+      .webp({ quality: WEBP_800_QUALITY })
+      .toBuffer();
+    return { bytes, copied: false };
+  });
+}
+
 /**
  * Product photos (spec 02): the same gate as job photos (first bytes decide the type, only JPEG, PNG and WebP are
- * decoded, EXIF orientation applied then every tag dropped, original never kept), cut into the three variants the
+ * decoded, EXIF orientation applied then every tag dropped, original never kept), cut into the four variants the
  * storefront serves and a tiny placeholder. A picture smaller than a variant is not enlarged.
  */
 export async function processProductPhoto(input: Buffer): Promise<ProcessedProductImage> {
@@ -111,6 +137,7 @@ export async function processProductPhoto(input: Buffer): Promise<ProcessedProdu
         .resize(edge(1600))
         .webp({ quality: 80 })
         .toBuffer({ resolveWithObject: true });
+      const w800 = await base().resize(edge(800)).webp({ quality: WEBP_800_QUALITY }).toBuffer();
       const w640 = await base().resize(edge(640)).webp({ quality: 78 }).toBuffer();
       const w320 = await base().resize(edge(320)).webp({ quality: 74 }).toBuffer();
       const tiny = await base()
@@ -120,6 +147,7 @@ export async function processProductPhoto(input: Buffer): Promise<ProcessedProdu
       return {
         w320,
         w640,
+        w800,
         w1600: w1600.data,
         width: w1600.info.width,
         height: w1600.info.height,

@@ -12,12 +12,25 @@ import { OPERATIONAL_SETTINGS } from '../src/settings';
 import { PRODUCT_SLUG_RE, WISHLIST_MAX } from '../src/wishlist-api';
 
 describe('product photo constants', () => {
-  it('keep to eight photos and three widths, and pick the smallest variant that is wide enough', () => {
+  it('keep to eight photos and four widths, and pick the smallest variant that is wide enough', () => {
     expect(PRODUCT_PHOTO_MAX).toBe(8);
-    expect(PRODUCT_PHOTO_WIDTHS).toEqual([320, 640, 1600]);
-    expect([100, 320, 321, 640, 641, 1080, 1600, 3840].map(variantForWidth)).toEqual([
-      320, 320, 640, 640, 1600, 1600, 1600, 1600,
+    expect(PRODUCT_PHOTO_WIDTHS).toEqual([320, 640, 800, 1600]);
+    expect([100, 320, 336, 337, 640, 673, 674, 800, 842, 843, 1600, 3840].map(variantForWidth)).toEqual([
+      320, 320, 320, 640, 640, 640, 800, 800, 800, 1600, 1600, 1600,
     ]);
+  });
+
+  it('serve the 800 px copy to the 750 and 828 candidates of a phone srcset (Q-IMG-1), never a much smaller one', () => {
+    // next/image's default device sizes: a 390 px phone at 2x asks for 780 px and gets the 828 candidate.
+    expect([640, 750, 828, 1080, 1200].map(variantForWidth)).toEqual([640, 800, 800, 1600, 1600]);
+    // At most 5 % narrower than asked (below the largest copy): a variant is never stretched more than that.
+    for (let px = 1; px <= 1600; px += 1) {
+      const w = variantForWidth(px);
+      if (w < px) expect(w / px).toBeGreaterThanOrEqual(0.95);
+    }
+    expect(productPhotoPath('0190a2b3-0000-7000-8000-000000000001', 800)).toBe(
+      '/product-photos/0190a2b3-0000-7000-8000-000000000001/800',
+    );
     expect(productPhotoPath('0190a2b3-0000-7000-8000-000000000001', 640)).toBe(
       '/product-photos/0190a2b3-0000-7000-8000-000000000001/640',
     );

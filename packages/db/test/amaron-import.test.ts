@@ -209,6 +209,7 @@ describe('Amaron import', () => {
         path: `${dir}/${mediaId}.webp`,
         thumbPath: `${dir}/${mediaId}-thumb.webp`,
         path640: `${dir}/${mediaId}-640.webp`,
+        path800: `${dir}/${mediaId}-800.webp`,
         width: 1600,
         height: 1200,
         bytes: 100,

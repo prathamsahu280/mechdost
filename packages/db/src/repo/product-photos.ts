@@ -44,6 +44,8 @@ export interface StoredProductImage {
   /** 320 px variant. */
   thumbPath: string;
   path640: string;
+  /** 800 px variant (Q-IMG-1); null only for a picture stored without it (tests of the backfill). */
+  path800: string | null;
   width: number;
   height: number;
   bytes: number;
@@ -218,6 +220,7 @@ export async function saveProductPhoto(
       bucket: img.bucket,
       path: img.path,
       thumbPath: img.thumbPath,
+      path800: img.path800,
       width: img.width,
       height: img.height,
       bytes: img.bytes,
@@ -391,7 +394,7 @@ async function releaseMedia(
   tx: Tx,
   mediaId: string,
   now: Date,
-): Promise<{ bucket: string; path: string; thumbPath: string } | null> {
+): Promise<{ bucket: string; path: string; thumbPath: string; path800: string | null } | null> {
   const [other] = await tx
     .select({ id: productPhotos.id })
     .from(productPhotos)
@@ -402,7 +405,12 @@ async function releaseMedia(
     .update(mediaObjects)
     .set({ deletedAt: now })
     .where(eq(mediaObjects.id, mediaId))
-    .returning({ bucket: mediaObjects.bucket, path: mediaObjects.path, thumbPath: mediaObjects.thumbPath });
+    .returning({
+      bucket: mediaObjects.bucket,
+      path: mediaObjects.path,
+      thumbPath: mediaObjects.thumbPath,
+      path800: mediaObjects.path800,
+    });
   return media ?? null;
 }
 
@@ -489,6 +497,12 @@ export interface RemovedPhotoKeys {
   paths: string[];
 }
 
+/** Every stored file of a picture: 1600, 320, 640 and, when it has one, 800. */
+const storedKeys = (media: { path: string; thumbPath: string; path800: string | null }, path640: string) =>
+  media.path800 === null
+    ? [media.path, media.thumbPath, path640]
+    : [media.path, media.thumbPath, path640, media.path800];
+
 /** Soft delete (audited). Staff any photo; a shop only its own pending one. Returns the keys to delete from Storage. */
 export async function removeProductPhoto(
   db: Tx,
@@ -536,7 +550,7 @@ export async function removeProductPhoto(
     });
     return {
       bucket: media?.bucket ?? '',
-      paths: media ? [media.path, media.thumbPath, photo.path640] : [],
+      paths: media ? storedKeys(media, photo.path640) : [],
     };
   });
 }
@@ -597,7 +611,7 @@ export async function reviewProductPhoto(
         .where(eq(productPhotos.id, photo.id));
       const media = await releaseMedia(tx, photo.mediaId, now);
       await compact(tx, first.productId);
-      keys = media ? { bucket: media.bucket, paths: [media.path, media.thumbPath, photo.path640] } : null;
+      keys = media ? { bucket: media.bucket, paths: storedKeys(media, photo.path640) } : null;
     }
     await tx.insert(auditLog).values({
       actorUserId: input.userId,
@@ -663,7 +677,8 @@ export interface ServedProductPhoto {
   /** May the public see it (approved, product live)? A signed preview URL may serve it anyway. */
   approved: boolean;
   bucket: string;
-  paths: { 320: string; 640: string; 1600: string };
+  /** 800 is null for a picture stored before Q-IMG-1 that the backfill has not reached; the route serves 1600. */
+  paths: { 320: string; 640: string; 800: string | null; 1600: string };
 }
 
 /** The keys behind a photo id for the image route; null for an unknown or removed photo. */
@@ -678,9 +693,10 @@ export async function findProductPhotoForServing(
     path: string;
     thumb_path: string;
     path640: string;
+    path800: string | null;
   }>(
     await db.execute(sql`
-      select ph.status, p.status as product_status, m.bucket, m.path, m.thumb_path, ph.path640
+      select ph.status, p.status as product_status, m.bucket, m.path, m.thumb_path, ph.path640, m.path800
       from product_photos ph
       join products p on p.id = ph.product_id
       join media_objects m on m.id = ph.media_id
@@ -690,6 +706,120 @@ export async function findProductPhotoForServing(
   return {
     approved: r.status === 'approved' && r.product_status === 'live',
     bucket: r.bucket,
-    paths: { 320: r.thumb_path, 640: r.path640, 1600: r.path },
+    paths: { 320: r.thumb_path, 640: r.path640, 800: r.path800, 1600: r.path },
   };
+}
+
+/**
+ * Backfill of the 800 px variant (Q-IMG-1, `pnpm db:photos:backfill-800`, runbook `docs/runbooks/photo-backfill-800.md`).
+ * The unit of work is the stored picture (`media_objects`), not the photo row: a pattern picture shared by several
+ * products is one image with one 800 px copy. Only pictures that a live (not removed) product photo still uses.
+ */
+export interface PhotoMediaWithout800 {
+  mediaId: string;
+  bucket: string;
+  /** Key of the 1600 px copy (the source; the original upload is never kept). */
+  path: string;
+  width: number;
+  height: number;
+  bytes: number;
+}
+
+const WITHOUT_800 = sql`
+  m.owner_kind = 'product_photo' and m.path800 is null and m.deleted_at is null
+  and exists (select 1 from product_photos ph where ph.media_id = m.id and ph.deleted_at is null)`;
+
+/** One page of pictures still without an 800 px copy, by id (keyset: pass the last id as `after`). Primary key scan. */
+export async function listProductPhotoMediaWithout800(
+  db: Tx,
+  input: { after: string | null; limit: number },
+): Promise<PhotoMediaWithout800[]> {
+  const after = input.after === null ? sql`` : sql`and m.id > ${input.after}`;
+  const rows = rowsOf<{
+    id: string;
+    bucket: string;
+    path: string;
+    width: number;
+    height: number;
+    bytes: number;
+  }>(
+    await db.execute(sql`
+      select m.id, m.bucket, m.path, m.width, m.height, m.bytes
+      from media_objects m
+      where ${WITHOUT_800} ${after}
+      order by m.id
+      limit ${input.limit}`),
+  );
+  return rows.map((r) => ({
+    mediaId: r.id,
+    bucket: r.bucket,
+    path: r.path,
+    width: r.width,
+    height: r.height,
+    bytes: r.bytes,
+  }));
+}
+
+/** What the backfill has left: pictures, the live photos that show them, and the bytes of their 1600 px copies. */
+export async function summariseProductPhotoMediaWithout800(
+  db: Tx,
+): Promise<{ media: number; photos: number; bytes1600: number }> {
+  const [r] = rowsOf<{ media: number | string; photos: number | string; bytes: number | string | null }>(
+    await db.execute(sql`
+      select count(*) as media, coalesce(sum(m.bytes), 0) as bytes,
+        coalesce(sum((select count(*) from product_photos ph where ph.media_id = m.id and ph.deleted_at is null)), 0)
+          as photos
+      from media_objects m
+      where ${WITHOUT_800}`),
+  );
+  return { media: Number(r?.media ?? 0), photos: Number(r?.photos ?? 0), bytes1600: Number(r?.bytes ?? 0) };
+}
+
+/**
+ * Records the 800 px key of a picture once its file is stored. Conditional (`path800 is null`), so a second run or a
+ * parallel one changes nothing and answers false. The CHECK `media_objects_path800_safe` refuses a malformed key; the
+ * key must also sit next to the 1600 px copy.
+ */
+export async function recordProductPhotoPath800(
+  db: Tx,
+  input: { mediaId: string; path800: string },
+): Promise<boolean> {
+  const rows = await db
+    .update(mediaObjects)
+    .set({ path800: input.path800 })
+    .where(
+      and(
+        eq(mediaObjects.id, input.mediaId),
+        eq(mediaObjects.ownerKind, 'product_photo'),
+        isNull(mediaObjects.path800),
+        isNull(mediaObjects.deletedAt),
+        sql`${mediaObjects.path} = regexp_replace(${input.path800}, '-800[.]webp$', '.webp')`,
+      ),
+    )
+    .returning({ id: mediaObjects.id });
+  if (rows.length === 0) {
+    const [m] = await db
+      .select({ path: mediaObjects.path })
+      .from(mediaObjects)
+      .where(eq(mediaObjects.id, input.mediaId));
+    if (m && m.path.replace(/\.webp$/, '-800.webp') !== input.path800)
+      throw new ValidationError('The 800 px key does not belong to this picture', 'PHOTO_PATH800_MISMATCH');
+  }
+  return rows.length > 0;
+}
+
+/** One audit row per applied backfill run (the per-picture change is the key itself; no person is behind it). */
+export async function recordProductPhotoBackfillRun(
+  db: Tx,
+  counts: { created: number; copied: number; failed: number; bytesAdded: number },
+): Promise<void> {
+  await db.insert(auditLog).values({
+    actorUserId: null,
+    actorRole: 'system',
+    action: 'product_photo.backfill_800',
+    entity: 'product_photo',
+    entityId: null,
+    after: counts,
+    reason: 'Q-IMG-1: 800 px variant for photos stored before it',
+  });
 }
