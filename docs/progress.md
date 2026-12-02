@@ -1,3 +1,13 @@
+## 2026-12-02 - My Garage: free-licensed real vehicle photos (branch assets/garage-vehicle-photos, pushed, not merged)
+
+Founder: real vehicle photos, free sources only (CRED images refused: copyright). Built: manifest of 62 models
+(2W 29, 3W 2, 4W 31) from Wikimedia Commons with author/licence from the API, 38 gaps with reason codes,
+`packages/db/scripts/vehicle-photos/process.py` (plates blurred, rembg cut-out, studio canvas, WebP + AVIF 640/1280),
+`apps/web/src/content/vehicle-photo-credits.json`, test `packages/db/test/vehicle-photos-manifest.test.ts`. Processing
+ran on GitHub Actions (run 46835977052 processed 49, 27 hit HTTP 429; run 2 after the review is in progress), not on the PC; run 1 reviewed by eye (12 cut-outs moved to gaps), run 2 not yet reviewed, processed files NOT committed yet. App code unchanged. Next: founder answers Q-GAR-PHOTO-1
+(credits page + CC BY-SA, local photos for gaps); then a web task shows the photos with credits. The research doc came
+from the unmerged branch `worktree-agent-a0110df01f74ad8b2` (same base text, our section appended at the end).
+
 ## 2026-12-02 - Vehicle catalogue research pass 2 (branch data/vehicle-catalogue-pass2, pushed, not merged)
 
 Founder: "you can go ahead with the vehicle list check" (Q-VEH-1). Checked every make group against maker range pages, press releases and Wikipedia model tables (no aggregators): 997 models (was 914), 64.5 % source-backed (was 19.7 %), 528 confirmed, 128 corrected, 87 added, 4 removed (Alphard, Renegade, GoGo P5012, Euler Storm as 3W). Rule: a citation replaces `K` only when its years agree; EVs sold as separate models are their own rows. Build + `test/vehicle-catalogue.test.ts` pass. No database touched. Next (lead): merge, `pnpm db:seed:vehicles --dry-run --update` (expect ≤ 87 added / 542 refreshed / 368 unchanged), then set the 4 removed slugs inactive in Admin → Catalogue → Vehicles. Details: `docs/research/vehicle-catalogue.md` § Research pass 2.

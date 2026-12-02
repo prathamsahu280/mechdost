@@ -4109,3 +4109,18 @@ Founder, after the first lists of off-scale values: "Fix all, make them gates." 
 ## 2026-12-02 - Staff whose staff session expired are asked to sign in again, never to "apply"
 
 Founder (super_admin): "can even the admins not see mechanic network" and "it also says apply as a mechanic everywhere, it's not really acknowledging that I'm a super admin"; on the account menu "Open your portal" showed while the API withheld the staff grants. Decided: `GET /v1/ustaad/me` answers `403 STAFF_2FA_REQUIRED` (not `USTAAD_NOT_ELIGIBLE`) for a user whose staff grants are withheld (`auth.staffWithheld`) and who has no workshop or approved-mechanic link; the gate semantics are otherwise unchanged. `GET /v1/me` gains `staffSessionExpired` (boolean, no permissions leak). The web shows one calm card ("Staff sign-in needed", one button "Sign in again": sign out, then /login with a return to the current path) on the network pages and admin pages; the account menu's portal row becomes "Sign in again for staff access"; `/mechanics` and the network entry card never offer "Apply as a mechanic" to staff (active staff: open the network). Signed-out visitors keep the apply prompts. Events: `ustaad_staff_resignin_click`, `admin_staff_resignin_click`, `menu_staff_resignin`, `mechanics_staff_resignin_click`, `ustaad_entry_staff_open`. Known gap: while `ustaad.access` is `staff_preview`, `ustaadGate` still answers 404 to withheld staff (they look like outsiders); revisit if the founder hits it.
+
+## 2026-12-02 - My Garage vehicle pictures: free-licensed real photos (Wikimedia Commons), never scraped
+
+Founder: real vehicle images instead of drawn placeholders, no paid illustrators or 3D artists, "the ways that work
+for free"; he suggested copying CRED's images. Decided: **no image from CRED, CarDekho, CarWale, BikeWale, ZigWheels,
+OEM press kits or any source without a free licence.** Allowed: Wikimedia Commons (CC0, Public domain, CC BY, CC BY-SA),
+Unsplash, Pexels, Pixabay, each photo's own licence page checked. Commons files whose licence came from YouTube or
+Flickr must show a passed licence review. Every photo is recorded in `packages/db/seed/vehicle-photos/manifest.json`
+(author, licence and URLs from the Commons API, modification codes) and processed by
+`packages/db/scripts/vehicle-photos/process.py` (plates blurred, background removed with rembg, MechDost studio canvas,
+WebP + AVIF 640/1280) on a GitHub runner, never on the founder's PC; originals are not committed. **Edited CC BY-SA
+photos are shared under the same CC BY-SA version**, and the app must credit every photo (Photo credits page + a
+"Photo: author, licence" line where shown; Q-GAR-PHOTO-1, not built). A copyright licence does not clear trademarks
+or designs: photos only identify the owner's vehicle. Models without a usable photo keep the drawn art (gaps in the
+manifest). Research: `docs/research/garage-vehicle-imagery.md` § Free licensed photos.
