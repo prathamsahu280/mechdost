@@ -4238,3 +4238,10 @@ view())`; without support it simply stays visible under the teased posts); fade 
   `ustaad_preview_apply` / `ustaad_preview_sign_in`). Strings en + hi: `ustaad.previewSample` (lockAnswer, lockFix,
   lockGarage, jobNote, nearTitle, nearNote, p1AnswerLead/Rest, p2Rest) and `ustaad.signedOutPreview` (barTitle,
   barSignIn, barEntryTitle, barNext).
+- **Names (founder 2026-12-03, on round 2: "have actual names instead of names like Sample Mechanic A"):** realistic,
+  made-up Chhattisgarh names, en + hi: Dinesh Sahu / दिनेश साहू (two-wheeler mechanic), Santosh Dewangan / संतोष
+  देवांगन (the Verified Ustaad, Master Ustaad), Arif Qureshi / आरिफ़ क़ुरैशी (bike service workshop), Krishna Auto Works /
+  कृष्णा ऑटो वर्क्स (workshop owner, name blurred), Manoj Nishad / मनोज निषाद (truck mechanic). None of the seven QA
+  tester names (a unit test refuses them), no famous people or brands. Avatars show the name's first letter. Every
+  card keeps the "Sample" tag and every post text still starts "Sample …": the names make it feel real, the tag
+  keeps it honest. Approved by the founder to go live with this change.

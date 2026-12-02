@@ -130,6 +130,8 @@ export async function UstaadPreviewFrame({
 const CHIP = 'rounded-full px-2.5 py-1 text-xs font-bold';
 const COUNT = 'inline-flex items-center gap-1.5';
 const LOCK = `${CHIP} inline-flex items-center gap-1 bg-ink text-surface`;
+/** The avatar letter: the name's first character (a Devanagari consonant without its vowel sign). */
+const initial = (name: string) => Array.from(name)[0] ?? '';
 const KIND_KEY = { ask: 'askKind', fix: 'fixKind', job: 'jobKind', tip: 'tipKind' } as const;
 
 /** "Join to …" lock chip laid over a held-back part. */
@@ -159,7 +161,7 @@ function SampleHeader({
       <span
         className={`flex size-10 shrink-0 items-center justify-center rounded-full bg-navy font-heading text-sm font-extrabold text-white ${hideName ? 'blur-[3px]' : ''}`}
       >
-        {name.slice(-1)}
+        {initial(name)}
       </span>
       <div className="min-w-0 flex-1">
         <p className={`truncate text-[15px] font-bold text-ink ${hideName ? 'blur-[4px]' : ''}`}>{name}</p>
@@ -204,7 +206,7 @@ function AskPost({ t, locked }: { t: Sample; locked: boolean }) {
       <div className="mt-3 rounded-xl border border-line-card bg-surface-alt p-3">
         <div className="flex items-center gap-2">
           <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-success font-heading text-xs font-extrabold text-success-bg">
-            {t('p1AnswerName').slice(-1)}
+            {initial(t('p1AnswerName'))}
           </span>
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-bold text-ink">{t('p1AnswerName')}</p>

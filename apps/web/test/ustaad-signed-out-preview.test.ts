@@ -137,14 +137,33 @@ describe('signed-out Mechanic Network preview', () => {
       // The sample stays out of the namespace the entry card ships to the browser.
       expect(Object.keys(p).some((k) => /^p\d|^sampleTag$/.test(k))).toBe(false);
     }
-    // No real-looking member data: every made-up author is labelled as a sample.
+    // Founder 2026-12-03: realistic, made-up names (the "Sample" tag keeps it honest). Never a QA tester's name.
     const s = en.ustaad.previewSample as Record<string, string>;
-    for (const k of ['p1Name', 'p2Name', 'p3Name', 'p4Name', 'p1AnswerName'])
-      expect(s[k]).toMatch(/^Sample /);
     const h = hi.ustaad.previewSample as Record<string, string>;
-    for (const k of ['p1Name', 'p2Name', 'p3Name', 'p4Name', 'p1AnswerName']) expect(h[k]).toMatch(/^नमूना /);
+    const QA = /Pappu Mistri|Anil Sharma|Ramesh Verma|Raju Sahu|Sonu Patel|Imran Khan|Suresh Yadav/i;
+    for (const k of ['p1Name', 'p2Name', 'p3Name', 'p4Name', 'p1AnswerName']) {
+      expect(s[k], k).toBeTruthy();
+      expect(s[k], k).not.toMatch(QA);
+      expect(h[k], k).toMatch(/[ऀ-ॿ]/);
+    }
+    expect(s.sampleTag).toBe('Sample');
     // Every post text says it is a sample.
     for (const n of [1, 2, 3, 4]) expect(s[`p${n}Text`]).toMatch(/^Sample /);
+  });
+
+  it('every sample card carries the "Sample" tag', () => {
+    // The author row (used by every post) and the "near you" card both render the tag.
+    const header = src.slice(src.indexOf('function SampleHeader('), src.indexOf('function PostText('));
+    expect(header).toMatch(/t\('sampleTag'\)/);
+    const near = src.slice(src.indexOf('function NearPost('), src.indexOf('function FixPost('));
+    expect(near).toMatch(/t\('sampleTag'\)/);
+    for (const kind of ['FixPost', 'JobPost', 'TipPost']) {
+      const body = src.slice(src.indexOf(`function ${kind}(`));
+      expect(body.slice(0, body.indexOf('</>')), kind).toMatch(/<SampleHeader /);
+    }
+    expect(src.slice(src.indexOf('<article {...POST_PROPS} className={POST}>'))).toMatch(
+      /^[^]*?<SampleHeader /,
+    );
   });
 
   it('Hindi has no Latin words in the sample or card copy', () => {
