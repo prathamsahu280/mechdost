@@ -815,3 +815,7 @@ storefront keeps its 180 KB budget. Recommended: (c) now; (a) only if field data
 ## 2026-12-02 - Q-PARTNR-1 (ON HOLD, remind the founder)
 
 Partnr.in competitor review is saved in `docs/research/competitor-partnr.md`. Founder: hold it and remind him. Ask which ideas to build when he returns to it (quick wins: price before phone number, fees line next to price, "Verified since" chip + service history, partner page per partner type). Default meanwhile: build nothing from it.
+
+## 2026-12-03 - Q-SKILLS-1 (ON HOLD until 2026-12-03 day, founder)
+
+Design skills test on real screens (https://claude.ai/artifact/DYhrpkxC9VDY9pRCQN1SY8): which skills to adopt (recommended: Impeccable as written guidance only, Emil Kowalski motion skills, better-ui) and which redesign direction. Founder: "we can put a hold to design skills test till tmr". Raise it again on 2026-12-03.
