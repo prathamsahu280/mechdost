@@ -4,6 +4,7 @@
  * published test secret (always passes); production needs the real secret (config).
  */
 import type { SignInIdentifier } from '@mechdost/shared/auth';
+import type { AuthHttp } from './keepalive-http';
 
 /** Who a check is for, always worked out by the server (verified session or the normalised typed identifier). */
 export type TurnstileSubject =
@@ -28,17 +29,31 @@ export interface TurnstileVerifier {
   verifyFor(input: VerifyForInput): Promise<boolean>;
 }
 
-export function createTurnstileVerifier(secret: string): TurnstileVerifier {
+const SITEVERIFY = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
+
+/**
+ * `http`: the kept-alive connection (`keepalive-http.ts`, sign-in speed 2026-12-02: a cold siteverify cost ~0.5 s, a
+ * warm one ~40 ms). Without it, plain `fetch` (a new connection after 4 s idle).
+ */
+export function createTurnstileVerifier(secret: string, http?: AuthHttp): TurnstileVerifier {
   const verify = async (token: string, ip: string): Promise<boolean> => {
     const form = new URLSearchParams({ secret, response: token });
     if (ip !== 'unknown') form.set('remoteip', ip);
-    const res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
-      method: 'POST',
-      body: form,
-      signal: AbortSignal.timeout(5000),
-    });
-    if (!res.ok) throw new Error(`turnstile siteverify ${String(res.status)}`);
-    const body = (await res.json()) as { success?: boolean };
+    let status: number;
+    let text: string;
+    if (http) {
+      ({ status, body: text } = await http.post(SITEVERIFY, {
+        headers: { 'content-type': 'application/x-www-form-urlencoded' },
+        body: form.toString(),
+        timeoutMs: 5000,
+      }));
+    } else {
+      const res = await fetch(SITEVERIFY, { method: 'POST', body: form, signal: AbortSignal.timeout(5000) });
+      status = res.status;
+      text = await res.text();
+    }
+    if (status < 200 || status >= 300) throw new Error(`turnstile siteverify ${String(status)}`);
+    const body = JSON.parse(text) as { success?: boolean };
     return body.success === true;
   };
   return {

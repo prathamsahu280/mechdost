@@ -821,6 +821,10 @@ export const CLIENT_EVENT_SCHEMAS = {
       srvStaffMs: AUTH_MS.optional(),
       srvSessionMs: AUTH_MS.optional(),
       srvTokenMs: AUTH_MS.optional(),
+      /** Staff (2026-12-02, pass 2): button to code step on screen; the SMS send runs behind the open step. */
+      codeStepMs: AUTH_MS.optional(),
+      /** Staff: where the reCAPTCHA Enterprise warm-up stood when the SMS send started. */
+      captchaWarm: z.enum(['cold', 'pending', 'ready', 'failed']).optional(),
       totalMs: AUTH_MS,
       challengeShown: z.boolean(),
       /** The second staff call went without a Cloudflare check (signed staff challenge). */

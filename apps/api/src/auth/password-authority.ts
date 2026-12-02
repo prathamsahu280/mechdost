@@ -1,5 +1,6 @@
 import { getAuth } from 'firebase-admin/auth';
 import { firebaseAdminApp } from './firebase-app';
+import type { AuthHttp } from './keepalive-http';
 
 /**
  * Where passwords are checked and sessions minted (decision 2026-11-01): Firebase Auth holds the password
@@ -50,6 +51,8 @@ export function createFirebasePasswordAuthority(opts: {
   apiKey: string;
   keyFile?: string | null;
   emulatorHost?: string;
+  /** Kept-alive connection to Identity Toolkit (sign-in speed 2026-12-02); not used for the emulator (plain HTTP). */
+  http?: AuthHttp;
 }): PasswordAuthority {
   const app = firebaseAdminApp({ projectId: opts.projectId, keyFile: opts.keyFile ?? null });
   const auth = getAuth(app);
@@ -58,20 +61,36 @@ export function createFirebasePasswordAuthority(opts: {
     : 'https://identitytoolkit.googleapis.com';
   return {
     async check(email, password) {
-      const res = await fetch(
-        `${base}/v1/accounts:signInWithPassword?key=${encodeURIComponent(opts.apiKey)}`,
-        {
+      const url = `${base}/v1/accounts:signInWithPassword?key=${encodeURIComponent(opts.apiKey)}`;
+      const init = {
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ email, password, returnSecureToken: false }),
+        timeoutMs: 5000,
+      };
+      let status: number;
+      let text: string;
+      if (opts.http && !opts.emulatorHost) {
+        ({ status, body: text } = await opts.http.post(url, init));
+      } else {
+        const res = await fetch(url, {
           method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ email, password, returnSecureToken: false }),
-          signal: AbortSignal.timeout(5000),
-        },
-      );
-      const body = (await res.json().catch(() => ({}))) as { localId?: string; error?: { message?: string } };
-      if (res.ok && typeof body.localId === 'string') return body.localId;
+          headers: init.headers,
+          body: init.body,
+          signal: AbortSignal.timeout(init.timeoutMs),
+        });
+        status = res.status;
+        text = await res.text();
+      }
+      let body: { localId?: string; error?: { message?: string } } = {};
+      try {
+        body = JSON.parse(text) as typeof body;
+      } catch {
+        // Not JSON (a proxy error page): falls through to "cannot answer".
+      }
+      if (status >= 200 && status < 300 && typeof body.localId === 'string') return body.localId;
       const reason = (body.error?.message ?? '').split(' ')[0] ?? '';
-      if (res.status === 400 && NO.has(reason)) return null;
-      throw new Error(`password check failed: ${String(res.status)} ${reason}`);
+      if (status === 400 && NO.has(reason)) return null;
+      throw new Error(`password check failed: ${String(status)} ${reason}`);
     },
     async emailOf(uid) {
       try {

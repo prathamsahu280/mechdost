@@ -26,6 +26,7 @@ import { defaultOEmbedDeps } from './ustaad/video-oembed';
 import { createGeminiCorrection } from './ustaad/correction/gemini';
 import { createFirebaseEmailActionLinks } from './auth/email-actions';
 import { createFirebaseVerifier } from './auth/firebase-verifier';
+import { createAuthHttp } from './auth/keepalive-http';
 import { openGeoIp } from './auth/geoip';
 import { createFirebasePasswordAuthority } from './auth/password-authority';
 import { qaTurnstileBypassFromEnv } from './auth/qa-turnstile-bypass';
@@ -58,6 +59,8 @@ const sentry = await startSentry(config.sentry, 'api');
 const { db, sql } = createDb(config.databaseUrl, { max: config.databasePoolMax, transactionPooler: true });
 // TEMPORARY QA Turnstile bypass (decision 2026-11-27): throws here (no start) on a bad window; a no-op when unset.
 const withQaBypass = qaTurnstileBypassFromEnv(process.env, db);
+/** Kept-alive connections for the sign-in path (Cloudflare, Identity Toolkit), warmed by `POST /v1/auth/warm`. */
+const authHttp = createAuthHttp();
 // Open connections at boot and keep two warm: the first request after a pause no longer pays a TLS + SCRAM handshake.
 const stopWarm = keepPoolWarm(() => sql`select 1`, { connections: Math.min(2, config.databasePoolMax) });
 // The server's own Redis behind SRH (or Upstash), spoken to with the Upstash REST client (decision 2026-11-24).
@@ -146,13 +149,17 @@ const app = createApp({
         apiKey: config.firebaseApiKey,
         keyFile: config.firebaseKeyFile,
         ...(config.authEmulatorHost ? { emulatorHost: config.authEmulatorHost } : {}),
+        http: authHttp,
       })
     : null,
+  authHttp,
   emailActions: createFirebaseEmailActionLinks({
     projectId: config.firebaseProjectId,
     keyFile: config.firebaseKeyFile,
   }),
-  turnstile: config.turnstileSecret ? withQaBypass(createTurnstileVerifier(config.turnstileSecret)) : null,
+  turnstile: config.turnstileSecret
+    ? withQaBypass(createTurnstileVerifier(config.turnstileSecret, authHttp))
+    : null,
   razorpay: config.razorpay ? httpRazorpay(config.razorpay.keyId, config.razorpay.keySecret) : null,
   sentryIssues: config.sentryIssues ? createSentryIssuesClient(config.sentryIssues) : null,
   photoStorage,

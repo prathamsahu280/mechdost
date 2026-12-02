@@ -225,6 +225,7 @@ export async function buildApp(
     videoOEmbed?: OEmbedDeps | null;
     usageSources?: UsageSources;
     geoip?: GeoIpLookup | null;
+    authHttp?: { warm(): void } | null;
   } = {},
 ) {
   setLogSink(() => undefined);
@@ -266,6 +267,7 @@ export async function buildApp(
     videoOEmbed: opts.videoOEmbed ?? null,
     ...(opts.usageSources ? { usageSources: opts.usageSources } : {}),
     geoip: opts.geoip ?? null,
+    authHttp: opts.authHttp ?? null,
   });
   return { app, db, verifier };
 }

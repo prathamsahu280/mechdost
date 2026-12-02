@@ -9,8 +9,11 @@ describe('staff two-step phone never breaks after +91 (SIM-LEAD-4)', () => {
     ['en', en],
     ['hi', hi],
   ])('%s', (_l, m) => {
-    const lead = (m as { auth?: { staffLead?: string } }).auth?.staffLead ?? '';
-    expect(lead).toContain('+91 {phone}');
-    expect(lead).not.toContain('+91 {phone}');
+    const auth = (m as { auth?: { staffLead?: string; staffLeadSending?: string } }).auth;
+    // Also the "sending it now" lead shown while the code goes out behind the open step (2026-12-02, pass 2).
+    for (const lead of [auth?.staffLead ?? '', auth?.staffLeadSending ?? '']) {
+      expect(lead).toContain('+91 {phone}');
+      expect(lead).not.toContain('+91 {phone}');
+    }
   });
 });

@@ -16,6 +16,7 @@ import type { GeoIpLookup } from './auth/geoip';
 import type { PasswordAuthority } from './auth/password-authority';
 import type { TokenVerifier, VerifiedToken } from './auth/token-verifier';
 import type { TurnstileVerifier } from './auth/turnstile';
+import type { AuthHttp } from './auth/keepalive-http';
 import type { Config } from './config';
 import type { SentryIssuesClient } from './monitoring/sentry-issues';
 import type { PhotoStorage } from './photos/storage';
@@ -64,6 +65,8 @@ export interface AppDeps {
   geoip?: GeoIpLookup | null;
   /** One-time codes for the reset and verification emails we send ourselves (decision 2026-11-24); null → those routes answer 503. */
   emailActions?: EmailActionLinks | null;
+  /** Kept-alive connections for the sign-in path; `POST /v1/auth/warm` opens them early. Null/absent = nothing to warm. */
+  authHttp?: Pick<AuthHttp, 'warm'> | null;
   /** Bot check on sign-in; null when not configured → sign-in answers 503 (fails closed). */
   turnstile?: TurnstileVerifier | null;
   /** Razorpay gateway; null when not configured → online payment answers PAYMENT_METHOD_UNAVAILABLE. */

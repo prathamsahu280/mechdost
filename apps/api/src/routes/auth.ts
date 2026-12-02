@@ -91,6 +91,20 @@ const route = createRoute({
   },
 });
 
+/**
+ * Sign-in page warm-up (sign-in speed pass 2, 2026-12-02): opens the API's connections to Cloudflare and Identity Toolkit
+ * while the person types, so the sign-in that follows skips the TLS handshakes (~0.5 s). Takes nothing, says nothing,
+ * changes no state; the outside calls happen at most once per 20 s for the whole process (`keepalive-http.ts`), so
+ * calling it often costs nothing. Under the global per-IP API limit like every `/v1` route.
+ */
+const warmRoute = createRoute({
+  method: 'post',
+  path: '/auth/warm',
+  tags: ['auth'],
+  summary: 'Warm the sign-in path (no body, no effect on any account)',
+  responses: { 204: { description: 'Accepted' }, ...errorResponses },
+});
+
 /** A staff challenge works once (its nonce is counted in the fail-closed store); the window outlives the token. */
 const STAFF_CHALLENGE_ONCE: RateRule = {
   name: 'staff_challenge_once',
@@ -130,6 +144,12 @@ function truncateIp(ip: string): string | null {
 
 export function authRoutes(deps: AppDeps) {
   const app = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
+
+  app.openapi(warmRoute, (c) => {
+    deps.authHttp?.warm();
+    c.header('Cache-Control', 'no-store');
+    return c.body(null, 204);
+  });
 
   return app.openapi(route, async (c) => {
     const { passwordAuth, turnstile } = deps;
