@@ -1,9 +1,9 @@
 'use client';
 
 import { useLocale } from 'next-intl';
+import { useEffect, useState } from 'react';
 import { ORDER_STAGES, useOrders } from '@/demo/store';
 import { DATA_MODE } from './data-mode';
-import { NO_MORE, sharedFirstPage, usePagedApiRows, type MoreRows, type RowsPage } from './paged-rows';
 import { isClosedStatus, orderStatusKey } from './order-status';
 import { orderListTotalPaise } from './order-totals';
 
@@ -23,11 +23,15 @@ export interface OrderRow {
 export interface OrderRows {
   rows: OrderRow[];
   status: 'ready' | 'loading' | 'error';
-  /** "Load more" (API pages of 20; demo mode has every row). */
-  more: MoreRows;
+  /** The next API page (cursor), null on the last one and in demo mode: "Show more" on the account list. */
+  nextCursor: string | null;
 }
 
-async function loadApiRows(locale: string, cursor?: string): Promise<RowsPage<OrderRow>> {
+// Account overview shows the count and the latest three; one request serves both for a few seconds.
+let shared: { locale: string; at: number; promise: Promise<OrderRows> } | null = null;
+
+/** One API page (pages of 20); the account list loads the next ones with `cursor` ("Show more", hard rule 7). */
+export async function loadOrderPage(locale: string, cursor?: string): Promise<OrderRows> {
   const { fetchMyOrders } = await import('./orders-api');
   const res = await fetchMyOrders(locale, cursor);
   if (!res.ok) return { rows: [], status: 'error', nextCursor: null };
@@ -49,23 +53,32 @@ async function loadApiRows(locale: string, cursor?: string): Promise<RowsPage<Or
   };
 }
 
-// Account overview shows the count and the latest three; one request serves both for a few seconds.
-const firstPage = sharedFirstPage((locale) => loadApiRows(locale));
-const nextPage = (locale: string, cursor: string) => loadApiRows(locale, cursor);
-
 /**
  * The signed-in customer's orders, newest first. Demo data mode: the browser store. Real data mode
- * (`NEXT_PUBLIC_DATA_MODE=api`): `GET /v1/orders`, pages of 20 with "Load more" (cursor).
+ * (`NEXT_PUBLIC_DATA_MODE=api`): `GET /v1/orders` (first page of 20).
  */
 export function useOrderRows(): OrderRows {
   const locale = useLocale();
   const demo = useOrders();
-  const api = usePagedApiRows(DATA_MODE === 'api', locale, firstPage, nextPage);
+  const [api, setApi] = useState<OrderRows>({ rows: [], status: 'loading', nextCursor: null });
 
-  if (DATA_MODE === 'api') return { rows: api.rows, status: api.status, more: api.more };
+  useEffect(() => {
+    if (DATA_MODE !== 'api') return;
+    let live = true;
+    if (shared?.locale !== locale || Date.now() - shared.at > 5_000)
+      shared = { locale, at: Date.now(), promise: loadOrderPage(locale) };
+    void shared.promise.then((r) => {
+      if (live) setApi(r);
+    });
+    return () => {
+      live = false;
+    };
+  }, [locale]);
+
+  if (DATA_MODE === 'api') return api;
   return {
     status: 'ready',
-    more: NO_MORE,
+    nextCursor: null,
     rows: demo.map((o) => ({
       code: o.code,
       placedAt: o.createdAt,

@@ -35,11 +35,11 @@ import { CoinsSection } from './coins-section';
 import { useTickets } from '@/demo/support';
 import { SupportSection } from './support-section';
 import { useHydrated } from '@/demo/store';
-import type { MoreRows } from '@/lib/paged-rows';
-import { useOrderRows } from '@/lib/use-order-rows';
+import { useMoreRows, type MoreRows } from '@/lib/paged-rows';
+import { loadOrderPage, useOrderRows } from '@/lib/use-order-rows';
 import { OrderAgain } from './order-again';
-import { useServiceRows } from '@/lib/use-service-rows';
-import { useQuoteRows } from '@/lib/use-quote-rows';
+import { loadServicePage, useServiceRows } from '@/lib/use-service-rows';
+import { loadQuotePage, useQuoteRows } from '@/lib/use-quote-rows';
 import { DATA_MODE, SHOW_DEMO_CONTROLS } from '@/lib/data-mode';
 import { AUTH_MODE } from '@/lib/auth/mode';
 import { signOutEverywhere } from '@/lib/auth/sign-out';
@@ -623,7 +623,9 @@ function OrdersList({ limit }: { limit?: number }) {
   const o = useTranslations('order');
   const locale = useLocale();
   const prefix = usePrefix();
-  const { rows, status, more } = useOrderRows();
+  const first = useOrderRows();
+  const { status } = first;
+  const { rows, more } = useMoreRows(first, locale, loadOrderPage);
   const orders = limit === undefined ? rows : rows.slice(0, limit);
   return (
     <ListSection
@@ -666,8 +668,11 @@ function OrdersList({ limit }: { limit?: number }) {
 function ServicesList({ limit }: { limit?: number }) {
   const t = useTranslations('account');
   const r = useTranslations('request');
+  const locale = useLocale();
   const prefix = usePrefix();
-  const { rows, status, more } = useServiceRows();
+  const first = useServiceRows();
+  const { status } = first;
+  const { rows, more } = useMoreRows(first, locale, loadServicePage);
   const requests = limit === undefined ? rows : rows.slice(0, limit);
   return (
     <ListSection
@@ -709,7 +714,9 @@ function QuotesList({ limit }: { limit?: number }) {
   const q = useTranslations('quote');
   const locale = useLocale();
   const prefix = usePrefix();
-  const { rows, status, more } = useQuoteRows();
+  const first = useQuoteRows();
+  const { status } = first;
+  const { rows, more } = useMoreRows(first, locale, loadQuotePage);
   const quotes = limit === undefined ? rows : rows.slice(0, limit);
   return (
     <ListSection

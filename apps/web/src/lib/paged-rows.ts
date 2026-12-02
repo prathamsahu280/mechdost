@@ -1,16 +1,8 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 
-/** One page of an account list from the API (orders, service requests, quotes). */
-export interface RowsPage<R> {
-  rows: R[];
-  status: 'ready' | 'loading' | 'error';
-  /** Cursor of the next page; null on the last page (and in demo mode). */
-  nextCursor: string | null;
-}
-
-/** "Load more" for a cursor-paged list (hard rule 7: cursor pagination, never "first 20 only"). */
+/** "Show more" for a cursor-paged account list (hard rule 7: cursor pagination, never "first 20 only"). */
 export interface MoreRows {
   hasMore: boolean;
   busy: boolean;
@@ -18,7 +10,11 @@ export interface MoreRows {
   load: () => void;
 }
 
-export const NO_MORE: MoreRows = { hasMore: false, busy: false, failed: false, load: () => undefined };
+interface Page<R> {
+  rows: R[];
+  status: 'ready' | 'loading' | 'error';
+  nextCursor: string | null;
+}
 
 /** Appends a page, skipping codes already shown (a row that moved between pages while the person read). */
 export function appendRows<R extends { code: string }>(prev: readonly R[], next: readonly R[]): R[] {
@@ -26,62 +22,38 @@ export function appendRows<R extends { code: string }>(prev: readonly R[], next:
   return [...prev, ...next.filter((r) => !seen.has(r.code))];
 }
 
-/** First-page cache shared by every reader on one page (navigation, overview, list) for a few seconds. */
-export function sharedFirstPage<R>(
-  load: (locale: string) => Promise<RowsPage<R>>,
-): (locale: string) => Promise<RowsPage<R>> {
-  let shared: { locale: string; at: number; promise: Promise<RowsPage<R>> } | null = null;
-  return (locale) => {
-    if (shared?.locale !== locale || Date.now() - shared.at > 5_000)
-      shared = { locale, at: Date.now(), promise: load(locale) };
-    return shared.promise;
-  };
-}
-
 /**
- * The API list with "Load more": the first page comes from `first` (shared), later pages from `page(locale, cursor)`.
- * `enabled` is false in demo data mode (the browser store has every row).
+ * The full account list: the first page from the shared hook (`useOrderRows` and co., which the header and overview
+ * read too) plus the pages loaded with "Show more". Lives here, imported by the account lists only, so the pages every
+ * visitor loads first do not carry it (JS budget).
  */
-export function usePagedApiRows<R extends { code: string }>(
-  enabled: boolean,
+export function useMoreRows<R extends { code: string }>(
+  first: Page<R>,
   locale: string,
-  first: (locale: string) => Promise<RowsPage<R>>,
-  page: (locale: string, cursor: string) => Promise<RowsPage<R>>,
-): RowsPage<R> & { more: MoreRows } {
-  const [state, setState] = useState<RowsPage<R>>({ rows: [], status: 'loading', nextCursor: null });
-  const [more, setMore] = useState<'idle' | 'busy' | 'error'>('idle');
-
-  useEffect(() => {
-    if (!enabled) return;
-    let live = true;
-    void first(locale)
-      .catch((): RowsPage<R> => ({ rows: [], status: 'error', nextCursor: null }))
-      .then((r) => {
-        if (live) setState(r);
-      });
-    return () => {
-      live = false;
-    };
-  }, [enabled, first, locale]);
-
-  const cursor = state.nextCursor;
-  const load = useCallback(() => {
-    if (!cursor || more === 'busy') return;
-    setMore('busy');
-    void page(locale, cursor)
-      .catch((): RowsPage<R> => ({ rows: [], status: 'error', nextCursor: cursor }))
-      .then((r) => {
-        if (r.status !== 'ready') {
-          setMore('error');
+  loadPage: (locale: string, cursor: string) => Promise<Page<R>>,
+): { rows: R[]; more: MoreRows } {
+  // Pages loaded after `from` (the first page's cursor); a new first page (navigation, locale) starts over.
+  const [extra, setExtra] = useState<{ from: string; rows: R[]; next: string | null } | null>(null);
+  const [state, setState] = useState<'idle' | 'busy' | 'error'>('idle');
+  const own = extra !== null && extra.from === first.nextCursor ? extra : null;
+  const cursor = own ? own.next : first.nextCursor;
+  const load = () => {
+    const from = first.nextCursor;
+    if (!cursor || !from || state === 'busy') return;
+    setState('busy');
+    void loadPage(locale, cursor)
+      .catch((): Page<R> => ({ rows: [], status: 'error', nextCursor: cursor }))
+      .then((page) => {
+        if (page.status !== 'ready') {
+          setState('error');
           return;
         }
-        setState((prev) => ({ ...prev, rows: appendRows(prev.rows, r.rows), nextCursor: r.nextCursor }));
-        setMore('idle');
+        setExtra({ from, rows: appendRows(own?.rows ?? [], page.rows), next: page.nextCursor });
+        setState('idle');
       });
-  }, [cursor, locale, more, page]);
-
+  };
   return {
-    ...state,
-    more: { hasMore: cursor !== null, busy: more === 'busy', failed: more === 'error', load },
+    rows: own ? appendRows(first.rows, own.rows) : first.rows,
+    more: { hasMore: cursor !== null, busy: state === 'busy', failed: state === 'error', load },
   };
 }
