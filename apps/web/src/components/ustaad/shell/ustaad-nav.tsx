@@ -50,8 +50,10 @@ const DOCK_BAR = 'block h-[3px] rounded-b-full bg-accent';
 /** The track the bar slides in: one tab wide, moved by `translateX(index × 100%)` (280 ms spring, motion-safe only). */
 const DOCK_BAR_SLOT =
   'pointer-events-none absolute top-0 left-0 px-3 motion-safe:transition-transform motion-safe:duration-[280ms] motion-safe:ease-spring-snappy';
+/** Create rises above the dock (founder 2026-12-03: "a bit higher than the bottom bar"): a 52 px disc lifted 18 px, ringed
+ * in the dock surface so it reads as one piece with the bar; the label stays on the bar's baseline. */
 const CREATE_DISC =
-  'flex size-10 items-center justify-center rounded-full bg-accent-button text-white shadow-card group-hover:bg-accent-button-hover';
+  'relative -mt-[18px] flex size-[52px] items-center justify-center rounded-full bg-accent-button text-white shadow-float ring-4 ring-surface-raised group-hover:bg-accent-button-hover motion-safe:transition-transform motion-safe:duration-150 group-active:scale-95';
 const RAIL_ITEM =
   'press flex min-h-12 items-center gap-3 rounded-button px-4 text-[15px] font-bold transition-colors duration-150 focus-visible:outline-3 focus-visible:outline-focus';
 

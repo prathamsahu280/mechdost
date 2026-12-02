@@ -10,7 +10,7 @@ import { SITE_DESTINATIONS } from '@mechdost/shared/site-nav';
 import en from '../../../packages/shared/src/i18n/en.json';
 import hi from '../../../packages/shared/src/i18n/hi.json';
 import { ADMIN_SECTION_PHRASES } from '@mechdost/shared/site-nav';
-import { SECTION_PERMISSIONS } from '../src/lib/admin-nav-permissions';
+import { SECTION_ACCESS } from '../src/lib/admin-nav-permissions';
 import { ALL_ADMIN_SECTIONS } from '../src/lib/sections';
 import { availableNavDestinations, type NavBuild } from '../src/lib/site-nav-available';
 
@@ -117,7 +117,7 @@ describe('staff see the admin sections their permissions open (founder 2026-12-0
   it('every admin section has a route, a phrase list and a permission entry', () => {
     expect(existsSync(join(app, 'admin', '[section]', 'page.tsx'))).toBe(true);
     for (const s of ALL_ADMIN_SECTIONS) {
-      expect(s in SECTION_PERMISSIONS, s).toBe(true);
+      expect(s in SECTION_ACCESS, s).toBe(true);
       if (s !== 'overview') expect(ADMIN_SECTION_PHRASES[s]?.length ?? 0, s).toBeGreaterThan(0);
     }
   });
@@ -129,9 +129,9 @@ describe('staff see the admin sections their permissions open (founder 2026-12-0
   });
   it('a support agent sees support and orders, not staff or settings (the permission table)', () => {
     const support = ['tickets:read', 'orders:read'];
-    const can = (s: keyof typeof SECTION_PERMISSIONS) => {
-      const need = SECTION_PERMISSIONS[s];
-      return need === null || need.some((x) => support.includes(x));
+    const can = (s: keyof typeof SECTION_ACCESS) => {
+      const rules = SECTION_ACCESS[s];
+      return rules === null || rules.some((rule) => rule.any.some((x) => support.includes(x)));
     };
     expect(can('support')).toBe(true);
     expect(can('orders')).toBe(true);

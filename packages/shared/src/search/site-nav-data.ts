@@ -880,7 +880,7 @@ export const DESTINATIONS = [
 
 /**
  * Phrases for the admin console sections (`/admin/<section>`; titles `portal.nav_<section>`). A staff member sees a
- * section only when one of their permissions opens it (the web's `SECTION_PERMISSIONS`, mirrored from the API).
+ * section only when one of their permissions opens it (the web's `SECTION_ACCESS`, from `@mechdost/shared/admin-access`).
  */
 export const ADMIN_SECTION_PHRASES: Readonly<Record<string, readonly string[]>> = {
   analytics: ['analytics', 'reports', 'stats', 'traffic', 'growth', 'visitors'],

@@ -50,7 +50,10 @@ export function NavLinks({ label, items }: { label: string; items: readonly NavI
                       : 'text-muted hover:text-ink'
                 }`}
               >
-                <span aria-hidden="true" className={`flex ${active ? 'text-accent' : ''}`}>
+                <span
+                  aria-hidden="true"
+                  className={`flex min-[1440px]:max-[1599px]:hidden ${active ? 'text-accent' : ''}`}
+                >
                   {item.icon}
                 </span>
                 <span className="sr-only min-[1440px]:not-sr-only min-[1440px]:whitespace-nowrap">

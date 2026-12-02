@@ -10,7 +10,7 @@ import {
 } from '@mechdost/shared/site-nav';
 import { applySearchNavOverrides, type SearchNavOverrides } from '@mechdost/shared/site-nav-overrides';
 import type { SearchPage } from '@/components/site/search-data';
-import { SECTION_PERMISSIONS } from './admin-nav-permissions';
+import { SECTION_ACCESS } from './admin-nav-permissions';
 
 /**
  * Which pages the header search may offer this person, and how (founder 2026-12-02: "the search needs to be role aware
@@ -19,7 +19,7 @@ import { SECTION_PERMISSIONS } from './admin-nav-permissions';
  *   `/login?next=…`), so "where is my order" still leads somewhere (Q-SEARCH-4);
  * - signed in: account pages, the bell, application status; never sign in;
  * - shop / workshop / delivery partners: their own portal pages only;
- * - staff: the admin sections one of their permissions opens (`SECTION_PERMISSIONS`, mirrored from the API guards),
+ * - staff: the admin sections one of their permissions opens (`SECTION_ACCESS`, the shared table the API tests hold equal to the guards),
  *   checked on the final path, so an admin-added link into `/admin/…` obeys it too. `permissions` is `'all'` in the
  *   demo build (no API), `null` while unknown (no admin section is offered then).
  * The API remains the boundary; this only decides what is listed.
@@ -39,10 +39,11 @@ export interface BuiltCandidate extends NavCandidate {
 const BY_ID = new Map(SITE_DESTINATIONS.map((d) => [d.id, d]));
 
 function sectionAllowed(section: string, permissions: NavViewer['permissions']): boolean {
-  if (!(section in SECTION_PERMISSIONS)) return false;
-  const need = SECTION_PERMISSIONS[section as keyof typeof SECTION_PERMISSIONS];
-  if (need === null || permissions === 'all') return true;
-  return permissions !== null && need.some((p) => permissions.includes(p));
+  if (!(section in SECTION_ACCESS)) return false;
+  // The one shared table (audit batch B): a section opens when any of its rules lists a permission the person holds.
+  const rules = SECTION_ACCESS[section as keyof typeof SECTION_ACCESS];
+  if (rules === null || permissions === 'all') return true;
+  return permissions !== null && rules.some((rule) => rule.any.some((p) => permissions.includes(p)));
 }
 
 export function buildNavCandidates(

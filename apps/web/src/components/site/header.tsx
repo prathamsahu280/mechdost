@@ -61,7 +61,8 @@ export const BRAND_MARK_SIZE = { width: 27, height: 24 } as const;
  * Brand logo (light and dark artwork swapped by CSS, no JS). The hidden image is `display:none`, so the browser never
  * fetches it. `header` is 26 px tall on phones and 30 px from 640 px (v4, decision 2026-11-23); `footer` is 26 px.
  * `max-w-full` + a shrinkable link: when the buttons next to it need the room, the logo gives way instead of the page
- * scrolling sideways (audit 2026-11-16). Plain <img>: a vector logo gains nothing from next/image (unoptimized) and
+ * scrolling sideways (audit 2026-11-16). From 1024 px the header logo keeps its full size (founder 2026-12-03: "we don't
+ * need the logo to be so small"); the nav gives way instead (its icons hide between 1440 and 1599 px, where labels show). Plain <img>: a vector logo gains nothing from next/image (unoptimized) and
  * next/image would add ~6 KB of client JS to every page without another image (budget incident 2026-11-16).
  */
 export function BrandMark({ variant = 'header' }: { variant?: 'header' | 'footer' }) {
@@ -70,7 +71,7 @@ export function BrandMark({ variant = 'header' }: { variant?: 'header' | 'footer
   return (
     <LocalLink
       href="/"
-      className="group inline-flex min-h-11 min-w-0 shrink items-center"
+      className={`group inline-flex min-h-11 min-w-0 shrink items-center ${variant === 'header' ? 'nav:shrink-0' : ''}`}
       data-track="brand_home"
     >
       <img
@@ -145,7 +146,7 @@ function useSearchData(locale: string, roadside: boolean, overrides: SearchNavOv
     ];
   });
   // Admin console sections, titled as in the admin nav; the palette shows each only to staff whose permissions open
-  // it (`SECTION_PERMISSIONS`, the table the admin nav mirrors from the API guards).
+  // it (`SECTION_ACCESS`, the shared table the admin nav uses).
   const portal = useTranslations('portal');
   const adminPages = ADMIN_SECTIONS.filter((section) => section !== 'overview').map((section) => ({
     id: `admin_${section}`,
