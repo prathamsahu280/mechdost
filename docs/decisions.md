@@ -4300,4 +4300,5 @@ exactly those two positions (`e2e/state-audit/geometry.ts`), not each scan step.
 box and the /workshops PIN / vehicle / location row stop 60 px short of the button's lane on phones. Still under it at
 the first view at 1440 × 900 (not fixed here, the lead decides): the fourth product card's title on /shop and the top
 edge of the /workshops map (its zoom buttons) in the demo build. Supersedes the "expected to fail" note in the
-2026-12-02 audit entry; Q-LAUNCH-1 closed.
+2026-12-02 audit entry; Q-LAUNCH-1 closed. JS first load stays at the base (/shop 179.3 KB gz): the chosen-chip and
+field scroll rules are CSS in globals.css, not classes in the shop's JS.

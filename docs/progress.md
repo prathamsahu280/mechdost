@@ -21,6 +21,13 @@ of 134; page end 0); options for the founder in decisions. JS first load equal t
 179.2, product 178.7; /workshops +0.1). Product LCP unchanged (2.4 s, Q-IMG-1). Not run here (low memory): the UI
 state audit rows (incl. CHR-ASSIST and the new `launcher` base check), hindi-coverage e2e, and the e2e specs whose
 launcher clicks were changed (harness CHR-ASSIST, ASSIST-PANEL hook, qa-regressions U10, compare-ui tray).
+Then founder 2026-12-03 Q-LAUNCH-1 = **B** (floating, always visible, safe zone; overlap while scrolling accepted): the
+`launcher` audit check judges only the unscrolled page and the page end; /shop Search (left-aligned on phones), the home
+hero search and the /workshops field row (60 px short of the button lane on phones) cleared. Checked locally on a demo
+build: nothing interactive under the button at the top or the end on /, /shop, a product page and /workshops at
+390 × 844 and 320 × 568; at 1440 × 900 still under it at the top: the fourth /shop card title and the /workshops map
+edge (not fixed, lead decides). JS first load equal to base (/shop 179.3, /cart 179.2, product 178.7; /workshops 175.4
+vs 175.3). State audit rows run: CHR-ASSIST 16/16, WS-FINDER 16/16 pass (SHOP-CARD see report).
 Next (lead): review, run the full state audit (the `launcher` check is new in every row), merge, deploy, check live.
 
 ## 2026-12-02 evening - LEDGER: chat v2 + placeholders LIVE (30ca703e), test data purged on live, My Garage bay in progress
