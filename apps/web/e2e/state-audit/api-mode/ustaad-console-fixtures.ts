@@ -589,7 +589,7 @@ export function ustaadStaffViewMocks(): Mock[] {
               pinned: false,
               pinUntil: null,
               featuredUntil: null,
-              version: i.targetType === 'post' ? 3 : null,
+              version: 3,
             })),
           } satisfies Dto<typeof StaffItemsStatusListDto>,
         };
