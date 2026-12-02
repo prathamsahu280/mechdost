@@ -814,7 +814,7 @@ storefront keeps its 180 KB budget. Recommended: (c) now; (a) only if field data
 
 ## Header search navigation (builder, 2026-12-02)
 
-- **Q-SEARCH-1 (Decision, P2) Recent searches kept on the device.** The search palette now shows the last 5 searches
+- **Q-SEARCH-1 (Decision, P2) — Answered 2026-12-03: yes, keep them on the device (option a).** Original: **Recent searches kept on the device.** The search palette now shows the last 5 searches
   typed on this device (Algolia/Baymard pattern), stored only in this browser (`localStorage`, never sent), scrubbed of
   phone numbers and emails, with a Clear button. Options: (a) keep that; (b) keep them only for the browser tab
   (session storage); (c) no recent searches. **Default meanwhile:** (a). The privacy notice already covers essential
@@ -831,7 +831,7 @@ storefront keeps its 180 KB budget. Recommended: (c) now; (a) only if field data
   session scratchpad `site-search/mockups/a-spotlight.html`, `b-storefront.html`, `c-navy-sheet.html`; references in
   `site-search/refs/`. **Default meanwhile:** no UI work; the page-finding logic, roles and "Ask MechDost" are built
   and tested on the branch.
-- **Q-SEARCH-4 (Decision, P2) Guests searching for account pages.** A signed-out visitor typing "where is my order",
+- **Q-SEARCH-4 (Decision, P2) — Answered 2026-12-03: yes, "Sign in to open" through `/login?next=` (option a).** Original: **Guests searching for account pages.** A signed-out visitor typing "where is my order",
   "change password" or "refund status" is offered the account page with "Sign in to open" (the row opens sign in and
   comes back to the page). Options: (a) keep that; (b) show only a "Sign in" row; (c) show nothing for account pages.
   **Default meanwhile:** (a).

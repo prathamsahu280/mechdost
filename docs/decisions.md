@@ -4331,3 +4331,6 @@ Founder: first "design B … for now", then the same day "search, we can go ahea
   queries and weak on long sentences, where the rule "half of the words must be explained" fails because of the many
   words no phrase holds ("kisi garage mein", "hamesha ke liye"). Next step (not done, queued as Q-SEARCH-5): score
   long queries by their best-explained words instead of the share explained, and measure on a third blind set.
+- **Founder answers, 2026-12-03:** Q-SEARCH-4 yes — guests are offered account pages as "Sign in to open" through
+  `/login?next=…` (as built); Q-SEARCH-1 yes — recent searches stay stored on the device (as built: at most 5, scrubbed
+  of phone numbers and emails, a Clear button).

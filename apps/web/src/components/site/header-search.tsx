@@ -814,7 +814,7 @@ export default function HeaderSearch({ data, onClose: close }: SearchPanelProps)
             thumb(row.photo, 'aspect-square w-full rounded-[18px]', 320)
           ) : (
             <span className="block aspect-square w-full overflow-hidden rounded-[18px]">
-              <ItemPlaceholder kind="part" size="card" />
+              <ItemPlaceholder kind="part" size="card" className="h-full" />
             </span>
           )}
           <span>
