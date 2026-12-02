@@ -811,3 +811,7 @@ storefront keeps its 180 KB budget. Recommended: (c) now; (a) only if field data
 ## Assistant chat sheet v2 (builder, 2026-12-02)
 
 - **Q-ASSIST-UI-1 (Decision, P2) Phones: the chat sheet while the privacy choice is still open.** From 640 px the sheet stands on top of the banner (neither covers the other). On phones there is no room for both, so the full-height sheet covers the banner while it is open; closing the sheet shows the banner again, unanswered. Options: (a) keep that; (b) on phones, ask the privacy choice first (the sheet opens only after an answer). **Default meanwhile:** (a). The launcher is hidden while the banner is open anyway (decision 2026-11-30), so this only happens when "Privacy choices" is reopened from the footer with the sheet open.
+
+## 2026-12-02 - Q-PARTNR-1 (ON HOLD, remind the founder)
+
+Partnr.in competitor review is saved in `docs/research/competitor-partnr.md`. Founder: hold it and remind him. Ask which ideas to build when he returns to it (quick wins: price before phone number, fees line next to price, "Verified since" chip + service history, partner page per partner type). Default meanwhile: build nothing from it.
