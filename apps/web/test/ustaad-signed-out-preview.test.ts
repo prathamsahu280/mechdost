@@ -9,23 +9,45 @@ import { ustaadHiddenOnServer } from '@/lib/signed-in-hint';
 // copy so removing the blur in DevTools reveals nothing real; the API and the 404 for member routes stay as they were.
 const read = (rel: string) => readFileSync(new URL(rel, import.meta.url), 'utf8');
 const PREVIEW = '../src/components/ustaad/signed-out-preview.tsx';
+const ART = '../src/components/ustaad/preview-art.tsx';
 
 describe('signed-out Mechanic Network preview', () => {
   const src = read(PREVIEW);
 
+  const art = read(ART);
+
   it('is a server component with no client code, API client, fetch or network components', () => {
-    expect(src).not.toMatch(/['"]use client['"]/);
-    expect(src).not.toMatch(/\bfetch\s*\(/);
-    expect(src).not.toMatch(/from '@\/lib\/ustaad\/(client|join)'/);
-    expect(src).not.toMatch(/ustaadClient|useSession|ClientMessages|useEffect|useState/);
-    expect(src).not.toMatch(/from '@\/components\/ustaad\/(feed|home|common)/);
-    expect(src).not.toMatch(/<img|next\/image|src=/);
+    for (const file of [src, art]) {
+      expect(file).not.toMatch(/['"]use client['"]/);
+      expect(file).not.toMatch(/\bfetch\s*\(/);
+      expect(file).not.toMatch(/from '@\/lib\/ustaad\/(client|join)'/);
+      expect(file).not.toMatch(/ustaadClient|useSession|ClientMessages|useEffect|useState/);
+      expect(file).not.toMatch(/from '@\/components\/ustaad\/(feed|home|common)/);
+      // Drawings are inline SVG in theme tokens: no pictures, no external files, no raw colours, no ids (posts repeat).
+      expect(file).not.toMatch(/<img|next\/image|src=|<image|url\(/);
+    }
+    expect(art).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgb\(|\bid=|<defs|href=/);
   });
 
-  it('hides the sample from assistive tech and the keyboard (inert + aria-hidden) and blurs it', () => {
-    expect(src).toMatch(/aria-hidden="true"/);
-    expect(src).toMatch(/\binert\b/);
-    expect(src).toMatch(/blur-/);
+  it('hides every sample post from assistive tech and the keyboard (inert + aria-hidden)', () => {
+    const article = /<article\b[\s\S]*?>/.exec(src)?.[0] ?? '';
+    expect(article).toMatch(/aria-hidden="true"/);
+    expect(article).toMatch(/\binert\b/);
+    expect(article).toMatch(/data-consistency-exempt="[^"]+"/);
+  });
+
+  it('progressive reveal: post 1 and the head of post 2 are sharp, blur grows further down (founder 2026-12-02)', () => {
+    const reveal = /const REVEAL = \[([\s\S]*?)\] as const/.exec(src)?.[1] ?? '';
+    const steps = [...reveal.matchAll(/'([^']*)'/g)].map((m) => m[1] ?? '');
+    expect(steps).toHaveLength(8);
+    expect(steps[0]).toBe('');
+    expect(steps[1]).toBe('');
+    const px = steps.map((s) => Number(/blur-\[(\d+)px\]/.exec(s)?.[1] ?? 0));
+    for (let i = 1; i < px.length; i += 1) expect(px[i]).toBeGreaterThanOrEqual(px[i - 1] ?? 0);
+    expect(px[7]).toBeGreaterThan(0);
+    // No blur or dimming on the whole stack any more, and the shield starts at post 2 with a wash that starts clear.
+    expect(src).not.toMatch(/opacity-70 blur-\[5px\] select-none/);
+    expect(src).toMatch(/row-\[2\/-1\][^"]*from-transparent/);
   });
 
   it('offers the application and sign-in (returning to /ustaad), both tracked', () => {
@@ -39,27 +61,42 @@ describe('signed-out Mechanic Network preview', () => {
     expect(src).toMatch(/pb-(2[4-9]|3\d)/);
   });
 
-  it('the placeholder copy is fake and exists in English and Hindi, all marked as samples', () => {
+  it('the placeholder copy is fake, server-only, in English and Hindi, every author marked as a sample', () => {
     for (const messages of [en, hi]) {
-      const p = messages.ustaad.signedOutPreview as Record<string, string>;
+      const s = messages.ustaad.previewSample as Record<string, string>;
       for (const n of [1, 2, 3, 4]) {
-        for (const k of ['Name', 'Role', 'Text'] as const) expect(p[`p${n}${k}`], `p${n}${k}`).toBeTruthy();
-        expect(p[`p${n}Name`]).toBe(p[`p${n}Name`]?.trim());
+        for (const k of ['Name', 'Role', 'Text'] as const) expect(s[`p${n}${k}`], `p${n}${k}`).toBeTruthy();
       }
-      for (const k of ['title', 'body', 'apply', 'signIn', 'previewLabel', 'sampleTag']) {
-        expect(p[k], k).toBeTruthy();
+      for (const k of [
+        'sampleTag',
+        'verified',
+        'bestAnswer',
+        'p1AnswerName',
+        'p3JobTitle',
+        'p3JobPay',
+        'p4Tags',
+      ]) {
+        expect(s[k], k).toBeTruthy();
       }
+      const p = messages.ustaad.signedOutPreview as Record<string, string>;
+      for (const k of ['title', 'body', 'apply', 'signIn', 'previewLabel']) expect(p[k], k).toBeTruthy();
+      // The sample stays out of the namespace the entry card ships to the browser.
+      expect(Object.keys(p).some((k) => /^p\d|^sampleTag$/.test(k))).toBe(false);
     }
-    // No real-looking member data: every sample name is labelled as a sample.
-    const names = [1, 2, 3, 4].map(
-      (n) => (en.ustaad.signedOutPreview as Record<string, string>)[`p${n}Name`],
-    );
-    for (const n of names) expect(n).toMatch(/^Sample /);
+    // No real-looking member data: every made-up author is labelled as a sample.
+    const s = en.ustaad.previewSample as Record<string, string>;
+    for (const k of ['p1Name', 'p2Name', 'p3Name', 'p4Name', 'p1AnswerName'])
+      expect(s[k]).toMatch(/^Sample /);
+    const h = hi.ustaad.previewSample as Record<string, string>;
+    for (const k of ['p1Name', 'p2Name', 'p3Name', 'p4Name', 'p1AnswerName']) expect(h[k]).toMatch(/^नमूना /);
+    // Every post text says it is a sample.
+    for (const n of [1, 2, 3, 4]) expect(s[`p${n}Text`]).toMatch(/^Sample /);
   });
 
-  it('Hindi has no Latin words in the sample copy', () => {
-    const p = hi.ustaad.signedOutPreview as Record<string, string>;
-    for (const [k, v] of Object.entries(p)) expect(v, k).not.toMatch(/[A-Za-z]{3,}/);
+  it('Hindi has no Latin words in the sample or card copy', () => {
+    for (const ns of [hi.ustaad.signedOutPreview, hi.ustaad.previewSample] as Record<string, string>[]) {
+      for (const [k, v] of Object.entries(ns)) expect(v, k).not.toMatch(/[A-Za-z]{3,}/);
+    }
   });
 });
 

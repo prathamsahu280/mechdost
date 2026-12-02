@@ -4176,3 +4176,32 @@ Partner selection uses the QA accounts only (never `--include-user`), and "creat
 qualifies. A test workshop still named by QA network rows that cannot be unlinked stays unless `--with-network-links`
 (founder's call, Q-PURGE-3). Spec 14 notes the purge as the one exception to append-only. Runbook
 `docs/runbooks/purge-test-transactions.md`. Not applied yet: waits for the founder's OK (Q-PURGE-1…4).
+
+## 2026-12-02 — Mechanic Network placeholder: progressive reveal and richer sample posts (founder)
+
+Founder: "the blur on the mechanic network — make it less opaque; we need to tempt the users with it, so we need to
+actually show them something that would attract them." The 2026-12-01 constraint stands: it is a static placeholder,
+not the real network (no fetch, no member data, made-up copy from the locale files only).
+
+- **Progressive reveal instead of a grey smear:** the whole-stack `opacity-70 blur-[5px]` and the blue wash from 50 %
+  are gone. One grid, one row per post: post 1 is sharp and unwashed; the shield with the card spans rows 2–8, its top
+  padding (56 px, 96 px from 768 px) leaves the head of post 2 readable above the card, and its wash starts clear and
+  deepens (`info-bg` 45 % at 480 px, 80 % at the end). Each post below is a little more blurred (0, 0, 2, 3, 4, 4, 5,
+  5 px; the last four also 90–70 % opacity). The card keeps its own solid surface, `sticky top-[88px]`, `pb-28`.
+- **What the sample shows (what members get):** an "Ask an Ustaad" question with a "Verified Ustaad" best answer
+  (level chip "Master Ustaad", points); a before/after brake-disc fix; a job post ("Two-wheeler mechanic needed",
+  Telibandha, ₹16,000–20,000 a month, full time, 2+ years, a drawn Apply); a star-pattern wheel-nut tip with hashtags
+  and like/comment/save counts. Every author is "Sample …" / "नमूना …", every post text starts "Sample …" and keeps
+  the "Sample" tag.
+- **Pictures:** inline SVG line drawings (`apps/web/src/components/ustaad/preview-art.tsx`: brake disc and caliper,
+  wheel with numbered nuts and the star drawn between them, torque wrench; small line icons) in theme fill/stroke
+  classes only, so light and dark follow the theme; no images, no `id`/`defs`, no raw colours, no brand look-alikes.
+  No new colours, fonts or radii.
+- **Strings:** the sample copy moved to a new server-only namespace `ustaad.previewSample` (en + hi), so it is not
+  serialised into the client messages that `ustaad.signedOutPreview` ships for the entry card.
+- **Kept:** each post `inert` + `aria-hidden` (now per article, since the shield sits in the same grid), marked
+  `data-consistency-exempt` (decorative sample feed); server component, no client JS, nothing fetched, no network
+  component imported; no sideways scroll at 320 px; motion: none added. Tests:
+  `apps/web/test/ustaad-signed-out-preview.test.ts` (reveal order, per-post inert, art file has no images/raw
+  colours/ids, sample namespace server-only, Hindi with no Latin words); audit rows `API-USTAAD-PREVIEW` and
+  `API-USTAAD-ENTRY` described anew (checklist regenerated).

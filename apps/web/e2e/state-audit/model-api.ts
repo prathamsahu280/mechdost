@@ -2101,7 +2101,7 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     code: 'API-USTAAD-PREVIEW',
     page: 'Mechanic Network placeholder (/ustaad), signed out',
     component:
-      'Blurred, inert, aria-hidden sample posts (made-up names, plain-gradient photo blocks) under a blue shield; one card: "for verified mechanics and workshops", Apply as a mechanic (primary), Sign in (returns to /ustaad); nothing from the real feed fetched; card clear of the phone dock; scrolled 600 px the card stays pinned inside the viewport above the dock',
+      'Progressive-reveal sample feed (founder 2026-12-02): made-up "Sample" posts, each inert + aria-hidden, from the locale files only (Ask an Ustaad question with a Verified Ustaad best answer, level and points; before/after brake disc drawing; job post with place and monthly pay; star-pattern wheel tip with hashtags and counts; inline SVG line art in theme tokens); post 1 and the head of post 2 sharp and unwashed, blur and a light info-blue wash growing further down; one card: "for verified mechanics and workshops", Apply as a mechanic (primary), Sign in (returns to /ustaad); nothing from the real feed fetched; card clear of the phone dock; scrolled 600 px the card stays pinned inside the viewport above the dock',
     path: '/ustaad',
     scope: 'main',
     strategy: 'pairwise',
@@ -2116,7 +2116,7 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     code: 'API-USTAAD-ENTRY',
     page: 'Mechanic Network placeholder (/ustaad), signed in but not a member',
     component:
-      'The same blurred sample under the blue shield; the card by application: none = Apply as a mechanic (no Sign in link); in review = "being checked" line and See verification progress (opens the application status); rejected = "not approved, apply again" and Apply; lookup failed = a note and Apply (never a crash); loading = a skeleton holding the card\'s space; staff2fa = staff whose staff session expired: "Staff sign-in needed" and one Sign in again button (never Apply as a mechanic); nothing from the real feed drawn',
+      'The same progressive-reveal sample (post 1 sharp, blur and wash growing below); the card by application: none = Apply as a mechanic (no Sign in link); in review = "being checked" line and See verification progress (opens the application status); rejected = "not approved, apply again" and Apply; lookup failed = a note and Apply (never a crash); loading = a skeleton holding the card\'s space; staff2fa = staff whose staff session expired: "Staff sign-in needed" and one Sign in again button (never Apply as a mechanic); nothing from the real feed drawn',
     path: '/ustaad',
     scope: 'main',
     strategy: 'pairwise',
