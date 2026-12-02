@@ -1,5 +1,4 @@
 import {
-  ADMIN_ACTION_ACCESS,
   ADMIN_PANEL_ACCESS,
   ADMIN_SECTION_ACCESS,
   adminCan,
@@ -52,7 +51,7 @@ export function panelsFor<S extends AdminPanelSection>(
 
 /** May this button show? Hidden while loading; shown when unknown (the API decides). */
 export function canDo(action: AdminAction, access: AdminAccessState): boolean {
-  if (access.status === 'unknown') return ADMIN_ACTION_ACCESS[action].length > 0;
+  if (access.status === 'unknown') return true;
   if (access.status === 'loading') return false;
   return adminCan(action, access.view);
 }

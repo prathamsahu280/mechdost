@@ -35,6 +35,10 @@ import { portalField, portalPrimary, portalQuiet } from './portal-styles';
  * show, and the buttons inside, come from the shared access table; the API checks every call again.
  */
 
+/** A history row's status as a badge code (rows carry plain strings). */
+const badgeOf = (s: string): 'active' | 'paused' | 'suspended' =>
+  s === 'paused' || s === 'suspended' ? s : 'active';
+
 const STANDING_BADGE: Record<MechanicStanding, 'active' | 'paused' | 'suspended'> = {
   approved: 'active',
   paused: 'paused',
@@ -307,7 +311,7 @@ function MechanicRow({
             {m.history.map((h) => (
               <li key={`${h.at}-${h.to}`} className="py-2 text-sm text-ink">
                 <span className="font-bold">{formatDate(h.at, locale)}</span> ·{' '}
-                {t(`partnerStatus_${STANDING_BADGE[h.to as MechanicStanding] ?? 'active'}`)}
+                {t(`partnerStatus_${badgeOf(h.to)}`)}
                 {h.reasonCode ? ` · ${t(`shops_api_reason_${h.reasonCode}`)}` : ''} ·{' '}
                 <span data-user-content>{h.reason}</span>
                 {h.by ? (

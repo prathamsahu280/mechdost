@@ -8,6 +8,7 @@ import { authenticate, requirePermission, requireVerified } from '../middleware/
 import { rateLimit, RATE_RULES } from '../middleware/rate-limit';
 import type { AppDeps, AppEnv } from '../types';
 import { validationHook } from '../validation';
+import { requireAllCities } from './city-scope';
 import { errorResponses, ErrorSchema } from './schemas';
 
 /**
@@ -76,6 +77,9 @@ export function payoutRoutes(deps: AppDeps, cache: SessionCache) {
   );
   app.use(prefix, requireVerified);
   app.use(prefix, requirePermission('payouts:read'));
+  // Shop and workshop owners hold `payouts:read` for their own money: these rows are every shop's, so only an
+  // all-cities staff grant may read them (security review 2026-12-02; a shop grant was enough before).
+  app.use(prefix, requireAllCities('payouts:read'));
 
   // The same filters as a CSV for finance (one file, up to 5,000 rows; the screen says when it was cut).
   app.get(

@@ -70,7 +70,7 @@ export const ADMIN_PANEL_ACCESS = {
     mechanics: [r(['partners:read'])],
     workshop_changes: [r(['partners:read'])],
     // What MechDost owes shops (`/admin/payouts/entries`).
-    payouts: [r(['payouts:read'])],
+    payouts: [r(['payouts:read'], true)],
   },
 } as const satisfies Record<string, Record<string, AdminRules>>;
 
