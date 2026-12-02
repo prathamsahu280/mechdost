@@ -4230,7 +4230,8 @@ Audit fixes (each verified in code first; tests named in docs/progress.md):
 - **SEO:** `/roadside` (now with a canonical) and `/partners/apply/delivery_agent` are in sitemap.xml. `/ustaad` and
   `/garage` stay out: both are `noindex` signed-in screens (spec 23 § 13; My Garage). `/ustaad` has its own title and
   description once the network is open (name from `ustaad.shell.brand`, line from `home.mechanicsBand.lead`); the
-  not-found page is titled "Page not found" (en + hi) through the catch-all route.
+  not-found page is titled "Page not found" / "पेज नहीं मिला" (`generateMetadata` in `[locale]/not-found.tsx`, the root
+  not-found of this app; checked in a build: `<title>Page not found · MechDost</title>`).
 - **Admin chatbot topic** "Mechanic Network" / "मैकेनिक नेटवर्क" (founder 2026-11-27).
 - **Tap targets (WCAG 2.5.8):** breadcrumb and back links are `inline-flex min-h-6`; the in-sentence links ("Read the
   policy" on the product page and in checkout, Google's Privacy Policy / Terms under the sign-in form) are 24 px inline
@@ -4245,6 +4246,14 @@ Audit fixes (each verified in code first; tests named in docs/progress.md):
   which opens the request form; home mode: "Book at a workshop"; demo: "Show all workshops"); the sort line is hidden
   when nothing was found; "At the workshop" / "At my home" are an equal-width pair. Clicks
   `finder_empty_let_mechdost_choose`, `finder_empty_book_at_workshop`, `finder_empty_show_all`.
+- **Measured (2026-12-02, local builds):** live /shop at 390 px: the launcher covered a control at 239 of 370 scroll
+  steps (incl. the Search button at the top); with the fix 0 of 365, and it is hidden at 236 of them (dense card grid),
+  so on /shop it shows mostly between rows; the cost of "never cover" (founder may prefer fewer hides: Q-LAUNCH-1 is
+  not opened, the lead decides). Product page trace at 390 px Slow 4G: LCP image priority Low → High (LCPDiscovery
+  insight passes); LCP 2,425 ms live vs 2,403 ms local, one run each, so no measurable change on this page (the time
+  is the 1.25 s download and 0.5 s render delay). JS first load (demo build, `scripts/measure-js.mjs`): / 171.4,
+  /shop 179.8, product 179.1, /cart 179.6, /workshops 175.8 KB gz, all under 180; /shop and product about 0.4–0.5 KB
+  above the last recorded numbers (the launcher check and the chip-row effect).
 - **WhatsApp button colour:** kept. "Ask about this product" uses `bg-whatsapp`, i.e. the approved token
   `--color-whatsapp` (#167b42, design-system token table; white text about 5.3:1); no change.
 

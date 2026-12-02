@@ -381,10 +381,7 @@ describe('indexing is open in every data mode (user 2026-11-19)', () => {
       'utf8',
     );
     expect(ustaad).toMatch(/title: shell\('brand'\), description: home\('lead'\), robots/);
-    const rest = readFileSync(
-      join(__dirname, '..', 'src', 'app', '[locale]', '[...rest]', 'page.tsx'),
-      'utf8',
-    );
+    const rest = readFileSync(join(__dirname, '..', 'src', 'app', '[locale]', 'not-found.tsx'), 'utf8');
     expect(rest).toMatch(/namespace: 'pages\.notFound'/);
     expect(rest).toContain("title: t('title')");
     expect(hi.pages.notFound.title).toMatch(/[ऀ-ॿ]/);
