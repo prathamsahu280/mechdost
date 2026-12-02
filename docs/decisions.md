@@ -4132,3 +4132,16 @@ Founder answered Q-LAND-1 (2026-12-02): "Yes". Supersedes the sign-up exception 
 - **Cost:** the home page loads only the loader (React + one storage read); Firebase, the email check and the session code come in their own chunk on a marked device only (test `welcome-reminder-budget.test.ts`). Texts come from the server (`lib/welcome-labels.ts`), so the home page's client messages are unchanged.
 - **Accessibility:** labelled section with an h2, not announced on arrival (as the account card), close button with a name (44 px), focus to `main` after closing, scroll padding while shown so focused controls never hide under it (WCAG 2.4.11).
 - **Strings (en + hi):** `account.welcomeTitle`, `welcomeTitleNoName`, `welcomeVerify`, `welcomeDismiss`. Clicks: `home_welcome_verify`, `home_welcome_dismiss`. Audit row `API-HOME-WELCOME`.
+
+## 2026-12-02 — Pre-launch purge of test transactions, test shops and test workshops
+
+Founder: "remove the demo transactions, orders etc etc everything" and "yeah remove the test workshops and shops too".
+Ruling: one script, `pnpm db:purge:test-transactions` (dry run by default, `--apply --yes --backup-dir`), selecting by
+owner (QA test-phone range, preview-tester list, explicit `--include-user`), never "every row"; anything owned by
+someone else is listed as NEEDS A LOOK and kept. Append-only tables are deleted with a named `DISABLE TRIGGER` /
+`ENABLE TRIGGER` pair inside the same transaction (DDL rolls back with it; a final assertion refuses to commit with a
+disabled trigger); no `session_replication_role`. Kept on purpose: users, catalogue, Mechanic Network content,
+`audit_log`, analytics `events`, `webhook_events`. Storage objects are listed, not deleted, by this script. GST invoice
+counters are reported only; a reset needs the founder's OK (none exist on 2026-12-02). Mechanic Network R2 files of
+removed QA content: `pnpm --filter @mechdost/api ustaad:r2-purge` (reuses the API's SigV4 adapter, no new dependency).
+Runbook `docs/runbooks/purge-test-transactions.md`. Not applied yet: waits for the founder's OK on the dry-run lists.

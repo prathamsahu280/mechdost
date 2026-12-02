@@ -58,6 +58,10 @@ by hand), then marks them `purged`:
 pnpm db:ustaad:launch-cleanup --apply --yes --media
 ```
 
+Files on Cloudflare R2 (printed as "delete by hand (host r2)") are deleted by
+`pnpm --filter @mechdost/api ustaad:r2-purge` (dry run lists them; `--apply --yes` deletes and marks them `purged`;
+see `runbooks/purge-test-transactions.md` § 6).
+
 Run the plain dry run again afterwards: the REMOVE table must be empty.
 
 ## 4. Flip access to `open`
