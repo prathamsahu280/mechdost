@@ -4302,13 +4302,17 @@ top border to close it"; later: "when we send a message the keyboard stays open 
   and Retry rest focus on the conversation log; a send leaves the input so the keyboard closes. Mouse and keyboard
   keep focus in the input (fast follow-up typing). Rules in `restingFocus` (`apps/web/src/assistant/sheet-gestures.ts`).
 - **Input focus indicator (exception to "one focus ring everywhere", 2026-12-01):** the chat input has no outline; its
-  composer pill shows focus (ink border + 1 px inset ink shadow, inside the pill, ≥ 3:1 in both themes and against the
-  resting border). WCAG 2.2 2.4.7 and 1.4.11 still met; the send button is never covered. The state audit's focus
+  composer pill shows focus (ink border + 1 px inset ink shadow, inside the pill: the border doubles in width and is
+  far above 3:1 against the well in both themes; against the resting border 4.4:1 light, 2.8:1 dark, so the change in
+  width carries it in dark). WCAG 2.2 2.4.7 and 1.4.11 still met; the send button is never covered. The state audit's focus
   check accepts a `[data-focus-host]` container's shadow. No new colours.
 - **Swipe to close:** threshold 96 → 80 px, plus a flick (≥ 24 px at ≥ 0.5 px/ms); follows the finger, springs back,
   a cancelled pointer never closes, nothing moves under reduced motion (exit skipped). Handle and header only (a drag in
   the message list scrolls it). × and Esc stay. The live site did not have the handle yet: it ships with
   `fix/audit-batch-a`.
+- **No ring moved to the log:** focus moved by script from the input to the log would carry `:focus-visible` (Chrome)
+  and draw the orange ring around the whole conversation; on touch the rested log is marked `data-rest-focus` (no
+  ring) until a key press or blur, so keyboard focus keeps the one ring.
 - **Greeting repeat** in the recording is the model answering each "Hi"; unchanged.
 - **Tests:** `apps/web/test/assistant-touch.test.ts`; CHR-ASSIST note updated, checklist regenerated.
 

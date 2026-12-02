@@ -133,7 +133,7 @@ A floating "Ask MechDost" button on every page that answers common questions (pr
 ## Current implementation (static)
 
 - `apps/web/src/components/assistant/assistant-launcher.tsx` — fixed button above the mobile tab bar (icon-only under 640px, pill with label above), `aria-expanded`/`aria-controls`; the panel code is lazy-loaded on first open (fetched early on pointer-enter/focus since 2026-12-02).
-- `assistant-panel.tsx` — non-modal dialog (`role="dialog"`, `aria-modal="false"`), focus moves to the input on open, Esc closes and returns focus to the launcher, messages list is `aria-live="polite"`, typing indicator, suggestion chips, 500-char input limit.
+- `assistant-panel.tsx` — non-modal dialog (`role="dialog"`, `aria-modal="false"`), focus moves to the input on open (mouse/keyboard; the conversation log on phones and touch screens, 2026-12-03), Esc closes and returns focus to the launcher, messages list is `aria-live="polite"`, typing indicator, suggestion chips, 500-char input limit.
 - `apps/web/src/assistant/intents.ts` — keyword intents in English, Hindi and Hinglish (word-start matching for Latin keywords; priority bulk → track → partner → workshop → shop → contact → fallback). Unit tests: `apps/web/test/assistant.test.ts`.
 - `apps/web/src/assistant/transport.ts` — `AssistantTransport` interface; `staticTransport` returns an intent; the panel renders the translated answer + one action link (`assistant.*` messages in `packages/shared/src/i18n`).
 - Analytics: `assistant_opened { path }`, `assistant_message { intent, length }` (no message text — may contain PII).
@@ -222,7 +222,8 @@ down. Root cause of the pop-ups: `keepFocus()` (after the send and again when th
   conversation log (the keyboard closes); an answer arriving keeps a field the person tapped meanwhile; a vote or
   Retry hands focus to the log. Open on touch focuses the log. Mouse/keyboard unchanged (input after send and vote).
 - Input focus shows on the composer pill (`.assistant-field`: ink border + 1 px inset ink shadow), the input's outline
-  is removed (`html #assistant-input:focus-visible`); the send button is never covered. The state audit counts a
+  is removed (`html #assistant-input:focus-visible`); the send button is never covered. A log rested by script on touch
+  carries `data-rest-focus` (no ring until a key press or blur), so the ring does not move onto the conversation. The state audit counts a
   `[data-focus-host]` container's box-shadow as the field's visible focus.
 - Drag down on the grab handle or header: follows the finger (down only), closes past 80 px or on a flick (≥ 24 px at
   ≥ 0.5 px/ms), springs back otherwise; `pointercancel` never closes. Not from the message list (a list drag scrolls;

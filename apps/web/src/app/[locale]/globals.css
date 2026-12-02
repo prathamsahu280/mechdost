@@ -1377,10 +1377,15 @@ html :focus-visible {
 
 /* "Ask MechDost" input (founder 2026-12-03: "the orange highlighter thing is overriding the send button … we just don't
    want that highlighter"). The field shows focus on its pill instead: the border turns ink and doubles inside the pill
-   (inset, so it never reaches the send button), ink on the sunken well is far above 3:1 in both themes and against the
-   resting border (WCAG 2.2 2.4.7 / 1.4.11). The id selector outranks the one-ring rule above; the state audit reads the
+   (inset, so it never reaches the send button), ink on the sunken well is far above 3:1 in both themes and the border
+   doubles in width (WCAG 2.2 2.4.7 / 1.4.11). The id selector outranks the one-ring rule above; the state audit reads the
    pill through [data-focus-host]. Every other control in the sheet keeps the one ring. */
 html #assistant-input:focus-visible {
+  outline-style: none !important;
+}
+/* Touch: the conversation log that took focus by script (after a send, an answer or a vote) shows no ring; a key press
+   or a blur removes the marker, so keyboard focus keeps the one ring (founder 2026-12-03). */
+html [data-rest-focus]:focus-visible {
   outline-style: none !important;
 }
 .assistant-field:has(#assistant-input:focus-visible) {

@@ -40,7 +40,9 @@ describe('panel wiring', () => {
     const calls = [...panel.matchAll(/inputRef\.current\)?\?\.focus\(/g)];
     expect(calls).toHaveLength(2);
     expect(panel).toMatch(/if \(to === 'input'\) inputRef\.current\?\.focus\(\);/);
-    expect(panel).toMatch(/\(isPhone\(\) \|\| touch\(\) \? listRef\.current : inputRef\.current\)\?\.focus/);
+    expect(panel).toMatch(
+      /if \(isPhone\(\) \|\| touch\(\)\) restOnLog\(\);\s*else inputRef\.current\?\.focus/,
+    );
     expect(panel).toContain("const COARSE = '(pointer: coarse)';");
     // Votes go through keepFocus too (a thumbs-up tap opened the keyboard before).
     expect(panel).toMatch(/function vote[\s\S]*?keepFocus\(false\);\s*\}/);
@@ -61,6 +63,14 @@ describe('input focus shows on the pill, never over the send button', () => {
     expect(body).toMatch(/box-shadow: inset /);
     expect(body).not.toContain('--color-focus');
     expect(panel).toMatch(/data-focus-host\s+className="assistant-field /);
+  });
+});
+
+describe('no ring moved onto the conversation log', () => {
+  it('a log rested by script on touch has no ring until a key press or blur', () => {
+    expect(panel).toMatch(/if \(touch\(\)\) list\.dataset\.restFocus = '';/);
+    expect(panel.match(/delete e\.currentTarget\.dataset\.restFocus;/g)).toHaveLength(2);
+    expect(css).toMatch(/html \[data-rest-focus\]:focus-visible \{\s*outline-style: none !important;\s*\}/);
   });
 });
 

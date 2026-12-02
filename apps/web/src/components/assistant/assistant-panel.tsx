@@ -177,7 +177,8 @@ export default function AssistantPanel({
     motion.current = reducedMotion() || typeof el.animate !== 'function' ? [] : enter(el);
     // Phones and touch screens: focus the conversation, not the input, so the keyboard does not rise over the starter
     // questions (founder 2026-12-03). Mouse and keyboard on wider screens start in the input.
-    (isPhone() || touch() ? listRef.current : inputRef.current)?.focus({ preventScroll: true });
+    if (isPhone() || touch()) restOnLog();
+    else inputRef.current?.focus({ preventScroll: true });
   }, [open]);
 
   // Phones: the sheet stands on the on-screen keyboard (--as-kb) and fits the visible area above it (--as-vvh), so the
@@ -337,7 +338,19 @@ export default function AssistantPanel({
       active: active === inputRef.current ? 'input' : active === listRef.current ? 'log' : 'other',
     });
     if (to === 'input') inputRef.current?.focus();
-    else if (to === 'log') listRef.current?.focus({ preventScroll: true });
+    else if (to === 'log') restOnLog();
+  }
+
+  /**
+   * Focus rests on the conversation log without opening the keyboard. Moved there by script from the input, Chrome
+   * would draw the log's focus ring (focus-visible carries over from a text field), the orange frame the founder asked
+   * to remove; on touch the rested log has no ring until a key is pressed (globals.css [data-rest-focus]).
+   */
+  function restOnLog() {
+    const list = listRef.current;
+    if (!list) return;
+    if (touch()) list.dataset.restFocus = '';
+    list.focus({ preventScroll: true });
   }
 
   function onSubmit(e: SyntheticEvent) {
@@ -441,6 +454,12 @@ export default function AssistantPanel({
             aria-live="polite"
             aria-label={copy.conversationLabel}
             tabIndex={0}
+            onKeyDown={(e) => {
+              delete e.currentTarget.dataset.restFocus;
+            }}
+            onBlur={(e) => {
+              delete e.currentTarget.dataset.restFocus;
+            }}
             className={`${started ? 'flex-1' : 'max-h-full shrink'} mx-1.5 mt-1.5 min-h-0 overflow-y-auto overscroll-contain px-2.5 pt-2.5 pb-2 [scrollbar-width:thin]`}
           >
             <ol className="flex flex-col gap-3">
