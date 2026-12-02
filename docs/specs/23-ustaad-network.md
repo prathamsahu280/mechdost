@@ -82,6 +82,13 @@ Devanagari for Hindi), light and dark themes, WCAG 2.2 AA. The demo's own colour
 - **Report / moderation action / strike**: a member's complaint with a reason code; a staff decision; a recorded
   penalty with a reason code that can restrict or ban.
 - **Promotion**: a MechDost-authored card in a named slot, always labelled Sponsored.
+- **Staff tools**: the moderation controls a staff member sees on an item while browsing the network (2026-12-02).
+  A decision taken there is the same **moderation action** as one taken from the queue, never a second kind.
+- **Pinned post**: a member's post that staff hold at the top of one city's feed for a while ("Pinned by MechDost").
+  **Featured post**: a member's post that staff mark "Featured" for a few days, which lifts it in every feed it reaches.
+  Neither is a **promotion** (promotions are MechDost's own words; pinned and featured posts are members' words).
+- **Active member (day)**: a member who opened the network on that IST day; the basis of daily, weekly and monthly
+  actives and of **retention** (of the members who joined on a day, how many came back on day 1, 7 and 30).
 
 ## 3. Roles and RBAC
 
