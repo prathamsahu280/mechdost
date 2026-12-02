@@ -670,6 +670,16 @@ export const partnerApplications = pgTable(
     applicantClaimedAt: ts(),
     reviewedBy: uuid().references(() => users.id, { onDelete: 'set null' }),
     reviewNote: text(),
+    /**
+     * Mechanic standing (audit batch B 2026-12-02, founder "pause or suspend any shop, workshop or mechanic with a
+     * reason, history kept"): only an approved mechanic application leaves `approved`. Changed only through
+     * `setMechanicStanding` (compare-and-set on `version`); every change appends a `partner_status_events` row
+     * (kind `mechanic`, reason code) and an audit entry. A suspended mechanic loses Mechanic Network eligibility.
+     */
+    standing: text().notNull().default('approved'),
+    standingReason: text(),
+    standingChangedBy: uuid().references(() => users.id, { onDelete: 'set null' }),
+    standingChangedAt: ts(),
     consentAt: ts().notNull(),
     version: version(),
     createdAt: createdAt(),
@@ -730,7 +740,18 @@ export const partnerApplications = pgTable(
       'partner_applications_claimed_when_owned',
       sql`${t.applicantUserId} is null or ${t.applicantClaimedAt} is not null`,
     ),
+    check('partner_applications_standing_valid', sql`${t.standing} in ('approved','paused','suspended')`),
+    // Only an approved mechanic can be paused or suspended (shops and workshops keep theirs on their own rows).
+    check(
+      'partner_applications_standing_mechanic',
+      sql`${t.standing} = 'approved' or (${t.kind} = 'mechanic' and ${t.status} = 'approved')`,
+    ),
+    check(
+      'partner_applications_standing_reason_length',
+      sql`${t.standingReason} is null or char_length(${t.standingReason}) between 5 and 300`,
+    ),
     index().on(t.cityId),
+    index().on(t.standingChangedBy),
     index().on(t.status, t.createdAt),
     index().on(t.convertedShopId),
     index().on(t.reviewedBy),

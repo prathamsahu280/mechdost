@@ -222,4 +222,24 @@ describe('admin coins', () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({ entries: [], nextCursor: null, totalPaise: 0 });
   });
+
+  it('payout entries: filters and the CSV export (finance only; audit batch B)', async () => {
+    const finance = await person('32', null);
+    await grantRole(ctx.db, { userId: finance.id, role: 'finance', grantedBy: null });
+    const support = await person('12', 'support_agent');
+    const q = 'kind=coin_discount&from=2026-11-01&to=2026-11-30';
+    const list = await ctx.app.request(`/v1/admin/payouts/entries?${q}`, { headers: finance.headers });
+    expect(list.status).toBe(200);
+    const csv = await ctx.app.request(`/v1/admin/payouts/entries.csv?${q}`, { headers: finance.headers });
+    expect(csv.status).toBe(200);
+    expect(csv.headers.get('Content-Type')).toContain('text/csv');
+    expect(await csv.text()).toContain('id,shop,order,kind,amount_rupees,created_at');
+    expect(
+      (await ctx.app.request(`/v1/admin/payouts/entries.csv?${q}`, { headers: support.headers })).status,
+    ).toBe(403);
+    expect((await ctx.app.request('/v1/admin/payouts/entries.csv')).status).toBe(401);
+    expect(
+      (await ctx.app.request('/v1/admin/payouts/entries.csv?kind=nope', { headers: finance.headers })).status,
+    ).toBe(422);
+  });
 });

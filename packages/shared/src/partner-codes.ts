@@ -46,6 +46,18 @@ export const STAFF_STANDING_REASONS = PARTNER_STANDING_REASONS.filter(
   (r): r is Exclude<PartnerStandingReason, 'pause_ended'> => r !== 'pause_ended',
 );
 
+/**
+ * Mechanic standing (audit batch B 2026-12-02): the same pause / suspend / resume machine as shops and workshops,
+ * on the approved mechanic application. Staff choose a reason code; the note is what the mechanic reads.
+ */
+export const MECHANIC_STANDINGS = ['approved', 'paused', 'suspended'] as const;
+export type MechanicStanding = (typeof MECHANIC_STANDINGS)[number];
+export const MECHANIC_STANDING_NEXT: Record<MechanicStanding, readonly MechanicStanding[]> = {
+  approved: ['paused', 'suspended'],
+  paused: ['approved', 'suspended'],
+  suspended: ['approved'],
+};
+
 /** Service radii a mechanic can pick (km around the base PIN): the same steps as the roadside radius. */
 export const MECHANIC_SERVICE_RADII_KM = [2, 5, 10, 20] as const;
 export type MechanicServiceRadiusKm = (typeof MECHANIC_SERVICE_RADII_KM)[number];

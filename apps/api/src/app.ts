@@ -18,6 +18,8 @@ import { adminAuditRoutes } from './routes/admin-audit';
 import { adminExportRoutes } from './routes/admin-exports';
 import { adminNotificationRoutes } from './routes/admin-notifications';
 import { adminOrderRoutes } from './routes/admin-orders';
+import { adminMechanicRoutes } from './routes/admin-mechanics';
+import { adminScopeRoutes } from './routes/admin-scope';
 import { adminSettingsRoutes } from './routes/admin-settings';
 import { adminErrorRoutes } from './routes/admin-errors';
 import { adminUsageRoutes } from './routes/admin-usage';
@@ -192,6 +194,8 @@ export function createApp(deps: AppDeps) {
   v1.route('/', adminPriceRoutes(deps, sessions));
   v1.route('/', adminOrderRoutes(deps, sessions));
   v1.route('/', adminSettingsRoutes(deps, sessions));
+  v1.route('/', adminScopeRoutes(deps, sessions));
+  v1.route('/', adminMechanicRoutes(deps, sessions));
   v1.route('/', adminAnalyticsRoutes(deps, sessions));
   v1.route('/', adminErrorRoutes(deps, sessions));
   v1.route('/', adminUsageRoutes(deps, sessions));

@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, inArray, isNull, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, isNull, lt, sql } from 'drizzle-orm';
 import {
   coinRedemption,
   expiredCoins,
@@ -14,6 +14,7 @@ import {
   type ShopPayoutEntryKind,
 } from '@mechdost/shared/coins';
 import { OPERATIONAL_SETTINGS, type SettingKey } from '@mechdost/shared/settings';
+import { istStartOfDay } from '@mechdost/shared/time';
 import {
   auditLog,
   coinAccounts,
@@ -574,11 +575,27 @@ export interface ShopPayoutEntryView {
  */
 export async function listShopPayoutEntries(
   db: Tx,
-  input: { shopId?: string | null; cursor?: string | null; limit?: number },
+  input: {
+    shopId?: string | null;
+    /** Filters (audit batch B 2026-12-02): one kind, and IST calendar days `from`..`to` (both included). */
+    kind?: ShopPayoutEntryKind | null;
+    from?: string | null;
+    to?: string | null;
+    cursor?: string | null;
+    limit?: number;
+    /** The CSV export reads up to this many rows in one page (default page size otherwise). */
+    maxLimit?: number;
+  },
 ): Promise<{ entries: ShopPayoutEntryView[]; nextCursor: string | null; totalPaise: number }> {
-  const limit = pageSize(input.limit, 50, 100);
+  const limit = pageSize(input.limit, 50, input.maxLimit ?? 100);
   const after = input.cursor ? decodeCursor(input.cursor, 'timestamp') : null;
-  const scope = input.shopId ? eq(shopPayoutEntries.shopId, input.shopId) : undefined;
+  const nextDay = (d: string) => new Date(istStartOfDay(d).getTime() + 86_400_000);
+  const scope = and(
+    input.shopId ? eq(shopPayoutEntries.shopId, input.shopId) : undefined,
+    input.kind ? eq(shopPayoutEntries.kind, input.kind) : undefined,
+    input.from ? gte(shopPayoutEntries.createdAt, istStartOfDay(input.from)) : undefined,
+    input.to ? lt(shopPayoutEntries.createdAt, nextDay(input.to)) : undefined,
+  );
   const rows = await db
     .select({
       id: shopPayoutEntries.id,
