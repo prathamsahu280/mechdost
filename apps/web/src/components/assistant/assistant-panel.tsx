@@ -34,6 +34,7 @@ import {
   type AssistantReply,
   type ChatMessage,
 } from '@/assistant/transport';
+import { dragCloses, dragOffset, restingFocus } from '@/assistant/sheet-gestures';
 import { track } from '@/lib/analytics';
 
 interface Entry extends ChatMessage {
@@ -57,8 +58,9 @@ const CARD_ICON: Record<AssistantCard['kind'], typeof Package> = {
 
 /** Phones get the bottom sheet over the dimmed page (the CSS breakpoint in globals.css `.assistant-sheet`). */
 const PHONE = '(max-width: 639.98px)';
-/** A drag down on the sheet's handle or header further than this closes it (phones). */
-const DRAG_CLOSE_PX = 96;
+/** Touch screens: the input is never focused for the person (the keyboard would rise), only when they tap it. */
+const COARSE = '(pointer: coarse)';
+const touch = () => window.matchMedia(COARSE).matches;
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const subscribePhone = (change: () => void) => {
   const q = window.matchMedia(PHONE);
@@ -151,7 +153,7 @@ export default function AssistantPanel({
   const panelRef = useRef<HTMLElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
   /** Phones: where a drag on the handle or header started (null when not dragging). */
-  const drag = useRef<{ y: number; id: number } | null>(null);
+  const drag = useRef<{ y: number; id: number; t: number } | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const nextId = useRef(1);
@@ -173,8 +175,9 @@ export default function AssistantPanel({
     el.style.transition = '';
     for (const a of motion.current) a.cancel();
     motion.current = reducedMotion() || typeof el.animate !== 'function' ? [] : enter(el);
-    // Phones: focus the conversation, not the input, so the keyboard does not rise over the starter questions.
-    (isPhone() ? listRef.current : inputRef.current)?.focus({ preventScroll: true });
+    // Phones and touch screens: focus the conversation, not the input, so the keyboard does not rise over the starter
+    // questions (founder 2026-12-03). Mouse and keyboard on wider screens start in the input.
+    (isPhone() || touch() ? listRef.current : inputRef.current)?.focus({ preventScroll: true });
   }, [open]);
 
   // Phones: the sheet stands on the on-screen keyboard (--as-kb) and fits the visible area above it (--as-vvh), so the
@@ -249,8 +252,9 @@ export default function AssistantPanel({
     const base = history ?? [...entries, user];
     if (!history) setEntries(base);
     setDraft('');
-    // The pressed starter, chip, Retry or Send goes away or is disabled while answering: focus waits in the input.
-    keepFocus();
+    // The pressed starter, chip, Retry or Send goes away or is disabled while answering. Touch: the input is left so
+    // the keyboard closes and the answer has the sheet (founder 2026-12-03); mouse and keyboard wait in the input.
+    keepFocus(true);
     setTyping(true);
     let reply: AssistantReply;
     try {
@@ -284,8 +288,8 @@ export default function AssistantPanel({
       },
     ]);
     setTyping(false);
-    // Focus stays in the panel (a retried or voted entry is replaced, so its button disappears).
-    keepFocus();
+    // Focus stays in the panel (a retried entry is replaced, so its button disappears); never into the input on touch.
+    keepFocus(false);
   }
 
   /**
@@ -295,21 +299,23 @@ export default function AssistantPanel({
   function startDrag(e: ReactPointerEvent<HTMLElement>) {
     const el = panelRef.current;
     if (!el || !isPhone() || (e.target as Element).closest('button')) return;
-    drag.current = { y: e.clientY, id: e.pointerId };
+    drag.current = { y: e.clientY, id: e.pointerId, t: e.timeStamp };
     e.currentTarget.setPointerCapture(e.pointerId);
     el.style.transition = 'none';
   }
   function moveDrag(e: ReactPointerEvent<HTMLElement>) {
     const el = panelRef.current;
     if (!el || drag.current?.id !== e.pointerId) return;
-    el.style.transform = `translate3d(0, ${String(Math.max(0, e.clientY - drag.current.y))}px, 0)`;
+    el.style.transform = `translate3d(0, ${String(dragOffset(e.clientY - drag.current.y))}px, 0)`;
   }
   function endDrag(e: ReactPointerEvent<HTMLElement>) {
     const el = panelRef.current;
     if (!el || drag.current?.id !== e.pointerId) return;
     const dy = e.clientY - drag.current.y;
+    const ms = e.timeStamp - drag.current.t;
     drag.current = null;
-    if (dy > DRAG_CLOSE_PX) {
+    // A cancelled pointer (the browser took the gesture) never closes; it springs back.
+    if (e.type !== 'pointercancel' && dragCloses(dy, ms)) {
       // Leave the sheet where the finger let go: the exit slides on from there.
       close();
       return;
@@ -318,10 +324,20 @@ export default function AssistantPanel({
     el.style.transform = '';
   }
 
-  /** Puts focus in the input when it is in the panel or lost (on <body>); never pulls it back from the page. */
-  function keepFocus() {
+  /**
+   * Settles focus when it is in the panel or lost (on <body>); never pulls it back from the page. Touch screens never
+   * get the input (sheet-gestures `restingFocus`); the conversation log takes focus without opening the keyboard.
+   */
+  function keepFocus(sent: boolean) {
     const active = document.activeElement;
-    if (!active || active === document.body || panelRef.current?.contains(active)) inputRef.current?.focus();
+    if (active && active !== document.body && !panelRef.current?.contains(active)) return;
+    const to = restingFocus({
+      touch: touch(),
+      sent,
+      active: active === inputRef.current ? 'input' : active === listRef.current ? 'log' : 'other',
+    });
+    if (to === 'input') inputRef.current?.focus();
+    else if (to === 'log') listRef.current?.focus({ preventScroll: true });
   }
 
   function onSubmit(e: SyntheticEvent) {
@@ -338,8 +354,8 @@ export default function AssistantPanel({
       source: entry.reply?.source === 'faq' ? 'faq' : 'answer',
     });
     setEntries((prev) => prev.map((e) => (e.id === entry.id ? { ...e, vote: value } : e)));
-    // The vote buttons are replaced by the thanks line: keep focus in the panel.
-    inputRef.current?.focus();
+    // The vote buttons are replaced by the thanks line: keep focus in the panel (never the input on touch).
+    keepFocus(false);
   }
 
   const started = entries.some((e) => e.role === 'user');
@@ -678,9 +694,12 @@ export default function AssistantPanel({
             </ul>
           ) : null}
           {/* The pill is the form: the field and the send button sit side by side inside it (never one over the other). */}
+          {/* Focus shows on the pill (a darker border inside it), not as a ring over the send button (founder 2026-12-03;
+              globals.css .assistant-field). */}
           <form
             onSubmit={onSubmit}
-            className="flex items-center gap-1 rounded-pill border border-input-border bg-surface-alt p-0.5 pl-1"
+            data-focus-host
+            className="assistant-field flex items-center gap-1 rounded-pill border border-input-border bg-surface-alt p-0.5 pl-1"
           >
             <label htmlFor="assistant-input" className="sr-only">
               {copy.placeholder}

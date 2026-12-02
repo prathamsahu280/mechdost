@@ -210,3 +210,24 @@ The launcher is always visible (no JS added to it). Every page ends with bottom 
 Under 640 px the chat is a bottom sheet of 78 % of the screen over the dimmed page (grab handle; the dim area, a drag
 down on the handle/header, the X and Esc close it), still modal and keyboard-aware (`--as-kb`, `--as-vvh`). Research
 and rules: decisions 2026-12-02 "Ask MechDost on phones"; design-system § "Ask MechDost" chat sheet.
+
+## Touch screens: no keyboard pop-ups, quiet input focus, swipe to close (2026-12-03, founder)
+
+Founder's Android recording (live site): the keyboard rose after every answer and every 👍/👎 tap, the input's orange
+focus ring was drawn over the send button, the keyboard stayed open after a send, and the sheet could not be dragged
+down. Root cause of the pop-ups: `keepFocus()` (after the send and again when the answer arrived) and `vote()` called
+`inputRef.focus()` on every device. Now (`apps/web/src/assistant/sheet-gestures.ts`, lazy panel only):
+
+- `restingFocus`: on `(pointer: coarse)` the input is never focused programmatically; after a send focus moves to the
+  conversation log (the keyboard closes); an answer arriving keeps a field the person tapped meanwhile; a vote or
+  Retry hands focus to the log. Open on touch focuses the log. Mouse/keyboard unchanged (input after send and vote).
+- Input focus shows on the composer pill (`.assistant-field`: ink border + 1 px inset ink shadow), the input's outline
+  is removed (`html #assistant-input:focus-visible`); the send button is never covered. The state audit counts a
+  `[data-focus-host]` container's box-shadow as the field's visible focus.
+- Drag down on the grab handle or header: follows the finger (down only), closes past 80 px or on a flick (≥ 24 px at
+  ≥ 0.5 px/ms), springs back otherwise; `pointercancel` never closes. Not from the message list (a list drag scrolls;
+  the browser cancels the pointer there). × and Esc stay; Back unchanged.
+- The repeated greeting in the recording ("Hi Suresh, welcome…" then "Hi Suresh, good to see you again…") is the
+  model's answer to each "Hi" the founder typed, not a UI repeat; left as is.
+
+Tests: `apps/web/test/assistant-touch.test.ts`, `apps/web/test/assistant-ui.test.ts`.

@@ -1194,7 +1194,11 @@ export function focusFacts(args: { scope: string }): {
     parseFloat(cs.outlineWidth) >= 1 &&
     !/rgba\([^)]*,\s*0\)|transparent/.test(cs.outlineColor);
   const before = el.getAttribute('data-sa-bs');
-  const shadow = cs.boxShadow !== 'none' && cs.boxShadow !== before;
+  // A field whose focus shows on its container (the assistant input's pill, [data-focus-host]) counts as visible.
+  const host = el.parentElement?.closest('[data-focus-host]');
+  const shadow =
+    (cs.boxShadow !== 'none' && cs.boxShadow !== before) ||
+    (host != null && getComputedStyle(host).boxShadow !== 'none');
   const r = el.getBoundingClientRect();
   const grow = outline ? parseFloat(cs.outlineOffset) + parseFloat(cs.outlineWidth) : shadow ? 2 : 0;
   const ring = { left: r.left - grow, top: r.top - grow, right: r.right + grow, bottom: r.bottom + grow };

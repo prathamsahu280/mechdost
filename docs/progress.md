@@ -1,3 +1,11 @@
+## 2026-12-03 night - Chat sheet on touch screens (branch fix/chat-sheet-touch from fix/audit-batch-a, pushed, NOT merged or deployed)
+
+Founder's Android recording: keyboard rose after each answer and each 👍/👎, orange focus ring over the send button,
+keyboard stayed open after a send, no swipe-down. Fixed: no programmatic input focus on `(pointer: coarse)` (focus
+rests on the log; a send closes the keyboard), the input's focus shows on the pill (ink border, inset) instead of the
+ring, drag-close threshold 80 px + flick. Decision 2026-12-03 entry; spec 18 § Touch screens; design-system chat sheet.
+Next: merge with fix/audit-batch-a, then check on a real Android phone (not verified on a device here).
+
 ## 2026-12-02 night - Audit batch A fixes (branch fix/audit-batch-a, pushed, NOT merged or deployed)
 
 Thirteen audit findings plus the founder's evening rulings (decisions 2026-12-02 "Audit batch A fixes"): network name

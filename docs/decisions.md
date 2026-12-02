@@ -4289,6 +4289,29 @@ website design trends for the chatbot". Supersedes the phone part of "chat sheet
 - **Tests:** `apps/web/test/assistant-ui.test.ts` (phone geometry, keyboard variables, dim layer with tap-to-close,
   handle drag, dim layer not inert); state-audit row CHR-ASSIST text updated; checklist regenerated.
 
+## 2026-12-03 — "Ask MechDost" on touch screens: no keyboard pop-ups, no orange ring on the input, swipe to close (founder)
+
+Founder (2026-12-03 01:38 IST, Android recording of the live site): "it keeps opening the input box repeatedly which is
+annoying and also in the input box the orange highlighter thing is overriding the send button and we just don't want
+that highlighter, and also whenever I tap the thumbs up it opened the chat too, and I can't drag down from the chatbot
+top border to close it"; later: "when we send a message the keyboard stays open which isn't right".
+
+- **Root cause:** the panel's `keepFocus()` (after a send and again when the answer arrived) and `vote()` focused the
+  input on every device, so the keyboard rose after each answer and each 👍/👎.
+- **Decided:** on `(pointer: coarse)` the input is focused only by the person's own tap. Open, answers, votes, chips
+  and Retry rest focus on the conversation log; a send leaves the input so the keyboard closes. Mouse and keyboard
+  keep focus in the input (fast follow-up typing). Rules in `restingFocus` (`apps/web/src/assistant/sheet-gestures.ts`).
+- **Input focus indicator (exception to "one focus ring everywhere", 2026-12-01):** the chat input has no outline; its
+  composer pill shows focus (ink border + 1 px inset ink shadow, inside the pill, ≥ 3:1 in both themes and against the
+  resting border). WCAG 2.2 2.4.7 and 1.4.11 still met; the send button is never covered. The state audit's focus
+  check accepts a `[data-focus-host]` container's shadow. No new colours.
+- **Swipe to close:** threshold 96 → 80 px, plus a flick (≥ 24 px at ≥ 0.5 px/ms); follows the finger, springs back,
+  a cancelled pointer never closes, nothing moves under reduced motion (exit skipped). Handle and header only (a drag in
+  the message list scrolls it). × and Esc stay. The live site did not have the handle yet: it ships with
+  `fix/audit-batch-a`.
+- **Greeting repeat** in the recording is the model answering each "Hi"; unchanged.
+- **Tests:** `apps/web/test/assistant-touch.test.ts`; CHR-ASSIST note updated, checklist regenerated.
+
 ## 2026-12-03 — "Ask MechDost" stays floating and visible; clear spot at rest only (founder, Q-LAUNCH-1 = B)
 
 After seeing the options (gutter, tab-bar slot, accept overlap): **B**. The launcher stays a floating, always-visible
