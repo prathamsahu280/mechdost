@@ -1,11 +1,25 @@
 import type Anthropic from '@anthropic-ai/sdk';
-import type { AssistantCard, AssistantTool } from '@mechdost/shared/assistant';
+import type { AssistantCard, AssistantTool, ReplyStyle } from '@mechdost/shared/assistant';
 import type { AiMeter } from '../ai-usage/meter';
 import type { AssistantModel } from './provider';
 import { ASSISTANT_TOOL_DEFS, runTool, type AssistantData, type ToolContext } from './tools';
 
-/** Output ceiling per call (2–4 sentences plus low-effort thinking); a cut-off reply hands off instead. */
+/** Output ceiling per call in English (2–4 sentences plus low-effort thinking). */
 export const ASSISTANT_MAX_TOKENS = 400;
+
+/**
+ * The same answer length in each reply style: Devanagari costs ~2.5× the tokens of English for one sentence and
+ * Hinglish a little more than English (live 2026-12-02: a Hindi battery answer was cut at 400 and handed off).
+ */
+export function assistantMaxTokens(style: ReplyStyle): number {
+  return style === 'hi' ? 1000 : style === 'hinglish' ? 500 : ASSISTANT_MAX_TOKENS;
+}
+
+/** A cut-off answer up to its last whole sentence (। . ! ?), or '' when none survived. */
+export function trimToSentence(text: string): string {
+  const m = /^[\s\S]*[।.!?](?=\s|$)/u.exec(text.trim());
+  return m ? m[0].trim() : '';
+}
 /** Tool rounds per message; the call after the last round may not use tools, so a reply always ends in text. */
 export const ASSISTANT_TOOL_ROUNDS = 2;
 
@@ -32,6 +46,8 @@ export async function runAssistant(
     messages: Anthropic.MessageParam[];
     data: AssistantData;
     ctx: ToolContext;
+    /** Output ceiling for this reply style (`assistantMaxTokens`); English by default. */
+    maxTokens?: number;
   },
 ): Promise<EngineResult> {
   const messages = [...input.messages];
@@ -46,7 +62,7 @@ export async function runAssistant(
       messages,
       tools: ASSISTANT_TOOL_DEFS,
       toolChoice: round < ASSISTANT_TOOL_ROUNDS ? 'auto' : 'none',
-      maxTokens: ASSISTANT_MAX_TOKENS,
+      maxTokens: input.maxTokens ?? ASSISTANT_MAX_TOKENS,
     });
     lastModel = reply.model;
     cost += meter('assistant', reply.model, reply.usage);
@@ -54,9 +70,9 @@ export async function runAssistant(
       .flatMap((b) => (b.type === 'text' ? [b.text] : []))
       .join('\n')
       .trim();
-    const done = (outcome: EngineResult['outcome']): EngineResult => ({
+    const done = (outcome: EngineResult['outcome'], answer = text): EngineResult => ({
       outcome,
-      text,
+      text: answer,
       model: lastModel,
       tools,
       cards: cards.slice(0, 5),
@@ -64,7 +80,11 @@ export async function runAssistant(
       costMicroPaise: cost,
     });
     if (reply.stopReason === 'refusal') return done('refused');
-    if (reply.stopReason === 'max_tokens') return done('truncated');
+    if (reply.stopReason === 'max_tokens') {
+      // Keep what is whole: a trimmed answer with its product cards beats a hand-off.
+      const kept = trimToSentence(text);
+      return kept ? done('answer', kept) : done('truncated');
+    }
     const calls = reply.blocks.filter((b) => b.type === 'tool_use');
     if (reply.stopReason !== 'tool_use' || calls.length === 0 || round >= ASSISTANT_TOOL_ROUNDS)
       return text ? done('answer') : done('truncated');

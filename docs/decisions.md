@@ -936,6 +936,10 @@ Founder: "in the analytics we also need analytics like how many users visited th
 - **Sign-up and sign-in success events** added (client + server), see spec 12.
 - **Week 1 to 8 retention curves** are left for a follow-up (they need a per-visitor first-seen store or a longer scan); D1/D7/D14/D30 ship now.
 
+## 2026-12-02 — Assistant answer length per reply style
+
+Live test 2026-12-02 03:35 IST: a Hindi battery-fitment question ended `truncated` at the 400-token ceiling and went to the WhatsApp hand-off. Devanagari costs about 2.5× the tokens of English for the same sentence. Ceilings are now 400 (en), 500 (Hinglish), 1000 (hi) — the same answer length, so about the same cost per answer. A reply that is cut anyway keeps its whole sentences (trimmed at । . ! ?) with its product cards; only a reply with no whole sentence hands off. Code: `assistantMaxTokens`, `trimToSentence` (apps/api/src/assistant/engine.ts); test apps/api/test/assistant-length.test.ts.
+
 ## PENDING DECISIONS (ask "what's pending" to review)
 
 | #   | Topic                                                                                                                                                                                                                                                                                                            | Leaning                                                                             | When                                 |
