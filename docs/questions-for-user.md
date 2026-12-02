@@ -797,4 +797,4 @@ storefront keeps its 180 KB budget. Recommended: (c) now; (a) only if field data
 - **Q-UTS-3 (Decision, P1) Bulk keep / remove on the Holds queue.** **Default meanwhile:** one at a time.
 - **Q-UTS-4 (Decision, P1) Duplicate-text spam hold** (same text by one member 3 times in an hour is held). **Default meanwhile:** word lists and daily caps only.
 - **Q-UTS-5 (Decision, P1) Lock comments on a post or question.** **Default meanwhile:** remove the abusive comments.
-- **Q-UTS-6 (Authorization, P1) Apply migration 0140** (network analytics tables, pinned/featured columns, BRIN indexes; additive). **Default meanwhile:** not applied; the analytics page shows "the nightly count has not run yet" and pin calls fail until it is.
+- **Q-UTS-6 (Authorization, P1) Apply migration 0140** (network analytics tables, pinned/featured columns, BRIN indexes; additive). **Apply 0140 before or with deploying this branch: the code is not safe on an un-migrated database** (the post reads select the new pin columns, so the feed, post pages and moderation would fail). **Default meanwhile:** not applied; the branch is not merged.

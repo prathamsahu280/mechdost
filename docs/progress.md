@@ -6,7 +6,7 @@ moderate, city manager reads (city), marketing analytics counts only; staff tool
 answers and profiles through the queue's decision path; pin/feature with limits, reasons, audit and an auto-unpin
 trigger; network analytics roll-up (worker 03:45 IST) and Admin → Ustaad → Analytics + Pinned and featured; two
 security-review fixes (no member ids for counts-only viewers; identities only inside the read scope). Migration 0140
-(not applied, Q-UTS-6). Research: `docs/research/ustaad-trust-safety.md`; P1 queued Q-UTS-1…5, P2 in PENDING 31–33.
+(not applied, Q-UTS-6: apply before or with deploying this branch; the code is not safe without it). Research: `docs/research/ustaad-trust-safety.md`; P1 queued Q-UTS-1…5, P2 in PENDING 31–33.
 Specs 23 § 21-RB / 21-ST / 21-AN, spec 12, decisions 2026-12-02. Next: apply 0140 after merge, then a staff
 real-browser check of the menu and the analytics page.
 

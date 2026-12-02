@@ -58,7 +58,8 @@ export const UstaadAnalyticsReportDto = z.object({
   byLevel: Breakdown,
   bySpeciality: Breakdown,
   byPincode: Breakdown,
-  topTags: Breakdown,
+  /** Hashtags with their English and Hindi names (content data carries Hindi, hard rule 10). */
+  topTags: z.array(z.object({ key: z.string(), value: Count, nameEn: z.string(), nameHi: z.string() })),
   reportReasons: Breakdown,
   /** Ordered by Izzat gained; `memberId` and `handle` are null for counts-only viewers (no `ustaad:read`). */
   topContributors: z.array(

@@ -26,7 +26,7 @@ import {
   type ReportQueueItem,
 } from '@mechdost/shared/ustaad/dto/moderation';
 import { UstaadAnalyticsReportDto } from '@mechdost/shared/ustaad/dto/network-analytics';
-import { PinnedPostsDto } from '@mechdost/shared/ustaad/dto/staff-items';
+import { PinnedPostsDto, StaffItemsStatusListDto } from '@mechdost/shared/ustaad/dto/staff-items';
 import type { AuditCase } from '../cases.ts';
 import type { Mock, Reply } from './mock-api.ts';
 
@@ -533,8 +533,8 @@ function analytics(c: AuditCase): Dto<typeof UstaadAnalyticsReportDto> {
       : [],
     topTags: on
       ? [
-          { key: 'splendor', value: 40 },
-          { key: 'clutch', value: 22 },
+          { key: 'splendor', value: 40, nameEn: 'Splendor', nameHi: 'स्प्लेंडर' },
+          { key: 'clutch', value: 22, nameEn: 'Clutch', nameHi: 'क्लच' },
         ]
       : [],
     reportReasons: on
@@ -556,4 +556,44 @@ function analytics(c: AuditCase): Dto<typeof UstaadAnalyticsReportDto> {
       d30Bp: on ? 1500 : null,
     },
   };
+}
+
+/**
+ * A staff session browsing the network (founder 2026-12-02): the caps call and the item status of the staff panel
+ * (two open reports, never who). Members never call these: a member case that did would fail as an unmocked call.
+ */
+export function ustaadStaffViewMocks(): Mock[] {
+  return [
+    get(/^\/admin\/ustaad\/console$/, ConsoleCapsDto, () => ({
+      read: true,
+      moderate: true,
+      verify: false,
+      takedown: false,
+      settings: false,
+      analytics: true,
+      cities: ['RPR'],
+    })),
+    {
+      method: 'POST',
+      path: /^\/admin\/ustaad\/items\/status$/,
+      schema: StaffItemsStatusListDto,
+      reply: ({ body }): Reply => {
+        const items = (body as { items?: { targetType: 'post'; targetId: string }[] } | null)?.items ?? [];
+        return {
+          body: {
+            items: items.map((i) => ({
+              targetType: i.targetType,
+              targetId: i.targetId,
+              openReports: 2,
+              reportCode: 'UR-RPR-2026-SPMAA5',
+              pinned: false,
+              pinUntil: null,
+              featuredUntil: null,
+              version: i.targetType === 'post' ? 3 : null,
+            })),
+          } satisfies Dto<typeof StaffItemsStatusListDto>,
+        };
+      },
+    },
+  ];
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useLocale } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useId, useState } from 'react';
 import {
   USTAAD_ANALYTICS_SERIES,
@@ -33,17 +33,15 @@ import { useConsoleT } from './console-common';
 export function AnalyticsSection({ caps, headId }: { caps: ConsoleCaps; headId: string }) {
   const c = useConsoleT();
   const locale = useLocale();
+  const consoleT = useTranslations('ustaad.console');
   // Codes are shown in the page's language (hard rule 10) from the console's own keys (the admin bundle carries no
   // member-screen namespaces); PIN codes and hashtags stay as they are.
   const label = (dim: string, key: string): string => {
-    const known = (k: string) => {
-      const v = c(k);
-      return v === k || v.endsWith(`.${k}`) ? key : v;
-    };
+    // Codes outside the known lists (staff sanction or automatic-hold codes) show as they are, never a missing key.
+    const known = (k: string) => (consoleT.has(k as 'sec_analytics') ? c(k) : key);
     if (dim === 'by_level') return known(`level_${key}`);
     if (dim === 'report_reasons') return known(`reason_${key}`);
     if (dim === 'by_speciality') return known(`spec_${key}`);
-    if (dim === 'top_tags') return `#${key}`;
     return key;
   };
   const ids = { range: useId(), city: useId() };
@@ -203,7 +201,13 @@ export function AnalyticsSection({ caps, headId }: { caps: ConsoleCaps; headId: 
                 ['by_level', data.byLevel],
                 ['by_speciality', data.bySpeciality],
                 ['by_pincode', data.byPincode],
-                ['top_tags', data.topTags],
+                [
+                  'top_tags',
+                  data.topTags.map((x) => ({
+                    key: `#${locale === 'hi' ? x.nameHi : x.nameEn}`,
+                    value: x.value,
+                  })),
+                ],
                 ['report_reasons', data.reportReasons],
               ] as const
             ).map(([key, rows]) => (

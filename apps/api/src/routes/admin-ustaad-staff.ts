@@ -38,6 +38,7 @@ import {
   PostPinDto,
   PostPinResultDto,
   StaffItemActDto,
+  StaffItemActResultDto,
   StaffItemsStatusDto,
   StaffItemsStatusListDto,
 } from '@mechdost/shared/ustaad/dto/staff-items';
@@ -57,15 +58,7 @@ import { body, conflict, json } from './service-schemas';
 const meta = { tags: ['ustaad-admin'], security: [{ bearerAuth: [] }] };
 const ok = (schema: z.ZodType, what: string) => ({ 200: json(schema, what), ...conflict, ...errorResponses });
 const PostId = z.object({ id: z.uuid().openapi({ param: { name: 'id', in: 'path' } }) });
-const ActResult = z
-  .object({
-    code: z.string(),
-    status: z.string(),
-    pendingBan: z.object({ proposalId: z.string() }).optional(),
-    mediaMoved: z.number().int(),
-    mediaMoveFailed: z.number().int(),
-  })
-  .openapi('UstaadStaffItemActResult');
+const ActResult = StaffItemActResultDto;
 const ANALYTICS_TTL_MS = 5 * 60_000;
 
 const R = {

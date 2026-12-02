@@ -408,4 +408,24 @@ describe('network analytics roll-up and report', () => {
     expect(other.membersTotal).toBe(0);
     expect(other.totals.posts ?? 0).toBe(0);
   });
+
+  it('medians are weighted per city, never summed across cities (advisor review 2026-12-02)', async () => {
+    const day = '2026-01-15';
+    const row = (cityId: string, metric: string, value: number) => ({ day, cityId, metric, value });
+    await db
+      .insert(s.ustaadAnalyticsDaily)
+      .values([
+        row(f.raipur, 'first_answer_median_min', 20),
+        row(f.raipur, 'questions_answered', 1),
+        row(otherCityId, 'first_answer_median_min', 60),
+        row(otherCityId, 'questions_answered', 3),
+      ]);
+    const r = await ustaadAnalyticsReport(
+      t(),
+      { cityIds: null, identityCityIds: null },
+      { from: day, to: day, cityCodes: [] },
+    );
+    // (20 × 1 + 60 × 3) / 4 = 50: between the two cities, not their sum (80).
+    expect(r.firstAnswerMedianMin).toBe(50);
+  });
 });

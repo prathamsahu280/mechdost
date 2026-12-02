@@ -324,6 +324,15 @@ export async function ustaadAnalyticsReport(
       where day >= ${range.from}::date and day <= ${range.to}::date and ${cityFilter}
       group by day, metric, dim, dim_value`),
   );
+  // Medians cannot be summed across cities: read them per city with their weights (answered questions, decided
+  // reports) and weight them below.
+  const perCity = rowsOf<{ day: string; city_id: string; metric: string; value: unknown }>(
+    await tx.execute(sql`
+      select to_char(day, 'YYYY-MM-DD') as day, city_id::text as city_id, metric, value
+      from ustaad_analytics_daily
+      where day >= ${range.from}::date and day <= ${range.to}::date and ${cityFilter} and dim = 'all'
+        and metric in ('first_answer_median_min', 'action_median_min', 'questions_answered', 'reports_decided')`),
+  );
   const [done] = rowsOf<{ day: string | null }>(
     await tx.execute(sql`select to_char(max(day) - 1, 'YYYY-MM-DD') as day from analytics_daily
       where period = 'day' and metric = ${DONE_METRIC}`),
@@ -350,7 +359,6 @@ export async function ustaadAnalyticsReport(
   const lastSnapshotDay = [...new Set(raw.filter((r) => r.metric === 'members_total').map((r) => r.day))]
     .sort()
     .at(-1);
-  const dayValue = (day: string, metric: string) => byDay.get(day)?.get(metric) ?? 0;
   for (const r of raw) {
     const v = num(r.value);
     if (r.dim === 'all') {
@@ -374,11 +382,16 @@ export async function ustaadAnalyticsReport(
       if (!prev || prev.day < r.day) lastDayOf.set(r.metric, { day: r.day, value: v });
       else if (prev.day === r.day) prev.value += v;
     } else if (MEDIANS.has(r.metric)) {
-      const weightMetric = r.metric === 'first_answer_median_min' ? 'questions_answered' : 'reports_decided';
-      const w = Math.max(1, dayValue(r.day, weightMetric));
-      const cur = weighted.get(r.metric) ?? { sum: 0, weight: 0 };
-      weighted.set(r.metric, { sum: cur.sum + v * w, weight: cur.weight + w });
+      continue;
     } else if (!r.metric.startsWith('ret_')) add(totals, r.metric, v);
+  }
+  const weightOf = new Map(perCity.map((r) => [`${r.day}|${r.city_id}|${r.metric}`, num(r.value)]));
+  for (const r of perCity) {
+    if (!MEDIANS.has(r.metric)) continue;
+    const weightMetric = r.metric === 'first_answer_median_min' ? 'questions_answered' : 'reports_decided';
+    const w = Math.max(1, weightOf.get(`${r.day}|${r.city_id}|${weightMetric}`) ?? 0);
+    const cur = weighted.get(r.metric) ?? { sum: 0, weight: 0 };
+    weighted.set(r.metric, { sum: cur.sum + num(r.value) * w, weight: cur.weight + w });
   }
   const med = (m: string) => {
     const w = weighted.get(m);
@@ -411,6 +424,18 @@ export async function ustaadAnalyticsReport(
       if (scope.identityCityIds === null || scope.identityCityIds.includes(h.city_id))
         handles.set(h.id, h.handle);
   }
+  const tags = top(dims.tag, 10);
+  const tagNames = new Map<string, { en: string; hi: string }>();
+  if (tags.length)
+    for (const r of rowsOf<{ slug: string; name_en: string; name_hi: string }>(
+      await tx.execute(
+        sql`select slug, name_en, name_hi from ustaad_tags where slug in (${sql.join(
+          tags.map((x) => sql`${x.key}`),
+          sql`, `,
+        )})`,
+      ),
+    ))
+      tagNames.set(r.slug, { en: r.name_en, hi: r.name_hi });
   const series: UstaadAnalyticsReport['series'] = [];
   for (let d = range.from; d <= range.to; d = addDays(d, 1)) {
     const m = byDay.get(d);
@@ -437,7 +462,11 @@ export async function ustaadAnalyticsReport(
     byLevel: top(dims.level, 10),
     bySpeciality: top(dims.speciality, 10),
     byPincode: top(dims.pincode, 10),
-    topTags: top(dims.tag, 10),
+    topTags: tags.map((x) => ({
+      ...x,
+      nameEn: tagNames.get(x.key)?.en ?? x.key,
+      nameHi: tagNames.get(x.key)?.hi ?? tagNames.get(x.key)?.en ?? x.key,
+    })),
     reportReasons: top(dims.reason, 12),
     // Members outside the viewer's read cities (all of them for counts-only viewers such as marketing) come back
     // as a rank and Izzat only: no member id, no handle.
