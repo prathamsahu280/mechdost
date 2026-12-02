@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, Timer } from 'lucide-react';
+import { Check, Store, Timer } from 'lucide-react';
 import { ASSIGNMENT_DECLINE_REASONS, type AssignmentDeclineReason } from '@mechdost/shared/state';
 import dynamic from 'next/dynamic';
 import { useLocale, useTranslations } from 'next-intl';
@@ -34,6 +34,7 @@ import { offerLeftParams } from '@/lib/offer-time';
 import { GstInvoiceLine } from '@/components/commerce/gst-invoice-line';
 import { useDemoShopDelivery } from '@/components/delivery/demo-shop-delivery';
 import { ShopDeliveryModeCard, ShopDeliveryPanel } from '@/components/delivery/shop-delivery';
+import { IconTile } from '../ui/icon-tile';
 
 /** Real sign-in: the tabs read and act through the API; demo builds never load them (Stream C2, 2026-11-14). */
 const loading = () => <div className="skeleton h-96 rounded-card" aria-hidden="true" />;
@@ -139,7 +140,10 @@ function ShopOrders({ shopSlug, tab }: { shopSlug: string; tab: ShopTab }) {
       <>
         {shop ? (
           <section className="blueprint rounded-card p-6 text-white shadow-card">
-            <h2 className="font-heading text-2xl font-extrabold">🏪 {shop.name}</h2>
+            <h2 className="flex items-center gap-3 font-heading text-2xl font-extrabold">
+              <IconTile glyph={Store} tone="plum" size="sm" />
+              {shop.name}
+            </h2>
             <p className="mt-1 text-sm text-white/80">
               {shop.area} · {shop.pincode}
             </p>
@@ -263,7 +267,7 @@ function OfferedOrder({ order, shopSlug, now }: { order: DemoOrder; shopSlug: st
   return (
     <article className={`${portalCard} border-accent-button/50`}>
       <p className="mb-2 inline-flex items-center gap-2 rounded-pill bg-warning-bg px-3 py-1 text-xs font-extrabold text-warning">
-        {/* Line icon, not ⏱️: in an inline-flex pill the emoji's trailing space collapsed ("⏱24 h left", visual review 2026-11-30). */}
+        {/* Line icon, not the stopwatch emoji: in an inline-flex pill its trailing space collapsed (visual review 2026-11-30). */}
         <Timer aria-hidden="true" className="size-4 shrink-0" />
         {t('expiresIn', offerLeftParams(minutes))}
       </p>

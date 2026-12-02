@@ -1,5 +1,6 @@
 'use client';
 
+import { MessageCircle } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useState, type SyntheticEvent } from 'react';
 import {
@@ -350,7 +351,9 @@ ${text}`
       >
         <span>
           <span className="block font-heading text-base font-extrabold text-ink">
-            {item.channel === 'whatsapp' ? <span aria-hidden="true">💬 </span> : null}
+            {item.channel === 'whatsapp' ? (
+              <MessageCircle aria-hidden="true" className="mr-1 inline size-4 align-[-0.2em]" />
+            ) : null}
             {labels.kind(item.kind)} · {item.code}
           </span>
           <span className="mt-0.5 block text-sm text-ink" data-user-content>

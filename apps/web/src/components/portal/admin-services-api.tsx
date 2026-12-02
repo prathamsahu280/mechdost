@@ -1,5 +1,6 @@
 'use client';
 
+import { Wrench } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import {
   ServiceCancelledDto,
@@ -19,7 +20,6 @@ import {
   type ServiceRejectReason,
   type ServiceStaffCancelReason,
 } from '@mechdost/shared/state';
-import { VEHICLE_ICON } from '@mechdost/shared/vehicles';
 import { useCallback, useEffect, useState, type SyntheticEvent } from 'react';
 import { adminApi } from '@/lib/admin-api';
 import { track } from '@/lib/analytics';
@@ -31,6 +31,7 @@ import { portalField, portalPrimary, portalQuiet } from './portal-styles';
 import { adminCard } from './admin-ui';
 import { ServiceApiError } from './service-api-error';
 import { useApiList } from './use-api-list';
+import { VehicleIcon } from '../ui/vehicle-icon';
 
 type View = 'needs_routing' | 'awaiting' | 'active' | 'closed';
 const VIEWS: readonly View[] = ['needs_routing', 'awaiting', 'active', 'closed'];
@@ -132,8 +133,9 @@ function RequestHead({ request: r }: { request: ServiceRequestSummary }) {
       </p>
       <p className="font-heading text-lg font-extrabold text-ink">{r.code}</p>
       <p className="text-sm text-muted">
-        {VEHICLE_ICON[r.vehicle.type]} <span data-user-content>{r.vehicle.text}</span> · {r.pincode} ·{' '}
-        {formatDate(r.preferredDate, locale)}, {t(`slot_${r.preferredSlot}`)}
+        <VehicleIcon type={r.vehicle.type} className="mr-1" />
+        <span data-user-content>{r.vehicle.text}</span> · {r.pincode} · {formatDate(r.preferredDate, locale)},{' '}
+        {t(`slot_${r.preferredSlot}`)}
       </p>
       <p className="mt-1 text-sm text-ink">
         {r.workshop ? r.workshop.name : s('api_workshopPending')}
@@ -431,7 +433,10 @@ function RoutingCard({
                 onClick={() => void send(s.workshopId, s.rank)}
                 className={`${s.rank === 1 ? portalPrimary : portalQuiet} w-full justify-between`}
               >
-                <span>🔧 {t('assignTo', { workshop: s.name })}</span>
+                <span>
+                  <Wrench aria-hidden="true" className="mr-1 inline size-4 align-[-0.2em]" />
+                  {t('assignTo', { workshop: s.name })}
+                </span>
                 <span className="text-xs">
                   {s.rank === 1 ? `${t('ws_api_suggestBest')} · ` : ''}
                   {t('ws_api_suggestScore', { percent: Math.round(s.scoreBp / 100) })}
@@ -457,7 +462,10 @@ function RoutingCard({
                 onClick={() => void send(w.id)}
                 className={`${i === 0 ? portalPrimary : portalQuiet} w-full justify-between`}
               >
-                <span>🔧 {t('assignTo', { workshop: locale === 'hi' && w.nameHi ? w.nameHi : w.name })}</span>
+                <span>
+                  <Wrench aria-hidden="true" className="mr-1 inline size-4 align-[-0.2em]" />
+                  {t('assignTo', { workshop: locale === 'hi' && w.nameHi ? w.nameHi : w.name })}
+                </span>
                 <span className="text-xs">{w.pincode === r.pincode ? t('ws_api_samePin') : w.pincode}</span>
               </button>
             </li>

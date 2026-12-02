@@ -1,5 +1,6 @@
 'use client';
 
+import { Coins } from 'lucide-react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useState } from 'react';
@@ -90,9 +91,11 @@ export function CoinsSectionApi() {
           {t('nav_coins')}
         </h2>
         <p className="mt-3 flex items-baseline gap-3">
-          <span aria-hidden="true" className="text-[36px] leading-none">
-            🪙
-          </span>
+          <Coins
+            aria-hidden="true"
+            className="size-9 shrink-0 self-center text-accent-light"
+            strokeWidth={1.7}
+          />
           <span className="font-heading text-[44px] leading-none font-extrabold tabular-nums">
             {coins.balance}
           </span>

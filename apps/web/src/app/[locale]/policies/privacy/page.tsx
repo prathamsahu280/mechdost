@@ -25,26 +25,26 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 const SECTIONS = [
-  { key: 'who', emoji: '🏢' },
-  { key: 'collect', emoji: '🗂️' },
-  { key: 'purpose', emoji: '🎯' },
-  { key: 'share', emoji: '🤝' },
-  { key: 'photos', emoji: '📷' },
-  { key: 'analytics', emoji: '📊' },
-  { key: 'assistant', emoji: '🤖' },
-  { key: 'errors', emoji: '🛠️' },
-  { key: 'devices', emoji: '📱' },
-  { key: 'safe', emoji: '🔒' },
-  { key: 'rights', emoji: '✋' },
+  { key: 'who', icon: 'building' },
+  { key: 'collect', icon: 'folder' },
+  { key: 'purpose', icon: 'target' },
+  { key: 'share', icon: 'handshake' },
+  { key: 'photos', icon: 'camera' },
+  { key: 'analytics', icon: 'chart' },
+  { key: 'assistant', icon: 'bot' },
+  { key: 'errors', icon: 'wrench' },
+  { key: 'devices', icon: 'smartphone' },
+  { key: 'safe', icon: 'lock' },
+  { key: 'rights', icon: 'hand' },
   // Ustaad Network (spec 23 § 13, 2026-11-26): mechanics only.
-  { key: 'ustaad', emoji: '🔧' },
-  { key: 'ustaadAudience', emoji: '👥' },
-  { key: 'ustaadLocation', emoji: '📍' },
-  { key: 'ustaadCorrection', emoji: '✍️' },
-  { key: 'ustaadModeration', emoji: '🛡️' },
-  { key: 'ustaadRetention', emoji: '🗓️' },
-  { key: 'ustaadConsents', emoji: '✅' },
-  { key: 'ustaadGrievance', emoji: '📮' },
+  { key: 'ustaad', icon: 'wrench' },
+  { key: 'ustaadAudience', icon: 'users' },
+  { key: 'ustaadLocation', icon: 'pin' },
+  { key: 'ustaadCorrection', icon: 'pen' },
+  { key: 'ustaadModeration', icon: 'shield' },
+  { key: 'ustaadRetention', icon: 'calendar' },
+  { key: 'ustaadConsents', icon: 'check' },
+  { key: 'ustaadGrievance', icon: 'mail' },
 ] as const;
 
 /**
@@ -72,8 +72,8 @@ export default async function PrivacyPolicyPage({ params }: Props) {
     <Container className="py-12 tab:py-16">
       <PageIntro eyebrow={t('eyebrow')} line1={t('title')} lead={t('lead')} />
       <PolicySections
-        sections={SECTIONS.map(({ key, emoji }) => ({
-          emoji,
+        sections={SECTIONS.map(({ key, icon }) => ({
+          icon,
           title: t(`${key}Title`),
           body: t(`${key}Body`, { company, address: registeredAddress }),
         }))}

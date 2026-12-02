@@ -23,11 +23,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 const CLAIM_DAYS = 7;
 
 const SECTIONS = [
-  { key: 'noReturns', emoji: '🚫' },
-  { key: 'faulty', emoji: '🛠️' },
-  { key: 'unfulfilled', emoji: '↩️' },
-  { key: 'refunds', emoji: '💳' },
-  { key: 'coins', emoji: '🪙' },
+  { key: 'noReturns', icon: 'ban' },
+  { key: 'faulty', icon: 'wrench' },
+  { key: 'unfulfilled', icon: 'repeat' },
+  { key: 'refunds', icon: 'card' },
+  { key: 'coins', icon: 'coins' },
 ] as const;
 
 /**
@@ -53,8 +53,8 @@ export default async function ReturnsPolicyPage({ params }: Props) {
     <Container className="py-12 tab:py-16">
       <PageIntro eyebrow={t('eyebrow')} line1={t('title')} lead={t('lead')} />
       <PolicySections
-        sections={SECTIONS.map(({ key, emoji }) => ({
-          emoji,
+        sections={SECTIONS.map(({ key, icon }) => ({
+          icon,
           title: t(`${key}Title`),
           body: t(`${key}Body`, { days: CLAIM_DAYS }),
         }))}

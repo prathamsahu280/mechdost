@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowDown, ArrowUp } from 'lucide-react';
+import { ArrowDown, ArrowUp, Map as MapIcon, Pin, Satellite } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useState, type SyntheticEvent } from 'react';
 import {
@@ -15,15 +15,18 @@ import {
   FEATURED_MAX,
   FEATURED_MIN,
   HOME_CATEGORY_KEYS,
+  HOME_ICON_KEYS,
   HOME_SECTIONS,
   type HomeCategory,
+  type HomeIcon,
   type HomeSection,
   type MapMode,
 } from '@mechdost/shared/site-layout';
 import { adminApi } from '@/lib/admin-api';
 import { commonErrorKey, type CommonErrorKey } from '@/lib/api-error-key';
 import { track } from '@/lib/analytics';
-import { CATEGORY_EMOJI } from '@/lib/emoji';
+import { CATEGORY_KEY_KIND } from '@/lib/picture-frame';
+import { IconTile } from '../ui/icon-tile';
 import { CityPicker } from './admin-city-picker';
 import { LoadState } from './admin-site-api';
 import { portalPrimary, portalQuiet } from './portal-styles';
@@ -31,7 +34,7 @@ import { adminCard } from './admin-ui';
 
 /**
  * Admin -> Home layout on the API (design 2026-11-15 item 6; spec 08). The same choices as the demo editor: the order
- * and visibility of the home sections, which 3 to 6 category tiles show (with their emoji), and the workshop map's
+ * and visibility of the home sections, which 3 to 6 category tiles show (each draws its own icon), and the workshop map's
  * default view. One save publishes it; the home page is rendered with it on the server and refreshed at once. A city
  * can have its own layout; until it does it shows the all-cities one.
  */
@@ -77,6 +80,7 @@ export function LayoutApi() {
 }
 
 const isSection = (v: string): v is HomeSection => HOME_SECTIONS.some((s) => s === v);
+const isHomeIcon = (v: unknown): v is HomeIcon => HOME_ICON_KEYS.some((k) => k === v);
 const isCategory = (v: string): v is HomeCategory => HOME_CATEGORY_KEYS.some((k) => k === v);
 
 function LayoutForm({
@@ -97,9 +101,12 @@ function LayoutForm({
   const [featured, setFeatured] = useState<HomeCategory[]>(
     view.layout.featured?.filter(isCategory) ?? [...DEFAULT_FEATURED],
   );
-  const [emoji, setEmoji] = useState<Partial<Record<HomeCategory, string>>>(
-    Object.fromEntries(Object.entries(view.layout.emoji).filter(([k]) => isCategory(k))),
-  );
+  const [icons, setIcons] = useState<Partial<Record<HomeCategory, HomeIcon>>>(() => {
+    const out: Partial<Record<HomeCategory, HomeIcon>> = {};
+    for (const [k, v] of Object.entries(view.layout.icons ?? {}))
+      if (isCategory(k) && isHomeIcon(v)) out[k] = v;
+    return out;
+  });
   const [mapDefault, setMapDefault] = useState<MapMode>(view.layout.mapDefault);
   const [status, setStatus] = useState<Status>('idle');
   const [message, setMessage] = useState('');
@@ -123,15 +130,14 @@ function LayoutForm({
 
   async function onSubmit(e: SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
-    const layout = { order, hidden, featured, emoji, mapDefault };
+    // `emoji` is the legacy per-category emoji (before 2026-12-02); saving clears it, the tiles draw their own icon.
+    const layout = { order, hidden, featured, emoji: {}, icons, mapDefault };
     const checked = cleanHomeLayout(layout);
     if (!checked.ok) {
       setMessage(
         checked.problem === 'featured_count'
           ? p('categories_errCount', { min: FEATURED_MIN, max: FEATURED_MAX })
-          : checked.problem === 'emoji'
-            ? t('lay_errEmoji')
-            : t('lay_errGeneric'),
+          : t('lay_errGeneric'),
       );
       setStatus('invalid');
       return;
@@ -184,8 +190,8 @@ function LayoutForm({
 
       <fieldset>
         <legend className="font-heading text-base font-extrabold text-ink">{p('layout_title')}</legend>
-        <p className="mt-2 rounded-tile bg-pill px-4 py-3 text-sm font-bold text-ink">
-          <span aria-hidden="true">📌 </span>
+        <p className="mt-2 flex items-center gap-2 rounded-tile bg-pill px-4 py-3 text-sm font-bold text-ink">
+          <Pin aria-hidden="true" className="size-4 shrink-0" />
           {p('layout_heroFirst')}
         </p>
         <ol className="mt-3 space-y-2">
@@ -263,22 +269,9 @@ function LayoutForm({
             return (
               <li
                 key={key}
-                className={`flex items-center gap-3 rounded-tile border px-3 py-2 ${on ? 'border-accent-button bg-accent-soft' : 'border-line-card bg-surface'}`}
+                className={`flex flex-wrap items-center gap-3 rounded-tile border px-3 py-2 ${on ? 'border-accent-button bg-accent-soft' : 'border-line-card bg-surface'}`}
               >
-                <label htmlFor={`lay-emoji-${key}`} className="sr-only">
-                  {p('categories_emoji', { name })}
-                </label>
-                <input
-                  id={`lay-emoji-${key}`}
-                  value={emoji[key] ?? ''}
-                  placeholder={CATEGORY_EMOJI[key]}
-                  maxLength={16}
-                  onChange={(e) => {
-                    touch();
-                    setEmoji((m) => ({ ...m, [key]: e.target.value }));
-                  }}
-                  className="min-h-11 w-14 shrink-0 rounded-input border border-input-border bg-surface text-center text-[22px] text-ink placeholder:opacity-60"
-                />
+                <IconTile glyph={icons[key] ?? CATEGORY_KEY_KIND[key]} size="md" />
                 <label className="inline-flex min-h-11 flex-1 items-center gap-2 text-sm font-bold text-ink">
                   <input
                     type="checkbox"
@@ -292,6 +285,33 @@ function LayoutForm({
                   {name}
                   <span className="sr-only">{p('categories_onHome')}</span>
                 </label>
+                <label htmlFor={`lay-icon-${key}`} className="sr-only">
+                  {t('lay_iconFor', { name })}
+                </label>
+                <select
+                  id={`lay-icon-${key}`}
+                  value={icons[key] ?? ''}
+                  onChange={(e) => {
+                    touch();
+                    const v = e.target.value;
+                    setIcons((m) => {
+                      const next: Partial<Record<HomeCategory, HomeIcon>> = {};
+                      for (const k of HOME_CATEGORY_KEYS) {
+                        const cur = k === key ? (isHomeIcon(v) ? v : undefined) : m[k];
+                        if (cur) next[k] = cur;
+                      }
+                      return next;
+                    });
+                  }}
+                  className="min-h-11 w-full rounded-input border border-input-border bg-surface px-3 text-sm text-ink"
+                >
+                  <option value="">{t('lay_iconAuto')}</option>
+                  {HOME_ICON_KEYS.map((k) => (
+                    <option key={k} value={k}>
+                      {t(`lay_icon_${k}`)}
+                    </option>
+                  ))}
+                </select>
               </li>
             );
           })}
@@ -318,7 +338,11 @@ function LayoutForm({
                 }}
                 className="size-5 accent-[var(--color-accent-button)]"
               />
-              <span aria-hidden="true">{value === 'satellite' ? '🛰️' : '🗺️'}</span>
+              {value === 'satellite' ? (
+                <Satellite aria-hidden="true" className="size-4 shrink-0" />
+              ) : (
+                <MapIcon aria-hidden="true" className="size-4 shrink-0" />
+              )}
               {p(value === 'satellite' ? 'mapDefault_satellite' : 'mapDefault_map')}
             </label>
           ))}

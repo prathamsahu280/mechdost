@@ -1,9 +1,9 @@
 'use client';
 
 import { appendFresh, withPages } from '@/lib/catalogue/load-more';
-import { useCategoryEmoji } from '@/demo/site-config';
-import { CATEGORY_EMOJI, UI_EMOJI } from '@/lib/emoji';
-import { MessageCircle } from 'lucide-react';
+import { CATEGORY_KEY_KIND } from '@/lib/picture-frame';
+import { LayoutGrid, MessageCircle } from 'lucide-react';
+import { IconTile } from '../ui/icon-tile';
 import { matchesRoadsideIntent } from '@mechdost/shared/roadside-intent';
 import { useLocale, useTranslations } from 'next-intl';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -140,7 +140,6 @@ export function ShopBrowser({
 }) {
   const c = useTranslations('catalogue');
   const cat = useTranslations('categories');
-  const emoji = useCategoryEmoji();
   const shop = useTranslations('pages.shop');
   const product = useTranslations('product');
   const locale = useLocale();
@@ -411,7 +410,7 @@ export function ShopBrowser({
   }
 
   const chip = (active: boolean) =>
-    `press inline-flex min-h-10 items-center gap-2 rounded-pill border px-4 text-[13px] font-bold whitespace-nowrap transition-colors duration-[var(--duration-base)] ${
+    `group press inline-flex min-h-10 items-center gap-2 rounded-pill border px-4 text-[13px] font-bold whitespace-nowrap transition-colors duration-[var(--duration-base)] ${
       active
         ? 'border-accent-soft bg-accent-soft text-accent-soft-text'
         : 'border-line-card bg-surface text-ink hover:bg-pill'
@@ -545,9 +544,12 @@ export function ShopBrowser({
                   }}
                   className={chip(active)}
                 >
-                  <span aria-hidden="true" className="text-[15px] leading-none">
-                    {k ? emoji(k, CATEGORY_EMOJI[k]) : UI_EMOJI.all}
-                  </span>
+                  <IconTile
+                    glyph={k ? CATEGORY_KEY_KIND[k] : LayoutGrid}
+                    tone={k ? undefined : 'accent'}
+                    size="xs"
+                    className="-ml-2"
+                  />
                   {k ? cat(k) : cat('all')}
                 </a>
               </li>

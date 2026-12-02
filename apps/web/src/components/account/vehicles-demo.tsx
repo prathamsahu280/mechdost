@@ -3,7 +3,7 @@
 import { Pencil, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState, type SyntheticEvent } from 'react';
-import { VEHICLE_ICON, VEHICLE_LABEL_KEY, VEHICLE_TYPES } from '@mechdost/shared/vehicles';
+import { VEHICLE_LABEL_KEY, VEHICLE_TYPES } from '@mechdost/shared/vehicles';
 import { track } from '@/lib/analytics';
 import {
   MAX_ACCOUNT_ITEMS,
@@ -14,6 +14,9 @@ import {
   type DemoVehicle,
   type Fuel,
 } from '@/demo/session';
+import { IconTile } from '../ui/icon-tile';
+import { VehicleIcon } from '../ui/vehicle-icon';
+import { vehicleKind } from '@/lib/picture-frame';
 
 const card = 'rounded-card border border-line-card bg-surface p-5 shadow-card tab:p-6';
 const field =
@@ -27,12 +30,7 @@ export function VehicleSummary({ vehicle }: { vehicle: DemoVehicle }) {
   const t = useTranslations('account');
   return (
     <div className="mt-2 flex items-center gap-3">
-      <span
-        aria-hidden="true"
-        className="grid size-12 place-items-center rounded-full bg-accent-soft text-[24px]"
-      >
-        {VEHICLE_ICON[vehicle.type]}
-      </span>
+      <IconTile glyph={vehicleKind(vehicle.type)} size="md" />
       <div className="min-w-0">
         <p data-user-content className="font-heading text-lg font-extrabold text-ink">
           {vehicle.make} {vehicle.model}
@@ -215,7 +213,8 @@ function VehicleForm({
                 defaultChecked={initial ? initial.type === type : i === 0}
                 className="size-5 accent-[var(--color-accent-button)]"
               />
-              {`${VEHICLE_ICON[type]} ${t(VEHICLE_LABEL_KEY[type])}`}
+              <VehicleIcon type={type} size={18} />
+              {t(VEHICLE_LABEL_KEY[type])}
             </label>
           ))}
         </div>

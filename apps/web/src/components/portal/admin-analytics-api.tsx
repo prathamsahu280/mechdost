@@ -1,5 +1,6 @@
 'use client';
 
+import { TrendingUp } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import {
   lazy,
@@ -31,6 +32,7 @@ import { DailyBars, DataTable } from './analytics-charts';
 import { portalField, portalPrimary } from './portal-styles';
 import { adminCard } from './admin-ui';
 import { AdminToolbar } from './admin-page-header';
+import { IconTile } from '../ui/icon-tile';
 
 /** The Workshops tab loads its own chunk when first opened (JS budget; the screen is already behind the admin lazy). */
 const WorkshopsTab = lazy(() =>
@@ -297,12 +299,7 @@ function Dashboard({
   if (isEmpty(data)) {
     return (
       <div className="rounded-card border border-dashed border-line-card bg-surface p-6 text-center">
-        <span
-          aria-hidden="true"
-          className="mx-auto flex size-12 items-center justify-center rounded-full bg-accent-soft text-2xl"
-        >
-          📈
-        </span>
+        <IconTile glyph={TrendingUp} tone="blue" size="md" className="mx-auto" />
         <p className="mt-3 text-sm text-muted">{t('analytics_api_empty')}</p>
       </div>
     );

@@ -14,6 +14,7 @@ import { formatDate } from '@/lib/format';
 import { portalField, portalPrimary, portalQuiet } from './portal-styles';
 import { adminCard } from './admin-ui';
 import { AdminToolbar } from './admin-page-header';
+import { StarRating } from '../reviews/star-rating';
 
 const TABS: readonly ReviewStatus[] = ['pending', 'approved', 'hidden'];
 
@@ -184,11 +185,7 @@ function ReviewCard({
 
   return (
     <article className={adminCard} aria-labelledby={`${id}-target`}>
-      <p className="text-sm font-bold text-star" aria-hidden="true">
-        {'★'.repeat(r.rating)}
-        {'☆'.repeat(5 - r.rating)}
-      </p>
-      <p className="sr-only">{t('average', { rating: r.rating })}</p>
+      <StarRating rating={r.rating} label={t('average', { rating: r.rating })} />
       <p id={`${id}-target`} className="mt-1 font-heading font-extrabold text-ink">
         {t(r.targetType === 'product' ? 'api_admin_onProduct' : 'api_admin_onWorkshop', {
           target: r.targetName,

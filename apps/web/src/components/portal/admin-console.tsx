@@ -12,11 +12,13 @@ import {
 import { useSelectedLayoutSegment } from 'next/navigation';
 import {
   Bell,
+  Bike,
   Bot,
+  CarFront,
   ChartColumn,
+  CircleCheck,
   Coins,
   FileDown,
-  CarFront,
   Gauge,
   Handshake,
   HardHat,
@@ -38,13 +40,13 @@ import {
   Store,
   Tag,
   Ticket,
+  Timer,
   TriangleAlert,
   Truck,
   UserCog,
   Users,
   Wrench,
   type LucideIcon,
-  Bike,
 } from 'lucide-react';
 import { useRef, useState, type ReactNode, type SyntheticEvent } from 'react';
 import { useAutoGrow } from '@/lib/use-auto-grow';
@@ -105,6 +107,7 @@ import { portalField, portalFieldBare, portalPrimary, portalQuiet } from './port
 import { offerLeftParams } from '@/lib/offer-time';
 import { Applications } from './admin-applications';
 import { GstInvoiceLine } from '@/components/commerce/gst-invoice-line';
+import { StarRating } from '../reviews/star-rating';
 
 /** Real sign-in: order routing reads and acts through the API; demo builds never load it (Stream C2, 2026-11-14). */
 // Cash-on-delivery requests (founder ruling 2026-11-26): loaded with the Customers section only.
@@ -642,7 +645,7 @@ function DeliveryOverride({ order }: { order: DemoOrder }) {
   return (
     <div className="mt-3 rounded-lg bg-pill p-3 text-sm">
       <p className="text-ink">
-        <span aria-hidden="true">🚚 </span>
+        <Truck aria-hidden="true" className="mr-1 inline size-4 align-[-0.2em]" />
         {t('outForDelivery', { attempts: order.delivery?.attempts ?? 0 })}
       </p>
       {open ? (
@@ -803,7 +806,7 @@ function RoutingCard({ order, now }: { order: DemoOrder; now: number }) {
 
       {state === 'awaiting_shop' && order.shop ? (
         <p className="mt-3 rounded-lg bg-warning-bg p-3 text-sm font-bold text-warning">
-          <span aria-hidden="true">⏱️ </span>
+          <Timer aria-hidden="true" className="mr-1 inline size-4 align-[-0.2em]" />
           {t('offeredTo', { shop: shopName(order.shop.slug) })} ·{' '}
           {t(
             'expiresIn',
@@ -820,7 +823,7 @@ function RoutingCard({ order, now }: { order: DemoOrder; now: number }) {
       ) : null}
       {state === 'confirmed' && order.shop ? (
         <p className="mt-3 rounded-lg bg-success-bg p-3 text-sm font-bold text-success">
-          <span aria-hidden="true">✅ </span>
+          <CircleCheck aria-hidden="true" className="mr-1 inline size-4 align-[-0.2em]" />
           {t('acceptedBy', { shop: shopName(order.shop.slug) })}
         </p>
       ) : null}
@@ -868,7 +871,10 @@ function RoutingCard({ order, now }: { order: DemoOrder; now: number }) {
                 className="flex flex-wrap items-center justify-between gap-2 rounded-tile border border-line-card p-3"
               >
                 <span className="min-w-0 text-sm">
-                  <span className="font-bold text-ink">🏪 {s.name}</span>
+                  <span className="font-bold text-ink">
+                    <Store aria-hidden="true" className="mr-1 inline size-4 align-[-0.2em]" />
+                    {s.name}
+                  </span>
                   {i === 0 ? (
                     <StatusBadge tone="success" className="ml-2">
                       {t('recommended')}
@@ -1097,7 +1103,8 @@ function ServiceRouting() {
                           className={`${portalQuiet} w-full justify-between`}
                         >
                           <span>
-                            🔧 {t('assignTo', { workshop: workshopNameFor(w.slug, w.name, locale) })}
+                            <Wrench aria-hidden="true" className="mr-1 inline size-4 align-[-0.2em]" />
+                            {t('assignTo', { workshop: workshopNameFor(w.slug, w.name, locale) })}
                           </span>
                           <span className="text-xs text-muted">★ {w.rating.toFixed(1)}</span>
                         </button>
@@ -1492,11 +1499,7 @@ function Reviews() {
         <ul className="mt-3 grid gap-3 xl:grid-cols-2">
           {pending.map((r) => (
             <li key={r.id} className={adminCard}>
-              <p className="text-sm font-bold text-star" aria-hidden="true">
-                {'★'.repeat(r.rating)}
-                {'☆'.repeat(5 - r.rating)}
-              </p>
-              <p className="sr-only">{`${String(r.rating)} / 5`}</p>
+              <StarRating rating={r.rating} label={`${String(r.rating)} / 5`} />
               <p data-user-content className="mt-1 font-heading font-extrabold text-ink">
                 {r.title}
               </p>

@@ -14,9 +14,12 @@ import {
 import {
   cleanPolicy,
   fillPolicyText,
+  isPolicyIcon,
+  POLICY_ICON_KEYS,
   POLICY_KEYS,
   POLICY_LIMITS,
   type PolicyDoc,
+  type PolicyIcon,
   type PolicyKey,
   type PolicyProblem,
 } from '@mechdost/shared/policy';
@@ -45,7 +48,8 @@ interface SectionDraft {
   id: number;
   heading: string;
   body: string;
-  emoji: string;
+  /** '' = automatic (the document icon). */
+  icon: PolicyIcon | '';
 }
 interface Form {
   title: string;
@@ -63,7 +67,7 @@ const toForm = (doc: PolicyDoc): Form => ({
     id: nextId++,
     heading: s.heading,
     body: s.body,
-    emoji: s.emoji ?? '',
+    icon: s.icon ?? '',
   })),
 });
 const toDoc = (form: Form): PolicyDoc => ({
@@ -73,7 +77,7 @@ const toDoc = (form: Form): PolicyDoc => ({
   sections: form.sections.map((s) => ({
     heading: s.heading,
     body: s.body,
-    ...(s.emoji.trim() ? { emoji: s.emoji.trim() } : {}),
+    ...(s.icon ? { icon: s.icon } : {}),
   })),
 });
 const isPolicy = (v: unknown): v is PolicyDoc => typeof v === 'object' && v !== null && 'sections' in v;
@@ -85,7 +89,8 @@ const PROBLEM_KEY = {
   too_many_sections: 'pol_err_tooMany',
   unknown_placeholder: 'pol_err_placeholder',
   date: 'pol_err_date',
-  emoji: 'pol_err_emoji',
+  emoji: 'pol_err_icon',
+  icon: 'pol_err_icon',
 } as const satisfies Record<PolicyProblem, string>;
 
 const POLICY_LABEL = {
@@ -466,7 +471,7 @@ function PolicyEditor({
                   </button>
                 </span>
               </div>
-              <div className="mt-2 grid gap-3 tab:grid-cols-[1fr_6rem]">
+              <div className="mt-2 grid gap-3 tab:grid-cols-[1fr_12rem]">
                 <div>
                   <label htmlFor={`${uid}-h${String(s.id)}`} className="text-xs font-bold text-muted">
                     {t('pol_fieldHeading')}
@@ -489,22 +494,28 @@ function PolicyEditor({
                 </div>
                 <div>
                   <label htmlFor={`${uid}-e${String(s.id)}`} className="text-xs font-bold text-muted">
-                    {t('pol_fieldEmoji')}
+                    {t('pol_fieldIcon')}
                   </label>
-                  <input
+                  <select
                     id={`${uid}-e${String(s.id)}`}
-                    maxLength={16}
-                    value={s.emoji}
+                    value={s.icon}
                     onChange={(e) => {
+                      const v = e.target.value;
+                      const icon: PolicyIcon | '' = isPolicyIcon(v) ? v : '';
                       edit((f) => ({
                         ...f,
-                        sections: f.sections.map((x) =>
-                          x.id === s.id ? { ...x, emoji: e.target.value } : x,
-                        ),
+                        sections: f.sections.map((x) => (x.id === s.id ? { ...x, icon } : x)),
                       }));
                     }}
-                    className={`${portalField} mt-1 text-center`}
-                  />
+                    className={`${portalField} mt-1`}
+                  >
+                    <option value="">{t('pol_iconAuto')}</option>
+                    {POLICY_ICON_KEYS.map((k) => (
+                      <option key={k} value={k}>
+                        {t(`pol_icon_${k}`)}
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </div>
               <label htmlFor={`${uid}-b${String(s.id)}`} className="mt-3 block text-xs font-bold text-muted">
@@ -536,7 +547,7 @@ function PolicyEditor({
           onClick={() => {
             edit((f) => ({
               ...f,
-              sections: [...f.sections, { id: nextId++, heading: '', body: '', emoji: '' }],
+              sections: [...f.sections, { id: nextId++, heading: '', body: '', icon: '' }],
             }));
           }}
           className={`${portalQuiet} disabled:opacity-40`}
@@ -610,7 +621,7 @@ function PolicyEditor({
             <p className="mt-2 text-sm text-muted">{fill(form.lead)}</p>
             <PolicySections
               sections={form.sections.map((s) => ({
-                emoji: s.emoji.trim() || '📄',
+                icon: s.icon || 'file',
                 title: fill(s.heading),
                 body: fill(s.body),
               }))}

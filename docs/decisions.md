@@ -4176,3 +4176,53 @@ Partner selection uses the QA accounts only (never `--include-user`), and "creat
 qualifies. A test workshop still named by QA network rows that cannot be unlinked stays unless `--with-network-links`
 (founder's call, Q-PURGE-3). Spec 14 notes the purge as the one exception to append-only. Runbook
 `docs/runbooks/purge-test-transactions.md`. Not applied yet: waits for the founder's OK (Q-PURGE-1…4).
+
+## 2026-12-02 — No emoji as icons: one SVG icon set (duotone tiles + plain lucide), with a small motion
+
+Founder: "the website still has emoji at some places", then "replace them with svgs or smth so we can add a lil smooth
+animation to it" and "give those svg a lil modern design that looks aesthetic and is easy to tell apart, eye-catchy but
+doesn't hurt our eyes". **Supersedes** the emoji parts of 2026-11-01 (emoji in empty states, partners page, promise
+strip, admin category emoji), 2026-11-01 "Emoji in navigation" (what was left of it: shop chips, cart), 2026-11-30
+"Emoji stay where they are not home tiles (shop filters, cart) until reviewed" and the 2026-11-30 rule that an emoji the
+admin saved still wins on a home tile.
+
+- **Rule:** no emoji is used as an icon or a label anywhere on the site (storefront, account, partner portals, admin
+  console, login, policies, map markers). Every icon is an SVG: plain lucide line icons for utility marks (buttons,
+  inputs, menus, inline meta such as a pin before an area, a lock before the delivery code), and the **duotone icon
+  tile** for prominent content icons (shop category chips, home category tiles, cart empty state and its category
+  links, partners cards, workshop promise strip, account overview tiles and empty states, policy section cards, demo
+  role chips, workshop cards, portal headings, admin empty states). Typography is not emoji and stays: ₹ → · × ✓ ★ ☆ ✕
+  ● ○ ⌘ © ™. Emoji people type (Mechanic Network posts and comments, reviews, chats) are their content and are kept.
+- **Visual style PENDING (founder, same day: "those svgs look horrible" about the hand-drawn set):** the branch still draws the tiles with our own placeholder drawings as a stand-in; the founder picks one of three styles built from professional MIT icon families (Option A Phosphor duotone in a calm tinted tile, B Tabler line with an even 1.5 px stroke in a tinted square, C bold: vivid colour chip per category with a crisp white Phosphor glyph, D bold: vivid Phosphor duotone on a light tint of its own hue; review sheets `icon-options-{A,B,C,D}.png` and round 2 `icon-directions-{1-soft3d,2-bulk,3-accent}.png`, Q-ICON-1; founder: "modern and sharp", "eye catchy and not dull"). C or D would need a second set of vivid tokens (decision when picked) and only the chosen SVGs are copied into the repo with their licence (no package dependency). The structure below (one `IconTile`, tones, motion, pickers, guard) stays whatever the style. **Craft rules for the copied SVGs** (lead 2026-12-02): 24 × 24 canvas with a 20 × 20 live area; stroke-based sets at stroke 2 on 24 (3 on 48, 1.5 on 16), `currentColor`, strokes on half-pixel coordinates for odd widths and whole for even, fills on integers, `fill-rule="evenodd"` for holes, optical centring of asymmetric glyphs, corner radius scaling with size; each icon checked in plain `currentColor` and cleaned SVGO-style (no editor attributes, transforms baked) before it lands; licence (MIT, Phosphor / Tabler) kept beside the files.
+- **Duotone tile** (`components/ui/icon-tile.tsx`): a soft tinted tile with a crisp line drawing (1.5–2 px stroke) over
+  a low-opacity fill of the drawing's main body. Our own drawings (the item-placeholder set: tyre, battery, oil can,
+  brake disc, filter, spark plug, bulb, chain, bearing, spray bottle, wrench, EV plug, nut, workshop, 2W / 3W / 4W)
+  or any lucide icon. Sizes 24 / 32 / 44 / 56 / 80 px with 16 / 18 / 24 / 32 / 40 px drawings (the 32 px drawing of the
+  56 px tile is tile artwork, exempt from the c-icon gate with a reason). Always `aria-hidden` next to visible text.
+- **New colours (rule 2):** eight calm icon tones, each a tile + line pair in light and dark (`--color-tone-{slate,
+amber, green, blue, teal, plum, rose, olive}` and `-bg`), low saturation, derived from the navy palette; the brand
+  orange is the `accent` tone (accent-soft pair) and is used sparingly (tools, workshop, services). Line on tile ≥ 5.5:1
+  in both themes (tokens test, non-text ≥ 3:1 required). Families differ by drawing as well as colour (never colour
+  alone): tyre slate, oil amber, battery green, bearing blue, filter teal, parts plum, accessories rose, EV olive,
+  tools accent.
+- **Motion (tokens `--duration-icon-in` 360 ms, `--duration-icon-touch` 280 ms, `--icon-stagger` 35 ms):** only the
+  drawing inside the tile moves, never the tile (no layout shift); transform and opacity only; no JS animation library.
+  `appear` settles the drawing in once (opacity + 3 px rise + 0.9→1 scale), staggered 35 ms per item and capped at 8
+  steps (cart empty state, partners cards; home tiles already have the scroll reveal). Inside a `.group` link or button
+  the drawing makes a small touch on hover **and on keyboard focus**: wheels, bearings and brake discs roll 30°, the
+  wrench and nut turn −14°, battery / oil / bulb / EV fill up (fill opacity 0.2 → 0.42), the rest lift 1.5 px.
+  Everything is off under `prefers-reduced-motion`.
+- **Admin control (rule 8):** the home layout's per-category **emoji** field is replaced by an **icon picker** (Admin →
+  Home layout: "Icon for Tyres", options = the drawings of the set, default "Its own icon"); stored as `icons` in
+  `site.home_layout` (`HOME_ICON_KEYS`, shared). Policy sections get an **icon picker** too (`icon`, one of
+  `POLICY_ICON_KEYS`, default the document icon) instead of the emoji box. The legacy `emoji` fields are still accepted
+  when read (no migration; the live database had none on 2026-12-02, read-only check of 744 text / jsonb columns) and are
+  never shown; the editors save them empty. The shop chips and cart links follow the category code (as before, they
+  never read the API layout). The demo-mode admin editor shows the icon but has no picker (demo storage only).
+- **Map markers:** workshop pins, the Mechanic Network pin and the address pin draw a line wrench / house (DOM-built SVG,
+  `lib/map-glyph.ts`), the map switch a satellite line icon.
+- **Guard:** `apps/web/test/no-emoji-icons.test.ts` fails on any Extended_Pictographic character or U+FE0F in
+  `apps/web/src`, `packages/shared/src` and the en / hi locale files (comments included), except © ® ™ and arrows, and
+  except the My Garage files, which another branch is rewriting (their one ⚠ mark is on the follow-up list).
+- **Shared:** `VEHICLE_ICON` (2W / 3W / 4W emoji) removed from `@mechdost/shared/vehicles`; the web draws the vehicle
+  types (`components/ui/vehicle-icon.tsx`, `lib/picture-frame.ts` `vehicleKind`). `lib/emoji.ts` deleted.

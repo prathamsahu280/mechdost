@@ -1,3 +1,4 @@
+import { NotebookText, Search, ThumbsUp } from 'lucide-react';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { RoadsideCard } from '@/components/roadside/roadside-promo';
@@ -9,6 +10,7 @@ import type { Locale } from '@/i18n/routing';
 import { DATA_MODE } from '@/lib/data-mode';
 import { alternatesFor, openGraphFor } from '@/lib/seo';
 import { site } from '@/lib/site';
+import { IconTile } from '@/components/ui/icon-tile';
 
 interface Props {
   params: Promise<{ locale: Locale }>;
@@ -32,9 +34,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 const PROMISES = [
-  { n: 1, emoji: '🔍' },
-  { n: 2, emoji: '👍' },
-  { n: 3, emoji: '📒' },
+  { n: 1, icon: Search, tone: 'blue' },
+  { n: 2, icon: ThumbsUp, tone: 'green' },
+  { n: 3, icon: NotebookText, tone: 'amber' },
 ] as const;
 
 /** Workshop finder (spec 06): location first, then nearby verified workshops. Demo data until the API ships. */
@@ -59,14 +61,9 @@ export default async function WorkshopsPage() {
         </ClientMessages>
       </div>
       <ul className="mt-12 grid gap-4 tab:grid-cols-3">
-        {PROMISES.map(({ n, emoji }) => (
+        {PROMISES.map(({ n, icon, tone }) => (
           <li key={n} className="reveal flex gap-4 rounded-tile border border-line-card bg-surface p-6">
-            <span
-              aria-hidden="true"
-              className="grid size-11 shrink-0 place-items-center rounded-xl bg-accent-soft text-[22px]"
-            >
-              {emoji}
-            </span>
+            <IconTile glyph={icon} tone={tone} size="md" />
             <div>
               <h2 className="font-heading text-lg font-bold text-ink">{t(`promise${n}Title`)}</h2>
               <p className="mt-1 text-sm text-muted">{t(`promise${n}Body`)}</p>

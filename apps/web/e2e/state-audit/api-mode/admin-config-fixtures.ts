@@ -50,7 +50,11 @@ function policyDoc(c: AuditCase, locale: 'en' | 'hi', title: string) {
     lead: long(c) ? loc(c) : locale === 'hi' ? 'सरल भाषा में।' : 'In plain words.',
     updatedOn: '2026-11-10',
     sections: [
-      { heading: locale === 'hi' ? 'हम कौन हैं' : 'Who we are', body: '{company}, {address}', emoji: '🏢' },
+      {
+        heading: locale === 'hi' ? 'हम कौन हैं' : 'Who we are',
+        body: '{company}, {address}',
+        icon: 'building',
+      },
       { heading: locale === 'hi' ? 'आपकी जानकारी' : 'Your details', body: text },
     ],
   };
@@ -168,7 +172,8 @@ export function layoutMocks(c: AuditCase): Mock[] {
                   ],
               hidden: custom ? ['partners'] : [],
               featured: custom ? ['tyres', 'filters', 'batteries', 'evEssentials'] : null,
-              emoji: custom ? { tyres: '🛞' } : {},
+              emoji: {},
+              icons: custom ? { tyres: 'battery' } : {},
               mapDefault: custom ? 'map' : 'satellite',
             },
             version: custom ? 2 : null,

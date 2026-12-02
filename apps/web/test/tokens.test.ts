@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { PEHCHAAN_TONES } from '../src/components/ustaad/common/pehchaan-tones';
+import { ICON_TONES } from '../src/lib/icon-tones';
 
 /** Guards WCAG 2.2 AA contrast for every text/background pair, in light and dark themes (docs/design-system.md). */
 const css = readFileSync(new URL('../../../packages/ui/src/tokens.css', import.meta.url), 'utf8');
@@ -137,6 +138,12 @@ const NON_TEXT_PAIRS: [fg: string, bg: string][] = [
   ['tag-edge-on-navy', 'navy'],
   ['tag-edge-on-navy', 'navy-raised'],
   ['accent-light', 'navy-raised'],
+  // Icon tones (decision 2026-12-02 "No emoji as icons"): the line on its tile and on the bare surface
+  ...ICON_TONES.flatMap((t): [string, string][] => [
+    [`tone-${t}`, `tone-${t}-bg`],
+    [`tone-${t}`, 'surface'],
+    [`tone-${t}`, 'bg'],
+  ]),
 ];
 
 describe.each([

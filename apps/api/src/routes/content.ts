@@ -11,7 +11,7 @@ import {
   unpublishContent,
 } from '@mechdost/db/repo';
 import { CONTENT_KEYS, CONTENT_LOCALES } from '@mechdost/shared/content';
-import { POLICY_KEYS, POLICY_LIMITS } from '@mechdost/shared/policy';
+import { POLICY_ICON_KEYS, POLICY_KEYS, POLICY_LIMITS } from '@mechdost/shared/policy';
 import type { SessionCache } from '../auth/session-cache';
 import { authenticate, requirePermission, requireVerified } from '../middleware/auth';
 import { rateLimit, RATE_RULES } from '../middleware/rate-limit';
@@ -43,6 +43,7 @@ const Policy = z
             heading: z.string().max(500),
             body: z.string().max(5000),
             emoji: z.string().max(16).optional(),
+            icon: z.enum(POLICY_ICON_KEYS).optional(),
           })
           .strict(),
       )

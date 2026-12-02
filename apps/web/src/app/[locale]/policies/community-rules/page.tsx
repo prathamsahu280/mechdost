@@ -48,8 +48,8 @@ export default async function CommunityRulesPage({ params }: Props) {
     <Container className="py-12 tab:py-16">
       <PageIntro eyebrow={t('eyebrow')} line1={t('title')} lead={t('lead')} />
       <PolicySections
-        sections={COMMUNITY_RULES_SECTIONS.map(({ key, emoji }) => ({
-          emoji,
+        sections={COMMUNITY_RULES_SECTIONS.map(({ key, icon }) => ({
+          icon,
           title: t(`${key}Title`),
           body: t(`${key}Body`),
         }))}

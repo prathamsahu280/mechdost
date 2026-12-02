@@ -1,5 +1,6 @@
 'use client';
 
+import { Mail, ShieldCheck, Smartphone, Store, UserRound } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
@@ -46,6 +47,8 @@ import { RECAPTCHA_HOST_CLASS, RecaptchaNotice } from './recaptcha-notice';
 import { useAutoSubmitCode } from '@/lib/auth/use-auto-submit-code';
 import { PasswordField, authInput, authInputBase } from './password-field';
 import { SessionEndedNotice } from './session-ended-notice';
+import { IconTile, type IconGlyph } from '../ui/icon-tile';
+import type { IconTone } from '@/lib/icon-tones';
 
 type Step =
   | 'signin'
@@ -85,12 +88,13 @@ const CODE_LENGTH = 6;
 const ANNOUNCE_BUSY_AFTER_MS = 700;
 /** Firebase reset links work once and expire after an hour; the demo link after 30 minutes. */
 const RESET_LINK_MINUTES = REAL ? 60 : 30;
-const ROLE_EMOJI: Record<DemoRole, string> = {
-  customer: '🙋',
-  shop: '🏪',
-  workshop: '🔧',
-  admin: '🛡️',
-  delivery_agent: '🛵',
+/** Demo role chips (decisions 2026-12-02 "No emoji as icons"). */
+const ROLE_ICON: Record<DemoRole, { glyph: IconGlyph; tone: IconTone }> = {
+  customer: { glyph: UserRound, tone: 'blue' },
+  shop: { glyph: Store, tone: 'plum' },
+  workshop: { glyph: 'workshop', tone: 'accent' },
+  admin: { glyph: ShieldCheck, tone: 'slate' },
+  delivery_agent: { glyph: 'vehicle2w', tone: 'teal' },
 };
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 /** The API's origin for a connection hint; a relative or missing base has none. */
@@ -1202,11 +1206,9 @@ export function LoginFlow() {
                         setError(null);
                         passwordRef.current?.focus();
                       }}
-                      className="press flex min-h-14 w-full items-center gap-2 rounded-button border border-line-card bg-surface px-3 py-2 text-left hover:bg-pill"
+                      className="group press flex min-h-14 w-full items-center gap-2 rounded-button border border-line-card bg-surface px-3 py-2 text-left hover:bg-pill"
                     >
-                      <span aria-hidden="true" className="text-[20px] leading-none">
-                        {ROLE_EMOJI[a.role]}
-                      </span>
+                      <IconTile glyph={ROLE_ICON[a.role].glyph} tone={ROLE_ICON[a.role].tone} size="sm" />
                       <span className="min-w-0 break-words">
                         <span className="block text-sm font-bold text-ink">{t(`role_${a.role}`)}</span>
                         <span data-user-content className="block break-words text-xs text-muted">
@@ -1327,15 +1329,15 @@ export function LoginFlow() {
           <ul className="mt-5 space-y-3">
             {(
               [
-                ['forgot-phone', '📱', t('forgotByPhone'), t('forgotByPhoneHint')],
+                ['forgot-phone', Smartphone, t('forgotByPhone'), t('forgotByPhoneHint')],
                 [
                   'forgot-email',
-                  '✉️',
+                  Mail,
                   t('forgotByEmail'),
                   t('forgotByEmailHint', { minutes: RESET_LINK_MINUTES }),
                 ],
               ] as const
-            ).map(([target, emoji, label, hint], i) => (
+            ).map(([target, icon, label, hint], i) => (
               <li key={target}>
                 <button
                   type="button"
@@ -1345,11 +1347,9 @@ export function LoginFlow() {
                     if (target === 'forgot-phone' && !phone) setPhone(normalisePhone(identifier) ?? '');
                     goTo(target);
                   }}
-                  className="press flex min-h-16 w-full items-center gap-3 rounded-tile border border-line-card bg-surface px-4 py-3 text-left hover:bg-pill"
+                  className="group press flex min-h-16 w-full items-center gap-3 rounded-tile border border-line-card bg-surface px-4 py-3 text-left hover:bg-pill"
                 >
-                  <span aria-hidden="true" className="text-[24px] leading-none">
-                    {emoji}
-                  </span>
+                  <IconTile glyph={icon} tone={target === 'forgot-phone' ? 'blue' : 'teal'} size="md" />
                   <span>
                     <span className="block text-sm font-bold text-ink">{label}</span>
                     <span className="block text-xs text-muted">{hint}</span>

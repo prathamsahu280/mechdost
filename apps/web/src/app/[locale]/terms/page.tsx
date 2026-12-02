@@ -25,24 +25,24 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 const SECTIONS = [
-  { key: 'who', emoji: '🏢' },
-  { key: 'account', emoji: '👤' },
-  { key: 'orders', emoji: '🛒' },
-  { key: 'payments', emoji: '💳' },
-  { key: 'returns', emoji: '🔁' },
-  { key: 'services', emoji: '🔧' },
-  { key: 'coins', emoji: '🪙' },
-  { key: 'messages', emoji: '💬' },
-  { key: 'use', emoji: '✅' },
-  { key: 'partners', emoji: '🤝' },
+  { key: 'who', icon: 'building' },
+  { key: 'account', icon: 'user' },
+  { key: 'orders', icon: 'cart' },
+  { key: 'payments', icon: 'card' },
+  { key: 'returns', icon: 'repeat' },
+  { key: 'services', icon: 'wrench' },
+  { key: 'coins', icon: 'coins' },
+  { key: 'messages', icon: 'message' },
+  { key: 'use', icon: 'check' },
+  { key: 'partners', icon: 'handshake' },
   // Ustaad Network rules (spec 23 § 13, 2026-11-26).
-  { key: 'ustaad', emoji: '🧰' },
-  { key: 'ustaadContent', emoji: '📸' },
-  { key: 'ustaadEnforcement', emoji: '🛡️' },
-  { key: 'liability', emoji: '⚖️' },
-  { key: 'privacy', emoji: '🔒' },
-  { key: 'changes', emoji: '📝' },
-  { key: 'contact', emoji: '📞' },
+  { key: 'ustaad', icon: 'toolbox' },
+  { key: 'ustaadContent', icon: 'camera' },
+  { key: 'ustaadEnforcement', icon: 'shield' },
+  { key: 'liability', icon: 'scale' },
+  { key: 'privacy', icon: 'lock' },
+  { key: 'changes', icon: 'pen' },
+  { key: 'contact', icon: 'phone' },
 ] as const;
 
 /**
@@ -72,8 +72,8 @@ export default async function TermsPage({ params }: Props) {
     <Container className="py-12 tab:py-16">
       <PageIntro eyebrow={t('eyebrow')} line1={t('title')} lead={t('lead')} />
       <PolicySections
-        sections={SECTIONS.map(({ key, emoji }) => ({
-          emoji,
+        sections={SECTIONS.map(({ key, icon }) => ({
+          icon,
           title: t(`${key}Title`),
           body: t(`${key}Body`, { company, address: registeredAddress }),
         }))}

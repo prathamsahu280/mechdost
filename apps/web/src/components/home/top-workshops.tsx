@@ -5,11 +5,13 @@ import { formatPrice } from '@/lib/format';
 import { StarRating } from '../reviews/star-rating';
 import { HideIfSuspended } from '../site/site-overrides';
 import { ButtonLink } from '../ui/button-link';
-import { VEHICLE_ICON } from '@mechdost/shared/vehicles';
 import { LocalLink } from '../ui/local-link';
 import { Container, Eyebrow } from '../ui/page-intro';
 import { DATA_MODE } from '@/lib/data-mode';
 import { TopWorkshopsApi } from './top-workshops-api';
+import { MapPin, Van, Zap } from 'lucide-react';
+import { vehicleKind } from '@/lib/picture-frame';
+import { IconTile } from '../ui/icon-tile';
 
 /** Top-rated workshops: from the API in real data mode (Stream E), else the demo data. Server-only. */
 export function TopWorkshops({ region }: { region: string }) {
@@ -47,20 +49,18 @@ function DemoTopWorkshops({ region }: { region: string }) {
               <li>
                 <article className="flex h-full flex-col rounded-card border border-line-card bg-surface p-5 shadow-card">
                   <div className="flex items-start gap-3">
-                    <span
-                      aria-hidden="true"
-                      className="grid size-12 shrink-0 place-items-center rounded-xl bg-accent-soft text-[24px]"
-                    >
-                      {VEHICLE_ICON[w.vehicles.includes('4W') ? '4W' : (w.vehicles[0] ?? '2W')]}
-                    </span>
+                    <IconTile
+                      glyph={vehicleKind(w.vehicles.includes('4W') ? '4W' : (w.vehicles[0] ?? '2W'))}
+                      size="md"
+                    />
                     <div className="min-w-0">
                       <h3 className="font-heading text-lg leading-snug font-extrabold text-ink">
                         <LocalLink href={`/workshops/${w.slug}`} className="hover:underline">
                           {w.name}
                         </LocalLink>
                       </h3>
-                      <p className="text-sm text-muted">
-                        <span aria-hidden="true">📍 </span>
+                      <p className="flex items-center gap-1 text-sm text-muted">
+                        <MapPin aria-hidden="true" className="size-3.5 shrink-0" />
                         {w.area} · {w.pincode}
                       </p>
                     </div>
@@ -81,13 +81,13 @@ function DemoTopWorkshops({ region }: { region: string }) {
                     <li className="rounded-lg bg-pill px-2 py-1 text-ink">{w.vehicles.join(' · ')}</li>
                     {w.pickup ? (
                       <li className="rounded-lg bg-pill px-2 py-1 text-ink">
-                        <span aria-hidden="true">🚐 </span>
+                        <Van aria-hidden="true" className="mr-1 inline size-3.5 align-[-0.2em]" />
                         {t('pickup')}
                       </li>
                     ) : null}
                     {w.ev ? (
                       <li className="rounded-lg bg-pill px-2 py-1 text-ink">
-                        <span aria-hidden="true">⚡ </span>
+                        <Zap aria-hidden="true" className="mr-1 inline size-3.5 align-[-0.2em]" />
                         {t('ev')}
                       </li>
                     ) : null}

@@ -12,6 +12,7 @@ import { formatPrice } from '@/lib/format';
 import { funnelBars, ratingText, reasonKey } from '@/lib/workshop-analytics-view';
 import { portalCard } from './portal-styles';
 import { BulletBar } from '@/components/partner';
+import { IconTile } from '../ui/icon-tile';
 
 /**
  * The numbers of one workshop (the portal's Performance) or of all workshops of a city (the admin Workshops tab),
@@ -32,12 +33,7 @@ export function WorkshopStatsView({
   if (stats.requests === 0) {
     return (
       <div className="rounded-card border border-dashed border-line-card bg-surface p-6 text-center">
-        <span
-          aria-hidden="true"
-          className="mx-auto flex size-12 items-center justify-center rounded-full bg-accent-soft text-2xl"
-        >
-          🔧
-        </span>
+        <IconTile glyph={'workshop'} size="md" className="mx-auto" />
         <p className="mt-3 font-bold text-ink">{t('empty')}</p>
         <p className="mt-1 text-sm text-muted">{t('empty_hint')}</p>
       </div>

@@ -1,5 +1,6 @@
 'use client';
 
+import { TrendingUp } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState, type ReactNode, type SyntheticEvent } from 'react';
 import { resolveAnalyticsRange } from '@mechdost/shared/analytics-range';
@@ -21,6 +22,7 @@ import { DailyBars, DataTable } from './analytics-charts';
 import { adminCard } from './admin-ui';
 import { AdminToolbar } from './admin-page-header';
 import { portalField, portalPrimary, portalQuiet } from './portal-styles';
+import { IconTile } from '../ui/icon-tile';
 
 type Funnel = Growth['funnels']['shopping'] | Growth['funnels']['signup'];
 
@@ -247,12 +249,7 @@ function GrowthBody({
   if (growthIsEmpty(data)) {
     return (
       <div className="rounded-card border border-dashed border-line-card bg-surface p-6 text-center">
-        <span
-          aria-hidden="true"
-          className="mx-auto flex size-12 items-center justify-center rounded-full bg-accent-soft text-2xl"
-        >
-          📈
-        </span>
+        <IconTile glyph={TrendingUp} tone="green" size="md" className="mx-auto" />
         <p className="mt-3 text-sm text-muted">{t('empty')}</p>
         <p className="mt-2 text-xs text-muted">{fresh}</p>
       </div>

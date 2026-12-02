@@ -31,7 +31,7 @@ export type PostGone = 'hidden' | 'deleted' | 'muted' | 'blocked';
 /**
  * One post in the feed (spec 23 § 4 flows 4–5; founder: "something an Indian mechanic would actually use"): who and
  * when, the words (corrected text with "see original"), a fix log or tip, tags, big media, then four actions with icons
- * and words: ♥ Like with the count, Comment with the count, Save, and WhatsApp share (a teaser link: no post text
+ * and words: heart Like with the count, Comment with the count, Save, and WhatsApp share (a teaser link: no post text
  * leaves the network, SR-44). ⋯ opens report, hide, mute and block (or delete for one's own post). Likes and saves
  * change at once and roll back if the API says no; every outcome is read out in one live region.
  */

@@ -1,5 +1,6 @@
 'use client';
 
+import { BellOff } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { useLocale, useTranslations } from 'next-intl';
 import { useId, useState, type SyntheticEvent } from 'react';
@@ -62,7 +63,7 @@ function DemoNotifications({ actor, defaults }: { actor: string; defaults: Notif
         className="rounded-card border border-line-card bg-private-bg p-4 text-sm text-private"
       >
         <p className="font-bold">
-          <span aria-hidden="true">📴 </span>
+          <BellOff aria-hidden="true" className="mr-1 inline size-4 align-[-0.2em]" />
           {t('notify_status_off')}
         </p>
         <p className="mt-1">{t('notify_status_body')}</p>

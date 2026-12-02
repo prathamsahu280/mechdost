@@ -1,5 +1,6 @@
 'use client';
 
+import { Ban } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { usePartnerStatus, type PartnerKind } from '@/demo/partner-status';
@@ -28,7 +29,7 @@ export function PartnerGate({
     return (
       <section aria-labelledby="suspended-title" className={`${portalCard} border-error`}>
         <h2 id="suspended-title" className="font-heading text-xl font-extrabold text-ink">
-          <span aria-hidden="true">⛔ </span>
+          <Ban aria-hidden="true" className="mr-1 inline size-4 align-[-0.2em]" />
           {t('suspendedTitle')}
         </h2>
         <p className="mt-2 text-sm text-ink">{t('suspendedBody')}</p>

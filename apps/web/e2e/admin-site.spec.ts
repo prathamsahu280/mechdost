@@ -39,7 +39,9 @@ test.describe('admin site customisation (spec 08)', () => {
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Automotive essentials.');
   });
 
-  test('home sections can be hidden and reordered; categories featured with new emoji', async ({ page }) => {
+  test('home sections can be hidden and reordered; categories featured, each with its own icon', async ({
+    page,
+  }) => {
     await signInAsAdmin(page, '/admin/layout');
     // Hide the FAQ, move workshops to the top.
     await page.getByRole('listitem').filter({ hasText: 'Questions (FAQ)' }).getByLabel('Show').uncheck();
@@ -48,14 +50,9 @@ test.describe('admin site customisation (spec 08)', () => {
     await page.getByRole('button', { name: 'Save changes' }).first().click();
     await expect(page.getByRole('status').filter({ hasText: 'Saved.' }).first()).toBeVisible();
 
-    // Feature EV essentials instead of bearings, with a new emoji for tyres.
+    // Feature EV essentials instead of bearings (the icon follows the category; no emoji field since 2026-12-02).
     await page.getByRole('checkbox', { name: /^Bearings/ }).uncheck();
     await page.getByRole('checkbox', { name: /^EV essentials/ }).check();
-    await page.getByLabel('Emoji for Tyres').fill('🚗');
-    await page.getByLabel('Emoji for Filters').fill('abc');
-    await page.getByRole('button', { name: 'Save changes' }).nth(1).click();
-    await expect(page.getByText('Use a single emoji for Filters.')).toBeVisible();
-    await page.getByLabel('Emoji for Filters').fill('');
     await page.getByRole('button', { name: 'Save changes' }).nth(1).click();
     await expect(page.getByText(/Category shortcuts · saved/)).toBeVisible();
 
@@ -67,7 +64,7 @@ test.describe('admin site customisation (spec 08)', () => {
     const tiles = page.getByRole('region', { name: 'What does your vehicle need?' });
     await expect(tiles.getByRole('link', { name: /EV essentials/ })).toBeVisible();
     await expect(tiles.getByRole('link', { name: /Bearings/ })).toBeHidden();
-    await expect(page.locator('[data-home-category="tyres"] [aria-hidden="true"]').first()).toHaveText('🚗');
+    await expect(page.locator('[data-home-category="tyres"] [data-slot="icon-tile"] svg')).toBeVisible();
 
     // The layout survives a full reload (applied before first paint) and resets cleanly.
     await page.reload();

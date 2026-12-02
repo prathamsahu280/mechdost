@@ -1426,7 +1426,7 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     code: 'API-ADM-LAYOUT',
     page: 'Admin → Home layout, real sign-in',
     component:
-      'Home layout editor on the API: section order and visibility, category tiles with emoji, map default, city picker; default, saved layout, load error',
+      'Home layout editor on the API: section order and visibility, category tiles with their icon tile and icon picker (no emoji, 2026-12-02), map default, city picker; default, saved layout (one picked icon), load error',
     path: '/admin/layout',
     scope: 'main',
     strategy: 'pairwise',

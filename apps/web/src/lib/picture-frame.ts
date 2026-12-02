@@ -54,3 +54,8 @@ export const CATEGORY_KEY_KIND: Readonly<Record<CategoryKey, PlaceholderKind>> =
   workshopTools: 'tool',
   evEssentials: 'ev',
 };
+
+/** Vehicle type code (`2W`, `3W`, `4W`) → its drawing (light module: client lists and pickers import it). */
+export function vehicleKind(type: string | null | undefined): PlaceholderKind {
+  return type === '2W' ? 'vehicle2w' : type === '3W' ? 'vehicle3w' : 'vehicle4w';
+}

@@ -1,7 +1,25 @@
 'use client';
 
 import { SessionEndedNotice } from '../auth/session-ended-notice';
-import { BadgeCheck, ChevronRight, MessagesSquare, Package, Trash2, UserRound, Wrench } from 'lucide-react';
+import {
+  BadgeCheck,
+  Bell,
+  ChevronRight,
+  Coins,
+  CreditCard,
+  Heart,
+  House,
+  LifeBuoy,
+  Lock,
+  MapPin,
+  MessagesSquare,
+  Package,
+  Trash2,
+  Undo2,
+  UserRound,
+  Wrench,
+  type LucideIcon,
+} from 'lucide-react';
 import { useSelectedLayoutSegment } from 'next/navigation';
 import { PortalNavLink } from '@/components/portal/portal-nav-link';
 import Link from 'next/link';
@@ -31,6 +49,8 @@ import {
   type DemoAccount,
 } from '@/demo/session';
 import { VehicleSummary } from './vehicles-demo';
+import { IconTile } from '../ui/icon-tile';
+import type { IconTone } from '@/lib/icon-tones';
 import { CoinsSection } from './coins-section';
 import { useTickets } from '@/demo/support';
 import { SupportSection } from './support-section';
@@ -90,20 +110,22 @@ const sectionFallback = <div className="skeleton h-72 rounded-card" aria-hidden=
 /** Grid columns by tile count (literal classes so Tailwind sees them). */
 const STAT_COLS: Record<number, string> = { 1: 'grid-cols-1', 2: 'grid-cols-2', 3: 'grid-cols-3' };
 
-const SECTION_EMOJI: Record<AccountSection, string> = {
-  overview: '🏠',
-  orders: '📦',
-  refunds: '↩️',
-  services: '🔧',
-  quotes: '💬',
-  coins: '🪙',
-  payments: '💳',
-  support: '🛟',
-  addresses: '📍',
-  wishlist: '💛',
-  notifications: '🔔',
-  privacy: '🔒',
-  profile: '👤',
+/** Each account section's icon and tone (decisions 2026-12-02 "No emoji as icons"): plain in the side menu, a tinted
+ * tile on the overview tiles and empty states. */
+const SECTION_ICON: Record<AccountSection, { icon: LucideIcon; tone: IconTone }> = {
+  overview: { icon: House, tone: 'slate' },
+  orders: { icon: Package, tone: 'blue' },
+  refunds: { icon: Undo2, tone: 'amber' },
+  services: { icon: Wrench, tone: 'accent' },
+  quotes: { icon: MessagesSquare, tone: 'teal' },
+  coins: { icon: Coins, tone: 'amber' },
+  payments: { icon: CreditCard, tone: 'green' },
+  support: { icon: LifeBuoy, tone: 'rose' },
+  addresses: { icon: MapPin, tone: 'teal' },
+  wishlist: { icon: Heart, tone: 'rose' },
+  notifications: { icon: Bell, tone: 'plum' },
+  privacy: { icon: Lock, tone: 'slate' },
+  profile: { icon: UserRound, tone: 'blue' },
 };
 
 const card = 'rounded-card border border-line-card bg-surface p-5 shadow-card tab:p-6';
@@ -359,9 +381,7 @@ function SectionNav({ current }: { current: AccountSection }) {
                   active ? 'bg-accent-soft text-accent-soft-text' : 'text-ink hover:bg-pill'
                 }`}
               >
-                <span aria-hidden="true" className="text-[16px] leading-none">
-                  {SECTION_EMOJI[s]}
-                </span>
+                <NavIcon icon={SECTION_ICON[s].icon} />
                 {t(`nav_${s}`)}
                 {waiting[s] ? (
                   <span className="rounded-full bg-accent-button px-1.5 text-xs font-extrabold text-white tabular-nums">
@@ -455,11 +475,9 @@ function Overview({ account, savingsOverride }: { account: DemoAccount; savingsO
           <li key={s} className="min-w-0">
             <Link
               href={`${prefix}/account/${s}`}
-              className={`${card} press block h-full p-3 hover:shadow-card-hover tab:p-5`}
+              className={`${card} group press block h-full p-3 hover:shadow-card-hover tab:p-5`}
             >
-              <span aria-hidden="true" className="text-[22px] leading-none">
-                {SECTION_EMOJI[s]}
-              </span>
+              <IconTile glyph={SECTION_ICON[s].icon} tone={SECTION_ICON[s].tone} size="sm" />
               <span className="mt-2 block font-heading text-3xl font-extrabold text-ink tabular-nums">
                 {n}
               </span>
@@ -516,14 +534,15 @@ function ListSection({
   id,
   title,
   empty,
-  emoji,
+  section,
   next,
   children,
 }: {
   id: string;
   title: string;
   empty: string | null;
-  emoji: string;
+  /** Whose icon the empty state shows. */
+  section: AccountSection;
   next: { href: string; label: string; track: string };
   children: ReactNode;
 }) {
@@ -543,12 +562,7 @@ function ListSection({
       </div>
       {empty ? (
         <div className="mt-3 flex items-center gap-4 rounded-card border border-dashed border-line-card bg-surface p-5">
-          <span
-            aria-hidden="true"
-            className="grid size-12 shrink-0 place-items-center rounded-xl bg-accent-soft text-[24px]"
-          >
-            {emoji}
-          </span>
+          <IconTile glyph={SECTION_ICON[section].icon} tone={SECTION_ICON[section].tone} size="md" />
           <div className="min-w-0">
             <p className="text-sm text-muted">{empty}</p>
             <Link
@@ -613,7 +627,7 @@ function OrdersList({ limit }: { limit?: number }) {
               ? t('ordersEmpty')
               : null
       }
-      emoji="📦"
+      section="orders"
       next={{ href: `${prefix}/shop`, label: t('shopNow'), track: 'account_next_orders' }}
     >
       {orders.map((order) => (
@@ -656,7 +670,7 @@ function ServicesList({ limit }: { limit?: number }) {
               ? t('servicesEmpty')
               : null
       }
-      emoji="🔧"
+      section="services"
       next={{ href: `${prefix}/workshops`, label: t('bookService'), track: 'account_next_services' }}
     >
       {requests.map((req) => (
@@ -697,7 +711,7 @@ function QuotesList({ limit }: { limit?: number }) {
               ? t('quotesEmpty')
               : null
       }
-      emoji="💬"
+      section="quotes"
       next={{ href: `${prefix}/quotes/new`, label: t('newQuote'), track: 'account_next_quotes' }}
     >
       {quotes.map((quote) => (
@@ -777,7 +791,7 @@ function Addresses({ account }: { account: DemoAccount }) {
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="flex flex-wrap items-center gap-2 font-heading font-extrabold text-ink">
-                  <span aria-hidden="true">📍</span>
+                  <MapPin aria-hidden="true" className="size-4 shrink-0" />
                   {a.label ? <span data-user-content>{a.label}</span> : t('labelDefault')}
                   {a.isDefault ? (
                     <span className="rounded-pill bg-success-bg px-2 py-0.5 text-[11px] font-extrabold text-success">
@@ -994,4 +1008,9 @@ function SignOutButton() {
       {t('signOut')}
     </button>
   );
+}
+
+/** Plain line icon of a side-menu row (utility icons stay plain lucide; tiles are for content). */
+function NavIcon({ icon: Icon }: { icon: LucideIcon }) {
+  return <Icon aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.9} />;
 }

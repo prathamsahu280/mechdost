@@ -16,6 +16,7 @@ import {
   toHybrid,
   type MapMode,
 } from '@/lib/map-styles';
+import { mapGlyph } from '@/lib/map-glyph';
 
 export interface MapPoint {
   slug: string;
@@ -66,7 +67,9 @@ function workshopPin(name: string, active: boolean): HTMLButtonElement {
   button.setAttribute('aria-pressed', String(active));
   const body = el('span', 'md-map-pin__body');
   body.setAttribute('aria-hidden', 'true');
-  body.append(el('span', 'md-map-pin__glyph', '🔧'));
+  const glyph = el('span', 'md-map-pin__glyph');
+  glyph.append(mapGlyph('wrench'));
+  body.append(glyph);
   const tip = el('span', 'md-map-pin__tip', name);
   tip.setAttribute('aria-hidden', 'true');
   button.append(body, tip);
@@ -139,8 +142,9 @@ function modeControl(label: string, initial: MapMode, onChange: (mode: MapMode) 
   const group = el('div', 'maplibregl-ctrl maplibregl-ctrl-group');
   const button = el('button', 'md-map-mode');
   button.type = 'button';
-  const icon = el('span', 'md-map-mode__icon', '🛰️');
+  const icon = el('span', 'md-map-mode__icon');
   icon.setAttribute('aria-hidden', 'true');
+  icon.append(mapGlyph('satellite'));
   button.append(icon, el('span', '', label));
   let mode = initial;
   button.setAttribute('aria-pressed', String(mode === 'satellite'));

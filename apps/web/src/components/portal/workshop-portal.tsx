@@ -20,6 +20,7 @@ import { WorkshopRoadside } from './workshop-roadside';
 import { JobCard, RequestSummary } from './workshop-job';
 import { useWorkshopAccount } from './workshop/workshop-frame';
 import { portalCard, portalField, portalPrimary, portalQuiet } from './portal-styles';
+import { IconTile } from '../ui/icon-tile';
 
 const SLOTS = ['morning', 'afternoon', 'evening'] as const;
 
@@ -142,7 +143,10 @@ function WorkshopRequests({ workshopSlug, tab }: { workshopSlug: string; tab: 't
     <>
       {workshop ? (
         <section className="blueprint rounded-card p-6 text-white shadow-card">
-          <h2 className="font-heading text-2xl font-extrabold">🔧 {workshop.name}</h2>
+          <h2 className="flex items-center gap-3 font-heading text-2xl font-extrabold">
+            <IconTile glyph="workshop" size="sm" />
+            {workshop.name}
+          </h2>
           <p className="mt-1 text-sm text-white/80">
             {workshop.area} · {workshop.pincode} · ★&nbsp;{workshop.rating.toFixed(1)}
           </p>

@@ -194,6 +194,51 @@
   }
 }
 
+/* Icon tiles (decision 2026-12-02 "No emoji as icons", components/ui/icon-tile.tsx). Only the drawing inside the
+   tile moves (`.icon-art`), never the tile, so nothing shifts; transform and opacity only. `appear` settles the
+   drawing in once, lightly staggered and capped at 8 steps; a `.group` link or button gives the drawing its touch on
+   hover and on keyboard focus alike. All of it is off under prefers-reduced-motion. */
+.icon-tile .icon-art {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.icon-tile .icon-fill {
+  opacity: 0.2;
+}
+@keyframes icon-settle {
+  from {
+    opacity: 0;
+    transform: translateY(3px) scale(0.9);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .icon-tile .icon-art {
+    transition: transform var(--duration-icon-touch) var(--ease-spring-snappy);
+  }
+  .icon-tile .icon-fill {
+    transition: opacity var(--duration-icon-touch) var(--ease-out-soft);
+  }
+  .icon-tile[data-appear] .icon-art {
+    animation: icon-settle var(--duration-icon-in) var(--ease-out-soft) backwards;
+    animation-delay: calc(min(var(--icon-i, 0), 8) * var(--icon-stagger));
+  }
+  :is(.group:hover, .group:focus-visible) .icon-tile[data-motion='lift'] .icon-art {
+    transform: translateY(-1.5px) scale(1.06);
+  }
+  :is(.group:hover, .group:focus-visible) .icon-tile[data-motion='spin'] .icon-art {
+    transform: rotate(30deg);
+  }
+  :is(.group:hover, .group:focus-visible) .icon-tile[data-motion='turn'] .icon-art {
+    transform: rotate(-14deg);
+  }
+  :is(.group:hover, .group:focus-visible) .icon-tile[data-motion='fill'] .icon-art {
+    transform: scale(1.04);
+  }
+  :is(.group:hover, .group:focus-visible) .icon-tile[data-motion='fill'] .icon-fill {
+    opacity: 0.42;
+  }
+}
+
 /* Brand logo artwork swap without JS: navy + orange on light, white + orange on dark (same trigger as the theme icon). */
 .brand-logo-dark {
   display: none;
@@ -383,7 +428,8 @@
     background-color var(--duration-fast) var(--ease-out-soft);
 }
 .md-map-pin__glyph {
-  font-size: 15px;
+  display: grid;
+  color: #fff;
   line-height: 1;
   transform: rotate(45deg);
 }
@@ -575,7 +621,7 @@
   color: #fff;
 }
 .md-map-mode__icon {
-  font-size: 15px;
+  display: grid;
   line-height: 1;
 }
 .md-map .maplibregl-ctrl-attrib a {

@@ -1,7 +1,8 @@
-import { MessageCircle, Phone } from 'lucide-react';
+import { LifeBuoy, MessageCircle, Phone } from 'lucide-react';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { Container, PageIntro } from '@/components/ui/page-intro';
+import { IconTile } from '@/components/ui/icon-tile';
 import type { Locale } from '@/i18n/routing';
 import { alternatesFor } from '@/lib/seo';
 import { GrievanceOfficer } from '@/components/site/company-legal';
@@ -77,12 +78,7 @@ export default async function CompanyPage({ params }: Props) {
           aria-labelledby="complaints-title"
           className="flex gap-4 rounded-card border border-line-card bg-surface p-5 shadow-card tab:p-6"
         >
-          <span
-            aria-hidden="true"
-            className="grid size-12 shrink-0 place-items-center rounded-xl bg-accent-soft text-[24px]"
-          >
-            🛟
-          </span>
+          <IconTile glyph={LifeBuoy} tone="slate" size="md" />
           <div>
             <h2 id="complaints-title" className="font-heading text-lg font-extrabold text-ink">
               {t('complaintsTitle')}

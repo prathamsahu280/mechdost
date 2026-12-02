@@ -1,15 +1,18 @@
 import { Phone } from 'lucide-react';
+import type { PolicyIcon } from '@mechdost/shared/policy';
 import { site } from '@/lib/site';
+import { IconTile } from './icon-tile';
+import { POLICY_ICON } from './policy-icon';
 
 export interface PolicySectionItem {
-  emoji: string;
+  icon: PolicyIcon;
   title: string;
   body: string;
 }
 
 /**
  * The body of every policy page (privacy, returns, delivery, workshop bookings): one card per section with a
- * decorative emoji, then the support number and the "last updated" line. Server-only; the copy arrives
+ * line icon on a soft tile (decisions 2026-12-02 "No emoji as icons"), then the support number and the "last updated" line. Server-only; the copy arrives
  * translated. When the storefront reads the content API, the same sections come from `GET /v1/content/policies`.
  */
 export function PolicySections({
@@ -32,12 +35,7 @@ export function PolicySections({
             key={s.title}
             className="flex gap-4 rounded-card border border-line-card bg-surface p-5 shadow-card tab:p-6"
           >
-            <span
-              aria-hidden="true"
-              className="grid size-12 shrink-0 place-items-center rounded-xl bg-accent-soft text-[24px]"
-            >
-              {s.emoji}
-            </span>
+            <IconTile glyph={POLICY_ICON[s.icon]} tone="slate" size="md" />
             <div>
               <h2 className="font-heading text-lg font-extrabold text-ink">{s.title}</h2>
               <p className="mt-1 text-sm leading-relaxed text-muted">{s.body}</p>
