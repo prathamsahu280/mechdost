@@ -2101,7 +2101,7 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     code: 'API-USTAAD-PREVIEW',
     page: 'Mechanic Network placeholder (/ustaad), signed out',
     component:
-      'Blurred, inert, aria-hidden sample posts (made-up names, plain-gradient photo blocks) under a blue shield; one card: "for verified mechanics and workshops", Apply as a mechanic (primary), Sign in (returns to /ustaad); nothing from the real feed fetched; card clear of the phone dock; scrolled 600 px the card stays pinned inside the viewport above the dock',
+      'Teaser feed (founder 2026-12-03, "catfish them"): made-up "Sample" posts, each inert + aria-hidden, from the locale files only: post 1 an Ask an Ustaad question with a Verified Ustaad best answer whose key part is blurred under a "Join to read the answer" lock; then the join card IN the feed column (same width and left edge as the posts): "for verified mechanics and workshops", Apply as a mechanic (primary), Sign in (returns to /ustaad); then teased posts (Ustaads near Telibandha with blurred faces, a job with the pay readable and the garage name blurred, a fix cut mid-sentence, then more and more blur); a slim bar (data-pinned-card) sticky to the bottom above the phone tab bar, shown only once the join card has scrolled away (CSS scroll timeline), Apply + Sign in; nothing from the real feed fetched; scrolled 600 px the bar is inside the viewport',
     path: '/ustaad',
     scope: 'main',
     strategy: 'pairwise',
@@ -2116,7 +2116,7 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     code: 'API-USTAAD-ENTRY',
     page: 'Mechanic Network placeholder (/ustaad), signed in but not a member',
     component:
-      'The same blurred sample under the blue shield; the card by application: none = Apply as a mechanic (no Sign in link); in review = "being checked" line and See verification progress (opens the application status); rejected = "not approved, apply again" and Apply; lookup failed = a note and Apply (never a crash); loading = a skeleton holding the card\'s space; staff2fa = staff whose staff session expired: "Staff sign-in needed" and one Sign in again button (never Apply as a mechanic); nothing from the real feed drawn',
+      'The same teaser feed; the in-feed join card by application: none = Apply as a mechanic (no Sign in link); in review = "being checked" line and See verification progress (opens the application status); rejected = "not approved, apply again" and Apply; lookup failed = a note and Apply (never a crash); loading = a skeleton holding the card\'s space; staff2fa = staff whose staff session expired: "Staff sign-in needed" and one Sign in again button (never Apply as a mechanic); nothing from the real feed drawn',
     path: '/ustaad',
     scope: 'main',
     strategy: 'pairwise',

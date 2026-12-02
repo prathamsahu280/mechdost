@@ -729,3 +729,50 @@
     animation: none;
   }
 }
+
+/*
+ * Mechanic Network placeholder (founder 2026-12-03): the slim join bar shows only once the join card has scrolled
+ * away, so a screen never shows two "Apply" buttons. CSS scroll-driven animation on the card's view timeline; no JS.
+ * Browsers without scroll timelines keep the bar always visible (it still sits only under the teased posts).
+ * Reduced motion: the bar fades without moving.
+ */
+@supports (animation-timeline: view()) {
+  .u-preview {
+    timeline-scope: --u-join;
+  }
+  .u-preview-join {
+    view-timeline-name: --u-join;
+  }
+  .u-preview-bar {
+    animation: u-preview-bar linear both;
+    animation-timeline: --u-join;
+    animation-range: exit 0% exit 50%;
+  }
+}
+@keyframes u-preview-bar {
+  from {
+    opacity: 0;
+    visibility: hidden;
+    translate: 0 12px;
+  }
+  to {
+    opacity: 1;
+    visibility: visible;
+    translate: 0 0;
+  }
+}
+@keyframes u-preview-bar-still {
+  from {
+    opacity: 0;
+    visibility: hidden;
+  }
+  to {
+    opacity: 1;
+    visibility: visible;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .u-preview-bar {
+    animation-name: u-preview-bar-still;
+  }
+}

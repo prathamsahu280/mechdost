@@ -1,99 +1,382 @@
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
+import { BrakeDiscArt, PreviewIcon, VerifiedMark, WheelStarArt } from '@/components/ustaad/preview-art';
 import { ButtonLink } from '@/components/ui/button-link';
 import type { Locale } from '@/i18n/routing';
 import { localePath } from '@/lib/locale-path';
 
-/** Eight made-up posts (the four texts cycled) so the preview is long enough to scroll under the pinned card. */
-const SAMPLES = [1, 2, 3, 4, 5, 6, 7, 8] as const;
-/** Fake photo blocks: plain gradients from the info tokens, no images (founder 2026-12-01). */
-const PHOTO_TONES = [
-  'from-info-bg to-pill',
-  'from-pill to-surface-alt',
-  'from-surface-alt to-info-bg',
-  'from-info-bg to-surface-alt',
+/**
+ * The teased posts under the join card (founder 2026-12-03: "make the users more curious with the blur — catfish
+ * them"). The first ones are sharp but hold back the part worth reading (names, the garage, the end of the fix); the
+ * rest blur more and more, so the feed reads as "much more inside". Literal classes so Tailwind sees them.
+ */
+const TEASED = [
+  { kind: 'near', blur: '' },
+  { kind: 'job', blur: '' },
+  { kind: 'fix', blur: '' },
+  { kind: 'tip', blur: 'blur-[2px]' },
+  { kind: 'ask', blur: 'blur-[3px] opacity-90' },
+  { kind: 'job', blur: 'blur-[4px] opacity-80' },
+  { kind: 'fix', blur: 'blur-[5px] opacity-70' },
 ] as const;
+
+type Kind = (typeof TEASED)[number]['kind'];
+type Sample = Awaited<ReturnType<typeof getTranslations<'ustaad.previewSample'>>>;
+
+/** Every sample post: decorative, not focusable, not read out, exempt from the UI consistency gates. */
+const POST =
+  'pointer-events-none min-w-0 rounded-2xl border border-line-card bg-surface p-4 shadow-card select-none';
+const POST_PROPS = {
+  'aria-hidden': true,
+  inert: true,
+  'data-consistency-exempt': 'decorative sample feed (aria-hidden, inert)',
+} as const;
 
 /**
  * What a signed-out visitor sees at `/ustaad` instead of "page not found" (founder 2026-12-01: "show like a lil blue
  * demo preview … ask them to get verified as a mechanic … make sure it's not the real mechanic network").
  *
- * It is a static placeholder: made-up posts from the locale files (`ustaad.signedOutPreview`), a blurred and dimmed
- * stack that is `inert` and `aria-hidden`, a shield and one card on top. Nothing is fetched and no network component is
- * imported, so deleting the blur in DevTools reveals only this placeholder text. The API remains the real boundary.
- * Server component, no client JS. The card is pinned (`position: sticky`, below the site header) while the long sample scrolls beneath it, and it
- * leaves with the section's end so it never covers the footer. The clip is `overflow-x: clip` (not `hidden`), which
- * keeps the page the scroll container; any `overflow-hidden/auto` ancestor would break the pin.
+ * It is a static placeholder: made-up posts from the locale files (`ustaad.previewSample`, server-only: it never ships
+ * to the client), drawn with the line art of `preview-art.tsx`, each `inert` and `aria-hidden`. Nothing is fetched
+ * and no network component is imported, so removing the blur in DevTools reveals only this placeholder text. The API
+ * remains the real boundary. Server component, no client JS.
+ *
+ * Layout (founder 2026-12-03: the floating box was "too offset"): one feed column. Post 1 (a question with a verified
+ * Ustaad's answer, its key part locked) → the join card, in the column with the posts' width and left edge → the
+ * teased posts. A slim bar (`data-pinned-card`, `position: sticky` to the bottom, above the phone tab bar) lives at
+ * the end of the teased posts: it rises into view once the join card has scrolled away and leaves with the feed, so it
+ * never covers the footer. The clip is `overflow-x: clip` (not `hidden`), which keeps the page the scroll container;
+ * any `overflow-hidden/auto` ancestor would break the bar.
  */
 export function UstaadSignedOutPreview({ locale }: { locale: Locale }) {
   return (
-    <UstaadPreviewFrame locale={locale}>
+    <UstaadPreviewFrame locale={locale} bar={<UstaadPreviewGuestBar locale={locale} />}>
       <UstaadPreviewGuestCard locale={locale} />
     </UstaadPreviewFrame>
   );
 }
 
 /**
- * The placeholder itself (blurred sample + shield + the card box). The card's content is the caller's: the guest card
- * below, or the signed-in non-member card (`entry-card.tsx`: apply, or verification progress). Still static: it takes
- * no data, so nothing real can sit behind the blur whoever is looking.
+ * The placeholder itself (sample feed + the join card's box + the bar). The card's content is the caller's: the guest
+ * card below, or the signed-in non-member card (`entry-card.tsx`: apply, or verification progress); without a `bar`
+ * the bar points back to that card ("See your next step"), which knows the viewer's state. Still static: it takes no
+ * data, so nothing real can sit behind the blur whoever is looking.
  */
-export async function UstaadPreviewFrame({ locale, children }: { locale: Locale; children: ReactNode }) {
-  const t = await getTranslations({ locale, namespace: 'ustaad.signedOutPreview' });
+export async function UstaadPreviewFrame({
+  locale,
+  children,
+  bar,
+}: {
+  locale: Locale;
+  children: ReactNode;
+  bar?: ReactNode;
+}) {
+  const [t, p] = await Promise.all([
+    getTranslations({ locale, namespace: 'ustaad.previewSample' }),
+    getTranslations({ locale, namespace: 'ustaad.signedOutPreview' }),
+  ]);
   return (
     <section
       aria-labelledby="ustaad-preview-title"
-      className="relative isolate mx-auto grid w-full max-w-2xl grid-cols-[minmax(0,1fr)] overflow-x-clip px-4 tab:px-0"
+      className="u-preview mx-auto grid w-full max-w-2xl grid-cols-[minmax(0,1fr)] gap-3 overflow-x-clip px-4 pb-4 tab:px-0"
     >
-      {/* The sample: decorative, not focusable, not read out. One shrinkable column and a clipped edge: at 320 px the
-          blurred stack scrolled the page sideways by 6 px (UI state audit run 46578019076). */}
+      <article {...POST_PROPS} className={POST}>
+        <SampleHeader t={t} name={t('p1Name')} subtitle={t('p1Role')} />
+        <AskPost t={t} locked />
+      </article>
+
+      {/* The join card: in the feed column, same width and left edge as the posts. */}
       <div
-        aria-hidden="true"
-        inert
-        className="pointer-events-none col-start-1 row-start-1 grid gap-3 opacity-70 blur-[5px] select-none"
+        id="ustaad-join"
+        data-join-card
+        className="u-preview-join grid scroll-mt-24 justify-items-start gap-3 rounded-2xl border border-line-card bg-surface p-5 text-left shadow-card tab:p-6 tab:[&>a]:w-auto"
       >
-        {SAMPLES.map((i) => {
-          const n = (((i - 1) % 4) + 1) as 1 | 2 | 3 | 4;
-          return (
-            <article key={i} className="rounded-2xl border border-line-card bg-surface p-4 shadow-card">
-              <div className="flex items-center gap-3">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-navy font-heading text-sm font-extrabold text-white">
-                  {t(`p${n}Name`).slice(-1)}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-[15px] font-bold text-ink">{t(`p${n}Name`)}</p>
-                  <p className="truncate text-xs text-muted">{t(`p${n}Role`)}</p>
-                </div>
-                <span className="rounded-full bg-info-bg px-2.5 py-1 text-xs font-bold text-info">
-                  {t('sampleTag')}
-                </span>
-              </div>
-              <p className="mt-3 text-[15px] leading-relaxed text-ink">{t(`p${n}Text`)}</p>
-              {n % 2 === 1 ? (
-                <div className={`mt-3 h-36 rounded-xl bg-linear-to-br ${PHOTO_TONES[n - 1]}`} />
-              ) : null}
-              <div className="mt-3 flex gap-5 text-sm font-bold text-muted">
-                <span>{t('likes')}</span>
-                <span>{t('comments')}</span>
-              </div>
-            </article>
-          );
-        })}
+        {children}
       </div>
-      {/* The shield: a blue wash over the sample, and the one card. pb-28 keeps the card clear of the phone dock. */}
-      <div className="relative z-10 col-start-1 row-start-1 flex items-start justify-center rounded-2xl bg-linear-to-b from-info-bg/50 via-info-bg/75 to-info-bg/90 px-3 pt-10 pb-28 tab:pt-16">
+
+      <div className="relative grid min-w-0 gap-3">
+        {TEASED.map((post, i) => (
+          <article key={i} {...POST_PROPS} className={`${POST} ${post.blur}`}>
+            <TeasedPost t={t} kind={post.kind} />
+          </article>
+        ))}
+        {/* A light wash over the far end of the feed: clear at first, deeper towards the bottom. */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-[880px] bottom-0 rounded-2xl bg-linear-to-b from-transparent to-info-bg/80"
+        />
         <div
           data-pinned-card
-          className="sticky top-[88px] grid w-full max-w-md justify-items-center gap-3 rounded-card border border-line-card bg-surface p-6 text-center shadow-float tab:p-8"
+          className="u-preview-bar sticky bottom-[calc(72px+env(safe-area-inset-bottom))] z-20 flex min-h-14 items-center gap-3 rounded-2xl border border-line-card bg-surface p-2 pl-4 shadow-float nav:bottom-4"
         >
-          {children}
+          {bar ?? (
+            <>
+              <p className="min-w-0 flex-1 truncate text-sm font-bold text-ink">{p('barEntryTitle')}</p>
+              <a
+                href="#ustaad-join"
+                data-track="ustaad_entry_bar_next"
+                className="inline-flex min-h-11 shrink-0 items-center rounded-button px-3 text-sm font-bold text-ink underline underline-offset-4"
+              >
+                {p('barNext')}
+              </a>
+            </>
+          )}
         </div>
       </div>
     </section>
   );
 }
 
-/** The signed-out card: what the network is, "Apply as a mechanic" (primary) and "Sign in" (returns to /ustaad). */
+const CHIP = 'rounded-full px-2.5 py-1 text-xs font-bold';
+const COUNT = 'inline-flex items-center gap-1.5';
+const LOCK = `${CHIP} inline-flex items-center gap-1 bg-ink text-surface`;
+/** The avatar letter: the name's first character (a Devanagari consonant without its vowel sign). */
+const initial = (name: string) => Array.from(name)[0] ?? '';
+const KIND_KEY = { ask: 'askKind', fix: 'fixKind', job: 'jobKind', tip: 'tipKind' } as const;
+
+/** "Join to …" lock chip laid over a held-back part. */
+function Lock({ label }: { label: string }) {
+  return (
+    <span className={LOCK}>
+      <PreviewIcon name="lock" />
+      {label}
+    </span>
+  );
+}
+
+/** Author row: initial, made-up name (blurred when `hideName`) and role, and the "Sample" tag. */
+function SampleHeader({
+  t,
+  name,
+  subtitle,
+  hideName = false,
+}: {
+  t: Sample;
+  name: string;
+  subtitle: string;
+  hideName?: boolean;
+}) {
+  return (
+    <div className="flex items-center gap-3">
+      <span
+        className={`flex size-10 shrink-0 items-center justify-center rounded-full bg-navy font-heading text-sm font-extrabold text-white ${hideName ? 'blur-[3px]' : ''}`}
+      >
+        {initial(name)}
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className={`truncate text-[15px] font-bold text-ink ${hideName ? 'blur-[4px]' : ''}`}>{name}</p>
+        <p className="truncate text-xs text-muted">{subtitle}</p>
+      </div>
+      <span className={`${CHIP} bg-info-bg text-info`}>{t('sampleTag')}</span>
+    </div>
+  );
+}
+
+/** The post text, led by its kind ("Ask an Ustaad", "Fixed it", "Job", "Tip") as a small chip. */
+function PostText({ t, kind, text }: { t: Sample; kind: Exclude<Kind, 'near'>; text: ReactNode }) {
+  return (
+    <p className="mt-3 text-[15px] leading-relaxed text-ink">
+      <span className={`${CHIP} mr-1.5 bg-accent-soft text-accent-soft-text`}>{t(KIND_KEY[kind])}</span>
+      {text}
+    </p>
+  );
+}
+
+function TeasedPost({ t, kind }: { t: Sample; kind: Kind }) {
+  if (kind === 'near') return <NearPost t={t} />;
+  if (kind === 'job') return <JobPost t={t} />;
+  if (kind === 'fix') return <FixPost t={t} />;
+  if (kind === 'tip') return <TipPost t={t} />;
+  return (
+    <>
+      <SampleHeader t={t} name={t('p1Name')} subtitle={t('p1Role')} />
+      <AskPost t={t} locked={false} />
+    </>
+  );
+}
+
+/**
+ * "Ask an Ustaad": the question and a verified Ustaad's best answer, with level and points. `locked`: the answer's
+ * first words are readable, the rest is blurred under "Join to read the answer".
+ */
+function AskPost({ t, locked }: { t: Sample; locked: boolean }) {
+  return (
+    <>
+      <PostText t={t} kind="ask" text={t('p1Text')} />
+      <div className="mt-3 rounded-xl border border-line-card bg-surface-alt p-3">
+        <div className="flex items-center gap-2">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-success font-heading text-xs font-extrabold text-success-bg">
+            {initial(t('p1AnswerName'))}
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-bold text-ink">{t('p1AnswerName')}</p>
+            <p className="truncate text-xs text-muted">{t('p1AnswerPoints')}</p>
+          </div>
+          <span className={`${CHIP} shrink-0 border border-success bg-success-bg text-success`}>
+            {t('bestAnswer')}
+          </span>
+        </div>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <span className={`${CHIP} inline-flex items-center gap-1 bg-success-bg text-success`}>
+            <VerifiedMark />
+            {t('verified')}
+          </span>
+          <span className={`${CHIP} bg-brass-tint text-brass-text`}>{t('p1AnswerLevel')}</span>
+        </div>
+        <div className="relative mt-2">
+          <p className="text-[15px] leading-relaxed text-ink">
+            {t('p1AnswerLead')} <span className={locked ? 'blur-[5px]' : ''}>{t('p1AnswerRest')}</span>
+          </p>
+          {locked ? (
+            <div className="absolute inset-x-0 bottom-0 flex justify-center">
+              <Lock label={t('lockAnswer')} />
+            </div>
+          ) : null}
+        </div>
+      </div>
+      <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm font-bold text-muted">
+        <span className={COUNT}>
+          <PreviewIcon name="helpful" />
+          {t('p1Helpful')}
+        </span>
+        <span className={COUNT}>
+          <PreviewIcon name="answers" />
+          {t('p1Answers')}
+        </span>
+      </div>
+    </>
+  );
+}
+
+/** "Ustaads near Telibandha": a row of member faces, blurred, with the note that names show after joining. */
+function NearPost({ t }: { t: Sample }) {
+  return (
+    <>
+      <div className="flex items-center justify-between gap-3">
+        <p className="min-w-0 truncate font-heading text-base font-extrabold text-ink">{t('nearTitle')}</p>
+        <span className={`${CHIP} shrink-0 bg-info-bg text-info`}>{t('sampleTag')}</span>
+      </div>
+      <div className="mt-3 flex">
+        {['A', 'B', 'C', 'D', 'E', 'F'].map((letter) => (
+          <span
+            key={letter}
+            className="-ml-2 flex size-11 shrink-0 first:ml-0 items-center justify-center rounded-full border-2 border-brass bg-navy font-heading text-sm font-extrabold text-white blur-[3px]"
+          >
+            {letter}
+          </span>
+        ))}
+      </div>
+      <p className="mt-3 inline-flex items-center gap-1.5 text-sm font-bold text-muted">
+        <PreviewIcon name="lock" />
+        {t('nearNote')}
+      </p>
+    </>
+  );
+}
+
+/** "Fixed it": the story stops mid-sentence ("The real cause was …"), the rest and the drawings blurred. */
+function FixPost({ t }: { t: Sample }) {
+  return (
+    <>
+      <SampleHeader t={t} name={t('p2Name')} subtitle={t('p2Role')} />
+      <PostText
+        t={t}
+        kind="fix"
+        text={
+          <>
+            {t('p2Text')} <span className="blur-[5px]">{t('p2Rest')}</span>
+          </>
+        }
+      />
+      <div className="relative mt-3">
+        <div className="grid grid-cols-2 gap-2 blur-[2px]">
+          {([true, false] as const).map((worn) => (
+            <figure
+              key={String(worn)}
+              className="grid gap-1 rounded-xl border border-line-card bg-surface-alt p-2"
+            >
+              <span
+                className={`justify-self-start ${CHIP} ${worn ? 'bg-warning-bg text-warning' : 'bg-success-bg text-success'}`}
+              >
+                {t(worn ? 'before' : 'after')}
+              </span>
+              <BrakeDiscArt worn={worn} />
+            </figure>
+          ))}
+        </div>
+        <div className="absolute inset-0 flex items-center justify-center">
+          <Lock label={t('lockFix')} />
+        </div>
+      </div>
+      <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm font-bold text-muted">
+        <span className={COUNT}>
+          <PreviewIcon name="like" />
+          {t('p2Likes')}
+        </span>
+        <span className={COUNT}>
+          <PreviewIcon name="comment" />
+          {t('p2Comments')}
+        </span>
+      </div>
+    </>
+  );
+}
+
+/** A job post: role, place and monthly pay readable; the garage's name blurred under "Join to see the garage". */
+function JobPost({ t }: { t: Sample }) {
+  return (
+    <>
+      <SampleHeader t={t} name={t('p3Name')} subtitle={t('p3Role')} hideName />
+      <PostText t={t} kind="job" text={t('p3Text')} />
+      <div className="mt-3 grid gap-2 rounded-xl border border-line-card bg-surface-alt p-3">
+        <p className="font-heading text-base font-extrabold text-ink">{t('p3JobTitle')}</p>
+        <p className="inline-flex items-center gap-1.5 text-sm text-muted">
+          <PreviewIcon name="pin" />
+          {t('p3JobPlace')}
+        </p>
+        <p className="text-base font-extrabold text-ink">{t('p3JobPay')}</p>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className={`${CHIP} bg-surface text-muted`}>{t('p3JobType')}</span>
+          <span className={`${CHIP} bg-surface text-muted`}>{t('p3JobExp')}</span>
+          <span className="ml-auto">
+            <Lock label={t('lockGarage')} />
+          </span>
+        </div>
+      </div>
+      <p className="mt-3 text-sm font-bold text-muted">{t('jobNote')}</p>
+    </>
+  );
+}
+
+/** A tip: the star-pattern wheel drawing, hashtags and counts. */
+function TipPost({ t }: { t: Sample }) {
+  return (
+    <>
+      <SampleHeader t={t} name={t('p4Name')} subtitle={t('p4Role')} />
+      <PostText t={t} kind="tip" text={t('p4Text')} />
+      <div className="mt-3 rounded-xl border border-line-card bg-surface-alt p-3">
+        <WheelStarArt />
+      </div>
+      <p className="mt-3 text-sm font-bold text-info">{t('p4Tags')}</p>
+      <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm font-bold text-muted">
+        <span className={COUNT}>
+          <PreviewIcon name="like" />
+          {t('p4Likes')}
+        </span>
+        <span className={COUNT}>
+          <PreviewIcon name="comment" />
+          {t('p4Comments')}
+        </span>
+        <span className={COUNT}>
+          <PreviewIcon name="save" />
+          {t('p4Saves')}
+        </span>
+      </div>
+    </>
+  );
+}
+
+/** The signed-out join card: what the network is, "Apply as a mechanic" (primary) and "Sign in" (returns to /ustaad). */
 async function UstaadPreviewGuestCard({ locale }: { locale: Locale }) {
   const t = await getTranslations({ locale, namespace: 'ustaad.signedOutPreview' });
   return (
@@ -110,7 +393,7 @@ async function UstaadPreviewGuestCard({ locale }: { locale: Locale }) {
         href="/partners/apply/mechanic"
         arrow={false}
         data-track="ustaad_preview_apply"
-        className="mt-1 min-h-12 w-full"
+        className="mt-1 min-h-12 w-full tab:px-8"
       >
         {t('apply')}
       </ButtonLink>
@@ -122,6 +405,35 @@ async function UstaadPreviewGuestCard({ locale }: { locale: Locale }) {
         className="min-h-11 w-full underline"
       >
         {t('signIn')}
+      </ButtonLink>
+    </>
+  );
+}
+
+/** The slim bar for signed-out visitors: one line, "Apply as a mechanic" (primary) and "Sign in". */
+async function UstaadPreviewGuestBar({ locale }: { locale: Locale }) {
+  const t = await getTranslations({ locale, namespace: 'ustaad.signedOutPreview' });
+  return (
+    <>
+      <p className="hidden min-w-0 flex-1 truncate text-sm font-bold text-ink min-[480px]:block">
+        {t('barTitle')}
+      </p>
+      <ButtonLink
+        href="/partners/apply/mechanic"
+        arrow={false}
+        data-track="ustaad_preview_bar_apply"
+        className="min-w-0 flex-1 text-center leading-tight min-[480px]:flex-none"
+      >
+        {t('apply')}
+      </ButtonLink>
+      <ButtonLink
+        href={`/login?next=${encodeURIComponent(localePath('/ustaad', locale))}`}
+        variant="quiet"
+        arrow={false}
+        data-track="ustaad_preview_bar_sign_in"
+        className="shrink-0 px-3 underline"
+      >
+        {t('barSignIn')}
       </ButtonLink>
     </>
   );

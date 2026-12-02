@@ -4489,3 +4489,72 @@ Founder: first "design B … for now", then the same day "search, we can go ahea
 - **Founder answers, 2026-12-03:** Q-SEARCH-4 yes — guests are offered account pages as "Sign in to open" through
   `/login?next=…` (as built); Q-SEARCH-1 yes — recent searches stay stored on the device (as built: at most 5, scrubbed
   of phone numbers and emails, a Clear button).
+
+## 2026-12-02 — Mechanic Network placeholder: progressive reveal and richer sample posts (founder)
+
+Founder: "the blur on the mechanic network — make it less opaque; we need to tempt the users with it, so we need to
+actually show them something that would attract them." The 2026-12-01 constraint stands: it is a static placeholder,
+not the real network (no fetch, no member data, made-up copy from the locale files only).
+
+- **Progressive reveal instead of a grey smear:** the whole-stack `opacity-70 blur-[5px]` and the blue wash from 50 %
+  are gone. One grid, one row per post: post 1 is sharp and unwashed; the shield with the card spans rows 2–8, its top
+  padding (96 px from 768 px) leaves the head of post 2 readable above the card, and its wash starts clear and
+  deepens (`info-bg` 45 % at 480 px, 80 % at the end). Each post below is a little more blurred (0, 0, 1, 2, 3, 4, 5,
+  5 px; the last four also 90–70 % opacity). The card keeps its own solid surface, `sticky top-[88px]`, `pb-28`.
+- **Phones: Apply first.** Under 768 px the shield's top padding is only 16 px, so the card starts right below post 1
+  and "Apply as a mechanic" stays in the first screen above the network dock (measured at 390 × 844, network open,
+  signed out: Apply bottom 736 px English, 705 px Hindi, dock top 780 px; with 48 px it was 842 px, under the dock).
+  Trade-off: on phones the head of post 2 is under the card; it scrolls into view beneath it.
+- **What the sample shows (what members get):** an "Ask an Ustaad" question with a "Verified Ustaad" best answer
+  (level chip "Master Ustaad", points); a before/after brake-disc fix; a job post ("Two-wheeler mechanic needed",
+  Telibandha, ₹16,000–20,000 a month, full time, 2+ years, a drawn Apply); a star-pattern wheel-nut tip with hashtags
+  and like/comment/save counts. Every author is "Sample …" / "नमूना …", every post text starts "Sample …" and keeps
+  the "Sample" tag.
+- **Pictures:** inline SVG line drawings (`apps/web/src/components/ustaad/preview-art.tsx`: brake disc and caliper,
+  wheel with numbered nuts and the star drawn between them, torque wrench; small line icons) in theme fill/stroke
+  classes only, so light and dark follow the theme; no images, no `id`/`defs`, no raw colours, no brand look-alikes.
+  No new colours, fonts or radii.
+- **Strings:** the sample copy moved to a new server-only namespace `ustaad.previewSample` (en + hi), so it is not
+  serialised into the client messages that `ustaad.signedOutPreview` ships for the entry card.
+- **Kept:** each post `inert` + `aria-hidden` (now per article, since the shield sits in the same grid), marked
+  `data-consistency-exempt` (decorative sample feed); server component, no client JS, nothing fetched, no network
+  component imported; no sideways scroll at 320 px; motion: none added. Tests:
+  `apps/web/test/ustaad-signed-out-preview.test.ts` (reveal order, per-post inert, art file has no images/raw
+  colours/ids, sample namespace server-only, Hindi with no Latin words); audit rows `API-USTAAD-PREVIEW` and
+  `API-USTAAD-ENTRY` described anew (checklist regenerated).
+
+## 2026-12-03 — Mechanic Network placeholder: tease harder, join card in the feed column, slim bar (founder)
+
+Founder on the 2026-12-02 branch: "make the users more curious with the blur — catfish them" and "I don't like the
+Apply as a mechanic dialogue box, it's too offset" (on desktop it floated off-centre over post 2). Replaces the
+layout of the entry above; the static-placeholder rule (2026-12-01) stands.
+
+- **One feed column, no floating box:** post 1 → the join card (same width and left edge as the posts, left aligned,
+  `id="ustaad-join"`; guest: title, body, Apply as a mechanic, Sign in; signed-in non-members: their entry card) →
+  the teased posts. The card is in the flow: no overlay, no sticky.
+- **Slim bar:** at the end of the teased posts, `position: sticky` to the bottom, 72 px + safe area above the
+  viewport bottom on phones (8 px above the 64 px tab bar), 16 px from 1024 px. Guest: "Join the Mechanic Network"
+  (from 480 px), Apply as a mechanic, Sign in. Signed-in non-members: "For verified mechanics and workshops" and
+  "See your next step" (jumps to their card, which knows their state). It shows only once the join card is half off
+  the top: CSS scroll-driven animation on the card's view timeline (`ustaad.css`, `@supports (animation-timeline:
+view())`; without support it simply stays visible under the teased posts); fade without movement under reduced
+  motion. So a screen never shows two Apply buttons in supporting browsers. Carries `data-pinned-card` for the
+  audit's `pinned` check.
+- **Teases (all static sample, "Sample" tag kept):** the best answer's first words readable, the rest blurred under
+  a "Join to read the answer" lock; "Ustaads near Telibandha" with blurred faces and "Names and workshops show after
+  you join"; a job with title, place and pay readable, the garage's name blurred, "Join to see the garage", and "Garages
+  post jobs like this here"; a fix story cut at "The real cause was …" with the rest and the drawings blurred, "Join to
+  read the fix"; then tip, question, job, fix at 2–5 px blur. **No live-looking numbers** ("answering now", "this
+  week", "online"): a unit test refuses them, because the placeholder must not claim activity that is not real.
+- **Lock chip:** `bg-ink text-surface` (contrast in both themes). No new colours, fonts or radii.
+- Click ids: `ustaad_preview_bar_apply`, `ustaad_preview_bar_sign_in`, `ustaad_entry_bar_next` (the card keeps
+  `ustaad_preview_apply` / `ustaad_preview_sign_in`). Strings en + hi: `ustaad.previewSample` (lockAnswer, lockFix,
+  lockGarage, jobNote, nearTitle, nearNote, p1AnswerLead/Rest, p2Rest) and `ustaad.signedOutPreview` (barTitle,
+  barSignIn, barEntryTitle, barNext).
+- **Names (founder 2026-12-03, on round 2: "have actual names instead of names like Sample Mechanic A"):** realistic,
+  made-up Chhattisgarh names, en + hi: Dinesh Sahu / दिनेश साहू (two-wheeler mechanic), Santosh Dewangan / संतोष
+  देवांगन (the Verified Ustaad, Master Ustaad), Arif Qureshi / आरिफ़ क़ुरैशी (bike service workshop), Krishna Auto Works /
+  कृष्णा ऑटो वर्क्स (workshop owner, name blurred), Manoj Nishad / मनोज निषाद (truck mechanic). None of the seven QA
+  tester names (a unit test refuses them), no famous people or brands. Avatars show the name's first letter. Every
+  card keeps the "Sample" tag and every post text still starts "Sample …": the names make it feel real, the tag
+  keeps it honest. Approved by the founder to go live with this change.
