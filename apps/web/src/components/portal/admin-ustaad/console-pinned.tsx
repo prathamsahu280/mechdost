@@ -61,7 +61,7 @@ export function PinnedSection({ caps, headId }: { caps: ConsoleCaps; headId: str
   return (
     <section aria-labelledby={headId} className="space-y-4">
       <div>
-        <h2 id={headId} tabIndex={-1} className="font-heading text-xl font-extrabold text-ink outline-none">
+        <h2 id={headId} tabIndex={-1} className="font-heading text-xl font-extrabold text-ink">
           {c('sec_pinned')}
         </h2>
         <p className="text-sm text-muted">{c('pn_intro', { max })}</p>
