@@ -316,22 +316,6 @@ export function GBay({
           key={`pool-${String(flicker)}`}
         />
 
-        <div className="gb-title">
-          <div className="g-vname" data-user-content>
-            {name(v)}
-          </div>
-          <div className="g-vsub">
-            {v.variant ? <span data-user-content>{`${v.variant} · `}</span> : null}
-            {[v.year === null ? '' : String(v.year), t(`fuel_${v.fuel}`)].filter(Boolean).join(' · ')}
-          </div>
-          {v.registration ? (
-            <div className="g-plate" data-user-content>
-              <i>IND</i>
-              <b>{v.registration}</b>
-            </div>
-          ) : null}
-        </div>
-
         <div
           ref={veh}
           className="gb-veh"
@@ -361,6 +345,23 @@ export function GBay({
               <VehicleArt kind={vehicleKind(v)} paint={paintFor(v.id, v.colour)} id={`bay${String(index)}`} />
             )}
           </div>
+        </div>
+
+        {/* After the vehicle in the DOM: the name and plate paint above the photo (z-index too). */}
+        <div className="gb-title">
+          <div className="g-vname" data-user-content>
+            {name(v)}
+          </div>
+          <div className="g-vsub">
+            {v.variant ? <span data-user-content>{`${v.variant} · `}</span> : null}
+            {[v.year === null ? '' : String(v.year), t(`fuel_${v.fuel}`)].filter(Boolean).join(' · ')}
+          </div>
+          {v.registration ? (
+            <div className="g-plate" data-user-content>
+              <i>IND</i>
+              <b>{v.registration}</b>
+            </div>
+          ) : null}
         </div>
 
         <button
