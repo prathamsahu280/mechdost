@@ -22,20 +22,29 @@ function askApi(): Promise<boolean> {
   return check;
 }
 
-export function useStaffSessionExpired(): boolean {
+/** `checking`: an admin account whose staff session has not been confirmed yet (admin pages wait, so no call is made early). */
+export type StaffSessionState = 'checking' | 'expired' | 'ok';
+
+export function useStaffSessionState(): StaffSessionState {
   const session = useSession();
   const flagged = session?.staffSessionExpired === true;
   const admin = session?.role === 'admin';
-  const [expired, setExpired] = useState(false);
+  const [answer, setAnswer] = useState<boolean | null>(null);
   useEffect(() => {
     if (!admin || AUTH_MODE !== 'firebase') return;
     let live = true;
     void askApi().then((v) => {
-      if (live) setExpired(v);
+      if (live) setAnswer(v);
     });
     return () => {
       live = false;
     };
   }, [admin]);
-  return flagged || (admin && expired);
+  if (flagged || answer === true) return 'expired';
+  if (admin && AUTH_MODE === 'firebase' && answer === null) return 'checking';
+  return 'ok';
+}
+
+export function useStaffSessionExpired(): boolean {
+  return useStaffSessionState() === 'expired';
 }
