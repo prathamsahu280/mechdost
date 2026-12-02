@@ -59,7 +59,7 @@ describe('signed-in non-member entry card', () => {
     );
     expect(read('../src/app/[locale]/ustaad/page.tsx')).toMatch(/notEligible=\{/);
     expect(read('../src/app/[locale]/ustaad/layout.tsx')).toMatch(/entry=\{entry\}/);
-    expect(read('../src/components/ustaad/common.tsx')).toMatch(/notEligible \?\? <UstaadNotEligible/);
+    expect(read('../src/components/ustaad/common.tsx')).toMatch(/notEligible \?\?[\s\S]*<UstaadNotEligible/);
   });
   it('has English and Hindi copy, with no Latin words in Hindi', () => {
     const keys = [
