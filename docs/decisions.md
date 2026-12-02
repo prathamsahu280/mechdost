@@ -4302,3 +4302,12 @@ the first view at 1440 × 900 (not fixed here, the lead decides): the fourth pro
 edge of the /workshops map (its zoom buttons) in the demo build. Supersedes the "expected to fail" note in the
 2026-12-02 audit entry; Q-LAUNCH-1 closed. JS first load stays at the base (/shop 179.3 KB gz): the chosen-chip and
 field scroll rules are CSS in globals.css, not classes in the shop's JS.
+
+- **Desktop first views (same night, lead):** the workshop map's zoom, full-screen, locate and "show all" controls sit
+  top-left from 1024 px (top-right on phones as before); the shop listing carries `data-launcher-compact`, which shows
+  the round 48 px button instead of the "Ask MechDost" pill from 640 px (CSS only, label kept for screen readers), so it
+  no longer rests on the fourth card. Checked on a demo build at 1440 × 900, 1280 × 800, 1024 × 768, 390 × 844 and
+  320 × 568 on /, /shop, a product page and /workshops: nothing interactive under the button at the top or the end,
+  except (1) at 1440 × 900 the /workshops map surface's top edge (its controls moved away; the audit judges an item's
+  centre, which is clear) and (2) at 1024 × 768 the product page's "Add to cart" at the first view (found in this
+  check, not fixed; the round button would still touch it there).

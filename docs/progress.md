@@ -26,7 +26,8 @@ Then founder 2026-12-03 Q-LAUNCH-1 = **B** (floating, always visible, safe zone;
 hero search and the /workshops field row (60 px short of the button lane on phones) cleared. Checked locally on a demo
 build: nothing interactive under the button at the top or the end on /, /shop, a product page and /workshops at
 390 × 844 and 320 × 568; at 1440 × 900 still under it at the top: the fourth /shop card title and the /workshops map
-edge (not fixed, lead decides). JS first load equal to base (/shop 179.3, /cart 179.2, product 178.7; /workshops 175.4
+edge; then fixed (map controls top-left from 1024 px; round button on the shop listing, `data-launcher-compact`).
+Remaining at rest: 1440 /workshops map surface edge (controls clear), 1024 × 768 product "Add to cart" (not fixed). JS first load equal to base (/shop 179.3, /cart 179.2, product 178.7; /workshops 175.4
 vs 175.3). State audit rows run: CHR-ASSIST 16/16, WS-FINDER 16/16 pass (SHOP-CARD see report).
 Next (lead): review, run the full state audit (the `launcher` check is new in every row), merge, deploy, check live.
 
