@@ -19,6 +19,78 @@
       "licence": "CC BY-SA 4.0 (facts only, attributed)",
       "accessed": "2026-12-01",
       "usedFor": "e-rickshaw segment and its common Indian makers"
+    },
+    {
+      "accessed": "2026-12-02",
+      "id": "W-HERO",
+      "title": "Hero MotoCorp (Wikipedia)",
+      "url": "https://en.wikipedia.org/wiki/Hero_MotoCorp",
+      "publisher": "Wikipedia",
+      "licence": "CC BY-SA 4.0 (facts only, attributed)",
+      "usedFor": "Hero and Hero Honda current, discontinued and Vida model names"
+    },
+    {
+      "accessed": "2026-12-02",
+      "id": "W-HMSI",
+      "title": "Honda Motorcycle and Scooter India (Wikipedia)",
+      "url": "https://en.wikipedia.org/wiki/Honda_Motorcycle_and_Scooter_India",
+      "publisher": "Wikipedia",
+      "licence": "CC BY-SA 4.0 (facts only, attributed)",
+      "usedFor": "Honda 2W current and discontinued model names"
+    },
+    {
+      "accessed": "2026-12-02",
+      "id": "O-HMSI",
+      "title": "Honda Motorcycle & Scooter India model range",
+      "url": "https://www.honda2wheelersindia.com/",
+      "publisher": "Honda Motorcycle & Scooter India",
+      "licence": "facts (model names)",
+      "usedFor": "current Honda 2W model names"
+    },
+    {
+      "accessed": "2026-12-02",
+      "id": "W-TVS",
+      "title": "TVS Motor Company (Wikipedia)",
+      "url": "https://en.wikipedia.org/wiki/TVS_Motor_Company",
+      "publisher": "Wikipedia",
+      "licence": "CC BY-SA 4.0 (facts only, attributed)",
+      "usedFor": "TVS historic model names (TVS 50 launched 1980)"
+    },
+    {
+      "accessed": "2026-12-02",
+      "id": "O-GOGO",
+      "title": "Bajaj Auto launches Bajaj GoGo (press release, 27 Feb 2025)",
+      "url": "https://www.bajajauto.com/news-media/press-releases/bajaj-auto-ltd-launches-bajaj-gogo-an-all-new-brand-of-electric-autos",
+      "publisher": "Bajaj Auto",
+      "licence": "facts (model names, dates)",
+      "usedFor": "GoGo P5009 and P7012 launch (2025)"
+    },
+    {
+      "accessed": "2026-12-02",
+      "id": "O-WEGO",
+      "title": "Bajaj Auto launches Bajaj WEGO (press release, 14 Apr 2026)",
+      "url": "https://www.bajajauto.com/news-media/press-releases/bajaj-auto-launches-bajaj-wego",
+      "publisher": "Bajaj Auto",
+      "licence": "facts (model names, dates)",
+      "usedFor": "WEGO P50/P70/P90 passenger and C90 cargo electric autos (2026)"
+    },
+    {
+      "accessed": "2026-12-02",
+      "id": "O-SUZ2W",
+      "title": "Suzuki Motorcycle India model range",
+      "url": "https://www.suzukimotorcycle.co.in/",
+      "publisher": "Suzuki Motorcycle India",
+      "licence": "facts (model names)",
+      "usedFor": "current Suzuki 2W model names"
+    },
+    {
+      "accessed": "2026-12-02",
+      "id": "O-YAM",
+      "title": "India Yamaha Motor model range",
+      "url": "https://www.yamaha-motor-india.com/",
+      "publisher": "India Yamaha Motor",
+      "licence": "facts (model names)",
+      "usedFor": "current Yamaha 2W model names"
     }
   ],
   "makes": [

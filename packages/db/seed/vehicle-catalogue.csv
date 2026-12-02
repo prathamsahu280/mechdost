@@ -40,56 +40,63 @@ Audi,Q8,audi-q8-4w,4W,suv,petrol,2019,,true,false,false,q8,K
 Audi,Q8 e-tron,audi-q8-e-tron-4w,4W,suv,electric,2023,,true,false,false,q8 e-tron;q8etron;q8-e-tron;q8 etron,K
 Audi,R8,audi-r8-4w,4W,sedan,petrol,2015,,true,false,false,r8,K
 Audi,TT,audi-tt-4w,4W,sedan,petrol,2011,2019,true,true,false,tt,K
-Bajaj,Avenger Cruise 220,bajaj-avenger-cruise-220-2w,2W,motorcycle,petrol,2005,,false,false,true,avenger 220;avenger cruise,S4;K
+Bajaj,Avenger Cruise 220,bajaj-avenger-cruise-220-2w,2W,motorcycle,petrol,2005,,false,false,true,avenger 220;avenger cruise,S4
 Bajaj,Avenger Street 160,bajaj-avenger-street-160-2w,2W,motorcycle,petrol,2015,,true,false,true,avenger;avenger 160,S4;K
 Bajaj,Chetak,bajaj-chetak-2w,2W,scooter,petrol,1972,2009,true,true,true,chetak;चेतक;old chetak;bajaj chetak,K
-Bajaj,Chetak Electric,bajaj-chetak-electric-2w,2W,scooter,electric,2020,,false,false,true,chetak ev;chetak;चेतक,S4;K
+Bajaj,Chetak Electric,bajaj-chetak-electric-2w,2W,scooter,electric,2020,,false,false,true,chetak ev;chetak;चेतक,S4;S6
 Bajaj,CT 100,bajaj-ct-100-2w,2W,motorcycle,petrol,2004,,false,false,true,ct100;सीटी 100;bajaj ct,S4;K
-Bajaj,Dominar 400,bajaj-dominar-400-2w,2W,motorcycle,petrol,2016,,false,false,true,dominar,S4;K
-Bajaj,Platina 100,bajaj-platina-100-2w,2W,motorcycle,petrol,2006,,false,false,true,platina;प्लेटिना;platina 100,S4;K
+Bajaj,Dominar 400,bajaj-dominar-400-2w,2W,motorcycle,petrol,2016,,false,false,true,dominar,S4
+Bajaj,Platina 100,bajaj-platina-100-2w,2W,motorcycle,petrol,2006,,false,false,true,platina;प्लेटिना;platina 100,S4
 Bajaj,Platina 110 H-Gear,bajaj-platina-110-h-gear-2w,2W,motorcycle,petrol,2018,,true,false,true,platina 110;h gear,S4;K
-Bajaj,Pulsar 125,bajaj-pulsar-125-2w,2W,motorcycle,petrol,2019,,false,false,true,pulsar 125,S4;K
-Bajaj,Pulsar 150,bajaj-pulsar-150-2w,2W,motorcycle,petrol,2001,,false,false,true,pulsar 150;पल्सर;pulsar;पल्सर 150,S4;K
+Bajaj,Pulsar 125,bajaj-pulsar-125-2w,2W,motorcycle,petrol,2019,,false,false,true,pulsar 125,S4
+Bajaj,Pulsar 150,bajaj-pulsar-150-2w,2W,motorcycle,petrol,2001,,false,false,true,pulsar 150;पल्सर;pulsar;पल्सर 150,S4
 Bajaj,Pulsar 180,bajaj-pulsar-180-2w,2W,motorcycle,petrol,2001,2024,true,true,true,pulsar 180;पल्सर 180,K
-Bajaj,Pulsar 220F,bajaj-pulsar-220f-2w,2W,motorcycle,petrol,2007,,false,false,true,pulsar 220;220f,S4;K
-Bajaj,Pulsar N160,bajaj-pulsar-n160-2w,2W,motorcycle,petrol,2022,,false,false,true,n160,S4;K
-Bajaj,Pulsar N250,bajaj-pulsar-n250-2w,2W,motorcycle,petrol,2021,,false,false,true,n250,S4;K
-Bajaj,Pulsar NS200,bajaj-pulsar-ns200-2w,2W,motorcycle,petrol,2012,,false,false,true,ns200,S4;K
-Bajaj,Bajaj Kristal,bajaj-bajaj-kristal-2w,2W,motorcycle,petrol,1990,2005,true,true,false,kristal,K
-Bajaj,Boxer,bajaj-boxer-2w,2W,motorcycle,petrol,1996,2012,true,true,false,boxer,K
+Bajaj,Pulsar 220F,bajaj-pulsar-220f-2w,2W,motorcycle,petrol,2007,,false,false,true,pulsar 220;220f,S4
+Bajaj,Pulsar N160,bajaj-pulsar-n160-2w,2W,motorcycle,petrol,2022,,false,false,true,n160,S4
+Bajaj,Pulsar N250,bajaj-pulsar-n250-2w,2W,motorcycle,petrol,2021,,false,false,true,n250;pulsar n250 ss,S4
+Bajaj,Pulsar NS200,bajaj-pulsar-ns200-2w,2W,motorcycle,petrol,2012,,false,false,true,ns200,S4
+Bajaj,Avenger Street 220,bajaj-avenger-street-220-2w,2W,motorcycle,petrol,2015,,true,false,false,avenger 220 street;avenger street,S4
+Bajaj,Bajaj Kristal,bajaj-bajaj-kristal-2w,2W,motorcycle,petrol,1990,2005,true,true,false,kristal,S6
+Bajaj,Boxer,bajaj-boxer-2w,2W,motorcycle,petrol,1996,2012,true,true,false,boxer,S6
 Bajaj,Chetak 3501,bajaj-chetak-3501-2w,2W,scooter,electric,2024,,false,false,false,,S4;K
 Bajaj,Chetak 3502,bajaj-chetak-3502-2w,2W,scooter,electric,2025,,false,false,false,,S4;K
 Bajaj,Chetak 3503,bajaj-chetak-3503-2w,2W,scooter,electric,2025,,false,false,false,,S4;K
-Bajaj,CT 110X,bajaj-ct-110x-2w,2W,motorcycle,petrol,2022,,false,false,false,ct110,S4;K
+Bajaj,CT 110X,bajaj-ct-110x-2w,2W,motorcycle,petrol,2022,,false,false,false,ct110,S4
 Bajaj,Discover 100,bajaj-discover-100-2w,2W,motorcycle,petrol,2004,2017,true,true,false,discover;डिस्कवर,K
 Bajaj,Discover 125,bajaj-discover-125-2w,2W,motorcycle,petrol,2011,2017,true,true,false,discover 125,K
-Bajaj,Dominar 250,bajaj-dominar-250-2w,2W,motorcycle,petrol,2020,,false,false,false,,S4;K
-Bajaj,Freedom 125,bajaj-freedom-125-2w,2W,motorcycle,cng_lpg,2024,,false,false,false,freedom;cng bike,S4;K
+Bajaj,Dominar 250,bajaj-dominar-250-2w,2W,motorcycle,petrol,2020,,false,false,false,,S4
+Bajaj,Freedom 125,bajaj-freedom-125-2w,2W,motorcycle,cng_lpg,2024,,false,false,false,freedom;cng bike;freedom 125 ng04,S4
 Bajaj,Pulsar 200 DTS-i,bajaj-pulsar-200-dts-i-2w,2W,motorcycle,petrol,2007,2011,true,true,false,pulsar 200,K
 Bajaj,Pulsar AS150,bajaj-pulsar-as150-2w,2W,motorcycle,petrol,2015,2019,true,true,false,as150,K
 Bajaj,Pulsar AS200,bajaj-pulsar-as200-2w,2W,motorcycle,petrol,2015,2019,true,true,false,as200,K
 Bajaj,Pulsar N125,bajaj-pulsar-n125-2w,2W,motorcycle,petrol,2025,,false,false,false,,S4;K
 Bajaj,Pulsar N150,bajaj-pulsar-n150-2w,2W,motorcycle,petrol,2024,,false,false,false,,S4;K
-Bajaj,Pulsar NS125,bajaj-pulsar-ns125-2w,2W,motorcycle,petrol,2021,,false,false,false,ns125,S4;K
-Bajaj,Pulsar NS160,bajaj-pulsar-ns160-2w,2W,motorcycle,petrol,2017,,false,false,false,ns160,S4;K
-Bajaj,Pulsar NS400Z,bajaj-pulsar-ns400z-2w,2W,motorcycle,petrol,2024,,false,false,false,ns400,S4;K
-Bajaj,Pulsar RS200,bajaj-pulsar-rs200-2w,2W,motorcycle,petrol,2015,,false,false,false,rs200,S4;K
-Bajaj,Sunny,bajaj-sunny-2w,2W,moped,petrol,1990,2012,true,true,false,sunny;सनी,K
-Bajaj,V15,bajaj-v15-2w,2W,motorcycle,petrol,2016,,false,false,false,v15;vikrant,S4;K
+Bajaj,Pulsar NS125,bajaj-pulsar-ns125-2w,2W,motorcycle,petrol,2021,,false,false,false,ns125,S4
+Bajaj,Pulsar NS160,bajaj-pulsar-ns160-2w,2W,motorcycle,petrol,2017,,false,false,false,ns160,S4
+Bajaj,Pulsar NS400Z,bajaj-pulsar-ns400z-2w,2W,motorcycle,petrol,2024,,false,false,false,ns400,S4
+Bajaj,Pulsar RS200,bajaj-pulsar-rs200-2w,2W,motorcycle,petrol,2015,,false,false,false,rs200,S4
+Bajaj,Sunny,bajaj-sunny-2w,2W,moped,petrol,1990,2012,true,true,false,sunny;सनी,S6
+Bajaj,V15,bajaj-v15-2w,2W,motorcycle,petrol,2016,2019,true,true,false,v15;vikrant,S4;K
 Bajaj,XCD 125,bajaj-xcd-125-2w,2W,motorcycle,petrol,2005,2015,true,true,false,xcd,K
 Bajaj,XCD 135,bajaj-xcd-135-2w,2W,motorcycle,petrol,2005,2015,true,true,false,,K
 Bajaj,Maxima Cargo,bajaj-maxima-cargo-3w,3W,auto_cargo,diesel;cng_lpg,2010,,true,false,true,maxima cargo;maxima loader;loading auto,K
-Bajaj,RE,bajaj-re-3w,3W,auto_passenger,petrol,1990,,true,false,true,bajaj re;auto;auto rickshaw;ऑटो;tempo;tuk tuk;bajaj auto,S4;K
+Bajaj,RE,bajaj-re-3w,3W,auto_passenger,petrol,1990,,true,false,true,bajaj re;auto;auto rickshaw;ऑटो;tempo;tuk tuk;bajaj auto,S4
 Bajaj,RE Compact,bajaj-re-compact-3w,3W,auto_passenger,petrol;cng_lpg;diesel,2000,,true,false,true,re compact;bajaj auto;auto;tempo;ऑटो;रिक्शा,E1;K
-Bajaj,GoGo P5009,bajaj-gogo-p5009-3w,3W,auto_passenger,electric,2023,,false,false,false,gogo;auto rickshaw;tuk tuk,S4;K
-Bajaj,GoGo P5012,bajaj-gogo-p5012-3w,3W,auto_passenger,electric,2023,,false,false,false,auto rickshaw;tuk tuk,S4;K
-Bajaj,Maxima C,bajaj-maxima-c-3w,3W,auto_cargo,petrol,2016,,false,false,false,maxima c,S4;K
-Bajaj,Maxima X Wide,bajaj-maxima-x-wide-3w,3W,auto_cargo,petrol,2020,,false,false,false,x wide,S4;K
-Bajaj,Maxima Z,bajaj-maxima-z-3w,3W,auto_cargo,petrol,2019,,false,false,false,,S4;K
+Bajaj,GoGo P5009,bajaj-gogo-p5009-3w,3W,auto_passenger,electric,2025,2026,false,true,false,gogo;auto rickshaw;tuk tuk;wego p5009,O-GOGO;O-WEGO
+Bajaj,GoGo P7012,bajaj-gogo-p7012-3w,3W,auto_passenger,electric,2025,2026,false,true,false,gogo;p7012;bajaj electric auto,O-GOGO
+Bajaj,Maxima C,bajaj-maxima-c-3w,3W,auto_cargo,petrol,2016,,false,false,false,maxima c,S4
+Bajaj,Maxima X Wide,bajaj-maxima-x-wide-3w,3W,auto_cargo,petrol,2020,,false,false,false,x wide,S4
+Bajaj,Maxima Z,bajaj-maxima-z-3w,3W,auto_cargo,petrol,2019,,false,false,false,,S4
 Bajaj,RE Compact 4S,bajaj-re-compact-4s-3w,3W,auto_passenger,petrol,2005,,true,false,false,re compact;compact;auto rickshaw;tuk tuk,S4;K
 Bajaj,RE E-TEC 12.0,bajaj-re-e-tec-12-0-3w,3W,auto_passenger,electric,2023,,false,false,false,auto rickshaw;tuk tuk,S4;K
 Bajaj,RE E-TEC 9.0,bajaj-re-e-tec-9-0-3w,3W,auto_passenger,electric,2022,,false,false,false,etec;re etec;auto rickshaw;tuk tuk,S4;K
 Bajaj,RE Maxima,bajaj-re-maxima-3w,3W,auto_passenger,petrol,2009,,true,false,false,maxima;maxima c;maxima x;auto rickshaw;tuk tuk,S4;K
+Bajaj,Riki C4005,bajaj-riki-c4005-3w,3W,auto_cargo,electric,2025,,true,false,false,riki cargo;bajaj e cart,S4
+Bajaj,Riki P4005,bajaj-riki-p4005-3w,3W,e_rickshaw,electric,2025,,true,false,false,riki;bajaj e rickshaw;bajaj riki,S4
+Bajaj,WEGO C90,bajaj-wego-c90-3w,3W,auto_cargo,electric,2026,,false,false,false,wego cargo;wego c9009;wego c9012,O-WEGO;S4
+Bajaj,WEGO P50,bajaj-wego-p50-3w,3W,auto_passenger,electric,2026,,false,false,false,wego;wego p5009;wego p5012;bajaj electric auto,O-WEGO;S4
+Bajaj,WEGO P70,bajaj-wego-p70-3w,3W,auto_passenger,electric,2026,,false,false,false,wego;wego p7009;wego p7012,O-WEGO;S4
+Bajaj,WEGO P90,bajaj-wego-p90-3w,3W,auto_passenger,electric,2026,,false,false,false,wego;wego p9018,O-WEGO;S4
 Benelli,Imperiale 400,benelli-imperiale-400-2w,2W,motorcycle,petrol,2019,,false,false,true,imperiale,K
 Benelli,302R,benelli-302r-2w,2W,motorcycle,petrol,2018,,false,false,false,,K
 Benelli,Leoncino 500,benelli-leoncino-500-2w,2W,motorcycle,petrol,2018,,false,false,false,leoncino,K
@@ -183,7 +190,8 @@ Harley-Davidson,Sportster S,harley-davidson-sportster-s-2w,2W,motorcycle,petrol,
 Harley-Davidson,Street 750,harley-davidson-street-750-2w,2W,motorcycle,petrol,2014,2020,true,true,false,street 750,K
 Harley-Davidson,Street Bob,harley-davidson-street-bob-2w,2W,motorcycle,petrol,2010,,false,false,false,,K
 Harley-Davidson,Street Glide,harley-davidson-street-glide-2w,2W,motorcycle,petrol,2010,,false,false,false,,K
-Harley-Davidson,X440,harley-davidson-x440-2w,2W,motorcycle,petrol,2023,,false,false,false,x440;x 440,K
+Harley-Davidson,X440,harley-davidson-x440-2w,2W,motorcycle,petrol,2023,,false,false,false,x440;x 440,S1
+Harley-Davidson,X440 T,harley-davidson-x440-t-2w,2W,motorcycle,petrol,2025,,true,false,false,x440t;x 440 t,S1
 Hero Electric,Optima,hero-electric-optima-2w,2W,scooter,electric,2015,,true,false,true,optima;hero electric optima,K
 Hero Electric,Atria,hero-electric-atria-2w,2W,scooter,electric,2018,,false,false,false,atria,K
 Hero Electric,Flash,hero-electric-flash-2w,2W,scooter,electric,2012,,false,false,false,flash,K
@@ -191,114 +199,132 @@ Hero Electric,NYX,hero-electric-nyx-2w,2W,scooter,electric,2018,,false,false,fal
 Hero Electric,Optima CX,hero-electric-optima-cx-2w,2W,scooter,electric,2019,,false,false,false,optima cx,K
 Hero Electric,Optima HX,hero-electric-optima-hx-2w,2W,scooter,electric,2018,,false,false,false,,K
 Hero Electric,Photon,hero-electric-photon-2w,2W,scooter,electric,2016,,false,false,false,,K
-Hero Honda,CD 100,hero-honda-cd-100-2w,2W,motorcycle,petrol,1985,2004,true,true,true,cd100;सीडी 100;cd hundred,K
-Hero Honda,CD Deluxe,hero-honda-cd-deluxe-2w,2W,motorcycle,petrol,1999,2011,true,true,true,cd dlx;सीडी डीलक्स,K
-Hero Honda,Achiever,hero-honda-achiever-2w,2W,motorcycle,petrol,2004,2011,true,true,false,,K
-Hero Honda,Ambition 135,hero-honda-ambition-135-2w,2W,motorcycle,petrol,1999,2005,true,true,false,ambition,K
-Hero Honda,CBZ,hero-honda-cbz-2w,2W,motorcycle,petrol,1999,2007,true,true,false,cbz;सीबीजेड,K
-Hero Honda,CBZ Xtreme,hero-honda-cbz-xtreme-2w,2W,motorcycle,petrol,2007,2012,true,true,false,cbz extreme;xtreme,K
-Hero Honda,CD 100 SS,hero-honda-cd-100-ss-2w,2W,motorcycle,petrol,2003,2010,true,true,false,cd 100 ss,K
-Hero Honda,CD Dawn,hero-honda-cd-dawn-2w,2W,motorcycle,petrol,2005,2011,true,true,false,cd dawn,K
+Hero Honda,CD 100,hero-honda-cd-100-2w,2W,motorcycle,petrol,1985,2004,true,true,true,cd100;सीडी 100;cd hundred,W-HERO
+Hero Honda,CD Deluxe,hero-honda-cd-deluxe-2w,2W,motorcycle,petrol,1999,2011,true,true,true,cd dlx;सीडी डीलक्स,W-HERO
+Hero Honda,Achiever,hero-honda-achiever-2w,2W,motorcycle,petrol,2004,2011,true,true,false,,W-HERO
+Hero Honda,Ambition 135,hero-honda-ambition-135-2w,2W,motorcycle,petrol,1999,2005,true,true,false,ambition,W-HERO
+Hero Honda,CBZ,hero-honda-cbz-2w,2W,motorcycle,petrol,1999,2007,true,true,false,cbz;सीबीजेड,W-HERO
+Hero Honda,CBZ Xtreme,hero-honda-cbz-xtreme-2w,2W,motorcycle,petrol,2007,2012,true,true,false,cbz extreme;xtreme,W-HERO
+Hero Honda,CD 100 SS,hero-honda-cd-100-ss-2w,2W,motorcycle,petrol,2003,2010,true,true,false,cd 100 ss,W-HERO
+Hero Honda,CD Dawn,hero-honda-cd-dawn-2w,2W,motorcycle,petrol,2005,2011,true,true,false,cd dawn,W-HERO
 Hero Honda,Glamour,hero-honda-glamour-2w,2W,motorcycle,petrol,2005,2011,true,true,false,,K
-Hero Honda,Hunk,hero-honda-hunk-2w,2W,motorcycle,petrol,2007,2011,true,true,false,,K
+Hero Honda,Hunk,hero-honda-hunk-2w,2W,motorcycle,petrol,2007,2011,true,true,false,,W-HERO
 Hero Honda,Impeccable,hero-honda-impeccable-2w,2W,motorcycle,petrol,2010,2011,true,true,false,,K
-Hero Honda,Joy,hero-honda-joy-2w,2W,motorcycle,petrol,1999,2005,true,true,false,joy,K
-Hero Honda,Karizma,hero-honda-karizma-2w,2W,motorcycle,petrol,2003,2011,true,true,false,karizma zmr;karizma r,K
-Hero Honda,Passion,hero-honda-passion-2w,2W,motorcycle,petrol,1998,2011,true,true,false,passion;पैशन,K
+Hero Honda,Joy,hero-honda-joy-2w,2W,motorcycle,petrol,1999,2005,true,true,false,joy,W-HERO
+Hero Honda,Karizma,hero-honda-karizma-2w,2W,motorcycle,petrol,2003,2011,true,true,false,karizma zmr;karizma r,W-HERO
+Hero Honda,Passion,hero-honda-passion-2w,2W,motorcycle,petrol,1998,2011,true,true,false,passion;पैशन,W-HERO
 Hero Honda,Passion Plus,hero-honda-passion-plus-2w,2W,motorcycle,petrol,2004,2011,true,true,false,,K
-Hero Honda,Passion Pro,hero-honda-passion-pro-2w,2W,motorcycle,petrol,2009,2011,true,true,false,,K
-Hero Honda,Pleasure,hero-honda-pleasure-2w,2W,scooter,petrol,2010,2011,true,true,false,,K
-Hero Honda,Sleek,hero-honda-sleek-2w,2W,motorcycle,petrol,2000,2006,true,true,false,sleek,K
-Hero Honda,Splendor,hero-honda-splendor-2w,2W,motorcycle,petrol,1994,2011,true,true,false,splendor;स्प्लेंडर;hero honda splendor,K
-Hero Honda,Splendor NXG,hero-honda-splendor-nxg-2w,2W,motorcycle,petrol,2009,2011,true,true,false,nxg,K
-Hero Honda,Splendor Pro,hero-honda-splendor-pro-2w,2W,motorcycle,petrol,2009,2011,true,true,false,,K
-Hero Honda,Street,hero-honda-street-2w,2W,scooter,petrol,2001,2008,true,true,false,street,K
-Hero Honda,Super Splendor,hero-honda-super-splendor-2w,2W,motorcycle,petrol,2005,2011,true,true,false,,K
-Hero MotoCorp,Destini 125,hero-motocorp-destini-125-2w,2W,scooter,petrol,2018,,false,false,true,destini;डेस्टिनी,S1;K
-Hero MotoCorp,Glamour,hero-motocorp-glamour-2w,2W,motorcycle,petrol,2005,,true,false,true,glamour;ग्लैमर,S1;K
-Hero MotoCorp,HF Deluxe,hero-motocorp-hf-deluxe-2w,2W,motorcycle,petrol,2014,,true,false,true,hf deluxe;एचएफ डीलक्स;hf dlx,S1;K
-Hero MotoCorp,Maestro Edge 125,hero-motocorp-maestro-edge-125-2w,2W,scooter,petrol,2015,,true,false,true,maestro;maestro edge;मेस्ट्रो,S1;K
-Hero MotoCorp,Passion Pro,hero-motocorp-passion-pro-2w,2W,motorcycle,petrol,2009,,true,false,true,passion pro;पैशन प्रो,S1;K
-Hero MotoCorp,Pleasure+,hero-motocorp-pleasure-plus-2w,2W,scooter,petrol,2010,,true,false,true,pleasure;pleasure plus;प्लेज़र,S1;K
-Hero MotoCorp,Splendor+,hero-motocorp-splendor-plus-2w,2W,motorcycle,petrol,2011,,true,false,true,splendor plus;splender;स्प्लेंडर;स्प्लेंडर प्लस;hero splendor,S1;K
-Hero MotoCorp,Super Splendor,hero-motocorp-super-splendor-2w,2W,motorcycle,petrol,2005,,true,false,true,super splender;सुपर स्प्लेंडर,S1;K
-Hero MotoCorp,Xtreme 160R,hero-motocorp-xtreme-160r-2w,2W,motorcycle,petrol,2020,,false,false,true,xtreme 160;एक्सट्रीम,S1;K
-Hero MotoCorp,Achiever,hero-motocorp-achiever-2w,2W,motorcycle,petrol,2004,2018,true,true,false,achiever 150,K
-Hero MotoCorp,Destini Prime,hero-motocorp-destini-prime-2w,2W,scooter,petrol,2024,,false,false,false,,S1;K
-Hero MotoCorp,Duet,hero-motocorp-duet-2w,2W,scooter,petrol,2015,2019,true,true,false,duet,K
+Hero Honda,Passion Pro,hero-honda-passion-pro-2w,2W,motorcycle,petrol,2009,2011,true,true,false,,W-HERO
+Hero Honda,Pleasure,hero-honda-pleasure-2w,2W,scooter,petrol,2010,2011,true,true,false,,W-HERO
+Hero Honda,Sleek,hero-honda-sleek-2w,2W,motorcycle,petrol,2000,2006,true,true,false,sleek,W-HERO
+Hero Honda,Splendor,hero-honda-splendor-2w,2W,motorcycle,petrol,1994,2011,true,true,false,splendor;स्प्लेंडर;hero honda splendor,W-HERO
+Hero Honda,Splendor NXG,hero-honda-splendor-nxg-2w,2W,motorcycle,petrol,2009,2011,true,true,false,nxg,W-HERO
+Hero Honda,Splendor Pro,hero-honda-splendor-pro-2w,2W,motorcycle,petrol,2009,2011,true,true,false,,W-HERO
+Hero Honda,Street,hero-honda-street-2w,2W,scooter,petrol,2001,2008,true,true,false,street,W-HERO
+Hero Honda,Super Splendor,hero-honda-super-splendor-2w,2W,motorcycle,petrol,2005,2011,true,true,false,,W-HERO
+Hero MotoCorp,Destini 125,hero-motocorp-destini-125-2w,2W,scooter,petrol,2018,,false,false,true,destini;डेस्टिनी,S1
+Hero MotoCorp,Glamour,hero-motocorp-glamour-2w,2W,motorcycle,petrol,2005,,true,false,true,glamour;ग्लैमर;glamour xtec,S1
+Hero MotoCorp,HF Deluxe,hero-motocorp-hf-deluxe-2w,2W,motorcycle,petrol,2014,,true,false,true,hf deluxe;एचएफ डीलक्स;hf dlx,S1
+Hero MotoCorp,Maestro Edge 125,hero-motocorp-maestro-edge-125-2w,2W,scooter,petrol,2015,2024,true,true,true,maestro;maestro edge;मेस्ट्रो,W-HERO
+Hero MotoCorp,Passion Pro,hero-motocorp-passion-pro-2w,2W,motorcycle,petrol,2009,2023,true,true,true,passion pro;पैशन प्रो,W-HERO
+Hero MotoCorp,Pleasure+,hero-motocorp-pleasure-plus-2w,2W,scooter,petrol,2010,,true,false,true,pleasure;pleasure plus;प्लेज़र,S1;W-HERO
+Hero MotoCorp,Splendor+,hero-motocorp-splendor-plus-2w,2W,motorcycle,petrol,2011,,true,false,true,splendor plus;splender;स्प्लेंडर;स्प्लेंडर प्लस;hero splendor;splendor plus flex,S1
+Hero MotoCorp,Super Splendor,hero-motocorp-super-splendor-2w,2W,motorcycle,petrol,2005,2022,true,true,true,super splender;सुपर स्प्लेंडर,W-HERO
+Hero MotoCorp,Xtreme 160R,hero-motocorp-xtreme-160r-2w,2W,motorcycle,petrol,2020,,false,false,true,xtreme 160;एक्सट्रीम,S1
+Hero MotoCorp,Achiever,hero-motocorp-achiever-2w,2W,motorcycle,petrol,2004,2018,true,true,false,achiever 150,W-HERO
+Hero MotoCorp,Destini 110,hero-motocorp-destini-110-2w,2W,scooter,petrol,2025,,true,false,false,destini 110;destiny 110,S1;W-HERO
+Hero MotoCorp,Destini Prime,hero-motocorp-destini-prime-2w,2W,scooter,petrol,2024,,false,false,false,,S1
+Hero MotoCorp,Duet,hero-motocorp-duet-2w,2W,scooter,petrol,2015,2019,true,true,false,duet,W-HERO
 Hero MotoCorp,Glamour Fi,hero-motocorp-glamour-fi-2w,2W,motorcycle,petrol,2017,2020,true,true,false,glamour fi,K
-Hero MotoCorp,Glamour X,hero-motocorp-glamour-x-2w,2W,motorcycle,petrol,2024,,false,false,false,glamour x,S1;K
-Hero MotoCorp,HF 100,hero-motocorp-hf-100-2w,2W,motorcycle,petrol,2022,,false,false,false,hf100,S1;K
-Hero MotoCorp,Hunk,hero-motocorp-hunk-2w,2W,motorcycle,petrol,2007,2018,true,true,false,hunk 150,K
-Hero MotoCorp,Ignitor,hero-motocorp-ignitor-2w,2W,motorcycle,petrol,2012,2018,true,true,false,ignitor 125,K
-Hero MotoCorp,Karizma,hero-motocorp-karizma-2w,2W,motorcycle,petrol,2003,2019,true,true,false,karizma r;karizma zmr;करिज्मा,K
-Hero MotoCorp,Karizma XMR,hero-motocorp-karizma-xmr-2w,2W,motorcycle,petrol,2023,,false,false,false,karizma xmr 210,S1;K
-Hero MotoCorp,Mavrick 440,hero-motocorp-mavrick-440-2w,2W,motorcycle,petrol,2024,,false,false,false,maverick 440,S1;K
-Hero MotoCorp,Passion+,hero-motocorp-passion-plus-2w,2W,motorcycle,petrol,2011,,true,false,false,passion plus;passion xpro,S1;K
-Hero MotoCorp,Pleasure+ XTEC,hero-motocorp-pleasure-plus-xtec-2w,2W,scooter,petrol,2022,,false,false,false,pleasure xtec,S1;K
-Hero MotoCorp,Splendor iSmart,hero-motocorp-splendor-ismart-2w,2W,motorcycle,petrol,2015,2023,true,true,false,ismart;splendor i smart,K
-Hero MotoCorp,Splendor+ XTEC,hero-motocorp-splendor-plus-xtec-2w,2W,motorcycle,petrol,2021,,false,false,false,splendor xtec;splendor plus xtec,S1;K
-Hero MotoCorp,Splendor+ XTEC 2.0,hero-motocorp-splendor-plus-xtec-2-0-2w,2W,motorcycle,petrol,2023,,false,false,false,splendor xtec 2.0,S1;K
-Hero MotoCorp,Super Splendor XTEC,hero-motocorp-super-splendor-xtec-2w,2W,motorcycle,petrol,2022,,false,false,false,super splendor xtec,S1;K
+Hero MotoCorp,Glamour X,hero-motocorp-glamour-x-2w,2W,motorcycle,petrol,2024,,false,false,false,glamour x,S1
+Hero MotoCorp,HF 100,hero-motocorp-hf-100-2w,2W,motorcycle,petrol,2022,,false,false,false,hf100,S1
+Hero MotoCorp,HF Dawn,hero-motocorp-hf-dawn-2w,2W,motorcycle,petrol,2010,2014,true,true,false,hf dawn,W-HERO
+Hero MotoCorp,HF Deluxe Pro,hero-motocorp-hf-deluxe-pro-2w,2W,motorcycle,petrol,2025,,true,false,false,hf deluxe pro;hf pro,W-HERO
+Hero MotoCorp,Hunk,hero-motocorp-hunk-2w,2W,motorcycle,petrol,2007,2018,true,true,false,hunk 150,W-HERO
+Hero MotoCorp,Ignitor,hero-motocorp-ignitor-2w,2W,motorcycle,petrol,2012,2018,true,true,false,ignitor 125,W-HERO
+Hero MotoCorp,Impulse,hero-motocorp-impulse-2w,2W,motorcycle,petrol,2011,2017,true,true,false,hero impulse,W-HERO
+Hero MotoCorp,Karizma,hero-motocorp-karizma-2w,2W,motorcycle,petrol,2003,2019,true,true,false,karizma r;karizma zmr;करिज्मा,W-HERO
+Hero MotoCorp,Karizma XMR,hero-motocorp-karizma-xmr-2w,2W,motorcycle,petrol,2023,,false,false,false,karizma xmr 210,S1
+Hero MotoCorp,Karizma ZMR,hero-motocorp-karizma-zmr-2w,2W,motorcycle,petrol,2009,2018,true,true,false,karizma zmr;zmr,W-HERO
+Hero MotoCorp,Maestro,hero-motocorp-maestro-2w,2W,scooter,petrol,2012,2018,true,true,false,hero maestro;mastro,W-HERO
+Hero MotoCorp,Maestro Edge 110,hero-motocorp-maestro-edge-110-2w,2W,scooter,petrol,2015,2023,true,true,false,maestro edge;maestro 110,W-HERO
+Hero MotoCorp,Mavrick 440,hero-motocorp-mavrick-440-2w,2W,motorcycle,petrol,2024,2025,true,true,false,maverick 440,W-HERO
+Hero MotoCorp,Passion XPro,hero-motocorp-passion-xpro-2w,2W,motorcycle,petrol,2012,2016,true,true,false,passion x pro;xpro,W-HERO
+Hero MotoCorp,Passion+,hero-motocorp-passion-plus-2w,2W,motorcycle,petrol,2011,,true,false,false,passion plus;passion xpro,S1
+Hero MotoCorp,Pleasure+ XTEC,hero-motocorp-pleasure-plus-xtec-2w,2W,scooter,petrol,2022,,false,false,false,pleasure xtec,S1
+Hero MotoCorp,Splendor iSmart,hero-motocorp-splendor-ismart-2w,2W,motorcycle,petrol,2015,2023,true,true,false,ismart;splendor i smart,W-HERO
+Hero MotoCorp,Splendor+ XTEC,hero-motocorp-splendor-plus-xtec-2w,2W,motorcycle,petrol,2021,,false,false,false,splendor xtec;splendor plus xtec,S1
+Hero MotoCorp,Splendor+ XTEC 2.0,hero-motocorp-splendor-plus-xtec-2-0-2w,2W,motorcycle,petrol,2023,,false,false,false,splendor xtec 2.0,S1
+Hero MotoCorp,Super Splendor XTEC,hero-motocorp-super-splendor-xtec-2w,2W,motorcycle,petrol,2022,,false,false,false,super splendor xtec;super splendor xtec 2.0,S1
 Hero MotoCorp,Vida V1 Pro,hero-motocorp-vida-v1-pro-2w,2W,scooter,electric,2022,2025,true,true,false,vida v1;vida,K
-Hero MotoCorp,Vida V2 Plus,hero-motocorp-vida-v2-plus-2w,2W,scooter,electric,2025,,false,false,false,vida v2,S1;K
-Hero MotoCorp,Vida V2 Pro,hero-motocorp-vida-v2-pro-2w,2W,scooter,electric,2025,,false,false,false,,S1;K
-Hero MotoCorp,Vida VX2,hero-motocorp-vida-vx2-2w,2W,scooter,electric,2025,,false,false,false,vida vx2,S1;K
-Hero MotoCorp,Xoom 110,hero-motocorp-xoom-110-2w,2W,scooter,petrol,2024,,false,false,false,xoom,S1;K
-Hero MotoCorp,Xoom 125,hero-motocorp-xoom-125-2w,2W,scooter,petrol,2025,,false,false,false,,S1;K
-Hero MotoCorp,Xoom 160,hero-motocorp-xoom-160-2w,2W,scooter,petrol,2025,,false,false,false,,S1;K
+Hero MotoCorp,Vida V2 Plus,hero-motocorp-vida-v2-plus-2w,2W,scooter,electric,2025,,false,false,false,vida v2,S1
+Hero MotoCorp,Vida V2 Pro,hero-motocorp-vida-v2-pro-2w,2W,scooter,electric,2025,,false,false,false,,S1;W-HERO
+Hero MotoCorp,Vida VX2,hero-motocorp-vida-vx2-2w,2W,scooter,electric,2025,,false,false,false,vida vx2,S1;W-HERO
+Hero MotoCorp,Xoom 110,hero-motocorp-xoom-110-2w,2W,scooter,petrol,2024,,false,false,false,xoom,S1
+Hero MotoCorp,Xoom 125,hero-motocorp-xoom-125-2w,2W,scooter,petrol,2025,,false,false,false,,S1
+Hero MotoCorp,Xoom 160,hero-motocorp-xoom-160-2w,2W,scooter,petrol,2025,,false,false,false,,S1
 Hero MotoCorp,XPulse 200,hero-motocorp-xpulse-200-2w,2W,motorcycle,petrol,2019,2023,true,true,false,xpulse,K
-Hero MotoCorp,XPulse 200 4V,hero-motocorp-xpulse-200-4v-2w,2W,motorcycle,petrol,2023,,false,false,false,xpulse 200,S1;K
-Hero MotoCorp,XPulse 210,hero-motocorp-xpulse-210-2w,2W,motorcycle,petrol,2025,,false,false,false,,S1;K
-Hero MotoCorp,Xtreme 125R,hero-motocorp-xtreme-125r-2w,2W,motorcycle,petrol,2024,,false,false,false,xtreme 125,S1;K
-Hero MotoCorp,Xtreme 160R 4V,hero-motocorp-xtreme-160r-4v-2w,2W,motorcycle,petrol,2023,,false,false,false,xtreme 4v,S1;K
-Hero MotoCorp,Xtreme 200R,hero-motocorp-xtreme-200r-2w,2W,motorcycle,petrol,2018,2020,true,true,false,,K
-Hero MotoCorp,Xtreme 200S,hero-motocorp-xtreme-200s-2w,2W,motorcycle,petrol,2018,2024,true,true,false,xtreme 200s,K
-Hero MotoCorp,Xtreme 250R,hero-motocorp-xtreme-250r-2w,2W,motorcycle,petrol,2025,,false,false,false,xtreme 250,S1;K
+Hero MotoCorp,XPulse 200 4V,hero-motocorp-xpulse-200-4v-2w,2W,motorcycle,petrol,2023,,false,false,false,xpulse 200,S1
+Hero MotoCorp,XPulse 200T,hero-motocorp-xpulse-200t-2w,2W,motorcycle,petrol,2019,2023,true,true,false,xpulse 200t;xpulse t,W-HERO
+Hero MotoCorp,XPulse 210,hero-motocorp-xpulse-210-2w,2W,motorcycle,petrol,2025,,false,false,false,,S1
+Hero MotoCorp,Xtreme 125R,hero-motocorp-xtreme-125r-2w,2W,motorcycle,petrol,2024,,false,false,false,xtreme 125,S1
+Hero MotoCorp,Xtreme 150,hero-motocorp-xtreme-150-2w,2W,motorcycle,petrol,2014,2015,true,true,false,xtreme 150,W-HERO
+Hero MotoCorp,Xtreme 160R 4V,hero-motocorp-xtreme-160r-4v-2w,2W,motorcycle,petrol,2023,,false,false,false,xtreme 4v,S1
+Hero MotoCorp,Xtreme 200R,hero-motocorp-xtreme-200r-2w,2W,motorcycle,petrol,2018,2020,true,true,false,,W-HERO
+Hero MotoCorp,Xtreme 200S,hero-motocorp-xtreme-200s-2w,2W,motorcycle,petrol,2018,2024,true,true,false,xtreme 200s,W-HERO
+Hero MotoCorp,Xtreme 250R,hero-motocorp-xtreme-250r-2w,2W,motorcycle,petrol,2025,,false,false,false,xtreme 250,S1
+Hero MotoCorp,Xtreme Sports,hero-motocorp-xtreme-sports-2w,2W,motorcycle,petrol,2014,2018,true,true,false,xtreme sports,W-HERO
 Hindustan Motors,Ambassador,hindustan-motors-ambassador-4w,4W,sedan,petrol;diesel;cng_lpg,1958,2014,true,true,true,ambassador;amby;एंबेसडर;ambassador classic;ambassador grand,K
 Hindustan Motors,Contessa,hindustan-motors-contessa-4w,4W,sedan,petrol;diesel,1984,2002,true,true,false,contessa,K
 Hindustan Motors,Trekker,hindustan-motors-trekker-4w,4W,van,diesel,1970,2000,true,true,false,trekker,K
-Honda,Activa,honda-activa-2w,2W,scooter,petrol,2001,2008,true,true,true,activa;एक्टिवा;activa 1st gen,S5;K
-Honda,Activa 125,honda-activa-125-2w,2W,scooter,petrol,2011,,false,false,true,activa 125;एक्टिवा 125;activa 125 bs6,S5;K
-Honda,Activa 6G,honda-activa-6g-2w,2W,scooter,petrol,2020,,false,false,true,activa 6g;activa;एक्टिवा,S5;K
-Honda,Dio,honda-dio-2w,2W,scooter,petrol,2002,,false,false,true,dio;डियो;dio 110,K
-Honda,Shine,honda-shine-2w,2W,motorcycle,petrol,2006,,false,false,true,shine;शाइन;shine 125;honda shine,K
-Honda,SP 125,honda-sp-125-2w,2W,motorcycle,petrol,2019,,false,false,true,sp125;sp 125;एसपी 125,K
-Honda,Unicorn,honda-unicorn-2w,2W,motorcycle,petrol,2004,,true,false,true,unicorn;यूनिकॉर्न;unicorn 150,K
-Honda,Activa 2G,honda-activa-2g-2w,2W,scooter,petrol,2009,2014,true,true,false,activa 2g;activa 110,S5;K
-Honda,Activa 3G,honda-activa-3g-2w,2W,scooter,petrol,2015,2016,true,true,false,activa 3g,S5;K
-Honda,Activa 4G,honda-activa-4g-2w,2W,scooter,petrol,2017,2018,true,true,false,activa 4g,S5;K
-Honda,Activa 5G,honda-activa-5g-2w,2W,scooter,petrol,2018,2020,true,true,false,activa 5g,S5;K
-Honda,Activa e,honda-activa-e-2w,2W,scooter,electric,2025,,false,false,false,activa electric,S5;K
-Honda,Activa i,honda-activa-i-2w,2W,scooter,petrol,2013,2018,true,true,false,activa i,S5;K
-Honda,Africa Twin,honda-africa-twin-2w,2W,motorcycle,petrol,2017,,false,false,false,crf1100l,K
-Honda,Aviator,honda-aviator-2w,2W,scooter,petrol,2009,2018,true,true,false,aviator,K
-Honda,CB 200X,honda-cb-200x-2w,2W,motorcycle,petrol,2022,,false,false,false,cb200x,K
-Honda,CB Hornet 160R,honda-cb-hornet-160r-2w,2W,motorcycle,petrol,2014,,true,false,false,hornet;hornet 160r;cb hornet,K
-Honda,CB Trigger,honda-cb-trigger-2w,2W,motorcycle,petrol,2012,2017,true,true,false,trigger,K
-Honda,CB Twister,honda-cb-twister-2w,2W,motorcycle,petrol,2010,2014,true,true,false,twister,K
+Honda,Activa,honda-activa-2w,2W,scooter,petrol,2001,2008,true,true,true,activa;एक्टिवा;activa 1st gen,S5;W-HMSI
+Honda,Activa 125,honda-activa-125-2w,2W,scooter,petrol,2011,,false,false,true,activa 125;एक्टिवा 125;activa 125 bs6,S5;O-HMSI
+Honda,Activa 6G,honda-activa-6g-2w,2W,scooter,petrol,2020,,false,false,true,activa 6g;activa;एक्टिवा;activa 110,S5;O-HMSI
+Honda,Dio,honda-dio-2w,2W,scooter,petrol,2002,,false,false,true,dio;डियो;dio 110,O-HMSI
+Honda,Shine,honda-shine-2w,2W,motorcycle,petrol,2006,,false,false,true,shine;शाइन;shine 125;honda shine,O-HMSI
+Honda,SP 125,honda-sp-125-2w,2W,motorcycle,petrol,2019,,false,false,true,sp125;sp 125;एसपी 125,O-HMSI
+Honda,Unicorn,honda-unicorn-2w,2W,motorcycle,petrol,2004,,true,false,true,unicorn;यूनिकॉर्न;unicorn 150,O-HMSI
+Honda,Activa 2G,honda-activa-2g-2w,2W,scooter,petrol,2009,2014,true,true,false,activa 2g;activa 110,S5;W-HMSI
+Honda,Activa 3G,honda-activa-3g-2w,2W,scooter,petrol,2015,2016,true,true,false,activa 3g,S5;W-HMSI
+Honda,Activa 4G,honda-activa-4g-2w,2W,scooter,petrol,2017,2018,true,true,false,activa 4g,S5;W-HMSI
+Honda,Activa 5G,honda-activa-5g-2w,2W,scooter,petrol,2018,2020,true,true,false,activa 5g,S5;W-HMSI
+Honda,Activa e,honda-activa-e-2w,2W,scooter,electric,2025,,false,false,false,activa electric,S5;O-HMSI
+Honda,Activa i,honda-activa-i-2w,2W,scooter,petrol,2013,2018,true,true,false,activa i,S5;W-HMSI
+Honda,Africa Twin,honda-africa-twin-2w,2W,motorcycle,petrol,2017,,false,false,false,crf1100l,W-HMSI
+Honda,Aviator,honda-aviator-2w,2W,scooter,petrol,2009,2018,true,true,false,aviator,W-HMSI
+Honda,CB 200X,honda-cb-200x-2w,2W,motorcycle,petrol,2022,2024,true,true,false,cb200x;nx200,K
+Honda,CB Hornet 160R,honda-cb-hornet-160r-2w,2W,motorcycle,petrol,2014,2020,true,true,false,hornet;hornet 160r;cb hornet,W-HMSI
+Honda,CB Shine SP,honda-cb-shine-sp-2w,2W,motorcycle,petrol,2014,2020,true,true,false,shine sp,W-HMSI
+Honda,CB Trigger,honda-cb-trigger-2w,2W,motorcycle,petrol,2012,2017,true,true,false,trigger,W-HMSI
+Honda,CB Twister,honda-cb-twister-2w,2W,motorcycle,petrol,2010,2014,true,true,false,twister,W-HMSI
 Honda,CB Unicorn 150,honda-cb-unicorn-150-2w,2W,motorcycle,petrol,2016,2020,true,true,false,cb unicorn,K
-Honda,CB300F,honda-cb300f-2w,2W,motorcycle,petrol,2022,,false,false,false,cb300f,K
-Honda,CB300R,honda-cb300r-2w,2W,motorcycle,petrol,2019,,false,false,false,cb300r,K
-Honda,CB350,honda-cb350-2w,2W,motorcycle,petrol,2020,,false,false,false,cb350;h'ness,K
-Honda,CB350RS,honda-cb350rs-2w,2W,motorcycle,petrol,2021,,false,false,false,cb350rs,K
-Honda,CBR 1000RR-R Fireblade,honda-cbr-1000rr-r-fireblade-2w,2W,motorcycle,petrol,2020,,false,false,false,fireblade,K
-Honda,CBR 150R,honda-cbr-150r-2w,2W,motorcycle,petrol,2012,2014,true,true,false,cbr150r,K
-Honda,CBR 250R,honda-cbr-250r-2w,2W,motorcycle,petrol,2011,2015,true,true,false,cbr250r,K
-Honda,CBR650R,honda-cbr650r-2w,2W,motorcycle,petrol,2019,,false,false,false,cbr650r,K
-Honda,CD 110 Dream,honda-cd-110-dream-2w,2W,motorcycle,petrol,2017,,true,false,false,cd 110;dream;cd110 dream,K
-Honda,Dream Yuga,honda-dream-yuga-2w,2W,motorcycle,petrol,2012,2016,true,true,false,dream yuga,K
-Honda,Eterno,honda-eterno-2w,2W,scooter,petrol,2000,2005,true,true,false,eterno,K
-Honda,Gold Wing,honda-gold-wing-2w,2W,motorcycle,petrol,2018,,false,false,false,goldwing,K
-Honda,Grazia,honda-grazia-2w,2W,scooter,petrol,2017,2023,true,true,false,grazia,K
-Honda,Hornet 2.0,honda-hornet-2-0-2w,2W,motorcycle,petrol,2020,,true,false,false,hornet 2.0,K
-Honda,Livo,honda-livo-2w,2W,motorcycle,petrol,2015,2024,true,true,false,livo,K
-Honda,Navi,honda-navi-2w,2W,moped,petrol,2016,2024,true,true,false,navi;होंडा नवी,K
-Honda,QC1,honda-qc1-2w,2W,scooter,electric,2025,,false,false,false,qc1,K
-Honda,Shine 100,honda-shine-100-2w,2W,motorcycle,petrol,2023,,false,false,false,shine 100,K
-Honda,SP 160,honda-sp-160-2w,2W,motorcycle,petrol,2023,,false,false,false,sp160,K
-Honda,Stunner CBF,honda-stunner-cbf-2w,2W,motorcycle,petrol,2008,2013,true,true,false,cbf stunner;stunner,K
-Honda,X-Blade,honda-x-blade-2w,2W,motorcycle,petrol,2018,2024,true,true,false,xblade,K
+Honda,CB125 Hornet,honda-cb125-hornet-2w,2W,motorcycle,petrol,2025,,true,false,false,cb 125 hornet;hornet 125,O-HMSI;W-HMSI
+Honda,CB300F,honda-cb300f-2w,2W,motorcycle,petrol,2022,,false,false,false,cb300f,O-HMSI
+Honda,CB300R,honda-cb300r-2w,2W,motorcycle,petrol,2019,2024,true,true,false,cb300r,W-HMSI
+Honda,CB350,honda-cb350-2w,2W,motorcycle,petrol,2020,,false,false,false,cb350;h'ness;h'ness cb350;hness;highness,O-HMSI
+Honda,CB350C,honda-cb350c-2w,2W,motorcycle,petrol,2025,,true,false,false,cb 350c;cb350 c,O-HMSI
+Honda,CB350RS,honda-cb350rs-2w,2W,motorcycle,petrol,2021,,false,false,false,cb350rs,O-HMSI
+Honda,CBR 1000RR-R Fireblade,honda-cbr-1000rr-r-fireblade-2w,2W,motorcycle,petrol,2020,,false,false,false,fireblade,O-HMSI
+Honda,CBR 150R,honda-cbr-150r-2w,2W,motorcycle,petrol,2012,2014,true,true,false,cbr150r,W-HMSI
+Honda,CBR 250R,honda-cbr-250r-2w,2W,motorcycle,petrol,2011,2015,true,true,false,cbr250r,W-HMSI
+Honda,CBR650R,honda-cbr650r-2w,2W,motorcycle,petrol,2019,,false,false,false,cbr650r,W-HMSI
+Honda,CD 110 Dream,honda-cd-110-dream-2w,2W,motorcycle,petrol,2017,2024,true,true,false,cd 110;dream;cd110 dream;cd 110 dream deluxe,W-HMSI
+Honda,Cliq,honda-cliq-2w,2W,scooter,petrol,2017,2020,true,true,false,honda cliq;click,W-HMSI
+Honda,Dio 125,honda-dio-125-2w,2W,scooter,petrol,2023,,true,false,false,dio 125;dio125,O-HMSI;W-HMSI
+Honda,Dream Neo,honda-dream-neo-2w,2W,motorcycle,petrol,2013,2018,true,true,false,dream neo,W-HMSI
+Honda,Dream Yuga,honda-dream-yuga-2w,2W,motorcycle,petrol,2012,2016,true,true,false,dream yuga,W-HMSI
+Honda,Eterno,honda-eterno-2w,2W,scooter,petrol,2000,2005,true,true,false,eterno,W-HMSI
+Honda,Gold Wing,honda-gold-wing-2w,2W,motorcycle,petrol,2018,,false,false,false,goldwing,O-HMSI
+Honda,Grazia,honda-grazia-2w,2W,scooter,petrol,2017,2023,true,true,false,grazia,W-HMSI
+Honda,Hornet 2.0,honda-hornet-2-0-2w,2W,motorcycle,petrol,2020,,true,false,false,hornet 2.0,O-HMSI
+Honda,Livo,honda-livo-2w,2W,motorcycle,petrol,2015,,true,false,false,livo,O-HMSI
+Honda,Navi,honda-navi-2w,2W,moped,petrol,2016,2024,true,true,false,navi;होंडा नवी,W-HMSI
+Honda,NX200,honda-nx200-2w,2W,motorcycle,petrol,2025,,true,false,false,nx 200;cb200x,O-HMSI;W-HMSI
+Honda,QC1,honda-qc1-2w,2W,scooter,electric,2025,,false,false,false,qc1,O-HMSI
+Honda,Shine 100,honda-shine-100-2w,2W,motorcycle,petrol,2023,,false,false,false,shine 100,O-HMSI
+Honda,SP 160,honda-sp-160-2w,2W,motorcycle,petrol,2023,,false,false,false,sp160,O-HMSI
+Honda,Stunner CBF,honda-stunner-cbf-2w,2W,motorcycle,petrol,2008,2013,true,true,false,cbf stunner;stunner,W-HMSI
+Honda,X-Blade,honda-x-blade-2w,2W,motorcycle,petrol,2018,2024,true,true,false,xblade,W-HMSI
 Honda,Amaze,honda-amaze-4w,4W,sedan,petrol;diesel,2013,,false,false,true,amaze;अमेज,K
 Honda,City,honda-city-4w,4W,sedan,petrol;diesel;hybrid,1998,,false,false,true,city;honda city;सिटी;city zx;city idtec,K
 Honda,Elevate,honda-elevate-4w,4W,suv,petrol,2023,,false,false,true,elevate,K
@@ -642,28 +668,30 @@ Renault,Scala,renault-scala-4w,4W,sedan,petrol;diesel,2012,2017,false,true,false
 Revolt,RV400,revolt-rv400-2w,2W,motorcycle,electric,2019,,false,false,true,rv400,K
 Revolt,RV1,revolt-rv1-2w,2W,motorcycle,electric,2024,,false,false,false,,K
 Revolt,RV400 BRZ,revolt-rv400-brz-2w,2W,motorcycle,electric,2022,,false,false,false,,K
-Royal Enfield,Bullet 350,royal-enfield-bullet-350-2w,2W,motorcycle,petrol,2023,,false,false,true,bullet;बुलेट;bullet 350;राजदूत,S2;K
-Royal Enfield,Classic 350,royal-enfield-classic-350-2w,2W,motorcycle,petrol,2009,,false,false,true,classic;क्लासिक;classic 350;classic 500;classic 350 gen 2,S2;K
+Royal Enfield,Bullet 350,royal-enfield-bullet-350-2w,2W,motorcycle,petrol,2023,,false,false,true,bullet;बुलेट;bullet 350;राजदूत,S2
+Royal Enfield,Classic 350,royal-enfield-classic-350-2w,2W,motorcycle,petrol,2009,,false,false,true,classic;क्लासिक;classic 350;classic 500;classic 350 gen 2,S2
 Royal Enfield,Himalayan,royal-enfield-himalayan-2w,2W,motorcycle,petrol,2016,2023,true,true,true,himalayan 411;himalayan;हिमालयन,K
-Royal Enfield,Hunter 350,royal-enfield-hunter-350-2w,2W,motorcycle,petrol,2022,,false,false,true,hunter;हंटर,S2;K
-Royal Enfield,Interceptor 650,royal-enfield-interceptor-650-2w,2W,motorcycle,petrol,2018,,false,false,true,interceptor;int 650,S2;K
-Royal Enfield,Meteor 350,royal-enfield-meteor-350-2w,2W,motorcycle,petrol,2020,,false,false,true,meteor,S2;K
-Royal Enfield,Bear 650,royal-enfield-bear-650-2w,2W,motorcycle,petrol,2025,,false,false,false,,S2;K
+Royal Enfield,Hunter 350,royal-enfield-hunter-350-2w,2W,motorcycle,petrol,2022,,false,false,true,hunter;हंटर,S2
+Royal Enfield,Interceptor 650,royal-enfield-interceptor-650-2w,2W,motorcycle,petrol,2018,,false,false,true,interceptor;int 650,S2
+Royal Enfield,Meteor 350,royal-enfield-meteor-350-2w,2W,motorcycle,petrol,2020,,false,false,true,meteor,S2
+Royal Enfield,Bear 650,royal-enfield-bear-650-2w,2W,motorcycle,petrol,2025,,false,false,false,,S2
 Royal Enfield,Bullet 500,royal-enfield-bullet-500-2w,2W,motorcycle,petrol,2009,2020,true,true,false,bullet 500;बुलेट 500,K
+Royal Enfield,Bullet 650,royal-enfield-bullet-650-2w,2W,motorcycle,petrol,2026,,true,false,false,bullet 650;bullet650,S2
 Royal Enfield,Bullet Electra,royal-enfield-bullet-electra-2w,2W,motorcycle,petrol,1990,2020,true,true,false,electra;electra 350;electra twinspark,K
 Royal Enfield,Bullet Machismo,royal-enfield-bullet-machismo-2w,2W,motorcycle,petrol,2004,2012,true,true,false,machismo;machismo 350,K
 Royal Enfield,Bullet Trials 500,royal-enfield-bullet-trials-500-2w,2W,motorcycle,petrol,2018,2020,true,true,false,trials 500;trials 350,K
-Royal Enfield,Classic 650,royal-enfield-classic-650-2w,2W,motorcycle,petrol,2025,,false,false,false,,S2;K
+Royal Enfield,Classic 650,royal-enfield-classic-650-2w,2W,motorcycle,petrol,2025,,false,false,false,,S2
 Royal Enfield,Continental GT 535,royal-enfield-continental-gt-535-2w,2W,motorcycle,petrol,2013,2018,true,true,false,continental gt 535,K
-Royal Enfield,Continental GT 650,royal-enfield-continental-gt-650-2w,2W,motorcycle,petrol,2018,,false,false,false,continental gt;gt 650,S2;K
+Royal Enfield,Continental GT 650,royal-enfield-continental-gt-650-2w,2W,motorcycle,petrol,2018,,false,false,false,continental gt;gt 650,S2
 Royal Enfield,Fury,royal-enfield-fury-2w,2W,motorcycle,petrol,1986,1999,true,true,false,enfield fury;fury 175,K
-Royal Enfield,Goan Classic 350,royal-enfield-goan-classic-350-2w,2W,motorcycle,petrol,2024,,false,false,false,goan,S2;K
-Royal Enfield,Guerrilla 450,royal-enfield-guerrilla-450-2w,2W,motorcycle,petrol,2024,,false,false,false,guerilla,S2;K
-Royal Enfield,Himalayan 450,royal-enfield-himalayan-450-2w,2W,motorcycle,petrol,2023,,false,false,false,himalayan 450,S2;K
+Royal Enfield,Goan Classic 350,royal-enfield-goan-classic-350-2w,2W,motorcycle,petrol,2024,,false,false,false,goan,S2
+Royal Enfield,Guerrilla 450,royal-enfield-guerrilla-450-2w,2W,motorcycle,petrol,2024,,false,false,false,guerilla,S2
+Royal Enfield,Himalayan 450,royal-enfield-himalayan-450-2w,2W,motorcycle,petrol,2023,,false,false,false,himalayan 450,S2
+Royal Enfield,Himalayan 750,royal-enfield-himalayan-750-2w,2W,motorcycle,petrol,2026,,true,false,false,himalayan 750,S2
 Royal Enfield,Scram 411,royal-enfield-scram-411-2w,2W,motorcycle,petrol,2022,2024,true,true,false,scram,K
-Royal Enfield,Scram 440,royal-enfield-scram-440-2w,2W,motorcycle,petrol,2025,,false,false,false,,S2;K
-Royal Enfield,Shotgun 650,royal-enfield-shotgun-650-2w,2W,motorcycle,petrol,2024,,false,false,false,shotgun,S2;K
-Royal Enfield,Super Meteor 650,royal-enfield-super-meteor-650-2w,2W,motorcycle,petrol,2023,,false,false,false,super meteor,S2;K
+Royal Enfield,Scram 440,royal-enfield-scram-440-2w,2W,motorcycle,petrol,2025,,false,false,false,,S2
+Royal Enfield,Shotgun 650,royal-enfield-shotgun-650-2w,2W,motorcycle,petrol,2024,,false,false,false,shotgun,S2
+Royal Enfield,Super Meteor 650,royal-enfield-super-meteor-650-2w,2W,motorcycle,petrol,2023,,false,false,false,super meteor,S2
 Royal Enfield,Taurus,royal-enfield-taurus-2w,2W,motorcycle,petrol,1989,2003,true,true,false,taurus;diesel bullet,K
 Royal Enfield,Thunderbird 350,royal-enfield-thunderbird-350-2w,2W,motorcycle,petrol,2002,2020,true,true,false,thunderbird;tbird;थंडरबर्ड,K
 Royal Enfield,Thunderbird 500,royal-enfield-thunderbird-500-2w,2W,motorcycle,petrol,2012,2020,true,true,false,thunderbird 500,K
@@ -684,26 +712,28 @@ Skoda,Karoq,skoda-karoq-4w,4W,suv,petrol,2020,2022,true,true,false,karoq,K
 Skoda,Kodiaq,skoda-kodiaq-4w,4W,suv,petrol;diesel,2017,,true,false,false,kodiaq,K
 Skoda,Laura,skoda-laura-4w,4W,sedan,petrol;diesel,2005,2013,false,true,false,laura,K
 Skoda,Yeti,skoda-yeti-4w,4W,suv,diesel;petrol,2010,2017,false,true,false,yeti,K
-Suzuki,Access 125,suzuki-access-125-2w,2W,scooter,petrol,2007,,false,false,true,access;एक्सेस;suzuki access,K
-Suzuki,Burgman Street,suzuki-burgman-street-2w,2W,scooter,petrol,2018,,false,false,true,burgman;बर्गमैन,K
-Suzuki,Gixxer,suzuki-gixxer-2w,2W,motorcycle,petrol,2014,,false,false,true,gixxer;gixxer 155;जिक्सर,K
-Suzuki,Gixxer SF,suzuki-gixxer-sf-2w,2W,motorcycle,petrol,2015,,false,false,true,gixxer sf,K
-Suzuki,Avenis 125,suzuki-avenis-125-2w,2W,scooter,petrol,2022,,false,false,false,avenis,K
+Suzuki,Access 125,suzuki-access-125-2w,2W,scooter,petrol,2007,,false,false,true,access;एक्सेस;suzuki access,O-SUZ2W
+Suzuki,Burgman Street,suzuki-burgman-street-2w,2W,scooter,petrol,2018,,false,false,true,burgman;बर्गमैन,O-SUZ2W
+Suzuki,Gixxer,suzuki-gixxer-2w,2W,motorcycle,petrol,2014,,false,false,true,gixxer;gixxer 155;जिक्सर,O-SUZ2W
+Suzuki,Gixxer SF,suzuki-gixxer-sf-2w,2W,motorcycle,petrol,2015,,false,false,true,gixxer sf,O-SUZ2W
+Suzuki,Avenis 125,suzuki-avenis-125-2w,2W,scooter,petrol,2022,,false,false,false,avenis,O-SUZ2W
 Suzuki,AX 100,suzuki-ax-100-2w,2W,motorcycle,petrol,1994,2001,true,true,false,ax100;ax 100,K
-Suzuki,Burgman Street EX,suzuki-burgman-street-ex-2w,2W,scooter,petrol,2023,,false,false,false,,K
-Suzuki,e-Access,suzuki-e-access-2w,2W,scooter,electric,2025,,false,false,false,eaccess,K
-Suzuki,Gixxer 250,suzuki-gixxer-250-2w,2W,motorcycle,petrol,2019,,false,false,false,,K
-Suzuki,Gixxer SF 250,suzuki-gixxer-sf-250-2w,2W,motorcycle,petrol,2019,,false,false,false,,K
+Suzuki,Burgman Street EX,suzuki-burgman-street-ex-2w,2W,scooter,petrol,2023,,false,false,false,,O-SUZ2W
+Suzuki,e-Access,suzuki-e-access-2w,2W,scooter,electric,2025,,false,false,false,eaccess,O-SUZ2W
+Suzuki,Gixxer 250,suzuki-gixxer-250-2w,2W,motorcycle,petrol,2019,,false,false,false,,O-SUZ2W
+Suzuki,Gixxer SF 250,suzuki-gixxer-sf-250-2w,2W,motorcycle,petrol,2019,,false,false,false,,O-SUZ2W
 Suzuki,GS150R,suzuki-gs150r-2w,2W,motorcycle,petrol,2012,2018,true,true,false,gs150,K
+Suzuki,GSX-8R,suzuki-gsx-8r-2w,2W,motorcycle,petrol,2024,,true,false,false,gsx 8r,O-SUZ2W
 Suzuki,GSX-R1000R,suzuki-gsx-r1000r-2w,2W,motorcycle,petrol,2017,,false,false,false,,K
-Suzuki,Hayabusa,suzuki-hayabusa-2w,2W,motorcycle,petrol,2008,,false,false,false,busa;हायाबूसा,K
+Suzuki,Hayabusa,suzuki-hayabusa-2w,2W,motorcycle,petrol,2008,,false,false,false,busa;हायाबूसा,O-SUZ2W
 Suzuki,Hayate,suzuki-hayate-2w,2W,motorcycle,petrol,2012,2018,true,true,false,hayate,K
 Suzuki,Lets,suzuki-lets-2w,2W,scooter,petrol,2013,2018,true,true,false,let's;lets,K
 Suzuki,Samurai,suzuki-samurai-2w,2W,motorcycle,petrol,1994,2000,true,true,false,samurai;सामुराई,K
 Suzuki,Shaolin,suzuki-shaolin-2w,2W,motorcycle,petrol,1995,2001,true,true,false,shaolin,K
 Suzuki,Shogun,suzuki-shogun-2w,2W,motorcycle,petrol,1994,2001,true,true,false,shogun,K
 Suzuki,Swish 125,suzuki-swish-125-2w,2W,scooter,petrol,2012,2018,true,true,false,swish,K
-Suzuki,V-Strom SX,suzuki-v-strom-sx-2w,2W,motorcycle,petrol,2023,,false,false,false,vstrom;v strom,K
+Suzuki,V-Strom 800DE,suzuki-v-strom-800de-2w,2W,motorcycle,petrol,2023,,true,false,false,vstrom 800;v strom 800 de,O-SUZ2W
+Suzuki,V-Strom SX,suzuki-v-strom-sx-2w,2W,motorcycle,petrol,2023,,false,false,false,vstrom;v strom,O-SUZ2W
 Tata,Ace,tata-ace-4w,4W,pickup,diesel;petrol;cng_lpg;electric,2005,,false,false,true,ace;tata ace;chhota hathi;chota hathi;छोटा हाथी,C2;K
 Tata,Ace Gold,tata-ace-gold-4w,4W,pickup,diesel;petrol;cng_lpg,2014,,false,false,true,ace gold;acegold;ace-gold,C2;K
 Tata,Altroz,tata-altroz-4w,4W,hatchback,petrol;diesel;cng_lpg,2020,,false,false,true,altroz;अल्ट्रोज़,C2;K
@@ -789,58 +819,58 @@ Triumph,Tiger 1200,triumph-tiger-1200-2w,2W,motorcycle,petrol,2018,,false,false,
 Triumph,Tiger 900,triumph-tiger-900-2w,2W,motorcycle,petrol,2020,,false,false,false,,K
 Triumph,Tiger Sport 660,triumph-tiger-sport-660-2w,2W,motorcycle,petrol,2022,,false,false,false,,K
 Triumph,Trident 660,triumph-trident-660-2w,2W,motorcycle,petrol,2021,,false,false,false,,K
-TVS,Apache RR 310,tvs-apache-rr-310-2w,2W,motorcycle,petrol,2017,,false,false,true,rr310,S3;K
-TVS,Apache RTR 160,tvs-apache-rtr-160-2w,2W,motorcycle,petrol,2007,,false,false,true,apache 160;apache;अपाचे,S3;K
-TVS,Apache RTR 160 4V,tvs-apache-rtr-160-4v-2w,2W,motorcycle,petrol,2018,,false,false,true,apache 160 4v,S3;K
-TVS,Apache RTR 180,tvs-apache-rtr-180-2w,2W,motorcycle,petrol,2009,,false,false,true,apache 180,S3;K
-TVS,Apache RTR 200 4V,tvs-apache-rtr-200-4v-2w,2W,motorcycle,petrol,2016,,false,false,true,apache 200,S3;K
-TVS,iQube,tvs-iqube-2w,2W,scooter,electric,2020,,true,false,true,iqube;आईक्यूब;tvs electric,S3;K
-TVS,Jupiter,tvs-jupiter-2w,2W,scooter,petrol,2013,,false,false,true,jupiter;जुपिटर;jupiter 110,S3;K
-TVS,Jupiter 125,tvs-jupiter-125-2w,2W,scooter,petrol,2021,,false,false,true,jupiter 125,S3;K
-TVS,Ntorq 125,tvs-ntorq-125-2w,2W,scooter,petrol,2018,,false,false,true,ntorq;n torq,S3;K
-TVS,Radeon,tvs-radeon-2w,2W,motorcycle,petrol,2018,,false,false,true,radeon;रेडियन,S3;K
-TVS,Raider 125,tvs-raider-125-2w,2W,motorcycle,petrol,2021,,false,false,true,raider,S3;K
-TVS,Ronin,tvs-ronin-2w,2W,motorcycle,petrol,2022,,false,false,true,ronin;ronin 225,S3;K
+TVS,Apache RR 310,tvs-apache-rr-310-2w,2W,motorcycle,petrol,2017,,false,false,true,rr310,S3
+TVS,Apache RTR 160,tvs-apache-rtr-160-2w,2W,motorcycle,petrol,2007,,false,false,true,apache 160;apache;अपाचे,S3
+TVS,Apache RTR 160 4V,tvs-apache-rtr-160-4v-2w,2W,motorcycle,petrol,2018,,false,false,true,apache 160 4v,S3
+TVS,Apache RTR 180,tvs-apache-rtr-180-2w,2W,motorcycle,petrol,2009,,false,false,true,apache 180,S3
+TVS,Apache RTR 200 4V,tvs-apache-rtr-200-4v-2w,2W,motorcycle,petrol,2016,,false,false,true,apache 200,S3
+TVS,iQube,tvs-iqube-2w,2W,scooter,electric,2020,,true,false,true,iqube;आईक्यूब;tvs electric,S3
+TVS,Jupiter,tvs-jupiter-2w,2W,scooter,petrol,2013,,false,false,true,jupiter;जुपिटर;jupiter 110,S3
+TVS,Jupiter 125,tvs-jupiter-125-2w,2W,scooter,petrol,2021,,false,false,true,jupiter 125,S3
+TVS,Ntorq 125,tvs-ntorq-125-2w,2W,scooter,petrol,2018,,false,false,true,ntorq;n torq,S3
+TVS,Radeon,tvs-radeon-2w,2W,motorcycle,petrol,2018,,false,false,true,radeon;रेडियन,S3
+TVS,Raider 125,tvs-raider-125-2w,2W,motorcycle,petrol,2021,,false,false,true,raider,S3
+TVS,Ronin,tvs-ronin-2w,2W,motorcycle,petrol,2022,,false,false,true,ronin;ronin 225,S3
 TVS,Scooty Pep+,tvs-scooty-pep-plus-2w,2W,scooter,petrol,2006,,true,false,true,scooty;pep plus;स्कूटी;scooty pep,S3;K
-TVS,Sport,tvs-sport-2w,2W,motorcycle,petrol,2010,,false,false,true,tvs sport;स्पोर्ट,S3;K
+TVS,Sport,tvs-sport-2w,2W,motorcycle,petrol,2010,,false,false,true,tvs sport;स्पोर्ट,S3
 TVS,Star City,tvs-star-city-2w,2W,motorcycle,petrol,2009,,true,false,true,star city;star city plus;स्टार सिटी,S3;K
-TVS,Victor,tvs-victor-2w,2W,motorcycle,petrol,2001,2017,true,true,true,victor;वीक्टर,K
-TVS,XL 100,tvs-xl-100-2w,2W,moped,petrol,2012,,true,false,true,xl100;xl super;xl heavy duty;एक्सएल,S3;K
+TVS,Victor,tvs-victor-2w,2W,motorcycle,petrol,2001,2017,true,true,true,victor;वीक्टर,W-TVS
+TVS,XL 100,tvs-xl-100-2w,2W,moped,petrol,2012,,true,false,true,xl100;xl super;xl heavy duty;एक्सएल,S3
 TVS,XL Super,tvs-xl-super-2w,2W,moped,petrol,1986,2012,true,true,true,xl super;एक्सएल सुपर;xl,K
-TVS,XL Super Heavy Duty,tvs-xl-super-heavy-duty-2w,2W,moped,petrol,2012,,true,false,true,xl hd;heavy duty,S3;K
+TVS,XL Super Heavy Duty,tvs-xl-super-heavy-duty-2w,2W,moped,petrol,2012,,true,false,true,xl hd;heavy duty,S3
 TVS,Apache RTR 165 RP,tvs-apache-rtr-165-rp-2w,2W,motorcycle,petrol,2024,,false,false,false,rp,S3;K
-TVS,Apache RTR 310,tvs-apache-rtr-310-2w,2W,motorcycle,petrol,2023,,false,false,false,apache 310,S3;K
-TVS,Apache RTX,tvs-apache-rtx-2w,2W,motorcycle,petrol,2025,,false,false,false,apache rtx,S3;K
+TVS,Apache RTR 310,tvs-apache-rtr-310-2w,2W,motorcycle,petrol,2023,,false,false,false,apache 310,S3
+TVS,Apache RTX,tvs-apache-rtx-2w,2W,motorcycle,petrol,2025,,false,false,false,apache rtx;apache rtx 300,S3
 TVS,Centra,tvs-centra-2w,2W,motorcycle,petrol,1999,2008,true,true,false,centra,K
 TVS,Champ,tvs-champ-2w,2W,moped,petrol,1980,2000,true,true,false,champ,K
 TVS,Excel,tvs-excel-2w,2W,moped,petrol,1990,2005,true,true,false,excel,K
 TVS,Fiero,tvs-fiero-2w,2W,motorcycle,petrol,2000,2008,true,true,false,fiero,K
-TVS,Flame DS,tvs-flame-ds-2w,2W,motorcycle,petrol,2008,2011,true,true,false,flame,K
-TVS,iQube S,tvs-iqube-s-2w,2W,scooter,electric,2022,,false,false,false,,S3;K
-TVS,iQube ST,tvs-iqube-st-2w,2W,scooter,electric,2023,,false,false,false,,S3;K
+TVS,Flame DS,tvs-flame-ds-2w,2W,motorcycle,petrol,2008,2011,true,true,false,flame,W-TVS
+TVS,iQube S,tvs-iqube-s-2w,2W,scooter,electric,2022,,false,false,false,,S3
+TVS,iQube ST,tvs-iqube-st-2w,2W,scooter,electric,2023,,false,false,false,,S3
 TVS,Max 100,tvs-max-100-2w,2W,motorcycle,petrol,1995,2005,true,true,false,tvs max,K
 TVS,Max 100R,tvs-max-100r-2w,2W,motorcycle,petrol,1998,2005,true,true,false,,K
 TVS,Metro,tvs-metro-2w,2W,motorcycle,petrol,2005,2016,true,true,false,metro;metro plus,K
-TVS,New Radeon,tvs-new-radeon-2w,2W,motorcycle,petrol,2024,,false,false,false,,S3;K
-TVS,Ntorq 150,tvs-ntorq-150-2w,2W,scooter,petrol,2025,,false,false,false,,S3;K
-TVS,Orbiter,tvs-orbiter-2w,2W,scooter,electric,2025,,false,false,false,,S3;K
+TVS,New Radeon,tvs-new-radeon-2w,2W,motorcycle,petrol,2024,,false,false,false,,S3
+TVS,Ntorq 150,tvs-ntorq-150-2w,2W,scooter,petrol,2025,,false,false,false,,S3
+TVS,Orbiter,tvs-orbiter-2w,2W,scooter,electric,2025,,false,false,false,,S3
 TVS,Phoenix,tvs-phoenix-2w,2W,motorcycle,petrol,2010,2016,true,true,false,phoenix,K
 TVS,Scooty Pep,tvs-scooty-pep-2w,2W,scooter,petrol,2000,2006,true,true,false,scooty,K
-TVS,Scooty Streak,tvs-scooty-streak-2w,2W,scooter,petrol,2011,2014,true,true,false,streak,K
+TVS,Scooty Streak,tvs-scooty-streak-2w,2W,scooter,petrol,2011,2014,true,true,false,streak,W-TVS
 TVS,Scooty Teenz,tvs-scooty-teenz-2w,2W,scooter,petrol,2006,2011,true,true,false,teenz,K
-TVS,Scooty Zest,tvs-scooty-zest-2w,2W,scooter,petrol,2014,,true,false,false,zest;zest 110;scooty zest,S3;K
+TVS,Scooty Zest,tvs-scooty-zest-2w,2W,scooter,petrol,2014,,true,false,false,zest;zest 110;scooty zest,S3
 TVS,Star City+,tvs-star-city-plus-2w,2W,motorcycle,petrol,2012,,true,false,false,star city plus,S3;K
-TVS,TVS 50,tvs-tvs-50-2w,2W,moped,petrol,1980,2000,true,true,false,tvs fifty;50,K
-TVS,Wego,tvs-wego-2w,2W,scooter,petrol,2010,2022,true,true,false,wego,K
-TVS,X,tvs-x-2w,2W,scooter,electric,2025,,false,false,false,tvs x,S3;K
+TVS,TVS 50,tvs-tvs-50-2w,2W,moped,petrol,1980,2000,true,true,false,tvs fifty;50,W-TVS
+TVS,Wego,tvs-wego-2w,2W,scooter,petrol,2010,2022,true,true,false,wego,W-TVS
+TVS,X,tvs-x-2w,2W,scooter,electric,2025,,false,false,false,tvs x,S3
 TVS,King,tvs-king-3w,3W,auto_passenger,petrol,2000,,true,false,false,tvs king;tvs king auto;auto rickshaw;tuk tuk,S3;K
-TVS,King Deluxe,tvs-king-deluxe-3w,3W,auto_passenger,petrol,2007,,true,false,false,king deluxe;auto rickshaw;tuk tuk,S3;K
+TVS,King Deluxe,tvs-king-deluxe-3w,3W,auto_passenger,petrol,2007,,true,false,false,king deluxe;auto rickshaw;tuk tuk,S3
 TVS,King Duramax,tvs-king-duramax-3w,3W,auto_passenger,petrol;cng_lpg;diesel,2018,,true,false,false,king duramax;tvs auto,K
-TVS,King Duramax Plus,tvs-king-duramax-plus-3w,3W,auto_passenger,petrol,2019,,false,false,false,duramax;auto rickshaw;tuk tuk,S3;K
-TVS,King EV Max,tvs-king-ev-max-3w,3W,auto_passenger,electric,2022,,false,false,false,king ev;auto rickshaw;tuk tuk,S3;K
-TVS,King Kargo,tvs-king-kargo-3w,3W,auto_cargo,petrol,2021,,false,false,false,king cargo,S3;K
-TVS,King Kargo HD CNG,tvs-king-kargo-hd-cng-3w,3W,auto_cargo,cng_lpg,2023,,false,false,false,,S3;K
-TVS,King Kargo HD EV,tvs-king-kargo-hd-ev-3w,3W,auto_cargo,electric,2024,,false,false,false,,S3;K
+TVS,King Duramax Plus,tvs-king-duramax-plus-3w,3W,auto_passenger,petrol,2019,,false,false,false,duramax;auto rickshaw;tuk tuk,S3
+TVS,King EV Max,tvs-king-ev-max-3w,3W,auto_passenger,electric,2022,,false,false,false,king ev;auto rickshaw;tuk tuk,S3
+TVS,King Kargo,tvs-king-kargo-3w,3W,auto_cargo,petrol,2021,,false,false,false,king cargo,S3
+TVS,King Kargo HD CNG,tvs-king-kargo-hd-cng-3w,3W,auto_cargo,cng_lpg,2023,,false,false,false,,S3
+TVS,King Kargo HD EV,tvs-king-kargo-hd-ev-3w,3W,auto_cargo,electric,2024,,false,false,false,,S3
 Vespa,VXL 125,vespa-vxl-125-2w,2W,scooter,petrol,2018,,false,false,true,vxl,K
 Vespa,Elegante 150,vespa-elegante-150-2w,2W,scooter,petrol,2016,2018,true,true,false,elegante,K
 Vespa,SXL 125,vespa-sxl-125-2w,2W,scooter,petrol,2018,,false,false,false,sxl,K
@@ -874,37 +904,43 @@ Volvo,V40,volvo-v40-4w,4W,hatchback,petrol;diesel,2015,2019,true,true,false,v40,
 Volvo,V40 Cross Country,volvo-v40-cross-country-4w,4W,hatchback,petrol;diesel,2015,2019,true,true,false,v40 cross country;v40crosscountry;v40-cross-country;v40 cc,K
 Volvo,XC40,volvo-xc40-4w,4W,suv,petrol;diesel,2018,,true,false,false,xc40,K
 Volvo,XC40 Recharge,volvo-xc40-recharge-4w,4W,suv,electric,2022,2024,true,true,false,xc40 recharge;xc40recharge;xc40-recharge,K
-Yamaha,Fascino,yamaha-fascino-2w,2W,scooter,petrol,2015,,false,false,true,fascino;फसीनो,K
-Yamaha,Fazer,yamaha-fazer-2w,2W,motorcycle,petrol,2008,,true,false,true,fazer;fz;फेजर,K
-Yamaha,MT-15,yamaha-mt-15-2w,2W,motorcycle,petrol,2019,,false,false,true,mt15;mt 15,K
-Yamaha,R15 V4,yamaha-r15-v4-2w,2W,motorcycle,petrol,2021,,false,false,true,r15 v4;r15;आर15,K
-Yamaha,Ray ZR,yamaha-ray-zr-2w,2W,scooter,petrol,2016,,false,false,true,rayzr;ray zr;ray z r,K
+Yamaha,Fascino,yamaha-fascino-2w,2W,scooter,petrol,2015,2020,true,true,true,fascino;फसीनो,K
+Yamaha,Fazer,yamaha-fazer-2w,2W,motorcycle,petrol,2008,2019,true,true,true,fazer;fz;फेजर,K
+Yamaha,MT-15,yamaha-mt-15-2w,2W,motorcycle,petrol,2019,,false,false,true,mt15;mt 15;mt 15 v2;mt15 version 2.0,O-YAM
+Yamaha,R15 V4,yamaha-r15-v4-2w,2W,motorcycle,petrol,2021,,false,false,true,r15 v4;r15;आर15,O-YAM
+Yamaha,Ray ZR,yamaha-ray-zr-2w,2W,scooter,petrol,2016,2020,true,true,true,rayzr;ray zr;ray z r,K
 Yamaha,RX 100,yamaha-rx-100-2w,2W,motorcycle,petrol,1985,1996,true,true,true,rx100;आरएक्स 100;rx 100;rx hundred,K
-Yamaha,Aerox 155,yamaha-aerox-155-2w,2W,scooter,petrol,2022,,false,false,false,aerox,K
+Yamaha,Aerox 155,yamaha-aerox-155-2w,2W,scooter,petrol,2022,,false,false,false,aerox,O-YAM
+Yamaha,Aerox E,yamaha-aerox-e-2w,2W,scooter,electric,2026,,true,false,false,aerox electric,O-YAM
 Yamaha,Alpha,yamaha-alpha-2w,2W,scooter,petrol,2016,2022,true,true,false,alpha,K
 Yamaha,Crux,yamaha-crux-2w,2W,motorcycle,petrol,2002,2008,true,true,false,crux,K
+Yamaha,EC-06,yamaha-ec-06-2w,2W,scooter,electric,2026,,true,false,false,ec06;ec 06,O-YAM
 Yamaha,Enticer,yamaha-enticer-2w,2W,motorcycle,petrol,2000,2004,true,true,false,enticer,K
-Yamaha,Fascino 125 Fi Hybrid,yamaha-fascino-125-fi-hybrid-2w,2W,scooter,hybrid,2021,,false,false,false,,K
+Yamaha,Fascino 125 Fi Hybrid,yamaha-fascino-125-fi-hybrid-2w,2W,scooter,hybrid,2021,,false,false,false,,O-YAM
 Yamaha,FZ 25,yamaha-fz-25-2w,2W,motorcycle,petrol,2017,,false,false,false,fz25,K
+Yamaha,FZ Rave,yamaha-fz-rave-2w,2W,motorcycle,petrol,2025,,true,false,false,fz rave,O-YAM
 Yamaha,FZ V2,yamaha-fz-v2-2w,2W,motorcycle,petrol,2014,2018,true,true,false,fz v2,K
-Yamaha,FZ V3,yamaha-fz-v3-2w,2W,motorcycle,petrol,2019,,false,false,false,fz v3;fz,K
+Yamaha,FZ V3,yamaha-fz-v3-2w,2W,motorcycle,petrol,2019,,false,false,false,fz v3;fz;fz fi;fz-fi,O-YAM
 Yamaha,FZ-16,yamaha-fz-16-2w,2W,motorcycle,petrol,2008,2014,true,true,false,fz16,K
 Yamaha,FZ-S,yamaha-fz-s-2w,2W,motorcycle,petrol,2014,,false,false,false,fzs,K
-Yamaha,FZ-S FI V4,yamaha-fz-s-fi-v4-2w,2W,motorcycle,petrol,2021,,false,false,false,fz v4,K
-Yamaha,FZ-X,yamaha-fz-x-2w,2W,motorcycle,petrol,2021,,false,false,false,fzx,K
+Yamaha,FZ-S Fi Hybrid,yamaha-fz-s-fi-hybrid-2w,2W,motorcycle,hybrid,2024,,true,false,false,fzs hybrid;fz s fi hybrid,O-YAM
+Yamaha,FZ-S FI V4,yamaha-fz-s-fi-v4-2w,2W,motorcycle,petrol,2021,,false,false,false,fz v4,O-YAM
+Yamaha,FZ-X,yamaha-fz-x-2w,2W,motorcycle,petrol,2021,,false,false,false,fzx;fz-x hybrid,O-YAM
 Yamaha,Libero,yamaha-libero-2w,2W,motorcycle,petrol,2000,2004,true,true,false,libero,K
 Yamaha,MT-03,yamaha-mt-03-2w,2W,motorcycle,petrol,2020,,false,false,false,mt03,K
 Yamaha,R15 V1,yamaha-r15-v1-2w,2W,motorcycle,petrol,2008,2011,true,true,false,r15,K
 Yamaha,R15 V2,yamaha-r15-v2-2w,2W,motorcycle,petrol,2011,2017,true,true,false,r15 v2,K
 Yamaha,R15 V3,yamaha-r15-v3-2w,2W,motorcycle,petrol,2017,2022,true,true,false,r15 v3,K
-Yamaha,R15M,yamaha-r15m-2w,2W,motorcycle,petrol,2022,,false,false,false,r15m,K
+Yamaha,R15M,yamaha-r15m-2w,2W,motorcycle,petrol,2022,,false,false,false,r15m,O-YAM
+Yamaha,R15S,yamaha-r15s-2w,2W,motorcycle,petrol,2023,,true,false,false,r15 s;r15s v3,O-YAM
 Yamaha,R3,yamaha-r3-2w,2W,motorcycle,petrol,2015,,false,false,false,yzf r3,K
-Yamaha,Ray ZR 125 Fi Hybrid,yamaha-ray-zr-125-fi-hybrid-2w,2W,scooter,hybrid,2021,,false,false,false,hybrid ray,K
-Yamaha,Ray ZR Street Rally,yamaha-ray-zr-street-rally-2w,2W,scooter,petrol,2018,,false,false,false,,K
+Yamaha,Ray ZR 125 Fi Hybrid,yamaha-ray-zr-125-fi-hybrid-2w,2W,scooter,hybrid,2021,,false,false,false,hybrid ray,O-YAM
+Yamaha,Ray ZR Street Rally,yamaha-ray-zr-street-rally-2w,2W,scooter,petrol,2018,,false,false,false,,O-YAM
 Yamaha,RD 350,yamaha-rd-350-2w,2W,motorcycle,petrol,1983,1990,true,true,false,rd350;rajdoot 350,K
 Yamaha,RX 135,yamaha-rx-135-2w,2W,motorcycle,petrol,1996,2005,true,true,false,rx135;rx 135,K
 Yamaha,Saluto,yamaha-saluto-2w,2W,motorcycle,petrol,2013,2019,true,true,false,saluto,K
 Yamaha,SZ-R,yamaha-sz-r-2w,2W,motorcycle,petrol,2011,2015,true,true,false,szr,K
+Yamaha,XSR 155,yamaha-xsr-155-2w,2W,motorcycle,petrol,2025,,true,false,false,xsr155,O-YAM
 Yamaha,YBX,yamaha-ybx-2w,2W,motorcycle,petrol,2002,2008,true,true,false,ybx,K
 Yamaha,YZF-R1,yamaha-yzf-r1-2w,2W,motorcycle,petrol,2010,,false,false,false,r1,K
 Yamaha,YZF-R6,yamaha-yzf-r6-2w,2W,motorcycle,petrol,2010,2017,true,true,false,r6,K

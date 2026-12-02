@@ -465,9 +465,9 @@
       "yearsApprox": true,
       "discontinued": false,
       "nameHi": null,
-      "aliases": ["splendor plus", "splender", "स्प्लेंडर", "स्प्लेंडर प्लस", "hero splendor"],
+      "aliases": ["splendor plus", "splender", "स्प्लेंडर", "स्प्लेंडर प्लस", "hero splendor", "splendor plus flex"],
       "popular": true,
-      "sources": ["S1", "K"]
+      "sources": ["S1"]
     },
     {
       "make": "Hero MotoCorp",
@@ -482,7 +482,7 @@
       "nameHi": null,
       "aliases": ["splendor xtec", "splendor plus xtec"],
       "popular": false,
-      "sources": ["S1", "K"]
+      "sources": ["S1"]
     },
     {
       "make": "Hero MotoCorp",
@@ -497,7 +497,7 @@
       "nameHi": null,
       "aliases": ["splendor xtec 2.0"],
       "popular": false,
-      "sources": ["S1", "K"]
+      "sources": ["S1"]
     },
     {
       "make": "Hero MotoCorp",
@@ -506,13 +506,13 @@
       "segment": "motorcycle",
       "fuels": ["petrol"],
       "yearFrom": 2005,
-      "yearTo": null,
+      "yearTo": 2022,
       "yearsApprox": true,
-      "discontinued": false,
+      "discontinued": true,
       "nameHi": null,
       "aliases": ["super splender", "सुपर स्प्लेंडर"],
       "popular": true,
-      "sources": ["S1", "K"]
+      "sources": ["W-HERO"]
     },
     {
       "make": "Hero MotoCorp",
@@ -525,9 +525,9 @@
       "yearsApprox": false,
       "discontinued": false,
       "nameHi": null,
-      "aliases": ["super splendor xtec"],
+      "aliases": ["super splendor xtec", "super splendor xtec 2.0"],
       "popular": false,
-      "sources": ["S1", "K"]
+      "sources": ["S1"]
     },
     {
       "make": "Hero MotoCorp",
@@ -542,7 +542,7 @@
       "nameHi": null,
       "aliases": ["ismart", "splendor i smart"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-HERO"]
     },
     {
       "make": "Hero MotoCorp",
@@ -557,7 +557,7 @@
       "nameHi": null,
       "aliases": ["hf deluxe", "एचएफ डीलक्स", "hf dlx"],
       "popular": true,
-      "sources": ["S1", "K"]
+      "sources": ["S1"]
     },
     {
       "make": "Hero MotoCorp",
@@ -572,7 +572,7 @@
       "nameHi": null,
       "aliases": ["hf100"],
       "popular": false,
-      "sources": ["S1", "K"]
+      "sources": ["S1"]
     },
     {
       "make": "Hero MotoCorp",
@@ -581,13 +581,13 @@
       "segment": "motorcycle",
       "fuels": ["petrol"],
       "yearFrom": 2009,
-      "yearTo": null,
+      "yearTo": 2023,
       "yearsApprox": true,
-      "discontinued": false,
+      "discontinued": true,
       "nameHi": null,
       "aliases": ["passion pro", "पैशन प्रो"],
       "popular": true,
-      "sources": ["S1", "K"]
+      "sources": ["W-HERO"]
     },
     {
       "make": "Hero MotoCorp",
@@ -602,7 +602,7 @@
       "nameHi": null,
       "aliases": ["passion plus", "passion xpro"],
       "popular": false,
-      "sources": ["S1", "K"]
+      "sources": ["S1"]
     },
     {
       "make": "Hero MotoCorp",
@@ -615,9 +615,9 @@
       "yearsApprox": true,
       "discontinued": false,
       "nameHi": null,
-      "aliases": ["glamour", "ग्लैमर"],
+      "aliases": ["glamour", "ग्लैमर", "glamour xtec"],
       "popular": true,
-      "sources": ["S1", "K"]
+      "sources": ["S1"]
     },
     {
       "make": "Hero MotoCorp",
@@ -632,7 +632,7 @@
       "nameHi": null,
       "aliases": ["glamour x"],
       "popular": false,
-      "sources": ["S1", "K"]
+      "sources": ["S1"]
     },
     {
       "make": "Hero MotoCorp",
@@ -662,7 +662,7 @@
       "nameHi": null,
       "aliases": ["achiever 150"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-HERO"]
     },
     {
       "make": "Hero MotoCorp",
@@ -677,7 +677,7 @@
       "nameHi": null,
       "aliases": ["ignitor 125"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-HERO"]
     },
     {
       "make": "Hero MotoCorp",
@@ -692,7 +692,7 @@
       "nameHi": null,
       "aliases": ["hunk 150"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-HERO"]
     },
     {
       "make": "Hero MotoCorp",
@@ -707,7 +707,7 @@
       "nameHi": null,
       "aliases": ["xtreme 160", "एक्सट्रीम"],
       "popular": true,
-      "sources": ["S1", "K"]
+      "sources": ["S1"]
     },
     {
       "make": "Hero MotoCorp",
@@ -722,7 +722,7 @@
       "nameHi": null,
       "aliases": ["xtreme 4v"],
       "popular": false,
-      "sources": ["S1", "K"]
+      "sources": ["S1"]
     },
     {
       "make": "Hero MotoCorp",
@@ -737,7 +737,7 @@
       "nameHi": null,
       "aliases": ["xtreme 125"],
       "popular": false,
-      "sources": ["S1", "K"]
+      "sources": ["S1"]
     },
     {
       "make": "Hero MotoCorp",
@@ -752,7 +752,7 @@
       "nameHi": null,
       "aliases": ["xtreme 200s"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-HERO"]
     },
     {
       "make": "Hero MotoCorp",
@@ -767,7 +767,7 @@
       "nameHi": null,
       "aliases": [],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-HERO"]
     },
     {
       "make": "Hero MotoCorp",
@@ -782,7 +782,7 @@
       "nameHi": null,
       "aliases": ["xtreme 250"],
       "popular": false,
-      "sources": ["S1", "K"]
+      "sources": ["S1"]
     },
     {
       "make": "Hero MotoCorp",
@@ -812,7 +812,7 @@
       "nameHi": null,
       "aliases": ["xpulse 200"],
       "popular": false,
-      "sources": ["S1", "K"]
+      "sources": ["S1"]
     },
     {
       "make": "Hero MotoCorp",
@@ -827,7 +827,7 @@
       "nameHi": null,
       "aliases": [],
       "popular": false,
-      "sources": ["S1", "K"]
+      "sources": ["S1"]
     },
     {
       "make": "Hero MotoCorp",
@@ -842,7 +842,7 @@
       "nameHi": null,
       "aliases": ["karizma r", "karizma zmr", "करिज्मा"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-HERO"]
     },
     {
       "make": "Hero MotoCorp",
@@ -857,7 +857,7 @@
       "nameHi": null,
       "aliases": ["karizma xmr 210"],
       "popular": false,
-      "sources": ["S1", "K"]
+      "sources": ["S1"]
     },
     {
       "make": "Hero MotoCorp",
@@ -866,13 +866,13 @@
       "segment": "motorcycle",
       "fuels": ["petrol"],
       "yearFrom": 2024,
-      "yearTo": null,
-      "yearsApprox": false,
-      "discontinued": false,
+      "yearTo": 2025,
+      "yearsApprox": true,
+      "discontinued": true,
       "nameHi": null,
       "aliases": ["maverick 440"],
       "popular": false,
-      "sources": ["S1", "K"]
+      "sources": ["W-HERO"]
     },
     {
       "make": "Hero MotoCorp",
@@ -881,13 +881,13 @@
       "segment": "scooter",
       "fuels": ["petrol"],
       "yearFrom": 2015,
-      "yearTo": null,
+      "yearTo": 2024,
       "yearsApprox": true,
-      "discontinued": false,
+      "discontinued": true,
       "nameHi": null,
       "aliases": ["maestro", "maestro edge", "मेस्ट्रो"],
       "popular": true,
-      "sources": ["S1", "K"]
+      "sources": ["W-HERO"]
     },
     {
       "make": "Hero MotoCorp",
@@ -902,7 +902,7 @@
       "nameHi": null,
       "aliases": ["pleasure", "pleasure plus", "प्लेज़र"],
       "popular": true,
-      "sources": ["S1", "K"]
+      "sources": ["S1", "W-HERO"]
     },
     {
       "make": "Hero MotoCorp",
@@ -917,7 +917,7 @@
       "nameHi": null,
       "aliases": ["pleasure xtec"],
       "popular": false,
-      "sources": ["S1", "K"]
+      "sources": ["S1"]
     },
     {
       "make": "Hero MotoCorp",
@@ -932,7 +932,7 @@
       "nameHi": null,
       "aliases": ["destini", "डेस्टिनी"],
       "popular": true,
-      "sources": ["S1", "K"]
+      "sources": ["S1"]
     },
     {
       "make": "Hero MotoCorp",
@@ -947,7 +947,7 @@
       "nameHi": null,
       "aliases": [],
       "popular": false,
-      "sources": ["S1", "K"]
+      "sources": ["S1"]
     },
     {
       "make": "Hero MotoCorp",
@@ -962,7 +962,7 @@
       "nameHi": null,
       "aliases": ["duet"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-HERO"]
     },
     {
       "make": "Hero MotoCorp",
@@ -977,7 +977,7 @@
       "nameHi": null,
       "aliases": ["xoom"],
       "popular": false,
-      "sources": ["S1", "K"]
+      "sources": ["S1"]
     },
     {
       "make": "Hero MotoCorp",
@@ -992,7 +992,7 @@
       "nameHi": null,
       "aliases": [],
       "popular": false,
-      "sources": ["S1", "K"]
+      "sources": ["S1"]
     },
     {
       "make": "Hero MotoCorp",
@@ -1007,7 +1007,7 @@
       "nameHi": null,
       "aliases": [],
       "popular": false,
-      "sources": ["S1", "K"]
+      "sources": ["S1"]
     },
     {
       "make": "Hero MotoCorp",
@@ -1037,7 +1037,7 @@
       "nameHi": null,
       "aliases": ["vida v2"],
       "popular": false,
-      "sources": ["S1", "K"]
+      "sources": ["S1"]
     },
     {
       "make": "Hero MotoCorp",
@@ -1052,7 +1052,7 @@
       "nameHi": null,
       "aliases": [],
       "popular": false,
-      "sources": ["S1", "K"]
+      "sources": ["S1", "W-HERO"]
     },
     {
       "make": "Hero MotoCorp",
@@ -1067,7 +1067,7 @@
       "nameHi": null,
       "aliases": ["vida vx2"],
       "popular": false,
-      "sources": ["S1", "K"]
+      "sources": ["S1", "W-HERO"]
     },
     {
       "make": "Hero Honda",
@@ -1082,7 +1082,7 @@
       "nameHi": null,
       "aliases": ["splendor", "स्प्लेंडर", "hero honda splendor"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-HERO"]
     },
     {
       "make": "Hero Honda",
@@ -1097,7 +1097,7 @@
       "nameHi": null,
       "aliases": ["nxg"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-HERO"]
     },
     {
       "make": "Hero Honda",
@@ -1112,7 +1112,7 @@
       "nameHi": null,
       "aliases": [],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-HERO"]
     },
     {
       "make": "Hero Honda",
@@ -1127,7 +1127,7 @@
       "nameHi": null,
       "aliases": ["passion", "पैशन"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-HERO"]
     },
     {
       "make": "Hero Honda",
@@ -1157,7 +1157,7 @@
       "nameHi": null,
       "aliases": [],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-HERO"]
     },
     {
       "make": "Hero Honda",
@@ -1172,7 +1172,7 @@
       "nameHi": null,
       "aliases": ["cd100", "सीडी 100", "cd hundred"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["W-HERO"]
     },
     {
       "make": "Hero Honda",
@@ -1187,7 +1187,7 @@
       "nameHi": null,
       "aliases": ["cd 100 ss"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-HERO"]
     },
     {
       "make": "Hero Honda",
@@ -1202,7 +1202,7 @@
       "nameHi": null,
       "aliases": ["cd dlx", "सीडी डीलक्स"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["W-HERO"]
     },
     {
       "make": "Hero Honda",
@@ -1217,7 +1217,7 @@
       "nameHi": null,
       "aliases": ["cd dawn"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-HERO"]
     },
     {
       "make": "Hero Honda",
@@ -1232,7 +1232,7 @@
       "nameHi": null,
       "aliases": ["ambition"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-HERO"]
     },
     {
       "make": "Hero Honda",
@@ -1247,7 +1247,7 @@
       "nameHi": null,
       "aliases": ["joy"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-HERO"]
     },
     {
       "make": "Hero Honda",
@@ -1262,7 +1262,7 @@
       "nameHi": null,
       "aliases": ["sleek"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-HERO"]
     },
     {
       "make": "Hero Honda",
@@ -1277,7 +1277,7 @@
       "nameHi": null,
       "aliases": ["street"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-HERO"]
     },
     {
       "make": "Hero Honda",
@@ -1292,7 +1292,7 @@
       "nameHi": null,
       "aliases": ["cbz", "सीबीजेड"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-HERO"]
     },
     {
       "make": "Hero Honda",
@@ -1307,7 +1307,7 @@
       "nameHi": null,
       "aliases": ["cbz extreme", "xtreme"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-HERO"]
     },
     {
       "make": "Hero Honda",
@@ -1322,7 +1322,7 @@
       "nameHi": null,
       "aliases": [],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-HERO"]
     },
     {
       "make": "Hero Honda",
@@ -1337,7 +1337,7 @@
       "nameHi": null,
       "aliases": [],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-HERO"]
     },
     {
       "make": "Hero Honda",
@@ -1367,7 +1367,7 @@
       "nameHi": null,
       "aliases": ["karizma zmr", "karizma r"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-HERO"]
     },
     {
       "make": "Hero Honda",
@@ -1382,7 +1382,7 @@
       "nameHi": null,
       "aliases": [],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-HERO"]
     },
     {
       "make": "Hero Honda",
@@ -1397,7 +1397,7 @@
       "nameHi": null,
       "aliases": [],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-HERO"]
     },
     {
       "make": "Hero Honda",
@@ -1427,7 +1427,7 @@
       "nameHi": null,
       "aliases": ["activa", "एक्टिवा", "activa 1st gen"],
       "popular": true,
-      "sources": ["S5", "K"]
+      "sources": ["S5", "W-HMSI"]
     },
     {
       "make": "Honda",
@@ -1442,7 +1442,7 @@
       "nameHi": null,
       "aliases": ["activa 2g", "activa 110"],
       "popular": false,
-      "sources": ["S5", "K"]
+      "sources": ["S5", "W-HMSI"]
     },
     {
       "make": "Honda",
@@ -1457,7 +1457,7 @@
       "nameHi": null,
       "aliases": ["activa 3g"],
       "popular": false,
-      "sources": ["S5", "K"]
+      "sources": ["S5", "W-HMSI"]
     },
     {
       "make": "Honda",
@@ -1472,7 +1472,7 @@
       "nameHi": null,
       "aliases": ["activa 4g"],
       "popular": false,
-      "sources": ["S5", "K"]
+      "sources": ["S5", "W-HMSI"]
     },
     {
       "make": "Honda",
@@ -1487,7 +1487,7 @@
       "nameHi": null,
       "aliases": ["activa 5g"],
       "popular": false,
-      "sources": ["S5", "K"]
+      "sources": ["S5", "W-HMSI"]
     },
     {
       "make": "Honda",
@@ -1500,9 +1500,9 @@
       "yearsApprox": false,
       "discontinued": false,
       "nameHi": null,
-      "aliases": ["activa 6g", "activa", "एक्टिवा"],
+      "aliases": ["activa 6g", "activa", "एक्टिवा", "activa 110"],
       "popular": true,
-      "sources": ["S5", "K"]
+      "sources": ["S5", "O-HMSI"]
     },
     {
       "make": "Honda",
@@ -1517,7 +1517,7 @@
       "nameHi": null,
       "aliases": ["activa 125", "एक्टिवा 125", "activa 125 bs6"],
       "popular": true,
-      "sources": ["S5", "K"]
+      "sources": ["S5", "O-HMSI"]
     },
     {
       "make": "Honda",
@@ -1532,7 +1532,7 @@
       "nameHi": null,
       "aliases": ["activa i"],
       "popular": false,
-      "sources": ["S5", "K"]
+      "sources": ["S5", "W-HMSI"]
     },
     {
       "make": "Honda",
@@ -1547,7 +1547,7 @@
       "nameHi": null,
       "aliases": ["activa electric"],
       "popular": false,
-      "sources": ["S5", "K"]
+      "sources": ["S5", "O-HMSI"]
     },
     {
       "make": "Honda",
@@ -1562,7 +1562,7 @@
       "nameHi": null,
       "aliases": ["qc1"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-HMSI"]
     },
     {
       "make": "Honda",
@@ -1577,7 +1577,7 @@
       "nameHi": null,
       "aliases": ["dio", "डियो", "dio 110"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["O-HMSI"]
     },
     {
       "make": "Honda",
@@ -1592,7 +1592,7 @@
       "nameHi": null,
       "aliases": ["aviator"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-HMSI"]
     },
     {
       "make": "Honda",
@@ -1607,7 +1607,7 @@
       "nameHi": null,
       "aliases": ["eterno"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-HMSI"]
     },
     {
       "make": "Honda",
@@ -1622,7 +1622,7 @@
       "nameHi": null,
       "aliases": ["navi", "होंडा नवी"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-HMSI"]
     },
     {
       "make": "Honda",
@@ -1637,7 +1637,7 @@
       "nameHi": null,
       "aliases": ["grazia"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-HMSI"]
     },
     {
       "make": "Honda",
@@ -1652,7 +1652,7 @@
       "nameHi": null,
       "aliases": ["shine", "शाइन", "shine 125", "honda shine"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["O-HMSI"]
     },
     {
       "make": "Honda",
@@ -1667,7 +1667,7 @@
       "nameHi": null,
       "aliases": ["shine 100"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-HMSI"]
     },
     {
       "make": "Honda",
@@ -1682,7 +1682,7 @@
       "nameHi": null,
       "aliases": ["sp125", "sp 125", "एसपी 125"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["O-HMSI"]
     },
     {
       "make": "Honda",
@@ -1697,7 +1697,7 @@
       "nameHi": null,
       "aliases": ["sp160"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-HMSI"]
     },
     {
       "make": "Honda",
@@ -1706,13 +1706,13 @@
       "segment": "motorcycle",
       "fuels": ["petrol"],
       "yearFrom": 2015,
-      "yearTo": 2024,
+      "yearTo": null,
       "yearsApprox": true,
-      "discontinued": true,
+      "discontinued": false,
       "nameHi": null,
       "aliases": ["livo"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-HMSI"]
     },
     {
       "make": "Honda",
@@ -1727,7 +1727,7 @@
       "nameHi": null,
       "aliases": ["unicorn", "यूनिकॉर्न", "unicorn 150"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["O-HMSI"]
     },
     {
       "make": "Honda",
@@ -1757,7 +1757,7 @@
       "nameHi": null,
       "aliases": ["trigger"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-HMSI"]
     },
     {
       "make": "Honda",
@@ -1772,7 +1772,7 @@
       "nameHi": null,
       "aliases": ["twister"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-HMSI"]
     },
     {
       "make": "Honda",
@@ -1781,13 +1781,13 @@
       "segment": "motorcycle",
       "fuels": ["petrol"],
       "yearFrom": 2014,
-      "yearTo": null,
+      "yearTo": 2020,
       "yearsApprox": true,
-      "discontinued": false,
+      "discontinued": true,
       "nameHi": null,
       "aliases": ["hornet", "hornet 160r", "cb hornet"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-HMSI"]
     },
     {
       "make": "Honda",
@@ -1802,7 +1802,7 @@
       "nameHi": null,
       "aliases": ["hornet 2.0"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-HMSI"]
     },
     {
       "make": "Honda",
@@ -1811,11 +1811,11 @@
       "segment": "motorcycle",
       "fuels": ["petrol"],
       "yearFrom": 2022,
-      "yearTo": null,
-      "yearsApprox": false,
-      "discontinued": false,
+      "yearTo": 2024,
+      "yearsApprox": true,
+      "discontinued": true,
       "nameHi": null,
-      "aliases": ["cb200x"],
+      "aliases": ["cb200x", "nx200"],
       "popular": false,
       "sources": ["K"]
     },
@@ -1832,7 +1832,7 @@
       "nameHi": null,
       "aliases": ["cb300f"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-HMSI"]
     },
     {
       "make": "Honda",
@@ -1841,13 +1841,13 @@
       "segment": "motorcycle",
       "fuels": ["petrol"],
       "yearFrom": 2019,
-      "yearTo": null,
-      "yearsApprox": false,
-      "discontinued": false,
+      "yearTo": 2024,
+      "yearsApprox": true,
+      "discontinued": true,
       "nameHi": null,
       "aliases": ["cb300r"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-HMSI"]
     },
     {
       "make": "Honda",
@@ -1860,9 +1860,9 @@
       "yearsApprox": false,
       "discontinued": false,
       "nameHi": null,
-      "aliases": ["cb350", "h'ness"],
+      "aliases": ["cb350", "h'ness", "h'ness cb350", "hness", "highness"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-HMSI"]
     },
     {
       "make": "Honda",
@@ -1877,7 +1877,7 @@
       "nameHi": null,
       "aliases": ["cb350rs"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-HMSI"]
     },
     {
       "make": "Honda",
@@ -1892,7 +1892,7 @@
       "nameHi": null,
       "aliases": ["cbr650r"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-HMSI"]
     },
     {
       "make": "Honda",
@@ -1907,7 +1907,7 @@
       "nameHi": null,
       "aliases": ["cbr250r"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-HMSI"]
     },
     {
       "make": "Honda",
@@ -1922,7 +1922,7 @@
       "nameHi": null,
       "aliases": ["cbr150r"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-HMSI"]
     },
     {
       "make": "Honda",
@@ -1937,7 +1937,7 @@
       "nameHi": null,
       "aliases": ["fireblade"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-HMSI"]
     },
     {
       "make": "Honda",
@@ -1952,7 +1952,7 @@
       "nameHi": null,
       "aliases": ["crf1100l"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-HMSI"]
     },
     {
       "make": "Honda",
@@ -1967,7 +1967,7 @@
       "nameHi": null,
       "aliases": ["goldwing"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-HMSI"]
     },
     {
       "make": "Honda",
@@ -1982,7 +1982,7 @@
       "nameHi": null,
       "aliases": ["cbf stunner", "stunner"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-HMSI"]
     },
     {
       "make": "Honda",
@@ -1991,13 +1991,13 @@
       "segment": "motorcycle",
       "fuels": ["petrol"],
       "yearFrom": 2017,
-      "yearTo": null,
+      "yearTo": 2024,
       "yearsApprox": true,
-      "discontinued": false,
+      "discontinued": true,
       "nameHi": null,
-      "aliases": ["cd 110", "dream", "cd110 dream"],
+      "aliases": ["cd 110", "dream", "cd110 dream", "cd 110 dream deluxe"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-HMSI"]
     },
     {
       "make": "Honda",
@@ -2012,7 +2012,7 @@
       "nameHi": null,
       "aliases": ["dream yuga"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-HMSI"]
     },
     {
       "make": "Honda",
@@ -2027,7 +2027,7 @@
       "nameHi": null,
       "aliases": ["xblade"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-HMSI"]
     },
     {
       "make": "TVS",
@@ -2042,7 +2042,7 @@
       "nameHi": null,
       "aliases": ["jupiter", "जुपिटर", "jupiter 110"],
       "popular": true,
-      "sources": ["S3", "K"]
+      "sources": ["S3"]
     },
     {
       "make": "TVS",
@@ -2057,7 +2057,7 @@
       "nameHi": null,
       "aliases": ["jupiter 125"],
       "popular": true,
-      "sources": ["S3", "K"]
+      "sources": ["S3"]
     },
     {
       "make": "TVS",
@@ -2072,7 +2072,7 @@
       "nameHi": null,
       "aliases": ["ntorq", "n torq"],
       "popular": true,
-      "sources": ["S3", "K"]
+      "sources": ["S3"]
     },
     {
       "make": "TVS",
@@ -2087,7 +2087,7 @@
       "nameHi": null,
       "aliases": [],
       "popular": false,
-      "sources": ["S3", "K"]
+      "sources": ["S3"]
     },
     {
       "make": "TVS",
@@ -2132,7 +2132,7 @@
       "nameHi": null,
       "aliases": ["zest", "zest 110", "scooty zest"],
       "popular": false,
-      "sources": ["S3", "K"]
+      "sources": ["S3"]
     },
     {
       "make": "TVS",
@@ -2147,7 +2147,7 @@
       "nameHi": null,
       "aliases": ["streak"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-TVS"]
     },
     {
       "make": "TVS",
@@ -2177,7 +2177,7 @@
       "nameHi": null,
       "aliases": ["wego"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-TVS"]
     },
     {
       "make": "TVS",
@@ -2192,7 +2192,7 @@
       "nameHi": null,
       "aliases": ["flame"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-TVS"]
     },
     {
       "make": "TVS",
@@ -2207,7 +2207,7 @@
       "nameHi": null,
       "aliases": ["victor", "वीक्टर"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["W-TVS"]
     },
     {
       "make": "TVS",
@@ -2312,7 +2312,7 @@
       "nameHi": null,
       "aliases": ["tvs sport", "स्पोर्ट"],
       "popular": true,
-      "sources": ["S3", "K"]
+      "sources": ["S3"]
     },
     {
       "make": "TVS",
@@ -2327,7 +2327,7 @@
       "nameHi": null,
       "aliases": ["radeon", "रेडियन"],
       "popular": true,
-      "sources": ["S3", "K"]
+      "sources": ["S3"]
     },
     {
       "make": "TVS",
@@ -2342,7 +2342,7 @@
       "nameHi": null,
       "aliases": [],
       "popular": false,
-      "sources": ["S3", "K"]
+      "sources": ["S3"]
     },
     {
       "make": "TVS",
@@ -2357,7 +2357,7 @@
       "nameHi": null,
       "aliases": ["apache 160", "apache", "अपाचे"],
       "popular": true,
-      "sources": ["S3", "K"]
+      "sources": ["S3"]
     },
     {
       "make": "TVS",
@@ -2372,7 +2372,7 @@
       "nameHi": null,
       "aliases": ["apache 160 4v"],
       "popular": true,
-      "sources": ["S3", "K"]
+      "sources": ["S3"]
     },
     {
       "make": "TVS",
@@ -2387,7 +2387,7 @@
       "nameHi": null,
       "aliases": ["apache 180"],
       "popular": true,
-      "sources": ["S3", "K"]
+      "sources": ["S3"]
     },
     {
       "make": "TVS",
@@ -2402,7 +2402,7 @@
       "nameHi": null,
       "aliases": ["apache 200"],
       "popular": true,
-      "sources": ["S3", "K"]
+      "sources": ["S3"]
     },
     {
       "make": "TVS",
@@ -2417,7 +2417,7 @@
       "nameHi": null,
       "aliases": ["apache 310"],
       "popular": false,
-      "sources": ["S3", "K"]
+      "sources": ["S3"]
     },
     {
       "make": "TVS",
@@ -2432,7 +2432,7 @@
       "nameHi": null,
       "aliases": ["rr310"],
       "popular": true,
-      "sources": ["S3", "K"]
+      "sources": ["S3"]
     },
     {
       "make": "TVS",
@@ -2445,9 +2445,9 @@
       "yearsApprox": false,
       "discontinued": false,
       "nameHi": null,
-      "aliases": ["apache rtx"],
+      "aliases": ["apache rtx", "apache rtx 300"],
       "popular": false,
-      "sources": ["S3", "K"]
+      "sources": ["S3"]
     },
     {
       "make": "TVS",
@@ -2477,7 +2477,7 @@
       "nameHi": null,
       "aliases": ["raider"],
       "popular": true,
-      "sources": ["S3", "K"]
+      "sources": ["S3"]
     },
     {
       "make": "TVS",
@@ -2492,7 +2492,7 @@
       "nameHi": null,
       "aliases": ["ronin", "ronin 225"],
       "popular": true,
-      "sources": ["S3", "K"]
+      "sources": ["S3"]
     },
     {
       "make": "TVS",
@@ -2552,7 +2552,7 @@
       "nameHi": null,
       "aliases": ["tvs fifty", "50"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-TVS"]
     },
     {
       "make": "TVS",
@@ -2567,7 +2567,7 @@
       "nameHi": null,
       "aliases": ["xl100", "xl super", "xl heavy duty", "एक्सएल"],
       "popular": true,
-      "sources": ["S3", "K"]
+      "sources": ["S3"]
     },
     {
       "make": "TVS",
@@ -2597,7 +2597,7 @@
       "nameHi": null,
       "aliases": ["xl hd", "heavy duty"],
       "popular": true,
-      "sources": ["S3", "K"]
+      "sources": ["S3"]
     },
     {
       "make": "TVS",
@@ -2627,7 +2627,7 @@
       "nameHi": null,
       "aliases": ["iqube", "आईक्यूब", "tvs electric"],
       "popular": true,
-      "sources": ["S3", "K"]
+      "sources": ["S3"]
     },
     {
       "make": "TVS",
@@ -2642,7 +2642,7 @@
       "nameHi": null,
       "aliases": [],
       "popular": false,
-      "sources": ["S3", "K"]
+      "sources": ["S3"]
     },
     {
       "make": "TVS",
@@ -2657,7 +2657,7 @@
       "nameHi": null,
       "aliases": [],
       "popular": false,
-      "sources": ["S3", "K"]
+      "sources": ["S3"]
     },
     {
       "make": "TVS",
@@ -2672,7 +2672,7 @@
       "nameHi": null,
       "aliases": ["tvs x"],
       "popular": false,
-      "sources": ["S3", "K"]
+      "sources": ["S3"]
     },
     {
       "make": "TVS",
@@ -2687,7 +2687,7 @@
       "nameHi": null,
       "aliases": [],
       "popular": false,
-      "sources": ["S3", "K"]
+      "sources": ["S3"]
     },
     {
       "make": "TVS",
@@ -2717,7 +2717,7 @@
       "nameHi": null,
       "aliases": ["king deluxe", "auto rickshaw", "tuk tuk"],
       "popular": false,
-      "sources": ["S3", "K"]
+      "sources": ["S3"]
     },
     {
       "make": "TVS",
@@ -2732,7 +2732,7 @@
       "nameHi": null,
       "aliases": ["duramax", "auto rickshaw", "tuk tuk"],
       "popular": false,
-      "sources": ["S3", "K"]
+      "sources": ["S3"]
     },
     {
       "make": "TVS",
@@ -2747,7 +2747,7 @@
       "nameHi": null,
       "aliases": ["king ev", "auto rickshaw", "tuk tuk"],
       "popular": false,
-      "sources": ["S3", "K"]
+      "sources": ["S3"]
     },
     {
       "make": "TVS",
@@ -2762,7 +2762,7 @@
       "nameHi": null,
       "aliases": ["king cargo"],
       "popular": false,
-      "sources": ["S3", "K"]
+      "sources": ["S3"]
     },
     {
       "make": "TVS",
@@ -2777,7 +2777,7 @@
       "nameHi": null,
       "aliases": [],
       "popular": false,
-      "sources": ["S3", "K"]
+      "sources": ["S3"]
     },
     {
       "make": "TVS",
@@ -2792,7 +2792,7 @@
       "nameHi": null,
       "aliases": [],
       "popular": false,
-      "sources": ["S3", "K"]
+      "sources": ["S3"]
     },
     {
       "make": "Bajaj",
@@ -2807,7 +2807,7 @@
       "nameHi": null,
       "aliases": ["pulsar 150", "पल्सर", "pulsar", "पल्सर 150"],
       "popular": true,
-      "sources": ["S4", "K"]
+      "sources": ["S4"]
     },
     {
       "make": "Bajaj",
@@ -2837,7 +2837,7 @@
       "nameHi": null,
       "aliases": ["pulsar 220", "220f"],
       "popular": true,
-      "sources": ["S4", "K"]
+      "sources": ["S4"]
     },
     {
       "make": "Bajaj",
@@ -2852,7 +2852,7 @@
       "nameHi": null,
       "aliases": ["pulsar 125"],
       "popular": true,
-      "sources": ["S4", "K"]
+      "sources": ["S4"]
     },
     {
       "make": "Bajaj",
@@ -2897,7 +2897,7 @@
       "nameHi": null,
       "aliases": ["n160"],
       "popular": true,
-      "sources": ["S4", "K"]
+      "sources": ["S4"]
     },
     {
       "make": "Bajaj",
@@ -2910,9 +2910,9 @@
       "yearsApprox": false,
       "discontinued": false,
       "nameHi": null,
-      "aliases": ["n250"],
+      "aliases": ["n250", "pulsar n250 ss"],
       "popular": true,
-      "sources": ["S4", "K"]
+      "sources": ["S4"]
     },
     {
       "make": "Bajaj",
@@ -2927,7 +2927,7 @@
       "nameHi": null,
       "aliases": ["ns125"],
       "popular": false,
-      "sources": ["S4", "K"]
+      "sources": ["S4"]
     },
     {
       "make": "Bajaj",
@@ -2942,7 +2942,7 @@
       "nameHi": null,
       "aliases": ["ns160"],
       "popular": false,
-      "sources": ["S4", "K"]
+      "sources": ["S4"]
     },
     {
       "make": "Bajaj",
@@ -2957,7 +2957,7 @@
       "nameHi": null,
       "aliases": ["ns200"],
       "popular": true,
-      "sources": ["S4", "K"]
+      "sources": ["S4"]
     },
     {
       "make": "Bajaj",
@@ -2972,7 +2972,7 @@
       "nameHi": null,
       "aliases": ["ns400"],
       "popular": false,
-      "sources": ["S4", "K"]
+      "sources": ["S4"]
     },
     {
       "make": "Bajaj",
@@ -2987,7 +2987,7 @@
       "nameHi": null,
       "aliases": ["rs200"],
       "popular": false,
-      "sources": ["S4", "K"]
+      "sources": ["S4"]
     },
     {
       "make": "Bajaj",
@@ -3077,7 +3077,7 @@
       "nameHi": null,
       "aliases": ["platina", "प्लेटिना", "platina 100"],
       "popular": true,
-      "sources": ["S4", "K"]
+      "sources": ["S4"]
     },
     {
       "make": "Bajaj",
@@ -3122,7 +3122,7 @@
       "nameHi": null,
       "aliases": ["ct110"],
       "popular": false,
-      "sources": ["S4", "K"]
+      "sources": ["S4"]
     },
     {
       "make": "Bajaj",
@@ -3137,7 +3137,7 @@
       "nameHi": null,
       "aliases": ["boxer"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["S6"]
     },
     {
       "make": "Bajaj",
@@ -3152,7 +3152,7 @@
       "nameHi": null,
       "aliases": ["kristal"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["S6"]
     },
     {
       "make": "Bajaj",
@@ -3167,7 +3167,7 @@
       "nameHi": null,
       "aliases": ["sunny", "सनी"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["S6"]
     },
     {
       "make": "Bajaj",
@@ -3197,7 +3197,7 @@
       "nameHi": null,
       "aliases": ["avenger 220", "avenger cruise"],
       "popular": true,
-      "sources": ["S4", "K"]
+      "sources": ["S4"]
     },
     {
       "make": "Bajaj",
@@ -3236,9 +3236,9 @@
       "segment": "motorcycle",
       "fuels": ["petrol"],
       "yearFrom": 2016,
-      "yearTo": null,
-      "yearsApprox": false,
-      "discontinued": false,
+      "yearTo": 2019,
+      "yearsApprox": true,
+      "discontinued": true,
       "nameHi": null,
       "aliases": ["v15", "vikrant"],
       "popular": false,
@@ -3257,7 +3257,7 @@
       "nameHi": null,
       "aliases": ["dominar"],
       "popular": true,
-      "sources": ["S4", "K"]
+      "sources": ["S4"]
     },
     {
       "make": "Bajaj",
@@ -3272,7 +3272,7 @@
       "nameHi": null,
       "aliases": [],
       "popular": false,
-      "sources": ["S4", "K"]
+      "sources": ["S4"]
     },
     {
       "make": "Bajaj",
@@ -3285,9 +3285,9 @@
       "yearsApprox": false,
       "discontinued": false,
       "nameHi": null,
-      "aliases": ["freedom", "cng bike"],
+      "aliases": ["freedom", "cng bike", "freedom 125 ng04"],
       "popular": false,
-      "sources": ["S4", "K"]
+      "sources": ["S4"]
     },
     {
       "make": "Bajaj",
@@ -3317,7 +3317,7 @@
       "nameHi": null,
       "aliases": ["chetak ev", "chetak", "चेतक"],
       "popular": true,
-      "sources": ["S4", "K"]
+      "sources": ["S4", "S6"]
     },
     {
       "make": "Bajaj",
@@ -3377,7 +3377,7 @@
       "nameHi": null,
       "aliases": ["bajaj re", "auto", "auto rickshaw", "ऑटो", "tempo", "tuk tuk", "bajaj auto"],
       "popular": true,
-      "sources": ["S4", "K"]
+      "sources": ["S4"]
     },
     {
       "make": "Bajaj",
@@ -3422,7 +3422,7 @@
       "nameHi": null,
       "aliases": ["maxima c"],
       "popular": false,
-      "sources": ["S4", "K"]
+      "sources": ["S4"]
     },
     {
       "make": "Bajaj",
@@ -3437,7 +3437,7 @@
       "nameHi": null,
       "aliases": ["x wide"],
       "popular": false,
-      "sources": ["S4", "K"]
+      "sources": ["S4"]
     },
     {
       "make": "Bajaj",
@@ -3452,7 +3452,7 @@
       "nameHi": null,
       "aliases": [],
       "popular": false,
-      "sources": ["S4", "K"]
+      "sources": ["S4"]
     },
     {
       "make": "Bajaj",
@@ -3490,29 +3490,14 @@
       "type": "3W",
       "segment": "auto_passenger",
       "fuels": ["electric"],
-      "yearFrom": 2023,
-      "yearTo": null,
+      "yearFrom": 2025,
+      "yearTo": 2026,
       "yearsApprox": false,
-      "discontinued": false,
+      "discontinued": true,
       "nameHi": null,
-      "aliases": ["gogo", "auto rickshaw", "tuk tuk"],
+      "aliases": ["gogo", "auto rickshaw", "tuk tuk", "wego p5009"],
       "popular": false,
-      "sources": ["S4", "K"]
-    },
-    {
-      "make": "Bajaj",
-      "name": "GoGo P5012",
-      "type": "3W",
-      "segment": "auto_passenger",
-      "fuels": ["electric"],
-      "yearFrom": 2023,
-      "yearTo": null,
-      "yearsApprox": false,
-      "discontinued": false,
-      "nameHi": null,
-      "aliases": ["auto rickshaw", "tuk tuk"],
-      "popular": false,
-      "sources": ["S4", "K"]
+      "sources": ["O-GOGO", "O-WEGO"]
     },
     {
       "make": "Royal Enfield",
@@ -3527,7 +3512,7 @@
       "nameHi": null,
       "aliases": ["bullet", "बुलेट", "bullet 350", "राजदूत"],
       "popular": true,
-      "sources": ["S2", "K"]
+      "sources": ["S2"]
     },
     {
       "make": "Royal Enfield",
@@ -3587,7 +3572,7 @@
       "nameHi": null,
       "aliases": ["classic", "क्लासिक", "classic 350", "classic 500", "classic 350 gen 2"],
       "popular": true,
-      "sources": ["S2", "K"]
+      "sources": ["S2"]
     },
     {
       "make": "Royal Enfield",
@@ -3602,7 +3587,7 @@
       "nameHi": null,
       "aliases": [],
       "popular": false,
-      "sources": ["S2", "K"]
+      "sources": ["S2"]
     },
     {
       "make": "Royal Enfield",
@@ -3647,7 +3632,7 @@
       "nameHi": null,
       "aliases": ["meteor"],
       "popular": true,
-      "sources": ["S2", "K"]
+      "sources": ["S2"]
     },
     {
       "make": "Royal Enfield",
@@ -3662,7 +3647,7 @@
       "nameHi": null,
       "aliases": ["super meteor"],
       "popular": false,
-      "sources": ["S2", "K"]
+      "sources": ["S2"]
     },
     {
       "make": "Royal Enfield",
@@ -3677,7 +3662,7 @@
       "nameHi": null,
       "aliases": ["hunter", "हंटर"],
       "popular": true,
-      "sources": ["S2", "K"]
+      "sources": ["S2"]
     },
     {
       "make": "Royal Enfield",
@@ -3707,7 +3692,7 @@
       "nameHi": null,
       "aliases": ["himalayan 450"],
       "popular": false,
-      "sources": ["S2", "K"]
+      "sources": ["S2"]
     },
     {
       "make": "Royal Enfield",
@@ -3737,7 +3722,7 @@
       "nameHi": null,
       "aliases": [],
       "popular": false,
-      "sources": ["S2", "K"]
+      "sources": ["S2"]
     },
     {
       "make": "Royal Enfield",
@@ -3752,7 +3737,7 @@
       "nameHi": null,
       "aliases": ["interceptor", "int 650"],
       "popular": true,
-      "sources": ["S2", "K"]
+      "sources": ["S2"]
     },
     {
       "make": "Royal Enfield",
@@ -3767,7 +3752,7 @@
       "nameHi": null,
       "aliases": ["continental gt", "gt 650"],
       "popular": false,
-      "sources": ["S2", "K"]
+      "sources": ["S2"]
     },
     {
       "make": "Royal Enfield",
@@ -3797,7 +3782,7 @@
       "nameHi": null,
       "aliases": ["shotgun"],
       "popular": false,
-      "sources": ["S2", "K"]
+      "sources": ["S2"]
     },
     {
       "make": "Royal Enfield",
@@ -3812,7 +3797,7 @@
       "nameHi": null,
       "aliases": [],
       "popular": false,
-      "sources": ["S2", "K"]
+      "sources": ["S2"]
     },
     {
       "make": "Royal Enfield",
@@ -3827,7 +3812,7 @@
       "nameHi": null,
       "aliases": ["guerilla"],
       "popular": false,
-      "sources": ["S2", "K"]
+      "sources": ["S2"]
     },
     {
       "make": "Royal Enfield",
@@ -3842,7 +3827,7 @@
       "nameHi": null,
       "aliases": ["goan"],
       "popular": false,
-      "sources": ["S2", "K"]
+      "sources": ["S2"]
     },
     {
       "make": "Royal Enfield",
@@ -3902,7 +3887,7 @@
       "nameHi": null,
       "aliases": ["access", "एक्सेस", "suzuki access"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["O-SUZ2W"]
     },
     {
       "make": "Suzuki",
@@ -3917,7 +3902,7 @@
       "nameHi": null,
       "aliases": ["burgman", "बर्गमैन"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["O-SUZ2W"]
     },
     {
       "make": "Suzuki",
@@ -3932,7 +3917,7 @@
       "nameHi": null,
       "aliases": [],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-SUZ2W"]
     },
     {
       "make": "Suzuki",
@@ -3947,7 +3932,7 @@
       "nameHi": null,
       "aliases": ["avenis"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-SUZ2W"]
     },
     {
       "make": "Suzuki",
@@ -3992,7 +3977,7 @@
       "nameHi": null,
       "aliases": ["gixxer", "gixxer 155", "जिक्सर"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["O-SUZ2W"]
     },
     {
       "make": "Suzuki",
@@ -4007,7 +3992,7 @@
       "nameHi": null,
       "aliases": ["gixxer sf"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["O-SUZ2W"]
     },
     {
       "make": "Suzuki",
@@ -4022,7 +4007,7 @@
       "nameHi": null,
       "aliases": [],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-SUZ2W"]
     },
     {
       "make": "Suzuki",
@@ -4037,7 +4022,7 @@
       "nameHi": null,
       "aliases": [],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-SUZ2W"]
     },
     {
       "make": "Suzuki",
@@ -4052,7 +4037,7 @@
       "nameHi": null,
       "aliases": ["vstrom", "v strom"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-SUZ2W"]
     },
     {
       "make": "Suzuki",
@@ -4067,7 +4052,7 @@
       "nameHi": null,
       "aliases": ["busa", "हायाबूसा"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-SUZ2W"]
     },
     {
       "make": "Suzuki",
@@ -4172,7 +4157,7 @@
       "nameHi": null,
       "aliases": ["eaccess"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-SUZ2W"]
     },
     {
       "make": "Suzuki",
@@ -4301,9 +4286,9 @@
       "segment": "motorcycle",
       "fuels": ["petrol"],
       "yearFrom": 2008,
-      "yearTo": null,
+      "yearTo": 2019,
       "yearsApprox": true,
-      "discontinued": false,
+      "discontinued": true,
       "nameHi": null,
       "aliases": ["fazer", "fz", "फेजर"],
       "popular": true,
@@ -4350,9 +4335,9 @@
       "yearsApprox": false,
       "discontinued": false,
       "nameHi": null,
-      "aliases": ["fz v3", "fz"],
+      "aliases": ["fz v3", "fz", "fz fi", "fz-fi"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-YAM"]
     },
     {
       "make": "Yamaha",
@@ -4382,7 +4367,7 @@
       "nameHi": null,
       "aliases": ["fz v4"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-YAM"]
     },
     {
       "make": "Yamaha",
@@ -4395,9 +4380,9 @@
       "yearsApprox": false,
       "discontinued": false,
       "nameHi": null,
-      "aliases": ["fzx"],
+      "aliases": ["fzx", "fz-x hybrid"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-YAM"]
     },
     {
       "make": "Yamaha",
@@ -4472,7 +4457,7 @@
       "nameHi": null,
       "aliases": ["r15 v4", "r15", "आर15"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["O-YAM"]
     },
     {
       "make": "Yamaha",
@@ -4487,7 +4472,7 @@
       "nameHi": null,
       "aliases": ["r15m"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-YAM"]
     },
     {
       "make": "Yamaha",
@@ -4515,9 +4500,9 @@
       "yearsApprox": false,
       "discontinued": false,
       "nameHi": null,
-      "aliases": ["mt15", "mt 15"],
+      "aliases": ["mt15", "mt 15", "mt 15 v2", "mt15 version 2.0"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["O-YAM"]
     },
     {
       "make": "Yamaha",
@@ -4616,9 +4601,9 @@
       "segment": "scooter",
       "fuels": ["petrol"],
       "yearFrom": 2016,
-      "yearTo": null,
-      "yearsApprox": false,
-      "discontinued": false,
+      "yearTo": 2020,
+      "yearsApprox": true,
+      "discontinued": true,
       "nameHi": null,
       "aliases": ["rayzr", "ray zr", "ray z r"],
       "popular": true,
@@ -4637,7 +4622,7 @@
       "nameHi": null,
       "aliases": [],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-YAM"]
     },
     {
       "make": "Yamaha",
@@ -4652,7 +4637,7 @@
       "nameHi": null,
       "aliases": ["hybrid ray"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-YAM"]
     },
     {
       "make": "Yamaha",
@@ -4661,9 +4646,9 @@
       "segment": "scooter",
       "fuels": ["petrol"],
       "yearFrom": 2015,
-      "yearTo": null,
-      "yearsApprox": false,
-      "discontinued": false,
+      "yearTo": 2020,
+      "yearsApprox": true,
+      "discontinued": true,
       "nameHi": null,
       "aliases": ["fascino", "फसीनो"],
       "popular": true,
@@ -4682,7 +4667,7 @@
       "nameHi": null,
       "aliases": [],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-YAM"]
     },
     {
       "make": "Yamaha",
@@ -4697,7 +4682,7 @@
       "nameHi": null,
       "aliases": ["aerox"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-YAM"]
     },
     {
       "make": "KTM",
@@ -5042,7 +5027,7 @@
       "nameHi": null,
       "aliases": ["x440", "x 440"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["S1"]
     },
     {
       "make": "Harley-Davidson",
@@ -7278,6 +7263,561 @@
       "aliases": ["vijai super", "vijai"],
       "popular": false,
       "sources": ["K"]
+    },
+    {
+      "yearTo": null,
+      "yearsApprox": true,
+      "nameHi": null,
+      "aliases": ["destini 110", "destiny 110"],
+      "popular": false,
+      "make": "Hero MotoCorp",
+      "type": "2W",
+      "fuels": ["petrol"],
+      "name": "Destini 110",
+      "segment": "scooter",
+      "yearFrom": 2025,
+      "sources": ["S1", "W-HERO"],
+      "discontinued": false
+    },
+    {
+      "yearTo": null,
+      "yearsApprox": true,
+      "nameHi": null,
+      "aliases": ["hf deluxe pro", "hf pro"],
+      "popular": false,
+      "make": "Hero MotoCorp",
+      "type": "2W",
+      "fuels": ["petrol"],
+      "name": "HF Deluxe Pro",
+      "segment": "motorcycle",
+      "yearFrom": 2025,
+      "sources": ["W-HERO"],
+      "discontinued": false
+    },
+    {
+      "yearTo": 2023,
+      "yearsApprox": true,
+      "nameHi": null,
+      "aliases": ["maestro edge", "maestro 110"],
+      "popular": false,
+      "make": "Hero MotoCorp",
+      "type": "2W",
+      "fuels": ["petrol"],
+      "name": "Maestro Edge 110",
+      "segment": "scooter",
+      "yearFrom": 2015,
+      "sources": ["W-HERO"],
+      "discontinued": true
+    },
+    {
+      "yearTo": 2018,
+      "yearsApprox": true,
+      "nameHi": null,
+      "aliases": ["hero maestro", "mastro"],
+      "popular": false,
+      "make": "Hero MotoCorp",
+      "type": "2W",
+      "fuels": ["petrol"],
+      "name": "Maestro",
+      "segment": "scooter",
+      "yearFrom": 2012,
+      "sources": ["W-HERO"],
+      "discontinued": true
+    },
+    {
+      "yearTo": 2016,
+      "yearsApprox": true,
+      "nameHi": null,
+      "aliases": ["passion x pro", "xpro"],
+      "popular": false,
+      "make": "Hero MotoCorp",
+      "type": "2W",
+      "fuels": ["petrol"],
+      "name": "Passion XPro",
+      "segment": "motorcycle",
+      "yearFrom": 2012,
+      "sources": ["W-HERO"],
+      "discontinued": true
+    },
+    {
+      "yearTo": 2018,
+      "yearsApprox": true,
+      "nameHi": null,
+      "aliases": ["xtreme sports"],
+      "popular": false,
+      "make": "Hero MotoCorp",
+      "type": "2W",
+      "fuels": ["petrol"],
+      "name": "Xtreme Sports",
+      "segment": "motorcycle",
+      "yearFrom": 2014,
+      "sources": ["W-HERO"],
+      "discontinued": true
+    },
+    {
+      "yearTo": 2017,
+      "yearsApprox": true,
+      "nameHi": null,
+      "aliases": ["hero impulse"],
+      "popular": false,
+      "make": "Hero MotoCorp",
+      "type": "2W",
+      "fuels": ["petrol"],
+      "name": "Impulse",
+      "segment": "motorcycle",
+      "yearFrom": 2011,
+      "sources": ["W-HERO"],
+      "discontinued": true
+    },
+    {
+      "yearTo": 2023,
+      "yearsApprox": true,
+      "nameHi": null,
+      "aliases": ["xpulse 200t", "xpulse t"],
+      "popular": false,
+      "make": "Hero MotoCorp",
+      "type": "2W",
+      "fuels": ["petrol"],
+      "name": "XPulse 200T",
+      "segment": "motorcycle",
+      "yearFrom": 2019,
+      "sources": ["W-HERO"],
+      "discontinued": true
+    },
+    {
+      "yearTo": 2014,
+      "yearsApprox": true,
+      "nameHi": null,
+      "aliases": ["hf dawn"],
+      "popular": false,
+      "make": "Hero MotoCorp",
+      "type": "2W",
+      "fuels": ["petrol"],
+      "name": "HF Dawn",
+      "segment": "motorcycle",
+      "yearFrom": 2010,
+      "sources": ["W-HERO"],
+      "discontinued": true
+    },
+    {
+      "yearTo": 2018,
+      "yearsApprox": true,
+      "nameHi": null,
+      "aliases": ["karizma zmr", "zmr"],
+      "popular": false,
+      "make": "Hero MotoCorp",
+      "type": "2W",
+      "fuels": ["petrol"],
+      "name": "Karizma ZMR",
+      "segment": "motorcycle",
+      "yearFrom": 2009,
+      "sources": ["W-HERO"],
+      "discontinued": true
+    },
+    {
+      "yearTo": 2015,
+      "yearsApprox": true,
+      "nameHi": null,
+      "aliases": ["xtreme 150"],
+      "popular": false,
+      "make": "Hero MotoCorp",
+      "type": "2W",
+      "fuels": ["petrol"],
+      "name": "Xtreme 150",
+      "segment": "motorcycle",
+      "yearFrom": 2014,
+      "sources": ["W-HERO"],
+      "discontinued": true
+    },
+    {
+      "yearTo": null,
+      "yearsApprox": true,
+      "nameHi": null,
+      "aliases": ["x440t", "x 440 t"],
+      "popular": false,
+      "make": "Harley-Davidson",
+      "type": "2W",
+      "name": "X440 T",
+      "segment": "motorcycle",
+      "fuels": ["petrol"],
+      "yearFrom": 2025,
+      "sources": ["S1"],
+      "discontinued": false
+    },
+    {
+      "yearTo": null,
+      "yearsApprox": true,
+      "nameHi": null,
+      "aliases": ["dio 125", "dio125"],
+      "popular": false,
+      "make": "Honda",
+      "type": "2W",
+      "fuels": ["petrol"],
+      "name": "Dio 125",
+      "segment": "scooter",
+      "yearFrom": 2023,
+      "sources": ["O-HMSI", "W-HMSI"],
+      "discontinued": false
+    },
+    {
+      "yearTo": null,
+      "yearsApprox": true,
+      "nameHi": null,
+      "aliases": ["cb 125 hornet", "hornet 125"],
+      "popular": false,
+      "make": "Honda",
+      "type": "2W",
+      "fuels": ["petrol"],
+      "name": "CB125 Hornet",
+      "segment": "motorcycle",
+      "yearFrom": 2025,
+      "sources": ["O-HMSI", "W-HMSI"],
+      "discontinued": false
+    },
+    {
+      "yearTo": null,
+      "yearsApprox": true,
+      "nameHi": null,
+      "aliases": ["nx 200", "cb200x"],
+      "popular": false,
+      "make": "Honda",
+      "type": "2W",
+      "fuels": ["petrol"],
+      "name": "NX200",
+      "segment": "motorcycle",
+      "yearFrom": 2025,
+      "sources": ["O-HMSI", "W-HMSI"],
+      "discontinued": false
+    },
+    {
+      "yearTo": null,
+      "yearsApprox": true,
+      "nameHi": null,
+      "aliases": ["cb 350c", "cb350 c"],
+      "popular": false,
+      "make": "Honda",
+      "type": "2W",
+      "fuels": ["petrol"],
+      "name": "CB350C",
+      "segment": "motorcycle",
+      "yearFrom": 2025,
+      "sources": ["O-HMSI"],
+      "discontinued": false
+    },
+    {
+      "yearTo": 2020,
+      "yearsApprox": true,
+      "nameHi": null,
+      "aliases": ["honda cliq", "click"],
+      "popular": false,
+      "make": "Honda",
+      "type": "2W",
+      "fuels": ["petrol"],
+      "name": "Cliq",
+      "segment": "scooter",
+      "yearFrom": 2017,
+      "sources": ["W-HMSI"],
+      "discontinued": true
+    },
+    {
+      "yearTo": 2018,
+      "yearsApprox": true,
+      "nameHi": null,
+      "aliases": ["dream neo"],
+      "popular": false,
+      "make": "Honda",
+      "type": "2W",
+      "fuels": ["petrol"],
+      "name": "Dream Neo",
+      "segment": "motorcycle",
+      "yearFrom": 2013,
+      "sources": ["W-HMSI"],
+      "discontinued": true
+    },
+    {
+      "yearTo": 2020,
+      "yearsApprox": true,
+      "nameHi": null,
+      "aliases": ["shine sp"],
+      "popular": false,
+      "make": "Honda",
+      "type": "2W",
+      "fuels": ["petrol"],
+      "name": "CB Shine SP",
+      "segment": "motorcycle",
+      "yearFrom": 2014,
+      "sources": ["W-HMSI"],
+      "discontinued": true
+    },
+    {
+      "yearTo": null,
+      "yearsApprox": true,
+      "nameHi": null,
+      "aliases": ["avenger 220 street", "avenger street"],
+      "popular": false,
+      "make": "Bajaj",
+      "type": "2W",
+      "name": "Avenger Street 220",
+      "segment": "motorcycle",
+      "fuels": ["petrol"],
+      "yearFrom": 2015,
+      "sources": ["S4"],
+      "discontinued": false
+    },
+    {
+      "yearTo": 2026,
+      "yearsApprox": false,
+      "nameHi": null,
+      "aliases": ["gogo", "p7012", "bajaj electric auto"],
+      "popular": false,
+      "make": "Bajaj",
+      "type": "3W",
+      "fuels": ["electric"],
+      "name": "GoGo P7012",
+      "segment": "auto_passenger",
+      "yearFrom": 2025,
+      "sources": ["O-GOGO"],
+      "discontinued": true
+    },
+    {
+      "yearTo": null,
+      "yearsApprox": false,
+      "nameHi": null,
+      "aliases": ["wego", "wego p5009", "wego p5012", "bajaj electric auto"],
+      "popular": false,
+      "make": "Bajaj",
+      "type": "3W",
+      "fuels": ["electric"],
+      "name": "WEGO P50",
+      "segment": "auto_passenger",
+      "yearFrom": 2026,
+      "sources": ["O-WEGO", "S4"],
+      "discontinued": false
+    },
+    {
+      "yearTo": null,
+      "yearsApprox": false,
+      "nameHi": null,
+      "aliases": ["wego", "wego p7009", "wego p7012"],
+      "popular": false,
+      "make": "Bajaj",
+      "type": "3W",
+      "fuels": ["electric"],
+      "name": "WEGO P70",
+      "segment": "auto_passenger",
+      "yearFrom": 2026,
+      "sources": ["O-WEGO", "S4"],
+      "discontinued": false
+    },
+    {
+      "yearTo": null,
+      "yearsApprox": false,
+      "nameHi": null,
+      "aliases": ["wego", "wego p9018"],
+      "popular": false,
+      "make": "Bajaj",
+      "type": "3W",
+      "fuels": ["electric"],
+      "name": "WEGO P90",
+      "segment": "auto_passenger",
+      "yearFrom": 2026,
+      "sources": ["O-WEGO", "S4"],
+      "discontinued": false
+    },
+    {
+      "yearTo": null,
+      "yearsApprox": false,
+      "nameHi": null,
+      "aliases": ["wego cargo", "wego c9009", "wego c9012"],
+      "popular": false,
+      "make": "Bajaj",
+      "type": "3W",
+      "fuels": ["electric"],
+      "name": "WEGO C90",
+      "segment": "auto_cargo",
+      "yearFrom": 2026,
+      "sources": ["O-WEGO", "S4"],
+      "discontinued": false
+    },
+    {
+      "yearTo": null,
+      "yearsApprox": true,
+      "nameHi": null,
+      "aliases": ["riki", "bajaj e rickshaw", "bajaj riki"],
+      "popular": false,
+      "make": "Bajaj",
+      "type": "3W",
+      "fuels": ["electric"],
+      "name": "Riki P4005",
+      "segment": "e_rickshaw",
+      "yearFrom": 2025,
+      "sources": ["S4"],
+      "discontinued": false
+    },
+    {
+      "yearTo": null,
+      "yearsApprox": true,
+      "nameHi": null,
+      "aliases": ["riki cargo", "bajaj e cart"],
+      "popular": false,
+      "make": "Bajaj",
+      "type": "3W",
+      "fuels": ["electric"],
+      "name": "Riki C4005",
+      "segment": "auto_cargo",
+      "yearFrom": 2025,
+      "sources": ["S4"],
+      "discontinued": false
+    },
+    {
+      "yearTo": null,
+      "yearsApprox": true,
+      "nameHi": null,
+      "aliases": ["bullet 650", "bullet650"],
+      "popular": false,
+      "make": "Royal Enfield",
+      "type": "2W",
+      "segment": "motorcycle",
+      "fuels": ["petrol"],
+      "name": "Bullet 650",
+      "yearFrom": 2026,
+      "sources": ["S2"],
+      "discontinued": false
+    },
+    {
+      "yearTo": null,
+      "yearsApprox": true,
+      "nameHi": null,
+      "aliases": ["himalayan 750"],
+      "popular": false,
+      "make": "Royal Enfield",
+      "type": "2W",
+      "segment": "motorcycle",
+      "fuels": ["petrol"],
+      "name": "Himalayan 750",
+      "yearFrom": 2026,
+      "sources": ["S2"],
+      "discontinued": false
+    },
+    {
+      "yearTo": null,
+      "yearsApprox": true,
+      "nameHi": null,
+      "aliases": ["gsx 8r"],
+      "popular": false,
+      "make": "Suzuki",
+      "type": "2W",
+      "segment": "motorcycle",
+      "fuels": ["petrol"],
+      "name": "GSX-8R",
+      "yearFrom": 2024,
+      "sources": ["O-SUZ2W"],
+      "discontinued": false
+    },
+    {
+      "yearTo": null,
+      "yearsApprox": true,
+      "nameHi": null,
+      "aliases": ["vstrom 800", "v strom 800 de"],
+      "popular": false,
+      "make": "Suzuki",
+      "type": "2W",
+      "segment": "motorcycle",
+      "fuels": ["petrol"],
+      "name": "V-Strom 800DE",
+      "yearFrom": 2023,
+      "sources": ["O-SUZ2W"],
+      "discontinued": false
+    },
+    {
+      "yearTo": null,
+      "yearsApprox": true,
+      "nameHi": null,
+      "aliases": ["r15 s", "r15s v3"],
+      "popular": false,
+      "make": "Yamaha",
+      "type": "2W",
+      "fuels": ["petrol"],
+      "name": "R15S",
+      "segment": "motorcycle",
+      "yearFrom": 2023,
+      "sources": ["O-YAM"],
+      "discontinued": false
+    },
+    {
+      "yearTo": null,
+      "yearsApprox": true,
+      "nameHi": null,
+      "aliases": ["xsr155"],
+      "popular": false,
+      "make": "Yamaha",
+      "type": "2W",
+      "fuels": ["petrol"],
+      "name": "XSR 155",
+      "segment": "motorcycle",
+      "yearFrom": 2025,
+      "sources": ["O-YAM"],
+      "discontinued": false
+    },
+    {
+      "yearTo": null,
+      "yearsApprox": true,
+      "nameHi": null,
+      "aliases": ["fz rave"],
+      "popular": false,
+      "make": "Yamaha",
+      "type": "2W",
+      "fuels": ["petrol"],
+      "name": "FZ Rave",
+      "segment": "motorcycle",
+      "yearFrom": 2025,
+      "sources": ["O-YAM"],
+      "discontinued": false
+    },
+    {
+      "yearTo": null,
+      "yearsApprox": true,
+      "nameHi": null,
+      "aliases": ["fzs hybrid", "fz s fi hybrid"],
+      "popular": false,
+      "make": "Yamaha",
+      "type": "2W",
+      "fuels": ["hybrid"],
+      "name": "FZ-S Fi Hybrid",
+      "segment": "motorcycle",
+      "yearFrom": 2024,
+      "sources": ["O-YAM"],
+      "discontinued": false
+    },
+    {
+      "yearTo": null,
+      "yearsApprox": true,
+      "nameHi": null,
+      "aliases": ["aerox electric"],
+      "popular": false,
+      "make": "Yamaha",
+      "type": "2W",
+      "fuels": ["electric"],
+      "name": "Aerox E",
+      "segment": "scooter",
+      "yearFrom": 2026,
+      "sources": ["O-YAM"],
+      "discontinued": false
+    },
+    {
+      "yearTo": null,
+      "yearsApprox": true,
+      "nameHi": null,
+      "aliases": ["ec06", "ec 06"],
+      "popular": false,
+      "make": "Yamaha",
+      "type": "2W",
+      "fuels": ["electric"],
+      "name": "EC-06",
+      "segment": "scooter",
+      "yearFrom": 2026,
+      "sources": ["O-YAM"],
+      "discontinued": false
     }
   ]
 }
