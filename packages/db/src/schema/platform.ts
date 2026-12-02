@@ -167,6 +167,13 @@ export const notificationOutbox = pgTable(
     index('outbox_email_sent_idx')
       .on(t.sentAt)
       .where(sql`${t.channel} = 'email' and ${t.sentAt} is not null`),
+    // System health (0141): failures of the last hour, and WhatsApp numbers messaged in 24 h (Meta's messaging limit).
+    index('outbox_failed_created_idx')
+      .on(t.createdAt)
+      .where(sql`${t.status} = 'failed'`),
+    index('outbox_whatsapp_sent_idx')
+      .on(t.sentAt)
+      .where(sql`${t.channel} = 'whatsapp' and ${t.sentAt} is not null`),
   ],
 );
 

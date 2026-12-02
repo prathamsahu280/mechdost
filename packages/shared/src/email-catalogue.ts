@@ -1197,6 +1197,37 @@ export const EMAIL_CATALOGUE = {
       button: 'उपयोग और सीमाएँ खोलें',
     },
   }),
+  /**
+   * System health (founder 2026-12-02): something that could stop the website, the API or messages, or a free limit at
+   * its threshold; also "resolved" when an incident ends. Sent directly by the ops alert sender (not the outbox, which it
+   * watches) to OPS_ALERT_EMAIL_TO and the Usage & limits addresses (else the super admins). Words come from `ops-copy`.
+   */
+  ops_system_alert: def({
+    purpose: 'system',
+    category: 'transactional',
+    audience: T.staff,
+    text: ['level', 'what', 'value', 'action'],
+    params: ['level', 'what', 'value', 'action'],
+    button: () => '/admin/usage',
+    sample: {
+      level: 'Critical',
+      what: 'Resend emails this month',
+      value: '92%',
+      action: 'Upgrade Resend or pause bulk emails',
+    },
+    en: {
+      subject: 'MechDost {level}: {what}',
+      heading: '{level}: {what}',
+      body: '{what} is now {value}.\n\nSuggested next step: {action}.\n\nSystem health in the admin console shows every check, its thresholds and the alert history. This message comes once per level; an incident sends another message when it is resolved.',
+      button: 'Open System health',
+    },
+    hi: {
+      subject: 'MechDost {level}: {what}',
+      heading: '{level}: {what}',
+      body: '{what} अभी {value} है।\n\nसुझाया गया अगला कदम: {action}।\n\nएडमिन कंसोल में सिस्टम हेल्थ हर जाँच, उसकी सीमाएँ और अलर्ट का इतिहास दिखाता है। यह संदेश हर स्तर पर एक बार आता है; कोई समस्या ठीक होने पर एक और संदेश आता है।',
+      button: 'सिस्टम हेल्थ खोलें',
+    },
+  }),
   // ----- Cash on delivery (founder ruling 2026-11-26, spec 03) -----------------------------------------------
   cod_approved: def({
     purpose: 'updates',

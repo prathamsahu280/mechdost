@@ -665,6 +665,14 @@ export const NOTICE_CATALOGUE = {
     text: ['metric', 'percent'],
     link: at('/admin/usage'),
   }),
+  /** System health (2026-12-02): an ops alert or its resolution; once per monitor, level and period or incident. */
+  'staff.ops_alert': def({
+    category: T,
+    entity: 'platform',
+    audience: 'staff',
+    text: ['what', 'level', 'value'],
+    link: at('/admin/usage'),
+  }),
   'staff.ustaad_media_budget': def({
     category: T,
     entity: 'ustaad',

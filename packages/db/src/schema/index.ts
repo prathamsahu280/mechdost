@@ -29,6 +29,7 @@ export * from './ustaad-whatsapp';
 export * from './savings';
 // Usage and free-limit monitoring (founder 2026-11-26, migration 0103).
 export * from './usage';
+export * from './ops-alerts';
 // Cash-on-delivery requests and approvals (founder ruling 2026-11-26, migration 0109).
 export * from './cod';
 // Delivery agents (spec 24, migration 0105).

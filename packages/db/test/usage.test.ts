@@ -172,6 +172,14 @@ describe('recordUsageRun', () => {
     expect(r.alerts).toEqual([{ metric: 'supabase_db_bytes', level: 'critical' }]);
   });
 
+  it('critical is recorded here but sent by the ops alerts (WhatsApp + email, 2026-12-02): no bell or email from this path', async () => {
+    const r = await run([{ metric: 'supabase_db_bytes', value: 480_000_000, source: 'measured' }]);
+    expect(r.alerts).toEqual([{ metric: 'supabase_db_bytes', level: 'critical' }]);
+    expect(await db.select().from(s.usageAlerts)).toHaveLength(1);
+    expect(await bell()).toHaveLength(0);
+    expect(await mails()).toHaveLength(0);
+  });
+
   it('no alert without a limit or with alerts off (memory is off by default)', async () => {
     const r = await run([
       { metric: 'r2_objects_count', value: 10_000_000, source: 'measured' },
