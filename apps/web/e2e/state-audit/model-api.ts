@@ -402,7 +402,7 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     code: 'API-ADM-USTAAD-CONSOLE',
     page: 'Admin → Ustaad Network → Community console, real sign-in (spec 23 § 21g, task G2)',
     component:
-      'Queue, Holds, Appeals (list + report panel), Verify (queue + owner links), Members (search), Takedowns and legal holds, Reserved names, My actions; super admin or a Raipur community manager; few or empty lists',
+      'Queue, Holds, Appeals (list + report panel), Verify (queue + owner links), Members (search), Takedowns and legal holds, Reserved names, Pinned and featured, Analytics, My actions; super admin or a Raipur community manager; few or empty lists',
     path: (r) => `/admin/ustaad?section=${String(r.section)}`,
     scope: 'main',
     strategy: 'pairwise',
@@ -411,13 +411,25 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
       { name: 'auth', values: ['admin'] },
       {
         name: 'section',
-        values: ['queue', 'holds', 'appeals', 'verify', 'members', 'legal', 'names', 'audit'],
+        // Founder 2026-12-02: Pinned and featured, Analytics (tiles, SVG charts, tables, CSV; empty = not rolled up).
+        values: [
+          'queue',
+          'holds',
+          'appeals',
+          'verify',
+          'members',
+          'legal',
+          'names',
+          'pinned',
+          'analytics',
+          'audit',
+        ],
       },
       { name: 'ustaad', values: ['defaults', 'readonly'] },
       { name: 'lists', values: ['few', 'empty'] },
       stress,
     ],
-    sweep: 8,
+    sweep: 10,
     note: API_NOTE,
     realApi: true,
   },
@@ -1761,7 +1773,12 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
       ...env,
       { name: 'auth', values: ['customer'] },
       { name: 'tab', values: ['for_you', 'following'] },
-      { name: 'feed', values: ['loading', 'empty', 'kinds', 'held-own', 'expired', 'error', 'not-member'] },
+      // `pinned` (founder 2026-12-02): a "Pinned by MechDost" + "Featured" card and a "Featured" card; the member
+      // session never calls a staff route (an unmocked /admin call fails the case: role-leak guard).
+      {
+        name: 'feed',
+        values: ['loading', 'empty', 'kinds', 'pinned', 'held-own', 'expired', 'error', 'not-member'],
+      },
       { name: 'counts', values: ['shown', 'hidden'] },
       { name: 'promo', values: ['none', 'served', 'hidden'] },
       // Home redesign (2026-11-30): the waiting-question card (one question near me, or the empty card).
