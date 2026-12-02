@@ -446,7 +446,7 @@ const QUERY_MIN = 2;
  * the phrase the typed words cover (0.3), scaled to 100. With 2+ typed words at least half of them must be explained
  * (a product word never counts: "exide battery" is a product search).
  */
-function phraseScore(q: readonly Token[], phrase: readonly string[]): number {
+function phraseScore(q: readonly Token[], phrase: readonly string[], strict = false): number {
   if (phrase.length === 0) return 0;
   let sum = 0;
   let explained = 0;
@@ -468,6 +468,7 @@ function phraseScore(q: readonly Token[], phrase: readonly string[]): number {
     sum += best;
   }
   if (explained === 0) return 0;
+  if (strict && explained < q.length) return 0;
   if (q.length >= 2 && explained / q.length < 0.5) return 0;
   return ((sum / q.length) * 0.7 + (used.size / phrase.length) * 0.3) * 100;
 }
@@ -513,13 +514,21 @@ export function matchDestinations(
   // Only product words ("exide battery", "20w40 oil"): a product search, no page (unless it means a breakdown).
   if (!roadsideWords && q.every((t) => CATALOGUE.has(t.w) || /\d/u.test(t.w))) return [];
   const roadside = roadsideWords;
+  const withCatalogue = q.some((t) => CATALOGUE.has(t.w));
   const out: NavMatch[] = [];
   for (const c of candidates) {
     const titleWords = phraseWords(c.title);
-    let score = phraseScore(q, titleWords);
+    let score = phraseScore(q, titleWords, withCatalogue);
     if (score > 0) score += 2; // the title beats a phrase of the same strength
     const { phrases, vocab } = prepared(c.keywords);
-    for (const words of phrases) score = Math.max(score, phraseScore(q, words));
+    for (const words of phrases) score = Math.max(score, phraseScore(q, words, withCatalogue));
+    // A product word in the query ("bike battery", "car tyre") is a product search unless one phrase explains every
+    // word ("battery dead", "flat tyre"): no adding up across phrases then.
+    if (withCatalogue) {
+      if (roadside && c.id === 'roadside') score = Math.max(score, 99);
+      if (score >= NAV_MIN) out.push({ id: c.id, score });
+      continue;
+    }
     // Words explained by different phrases of the same destination still point at it ("ustaad community"):
     // capped below a single phrase that explains everything.
     let sum = 0;

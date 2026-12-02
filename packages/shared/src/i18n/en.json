@@ -12781,7 +12781,8 @@
     "dest_workshop_numbers": "Workshop: numbers",
     "dest_delivery_jobs": "Delivery: jobs",
     "dest_delivery_history": "Delivery: history and payouts",
-    "dest_delivery_profile": "Delivery: profile and documents"
+    "dest_delivery_profile": "Delivery: profile and documents",
+    "signInToOpen": "Sign in to open"
   },
   "adminSearchNav": {
     "title": "Search: pages and features",

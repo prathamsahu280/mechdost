@@ -12781,7 +12781,8 @@
     "dest_workshop_numbers": "वर्कशॉप: आँकड़े",
     "dest_delivery_jobs": "डिलीवरी: काम",
     "dest_delivery_history": "डिलीवरी: इतिहास और भुगतान",
-    "dest_delivery_profile": "डिलीवरी: प्रोफ़ाइल और दस्तावेज़"
+    "dest_delivery_profile": "डिलीवरी: प्रोफ़ाइल और दस्तावेज़",
+    "signInToOpen": "खोलने के लिए साइन इन करें"
   },
   "adminSearchNav": {
     "title": "खोज: पेज और फ़ीचर",

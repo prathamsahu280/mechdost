@@ -31,6 +31,8 @@ export interface SearchCopy {
   enterKey: string;
   /** Contains `{query}`: "Ask MechDost: “…”", the last row when nothing matched well. */
   askAssistant: string;
+  /** The line under an account page a guest reaches through sign in. */
+  signInToOpen: string;
 }
 
 /** A built-in destination this build offers, titled in the page's language (keywords and icon: the lazy registry). */

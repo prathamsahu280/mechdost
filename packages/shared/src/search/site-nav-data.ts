@@ -355,6 +355,8 @@ export const DESTINATIONS = [
       'raise a complaint',
       'damaged part',
       'wrong part',
+      'wrong part received',
+      'damaged part received',
       'faulty part',
       'broken item received',
       'replacement',

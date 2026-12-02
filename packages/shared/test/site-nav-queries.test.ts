@@ -22,6 +22,8 @@ const titles = (lang: Record<string, string>): NavCandidate[] =>
     title: lang[`dest_${d.id}`] ?? d.id,
     keywords: d.keywords,
   }));
+/** Set after the blind set's first run (a little under it), so it only catches regressions. */
+const BLIND_FLOOR = 0.72; // first run 2026-12-02: 38/50 = 76 %
 const EN = titles(en.siteSearch);
 const HI = titles(hi.siteSearch);
 
@@ -227,8 +229,9 @@ describe('page finding: real-world queries (top-1)', () => {
 });
 
 /**
- * Held-out queries, written after the phrase table was tuned and never used to tune it: the honest score. Reported
- * with a lower floor (85 %), so a phrase change that hurts unseen wording shows up.
+ * Second set, written after the first tuning. Not a clean held-out set: its first run scored 55 % and the synonyms,
+ * the 50 % rule and the per-destination adding-up were then added in response to those misses. Kept as a regression
+ * check with an 85 % floor; the honest score is the blind set below.
  */
 const HELD_OUT: readonly (readonly [string, string])[] = [
   ['how to become a seller', 'apply_seller'],
@@ -273,8 +276,8 @@ const HELD_OUT: readonly (readonly [string, string])[] = [
   ['about mechdost', 'policy_company'],
 ];
 
-describe('page finding: held-out queries', () => {
-  it('scores at least 85 % top-1 on wording it was not tuned for', () => {
+describe('page finding: second set (regression)', () => {
+  it('stays at 85 % top-1 or better', () => {
     const misses: string[] = [];
     for (const [q, want] of HELD_OUT) {
       const got = matchDestinations(q, EN)[0]?.id ?? '(none)';
@@ -282,9 +285,84 @@ describe('page finding: held-out queries', () => {
     }
     const score = (HELD_OUT.length - misses.length) / HELD_OUT.length;
     console.warn(
-      `site-nav held-out top-1: ${String(HELD_OUT.length - misses.length)}/${String(HELD_OUT.length)} = ${(score * 100).toFixed(1)} %`,
+      `site-nav second-set top-1: ${String(HELD_OUT.length - misses.length)}/${String(HELD_OUT.length)} = ${(score * 100).toFixed(1)} %`,
     );
     if (misses.length) console.warn(misses.join('\n'));
     expect(score).toBeGreaterThanOrEqual(0.85);
+  });
+});
+
+/**
+ * Blind set (2026-12-02): 50 queries written by a separate model that saw only the page titles and a one-line
+ * description (never the phrase table or this matcher), run once and **not tuned against**. Its score is the honest
+ * number; the floor sits a little under the first run so it only catches regressions. Do not add phrases to make a
+ * row here pass: write a new blind set instead.
+ */
+const BLIND: readonly (readonly [string, string])[] = [
+  ['mechanic forum kahan hai', 'mechanic_network'],
+  ['ustaad community', 'mechanic_network'],
+  ['मैकेनिक नेटवर्क', 'mechanic_network'],
+  ['my vehicles kaise dekhu', 'my_garage'],
+  ['PUC expiry reminder', 'my_garage'],
+  ['गाड़ी की सर्विस याद दिलाना', 'my_garage'],
+  ['breakdown ho gaya help', 'roadside'],
+  ['गाड़ी खराब हो गई सड़क पर', 'roadside'],
+  ['puncture wala kaun aayega', 'roadside'],
+  ['workshop near me service booking', 'workshops'],
+  ['गाड़ी सर्विस सेंटर बुक करें', 'workshops'],
+  ['sab products dikhao', 'all_products'],
+  ['offers aur discount', 'offers'],
+  ['आज के ऑफर', 'offers'],
+  ['bulk order karna hai quote chahiye', 'bulk_quote'],
+  ['थोक में ऑर्डर कोट', 'bulk_quote'],
+  ['mera order kahan hai', 'track_order'],
+  ['ordr tracking', 'track_order'],
+  ['मेरा ऑर्डर ट्रैक', 'track_order'],
+  ['meri service request status', 'my_services'],
+  ['workshop booking history', 'my_services'],
+  ['mere bulk quotes dikhao', 'my_quotes'],
+  ['refund kab aayega', 'refunds'],
+  ['पैसे वापस कब मिलेंगे', 'refunds'],
+  ['damaged item complaint kahan karu', 'support_requests'],
+  ['गलत सामान आया शिकायत', 'support_requests'],
+  ['coins kaise use kare', 'coins'],
+  ['reward points balance', 'coins'],
+  ['cash on delivery ka option', 'payments'],
+  ['UPI payment method add', 'payments'],
+  ['saved address change', 'addresses'],
+  ['पता बदलना', 'addresses'],
+  ['wishlist mein save', 'wishlist'],
+  ['notification band karna hai', 'notification_settings'],
+  ['account delete kaise kare', 'privacy_settings'],
+  ['मेरा डेटा डाउनलोड', 'privacy_settings'],
+  ['password change karna', 'profile'],
+  ['naam update karna profile', 'profile'],
+  ['mera account', 'account'],
+  ['notifications dikhao', 'notifications'],
+  ['cart dekhna', 'cart'],
+  ['products compare karna', 'compare'],
+  ['whatsapp pe baat karni hai', 'help'],
+  ['login karna hai', 'sign_in'],
+  ['नया अकाउंट बनाना', 'sign_in'],
+  ['dukan kaise khole MechDost pe', 'apply_seller'],
+  ['workshop register karna', 'apply_workshop'],
+  ['delivery rider ki naukri', 'apply_delivery'],
+  ['मेरी application status', 'application_status'],
+  ['GST invoice business account', 'business_garages'],
+];
+
+describe('page finding: blind set (honest score)', () => {
+  it('reports the untuned top-1 score', () => {
+    const misses: string[] = [];
+    for (const [q, want] of BLIND) {
+      const got = matchDestinations(q, EN)[0]?.id ?? '(none)';
+      if (got !== want) misses.push(`${q} → ${got} (want ${want})`);
+    }
+    const score = (BLIND.length - misses.length) / BLIND.length;
+    console.warn(
+      `site-nav blind top-1: ${String(BLIND.length - misses.length)}/${String(BLIND.length)} = ${(score * 100).toFixed(1)} %`,
+    );
+    if (misses.length) console.warn(misses.join('\n'));
+    expect(score).toBeGreaterThanOrEqual(BLIND_FLOOR);
   });
 });

@@ -831,3 +831,7 @@ storefront keeps its 180 KB budget. Recommended: (c) now; (a) only if field data
   session scratchpad `site-search/mockups/a-spotlight.html`, `b-storefront.html`, `c-navy-sheet.html`; references in
   `site-search/refs/`. **Default meanwhile:** no UI work; the page-finding logic, roles and "Ask MechDost" are built
   and tested on the branch.
+- **Q-SEARCH-4 (Decision, P2) Guests searching for account pages.** A signed-out visitor typing "where is my order",
+  "change password" or "refund status" is offered the account page with "Sign in to open" (the row opens sign in and
+  comes back to the page). Options: (a) keep that; (b) show only a "Sign in" row; (c) show nothing for account pages.
+  **Default meanwhile:** (a).

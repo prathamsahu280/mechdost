@@ -175,6 +175,7 @@ function useSearchData(locale: string, roadside: boolean, overrides: SearchNavOv
       hintClose: s('hintClose'),
       enterKey: s('enterKey'),
       askAssistant: s('askAssistant', { query: '{query}' }),
+      signInToOpen: s('signInToOpen'),
     },
     pages: [...pages, ...adminPages],
     overrides,

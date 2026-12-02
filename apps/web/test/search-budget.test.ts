@@ -44,6 +44,7 @@ describe('smart search stays out of the first load', () => {
     'components/portal/admin-search-nav-api.tsx', // the lazy admin editor (dynamic in admin-console)
     'components/site/header.tsx', // Server Component: titles and the build's list, no client code
     'lib/site-nav-available.ts', // server-only helper of the header
+    'lib/site-nav-candidates.ts', // used only by the lazy palette
     'lib/site-config-content.ts', // Server Components only
   ]);
 

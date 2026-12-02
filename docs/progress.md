@@ -19,7 +19,7 @@ new dependency. Docs: decisions 2026-12-02 (with research), spec 02 "Site naviga
 design-system "Search palette", Q-SEARCH-1/2. State-audit row `CHR-SEARCH-NAV` (checklist regenerated). Next (lead):
 founder picks a search look (Q-SEARCH-3: mock-ups A/B/C in the session scratchpad site-search/mockups/), then the
 palette is rebuilt to that look; do not deploy the current palette look. Later the same day (founder feedback): smart
-page finding (phrase table, stop words, stems, synonyms; 154 queries 100 % / 40 held-out 97.5 % top-1), role-aware
+page finding (phrase table, stop words, stems, synonyms; tuning set 154 queries 100 %, blind set 50 queries 76 % top-1), role-aware
 (guest / signed-in / partner portals / staff by permission), "apply" fixed (no such phrase before; the live site has
 no page finding yet), "Ask MechDost" last row. UI work paused until the pick.
 

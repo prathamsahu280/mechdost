@@ -88,6 +88,13 @@ describe('site navigation matcher', () => {
     'बैटरी',
     'टायर',
     'मोबिल',
+    'bike battery',
+    'car battery',
+    'scooter battery',
+    'bike tyre',
+    'car tyre',
+    'bike oil',
+    'swift battery',
   ])('a product word (%s) offers no page', (q) => {
     expect(ids(q)).toEqual([]);
   });

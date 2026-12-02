@@ -4200,7 +4200,7 @@ already did.
 
 **Decided.**
 
-- **Pages and features in the same palette.** A typed registry (`packages/shared/src/search/site-nav.ts`, 45
+- **Pages and features in the same palette.** _(Superseded the same day by the "later" entry below: the registry is now `site-nav-data.ts` with 56 destinations and a phrase table, the matcher understands questions and Hinglish, and "Sign in" is decided by the path.)_ A typed registry (`packages/shared/src/search/site-nav.ts`, 45
   destinations: Mechanic Network, My Garage, Roadside help, workshops, all products, offers, bulk orders, track order,
   the account sections, coins, wishlist, compare, cart, help/WhatsApp, sign in, partner applications (seller,
   workshop, mechanic, delivery), application status, for garages, fleets, every policy, home; plus the admin console
@@ -4208,12 +4208,12 @@ already did.
   with common misspellings ("ustaad", "ustad", "mistri", "मिस्त्री", "मैकेनिक नेटवर्क", "sos", "puncture", "tow",
   "my vehicles", "service reminder" …). Titles live in the locale files (`siteSearch.dest_<id>`, hard rule 10) and
   reach the lazy palette as props for the current language only.
-- **Matcher in the browser, tiny, no library.** Every typed word must fit a word of the title or of one keyword:
+- **Matcher in the browser, tiny, no library** _(first version; superseded below)_. Every typed word must fit a word of the title or of one keyword:
   exact 1, prefix 0.85, typo 0.6 (whole words of 5+ letters only, 1 edit, 2 from 8 letters); the whole phrase typed
   exactly wins; a breakdown search (`matchesRoadsideIntent`) puts Roadside help first. At most 4 page rows. Product
   words never pull in a page (tests: exide, battery, 20w40, tyre, oil, bulb, brake, filter, clutch, coolant, बैटरी,
   टायर). No dependency added (checked against `docs/research/security-vulnerabilities.md`: none needed).
-- **Where page rows go.** A strong page match (the whole phrase or a title, score ≥ 95) shows the Pages group above
+- **Where page rows go.** A strong page match (now score ≥ 85, `NAV_STRONG`; first version 95) shows the Pages group above
   the catalogue groups ("Top result" idea); a weaker one (a prefix such as "break" → breakdown) shows it after the
   products. "Search for “…”" stays the first row (Enter with no arrow still searches).
 - **Who sees what.** The build and city decide on the server, with the footer's gates (L354): offers in real data
@@ -4246,7 +4246,9 @@ already did.
   recent-search reruns send `search` with `source: header_recent`; Roadside keeps its click id
   `header_search_roadside`; the editor sends `admin_site_change` area `search_nav`.
 - **JS budget.** The registry, matcher and override logic import only from the lazy palette chunk and the lazy admin
-  chunk (guard `test/search-budget.test.ts`); the header passes only titles. The always-loaded trigger is smaller
+  chunk (guard `test/search-budget.test.ts`); the header passes only titles. The always-loaded trigger and the assistant launcher grew slightly (focus
+  fallback, `/` guard, the "Ask MechDost" listener): **not measured on this PC; CI must run `measure-js` before merge**
+  (`/shop` and `/cart` had under 1 KB spare)
   (the inline mode is gone).
 - **Not built (listed for the founder):** there is no Photo credits page (credits are a footer line) and no
   `/business` index (For business opens `/business/garages`), so neither is a destination. `/business/apply` needs a
@@ -4268,11 +4270,21 @@ right?"; "I searched 'apply' and it didn't show any page related to that"; "so y
   (parcel → order, remove → delete, scooter → bike …), lets words explained by different phrases of one destination
   add up, and never lets a pure product search ("exide battery", "20w40 oil", "brake") land on a page. No AI call,
   about 1–2 ms per keystroke after the first (7 ms cold on this PC). Test suites:
-  `packages/shared/test/site-nav-queries.test.ts` — 154 real-world queries **100 % top-1** (gate ≥ 95 %) and 40
-  held-out queries written after tuning **97.5 % top-1** (gate ≥ 85 %; the one miss: "want to join as rider" →
-  apply_mechanic). The phrase table is admin-editable through the same `site.search_destinations` document (now up
+  `packages/shared/test/site-nav-queries.test.ts` — 154 real-world queries (the tuning set) **100 % top-1** (gate
+  ≥ 95 %); a second set of 40 scored **55 %** on its first run, the synonyms, the 50 % rule and the adding-up were
+  then added because of those misses, after which it scores 97.5 % (so it is a regression check, not a held-out
+  score); a **blind set of 50** written by a separate model from the titles only, run once and not tuned against:
+  **76 % top-1** (gate 72 %). The blind misses show the next generic gaps: Hinglish verbs and fillers ("dikhao",
+  "kare", "aur", "use"), Devanagari words that are not in the table ("डाउनलोड", "बनाना"), 4-letter typos ("ordr"),
+  and "notification band karna" landing on Notifications instead of its settings. A product word in the query
+  ("bike battery", "car tyre", "bike oil") is a product search unless one phrase explains every word (negative
+  tests). The phrase table is admin-editable through the same `site.search_destinations` document (now up
   to 40 phrases of 80 characters per destination).
-- **Role-aware, from the path:** guests see public pages, sign in and every application; signed-in people see their
+- **Role-aware, from the path** (`apps/web/src/lib/site-nav-candidates.ts`, tested per role and permission set in
+  `apps/web/test/site-nav-candidates.test.ts`; the section permission is checked on the final path, so an admin-added
+  `/admin/…` link obeys it too). Guests are also offered the account pages **through sign in** (the row opens
+  `/login?next=…` with "Sign in to open"), so "where is my order" or "change password" still leads somewhere
+  (Q-SEARCH-4). Guests see public pages, sign in and every application; signed-in people see their
   account pages, the bell and application status (never "Sign in"); shop, workshop and delivery partners see their
   own portal pages (11 new destinations: orders, stock, profile, numbers …); staff see the admin console sections
   their permissions open, read from `/v1/me` and the same `SECTION_PERMISSIONS` table the admin nav mirrors from the

@@ -51,21 +51,12 @@ import { createPortal } from 'react-dom';
 import { productPhotoPath, variantForWidth } from '@mechdost/shared/product-photos';
 import { scrubFreeText } from '@mechdost/shared/privacy';
 import { SUGGEST_MAX, SUGGEST_QUERY_MIN, type SuggestItemDto } from '@mechdost/shared/search-api';
-import {
-  SITE_DESTINATIONS,
-  canSeeDestination,
-  matchDestinations,
-  normalizeNavText,
-  type NavCandidate,
-  type NavIcon,
-  ADMIN_SECTION_PHRASES,
-  NAV_STRONG,
-  adminSectionOf,
-} from '@mechdost/shared/site-nav';
-import { applySearchNavOverrides } from '@mechdost/shared/site-nav-overrides';
+import { NAV_STRONG, matchDestinations, normalizeNavText, type NavIcon } from '@mechdost/shared/site-nav';
 import type { CategoryKey } from '@/demo/categories';
 import { useSession } from '@/demo/session-state';
-import { SECTION_PERMISSIONS, permissionsOf } from '@/lib/admin-nav-permissions';
+import { permissionsOf } from '@/lib/admin-nav-permissions';
+import { loginHref } from '@/lib/record-links';
+import { buildNavCandidates } from '@/lib/site-nav-candidates';
 import { track } from '@/lib/analytics';
 import { suggestSearch } from '@/lib/catalogue-public-api';
 import { photoSrc } from '@/lib/photo-src';
@@ -131,7 +122,6 @@ const ICONS: Record<NavIcon, LucideIcon> = {
   calendar: CalendarDays,
   chart: ChartColumn,
 };
-const BY_ID = new Map(SITE_DESTINATIONS.map((d) => [d.id, d]));
 
 type RowKind = 'all' | 'page' | 'recent' | 'ask' | SuggestItemDto['kind'];
 interface Row {
@@ -289,36 +279,19 @@ export default function HeaderSearch({ data, onClose: close }: SearchPanelProps)
     };
   }, [role, api, locale]);
 
-  const destinations = useMemo(() => {
-    const base: NavCandidate[] = data.pages.flatMap((p) => {
-      if (p.section) {
-        // An admin section: shown only when one of the person's permissions opens it (never while unknown).
-        const need = SECTION_PERMISSIONS[p.section];
-        const allowed = need === null || (permissions !== null && need.some((x) => permissions.includes(x)));
-        if (!allowed || (permissions === null && api)) return [];
-        return [
-          {
-            id: p.id,
-            href: `/admin/${p.section}`,
-            title: p.title,
-            keywords: ADMIN_SECTION_PHRASES[p.section] ?? [p.section.replace(/_/gu, ' ')],
-          },
-        ];
-      }
-      const d = BY_ID.get(p.id);
-      return d ? [{ id: d.id, href: d.href, title: p.title, keywords: d.keywords }] : [];
-    });
-    const subtitle = new Map(data.pages.map((p) => [p.id, p.subtitle ?? null]));
-    // Who may open what is read from the path (guests: public pages and sign in; signed in: account pages;
-    // partners: their own portal; staff: admin sections allowed above). The API stays the boundary.
-    return applySearchNavOverrides(base, data.overrides, locale)
-      .filter((c) => canSeeDestination(c.href, role))
-      .map((c) => ({
+  // Who may open what (guests, signed in, partner portals, staff by permission): `lib/site-nav-candidates.ts`.
+  const destinations = useMemo(
+    () =>
+      buildNavCandidates(data.pages, data.overrides, locale, {
+        role,
+        permissions: api ? permissions : 'all',
+      }).map((c) => ({
         ...c,
-        subtitle: subtitle.get(c.id) ?? null,
-        icon: ICONS[BY_ID.get(c.id)?.icon ?? (adminSectionOf(c.href) ? 'layout-dashboard' : 'link')],
-      }));
-  }, [data.pages, data.overrides, locale, role, permissions, api]);
+        subtitle: c.viaSignIn ? copy.signInToOpen : c.subtitle,
+        icon: ICONS[c.icon],
+      })),
+    [data.pages, data.overrides, locale, role, permissions, api, copy.signInToOpen],
+  );
   const byId = useMemo(() => new Map(destinations.map((d) => [d.id, d])), [destinations]);
 
   const shopHref = (q: string) => `${prefix}/shop?q=${encodeURIComponent(q)}`;
@@ -329,6 +302,8 @@ export default function HeaderSearch({ data, onClose: close }: SearchPanelProps)
         ? `${prefix}/shop?category=${encodeURIComponent(item.slug)}`
         : shopHref(item.label);
   const pageHref = (href: string) => (href === '/' ? prefix || '/' : `${prefix}${href}`);
+  const destHref = (d: { href: string; viaSignIn: boolean }) =>
+    d.viaSignIn ? loginHref(prefix, pageHref(d.href)) : pageHref(d.href);
 
   const pageMatches = long ? matchDestinations(typed, destinations) : [];
   const words = long
@@ -366,7 +341,7 @@ export default function HeaderSearch({ data, onClose: close }: SearchPanelProps)
                 kind: 'page' as const,
                 label: d.title,
                 subtitle: d.subtitle,
-                href: pageHref(d.href),
+                href: destHref(d),
                 icon: d.icon,
                 dest: d.id,
                 position: i + 1,
@@ -449,7 +424,7 @@ export default function HeaderSearch({ data, onClose: close }: SearchPanelProps)
                 kind: 'page' as const,
                 label: d.title,
                 subtitle: null,
-                href: pageHref(d.href),
+                href: destHref(d),
                 icon: d.icon,
                 dest: d.id,
                 position: i + 1,
@@ -678,7 +653,7 @@ export default function HeaderSearch({ data, onClose: close }: SearchPanelProps)
             setActive(-1);
           }}
           onKeyDown={onInputKey}
-          className="h-12 min-w-0 flex-1 appearance-none rounded-lg border-0 bg-transparent px-1 text-base font-semibold text-ink placeholder:text-muted focus-visible:outline-none nav:h-11 [&::-webkit-search-cancel-button]:hidden"
+          className="h-12 min-w-0 flex-1 appearance-none rounded-lg border-0 bg-transparent px-1 text-base font-semibold text-ink placeholder:text-muted nav:h-11 [&::-webkit-search-cancel-button]:hidden"
         />
         <kbd
           aria-hidden="true"

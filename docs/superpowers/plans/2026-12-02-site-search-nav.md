@@ -1,5 +1,9 @@
 # Site search navigation (header palette) Implementation Plan
 
+> Superseded in parts the same day (founder feedback): registry in `site-nav-data.ts` with a phrase table, roles from
+> the path (`lib/site-nav-candidates.ts`), "Ask MechDost" row, palette look paused for Q-SEARCH-3. See decisions.md
+> 2026-12-02 "(later)".
+
 > **For agentic workers:** executed natively by the builder agent (lead's brief 2026-12-02). Steps use checkbox syntax.
 
 **Goal:** the header search palette also finds the site's pages and features ("mechanic network", "ustaad",

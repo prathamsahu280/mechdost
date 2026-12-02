@@ -110,7 +110,6 @@ describe('the registry and matcher ship only in the lazy palette', () => {
     expect(palette).toContain("from '@mechdost/shared/site-nav'");
     expect(palette).toContain('matchDestinations(');
     expect(palette).toContain("track('search_nav_selected'");
-    expect(palette).toContain('canSeeDestination(');
   });
 });
 
@@ -124,8 +123,8 @@ describe('staff see the admin sections their permissions open (founder 2026-12-0
   });
   it('the palette filters admin sections with the permission table, and never while permissions are unknown', () => {
     const palette = src('components/site/header-search.tsx');
-    expect(palette).toContain('SECTION_PERMISSIONS[p.section]');
-    expect(palette).toContain('permissions === null && api');
+    expect(palette).toContain('buildNavCandidates(');
+    expect(palette).toContain("permissions: api ? permissions : 'all'");
     expect(palette).toContain("adminApi(locale, '/me'");
   });
   it('a support agent sees support and orders, not staff or settings (the permission table)', () => {

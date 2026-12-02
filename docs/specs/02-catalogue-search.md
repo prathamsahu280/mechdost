@@ -84,16 +84,12 @@ No offers in pincode → "No eligible delivery offers for this PIN yet. Browse a
 "If I search 'mechanic network' or 'ustaad network' it should show those and I should be able to click and go there,
 and other stuff too." Decision and research: `docs/decisions.md` 2026-12-02 "Header search navigates the site too".
 
-- **Registry** `packages/shared/src/search/site-nav.ts` (`@mechdost/shared/site-nav`): 45 destinations (id, path,
+- **Registry** `packages/shared/src/search/site-nav-data.ts` (matcher `site-nav.ts`, `@mechdost/shared/site-nav`): 56 destinations (id, path,
   icon code, keywords in English, Hinglish and Hindi with misspellings, `requires`: `api` | `quotes` | `roadside` |
-  `realAuth` | `signedOut`). Titles: locale keys `siteSearch.dest_<id>` (en + hi). Test
+  `realAuth`; who sees it comes from the path, `destinationAudience`). Titles: locale keys `siteSearch.dest_<id>` (en + hi). Test
   `apps/web/test/site-nav.test.ts` fails when a path is not a page of the app router (route groups and the
   `account/[section]`, `partners/apply/[kind]` segments checked) or a title is missing in either language.
-- **Matcher** `matchDestinations(query, candidates)`: NFKC, lower case, punctuation as spaces; every typed word must
-  fit a word of the title or of one keyword (exact, prefix from 2 letters, one typo on whole words of 5+ letters, two
-  from 8); the whole phrase typed exactly scores 100, a title gets +3; a breakdown search puts Roadside help first; at
-  most 4 rows; under 2 letters nothing. Product words never match a page (negative tests). Tests
-  `packages/shared/test/site-nav.test.ts`.
+- **Matcher** `matchDestinations(query, candidates)`: see "Smart matching and roles" below (the first version's rules are superseded).
 - **Who sees what:** the header (Server Component) offers only what the build and city have
   (`apps/web/src/lib/site-nav-available.ts`: offers in real data mode, bulk quotes where available, roadside where
   the city has it, the bell page with real sign-in, account sections of `ACCOUNT_SECTIONS`). The palette filters
@@ -113,9 +109,9 @@ and other stuff too." Decision and research: `docs/decisions.md` 2026-12-02 "Hea
   spec 12.
 - **Smart matching and roles (later the same day):** phrase table in `site-nav-data.ts` (questions, Hinglish, Hindi,
   misspellings), stop words, plural stemming, any word order, partial last word, typos from 5 letters, everyday
-  synonyms, product-only searches never land on a page; 154 tuned queries 100 % and 40 held-out queries 97.5 % top-1
+  synonyms, product words only count when one phrase explains every word; tuning set 154 queries 100 %, blind set 50 queries 76 % top-1 (not tuned against)
   (`packages/shared/test/site-nav-queries.test.ts`). Audiences from the path: `guest` (/login), `signedIn` (/account,
-  /notifications, /partners/status), the three portals, `admin` (+ the section's permission from `/v1/me`). "Ask
+  /notifications, /partners/status; guests reach these through sign in), the three portals, `admin` (+ the section's permission from `/v1/me`, `lib/site-nav-candidates.ts`). "Ask
   MechDost" is the last row when nothing matched well. The palette's final look waits for the founder (Q-SEARCH-3).
 
 ## Analytics
