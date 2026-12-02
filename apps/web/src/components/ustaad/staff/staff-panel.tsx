@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState } from 'react';
 import { REPORT_REASONS } from '@mechdost/shared/ustaad/codes';
@@ -139,11 +140,7 @@ export function StaffItemPanel({
   return (
     <div className="grid gap-4" data-staff-panel>
       <div className="flex flex-wrap items-center gap-2">
-        <h3
-          ref={heading}
-          tabIndex={-1}
-          className="font-heading text-base font-extrabold text-ink outline-none"
-        >
+        <h3 ref={heading} tabIndex={-1} className="font-heading text-base font-extrabold text-ink">
           {t('title')}
         </h3>
         <span className="rounded-full bg-info-bg px-3 py-1 text-xs font-bold text-info">{t('badge')}</span>
@@ -325,12 +322,12 @@ export function StaffItemPanel({
         </div>
       ) : null}
 
-      <a
+      <Link
         href={adminHref}
         className="inline-flex min-h-11 items-center text-[15px] font-bold text-ink underline underline-offset-4 focus-visible:outline-3 focus-visible:outline-focus"
       >
         {status?.reportCode ? t('openReport', { code: status.reportCode }) : t('openAdmin')}
-      </a>
+      </Link>
       <p role="status" className="text-sm font-bold text-success empty:sr-only">
         {notice}
       </p>

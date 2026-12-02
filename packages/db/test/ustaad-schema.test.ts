@@ -100,6 +100,9 @@ const SPEC_TABLES = [
   'ustaad_content_revisions',
   // WhatsApp anti-spam queue (founder 2026-12-01)
   'ustaad_whatsapp_holds',
+  // Network analytics (founder 2026-12-02, migration 0140).
+  'ustaad_analytics_daily',
+  'ustaad_member_active_days',
 ];
 
 async function rejects(p: Promise<unknown>, code?: string): Promise<void> {

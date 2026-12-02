@@ -63,6 +63,7 @@ import { adminRoutingMocks, billPayMocks } from './tier3-fixtures.ts';
 import { slipMocks, staffPortalMocks, tier2PortalMocks } from './tier2-fixtures.ts';
 import { adminRecoMocks, demandMocks, notifyMeMocks, privacyMocks } from './catalogue-tier2-fixtures.ts';
 import { ustaadAdminMocks } from './ustaad-admin-fixtures.ts';
+import { ustaadStaffViewMocks } from './ustaad-console-fixtures.ts';
 import { ustaadCreateMocks, ustaadStoryViewerMocks } from './ustaad-compose-fixtures.ts';
 import {
   ustaadDiscoverMocks,
@@ -2030,6 +2031,12 @@ export function mocksFor(c: AuditCase): Mock[] {
       return ustaadTeaserMocks();
     case 'API-USTAAD-POST-SHEETS':
       return ustaadPostSheetsMocks();
+    case 'API-USTAAD-STAFF-SHEET': {
+      // Founder 2026-12-02: a staff session loads the staff caps and the panel's item status; a member must not
+      // call either (an unmocked call fails the case, and the hook asserts no staff element is rendered).
+      const page = c.state.surface === 'profile' ? ustaadProfileMocks() : ustaadPostSheetsMocks();
+      return c.auth === 'admin' ? [meMock(), ...ustaadStaffViewMocks(), ...page] : page;
+    }
     case 'API-USTAAD-TAG-SAVED':
       return ustaadTagSavedMocks();
     case 'API-SVC-HOMEFIND':

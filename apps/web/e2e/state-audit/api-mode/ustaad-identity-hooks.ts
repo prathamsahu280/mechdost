@@ -235,3 +235,57 @@ export async function preparePostSheet(page: Page, c: AuditCase, notes: string[]
   }
   await settle(page);
 }
+
+// ── Staff view (founder 2026-12-02; spec 23 § 21-ST) ─────────────────────────────────────────────────────────
+
+const STAFF_ELEMENTS = '[data-staff-view], [data-staff-tools], [data-staff-panel]';
+
+/** Role leak: a member never gets the Staff view pill or any staff tool (throws, so the case fails). */
+export async function assertNoStaffTools(page: Page, where: string): Promise<void> {
+  const leaked = await page.locator(STAFF_ELEMENTS).count();
+  if (leaked > 0)
+    throw new Error(`role leak: ${String(leaked)} staff element(s) rendered for a member (${where})`);
+}
+
+/**
+ * `API-USTAAD-STAFF-SHEET`: a staff session opens the staff tools on a post (⋯ sheet), on a comment (the inline
+ * disclosure in the replies sheet) and on a profile (More sheet), and picks the first decision so the reason form
+ * shows. The same steps as a member must show no staff element at all. For staff, a missing pill or panel fails the
+ * case (never a silent note).
+ */
+export async function prepareStaffSheet(page: Page, c: AuditCase, notes: string[]): Promise<void> {
+  const staff = c.auth === 'admin';
+  const surface = String(c.state.surface);
+  const dialog = page.locator('dialog[open]');
+  if (staff && !(await appears(page.locator('[data-staff-view]'), notes, 'the Staff view pill')))
+    throw new Error('Staff view pill missing for a staff session');
+  if (surface === 'post-menu') {
+    await clickIfPresent(page.locator('[data-track="ustaad_post_more"]'), notes, 'no More button');
+    if (!(await appears(dialog, notes, 'the menu'))) throw new Error('post menu did not open');
+    if (staff) await clickIfPresent(dialog.locator('ul li button').last(), notes, 'no Staff tools row');
+  } else if (surface === 'comment') {
+    await clickIfPresent(page.locator('[data-track="ustaad_post_comment"]'), notes, 'no Comment button');
+    if (!(await appears(dialog, notes, 'the comments sheet'))) throw new Error('comments sheet did not open');
+    if (staff) {
+      const tools = dialog.locator('[data-staff-tools] button');
+      if (!(await appears(tools, notes, 'Staff tools on a comment')))
+        throw new Error('Staff tools missing on a comment for a staff session');
+      await clickIfPresent(tools.first(), notes, 'no Staff tools button');
+    }
+  } else {
+    const more = page.locator('.u-actions button[aria-haspopup="dialog"]');
+    await appears(more, notes, 'the More button');
+    await clickIfPresent(more, notes, 'no More button');
+    if (!(await appears(dialog, notes, 'the More sheet'))) throw new Error('profile More sheet did not open');
+    if (staff) await clickIfPresent(dialog.locator('[data-staff-open]'), notes, 'no Staff tools row');
+  }
+  await settle(page);
+  if (!staff) {
+    await assertNoStaffTools(page, surface);
+    return;
+  }
+  const panel = page.locator('[data-staff-panel]');
+  if (!(await appears(panel, notes, 'the staff panel'))) throw new Error(`staff panel missing (${surface})`);
+  await clickIfPresent(panel.locator('button[aria-pressed]').first(), notes, 'no decision choice');
+  await settle(page);
+}
