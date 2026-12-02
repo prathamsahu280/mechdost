@@ -13,6 +13,7 @@ import { AnalyticsListener } from '@/components/site/analytics-listener';
 import { ConsentBanner } from '@/components/site/consent-banner';
 import { CONSENT_INIT_SCRIPT } from '@/lib/consent-init';
 import { SIGNED_IN_INIT_SCRIPT } from '@/lib/signed-in-hint';
+import { IMG_FALLBACK_SCRIPT } from '@/lib/item-placeholder';
 import { Footer } from '@/components/site/footer';
 import { AnnouncementBar, Header } from '@/components/site/header';
 import { MobileTabBar } from '@/components/site/mobile-tab-bar';
@@ -193,6 +194,8 @@ export default async function LocaleLayout({
         <script dangerouslySetInnerHTML={{ __html: SITE_LAYOUT_SCRIPT }} />
         {/* Marks a signed-in browser before first paint (cookie hint), for blocks that differ by sign-in. */}
         <script dangerouslySetInnerHTML={{ __html: SIGNED_IN_INIT_SCRIPT }} />
+        {/* Shows the placeholder in place of any product picture that fails to load (before React, no page JS). */}
+        <script dangerouslySetInnerHTML={{ __html: IMG_FALLBACK_SCRIPT }} />
       </head>
       <body>
         <a

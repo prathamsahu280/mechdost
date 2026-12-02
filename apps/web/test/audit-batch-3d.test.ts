@@ -59,9 +59,9 @@ describe('API-QUOTE-THREAD: a <dl> holds only dt/dd groups', () => {
   }
 });
 
-describe('SHOP-FILTERS-010: the SKU code on the product visual is marked as Latin', () => {
-  it('has lang="en"', () => {
-    expect(src('components/catalogue/product-visual.tsx')).toMatch(/<span\s+lang="en"[^>]*>\s*\{sku\}/);
+describe('SHOP-FILTERS-010: no SKU code is drawn on the picture placeholder (2026-12-02 placeholder system)', () => {
+  it('the placeholder takes no sku', () => {
+    expect(src('components/ui/item-placeholder.tsx')).not.toMatch(/\bsku\b/);
   });
 });
 

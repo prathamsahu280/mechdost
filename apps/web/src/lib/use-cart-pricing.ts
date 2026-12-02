@@ -14,7 +14,8 @@ export interface PricedLine {
     sku: string;
     name: string;
     brand: string;
-    category: CategoryKey;
+    /** Picks the placeholder icon; null when the source does not say (the API quote has no category: generic part). */
+    category: CategoryKey | null;
     pricePaise: number;
   };
   /** The size when the product is sold in several, else null (shown under the name). */
@@ -147,7 +148,7 @@ function useApiCartPricing(
               sku: l.sku,
               name: l.name ?? l.sku,
               brand: '',
-              category: 'spareParts',
+              category: null,
               pricePaise: l.unitPaise,
             },
             // The server's name already ends with the size (checkout snapshot rule, 2026-11-24).

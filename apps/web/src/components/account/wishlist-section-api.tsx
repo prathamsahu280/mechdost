@@ -8,6 +8,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Wishlist } from '@mechdost/shared/wishlist-api';
 import { track } from '@/lib/analytics';
 import { productPhotoLoader } from '@/lib/product-photo-loader';
+import { IMG_FALLBACK_ATTR } from '@/lib/picture-frame';
+import { ItemPlaceholder } from '../ui/item-placeholder';
 import { fetchWishlist, setWishlisted, useWishlistState } from '@/lib/wishlist-store';
 import { productFullName } from '@/lib/product-name';
 
@@ -115,17 +117,24 @@ export function WishlistSectionApi() {
                 className="flex items-center gap-3 rounded-card border border-line-card bg-surface p-3 shadow-card"
               >
                 <Link href={`${prefix}/shop/${i.slug}`} className="shrink-0" tabIndex={-1} aria-hidden="true">
-                  <span className="relative block size-20 overflow-hidden rounded-tile bg-white">
+                  <span className="relative block size-20 overflow-hidden rounded-inset bg-white">
                     {i.photo ? (
-                      <Image
-                        loader={productPhotoLoader}
-                        src={i.photo.id}
-                        alt=""
-                        fill
-                        sizes="80px"
-                        className="object-contain"
-                      />
-                    ) : null}
+                      <>
+                        <Image
+                          loader={productPhotoLoader}
+                          src={i.photo.id}
+                          alt=""
+                          fill
+                          sizes="80px"
+                          className="object-contain"
+                          {...{ [IMG_FALLBACK_ATTR]: '' }}
+                        />
+                        <ItemPlaceholder kind="part" size="thumb" fallback />
+                      </>
+                    ) : (
+                      // The saved list carries no category: the generic part icon.
+                      <ItemPlaceholder kind="part" size="thumb" />
+                    )}
                   </span>
                 </Link>
                 <div className="min-w-0 flex-1">

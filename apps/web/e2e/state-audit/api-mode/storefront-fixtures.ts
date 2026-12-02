@@ -21,6 +21,12 @@ const imageMock: Mock = {
   path: /^\/product-photos\//,
   reply: (): Reply => ({ raw: { contentType: 'image/png', base64: PIXEL } }),
 };
+/** The saved list's pictures refused (`picture: broken`, placeholders 2026-12-02): each falls back to the placeholder. */
+const brokenImageMock: Mock = {
+  method: 'GET',
+  path: /^\/product-photos\//,
+  reply: (): Reply => ({ status: 404, code: 'NOT_FOUND' }),
+};
 const long = (c: AuditCase) => c.state.stress === 'long-text';
 const LONG =
   'Heavy-duty all-weather protective cover for two-wheelers with a reinforced stitched hem and a lock loop';
@@ -54,7 +60,7 @@ export function wishlistMocks(c: AuditCase): Mock[] {
         };
       },
     },
-    imageMock,
+    c.state.picture === 'broken' ? brokenImageMock : imageMock,
   ];
 }
 

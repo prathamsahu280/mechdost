@@ -6,6 +6,7 @@
  * server), so gallery on/off is covered by the API and repository tests instead. Every body carries its shared schema.
  */
 import { ServicePhotosDto, type PhotoStage } from '@mechdost/shared/service-photos';
+import { SuggestResponseSchema } from '@mechdost/shared/search-api';
 import { ServiceRequestDetailDto, ServiceRequestPageDto } from '@mechdost/shared/service-api';
 import type { AuditCase } from '../cases.ts';
 import type { Mock, Reply } from './mock-api.ts';
@@ -24,13 +25,36 @@ const imageMock: Mock = {
   reply: (): Reply => ({ raw: { contentType: 'image/png', base64: PIXEL } }),
 };
 
-/** The product page's pictures (`/product-photos/{id}/{width}`): one tiny PNG for every request. */
-export function productPhotoMocks(): Mock[] {
+/**
+ * The shop list behind `/shop?q=audit-pictures` (row API-SHOP-PICTURES): its pictures, and the search box's
+ * suggestions for the typed words (none: the box is not what this row checks).
+ */
+export function shopPictureMocks(c: AuditCase): Mock[] {
+  return [
+    ...productPhotoMocks(c),
+    {
+      method: 'GET',
+      path: /^\/search\/suggest$/,
+      schema: SuggestResponseSchema,
+      reply: (): Reply => ({
+        body: { items: [], didYouMean: null } satisfies Dto<typeof SuggestResponseSchema>,
+      }),
+    },
+  ];
+}
+
+/**
+ * Product pictures (`/product-photos/{id}/{width}`): one tiny PNG for every request, or, in the `picture: broken`
+ * state (placeholders 2026-12-02), a 404 for every one, so each picture must fall back to its placeholder.
+ */
+export function productPhotoMocks(c?: AuditCase): Mock[] {
+  const broken = c?.state.picture === 'broken';
   return [
     {
       method: 'GET',
       path: /^\/product-photos\//,
-      reply: (): Reply => ({ raw: { contentType: 'image/png', base64: PIXEL } }),
+      reply: (): Reply =>
+        broken ? { status: 404, code: 'NOT_FOUND' } : { raw: { contentType: 'image/png', base64: PIXEL } },
     },
   ];
 }

@@ -8,7 +8,8 @@ import { AddToCartButton } from './add-to-cart-button';
 import { CompareToggle } from './compare-toggle';
 import { ProductInfoButton } from './product-info-button';
 import { ProductPhoto } from './product-photo';
-import { ProductVisual } from './product-visual';
+import { ItemPlaceholder } from '../ui/item-placeholder';
+import { placeholderKindFor } from '@/lib/item-placeholder';
 import { SizeMatchChip } from './size-match-chip';
 import { UnitPrice } from './unit-price';
 import { mrpOnly } from '@/lib/catalogue/mrp-only';
@@ -19,7 +20,7 @@ import { productFullName } from '@/lib/product-name';
 import { cardSegment } from '@mechdost/shared/vehicle-segments';
 
 /**
- * Product card: blueprint artwork with an ⓘ quick-details popover, brand and category, name, rating, price with
+ * Product card: the photo (or the category placeholder) with an ⓘ quick-details popover, brand and category, name, rating, price with
  * MRP and saving, availability, add to cart. Calm by default — only the shadow responds to hover.
  * Facts the source does not know are left out, never shown as blanks (a11y review 2026-11-10): no price → no
  * price block and no add-to-cart (the product page offers "Ask about this product"); no rating → no star row.
@@ -59,6 +60,7 @@ export function ProductCard({
   const categoryName = product.category.name ?? (product.category.key ? c(product.category.key) : null);
   // One vehicle-segment tag (design 2026-11-25): the filtered segment when there is one, else the first, in the admin's order.
   const segment = cardSegment(product.segments, segmentFilter);
+  const kind = placeholderKindFor(product.category);
 
   return (
     <article className="group grid rounded-card border border-line-card bg-surface p-3 shadow-card transition-shadow duration-[var(--duration-base)] hover:shadow-card-hover">
@@ -71,9 +73,14 @@ export function ProductCard({
           aria-hidden="true"
         >
           {product.photo ? (
-            <ProductPhoto photo={product.photo} sizes="(min-width: 1024px) 280px, 50vw" />
+            <ProductPhoto
+              photo={product.photo}
+              sizes="(min-width: 1024px) 280px, 50vw"
+              fallbackKind={kind}
+              brand={product.brand}
+            />
           ) : (
-            <ProductVisual category={product.category.key} brand={product.brand} sku={product.sku} />
+            <ItemPlaceholder kind={kind} brand={product.brand} />
           )}
         </LocalLink>
         {/* Catalogue staff only, after hydration (nothing staff-only is rendered on the server: shop pages are cached

@@ -7,10 +7,12 @@ import type { CardView } from '@/lib/catalogue/view';
 import { formatPrice } from '@/lib/format';
 import { LocalLink } from '../ui/local-link';
 import type { ReactNode } from 'react';
-import { ProductVisual } from './product-visual';
+import { ItemPlaceholder } from '../ui/item-placeholder';
+import { placeholderKindFor } from '@/lib/item-placeholder';
+import { ProductPhoto } from './product-photo';
 
 /**
- * A card with no client code at all (artwork, brand, name, price, a link): the cart page is at its JavaScript budget
+ * A card with no client code at all (picture or placeholder, brand, name, price, a link): the cart page is at its JavaScript budget
  * (spec 16), so "Add before checkout" cannot bring the add-to-cart button or the compare toggle with it. The product
  * page is where the item is added.
  */
@@ -19,7 +21,16 @@ export async function LeanCard({ product }: { product: CardView }) {
   return (
     <article className="flex h-full flex-col rounded-card border border-line-card bg-surface p-3 shadow-card">
       <LocalLink href={`/shop/${product.slug}`} className="block" tabIndex={-1} aria-hidden="true">
-        <ProductVisual category={product.category.key} brand={product.brand} sku={product.sku} />
+        {product.photo ? (
+          <ProductPhoto
+            photo={{ ...product.photo, alt: '' }}
+            sizes="(min-width: 1024px) 240px, 50vw"
+            fallbackKind={placeholderKindFor(product.category)}
+            brand={product.brand}
+          />
+        ) : (
+          <ItemPlaceholder kind={placeholderKindFor(product.category)} brand={product.brand} />
+        )}
       </LocalLink>
       <p className="mt-3 text-xs font-bold text-muted uppercase">{product.brand}</p>
       <h3 className="mt-1 text-[15px] leading-snug font-bold text-ink">

@@ -89,3 +89,35 @@ describe('audit products have Hindi versions like real content data (hard rule 1
     expect(body.items[0]?.name).not.toBe(auditProductName(0, 'en'));
   });
 });
+
+describe('picture states (API-SHOP-PICTURES, placeholders 2026-12-02)', () => {
+  it('/shop?q=audit-pictures mixes cards with and without a photo across several category codes', () => {
+    const page = CataloguePageSchema.parse(
+      serverReply('GET', '/v1/catalogue/products', q('locale=en&city=RPR&q=audit-pictures')).body,
+    );
+    expect(page.items.some((c) => c.photo !== null)).toBe(true);
+    expect(page.items.some((c) => c.photo === null)).toBe(true);
+    expect(new Set(page.items.map((c) => c.category.slug)).size).toBeGreaterThanOrEqual(5);
+  });
+
+  it('other searches keep the photo-less cards', () => {
+    const page = CataloguePageSchema.parse(
+      serverReply('GET', '/v1/catalogue/products', q('locale=en&city=RPR')).body,
+    );
+    expect(page.items.every((c) => c.photo === null)).toBe(true);
+  });
+
+  it('the wishlist refuses every picture in the broken state, and serves them otherwise', () => {
+    const cases = buildCases().filter((c) => c.code === 'API-WISHLIST');
+    const broken = cases.find((c) => c.state.picture === 'broken');
+    const ok = cases.find((c) => c.state.picture === 'ok');
+    expect(broken).toBeDefined();
+    expect(ok).toBeDefined();
+    const imageReply = (c: (typeof cases)[number]) =>
+      wishlistMocks(c)
+        .find((m) => String(m.path).includes('product-photos'))
+        ?.reply({ c, method: 'GET', path: '/product-photos/x/320', query: q(), body: null });
+    if (broken) expect(imageReply(broken)).toMatchObject({ status: 404 });
+    if (ok) expect(imageReply(ok)?.status ?? 200).toBe(200);
+  });
+});

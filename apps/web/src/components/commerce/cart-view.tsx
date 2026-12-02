@@ -23,7 +23,8 @@ import { formatPrice } from '@/lib/format';
 import { track } from '@/lib/analytics';
 import { savingsBand } from '@mechdost/shared/savings-band';
 import { savingsSplitText } from '@/lib/savings-split';
-import { ProductVisualClient } from './product-visual-client';
+import { ItemPlaceholder } from '../ui/item-placeholder';
+import { CATEGORY_KEY_KIND } from '@/lib/picture-frame';
 import { productNameFor } from '@/demo/i18n/localize';
 
 const prefix = (locale: string) => (locale === 'hi' ? '/hi' : '');
@@ -125,7 +126,10 @@ export function CartView({
             key={product.sku}
             className="grid grid-cols-[72px_1fr] gap-4 rounded-card border border-line-card bg-surface p-4 shadow-card min-[480px]:grid-cols-[96px_1fr]"
           >
-            <ProductVisualClient category={product.category} />
+            <ItemPlaceholder
+              kind={product.category ? CATEGORY_KEY_KIND[product.category] : 'part'}
+              size="thumb"
+            />
             <div className="min-w-0">
               {product.brand ? (
                 <p className="text-[11px] font-bold text-muted uppercase">{product.brand}</p>

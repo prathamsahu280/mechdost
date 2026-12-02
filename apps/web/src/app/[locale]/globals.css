@@ -1329,3 +1329,18 @@ html :focus-visible {
   outline-color: var(--color-focus) !important;
   outline-offset: 3px !important;
 }
+
+/* Broken picture → placeholder (decisions 2026-12-02 "One placeholder for items without a picture"). A product
+   picture is an <img data-img-fallback> followed by a hidden <ItemPlaceholder fallback> in the same frame; the
+   pre-paint script (IMG_FALLBACK_SCRIPT) marks the image when it fails, and these rules swap the two. Unlayered, so
+   they win over the placeholder's own `flex` utility. Hiding the image also hides its alt text and blur background,
+   so a broken-image icon is never shown. */
+[data-img-fallback-placeholder] {
+  display: none;
+}
+img[data-img-broken] {
+  visibility: hidden;
+}
+img[data-img-broken] + [data-img-fallback-placeholder] {
+  display: flex;
+}

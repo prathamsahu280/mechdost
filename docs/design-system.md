@@ -312,6 +312,29 @@ Light theme only; the dark tokens and dark rendering are unchanged (the tokens t
 - **Layout-shift rule for client-loaded frames (LV-6, 2026-11-28):** a page whose body loads on the client (partner frame, notification centre) reserves one viewport of height (`min-h-dvh`) so the site footer starts below the fold and late data cannot shove it; a late-probed block (push "This device") renders its heading and a fixed `min-h` placeholder, never `null`. Do not hide the footer. Test: `apps/web/test/layout-shift-frames.test.ts`.
 - Not site-wide (unchanged): level metals, stamp, Useful brass, floating-sheet feed.
 
+## Item placeholder (2026-12-02, founder: "we need a good placeholder for items with no images")
+
+Anything without a picture, and any product picture that fails to load, shows `ItemPlaceholder`
+(`apps/web/src/components/ui/item-placeholder.tsx`; mapping and frames in `apps/web/src/lib/item-placeholder.ts`).
+Replaces the navy "blueprint" product artwork (the `.blueprint` class stays for its other uses). Decision entry:
+decisions.md 2026-12-02 "One placeholder for items without a picture".
+
+- **Look:** sunken tile `surface-alt` with a 1 px inset `line` ring, in the picture's own frame (`PICTURE_FRAME`:
+  `hero` square `radius-card`, `card` 4:3 `radius-inset`, `thumb` square `radius-inset`); a `surface` disc with a 1 px
+  `line` ring holding one line icon in `muted` (disc `w-40` hero, 46 % up to 112 px card, 80 % thumb; icon 58 % of the
+  disc; stroke 1 / 1.25 / 1.5); the brand in `muted` bold `text-xs` (hero `text-sm`) under the disc on card and hero.
+  Nothing else: no text about the missing photo, no SKU, no emoji, no accent colour, no motion. Same in both themes
+  through tokens (`muted` on `surface-alt` 5.7:1 light, 8.3:1 dark).
+- **Icons (lucide geometry, inline SVG):** tyre, battery, lubricant, brake, filter, spark plug, lighting, chain,
+  bearing, accessory (car care), tool, EV, part (hex nut, the generic one), workshop, 2W, 3W, 4W.
+- **Which icon:** from the category slug (table → parent slug when passed → whole code words in the slug → generic part), never
+  from a translated name. Vehicles: `vehiclePlaceholderKind('2W' | '3W' | '4W')`.
+- **Accessibility:** `aria-hidden` when a name sits beside it; `label` makes it `role="img"` (product page with no
+  photo: `catalogue.photoMissing`).
+- **Broken picture:** product `<img>`s carry `data-img-fallback` with a `fallback` placeholder right after them; the
+  head script `IMG_FALLBACK_SCRIPT` marks a failed image and `globals.css` swaps the two in place. New picture slots
+  for products, workshops or vehicles use the same pair.
+
 ## Master–detail pattern (partner portals, 2026-11-28)
 
 At ≥ 1024 px a partner list tab (shop Orders, workshop Jobs) is a two-column grid `22rem | minmax(0,1fr)`: compact selectable rows (rounded-card, `border-accent bg-pill` when open) and the open item beside them. Columns are fixed so the list never shifts when an item opens; the empty pane is one dashed card with one sentence. No new colour, font or radius. The layout is CSS only (`nav:` classes, one tree, so server HTML = first paint); only the list content is switched after hydration (`WideSwitch`, `isWideNow()` in `components/partner/wide-layout.tsx`). Kit: `MasterDetail`, `MasterRow` (`components/partner/master-detail.tsx`).

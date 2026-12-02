@@ -1192,7 +1192,8 @@ export const COMPONENTS: readonly ComponentDef[] = [
   {
     code: 'CART-LINES',
     page: 'Cart (/cart)',
-    component: 'Cart lines (stepper, remove, line total) and summary',
+    component:
+      'Cart lines (stepper, remove, line total) and summary; each line shows the category placeholder (the cart loads no product pictures, so there is no broken-image state)',
     path: '/cart',
     scope: 'main',
     strategy: 'pairwise',

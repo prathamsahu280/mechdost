@@ -13,7 +13,8 @@ import { availabilityLabel, ProductCard } from '@/components/catalogue/product-c
 import { ClientMessages } from '@/components/ui/client-messages';
 import { ProductGallery } from '@/components/catalogue/product-gallery';
 import { ProductPhoto, productPhotoLoader } from '@/components/catalogue/product-photo';
-import { ProductVisual } from '@/components/catalogue/product-visual';
+import { ItemPlaceholder } from '@/components/ui/item-placeholder';
+import { placeholderKindFor } from '@/lib/item-placeholder';
 import { RecommendationsSection } from '@/components/catalogue/recommendations-section';
 import { SimilarSection, type SimilarItem } from '@/components/catalogue/similar-section';
 import { RecentlyViewedLazy } from '@/components/personalisation/recently-viewed-lazy';
@@ -161,6 +162,7 @@ export default async function ProductPage({ params }: Props) {
   ]);
   const galleryPhotos = product.photos?.length ? product.photos : product.photo ? [product.photo] : [];
   const categoryName = product.category.name ?? (product.category.key ? c(product.category.key) : null);
+  const placeholderKind = placeholderKindFor(product.category);
   // The star row links to the reviews section, so it shows only when that section does (approved reviews only:
   // the catalogue's rating and the API section count the same rows).
   const rating =
@@ -300,6 +302,7 @@ export default async function ProductPage({ params }: Props) {
             <ClientMessages namespaces={['photos']}>
               <ProductGallery
                 photos={galleryPhotos}
+                fallbackKind={placeholderKind}
                 slides={galleryPhotos.map((p, i) => (
                   <ProductPhoto
                     key={p.path}
@@ -307,19 +310,28 @@ export default async function ProductPage({ params }: Props) {
                     size="hero"
                     priority={i === 0}
                     sizes="(min-width: 1024px) 560px, 100vw"
+                    fallbackKind={placeholderKind}
+                    brand={product.brand}
                   />
                 ))}
                 thumbs={galleryPhotos.map((p) => (
-                  <ProductPhoto key={p.path} photo={p} size="thumb" sizes="80px" className="rounded-none" />
+                  <ProductPhoto
+                    key={p.path}
+                    photo={p}
+                    size="thumb"
+                    sizes="80px"
+                    className="rounded-none"
+                    fallbackKind={placeholderKind}
+                  />
                 ))}
               />
             </ClientMessages>
           ) : (
-            <ProductVisual
-              category={product.category.key}
+            <ItemPlaceholder
+              kind={placeholderKind}
               brand={product.brand}
-              sku={product.sku}
               size="hero"
+              label={t('photoMissing', { name: productFullName(product.brand, product.name) })}
             />
           )}
         </div>

@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, Maximize2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useCallback, useRef, useState, type ComponentType, type KeyboardEvent, type ReactNode } from 'react';
 import type { CataloguePhoto } from '@mechdost/shared/catalogue';
+import type { PlaceholderKind } from '@/lib/picture-frame';
 import { track } from '@/lib/analytics';
 import { indexFromScroll, stepIndex, type PhotoMethod } from '@/lib/gallery-nav';
 import type { ProductPhotoViewerProps } from './product-photo-viewer';
@@ -22,10 +23,13 @@ export function ProductGallery({
   photos,
   slides,
   thumbs,
+  fallbackKind = 'part',
 }: {
   photos: readonly CataloguePhoto[];
   slides: readonly ReactNode[];
   thumbs: readonly ReactNode[];
+  /** The full view's placeholder icon if a picture fails to load (the product's category). */
+  fallbackKind?: PlaceholderKind;
 }) {
   const p = useTranslations('photos');
   const total = photos.length;
@@ -190,6 +194,7 @@ export function ProductGallery({
       {Viewer ? (
         <Viewer
           photos={photos}
+          fallbackKind={fallbackKind}
           index={viewing}
           onIndex={(index, method) => {
             setViewing(index);
