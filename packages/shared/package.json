@@ -47,6 +47,7 @@
     "./devices": "./src/devices.ts",
     "./growth": "./src/growth.ts",
     "./growth-api": "./src/growth-api.ts",
+    "./admin-audience-api": "./src/admin-audience-api.ts",
     "./password-policy": "./src/password-policy.ts",
     "./usage": "./src/usage.ts",
     "./ai-usage": "./src/ai-usage.ts",

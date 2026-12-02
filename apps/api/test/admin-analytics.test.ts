@@ -5,6 +5,7 @@
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { AdminOverviewDto, AnalyticsDashboardDto } from '@mechdost/shared/admin-analytics-api';
+import { AudienceDto } from '@mechdost/shared/admin-audience-api';
 import { ensureUser, grantRole } from '@mechdost/db/repo';
 import * as s from '@mechdost/db/schema';
 import { bearer, buildApp, type ErrorJson } from './helpers';
@@ -199,5 +200,40 @@ describe('GET /admin/overview', () => {
   it('is staff only', async () => {
     const customer = await person(null);
     expect((await ctx.app.request('/v1/admin/overview', { headers: customer.headers })).status).toBe(403);
+  });
+});
+
+describe('GET /admin/analytics/audience (founder 2026-12-03)', () => {
+  const audience = (q = '') => `/v1/admin/analytics/audience${q}`;
+
+  it('needs signing in, verification, analytics:read and an all-cities grant', async () => {
+    expect((await ctx.app.request(audience())).status).toBe(401);
+    const agent = await person('support_agent');
+    expect((await ctx.app.request(audience(), { headers: agent.headers })).status).toBe(403);
+    const unverified = await person('super_admin', null, false);
+    expect((await ctx.app.request(audience(), { headers: unverified.headers })).status).toBe(403);
+    const cm = await person('city_manager', F.raipur);
+    const res = await ctx.app.request(audience(), { headers: cm.headers });
+    expect(res.status).toBe(403);
+    expect(((await res.json()) as ErrorJson).error.code).toBe('ALL_CITIES_REQUIRED');
+  });
+
+  it('answers today by default (hourly), 7 days daily, and rejects unknown ranges', async () => {
+    const admin = await person('super_admin');
+    const res = await ctx.app.request(audience(), { headers: admin.headers });
+    expect(res.status).toBe(200);
+    expect(res.headers.get('cache-control')).toBe('private, max-age=60');
+    const body = AudienceDto.parse(await res.json());
+    expect(body.range).toBe('today');
+    expect(body.from).toBe(today());
+    expect(body.bucket).toBe('hour');
+    expect(body.series).toHaveLength(24);
+    const week = AudienceDto.parse(
+      await (await ctx.app.request(audience('?range=7d'), { headers: admin.headers })).json(),
+    );
+    expect(week.bucket).toBe('day');
+    expect(week.series).toHaveLength(7);
+    expect(week.to).toBe(today());
+    expect((await ctx.app.request(audience('?range=90d'), { headers: admin.headers })).status).toBe(400);
   });
 });
