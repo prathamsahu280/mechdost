@@ -4,7 +4,7 @@
  * author, licence, licence URL, source page and modification codes, and the app credits file matches the manifest
  * (an edited CC BY-SA photo keeps CC BY-SA). Pipeline: packages/db/scripts/vehicle-photos/process.py.
  */
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 interface PhotoEntry {
@@ -128,14 +128,35 @@ describe('vehicle photo credits', () => {
     }
   });
 
-  it('lists only processed files that exist when present', () => {
+  it('lists exactly the four processed files of each photo, all on disk', () => {
     for (const c of credits.photos) {
+      expect(c.files.length, c.slug).toBe(4);
       for (const f of c.files) {
         expect(f, c.slug).toMatch(/^\/vehicles\/[a-z0-9-]+-(640|1280)\.(webp|avif)$/);
         const onDisk = new URL(`../../../apps/web/public${f}`, import.meta.url);
-        // Processed files are produced by the pipeline on a cloud box; until then the list is the contract.
-        if (existsSync(onDisk)) expect(readFileSync(onDisk).length).toBeGreaterThan(0);
+        expect(existsSync(onDisk), f).toBe(true);
+        expect(readFileSync(onDisk).length, f).toBeGreaterThan(0);
       }
     }
+  });
+
+  it('ships no orphan file: every file in public/vehicles belongs to a credited photo', () => {
+    const listed = new Set(credits.photos.flatMap((c) => c.files.map((f) => f.replace('/vehicles/', ''))));
+    const dir = new URL('../../../apps/web/public/vehicles/', import.meta.url);
+    for (const name of readdirSync(dir)) expect(listed.has(name), name).toBe(true);
+  });
+});
+
+describe('vehicle photo gaps', () => {
+  const REASONS = new Set([
+    'no_free_photo',
+    'photo_quality',
+    'people_overlap',
+    'provenance_doubt',
+    'wrong_model',
+    'not_processed',
+  ]);
+  it('give a known reason code for every model without a photo', () => {
+    for (const g of manifest.gaps) expect(REASONS.has(g.reason), `${g.slug}: ${g.reason}`).toBe(true);
   });
 });
