@@ -1884,6 +1884,10 @@ function exportsMocks(): Mock[] {
 /** The mocks of one audit case: its screen's endpoints, plus `/me`. Unmocked calls fail the case. */
 export function mocksFor(c: AuditCase): Mock[] {
   switch (c.code) {
+    case 'API-STAFF-MENU':
+    case 'API-STAFF-ADMIN':
+      // Only `GET /me` is answered: the guard must hold every other admin call back (founder 2026-12-02).
+      return [meMock()];
     case 'API-ADM-REFUNDQ':
       return [meMock(), ...refundMocks()];
     case 'API-ORD-REFUNDLINE':
