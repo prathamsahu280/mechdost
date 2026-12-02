@@ -69,7 +69,7 @@ export function BrakeDiscArt({ worn }: { worn: boolean }) {
 export function WheelStarArt() {
   return (
     <svg viewBox="0 0 320 140" className={`${ART} max-w-[400px]`} aria-hidden="true" focusable="false">
-      <circle cx="90" cy="70" r="58" className="fill-navy" />
+      <circle cx="90" cy="70" r="58" className="fill-muted" />
       <circle
         cx="90"
         cy="70"

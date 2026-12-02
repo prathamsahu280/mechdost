@@ -25,9 +25,9 @@ const ROW = [
 const REVEAL = [
   '',
   '',
+  'blur-[1px]',
   'blur-[2px]',
-  'blur-[3px]',
-  'blur-[4px] opacity-90',
+  'blur-[3px] opacity-90',
   'blur-[4px] opacity-80',
   'blur-[5px] opacity-75',
   'blur-[5px] opacity-70',
@@ -45,8 +45,8 @@ type Sample = Awaited<ReturnType<typeof getTranslations<'ustaad.previewSample'>>
  * text. The API remains the real boundary. Server component, no client JS.
  *
  * Layout (founder 2026-12-02): one grid, one row per post. Post 1 is sharp and unwashed; the shield with the card
- * starts at row 2 and leaves the top of post 2 readable above the card; its wash starts clear and deepens downwards
- * while each post is a little more blurred. The card is pinned (`position: sticky`, below the site header) while the
+ * starts at row 2 (from 768 px it leaves the top of post 2 readable above the card; on phones only 16 px, so Apply
+ * stays in the first screen); its wash starts clear and deepens downwards while each post is a little more blurred. The card is pinned (`position: sticky`, below the site header) while the
  * sample scrolls beneath it, and it leaves with the section's end so it never covers the footer. The clip is
  * `overflow-x: clip` (not `hidden`), which keeps the page the scroll container; any `overflow-hidden/auto` ancestor
  * would break the pin.
@@ -93,8 +93,9 @@ export async function UstaadPreviewFrame({ locale, children }: { locale: Locale;
         );
       })}
       {/* The shield: from post 2 down, a wash that starts clear and deepens, and the one card. Its top padding leaves
-          the head of post 2 readable; pb-28 keeps the card clear of the phone dock. */}
-      <div className="relative z-10 col-start-1 row-[2/-1] flex items-start justify-center rounded-2xl bg-linear-to-b from-transparent from-0% via-info-bg/45 via-[480px] to-info-bg/80 px-3 pt-12 pb-28 tab:pt-24">
+          the head of post 2 readable from 768 px (16 px on phones, so Apply stays above the dock); pb-28 keeps the
+          card clear of the phone dock. */}
+      <div className="relative z-10 col-start-1 row-[2/-1] flex items-start justify-center rounded-2xl bg-linear-to-b from-transparent from-0% via-info-bg/45 via-[480px] to-info-bg/80 px-3 pt-4 pb-28 tab:pt-24">
         <div
           data-pinned-card
           className="sticky top-[88px] grid w-full max-w-md justify-items-center gap-3 rounded-card border border-line-card bg-surface p-6 text-center shadow-float tab:p-8"

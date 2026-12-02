@@ -4185,9 +4185,13 @@ not the real network (no fetch, no member data, made-up copy from the locale fil
 
 - **Progressive reveal instead of a grey smear:** the whole-stack `opacity-70 blur-[5px]` and the blue wash from 50 %
   are gone. One grid, one row per post: post 1 is sharp and unwashed; the shield with the card spans rows 2–8, its top
-  padding (56 px, 96 px from 768 px) leaves the head of post 2 readable above the card, and its wash starts clear and
-  deepens (`info-bg` 45 % at 480 px, 80 % at the end). Each post below is a little more blurred (0, 0, 2, 3, 4, 4, 5,
+  padding (96 px from 768 px) leaves the head of post 2 readable above the card, and its wash starts clear and
+  deepens (`info-bg` 45 % at 480 px, 80 % at the end). Each post below is a little more blurred (0, 0, 1, 2, 3, 4, 5,
   5 px; the last four also 90–70 % opacity). The card keeps its own solid surface, `sticky top-[88px]`, `pb-28`.
+- **Phones: Apply first.** Under 768 px the shield's top padding is only 16 px, so the card starts right below post 1
+  and "Apply as a mechanic" stays in the first screen above the network dock (measured at 390 × 844, network open,
+  signed out: Apply bottom 736 px English, 705 px Hindi, dock top 780 px; with 48 px it was 842 px, under the dock).
+  Trade-off: on phones the head of post 2 is under the card; it scrolls into view beneath it.
 - **What the sample shows (what members get):** an "Ask an Ustaad" question with a "Verified Ustaad" best answer
   (level chip "Master Ustaad", points); a before/after brake-disc fix; a job post ("Two-wheeler mechanic needed",
   Telibandha, ₹16,000–20,000 a month, full time, 2+ years, a drawn Apply); a star-pattern wheel-nut tip with hashtags
