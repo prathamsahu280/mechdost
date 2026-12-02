@@ -17,7 +17,12 @@ import { canAnswerQuestions, JoinDto, MemberViewDto } from '@mechdost/shared/ust
 import type { SessionCache } from '../../auth/session-cache';
 import { ApiError } from '../../errors';
 import { log, safeError } from '../../logger';
-import { isUstaadStaff, linkedOrStaff, requireUstaadMember } from '../../middleware/ustaad-member';
+import {
+  isUstaadStaff,
+  linkedOrStaff,
+  isStaffSessionExpired,
+  requireUstaadMember,
+} from '../../middleware/ustaad-member';
 import { rateLimit } from '../../middleware/rate-limit';
 import { USTAAD_RATE_RULES } from '../../rate-limit/ustaad-rules';
 import type { AppDeps, AppEnv } from '../../types';
@@ -89,12 +94,20 @@ export function ustaadMemberRoutes(deps: AppDeps, sessions: SessionCache) {
   return app
     .openapi(me, async (c) => {
       // Founder 2026-11-30: only workshops (owner, staff) and approved mechanics; the join screen says what to do.
-      if (!(await linkedOrStaff(deps, c)))
+      if (!(await linkedOrStaff(deps, c))) {
+        // A staff member with an expired staff session is asked to sign in again, not told they are ineligible.
+        if (isStaffSessionExpired(c))
+          throw new ApiError(
+            403,
+            'STAFF_2FA_REQUIRED',
+            'Sign in with your password and the code sent to your phone',
+          );
         throw new ApiError(
           403,
           'USTAAD_NOT_ELIGIBLE',
           'The Mechanic Network is for workshops and approved mechanics',
         );
+      }
       const member = await ustaadMemberOfUser(deps.db, c.get('auth').user.id);
       const active = member && member.status !== 'left' ? member : null;
       if (!active && !isUstaadStaff(c))
