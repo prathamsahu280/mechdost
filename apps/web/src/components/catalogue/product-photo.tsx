@@ -1,6 +1,13 @@
 import { getImageProps } from 'next/image';
 import type { CataloguePhoto } from '@mechdost/shared/catalogue';
 import { productPhotoLoader } from '@/lib/product-photo-loader';
+import {
+  IMG_FALLBACK_ATTR,
+  PICTURE_FRAME,
+  type PictureSize,
+  type PlaceholderKind,
+} from '@/lib/item-placeholder';
+import { ItemPlaceholder } from '../ui/item-placeholder';
 
 export { productPhotoLoader };
 
@@ -9,6 +16,8 @@ export { productPhotoLoader };
  * `<img>` with width, height, `srcset`, the stored placeholder as its background while loading, and lazy loading;
  * no client JavaScript at all, which keeps the shop pages inside their budget (spec 16). `priority` is for the one
  * image that is the page's largest paint (the first photo on the product page) and nothing else.
+ * If the picture fails to load, the category placeholder rendered after it takes its place in the same frame
+ * (`IMG_FALLBACK_SCRIPT` + globals.css; decisions 2026-12-02), so a broken URL never shows a broken-image icon.
  */
 export function ProductPhoto({
   photo,
@@ -16,12 +25,18 @@ export function ProductPhoto({
   priority = false,
   size = 'card',
   className = '',
+  fallbackKind = 'part',
+  brand = null,
 }: {
   photo: CataloguePhoto;
   sizes: string;
   priority?: boolean;
-  size?: 'card' | 'hero' | 'thumb';
+  size?: PictureSize;
   className?: string;
+  /** The placeholder's icon if the picture fails (`placeholderKindFor` of the product's category). */
+  fallbackKind?: PlaceholderKind;
+  /** The brand under the placeholder's icon if the picture fails (card and hero sizes). */
+  brand?: string | null;
 }) {
   const { props } = getImageProps({
     src: photo.path,
@@ -36,12 +51,7 @@ export function ProductPhoto({
     style: { objectFit: 'contain' },
     ...(photo.lqip ? { placeholder: 'blur' as const, blurDataURL: photo.lqip } : {}),
   });
-  const shape =
-    size === 'hero'
-      ? 'aspect-square rounded-card'
-      : size === 'thumb'
-        ? 'aspect-square rounded-inset'
-        : 'aspect-[4/3] rounded-inset';
+  const shape = PICTURE_FRAME[size];
   return (
     <div
       className={`relative flex w-full min-w-0 items-center justify-center overflow-hidden bg-white ${shape} ${className}`}
@@ -58,7 +68,11 @@ export function ProductPhoto({
           maxHeight: `min(100%, ${String(photo.height)}px)`,
         }}
         className="h-full max-h-full w-full max-w-full object-contain"
+        {...{ [IMG_FALLBACK_ATTR]: '' }}
       />
+      {/* Hidden (display: none, so out of the accessibility tree) unless the picture above fails; then it carries the
+          picture's own description, and stays decorative where the picture was (empty alt). */}
+      <ItemPlaceholder kind={fallbackKind} size={size} brand={brand} label={photo.alt || null} fallback />
     </div>
   );
 }

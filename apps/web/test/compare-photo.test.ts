@@ -3,13 +3,13 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 describe('compare shows the real product photo (live check 2026-11-22)', () => {
-  it('renders ProductPhoto when the product has a photo, artwork otherwise', () => {
+  it('renders ProductPhoto when the product has a photo, the category placeholder otherwise', () => {
     const src = readFileSync(
       join(__dirname, '..', 'src', 'components', 'catalogue', 'compare-table.tsx'),
       'utf8',
     );
-    expect(src).toMatch(/p\.photo \? \(\s*<ProductPhoto photo=\{p\.photo\}/);
-    expect(src).toMatch(/<ProductVisual category=\{p\.category\.key\}/);
+    expect(src).toMatch(/p\.photo \? \(\s*<ProductPhoto\s+photo=\{p\.photo\}/);
+    expect(src).toMatch(/<ItemPlaceholder kind=\{placeholderKindFor\(p\.category\)\}/);
   });
 });
 

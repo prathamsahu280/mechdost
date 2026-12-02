@@ -7,6 +7,8 @@ import { SUGGEST_MAX, SUGGEST_QUERY_MIN, type SuggestItemDto } from '@mechdost/s
 import type { CategoryKey } from '@/demo/categories';
 import { suggestSearch } from '@/lib/catalogue-public-api';
 import { photoSrc } from '@/lib/photo-src';
+import { IMG_FALLBACK_ATTR } from '@/lib/item-placeholder';
+import { ItemPlaceholder } from '../ui/item-placeholder';
 import { isSuggestOpen } from './suggest-open';
 
 /**
@@ -211,15 +213,24 @@ export default function SearchSuggest({
               }`}
             >
               {item.photo ? (
-                <img
-                  src={photoSrc(productPhotoPath(item.photo.path, variantForWidth(96)))}
-                  alt=""
-                  width={36}
-                  height={36}
-                  loading="lazy"
-                  decoding="async"
-                  className="size-9 shrink-0 rounded-tile bg-white object-contain"
-                />
+                <span className="relative size-9 shrink-0 overflow-hidden rounded-inset bg-white">
+                  <img
+                    src={photoSrc(productPhotoPath(item.photo.path, variantForWidth(96)))}
+                    alt=""
+                    width={36}
+                    height={36}
+                    loading="lazy"
+                    decoding="async"
+                    className="size-9 object-contain"
+                    {...{ [IMG_FALLBACK_ATTR]: '' }}
+                  />
+                  <ItemPlaceholder kind="part" size="thumb" fallback />
+                </span>
+              ) : item.kind === 'product' ? (
+                // No category in a suggestion: the generic part, so product rows keep one left edge.
+                <span className="block size-9 shrink-0">
+                  <ItemPlaceholder kind="part" size="thumb" />
+                </span>
               ) : null}
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-bold">{item.label}</span>

@@ -29,7 +29,7 @@ function summaryCells(page: Page) {
   return page
     .getByRole('table')
     .getByRole('row')
-    .filter({ has: page.locator('.blueprint') })
+    .filter({ has: page.locator('[data-item-placeholder]') })
     .getByRole('cell');
 }
 
@@ -41,7 +41,7 @@ async function checkTable(page: Page, count: number, what: string) {
   await expectAligned(actions, 'top', `${what}: action tops`);
   await expectAligned(actions, 'bottom', `${what}: action bottoms`);
   // Each column's own pieces stay inside it; the strip's names and prices too.
-  await expectChildrenInside(cells, 'button, a, .blueprint, span, p', `${what}: summary cells`);
+  await expectChildrenInside(cells, 'button, a, [data-item-placeholder], span, p', `${what}: summary cells`);
   const headers = page
     .getByRole('table')
     .getByRole('columnheader')
@@ -52,7 +52,7 @@ async function checkTable(page: Page, count: number, what: string) {
   // Artwork: a sensible size, below the strip (page not scrolled), never taller than 11rem.
   const strip = await box(page.locator('[data-compare-scroll="head"]'));
   for (let i = 0; i < count; i++) {
-    const art = await box(cells.nth(i).locator('.blueprint'));
+    const art = await box(cells.nth(i).locator('[data-item-placeholder]'));
     expect(art.height, `${what}: artwork ${String(i)} height`).toBeLessThanOrEqual(176);
     expect(art.y, `${what}: artwork ${String(i)} under the strip`).toBeGreaterThanOrEqual(
       strip.y + strip.height + 8,

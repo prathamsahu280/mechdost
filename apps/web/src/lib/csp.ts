@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { CONSENT_INIT_SCRIPT } from './consent-init';
 import { SIGNED_IN_INIT_SCRIPT } from './signed-in-hint';
+import { IMG_FALLBACK_SCRIPT } from './item-placeholder';
 import { SITE_LAYOUT_SCRIPT } from './site-layout';
 import { THEME_INIT_SCRIPT } from './theme';
 
@@ -61,6 +62,7 @@ export const INLINE_SCRIPT_HASHES = [
   // Every pre-paint script in the root layout `<head>` must be listed (2026-11-30: the consent script was missing).
   CONSENT_INIT_SCRIPT,
   SIGNED_IN_INIT_SCRIPT,
+  IMG_FALLBACK_SCRIPT,
 ].map((source) => `'sha256-${createHash('sha256').update(source).digest('base64')}'`);
 
 // Razorpay Standard Checkout (pay online, real-sign-in builds): checkout.js, its iframe and its API.

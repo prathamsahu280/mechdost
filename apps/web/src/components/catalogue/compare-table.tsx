@@ -10,7 +10,8 @@ import { LocalLink } from '../ui/local-link';
 import { AddToCartButton } from './add-to-cart-button';
 import { CompareRemove } from './compare-islands';
 import { ProductPhoto } from './product-photo';
-import { ProductVisual } from './product-visual';
+import { ItemPlaceholder } from '../ui/item-placeholder';
+import { placeholderKindFor } from '@/lib/item-placeholder';
 import { productFullName } from '@/lib/product-name';
 
 const VEHICLE_LABEL: Record<VehicleType, 'twoWheeler' | 'threeWheeler' | 'fourWheeler'> = {
@@ -186,9 +187,14 @@ export function CompareTable({
                       <div className="mx-auto w-full max-w-[13rem]">
                         {/* The real photo when the product has one (live check 2026-11-22: compare showed artwork only). */}
                         {p.photo ? (
-                          <ProductPhoto photo={p.photo} sizes="208px" />
+                          <ProductPhoto
+                            photo={p.photo}
+                            sizes="208px"
+                            fallbackKind={placeholderKindFor(p.category)}
+                            brand={p.brand}
+                          />
                         ) : (
-                          <ProductVisual category={p.category.key} brand={p.brand} />
+                          <ItemPlaceholder kind={placeholderKindFor(p.category)} brand={p.brand} />
                         )}
                       </div>
                       <div className="mt-2 flex min-h-5 items-center gap-2 text-xs text-muted">

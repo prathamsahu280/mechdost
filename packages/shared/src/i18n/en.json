@@ -565,6 +565,7 @@
     "evEssentials": "EV essentials"
   },
   "catalogue": {
+    "photoMissing": "No photo yet of {name}",
     "searchLabel": "Search products",
     "searchPlaceholder": "Product, brand or part number",
     "searchSubmit": "Search",

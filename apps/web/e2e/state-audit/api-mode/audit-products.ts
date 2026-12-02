@@ -74,6 +74,41 @@ export function auditCard(i: number, locale: AuditLocale): CatalogueCard {
   };
 }
 
+/** The search that asks the server mock for `auditPictureCard`s (row API-SHOP-PICTURES). */
+export const AUDIT_PICTURES_QUERY = 'audit-pictures';
+
+/** Categories the picture cards cycle through: one of each placeholder family the live catalogue has, plus unknown. */
+const PICTURE_CATEGORIES = [
+  'motorcycle-oil',
+  'car-suv-tyres',
+  'two-wheeler-batteries',
+  'filters',
+  'aerosol-sprays',
+  'spare-parts',
+] as const;
+
+/**
+ * A card for the picture states (founder 2026-12-02, placeholders): even indices carry a photo (the browser mock
+ * answers it, or refuses it in the "broken" state), odd ones have none, and the category code varies.
+ */
+export function auditPictureCard(i: number, locale: AuditLocale): CatalogueCard {
+  const slug = PICTURE_CATEGORIES[i % PICTURE_CATEGORIES.length] ?? 'spare-parts';
+  return {
+    ...auditCard(i, locale),
+    category: { slug, name: COPY[locale].category },
+    photo:
+      i % 2 === 0
+        ? {
+            path: `audit-card-photo-${String(i)}`,
+            alt: COPY[locale].description,
+            width: 1200,
+            height: 900,
+            lqip: null,
+          }
+        : null,
+  };
+}
+
 /** How many pictures audit product `i` has: none, one, two, then many (the product-page gallery rows pick by index). */
 export const AUDIT_PHOTO_COUNTS = [0, 1, 2, 6] as const;
 

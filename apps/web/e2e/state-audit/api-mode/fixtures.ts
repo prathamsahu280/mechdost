@@ -2067,7 +2067,8 @@ export function mocksFor(c: AuditCase): Mock[] {
     case 'API-SVC-PHOTOS':
       return customerPhotoMocks(c);
     case 'API-PDP-GALLERY':
-      return [meMock(), ...productPhotoMocks()];
+    case 'API-SHOP-PICTURES':
+      return [meMock(), ...productPhotoMocks(c)];
     case 'API-ACC-SUPPORT':
       return accountSupportMocks(c);
     case 'API-ADM-SUPPORT':

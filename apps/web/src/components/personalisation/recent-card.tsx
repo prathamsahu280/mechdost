@@ -3,7 +3,8 @@ import { formatPrice } from '@/lib/format';
 import NextLink from 'next/link';
 import { localePath } from '@/lib/locale-path';
 import { ProductPhoto } from '../catalogue/product-photo';
-import { ProductVisual } from '../catalogue/product-visual';
+import { ItemPlaceholder } from '../ui/item-placeholder';
+import { placeholderKindFor } from '@/lib/item-placeholder';
 
 /**
  * One product of "Recently viewed" (shopping personalisation phase 2): a compact row (picture, brand, name, price),
@@ -22,9 +23,14 @@ export function RecentCard({ product, locale }: { product: CardView; locale: str
     >
       <span aria-hidden="true" className="block w-16 shrink-0">
         {product.photo ? (
-          <ProductPhoto photo={{ ...product.photo, alt: '' }} size="thumb" sizes="64px" />
+          <ProductPhoto
+            photo={{ ...product.photo, alt: '' }}
+            size="thumb"
+            sizes="64px"
+            fallbackKind={placeholderKindFor(product.category)}
+          />
         ) : (
-          <ProductVisual category={product.category.key} brand={product.brand} sku={product.sku} />
+          <ItemPlaceholder kind={placeholderKindFor(product.category)} size="thumb" />
         )}
       </span>
       <span className="min-w-0 flex-1">

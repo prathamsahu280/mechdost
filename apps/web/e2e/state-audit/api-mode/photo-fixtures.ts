@@ -24,13 +24,18 @@ const imageMock: Mock = {
   reply: (): Reply => ({ raw: { contentType: 'image/png', base64: PIXEL } }),
 };
 
-/** The product page's pictures (`/product-photos/{id}/{width}`): one tiny PNG for every request. */
-export function productPhotoMocks(): Mock[] {
+/**
+ * Product pictures (`/product-photos/{id}/{width}`): one tiny PNG for every request, or, in the `picture: broken`
+ * state (placeholders 2026-12-02), a 404 for every one, so each picture must fall back to its placeholder.
+ */
+export function productPhotoMocks(c?: AuditCase): Mock[] {
+  const broken = c?.state.picture === 'broken';
   return [
     {
       method: 'GET',
       path: /^\/product-photos\//,
-      reply: (): Reply => ({ raw: { contentType: 'image/png', base64: PIXEL } }),
+      reply: (): Reply =>
+        broken ? { status: 404, code: 'NOT_FOUND' } : { raw: { contentType: 'image/png', base64: PIXEL } },
     },
   ];
 }

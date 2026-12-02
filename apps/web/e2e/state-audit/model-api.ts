@@ -1208,7 +1208,7 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     code: 'API-PDP-GALLERY',
     page: 'Product page (/shop/[slug]), real catalogue',
     component:
-      'Photo gallery: none (the drawn visual) / 1 / 2 / 6 photos with very long descriptions, thumbnails, arrows and counter, the full view closed or open',
+      'Photo gallery: none (the category placeholder) / 1 / 2 / 6 photos with very long descriptions, thumbnails, arrows and counter, the full view closed or open; pictures that load or all refused (broken: each falls back to the placeholder in the same frame)',
     path: (r) => `/shop/audit-product-${String(['none', 'one', 'two', 'many'].indexOf(String(r.photos)))}`,
     scope: '[data-product-media]',
     strategy: 'pairwise',
@@ -1216,9 +1216,28 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
       ...env,
       { name: 'photos', values: ['none', 'one', 'two', 'many'] },
       { name: 'viewer', values: ['closed', 'open'] },
+      // Placeholders 2026-12-02: every picture request answered 404 ("broken image").
+      { name: 'picture', values: ['ok', 'broken'] },
       stress,
     ],
     checks: [...BASE_CHECKS, 'dismiss'],
+    sweep: 10,
+    note: API_NOTE,
+    realApi: true,
+  },
+  {
+    // Founder 2026-12-02: "we need a good placeholder for items with no images". Cards with and without a photo and of
+    // several categories (the icon follows the category code), the photos loading or all refused (broken image).
+    code: 'API-SHOP-PICTURES',
+    page: 'Shop (/shop), real catalogue',
+    component:
+      'Product cards: photo / no photo (category placeholder: oil, tyre, battery, filter, care, part) / broken photo (placeholder in the same 4:3 frame, no broken-image icon)',
+    path: '/shop?q=audit-pictures',
+    scope: 'main',
+    strategy: 'pairwise',
+    params: [...env, { name: 'picture', values: ['ok', 'broken'] }, stress],
+    checks: [...BASE_CHECKS, 'aligned', 'offphoto'],
+    align: [{ items: 'main article' }],
     sweep: 10,
     note: API_NOTE,
     realApi: true,
@@ -1247,7 +1266,7 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     code: 'API-WISHLIST',
     page: 'Account → Wishlist, real sign-in',
     component:
-      'Saved products (with and without a photo, long names), empty state with one next step, failed load with retry, a full list (100)',
+      'Saved products (with a photo, without one = the part placeholder, a broken photo = the same placeholder; long names), empty state with one next step, failed load with retry, a full list (100)',
     path: '/account/wishlist',
     scope: 'main',
     strategy: 'pairwise',
@@ -1255,6 +1274,8 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
       ...env,
       { name: 'auth', values: ['customer'] },
       { name: 'list', values: ['items', 'empty', 'error', 'full'] },
+      // Placeholders 2026-12-02: items alternate photo / no photo; broken = every photo refused (falls back).
+      { name: 'picture', values: ['ok', 'broken'] },
       stress,
     ],
     checks: [...BASE_CHECKS, 'aligned'],

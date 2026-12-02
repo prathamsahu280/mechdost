@@ -565,6 +565,7 @@
     "evEssentials": "EV ज़रूरी चीज़ें"
   },
   "catalogue": {
+    "photoMissing": "{name} की फ़ोटो अभी नहीं है",
     "searchLabel": "प्रोडक्ट खोजें",
     "searchPlaceholder": "प्रोडक्ट, ब्रांड या पार्ट नंबर",
     "searchSubmit": "खोजें",

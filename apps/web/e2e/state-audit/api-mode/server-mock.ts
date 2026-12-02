@@ -16,7 +16,9 @@ import { CataloguePageSchema, CatalogueProductSchema } from '@mechdost/shared/ca
 import { PublicWorkshopDto } from '@mechdost/shared/service-api';
 import {
   AUDIT_PRODUCT_COUNT,
+  AUDIT_PICTURES_QUERY,
   auditCard,
+  auditPictureCard,
   auditIndex,
   auditProduct,
   type AuditLocale,
@@ -51,10 +53,13 @@ export function serverReply(method: string, pathname: string, query: URLSearchPa
   if (path === '/roadside/city') return { status: 200, body: { enabled: true, alwaysOpen: true } };
 
   if (path === '/catalogue/products') {
+    // `/shop?q=audit-pictures` (row API-SHOP-PICTURES, 2026-12-02): every other card has a photo and the categories
+    // vary, so a list mixes pictures with placeholders of several icons. Other searches keep photo-less cards.
+    const pictures = query.get('q') === AUDIT_PICTURES_QUERY;
     const body = {
       place: { cityCode: 'RPR', pincode: null, pincodeKnown: null },
       items: Array.from({ length: Math.min(PAGE_CARDS, AUDIT_PRODUCT_COUNT) }, (_, i) =>
-        auditCard(i, locale),
+        pictures ? auditPictureCard(i, locale) : auditCard(i, locale),
       ),
       nextCursor: null,
     };
