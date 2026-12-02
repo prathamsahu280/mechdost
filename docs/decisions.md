@@ -4202,8 +4202,8 @@ complete demo" → approved) and accepted the credits (Q-GAR-PHOTO-1 (a) closed)
   Bajaj RE): a guess would show the wrong vehicle. Everything else keeps the drawing. Mapping, per-photo ground line,
   headlights, tail lights, beam direction and check-point positions live in ONE module,
   `apps/web/src/content/vehicle-photos.ts` (test `apps/web/test/vehicle-photos.test.ts`). The six demo vehicles keep the
-  demo's numbers; the other 29 were placed on 1280 px review sheets.
-- **Photos shipped: 35 models** (every processed output viewed at 1280 px on dark and light backgrounds). 15 rejects
+  demo's numbers; the others were placed on 1280 px review sheets and checked by the lead's photo QA.
+- **Photos shipped: 30 models** (every processed output viewed at 1280 px on dark and light backgrounds; 35 passed the first review). Lead's photo QA (same day) then dropped 5 more to `gaps` (Innova: soft rear and fringe; Grand i10 Nios, Seltos: rear sliced at the frame; i20: front corner sliced; Avenger: floats above the ground, low resolution), remapped the Pulsar 150 photo to the Pulsar 180 (its decal), cleaned pixels on seven (Scooty Streak plate blurred, Jupiter background slab, Bajaj RE wall through the cab, Pleasure and Thar fragments, Dzire and Kwid ground blobs rebuilt as the soft shadow) and corrected light positions: **30 models ship**. 15 rejects
   moved to manifest `gaps` (background fragments, cut-off parts, one readable plate, a person behind the spokes, a
   Platina 110 sold as the 100, bank and show liveries) and 7 downloads refused with HTTP 429 moved to gaps as
   `not_processed` with their candidate kept (rerun with `--only`). Files in `apps/web/public/vehicles/`; the manifest
