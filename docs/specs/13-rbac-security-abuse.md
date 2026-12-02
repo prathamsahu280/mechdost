@@ -275,5 +275,9 @@ Earlier sign-ins without the claim are not listed and are ended only by "Sign ou
 - **Tightened:** `POST /v1/admin/usage/check` needs `settings:write` (all cities); `POST /v1/admin/agreements` needs
   `content:publish` (all cities). Staff Mechanic Network routers answer `STAFF_2FA_REQUIRED` for a withheld staff
   grant (`assertAnyPermission`).
+- **Shop payout entries (HIGH, found in review):** shop and workshop owners hold `payouts:read`, and
+  `/v1/admin/payouts/*` checked only the permission, so a shop owner could read every shop's entries. Now
+  `requireAllCities('payouts:read')` (staff all-cities grants only; 403 `SCOPE_REQUIRED`). Test in
+  `apps/api/test/coins.test.ts`.
 - **Mechanic standing:** `partners:read` to list, `partners:approve` to change, both scoped by the application's PIN
   city (404 outside).

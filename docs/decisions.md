@@ -4195,6 +4195,8 @@ matrix.test.ts` signs in as every staff role (city-scoped roles with a real city
   the permission; `{ all, cities }`). Every console city picker uses it; "All cities" is offered only with an
   all-cities grant; a city manager starts on its own city. Settings, content, policies and the home layout wait for
   the scope before their first call (no 404 flash).
+- **Shop payout entries were readable by any shop owner** (owners hold `payouts:read`); `/v1/admin/payouts/*` now
+  needs an all-cities staff grant (`requireAllCities`).
 - **API tightened where the finding was the API:** Usage → "Check now" needs `settings:write` from an all-cities grant
   (was `settings:read`); publishing a new seller agreement version needs `content:publish` from an all-cities grant
   (was `content:write`, which city managers hold). Settings without `settings:write` show read only (fields disabled,
