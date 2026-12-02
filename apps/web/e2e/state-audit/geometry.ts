@@ -857,6 +857,8 @@ export async function auditDom(opts: DomAuditOptions): Promise<Finding[]> {
     for (const el of controls) {
       const r = el.getBoundingClientRect();
       if (r.width >= 44 && r.height >= 44) continue;
+      // A collapsed box (0 px) cannot be tapped; the rule judges rendered targets.
+      if (r.width === 0 || r.height === 0) continue;
       if (r.width < 24 || r.height < 24) {
         const inline =
           el.tagName === 'A' &&

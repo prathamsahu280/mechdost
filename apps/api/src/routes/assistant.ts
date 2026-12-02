@@ -14,7 +14,7 @@ import { EMAIL_SUPPORT_PHONE } from '@mechdost/shared/email-layout';
 import en from '@mechdost/shared/i18n/en.json';
 import hi from '@mechdost/shared/i18n/hi.json';
 import { createAssistantData } from '../assistant/data';
-import { runAssistant } from '../assistant/engine';
+import { assistantMaxTokens, runAssistant } from '../assistant/engine';
 import { maskForLog, namesIn } from '../assistant/mask';
 import { AssistantUnavailableError } from '../assistant/provider';
 import { paiseToMicro, type AssistantRuntime } from '../assistant/runtime';
@@ -254,6 +254,7 @@ export function assistantRoutes(deps: AppDeps, cache: SessionCache, runtime: Ass
           messages,
           data,
           ctx,
+          maxTokens: assistantMaxTokens(style),
         });
         runtime.spend.add(r.costMicroPaise);
         log('info', 'assistant_answer', {

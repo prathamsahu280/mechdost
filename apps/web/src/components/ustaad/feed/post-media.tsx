@@ -435,7 +435,7 @@ function Poll({ poll, onVote }: { poll: NonNullable<PostView['poll']>; onVote: (
               voted.current = true;
               onVote(o.id);
             }}
-            className="press min-h-12 rounded-xl border-2 border-accent bg-surface px-4 text-left font-bold text-accent-soft-text hover:bg-accent-soft focus-visible:outline-3 focus-visible:outline-focus"
+            className="press min-h-12 rounded-button border-2 border-accent bg-surface px-4 text-left font-bold text-accent-soft-text hover:bg-accent-soft focus-visible:outline-3 focus-visible:outline-focus"
           >
             {/* The option is member text: no aria-label (it would carry it out of `data-user-content`). */}
             <span className="sr-only">{t('pollVote')} </span>

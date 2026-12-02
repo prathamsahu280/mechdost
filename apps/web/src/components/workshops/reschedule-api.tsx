@@ -76,7 +76,7 @@ export function RescheduleRequestApi({
           onClick={() => {
             setOpen(true);
           }}
-          className="inline-flex min-h-11 items-center px-3 text-sm font-bold text-ink underline-offset-4 hover:underline"
+          className="inline-flex min-h-11 items-center px-3 text-sm leading-tight font-bold text-ink underline-offset-4 hover:underline"
         >
           {t('rescheduleAction')}
         </button>
@@ -137,7 +137,7 @@ export function RescheduleRequestApi({
         <button
           type="submit"
           disabled={busy}
-          className="inline-flex min-h-11 flex-1 items-center justify-center rounded-pill bg-accent-button px-5 text-sm font-extrabold text-white disabled:opacity-70"
+          className="inline-flex min-h-11 flex-1 items-center justify-center rounded-pill bg-accent-button px-5 text-sm leading-tight font-extrabold text-white disabled:opacity-70"
         >
           {t('rescheduleConfirm')}
         </button>
@@ -147,7 +147,7 @@ export function RescheduleRequestApi({
           onClick={() => {
             setOpen(false);
           }}
-          className="inline-flex min-h-11 items-center px-3 text-sm font-bold text-ink underline-offset-4 hover:underline"
+          className="inline-flex min-h-11 items-center px-3 text-sm leading-tight font-bold text-ink underline-offset-4 hover:underline"
         >
           {t('rescheduleKeep')}
         </button>
