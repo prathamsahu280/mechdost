@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import type { ReactNode } from 'react';
 import { getTranslations } from 'next-intl/server';
 import { Container, PageIntro } from '@/components/ui/page-intro';
 import credits from '@/content/vehicle-photo-credits.json';
@@ -13,7 +14,11 @@ interface Props {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'photoCredits' });
-  return { title: t('title'), description: t('intro'), alternates: alternatesFor('/photo-credits', locale) };
+  return {
+    title: t('title'),
+    description: t('introPlain'),
+    alternates: alternatesFor('/photo-credits', locale),
+  };
 }
 
 const MODS = [
@@ -38,13 +43,15 @@ const isMod = (m: string): m is Mod => (MODS as readonly string[]).includes(m);
 export default async function PhotoCreditsPage({ params }: Props) {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'photoCredits' });
+  const en = (chunks: ReactNode) => <span lang="en">{chunks}</span>;
   const rows = credits.photos
     .map((c) => ({ c, p: VEHICLE_PHOTOS[c.slug] }))
     .filter((r): r is { c: (typeof credits.photos)[number]; p: NonNullable<typeof r.p> } => r.p !== undefined)
     .sort((a, b) => `${a.p.make} ${a.p.model}`.localeCompare(`${b.p.make} ${b.p.model}`));
   return (
     <Container className="py-12 tab:py-16">
-      <PageIntro eyebrow={t('eyebrow')} line1={t('title')} lead={t('intro')} />
+      <PageIntro eyebrow={t('eyebrow')} line1={t('title')} />
+      <p className="mt-5 max-w-2xl text-[15px] leading-relaxed text-muted">{t.rich('intro', { l: en })}</p>
       <p className="mt-4 max-w-[70ch] text-sm text-muted">{t('trademarks')}</p>
       <p className="mt-6 text-sm font-bold">{t('count', { count: rows.length })}</p>
       <ul className="mt-4 grid gap-4 tab:grid-cols-2 nav:grid-cols-3">
@@ -77,7 +84,7 @@ export default async function PhotoCreditsPage({ params }: Props) {
                     className="inline-flex min-h-6 items-center underline underline-offset-4"
                     data-track="photo_credits_source"
                   >
-                    {t('source')}
+                    {t.rich('source', { l: en })}
                   </a>
                 </p>
                 <p className="mt-1">

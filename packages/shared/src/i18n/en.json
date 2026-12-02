@@ -12728,10 +12728,10 @@
   },
   "photoCredits": {
     "title": "Photo credits",
-    "intro": "The vehicle photos in My Garage are free-licensed photos from Wikimedia Commons. We edited them: background removed, number plates blurred where visible, cropped and given a soft shadow. Each photo below names its photographer, its source and its licence.",
+    "intro": "The vehicle photos in My Garage are free-licensed photos from <l>Wikimedia Commons</l>. We edited them: background removed, number plates blurred where visible, cropped and given a soft shadow. Each photo below names its photographer, its source and its licence.",
     "trademarks": "A photo only shows which vehicle is yours. MechDost is not connected with the vehicle makers, and their names and marks belong to them.",
     "by": "Photo by",
-    "source": "Source on Wikimedia Commons",
+    "source": "Source on <l>Wikimedia Commons</l>",
     "licence": "Licence",
     "changes": "Changes",
     "shareAlike": "This edited cut-out is shared under <l>{licence}</l>.",
@@ -12744,6 +12744,7 @@
     "mod_shadow_added": "ground shadow added",
     "mod_recentred": "centred on a transparent canvas",
     "mod_flipped": "mirrored",
-    "eyebrow": "My Garage"
+    "eyebrow": "My Garage",
+    "introPlain": "The vehicle photos in My Garage are free-licensed photos from Wikimedia Commons. We edited them: background removed, number plates blurred where visible, cropped and given a soft shadow. Each photo below names its photographer, its source and its licence."
   }
 }
