@@ -378,7 +378,8 @@ but doesn't hurt our eyes".
   (`--color-cat-*`), lighter top (78 % hue + 22 % white) with a radial sheen, inner highlight, 2 px darker bottom lip,
   soft hue shadow (black in dark), white Phosphor fill glyph (sprite `public/icons/category-icons.svg`, MIT) with a 1 px
   cast shadow; our own front-facing tyre. Hover / focus: tile lifts 2 px, sheen fades in, glyph 1.06 / rolls 36° /
-  turns −12°. Lucide tiles keep the calm tint below.
+  turns −12°. Component `KindTile` (sprite `<use>`, hue and touch from CSS `data-kind`); `IconTile` for lucide tiles.
+  Lucide tiles keep the calm tint below.
 - **Content icons = the duotone icon tile** (`components/ui/icon-tile.tsx`): a tinted tile, a crisp line drawing, and a
   soft fill of the drawing's body (20 % opacity). Sizes: `xs` 24 px tile / 16 px drawing (chips, rounded-md), `sm` 32 /
   18 (headings, stat tiles, role chips, rounded-lg), `md` 44 / 24 (cards, empty states, policy cards, rounded-xl), `lg`

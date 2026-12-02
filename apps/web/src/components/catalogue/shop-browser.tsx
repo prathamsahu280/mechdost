@@ -2,8 +2,8 @@
 
 import { appendFresh, withPages } from '@/lib/catalogue/load-more';
 import { CATEGORY_KEY_KIND } from '@/lib/picture-frame';
-import { LayoutGrid, MessageCircle } from 'lucide-react';
-import { IconTile } from '../ui/icon-tile';
+import { MessageCircle } from 'lucide-react';
+import { KindTile } from '../ui/kind-tile';
 import { matchesRoadsideIntent } from '@mechdost/shared/roadside-intent';
 import { useLocale, useTranslations } from 'next-intl';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -544,12 +544,7 @@ export function ShopBrowser({
                   }}
                   className={chip(active)}
                 >
-                  <IconTile
-                    glyph={k ? CATEGORY_KEY_KIND[k] : LayoutGrid}
-                    tone={k ? undefined : 'accent'}
-                    size="xs"
-                    className="-ml-2"
-                  />
+                  <KindTile kind={k ? CATEGORY_KEY_KIND[k] : 'all'} size="xs" className="-ml-2" />
                   {k ? cat(k) : cat('all')}
                 </a>
               </li>

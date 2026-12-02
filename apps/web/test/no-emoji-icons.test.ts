@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { HOME_ICON_KEYS } from '@mechdost/shared/site-layout';
 import { POLICY_ICON_KEYS } from '@mechdost/shared/policy';
 import { PLACEHOLDER_KINDS } from '../src/lib/picture-frame';
-import { CATEGORY_HUES, KIND_HUE, KIND_MOTION } from '../src/lib/icon-tones';
+import { CATEGORY_HUES } from '../src/lib/icon-tones';
 import { POLICY_ICON } from '../src/components/ui/policy-icon';
 import en from '../../../packages/shared/src/i18n/en.json';
 import hi from '../../../packages/shared/src/i18n/hi.json';
@@ -114,7 +114,8 @@ describe('the icon set stays complete', () => {
 
   it('the sprite has one symbol per drawing, carries the licence note and no script', () => {
     const sprite = readFileSync(join(ROOT, 'apps/web/public/icons/category-icons.svg'), 'utf8');
-    for (const k of PLACEHOLDER_KINDS) expect(sprite).toContain(`<symbol id="${k}" viewBox="0 0 256 256">`);
+    for (const k of [...PLACEHOLDER_KINDS, 'all', 'cart'])
+      expect(sprite).toContain(`<symbol id="${k}" viewBox="0 0 256 256">`);
     expect(sprite).toMatch(/Phosphor Icons[^>]*MIT License/);
     expect(sprite).not.toMatch(/<script|on\w+=|<image|<foreignObject/i);
     expect(readFileSync(join(ROOT, 'apps/web/public/icons/PHOSPHOR-LICENSE.txt'), 'utf8')).toMatch(
@@ -128,11 +129,13 @@ describe('the icon set stays complete', () => {
     for (const h of CATEGORY_HUES) expect(tokens).toMatch(new RegExp(`--color-cat-${h}: #[0-9a-f]{6};`));
   });
 
-  it('every drawing has a colour and a motion', () => {
-    for (const k of PLACEHOLDER_KINDS) {
-      expect(KIND_HUE[k]).toBeTruthy();
-      expect(KIND_MOTION[k]).toBeTruthy();
+  it('every drawing of the sprite has its colour in CSS (data-kind) from a category token', () => {
+    const css = readFileSync(join(ROOT, 'apps/web/src/app/[locale]/globals.css'), 'utf8');
+    for (const k of [...PLACEHOLDER_KINDS, 'all', 'cart']) {
+      const rule = new RegExp(`\\[data-kind='${k}'\\] \\{\\s*--hue: var\\(--color-[a-z-]+\\);`);
+      expect(css, k).toMatch(rule);
     }
+    for (const h of CATEGORY_HUES) expect(css).toContain(`var(--color-cat-${h})`);
   });
 
   it('every policy icon name has an icon and an admin label in English and Hindi', () => {

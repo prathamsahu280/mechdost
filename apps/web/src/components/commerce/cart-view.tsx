@@ -1,6 +1,6 @@
 'use client';
 
-import { Minus, Plus, ShoppingCart, Trash2 } from 'lucide-react';
+import { Minus, Plus, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
@@ -22,7 +22,7 @@ import { track } from '@/lib/analytics';
 import { savingsBand } from '@mechdost/shared/savings-band';
 import { savingsSplitText } from '@/lib/savings-split';
 import { ItemPlaceholder } from '../ui/item-placeholder';
-import { IconTile } from '../ui/icon-tile';
+import { KindTile } from '../ui/kind-tile';
 import { CATEGORY_KEY_KIND } from '@/lib/picture-frame';
 import { productNameFor } from '@/demo/i18n/localize';
 
@@ -82,7 +82,7 @@ export function CartView({
     // Empty state: one primary action (shop) plus category shortcuts as quiet secondary links.
     return (
       <div className="rounded-card border border-line-card bg-surface p-6 text-center shadow-card tab:p-10">
-        <IconTile glyph={ShoppingCart} tone="accent" size="xl" appear className="mx-auto" />
+        <KindTile kind="cart" size="xl" appear className="mx-auto" />
         <h2 className="mt-5 font-heading text-2xl font-extrabold text-ink">{t('empty')}</h2>
         <p className="mx-auto mt-2 max-w-md text-[15px] text-muted">{t('emptyBody')}</p>
         <Link
@@ -101,7 +101,7 @@ export function CartView({
                 data-track={`cart_empty_${key}`}
                 className="group press inline-flex min-h-11 items-center gap-2 rounded-pill border border-line-card bg-surface pr-4 pl-2 text-sm font-bold text-ink hover:bg-pill"
               >
-                <IconTile glyph={CATEGORY_KEY_KIND[key]} size="xs" />
+                <KindTile kind={CATEGORY_KEY_KIND[key]} size="xs" />
                 {cat(key)}
               </Link>
             </li>

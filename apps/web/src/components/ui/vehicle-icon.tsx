@@ -1,4 +1,4 @@
-import { ICON_SPRITE } from '@/lib/icon-tones';
+import { ICON_SPRITE } from './kind-tile';
 import { vehicleKind } from '@/lib/picture-frame';
 
 /**

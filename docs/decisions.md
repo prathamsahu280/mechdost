@@ -4238,7 +4238,7 @@ supersedes the "visual style pending" line of 2026-12-02.
   shadow in the hue (black in dark mode); a white filled glyph with a 1 px cast shadow. Radii are token radii (8 / 9 /
   12 / 18 / 24 px for the 24 / 32 / 44 / 56 / 80 px tiles).
 - **Glyphs:** Phosphor Icons 2.1.1, fill weight, **MIT** (licence `apps/web/public/icons/PHOSPHOR-LICENSE.txt`), copied
-  as single symbols into one SVG sprite `apps/web/public/icons/category-icons.svg` (17 symbols, 7.7 KB, 3.0 KB gzip,
+  as single symbols into one SVG sprite `apps/web/public/icons/category-icons.svg` (19 symbols: the 17 drawings plus "all categories" and the cart; 8.6 KB, about 3 KB gzip,
   cached; no package dependency). The tyre is our own **front-facing** drawing on the same 256 grid (thick ring with
   10 tread grooves, hub and four spokes, `fill-rule="evenodd"`), because the Phosphor tyre is side-on and unreadable at
   20 px. Tiles reference the sprite with `<use>`, so the glyph data adds **no JavaScript** (the old inline line
@@ -4256,3 +4256,6 @@ orange, lime, coral, blue, cyan}`, the same in both themes (the tile is its own 
 - **Unchanged:** lucide icons in tiles (account sections, policy cards, partner steps, login recovery) keep the calm
   tinted tile; small utility icons stay plain lucide; inline vehicle glyphs (`VehicleIcon`) use the same sprite in the
   text colour.
+- **JS budget:** client lists (shop chips, cart) import the lean `KindTile` (`components/ui/kind-tile.tsx`); which hue
+  and which hover touch each drawing gets is CSS keyed on `data-kind`, so no colour or motion table ships to the
+  browser. `IconTile` delegates category drawings to it and keeps the tinted lucide tiles.

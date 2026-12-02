@@ -203,41 +203,63 @@
   transform-box: fill-box;
   transform-origin: center;
 }
-.hue-indigo {
+/* Each drawing's hue (tokens --color-cat-*; 'all' is the navy side-bar tone, the cart the accent button). */
+[data-kind='tyre'] {
   --hue: var(--color-cat-indigo);
 }
-.hue-amber {
+[data-kind='lubricant'] {
   --hue: var(--color-cat-amber);
 }
-.hue-emerald {
+[data-kind='battery'] {
   --hue: var(--color-cat-emerald);
 }
-.hue-sky {
+[data-kind='bearing'] {
   --hue: var(--color-cat-sky);
 }
-.hue-teal {
+[data-kind='filter'] {
   --hue: var(--color-cat-teal);
 }
-.hue-violet {
+[data-kind='part'] {
   --hue: var(--color-cat-violet);
 }
-.hue-pink {
+[data-kind='accessory'] {
   --hue: var(--color-cat-pink);
 }
-.hue-orange {
+[data-kind='tool'] {
   --hue: var(--color-cat-orange);
 }
-.hue-lime {
+[data-kind='ev'] {
   --hue: var(--color-cat-lime);
 }
-.hue-coral {
+[data-kind='workshop'] {
   --hue: var(--color-cat-coral);
 }
-.hue-blue {
+[data-kind='vehicle2w'] {
   --hue: var(--color-cat-blue);
 }
-.hue-cyan {
+[data-kind='vehicle3w'] {
+  --hue: var(--color-cat-orange);
+}
+[data-kind='vehicle4w'] {
   --hue: var(--color-cat-cyan);
+}
+[data-kind='brake'] {
+  --hue: var(--color-cat-pink);
+}
+[data-kind='sparkPlug'] {
+  --hue: var(--color-cat-sky);
+}
+[data-kind='lighting'] {
+  --hue: var(--color-cat-amber);
+}
+[data-kind='chain'] {
+  --hue: var(--color-cat-indigo);
+}
+[data-kind='all'] {
+  --hue: var(--color-navy-sidebar-active);
+}
+[data-kind='cart'] {
+  --hue: var(--color-accent-button);
 }
 /* The soft 3D squircle: lit from the top (a lighter top mixed from the hue, a radial sheen), an inner highlight, a
    darker lip at the bottom and a soft shadow in the hue; white glyph with a 1 px cast shadow. */
@@ -303,13 +325,16 @@
   :is(.group:hover, .group:focus-visible) .icon-3d::after {
     opacity: 1;
   }
-  :is(.group:hover, .group:focus-visible) .icon-tile[data-motion='lift'] .icon-art {
+  /* The drawing's touch: wheels and bearings roll, tools and nuts turn, the rest grow a little. */
+  :is(.group:hover, .group:focus-visible) .icon-tile .icon-art {
     transform: scale(1.06);
   }
-  :is(.group:hover, .group:focus-visible) .icon-tile[data-motion='spin'] .icon-art {
+  :is(.group:hover, .group:focus-visible)
+    :is([data-kind='tyre'], [data-kind='bearing'], [data-kind='brake'])
+    .icon-art {
     transform: rotate(36deg);
   }
-  :is(.group:hover, .group:focus-visible) .icon-tile[data-motion='turn'] .icon-art {
+  :is(.group:hover, .group:focus-visible) :is([data-kind='tool'], [data-kind='part']) .icon-art {
     transform: rotate(-12deg);
   }
 }
