@@ -206,3 +206,9 @@ navigation) with `document.elementsFromPoint` at its centre and four inset corne
 a control, label, short price text or a `[data-launcher-clear]` area is under it, it is marked `data-over-control` and
 hidden (CSS). Supersedes "no JS in the launcher" (2026-11-24); still no observer. Tests:
 `apps/web/test/launcher-clearance.test.ts`, state-audit `launcher` check in every row's base checks.
+
+## Phones: 78 % bottom sheet (2026-12-02, founder)
+
+Under 640 px the chat is a bottom sheet of 78 % of the screen over the dimmed page (grab handle; the dim area, a drag
+down on the handle/header, the X and Esc close it), still modal and keyboard-aware (`--as-kb`, `--as-vvh`). Research
+and rules: decisions 2026-12-02 "Ask MechDost on phones"; design-system § "Ask MechDost" chat sheet.

@@ -770,13 +770,13 @@ export const COMPONENTS: readonly ComponentDef[] = [
     code: 'CHR-ASSIST',
     page: 'Chrome',
     component:
-      'Assistant launcher and chat sheet (design 2026-12-02: 408 px sheet bottom-right from 640 px, full-height sheet on phones, starter questions when empty)',
+      'Assistant launcher and chat sheet (design 2026-12-02: 408 px sheet bottom-right from 640 px; phones a 78 % bottom sheet over the dimmed page with a grab handle (founder 2026-12-02), starter questions when empty)',
     path: '/',
     scope: '.assistant-launcher, [role="dialog"]',
     strategy: 'pairwise',
     params: [...env, { name: 'open', values: ['closed', 'first'] }],
     sweep: 8,
-    note: 'The sheet stands above the open privacy banner (never under or over it) from 640 px and covers the page on phones; it opens with a scale+fade from the launcher corner and always ends hidden after closing (unit guard test/assistant-ui.test.ts).',
+    note: 'The sheet stands above the open privacy banner (never under or over it) from 640 px; on phones it is a 78 % bottom sheet: the dimmed page shows above it, the dim area and a drag down on the handle close it, and the composer stays above the keyboard. It opens with a scale+fade from the launcher corner and always ends hidden after closing (unit guard test/assistant-ui.test.ts). The dim layer is a designed cover (modal), not a defect.',
   },
   {
     code: 'CHR-CONSENT',

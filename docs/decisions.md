@@ -4247,3 +4247,26 @@ Audit fixes (each verified in code first; tests named in docs/progress.md):
   `finder_empty_let_mechdost_choose`, `finder_empty_book_at_workshop`, `finder_empty_show_all`.
 - **WhatsApp button colour:** kept. "Ask about this product" uses `bg-whatsapp`, i.e. the approved token
   `--color-whatsapp` (#167b42, design-system token table; white text about 5.3:1); no change.
+
+## 2026-12-02 — "Ask MechDost" on phones: a 78 % bottom sheet, not full screen (founder)
+
+Founder (2026-12-02): "you don't need to make the chatbot full screen, that's a bit too much" and "you can study common
+website design trends for the chatbot". Supersedes the phone part of "chat sheet v2" (same day); desktop unchanged.
+
+- **Research (390 × 844, live sites and docs, screenshots in the session scratchpad `audit-fix-a/chat-refs/`):**
+  full screen is still the default for support widgets on phones (Intercom, Crisp, Zendesk documented, ChatGPT is a
+  page: 4 of 6), with an X at top right. The minority is a tall card of about 60–85 % with the page visible behind
+  (HubSpot about 75 % container, Tidio about 83 % in a conversation), closed by an X or a down-chevron. Zendesk users
+  have asked for an "about 80 %" option instead of its forced full screen. No reference used a grab handle. Common to
+  all: avatar and status line in the header, a pill input with a round send button, 3–4 starter chips.
+- **Decided (the founder's wish is the rule; within it, the minority tall-card pattern):** under 640 px a bottom sheet
+  of **78 % of the screen** (`min(78dvh, visible height - 8 px)`), rounded top corners, a **grab handle**, the page
+  **dimmed but visible** (`bg-navy/55`, the dim already used by the network sheets; no new colour). It stays a modal
+  (`aria-modal`, page `inert`, focus kept inside): the dim makes that visible. Closing: the X (kept, as every reference
+  does), Esc, a tap on the dim area, or a drag down of more than 96 px on the handle or header (pointer events; header
+  buttons keep their taps). Keyboard: the sheet stands on the keyboard (`--as-kb` = layout height − visual height −
+  offset) and grows to the visible area above it (`--as-vvh`), so the input is never covered; safe-area padding under
+  the composer. Motion: slide up / down as before, the dim fades (200 ms), nothing moves under reduced motion. The
+  launcher is untouched (the search-nav branch edits it).
+- **Tests:** `apps/web/test/assistant-ui.test.ts` (phone geometry, keyboard variables, dim layer with tap-to-close,
+  handle drag, dim layer not inert); state-audit row CHR-ASSIST text updated; checklist regenerated.

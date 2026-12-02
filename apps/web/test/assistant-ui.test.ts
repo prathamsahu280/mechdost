@@ -24,15 +24,29 @@ function rule(selector: string): string {
 }
 
 describe('assistant sheet layout', () => {
-  it('is one class of geometry in CSS (bottom-right sheet, full-height sheet on phones)', () => {
+  it('is one class of geometry in CSS (bottom-right sheet; a bottom sheet of about 78 % on phones)', () => {
     expect(panel).toContain('assistant-sheet fixed z-[55]');
     const sheet = rule('.assistant-sheet');
     expect(sheet).toMatch(/width:\s*min\(408px, calc\(100vw - 2rem\)\)/);
     expect(sheet).toMatch(/height:\s*min\(680px,/);
     expect(sheet).toMatch(/max-height:\s*calc\(100dvh - var\(--as-bottom\)/);
-    expect(css).toMatch(
-      /@media \(max-width: 639\.98px\) \{\s*\.assistant-sheet \{[^}]*var\(--as-vvh, 100dvh\)/,
-    );
+    // Founder 2026-12-02: "you don't need to make the chatbot full screen". Phones: 78 % of the screen, standing on the
+    // keyboard (--as-kb) and growing to the visible area above it (--as-vvh) so the input is never covered.
+    const phone = /@media \(max-width: 639\.98px\) \{\s*\.assistant-sheet \{([^}]*)\}/.exec(css)?.[1] ?? '';
+    expect(phone).toMatch(/bottom:\s*var\(--as-kb, 0px\)/);
+    expect(phone).toMatch(/height:\s*min\(78dvh, calc\(var\(--as-vvh, 100dvh\) - var\(--as-gap\)\)\)/);
+    expect(phone).toMatch(/border-radius:\s*var\(--radius-dialog\) var\(--radius-dialog\) 0 0/);
+    expect(panel).toMatch(/innerHeight - vv\.height - vv\.offsetTop/);
+  });
+
+  it('phones: the page is dimmed but visible behind; a tap on it or a drag down on the handle closes', () => {
+    expect(panel).toMatch(/data-assistant-backdrop[\s\S]{0,300}onClick=\{close\}/);
+    expect(panel).toMatch(/className="assistant-backdrop fixed inset-0 z-\[54\] bg-navy\/55 sm:hidden"/);
+    expect(panel).toContain('className="assistant-grab"');
+    expect(panel).toMatch(/onPointerDown=\{startDrag\}/);
+    expect(panel).toMatch(/if \(dy > DRAG_CLOSE_PX\) close\(\);/);
+    // The backdrop stays tappable: it is not made inert with the rest of the page.
+    expect(panel).toMatch(/return inertOutside\(el, backdropRef\.current\);/);
   });
 
   it('stands on top of the open privacy banner instead of covering it (both widths)', () => {
@@ -100,7 +114,9 @@ describe('assistant code stays out of the first load', () => {
 describe('assistant dialog semantics (accessibility review 2026-12-02)', () => {
   it('is modal on phones, where it covers the page: aria-modal and the page behind made inert', () => {
     expect(panel).toContain("aria-modal={phone ? 'true' : 'false'}");
-    expect(panel).toMatch(/if \(!open \|\| !phone \|\| !el\) return;\s*return inertOutside\(el\);/);
+    expect(panel).toMatch(
+      /if \(!open \|\| !phone \|\| !el\) return;\s*return inertOutside\(el, backdropRef\.current\);/,
+    );
   });
 
   it('a closing panel is inert, Esc is consumed (not also a page-panel Cancel) and ignores IME composition', () => {

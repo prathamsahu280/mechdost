@@ -682,13 +682,17 @@ html[data-consent-open] .assistant-sheet {
     --as-bottom: calc(1.5rem + var(--consent-h, 13rem) + 0.75rem);
   }
 }
+/* Phones (founder 2026-12-02: "you don't need to make the chatbot full screen"): a bottom sheet of 78 % of the screen
+   over the dimmed page, with a grab handle. It stands on the on-screen keyboard (--as-kb, the part of the layout
+   viewport the keyboard hides) and, while the keyboard is up, grows to the visible area above it (--as-vvh), so the
+   input is never covered; set by the panel from visualViewport. */
 @media (max-width: 639.98px) {
   .assistant-sheet {
     --as-gap: max(env(safe-area-inset-top), 0.5rem);
     inset: auto 0;
-    top: calc(var(--as-vvt, 0px) + var(--as-gap));
+    bottom: var(--as-kb, 0px);
     width: auto;
-    height: calc(var(--as-vvh, 100dvh) - var(--as-gap));
+    height: min(78dvh, calc(var(--as-vvh, 100dvh) - var(--as-gap)));
     max-height: none;
     border-bottom-width: 0;
     border-radius: var(--radius-dialog) var(--radius-dialog) 0 0;
@@ -696,6 +700,24 @@ html[data-consent-open] .assistant-sheet {
   }
   .assistant-sheet .assistant-composer {
     padding-bottom: env(safe-area-inset-bottom);
+  }
+  .assistant-grab {
+    display: block;
+    width: 42px;
+    height: 5px;
+    margin: 0 auto;
+    border-radius: 3px;
+    background: rgb(255 255 255 / 0.45);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .assistant-backdrop:not([hidden]) {
+    animation: assistant-dim 200ms ease-out;
+  }
+}
+@keyframes assistant-dim {
+  from {
+    opacity: 0;
   }
 }
 @keyframes assistant-rise {
