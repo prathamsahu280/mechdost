@@ -4641,3 +4641,11 @@ API, anything that could make it not properly functional." Branch `feat/ops-aler
 - **Not watched (no clean source):** Firebase phone-auth SMS quota, database backups, Upstash usage, Supabase egress
   (Q-OPS-3). Alternatives rejected: an external uptime SaaS (another account and vendor for something Actions does for
   free); alerts through the outbox (fails exactly when needed); Sentry alerts only (no WhatsApp, no limits).
+
+## 2026-12-03 — Night rulings: chat button stays floating (B), header logo full size, Create above the dock, watchdog on hold, alerts approved (founder)
+
+- **Chat button (Q-LAUNCH-1 = B):** the "Ask MechDost" button keeps floating bottom-right, always visible, with a bottom safe zone on every page. Passing over a control mid-scroll is accepted; at the top of the page and at the page end nothing interactive may sit under it (the `launcher` check asserts those two positions only). The /shop phone search button that sat under it at scroll 0 is moved clear. Rejected: moving it into the phone tab bar (option A).
+- **Header logo:** from 1024 px the logo keeps its full size (`nav:shrink-0`); the nav makes room instead (its icons hide between 1440 and 1599 px, where labels show). Founder: "we don't need the logo to be so small".
+- **Mechanic Network Create:** the dock's Create disc is 52 px, lifted 18 px above the bar with a ring in the dock surface, press scale; label stays on the bar's baseline. Founder: "a bit higher than the bottom bar".
+- **Ops alerts:** approved steps 1, 2, 4, 5 (code + migration 0142_ops_alerts, server recipients, submit `ops_system_alert` to Meta, one real test alert). **Step 3, the GitHub outage watchdog, is ON HOLD:** the repo will go private later and Actions minutes are scarce. `uptime-watchdog.yml` is manual-only and `deploy-failure-alert.yml` runs only when repo variable `OPS_WATCHDOG_ENABLED` is `true`. Founder's idea for later: run it from a separate, empty public repo (Q-OPS-5).
+- **Merge fix:** site search now reads `SECTION_ACCESS` (the shared admin access table from batch B) instead of the removed `SECTION_PERMISSIONS`; the suggest route always answers `pricePaise`/`priceFrom` (null/false) on every row.
