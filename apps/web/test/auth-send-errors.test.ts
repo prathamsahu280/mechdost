@@ -74,7 +74,8 @@ describe('phone code send: a fresh reCAPTCHA host per attempt (2026-11-16)', () 
   // failed as "Sign-in isn't working right now" (real-API pass 3, staff second step).
   it('empties the container and renders each verifier into a new child element', () => {
     const src = readFileSync(join(__dirname, '..', 'src', 'lib', 'auth', 'firebase-client.ts'), 'utf8');
-    const send = src.slice(src.indexOf('export async function sendPhoneCode'));
+    // The send runs in sendPhoneCodeNow since sends are queued one at a time (sign-in pass 2, 2026-12-02).
+    const send = src.slice(src.indexOf('async function sendPhoneCodeNow'));
     expect(send).toMatch(/replaceChildren\(\)/);
     expect(send).toMatch(/new RecaptchaVerifier\(a, host,/);
   });

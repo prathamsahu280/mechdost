@@ -84,6 +84,11 @@ export default async function AdminLayout({ children }: { children: ReactNode })
             'ustaad.console',
             // Admin → Usage & limits (founder 2026-11-26).
             'adminUsage',
+            // Admin → Usage & limits → System health (ops alerts, 2026-12-02).
+            'opsHealth',
+            // Admin → Layout → Search: pages and features (site search, 2026-12-03).
+            'adminSearchNav',
+            'siteSearch',
             // Admin → AI usage & cost and Admin → Chatbot (founder 2026-12-01).
             'adminAiCost',
             'adminChatbot',
