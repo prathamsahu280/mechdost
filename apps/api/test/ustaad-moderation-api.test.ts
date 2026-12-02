@@ -181,11 +181,11 @@ const report = (p: Person, targetId: string, reasonCode = 'abuse') =>
   call(p, 'POST', '/ustaad/reports', { targetType: 'post', targetId, reasonCode });
 
 describe('role-leak matrix (spec 23 § 3, security review § 4.2)', () => {
-  it('signed out 401; a customer 404 on the member route; customer, support, finance, marketing 403 on staff routes', async () => {
+  it('signed out 401; a customer 404 on the member route; customer, finance, marketing 403 on staff routes (support moderates since 2026-12-02)', async () => {
     const id = '00000000-0000-7000-8000-000000000000';
     expect((await call(null, 'POST', '/ustaad/reports', {})).status).toBe(401);
     expect((await call(customer, 'POST', '/ustaad/reports', { nonsense: true })).status).toBe(404);
-    for (const p of [customer, support, finance, marketing]) {
+    for (const p of [customer, finance, marketing]) {
       for (const [method, path, payload] of [
         ['GET', '/admin/ustaad/moderation/reports', undefined],
         ['GET', '/admin/ustaad/moderation/reports/UR-RPR-2026-AAAAAA', undefined],

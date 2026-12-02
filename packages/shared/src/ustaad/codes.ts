@@ -17,6 +17,7 @@ export const USTAAD_PERMISSIONS = [
   'ustaad:promotions',
   'ustaad:settings',
   'ustaad:takedown',
+  'ustaad:analytics',
 ] as const;
 export type UstaadPermission = (typeof USTAAD_PERMISSIONS)[number];
 

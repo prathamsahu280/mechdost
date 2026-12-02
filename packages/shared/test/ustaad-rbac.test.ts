@@ -51,20 +51,36 @@ describe('Ustaad permissions and roles (spec 23 § 3)', () => {
     expect(can([g], 'ustaad:moderate', { cityId: 'B' })).toBe(false);
   });
 
-  it('ops reads, marketing runs promotions, only super admin edits settings', () => {
+  it('ops and support moderate, marketing runs promotions and reads analytics, only super admin edits settings (founder 2026-12-02)', () => {
     const ops: readonly Permission[] = ROLES.ops_manager.permissions;
-    expect(ops).toContain('ustaad:read');
-    expect(ops).not.toContain('ustaad:moderate');
+    for (const p of ['ustaad:read', 'ustaad:moderate', 'ustaad:analytics'] as const) expect(ops).toContain(p);
+    expect(ops).not.toContain('ustaad:takedown');
+    const sup: readonly Permission[] = ROLES.support_agent.permissions;
+    for (const p of ['ustaad:read', 'ustaad:moderate'] as const) expect(sup).toContain(p);
+    for (const p of ['ustaad:takedown', 'ustaad:verify', 'ustaad:location_exact'] as const)
+      expect(sup).not.toContain(p);
     const mk: readonly Permission[] = ROLES.marketing.permissions;
     expect(mk).toContain('ustaad:promotions');
+    expect(mk).toContain('ustaad:analytics');
+    // Marketing reads counts only, never network content.
     expect(mk).not.toContain('ustaad:read');
+    expect(mk).not.toContain('ustaad:moderate');
     for (const role of Object.keys(ROLES) as (keyof typeof ROLES)[]) {
       const perms: readonly Permission[] = ROLES[role].permissions;
       if (role !== 'super_admin') expect(perms).not.toContain('ustaad:settings');
     }
-    // city_manager spreads OPS but must not gain Ustaad reads by accident.
+    // A city manager reads the network and its analytics for the assigned city, never moderates.
     const city: readonly Permission[] = ROLES.city_manager.permissions;
-    expect(city).not.toContain('ustaad:read');
+    expect(city).toContain('ustaad:read');
+    expect(city).toContain('ustaad:analytics');
+    expect(city).not.toContain('ustaad:moderate');
+    const g = grant('city_manager', { cityId: 'A' });
+    expect(can([g], 'ustaad:analytics', { cityId: 'A' })).toBe(true);
+    expect(can([g], 'ustaad:analytics', { cityId: 'B' })).toBe(false);
+    expect(ROLES.community_manager.permissions).toContain('ustaad:analytics');
+    // Finance and catalogue hold no network permission.
+    for (const role of ['finance', 'catalogue_manager'] as const)
+      expect(ROLES[role].permissions.filter((p) => p.startsWith('ustaad:'))).toEqual([]);
   });
 
   it('customers, shops and workshops hold no Ustaad permission', () => {

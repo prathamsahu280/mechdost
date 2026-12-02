@@ -1,6 +1,6 @@
 /**
  * Community manager console over HTTP (spec 23 § 3, § 13; SR-38; plan task G2): the role-leak matrix for the new
- * staff routes (signed out 401; support, finance and marketing 403; ops read-only where they read; a city-A manager
+ * staff routes (signed out 401; finance and marketing 403; a city manager read-only where they read; a city-A manager
  * 404 on city B; super admin everything), the capabilities the UI reads, the audited short-lived media URL
  * (moderators only, no-store), members search / detail / restrict / unban, the legal list, and the own audit trail.
  */
@@ -72,7 +72,6 @@ let cmRaipur2: Person;
 let cmRaipur3: Person;
 let cmBilaspur: Person;
 let ops: Person;
-let support: Person;
 let finance: Person;
 let marketing: Person;
 let author: Person;
@@ -145,8 +144,8 @@ beforeAll(async () => {
   cmRaipur2 = await person('community_manager', raipurId);
   cmRaipur3 = await person('community_manager', raipurId);
   cmBilaspur = await person('community_manager', bilaspurId);
-  ops = await person('ops_manager');
-  support = await person('support_agent');
+  // The read-only actor: a Raipur city manager (ustaad:read only); ops moderate since 2026-12-02.
+  ops = await person('city_manager', raipurId);
   finance = await person('finance');
   marketing = await person('marketing');
   author = await person();
@@ -165,7 +164,7 @@ beforeAll(async () => {
 });
 
 describe('role-leak matrix for the console routes', () => {
-  it('signed out 401; support, finance and marketing 403 on every console route', async () => {
+  it('signed out 401; finance and marketing 403 on every console route (support moderates since 2026-12-02)', async () => {
     const id = '00000000-0000-7000-8000-000000000000';
     const routes = [
       ['GET', '/admin/ustaad/console', undefined],
@@ -188,7 +187,7 @@ describe('role-leak matrix for the console routes', () => {
     ] as const;
     for (const [method, path, payload] of routes)
       expect((await call(null, method, path, payload)).status, `anon ${path}`).toBe(401);
-    for (const p of [support, finance, marketing])
+    for (const p of [finance, marketing])
       for (const [method, path, payload] of routes)
         expect((await call(p, method, path, payload)).status, `${method} ${path}`).toBe(403);
   });
