@@ -1,10 +1,12 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import type { ProfileView } from '@mechdost/shared/ustaad/dto/social';
 import { localePath } from '@/lib/locale-path';
+import { showsStaffTools, useUstaadStaffCaps } from '@/lib/ustaad/staff';
 import { btnPrimary, btnQuiet, card, LoadFailed, LoadingBlock, SampleNote, useCodeLabel } from '../common';
 import { IdChips, IdMedalRow, IdStats, RankPlate, VerifiedChip } from '../card/id-parts';
 import { UstaadIcon } from '../shell/icons';
@@ -12,6 +14,9 @@ import { BestAnswersList } from './best-answers-list';
 import { PostList } from './feed-list';
 import { ReportForm } from './post-menu';
 import { Sheet } from './sheet';
+
+// Staff tools load only for staff who open them (founder 2026-12-02).
+const StaffItemPanel = dynamic(() => import('../staff/staff-panel').then((m) => m.StaffItemPanel));
 import { useMemberName, useSocial, useSocialAction, useSocialError } from './social-common';
 
 /**
@@ -33,7 +38,9 @@ export function ProfileScreen({ handle }: { handle: string }) {
   const errorText = useSocialError('social');
   const { loaded, reload, sample, set } = useSocial((c) => c.profile(handle), `profile-${handle}`);
   const [status, setStatus] = useState('');
-  const [sheet, setSheet] = useState<null | 'menu' | 'report' | 'block'>(null);
+  const [sheet, setSheet] = useState<null | 'menu' | 'report' | 'block' | 'staff'>(null);
+  const staffCaps = useUstaadStaffCaps(useLocale());
+  const st = useTranslations('ustaad.staff');
   const [gone, setGone] = useState(false);
   const [tab, setTab] = useState<'posts' | 'best' | 'about'>('posts');
   const busy = useRef(false);
@@ -394,9 +401,11 @@ export function ProfileScreen({ handle }: { handle: string }) {
           title={
             sheet === 'report'
               ? f('reportTitle')
-              : sheet === 'block'
-                ? f('block', { name: who })
-                : t('moreActions')
+              : sheet === 'staff'
+                ? st('title')
+                : sheet === 'block'
+                  ? f('block', { name: who })
+                  : t('moreActions')
           }
           onClose={() => {
             setSheet(null);
@@ -440,6 +449,29 @@ export function ProfileScreen({ handle }: { handle: string }) {
                   </li>
                 ))}
               </ul>
+            ) : null}
+            {sheet === 'menu' && showsStaffTools(staffCaps) ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setSheet('staff');
+                }}
+                className="press mt-1 flex min-h-14 w-full items-center gap-3 rounded-xl px-3 text-left text-[16px] font-bold text-ink hover:bg-pill focus-visible:outline-3 focus-visible:outline-focus"
+              >
+                <UstaadIcon name="flag" />
+                {st('open')}
+              </button>
+            ) : null}
+            {sheet === 'staff' ? (
+              <StaffItemPanel
+                targetType="member"
+                targetId={p.member.id}
+                onDone={(msg) => {
+                  setSheet(null);
+                  setStatus(msg);
+                  moreRef.current?.focus();
+                }}
+              />
             ) : null}
             {sheet === 'block' ? (
               <div className="grid gap-4">

@@ -940,6 +940,50 @@ Founder: "in the analytics we also need analytics like how many users visited th
 
 Live test 2026-12-02 03:35 IST: a Hindi battery-fitment question ended `truncated` at the 400-token ceiling and went to the WhatsApp hand-off. Devanagari costs about 2.5× the tokens of English for the same sentence. Ceilings are now 400 (en), 500 (Hinglish), 1000 (hi) — the same answer length, so about the same cost per answer. A reply that is cut anyway keeps its whole sentences (trimmed at । . ! ?) with its product cards; only a reply with no whole sentence hands off. Code: `assistantMaxTokens`, `trimToSentence` (apps/api/src/assistant/engine.ts); test apps/api/test/assistant-length.test.ts.
 
+## 2026-12-02 — Mechanic Network RBAC, staff tools in the network, pinned/featured posts and network analytics
+
+Founder: "in the mechanic network have u not done proper rbac, what all the admins can see and what all the mechanics
+see and also the admins view in the network like it should have proper moderation stuff ykwim etc etc"; "we need a
+separate mechanic network analytics too for everything to see how much users are engaging and interacting"; "research
+properly on any other such stuff we might have missed and add them too"; on the role proposal: "yes" (ops_manager +
+support_agent get `ustaad:moderate` (+read), bans keep four-eyes; city_manager `ustaad:read` + `ustaad:analytics`
+city-scoped; marketing `ustaad:analytics` counts only; community_manager + `ustaad:analytics`); and "yes u can add
+pinned or featured post".
+
+- **RBAC (amends spec 23 § 3):** new permission `ustaad:analytics`. ops_manager: read + moderate + analytics;
+  support_agent: read + moderate (the grievance desk; no takedown, verify or exact pin); city_manager: read + analytics
+  for the assigned city; marketing: analytics only (counts, never content, never member ids or handles);
+  community_manager: + analytics. Four-eyes, self-moderation, city scope and masked phones are unchanged. Supersedes the
+  2026-11-26 line "ops read; marketing never reads the network" for those roles. Matrix before/after: spec 23 § 21-RB.
+- **Staff tools inside the network (§ 21-ST):** a staff member with `ustaad:moderate` (or `ustaad:read`, view only)
+  gets "Staff tools" on posts (⋯ sheet), comments, questions, answers (an inline disclosure, never a second sheet) and
+  profiles; a "Staff view" pill in the header. Every decision runs through the queue's own `actOnUstaadReport`: the
+  item's oldest open report in the staff member's cities, or a new `staff` report (as Members → sanction already did),
+  so archive, strikes, notices, four-eyes bans, `SELF_MODERATION`, `ustaad_events` and `audit_log` are one
+  implementation. A member target takes only warn / restrict / ban (422 `USTAAD_MEMBER_ACTION`). Members never get the
+  tools: the caps call is made only by a staff session, and every staff route is 403 for them. Reporter identities are
+  never returned (counts only).
+- **Pinned and featured posts (§ 21-ST):** `ustaad_posts.pinned_at / pin_until / pinned_by / featured_until /
+featured_by`; at most `ustaad.feed.max_pinned` (3) live pins per city (advisory lock per city, 409
+  `USTAAD_PIN_LIMIT`), optional end date ≤ 90 days; a feature lasts `ustaad.feed.feature_days` (7). Pinned posts sit on
+  top of For you in their own city (newest pin first, even past the feed window); featured posts get +50 on the
+  100-point score. Reason codes `safety_notice | great_answer | community_update | event | other` + note; every change
+  in `audit_log` (`ustaad.post_pinned` …) and `ustaad_events`. A trigger clears pin and feature the moment a post leaves
+  `visible` (removed, held, hidden, taken down), and a CHECK forbids a pinned non-visible post. Members see "Pinned by
+  MechDost" / "Featured" (en + hi, words, never colour alone).
+- **Network analytics (§ 21-AN):** a separate city-scoped table `ustaad_analytics_daily` (the site-wide
+  `analytics_daily` has no city, and community and city managers are city-scoped), filled by the worker at 03:45–06:00
+  IST, recomputing the last 7 days each night (late answers, decisions and retention mature); one transaction per day,
+  60 s statement timeout, upserts. Activity comes from `ustaad_member_active_days`, written in the same statement as the
+  existing ≤ 1-a-minute last-active touch (no new request). BRIN indexes on the day-scanned tables. The page reads only
+  roll-up rows plus one indexed "active today" count, cached five minutes; SVG charts (decision 2026-11-14), en + hi,
+  CSV of counts.
+- **Security review (lead, 2026-12-02), two fixes:** counts-only viewers get no member ids or handles in top
+  contributors; identities are shown only for members of cities inside the caller's `ustaad:read | ustaad:moderate`
+  scope (an analytics grant wider than the read grant never reveals other cities' members). Tests in db and api.
+- **Migration 0140** (additive, not applied): the two tables, the pin columns + CHECK + trigger, BRIN indexes.
+- **Research and ranking:** `docs/research/ustaad-trust-safety.md`; P1 items queued as Q-UTS-1…5, P2 items in PENDING.
+
 ## PENDING DECISIONS (ask "what's pending" to review)
 
 | #   | Topic                                                                                                                                                                                                                                                                                                            | Leaning                                                                             | When                                 |
@@ -1036,6 +1080,9 @@ can't find so user can select others and then type it".
 | 28  | Ustaad Network: certificate upload as a verification proof (founder 2026-11-26: not decided)                                                                                                                                                                                                                     | Off; owner attestation + vouches + staff approval                                                         | Later                                                                                     |
 | 29  | Device list housekeeping (2026-11-28): purge ended or long-idle `user_sessions` rows after N days; drop the old unused `sessions` table; monthly refresh of the DB-IP file by a timer instead of by hand                                                                                                         | Keep rows; leave the old table; refresh by hand (deploy runbook)                                          | Row growth is small; no data is lost by waiting                                           |
 | 30  | Mechanic network member: a "travel radius" column on `ustaad_members` (2/5/10/20 km, a Me setting), filled from the application at join (2026-12-01; today the radius lives on the application and the invite prefill)                                                                                           | Keep it on the application only                                                                           | Needs a member migration, the Me settings screen and discovery use; not needed for launch |
+| 31  | Mechanic Network transparency summary: a public monthly page of reports, removals and appeals (IT Rules monthly report is an SSMI duty at 5 million users; good practice earlier) — `docs/research/ustaad-trust-safety.md`                                                                                       | Not now; the analytics page has the numbers for staff                                                     | After launch, when the network has a month of data                                        |
+| 32  | Mechanic Network member review queues by level (Stack Overflow-style privileges: Bada / Master members review first questions and answers)                                                                                                                                                                       | Not now; staff moderate                                                                                   | Needs trust data and a few months of members                                              |
+| 33  | Mechanic Network: queue filters in the URL; per-sender notification caps; the `ustaad_grievance` ticket kind with its own 24 h / 15-day timers                                                                                                                                                                   | Staff intake for grievances; filters reset on reload                                                      | Comfort and edge cases; grievances already have a path                                    |
 
 ## 2026-10-31 — Tooling (see `research/tooling-audit.md`)
 

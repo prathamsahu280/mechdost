@@ -21,7 +21,9 @@ import { track } from '@/lib/analytics';
 import { LoadState } from '../admin-site-api';
 import { portalField } from '../portal-styles';
 import { useConsoleT } from './console-common';
+import { AnalyticsSection } from './console-analytics';
 import { MembersSection } from './console-members';
+import { PinnedSection } from './console-pinned';
 import { AuditSection, LegalSection, NamesSection } from './console-records';
 import { ReportsSection } from './console-reports';
 import { VerifySection } from './console-verify';
@@ -234,6 +236,10 @@ function CommunitySection({
       return <LegalSection caps={caps} headId={headId} />;
     case 'names':
       return <NamesSection caps={caps} headId={headId} />;
+    case 'pinned':
+      return <PinnedSection caps={caps} headId={headId} />;
+    case 'analytics':
+      return <AnalyticsSection caps={caps} headId={headId} />;
     case 'audit':
       return <AuditSection headId={headId} />;
   }

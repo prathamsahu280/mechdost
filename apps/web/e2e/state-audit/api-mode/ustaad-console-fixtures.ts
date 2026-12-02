@@ -157,6 +157,7 @@ export function ustaadConsoleMocks(c: AuditCase): Mock[] {
       verify: true,
       takedown: true,
       settings: !cm,
+      analytics: true,
       cities: cm ? ['RPR'] : null,
     })),
     {

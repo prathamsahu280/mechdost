@@ -789,3 +789,12 @@ storefront keeps its 180 KB budget. Recommended: (c) now; (a) only if field data
 
 - **Q-VEH-1 (Input, P2) Check the vehicle list before launch.** 914 models are in; 734 rows rest on builder knowledge only and 408 have approximate years (`docs/research/vehicle-catalogue.md` § Quality). Option: a second research pass against each maker's model-range page (Suzuki, Yamaha, Ola, Ather, Piaggio, Mahindra, Hyundai, Kia, Toyota, Honda Cars), then `pnpm db:seed:vehicles --update`. **Default meanwhile:** the list ships as is; years show "~" where approximate; anything missing is typed under "Other" and grows the list through Admin → Catalogue → Vehicles.
 - **Q-VEH-2 (Authorization, P1) Apply migration 0139 and run `pnpm db:seed:vehicles` on the real database** (additive; until then the picker shows two text fields because the list is empty, and old forms keep working). **Default meanwhile:** not applied.
+
+## Mechanic Network trust and safety P1 (builder, 2026-12-02; `docs/research/ustaad-trust-safety.md`)
+
+- **Q-UTS-1 (Decision, P1) Staff "Restore" without an appeal ticket** (undo a mistaken removal; a second staff member confirms). **Default meanwhile:** only an appeal (REQ ticket) overturns a removal.
+- **Q-UTS-2 (Decision, P1) Moderator notes on a member** (append-only, staff only, shown in Members). **Default meanwhile:** the note on each decision is the record.
+- **Q-UTS-3 (Decision, P1) Bulk keep / remove on the Holds queue.** **Default meanwhile:** one at a time.
+- **Q-UTS-4 (Decision, P1) Duplicate-text spam hold** (same text by one member 3 times in an hour is held). **Default meanwhile:** word lists and daily caps only.
+- **Q-UTS-5 (Decision, P1) Lock comments on a post or question.** **Default meanwhile:** remove the abusive comments.
+- **Q-UTS-6 (Authorization, P1) Apply migration 0140** (network analytics tables, pinned/featured columns, BRIN indexes; additive). **Default meanwhile:** not applied; the analytics page shows "the nightly count has not run yet" and pin calls fail until it is.

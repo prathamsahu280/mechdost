@@ -206,6 +206,18 @@ describe('moderation in place (staff browsing the network)', () => {
     ).rejects.toMatchObject({ code: 'STALE_REPORT' });
   });
 
+  it('a member target takes only warn, restrict or ban (422 for keep or remove)', async () => {
+    for (const action of ['keep', 'remove'] as const)
+      await expect(
+        staffActOnUstaadItem(t(), cm, {
+          targetType: 'member',
+          targetId: c.memberId,
+          action,
+          reasonCode: 'spam',
+        }),
+      ).rejects.toMatchObject({ code: 'USTAAD_MEMBER_ACTION' });
+  });
+
   it('a long ban from the network is only proposed (four-eyes), like the queue', async () => {
     const p = await post(b, 'Galat baat');
     const r = await staffActOnUstaadItem(t(), cm, {

@@ -125,6 +125,9 @@ export async function staffActOnUstaadItem(
   body: StaffItemActBody,
   now = new Date(),
 ): Promise<ModerationResult> {
+  // A member has no content to keep or remove: only warn, restrict or ban (as Members → sanction).
+  if (body.targetType === 'member' && (body.action === 'keep' || body.action === 'remove'))
+    throw new ValidationError('A member can be warned, restricted or banned', 'USTAAD_MEMBER_ACTION');
   return db.transaction(async (tx) => {
     const target = await loadUstaadTarget(tx, body.targetType, body.targetId);
     if (!target || !inScope(staff, target.cityId)) throw new NotFoundError('Not found');

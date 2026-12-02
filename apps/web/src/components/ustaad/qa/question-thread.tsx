@@ -13,6 +13,7 @@ import { EditedText } from '../correction/edited-text';
 import { SmartCorrection, correctForSend, type CorrectionMeta } from '../correction/smart-correction';
 import { EditSheet } from '../feed/edit-form';
 import { EditedMark } from '../feed/edited-mark';
+import { StaffItemButton } from '../staff/staff-item-button';
 import { ListenButton } from '../media/listen-button';
 import { UploadProgress } from '../media/upload-progress';
 import { VoiceNote } from '../media/voice-note';
@@ -169,6 +170,7 @@ export function QuestionThread({ code }: { code: string }) {
 
       <div className="flex flex-wrap items-center gap-2">
         <SaveControl kind="question" id={q.id} saved={q.savedByMe} />
+        <StaffItemButton targetType="question" targetId={q.id} />
         {q.mine ? (
           <button
             type="button"
@@ -340,6 +342,7 @@ function AnswerBubble({
       <div className="mt-3 flex flex-wrap items-center gap-2">
         {a.body !== null ? <ListenButton text={a.body} /> : null}
         <SaveControl kind="answer" id={a.id} saved={a.savedByMe} />
+        <StaffItemButton targetType="answer" targetId={a.id} />
         {a.mine ? null : (
           <button
             type="button"

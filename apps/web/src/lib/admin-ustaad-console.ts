@@ -14,6 +14,8 @@ export const CONSOLE_SECTIONS = [
   'members',
   'legal',
   'names',
+  'pinned',
+  'analytics',
   'audit',
 ] as const;
 export type ConsoleSection = (typeof CONSOLE_SECTIONS)[number];
@@ -30,6 +32,9 @@ export function consoleSectionsFor(caps: ConsoleCapsView): ConsoleSection[] {
     if (READS.includes(s)) return caps.read || caps.moderate;
     if (s === 'verify') return caps.verify;
     if (s === 'legal') return caps.takedown || caps.moderate;
+    // Founder 2026-12-02: pinned/featured posts for readers and moderators; analytics for `ustaad:analytics`.
+    if (s === 'pinned') return caps.read || caps.moderate;
+    if (s === 'analytics') return caps.analytics;
     return true;
   });
 }

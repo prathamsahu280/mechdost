@@ -34,7 +34,10 @@ export function StaffItemPanel({
   targetId: string;
   onDone: (message: string) => void;
 }) {
-  const t = useTranslations('ustaad.staff');
+  const staffT = useTranslations('ustaad.staff');
+  // Keys built from codes (act_*, done_*, pin_*, err_*): every code has a key (unit test).
+  const t = (key: string, values?: Record<string, string | number>) =>
+    (staffT as unknown as (k: string, v?: Record<string, string | number>) => string)(key, values);
   const r = useTranslations('ustaad.feed');
   const locale = useLocale();
   const caps = useUstaadStaffCaps(locale);
@@ -100,7 +103,7 @@ export function StaffItemPanel({
 
   async function toggle(kind: 'pin' | 'feature', on: boolean) {
     const ver = status?.version;
-    if (busy || ver === null || ver === undefined) return;
+    if (busy || typeof ver !== 'number') return;
     setBusy(true);
     const res = await adminApi(locale, `/admin/ustaad/posts/${targetId}/${kind}`, PostPinResultDto, {
       method: 'POST',
@@ -279,7 +282,7 @@ export function StaffItemPanel({
         </form>
       ) : null}
 
-      {caps?.moderate && targetType === 'post' && status?.version != null ? (
+      {caps?.moderate && targetType === 'post' && typeof status?.version === 'number' ? (
         <div className="grid gap-2">
           {pinReasons ? (
             <>
