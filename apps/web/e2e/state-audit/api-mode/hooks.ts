@@ -11,6 +11,7 @@ import { clickIfPresent } from './hook-click.ts';
 import { HOME_JOB_CODE } from './home-fixtures.ts';
 import { installApi } from './mock-api.ts';
 import { mockFirebase, persistedUser } from './session.ts';
+import { WELCOME_KEY } from '../../../src/lib/auth/welcome-flag.ts';
 import {
   prepareAttest,
   prepareJoin,
@@ -817,12 +818,19 @@ async function prepareApi(page: Page, c: AuditCase): Promise<string[]> {
 export const apiHooks: ApiHooks = {
   async install(page, c, now) {
     const uid = UID[c.auth] ?? UID.customer ?? 'audit-customer';
-    await mockFirebase(page, uid, PHONE, now);
+    await mockFirebase(page, uid, PHONE, now, c.code !== 'API-HOME-WELCOME');
     return installApi(page, c, auditMocksFor(c));
   },
   seed(c, now) {
     const uid = UID[c.auth];
-    return uid ? persistedUser(uid, PHONE, now) : {};
+    if (!uid) return {};
+    // Home welcome (founder 2026-12-02): an account just created here, email not verified yet.
+    if (c.code === 'API-HOME-WELCOME')
+      return {
+        ...persistedUser(uid, PHONE, now, false),
+        [WELCOME_KEY]: JSON.stringify({ uid, at: now }),
+      };
+    return persistedUser(uid, PHONE, now);
   },
   prepare: prepareApi,
 };

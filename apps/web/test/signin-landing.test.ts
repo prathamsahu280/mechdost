@@ -14,12 +14,12 @@ describe('after sign-in: where to go', () => {
     expect(afterSignInPath({ next: null, role: 'customer', locale: 'hi' })).toBe('/hi');
   });
 
-  it('a brand-new account still finishes sign-up on its account page (greeting, email check), unless a return path was set', () => {
-    expect(afterSignInPath({ next: null, role: 'customer', locale: 'en', signUp: true })).toBe('/account');
-    expect(afterSignInPath({ next: null, role: 'customer', locale: 'hi', signUp: true })).toBe('/hi/account');
-    expect(afterSignInPath({ next: '/checkout', role: 'customer', locale: 'en', signUp: true })).toBe(
-      '/checkout',
-    );
+  it('a brand-new account lands on the home page too (founder 2026-12-02, Q-LAND-1); a return path still wins', () => {
+    expect(afterSignInPath({ next: null, role: 'customer', locale: 'en' })).toBe('/');
+    expect(afterSignInPath({ next: null, role: 'customer', locale: 'hi' })).toBe('/hi');
+    expect(afterSignInPath({ next: '/checkout', role: 'customer', locale: 'en' })).toBe('/checkout');
+    // @ts-expect-error the sign-up exception is gone: no `signUp` option any more
+    afterSignInPath({ next: null, role: 'customer', locale: 'en', signUp: true });
   });
 
   it('staff land on the admin home, partners on their portal', () => {

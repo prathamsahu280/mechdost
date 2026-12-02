@@ -105,7 +105,12 @@ test('sign up with a phone code, then email and password; the account area knows
   expect(codes.some((c) => c.email === email && c.requestType === 'VERIFY_EMAIL')).toBe(true);
 
   await page.getByRole('button', { name: 'Continue' }).click();
-  await expect(page).toHaveURL(/\/account$/, SLOW);
+  // New accounts land on the home page too (founder 2026-12-02, Q-LAND-1): it greets them and asks for the email check.
+  await expect(page).toHaveURL(HOME, SLOW);
+  const welcome = page.getByRole('region', { name: `Welcome to MechDost, ${name}` });
+  await expect(welcome).toBeVisible(SLOW);
+  await expect(welcome.getByRole('link', { name: 'Verify email' })).toBeVisible();
+  await page.goto('/account');
   await expect(page.getByRole('heading', { name: `Hello, ${name}` })).toBeVisible();
 
   // Until the link is opened: the pill says so, and the card can send the link again.

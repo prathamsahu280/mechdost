@@ -132,6 +132,9 @@ test.describe('sign-in (spec 01: phone OTP once, then password)', () => {
     await expect(page.getByText("The passwords don't match.")).toBeVisible();
     await confirm.fill('my bike is blue');
     await page.getByRole('button', { name: 'Create account' }).click();
+    // New accounts land on the home page (founder 2026-12-02, Q-LAND-1); the account page greets them.
+    await expect(page).toHaveURL(/^https?:\/\/[^/]+\/$/);
+    await page.goto('/account');
     await expect(page.getByRole('heading', { name: 'Hello, Neha Gupta' })).toBeVisible();
 
     // The password is never stored in plain text; next time email + password signs in.
@@ -140,6 +143,8 @@ test.describe('sign-in (spec 01: phone OTP once, then password)', () => {
     await page.goto('/account/profile');
     await signOut(page);
     await signIn(page, 'neha@example.com', '/login', 'my bike is blue');
+    await expect(page).toHaveURL(/^https?:\/\/[^/]+\/$/);
+    await page.goto('/account');
     await expect(page.getByRole('heading', { name: 'Hello, Neha Gupta' })).toBeVisible();
   });
 

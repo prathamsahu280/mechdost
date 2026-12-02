@@ -9,18 +9,13 @@ const LOGIN_PAGE = /^(\/hi)?\/login\/?$/;
  * page"). A same-site return path (`next`, set by checkout, booking, the network, admin…) wins for every role; it is
  * re-checked here (`safeNext`: no other origin, no `//`, no backslash, no control characters) and never points back
  * at the sign-in page. Otherwise customers land on the home page of their language, partners on their portal and
- * staff on the admin home. A brand-new account (`signUp`) still finishes on its account page, where the greeting and
- * the "verify your email" card are.
+ * staff on the admin home. A brand-new account lands on the home page too (founder 2026-12-02, Q-LAND-1); the home
+ * page greets it and reminds it to verify its email (`components/home/welcome-reminder*`).
  */
-export function afterSignInPath(input: {
-  next: string | null;
-  role: DemoRole;
-  locale: string;
-  signUp?: boolean;
-}): string {
+export function afterSignInPath(input: { next: string | null; role: DemoRole; locale: string }): string {
   const next = safeNext(input.next);
   if (next && !LOGIN_PAGE.test(new URL(next, 'https://mechdost.invalid').pathname)) return next;
   const prefix = input.locale === 'hi' ? '/hi' : '';
-  if (input.role === 'customer') return input.signUp ? `${prefix}/account` : prefix || '/';
+  if (input.role === 'customer') return prefix || '/';
   return `${prefix}${homeFor(input.role)}`;
 }

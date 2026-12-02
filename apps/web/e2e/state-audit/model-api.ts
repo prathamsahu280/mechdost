@@ -1029,6 +1029,24 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     realApi: true,
   },
 
+  // ─────────────── Home welcome for a new account (founder 2026-12-02, Q-LAND-1) ───────────────
+  {
+    code: 'API-HOME-WELCOME',
+    page: 'Home (/), real sign-in, an account just created on this device',
+    component:
+      'Welcome + verify-email reminder: fixed card above the assistant button, title with the name, the link sent to the email, one "Verify email" link and a close button; email not verified yet',
+    path: '/',
+    scope: '[data-welcome-reminder]',
+    strategy: 'pairwise',
+    params: [...env, { name: 'auth', values: ['customer'] }, stress],
+    checks: [...BASE_CHECKS, 'axe'],
+    sweep: 10,
+    note:
+      API_NOTE +
+      ' Seeds the welcome mark (lib/auth/welcome-flag.ts) and a Firebase user whose email is not verified (api-mode/session.ts).',
+    realApi: true,
+  },
+
   // ─────────────── Admin → My Garage (2026-11-29) ───────────────
   {
     code: 'API-ADM-GARAGE',

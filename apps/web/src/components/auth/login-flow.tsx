@@ -31,6 +31,7 @@ import type * as RealClientModule from '@/lib/auth/firebase-client';
 import type { PasswordResult } from '@/lib/auth/firebase-client';
 import { createAnnouncer } from '@/lib/auth/announcer';
 import { afterSignInPath } from '@/lib/auth/landing';
+import { writeWelcome } from '@/lib/auth/welcome-flag';
 import { startTiming, type AuthFlow, type AuthOutcome, type AuthTiming } from '@/lib/auth/auth-timing';
 import {
   attemptWithProof,
@@ -65,6 +66,15 @@ type Step =
 const REAL = AUTH_MODE === 'firebase';
 /** Firebase is heavy: loaded only when a real-mode step needs it (JS budget, L63). */
 type RealClient = typeof RealClientModule;
+
+/** Browser storage, or null where it is blocked (private mode). */
+const browserStore = (): Storage | null => {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+};
 let realClient: Promise<RealClient> | null = null;
 const real = () => (realClient ??= import('@/lib/auth/firebase-client'));
 const turnstile = () => import('@/lib/auth/turnstile');
@@ -312,7 +322,7 @@ export function LoginFlow() {
     }
     // Landing (founder 2026-12-02): a same-site return path wins; otherwise customers go home, partners and staff to
     // their own area (`afterSignInPath`, which also refuses open redirects and the sign-in page itself).
-    router.push(afterSignInPath({ next, role: account.role, locale, signUp: event.startsWith('sign_up') }));
+    router.push(afterSignInPath({ next, role: account.role, locale }));
     return 'leaving';
   }
 
@@ -870,6 +880,10 @@ export function LoginFlow() {
       await r.resendVerification(locale);
       const saved = (await r.saveProfile(me, { name, language })) ?? me;
       void import('@/lib/cart-sync').then((m) => m.mergeAtSignIn(locale === 'hi' ? 'hi' : 'en'));
+      // New accounts land on the home page (founder 2026-12-02): mark this device so it greets the account and reminds
+      // it to verify its email (`components/home/welcome-reminder.tsx`).
+      const uid = await r.currentUid(locale);
+      if (uid) writeWelcome(browserStore(), { uid, now: Date.now() });
       setCreated({ account: adoptRealAccount({ ...saved, name }), email });
       track('click', { id: 'sign_up', path: window.location.pathname });
       track('auth_signup_completed', { path: window.location.pathname });

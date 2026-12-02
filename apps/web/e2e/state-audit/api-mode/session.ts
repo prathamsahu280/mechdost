@@ -47,12 +47,17 @@ export function fakeIdToken(uid: string, now: number): string {
 }
 
 /** The localStorage entry that makes Firebase's SDK start with this user signed in. */
-export function persistedUser(uid: string, phone: string, now: number): Record<string, string> {
+export function persistedUser(
+  uid: string,
+  phone: string,
+  now: number,
+  emailVerified = true,
+): Record<string, string> {
   const token = fakeIdToken(uid, now);
   const user = {
     uid,
     email: `${uid}@audit.invalid`,
-    emailVerified: true,
+    emailVerified,
     phoneNumber: `+91${phone}`,
     isAnonymous: false,
     providerData: [],
@@ -70,7 +75,13 @@ export function persistedUser(uid: string, phone: string, now: number): Record<s
 }
 
 /** Answers Firebase's two token calls. Register after the harness's "abort every other origin" route. */
-export async function mockFirebase(page: Page, uid: string, phone: string, now: number): Promise<void> {
+export async function mockFirebase(
+  page: Page,
+  uid: string,
+  phone: string,
+  now: number,
+  emailVerified = true,
+): Promise<void> {
   const token = fakeIdToken(uid, now);
   await page.route('https://identitytoolkit.googleapis.com/**', (route) =>
     route.fulfill({
@@ -80,7 +91,7 @@ export async function mockFirebase(page: Page, uid: string, phone: string, now: 
           {
             localId: uid,
             email: `${uid}@audit.invalid`,
-            emailVerified: true,
+            emailVerified,
             phoneNumber: `+91${phone}`,
             providerUserInfo: [],
             createdAt: String(now - 86_400_000),
