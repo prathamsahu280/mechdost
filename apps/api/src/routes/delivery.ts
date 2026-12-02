@@ -116,6 +116,7 @@ import type { RateRule } from '../rate-limit/limiter';
 import type { AppDeps, AppEnv } from '../types';
 import { validationHook } from '../validation';
 import { errorResponses } from './schemas';
+import { ownedShopIds } from './shop-owner';
 import { body, conflict, json } from './service-schemas';
 
 /**
@@ -695,7 +696,8 @@ export function deliveryShopRoutes(deps: AppDeps, cache: SessionCache) {
         const b = c.req.valid('json');
         return c.json(
           await requestShopDeliveryMode(deps.db, {
-            shopIds: shops(c, 'orders:fulfil'),
+            // Owner only (spec 24, audit batch B): staff of the shop hold orders:fulfil too.
+            shopIds: ownedShopIds(c, c.req.valid('param').shopId, 'orders:fulfil'),
             shopId: c.req.valid('param').shopId,
             staffUserId: me(c),
             requestedMode: b.requestedMode,
@@ -715,8 +717,11 @@ export function deliveryShopRoutes(deps: AppDeps, cache: SessionCache) {
         { params: z.object({ shopId: Uuid('shopId'), requestId: Uuid('requestId') }) },
       ),
       async (c) => {
+        const { shopId } = c.req.valid('param');
+        ownedShopIds(c, shopId, 'orders:fulfil');
         await withdrawShopDeliveryModeRequest(deps.db, {
-          shopIds: shops(c, 'orders:fulfil'),
+          // Only a request of the shop named in the path, and only by its owner.
+          shopIds: [shopId],
           requestId: c.req.valid('param').requestId,
           staffUserId: me(c),
         });
