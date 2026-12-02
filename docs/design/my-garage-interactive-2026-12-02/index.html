@@ -753,7 +753,14 @@
     place-items: center;
   }
   .plate b {
+    white-space: nowrap;
     padding: 4px 6px;
+  }
+  .tilt-msg {
+    margin: 10px 0 0;
+    font-size: 13px;
+    color: var(--soft);
+    text-align: center;
   }
   .dots {
     display: flex;
@@ -1116,6 +1123,7 @@
     </div>
     <div class="dots" id="dots" aria-hidden="true"></div>
     <p class="sr" id="live" aria-live="polite"></p>
+    <p class="tilt-msg" id="tiltMsg" hidden></p>
   </section>
 
   <section class="card" id="partCard" hidden aria-labelledby="partTitle"></section>
@@ -1304,7 +1312,7 @@
           ],
           [
             'Tilt',
-            'the vehicle leans with the pointer; on phones only after you tap Tilt (the browser asks first).',
+            'the vehicle leans with the pointer; on phones only after you tap Tilt (the browser asks first). Phone tilt cannot be tried inside the published demo page, which blocks motion sensors.',
           ],
           [
             'Tap a part',
@@ -1447,7 +1455,10 @@
           ],
           ['रोलर शटर', 'गैराज खुलने पर और वाहन बदलने पर ऊपर उठता है।'],
           ['वाहनों के बीच स्वाइप', 'बे को खींचें, तीर, कीबोर्ड तीर या नीचे की पट्टी; दीवार और फ़र्श वाहन से धीमे चलते हैं।'],
-          ['झुकाव', 'वाहन पॉइंटर के साथ झुकता है; फ़ोन पर तभी जब आप झुकाव दबाएँ (ब्राउज़र पहले पूछता है)।'],
+          [
+            'झुकाव',
+            'वाहन पॉइंटर के साथ झुकता है; फ़ोन पर तभी जब आप झुकाव दबाएँ (ब्राउज़र पहले पूछता है)। प्रकाशित डेमो पेज मोशन सेंसर रोकता है, इसलिए वहाँ फ़ोन का झुकाव नहीं चलेगा।',
+          ],
           ['पुर्ज़े पर टैप', 'टायर, बैटरी, इंजन ऑयल और कागज़ात का एक कार्ड एक बार में खुलता है; Esc या बंद करें से वापस।'],
           ['घूमता ओडोमीटर', 'अंक नई रीडिंग तक घूमते हैं; ऑयल की बची दूरी बदलती है।'],
           ['सर्विस ज़रूरी की धड़कन', 'जल्द ज़रूरी जाँच बिंदु धड़कता है (कम मोशन सेटिंग में रुक जाता है)।'],
@@ -1800,8 +1811,8 @@
     /* check points in viewBox units */
     const SPOTS = {
       scooter: { tyre: [312, 158], battery: [234, 128], oil: [150, 150], papers: [156, 84] },
-      motorcycle: { tyre: [306, 146], battery: [146, 109], oil: [214, 116], papers: [218, 76] },
-      hatchback: { tyre: [304, 152], battery: [340, 104], oil: [296, 92], papers: [230, 68] },
+      motorcycle: { tyre: [306, 146], battery: [142, 109], oil: [218, 130], papers: [212, 66] },
+      hatchback: { tyre: [304, 152], battery: [356, 114], oil: [284, 96], papers: [212, 68] },
       auto: { tyre: [318, 160], battery: [164, 86], oil: [90, 128], papers: [256, 78] },
     };
     const PARTS = ['tyre', 'battery', 'oil', 'papers'];
@@ -1874,7 +1885,7 @@
     }
 
     /* ---------- render ---------- */
-    function renderVehicle(animDir) {
+    function renderVehicle(animDir, keepOdo) {
       const v = V[cur];
       const u = 'b' + cur;
       let spots = '';
@@ -1896,7 +1907,7 @@
         void veh.offsetWidth;
         veh.classList.add('roll-in');
       }
-      renderOdo(null);
+      if (!keepOdo) renderOdo(null);
     }
     function renderRail() {
       $('rail').innerHTML = V.map(
@@ -2135,21 +2146,43 @@
         setTilt(0, 0);
         return;
       }
+      const say = (k) => {
+        const m = $('tiltMsg');
+        m.textContent = t()[k];
+        m.hidden = false;
+        $('live').textContent = t()[k];
+      };
+      $('tiltMsg').hidden = true;
       const DOE = window.DeviceOrientationEvent;
       if (!DOE) {
-        $('live').textContent = t().tiltNone;
+        say('tiltNone');
         return;
       }
       const start = () => {
         tiltOn = true;
         btn.setAttribute('aria-pressed', 'true');
+        let heard = false;
+        const first = (e) => {
+          if (e.gamma != null) heard = true;
+        };
+        window.addEventListener('deviceorientation', first);
         window.addEventListener('deviceorientation', onOrient);
+        /* no sensor reading within a second (desktop, or a page frame that blocks motion): switch back off */
+        setTimeout(() => {
+          window.removeEventListener('deviceorientation', first);
+          if (!heard && tiltOn) {
+            tiltOn = false;
+            window.removeEventListener('deviceorientation', onOrient);
+            btn.setAttribute('aria-pressed', 'false');
+            say('tiltNone');
+          }
+        }, 1000);
       };
       if (typeof DOE.requestPermission === 'function') {
         /* must be called inside the click, synchronously (iOS Safari) */
         DOE.requestPermission()
-          .then((s) => (s === 'granted' ? start() : ($('live').textContent = t().tiltDenied)))
-          .catch(() => ($('live').textContent = t().tiltDenied));
+          .then((r) => (r === 'granted' ? start() : say('tiltDenied')))
+          .catch(() => say('tiltDenied'));
       } else start();
     });
 
@@ -2180,7 +2213,7 @@
       $('live').textContent = t().kmSaved(fmt(km));
       /* the oil point may now be due: refresh check points without the roll-in */
       const keep = openPart;
-      renderVehicle(0);
+      renderVehicle(0, true);
       openPart = keep;
       renderPart(false);
     });
