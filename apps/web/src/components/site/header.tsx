@@ -205,6 +205,7 @@ export function Header({
     garage: c('menuGarage'),
     saved: c('menuSaved'),
     portal: c('menuPortal'),
+    staffExpired: c('menuStaffExpired'),
     mechanics: c('menuMechanics'),
     dark: theme('toggle'),
     language: lang('switch'),

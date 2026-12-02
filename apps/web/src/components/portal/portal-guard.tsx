@@ -7,6 +7,8 @@ import { createContext, useContext, type ReactNode } from 'react';
 import { useSession, type DemoAccount, type DemoRole } from '@/demo/session';
 import { signOutEverywhere } from '@/lib/auth/sign-out';
 import { useHydrated } from '@/demo/store';
+import { StaffResignInCard } from '../auth/staff-resign-in-card';
+import { useStaffSessionExpired } from '@/lib/auth/staff-session';
 import { SessionEndedNotice } from '../auth/session-ended-notice';
 
 const PortalAccountContext = createContext<DemoAccount | null>(null);
@@ -46,8 +48,12 @@ export function PortalGuard({
   const prefix = useLocale() === 'hi' ? '/hi' : '';
   const hydrated = useHydrated();
   const session = useSession();
+  const staffExpired = useStaffSessionExpired();
 
   if (!hydrated) return <div className="skeleton h-96 rounded-card" aria-hidden="true" />;
+  // Founder 2026-12-02: an admin page of a staff member whose staff session ended is one calm card, not error boxes.
+  if (role === 'admin' && staffExpired)
+    return <StaffResignInCard ns="portal" track="admin_staff_resignin_click" />;
   if (session?.role !== role) {
     return (
       <div className="rounded-card border border-line-card bg-surface p-6 shadow-card tab:p-8">

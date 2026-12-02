@@ -55,6 +55,8 @@ export interface DemoAccount {
    * account can run a shop and a workshop, or be an approved mechanic. Absent on demo accounts (their role says it).
    */
   partnerKinds?: PartnerKind[];
+  /** A real account with a staff grant whose staff session expired (from `GET /v1/me`; founder 2026-12-02). */
+  staffSessionExpired?: boolean;
   language: 'en' | 'hi';
   vehicles: DemoVehicle[];
   addresses: DemoAddress[];

@@ -9,6 +9,7 @@ import type { ApiResult } from '@/lib/orders-api';
 import { ustaadClient, type UstaadClient } from '@/lib/ustaad/client';
 import { memberGateView } from '@/lib/ustaad/standing-view';
 import { MemberName, PehchaanTag } from './common/pehchaan-tag';
+import { StaffResignInCard } from '@/components/auth/staff-resign-in-card';
 import { UstaadNotEligible } from './not-eligible';
 
 // Loaded only for a banned or limited member (rare), so the pages' first load does not grow (rule 6).
@@ -201,6 +202,8 @@ export function BannedGate({
 }) {
   const { loaded } = useUstaad((c) => c.me(), 'gate-me');
   if (memberGateView(loaded) === 'banned') return <BannedScreen />;
+  if (memberGateView(loaded) === 'staff_2fa')
+    return <StaffResignInCard ns="ustaad.shell" track="ustaad_staff_resignin_click" />;
   if (memberGateView(loaded) === 'not_eligible') return notEligible ?? <UstaadNotEligible />;
   return <>{children}</>;
 }
@@ -224,6 +227,8 @@ export function MemberGate({ children }: { children: ReactNode }) {
   if (view === 'loading') return <LoadingBlock />;
   // SIM-P27: a banned member sees why, until when and the appeal, never each page's "check your internet".
   if (view === 'banned') return <BannedScreen />;
+  if (view === 'staff_2fa')
+    return <StaffResignInCard ns="ustaad.shell" track="ustaad_staff_resignin_click" />;
   if (view === 'not_eligible') return <UstaadNotEligible />;
   // Not a member yet: staff previewing (member null) or a signed-in viewer the gate let in (a preview tester, or
   // anyone once the network is open) answered USTAAD_NOT_MEMBER.

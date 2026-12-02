@@ -108,7 +108,7 @@ export function forgetAccountOnDevice(): void {
  * session cleared synchronously, the Firebase sign-out is awaited, and then the home page is loaded fresh
  * (`location.replace`), so no data of the signed-out account survives in memory and Back does not return to it.
  */
-export async function signOutEverywhere(): Promise<void> {
+export async function signOutEverywhere(returnTo?: string): Promise<void> {
   const root = document.documentElement;
   root.setAttribute(SIGNING_OUT_ATTRIBUTE, '');
   forgetAccountOnDevice();
@@ -141,5 +141,7 @@ export async function signOutEverywhere(): Promise<void> {
     ]);
     if (!ended) await forgetSavedFirebaseSession();
   }
-  window.location.replace(root.lang === 'hi' ? '/hi' : '/');
+  const prefix = root.lang === 'hi' ? '/hi' : '';
+  // A staff member whose staff session expired signs in again and lands back where they were (founder 2026-12-02).
+  window.location.replace(returnTo ? `${prefix}/login?next=${encodeURIComponent(returnTo)}` : prefix || '/');
 }

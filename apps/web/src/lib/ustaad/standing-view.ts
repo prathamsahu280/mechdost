@@ -41,12 +41,14 @@ type GateLoad =
  */
 export function memberGateView(
   loaded: GateLoad,
-): 'loading' | 'banned' | 'limited' | 'join' | 'not_eligible' | 'member' {
+): 'loading' | 'banned' | 'limited' | 'join' | 'not_eligible' | 'staff_2fa' | 'member' {
   if (loaded.state === 'loading') return 'loading';
   if (loaded.state === 'error') {
     if (loaded.code === 'USTAAD_BANNED') return 'banned';
     // Founder 2026-11-30: only workshops (owner, staff) and approved mechanics; the card says how to get in.
     if (loaded.code === 'USTAAD_NOT_ELIGIBLE') return 'not_eligible';
+    // Founder 2026-12-02: staff whose staff session ended are asked to sign in again, not called ineligible.
+    if (loaded.code === 'STAFF_2FA_REQUIRED') return 'staff_2fa';
     if (loaded.code === 'USTAAD_NOT_MEMBER') return 'join';
     return 'member';
   }

@@ -11,6 +11,8 @@ export interface RealMe {
   email: string | null;
   emailVerified: boolean;
   language: string;
+  /** `GET /v1/me`: a staff grant exists but its staff session expired (no permissions leak). */
+  staffSessionExpired?: boolean;
   roles: { role: string; shopId: string | null; workshopId: string | null }[];
 }
 
