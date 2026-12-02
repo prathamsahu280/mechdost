@@ -200,7 +200,10 @@ export function WorkshopFinderApi() {
             />
           </div>
         ) : null}
-        <div className={`mt-4 grid gap-3 tab:grid-cols-[1fr_1fr_auto] tab:items-end ${home ? 'hidden' : ''}`}>
+        {/* Phones: the fields stop short of the "Ask MechDost" button's lane (Q-LAUNCH-1 B, 2026-12-03). */}
+        <div
+          className={`mt-4 grid gap-3 max-tab:pr-[60px] tab:grid-cols-[1fr_1fr_auto] tab:items-end ${home ? 'hidden' : ''}`}
+        >
           <div>
             <label htmlFor="finder-pin" className="text-xs font-bold text-muted">
               {t('pinLabel')}

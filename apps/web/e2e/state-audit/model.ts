@@ -83,7 +83,7 @@ export const CHECK_TEXT: Readonly<Record<Check, string>> = {
   overlap: 'no two controls or text lines overlap, also while each control is hovered and focused',
   covered: 'no control or text is painted over by another control (hover backgrounds included)',
   launcher:
-    'a floating button (assistant launcher, data-floating-overlay) never sits over a price or a control at any scan position (it may cover plain text only)',
+    'a floating button (assistant launcher, data-floating-overlay) never sits over a price or a control on the unscrolled page and at the page end (founder 2026-12-03, Q-LAUNCH-1 B: passing under it while scrolling is accepted; it may cover plain text)',
   clipped: 'no text is clipped; ellipsis only where designed and never on prices or button labels',
   aligned: 'cards in a row are equal height with aligned action rows; table cells line up across columns',
   tap: 'every target is at least 24 px (or spaced); under 44 px is noted',

@@ -520,7 +520,9 @@ export function ShopBrowser({
         </div>
         <button
           type="submit"
-          className="press min-h-11 rounded-button bg-accent-button px-3 text-sm font-bold text-white hover:bg-accent-button-hover"
+          // Phones: a left-aligned button, so the floating "Ask MechDost" button never sits on it when the page opens
+          // (founder 2026-12-03, Q-LAUNCH-1 B: nothing interactive under it at the top and at the end of a page).
+          className="press min-h-11 rounded-button bg-accent-button px-3 text-sm font-bold text-white hover:bg-accent-button-hover max-tab:justify-self-start max-tab:px-6"
         >
           {c('searchSubmit')}
         </button>

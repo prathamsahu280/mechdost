@@ -158,7 +158,8 @@ function DemoWorkshopFinder() {
         <h2 id="finder-title" className="font-heading text-lg font-extrabold text-ink">
           {t('title')}
         </h2>
-        <div className="mt-4 grid gap-3 tab:grid-cols-[1fr_1fr_auto] tab:items-end">
+        {/* Phones: the fields stop short of the "Ask MechDost" button's lane (Q-LAUNCH-1 B, 2026-12-03). */}
+        <div className="mt-4 grid gap-3 max-tab:pr-[60px] tab:grid-cols-[1fr_1fr_auto] tab:items-end">
           <div>
             <label htmlFor="finder-pin" className="text-xs font-bold text-muted">
               {t('pinLabel')}

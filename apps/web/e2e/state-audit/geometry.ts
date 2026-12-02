@@ -689,6 +689,10 @@ export async function auditDom(opts: DomAuditOptions): Promise<Finding[]> {
       return line ? inter(line, textClip(it.el)) : null;
     };
     /** What paints over the item's centre right now (null: nothing, or something that is allowed to). */
+    // Founder 2026-12-03 (Q-LAUNCH-1, option B): the floating button stays visible and pages end with a safe zone, so
+    // it promises a clear spot only where a visitor rests: the unscrolled page and the page end. Content passing under
+    // it while scrolling is accepted, so the `launcher` rule is judged only at those two positions (set below).
+    let launcherAt = false;
     const coveredBy = (it: Item): { hit: Element; r: R } | null => {
       const r = now(it);
       if (!r || empty(r)) return null;
@@ -701,6 +705,7 @@ export async function auditDom(opts: DomAuditOptions): Promise<Finding[]> {
       // control or a price (check `launcher`, QA V5; in every row's base checks since audit 2026-12-02).
       const launcherHit =
         has('launcher') &&
+        launcherAt &&
         hit.closest('.assistant-launcher, [data-floating-overlay]') !== null &&
         (it.kind === 'control' || it.el.textContent.includes('₹'));
       if (inFixed(hit) && !it.fixed && !launcherHit) return null;
@@ -761,6 +766,18 @@ export async function auditDom(opts: DomAuditOptions): Promise<Finding[]> {
       window.scrollTo(0, start);
       await frame();
     } else await probe();
+    if (has('launcher') && !opts.local) {
+      const start = window.scrollY;
+      for (const y of [0, document.documentElement.scrollHeight - vh]) {
+        window.scrollTo(0, Math.max(0, y));
+        await frame();
+        launcherAt = true;
+        await probe();
+        launcherAt = false;
+      }
+      window.scrollTo(0, start);
+      await frame();
+    }
   }
 
   // ── clipped ──

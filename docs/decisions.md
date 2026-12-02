@@ -4288,3 +4288,16 @@ website design trends for the chatbot". Supersedes the phone part of "chat sheet
   launcher is untouched (the search-nav branch edits it).
 - **Tests:** `apps/web/test/assistant-ui.test.ts` (phone geometry, keyboard variables, dim layer with tap-to-close,
   handle drag, dim layer not inert); state-audit row CHR-ASSIST text updated; checklist regenerated.
+
+## 2026-12-03 — "Ask MechDost" stays floating and visible; clear spot at rest only (founder, Q-LAUNCH-1 = B)
+
+After seeing the options (gutter, tab-bar slot, accept overlap): **B**. The launcher stays a floating, always-visible
+button with the bottom safe zone (phones 144 px + safe area, from 1024 px 80 px); content passing under it while the
+page scrolls is accepted. What it promises: **nothing interactive under it where a visitor rests: the unscrolled page
+and the page end**, at every row and both widths. The state-audit `launcher` check (every row's base checks) judges
+exactly those two positions (`e2e/state-audit/geometry.ts`), not each scan step. Pages fixed for the first view at
+390 × 844 (measured locally): /shop's Search button is left-aligned with its own width on phones, the home hero search
+box and the /workshops PIN / vehicle / location row stop 60 px short of the button's lane on phones. Still under it at
+the first view at 1440 × 900 (not fixed here, the lead decides): the fourth product card's title on /shop and the top
+edge of the /workshops map (its zoom buttons) in the demo build. Supersedes the "expected to fail" note in the
+2026-12-02 audit entry; Q-LAUNCH-1 closed.
