@@ -8,6 +8,7 @@ import { useSession } from '@/demo/session';
 import { useHydrated } from '@/demo/store';
 import { track } from '@/lib/analytics';
 import { localePath } from '@/lib/locale-path';
+import { StaffResignInCard } from '@/components/auth/staff-resign-in-card';
 import { UstaadNotEligible } from '../not-eligible';
 import { Choice, Group } from './choice';
 import {
@@ -123,6 +124,7 @@ export function UstaadJoinFlow({
   const moved = useRef(false);
   // Founder 2026-11-30: only workshops (owner, staff) and approved mechanics may join; say so before the five steps.
   const [notEligible, setNotEligible] = useState(false);
+  const [staff2fa, setStaff2fa] = useState(false);
   useEffect(() => {
     if (!session) return;
     // An object, not a `let`: TypeScript narrows a plain flag after the first check and loses the await gap.
@@ -131,6 +133,7 @@ export function UstaadJoinFlow({
     void import('@/lib/ustaad/client').then(async ({ ustaadClient }) => {
       const r = await (await ustaadClient(locale)).me();
       if (run.live && !r.ok && r.code === 'USTAAD_NOT_ELIGIBLE') setNotEligible(true);
+      if (run.live && !r.ok && r.code === 'STAFF_2FA_REQUIRED') setStaff2fa(true);
     });
     // Regression fix 2026-12-01: what the approved mechanic selected on the application (vehicles, work, years, area)
     // starts filled here, so nobody fills it twice. Only an untouched draft is filled.
@@ -193,6 +196,7 @@ export function UstaadJoinFlow({
     );
   }
 
+  if (staff2fa) return <StaffResignInCard ns="ustaad.shell" track="ustaad_staff_resignin_click" />;
   if (notEligible) return <UstaadNotEligible />;
 
   if (done)

@@ -257,6 +257,7 @@ export function adoptRealAccount(me: RealMe): DemoAccount {
     role: demoRoleFor(me),
     partner: null,
     partnerKinds: partnerKindsFromRoles(me.roles),
+    ...(me.staffSessionExpired ? { staffSessionExpired: true } : {}),
     language: me.language === 'hi' ? 'hi' : 'en',
     vehicles: existing?.vehicles ?? [],
     addresses: existing?.addresses ?? [],

@@ -23,6 +23,8 @@ export interface AccountMenuCopy {
   garage: string;
   saved: string;
   portal: string;
+  /** Staff whose staff session ended: the portal row becomes this (founder 2026-12-02). */
+  staffExpired: string;
   /** The Mechanic Network's public page (founder 2026-11-30). */
   mechanics: string;
   dark: string;

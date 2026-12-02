@@ -59,7 +59,9 @@ describe('signed-in non-member entry card', () => {
     );
     expect(read('../src/app/[locale]/ustaad/page.tsx')).toMatch(/notEligible=\{/);
     expect(read('../src/app/[locale]/ustaad/layout.tsx')).toMatch(/entry=\{entry\}/);
-    expect(read('../src/components/ustaad/common.tsx')).toMatch(/notEligible \?\? <UstaadNotEligible/);
+    expect(read('../src/components/ustaad/common.tsx')).toMatch(/notEligible \?\?[\s\S]*<UstaadNotEligible/);
+    // Staff whose staff session ended (founder 2026-12-02): the same placeholder, else their own sign-in-again card.
+    expect(read('../src/components/ustaad/common.tsx')).toMatch(/staff_2fa[\s\S]*<StaffResignInCard/);
   });
   it('has English and Hindi copy, with no Latin words in Hindi', () => {
     const keys = [

@@ -17,7 +17,7 @@ interface Person {
 }
 let n = 0;
 
-async function person(opts: { role?: string; cityId?: string } = {}): Promise<Person> {
+async function person(opts: { role?: string; cityId?: string; staff2fa?: boolean } = {}): Promise<Person> {
   n += 1;
   const id = String(n).padStart(4, '0');
   const identity = {
@@ -26,7 +26,10 @@ async function person(opts: { role?: string; cityId?: string } = {}): Promise<Pe
     email: `ustaad-elig-${id}@example.com`,
     emailVerified: true,
   };
-  const token = ctx.verifier.add(`token-ustaad-elig-00000${id}`, { ...identity, staff2fa: true });
+  const token = ctx.verifier.add(`token-ustaad-elig-00000${id}`, {
+    ...identity,
+    staff2fa: opts.staff2fa ?? true,
+  });
   const user = await ensureUser(ctx.db, identity);
   if (opts.role)
     await grantRole(ctx.db, {
@@ -217,6 +220,24 @@ describe('eligibility (founder 2026-11-30)', () => {
     expect((await call(superAdmin, 'POST', '/ustaad/join', JOIN)).body.error.code).toBe(
       'USTAAD_NOT_ELIGIBLE',
     );
+  });
+
+  it('staff with an expired staff session is asked to sign in again; a customer stays not eligible', async () => {
+    const expired = await person({ role: 'super_admin', staff2fa: false });
+    const r = await call(expired, 'GET', '/ustaad/me');
+    expect(r.status).toBe(403);
+    expect(r.body.error.code).toBe('STAFF_2FA_REQUIRED');
+    const customer = await person();
+    expect((await call(customer, 'GET', '/ustaad/me')).body.error.code).toBe('USTAAD_NOT_ELIGIBLE');
+  });
+
+  it('/me exposes staffSessionExpired without permissions', async () => {
+    const expired = await person({ role: 'super_admin', staff2fa: false });
+    const m = await call(expired, 'GET', '/me');
+    expect(m.body.staffSessionExpired).toBe(true);
+    expect(m.body.roles).not.toContainEqual(expect.objectContaining({ role: 'super_admin' }));
+    expect((await call(superAdmin, 'GET', '/me')).body.staffSessionExpired).toBe(false);
+    expect((await call(await person(), 'GET', '/me')).body.staffSessionExpired).toBe(false);
   });
 
   it('only staff with partners:approve can approve a mechanic', async () => {

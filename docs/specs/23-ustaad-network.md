@@ -2960,3 +2960,5 @@ entry "Mechanic Network: an optional profile photo" in `docs/decisions.md`.
   web `apps/web/test/ustaad-avatar-photo.test.ts`. Audit axis `photo` on `API-USTAAD-ME` (none, set, off),
   `API-USTAAD-FEED`, `API-USTAAD-MESSAGES`, `API-USTAAD-DISCOVER` (none, set).
   Update 2026-12-01 (section 12 WhatsApp): the template names `ustaad_message_request`, `ustaad_question_answered`, `ustaad_account_notice` are retired (Meta classed them MARKETING); the events use `ustaad_message_request_v2`, `ustaad_answer_received_v2`, `ustaad_account_update_v2` with factual, non-promotional wording (decisions 2026-12-01).
+
+- Staff with an expired staff session (founder 2026-12-02): `GET /ustaad/me` answers `403 STAFF_2FA_REQUIRED` (when they have no workshop or mechanic link) and the web shows "Staff sign-in needed" with one "Sign in again" action; staff are never offered "Apply as a mechanic". Audit row `API-USTAAD-ENTRY` param `entry=staff2fa`.

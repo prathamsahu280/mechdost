@@ -2,6 +2,10 @@
 
 Founder: "you can go ahead with the vehicle list check" (Q-VEH-1). Checked every make group against maker range pages, press releases and Wikipedia model tables (no aggregators): 997 models (was 914), 64.5 % source-backed (was 19.7 %), 528 confirmed, 128 corrected, 87 added, 4 removed (Alphard, Renegade, GoGo P5012, Euler Storm as 3W). Rule: a citation replaces `K` only when its years agree; EVs sold as separate models are their own rows. Build + `test/vehicle-catalogue.test.ts` pass. No database touched. Next (lead): merge, `pnpm db:seed:vehicles --dry-run --update` (expect ≤ 87 added / 542 refreshed / 368 unchanged), then set the 4 removed slugs inactive in Admin → Catalogue → Vehicles. Details: `docs/research/vehicle-catalogue.md` § Research pass 2.
 
+## 2026-12-02 - Staff session expired: re-sign-in card (branch worktree-agent-acef30cab53ae88c9, pushed, not merged)
+
+/ustaad/me answers STAFF_2FA_REQUIRED for withheld staff; /me exposes staffSessionExpired; re-sign-in card on network + admin pages, menu row, no mechanic-apply prompts for staff; audit row API-USTAAD-ENTRY entry=staff2fa. See decisions 2026-12-02.
+
 ## 2026-12-02 - UI consistency gates, merged branch (worktree-agent-ad7b3ce2bf98608fa, pushed, not merged)
 
 Merged consistency-a/b/c and main (13ece65a). Every c-* audit rule is a failing gate (P1). Final audits on head 91f7ab3d: demo chromium 46799035098 green, demo webkit 46799039363 green, api webkit 46799030324 green; api chromium 46802651048 (head 91f7ab3d) failed only on a 90 s timeout of API-ADM-REFUNDQ-070 (runner slowness; the rows re-run alone, 46805389726, green). The two earlier api chromium findings (tap ustaad_gate_register_workshop, axe definition-list in the onboarding application detail) are fixed in that head. Exemptions: MapLibre controls, the job-photo remove button (data-align-exempt), consistency-c's route-to-shop buttons. Next: merge this branch (founder's call), then watch the nightly.

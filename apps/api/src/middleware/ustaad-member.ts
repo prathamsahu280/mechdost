@@ -114,6 +114,10 @@ export function ustaadGate(
   });
 }
 
+/** A staff member whose staff session expired: grants withheld until the password and phone code again (founder 2026-12-02). */
+export const isStaffSessionExpired = (c: Context<AppEnv>): boolean =>
+  c.get('auth').staffWithheld.some(isStaffGrant);
+
 /** Linked to a workshop or an approved mechanic application, or staff in a staff session (founder 2026-11-30). */
 export async function linkedOrStaff(deps: Pick<AppDeps, 'db'>, c: Context<AppEnv>): Promise<boolean> {
   if (isUstaadStaff(c)) return true;

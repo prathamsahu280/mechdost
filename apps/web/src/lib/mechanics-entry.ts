@@ -13,7 +13,7 @@
  * - Anyone else (a customer who is not a member) → apply.
  * - Still finding out → checking (no flash of the wrong button).
  */
-export type MechanicsCta = 'apply' | 'open' | 'workshop-soon' | 'checking';
+export type MechanicsCta = 'apply' | 'open' | 'workshop-soon' | 'checking' | 'staff-expired';
 
 export type UstaadAccessMode = 'off' | 'staff_preview' | 'open';
 
@@ -24,9 +24,14 @@ export function mechanicsCta(input: {
   /** `GET /v1/ustaad/me`: true = answered, false = refused, null = not asked yet or still waiting. */
   member: boolean | null;
   access: UstaadAccessMode;
+  /** Staff whose staff session ended: sign in again, never "apply" (founder 2026-12-02). */
+  staffExpired?: boolean;
 }): MechanicsCta {
   if (!input.hydrated) return 'checking';
   if (!input.signedIn) return 'apply';
+  if (input.staffExpired) return 'staff-expired';
+  // Active staff are never asked to apply: they open the network (the API gate decides what they see).
+  if (input.role === 'admin') return 'open';
   if (input.member === true) return 'open';
   if (input.role === 'workshop' && input.access === 'open') return 'open';
   if (input.member === null) return 'checking';

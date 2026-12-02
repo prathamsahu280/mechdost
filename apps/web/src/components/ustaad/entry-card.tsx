@@ -4,6 +4,10 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { useSession } from '@/demo/session';
 import { ButtonLink } from '@/components/ui/button-link';
+import { useStaffResignIn } from '@/components/auth/staff-resign-in-card';
+import { useStaffSessionExpired } from '@/lib/auth/staff-session';
+import { memberGateView } from '@/lib/ustaad/standing-view';
+import { useUstaad } from './common';
 import { ustaadEntryState, type EntryApplication } from '@/lib/ustaad/entry-state';
 
 /**
@@ -40,7 +44,45 @@ export function UstaadEntryCard() {
     };
   }, [userId, locale]);
 
+  const { loaded } = useUstaad((c) => c.me(), 'gate-me');
+  const staffExpired = useStaffSessionExpired() || memberGateView(loaded) === 'staff_2fa';
+  const resign = useStaffResignIn();
+  const isStaff = session?.role === 'admin';
   const state = ustaadEntryState({ signedIn: userId !== null, application });
+  // Founder 2026-12-02: staff are never asked to apply as a mechanic; they open the network or sign in again.
+  if (staffExpired || isStaff)
+    return (
+      <>
+        <h1
+          id="ustaad-preview-title"
+          className="font-heading text-xl font-extrabold tracking-[-0.02em] text-ink tab:text-2xl"
+        >
+          {staffExpired ? t('staffExpiredTitle') : t('title')}
+        </h1>
+        <p className="text-[15px] leading-relaxed text-muted">
+          {staffExpired ? t('staffExpiredBody') : t('body')}
+        </p>
+        {staffExpired ? (
+          <button
+            type="button"
+            onClick={resign}
+            data-track="ustaad_staff_resignin_click"
+            className="press mt-1 inline-flex min-h-12 w-full items-center justify-center rounded-button bg-accent-button px-6 text-[15px] font-bold text-white hover:bg-accent-button-hover focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus"
+          >
+            {t('staffExpiredAction')}
+          </button>
+        ) : (
+          <ButtonLink
+            href="/ustaad"
+            arrow={false}
+            data-track="ustaad_entry_staff_open"
+            className="mt-1 min-h-12 w-full"
+          >
+            {t('staffOpen')}
+          </ButtonLink>
+        )}
+      </>
+    );
 
   return (
     <>

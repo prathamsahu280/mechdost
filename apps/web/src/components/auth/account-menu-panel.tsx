@@ -21,6 +21,7 @@ import { homeFor, type DemoRole } from '@/demo/session-state';
 import { switchLocalePath, type SiteLocale } from '@/lib/locale-path';
 import { ACCOUNT_SECTIONS } from '@/lib/sections';
 import { toggleTheme, useTheme } from '@/lib/theme-client';
+import { useStaffSessionExpired } from '@/lib/auth/staff-session';
 import type { AccountMenuCopy } from './account-menu';
 
 /**
@@ -83,7 +84,8 @@ export default function AccountMenuPanel({
   const locale: SiteLocale = pathname === '/hi' || pathname.startsWith('/hi/') ? 'hi' : 'en';
   const target: SiteLocale = locale === 'hi' ? 'en' : 'hi';
   const languageHref = switchLocalePath(pathname, target);
-  const isCustomer = role === 'customer';
+  const staffExpired = useStaffSessionExpired();
+  const isCustomer = role === 'customer' && !staffExpired;
 
   const items = (): HTMLElement[] =>
     menu.current ? [...menu.current.querySelectorAll<HTMLElement>('[role^="menuitem"]')] : [];
@@ -189,6 +191,20 @@ export default function AccountMenuPanel({
               </MenuLink>
             ) : null}
           </>
+        ) : staffExpired ? (
+          <button
+            type="button"
+            role="menuitem"
+            tabIndex={-1}
+            data-track="menu_staff_resignin"
+            onClick={() => {
+              onClose(false);
+              void import('@/lib/auth/sign-out').then((m) => m.signOutEverywhere(pathname));
+            }}
+            className={`${ROW} text-ink`}
+          >
+            <Row icon={LayoutDashboard}>{copy.staffExpired}</Row>
+          </button>
         ) : (
           <MenuLink
             href={`${prefix}${homeFor(role)}`}
@@ -201,7 +217,7 @@ export default function AccountMenuPanel({
         )}
         {/* The Mechanic Network for customers (who may be mechanics) and workshop owners and staff (founder
             2026-11-30: "there should be option so the mechanics can atleast find the mechanic network easily"). */}
-        {isCustomer || role === 'workshop' ? (
+        {isCustomer || role === 'workshop' || (role === 'admin' && !staffExpired) ? (
           <MenuLink href={`${prefix}/mechanics`} track="menu_mechanics" icon={UsersRound} onClose={onClose}>
             {copy.mechanics}
           </MenuLink>

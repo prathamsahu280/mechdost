@@ -2,6 +2,7 @@ import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
 import { getTradeProfile, updateProfile } from '@mechdost/db/repo';
 import { ProfilePatchDto } from '@mechdost/shared/account-api';
 import { TRADE_STATUSES, type TradeStatus } from '@mechdost/shared/business-codes';
+import { isStaffGrant } from '@mechdost/shared/auth';
 import { permissionsOf } from '@mechdost/shared/rbac';
 import type { SessionCache } from '../auth/session-cache';
 import { authenticate } from '../middleware/auth';
@@ -31,6 +32,8 @@ const Me = z
     permissions: z.array(z.string()),
     /** Trade account status (audience entry design 2026-11-22): `verified` shows the badge. */
     trade: z.object({ status: z.enum(TRADE_STATUSES) }),
+    /** True when the user holds a staff grant whose staff session (password + phone code) expired; no permissions leak. */
+    staffSessionExpired: z.boolean(),
   })
   .openapi('Me');
 
@@ -79,6 +82,7 @@ function toMe(auth: AuthContext, trade: TradeStatus): z.infer<typeof Me> {
     })),
     permissions: [...permissionsOf(grants)].sort(),
     trade: { status: trade },
+    staffSessionExpired: auth.staffWithheld.some(isStaffGrant),
   };
 }
 

@@ -10,6 +10,12 @@ const base = {
 } as const;
 
 describe('mechanicsCta (/mechanics primary action, founder 2026-11-30)', () => {
+  it('never asks staff to apply: open with an active session, sign in again when it expired', () => {
+    expect(mechanicsCta({ ...base, role: 'admin', member: false })).toBe('open');
+    expect(mechanicsCta({ ...base, role: 'customer', staffExpired: true })).toBe('staff-expired');
+    expect(mechanicsCta({ ...base, role: 'admin', staffExpired: true })).toBe('staff-expired');
+  });
+
   it('waits until hydrated so the wrong button never flashes', () => {
     expect(mechanicsCta({ ...base, hydrated: false })).toBe('checking');
   });

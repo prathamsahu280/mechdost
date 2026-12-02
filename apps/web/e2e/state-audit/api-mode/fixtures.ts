@@ -118,12 +118,16 @@ function meMock(): Mock {
         emailVerified: true,
         language: c.locale,
         version: 1,
+        // `staff=expired`: the admin's staff session ended, so the API lists no staff grant (founder 2026-12-02).
+        ...(c.state.staff === 'expired' ? { staffSessionExpired: true } : {}),
         roles:
-          c.auth === 'shop'
-            ? [{ role: 'seller_owner', shopId: SHOP_ID, workshopId: null }]
-            : c.auth === 'admin'
-              ? [{ role: 'ops_manager', shopId: null, workshopId: null }]
-              : [{ role: 'customer', shopId: null, workshopId: null }],
+          c.state.staff === 'expired'
+            ? [{ role: 'customer', shopId: null, workshopId: null }]
+            : c.auth === 'shop'
+              ? [{ role: 'seller_owner', shopId: SHOP_ID, workshopId: null }]
+              : c.auth === 'admin'
+                ? [{ role: 'ops_manager', shopId: null, workshopId: null }]
+                : [{ role: 'customer', shopId: null, workshopId: null }],
       } satisfies Dto<typeof MeRoles> & Record<string, unknown>,
     }),
   };
@@ -1880,6 +1884,10 @@ function exportsMocks(): Mock[] {
 /** The mocks of one audit case: its screen's endpoints, plus `/me`. Unmocked calls fail the case. */
 export function mocksFor(c: AuditCase): Mock[] {
   switch (c.code) {
+    case 'API-STAFF-MENU':
+    case 'API-STAFF-ADMIN':
+      // Only `GET /me` is answered: the guard must hold every other admin call back (founder 2026-12-02).
+      return [meMock()];
     case 'API-ADM-REFUNDQ':
       return [meMock(), ...refundMocks()];
     case 'API-ORD-REFUNDLINE':

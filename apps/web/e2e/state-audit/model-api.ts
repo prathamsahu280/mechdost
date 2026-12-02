@@ -1560,6 +1560,49 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     realApi: true,
   },
 
+  // Founder 2026-12-02: a staff member whose staff session ended sees one calm card, never "Apply as a mechanic".
+  {
+    code: 'API-STAFF-MENU',
+    page: 'Account menu, staff session expired',
+    component:
+      'Account menu of a staff member whose staff session ended: the portal row reads "Sign in again for staff access" (one action), no customer rows',
+    path: '/',
+    scope: 'header [role="menu"]',
+    strategy: 'pairwise',
+    params: [
+      { name: 'width', values: [320, 390, 1440] },
+      theme,
+      locale,
+      { name: 'auth', values: ['admin'] },
+      { name: 'staff', values: ['expired'] },
+    ],
+    checks: [...BASE_CHECKS, 'axe'],
+    sweep: 4,
+    note: API_NOTE,
+    realApi: true,
+  },
+  {
+    code: 'API-STAFF-ADMIN',
+    page: 'Admin console, staff session expired',
+    component:
+      'Admin page of a staff member whose staff session ended: one card "Staff sign-in needed" with one Sign in again button instead of error boxes',
+    path: '/admin',
+    scope: 'main',
+    strategy: 'pairwise',
+    params: [
+      { name: 'width', values: [320, 390, 1440] },
+      theme,
+      locale,
+      { name: 'auth', values: ['admin'] },
+      { name: 'staff', values: ['expired'] },
+      stress,
+    ],
+    checks: [...BASE_CHECKS, 'axe'],
+    sweep: 4,
+    note: API_NOTE,
+    realApi: true,
+  },
+
   // ─────────────── Navigation in a real-sign-in build ───────────────
   {
     code: 'API-NAV-ADMIN',
@@ -1997,18 +2040,18 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     code: 'API-USTAAD-ENTRY',
     page: 'Mechanic Network placeholder (/ustaad), signed in but not a member',
     component:
-      'The same blurred sample under the blue shield; the card by application: none = Apply as a mechanic (no Sign in link); in review = "being checked" line and See verification progress (opens the application status); rejected = "not approved, apply again" and Apply; lookup failed = a note and Apply (never a crash); loading = a skeleton holding the card\'s space; nothing from the real feed drawn',
+      'The same blurred sample under the blue shield; the card by application: none = Apply as a mechanic (no Sign in link); in review = "being checked" line and See verification progress (opens the application status); rejected = "not approved, apply again" and Apply; lookup failed = a note and Apply (never a crash); loading = a skeleton holding the card\'s space; staff2fa = staff whose staff session expired: "Staff sign-in needed" and one Sign in again button (never Apply as a mechanic); nothing from the real feed drawn',
     path: '/ustaad',
     scope: 'main',
     strategy: 'pairwise',
     params: [
       ...env,
       { name: 'auth', values: ['customer'] },
-      { name: 'entry', values: ['apply', 'review', 'rejected', 'error', 'loading'] },
+      { name: 'entry', values: ['apply', 'review', 'rejected', 'error', 'loading', 'staff2fa'] },
       stress,
     ],
     checks: [...BASE_CHECKS, 'axe', 'pinned'],
-    sweep: 5,
+    sweep: 6,
     note: API_NOTE,
     realApi: true,
   },

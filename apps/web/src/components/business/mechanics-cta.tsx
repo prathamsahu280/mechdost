@@ -7,6 +7,8 @@ import { useSession } from '@/demo/session-state';
 import { useHydrated } from '@/demo/store';
 import { DATA_MODE } from '@/lib/data-mode';
 import { mechanicsCta, type UstaadAccessMode } from '@/lib/mechanics-entry';
+import { useStaffResignIn } from '@/components/auth/staff-resign-in-card';
+import { useStaffSessionExpired } from '@/lib/auth/staff-session';
 import { authed } from '@/lib/orders-api';
 import { loginHref } from '@/lib/record-links';
 
@@ -19,6 +21,8 @@ export interface MechanicsCtaCopy {
   open: string;
   workshopSoon: string;
   checking: string;
+  staffExpiredBody: string;
+  staffExpiredAction: string;
 }
 
 /** Any JSON body counts: only "did the network answer for this account" matters here. */
@@ -63,7 +67,16 @@ export function MechanicsCta({
     };
   }, [signedIn, locale]);
 
-  const state = mechanicsCta({ hydrated, signedIn, role: session?.role ?? null, member, access });
+  const staffExpired = useStaffSessionExpired();
+  const resign = useStaffResignIn();
+  const state = mechanicsCta({
+    hydrated,
+    signedIn,
+    role: session?.role ?? null,
+    member,
+    access,
+    staffExpired,
+  });
 
   return (
     <section
@@ -79,6 +92,18 @@ export function MechanicsCta({
           <p className="mt-2 max-w-2xl text-sm text-muted">{copy.checking}</p>
           {/* Holds the button's place so nothing jumps when the answer comes (CLS). */}
           <div aria-hidden="true" className="skeleton mt-5 h-11 w-56 rounded-button" />
+        </>
+      ) : state === 'staff-expired' ? (
+        <>
+          <p className="mt-2 max-w-2xl text-sm text-muted">{copy.staffExpiredBody}</p>
+          <button
+            type="button"
+            onClick={resign}
+            data-track="mechanics_staff_resignin_click"
+            className={`${button} mt-5`}
+          >
+            {copy.staffExpiredAction}
+          </button>
         </>
       ) : state === 'open' ? (
         <>

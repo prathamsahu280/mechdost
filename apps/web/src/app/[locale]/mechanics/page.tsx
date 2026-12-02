@@ -77,6 +77,8 @@ export default async function MechanicsPage({ params }: Props) {
           open: t('ctaOpen'),
           workshopSoon: t('ctaWorkshopSoon'),
           checking: t('ctaChecking'),
+          staffExpiredBody: t('ctaStaffExpiredBody'),
+          staffExpiredAction: t('ctaStaffExpiredAction'),
         }}
       />
     </Container>
