@@ -10,13 +10,14 @@ import { useTranslations } from 'next-intl';
  */
 export const RECAPTCHA_HOST_CLASS = 'h-0 overflow-hidden [&_.grecaptcha-badge]:invisible';
 
+// A 24 px tall target on a 24 px line (WCAG 2.5.8; audit 2026-12-02: the links were 16 px).
 const link =
-  'font-bold text-accent-soft-text underline underline-offset-2 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus';
+  'inline-block min-h-6 font-bold text-accent-soft-text underline underline-offset-2 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus';
 
 export function RecaptchaNotice({ className = '' }: { className?: string }) {
   const t = useTranslations('auth');
   return (
-    <p className={`text-xs leading-relaxed text-muted ${className}`}>
+    <p className={`text-xs leading-6 text-muted ${className}`}>
       {t.rich('recaptchaNotice', {
         privacy: (chunks) => (
           <a

@@ -594,6 +594,12 @@ html[data-compare-prompt] .assistant-launcher {
   visibility: hidden;
 }
 
+/* Never over a control or a price (audit 2026-12-02): the launcher marks itself while one lies under it (scroll and
+   resize check in assistant-launcher.tsx, lib/launcher-clearance.ts) and steps aside until the page moves on. */
+.assistant-launcher[data-over-control] {
+  visibility: hidden;
+}
+
 /* A form that carries data-launcher-avoid (the workshop booking form, with prices in its right column) keeps the
    button off the page: a fixed button over the form's right edge covers a price or a control at every scroll
    position, and pages cannot reserve space for something that follows the viewport (QA 2026-11-15, V5). */
@@ -1343,4 +1349,61 @@ img[data-img-broken] {
 }
 img[data-img-broken] + [data-img-fallback-placeholder] {
   display: flex;
+}
+
+/* Sign-in page h1 follows the flow's mode (audit 2026-12-02: the sign-up screen still said "Sign in to MechDost").
+   Without :has() the sign-in title stays, as before. */
+.auth-h1-signup {
+  display: none;
+}
+.auth-page:has([data-auth-flow='signup']) .auth-h1-signup {
+  display: inline;
+}
+.auth-page:has([data-auth-flow='signup']) .auth-h1-signin {
+  display: none;
+}
+
+/* A horizontal chip row that runs past the screen fades at the edge that has more (audit 2026-12-02: "EV essenti…" cut
+   off with no sign of more). Where scroll-driven animations exist the fade follows the scroll position (none at the
+   start, none at the end); elsewhere only the right edge fades. */
+@property --fade-l {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --fade-r {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 32px;
+}
+.scroll-fade-x {
+  mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    #000 var(--fade-l),
+    #000 calc(100% - var(--fade-r)),
+    transparent 100%
+  );
+}
+@supports (animation-timeline: scroll()) {
+  .scroll-fade-x {
+    animation: scroll-fade-x linear both;
+    animation-timeline: scroll(self inline);
+  }
+}
+@keyframes scroll-fade-x {
+  0% {
+    --fade-l: 0px;
+    --fade-r: 32px;
+  }
+  8% {
+    --fade-l: 32px;
+  }
+  92% {
+    --fade-r: 32px;
+  }
+  100% {
+    --fade-l: 32px;
+    --fade-r: 0px;
+  }
 }

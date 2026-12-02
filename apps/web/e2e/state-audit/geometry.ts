@@ -697,10 +697,11 @@ export async function auditDom(opts: DomAuditOptions): Promise<Finding[]> {
       if (cx < 0 || cy < 0 || cx > vw - 1 || cy > vh - 1) return null;
       const hit = document.elementFromPoint(cx, cy);
       if (!hit || hit === it.el || it.el.contains(hit) || hit.contains(it.el)) return null;
-      // The assistant button may cover plain text, never a control or a price (check `launcher`, QA V5).
+      // A floating button (the assistant launcher, anything marked data-floating-overlay) may cover plain text, never a
+      // control or a price (check `launcher`, QA V5; in every row's base checks since audit 2026-12-02).
       const launcherHit =
         has('launcher') &&
-        hit.closest('.assistant-launcher') !== null &&
+        hit.closest('.assistant-launcher, [data-floating-overlay]') !== null &&
         (it.kind === 'control' || it.el.textContent.includes('₹'));
       if (inFixed(hit) && !it.fixed && !launcherHit) return null;
       if (behindModal(it.el, hit)) return null;

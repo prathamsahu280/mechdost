@@ -178,6 +178,7 @@ export function ShopBrowser({
   const [loadState, setLoadState] = useState<'idle' | 'loading' | 'failed'>('idle');
   const [announcement, setAnnouncement] = useState('');
   const firstNew = useRef<HTMLLIElement>(null);
+  const chipRow = useRef<HTMLElement>(null);
   const [focusSlug, setFocusSlug] = useState<string | null>(null);
   const appended = more?.key === listingKey ? more : null;
   // Read after an await: the values of the render that is current then, not of the one that started it.
@@ -260,6 +261,17 @@ export function ShopBrowser({
     card.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' });
     card.focus({ preventScroll: true });
   }, [focusSlug]);
+
+  // The chosen category chip is always in view (audit 2026-12-02: at 390 px it was scrolled out of the row). Only the
+  // row scrolls, never the page; layout effect, so it never paints out of view first.
+  useLayoutEffect(() => {
+    const row = chipRow.current;
+    const chip = row?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!row || !chip) return;
+    const left = chip.offsetLeft - row.offsetLeft;
+    if (left < row.scrollLeft || left + chip.offsetWidth > row.scrollLeft + row.clientWidth)
+      row.scrollLeft = Math.max(0, left - (row.clientWidth - chip.offsetWidth) / 2);
+  }, [state.category]);
 
   // Back/forward restore the filters without a reload.
   useEffect(() => {
@@ -416,8 +428,9 @@ export function ShopBrowser({
         ? 'border-accent-soft bg-accent-soft text-accent-soft-text'
         : 'border-line-card bg-surface text-ink hover:bg-pill'
     }`;
+  // `scroll-mt-6`: a field scrolled into view (keyboard focus) keeps its label clear of the sticky header too.
   const field =
-    'mt-1 min-h-11 w-full rounded-input border border-input-border bg-surface px-3 text-[15px] text-ink placeholder:text-muted';
+    'mt-1 min-h-11 w-full scroll-mt-6 rounded-input border border-input-border bg-surface px-3 text-[15px] text-ink placeholder:text-muted';
   const filtered =
     state.query !== '' ||
     state.category !== undefined ||
@@ -524,9 +537,11 @@ export function ShopBrowser({
         </button>
       </form>
 
+      {/* Edge fade: a cut-off chip reads as "more this way" (audit 2026-12-02, `.scroll-fade-x` in globals.css). */}
       <nav
+        ref={chipRow}
         aria-label={c('categoryLabel')}
-        className="no-scrollbar -mx-[5%] mt-5 overflow-x-auto px-[5%] pb-2"
+        className="no-scrollbar scroll-fade-x -mx-[5%] mt-5 overflow-x-auto px-[5%] pb-2"
       >
         <ul className="flex gap-2">
           {[undefined, ...CATEGORY_KEYS].map((k) => {

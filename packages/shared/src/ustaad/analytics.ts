@@ -422,6 +422,8 @@ export const USTAAD_CLIENT_EVENT_SCHEMAS = {
     .strict(),
   /** UI upgrade U1 (design § 3.0, § 3.1, § 3.3): MechDost mark in the network header (back to the store). */
   ustaad_shell_home_logo: z.object({}).strict(),
+  /** The network's name in the header opens the network home (founder 2026-12-01). */
+  ustaad_header_name: z.object({}).strict(),
   /** "See new posts" pill shown (once per check that found posts) and tapped. */
   ustaad_feed_new_pill_shown: z.object({}).strict(),
   ustaad_feed_new_pill_tapped: z.object({}).strict(),

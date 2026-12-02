@@ -28,8 +28,18 @@ export default async function LoginPage() {
   const t = await getTranslations('auth');
   return (
     <Container className="py-10 tab:py-16">
-      <div className="mx-auto grid max-w-5xl gap-10 nav:grid-cols-[1fr_440px] nav:items-start">
-        <PageIntro eyebrow="MechDost" line1={t('title')} lead={t('lead')} />
+      {/* The h1 follows the flow's mode (sign in or create an account) by CSS on `data-auth-flow`: no extra JS. */}
+      <div className="auth-page mx-auto grid max-w-5xl gap-10 nav:grid-cols-[1fr_440px] nav:items-start">
+        <PageIntro
+          eyebrow="MechDost"
+          line1={
+            <>
+              <span className="auth-h1-signin">{t('title')}</span>
+              <span className="auth-h1-signup">{t('signupPageTitle')}</span>
+            </>
+          }
+          lead={t('lead')}
+        />
         <div className="rounded-card border border-line-card bg-surface p-6 shadow-card tab:p-8">
           <ClientMessages namespaces={['auth']}>
             <Suspense fallback={<div className="skeleton h-72 rounded-tile" aria-hidden="true" />}>

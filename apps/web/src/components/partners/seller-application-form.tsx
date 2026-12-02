@@ -9,6 +9,7 @@ import { DEMO_PRODUCTS } from '@/demo/catalogue';
 import { createApplication } from '@/demo/partner-store';
 import { track } from '@/lib/analytics';
 import { AUTH_MODE } from '@/lib/auth/mode';
+import { PhonePrefix } from '@/components/ui/phone-prefix';
 import { applyErrorView, type ApplyFormError } from '@/lib/partner-onboarding-view';
 import { LocationPicker } from './location-picker';
 import { ProductPicker } from './product-picker';
@@ -201,8 +202,9 @@ export function SellerApplicationForm({
     router.push(`${locale === 'hi' ? '/hi' : ''}/partners/applications/${res.code}?new=1`);
   }
 
-  const input =
-    'mt-1 min-h-11 w-full rounded-input border border-input-border bg-surface px-3 text-[15px] text-ink placeholder:text-muted aria-[invalid=true]:border-error read-only:bg-surface-alt';
+  const inputBox =
+    'min-h-11 w-full rounded-input border border-input-border bg-surface px-3 text-[15px] text-ink placeholder:text-muted aria-[invalid=true]:border-error read-only:bg-surface-alt';
+  const input = `mt-1 ${inputBox}`;
   const aria = (id: Field) => ({
     id: `seller-${id}`,
     'aria-invalid': errors[id] ? true : undefined,
@@ -259,17 +261,21 @@ export function SellerApplicationForm({
         </div>
         <div>
           {label('seller-phone', t('phone'))}
-          <input
-            {...aria('phone')}
-            name="phone"
-            type="tel"
-            inputMode="numeric"
-            autoComplete="tel-national"
-            maxLength={14}
-            defaultValue={invite?.phone}
-            readOnly={Boolean(invite)}
-            className={input}
-          />
+          {/* The same "+91" as sign-up (audit 2026-12-02); an invite's number is shown as sent, read only. */}
+          <div className="mt-1 flex items-stretch gap-2">
+            {invite ? null : <PhonePrefix />}
+            <input
+              {...aria('phone')}
+              name="phone"
+              type="tel"
+              inputMode="numeric"
+              autoComplete="tel-national"
+              maxLength={14}
+              defaultValue={invite?.phone}
+              readOnly={Boolean(invite)}
+              className={inputBox}
+            />
+          </div>
           {err('phone')}
         </div>
         <div className="min-[600px]:col-span-2">
@@ -404,7 +410,7 @@ export function SellerApplicationForm({
           {...aria('consent')}
           type="checkbox"
           name="consent"
-          className="mt-0.5 size-5 accent-[var(--color-accent-button)]"
+          className="mt-0.5 size-6 shrink-0 accent-[var(--color-accent-button)]"
         />
         <span>{t('consent')}</span>
       </label>

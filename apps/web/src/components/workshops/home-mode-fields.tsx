@@ -33,7 +33,7 @@ export function useHomeAddresses(enabled: boolean): HomeAddresses {
 }
 
 const radio = (on: boolean) =>
-  `press inline-flex min-h-11 cursor-pointer items-center rounded-button border px-5 text-sm font-bold ${
+  `press inline-flex min-h-11 cursor-pointer items-center justify-center rounded-button border px-3 text-center text-sm font-bold ${
     on ? 'border-accent-button bg-accent-soft text-accent-soft-text' : 'border-input-border text-ink'
   }`;
 
@@ -49,7 +49,8 @@ export function ServiceModeSwitch({
   return (
     <fieldset>
       <legend className="text-sm font-bold text-ink">{t('modeLabel')}</legend>
-      <div className="mt-2 flex flex-wrap gap-2">
+      {/* A pair of equal-width choices (audit 2026-12-02: the two widths differed). */}
+      <div className="mt-2 grid max-w-md grid-cols-2 gap-2">
         {(['workshop', 'home'] as const).map((m) => (
           <label key={m} className={radio(mode === m)}>
             <input

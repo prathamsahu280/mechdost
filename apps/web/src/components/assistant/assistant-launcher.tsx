@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import type { AssistantCopy } from '@/assistant/copy';
 import { track } from '@/lib/analytics';
+import { coversControl } from '@/lib/launcher-clearance';
 
 // The panel (messages, input, transport) loads on first open; the page only ships this button.
 const AssistantPanel = lazy(() => import('./assistant-panel'));
@@ -23,6 +24,27 @@ export function AssistantLauncher({ copy }: { copy: AssistantCopy }) {
     if (open) wasOpen.current = true;
     else if (wasOpen.current) buttonRef.current?.focus();
   }, [open]);
+  // Never over a control or a price (audit 2026-12-02, decisions 2026-12-02): after each scroll and resize the button
+  // checks what lies under it and steps aside (`data-over-control`, CSS) while that is a control. Scroll events come
+  // once per frame, so the check runs in the event, before the frame paints. No observer, no re-render.
+  useEffect(() => {
+    const el = buttonRef.current;
+    if (!el) return;
+    const check = () => {
+      if (document.activeElement === el) return;
+      const over = coversControl(el, el.getBoundingClientRect(), (x, y) => document.elementsFromPoint(x, y));
+      el.toggleAttribute('data-over-control', over);
+    };
+    // The page's content can arrive after it opens (lists, pictures): look again shortly after each navigation.
+    const timers = [0, 400, 1500].map((ms) => window.setTimeout(check, ms));
+    window.addEventListener('scroll', check, { passive: true });
+    window.addEventListener('resize', check, { passive: true });
+    return () => {
+      for (const t of timers) window.clearTimeout(t);
+      window.removeEventListener('scroll', check);
+      window.removeEventListener('resize', check);
+    };
+  }, [pathname]);
   // The assistant helps shoppers; in the partner and admin portals it covered working controls (QA 2026-11-14,
   // U10 / crawler F9). Hooks above run on every render; only the output stops here.
   if (isPortalPath(pathname)) return null;

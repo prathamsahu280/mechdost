@@ -28,7 +28,7 @@ const page = (path: string) => {
   const base =
     path === '/'
       ? ''
-      : (path.split('?')[0] ?? '').replace(/^\/partners\/apply\/[a-z]+$/, '/partners/apply/[kind]');
+      : (path.split('?')[0] ?? '').replace(/^\/partners\/apply\/[a-z_]+$/, '/partners/apply/[kind]');
   return new URL(`../src/app/[locale]${base}/page.tsx`, import.meta.url);
 };
 
@@ -367,6 +367,27 @@ describe('indexing is open in every data mode (user 2026-11-19)', () => {
     const urls = (await sitemap()).map((e) => e.url);
     expect(urls).toContain(absoluteUrl('/'));
     expect(urls).toContain(absoluteUrl('/hi/shop'));
+  });
+  it('roadside help and the delivery partner form are listed; the network and My Garage stay out (noindex)', () => {
+    // Audit 2026-12-02. /ustaad (spec 23 § 13) and /garage are signed-in, noindex screens: never in the sitemap.
+    expect(STATIC_PATHS).toContain('/roadside');
+    expect(STATIC_PATHS).toContain('/partners/apply/delivery_agent');
+    expect(STATIC_PATHS).not.toContain('/ustaad');
+    expect(STATIC_PATHS).not.toContain('/garage');
+  });
+  it('the network home and the not-found page have their own titles (en + hi), never the home title', () => {
+    const ustaad = readFileSync(
+      join(__dirname, '..', 'src', 'app', '[locale]', 'ustaad', 'page.tsx'),
+      'utf8',
+    );
+    expect(ustaad).toMatch(/title: shell\('brand'\), description: home\('lead'\), robots/);
+    const rest = readFileSync(
+      join(__dirname, '..', 'src', 'app', '[locale]', '[...rest]', 'page.tsx'),
+      'utf8',
+    );
+    expect(rest).toMatch(/namespace: 'pages\.notFound'/);
+    expect(rest).toContain("title: t('title')");
+    expect(hi.pages.notFound.title).toMatch(/[ऀ-ॿ]/);
   });
   it('the Bulk orders page is indexable and listed', () => {
     expect(STATIC_PATHS).toContain('/quotes/new');

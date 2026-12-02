@@ -238,7 +238,7 @@ function DemoWorkshopFinder() {
         <p role="status" className="text-sm font-bold text-ink">
           {t('results', { count: results.length })}
         </p>
-        {origin ? (
+        {origin && results.length > 0 ? (
           <p className="text-xs text-muted">
             {origin.source === 'pin'
               ? t('sortedByPin', { pin: origin.pin ?? '' })
@@ -250,7 +250,20 @@ function DemoWorkshopFinder() {
       </div>
 
       {results.length === 0 ? (
-        <p className="mt-4 rounded-card border border-line-card bg-surface p-6 text-muted">{t('noMatch')}</p>
+        <div className="mt-4 rounded-card border border-line-card bg-surface p-6">
+          <p className="text-muted">{t('noMatch')}</p>
+          <button
+            type="button"
+            data-track="finder_empty_show_all"
+            onClick={() => {
+              setVehicle('any');
+              setEvOnly(false);
+            }}
+            className="press mt-4 inline-flex min-h-11 items-center rounded-button bg-accent-button px-5 text-sm font-bold text-white hover:bg-accent-button-hover"
+          >
+            {t('showAll')}
+          </button>
+        </div>
       ) : (
         <div className="mt-4 grid gap-5 nav:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] nav:items-start">
           <div ref={mapRef} className="scroll-mt-28 nav:order-2 nav:sticky nav:top-28">

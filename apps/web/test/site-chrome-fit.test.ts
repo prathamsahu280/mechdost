@@ -66,9 +66,11 @@ describe('assistant launcher never covers a booking form', () => {
     expect(src('components/roadside/roadside-request.tsx')).toMatch(/<form\s+data-launcher-avoid-phone/);
   });
 
-  it('adds nothing to the launcher (it is in the first load of every page)', () => {
+  it('adds no observer to the launcher (it is in the first load of every page); only the passive clearance check', () => {
+    // Decisions 2026-12-02 supersede 2026-11-24 "no JS in the launcher": a passive scroll/resize check keeps it off
+    // controls on every page (test/launcher-clearance.test.ts); page-specific opt-outs still live in the CSS.
     expect(src('components/assistant/assistant-launcher.tsx')).not.toMatch(
-      /data-launcher-avoid|IntersectionObserver/,
+      /data-launcher-avoid|IntersectionObserver|MutationObserver/,
     );
   });
 });

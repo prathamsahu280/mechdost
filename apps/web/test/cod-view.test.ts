@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { codChoice, codNextAction } from '../src/lib/cod-view';
+import { readFileSync } from 'node:fs';
+import { codChoice, codNextAction, codPincodeFrom } from '../src/lib/cod-view';
 
 const eligible = {
   eligible: true,
@@ -69,5 +70,24 @@ describe('codNextAction — the one next step', () => {
     expect(codNextAction('ustaad_not_member', false)).toBe('ustaad_join');
     expect(codNextAction('over_cap', false)).toBeNull();
     expect(codNextAction('disabled', false)).toBeNull();
+  });
+});
+
+// Audit 2026-12-02: Account › Payments used the browser demo store's addresses, so real accounts always showed 492001.
+describe('codPincodeFrom — Account › Payments checks the saved address of the signed-in customer', () => {
+  const a = (pincode: string, isDefaultShipping = false) => ({ pincode, isDefaultShipping });
+  it('prefers the default delivery address, else the first saved one, else none', () => {
+    expect(codPincodeFrom([a('492004'), a('493221', true)])).toBe('493221');
+    expect(codPincodeFrom([a('492004'), a('493221')])).toBe('492004');
+    expect(codPincodeFrom([])).toBeNull();
+  });
+  it('real sign-in reads the addresses from the API, not the demo store', () => {
+    const src = readFileSync(
+      new URL('../src/components/account/account-payments.tsx', import.meta.url),
+      'utf8',
+    );
+    expect(src).toContain('fetchAddresses(locale)');
+    expect(src).toContain('const ownPin = REAL ? savedPin : (home?.pincode ?? null);');
+    expect(src).not.toContain("?? '492001'");
   });
 });

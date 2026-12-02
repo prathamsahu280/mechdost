@@ -81,3 +81,16 @@ export function isCheckoutBuyer(role: string | undefined, realData: boolean): bo
   if (role === undefined || role === 'shop') return false;
   return realData || role === 'customer';
 }
+
+/** Fallback PIN for the eligibility check when the customer has no saved address yet (Raipur, the launch city). */
+export const COD_FALLBACK_PINCODE = '492001';
+
+/**
+ * The PIN Account → Payments checks cash on delivery for: the signed-in customer's default delivery address, else
+ * their first saved one, else none (audit 2026-12-02: real accounts always showed the demo store's 492001).
+ */
+export function codPincodeFrom(
+  addresses: readonly { pincode: string; isDefaultShipping: boolean }[],
+): string | null {
+  return (addresses.find((a) => a.isDefaultShipping) ?? addresses[0])?.pincode ?? null;
+}

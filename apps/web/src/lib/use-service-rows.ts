@@ -1,10 +1,10 @@
 'use client';
 
 import { useLocale } from 'next-intl';
-import { useEffect, useState } from 'react';
 import { workshopNameFor } from '@/demo/i18n/localize';
 import { REQUEST_STAGES, requestStage, useRequests } from '@/demo/store';
 import { DATA_MODE } from './data-mode';
+import { NO_MORE, sharedFirstPage, usePagedApiRows, type MoreRows, type RowsPage } from './paged-rows';
 import { requestStatusKey } from './service-views';
 
 /** One line of the customer's service requests, the same whether it comes from the demo or the API. */
@@ -21,17 +21,17 @@ export interface ServiceRow {
 export interface ServiceRows {
   rows: ServiceRow[];
   status: 'ready' | 'loading' | 'error';
+  /** "Load more" (API pages of 20; demo mode has every row). */
+  more: MoreRows;
 }
 
-// Navigation, overview and list all read it on one page: one request serves them for a few seconds.
-let shared: { locale: string; at: number; promise: Promise<ServiceRows> } | null = null;
-
-async function loadApiRows(locale: string): Promise<ServiceRows> {
+async function loadApiRows(locale: string, cursor?: string): Promise<RowsPage<ServiceRow>> {
   const { fetchMyServiceRequests } = await import('./service-api');
-  const res = await fetchMyServiceRequests(locale);
-  if (!res.ok) return { rows: [], status: 'error' };
+  const res = await fetchMyServiceRequests(locale, cursor);
+  if (!res.ok) return { rows: [], status: 'error', nextCursor: null };
   return {
     status: 'ready',
+    nextCursor: res.data.nextCursor,
     rows: res.data.items.map((r) => ({
       code: r.code,
       workshop: r.workshop?.name ?? null,
@@ -41,31 +41,23 @@ async function loadApiRows(locale: string): Promise<ServiceRows> {
   };
 }
 
+// Navigation, overview and list all read it on one page: one request serves them for a few seconds.
+const firstPage = sharedFirstPage((locale) => loadApiRows(locale));
+const nextPage = (locale: string, cursor: string) => loadApiRows(locale, cursor);
+
 /**
  * The signed-in customer's service requests, newest first. Demo data mode: the browser store. Real data mode
- * (`NEXT_PUBLIC_DATA_MODE=api`, Stream E): `GET /v1/service-requests` (first page of 20).
+ * (`NEXT_PUBLIC_DATA_MODE=api`, Stream E): `GET /v1/service-requests` pages of 20 with "Load more" (cursor).
  */
 export function useServiceRows(): ServiceRows {
   const locale = useLocale();
   const demo = useRequests();
-  const [api, setApi] = useState<ServiceRows>({ rows: [], status: 'loading' });
+  const api = usePagedApiRows(DATA_MODE === 'api', locale, firstPage, nextPage);
 
-  useEffect(() => {
-    if (DATA_MODE !== 'api') return;
-    let live = true;
-    if (shared?.locale !== locale || Date.now() - shared.at > 5_000)
-      shared = { locale, at: Date.now(), promise: loadApiRows(locale) };
-    void shared.promise.then((r) => {
-      if (live) setApi(r);
-    });
-    return () => {
-      live = false;
-    };
-  }, [locale]);
-
-  if (DATA_MODE === 'api') return api;
+  if (DATA_MODE === 'api') return { rows: api.rows, status: api.status, more: api.more };
   return {
     status: 'ready',
+    more: NO_MORE,
     rows: demo.map((x) => {
       const stage = requestStage(x);
       return {
