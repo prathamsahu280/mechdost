@@ -271,6 +271,222 @@
       "publisher": "Wikipedia",
       "licence": "CC BY-SA 4.0 (facts only, attributed)",
       "usedFor": "Vijai Super (ended 1997), Vikram three-wheeler, factory closed 2022"
+    },
+    {
+      "accessed": "2026-12-02",
+      "id": "W-HCIL",
+      "title": "Honda Cars India (Wikipedia)",
+      "url": "https://en.wikipedia.org/wiki/Honda_Cars_India",
+      "publisher": "Wikipedia",
+      "licence": "CC BY-SA 4.0 (facts only, attributed)",
+      "usedFor": "Honda car names and years in India"
+    },
+    {
+      "accessed": "2026-12-02",
+      "id": "W-NISSAN",
+      "title": "Nissan Motor India (Wikipedia)",
+      "url": "https://en.wikipedia.org/wiki/Nissan_Motor_India",
+      "publisher": "Wikipedia",
+      "licence": "CC BY-SA 4.0 (facts only, attributed)",
+      "usedFor": "Nissan and Datsun names and years in India"
+    },
+    {
+      "accessed": "2026-12-02",
+      "id": "W-MG",
+      "title": "JSW MG Motor India (Wikipedia)",
+      "url": "https://en.wikipedia.org/wiki/JSW_MG_Motor_India",
+      "publisher": "Wikipedia",
+      "licence": "CC BY-SA 4.0 (facts only, attributed)",
+      "usedFor": "MG model names in India"
+    },
+    {
+      "accessed": "2026-12-02",
+      "id": "W-FORD",
+      "title": "Ford India (Wikipedia)",
+      "url": "https://en.wikipedia.org/wiki/Ford_India",
+      "publisher": "Wikipedia",
+      "licence": "CC BY-SA 4.0 (facts only, attributed)",
+      "usedFor": "Ford names and years in India"
+    },
+    {
+      "accessed": "2026-12-02",
+      "id": "W-GMI",
+      "title": "General Motors India (Wikipedia)",
+      "url": "https://en.wikipedia.org/wiki/General_Motors_India",
+      "publisher": "Wikipedia",
+      "licence": "CC BY-SA 4.0 (facts only, attributed)",
+      "usedFor": "Chevrolet names and years in India"
+    },
+    {
+      "accessed": "2026-12-02",
+      "id": "W-FIAL",
+      "title": "Fiat India Automobiles (Wikipedia)",
+      "url": "https://en.wikipedia.org/wiki/Fiat_India_Automobiles",
+      "publisher": "Wikipedia",
+      "licence": "CC BY-SA 4.0 (facts only, attributed)",
+      "usedFor": "Fiat names and years in India"
+    },
+    {
+      "accessed": "2026-12-02",
+      "id": "W-HM",
+      "title": "Hindustan Motors (Wikipedia)",
+      "url": "https://en.wikipedia.org/wiki/Hindustan_Motors",
+      "publisher": "Wikipedia",
+      "licence": "CC BY-SA 4.0 (facts only, attributed)",
+      "usedFor": "Ambassador (1957-2014), Trekker (ended 2008), Contessa, Mitsubishi JV models"
+    },
+    {
+      "accessed": "2026-12-02",
+      "id": "W-PAL",
+      "title": "Premier Automobiles Limited (Wikipedia)",
+      "url": "https://en.wikipedia.org/wiki/Premier_Automobiles_Limited",
+      "publisher": "Wikipedia",
+      "licence": "CC BY-SA 4.0 (facts only, attributed)",
+      "usedFor": "Padmini, 118NE, Sigma, Rio (from 2009)"
+    },
+    {
+      "accessed": "2026-12-02",
+      "id": "W-FORCE",
+      "title": "Force Motors (Wikipedia)",
+      "url": "https://en.wikipedia.org/wiki/Force_Motors",
+      "publisher": "Wikipedia",
+      "licence": "CC BY-SA 4.0 (facts only, attributed)",
+      "usedFor": "Force Gurkha, Trax, Traveller, Urbania, One, Citiline, Kargo King"
+    },
+    {
+      "accessed": "2026-12-02",
+      "id": "W-STELL",
+      "title": "Stellantis India (Wikipedia)",
+      "url": "https://en.wikipedia.org/wiki/Stellantis_India",
+      "publisher": "Wikipedia",
+      "licence": "CC BY-SA 4.0 (facts only, attributed)",
+      "usedFor": "Jeep and Citroen India models with years"
+    },
+    {
+      "accessed": "2026-12-02",
+      "id": "W-ATHER",
+      "title": "Ather Energy (Wikipedia)",
+      "url": "https://en.wikipedia.org/wiki/Ather_Energy",
+      "publisher": "Wikipedia",
+      "licence": "CC BY-SA 4.0 (facts only, attributed)",
+      "usedFor": "Ather 450X/450 Plus (2020), 450S (2023), Rizta (2024)"
+    },
+    {
+      "accessed": "2026-12-02",
+      "id": "O-RENAULT",
+      "title": "Renault India range",
+      "url": "https://www.renault.co.in/",
+      "publisher": "Renault India",
+      "licence": "facts (model names)",
+      "usedFor": "current Renault names (Kwid, Triber, Kiger, Duster)"
+    },
+    {
+      "accessed": "2026-12-02",
+      "id": "O-SKODA",
+      "title": "Skoda Auto India range",
+      "url": "https://www.skoda-auto.co.in/",
+      "publisher": "Skoda Auto Volkswagen India",
+      "licence": "facts (model names)",
+      "usedFor": "current Skoda names"
+    },
+    {
+      "accessed": "2026-12-02",
+      "id": "O-VW",
+      "title": "Volkswagen India range",
+      "url": "https://www.volkswagen.co.in/en.html",
+      "publisher": "Skoda Auto Volkswagen India",
+      "licence": "facts (model names)",
+      "usedFor": "current VW names (Taigun, Virtus, Tayron, Golf GTI)"
+    },
+    {
+      "accessed": "2026-12-02",
+      "id": "O-ISUZU",
+      "title": "Isuzu Motors India range",
+      "url": "https://www.isuzu.in/",
+      "publisher": "Isuzu Motors India",
+      "licence": "facts (model names)",
+      "usedFor": "D-Max, V-Cross, Hi-Lander, S-Cab, mu-X"
+    },
+    {
+      "accessed": "2026-12-02",
+      "id": "O-AL",
+      "title": "Ashok Leyland LCV range",
+      "url": "https://www.ashokleyland.com/in/en/",
+      "publisher": "Ashok Leyland",
+      "licence": "facts (model names)",
+      "usedFor": "Dost, Dost+, Bada Dost, Partner, Saathi"
+    },
+    {
+      "accessed": "2026-12-02",
+      "id": "O-OLA",
+      "title": "Ola Electric range",
+      "url": "https://www.olaelectric.com/",
+      "publisher": "Ola Electric",
+      "licence": "facts (model names)",
+      "usedFor": "S1 scooters and Roadster motorcycles"
+    },
+    {
+      "accessed": "2026-12-02",
+      "id": "O-KTM",
+      "title": "KTM India range",
+      "url": "https://www.ktm.com/en-in/",
+      "publisher": "KTM (Bajaj Auto in India)",
+      "licence": "facts (model names)",
+      "usedFor": "current KTM India names"
+    },
+    {
+      "accessed": "2026-12-02",
+      "id": "O-KAWA",
+      "title": "India Kawasaki Motors range",
+      "url": "https://www.kawasaki-india.com/",
+      "publisher": "India Kawasaki Motors",
+      "licence": "facts (model names)",
+      "usedFor": "current Kawasaki India names"
+    },
+    {
+      "accessed": "2026-12-02",
+      "id": "O-TRI",
+      "title": "Triumph Motorcycles India showcase",
+      "url": "https://www.triumphmotorcycles.in/",
+      "publisher": "Triumph Motorcycles India",
+      "licence": "facts (model names)",
+      "usedFor": "Tiger 1200, Street Triple, Speed Triple, Bonneville"
+    },
+    {
+      "accessed": "2026-12-02",
+      "id": "O-JY",
+      "title": "Jawa Yezdi Motorcycles range",
+      "url": "https://www.jawayezdimotorcycles.com/",
+      "publisher": "Classic Legends",
+      "licence": "facts (model names)",
+      "usedFor": "Jawa 42, 350, Perak; Yezdi Roadster, Adventure, Scrambler"
+    },
+    {
+      "accessed": "2026-12-02",
+      "id": "O-REVOLT",
+      "title": "Revolt Motors range",
+      "url": "https://www.revoltmotors.com/",
+      "publisher": "Revolt Motors",
+      "licence": "facts (model names)",
+      "usedFor": "RV400, RV400 BRZ, RV1, RV1+, RV BlazeX"
+    },
+    {
+      "accessed": "2026-12-02",
+      "id": "O-SIMPLE",
+      "title": "Simple Energy range",
+      "url": "https://www.simpleenergy.in/",
+      "publisher": "Simple Energy",
+      "licence": "facts (model names)",
+      "usedFor": "Simple One"
+    },
+    {
+      "accessed": "2026-12-02",
+      "id": "O-VESPA",
+      "title": "Vespa India range",
+      "url": "https://www.vespaindia.com/",
+      "publisher": "Piaggio Vehicles",
+      "licence": "facts (model names)",
+      "usedFor": "Vespa and Vespa S (formerly VXL and SXL)"
     }
   ],
   "makes": [

@@ -4691,13 +4691,13 @@
       "segment": "motorcycle",
       "fuels": ["petrol"],
       "yearFrom": 2012,
-      "yearTo": 2022,
+      "yearTo": null,
       "yearsApprox": true,
-      "discontinued": true,
+      "discontinued": false,
       "nameHi": null,
       "aliases": ["duke 200", "ktm duke"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-KTM"]
     },
     {
       "make": "KTM",
@@ -4727,7 +4727,7 @@
       "nameHi": null,
       "aliases": ["duke 250"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-KTM"]
     },
     {
       "make": "KTM",
@@ -4742,7 +4742,7 @@
       "nameHi": null,
       "aliases": ["duke 390"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["O-KTM"]
     },
     {
       "make": "KTM",
@@ -4772,7 +4772,7 @@
       "nameHi": null,
       "aliases": ["rc200"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["O-KTM"]
     },
     {
       "make": "KTM",
@@ -4787,7 +4787,7 @@
       "nameHi": null,
       "aliases": ["rc390"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-KTM"]
     },
     {
       "make": "KTM",
@@ -4802,7 +4802,7 @@
       "nameHi": null,
       "aliases": ["adv 250"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-KTM"]
     },
     {
       "make": "KTM",
@@ -4815,9 +4815,9 @@
       "yearsApprox": false,
       "discontinued": false,
       "nameHi": null,
-      "aliases": ["adv 390", "390 adventure"],
+      "aliases": ["adv 390", "390 adventure", "390 adventure s", "390 adventure r"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-KTM"]
     },
     {
       "make": "KTM",
@@ -4832,7 +4832,7 @@
       "nameHi": null,
       "aliases": [],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-KTM"]
     },
     {
       "make": "Husqvarna",
@@ -4905,9 +4905,9 @@
       "yearsApprox": false,
       "discontinued": false,
       "nameHi": null,
-      "aliases": ["jawa", "42", "जावा"],
+      "aliases": ["jawa", "42", "जावा", "all stars 42", "42 fj"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["O-JY"]
     },
     {
       "make": "Jawa",
@@ -4922,7 +4922,7 @@
       "nameHi": null,
       "aliases": [],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-JY"]
     },
     {
       "make": "Jawa",
@@ -4952,7 +4952,7 @@
       "nameHi": null,
       "aliases": ["yezdi", "yezdi roadster"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["O-JY"]
     },
     {
       "make": "Yezdi",
@@ -4967,7 +4967,7 @@
       "nameHi": null,
       "aliases": [],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-JY"]
     },
     {
       "make": "Yezdi",
@@ -4982,7 +4982,7 @@
       "nameHi": null,
       "aliases": [],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-JY"]
     },
     {
       "make": "Yezdi",
@@ -5282,7 +5282,7 @@
       "nameHi": null,
       "aliases": [],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-TRI"]
     },
     {
       "make": "Triumph",
@@ -5297,7 +5297,7 @@
       "nameHi": null,
       "aliases": [],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-TRI"]
     },
     {
       "make": "Triumph",
@@ -5312,7 +5312,7 @@
       "nameHi": null,
       "aliases": [],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-TRI"]
     },
     {
       "make": "Triumph",
@@ -5426,13 +5426,13 @@
       "segment": "motorcycle",
       "fuels": ["petrol"],
       "yearFrom": 2013,
-      "yearTo": 2020,
+      "yearTo": null,
       "yearsApprox": true,
-      "discontinued": true,
+      "discontinued": false,
       "nameHi": null,
       "aliases": ["ninja 300"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-KAWA"]
     },
     {
       "make": "Kawasaki",
@@ -5477,7 +5477,7 @@
       "nameHi": null,
       "aliases": [],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-KAWA"]
     },
     {
       "make": "Kawasaki",
@@ -5492,7 +5492,7 @@
       "nameHi": null,
       "aliases": ["zx10r"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-KAWA"]
     },
     {
       "make": "Kawasaki",
@@ -5567,7 +5567,7 @@
       "nameHi": null,
       "aliases": ["z900"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-KAWA"]
     },
     {
       "make": "Kawasaki",
@@ -5597,7 +5597,7 @@
       "nameHi": null,
       "aliases": ["versys"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-KAWA"]
     },
     {
       "make": "Kawasaki",
@@ -5606,9 +5606,9 @@
       "segment": "motorcycle",
       "fuels": ["petrol"],
       "yearFrom": 2016,
-      "yearTo": null,
-      "yearsApprox": false,
-      "discontinued": false,
+      "yearTo": 2024,
+      "yearsApprox": true,
+      "discontinued": true,
       "nameHi": null,
       "aliases": [],
       "popular": false,
@@ -5627,7 +5627,7 @@
       "nameHi": null,
       "aliases": [],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-KAWA"]
     },
     {
       "make": "Kawasaki",
@@ -5642,7 +5642,7 @@
       "nameHi": null,
       "aliases": [],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-KAWA"]
     },
     {
       "make": "Kawasaki",
@@ -5672,7 +5672,7 @@
       "nameHi": null,
       "aliases": [],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-KAWA"]
     },
     {
       "make": "Benelli",
@@ -6032,7 +6032,7 @@
       "nameHi": null,
       "aliases": ["s1 pro", "ola s1 pro"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["O-OLA"]
     },
     {
       "make": "Ola Electric",
@@ -6062,7 +6062,7 @@
       "nameHi": null,
       "aliases": ["s1x", "s1 x"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["O-OLA"]
     },
     {
       "make": "Ola Electric",
@@ -6077,7 +6077,7 @@
       "nameHi": null,
       "aliases": ["s1x+"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-OLA"]
     },
     {
       "make": "Ola Electric",
@@ -6092,7 +6092,7 @@
       "nameHi": null,
       "aliases": [],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-OLA"]
     },
     {
       "make": "Ola Electric",
@@ -6105,9 +6105,9 @@
       "yearsApprox": false,
       "discontinued": false,
       "nameHi": null,
-      "aliases": ["roadster"],
+      "aliases": ["roadster", "roadster x+"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-OLA"]
     },
     {
       "make": "Ather",
@@ -6122,7 +6122,7 @@
       "nameHi": null,
       "aliases": ["450x", "ather 450"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["W-ATHER"]
     },
     {
       "make": "Ather",
@@ -6130,14 +6130,14 @@
       "type": "2W",
       "segment": "scooter",
       "fuels": ["electric"],
-      "yearFrom": 2018,
-      "yearTo": 2020,
+      "yearFrom": 2020,
+      "yearTo": 2023,
       "yearsApprox": true,
       "discontinued": true,
       "nameHi": null,
       "aliases": ["450 plus"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-ATHER"]
     },
     {
       "make": "Ather",
@@ -6152,7 +6152,7 @@
       "nameHi": null,
       "aliases": ["450s"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["W-ATHER"]
     },
     {
       "make": "Ather",
@@ -6182,7 +6182,7 @@
       "nameHi": null,
       "aliases": ["rizta"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["W-ATHER"]
     },
     {
       "make": "Okinawa",
@@ -6257,7 +6257,7 @@
       "nameHi": null,
       "aliases": ["rv400"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["O-REVOLT"]
     },
     {
       "make": "Revolt",
@@ -6272,7 +6272,7 @@
       "nameHi": null,
       "aliases": [],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-REVOLT"]
     },
     {
       "make": "Revolt",
@@ -6287,7 +6287,7 @@
       "nameHi": null,
       "aliases": [],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-REVOLT"]
     },
     {
       "make": "Simple Energy",
@@ -6302,7 +6302,7 @@
       "nameHi": null,
       "aliases": ["simple one", "simple energy one"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["O-SIMPLE"]
     },
     {
       "make": "Simple Energy",
@@ -6895,9 +6895,9 @@
       "yearsApprox": false,
       "discontinued": false,
       "nameHi": null,
-      "aliases": ["vxl"],
+      "aliases": ["vxl", "vespa 125", "vespa"],
       "popular": true,
-      "sources": ["K"]
+      "sources": ["O-VESPA"]
     },
     {
       "make": "Vespa",
@@ -6925,9 +6925,9 @@
       "yearsApprox": false,
       "discontinued": false,
       "nameHi": null,
-      "aliases": ["sxl"],
+      "aliases": ["sxl", "vespa s"],
       "popular": false,
-      "sources": ["K"]
+      "sources": ["O-VESPA"]
     },
     {
       "make": "Vespa",
@@ -8046,6 +8046,216 @@
       "fuels": ["electric"],
       "yearFrom": 2022,
       "sources": ["W-OSM"],
+      "discontinued": false
+    },
+    {
+      "yearTo": null,
+      "yearsApprox": true,
+      "nameHi": null,
+      "aliases": ["s1z", "ola s1 z"],
+      "popular": false,
+      "make": "Ola Electric",
+      "type": "2W",
+      "fuels": ["electric"],
+      "sources": ["O-OLA"],
+      "name": "S1 Z",
+      "segment": "scooter",
+      "yearFrom": 2025,
+      "discontinued": false
+    },
+    {
+      "yearTo": null,
+      "yearsApprox": true,
+      "nameHi": null,
+      "aliases": ["ola roadster", "ola bike"],
+      "popular": false,
+      "make": "Ola Electric",
+      "type": "2W",
+      "fuels": ["electric"],
+      "sources": ["O-OLA"],
+      "name": "Roadster",
+      "segment": "motorcycle",
+      "yearFrom": 2025,
+      "discontinued": false
+    },
+    {
+      "yearTo": null,
+      "yearsApprox": true,
+      "nameHi": null,
+      "aliases": ["ola roadster pro"],
+      "popular": false,
+      "make": "Ola Electric",
+      "type": "2W",
+      "fuels": ["electric"],
+      "sources": ["O-OLA"],
+      "name": "Roadster Pro",
+      "segment": "motorcycle",
+      "yearFrom": 2026,
+      "discontinued": false
+    },
+    {
+      "yearTo": 2020,
+      "yearsApprox": true,
+      "nameHi": null,
+      "aliases": ["ather 450"],
+      "popular": false,
+      "make": "Ather",
+      "type": "2W",
+      "name": "450",
+      "segment": "scooter",
+      "fuels": ["electric"],
+      "yearFrom": 2018,
+      "sources": ["W-ATHER"],
+      "discontinued": true
+    },
+    {
+      "yearTo": null,
+      "yearsApprox": true,
+      "nameHi": null,
+      "aliases": ["160 duke"],
+      "popular": false,
+      "make": "KTM",
+      "type": "2W",
+      "segment": "motorcycle",
+      "fuels": ["petrol"],
+      "sources": ["O-KTM"],
+      "name": "Duke 160",
+      "yearFrom": 2025,
+      "discontinued": false
+    },
+    {
+      "yearTo": null,
+      "yearsApprox": true,
+      "nameHi": null,
+      "aliases": ["rc160"],
+      "popular": false,
+      "make": "KTM",
+      "type": "2W",
+      "segment": "motorcycle",
+      "fuels": ["petrol"],
+      "sources": ["O-KTM"],
+      "name": "RC 160",
+      "yearFrom": 2026,
+      "discontinued": false
+    },
+    {
+      "yearTo": null,
+      "yearsApprox": true,
+      "nameHi": null,
+      "aliases": ["enduro 390"],
+      "popular": false,
+      "make": "KTM",
+      "type": "2W",
+      "segment": "motorcycle",
+      "fuels": ["petrol"],
+      "sources": ["O-KTM"],
+      "name": "390 Enduro R",
+      "yearFrom": 2025,
+      "discontinued": false
+    },
+    {
+      "yearTo": null,
+      "yearsApprox": true,
+      "nameHi": null,
+      "aliases": ["versys 1100"],
+      "popular": false,
+      "make": "Kawasaki",
+      "type": "2W",
+      "segment": "motorcycle",
+      "fuels": ["petrol"],
+      "sources": ["O-KAWA"],
+      "name": "Versys 1100",
+      "yearFrom": 2025,
+      "discontinued": false
+    },
+    {
+      "yearTo": null,
+      "yearsApprox": true,
+      "nameHi": null,
+      "aliases": ["z650 rs"],
+      "popular": false,
+      "make": "Kawasaki",
+      "type": "2W",
+      "segment": "motorcycle",
+      "fuels": ["petrol"],
+      "sources": ["O-KAWA"],
+      "name": "Z650RS",
+      "yearFrom": 2022,
+      "discontinued": false
+    },
+    {
+      "yearTo": null,
+      "yearsApprox": true,
+      "nameHi": null,
+      "aliases": ["klx 230", "klx230 s"],
+      "popular": false,
+      "make": "Kawasaki",
+      "type": "2W",
+      "segment": "motorcycle",
+      "fuels": ["petrol"],
+      "sources": ["O-KAWA"],
+      "name": "KLX230",
+      "yearFrom": 2024,
+      "discontinued": false
+    },
+    {
+      "yearTo": null,
+      "yearsApprox": true,
+      "nameHi": null,
+      "aliases": ["jawa perak", "bobber"],
+      "popular": false,
+      "make": "Jawa",
+      "type": "2W",
+      "name": "Perak",
+      "segment": "motorcycle",
+      "fuels": ["petrol"],
+      "yearFrom": 2020,
+      "sources": ["O-JY"],
+      "discontinued": false
+    },
+    {
+      "yearTo": null,
+      "yearsApprox": true,
+      "nameHi": null,
+      "aliases": ["jawa 42 bobber"],
+      "popular": false,
+      "make": "Jawa",
+      "type": "2W",
+      "name": "42 Bobber",
+      "segment": "motorcycle",
+      "fuels": ["petrol"],
+      "yearFrom": 2023,
+      "sources": ["O-JY"],
+      "discontinued": false
+    },
+    {
+      "yearTo": null,
+      "yearsApprox": true,
+      "nameHi": null,
+      "aliases": ["rv1 plus"],
+      "popular": false,
+      "make": "Revolt",
+      "type": "2W",
+      "name": "RV1+",
+      "segment": "motorcycle",
+      "fuels": ["electric"],
+      "yearFrom": 2024,
+      "sources": ["O-REVOLT"],
+      "discontinued": false
+    },
+    {
+      "yearTo": null,
+      "yearsApprox": true,
+      "nameHi": null,
+      "aliases": ["blazex", "blaze x"],
+      "popular": false,
+      "make": "Revolt",
+      "type": "2W",
+      "name": "RV BlazeX",
+      "segment": "motorcycle",
+      "fuels": ["electric"],
+      "yearFrom": 2025,
+      "sources": ["O-REVOLT"],
       "discontinued": false
     }
   ]
