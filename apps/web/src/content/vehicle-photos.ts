@@ -43,19 +43,9 @@ export interface VehiclePhoto extends PhotoSpec {
 }
 
 export const VEHICLE_PHOTOS: Readonly<Record<string, PhotoSpec>> = {
-  'bajaj-avenger-cruise-220-2w': {
+  'bajaj-pulsar-180-2w': {
     make: 'Bajaj',
-    model: 'Avenger Cruise 220',
-    type: '2W',
-    face: 'left',
-    g: 0.89,
-    contact: [18, 20],
-    lights: { head: [[28.5, 44, 1.8]], tail: [[85, 54, 1.4]], beam: 176, len: 820 },
-    spots: { tyre: [21, 74], battery: [70, 62], oil: [45, 70], papers: [60, 47] },
-  },
-  'bajaj-pulsar-150-2w': {
-    make: 'Bajaj',
-    model: 'Pulsar 150',
+    model: 'Pulsar 180',
     type: '2W',
     face: 'right',
     g: 0.89,
@@ -90,7 +80,7 @@ export const VEHICLE_PHOTOS: Readonly<Record<string, PhotoSpec>> = {
     face: 'left',
     g: 0.89,
     contact: [17, 19],
-    lights: { head: [[27.5, 42, 1.8]], tail: [[86, 44, 1.2]], beam: 175, len: 820 },
+    lights: { head: [[27.8, 43.5, 1.8]], tail: [], beam: 175, len: 820 },
     spots: { tyre: [20, 76], battery: [58, 55], oil: [45, 72], papers: [72, 46] },
   },
   'hero-motocorp-splendor-plus-2w': {
@@ -110,7 +100,7 @@ export const VEHICLE_PHOTOS: Readonly<Record<string, PhotoSpec>> = {
     face: 'right',
     g: 0.89,
     contact: [27, 29],
-    lights: { head: [[62, 27, 2.2]], tail: [], beam: 20, len: 820 },
+    lights: { head: [[62, 27, 2.2]], tail: [], beam: 13, len: 820 },
     spots: { tyre: [72, 80], battery: [39, 36], oil: [46, 58], papers: [31, 26] },
   },
   'honda-activa-2w': {
@@ -131,10 +121,7 @@ export const VEHICLE_PHOTOS: Readonly<Record<string, PhotoSpec>> = {
     g: 0.9,
     contact: [10, 12],
     lights: {
-      head: [
-        [40, 55, 1.8],
-        [10.5, 52, 1.2],
-      ],
+      head: [[40, 55, 1.8]],
       tail: [],
       beam: 170,
       len: 800,
@@ -146,7 +133,7 @@ export const VEHICLE_PHOTOS: Readonly<Record<string, PhotoSpec>> = {
     model: 'Dio',
     type: '2W',
     face: 'left',
-    g: 0.89,
+    g: 0.86,
     contact: [22, 24],
     lights: { head: [[25, 47, 2]], tail: [[79, 47, 1.3]], beam: 176, len: 820 },
     spots: { tyre: [22, 80], battery: [42, 62], oil: [63, 73], papers: [62, 42] },
@@ -179,42 +166,6 @@ export const VEHICLE_PHOTOS: Readonly<Record<string, PhotoSpec>> = {
     },
     spots: { tyre: [53, 82], battery: [72, 46], oil: [86, 44], papers: [52, 30] },
   },
-  'hyundai-grand-i10-nios-4w': {
-    make: 'Hyundai',
-    model: 'Grand i10 Nios',
-    type: '4W',
-    face: 'left',
-    g: 0.9,
-    contact: [10, 12],
-    lights: {
-      head: [
-        [38, 54, 2],
-        [9, 55, 1.2],
-      ],
-      tail: [],
-      beam: 172,
-      len: 800,
-    },
-    spots: { tyre: [50, 80], battery: [24, 48], oil: [38, 45], papers: [55, 30] },
-  },
-  'hyundai-i20-4w': {
-    make: 'Hyundai',
-    model: 'i20',
-    type: '4W',
-    face: 'right',
-    g: 0.9,
-    contact: [10, 12],
-    lights: {
-      head: [
-        [65, 60, 2],
-        [93, 57, 1],
-      ],
-      tail: [],
-      beam: 10,
-      len: 800,
-    },
-    spots: { tyre: [50, 82], battery: [77, 46], oil: [90, 48], papers: [58, 28] },
-  },
   'hyundai-venue-4w': {
     make: 'Hyundai',
     model: 'Venue',
@@ -223,33 +174,12 @@ export const VEHICLE_PHOTOS: Readonly<Record<string, PhotoSpec>> = {
     g: 0.9,
     contact: [10, 12],
     lights: {
-      head: [
-        [70, 61, 1.6],
-        [67, 53, 1.2],
-      ],
-      tail: [],
+      head: [[70, 61, 1.6]],
+      tail: [[8.2, 46, 1.2]],
       beam: 10,
       len: 800,
     },
     spots: { tyre: [56, 83], battery: [74, 46], oil: [88, 48], papers: [52, 30] },
-  },
-  'kia-seltos-4w': {
-    make: 'Kia',
-    model: 'Seltos',
-    type: '4W',
-    face: 'left',
-    g: 0.9,
-    contact: [30, 40],
-    lights: {
-      head: [
-        [24.6, 55, 1.9],
-        [31, 54.4, 1.9],
-      ],
-      tail: [],
-      beam: 169,
-      len: 760,
-    },
-    spots: { tyre: [41, 78], battery: [37, 41], oil: [22, 41], papers: [48, 27] },
   },
   'mahindra-scorpio-n-4w': {
     make: 'Mahindra',
@@ -258,7 +188,7 @@ export const VEHICLE_PHOTOS: Readonly<Record<string, PhotoSpec>> = {
     face: 'right',
     g: 0.9,
     contact: [10, 12],
-    lights: { head: [[75, 54, 1.6]], tail: [], beam: 10, len: 800 },
+    lights: { head: [[75, 54, 1.6]], tail: [[7.8, 46, 1.0]], beam: 10, len: 800 },
     spots: { tyre: [60, 84], battery: [84, 47], oil: [71, 45], papers: [52, 32] },
   },
   'mahindra-thar-4w': {
@@ -334,7 +264,7 @@ export const VEHICLE_PHOTOS: Readonly<Record<string, PhotoSpec>> = {
     face: 'left',
     g: 0.9,
     contact: [10, 12],
-    lights: { head: [[25, 61, 1.8]], tail: [[91, 56, 1.4]], beam: 178, len: 800 },
+    lights: { head: [[25, 61, 1.8]], tail: [[91, 56, 1.4]], beam: 173, len: 800 },
     spots: { tyre: [38, 83], battery: [33, 54], oil: [19, 57], papers: [52, 45] },
   },
   'maruti-suzuki-vitara-brezza-4w': {
@@ -382,7 +312,7 @@ export const VEHICLE_PHOTOS: Readonly<Record<string, PhotoSpec>> = {
     face: 'right',
     g: 0.89,
     contact: [16, 18],
-    lights: { head: [[67, 34, 2.4]], tail: [[14, 48, 1.2]], beam: 6, len: 820 },
+    lights: { head: [[67, 34, 2.8]], tail: [], beam: 6, len: 820 },
     spots: { tyre: [80, 82], battery: [34, 53], oil: [52, 62], papers: [30, 37] },
   },
   'suzuki-burgman-street-2w': {
@@ -402,7 +332,15 @@ export const VEHICLE_PHOTOS: Readonly<Record<string, PhotoSpec>> = {
     face: 'right',
     g: 0.9,
     contact: [10, 12],
-    lights: { head: [[62, 49, 1.8]], tail: [], beam: 10, len: 800 },
+    lights: {
+      head: [
+        [62, 49, 1.8],
+        [90, 47, 0.9],
+      ],
+      tail: [],
+      beam: 10,
+      len: 800,
+    },
     spots: { tyre: [49, 85], battery: [72, 42], oil: [85, 44], papers: [55, 25] },
   },
   'tata-tiago-4w': {
@@ -425,31 +363,13 @@ export const VEHICLE_PHOTOS: Readonly<Record<string, PhotoSpec>> = {
     lights: {
       head: [
         [38, 45, 2.2],
-        [13, 46, 1],
+        [12, 40, 0.9],
       ],
       tail: [],
       beam: 168,
       len: 800,
     },
     spots: { tyre: [57, 82], battery: [24, 34], oil: [40, 31], papers: [57, 18] },
-  },
-  'toyota-innova-4w': {
-    make: 'Toyota',
-    model: 'Innova',
-    type: '4W',
-    face: 'left',
-    g: 0.9,
-    contact: [14, 16],
-    lights: {
-      head: [
-        [46, 53, 2.2],
-        [13, 50, 1.2],
-      ],
-      tail: [],
-      beam: 170,
-      len: 800,
-    },
-    spots: { tyre: [57, 82], battery: [26, 40], oil: [41, 40], papers: [50, 24] },
   },
   'toyota-innova-crysta-4w': {
     make: 'Toyota',
@@ -477,7 +397,7 @@ export const VEHICLE_PHOTOS: Readonly<Record<string, PhotoSpec>> = {
     g: 0.85,
     contact: [15, 23],
     lights: { head: [[28.6, 29.5, 2.4]], tail: [[77.4, 52, 1.7]], beam: 176, len: 860 },
-    spots: { tyre: [22, 77], battery: [40, 68], oil: [67, 76], papers: [82, 63] },
+    spots: { tyre: [22, 77], battery: [40, 68], oil: [67, 76], papers: [70, 58] },
   },
   'tvs-scooty-streak-2w': {
     make: 'TVS',

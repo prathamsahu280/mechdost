@@ -12,22 +12,7 @@
   ],
   "photos": [
     {
-      "slug": "bajaj-avenger-cruise-220-2w",
-      "author": "Prateek Dubey",
-      "licence": "CC BY 3.0",
-      "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
-      "source": "wikimedia-commons",
-      "pageUrl": "https://commons.wikimedia.org/wiki/File:Bajaj_Avenger_220_India_(side_view).jpg",
-      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
-      "files": [
-        "/vehicles/bajaj-avenger-cruise-220-2w-640.avif",
-        "/vehicles/bajaj-avenger-cruise-220-2w-640.webp",
-        "/vehicles/bajaj-avenger-cruise-220-2w-1280.avif",
-        "/vehicles/bajaj-avenger-cruise-220-2w-1280.webp"
-      ]
-    },
-    {
-      "slug": "bajaj-pulsar-150-2w",
+      "slug": "bajaj-pulsar-180-2w",
       "author": "Subhash Chandra from Bangalore, India",
       "licence": "CC BY 2.0",
       "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
@@ -35,10 +20,10 @@
       "pageUrl": "https://commons.wikimedia.org/wiki/File:Red_Bajaj_Pulsar_outside_hotel_in_Goa.jpg",
       "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"],
       "files": [
-        "/vehicles/bajaj-pulsar-150-2w-640.avif",
-        "/vehicles/bajaj-pulsar-150-2w-640.webp",
-        "/vehicles/bajaj-pulsar-150-2w-1280.avif",
-        "/vehicles/bajaj-pulsar-150-2w-1280.webp"
+        "/vehicles/bajaj-pulsar-180-2w-640.avif",
+        "/vehicles/bajaj-pulsar-180-2w-640.webp",
+        "/vehicles/bajaj-pulsar-180-2w-1280.avif",
+        "/vehicles/bajaj-pulsar-180-2w-1280.webp"
       ]
     },
     {
@@ -192,36 +177,6 @@
       ]
     },
     {
-      "slug": "hyundai-grand-i10-nios-4w",
-      "author": "RL GNZLZ",
-      "licence": "CC BY-SA 4.0",
-      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-      "source": "wikimedia-commons",
-      "pageUrl": "https://commons.wikimedia.org/wiki/File:Hyundai_Grand_i10_1.2_Design_2026.jpg",
-      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"],
-      "files": [
-        "/vehicles/hyundai-grand-i10-nios-4w-640.avif",
-        "/vehicles/hyundai-grand-i10-nios-4w-640.webp",
-        "/vehicles/hyundai-grand-i10-nios-4w-1280.avif",
-        "/vehicles/hyundai-grand-i10-nios-4w-1280.webp"
-      ]
-    },
-    {
-      "slug": "hyundai-i20-4w",
-      "author": "Alexander Migl",
-      "licence": "CC BY-SA 4.0",
-      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-      "source": "wikimedia-commons",
-      "pageUrl": "https://commons.wikimedia.org/wiki/File:Hyundai_i20_(BC3)_1X7A6488.jpg",
-      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"],
-      "files": [
-        "/vehicles/hyundai-i20-4w-640.avif",
-        "/vehicles/hyundai-i20-4w-640.webp",
-        "/vehicles/hyundai-i20-4w-1280.avif",
-        "/vehicles/hyundai-i20-4w-1280.webp"
-      ]
-    },
-    {
       "slug": "hyundai-venue-4w",
       "author": "Ethan Llamas",
       "licence": "CC BY-SA 4.0",
@@ -234,21 +189,6 @@
         "/vehicles/hyundai-venue-4w-640.webp",
         "/vehicles/hyundai-venue-4w-1280.avif",
         "/vehicles/hyundai-venue-4w-1280.webp"
-      ]
-    },
-    {
-      "slug": "kia-seltos-4w",
-      "author": "Benespit",
-      "licence": "CC BY-SA 4.0",
-      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-      "source": "wikimedia-commons",
-      "pageUrl": "https://commons.wikimedia.org/wiki/File:0_Kia_Seltos_1.jpg",
-      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"],
-      "files": [
-        "/vehicles/kia-seltos-4w-640.avif",
-        "/vehicles/kia-seltos-4w-640.webp",
-        "/vehicles/kia-seltos-4w-1280.avif",
-        "/vehicles/kia-seltos-4w-1280.webp"
       ]
     },
     {
@@ -477,21 +417,6 @@
       ]
     },
     {
-      "slug": "toyota-innova-4w",
-      "author": "Ethan Llamas",
-      "licence": "CC BY-SA 4.0",
-      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-      "source": "wikimedia-commons",
-      "pageUrl": "https://commons.wikimedia.org/wiki/File:2011_Toyota_Innova_2.5_V_in_Pearl_White,_front_left.jpg",
-      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"],
-      "files": [
-        "/vehicles/toyota-innova-4w-640.avif",
-        "/vehicles/toyota-innova-4w-640.webp",
-        "/vehicles/toyota-innova-4w-1280.avif",
-        "/vehicles/toyota-innova-4w-1280.webp"
-      ]
-    },
-    {
       "slug": "toyota-innova-crysta-4w",
       "author": "Ethan Llamas",
       "licence": "CC BY-SA 4.0",
@@ -528,7 +453,7 @@
       "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
       "source": "wikimedia-commons",
       "pageUrl": "https://commons.wikimedia.org/wiki/File:TVS_Scooty_Streak.jpg",
-      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
+      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"],
       "files": [
         "/vehicles/tvs-scooty-streak-2w-640.avif",
         "/vehicles/tvs-scooty-streak-2w-640.webp",

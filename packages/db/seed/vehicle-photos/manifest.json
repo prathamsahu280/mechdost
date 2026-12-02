@@ -122,26 +122,8 @@
       "height": 3140,
       "restrictions": null,
       "flags": [],
-      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"]
-    },
-    {
-      "slug": "kia-seltos-4w",
-      "source": "wikimedia-commons",
-      "title": "File:0 Kia Seltos 1.jpg",
-      "fileUrl": "https://upload.wikimedia.org/wikipedia/commons/d/db/0_Kia_Seltos_1.jpg",
-      "pageUrl": "https://commons.wikimedia.org/wiki/File:0_Kia_Seltos_1.jpg",
-      "author": "Benespit",
-      "uploader": "Benespit",
-      "licence": "CC BY-SA 4.0",
-      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-      "width": 2535,
-      "height": 1788,
-      "restrictions": null,
-      "flags": [],
-      "plateBoxes": [[0.06, 0.55, 0.13, 0.635]],
-      "crop": [0, 0, 0.945, 1],
-      "note": "Korean-market 2023 Seltos facelift, same body as the India facelift",
-      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"]
+      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"],
+      "note": " | 2026-12-02: front plate blurred on the cut-out after review."
     },
     {
       "slug": "mahindra-xuv-3xo-4w",
@@ -177,24 +159,7 @@
       "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"]
     },
     {
-      "slug": "toyota-innova-4w",
-      "source": "wikimedia-commons",
-      "title": "File:2011 Toyota Innova 2.5 V in Pearl White, front left.jpg",
-      "fileUrl": "https://upload.wikimedia.org/wikipedia/commons/2/23/2011_Toyota_Innova_2.5_V_in_Pearl_White%2C_front_left.jpg",
-      "pageUrl": "https://commons.wikimedia.org/wiki/File:2011_Toyota_Innova_2.5_V_in_Pearl_White,_front_left.jpg",
-      "author": "Ethan Llamas",
-      "uploader": "Ethan Llamas",
-      "licence": "CC BY-SA 4.0",
-      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-      "width": 4304,
-      "height": 2767,
-      "restrictions": null,
-      "flags": [],
-      "plateBoxes": [[0.115, 0.62, 0.255, 0.735]],
-      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"]
-    },
-    {
-      "slug": "bajaj-pulsar-150-2w",
+      "slug": "bajaj-pulsar-180-2w",
       "source": "wikimedia-commons",
       "title": "File:Red Bajaj Pulsar outside hotel in Goa.jpg",
       "fileUrl": "https://upload.wikimedia.org/wikipedia/commons/f/f0/Red_Bajaj_Pulsar_outside_hotel_in_Goa.jpg",
@@ -208,24 +173,8 @@
       "restrictions": null,
       "flags": [],
       "plateBoxes": [[0.69, 0.365, 0.755, 0.455]],
-      "note": "Inferred: title says only Pulsar; Pulsar 150 and 180 of this generation share the body",
+      "note": "Inferred: title says only Pulsar; Pulsar 150 and 180 of this generation share the body | 2026-12-02: the decal reads Pulsar 180 DTS-i, so the photo is mapped to the Pulsar 180.",
       "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"]
-    },
-    {
-      "slug": "bajaj-avenger-cruise-220-2w",
-      "source": "wikimedia-commons",
-      "title": "File:Bajaj Avenger 220 India (side view).jpg",
-      "fileUrl": "https://upload.wikimedia.org/wikipedia/commons/1/1a/Bajaj_Avenger_220_India_%28side_view%29.jpg",
-      "pageUrl": "https://commons.wikimedia.org/wiki/File:Bajaj_Avenger_220_India_(side_view).jpg",
-      "author": "Prateek Dubey",
-      "uploader": "Osps2",
-      "licence": "CC BY 3.0",
-      "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
-      "width": 1600,
-      "height": 1200,
-      "restrictions": null,
-      "flags": [],
-      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"]
     },
     {
       "slug": "honda-city-4w",
@@ -308,24 +257,6 @@
       "restrictions": null,
       "flags": [],
       "plateBoxes": [[0.085, 0.63, 0.185, 0.72]],
-      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"]
-    },
-    {
-      "slug": "hyundai-grand-i10-nios-4w",
-      "source": "wikimedia-commons",
-      "title": "File:Hyundai Grand i10 1.2 Design 2026.jpg",
-      "fileUrl": "https://upload.wikimedia.org/wikipedia/commons/8/8a/Hyundai_Grand_i10_1.2_Design_2026.jpg",
-      "pageUrl": "https://commons.wikimedia.org/wiki/File:Hyundai_Grand_i10_1.2_Design_2026.jpg",
-      "author": "RL GNZLZ",
-      "uploader": "早霜改二",
-      "licence": "CC BY-SA 4.0",
-      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-      "width": 4000,
-      "height": 2250,
-      "restrictions": null,
-      "flags": [],
-      "plateBoxes": [[0.205, 0.67, 0.295, 0.755]],
-      "crop": [0.14, 0, 0.97, 1],
       "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"]
     },
     {
@@ -468,24 +399,6 @@
       "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"]
     },
     {
-      "slug": "hyundai-i20-4w",
-      "source": "wikimedia-commons",
-      "title": "File:Hyundai i20 (BC3) 1X7A6488.jpg",
-      "fileUrl": "https://upload.wikimedia.org/wikipedia/commons/6/6d/Hyundai_i20_%28BC3%29_1X7A6488.jpg",
-      "pageUrl": "https://commons.wikimedia.org/wiki/File:Hyundai_i20_(BC3)_1X7A6488.jpg",
-      "author": "Alexander Migl",
-      "uploader": "Alexander-93",
-      "licence": "CC BY-SA 4.0",
-      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-      "width": 5551,
-      "height": 3177,
-      "restrictions": null,
-      "flags": [],
-      "plateBoxes": [[0.795, 0.665, 0.925, 0.765]],
-      "crop": [0, 0, 0.952, 1],
-      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"]
-    },
-    {
       "slug": "hyundai-venue-4w",
       "source": "wikimedia-commons",
       "title": "File:Hyundai Venue QX1 1.6 GL Atlas White.jpg",
@@ -608,6 +521,124 @@
     }
   ],
   "gaps": [
+    {
+      "slug": "hyundai-i20-4w",
+      "reason": "photo_quality",
+      "detail": "review 2026-12-02 (photo QA): front corner sliced over 21 % of the height",
+      "candidate": {
+        "slug": "hyundai-i20-4w",
+        "source": "wikimedia-commons",
+        "title": "File:Hyundai i20 (BC3) 1X7A6488.jpg",
+        "fileUrl": "https://upload.wikimedia.org/wikipedia/commons/6/6d/Hyundai_i20_%28BC3%29_1X7A6488.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Hyundai_i20_(BC3)_1X7A6488.jpg",
+        "author": "Alexander Migl",
+        "uploader": "Alexander-93",
+        "licence": "CC BY-SA 4.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "width": 5551,
+        "height": 3177,
+        "restrictions": null,
+        "flags": [],
+        "plateBoxes": [[0.795, 0.665, 0.925, 0.765]],
+        "crop": [0, 0, 0.952, 1],
+        "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"]
+      }
+    },
+    {
+      "slug": "hyundai-grand-i10-nios-4w",
+      "reason": "photo_quality",
+      "detail": "review 2026-12-02 (photo QA): rear of the car sliced at x 94 %",
+      "candidate": {
+        "slug": "hyundai-grand-i10-nios-4w",
+        "source": "wikimedia-commons",
+        "title": "File:Hyundai Grand i10 1.2 Design 2026.jpg",
+        "fileUrl": "https://upload.wikimedia.org/wikipedia/commons/8/8a/Hyundai_Grand_i10_1.2_Design_2026.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Hyundai_Grand_i10_1.2_Design_2026.jpg",
+        "author": "RL GNZLZ",
+        "uploader": "早霜改二",
+        "licence": "CC BY-SA 4.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "width": 4000,
+        "height": 2250,
+        "restrictions": null,
+        "flags": [],
+        "plateBoxes": [[0.205, 0.67, 0.295, 0.755]],
+        "crop": [0.14, 0, 0.97, 1],
+        "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"]
+      }
+    },
+    {
+      "slug": "bajaj-avenger-cruise-220-2w",
+      "reason": "photo_quality",
+      "detail": "review 2026-12-02 (photo QA): headlight point sits on the indicator, vehicle floats 8 % above the ground, low resolution",
+      "candidate": {
+        "slug": "bajaj-avenger-cruise-220-2w",
+        "source": "wikimedia-commons",
+        "title": "File:Bajaj Avenger 220 India (side view).jpg",
+        "fileUrl": "https://upload.wikimedia.org/wikipedia/commons/1/1a/Bajaj_Avenger_220_India_%28side_view%29.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Bajaj_Avenger_220_India_(side_view).jpg",
+        "author": "Prateek Dubey",
+        "uploader": "Osps2",
+        "licence": "CC BY 3.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
+        "width": 1600,
+        "height": 1200,
+        "restrictions": null,
+        "flags": [],
+        "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"]
+      }
+    },
+    {
+      "slug": "bajaj-pulsar-150-2w",
+      "reason": "wrong_model",
+      "detail": "review 2026-12-02: the only photo shows a Pulsar 180 (decal); it now maps to bajaj-pulsar-180-2w"
+    },
+    {
+      "slug": "toyota-innova-4w",
+      "reason": "photo_quality",
+      "detail": "review 2026-12-02 (photo QA): mushy rear, pink fringe, body sliced at the edge",
+      "candidate": {
+        "slug": "toyota-innova-4w",
+        "source": "wikimedia-commons",
+        "title": "File:2011 Toyota Innova 2.5 V in Pearl White, front left.jpg",
+        "fileUrl": "https://upload.wikimedia.org/wikipedia/commons/2/23/2011_Toyota_Innova_2.5_V_in_Pearl_White%2C_front_left.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:2011_Toyota_Innova_2.5_V_in_Pearl_White,_front_left.jpg",
+        "author": "Ethan Llamas",
+        "uploader": "Ethan Llamas",
+        "licence": "CC BY-SA 4.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "width": 4304,
+        "height": 2767,
+        "restrictions": null,
+        "flags": [],
+        "plateBoxes": [[0.115, 0.62, 0.255, 0.735]],
+        "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"]
+      }
+    },
+    {
+      "slug": "kia-seltos-4w",
+      "reason": "photo_quality",
+      "detail": "review 2026-12-02 (photo QA): rear of the car sliced at x 94 %",
+      "candidate": {
+        "slug": "kia-seltos-4w",
+        "source": "wikimedia-commons",
+        "title": "File:0 Kia Seltos 1.jpg",
+        "fileUrl": "https://upload.wikimedia.org/wikipedia/commons/d/db/0_Kia_Seltos_1.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:0_Kia_Seltos_1.jpg",
+        "author": "Benespit",
+        "uploader": "Benespit",
+        "licence": "CC BY-SA 4.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "width": 2535,
+        "height": 1788,
+        "restrictions": null,
+        "flags": [],
+        "plateBoxes": [[0.06, 0.55, 0.13, 0.635]],
+        "crop": [0, 0, 0.945, 1],
+        "note": "Korean-market 2023 Seltos facelift, same body as the India facelift",
+        "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"]
+      }
+    },
     {
       "slug": "hero-honda-splendor-nxg-2w",
       "reason": "photo_quality",
