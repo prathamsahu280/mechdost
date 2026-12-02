@@ -259,6 +259,11 @@ function feedItems(c: AuditCase): PostView[] {
       return [];
     case 'held-own':
       return heldOwn(c);
+    case 'pinned':
+      // Founder 2026-12-02: the first post pinned by MechDost and featured, the second featured only.
+      return kinds(c).map((p, i) =>
+        i === 0 ? { ...p, pinned: true, featured: true } : i === 1 ? { ...p, featured: true } : p,
+      );
     case undefined:
     default:
       return kinds(c);

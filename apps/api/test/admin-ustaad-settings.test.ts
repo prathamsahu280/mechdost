@@ -138,8 +138,8 @@ describe('role-leak matrix', () => {
     expect((await req('levels', null, 'POST', {})).status).toBe(401);
   });
 
-  it('customer, shop, workshop, mechanic member, support and finance get 403 on every list, promotions included', async () => {
-    for (const role of ['customer', 'shop', 'workshop', 'mechanic', 'support', 'finance']) {
+  it('customer, shop, workshop, mechanic member and finance get 403 on every list, promotions included', async () => {
+    for (const role of ['customer', 'shop', 'workshop', 'mechanic', 'finance']) {
       const h = who[role];
       if (!h) continue;
       for (const path of [...LISTS, 'promotions'])
@@ -148,7 +148,8 @@ describe('role-leak matrix', () => {
   });
 
   it('community manager and ops read every list but cannot write', async () => {
-    for (const role of ['cm', 'ops']) {
+    // Support reads the network since 2026-12-02 (grievance desk).
+    for (const role of ['cm', 'ops', 'support']) {
       const h = who[role] ?? {};
       for (const path of [...LISTS, 'promotions'])
         expect((await req(path, h)).status, `${role} ${path}`).toBe(200);

@@ -71,6 +71,8 @@ export const ustaadQuestions = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [
+    // Network analytics read one IST day at a time (founder 2026-12-02; BRIN, tiny).
+    index('ustaad_questions_created_brin').using('brin', t.createdAt),
     uniqueIndex('ustaad_questions_code_uq').on(t.code),
     uniqueIndex('ustaad_questions_idem_uq')
       .on(t.askerId, t.idemKey)
@@ -120,6 +122,8 @@ export const ustaadAnswers = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [
+    // Network analytics read one IST day at a time (founder 2026-12-02; BRIN, tiny).
+    index('ustaad_answers_created_brin').using('brin', t.createdAt),
     index().on(t.questionId, t.createdAt),
     index().on(t.authorId, t.createdAt),
     index().on(t.voiceMediaId),

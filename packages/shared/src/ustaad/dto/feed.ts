@@ -294,6 +294,9 @@ export const PostViewDto = z.object({
     .max(3),
   savedByMe: z.boolean(),
   mine: z.boolean(),
+  /** Pinned by MechDost staff / featured (founder 2026-12-02): the card shows "Pinned by MechDost" or "Featured". */
+  pinned: z.boolean().optional(),
+  featured: z.boolean().optional(),
   /** `held` only on the author's own posts ("Our team will check it first"; no reason given). */
   status: z.string(),
   author: PostAuthorDto,

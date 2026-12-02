@@ -65,6 +65,9 @@ export async function ustaadForYouIds(db: Tx, actor: UstaadActor, now = new Date
       likes: ustaadPostCounters.likes,
       saves: ustaadPostCounters.saves,
       views: ustaadPostCounters.views,
+      pinnedAt: p.pinnedAt,
+      pinUntil: p.pinUntil,
+      featuredUntil: p.featuredUntil,
     })
     .from(p)
     .leftJoin(ustaadPostCounters, eq(ustaadPostCounters.postId, p.id))
@@ -72,7 +75,9 @@ export async function ustaadForYouIds(db: Tx, actor: UstaadActor, now = new Date
       and(
         eq(p.status, 'visible'),
         sql`${p.kind} <> 'story'`,
-        sql`${p.createdAt} > now() - make_interval(days => ${Number(s['ustaad.feed.window_days'])})`,
+        // A live pin keeps an older post in the window (founder 2026-12-02).
+        sql`(${p.createdAt} > now() - make_interval(days => ${Number(s['ustaad.feed.window_days'])})
+          or (${p.pinnedAt} is not null and (${p.pinUntil} is null or ${p.pinUntil} > now())))`,
         postVisibleTo(me.id),
         notMuted(me.id),
         s['ustaad.feed.candidates'] === 'matched'
@@ -80,7 +85,7 @@ export async function ustaadForYouIds(db: Tx, actor: UstaadActor, now = new Date
           : inArray(p.cityId, await reachCityIds(db, me.cityId)),
       ),
     )
-    .orderBy(desc(p.createdAt))
+    .orderBy(sql`${p.pinnedAt} is not null desc`, desc(p.createdAt))
     .limit(1000);
   return rankFeed(
     rows.map((r) => ({
@@ -92,6 +97,9 @@ export async function ustaadForYouIds(db: Tx, actor: UstaadActor, now = new Date
       likes: r.likes ?? 0,
       saves: r.saves ?? 0,
       views: r.views ?? 0,
+      // Pins hold only in the post's own city (city-scoped staff action); features rank everywhere it shows.
+      pinnedAt: r.pinnedAt && r.cityId === me.cityId && (!r.pinUntil || r.pinUntil > now) ? r.pinnedAt : null,
+      featured: !!r.featuredUntil && r.featuredUntil > now,
     })),
     {
       follows: Number(s['ustaad.feed.w_follows']),

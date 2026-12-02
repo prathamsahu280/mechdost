@@ -1,6 +1,6 @@
 /**
  * Community manager console over HTTP (spec 23 § 3, § 13; SR-38; plan task G2): the role-leak matrix for the new
- * staff routes (signed out 401; support, finance and marketing 403; ops read-only where they read; a city-A manager
+ * staff routes (signed out 401; finance and marketing 403; a city manager read-only where they read; a city-A manager
  * 404 on city B; super admin everything), the capabilities the UI reads, the audited short-lived media URL
  * (moderators only, no-store), members search / detail / restrict / unban, the legal list, and the own audit trail.
  */
@@ -72,7 +72,6 @@ let cmRaipur2: Person;
 let cmRaipur3: Person;
 let cmBilaspur: Person;
 let ops: Person;
-let support: Person;
 let finance: Person;
 let marketing: Person;
 let author: Person;
@@ -145,8 +144,8 @@ beforeAll(async () => {
   cmRaipur2 = await person('community_manager', raipurId);
   cmRaipur3 = await person('community_manager', raipurId);
   cmBilaspur = await person('community_manager', bilaspurId);
-  ops = await person('ops_manager');
-  support = await person('support_agent');
+  // The read-only actor: a Raipur city manager (ustaad:read only); ops moderate since 2026-12-02.
+  ops = await person('city_manager', raipurId);
   finance = await person('finance');
   marketing = await person('marketing');
   author = await person();
@@ -165,7 +164,7 @@ beforeAll(async () => {
 });
 
 describe('role-leak matrix for the console routes', () => {
-  it('signed out 401; support, finance and marketing 403 on every console route', async () => {
+  it('signed out 401; finance and marketing 403 on every console route but marketing opens caps and own actions (2026-12-02)', async () => {
     const id = '00000000-0000-7000-8000-000000000000';
     const routes = [
       ['GET', '/admin/ustaad/console', undefined],
@@ -188,9 +187,13 @@ describe('role-leak matrix for the console routes', () => {
     ] as const;
     for (const [method, path, payload] of routes)
       expect((await call(null, method, path, payload)).status, `anon ${path}`).toBe(401);
-    for (const p of [support, finance, marketing])
-      for (const [method, path, payload] of routes)
-        expect((await call(p, method, path, payload)).status, `${method} ${path}`).toBe(403);
+    for (const p of [finance, marketing])
+      for (const [method, path, payload] of routes) {
+        // Marketing holds ustaad:analytics (founder 2026-12-02): it opens the console (Analytics, own actions) only.
+        const open =
+          p === marketing && (path === '/admin/ustaad/console' || path === '/admin/ustaad/my-actions');
+        expect((await call(p, method, path, payload)).status, `${method} ${path}`).toBe(open ? 200 : 403);
+      }
   });
 
   it('capabilities: a community manager moderates in their city; ops read only; super admin everything', async () => {
@@ -356,5 +359,110 @@ describe('members, legal list, own actions', () => {
     expect(mine.status).toBe(200);
     expect((mine.body.items as { action: string }[]).some((i) => i.action === 'ustaad.restrict')).toBe(true);
     expect((mine.body.items as { action: string }[]).some((i) => i.action === 'ustaad.unban')).toBe(false);
+  });
+});
+
+describe('in-network staff tools, pin/feature and network analytics (founder 2026-12-02)', () => {
+  const plainPost = async (body = 'Chain sprocket set badla') => {
+    const [p] = await ctx.db
+      .insert(s.ustaadPosts)
+      .values({ authorId: authorMemberId, cityId: raipurId, kind: 'text', body })
+      .returning();
+    return p?.id ?? '';
+  };
+
+  it('role leak: a member gets 403 on every staff tool (never sees reports or pins); signed out 401', async () => {
+    const id = await plainPost();
+    const routes = [
+      ['POST', '/admin/ustaad/items/status', { items: [{ targetType: 'post', targetId: id }] }],
+      [
+        'POST',
+        '/admin/ustaad/items/act',
+        { targetType: 'post', targetId: id, action: 'remove', reasonCode: 'spam' },
+      ],
+      ['POST', `/admin/ustaad/posts/${id}/pin`, { on: true, reasonCode: 'event', version: 1 }],
+      ['POST', `/admin/ustaad/posts/${id}/feature`, { on: true, reasonCode: 'event', version: 1 }],
+      ['GET', '/admin/ustaad/pinned', undefined],
+      ['GET', '/admin/ustaad/analytics', undefined],
+    ] as const;
+    for (const [method, path, payload] of routes) {
+      expect((await call(null, method, path, payload)).status, `anon ${path}`).toBe(401);
+      expect((await call(viewer, method, path, payload)).status, `member ${path}`).toBe(403);
+      expect((await call(finance, method, path, payload)).status, `finance ${path}`).toBe(403);
+    }
+    // Marketing: analytics only (counts), never content tools.
+    for (const [method, path, payload] of routes.slice(0, 5))
+      expect((await call(marketing, method, path, payload)).status, `marketing ${path}`).toBe(403);
+    const mk = await call(marketing, 'GET', '/admin/ustaad/analytics');
+    expect(mk.status).toBe(200);
+    expect(
+      (mk.body.topContributors as { handle: string | null; memberId: string | null }[]).every(
+        (x) => x.handle === null && x.memberId === null,
+      ),
+    ).toBe(true);
+    // Counts only: no member id or handle anywhere in the marketing response (security review 2026-12-02).
+    expect(JSON.stringify(mk.body)).not.toContain(authorMemberId);
+    expect(JSON.stringify(mk.body)).not.toContain(authorHandle);
+  });
+
+  it('a read-only city manager sees the status but cannot act; city B 404; support moderates in place', async () => {
+    const id = await plainPost('Sasta tel yahan milega');
+    await call(viewer, 'POST', '/ustaad/reports', { targetType: 'post', targetId: id, reasonCode: 'spam' });
+    const st = await call(ops, 'POST', '/admin/ustaad/items/status', {
+      items: [{ targetType: 'post', targetId: id }],
+    });
+    expect(st.status).toBe(200);
+    expect(st.body.items).toEqual([expect.objectContaining({ openReports: 1, pinned: false })]);
+    expect(JSON.stringify(st.body)).not.toContain('Suresh');
+    const removeBody = { targetType: 'post', targetId: id, action: 'remove', reasonCode: 'spam' };
+    expect((await call(ops, 'POST', '/admin/ustaad/items/act', removeBody)).status).toBe(403);
+    expect((await call(cmBilaspur, 'POST', '/admin/ustaad/items/act', removeBody)).status).toBe(404);
+    const support = await person('support_agent');
+    const r = await call(support, 'POST', '/admin/ustaad/items/act', { ...removeBody, note: 'Selling' });
+    expect(r.status).toBe(200);
+    expect(r.body.status).toBe('actioned');
+  });
+
+  it('pin, feature, list and unpin with versions', async () => {
+    const id = await plainPost('Brake bleeding ka sahi tarika');
+    const pin = await call(cmRaipur, 'POST', `/admin/ustaad/posts/${id}/pin`, {
+      on: true,
+      reasonCode: 'great_answer',
+      version: 1,
+    });
+    expect(pin.status).toBe(200);
+    expect(pin.body).toMatchObject({ pinned: true });
+    const ft = await call(cmRaipur, 'POST', `/admin/ustaad/posts/${id}/feature`, {
+      on: true,
+      reasonCode: 'great_answer',
+      version: pin.body.version,
+    });
+    expect(ft.status).toBe(200);
+    expect(ft.body.featuredUntil).not.toBeNull();
+    const list = await call(ops, 'GET', '/admin/ustaad/pinned');
+    expect(list.status).toBe(200);
+    expect((list.body.items as { id: string }[]).some((i) => i.id === id)).toBe(true);
+    const stale = await call(cmRaipur, 'POST', `/admin/ustaad/posts/${id}/pin`, {
+      on: false,
+      reasonCode: 'other',
+      version: 1,
+    });
+    expect(stale.status).toBe(409);
+    const off = await call(cmRaipur, 'POST', `/admin/ustaad/posts/${id}/pin`, {
+      on: false,
+      reasonCode: 'other',
+      version: ft.body.version,
+    });
+    expect(off.body).toMatchObject({ pinned: false });
+  });
+
+  it('analytics: a manager reads their city; another city 404; a bad range 400', async () => {
+    const r = await call(cmRaipur, 'GET', '/admin/ustaad/analytics?city=RPR');
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ cities: ['RPR'] });
+    expect(r.headers.get('cache-control')).toContain('private');
+    expect((await call(cmRaipur, 'GET', '/admin/ustaad/analytics?city=BLP')).status).toBe(404);
+    const bad = await call(cmRaipur, 'GET', '/admin/ustaad/analytics?from=2026-12-10&to=2026-12-01');
+    expect(bad.status).toBe(400);
   });
 });

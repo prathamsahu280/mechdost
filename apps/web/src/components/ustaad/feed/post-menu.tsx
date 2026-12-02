@@ -1,11 +1,13 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import dynamic from 'next/dynamic';
+import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { PostView } from '@mechdost/shared/ustaad/dto/feed';
 import { REPORT_REASONS, type UstaadReportTarget } from '@mechdost/shared/ustaad/codes';
 import { btnPrimary, btnQuiet, fieldClass } from '../common';
 import { RulesLink } from '../rules-link';
+import { showsStaffTools, useUstaadStaffCaps } from '@/lib/ustaad/staff';
 import { UstaadIcon, type UstaadIconName } from '../shell/icons';
 import type { PostGone } from './post-card';
 import { EditForm } from './edit-form';
@@ -119,7 +121,10 @@ export function ReportForm({
   );
 }
 
-type Step = 'menu' | 'report' | 'block' | 'delete' | 'edit';
+type Step = 'menu' | 'report' | 'block' | 'delete' | 'edit' | 'staff';
+
+// Staff tools load only for staff who open them (members never download the code).
+const StaffItemPanel = dynamic(() => import('../staff/staff-panel').then((m) => m.StaffItemPanel));
 
 /**
  * ⋯ on a post (spec 23 § 4 flow 5, § 7.9): Report, Hide this post (from this screen), Mute and Block the author, or
@@ -139,16 +144,20 @@ export function PostMenu({
 }) {
   const t = useTranslations('ustaad.feed');
   const l = useTranslations('ustaad.labels');
+  const s = useTranslations('ustaad.staff');
   const client = useSocialAction();
   const errorText = useSocialError('feed');
   const name = useMemberName()(post.author);
   const [step, setStep] = useState<Step>('menu');
   const [error, setError] = useState<string | null>(null);
   const first = useRef<HTMLButtonElement>(null);
+  const staffCaps = useUstaadStaffCaps(useLocale());
   const body = useRef<HTMLDivElement>(null);
   useEffect(() => {
     // The clicked row unmounts with the step: focus the new step's first control (never the page body).
     if (step === 'menu') first.current?.focus();
+    else if (step === 'staff')
+      return; // the panel focuses its own heading
     else if (step === 'report' || step === 'edit')
       body.current?.querySelector<HTMLElement>('input, button, textarea')?.focus();
     else body.current?.querySelector<HTMLElement>('[data-confirm-cancel]')?.focus();
@@ -197,11 +206,13 @@ export function PostMenu({
       ? t('reportTitle')
       : step === 'edit'
         ? t('editTitle_post')
-        : step === 'menu'
-          ? t('menuTitle')
-          : step === 'block'
-            ? t('block', { name })
-            : t('deletePost');
+        : step === 'staff'
+          ? s('title')
+          : step === 'menu'
+            ? t('menuTitle')
+            : step === 'block'
+              ? t('block', { name })
+              : t('deletePost');
   return (
     <Sheet
       title={title}
@@ -267,7 +278,21 @@ export function PostMenu({
                 )}
               </>
             )}
+            {showsStaffTools(staffCaps)
+              ? row('flag', s('open'), () => {
+                  setStep('staff');
+                })
+              : null}
           </ul>
+        ) : null}
+        {step === 'staff' ? (
+          <StaffItemPanel
+            targetType="post"
+            targetId={post.id}
+            onDone={(msg) => {
+              onClose(msg);
+            }}
+          />
         ) : null}
         {step === 'report' ? (
           <ReportForm

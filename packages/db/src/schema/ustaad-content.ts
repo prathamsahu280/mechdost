@@ -136,6 +136,16 @@ export const ustaadPosts = pgTable(
     expiresAt: ts(),
     /** Set by the author's text edit (founder 2026-12-01); null = never edited. The old words are in `ustaad_content_revisions`. */
     editedAt: ts(),
+    /**
+     * Pinned by MechDost staff (founder 2026-12-02): on top of the For you feed of the post's city until
+     * `pinUntil` (null = until unpinned). A removed or held post is unpinned in the same transaction.
+     */
+    pinnedAt: ts(),
+    pinUntil: ts(),
+    pinnedBy: uuid().references(() => users.id, { onDelete: 'set null' }),
+    /** Featured by staff until this instant: a "Featured" label and a ranking boost (setting `feed.feature_days`). */
+    featuredUntil: ts(),
+    featuredBy: uuid().references(() => users.id, { onDelete: 'set null' }),
     idemKey: text(),
     version: version(),
     createdAt: createdAt(),
@@ -144,6 +154,17 @@ export const ustaadPosts = pgTable(
   (t) => [
     index().on(t.authorId, t.createdAt.desc()),
     index().on(t.cityId, t.status, t.createdAt.desc()),
+    // The few pinned and featured posts per city (feed candidates and the console list).
+    index('ustaad_posts_pinned_idx')
+      .on(t.cityId, t.pinnedAt.desc())
+      .where(sql`${t.pinnedAt} is not null`),
+    index('ustaad_posts_featured_idx')
+      .on(t.cityId, t.featuredUntil)
+      .where(sql`${t.featuredUntil} is not null`),
+    index().on(t.pinnedBy),
+    index().on(t.featuredBy),
+    // Nightly network analytics read one IST day at a time (BRIN: tiny, append-ordered).
+    index('ustaad_posts_created_brin').using('brin', t.createdAt),
     index('ustaad_posts_story_expiry_idx')
       .on(t.expiresAt)
       .where(sql`${t.kind} = 'story'`),
@@ -157,6 +178,10 @@ export const ustaadPosts = pgTable(
     check('ustaad_posts_correction_valid', oneOf(t.correction, CORRECTION_APPLIED)),
     check('ustaad_posts_status_valid', oneOf(t.status, USTAAD_CONTENT_STATUSES)),
     check('ustaad_posts_segment_valid', nullOrOneOf(t.segmentCode, USTAAD_SEGMENT_CODES)),
+    check(
+      'ustaad_posts_pin_shape',
+      sql`(${t.pinUntil} is null or ${t.pinnedAt} is not null) and (${t.pinnedAt} is null or ${t.kind} <> 'story') and ((${t.pinnedAt} is null and ${t.featuredUntil} is null) or ${t.status} = 'visible')`,
+    ),
     check('ustaad_posts_story_expires', sql`(${t.kind} = 'story') = (${t.expiresAt} is not null)`),
     check('ustaad_posts_link_https', sql`${t.linkUrl} is null or ${t.linkUrl} ~ '^https?://'`),
     check('ustaad_posts_video_provider_valid', nullOrOneOf(t.videoProvider, VIDEO_PROVIDERS)),
@@ -277,6 +302,8 @@ export const ustaadReactions = pgTable(
     createdAt: createdAt(),
   },
   (t) => [
+    // Network analytics read one IST day at a time (founder 2026-12-02; BRIN, tiny).
+    index('ustaad_reactions_created_brin').using('brin', t.createdAt),
     primaryKey({ columns: [t.postId, t.memberId, t.kind] }),
     index().on(t.memberId, t.createdAt),
     check('ustaad_reactions_kind_valid', oneOf(t.kind, ['like', 'useful'])),
@@ -292,7 +319,12 @@ export const ustaadSaves = pgTable(
     memberId: member(),
     createdAt: createdAt(),
   },
-  (t) => [primaryKey({ columns: [t.postId, t.memberId] }), index().on(t.memberId, t.createdAt.desc())],
+  (t) => [
+    // Network analytics read one IST day at a time (founder 2026-12-02; BRIN, tiny).
+    index('ustaad_saves_created_brin').using('brin', t.createdAt),
+    primaryKey({ columns: [t.postId, t.memberId] }),
+    index().on(t.memberId, t.createdAt.desc()),
+  ],
 );
 
 export const ustaadComments = pgTable(
@@ -314,6 +346,8 @@ export const ustaadComments = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [
+    // Network analytics read one IST day at a time (founder 2026-12-02; BRIN, tiny).
+    index('ustaad_comments_created_brin').using('brin', t.createdAt),
     index().on(t.postId, t.createdAt),
     index().on(t.answerId, t.createdAt),
     index().on(t.authorId, t.createdAt),

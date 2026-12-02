@@ -104,6 +104,9 @@ export const PERMISSIONS = {
   'ustaad:promotions': 'Create and schedule MechDost promotions in network slots',
   'ustaad:settings': 'Edit every network setting and its admin tables (levels, badges, tags, words)',
   'ustaad:takedown': 'Execute a legal takedown order on network content (fast path)',
+  // Network analytics (founder 2026-12-02): counts only, city-scoped like the other staff network permissions.
+  'ustaad:analytics':
+    'Read network analytics: members, activity, content, engagement, retention, moderation workload (counts only)',
   // Delivery agents (spec 24). Agent permissions are their own `deliveries:*` keys and never `orders:*`: a grant with
   // no shop or workshop holding an `orders:*` permission would read as a staff city scope (`cityScopeFrom`).
   'deliveries:read': 'Read own delivery offers and jobs (contact details by stage)',
@@ -196,14 +199,16 @@ export const ROLES = {
     // Prices (shop costs, customer prices, seller price requests) are super admin + catalogue manager only
     // (user 2026-11-14). Ustaad: ops read the network (spec 23 § 3); `OPS` itself is spread into city_manager, so
     // the read is added here only.
-    permissions: [...OPS, 'ustaad:read', 'garage:review'],
+    // Founder 2026-12-02 ("proper moderation"): ops also moderate the network and read its analytics.
+    permissions: [...OPS, 'ustaad:read', 'ustaad:moderate', 'ustaad:analytics', 'garage:review'],
   },
   city_manager: {
     name: 'City manager',
     description: 'Operations for the assigned city only',
     scope: 'city',
     staff: true,
-    permissions: [...OPS, 'cities:manage', 'content:write'],
+    // Founder 2026-12-02: a city manager reads the network and its analytics for the assigned city only.
+    permissions: [...OPS, 'cities:manage', 'content:write', 'ustaad:read', 'ustaad:analytics'],
   },
   support_agent: {
     name: 'Support agent',
@@ -222,6 +227,9 @@ export const ROLES = {
       'partners:read',
       'coins:read',
       'garage:review',
+      // Founder 2026-12-02: support is the grievance desk; it moderates the network (four-eyes partner at launch).
+      'ustaad:read',
+      'ustaad:moderate',
     ],
   },
   finance: {
@@ -286,8 +294,10 @@ export const ROLES = {
       'analytics:read',
       // Growth tab (founder 2026-12-01): counts only, incl. network member and post counts — never network content.
       'analytics:growth',
-      // Ustaad promotions slots only (spec 23 § 3); marketing never reads the network.
+      // Ustaad promotions slots only (spec 23 § 3); marketing never reads network content.
       'ustaad:promotions',
+      // Network analytics counts (founder 2026-12-02), never content, names or phones.
+      'ustaad:analytics',
     ],
   },
   community_manager: {
@@ -303,6 +313,7 @@ export const ROLES = {
       'ustaad:verify',
       'ustaad:location_exact',
       'ustaad:takedown',
+      'ustaad:analytics',
     ],
   },
   seller_owner: {

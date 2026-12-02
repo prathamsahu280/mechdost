@@ -114,6 +114,8 @@ export const ustaadMembers = pgTable(
     createdBy: uuid().references(() => users.id, { onDelete: 'set null' }),
   },
   (t) => [
+    // Network analytics read one IST day at a time (founder 2026-12-02; BRIN, tiny).
+    index('ustaad_members_joined_brin').using('brin', t.joinedAt),
     uniqueIndex('ustaad_members_user_uq').on(t.userId),
     uniqueIndex('ustaad_members_handle_uq').on(t.handle),
     index().on(t.cityId, t.level),

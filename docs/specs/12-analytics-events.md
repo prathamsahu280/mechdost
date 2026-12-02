@@ -485,3 +485,14 @@ Client: `vehicle_picker_custom_used` {surface, type, field make|model} (once per
 `vehicle_custom_recorded` {entryId, type, surface, makeKnown}, `admin_vehicle_make_saved` {makeId, action},
 `admin_vehicle_model_saved` {modelId, makeId, type, action}, `admin_vehicle_custom_resolved` {entryId, action,
 modelId}. Surfaces: `service_request`, `garage`, `roadside`. Never the typed text or a plate.
+
+## Mechanic Network staff tools, pins and analytics (2026-12-02; spec 23 § 21-ST, § 21-AN)
+
+Client (codes and counts only): `ustaad_staff_menu_opened { target }` (`post|story|comment|question|answer|member`),
+`ustaad_staff_action { target, action, outcome }` (`keep|remove|warn|restrict|ban|pin|unpin|feature|unfeature`,
+`ok|refused`), `ustaad_pinned_post_seen { kind }` (`pinned|featured`, once per card shown),
+`admin_ustaad_analytics_viewed { days }`, `admin_ustaad_analytics_exported { days }`; `admin_ustaad_console_viewed`
+adds sections `analytics|pinned`; `admin_ustaad_console_action` adds `pin|unpin|feature|unfeature`. Server
+(`ustaad_events`, with `audit_log` for staff): `post_pinned`, `post_unpinned`, `post_featured`, `post_unfeatured`
+(reason code, `until`), and `staff_opened` with `via: in_network` for a report a staff member opened from the network.
+The network analytics roll-up reads the network tables and `ustaad_member_active_days`, never `events`.

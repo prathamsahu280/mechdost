@@ -33,6 +33,8 @@ export default async function UstaadProfilePage({ params }: Props) {
           // Speciality names on medals (`ustaad.join.spec_*`, components/ustaad/card/medals.tsx).
           'ustaad.join',
           'ustaad.feed',
+          // Staff tools in the network (founder 2026-12-02): rendered for staff sessions only.
+          'ustaad.staff',
           'ustaad.videoLink',
           'ustaad.home',
           'ustaad.labels',

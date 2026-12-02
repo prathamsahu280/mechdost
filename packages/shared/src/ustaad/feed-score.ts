@@ -55,9 +55,19 @@ export function feedScore(c: FeedCandidate, w: FeedWeights): number {
   );
 }
 
-export type RankInput = Omit<FeedCandidate, 'ageHours'> & { id: string; createdAt: Date };
+export type RankInput = Omit<FeedCandidate, 'ageHours'> & {
+  id: string;
+  createdAt: Date;
+  /** Pinned by staff (founder 2026-12-02): above every ranked post, newest pin first. */
+  pinnedAt?: Date | null;
+  /** Featured by staff: `FEATURED_BOOST` added to the score while the feature lasts. */
+  featured?: boolean;
+};
 
-/** Ids by score desc, then newest, then id desc (deterministic); at most `limit`. */
+/** Half the total weight (100): a featured post rises clearly without beating every followed, local, fresh post. */
+export const FEATURED_BOOST = 50;
+
+/** Pinned first (newest pin first), then score desc, then newest, then id desc (deterministic); at most `limit`. */
 export function rankFeed(
   candidates: readonly RankInput[],
   w: FeedWeights,
@@ -68,9 +78,18 @@ export function rankFeed(
     .map((c) => ({
       id: c.id,
       at: c.createdAt.getTime(),
-      score: feedScore({ ...c, ageHours: (nowMs - c.createdAt.getTime()) / 3_600_000 }, w),
+      pin: c.pinnedAt ? c.pinnedAt.getTime() : null,
+      score:
+        feedScore({ ...c, ageHours: (nowMs - c.createdAt.getTime()) / 3_600_000 }, w) +
+        (c.featured ? FEATURED_BOOST : 0),
     }))
-    .sort((a, b) => b.score - a.score || b.at - a.at || (a.id < b.id ? 1 : a.id > b.id ? -1 : 0))
+    .sort(
+      (a, b) =>
+        (b.pin ?? -1) - (a.pin ?? -1) ||
+        b.score - a.score ||
+        b.at - a.at ||
+        (a.id < b.id ? 1 : a.id > b.id ? -1 : 0),
+    )
     .slice(0, limit)
     .map((c) => c.id);
 }

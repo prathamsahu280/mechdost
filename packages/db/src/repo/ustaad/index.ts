@@ -70,3 +70,6 @@ export * from './publish';
 // Preview testers (founder 2026-11-27): named non-staff accounts let in during staff_preview.
 export * from './testers';
 export * from './post-useful-izzat';
+// In-network staff tools and pinned/featured posts (founder 2026-12-02).
+export * from './staff-items';
+export * from './analytics';

@@ -48,6 +48,8 @@ export const ustaadFollows = pgTable(
     createdAt: createdAt(),
   },
   (t) => [
+    // Network analytics read one IST day at a time (founder 2026-12-02; BRIN, tiny).
+    index('ustaad_follows_created_brin').using('brin', t.createdAt),
     primaryKey({ columns: [t.followerId, t.followeeId] }),
     index().on(t.followeeId, t.createdAt),
     check('ustaad_follows_not_self', sql`${t.followerId} <> ${t.followeeId}`),
@@ -167,6 +169,8 @@ export const ustaadMessages = pgTable(
     createdAt: createdAt(),
   },
   (t) => [
+    // Network analytics read one IST day at a time (founder 2026-12-02; BRIN, tiny).
+    index('ustaad_messages_created_brin').using('brin', t.createdAt),
     index().on(t.threadId, t.createdAt),
     index().on(t.senderId, t.createdAt),
     index().on(t.mediaId),

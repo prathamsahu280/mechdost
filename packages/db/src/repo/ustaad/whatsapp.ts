@@ -14,7 +14,7 @@
  *   conditional on `version`, and every queued message has an idempotency key (`queueWhatsApp` dedupe).
  * - Every decision is one server event `ustaad_whatsapp_decision` with a reason code (spec 12).
  */
-import { and, eq, gte, inArray, isNull, lt, lte, or, sql } from 'drizzle-orm';
+import { and, eq, gte, inArray, lte, sql } from 'drizzle-orm';
 import {
   USTAAD_WA_EVENT,
   USTAAD_WA_KINDS,
@@ -324,18 +324,20 @@ export async function releaseUstaadWhatsAppHolds(
   return out;
 }
 
-/** Stamp the member as active now (at most once a minute); the cooldown skips WhatsApp for a member who is in the app. */
+/**
+ * Stamp the member as active now (at most once a minute); the cooldown skips WhatsApp for a member who is in the app.
+ * The same statement records the IST day in `ustaad_member_active_days` (network analytics, founder 2026-12-02): no
+ * extra request or round trip, and only when the minute stamp moved.
+ */
 export async function touchUstaadMemberActive(db: Tx, userId: string, now = new Date()): Promise<void> {
-  await db
-    .update(ustaadMembers)
-    .set({ lastActiveAt: now })
-    .where(
-      and(
-        eq(ustaadMembers.userId, userId),
-        or(
-          isNull(ustaadMembers.lastActiveAt),
-          lt(ustaadMembers.lastActiveAt, new Date(now.getTime() - USTAAD_ACTIVE_REFRESH_MS)),
-        ),
-      ),
-    );
+  const stale = new Date(now.getTime() - USTAAD_ACTIVE_REFRESH_MS);
+  await db.execute(sql`
+    with touched as (
+      update ustaad_members set last_active_at = ${now.toISOString()}::timestamptz
+      where user_id = ${userId} and (last_active_at is null or last_active_at < ${stale.toISOString()}::timestamptz)
+      returning id, city_id
+    )
+    insert into ustaad_member_active_days (day, member_id, city_id)
+    select (${now.toISOString()}::timestamptz at time zone 'Asia/Kolkata')::date, id, city_id from touched
+    on conflict do nothing`);
 }

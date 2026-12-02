@@ -17,6 +17,7 @@ import { VoiceNote } from '../media/voice-note';
 import { VoiceRecorder, type Recording } from '../media/voice-recorder';
 import { UstaadIcon } from '../shell/icons';
 import { Sheet } from './sheet';
+import { StaffItemButton } from '../staff/staff-item-button';
 import {
   Avatar,
   SignedImage,
@@ -123,6 +124,7 @@ function CommentItem({
               {t('deleteComment')}
             </button>
           ) : null}
+          <StaffItemButton targetType="comment" targetId={c.id} />
         </div>
       </div>
     </div>

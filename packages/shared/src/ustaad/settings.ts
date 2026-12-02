@@ -161,6 +161,12 @@ export const USTAAD_SETTINGS = {
    * followed or matching tags, the viewer's city and their own posts.
    */
   'ustaad.feed.candidates': { kind: 'enum', values: ['all', 'matched'], default: 'all' },
+  /**
+   * Pinned and featured posts (founder 2026-12-02: "yes u can add pinned or featured post"): how many posts staff may
+   * pin per city at once, and how many days a "Featured" label and ranking boost last.
+   */
+  'ustaad.feed.max_pinned': int(0, 10, 3),
+  'ustaad.feed.feature_days': int(1, 30, 7),
   'ustaad.tags.max_per_post': int(1, 5, 5),
   /** Trending tags (Home rail, 2026-11-30): window, age half-life, and the uses and different members a tag needs. */
   'ustaad.tags.trending_window_days': int(1, 30, 7),

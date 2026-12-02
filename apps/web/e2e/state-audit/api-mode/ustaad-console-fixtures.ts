@@ -25,6 +25,8 @@ import {
   TakedownCandidatesDto,
   type ReportQueueItem,
 } from '@mechdost/shared/ustaad/dto/moderation';
+import { UstaadAnalyticsReportDto } from '@mechdost/shared/ustaad/dto/network-analytics';
+import { PinnedPostsDto, StaffItemsStatusListDto } from '@mechdost/shared/ustaad/dto/staff-items';
 import type { AuditCase } from '../cases.ts';
 import type { Mock, Reply } from './mock-api.ts';
 
@@ -157,6 +159,7 @@ export function ustaadConsoleMocks(c: AuditCase): Mock[] {
       verify: true,
       takedown: true,
       settings: !cm,
+      analytics: true,
       cities: cm ? ['RPR'] : null,
     })),
     {
@@ -434,5 +437,163 @@ export function ustaadConsoleMocks(c: AuditCase): Mock[] {
         : [],
       nextCursor: null,
     })),
+    // Founder 2026-12-02: pinned/featured posts and network analytics (counts only; handles for a reader).
+    get(/^\/admin\/ustaad\/pinned$/, PinnedPostsDto, () => ({
+      maxPinned: 3,
+      items: few(c)
+        ? [
+            {
+              id: uuid(40),
+              cityCode: 'RPR',
+              kind: 'text',
+              excerpt: 'Brake bleeding ka sahi tarika: pehle sabse door wala wheel',
+              authorHandle: 'ramesh_mistri',
+              pinned: true,
+              pinUntil: iso(3 * 24 * 60),
+              featuredUntil: iso(6 * 24 * 60),
+              likes: 34,
+              comments: 9,
+              saves: 12,
+              views: 410,
+              version: 3,
+            },
+          ]
+        : [],
+    })),
+    get(/^\/admin\/ustaad\/analytics$/, UstaadAnalyticsReportDto, () => analytics(c)),
+  ];
+}
+
+function analytics(c: AuditCase): Dto<typeof UstaadAnalyticsReportDto> {
+  const on = few(c);
+  const days = Array.from({ length: 30 }, (_, i) =>
+    new Date(Date.now() - (29 - i) * 86_400_000).toISOString().slice(0, 10),
+  );
+  const v = (base: number, i: number) => (on ? base + ((i * 7) % 5) : 0);
+  return {
+    from: days[0] ?? '',
+    to: days.at(-1) ?? '',
+    rolledUpTo: on ? (days.at(-2) ?? null) : null,
+    cities: ['RPR'],
+    activeToday: on ? 41 : 0,
+    totals: on
+      ? {
+          posts: 220,
+          questions: 96,
+          answers: 240,
+          comments: 410,
+          likes: 1300,
+          questions_answered: 81,
+          best_answers: 40,
+          reports_opened: 18,
+          removals: 6,
+          members_new: 64,
+          active_members: 1150,
+        }
+      : {},
+    firstAnswerMedianMin: on ? 38 : null,
+    actionMedianMin: on ? 170 : null,
+    membersTotal: on ? 412 : 0,
+    activeR7: on ? 160 : 0,
+    activeR30: on ? 260 : 0,
+    pinnedPosts: on ? 1 : 0,
+    featuredPosts: on ? 1 : 0,
+    series: days.map((day, i) => ({
+      day,
+      values: {
+        members_new: v(1, i),
+        active_members: v(30, i),
+        posts: v(6, i),
+        questions: v(3, i),
+        answers: v(7, i),
+        comments: v(12, i),
+        likes: v(40, i),
+        dms_sent: v(15, i),
+        reports_opened: v(0, i),
+      },
+    })),
+    byLevel: on
+      ? [
+          { key: 'pakka', value: 180 },
+          { key: 'naya', value: 150 },
+          { key: 'bada', value: 60 },
+        ]
+      : [],
+    bySpeciality: on
+      ? [
+          { key: 'two_wheeler', value: 240 },
+          { key: 'car_suv', value: 120 },
+        ]
+      : [],
+    byPincode: on
+      ? [
+          { key: '492001', value: 90 },
+          { key: '492007', value: 70 },
+        ]
+      : [],
+    topTags: on
+      ? [
+          { key: 'splendor', value: 40, nameEn: 'Splendor', nameHi: 'स्प्लेंडर' },
+          { key: 'clutch', value: 22, nameEn: 'Clutch', nameHi: 'क्लच' },
+        ]
+      : [],
+    reportReasons: on
+      ? [
+          { key: 'spam', value: 9 },
+          { key: 'abuse', value: 5 },
+        ]
+      : [],
+    topContributors: on
+      ? [
+          { memberId: uuid(50), handle: c.state.ustaad === 'readonly' ? 'ramesh_mistri' : null, izzat: 120 },
+          { memberId: null, handle: null, izzat: 95 },
+        ]
+      : [],
+    retention: {
+      cohortMembers: on ? 64 : 0,
+      d1Bp: on ? 4200 : null,
+      d7Bp: on ? 2600 : null,
+      d30Bp: on ? 1500 : null,
+    },
+  };
+}
+
+/**
+ * A staff session browsing the network (founder 2026-12-02): the caps call and the item status of the staff panel
+ * (two open reports, never who). Members never call these: a member case that did would fail as an unmocked call.
+ */
+export function ustaadStaffViewMocks(): Mock[] {
+  return [
+    get(/^\/admin\/ustaad\/console$/, ConsoleCapsDto, () => ({
+      read: true,
+      moderate: true,
+      verify: false,
+      takedown: false,
+      settings: false,
+      analytics: true,
+      cities: ['RPR'],
+    })),
+    {
+      method: 'POST',
+      path: /^\/admin\/ustaad\/items\/status$/,
+      schema: StaffItemsStatusListDto,
+      reply: ({ body }): Reply => {
+        const items = (body as { items?: { targetType: 'post'; targetId: string }[] } | null)?.items ?? [];
+        return {
+          body: {
+            items: items.map((i) => ({
+              targetType: i.targetType,
+              targetId: i.targetId,
+              openReports: 2,
+              reportCode: 'UR-RPR-2026-SPMAA5',
+              pinned: false,
+              pinUntil: null,
+              featuredUntil: null,
+              version: i.targetType === 'post' ? 3 : null,
+            })),
+          } satisfies Dto<typeof StaffItemsStatusListDto>,
+        };
+      },
+    },
   ];
 }

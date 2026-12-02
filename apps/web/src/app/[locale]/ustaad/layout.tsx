@@ -23,6 +23,7 @@ import { USTAAD_TABS } from '@/components/ustaad/shell/tabs';
 import type { Locale } from '@/i18n/routing';
 import { DATA_MODE } from '@/lib/data-mode';
 import { localePath } from '@/lib/locale-path';
+import { StaffViewBadge } from '@/components/ustaad/staff/staff-view-badge';
 import { SIGNED_IN_HINT, ustaadHiddenOnServer } from '@/lib/signed-in-hint';
 import { publishedUstaadAccess } from '@/lib/site-config-content';
 
@@ -186,6 +187,7 @@ export default async function UstaadLayout({ children, params }: Props) {
         </Link>
         {/* Theme switch in the header from 768 px; under that the name, Izzat chip, Messages and bell fill it (audits 2026-12-01) and the switch lives in
             Me > My choices (founder 2026-12-01). */}
+        <StaffViewBadge label={t('staffView')} hint={t('staffViewHint')} />
         <ThemeIconButton
           label={t('themeDark')}
           track="ustaad_theme_toggle"

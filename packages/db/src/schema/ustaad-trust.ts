@@ -259,6 +259,8 @@ export const ustaadIzzatLedger = pgTable(
     createdAt: createdAt(),
   },
   (t) => [
+    // Network analytics read one IST day at a time (founder 2026-12-02; BRIN, tiny).
+    index('ustaad_izzat_ledger_created_brin').using('brin', t.createdAt),
     uniqueIndex('ustaad_izzat_ledger_idem_uq').on(t.idemKey),
     index().on(t.memberId, t.createdAt),
     index().on(t.actorId),

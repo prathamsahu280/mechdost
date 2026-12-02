@@ -35,10 +35,12 @@ const cm: ConsoleCapsView = {
   verify: true,
   takedown: true,
   settings: false,
+  analytics: true,
   cities: ['RPR'],
 };
 const ops: ConsoleCapsView = { ...cm, moderate: false, verify: false, takedown: false };
 const marketing: ConsoleCapsView = { ...ops, read: false };
+const finance: ConsoleCapsView = { ...marketing, analytics: false };
 
 describe('sections per capability', () => {
   it('a community manager sees every community section; settings read-only through the settings group', () => {
@@ -51,14 +53,20 @@ describe('sections per capability', () => {
     expect(s).not.toContain('verify');
     expect(s).not.toContain('legal');
   });
+  it('marketing (analytics only, founder 2026-12-02) sees Analytics and the own audit trail; never content', () => {
+    expect(consoleSectionsFor(marketing)).toEqual(['analytics', 'audit']);
+    expect(consoleSectionsFor(ops)).toContain('pinned');
+    expect(consoleSectionsFor(marketing)).not.toContain('pinned');
+  });
   it('without any read permission only the own audit trail is left', () => {
-    expect(consoleSectionsFor(marketing)).toEqual(['audit']);
+    expect(consoleSectionsFor(finance)).toEqual(['audit']);
   });
   it('?section=verify (Partners link) opens Verify; unknown or hidden sections fall back to the first allowed', () => {
     expect(parseConsoleSection('verify', cm)).toBe('verify');
     expect(parseConsoleSection('verify', ops)).toBe('queue');
     expect(parseConsoleSection('nope', cm)).toBe('queue');
-    expect(parseConsoleSection(null, marketing)).toBe('audit');
+    expect(parseConsoleSection(null, marketing)).toBe('analytics');
+    expect(parseConsoleSection(null, finance)).toBe('audit');
     expect(parseConsoleSection('settings', cm)).toBe('settings');
   });
 });
