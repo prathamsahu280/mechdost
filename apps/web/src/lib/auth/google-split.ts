@@ -1,0 +1,44 @@
+/**
+ * Where the Firebase SDK spent a sign-in stage, from the browser's Resource Timing entries (staff confirm speed,
+ * 2026-12-03). `confirm` makes two Google calls (`accounts:signInWithPhoneNumber`, then `accounts:lookup`) and the
+ * custom-token exchange two more (`accounts:signInWithCustomToken`, then `accounts:lookup`); `auth_timing` had only
+ * their sums. Durations are readable cross-origin without Timing-Allow-Origin. Pure; numbers only.
+ */
+export interface GoogleSplit {
+  /** `accounts:signInWithPhoneNumber`: Google checks the SMS code. */
+  fbVerifyMs?: number;
+  /** `accounts:lookup`: the SDK reloads the user after each sign-in (confirm and exchange together). */
+  fbLookupMs?: number;
+  /** `accounts:signInWithCustomToken`: the token exchange itself. */
+  fbTokenMs?: number;
+}
+
+interface Entry {
+  name: string;
+  startTime: number;
+  duration: number;
+}
+
+const PARTS: readonly [RegExp, keyof GoogleSplit][] = [
+  [/identitytoolkit\.googleapis\.com\/v1\/accounts:signInWithPhoneNumber\b/, 'fbVerifyMs'],
+  [/identitytoolkit\.googleapis\.com\/v1\/accounts:lookup\b/, 'fbLookupMs'],
+  [/identitytoolkit\.googleapis\.com\/v1\/accounts:signInWithCustomToken\b/, 'fbTokenMs'],
+];
+
+/** Sums each Firebase sign-in call that started at or after `since` (a `performance.now()` time). */
+export function googleSplit(entries: readonly Entry[], since: number): GoogleSplit {
+  const out: GoogleSplit = {};
+  for (const entry of entries) {
+    if (entry.startTime < since) continue;
+    const part = PARTS.find(([pattern]) => pattern.test(entry.name))?.[1];
+    if (part) out[part] = (out[part] ?? 0) + entry.duration;
+  }
+  for (const key of Object.keys(out) as (keyof GoogleSplit)[]) out[key] = Math.round(out[key] ?? 0);
+  return out;
+}
+
+/** The split for this page since `since`; empty where Resource Timing is missing. */
+export function googleSplitSince(since: number): GoogleSplit {
+  if (typeof performance === 'undefined' || typeof performance.getEntriesByType !== 'function') return {};
+  return googleSplit(performance.getEntriesByType('resource'), since);
+}

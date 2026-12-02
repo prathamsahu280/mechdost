@@ -4,6 +4,7 @@ import { useLocale } from 'next-intl';
 import { createContext, createElement, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { AdminAction, AdminPanel, AdminPanelSection } from '@mechdost/shared/admin-access';
 import { AUTH_MODE } from './auth/mode';
+import { peekSignInMe } from './auth/signin-me';
 import {
   ACCESS_LOADING,
   ACCESS_UNKNOWN,
@@ -15,12 +16,18 @@ import {
 
 const AccessContext = createContext<AdminAccessState | null>(null);
 
-/** One `GET /v1/me` for the whole admin frame (real sign-in only); the demo is `unknown` (everything listed). */
+/**
+ * One `GET /v1/me` for the whole admin frame (real sign-in only); the demo is `unknown` (everything listed). Right
+ * after a sign-in the frame starts from the profile that answer carried (`signin-me.ts`, 2026-12-03), so the sections
+ * load at once instead of after one more round trip; the live answer still replaces it.
+ */
 function useLoadAccess(enabled: boolean): AdminAccessState {
   const locale = useLocale();
-  const [access, setAccess] = useState<AdminAccessState>(
-    enabled && AUTH_MODE === 'firebase' ? ACCESS_LOADING : ACCESS_UNKNOWN,
-  );
+  const [access, setAccess] = useState<AdminAccessState>(() => {
+    if (!enabled || AUTH_MODE !== 'firebase') return ACCESS_UNKNOWN;
+    const seeded = accessOf(peekSignInMe());
+    return seeded ? { status: 'ready', view: seeded } : ACCESS_LOADING;
+  });
   useEffect(() => {
     if (!enabled || AUTH_MODE !== 'firebase') return;
     let live = true;
@@ -29,7 +36,11 @@ function useLoadAccess(enabled: boolean): AdminAccessState {
         safeParse: (v: unknown) => ({ success: true as const, data: accessOf(v) }),
       });
       if (!live) return;
-      setAccess(res.ok && res.data ? { status: 'ready', view: res.data } : ACCESS_UNKNOWN);
+      const view = res.ok ? res.data : null;
+      // A failed refresh keeps the sign-in answer's access rather than listing everything.
+      setAccess((prev) =>
+        view ? { status: 'ready', view } : prev.status === 'ready' ? prev : ACCESS_UNKNOWN,
+      );
     });
     return () => {
       live = false;

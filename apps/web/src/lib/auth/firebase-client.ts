@@ -40,6 +40,8 @@ import { noteFirebaseUser } from './session-ended';
 import { parseServerTiming, serverTimingProps, type ServerTimingProps } from './server-timing';
 import { acquireToken, type ResumeOutcome } from './token-outcome';
 
+export { googleSplitSince } from './google-split';
+
 /**
  * Real sign-in in the browser (spec 01 "Password sign-in", Q69 firebase mode). **Heavy**: import it only with
  * `import('@/lib/auth/firebase-client')` from the sign-in screens, never from a module the header or other

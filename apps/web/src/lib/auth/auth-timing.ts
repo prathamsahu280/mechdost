@@ -7,7 +7,14 @@ import type { ClientEvents } from '@mechdost/shared/analytics';
 
 export type AuthFlow = ClientEvents['auth_timing']['flow'];
 export type AuthOutcome = ClientEvents['auth_timing']['outcome'];
-export type TimedStage = 'botCheckMs' | 'apiMs' | 'smsSendMs' | 'codeConfirmMs' | 'finishMs';
+export type TimedStage =
+  | 'botCheckMs'
+  | 'apiMs'
+  | 'smsSendMs'
+  /** Staff code step: waiting for the SMS send the code belongs to (2026-12-03; ~0 when the code came by SMS). */
+  | 'sendWaitMs'
+  | 'codeConfirmMs'
+  | 'finishMs';
 /** Parts measured elsewhere: the Firebase token exchange inside `apiMs` and the API's own split (Server-Timing). */
 export type NotedPart =
   /** Staff: from the button to the code step on screen (the SMS send runs behind it since 2026-12-02, pass 2). */
@@ -20,7 +27,11 @@ export type NotedPart =
   | 'srvPwMs'
   | 'srvStaffMs'
   | 'srvSessionMs'
-  | 'srvTokenMs';
+  | 'srvTokenMs'
+  /** The Google calls inside `codeConfirmMs` and `exchangeMs` (Resource Timing, `google-split.ts`, 2026-12-03). */
+  | 'fbVerifyMs'
+  | 'fbLookupMs'
+  | 'fbTokenMs';
 
 export interface AuthTiming {
   /** Runs `work`, adding its duration to `name` (a stage that runs twice, e.g. a retry, adds up). */
