@@ -289,6 +289,7 @@ function MechanicRow({
             <button
               type="button"
               className={portalQuiet}
+              data-panel-cancel={id}
               onClick={() => {
                 setOpen(false);
                 setInvalid(null);

@@ -102,7 +102,10 @@ describe('header and footer brand', () => {
     // "preloads only the hero", 2026-11-16). Lazy: the visible one still loads at once, the hidden theme never does.
     expect(header.match(/loading="lazy"/g)?.length).toBe(2);
     // The logo link is a 44 px tap target (v4 header: the logo is 26-30 px tall inside it).
-    expect(header).toMatch(/className="group inline-flex min-h-11 min-w-0 shrink items-center"/);
+    // From 1024 px the header logo keeps its size (founder 2026-12-03); below it still gives way.
+    expect(header).toMatch(
+      /group inline-flex min-h-11 min-w-0 shrink items-center \$\{variant === 'header' \? 'nav:shrink-0'/,
+    );
     const css = read('src/app/[locale]/globals.css');
     expect(css).toMatch(/:root\[data-theme='dark'\] \.brand-logo-light\s*\{\s*display: none/);
     expect(css).toMatch(/:root:not\(\[data-theme='light'\]\) \.brand-logo-dark\s*\{\s*display: block/);
