@@ -199,6 +199,8 @@ describe('findPasswordAccount (spec 01 password sign-in)', () => {
       language: 'en',
       status: 'active',
       staff: false,
+      // Loaded with the account so sign-in answers with the /v1/me view without another round trip (2026-12-02).
+      grants: [expect.objectContaining({ role: 'customer', shopId: null, workshopId: null })],
     });
     expect(await findPasswordAccount(db, { kind: 'email', value: 'pw.user@example.com' })).toEqual(byPhone);
     expect(await findPasswordAccount(db, { kind: 'phone', value: '+919822200099' })).toBeNull();
