@@ -13,7 +13,13 @@ export function tlsDaysLeft(
 ): Promise<number> {
   return new Promise((resolve, reject) => {
     const socket = connect(
-      { host, port: opts.port ?? 443, servername: host, timeout: opts.timeoutMs ?? 8000 },
+      {
+        host,
+        port: opts.port ?? 443,
+        servername: host,
+        timeout: opts.timeoutMs ?? 8000,
+        rejectUnauthorized: false,
+      },
       () => {
         const cert = socket.getPeerCertificate();
         socket.end();

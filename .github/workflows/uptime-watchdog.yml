@@ -23,7 +23,6 @@ on:
 
 permissions:
   contents: read
-  actions: write # save the state to the Actions cache
 
 concurrency:
   group: uptime-watchdog

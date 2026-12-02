@@ -110,8 +110,9 @@ export function razorpayWebhookRoutes(deps: AppDeps) {
       if (!secret) return c.notFound();
       const raw = new Uint8Array(await c.req.arrayBuffer());
       if (!webhookSignatureValid(raw, c.req.header('x-razorpay-signature'), secret)) {
+        // Not counted for the ops alerts (security review 2026-12-02): anyone can post junk here, and that must never page
+        // the founder. Only signed webhooks that fail to apply are counted.
         log('warn', 'razorpay_webhook_bad_signature', { requestId: c.get('requestId') });
-        apiMetrics.webhookFailure();
         return c.text('invalid signature', 400);
       }
       const eventId = c.req.header('x-razorpay-event-id') ?? '';

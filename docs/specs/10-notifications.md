@@ -349,3 +349,17 @@ Kinds `garage.paper_due`, `garage.part_due`, `garage.service_due` (category `rem
 Five events join the WhatsApp catalogue: `ustaad.verified`, `ustaad.verification_update`, `ustaad.message_request`, `ustaad.question_answered`, `ustaad.account_notice` (Meta names `ustaad_verified`, `ustaad_verification_update`, `ustaad_message_request`, `ustaad_question_answered`, `ustaad_account_notice`; utility; static URL buttons). They are queued only through `sendUstaadWhatsApp` (`packages/db/src/repo/ustaad/whatsapp.ts`), which applies `ustaadWhatsAppDecision` (cooldown per kind, coalesced count, in-app and "seen" skip, 3 per IST day, quiet hours 21:00 to 08:00 IST) and then `queueWhatsApp` (approval + opt-out gate, unchanged). The matrix in Admin → Notifications lists the five events like any other; the cooldown knobs are the `ustaad.notify.wa_*` settings in Admin → Ustaad → Settings. Spec 23 § 12 and decisions 2026-12-01 hold the rules.
 
 Update 2026-12-01: Meta classed three of the five as MARKETING, so `message_request`, `question_answered` and `account_notice` now use the reworded `ustaad_message_request_v2`, `ustaad_answer_received_v2` and `ustaad_account_update_v2` (old names retired, runbook whatsapp-templates.md).
+
+## Ops alerts to the MechDost team (2026-12-02, decisions 2026-12-02)
+
+- **The one exception to "every notification through the outbox":** System health alerts (runbook `monitoring.md`
+  "Ops alerts and System health") are sent directly by `apps/api/src/ops/sender.ts` to Meta and Resend, each channel on
+  its own, because the outbox, its dispatcher, Resend and Meta are among the things being watched. The decision is
+  committed first (row lock, no double send), then sent, then the outcome is stored in `ops_alerts` with the bell.
+- **WhatsApp template** `ops.system_alert` → `ops_system_alert` (utility, en + hi, audience `staff`, four variables:
+  level, what, reading, next step; static button to `/admin/usage`). It is not an Admin → Notifications event (filtered
+  out of the catalogue there) and needs only `WHATSAPP_PHONE_NUMBER_ID` + `WHATSAPP_ACCESS_TOKEN`.
+- **Email template** `ops_system_alert` (purpose `system`, audience `staff`). Gap: the sender uses the code text, so an
+  edit or "off" in Admin → Emails does not apply to it yet.
+- **Bell** `staff.ops_alert` (urgent; `settings:read` all-cities staff; link `/admin/usage`).
+- Usage & free-limit alerts below keep the 70 % warning; their 90 % critical is sent by the ops alerts.

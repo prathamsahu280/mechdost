@@ -1218,13 +1218,13 @@ export const EMAIL_CATALOGUE = {
     en: {
       subject: 'MechDost {level}: {what}',
       heading: '{level}: {what}',
-      body: '{what} is now {value}.\n\nSuggested next step: {action}.\n\nSystem health in the admin console shows every check, its thresholds and the alert history. This message comes once per level; an incident sends another message when it is resolved.',
+      body: '{what}. Reading: {value}.\n\nSuggested next step: {action}.\n\nSystem health in the admin console shows every check, its thresholds and the alert history. This message comes once per level; an incident sends another message when it is resolved.',
       button: 'Open System health',
     },
     hi: {
       subject: 'MechDost सिस्टम अलर्ट, {level}: {what}',
       heading: '{level}: {what}',
-      body: '{what} अभी {value} है।\n\nसुझाया गया अगला कदम: {action}।\n\nएडमिन कंसोल में सिस्टम हेल्थ हर जाँच, उसकी सीमाएँ और अलर्ट का इतिहास दिखाता है। यह संदेश हर स्तर पर एक बार आता है; कोई समस्या ठीक होने पर एक और संदेश आता है।',
+      body: '{what}। अभी की रीडिंग: {value}।\n\nसुझाया गया अगला कदम: {action}।\n\nएडमिन कंसोल में सिस्टम हेल्थ हर जाँच, उसकी सीमाएँ और अलर्ट का इतिहास दिखाता है। यह संदेश हर स्तर पर एक बार आता है; कोई समस्या ठीक होने पर एक और संदेश आता है।',
       button: 'सिस्टम हेल्थ खोलें',
     },
   }),

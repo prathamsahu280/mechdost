@@ -1,5 +1,5 @@
 /**
- * System health and ops alerts (founder 2026-12-02, migration 0141): one decision round per transaction (no double
+ * System health and ops alerts (founder 2026-12-02, migration 0142): one decision round per transaction (no double
  * send), the bell for all-cities settings readers, append-only alert rows without addresses, admin thresholds / mutes /
  * WhatsApp numbers versioned and audited, the API samples window, the heartbeat and the page.
  */

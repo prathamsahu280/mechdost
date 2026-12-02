@@ -168,7 +168,7 @@ message sent to my WhatsApp and email both; I need warnings for anything that mi
 API". Admin → Usage & limits → **System health** (top of `/admin/usage`), the worker every 5 minutes, the API every 5
 minutes (worker heartbeat), and the outage watchdog on GitHub Actions (next section). Code: `packages/shared/src/ops-alerts.ts`
 (registry + decision), `ops-copy.ts` (words, en + hi), `packages/db/src/repo/ops-alerts.ts`, `apps/api/src/ops/*`,
-migration 0141.
+migration 0142_ops_alerts.
 
 ### Channels
 
@@ -228,7 +228,7 @@ A probe that fails shows "Not measured" (never green); a probe that is not set u
 - API: each instance counts requests, 5xx, latency (sampled) and Razorpay webhook failures in memory and writes one
   `ops_api_samples` row a minute (timer, never on the request path); kept 2 days. Every 5 minutes the API checks the
   worker heartbeat.
-- Tables (0141): `ops_monitor_state` (worker memory), `ops_monitor_settings` (admin, versioned, audited),
+- Tables (0142): `ops_monitor_state` (worker memory), `ops_monitor_settings` (admin, versioned, audited),
   `ops_alert_config` (WhatsApp numbers, level), `ops_alerts` (append-only: monitor, kind, level, value, channel outcomes;
   no address or number), `ops_heartbeats`, `ops_api_samples`.
 
@@ -253,7 +253,7 @@ answer. The failure streak lives in the Actions cache (`uptime-watchdog-<run id>
 immutable). `.github/workflows/deploy-failure-alert.yml` sends the same alert when a Deploy run on main fails.
 
 - Secrets (repository): `OPS_WA_TOKEN`, `OPS_WA_PHONE_ID`, `OPS_WA_TO`, `OPS_RESEND_API_KEY`, `OPS_EMAIL_TO`
-  (`deploy.md` § 3.8). The logs (public) show only status codes, masked numbers and counts.
+  (`deploy.md` § 3.8). The logs (public) show only status codes and counts, never a number (not even masked).
 - Test: Actions → Uptime watchdog → Run workflow (dry run ticked). Locally:
   `node .github/scripts/ops-watchdog.mjs notify --what "Test" --dry-run`.
 - Limits: GitHub starts schedules late at busy times (often 5–15 min); in a public repository scheduled workflows stop

@@ -248,6 +248,11 @@ export interface OpsMonitorState {
   lastAlertAt: Date | null;
   windowStart: Date | null;
   sendsInWindow: number;
+  /**
+   * A message is owed but was held back (muted or over the flap limit). The open level is NOT advanced while held, so
+   * the message goes out on the first reading after the mute ends or the window rolls; the hold is recorded once.
+   */
+  held: boolean;
 }
 
 export const initialOpsState = (): OpsMonitorState => ({
@@ -260,6 +265,7 @@ export const initialOpsState = (): OpsMonitorState => ({
   lastAlertAt: null,
   windowStart: null,
   sendsInWindow: 0,
+  held: false,
 });
 
 export type OpsAction =
@@ -302,6 +308,10 @@ export function decideOpsAlert(input: {
       next.openLevel = null;
       next.openPeriod = period;
     }
+  }
+  // What is open before this reading changes it (restored when the message is held back).
+  const openBefore = next.openLevel;
+  if (def.kind === 'limit') {
     if (bad && next.badStreak >= def.openAfter && rank(level) > rank(next.openLevel)) {
       wanted = { kind: 'alert', level };
       next.openLevel = level;
@@ -322,13 +332,26 @@ export function decideOpsAlert(input: {
     wanted = { kind: 'resolve' };
     next.openLevel = null;
   }
-  if (wanted.kind === 'none') return { next, action: wanted };
+  if (wanted.kind === 'none') {
+    // Nothing owed any more (back to normal with nothing open): a hold ends.
+    if (!bad && next.openLevel === null) next.held = false;
+    return { next, action: wanted };
+  }
   const would = wanted.kind === 'alert' ? 'alert' : 'resolve';
   const lvl = wanted.kind === 'alert' ? { level: wanted.level } : {};
-  if (settings.mutedUntil && settings.mutedUntil.getTime() > now.getTime())
-    return { next, action: { kind: 'suppressed', reason: 'muted', would, ...lvl } };
-  if (next.sendsInWindow >= def.maxSendsPerWindow)
-    return { next, action: { kind: 'suppressed', reason: 'flapping', would, ...lvl } };
+  const muted = settings.mutedUntil !== null && settings.mutedUntil.getTime() > now.getTime();
+  if (muted || next.sendsInWindow >= def.maxSendsPerWindow) {
+    next.openLevel = openBefore;
+    const first = !prev.held;
+    next.held = true;
+    return {
+      next,
+      action: first
+        ? { kind: 'suppressed', reason: muted ? 'muted' : 'flapping', would, ...lvl }
+        : { kind: 'none' },
+    };
+  }
+  next.held = false;
   next.sendsInWindow += 1;
   // A reminder restarts the clock too: the next one comes `remindAfterHours` later.
   next.lastAlertAt = now;

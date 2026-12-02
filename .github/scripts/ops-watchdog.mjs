@@ -9,8 +9,8 @@
  *   add --dry-run to print what would be sent instead of sending.
  *
  * Rules: an outage alert after 2 consecutive failed rounds (one round = every URL tried twice), a reminder every 6 hours
- * while it lasts, one "resolved" message when every URL answers again. Never prints a secret, a number, an address or
- * a provider response body (Actions logs of this public repository are public): only HTTP status codes and counts.
+ * while it lasts, one "resolved" message when every URL answers again. Never prints a secret, a number (not even masked), an
+ * address or a provider response body (Actions logs of this public repository are public): only status codes and counts.
  * No dependencies (Node 24 built-ins only).
  */
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -122,9 +122,7 @@ export async function send(msg, env, { fetchImpl = fetch, dryRun = false, out = 
   const phones = list(env.OPS_WA_TO).filter((n) => /^\+[1-9][0-9]{7,14}$/.test(n));
   const emails = list(env.OPS_EMAIL_TO).filter((e) => /^[^\s@,]+@[^\s@,]+\.[^\s@,]+$/.test(e));
   if (dryRun) {
-    out(
-      `[dry-run] WhatsApp ops_system_alert to ${phones.map(maskPhone).join(', ') || 'nobody'}: ${JSON.stringify(msg)}`,
-    );
+    out(`[dry-run] WhatsApp ops_system_alert to ${phones.length} number(s): ${JSON.stringify(msg)}`);
     out(`[dry-run] email to ${emails.length} address(es): MechDost ${msg.level}: ${msg.what}`);
     return { whatsapp: 'dry_run', email: 'dry_run' };
   }
@@ -163,9 +161,9 @@ export async function send(msg, env, { fetchImpl = fetch, dryRun = false, out = 
         );
         await res.body?.cancel().catch(() => undefined);
         if (res.ok) sent += 1;
-        else out(`WhatsApp: HTTP ${res.status} for ${maskPhone(to)}`);
+        else out(`WhatsApp: HTTP ${res.status}`);
       } catch {
-        out(`WhatsApp: network error for ${maskPhone(to)}`);
+        out('WhatsApp: network error');
       }
     }
     return sent > 0 ? 'sent' : 'failed';
@@ -239,13 +237,14 @@ export async function main(argv, env, { fetchImpl = fetch, out = console.log } =
   const { state, send: kind } = nextState(prev, results, Date.now());
   writeFileSync(file, JSON.stringify(state));
   out(`failStreak=${state.failStreak} alerted=${state.alerted}`);
-  if (kind)
-    await send(message(kind, state.down.length > 0 ? state.down : prev.down), env, {
-      fetchImpl,
-      dryRun,
-      out,
-    });
-  return 0;
+  if (!kind) return 0;
+  const r = await send(message(kind, state.down.length > 0 ? state.down : prev.down), env, {
+    fetchImpl,
+    dryRun,
+    out,
+  });
+  // An alert was due and no channel delivered it: fail the run, so GitHub's own failure email is a third channel.
+  return dryRun || r.whatsapp === 'sent' || r.email === 'sent' ? 0 : 1;
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {

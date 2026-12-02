@@ -138,11 +138,34 @@ describe('decideOpsAlert: outages (sustained, resolved, flapping)', () => {
   it('muted: state moves on, nothing is sent; disabled: off', () => {
     const muted = { ...down, mutedUntil: at(60) };
     const r = run('db_reachable_state', [1, 1, 1], { settings: muted });
+    // Held back once (one "held back" row per hold, not one every round), and still owed.
     expect(r.actions).toEqual(['none', 'suppressed', 'none']);
-    expect(r.state.openLevel).toBe('critical');
+    expect(r.state).toMatchObject({ openLevel: null, held: true });
     const off = run('db_reachable_state', [1, 1], { settings: { ...down, enabled: false } });
     expect(off.actions).toEqual(['none', 'none']);
     expect(off.state.level).toBe('off');
+  });
+  it('the mute ends while it is still broken: the alert goes out on the next reading', () => {
+    const muted = run('db_reachable_state', [1, 1, 1, 1], { settings: { ...down, mutedUntil: at(12) } });
+    expect(muted.actions).toEqual(['none', 'suppressed', 'none', 'alert:critical']);
+    expect(muted.state.held).toBe(false);
+  });
+  it('a muted limit is sent after the mute when still over it', () => {
+    const r = run('resend_emails_month_pct', [95, 95, 95], {
+      settings: { ...limits, mutedUntil: at(7) },
+    });
+    expect(r.actions).toEqual(['suppressed', 'none', 'alert:critical']);
+  });
+  it('over the flap limit, a real outage that stays is sent when the window rolls (not 12 h later)', () => {
+    const flaps = Array.from({ length: 30 }, (_, i) => (Math.floor(i / 2) % 2 === 0 ? 1 : 0));
+    const stays = Array(60).fill(1) as number[];
+    const { actions } = run('db_reachable_state', [...flaps, ...stays], { settings: down });
+    const firstHeld = actions.indexOf('suppressed');
+    expect(firstHeld).toBeGreaterThan(0);
+    // After the hold, the next message is the outage itself, within the 6-hour window (72 readings of 5 min).
+    const nextSent = actions.findIndex((a, i) => i > firstHeld && a !== 'none' && a !== 'suppressed');
+    expect(actions[nextSent]).toBe('alert:critical');
+    expect(nextSent - firstHeld).toBeLessThanOrEqual(72);
   });
 });
 

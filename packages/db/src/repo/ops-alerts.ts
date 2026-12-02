@@ -1,6 +1,6 @@
 /**
  * System health and ops alerts (founder 2026-12-02; spec 08 "System health", runbook monitoring.md "Ops alerts",
- * migration 0141). The measuring and the sending happen outside any transaction (`apps/api/src/ops`); this module:
+ * migration 0142). The measuring and the sending happen outside any transaction (`apps/api/src/ops`); this module:
  * - applies one round of readings in ONE short transaction under an advisory lock (`applyOpsReadings`): it reads each
  *   monitor's memory FOR UPDATE, runs the pure decision (`decideOpsAlert`) and stores the new memory, so two workers
  *   never send the same alert (the one that commits the change owns the send);
@@ -104,6 +104,7 @@ const toState = (r: typeof opsMonitorState.$inferSelect): OpsMonitorState => ({
   lastAlertAt: r.lastAlertAt,
   windowStart: r.windowStart,
   sendsInWindow: r.sendsInWindow,
+  held: r.held,
 });
 
 export interface OpsDecision {
@@ -160,6 +161,7 @@ export async function applyOpsReadings(
           lastAlertAt: next.lastAlertAt,
           windowStart: next.windowStart,
           sendsInWindow: next.sendsInWindow,
+          held: next.held,
           checkedAt: now,
         })
         .where(eq(opsMonitorState.code, r.code));
@@ -345,7 +347,8 @@ export async function readOpsApiWindow(
     .select({
       requests: sql<string>`coalesce(sum(${opsApiSamples.requests}), 0)::text`,
       errors: sql<string>`coalesce(sum(${opsApiSamples.errors5xx}), 0)::text`,
-      p95: sql<string>`coalesce(max(${opsApiSamples.p95Ms}), 0)::text`,
+      // Only minutes with at least 20 requests: one slow call in a quiet minute is not a slow API.
+      p95: sql<string>`coalesce(max(${opsApiSamples.p95Ms}) filter (where ${opsApiSamples.requests} >= 20), 0)::text`,
       webhooks: sql<string>`coalesce(sum(${opsApiSamples.webhookFailures}), 0)::text`,
       samples: sql<string>`count(*)::text`,
     })

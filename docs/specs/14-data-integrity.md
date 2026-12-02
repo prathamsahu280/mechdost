@@ -306,3 +306,17 @@ CHECKs on body (fits the type in the repository), fuels, years, `discontinued = 
 `vehicle_custom_entries` has one row per normalised make + model + type (unique `norm_key`, upsert increments
 `use_count`; no user id). Requests and vehicles keep a text snapshot plus nullable catalogue ids (`on delete set
 null`) and `vehicle_custom`. Seed is add-only and never overwrites an edited row.
+
+## Data model note: System health and ops alerts (migration 0142_ops_alerts, 2026-12-02)
+
+- `ops_monitor_state`: the worker's memory per monitor (level, value, streaks, open level and period, last alert,
+  flap window, `held`). Written only inside `applyOpsReadings` under a transaction advisory lock + `FOR UPDATE`, so two
+  workers never decide (and send) the same alert. Versioned by trigger.
+- `ops_monitor_settings` (admin thresholds, on/off, mute) and `ops_alert_config` (one row: WhatsApp numbers, level):
+  compare-and-set on `version`, audited (`ops.*` actions; numbers masked in audit rows).
+- `ops_alerts`: append-only (`forbid_update_delete`), one row per message sent or held back, channel outcomes as codes,
+  never an address or a number.
+- `ops_heartbeats` (worker, api) and `ops_api_samples` (one row per API instance per minute; purged after 2 days by
+  the worker: telemetry, not business data).
+- Indexes added on `notification_outbox`: `outbox_failed_created_idx` (failed rows by `created_at`) and
+  `outbox_whatsapp_sent_idx` (WhatsApp `sent_at`). All tables RLS on, `anon`/`authenticated` revoked (`rls-inventory.ts`).

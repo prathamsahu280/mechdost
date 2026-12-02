@@ -1,5 +1,5 @@
 /**
- * System health and ops alerts (founder 2026-12-02; spec 08 "System health", migration 0141). Monitor codes, defaults
+ * System health and ops alerts (founder 2026-12-02; spec 08 "System health", migration 0142). Monitor codes, defaults
  * and the decision rules live in `@mechdost/shared/ops-alerts` (single source). The admin's thresholds, switches and
  * mutes are versioned and audited (hard rule 8); the worker's per-monitor memory is its own table so a reading never
  * conflicts with an admin edit; every message sent (or held back) is one append-only `ops_alerts` row with each
@@ -41,6 +41,8 @@ export const opsMonitorState = pgTable(
     lastAlertAt: ts(),
     windowStart: ts(),
     sendsInWindow: integer().notNull().default(0),
+    /** A message is owed but held back (muted or flap limit); sent on the first reading after (shared decideOpsAlert). */
+    held: boolean().notNull().default(false),
     checkedAt: ts(),
     version: version(),
     createdAt: createdAt(),

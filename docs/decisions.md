@@ -4185,7 +4185,7 @@ qualifies. A test workshop still named by QA network rows that cannot be unlinke
 
 Founder: "warn me whenever Resend is about to hit its monthly limit or anything else — warn me at 90% — and I need a
 message sent to my WhatsApp and email both; I need warnings for anything that might break our system, our website or
-API, anything that could make it not properly functional." Branch `feat/ops-alerts`, migration 0141.
+API, anything that could make it not properly functional." Branch `feat/ops-alerts`, migration 0142_ops_alerts.
 
 - **One registry, two kinds** (`packages/shared/src/ops-alerts.ts`): _limits_ (free plans and budgets: once per level
   per IST day or UTC month, no "resolved") and _incidents_ (outages: open after N readings in a row, "resolved" after N

@@ -8,7 +8,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { ensureUser, grantRole } from '@mechdost/db/repo';
 import * as s from '@mechdost/db/schema';
 import { setLogSink } from '../src/logger';
-import { createApiMetrics } from '../src/ops/api-metrics';
+import { apiMetrics, createApiMetrics } from '../src/ops/api-metrics';
 import { createDbReachableWatch, deliverOpsDecisions, runOpsRound } from '../src/ops/runner';
 import { createOpsSender, type OpsRecipients } from '../src/ops/sender';
 import { runOpsAlertTest } from '../src/ops/test-cli';
@@ -253,6 +253,30 @@ describe('API metrics', () => {
       webhookFailures: 1,
     });
     expect(m.take(new Date())).toBeNull();
+  });
+});
+
+describe('Razorpay webhook junk never pages anyone (security review 2026-12-02)', () => {
+  it('100 bad-signature posts count no webhook failure for the ops alerts', async () => {
+    const ctx = await buildApp({
+      env: {
+        RAZORPAY_KEY_ID: 'rzp_test_Fake0123456789',
+        RAZORPAY_KEY_SECRET: 'test_key_secret_0123456789',
+        RAZORPAY_WEBHOOK_SECRET: 'test_webhook_secret_01',
+      },
+    });
+    apiMetrics.take(new Date());
+    const statuses = new Set<number>();
+    for (let i = 0; i < 100; i += 1) {
+      const res = await ctx.app.request('/webhooks/razorpay', {
+        method: 'POST',
+        headers: { 'x-razorpay-signature': 'deadbeef', 'x-razorpay-event-id': `evt_junk_${String(i)}` },
+        body: '{"event":"payment.captured"}',
+      });
+      statuses.add(res.status);
+    }
+    expect([...statuses].every((s) => s === 400 || s === 429)).toBe(true);
+    expect(apiMetrics.take(new Date())?.webhookFailures ?? 0).toBe(0);
   });
 });
 
