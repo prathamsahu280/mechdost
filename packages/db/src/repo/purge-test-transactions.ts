@@ -42,6 +42,12 @@ export interface PurgeOptions {
   demoShopNames?: string[];
   /** Lock wait for the trigger DDL and deletes (apply). */
   lockTimeout?: string;
+  /**
+   * A test workshop that a QA member's network job (no trade account) or attestation (no owner phone) still names
+   * cannot be unlinked (CHECKs `ustaad_jobs_one_employer`, `ustaad_attestations_owner_known`). Without this flag such
+   * a workshop is NEEDS A LOOK; with it those QA network rows (and the job applications) are deleted with it.
+   */
+  deleteNetworkLinks?: boolean;
 }
 
 export interface PurgeStep {
@@ -152,6 +158,7 @@ const arr = (xs: string[], type: 'uuid' | 'text'): SQL =>
 async function buildRoots(tx: Tx, opts: PurgeOptions): Promise<void> {
   const include = arr(idsOf(opts.includeUserIds ?? []), 'uuid');
   const demo = arr(opts.demoShopNames ?? [], 'text');
+  const net = opts.deleteNetworkLinks ? sql`true` : sql`false`;
   const tmp = (name: string, body: string) => raw(`create temp table ${name} on commit drop as ${body}`);
 
   await tx.execute(
@@ -164,6 +171,14 @@ async function buildRoots(tx: Tx, opts: PurgeOptions): Promise<void> {
       where u.phone ~ ${QA_PHONE_RE}
          or exists (select 1 from ustaad_preview_testers p where p.user_id = u.id)
          or u.id = any(${include})`,
+  );
+
+  // Partner selection uses the QA accounts only (never an id added with --include-user, e.g. the founder).
+  await tx.execute(
+    tmp(
+      'r_qa_users',
+      `select id from r_users where 'qa_test_phone' = any(rules) or 'tester_list' = any(rules)`,
+    ),
   );
 
   // Transactions owned by test users (a group is purged only when every order in it is a test user's).
@@ -253,13 +268,13 @@ async function buildRoots(tx: Tx, opts: PurgeOptions): Promise<void> {
       select s.id, s.name, s.created_at, array_remove(array[
         case when s.name = any(${demo}) then 'demo_seed' end,
         case when s.name ~* ${TEST_NAME_RE} then 'name_marker' end,
-        case when exists (select 1 from shop_users su where su.shop_id = s.id and su.user_id in (select id from r_users))
+        case when exists (select 1 from shop_users su where su.shop_id = s.id and su.user_id in (select id from r_qa_users))
           then 'test_owner' end], null) as rules,
       array_remove(array[
         case when exists (select 1 from shop_users su where su.shop_id = s.id
-          and su.user_id not in (select id from r_users)) then 'non_test_staff' end,
+          and su.user_id not in (select id from r_qa_users)) then 'non_test_staff' end,
         case when exists (select 1 from user_roles ur where ur.shop_id = s.id
-          and ur.user_id not in (select id from r_users)) then 'non_test_role' end,
+          and ur.user_id not in (select id from r_qa_users)) then 'non_test_role' end,
         case when exists (select 1 from orders o where o.shop_id = s.id and o.id not in (select id from r_orders))
           then 'kept_orders' end,
         case when exists (select 1 from order_assignments a where a.shop_id = s.id
@@ -273,19 +288,19 @@ async function buildRoots(tx: Tx, opts: PurgeOptions): Promise<void> {
         case when exists (select 1 from coupons c where c.shop_id = s.id) then 'shop_coupons' end], null) as blocked
       from shops s
       where s.name = any(${demo}) or s.name ~* ${TEST_NAME_RE}
-         or exists (select 1 from shop_users su where su.shop_id = s.id and su.user_id in (select id from r_users))`,
+         or exists (select 1 from shop_users su where su.shop_id = s.id and su.user_id in (select id from r_qa_users))`,
   );
   await tx.execute(tmp('r_shops', `select id from c_shops where cardinality(blocked) = 0`));
   await tx.execute(
     sql`create temp table c_workshops on commit drop as
       select w.id, w.name, w.created_at, array_remove(array[
         case when w.name ~* ${TEST_NAME_RE} then 'name_marker' end,
-        case when w.created_by in (select id from r_users) then 'created_by_test_user' end,
+        case when w.created_by in (select id from r_qa_users) then 'created_by_test_user' end,
         case when exists (select 1 from user_roles ur where ur.workshop_id = w.id
-          and ur.user_id in (select id from r_users)) then 'test_owner' end], null) as rules,
+          and ur.user_id in (select id from r_qa_users)) then 'test_owner' end], null) as rules,
       array_remove(array[
         case when exists (select 1 from user_roles ur where ur.workshop_id = w.id
-          and ur.user_id not in (select id from r_users)) then 'non_test_role' end,
+          and ur.user_id not in (select id from r_qa_users)) then 'non_test_role' end,
         case when exists (select 1 from service_requests r where r.workshop_id = w.id
           and r.id not in (select id from r_srs)) then 'kept_service_requests' end,
         case when exists (select 1 from service_proposals p where p.workshop_id = w.id
@@ -295,12 +310,28 @@ async function buildRoots(tx: Tx, opts: PurgeOptions): Promise<void> {
         case when exists (select 1 from rsa_offers o where o.workshop_id = w.id
           and o.request_id not in (select id from r_rsa)) then 'kept_roadside_offers' end,
         case when exists (select 1 from reviews v where v.target_type = 'workshop' and v.target_id = w.id
-          and v.id not in (select id from r_reviews)) then 'kept_reviews' end], null) as blocked
+          and v.id not in (select id from r_reviews)) then 'kept_reviews' end,
+        case when w.name !~* ${TEST_NAME_RE} and not exists (select 1 from user_roles ur where ur.workshop_id = w.id
+          and ur.user_id in (select id from r_qa_users)) then 'only_created_by_signal' end,
+        case when exists (select 1 from ustaad_jobs j where j.workshop_id = w.id and j.trade_account_id is null
+            and (not ${net} or j.employer_member_id not in (select id from ustaad_members where user_id in (select id from r_qa_users))))
+          or exists (select 1 from ustaad_attestations a where a.workshop_id = w.id and a.owner_phone_hash is null
+            and (not ${net} or a.member_id not in (select id from ustaad_members where user_id in (select id from r_qa_users))))
+          then 'network_rows' end], null) as blocked
       from workshops w
-      where w.name ~* ${TEST_NAME_RE} or w.created_by in (select id from r_users)
-         or exists (select 1 from user_roles ur where ur.workshop_id = w.id and ur.user_id in (select id from r_users))`,
+      where w.name ~* ${TEST_NAME_RE} or w.created_by in (select id from r_qa_users)
+         or exists (select 1 from user_roles ur where ur.workshop_id = w.id and ur.user_id in (select id from r_qa_users))`,
   );
   await tx.execute(tmp('r_workshops', `select id from c_workshops where cardinality(blocked) = 0`));
+  // QA network rows that name a purged workshop and cannot be unlinked (only with deleteNetworkLinks).
+  await tx.execute(
+    sql`create temp table r_ujobs on commit drop as select j.id from ustaad_jobs j
+      where ${net} and j.workshop_id in (select id from r_workshops) and j.trade_account_id is null`,
+  );
+  await tx.execute(
+    sql`create temp table r_uattest on commit drop as select a.id from ustaad_attestations a
+      where ${net} and a.workshop_id in (select id from r_workshops) and a.owner_phone_hash is null`,
+  );
 
   // Satellite ids.
   await tx.execute(
@@ -516,7 +547,10 @@ export const PURGE_STEPS: PurgeStep[] = [
   { table: 'coupon_shop_terms', where: IN('shop_id', 'r_shops') },
   { table: 'shop_inventory', where: IN('shop_id', 'r_shops') },
   { table: 'shops', where: IN('id', 'r_shops') },
-  // Test workshops.
+  // Test workshops (QA network rows that cannot be unlinked go only with deleteNetworkLinks).
+  { table: 'ustaad_job_applications', where: IN('job_id', 'r_ujobs') },
+  { table: 'ustaad_jobs', where: IN('id', 'r_ujobs') },
+  { table: 'ustaad_attestations', where: IN('id', 'r_uattest') },
   { table: 'workshop_services', where: IN('workshop_id', 'r_workshops') },
   { table: 'workshop_slots', where: IN('workshop_id', 'r_workshops') },
   { table: 'workshop_change_requests', where: IN('workshop_id', 'r_workshops') },
@@ -567,7 +601,10 @@ interface FkRow {
 /** Nullable links the apply step clears (UPDATE … SET workshop_id = null) before the workshop rows go. */
 const CLEARED_LINKS = new Set(['ustaad_jobs.workshop_id', 'ustaad_attestations.workshop_id']);
 
-async function fkGuard(tx: Tx, mats: { step: PurgeStep; temp: string }[]): Promise<FkFinding[]> {
+async function fkGuard(
+  tx: Tx,
+  mats: { step: PurgeStep; temp: string }[],
+): Promise<{ findings: FkFinding[]; relinked: { table: string; rows: unknown[] }[] }> {
   const byTable = new Map<string, string[]>();
   for (const m of mats) byTable.set(m.step.table, [...(byTable.get(m.step.table) ?? []), m.temp]);
   const fks = await exec<FkRow>(
@@ -590,6 +627,7 @@ async function fkGuard(tx: Tx, mats: { step: PurgeStep; temp: string }[]): Promi
     ).map((r) => r.t),
   );
   const out: FkFinding[] = [];
+  const relinked: { table: string; rows: unknown[] }[] = [];
   for (const fk of fks) {
     const dstTemps = byTable.get(fk.dst);
     if (!dstTemps) continue;
@@ -598,10 +636,8 @@ async function fkGuard(tx: Tx, mats: { step: PurgeStep; temp: string }[]): Promi
     const doomed = dstTemps.map((t) => `select ${dstCols} from ${t} d`).join(' union all ');
     const srcTemps = byTable.get(fk.src) ?? [];
     const notDoomed = srcTemps.map((t) => ` and s.ctid <> all(array(select _ctid from ${t}))`).join('');
-    const [r] = await exec<{ n: unknown }>(
-      tx,
-      raw(`select count(*) as n from ${fk.src} s where (${srcCols}) in (${doomed})${notDoomed}`),
-    );
+    const where = `from ${fk.src} s where (${srcCols}) in (${doomed})${notDoomed}`;
+    const [r] = await exec<{ n: unknown }>(tx, raw(`select count(*) as n ${where}`));
     const rows = num(r?.n ?? 0);
     if (rows === 0) continue;
     const kind: FkFinding['kind'] = CLEARED_LINKS.has(`${fk.src}.${fk.src_cols.join(',')}`)
@@ -614,8 +650,13 @@ async function fkGuard(tx: Tx, mats: { step: PurgeStep; temp: string }[]): Promi
             : 'set_null'
           : 'restrict';
     out.push({ kind, from: fk.src, to: fk.dst, constraint: fk.name, rows });
+    // Kept rows that lose a link: their old values go into the backup too.
+    if (kind === 'set_null' || kind === 'cleared') {
+      const before = await exec<{ r: unknown }>(tx, raw(`select to_jsonb(s) as r ${where}`));
+      relinked.push({ table: `relinked.${fk.src}.${fk.src_cols.join('_')}`, rows: before.map((x) => x.r) });
+    }
   }
-  return out;
+  return { findings: out, relinked };
 }
 
 // --- Plan -----------------------------------------------------------------------------------------------------------
@@ -879,11 +920,13 @@ async function derivedReport(tx: Tx): Promise<{
   );
   const [uj] = await exec<{ n: unknown }>(
     tx,
-    sql`select count(*) as n from ustaad_jobs where workshop_id in (select id from r_workshops)`,
+    sql`select count(*) as n from ustaad_jobs where workshop_id in (select id from r_workshops)
+        and id not in (select id from r_ujobs)`,
   );
   const [ua] = await exec<{ n: unknown }>(
     tx,
-    sql`select count(*) as n from ustaad_attestations where workshop_id in (select id from r_workshops)`,
+    sql`select count(*) as n from ustaad_attestations where workshop_id in (select id from r_workshops)
+        and id not in (select id from r_uattest)`,
   );
   const coupons = await exec<{ code: string; used_count: unknown; purged: unknown }>(
     tx,
@@ -984,7 +1027,7 @@ export async function purgeTestTransactions(
 ): Promise<PurgeRun> {
   await buildRoots(tx, opts);
   const mats = await materialise(tx);
-  const fk = await fkGuard(tx, mats);
+  const { findings: fk, relinked } = await fkGuard(tx, mats);
   const tables = await tableReport(tx, mats);
   const appendOnlyTables = [...new Set(mats.filter((m) => m.step.appendOnly).map((m) => m.step.table))];
   const d = await derivedReport(tx);
@@ -1010,7 +1053,7 @@ export async function purgeTestTransactions(
     privileges: await privileges(tx, appendOnlyTables),
     blocking: fk.filter((f) => f.kind !== 'set_null' && f.kind !== 'cleared'),
   };
-  const backup: { table: string; rows: unknown[] }[] = [];
+  const backup: { table: string; rows: unknown[] }[] = [...relinked];
   for (const m of mats) {
     const rows = await exec<{ r: unknown }>(tx, raw(`select to_jsonb(x) - '_ctid' as r from ${m.temp} x`));
     if (rows.length > 0) backup.push({ table: m.step.table, rows: rows.map((r) => r.r) });
@@ -1041,10 +1084,12 @@ export async function purgeTestTransactions(
         and p.workshop_id not in (select id from r_workshops) group by 1, 2, 3) h
     where ws.workshop_id = h.workshop_id and ws.slot_date = h.proposed_date and ws.hour = h.slot_hour`);
   await tx.execute(
-    sql`update ustaad_jobs set workshop_id = null where workshop_id in (select id from r_workshops)`,
+    sql`update ustaad_jobs set workshop_id = null where workshop_id in (select id from r_workshops)
+      and id not in (select id from r_ujobs)`,
   );
   await tx.execute(
-    sql`update ustaad_attestations set workshop_id = null where workshop_id in (select id from r_workshops)`,
+    sql`update ustaad_attestations set workshop_id = null where workshop_id in (select id from r_workshops)
+      and id not in (select id from r_uattest)`,
   );
   const ratingTargets = (
     await exec<{ id: string }>(

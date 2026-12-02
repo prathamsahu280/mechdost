@@ -2,7 +2,7 @@
  * Pre-launch purge of test transactions, test shops and test workshops (founder 2026-12-02;
  * docs/runbooks/purge-test-transactions.md; selection and safety in src/repo/purge-test-transactions.ts).
  *
- *   pnpm db:purge:test-transactions [--include-user <uuid>]… [--backup-dir <dir>]
+ *   pnpm db:purge:test-transactions [--include-user <uuid>]… [--with-network-links] [--backup-dir <dir>]
  *       dry run (default): prints the plan, writes the backup JSON if --backup-dir is given, rolls back
  *   pnpm db:purge:test-transactions --apply --yes --backup-dir <dir> [--include-user <uuid>]…
  *       writes the backup first, then deletes everything in ONE transaction (refused while the FK guard finds
@@ -32,6 +32,7 @@ const apply = flag('--apply');
 const yes = flag('--yes');
 const backupDir = values('--backup-dir')[0];
 const includeUserIds = values('--include-user');
+const deleteNetworkLinks = flag('--with-network-links');
 if (apply && !yes) throw new Error('--apply needs --yes (run without it for the dry run)');
 if (apply && !backupDir) throw new Error('--apply needs --backup-dir <dir outside the repo>');
 const repoRoot = resolve(fileURLToPath(new URL('../../..', import.meta.url)));
@@ -163,7 +164,14 @@ try {
   if (!apply) {
     try {
       await db.transaction(async (tx) => {
-        throw new DryRun(await purgeTestTransactions(tx, { apply: false, includeUserIds, demoShopNames }));
+        throw new DryRun(
+          await purgeTestTransactions(tx, {
+            apply: false,
+            includeUserIds,
+            demoShopNames,
+            deleteNetworkLinks,
+          }),
+        );
       });
     } catch (e) {
       if (!(e instanceof DryRun)) throw e;
@@ -177,14 +185,26 @@ try {
     // Backup is written from a dry pass first, so it exists on disk before anything is deleted.
     try {
       await db.transaction(async (tx) => {
-        throw new DryRun(await purgeTestTransactions(tx, { apply: false, includeUserIds, demoShopNames }));
+        throw new DryRun(
+          await purgeTestTransactions(tx, {
+            apply: false,
+            includeUserIds,
+            demoShopNames,
+            deleteNetworkLinks,
+          }),
+        );
       });
     } catch (e) {
       if (!(e instanceof DryRun)) throw e;
       writeBackup(e.run);
     }
     const run = await db.transaction((tx) =>
-      purgeTestTransactions(tx as unknown as Tx, { apply: true, includeUserIds, demoShopNames }),
+      purgeTestTransactions(tx as unknown as Tx, {
+        apply: true,
+        includeUserIds,
+        demoShopNames,
+        deleteNetworkLinks,
+      }),
     );
     print(run.plan);
     writeBackup(run);

@@ -4144,4 +4144,7 @@ disabled trigger); no `session_replication_role`. Kept on purpose: users, catalo
 `audit_log`, analytics `events`, `webhook_events`. Storage objects are listed, not deleted, by this script. GST invoice
 counters are reported only; a reset needs the founder's OK (none exist on 2026-12-02). Mechanic Network R2 files of
 removed QA content: `pnpm --filter @mechdost/api ustaad:r2-purge` (reuses the API's SigV4 adapter, no new dependency).
-Runbook `docs/runbooks/purge-test-transactions.md`. Not applied yet: waits for the founder's OK on the dry-run lists.
+Partner selection uses the QA accounts only (never `--include-user`), and "created by a QA account" alone never
+qualifies. A test workshop still named by QA network rows that cannot be unlinked stays unless `--with-network-links`
+(founder's call, Q-PURGE-3). Spec 14 notes the purge as the one exception to append-only. Runbook
+`docs/runbooks/purge-test-transactions.md`. Not applied yet: waits for the founder's OK (Q-PURGE-1…4).

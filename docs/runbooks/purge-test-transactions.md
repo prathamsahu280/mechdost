@@ -22,7 +22,12 @@ and shops too". Used once, before real customers arrive. Code: `packages/db/src/
 - **Notifications about purged things**: bell rows (`notifications.entity_id`), the notification outbox history
   (`dedupe_key` carries the entity id), live pings.
 - **Test shops / workshops**: a demo-seed fixture name (`packages/db/seed/raipur-demo.json`), a QA/Test/Demo word in
-  the name, or owned/created by a test user. One with a non-test partner or with transactions that are kept is
+  the name, or owned by a QA account (shop staff / workshop owner role). Partner rules use the QA accounts only, never
+  an id added with `--include-user`; "created by a QA account" alone is not enough (`only_created_by_signal`, kept).
+  A workshop that a QA member's network job (no trade account) or attestation (no owner phone) still names cannot be
+  unlinked (CHECKs `ustaad_jobs_one_employer`, `ustaad_attestations_owner_known`): it is NEEDS A LOOK
+  (`network_rows`) unless `--with-network-links` is given, which deletes those QA network rows (and the job
+  applications) with it; rows of non-QA members always block. One with a non-test partner or with transactions that are kept is
   listed as **NEEDS A LOOK** and kept. With a shop go its listings/stock rows (`shop_inventory`), PIN codes, price
   requests, delivery-mode requests, staff, staff invites, agreements, warnings and the partner role grants
   (`user_roles` with that `shop_id` / `workshop_id`); with a workshop its services, slots and change requests. The
@@ -69,7 +74,7 @@ Dry run (default; the transaction is rolled back, nothing changes):
 pnpm db:purge:test-transactions --backup-dir <folder outside the repo> [--include-user <uuid>]
 ```
 
-Read: test users, PURGE list, NEEDS A LOOK list, shop/workshop candidates with owners, rules and dependents, rows per
+Add `--with-network-links` to remove the QA network rows that keep a test workshop. Read: test users, PURGE list, NEEDS A LOOK list, shop/workshop candidates with owners, rules and dependents, rows per
 table with owner names, the FK guard, stock, invoices, storage objects. The backup folder gets one JSON file per
 table plus `_plan.json`. It holds personal data (addresses, phones inside order snapshots): keep it private, outside
 the repo, and delete it once the purge is confirmed.
@@ -80,7 +85,22 @@ Apply (only with the founder's OK on the dry-run lists):
 pnpm db:purge:test-transactions --apply --yes --backup-dir <folder outside the repo> [--include-user <uuid>]
 ```
 
-The backup is written before the delete. Run the dry run again afterwards: the PURGE list must be empty.
+The backup is written before the delete; it also holds the old values of kept rows that lose a link
+(`relinked.<table>.<column>.json`: SET NULL and cleared links). Repeat the dry run right before the apply: real
+customers keep signing up and the counts drift. Pick a quiet moment: `DISABLE TRIGGER` holds an ACCESS EXCLUSIVE lock
+on each append-only table until the commit (seconds). Run the dry run again afterwards: the PURGE list must be empty.
+
+After the apply: the website shows cached sections (home "Workshops our customers trust", listings) until they
+expire (about 60 s for published content) or until the web and API containers restart; restart them if a removed
+shop or workshop is still visible. If every shop and workshop was test data, the live site has none afterwards:
+products show as not available to order until a real shop lists stock, and service booking has no workshop until a
+real one is approved. The demo seed (`pnpm db:seed:demo`) re-creates the demo shops; never run it on live (no deploy
+step runs it).
+
+Kept, not touched by this script: `partner_applications`, `business_applications`, `trade_accounts`, coupons (e.g.
+`QAPASS3`), the testers' role grants other than shop/workshop ones (for example `delivery_agent`), and
+`variant_price_daily` (a daily snapshot of shop offers, `src/repo/savings.ts`: the days already recorded keep the
+test shops' prices as history; new days reflect real shops only).
 
 ## 6. Storage files
 
