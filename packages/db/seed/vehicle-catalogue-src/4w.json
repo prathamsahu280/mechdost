@@ -1200,7 +1200,7 @@
       "name": "Creta",
       "type": "4W",
       "segment": "suv",
-      "fuels": ["petrol", "diesel", "electric"],
+      "fuels": ["petrol", "diesel"],
       "yearFrom": 2015,
       "yearTo": null,
       "yearsApprox": false,
@@ -1653,7 +1653,7 @@
       "fuels": ["electric"],
       "yearFrom": 2024,
       "yearTo": null,
-      "yearsApprox": true,
+      "yearsApprox": false,
       "discontinued": false,
       "nameHi": null,
       "aliases": ["curvv ev", "curvvev", "curvv-ev"],
@@ -1852,13 +1852,13 @@
       "name": "Sierra",
       "type": "4W",
       "segment": "suv",
-      "fuels": ["petrol", "diesel", "electric"],
+      "fuels": ["petrol", "diesel"],
       "yearFrom": 2025,
       "yearTo": null,
       "yearsApprox": false,
       "discontinued": false,
       "nameHi": null,
-      "aliases": ["sierra", "new sierra", "sierra 2025", "sierra ev", "sierra.ev"],
+      "aliases": ["sierra", "new sierra", "sierra 2025"],
       "popular": false,
       "sources": ["O-TATA", "W-TATAPV"]
     },
@@ -1927,7 +1927,7 @@
       "name": "Ace",
       "type": "4W",
       "segment": "pickup",
-      "fuels": ["diesel", "petrol", "cng_lpg", "electric"],
+      "fuels": ["diesel", "petrol", "cng_lpg"],
       "yearFrom": 2005,
       "yearTo": null,
       "yearsApprox": false,
@@ -2805,20 +2805,13 @@
       "name": "Carens Clavis",
       "type": "4W",
       "segment": "muv",
-      "fuels": ["petrol", "diesel", "electric"],
+      "fuels": ["petrol", "diesel"],
       "yearFrom": 2025,
       "yearTo": null,
       "yearsApprox": true,
       "discontinued": false,
       "nameHi": null,
-      "aliases": [
-        "carens clavis",
-        "carensclavis",
-        "carens-clavis",
-        "clavis",
-        "clavis ev",
-        "carens clavis ev"
-      ],
+      "aliases": ["carens clavis", "carensclavis", "carens-clavis", "clavis"],
       "popular": false,
       "sources": ["W-KIA"]
     },
@@ -4274,7 +4267,7 @@
       "type": "4W",
       "segment": "suv",
       "fuels": ["diesel"],
-      "yearFrom": 2025,
+      "yearFrom": 2026,
       "yearTo": null,
       "yearsApprox": true,
       "discontinued": false,
@@ -5385,7 +5378,7 @@
       "segment": "suv",
       "fuels": ["petrol"],
       "yearFrom": 2008,
-      "yearTo": 2012,
+      "yearTo": 2020,
       "yearsApprox": true,
       "discontinued": true,
       "nameHi": null,
@@ -6809,14 +6802,14 @@
       "type": "4W",
       "segment": "sedan",
       "fuels": ["hybrid"],
-      "yearFrom": 2020,
+      "yearFrom": 2017,
       "yearTo": null,
       "yearsApprox": true,
       "discontinued": false,
       "nameHi": null,
       "aliases": ["es", "es 300h"],
       "popular": false,
-      "sources": ["W-TKM"]
+      "sources": ["K"]
     },
     {
       "make": "Lexus",
@@ -6846,7 +6839,7 @@
       "nameHi": null,
       "aliases": ["nx", "nx 300h"],
       "popular": false,
-      "sources": ["W-TKM"]
+      "sources": ["K"]
     },
     {
       "make": "Lexus",
@@ -6861,7 +6854,7 @@
       "nameHi": null,
       "aliases": ["rx", "rx 350h"],
       "popular": false,
-      "sources": ["W-TKM"]
+      "sources": ["K"]
     },
     {
       "make": "Lexus",
@@ -6869,14 +6862,14 @@
       "type": "4W",
       "segment": "suv",
       "fuels": ["petrol", "diesel"],
-      "yearFrom": 2022,
+      "yearFrom": 2017,
       "yearTo": null,
       "yearsApprox": true,
       "discontinued": false,
       "nameHi": null,
       "aliases": ["lx", "lx 500d"],
       "popular": false,
-      "sources": ["W-TKM"]
+      "sources": ["K"]
     },
     {
       "make": "Lexus",
@@ -6884,7 +6877,7 @@
       "type": "4W",
       "segment": "sedan",
       "fuels": ["petrol"],
-      "yearFrom": 2021,
+      "yearFrom": 2019,
       "yearTo": null,
       "yearsApprox": true,
       "discontinued": false,
@@ -6906,7 +6899,7 @@
       "nameHi": null,
       "aliases": ["lm", "lm 350h"],
       "popular": false,
-      "sources": ["W-TKM"]
+      "sources": ["K"]
     },
     {
       "make": "Porsche",
@@ -7312,6 +7305,36 @@
       "yearFrom": 2006,
       "sources": ["W-GMI"],
       "discontinued": true
+    },
+    {
+      "yearTo": null,
+      "yearsApprox": false,
+      "nameHi": null,
+      "aliases": ["sierra.ev", "sierra electric"],
+      "popular": false,
+      "make": "Tata",
+      "type": "4W",
+      "name": "Sierra EV",
+      "segment": "suv",
+      "fuels": ["electric"],
+      "yearFrom": 2026,
+      "sources": ["O-TATA", "W-TATAPV"],
+      "discontinued": false
+    },
+    {
+      "yearTo": null,
+      "yearsApprox": false,
+      "nameHi": null,
+      "aliases": ["clavis ev", "carens ev"],
+      "popular": false,
+      "make": "Kia",
+      "type": "4W",
+      "name": "Carens Clavis EV",
+      "segment": "muv",
+      "fuels": ["electric"],
+      "yearFrom": 2025,
+      "sources": ["W-KIA"],
+      "discontinued": false
     }
   ]
 }

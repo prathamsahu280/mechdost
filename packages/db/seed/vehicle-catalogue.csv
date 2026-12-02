@@ -20,7 +20,7 @@ Ather,Rizta,ather-rizta-2w,2W,scooter,electric,2024,,false,false,true,rizta,W-AT
 Ather,450,ather-450-2w,2W,scooter,electric,2018,2020,true,true,false,ather 450,W-ATHER
 Ather,450 Apex,ather-450-apex-2w,2W,scooter,electric,2023,,false,false,false,apex,K
 Ather,450 Plus,ather-450-plus-2w,2W,scooter,electric,2020,2023,true,true,false,450 plus,W-ATHER
-Ather,450S,ather-450s-2w,2W,scooter,electric,2022,,false,false,false,450s,W-ATHER
+Ather,450S,ather-450s-2w,2W,scooter,electric,2023,,false,false,false,450s,W-ATHER
 Atul,Elite Cargo,atul-elite-cargo-3w,3W,auto_cargo,electric,2020,,true,false,false,atul e cart,O-ATUL
 Atul,Elite Plus,atul-elite-plus-3w,3W,e_rickshaw,electric,2019,,true,false,false,atul elite;e rickshaw;toto;elite paxx,O-ATUL
 Atul,Energie,atul-energie-3w,3W,auto_passenger,electric,2024,,true,false,false,energie2;atul electric auto,O-ATUL
@@ -86,8 +86,8 @@ Bajaj,XCD 135,bajaj-xcd-135-2w,2W,motorcycle,petrol,2005,2015,true,true,false,,K
 Bajaj,Maxima Cargo,bajaj-maxima-cargo-3w,3W,auto_cargo,diesel;cng_lpg,2010,,true,false,true,maxima cargo;maxima loader;loading auto,K
 Bajaj,RE,bajaj-re-3w,3W,auto_passenger,petrol,1990,,true,false,true,bajaj re;auto;auto rickshaw;ऑटो;tempo;tuk tuk;bajaj auto,S4
 Bajaj,RE Compact,bajaj-re-compact-3w,3W,auto_passenger,petrol;cng_lpg;diesel,2000,,true,false,true,re compact;bajaj auto;auto;tempo;ऑटो;रिक्शा,E1;K
-Bajaj,GoGo P5009,bajaj-gogo-p5009-3w,3W,auto_passenger,electric,2025,2026,false,true,false,gogo;auto rickshaw;tuk tuk;wego p5009,O-GOGO;O-WEGO
-Bajaj,GoGo P7012,bajaj-gogo-p7012-3w,3W,auto_passenger,electric,2025,2026,false,true,false,gogo;p7012;bajaj electric auto,O-GOGO
+Bajaj,GoGo P5009,bajaj-gogo-p5009-3w,3W,auto_passenger,electric,2025,2026,true,true,false,gogo;auto rickshaw;tuk tuk;wego p5009,O-GOGO;O-WEGO
+Bajaj,GoGo P7012,bajaj-gogo-p7012-3w,3W,auto_passenger,electric,2025,2026,true,true,false,gogo;p7012;bajaj electric auto,O-GOGO
 Bajaj,Maxima C,bajaj-maxima-c-3w,3W,auto_cargo,petrol,2016,,false,false,false,maxima c,S4
 Bajaj,Maxima X Wide,bajaj-maxima-x-wide-3w,3W,auto_cargo,petrol,2020,,false,false,false,x wide,S4
 Bajaj,Maxima Z,bajaj-maxima-z-3w,3W,auto_cargo,petrol,2019,,false,false,false,,S4
@@ -352,7 +352,7 @@ Husqvarna,Vitpilen 401,husqvarna-vitpilen-401-2w,2W,motorcycle,petrol,2024,,fals
 Hyundai,Accent,hyundai-accent-4w,4W,sedan,petrol;diesel;cng_lpg,1999,2013,false,true,true,accent;accent viva,W-HMIL
 Hyundai,Alcazar,hyundai-alcazar-4w,4W,suv,petrol;diesel,2021,,false,false,true,alcazar;alcazer,O-HMIL;W-HMIL
 Hyundai,Aura,hyundai-aura-4w,4W,sedan,petrol;diesel;cng_lpg,2020,,false,false,true,aura;prime sd,O-HMIL;W-HMIL
-Hyundai,Creta,hyundai-creta-4w,4W,suv,petrol;diesel;electric,2015,,false,false,true,creta;क्रेटा;creta ev;creta n line,O-HMIL;W-HMIL
+Hyundai,Creta,hyundai-creta-4w,4W,suv,petrol;diesel,2015,,false,false,true,creta;क्रेटा;creta ev;creta n line,O-HMIL;W-HMIL
 Hyundai,Exter,hyundai-exter-4w,4W,suv,petrol;cng_lpg,2023,,false,false,true,exter,O-HMIL;W-HMIL
 Hyundai,Grand i10,hyundai-grand-i10-4w,4W,hatchback,petrol;diesel;cng_lpg,2013,2019,false,true,true,grand i10;grandi10;grand-i10;grand i 10,K
 Hyundai,Grand i10 Nios,hyundai-grand-i10-nios-4w,4W,hatchback,petrol;diesel;cng_lpg,2019,,false,false,true,grand i10 nios;grandi10nios;grand-i10-nios;nios;ग्रैंड आई10 निओस;prime hb,O-HMIL;W-HMIL
@@ -431,7 +431,8 @@ Kia,Carens,kia-carens-4w,4W,muv,petrol;diesel,2022,,false,false,true,carens;care
 Kia,Carnival,kia-carnival-4w,4W,muv,diesel,2020,,false,false,true,carnival,W-KIA
 Kia,Seltos,kia-seltos-4w,4W,suv,petrol;diesel,2019,,false,false,true,seltos;सेल्टोस,W-KIA
 Kia,Sonet,kia-sonet-4w,4W,suv,petrol;diesel,2020,,false,false,true,sonet;सॉनेट,W-KIA
-Kia,Carens Clavis,kia-carens-clavis-4w,4W,muv,petrol;diesel;electric,2025,,true,false,false,carens clavis;carensclavis;carens-clavis;clavis;clavis ev;carens clavis ev,W-KIA
+Kia,Carens Clavis,kia-carens-clavis-4w,4W,muv,petrol;diesel,2025,,true,false,false,carens clavis;carensclavis;carens-clavis;clavis,W-KIA
+Kia,Carens Clavis EV,kia-carens-clavis-ev-4w,4W,muv,electric,2025,,false,false,false,clavis ev;carens ev,W-KIA
 Kia,EV6,kia-ev6-4w,4W,suv,electric,2022,,false,false,false,ev6;ev 6,W-KIA
 Kia,EV9,kia-ev9-4w,4W,suv,electric,2024,,false,false,false,ev9;ev 9,W-KIA
 Kia,Syros,kia-syros-4w,4W,suv,petrol;diesel,2025,,false,false,false,syros,W-KIA
@@ -462,13 +463,13 @@ Land Rover,Discovery Sport,land-rover-discovery-sport-4w,4W,suv,petrol;diesel,20
 Land Rover,Freelander 2,land-rover-freelander-2-4w,4W,suv,diesel,2010,2015,true,true,false,freelander 2;freelander2;freelander-2;freelander,K
 Land Rover,Range Rover Evoque,land-rover-range-rover-evoque-4w,4W,suv,petrol;diesel,2012,,true,false,false,range rover evoque;rangeroverevoque;range-rover-evoque;evoque,K
 Land Rover,Range Rover Velar,land-rover-range-rover-velar-4w,4W,suv,petrol;diesel,2018,,true,false,false,range rover velar;rangerovervelar;range-rover-velar;velar,K
-Lexus,ES,lexus-es-4w,4W,sedan,hybrid,2020,,true,false,false,es;es 300h,W-TKM
-Lexus,LC,lexus-lc-4w,4W,sedan,petrol,2021,,true,false,false,lc;lc 500h,K
-Lexus,LM,lexus-lm-4w,4W,muv,hybrid,2024,,true,false,false,lm;lm 350h,W-TKM
+Lexus,ES,lexus-es-4w,4W,sedan,hybrid,2017,,true,false,false,es;es 300h,K
+Lexus,LC,lexus-lc-4w,4W,sedan,petrol,2019,,true,false,false,lc;lc 500h,K
+Lexus,LM,lexus-lm-4w,4W,muv,hybrid,2024,,true,false,false,lm;lm 350h,K
 Lexus,LS,lexus-ls-4w,4W,sedan,hybrid,2018,2024,true,true,false,ls;ls 500h,W-TKM
-Lexus,LX,lexus-lx-4w,4W,suv,petrol;diesel,2022,,true,false,false,lx;lx 500d,W-TKM
-Lexus,NX,lexus-nx-4w,4W,suv,petrol;hybrid,2017,,true,false,false,nx;nx 300h,W-TKM
-Lexus,RX,lexus-rx-4w,4W,suv,petrol;hybrid,2017,,true,false,false,rx;rx 350h,W-TKM
+Lexus,LX,lexus-lx-4w,4W,suv,petrol;diesel,2017,,true,false,false,lx;lx 500d,K
+Lexus,NX,lexus-nx-4w,4W,suv,petrol;hybrid,2017,,true,false,false,nx;nx 300h,K
+Lexus,RX,lexus-rx-4w,4W,suv,petrol;hybrid,2017,,true,false,false,rx;rx 350h,K
 LML,Select,lml-select-2w,2W,scooter,petrol,1999,2009,true,true,true,lml select;select 2,K
 LML,Vespa,lml-vespa-2w,2W,scooter,petrol,1984,2010,true,true,true,lml vespa;वेस्पा,K
 LML,NV,lml-nv-2w,2W,scooter,petrol,2000,2010,true,true,false,nv;lml nv,K
@@ -617,7 +618,7 @@ MG,ZS EV,mg-zs-ev-4w,4W,suv,electric,2020,,false,false,true,zs ev;zsev;zs-ev;zs 
 MG,Cyberster,mg-cyberster-4w,4W,sedan,electric,2025,,true,false,false,cyberster,W-MG
 MG,Hector Plus,mg-hector-plus-4w,4W,suv,petrol;diesel,2020,,true,false,false,hector plus;hectorplus;hector-plus,W-MG
 MG,M9,mg-m9-4w,4W,muv,electric,2025,,true,false,false,m9;mg m9,W-MG
-MG,Majestor,mg-majestor-4w,4W,suv,diesel,2025,,true,false,false,majestor,W-MG
+MG,Majestor,mg-majestor-4w,4W,suv,diesel,2026,,true,false,false,majestor,W-MG
 Mini,Clubman,mini-clubman-4w,4W,hatchback,petrol,2016,2020,true,true,false,clubman,K
 Mini,Cooper,mini-cooper-4w,4W,hatchback,petrol,2012,,true,false,false,cooper;mini cooper;cooper s,K
 Mini,Cooper Convertible,mini-cooper-convertible-4w,4W,sedan,petrol,2013,,true,false,false,cooper convertible;cooperconvertible;cooper-convertible,K
@@ -626,7 +627,7 @@ Mini,Countryman,mini-countryman-4w,4W,suv,petrol;diesel,2012,,true,false,false,c
 Mitsubishi,Cedia,mitsubishi-cedia-4w,4W,sedan,petrol,2003,2010,true,true,false,cedia,W-HM
 Mitsubishi,Lancer,mitsubishi-lancer-4w,4W,sedan,petrol,2003,2008,true,true,false,lancer,W-HM
 Mitsubishi,Montero,mitsubishi-montero-4w,4W,suv,diesel,2007,2012,true,true,false,montero,W-HM
-Mitsubishi,Outlander,mitsubishi-outlander-4w,4W,suv,petrol,2008,2012,true,true,false,outlander,W-HM
+Mitsubishi,Outlander,mitsubishi-outlander-4w,4W,suv,petrol,2008,2020,true,true,false,outlander,W-HM
 Mitsubishi,Pajero SFX,mitsubishi-pajero-sfx-4w,4W,suv,diesel,1998,2012,true,true,false,pajero sfx;pajerosfx;pajero-sfx;pajero,W-HM
 Mitsubishi,Pajero Sport,mitsubishi-pajero-sport-4w,4W,suv,diesel,2012,2020,true,true,false,pajero sport;pajerosport;pajero-sport,W-HM
 Montra Electric,Super Auto,montra-electric-super-auto-3w,3W,auto_passenger,electric,2023,,true,false,false,montra super auto;montra auto,O-MONTRA
@@ -776,7 +777,7 @@ Suzuki,Shogun,suzuki-shogun-2w,2W,motorcycle,petrol,1994,2001,true,true,false,sh
 Suzuki,Swish 125,suzuki-swish-125-2w,2W,scooter,petrol,2012,2018,true,true,false,swish,K
 Suzuki,V-Strom 800DE,suzuki-v-strom-800de-2w,2W,motorcycle,petrol,2023,,true,false,false,vstrom 800;v strom 800 de,O-SUZ2W
 Suzuki,V-Strom SX,suzuki-v-strom-sx-2w,2W,motorcycle,petrol,2023,,false,false,false,vstrom;v strom,O-SUZ2W
-Tata,Ace,tata-ace-4w,4W,pickup,diesel;petrol;cng_lpg;electric,2005,,false,false,true,ace;tata ace;chhota hathi;chota hathi;छोटा हाथी,C2;K
+Tata,Ace,tata-ace-4w,4W,pickup,diesel;petrol;cng_lpg,2005,,false,false,true,ace;tata ace;chhota hathi;chota hathi;छोटा हाथी,C2;K
 Tata,Ace Gold,tata-ace-gold-4w,4W,pickup,diesel;petrol;cng_lpg,2014,,false,false,true,ace gold;acegold;ace-gold,C2;K
 Tata,Altroz,tata-altroz-4w,4W,hatchback,petrol;diesel;cng_lpg,2020,,false,false,true,altroz;अल्ट्रोज़,C2;O-TATA;W-TATAPV
 Tata,Curvv,tata-curvv-4w,4W,suv,petrol;diesel,2024,,false,false,true,curvv;curv,C2;O-TATA;W-TATAPV
@@ -807,7 +808,7 @@ Tata,Ace Zip,tata-ace-zip-4w,4W,pickup,diesel,2008,,true,false,false,ace zip;ace
 Tata,Aeris,tata-aeris-4w,4W,sedan,petrol;cng_lpg,2026,,false,false,false,tata aeris;tigor new,O-TATA;W-TATAPV
 Tata,Aria,tata-aria-4w,4W,muv,diesel,2010,2017,false,true,false,aria,C2;W-TATAPV
 Tata,Bolt,tata-bolt-4w,4W,hatchback,petrol;diesel,2014,2019,false,true,false,bolt,C2;W-TATAPV
-Tata,Curvv EV,tata-curvv-ev-4w,4W,suv,electric,2024,,true,false,false,curvv ev;curvvev;curvv-ev,O-TATA;W-TATAPV
+Tata,Curvv EV,tata-curvv-ev-4w,4W,suv,electric,2024,,false,false,false,curvv ev;curvvev;curvv-ev,O-TATA;W-TATAPV
 Tata,Estate,tata-estate-4w,4W,suv,diesel,1992,2000,true,true,false,estate;tata estate,W-TATAPV
 Tata,Harrier EV,tata-harrier-ev-4w,4W,suv,electric,2025,,false,false,false,harrier ev;harrierev;harrier-ev,O-TATA;W-TATAPV
 Tata,Hexa,tata-hexa-4w,4W,suv,diesel,2017,2020,false,true,false,hexa,W-TATAPV
@@ -815,8 +816,9 @@ Tata,Indica Vista,tata-indica-vista-4w,4W,hatchback,petrol;diesel,2008,2016,fals
 Tata,Indigo CS,tata-indigo-cs-4w,4W,sedan,petrol;diesel,2008,2016,true,true,false,indigo cs;indigocs;indigo-cs;indigo ecs;ecs,K
 Tata,Indigo Marina,tata-indigo-marina-4w,4W,hatchback,petrol;diesel,2006,2009,false,true,false,indigo marina;indigomarina;indigo-marina;marina,W-TATAPV
 Tata,Manza,tata-manza-4w,4W,sedan,petrol;diesel,2009,2016,false,true,false,manza;indigo manza,W-TATAPV
-Tata,Sierra,tata-sierra-4w,4W,suv,petrol;diesel;electric,2025,,false,false,false,sierra;new sierra;sierra 2025;sierra ev;sierra.ev,O-TATA;W-TATAPV
+Tata,Sierra,tata-sierra-4w,4W,suv,petrol;diesel,2025,,false,false,false,sierra;new sierra;sierra 2025,O-TATA;W-TATAPV
 Tata,Sierra (old),tata-sierra-old-4w,4W,suv,diesel,1991,2000,true,true,false,sierra (old);sierra(old);sierra-(old);old sierra;sierra 1991,K
+Tata,Sierra EV,tata-sierra-ev-4w,4W,suv,electric,2026,,false,false,false,sierra.ev;sierra electric,O-TATA;W-TATAPV
 Tata,Spacio,tata-spacio-4w,4W,suv,diesel,2000,2011,false,true,false,sumo spacio,W-TATAPV
 Tata,Sumo Gold,tata-sumo-gold-4w,4W,muv,diesel,2005,2019,true,true,false,sumo gold;sumogold;sumo-gold,K
 Tata,Sumo Grande,tata-sumo-grande-4w,4W,muv,diesel,2008,2016,false,true,false,sumo grande;sumogrande;sumo-grande;grande,W-TATAPV
