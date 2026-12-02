@@ -85,7 +85,11 @@ export const ustaadEntryMocks = (): Mock[] => [
     method: 'GET',
     path: /^\/ustaad\/me$/,
     schema: MemberViewDto,
-    reply: (): Reply => ({ status: 403, code: 'USTAAD_NOT_ELIGIBLE' }),
+    // `entry=staff2fa`: staff whose staff session expired (founder 2026-12-02): sign in again, never "apply".
+    reply: ({ c }): Reply =>
+      c.state.entry === 'staff2fa'
+        ? { status: 403, code: 'STAFF_2FA_REQUIRED' }
+        : { status: 403, code: 'USTAAD_NOT_ELIGIBLE' },
   },
   {
     method: 'GET',

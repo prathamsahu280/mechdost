@@ -1,3 +1,7 @@
+## 2026-12-02 - Staff session expired: re-sign-in card (branch worktree-agent-acef30cab53ae88c9, pushed, not merged)
+
+/ustaad/me answers STAFF_2FA_REQUIRED for withheld staff; /me exposes staffSessionExpired; re-sign-in card on network + admin pages, menu row, no mechanic-apply prompts for staff; audit row API-USTAAD-ENTRY entry=staff2fa. See decisions 2026-12-02.
+
 ## 2026-12-02 - UI consistency gates, merged branch (worktree-agent-ad7b3ce2bf98608fa, pushed, not merged)
 
 Merged consistency-a/b/c and main (13ece65a). Every c-* audit rule is a failing gate (P1). Final audits on head 91f7ab3d: demo chromium 46799035098 green, demo webkit 46799039363 green, api webkit 46799030324 green; api chromium 46802651048 (head 91f7ab3d) failed only on a 90 s timeout of API-ADM-REFUNDQ-070 (runner slowness; the rows re-run alone, 46805389726, green). The two earlier api chromium findings (tap ustaad_gate_register_workshop, axe definition-list in the onboarding application detail) are fixed in that head. Exemptions: MapLibre controls, the job-photo remove button (data-align-exempt), consistency-c's route-to-shop buttons. Next: merge this branch (founder's call), then watch the nightly.
