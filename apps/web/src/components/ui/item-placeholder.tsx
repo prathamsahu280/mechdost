@@ -168,6 +168,7 @@ export function ItemPlaceholder({
   return (
     <div
       {...a11y}
+      data-slot="item-placeholder"
       data-item-placeholder={kind}
       data-product-visual
       {...(fallback ? { 'data-img-fallback-placeholder': '' } : {})}
