@@ -60,6 +60,9 @@ describe('launcher clearance', () => {
     expect(src).toContain("addEventListener('scroll', check, { passive: true })");
     expect(src).toContain('data-over-control');
     expect(src).not.toMatch(/IntersectionObserver|MutationObserver/);
+    // The home hero's photo card (1440 px: the pill sat on its corner) is a marked area.
+    const hero = readFileSync(new URL('../src/components/home/hero.tsx', import.meta.url), 'utf8');
+    expect(hero).toContain('data-launcher-clear');
     const css = readFileSync(new URL('../src/app/[locale]/globals.css', import.meta.url), 'utf8');
     expect(css).toMatch(/\.assistant-launcher\[data-over-control\]\s*\{\s*visibility: hidden;/);
   });
