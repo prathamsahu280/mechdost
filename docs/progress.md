@@ -1,3 +1,15 @@
+## 2026-12-02 - Mechanic Network RBAC, staff tools in the network, pinned/featured posts, network analytics (branch worktree-agent-a94c3ca56b5fc2964, pushed, not merged)
+
+Founder: proper RBAC and moderation in the network, a separate network analytics page, research what we missed, then
+"yes" to the role mapping and "yes u can add pinned or featured post". Built: `ustaad:analytics`; ops + support
+moderate, city manager reads (city), marketing analytics counts only; staff tools on posts, comments, questions,
+answers and profiles through the queue's decision path; pin/feature with limits, reasons, audit and an auto-unpin
+trigger; network analytics roll-up (worker 03:45 IST) and Admin → Ustaad → Analytics + Pinned and featured; two
+security-review fixes (no member ids for counts-only viewers; identities only inside the read scope). Migration 0140
+(not applied, Q-UTS-6). Research: `docs/research/ustaad-trust-safety.md`; P1 queued Q-UTS-1…5, P2 in PENDING 31–33.
+Specs 23 § 21-RB / 21-ST / 21-AN, spec 12, decisions 2026-12-02. Next: apply 0140 after merge, then a staff
+real-browser check of the menu and the analytics page.
+
 ## 2026-12-02 - UI consistency gates, merged branch (worktree-agent-ad7b3ce2bf98608fa, pushed, not merged)
 
 Merged consistency-a/b/c and main (13ece65a). Every c-* audit rule is a failing gate (P1). Final audits on head 91f7ab3d: demo chromium 46799035098 green, demo webkit 46799039363 green, api webkit 46799030324 green; api chromium 46802651048 (head 91f7ab3d) failed only on a 90 s timeout of API-ADM-REFUNDQ-070 (runner slowness; the rows re-run alone, 46805389726, green). The two earlier api chromium findings (tap ustaad_gate_register_workshop, axe definition-list in the onboarding application detail) are fixed in that head. Exemptions: MapLibre controls, the job-photo remove button (data-align-exempt), consistency-c's route-to-shop buttons. Next: merge this branch (founder's call), then watch the nightly.

@@ -2960,3 +2960,100 @@ entry "Mechanic Network: an optional profile photo" in `docs/decisions.md`.
   web `apps/web/test/ustaad-avatar-photo.test.ts`. Audit axis `photo` on `API-USTAAD-ME` (none, set, off),
   `API-USTAAD-FEED`, `API-USTAAD-MESSAGES`, `API-USTAAD-DISCOVER` (none, set).
   Update 2026-12-01 (section 12 WhatsApp): the template names `ustaad_message_request`, `ustaad_question_answered`, `ustaad_account_notice` are retired (Meta classed them MARKETING); the events use `ustaad_message_request_v2`, `ustaad_answer_received_v2`, `ustaad_account_update_v2` with factual, non-promotional wording (decisions 2026-12-01).
+
+## 21-RB. RBAC matrix, before and after (founder 2026-12-02; decision "Mechanic Network RBAC, staff tools …")
+
+Founder: "in the mechanic network have u not done proper rbac, what all the admins can see and what all the mechanics
+see and also the admins view in the network like it should have proper moderation stuff". Everything below is enforced
+in the API (`requirePermission` / route guards + city scope in the repositories); the web only hides what the API would
+refuse. "A" = API-enforced; "404" = the network is invisible; "—" = no access (403 on staff routes).
+
+| Action / data                                             | Guest               | Signed-in non-member | Member                              | Community manager (city)                  | Support agent       | Ops manager         | City manager (city) | Marketing               | Super admin      |
+| --------------------------------------------------------- | ------------------- | -------------------- | ----------------------------------- | ----------------------------------------- | ------------------- | ------------------- | ------------------- | ----------------------- | ---------------- |
+| Read the network as a member                              | 404 (401 when open) | 404                  | A                                   | as a member only                          | as a member only    | as a member only    | as a member only    | as a member only        | as a member only |
+| Post, answer, comment, DM, report                         | —                   | 404                  | A (levels, limits, blocks in repos) | as a member                               | as a member         | as a member         | as a member         | as a member             | as a member      |
+| Phone numbers                                             | never               | never                | never                               | masked                                    | masked              | masked              | masked              | never                   | masked           |
+| Who reported                                              | —                   | —                    | never                               | count only                                | count only          | count only          | count only          | —                       | count only       |
+| Queue, report detail, members, pinned list                | —                   | —                    | —                                   | A                                         | **A (new)**         | A                   | **A read (new)**    | —                       | A                |
+| Staff tools in the network (status)                       | —                   | —                    | — (403)                             | A                                         | **A (new)**         | **A (new)**         | **A read (new)**    | —                       | A                |
+| Remove / keep / warn / restrict / ban (queue or in place) | —                   | —                    | —                                   | A                                         | **A (new)**         | **A (new)**         | —                   | —                       | A                |
+| Ban ≥ 7 days, unban, appeal decision                      | —                   | —                    | —                                   | four-eyes                                 | **four-eyes (new)** | **four-eyes (new)** | —                   | —                       | four-eyes        |
+| Pin / feature a post                                      | —                   | —                    | —                                   | **A (new)**                               | **A (new)**         | **A (new)**         | —                   | —                       | **A (new)**      |
+| Verify mechanics, exact pin, takedown                     | —                   | —                    | —                                   | A                                         | —                   | —                   | —                   | —                       | A                |
+| DM content                                                | —                   | —                    | own threads                         | only from an open report, reason, audited | same (new)          | same (new)          | —                   | —                       | same             |
+| Network settings                                          | —                   | —                    | —                                   | read                                      | read (new)          | read                | read (new)          | —                       | A                |
+| Promotions                                                | —                   | —                    | —                                   | —                                         | —                   | —                   | —                   | A                       | A                |
+| Network analytics                                         | —                   | —                    | —                                   | **A (new)**                               | —                   | **A (new)**         | **A city (new)**    | **A counts only (new)** | A                |
+| Member ids / handles in analytics                         | —                   | —                    | —                                   | own cities                                | —                   | all                 | own city            | never                   | all              |
+| Own staff actions                                         | —                   | —                    | —                                   | A                                         | A                   | A                   | A                   | A (empty)               | A                |
+| Admin audit log                                           | —                   | —                    | —                                   | —                                         | —                   | —                   | —                   | —                       | A                |
+
+Before 2026-12-02: support and city managers held no network permission, ops read only, marketing promotions only,
+there were no staff tools inside the network, no analytics permission and no pins. Every staff decision writes
+`audit_log` and `ustaad_events` (reason code + optional note). Impersonation ("view as member") does not exist and is
+not planned.
+
+## 21-ST. Staff tools inside the network and pinned/featured posts (2026-12-02; migration 0140)
+
+- **Who sees them:** a staff session (`role === 'admin'` in the web session) asks `GET /admin/ustaad/console` once per
+  page load (`useUstaadStaffCaps`); members never make the call. With `ustaad:moderate` or `ustaad:read` the post ⋯
+  sheet gets "Staff tools", profiles get it in "More", questions, answers and comments get an inline "Staff tools"
+  disclosure (never a sheet over the comments sheet). The header shows "Staff view" (words, `data-staff-view`).
+- **Panel** (`components/ustaad/staff/staff-panel.tsx`): open reports on the item (a count, never who) from
+  `POST /admin/ustaad/items/status` (≤ 50 items, read | moderate), "Open report UR-… in Admin" / "Open the community
+  console"; for moderators one decision at a time (`aria-pressed` choices): Keep (only with an open report), Remove,
+  Warn, Restrict, Ban (1 / 7 / 30 days / permanent, four-eyes note), a reason code from the report reasons, an optional
+  note, a one-line consequence, then confirm. Posts add Pin to top / Feature with a pin reason
+  (`safety_notice | great_answer | community_update | event | other`).
+- **API** (`routes/admin-ustaad-staff.ts`): `POST /admin/ustaad/items/act` → `staffActOnUstaadItem`: the item's oldest
+  open report in the staff member's cities, else a new `staff` report (standard clock, `ustaad_events staff_opened` with
+  `via: in_network`), then the queue's `actOnUstaadReport` (same archive, strikes, notices, four-eyes, `SELF_MODERATION`,
+  audit). A member target takes only warn / restrict / ban (422 `USTAAD_MEMBER_ACTION`); messages stay report-only.
+  Another city's item is 404; keep without an open report 409 `STALE_REPORT`.
+- **Pin / feature:** `POST /admin/ustaad/posts/{id}/pin|feature` `{ on, reasonCode, until?, note?, version }`; visible
+  non-story posts only (409 `USTAAD_PIN_NOT_VISIBLE`), `feed.max_pinned` (3) live pins per city under an advisory lock
+  (409 `USTAAD_PIN_LIMIT`), pin end ≤ 90 days (422 `USTAAD_PIN_UNTIL`), feature for `feed.feature_days` (7). Conditional
+  UPDATE on `(id, version)`; `audit_log ustaad.post_pinned|unpinned|featured|unfeatured` + `ustaad_events post_*`.
+  Trigger `ustaad_posts_unpin_on_hide` clears pin and feature when a post leaves `visible`; CHECK
+  `ustaad_posts_pin_shape` forbids a pinned non-visible post or a pinned story. `GET /admin/ustaad/pinned` lists live
+  pins and features with likes, comments, saves and views (Admin → Ustaad → Pinned and featured; Unpin / Stop
+  featuring).
+- **Feed:** For you candidates include live pins of the viewer's reach even past `feed.window_days`; `rankFeed` puts
+  pins of the viewer's own city first (newest pin first) and adds `FEATURED_BOOST` (50) to featured posts. The
+  10-minute snapshot means a new pin shows within 10 minutes. Cards show "Pinned by MechDost" / "Featured" (en + hi);
+  client event `ustaad_pinned_post_seen { kind }`.
+- **Tests:** db `packages/db/test/ustaad-staff-items.test.ts` (in place via open or new report, counts without
+  reporters, city 404, self, keep 409, member actions 422, four-eyes ban proposal, pin limit, versions, trigger unpin,
+  roll-up and report, identity scoping); api `apps/api/test/ustaad-console-api.test.ts` (role leak: anonymous 401;
+  member, finance 403 on every staff tool; marketing analytics only with no ids or handles; read-only city manager
+  status but no act; city B 404; support acts; pin/feature/list/stale/unpin; analytics city 404 and range 400); shared
+  `ustaad-feed.test.ts` (pin and feature ranking), `ustaad-rbac.test.ts`; web `ustaad-staff-analytics.test.ts`,
+  `admin-ustaad-console.test.ts`. State audit: `API-ADM-USTAAD-CONSOLE` sections `pinned`, `analytics`;
+  `API-USTAAD-FEED` feed `pinned` (a member page that called a staff route would fail as an unmocked call).
+- **Not done:** staff Restore without an appeal, moderator notes, bulk holds, duplicate-text hold, lock comments
+  (Q-UTS-1…5); staff tools on stories and messages (messages stay report-only by design).
+
+## 21-AN. Network analytics (2026-12-02; migration 0140; founder: "we need a separate mechanic network analytics too")
+
+- **Data:** `ustaad_member_active_days (day, member_id, city_id)` written in the same statement as the existing
+  ≤ 1-a-minute last-active touch; `ustaad_analytics_daily (day, city_id, metric, dim, dim_value, value)` written only by
+  the worker (`rollupUstaadAnalytics`, 03:45–06:00 IST, last 7 days recomputed each night, one transaction per day,
+  60 s timeout, upserts, a `ustaad_rollup_done` marker in `analytics_daily`). BRIN indexes on the day-scanned tables.
+- **Metrics** (`USTAAD_ANALYTICS_METRICS`): members (total snapshot by level, speciality, PIN; new, left, newly
+  verified), activity (active per day, rolling 7 and 30 days, live "active today"), content (posts by photo / video /
+  voice / text / other, stories, questions, voice questions, answers, voice answers, comments, top hashtags),
+  engagement (likes, Kaam ka marks, saves, shares, follows, messages, message senders, questions answered, median
+  minutes to the first answer, best answers, Izzat earned and top contributors), retention (new-member cohorts back on
+  day 1, 7, 30), moderation (reports by reason, held automatically, decided, removals, sanctions, median minutes to a
+  decision, overdue), funnel (mechanic applications → approved → joined → first post → first answer), pinned and
+  featured (counts, likes and comments on them). City: posts, questions, reports, applications in their own city;
+  member actions in the member's city.
+- **Page** (Admin → Ustaad → Analytics, `ustaad:analytics`): range 7 / 30 / 90 days, city picker for multi-city grants,
+  tiles in eight groups each with "what this means / what to improve", nine daily SVG bar charts (one measure each, a
+  table each, decision 2026-11-14), breakdown tables (codes shown in the page's language), top contributors (handles
+  only for members of cities in the caller's read/moderate scope; a rank otherwise), CSV of counts. Cached five
+  minutes per scope and range; `Cache-Control: private, max-age=300`. Events `admin_ustaad_analytics_viewed { days }`,
+  `admin_ustaad_analytics_exported { days }`.
+- **Known approximations:** `applications_approved` counts approved applications by `updated_at` (a later edit moves the
+  day); pinned/featured engagement uses the current pin state, so recomputed past days are approximate; reports
+  overdue looks back 30 days; staff accounts are not excluded from member counts.
