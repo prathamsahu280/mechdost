@@ -48,27 +48,12 @@
       "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
       "source": "wikimedia-commons",
       "pageUrl": "https://commons.wikimedia.org/wiki/File:Red_Bajaj_Pulsar_outside_hotel_in_Goa.jpg",
-      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
+      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"],
       "files": [
         "/vehicles/bajaj-pulsar-150-2w-640.avif",
         "/vehicles/bajaj-pulsar-150-2w-640.webp",
         "/vehicles/bajaj-pulsar-150-2w-1280.avif",
         "/vehicles/bajaj-pulsar-150-2w-1280.webp"
-      ]
-    },
-    {
-      "slug": "bajaj-pulsar-220f-2w",
-      "author": "Ronju017",
-      "licence": "CC BY-SA 4.0",
-      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-      "source": "wikimedia-commons",
-      "pageUrl": "https://commons.wikimedia.org/wiki/File:Pulsar_220_new_model.jpg",
-      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
-      "files": [
-        "/vehicles/bajaj-pulsar-220f-2w-640.avif",
-        "/vehicles/bajaj-pulsar-220f-2w-640.webp",
-        "/vehicles/bajaj-pulsar-220f-2w-1280.avif",
-        "/vehicles/bajaj-pulsar-220f-2w-1280.webp"
       ]
     },
     {
@@ -103,32 +88,17 @@
     },
     {
       "slug": "bajaj-re-3w",
-      "author": "Oleg Yunakov",
+      "author": "Edward Middleton",
       "licence": "CC BY-SA 4.0",
       "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
       "source": "wikimedia-commons",
-      "pageUrl": "https://commons.wikimedia.org/wiki/File:Auto-rickshaw_Bajaj.jpg",
-      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Mozambique_155.jpg",
+      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"],
       "files": [
         "/vehicles/bajaj-re-3w-640.avif",
         "/vehicles/bajaj-re-3w-640.webp",
         "/vehicles/bajaj-re-3w-1280.avif",
         "/vehicles/bajaj-re-3w-1280.webp"
-      ]
-    },
-    {
-      "slug": "generic-e-rickshaw",
-      "author": "Sumasa",
-      "licence": "CC BY-SA 4.0",
-      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-      "source": "wikimedia-commons",
-      "pageUrl": "https://commons.wikimedia.org/wiki/File:E-rickshaw_in_Howrah_City_1.jpg",
-      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
-      "files": [
-        "/vehicles/generic-e-rickshaw-640.avif",
-        "/vehicles/generic-e-rickshaw-640.webp",
-        "/vehicles/generic-e-rickshaw-1280.avif",
-        "/vehicles/generic-e-rickshaw-1280.webp"
       ]
     },
     {
@@ -189,6 +159,21 @@
         "/vehicles/hero-motocorp-splendor-ismart-2w-640.webp",
         "/vehicles/hero-motocorp-splendor-ismart-2w-1280.avif",
         "/vehicles/hero-motocorp-splendor-ismart-2w-1280.webp"
+      ]
+    },
+    {
+      "slug": "hero-motocorp-splendor-plus-2w",
+      "author": "Sonachalam 2k Ramalingame",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "wikimedia-commons",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Hero_Splendor_Plus_i3s_All_Black_Edition_and_IBS_2023_model_Non-_Xtec_PGM_FI_Model.png",
+      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
+      "files": [
+        "/vehicles/hero-motocorp-splendor-plus-2w-640.avif",
+        "/vehicles/hero-motocorp-splendor-plus-2w-640.webp",
+        "/vehicles/hero-motocorp-splendor-plus-2w-1280.avif",
+        "/vehicles/hero-motocorp-splendor-plus-2w-1280.webp"
       ]
     },
     {
@@ -282,21 +267,6 @@
       ]
     },
     {
-      "slug": "hyundai-grand-i10-4w",
-      "author": "Bull-Doser",
-      "licence": "Public domain",
-      "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
-      "source": "wikimedia-commons",
-      "pageUrl": "https://commons.wikimedia.org/wiki/File:Hyundai_Grand_i10_Hatch.jpg",
-      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
-      "files": [
-        "/vehicles/hyundai-grand-i10-4w-640.avif",
-        "/vehicles/hyundai-grand-i10-4w-640.webp",
-        "/vehicles/hyundai-grand-i10-4w-1280.avif",
-        "/vehicles/hyundai-grand-i10-4w-1280.webp"
-      ]
-    },
-    {
       "slug": "hyundai-grand-i10-nios-4w",
       "author": "RL GNZLZ",
       "licence": "CC BY-SA 4.0",
@@ -343,12 +313,12 @@
     },
     {
       "slug": "kia-seltos-4w",
-      "author": "Ganesh Mohan T",
+      "author": "Benespit",
       "licence": "CC BY-SA 4.0",
       "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
       "source": "wikimedia-commons",
-      "pageUrl": "https://commons.wikimedia.org/wiki/File:Kia_Seltos_2024_2.jpg",
-      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:0_Kia_Seltos_1.jpg",
+      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"],
       "files": [
         "/vehicles/kia-seltos-4w-640.avif",
         "/vehicles/kia-seltos-4w-640.webp",
@@ -399,21 +369,6 @@
         "/vehicles/mahindra-bolero-camper-4w-640.webp",
         "/vehicles/mahindra-bolero-camper-4w-1280.avif",
         "/vehicles/mahindra-bolero-camper-4w-1280.webp"
-      ]
-    },
-    {
-      "slug": "mahindra-scorpio-4w",
-      "author": "RL GNZLZ from Chile",
-      "licence": "CC BY-SA 2.0",
-      "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
-      "source": "wikimedia-commons",
-      "pageUrl": "https://commons.wikimedia.org/wiki/File:Mahindra_Scorpio_GLX_2015_(32224121468).jpg",
-      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"],
-      "files": [
-        "/vehicles/mahindra-scorpio-4w-640.avif",
-        "/vehicles/mahindra-scorpio-4w-640.webp",
-        "/vehicles/mahindra-scorpio-4w-1280.avif",
-        "/vehicles/mahindra-scorpio-4w-1280.webp"
       ]
     },
     {
@@ -489,21 +444,6 @@
         "/vehicles/mahindra-xuv700-4w-640.webp",
         "/vehicles/mahindra-xuv700-4w-1280.avif",
         "/vehicles/mahindra-xuv700-4w-1280.webp"
-      ]
-    },
-    {
-      "slug": "maruti-suzuki-alto-4w",
-      "author": "Microrao",
-      "licence": "CC BY-SA 4.0",
-      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-      "source": "wikimedia-commons",
-      "pageUrl": "https://commons.wikimedia.org/wiki/File:Maruti-suzuki-alto-lx.jpg",
-      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
-      "files": [
-        "/vehicles/maruti-suzuki-alto-4w-640.avif",
-        "/vehicles/maruti-suzuki-alto-4w-640.webp",
-        "/vehicles/maruti-suzuki-alto-4w-1280.avif",
-        "/vehicles/maruti-suzuki-alto-4w-1280.webp"
       ]
     },
     {
@@ -627,6 +567,36 @@
       ]
     },
     {
+      "slug": "ola-electric-s1-2w",
+      "author": "Jinoy Tom Jacob",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "wikimedia-commons",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Ola_electric_scooter.jpg",
+      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"],
+      "files": [
+        "/vehicles/ola-electric-s1-2w-640.avif",
+        "/vehicles/ola-electric-s1-2w-640.webp",
+        "/vehicles/ola-electric-s1-2w-1280.avif",
+        "/vehicles/ola-electric-s1-2w-1280.webp"
+      ]
+    },
+    {
+      "slug": "ola-electric-s1-pro-2w",
+      "author": "SnapMeUp",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "wikimedia-commons",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:OLA_S1_Pro_Gen_1_Electric_Scooter.jpg",
+      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
+      "files": [
+        "/vehicles/ola-electric-s1-pro-2w-640.avif",
+        "/vehicles/ola-electric-s1-pro-2w-640.webp",
+        "/vehicles/ola-electric-s1-pro-2w-1280.avif",
+        "/vehicles/ola-electric-s1-pro-2w-1280.webp"
+      ]
+    },
+    {
       "slug": "renault-kwid-4w",
       "author": "NaBUru38",
       "licence": "CC BY-SA 4.0",
@@ -717,18 +687,18 @@
       ]
     },
     {
-      "slug": "tata-punch-4w",
-      "author": "Adityamadhav83",
-      "licence": "CC BY-SA 4.0",
-      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "slug": "tata-nexon-4w",
+      "author": "Keithkberger",
+      "licence": "Public domain",
+      "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
       "source": "wikimedia-commons",
-      "pageUrl": "https://commons.wikimedia.org/wiki/File:Tata_Punch_Camo_spotted_at_Visakhapatnam.jpg",
-      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Tata_Nexon_Blue_Dual_Tone.jpg",
+      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"],
       "files": [
-        "/vehicles/tata-punch-4w-640.avif",
-        "/vehicles/tata-punch-4w-640.webp",
-        "/vehicles/tata-punch-4w-1280.avif",
-        "/vehicles/tata-punch-4w-1280.webp"
+        "/vehicles/tata-nexon-4w-640.avif",
+        "/vehicles/tata-nexon-4w-640.webp",
+        "/vehicles/tata-nexon-4w-1280.avif",
+        "/vehicles/tata-nexon-4w-1280.webp"
       ]
     },
     {
@@ -798,7 +768,7 @@
       "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
       "source": "wikimedia-commons",
       "pageUrl": "https://commons.wikimedia.org/wiki/File:Apache_RTR_160.jpg",
-      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
+      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"],
       "files": [
         "/vehicles/tvs-apache-rtr-160-2w-640.avif",
         "/vehicles/tvs-apache-rtr-160-2w-640.webp",
@@ -879,51 +849,6 @@
         "/vehicles/yamaha-fz-16-2w-640.webp",
         "/vehicles/yamaha-fz-16-2w-1280.avif",
         "/vehicles/yamaha-fz-16-2w-1280.webp"
-      ]
-    },
-    {
-      "slug": "yamaha-r15-v1-2w",
-      "author": "Rikita",
-      "licence": "CC BY-SA 3.0",
-      "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-      "source": "wikimedia-commons",
-      "pageUrl": "https://commons.wikimedia.org/wiki/File:Yamaha_YZF-R15.jpg",
-      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
-      "files": [
-        "/vehicles/yamaha-r15-v1-2w-640.avif",
-        "/vehicles/yamaha-r15-v1-2w-640.webp",
-        "/vehicles/yamaha-r15-v1-2w-1280.avif",
-        "/vehicles/yamaha-r15-v1-2w-1280.webp"
-      ]
-    },
-    {
-      "slug": "yamaha-r15-v2-2w",
-      "author": "Adarsh Malik",
-      "licence": "CC BY-SA 3.0",
-      "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-      "source": "wikimedia-commons",
-      "pageUrl": "https://commons.wikimedia.org/wiki/File:Yamaha_R15_Version_2.JPG",
-      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
-      "files": [
-        "/vehicles/yamaha-r15-v2-2w-640.avif",
-        "/vehicles/yamaha-r15-v2-2w-640.webp",
-        "/vehicles/yamaha-r15-v2-2w-1280.avif",
-        "/vehicles/yamaha-r15-v2-2w-1280.webp"
-      ]
-    },
-    {
-      "slug": "yamaha-r15-v3-2w",
-      "author": "Akshayanil919",
-      "licence": "CC BY-SA 4.0",
-      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-      "source": "wikimedia-commons",
-      "pageUrl": "https://commons.wikimedia.org/wiki/File:Yamaha_R15_V3.0.jpg",
-      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"],
-      "files": [
-        "/vehicles/yamaha-r15-v3-2w-640.avif",
-        "/vehicles/yamaha-r15-v3-2w-640.webp",
-        "/vehicles/yamaha-r15-v3-2w-1280.avif",
-        "/vehicles/yamaha-r15-v3-2w-1280.webp"
       ]
     },
     {

@@ -19,6 +19,7 @@ the credits file together with the modification codes below.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import io
 import json
 import sys
@@ -162,7 +163,9 @@ def process(cache: Path, only: set[str] | None) -> int:
         import pillow_avif  # noqa: F401, PLC0415 - registers AVIF on older Pillow
     except ImportError:
         pass
+    import numpy as np  # noqa: PLC0415
     from rembg import new_session, remove  # noqa: PLC0415
+    from scipy import ndimage  # noqa: PLC0415
 
     session = new_session("isnet-general-use")
     cache.mkdir(parents=True, exist_ok=True)
@@ -178,13 +181,14 @@ def process(cache: Path, only: set[str] | None) -> int:
         try:
             # Wikimedia throttles original files (HTTP 429): always fetch a thumbnail at a standard step, slowly.
             src_w = e.get("width", SOURCE_WIDTH)
-            if not (cache / f"{slug}.src").exists():
+            src = cache / f"{slug}-{hashlib.sha1(e['fileUrl'].encode()).hexdigest()[:10]}.src"
+            if not src.exists():
                 step = next((s for s in THUMB_STEPS if s < src_w), THUMB_STEPS[-1])
                 url = commons_thumb(e["title"], step) if e.get("title") else e["fileUrl"]
                 time.sleep(2)
             else:
                 url = ""
-            raw = fetch(url, cache / f"{slug}.src")
+            raw = fetch(url, src)
             img = Image.open(io.BytesIO(raw.read_bytes())).convert("RGB")
             w, h = img.size
             # 1. number plates: strong blur inside each box (fractions of the ORIGINAL photo, x0, y0, x1, y1)
@@ -200,6 +204,27 @@ def process(cache: Path, only: set[str] | None) -> int:
                 img = img.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
             # 3. background removal
             cut = remove(img, session=session, post_process_mask=True)
+            # 3a. drop detached fragments (background bits rembg kept): keep connected parts of the mask that are
+            #     at least 3 % of the largest part
+            alpha = np.array(cut.getchannel("A"))
+            labels, n = ndimage.label(alpha > 24)
+            if n > 1:
+                sizes = ndimage.sum(np.ones_like(alpha), labels, index=range(1, n + 1))
+                keep = {i + 1 for i, sz in enumerate(sizes) if sz >= 0.03 * max(sizes)}
+                alpha[~np.isin(labels, list(keep))] = 0
+                cut.putalpha(Image.fromarray(alpha))
+            # 3b. optional interior fill (fractions of the cropped photo): see-through cabins full of clutter get a
+            #     neutral dark fill where the cut-out is opaque
+            rgba = np.array(cut)
+            ch_, cw_ = rgba.shape[:2]
+            for bx in e.get("interiorFill", []):
+                x0, y0, x1, y1 = (int(bx[0] * cw_), int(bx[1] * ch_), int(bx[2] * cw_), int(bx[3] * ch_))
+                region = rgba[y0:y1, x0:x1]
+                mask = region[..., 3] > 0
+                region[mask, :3] = (38, 42, 48)
+                region[mask, 3] = 255
+            if e.get("interiorFill"):
+                cut = Image.fromarray(rgba)
             bbox = cut.getchannel("A").point(lambda a: 255 if a > 24 else 0).getbbox()
             if not bbox:
                 raise RuntimeError("empty cut-out")

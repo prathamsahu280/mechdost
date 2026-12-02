@@ -153,7 +153,8 @@
       "height": 1536,
       "restrictions": null,
       "flags": [],
-      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"]
+      "plateBoxes": [[0.725, 0.595, 0.795, 0.745]],
+      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"]
     },
     {
       "slug": "tvs-ntorq-125-2w",
@@ -190,18 +191,21 @@
     {
       "slug": "kia-seltos-4w",
       "source": "wikimedia-commons",
-      "title": "File:Kia Seltos 2024 2.jpg",
-      "fileUrl": "https://upload.wikimedia.org/wikipedia/commons/0/0e/Kia_Seltos_2024_2.jpg",
-      "pageUrl": "https://commons.wikimedia.org/wiki/File:Kia_Seltos_2024_2.jpg",
-      "author": "Ganesh Mohan T",
-      "uploader": "Gannu03",
+      "title": "File:0 Kia Seltos 1.jpg",
+      "fileUrl": "https://upload.wikimedia.org/wikipedia/commons/d/db/0_Kia_Seltos_1.jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:0_Kia_Seltos_1.jpg",
+      "author": "Benespit",
+      "uploader": "Benespit",
       "licence": "CC BY-SA 4.0",
       "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-      "width": 16320,
-      "height": 12240,
+      "width": 2535,
+      "height": 1788,
       "restrictions": null,
       "flags": [],
-      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"]
+      "plateBoxes": [[0.06, 0.55, 0.13, 0.635]],
+      "crop": [0, 0, 0.945, 1],
+      "note": "Korean-market 2023 Seltos facelift, same body as the India facelift",
+      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"]
     },
     {
       "slug": "kia-sonet-4w",
@@ -283,8 +287,9 @@
       "height": 853,
       "restrictions": null,
       "flags": [],
+      "plateBoxes": [[0.69, 0.365, 0.755, 0.455]],
       "note": "Inferred: title says only Pulsar; Pulsar 150 and 180 of this generation share the body",
-      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"]
+      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"]
     },
     {
       "slug": "bajaj-pulsar-ns160-2w",
@@ -318,22 +323,6 @@
       "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
       "width": 5632,
       "height": 4224,
-      "restrictions": null,
-      "flags": [],
-      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"]
-    },
-    {
-      "slug": "bajaj-pulsar-220f-2w",
-      "source": "wikimedia-commons",
-      "title": "File:Pulsar 220 new model.jpg",
-      "fileUrl": "https://upload.wikimedia.org/wikipedia/commons/7/7f/Pulsar_220_new_model.jpg",
-      "pageUrl": "https://commons.wikimedia.org/wiki/File:Pulsar_220_new_model.jpg",
-      "author": "Ronju017",
-      "uploader": "Ronju017",
-      "licence": "CC BY-SA 4.0",
-      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-      "width": 1632,
-      "height": 1232,
       "restrictions": null,
       "flags": [],
       "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"]
@@ -473,22 +462,6 @@
       "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"]
     },
     {
-      "slug": "hyundai-grand-i10-4w",
-      "source": "wikimedia-commons",
-      "title": "File:Hyundai Grand i10 Hatch.jpg",
-      "fileUrl": "https://upload.wikimedia.org/wikipedia/commons/8/86/Hyundai_Grand_i10_Hatch.jpg",
-      "pageUrl": "https://commons.wikimedia.org/wiki/File:Hyundai_Grand_i10_Hatch.jpg",
-      "author": "Bull-Doser",
-      "uploader": "Bull-Doser",
-      "licence": "Public domain",
-      "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
-      "width": 3369,
-      "height": 2217,
-      "restrictions": null,
-      "flags": [],
-      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"]
-    },
-    {
       "slug": "maruti-suzuki-celerio-4w",
       "source": "wikimedia-commons",
       "title": "File:Maruti Suzuki - Celerio VXi - WB 06 P 2535 - Kolkata 20170915131253.jpg",
@@ -603,55 +576,6 @@
       "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"]
     },
     {
-      "slug": "yamaha-r15-v3-2w",
-      "source": "wikimedia-commons",
-      "title": "File:Yamaha R15 V3.0.jpg",
-      "fileUrl": "https://upload.wikimedia.org/wikipedia/commons/b/bc/Yamaha_R15_V3.0.jpg",
-      "pageUrl": "https://commons.wikimedia.org/wiki/File:Yamaha_R15_V3.0.jpg",
-      "author": "Akshayanil919",
-      "uploader": "Akshayanil919",
-      "licence": "CC BY-SA 4.0",
-      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-      "width": 5873,
-      "height": 3915,
-      "restrictions": null,
-      "flags": [],
-      "plateBoxes": [[0.5, 0.3, 0.6, 0.355]],
-      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"]
-    },
-    {
-      "slug": "yamaha-r15-v2-2w",
-      "source": "wikimedia-commons",
-      "title": "File:Yamaha R15 Version 2.JPG",
-      "fileUrl": "https://upload.wikimedia.org/wikipedia/commons/3/3e/Yamaha_R15_Version_2.JPG",
-      "pageUrl": "https://commons.wikimedia.org/wiki/File:Yamaha_R15_Version_2.JPG",
-      "author": "Adarsh Malik",
-      "uploader": "Adarshmalik92",
-      "licence": "CC BY-SA 3.0",
-      "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-      "width": 3893,
-      "height": 2348,
-      "restrictions": null,
-      "flags": [],
-      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"]
-    },
-    {
-      "slug": "yamaha-r15-v1-2w",
-      "source": "wikimedia-commons",
-      "title": "File:Yamaha YZF-R15.jpg",
-      "fileUrl": "https://upload.wikimedia.org/wikipedia/commons/6/61/Yamaha_YZF-R15.jpg",
-      "pageUrl": "https://commons.wikimedia.org/wiki/File:Yamaha_YZF-R15.jpg",
-      "author": "Rikita",
-      "uploader": "Rikita",
-      "licence": "CC BY-SA 3.0",
-      "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-      "width": 1530,
-      "height": 1024,
-      "restrictions": null,
-      "flags": [],
-      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"]
-    },
-    {
       "slug": "yamaha-fascino-2w",
       "source": "wikimedia-commons",
       "title": "File:Yamaha fascino யமகா பேசினோ வாகனம்.jpg",
@@ -670,35 +594,24 @@
     {
       "slug": "bajaj-re-3w",
       "source": "wikimedia-commons",
-      "title": "File:Auto-rickshaw Bajaj.jpg",
-      "fileUrl": "https://upload.wikimedia.org/wikipedia/commons/d/d9/Auto-rickshaw_Bajaj.jpg",
-      "pageUrl": "https://commons.wikimedia.org/wiki/File:Auto-rickshaw_Bajaj.jpg",
-      "author": "Oleg Yunakov",
-      "uploader": "Oleg Yunakov",
+      "title": "File:Mozambique 155.jpg",
+      "fileUrl": "https://upload.wikimedia.org/wikipedia/commons/2/29/Mozambique_155.jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Mozambique_155.jpg",
+      "author": "Edward Middleton",
+      "uploader": "Edward Middleton",
       "licence": "CC BY-SA 4.0",
       "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-      "width": 8064,
-      "height": 6048,
+      "width": 4272,
+      "height": 2848,
       "restrictions": null,
       "flags": [],
-      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"]
-    },
-    {
-      "slug": "generic-e-rickshaw",
-      "source": "wikimedia-commons",
-      "title": "File:E-rickshaw in Howrah City 1.jpg",
-      "fileUrl": "https://upload.wikimedia.org/wikipedia/commons/a/ad/E-rickshaw_in_Howrah_City_1.jpg",
-      "pageUrl": "https://commons.wikimedia.org/wiki/File:E-rickshaw_in_Howrah_City_1.jpg",
-      "author": "Sumasa",
-      "uploader": "Sumasa",
-      "licence": "CC BY-SA 4.0",
-      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-      "width": 1421,
-      "height": 2412,
-      "restrictions": null,
-      "flags": [],
-      "generic": true,
-      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"]
+      "plateBoxes": [
+        [0.185, 0.465, 0.23, 0.515],
+        [0.675, 0.43, 0.785, 0.535]
+      ],
+      "crop": [0, 0, 0.85, 1],
+      "note": "Bajaj RE four-stroke taxi photographed in Mozambique; taxi number blurred",
+      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"]
     },
     {
       "slug": "maruti-suzuki-swift-4w",
@@ -768,22 +681,6 @@
       "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"]
     },
     {
-      "slug": "maruti-suzuki-alto-4w",
-      "source": "wikimedia-commons",
-      "title": "File:Maruti-suzuki-alto-lx.jpg",
-      "fileUrl": "https://upload.wikimedia.org/wikipedia/commons/a/af/Maruti-suzuki-alto-lx.jpg",
-      "pageUrl": "https://commons.wikimedia.org/wiki/File:Maruti-suzuki-alto-lx.jpg",
-      "author": "Microrao",
-      "uploader": "Microrao",
-      "licence": "CC BY-SA 4.0",
-      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-      "width": 2048,
-      "height": 1536,
-      "restrictions": null,
-      "flags": [],
-      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"]
-    },
-    {
       "slug": "maruti-suzuki-dzire-4w",
       "source": "wikimedia-commons",
       "title": "File:Maruti Suzuki Dzire VXi VVT (front).JPG",
@@ -811,22 +708,6 @@
       "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
       "width": 12000,
       "height": 9000,
-      "restrictions": null,
-      "flags": [],
-      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"]
-    },
-    {
-      "slug": "tata-punch-4w",
-      "source": "wikimedia-commons",
-      "title": "File:Tata Punch Camo spotted at Visakhapatnam.jpg",
-      "fileUrl": "https://upload.wikimedia.org/wikipedia/commons/f/f7/Tata_Punch_Camo_spotted_at_Visakhapatnam.jpg",
-      "pageUrl": "https://commons.wikimedia.org/wiki/File:Tata_Punch_Camo_spotted_at_Visakhapatnam.jpg",
-      "author": "Adityamadhav83",
-      "uploader": "Adityamadhav83",
-      "licence": "CC BY-SA 4.0",
-      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-      "width": 1965,
-      "height": 1434,
       "restrictions": null,
       "flags": [],
       "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"]
@@ -898,6 +779,7 @@
       "restrictions": null,
       "flags": [],
       "plateBoxes": [[0.795, 0.665, 0.925, 0.765]],
+      "crop": [0, 0, 0.952, 1],
       "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"]
     },
     {
@@ -987,24 +869,6 @@
       "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"]
     },
     {
-      "slug": "mahindra-scorpio-4w",
-      "source": "wikimedia-commons",
-      "title": "File:Mahindra Scorpio GLX 2015 (32224121468).jpg",
-      "fileUrl": "https://upload.wikimedia.org/wikipedia/commons/7/74/Mahindra_Scorpio_GLX_2015_%2832224121468%29.jpg",
-      "pageUrl": "https://commons.wikimedia.org/wiki/File:Mahindra_Scorpio_GLX_2015_(32224121468).jpg",
-      "author": "RL GNZLZ from Chile",
-      "uploader": "Vauxford2",
-      "licence": "CC BY-SA 2.0",
-      "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
-      "width": 4000,
-      "height": 2250,
-      "restrictions": null,
-      "flags": [],
-      "plateBoxes": [[0.93, 0.66, 0.985, 0.76]],
-      "crop": [0, 0, 0.968, 1],
-      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"]
-    },
-    {
       "slug": "mahindra-thar-4w",
       "source": "wikimedia-commons",
       "title": "File:Mahindra Thar SUV in \"Red Rage\" color at Ashiana Brahmanda, East Singbhum India (Ank Kumar, Infosys limited) 02.jpg",
@@ -1036,6 +900,75 @@
       "restrictions": null,
       "flags": [],
       "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"]
+    },
+    {
+      "slug": "hero-motocorp-splendor-plus-2w",
+      "source": "wikimedia-commons",
+      "title": "File:Hero Splendor Plus i3s All Black Edition and IBS 2023 model Non- Xtec PGM FI Model.png",
+      "fileUrl": "https://upload.wikimedia.org/wikipedia/commons/6/60/Hero_Splendor_Plus_i3s_All_Black_Edition_and_IBS_2023_model_Non-_Xtec_PGM_FI_Model.png",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Hero_Splendor_Plus_i3s_All_Black_Edition_and_IBS_2023_model_Non-_Xtec_PGM_FI_Model.png",
+      "author": "Sonachalam 2k Ramalingame",
+      "uploader": "Sonachalam 2k Ramalingame",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "width": 1920,
+      "height": 1080,
+      "restrictions": null,
+      "flags": [],
+      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"]
+    },
+    {
+      "slug": "ola-electric-s1-pro-2w",
+      "source": "wikimedia-commons",
+      "title": "File:OLA S1 Pro Gen 1 Electric Scooter.jpg",
+      "fileUrl": "https://upload.wikimedia.org/wikipedia/commons/7/7a/OLA_S1_Pro_Gen_1_Electric_Scooter.jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:OLA_S1_Pro_Gen_1_Electric_Scooter.jpg",
+      "author": "SnapMeUp",
+      "uploader": "SnapMeUp",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "width": 2844,
+      "height": 1928,
+      "restrictions": null,
+      "flags": [],
+      "note": "Gen 1 S1 Pro",
+      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"]
+    },
+    {
+      "slug": "ola-electric-s1-2w",
+      "source": "wikimedia-commons",
+      "title": "File:Ola electric scooter.jpg",
+      "fileUrl": "https://upload.wikimedia.org/wikipedia/commons/2/24/Ola_electric_scooter.jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Ola_electric_scooter.jpg",
+      "author": "Jinoy Tom Jacob",
+      "uploader": "Gnoeee",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "width": 4608,
+      "height": 3456,
+      "restrictions": null,
+      "flags": [],
+      "plateBoxes": [[0.58, 0.505, 0.64, 0.565]],
+      "note": "Inferred: title does not name the S1 variant",
+      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"]
+    },
+    {
+      "slug": "tata-nexon-4w",
+      "source": "wikimedia-commons",
+      "title": "File:Tata Nexon Blue Dual Tone.jpg",
+      "fileUrl": "https://upload.wikimedia.org/wikipedia/commons/2/25/Tata_Nexon_Blue_Dual_Tone.jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Tata_Nexon_Blue_Dual_Tone.jpg",
+      "author": "Keithkberger",
+      "uploader": "Andra Febrian",
+      "licence": "Public domain",
+      "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "width": 4937,
+      "height": 2960,
+      "restrictions": null,
+      "flags": [],
+      "plateBoxes": [[0.79, 0.595, 0.925, 0.675]],
+      "note": "First generation (2017-2020)",
+      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"]
     }
   ],
   "gaps": [
@@ -1180,11 +1113,6 @@
       "detail": "the bike is cut off at the bottom of the photo"
     },
     {
-      "slug": "hero-motocorp-splendor-plus-2w",
-      "reason": "photo_quality",
-      "detail": "the bike is cut off at the photo edges"
-    },
-    {
       "slug": "maruti-suzuki-alto-k10-4w",
       "reason": "photo_quality",
       "detail": "a dealer banner is fused above the roof"
@@ -1193,16 +1121,6 @@
       "slug": "maruti-suzuki-brezza-4w",
       "reason": "photo_quality",
       "detail": "head-on view; an object is fused at the bumper"
-    },
-    {
-      "slug": "ola-electric-s1-2w",
-      "reason": "people_overlap",
-      "detail": "a person on a showroom poster is fused to the cut-out"
-    },
-    {
-      "slug": "ola-electric-s1-pro-2w",
-      "reason": "people_overlap",
-      "detail": "a person on a showroom poster is fused to the cut-out"
     },
     {
       "slug": "royal-enfield-bullet-electra-2w",
@@ -1215,11 +1133,6 @@
       "detail": "rubble and a pole are fused to the cut-out"
     },
     {
-      "slug": "tata-nexon-4w",
-      "reason": "photo_quality",
-      "detail": "a rod in front of the car crosses the bonnet"
-    },
-    {
       "slug": "tvs-apache-rtr-160-4v-2w",
       "reason": "photo_quality",
       "detail": "the front is cut off by the photo edge"
@@ -1228,6 +1141,51 @@
       "slug": "yamaha-fz-s-2w",
       "reason": "photo_quality",
       "detail": "a background streak is fused to the cut-out"
+    },
+    {
+      "slug": "generic-e-rickshaw",
+      "reason": "photo_quality",
+      "detail": "windscreen and frame break up in the cut-out"
+    },
+    {
+      "slug": "hyundai-grand-i10-4w",
+      "reason": "photo_quality",
+      "detail": "the windscreen comes out partly transparent"
+    },
+    {
+      "slug": "mahindra-scorpio-4w",
+      "reason": "photo_quality",
+      "detail": "windows come out see-through and the bumper is cut off"
+    },
+    {
+      "slug": "maruti-suzuki-alto-4w",
+      "reason": "photo_quality",
+      "detail": "a motorbike behind the car is fused onto the roof"
+    },
+    {
+      "slug": "tata-punch-4w",
+      "reason": "people_overlap",
+      "detail": "a person is visible in the driver's seat; the front is cut off"
+    },
+    {
+      "slug": "yamaha-r15-v1-2w",
+      "reason": "photo_quality",
+      "detail": "a display ramp is fused to the front wheel"
+    },
+    {
+      "slug": "yamaha-r15-v2-2w",
+      "reason": "photo_quality",
+      "detail": "a background box is fused behind the seat"
+    },
+    {
+      "slug": "yamaha-r15-v3-2w",
+      "reason": "photo_quality",
+      "detail": "registration sticker on the visor; blurring it leaves a grey block"
+    },
+    {
+      "slug": "bajaj-pulsar-220f-2w",
+      "reason": "photo_quality",
+      "detail": "too small in the frame (cut-out under 800 px wide)"
     }
   ]
 }
