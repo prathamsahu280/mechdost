@@ -253,6 +253,16 @@ const USAGE_NONE = [
   'usage_snapshots',
 ];
 
+/** System health and ops alerts (0142): staff-only through the API. */
+const OPS_NONE = [
+  'ops_alert_config',
+  'ops_alerts',
+  'ops_api_samples',
+  'ops_heartbeats',
+  'ops_monitor_settings',
+  'ops_monitor_state',
+];
+
 /** Cash-on-delivery requests (0109): customers and staff only through the API. */
 const COD_NONE = ['cod_request_events', 'cod_requests'];
 /**
@@ -281,6 +291,7 @@ export const RLS_INVENTORY: Record<string, RlsAccess> = {
   ...Object.fromEntries(NONE.map((n) => [n, 'none' as const])),
   ...Object.fromEntries(USTAAD_NONE.map((n) => [n, 'none' as const])),
   ...Object.fromEntries(USAGE_NONE.map((n) => [n, 'none' as const])),
+  ...Object.fromEntries(OPS_NONE.map((n) => [n, 'none' as const])),
   ...Object.fromEntries(COD_NONE.map((n) => [n, 'none' as const])),
   ...Object.fromEntries(DELIVERY_NONE.map((n) => [n, 'none' as const])),
 };

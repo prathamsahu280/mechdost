@@ -231,6 +231,18 @@ describe('eligibility (founder 2026-11-30)', () => {
     expect((await call(customer, 'GET', '/ustaad/me')).body.error.code).toBe('USTAAD_NOT_ELIGIBLE');
   });
 
+  it('the staff network routers answer STAFF_2FA_REQUIRED like the rest of admin (audit batch B)', async () => {
+    const expired = await person({ role: 'super_admin', staff2fa: false });
+    for (const path of ['/admin/ustaad/console', '/admin/ustaad/analytics', '/admin/ustaad/pinned']) {
+      const r = await call(expired, 'GET', path);
+      expect(r.status, path).toBe(403);
+      expect(r.body.error.code, path).toBe('STAFF_2FA_REQUIRED');
+    }
+    const customer = await call(await person(), 'GET', '/admin/ustaad/console');
+    expect(customer.status).toBe(403);
+    expect(customer.body.error.code).toBe('FORBIDDEN');
+  });
+
   it('/me exposes staffSessionExpired without permissions', async () => {
     const expired = await person({ role: 'super_admin', staff2fa: false });
     const m = await call(expired, 'GET', '/me');

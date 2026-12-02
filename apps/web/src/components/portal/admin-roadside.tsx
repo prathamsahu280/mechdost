@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from 'next-intl';
 import {
   RSA_CANCEL_REASONS,
+  RSA_DEFAULT_ADVANCE_PAISE,
   RSA_PROBLEM_TYPES,
   RSA_ROUTING_MODES,
   defaultRsaSettings,
@@ -22,6 +23,7 @@ import {
   type RoadsideSuggestion,
 } from '@/lib/roadside';
 import { CityPicker } from './admin-city-picker';
+import { useAdminPanels } from '@/lib/use-admin-permissions';
 import { portalField, portalPrimary, portalQuiet } from './portal-styles';
 import { adminCard } from './admin-ui';
 
@@ -42,12 +44,16 @@ const timeToMinutes = (v: string) => {
  */
 export function AdminRoadside() {
   const t = useTranslations('roadside');
-  const [tab, setTab] = useState<'queue' | 'settings'>('queue');
+  // Settings only for `roadside:settings` (super admin): the API refuses everyone else (audit batch B).
+  const tabs = useAdminPanels('roadside');
+  const [picked, setTab] = useState<'queue' | 'settings'>('queue');
+  const tab = tabs.includes(picked) ? picked : (tabs[0] ?? null);
   const [city, setCity] = useState('');
+  if (tab === null) return <div className="skeleton h-64 rounded-card" aria-hidden="true" />;
   return (
     <div className="space-y-4">
-      <div role="group" aria-label={t('adminTitle')} className="flex gap-2">
-        {(['queue', 'settings'] as const).map((k) => (
+      <div role="group" aria-label={t('adminTitle')} className="flex flex-wrap gap-2">
+        {tabs.map((k) => (
           <button
             key={k}
             type="button"
@@ -65,7 +71,15 @@ export function AdminRoadside() {
         <Queue />
       ) : (
         <>
-          {DEMO ? null : <CityPicker id="rsa-city" value={city} onChange={setCity} />}
+          {DEMO ? null : (
+            <CityPicker
+              id="rsa-city"
+              permission="roadside:settings"
+              allowAll={false}
+              value={city}
+              onChange={setCity}
+            />
+          )}
           <Settings city={city} />
         </>
       )}
@@ -282,7 +296,7 @@ function Settings({ city }: { city: string }) {
       const vehicleTypes = on ? cur.vehicleTypes.filter((x) => x !== vt) : [...cur.vehicleTypes, vt];
       const kept = Object.entries(cur.advancePaise).filter(([k]) => k !== vt);
       const advancePaise: RsaSettings['advancePaise'] = Object.fromEntries(
-        on ? kept : [...kept, [vt, 50_000]],
+        on ? kept : [...kept, [vt, RSA_DEFAULT_ADVANCE_PAISE]],
       );
       return { ...cur, vehicleTypes, advancePaise };
     });
@@ -493,7 +507,7 @@ function Settings({ city }: { city: string }) {
         <input
           className={portalField}
           inputMode="tel"
-          placeholder="+917978776551"
+          placeholder={t('set_sosPlaceholder')}
           value={s.sosPhone ?? ''}
           onChange={(e) => {
             setS({ ...s, sosPhone: e.target.value.trim() === '' ? null : e.target.value.trim() });

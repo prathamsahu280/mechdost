@@ -225,6 +225,16 @@ const schema = z
       .string()
       .regex(/^\/[^\0]{0,200}$/, 'expected an absolute path')
       .default('/'),
+    /**
+     * Ops alerts (founder 2026-12-02; runbook monitoring.md "Ops alerts"): PRIVATE recipient lists, comma separated,
+     * set only in the server env (never in the repo). WhatsApp numbers in E.164 (+91...), up to 5; emails up to 10. They
+     * add to the lists on Admin -> System health and Usage & limits. Empty = only the admin's lists. Deliberately NOT
+     * fail-fast: a typo here must never stop the API; invalid entries are dropped and counted in `worker_started`.
+     */
+    OPS_ALERT_WHATSAPP_TO: z.string().max(1000).optional(),
+    OPS_ALERT_EMAIL_TO: z.string().max(2000).optional(),
+    /** Hosts whose TLS certificate expiry is watched (comma separated), e.g. mechdost.com,api.mechdost.com; empty = none. */
+    OPS_TLS_HOSTS: z.string().max(500).optional(),
     /** PostHog ingestion host; EU cloud by default (decision 2026-11-14). */
     POSTHOG_HOST: z.url().default('https://eu.i.posthog.com'),
     /** Megabytes of public product-photo bytes kept in memory (0 = off; capped so it fits the container, decision 2026-11-24). */ PHOTO_CACHE_MB:
@@ -350,6 +360,29 @@ const schema = z
 
 export type Config = ReturnType<typeof toConfig>;
 
+/** "a, b ,c" -> ["a", "b", "c"]; empty or unset -> []. */
+function splitList(v: string | undefined): string[] {
+  return v
+    ? [
+        ...new Set(
+          v
+            .split(',')
+            .map((x) => x.trim())
+            .filter((x) => x !== ''),
+        ),
+      ]
+    : [];
+}
+const PHONE = /^\+[1-9][0-9]{7,14}$/;
+const MAIL = /^[^\s@,]+@[^\s@,]+\.[^\s@,]+$/;
+const HOST = /^[a-z0-9-]+(\.[a-z0-9-]+)+$/;
+/** The valid entries only, at most `max`. */
+function validList(v: string | undefined, re: RegExp, max: number): string[] {
+  return splitList(v)
+    .filter((x) => re.test(x))
+    .slice(0, max);
+}
+
 function toConfig(env: z.infer<typeof schema>) {
   return {
     env: env.NODE_ENV,
@@ -409,6 +442,26 @@ function toConfig(env: z.infer<typeof schema>) {
     defaultCityCode: env.DEFAULT_CITY_CODE,
     /** Private Storage bucket for job photos; null = photos unavailable (503), everything else works. */
     photoCacheBytes: env.PHOTO_CACHE_MB * 1024 * 1024,
+    opsAlerts: {
+      whatsappTo: validList(env.OPS_ALERT_WHATSAPP_TO, PHONE, 5),
+      emailTo: validList(env.OPS_ALERT_EMAIL_TO?.toLowerCase(), MAIL, 10),
+      tlsHosts: validList(env.OPS_TLS_HOSTS?.toLowerCase(), HOST, 5),
+      /** Entries dropped as invalid (counted in worker_started, never printed). */
+      dropped:
+        splitList(env.OPS_ALERT_WHATSAPP_TO).length -
+        validList(env.OPS_ALERT_WHATSAPP_TO, PHONE, 5).length +
+        splitList(env.OPS_ALERT_EMAIL_TO).length -
+        validList(env.OPS_ALERT_EMAIL_TO?.toLowerCase(), MAIL, 10).length,
+      /** WhatsApp alerts need only the phone number id and a token (not WHATSAPP_ENABLED): they are our own team's. */
+      whatsapp:
+        env.WHATSAPP_PHONE_NUMBER_ID && env.WHATSAPP_ACCESS_TOKEN
+          ? {
+              phoneNumberId: env.WHATSAPP_PHONE_NUMBER_ID,
+              accessToken: env.WHATSAPP_ACCESS_TOKEN,
+              apiVersion: env.WHATSAPP_API_VERSION,
+            }
+          : null,
+    },
     usage: {
       cloudflareAnalyticsToken: env.CLOUDFLARE_ANALYTICS_TOKEN ?? null,
       diskPath: env.USAGE_DISK_PATH,

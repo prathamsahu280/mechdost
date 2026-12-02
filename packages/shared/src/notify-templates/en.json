@@ -45,5 +45,8 @@
     "message_request": "On the MechDost Mechanic Network, you have received {{1}} new message request(s) from mechanics.",
     "question_answered": "Your question on the MechDost Mechanic Network has received {{1}} new answer(s).",
     "account_notice": "Update on your MechDost Mechanic Network account after a moderation review: {{1}}. This was done under the network rules you agreed to."
+  },
+  "ops": {
+    "system_alert": "MechDost system alert ({{1}}): {{2}}. Reading: {{3}}. Suggested next step: {{4}}. Open System health in the admin console for the details."
   }
 }

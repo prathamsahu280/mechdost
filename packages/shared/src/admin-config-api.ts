@@ -174,6 +174,12 @@ export const AdminCityList = z.object({
   cities: z.array(z.object({ code: z.string(), name: z.string(), nameHi: z.string().nullable() })),
 });
 export type AdminCityDto = z.infer<typeof AdminCityList>['cities'][number];
+/**
+ * `GET /v1/admin/scope/cities?permission=` (audit batch B 2026-12-02): the cities a staff member may act on for one
+ * permission; `all` = an all-cities grant, so "All cities" may be offered.
+ */
+export const AdminScopeCities = AdminCityList.extend({ all: z.boolean() });
+export type AdminScopeCitiesDto = z.infer<typeof AdminScopeCities>;
 
 // Customer blocks (research/admin-console.md §5) --------------------------------------------------------------
 

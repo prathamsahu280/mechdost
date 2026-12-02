@@ -24,6 +24,7 @@ export async function ustaadEligibilityOf(tx: Tx, userId: string): Promise<Ustaa
       exists (
         select 1 from partner_applications a
         where a.applicant_user_id = ${userId} and a.kind = 'mechanic' and a.status = 'approved'
+          and a.standing <> 'suspended'
       ) as mechanic`),
   );
   return ustaadEligibility({

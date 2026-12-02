@@ -74,6 +74,10 @@ const SAMPLE: Record<string, string> = {
   reason: 'we need a few more details',
   count: '3',
   notice: 'one of your posts was removed',
+  level: 'Critical',
+  what: 'Resend emails this month',
+  value: '92%',
+  action: 'Upgrade Resend or pause bulk emails',
 };
 
 interface ButtonCopy {
@@ -154,6 +158,9 @@ export const META_TEMPLATE_COPY: Record<WhatsAppTemplateKey, { button?: ButtonCo
   'ustaad.account_notice': {
     button: { label: { en: 'View details', hi: 'विवरण देखें' }, path: '/ustaad/me/standing' },
   },
+  'ops.system_alert': {
+    button: { label: { en: 'Open System health', hi: 'सिस्टम हेल्थ खोलें' }, path: '/admin/usage' },
+  },
 };
 
 const BODIES: Record<
@@ -167,6 +174,7 @@ const BODIES: Record<
     delivery: Record<string, string>;
     garage: Record<string, string>;
     ustaad: Record<string, string>;
+    ops: Record<string, string>;
   }
 > = {
   en,
@@ -176,7 +184,7 @@ const BODIES: Record<
 /** The locale-file text of a catalogue event, e.g. `order.confirmed` → `notifyTemplates.order.confirmed`. */
 export function whatsAppBodyText(key: WhatsAppTemplateKey, locale: WhatsAppLocale): string {
   const [group, event] = key.split('.') as [
-    'order' | 'service' | 'ticket' | 'quote' | 'rsa' | 'delivery' | 'garage' | 'ustaad',
+    'order' | 'service' | 'ticket' | 'quote' | 'rsa' | 'delivery' | 'garage' | 'ustaad' | 'ops',
     string,
   ];
   return BODIES[locale][group][event] ?? '';

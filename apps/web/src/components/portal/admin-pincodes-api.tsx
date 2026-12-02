@@ -17,6 +17,7 @@ import {
 import { commonErrorKey } from '@/lib/api-error-key';
 import { track } from '@/lib/analytics';
 import { formatPrice } from '@/lib/format';
+import { useScopeCities } from './admin-city-picker';
 import { portalField, portalPrimary, portalQuiet } from './portal-styles';
 import { StatusBadge, adminCard } from './admin-ui';
 
@@ -83,8 +84,17 @@ export function ServiceAreaApi() {
   const t = useTranslations('portal');
   const locale = useLocale();
   const errorText = useErrorText();
-  const [cityInput, setCityInput] = useState('RPR');
-  const [city, setCity] = useState('RPR');
+  // Starts on the first city of the person's own scope (no city code in the code; audit batch B 2026-12-02).
+  const scope = useScopeCities('settings:read');
+  const [cityInput, setCityInput] = useState('');
+  const [city, setCity] = useState('');
+  const firstCity = scope?.cities[0]?.code;
+  useEffect(() => {
+    if (city === '' && firstCity) {
+      setCity(firstCity);
+      setCityInput(firstCity);
+    }
+  }, [city, firstCity]);
   const [data, setData] = useState<{ name: string; rows: AdminPincodeDto[] } | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
@@ -92,6 +102,7 @@ export function ServiceAreaApi() {
   const [status, setStatus] = useState<Status>(null);
 
   const load = useCallback(async () => {
+    if (!city) return;
     const res = await adminApi(locale, `/admin/pincodes?city=${encodeURIComponent(city)}`, AdminPincodeList);
     if (!res.ok) {
       setData(null);

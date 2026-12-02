@@ -1,0 +1,64 @@
+# Outage watchdog (founder 2026-12-02; runbook docs/runbooks/monitoring.md "Outage watchdog"). Runs OUTSIDE our
+# server: every 5 minutes it opens the website, a Hindi page, the shop list and the API health check; after 2 failed
+# rounds in a row it sends WhatsApp + email straight to Meta and Resend from the runner (repository secrets), repeats
+# every 6 hours while it lasts, and sends one "resolved" message when everything answers again.
+#
+# State between runs (the failure streak) is a small JSON file in the Actions cache: each run restores the newest
+# `uptime-watchdog-` entry and saves a new one under a unique key (cache entries cannot be overwritten). A missing
+# cache only means the streak starts at 0 (at most one extra round before an alert).
+#
+# Limits (GitHub): schedules are best effort and often start a few minutes late; in a public repository scheduled
+# workflows are switched off after 60 days without a commit (GitHub emails the owner; re-enable under Actions).
+name: Uptime watchdog
+
+# ON HOLD (founder 2026-12-03): no schedule until he decides where it runs (Actions minutes); manual runs only.
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Print what would be sent instead of sending
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: uptime-watchdog
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: Restore the watchdog state
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: watchdog-state.json
+          key: uptime-watchdog-${{ github.run_id }}
+          restore-keys: uptime-watchdog-
+      - name: Check the website and the API
+        env:
+          OPS_WA_TOKEN: ${{ secrets.OPS_WA_TOKEN }}
+          OPS_WA_PHONE_ID: ${{ secrets.OPS_WA_PHONE_ID }}
+          OPS_WA_TO: ${{ secrets.OPS_WA_TO }}
+          RESEND_API_KEY: ${{ secrets.OPS_RESEND_API_KEY }}
+          OPS_EMAIL_TO: ${{ secrets.OPS_EMAIL_TO }}
+          WATCH_EXTRA_URLS: ${{ vars.WATCH_EXTRA_URLS }}
+        run: >-
+          node .github/scripts/ops-watchdog.mjs check --state watchdog-state.json
+          ${{ (github.event_name == 'workflow_dispatch' && inputs.dry_run) && '--dry-run' || '' }}
+      - name: Save the watchdog state
+        if: always()
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: watchdog-state.json
+          key: uptime-watchdog-${{ github.run_id }}

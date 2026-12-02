@@ -3066,3 +3066,10 @@ not planned.
 - **Known approximations:** `applications_approved` counts approved applications by `updated_at` (a later edit moves the
   day); pinned/featured engagement uses the current pin state, so recomputed past days are approximate; reports
   overdue looks back 30 days; staff accounts are not excluded from member counts.
+
+**Audit batch B (2026-12-02).** The feed places its one promotion after `ustaad.promo.every_n` posts (served as
+`afterPosts`, never fewer than 8; a shorter page shows it after its last post) instead of a fixed 3. The staff
+network routers (`admin-ustaad-staff.ts`, `admin-ustaad-console.ts`) answer `STAFF_2FA_REQUIRED` for a withheld staff
+grant, like the rest of admin. A suspended mechanic (Admin → Partners → Mechanics, migration 0141) is not eligible
+for the network (`ustaadEligibilityOf`). Still open: report-reason on/off in the member sheet, `ustaad.notify.digest`,
+composer media limits from settings (Q-ADM-B5).

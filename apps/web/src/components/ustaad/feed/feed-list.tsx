@@ -26,9 +26,6 @@ import { UstaadIcon } from '../shell/icons';
 import { PostCard, type PostGone } from './post-card';
 import { useSocial, useSocialAction, useSocialError } from './social-common';
 
-/** Where the one promotion sits in a page of posts (after the third card; § 9.5 spacing is the server's job later). */
-const PROMO_AFTER = 3;
-
 /**
  * MechDost's own promotion in the feed (spec 23 § 15, SR-41): the locked label "Sponsored / प्रायोजित" is the card's
  * first line, the link is a MechDost page (built on the server), and "Hide this" asks why (reason codes). The
@@ -139,6 +136,12 @@ export function PostList({
   const [more, setMore] = useState(false);
   const [status, setStatus] = useState('');
   const [ad, setAd] = useState<ServedPromotion | null>(null);
+  // The promotion's place is fixed when it first shows, so loading more posts never moves (and remounts) the card.
+  const [adSlot, setAdSlot] = useState(0);
+  const firstCount = items.length;
+  useEffect(() => {
+    if (ad && adSlot === 0 && firstCount > 0) setAdSlot(Math.min(ad.afterPosts, firstCount));
+  }, [ad, adSlot, firstCount]);
   const statusRef = useRef<HTMLParagraphElement>(null);
   const undoRef = useRef<HTMLButtonElement>(null);
   /** Cards that left this list because their reaction was taken off, with where they were (for Undo and rollback). */
@@ -328,7 +331,8 @@ export function PostList({
             aria-hidden={leaving.has(p.id) ? true : undefined}
           >
             <PostCard post={p} eager={first && i === 0} onChange={changed} onGone={gone} />
-            {ad && i === Math.min(PROMO_AFTER, items.length) - 1 ? (
+            {/* After `afterPosts` cards (admin setting `ustaad.promo.every_n`, ≥ 8), or after the last card of a shorter page. */}
+            {ad && i === adSlot - 1 ? (
               <PromoCard
                 promo={ad}
                 onHidden={() => {

@@ -8,6 +8,7 @@ import {
   WorkshopSlotsDto,
   type WorkshopProfiles,
 } from '@mechdost/shared/service-api';
+import { MAX_SLOT_CAPACITY } from '@mechdost/shared/workshop-slots';
 import { useCallback, useEffect, useState, type SyntheticEvent } from 'react';
 import { adminApi } from '@/lib/admin-api';
 import { track } from '@/lib/analytics';
@@ -338,7 +339,7 @@ function WorkshopEditor({ w, onSaved }: { w: Profile; onSaved: () => Promise<voi
             name="capacity"
             type="number"
             min={1}
-            max={20}
+            max={MAX_SLOT_CAPACITY}
             inputMode="numeric"
             defaultValue={w.slotCapacity}
             aria-describedby={id('capacity-hint')}

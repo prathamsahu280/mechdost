@@ -65,12 +65,18 @@ export function searchRoutes(deps: AppDeps) {
     if (Array.from(q).length < SUGGEST_QUERY_MIN) return c.json({ items: [], didYouMean: null }, 200);
     const key = `${cityCode}|${locale}|${q.toLowerCase()}`;
     const body = await cache.getOrLoad(key, async () => {
-      const items = await suggestCatalogue(deps.db, {
+      const found = await suggestCatalogue(deps.db, {
         q,
         locale,
         cityCode,
         ...(rangeSuggester ? { ranges: rangeSuggester } : {}),
       });
+      // Only product rows carry a price; every row answers both fields (null / false) so the schema holds.
+      const items = found.map((i) => ({
+        ...i,
+        pricePaise: i.pricePaise ?? null,
+        priceFrom: i.priceFrom ?? false,
+      }));
       return { items, didYouMean: items.length === 0 ? await didYouMeanCatalogue(deps.db, q) : null };
     });
     return c.json(body, 200);

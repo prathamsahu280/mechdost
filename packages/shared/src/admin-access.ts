@@ -1,0 +1,171 @@
+import type { Permission } from './rbac';
+
+/**
+ * What each admin section, tab, panel and action needs (audit batch B, 2026-12-02; spec 08, spec 13): ONE table for
+ * the web's menus, tabs and buttons, kept equal to the API route guards by `apps/api/test/admin-access-matrix.test.ts`
+ * (every staff role × every entry is probed against the real API). The API still refuses every call on its own
+ * (hard rule 4): a wrong row here can only hide or show a control, never leak data.
+ *
+ * A rule is met when the person holds ANY of `any`; with `allCities` that permission must come from an all-cities
+ * staff grant (platform-wide screens: errors, usage, customer accounts — a city-scoped grant gets 404 or
+ * SCOPE_REQUIRED from the API). A list of rules is met when any rule in it is met; `null` = every staff member.
+ */
+export interface AdminRule {
+  readonly any: readonly Permission[];
+  readonly allCities?: boolean;
+}
+export type AdminRules = readonly AdminRule[] | null;
+
+/** What the browser knows about the signed-in staff member (`GET /v1/me`). */
+export interface AdminAccessView {
+  readonly permissions: readonly string[];
+  /** Permissions held through an all-cities staff grant (`Me.allCitiesPermissions`). */
+  readonly allCities: readonly string[];
+}
+
+const r = (any: readonly Permission[], allCities = false): AdminRule =>
+  allCities ? { any, allCities } : { any };
+
+/** One rule met? */
+export function meetsRule(rule: AdminRule, view: AdminAccessView): boolean {
+  return rule.any.some((p) => (rule.allCities ? view.allCities : view.permissions).includes(p));
+}
+
+/** Any rule of the list met (`null` = everyone)? */
+export function meets(rules: AdminRules, view: AdminAccessView): boolean {
+  return rules === null || rules.some((rule) => meetsRule(rule, view));
+}
+
+// ── panels inside a section: a section is shown when any of its panels is ─────────────────────────────────────
+
+export const ADMIN_PANEL_ACCESS = {
+  customers: {
+    // Customers have no home city yet: an all-cities grant only (Q65, admin-customers.ts `globalOnly`).
+    accounts: [r(['customers:read'], true)],
+    // Cash-on-delivery requests are city-scoped (founder ruling 2026-11-26).
+    cod: [r(['customers:cod_approve'])],
+  },
+  delivery: {
+    jobs: [r(['delivery_jobs:assign'])],
+    applications: [r(['delivery_agents:manage'])],
+    agents: [r(['delivery_agents:manage'])],
+    payouts: [r(['delivery_payouts:manage'])],
+    requests: [r(['delivery_agents:manage'])],
+    // A link to Admin → Settings, so it needs what that section needs.
+    settings: [r(['settings:read'])],
+  },
+  roadside: {
+    queue: [r(['roadside:read'])],
+    // GET and PUT /admin/roadside/settings both need `roadside:settings` (super admin today).
+    settings: [r(['roadside:settings'])],
+  },
+  partners: {
+    // GET /admin/partner-invites needs partners:write; creating one partners:approve (button rule below).
+    invites: [r(['partners:write'])],
+    price_requests: [r(['prices:approve'])],
+    // The seller agreement is one platform-wide legal text: publishing needs content:publish from an all-cities grant.
+    agreement: [r(['content:publish'], true)],
+    shops: [r(['partners:read'])],
+    workshops: [r(['partners:read'])],
+    mechanics: [r(['partners:read'])],
+    workshop_changes: [r(['partners:read'])],
+    // What MechDost owes shops (`/admin/payouts/entries`).
+    payouts: [r(['payouts:read'], true)],
+  },
+} as const satisfies Record<string, Record<string, AdminRules>>;
+
+export type AdminPanelSection = keyof typeof ADMIN_PANEL_ACCESS;
+export type AdminPanel<S extends AdminPanelSection> = keyof (typeof ADMIN_PANEL_ACCESS)[S];
+
+const anyPanel = (panels: Record<string, AdminRules>): AdminRules =>
+  Object.values(panels).flatMap((rules) => rules ?? []);
+
+// ── sections (the side nav) ──────────────────────────────────────────────────────────────────────────────────────
+
+export const ADMIN_SECTION_ACCESS = {
+  overview: null,
+  analytics: [r(['analytics:read'])],
+  orders: [r(['orders:read'])],
+  refunds: [r(['refunds:read'])],
+  services: [r(['service:read'])],
+  roadside: anyPanel(ADMIN_PANEL_ACCESS.roadside),
+  delivery: anyPanel(ADMIN_PANEL_ACCESS.delivery),
+  quotes: [r(['quotes:read'])],
+  applications: [r(['applications:review'])],
+  partners: anyPanel(ADMIN_PANEL_ACCESS.partners),
+  catalogue: [r(['products:write'])],
+  customers: anyPanel(ADMIN_PANEL_ACCESS.customers),
+  reviews: [r(['reviews:moderate'])],
+  support: [r(['tickets:read'])],
+  coins: [r(['coins:read'])],
+  coupons: [r(['coupons:write'])],
+  content: [r(['content:write'])],
+  layout: [r(['content:write'])],
+  settings: [r(['settings:read'])],
+  notifications: [r(['notifications:manage'])],
+  staff: [r(['staff:manage'])],
+  audit: [r(['audit:read'])],
+  exports: [r(['exports:run'])],
+  // Platform-wide data: a city manager gets 404 from the API (spec 08 "Errors", "Usage").
+  errors: [r(['settings:read'], true)],
+  usage: [r(['settings:read'], true)],
+  ai_cost: [r(['ai_cost:read'])],
+  chatbot: [r(['assistant:manage'])],
+  garage: [r(['garage:manage', 'garage:review'], true)],
+  ustaad: [
+    r([
+      'ustaad:read',
+      'ustaad:moderate',
+      'ustaad:verify',
+      'ustaad:settings',
+      'ustaad:promotions',
+      'ustaad:takedown',
+      'ustaad:analytics',
+    ]),
+  ],
+} as const satisfies Record<string, AdminRules>;
+
+export type AdminSectionKey = keyof typeof ADMIN_SECTION_ACCESS;
+
+// ── actions (buttons) ──────────────────────────────────────────────────────────────────────────────────────────────
+
+export const ADMIN_ACTION_ACCESS = {
+  /** Usage → "Check now" calls the providers and stores a run: settings:write from an all-cities grant. */
+  usage_check: [r(['settings:write'], true)],
+  /** Partners → Invites → new invite pre-approves a seller. */
+  partner_invite_create: [r(['partners:approve'])],
+  /** Pause, suspend, resume a shop, workshop or mechanic. */
+  partner_standing: [r(['partners:approve'])],
+  /** Workshop pin / GSTIN change requests: approve or turn down. */
+  workshop_change_decide: [r(['partners:approve'])],
+  /** Content, policies: publish or unpublish (a city manager only saves drafts, spec 08). */
+  content_publish: [r(['content:publish'])],
+  /** Home layout is live on save (no draft): only a publisher saves it. */
+  layout_save: [r(['content:publish'])],
+  /** Settings: save or reset a value. */
+  settings_save: [r(['settings:write'])],
+} as const satisfies Record<string, AdminRules>;
+
+export type AdminAction = keyof typeof ADMIN_ACTION_ACCESS;
+
+/** The sections to list (in the given order). */
+export function adminSectionsFor<S extends string>(sections: readonly S[], view: AdminAccessView): S[] {
+  return sections.filter((s) => {
+    const rules = (ADMIN_SECTION_ACCESS as Record<string, AdminRules | undefined>)[s];
+    return rules === undefined ? false : meets(rules, view);
+  });
+}
+
+/** The panels of a section this person can open, in table order. */
+export function adminPanelsFor<S extends AdminPanelSection>(
+  section: S,
+  view: AdminAccessView,
+): AdminPanel<S>[] {
+  const panels = ADMIN_PANEL_ACCESS[section] as Record<string, AdminRules>;
+  return Object.keys(panels).filter((k) => meets(panels[k] ?? null, view)) as AdminPanel<S>[];
+}
+
+/** May this person use the action? */
+export function adminCan(action: AdminAction, view: AdminAccessView): boolean {
+  return meets(ADMIN_ACTION_ACCESS[action], view);
+}

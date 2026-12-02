@@ -15,6 +15,10 @@ export function sweepWatch(
   let warned = false;
   let runs = 0;
   return {
+    /** How long the current run has been going (0 = none): read by the ops alerts (`worker_sweep_stuck_seconds`). */
+    inFlightMs(now: number): number {
+      return startedAt === null ? 0 : Math.max(0, now - startedAt);
+    },
     /** True when a run may start now; false while one is in flight (warns once if it is stuck). */
     begin(now: number): boolean {
       if (startedAt !== null) {

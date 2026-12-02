@@ -84,7 +84,7 @@ text. The change itself is in `audit_log` (`pincode.*`, before/after) in the sam
 - **Server events** (`packages/shared/src/analytics.ts`):
   - `admin_shop_updated`: shopId and the field names changed (never their values);
   - `admin_shop_coverage_changed`: shopId and the counts added, changed and removed;
-  - `admin_partner_standing_changed`: partnerKind, partnerId, from, to and reasonCode;
+  - `admin_partner_standing_changed`: partnerKind (`shop` | `workshop` | `mechanic`, mechanic since audit batch B 2026-12-02), partnerId, from, to and reasonCode;
   - `admin_shop_member_added`: shopId and role (no phone);
   - `shop_hours_changed`: shopId, the number of open days, by `shop`.
 - **Click ids (web):**
@@ -374,6 +374,16 @@ criticalPct, recipients (count), emailLocale }`. Client clicks (`data-track`): `
 `admin_usage_limit_edit`, `admin_usage_limit_save`, `admin_usage_alerts_save`. The measurements themselves are in
 `usage_snapshots` (append-only, metric code with unit, bigint value, limit, source, UTC time, run id).
 
+## System health and ops alerts (2026-12-02)
+
+Server (codes and counts only, never a number or an address): `ops_alert_sent { monitor, kind alert|resolve|suppressed,
+level warn|critical|null, whatsapp, email (outcome codes sent|failed|skipped|not_configured|no_recipients), bell
+(count) }`, `admin_ops_monitor_saved { monitor, warn|null, critical, enabled }`, `admin_ops_monitor_muted { monitor,
+hours }` (0 = unmuted), `admin_ops_recipients_saved { whatsapp (count), whatsappMinLevel }`. Client clicks
+(`data-track`): `admin_ops_monitor_edit`, `admin_ops_monitor_save`, `admin_ops_monitor_mute_open`,
+`admin_ops_monitor_mute`, `admin_ops_monitor_unmute`, `admin_ops_recipients_save`. The per-message history is
+`ops_alerts` (append-only, monitor code with its unit, level, value, channel outcomes, UTC time).
+
 - **Cash on delivery on request (2026-11-26, founder ruling; spec 03 § Cash-on-delivery eligibility):** server
   `cod_requested {requestId, reasonCode, hasNote}`, `cod_request_withdrawn {requestId}`, `cod_request_approved
 {requestId, customerId, capSet, expires, hoursToDecision}`, `cod_request_rejected {requestId, customerId, reasonCode,
@@ -507,3 +517,7 @@ adds sections `analytics|pinned`; `admin_ustaad_console_action` adds `pin|unpin|
 (`ustaad_events`, with `audit_log` for staff): `post_pinned`, `post_unpinned`, `post_featured`, `post_unfeatured`
 (reason code, `until`), and `staff_opened` with `via: in_network` for a report a staff member opened from the network.
 The network analytics roll-up reads the network tables and `ustaad_member_active_days`, never `events`.
+
+- **Audit batch B (2026-12-02):** client `admin_site_change` gains action `draft` (a city manager's content or policy
+  save without `content:publish`); click ids `admin_mechanic_{approved|paused|suspended}`,
+  `admin_workshop_change_approve|reject`, `admin_payout_entries_csv`.

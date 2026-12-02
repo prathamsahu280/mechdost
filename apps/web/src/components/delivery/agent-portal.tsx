@@ -29,8 +29,15 @@ import { useDeliveryErrorText } from './error-text';
 import { LoadGate, ReasonFields, bigPrimary, bigQuiet, reasonProblem, useStatusLine } from './parts';
 
 const POLL_MS = 20_000;
-/** The offer window (founder ruling: 15 min by default) for the timer bar; a longer offer just starts full. */
-const OFFER_WINDOW_MS = 15 * 60_000;
+/**
+ * The timer bar's full length: the offer's own window (made with the city's `delivery.offer_timeout_min`, audit
+ * batch B 2026-12-02); 15 minutes only for an older answer without `offeredAt`.
+ */
+const FALLBACK_WINDOW_MS = 15 * 60_000;
+const offerWindowMs = (offer: { offeredAt: string | null; offerExpiresAt: string | null }) =>
+  offer.offeredAt && offer.offerExpiresAt
+    ? Math.max(Date.parse(offer.offerExpiresAt) - Date.parse(offer.offeredAt), 60_000)
+    : FALLBACK_WINDOW_MS;
 const card = 'rounded-card border border-line-card bg-surface p-4 shadow-card';
 
 interface AgentCtx {
@@ -421,7 +428,7 @@ function OfferCard({
         <p className="font-heading text-lg font-extrabold text-ink">{offer.orderCode}</p>
       </div>
       <div className="mt-3">
-        <OfferTimer endsAt={offer.offerExpiresAt} now={now} windowMs={OFFER_WINDOW_MS} />
+        <OfferTimer endsAt={offer.offerExpiresAt} now={now} windowMs={offerWindowMs(offer)} />
       </div>
       <div className="mt-3">
         <JobFacts job={offer} />

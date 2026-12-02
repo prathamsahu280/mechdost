@@ -7,10 +7,8 @@ import {
   listMyShopInvites,
   inviteShopStaff,
   listShopTeam,
-  NotFoundError,
   removeShopMember,
   setShopBusy,
-  shopIdsFrom,
 } from '@mechdost/db/repo';
 import {
   MyShopInvites,
@@ -23,13 +21,13 @@ import {
   StaffInviteBodySchema,
 } from '@mechdost/shared/shop-team';
 import type { SessionCache } from '../auth/session-cache';
-import { Forbidden } from '../errors';
 import { authenticate, requirePermission, requireVerified } from '../middleware/auth';
 import { rateLimit, RATE_RULES } from '../middleware/rate-limit';
 import type { RateRule } from '../rate-limit/limiter';
 import type { AppDeps, AppEnv } from '../types';
 import { validationHook } from '../validation';
 import { errorResponses, ErrorSchema } from './schemas';
+import { ownedShopIds as ownerScope } from './shop-owner';
 
 /**
  * The shop owner's own controls (design 2026-11-15, spec 07/13): the busy / closed-today toggle and the team (invite
@@ -163,13 +161,7 @@ export function shopTeamRoutes(deps: AppDeps, cache: SessionCache) {
   );
 
   /** The shops the caller owns; a shop outside the caller's grants is 404, a staff member of it is 403. */
-  function owned(c: Context<AppEnv>, shopId: string): string[] {
-    const grants = c.get('auth').grants;
-    if (!shopIdsFrom(grants, 'inventory:write').includes(shopId)) throw new NotFoundError('Shop not found');
-    const ids = grants.filter((g) => g.role === 'seller_owner' && g.shopId !== null).map((g) => g.shopId);
-    if (!ids.includes(shopId)) throw Forbidden('OWNER_ONLY', 'Only the shop owner can do this');
-    return ids.filter((id): id is string => id !== null);
-  }
+  const owned = (c: Context<AppEnv>, shopId: string) => ownerScope(c, shopId, 'inventory:write');
 
   return app
     .openapi(myInvites, async (c) =>

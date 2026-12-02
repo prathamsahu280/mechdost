@@ -537,6 +537,34 @@ emailLocale, expectedVersion}`); compare-and-set on `version`, 409 when stale, a
 - **Tests:** `packages/db/test/usage.test.ts`, `apps/api/test/admin-usage.test.ts`, `packages/shared/test/usage.test.ts`,
   state-audit row `API-ADM-USAGE`, `e2e/state-audit/usage.shots.ts` (`playwright.usage.config.ts`).
 - **Later:** a recovery note when a metric drops back; Upstash and Supabase egress numbers (need other keys).
+- **Since 2026-12-02** this page keeps the 70 % warning (bell + email); the 90 % critical goes through System health
+  (WhatsApp + email + bell), below.
+
+## System health and ops alerts (2026-12-02, founder: "warn me … at 90% … WhatsApp and email both; … anything that might break our system, our website or API")
+
+- **Where:** top of Admin → Usage & limits (`/admin/usage`), section "System health" (`components/portal/admin-ops-health.tsx`,
+  inside the already dynamically loaded usage page; no new route). Same people: all-cities `settings:read` read
+  (super admin, operations manager); `settings:write` (super admin) edits. City manager 404, other roles 403.
+- **What:** about 25 monitors in six groups (free plans and budgets, server and worker, database, emails and WhatsApp,
+  API, payments and certificates). Each row: name, reading in words ("92%", "15 min", "5 days left", "yellow"), level
+  badge (Healthy / Warning / Critical / Not measured / Off: text, not colour alone), thresholds, last checked, last
+  alert, "Muted until …". Super admins: **Edit** (inline form: warning, critical, "Check this"; minutes for
+  seconds-based checks, percent for rates; empty warning = critical only) and **Mute** (1, 4, 12, 24 or 72 hours) /
+  **Unmute**. "Who gets the alerts": WhatsApp numbers (E.164, up to 5; masked for readers) and "Send to WhatsApp from"
+  (critical only / warnings and critical), plus counts of the server's own lists. "Recent alerts": the last 20 sent or
+  held back, with each channel's outcome. No primary button in the section (the page's primary stays Check now).
+- **API:** `GET /v1/admin/ops-health` (`OpsHealthView`), `PUT /v1/admin/ops-health/monitors`
+  (`{code, warn|null, critical, enabled, expectedVersion|null}`; warning before critical in the monitor's direction),
+  `PUT /v1/admin/ops-health/mute` (`{code, hours 0-168, expectedVersion|null}`), `PUT /v1/admin/ops-health/recipients`
+  (`{whatsapp[], whatsappMinLevel, expectedVersion}`). Compare-and-set, 409 when stale; audit rows `ops.monitor_saved`,
+  `ops.monitor_muted`, `ops.monitor_unmuted`, `ops.recipients_saved` (numbers masked in the audit row).
+- **Monitors, thresholds, channels, rules, the outage watchdog and how to test:** runbook `monitoring.md` "Ops alerts and
+  System health" and "Outage watchdog". Decision 2026-12-02 in `decisions.md`.
+- **Tests:** `packages/shared/test/ops-alerts.test.ts` (decision rules, copy within Meta's variable rules),
+  `packages/db/test/ops-alerts.test.ts`, `apps/api/test/ops-alerts.test.ts` (sender fallback, no PII in logs, database
+  watch, CLI, watchdog decision, routes).
+- **Analytics:** clicks `admin_ops_monitor_edit`, `admin_ops_monitor_save`, `admin_ops_monitor_mute_open`,
+  `admin_ops_monitor_mute`, `admin_ops_monitor_unmute`, `admin_ops_recipients_save`; server events in spec 12.
 
 ## COD requests (2026-11-26, founder ruling "cash on delivery only on request")
 
@@ -657,3 +685,29 @@ Admin → Layout (real sign-in) shows, under the home layout, the header search'
 the site within a minute (cache tag `site-layout`). A link into `/admin` or `/partner/…` is shown only to that role
 (path-prefix rule), so it cannot leak to customers. Component `apps/web/src/components/portal/admin-search-nav-api.tsx`
 (lazy); audit action `search_nav.saved`; event `admin_search_nav_saved`.
+
+## Admin access from one table; mechanics, workshop changes, shop payouts (audit batch B, 2026-12-02)
+
+- **What each role sees.** `packages/shared/src/admin-access.ts` is the one table of sections, panels (tabs/cards
+  inside a section) and gated buttons, each with its permissions and, where the API needs it, an all-cities grant
+  (Errors, Usage, customer accounts, My Garage, the seller agreement, Usage → Check now). The side nav, the Delivery
+  tabs (finance opens on Payouts; ops never sees Payouts), Roadside (Settings for `roadside:settings` only), Partners
+  cards (Invites `partners:write`, Price requests `prices:approve`, Agreement all-cities `content:publish`),
+  Customers (a city manager sees COD requests only), and the buttons read it through `useAdminPanels` /
+  `useAdminCan` (one `/v1/me` per admin frame; nothing gated shows while it loads). Pinned to the API by
+  `apps/api/test/admin-access-matrix.test.ts` (every staff role × every entry) and `apps/web/test/admin-nav-permissions.test.ts`.
+- **City pickers** list `GET /v1/admin/scope/cities?permission=` (the role's own cities; "All cities" only with an
+  all-cities grant; per-city-only values such as roadside settings never offer it). Settings without
+  `settings:write` are read only.
+- **Content, policies, layout.** A city manager saves drafts for its city; a publisher sees "Draft waiting to be
+  published" and its save publishes the draft. Publish / take down / restore need `content:publish`. The home layout
+  is live on save, so it is read only without `content:publish` (Q-ADM-B1).
+- **Partners → Mechanics (API).** Approved mechanics in the staff member's cities with standing, reason and the last
+  five changes; Pause / Suspend / Resume with a reason code and the note the mechanic reads (`partners:approve`).
+  Suspended = no Mechanic Network access (Q-ADM-B2). Migration 0141. Tests: `packages/db/test/mechanic-standing.test.ts`,
+  `apps/api/test/admin-mechanics.test.ts`.
+- **Partners → Workshop change requests.** The waiting pin / GSTIN requests (`GET /v1/admin/workshop-changes`,
+  `partners:read`); Approve, or Turn down with a reason the workshop sees (`partners:approve`).
+- **Partners → What MechDost owes shops** (`payouts:read`, finance + super admin): read-only list with kind and IST
+  date filters, "Only this shop", total, "Show more", and **Download CSV** from `GET /v1/admin/payouts/entries.csv`
+  (same filters, 5,000 rows, admin export rate limit).

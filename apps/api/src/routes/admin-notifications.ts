@@ -356,14 +356,17 @@ export function adminNotificationRoutes(deps: AppDeps, cache: SessionCache) {
       const synced = await getWhatsAppTemplateStatuses(deps.db);
       const statusOf = (key: string, locale: 'en' | 'hi'): string =>
         synced ? (synced.templates[key]?.[locale] ?? 'missing') : 'unknown';
-      const whatsappCatalogue = Object.entries(WHATSAPP_TEMPLATES).map(([key, t]) => ({
-        key,
-        metaName: t.name,
-        category: t.category,
-        params: [...t.params],
-        audience: t.audience,
-        status: { en: statusOf(key, 'en'), hi: statusOf(key, 'hi') },
-      }));
+      // The ops alert template (audience staff) is sent directly by the ops alerts, never switched here (2026-12-02).
+      const whatsappCatalogue = Object.entries(WHATSAPP_TEMPLATES)
+        .filter(([, t]) => t.audience !== 'staff')
+        .map(([key, t]) => ({
+          key,
+          metaName: t.name,
+          category: t.category,
+          params: [...t.params],
+          audience: t.audience,
+          status: { en: statusOf(key, 'en'), hi: statusOf(key, 'hi') },
+        }));
       return c.json(
         {
           templates: templates.map((t) => ({ ...t, updatedAt: t.updatedAt.toISOString() })),

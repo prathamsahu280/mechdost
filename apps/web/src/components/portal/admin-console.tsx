@@ -52,7 +52,7 @@ import { useRef, useState, type ReactNode, type SyntheticEvent } from 'react';
 import { useAutoGrow } from '@/lib/use-auto-grow';
 import { useCenterCurrent } from '@/lib/use-center-current';
 import { sectionsFor } from '@/lib/admin-nav-permissions';
-import { useAdminPermissions } from '@/lib/use-admin-permissions';
+import { AdminAccessProvider, useAdminAccess, useAdminPanels } from '@/lib/use-admin-permissions';
 import { useRevealSection } from '@/lib/reveal-section';
 import { findProduct } from '@/demo/catalogue';
 import { restoreCoinsForOrder } from '@/demo/coins';
@@ -328,12 +328,7 @@ export function AdminConsole({
           {AUTH_MODE === 'firebase' ? <AdminRecoApi /> : null}
         </div>
       ) : null}
-      {section === 'customers' ? (
-        <>
-          <AdminCustomers actor={account.name} />
-          <AdminCodRequests actor={account.name} />
-        </>
-      ) : null}
+      {section === 'customers' ? <CustomersSection actor={account.name} /> : null}
       {section === 'content' && contentDefaults ? (
         <div className="space-y-8">
           <ContentEditor actor={account.name} defaults={contentDefaults} />
@@ -382,17 +377,49 @@ export function AdminFrame({ children }: { children: ReactNode }) {
   const section = useAdminSection();
   useRevealSection(section);
   const path = `/admin${section === 'overview' ? '' : `/${section}`}`;
-  const permissions = useAdminPermissions();
-  const allowed = sectionsFor(ADMIN_SECTIONS, permissions);
   return (
     <PortalGuard role="admin" path={path} compactPhone>
       {() => (
-        <div className="grid gap-6 nav:grid-cols-[220px_minmax(0,1fr)] nav:items-start">
-          <AdminNav current={section} sections={allowed} />
-          {allowed.includes(section) ? children : <NoSectionAccess />}
-        </div>
+        <AdminAccessProvider>
+          <AdminFrameBody section={section}>{children}</AdminFrameBody>
+        </AdminAccessProvider>
       )}
     </PortalGuard>
+  );
+}
+
+/**
+ * Menu and section from the shared access table (audit batch B 2026-12-02). While `/v1/me` loads, only the overview
+ * link and a skeleton show, so no click can land on a section the API would refuse.
+ */
+function AdminFrameBody({ section, children }: { section: AdminSection; children: ReactNode }) {
+  const access = useAdminAccess();
+  const allowed = sectionsFor(ADMIN_SECTIONS, access);
+  return (
+    <div className="grid gap-6 nav:grid-cols-[220px_minmax(0,1fr)] nav:items-start">
+      <AdminNav current={section} sections={allowed} />
+      {access.status === 'loading' ? (
+        <div className="skeleton h-64 rounded-card" aria-hidden="true" />
+      ) : allowed.includes(section) ? (
+        children
+      ) : (
+        <NoSectionAccess />
+      )}
+    </div>
+  );
+}
+
+/**
+ * Customers: the account search and blocks need an all-cities grant (Q65), the cash-on-delivery requests are
+ * city-scoped, so a city manager sees the requests only (audit batch B 2026-12-02).
+ */
+function CustomersSection({ actor }: { actor: string }) {
+  const panels = useAdminPanels('customers');
+  return (
+    <>
+      {panels.includes('accounts') ? <AdminCustomers actor={actor} /> : null}
+      {panels.includes('cod') ? <AdminCodRequests actor={actor} /> : null}
+    </>
   );
 }
 

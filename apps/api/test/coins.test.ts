@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { seedRaipurDemo, type DemoFixture } from '@mechdost/db/demo-seed';
 import { earnCoins, ensureUser, grantRole } from '@mechdost/db/repo';
+import * as s from '@mechdost/db/schema';
 import { bearer, buildApp, type ErrorJson } from './helpers';
 
 const fixture = JSON.parse(
@@ -221,5 +222,40 @@ describe('admin coins', () => {
     const res = await ctx.app.request(url, { headers: finance.headers });
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({ entries: [], nextCursor: null, totalPaise: 0 });
+  });
+
+  it('payout entries are every shop’s: a shop or workshop owner (who holds payouts:read) and a city manager are refused', async () => {
+    const [shop] = await ctx.db.select({ id: s.shops.id, cityId: s.shops.cityId }).from(s.shops).limit(1);
+    const owner = await person('33', null);
+    await grantRole(ctx.db, { userId: owner.id, role: 'seller_owner', shopId: shop!.id, grantedBy: null });
+    const cm = await person('34', null);
+    await grantRole(ctx.db, { userId: cm.id, role: 'city_manager', cityId: shop!.cityId, grantedBy: null });
+    for (const path of ['/v1/admin/payouts/entries', '/v1/admin/payouts/entries.csv']) {
+      const r = await ctx.app.request(path, { headers: owner.headers });
+      expect(r.status, path).toBe(403);
+      expect((await ctx.app.request(path, { headers: cm.headers })).status, path).toBe(403);
+    }
+    const sup = await person('35', 'super_admin');
+    expect((await ctx.app.request('/v1/admin/payouts/entries', { headers: sup.headers })).status).toBe(200);
+  });
+
+  it('payout entries: filters and the CSV export (finance only; audit batch B)', async () => {
+    const finance = await person('32', null);
+    await grantRole(ctx.db, { userId: finance.id, role: 'finance', grantedBy: null });
+    const support = await person('12', 'support_agent');
+    const q = 'kind=coin_discount&from=2026-11-01&to=2026-11-30';
+    const list = await ctx.app.request(`/v1/admin/payouts/entries?${q}`, { headers: finance.headers });
+    expect(list.status).toBe(200);
+    const csv = await ctx.app.request(`/v1/admin/payouts/entries.csv?${q}`, { headers: finance.headers });
+    expect(csv.status).toBe(200);
+    expect(csv.headers.get('Content-Type')).toContain('text/csv');
+    expect(await csv.text()).toContain('id,shop,order,kind,amount_rupees,created_at');
+    expect(
+      (await ctx.app.request(`/v1/admin/payouts/entries.csv?${q}`, { headers: support.headers })).status,
+    ).toBe(403);
+    expect((await ctx.app.request('/v1/admin/payouts/entries.csv')).status).toBe(401);
+    expect(
+      (await ctx.app.request('/v1/admin/payouts/entries.csv?kind=nope', { headers: finance.headers })).status,
+    ).toBe(422);
   });
 });

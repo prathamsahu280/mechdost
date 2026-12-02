@@ -244,6 +244,8 @@ const STAFF_PERMISSION = {
   'staff.rsa_cash': 'roadside:read',
   // Usage and free limits (2026-11-26): staff with an all-cities settings read (super admin, operations manager).
   'staff.usage_alert': 'settings:read',
+  // System health (2026-12-02): the same people as the usage alerts.
+  'staff.ops_alert': 'settings:read',
   // Delivery agents (spec 24).
   'staff.delivery_agent_application': 'delivery_agents:manage',
   'staff.delivery_documents': 'delivery_agents:manage',

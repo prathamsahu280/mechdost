@@ -946,6 +946,20 @@
       "when": 1796400000000,
       "tag": "0140_ustaad_moderation_analytics",
       "breakpoints": true
+    },
+    {
+      "idx": 135,
+      "version": "7",
+      "when": 1796500000000,
+      "tag": "0141_mechanic_standing",
+      "breakpoints": true
+    },
+    {
+      "idx": 136,
+      "version": "7",
+      "when": 1796600000000,
+      "tag": "0142_ops_alerts",
+      "breakpoints": true
     }
   ]
 }

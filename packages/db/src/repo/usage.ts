@@ -269,7 +269,10 @@ export async function recordUsageRun(
         .returning({ id: usageAlerts.id });
       if (inserted.length === 0) continue;
       alerts.push({ metric: m.metric, level });
-      await notifyAlert(tx, { metric: m.metric, level, period, value: m.value, limit, percent, config });
+      // The critical level is sent by the ops alerts (WhatsApp + email + bell, founder 2026-12-02; repo ops-alerts.ts),
+      // so here only the warning notifies; the row above still records the critical crossing.
+      if (level === 'warn')
+        await notifyAlert(tx, { metric: m.metric, level, period, value: m.value, limit, percent, config });
       await recordServerEvent(tx, 'usage_alert_raised', {
         props: { metric: m.metric, level, percentBp, period },
       });

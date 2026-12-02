@@ -200,6 +200,19 @@ export function requireCustomerVerified(deps: Pick<AppDeps, 'db'>) {
 }
 
 /**
+ * Any of `permissions` (no target), for routers that pick the permission by path. A staff grant withheld for a missing
+ * second step answers STAFF_2FA_REQUIRED like `requirePermission`, so the screen asks to sign in again instead of
+ * showing "not allowed" (audit batch B 2026-12-02).
+ */
+export function assertAnyPermission(c: Context<AppEnv>, permissions: readonly Permission[]): void {
+  const auth = c.get('auth');
+  if (permissions.some((p) => can(auth.grants, p))) return;
+  if (permissions.some((p) => can(auth.staffWithheld, p)))
+    throw Forbidden('STAFF_2FA_REQUIRED', 'Sign in with your password and the code sent to your phone');
+  throw Forbidden('FORBIDDEN', 'Not allowed');
+}
+
+/**
  * Permission gate (spec 13). `target` names the city/shop/workshop being acted on when the route knows it;
  * repositories still scope every query by the actor (cross-tenant ids → 404, not 403).
  */

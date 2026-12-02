@@ -410,7 +410,7 @@ export interface ServerEventProps
   admin_workshop_saved: { workshopId: string; action: 'created' | 'updated'; published: boolean };
   /** Shop management (decision 2026-11-14 "Shop management"; specs 07/08). */
   admin_partner_standing_changed: {
-    partnerKind: 'shop' | 'workshop';
+    partnerKind: 'shop' | 'workshop' | 'mechanic';
     partnerId: string;
     from: string;
     to: string;
@@ -691,6 +691,24 @@ export interface ServerEventProps
   admin_vehicle_make_saved: { makeId: string; action: 'created' | 'updated' };
   admin_vehicle_model_saved: { modelId: string; makeId: string; type: string; action: 'created' | 'updated' };
   admin_vehicle_custom_resolved: { entryId: string; action: 'added' | 'dismissed'; modelId: string | null };
+  /**
+   * System health (founder 2026-12-02): a message was sent or held back for a monitor. Channel outcomes are codes
+   * (`sent`, `failed`, `skipped`, `not_configured`, `no_recipients`); never an address or a number.
+   */
+  ops_alert_sent: {
+    monitor: string;
+    kind: 'alert' | 'resolve' | 'suppressed';
+    level: 'warn' | 'critical' | null;
+    whatsapp: string;
+    email: string;
+    bell: number;
+  };
+  /** The admin changed a monitor's thresholds or switched it on/off. */
+  admin_ops_monitor_saved: { monitor: string; warn: number | null; critical: number; enabled: boolean };
+  /** The admin muted (hours > 0) or unmuted (0) a monitor. */
+  admin_ops_monitor_muted: { monitor: string; hours: number };
+  /** The admin changed the WhatsApp alert recipients or level; counts only. */
+  admin_ops_recipients_saved: { whatsapp: number; whatsappMinLevel: 'warn' | 'critical' };
   /** The admin changed the thresholds or recipients; counts only, never the addresses. */
   admin_usage_alerts_saved: {
     warnPct: number;
@@ -1120,7 +1138,8 @@ export const CLIENT_EVENT_SCHEMAS = {
         'segments',
         'search_nav',
       ]),
-      action: z.enum(['save', 'reset', 'publish', 'restore', 'preview']),
+      // 'draft': a city manager's save (no content:publish; audit batch B 2026-12-02).
+      action: z.enum(['save', 'draft', 'reset', 'publish', 'restore', 'preview']),
       fields: z.number().int().min(0).max(1000),
     })
     .strict(),

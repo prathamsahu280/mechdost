@@ -10,6 +10,9 @@ import { createApp } from './app';
 import { r2MediaHost } from './ustaad/media/r2';
 import { supabaseMediaHost } from './ustaad/media/supabase';
 import { countingMediaHost, createUsageCounter } from './usage/counter';
+import { apiMetrics } from './ops/api-metrics';
+import { startApiOps } from './ops/loops';
+import { createOpsSender } from './ops/sender';
 import { createAnthropicAssistant } from './assistant/provider';
 import { createAiMeter } from './ai-usage/meter';
 import { createAssistantRuntime } from './assistant/runtime';
@@ -195,6 +198,15 @@ const usageFlushTimer = setInterval(() => {
 }, 60_000);
 usageFlushTimer.unref();
 
+// System health (founder 2026-12-02): this instance's request numbers every minute, and the worker's heartbeat every
+// 5 minutes (a dead worker cannot report itself). Messages go straight to Meta and Resend (ops/sender.ts).
+const apiOps = startApiOps({
+  db,
+  sender: createOpsSender({ whatsapp: config.opsAlerts.whatsapp, email: config.email }),
+  env: { whatsappTo: config.opsAlerts.whatsappTo, emailTo: config.opsAlerts.emailTo },
+  metrics: apiMetrics,
+});
+
 let stopping = false;
 function shutdown(signal: string) {
   if (stopping) return;
@@ -202,6 +214,7 @@ function shutdown(signal: string) {
   log('info', 'shutdown', { signal });
   stopWarm();
   clearInterval(usageFlushTimer);
+  apiOps.stop();
   server.close(() => {
     void Promise.all([flushUsage(), ai.writer.flush(), assistantRuntime.flush()])
       .then(() => Promise.all([sql.end({ timeout: 5 }), sentry.flush()]))

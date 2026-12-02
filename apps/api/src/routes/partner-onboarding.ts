@@ -272,6 +272,9 @@ export function partnerAdminRoutes(deps: AppDeps, cache: SessionCache) {
   app.on('POST', '/admin/partner-applications/:code/approve-mechanic', requirePermission('partners:approve'));
   // An invite pre-approves a seller, so creating one needs the approval permission (security review 2026-11-13).
   app.on('POST', '/admin/partner-invites', requirePermission('partners:approve'));
+  // The seller agreement is one platform-wide legal text: publishing a version needs content:publish from an
+  // all-cities grant (spec 08: a city manager drafts, someone else publishes; audit batch B 2026-12-02).
+  app.on('POST', '/admin/agreements', requirePermission('content:publish'));
   const scope = (c: Context<AppEnv>, permission: string) => cityScopeFrom(c.get('auth').grants, permission);
 
   app.openapi(
@@ -604,6 +607,7 @@ export function partnerAdminRoutes(deps: AppDeps, cache: SessionCache) {
       responses: { 200: json(z.object({ version: z.number().int() }), 'Published'), ...errorResponses },
     }),
     async (c) => {
+      if (!scope(c, 'content:publish').all) throw new ApiError(404, 'NOT_FOUND', 'Not found');
       const b = c.req.valid('json');
       return c.json(await publishAgreement(deps.db, { ...b, staffUserId: c.get('auth').user.id }), 200);
     },

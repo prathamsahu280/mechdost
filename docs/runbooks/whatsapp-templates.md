@@ -103,6 +103,16 @@ The English and Hindi bodies are in `packages/shared/src/notify-templates/{en,hi
 
 **Added 2026-12-01 (founder), not yet submitted:** the Mechanic Network five, utility, en + hi, static URL buttons (no variable in the URL, so no sample): `ustaad_verified`, `ustaad_verification_update` (`{{1}}` a fixed phrase), `ustaad_message_request` (`{{1}}` count), `ustaad_question_answered` (`{{1}}` count), `ustaad_account_notice` (`{{1}}` a fixed phrase). Submit after the merge (`--submit --yes` creates only the missing ones), then `--status --save`, then switch the five events on in Admin → Notifications. They send only through the cooldown policy (spec 23 § 12; decisions 2026-12-01); the dry run prints all ten texts.
 
+**Added 2026-12-02 (founder: ops alerts on WhatsApp), not yet submitted:** `ops.system_alert` -> `ops_system_alert`,
+utility, en + hi, audience `staff` (MechDost's own team), four variables `{{1}}` level (Critical / Warning / Resolved),
+`{{2}}` what (fixed monitor name), `{{3}}` the reading ("92%", "15 min", "5 days left"), `{{4}}` the next step (fixed
+phrase); static button "Open System health" -> `https://mechdost.com/admin/usage`. It is **not** an Admin ->
+Notifications event: the ops alert sender and the GitHub outage watchdog send it directly to the numbers in
+`OPS_ALERT_WHATSAPP_TO` / Admin -> System health (runbook `monitoring.md` "Ops alerts"). Submit after the merge:
+`pnpm wa:templates` (dry run, check the four texts), then `pnpm wa:templates --submit --yes` (creates only missing
+templates), then `pnpm wa:templates --status --save`. Until Meta approves it, the WhatsApp outcome is `failed` and the
+email still goes.
+
 **Not added (on purpose):** the rest of the Mechanic Network (likes, Kaam ka, follows, new posts, chat: bell only; spec 23), order delivered / cancelled and refunds for orders (email and the bell cover them; WhatsApp only where the person must act), partner application status for shops and workshops (email), shop offer reminders (`partner_new_order` plus the portal timer), cold rider invites (founder ruling 2026-11-29), WhatsApp OTP (`mechdost_otp`, Q56).
 
 ## If something fails

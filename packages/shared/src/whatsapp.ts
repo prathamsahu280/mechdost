@@ -20,8 +20,8 @@ export interface WhatsAppTemplate {
   params: readonly string[];
   /** Optional dynamic URL button suffix key (e.g. the order code appended to https://mechdost.com/orders/). */
   urlParam?: string;
-  /** Who it goes to (for the admin matrix and the partner consent clause). */
-  audience: 'customer' | 'partner';
+  /** Who it goes to (for the admin matrix and the partner consent clause); `staff` = MechDost's own team (ops alerts). */
+  audience: 'customer' | 'partner' | 'staff';
 }
 
 export const WHATSAPP_TEMPLATES = {
@@ -261,6 +261,15 @@ export const WHATSAPP_TEMPLATES = {
     category: 'utility',
     params: ['notice'],
     audience: 'customer',
+  },
+  // System health alerts to the MechDost team (founder 2026-12-02; runbook monitoring.md "Ops alerts"). Sent directly by
+  // the ops alert sender, NOT through the outbox (the outbox and its dispatcher are among the things it watches), to the
+  // numbers in OPS_ALERT_WHATSAPP_TO and Admin -> System health. Params are fixed phrases from `ops-copy.ts` and numbers.
+  'ops.system_alert': {
+    name: 'ops_system_alert',
+    category: 'utility',
+    params: ['level', 'what', 'value', 'action'],
+    audience: 'staff',
   },
 } as const satisfies Record<string, WhatsAppTemplate>;
 

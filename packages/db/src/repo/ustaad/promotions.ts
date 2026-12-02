@@ -37,8 +37,9 @@ const liveNow = () =>
     gt(ustaadPromotions.endsAt, sql`now()`),
   );
 
-function served(p: PromotionRow, slot: Slot, href: string): ServedPromotion {
+function served(p: PromotionRow, slot: Slot, href: string, everyN: number): ServedPromotion {
   return {
+    afterPosts: Math.max(8, everyN),
     id: p.id,
     slot,
     label: { ...SPONSORED_LABEL },
@@ -64,6 +65,7 @@ export async function serveUstaadPromotion(
     const s = await readUstaadSettingValues(tx, [
       'ustaad.promo.enabled',
       'ustaad.promo.daily_cap_per_member',
+      'ustaad.promo.every_n',
       place,
     ]);
     if (s['ustaad.promo.enabled'] !== true || s[place] !== true) return null;
@@ -113,7 +115,7 @@ export async function serveUstaadPromotion(
         props: { promo: pick.p.id, slot },
       },
     );
-    return served(pick.p, slot, pick.href);
+    return served(pick.p, slot, pick.href, Number(s['ustaad.promo.every_n']));
   });
 }
 

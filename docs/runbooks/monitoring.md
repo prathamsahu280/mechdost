@@ -157,6 +157,109 @@ server, resend}`; failures `usage_check_failed` (never stops the worker).
   value, limit at the time, source, UTC time), `usage_alerts` (append-only, unique per metric + level + month),
   `usage_limits` and `usage_alert_config` (the admin's, versioned and audited), `usage_counters` (our R2 counts).
 
+**Since 2026-12-02** the critical level (default 90 %) of these metrics is sent by the ops alerts below (WhatsApp +
+email + bell); this section still sends the 70 % warning (bell + email) and still records every crossing in
+`usage_alerts`.
+
+## Ops alerts and System health (founder 2026-12-02)
+
+Founder: "warn me whenever Resend is about to hit its monthly limit or anything else — warn me at 90% — and I need a
+message sent to my WhatsApp and email both; I need warnings for anything that might break our system, our website or
+API". Admin → Usage & limits → **System health** (top of `/admin/usage`), the worker every 5 minutes, the API every 5
+minutes (worker heartbeat), and the outage watchdog on GitHub Actions (next section). Code: `packages/shared/src/ops-alerts.ts`
+(registry + decision), `ops-copy.ts` (words, en + hi), `packages/db/src/repo/ops-alerts.ts`, `apps/api/src/ops/*`,
+migration 0142_ops_alerts.
+
+### Channels
+
+- **Critical → WhatsApp + email + bell.** Warning → email + bell (an admin can choose "Warnings and critical" for
+  WhatsApp on the page). "Resolved" (incidents only) → email + bell, and WhatsApp when the incident had reached the
+  WhatsApp level.
+- Sent **directly** to Meta (template `ops_system_alert`) and Resend (email template `ops_system_alert`), **not through the
+  notification outbox**: the outbox, its dispatcher, Resend and Meta are among the things watched. Each channel runs on
+  its own: Resend at its limit still lets WhatsApp through and the other way round. Log line `ops_alert_delivered
+{code, whatsapp, email, whatsappTo, emailTo}` (outcomes `sent`, `failed`, `skipped`, `not_configured`, `no_recipients`;
+  counts only, never a number or an address); failures `ops_alert_whatsapp_failed` / `ops_alert_email_failed` with
+  Meta / Resend codes only.
+- Recipients: WhatsApp = `OPS_ALERT_WHATSAPP_TO` (server env) + the numbers on the page; email = `OPS_ALERT_EMAIL_TO` + the
+  Usage & limits addresses (else the verified super admins), in the Usage & limits email language. Bell: staff with an
+  all-cities `settings:read` (`staff.ops_alert`).
+- WhatsApp alerts need only `WHATSAPP_PHONE_NUMBER_ID` + `WHATSAPP_ACCESS_TOKEN` (they work while `WHATSAPP_ENABLED=off`),
+  and Meta must have approved `ops_system_alert` (submit: `docs/runbooks/whatsapp-templates.md`). Until then the WhatsApp
+  outcome is `failed` (Meta code 132001) and the email still goes.
+
+### What is watched (defaults; every threshold editable on the page)
+
+| Monitor                            | Reading                                                         | Warning / critical      | Kind (alert rule)                 |
+| ---------------------------------- | --------------------------------------------------------------- | ----------------------- | --------------------------------- |
+| `resend_emails_month_pct`          | emails sent this UTC month vs the Resend limit (fresh, 5 min)   | (70 % via Usage) / 90 % | limit, once per level per month   |
+| `resend_emails_day_pct`            | emails sent in the last 24 h vs 100/day                         | (70 % via Usage) / 90 % | limit, once per level per IST day |
+| `supabase_db_pct`                  | `pg_database_size` vs 500 MB (fresh)                            | (70 % via Usage) / 90 % | limit, monthly                    |
+| `supabase_storage_pct`, `r2_*_pct` | last Usage & limits check                                       | (70 % via Usage) / 90 % | limit, monthly                    |
+| `ai_assistant_cap_pct`             | assistant spend today vs `assistant.daily_cost_cap_paise`       | 70 % / 90 %             | limit, per IST day                |
+| `whatsapp_tier_pct`                | unique WhatsApp recipients in 24 h vs Meta's messaging tier     | 70 % / 90 %             | limit, per IST day                |
+| `server_disk_pct`                  | disk used                                                       | 80 % / 90 %             | incident (2 readings, resolve)    |
+| `server_memory_pct`                | `MemTotal − MemAvailable`                                       | 85 % / 95 %             | incident, **3 readings = 15 min** |
+| `server_load_pct`                  | 5-min load average per core                                     | 150 % / 300 %           | incident, 3 readings              |
+| `db_reachable_state`               | `select 1` within 10 s (decided in the worker's memory)         | – / down                | incident, 2 readings              |
+| `db_connections_pct`               | `pg_stat_activity` vs `max_connections`                         | 70 % / 90 %             | incident                          |
+| `worker_heartbeat_seconds`         | age of the worker heartbeat (checked by the **API**)            | 10 / 15 min             | incident, 1 reading               |
+| `worker_sweep_stuck_seconds`       | longest in-flight delivery sweep                                | 3 / 5 min               | incident                          |
+| `outbox_oldest_seconds`            | oldest due notification on a channel the worker sends           | 10 / 30 min             | incident                          |
+| `outbox_failed_hour_count`         | notifications that failed for good in the last hour             | 5 / 20                  | incident                          |
+| `whatsapp_quality_state`           | Meta quality rating (green/yellow/red, not connected = red)     | yellow / red            | incident (read hourly)            |
+| `whatsapp_token_days`              | `debug_token` expiry (a never-expiring System User token: none) | 14 / 3 days             | incident, reminder daily          |
+| `api_5xx_rate_bp`                  | 5xx share of all API instances' last 5 min (≥ 20 requests)      | 2 % / 10 %              | incident                          |
+| `api_p95_ms`                       | p95 latency, worst instance, last 5 min                         | 1.5 s / 5 s             | incident, 3 readings              |
+| `razorpay_webhook_failures_count`  | bad signatures + mismatched/unknown payments in 5 min           | 3 / 10                  | incident                          |
+| `tls_web_days`, `tls_api_days`     | certificate days left for `OPS_TLS_HOSTS` (read every 6 h)      | 14 / 7 days             | incident, reminder daily          |
+
+**Rules** (pure, `decideOpsAlert`, unit-tested): a _limit_ alerts once per level per period, critical wins, no
+"resolved"; an _incident_ opens after its readings in a row (a single spike never alerts), sends "resolved" after as many
+good readings, and repeats an open critical every 12 h (24 h for certificates and tokens). **Flap limit:** at most 4
+(limits) / 6 (incidents) messages per monitor per 6 hours; past it a decision is stored as "held back" (`flapping`).
+**Mute:** an admin mutes a monitor for 1–72 h (audited `ops.monitor_muted`); its state keeps moving, nothing is sent.
+A probe that fails shows "Not measured" (never green); a probe that is not set up on this server sends no reading.
+
+### Where the numbers come from
+
+- Worker (`ops_round` every 5 min, first one a minute after start; `ops_round_failed` on error): its own one-connection
+  pool, recycled when `select 1` fails. Heartbeat row `ops_heartbeats.worker` every minute.
+- API: each instance counts requests, 5xx, latency (sampled) and Razorpay webhook failures in memory and writes one
+  `ops_api_samples` row a minute (timer, never on the request path); kept 2 days. Every 5 minutes the API checks the
+  worker heartbeat.
+- Tables (0142): `ops_monitor_state` (worker memory), `ops_monitor_settings` (admin, versioned, audited),
+  `ops_alert_config` (WhatsApp numbers, level), `ops_alerts` (append-only: monitor, kind, level, value, channel outcomes;
+  no address or number), `ops_heartbeats`, `ops_api_samples`.
+
+### How to change, mute and test
+
+- Thresholds, on/off, mute: Admin → Usage & limits → System health → Edit / Mute (super admin). The free-plan monitors
+  follow the critical threshold set under Usage & limits unless a monitor has its own.
+- **Test the delivery:** `pnpm ops:alert:test` (dry run: channels, recipients masked, the sample alert in both
+  languages) and `pnpm ops:alert:test --send` (sends that one sample; prints `Sent: WhatsApp …, email …`). Run on the
+  server checkout with the production `.env`.
+- Not watched (no clean source, see gaps in `docs/questions-for-user.md` Q-OPS-3): Firebase phone-auth SMS quota (set a
+  budget alert in the Google Cloud console), database backups (Supabase free plan has no downloadable backups), Upstash
+  Redis usage, Supabase egress.
+
+## Outage watchdog (GitHub Actions, 2026-12-02)
+
+If the server is down it cannot warn, so `.github/workflows/uptime-watchdog.yml` runs on GitHub every 5 minutes and opens
+`https://mechdost.com/`, `/hi`, `/shop` and `https://api.mechdost.com/health` (+ `WATCH_EXTRA_URLS`), each tried twice
+(15 s timeout). After **2 failed rounds in a row** it sends WhatsApp + email straight from the runner
+(`.github/scripts/ops-watchdog.mjs`, no dependencies), repeats every 6 hours while down, and sends one "resolved" when all
+answer. The failure streak lives in the Actions cache (`uptime-watchdog-<run id>`, restored by prefix: cache entries are
+immutable). `.github/workflows/deploy-failure-alert.yml` sends the same alert when a Deploy run on main fails.
+
+- Secrets (repository): `OPS_WA_TOKEN`, `OPS_WA_PHONE_ID`, `OPS_WA_TO`, `OPS_RESEND_API_KEY`, `OPS_EMAIL_TO`
+  (`deploy.md` § 3.8). The logs (public) show only status codes and counts, never a number (not even masked).
+- Test: Actions → Uptime watchdog → Run workflow (dry run ticked). Locally:
+  `node .github/scripts/ops-watchdog.mjs notify --what "Test" --dry-run`.
+- Limits: GitHub starts schedules late at busy times (often 5–15 min); in a public repository scheduled workflows stop
+  after 60 days without a commit (GitHub emails the owner; re-enable under Actions). The watchdog needs Meta to have
+  approved `ops_system_alert` for WhatsApp; email works at once.
+
 ## API and worker traces, and memory (2026-12-01)
 
 - The API image no longer runs with `--enable-source-maps`. Its source maps are uploaded to Sentry at image build (project `SENTRY_PROJECT_API`, release = the commit, the same value the runtime reports as `SENTRY_RELEASE`) and removed from the image. Sentry shows TypeScript file and line; `docker compose logs api` shows bundled `dist/server.mjs:LINE` frames. To read a log frame locally: build the API (`pnpm --filter @mechdost/api build`) at the same commit and open `dist/server.mjs.map`, or find the same error in Sentry. If Sentry frames are minified, the Deploy run had no `SENTRY_AUTH_TOKEN` secret or no `SENTRY_PROJECT_API` variable (the build prints "Sentry source-map upload failed" and still deploys).

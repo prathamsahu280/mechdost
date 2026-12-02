@@ -27,7 +27,8 @@ import { commonErrorKey, type CommonErrorKey } from '@/lib/api-error-key';
 import { track } from '@/lib/analytics';
 import { CATEGORY_KEY_KIND } from '@/lib/picture-frame';
 import { IconTile } from '../ui/icon-tile';
-import { CityPicker } from './admin-city-picker';
+import { CityPicker, useScopeCities } from './admin-city-picker';
+import { useAdminCan } from '@/lib/use-admin-permissions';
 import { LoadState } from './admin-site-api';
 import { portalPrimary, portalQuiet } from './portal-styles';
 import { adminCard } from './admin-ui';
@@ -46,7 +47,12 @@ export function LayoutApi() {
   const [view, setView] = useState<AdminHomeLayoutDto | null>(null);
   const [error, setError] = useState<CommonErrorKey | null>(null);
 
+  // A city manager reads its own cities' layout only; saving needs content:publish (live on save, no draft).
+  const scope = useScopeCities('content:write');
+  const ready = scope !== null && (scope.all || city !== '');
+
   const load = useCallback(async () => {
+    if (!ready) return;
     const res = await adminApi(locale, `/admin/site/layout${city ? `?city=${city}` : ''}`, AdminHomeLayout);
     if (!res.ok) {
       setError(commonErrorKey(res.code));
@@ -54,7 +60,7 @@ export function LayoutApi() {
     }
     setError(null);
     setView(res.data);
-  }, [locale, city]);
+  }, [locale, city, ready]);
 
   useEffect(() => {
     setView(null);
@@ -63,7 +69,7 @@ export function LayoutApi() {
 
   return (
     <section aria-labelledby="admin-page-title" className="space-y-4">
-      <CityPicker id="layout-city" value={city} onChange={setCity} />
+      <CityPicker id="layout-city" permission="content:write" scope={scope} value={city} onChange={setCity} />
       {view ? (
         <LayoutForm key={`${city}|${String(view.version)}`} city={city} view={view} onChanged={load} />
       ) : (
@@ -110,6 +116,8 @@ function LayoutForm({
   const [mapDefault, setMapDefault] = useState<MapMode>(view.layout.mapDefault);
   const [status, setStatus] = useState<Status>('idle');
   const [message, setMessage] = useState('');
+  // The layout is live on save (spec 08), so only a publisher saves it; others see it read only (audit batch B).
+  const canSave = useAdminCan('layout_save');
 
   const touch = () => {
     setStatus('idle');
@@ -187,178 +195,185 @@ function LayoutForm({
           {t('lay_inherited')}
         </p>
       ) : null}
-
-      <fieldset>
-        <legend className="font-heading text-base font-extrabold text-ink">{p('layout_title')}</legend>
-        <p className="mt-2 flex items-center gap-2 rounded-tile bg-pill px-4 py-3 text-sm font-bold text-ink">
-          <Pin aria-hidden="true" className="size-4 shrink-0" />
-          {p('layout_heroFirst')}
+      {canSave ? null : (
+        <p role="note" className="rounded-tile bg-pill px-4 py-3 text-sm text-ink">
+          {t('lay_readOnly')}
         </p>
-        <ol className="mt-3 space-y-2">
-          {order.map((key, i) => {
-            const name = p(`section_${key}`);
-            const isHidden = hidden.includes(key);
-            return (
-              <li
-                key={key}
-                className={`flex flex-wrap items-center gap-3 rounded-tile border border-line-card px-4 py-2 ${isHidden ? 'bg-pill' : 'bg-surface'}`}
-              >
-                <span className="w-6 text-sm font-bold text-muted">{i + 1}</span>
-                <span
-                  className={`min-w-[9rem] flex-1 text-sm font-bold ${isHidden ? 'text-muted' : 'text-ink'}`}
+      )}
+      <fieldset disabled={!canSave} className="m-0 min-w-0 space-y-6 border-0 p-0">
+        <fieldset>
+          <legend className="font-heading text-base font-extrabold text-ink">{p('layout_title')}</legend>
+          <p className="mt-2 flex items-center gap-2 rounded-tile bg-pill px-4 py-3 text-sm font-bold text-ink">
+            <Pin aria-hidden="true" className="size-4 shrink-0" />
+            {p('layout_heroFirst')}
+          </p>
+          <ol className="mt-3 space-y-2">
+            {order.map((key, i) => {
+              const name = p(`section_${key}`);
+              const isHidden = hidden.includes(key);
+              return (
+                <li
+                  key={key}
+                  className={`flex flex-wrap items-center gap-3 rounded-tile border border-line-card px-4 py-2 ${isHidden ? 'bg-pill' : 'bg-surface'}`}
                 >
-                  {name}
-                </span>
-                <span className="ml-auto flex items-center gap-3">
-                  <label className="inline-flex min-h-11 items-center gap-2 text-sm text-ink">
+                  <span className="w-6 text-sm font-bold text-muted">{i + 1}</span>
+                  <span
+                    className={`min-w-[9rem] flex-1 text-sm font-bold ${isHidden ? 'text-muted' : 'text-ink'}`}
+                  >
+                    {name}
+                  </span>
+                  <span className="ml-auto flex items-center gap-3">
+                    <label className="inline-flex min-h-11 items-center gap-2 text-sm text-ink">
+                      <input
+                        type="checkbox"
+                        checked={!isHidden}
+                        onChange={(e) => {
+                          touch();
+                          setHidden((h) => (e.target.checked ? h.filter((x) => x !== key) : [...h, key]));
+                        }}
+                        className="size-5 accent-[var(--color-accent-button)]"
+                      />
+                      {p('layout_show')}
+                      <span className="sr-only"> {name}</span>
+                    </label>
+                    <span className="flex gap-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          move(i, -1);
+                        }}
+                        disabled={i === 0}
+                        aria-label={p('layout_up', { name })}
+                        className={`${portalQuiet} min-w-11 px-0 disabled:opacity-40`}
+                      >
+                        <ArrowUp aria-hidden="true" className="size-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          move(i, 1);
+                        }}
+                        disabled={i === order.length - 1}
+                        aria-label={p('layout_down', { name })}
+                        className={`${portalQuiet} min-w-11 px-0 disabled:opacity-40`}
+                      >
+                        <ArrowDown aria-hidden="true" className="size-4" />
+                      </button>
+                    </span>
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+        </fieldset>
+
+        <fieldset>
+          <legend className="font-heading text-base font-extrabold text-ink">{p('categories_title')}</legend>
+          <p className="mt-1 text-sm text-muted">
+            {p('categories_lead', { min: FEATURED_MIN, max: FEATURED_MAX })}
+          </p>
+          <p className="mt-2 text-sm font-bold text-ink" aria-live="polite">
+            {p('categories_count', { count: featured.length, max: FEATURED_MAX })}
+          </p>
+          <ul className="mt-3 grid gap-2 tab:grid-cols-2 nav:grid-cols-3">
+            {HOME_CATEGORY_KEYS.map((key) => {
+              const on = featured.includes(key);
+              const name = cat(key);
+              return (
+                <li
+                  key={key}
+                  className={`flex flex-wrap items-center gap-3 rounded-tile border px-3 py-2 ${on ? 'border-accent-button bg-accent-soft' : 'border-line-card bg-surface'}`}
+                >
+                  <IconTile glyph={icons[key] ?? CATEGORY_KEY_KIND[key]} size="md" />
+                  <label className="inline-flex min-h-11 flex-1 items-center gap-2 text-sm font-bold text-ink">
                     <input
                       type="checkbox"
-                      checked={!isHidden}
+                      checked={on}
                       onChange={(e) => {
                         touch();
-                        setHidden((h) => (e.target.checked ? h.filter((x) => x !== key) : [...h, key]));
+                        setFeatured((f) => (e.target.checked ? [...f, key] : f.filter((x) => x !== key)));
                       }}
                       className="size-5 accent-[var(--color-accent-button)]"
                     />
-                    {p('layout_show')}
-                    <span className="sr-only"> {name}</span>
+                    {name}
+                    <span className="sr-only">{p('categories_onHome')}</span>
                   </label>
-                  <span className="flex gap-1">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        move(i, -1);
-                      }}
-                      disabled={i === 0}
-                      aria-label={p('layout_up', { name })}
-                      className={`${portalQuiet} min-w-11 px-0 disabled:opacity-40`}
-                    >
-                      <ArrowUp aria-hidden="true" className="size-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        move(i, 1);
-                      }}
-                      disabled={i === order.length - 1}
-                      aria-label={p('layout_down', { name })}
-                      className={`${portalQuiet} min-w-11 px-0 disabled:opacity-40`}
-                    >
-                      <ArrowDown aria-hidden="true" className="size-4" />
-                    </button>
-                  </span>
-                </span>
-              </li>
-            );
-          })}
-        </ol>
-      </fieldset>
-
-      <fieldset>
-        <legend className="font-heading text-base font-extrabold text-ink">{p('categories_title')}</legend>
-        <p className="mt-1 text-sm text-muted">
-          {p('categories_lead', { min: FEATURED_MIN, max: FEATURED_MAX })}
-        </p>
-        <p className="mt-2 text-sm font-bold text-ink" aria-live="polite">
-          {p('categories_count', { count: featured.length, max: FEATURED_MAX })}
-        </p>
-        <ul className="mt-3 grid gap-2 tab:grid-cols-2 nav:grid-cols-3">
-          {HOME_CATEGORY_KEYS.map((key) => {
-            const on = featured.includes(key);
-            const name = cat(key);
-            return (
-              <li
-                key={key}
-                className={`flex flex-wrap items-center gap-3 rounded-tile border px-3 py-2 ${on ? 'border-accent-button bg-accent-soft' : 'border-line-card bg-surface'}`}
-              >
-                <IconTile glyph={icons[key] ?? CATEGORY_KEY_KIND[key]} size="md" />
-                <label className="inline-flex min-h-11 flex-1 items-center gap-2 text-sm font-bold text-ink">
-                  <input
-                    type="checkbox"
-                    checked={on}
+                  <label htmlFor={`lay-icon-${key}`} className="sr-only">
+                    {t('lay_iconFor', { name })}
+                  </label>
+                  <select
+                    id={`lay-icon-${key}`}
+                    value={icons[key] ?? ''}
                     onChange={(e) => {
                       touch();
-                      setFeatured((f) => (e.target.checked ? [...f, key] : f.filter((x) => x !== key)));
+                      const v = e.target.value;
+                      setIcons((m) => {
+                        const next: Partial<Record<HomeCategory, HomeIcon>> = {};
+                        for (const k of HOME_CATEGORY_KEYS) {
+                          const cur = k === key ? (isHomeIcon(v) ? v : undefined) : m[k];
+                          if (cur) next[k] = cur;
+                        }
+                        return next;
+                      });
                     }}
-                    className="size-5 accent-[var(--color-accent-button)]"
-                  />
-                  {name}
-                  <span className="sr-only">{p('categories_onHome')}</span>
-                </label>
-                <label htmlFor={`lay-icon-${key}`} className="sr-only">
-                  {t('lay_iconFor', { name })}
-                </label>
-                <select
-                  id={`lay-icon-${key}`}
-                  value={icons[key] ?? ''}
-                  onChange={(e) => {
+                    className="min-h-11 w-full rounded-input border border-input-border bg-surface px-3 text-sm text-ink"
+                  >
+                    <option value="">{t('lay_iconAuto')}</option>
+                    {HOME_ICON_KEYS.map((k) => (
+                      <option key={k} value={k}>
+                        {t(`lay_icon_${k}`)}
+                      </option>
+                    ))}
+                  </select>
+                </li>
+              );
+            })}
+          </ul>
+        </fieldset>
+
+        <fieldset>
+          <legend className="font-heading text-base font-extrabold text-ink">{p('mapDefault_title')}</legend>
+          <p className="mt-1 text-sm text-muted">{p('mapDefault_help')}</p>
+          <div className="mt-3 flex flex-wrap gap-3">
+            {(['satellite', 'map'] as const).map((value) => (
+              <label
+                key={value}
+                className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-button border border-input-border px-3 text-sm font-bold text-ink has-[:checked]:border-accent-button has-[:checked]:bg-accent-soft"
+              >
+                <input
+                  type="radio"
+                  name="lay-map-default"
+                  value={value}
+                  checked={mapDefault === value}
+                  onChange={() => {
                     touch();
-                    const v = e.target.value;
-                    setIcons((m) => {
-                      const next: Partial<Record<HomeCategory, HomeIcon>> = {};
-                      for (const k of HOME_CATEGORY_KEYS) {
-                        const cur = k === key ? (isHomeIcon(v) ? v : undefined) : m[k];
-                        if (cur) next[k] = cur;
-                      }
-                      return next;
-                    });
+                    setMapDefault(value);
                   }}
-                  className="min-h-11 w-full rounded-input border border-input-border bg-surface px-3 text-sm text-ink"
-                >
-                  <option value="">{t('lay_iconAuto')}</option>
-                  {HOME_ICON_KEYS.map((k) => (
-                    <option key={k} value={k}>
-                      {t(`lay_icon_${k}`)}
-                    </option>
-                  ))}
-                </select>
-              </li>
-            );
-          })}
-        </ul>
+                  className="size-5 accent-[var(--color-accent-button)]"
+                />
+                {value === 'satellite' ? (
+                  <Satellite aria-hidden="true" className="size-4 shrink-0" />
+                ) : (
+                  <MapIcon aria-hidden="true" className="size-4 shrink-0" />
+                )}
+                {p(value === 'satellite' ? 'mapDefault_satellite' : 'mapDefault_map')}
+              </label>
+            ))}
+          </div>
+        </fieldset>
       </fieldset>
-
-      <fieldset>
-        <legend className="font-heading text-base font-extrabold text-ink">{p('mapDefault_title')}</legend>
-        <p className="mt-1 text-sm text-muted">{p('mapDefault_help')}</p>
-        <div className="mt-3 flex flex-wrap gap-3">
-          {(['satellite', 'map'] as const).map((value) => (
-            <label
-              key={value}
-              className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-button border border-input-border px-3 text-sm font-bold text-ink has-[:checked]:border-accent-button has-[:checked]:bg-accent-soft"
-            >
-              <input
-                type="radio"
-                name="lay-map-default"
-                value={value}
-                checked={mapDefault === value}
-                onChange={() => {
-                  touch();
-                  setMapDefault(value);
-                }}
-                className="size-5 accent-[var(--color-accent-button)]"
-              />
-              {value === 'satellite' ? (
-                <Satellite aria-hidden="true" className="size-4 shrink-0" />
-              ) : (
-                <MapIcon aria-hidden="true" className="size-4 shrink-0" />
-              )}
-              {p(value === 'satellite' ? 'mapDefault_satellite' : 'mapDefault_map')}
-            </label>
-          ))}
-        </div>
-      </fieldset>
-
       {status === 'invalid' ? (
         <p role="alert" className="text-sm font-bold text-error">
           {message}
         </p>
       ) : null}
       <div className="flex flex-wrap items-center gap-3 border-t border-line pt-4">
-        <button type="submit" disabled={status === 'busy'} className={portalPrimary}>
-          {t('lay_save')}
-        </button>
-        {view.version !== null ? (
+        {canSave ? (
+          <button type="submit" disabled={status === 'busy'} className={portalPrimary}>
+            {t('lay_save')}
+          </button>
+        ) : null}
+        {view.version !== null && canSave ? (
           <button
             type="button"
             disabled={status === 'busy'}

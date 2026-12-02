@@ -1,7 +1,7 @@
 import { z } from '@hono/zod-openapi';
 import type { UserRecord } from '@mechdost/db/repo';
 import { TRADE_STATUSES, type TradeStatus } from '@mechdost/shared/business-codes';
-import { permissionsOf, type Grant } from '@mechdost/shared/rbac';
+import { allCitiesPermissionsOf, permissionsOf, type Grant } from '@mechdost/shared/rbac';
 
 /**
  * The signed-in user as `GET /v1/me` answers it. Password sign-in returns the same view with its token (sign-in speed,
@@ -26,6 +26,11 @@ export const Me = z
       }),
     ),
     permissions: z.array(z.string()),
+    /**
+     * The permissions held through an all-cities staff grant (audit batch B 2026-12-02): admin menus hide platform-wide
+     * screens (errors, usage, customer accounts) from city-scoped staff. A UI hint only; the API checks every call.
+     */
+    allCitiesPermissions: z.array(z.string()),
     /** Trade account status (audience entry design 2026-11-22): `verified` shows the badge. */
     trade: z.object({ status: z.enum(TRADE_STATUSES) }),
     /** True when the user holds a staff grant whose staff session (password + phone code) expired; no permissions leak. */
@@ -59,6 +64,7 @@ export function meView(
       workshopId: g.workshopId,
     })),
     permissions: [...permissionsOf(grants)].sort(),
+    allCitiesPermissions: [...allCitiesPermissionsOf(grants)].sort(),
     trade: { status: trade },
     staffSessionExpired,
   };

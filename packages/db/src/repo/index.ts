@@ -64,6 +64,7 @@ export * from './settings-admin';
 export * from './site-config';
 export * from './partner-invites';
 export * from './partner-applications';
+export * from './mechanic-standing';
 export * from './price-requests';
 export * from './agreements';
 export * from './admin-prices';
@@ -137,6 +138,7 @@ export * from './ustaad-correction';
 // Ustaad Network (spec 23): every name carries the `ustaad` prefix.
 export * from './ustaad';
 export * from './usage';
+export * from './ops-alerts';
 // Delivery agents (spec 24).
 export * from './delivery-common';
 export * from './delivery-agents';

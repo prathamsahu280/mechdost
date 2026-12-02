@@ -3,6 +3,7 @@ import { Hono } from 'hono';
 import { recordAndApplyRazorpayEvent, recordAndApplyRazorpayRefundEvent } from '@mechdost/db/repo';
 import type { SessionCache } from '../auth/session-cache';
 import { ApiError } from '../errors';
+import { apiMetrics } from '../ops/api-metrics';
 import { log } from '../logger';
 import { authenticate, requireCustomerVerified } from '../middleware/auth';
 import { rateLimit, RATE_RULES } from '../middleware/rate-limit';
@@ -109,6 +110,8 @@ export function razorpayWebhookRoutes(deps: AppDeps) {
       if (!secret) return c.notFound();
       const raw = new Uint8Array(await c.req.arrayBuffer());
       if (!webhookSignatureValid(raw, c.req.header('x-razorpay-signature'), secret)) {
+        // Not counted for the ops alerts (security review 2026-12-02): anyone can post junk here, and that must never page
+        // the founder. Only signed webhooks that fail to apply are counted.
         log('warn', 'razorpay_webhook_bad_signature', { requestId: c.get('requestId') });
         return c.text('invalid signature', 400);
       }
@@ -142,6 +145,7 @@ export function razorpayWebhookRoutes(deps: AppDeps) {
                 }
               : null,
         });
+        if (res.outcome === 'mismatch' || res.outcome === 'unknown_refund') apiMetrics.webhookFailure();
         if (res.outcome === 'mismatch' || res.outcome === 'unknown_refund')
           log('error', `razorpay_webhook_refund_${res.outcome}`, {
             requestId: c.get('requestId'),
@@ -159,6 +163,7 @@ export function razorpayWebhookRoutes(deps: AppDeps) {
         payload: payment ? { orderId: payment.orderId, paymentId: payment.id, status: payment.status } : {},
         fact,
       });
+      if (outcome === 'mismatch' || outcome === 'unknown_order') apiMetrics.webhookFailure();
       if (outcome === 'mismatch' || outcome === 'unknown_order' || outcome === 'needs_refund')
         log('error', `razorpay_webhook_${outcome}`, { requestId: c.get('requestId'), event: body.event });
       return c.text('ok', 200);
