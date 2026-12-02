@@ -96,6 +96,8 @@ export function auditPictureCard(i: number, locale: AuditLocale): CatalogueCard 
   return {
     ...auditCard(i, locale),
     category: { slug, name: COPY[locale].category },
+    // The segment tag is drawn on these cards: named in the page language (hard rule 10).
+    segments: [{ code: 'two_wheeler', name: locale === 'hi' ? 'दोपहिया' : 'Two-wheeler' }],
     photo:
       i % 2 === 0
         ? {

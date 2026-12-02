@@ -117,7 +117,7 @@ export function WishlistSectionApi() {
                 className="flex items-center gap-3 rounded-card border border-line-card bg-surface p-3 shadow-card"
               >
                 <Link href={`${prefix}/shop/${i.slug}`} className="shrink-0" tabIndex={-1} aria-hidden="true">
-                  <span className="relative block size-20 overflow-hidden rounded-tile bg-white">
+                  <span className="relative block size-20 overflow-hidden rounded-inset bg-white">
                     {i.photo ? (
                       <>
                         <Image

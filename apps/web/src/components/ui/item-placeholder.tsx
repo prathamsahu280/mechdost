@@ -173,10 +173,11 @@ export function ItemPlaceholder({
       data-product-visual
       {...(fallback ? { 'data-img-fallback-placeholder': '' } : {})}
       className={`flex w-full min-w-0 flex-col [contain:inline-size] items-center justify-center gap-2 overflow-hidden bg-surface-alt ring-1 ring-line ring-inset ${
-        fallback ? 'absolute inset-0' : `relative ${PICTURE_FRAME[size]}`
+        fallback ? 'absolute inset-0 rounded-[inherit]' : `relative ${PICTURE_FRAME[size]}`
       } ${className}`}
     >
       <span
+        data-consistency-exempt="placeholder artwork: the drawing scales with the picture frame, it is not a UI icon"
         className={`grid aspect-square place-items-center rounded-full bg-surface text-muted ring-1 ring-line ${DISC[size]}`}
       >
         <svg

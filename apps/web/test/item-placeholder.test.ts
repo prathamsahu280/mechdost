@@ -178,6 +178,10 @@ describe('placeholder and photo share one frame (no layout shift)', () => {
     expect(web('components/ui/item-placeholder.tsx')).toMatch(/\[contain:inline-size\]/);
   });
 
+  it('the drawing is artwork, exempt from the UI icon-size gate (audit API-PDP-GALLERY-003: thumbnails in buttons)', () => {
+    expect(web('components/ui/item-placeholder.tsx')).toMatch(/data-consistency-exempt="placeholder artwork/);
+  });
+
   it('no "image coming soon" text and no emoji in the placeholder', () => {
     const comp = web('components/ui/item-placeholder.tsx');
     expect(comp).not.toMatch(/coming soon/i);
