@@ -596,6 +596,27 @@ html[data-compare-prompt] .assistant-launcher {
   visibility: hidden;
 }
 
+/* Pages marked data-launcher-compact (the shop listing) show the round 48 px button instead of the "Ask MechDost" pill
+   from 640 px: the pill rested on the last card of the first row at 1440 x 900 (founder 2026-12-03, Q-LAUNCH-1 B). The
+   label stays for screen readers. */
+@media (min-width: 640px) {
+  html:has([data-launcher-compact]) .assistant-launcher {
+    width: 3rem;
+    height: 3rem;
+    min-height: 3rem;
+    padding: 0;
+    border-radius: 9999px;
+  }
+  html:has([data-launcher-compact]) .assistant-launcher > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
 /* A form that carries data-launcher-avoid (the workshop booking form, with prices in its right column) keeps the
    button off the page: a fixed button over the form's right edge covers a price or a control at every scroll
    position, and pages cannot reserve space for something that follows the viewport (QA 2026-11-15, V5). */

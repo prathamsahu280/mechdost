@@ -173,7 +173,10 @@ export default async function ShopPage({ searchParams }: Props) {
   const recent = await recentLabels();
 
   return (
+    // data-launcher-compact: from 640 px the "Ask MechDost" pill is the round 48 px button here, so it never rests on
+    // the grid's last card at the first view (founder 2026-12-03, Q-LAUNCH-1 B; globals.css).
     <Container className="py-10 tab:py-14">
+      <div data-launcher-compact hidden />
       <PageIntro eyebrow={t('eyebrow')} line1={t('titleLine1')} line2={t('titleLine2')} lead={t('lead')} />
       <ClientMessages namespaces={['catalogue', 'categories', 'product', 'pages', 'segments']}>
         <ShopBrowser

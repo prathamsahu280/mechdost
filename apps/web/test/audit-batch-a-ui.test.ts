@@ -131,6 +131,17 @@ describe('launcher clear spot at rest (founder 2026-12-03, Q-LAUNCH-1 B)', () =>
     expect(geo).toMatch(/has\('launcher'\) &&\s*launcherAt &&/);
     expect(geo).toContain('for (const y of [0, document.documentElement.scrollHeight - vh])');
   });
+  it('desktop: map controls top-left from 1024 px, the shop listing shows the round button', () => {
+    const map = read('components/workshops/workshop-map.tsx');
+    expect(map).toContain(
+      "const side = window.matchMedia('(min-width: 1024px)').matches ? 'top-left' : 'top-right';",
+    );
+    expect(map).not.toMatch(/addControl\([^;]*'top-right'\)/);
+    expect(read('app/[locale]/shop/page.tsx')).toContain('<div data-launcher-compact hidden />');
+    expect(read('app/[locale]/globals.css')).toMatch(
+      /html:has\(\[data-launcher-compact\]\) \.assistant-launcher \{\s*width: 3rem;/,
+    );
+  });
   it('phone first views keep controls out of the button lane', () => {
     expect(read('components/catalogue/shop-browser.tsx')).toContain(
       'max-tab:justify-self-start max-tab:px-6',
