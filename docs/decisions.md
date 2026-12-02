@@ -4176,3 +4176,74 @@ Partner selection uses the QA accounts only (never `--include-user`), and "creat
 qualifies. A test workshop still named by QA network rows that cannot be unlinked stays unless `--with-network-links`
 (founder's call, Q-PURGE-3). Spec 14 notes the purge as the one exception to append-only. Runbook
 `docs/runbooks/purge-test-transactions.md`. Not applied yet: waits for the founder's OK (Q-PURGE-1…4).
+
+## 2026-12-02 — Audit batch A fixes (branch fix/audit-batch-a) and founder rulings of the evening
+
+Founder rulings relayed by the lead (2026-12-02):
+
+- **Theme:** keep "follow the phone" (the device's light/dark setting, switching live; an explicit choice still wins).
+  Answers the 2026-11-23 vs 2026-11-27 conflict; no code change.
+- **The 7 QA test mechanic profiles** stay for now.
+- **Copy, only two lines:** the home "How your order reaches you" step 01 no longer promises cash on delivery to
+  everyone ("Browse without a PIN code. Cash on delivery for approved accounts." / hi "बिना पिन कोड के देखें। मंज़ूर
+  अकाउंट के लिए डिलीवरी पर नकद भुगतान।"; decision 2026-11-26 "COD only on request"), and the shop h1 says
+  "Explore products. Across Chhattisgarh." (hi "पूरे छत्तीसगढ़ में।"). Every other marketing line and every policy text
+  unchanged (the shop eyebrow "… · India" and the home "Automotive essentials. Across India." empty-state title were
+  left as they are; the founder decides those).
+- **Grievance officer** stays "To be announced" for now; queued as P0 before launch (Q-GRIEV-1).
+
+Audit fixes (each verified in code first; tests named in docs/progress.md):
+
+- **Mechanic Network header:** the network's name links to `/ustaad` (founder 2026-12-01). Where the name is visible it
+  is a 48 px tall link with the focus ring; where it was screen-reader text only it stays a plain line (no invisible tab
+  stop). Event `ustaad_header_name {}` (spec 12).
+- **"Ask MechDost" never covers a control or a price (supersedes the 2026-11-24 "no JS in the launcher").** CSS alone
+  could not do it: at 390 px the button covered the shop Search button at the first view and a control at 239 of 370
+  scroll positions on /shop (live, 2026-12-02). The launcher now runs one passive scroll/resize check (and three
+  look-agains after each navigation): `document.elementsFromPoint` at its centre and four inset corners; while a
+  control, a label, a short price text or a page-marked `[data-launcher-clear]` area lies under it, it carries
+  `data-over-control` and is `visibility: hidden` (the same "steps aside" treatment as the open banner and the form
+  focus rule). No observer, no React state, no re-render; the check runs in the scroll event, before the frame paints.
+  Rejected: a right gutter (68 px of 390), a body padding only (does not help mid-page), moving the button into the tab
+  bar (founder's navigation). The home hero's photo card is marked `data-launcher-clear` (1440 px). The state audit's
+  `launcher` check is now in every row's base checks and also covers any `[data-floating-overlay]`.
+- **Account › Orders, Service requests, Bulk quotes:** cursor pagination with "Show more" (pages of 20; was the first
+  20 only, hard rule 7); the hidden 50-row cap is gone; shared first page kept for the overview and navigation.
+  Strings `account.listMore`, `account.listMoreFailed`; clicks `account_orders_more`, `account_services_more`,
+  `account_quotes_more`.
+- **Account › Payments (COD):** real sign-in checks cash on delivery for the PIN of the customer's own saved delivery
+  address from `GET /me/addresses` (default delivery address, else the first); the browser demo store is demo-only.
+  With no saved address the check uses the launch city's PIN and says so ("Shown for PIN code {pincode} until you save
+  a delivery address."), and the request form starts with an empty PIN. (`GET /me/cod` requires a PIN.)
+- **Product page LCP:** the first gallery picture carries `fetchpriority="high"` (React copies it onto the preload link
+  it adds); `sizes` is the column width (`(min-width: 1024px) 620px, (min-width: 768px) 45vw, 90vw`). The 1600 px file
+  is still chosen on phones with a pixel ratio above about 1.7 because the stored sizes are 320/640/1600 (640 is too
+  small there); a 960 or 1080 px variant would need storage work and a backfill: queued as Q-IMG-1.
+- **/hi product pages answered 500 under a burst (live 2026-12-02 15:19 UTC):** server logs show two
+  `GET /v1/catalogue/products` calls (the "related products" list) that hung until the API's 10 s timeout (504) while
+  every other call took under 200 ms; the web aborted them at 3 s and the abort rejected the page's `Promise.all`, so
+  the whole page failed. Fix: the related list is optional (`loadApiProductPage`): a failed or slow list leaves the
+  section out; the product call still fails loudly (error boundary, never a page that looks real). Not established:
+  why those two list calls hung (both the API timeout and the pool's `connect_timeout` are 10 s; the request log has no
+  query detail). Follow-up for the lead (not done here): log which stage a 504 was in, and check new-connection opens
+  under a burst (pool max 10, two kept warm).
+- **SEO:** `/roadside` (now with a canonical) and `/partners/apply/delivery_agent` are in sitemap.xml. `/ustaad` and
+  `/garage` stay out: both are `noindex` signed-in screens (spec 23 § 13; My Garage). `/ustaad` has its own title and
+  description once the network is open (name from `ustaad.shell.brand`, line from `home.mechanicsBand.lead`); the
+  not-found page is titled "Page not found" (en + hi) through the catch-all route.
+- **Admin chatbot topic** "Mechanic Network" / "मैकेनिक नेटवर्क" (founder 2026-11-27).
+- **Tap targets (WCAG 2.5.8):** breadcrumb and back links are `inline-flex min-h-6`; the in-sentence links ("Read the
+  policy" on the product page and in checkout, Google's Privacy Policy / Terms under the sign-in form) are 24 px inline
+  blocks on a 24 px line. The seller application's mobile field has the sign-up "+91" prefix (shared `PhonePrefix`) and
+  its consent box is the standard 24 px checkbox.
+- **Sign-up heading:** the sign-in page's h1 reads "Join MechDost" / "MechDost से जुड़ें" while the flow is in sign-up
+  (CSS on `data-auth-flow`, no extra JS).
+- **Shop:** the category chip row fades at the edge that has more (`.scroll-fade-x`, scroll-driven where supported,
+  right edge only elsewhere) and scrolls the chosen chip into view (row only, never the page); search, category and sort
+  fields have `scroll-margin` so their labels clear the sticky header.
+- **Workshops empty result:** the "no workshop" card has its one next action (workshop mode: "Let MechDost choose",
+  which opens the request form; home mode: "Book at a workshop"; demo: "Show all workshops"); the sort line is hidden
+  when nothing was found; "At the workshop" / "At my home" are an equal-width pair. Clicks
+  `finder_empty_let_mechdost_choose`, `finder_empty_book_at_workshop`, `finder_empty_show_all`.
+- **WhatsApp button colour:** kept. "Ask about this product" uses `bg-whatsapp`, i.e. the approved token
+  `--color-whatsapp` (#167b42, design-system token table; white text about 5.3:1); no change.

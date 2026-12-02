@@ -235,3 +235,10 @@ product pages.** Guard: `apps/web/test/personalisation.test.ts`.
 
 - `GET /v1/me/garage` took four 504s (10 s) for a customer with several vehicles: `listGarage` ran the whole single-vehicle read once per vehicle in sequence (73 queries for six vehicles). It now loads catalogue, overrides, latest checks, papers, lead days, history (jobs, lines, owner logs), readings, reminder state and last reading for all vehicles together (`loadGarageInputs` in `packages/db/src/repo/garage-read.ts`, `loadCataloguesFor` in `garage-common.ts`): 12 queries however many vehicles, every one on an existing index (`vehicle_part_checks_latest_idx`, `vehicle_papers_vehicle_kind_uq`, `vehicle_service_logs_vehicle_idx`, `vehicle_odometer_log_vehicle_idx`, `service_requests(vehicle_id)`, `garage_reminder_state` PK). The single-vehicle page uses the same loader. Test: `packages/db/test/garage-list.test.ts` (answer equals the per-vehicle read; query count bound).
 - Web (2026-11-29): the page now reads every vehicle with ONE call, `GET /v1/me/garage/full` (`listGarageFull`, same batched loader, queries one by one), instead of the list plus N full reads; a load slower than 8 s shows "Still loading… / Try again" instead of an endless skeleton.
+
+## Product page LCP picture (2026-12-02, audit batch A)
+
+The first gallery picture has `fetchpriority="high"` and `sizes` equal to its column (`(min-width: 1024px) 620px,
+(min-width: 768px) 45vw, 90vw`). Phones above about 1.7 DPR still load the 1600 px file (stored sizes 320/640/1600);
+a middle size is Q-IMG-1. An optional list on a page ("related products") must never fail the page: a failed list call
+leaves the section out (`loadApiProductPage`, live 500s under a burst 2026-12-02).

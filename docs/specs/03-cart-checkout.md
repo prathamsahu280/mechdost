@@ -306,3 +306,9 @@ Ustaad, minimums, city override), `apps/api/test/cod-requests.test.ts` (HTTP, ro
 **QA batch DC (2026-11-29).** `POST /me/cod/requests` limit (5 a day) counts created requests only (in the repository);
 `eligibility.askAgainAt` (ISO) tells a turned-down customer when they may ask again (checkout and Account → Payments show
 the date in IST); checkout treats every non-shop signed-in role as a buyer.
+
+## Account › Payments uses the saved address (2026-12-02, audit batch A)
+
+Real sign-in checks cash on delivery for the PIN of the customer's own saved delivery address (`GET /me/addresses`:
+default delivery address, else the first). With none saved, the launch city's PIN is used and the line says so; the
+request form starts with an empty PIN. Account lists (orders, service requests, quotes) page by cursor with "Show more".

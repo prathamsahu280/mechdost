@@ -5,9 +5,12 @@
  * passes `document.elementsFromPoint`.
  */
 
-/** What the button must never cover (labels included: tapping one toggles its control). */
+/**
+ * What the button must never cover (labels included: tapping one toggles its control), plus anything a page marks
+ * `data-launcher-clear` (the home hero's photo card, whose corner it sat on at 1440 px).
+ */
 export const LAUNCHER_AVOID =
-  'a[href], button, input:not([type="hidden"]), select, textarea, summary, label, [role="button"], [role="link"], [role="tab"], [role="checkbox"], [role="radio"], [role="switch"], [tabindex]:not([tabindex="-1"])';
+  '[data-launcher-clear], a[href], button, input:not([type="hidden"]), select, textarea, summary, label, [role="button"], [role="link"], [role="tab"], [role="checkbox"], [role="radio"], [role="switch"], [tabindex]:not([tabindex="-1"])';
 
 interface Box {
   left: number;

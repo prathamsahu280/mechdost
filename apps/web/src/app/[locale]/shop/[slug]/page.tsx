@@ -302,7 +302,8 @@ export default async function ProductPage({ params }: Props) {
                     photo={p}
                     size="hero"
                     priority={i === 0}
-                    sizes="(min-width: 1024px) 560px, 100vw"
+                    // The column's real width: the page has 5 % side padding; two columns from 768 px.
+                    sizes="(min-width: 1024px) 620px, (min-width: 768px) 45vw, 90vw"
                     fallbackKind={placeholderKind}
                     brand={product.brand}
                   />

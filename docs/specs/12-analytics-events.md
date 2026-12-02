@@ -496,3 +496,10 @@ adds sections `analytics|pinned`; `admin_ustaad_console_action` adds `pin|unpin|
 (`ustaad_events`, with `audit_log` for staff): `post_pinned`, `post_unpinned`, `post_featured`, `post_unfeatured`
 (reason code, `until`), and `staff_opened` with `via: in_network` for a report a staff member opened from the network.
 The network analytics roll-up reads the network tables and `ustaad_member_active_days`, never `events`.
+
+## Audit batch A clicks (2026-12-02, decisions 2026-12-02 "Audit batch A fixes")
+
+Client clicks through `data-track` (no properties, no ids): `ustaad_header_name` (network name in the network header,
+typed in `USTAAD_CLIENT_EVENT_SCHEMAS`), `account_orders_more`, `account_services_more`, `account_quotes_more`
+("Show more" on the account lists), `finder_empty_let_mechdost_choose`, `finder_empty_book_at_workshop`,
+`finder_empty_show_all` (the one action of the empty workshop result).

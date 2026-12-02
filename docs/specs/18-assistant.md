@@ -198,3 +198,11 @@ Evidence: `docs/research/my-garage-ai-how-to.md`. Everything stays OFF. Each ite
 - **Voice** (`stt.ts`): Sarvam sends `language_code=hi-IN`, `mode=codemix` and `keyterms` (up to 50 catalogue part names + brands, saaras:v4 only); `GARAGE_STT_HINDI_HINTS=false` restores auto-detect. Tests `test/garage-ai-stt-params.test.ts` (fake fetch, no vendor).
 - **Paper validators** (`paper-rules.ts`, called from `interpretPaperRead`): registration shape and state/UT list incl. BH series with OCR-confusion repair (O/I/S/B/Z, at most two changes, four-digit serial), validity span per kind, licence/insurance number shape, Devanagari date digits. The result is a draft: nothing is saved by the API, the UI says "check each field, then add them in Papers". Not built: comparing the paper's registration with the garage vehicle's (the AI vehicle facts deliberately carry no registration; queued with Q-GARAGE-AI-5). Tests `test/garage-ai-paper-rules.test.ts`.
 - **Eval set** (`garage-ai/eval/qa-set.ts`, `grade.ts`, CLI `src/cli/garage-ai-eval.ts`, script `eval:garage-ai`): see the decision. Model-free tests `test/garage-ai-eval-set.test.ts` prove every correct answer (arithmetic included) passes the code checks and a wrong figure does not. The real run is manual only.
+
+## Launcher never covers a control (2026-12-02, audit batch A)
+
+The launcher checks what lies under it after each scroll and resize (passive listeners, plus three look-agains after a
+navigation) with `document.elementsFromPoint` at its centre and four inset corners (`lib/launcher-clearance.ts`). While
+a control, label, short price text or a `[data-launcher-clear]` area is under it, it is marked `data-over-control` and
+hidden (CSS). Supersedes "no JS in the launcher" (2026-11-24); still no observer. Tests:
+`apps/web/test/launcher-clearance.test.ts`, state-audit `launcher` check in every row's base checks.

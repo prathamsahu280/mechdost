@@ -1,3 +1,18 @@
+## 2026-12-02 night - Audit batch A fixes (branch fix/audit-batch-a, pushed, NOT merged or deployed)
+
+Thirteen audit findings plus the founder's evening rulings (decisions 2026-12-02 "Audit batch A fixes"): network name
+links to /ustaad; "Ask MechDost" steps aside over any control or price (passive scroll check, state-audit `launcher`
+check now in every row); account Orders/Services/Quotes "Show more" (cursor); Account › Payments uses the saved
+address PIN; product LCP picture `fetchpriority="high"` + column `sizes`; /hi product 500s under a burst traced to two
+hung related-products list calls (504 after 10 s) and fixed by making the list optional (API cause of the hang not
+established, follow-up listed); sitemap adds /roadside and the delivery-agent form (/ustaad and /garage stay noindex);
+/ustaad and 404 titles; admin chatbot "Mechanic Network"; 24 px tap targets, seller "+91" field and checkbox; sign-up
+h1 "Join MechDost"; shop chip fade + chosen chip in view + field scroll-margin; workshops empty card with one action,
+no sort line, equal-width pair; WhatsApp colour kept (approved token). Copy: home step 01 COD line and shop h1
+"Across Chhattisgarh" (founder). Queued: Q-GRIEV-1 (P0), Q-IMG-1. Tests: `apps/web/test/{paged-rows,product-page-load,
+launcher-clearance,audit-batch-a-ui}.test.ts`, additions in `cod-view`, `seo`, `site-chrome-fit`, `ustaad-u1-shell`.
+Next (lead): review, run the full state audit (the `launcher` check is new in every row), merge, deploy, check live.
+
 ## 2026-12-02 evening - LEDGER: chat v2 + placeholders LIVE (30ca703e), test data purged on live, My Garage bay in progress
 
 - LIVE 30ca703e (CI + Deploy green, 0 5xx): "Ask MechDost" chat sheet v2, image placeholders. Checked live at 320 px: sheet fits, no sideways scroll.

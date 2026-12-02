@@ -78,6 +78,18 @@ describe('tap targets of 24 px (WCAG 2.5.8)', () => {
   });
 });
 
+describe('product page LCP picture', () => {
+  it('the first gallery picture loads at high priority with the column width as sizes', () => {
+    expect(read('components/catalogue/product-photo.tsx')).toContain(
+      "...(priority ? { fetchPriority: 'high' as const } : {})",
+    );
+    const page = read('app/[locale]/shop/[slug]/page.tsx');
+    expect(page).toMatch(
+      /priority=\{i === 0\}[\s\S]{0,160}sizes="\(min-width: 1024px\) 620px, \(min-width: 768px\) 45vw, 90vw"/,
+    );
+  });
+});
+
 describe('sign-up heading follows the mode (en + hi)', () => {
   it('the page h1 swaps by CSS on data-auth-flow', () => {
     expect(read('app/[locale]/login/page.tsx')).toContain(
