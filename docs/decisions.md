@@ -4176,3 +4176,18 @@ Partner selection uses the QA accounts only (never `--include-user`), and "creat
 qualifies. A test workshop still named by QA network rows that cannot be unlinked stays unless `--with-network-links`
 (founder's call, Q-PURGE-3). Spec 14 notes the purge as the one exception to append-only. Runbook
 `docs/runbooks/purge-test-transactions.md`. Not applied yet: waits for the founder's OK (Q-PURGE-1…4).
+
+## 2026-12-02 - My Garage vehicle pictures: free-licensed real photos (Wikimedia Commons), never scraped
+
+Founder: real vehicle images instead of drawn placeholders, no paid illustrators or 3D artists, "the ways that work
+for free"; he suggested copying CRED's images. Decided: **no image from CRED, CarDekho, CarWale, BikeWale, ZigWheels,
+OEM press kits or any source without a free licence.** Allowed: Wikimedia Commons (CC0, Public domain, CC BY, CC BY-SA),
+Unsplash, Pexels, Pixabay, each photo's own licence page checked. Commons files whose licence came from YouTube or
+Flickr must show a passed licence review. Every photo is recorded in `packages/db/seed/vehicle-photos/manifest.json`
+(author, licence and URLs from the Commons API, modification codes) and processed by
+`packages/db/scripts/vehicle-photos/process.py` (plates blurred, background removed with rembg, MechDost studio canvas,
+WebP + AVIF 640/1280) on a GitHub runner, never on the founder's PC; originals are not committed. **Edited CC BY-SA
+photos are shared under the same CC BY-SA version**, and the app must credit every photo (Photo credits page + a
+"Photo: author, licence" line where shown; Q-GAR-PHOTO-1, not built). A copyright licence does not clear trademarks
+or designs: photos only identify the owner's vehicle. Models without a usable photo keep the drawn art (gaps in the
+manifest). Research: `docs/research/garage-vehicle-imagery.md` § Free licensed photos.

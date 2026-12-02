@@ -1,0 +1,870 @@
+{
+  "version": 1,
+  "generatedFrom": "packages/db/seed/vehicle-photos/manifest.json",
+  "modificationCodes": [
+    "bg_removed",
+    "plate_blurred",
+    "cropped",
+    "resized",
+    "shadow_added",
+    "recentred",
+    "flipped"
+  ],
+  "photos": [
+    {
+      "slug": "bajaj-avenger-cruise-220-2w",
+      "author": "Prateek Dubey",
+      "licence": "CC BY 3.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
+      "source": "wikimedia-commons",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Bajaj_Avenger_220_India_(side_view).jpg",
+      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
+      "files": [
+        "/vehicles/bajaj-avenger-cruise-220-2w-640.avif",
+        "/vehicles/bajaj-avenger-cruise-220-2w-640.webp",
+        "/vehicles/bajaj-avenger-cruise-220-2w-1280.avif",
+        "/vehicles/bajaj-avenger-cruise-220-2w-1280.webp"
+      ]
+    },
+    {
+      "slug": "bajaj-platina-100-2w",
+      "author": "Rameshpayan27",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "wikimedia-commons",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Bajaj_Platina_110_cc.jpg",
+      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
+      "files": [
+        "/vehicles/bajaj-platina-100-2w-640.avif",
+        "/vehicles/bajaj-platina-100-2w-640.webp",
+        "/vehicles/bajaj-platina-100-2w-1280.avif",
+        "/vehicles/bajaj-platina-100-2w-1280.webp"
+      ]
+    },
+    {
+      "slug": "bajaj-pulsar-150-2w",
+      "author": "Subhash Chandra from Bangalore, India",
+      "licence": "CC BY 2.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+      "source": "wikimedia-commons",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Red_Bajaj_Pulsar_outside_hotel_in_Goa.jpg",
+      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"],
+      "files": [
+        "/vehicles/bajaj-pulsar-150-2w-640.avif",
+        "/vehicles/bajaj-pulsar-150-2w-640.webp",
+        "/vehicles/bajaj-pulsar-150-2w-1280.avif",
+        "/vehicles/bajaj-pulsar-150-2w-1280.webp"
+      ]
+    },
+    {
+      "slug": "bajaj-pulsar-ns160-2w",
+      "author": "Sijawd",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "wikimedia-commons",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:BAJAJ_Pulsar_NS160.jpg",
+      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"],
+      "files": [
+        "/vehicles/bajaj-pulsar-ns160-2w-640.avif",
+        "/vehicles/bajaj-pulsar-ns160-2w-640.webp",
+        "/vehicles/bajaj-pulsar-ns160-2w-1280.avif",
+        "/vehicles/bajaj-pulsar-ns160-2w-1280.webp"
+      ]
+    },
+    {
+      "slug": "bajaj-pulsar-ns200-2w",
+      "author": "EEIM",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "wikimedia-commons",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Bj_Pulsar_NS_200.jpg",
+      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
+      "files": [
+        "/vehicles/bajaj-pulsar-ns200-2w-640.avif",
+        "/vehicles/bajaj-pulsar-ns200-2w-640.webp",
+        "/vehicles/bajaj-pulsar-ns200-2w-1280.avif",
+        "/vehicles/bajaj-pulsar-ns200-2w-1280.webp"
+      ]
+    },
+    {
+      "slug": "bajaj-re-3w",
+      "author": "Edward Middleton",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "wikimedia-commons",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Mozambique_155.jpg",
+      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"],
+      "files": [
+        "/vehicles/bajaj-re-3w-640.avif",
+        "/vehicles/bajaj-re-3w-640.webp",
+        "/vehicles/bajaj-re-3w-1280.avif",
+        "/vehicles/bajaj-re-3w-1280.webp"
+      ]
+    },
+    {
+      "slug": "hero-honda-cbz-xtreme-2w",
+      "author": "Sonachalam 2k Ramalingame",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "wikimedia-commons",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Hero_Honda_CBZ_Xtreme_2007_Model.jpg",
+      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
+      "files": [
+        "/vehicles/hero-honda-cbz-xtreme-2w-640.avif",
+        "/vehicles/hero-honda-cbz-xtreme-2w-640.webp",
+        "/vehicles/hero-honda-cbz-xtreme-2w-1280.avif",
+        "/vehicles/hero-honda-cbz-xtreme-2w-1280.webp"
+      ]
+    },
+    {
+      "slug": "hero-honda-pleasure-2w",
+      "author": "David Brossard ; cropped by Physikusin",
+      "licence": "CC BY-SA 2.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "source": "wikimedia-commons",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Hero_Honda_Pleasure_(side_view).jpg",
+      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"],
+      "files": [
+        "/vehicles/hero-honda-pleasure-2w-640.avif",
+        "/vehicles/hero-honda-pleasure-2w-640.webp",
+        "/vehicles/hero-honda-pleasure-2w-1280.avif",
+        "/vehicles/hero-honda-pleasure-2w-1280.webp"
+      ]
+    },
+    {
+      "slug": "hero-honda-splendor-nxg-2w",
+      "author": "Sonachalam 2k Ramalingame",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "wikimedia-commons",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Hero_Honda_Splendor_NXG.jpg",
+      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
+      "files": [
+        "/vehicles/hero-honda-splendor-nxg-2w-640.avif",
+        "/vehicles/hero-honda-splendor-nxg-2w-640.webp",
+        "/vehicles/hero-honda-splendor-nxg-2w-1280.avif",
+        "/vehicles/hero-honda-splendor-nxg-2w-1280.webp"
+      ]
+    },
+    {
+      "slug": "hero-motocorp-splendor-ismart-2w",
+      "author": "Sonachalam 2k Ramalingame",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "wikimedia-commons",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Hero_Splendor_ISMART_110_2017.jpg",
+      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"],
+      "files": [
+        "/vehicles/hero-motocorp-splendor-ismart-2w-640.avif",
+        "/vehicles/hero-motocorp-splendor-ismart-2w-640.webp",
+        "/vehicles/hero-motocorp-splendor-ismart-2w-1280.avif",
+        "/vehicles/hero-motocorp-splendor-ismart-2w-1280.webp"
+      ]
+    },
+    {
+      "slug": "hero-motocorp-splendor-plus-2w",
+      "author": "Sonachalam 2k Ramalingame",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "wikimedia-commons",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Hero_Splendor_Plus_i3s_All_Black_Edition_and_IBS_2023_model_Non-_Xtec_PGM_FI_Model.png",
+      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
+      "files": [
+        "/vehicles/hero-motocorp-splendor-plus-2w-640.avif",
+        "/vehicles/hero-motocorp-splendor-plus-2w-640.webp",
+        "/vehicles/hero-motocorp-splendor-plus-2w-1280.avif",
+        "/vehicles/hero-motocorp-splendor-plus-2w-1280.webp"
+      ]
+    },
+    {
+      "slug": "hero-motocorp-xtreme-160r-4v-2w",
+      "author": "802xr",
+      "licence": "CC BY 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+      "source": "wikimedia-commons",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Hero_Xtreme_160R_4V_2027.jpg",
+      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
+      "files": [
+        "/vehicles/hero-motocorp-xtreme-160r-4v-2w-640.avif",
+        "/vehicles/hero-motocorp-xtreme-160r-4v-2w-640.webp",
+        "/vehicles/hero-motocorp-xtreme-160r-4v-2w-1280.avif",
+        "/vehicles/hero-motocorp-xtreme-160r-4v-2w-1280.webp"
+      ]
+    },
+    {
+      "slug": "honda-activa-2w",
+      "author": "Anant77",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "wikimedia-commons",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Honda_Activa_2006_model.jpg",
+      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
+      "files": [
+        "/vehicles/honda-activa-2w-640.avif",
+        "/vehicles/honda-activa-2w-640.webp",
+        "/vehicles/honda-activa-2w-1280.avif",
+        "/vehicles/honda-activa-2w-1280.webp"
+      ]
+    },
+    {
+      "slug": "honda-city-4w",
+      "author": "Thitichai R",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "wikimedia-commons",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Honda_City_2020.jpg",
+      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
+      "files": [
+        "/vehicles/honda-city-4w-640.avif",
+        "/vehicles/honda-city-4w-640.webp",
+        "/vehicles/honda-city-4w-1280.avif",
+        "/vehicles/honda-city-4w-1280.webp"
+      ]
+    },
+    {
+      "slug": "honda-dio-2w",
+      "author": "Rajiv6212",
+      "licence": "CC BY-SA 3.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "source": "wikimedia-commons",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Honda_Dio_HET_2013.jpg",
+      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
+      "files": [
+        "/vehicles/honda-dio-2w-640.avif",
+        "/vehicles/honda-dio-2w-640.webp",
+        "/vehicles/honda-dio-2w-1280.avif",
+        "/vehicles/honda-dio-2w-1280.webp"
+      ]
+    },
+    {
+      "slug": "honda-unicorn-2w",
+      "author": "Jonathan Cumini",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "wikimedia-commons",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Honda_Unicorn_(Space_Grey).jpg",
+      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
+      "files": [
+        "/vehicles/honda-unicorn-2w-640.avif",
+        "/vehicles/honda-unicorn-2w-640.webp",
+        "/vehicles/honda-unicorn-2w-1280.avif",
+        "/vehicles/honda-unicorn-2w-1280.webp"
+      ]
+    },
+    {
+      "slug": "hyundai-creta-4w",
+      "author": "Dinkun Chen",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "wikimedia-commons",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:HYUNDAI_CRETA_,_iX25_(SU2)_China_(5).jpg",
+      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"],
+      "files": [
+        "/vehicles/hyundai-creta-4w-640.avif",
+        "/vehicles/hyundai-creta-4w-640.webp",
+        "/vehicles/hyundai-creta-4w-1280.avif",
+        "/vehicles/hyundai-creta-4w-1280.webp"
+      ]
+    },
+    {
+      "slug": "hyundai-grand-i10-nios-4w",
+      "author": "RL GNZLZ",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "wikimedia-commons",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Hyundai_Grand_i10_1.2_Design_2026.jpg",
+      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"],
+      "files": [
+        "/vehicles/hyundai-grand-i10-nios-4w-640.avif",
+        "/vehicles/hyundai-grand-i10-nios-4w-640.webp",
+        "/vehicles/hyundai-grand-i10-nios-4w-1280.avif",
+        "/vehicles/hyundai-grand-i10-nios-4w-1280.webp"
+      ]
+    },
+    {
+      "slug": "hyundai-i20-4w",
+      "author": "Alexander Migl",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "wikimedia-commons",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Hyundai_i20_(BC3)_1X7A6488.jpg",
+      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"],
+      "files": [
+        "/vehicles/hyundai-i20-4w-640.avif",
+        "/vehicles/hyundai-i20-4w-640.webp",
+        "/vehicles/hyundai-i20-4w-1280.avif",
+        "/vehicles/hyundai-i20-4w-1280.webp"
+      ]
+    },
+    {
+      "slug": "hyundai-venue-4w",
+      "author": "Ethan Llamas",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "wikimedia-commons",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Hyundai_Venue_QX1_1.6_GL_Atlas_White.jpg",
+      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"],
+      "files": [
+        "/vehicles/hyundai-venue-4w-640.avif",
+        "/vehicles/hyundai-venue-4w-640.webp",
+        "/vehicles/hyundai-venue-4w-1280.avif",
+        "/vehicles/hyundai-venue-4w-1280.webp"
+      ]
+    },
+    {
+      "slug": "kia-seltos-4w",
+      "author": "Benespit",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "wikimedia-commons",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:0_Kia_Seltos_1.jpg",
+      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"],
+      "files": [
+        "/vehicles/kia-seltos-4w-640.avif",
+        "/vehicles/kia-seltos-4w-640.webp",
+        "/vehicles/kia-seltos-4w-1280.avif",
+        "/vehicles/kia-seltos-4w-1280.webp"
+      ]
+    },
+    {
+      "slug": "kia-sonet-4w",
+      "author": "Ganesh Mohan T",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "wikimedia-commons",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Kia_Sonet_03.jpg",
+      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
+      "files": [
+        "/vehicles/kia-sonet-4w-640.avif",
+        "/vehicles/kia-sonet-4w-640.webp",
+        "/vehicles/kia-sonet-4w-1280.avif",
+        "/vehicles/kia-sonet-4w-1280.webp"
+      ]
+    },
+    {
+      "slug": "mahindra-bolero-4w",
+      "author": "RaNK001",
+      "licence": "CC BY-SA 3.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "source": "wikimedia-commons",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Mahindra_Bolero_ZLX.jpg",
+      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"],
+      "files": [
+        "/vehicles/mahindra-bolero-4w-640.avif",
+        "/vehicles/mahindra-bolero-4w-640.webp",
+        "/vehicles/mahindra-bolero-4w-1280.avif",
+        "/vehicles/mahindra-bolero-4w-1280.webp"
+      ]
+    },
+    {
+      "slug": "mahindra-bolero-camper-4w",
+      "author": "Ominae",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "wikimedia-commons",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Mahindra_Bolero_Camper_Front.JPG",
+      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"],
+      "files": [
+        "/vehicles/mahindra-bolero-camper-4w-640.avif",
+        "/vehicles/mahindra-bolero-camper-4w-640.webp",
+        "/vehicles/mahindra-bolero-camper-4w-1280.avif",
+        "/vehicles/mahindra-bolero-camper-4w-1280.webp"
+      ]
+    },
+    {
+      "slug": "mahindra-scorpio-n-4w",
+      "author": "LuvsMG481",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "wikimedia-commons",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:2024_Mahindra_Scorpio_Z8L_front.jpg",
+      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"],
+      "files": [
+        "/vehicles/mahindra-scorpio-n-4w-640.avif",
+        "/vehicles/mahindra-scorpio-n-4w-640.webp",
+        "/vehicles/mahindra-scorpio-n-4w-1280.avif",
+        "/vehicles/mahindra-scorpio-n-4w-1280.webp"
+      ]
+    },
+    {
+      "slug": "mahindra-thar-4w",
+      "author": "Ank Kumar",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "wikimedia-commons",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Mahindra_Thar_SUV_in_%22Red_Rage%22_color_at_Ashiana_Brahmanda,_East_Singbhum_India_(Ank_Kumar,_Infosys_limited)_02.jpg",
+      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"],
+      "files": [
+        "/vehicles/mahindra-thar-4w-640.avif",
+        "/vehicles/mahindra-thar-4w-640.webp",
+        "/vehicles/mahindra-thar-4w-1280.avif",
+        "/vehicles/mahindra-thar-4w-1280.webp"
+      ]
+    },
+    {
+      "slug": "mahindra-thar-roxx-4w",
+      "author": "The Drivers Hub",
+      "licence": "CC BY 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+      "source": "wikimedia-commons",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Mahindra_Thar_ROXX_on_dirt.jpg",
+      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
+      "files": [
+        "/vehicles/mahindra-thar-roxx-4w-640.avif",
+        "/vehicles/mahindra-thar-roxx-4w-640.webp",
+        "/vehicles/mahindra-thar-roxx-4w-1280.avif",
+        "/vehicles/mahindra-thar-roxx-4w-1280.webp"
+      ]
+    },
+    {
+      "slug": "mahindra-xuv-3xo-4w",
+      "author": "LuvsMG481",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "wikimedia-commons",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:2025_Mahindra_XUV_3XO_AX7L_front.jpg",
+      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"],
+      "files": [
+        "/vehicles/mahindra-xuv-3xo-4w-640.avif",
+        "/vehicles/mahindra-xuv-3xo-4w-640.webp",
+        "/vehicles/mahindra-xuv-3xo-4w-1280.avif",
+        "/vehicles/mahindra-xuv-3xo-4w-1280.webp"
+      ]
+    },
+    {
+      "slug": "mahindra-xuv700-4w",
+      "author": "LuvsMG481",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "wikimedia-commons",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:2023_Mahindra_XUV700_AX7L_front.jpg",
+      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"],
+      "files": [
+        "/vehicles/mahindra-xuv700-4w-640.avif",
+        "/vehicles/mahindra-xuv700-4w-640.webp",
+        "/vehicles/mahindra-xuv700-4w-1280.avif",
+        "/vehicles/mahindra-xuv700-4w-1280.webp"
+      ]
+    },
+    {
+      "slug": "maruti-suzuki-alto-800-4w",
+      "author": "Biswarup Ganguly",
+      "licence": "CC BY 3.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
+      "source": "wikimedia-commons",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Maruti_Suzuki_-_Alto_800_LXi.JPG",
+      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"],
+      "files": [
+        "/vehicles/maruti-suzuki-alto-800-4w-640.avif",
+        "/vehicles/maruti-suzuki-alto-800-4w-640.webp",
+        "/vehicles/maruti-suzuki-alto-800-4w-1280.avif",
+        "/vehicles/maruti-suzuki-alto-800-4w-1280.webp"
+      ]
+    },
+    {
+      "slug": "maruti-suzuki-celerio-4w",
+      "author": "Biswarup Ganguly",
+      "licence": "CC BY 3.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
+      "source": "wikimedia-commons",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Maruti_Suzuki_-_Celerio_VXi_-_WB_06_P_2535_-_Kolkata_20170915131253.jpg",
+      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
+      "files": [
+        "/vehicles/maruti-suzuki-celerio-4w-640.avif",
+        "/vehicles/maruti-suzuki-celerio-4w-640.webp",
+        "/vehicles/maruti-suzuki-celerio-4w-1280.avif",
+        "/vehicles/maruti-suzuki-celerio-4w-1280.webp"
+      ]
+    },
+    {
+      "slug": "maruti-suzuki-dzire-4w",
+      "author": "Biswarup Ganguly",
+      "licence": "CC BY 3.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
+      "source": "wikimedia-commons",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Maruti_Suzuki_Dzire_VXi_VVT_(front).JPG",
+      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
+      "files": [
+        "/vehicles/maruti-suzuki-dzire-4w-640.avif",
+        "/vehicles/maruti-suzuki-dzire-4w-640.webp",
+        "/vehicles/maruti-suzuki-dzire-4w-1280.avif",
+        "/vehicles/maruti-suzuki-dzire-4w-1280.webp"
+      ]
+    },
+    {
+      "slug": "maruti-suzuki-ertiga-4w",
+      "author": "Ramakrishna Mission Vidyapith",
+      "licence": "Public domain",
+      "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "source": "wikimedia-commons",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:2022_Maruti_Suzuki_Ertiga_LXi.jpg",
+      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
+      "files": [
+        "/vehicles/maruti-suzuki-ertiga-4w-640.avif",
+        "/vehicles/maruti-suzuki-ertiga-4w-640.webp",
+        "/vehicles/maruti-suzuki-ertiga-4w-1280.avif",
+        "/vehicles/maruti-suzuki-ertiga-4w-1280.webp"
+      ]
+    },
+    {
+      "slug": "maruti-suzuki-swift-4w",
+      "author": "Premnath Kudva",
+      "licence": "CC BY-SA 3.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "source": "wikimedia-commons",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Maruti_Suzuki_Swift_2098.JPG",
+      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
+      "files": [
+        "/vehicles/maruti-suzuki-swift-4w-640.avif",
+        "/vehicles/maruti-suzuki-swift-4w-640.webp",
+        "/vehicles/maruti-suzuki-swift-4w-1280.avif",
+        "/vehicles/maruti-suzuki-swift-4w-1280.webp"
+      ]
+    },
+    {
+      "slug": "maruti-suzuki-swift-dzire-4w",
+      "author": "Aman Gupta",
+      "licence": "CC BY-SA 3.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "source": "wikimedia-commons",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Maruti_Suzuki_Swift_Dzire.jpg",
+      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"],
+      "files": [
+        "/vehicles/maruti-suzuki-swift-dzire-4w-640.avif",
+        "/vehicles/maruti-suzuki-swift-dzire-4w-640.webp",
+        "/vehicles/maruti-suzuki-swift-dzire-4w-1280.avif",
+        "/vehicles/maruti-suzuki-swift-dzire-4w-1280.webp"
+      ]
+    },
+    {
+      "slug": "maruti-suzuki-vitara-brezza-4w",
+      "author": "Ank Kumar",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "wikimedia-commons",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Maruti_Suzuki%27s_Vitara_Brezza_ZDi_Plus_compact_SUV_(Ank_Kumar,_Infosys_Limited)_01.jpg",
+      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"],
+      "files": [
+        "/vehicles/maruti-suzuki-vitara-brezza-4w-640.avif",
+        "/vehicles/maruti-suzuki-vitara-brezza-4w-640.webp",
+        "/vehicles/maruti-suzuki-vitara-brezza-4w-1280.avif",
+        "/vehicles/maruti-suzuki-vitara-brezza-4w-1280.webp"
+      ]
+    },
+    {
+      "slug": "maruti-suzuki-wagon-r-4w",
+      "author": "TTTNIS",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "wikimedia-commons",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:2023_Maruti_Suzuki_Wagon_R_CBG.jpg",
+      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
+      "files": [
+        "/vehicles/maruti-suzuki-wagon-r-4w-640.avif",
+        "/vehicles/maruti-suzuki-wagon-r-4w-640.webp",
+        "/vehicles/maruti-suzuki-wagon-r-4w-1280.avif",
+        "/vehicles/maruti-suzuki-wagon-r-4w-1280.webp"
+      ]
+    },
+    {
+      "slug": "ola-electric-s1-2w",
+      "author": "Jinoy Tom Jacob",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "wikimedia-commons",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Ola_electric_scooter.jpg",
+      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"],
+      "files": [
+        "/vehicles/ola-electric-s1-2w-640.avif",
+        "/vehicles/ola-electric-s1-2w-640.webp",
+        "/vehicles/ola-electric-s1-2w-1280.avif",
+        "/vehicles/ola-electric-s1-2w-1280.webp"
+      ]
+    },
+    {
+      "slug": "ola-electric-s1-pro-2w",
+      "author": "SnapMeUp",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "wikimedia-commons",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:OLA_S1_Pro_Gen_1_Electric_Scooter.jpg",
+      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
+      "files": [
+        "/vehicles/ola-electric-s1-pro-2w-640.avif",
+        "/vehicles/ola-electric-s1-pro-2w-640.webp",
+        "/vehicles/ola-electric-s1-pro-2w-1280.avif",
+        "/vehicles/ola-electric-s1-pro-2w-1280.webp"
+      ]
+    },
+    {
+      "slug": "renault-kwid-4w",
+      "author": "NaBUru38",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "wikimedia-commons",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Renault_Kwid_2017_in_Montevideo_(front).jpg",
+      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"],
+      "files": [
+        "/vehicles/renault-kwid-4w-640.avif",
+        "/vehicles/renault-kwid-4w-640.webp",
+        "/vehicles/renault-kwid-4w-1280.avif",
+        "/vehicles/renault-kwid-4w-1280.webp"
+      ]
+    },
+    {
+      "slug": "royal-enfield-bullet-350-2w",
+      "author": "Yann ( talk )",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "wikimedia-commons",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Enfield_Bullet_350,_Kathgodam,_India.jpg",
+      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
+      "files": [
+        "/vehicles/royal-enfield-bullet-350-2w-640.avif",
+        "/vehicles/royal-enfield-bullet-350-2w-640.webp",
+        "/vehicles/royal-enfield-bullet-350-2w-1280.avif",
+        "/vehicles/royal-enfield-bullet-350-2w-1280.webp"
+      ]
+    },
+    {
+      "slug": "royal-enfield-classic-350-2w",
+      "author": "Samihasib",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "wikimedia-commons",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Royal_Enfield_Classic_350_(2017_Model_Year).jpg",
+      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
+      "files": [
+        "/vehicles/royal-enfield-classic-350-2w-640.avif",
+        "/vehicles/royal-enfield-classic-350-2w-640.webp",
+        "/vehicles/royal-enfield-classic-350-2w-1280.avif",
+        "/vehicles/royal-enfield-classic-350-2w-1280.webp"
+      ]
+    },
+    {
+      "slug": "royal-enfield-meteor-350-2w",
+      "author": "UliBe43",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "wikimedia-commons",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Royal_Enfield_Meteor_2021-3.jpg",
+      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
+      "files": [
+        "/vehicles/royal-enfield-meteor-350-2w-640.avif",
+        "/vehicles/royal-enfield-meteor-350-2w-640.webp",
+        "/vehicles/royal-enfield-meteor-350-2w-1280.avif",
+        "/vehicles/royal-enfield-meteor-350-2w-1280.webp"
+      ]
+    },
+    {
+      "slug": "suzuki-access-125-2w",
+      "author": "Faraz Sualeh",
+      "licence": "CC BY 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+      "source": "wikimedia-commons",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Suzuki_Access_125,_2023.jpg",
+      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
+      "files": [
+        "/vehicles/suzuki-access-125-2w-640.avif",
+        "/vehicles/suzuki-access-125-2w-640.webp",
+        "/vehicles/suzuki-access-125-2w-1280.avif",
+        "/vehicles/suzuki-access-125-2w-1280.webp"
+      ]
+    },
+    {
+      "slug": "suzuki-burgman-street-2w",
+      "author": "VonTheGreater26",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "wikimedia-commons",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Suzuki_Burgman_Street_125.jpg",
+      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
+      "files": [
+        "/vehicles/suzuki-burgman-street-2w-640.avif",
+        "/vehicles/suzuki-burgman-street-2w-640.webp",
+        "/vehicles/suzuki-burgman-street-2w-1280.avif",
+        "/vehicles/suzuki-burgman-street-2w-1280.webp"
+      ]
+    },
+    {
+      "slug": "tata-nexon-4w",
+      "author": "Keithkberger",
+      "licence": "Public domain",
+      "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "source": "wikimedia-commons",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Tata_Nexon_Blue_Dual_Tone.jpg",
+      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"],
+      "files": [
+        "/vehicles/tata-nexon-4w-640.avif",
+        "/vehicles/tata-nexon-4w-640.webp",
+        "/vehicles/tata-nexon-4w-1280.avif",
+        "/vehicles/tata-nexon-4w-1280.webp"
+      ]
+    },
+    {
+      "slug": "tata-tiago-4w",
+      "author": "Dairokkan9",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "wikimedia-commons",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:2022_Tata_Tiago_XZA%2B_front_20230512.jpg",
+      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"],
+      "files": [
+        "/vehicles/tata-tiago-4w-640.avif",
+        "/vehicles/tata-tiago-4w-640.webp",
+        "/vehicles/tata-tiago-4w-1280.avif",
+        "/vehicles/tata-tiago-4w-1280.webp"
+      ]
+    },
+    {
+      "slug": "toyota-fortuner-4w",
+      "author": "Ethan Llamas",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "wikimedia-commons",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Toyota_Fortuner_LTD_4x2_20221019.jpg",
+      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
+      "files": [
+        "/vehicles/toyota-fortuner-4w-640.avif",
+        "/vehicles/toyota-fortuner-4w-640.webp",
+        "/vehicles/toyota-fortuner-4w-1280.avif",
+        "/vehicles/toyota-fortuner-4w-1280.webp"
+      ]
+    },
+    {
+      "slug": "toyota-innova-4w",
+      "author": "Ethan Llamas",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "wikimedia-commons",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:2011_Toyota_Innova_2.5_V_in_Pearl_White,_front_left.jpg",
+      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"],
+      "files": [
+        "/vehicles/toyota-innova-4w-640.avif",
+        "/vehicles/toyota-innova-4w-640.webp",
+        "/vehicles/toyota-innova-4w-1280.avif",
+        "/vehicles/toyota-innova-4w-1280.webp"
+      ]
+    },
+    {
+      "slug": "toyota-innova-crysta-4w",
+      "author": "Ethan Llamas",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "wikimedia-commons",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Toyota_Innova_2.8_E_(Blackish_Red_Mica)_20221019.jpg",
+      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
+      "files": [
+        "/vehicles/toyota-innova-crysta-4w-640.avif",
+        "/vehicles/toyota-innova-crysta-4w-640.webp",
+        "/vehicles/toyota-innova-crysta-4w-1280.avif",
+        "/vehicles/toyota-innova-crysta-4w-1280.webp"
+      ]
+    },
+    {
+      "slug": "tvs-apache-rtr-160-2w",
+      "author": "Sri ram",
+      "licence": "CC BY-SA 3.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "source": "wikimedia-commons",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Apache_RTR_160.jpg",
+      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"],
+      "files": [
+        "/vehicles/tvs-apache-rtr-160-2w-640.avif",
+        "/vehicles/tvs-apache-rtr-160-2w-640.webp",
+        "/vehicles/tvs-apache-rtr-160-2w-1280.avif",
+        "/vehicles/tvs-apache-rtr-160-2w-1280.webp"
+      ]
+    },
+    {
+      "slug": "tvs-jupiter-2w",
+      "author": "SnapMeUp",
+      "licence": "CC BY 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+      "source": "wikimedia-commons",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:TVS_Jupiter_Scooter.jpg",
+      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
+      "files": [
+        "/vehicles/tvs-jupiter-2w-640.avif",
+        "/vehicles/tvs-jupiter-2w-640.webp",
+        "/vehicles/tvs-jupiter-2w-1280.avif",
+        "/vehicles/tvs-jupiter-2w-1280.webp"
+      ]
+    },
+    {
+      "slug": "tvs-ntorq-125-2w",
+      "author": "MotorideSA",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "wikimedia-commons",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:TVS_Ntorq_125_Race_XP.jpg",
+      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
+      "files": [
+        "/vehicles/tvs-ntorq-125-2w-640.avif",
+        "/vehicles/tvs-ntorq-125-2w-640.webp",
+        "/vehicles/tvs-ntorq-125-2w-1280.avif",
+        "/vehicles/tvs-ntorq-125-2w-1280.webp"
+      ]
+    },
+    {
+      "slug": "tvs-scooty-streak-2w",
+      "author": "Girish Gopi",
+      "licence": "CC BY-SA 2.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "source": "wikimedia-commons",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:TVS_Scooty_Streak.jpg",
+      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
+      "files": [
+        "/vehicles/tvs-scooty-streak-2w-640.avif",
+        "/vehicles/tvs-scooty-streak-2w-640.webp",
+        "/vehicles/tvs-scooty-streak-2w-1280.avif",
+        "/vehicles/tvs-scooty-streak-2w-1280.webp"
+      ]
+    },
+    {
+      "slug": "yamaha-fascino-2w",
+      "author": "Jegadeeswaran nataran",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "wikimedia-commons",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Yamaha_fascino_%E0%AE%AF%E0%AE%AE%E0%AE%95%E0%AE%BE_%E0%AE%AA%E0%AF%87%E0%AE%9A%E0%AE%BF%E0%AE%A9%E0%AF%8B_%E0%AE%B5%E0%AE%BE%E0%AE%95%E0%AE%A9%E0%AE%AE%E0%AF%8D.jpg",
+      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
+      "files": [
+        "/vehicles/yamaha-fascino-2w-640.avif",
+        "/vehicles/yamaha-fascino-2w-640.webp",
+        "/vehicles/yamaha-fascino-2w-1280.avif",
+        "/vehicles/yamaha-fascino-2w-1280.webp"
+      ]
+    },
+    {
+      "slug": "yamaha-fz-16-2w",
+      "author": "order_242 from Chile",
+      "licence": "CC BY-SA 2.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "source": "wikimedia-commons",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Yamaha_FZ_16_Midship_(12422843463).jpg",
+      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
+      "files": [
+        "/vehicles/yamaha-fz-16-2w-640.avif",
+        "/vehicles/yamaha-fz-16-2w-640.webp",
+        "/vehicles/yamaha-fz-16-2w-1280.avif",
+        "/vehicles/yamaha-fz-16-2w-1280.webp"
+      ]
+    },
+    {
+      "slug": "yamaha-r15-v4-2w",
+      "author": "オーバードライブ83",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "wikimedia-commons",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:2022_Yamaha_YZF-R15_155_(20220405).jpg",
+      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
+      "files": [
+        "/vehicles/yamaha-r15-v4-2w-640.avif",
+        "/vehicles/yamaha-r15-v4-2w-640.webp",
+        "/vehicles/yamaha-r15-v4-2w-1280.avif",
+        "/vehicles/yamaha-r15-v4-2w-1280.webp"
+      ]
+    }
+  ]
+}
