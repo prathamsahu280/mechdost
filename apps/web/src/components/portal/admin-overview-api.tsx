@@ -22,11 +22,14 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useState } from 'react';
 import type { AdminOverview } from '@mechdost/shared/admin-analytics-api';
 import type { Audience } from '@mechdost/shared/admin-audience-api';
+import { track } from '@/lib/analytics';
 import { commonErrorKey, type CommonErrorKey } from '@/lib/api-error-key';
 import { formatCount } from '@/lib/admin-analytics-view';
 import { formatPrice } from '@/lib/format';
 import { startPolling } from '@/lib/storefront-poll';
 import { ADMIN_SECTIONS, type AdminSection } from '@/lib/sections';
+import { panelsFor } from '@/lib/admin-nav-permissions';
+import { useAdminAccess } from '@/lib/use-admin-permissions';
 import { PushPromptSlot } from '../notices/push-prompt-slot';
 import { OVERVIEW_TILE_HEIGHT, OverviewTile, type TileTone } from './admin-overview-tile';
 import { portalPrimary } from './portal-styles';
@@ -56,6 +59,10 @@ export function AdminOverviewApi() {
   const [data, setData] = useState<AdminOverview | null>(null);
   const [error, setError] = useState<CommonErrorKey | null>(null);
   const [audience, setAudience] = useState<Audience | null>(null);
+  // Only staff whose analytics grant covers every city (the shared access table); nobody else fires a 403.
+  const access = useAdminAccess();
+  const showAudience =
+    ADMIN_SECTIONS.includes('analytics') && panelsFor('analytics', access).includes('audience');
 
   const load = useCallback(async (): Promise<boolean> => {
     const { fetchAdminOverview } = await import('@/lib/admin-analytics-api');
@@ -77,17 +84,18 @@ export function AdminOverviewApi() {
   }, [load]);
 
   useEffect(() => {
-    if (!ADMIN_SECTIONS.includes('analytics')) return;
+    if (!showAudience) return;
     let live = true;
     void import('@/lib/admin-analytics-api')
       .then(({ fetchAudience }) => fetchAudience(locale, 'today'))
       .then((res) => {
         if (live && res.ok) setAudience(res.data);
       });
+    track('admin_audience_view', { range: 'today', from: 'overview' });
     return () => {
       live = false;
     };
-  }, [locale]);
+  }, [locale, showAudience]);
 
   const all: Tile[] = data
     ? [

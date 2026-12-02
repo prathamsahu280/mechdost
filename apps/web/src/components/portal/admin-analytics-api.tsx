@@ -13,7 +13,8 @@ import {
   type SyntheticEvent,
 } from 'react';
 import { track } from '@/lib/analytics';
-import { useAdminPermissions } from '@/lib/use-admin-permissions';
+import { useAdminAccess, useAdminPermissions } from '@/lib/use-admin-permissions';
+import { panelsFor } from '@/lib/admin-nav-permissions';
 import type { AnalyticsDashboard } from '@mechdost/shared/admin-analytics-api';
 import { resolveAnalyticsRange } from '@mechdost/shared/analytics-range';
 import { commonErrorKey, type CommonErrorKey } from '@/lib/api-error-key';
@@ -70,6 +71,7 @@ export function AdminAnalyticsApi() {
   const locale = useLocale();
   const [tab, setTab] = useState<'overview' | 'workshops' | 'growth'>('overview');
   const permissions = useAdminPermissions();
+  const showAudience = panelsFor('analytics', useAdminAccess()).includes('audience');
   const tabs =
     permissions?.includes('analytics:growth') === true
       ? (['overview', 'workshops', 'growth'] as const)
@@ -130,7 +132,7 @@ export function AdminAnalyticsApi() {
 
   return (
     <section aria-labelledby="admin-page-title" className="space-y-6">
-      {tab === 'overview' ? (
+      {tab === 'overview' && showAudience ? (
         <Suspense fallback={<div className="skeleton h-40 rounded-card" aria-hidden="true" />}>
           <AudienceSection />
         </Suspense>

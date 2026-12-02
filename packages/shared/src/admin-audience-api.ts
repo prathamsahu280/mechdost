@@ -35,7 +35,7 @@ export const AudienceDto = z.object({
   totals: z.object({
     visitors: Count,
     pageViews: Count,
-    /** First visit in 30 days; null when the range includes today (known after the nightly roll-up). */
+    /** No page view in the 30 days before the range; returning = the rest. Always filled today (kept nullable). */
     newVisitors: Count.nullable(),
     returningVisitors: Count.nullable(),
     signIns: Count,
