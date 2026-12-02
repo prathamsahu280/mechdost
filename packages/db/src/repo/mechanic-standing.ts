@@ -185,7 +185,7 @@ export async function setMechanicStanding(
       toStatus: input.to,
       reasonCode: input.reasonCode,
       reason,
-      internalNote: note ? note : null,
+      internalNote: note !== undefined && note.length > 0 ? note : null,
       changedBy: input.staffUserId,
     });
     await tx.insert(auditLog).values({
