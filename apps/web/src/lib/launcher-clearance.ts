@@ -19,11 +19,13 @@ interface Box {
   bottom: number;
 }
 
-/** The centre and the four corners, 4 px inside the (round) button's box. */
+/** The centre, the middle of the top edge and the four corners, 2 px inside the button's box. */
 export function probePoints(r: Box): [number, number][] {
-  const i = 4;
+  const i = 2;
+  const cx = (r.left + r.right) / 2;
   return [
-    [(r.left + r.right) / 2, (r.top + r.bottom) / 2],
+    [cx, (r.top + r.bottom) / 2],
+    [cx, r.top + i],
     [r.left + i, r.top + i],
     [r.right - i, r.top + i],
     [r.left + i, r.bottom - i],

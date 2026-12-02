@@ -4247,13 +4247,22 @@ Audit fixes (each verified in code first; tests named in docs/progress.md):
   when nothing was found; "At the workshop" / "At my home" are an equal-width pair. Clicks
   `finder_empty_let_mechdost_choose`, `finder_empty_book_at_workshop`, `finder_empty_show_all`.
 - **Measured (2026-12-02, local builds):** live /shop at 390 px: the launcher covered a control at 239 of 370 scroll
-  steps (incl. the Search button at the top); with the fix 0 of 365, and it is hidden at 236 of them (dense card grid),
-  so on /shop it shows mostly between rows; the cost of "never cover" (founder may prefer fewer hides: Q-LAUNCH-1 is
-  not opened, the lead decides). Product page trace at 390 px Slow 4G: LCP image priority Low → High (LCPDiscovery
-  insight passes); LCP 2,425 ms live vs 2,403 ms local, one run each, so no measurable change on this page (the time
-  is the 1.25 s download and 0.5 s render delay). JS first load (demo build, `scripts/measure-js.mjs`): / 171.4,
-  /shop 179.8, product 179.1, /cart 179.6, /workshops 175.8 KB gz, all under 180; /shop and product about 0.4–0.5 KB
-  above the last recorded numbers (the launcher check and the chip-row effect).
+  steps (incl. the Search button at the top). With the fix: 0 of 365 by the same five-point probe (not an independent
+  rect-intersection measure), and the button is **hidden at 236 of 365 steps** on real data; on the demo /shop it never
+  showed in the first 4,000 px (dense card grid). That is the cost of "never cover a control": on card grids the help
+  button shows mostly between rows. Q-LAUNCH-1 asks the founder; default meanwhile: keep it. The probe now also checks
+  the middle of the top edge, 2 px inside the box, and looks again 400 ms after any tap (filters, "Load more" change the
+  page without a scroll). The 1440 px home hero: in the first build the pill still touched the photo card's border by a
+  few pixels (the five probes missed it); the denser probe is unit-tested but **not re-checked in a browser**. Product
+  page trace at 390 px Slow 4G: the LCP-discovery insight's "fetchpriority=high" check passes (the request priority is
+  inferred from that, not read); LCP 2,425 ms live vs 2,403 ms local, one run each: **no measurable change**, still over
+  the 2 s budget (1.25 s download, 0.5 s render delay; Q-IMG-1). JS first load (demo build, `scripts/measure-js.mjs`):
+  / 171.4, /shop 179.8, product 179.1, /cart 179.6, /workshops 175.8 KB gz, all under 180 but /shop and product about
+  0.4–0.5 KB above the last recorded numbers (the launcher check and the chip-row effect): the brief's "must not grow"
+  is **not met**; the lead decides.
+- **ISR and the optional list (item 6):** the product page's data fetches revalidate at 30 s (list) and 60 s (product);
+  a render without related products can be served from the page cache until the next revalidation (at most about
+  30 s), then the list returns.
 - **WhatsApp button colour:** kept. "Ask about this product" uses `bg-whatsapp`, i.e. the approved token
   `--color-whatsapp` (#167b42, design-system token table; white text about 5.3:1); no change.
 

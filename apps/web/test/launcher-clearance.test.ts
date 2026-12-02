@@ -15,13 +15,14 @@ const launcher = el();
 const box = { left: 322, top: 708, right: 374, bottom: 760 };
 
 describe('launcher clearance', () => {
-  it('probes the centre and the four inset corners', () => {
+  it('probes the centre, the top middle and the four corners, 2 px inside', () => {
     expect(probePoints(box)).toEqual([
       [348, 734],
-      [326, 712],
-      [370, 712],
-      [326, 756],
-      [370, 756],
+      [348, 710],
+      [324, 710],
+      [372, 710],
+      [324, 758],
+      [372, 758],
     ]);
   });
 
@@ -29,7 +30,7 @@ describe('launcher clearance', () => {
     const heart = el({ control: true });
     const body = el({ text: 'a long page of text '.repeat(10) });
     const stack = (x: number, y: number) =>
-      x === 370 && y === 712 ? [launcher, heart, body] : [launcher, body];
+      x === 372 && y === 710 ? [launcher, heart, body] : [launcher, body];
     expect(coversControl(launcher, box, stack)).toBe(true);
   });
 

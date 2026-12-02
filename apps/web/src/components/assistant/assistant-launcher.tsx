@@ -37,12 +37,16 @@ export function AssistantLauncher({ copy }: { copy: AssistantCopy }) {
     };
     // The page's content can arrive after it opens (lists, pictures): look again shortly after each navigation.
     const timers = [0, 400, 1500].map((ms) => window.setTimeout(check, ms));
+    // A tap can change the page under it without a scroll (a filter, "Load more", late results): look again after it.
+    const later = () => timers.push(window.setTimeout(check, 400));
     window.addEventListener('scroll', check, { passive: true });
     window.addEventListener('resize', check, { passive: true });
+    window.addEventListener('pointerup', later, { passive: true });
     return () => {
       for (const t of timers) window.clearTimeout(t);
       window.removeEventListener('scroll', check);
       window.removeEventListener('resize', check);
+      window.removeEventListener('pointerup', later);
     };
   }, [pathname]);
   // The assistant helps shoppers; in the partner and admin portals it covered working controls (QA 2026-11-14,

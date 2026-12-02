@@ -111,9 +111,11 @@ function enter(el: HTMLElement): Animation[] {
 
 function exit(el: HTMLElement): Animation {
   const phone = window.matchMedia(PHONE).matches;
+  // A sheet dragged down leaves from where the finger let go, not from its resting place.
+  const from = el.style.transform || 'none';
   return el.animate(
     phone
-      ? [{ transform: 'none' }, { transform: 'translate3d(0, 100%, 0)' }]
+      ? [{ transform: from }, { transform: 'translate3d(0, 100%, 0)' }]
       : [
           { transform: 'none', opacity: 1 },
           { transform: 'translate3d(0, 10px, 0) scale(0.94)', opacity: 0 },
@@ -166,6 +168,9 @@ export default function AssistantPanel({
     if (!open || !el) return;
     closing.current = false;
     el.inert = false;
+    // A sheet closed by dragging kept its last offset; it opens from its resting place.
+    el.style.transform = '';
+    el.style.transition = '';
     for (const a of motion.current) a.cancel();
     motion.current = reducedMotion() || typeof el.animate !== 'function' ? [] : enter(el);
     // Phones: focus the conversation, not the input, so the keyboard does not rise over the starter questions.
@@ -223,9 +228,13 @@ export default function AssistantPanel({
     // Out of reach while it leaves: no Tab, Enter or screen reader into a closing panel.
     el.inert = true;
     for (const a of motion.current) a.cancel();
-    backdropRef.current?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' });
     const out = exit(el);
-    motion.current = [out];
+    // The dim layer fades with it; kept in `motion` so the next open cancels the fade (its opacity comes back).
+    const dim = backdropRef.current?.animate([{ opacity: 1 }, { opacity: 0 }], {
+      duration: 200,
+      fill: 'forwards',
+    });
+    motion.current = dim ? [out, dim] : [out];
     // A cancelled exit (reopened meanwhile) rejects: the panel stays.
     out.finished.then(onClose, () => {
       closing.current = false;
@@ -300,9 +309,13 @@ export default function AssistantPanel({
     if (!el || drag.current?.id !== e.pointerId) return;
     const dy = e.clientY - drag.current.y;
     drag.current = null;
+    if (dy > DRAG_CLOSE_PX) {
+      // Leave the sheet where the finger let go: the exit slides on from there.
+      close();
+      return;
+    }
     el.style.transition = reducedMotion() ? '' : 'transform 180ms ease-out';
     el.style.transform = '';
-    if (dy > DRAG_CLOSE_PX) close();
   }
 
   /** Puts focus in the input when it is in the panel or lost (on <body>); never pulls it back from the page. */

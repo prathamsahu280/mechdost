@@ -187,7 +187,8 @@ test('F6: a customer blocked from signing in is told why, not silently signed ou
 test('U10: the shoppers’ help button stays out of the partner and admin portals', async ({ page }) => {
   const help = page.locator('button.assistant-launcher');
   await page.goto('/');
-  await expect(help).toBeVisible();
+  // Present on the storefront (it may be stepping aside over a control: decisions 2026-12-02).
+  await expect(help).toHaveCount(1);
   await signIn(page, '9000000003');
   await page.goto('/admin/orders');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();

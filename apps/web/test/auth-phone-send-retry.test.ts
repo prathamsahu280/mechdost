@@ -88,7 +88,11 @@ describe('+91 prefix box and number field share one height (founder 2026-12-01)'
   it('both are an explicit h-12 border box, and the audit measures them', () => {
     const src = read('src/components/auth/login-flow.tsx');
     const form = src.slice(src.indexOf('const phoneForm'), src.indexOf('const codeField'));
-    expect(form).toMatch(/data-phone-prefix\s+className="(?=[^"]*\bh-12\b)[^"]*\bbox-border\b/);
+    // The box is the shared `PhonePrefix` (also on the seller form, audit 2026-12-02): border box, h-12 here.
+    expect(form).toContain('<PhonePrefix className="h-12" />');
+    expect(read('src/components/ui/phone-prefix.tsx')).toMatch(
+      /data-phone-prefix\s+className=\{`box-border /,
+    );
     // `mt-0` lost to `mt-1` in the stylesheet order (iPhone and WebKit audit: input 4 px lower than the box): no margin at all.
     expect(form).toContain('${authInputBase} box-border h-12 min-h-0');
     expect(read('e2e/state-audit/geometry.ts')).toContain("rule: 'phone-prefix'");

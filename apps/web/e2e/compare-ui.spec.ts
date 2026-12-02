@@ -251,8 +251,10 @@ test.describe('the tray never sits under the assistant button', () => {
         await page.goto(locale === 'hi' ? '/hi/shop' : '/shop');
         const bar = tray(page).locator('[data-slot="compare-bar"]');
         await expect(bar).toBeVisible();
-        await expect(launcher(page)).toBeVisible();
-        expect(overlaps(await box(bar), await box(launcher(page)))).toBe(false);
+        // The button shows, or steps aside while a control lies under it (decisions 2026-12-02); never over the bar.
+        await expect(launcher(page)).toHaveCount(1);
+        if (await launcher(page).isVisible())
+          expect(overlaps(await box(bar), await box(launcher(page)))).toBe(false);
         // While a question is open the assistant button steps aside (one floating thing at a time).
         await tap(page.locator(`[data-compare-toggle="${EXIDE.slug}"]`));
         await expect(tray(page).getByRole('dialog')).toBeVisible();

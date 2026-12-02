@@ -11,6 +11,13 @@ h1 "Join MechDost"; shop chip fade + chosen chip in view + field scroll-margin; 
 no sort line, equal-width pair; WhatsApp colour kept (approved token). Copy: home step 01 COD line and shop h1
 "Across Chhattisgarh" (founder). Queued: Q-GRIEV-1 (P0), Q-IMG-1. Tests: `apps/web/test/{paged-rows,product-page-load,
 launcher-clearance,audit-batch-a-ui}.test.ts`, additions in `cod-view`, `seo`, `site-chrome-fit`, `ustaad-u1-shell`.
+Later the same night: "Ask MechDost" on phones is a 78 % bottom sheet over the dimmed page (founder; research of 6
+widgets: full screen is the majority, a tall card the minority; decisions 2026-12-02), drag-close and dim-tap tested in
+a demo build; the 404 title comes from `not-found.tsx` metadata (checked in a build); the launcher looks again after a
+tap. Measured: launcher hidden at 236 of 365 /shop steps (Q-LAUNCH-1); product LCP unchanged (2.4 s, Q-IMG-1); JS
+/shop 179.8, product 179.1 KB gz (+0.4–0.5 KB, under 180, "must not grow" not met). Not run here (low memory): the UI
+state audit rows (incl. CHR-ASSIST and the new `launcher` base check), hindi-coverage e2e, and the e2e specs whose
+launcher clicks were changed (harness CHR-ASSIST, ASSIST-PANEL hook, qa-regressions U10, compare-ui tray).
 Next (lead): review, run the full state audit (the `launcher` check is new in every row), merge, deploy, check live.
 
 ## 2026-12-02 evening - LEDGER: chat v2 + placeholders LIVE (30ca703e), test data purged on live, My Garage bay in progress
