@@ -1510,6 +1510,7 @@ function card(s: DeliveryState, j: DemoJob, agentId: string | null, locale = 'en
     status: j.status,
     offerId: mine?.id ?? null,
     offerExpiresAt: mine?.expiresAt ?? null,
+    offeredAt: mine?.createdAt ?? null,
     itemCount: o?.lines.reduce((n, l) => n + l.qty, 0) ?? 0,
     loadClass: o ? loadOf(o) : ('light' as LoadClass),
     weightKg: null,
@@ -1706,6 +1707,7 @@ function adminRow(s: DeliveryState, j: DemoJob, locale = 'en') {
     attempt: j.attempt,
     failReason: j.failReason,
     waitingMin: Math.max(0, Math.floor((Date.now() - Date.parse(j.statusAt)) / 60_000)),
+    lateAfterMin: s.settings.offerTimeoutMin,
     version: j.version,
   };
 }

@@ -17,6 +17,7 @@ import {
 } from './state';
 import { VehiclePickIds } from './vehicle-catalogue-api';
 import { VEHICLE_TYPES } from './vehicles';
+import { SERVICE_ODOMETER_MAX_KM } from './service-limits';
 import { MAX_SLOT_CAPACITY } from './workshop-slots';
 
 /** Part of the day the customer prefers or the workshop proposes (the demo's three slots). */
@@ -37,7 +38,7 @@ export const NEARBY_DEFAULT_RADIUS_KM = 15;
 export const NEARBY_MAX_RADIUS_KM = 50;
 export const MAX_REQUEST_SERVICES = 8;
 export const MAX_MENU_ITEMS = 40;
-export const ODOMETER_MAX_KM = 2_000_000;
+export const ODOMETER_MAX_KM = SERVICE_ODOMETER_MAX_KM;
 /** Home servicing bounds (spec 06): travel radius in km and the visit fee in paise (the per-city setting caps it further). */
 export const HOME_RADIUS_MIN_KM = 1;
 export const HOME_RADIUS_MAX_KM = 25;

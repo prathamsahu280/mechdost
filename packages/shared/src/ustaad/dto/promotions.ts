@@ -19,6 +19,11 @@ export const ServedPromotionDto = z.object({
   bodyHi: z.string(),
   /** A MechDost internal path (`/shop/…`, `/offers`, `/ustaad/learn…`), never an absolute URL. */
   href: z.string(),
+  /**
+   * Posts shown before it in a feed page: the admin setting `ustaad.promo.every_n`, never fewer than 8 (SR-41;
+   * audit batch B 2026-12-02 — the feed used a fixed 3 before).
+   */
+  afterPosts: z.number().int().min(8).default(12),
 });
 export type ServedPromotion = z.infer<typeof ServedPromotionDto>;
 

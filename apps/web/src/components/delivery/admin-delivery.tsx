@@ -51,19 +51,19 @@ import type {
   Result,
 } from '@/lib/delivery/types';
 import { countdown, deliveryErrorKey, deliveryPhotoHref, kmText, ratingFromX10 } from '@/lib/delivery/view';
+import { cityLabel, useScopeCities } from '../portal/admin-city-picker';
 import { PayoutsTab } from './admin-delivery-payouts';
+import type { AdminPanel } from '@mechdost/shared/admin-access';
+import { useAdminPanels } from '@/lib/use-admin-permissions';
 import { useDisclosureFocus } from '@/lib/use-disclosure-focus';
 import { useStatusLine } from './status-line';
 
 /** Staff photo links open on the API origin (signed image route, DC-B7). */
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? '';
 
-const TABS = ['jobs', 'applications', 'agents', 'payouts', 'requests', 'settings'] as const;
-type Tab = (typeof TABS)[number];
+type Tab = AdminPanel<'delivery'>;
 const VIEWS: readonly AdminJobsView[] = ['needs_agent', 'offered', 'active', 'failed', 'returning', 'done'];
 const POLL_MS = 15_000;
-/** A job waiting longer than this shows a "Late" chip (SLA). */
-const LATE_MIN = 15;
 
 /**
  * Admin → Delivery (spec 24, spec 08): the jobs queue (needs an agent / offered / on the road / failed / coming back /
@@ -74,11 +74,14 @@ const LATE_MIN = 15;
 export function AdminDelivery() {
   const t = useTranslations('deliveryAdmin');
   const client = useAdminDeliveryClient();
-  const [tab, setTab] = useState<Tab>('jobs');
+  // Only the tabs this role's API calls allow (shared access table, audit batch B): finance opens on Payouts.
+  const tabs = useAdminPanels('delivery');
+  const [picked, setTab] = useState<Tab | null>(null);
+  const tab = picked !== null && tabs.includes(picked) ? picked : (tabs[0] ?? null);
   return (
     <div className="space-y-4">
       <div role="group" aria-label={t('sectionLabel')} className="flex flex-wrap gap-2">
-        {TABS.map((k) => (
+        {tabs.map((k) => (
           <button
             key={k}
             type="button"
@@ -94,7 +97,7 @@ export function AdminDelivery() {
         ))}
       </div>
       {client?.sample ? <p className="text-xs text-muted">{t('sample')}</p> : null}
-      {!client ? <div className="skeleton h-64 rounded-card" aria-hidden="true" /> : null}
+      {!client || tab === null ? <div className="skeleton h-64 rounded-card" aria-hidden="true" /> : null}
       {client && tab === 'jobs' ? <JobsTab client={client} /> : null}
       {client && tab === 'applications' ? <ApplicationsTab client={client} /> : null}
       {client && tab === 'agents' ? <AgentsTab client={client} /> : null}
@@ -319,7 +322,7 @@ function JobsTab({ client }: { client: AdminDeliveryClient }) {
                       {view === 'done' || j.waitingMin === 0
                         ? t('waitingNone')
                         : t('waiting', { min: j.waitingMin })}{' '}
-                      {j.waitingMin >= LATE_MIN && view !== 'done' ? (
+                      {j.waitingMin >= j.lateAfterMin && view !== 'done' ? (
                         <StatusBadge tone="warning">{t('late')}</StatusBadge>
                       ) : null}
                     </td>
@@ -1297,6 +1300,13 @@ function InviteNew({
   const t = useTranslations('deliveryAdmin');
   const a = useTranslations('deliveryApply');
   const v = useTranslations('delivery.vehicle');
+  const locale = useLocale();
+  const client = useAdminDeliveryClient();
+  // The staff member's own cities (audit batch B 2026-12-02); the browser demo has its one sample city.
+  const scope = useScopeCities('delivery_agents:manage', !client?.sample);
+  const cities: { code: string; label: string }[] = client?.sample
+    ? [{ code: 'RPR', label: a('city_RPR') }]
+    : (scope?.cities ?? []).map((c) => ({ code: c.code, label: cityLabel(c, locale) }));
   const [open, setOpen] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   useDisclosureFocus(open ? 'invite-new' : null);
@@ -1339,6 +1349,11 @@ function InviteNew({
           document.getElementById('inv-phone')?.focus();
           return;
         }
+        if (!get('city')) {
+          setProblem(a('errCity'));
+          document.getElementById('inv-city')?.focus();
+          return;
+        }
         if (!vehicle) {
           setProblem(a('errVehicle'));
           document.getElementById('inv-vehicle')?.focus();
@@ -1349,7 +1364,7 @@ function InviteNew({
           name: get('name'),
           phone,
           ...(get('email') ? { email: get('email') } : {}),
-          cityCode: get('city') || 'RPR',
+          cityCode: get('city'),
           vehicleType: vehicle,
         }).then((done) => {
           if (done) setOpen(false);
@@ -1392,8 +1407,19 @@ function InviteNew({
         />
       </Field>
       <Field id="inv-city" label={t('fieldCity')}>
-        <select id="inv-city" name="city" className={`${portalField} block`} defaultValue="RPR">
-          <option value="RPR">{a('city_RPR')}</option>
+        <select
+          id="inv-city"
+          name="city"
+          className={`${portalField} block`}
+          defaultValue={cities.length === 1 ? cities[0]?.code : ''}
+          key={cities.map((c) => c.code).join(',')}
+        >
+          {cities.length === 1 ? null : <option value="">{t('cityChoose')}</option>}
+          {cities.map((c) => (
+            <option key={c.code} value={c.code}>
+              {c.label}
+            </option>
+          ))}
         </select>
       </Field>
       <Field id="inv-vehicle" label={t('fieldVehicle')}>

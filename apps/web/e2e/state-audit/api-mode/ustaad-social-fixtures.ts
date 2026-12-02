@@ -306,6 +306,8 @@ const promotion = (c: AuditCase): Out<typeof ServePromotionResultDto> => ({
           bodyHi: 'मैकेनिकदोस्त पर बैटरी मँगाएँ, लगवाना मुफ़्त।',
           // A category is `/shop?category=…` (`/shop/<slug>` is a product page: the old link prefetched a 404).
           href: '/shop?category=batteries',
+          // `ustaad.promo.every_n` (≥ 8): a shorter page shows the card after its last post.
+          afterPosts: 8,
         },
 });
 

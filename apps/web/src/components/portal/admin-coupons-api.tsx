@@ -26,6 +26,7 @@ import {
   type FormField,
 } from '@/lib/coupon-view';
 import { formatDate, formatPrice } from '@/lib/format';
+import { cityLabel, useScopeCities } from './admin-city-picker';
 import { AdminCouponUsage } from './admin-coupon-usage';
 import { AdminHeaderActions, ADMIN_PAGE_TITLE_ID } from './admin-page-header';
 import { portalField, portalPrimary, portalQuiet } from './portal-styles';
@@ -415,15 +416,12 @@ export function AdminCouponsApi() {
               />
             </Field>
             <Field id="city" label={t('f_city')} hint={t('f_city_hint')}>
-              <input
-                id="coupon-city"
+              <CouponCitySelect
                 value={editing.form.city}
-                onChange={(e) => {
-                  set('city', e.target.value.toUpperCase());
+                onChange={(code) => {
+                  set('city', code);
                 }}
-                maxLength={3}
-                placeholder="RPR"
-                className={portalField}
+                allLabel={t('a_all_cities')}
               />
             </Field>
             <Field id="funder" label={t('f_funder')} hint={t('f_funder_hint')}>
@@ -760,5 +758,42 @@ function Field({
         </p>
       ) : null}
     </div>
+  );
+}
+
+/**
+ * The coupon's city: "All cities" or one of the cities this person may act on (audit batch B 2026-12-02; was a free
+ * text box). A code saved earlier that is no longer in the list still shows, so an edit never changes it silently.
+ */
+function CouponCitySelect({
+  value,
+  onChange,
+  allLabel,
+}: {
+  value: string;
+  onChange: (code: string) => void;
+  allLabel: string;
+}) {
+  const locale = useLocale();
+  const scope = useScopeCities('coupons:write');
+  const cities = scope?.cities ?? [];
+  const known = value === '' || cities.some((c) => c.code === value);
+  return (
+    <select
+      id="coupon-city"
+      value={value}
+      onChange={(e) => {
+        onChange(e.target.value);
+      }}
+      className={portalField}
+    >
+      {scope === null || scope.all ? <option value="">{allLabel}</option> : null}
+      {known ? null : <option value={value}>{value}</option>}
+      {cities.map((c) => (
+        <option key={c.code} value={c.code}>
+          {cityLabel(c, locale)}
+        </option>
+      ))}
+    </select>
   );
 }

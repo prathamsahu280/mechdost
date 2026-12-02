@@ -26,9 +26,6 @@ import { UstaadIcon } from '../shell/icons';
 import { PostCard, type PostGone } from './post-card';
 import { useSocial, useSocialAction, useSocialError } from './social-common';
 
-/** Where the one promotion sits in a page of posts (after the third card; § 9.5 spacing is the server's job later). */
-const PROMO_AFTER = 3;
-
 /**
  * MechDost's own promotion in the feed (spec 23 § 15, SR-41): the locked label "Sponsored / प्रायोजित" is the card's
  * first line, the link is a MechDost page (built on the server), and "Hide this" asks why (reason codes). The
@@ -328,7 +325,8 @@ export function PostList({
             aria-hidden={leaving.has(p.id) ? true : undefined}
           >
             <PostCard post={p} eager={first && i === 0} onChange={changed} onGone={gone} />
-            {ad && i === Math.min(PROMO_AFTER, items.length) - 1 ? (
+            {/* After `afterPosts` cards (admin setting `ustaad.promo.every_n`, ≥ 8), or after the last card of a shorter page. */}
+            {ad && i === Math.min(ad.afterPosts, items.length) - 1 ? (
               <PromoCard
                 promo={ad}
                 onHidden={() => {
