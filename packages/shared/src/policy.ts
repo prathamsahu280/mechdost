@@ -23,10 +23,67 @@ export type PolicyToken = (typeof POLICY_TOKENS)[number];
 
 export const POLICY_LIMITS = { title: 80, lead: 280, heading: 80, body: 2000, sections: 20 } as const;
 
+/**
+ * The icon beside a section heading, by name (decisions 2026-12-02 "No emoji as icons"): the web maps each name to
+ * one line icon of its set. The admin picks one per section; none = the document icon.
+ */
+export const POLICY_ICON_KEYS = [
+  'file',
+  'building',
+  'folder',
+  'target',
+  'handshake',
+  'camera',
+  'chart',
+  'bot',
+  'wrench',
+  'toolbox',
+  'smartphone',
+  'phone',
+  'lock',
+  'shield',
+  'hand',
+  'user',
+  'users',
+  'pin',
+  'pen',
+  'calendar',
+  'check',
+  'mail',
+  'message',
+  'ban',
+  'alert',
+  'eyeOff',
+  'child',
+  'briefcase',
+  'flag',
+  'card',
+  'cash',
+  'coins',
+  'receipt',
+  'store',
+  'cart',
+  'key',
+  'repeat',
+  'scale',
+  'car',
+  'lifebuoy',
+] as const;
+export type PolicyIcon = (typeof POLICY_ICON_KEYS)[number];
+
+export function isPolicyIcon(value: unknown): value is PolicyIcon {
+  return typeof value === 'string' && (POLICY_ICON_KEYS as readonly string[]).includes(value);
+}
+
 export interface PolicySection {
   heading: string;
   body: string;
-  /** One decorative emoji shown beside the heading (optional). */
+  /** Icon beside the heading (optional; none = `file`). */
+  icon?: PolicyIcon;
+  /**
+   * Legacy (before 2026-12-02): an emoji the editor used to store. Still accepted so old rows read back, never
+   * shown on the site (no emoji as icons), and no longer written by the editor.
+   */
   emoji?: string;
 }
 
@@ -39,7 +96,7 @@ export interface PolicyDoc {
 }
 
 export type PolicyProblem =
-  'shape' | 'empty' | 'too_many_sections' | 'unknown_placeholder' | 'date' | 'emoji';
+  'shape' | 'empty' | 'too_many_sections' | 'unknown_placeholder' | 'date' | 'emoji' | 'icon';
 
 export function isPolicyKey(key: string): key is PolicyKey {
   return (POLICY_KEYS as readonly string[]).includes(key);
@@ -100,6 +157,10 @@ export function cleanPolicy(
     if (raw.emoji !== undefined && raw.emoji !== '') {
       if (typeof raw.emoji !== 'string' || !EMOJI.test(raw.emoji)) return { ok: false, problem: 'emoji' };
       section.emoji = raw.emoji;
+    }
+    if (raw.icon !== undefined && raw.icon !== '') {
+      if (!isPolicyIcon(raw.icon)) return { ok: false, problem: 'icon' };
+      section.icon = raw.icon;
     }
     cleaned.push(section);
   }

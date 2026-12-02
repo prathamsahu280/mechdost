@@ -6,7 +6,6 @@ import { useEffect } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { CATEGORY_KEYS, CATEGORY_SLUGS, findProduct } from '@/demo/catalogue';
 import { useIsSeller } from '@/demo/session-state';
-import { useCategoryEmoji } from '@/demo/site-config';
 import {
   cartNow,
   removeFromCart,
@@ -18,12 +17,12 @@ import {
 } from '@/demo/store';
 import { DATA_MODE, QUOTES_AVAILABLE } from '@/lib/data-mode';
 import { DEFAULT_PIN, useCartPricing } from '@/lib/use-cart-pricing';
-import { CATEGORY_EMOJI, UI_EMOJI } from '@/lib/emoji';
 import { formatPrice } from '@/lib/format';
 import { track } from '@/lib/analytics';
 import { savingsBand } from '@mechdost/shared/savings-band';
 import { savingsSplitText } from '@/lib/savings-split';
 import { ItemPlaceholder } from '../ui/item-placeholder';
+import { KindTile } from '../ui/kind-tile';
 import { CATEGORY_KEY_KIND } from '@/lib/picture-frame';
 import { productNameFor } from '@/demo/i18n/localize';
 
@@ -40,7 +39,6 @@ export function CartView({
   const c = useTranslations('catalogue');
   const q = useTranslations('quote');
   const cat = useTranslations('categories');
-  const emoji = useCategoryEmoji();
   const locale = useLocale();
   const lines = useCart();
   // Real data mode: the API prices the cart at the Raipur-centre PIN; checkout re-prices at the PIN typed there.
@@ -84,12 +82,7 @@ export function CartView({
     // Empty state: one primary action (shop) plus category shortcuts as quiet secondary links.
     return (
       <div className="rounded-card border border-line-card bg-surface p-6 text-center shadow-card tab:p-10">
-        <span
-          aria-hidden="true"
-          className="mx-auto grid size-20 place-items-center rounded-full bg-accent-soft text-[40px]"
-        >
-          {UI_EMOJI.cart}
-        </span>
+        <KindTile kind="cart" size="xl" appear className="mx-auto" />
         <h2 className="mt-5 font-heading text-2xl font-extrabold text-ink">{t('empty')}</h2>
         <p className="mx-auto mt-2 max-w-md text-[15px] text-muted">{t('emptyBody')}</p>
         <Link
@@ -106,9 +99,9 @@ export function CartView({
               <Link
                 href={`${base}/shop?category=${CATEGORY_SLUGS[key]}`}
                 data-track={`cart_empty_${key}`}
-                className="press inline-flex min-h-11 items-center gap-2 rounded-pill border border-line-card bg-surface px-4 text-sm font-bold text-ink hover:bg-pill"
+                className="group press inline-flex min-h-11 items-center gap-2 rounded-pill border border-line-card bg-surface pr-4 pl-2 text-sm font-bold text-ink hover:bg-pill"
               >
-                <span aria-hidden="true">{emoji(key, CATEGORY_EMOJI[key])}</span>
+                <KindTile kind={CATEGORY_KEY_KIND[key]} size="xs" />
                 {cat(key)}
               </Link>
             </li>

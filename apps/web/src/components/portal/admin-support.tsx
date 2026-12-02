@@ -1,5 +1,6 @@
 'use client';
 
+import { MessageCircle } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState, type SyntheticEvent } from 'react';
@@ -161,7 +162,9 @@ function InboxTicket({
       >
         <span>
           <span className="block font-heading text-base font-extrabold text-ink">
-            {ticket.channel === 'whatsapp' ? <span aria-hidden="true">💬 </span> : null}
+            {ticket.channel === 'whatsapp' ? (
+              <MessageCircle aria-hidden="true" className="mr-1 inline size-4 align-[-0.2em]" />
+            ) : null}
             {labels.kind(ticket.kind)} · {ticket.code}
           </span>
           <span className="mt-0.5 block text-xs text-muted">

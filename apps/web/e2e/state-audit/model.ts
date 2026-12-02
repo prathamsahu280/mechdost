@@ -803,11 +803,19 @@ export const COMPONENTS: readonly ComponentDef[] = [
       ],
       ['HOME-AUDIENCES', 'Audience band (three entry cards)', 'section[aria-labelledby="audiences-title"]'],
       ['HOME-TRUST', 'Trust strip', 'main section[aria-label]:not([aria-labelledby])'],
-      ['HOME-CATS', 'Category tiles', 'section[aria-labelledby="categories-title"]'],
+      [
+        'HOME-CATS',
+        'Category tiles (soft 3D icon squircles, hover / focus lift + sheen; no emoji, 2026-12-03)',
+        'section[aria-labelledby="categories-title"]',
+      ],
       ['HOME-RANGE', 'Product range (cards without compare)', 'section[aria-labelledby="range-title"]'],
       ['HOME-ROUTE', 'How an order travels (order route)', 'section[aria-labelledby="route-title"]'],
       ['HOME-SERVICE', 'Workshop service section', 'section[aria-labelledby="service-title"]'],
-      ['HOME-WORKSHOPS', 'Top workshops', 'section[aria-labelledby="top-workshops"]'],
+      [
+        'HOME-WORKSHOPS',
+        'Top workshops (vehicle icon tile, line pin / van / bolt marks)',
+        'section[aria-labelledby="top-workshops"]',
+      ],
       ['HOME-PARTNER', 'Partner teaser', 'section[aria-labelledby="partners-teaser"]'],
     ] as const
   ).map(([code, component, scope]): ComponentDef => ({
@@ -1003,7 +1011,7 @@ export const COMPONENTS: readonly ComponentDef[] = [
     code: 'SHOP-FILTERS',
     page: 'Shop (/shop)',
     component:
-      'Search, category chips, Kind of vehicle chips (no vehicle-type select since 2026-11-26), sort, results count, empty result',
+      'Search, category chips with 24 px soft 3D icon tiles (no emoji since 2026-12-02), Kind of vehicle chips (no vehicle-type select since 2026-11-26), sort, results count, empty result',
     path: (r) => String(r.route),
     scope: 'main',
     strategy: 'pairwise',
@@ -1214,7 +1222,8 @@ export const COMPONENTS: readonly ComponentDef[] = [
   {
     code: 'CART-EMPTY',
     page: 'Cart (/cart)',
-    component: 'Empty cart (one next action, category shortcuts)',
+    component:
+      'Empty cart (80 px cart icon tile that settles in, one next action, category shortcuts with icon tiles; no emoji, 2026-12-02)',
     path: '/cart',
     scope: 'main',
     strategy: 'pairwise',

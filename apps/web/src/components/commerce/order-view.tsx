@@ -1,6 +1,6 @@
 'use client';
 
-import { PartyPopper } from 'lucide-react';
+import { CircleCheck, LockKeyhole, PartyPopper } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { PERSON_CANCEL_REASONS } from '@mechdost/shared/state';
@@ -183,8 +183,11 @@ export function OrderView({
               aria-labelledby="delivery-code-title"
               className="mt-5 rounded-tile border-2 border-accent-button bg-accent-soft p-5"
             >
-              <h3 id="delivery-code-title" className="font-heading font-extrabold text-ink">
-                <span aria-hidden="true">🔐 </span>
+              <h3
+                id="delivery-code-title"
+                className="flex items-center gap-2 font-heading font-extrabold text-ink"
+              >
+                <LockKeyhole aria-hidden="true" className="size-5 shrink-0 text-accent-soft-text" />
                 {t('deliveryCodeTitle')}
               </h3>
               <p className="mt-2 font-heading text-[40px] leading-none font-extrabold tracking-[0.3em] text-ink tabular-nums">
@@ -196,7 +199,7 @@ export function OrderView({
           ) : null}
           {order.delivery?.confirmedAt ? (
             <p className="mt-4 text-sm font-bold text-success">
-              ✅{' '}
+              <CircleCheck aria-hidden="true" className="mr-1 inline size-4 align-[-0.2em]" />
               {order.delivery.method === 'override'
                 ? t('deliveredBySupport', { date: formatDate(order.delivery.confirmedAt, locale) })
                 : t('deliveredWithCode', { date: formatDate(order.delivery.confirmedAt, locale) })}

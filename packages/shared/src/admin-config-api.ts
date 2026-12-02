@@ -6,6 +6,7 @@
  */
 import { z } from 'zod';
 import { CUSTOMER_BLOCK_LEVELS, CUSTOMER_BLOCK_REASONS } from './customers';
+import { POLICY_ICON_KEYS } from './policy';
 
 const Int = z.number().int();
 const Version = z.object({ version: Int });
@@ -108,7 +109,14 @@ export const PolicyDocument = z.object({
   title: z.string(),
   lead: z.string(),
   updatedOn: z.string(),
-  sections: z.array(z.object({ heading: z.string(), body: z.string(), emoji: z.string().optional() })),
+  sections: z.array(
+    z.object({
+      heading: z.string(),
+      body: z.string(),
+      emoji: z.string().optional(),
+      icon: z.enum(POLICY_ICON_KEYS).optional(),
+    }),
+  ),
 });
 const ContentValue = z.union([z.string(), PolicyDocument]);
 export const AdminContentEntry = z.object({
@@ -143,6 +151,7 @@ const HomeLayoutDto = z.object({
   hidden: z.array(z.string()),
   featured: z.array(z.string()).nullable(),
   emoji: z.record(z.string(), z.string()),
+  icons: z.record(z.string(), z.string()).optional(),
   mapDefault: z.enum(['satellite', 'map']),
 });
 export const AdminHomeLayout = z.object({

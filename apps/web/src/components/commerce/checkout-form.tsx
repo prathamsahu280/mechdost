@@ -1,5 +1,6 @@
 'use client';
 
+import { Coins } from 'lucide-react';
 import { coinRedemption, type CoinRules } from '@mechdost/shared/coins';
 import { GST_STATE_CODES, gstinStateCode, isGstin, normaliseGstin } from '@mechdost/shared/gst';
 import Link from 'next/link';
@@ -848,7 +849,10 @@ export function CheckoutForm() {
                   className="mt-0.5 size-6 shrink-0 accent-[var(--color-accent-button)]"
                 />
                 <span>
-                  <span aria-hidden="true">🪙 </span>
+                  <Coins
+                    aria-hidden="true"
+                    className="mr-1 inline size-4 align-[-0.2em] text-accent-soft-text"
+                  />
                   <span className="font-bold">
                     {t('useCoins', {
                       coins: redemption.coins,
@@ -860,7 +864,7 @@ export function CheckoutForm() {
               </label>
             ) : (
               <p className="text-sm text-muted">
-                <span aria-hidden="true">🪙 </span>
+                <Coins aria-hidden="true" className="mr-1 inline size-4 align-[-0.2em]" />
                 {t('coinsNotUsable', { balance })}
               </p>
             )}

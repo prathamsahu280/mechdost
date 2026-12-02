@@ -1,4 +1,5 @@
 'use client';
+import { CircleCheck, Store, Timer, Truck } from 'lucide-react';
 import dynamic from 'next/dynamic';
 
 import {
@@ -265,7 +266,7 @@ function RoutingCard({
 
       {stage === 'awaiting_shop' && item.offer ? (
         <p className="mt-3 rounded-lg bg-warning-bg p-3 text-sm font-bold text-warning">
-          <span aria-hidden="true">⏱️ </span>
+          <Timer aria-hidden="true" className="mr-1 inline size-4 align-[-0.2em]" />
           {t('offeredTo', { shop: item.offer.shop })} ·{' '}
           {(() => {
             // Routed while the shop was closed: the offer waits for its opening (+ grace), so show that time.
@@ -278,7 +279,7 @@ function RoutingCard({
       ) : null}
       {['confirmed', 'packed', 'shipped', 'delivered'].includes(stage) ? (
         <p className="mt-3 rounded-lg bg-success-bg p-3 text-sm font-bold text-success">
-          <span aria-hidden="true">✅ </span>
+          <CircleCheck aria-hidden="true" className="mr-1 inline size-4 align-[-0.2em]" />
           {ord(shopStageKey(stage))}
         </p>
       ) : null}
@@ -321,7 +322,10 @@ function RoutingCard({
                 className="flex flex-wrap items-center justify-between gap-2 rounded-tile border border-line-card p-3"
               >
                 <span className="min-w-0 text-sm">
-                  <span className="font-bold text-ink">🏪 {s.name}</span>
+                  <span className="font-bold text-ink">
+                    <Store aria-hidden="true" className="mr-1 inline size-4 align-[-0.2em]" />
+                    {s.name}
+                  </span>
                   {i === 0 ? (
                     <StatusBadge tone="success" className="ml-2">
                       {t('recommended')}
@@ -432,7 +436,7 @@ function DeliveryOverride({
   return (
     <div className="mt-3 rounded-lg bg-pill p-3 text-sm">
       <p className="text-ink">
-        <span aria-hidden="true">🚚 </span>
+        <Truck aria-hidden="true" className="mr-1 inline size-4 align-[-0.2em]" />
         {t('api_outForDelivery')}
       </p>
       {open ? (

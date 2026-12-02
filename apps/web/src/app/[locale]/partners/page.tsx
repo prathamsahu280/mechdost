@@ -1,4 +1,4 @@
-import { Check, Phone } from 'lucide-react';
+import { BadgeCheck, Check, ClipboardPen, HardHat, Phone, Rocket, Settings2, Store } from 'lucide-react';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { ButtonLink } from '@/components/ui/button-link';
@@ -9,6 +9,8 @@ import { site } from '@/lib/site';
 import { SettingValue } from '@/components/site/site-overrides';
 import { TrustLine } from '@/components/site/trust-line';
 import { PartnerSpaceSlot } from '@/components/partners/partner-space-slot';
+import { IconTile, type IconGlyph } from '@/components/ui/icon-tile';
+import type { IconTone } from '@/lib/icon-tones';
 
 interface Props {
   params: Promise<{ locale: Locale }>;
@@ -31,19 +33,20 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
+// Icons and tones (decisions 2026-12-02 "No emoji as icons"): store, the workshop drawing, a mechanic, a scooter.
 const KINDS = [
-  { kind: 'seller', emoji: '🏪' },
-  { kind: 'garage', emoji: '🔧' },
-  { kind: 'mechanic', emoji: '🛠️' },
+  { kind: 'seller', glyph: Store, tone: 'plum' },
+  { kind: 'garage', glyph: 'workshop', tone: 'accent' },
+  { kind: 'mechanic', glyph: HardHat, tone: 'teal' },
   // Delivery agents (spec 24, 2026-11-26).
-  { kind: 'delivery_agent', emoji: '🛵' },
-] as const;
+  { kind: 'delivery_agent', glyph: 'vehicle2w', tone: 'blue' },
+] as const satisfies readonly { kind: string; glyph: IconGlyph; tone: IconTone }[];
 const POINTS = [1, 2, 3] as const;
 const STEPS = [
-  { n: 1, emoji: '📝' },
-  { n: 2, emoji: '✅' },
-  { n: 3, emoji: '⚙️' },
-  { n: 4, emoji: '🚀' },
+  { n: 1, icon: ClipboardPen },
+  { n: 2, icon: BadgeCheck },
+  { n: 3, icon: Settings2 },
+  { n: 4, icon: Rocket },
 ] as const;
 
 /**
@@ -62,17 +65,12 @@ export default async function PartnersPage() {
       <div className="pp-out">
         <PageIntro eyebrow={t('eyebrow')} line1={t('titleLine1')} line2={t('titleLine2')} lead={t('lead')} />
         <ul className="mt-10 grid gap-4 nav:grid-cols-2 min-[1280px]:grid-cols-4">
-          {KINDS.map(({ kind, emoji }) => (
+          {KINDS.map(({ kind, glyph, tone }, i) => (
             <li
               key={kind}
               className="flex flex-col rounded-card border border-line-card bg-surface p-6 shadow-card tab:p-7"
             >
-              <span
-                aria-hidden="true"
-                className="grid size-14 place-items-center rounded-2xl bg-accent-soft text-[28px]"
-              >
-                {emoji}
-              </span>
+              <IconTile glyph={glyph} tone={tone} size="lg" appear index={i} />
               <h2 className="mt-5 font-heading text-xl font-extrabold text-ink">{t(`${kind}Title`)}</h2>
               <p className="mt-2 text-sm text-muted">{t(`${kind}Body`)}</p>
               {kind === 'seller' ? (
@@ -115,12 +113,14 @@ export default async function PartnersPage() {
             {t('stepsTitle')}
           </h2>
           <ol className="mt-6 grid gap-4 tab:grid-cols-2 nav:grid-cols-4">
-            {STEPS.map(({ n, emoji }) => (
+            {STEPS.map(({ n, icon: Icon }) => (
               <li key={n} className="rounded-tile border border-line-card bg-surface p-5">
                 <div className="flex items-center gap-3">
-                  <span aria-hidden="true" className="text-[24px] leading-none">
-                    {emoji}
-                  </span>
+                  <Icon
+                    aria-hidden="true"
+                    className="size-6 shrink-0 text-accent-soft-text"
+                    strokeWidth={1.8}
+                  />
                   <span className="text-xs font-bold text-accent-soft-text">{t('stepLabel', { n })}</span>
                 </div>
                 <h3 className="mt-3 font-heading text-lg font-extrabold text-ink">{t(`step${n}Title`)}</h3>

@@ -9,7 +9,7 @@ import {
   saveHomeLayout,
 } from '@mechdost/db/repo';
 import { COMPANY_FIELDS, COMPANY_MAX, type CompanyField } from '@mechdost/shared/company';
-import { HOME_CATEGORY_KEYS, HOME_SECTIONS, MAP_MODES } from '@mechdost/shared/site-layout';
+import { HOME_CATEGORY_KEYS, HOME_ICON_KEYS, HOME_SECTIONS, MAP_MODES } from '@mechdost/shared/site-layout';
 import type { SessionCache } from '../auth/session-cache';
 import { authenticate, requirePermission, requireVerified } from '../middleware/auth';
 import { rateLimit, RATE_RULES } from '../middleware/rate-limit';
@@ -35,6 +35,7 @@ const Layout = z
     hidden: z.array(z.enum(HOME_SECTIONS)).max(HOME_SECTIONS.length),
     featured: z.array(z.enum(HOME_CATEGORY_KEYS)).max(HOME_CATEGORY_KEYS.length).nullable(),
     emoji: z.partialRecord(z.enum(HOME_CATEGORY_KEYS), z.string().max(16)),
+    icons: z.partialRecord(z.enum(HOME_CATEGORY_KEYS), z.enum(HOME_ICON_KEYS)).optional(),
     mapDefault: z.enum(MAP_MODES),
   })
   .strict()

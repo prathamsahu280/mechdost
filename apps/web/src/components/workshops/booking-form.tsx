@@ -7,9 +7,9 @@ import { usePartnerStatus } from '@/demo/partner-status';
 import { useMemo, useRef, useState, type SyntheticEvent } from 'react';
 import { createDemoRequest, useHydrated } from '@/demo/store';
 import type { DemoWorkshop, VehicleType } from '@/demo/workshops';
-import { VEHICLE_ICON } from '@mechdost/shared/vehicles';
 import { track } from '@/lib/analytics';
 import { formatPrice } from '@/lib/format';
+import { VehicleIcon } from '../ui/vehicle-icon';
 
 type Field = 'vehicle' | 'services' | 'date' | 'name' | 'phone';
 
@@ -165,7 +165,7 @@ export function BookingForm({ workshop }: { workshop: DemoWorkshop }) {
                   }}
                   className="sr-only"
                 />
-                <span aria-hidden="true">{VEHICLE_ICON[v]}</span> {v}
+                <VehicleIcon type={v} size={18} /> {v}
               </label>
             ))}
           </div>

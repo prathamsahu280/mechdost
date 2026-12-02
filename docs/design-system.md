@@ -112,11 +112,11 @@ Reference prototype: the approved standalone page `topbar-c-v4.html` (header, ac
 - **Surfaces (light, superseded by "Site-wide light lift (V9)" below):** page `#edf1f5`, alt surface `#e2e8ef`, card border `#d3dbe5`, layered card shadow; cards are always white on the tinted page.
 - **Rating stars:** `--color-star` for the glyph only; the number beside it uses `ink`.
 - **Product artwork:** blueprint plate (`.blueprint` utility) — navy, accent glow, 18px grid; brand chip top-left, SKU bottom-right.
-- **Emoji:** decorative, `aria-hidden`, always beside a text label, from `apps/web/src/lib/emoji.ts` only. **Not in the site chrome since 2026-11-23** (header, footer, dock and menus use lucide line icons; guard `test/chrome-v4.test.ts`); still used for category tiles. Former nav set (retired): Nav 🏠 🛍️ 🔧 🚗 · cart 🛒 · account 👤 · language 🌐 · theme 🌙/☀️ · announcement 📦 🔧 · categories 🛞 🛢️ 🔋 ⚙️ 🌀 🔩 ✨ 🧰 ⚡. Desktop nav/language emoji appear from 1280px so the header never overflows.
-- **Map pins:** 32px teardrop in `accent-button` with a white 2.5px ring and 🔧; selected = navy + accent halo + 1.22 scale; name tooltip in navy. Popups use surface/ink tokens and the accent "View & book" button.
-- **Empty states (2026-11-01):** emoji in an `accent-soft` circle (account lists 48px tile, cart 80px), one sentence in `muted`, one next action (`accent-soft-text` link or the primary button). Secondary shortcuts use quiet pill links. Account list empty cards use a dashed `line-card` border to read as "nothing here yet" rather than content.
-- **Footer (2026-11-01):** help card + 4 link columns (2-up on phones, 4-up from 760px); column titles `ink` 14px extra-bold; links `muted` → `ink` on hover, 44px rows; legal row under a `line` rule with operator, GSTIN and registered office. **Policy row (2026-11-04):** the five policy pages (company & contact, privacy, delivery & payment, returns, workshop bookings) as a `nav` list under the legal block, `muted` → `ink` on hover, 44px targets; policy pages share `PolicySections` (one card per section with an `accent-soft` emoji tile).
-- **Coins (2026-11-01):** balance hero on the `.blueprint` plate (🪙, 44px Manrope number); coin lines in summaries use `success` with a minus sign; "no cash value" always stated near the balance.
+- **Emoji:** _superseded 2026-12-02: no emoji as icons anywhere, see "Icons (2026-12-02)" below._ (Was: decorative emoji from `lib/emoji.ts`, deleted; retired from the chrome on 2026-11-23, from tiles, chips, empty states and policies on 2026-12-02.)
+- **Map pins:** 32px teardrop in `accent-button` with a white 2.5px ring and a white line wrench (house for the address pin; `lib/map-glyph.ts`, 2026-12-02); selected = navy + accent halo + 1.22 scale; name tooltip in navy. Popups use surface/ink tokens and the accent "View & book" button.
+- **Empty states (2026-11-01; icon 2026-12-02):** an icon tile (account lists 44px `md`, cart 80px `xl`, accent tone), one sentence in `muted`, one next action (`accent-soft-text` link or the primary button). Secondary shortcuts use quiet pill links. Account list empty cards use a dashed `line-card` border to read as "nothing here yet" rather than content.
+- **Footer (2026-11-01):** help card + 4 link columns (2-up on phones, 4-up from 760px); column titles `ink` 14px extra-bold; links `muted` → `ink` on hover, 44px rows; legal row under a `line` rule with operator, GSTIN and registered office. **Policy row (2026-11-04):** the five policy pages (company & contact, privacy, delivery & payment, returns, workshop bookings) as a `nav` list under the legal block, `muted` → `ink` on hover, 44px targets; policy pages share `PolicySections` (one card per section with a 44px slate icon tile, the icon picked per section by the admin, 2026-12-02).
+- **Coins (2026-11-01):** balance hero on the `.blueprint` plate (lucide coins line icon in `accent-light`, 44px Manrope number); coin lines in summaries use `success` with a minus sign; "no cash value" always stated near the balance.
 - **Delivery code (2026-11-01):** customer card with a 2px `accent-button` border on `accent-soft`, 40px Manrope digits with wide tracking, safety line in `muted`; shop entry is a 4-digit numeric field beside the primary "Confirm delivery" button.
 - **Partner status pills (2026-11-01):** Active `success-bg/success`, Paused `warning-bg/warning`, Suspended `pill/error`; paused banners use `warning-bg`, the suspended portal lock uses a card with an `error` border and the reason.
 - **Policy notes (2026-11-01):** "No returns or exchanges" notes use `warning-bg/warning` with a bold lead and a link to `/policies/returns`.
@@ -225,7 +225,7 @@ A restyle of the real admin pages; no feature, control or data was added, and no
 
 ## Vehicle segments (2026-11-25)
 
-No new colours, fonts or radii. **Chips** (`segment-chips.tsx`): the same pill as the category chips but 44 px high (`min-h-11`), `accent-soft` when on, `line-card` border when off; label "Truck & bus (12)" in one string; the row sits under the category chips with a small "Kind of vehicle" label (the shop's only vehicle filter since the 2W/3W/4W select was retired, 2026-11-26), scrolls sideways inside its own box on a phone (no page overflow). **Card tag**: an `accent-soft` / `accent-soft-text` 11 px bold pill with `rounded-md` in the badge row under the picture, in normal flow (it wraps, so it can never overlap the info, save or edit buttons that live on the category line and picture corner); screen readers hear "Suitable for ..." before the name. **Home tiles** ("Shop by vehicle"): the category-tile look (rounded-tile, shadow-card, accent-soft round icon) laid out as a row (icon, name, description, count), three across from 640 px, one per row on a phone; icons are decorative emoji, the name carries the meaning. Light and dark use the existing tokens (contrast already covered by the tokens test).
+No new colours, fonts or radii. **Chips** (`segment-chips.tsx`): the same pill as the category chips but 44 px high (`min-h-11`), `accent-soft` when on, `line-card` border when off; label "Truck & bus (12)" in one string; the row sits under the category chips with a small "Kind of vehicle" label (the shop's only vehicle filter since the 2W/3W/4W select was retired, 2026-11-26), scrolls sideways inside its own box on a phone (no page overflow). **Card tag**: an `accent-soft` / `accent-soft-text` 11 px bold pill with `rounded-md` in the badge row under the picture, in normal flow (it wraps, so it can never overlap the info, save or edit buttons that live on the category line and picture corner); screen readers hear "Suitable for ..." before the name. **Home tiles** ("Shop by vehicle"): the category-tile look (rounded-tile, shadow-card, accent-soft round icon) laid out as a row (icon, name, description, count), three across from 640 px, one per row on a phone; icons are lucide line icons (2026-11-30; never emoji, 2026-12-02), the name carries the meaning. Light and dark use the existing tokens (contrast already covered by the tokens test).
 
 ### Delivery agent status strip (2026-11-27, spec 24)
 
@@ -366,3 +366,40 @@ first use). One-line message boxes auto-grow (`apps/web/src/lib/use-auto-grow.ts
 keep their placeholder to one line in English and Hindi. Bottom sheets with a text field lift above the phone keyboard
 (`apps/web/src/lib/use-keyboard-lift.ts`). Composer buttons and remove dots have a 44 px tap area. Bug catalogue
 H20-H23; guard `apps/web/test/composer-sweep.test.ts`.
+
+## Icons (2026-12-02, decisions "No emoji as icons")
+
+Founder: no emoji anywhere; SVG icons with a small smooth motion, "a lil modern design … easy to tell apart, eye-catchy
+but doesn't hurt our eyes".
+
+- **Never emoji as an icon or label.** Guard `apps/web/test/no-emoji-icons.test.ts` (web source, shared source, en / hi
+  locale files). Typography (₹ → · × ✓ ★ ☆ ✕ ● ○ ⌘ © ™) is not emoji. People's own text (posts, comments, reviews,
+  chats) may hold emoji.
+- **Utility icons = plain lucide**, `aria-hidden`, 16 / 17 / 18 / 20 / 24 px (the c-icon scale), stroke 1.9, colour from
+  the text (`currentColor`): buttons, inputs, menus, the account side menu, inline meta (pin before an area, lock before
+  the delivery code, timer / tick / truck lines in admin order cards).
+- **Style (Q-ICON-1 = direction 1, founder 2026-12-03): soft 3D squircle for category drawings.** The category's hue
+  (`--color-cat-*`), lighter top (78 % hue + 22 % white) with a radial sheen, inner highlight, 2 px darker bottom lip,
+  soft hue shadow (black in dark), white Phosphor fill glyph (sprite `public/icons/category-icons.svg`, MIT) with a 1 px
+  cast shadow; our own front-facing tyre. Hover / focus: tile lifts 2 px, sheen fades in, glyph 1.06 / rolls 36° /
+  turns −12°. Component `KindTile` (sprite `<use>`, hue and touch from CSS `data-kind`); `IconTile` for lucide tiles.
+  Lucide tiles keep the calm tint below.
+- **Content icons = the duotone icon tile** (`components/ui/icon-tile.tsx`): a tinted tile, a crisp line drawing, and a
+  soft fill of the drawing's body (20 % opacity). Sizes: `xs` 24 px tile / 16 px drawing (chips, rounded-md), `sm` 32 /
+  18 (headings, stat tiles, role chips, rounded-lg), `md` 44 / 24 (cards, empty states, policy cards, rounded-xl), `lg`
+  56 / 32 (home category tiles, partners cards, rounded-2xl; exempt from c-icon as tile artwork), `xl` 80 / 40 (cart
+  empty state, round). Drawings: our set (`ITEM_ICON_ART`: tyre, battery, oil can, brake disc, filter, spark plug,
+  bulb, chain, bearing, spray bottle, wrench, EV plug, nut, workshop, 2W, 3W, 4W) or a lucide icon.
+- **Tones:** `slate`, `amber`, `green`, `blue`, `teal`, `plum`, `rose`, `olive` (tokens `--color-tone-*` and
+  `--color-tone-*-bg`, light + dark, line on tile ≥ 5.5:1), `accent` (accent-soft pair, sparingly: tools, workshop,
+  services, cart), `neutral` (pill + ink). Category families: tyres slate, lubricants amber, batteries green, bearings
+  blue, filters teal, spare parts plum, accessories rose, EV olive, workshop tools accent; vehicles 2W blue, 3W amber, 4W
+  teal. Colour is never the only difference: each family has its own drawing.
+- **Motion:** only the drawing moves (`.icon-art`), never the tile; transform and opacity only, CSS only. `appear` =
+  settle-in once (`--duration-icon-in` 360 ms, ease-out-soft; stagger `--icon-stagger` 35 ms × index, capped at 8).
+  Touch on hover **and** keyboard focus of the enclosing `.group` (`--duration-icon-touch` 280 ms, spring): `spin`
+  30° (tyre, bearing, brake), `turn` −14° (wrench, nut), `fill` (fill 0.2 → 0.42 + 1.04 scale: battery, oil, bulb, EV),
+  `lift` −1.5 px + 1.06 scale (the rest, lucide icons). All off under `prefers-reduced-motion`. Large lists never
+  animate at once: chips and list rows have no `appear`.
+- **Admin control:** home category tiles take an admin-picked drawing (Admin → Home layout, "Icon for …"); policy
+  sections an admin-picked icon (Admin → Content → Policy pages, "Icon"); otherwise the category code / section decides.

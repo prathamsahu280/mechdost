@@ -13,6 +13,7 @@ import { useLocale } from 'next-intl';
 import { useEffect, useRef } from 'react';
 import { STYLE_URLS, localizeLabels } from '@/lib/map-styles';
 import type { LatLng } from '@/lib/ustaad/local-view';
+import { mapGlyph } from '@/lib/map-glyph';
 
 const RAIPUR: LatLng = { lat: 21.2514, lng: 81.6296 };
 
@@ -114,7 +115,7 @@ export default function PinMap({
       body.setAttribute('aria-hidden', 'true');
       const glyph = document.createElement('span');
       glyph.className = 'md-map-pin__glyph';
-      glyph.textContent = '🔧';
+      glyph.append(mapGlyph('wrench'));
       body.append(glyph);
       pinEl.append(body);
       const mk = new maplibre.Marker({ element: pinEl, draggable: true, anchor: 'bottom' });

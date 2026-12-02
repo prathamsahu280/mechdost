@@ -194,6 +194,151 @@
   }
 }
 
+/* Icon tiles (decisions 2026-12-02 "No emoji as icons"; style Q-ICON-1 = direction 1 "soft 3D squircle", founder
+   2026-12-03; components/ui/icon-tile.tsx). Transform and opacity only: the tile keeps its box (a transform never
+   shifts layout), so nothing moves around it. `appear` settles the drawing in once, lightly staggered and capped at 8
+   steps; a `.group` link or button lifts the tile with a soft highlight and gives the drawing its touch, on hover and
+   on keyboard focus alike. All of it is off under prefers-reduced-motion. */
+.icon-tile .icon-art {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+/* Each drawing's hue (tokens --color-cat-*; 'all' is the navy side-bar tone, the cart the accent button). */
+[data-kind='tyre'] {
+  --hue: var(--color-cat-indigo);
+}
+[data-kind='lubricant'] {
+  --hue: var(--color-cat-amber);
+}
+[data-kind='battery'] {
+  --hue: var(--color-cat-emerald);
+}
+[data-kind='bearing'] {
+  --hue: var(--color-cat-sky);
+}
+[data-kind='filter'] {
+  --hue: var(--color-cat-teal);
+}
+[data-kind='part'] {
+  --hue: var(--color-cat-violet);
+}
+[data-kind='accessory'] {
+  --hue: var(--color-cat-pink);
+}
+[data-kind='tool'] {
+  --hue: var(--color-cat-orange);
+}
+[data-kind='ev'] {
+  --hue: var(--color-cat-lime);
+}
+[data-kind='workshop'] {
+  --hue: var(--color-cat-coral);
+}
+[data-kind='vehicle2w'] {
+  --hue: var(--color-cat-blue);
+}
+[data-kind='vehicle3w'] {
+  --hue: var(--color-cat-orange);
+}
+[data-kind='vehicle4w'] {
+  --hue: var(--color-cat-cyan);
+}
+[data-kind='brake'] {
+  --hue: var(--color-cat-pink);
+}
+[data-kind='sparkPlug'] {
+  --hue: var(--color-cat-sky);
+}
+[data-kind='lighting'] {
+  --hue: var(--color-cat-amber);
+}
+[data-kind='chain'] {
+  --hue: var(--color-cat-indigo);
+}
+[data-kind='all'] {
+  --hue: var(--color-navy-sidebar-active);
+}
+[data-kind='cart'] {
+  --hue: var(--color-accent-button);
+}
+/* The soft 3D squircle: lit from the top (a lighter top mixed from the hue, a radial sheen), an inner highlight, a
+   darker lip at the bottom and a soft shadow in the hue; white glyph with a 1 px cast shadow. */
+.icon-3d {
+  position: relative;
+  color: #fff;
+  background:
+    radial-gradient(120% 90% at 30% 0%, #ffffff47, transparent 55%),
+    linear-gradient(180deg, color-mix(in srgb, var(--hue) 78%, #fff), var(--hue));
+  box-shadow:
+    inset 0 1px 0 #ffffff66,
+    inset 0 -2px 0 #00000026,
+    0 6px 12px -6px color-mix(in srgb, var(--hue) 70%, transparent);
+}
+:root[data-theme='dark'] .icon-3d {
+  box-shadow:
+    inset 0 1px 0 #ffffff4d,
+    inset 0 -2px 0 #00000033,
+    0 6px 12px -6px #000c;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .icon-3d {
+    box-shadow:
+      inset 0 1px 0 #ffffff4d,
+      inset 0 -2px 0 #00000033,
+      0 6px 12px -6px #000c;
+  }
+}
+.icon-3d .icon-art {
+  filter: drop-shadow(0 1px 0 #0000003d);
+}
+/* The hover / focus highlight: a sheen over the top of the tile, faded in. */
+.icon-3d::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(90% 70% at 50% 0%, #ffffff40, transparent 70%);
+  opacity: 0;
+  pointer-events: none;
+}
+@keyframes icon-settle {
+  from {
+    opacity: 0;
+    transform: translateY(3px) scale(0.9);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .icon-tile,
+  .icon-tile .icon-art {
+    transition: transform var(--duration-icon-touch) var(--ease-spring-snappy);
+  }
+  .icon-3d::after {
+    transition: opacity var(--duration-icon-touch) var(--ease-out-soft);
+  }
+  .icon-tile[data-appear] .icon-art {
+    animation: icon-settle var(--duration-icon-in) var(--ease-out-soft) backwards;
+    animation-delay: calc(min(var(--icon-i, 0), 8) * var(--icon-stagger));
+  }
+  :is(.group:hover, .group:focus-visible) .icon-3d {
+    transform: translateY(-2px);
+  }
+  :is(.group:hover, .group:focus-visible) .icon-3d::after {
+    opacity: 1;
+  }
+  /* The drawing's touch: wheels and bearings roll, tools and nuts turn, the rest grow a little. */
+  :is(.group:hover, .group:focus-visible) .icon-tile .icon-art {
+    transform: scale(1.06);
+  }
+  :is(.group:hover, .group:focus-visible)
+    :is([data-kind='tyre'], [data-kind='bearing'], [data-kind='brake'])
+    .icon-art {
+    transform: rotate(36deg);
+  }
+  :is(.group:hover, .group:focus-visible) :is([data-kind='tool'], [data-kind='part']) .icon-art {
+    transform: rotate(-12deg);
+  }
+}
+
 /* Brand logo artwork swap without JS: navy + orange on light, white + orange on dark (same trigger as the theme icon). */
 .brand-logo-dark {
   display: none;
@@ -383,7 +528,8 @@
     background-color var(--duration-fast) var(--ease-out-soft);
 }
 .md-map-pin__glyph {
-  font-size: 15px;
+  display: grid;
+  color: #fff;
   line-height: 1;
   transform: rotate(45deg);
 }
@@ -575,7 +721,7 @@
   color: #fff;
 }
 .md-map-mode__icon {
-  font-size: 15px;
+  display: grid;
   line-height: 1;
 }
 .md-map .maplibregl-ctrl-attrib a {

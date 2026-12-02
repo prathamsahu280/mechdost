@@ -113,6 +113,16 @@ describe('home layout', () => {
     expect(readHomeLayout({ order: 3 })).toEqual(DEFAULT_HOME_LAYOUT);
   });
 
+  it('keeps a picked icon per category (2026-12-02), refuses an unknown drawing, and old rows without icons read back', () => {
+    const r = cleanHomeLayout({ ...ok, icons: { tyres: 'battery', filters: '' } });
+    expect(r.ok && r.layout.icons).toEqual({ tyres: 'battery' });
+    expect(cleanHomeLayout({ ...ok, icons: { tyres: 'rocket' } })).toEqual({ ok: false, problem: 'icon' });
+    expect(cleanHomeLayout({ ...ok, icons: { nope: 'tyre' } })).toEqual({ ok: false, problem: 'shape' });
+    const { icons: _drop, ...legacy } = ok;
+    const old = cleanHomeLayout(legacy);
+    expect(old.ok && old.layout.icons).toEqual({});
+  });
+
   it('renders visible sections in order and the default six tiles until chosen', () => {
     const r = cleanHomeLayout({ ...ok, order: ['faq', 'trust'], hidden: ['trust'] });
     expect(r.ok && visibleSections(r.layout)[0]).toBe('roadside');

@@ -54,12 +54,44 @@ export const FEATURED_MAX = 6;
 export const MAP_MODES = ['satellite', 'map'] as const;
 export type MapMode = (typeof MAP_MODES)[number];
 
-/** `featured` null = the default six; `emoji` holds only the admin's overrides. */
+/**
+ * The drawings of the site's duotone icon set (decisions 2026-12-02 "No emoji as icons"; the web draws them,
+ * `apps/web/src/lib/picture-frame.ts` `PLACEHOLDER_KINDS`, pinned equal by a web test). An admin may give a home
+ * category tile another drawing of the set; by default each category draws its own.
+ */
+export const HOME_ICON_KEYS = [
+  'tyre',
+  'battery',
+  'lubricant',
+  'brake',
+  'filter',
+  'sparkPlug',
+  'lighting',
+  'chain',
+  'bearing',
+  'accessory',
+  'tool',
+  'ev',
+  'part',
+  'workshop',
+  'vehicle2w',
+  'vehicle3w',
+  'vehicle4w',
+] as const;
+export type HomeIcon = (typeof HOME_ICON_KEYS)[number];
+const isHomeIcon = (v: unknown): v is HomeIcon => HOME_ICON_KEYS.some((k) => k === v);
+
+/**
+ * `featured` null = the default six; `icons` holds only the admin's choices of drawing per category. `emoji` is the
+ * legacy per-category emoji (before 2026-12-02): still accepted so old rows read back, never shown, and always saved
+ * empty by the editor now.
+ */
 export interface HomeLayout {
   order: HomeSection[];
   hidden: HomeSection[];
   featured: HomeCategory[] | null;
   emoji: Partial<Record<HomeCategory, string>>;
+  icons: Partial<Record<HomeCategory, HomeIcon>>;
   mapDefault: MapMode;
 }
 
@@ -68,10 +100,11 @@ export const DEFAULT_HOME_LAYOUT: HomeLayout = {
   hidden: [],
   featured: null,
   emoji: {},
+  icons: {},
   mapDefault: 'satellite',
 };
 
-export type HomeLayoutProblem = 'shape' | 'section' | 'featured_count' | 'emoji';
+export type HomeLayoutProblem = 'shape' | 'section' | 'featured_count' | 'emoji' | 'icon';
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
 const isSection = (v: unknown): v is HomeSection => HOME_SECTIONS.some((s) => s === v);
@@ -111,7 +144,7 @@ export function cleanHomeLayout(
 ): { ok: true; layout: HomeLayout } | { ok: false; problem: HomeLayoutProblem } {
   if (!isRecord(input) || !Array.isArray(input.order) || !Array.isArray(input.hidden))
     return { ok: false, problem: 'shape' };
-  const { order, hidden, featured, emoji, mapDefault } = input;
+  const { order, hidden, featured, emoji, icons, mapDefault } = input;
   if (!order.every(isSection) || !hidden.every(isSection)) return { ok: false, problem: 'section' };
   if (new Set(order).size !== order.length || new Set(hidden).size !== hidden.length)
     return { ok: false, problem: 'section' };
@@ -133,9 +166,27 @@ export function cleanHomeLayout(
     if (!isEmoji(text)) return { ok: false, problem: 'emoji' };
     emojiOut[key] = text;
   }
+  // `icons` is optional (layouts saved before 2026-12-02 have none).
+  const iconsOut: Partial<Record<HomeCategory, HomeIcon>> = {};
+  if (icons !== undefined) {
+    if (!isRecord(icons)) return { ok: false, problem: 'shape' };
+    for (const [key, raw] of Object.entries(icons)) {
+      if (!isCategory(key)) return { ok: false, problem: 'shape' };
+      if (raw === '' || raw === undefined) continue;
+      if (!isHomeIcon(raw)) return { ok: false, problem: 'icon' };
+      iconsOut[key] = raw;
+    }
+  }
   return {
     ok: true,
-    layout: { order: fullOrder(order), hidden, featured: featuredOut, emoji: emojiOut, mapDefault },
+    layout: {
+      order: fullOrder(order),
+      hidden,
+      featured: featuredOut,
+      emoji: emojiOut,
+      icons: iconsOut,
+      mapDefault,
+    },
   };
 }
 

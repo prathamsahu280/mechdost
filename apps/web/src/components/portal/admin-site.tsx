@@ -1,7 +1,7 @@
 'use client';
 
 import { isTrustKey, trustPlacementOf, TRUST_HIDDEN, type TrustKey } from '@mechdost/shared/content';
-import { ArrowDown, ArrowUp } from 'lucide-react';
+import { ArrowDown, ArrowUp, Map as MapIcon, Pin, Satellite } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
@@ -9,7 +9,6 @@ import { useState, type ReactNode, type SyntheticEvent } from 'react';
 import { CATEGORY_KEYS, type CategoryKey } from '@/demo/catalogue';
 import {
   contentMax,
-  isEmoji,
   resetArea,
   saveCategories,
   saveContent,
@@ -23,7 +22,8 @@ import {
 import type { MapMode } from '@/lib/map-styles';
 import { AUTH_MODE } from '@/lib/auth/mode';
 import { track } from '@/lib/analytics';
-import { CATEGORY_EMOJI } from '@/lib/emoji';
+import { CATEGORY_KEY_KIND } from '@/lib/picture-frame';
+import { IconTile } from '../ui/icon-tile';
 import {
   DEFAULT_FEATURED,
   FEATURED_MAX,
@@ -310,7 +310,11 @@ function MapDefaultEditor({ actor }: { actor: string }) {
                 }}
                 className="size-5 accent-[var(--color-accent-button)]"
               />
-              <span aria-hidden="true">{value === 'satellite' ? '🛰️' : '🗺️'}</span>
+              {value === 'satellite' ? (
+                <Satellite aria-hidden="true" className="size-4 shrink-0" />
+              ) : (
+                <MapIcon aria-hidden="true" className="size-4 shrink-0" />
+              )}
               {t(value === 'satellite' ? 'mapDefault_satellite' : 'mapDefault_map')}
             </label>
           ))}
@@ -376,8 +380,8 @@ function SectionsEditor({ actor }: { actor: string }) {
     <section aria-labelledby="admin-page-title" className="space-y-4">
       <DemoNote />
       <form onSubmit={onSubmit} className={adminCard}>
-        <p className="rounded-tile bg-pill px-4 py-3 text-sm font-bold text-ink">
-          <span aria-hidden="true">📌 </span>
+        <p className="flex items-center gap-2 rounded-tile bg-pill px-4 py-3 text-sm font-bold text-ink">
+          <Pin aria-hidden="true" className="size-4 shrink-0" />
           {t('layout_heroFirst')}
         </p>
         <ol className="mt-3 space-y-2">
@@ -453,7 +457,6 @@ function CategoriesEditor({ actor }: { actor: string }) {
   const config = useSiteConfig();
   const [version, setVersion] = useState(config.versions.categories);
   const [featured, setFeatured] = useState<CategoryKey[]>(config.featured ?? [...DEFAULT_FEATURED]);
-  const [emoji, setEmoji] = useState<Partial<Record<CategoryKey, string>>>(config.emoji);
   const [status, setStatus] = useState<Status>('idle');
   const [error, setError] = useState('');
 
@@ -464,18 +467,9 @@ function CategoriesEditor({ actor }: { actor: string }) {
       setStatus('invalid');
       return;
     }
-    const bad = CATEGORY_KEYS.find((k) => {
-      const v = emoji[k]?.trim();
-      return v ? !isEmoji(v) : false;
-    });
-    if (bad) {
-      setError(t('categories_errEmoji', { name: cat(bad) }));
-      setStatus('invalid');
-      document.getElementById(`emoji-${bad}`)?.focus();
-      return;
-    }
     setError('');
-    if (!saveCategories(version, actor, featured, emoji)) {
+    // The legacy per-category emoji (before 2026-12-02) is cleared on save: the tiles draw their own icon.
+    if (!saveCategories(version, actor, featured, {})) {
       setStatus('stale');
       return;
     }
@@ -484,7 +478,7 @@ function CategoriesEditor({ actor }: { actor: string }) {
     track('admin_site_change', {
       area: 'categories',
       action: 'save',
-      fields: Object.values(emoji).filter(Boolean).length,
+      fields: 0,
     });
   }
 
@@ -495,7 +489,6 @@ function CategoriesEditor({ actor }: { actor: string }) {
     }
     setVersion(version + 1);
     setFeatured([...DEFAULT_FEATURED]);
-    setEmoji({});
     setError('');
     setStatus('reset');
     track('admin_site_change', { area: 'categories', action: 'reset', fields: 0 });
@@ -526,20 +519,7 @@ function CategoriesEditor({ actor }: { actor: string }) {
                   on ? 'border-accent-button bg-accent-soft' : 'border-line-card bg-surface'
                 }`}
               >
-                <label htmlFor={`emoji-${key}`} className="sr-only">
-                  {t('categories_emoji', { name })}
-                </label>
-                <input
-                  id={`emoji-${key}`}
-                  value={emoji[key] ?? ''}
-                  placeholder={CATEGORY_EMOJI[key]}
-                  maxLength={16}
-                  onChange={(e) => {
-                    setStatus('idle');
-                    setEmoji((m) => ({ ...m, [key]: e.target.value }));
-                  }}
-                  className="min-h-11 w-14 shrink-0 rounded-input border border-input-border bg-surface text-center text-[22px] text-ink placeholder:opacity-60"
-                />
+                <IconTile glyph={CATEGORY_KEY_KIND[key]} size="md" />
                 <label className="inline-flex min-h-11 flex-1 items-center gap-2 text-sm font-bold text-ink">
                   <input
                     type="checkbox"

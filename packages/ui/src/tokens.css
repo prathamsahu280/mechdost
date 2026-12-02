@@ -47,6 +47,38 @@
   --color-error-bg: #fdeceb;
   --color-info-bg: #e7f0fb;
   --color-info: #1b4f8f;
+  /* Icon tones (decision 2026-12-02 "No emoji as icons"): calm tile + line pairs for the duotone icon set, one per
+     family (shape differs too, never colour alone); the accent stays the brand pair (accent-soft / accent-soft-text) */
+  --color-tone-slate-bg: #e7ecf3;
+  --color-tone-slate: #33475f;
+  --color-tone-amber-bg: #f8eedb;
+  --color-tone-amber: #7f5410;
+  --color-tone-green-bg: #e3f1e7;
+  --color-tone-green: #2b6a3d;
+  --color-tone-blue-bg: #e3edf8;
+  --color-tone-blue: #28568a;
+  --color-tone-teal-bg: #ddf1ef;
+  --color-tone-teal: #1c6660;
+  --color-tone-plum-bg: #eee8f6;
+  --color-tone-plum: #5a4388;
+  --color-tone-rose-bg: #f8e6ec;
+  --color-tone-rose: #8c3656;
+  --color-tone-olive-bg: #edf2dc;
+  --color-tone-olive: #536219;
+  /* Category colours of the soft 3D icon squircle (Q-ICON-1 = direction 1, founder 2026-12-03): one confident hue per
+     family, the same in light and dark (the tile is its own surface); white glyph ≥ 3:1 (tokens test) */
+  --color-cat-indigo: #4f46e5;
+  --color-cat-amber: #b05e04;
+  --color-cat-emerald: #05875f;
+  --color-cat-sky: #0277b5;
+  --color-cat-teal: #0d8278;
+  --color-cat-violet: #7c3aed;
+  --color-cat-pink: #d02670;
+  --color-cat-orange: #d9520b;
+  --color-cat-lime: #467a0a;
+  --color-cat-coral: #d9441b;
+  --color-cat-blue: #2563eb;
+  --color-cat-cyan: #0880a1;
   --color-whatsapp: #167b42;
   --color-whatsapp-bg: #eff8f2;
   /* WhatsApp-green text on its tint or on a surface (the solid button keeps white on --color-whatsapp). */
@@ -138,6 +170,10 @@
   --duration-swing: 420ms;
   --duration-base: 220ms;
   --duration-slow: 420ms;
+  /* Icon tiles (decision 2026-12-02 "No emoji as icons"): settle-in once, a small touch on hover / focus */
+  --duration-icon-in: 360ms;
+  --duration-icon-touch: 280ms;
+  --icon-stagger: 35ms;
 
   /* Layout: page grids change at 760px (concept). The header switches from the bottom tab bar to the full
      nav at 1024px — four links + language + account + cart do not fit tablet widths (decision 2026-10-31). */
@@ -197,6 +233,22 @@
   --color-error-bg: #3a1a17;
   --color-info-bg: #12263d;
   --color-info: #a6c9f5;
+  --color-tone-slate-bg: #233349;
+  --color-tone-slate: #b4c3d6;
+  --color-tone-amber-bg: #3a2e1c;
+  --color-tone-amber: #e8bf78;
+  --color-tone-green-bg: #1b3325;
+  --color-tone-green: #93d1a5;
+  --color-tone-blue-bg: #1a3048;
+  --color-tone-blue: #9cc1e8;
+  --color-tone-teal-bg: #173533;
+  --color-tone-teal: #85cdc5;
+  --color-tone-plum-bg: #2e2742;
+  --color-tone-plum: #c3b0e6;
+  --color-tone-rose-bg: #3b2330;
+  --color-tone-rose: #eaa9c0;
+  --color-tone-olive-bg: #2b3219;
+  --color-tone-olive: #c4d483;
   --color-whatsapp-bg: #0e2419;
   --color-whatsapp-text: #7fd8a3;
   --color-whatsapp-line: #1f4a33;
@@ -279,6 +331,22 @@
     --color-error-bg: #3a1a17;
     --color-info-bg: #12263d;
     --color-info: #a6c9f5;
+    --color-tone-slate-bg: #233349;
+    --color-tone-slate: #b4c3d6;
+    --color-tone-amber-bg: #3a2e1c;
+    --color-tone-amber: #e8bf78;
+    --color-tone-green-bg: #1b3325;
+    --color-tone-green: #93d1a5;
+    --color-tone-blue-bg: #1a3048;
+    --color-tone-blue: #9cc1e8;
+    --color-tone-teal-bg: #173533;
+    --color-tone-teal: #85cdc5;
+    --color-tone-plum-bg: #2e2742;
+    --color-tone-plum: #c3b0e6;
+    --color-tone-rose-bg: #3b2330;
+    --color-tone-rose: #eaa9c0;
+    --color-tone-olive-bg: #2b3219;
+    --color-tone-olive: #c4d483;
     --color-whatsapp-bg: #0e2419;
     --color-whatsapp-text: #7fd8a3;
     --color-whatsapp-line: #1f4a33;

@@ -41,10 +41,7 @@ describe('no emoji in the header, footer, tab dock or their menus', () => {
     expect(text).not.toMatch(/\p{Extended_Pictographic}/u);
     expect(text).not.toMatch(/lib\/emoji/);
   });
-  it('the emoji table no longer carries navigation or chrome emoji', () => {
-    const table = src('lib/emoji.ts');
-    expect(table).not.toMatch(/NAV_EMOJI|signOut|bell:|language:/);
-  });
+  // The emoji table itself was retired on 2026-12-02 (no emoji as icons anywhere; guard test/no-emoji-icons.test.ts).
 });
 
 describe('the account menu', () => {

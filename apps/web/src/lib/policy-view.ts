@@ -1,4 +1,4 @@
-import { POLICY_KEYS, type PolicyDoc, type PolicyKey } from '@mechdost/shared/policy';
+import { POLICY_KEYS, type PolicyDoc, type PolicyIcon, type PolicyKey } from '@mechdost/shared/policy';
 
 /**
  * Small helpers for policy pages and the policy editor preview (design 2026-11-15 item 5). Pure: no React, no fetch.
@@ -18,17 +18,17 @@ export function policyDateLabel(isoDate: string, locale: string): string {
 
 /** Ustaad Network Community Rules sections (spec 23 § 13, task F3), shared by the page and the editor. */
 export const COMMUNITY_RULES_SECTIONS = [
-  { key: 'who', emoji: '🔧' },
-  { key: 'respect', emoji: '🤝' },
-  { key: 'safety', emoji: '⚠️' },
-  { key: 'privacy', emoji: '🙈' },
-  { key: 'illegal', emoji: '🚫' },
-  { key: 'children', emoji: '🧒' },
-  { key: 'honest', emoji: '✅' },
-  { key: 'jobs', emoji: '💼' },
-  { key: 'report', emoji: '🚩' },
-  { key: 'enforcement', emoji: '🛡️' },
-  { key: 'appeal', emoji: '📮' },
+  { key: 'who', icon: 'wrench' },
+  { key: 'respect', icon: 'handshake' },
+  { key: 'safety', icon: 'alert' },
+  { key: 'privacy', icon: 'eyeOff' },
+  { key: 'illegal', icon: 'ban' },
+  { key: 'children', icon: 'child' },
+  { key: 'honest', icon: 'check' },
+  { key: 'jobs', icon: 'briefcase' },
+  { key: 'report', icon: 'flag' },
+  { key: 'enforcement', icon: 'shield' },
+  { key: 'appeal', icon: 'mail' },
 ] as const;
 
 /** Public path of each policy page (the page shows the published text, else its built-in text). */
@@ -44,72 +44,72 @@ export const POLICY_PATH: Record<PolicyKey, string> = {
 /** The built-in section keys of each policy page, in page order (the `policies.<page>.<key>Title/Body` texts). */
 export const POLICY_PAGES: Record<
   PolicyKey,
-  { namespace: string; sections: readonly { key: string; emoji: string }[] }
+  { namespace: string; sections: readonly { key: string; icon: PolicyIcon }[] }
 > = {
   'policy.privacy': {
     namespace: 'policies.privacy',
     sections: [
-      { key: 'who', emoji: '🏢' },
-      { key: 'collect', emoji: '🗂️' },
-      { key: 'purpose', emoji: '🎯' },
-      { key: 'share', emoji: '🤝' },
-      { key: 'analytics', emoji: '📊' },
-      { key: 'assistant', emoji: '🤖' },
-      { key: 'errors', emoji: '🛠️' },
-      { key: 'safe', emoji: '🔒' },
-      { key: 'rights', emoji: '✋' },
+      { key: 'who', icon: 'building' },
+      { key: 'collect', icon: 'folder' },
+      { key: 'purpose', icon: 'target' },
+      { key: 'share', icon: 'handshake' },
+      { key: 'analytics', icon: 'chart' },
+      { key: 'assistant', icon: 'bot' },
+      { key: 'errors', icon: 'wrench' },
+      { key: 'safe', icon: 'lock' },
+      { key: 'rights', icon: 'hand' },
       // Ustaad Network (spec 23 § 13, 2026-11-26): mechanics only.
-      { key: 'ustaad', emoji: '🔧' },
-      { key: 'ustaadAudience', emoji: '👥' },
-      { key: 'ustaadLocation', emoji: '📍' },
-      { key: 'ustaadCorrection', emoji: '✍️' },
-      { key: 'ustaadModeration', emoji: '🛡️' },
-      { key: 'ustaadRetention', emoji: '🗓️' },
-      { key: 'ustaadConsents', emoji: '✅' },
-      { key: 'ustaadGrievance', emoji: '📮' },
+      { key: 'ustaad', icon: 'wrench' },
+      { key: 'ustaadAudience', icon: 'users' },
+      { key: 'ustaadLocation', icon: 'pin' },
+      { key: 'ustaadCorrection', icon: 'pen' },
+      { key: 'ustaadModeration', icon: 'shield' },
+      { key: 'ustaadRetention', icon: 'calendar' },
+      { key: 'ustaadConsents', icon: 'check' },
+      { key: 'ustaadGrievance', icon: 'mail' },
     ],
   },
   'policy.delivery': {
     namespace: 'policies.delivery',
     sections: [
-      { key: 'pin', emoji: '📍' },
-      { key: 'prices', emoji: '🧾' },
-      { key: 'confirm', emoji: '🏪' },
-      { key: 'code', emoji: '🔑' },
-      { key: 'pay', emoji: '💵' },
-      { key: 'cancel', emoji: '✋' },
+      { key: 'pin', icon: 'pin' },
+      { key: 'prices', icon: 'receipt' },
+      { key: 'confirm', icon: 'store' },
+      { key: 'code', icon: 'key' },
+      { key: 'pay', icon: 'cash' },
+      { key: 'cancel', icon: 'hand' },
     ],
   },
   'policy.returns': {
     namespace: 'policies.returns',
     sections: [
-      { key: 'noReturns', emoji: '🚫' },
-      { key: 'faulty', emoji: '🛠️' },
-      { key: 'unfulfilled', emoji: '↩️' },
-      { key: 'refunds', emoji: '💳' },
-      { key: 'coins', emoji: '🪙' },
+      { key: 'noReturns', icon: 'ban' },
+      { key: 'faulty', icon: 'wrench' },
+      { key: 'unfulfilled', icon: 'repeat' },
+      { key: 'refunds', icon: 'card' },
+      { key: 'coins', icon: 'coins' },
     ],
   },
   'policy.terms': {
     namespace: 'policies.terms',
     sections: [
-      { key: 'who', emoji: '🏢' },
-      { key: 'account', emoji: '👤' },
-      { key: 'orders', emoji: '🛒' },
-      { key: 'payments', emoji: '💳' },
-      { key: 'returns', emoji: '🔁' },
-      { key: 'services', emoji: '🔧' },
-      { key: 'coins', emoji: '🪙' },
-      { key: 'messages', emoji: '💬' },
-      { key: 'use', emoji: '✅' },
-      { key: 'partners', emoji: '🤝' },
-      { key: 'ustaad', emoji: '🧰' },
-      { key: 'ustaadContent', emoji: '📸' },
-      { key: 'ustaadEnforcement', emoji: '🛡️' },
-      { key: 'liability', emoji: '⚖️' },
-      { key: 'privacy', emoji: '🔒' },
-      { key: 'changes', emoji: '📝' },
-      { key: 'contact', emoji: '📞' },
+      { key: 'who', icon: 'building' },
+      { key: 'account', icon: 'user' },
+      { key: 'orders', icon: 'cart' },
+      { key: 'payments', icon: 'card' },
+      { key: 'returns', icon: 'repeat' },
+      { key: 'services', icon: 'wrench' },
+      { key: 'coins', icon: 'coins' },
+      { key: 'messages', icon: 'message' },
+      { key: 'use', icon: 'check' },
+      { key: 'partners', icon: 'handshake' },
+      { key: 'ustaad', icon: 'toolbox' },
+      { key: 'ustaadContent', icon: 'camera' },
+      { key: 'ustaadEnforcement', icon: 'shield' },
+      { key: 'liability', icon: 'scale' },
+      { key: 'privacy', icon: 'lock' },
+      { key: 'changes', icon: 'pen' },
+      { key: 'contact', icon: 'phone' },
     ],
   },
   'policy.community_rules': {
@@ -119,12 +119,12 @@ export const POLICY_PAGES: Record<
   'policy.service': {
     namespace: 'policies.service',
     sections: [
-      { key: 'find', emoji: '📍' },
-      { key: 'proposal', emoji: '🗓️' },
-      { key: 'estimate', emoji: '📝' },
-      { key: 'cancel', emoji: '✋' },
-      { key: 'bill', emoji: '💳' },
-      { key: 'pickup', emoji: '🚗' },
+      { key: 'find', icon: 'pin' },
+      { key: 'proposal', icon: 'calendar' },
+      { key: 'estimate', icon: 'pen' },
+      { key: 'cancel', icon: 'hand' },
+      { key: 'bill', icon: 'card' },
+      { key: 'pickup', icon: 'car' },
     ],
   },
 };
@@ -162,10 +162,10 @@ export function builtInPolicy(messages: unknown, key: PolicyKey, today: string):
   let node: unknown = messages;
   for (const part of page.namespace.split('.')) node = isRecord(node) ? node[part] : null;
   if (!isRecord(node)) return null;
-  const sections = page.sections.flatMap(({ key: k, emoji }) => {
+  const sections = page.sections.flatMap(({ key: k, icon }) => {
     const heading = textOf(node[`${k}Title`]);
     const body = textOf(node[`${k}Body`]);
-    return heading && body ? [{ heading, body, emoji }] : [];
+    return heading && body ? [{ heading, body, icon }] : [];
   });
   const title = textOf(node.title);
   return title && sections.length > 0 ? { title, lead: textOf(node.lead), updatedOn: today, sections } : null;

@@ -41,7 +41,7 @@ export async function PublishedPolicy({
       <PageIntro eyebrow={eyebrow} line1={fill(doc.title)} lead={fill(doc.lead)} />
       <PolicySections
         sections={doc.sections.map((s) => ({
-          emoji: s.emoji ?? '📄',
+          icon: s.icon ?? 'file',
           title: fill(s.heading),
           body: fill(s.body),
         }))}

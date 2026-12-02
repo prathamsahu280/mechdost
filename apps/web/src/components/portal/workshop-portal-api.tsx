@@ -9,7 +9,6 @@ import {
   type ServiceRequestSummary,
 } from '@mechdost/shared/service-api';
 import { SERVICE_DECLINE_REASONS, type ServiceDeclineReason } from '@mechdost/shared/state';
-import { VEHICLE_ICON } from '@mechdost/shared/vehicles';
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useState, type SyntheticEvent } from 'react';
 import { adminApi } from '@/lib/admin-api';
@@ -46,6 +45,8 @@ import { WorkshopInspectionApi } from './workshop-inspection-wired';
 import { EstimateBuilderApi, JobStepsApi, OdometerFormApi } from './workshop-job-api';
 import { HourPickerApi, MyWorkshopApi } from './workshop-tier1-api';
 import { isTier1Error, Tier1Error } from '../workshops/tier1-error';
+import { VehicleIcon } from '../ui/vehicle-icon';
+import { IconTile } from '../ui/icon-tile';
 
 const NEW_POLL_MS = 30_000;
 const loc = (locale: string) => (locale === 'hi' ? 'hi' : 'en');
@@ -121,7 +122,10 @@ export function WorkshopTodayApi() {
       <PushPromptSlot />
       {name ? (
         <section className="blueprint rounded-card p-6 text-white shadow-card">
-          <h2 className="font-heading text-2xl font-extrabold">🔧 {name}</h2>
+          <h2 className="flex items-center gap-3 font-heading text-2xl font-extrabold">
+            <IconTile glyph="workshop" size="sm" />
+            {name}
+          </h2>
         </section>
       ) : null}
 
@@ -338,8 +342,9 @@ function JobRowSummary({ request: r }: { request: ServiceRequestSummary }) {
       </span>
       <span className="mt-1 block font-heading text-base font-extrabold text-ink">{r.code}</span>
       <span className="mt-1 block text-xs text-muted">
-        {VEHICLE_ICON[r.vehicle.type]} <span data-user-content>{r.vehicle.text}</span> ·{' '}
-        {formatDate(r.preferredDate, locale)}, {t(`slot_${r.preferredSlot}`)}
+        <VehicleIcon type={r.vehicle.type} className="mr-1" announce />
+        <span data-user-content>{r.vehicle.text}</span> · {formatDate(r.preferredDate, locale)},{' '}
+        {t(`slot_${r.preferredSlot}`)}
       </span>
     </>
   );
@@ -381,8 +386,9 @@ function SummaryHead({
       </p>
       <p className="font-heading text-lg font-extrabold text-ink">{r.code}</p>
       <p className="text-sm text-muted">
-        {VEHICLE_ICON[r.vehicle.type]} <span data-user-content>{r.vehicle.text}</span> ·{' '}
-        {formatDate(r.preferredDate, locale)}, {t(`slot_${r.preferredSlot}`)}
+        <VehicleIcon type={r.vehicle.type} className="mr-1" announce />
+        <span data-user-content>{r.vehicle.text}</span> · {formatDate(r.preferredDate, locale)},{' '}
+        {t(`slot_${r.preferredSlot}`)}
       </p>
       {customer?.name || customer?.phone ? (
         <p className="mt-1 text-sm text-ink">

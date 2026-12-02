@@ -19,9 +19,5 @@ export const VEHICLE_LABEL_KEY: Record<VehicleType, 'twoWheeler' | 'threeWheeler
   '4W': 'fourWheeler',
 };
 
-/** Decorative icon per type (always `aria-hidden`; the label carries the meaning). */
-export const VEHICLE_ICON: Record<VehicleType, string> = {
-  '2W': '🛵',
-  '3W': '🛺',
-  '4W': '🚗',
-};
+// The decorative icon per type is drawn by the web (`components/ui/vehicle-icon.tsx`, the duotone set); the emoji
+// table that used to live here was retired on 2026-12-02 (decisions "No emoji as icons").

@@ -24,12 +24,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 const SECTIONS = [
-  { key: 'pin', emoji: '📍' },
-  { key: 'prices', emoji: '🧾' },
-  { key: 'confirm', emoji: '🏪' },
-  { key: 'code', emoji: '🔑' },
-  { key: 'pay', emoji: '💵' },
-  { key: 'cancel', emoji: '✋' },
+  { key: 'pin', icon: 'pin' },
+  { key: 'prices', icon: 'receipt' },
+  { key: 'confirm', icon: 'store' },
+  { key: 'code', icon: 'key' },
+  { key: 'pay', icon: 'cash' },
+  { key: 'cancel', icon: 'hand' },
 ] as const;
 
 /**
@@ -56,8 +56,8 @@ export default async function DeliveryPolicyPage({ params }: Props) {
     <Container className="py-12 tab:py-16">
       <PageIntro eyebrow={t('eyebrow')} line1={t('title')} lead={t('lead')} />
       <PolicySections
-        sections={SECTIONS.map(({ key, emoji }) => ({
-          emoji,
+        sections={SECTIONS.map(({ key, icon }) => ({
+          icon,
           title: t(`${key}Title`),
           body: t(`${key}Body`),
         }))}

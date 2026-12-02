@@ -8,7 +8,6 @@ import {
   ESTIMATE_MAX_LINES,
   estimateLineError,
 } from '@mechdost/shared/service-bill';
-import { VEHICLE_ICON } from '@mechdost/shared/vehicles';
 import { useState, type ReactNode, type SyntheticEvent } from 'react';
 import { serviceNameFor } from '@/demo/i18n/localize';
 import {
@@ -27,6 +26,7 @@ import { formatDate, formatPrice } from '@/lib/format';
 import { LineName, ratePct } from '../workshops/service-estimate';
 import { portalCard, portalField, portalPrimary, portalQuiet } from './portal-styles';
 import { WorkshopInspectionDemo } from './workshop-inspection-wired';
+import { VehicleIcon } from '../ui/vehicle-icon';
 
 export function RequestSummary({ request: r }: { request: DemoServiceRequest }) {
   const t = useTranslations('portal');
@@ -40,7 +40,8 @@ export function RequestSummary({ request: r }: { request: DemoServiceRequest }) 
       <p className="font-heading text-lg font-extrabold text-ink">{r.code}</p>
       <p className="text-sm text-muted">
         {/* The vehicle is what the customer typed: marked as user text (QA 2026-11-14, P4). */}
-        <span data-user-content>{r.customer.name}</span> · {VEHICLE_ICON[r.vehicleType]}{' '}
+        <span data-user-content>{r.customer.name}</span> ·{' '}
+        <VehicleIcon type={r.vehicleType} className="mr-1" announce />
         <span data-user-content>{r.vehicle}</span> · {formatDate(r.date, locale)}, {t(`slot_${r.slot}`)}
       </p>
       <p className="mt-2 text-sm text-ink">

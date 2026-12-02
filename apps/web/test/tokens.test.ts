@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { PEHCHAAN_TONES } from '../src/components/ustaad/common/pehchaan-tones';
+import { CATEGORY_HUES, ICON_TONES } from '../src/lib/icon-tones';
 
 /** Guards WCAG 2.2 AA contrast for every text/background pair, in light and dark themes (docs/design-system.md). */
 const css = readFileSync(new URL('../../../packages/ui/src/tokens.css', import.meta.url), 'utf8');
@@ -23,6 +24,18 @@ const light = colors(block('@theme'));
 const darkExplicit = block(":root[data-theme='dark']");
 const darkSystem = block(":root:not([data-theme='light'])");
 const dark = { ...light, ...colors(darkExplicit) };
+
+/** The tile's lighter top: `color-mix(in srgb, hue 78%, white)` (globals.css `.icon-3d`). */
+function mixWhite(hex: string, white: number): string {
+  const ch = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  return `#${ch
+    .map((c) =>
+      Math.round(c + (255 - c) * white)
+        .toString(16)
+        .padStart(2, '0'),
+    )
+    .join('')}`;
+}
 
 function luminance(hex: string) {
   const channels = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
@@ -137,6 +150,17 @@ const NON_TEXT_PAIRS: [fg: string, bg: string][] = [
   ['tag-edge-on-navy', 'navy'],
   ['tag-edge-on-navy', 'navy-raised'],
   ['accent-light', 'navy-raised'],
+  // Icon tones (decision 2026-12-02 "No emoji as icons"): the line on its tile and on the bare surface
+  ...ICON_TONES.flatMap((t): [string, string][] => [
+    [`tone-${t}`, `tone-${t}-bg`],
+    [`tone-${t}`, 'surface'],
+    [`tone-${t}`, 'bg'],
+  ]),
+  // Soft 3D category squircle (Q-ICON-1 = 1, 2026-12-03): the white glyph on its colour, and on the lighter top
+  ...CATEGORY_HUES.flatMap((h): [string, string][] => [
+    ['#ffffff', `cat-${h}`],
+    ['#ffffff', mixWhite(light[`cat-${h}`] ?? '#000000', 0.22)],
+  ]),
 ];
 
 describe.each([

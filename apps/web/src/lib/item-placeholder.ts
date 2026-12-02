@@ -21,7 +21,7 @@ export {
   type PictureSize,
   type PlaceholderKind,
 } from './picture-frame';
-import { IMG_BROKEN_ATTR, IMG_FALLBACK_ATTR } from './picture-frame';
+import { IMG_BROKEN_ATTR, IMG_FALLBACK_ATTR, vehicleKind } from './picture-frame';
 
 /** Category slug → icon. Top-level slugs first, then every known sub-category. */
 export const CATEGORY_SLUG_KIND: Readonly<Record<string, PlaceholderKind>> = {
@@ -144,7 +144,7 @@ export function placeholderKindFor(category: {
 
 /** Vehicle type code (`2W`, `3W`, `4W`, as stored on vehicles and fitment) → its placeholder. */
 export function vehiclePlaceholderKind(type: string | null | undefined): PlaceholderKind {
-  return type === '2W' ? 'vehicle2w' : type === '3W' ? 'vehicle3w' : 'vehicle4w';
+  return vehicleKind(type);
 }
 
 /**

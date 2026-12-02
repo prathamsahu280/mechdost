@@ -63,7 +63,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: L
     // "For mechanics" (founder 2026-11-30): join pitch when signed out, network card for members, nothing for customers.
     mechanics: <MechanicsBand />,
     trust: <TrustStrip />,
-    categories: <CategoryTiles featured={featuredCategories(layout)} emoji={layout.emoji} />,
+    categories: <CategoryTiles featured={featuredCategories(layout)} icons={layout.icons} />,
     // "Shop by vehicle" (design 2026-11-25): nothing when no segment can be shown, so there is no empty heading.
     vehicles: vehicleTiles.length > 0 ? <VehicleTiles tiles={vehicleTiles} /> : null,
     // Recently viewed (personalisation phase 2): a lazy island, nothing until this browser has 2+ products.

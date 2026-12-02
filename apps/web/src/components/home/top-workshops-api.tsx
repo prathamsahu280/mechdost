@@ -1,5 +1,4 @@
 import { getLocale, getTranslations } from 'next-intl/server';
-import { VEHICLE_ICON } from '@mechdost/shared/vehicles';
 import { formatPrice } from '@/lib/format';
 import { fromPaise } from '@/lib/service-views';
 import { fetchTopWorkshops } from '@/lib/workshops-api-source';
@@ -7,6 +6,9 @@ import { StarRating } from '../reviews/star-rating';
 import { ButtonLink } from '../ui/button-link';
 import { LocalLink } from '../ui/local-link';
 import { Container, Eyebrow } from '../ui/page-intro';
+import { MapPin, Van, Zap } from 'lucide-react';
+import { vehicleKind } from '@/lib/picture-frame';
+import { IconTile } from '../ui/icon-tile';
 
 /**
  * Top-rated workshops of the region from the API (data mode `api`, Stream E): the region's bookable workshops ranked by
@@ -57,20 +59,20 @@ export async function TopWorkshopsApi({ region }: { region: string }) {
                 <li key={ws.slug}>
                   <article className="flex h-full flex-col rounded-card border border-line-card bg-surface p-5 shadow-card">
                     <div className="flex items-start gap-3">
-                      <span
-                        aria-hidden="true"
-                        className="grid size-12 shrink-0 place-items-center rounded-xl bg-accent-soft text-[24px]"
-                      >
-                        {VEHICLE_ICON[ws.vehicleTypes.includes('4W') ? '4W' : (ws.vehicleTypes[0] ?? '2W')]}
-                      </span>
+                      <IconTile
+                        glyph={vehicleKind(
+                          ws.vehicleTypes.includes('4W') ? '4W' : (ws.vehicleTypes[0] ?? '2W'),
+                        )}
+                        size="md"
+                      />
                       <div className="min-w-0">
                         <h3 className="font-heading text-lg leading-snug font-extrabold text-ink">
                           <LocalLink href={`/workshops/${ws.slug}`} className="hover:underline">
                             {ws.name}
                           </LocalLink>
                         </h3>
-                        <p className="text-sm text-muted">
-                          <span aria-hidden="true">📍 </span>
+                        <p className="flex items-center gap-1 text-sm text-muted">
+                          <MapPin aria-hidden="true" className="size-3.5 shrink-0" />
                           {ws.area} · {ws.pincode}
                         </p>
                       </div>
@@ -95,13 +97,13 @@ export async function TopWorkshopsApi({ region }: { region: string }) {
                       <li className="rounded-lg bg-pill px-2 py-1 text-ink">{ws.vehicleTypes.join(' · ')}</li>
                       {ws.pickup ? (
                         <li className="rounded-lg bg-pill px-2 py-1 text-ink">
-                          <span aria-hidden="true">🚐 </span>
+                          <Van aria-hidden="true" className="mr-1 inline size-3.5 align-[-0.2em]" />
                           {t('pickup')}
                         </li>
                       ) : null}
                       {ws.evBasic ? (
                         <li className="rounded-lg bg-pill px-2 py-1 text-ink">
-                          <span aria-hidden="true">⚡ </span>
+                          <Zap aria-hidden="true" className="mr-1 inline size-3.5 align-[-0.2em]" />
                           {t('ev')}
                         </li>
                       ) : null}

@@ -5,6 +5,7 @@ import type { Map as MapLibreMap, Marker, StyleSpecification } from 'maplibre-gl
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import { STYLE_URLS, localizeLabels } from '@/lib/map-styles';
+import { mapGlyph } from '@/lib/map-glyph';
 
 export interface PinPoint {
   lat: number;
@@ -85,7 +86,7 @@ export function AddressPinMap({
       body.setAttribute('aria-hidden', 'true');
       const glyph = document.createElement('span');
       glyph.className = 'md-map-pin__glyph';
-      glyph.textContent = '🏠';
+      glyph.append(mapGlyph('home'));
       body.append(glyph);
       pinEl.append(body);
       pinEl.addEventListener('keydown', (e) => {

@@ -9,6 +9,15 @@ const doc = {
 };
 
 describe('policy documents', () => {
+  it('keeps a section icon from the named set (2026-12-02) and refuses an unknown one', () => {
+    const r = cleanPolicy({ ...doc, sections: [{ heading: 'A', body: 'b', icon: 'lock' }] });
+    expect(r.ok && r.doc.sections[0]?.icon).toBe('lock');
+    expect(cleanPolicy({ ...doc, sections: [{ heading: 'A', body: 'b', icon: 'rocket' }] })).toEqual({
+      ok: false,
+      problem: 'icon',
+    });
+  });
+
   it('keeps paragraphs, cleans text and accepts the official placeholders', () => {
     const r = cleanPolicy({
       ...doc,

@@ -1,0 +1,155 @@
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { HOME_ICON_KEYS } from '@mechdost/shared/site-layout';
+import { POLICY_ICON_KEYS } from '@mechdost/shared/policy';
+import { PLACEHOLDER_KINDS } from '../src/lib/picture-frame';
+import { CATEGORY_HUES } from '../src/lib/icon-tones';
+import { POLICY_ICON } from '../src/components/ui/policy-icon';
+import en from '../../../packages/shared/src/i18n/en.json';
+import hi from '../../../packages/shared/src/i18n/hi.json';
+
+/**
+ * No emoji as icons (founder 2026-12-02: "the website still has emoji at some places"; decisions 2026-12-02 "No emoji
+ * as icons"). Every icon on the site is an SVG (lucide or the duotone set in components/ui/icon-tile.tsx). This guard
+ * fails when a pictographic emoji, or the emoji presentation selector U+FE0F, appears in web source, shared source or
+ * the en / hi locale files, code comments included (reword them: the guard stays simple and strict).
+ *
+ * Emoji typed by people (Mechanic Network posts and comments, reviews, chats) are user content stored in the database,
+ * not source, so they are untouched by this rule.
+ */
+const ROOT = new URL('../../../', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
+const enAdmin: Record<string, string> = en.adminTier2;
+const hiAdmin: Record<string, string> = hi.adminTier2;
+const ROOTS = ['apps/web/src', 'packages/shared/src'];
+
+/**
+ * Paths allowed to hold emoji, each with its reason. Keep this list short.
+ * - My Garage: another branch (feat/garage-bay-photos) is rewriting these files; its ⚠ mark is listed in the
+ *   2026-12-02 report and must be replaced when that branch lands. Remove the entries then.
+ */
+const ALLOW_PATHS: readonly RegExp[] = [
+  /^apps\/web\/src\/components\/garage\//,
+  /^apps\/web\/src\/app\/\[locale\]\/garage\//,
+];
+
+/**
+ * Characters Unicode marks Extended_Pictographic that are ordinary typography here: © ® ™ and the arrows block
+ * (↔ ↗ ↩ in copy and comments). An arrow followed by U+FE0F (emoji style) still fails, because the selector does.
+ */
+const TYPOGRAPHIC = new Set([0xa9, 0xae, 0x2122]);
+const isTypographic = (cp: number) => TYPOGRAPHIC.has(cp) || (cp >= 0x2190 && cp <= 0x21ff);
+
+const FILES = /\.(tsx?|css|json|mjs)$/;
+const ANY = /[\p{Extended_Pictographic}\uFE0F]/u;
+
+function walk(dir: string, out: string[]) {
+  for (const name of readdirSync(dir)) {
+    const full = join(dir, name);
+    if (statSync(full).isDirectory()) walk(full, out);
+    else if (FILES.test(name)) out.push(full);
+  }
+}
+
+function emojiIn(text: string): string[] {
+  const found: string[] = [];
+  for (const ch of text) {
+    const cp = ch.codePointAt(0) ?? 0;
+    if (cp === 0xfe0f) found.push('U+FE0F');
+    else if (/\p{Extended_Pictographic}/u.test(ch) && !isTypographic(cp)) found.push(ch);
+  }
+  return found;
+}
+
+describe('no emoji as icons (decision 2026-12-02)', () => {
+  const files: string[] = [];
+  for (const r of ROOTS) walk(join(ROOT, r), files);
+
+  it('finds the source files it guards', () => {
+    expect(files.length).toBeGreaterThan(500);
+    expect(files.some((f) => f.endsWith('en.json'))).toBe(true);
+  });
+
+  it('has no emoji in web source, shared source or the locale files', () => {
+    const hits: string[] = [];
+    for (const file of files) {
+      const rel = relative(ROOT, file).replaceAll('\\', '/');
+      if (ALLOW_PATHS.some((re) => re.test(rel))) continue;
+      const text = readFileSync(file, 'utf8');
+      // Fast path: most files hold no candidate character at all (keeps the walk well under the test timeout).
+      if (!ANY.test(text)) continue;
+      text.split('\n').forEach((line, i) => {
+        const e = emojiIn(line);
+        if (e.length > 0) hits.push(`${rel}:${String(i + 1)} ${e.join(' ')}`);
+      });
+    }
+    expect(hits).toEqual([]);
+  }, 30_000);
+
+  it('the detector catches emoji and passes typography', () => {
+    for (const bad of ['🔧', '✅', '✋', '⚠️', '⏱️', '🛞', '🪙', '↩️', '⛔', '♥'])
+      expect(emojiIn(bad).length, bad).toBeGreaterThan(0);
+    for (const ok of ['✓', '★', '☆', '✕', '●', '○', '⌘', '☐', '♡', '©', '™', '→', '↔', '₹', '·', '×'])
+      expect(emojiIn(ok), ok).toEqual([]);
+  });
+
+  it('the old emoji table and the shared vehicle emoji are gone', () => {
+    const exists = (p: string) => {
+      try {
+        statSync(join(ROOT, p));
+        return true;
+      } catch {
+        return false;
+      }
+    };
+    expect(exists('apps/web/src/lib/emoji.ts')).toBe(false);
+    expect(readFileSync(join(ROOT, 'packages/shared/src/vehicles.ts'), 'utf8')).not.toMatch(/VEHICLE_ICON\b/);
+  });
+});
+
+describe('the icon set stays complete', () => {
+  it('the admin picker lists exactly the drawings the web draws', () => {
+    expect([...HOME_ICON_KEYS]).toEqual([...PLACEHOLDER_KINDS]);
+  });
+
+  it('the sprite has one symbol per drawing, carries the licence note and no script', () => {
+    const sprite = readFileSync(join(ROOT, 'apps/web/public/icons/category-icons.svg'), 'utf8');
+    for (const k of [...PLACEHOLDER_KINDS, 'all', 'cart'])
+      expect(sprite).toContain(`<symbol id="${k}" viewBox="0 0 256 256">`);
+    expect(sprite).toMatch(/Phosphor Icons[^>]*MIT License/);
+    expect(sprite).not.toMatch(/<script|on\w+=|<image|<foreignObject/i);
+    expect(readFileSync(join(ROOT, 'apps/web/public/icons/PHOSPHOR-LICENSE.txt'), 'utf8')).toMatch(
+      /MIT License/,
+    );
+    expect(sprite.length).toBeLessThan(12_000);
+  });
+
+  it('every category hue has a token, light and dark share it', () => {
+    const tokens = readFileSync(join(ROOT, 'packages/ui/src/tokens.css'), 'utf8');
+    for (const h of CATEGORY_HUES) expect(tokens).toMatch(new RegExp(`--color-cat-${h}: #[0-9a-f]{6};`));
+  });
+
+  it('every drawing of the sprite has its colour in CSS (data-kind) from a category token', () => {
+    const css = readFileSync(join(ROOT, 'apps/web/src/app/[locale]/globals.css'), 'utf8');
+    for (const k of [...PLACEHOLDER_KINDS, 'all', 'cart']) {
+      const rule = new RegExp(`\\[data-kind='${k}'\\] \\{\\s*--hue: var\\(--color-[a-z-]+\\);`);
+      expect(css, k).toMatch(rule);
+    }
+    for (const h of CATEGORY_HUES) expect(css).toContain(`var(--color-cat-${h})`);
+  });
+
+  it('every policy icon name has an icon and an admin label in English and Hindi', () => {
+    for (const k of POLICY_ICON_KEYS) {
+      expect(POLICY_ICON[k]).toBeTruthy();
+      expect(enAdmin[`pol_icon_${k}`]).toBeTruthy();
+      expect(hiAdmin[`pol_icon_${k}`]).toBeTruthy();
+    }
+  });
+
+  it('every drawing has an admin label in English and Hindi', () => {
+    for (const k of HOME_ICON_KEYS) {
+      expect(enAdmin[`lay_icon_${k}`]).toBeTruthy();
+      expect(hiAdmin[`lay_icon_${k}`]).toBeTruthy();
+    }
+  });
+});

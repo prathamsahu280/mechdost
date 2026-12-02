@@ -83,6 +83,7 @@ export interface SiteConfig {
   layout: { order: HomeSection[]; hidden: HomeSection[]; mapDefault: MapMode };
   /** Category tiles on the home page; null = default six. */
   featured: CategoryKey[] | null;
+  /** Legacy per-category emoji (before 2026-12-02): still read and stored for old browsers' data, never shown. */
   emoji: Partial<Record<CategoryKey, string>>;
   settings: SiteSettings;
   audit: AuditEntry[];
@@ -257,11 +258,6 @@ export function useSiteSettings(): SiteSettings {
 export function useContentOverride(key: ContentKey, locale: string): string | null {
   const entry = useSiteConfig().content[key];
   return (locale === 'hi' ? entry?.hi : entry?.en) ?? null;
-}
-
-export function useCategoryEmoji(): (key: CategoryKey, fallback: string) => string {
-  const emoji = useSiteConfig().emoji;
-  return (key, fallback) => emoji[key] ?? fallback;
 }
 
 type Change = Omit<SiteConfig, 'versions' | 'audit'>;

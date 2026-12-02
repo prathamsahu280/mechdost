@@ -1,6 +1,6 @@
 'use client';
 
-import { Pencil, Trash2 } from 'lucide-react';
+import { MapPin, Pencil, Trash2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import {
   lazy,
@@ -22,10 +22,11 @@ import {
   normaliseRegistration,
 } from '@mechdost/shared/account';
 import type { MyProfile, SavedAddress, SavedVehicle } from '@mechdost/shared/account-api';
-import { VEHICLE_ICON, VEHICLE_LABEL_KEY, VEHICLE_TYPES } from '@mechdost/shared/vehicles';
+import { VEHICLE_LABEL_KEY, VEHICLE_TYPES } from '@mechdost/shared/vehicles';
 import { updateProfile as updateBrowserProfile } from '@/demo/session';
 import * as api from '@/lib/account-api';
 import type { ApiResult } from '@/lib/orders-api';
+import { VehicleIcon } from '../ui/vehicle-icon';
 
 // The map pin step loads MapLibre only when an address form opens (design 2026-11-15: home servicing).
 const NotifyMe = lazy(() => import('./notify-me').then((m) => ({ default: m.NotifyMe })));
@@ -181,7 +182,7 @@ export function AddressesApi({ defaults }: { defaults: { name: string; phone: st
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="flex flex-wrap items-center gap-2 font-heading font-extrabold text-ink">
-                    <span aria-hidden="true">📍</span>
+                    <MapPin aria-hidden="true" className="size-4 shrink-0" />
                     {a(`label_${addr.label}`)}
                     {addr.isDefaultShipping ? (
                       <span className="rounded-pill bg-success-bg px-2 py-0.5 text-[11px] font-extrabold text-success">
@@ -608,7 +609,7 @@ export function VehiclesApi() {
             <li key={v.id} className={`${card} flex items-start justify-between gap-3`}>
               <div className="min-w-0">
                 <p className="font-heading font-extrabold break-words text-ink">
-                  <span aria-hidden="true">{VEHICLE_ICON[v.type]}</span>{' '}
+                  <VehicleIcon type={v.type} size={18} className="mr-1" />
                   <span data-user-content>
                     {[v.make, v.model, v.variant].filter((x) => x !== null).join(' ')}
                   </span>
@@ -759,7 +760,8 @@ function VehicleFormApi({
                 defaultChecked={initial ? initial.type === type : i === 0}
                 className="size-5 accent-[var(--color-accent-button)]"
               />
-              {`${VEHICLE_ICON[type]} ${t(VEHICLE_LABEL_KEY[type])}`}
+              <VehicleIcon type={type} size={18} />
+              {t(VEHICLE_LABEL_KEY[type])}
             </label>
           ))}
         </div>

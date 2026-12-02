@@ -6,7 +6,7 @@ import { PICTURE_FRAME, type PictureSize, type PlaceholderKind } from '@/lib/pic
  * component). Inline SVG paths, no icon library: this file is imported by server components and by the cart's
  * client list alike, and stays a few hundred bytes.
  */
-const ICONS: Record<PlaceholderKind, ReactNode> = {
+export const ITEM_ICON_ART: Readonly<Record<PlaceholderKind, ReactNode>> = {
   tyre: (
     <>
       <circle cx="12" cy="12" r="10" />
@@ -190,7 +190,7 @@ export function ItemPlaceholder({
           className="size-[58%]"
           focusable="false"
         >
-          {ICONS[kind]}
+          {ITEM_ICON_ART[kind]}
         </svg>
       </span>
       {caption ? (

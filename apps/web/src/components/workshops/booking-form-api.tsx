@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { VEHICLE_ICON, VEHICLE_TYPES, type VehicleType } from '@mechdost/shared/vehicles';
+import { VEHICLE_TYPES, type VehicleType } from '@mechdost/shared/vehicles';
 import { useId, useMemo, useRef, useState, useSyncExternalStore, type SyntheticEvent } from 'react';
 import { vehiclePickText, type VehiclePick } from '@mechdost/shared/vehicle-catalogue';
 import type { ServiceMode } from '@mechdost/shared/state';
@@ -16,6 +16,7 @@ import { istDate, newIdempotencyKey, rangeOf, serviceErrorKey, servicesFor } fro
 import { useSavedVehicleChips } from '@/lib/saved-vehicle-chips';
 import { trackPickCompleted, VehiclePicker } from '../vehicles/vehicle-picker';
 import { HomeAddressPicker, ServiceModeSwitch, VisitFeeLine, useHomeAddresses } from './home-mode-fields';
+import { VehicleIcon } from '../ui/vehicle-icon';
 
 /** The API takes bookings from today up to 30 days ahead (IST). */
 const MAX_DAYS_AHEAD = 30;
@@ -304,7 +305,7 @@ export function BookingFormApi({
                   }}
                   className="sr-only"
                 />
-                <span aria-hidden="true">{VEHICLE_ICON[v]}</span> {v}
+                <VehicleIcon type={v} size={18} /> {v}
               </label>
             ))}
           </div>

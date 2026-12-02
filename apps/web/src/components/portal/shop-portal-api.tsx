@@ -295,7 +295,7 @@ function OfferedOrder({
         </div>
       ) : (
         <p className="mb-2 inline-flex items-center gap-2 rounded-pill bg-warning-bg px-3 py-1 text-xs font-extrabold text-warning">
-          {/* Line icon, not ⏱️: in an inline-flex pill the emoji's trailing space collapsed ("⏱24 h left", visual review 2026-11-30). */}
+          {/* Line icon, not the stopwatch emoji: in an inline-flex pill its trailing space collapsed (visual review 2026-11-30). */}
           <Timer aria-hidden="true" className="size-4 shrink-0" />
           {t('shops_api_waitsUntil', { time: istDayTime(deadline.at, locale) })}
         </p>
