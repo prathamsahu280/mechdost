@@ -35,6 +35,8 @@ export default async function UstaadMyReactionsPage({ params, searchParams }: Pr
           'ustaad.shell',
           'ustaad.standing',
           'ustaad.feed',
+          // Staff tools in the network (founder 2026-12-02): rendered for staff sessions only.
+          'ustaad.staff',
           'ustaad.videoLink',
           'ustaad.home',
           'ustaad.labels',

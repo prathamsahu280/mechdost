@@ -1,6 +1,6 @@
 'use client';
 
-import { useLocale, useTranslations } from 'next-intl';
+import { useLocale } from 'next-intl';
 import { useCallback, useEffect, useId, useState } from 'react';
 import {
   USTAAD_ANALYTICS_SERIES,
@@ -22,7 +22,6 @@ import { LoadState } from '../admin-site-api';
 import { adminCard } from '../admin-ui';
 import { DailyBars, DataTable } from '../analytics-charts';
 import { portalField } from '../portal-styles';
-import { useCodeLabel } from '@/components/ustaad/common';
 import { useConsoleT } from './console-common';
 
 /**
@@ -33,15 +32,17 @@ import { useConsoleT } from './console-common';
  */
 export function AnalyticsSection({ caps, headId }: { caps: ConsoleCaps; headId: string }) {
   const c = useConsoleT();
-  const feed = useTranslations('ustaad.feed');
-  const codeLabel = useCodeLabel();
   const locale = useLocale();
-  // Codes are shown in the page's language (hard rule 10); PIN codes and hashtags stay as they are.
+  // Codes are shown in the page's language (hard rule 10) from the console's own keys (the admin bundle carries no
+  // member-screen namespaces); PIN codes and hashtags stay as they are.
   const label = (dim: string, key: string): string => {
-    if (dim === 'by_level') return c(`level_${key}`);
-    if (dim === 'report_reasons')
-      return feed.has(`reason_${key}` as 'reason_spam') ? feed(`reason_${key}` as 'reason_spam') : key;
-    if (dim === 'by_speciality') return codeLabel(key) ?? key;
+    const known = (k: string) => {
+      const v = c(k);
+      return v === k || v.endsWith(`.${k}`) ? key : v;
+    };
+    if (dim === 'by_level') return known(`level_${key}`);
+    if (dim === 'report_reasons') return known(`reason_${key}`);
+    if (dim === 'by_speciality') return known(`spec_${key}`);
     if (dim === 'top_tags') return `#${key}`;
     return key;
   };

@@ -10013,7 +10013,15 @@
       "an_series_comments": "Comments a day",
       "an_series_likes": "Likes a day",
       "an_series_dms_sent": "Messages a day",
-      "an_series_reports_opened": "Reports a day"
+      "an_series_reports_opened": "Reports a day",
+      "spec_engine": "Engine",
+      "spec_electrical": "Electrical",
+      "spec_ac": "AC",
+      "spec_diagnostics": "Fault finding",
+      "spec_tyres": "Tyres",
+      "spec_battery": "Battery",
+      "spec_denting_painting": "Denting and painting",
+      "spec_suspension_brakes": "Suspension and brakes"
     },
     "standing": {
       "title": "Your account standing",

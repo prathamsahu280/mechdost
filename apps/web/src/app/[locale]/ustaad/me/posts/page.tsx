@@ -34,6 +34,8 @@ export default async function UstaadMyPostsPage({ params }: Props) {
           'ustaad.labels',
           'ustaad.mine',
           'ustaad.feed',
+          // Staff tools in the network (founder 2026-12-02): rendered for staff sessions only.
+          'ustaad.staff',
           'ustaad.videoLink',
           'ustaad.home',
           'ustaad.correction',

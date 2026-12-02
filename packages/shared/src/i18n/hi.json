@@ -10013,7 +10013,15 @@
       "an_series_comments": "हर दिन कमेंट",
       "an_series_likes": "हर दिन लाइक",
       "an_series_dms_sent": "हर दिन संदेश",
-      "an_series_reports_opened": "हर दिन रिपोर्ट"
+      "an_series_reports_opened": "हर दिन रिपोर्ट",
+      "spec_engine": "इंजन",
+      "spec_electrical": "बिजली का काम",
+      "spec_ac": "AC",
+      "spec_diagnostics": "खराबी की जाँच",
+      "spec_tyres": "टायर",
+      "spec_battery": "बैटरी",
+      "spec_denting_painting": "डेंटिंग-पेंटिंग",
+      "spec_suspension_brakes": "सस्पेंशन और ब्रेक"
     },
     "standing": {
       "title": "आपके खाते की स्थिति",

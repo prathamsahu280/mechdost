@@ -108,6 +108,8 @@ export default async function UstaadHome({ params, searchParams }: Props) {
                 <ClientMessages
                   namespaces={[
                     'ustaad.feed',
+                    // Staff tools in the network (founder 2026-12-02): rendered for staff sessions only.
+                    'ustaad.staff',
                     'ustaad.videoLink',
                     'ustaad.story',
                     'ustaad.labels',

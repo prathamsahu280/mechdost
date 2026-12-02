@@ -1,3 +1,5 @@
+-- Safe migration (drizzle-postgis-supabase § 4): give up rather than queue behind a long lock on ustaad_posts.
+SET lock_timeout = '5s';--> statement-breakpoint
 CREATE TABLE "ustaad_analytics_daily" (
 	"day" date NOT NULL,
 	"city_id" uuid NOT NULL,
