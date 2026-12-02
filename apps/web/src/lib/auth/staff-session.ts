@@ -14,7 +14,9 @@ let check: Promise<boolean> | null = null;
  */
 function askApi(): Promise<boolean> {
   check ??= import('./firebase-client')
-    .then(async ({ fetchMe }) => {
+    .then(async ({ currentIdToken, fetchMe }) => {
+      // Starts Firebase and waits for the saved session (`fetchMe` alone reads the user before it is restored).
+      await currentIdToken(document.documentElement.lang);
       const me = await fetchMe();
       return me !== null && me !== 'blocked' && me.staffSessionExpired === true;
     })
