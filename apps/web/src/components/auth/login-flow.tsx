@@ -325,7 +325,8 @@ export function LoginFlow() {
     known?: Awaited<ReturnType<RealClient['fetchMe']>>,
   ): Promise<Outcome> {
     const r = await real();
-    const me = known ?? (await r.fetchMe());
+    // A profile row made moments ago may not have synced its email yet: then `/v1/me` (which syncs it) is asked.
+    const me = known && known !== 'blocked' && known.email ? known : await r.fetchMe();
     if (me === 'blocked') {
       await r.signOutReal();
       failForm(t('blocked'));

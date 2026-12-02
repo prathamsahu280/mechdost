@@ -789,3 +789,7 @@ storefront keeps its 180 KB budget. Recommended: (c) now; (a) only if field data
 
 - **Q-VEH-1 (Input, P2) Check the vehicle list before launch.** 914 models are in; 734 rows rest on builder knowledge only and 408 have approximate years (`docs/research/vehicle-catalogue.md` § Quality). Option: a second research pass against each maker's model-range page (Suzuki, Yamaha, Ola, Ather, Piaggio, Mahindra, Hyundai, Kia, Toyota, Honda Cars), then `pnpm db:seed:vehicles --update`. **Default meanwhile:** the list ships as is; years show "~" where approximate; anything missing is typed under "Other" and grows the list through Admin → Catalogue → Vehicles.
 - **Q-VEH-2 (Authorization, P1) Apply migration 0139 and run `pnpm db:seed:vehicles` on the real database** (additive; until then the picker shows two text fields because the list is empty, and old forms keep working). **Default meanwhile:** not applied.
+
+## Sign-in landing (builder, 2026-12-02)
+
+- **Q-LAND-1 (Decision, P2) Where a brand-new account goes after "Continue" at the end of sign-up.** Founder: customers land on the home page after signing in (built for password sign-in and phone reset). A new sign-up still ends on `/account`, where the greeting and the "verify your email" card are. Options: (a) keep `/account` for new sign-ups only; (b) home page for them too (the verify-email card then waits until they open their account). **Default meanwhile:** (a). Code: `apps/web/src/lib/auth/landing.ts` (`signUp`).
