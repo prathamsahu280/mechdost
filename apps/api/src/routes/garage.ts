@@ -13,6 +13,7 @@ import {
   deleteServiceLog,
   findPaperMediaForServing,
   getGarage,
+  globalFlagSetting,
   getGarageAiConsent,
   getReminderPrefs,
   listGarage,
@@ -410,7 +411,13 @@ export function garageRoutes(deps: AppDeps, cache: SessionCache) {
   return app
     .openapi(listRoute, async (c) => c.json({ vehicles: await listGarage(deps.db, user(c), today()) }, 200))
     .openapi(fullRoute, async (c) =>
-      c.json({ vehicles: await listGarageFull(deps.db, user(c), today()) }, 200),
+      c.json(
+        {
+          vehicles: await listGarageFull(deps.db, user(c), today()),
+          vehiclePhotos: await globalFlagSetting(deps.db, 'garage.vehicle_photos_enabled'),
+        },
+        200,
+      ),
     )
     .openapi(aiConsentGet, async (c) => c.json(await getGarageAiConsent(deps.db, user(c)), 200))
     .openapi(aiConsentPut, async (c) =>

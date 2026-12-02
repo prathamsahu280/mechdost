@@ -213,7 +213,11 @@ export const GarageSummaryDto = z.object({
 export type GarageSummaryDto = z.infer<typeof GarageSummaryDto>;
 export const GarageListDto = z.object({ vehicles: z.array(GarageSummaryDto) });
 /** Every vehicle's full garage in one answer (`GET /v1/me/garage/full`), primary vehicle first. */
-export const GarageFullDto = z.object({ vehicles: z.array(GarageDto) });
+export const GarageFullDto = z.object({
+  vehicles: z.array(GarageDto),
+  /** Admin switch `garage.vehicle_photos_enabled` (2026-12-02); missing in an older answer = on. */
+  vehiclePhotos: z.boolean().default(true),
+});
 export type GarageFullDto = z.infer<typeof GarageFullDto>;
 
 /**
