@@ -1,6 +1,6 @@
 ## 2026-12-02 - New accounts land on home + welcome/verify reminder (Q-LAND-1 "Yes"; branch fix/signin-speed)
 
-Founder answered Q-LAND-1 "Yes". `afterSignInPath` has no sign-up exception; home shows a fixed welcome + verify-email card for the account created on this device (mark `md-welcome`, uid + time, 30 days) while its email is unverified; one action "Verify email" → `/account#verify-email-title`; close per device. Loader-only on the home bundle (budget test). Strings en + hi. Audit row `API-HOME-WELCOME` (checklist regenerated); audit run on the branch (see the hand-off for run ids). Decisions entry 2026-12-02 (second); spec 01.
+Founder answered Q-LAND-1 "Yes". `afterSignInPath` has no sign-up exception; home shows a fixed welcome + verify-email card for the account created on this device (mark `md-welcome`, uid + time, 30 days) while its email is unverified; one action "Verify email" → `/account#verify-email-title`; close per device. Loader-only on the home bundle (budget test). Strings en + hi. Audit row `API-HOME-WELCOME` (checklist regenerated); audit runs: 46830336002 failed (all 16 home rows: ButtonLink → LocalLink → next-intl `useLocale` threw in the client island, error screen; fixed with next/link + guard test), 46831714671 green (56/56: API-HOME-WELCOME 16, API-LOGIN-FLOW 40; `LOGIN-` and `API-STAFF` match no api-mode rows). Decisions entry 2026-12-02 (second); spec 01.
 
 ## 2026-12-02 - Sign-in speed + landing (branch fix/signin-speed, pushed, not merged)
 
