@@ -1,6 +1,6 @@
 # Competitor review: Partnr (partnr.in), 2026-12-02
 
-Status: **ON HOLD by the founder (2026-12-02)**: "hold on to it for now and tell me whenever I ask you again, but you also need to remind me". Nothing below is approved for building. Raw notes: `competitor-partnr-notes.md`.
+Status: **ON HOLD by the founder (2026-12-02)**: "hold on to it for now and tell me whenever I ask you again, but you also need to remind me". Nothing below is approved for building, **except idea 7** (founder 2026-12-03 "yes we can do the 7th point"; built on branch `feat/verified-since`, decisions 2026-12-03 "Verified since {year}"). Raw notes: `competitor-partnr-notes.md`.
 
 Read-only review (no sign-up, no forms, no contact). Ideas are patterns only: never reuse Partnr's wording, prices, look (yellow on navy), illustrations or testimonials.
 

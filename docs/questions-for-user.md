@@ -1033,6 +1033,22 @@ storefront keeps its 180 KB budget. Recommended: (c) now; (a) only if field data
 
 Partnr.in competitor review is saved in `docs/research/competitor-partnr.md`. Founder: hold it and remind him. Ask which ideas to build when he returns to it (quick wins: price before phone number, fees line next to price, "Verified since" chip + service history, partner page per partner type). Default meanwhile: build nothing from it.
 
+## 2026-12-03 - Partnr idea 7: "Verified since" chip + service history (builder, branch `feat/verified-since`)
+
+Founder 2026-12-03: "yes we can do the 7th point" (Q-PARTNR-1, idea 7 only; the other Partnr ideas stay on hold).
+
+- **Q-VS-1 (Decision, P2) A workshop moved on the map loses its "since" year.** The chip shows the year MechDost
+  verified the workshop's location, kept while the location stays verified. If staff move the pin without re-verifying
+  it (the workshop is unlisted until then), the next verification starts a new year. Options: (a) keep that ("since"
+  means continuously verified); (b) keep the first verification year for ever, even across a re-check. **Default
+  meanwhile:** (a).
+- **Q-VS-2 (Info, P3) Workshops verified before today show 2026.** No record of the original verification moment
+  survived (no workshop history table; the audit log was emptied on 2026-12-03), so the migration stamps today and
+  flags it as an estimate (`verified_at_backfilled`). The year is still exact (MechDost launched in 2026). Nothing to
+  decide unless a workshop's real date should be entered by hand.
+- **Q-VS-3 (Decision, P3) More places for the chip.** Built on the finder cards and the workshop page only. Options:
+  also on the home page "Top workshops" band and the map popup. **Default meanwhile:** finder + page only.
+
 ## 2026-12-03 - Q-SKILLS-1 (ON HOLD until 2026-12-03 day, founder)
 
 Design skills test on real screens (https://claude.ai/artifact/DYhrpkxC9VDY9pRCQN1SY8): which skills to adopt (recommended: Impeccable as written guidance only, Emil Kowalski motion skills, better-ui) and which redesign direction. Founder: "we can put a hold to design skills test till tmr". Raise it again on 2026-12-03.

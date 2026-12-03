@@ -1,3 +1,16 @@
+## 2026-12-03 - "Verified since {year}" chip + Hindi workshop names in service history (Partnr idea 7; branch feat/verified-since, not pushed, not merged)
+
+Founder: "yes we can do the 7th point". Migration **0144_workshop_verified_at** (expand only): `workshops.verified_at` +
+`verified_at_backfilled`, trigger `workshops_stamp_verified_at` (stamped when the location becomes verified, kept,
+cleared on un-verify), backfill = migration time flagged as an upper bound (no older record survived; audit log was
+emptied today). API `verifiedSinceYear` (IST) on `GET /v1/workshops` and `/v1/workshops/{slug}`; admin switch
+`workshops.verified_since_chip` (Settings → Service, default on). Web: finder card chip "Verified since 2026" and page
+eyebrow "Verified by MechDost since 2026" (en + hi), old texts when no year. Service history already existed in My
+Garage (jobs with date, workshop, odometer, total, lines, SR code); fixed only its English-only workshop name on /hi.
+Decisions 2026-12-03; specs 01, 06, 08, 12, 14; Q-VS-1..3 queued; research doc status amended; state-audit row
+`API-WS-VERIFIED-SINCE` + checklist regenerated. Next (lead): review, renumber 0144 if another branch took it, apply
+0144 on live **before** the API deploy, merge, deploy; Playwright API-mode audit row and hindi-coverage not run here.
+
 ## 2026-12-03 - Mechanic Network read-only staff view + in-network moderation (Q-U-STAFF1 = yes; branch feat/ustaad-staff-feed, pushed, not merged)
 
 Founder: "build the read only staff view along with the moderations that I told you to show for the users". Staff with

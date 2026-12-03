@@ -371,6 +371,9 @@ The add / edit / remove vehicles form is unchanged and lives in the garage's "Ad
   signed URL); add/edit form (date, issuer, last 4, insurance facts, photo with preview, 5 MB image limit) and the note
   "Keep official copies in DigiLocker or mParivahan. Copies here are for reminders."
 - **History:** MechDost jobs (verified, with the SR code) and owner entries in one timeline; "Log a service" form.
+  On /hi a MechDost job and a workshop part check show the workshop's Hindi name (`ServiceLogDto.workshopHi`,
+  `PartHealthDto.workshopNameHi`, from `workshops.name_hi`, English when it has none; 2026-12-03). Requests booked
+  with a typed vehicle (no saved vehicle) are not in any vehicle's history.
 - **Reminders:** tick off or snooze 7 days, each with WHY text; channels in-app / push / email are real opt-ins, WhatsApp and
   SMS show "Coming soon" (no fake toggles); lead days standard / early.
 - **Ask:** "Coming soon" card wired to `aiEnabled` (from the API, or the `askEnabled` prop); no fake answers.
