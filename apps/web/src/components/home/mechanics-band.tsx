@@ -3,6 +3,7 @@ import { getLocale, getTranslations } from 'next-intl/server';
 import { LocalLink } from '../ui/local-link';
 import { Container, Eyebrow } from '../ui/page-intro';
 import { MechanicsMemberCard } from './mechanics-member-card';
+import { publishedUstaadAccess } from '@/lib/site-config-content';
 
 const BENEFITS = [
   { key: 'b1', Icon: MessageCircleQuestion },
@@ -23,13 +24,21 @@ const secondary =
  * - Signed out: a join pitch, three benefits and one action (Join as a mechanic → the mechanic application), with
  *   "See how it works" → /mechanics. Server-rendered, so it paints with the page.
  * - Signed in: the pitch is hidden before first paint (`html[data-signed-in]`, set from the sign-in hint cookie) and a
- *   small client card shows "Open Mechanic Network" only to members (and nothing to customers: no nagging).
+ *   small client card shows "Open Mechanic Network" only to members. Signed-in customers reach the preview from the
+ *   audience band's "Mechanic Network" card, which opens `/ustaad` since 2026-12-03 (no second card here).
+ * - Since 2026-12-03 (founder: customers and signed-out visitors "can't really get to mechanic network preview
+ *   easily") the pitch also links to the preview: "See the Mechanic Network".
  *
  * The page stays static; the hint is presentation only, the network itself is gated by the API.
  */
 export async function MechanicsBand() {
-  const t = await getTranslations('home.mechanicsBand');
-  const locale = await getLocale();
+  const [t, locale, access] = await Promise.all([
+    getTranslations('home.mechanicsBand'),
+    getLocale(),
+    publishedUstaadAccess(),
+  ]);
+  // The network 404s while it is off: no link to it then (founder 2026-12-03 entry links follow the switch).
+  const network = access !== 'off';
   return (
     <Container>
       <section aria-labelledby="mechanics-band-title" className="mn-out mt-10 tab:mt-12">
@@ -47,6 +56,12 @@ export async function MechanicsBand() {
               <LocalLink href="/partners/apply/mechanic" data-track="home_mechanics_join" className={primary}>
                 {t('join')}
               </LocalLink>
+              {/* Founder 2026-12-03: signed-out visitors look inside (the static preview) in one tap. */}
+              {network ? (
+                <LocalLink href="/ustaad" data-track="home_mechanics_network" className={secondary}>
+                  {t('seeNetwork')}
+                </LocalLink>
+              ) : null}
               <LocalLink href="/mechanics" data-track="home_mechanics_how" className={secondary}>
                 {t('how')}
               </LocalLink>

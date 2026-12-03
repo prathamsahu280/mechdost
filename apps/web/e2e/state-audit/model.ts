@@ -819,7 +819,11 @@ export const COMPONENTS: readonly ComponentDef[] = [
         'Roadside help band ("Stuck on the road?", one button; spec 22, 2026-11-24)',
         'section[aria-labelledby="roadside-band-title"]',
       ],
-      ['HOME-AUDIENCES', 'Audience band (three entry cards)', 'section[aria-labelledby="audiences-title"]'],
+      [
+        'HOME-AUDIENCES',
+        'Audience band (four entry cards; Mechanic Network opens /ustaad, 2026-12-03)',
+        'section[aria-labelledby="audiences-title"]',
+      ],
       ['HOME-TRUST', 'Trust strip', 'main section[aria-label]:not([aria-labelledby])'],
       [
         'HOME-CATS',
@@ -859,6 +863,19 @@ export const COMPONENTS: readonly ComponentDef[] = [
           ? coreAt([390], (r) => r.locale === 'hi' && r.theme === 'dark')
           : undefined,
   })),
+  {
+    // "For mechanics" pitch (signed out only: signed in it is hidden before paint and the demo has no member card).
+    // 2026-12-03: Join as a mechanic + See the Mechanic Network (→ /ustaad) + See how it works.
+    code: 'HOME-MECHANICS',
+    page: 'Home',
+    component:
+      'For mechanics band (signed out: Join as a mechanic, See the Mechanic Network, See how it works)',
+    path: '/',
+    scope: 'section[aria-labelledby="mechanics-band-title"]',
+    strategy: 'pairwise',
+    params: [...env, { name: 'auth', values: ['out'] }],
+    sweep: 10,
+  },
   {
     // Founder 2026-12-01: a signed-in partner sees "Your partner space" where everyone else sees the partner teaser
     // (greeting, role chips, one dashboard button per role, quiet "Also …? Apply" links). Customers keep HOME-PARTNER.
@@ -1628,7 +1645,8 @@ export const COMPONENTS: readonly ComponentDef[] = [
     // status (opening soon / open now) and one primary action chosen for the visitor (apply, sign in, or open).
     code: 'BIZ-MECHANICS',
     page: 'Mechanics (/mechanics)',
-    component: 'Mechanic Network landing (status, six cards, one primary action)',
+    component:
+      'Mechanic Network landing (status, "See the Mechanic Network" under the intro (2026-12-03), six cards, one closing action)',
     path: '/mechanics',
     scope: 'main',
     strategy: 'pairwise',

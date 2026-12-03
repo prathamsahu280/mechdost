@@ -1,3 +1,15 @@
+## 2026-12-03 - Mechanic Network staff view, Back to MechDost, easy entry; preview without "Sample", real photos (branch fix/ustaad-staff-back-entry, pushed, not merged)
+
+Founder video (live, super admin): repeated "Join the Mechanic Network / Join now" cards on /ustaad, no clear way back,
+customers cannot reach the preview. Root cause: `memberGateView` ignored `staffPreview` (staff → "join") and the Home
+had three member gates, each drawing the card. Now: staff card (community console) once, `section` gates draw nothing,
+header/rail/Me "Back to MechDost" (`ustaad_back_to_site`), home band "See the Mechanic Network" + audience card → /ustaad,
+`/mechanics` "See the Mechanic Network". Founder addition: "Sample" tag/prefixes removed completely (his explicit
+choice), five Wikimedia Commons work photos (credited on /photo-credits) replace the drawings. Decisions 2026-12-03;
+specs 23, 12, 08; Q-U-STAFF1 queued (staff read-only feed, default: console). Next: founder reviews the
+screenshots, then merge + state-audit rows API-USTAAD-FEED (feed=staff), API-USTAAD-PREVIEW, HOME-MECHANICS,
+BIZ-MECHANICS on GitHub before deploy.
+
 ## 2026-12-03 12:40 IST - outage watchdog live in prathamsahu280/mechdost-uptime; founder answers recorded; 3 builds running
 
 Watchdog: public repo created, 5 secrets copied from the server env (never printed), every-5-min schedule, dry run green (4 URLs 200). Founder answers (decisions 2026-12-03): Q-SEC-1 leave as is, Q-SEC-3 per-account lockout + delays (`fix/signin-lockout`, security finding on identifier linkage forwarded), round chat button on product pages (pushed 68516fed), new accounts already shown, Q-IMG-2 cap phones at 800 (`perf/photo-phone-cap`), Q-SEARCH-5 free matching (`feat/search-long-hinglish`), Q-OPS-4 defaults, Q-OPS-3 Firebase SMS budget alert (console with founder), backup later. Still with the founder: Q-SEC-2 server-only Firebase key + the SMS budget alert (one console session), grievance officer, design skills test.

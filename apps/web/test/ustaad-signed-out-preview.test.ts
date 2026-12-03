@@ -23,10 +23,55 @@ describe('signed-out Mechanic Network preview', () => {
       expect(file).not.toMatch(/from '@\/lib\/ustaad\/(client|join)'/);
       expect(file).not.toMatch(/ustaadClient|useSession|ClientMessages|useEffect|useState/);
       expect(file).not.toMatch(/from '@\/components\/ustaad\/(feed|home|common)/);
-      // Drawings are inline SVG in theme tokens: no pictures, no external files, no raw colours, no ids (posts repeat).
-      expect(file).not.toMatch(/<img|next\/image|src=|<image|url\(/);
     }
+    // The small icons stay inline SVG in theme tokens: no pictures, no raw colours, no ids (posts repeat).
+    expect(art).not.toMatch(/<img|next\/image|src=|<image|url\(/);
     expect(art).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgb\(|\bid=|<defs|href=/);
+    // The line drawings are gone (founder 2026-12-03: real work photos instead).
+    expect(art).not.toMatch(/BrakeDiscArt|WheelStarArt/);
+  });
+
+  it('shows real free-licensed work photos (founder 2026-12-03): static files, credited, small, lazy, decorative', () => {
+    // Static imports from public/ustaad-preview only (no remote host, nothing fetched); next/image for width/height.
+    expect(src).toMatch(/import Image\b[^;]*from 'next\/image'/);
+    const imports = [...src.matchAll(/from '(\.\.\/)+public\/ustaad-preview\/([a-z-]+)\.webp'/g)].map(
+      (m) => m[2],
+    );
+    expect(imports.length).toBeGreaterThanOrEqual(4);
+    expect(src).not.toMatch(/src=["'`]https?:/);
+    const images = [...src.matchAll(/<Image\b[^>]*>/g)].map((m) => m[0]);
+    expect(images.length).toBeGreaterThanOrEqual(1);
+    // Every imported photo is drawn (through `<Image>` or the `PostPhoto` wrapper around it).
+    for (const name of [...src.matchAll(/^import (\w+) from '(\.\.\/)+public\/ustaad-preview\//gm)].map(
+      (m) => m[1],
+    ))
+      expect(src.split(String(name)).length, String(name)).toBeGreaterThan(2);
+    for (const img of images) {
+      expect(img).toMatch(/alt=""/); // decorative, inside an aria-hidden + inert post
+      expect(img).not.toMatch(/\b(priority|preload)\b/); // lazy: never competes with the page's own content
+      expect(img).toMatch(/sizes=/);
+    }
+    // Every file is credited (Wikimedia Commons, a free licence), under 40 KB, at most 640 px wide.
+    const credits = JSON.parse(read('../src/content/ustaad-preview-photo-credits.json')) as {
+      photos: { slug: string; author: string; licence: string; licenceUrl: string; pageUrl: string }[];
+    };
+    for (const slug of imports) {
+      const c = credits.photos.find((p) => p.slug === slug);
+      expect(c, slug).toBeDefined();
+      expect(c?.pageUrl).toMatch(/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/);
+      expect(c?.licence).toMatch(/^(CC0|CC BY 2\.0|CC BY 4\.0|CC BY-SA [234]\.0|Public domain)$/);
+      expect(c?.licenceUrl).toMatch(/^https:\/\/creativecommons\.org\//);
+      expect(c?.author).toBeTruthy();
+      const file = readFileSync(new URL(`../public/ustaad-preview/${slug}.webp`, import.meta.url));
+      expect(file.byteLength, slug).toBeLessThan(40 * 1024);
+      // WebP VP8/VP8L/VP8X: width is read by the credits page check below; here only the RIFF header.
+      expect(file.subarray(0, 4).toString('latin1')).toBe('RIFF');
+    }
+    // The credits page lists them, each with a label in both languages.
+    expect(read('../src/app/[locale]/photo-credits/page.tsx')).toMatch(/ustaad-preview-photo-credits\.json/);
+    for (const c of credits.photos)
+      for (const messages of [en, hi])
+        expect((messages.photoCredits as Record<string, string>)[`np_${c.slug}`], c.slug).toBeTruthy();
   });
 
   it('hides every sample post from assistive tech and the keyboard (inert + aria-hidden)', () => {
@@ -94,21 +139,13 @@ describe('signed-out Mechanic Network preview', () => {
     expect(bar).toMatch(/bottom-\[calc\((6[8-9]|7\d|8\d)px\+env\(safe-area-inset-bottom\)\)\]/);
   });
 
-  it('the placeholder copy is fake, server-only, in English and Hindi, every author marked as a sample', () => {
+  it('the placeholder copy is made up, server-only, in English and Hindi', () => {
     for (const messages of [en, hi]) {
       const s = messages.ustaad.previewSample as Record<string, string>;
       for (const n of [1, 2, 3, 4]) {
         for (const k of ['Name', 'Role', 'Text'] as const) expect(s[`p${n}${k}`], `p${n}${k}`).toBeTruthy();
       }
-      for (const k of [
-        'sampleTag',
-        'verified',
-        'bestAnswer',
-        'p1AnswerName',
-        'p3JobTitle',
-        'p3JobPay',
-        'p4Tags',
-      ]) {
+      for (const k of ['verified', 'bestAnswer', 'p1AnswerName', 'p3JobTitle', 'p3JobPay', 'p4Tags']) {
         expect(s[k], k).toBeTruthy();
       }
       for (const k of [
@@ -127,7 +164,6 @@ describe('signed-out Mechanic Network preview', () => {
         'body',
         'apply',
         'signIn',
-        'previewLabel',
         'barTitle',
         'barSignIn',
         'barEntryTitle',
@@ -137,7 +173,7 @@ describe('signed-out Mechanic Network preview', () => {
       // The sample stays out of the namespace the entry card ships to the browser.
       expect(Object.keys(p).some((k) => /^p\d|^sampleTag$/.test(k))).toBe(false);
     }
-    // Founder 2026-12-03: realistic, made-up names (the "Sample" tag keeps it honest). Never a QA tester's name.
+    // Founder 2026-12-03: realistic, made-up names. Never a QA tester's name.
     const s = en.ustaad.previewSample as Record<string, string>;
     const h = hi.ustaad.previewSample as Record<string, string>;
     const QA = /Pappu Mistri|Anil Sharma|Ramesh Verma|Raju Sahu|Sonu Patel|Imran Khan|Suresh Yadav/i;
@@ -146,24 +182,23 @@ describe('signed-out Mechanic Network preview', () => {
       expect(s[k], k).not.toMatch(QA);
       expect(h[k], k).toMatch(/[ऀ-ॿ]/);
     }
-    expect(s.sampleTag).toBe('Sample');
-    // Every post text says it is a sample.
-    for (const n of [1, 2, 3, 4]) expect(s[`p${n}Text`]).toMatch(/^Sample /);
   });
 
-  it('every sample card carries the "Sample" tag', () => {
-    // The author row (used by every post) and the "near you" card both render the tag.
-    const header = src.slice(src.indexOf('function SampleHeader('), src.indexOf('function PostText('));
-    expect(header).toMatch(/t\('sampleTag'\)/);
-    const near = src.slice(src.indexOf('function NearPost('), src.indexOf('function FixPost('));
-    expect(near).toMatch(/t\('sampleTag'\)/);
-    for (const kind of ['FixPost', 'JobPost', 'TipPost']) {
-      const body = src.slice(src.indexOf(`function ${kind}(`));
-      expect(body.slice(0, body.indexOf('</>')), kind).toMatch(/<SampleHeader /);
+  /**
+   * Founder 2026-12-03, explicit choice "Remove completely" (after being told the made-up posts may read as real
+   * activity): no "Sample" tag, no "Sample …" text prefix and no preview line anywhere. What still keeps it honest:
+   * the posts are static, nothing is fetched, and no live-looking numbers are allowed (test above).
+   */
+  it('no "Sample" tag, prefix or preview line anywhere (founder 2026-12-03)', () => {
+    expect(src).not.toMatch(/sampleTag|previewLabel/);
+    expect(read('../src/components/ustaad/entry-card.tsx')).not.toMatch(/previewLabel/);
+    for (const messages of [en, hi]) {
+      const s = messages.ustaad.previewSample as Record<string, string>;
+      const p = messages.ustaad.signedOutPreview as Record<string, string>;
+      expect(s).not.toHaveProperty('sampleTag');
+      expect(p).not.toHaveProperty('previewLabel');
+      for (const [k, v] of Object.entries(s)) expect(v, k).not.toMatch(/\bsample\b|नमूना/i);
     }
-    expect(src.slice(src.indexOf('<article {...POST_PROPS} className={POST}>'))).toMatch(
-      /^[^]*?<SampleHeader /,
-    );
   });
 
   it('Hindi has no Latin words in the sample or card copy', () => {
@@ -229,6 +264,14 @@ describe('pinned bar', () => {
   it('no element of the frame clips with overflow-hidden/auto/scroll (it would break position: sticky)', () => {
     expect(code).not.toMatch(/overflow-(hidden|auto|scroll|y-)/);
     expect(code).toMatch(/overflow-x-clip/);
+  });
+
+  it('every grid of the frame has an explicit minmax(0, 1fr) column (photos must not widen it past 320 px)', () => {
+    const grids = [...code.matchAll(/className="[^"]*\bgrid\b[^"]*"/g)].map((m) => m[0]);
+    // The frame and the teased-posts column (the join card's own grid holds no photos).
+    const frame = grids.filter((g) => /"u-preview |relative grid min-w-0/.test(g));
+    expect(frame.length).toBeGreaterThanOrEqual(2);
+    for (const g of frame) expect(g).toMatch(/grid-cols-\[minmax\(0,1fr\)\]/);
   });
 
   it('there are enough teased posts to scroll under the bar', () => {

@@ -776,3 +776,9 @@
     animation-name: u-preview-bar-still;
   }
 }
+
+/* Staff without a membership see the staff card (founder 2026-12-03): the "Staff view: moderation tools are on in the
+   ⋯ menu of every post" note above it would promise posts they cannot see, so it steps aside for that card. */
+.u-content:has([data-staff-card]) [data-staff-view] {
+  display: none;
+}

@@ -422,6 +422,13 @@ export const USTAAD_CLIENT_EVENT_SCHEMAS = {
     .strict(),
   /** UI upgrade U1 (design § 3.0, § 3.1, § 3.3): MechDost mark in the network header (back to the store). */
   ustaad_shell_home_logo: z.object({}).strict(),
+  /**
+   * "Back to MechDost" (founder 2026-12-03): the header logo with its back chevron, the desktop rail and the Me page
+   * (the click's `path` tells which page). Replaces `ustaad_shell_home_logo` from 2026-12-03 (kept for old rows).
+   */
+  ustaad_back_to_site: z.object({}).strict(),
+  /** Staff without a membership: the staff card's one action, the community console (founder 2026-12-03). */
+  ustaad_staff_console: z.object({}).strict(),
   /** The network's name in the header opens the network home (founder 2026-12-01). */
   ustaad_header_name: z.object({}).strict(),
   /** "See new posts" pill shown (once per check that found posts) and tapped. */

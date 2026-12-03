@@ -127,12 +127,16 @@ export default async function UstaadLayout({ children, params }: Props) {
       className="sticky top-0 z-30 h-14 border-b border-line bg-surface/95 backdrop-blur-[14px]"
     >
       <div className="mx-auto flex h-14 w-full max-w-[1200px] items-center gap-2 px-2 tab:px-4">
+        {/* "Back to MechDost" (founder 2026-12-03: "there should be a clear back to mechdost button"): the chevron
+            says it leaves the network, the label and tooltip name the place. Client navigation (no reload feel). */}
         <Link
           href={localePath('/', locale)}
-          aria-label={t('home_logo_aria')}
-          data-track="ustaad_shell_home_logo"
-          className="inline-flex min-h-12 shrink-0 items-center rounded-button px-2 focus-visible:outline-3 focus-visible:outline-focus"
+          aria-label={t('backToSite')}
+          title={t('backToSite')}
+          data-track="ustaad_back_to_site"
+          className="press inline-flex min-h-12 shrink-0 items-center min-w-11 rounded-button pr-2 min-[480px]:gap-1 text-ink hover:bg-pill focus-visible:outline-3 focus-visible:outline-focus"
         >
+          <UstaadIcon name="chevronLeft" size={16} />
           {/* Under 480 px the square mark stands in for the 121 px wordmark: with Messages and the bell the network's
               name had about 49 px at 320 px and printed under the Messages button (UI state audit 2026-11-29). */}
           <span className="hidden min-[480px]:contents">
@@ -219,9 +223,18 @@ export default async function UstaadLayout({ children, params }: Props) {
       <div className="mx-auto w-full max-w-[1200px] px-4 pt-4 pb-8 tab:px-6 nav:grid nav:grid-cols-[220px_minmax(0,1fr)] nav:gap-10 nav:pt-8 nav:pb-14">
         {/* One navigation: the dock (fixed, under 1024 px) and the rail (this column, above). */}
         <div>
-          <UstaadNav tabs={tabs} extras={extras} label={t('navLabel')} />
+          <UstaadNav
+            tabs={tabs}
+            extras={extras}
+            label={t('navLabel')}
+            back={{
+              href: localePath('/', locale),
+              label: t('backToSite'),
+              icon: <UstaadIcon name="chevronLeft" size={20} />,
+            }}
+          />
         </div>
-        <div className="min-h-[calc(100dvh-56px-64px)] min-w-0">
+        <div className="u-content min-h-[calc(100dvh-56px-64px)] min-w-0">
           {/* Staff only (founder 2026-12-02): a note above the page, never in the crowded header. */}
           <StaffViewBadge label={t('staffView')} hint={t('staffViewHint')} />
           {content}

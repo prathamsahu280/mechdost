@@ -43,7 +43,8 @@ describe('member standing (SIM-P19 / SIM-P23 / SIM-P27)', () => {
     expect(memberGateView(me('restricted'))).toBe('limited');
     expect(memberGateView(me('active', 'minor_report'))).toBe('limited');
     expect(memberGateView(me('active'))).toBe('member');
-    expect(memberGateView({ state: 'ok', data: { member: null, staffPreview: true } })).toBe('join');
+    // Founder 2026-12-03: staff without a membership get the staff view, never "Join now".
+    expect(memberGateView({ state: 'ok', data: { member: null, staffPreview: true } })).toBe('staff');
     expect(memberGateView({ state: 'error', status: 404, code: 'USTAAD_NOT_MEMBER' })).toBe('join');
     expect(memberGateView({ state: 'loading' })).toBe('loading');
     // Any other failure lets the page show its own error (and retry).

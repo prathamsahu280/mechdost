@@ -68,10 +68,13 @@ export function UstaadNav({
   tabs,
   extras = [],
   label,
+  back,
 }: {
   tabs: readonly UstaadTab[];
   extras?: readonly UstaadRailLink[];
   label: string;
+  /** "Back to MechDost" at the end of the rail (founder 2026-12-03); phones have it on the header logo and in Me. */
+  back?: Omit<UstaadRailLink, 'key'>;
 }) {
   const pathname = usePathname();
   const currentTab = ustaadTabFor(pathname);
@@ -165,6 +168,21 @@ export function UstaadNav({
               </li>
             );
           })}
+          {back ? (
+            <>
+              <li aria-hidden="true" className="my-2 border-t border-line" />
+              <li>
+                <Link
+                  href={back.href}
+                  data-track="ustaad_back_to_site"
+                  className={`${RAIL_ITEM} text-ink hover:bg-pill`}
+                >
+                  {back.icon}
+                  <span>{back.label}</span>
+                </Link>
+              </li>
+            </>
+          ) : null}
         </ul>
       </nav>
     </>

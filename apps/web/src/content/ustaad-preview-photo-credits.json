@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "note": "Mechanic Network preview work photos (founder 2026-12-03). Files in apps/web/public/ustaad-preview, cropped and resized to WebP; no faces, no number plates, no prominent brand marks.",
+  "photos": [
+    {
+      "slug": "ask-engine",
+      "author": "Shixart1985",
+      "licence": "CC BY 2.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+      "source": "wikimedia-commons",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Man_working_on_motorcycle_engine_while_using_a_screwdriver.jpg",
+      "modifications": ["cropped", "resized"]
+    },
+    {
+      "slug": "fix-before",
+      "author": "Shixart1985",
+      "licence": "CC BY 2.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+      "source": "wikimedia-commons",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Rusty_brake_disc_seen_on_a_car_located_in_a_garage_during_the_afternoon_hours_on_a_well-worn_gravel_surface.jpg",
+      "modifications": ["cropped", "resized"]
+    },
+    {
+      "slug": "fix-after",
+      "author": "Pittigrilli",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "wikimedia-commons",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Disc_brake_of_motorbike_Honda_CBR_1000_(2023).jpg",
+      "modifications": ["cropped", "resized"]
+    },
+    {
+      "slug": "tip-wheel",
+      "author": "Blood Red Sandman",
+      "licence": "CC BY 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+      "source": "wikimedia-commons",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Red_loose_wheel_nut_indicators_arranged_point-to-point_on_a_Scania_lorry_wheel.jpg",
+      "modifications": ["cropped", "resized"]
+    },
+    {
+      "slug": "job-garage",
+      "author": "Cjp24",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "wikimedia-commons",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Lyc%C3%A9e_Albert-Claveille_06.jpg",
+      "modifications": ["cropped", "resized"]
+    }
+  ]
+}

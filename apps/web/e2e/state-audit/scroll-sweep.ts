@@ -17,7 +17,9 @@
  *   grid-leak       P1  a sticky grid item shares its column with another in-flow sibling of the same grid: that block
  *                       falls into the menu's column and slides under it on scroll (the /account bug)
  * Edge bars (headers, docks, composer bars: touching the top or bottom of the window or nearly full width) and small
- * floating buttons are exempt: content scrolling under them is how they work (the launcher has its own check).
+ * floating buttons are exempt: content scrolling under them is how they work (the launcher has its own check). Text
+ * inside an element that is both `inert` and `aria-hidden` is decoration, not content, and is not counted (2026-12-03,
+ * the Mechanic Network preview's teased posts under its join bar).
  */
 
 export interface SweepRect {
@@ -166,6 +168,9 @@ export function collectSweepFacts(opts: { grids: boolean; max: number }): {
   const LAYER =
     '[aria-modal="true"], dialog[open], [role="dialog"], [role="alertdialog"], [role="listbox"], [role="menu"], [popover]:popover-open, [data-overlay]';
   const inLayer = (el: Element) => el.closest(LAYER) !== null;
+  // Decoration (2026-12-03): text inside an element that is both `inert` and `aria-hidden` (the Mechanic Network
+  // preview's teased sample posts) is neither read out nor operable; the slim join bar passing over it is the design.
+  const decorative = (el: Element) => el.closest('[inert][aria-hidden="true"]') !== null;
 
   const panels: SweepPanel[] = [];
   const panelEls: Element[] = [];
@@ -201,7 +206,7 @@ export function collectSweepFacts(opts: { grids: boolean; max: number }): {
     for (let n = walker.nextNode(); n && items.length < opts.max; n = walker.nextNode()) {
       const text = n.textContent;
       const el = n.parentElement;
-      if (!el || !text || text.trim() === '' || !shown(el) || inLayer(el)) continue;
+      if (!el || !text || text.trim() === '' || !shown(el) || inLayer(el) || decorative(el)) continue;
       if (pinned(el) && insideOf(el).length === 0) continue;
       const range = document.createRange();
       range.selectNodeContents(n);

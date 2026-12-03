@@ -3,7 +3,7 @@
  * the API-mode audit. Every body carries the shared schema the screen parses with, so a fixture that drifts from the
  * API contract fails the case (hard rule 4). Sample names only; no phone numbers or real people.
  *
- * Row states: Feed `feed=loading|empty|kinds|held-own|expired|error|not-member`, `tab`, `counts=shown|hidden`,
+ * Row states: Feed `feed=loading|empty|kinds|held-own|expired|error|not-member|staff`, `tab`, `counts=shown|hidden`,
  * `promo=none|served|hidden` (hidden = the page set-up in `hooks.ts` presses "Hide this" and a reason);
  * Profile `profile=other|mine|following|requested|incoming|connected|muted|gone`, `counts`; Me
  * `card=chhotu|pending|pakka|master|no-badges|error`; every row `stress=long-text` for long en and hi names.
@@ -316,12 +316,23 @@ const meNone = (): Mock =>
     body: { member: null, staffPreview: false } satisfies Out<typeof MeResponseDto>,
   }));
 
+/** Staff without a membership (founder 2026-12-03): the API's staff preview answer, one staff card, never "Join now". */
+const meStaff = (): Mock =>
+  get(/^\/ustaad\/me$/, MeResponseDto, () => ({
+    body: { member: null, staffPreview: true } satisfies Out<typeof MeResponseDto>,
+  }));
+
 function feedGate(): Mock {
   return {
     method: 'GET',
     path: /^\/ustaad\/me$/,
     schema: MeResponseDto,
-    reply: (ctx) => (ctx.c.state.feed === 'not-member' ? meNone().reply(ctx) : meMember().reply(ctx)),
+    reply: (ctx) =>
+      ctx.c.state.feed === 'not-member'
+        ? meNone().reply(ctx)
+        : ctx.c.state.feed === 'staff'
+          ? meStaff().reply(ctx)
+          : meMember().reply(ctx),
   };
 }
 

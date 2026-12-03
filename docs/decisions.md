@@ -4656,6 +4656,66 @@ view())`; without support it simply stays visible under the teased posts); fade 
   card keeps the "Sample" tag and every post text still starts "Sample …": the names make it feel real, the tag
   keeps it honest. Approved by the founder to go live with this change.
 
+## 2026-12-03 — Mechanic Network: staff view, Back to MechDost, easy entry to the preview; no "Sample" tag, real work photos (founder)
+
+Founder (phone video on the live site, signed in as super admin, /ustaad in "Staff view"): "It shows me join button
+but I'm admin and also there should be a clear back to mechdost button there and also rn the normal customers or
+signed out users can't really get to mechanic network preview easily so fix that too". Branch
+`fix/ustaad-staff-back-entry`.
+
+- **Root cause of the repeated join card (not the promotion):** `GET /v1/ustaad/me` answers staff without a
+  membership `{ member: null, staffPreview: true }`, and the web gate (`memberGateView`) mapped every `member: null`
+  to "join" without reading `staffPreview`. The Home wraps three blocks in `MemberGate` (trending row, feed, trending
+  rail), so each drew a full "Join the Mechanic Network / Join now" card with its own `h1`. "Join now" was a dead end
+  for staff: joining needs a workshop or mechanic link, and member routes 404 for staff without a membership
+  (`requireUstaadMember`, tested in `ustaad-feed-api.test.ts`). `ustaad.promo.every_n` was not involved.
+- **Fix:** a new gate view `staff` (member null + staffPreview) → one **staff card** ("You are viewing as MechDost
+  staff … Check posts, reports and members in the community console", one action: Open the community console →
+  `/admin/ustaad`, click `ustaad_staff_console`). Pure `gateContent(view, 'page' | 'section')`: a page gate shows the
+  one card for the viewer; a `section` gate (the Home's inner blocks) draws nothing for non-members, so the Home
+  decides once in `BannedGate` (staff → staff card, eligible non-member → one join card, customer → the placeholder).
+  Members see the feed as before; banned/limited unchanged. Tests: `apps/web/test/ustaad-staff-back-entry.test.ts`
+  (viewer kinds: customer non-member, applicant, eligible not joined, member, restricted, banned, staff).
+- **Not done (queued Q-U-STAFF1):** a read-only staff feed without a membership. It needs every member read
+  route and repository to accept a staff viewer (no member id for follows, blocks, likes); default meanwhile: staff
+  moderate from the community console and the in-network staff tools for staff who are also members.
+- **Back to MechDost:** the network header's logo link gains a back chevron, the label and tooltip "Back to MechDost"
+  (48 px target, client navigation, `ustaad_back_to_site`; was `ustaad_shell_home_logo`, kept in the catalogue for old
+  rows); the desktop rail ends with "Back to MechDost"; the Me page (phones) has the same link under the card.
+- **Entry for customers and signed-out visitors:** the home audience band's "Mechanic Network" card (shown to
+  everyone, admin layout section `audiences`) now opens `/ustaad` itself (the preview for guests and customers, the
+  feed for members; was `/mechanics`; click id unchanged `home_audience_mechanics`). The home "For mechanics" band
+  (admin layout section `mechanics`, spec 08) adds "See the Mechanic Network" (→ `/ustaad`, `home_mechanics_network`)
+  beside Join for signed-out visitors. `/mechanics` gets "See the Mechanic Network" under the intro
+  (`mechanics_see_network`). Every one of these falls back to `/mechanics` or is hidden while `ustaad.access` is `off`
+  (the network 404s then). A separate signed-in teaser row under the band was built and dropped on review: it sat
+  right under the audience card and repeated it. No sixth phone tab (≤ 5 rule); desktop header nav unchanged (its
+  label breakpoints were ruled on 2026-12-03); the account menu row and footer keep pointing to `/mechanics`, which now
+  has the direct link. JS: server components only on public pages.
+- **Preview round 4, founder's explicit choice "Remove completely":** told that made-up posts without a tag may read as
+  real activity, the founder chose to remove the "Sample" tag, the "Sample …" text prefixes and the screen-reader
+  preview line everywhere. Kept: posts static from the locale files, nothing fetched, `inert` + `aria-hidden`, and the
+  unit test refusing live-looking numbers ("now", "online", "this week", "today").
+- **Real work photos replace the line drawings:** five free-licensed Wikimedia Commons photos, no faces, no number
+  plates, no prominent brand marks (hands on a motorcycle engine; a rusty brake disc and a clean motorcycle disc as
+  before/after; truck wheel nuts with loose-nut indicators; a motorcycle engine taken apart on a workshop bench), cropped and resized to WebP
+  (480–640 px, 18–34 KB) in `apps/web/public/ustaad-preview/`, drawn with `next/image` (static import: width/height,
+  blurred placeholder, lazy, never `priority`). Credits in `apps/web/src/content/ustaad-preview-photo-credits.json`
+  and a "Mechanic Network preview" section on `/photo-credits` (photographer, source, licence, changes; share-alike
+  note on CC BY-SA). `preview-art.tsx` keeps only the small icons. A first garage photo was replaced after a
+  full-resolution check showed a number plate, a crouching person and a house number; the one used is a motorcycle
+  engine taken apart on a school workshop bench (Cjp24, CC BY-SA 4.0). The two Shixart1985 photos are camera photos
+  (Nikon EXIF), "Own work".
+- **Review fixes (same branch):** a restricted member's limited banner is drawn once by the Home's page gate (the
+  three section gates drew it three times, the same repeat class); the teased-posts grid got an explicit
+  `minmax(0, 1fr)` column (the photos' min-content width pushed posts and the bar past a 320 px screen, state audit);
+  the back link's gap is 4 px; `/mechanics` tells staff "the network opens in the staff view" instead of "You are part
+  of the network" (`pages.mechanics.ctaStaffOpenBody`). The audit's scroll sweep no longer counts text inside an
+  element that is both `inert` and `aria-hidden` (decoration: the round-3 join bar passing over the teased posts is
+  the design; rows API-USTAAD-PREVIEW/ENTRY had never run since round 3 and failed only on that). Not changed (deviations from the brief, on purpose): an
+  eligible-but-not-joined viewer gets the one Join card, not the preview frame (its entry card would tell a workshop
+  owner to "Apply as a mechanic"); the desktop nav, the account menu row, the footer and search keep `/mechanics`.
+
 ## 2026-12-02 — Ops alerts and System health: WhatsApp + email at 90 %, outage watchdog outside the server
 
 Founder: "warn me whenever Resend is about to hit its monthly limit or anything else — warn me at 90% — and I need a

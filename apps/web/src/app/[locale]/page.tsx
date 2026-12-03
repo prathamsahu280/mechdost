@@ -21,7 +21,7 @@ import { alternatesFor } from '@/lib/seo';
 import { organizationLd, websiteLd } from '@/lib/structured-data';
 import { site } from '@/lib/site';
 import { featuredCategories, visibleSections, type HomeSection } from '@mechdost/shared/site-layout';
-import { publishedLayout, publishedRoadside } from '@/lib/site-config-content';
+import { publishedLayout, publishedRoadside, publishedUstaadAccess } from '@/lib/site-config-content';
 import { RoadsideBand } from '@/components/roadside/roadside-promo';
 import { RecentlyViewedLazy } from '@/components/personalisation/recently-viewed-lazy';
 import { Container } from '@/components/ui/page-intro';
@@ -53,13 +53,15 @@ export default async function HomePage({ params }: { params: Promise<{ locale: L
   const layout = await publishedLayout();
   const range = DATA_MODE === 'api' ? await homeRangeCards(locale) : undefined;
   const roadside = await publishedRoadside();
+  // The Mechanic Network audience card opens the network unless it is off (founder 2026-12-03).
+  const network = (await publishedUstaadAccess()) !== 'off';
   const vehicleTiles = await homeSegmentTiles(locale);
   const recent = await recentLabels();
   const welcome = await welcomeLabels();
   const sections: Record<HomeSection, ReactNode> = {
     // Roadside help (spec 22): nothing where the city has it off, so the band is never a dead end.
     roadside: roadside.enabled ? <RoadsideBand alwaysOpen={roadside.alwaysOpen} /> : null,
-    audiences: <AudienceBand />,
+    audiences: <AudienceBand network={network} />,
     // "For mechanics" (founder 2026-11-30): join pitch when signed out, network card for members, nothing for customers.
     mechanics: <MechanicsBand />,
     trust: <TrustStrip />,

@@ -226,6 +226,13 @@ Mechanic Network entry points (founder 2026-11-30, "mechanics can atleast find t
 
 "For mechanics" home band (founder 2026-11-30, promote the network), same delegated `click` event: `home_mechanics_join` (signed-out pitch, primary: the mechanic application), `home_mechanics_how` (signed-out pitch, secondary: `/mechanics`), `home_mechanics_open` (member card: open the network). No properties beyond the click id.
 
+Mechanic Network entry and exit (founder 2026-12-03), same delegated `click` event, no properties beyond the click id
+and path: `home_mechanics_network` (home band, signed out: See the Mechanic Network → `/ustaad`),
+`home_audience_mechanics` (unchanged id; the card now opens `/ustaad` unless the network is off), `mechanics_see_network`
+(`/mechanics` under the intro → `/ustaad`), `ustaad_back_to_site` (network header logo, desktop rail, Me page →
+MechDost home; replaces `ustaad_shell_home_logo`), `ustaad_staff_console` (staff card in the network → Admin →
+community console). The last two are in the typed network catalogue (`packages/shared/src/ustaad/analytics.ts`).
+
 "Your partner space" (founder 2026-12-01, signed-in partners), same delegated `click` event, no properties beyond the click id: `home_partner_space_open_<kind>` and `partners_partner_space_open_<kind>` (dashboard buttons; `<kind>` = `shop`, `workshop`, `delivery_agent`, `mechanic`), `home_partner_space_apply_<kind>` and `partners_partner_space_apply_<kind>` (quiet "Also …? Apply" links; `<kind>` = `seller`, `garage`, `mechanic`, `delivery_agent`), `footer_partner_dashboard_<kind>` (footer dashboard link in place of "Apply as …"; apply-kind slug). No person data (pseudonymous analytics): the id names only the button pressed.
 
 ## Business applications (design 2026-11-22)

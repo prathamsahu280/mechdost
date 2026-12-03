@@ -7,7 +7,7 @@ const CARDS = [
   { key: 'retail', href: '/shop', track: 'home_audience_retail', Icon: CarFront },
   { key: 'garages', href: '/business/garages', track: 'home_audience_garages', Icon: Wrench },
   { key: 'fleets', href: '/business/fleets', track: 'home_audience_fleets', Icon: Building2 },
-  // The Mechanic Network (founder 2026-11-30: mechanics could not find it).
+  // The Mechanic Network (founder 2026-11-30: mechanics could not find it). Its href is chosen per render below.
   { key: 'mechanics', href: '/mechanics', track: 'home_audience_mechanics', Icon: UsersRound },
 ] as const;
 
@@ -17,8 +17,12 @@ const CARDS = [
  * ring on the link itself; a stretched ::after overlay painted over the title and hid the ring from the focused element (state
  * audit 2026-11-22). No nested interactive elements.
  */
-export function AudienceBand() {
+export function AudienceBand({ network }: { network: boolean }) {
   const t = useTranslations('home.audiences');
+  // Founder 2026-12-03 (customers "can't really get to mechanic network preview easily"): the card opens the network
+  // itself (the preview for guests and customers, the feed for members) unless the network is off (it 404s then).
+  const hrefOf = (key: string, href: string) =>
+    key === 'mechanics' ? (network ? '/ustaad' : '/mechanics') : href;
   return (
     <section aria-labelledby="audiences-title" className="pt-10 tab:pt-12">
       <Container>
@@ -33,7 +37,7 @@ export function AudienceBand() {
           {CARDS.map(({ key, href, track, Icon }) => (
             <li key={key}>
               <LocalLink
-                href={href}
+                href={hrefOf(key, href)}
                 data-track={track}
                 className="group flex h-full min-h-11 gap-4 rounded-card border border-line-card bg-surface p-5 shadow-card transition-colors duration-200 hover:border-accent focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >

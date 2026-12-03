@@ -18,6 +18,8 @@ export interface MechanicsCtaCopy {
   apply: string;
   signIn: string;
   openBody: string;
+  /** Staff (2026-12-03): the network shows them the staff view, not "you are part of the network". */
+  staffOpenBody: string;
   open: string;
   workshopSoon: string;
   checking: string;
@@ -107,7 +109,9 @@ export function MechanicsCta({
         </>
       ) : state === 'open' ? (
         <>
-          <p className="mt-2 max-w-2xl text-sm text-muted">{copy.openBody}</p>
+          <p className="mt-2 max-w-2xl text-sm text-muted">
+            {session?.role === 'admin' ? copy.staffOpenBody : copy.openBody}
+          </p>
           <Link href={`${prefix}/ustaad`} data-track="mechanics_open_network" className={`${button} mt-5`}>
             <span>{copy.open}</span>
             <ArrowUpRight aria-hidden="true" className="size-4 shrink-0" strokeWidth={2.5} />

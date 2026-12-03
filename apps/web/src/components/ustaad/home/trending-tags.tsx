@@ -35,14 +35,16 @@ export function TrendingTags({ variant }: { variant: 'rail' | 'row' }) {
         }
       >
         {items.map((tg) => (
-          <li key={tg.slug} className="shrink-0">
+          // The rail wraps a long tag inside its 280 px card (state audit 2026-12-03: a long tag stuck out by 523 px);
+          // the phone row scrolls sideways instead.
+          <li key={tg.slug} className={variant === 'rail' ? 'min-w-0 max-w-full' : 'shrink-0'}>
             <Link
               href={localePath(`/ustaad/tags/${encodeURIComponent(tg.slug)}`, locale)}
               data-track={`ustaad_home_trending_${variant}`}
               onClick={() => {
                 track('ustaad_tag_opened', {});
               }}
-              className="inline-flex min-h-9 items-center rounded-lg text-[15px] font-bold text-accent-soft-text underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus"
+              className={`${variant === 'rail' ? 'max-w-full [overflow-wrap:anywhere]' : ''} inline-flex min-h-9 items-center rounded-lg text-[15px] font-bold text-accent-soft-text underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus`}
             >
               #{locale === 'hi' ? tg.nameHi : tg.nameEn}
             </Link>
