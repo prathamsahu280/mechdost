@@ -1859,7 +1859,19 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
       // session never calls a staff route (an unmocked /admin call fails the case: role-leak guard).
       {
         name: 'feed',
-        values: ['loading', 'empty', 'kinds', 'pinned', 'held-own', 'expired', 'error', 'not-member'],
+        // `not-member` = one join card for the whole Home; `staff` = staff without a membership: one staff card
+        // (community console), never "Join now", never repeated per section (founder 2026-12-03).
+        values: [
+          'loading',
+          'empty',
+          'kinds',
+          'pinned',
+          'held-own',
+          'expired',
+          'error',
+          'not-member',
+          'staff',
+        ],
       },
       { name: 'counts', values: ['shown', 'hidden'] },
       { name: 'promo', values: ['none', 'served', 'hidden'] },
@@ -2101,7 +2113,7 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     code: 'API-USTAAD-PREVIEW',
     page: 'Mechanic Network placeholder (/ustaad), signed out',
     component:
-      'Teaser feed (founder 2026-12-03, "catfish them"): made-up "Sample" posts, each inert + aria-hidden, from the locale files only: post 1 an Ask an Ustaad question with a Verified Ustaad best answer whose key part is blurred under a "Join to read the answer" lock; then the join card IN the feed column (same width and left edge as the posts): "for verified mechanics and workshops", Apply as a mechanic (primary), Sign in (returns to /ustaad); then teased posts (Ustaads near Telibandha with blurred faces, a job with the pay readable and the garage name blurred, a fix cut mid-sentence, then more and more blur); a slim bar (data-pinned-card) sticky to the bottom above the phone tab bar, shown only once the join card has scrolled away (CSS scroll timeline), Apply + Sign in; nothing from the real feed fetched; scrolled 600 px the bar is inside the viewport',
+      'Teaser feed (founder 2026-12-03, "catfish them"): made-up posts with realistic names and no "Sample" tag (founder 2026-12-03, removed completely), real free-licensed work photos (engine, worn and clean brake disc, wheel nuts, a two-wheeler workshop; next/image, lazy, blurred placeholder), each post inert + aria-hidden, from the locale files only: post 1 an Ask an Ustaad question with a Verified Ustaad best answer whose key part is blurred under a "Join to read the answer" lock; then the join card IN the feed column (same width and left edge as the posts): "for verified mechanics and workshops", Apply as a mechanic (primary), Sign in (returns to /ustaad); then teased posts (Ustaads near Telibandha with blurred faces, a job with the pay readable and the garage name blurred, a fix cut mid-sentence, then more and more blur); a slim bar (data-pinned-card) sticky to the bottom above the phone tab bar, shown only once the join card has scrolled away (CSS scroll timeline), Apply + Sign in; nothing from the real feed fetched; scrolled 600 px the bar is inside the viewport',
     path: '/ustaad',
     scope: 'main',
     strategy: 'pairwise',

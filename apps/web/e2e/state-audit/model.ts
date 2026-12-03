@@ -820,6 +820,11 @@ export const COMPONENTS: readonly ComponentDef[] = [
         'section[aria-labelledby="roadside-band-title"]',
       ],
       ['HOME-AUDIENCES', 'Audience band (three entry cards)', 'section[aria-labelledby="audiences-title"]'],
+      [
+        'HOME-MECHANICS',
+        'For mechanics band (signed out: Join as a mechanic + See the Mechanic Network + See how it works; signed in, not a network partner: one slim teaser row into the preview, hidden once the member card draws; 2026-12-03)',
+        'div[data-home-section="mechanics"]',
+      ],
       ['HOME-TRUST', 'Trust strip', 'main section[aria-label]:not([aria-labelledby])'],
       [
         'HOME-CATS',
@@ -1628,7 +1633,8 @@ export const COMPONENTS: readonly ComponentDef[] = [
     // status (opening soon / open now) and one primary action chosen for the visitor (apply, sign in, or open).
     code: 'BIZ-MECHANICS',
     page: 'Mechanics (/mechanics)',
-    component: 'Mechanic Network landing (status, six cards, one primary action)',
+    component:
+      'Mechanic Network landing (status, "See the Mechanic Network" under the intro (2026-12-03), six cards, one closing action)',
     path: '/mechanics',
     scope: 'main',
     strategy: 'pairwise',

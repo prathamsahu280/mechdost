@@ -93,7 +93,6 @@ export function UstaadEntryCard() {
         {t('title')}
       </h1>
       <p className="text-[15px] leading-relaxed text-muted">{t('body')}</p>
-      <p className="sr-only">{t('previewLabel')}</p>
       {state === 'checking' ? (
         <div aria-busy="true" className="grid w-full gap-3">
           <span role="status" className="sr-only">

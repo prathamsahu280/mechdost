@@ -1,6 +1,14 @@
+import Image, { type StaticImageData } from 'next/image';
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
-import { BrakeDiscArt, PreviewIcon, VerifiedMark, WheelStarArt } from '@/components/ustaad/preview-art';
+import { PreviewIcon, VerifiedMark } from '@/components/ustaad/preview-art';
+// Real work photos (founder 2026-12-03), free-licensed from Wikimedia Commons: credits in
+// src/content/ustaad-preview-photo-credits.json and on /photo-credits. No faces, plates or prominent brand marks.
+import askEngine from '../../../public/ustaad-preview/ask-engine.webp';
+import fixAfter from '../../../public/ustaad-preview/fix-after.webp';
+import fixBefore from '../../../public/ustaad-preview/fix-before.webp';
+import jobGarage from '../../../public/ustaad-preview/job-garage.webp';
+import tipWheel from '../../../public/ustaad-preview/tip-wheel.webp';
 import { ButtonLink } from '@/components/ui/button-link';
 import type { Locale } from '@/i18n/routing';
 import { localePath } from '@/lib/locale-path';
@@ -37,9 +45,11 @@ const POST_PROPS = {
  * demo preview … ask them to get verified as a mechanic … make sure it's not the real mechanic network").
  *
  * It is a static placeholder: made-up posts from the locale files (`ustaad.previewSample`, server-only: it never ships
- * to the client), drawn with the line art of `preview-art.tsx`, each `inert` and `aria-hidden`. Nothing is fetched
- * and no network component is imported, so removing the blur in DevTools reveals only this placeholder text. The API
- * remains the real boundary. Server component, no client JS.
+ * to the client), with real free-licensed work photos from `public/ustaad-preview` (founder 2026-12-03; credits on
+ * /photo-credits), each post `inert` and `aria-hidden`. Founder 2026-12-03 chose to remove the "Sample" tag and the
+ * "Sample …" prefixes completely; the placeholder stays static and claims no live activity (no "now" numbers).
+ * Nothing is fetched and no network component is imported, so removing the blur in DevTools reveals only this
+ * placeholder. The API remains the real boundary. Server component (next/image is its only client part).
  *
  * Layout (founder 2026-12-03: the floating box was "too offset"): one feed column. Post 1 (a question with a verified
  * Ustaad's answer, its key part locked) → the join card, in the column with the posts' width and left edge → the
@@ -81,7 +91,7 @@ export async function UstaadPreviewFrame({
       className="u-preview mx-auto grid w-full max-w-2xl grid-cols-[minmax(0,1fr)] gap-3 overflow-x-clip px-4 pb-4 tab:px-0"
     >
       <article {...POST_PROPS} className={POST}>
-        <SampleHeader t={t} name={t('p1Name')} subtitle={t('p1Role')} />
+        <SampleHeader name={t('p1Name')} subtitle={t('p1Role')} />
         <AskPost t={t} locked />
       </article>
 
@@ -144,14 +154,31 @@ function Lock({ label }: { label: string }) {
   );
 }
 
-/** Author row: initial, made-up name (blurred when `hideName`) and role, and the "Sample" tag. */
+/**
+ * A work photo inside a post: decorative (the post is `aria-hidden` and `inert`), lazy, blurred placeholder while it
+ * loads, its box reserved by the static import's width and height (no layout shift).
+ */
+function PostPhoto({ src, className = '' }: { src: StaticImageData; className?: string }) {
+  return (
+    <Image
+      src={src}
+      alt=""
+      placeholder="blur"
+      sizes="(min-width: 768px) 640px, 92vw"
+      className={`h-auto w-full rounded-xl bg-surface-alt object-cover ${className}`}
+    />
+  );
+}
+
+/**
+ * Author row: initial, made-up name (blurred when `hideName`) and role. No "Sample" tag: founder 2026-12-03 chose to
+ * remove it completely; the posts stay static and make no live-looking claims.
+ */
 function SampleHeader({
-  t,
   name,
   subtitle,
   hideName = false,
 }: {
-  t: Sample;
   name: string;
   subtitle: string;
   hideName?: boolean;
@@ -167,7 +194,6 @@ function SampleHeader({
         <p className={`truncate text-[15px] font-bold text-ink ${hideName ? 'blur-[4px]' : ''}`}>{name}</p>
         <p className="truncate text-xs text-muted">{subtitle}</p>
       </div>
-      <span className={`${CHIP} bg-info-bg text-info`}>{t('sampleTag')}</span>
     </div>
   );
 }
@@ -189,7 +215,7 @@ function TeasedPost({ t, kind }: { t: Sample; kind: Kind }) {
   if (kind === 'tip') return <TipPost t={t} />;
   return (
     <>
-      <SampleHeader t={t} name={t('p1Name')} subtitle={t('p1Role')} />
+      <SampleHeader name={t('p1Name')} subtitle={t('p1Role')} />
       <AskPost t={t} locked={false} />
     </>
   );
@@ -203,6 +229,7 @@ function AskPost({ t, locked }: { t: Sample; locked: boolean }) {
   return (
     <>
       <PostText t={t} kind="ask" text={t('p1Text')} />
+      <PostPhoto src={askEngine} className="mt-3 aspect-[16/9]" />
       <div className="mt-3 rounded-xl border border-line-card bg-surface-alt p-3">
         <div className="flex items-center gap-2">
           <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-success font-heading text-xs font-extrabold text-success-bg">
@@ -252,10 +279,7 @@ function AskPost({ t, locked }: { t: Sample; locked: boolean }) {
 function NearPost({ t }: { t: Sample }) {
   return (
     <>
-      <div className="flex items-center justify-between gap-3">
-        <p className="min-w-0 truncate font-heading text-base font-extrabold text-ink">{t('nearTitle')}</p>
-        <span className={`${CHIP} shrink-0 bg-info-bg text-info`}>{t('sampleTag')}</span>
-      </div>
+      <p className="min-w-0 truncate font-heading text-base font-extrabold text-ink">{t('nearTitle')}</p>
       <div className="mt-3 flex">
         {['A', 'B', 'C', 'D', 'E', 'F'].map((letter) => (
           <span
@@ -274,11 +298,11 @@ function NearPost({ t }: { t: Sample }) {
   );
 }
 
-/** "Fixed it": the story stops mid-sentence ("The real cause was …"), the rest and the drawings blurred. */
+/** "Fixed it": the story stops mid-sentence ("The real cause was …"), the rest and the before/after photos blurred. */
 function FixPost({ t }: { t: Sample }) {
   return (
     <>
-      <SampleHeader t={t} name={t('p2Name')} subtitle={t('p2Role')} />
+      <SampleHeader name={t('p2Name')} subtitle={t('p2Role')} />
       <PostText
         t={t}
         kind="fix"
@@ -291,16 +315,19 @@ function FixPost({ t }: { t: Sample }) {
       <div className="relative mt-3">
         <div className="grid grid-cols-2 gap-2 blur-[2px]">
           {([true, false] as const).map((worn) => (
-            <figure
-              key={String(worn)}
-              className="grid gap-1 rounded-xl border border-line-card bg-surface-alt p-2"
-            >
+            <figure key={String(worn)} className="relative">
+              <Image
+                src={worn ? fixBefore : fixAfter}
+                alt=""
+                placeholder="blur"
+                sizes="(min-width: 768px) 320px, 46vw"
+                className="aspect-square h-auto w-full rounded-xl bg-surface-alt object-cover"
+              />
               <span
-                className={`justify-self-start ${CHIP} ${worn ? 'bg-warning-bg text-warning' : 'bg-success-bg text-success'}`}
+                className={`absolute top-2 left-2 ${CHIP} ${worn ? 'bg-warning-bg text-warning' : 'bg-success-bg text-success'}`}
               >
                 {t(worn ? 'before' : 'after')}
               </span>
-              <BrakeDiscArt worn={worn} />
             </figure>
           ))}
         </div>
@@ -326,8 +353,9 @@ function FixPost({ t }: { t: Sample }) {
 function JobPost({ t }: { t: Sample }) {
   return (
     <>
-      <SampleHeader t={t} name={t('p3Name')} subtitle={t('p3Role')} hideName />
+      <SampleHeader name={t('p3Name')} subtitle={t('p3Role')} hideName />
       <PostText t={t} kind="job" text={t('p3Text')} />
+      <PostPhoto src={jobGarage} className="mt-3 aspect-[16/9]" />
       <div className="mt-3 grid gap-2 rounded-xl border border-line-card bg-surface-alt p-3">
         <p className="font-heading text-base font-extrabold text-ink">{t('p3JobTitle')}</p>
         <p className="inline-flex items-center gap-1.5 text-sm text-muted">
@@ -348,15 +376,13 @@ function JobPost({ t }: { t: Sample }) {
   );
 }
 
-/** A tip: the star-pattern wheel drawing, hashtags and counts. */
+/** A tip: a wheel-nut photo, hashtags and counts. */
 function TipPost({ t }: { t: Sample }) {
   return (
     <>
-      <SampleHeader t={t} name={t('p4Name')} subtitle={t('p4Role')} />
+      <SampleHeader name={t('p4Name')} subtitle={t('p4Role')} />
       <PostText t={t} kind="tip" text={t('p4Text')} />
-      <div className="mt-3 rounded-xl border border-line-card bg-surface-alt p-3">
-        <WheelStarArt />
-      </div>
+      <PostPhoto src={tipWheel} className="mt-3 aspect-[4/3]" />
       <p className="mt-3 text-sm font-bold text-info">{t('p4Tags')}</p>
       <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm font-bold text-muted">
         <span className={COUNT}>
@@ -388,7 +414,6 @@ async function UstaadPreviewGuestCard({ locale }: { locale: Locale }) {
         {t('title')}
       </h1>
       <p className="text-[15px] leading-relaxed text-muted">{t('body')}</p>
-      <p className="sr-only">{t('previewLabel')}</p>
       <ButtonLink
         href="/partners/apply/mechanic"
         arrow={false}

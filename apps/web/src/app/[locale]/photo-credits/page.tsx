@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { getTranslations } from 'next-intl/server';
 import { Container, PageIntro } from '@/components/ui/page-intro';
 import credits from '@/content/vehicle-photo-credits.json';
+import networkCredits from '@/content/ustaad-preview-photo-credits.json';
 import { VEHICLE_PHOTOS } from '@/content/vehicle-photos';
 import type { Locale } from '@/i18n/routing';
 import { alternatesFor } from '@/lib/seo';
@@ -119,6 +120,79 @@ export default async function PhotoCreditsPage({ params }: Props) {
           );
         })}
       </ul>
+
+      {/* The Mechanic Network preview's work photos (founder 2026-12-03): same facts, their own short list. */}
+      <section aria-labelledby="network-photos" className="mt-12">
+        <h2 id="network-photos" className="font-heading text-xl font-extrabold text-ink">
+          {t('networkTitle')}
+        </h2>
+        <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-muted">
+          {t.rich('networkIntro', { l: en })}
+        </p>
+        <p className="mt-4 text-sm font-bold">{t('networkCount', { count: networkCredits.photos.length })}</p>
+        <ul className="mt-4 grid gap-4 tab:grid-cols-2 nav:grid-cols-3">
+          {networkCredits.photos.map((c) => (
+            <li key={c.slug} className="flex gap-4 rounded-lg border border-line bg-surface p-4">
+              <img
+                src={`/ustaad-preview/${c.slug}.webp`}
+                alt=""
+                width={480}
+                height={360}
+                loading="lazy"
+                decoding="async"
+                className="aspect-[4/3] h-auto w-24 shrink-0 self-start rounded-md bg-surface-alt object-cover"
+              />
+              <div className="min-w-0 text-sm">
+                <h3 className="font-heading text-base font-bold">
+                  {/* Dynamic key: the preview test checks every credited slug has its label. */}
+                  {t(`np_${c.slug}` as 'np_ask-engine')}
+                </h3>
+                <p className="mt-1">
+                  {t('by')} <span lang="en">{c.author}</span>
+                </p>
+                <p className="mt-1">
+                  <a
+                    href={c.pageUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-6 items-center underline underline-offset-4"
+                    data-track="photo_credits_source"
+                  >
+                    {t.rich('source', { l: en })}
+                  </a>
+                </p>
+                <p className="mt-1">
+                  {t('licence')}:{' '}
+                  <a
+                    href={c.licenceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-6 items-center underline underline-offset-4"
+                    data-track="photo_credits_licence"
+                  >
+                    <span lang="en">{c.licence}</span>
+                  </a>
+                </p>
+                <p className="mt-1 text-muted">
+                  {t('changes')}:{' '}
+                  {c.modifications
+                    .filter(isMod)
+                    .map((m) => t(`mod_${m}`))
+                    .join(', ')}
+                </p>
+                {c.licence.startsWith('CC BY-SA') ? (
+                  <p className="mt-1 text-muted">
+                    {t.rich('networkShareAlike', {
+                      licence: c.licence,
+                      l: (chunks) => <span lang="en">{chunks}</span>,
+                    })}
+                  </p>
+                ) : null}
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
     </Container>
   );
 }
