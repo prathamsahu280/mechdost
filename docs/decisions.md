@@ -4750,14 +4750,19 @@ Founder 2026-12-03 on Q-IMG-2: **"Cap phones at 800 px"** (option b, done withou
   | 412, 2.625 (Android)        | 1600              | 800                                         |
   | 390, 2 / 412, 1.75          | 800               | 800                                         |
   | 390, 1.5                    | 640               | 640                                         |
-  | 744, 2 (iPad mini portrait) | 800               | 800 (now capped)                            |
+  | 744, 2 (iPad mini portrait) | 1600              | 800 (capped; see below)                     |
   | 768, 1 / 768, 2 / 820, 2    | 640 / 800 / 800   | unchanged                                   |
   | 844, 3 (iPhone landscape)   | 1600              | 1600 (wider than 767 px: not a phone width) |
   | 1024, 2 / 1440, 1 / 1440, 2 | 1600 / 640 / 1600 | unchanged                                   |
   | Full-photo viewer           | 1600              | 1600                                        |
 
-- A 3x phone now draws the 800 file at about 2.2 device pixels per image pixel in a 351 px slot: a small softening the
-  founder accepted for the LCP budget (rule 6). Landscape phones above 767 px keep the two-column 45vw slot and its picks.
+- A 3x phone now draws the 800 file in a 351 px slot: about 2.3 image pixels per CSS pixel instead of 3, a small
+  softening the founder accepted for the LCP budget (rule 6). Landscape phones above 767 px keep the two-column 45vw
+  slot and its picks.
+- **Side effect to judge:** screens 600-767 px wide at 2x (iPad mini portrait 744 px, unfolded foldables) are one
+  column (90vw, about 670 px slot) and used to load 1600; they now get 800, about 1.2 image pixels per CSS pixel,
+  visibly below 2x sharpness. It follows the founder's "< 768 px" rule; if it looks soft on such a device, lower the
+  phone media to `(max-width: 599px)` (one constant, `PHONE_PHOTO.media`, and the test bound).
 
 ## 2026-12-03 — Pre-launch: audit log emptied on live (founder, explicit)
 
