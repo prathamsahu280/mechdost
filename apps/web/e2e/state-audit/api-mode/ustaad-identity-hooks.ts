@@ -289,3 +289,51 @@ export async function prepareStaffSheet(page: Page, c: AuditCase, notes: string[
   await clickIfPresent(panel.locator('button[aria-pressed]').first(), notes, 'no decision choice');
   await settle(page);
 }
+
+/**
+ * `API-USTAAD-STAFF-READ` (Q-U-STAFF1): a staff reader sees the read-only note and no member control; the post ⋯
+ * sheet, the comment disclosure and the profile action open the staff panel, where the first decision is picked so the
+ * reason, note, consequence and confirm show. Any missing piece fails the case.
+ */
+export async function prepareStaffRead(page: Page, c: AuditCase, notes: string[]): Promise<void> {
+  const surface = String(c.state.surface);
+  const dialog = page.locator('dialog[open]');
+  if (!(await appears(page.locator('[data-staff-read]'), notes, 'the read-only note')))
+    throw new Error('read-only staff note missing');
+  const memberControls = [
+    '[data-track="ustaad_post_like"]',
+    '[data-track="ustaad_post_save"]',
+    '[data-track="ustaad_post_share"]',
+    '[data-track="ustaad_story_add"]',
+    '[data-track="ustaad_home_ask"]',
+    '[data-track="ustaad_feed_following"]',
+    '[data-track="ustaad_header_messages"]',
+    '[data-track="ustaad_tab_create"]',
+    '[data-track="ustaad_tab_me"]',
+  ].join(', ');
+  const leaked = await page.locator(memberControls).count();
+  if (leaked > 0) throw new Error(`staff reader: ${String(leaked)} member control(s) drawn`);
+  if (surface === 'feed' || surface === 'post-menu') {
+    await clickIfPresent(page.locator('[data-track="ustaad_post_more"]'), notes, 'no More button');
+    if (!(await appears(dialog, notes, 'the menu'))) throw new Error('post menu did not open');
+    if ((await dialog.locator('ul li button').count()) !== 1)
+      throw new Error('a staff reader post menu must hold only Staff tools');
+    await clickIfPresent(dialog.locator('ul li button').first(), notes, 'no Staff tools row');
+  } else if (surface === 'comment') {
+    await clickIfPresent(page.locator('[data-track="ustaad_post_comment"]'), notes, 'no Comment button');
+    if (!(await appears(dialog, notes, 'the comments sheet'))) throw new Error('comments sheet did not open');
+    if ((await dialog.locator('form textarea').count()) > 0)
+      throw new Error('a staff reader got the reply composer');
+    const tools = dialog.locator('[data-staff-tools] button');
+    if (!(await appears(tools, notes, 'Staff tools on a comment')))
+      throw new Error('Staff tools missing on a comment');
+    await clickIfPresent(tools.first(), notes, 'no Staff tools button');
+  } else {
+    await clickIfPresent(page.locator('[data-staff-open]'), notes, 'no Staff tools action');
+  }
+  await settle(page);
+  const panel = page.locator('[data-staff-panel]');
+  if (!(await appears(panel, notes, 'the staff panel'))) throw new Error(`staff panel missing (${surface})`);
+  await clickIfPresent(panel.locator('button[aria-pressed]').first(), notes, 'no decision choice');
+  await settle(page);
+}

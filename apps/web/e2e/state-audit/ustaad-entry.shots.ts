@@ -41,6 +41,68 @@ const SCENES: Scene[] = [
       await expect(page.getByText('Join now')).toHaveCount(0);
     },
   },
+  // Q-U-STAFF1 (founder 2026-12-03): staff who may read see the real network read-only, with the staff tools.
+  {
+    name: 'staff-read-feed',
+    code: 'API-USTAAD-STAFF-READ',
+    path: '/ustaad',
+    auth: 'admin',
+    state: { surface: 'feed' },
+    check: async (page, width) => {
+      await expect(page.locator('[data-staff-read]')).toHaveCount(1);
+      await expect(page.locator('main article').first()).toBeVisible();
+      await expect(page.getByText('Join now')).toHaveCount(0);
+      for (const t of ['ustaad_post_like', 'ustaad_post_save', 'ustaad_story_add', 'ustaad_home_ask'])
+        await expect(page.locator(`[data-track="${t}"]`)).toHaveCount(0);
+      await expect(
+        page.locator(`[data-track="ustaad_${width >= 1024 ? 'rail' : 'tab'}_create"]`),
+      ).toHaveCount(0);
+    },
+  },
+  {
+    name: 'staff-read-menu',
+    code: 'API-USTAAD-STAFF-READ',
+    path: '/ustaad',
+    auth: 'admin',
+    state: { surface: 'feed' },
+    focus: 'dialog[open]',
+    check: async (page) => {
+      await page.locator('[data-track="ustaad_post_more"]').first().click();
+      const dialog = page.locator('dialog[open]');
+      await expect(dialog).toBeVisible();
+      await expect(dialog.locator('ul li button')).toHaveCount(1);
+      await expect(dialog.getByRole('button', { name: 'Staff tools' })).toBeVisible();
+    },
+  },
+  {
+    name: 'staff-read-confirm',
+    code: 'API-USTAAD-STAFF-READ',
+    path: '/ustaad/p/00000000-0000-7000-8000-000000000001',
+    auth: 'admin',
+    state: { surface: 'post-menu' },
+    focus: '[data-staff-panel] form',
+    check: async (page) => {
+      await page.locator('[data-track="ustaad_post_more"]').first().click();
+      await page.locator('dialog[open] ul li button').first().click();
+      const panel = page.locator('[data-staff-panel]');
+      await expect(panel).toBeVisible();
+      await panel.getByRole('button', { name: 'Remove', exact: true }).click();
+      await panel.locator('select').first().selectOption('spam');
+      await expect(panel.locator('form button[type="submit"]')).toBeVisible();
+    },
+  },
+  {
+    name: 'staff-read-profile',
+    code: 'API-USTAAD-STAFF-READ',
+    path: '/ustaad/u/somebody',
+    auth: 'admin',
+    state: { surface: 'profile' },
+    check: async (page) => {
+      await expect(page.locator('[data-staff-read]')).toHaveCount(1);
+      await expect(page.locator('[data-staff-open]')).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Message' })).toHaveCount(0);
+    },
+  },
   {
     name: 'member-header-back',
     code: 'API-USTAAD-FEED',

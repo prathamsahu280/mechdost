@@ -1946,6 +1946,30 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     realApi: true,
   },
   {
+    code: 'API-USTAAD-STAFF-READ',
+    page: 'Read-only staff view of the network (founder 2026-12-03, Q-U-STAFF1; spec 23 § 21-SV): Home feed, a post, a profile',
+    component:
+      'Staff without a membership (ustaad:read / ustaad:moderate): the real Home, post and profile under the one "Staff view, read only" note; no Create / Me tabs, no Izzat chip or Messages in the header, no ask card, Following tab, Add story, like / Kaam ka / save / share or reply composer; the post ⋯ sheet holds only Staff tools; a profile offers Staff tools as its one action; the staff panel with a decision picked (reason, note, consequence, confirm). Any member write or own-list call would be an unmocked call (the client refuses it first), so the case fails',
+    path: (r) =>
+      r.surface === 'profile'
+        ? '/ustaad/u/somebody'
+        : r.surface === 'feed'
+          ? '/ustaad'
+          : '/ustaad/p/00000000-0000-7000-8000-000000000001',
+    scope: 'main',
+    strategy: 'pairwise',
+    params: [
+      ...env,
+      { name: 'auth', values: ['admin'] },
+      { name: 'surface', values: ['feed', 'post-menu', 'comment', 'profile'] },
+      stress,
+    ],
+    checks: [...BASE_CHECKS, 'axe'],
+    sweep: 10,
+    note: API_NOTE,
+    realApi: true,
+  },
+  {
     code: 'API-USTAAD-CREATE',
     page: 'Ustaad composer (/ustaad/create, ?story=1)',
     component:

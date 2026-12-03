@@ -68,7 +68,7 @@ import { adminRoutingMocks, billPayMocks } from './tier3-fixtures.ts';
 import { slipMocks, staffPortalMocks, tier2PortalMocks } from './tier2-fixtures.ts';
 import { adminRecoMocks, demandMocks, notifyMeMocks, privacyMocks } from './catalogue-tier2-fixtures.ts';
 import { ustaadAdminMocks } from './ustaad-admin-fixtures.ts';
-import { ustaadStaffViewMocks } from './ustaad-console-fixtures.ts';
+import { ustaadStaffReaderMeMock, ustaadStaffViewMocks } from './ustaad-console-fixtures.ts';
 import { ustaadCreateMocks, ustaadStoryViewerMocks } from './ustaad-compose-fixtures.ts';
 import {
   ustaadDiscoverMocks,
@@ -2041,6 +2041,16 @@ export function mocksFor(c: AuditCase): Mock[] {
       // call either (an unmocked call fails the case, and the hook asserts no staff element is rendered).
       const page = c.state.surface === 'profile' ? ustaadProfileMocks() : ustaadPostSheetsMocks();
       return c.auth === 'admin' ? [meMock(), ...ustaadStaffViewMocks(), ...page] : page;
+    }
+    case 'API-USTAAD-STAFF-READ': {
+      // Q-U-STAFF1: the reader's /ustaad/me answer comes first (first match wins), then the page's own mocks.
+      const page =
+        c.state.surface === 'profile'
+          ? ustaadProfileMocks()
+          : c.state.surface === 'feed'
+            ? ustaadFeedMocks()
+            : ustaadPostSheetsMocks();
+      return [ustaadStaffReaderMeMock(), meMock(), ...ustaadStaffViewMocks(), ...page];
     }
     case 'API-USTAAD-TAG-SAVED':
       return ustaadTagSavedMocks();

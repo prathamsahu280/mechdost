@@ -27,6 +27,7 @@ import {
 } from '@mechdost/shared/ustaad/dto/moderation';
 import { UstaadAnalyticsReportDto } from '@mechdost/shared/ustaad/dto/network-analytics';
 import { PinnedPostsDto, StaffItemsStatusListDto } from '@mechdost/shared/ustaad/dto/staff-items';
+import { MeResponseDto } from '@mechdost/shared/ustaad/dto/members';
 import type { AuditCase } from '../cases.ts';
 import type { Mock, Reply } from './mock-api.ts';
 
@@ -556,6 +557,19 @@ function analytics(c: AuditCase): Dto<typeof UstaadAnalyticsReportDto> {
       d30Bp: on ? 1500 : null,
     },
   };
+}
+
+/**
+ * A staff reader (founder 2026-12-03, Q-U-STAFF1): staff with `ustaad:read`/`ustaad:moderate` and no membership. The
+ * API answers `staffReadOnly`; the web then refuses every member call that is not a read before it goes out, so any
+ * write or own-list request in these cases would show up as an unmocked call (the case fails).
+ */
+export function ustaadStaffReaderMeMock(): Mock {
+  return get(/^\/ustaad\/me$/, MeResponseDto, () => ({
+    member: null,
+    staffPreview: true,
+    staffReadOnly: true,
+  }));
 }
 
 /**

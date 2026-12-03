@@ -18,6 +18,7 @@ import {
   prepareMechanicApply,
   assertNoStaffTools,
   preparePostSheet,
+  prepareStaffRead,
   prepareStaffSheet,
   prepareWelcome,
 } from './ustaad-identity-hooks.ts';
@@ -803,6 +804,7 @@ async function prepareApi(page: Page, c: AuditCase): Promise<string[]> {
   if (c.code === 'API-USTAAD-ATTEST') await prepareAttest(page, c, notes);
   if (c.code === 'API-USTAAD-POST-SHEETS') await preparePostSheet(page, c, notes);
   if (c.code === 'API-USTAAD-STAFF-SHEET') await prepareStaffSheet(page, c, notes);
+  if (c.code === 'API-USTAAD-STAFF-READ') await prepareStaffRead(page, c, notes);
   // Role leak (founder 2026-12-02): no member page of the network ever renders a staff element.
   if (c.code.startsWith('API-USTAAD-') && c.auth !== 'admin') await assertNoStaffTools(page, c.code);
 
