@@ -1,5 +1,5 @@
 import { CartDto, CartUnchangedDto, CART_MAX_LINES, type ServerCart } from '@mechdost/shared/cart-api';
-import { cartNow, replaceCart, type CartLine } from '@/demo/store';
+import { cartNow, replaceCart, type CartLine } from '@/demo/cart-store';
 import { authed } from './orders-api';
 
 /**

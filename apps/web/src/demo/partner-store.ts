@@ -1,46 +1,22 @@
 /**
- * Demo partner applications, seller invites and customer reviews in the browser store, split from `store.ts` so
- * storefront pages do not load this code (JS budget, spec 16). Same storage and listeners (`storeCore`).
+ * Demo partner applications and seller invites in the browser store, split from `store.ts` so storefront pages do not
+ * load this code (JS budget, spec 16). Same storage and listeners (`storeCore`). Reviews live in `review-store.ts`.
  */
 import { publicCode } from '@mechdost/shared/ids';
 import { APPLICATION_REJECT_REASONS, type ApplicationRejectReason } from '@mechdost/shared/partner-codes';
 import { OPERATIONAL_SETTINGS } from '@mechdost/shared/settings';
 import { useSyncExternalStore } from 'react';
-import {
-  APPLICATION_STAGES,
-  storeCore,
-  type Coverage,
-  type DemoApplication,
-  type DemoInvite,
-  type DemoReview,
-  type ReviewStatus,
-} from './store';
+import { APPLICATION_STAGES, storeCore, type Coverage, type DemoApplication, type DemoInvite } from './store';
 import { PIN_CENTROIDS } from './workshops';
 
-const {
-  keys: KEYS,
-  read,
-  write,
-  subscribe,
-  serverSnapshot,
-  isRecord,
-  applicationsSnapshot,
-  newId,
-} = storeCore;
+const { keys: KEYS, read, write, subscribe, serverSnapshot, isRecord, applicationsSnapshot } = storeCore;
 
-const isReview = (v: unknown): v is DemoReview =>
-  isRecord(v) && typeof v.id === 'string' && typeof v.rating === 'number';
 const isInvite = (v: unknown): v is DemoInvite =>
   isRecord(v) && typeof v.token === 'string' && typeof v.phone === 'string' && typeof v.status === 'string';
-const reviewsSnapshot = () => read(KEYS.reviews, isReview);
 const invitesSnapshot = () => read(KEYS.invites, isInvite);
 
 export function useApplications(): readonly DemoApplication[] {
   return useSyncExternalStore(subscribe, applicationsSnapshot, serverSnapshot);
-}
-
-export function useReviews(): readonly DemoReview[] {
-  return useSyncExternalStore(subscribe, reviewsSnapshot, serverSnapshot);
 }
 
 export function useInvites(): readonly DemoInvite[] {
@@ -185,25 +161,5 @@ export function updateApplication(code: string, change: { stage?: number; reject
           }
         : a,
     ),
-  );
-}
-
-/** Customer review: starts `pending`; only admin-approved reviews are published (decision 2026-10-31). */
-export function submitReview(input: Omit<DemoReview, 'id' | 'createdAt' | 'status'>): DemoReview {
-  const review: DemoReview = {
-    ...input,
-    rating: Math.min(5, Math.max(1, Math.round(input.rating))),
-    id: newId(),
-    createdAt: new Date().toISOString(),
-    status: 'pending',
-  };
-  write(KEYS.reviews, [review, ...reviewsSnapshot()].slice(0, 200));
-  return review;
-}
-
-export function moderateReview(id: string, status: ReviewStatus) {
-  write(
-    KEYS.reviews,
-    reviewsSnapshot().map((r) => (r.id === id ? { ...r, status } : r)),
   );
 }

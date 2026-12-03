@@ -2,11 +2,17 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { ProductCard } from '@/components/catalogue/product-card';
-import { ShopBrowser, type ServerListing } from '@/components/catalogue/shop-browser';
+import { ShopBrowser, type DemoListing, type ServerListing } from '@/components/catalogue/shop-browser';
 import type { SegmentChip } from '@/components/catalogue/segment-chips';
 import { ClientMessages } from '@/components/ui/client-messages';
 import { Container, PageIntro } from '@/components/ui/page-intro';
-import { CATEGORY_SLUGS, DEMO_PRODUCTS, type SortKey } from '@/demo/catalogue';
+import {
+  CATEGORY_SLUGS,
+  DEMO_PRODUCTS,
+  demoSegmentsOf,
+  searchProducts,
+  type SortKey,
+} from '@/demo/catalogue';
 import type { Locale } from '@/i18n/routing';
 import { fetchCataloguePage, fetchCatalogueCategories, fetchDidYouMean } from '@/lib/catalogue/api-source';
 import { demoCard } from '@/lib/catalogue/demo-source';
@@ -123,6 +129,7 @@ export default async function ShopPage({ searchParams }: Props) {
   };
   let cards: Record<string, ReactNode>;
   let server: ServerListing | undefined;
+  let demoFirst: DemoListing | undefined;
   if (DATA_MODE === 'api') {
     // A failure throws to the shop's error boundary.
     const query: ListingQuery = {
@@ -167,6 +174,21 @@ export default async function ShopPage({ searchParams }: Props) {
     cards = Object.fromEntries(
       DEMO_PRODUCTS.map((p) => [p.slug, <ProductCard key={p.slug} product={demoCard(p, locale)} />]),
     );
+    // The browser's first results, from the same plain search it runs once its catalogue chunk arrives.
+    const categories = await getTranslations('categories');
+    const pool = searchProducts({
+      query: initial.query,
+      category: initial.category,
+      sort,
+      categoryLabel: (k) => categories(k),
+    });
+    const segmentCounts: DemoListing['segmentCounts'] = {};
+    for (const p of pool) for (const s of demoSegmentsOf(p)) segmentCounts[s] = (segmentCounts[s] ?? 0) + 1;
+    const shown =
+      initial.segments.length === 0
+        ? pool
+        : pool.filter((p) => demoSegmentsOf(p).some((s) => initial.segments.includes(s)));
+    demoFirst = { slugs: shown.map((p) => p.slug), segmentCounts };
   }
   const c = await getTranslations('catalogue');
   const roadside = await publishedRoadside();
@@ -186,6 +208,7 @@ export default async function ShopPage({ searchParams }: Props) {
           sourcingMessage={wa('sourcing')}
           whatsappNote={footer('whatsappNote')}
           server={server}
+          demoFirst={demoFirst}
           roadside={
             roadside.enabled ? <RoadsideCard track="shop_search_roadside" title="shopCardTitle" /> : undefined
           }

@@ -4,7 +4,7 @@ import { ArrowUpRight, BadgeCheck, CircleCheck, Clock } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { useSession } from '@/demo/session-state';
-import { useHydrated } from '@/demo/store';
+import { useHydrated } from '@/demo/cart-store';
 import { AUTH_MODE } from '@/lib/auth/mode';
 import { DATA_MODE } from '@/lib/data-mode';
 import { localePath } from '@/lib/locale-path';

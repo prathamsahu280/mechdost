@@ -14,7 +14,7 @@ import {
   upgradeLegacyLines,
   useCart,
   MAX_QTY,
-} from '@/demo/store';
+} from '@/demo/cart-store';
 import { DATA_MODE, QUOTES_AVAILABLE } from '@/lib/data-mode';
 import { DEFAULT_PIN, useCartPricing } from '@/lib/use-cart-pricing';
 import { formatPrice } from '@/lib/format';
@@ -24,7 +24,7 @@ import { savingsSplitText } from '@/lib/savings-split';
 import { ItemPlaceholder } from '../ui/item-placeholder';
 import { KindTile } from '../ui/kind-tile';
 import { CATEGORY_KEY_KIND } from '@/lib/picture-frame';
-import { productNameFor } from '@/demo/i18n/localize';
+import { productNameFor } from '@/demo/i18n/product-name';
 
 const prefix = (locale: string) => (locale === 'hi' ? '/hi' : '');
 

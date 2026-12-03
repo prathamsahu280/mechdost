@@ -85,7 +85,7 @@ change to always-loaded code is measured with a local build (`node apps/web/scri
 
 ## Catalogue tier 2 (2026-11-15)
 
-Recommendations are Server Components behind Suspense: no client JS added to the product page, and the cart uses a client-free card (the cart and /shop are at 179.6 of 180 KB gz). The cart-slug cookie mirror in `demo/store.ts` adds a few lines to every bundle that contains the store: **measure with `next build` before release** (not run here, Q141). The cart page now reads a cookie, so it renders per request (it is noindex). The suggestions call is cached 5 minutes (`max-age=300` on the API, `revalidate: 300` in the website's fetch) and times out after 2 s without failing the page. The co-purchase job is one set-based statement per night. Privacy, Notify me and the two admin panels are lazy chunks loaded only on their screens.
+Recommendations are Server Components behind Suspense: no client JS added to the product page, and the cart uses a client-free card (the cart and /shop are at 179.6 of 180 KB gz). The cart-slug cookie mirror in `demo/store.ts` (since 2026-12-03 in `demo/cart-store.ts`) adds a few lines to every bundle that contains the store: **measure with `next build` before release** (not run here, Q141). The cart page now reads a cookie, so it renders per request (it is noindex). The suggestions call is cached 5 minutes (`max-age=300` on the API, `revalidate: 300` in the website's fetch) and times out after 2 s without failing the page. The co-purchase job is one set-based statement per night. Privacy, Notify me and the two admin panels are lazy chunks loaded only on their screens.
 
 ## Budget note: product photos, wishlist and cart sync (2026-11-15)
 
@@ -242,3 +242,29 @@ The first gallery picture has `fetchpriority="high"` and `sizes` equal to its co
 (min-width: 768px) 45vw, 90vw`). Phones above about 1.7 DPR still load the 1600 px file (stored sizes 320/640/1600);
 a middle size is Q-IMG-1. An optional list on a page ("related products") must never fail the page: a failed list call
 leaves the section out (`loadApiProductPage`, live 500s under a burst 2026-12-02).
+
+## Budget incident 2026-12-03: cold demo code in the storefront first load
+
+- CI's "JS budget" step (job "Browser suites (demo mode)", demo build: no `NEXT_PUBLIC_DATA_MODE`) failed by bytes:
+  `/shop` 180.0, `/cart` 179.9, product page 179.1 KB gz. Cause (analyze diff, `next experimental-analyze --output`):
+  Turbopack keeps every export of a module any page uses, and first-load islands imported whole modules for one
+  function each: the cart pill, add-to-cart button and session hooks pulled all of `demo/store.ts` (orders, routing,
+  delivery codes, service requests, plus `order-rules`, `ids`, `state/reasons`); the product page's review form pulled
+  `partner-store.ts` and with it the workshop list; the cart pulled every Hindi content table for product names; every
+  page carried the admin site-config writers; the demo shop shipped the whole demo catalogue.
+- Fix (behaviour unchanged, except that a demo-shop filter used before the catalogue chunk arrives keeps the previous
+  list until it does): `demo/cart-store.ts` holds the storage primitives (one cache, one listener set) and the
+  cart, `store.ts` keeps orders/requests and re-exports the cart; reviews in `demo/review-store.ts`; admin writers in
+  `demo/site-config-admin.ts` (`site-config.ts` keeps the readers and `writeSiteConfig`); the cart reads names from
+  `demo/i18n/product-name.ts`; the demo shop gets its first results from the server (`demoFirst`, the same plain
+  search the browser runs) and loads `demo/catalogue.ts` with `import()` after the page; the home partner space reads
+  `useHydrated` from the cart core.
+- Result (demo build, `measure-js.mjs`, before → after): `/` 171.2 → 167.9, `/shop` 179.9 → 172.1, product pages
+  179.0 → 171.2, compare 163.0 → 159.6, `/workshops` 175.6 → 172.2, `/cart` 179.8 → 174.5, `/hi` 171.2 → 167.9 KB gz.
+- API build (what customers get; analyzed, not measured): the storefront first load no longer carries `store.ts`,
+  `partner-store.ts`, `workshops.ts` or (on `/shop`) `catalogue.ts`. Still there, follow-up: `/cart` imports the demo
+  catalogue and `hi-products` for its demo path in both builds; the session hooks carry the seeded demo accounts.
+- Guard: `apps/web/test/first-load-demo-split.test.ts` walks the static imports (type-only erased, `import()` lazy) from
+  the first-load islands and fails when one reaches a cold module (`store.ts`, `partner-store.ts`, `workshops.ts`,
+  `site-config-admin.ts`, `i18n/hi.ts`, `i18n/localize.ts`; `shop-browser` must not reach `catalogue.ts`). Add a new
+  first-load island to its list.

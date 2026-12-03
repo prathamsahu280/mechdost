@@ -4,7 +4,7 @@ import { ArrowUpRight } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useSession } from '@/demo/session-state';
-import { useHydrated } from '@/demo/store';
+import { useHydrated } from '@/demo/cart-store';
 import { DATA_MODE } from '@/lib/data-mode';
 import { mechanicsCta, type UstaadAccessMode } from '@/lib/mechanics-entry';
 import { useStaffResignIn } from '@/components/auth/staff-resign-in-card';

@@ -13,7 +13,7 @@ import {
   setQuantity,
   useCart,
   type AddResult,
-} from '@/demo/store';
+} from '@/demo/cart-store';
 
 export interface AddToCartLabels {
   add: string;

@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState, type ComponentType, type ReactNode } from 'react';
-import { useCart } from '@/demo/store';
+import { useCart } from '@/demo/cart-store';
 import { isPortalPath } from '@/lib/portal-path';
 
 /**

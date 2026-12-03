@@ -69,9 +69,7 @@ export function localizeShop(shop: DemoShop, locale: string): DemoShop {
 // Snapshots (orders, service requests, quotes) keep the English text they were created with — the record of
 // what was sold. Display looks the current translation up by its stable id and falls back to the snapshot.
 
-export function productNameFor(slug: string, snapshot: string, locale: string): string {
-  return isHi(locale) ? (PRODUCT_HI[slug]?.name ?? snapshot) : snapshot;
-}
+export { productNameFor } from './product-name';
 
 export function workshopNameFor(slug: string, snapshot: string, locale: string): string {
   return isHi(locale) ? (WORKSHOP_HI[slug]?.name ?? snapshot) : snapshot;

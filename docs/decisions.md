@@ -5224,3 +5224,19 @@ Branch `feat/verified-since`. Interpretation (the founder said only the line abo
   a"). Q-VS-1 (year restarts after a pin move) and Q-VS-3 (no chip on the home band or map popup) stay at their defaults.
 - **Migration 0144_workshop_verified_at applied on live** (founder "yes run it"), before the API deploy. Live had no
   workshop rows yet, so nothing was backfilled; every workshop verified from now on gets its real date from the trigger.
+
+## 2026-12-03 — JS budget: cold demo code leaves the storefront first load (branch `perf/shop-js-trim`)
+
+- **Why:** CI's JS budget (demo build) failed by bytes on `/shop` (180.0 KB gz); `/cart` 179.9, product page 179.1.
+  The budget is measured on the demo build, so a "demo only" switch could not fix it: the cut had to be structural.
+- **Decided (no behaviour change, except: in the demo shop a filter used before the catalogue chunk arrives keeps the
+  previous list until it does):** cold code lives in its own module, because Turbopack keeps every export of a
+  module a page imports. `demo/cart-store.ts` (storage primitives + cart, always loaded) is split from `demo/store.ts`
+  (orders, routing, service requests; re-exports the cart); reviews move to `demo/review-store.ts`; the admin
+  site-config writers to `demo/site-config-admin.ts`; the cart reads product names from `demo/i18n/product-name.ts`;
+  the demo shop renders its first results from the server (`demoFirst`) and loads `demo/catalogue.ts` after the page.
+- **Result (demo build):** `/shop` 179.9 → 172.1, `/cart` 179.8 → 174.5, product pages 179.0 → 171.2, home 171.2 →
+  167.9 KB gz (spec 16, "Budget incident 2026-12-03"). Guard: `apps/web/test/first-load-demo-split.test.ts`.
+- **Follow-up (not in this change):** the API build's `/cart` still carries the demo catalogue and Hindi product text
+  for its demo path, and the session hooks carry the seeded demo accounts. Cost if left: a few KB on `/cart` in
+  production; no customer-visible effect.
