@@ -1,18 +1,14 @@
 import { runInNewContext } from 'node:vm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { deliveryFeePaise } from '../src/demo/catalogue';
+import { DEFAULT_CONFIG, DEFAULT_SETTINGS, cleanText, isEmoji, siteConfig } from '../src/demo/site-config';
 import {
-  DEFAULT_CONFIG,
-  DEFAULT_SETTINGS,
-  cleanText,
-  isEmoji,
   resetArea,
   saveCategories,
   saveContent,
   saveLayout,
   saveSettings,
-  siteConfig,
-} from '../src/demo/site-config';
+} from '../src/demo/site-config-admin';
 import { HOME_SECTIONS, SITE_CONFIG_KEY, SITE_LAYOUT_SCRIPT } from '../src/lib/site-layout';
 
 /** Minimal browser stand-in: the store only needs localStorage and storage-event listeners. */

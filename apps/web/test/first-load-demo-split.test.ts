@@ -26,8 +26,18 @@ const FIRST_LOAD = [
   'components/commerce/cart-view.tsx',
 ];
 
-/** Cold modules: orders, routing and service requests; partner applications and invites; the workshop list. */
-const COLD = ['demo/store.ts', 'demo/partner-store.ts', 'demo/workshops.ts'];
+/**
+ * Cold modules: orders, routing and service requests; partner applications and invites; the workshop list; the admin
+ * site-config writers; every Hindi content table (the cart needs only the product names, `i18n/product-name.ts`).
+ */
+const COLD = [
+  'demo/store.ts',
+  'demo/partner-store.ts',
+  'demo/workshops.ts',
+  'demo/site-config-admin.ts',
+  'demo/i18n/hi.ts',
+  'demo/i18n/localize.ts',
+];
 
 function resolveImport(from: string, spec: string): string | null {
   let base: string;

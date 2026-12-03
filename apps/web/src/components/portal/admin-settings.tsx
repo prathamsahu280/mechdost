@@ -4,14 +4,8 @@ import dynamic from 'next/dynamic';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { saveOrderRules, useOrderRules } from '@/demo/order-rules';
-import {
-  DEFAULT_SETTINGS,
-  SETTING_LIMITS,
-  resetArea,
-  saveSettings,
-  useSiteConfig,
-  type SiteSettings,
-} from '@/demo/site-config';
+import { DEFAULT_SETTINGS, SETTING_LIMITS, useSiteConfig, type SiteSettings } from '@/demo/site-config';
+import { resetArea, saveSettings } from '@/demo/site-config-admin';
 import { AUTH_MODE } from '@/lib/auth/mode';
 import { track } from '@/lib/analytics';
 import { riskOfChange, type SettingsCategoryId } from '@/lib/admin-settings-registry';

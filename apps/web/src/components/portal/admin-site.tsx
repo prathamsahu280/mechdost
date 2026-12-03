@@ -9,16 +9,12 @@ import { useState, type ReactNode, type SyntheticEvent } from 'react';
 import { CATEGORY_KEYS, type CategoryKey } from '@/demo/catalogue';
 import {
   contentMax,
-  resetArea,
-  saveCategories,
-  saveContent,
-  saveLayout,
   useSiteConfig,
   type AuditEntry,
   type ContentKey,
   type SiteConfig,
-  saveMapDefault,
 } from '@/demo/site-config';
+import { resetArea, saveCategories, saveContent, saveLayout, saveMapDefault } from '@/demo/site-config-admin';
 import type { MapMode } from '@/lib/map-styles';
 import { AUTH_MODE } from '@/lib/auth/mode';
 import { track } from '@/lib/analytics';

@@ -24,7 +24,7 @@ import { savingsSplitText } from '@/lib/savings-split';
 import { ItemPlaceholder } from '../ui/item-placeholder';
 import { KindTile } from '../ui/kind-tile';
 import { CATEGORY_KEY_KIND } from '@/lib/picture-frame';
-import { productNameFor } from '@/demo/i18n/localize';
+import { productNameFor } from '@/demo/i18n/product-name';
 
 const prefix = (locale: string) => (locale === 'hi' ? '/hi' : '');
 
