@@ -225,6 +225,11 @@ export function LoginFlow() {
   const [waitUntil, setWaitUntil] = useState<number | null>(null);
   const [clock, setClock] = useState(0);
   const waitLeft = waitRemaining(waitUntil, clock);
+  /** The step on screen, for the end-of-wait line (read inside the timer). */
+  const stepRef = useRef(step);
+  useEffect(() => {
+    stepRef.current = step;
+  }, [step]);
 
   // Every step change — including to the same step — moves focus into the new content (counter, not step).
   useEffect(() => {
@@ -257,7 +262,7 @@ export function LoginFlow() {
         window.clearInterval(tick);
         setWaitUntil(null);
         setError((e) => (e?.wait ? null : e));
-        announce(t('waitOver'));
+        if (stepRef.current === 'signin' || stepRef.current === 'staff') announce(t('waitOver'));
       }
     }, 1000);
     return () => {
@@ -568,17 +573,20 @@ export function LoginFlow() {
         {error.message}
       </p>
     ) : null;
-  const formErrorShown = error?.field === '';
+  /** The account's wait is shown (and holds the button) on the password steps for as long as it runs (Q-SEC-3). */
+  const waitShown = waitLeft > 0 && (step === 'signin' || step === 'staff');
+  const formErrorShown = waitShown || error?.field === '';
   const formError = formErrorShown ? (
-    <p id="login-form-error" className="mt-4 text-sm font-bold text-error">
-      {error.wait && waitLeft > 0 ? waitText(waitLeft) : error.message}
+    <p id="login-form-error" className="mt-4 text-sm font-bold text-error tabular-nums">
+      {waitShown ? waitText(waitLeft) : error?.message}
     </p>
   ) : null;
 
-  const submit = (label: string, busyLabel: string) => (
+  /** `waiting`: only the password steps (sign in, staff code) are held by the account's wait; reset and sign-up stay open. */
+  const submit = (label: string, busyLabel: string, waiting = false) => (
     <button
       type="submit"
-      aria-disabled={busy || waitLeft > 0 || undefined}
+      aria-disabled={busy || waiting || undefined}
       aria-describedby={formErrorShown ? 'login-form-error' : undefined}
       className={`${primary} mt-5`}
     >
@@ -789,6 +797,10 @@ export function LoginFlow() {
 
   async function submitStaffCode(otp: string, auto: boolean) {
     if (busyRef.current) return;
+    if (waitLeft > 0) {
+      failWait(waitLeft);
+      return;
+    }
     if (!/^\d{6}$/.test(otp)) {
       fail(t('errOtp'), 'login-otp');
       return;
@@ -1303,7 +1315,7 @@ export function LoginFlow() {
           </p>
           {securityCheck}
           {formError}
-          {submit(t('signInButton'), t('verifying'))}
+          {submit(t('signInButton'), t('verifying'), waitShown)}
           <p className="mt-5 text-center text-sm text-muted">
             {t('newHere')}{' '}
             <button
@@ -1379,7 +1391,7 @@ export function LoginFlow() {
           {codeField('login-step-lead', submitStaffCode)}
           {securityCheck}
           {formError}
-          {submit(t('verify'), t('verifying'))}
+          {submit(t('verify'), t('verifying'), waitShown)}
           {back}
         </form>
       );

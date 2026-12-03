@@ -58,7 +58,12 @@ describe('waitRemaining', () => {
 describe('the sign-in form during a wait', () => {
   it('refuses to send, keeps the button aria-disabled, and tracks auth_signin_throttled without account data', () => {
     expect(flow).toMatch(/waitLeft > 0/);
-    expect(flow).toMatch(/aria-disabled=\{busy \|\| waitLeft > 0 \|\| undefined\}/);
+    expect(flow).toMatch(/aria-disabled=\{busy \|\| waiting \|\| undefined\}/);
+    // Only the password steps are held (a11y review: reset and sign-up stay open during the wait).
+    expect(flow.split("t('verifying'), waitShown)}")).toHaveLength(3);
+    expect(flow).toContain("submit(t('sendOtp'), t('sendingCode'))}");
+    // Both password submits refuse to send during the wait.
+    expect(flow.match(/if \(waitLeft > 0\) \{\n\s+failWait\(waitLeft\);/g)).toHaveLength(2);
     expect(flow).toContain("track('auth_signin_throttled'");
     const schema = CLIENT_EVENT_SCHEMAS.auth_signin_throttled;
     expect(schema.safeParse({ waitSeconds: 5, flow: 'password', path: '/login' }).success).toBe(true);
