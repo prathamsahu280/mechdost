@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import en from '../src/i18n/en.json';
 import hi from '../src/i18n/hi.json';
 import {
+  NAV_STRONG,
   SITE_DESTINATIONS,
   destinationAudience,
   matchDestinations,
@@ -24,8 +25,8 @@ const titles = (lang: Record<string, string>): NavCandidate[] =>
   }));
 /** Set after the blind set's first run (a little under it), so it only catches regressions. */
 const BLIND_FLOOR = 0.9; // tuned on 2026-12-03 (76 % → 96 %); now a regression floor
-/** Set a little under the second blind set's first run, so it only catches regressions. */
-const BLIND_2_FLOOR = 0.3; // first run 2026-12-03: 13/40 = 32.5 % (long conversational Hinglish sentences)
+/** Set a little under the tuned score of the second set of long sentences, so it only catches regressions. */
+const BLIND_2_FLOOR = 0.85; // first run 2026-12-03 untuned 32.5 %; tuned for Q-SEARCH-5 to 90 %
 const EN = titles(en.siteSearch);
 const HI = titles(hi.siteSearch);
 
@@ -369,8 +370,10 @@ describe('page finding: blind set (honest score)', () => {
 });
 
 /**
- * Second blind set (2026-12-03): 40 queries by a separate model that saw only the page ids and one-line descriptions,
- * run once after the 2026-12-03 changes and NOT tuned against. Do not add phrases for its misses: write a third set.
+ * Second set of long sentences (2026-12-03): 40 queries by a separate model that saw only the page ids and one-line
+ * descriptions. First run untuned: 13/40 = 32.5 %. The founder then chose "improve free matching" (Q-SEARCH-5) and the
+ * long-sentence scoring was tuned against it, so it is now a regression set. The honest score is BLIND_3 in
+ * `site-nav-blind-3.test.ts`.
  */
 const BLIND_2: readonly (readonly [string, string])[] = [
   ['mistri ka forum kahan hai', 'mechanic_network'],
@@ -415,18 +418,179 @@ const BLIND_2: readonly (readonly [string, string])[] = [
   ['password bhool gaya login nahi ho raha', 'sign_in'],
 ];
 
-describe('page finding: second blind set (honest score)', () => {
-  it('reports the untuned top-1 score', () => {
-    const misses: string[] = [];
-    for (const [q, want] of BLIND_2) {
-      const got = matchDestinations(q, EN)[0]?.id ?? '(none)';
-      if (got !== want) misses.push(`${q} → ${got} (want ${want})`);
+/** Top-1 and top-3 share of a set, with the misses printed (the scores are read from the test log). */
+export function evaluate(
+  name: string,
+  set: readonly (readonly [string, string])[],
+  candidates: readonly NavCandidate[] = EN,
+): { top1: number; top3: number } {
+  const misses: string[] = [];
+  let top3 = 0;
+  for (const [q, want] of set) {
+    const got = matchDestinations(q, candidates, 3).map((m) => m.id);
+    if (got.includes(want)) top3 += 1;
+    if (got[0] !== want) misses.push(`${q} → ${got[0] ?? '(none)'} (want ${want})`);
+  }
+  const top1 = (set.length - misses.length) / set.length;
+  console.warn(
+    `site-nav ${name}: top-1 ${String(set.length - misses.length)}/${String(set.length)} = ${(top1 * 100).toFixed(1)} %, top-3 ${((top3 / set.length) * 100).toFixed(1)} %`,
+  );
+  if (misses.length) console.warn(misses.join('\n'));
+  return { top1, top3: top3 / set.length };
+}
+
+describe('page finding: second set of long sentences (tuned, regression)', () => {
+  it('stays at its floor', () => {
+    expect(evaluate('blind-2 (tuned)', BLIND_2).top1).toBeGreaterThanOrEqual(BLIND_2_FLOOR);
+  });
+});
+
+/**
+ * Long conversational sentences (Q-SEARCH-5): the key words carry the match whatever the filler around them; Hinglish
+ * verb forms and postpositions, transliteration variants and Devanagari loanwords are understood. Written by hand for
+ * the matcher's behaviour (not from any blind set).
+ */
+const LONG: readonly (readonly [string, string])[] = [
+  ['car ki servicing karwani hai koi achha garage batao', 'workshops'],
+  ['sarvis karwana hai bike ka', 'workshops'],
+  ['garej dhundhna hai paas mein', 'workshops'],
+  ['सर्विस सेंटर ढूंढना है', 'workshops'],
+  ['mera rifund abhi tak nahi aaya', 'refunds'],
+  ['रिफंड कब आएगा', 'refunds'],
+  ['oder kab tak aayega bhai', 'track_order'],
+  ['mujhe apna pasward badalna hai', 'profile'],
+  ['delivery address badalna hai mera', 'addresses'],
+  ['meri workshop booking ka status kya hai abhi', 'my_services'],
+  ['mechanic network ke rules kya hain', 'community_rules'],
+  ['whatsapp ke message band karne hain', 'notification_settings'],
+  ['naya account kaise banaye yahan', 'sign_in'],
+  ['mistri hoon kaam chahiye mujhe', 'apply_mechanic'],
+  ['yaar meri bike ki insurance kab khatam hogi', 'my_garage'],
+  ['koi coupon code chal raha hai kya aaj', 'offers'],
+];
+
+describe('page finding: long conversational sentences (Q-SEARCH-5)', () => {
+  it('finds the page from the key words whatever the filler', () => {
+    expect(evaluate('long', LONG).top1).toBe(1);
+  });
+
+  it('works the same with the Hindi titles', () => {
+    expect(evaluate('long (hi titles)', LONG, HI).top1).toBeGreaterThanOrEqual(0.9);
+  });
+
+  it('a long product sentence never puts a page above the products', () => {
+    for (const q of [
+      'swift ke liye exide battery chahiye',
+      'bike ka engine oil kitne ka hai',
+      'activa ka brake pad kahan milega',
+      'mujhe castrol 20w40 oil chahiye 1 litre',
+      'splendor ke liye tyre ka price batao',
+      'car ki headlight bulb chahiye',
+      'मुझे बाइक की बैटरी चाहिए',
+      'pulsar ka clutch cable chahiye jaldi',
+      'i need a battery for my honda city',
+      'gasket chahiye activa ke liye jaldi',
+      'radiator ka price kya hai bhai',
+    ]) {
+      const best = matchDestinations(q, EN)[0];
+      expect(best === undefined || best.score < NAV_STRONG, `${q} → ${best?.id ?? ''}`).toBe(true);
     }
-    const score = (BLIND_2.length - misses.length) / BLIND_2.length;
-    console.warn(
-      `site-nav blind-2 top-1: ${String(BLIND_2.length - misses.length)}/${String(BLIND_2.length)} = ${(score * 100).toFixed(1)} %`,
-    );
-    if (misses.length) console.warn(misses.join('\n'));
-    expect(score).toBeGreaterThanOrEqual(BLIND_2_FLOOR);
+  });
+
+  it('a short product search with a word no page knows never puts a page above the products', () => {
+    for (const q of [
+      'bike repair kit',
+      'car service kit',
+      'bike service manual',
+      'car vacuum cleaner',
+      'bike phone holder',
+      'car air freshener',
+    ]) {
+      const best = matchDestinations(q, EN)[0];
+      expect(best === undefined || best.score < NAV_STRONG, `${q} → ${best?.id ?? ''}`).toBe(true);
+    }
+  });
+
+  it('unrelated chatter finds no page', () => {
+    for (const q of ['aaj mausam kaisa hai bhai', 'hello kaise ho aap sab', 'cricket score kya hua'])
+      expect(matchDestinations(q, EN), q).toEqual([]);
+  });
+});
+
+/**
+ * Third set of long sentences (2026-12-03, Q-SEARCH-5): 63 queries by a separate model from the page list. Its text
+ * was seen while the matcher was being reworked, so it is a development set (tuned), not a blind score. The honest
+ * score is BLIND_3 in `site-nav-blind-3.test.ts`.
+ */
+const LONG_DEV: readonly (readonly [string, string])[] = [
+  ['bhai mere order ka status kahan tak pahuncha hai batao', 'track_order'],
+  ['mera oder abhi tak nahi aaya kahan hai yaar', 'track_order'],
+  ['order cancel karna hai jaldi se please kaise karun', 'track_order'],
+  ['मेरा ऑर्डर कहाँ तक पहुँचा है बताओ', 'track_order'],
+  ['gadi ki sarvis karwani hai paas mein garage kahan hai', 'workshops'],
+  ['bike ki servise ke liye nearby garej dikhao', 'workshops'],
+  ['I want to book a car service at a good garage near me', 'workshops'],
+  ['मेरी गाड़ी की सर्विस करवानी है पास का वर्कशॉप बताओ', 'workshops'],
+  ['raste mein gadi kharab ho gayi hai madad chahiye abhi', 'roadside'],
+  ['bike ka tyre puncture ho gaya highway pe kya karu', 'roadside'],
+  ['गाड़ी की बैटरी डेड हो गई है रास्ते में कोई मदद भेजो', 'roadside'],
+  ['car breakdown on the road need towing help urgently', 'roadside'],
+  ['mera rifund kab tak aayega paisa wapas kab milega', 'refunds'],
+  ['order cancel hua tha paise wapas nahi aaye abhi tak', 'refunds'],
+  ['रिफंड का स्टेटस कहाँ देखें मेरे पैसे वापस चाहिए', 'refunds'],
+  ['meri gadi ka insurance kab khatam ho raha hai dekhna hai', 'my_garage'],
+  ['PUC expiry aur service reminder kahan dikhega mere vehicle ka', 'my_garage'],
+  ['apni saved gaadiyan aur documents ek jagah dekhne hain', 'my_garage'],
+  ['mechanic log aapas mein baat karte hain wo group kahan hai', 'mechanic_network'],
+  ['ustaad network pe post kaise dekhun mechanics ki', 'mechanic_network'],
+  ['मैकेनिक कम्युनिटी में दूसरे उस्ताद की पोस्ट पढ़नी है', 'mechanic_network'],
+  ['koi acha discount ya coupon chal raha hai kya abhi', 'offers'],
+  ['any deals or festival discounts running this week', 'offers'],
+  ['थोक में पार्ट्स खरीदने के लिए कोटेशन चाहिए', 'bulk_quote'],
+  ['bulk mein bahut saara maal lena hai rate quote chahiye', 'bulk_quote'],
+  ['maine jo bulk quote manga tha uska jawab aaya kya', 'my_quotes'],
+  ['meri workshop booking ka estimate aur status dekhna hai', 'my_services'],
+  ['garage ne meri service request pe kya update diya batao', 'my_services'],
+  ['mujhe galat part mil gaya hai complaint kaise karun', 'support_requests'],
+  ['received a damaged part and want to raise a ticket', 'support_requests'],
+  ['खराब पार्ट आया है शिकायत दर्ज करनी है', 'support_requests'],
+  ['mere coins kitne bache hain balance batao', 'coins'],
+  ['reward points ka balance kahan check karun', 'coins'],
+  ['UPI ya cash on delivery wala payment option set karna hai', 'payments'],
+  ['naya delivery adress add karna hai ghar ka', 'addresses'],
+  ['पता बदलना है डिलीवरी का नया एड्रेस डालना है', 'addresses'],
+  ['jo cheez baad mein kharidni hai wo kahan save hoti hai', 'wishlist'],
+  ['WhatsApp aur SMS ke message band karne hain bahut aate hain', 'notification_settings'],
+  ['stop promotional emails and whatsapp alerts please', 'notification_settings'],
+  ['mera account delete karna hai aur data download bhi', 'privacy_settings'],
+  ['I want to delete my account and download all my data', 'privacy_settings'],
+  ['pasward badalna hai aur naam bhi change karna hai', 'profile'],
+  ['मेरा मोबाइल नंबर और ईमेल बदलना है प्रोफाइल में', 'profile'],
+  ['mere saare alerts aur messages kahan dikhenge', 'notifications'],
+  ['cart mein jo daala hai uska checkout karna hai', 'cart'],
+  ['do products ko side by side compare karna hai', 'compare'],
+  ['customer care se baat karni hai whatsapp number do', 'help'],
+  ['I need to talk to support about a problem', 'help'],
+  ['login karna hai ya naya account banana hai kaise', 'sign_in'],
+  ['apni dukaan MechDost pe becha karni hai kaise judun', 'apply_seller'],
+  ['I own a shop and want to sell parts on your platform', 'apply_seller'],
+  ['mera garage list karwana hai platform pe kya process hai', 'apply_workshop'],
+  ['मैं मैकेनिक हूँ और नौकरी के लिए आवेदन करना है', 'apply_mechanic'],
+  ['delivery boy ki job karni hai rider banna hai', 'apply_delivery'],
+  ['maine partner ke liye apply kiya tha uska status kya hai', 'application_status'],
+  ['garage ke liye GST invoice aur business purchase chahiye', 'business_garages'],
+  ['meri 20 gaadiyon ki fleet hai uske liye kya plan hai', 'fleets'],
+  ['delivery kitne din mein hoti hai aur shipping charge kitna lagta hai', 'policy_delivery'],
+  ['return aur refund ki policy kya hai padhna hai', 'policy_returns'],
+  ['company ka office address aur contact detail kahan hai', 'policy_company'],
+  ['mechanic network mein kya allowed hai aur kya nahi rules batao', 'community_rules'],
+  ['workshop booking ki terms and conditions padhni hain', 'policy_service'],
+  ['aap log mera personal data kaise use karte ho privacy policy', 'policy_privacy'],
+];
+const LONG_DEV_FLOOR = 0.9; // tuned 2026-12-03 (Q-SEARCH-5): 33.3 % before, 93.7 % after
+
+describe('page finding: third set of long sentences (development set, tuned)', () => {
+  it('stays at its floor', () => {
+    expect(evaluate('long-dev (tuned)', LONG_DEV).top1).toBeGreaterThanOrEqual(LONG_DEV_FLOOR);
   });
 });

@@ -6,6 +6,10 @@ Watchdog: public repo created, 5 secrets copied from the server env (never print
 
 Founder "Cap phones at 800 px". Product page large photos are a `<picture>` with a `(max-width: 767px)` source (320/640/800, 90vw); >= 768 px unchanged; viewer stays 1600; two media preloads (phone + wide) matching their sources; broken-photo CSS for `<picture>`. Server component only (no client JS). Decisions entry added, PENDING #34 closed, Q-IMG-2 answered, spec 02 updated. Next: lead merges and deploys; real-iPhone check that the product page loads `/800` (Network panel) and one LCP trace at 390 px.
 
+## 2026-12-03 - Long conversational searches (Q-SEARCH-5 answered: free matching; branch feat/search-long-hinglish, pushed, not merged)
+
+Header-search page finding now reads long Hinglish / Hindi / English sentences by their key words (filler only lowers confidence, Hinglish verb forms and fillers as stop words, word roots, sound matching for transliteration and Devanagari loanwords, "my" leaning to account pages in a sentence). Short sets: top-1 unchanged (154 = 100 %, 40 = 97.5 %, 50 = 96 %), 11 right pages moved before the products; short product searches with an unknown word never rank a page above products; long set 32.5 → 90 % (tuned); **new blind set of 64, run once untuned: 89.1 % top-1, 90.6 % top-3** (`packages/shared/test/site-nav-blind-3.test.ts`). Lazy matcher chunk 8.4 → 11.1 KB gzip (8,386 → 11,054 bytes). Decisions 2026-12-03 "Long conversational searches"; spec 02. Next (lead): review, merge, deploy; a fourth blind set later if the founder wants a fresh number.
+
 ## 2026-12-03 11:55 IST - 800 px photo backfill done on live
 
 `pnpm db:photos:backfill-800 --apply --yes`: 2,070 pictures (3 smoke + 2,067), created 1,379, copied as is 691, failed 0, storage added 44.3 MB; re-check shows 0 left. Night cron removed. Meta template ops_system_alert still pending (~9 h). Waiting on the founder: Q-SEC-1..3, 1024 px Add to cart vs chat pill, sign-ins vs resumed sessions in Visitors and sign-ins, design skills (Q-SKILLS-1), Partnr reminder.

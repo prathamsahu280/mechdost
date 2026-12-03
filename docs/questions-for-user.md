@@ -1014,4 +1014,6 @@ Own 360 vehicle photo shoot in Raipur: founder 2026-12-03 "we won't really do th
   Hinglish sentences ("bike service karwani hai kisi garage mein") a blind set scored 32.5 %. Options: (a) rework the
   scoring for long sentences next (free, no AI), measured on a new blind set; (b) send sentences of 5+ words that find
   no page to "Ask MechDost" (already the last row when nothing matches). **Default meanwhile:** (b) as built; (a) when
-  the founder says so.
+  the founder says so. **Answered 2026-12-03: (a) "Improve free matching" — built on `feat/search-long-hinglish`
+  (pushed, not merged): new blind set of 64 long sentences 89.1 % top-1 / 90.6 % top-3, short-query sets unchanged
+  (decisions 2026-12-03 "Long conversational searches").**
