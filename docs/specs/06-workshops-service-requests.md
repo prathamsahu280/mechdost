@@ -312,3 +312,22 @@ the API checks ids (exist, active, same type) and stores the catalogue names. Ca
 Here: the booking form and "Let MechDost choose" (`booking-form-api.tsx`) send `vehicle` (text) plus
 `vehicleMakeId` / `vehicleModelId` / `vehicleCustom` / `vehicleMakeName` / `vehicleModelName`, or `vehicleId` for a My
 Garage chip (its catalogue ids are copied onto the request). Error `VEHICLE_NOT_IN_CATALOGUE` (422) for a bad id.
+
+## "Verified since {year}" (2026-12-03, Partnr idea 7)
+
+- **Data:** `workshops.verified_at` (timestamptz) + `verified_at_backfilled` (migration 0144). The trigger
+  `workshops_stamp_verified_at` stamps the moment `location_verified` turns true (staff create/edit with
+  `partners:approve`, the approved pin change), keeps it while it stays true and clears it when the location is
+  un-verified (moving the pin). Rows already verified at 0144 carry the migration time, flagged as backfilled (an upper
+  bound; no earlier record survived). Decisions 2026-12-03.
+- **API:** `GET /v1/workshops` and `GET /v1/workshops/{slug}` add `verifiedSinceYear` (IST year of `verified_at`, or
+  null). Only bookable workshops are returned, so paused, suspended, unpublished and busy workshops never show it. The
+  admin switch `workshops.verified_since_chip` (spec 08) sends null everywhere.
+- **Web:** finder card chip "Verified since 2026" (replaces "Location checked"; one line) and the workshop page eyebrow
+  "Verified by MechDost since 2026"; without a year the old texts stay. Strings `finder.verifiedSince`,
+  `finder.verifiedSinceBy` (en + hi). Demo data has no year (no claim about made-up workshops).
+- **Tests:** `packages/db/test/workshop-verified-since.test.ts` (stamp, keep, clear, re-stamp, application writes
+  ignored, IST year), `apps/api/test/workshop-verified-since.test.ts` (year on both answers, switch off → null),
+  `apps/web/test/workshop-verified-since.test.ts` (en/hi text, year as string, older answers parse). State audit
+  row `API-WS-VERIFIED-SINCE` (every card / some / none × long text).
+- **Not built:** the chip on the home "Top workshops" band and the map popup (Q-VS-3).

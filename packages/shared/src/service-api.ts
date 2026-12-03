@@ -52,6 +52,11 @@ export const PublicWorkshopDto = z.object({
   services: z.array(WorkshopMenuItemDto),
   /** Days of the labour promise while it is on (workshop page only; absent or null = no promise). */
   labourPromiseDays: z.number().int().nullable().optional(),
+  /**
+   * IST year MechDost verified the location, for the "Verified since {year}" chip (decision 2026-12-03); null when
+   * unknown or the admin switch is off; absent in older answers.
+   */
+  verifiedSinceYear: z.number().int().nullable().optional(),
 });
 export type PublicWorkshop = z.infer<typeof PublicWorkshopDto>;
 

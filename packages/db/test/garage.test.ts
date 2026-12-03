@@ -378,6 +378,7 @@ describe('workshop inspection', () => {
     expect(g.parts.find((p) => p.code === 'brake_pads')).toMatchObject({
       source: 'workshop',
       workshopName: 'Main Garage',
+      workshopNameHi: expect.stringMatching(/^वर्कशॉप /) as unknown,
       measurement: { value: 3, unit: 'mm' },
     });
     expect(g.vehicle.odometerKm).toBe(14_500);
@@ -640,12 +641,15 @@ describe('service history', () => {
       km: 14_500,
       totalPaise: bill.totalPaise,
       workshop: 'Main Garage',
+      // The workshop's Hindi name rides along for /hi (hard rule 10); owner entries keep their own words only.
+      workshopHi: expect.stringMatching(/^वर्कशॉप /) as unknown,
       items: [{ name: 'Engine oil 1 L', qty: 1 }],
     });
     expect(g.history[1]).toMatchObject({
       title: 'Chain lube and tighten',
       totalPaise: 20_000,
       requestCode: null,
+      workshopHi: null,
     });
     expect(g.cost12mPaise).toBe(bill.totalPaise + 20_000);
     const list = await listGarage(t(), f.customer, TODAY);

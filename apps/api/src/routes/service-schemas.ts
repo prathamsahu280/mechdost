@@ -72,6 +72,11 @@ export const PublicWorkshop = z
     services: z.array(MenuItem),
     /** Only on one workshop's page: days of the labour promise while it is on (admin setting), else null. */
     labourPromiseDays: z.number().int().nullable().optional(),
+    /**
+     * IST year MechDost verified the workshop's location ("Verified since {year}", decision 2026-12-03); null when no
+     * date is known or the admin switch `workshops.verified_since_chip` is off.
+     */
+    verifiedSinceYear: z.number().int().nullable(),
   })
   .openapi('PublicWorkshop');
 

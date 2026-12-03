@@ -5169,3 +5169,51 @@ Founder answers to Q-ADM-B2…B4 (Q-ADM-B1 not answered: home layout stays read 
   live (2026-12-03 night) existed only in a session scratch folder and was removed. No copy of the old audit rows remains.
 - **RBAC sync run on live** after audit batch B (founder "run it"): 15 roles, 97 permissions; `agreements:publish` held by
   the super admin only.
+
+## 2026-12-03 — "Verified since {year}" on workshops and the workshop's Hindi name in service history (Partnr idea 7)
+
+Founder: "yes we can do the 7th point" (`docs/research/competitor-partnr.md` idea 7; the other ideas stay on hold).
+Branch `feat/verified-since`. Interpretation (the founder said only the line above):
+
+- **What "verified" means here:** the one thing MechDost staff verify on a workshop is its pin location
+  (`location_verified`, only with `partners:approve` in the workshop's city; a listing also needs it). The research
+  doc's "Avoid" rule applies: we never say "verified" for something we did not check, so the chip is tied to that
+  flag and shown only on listed workshops (published, approved standing, not paused or suspended, not busy: the public
+  answers already return nothing else).
+- **Where the date comes from:** there was no reliable date. No workshop events table exists, `partner_status_events`
+  records only pause/suspend, the audit log was emptied on live on 2026-12-03, and the `admin_workshop_saved` server
+  events carry `published` but not `location_verified` (a published row proves verification at that moment, not that
+  it stayed unbroken since, and pin approvals write no such event), so none is used. Expand-only migration
+  **0144_workshop_verified_at** adds `workshops.verified_at` (timestamptz) and `verified_at_backfilled` (boolean). A
+  trigger `workshops_stamp_verified_at` owns the date: stamped when `location_verified` turns true (any writer: staff
+  create/edit, the pin-change approval, seeds), kept while it stays true (application writes are ignored), cleared
+  when it turns false. CHECK `workshops_verified_at_needs_location`. **Backfill:** rows verified today get the
+  migration time with `verified_at_backfilled = true` (an upper bound, never earlier than the truth; the IST year is
+  exact because MechDost launched in 2026, provided 0144 is applied before 1 Jan 2027 IST). Data consumers must treat
+  backfilled rows as "verified no later than". The backfill bumps `version` of each verified workshop once (an open
+  admin editor gets `STALE_WORKSHOP` and reloads). Alternative queued as Q-VS-2: leave old rows without a date (no
+  chip until re-verified).
+- **Chip:** finder card chip "Verified since 2026" / "2026 से सत्यापित" replaces "Location checked" when a year exists;
+  the workshop page eyebrow reads "Verified by MechDost since 2026" / "2026 से MechDost द्वारा सत्यापित" instead of
+  "Location checked by MechDost". Without a year both keep the old text. Year in IST (`Asia/Kolkata`), passed as a
+  string so it is never grouped ("2,026"). Public API field `verifiedSinceYear` (nullable; optional in the web DTO for
+  older answers).
+- **Admin switch (hard rule 8):** operational setting `workshops.verified_since_chip` (boolean, default on, global
+  only; Admin → Settings → Service). Off: the API sends `verifiedSinceYear: null`, so no chip anywhere.
+- **Moving the pin** un-verifies (existing rule) and therefore restarts the year at the next verification
+  ("since" = continuously verified). Q-VS-1 asks whether to keep the first year instead.
+- **Analytics (hard rule 9):** the chip is static text with no action, so no new event; the existing `finder_view_*`
+  click ids are unchanged. Spec 12 notes it.
+- **Service history already existed** (My Garage, decision 2026-11-29): per vehicle, billed MechDost jobs (IST bill
+  date, workshop, odometer at "vehicle received", total, approved lines, SR code linking to `/service/{code}`) merged
+  with owner entries, plus the print sheet; scoped to the signed-in owner (`userId` + `vehicleId`). Not duplicated.
+  **Gap fixed (rule 10):** the workshop name was always English; `ServiceLogDto.workshopHi` and
+  `PartHealthDto.workshopNameHi` (optional, nullable) now carry `workshops.name_hi`, and /hi shows it. Also existing:
+  `/account/services` lists every request of the account (code, workshop, status, "waiting for you"; opens
+  `/service/{code}` with the estimate and bill), with no date, odometer or total in the row. Known limit, not built:
+  requests booked without a saved vehicle (typed vehicle text) are only in that list, not in a vehicle's history.
+- **Wording:** "Verified by MechDost since 2026" on the workshop page is broader than the location check; it matches
+  the site's existing "verified workshops" copy (staff with approval rights publish a workshop). Q-VS-4 asks whether to
+  say "Location verified since 2026" instead; built as above meanwhile.
+- **Deploy order:** apply 0144 before the API that selects `verified_at` (otherwise the finder and workshop pages
+  fail). Q-VS-1..3 queued.

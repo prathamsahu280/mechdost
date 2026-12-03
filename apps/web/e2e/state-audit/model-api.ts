@@ -126,6 +126,26 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     note: API_NOTE,
     realApi: true,
   },
+  // "Verified since {year}" chip (decision 2026-12-03, research idea 7): the card chip shows the year MechDost
+  // verified the location, or "Location checked" when the API sends none (unknown, or the admin switch is off).
+  {
+    code: 'API-WS-VERIFIED-SINCE',
+    page: 'Workshop finder (/workshops), real sign-in',
+    component:
+      'Workshop card chip row: "Verified since 2026" (BadgeCheck, one line) on every card, on some cards, or on none ("Location checked"), beside pickup / EV / vehicle-type / home chips',
+    path: '/workshops',
+    scope: 'main',
+    strategy: 'pairwise',
+    params: [
+      ...env,
+      { name: 'auth', values: ['customer'] },
+      { name: 'verified', values: ['year', 'mixed', 'none'] },
+      stress,
+    ],
+    sweep: 8,
+    note: API_NOTE,
+    realApi: true,
+  },
   {
     code: 'API-SVC-HOMEREQ',
     page: 'Service request (/service/{code}), real sign-in',

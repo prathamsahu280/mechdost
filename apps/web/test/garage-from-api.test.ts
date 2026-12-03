@@ -56,6 +56,7 @@ const api: GarageDto = {
       lastCheckedAt: '2026-11-20T10:00:00.000Z',
       source: 'workshop',
       workshopName: 'Raipur Auto',
+      workshopNameHi: 'रायपुर ऑटो',
       checkId: ID(2),
     },
     {
@@ -106,6 +107,7 @@ const api: GarageDto = {
       partsPaise: 50_000,
       totalPaise: 150_000,
       workshop: 'Raipur Auto',
+      workshopHi: 'रायपुर ऑटो',
       source: 'workshop',
       requestCode: 'SR-RPR-2026-ABCDEF',
       version: null,
@@ -172,6 +174,10 @@ describe('vehicleFromApi', () => {
     expect(v.parts[0]?.name).toBe('Brake pads');
     expect(hi.parts[0]?.name).toBe('ब्रेक पैड');
     expect(hi.services[0]?.note).toBe('पूरी सर्विस');
+    // The workshop's own Hindi name on a MechDost job and a workshop check (rule 10, 2026-12-03).
+    expect(v.services[0]?.workshopName).toBe('Raipur Auto');
+    expect(hi.services[0]?.workshopName).toBe('रायपुर ऑटो');
+    expect(hi.parts[0]?.workshopName).toBe('रायपुर ऑटो');
   });
 
   it('shows paper facts as text and a measurement with the replace-at limit the server sent', () => {

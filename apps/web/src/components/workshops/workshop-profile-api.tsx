@@ -46,7 +46,9 @@ export async function WorkshopProfileApi({ workshop: w }: { workshop: PublicWork
       <header className="mt-5 rounded-hero bg-navy p-6 text-white tab:p-10">
         <p className="eyebrow inline-flex items-center gap-2 text-accent-light">
           <BadgeCheck aria-hidden="true" className="size-4 shrink-0" />
-          {t('api_checked')}
+          {w.verifiedSinceYear
+            ? f('verifiedSinceBy', { year: String(w.verifiedSinceYear) })
+            : t('api_checked')}
         </p>
         <h1 className="mt-3 font-heading text-[28px] tab:text-[36px] nav:text-[48px] leading-tight font-extrabold tracking-[-0.03em]">
           {w.name}

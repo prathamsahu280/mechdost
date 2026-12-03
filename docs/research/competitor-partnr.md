@@ -1,6 +1,6 @@
 # Competitor review: Partnr (partnr.in), 2026-12-02
 
-Status: **CLOSED 2026-12-03** (founder: only idea 7 is built; the rest dropped). Earlier: **ON HOLD by the founder (2026-12-02)**: "hold on to it for now and tell me whenever I ask you again, but you also need to remind me". Nothing below is approved for building. Raw notes: `competitor-partnr-notes.md`.
+Status: **CLOSED 2026-12-03.** Founder: only idea 7 is built ("Verified since {year}" chip, branch `feat/verified-since`); the rest dropped, no reminders. Earlier: ON HOLD (2026-12-02).
 
 Read-only review (no sign-up, no forms, no contact). Ideas are patterns only: never reuse Partnr's wording, prices, look (yellow on navy), illustrations or testimonials.
 

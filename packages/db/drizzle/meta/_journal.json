@@ -967,6 +967,13 @@
       "when": 1796700000000,
       "tag": "0143_product_photo_800",
       "breakpoints": true
+    },
+    {
+      "idx": 138,
+      "version": "7",
+      "when": 1796800000000,
+      "tag": "0144_workshop_verified_at",
+      "breakpoints": true
     }
   ]
 }
