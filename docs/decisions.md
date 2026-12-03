@@ -4676,7 +4676,9 @@ signed out users can't really get to mechanic network preview easily so fix that
   three section gates drew it three times, the same repeat class); the teased-posts grid got an explicit
   `minmax(0, 1fr)` column (the photos' min-content width pushed posts and the bar past a 320 px screen, state audit);
   the back link's gap is 4 px; `/mechanics` tells staff "the network opens in the staff view" instead of "You are part
-  of the network" (`pages.mechanics.ctaStaffOpenBody`). Not changed (deviations from the brief, on purpose): an
+  of the network" (`pages.mechanics.ctaStaffOpenBody`). The audit's scroll sweep no longer counts text inside an
+  element that is both `inert` and `aria-hidden` (decoration: the round-3 join bar passing over the teased posts is
+  the design; rows API-USTAAD-PREVIEW/ENTRY had never run since round 3 and failed only on that). Not changed (deviations from the brief, on purpose): an
   eligible-but-not-joined viewer gets the one Join card, not the preview frame (its entry card would tell a workshop
   owner to "Apply as a mechanic"); the desktop nav, the account menu row, the footer and search keep `/mechanics`.
 

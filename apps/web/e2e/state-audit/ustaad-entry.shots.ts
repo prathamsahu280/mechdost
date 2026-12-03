@@ -57,6 +57,17 @@ const SCENES: Scene[] = [
     },
   },
   {
+    // The first screen only: how the founder judges whether the back chevron reads as "back to MechDost".
+    name: 'member-header-top',
+    code: 'API-USTAAD-FEED',
+    path: '/ustaad',
+    state: { feed: 'kinds' },
+    focus: '[data-ustaad-header]',
+    check: async (page) => {
+      await expect(page.locator('[data-ustaad-header] a[data-track="ustaad_back_to_site"]')).toBeVisible();
+    },
+  },
+  {
     name: 'guest-preview',
     code: 'API-USTAAD-PREVIEW',
     path: '/ustaad',
