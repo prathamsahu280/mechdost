@@ -13,6 +13,8 @@ export interface OpsTestDeps {
   sender: OpsSender;
   recipients: () => Promise<OpsRecipients>;
   out: (line: string) => void;
+  /** The site address the email's button links to (WEB_BASE_URL). */
+  webBaseUrl?: string;
 }
 
 export async function runOpsAlertTest(argv: readonly string[], deps: OpsTestDeps): Promise<number> {
@@ -39,6 +41,14 @@ export async function runOpsAlertTest(argv: readonly string[], deps: OpsTestDeps
   if (!send) {
     deps.out('Dry run: nothing sent. Run with --send to send this sample once.');
     return 0;
+  }
+  // A test sent from a development machine linked the email's button to localhost (bug 2026-12-03): real alerts come
+  // from the server, so a send needs the live https address.
+  if (deps.webBaseUrl !== undefined && !deps.webBaseUrl.startsWith('https://')) {
+    deps.out(
+      `Not sent: WEB_BASE_URL is ${deps.webBaseUrl}; the email button would point there. Run on the server or set WEB_BASE_URL=https://mechdost.com.`,
+    );
+    return 2;
   }
   const res = await deps.sender.send({
     code: 'resend_emails_month_pct',

@@ -345,6 +345,20 @@ describe('pnpm ops:alert:test', () => {
     expect(out.at(-1)).toBe('Sent: WhatsApp sent, email failed');
     expect(calls).toHaveLength(2);
   });
+
+  it('--send refuses when the site address is not https (a test from a dev machine mailed a localhost link, 2026-12-03)', async () => {
+    const { fn, calls } = fakeFetch({});
+    const out: string[] = [];
+    const code = await runOpsAlertTest(['--send'], {
+      sender: sender(fn),
+      recipients: () => Promise.resolve(recipients),
+      out: (l) => out.push(l),
+      webBaseUrl: 'http://localhost:3000',
+    });
+    expect(code).toBe(2);
+    expect(calls).toHaveLength(0);
+    expect(out.at(-1)).toContain('WEB_BASE_URL');
+  });
 });
 
 describe('outage watchdog (GitHub Actions)', () => {

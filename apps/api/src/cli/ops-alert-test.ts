@@ -25,6 +25,7 @@ const sender = createOpsSender({ whatsapp: config.opsAlerts.whatsapp, email: con
 const env = { whatsappTo: config.opsAlerts.whatsappTo, emailTo: config.opsAlerts.emailTo };
 try {
   process.exitCode = await runOpsAlertTest(process.argv.slice(2), {
+    webBaseUrl: config.webBaseUrl,
     sender,
     recipients: () => opsRecipients({ db, sender, env, dbDeadlineMs: 10_000 }),
     out: (line) => process.stdout.write(`${line}\n`),
