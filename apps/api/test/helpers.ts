@@ -201,6 +201,7 @@ export async function buildApp(
   opts: {
     rateLimiter?: RateLimiter;
     signInThrottle?: SignInThrottle;
+    signInThrottleSelfTest?: () => 'pending' | 'ok' | 'failed';
     env?: Record<string, string>;
     assistant?: AssistantModel | null;
     assistantData?: AssistantData;
@@ -245,6 +246,7 @@ export async function buildApp(
     verifier,
     rateLimiter: opts.rateLimiter ?? new MemoryRateLimiter(),
     signInThrottle: opts.signInThrottle ?? new MemorySignInThrottle(),
+    ...(opts.signInThrottleSelfTest ? { signInThrottleSelfTest: opts.signInThrottleSelfTest } : {}),
     assistant: opts.assistant ?? null,
     ...(opts.assistantData ? { assistantData: opts.assistantData } : {}),
     ...(opts.assistantRuntime ? { assistantRuntime: opts.assistantRuntime } : {}),

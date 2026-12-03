@@ -190,10 +190,23 @@ describe('POST /v1/me/password', () => {
     expect(signIn.status).toBe(200);
   });
 
+  /** A session of this device signed in an hour ago (not fresh: no escape from the waits). */
+  const older = (a: Acct, d: { publicId: string }) =>
+    ctx.verifier.add(`pwc-older-${d.publicId}-abcdefgh`, {
+      firebaseUid: a.firebaseUid,
+      phone: a.phone,
+      email: a.email,
+      emailVerified: true,
+      signInProvider: 'custom',
+      sessionKey: d.publicId,
+      staff2fa: false,
+      authTime: Math.floor(Date.now() / 1000) - 3600,
+    });
+
   it('wrong current passwords use the sign-in count of the account (a stolen session cannot guess the password)', async () => {
     const a = await account();
-    const here = await device(a);
-    for (let i = 0; i <= SIGNIN_FREE_MISSES; i += 1)
+    const here = { token: older(a, await device(a)) };
+    for (let i = 0; i < SIGNIN_FREE_MISSES; i += 1)
       expect(
         (await change(here.token, { currentPassword: `wrong-pass-${String(i)}`, newPassword: NEW })).status,
       ).toBe(401);
@@ -214,18 +227,34 @@ describe('POST /v1/me/password', () => {
 
   it('sign-in misses count against a password change too', async () => {
     const a = await account();
-    const here = await device(a);
-    for (let i = 0; i < SIGNIN_FREE_MISSES; i += 1)
+    const here = { token: older(a, await device(a)) };
+    for (let i = 0; i < SIGNIN_FREE_MISSES - 1; i += 1)
       await ctx.app.request('/v1/auth/password', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ identifier: a.email, password: `guess-${String(i)}`, turnstileToken: HUMAN }),
       });
-    // The fourth miss, made here, starts the wait for both.
+    // The third miss, made here, starts the wait for both.
     expect((await change(here.token, { currentPassword: 'wrong-pass-x', newPassword: NEW })).status).toBe(
       401,
     );
     expect((await change(here.token, { currentPassword: OLD, newPassword: NEW })).status).toBe(429);
+  });
+
+  it('a just-signed-in owner is never kept from changing the password by strangers’ misses (fresh session escape)', async () => {
+    const a = await account();
+    const here = await device(a); // signed in just now
+    for (let i = 0; i < 12; i += 1)
+      await ctx.app.request('/v1/auth/password', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-forwarded-for': `203.0.113.${String(i + 1)}` },
+        body: JSON.stringify({
+          identifier: a.email,
+          password: `stranger-${String(i)}`,
+          turnstileToken: HUMAN,
+        }),
+      });
+    expect((await change(here.token, { currentPassword: OLD, newPassword: NEW })).status).toBe(200);
   });
 
   it('refuses a weak, short or unchanged new password and an unknown field', async () => {

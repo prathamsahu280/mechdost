@@ -74,8 +74,25 @@ describe('the sign-in form during a wait', () => {
   });
 });
 
+describe('ways out for an owner held by strangers (review 2026-12-03, M2)', () => {
+  it('offers the phone-code reset inline after 5 wrong-password answers in a row (en + hi)', () => {
+    expect(flow).toMatch(/missStreak >= 5 \?/);
+    expect(flow).toContain("t('stuckReset')");
+    expect(flow).toContain("goTo('forgot')");
+    expect(flow).toContain('setMissStreak(0)'); // a new identifier starts again
+    const auth = (m: unknown) => (m as { auth: Record<string, string> }).auth;
+    expect(auth(en).stuckReset).toBeTruthy();
+    expect(auth(hi).stuckReset).toBeTruthy();
+  });
+
+  it('retries once with a fresh Firebase session, after a reset or a phone code (escape)', () => {
+    expect(flow).toMatch(/flow === 'reset' \|\| r\.hasFreshFirebaseSession\(locale\)/);
+    expect(flow).toMatch(/res\.reason === 'locked' \|\| res\.reason === 'invalid'/);
+  });
+});
+
 describe('demo sign-in (browser only) follows the same schedule', () => {
-  it('three free misses, then the fourth makes the next try wait 2 s', async () => {
+  it('three free tries: the 3rd miss makes the next try wait 2 s', async () => {
     const data = new Map<string, string>();
     Object.assign(globalThis, {
       window: {
@@ -94,7 +111,7 @@ describe('demo sign-in (browser only) follows the same schedule', () => {
     });
     const { lockedUntil, recordFailure } = await import('../src/demo/passwords');
     const t0 = 1_000_000_000;
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 2; i++) {
       recordFailure('k', t0);
       expect(lockedUntil('k', t0)).toBeNull();
     }

@@ -37,7 +37,7 @@ import { createTurnstileVerifier } from './auth/turnstile';
 import { httpRazorpay } from './payments/razorpay';
 import { ConfigError, loadConfig } from './config';
 import { log, safeError } from './logger';
-import { startSentry } from './monitoring/sentry';
+import { reportException, startSentry } from './monitoring/sentry';
 import { createSentryIssuesClient } from './monitoring/sentry-issues';
 import { supabaseStorage } from './photos/storage';
 import { createPhotoByteCache } from './photos/byte-cache';
@@ -45,6 +45,7 @@ import { MemoryRateLimiter } from './rate-limit/limiter';
 import { Redis } from '@upstash/redis';
 import { RedisRestRateLimiter } from './rate-limit/redis-rest';
 import { MemorySignInThrottle, RedisSignInThrottle } from './auth/signin-throttle';
+import { startSignInThrottleSelfTest } from './auth/signin-throttle-selftest';
 
 let config;
 try {
@@ -71,6 +72,13 @@ const stopWarm = keepPoolWarm(() => sql`select 1`, { connections: Math.min(2, co
 const redis = config.upstash ? new Redis({ url: config.upstash.url, token: config.upstash.token }) : null;
 const rateLimiter = redis ? new RedisRestRateLimiter(redis) : new MemoryRateLimiter();
 const signInThrottle = redis ? new RedisSignInThrottle(redis) : new MemorySignInThrottle();
+// The real script must run on the real Redis before this process is ready (decision 2026-12-03, release.sh gates on /ready).
+const signInThrottleSelfTest = redis
+  ? startSignInThrottleSelfTest(redis, (reason) => {
+      log('error', 'signin_throttle_selftest_failed', { reason });
+      reportException(new Error('signin_throttle_selftest_failed'), { reason });
+    })
+  : undefined;
 if (!config.upstash) log('warn', 'rate_limit_memory', { note: 'in-memory limiter — development only' });
 
 // Data keyring (spec 13): delivery codes are encrypted. Required in production; without it in development the
@@ -124,6 +132,7 @@ const app = createApp({
   verifier: createFirebaseVerifier(config.firebaseProjectId, config.firebaseKeyFile),
   rateLimiter,
   signInThrottle,
+  ...(signInThrottleSelfTest ? { signInThrottleSelfTest } : {}),
   // Device list places (decision 2026-11-28): null without GEOIP_CITY_DB or when the file cannot be read.
   geoip: await openGeoIp(config.geoipCityDb),
   assistant: config.assistant ? createAnthropicAssistant(config.assistant) : null,

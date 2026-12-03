@@ -55,23 +55,27 @@ export const STAFF_2FA_CLAIM = 'staff_2fa';
  * at 5 minutes; only 100 misses in a row stop the password for a day (NIST ceiling), and even then a phone-code reset
  * or a fresh session of the account gets the owner in at once, so no stranger can hold them out.
  * `[fromMisses, waitSeconds]`: after the n-th counted miss the next attempt must wait the seconds of the last step whose
- * `fromMisses` ≤ n. Ascending in both columns.
+ * `fromMisses` ≤ n (3rd miss → 2 s, 4th → 5 s, 5th → 15 s, 6th → 30 s, 7th → 60 s, 8th → 120 s, 9th–99th → 300 s,
+ * 100th → a day). Ascending in both columns.
  */
 export const SIGNIN_WAIT_STEPS: readonly (readonly [number, number])[] = [
   [1, 0],
-  [4, 2],
-  [5, 5],
-  [6, 15],
-  [7, 30],
-  [8, 60],
-  [9, 120],
-  [10, 300],
+  [3, 2],
+  [4, 5],
+  [5, 15],
+  [6, 30],
+  [7, 60],
+  [8, 120],
+  [9, 300],
   [100, 86_400],
 ];
-/** Misses that cost no wait at all (typos). */
+/**
+ * Tries that go straight through (typos): the first wait (2 s) comes after the 3rd miss in a row, before the 4th try
+ * (review 2026-12-03, L3: the schedule now matches "3 free misses").
+ */
 export const SIGNIN_FREE_MISSES = 3;
 /** From here the wait is at its 5-minute cap and the sign-in form points at "Forgot password?" (soft ceiling). */
-export const SIGNIN_SUGGEST_RESET_MISSES = 10;
+export const SIGNIN_SUGGEST_RESET_MISSES = 9;
 /**
  * NIST SP 800-63B-4 § 3.2.2: no more than 100 consecutive failures, then the password stops (here for a day, the
  * count's memory). The escapes stay open: a phone-code reset, or any fresh Firebase session of the account.

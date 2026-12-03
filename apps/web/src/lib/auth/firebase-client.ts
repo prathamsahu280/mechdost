@@ -431,6 +431,15 @@ export type PasswordResult =
       retryAfterSeconds?: number;
     };
 
+/**
+ * A Firebase session of this browser made within the last 5 minutes (for example right after a phone code): the API
+ * lets it skip a sign-in wait set by someone else's guesses (Q-SEC-3 escape), so the sign-in is tried once more with it.
+ */
+export function hasFreshFirebaseSession(locale: string, now = Date.now()): boolean {
+  const at = Date.parse(firebaseAuth(locale).currentUser?.metadata.lastSignInTime ?? '');
+  return Number.isFinite(at) && now - at <= 5 * 60_000;
+}
+
 /** Seconds of a sign-in wait from the answer: body first, then the header; a minute when neither is readable. */
 export function waitSecondsOf(
   details: { retryAfterSeconds?: unknown } | undefined,

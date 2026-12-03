@@ -39,7 +39,11 @@ case "$TAG" in
 esac
 
 port_of() { case "$1" in web) echo 3000 ;; api) echo 4000 ;; esac; }
-path_of() { case "$1" in web) echo / ;; api) echo /health ;; esac; }
+# The switch gate (decision 2026-12-03): the API slot must be READY, not just alive. /ready answers 503 until the
+# database answers and the sign-in wait script passed its startup self-test on the real Redis, so a slot that would
+# refuse every sign-in is never switched to. Docker's HEALTHCHECK and Caddy's active check stay on /health (liveness),
+# so a running slot never flaps.
+path_of() { case "$1" in web) echo / ;; api) echo /ready ;; esac; }
 other_slot() { case "$1" in blue) echo green ;; green) echo blue ;; *) echo blue ;; esac; }
 
 # Edit one KEY=value line of .env (replace or append); the value is never printed.
@@ -158,10 +162,20 @@ deploy_app() { # app
     run docker compose stop "$svc"
     die "$app: release aborted, nothing changed for visitors"
   fi
-  # Reachable from Caddy's own network, which is the path visitors take.
-  if ! run docker compose exec -T caddy wget -q -O /dev/null -T 10 "http://$svc:$port$path"; then
+  # Reachable (and, for the API, ready) from Caddy's own network, which is the path visitors take. A few tries: the
+  # API's startup self-test may still be running when Docker first reports the slot healthy.
+  local reached=0 try
+  for try in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
+    if run docker compose exec -T caddy wget -q -O /dev/null -T 10 "http://$svc:$port$path"; then
+      reached=1
+      break
+    fi
+    log "$app: $path not ready yet (try $try)"
+    sleep 2
+  done
+  if [ "$reached" != 1 ]; then
     run docker compose stop "$svc"
-    die "$app: new slot is healthy but not reachable from Caddy; release aborted, nothing changed"
+    die "$app: new slot is healthy but not ready ($path) from Caddy; release aborted, nothing changed"
   fi
 
   local prev=""
@@ -197,7 +211,8 @@ ensure_slot_files
 # quoted or with a Windows line end). Live 2026-12-01: the old pattern never matched `COMPOSE_PROFILES=api`, so the
 # first blue-green deploy switched only the web. Dry runs read the same .env; MD_API=1 forces it on for tests.
 api_on=0
-profiles=$(grep -E '^COMPOSE_PROFILES=' .env 2>/dev/null | tail -n 1 | cut -d= -f2- | tr -d '" ' || true)
+profiles=$(grep -E '^COMPOSE_PROFILES=' .env 2>/dev/null | tail -n 1 | cut -d= -f2- | tr -d '"
+ ' || true)
 case ",${profiles}," in *,api,*) api_on=1 ;; esac
 [ "$DRY_RUN" = 1 ] && [ "${MD_API:-}" = 1 ] && api_on=1
 if [ "$api_on" = 1 ]; then

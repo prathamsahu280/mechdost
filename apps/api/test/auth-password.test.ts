@@ -90,7 +90,7 @@ describe('POST /v1/auth/password', () => {
     expect(((await ghost.json()) as ErrorJson).error.code).toBe('ACCOUNT_LOCKED');
   });
 
-  it('parallel guesses cannot pass the wait: 10 at once reach Firebase at most 4 times (security review)', async () => {
+  it('parallel guesses cannot pass the wait: 10 at once reach Firebase at most 3 times (security review)', async () => {
     const a = await account('09');
     const before = auth.checks.length;
     const results = await Promise.all(
@@ -98,16 +98,16 @@ describe('POST /v1/auth/password', () => {
         signIn({ identifier: a.phone, password: `guess-${String(i)}` }),
       ),
     );
-    expect(auth.checks.length - before).toBeLessThanOrEqual(SIGNIN_FREE_MISSES + 1);
-    expect(results.filter((r) => r.status === 429)).toHaveLength(10 - (SIGNIN_FREE_MISSES + 1));
+    expect(auth.checks.length - before).toBeLessThanOrEqual(SIGNIN_FREE_MISSES);
+    expect(results.filter((r) => r.status === 429)).toHaveLength(10 - SIGNIN_FREE_MISSES);
   });
 
   it('a successful sign-in clears the failures of that account', async () => {
     const a = await account('10');
-    for (let i = 0; i < SIGNIN_FREE_MISSES; i++)
+    for (let i = 0; i < SIGNIN_FREE_MISSES - 1; i++)
       await signIn({ identifier: a.email, password: `wrong-${String(i)}` });
     expect((await signIn({ identifier: a.phone, password: 'Raipur@2026' })).status).toBe(200);
-    for (let i = 0; i < SIGNIN_FREE_MISSES; i++)
+    for (let i = 0; i < SIGNIN_FREE_MISSES - 1; i++)
       await signIn({ identifier: a.email, password: `wrong-again-${String(i)}` });
     expect((await signIn({ identifier: a.email, password: 'Raipur@2026' })).status).toBe(200);
   });

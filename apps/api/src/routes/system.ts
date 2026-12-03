@@ -17,7 +17,7 @@ const ready = createRoute({
   method: 'get',
   path: '/ready',
   tags: ['system'],
-  summary: 'Readiness — the database is reachable',
+  summary: 'Readiness — the database is reachable and the sign-in wait script passed its startup self-test',
   responses: {
     200: { description: 'Ready', content: { 'application/json': { schema: Status } } },
     503: { description: 'Not ready', content: { 'application/json': { schema: Status } } },
@@ -30,6 +30,16 @@ export function systemRoutes(deps: AppDeps) {
   return new OpenAPIHono<AppEnv>()
     .openapi(health, (c) => c.json({ status: 'ok' as const }, 200))
     .openapi(ready, async (c) => {
+      // A broken sign-in wait script would refuse every sign-in (fail closed): never ready, so release.sh does not
+      // switch to this slot (decision 2026-12-03). Liveness stays green, so a running slot never flaps.
+      const selfTest = deps.signInThrottleSelfTest?.() ?? 'ok';
+      if (selfTest !== 'ok') {
+        log('warn', 'not_ready', {
+          requestId: c.get('requestId'),
+          error: `signin_throttle_selftest_${selfTest}`,
+        });
+        return c.json({ status: 'unavailable' as const }, 503);
+      }
       try {
         await Promise.race([
           ping(deps.db),

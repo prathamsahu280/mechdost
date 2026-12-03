@@ -10,7 +10,8 @@ import { enforceRate, rateLimit, RATE_RULES } from '../middleware/rate-limit';
 import type { RateRule } from '../rate-limit/limiter';
 import type { AppDeps, AppEnv } from '../types';
 import { validationHook } from '../validation';
-import { accountThrottleKey, closed, unavailable, waitError } from './auth';
+import { STAFF_CODE_MAX_AGE_SECONDS } from '@mechdost/shared/auth';
+import { accountThrottleKey, closed, SIGNIN_ESCAPE_PER_ACCOUNT, unavailable, waitError } from './auth';
 import { errorResponses } from './schemas';
 
 /**
@@ -72,7 +73,7 @@ export function passwordRoutes(deps: AppDeps, cache: SessionCache) {
   return app.openapi(route, async (c) => {
     const { passwordAuth } = deps;
     if (!passwordAuth) throw unavailable();
-    const { user, sessionId } = c.get('auth');
+    const { user, sessionId, authTime } = c.get('auth');
     const body = c.req.valid('json');
 
     if (body.newPassword === body.currentPassword)
@@ -88,9 +89,18 @@ export function passwordRoutes(deps: AppDeps, cache: SessionCache) {
 
     // Counted before the check on the account's sign-in count (same key as `POST /v1/auth/password`), so parallel
     // guesses cannot slip through a read-then-count and a try inside the wait never reaches Firebase.
-    // The caller is signed in as this account, so its own count is visible here (no identifier to protect).
+    // The caller is signed in as this account, so its own count is visible here (no identifier to protect). A fresh
+    // session (signed in within 5 minutes, revocation checked by `authenticate`) is the owner's escape, as at sign-in
+    // (review 2026-12-03, M2a): strangers' misses never keep a just-signed-in owner from changing the password. Same
+    // daily escape budget; the try is still counted.
     const key = accountThrottleKey(user.id);
-    const turn = await closed(() => deps.signInThrottle.take(key));
+    let turn = await closed(() => deps.signInThrottle.take(key));
+    const fresh = Date.now() / 1000 - authTime <= STAFF_CODE_MAX_AGE_SECONDS;
+    if (turn.result !== 'allowed' && fresh) {
+      const budget = await closed(() => deps.rateLimiter.hit(SIGNIN_ESCAPE_PER_ACCOUNT, user.id));
+      if (budget.allowed)
+        turn = await closed(() => deps.signInThrottle.take(key, undefined, { force: true }));
+    }
     if (turn.result !== 'allowed') throw waitError(c, turn.retryAfterSeconds);
     let verified: string | null;
     try {

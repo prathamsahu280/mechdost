@@ -84,13 +84,13 @@ test.describe('sign-in (spec 01: phone OTP once, then password)', () => {
   }) => {
     await page.goto('/login');
     const signInButton = page.getByRole('button', { name: 'Sign in', exact: true });
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 3; i++) {
       await page.getByLabel('Mobile number or email').fill('9000000001');
       await page.getByLabel('Password', { exact: true }).fill(`wrong-${String(i)}-password`);
       await signInButton.click();
       await expect(page.getByText(/match/).first()).toBeVisible();
     }
-    // The 4th miss set a 2 s wait: even the right password is not sent, and the button is held.
+    // The 3rd miss set a 2 s wait: even the right password is not sent, and the button is held.
     await page.getByLabel('Password', { exact: true }).fill(DEMO_PASSWORD);
     await signInButton.click();
     // Shown above the button and read out once by the alert region (hence first()).

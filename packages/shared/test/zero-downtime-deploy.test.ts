@@ -109,6 +109,15 @@ describe.skipIf(!hasBash())('release.sh dry run', { timeout: 60_000 }, () => {
     expect(out.join('\n')).not.toMatch(/--remove-orphans/);
   });
 
+  it('switches the API only after its /ready answers (startup self-test, decision 2026-12-03); the website on /', () => {
+    const out = dryRun({ [env]: 'COMPOSE_PROFILES=api\n', '.slots': 'web=blue\napi=green\n' }, {}).join('\n');
+    expect(out).toMatch(
+      /wget -q -O \/dev\/null -T 10 http:\/\/api_blue:4000\/ready[\s\S]*slots\/api\.caddy: to api_blue/,
+    );
+    expect(out).toContain('http://web_green:3000/');
+    expect(out).not.toContain('api_blue:4000/health');
+  });
+
   it('later release: flips to the idle slot and stops the old one after a drain', () => {
     const out = dryRun({ [env]: 'COMPOSE_PROFILES=api\n', '.slots': 'web=blue\napi=green\n' }, {}).join('\n');
     expect(out).toContain('up -d --no-deps --force-recreate api_blue');

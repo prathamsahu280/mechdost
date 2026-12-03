@@ -17,24 +17,25 @@ describe('MemorySignInThrottle', () => {
   it('counts each allowed attempt, refuses inside the wait without counting, and forgets after a quiet day', async () => {
     let t = 1_000_000;
     const th = new MemorySignInThrottle(() => t);
-    for (let i = 1; i <= 3; i++)
+    for (let i = 1; i <= 2; i++)
       expect(await th.take('k')).toEqual({
         result: 'allowed',
         misses: i,
         accountMisses: 0,
         retryAfterSeconds: 0,
       });
+    // The 3rd miss starts the first wait (3 free tries, then 2 s).
     expect(await th.take('k')).toEqual({
       result: 'allowed',
-      misses: 4,
+      misses: 3,
       accountMisses: 0,
       retryAfterSeconds: 2,
     });
-    expect(await th.take('k')).toEqual({ result: 'wait', misses: 4, accountMisses: 0, retryAfterSeconds: 2 });
+    expect(await th.take('k')).toEqual({ result: 'wait', misses: 3, accountMisses: 0, retryAfterSeconds: 2 });
     t += 1500;
-    expect(await th.take('k')).toEqual({ result: 'wait', misses: 4, accountMisses: 0, retryAfterSeconds: 1 });
+    expect(await th.take('k')).toEqual({ result: 'wait', misses: 3, accountMisses: 0, retryAfterSeconds: 1 });
     t += 500;
-    expect((await th.take('k')).misses).toBe(5);
+    expect((await th.take('k')).misses).toBe(4);
     t += SIGNIN_MISS_MEMORY_SECONDS * 1000 + 10_000;
     expect((await th.take('k')).misses).toBe(1);
     await th.clear('k');
@@ -45,28 +46,39 @@ describe('MemorySignInThrottle', () => {
   it('two counts: the account count holds silently (hidden) while the typed key still counts as a miss', async () => {
     let t = 1_000_000;
     const th = new MemorySignInThrottle(() => t);
-    // Two misses by email, two by phone: four on the account (its 2 s wait starts), two on each identifier.
-    for (const k of ['email', 'phone', 'email', 'phone'])
-      expect((await th.take(k, 'acct')).result).toBe('allowed');
-    expect(await th.take('email', 'acct')).toEqual({
+    // email, phone, email: three on the account (its 2 s wait starts), two on the email, one on the phone.
+    for (const k of ['email', 'phone', 'email']) expect((await th.take(k, 'acct')).result).toBe('allowed');
+    // Held by the account: the phone's count moves as for any miss, the account's does not (accountMisses 0).
+    expect(await th.take('phone', 'acct')).toEqual({
       result: 'hidden',
-      misses: 3,
-      accountMisses: 4,
+      misses: 2,
+      accountMisses: 0,
       retryAfterSeconds: 0,
     });
-    // The hidden try moved the identifier (as any miss would) but not the account.
-    expect((await th.take('phone', 'acct')).result).toBe('hidden');
     t += 2000;
     expect(await th.take('phone', 'acct')).toEqual({
       result: 'allowed',
-      misses: 4,
-      accountMisses: 5,
+      misses: 3,
+      accountMisses: 4,
       retryAfterSeconds: 2,
     });
     // A visible wait wins and counts nothing.
     expect((await th.take('phone', 'acct')).result).toBe('wait');
     await th.clear('phone', 'acct');
     expect((await th.take('phone', 'acct')).misses).toBe(1);
+  });
+
+  it('force (the owner escape) skips both waits but still counts the try on both', async () => {
+    const t = 1_000_000;
+    const th = new MemorySignInThrottle(() => t);
+    for (let i = 0; i < 3; i++) await th.take('email', 'acct');
+    expect((await th.take('email', 'acct')).result).toBe('wait');
+    expect(await th.take('email', 'acct', { force: true })).toEqual({
+      result: 'allowed',
+      misses: 4,
+      accountMisses: 4,
+      retryAfterSeconds: 5,
+    });
   });
 });
 
@@ -94,7 +106,9 @@ describe('RedisSignInThrottle', () => {
       retryAfterSeconds: 2,
     });
     expect(calls[0]?.keys).toEqual(['thr:{signin}:u:abc']);
-    expect(calls[0]?.args).toEqual([1_000_000, SIGNIN_MISS_MEMORY_SECONDS * 1000, ...WAIT_STEPS_ARGS]);
+    expect(calls[0]?.args).toEqual([1_000_000, SIGNIN_MISS_MEMORY_SECONDS * 1000, 0, ...WAIT_STEPS_ARGS]);
+    await new RedisSignInThrottle(r, () => 1_000_000).take('i:x', 'u:y', { force: true });
+    expect(calls[1]?.args.slice(0, 3)).toEqual([1_000_000, SIGNIN_MISS_MEMORY_SECONDS * 1000, 1]);
     const refused = new RedisSignInThrottle(
       redis(() => Promise.resolve([0, 9, 1_000_300, 0])).r,
       () => 1_000_000,
@@ -105,11 +119,11 @@ describe('RedisSignInThrottle', () => {
       accountMisses: 0,
       retryAfterSeconds: 1,
     });
-    const two = redis(() => Promise.resolve([2, 3, 1_000_000, 4]));
+    const two = redis(() => Promise.resolve([2, 3, 1_000_000, 0]));
     expect(await new RedisSignInThrottle(two.r, () => 1_000_000).take('i:x', 'u:y')).toEqual({
       result: 'hidden',
       misses: 3,
-      accountMisses: 4,
+      accountMisses: 0,
       retryAfterSeconds: 0,
     });
     expect(two.calls[0]?.keys).toEqual(['thr:{signin}:i:x', 'thr:{signin}:u:y']);

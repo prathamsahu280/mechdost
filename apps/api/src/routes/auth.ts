@@ -52,7 +52,8 @@ import { errorResponses } from './schemas';
  *   answered exactly like a wrong password and the password is not checked against the account), so the phone and the
  *   email of one account share one guess budget without anything on the wire linking them. An unknown identifier gets
  *   a stand-in account count, so the work is the same. A right password clears both. No lock a stranger can hold: a
- *   fresh Firebase session of the account (a phone-code reset, the staff code) skips both waits.
+ *   fresh Firebase session of the account (a phone-code reset, the staff code) skips both waits, 3 times a day per
+ *   account, and the try is still counted. A sent token is always verified, so every path does the same work.
  * - One answer for an unknown account and a wrong password, after the same Firebase call (constant work).
  * - Staff (any platform/city grant): the password alone returns `staff_code` and the account's phone; the client
  *   signs in with a phone code and repeats this call with that fresh phone ID token as Bearer → a custom token
@@ -148,6 +149,14 @@ export async function closed<T>(f: () => Promise<T>): Promise<T> {
 
 /** Keys and audit rows never hold the typed phone/email: a hash for keys, a truncated IP for the audit. */
 export const keyOf = (s: string) => createHash('sha256').update(s).digest('hex');
+
+/** Escapes from the waits per account per day (review 2026-12-03, M1); staff included. Fails closed. */
+export const SIGNIN_ESCAPE_PER_ACCOUNT: RateRule = {
+  name: 'signin_escape',
+  limit: 3,
+  windowSeconds: 86_400,
+  failClosed: true,
+};
 
 /** The account's hidden count (Q-SEC-3); also the only count of a signed-in password change. */
 export const accountThrottleKey = (userId: string) => `u:${userId}`;
@@ -281,25 +290,30 @@ export function authRoutes(deps: AppDeps) {
     // the counts at the same point, and both take two counts in one step.
     const account = await lookup;
     const keys = throttleKeys(account, body.identifier, deps.keyring);
-    const takeTurn = () => closed(() => deps.signInThrottle.take(keys.key, keys.account));
-    // The phone/session token is checked at most once (the wait escape below and the staff code step share it).
-    let tokenCheck: Promise<VerifiedToken> | null = null;
-    const verifyToken = (token: string) => {
-      tokenCheck ??= timer.time('stf', deps.verifier.verify(token, { checkRevoked: true }));
-      tokenCheck.catch(() => undefined);
-      return tokenCheck;
-    };
-    let turn = await timer.time('rl', takeTurn());
-    if (turn.result !== 'allowed' && phoneToken) {
-      // Verified whether or not an account matched (same work either way); only a fresh session of THIS account counts.
-      const proven = await verifyToken(phoneToken).then(
-        (t) => freshSessionOf(t, account?.firebaseUid),
-        () => false,
-      );
-      if (proven) {
-        await closed(() => deps.signInThrottle.clear(keys.key, keys.account));
-        turn = await takeTurn();
-      }
+    // A sent token is ALWAYS verified, beside the count, and awaited on every path (security review 2026-12-03, H1:
+    // verifying it only when a wait applied made the hidden path one Firebase round trip slower, which re-linked a
+    // phone and an email by timing). Used by the owner's escape below and by the staff code step.
+    const tokenCheck = phoneToken
+      ? timer.time('stf', deps.verifier.verify(phoneToken, { checkRevoked: true }))
+      : null;
+    tokenCheck?.catch(() => undefined);
+    let turn = await timer.time(
+      'rl',
+      closed(() => deps.signInThrottle.take(keys.key, keys.account)),
+    );
+    const fresh = tokenCheck
+      ? await tokenCheck.then(
+          (t) => freshSessionOf(t, account?.firebaseUid),
+          () => false,
+        )
+      : false;
+    if (turn.result !== 'allowed' && fresh && account) {
+      // The owner's escape (a fresh session of THIS account: a phone-code reset, the staff code): skips the waits but
+      // still counts the try, and only a few times a day per account (review M1: a phone-code holder must not get
+      // unlimited silent guesses). Only a right password clears the counts.
+      const budget = await closed(() => deps.rateLimiter.hit(SIGNIN_ESCAPE_PER_ACCOUNT, account.userId));
+      if (budget.allowed)
+        turn = await closed(() => deps.signInThrottle.take(keys.key, keys.account, { force: true }));
     }
     if (turn.result === 'wait') throw waitError(c, turn.retryAfterSeconds);
     // Inside the account's hidden wait the try goes on exactly like a wrong password: same Firebase call, but against
@@ -318,7 +332,7 @@ export function authRoutes(deps: AppDeps) {
         )
       : null;
     profile?.catch(() => undefined);
-    const phoneCheck = account?.staff && phoneToken ? verifyToken(phoneToken) : null;
+    const phoneCheck = account?.staff && tokenCheck ? tokenCheck : null;
 
     let uid: string | null;
     try {

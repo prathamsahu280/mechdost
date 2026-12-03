@@ -64,7 +64,7 @@ describe('sign-in growing delays (Q-SEC-3, decision 2026-12-03)', () => {
   it('the first misses are free, then each further miss waits longer, capped at 5 minutes', () => {
     expect(SIGNIN_FREE_MISSES).toBe(3);
     const waits = Array.from({ length: 12 }, (_, i) => signInWaitSeconds(i + 1));
-    expect(waits).toEqual([0, 0, 0, 2, 5, 15, 30, 60, 120, 300, 300, 300]);
+    expect(waits).toEqual([0, 0, 2, 5, 15, 30, 60, 120, 300, 300, 300, 300]);
     expect(signInWaitSeconds(0)).toBe(0);
     expect(signInWaitSeconds(SIGNIN_DISABLE_AFTER_MISSES - 1)).toBe(300);
   });

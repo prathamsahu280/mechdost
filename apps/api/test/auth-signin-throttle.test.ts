@@ -8,7 +8,12 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { ensureUser, grantRole } from '@mechdost/db/repo';
 import * as s from '@mechdost/db/schema';
-import { SIGNIN_DISABLE_AFTER_MISSES, SIGNIN_FREE_MISSES, signInWaitSeconds } from '@mechdost/shared/auth';
+import {
+  SIGNIN_DISABLE_AFTER_MISSES,
+  SIGNIN_FREE_MISSES,
+  SIGNIN_SUGGEST_RESET_MISSES,
+  signInWaitSeconds,
+} from '@mechdost/shared/auth';
 import { MemorySignInThrottle, type SignInThrottle } from '../src/auth/signin-throttle';
 import { RateLimitUnavailable } from '../src/rate-limit/limiter';
 import { bearer, buildApp, FakePasswordAuthority, FakeTurnstile, type ErrorJson } from './helpers';
@@ -108,9 +113,9 @@ describe('sign-in: per-account count with growing delays', () => {
     expect(linked.status).toBe(401);
   });
 
-  it('follows the schedule: free, free, free, then 2 s, 5 s, 15 s, 30 s, 60 s, 120 s, 300 s', async () => {
+  it('follows the schedule: 3 free tries, then 2 s, 5 s, 15 s, 30 s, 60 s, 120 s, 300 s', async () => {
     const a = await account('02');
-    const expected = [0, 0, 0, 2, 5, 15, 30, 60, 120, 300, 300];
+    const expected = [0, 0, 2, 5, 15, 30, 60, 120, 300, 300];
     for (const wait of expected) {
       const miss = await signIn({ identifier: a.email, password: 'wrong' });
       expect(miss.status).toBe(401);
@@ -143,11 +148,11 @@ describe('sign-in: per-account count with growing delays', () => {
 
   it('a successful sign-in clears the count', async () => {
     const a = await account('04');
-    for (let i = 0; i < SIGNIN_FREE_MISSES; i++)
+    for (let i = 0; i < SIGNIN_FREE_MISSES - 1; i++)
       await signIn({ identifier: a.phone, password: `w-${String(i)}` });
     expect((await signIn({ identifier: a.email, password: 'Raipur@2026' })).status).toBe(200);
     // Three free misses again, no wait in between.
-    for (let i = 0; i < SIGNIN_FREE_MISSES; i++)
+    for (let i = 0; i < SIGNIN_FREE_MISSES - 1; i++)
       expect((await signIn({ identifier: a.phone, password: `again-${String(i)}` })).status).toBe(401);
   });
 
@@ -177,16 +182,16 @@ describe('sign-in: per-account count with growing delays', () => {
         signIn({ identifier: a.phone, password: `guess-${String(i)}` }),
       ),
     );
-    expect(auth.checks.length - before).toBeLessThanOrEqual(SIGNIN_FREE_MISSES + 1);
-    expect(results.filter((r) => r.status === 429)).toHaveLength(10 - (SIGNIN_FREE_MISSES + 1));
+    expect(auth.checks.length - before).toBeLessThanOrEqual(SIGNIN_FREE_MISSES);
+    expect(results.filter((r) => r.status === 429)).toHaveLength(10 - SIGNIN_FREE_MISSES);
   });
 
   it('lock-out-a-victim: an attacker keeping the account at the cap delays the owner only by the current wait', async () => {
     const a = await account('07');
     // The attacker burns the account up to the 5-minute cap and keeps re-arming it at each expiry.
-    for (const wait of [0, 0, 0, 2, 5, 15, 30, 60, 120, 300]) {
+    for (let n = 1; n < SIGNIN_SUGGEST_RESET_MISSES; n++) {
       await signIn({ identifier: a.email, password: 'attacker' });
-      advance(wait);
+      advance(signInWaitSeconds(n));
     }
     await signIn({ identifier: a.email, password: 'attacker' }); // re-armed: 300 s from now
     advance(120);
@@ -288,6 +293,74 @@ describe('sign-in: per-account count with growing delays', () => {
     });
     expect((await signIn({ identifier: a.email, password: 'Raipur@2026' }, bearer(fresh))).status).toBe(200);
     expect((await signIn({ identifier: a.phone, password: 'Raipur@2026' })).status).toBe(200);
+  });
+
+  it('105 tries: exactly one ceiling audit row; tries held by the account write no more than a stranger’s miss', async () => {
+    const a = await account('15');
+    const rows = async (userId: string | null, action: string) =>
+      (await ctx.db.select().from(s.auditLog)).filter((r) => r.action === action && r.actorUserId === userId)
+        .length;
+    // 100 misses spread over the email and the phone: the account reaches the ceiling, each identifier only 50.
+    for (let n = 1; n <= SIGNIN_DISABLE_AFTER_MISSES; n++) {
+      await signIn({ identifier: n % 2 ? a.email : a.phone, password: `attacker-${String(n)}` });
+      if (n < SIGNIN_DISABLE_AFTER_MISSES) advance(signInWaitSeconds(n));
+    }
+    const lockedAfter100 = await rows(a.user.id, 'auth.locked');
+    // The account's 10th miss (cap is per identifier: 10th on each of email and phone) and the account's 100th.
+    expect(lockedAfter100).toBe(3);
+    advance(301); // past the identifiers' own 5-minute waits; the account's 24 h stop still runs
+    // Five more tries are held by the account: answered as wrong passwords, and no extra audit row each.
+    const failedBefore = await rows(a.user.id, 'auth.password_failed');
+    for (let i = 0; i < 5; i++) {
+      const r = await signIn({ identifier: i % 2 ? a.email : a.phone, password: 'Raipur@2026' });
+      expect(r.status).toBe(401);
+      advance(301);
+    }
+    expect(await rows(a.user.id, 'auth.locked')).toBe(lockedAfter100);
+    expect((await rows(a.user.id, 'auth.password_failed')) - failedBefore).toBe(5); // one per miss, like anyone
+  });
+
+  it('H1: a sent token is verified on every path: a held account and an open one cost the same outbound calls', async () => {
+    const a = await account('16');
+    const b = await account('17');
+    // The attacker's own valid (but not fresh for these accounts) session token is sent with every try.
+    const mine = ctx.verifier.add('throttle-attacker-own-token-16', { firebaseUid: 'thr-attacker' });
+    for (let i = 0; i < SIGNIN_FREE_MISSES; i++)
+      await signIn({ identifier: a.email, password: `w-${String(i)}` });
+    const calls = async (identifier: string) => {
+      const v = ctx.verifier.calls.length;
+      const c = auth.checks.length;
+      const r = await signIn({ identifier, password: 'not-it' }, bearer(mine));
+      return { status: r.status, verify: ctx.verifier.calls.length - v, check: auth.checks.length - c };
+    };
+    const held = await calls(a.phone); // the account's hidden wait
+    const open = await calls(b.phone); // nothing held
+    expect(held).toEqual(open);
+    expect(held).toMatchObject({ status: 401, check: 1 });
+    expect(held.verify).toBeGreaterThan(0); // the token was checked on the held path too, like on the open one
+  });
+
+  it('M1: the escape works 3 times a day per account, and the try still counts (only a right password clears)', async () => {
+    const a = await account('18');
+    let n = 0;
+    const token = () => {
+      n += 1;
+      return ctx.verifier.add(`throttle-escape-18-session-${String(n)}`, { firebaseUid: a.firebaseUid });
+    };
+    for (let i = 0; i < SIGNIN_FREE_MISSES; i++)
+      await signIn({ identifier: a.email, password: `w-${String(i)}` });
+    // Three escapes with a wrong password: each skips the wait, each is counted (the wait keeps growing).
+    for (let i = 0; i < 3; i++) {
+      const r = await signIn({ identifier: a.email, password: `holder-${String(i)}` }, bearer(token()));
+      expect(r.status).toBe(401);
+    }
+    const waiting = await signIn({ identifier: a.email, password: 'Raipur@2026' });
+    expect(waiting.status).toBe(429);
+    expect(Number(waiting.headers.get('retry-after'))).toBe(signInWaitSeconds(SIGNIN_FREE_MISSES + 3));
+    // The 4th escape of the day is refused: the wait stands, even for the right password.
+    expect((await signIn({ identifier: a.email, password: 'Raipur@2026' }, bearer(token()))).status).toBe(
+      429,
+    );
   });
 
   it('fails closed: when the store cannot answer, sign-in refuses with 503 and Firebase is not asked', async () => {

@@ -42,6 +42,8 @@ export interface AppDeps {
   rateLimiter: RateLimiter;
   /** Failed password attempts per account with growing waits (Q-SEC-3); fails closed like the sign-in limits. */
   signInThrottle: SignInThrottle;
+  /** Startup self-test of the sign-in wait script on the real Redis; `/ready` is 503 until it is `ok` (absent = none). */
+  signInThrottleSelfTest?: () => 'pending' | 'ok' | 'failed';
   /** Customer assistant model (spec 18); null unless ASSISTANT_ENABLED=true and the key is set → 503, the web falls back. */
   assistant?: AssistantModel | null;
   /** The assistant tools' read-only data access; absent = the repositories (tests inject a fake). */
