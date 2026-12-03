@@ -1031,7 +1031,7 @@ storefront keeps its 180 KB budget. Recommended: (c) now; (a) only if field data
 
 ## 2026-12-02 - Q-PARTNR-1 (ON HOLD, remind the founder)
 
-Partnr.in competitor review is saved in `docs/research/competitor-partnr.md`. Founder: hold it and remind him. Ask which ideas to build when he returns to it (quick wins: price before phone number, fees line next to price, "Verified since" chip + service history, partner page per partner type). Default meanwhile: build nothing from it.
+Partnr.in competitor review is saved in `docs/research/competitor-partnr.md`. Founder: hold it and remind him. Ask which ideas to build when he returns to it (quick wins: price before phone number, fees line next to price, "Verified since" chip + service history, partner page per partner type). Default meanwhile: build nothing from it. **Update 2026-12-03: idea 7 approved and built (`feat/verified-since`, Q-VS-1..4 below); the rest stays on hold.**
 
 ## 2026-12-03 - Partnr idea 7: "Verified since" chip + service history (builder, branch `feat/verified-since`)
 
@@ -1042,10 +1042,15 @@ Founder 2026-12-03: "yes we can do the 7th point" (Q-PARTNR-1, idea 7 only; the 
   it (the workshop is unlisted until then), the next verification starts a new year. Options: (a) keep that ("since"
   means continuously verified); (b) keep the first verification year for ever, even across a re-check. **Default
   meanwhile:** (a).
-- **Q-VS-2 (Info, P3) Workshops verified before today show 2026.** No record of the original verification moment
-  survived (no workshop history table; the audit log was emptied on 2026-12-03), so the migration stamps today and
-  flags it as an estimate (`verified_at_backfilled`). The year is still exact (MechDost launched in 2026). Nothing to
-  decide unless a workshop's real date should be entered by hand.
+- **Q-VS-2 (Decision, P3) Workshops verified before today.** No reliable record of their verification moment exists
+  (no workshop history table; the audit log was emptied on 2026-12-03; the saved-workshop events do not record the
+  location check), so the migration stamps the day it runs and flags it as an estimate (`verified_at_backfilled`); the
+  chip says 2026, which is exact while it is applied in 2026. Options: (a) as built; (b) no date for them, so no chip
+  until staff verify the location again. **Default meanwhile:** (a). Apply 0144 before 1 Jan 2027 IST either way.
+- **Q-VS-4 (Decision, P3) Wording on the workshop page.** Built: "Verified by MechDost since 2026" (like the site's
+  "verified workshops"). What staff actually check is the location (plus approval to publish). Options: (a) as built;
+  (b) "Location verified by MechDost since 2026". The finder card says "Verified since 2026" either way. **Default
+  meanwhile:** (a).
 - **Q-VS-3 (Decision, P3) More places for the chip.** Built on the finder cards and the workshop page only. Options:
   also on the home page "Top workshops" band and the map popup. **Default meanwhile:** finder + page only.
 

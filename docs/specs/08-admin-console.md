@@ -647,7 +647,9 @@ State audit: model row `API-ADM-GARAGE` (tabs x full / empty / error x panel clo
 
 **"Verified since" switch (2026-12-03):** Admin → Settings → Service, `workshops.verified_since_chip` ("Workshops:
 “Verified since” year", on by default, global only). Off: the public workshop answers carry `verifiedSinceYear: null`,
-so finder cards show "Location checked" and the workshop page "Location checked by MechDost" again (spec 06). Test
+so finder cards show "Location checked" and the workshop page "Location checked by MechDost" again (spec 06). Takes
+effect within about 30 s on the API and the workshop page (`Cache-Control: max-age=30`, web fetch `revalidate: 30`);
+a browser or proxy may serve a stale answer up to 120 s more (`stale-while-revalidate=120`). Test
 `apps/api/test/workshop-verified-since.test.ts`.
 
 ## PIN areas (2026-11-29, spec 15 "PIN boundaries")
