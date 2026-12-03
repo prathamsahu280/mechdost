@@ -3,7 +3,6 @@
  * the database layer imports these (learnings L101/L102); the request/response schemas live in `account-api.ts`.
  * Codes (labels, fuels) are enums, free text is only an extra (hard rule 16).
  */
-import { ODOMETER_MAX_KM } from './service-limits';
 import { cleanLine } from './text';
 
 export const ADDRESS_LABELS = ['home', 'work', 'garage', 'other'] as const;
@@ -26,7 +25,9 @@ export const VEHICLE_MAKE_MAX = 40;
 export const VEHICLE_MODEL_MAX = 60;
 export const VEHICLE_VARIANT_MAX = 60;
 export const VEHICLE_YEAR_MIN = 1980;
-export { ODOMETER_MAX_KM };
+/** Same value as `ODOMETER_MAX_KM` in `service-limits.ts` (one limit, Q-ADM-B3); kept literal so the vehicle picker on
+ * public pages does not load another module (JS budget, /shop sat at 180.0 KB). A test keeps the two equal. */
+export const ODOMETER_MAX_KM = 999_999;
 
 /** Indian vehicle registration after normalising: 4–12 letters/digits (e.g. `CG04AB1234`, `22BH1234AA`). */
 const REGISTRATION = /^[A-Z0-9]{4,12}$/;
