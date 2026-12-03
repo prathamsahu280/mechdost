@@ -1,4 +1,6 @@
+import { ArrowUpRight } from 'lucide-react';
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { Benefit, StatusLabel } from '@/components/business/business-parts';
 import { MechanicsCta } from '@/components/business/mechanics-cta';
@@ -58,6 +60,18 @@ export default async function MechanicsPage({ params }: Props) {
         {status}
         {open ? null : <p className="text-sm text-muted">{t('previewNote')}</p>}
       </div>
+      {/* Founder 2026-12-03: everyone can look inside. Guests and customers get the static preview, members the
+          network itself; the closing panel below keeps its own action (apply / open). Hidden while the network is off. */}
+      {access !== 'off' ? (
+        <Link
+          href={localePath('/ustaad', locale)}
+          data-track="mechanics_see_network"
+          className="press mt-6 inline-flex min-h-12 items-center justify-center gap-2 rounded-button bg-navy px-6 text-[15px] font-bold text-white transition-colors duration-200 hover:bg-navy/90 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        >
+          <span>{t('seeNetwork')}</span>
+          <ArrowUpRight aria-hidden="true" className="size-4 shrink-0" strokeWidth={2.5} />
+        </Link>
+      ) : null}
       <ul aria-label={t('benefitsTitle')} className="mt-10 grid gap-4 tab:grid-cols-2 nav:grid-cols-4">
         {BENEFITS.map((b) => (
           <Benefit key={b} title={t(`${b}Title`)} body={t(`${b}Body`)} />

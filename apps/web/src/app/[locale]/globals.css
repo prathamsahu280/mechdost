@@ -1473,6 +1473,13 @@ html[data-signed-in] .mn-out,
 html:not([data-signed-in]) .mn-in {
   display: none;
 }
+/* The signed-in teaser into the network preview (founder 2026-12-03) is for non-members: hidden for network partners
+   (mechanic or workshop, from the pre-paint partner hint) and once the member card has drawn. */
+html[data-partner~='mechanic'] .mn-teaser,
+html[data-partner~='workshop'] .mn-teaser,
+.mn-in:has([data-mn-member]) .mn-teaser {
+  display: none;
+}
 
 /* "Your partner space" (founder 2026-12-01): a signed-in partner sees their space where everyone else sees the
    "Become a partner" pitch, and the footer swaps each held kind's "Apply as …" for that kind's dashboard.

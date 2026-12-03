@@ -3,6 +3,7 @@ import { getLocale, getTranslations } from 'next-intl/server';
 import { LocalLink } from '../ui/local-link';
 import { Container, Eyebrow } from '../ui/page-intro';
 import { MechanicsMemberCard } from './mechanics-member-card';
+import { publishedUstaadAccess } from '@/lib/site-config-content';
 
 const BENEFITS = [
   { key: 'b1', Icon: MessageCircleQuestion },
@@ -23,13 +24,20 @@ const secondary =
  * - Signed out: a join pitch, three benefits and one action (Join as a mechanic → the mechanic application), with
  *   "See how it works" → /mechanics. Server-rendered, so it paints with the page.
  * - Signed in: the pitch is hidden before first paint (`html[data-signed-in]`, set from the sign-in hint cookie) and a
- *   small client card shows "Open Mechanic Network" only to members (and nothing to customers: no nagging).
+ *   small client card shows "Open Mechanic Network" only to members. Since 2026-12-03 (founder: customers "can't
+ *   really get to mechanic network preview easily") non-members get one slim server-rendered row into the preview
+ *   instead of nothing (supersedes "no nagging"; one row, no button colour, no repeat).
  *
  * The page stays static; the hint is presentation only, the network itself is gated by the API.
  */
 export async function MechanicsBand() {
-  const t = await getTranslations('home.mechanicsBand');
-  const locale = await getLocale();
+  const [t, locale, access] = await Promise.all([
+    getTranslations('home.mechanicsBand'),
+    getLocale(),
+    publishedUstaadAccess(),
+  ]);
+  // The network 404s while it is off: no link to it then (founder 2026-12-03 entry links follow the switch).
+  const network = access !== 'off';
   return (
     <Container>
       <section aria-labelledby="mechanics-band-title" className="mn-out mt-10 tab:mt-12">
@@ -47,6 +55,12 @@ export async function MechanicsBand() {
               <LocalLink href="/partners/apply/mechanic" data-track="home_mechanics_join" className={primary}>
                 {t('join')}
               </LocalLink>
+              {/* Founder 2026-12-03: signed-out visitors look inside (the static preview) in one tap. */}
+              {network ? (
+                <LocalLink href="/ustaad" data-track="home_mechanics_network" className={secondary}>
+                  {t('seeNetwork')}
+                </LocalLink>
+              ) : null}
               <LocalLink href="/mechanics" data-track="home_mechanics_how" className={secondary}>
                 {t('how')}
               </LocalLink>
@@ -68,6 +82,28 @@ export async function MechanicsBand() {
         </div>
       </section>
       <div className="mn-in">
+        {/* Signed-in non-members (founder 2026-12-03: customers "can't really get to mechanic network preview
+            easily"): one slim, server-rendered row into the preview. CSS hides it for network partners (pre-paint
+            hint) and once the member card below draws (`:has([data-mn-member])`), so members never see both. */}
+        {network ? (
+          <section
+            aria-labelledby="mechanics-teaser-title"
+            className="mn-teaser mt-10 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-hero border border-line-card bg-surface p-5 shadow-card tab:mt-12 tab:px-6"
+          >
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-accent-soft text-accent-soft-text">
+              <UsersRound aria-hidden="true" className="size-5 shrink-0" />
+            </span>
+            <span className="min-w-0 flex-1 basis-56">
+              <h2 id="mechanics-teaser-title" className="font-heading font-extrabold text-ink">
+                {t('teaserTitle')}
+              </h2>
+              <span className="mt-0.5 block text-sm text-muted">{t('teaserBody')}</span>
+            </span>
+            <LocalLink href="/ustaad" data-track="home_mechanics_teaser" className={secondary}>
+              {t('teaserAction')}
+            </LocalLink>
+          </section>
+        ) : null}
         <MechanicsMemberCard
           locale={locale}
           copy={{

@@ -39,9 +39,10 @@ type GateLoad =
  * network page instead of each page's "check your internet"; a restricted or under-review member gets the page with
  * the one limited banner (SIM-P23); a non-member the join card. Any other failure lets the page show its own error.
  */
-export function memberGateView(
-  loaded: GateLoad,
-): 'loading' | 'banned' | 'limited' | 'join' | 'not_eligible' | 'staff_2fa' | 'member' {
+export type MemberGateView =
+  'loading' | 'banned' | 'limited' | 'join' | 'not_eligible' | 'staff_2fa' | 'staff' | 'member';
+
+export function memberGateView(loaded: GateLoad): MemberGateView {
   if (loaded.state === 'loading') return 'loading';
   if (loaded.state === 'error') {
     if (loaded.code === 'USTAAD_BANNED') return 'banned';
@@ -53,8 +54,26 @@ export function memberGateView(
     return 'member';
   }
   const m = loaded.data.member;
-  if (!m) return 'join';
+  // Founder 2026-12-03 ("It shows me join button but I'm admin"): the API answers `member: null, staffPreview: true`
+  // only to staff without a membership. They cannot join (joining needs a workshop or mechanic link) and member routes
+  // 404 for them, so they get the staff card, never "Join now".
+  if (!m) return loaded.data.staffPreview ? 'staff' : 'join';
   if (m.status === 'banned') return 'banned';
   if (m.status === 'restricted' || (m.restrictedMode ?? 'none') !== 'none') return 'limited';
   return 'member';
+}
+
+/**
+ * What a member gate draws for a view (founder 2026-12-03: the join card printed three times down the Home, once per
+ * gated section). A `page` gate owns the screen and shows the one card for the viewer; a `section` gate is a block
+ * inside a page that already decided (the Home's `BannedGate`), so for anyone who is not a member it draws nothing.
+ */
+export type GateContent =
+  'loading' | 'banned' | 'staff_2fa' | 'not_eligible' | 'join' | 'staff' | 'limited' | 'children' | 'nothing';
+
+export function gateContent(view: MemberGateView, place: 'page' | 'section'): GateContent {
+  if (view === 'member') return 'children';
+  if (view === 'limited') return 'limited';
+  if (view === 'loading') return 'loading';
+  return place === 'section' ? 'nothing' : view;
 }

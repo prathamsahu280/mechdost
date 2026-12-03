@@ -224,7 +224,8 @@ export default async function UstaadHome({ params, searchParams }: Props) {
             </AnswererOnly>
 
             {/* Phones and tablets: trending tags as one scrolling line above the feed; from 1024 px they sit in the rail. */}
-            <MemberGate>
+            {/* `section`: the Home decides once for non-members (BannedGate); these blocks then draw nothing. */}
+            <MemberGate section>
               <TrendingTags variant="row" />
             </MemberGate>
 
@@ -276,7 +277,7 @@ export default async function UstaadHome({ params, searchParams }: Props) {
                     'segments',
                   ]}
                 >
-                  <MemberGate>
+                  <MemberGate section>
                     <HomeFeed tab={following ? 'following' : 'for_you'} />
                   </MemberGate>
                 </ClientMessages>
@@ -323,7 +324,7 @@ export default async function UstaadHome({ params, searchParams }: Props) {
               </section>
             </AnswererOnly>
             <RailJobs />
-            <MemberGate>
+            <MemberGate section>
               <TrendingTags variant="rail" />
             </MemberGate>
           </aside>

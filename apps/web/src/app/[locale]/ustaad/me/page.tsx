@@ -1,4 +1,7 @@
+import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
+import { UstaadIcon } from '@/components/ustaad/shell/icons';
+import { localePath } from '@/lib/locale-path';
 import { ClientMessages } from '@/components/ui/client-messages';
 import { MyCardScreen } from '@/components/ustaad/card/my-card';
 import { MyChoices } from '@/components/ustaad/card/my-choices';
@@ -17,7 +20,10 @@ interface Props {
 export default async function UstaadMePage({ params }: Props) {
   await guardUstaadPage();
   const { locale } = await params;
-  const t = await getTranslations({ locale, namespace: 'ustaad.card' });
+  const [t, shell] = await Promise.all([
+    getTranslations({ locale, namespace: 'ustaad.card' }),
+    getTranslations({ locale, namespace: 'ustaad.shell' }),
+  ]);
   return (
     <div className="mx-auto grid max-w-2xl gap-4 min-[1024px]:max-w-5xl">
       <h1 className="font-heading text-[clamp(24px,5vw,32px)] font-extrabold tracking-[-0.02em] text-ink">
@@ -42,6 +48,15 @@ export default async function UstaadMePage({ params }: Props) {
           <RulesLink place="me" />
         </MemberGate>
       </ClientMessages>
+      {/* Founder 2026-12-03: a clear way back to the MechDost site from Me (phones; the rail has it from 1024 px). */}
+      <Link
+        href={localePath('/', locale)}
+        data-track="ustaad_back_to_site"
+        className="press inline-flex min-h-12 items-center gap-2 justify-self-start rounded-button pr-4 text-[15px] font-bold text-ink hover:text-accent-soft-text focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus nav:hidden"
+      >
+        <UstaadIcon name="chevronLeft" size={20} />
+        {shell('backToSite')}
+      </Link>
     </div>
   );
 }

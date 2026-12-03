@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { localePath } from '@/lib/locale-path';
 import type { ApiResult } from '@/lib/orders-api';
 import { ustaadClient, type UstaadClient } from '@/lib/ustaad/client';
-import { memberGateView } from '@/lib/ustaad/standing-view';
+import { gateContent, memberGateView } from '@/lib/ustaad/standing-view';
 import { MemberName, PehchaanTag } from './common/pehchaan-tag';
 import { StaffResignInCard } from '@/components/auth/staff-resign-in-card';
 import { UstaadNotEligible } from './not-eligible';
@@ -185,8 +185,9 @@ export function useCodeLabel() {
 }
 
 /**
- * Member screens need a membership (the API answers 404 otherwise, spec 23 § 3). Staff looking at the preview without
- * joining, and signed-in mechanics who have not joined, see one next action: join. Pages using it load `ustaad.shell`.
+ * Member screens need a membership (the API answers 404 otherwise, spec 23 § 3). Staff without a membership see the
+ * staff card (community console), signed-in mechanics who have not joined see one next action: join (founder
+ * 2026-12-03). Pages using it load `ustaad.shell`.
  */
 /**
  * SIM-RT1: a whole page that must not show its member content to a banned member, without a loading block for
@@ -213,7 +214,42 @@ export function BannedGate({
         <UstaadNotEligible />
       ))
     );
+  // Founder 2026-12-03: the page decides once. Staff without a membership get the staff card and an eligible
+  // non-member the one join card, instead of a frame whose every section printed its own card.
+  if (view === 'staff' || view === 'join') return <NonMemberCard view={view} />;
   return <>{children}</>;
+}
+
+/**
+ * The one card for a signed-in viewer who is let into the network but is not a member: staff (founder 2026-12-03:
+ * "It shows me join button but I'm admin": staff moderate from the community console, they never join) or an eligible
+ * workshop owner or approved mechanic who has not joined yet (Join now).
+ */
+function NonMemberCard({ view }: { view: 'staff' | 'join' }) {
+  const t = useTranslations('ustaad.shell');
+  const locale = useLocale();
+  const staff = view === 'staff';
+  return (
+    <div className={`${card} mx-auto grid max-w-2xl justify-items-center gap-3 text-center`}>
+      <h1 className="font-heading text-xl font-extrabold text-ink">
+        {staff ? t('staffCardTitle') : t('joinTitle')}
+      </h1>
+      <p className="text-[15px] text-muted">{staff ? t('staffCardBody') : t('joinBody')}</p>
+      {staff ? (
+        <Link
+          href={localePath('/admin/ustaad', locale)}
+          className={btnPrimary}
+          data-track="ustaad_staff_console"
+        >
+          {t('staffCardAction')}
+        </Link>
+      ) : (
+        <Link href={localePath('/ustaad/join', locale)} className={btnPrimary} data-track="ustaad_gate_join">
+          {t('joinCta')}
+        </Link>
+      )}
+    </div>
+  );
 }
 
 /**
@@ -227,36 +263,39 @@ export function AnswererOnly({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
-export function MemberGate({ children }: { children: ReactNode }) {
-  const t = useTranslations('ustaad.shell');
-  const locale = useLocale();
+/**
+ * `section`: a block inside a page that already decided for non-members (the Home's `BannedGate`); it draws nothing
+ * for them instead of a second card (founder 2026-12-03: the join card repeated down the Home).
+ */
+export function MemberGate({ children, section = false }: { children: ReactNode; section?: boolean }) {
   const { loaded } = useUstaad((c) => c.me(), 'gate-me');
-  const view = memberGateView(loaded);
-  if (view === 'loading') return <LoadingBlock />;
-  // SIM-P27: a banned member sees why, until when and the appeal, never each page's "check your internet".
-  if (view === 'banned') return <BannedScreen />;
-  if (view === 'staff_2fa')
-    return <StaffResignInCard ns="ustaad.shell" track="ustaad_staff_resignin_click" />;
-  if (view === 'not_eligible') return <UstaadNotEligible />;
-  // Not a member yet: staff previewing (member null) or a signed-in viewer the gate let in (a preview tester, or
-  // anyone once the network is open) answered USTAAD_NOT_MEMBER.
-  if (view === 'join')
-    return (
-      <div className={`${card} mx-auto grid max-w-2xl justify-items-center gap-3 text-center`}>
-        <h1 className="font-heading text-xl font-extrabold text-ink">{t('joinTitle')}</h1>
-        <p className="text-[15px] text-muted">{t('joinBody')}</p>
-        <Link href={localePath('/ustaad/join', locale)} className={btnPrimary} data-track="ustaad_gate_join">
-          {t('joinCta')}
-        </Link>
-      </div>
-    );
-  // SIM-P23: a restricted or under-review member keeps the page, under the one limited banner.
-  if (view === 'limited')
-    return (
-      <>
-        <LimitedBanner />
-        {children}
-      </>
-    );
-  return <>{children}</>;
+  const content = gateContent(memberGateView(loaded), section ? 'section' : 'page');
+  switch (content) {
+    case 'loading':
+      return <LoadingBlock />;
+    case 'nothing':
+      return null;
+    // SIM-P27: a banned member sees why, until when and the appeal, never each page's "check your internet".
+    case 'banned':
+      return <BannedScreen />;
+    case 'staff_2fa':
+      return <StaffResignInCard ns="ustaad.shell" track="ustaad_staff_resignin_click" />;
+    case 'not_eligible':
+      return <UstaadNotEligible />;
+    // Not a member: staff (member null with staffPreview) or a viewer the gate let in who has not joined
+    // (USTAAD_NOT_MEMBER: an eligible workshop owner or mechanic, a preview tester).
+    case 'staff':
+    case 'join':
+      return <NonMemberCard view={content} />;
+    // SIM-P23: a restricted or under-review member keeps the page, under the one limited banner.
+    case 'limited':
+      return (
+        <>
+          <LimitedBanner />
+          {children}
+        </>
+      );
+    case 'children':
+      return <>{children}</>;
+  }
 }

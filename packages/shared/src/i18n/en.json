@@ -262,7 +262,11 @@
       "memberTitle": "Mechanic Network",
       "memberBody": "Ask, answer and share your fixes with mechanics near you.",
       "memberIzzat": "{izzat, number} Izzat",
-      "open": "Open Mechanic Network"
+      "open": "Open Mechanic Network",
+      "seeNetwork": "See the Mechanic Network",
+      "teaserTitle": "Mechanic Network",
+      "teaserBody": "For mechanics and garages: ask Ustaads, show your work, find jobs.",
+      "teaserAction": "Take a look"
     }
   },
   "footer": {
@@ -391,7 +395,8 @@
       "b6Title": "Get verified by MechDost",
       "b6Body": "Our team checks your details and your work. Verified mechanics get a badge that other mechanics and garages trust.",
       "b7Title": "Connect with mechanics across Chhattisgarh",
-      "b7Body": "Follow mechanics, message them and build your circle beyond your own street."
+      "b7Body": "Follow mechanics, message them and build your circle beyond your own street.",
+      "seeNetwork": "See the Mechanic Network"
     },
     "businessFleets": {
       "eyebrowNote": "Fleet programme",
@@ -7610,7 +7615,11 @@
       "izzatChip": "Izzat {count}",
       "themeDark": "Dark mode",
       "staffView": "Staff view",
-      "staffViewHint": "Moderation tools are on in the ⋯ menu of every post"
+      "staffViewHint": "Moderation tools are on in the ⋯ menu of every post",
+      "backToSite": "Back to MechDost",
+      "staffCardTitle": "You are viewing as MechDost staff",
+      "staffCardBody": "Staff do not join the network, so members’ posts are not shown to you here. Check posts, reports and members in the community console.",
+      "staffCardAction": "Open the community console"
     },
     "home": {
       "title": "Mechanic Network home",

@@ -52,6 +52,7 @@ export function MechanicsMemberCard({ locale, copy }: { locale: string; copy: Me
       : null;
   return (
     <section
+      data-mn-member
       aria-labelledby="mechanics-member-title"
       className="mt-10 flex flex-wrap items-center justify-between gap-4 rounded-hero bg-navy p-6 text-white shadow-card tab:mt-12 tab:p-8"
     >
