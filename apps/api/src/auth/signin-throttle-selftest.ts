@@ -37,15 +37,35 @@ export async function selfTestSignInThrottle(
   }
 }
 
-/** Runs the self-test once and keeps its state for `/ready`; a failure is logged and reported. */
+/** Waits between tries after a failure (review 2026-12-03): 1, 2, 4, 8, 16 s, then every 30 s until it passes. */
+export const SELFTEST_BACKOFF_MS = [1_000, 2_000, 4_000, 8_000, 16_000, 30_000];
+
+/**
+ * Runs the self-test until it passes (a Redis blip at boot must not leave `/ready` at 503 for good) and keeps its
+ * state for `/ready`. A failure is reported once per distinct reason, not on every retry.
+ */
 export function startSignInThrottleSelfTest(
   redis: RedisLike,
   report: (reason: string) => void,
+  sleep: (ms: number) => Promise<void> = (ms) =>
+    new Promise((resolve) => {
+      setTimeout(resolve, ms).unref();
+    }),
 ): () => SelfTestState {
   let state: SelfTestState = 'pending';
-  void selfTestSignInThrottle(redis).then((r) => {
-    state = r.ok ? 'ok' : 'failed';
-    if (!r.ok) report(r.reason);
-  });
+  void (async () => {
+    let lastReason = '';
+    for (let attempt = 0; ; attempt += 1) {
+      const r = await selfTestSignInThrottle(redis);
+      if (r.ok) {
+        state = 'ok';
+        return;
+      }
+      state = 'failed';
+      if (r.reason !== lastReason) report(r.reason);
+      lastReason = r.reason;
+      await sleep(SELFTEST_BACKOFF_MS[Math.min(attempt, SELFTEST_BACKOFF_MS.length - 1)] ?? 30_000);
+    }
+  })();
   return () => state;
 }

@@ -86,8 +86,11 @@ describe('ways out for an owner held by strangers (review 2026-12-03, M2)', () =
   });
 
   it('retries once with a fresh Firebase session, after a reset or a phone code (escape)', () => {
-    expect(flow).toMatch(/flow === 'reset' \|\| r\.hasFreshFirebaseSession\(locale\)/);
-    expect(flow).toMatch(/res\.reason === 'locked' \|\| res\.reason === 'invalid'/);
+    // After a reset any refusal retries (a just-set password cannot be a typo); otherwise only a visible wait does.
+    expect(flow).toMatch(/flow === 'reset' && \(res\.reason === 'locked' \|\| res\.reason === 'invalid'\)/);
+    expect(flow).toMatch(
+      /flow !== 'reset' && res\.reason === 'locked' && r\.hasFreshFirebaseSession\(locale\)/,
+    );
   });
 });
 

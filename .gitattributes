@@ -6,3 +6,5 @@
 *.avif binary
 *.ico binary
 *.woff2 binary
+# Shell scripts: LF only; deploy/release.sh carries a literal carriage return inside a tr set (CRLF .env guard), never let an editor or autocrlf rewrite it (review 2026-12-03).
+*.sh text eol=lf

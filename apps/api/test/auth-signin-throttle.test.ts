@@ -363,6 +363,32 @@ describe('sign-in: per-account count with growing delays', () => {
     );
   });
 
+  it('only failed escapes use the budget: 5 successful escapes during an attack all sign in; the 4th failed one is refused', async () => {
+    const a = await account('19');
+    let n = 0;
+    const token = () => {
+      n += 1;
+      return ctx.verifier.add(`throttle-escape-19-session-${String(n)}`, { firebaseUid: a.firebaseUid });
+    };
+    const strangerRebuildsTheWait = async () => {
+      for (let i = 0; i < SIGNIN_FREE_MISSES; i++)
+        await signIn({ identifier: a.email, password: `stranger-${String(n)}-${String(i)}` });
+      expect((await signIn({ identifier: a.email, password: 'Raipur@2026' })).status).toBe(429);
+    };
+    for (let round = 0; round < 5; round++) {
+      await strangerRebuildsTheWait();
+      const owner = await signIn({ identifier: a.email, password: 'Raipur@2026' }, bearer(token()));
+      expect(owner.status).toBe(200);
+    }
+    // Failed escapes do use it: three go through (and count), the fourth is refused.
+    await strangerRebuildsTheWait();
+    for (let i = 0; i < 3; i++)
+      expect(
+        (await signIn({ identifier: a.email, password: `holder-${String(i)}` }, bearer(token()))).status,
+      ).toBe(401);
+    expect((await signIn({ identifier: a.email, password: 'holder-x' }, bearer(token()))).status).toBe(429);
+  });
+
   it('fails closed: when the store cannot answer, sign-in refuses with 503 and Firebase is not asked', async () => {
     const a = await account('10');
     const broken: SignInThrottle = {

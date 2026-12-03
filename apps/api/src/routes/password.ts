@@ -96,10 +96,13 @@ export function passwordRoutes(deps: AppDeps, cache: SessionCache) {
     const key = accountThrottleKey(user.id);
     let turn = await closed(() => deps.signInThrottle.take(key));
     const fresh = Date.now() / 1000 - authTime <= STAFF_CODE_MAX_AGE_SECONDS;
+    let escaped = false;
     if (turn.result !== 'allowed' && fresh) {
       const budget = await closed(() => deps.rateLimiter.hit(SIGNIN_ESCAPE_PER_ACCOUNT, user.id));
-      if (budget.allowed)
+      if (budget.allowed) {
         turn = await closed(() => deps.signInThrottle.take(key, undefined, { force: true }));
+        escaped = true;
+      }
     }
     if (turn.result !== 'allowed') throw waitError(c, turn.retryAfterSeconds);
     let verified: string | null;
@@ -114,6 +117,8 @@ export function passwordRoutes(deps: AppDeps, cache: SessionCache) {
     }
     if (verified !== user.firebaseUid)
       throw new ApiError(401, 'INVALID_CURRENT_PASSWORD', 'The current password is not right');
+    // Only failed escapes use the daily budget (review 2026-12-03).
+    if (escaped) await deps.rateLimiter.credit?.(SIGNIN_ESCAPE_PER_ACCOUNT, user.id, 1);
     await closed(() => deps.signInThrottle.clear(key));
     await closed(() => enforceRate(c, deps.rateLimiter, PASSWORD_CHANGE_RATE, user.id));
 

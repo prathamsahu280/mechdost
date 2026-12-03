@@ -301,6 +301,7 @@ export function authRoutes(deps: AppDeps) {
       'rl',
       closed(() => deps.signInThrottle.take(keys.key, keys.account)),
     );
+    let escaped = false;
     const fresh = tokenCheck
       ? await tokenCheck.then(
           (t) => freshSessionOf(t, account?.firebaseUid),
@@ -312,8 +313,10 @@ export function authRoutes(deps: AppDeps) {
       // still counts the try, and only a few times a day per account (review M1: a phone-code holder must not get
       // unlimited silent guesses). Only a right password clears the counts.
       const budget = await closed(() => deps.rateLimiter.hit(SIGNIN_ESCAPE_PER_ACCOUNT, account.userId));
-      if (budget.allowed)
+      if (budget.allowed) {
         turn = await closed(() => deps.signInThrottle.take(keys.key, keys.account, { force: true }));
+        escaped = true;
+      }
     }
     if (turn.result === 'wait') throw waitError(c, turn.retryAfterSeconds);
     // Inside the account's hidden wait the try goes on exactly like a wrong password: same Firebase call, but against
@@ -362,6 +365,9 @@ export function authRoutes(deps: AppDeps) {
       throw new ApiError(401, 'INVALID_CREDENTIALS', 'That phone number or email and password do not match');
     }
 
+    // An escape with the right password is given back (review 2026-12-03): only failed escapes use the daily budget, so
+    // a stranger who keeps rebuilding the wait cannot spend the owner's escapes.
+    if (escaped) await deps.rateLimiter.credit?.(SIGNIN_ESCAPE_PER_ACCOUNT, account.userId, 1);
     // The password is right: its failures are cleared beside the rest (still fail closed).
     const cleared = timer.time(
       'rl',

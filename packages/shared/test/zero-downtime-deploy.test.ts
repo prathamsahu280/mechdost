@@ -150,6 +150,28 @@ describe.skipIf(!hasBash())('release.sh dry run', { timeout: 60_000 }, () => {
     }
   });
 
+  it('a CRLF .env with other lines still deploys the API', () => {
+    const dotenv = 'IMAGE_TAG=old\r\nCOMPOSE_PROFILES=api\r\nOTHER=1\r\n';
+    const out = dryRun({ [env]: dotenv, '.slots': 'web=blue\napi=green\n' }, { MD_API: '' }).join('\n');
+    expect(out).toContain('up -d --no-deps --force-recreate api_blue');
+  });
+
+  /**
+   * Review 2026-12-03: an editor turned the carriage return in the profile line's `tr -d` set into a line break, so a
+   * CRLF .env read as "api\r" and the API was silently not deployed (the 2026-12-01 bug). Git Bash's grep hides CRs on
+   * Windows, so the dry run alone cannot catch it here: check the bytes too.
+   */
+  it('the profile line strips carriage returns (byte check)', () => {
+    const bytes = readFileSync(join(root, 'deploy', 'release.sh'));
+    const line = bytes
+      .toString('latin1')
+      .split('\n')
+      .find((l) => l.startsWith('profiles=$(grep -E'));
+    expect(line).toBeDefined();
+    expect(line).toMatch(/tr -d '"\r '/);
+    expect(line?.endsWith('|| true)')).toBe(true);
+  });
+
   it('refuses a tag with unexpected characters', () => {
     expect(() =>
       execFileSync('bash', [join(root, 'deploy', 'release.sh'), 'a;rm -rf /'], {

@@ -211,8 +211,7 @@ ensure_slot_files
 # quoted or with a Windows line end). Live 2026-12-01: the old pattern never matched `COMPOSE_PROFILES=api`, so the
 # first blue-green deploy switched only the web. Dry runs read the same .env; MD_API=1 forces it on for tests.
 api_on=0
-profiles=$(grep -E '^COMPOSE_PROFILES=' .env 2>/dev/null | tail -n 1 | cut -d= -f2- | tr -d '"
- ' || true)
+profiles=$(grep -E '^COMPOSE_PROFILES=' .env 2>/dev/null | tail -n 1 | cut -d= -f2- | tr -d '" ' || true)
 case ",${profiles}," in *,api,*) api_on=1 ;; esac
 [ "$DRY_RUN" = 1 ] && [ "${MD_API:-}" = 1 ] && api_on=1
 if [ "$api_on" = 1 ]; then

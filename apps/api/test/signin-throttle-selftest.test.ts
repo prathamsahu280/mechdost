@@ -53,15 +53,43 @@ describe('sign-in wait script self-test', () => {
     }
   });
 
-  it('reports a failure once and keeps the state for /ready', async () => {
+  it('retries with backoff until it passes (a Redis blip at boot), reporting a reason once', async () => {
     const reasons: string[] = [];
-    const state = startSignInThrottleSelfTest(fakeRedis(() => Promise.reject(new Error('x'))).r, (why) => {
-      reasons.push(why);
-    });
+    const sleeps: number[] = [];
+    let fails = 6;
+    const redis = fakeRedis(() =>
+      fails-- > 0 ? Promise.reject(new Error('blip')) : Promise.resolve([1, 1, 1_000_000, 1]),
+    );
+    const state = startSignInThrottleSelfTest(
+      redis.r,
+      (why) => {
+        reasons.push(why);
+      },
+      (ms) => {
+        sleeps.push(ms);
+        return Promise.resolve();
+      },
+    );
     expect(state()).toBe('pending');
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    for (let i = 0; i < 50 && state() !== 'ok'; i++) await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(state()).toBe('ok');
+    expect(sleeps).toEqual([1_000, 2_000, 4_000, 8_000, 16_000, 30_000]);
+    expect(reasons).toEqual(['Error']); // the same reason six times is reported once
+  });
+
+  it('stays failed (and /ready 503) while the script keeps failing', async () => {
+    let tries = 0;
+    const state = startSignInThrottleSelfTest(
+      fakeRedis(() => Promise.resolve('OK')).r,
+      () => undefined,
+      () => {
+        tries += 1;
+        return tries < 3 ? Promise.resolve() : new Promise<void>(() => undefined); // stop after three tries
+      },
+    );
+    for (let i = 0; i < 20; i++) await new Promise((resolve) => setTimeout(resolve, 0));
     expect(state()).toBe('failed');
-    expect(reasons).toHaveLength(1);
+    expect(tries).toBe(3);
   });
 });
 

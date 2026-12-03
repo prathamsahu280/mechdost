@@ -716,12 +716,14 @@ export function LoginFlow() {
     // Right after a phone-code reset, someone else's guesses may have left the account waiting (visible: `locked`; the
     // account's hidden wait answers like a wrong password: `invalid`, impossible for a password set a moment ago): the
     // fresh session of this reset proves it is the owner, and the API lets it skip both waits (Q-SEC-3). One more try.
-    // The same for an ordinary sign-in when this browser holds a fresh Firebase session (review M2c).
+    // An ordinary sign-in from a browser holding a fresh Firebase session retries only on a visible wait (`locked`):
+    // a wrong-password answer may be a plain typo, and retrying it would count it twice (review 2026-12-03); the server
+    // cannot say "held" without linking identifiers.
     if (
       res &&
       !res.ok &&
-      (res.reason === 'locked' || res.reason === 'invalid') &&
-      (flow === 'reset' || r.hasFreshFirebaseSession(locale))
+      ((flow === 'reset' && (res.reason === 'locked' || res.reason === 'invalid')) ||
+        (flow !== 'reset' && res.reason === 'locked' && r.hasFreshFirebaseSession(locale)))
     )
       res = await signInChecked(r, { identifier: who, password, phoneToken: true }, { attempt });
     if (!res) {
