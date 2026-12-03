@@ -90,6 +90,11 @@ export function normalizeNavText(s: string): string {
     .trim();
 }
 
+/** One spelling for Devanagari variants people mix freely: nukta dropped, chandrabindu as anusvara (कहाँ = कहां). */
+function fold(w: string): string {
+  return w.replace(/़/gu, '').replace(/ँ/gu, 'ं');
+}
+
 /**
  * Words that carry no destination on their own: question words, pronouns, fillers, the brand, Hinglish and Hindi
  * particles. Dropped from both the query and the phrases ("where is my order" and "order kahan hai" → "order").
@@ -236,7 +241,14 @@ const STOP = new Set(
     'करना',
     'करें',
     'चाहिए',
-  ].map((w) => w.normalize('NFKC')),
+    // Long conversational sentences (Q-SEARCH-5): Hinglish verb forms, helpers, pronouns and fillers.
+    ...'karwani karwana karwao karwa karvana karvani karni karne karke karta karte karti karun karoon karunga kiya kia kardo krdo dena dedo dijiye chahta chahti chahte chaiye chahie hoon hu hun tha thi hua hui hue hoga hogi honge hoti hota rahe abhi bhai yaar yar sir ji bhi toh kisi koi kuch wo woh ye yeh jo uska uski uske unka iska iski aap aapka aapki aapke apka tum hum kitna kitne kitni kis kaun kon kyun kyu kese kaisi tak liye lie ek jaldi bas sirf na nahi nhi wahan yahan ab phir fir bahut bohot zyada thoda achha acha accha mai main maine mujhko hame humein dhundhna dhoondhna dhundna dhundho dhundo dikhega dikhenge dikhe dikhta dikhti dekhun dekhne dekhni dekhenge dekhte dekh jagah lena leni lene'.split(
+      ' ',
+    ),
+    ...'करवानी करवाना करवा करनी करने करके करता करते करूँ करूं करो कर करेंगे हो हूँ हूं था थी थे गया गई गयी गए रहा रही रहे अभी भाई यार कोई किसी कुछ वो वह यह ये जो उसका उसकी आप आपका आपकी आपके कितना कितने कितनी किस कौन तक लिए वाले वाली भी तो एक बताओ बताइए बताएं दिखाइए चाहता चाहती कृपया नहीं मैं मैंने हम हमें ढूंढना ढूँढना दीजिए डालना देखें'.split(
+      ' ',
+    ),
+  ].map((w) => fold(w.normalize('NFKC'))),
 );
 
 /** Plural = singular, a light English stem ("orders" → "order", "batteries" → "battery", "booking" → "book"). */
@@ -245,7 +257,8 @@ function stem(w: string): string {
   if (w.endsWith('ies') && w.length > 4) return `${w.slice(0, -3)}y`;
   if (w.endsWith('ing') && w.length > 5) return w.slice(0, -3);
   if (/(ses|xes|ches|shes)$/u.test(w)) return w.slice(0, -2);
-  if (w.endsWith('s') && !w.endsWith('ss') && !w.endsWith('us')) return w.slice(0, -1);
+  // Not after a or i: Hinglish words end so ("wapas", "paas", "sarvis"), English plurals rarely do.
+  if (w.endsWith('s') && !/(ss|us|as|is)$/u.test(w)) return w.slice(0, -1);
   return w;
 }
 
@@ -260,7 +273,7 @@ interface Token {
   partial: boolean;
 }
 function navTokens(text: string): Token[] {
-  const all = normalizeNavText(text).split(' ').filter(Boolean);
+  const all = normalizeNavText(text).split(' ').filter(Boolean).map(fold);
   const content = all.filter((w) => !STOP.has(w));
   const words = content.length > 0 ? content : all;
   const seen = new Set<string>();
@@ -320,6 +333,19 @@ const CATALOGUE = new Set(
     'cover',
     'accessory',
     'accessories',
+    'gasket',
+    'silencer',
+    'radiator',
+    'indicator',
+    'piston',
+    'mudguard',
+    'visor',
+    'glove',
+    'carburettor',
+    'carburetor',
+    'handle',
+    'grip',
+    'lever',
     'exide',
     'amaron',
     'castrol',
@@ -337,7 +363,7 @@ const CATALOGUE = new Set(
     'ऑयल',
     'ब्रेक',
     'हेलमेट',
-  ].map((w) => stem(w.normalize('NFKC'))),
+  ].map((w) => stem(fold(w.normalize('NFKC')))),
 );
 
 /** Optimal string alignment distance, stopping once it exceeds `max` (strings here are a few letters). */
@@ -415,6 +441,7 @@ const SYNONYMS: Readonly<Record<string, readonly string[]>> = {
   band: ['off', 'stop'],
   bandh: ['off', 'stop'],
   naam: ['name'],
+  pata: ['address'],
   डाउनलोड: ['download'],
   बनाना: ['create', 'new'],
   बनाएं: ['create', 'new'],
@@ -428,8 +455,244 @@ const SYNONYMS: Readonly<Record<string, readonly string[]>> = {
   थोक: ['bulk', 'wholesale'],
   कोट: ['quote'],
   उपयोग: ['use'],
+  // Hinglish and Hindi word roots (Q-SEARCH-5); verb and plural endings are taken off before the lookup
+  // (`synonymsOf`: "badalna", "badalni", "badlo" → badal; "gaadiyon" → gaadi).
+  badal: ['change'],
+  badl: ['change'],
+  hata: ['delete', 'remove'],
+  hat: ['delete', 'remove'],
+  mita: ['delete'],
+  bhool: ['forgot'],
+  bhul: ['forgot'],
+  padh: ['read'],
+  bech: ['sell'],
+  becha: ['sell'],
+  khareed: ['buy', 'purchase'],
+  kharid: ['buy', 'purchase'],
+  jud: ['join'],
+  jod: ['join'],
+  judein: ['join'],
+  ban: ['become', 'create', 'new'],
+  bana: ['create', 'new'],
+  banay: ['create', 'new'],
+  naya: ['new'],
+  nayi: ['new'],
+  saman: ['product', 'item'],
+  samaan: ['product', 'item'],
+  maal: ['product', 'item'],
+  cheez: ['product', 'item'],
+  cheezen: ['product', 'item'],
+  chiz: ['product', 'item'],
+  galat: ['wrong'],
+  kharab: ['damaged', 'faulty'],
+  aaya: ['received'],
+  aayi: ['received'],
+  aaye: ['received'],
+  wapas: ['return', 'back', 'refund'],
+  vapas: ['return', 'back', 'refund'],
+  vapis: ['return', 'back', 'refund'],
+  paisa: ['money'],
+  paise: ['money'],
+  tareeka: ['method', 'way'],
+  tarika: ['method', 'way'],
+  tarah: ['method', 'way'],
+  pasand: ['favourite', 'liked'],
+  khata: ['account'],
+  khaata: ['account'],
+  muqabla: ['compare'],
+  mukabla: ['compare'],
+  muqabala: ['compare'],
+  tulna: ['compare'],
+  baat: ['talk'],
+  yaad: ['reminder'],
+  kagaz: ['document'],
+  kagaj: ['document'],
+  kaagaz: ['document'],
+  niyam: ['rules', 'terms'],
+  shart: ['terms', 'conditions'],
+  shartein: ['terms', 'conditions'],
+  sharten: ['terms', 'conditions'],
+  bill: ['invoice'],
+  din: ['time', 'day'],
+  gadi: ['vehicle', 'bike', 'car'],
+  gaadiyan: ['vehicle'],
+  avedan: ['application'],
+  sale: ['offer', 'discount'],
+  deal: ['offer', 'discount'],
+  ticket: ['complaint'],
+  alert: ['notification'],
+  message: ['alert'],
+  sms: ['alert', 'message'],
+  photo: ['post'],
+  बदल: ['change'],
+  हटा: ['delete', 'remove'],
+  भूल: ['forgot'],
+  पढ: ['read'],
+  बेच: ['sell'],
+  खरीद: ['buy', 'purchase'],
+  जुड: ['join'],
+  बन: ['become', 'create', 'new'],
+  नयी: ['new'],
+  नई: ['new'],
+  चीज: ['item', 'product'],
+  चीजें: ['item', 'product'],
+  खराब: ['damaged', 'faulty'],
+  वापस: ['return', 'back', 'refund'],
+  पैसे: ['money'],
+  पैसा: ['money'],
+  तरीका: ['method'],
+  पसंद: ['favourite', 'liked'],
+  याद: ['reminder'],
+  कागज: ['document'],
+  नियम: ['rules', 'terms'],
+  शर्त: ['terms', 'conditions'],
+  बिल: ['invoice'],
+  दिन: ['time', 'day'],
+  सेव: ['save', 'saved'],
+  बुक: ['book'],
+  बुकिंग: ['book', 'booking'],
+  मोबाइल: ['phone'],
+  नंबर: ['phone'],
+  ईमेल: ['email'],
+  गाड़ी: ['vehicle', 'bike', 'car'],
+  गाडी: ['vehicle', 'bike', 'car'],
+  स्टेटस: ['status'],
+  पोस्ट: ['post'],
+  नीति: ['policy'],
 };
 const SYN_WEIGHT = 0.9;
+const SYN = new Map<string, readonly string[]>(
+  Object.entries(SYNONYMS).map(([k, v]) => [stem(fold(k.normalize('NFKC'))), v.map((w) => stem(w))]),
+);
+
+/** Hinglish and Hindi word endings taken off to find a synonym root: verb forms, plurals, the oblique case. */
+const LATIN_ENDINGS = [
+  'iyon',
+  'iyan',
+  'enge',
+  'unga',
+  'ungi',
+  'yon',
+  'ein',
+  'ega',
+  'egi',
+  'oge',
+  'na',
+  'ni',
+  'ne',
+  'no',
+  'ta',
+  'ti',
+  'te',
+  'on',
+  'un',
+  'o',
+  'e',
+  'i',
+  'a',
+];
+const DEVA_ENDINGS = ['ाएं', 'ाओ', 'िए', 'िये', 'ना', 'नी', 'ने', 'ें', 'ीं', 'ो', 'ी', 'े', 'ा'];
+
+function synonymsOf(w: string): readonly string[] {
+  const direct = SYN.get(w);
+  if (direct) return direct;
+  const latin = /^[a-z]+$/u.test(w);
+  for (const end of latin ? LATIN_ENDINGS : DEVA_ENDINGS) {
+    if (!w.endsWith(end)) continue;
+    const root = w.slice(0, -end.length);
+    if (Array.from(root).length < (latin ? 3 : 2)) continue;
+    const hit = SYN.get(root);
+    if (hit) return hit;
+  }
+  return [];
+}
+
+/**
+ * The sound of a word as consonants (Q-SEARCH-5): transliteration variants and Devanagari loanwords share it
+ * ("sarvis" = "servise" = "service" = "सर्विस" → srvs; "garej" = "garage" = "गैराज"; "रिफंड" = "refund";
+ * "ऑर्डर" = "order"). Vowels are dropped (an opening vowel is kept as one mark), English spelling rules are applied to
+ * Latin words only (c before e/i = s, g before e/i = j), h after a consonant is silent, double letters are one.
+ */
+const DEVA_SOUNDS: Readonly<Record<string, string>> = {
+  क: 'k',
+  ख: 'k',
+  ग: 'g',
+  घ: 'g',
+  ङ: 'n',
+  च: 'C',
+  छ: 'C',
+  ज: 'j',
+  झ: 'j',
+  ञ: 'n',
+  ट: 't',
+  ठ: 't',
+  ड: 'd',
+  ढ: 'd',
+  ण: 'n',
+  त: 't',
+  थ: 't',
+  द: 'd',
+  ध: 'd',
+  न: 'n',
+  प: 'p',
+  फ: 'f',
+  ब: 'b',
+  भ: 'b',
+  म: 'm',
+  य: 'y',
+  र: 'r',
+  ल: 'l',
+  व: 'v',
+  श: 's',
+  ष: 's',
+  स: 's',
+  ह: 'h',
+  'ं': 'n', // anusvara
+};
+const DEVA_VOWEL = /[ऄ-औॲ]/u;
+const skeletonCache = new Map<string, string>();
+function skeleton(w: string): string {
+  let hit = skeletonCache.get(w);
+  if (hit === undefined) {
+    hit = makeSkeleton(w);
+    if (skeletonCache.size > 5000) skeletonCache.clear();
+    skeletonCache.set(w, hit);
+  }
+  return hit;
+}
+function makeSkeleton(w: string): string {
+  let s: string;
+  if (/^[a-z]+$/u.test(w)) {
+    s = w
+      .replace(/ph/gu, 'f')
+      .replace(/ck/gu, 'k')
+      .replace(/q/gu, 'k')
+      .replace(/x/gu, 'ks')
+      .replace(/w/gu, 'v')
+      .replace(/z/gu, 'j')
+      .replace(/ch/gu, 'C')
+      .replace(/c(?=[eiy])/gu, 's')
+      .replace(/c/gu, 'k')
+      .replace(/g(?=[eiy])/gu, 'j');
+  } else if (/^[ऀ-ॿ]+$/u.test(w)) {
+    s = '';
+    for (const ch of w) s += DEVA_VOWEL.test(ch) ? 'a' : (DEVA_SOUNDS[ch] ?? '');
+  } else return '';
+  return s
+    .replace(/^[aeiou]/u, 'V')
+    .replace(/([^aeiouyV])h/gu, '$1')
+    .replace(/[aeiouy]/gu, '')
+    .replace(/(.)\1+/gu, '$1');
+}
+/** Same sound: 3+ consonants, or 2+ when one word is Devanagari and the other Latin ("कार" = "car"). */
+function soundsAlike(q: string, p: string): boolean {
+  const a = skeleton(q);
+  if (a.length < 2 || a !== skeleton(p)) return false;
+  const consonants = a.replace('V', '').length;
+  if (consonants >= 3) return true;
+  return consonants >= 2 && /^[a-z]+$/u.test(q) !== /^[a-z]+$/u.test(p);
+}
+const SOUND_SCORE = 0.85;
 
 const wordCache = new Map<string, number>();
 function wordScore(t: Token, p: string): number {
@@ -446,7 +709,7 @@ function scoreWord(t: Token, p: string): number {
   const direct = baseWordScore(t, p);
   if (direct === 1) return 1;
   let best = direct;
-  for (const alt of SYNONYMS[t.w] ?? [])
+  for (const alt of synonymsOf(t.w))
     best = Math.max(best, baseWordScore({ w: alt, partial: false }, p) * SYN_WEIGHT);
   return best;
 }
@@ -455,6 +718,12 @@ function baseWordScore(t: Token, p: string): number {
   const q = t.w;
   if (q === p) return 1;
   if (CATALOGUE.has(q)) return 0;
+  const sound = soundsAlike(q, p) ? SOUND_SCORE : 0;
+  return Math.max(sound, spellingScore(t, p));
+}
+
+function spellingScore(t: Token, p: string): number {
+  const q = t.w;
   const qLen = Array.from(q).length;
   const pLen = Array.from(p).length;
   if (t.partial && qLen >= 2 && p.startsWith(q)) return qLen >= 3 || pLen <= 4 ? 0.9 : 0.6;
@@ -485,37 +754,110 @@ export const NAV_STRONG = 85;
 /** Below this a destination is not offered at all. */
 export const NAV_MIN = 55;
 const QUERY_MIN = 2;
+/** Typed characters read and meaningful words scored at most (a long sentence keeps its last words). */
+const MAX_CHARS = 160;
+const MAX_WORDS = 14;
+/** "my" in English, Hinglish and Hindi (a stop word, but in a sentence it points at the person's own pages). */
+const POSSESSIVE: ReadonlySet<string> = new Set(
+  [
+    'my',
+    'mine',
+    'mera',
+    'meri',
+    'mere',
+    'apna',
+    'apni',
+    'apne',
+    'maine',
+    'मेरा',
+    'मेरी',
+    'मेरे',
+    'अपना',
+    'अपनी',
+    'अपने',
+  ].map(fold),
+);
+/** From this many known words a query is read as a sentence (`share`, `scatter`). */
+const LONG_FROM = 3;
 
 /**
- * Score one phrase for the query words: the share of typed words the phrase explains (weighted 0.7) and the share of
- * the phrase the typed words cover (0.3), scaled to 100. With 2+ typed words at least half of them must be explained
- * (a product word never counts: "exide battery" is a product search).
+ * How a query is read before scoring (Q-SEARCH-5). Typed words no destination on offer knows ("kisi", "highway",
+ * "festival") are filler and only lower the confidence a little (`conf`), so a long sentence is carried by its key
+ * words. With every word known (most short queries) this is the scoring as before.
  */
-function phraseScore(q: readonly Token[], phrase: readonly string[], strict = false): number {
+interface QueryShape {
+  q: readonly Token[];
+  /** Typed words some destination knows (at least 1). */
+  k: number;
+  /** 1 when every word is known, a little less per unknown word. */
+  conf: number;
+  /** Every word must be explained by one phrase (a product search unless one phrase explains it all). */
+  strict: boolean;
+}
+/** How much an unknown word weighs against a known one in the confidence. */
+const UNKNOWN_WEIGHT = 0.25;
+/** A word this good is a real hit (exact, prefix, synonym, same sound), not only a typo. */
+const SURE = 0.85;
+
+/**
+ * Score one phrase for the query words: the share of known typed words the phrase explains (weighted 0.7) and the
+ * share of the phrase the typed words cover (0.3), scaled to 100 and by the confidence. With 2+ known words at least
+ * half of them must be explained; with filler words around, at least one word must be a sure hit (a lone typo match in
+ * a sentence is noise).
+ */
+function phraseScore(s: QueryShape, phrase: readonly string[]): number {
   if (phrase.length === 0) return 0;
   let sum = 0;
   let explained = 0;
+  let sure = false;
   const used = new Set<number>();
-  for (const w of q) {
+  for (const w of s.q) {
     let best = 0;
     let at = -1;
     for (const [j, p] of phrase.entries()) {
-      const s = wordScore(w, p);
-      if (s > best) {
-        best = s;
+      const v = wordScore(w, p);
+      if (v > best) {
+        best = v;
         at = j;
       }
     }
     if (best > 0) {
       explained += 1;
       used.add(at);
+      if (best >= SURE) sure = true;
     }
     sum += best;
   }
   if (explained === 0) return 0;
-  if (strict && explained < q.length) return 0;
-  if (q.length >= 2 && explained / q.length < 0.5) return 0;
-  return ((sum / q.length) * 0.7 + (used.size / phrase.length) * 0.3) * 100;
+  if (s.strict && explained < s.q.length) return 0;
+  if (s.k >= 2 && explained / s.k < 0.5) return 0;
+  if (s.k < s.q.length && !sure) return 0;
+  return (share(sum, s.k) * 0.7 + (used.size / phrase.length) * 0.3) * 100 * s.conf;
+}
+
+/**
+ * The share of the known words explained. From 3 known words on it bends upwards (square root): in a sentence two
+ * key words out of three point at a page as clearly as one word out of one. Short queries keep the straight share.
+ */
+function share(sum: number, k: number): number {
+  const v = sum / k;
+  return k >= LONG_FROM ? Math.sqrt(v) : v;
+}
+
+/**
+ * For a sentence (3+ words) explained word by word across several phrases: up to 2 points off when no single phrase
+ * holds the words together ("bike service … garage": Find workshops has the phrase "bike service", My Garage only the
+ * single words), so the destination whose own phrase says it comes first.
+ */
+function scatter(q: readonly Token[], phrases: readonly (readonly string[])[]): number {
+  if (q.length < LONG_FROM) return 0;
+  let most = 0;
+  for (const words of phrases) {
+    let n = 0;
+    for (const t of q) if (words.some((p) => wordScore(t, p) > 0)) n += 1;
+    most = Math.max(most, n);
+  }
+  return (1 - Math.min(1, most / 2)) * 2;
 }
 
 const phraseCache = new Map<string, string[]>();
@@ -551,44 +893,63 @@ export function matchDestinations(
   candidates: readonly NavCandidate[],
   limit = NAV_MATCH_MAX,
 ): NavMatch[] {
-  const flat = normalizeNavText(query).slice(0, 80);
+  const flat = normalizeNavText(query).slice(0, MAX_CHARS);
   if (Array.from(flat.replace(/ /g, '')).length < QUERY_MIN) return [];
-  const q = navTokens(flat).slice(0, 8);
+  const q = navTokens(flat).slice(0, MAX_WORDS);
   if (q.length === 0) return [];
-  const roadsideWords = matchesRoadsideIntent(query);
+  const roadside = matchesRoadsideIntent(query);
   // Only product words ("exide battery", "20w40 oil"): a product search, no page (unless it means a breakdown).
-  if (!roadsideWords && q.every((t) => CATALOGUE.has(t.w) || /\d/u.test(t.w))) return [];
-  const roadside = roadsideWords;
-  const withCatalogue = q.some((t) => CATALOGUE.has(t.w));
-  const out: NavMatch[] = [];
-  for (const c of candidates) {
+  if (!roadside && q.every((t) => CATALOGUE.has(t.w) || /\d/u.test(t.w))) return [];
+
+  // Pass 1: how well each destination's words (title and every phrase) explain each typed word.
+  const rows = candidates.map((c) => {
     const titleWords = phraseWords(c.title);
-    let score = phraseScore(q, titleWords, withCatalogue);
-    if (score > 0) score += 2; // the title beats a phrase of the same strength
     const { phrases, vocab } = prepared(c.keywords);
-    for (const words of phrases) score = Math.max(score, phraseScore(q, words, withCatalogue));
-    // A product word in the query ("bike battery", "car tyre") is a product search unless one phrase explains every
-    // word ("battery dead", "flat tyre"): no adding up across phrases then.
-    if (withCatalogue) {
-      if (roadside && c.id === 'roadside') score = Math.max(score, 99);
-      if (score >= NAV_MIN) out.push({ id: c.id, score });
-      continue;
-    }
-    // Words explained by different phrases of the same destination still point at it ("ustaad community"):
-    // capped below a single phrase that explains everything.
-    let sum = 0;
-    let explained = 0;
-    for (const t of q) {
-      let best = 0;
-      for (const p of titleWords) best = Math.max(best, wordScore(t, p));
+    const best = q.map((t) => {
+      let b = 0;
+      for (const p of titleWords) b = Math.max(b, wordScore(t, p));
       for (const p of vocab) {
-        if (best === 1) break;
-        best = Math.max(best, wordScore(t, p));
+        if (b === 1) break;
+        b = Math.max(b, wordScore(t, p));
       }
-      if (best > 0) explained += 1;
-      sum += best;
+      return b;
+    });
+    return { c, titleWords, phrases, best };
+  });
+  const known = q.map((_, i) => rows.some((r) => (r.best[i] ?? 0) > 0));
+  const k = known.filter(Boolean).length;
+  if (k === 0 && !roadside) return [];
+  // A product word ("bike battery", "car tyre") makes it a product search unless one phrase explains every word
+  // ("battery dead", "flat tyre"), or the sentence has two or more known words that are not product words ("galat
+  // part mila complaint"): then the product word is one more word.
+  const intentWords = q.filter((t, i) => known[i] === true && !CATALOGUE.has(t.w)).length;
+  const strict = q.some((t) => CATALOGUE.has(t.w)) && intentWords < 2;
+  const shape: QueryShape = {
+    q,
+    k: Math.max(1, k),
+    conf: k / (k + UNKNOWN_WEIGHT * (q.length - k)),
+    strict,
+  };
+
+  const mine = flat.split(' ').some((w) => POSSESSIVE.has(fold(w)));
+  const out: NavMatch[] = [];
+  for (const { c, titleWords, phrases, best } of rows) {
+    let score = phraseScore(shape, titleWords);
+    if (score > 0) score += 2; // the title beats a phrase of the same strength
+    for (const words of phrases) score = Math.max(score, phraseScore(shape, words));
+    // Words explained by different phrases of the same destination still point at it ("ustaad community"):
+    // capped below a single phrase that explains everything. Not for product searches.
+    if (!strict) {
+      const explained = best.filter((b) => b > 0).length;
+      const sure = best.some((b) => b >= SURE);
+      const sum = best.reduce((a, b) => a + b, 0);
+      if (explained / shape.k >= 0.5 && (k === q.length || sure))
+        score = Math.max(score, share(sum, shape.k) * 80 * shape.conf - scatter(q, [titleWords, ...phrases]));
     }
-    if (explained / q.length >= 0.5) score = Math.max(score, (sum / q.length) * 80);
+    // In a sentence, "my / mera / मेरी …" leans to the person's own pages (account, by the path) and its absence away
+    // from them: "bulk quote chahiye" is the quote form, "meri booking" the booking list.
+    if (score > 0 && q.length >= LONG_FROM && destinationAudience(c.href) === 'signedIn')
+      score += mine ? 2 : -2;
     if (roadside && c.id === 'roadside') score = Math.max(score, 99);
     if (score >= NAV_MIN) out.push({ id: c.id, score });
   }
