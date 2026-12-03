@@ -1553,6 +1553,10 @@ img[data-img-broken] {
 img[data-img-broken] + [data-img-fallback-placeholder] {
   display: flex;
 }
+/* The product page's large photos sit in a <picture class="contents"> (phones capped at 800 px, Q-IMG-2). */
+picture:has(> img[data-img-broken]) + [data-img-fallback-placeholder] {
+  display: flex;
+}
 
 /* Header search, design A (founder 2026-12-03): from 1024 px the palette rises in (fade + slight scale) and the
    live preview fades when the highlight moves. Phones get the full-height sheet without motion; reduced motion: none. */

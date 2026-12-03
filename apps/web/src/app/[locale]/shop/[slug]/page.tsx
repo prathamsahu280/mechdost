@@ -307,6 +307,7 @@ export default async function ProductPage({ params }: Props) {
                     size="hero"
                     priority={i === 0}
                     sizes={PHOTO_SIZES.hero}
+                    phoneCap
                     fallbackKind={placeholderKind}
                     brand={product.brand}
                   />

@@ -24,3 +24,16 @@ export const PHOTO_SIZES = {
   /** Recently viewed strip. */
   recent: '64px',
 } as const;
+
+/**
+ * Phones never load more than the 800 px file (Q-IMG-2, founder 2026-12-03: "Cap phones at 800 px"). Under 768 px the
+ * product page's large photos sit in a `<picture>` whose phone `<source>` lists only these stored widths, so a 3x phone
+ * (slot x DPR about 1050-1160 px) takes 800 instead of 1600; from 768 px the `<img>` and its full srcset are unchanged.
+ * `sizes` is the hero's own phone slot (90vw). `wideMedia` is the complement, for the large-screen preload.
+ */
+export const PHONE_PHOTO = {
+  media: '(max-width: 767px)',
+  wideMedia: '(min-width: 768px)',
+  sizes: '90vw',
+  widths: [320, 640, 800],
+} as const;
