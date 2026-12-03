@@ -245,6 +245,15 @@ A probe that fails shows "Not measured" (never green); a probe that is not set u
 
 ## Outage watchdog (GitHub Actions, 2026-12-02)
 
+**Where it runs (founder 2026-12-03, Q-OPS-5):** in the separate public repository
+[`prathamsahu280/mechdost-uptime`](https://github.com/prathamsahu280/mechdost-uptime) (free Actions minutes; this repo
+goes private later). It holds only `.github/workflows/uptime-watchdog.yml` (schedule every 5 minutes) and
+`scripts/ops-watchdog.mjs`, a copy of `.github/scripts/ops-watchdog.mjs` here: change it here first, then copy it over.
+Its secrets `OPS_WA_TOKEN`, `OPS_WA_PHONE_ID`, `OPS_WA_TO`, `OPS_RESEND_API_KEY`, `OPS_EMAIL_TO` were copied from the
+server `.env` on 2026-12-03 without printing them; rotate them there when the server keys change. Logs print counts and
+status codes only. First dry run 2026-12-03: all four URLs 200. In this repository the workflow stays manual-only and
+`deploy-failure-alert.yml` runs only when the repository variable `OPS_WATCHDOG_ENABLED` is `true`.
+
 If the server is down it cannot warn, so `.github/workflows/uptime-watchdog.yml` runs on GitHub every 5 minutes and opens
 `https://mechdost.com/`, `/hi`, `/shop` and `https://api.mechdost.com/health` (+ `WATCH_EXTRA_URLS`), each tried twice
 (15 s timeout). After **2 failed rounds in a row** it sends WhatsApp + email straight from the runner

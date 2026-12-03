@@ -1,3 +1,7 @@
+## 2026-12-03 12:40 IST - outage watchdog live in prathamsahu280/mechdost-uptime; founder answers recorded; 3 builds running
+
+Watchdog: public repo created, 5 secrets copied from the server env (never printed), every-5-min schedule, dry run green (4 URLs 200). Founder answers (decisions 2026-12-03): Q-SEC-1 leave as is, Q-SEC-3 per-account lockout + delays (`fix/signin-lockout`, security finding on identifier linkage forwarded), round chat button on product pages (pushed 68516fed), new accounts already shown, Q-IMG-2 cap phones at 800 (`perf/photo-phone-cap`), Q-SEARCH-5 free matching (`feat/search-long-hinglish`), Q-OPS-4 defaults, Q-OPS-3 Firebase SMS budget alert (console with founder), backup later. Still with the founder: Q-SEC-2 server-only Firebase key + the SMS budget alert (one console session), grievance officer, design skills test.
+
 ## 2026-12-03 11:55 IST - 800 px photo backfill done on live
 
 `pnpm db:photos:backfill-800 --apply --yes`: 2,070 pictures (3 smoke + 2,067), created 1,379, copied as is 691, failed 0, storage added 44.3 MB; re-check shows 0 left. Night cron removed. Meta template ops_system_alert still pending (~9 h). Waiting on the founder: Q-SEC-1..3, 1024 px Add to cart vs chat pill, sign-ins vs resumed sessions in Visitors and sign-ins, design skills (Q-SKILLS-1), Partnr reminder.
