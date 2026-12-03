@@ -5142,3 +5142,19 @@ Founder answer to Q-SEC-3 (above): count failed password tries per account and s
 - Not verified here: the Lua script on real Upstash / Serverless Redis HTTP (unit-tested with a fake `eval`; the startup self-test now keeps a broken script from going live); nothing was measured on live Firebase (review L1); whether the session after a phone-code reset (`updatePassword`) passes `verifyIdToken(checkRevoked)` with a fresh `auth_time` (escape tested with a fake verifier only; check on the Auth Emulator before merging; if it does not pass, the owner after a reset waits at most the current wait); Playwright (`e2e/roles.spec.ts` sign-in test rewritten, not run on this PC).
 
 Tests: `apps/api/test/auth-signin-throttle.test.ts` (shared account budget across phone and email answered as a wrong password, no linkage, schedule, 429 + Retry-After + body seconds with no Firebase call, reset on success, unknown = known, parallel guesses, victim scenario with the attacker still firing, fresh-session escape, staff second call, the 100-miss ceiling with the escape, one ceiling audit row in 105 tries, H1 same outbound calls with a token, M1 escape budget and counting, fail closed), `signin-throttle-store.test.ts` (memory store with both counts and `force`, Redis reply parsing, fail closed), `signin-throttle-selftest.test.ts` (self-test pass/fail, unique keys deleted, `/ready` 503 while pending or failed, `/health` 200), updated `auth-password`, `auth-signin-speed`, `password-change-resume` (incl. the fresh-session escape for a password change); shared `auth.test.ts` (schedule, ceiling) and `zero-downtime-deploy.test.ts` (release switches the API only after `/ready`); web `signin-wait.test.ts`; e2e `roles.spec.ts`.
+
+## 2026-12-03 — Audit batch B follow-ups: mechanic pause, one odometer limit, agreement publishing (founder)
+
+Founder answers to Q-ADM-B2…B4 (Q-ADM-B1 not answered: home layout stays read only for city managers).
+
+- **Q-ADM-B2:** only a **suspended** mechanic loses Mechanic Network access; **paused** stays a label with the reason
+  (as built in 0141, which is applied on live).
+- **Q-ADM-B3:** **one odometer limit everywhere, 999,999 km.** Single constant `ODOMETER_MAX_KM` in
+  `packages/shared/src/service-limits.ts` (no Zod), re-exported by `account.ts`, `service-requests.ts` (the workshop's
+  "vehicle received" reading, was 2,000,000) and `garage/codes.ts` (`ODOMETER_LOG_MAX_KM`, was 2,000,000); the web's
+  job form and demo use it. The database CHECKs (0 to 2,000,000) stay as the outer bound (no migration); the API
+  refuses anything above 999,999. Tests: `apps/api/test/service-bill-payments.test.ts` (1,000,000 → 400),
+  `apps/web/test/service-views.test.ts`.
+- **Q-ADM-B4:** **only the super admin publishes the seller agreement.** New permission `agreements:publish` (only on
+  the super admin's `ALL`; marketing no longer can). Access table and matrix test updated; spec 08 and 13. Needs the
+  RBAC sync (`pnpm db:seed`) after deploying, or the super admin is refused too (fails closed).

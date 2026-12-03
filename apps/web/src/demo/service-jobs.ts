@@ -3,6 +3,7 @@
  * payment at the workshop. Kept out of `store.ts` so the shop pages, which load the store for the cart, do not load
  * the bill maths (JS budget, hard rule 6).
  */
+import { ODOMETER_MAX_KM } from '@mechdost/shared/service-limits';
 import { computeServiceBill, estimateLineError, ESTIMATE_MAX_LINES } from '@mechdost/shared/service-bill';
 import {
   requestsSnapshot,
@@ -67,7 +68,8 @@ export function advanceRequest(code: string) {
   });
 }
 
-export const MAX_ODOMETER_KM = 2_000_000;
+/** One odometer limit everywhere (founder 2026-12-03, Q-ADM-B3). */
+export const MAX_ODOMETER_KM = ODOMETER_MAX_KM;
 
 /** The highest reading recorded for this vehicle on this device's other requests (an odometer never goes back). */
 export function lastOdometerKm(r: DemoServiceRequest): number {

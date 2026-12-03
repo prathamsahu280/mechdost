@@ -279,7 +279,8 @@ Earlier sign-ins without the claim are not listed and are ended only by "Sign ou
 - **`GET /v1/admin/scope/cities?permission=`**: verified staff; 403 when the permission is not held or no city is in
   scope; city names only.
 - **Tightened:** `POST /v1/admin/usage/check` needs `settings:write` (all cities); `POST /v1/admin/agreements` needs
-  `content:publish` (all cities). Staff Mechanic Network routers answer `STAFF_2FA_REQUIRED` for a withheld staff
+  the new permission `agreements:publish` (super admin only, founder 2026-12-03, Q-ADM-B4; run the RBAC sync,
+  `pnpm db:seed`, after deploying so the super admin role gets it). Staff Mechanic Network routers answer `STAFF_2FA_REQUIRED` for a withheld staff
   grant (`assertAnyPermission`).
 - **Mechanic Network read-only staff view (2026-12-03, Q-U-STAFF1; spec 23 § 21-SV):** staff with `ustaad:read` or
   `ustaad:moderate` who are not network members pass the member guard only for `GET` on one shared allowlist

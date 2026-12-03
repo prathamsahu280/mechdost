@@ -68,8 +68,8 @@ export const ADMIN_PANEL_ACCESS = {
     // GET /admin/partner-invites needs partners:write; creating one partners:approve (button rule below).
     invites: [r(['partners:write'])],
     price_requests: [r(['prices:approve'])],
-    // The seller agreement is one platform-wide legal text: publishing needs content:publish from an all-cities grant.
-    agreement: [r(['content:publish'], true)],
+    // The seller agreement is a legal text: super admin only (`agreements:publish`, founder 2026-12-03, Q-ADM-B4).
+    agreement: [r(['agreements:publish'], true)],
     shops: [r(['partners:read'])],
     workshops: [r(['partners:read'])],
     mechanics: [r(['partners:read'])],
