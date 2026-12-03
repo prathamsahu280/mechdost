@@ -19,6 +19,7 @@ import { ClampedBody } from './clamped-body';
 import { EditedMark } from './edited-mark';
 import { FixLogBody, TipTag } from './fix-log-body';
 import { PostMedia } from './post-media';
+import { useUstaadStaffReader } from '@/lib/ustaad/staff-reader-state';
 import { useDoubleTap } from './use-double-tap';
 import { Avatar, useMemberName, useSocialAction, useSocialError } from './social-common';
 
@@ -61,6 +62,8 @@ export function PostCard({
   const [comments, setComments] = useState(openComments);
   const [menu, setMenu] = useState(false);
   const pinKind = post.pinned ? 'pinned' : post.featured ? 'featured' : null;
+  // Q-U-STAFF1: a staff reader sees the post as a member does, with counts but no member actions.
+  const reader = useUstaadStaffReader();
   useEffect(() => {
     // Engagement on pinned and featured posts (founder 2026-12-02): one event per card shown, codes only.
     if (pinKind) track('ustaad_pinned_post_seen', { kind: pinKind });
@@ -117,6 +120,8 @@ export function PostCard({
   const like = () => react('like', !post.likedByMe);
   /** Double tap (photo or words) only ever likes; a heart bursts where the finger was. */
   const doubleTap = (p: { x: number; y: number }) => {
+    // A staff reader likes nothing (Q-U-STAFF1): a double tap does nothing for them.
+    if (reader) return;
     const box = articleRef.current?.getBoundingClientRect();
     if (box) {
       const id = Date.now();
@@ -147,6 +152,7 @@ export function PostCard({
   }
 
   async function vote(optionId: string) {
+    if (reader) return; // A staff reader votes in no poll (Q-U-STAFF1).
     if (!post.poll || busy.current) return;
     busy.current = true;
     const r = await (await client()).vote(post.poll.id, optionId);
@@ -254,7 +260,20 @@ export function PostCard({
           ) : null}
         </p>
       ) : null}
-      {post.status === 'held' ? (
+      {reader && post.status !== 'visible' ? (
+        // Staff open held and removed posts by link: say plainly that members do not see this one.
+        <p
+          role="note"
+          data-staff-status={post.status}
+          className="mx-4 mt-3 rounded-xl bg-warning-bg px-3 py-2 text-sm font-bold text-warning"
+        >
+          {t(
+            ['held', 'removed', 'hidden_author', 'expired'].includes(post.status)
+              ? (`staffStatus_${post.status}` as 'staffStatus_held')
+              : 'staffStatus_other',
+          )}
+        </p>
+      ) : post.status === 'held' ? (
         <p role="note" className="mx-4 mt-3 rounded-xl bg-warning-bg px-3 py-2 text-sm text-warning">
           {t('held')} <RulesLink place="held_note" inheritColor />
         </p>
@@ -343,93 +362,129 @@ export function PostCard({
           line; the word is in each button's name (label-in-name: the visible count is part of it). Motion after a tap
           only: like pops with a burst, Kaam ka turns the spanner and floats "+1 kaam ka for <author>", save fills, share
           lifts; counts tick. */}
-      <div className="u-tools">
-        <button
-          type="button"
-          onClick={() => void like()}
-          aria-pressed={post.likedByMe}
-          aria-label={t('toolLike', { count: post.counts.likes ?? 0 })}
-          data-track="ustaad_post_like"
-          className="u-tool u-tool-like press"
-        >
-          <span
-            key={`i${String(taps.like)}`}
-            className={`relative inline-flex ${taps.like > 0 ? (post.likedByMe ? 'u-pop u-burst' : 'u-pop') : ''}`}
-          >
-            <UstaadIcon name="heart" filled={post.likedByMe} />
-          </span>
-          {post.counts.likes !== null ? (
-            <span key={`c${String(taps.like)}`} className={taps.like > 0 ? 'u-count-tick' : ''}>
-              {post.counts.likes}
-            </span>
-          ) : null}
-        </button>
-        <button
-          type="button"
-          onClick={() => void useful()}
-          aria-pressed={post.usefulByMe}
-          aria-label={t('toolUseful', { count: post.counts.useful })}
-          data-track="ustaad_post_useful"
-          className="u-tool u-tool-useful press"
-        >
-          <span key={`i${String(taps.useful)}`} className={`inline-flex ${taps.useful > 0 ? 'u-turn' : ''}`}>
+      {reader ? (
+        // Staff reader: the counts in words and the replies (read only); no like, Kaam ka, save or share.
+        <div className="u-tools" data-staff-read-tools>
+          <p className="u-tool text-muted">
+            <UstaadIcon name="heart" />
+            <span className="sr-only">{t('toolLike', { count: post.counts.likes ?? 0 })}</span>
+            <span aria-hidden="true">{post.counts.likes ?? '–'}</span>
+          </p>
+          <p className="u-tool text-muted">
             <Wrench aria-hidden="true" className="size-5" strokeWidth={2} />
-          </span>
-          <span key={`c${String(taps.useful)}`} className={taps.useful > 0 ? 'u-count-tick' : ''}>
-            {post.counts.useful}
-          </span>
-          {floatUseful.n > 0 ? (
-            <span key={`f${String(floatUseful.n)}`} className="u-float" aria-hidden="true">
-              {floatUseful.izzat > 0
-                ? t('usefulFloatIzzat', { name: author, points: floatUseful.izzat })
-                : t('usefulFloat', { name: author })}
-            </span>
-          ) : null}
-        </button>
-        <button
-          ref={commentRef}
-          type="button"
-          onClick={() => {
-            setComments(true);
-          }}
-          aria-haspopup="dialog"
-          aria-label={t('toolReplies', { count: post.counts.comments })}
-          data-track="ustaad_post_comment"
-          className="u-tool press"
-        >
-          <UstaadIcon name="comment" />
-          <span>{post.counts.comments}</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => void save()}
-          aria-pressed={post.savedByMe}
-          aria-label={post.savedByMe ? t('saved') : t('save')}
-          data-track="ustaad_post_save"
-          className="u-tool u-tool-save press"
-        >
-          <span key={`s${String(taps.save)}`} className={`inline-flex ${taps.save > 0 ? 'u-fill' : ''}`}>
-            <UstaadIcon name="saved" filled={post.savedByMe} />
-          </span>
-        </button>
-        {post.status === 'visible' ? (
+            <span className="sr-only">{t('toolUseful', { count: post.counts.useful })}</span>
+            <span aria-hidden="true">{post.counts.useful}</span>
+          </p>
           <button
+            ref={commentRef}
             type="button"
             onClick={() => {
-              setTaps((n) => ({ ...n, share: n.share + 1 }));
-              void share();
+              setComments(true);
             }}
-            aria-label={t('shareAria')}
-            data-track="ustaad_post_share"
-            className="u-tool u-tool-share press"
+            aria-haspopup="dialog"
+            aria-label={t('toolReplies', { count: post.counts.comments })}
+            data-track="ustaad_post_comment"
+            className="u-tool press"
           >
-            <span key={`w${String(taps.share)}`} className={`inline-flex ${taps.share > 0 ? 'u-lift' : ''}`}>
-              <UstaadIcon name="whatsapp" />
-            </span>
-            <span className="u-share-word">{t('share')}</span>
+            <UstaadIcon name="comment" />
+            <span>{post.counts.comments}</span>
           </button>
-        ) : null}
-      </div>
+        </div>
+      ) : (
+        <div className="u-tools">
+          <button
+            type="button"
+            onClick={() => void like()}
+            aria-pressed={post.likedByMe}
+            aria-label={t('toolLike', { count: post.counts.likes ?? 0 })}
+            data-track="ustaad_post_like"
+            className="u-tool u-tool-like press"
+          >
+            <span
+              key={`i${String(taps.like)}`}
+              className={`relative inline-flex ${taps.like > 0 ? (post.likedByMe ? 'u-pop u-burst' : 'u-pop') : ''}`}
+            >
+              <UstaadIcon name="heart" filled={post.likedByMe} />
+            </span>
+            {post.counts.likes !== null ? (
+              <span key={`c${String(taps.like)}`} className={taps.like > 0 ? 'u-count-tick' : ''}>
+                {post.counts.likes}
+              </span>
+            ) : null}
+          </button>
+          <button
+            type="button"
+            onClick={() => void useful()}
+            aria-pressed={post.usefulByMe}
+            aria-label={t('toolUseful', { count: post.counts.useful })}
+            data-track="ustaad_post_useful"
+            className="u-tool u-tool-useful press"
+          >
+            <span
+              key={`i${String(taps.useful)}`}
+              className={`inline-flex ${taps.useful > 0 ? 'u-turn' : ''}`}
+            >
+              <Wrench aria-hidden="true" className="size-5" strokeWidth={2} />
+            </span>
+            <span key={`c${String(taps.useful)}`} className={taps.useful > 0 ? 'u-count-tick' : ''}>
+              {post.counts.useful}
+            </span>
+            {floatUseful.n > 0 ? (
+              <span key={`f${String(floatUseful.n)}`} className="u-float" aria-hidden="true">
+                {floatUseful.izzat > 0
+                  ? t('usefulFloatIzzat', { name: author, points: floatUseful.izzat })
+                  : t('usefulFloat', { name: author })}
+              </span>
+            ) : null}
+          </button>
+          <button
+            ref={commentRef}
+            type="button"
+            onClick={() => {
+              setComments(true);
+            }}
+            aria-haspopup="dialog"
+            aria-label={t('toolReplies', { count: post.counts.comments })}
+            data-track="ustaad_post_comment"
+            className="u-tool press"
+          >
+            <UstaadIcon name="comment" />
+            <span>{post.counts.comments}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => void save()}
+            aria-pressed={post.savedByMe}
+            aria-label={post.savedByMe ? t('saved') : t('save')}
+            data-track="ustaad_post_save"
+            className="u-tool u-tool-save press"
+          >
+            <span key={`s${String(taps.save)}`} className={`inline-flex ${taps.save > 0 ? 'u-fill' : ''}`}>
+              <UstaadIcon name="saved" filled={post.savedByMe} />
+            </span>
+          </button>
+          {post.status === 'visible' ? (
+            <button
+              type="button"
+              onClick={() => {
+                setTaps((n) => ({ ...n, share: n.share + 1 }));
+                void share();
+              }}
+              aria-label={t('shareAria')}
+              data-track="ustaad_post_share"
+              className="u-tool u-tool-share press"
+            >
+              <span
+                key={`w${String(taps.share)}`}
+                className={`inline-flex ${taps.share > 0 ? 'u-lift' : ''}`}
+              >
+                <UstaadIcon name="whatsapp" />
+              </span>
+              <span className="u-share-word">{t('share')}</span>
+            </button>
+          ) : null}
+        </div>
+      )}
       <p role="status" className="px-4 text-sm text-muted empty:sr-only">
         {status}
       </p>

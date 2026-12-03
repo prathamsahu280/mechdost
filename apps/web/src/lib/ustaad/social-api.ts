@@ -40,7 +40,8 @@ import {
   MemberPageDto,
   ProfileViewDto,
 } from '@mechdost/shared/ustaad/dto/social';
-import { authed, authedBytes, type ApiResult, type Schema } from '../orders-api';
+import type { ApiResult, Schema } from '../orders-api';
+import { authed, authedBytes } from './staff-reader';
 import { PDF_VIEW_MAX_BYTES } from './pdf-viewer';
 import type { SocialClient } from './social-client';
 

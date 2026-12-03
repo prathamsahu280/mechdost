@@ -1,6 +1,7 @@
 'use client';
 
 import { useSession } from '@/demo/session';
+import { useUstaadStaffReader } from '@/lib/ustaad/staff-reader-state';
 
 /**
  * "Staff view" above the network page (founder 2026-12-02): tells a staff member they browse with moderation tools on
@@ -10,7 +11,9 @@ import { useSession } from '@/demo/session';
  */
 export function StaffViewBadge({ label, hint }: { label: string; hint: string }) {
   const session = useSession();
-  if (session?.role !== 'admin') return null;
+  // A staff reader gets the page's "Staff view, read only" note instead (Q-U-STAFF1): one note, not two.
+  const reader = useUstaadStaffReader();
+  if (session?.role !== 'admin' || reader) return null;
   return (
     <p
       data-staff-view

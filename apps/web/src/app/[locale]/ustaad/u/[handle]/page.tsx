@@ -43,7 +43,7 @@ export default async function UstaadProfilePage({ params }: Props) {
           'segments',
         ]}
       >
-        <MemberGate>
+        <MemberGate staffRead>
           <ProfileScreen handle={handle} />
         </MemberGate>
       </ClientMessages>

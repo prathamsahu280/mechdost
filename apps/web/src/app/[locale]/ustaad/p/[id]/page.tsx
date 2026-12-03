@@ -41,7 +41,7 @@ export default async function UstaadPostPage({ params }: Props) {
           'segments',
         ]}
       >
-        <MemberGate>
+        <MemberGate staffRead>
           <PostDetail id={id} />
         </MemberGate>
       </ClientMessages>

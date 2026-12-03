@@ -36,7 +36,7 @@ export default async function UstaadTagPage({ params }: Props) {
           'segments',
         ]}
       >
-        <MemberGate>
+        <MemberGate staffRead>
           <TagScreen slug={slug} />
         </MemberGate>
       </ClientMessages>

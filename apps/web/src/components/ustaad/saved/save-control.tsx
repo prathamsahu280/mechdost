@@ -1,6 +1,7 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
+import { useUstaadStaffReader } from '@/lib/ustaad/staff-reader-state';
 import { useRef, useState } from 'react';
 import type { UstaadSaveKind } from '@mechdost/shared/ustaad/saved';
 import { track } from '@/lib/analytics';
@@ -33,6 +34,7 @@ export function SaveControl({
   const [saved, setSaved] = useState(initial);
   const [error, setError] = useState(false);
   const busy = useRef(false);
+  const reader = useUstaadStaffReader();
 
   async function onClick() {
     if (busy.current) return;
@@ -52,6 +54,8 @@ export function SaveControl({
     if (!r.ok) setError(true);
   }
 
+  // A staff reader saves nothing (Q-U-STAFF1): the control is not drawn.
+  if (reader) return null;
   return (
     <span className={compact ? 'inline-flex flex-1 flex-col' : 'inline-flex flex-col'}>
       <button

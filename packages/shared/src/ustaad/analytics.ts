@@ -429,6 +429,10 @@ export const USTAAD_CLIENT_EVENT_SCHEMAS = {
   ustaad_back_to_site: z.object({}).strict(),
   /** Staff without a membership: the staff card's one action, the community console (founder 2026-12-03). */
   ustaad_staff_console: z.object({}).strict(),
+  /** A staff reader (read-only staff view, Q-U-STAFF1): the read-only note's link to the community console. */
+  ustaad_staff_read_console: z.object({}).strict(),
+  /** A staff reader on a member's own page (Create, Me, Messages, Saved…): the card's one action, the network home. */
+  ustaad_staff_read_home: z.object({}).strict(),
   /** The network's name in the header opens the network home (founder 2026-12-01). */
   ustaad_header_name: z.object({}).strict(),
   /** "See new posts" pill shown (once per check that found posts) and tapped. */

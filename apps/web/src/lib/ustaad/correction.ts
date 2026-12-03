@@ -5,7 +5,8 @@ import {
   type CorrectionSegmentView,
   type CorrectResponseView,
 } from '@mechdost/shared/ustaad/correction';
-import { authed, type ApiResult } from '../orders-api';
+import type { ApiResult } from '../orders-api';
+import { authed } from './staff-reader';
 
 /**
  * Smart correction on the web (spec 23 § 11). The API call plus the pure state the suggest card and the "Edited · see

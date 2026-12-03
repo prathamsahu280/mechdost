@@ -290,6 +290,23 @@ export function ProfileScreen({ handle }: { handle: string }) {
             </div>
             {!rel.threadId ? <p className="text-sm text-muted">{t('dmNote')}</p> : null}
           </div>
+        ) : showsStaffTools(staffCaps) ? (
+          // A staff reader (Q-U-STAFF1): no Follow, Message or Connect; the staff tools are the one action.
+          <div className="u-actions">
+            <button
+              ref={moreRef}
+              type="button"
+              aria-haspopup="dialog"
+              data-staff-open
+              onClick={() => {
+                setSheet('staff');
+              }}
+              className={btnQuiet}
+            >
+              <UstaadIcon name="flag" />
+              {st('open')}
+            </button>
+          </div>
         ) : null}
         <p role="status" className="text-sm font-bold text-ink empty:sr-only">
           {status}
@@ -396,7 +413,7 @@ export function ProfileScreen({ handle }: { handle: string }) {
         </section>
       </div>
 
-      {sheet && rel ? (
+      {sheet && (rel || sheet === 'staff') ? (
         <Sheet
           title={
             sheet === 'report'
@@ -413,7 +430,7 @@ export function ProfileScreen({ handle }: { handle: string }) {
           }}
         >
           <div ref={sheetBody}>
-            {sheet === 'menu' ? (
+            {sheet === 'menu' && rel ? (
               <ul className="grid gap-1">
                 {connectRow}
                 {(

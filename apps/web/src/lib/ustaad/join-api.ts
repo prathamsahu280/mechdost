@@ -1,5 +1,6 @@
 import { MemberViewDto, type Join, type MemberView } from '@mechdost/shared/ustaad/dto/members';
-import { authed, type ApiResult } from '../orders-api';
+import type { ApiResult } from '../orders-api';
+import { authed } from './staff-reader';
 
 /**
  * `POST /v1/ustaad/join` from the browser (spec 23 § 8 "Membership"). Signed in with a verified phone; the answer is

@@ -293,7 +293,7 @@ describe('staff readers (ustaad:read or ustaad:moderate, no membership)', () => 
     for (const p of [superAdmin, cmRaipur, opsManager, support, cityManager])
       for (const path of readRoutes()) {
         const r = await call(p, 'GET', path);
-        expect(r.status, `${path}`).toBe(200);
+        expect(r.status, path).toBe(200);
       }
   });
 

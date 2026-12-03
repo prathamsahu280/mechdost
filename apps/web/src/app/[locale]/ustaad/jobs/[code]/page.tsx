@@ -31,7 +31,7 @@ export default async function UstaadJobPage({ params }: Props) {
         'ustaad.saveControl',
       ]}
     >
-      <MemberGate>
+      <MemberGate staffRead>
         <JobDetail code={code} />
       </MemberGate>
     </ClientMessages>

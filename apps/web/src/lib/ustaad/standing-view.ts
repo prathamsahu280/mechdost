@@ -31,7 +31,11 @@ type GateLoad =
   | { state: 'error'; status: number; code: string }
   | {
       state: 'ok';
-      data: { member: { status: string; restrictedMode?: string } | null; staffPreview: boolean };
+      data: {
+        member: { status: string; restrictedMode?: string } | null;
+        staffPreview: boolean;
+        staffReadOnly?: boolean | undefined;
+      };
     };
 
 /**
@@ -40,7 +44,15 @@ type GateLoad =
  * the one limited banner (SIM-P23); a non-member the join card. Any other failure lets the page show its own error.
  */
 export type MemberGateView =
-  'loading' | 'banned' | 'limited' | 'join' | 'not_eligible' | 'staff_2fa' | 'staff' | 'member';
+  | 'loading'
+  | 'banned'
+  | 'limited'
+  | 'join'
+  | 'not_eligible'
+  | 'staff_2fa'
+  | 'staff'
+  | 'staff_read'
+  | 'member';
 
 export function memberGateView(loaded: GateLoad): MemberGateView {
   if (loaded.state === 'loading') return 'loading';
@@ -57,7 +69,11 @@ export function memberGateView(loaded: GateLoad): MemberGateView {
   // Founder 2026-12-03 ("It shows me join button but I'm admin"): the API answers `member: null, staffPreview: true`
   // only to staff without a membership. They cannot join (joining needs a workshop or mechanic link) and member routes
   // 404 for them, so they get the staff card, never "Join now".
-  if (!m) return loaded.data.staffPreview ? 'staff' : 'join';
+  // Founder 2026-12-03 (Q-U-STAFF1): staff who may read the network see it read-only; other staff keep the card.
+  if (!m) {
+    if (!loaded.data.staffPreview) return 'join';
+    return loaded.data.staffReadOnly === true ? 'staff_read' : 'staff';
+  }
   if (m.status === 'banned') return 'banned';
   if (m.status === 'restricted' || (m.restrictedMode ?? 'none') !== 'none') return 'limited';
   return 'member';
@@ -69,12 +85,30 @@ export function memberGateView(loaded: GateLoad): MemberGateView {
  * inside a page that already decided (the Home's `BannedGate`), so for anyone who is not a member it draws nothing.
  */
 export type GateContent =
-  'loading' | 'banned' | 'staff_2fa' | 'not_eligible' | 'join' | 'staff' | 'limited' | 'children' | 'nothing';
+  | 'loading'
+  | 'banned'
+  | 'staff_2fa'
+  | 'not_eligible'
+  | 'join'
+  | 'staff'
+  | 'staff_read'
+  | 'staff_member_only'
+  | 'limited'
+  | 'children'
+  | 'nothing';
 
-export function gateContent(view: MemberGateView, place: 'page' | 'section'): GateContent {
+export function gateContent(
+  view: MemberGateView,
+  place: 'page' | 'section',
+  /** The page is one a staff reader may read (feed, Ask, Jobs, profiles, posts, tags, Discover); default deny. */
+  staffRead = false,
+): GateContent {
   if (view === 'member') return 'children';
   // The page draws the one limited banner; its sections show their content under it (no banner per section).
   if (view === 'limited') return place === 'section' ? 'children' : 'limited';
+  // A staff reader: the page draws the one "Staff view, read only" banner over the real content (Q-U-STAFF1).
+  if (view === 'staff_read')
+    return place === 'section' ? 'children' : staffRead ? 'staff_read' : 'staff_member_only';
   if (view === 'loading') return 'loading';
   return place === 'section' ? 'nothing' : view;
 }

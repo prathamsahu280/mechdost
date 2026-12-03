@@ -28,7 +28,8 @@ import {
   type Relationship,
 } from '@mechdost/shared/ustaad/dto/social';
 import { AUTH_MODE } from '../auth/mode';
-import { authed, type ApiResult, type Schema } from '../orders-api';
+import type { ApiResult, Schema } from '../orders-api';
+import { authed } from './staff-reader';
 import { ustaadClient, type MediaDeclare } from './client';
 
 /**

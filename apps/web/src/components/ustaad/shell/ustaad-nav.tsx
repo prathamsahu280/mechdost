@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { stripLocale } from '@/lib/locale-path';
+import { useUstaadStaffReader } from '@/lib/ustaad/staff-reader-state';
 import { hidesDock, ustaadTabFor, type UstaadTabKey } from './tabs';
 
 export interface UstaadTab {
@@ -64,9 +65,13 @@ const RAIL_ITEM =
  * 1024 px with the same tabs plus Discover, Learn, My network, Messages and Saved. Labels and icons come from the
  * server (no i18n runtime here). The dock hides while a text field has focus on phones (globals.css).
  */
+/** What a staff reader never gets (Q-U-STAFF1): Create and Me in the tabs; My network, Messages, Saved in the rail. */
+const MEMBER_ONLY_TABS: readonly UstaadTabKey[] = ['create', 'me'];
+const MEMBER_ONLY_EXTRAS: readonly string[] = ['network', 'messages', 'saved'];
+
 export function UstaadNav({
-  tabs,
-  extras = [],
+  tabs: allTabs,
+  extras: allExtras = [],
   label,
   back,
 }: {
@@ -77,6 +82,9 @@ export function UstaadNav({
   back?: Omit<UstaadRailLink, 'key'>;
 }) {
   const pathname = usePathname();
+  const reader = useUstaadStaffReader();
+  const tabs = reader ? allTabs.filter((t) => !MEMBER_ONLY_TABS.includes(t.key)) : allTabs;
+  const extras = reader ? allExtras.filter((x) => !MEMBER_ONLY_EXTRAS.includes(x.key)) : allExtras;
   const currentTab = ustaadTabFor(pathname);
   const barIndex = tabs.findIndex((t) => t.key === currentTab);
   // A conversation has its own sticky composer: the dock steps aside there (rail unaffected above 1024 px).
@@ -96,7 +104,10 @@ export function UstaadNav({
           >
             <span className={DOCK_BAR} />
           </span>
-          <ul className="grid h-16 grid-cols-5">
+          <ul
+            className="grid h-16"
+            style={{ gridTemplateColumns: `repeat(${String(tabs.length)}, minmax(0, 1fr))` }}
+          >
             {tabs.map((tab) => {
               const current = currentTab === tab.key;
               const create = tab.key === 'create';

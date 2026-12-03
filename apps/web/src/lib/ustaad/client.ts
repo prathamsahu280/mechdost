@@ -109,7 +109,12 @@ export interface UstaadClient {
   /** True for the browser demo: screens show the "sample data" note. */
   readonly sample: boolean;
   me(): Promise<
-    ApiResult<{ member: MemberView | null; staffPreview: boolean; canAnswer?: boolean | undefined }>
+    ApiResult<{
+      member: MemberView | null;
+      staffPreview: boolean;
+      staffReadOnly?: boolean | undefined;
+      canAnswer?: boolean | undefined;
+    }>
   >;
   questions(
     filter: QuestionFilter,

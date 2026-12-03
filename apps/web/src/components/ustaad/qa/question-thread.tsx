@@ -13,6 +13,7 @@ import { EditedText } from '../correction/edited-text';
 import { SmartCorrection, correctForSend, type CorrectionMeta } from '../correction/smart-correction';
 import { EditSheet } from '../feed/edit-form';
 import { EditedMark } from '../feed/edited-mark';
+import { isUstaadStaffReaderNow } from '@/lib/ustaad/staff-reader-state';
 import { StaffItemButton } from '../staff/staff-item-button';
 import { ListenButton } from '../media/listen-button';
 import { UploadProgress } from '../media/upload-progress';
@@ -276,6 +277,7 @@ function AnswerBubble({
   const focusOnMount = useCallback((el: HTMLButtonElement | null) => {
     el?.focus();
   }, []);
+  const reader = isUstaadStaffReaderNow();
   return (
     <article
       aria-labelledby={a.isBest ? stampId : undefined}
@@ -343,7 +345,13 @@ function AnswerBubble({
         {a.body !== null ? <ListenButton text={a.body} /> : null}
         <SaveControl kind="answer" id={a.id} saved={a.savedByMe} />
         <StaffItemButton targetType="answer" targetId={a.id} />
-        {a.mine ? null : (
+        {a.mine ? null : reader ? (
+          // A staff reader sees the count, never the vote (Q-U-STAFF1).
+          <span className="inline-flex min-h-11 items-center gap-2 px-2 text-sm font-bold text-muted">
+            <ThumbsUp aria-hidden="true" className="size-4" />
+            {t('helpfulCount', { n: a.helpfulCount })}
+          </span>
+        ) : (
           <button
             type="button"
             onClick={() => {

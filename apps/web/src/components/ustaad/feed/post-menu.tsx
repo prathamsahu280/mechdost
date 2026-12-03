@@ -8,6 +8,7 @@ import { REPORT_REASONS, type UstaadReportTarget } from '@mechdost/shared/ustaad
 import { btnPrimary, btnQuiet, fieldClass } from '../common';
 import { RulesLink } from '../rules-link';
 import { showsStaffTools, useUstaadStaffCaps } from '@/lib/ustaad/staff';
+import { useUstaadStaffReader } from '@/lib/ustaad/staff-reader-state';
 import { UstaadIcon, type UstaadIconName } from '../shell/icons';
 import type { PostGone } from './post-card';
 import { EditForm } from './edit-form';
@@ -152,6 +153,8 @@ export function PostMenu({
   const [error, setError] = useState<string | null>(null);
   const first = useRef<HTMLButtonElement>(null);
   const staffCaps = useUstaadStaffCaps(useLocale());
+  // Q-U-STAFF1: a staff reader gets the staff tools only (no copy link, report, hide, mute or block as a member).
+  const reader = useUstaadStaffReader();
   const body = useRef<HTMLDivElement>(null);
   useEffect(() => {
     // The clicked row unmounts with the step: focus the new step's first control (never the page body).
@@ -221,7 +224,21 @@ export function PostMenu({
       }}
     >
       <div ref={body}>
-        {step === 'menu' ? (
+        {step === 'menu' && reader ? (
+          <ul className="grid gap-1">
+            {showsStaffTools(staffCaps)
+              ? row(
+                  'flag',
+                  s('open'),
+                  () => {
+                    setStep('staff');
+                  },
+                  false,
+                  first,
+                )
+              : null}
+          </ul>
+        ) : step === 'menu' ? (
           <ul className="grid gap-1">
             {post.status === 'visible'
               ? row('copy', t('copyLink'), () => void copy(), false, post.mine ? first : undefined)

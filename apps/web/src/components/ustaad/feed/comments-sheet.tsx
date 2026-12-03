@@ -17,6 +17,7 @@ import { VoiceNote } from '../media/voice-note';
 import { VoiceRecorder, type Recording } from '../media/voice-recorder';
 import { UstaadIcon } from '../shell/icons';
 import { Sheet } from './sheet';
+import { isUstaadStaffReaderNow } from '@/lib/ustaad/staff-reader-state';
 import { StaffItemButton } from '../staff/staff-item-button';
 import {
   Avatar,
@@ -472,6 +473,7 @@ export function CommentsPanel({
   );
   const items = loaded.state === 'ok' ? loaded.data.items : [];
   const top = items.filter((c) => c.parentId === null);
+  const reader = isUstaadStaffReaderNow();
   return (
     <div className="grid grid-cols-1 gap-4">
       <SampleNote show={sample} />
@@ -485,11 +487,15 @@ export function CommentsPanel({
           <li key={c.id} className={`grid gap-3 ${c.id === freshId ? 'u-fresh' : ''}`}>
             <CommentItem
               c={c}
-              onReply={(x) => {
-                setReplyTo(x);
-                setMode('text');
-                focusField.current = true;
-              }}
+              onReply={
+                reader
+                  ? null
+                  : (x) => {
+                      setReplyTo(x);
+                      setMode('text');
+                      focusField.current = true;
+                    }
+              }
               onDelete={(x) => void remove(x)}
             />
             {items.some((r) => r.parentId === c.id) ? (
@@ -507,7 +513,8 @@ export function CommentsPanel({
         ))}
       </ul>
 
-      {composerSlot ? createPortal(composer, composerSlot) : composer}
+      {/* A staff reader reads replies only (Q-U-STAFF1): no composer. */}
+      {reader ? null : composerSlot ? createPortal(composer, composerSlot) : composer}
     </div>
   );
 }

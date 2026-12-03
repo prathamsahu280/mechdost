@@ -41,6 +41,8 @@ import {
 } from '../common';
 import { SaveControl } from '../saved/save-control';
 import { useUploadErrorText } from '../media/upload-error';
+import { isUstaadStaffReaderNow } from '@/lib/ustaad/staff-reader-state';
+import { MemberOnly } from '../staff/read-only';
 
 const VoiceRecorder = dynamic(() => import('../media/voice-recorder').then((m) => m.VoiceRecorder), {
   ssr: false,
@@ -160,14 +162,17 @@ export function JobsList({ role }: { role: JobRole | null }) {
         >
           {t('title')}
         </h1>
-        <Link
-          href={localePath('/ustaad/jobs/new', locale)}
-          className={btnQuiet}
-          data-track="ustaad_job_post_open"
-        >
-          <Plus aria-hidden="true" className="size-5" />
-          {t('postCta')}
-        </Link>
+        {/* A staff reader posts no job (Q-U-STAFF1). */}
+        <MemberOnly>
+          <Link
+            href={localePath('/ustaad/jobs/new', locale)}
+            className={btnQuiet}
+            data-track="ustaad_job_post_open"
+          >
+            <Plus aria-hidden="true" className="size-5" />
+            {t('postCta')}
+          </Link>
+        </MemberOnly>
       </header>
       <CoachMark target="jobs" returnFocusTo="ustaad-jobs-title" />
       <ScamLine />
@@ -486,7 +491,7 @@ export function JobDetail({ code }: { code: string }) {
             </div>
           ) : null}
         </div>
-      ) : j.status === 'open' && !applied ? (
+      ) : j.status === 'open' && !applied && !isUstaadStaffReaderNow() ? (
         <button
           ref={opener}
           type="button"

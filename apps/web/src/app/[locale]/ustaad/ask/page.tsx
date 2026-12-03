@@ -19,7 +19,7 @@ export default async function UstaadAskPage({ searchParams }: Props) {
     <ClientMessages
       namespaces={['ustaad.shell', 'ustaad.standing', 'ustaad.qa', 'ustaad.labels', 'segments']}
     >
-      <MemberGate>
+      <MemberGate staffRead>
         <AskList filter={filter} />
       </MemberGate>
     </ClientMessages>

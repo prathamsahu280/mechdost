@@ -33,7 +33,7 @@ export default async function UstaadQuestionPage({ params }: Props) {
         'ustaad.saveControl',
       ]}
     >
-      <MemberGate>
+      <MemberGate staffRead>
         <QuestionThread code={code} />
       </MemberGate>
     </ClientMessages>

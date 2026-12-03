@@ -30,7 +30,7 @@ export default async function UstaadDiscoverPage({ searchParams }: Props) {
       ]}
     >
       <PageBackLink to="home" page="discover" />
-      <MemberGate>
+      <MemberGate staffRead>
         <DiscoverView filters={filters} />
       </MemberGate>
     </ClientMessages>

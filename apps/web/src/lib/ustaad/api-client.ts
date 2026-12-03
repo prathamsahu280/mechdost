@@ -26,7 +26,8 @@ import {
   SavedSummaryDto,
   SaveStateDto,
 } from '@mechdost/shared/ustaad/dto/saved';
-import { authed, type ApiResult, type Schema } from '../orders-api';
+import type { ApiResult, Schema } from '../orders-api';
+import { authed, setUstaadStaffReader } from './staff-reader';
 import { baseMime, retryTransient } from './media-core';
 import { track } from '../analytics';
 import type { UstaadClient } from './client';
@@ -78,7 +79,12 @@ export function apiUstaadClient(locale: string): UstaadClient {
   const enc = encodeURIComponent;
   return {
     sample: false,
-    me: () => get('/ustaad/me', MeResponseDto),
+    me: async () => {
+      const r = await get('/ustaad/me', MeResponseDto);
+      // Q-U-STAFF1: a staff reader's member calls are refused here before they go out (staff-reader.ts).
+      setUstaadStaffReader(r.ok && r.data.member === null && r.data.staffReadOnly === true);
+      return r;
+    },
     questions: (filter, cursor) =>
       get(
         `/ustaad/questions?filter=${filter}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`,

@@ -31,7 +31,7 @@ export default async function UstaadJobsPage({ searchParams }: Props) {
         'segments',
       ]}
     >
-      <MemberGate>
+      <MemberGate staffRead>
         <JobsList role={role} />
       </MemberGate>
     </ClientMessages>

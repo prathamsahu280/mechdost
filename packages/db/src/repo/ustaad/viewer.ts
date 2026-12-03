@@ -27,8 +27,7 @@ export interface UstaadStaffViewer {
 
 export type UstaadViewer = UstaadActor | UstaadStaffViewer;
 
-export const isUstaadStaffViewer = (v: UstaadViewer): v is UstaadStaffViewer =>
-  'kind' in v && v.kind === 'staff';
+export const isUstaadStaffViewer = (v: UstaadViewer): v is UstaadStaffViewer => 'kind' in v;
 
 /** "No member": the viewer id a staff reader resolves to (see the file comment). */
 export const NO_MEMBER = '00000000-0000-0000-0000-000000000000';

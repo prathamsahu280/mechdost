@@ -11,7 +11,8 @@ import {
   type VerificationView,
 } from '@mechdost/shared/ustaad/dto/verification';
 import { MemberViewDto, type MemberView } from '@mechdost/shared/ustaad/dto/members';
-import { authed, type ApiResult } from '../orders-api';
+import type { ApiResult } from '../orders-api';
+import { authed } from './staff-reader';
 
 /** The optional profile photo (spec 23 § 5): use one of my own cleared uploads, or go back to the initials. */
 export const setMyPhoto = (locale: string, mediaId: string): Promise<ApiResult<MemberView>> =>

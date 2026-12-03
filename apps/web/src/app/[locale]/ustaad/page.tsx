@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { ClientMessages } from '@/components/ui/client-messages';
 import { AnswererOnly, BannedGate, MemberGate } from '@/components/ustaad/common';
+import { MemberOnly } from '@/components/ustaad/staff/read-only';
 import { HomeFeed } from '@/components/ustaad/feed/feed-list';
 import { HOME_TILE, HOME_TILE_ICON, HomeMore } from '@/components/ustaad/feed/home-more';
 import {
@@ -136,39 +137,42 @@ export default async function UstaadHome({ params, searchParams }: Props) {
               </div>
             </section>
 
-            <section
-              aria-labelledby="ustaad-ask"
-              className="rounded-hero bg-navy p-4 text-white shadow-float tab:p-5"
-            >
-              <div className="flex items-center gap-4">
-                <Link
-                  id="ustaad-ask-mic"
-                  href={href('/ustaad/ask/new')}
-                  aria-label={t('heroAction')}
-                  data-track="ustaad_home_ask"
-                  className="press inline-flex size-16 shrink-0 items-center justify-center rounded-full bg-accent-button text-white ring-4 ring-white/15 hover:bg-accent-button-hover focus-visible:outline-3 focus-visible:outline-focus"
-                >
-                  <UstaadIcon name="mic" size={24} />
-                </Link>
-                <div className="min-w-0 flex-1">
-                  <h2 id="ustaad-ask" className="font-heading text-lg font-extrabold tab:text-xl">
-                    {t('askTitle')}
-                  </h2>
-                  <p className="mt-0.5 text-[14px] leading-snug text-white/85">{t('askBody')}</p>
-                  {/* Kept as the card's secondary text button: it opens the full composer. */}
+            {/* Asking is a member's action: not drawn for a staff reader (Q-U-STAFF1). */}
+            <MemberOnly>
+              <section
+                aria-labelledby="ustaad-ask"
+                className="rounded-hero bg-navy p-4 text-white shadow-float tab:p-5"
+              >
+                <div className="flex items-center gap-4">
                   <Link
+                    id="ustaad-ask-mic"
                     href={href('/ustaad/ask/new')}
-                    data-track="ustaad_home_ask_text"
-                    className="mt-1 inline-flex min-h-11 items-center text-[15px] font-bold text-white underline underline-offset-4 focus-visible:outline-3 focus-visible:outline-focus"
+                    aria-label={t('heroAction')}
+                    data-track="ustaad_home_ask"
+                    className="press inline-flex size-16 shrink-0 items-center justify-center rounded-full bg-accent-button text-white ring-4 ring-white/15 hover:bg-accent-button-hover focus-visible:outline-3 focus-visible:outline-focus"
                   >
-                    {t('askCta')}
+                    <UstaadIcon name="mic" size={24} />
                   </Link>
+                  <div className="min-w-0 flex-1">
+                    <h2 id="ustaad-ask" className="font-heading text-lg font-extrabold tab:text-xl">
+                      {t('askTitle')}
+                    </h2>
+                    <p className="mt-0.5 text-[14px] leading-snug text-white/85">{t('askBody')}</p>
+                    {/* Kept as the card's secondary text button: it opens the full composer. */}
+                    <Link
+                      href={href('/ustaad/ask/new')}
+                      data-track="ustaad_home_ask_text"
+                      className="mt-1 inline-flex min-h-11 items-center text-[15px] font-bold text-white underline underline-offset-4 focus-visible:outline-3 focus-visible:outline-focus"
+                    >
+                      {t('askCta')}
+                    </Link>
+                  </div>
                 </div>
-              </div>
-              <ClientMessages namespaces={['ustaad.tutorial']}>
-                <CoachMark target="mic" returnFocusTo="ustaad-ask-mic" />
-              </ClientMessages>
-            </section>
+                <ClientMessages namespaces={['ustaad.tutorial']}>
+                  <CoachMark target="mic" returnFocusTo="ustaad-ask-mic" />
+                </ClientMessages>
+              </section>
+            </MemberOnly>
 
             <section aria-labelledby="ustaad-shortcuts">
               <h2 id="ustaad-shortcuts" className="sr-only">
@@ -249,17 +253,20 @@ export default async function UstaadHome({ params, searchParams }: Props) {
                         {t('feed_for_you')}
                       </Link>
                     </li>
-                    <li>
-                      <Link
-                        href={href('/ustaad?tab=following')}
-                        scroll={false}
-                        aria-current={following ? 'true' : undefined}
-                        data-track="ustaad_feed_following"
-                        className={`inline-flex min-h-11 items-center rounded-full px-4 text-sm font-bold ${following ? 'bg-surface text-ink shadow-card' : 'text-muted hover:text-ink'}`}
-                      >
-                        {t('feed_following')}
-                      </Link>
-                    </li>
+                    {/* A staff reader follows nobody: no Following tab (Q-U-STAFF1). */}
+                    <MemberOnly>
+                      <li>
+                        <Link
+                          href={href('/ustaad?tab=following')}
+                          scroll={false}
+                          aria-current={following ? 'true' : undefined}
+                          data-track="ustaad_feed_following"
+                          className={`inline-flex min-h-11 items-center rounded-full px-4 text-sm font-bold ${following ? 'bg-surface text-ink shadow-card' : 'text-muted hover:text-ink'}`}
+                        >
+                          {t('feed_following')}
+                        </Link>
+                      </li>
+                    </MemberOnly>
                   </ul>
                 </nav>
               </div>

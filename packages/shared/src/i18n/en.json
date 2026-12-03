@@ -7620,7 +7620,13 @@
       "backToSite": "Back to MechDost",
       "staffCardTitle": "You are viewing as MechDost staff",
       "staffCardBody": "Staff do not join the network, so members’ posts are not shown to you here. Check posts, reports and members in the community console.",
-      "staffCardAction": "Open the community console"
+      "staffCardAction": "Open the community console",
+      "staffReadTitle": "Staff view, read only.",
+      "staffReadBody": "You see the network as a member does. Staff cannot post, like, answer, follow or message; moderate from the ⋯ menu or Staff tools on each item.",
+      "staffReadConsole": "Open the community console",
+      "staffMemberOnlyTitle": "This page is for members",
+      "staffMemberOnlyBody": "In the staff view you read the feed, questions, jobs and profiles. Creating, saving and messages are for members only.",
+      "staffMemberOnlyAction": "Go to the network home"
     },
     "home": {
       "title": "Mechanic Network home",
@@ -8403,7 +8409,12 @@
       "reaction_restoreFailed": "Couldn't put it back. Try again.",
       "reaction_removeFailed": "Couldn't remove it, so it is back in the list.",
       "pinnedTag": "Pinned by MechDost",
-      "featuredTag": "Featured"
+      "featuredTag": "Featured",
+      "staffStatus_held": "Members do not see this post: it is held for review.",
+      "staffStatus_removed": "Members do not see this post: it was removed.",
+      "staffStatus_hidden_author": "Members do not see this post: the author deleted it.",
+      "staffStatus_expired": "Members do not see this post: it has expired.",
+      "staffStatus_other": "Members do not see this post."
     },
     "local": {
       "title": "Pin my garage",

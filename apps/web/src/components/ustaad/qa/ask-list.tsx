@@ -8,6 +8,7 @@ import { QUESTION_FILTERS, type QuestionCard, type QuestionFilter } from '@mechd
 import { localePath } from '@/lib/locale-path';
 import { ustaadClient } from '@/lib/ustaad/client';
 import { questionChip } from '@/lib/ustaad/qa-view';
+import { useUstaadStaffReader } from '@/lib/ustaad/staff-reader-state';
 import {
   AuthorLine,
   btnPrimary,
@@ -39,6 +40,9 @@ export function AskList({ filter }: { filter: QuestionFilter }) {
   const items = [...(first?.items ?? []), ...(extra?.items ?? [])];
   const next = extra ? extra.next : (first?.nextCursor ?? null);
 
+  // Q-U-STAFF1: no "For you" or "Mine" for a staff reader (no specialities, no own questions).
+  const reader = useUstaadStaffReader();
+
   async function loadMore() {
     if (!next || loadingMore) return;
     setLoadingMore(true);
@@ -57,14 +61,17 @@ export function AskList({ filter }: { filter: QuestionFilter }) {
           </h1>
           <p className="mt-1 text-[15px] leading-relaxed text-muted">{t('intro')}</p>
         </div>
-        <Link
-          href={localePath('/ustaad/ask/new', locale)}
-          className={btnPrimary}
-          data-track="ustaad_ask_open"
-        >
-          <Mic aria-hidden="true" className="size-5" />
-          {t('askCta')}
-        </Link>
+        {/* A staff reader asks nothing (Q-U-STAFF1). */}
+        {reader ? null : (
+          <Link
+            href={localePath('/ustaad/ask/new', locale)}
+            className={btnPrimary}
+            data-track="ustaad_ask_open"
+          >
+            <Mic aria-hidden="true" className="size-5" />
+            {t('askCta')}
+          </Link>
+        )}
       </header>
 
       <nav
@@ -72,7 +79,7 @@ export function AskList({ filter }: { filter: QuestionFilter }) {
         className="no-scrollbar -mx-4 -my-1.5 overflow-x-auto px-4 py-1.5 tab:mx-0 tab:px-0"
       >
         <ul className="flex w-max gap-2">
-          {QUESTION_FILTERS.map((f) => (
+          {QUESTION_FILTERS.filter((f) => !reader || f === 'all' || f === 'unanswered').map((f) => (
             <li key={f}>
               <Link
                 href={localePath(f === 'all' ? '/ustaad/ask' : `/ustaad/ask?filter=${f}`, locale)}
@@ -99,7 +106,7 @@ export function AskList({ filter }: { filter: QuestionFilter }) {
       {loaded.state === 'ok' && items.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-line-card bg-surface p-6 text-center">
           <p className="text-[15px] leading-relaxed text-ink">{t(`empty_${filter}`)}</p>
-          {filter === 'unanswered' ? null : (
+          {filter === 'unanswered' || reader ? null : (
             <Link
               href={localePath('/ustaad/ask/new', locale)}
               className={`${btnPrimary} mt-4`}

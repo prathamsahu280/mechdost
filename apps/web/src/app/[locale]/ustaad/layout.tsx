@@ -24,6 +24,7 @@ import type { Locale } from '@/i18n/routing';
 import { DATA_MODE } from '@/lib/data-mode';
 import { localePath } from '@/lib/locale-path';
 import { StaffViewBadge } from '@/components/ustaad/staff/staff-view-badge';
+import { MemberOnly } from '@/components/ustaad/staff/read-only';
 import { SIGNED_IN_HINT, ustaadHiddenOnServer } from '@/lib/signed-in-hint';
 import { publishedUstaadAccess } from '@/lib/site-config-content';
 
@@ -189,15 +190,18 @@ export default async function UstaadLayout({ children, params }: Props) {
         </div>
         <span aria-hidden="true" className="flex-1 min-[360px]:hidden min-[480px]:block min-[640px]:hidden" />
         {/* Izzat on every network screen (redesign 2026-11-30); renders nothing until the server sends a number. */}
-        <IzzatChip template={t('izzatChip', { count: '{count}' })} locale={locale} />
-        <Link
-          href={localePath('/ustaad/messages', locale)}
-          aria-label={t('messages')}
-          data-track="ustaad_header_messages"
-          className={HEADER_BTN}
-        >
-          <UstaadIcon name="message" />
-        </Link>
+        {/* Izzat and Messages are a member's own: not drawn for a staff reader (Q-U-STAFF1). */}
+        <MemberOnly>
+          <IzzatChip template={t('izzatChip', { count: '{count}' })} locale={locale} />
+          <Link
+            href={localePath('/ustaad/messages', locale)}
+            aria-label={t('messages')}
+            data-track="ustaad_header_messages"
+            className={HEADER_BTN}
+          >
+            <UstaadIcon name="message" />
+          </Link>
+        </MemberOnly>
         {/* Theme switch in the header from 768 px; under that the name, Izzat chip, Messages and bell fill it (audits 2026-12-01) and the switch lives in
             Me > My choices (founder 2026-12-01). */}
         <ThemeIconButton

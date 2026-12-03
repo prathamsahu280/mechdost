@@ -8,6 +8,7 @@ import { localePath } from '@/lib/locale-path';
 import type { ApiResult } from '@/lib/orders-api';
 import { ustaadClient, type UstaadClient } from '@/lib/ustaad/client';
 import { gateContent, memberGateView } from '@/lib/ustaad/standing-view';
+import { StaffMemberOnlyCard, StaffReadBanner } from './staff/read-only';
 import { MemberName, PehchaanTag } from './common/pehchaan-tag';
 import { StaffResignInCard } from '@/components/auth/staff-resign-in-card';
 import { UstaadNotEligible } from './not-eligible';
@@ -217,6 +218,16 @@ export function BannedGate({
   // Founder 2026-12-03: the page decides once. Staff without a membership get the staff card and an eligible
   // non-member the one join card, instead of a frame whose every section printed its own card.
   if (view === 'staff' || view === 'join') return <NonMemberCard view={view} />;
+  // Q-U-STAFF1: a staff reader gets the real Home under the one "Staff view, read only" note.
+  if (view === 'staff_read')
+    return (
+      <>
+        <div className="nav:col-span-2">
+          <StaffReadBanner />
+        </div>
+        {children}
+      </>
+    );
   // SIM-P23: a restricted or under-review member keeps the Home under the one limited banner (its sections, being
   // `section` gates, add none of their own).
   if (view === 'limited')
@@ -275,6 +286,8 @@ function NonMemberCard({ view }: { view: 'staff' | 'join' }) {
 export function AnswererOnly({ children }: { children: ReactNode }) {
   const { loaded } = useUstaad((c) => c.me(), 'gate-me');
   if (loaded.state === 'ok' && loaded.data.canAnswer === false) return null;
+  // A staff reader answers nothing (Q-U-STAFF1).
+  if (loaded.state === 'ok' && loaded.data.member === null) return null;
   return <>{children}</>;
 }
 
@@ -282,9 +295,18 @@ export function AnswererOnly({ children }: { children: ReactNode }) {
  * `section`: a block inside a page that already decided for non-members (the Home's `BannedGate`); it draws nothing
  * for them instead of a second card (founder 2026-12-03: the join card repeated down the Home).
  */
-export function MemberGate({ children, section = false }: { children: ReactNode; section?: boolean }) {
+export function MemberGate({
+  children,
+  section = false,
+  staffRead = false,
+}: {
+  children: ReactNode;
+  section?: boolean;
+  /** Q-U-STAFF1: a staff reader may read this page (read-only); other pages show them the members-only card. */
+  staffRead?: boolean;
+}) {
   const { loaded } = useUstaad((c) => c.me(), 'gate-me');
-  const content = gateContent(memberGateView(loaded), section ? 'section' : 'page');
+  const content = gateContent(memberGateView(loaded), section ? 'section' : 'page', staffRead);
   switch (content) {
     case 'loading':
       return <LoadingBlock />;
@@ -302,6 +324,17 @@ export function MemberGate({ children, section = false }: { children: ReactNode;
     case 'staff':
     case 'join':
       return <NonMemberCard view={content} />;
+    // Q-U-STAFF1: a staff reader reads the page under the one read-only note (writes hidden, refused by the API).
+    case 'staff_read':
+      return (
+        <>
+          <StaffReadBanner />
+          {children}
+        </>
+      );
+    // A member's own page (Create, Me, Messages, Saved, My network, area, location): not for a staff reader.
+    case 'staff_member_only':
+      return <StaffMemberOnlyCard />;
     // SIM-P23: a restricted or under-review member keeps the page, under the one limited banner.
     case 'limited':
       return (
