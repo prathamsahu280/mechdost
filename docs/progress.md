@@ -1,3 +1,18 @@
+## 2026-12-03 - JS budget unblocked: cold demo code out of the storefront first load (branch perf/shop-js-trim, not pushed)
+
+CI's "JS budget" (demo build) failed: `/shop` 180.0 KB gz. Measured locally on the same build (before → after, KB gz):
+`/` 171.2 → 167.9, `/shop` 179.9 → 172.1, product pages 179.0 → 171.2, compare 163.0 → 159.6, `/workshops` 175.6 →
+172.2, `/cart` 179.8 → 174.5, `/hi` 171.2 → 167.9. Splits (no behaviour change): `demo/cart-store.ts` (storage + cart)
+out of `store.ts`; `review-store.ts` out of `partner-store.ts`; `site-config-admin.ts` (writers); `i18n/product-name.ts`
+for the cart; demo `/shop` gets its first results from the server (`demoFirst`) and loads the catalogue after the page;
+home partner space reads `useHydrated` from the cart core. Guard `apps/web/test/first-load-demo-split.test.ts`. Spec 16
+"Budget incident 2026-12-03", decisions 2026-12-03. Checked: web vitest 3646/3646, lint, tsc, real-browser shop check
+(server cards = cards after load on 7 URLs, no console errors, search filters), demo-flows + shell e2e desktop 45/46 (the
+one failure, "assistant answers a bulk-order question", is pre-existing: the test opens `/` without a consent choice and
+the launcher is hidden while the privacy choice is open, CSS since 2026-11-30). Next (lead): merge, let CI's budget run
+confirm; follow-up: API-mode `/cart` still imports the demo catalogue + Hindi product text, session hooks carry the seeded
+demo accounts; fix the stale assistant e2e (add `CONSENT_DECIDED`).
+
 ## 2026-12-03 - Mechanic Network read-only staff view + in-network moderation (Q-U-STAFF1 = yes; branch feat/ustaad-staff-feed, pushed, not merged)
 
 Founder: "build the read only staff view along with the moderations that I told you to show for the users". Staff with
