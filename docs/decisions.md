@@ -5217,3 +5217,10 @@ Branch `feat/verified-since`. Interpretation (the founder said only the line abo
   say "Location verified since 2026" instead; built as above meanwhile.
 - **Deploy order:** apply 0144 before the API that selects `verified_at` (otherwise the finder and workshop pages
   fail). Q-VS-1..3 queued.
+
+## 2026-12-03 — Verified since: wording and live migration (founder)
+
+- **Q-VS-4 answered: keep "Verified since {year}" / "Verified by MechDost since {year}"** (option a, founder "go with
+  a"). Q-VS-1 (year restarts after a pin move) and Q-VS-3 (no chip on the home band or map popup) stay at their defaults.
+- **Migration 0144_workshop_verified_at applied on live** (founder "yes run it"), before the API deploy. Live had no
+  workshop rows yet, so nothing was backfilled; every workshop verified from now on gets its real date from the trigger.

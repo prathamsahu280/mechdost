@@ -859,7 +859,7 @@ Founder 2026-12-03: "yes we can do the 7th point" (Q-PARTNR-1, idea 7 only; the 
   location check), so the migration stamps the day it runs and flags it as an estimate (`verified_at_backfilled`); the
   chip says 2026, which is exact while it is applied in 2026. Options: (a) as built; (b) no date for them, so no chip
   until staff verify the location again. **Default meanwhile:** (a). Apply 0144 before 1 Jan 2027 IST either way.
-- **Q-VS-4 (Decision, P3) Wording on the workshop page.** Built: "Verified by MechDost since 2026" (like the site's
+- **Q-VS-4 (ANSWERED 2026-12-03: keep "Verified", option a)** Wording on the workshop page.** Built: "Verified by MechDost since 2026" (like the site's
   "verified workshops"). What staff actually check is the location (plus approval to publish). Options: (a) as built;
   (b) "Location verified by MechDost since 2026". The finder card says "Verified since 2026" either way. **Default
   meanwhile:** (a).
