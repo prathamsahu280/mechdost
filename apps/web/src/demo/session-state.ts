@@ -6,7 +6,7 @@
 import { useSyncExternalStore } from 'react';
 import { customerAllowed } from './customer-blocks';
 import type { PasswordHash } from './passwords';
-import { demoStorage } from './store';
+import { demoStorage } from './cart-store';
 import { syncSignedInHint } from '@/lib/signed-in-hint';
 import { partnerKindsOf, syncPartnerHint, type PartnerKind } from '@/lib/partner-space';
 import type { VehicleType } from '@mechdost/shared/vehicles';

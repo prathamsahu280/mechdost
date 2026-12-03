@@ -14,7 +14,7 @@ import {
   upgradeLegacyLines,
   useCart,
   MAX_QTY,
-} from '@/demo/store';
+} from '@/demo/cart-store';
 import { DATA_MODE, QUOTES_AVAILABLE } from '@/lib/data-mode';
 import { DEFAULT_PIN, useCartPricing } from '@/lib/use-cart-pricing';
 import { formatPrice } from '@/lib/format';

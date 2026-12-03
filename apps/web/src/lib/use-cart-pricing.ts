@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { CheckoutQuote } from '@mechdost/shared/checkout-api';
 import { priceCart } from '@/demo/cart-pricing';
 import type { CategoryKey } from '@/demo/catalogue';
-import type { CartLine } from '@/demo/store';
+import type { CartLine } from '@/demo/cart-store';
 import { DATA_MODE } from './data-mode';
 
 /** What the cart and checkout render: the same shape whether prices come from the demo or the API. */

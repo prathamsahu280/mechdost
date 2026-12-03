@@ -29,7 +29,7 @@ describe('cart pill keeps the header light', () => {
   });
 
   it('writes the cart-slug cookie only when real data feeds the suggestions', () => {
-    expect(src('demo/store.ts')).toMatch(/DATA_MODE === 'api' && key === KEYS\.cart/);
+    expect(src('demo/cart-store.ts')).toMatch(/DATA_MODE === 'api' && key === KEYS\.cart/);
   });
 });
 

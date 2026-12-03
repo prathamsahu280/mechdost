@@ -78,7 +78,8 @@ import {
   type DemoQuote,
   type RoutingState,
 } from '@/demo/store';
-import { moderateReview, useApplications, useReviews } from '@/demo/partner-store';
+import { useApplications } from '@/demo/partner-store';
+import { moderateReview, useReviews } from '@/demo/review-store';
 import { postQuoteMessage, sendOffer, useQuotes } from '@/demo/quote-store';
 import { takesNewWork } from '@/demo/partner-status';
 import { DEMO_WORKSHOPS } from '@/demo/workshops';
