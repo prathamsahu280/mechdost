@@ -2065,6 +2065,7 @@ export function mocksFor(c: AuditCase): Mock[] {
     case 'API-USTAAD-TAG-SAVED':
       return ustaadTagSavedMocks();
     case 'API-SVC-HOMEFIND':
+    case 'API-WS-VERIFIED-SINCE':
       return homeFinderMocks(c);
     case 'API-SVC-HOMEREQ':
       return homeRequestMocks(c);

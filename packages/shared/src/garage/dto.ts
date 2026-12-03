@@ -95,6 +95,8 @@ export const PartHealthDto = z.object({
   lastCheckedAt: IsoInstant.nullable(),
   source: z.enum(PART_SOURCES).nullable(),
   workshopName: z.string().nullable(),
+  /** The checking workshop's Hindi name for /hi (rule 10); absent in older answers, null when it has none. */
+  workshopNameHi: z.string().nullable().optional(),
   checkId: Id.nullable(),
 });
 export type PartHealthDto = z.infer<typeof PartHealthDto>;
@@ -134,6 +136,8 @@ export const ServiceLogDto = z.object({
   partsPaise: Paise.nullable(),
   totalPaise: Paise.nullable(),
   workshop: z.string().nullable(),
+  /** A MechDost job's workshop name in Hindi for /hi (rule 10); null for owner entries; absent in older answers. */
+  workshopHi: z.string().nullable().optional(),
   source: z.enum(PART_SOURCES),
   /** Set for a MechDost job (opens /service/<code>); null for an owner entry. */
   requestCode: z.string().nullable(),

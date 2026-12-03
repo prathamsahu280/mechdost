@@ -581,7 +581,8 @@ async function prepareApi(page: Page, c: AuditCase): Promise<string[]> {
     await settleApi(page);
   }
   // Home servicing: switch the finder to "At my home" and pick the first pinned address.
-  if (c.code === 'API-SVC-HOMEFIND' && c.state.mode === 'home') {
+  // The chip row (API-WS-VERIFIED-SINCE) uses the same home listing: it needs no PIN typed.
+  if ((c.code === 'API-SVC-HOMEFIND' && c.state.mode === 'home') || c.code === 'API-WS-VERIFIED-SINCE') {
     await main.locator('input[name="serviceMode"][value="home"]').check({ force: true });
     await settleApi(page);
     const pick = main.locator('#finder-home-address');

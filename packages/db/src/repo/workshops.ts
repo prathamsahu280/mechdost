@@ -88,6 +88,11 @@ export interface NearbyWorkshop {
   /** Home servicing (null when the workshop does not do home visits). */
   home: { radiusKm: number; visitFeePaise: number } | null;
   services: MenuItem[];
+  /**
+   * IST year MechDost verified the location (`verified_at`, decision 2026-12-03), for the "Verified since {year}" chip;
+   * null when no date is known. The API also sends null while the admin switch `workshops.verified_since_chip` is off.
+   */
+  verifiedSinceYear: number | null;
 }
 
 interface MenuRow {
@@ -160,12 +165,14 @@ interface WorkshopRow {
   home_service: boolean;
   home_radius_km: unknown;
   home_visit_fee_paise: unknown;
+  verified_year: unknown;
 }
 
 const WORKSHOP_COLUMNS = sql.raw(`w.id, w.slug, w.name, w.name_hi, w.area, w.area_hi, w.address_line,
   w.address_line_hi, w.pincode, ST_Y(w.location::geometry) as lat, ST_X(w.location::geometry) as lng,
   w.vehicle_types, w.ev_basic, w.pickup, w.hours, w.rating_avg, w.rating_count, w.gst_registered,
-  w.home_service, w.home_radius_km, w.home_visit_fee_paise`);
+  w.home_service, w.home_radius_km, w.home_visit_fee_paise,
+  extract(year from w.verified_at at time zone 'Asia/Kolkata')::int as verified_year`);
 
 function toPublic(r: WorkshopRow, locale: ServiceLocale, services: MenuItem[]): NearbyWorkshop {
   return {
@@ -189,6 +196,7 @@ function toPublic(r: WorkshopRow, locale: ServiceLocale, services: MenuItem[]): 
       ? { radiusKm: num(r.home_radius_km), visitFeePaise: num(r.home_visit_fee_paise) }
       : null,
     services,
+    verifiedSinceYear: numOrNull(r.verified_year),
   };
 }
 

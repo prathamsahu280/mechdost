@@ -112,6 +112,9 @@ export function workshop(
         homeAvailable: true,
       },
     ],
+    // "Verified since {year}" (API-WS-VERIFIED-SINCE): every card, every other card, or none.
+    verifiedSinceYear:
+      c.state.verified === 'none' || (c.state.verified === 'mixed' && n % 2 === 0) ? null : 2026,
     ...over,
   };
 }

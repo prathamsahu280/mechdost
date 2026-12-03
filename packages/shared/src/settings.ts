@@ -161,6 +161,11 @@ export const OPERATIONAL_SETTINGS = {
    */
   'garage.vehicle_photos_enabled': { kind: 'boolean', default: true, globalOnly: true },
   /*
+   * "Verified since {year}" chip on workshop cards and pages (founder 2026-12-03, research idea 7). Off: the public
+   * workshop answers carry no year and the cards show "Location checked" as before.
+   */
+  'workshops.verified_since_chip': { kind: 'boolean', default: true, globalOnly: true },
+  /*
    * My Garage AI (decision 2026-11-29). All of it is also off unless GARAGE_AI_ENABLED=true and the key is set; these
    * are the admin's switches and caps on top. One switch per feature; a site-wide daily number of model calls; per-person
    * daily limits; and the most one vehicle may spend per month (paise; the server estimates tokens x price and refuses

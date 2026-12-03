@@ -120,6 +120,7 @@ async function fetchHistoryRows(tx: Tx, vehicleIds: readonly string[], userId: s
       services: serviceRequests.services,
       odometerKm: serviceRequests.odometerKm,
       workshop: workshops.name,
+      workshopHi: workshops.nameHi,
       estimateId: serviceBills.estimateId,
       totalPaise: serviceBills.totalPaise,
       billedAt: serviceBills.billedAt,
@@ -184,6 +185,7 @@ function shapeHistory(vehicleId: string, rows: HistoryRows): ServiceLogDto[] {
         partsPaise: null,
         totalPaise: j.totalPaise,
         workshop: j.workshop,
+        workshopHi: j.workshopHi,
         source: 'workshop',
         requestCode: j.code,
         version: null,
@@ -206,6 +208,7 @@ function shapeHistory(vehicleId: string, rows: HistoryRows): ServiceLogDto[] {
         partsPaise: parts,
         totalPaise: labour === null && parts === null ? null : (labour ?? 0) + (parts ?? 0),
         workshop: l.workshopName,
+        workshopHi: null,
         source: 'owner',
         requestCode: null,
         version: l.version,
@@ -227,6 +230,7 @@ interface PartCheckRow {
   odometerKm: number | null;
   checkedOn: string;
   workshopName: string | null;
+  workshopNameHi: string | null;
 }
 
 /** The newest check of each part of each vehicle in one query (index `vehicle_part_checks_latest_idx`). */
@@ -247,6 +251,7 @@ async function latestChecksMany(
       odometerKm: vehiclePartChecks.odometerKm,
       checkedOn: vehiclePartChecks.checkedOn,
       workshopName: workshops.name,
+      workshopNameHi: workshops.nameHi,
     })
     .from(vehiclePartChecks)
     .leftJoin(workshops, eq(workshops.id, vehiclePartChecks.workshopId))
@@ -311,6 +316,7 @@ function partDto(
       lastCheckedAt: null,
       source: null,
       workshopName: null,
+      workshopNameHi: null,
       checkId: null,
     };
   }
@@ -329,6 +335,7 @@ function partDto(
     lastCheckedAt: istStartOfDay(c.checkedOn).toISOString(),
     source: c.source as 'owner' | 'workshop',
     workshopName: c.workshopName,
+    workshopNameHi: c.workshopNameHi,
     checkId: c.id,
   };
 }

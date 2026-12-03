@@ -9,6 +9,7 @@ import {
   findNearbyWorkshops,
   getAdminWorkshop,
   getPublicWorkshop,
+  globalFlagSetting,
   listAdminWorkshops,
   listWorkshopChanges,
   setWorkshopStanding,
@@ -45,6 +46,15 @@ import { body, conflict, json, Locale, PublicWorkshop } from './service-schemas'
  */
 export const WORKSHOPS_RATE: RateRule = { name: 'workshops_ip', limit: 120, windowSeconds: 60 };
 const CACHE = 'public, max-age=30, stale-while-revalidate=120';
+
+/** The admin switch `workshops.verified_since_chip` (decision 2026-12-03): off sends no year, so no chip anywhere. */
+async function verifiedSince<T extends { verifiedSinceYear: number | null }>(
+  deps: AppDeps,
+  rows: T[],
+): Promise<T[]> {
+  if (rows.length === 0 || (await globalFlagSetting(deps.db, 'workshops.verified_since_chip'))) return rows;
+  return rows.map((r) => ({ ...r, verifiedSinceYear: null }));
+}
 
 const Slug = z
   .string()
@@ -313,12 +323,13 @@ export function workshopPublicRoutes(deps: AppDeps) {
         locale: q.locale,
       });
       c.header('Cache-Control', CACHE);
-      return c.json(r, 200);
+      return c.json({ ...r, workshops: await verifiedSince(deps, r.workshops) }, 200);
     })
     .openapi(detail, async (c) => {
-      const w = await getPublicWorkshop(deps.db, c.req.valid('param').slug, c.req.valid('query').locale);
+      const found = await getPublicWorkshop(deps.db, c.req.valid('param').slug, c.req.valid('query').locale);
+      const [w] = await verifiedSince(deps, [found]);
       c.header('Cache-Control', CACHE);
-      return c.json({ ...w, labourPromiseDays: await currentLabourPromiseDays(deps.db) }, 200);
+      return c.json({ ...(w ?? found), labourPromiseDays: await currentLabourPromiseDays(deps.db) }, 200);
     });
 }
 

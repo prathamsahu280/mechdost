@@ -68,6 +68,17 @@ export const workshops = pgTable(
     /** Bills carry GST only when registered (0 % otherwise; `computeServiceBill`). */
     gstRegistered: boolean().notNull().default(false),
     locationVerified: boolean().notNull().default(false),
+    /**
+     * When MechDost staff verified the location ("Verified since {year}", decision 2026-12-03). Owned by the trigger
+     * `workshops_stamp_verified_at` (0144): stamped when `location_verified` turns true, kept while it stays true
+     * (writes are ignored), cleared when it turns false. Never earlier than the real moment.
+     */
+    verifiedAt: ts(),
+    /**
+     * True when `verified_at` was set by the 0144 backfill: the migration time, an upper bound ("verified no later
+     * than"), since no earlier record of the moment survived. Data consumers must not read it as the exact moment.
+     */
+    verifiedAtBackfilled: boolean().notNull().default(false),
     published: boolean().notNull().default(false),
     /** Standing, set by staff only (decision 2026-11-01): approved ↔ paused → suspended, with a reason. */
     status: text().notNull().default('approved'),
@@ -105,6 +116,7 @@ export const workshops = pgTable(
       sql`${t.status} = 'approved' or (coalesce(char_length(${t.statusReason}), 0) >= 5 and ${t.statusChangedBy} is not null)`,
     ),
     check('workshops_published_needs_location', sql`not ${t.published} or ${t.locationVerified}`),
+    check('workshops_verified_at_needs_location', sql`${t.locationVerified} or ${t.verifiedAt} is null`),
     check(
       'workshops_gstin_format',
       sql`${t.gstin} is null or ${t.gstin} ~ '^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$'`,

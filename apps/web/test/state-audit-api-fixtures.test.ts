@@ -32,6 +32,7 @@ describe('API-mode audit fixtures (Q106)', () => {
       'API-NAV-ADMIN',
       'API-NAV-ACCOUNT',
       'API-SVC-HOMEFIND',
+      'API-WS-VERIFIED-SINCE',
       'API-SVC-HOMEREQ',
       'API-WS-HOMEJOB',
       'API-WS-PHOTOS',

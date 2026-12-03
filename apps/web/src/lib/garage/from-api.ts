@@ -56,7 +56,8 @@ function part(p: ApiPart, hi: boolean): PartHealthDto {
     replaceBy: p.replaceBy,
     lastCheckedAt: p.lastCheckedAt,
     source: p.source,
-    workshopName: p.workshopName,
+    // The workshop's Hindi name on /hi when it has one (rule 10, 2026-12-03).
+    workshopName: (hi ? p.workshopNameHi : null) ?? p.workshopName,
     flagged: false,
     checkId: p.checkId,
   };
@@ -88,7 +89,8 @@ function log(l: ApiLog, hi: boolean): ServiceLogDto {
     id: l.id,
     date: l.date,
     km: l.km,
-    workshopName: l.workshop,
+    // A MechDost job shows the workshop's Hindi name on /hi; an owner entry keeps the owner's own words.
+    workshopName: (hi ? l.workshopHi : null) ?? l.workshop,
     source: mechdost ? 'mechdost' : 'owner',
     code: l.requestCode,
     version: l.version,

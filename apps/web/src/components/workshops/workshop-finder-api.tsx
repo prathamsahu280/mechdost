@@ -516,9 +516,11 @@ function WorkshopCardApi({
         )}
       </div>
       <ul className="mt-3 flex flex-wrap gap-2 text-[11px] font-bold">
-        <li className="inline-flex items-center gap-1 rounded-lg bg-pill px-2 py-1 text-ink">
+        <li className="inline-flex items-center gap-1 rounded-lg bg-pill px-2 py-1 whitespace-nowrap text-ink">
           <BadgeCheck aria-hidden="true" className="size-4 shrink-0 text-success" />
-          {t('checked')}
+          {/* The year MechDost verified the location (decision 2026-12-03); without one, the plain check as before.
+              A string, so the year is never grouped as "2,026". */}
+          {ws.verifiedSinceYear ? t('verifiedSince', { year: String(ws.verifiedSinceYear) }) : t('checked')}
         </li>
         {ws.pickup ? (
           <li className="inline-flex items-center gap-1 rounded-lg bg-pill px-2 py-1 text-ink">
