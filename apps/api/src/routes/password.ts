@@ -10,7 +10,7 @@ import { enforceRate, rateLimit, RATE_RULES } from '../middleware/rate-limit';
 import type { RateRule } from '../rate-limit/limiter';
 import type { AppDeps, AppEnv } from '../types';
 import { validationHook } from '../validation';
-import { closed, unavailable } from './auth';
+import { closed, throttleKey, unavailable, waitError } from './auth';
 import { errorResponses } from './schemas';
 
 /**
@@ -18,9 +18,10 @@ import { errorResponses } from './schemas';
  * password", research doc § 7). Account → Profile → Security calls this instead of the browser changing the password with
  * Firebase, because a Firebase password change ends every session of the account (verified on the Auth Emulator).
  *
- * - Signed in, revocation checked. The current password is proved again server side (`PasswordAuthority.check`); wrong
- *   guesses are counted per account **before** the check (5 per 15 minutes, fail closed) so a stolen session cannot
- *   guess the password, and are separate from the sign-in lockout (they never lock the person out of signing in).
+ * - Signed in, revocation checked. The current password is proved again server side (`PasswordAuthority.check`); every
+ *   check is counted **before** it on the account's sign-in count (Q-SEC-3, decision 2026-12-03: one count per
+ *   account, growing waits, fail closed), so a stolen session cannot guess faster than a sign-in form could, and a
+ *   guesser cannot get a second budget here. A right current password clears the count.
  * - The new password follows the shared policy (`@mechdost/shared/password-policy`), checked here, not only in the form.
  * - Only requests that reach the change count against the per-hour limit (5), so mistyped current passwords do not use it up.
  * - `signOutOthers` false (default): the other devices' rows are stamped with Firebase's `tokensValidAfterTime` of this
@@ -33,12 +34,6 @@ export const PASSWORD_CHANGE_RATE: RateRule = {
   name: 'pw_change',
   limit: 5,
   windowSeconds: 3600,
-  failClosed: true,
-};
-export const PASSWORD_WRONG_RATE: RateRule = {
-  name: 'pw_change_wrong',
-  limit: 5,
-  windowSeconds: 900,
   failClosed: true,
 };
 
@@ -91,8 +86,11 @@ export function passwordRoutes(deps: AppDeps, cache: SessionCache) {
     )
       throw new ApiError(400, 'WEAK_PASSWORD', 'That password is too easy to guess — choose another');
 
-    // Counted before the check, like sign-in: parallel guesses cannot slip through a read-then-count.
-    await closed(() => enforceRate(c, deps.rateLimiter, PASSWORD_WRONG_RATE, user.id));
+    // Counted before the check on the account's sign-in count (same key as `POST /v1/auth/password`), so parallel
+    // guesses cannot slip through a read-then-count and a try inside the wait never reaches Firebase.
+    const key = throttleKey({ userId: user.id }, '', deps.keyring);
+    const turn = await closed(() => deps.signInThrottle.take(key));
+    if (!turn.allowed) throw waitError(c, turn.retryAfterSeconds);
     let verified: string | null;
     try {
       const email = await passwordAuth.emailOf(user.firebaseUid);
@@ -105,7 +103,7 @@ export function passwordRoutes(deps: AppDeps, cache: SessionCache) {
     }
     if (verified !== user.firebaseUid)
       throw new ApiError(401, 'INVALID_CURRENT_PASSWORD', 'The current password is not right');
-    await closed(() => deps.rateLimiter.reset(PASSWORD_WRONG_RATE, user.id));
+    await closed(() => deps.signInThrottle.clear(key));
     await closed(() => enforceRate(c, deps.rateLimiter, PASSWORD_CHANGE_RATE, user.id));
 
     // Firebase's boundary BEFORE the change (security review 2026-11-29): only device rows that were still valid sessions

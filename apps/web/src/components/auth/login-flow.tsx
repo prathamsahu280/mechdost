@@ -49,6 +49,7 @@ import { AUTH_MODE } from '@/lib/auth/mode';
 import { PhonePrefix } from '@/components/ui/phone-prefix';
 import { RECAPTCHA_HOST_CLASS, RecaptchaNotice } from './recaptcha-notice';
 import { useAutoSubmitCode } from '@/lib/auth/use-auto-submit-code';
+import { waitMessage, waitRemaining } from '@/lib/auth/signin-wait';
 import { PasswordField, authInput, authInputBase } from './password-field';
 import { SessionEndedNotice } from './session-ended-notice';
 import { IconTile, type IconGlyph } from '../ui/icon-tile';
@@ -136,6 +137,8 @@ interface FormError {
   message: string;
   field: string;
   seq: number;
+  /** The account's sign-in wait (Q-SEC-3): shown as a countdown, cleared when the wait ends. */
+  wait?: boolean;
 }
 /** What a busy action ended with: `leaving` keeps the button busy through the navigation. */
 type Outcome = 'leaving' | undefined;
@@ -215,6 +218,13 @@ export function LoginFlow() {
   const root = useRef<HTMLDivElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
   const seq = useRef(0);
+  /**
+   * Growing wait after failed password tries (Q-SEC-3, decision 2026-12-03): when the next try may be sent (epoch ms).
+   * The message is said once when the wait starts and once when it ends; the countdown on screen is not announced.
+   */
+  const [waitUntil, setWaitUntil] = useState<number | null>(null);
+  const [clock, setClock] = useState(0);
+  const waitLeft = waitRemaining(waitUntil, clock);
 
   // Every step change — including to the same step — moves focus into the new content (counter, not step).
   useEffect(() => {
@@ -236,6 +246,24 @@ export function LoginFlow() {
     if (el && el !== document.activeElement) el.focus();
     else announce(error.message, 'assertive');
   }, [error, announce, clear]);
+
+  // The wait's countdown: one tick a second while it runs; at the end the button works again and that is said once.
+  useEffect(() => {
+    if (waitUntil === null) return;
+    const tick = window.setInterval(() => {
+      const now = Date.now();
+      setClock(now);
+      if (now >= waitUntil) {
+        window.clearInterval(tick);
+        setWaitUntil(null);
+        setError((e) => (e?.wait ? null : e));
+        announce(t('waitOver'));
+      }
+    }, 1000);
+    return () => {
+      window.clearInterval(tick);
+    };
+  }, [waitUntil, announce, t]);
 
   // Real mode: while the person types, fetch what the button needs next — Firebase's code, Cloudflare's script
   // and connections to the hosts the sign-in talks to — so pressing it does not wait for downloads (2026-11-23).
@@ -304,6 +332,37 @@ export function LoginFlow() {
   const failForm = (message: string) => {
     fail(message, '');
   };
+
+  /** The words for a wait of `seconds` (`auth.wait*`, en + hi). */
+  function waitText(seconds: number): string {
+    const m = waitMessage(seconds);
+    switch (m.key) {
+      case 'waitSeconds':
+        return t('waitSeconds', m.values);
+      case 'waitMinutes':
+        return t('waitMinutes', m.values);
+      case 'locked':
+        return t('locked', m.values);
+      case 'waitTomorrow':
+        return t('waitTomorrow');
+    }
+  }
+
+  /** The API refused a password try inside the account's wait: show it, block the button, say it once. */
+  function startWait(seconds: number, flow: 'password' | 'staff_code' | 'reset') {
+    const s = Math.min(86_400, Math.max(1, Math.ceil(seconds)));
+    const now = Date.now();
+    setClock(now);
+    setWaitUntil(now + s * 1000);
+    track('auth_signin_throttled', { waitSeconds: s, flow, path: window.location.pathname });
+    failWait(s);
+  }
+
+  /** A form-level error that belongs to the wait: it counts down on screen and goes when the wait ends. */
+  function failWait(seconds: number) {
+    seq.current += 1;
+    setError({ message: waitText(seconds), field: '', seq: seq.current, wait: true });
+  }
 
   /** Runs one busy action: ignores repeats (Enter twice), announces slow work, never leaves the form stuck. */
   async function guarded(busyLabel: string, task: () => Promise<Outcome>) {
@@ -512,14 +571,14 @@ export function LoginFlow() {
   const formErrorShown = error?.field === '';
   const formError = formErrorShown ? (
     <p id="login-form-error" className="mt-4 text-sm font-bold text-error">
-      {error.message}
+      {error.wait && waitLeft > 0 ? waitText(waitLeft) : error.message}
     </p>
   ) : null;
 
   const submit = (label: string, busyLabel: string) => (
     <button
       type="submit"
-      aria-disabled={busy || undefined}
+      aria-disabled={busy || waitLeft > 0 || undefined}
       aria-describedby={formErrorShown ? 'login-form-error' : undefined}
       className={`${primary} mt-5`}
     >
@@ -584,6 +643,11 @@ export function LoginFlow() {
   async function onSignIn(e: SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
     if (busyRef.current) return;
+    // Inside the wait nothing is sent (the API would refuse it anyway); the message is said again.
+    if (waitLeft > 0) {
+      failWait(waitLeft);
+      return;
+    }
     const data = new FormData(e.currentTarget);
     const password = text(data, 'password');
     if (!identifier.trim()) {
@@ -602,8 +666,7 @@ export function LoginFlow() {
     if (!result.ok) {
       track('click', { id: 'login_password_failed', path: window.location.pathname });
       if (result.reason === 'locked') {
-        const minutes = Math.max(1, Math.ceil((result.until - Date.now()) / 60_000));
-        failForm(t('locked', { minutes }));
+        startWait((result.until - Date.now()) / 1000, 'password');
       } else if (result.reason === 'blocked') {
         failForm(t('blocked'));
       } else {
@@ -636,7 +699,11 @@ export function LoginFlow() {
     // While the API answers, fetch the likely next page (a customer's landing), so the move after the answer does not
     // wait for its download (a prefetch only; nothing is shown before the sign-in succeeds).
     router.prefetch(afterSignInPath({ next, role: 'customer', locale }));
-    const res = await signInChecked(r, { identifier: who, password }, { attempt });
+    let res = await signInChecked(r, { identifier: who, password }, { attempt });
+    // Right after a phone-code reset, someone else's guesses may have left the account waiting: the fresh session of
+    // this reset proves it is the owner, and the API lets that skip the wait (Q-SEC-3). One more try, with the token.
+    if (res && !res.ok && res.reason === 'locked' && flow === 'reset')
+      res = await signInChecked(r, { identifier: who, password, phoneToken: true }, { attempt });
     if (!res) {
       reportTiming(attempt, 'bot_check_failed');
       return undefined;
@@ -646,7 +713,7 @@ export function LoginFlow() {
       track('click', { id: 'login_password_failed', path: window.location.pathname });
       if (res.reason === 'invalid') fail(t('errSignIn'), 'login-password');
       else if (res.reason === 'locked')
-        failForm(t('locked', { minutes: Math.max(1, Math.ceil((res.retryAfterSeconds ?? 900) / 60)) }));
+        startWait(res.retryAfterSeconds ?? 60, flow === 'reset' ? 'reset' : 'password');
       else if (res.reason === 'turnstile') failForm(t('errBotCheck'));
       else if (res.reason === 'blocked') failForm(t('blocked'));
       else if (res.reason === 'network') failForm(t('errNetwork'));
@@ -773,6 +840,7 @@ export function LoginFlow() {
         else if (!res.ok && res.reason === 'staff_mismatch') failForm(t('errStaffOtherAccount'));
         else if (!res.ok && res.reason === 'turnstile') failForm(t('errBotCheck'));
         else if (!res.ok && res.reason === 'blocked') failForm(t('blocked'));
+        else if (!res.ok && res.reason === 'locked') startWait(res.retryAfterSeconds ?? 60, 'staff_code');
         else failForm(t('errUnavailable'));
         return undefined;
       }

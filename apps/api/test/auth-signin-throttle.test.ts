@@ -1,0 +1,232 @@
+/**
+ * Q-SEC-3 (founder 2026-12-03): failed password sign-ins count per ACCOUNT (phone and email of one account share one
+ * count; an unknown identifier gets its own keyed-hash count and behaves the same) and, instead of a hard 15-minute
+ * lock, each miss past the first three makes the next try wait longer (2 s → 5 min). A try inside the wait is answered
+ * 429 + Retry-After and never reaches Firebase; a successful sign-in clears the count; the store failing refuses.
+ */
+import { beforeAll, describe, expect, it } from 'vitest';
+import { ensureUser, grantRole } from '@mechdost/db/repo';
+import { SIGNIN_FREE_MISSES } from '@mechdost/shared/auth';
+import { MemorySignInThrottle, type SignInThrottle } from '../src/auth/signin-throttle';
+import { RateLimitUnavailable } from '../src/rate-limit/limiter';
+import { bearer, buildApp, FakePasswordAuthority, FakeTurnstile, type ErrorJson } from './helpers';
+
+const HUMAN = 'turnstile-ok-0000000000';
+let clock = Date.now();
+const now = () => clock;
+const advance = (seconds: number) => {
+  clock += seconds * 1000;
+};
+
+let ctx: Awaited<ReturnType<typeof buildApp>>;
+let auth: FakePasswordAuthority;
+
+async function account(n: string, opts: { staff?: boolean } = {}) {
+  const firebaseUid = `thr-${n}`;
+  const phone = `+9198666666${n}`;
+  const email = `thr-${n}@example.com`;
+  const user = await ensureUser(ctx.db, { firebaseUid, phone, email, emailVerified: true });
+  auth.add(email, firebaseUid, 'Raipur@2026');
+  if (opts.staff) await grantRole(ctx.db, { userId: user.id, role: 'super_admin', grantedBy: null });
+  return { user, firebaseUid, phone, email };
+}
+
+// A new address per request: the per-IP limits (60 an hour) are not what these tests are about.
+let ipN = 0;
+const nextIp = () => {
+  ipN += 1;
+  return `198.51.${String(Math.floor(ipN / 250))}.${String((ipN % 250) + 1)}`;
+};
+
+const signIn = (
+  body: Record<string, unknown>,
+  headers: Record<string, string> = {},
+  app: Awaited<ReturnType<typeof buildApp>>['app'] = ctx.app,
+) =>
+  app.request('/v1/auth/password', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-forwarded-for': nextIp(), ...headers },
+    body: JSON.stringify({ turnstileToken: HUMAN, ...body }),
+  });
+
+const codeOf = async (r: Response) => ((await r.json()) as ErrorJson).error.code;
+
+beforeAll(async () => {
+  auth = new FakePasswordAuthority();
+  ctx = await buildApp({
+    passwordAuth: auth,
+    turnstile: new FakeTurnstile([HUMAN]),
+    signInThrottle: new MemorySignInThrottle(now),
+    env: { TRUSTED_PROXY_HOPS: '1' },
+  });
+});
+
+describe('sign-in: per-account count with growing delays', () => {
+  it('the phone and the email of one account share one count', async () => {
+    const a = await account('01');
+    // Three free misses, alternating how the account is named: all three count against the same account.
+    await signIn({ identifier: a.phone, password: 'wrong-1' });
+    await signIn({ identifier: a.email, password: 'wrong-2' });
+    await signIn({ identifier: '98666 66601', password: 'wrong-3' });
+    // The fourth miss (any identifier of the account) starts the first wait.
+    expect((await signIn({ identifier: a.email.toUpperCase(), password: 'wrong-4' })).status).toBe(401);
+    const waiting = await signIn({ identifier: a.phone, password: 'Raipur@2026' });
+    expect(waiting.status).toBe(429);
+    expect(waiting.headers.get('retry-after')).toBe('2');
+  });
+
+  it('follows the schedule: free, free, free, then 2 s, 5 s, 15 s, 30 s, 60 s, 120 s, 300 s', async () => {
+    const a = await account('02');
+    const expected = [0, 0, 0, 2, 5, 15, 30, 60, 120, 300, 300];
+    for (const wait of expected) {
+      const miss = await signIn({ identifier: a.email, password: 'wrong' });
+      expect(miss.status).toBe(401);
+      if (wait > 0) {
+        advance(wait - 1);
+        const early = await signIn({ identifier: a.email, password: 'wrong' });
+        expect(early.status).toBe(429);
+        expect(early.headers.get('retry-after')).toBe('1');
+        advance(1);
+      }
+    }
+  });
+
+  it('a try inside the wait is 429 with Retry-After and the seconds in the body, and never reaches Firebase', async () => {
+    const a = await account('03');
+    for (let i = 0; i <= SIGNIN_FREE_MISSES; i++)
+      await signIn({ identifier: a.email, password: `w-${String(i)}` });
+    const checks = auth.checks.length;
+    const res = await signIn({ identifier: a.email, password: 'Raipur@2026' });
+    expect(res.status).toBe(429);
+    expect(res.headers.get('retry-after')).toBe('2');
+    const body = (await res.json()) as ErrorJson & { error: { details?: { retryAfterSeconds?: number } } };
+    expect(body.error.code).toBe('ACCOUNT_LOCKED');
+    expect(body.error.details).toEqual({ retryAfterSeconds: 2 });
+    expect(auth.checks.length).toBe(checks);
+    // A refused try neither counts nor extends the wait: the right password works as soon as it ends.
+    advance(2);
+    expect((await signIn({ identifier: a.email, password: 'Raipur@2026' })).status).toBe(200);
+  });
+
+  it('a successful sign-in clears the count', async () => {
+    const a = await account('04');
+    for (let i = 0; i < SIGNIN_FREE_MISSES; i++)
+      await signIn({ identifier: a.phone, password: `w-${String(i)}` });
+    expect((await signIn({ identifier: a.email, password: 'Raipur@2026' })).status).toBe(200);
+    // Three free misses again, no wait in between.
+    for (let i = 0; i < SIGNIN_FREE_MISSES; i++)
+      expect((await signIn({ identifier: a.phone, password: `again-${String(i)}` })).status).toBe(401);
+  });
+
+  it('an unknown identifier behaves exactly like an account: same answers, same Firebase work, same waits', async () => {
+    const a = await account('05');
+    const known: { status: number; code: string; retry: string | null }[] = [];
+    const unknown: typeof known = [];
+    const run = async (identifier: string, out: typeof known) => {
+      for (let i = 0; i < 5; i++) {
+        const r = await signIn({ identifier, password: `w-${String(i)}` });
+        out.push({ status: r.status, code: await codeOf(r), retry: r.headers.get('retry-after') });
+      }
+    };
+    const before = auth.checks.length;
+    await run(a.email, known);
+    const mid = auth.checks.length;
+    await run('nobody-05@example.com', unknown);
+    expect(unknown).toEqual(known);
+    expect(auth.checks.length - mid).toBe(mid - before);
+  });
+
+  it('parallel guesses: at most the free misses reach Firebase at once', async () => {
+    const a = await account('06');
+    const before = auth.checks.length;
+    const results = await Promise.all(
+      Array.from({ length: 10 }, async (_, i) =>
+        signIn({ identifier: a.phone, password: `guess-${String(i)}` }),
+      ),
+    );
+    expect(auth.checks.length - before).toBeLessThanOrEqual(SIGNIN_FREE_MISSES + 1);
+    expect(results.filter((r) => r.status === 429)).toHaveLength(10 - (SIGNIN_FREE_MISSES + 1));
+  });
+
+  it('lock-out-a-victim: an attacker keeping the account at the cap delays the owner only by the current wait', async () => {
+    const a = await account('07');
+    // The attacker burns the account up to the 5-minute cap and keeps re-arming it at each expiry.
+    for (const wait of [0, 0, 0, 2, 5, 15, 30, 60, 120, 300]) {
+      await signIn({ identifier: a.email, password: 'attacker' });
+      advance(wait);
+    }
+    await signIn({ identifier: a.email, password: 'attacker' }); // re-armed: 300 s from now
+    advance(120);
+    // The owner tries in the middle of the wait: refused, told how long, and the try costs them nothing.
+    const owner = await signIn({ identifier: a.phone, password: 'Raipur@2026' });
+    expect(owner.status).toBe(429);
+    expect(Number(owner.headers.get('retry-after'))).toBe(180);
+    // The attacker fires again inside the wait: refused too, and the wait does not grow.
+    expect((await signIn({ identifier: a.email, password: 'attacker-2' })).status).toBe(429);
+    advance(180);
+    // At the end of the wait the owner is first through and the count is cleared.
+    expect((await signIn({ identifier: a.phone, password: 'Raipur@2026' })).status).toBe(200);
+    expect((await signIn({ identifier: a.email, password: 'attacker-3' })).status).toBe(401);
+    expect((await signIn({ identifier: a.email, password: 'attacker-4' })).status).toBe(401);
+  });
+
+  it('a fresh Firebase session of the same account (just reset by phone code) skips the wait and clears it', async () => {
+    const a = await account('08');
+    for (let i = 0; i < 8; i++) {
+      await signIn({ identifier: a.email, password: `attacker-${String(i)}` });
+      if (i < 7) advance(60); // the eighth miss leaves a 60 s wait running
+    }
+    expect((await signIn({ identifier: a.email, password: 'Raipur@2026' })).status).toBe(429);
+    // Someone else's fresh session proves nothing about this account.
+    const other = ctx.verifier.add('throttle-fresh-other-account-08', { firebaseUid: 'thr-someone-else' });
+    expect((await signIn({ identifier: a.email, password: 'Raipur@2026' }, bearer(other))).status).toBe(429);
+    // A session of this account, but not fresh (older than 5 minutes), proves nothing either.
+    const stale = ctx.verifier.add('throttle-stale-session-08-abc', {
+      firebaseUid: a.firebaseUid,
+      authTime: Math.floor(Date.now() / 1000) - 3600,
+      signInProvider: 'password',
+    });
+    expect((await signIn({ identifier: a.email, password: 'Raipur@2026' }, bearer(stale))).status).toBe(429);
+    const fresh = ctx.verifier.add('throttle-fresh-session-08-abc', {
+      firebaseUid: a.firebaseUid,
+      signInProvider: 'password',
+    });
+    expect((await signIn({ identifier: a.email, password: 'Raipur@2026' }, bearer(fresh))).status).toBe(200);
+  });
+
+  it('staff: the second (phone code) call shares the count and recovers from a wait with its fresh phone session', async () => {
+    const a = await account('09', { staff: true });
+    expect(await (await signIn({ identifier: a.email, password: 'Raipur@2026' })).json()).toEqual({
+      status: 'staff_code',
+      phone: a.phone,
+    });
+    // Someone guesses between the two steps and starts a wait.
+    for (let i = 0; i <= SIGNIN_FREE_MISSES; i++)
+      await signIn({ identifier: a.phone, password: `attacker-${String(i)}` });
+    expect((await signIn({ identifier: a.email, password: 'Raipur@2026' })).status).toBe(429);
+    const code = ctx.verifier.add('throttle-staff-09-phone-token', {
+      firebaseUid: a.firebaseUid,
+      phone: a.phone,
+    });
+    const done = await signIn({ identifier: a.email, password: 'Raipur@2026' }, bearer(code));
+    expect(done.status).toBe(200);
+    expect(((await done.json()) as { status: string }).status).toBe('signed_in');
+  });
+
+  it('fails closed: when the store cannot answer, sign-in refuses with 503 and Firebase is not asked', async () => {
+    const a = await account('10');
+    const broken: SignInThrottle = {
+      take: () => Promise.reject(new RateLimitUnavailable()),
+      clear: () => Promise.reject(new RateLimitUnavailable()),
+    };
+    const other = await buildApp({
+      passwordAuth: auth,
+      turnstile: new FakeTurnstile([HUMAN]),
+      signInThrottle: broken,
+    });
+    const checks = auth.checks.length;
+    const res = await signIn({ identifier: a.email, password: 'Raipur@2026' }, {}, other.app);
+    expect(res.status).toBe(503);
+    expect(auth.checks.length).toBe(checks);
+  });
+});
