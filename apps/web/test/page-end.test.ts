@@ -59,6 +59,21 @@ describe('page end: room below the last content', () => {
     expect(rules(facts({ launcher: false, lastBottom: 5270 - END_SLACK }))).toEqual([]);
   });
 
+  it('counts only what scrolls past the window on a short page held to the window height (network staff card)', () => {
+    // Audit row API-USTAAD-FEED (feed=staff, 390 px): one card, a min-height column, the page scrolls 56 px.
+    expect(
+      rules(
+        facts({ launcher: false, width: 390, height: 844, dock: 64, scrollHeight: 900, lastBottom: 300 }),
+      ),
+    ).toEqual([]);
+    // The same short page scrolling 160 px past the window with only a 64 px dock: flagged.
+    expect(
+      rules(
+        facts({ launcher: false, width: 390, height: 844, dock: 64, scrollHeight: 1004, lastBottom: 300 }),
+      ),
+    ).toEqual(['end-extra']);
+  });
+
   it('skips pages that do not scroll and pages with the privacy banner open', () => {
     expect(rules(facts({ launcher: false, scrollHeight: 844, height: 844, lastBottom: 500 }))).toEqual([]);
     expect(rules(facts({ launcher: false, consentOpen: true, lastBottom: 4000 }))).toEqual([]);
@@ -74,6 +89,11 @@ describe('page end: sticky side rail', () => {
   });
   it('passes once the column reaches the page end', () => {
     expect(rules(facts({ lastBottom: 5250, rails: [{ ...rail, top: 80, gapBelowColumn: 0 }] }))).toEqual([]);
+  });
+  it("tolerates a section's own padding under the column (network Home's right column: 56 px)", () => {
+    expect(
+      rules(facts({ lastBottom: 5250, rails: [{ ...rail, top: 72, pin: 72, gapBelowColumn: 56.4 }] })),
+    ).toEqual([]);
   });
   it('lets a rail leave its place when a footer follows its column', () => {
     expect(rules(facts({ lastBottom: 5250, rails: [{ ...rail, paintedAfter: true }] }))).toEqual([]);

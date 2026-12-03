@@ -158,7 +158,8 @@ Every page ends with room for the fixed things at the bottom of the window, and 
   with its own phone dock keeps the dock's height + 8 px (Mechanic Network 72 px + safe area, partner tab bar
   `--partner-tabbar-h` + 8 px); from 1024 px nothing. Keyed on the button's presence in the server HTML
   (`html:not(:has(.assistant-launcher)) body`, globals.css), so no flash and no JS.
-- **Sticky side rails** keep their column to the page end: a shell's bottom padding goes in the content column, never
+- **Sticky side rails** keep their column to the page end (a section's own padding of up to 56 px is accepted): a
+  shell's bottom padding goes in the content column, never
   under the grid, or the rail is pushed up at the end on any window shorter than rail + offset + that padding.
 - **Bottom-sticky bars** at the end of a page rest where they rode (the Mechanic Network join bar: 72 px on phones,
   16 px from 1024 px), with no spacer under them.

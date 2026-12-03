@@ -15,8 +15,9 @@
  *   end-extra   below the last painted content the page scrolls further than its decided bottom room: the button's
  *               safe zone where the button exists (phones 144 px, from 1024 px 80 px; decision 2026-12-03), else the
  *               fixed bottom dock's height + 8 px, else nothing, plus END_SLACK for a section's own bottom padding
- *   end-rail    a sticky side rail with nothing painted after its column: the column must reach the page end, or the
- *               rail leaves its place at the end on any window shorter than rail + offset + the gap
+ *   end-rail    a sticky side rail with nothing painted after its column: the column must reach the page end (within
+ *               END_SLACK, a section's own padding), or the rail leaves its place at the end on any window shorter
+ *               than rail + offset + the gap. Independent of the audit's window height.
  *   end-bar     a bar sticky to the bottom with nothing painted after it rests higher at the end than where it rode
  *               (a spacer under it after it stops sticking)
  * The safe-area inset is 0 in the audit's browsers. While the privacy banner is open the page has its own room for it
@@ -84,20 +85,22 @@ export function allowedEnd(f: Pick<PageEndFacts, 'width' | 'launcher' | 'dock'>)
 export function analysePageEnd(f: PageEndFacts): PageEndFinding[] {
   const out: PageEndFinding[] = [];
   if (f.consentOpen || f.scrollHeight <= f.height + END_EPS) return out;
-  const extra = Math.round(f.scrollHeight - f.lastBottom);
+  // How far the page still scrolls once its last content is fully in view (a short page held to the window height by
+  // a min-height is not "extra": only what scrolls past the window counts).
+  const extra = Math.round(f.scrollHeight - Math.max(f.height, f.lastBottom));
   const allowed = allowedEnd(f);
   if (extra > allowed + END_SLACK)
     out.push({
       rule: 'end-extra',
       severity: 'P1',
       where: f.last,
-      detail: `the page scrolls ${String(extra)} px past its last content; allowed ${String(allowed)} px (${
+      detail: `the page scrolls ${String(extra)} px on after its last content is in view; allowed ${String(allowed)} px (${
         f.launcher ? 'assistant button safe zone' : f.dock > 0 ? 'dock + 8 px' : 'no button, no dock'
       }) + ${String(END_SLACK)} px`,
     });
   for (const r of f.rails) {
     if (r.paintedAfter) continue;
-    if (r.gapBelowColumn > END_EPS)
+    if (r.gapBelowColumn > END_SLACK + END_EPS)
       out.push({
         rule: 'end-rail',
         severity: 'P1',
@@ -152,7 +155,9 @@ export async function collectPageEndFacts(): Promise<PageEndFacts> {
   };
   const transparent = (c: string) => c === 'transparent' || /rgba\(.*,\s*0\)$/.test(c);
   const srOnly = (r: DOMRect, cs: CSSStyleDeclaration) =>
-    (r.width <= 1 && r.height <= 1) || cs.clipPath === 'inset(50%)' || cs.clip === 'rect(0px, 0px, 0px, 0px)';
+    (r.width <= 1 && r.height <= 1) ||
+    cs.clipPath === 'inset(50%)' ||
+    cs.getPropertyValue('clip') === 'rect(0px, 0px, 0px, 0px)';
   const painted = (el: Element, cs: CSSStyleDeclaration) => {
     if (/^(IMG|SVG|VIDEO|CANVAS|INPUT|SELECT|TEXTAREA|BUTTON|IFRAME|HR|PICTURE)$/i.test(el.tagName))
       return true;

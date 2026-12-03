@@ -5133,7 +5133,10 @@ storefront unchanged (120 / 184 px), /partner signed out 40 px. JS first load (d
 components only).
 
 **Guard:** new state-audit check `pageend` on every row (`e2e/state-audit/page-end.ts`; `BASE_CHECKS` and
-`cases.ts`): `end-extra` (room under the last painted box ≤ the button's safe zone where it exists, else the dock + 8,
-else 0, + 56 px section padding), `end-rail` (a sticky side rail with nothing after it: its column must reach the page
-end, independent of the window height), `end-bar` (a bottom-sticky bar with nothing after it rests where it rode).
-Unit test `apps/web/test/page-end.test.ts` (live numbers). Design system § "Page end". Checklist regenerated.
+`cases.ts`): `end-extra` (how far the page still scrolls once its last painted box is in view ≤ the button's safe
+zone where it exists, else the dock + 8, else 0, + 56 px section padding; a short page held to the window height by a
+min-height only counts what scrolls past the window), `end-rail` (a sticky side rail with nothing after it: its column
+must reach the page end within 56 px, independent of the window height; the network Home's right column ends 56 px up,
+the content column's own padding, and drifts only on windows under 705 px: accepted), `end-bar` (a bottom-sticky bar
+with nothing after it rests where it rode). Unit test `apps/web/test/page-end.test.ts` (live numbers). Design system §
+"Page end". Checklist regenerated.
