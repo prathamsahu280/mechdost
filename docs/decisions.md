@@ -1087,7 +1087,7 @@ can't find so user can select others and then type it".
 | 31  | Mechanic Network transparency summary: a public monthly page of reports, removals and appeals (IT Rules monthly report is an SSMI duty at 5 million users; good practice earlier) — `docs/research/ustaad-trust-safety.md`                                                                                       | Not now; the analytics page has the numbers for staff                                                     | After launch, when the network has a month of data                                        |
 | 32  | Mechanic Network member review queues by level (Stack Overflow-style privileges: Bada / Master members review first questions and answers)                                                                                                                                                                       | Not now; staff moderate                                                                                   | Needs trust data and a few months of members                                              |
 | 33  | Mechanic Network: queue filters in the URL; per-sender notification caps; the `ustaad_grievance` ticket kind with its own 24 h / 15-day timers                                                                                                                                                                   | Staff intake for grievances; filters reset on reload                                                      | Comfort and edge cases; grievances already have a path                                    |
-| 34  | Product photos for phones above about 2.4 DPR: a 1200 px size, or cap phones at 2x (Q-IMG-2; decision 2026-12-03 has the width table)                                                                                                                                                                            | Leave it; measure the product page LCP after the 800 backfill first                                       | When LCP on 3x phones still misses 2 s                                                    |
+| 34  | ~~Product photos for phones above about 2.4 DPR~~ **Closed 2026-12-03: founder chose "Cap phones at 800 px" (Q-IMG-2; decision 2026-12-03)**                                                                                                                                                                     | Leave it; measure the product page LCP after the 800 backfill first                                       | When LCP on 3x phones still misses 2 s                                                    |
 
 ## 2026-10-31 — Tooling (see `research/tooling-audit.md`)
 
@@ -4719,6 +4719,45 @@ columns from the tablet width, so 2x tablets still loaded 1600.
   cannot hand the full view the 800 file (decision 2026-11-24 "the 1600 px copy").
 - Search suggestions and the header search keep their fixed small `<img>` (variantForWidth of 96 px or less → 320);
   wishlist stays `80px`. No DTO field: `/800` always answers (1600 bytes until the backfill), so no "has 800" flag.
+
+## 2026-12-03 - Phones capped at the 800 px product photo (Q-IMG-2 answered; branch perf/photo-phone-cap)
+
+Founder 2026-12-03 on Q-IMG-2: **"Cap phones at 800 px"** (option b, done without softening laptops). Closes PENDING
+#34. Builds on "Product photos get an 800 px size" and "Product photo `sizes` table and a pinned full view" (same day).
+
+- **How:** the product page's large photos (gallery slides; `ProductPhoto phoneCap`) render as
+  `<picture class="contents">` with a phone `<source media="(max-width: 767px)" sizes="90vw">` whose srcset lists only
+  the stored 320 / 640 / 800 files (`PHONE_PHOTO` in `apps/web/src/lib/product-photo-sizes.ts`). From 768 px the
+  browser falls through to the unchanged `<img>` (`getImageProps`, full srcset, `PHOTO_SIZES.hero`). The loader cannot
+  do this (it only sees a width, so 1080/1200 → 800 would also hit 2x laptops); art direction by `<picture>` is the
+  documented Next pattern for `getImageProps`.
+- **Preload:** React does not auto-preload an `<img>` inside `<picture>`, so the first photo calls `ReactDOM.preload`
+  twice with `fetchPriority: 'high'`: `media="(max-width: 767px)"` with the phone source's exact srcset/sizes, and
+  `media="(min-width: 768px)"` with the `<img>`'s exact srcset/sizes. Each screen width preloads the file it then uses:
+  one download, never two. The `<img>` keeps `fetchpriority="high"`, eager loading, width/height and the blur
+  placeholder (no CLS: `display: contents` keeps the `<img>` the frame's flex child). Other slides stay lazy, no preload.
+- **Broken photo fallback:** `globals.css` adds `picture:has(> img[data-img-broken]) + [data-img-fallback-placeholder]`
+  (the old sibling rule stays for bare `<img>`s).
+- **Unchanged:** cards, thumbnails, compare and recently viewed (never above 640); the full-photo viewer stays pinned to
+  1600 (explicit zoom, one URL, no srcset); no client JavaScript (server component only, JS budget unchanged).
+- **Picks** (plain model, smallest candidate at least slot x DPR; `apps/web/test/product-photo-sizes.test.ts` reads the
+  rendered markup):
+
+  | Screen (CSS px, DPR)        | Before            | Now                                         |
+  | --------------------------- | ----------------- | ------------------------------------------- |
+  | 390, 3 (iPhone)             | 1600              | 800                                         |
+  | 430, 3 (iPhone Pro Max)     | 1600              | 800                                         |
+  | 412, 2.625 (Android)        | 1600              | 800                                         |
+  | 390, 2 / 412, 1.75          | 800               | 800                                         |
+  | 390, 1.5                    | 640               | 640                                         |
+  | 744, 2 (iPad mini portrait) | 800               | 800 (now capped)                            |
+  | 768, 1 / 768, 2 / 820, 2    | 640 / 800 / 800   | unchanged                                   |
+  | 844, 3 (iPhone landscape)   | 1600              | 1600 (wider than 767 px: not a phone width) |
+  | 1024, 2 / 1440, 1 / 1440, 2 | 1600 / 640 / 1600 | unchanged                                   |
+  | Full-photo viewer           | 1600              | 1600                                        |
+
+- A 3x phone now draws the 800 file at about 2.2 device pixels per image pixel in a 351 px slot: a small softening the
+  founder accepted for the LCP budget (rule 6). Landscape phones above 767 px keep the two-column 45vw slot and its picks.
 
 ## 2026-12-03 — Pre-launch: audit log emptied on live (founder, explicit)
 

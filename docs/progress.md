@@ -1,3 +1,7 @@
+## 2026-12-03 - Q-IMG-2 built: phones capped at 800 px (branch perf/photo-phone-cap, pushed, not merged)
+
+Founder "Cap phones at 800 px". Product page large photos are a `<picture>` with a `(max-width: 767px)` source (320/640/800, 90vw); >= 768 px unchanged; viewer stays 1600; two media preloads (phone + wide) matching their sources; broken-photo CSS for `<picture>`. Server component only (no client JS). Decisions entry added, PENDING #34 closed, Q-IMG-2 answered, spec 02 updated. Next: lead merges and deploys; real-iPhone check that the product page loads `/800` (Network panel) and one LCP trace at 390 px.
+
 ## 2026-12-03 11:55 IST - 800 px photo backfill done on live
 
 `pnpm db:photos:backfill-800 --apply --yes`: 2,070 pictures (3 smoke + 2,067), created 1,379, copied as is 691, failed 0, storage added 44.3 MB; re-check shows 0 left. Night cron removed. Meta template ops_system_alert still pending (~9 h). Waiting on the founder: Q-SEC-1..3, 1024 px Add to cart vs chat pill, sign-ins vs resumed sessions in Visitors and sign-ins, design skills (Q-SKILLS-1), Partnr reminder.
