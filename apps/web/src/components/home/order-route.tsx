@@ -28,7 +28,7 @@ export function OrderRoute() {
   return (
     <section aria-labelledby="route-title" className="pt-16">
       <Container>
-        <div className="blueprint overflow-hidden rounded-hero px-6 py-10 text-white tab:px-12 tab:py-14">
+        <div className="blueprint-grid overflow-hidden rounded-hero px-6 py-10 text-white tab:px-12 tab:py-14">
           <p className="eyebrow text-accent-light">{t('eyebrow')}</p>
           <h2
             id="route-title"
