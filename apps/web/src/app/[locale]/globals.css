@@ -24,6 +24,24 @@
     }
   }
 
+  /* The safe zone is the button's footprint, so it exists only where the button does (founder 2026-12-03, /ustaad:
+     "when we reach the end of the page it still scrolls extra so that the sidebar goes up"). The button is not
+     rendered in the Mechanic Network, the partner and admin portals or My Garage (`isPortalPath`, server HTML too), so
+     those pages end at their content; a fixed dock of their own gets its height + 8 px instead (the state audit's
+     `pageend` check, e2e/state-audit/page-end.ts). */
+  html:not(:has(.assistant-launcher)) body {
+    padding-bottom: 0;
+  }
+  @media (max-width: 1023.98px) {
+    /* Network dock: 64 px + safe area (+ 8 px), the same 72 px the join bar rides at (signed-out-preview.tsx). */
+    html:has([data-ustaad-dock]:not(.hidden)) body {
+      padding-bottom: calc(72px + env(safe-area-inset-bottom));
+    }
+    html:has([data-partner-tabbar]) body {
+      padding-bottom: calc(var(--partner-tabbar-h, 65px) + 8px);
+    }
+  }
+
   :lang(hi) body {
     line-height: 1.65; /* Devanagari needs taller lines (skill next-intl-hindi) */
   }

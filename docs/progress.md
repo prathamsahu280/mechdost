@@ -39,6 +39,16 @@ read city-scoped. No migration. Docs: decisions 2026-12-03, specs 23 § 21-SV, 1
 row API-USTAAD-STAFF-READ. Independent security review fixed the same day (M1 read-only roles see only member-visible items, no author-deleted or legal-hold items; M2 `ustaad.staff_read` audit rows + `ustaad_staff_read_started`; L3 200 member cards/day for staff, fail closed; L4 block override recorded; `?city=` + city picker, Q-U-STAFF2 resolved). Next: lead review + real-browser check with a real staff account, then merge (after
 fix/ustaad-staff-back-entry, which is already on main).
 
+## 2026-12-03 - Page end: no safe zone where there is no "Ask MechDost" button; network rail stays pinned (branch fix/scroll-end, pushed, not merged)
+
+Founder bug: /ustaad signed out scrolled on past its end and the side rail went up (desktop). Root cause: the
+button's 80/144 px body safe zone applied on pages without the button (portals) + the shell's 56 px under the rail's
+column; the rail needed an 842 px window. Fix (CSS only): `html:not(:has(.assistant-launcher)) body` → 0, portal docks
+keep dock + 8 px on phones, shell padding moved into the content column, join bar rests where it rode. Live sweep:
+storefront 80/144 px intended (Q-LAUNCH-1 B); /ustaad, /admin, /partner were bugs. New audit check `pageend` (every
+row), test `page-end.test.ts`, decisions + design system "Page end", checklist regenerated. Next: lead reviews the
+before/after shots, merges, deploys; then rerun API-USTAAD-* and portal rows on GitHub.
+
 ## 2026-12-03 - Mechanic Network staff view, Back to MechDost, easy entry; preview without "Sample", real photos (branch fix/ustaad-staff-back-entry, pushed, not merged)
 
 Founder video (live, super admin): repeated "Join the Mechanic Network / Join now" cards on /ustaad, no clear way back,
