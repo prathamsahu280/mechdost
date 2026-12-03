@@ -203,13 +203,13 @@ describe('POST /v1/me/password', () => {
     expect(blocked.headers.get('retry-after')).toBe('2');
     expect(auth.checks.length).toBe(checks); // the wait is decided before Firebase is asked
     expect(auth.changed.filter((c) => c.uid === a.firebaseUid)).toHaveLength(0);
-    // The same count as sign-in (Q-SEC-3): the account's sign-in waits too, whichever way it is named.
+    // The same account count as sign-in (Q-SEC-3): sign-in is held too, answered like a wrong password.
     const signIn = await ctx.app.request('/v1/auth/password', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ identifier: a.phone, password: OLD, turnstileToken: HUMAN }),
     });
-    expect(signIn.status).toBe(429);
+    expect(signIn.status).toBe(401);
   });
 
   it('sign-in misses count against a password change too', async () => {

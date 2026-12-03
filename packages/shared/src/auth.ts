@@ -49,9 +49,10 @@ export const STAFF_2FA_CLAIM = 'staff_2fa';
 
 /**
  * Failed password sign-ins: growing waits instead of a lock (Q-SEC-3, decision 2026-12-03; NIST SP 800-63B-4 § 3.2.2,
- * OWASP Authentication Cheat Sheet "Login Throttling"). Counted per account (an unknown identifier by a keyed hash of
- * it), every checked attempt counts before the password is checked, a successful sign-in clears the count, and the
- * count is forgotten after a quiet day. `[fromMisses, waitSeconds]`: after the n-th counted miss the next attempt
+ * OWASP Authentication Cheat Sheet "Login Throttling"). Counted per typed identifier (visible wait) and per account
+ * (hidden: a try inside it is answered like a wrong password), every checked attempt counts before the password is
+ * checked, a successful sign-in clears the counts, and a count is forgotten after a quiet day. No lock: the wait
+ * stops growing at 5 minutes (founder 2026-12-03; a 100-miss stop is Q-SEC-5). `[fromMisses, waitSeconds]`: after the n-th counted miss the next attempt
  * must wait the seconds of the last step whose `fromMisses` ≤ n. Ascending in both columns.
  */
 export const SIGNIN_WAIT_STEPS: readonly (readonly [number, number])[] = [
@@ -63,17 +64,11 @@ export const SIGNIN_WAIT_STEPS: readonly (readonly [number, number])[] = [
   [8, 60],
   [9, 120],
   [10, 300],
-  [100, 86_400],
 ];
 /** Misses that cost no wait at all (typos). */
 export const SIGNIN_FREE_MISSES = 3;
 /** From here the wait is at its 5-minute cap and the sign-in form points at "Forgot password?" (soft ceiling). */
 export const SIGNIN_SUGGEST_RESET_MISSES = 10;
-/**
- * NIST SP 800-63B-4 § 3.2.2: at most 100 consecutive failures, then the password stops working; here it waits a day
- * (the count's memory), and a reset by phone code clears it at once (the escape hatch OWASP asks for).
- */
-export const SIGNIN_DISABLE_AFTER_MISSES = 100;
 /** The count is forgotten this long after the last counted attempt (seconds). */
 export const SIGNIN_MISS_MEMORY_SECONDS = 86_400;
 

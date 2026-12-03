@@ -1748,7 +1748,6 @@
     "locked": "Too many attempts. Try again in {minutes} minutes, or reset your password.",
     "waitSeconds": "Too many tries. Try again in {seconds, plural, one {# second} other {# seconds}}.",
     "waitMinutes": "Too many tries. Try again in {minutes, plural, one {# minute} other {# minutes}}.",
-    "waitTomorrow": "Too many tries. Reset your password to sign in now, or try again tomorrow.",
     "waitOver": "You can try again now.",
     "forgot": "Forgot password?",
     "newHere": "New to MechDost?",

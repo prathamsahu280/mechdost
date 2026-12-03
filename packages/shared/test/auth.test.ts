@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   isStaffGrant,
   parseSignInIdentifier,
-  SIGNIN_DISABLE_AFTER_MISSES,
   SIGNIN_FREE_MISSES,
   SIGNIN_SUGGEST_RESET_MISSES,
   signInWaitSeconds,
@@ -66,14 +65,13 @@ describe('sign-in growing delays (Q-SEC-3, decision 2026-12-03)', () => {
     const waits = Array.from({ length: 12 }, (_, i) => signInWaitSeconds(i + 1));
     expect(waits).toEqual([0, 0, 0, 2, 5, 15, 30, 60, 120, 300, 300, 300]);
     expect(signInWaitSeconds(0)).toBe(0);
-    expect(signInWaitSeconds(SIGNIN_DISABLE_AFTER_MISSES - 1)).toBe(300);
+    expect(signInWaitSeconds(1_000)).toBe(300);
   });
 
-  it('never decreases, suggests a reset from the cap, and stops the password at 100 misses (NIST 800-63B)', () => {
+  it('never decreases, suggests a reset from the cap, and never becomes a lock (founder 2026-12-03)', () => {
     for (let n = 1; n < 200; n++)
       expect(signInWaitSeconds(n + 1)).toBeGreaterThanOrEqual(signInWaitSeconds(n));
     expect(signInWaitSeconds(SIGNIN_SUGGEST_RESET_MISSES)).toBe(300);
-    expect(SIGNIN_DISABLE_AFTER_MISSES).toBe(100);
-    expect(signInWaitSeconds(100)).toBe(86_400);
+    for (let n = 1; n < 500; n++) expect(signInWaitSeconds(n)).toBeLessThanOrEqual(300);
   });
 });

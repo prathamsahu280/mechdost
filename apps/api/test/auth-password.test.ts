@@ -81,8 +81,8 @@ describe('POST /v1/auth/password', () => {
     expect(waiting.status).toBe(429);
     expect(((await waiting.json()) as ErrorJson).error.code).toBe('ACCOUNT_LOCKED');
     expect(waiting.headers.get('retry-after')).toBeTruthy();
-    // The phone of the same account shares the count (per account, not per typed identifier).
-    expect((await signIn({ identifier: a.phone, password: 'Raipur@2026' })).status).toBe(429);
+    // The phone of the same account is held too, silently: an ordinary wrong-password answer (no linkage on the wire).
+    expect((await signIn({ identifier: a.phone, password: 'Raipur@2026' })).status).toBe(401);
     // An unknown identifier waits the same way.
     for (let i = 0; i <= SIGNIN_FREE_MISSES; i++)
       await signIn({ identifier: 'ghost@example.com', password: `wrong-${String(i)}` });

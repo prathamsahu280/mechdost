@@ -18,11 +18,11 @@ describe('MemorySignInThrottle', () => {
     let t = 1_000_000;
     const th = new MemorySignInThrottle(() => t);
     for (let i = 1; i <= 3; i++)
-      expect(await th.take('k')).toEqual({ allowed: true, misses: i, retryAfterSeconds: 0 });
-    expect(await th.take('k')).toEqual({ allowed: true, misses: 4, retryAfterSeconds: 2 });
-    expect(await th.take('k')).toEqual({ allowed: false, misses: 4, retryAfterSeconds: 2 });
+      expect(await th.take('k')).toEqual({ result: 'allowed', misses: i, retryAfterSeconds: 0 });
+    expect(await th.take('k')).toEqual({ result: 'allowed', misses: 4, retryAfterSeconds: 2 });
+    expect(await th.take('k')).toEqual({ result: 'wait', misses: 4, retryAfterSeconds: 2 });
     t += 1500;
-    expect(await th.take('k')).toEqual({ allowed: false, misses: 4, retryAfterSeconds: 1 });
+    expect(await th.take('k')).toEqual({ result: 'wait', misses: 4, retryAfterSeconds: 1 });
     t += 500;
     expect((await th.take('k')).misses).toBe(5);
     t += SIGNIN_MISS_MEMORY_SECONDS * 1000 + 10_000;
@@ -30,6 +30,23 @@ describe('MemorySignInThrottle', () => {
     await th.clear('k');
     expect((await th.take('k')).misses).toBe(1);
     expect((await th.take('other')).misses).toBe(1);
+  });
+
+  it('two counts: the account count holds silently (hidden) while the typed key still counts as a miss', async () => {
+    let t = 1_000_000;
+    const th = new MemorySignInThrottle(() => t);
+    // Two misses by email, two by phone: four on the account (its 2 s wait starts), two on each identifier.
+    for (const k of ['email', 'phone', 'email', 'phone'])
+      expect((await th.take(k, 'acct')).result).toBe('allowed');
+    expect(await th.take('email', 'acct')).toEqual({ result: 'hidden', misses: 3, retryAfterSeconds: 0 });
+    // The hidden try moved the identifier (as any miss would) but not the account.
+    expect((await th.take('phone', 'acct')).result).toBe('hidden');
+    t += 2000;
+    expect(await th.take('phone', 'acct')).toEqual({ result: 'allowed', misses: 4, retryAfterSeconds: 2 });
+    // A visible wait wins and counts nothing.
+    expect((await th.take('phone', 'acct')).result).toBe('wait');
+    await th.clear('phone', 'acct');
+    expect((await th.take('phone', 'acct')).misses).toBe(1);
   });
 });
 
@@ -50,14 +67,21 @@ describe('RedisSignInThrottle', () => {
   it('passes the clock, the memory and the schedule, and reads [allowed, misses, until]', async () => {
     const { r, calls } = redis(() => Promise.resolve([1, 4, 1_002_000]));
     const th = new RedisSignInThrottle(r, () => 1_000_000);
-    expect(await th.take('u:abc')).toEqual({ allowed: true, misses: 4, retryAfterSeconds: 2 });
-    expect(calls[0]?.keys).toEqual(['thr:signin:u:abc']);
+    expect(await th.take('u:abc')).toEqual({ result: 'allowed', misses: 4, retryAfterSeconds: 2 });
+    expect(calls[0]?.keys).toEqual(['thr:{signin}:u:abc']);
     expect(calls[0]?.args).toEqual([1_000_000, SIGNIN_MISS_MEMORY_SECONDS * 1000, ...WAIT_STEPS_ARGS]);
     const refused = new RedisSignInThrottle(
       redis(() => Promise.resolve([0, 9, 1_000_300])).r,
       () => 1_000_000,
     );
-    expect(await refused.take('k')).toEqual({ allowed: false, misses: 9, retryAfterSeconds: 1 });
+    expect(await refused.take('k')).toEqual({ result: 'wait', misses: 9, retryAfterSeconds: 1 });
+    const two = redis(() => Promise.resolve([2, 3, 1_000_000]));
+    expect(await new RedisSignInThrottle(two.r, () => 1_000_000).take('i:x', 'u:y')).toEqual({
+      result: 'hidden',
+      misses: 3,
+      retryAfterSeconds: 0,
+    });
+    expect(two.calls[0]?.keys).toEqual(['thr:{signin}:i:x', 'thr:{signin}:u:y']);
   });
 
   it('fails closed on a store error, an empty or malformed reply, and a failed clear', async () => {
@@ -67,6 +91,7 @@ describe('RedisSignInThrottle', () => {
       () => Promise.resolve([]),
       () => Promise.resolve(['x', 1, 2]),
       () => Promise.resolve([1, 2]),
+      () => Promise.resolve([7, 1, 2]),
     ];
     for (const reply of cases)
       await expect(new RedisSignInThrottle(redis(reply).r).take('k')).rejects.toBeInstanceOf(

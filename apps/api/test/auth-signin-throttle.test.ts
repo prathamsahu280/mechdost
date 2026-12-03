@@ -1,8 +1,9 @@
 /**
- * Q-SEC-3 (founder 2026-12-03): failed password sign-ins count per ACCOUNT (phone and email of one account share one
- * count; an unknown identifier gets its own keyed-hash count and behaves the same) and, instead of a hard 15-minute
- * lock, each miss past the first three makes the next try wait longer (2 s → 5 min). A try inside the wait is answered
- * 429 + Retry-After and never reaches Firebase; a successful sign-in clears the count; the store failing refuses.
+ * Q-SEC-3 (founder 2026-12-03): instead of a hard 15-minute lock, each miss past the first three makes the next try
+ * of that typed identifier wait longer (2 s → 5 min; 429 + Retry-After, never sent to Firebase), and the account keeps
+ * a hidden count across its phone and email (a try inside it is answered like a wrong password, never checked), so
+ * nothing on the wire links the two identifiers (security review 2026-12-03). An unknown identifier behaves the same;
+ * a successful sign-in clears the counts; the store failing refuses.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { ensureUser, grantRole } from '@mechdost/db/repo';
@@ -62,17 +63,48 @@ beforeAll(async () => {
 });
 
 describe('sign-in: per-account count with growing delays', () => {
-  it('the phone and the email of one account share one count', async () => {
+  it('the phone and the email of one account share one guess budget (hidden, answered as a wrong password)', async () => {
     const a = await account('01');
-    // Three free misses, alternating how the account is named: all three count against the same account.
+    // Four misses, alternating how the account is named: two per identifier (no visible wait on either), four on the
+    // account, which starts the account's 2 s wait.
     await signIn({ identifier: a.phone, password: 'wrong-1' });
     await signIn({ identifier: a.email, password: 'wrong-2' });
     await signIn({ identifier: '98666 66601', password: 'wrong-3' });
-    // The fourth miss (any identifier of the account) starts the first wait.
     expect((await signIn({ identifier: a.email.toUpperCase(), password: 'wrong-4' })).status).toBe(401);
-    const waiting = await signIn({ identifier: a.phone, password: 'Raipur@2026' });
-    expect(waiting.status).toBe(429);
-    expect(waiting.headers.get('retry-after')).toBe('2');
+    // Even the right password is not checked against the account during its wait: an ordinary 401.
+    const before = auth.checks.length;
+    const held = await signIn({ identifier: a.phone, password: 'Raipur@2026' });
+    expect(held.status).toBe(401);
+    expect(await codeOf(held)).toBe('INVALID_CREDENTIALS');
+    expect(held.headers.get('retry-after')).toBeNull();
+    expect(auth.checks.slice(before)).toEqual(['no-account@invalid.mechdost.example']);
+    // When the account's wait is over, the right password works and clears both counts.
+    advance(2);
+    expect((await signIn({ identifier: a.phone, password: 'Raipur@2026' })).status).toBe(200);
+  });
+
+  it('nothing links identifiers: misses on the email, then one try on the phone, looks like a miss on a stranger', async () => {
+    const a = await account('11');
+    for (let i = 0; i <= SIGNIN_FREE_MISSES; i++)
+      await signIn({ identifier: a.email, password: `w-${String(i)}` });
+    // The account is now inside its wait. One try on its phone vs one try on an unrelated account's phone and on a
+    // number nobody has: same status, code, headers and Firebase work.
+    const b = await account('12');
+    const look = async (identifier: string) => {
+      const before = auth.checks.length;
+      const r = await signIn({ identifier, password: 'Raipur@2026-not' });
+      return {
+        status: r.status,
+        code: await codeOf(r),
+        retry: r.headers.get('retry-after'),
+        rateHeaders: [...r.headers.keys()].filter((h) => h.startsWith('ratelimit')).sort(),
+        firebaseCalls: auth.checks.length - before,
+      };
+    };
+    const linked = await look(a.phone);
+    expect(linked).toEqual(await look(b.phone));
+    expect(linked).toEqual(await look('+919866666699'));
+    expect(linked.status).toBe(401);
   });
 
   it('follows the schedule: free, free, free, then 2 s, 5 s, 15 s, 30 s, 60 s, 120 s, 300 s', async () => {
@@ -157,15 +189,18 @@ describe('sign-in: per-account count with growing delays', () => {
     }
     await signIn({ identifier: a.email, password: 'attacker' }); // re-armed: 300 s from now
     advance(120);
-    // The owner tries in the middle of the wait: refused, told how long, and the try costs them nothing.
-    const owner = await signIn({ identifier: a.phone, password: 'Raipur@2026' });
+    // The owner tries the same email in the middle of the wait: refused, told how long, the try costs them nothing.
+    const owner = await signIn({ identifier: a.email, password: 'Raipur@2026' });
     expect(owner.status).toBe(429);
     expect(Number(owner.headers.get('retry-after'))).toBe(180);
+    // By phone, the account's hidden wait answers like a wrong password (residual, decisions 2026-12-03), and still
+    // does not extend anything.
+    expect((await signIn({ identifier: a.phone, password: 'Raipur@2026' })).status).toBe(401);
     // The attacker fires again inside the wait: refused too, and the wait does not grow.
     expect((await signIn({ identifier: a.email, password: 'attacker-2' })).status).toBe(429);
     advance(180);
     // At the end of the wait the owner is first through and the count is cleared.
-    expect((await signIn({ identifier: a.phone, password: 'Raipur@2026' })).status).toBe(200);
+    expect((await signIn({ identifier: a.email, password: 'Raipur@2026' })).status).toBe(200);
     expect((await signIn({ identifier: a.email, password: 'attacker-3' })).status).toBe(401);
     expect((await signIn({ identifier: a.email, password: 'attacker-4' })).status).toBe(401);
   });
@@ -200,10 +235,11 @@ describe('sign-in: per-account count with growing delays', () => {
       status: 'staff_code',
       phone: a.phone,
     });
-    // Someone guesses between the two steps and starts a wait.
+    // Someone guesses the phone between the two steps and starts the account's wait: the email's right password is
+    // then answered like a wrong one (hidden wait).
     for (let i = 0; i <= SIGNIN_FREE_MISSES; i++)
       await signIn({ identifier: a.phone, password: `attacker-${String(i)}` });
-    expect((await signIn({ identifier: a.email, password: 'Raipur@2026' })).status).toBe(429);
+    expect((await signIn({ identifier: a.email, password: 'Raipur@2026' })).status).toBe(401);
     const code = ctx.verifier.add('throttle-staff-09-phone-token', {
       firebaseUid: a.firebaseUid,
       phone: a.phone,

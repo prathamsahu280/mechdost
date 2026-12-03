@@ -348,8 +348,6 @@ export function LoginFlow() {
         return t('waitMinutes', m.values);
       case 'locked':
         return t('locked', m.values);
-      case 'waitTomorrow':
-        return t('waitTomorrow');
     }
   }
 
@@ -708,9 +706,10 @@ export function LoginFlow() {
     // wait for its download (a prefetch only; nothing is shown before the sign-in succeeds).
     router.prefetch(afterSignInPath({ next, role: 'customer', locale }));
     let res = await signInChecked(r, { identifier: who, password }, { attempt });
-    // Right after a phone-code reset, someone else's guesses may have left the account waiting: the fresh session of
-    // this reset proves it is the owner, and the API lets that skip the wait (Q-SEC-3). One more try, with the token.
-    if (res && !res.ok && res.reason === 'locked' && flow === 'reset')
+    // Right after a phone-code reset, someone else's guesses may have left the account waiting (visible: `locked`; the
+    // account's hidden wait answers like a wrong password: `invalid`, impossible for a password set a moment ago): the
+    // fresh session of this reset proves it is the owner, and the API lets it skip both waits (Q-SEC-3). One more try.
+    if (res && !res.ok && (res.reason === 'locked' || res.reason === 'invalid') && flow === 'reset')
       res = await signInChecked(r, { identifier: who, password, phoneToken: true }, { attempt });
     if (!res) {
       reportTiming(attempt, 'bot_check_failed');
@@ -1287,6 +1286,12 @@ export function LoginFlow() {
             )}
             onChange={(e) => {
               setIdentifier(e.target.value);
+              // The visible wait belongs to what was typed (Q-SEC-3): a corrected phone or email is not held here (the
+              // API still decides).
+              if (waitUntil !== null) {
+                setWaitUntil(null);
+                setError((err) => (err?.wait ? null : err));
+              }
             }}
             className={authInput}
           />

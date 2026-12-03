@@ -10,7 +10,7 @@ import { enforceRate, rateLimit, RATE_RULES } from '../middleware/rate-limit';
 import type { RateRule } from '../rate-limit/limiter';
 import type { AppDeps, AppEnv } from '../types';
 import { validationHook } from '../validation';
-import { closed, throttleKey, unavailable, waitError } from './auth';
+import { accountThrottleKey, closed, unavailable, waitError } from './auth';
 import { errorResponses } from './schemas';
 
 /**
@@ -88,9 +88,10 @@ export function passwordRoutes(deps: AppDeps, cache: SessionCache) {
 
     // Counted before the check on the account's sign-in count (same key as `POST /v1/auth/password`), so parallel
     // guesses cannot slip through a read-then-count and a try inside the wait never reaches Firebase.
-    const key = throttleKey({ userId: user.id }, '', deps.keyring);
+    // The caller is signed in as this account, so its own count is visible here (no identifier to protect).
+    const key = accountThrottleKey(user.id);
     const turn = await closed(() => deps.signInThrottle.take(key));
-    if (!turn.allowed) throw waitError(c, turn.retryAfterSeconds);
+    if (turn.result !== 'allowed') throw waitError(c, turn.retryAfterSeconds);
     let verified: string | null;
     try {
       const email = await passwordAuth.emailOf(user.firebaseUid);
