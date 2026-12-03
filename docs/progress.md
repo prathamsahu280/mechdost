@@ -1,3 +1,15 @@
+## 2026-12-03 - Mechanic Network read-only staff view + in-network moderation (Q-U-STAFF1 = yes; branch feat/ustaad-staff-feed, pushed, not merged)
+
+Founder: "build the read only staff view along with the moderations that I told you to show for the users". Staff with
+`ustaad:read`/`ustaad:moderate` and no membership now read the real network (feed, posts, comments, Q&A, jobs,
+profiles, stories, Discover, tags, media) read-only in their city scope; every member write and own-list route is 403
+`USTAAD_STAFF_READ_ONLY` (shared allowlist, OpenAPI fails-closed test). Web: "Staff view, read only." note, member
+controls hidden, members-only card on member pages, Staff tools as the one action on posts/profiles (founder's
+2026-12-02 list: keep, remove, warn, restrict, ban, pin, feature). Security review fix same day: media URLs and every
+read city-scoped. No migration. Docs: decisions 2026-12-03, specs 23 § 21-SV, 13, 12; Q-U-STAFF1 answered; state-audit
+row API-USTAAD-STAFF-READ. Next: lead review + real-browser check with a real staff account, then merge (after
+fix/ustaad-staff-back-entry, which is already on main).
+
 ## 2026-12-03 - Mechanic Network staff view, Back to MechDost, easy entry; preview without "Sample", real photos (branch fix/ustaad-staff-back-entry, pushed, not merged)
 
 Founder video (live, super admin): repeated "Join the Mechanic Network / Join now" cards on /ustaad, no clear way back,

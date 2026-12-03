@@ -233,6 +233,12 @@ and path: `home_mechanics_network` (home band, signed out: See the Mechanic Netw
 MechDost home; replaces `ustaad_shell_home_logo`), `ustaad_staff_console` (staff card in the network → Admin →
 community console). The last two are in the typed network catalogue (`packages/shared/src/ustaad/analytics.ts`).
 
+Read-only staff view (founder 2026-12-03, Q-U-STAFF1; spec 23 § 21-SV), same delegated `click` event, typed in the
+network catalogue: `ustaad_staff_read_console` (the "Staff view, read only" note → Admin → community console),
+`ustaad_staff_read_home` (the members-only card a staff reader sees on Create, Me, Messages, Saved… → network home).
+Moderation from the read-only view reuses `ustaad_staff_menu_opened` and `ustaad_staff_action` (§ Mechanic Network staff
+tools below): no new event, no member id, no text.
+
 "Your partner space" (founder 2026-12-01, signed-in partners), same delegated `click` event, no properties beyond the click id: `home_partner_space_open_<kind>` and `partners_partner_space_open_<kind>` (dashboard buttons; `<kind>` = `shop`, `workshop`, `delivery_agent`, `mechanic`), `home_partner_space_apply_<kind>` and `partners_partner_space_apply_<kind>` (quiet "Also …? Apply" links; `<kind>` = `seller`, `garage`, `mechanic`, `delivery_agent`), `footer_partner_dashboard_<kind>` (footer dashboard link in place of "Apply as …"; apply-kind slug). No person data (pseudonymous analytics): the id names only the button pressed.
 
 ## Business applications (design 2026-11-22)

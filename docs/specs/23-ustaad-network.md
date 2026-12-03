@@ -106,7 +106,9 @@ with `account:read`, `account:write`, `tickets:create`). New permissions added t
 
 Levels, track, status (banned, restricted) and per-feature switches are checked in repositories on every call, never
 cached in the token. A non-member (customer, shop user, staff without an Ustaad permission) gets **404** on every
-`/v1/ustaad/*` member route (the network is invisible, not "forbidden").
+`/v1/ustaad/*` member route (the network is invisible, not "forbidden"). Exception since 2026-12-03 (§ 21-SV): staff holding `ustaad:read` or `ustaad:moderate`
+read the allow-listed GET member routes read-only in their city scope and get 403 `USTAAD_STAFF_READ_ONLY` on every
+other member route.
 
 **Workshop owner / staff** (existing grants): see "Confirm your mechanics" in the workshop portal (attestations for
 their workshops only; foreign ids 404) and may post jobs for their workshop when they are also members.
@@ -2988,27 +2990,30 @@ see and also the admins view in the network like it should have proper moderatio
 in the API (`requirePermission` / route guards + city scope in the repositories); the web only hides what the API would
 refuse. "A" = API-enforced; "404" = the network is invisible; "—" = no access (403 on staff routes).
 
-| Action / data                                             | Guest               | Signed-in non-member | Member                              | Community manager (city)                  | Support agent       | Ops manager         | City manager (city) | Marketing               | Super admin      |
-| --------------------------------------------------------- | ------------------- | -------------------- | ----------------------------------- | ----------------------------------------- | ------------------- | ------------------- | ------------------- | ----------------------- | ---------------- |
-| Read the network as a member                              | 404 (401 when open) | 404                  | A                                   | as a member only                          | as a member only    | as a member only    | as a member only    | as a member only        | as a member only |
-| Post, answer, comment, DM, report                         | —                   | 404                  | A (levels, limits, blocks in repos) | as a member                               | as a member         | as a member         | as a member         | as a member             | as a member      |
-| Phone numbers                                             | never               | never                | never                               | masked                                    | masked              | masked              | masked              | never                   | masked           |
-| Who reported                                              | —                   | —                    | never                               | count only                                | count only          | count only          | count only          | —                       | count only       |
-| Queue, report detail, members, pinned list                | —                   | —                    | —                                   | A                                         | **A (new)**         | A                   | **A read (new)**    | —                       | A                |
-| Staff tools in the network (status)                       | —                   | —                    | — (403)                             | A                                         | **A (new)**         | **A (new)**         | **A read (new)**    | —                       | A                |
-| Remove / keep / warn / restrict / ban (queue or in place) | —                   | —                    | —                                   | A                                         | **A (new)**         | **A (new)**         | —                   | —                       | A                |
-| Ban ≥ 7 days, unban, appeal decision                      | —                   | —                    | —                                   | four-eyes                                 | **four-eyes (new)** | **four-eyes (new)** | —                   | —                       | four-eyes        |
-| Pin / feature a post                                      | —                   | —                    | —                                   | **A (new)**                               | **A (new)**         | **A (new)**         | —                   | —                       | **A (new)**      |
-| Verify mechanics, exact pin, takedown                     | —                   | —                    | —                                   | A                                         | —                   | —                   | —                   | —                       | A                |
-| DM content                                                | —                   | —                    | own threads                         | only from an open report, reason, audited | same (new)          | same (new)          | —                   | —                       | same             |
-| Network settings                                          | —                   | —                    | —                                   | read                                      | read (new)          | read                | read (new)          | —                       | A                |
-| Promotions                                                | —                   | —                    | —                                   | —                                         | —                   | —                   | —                   | A                       | A                |
-| Network analytics                                         | —                   | —                    | —                                   | **A (new)**                               | —                   | **A (new)**         | **A city (new)**    | **A counts only (new)** | A                |
-| Member ids / handles in analytics                         | —                   | —                    | —                                   | own cities                                | —                   | all                 | own city            | never                   | all              |
-| Own staff actions                                         | —                   | —                    | —                                   | A                                         | A                   | A                   | A                   | A (empty)               | A                |
-| Admin audit log                                           | —                   | —                    | —                                   | —                                         | —                   | —                   | —                   | —                       | A                |
+| Action / data                                             | Guest               | Signed-in non-member | Member                              | Community manager (city)                  | Support agent       | Ops manager         | City manager (city)   | Marketing               | Super admin      |
+| --------------------------------------------------------- | ------------------- | -------------------- | ----------------------------------- | ----------------------------------------- | ------------------- | ------------------- | --------------------- | ----------------------- | ---------------- |
+| Read the network as a member                              | 404 (401 when open) | 404                  | A                                   | as a member only                          | as a member only    | as a member only    | as a member only      | as a member only        | as a member only |
+| Read the network without joining (2026-12-03, § 21-SV)    | —                   | 404                  | —                                   | **A read-only, city**                     | **A read-only**     | **A read-only**     | **A read-only, city** | 404                     | **A read-only**  |
+| Post, answer, comment, DM, report                         | —                   | 404                  | A (levels, limits, blocks in repos) | as a member                               | as a member         | as a member         | as a member           | as a member             | as a member      |
+| Phone numbers                                             | never               | never                | never                               | masked                                    | masked              | masked              | masked                | never                   | masked           |
+| Who reported                                              | —                   | —                    | never                               | count only                                | count only          | count only          | count only            | —                       | count only       |
+| Queue, report detail, members, pinned list                | —                   | —                    | —                                   | A                                         | **A (new)**         | A                   | **A read (new)**      | —                       | A                |
+| Staff tools in the network (status)                       | —                   | —                    | — (403)                             | A                                         | **A (new)**         | **A (new)**         | **A read (new)**      | —                       | A                |
+| Remove / keep / warn / restrict / ban (queue or in place) | —                   | —                    | —                                   | A                                         | **A (new)**         | **A (new)**         | —                     | —                       | A                |
+| Ban ≥ 7 days, unban, appeal decision                      | —                   | —                    | —                                   | four-eyes                                 | **four-eyes (new)** | **four-eyes (new)** | —                     | —                       | four-eyes        |
+| Pin / feature a post                                      | —                   | —                    | —                                   | **A (new)**                               | **A (new)**         | **A (new)**         | —                     | —                       | **A (new)**      |
+| Verify mechanics, exact pin, takedown                     | —                   | —                    | —                                   | A                                         | —                   | —                   | —                     | —                       | A                |
+| DM content                                                | —                   | —                    | own threads                         | only from an open report, reason, audited | same (new)          | same (new)          | —                     | —                       | same             |
+| Network settings                                          | —                   | —                    | —                                   | read                                      | read (new)          | read                | read (new)            | —                       | A                |
+| Promotions                                                | —                   | —                    | —                                   | —                                         | —                   | —                   | —                     | A                       | A                |
+| Network analytics                                         | —                   | —                    | —                                   | **A (new)**                               | —                   | **A (new)**         | **A city (new)**      | **A counts only (new)** | A                |
+| Member ids / handles in analytics                         | —                   | —                    | —                                   | own cities                                | —                   | all                 | own city              | never                   | all              |
+| Own staff actions                                         | —                   | —                    | —                                   | A                                         | A                   | A                   | A                     | A (empty)               | A                |
+| Admin audit log                                           | —                   | —                    | —                                   | —                                         | —                   | —                   | —                     | —                       | A                |
 
-Before 2026-12-02: support and city managers held no network permission, ops read only, marketing promotions only,
+Since 2026-12-03 (Q-U-STAFF1, § 21-SV) staff with `ustaad:read` or `ustaad:moderate` who are not members read the
+network read-only (allow-listed GET routes, their city scope); every member write is 403 `USTAAD_STAFF_READ_ONLY` for
+them. Before 2026-12-02: support and city managers held no network permission, ops read only, marketing promotions only,
 there were no staff tools inside the network, no analytics permission and no pins. Every staff decision writes
 `audit_log` and `ustaad_events` (reason code + optional note). Impersonation ("view as member") does not exist and is
 not planned.
@@ -3052,6 +3057,64 @@ not planned.
   `API-USTAAD-FEED` feed `pinned` (a member page that called a staff route would fail as an unmocked call).
 - **Not done:** staff Restore without an appeal, moderator notes, bulk holds, duplicate-text hold, lock comments
   (Q-UTS-1…5); staff tools on stories and messages (messages stay report-only by design).
+
+## 21-SV. Read-only staff view of the network (founder 2026-12-03, Q-U-STAFF1 = yes; branch `feat/ustaad-staff-feed`; no migration)
+
+Founder: "build the read only staff view along with the moderations that I told you to show for the users". Before,
+every member read route answered 404 to staff without a membership and `/ustaad` showed them a staff card.
+
+- **Who:** a staff session (two-step) whose grants hold `ustaad:read` or `ustaad:moderate` (super admin, community
+  manager, ops manager, support agent, city manager) and who is not a member (no row, or left). Their scope is the union
+  of the two permissions' city scopes (`ustaadStaffReadScope`). Finance, marketing, catalogue and withheld staff grants
+  keep the old answers (404, the staff card). A staff member who joined stays "as a member" (§ 21-RB), never the read
+  view; a banned member stays banned (403 `USTAAD_BANNED`).
+- **API (default deny):** `requireUstaadMember` lets such a viewer through only for `GET` on the shared allowlist
+  `packages/shared/src/ustaad/staff-read.ts` (`USTAAD_STAFF_READ_PATHS`): feed (For you, Following = empty, fresh
+  count), post, comments, stories, tag search and tag page, Discover (people, suggest, tags, trending, top posts),
+  questions and a question, jobs and a job, media URL and PDF, profile, a member's posts and best answers. Every other
+  member route answers 403 `USTAAD_STAFF_READ_ONLY` (all writes, and the viewer's own lists: `/me/*`, saves, follows,
+  connections, blocks, threads/messages, onboarding, tutorial, composer limits, promotions, area map, location,
+  standing and appeals). A test walks the OpenAPI description and fails on any member route not on the list that does
+  not answer 403 (`apps/api/test/ustaad-staff-reader-api.test.ts`).
+- **Repositories:** reads take `UstaadViewer = UstaadActor | UstaadStaffViewer` (`packages/db/src/repo/ustaad/viewer.ts`);
+  writes keep `UstaadActor`, so a staff viewer cannot be passed to a write. A staff viewer resolves to `NO_MEMBER` (the
+  nil uuid, no member row has it) for "my likes / saves / votes / follows / blocks / mutes / own", so nothing personal
+  is invented and nothing is written; their "my city" is the first scoped city (all-cities grant: the first live city).
+  `postVisibleToViewer`: lists show what a member sees (visible, author shown) **inside the staff city scope**; a post by
+  id also opens held, hidden, removed and expired posts of those cities, marked by `status` (the web says "Members do
+  not see this post: …"); comments include held ones; a question by code includes removed ones; a job by code includes
+  held and removed ones. Q&A reach, Discover city filter, profiles, member posts, best answers, stories, jobs, tag
+  counts (no state-wide questions of other cities) and media signing (`readableUstaadMedia` `staffScope`: post, question,
+  answer and profile-photo hosts in scope; DM and job-application media never) all honour the scope (security review
+  2026-12-03; city-B manager 404 on each city-A item, all-cities staff 200, tested per route). Staff reads move no
+  counter: no Discover daily cap, no distance band, no `discover_served` member event, no story view, no promotion
+  impression. No new audit row: no DM content and no exact location is exposed (DM reading stays report-only, § 3);
+  held/removed content of the staff member's cities was already readable to `ustaad:read` in the console.
+- **Web:** `GET /ustaad/me` adds `staffReadOnly`. The gate view `staff_read` draws the real page under one note "Staff
+  view, read only." (+ link to the community console, `ustaad_staff_read_console`) on pages that opt in with
+  `<MemberGate staffRead>` (Ask, a question, Jobs, a job, Discover, a post, a tag, a profile) and the Home; every other
+  network page (Create, Me, Messages, Saved, My network, area, location, ask/new, jobs/new) shows the members-only card
+  (`ustaad_staff_read_home`), default deny. The network clients refuse a staff reader's non-allowlisted calls before
+  they go out (`lib/ustaad/staff-reader.ts`). Hidden for a staff reader (not disabled): dock and rail Create and Me,
+  rail My network / Messages / Saved, header Izzat chip and Messages, the Home ask card, Following tab, Add story,
+  like / Kaam ka / save / share (counts shown as text), double-tap like, poll votes, the reply composer and Reply,
+  Save controls, the Ask button and the For you / Mine filters, helpful votes (count shown), the answer composer (API
+  `can.answer` false), Post a job, Apply, Follow / Message / Connect / Mute / Block / Report. The "Staff view" pill steps
+  aside for the note.
+- **Moderation actions (the founder's list, unchanged from § 21-ST and the 2026-12-02 decision):** the post ⋯ sheet holds
+  only "Staff tools" for a staff reader; comments, questions and answers keep the inline Staff tools disclosure; a
+  profile offers "Staff tools" as its one action. The panel is § 21-ST's: open-report count (never who), Keep (only with
+  an open report), Remove, Warn, Restrict, Ban 1 / 7 / 30 days / permanent (four-eyes), reason code (report reasons) +
+  optional note, a one-line consequence and confirm; Pin to top / Feature on posts with a pin reason; "Open report in
+  Admin" / community console. Members get warn / restrict / ban only. Read-only staff (`ustaad:read` without
+  `ustaad:moderate`, e.g. a city manager) see the counts and the Admin link, no decisions. Not added (not in the
+  founder's list or the spec): hide, verify, mark resolved, suspend; staff tools on stories and messages stay out (§ 21-ST).
+- **Tests:** api `ustaad-staff-reader-api.test.ts` (role-leak matrix: super admin, community manager A and B, ops,
+  support, city manager, finance, marketing, customer, guest, member, banned member, staff who joined; every read and
+  write route; fails-closed OpenAPI walk; held post; city scope per route; counters unchanged), updated
+  `ustaad-feed-api.test.ts` and `ustaad-members.test.ts`; shared `ustaad-staff-read.test.ts`; web
+  `ustaad-staff-read-view.test.ts`; state audit `API-USTAAD-STAFF-READ` (feed, post menu, comment, profile; staff panel
+  with a decision picked) and review shots `staff-read-*` in `ustaad-entry.shots.ts`.
 
 ## 21-AN. Network analytics (2026-12-02; migration 0140; founder: "we need a separate mechanic network analytics too")
 

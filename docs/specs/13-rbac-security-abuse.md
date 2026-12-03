@@ -281,6 +281,15 @@ Earlier sign-ins without the claim are not listed and are ended only by "Sign ou
 - **Tightened:** `POST /v1/admin/usage/check` needs `settings:write` (all cities); `POST /v1/admin/agreements` needs
   `content:publish` (all cities). Staff Mechanic Network routers answer `STAFF_2FA_REQUIRED` for a withheld staff
   grant (`assertAnyPermission`).
+- **Mechanic Network read-only staff view (2026-12-03, Q-U-STAFF1; spec 23 § 21-SV):** staff with `ustaad:read` or
+  `ustaad:moderate` who are not network members pass the member guard only for `GET` on one shared allowlist
+  (`packages/shared/src/ustaad/staff-read.ts`) and get 403 `USTAAD_STAFF_READ_ONLY` on every other member route
+  (default deny; a test walks the OpenAPI description and fails on any member route neither listed nor refused). Read
+  repositories take a typed viewer (`UstaadViewer`); writes keep the member actor type, so a staff viewer cannot reach
+  a write. Every staff read is limited to the union city scope of the two permissions (posts, comments, Q&A, jobs,
+  profiles, member posts, best answers, stories, Discover, tag counts, signed media URLs). Role-leak tests: each staff
+  role with and without the permission, member, non-member, guest and banned member on every read and write route
+  (`apps/api/test/ustaad-staff-reader-api.test.ts`).
 - **Shop payout entries (HIGH, found in review):** shop and workshop owners hold `payouts:read`, and
   `/v1/admin/payouts/*` checked only the permission, so a shop owner could read every shop's entries. Now
   `requireAllCities('payouts:read')` (staff all-cities grants only; 403 `SCOPE_REQUIRED`). Test in

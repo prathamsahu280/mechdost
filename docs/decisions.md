@@ -4333,6 +4333,41 @@ amber, green, blue, teal, plum, rose, olive}` and `-bg`), low saturation, derive
 - **Shared:** `VEHICLE_ICON` (2W / 3W / 4W emoji) removed from `@mechdost/shared/vehicles`; the web draws the vehicle
   types (`components/ui/vehicle-icon.tsx`, `lib/picture-frame.ts` `vehicleKind`). `lib/emoji.ts` deleted.
 
+## 2026-12-03 — Mechanic Network: read-only staff view with the in-network moderation (Q-U-STAFF1 = yes)
+
+Founder (answering Q-U-STAFF1): "build the read only staff view along with the moderations that I told you to show
+for the users". Supersedes the "Not done (queued Q-U-STAFF1)" line of the 2026-12-03 staff-view entry. Branch
+`feat/ustaad-staff-feed`, no migration. Details: spec 23 § 21-SV; spec 13; spec 12.
+
+- **Who reads:** staff sessions holding `ustaad:read` or `ustaad:moderate` (super admin, community, ops, city
+  managers, support), not members, within the union city scope of those permissions. Finance, marketing and catalogue
+  keep the staff card; staff who joined stay members; banned members stay banned.
+- **API default deny:** only `GET` routes on one shared allowlist (`packages/shared/src/ustaad/staff-read.ts`); every
+  other member route is 403 `USTAAD_STAFF_READ_ONLY` (writes and the viewer's own lists, messages included). Reads take
+  a typed `UstaadViewer`; writes keep the member actor type. A staff viewer resolves to "no member" (the nil uuid) for
+  likes, saves, follows, blocks and "mine": nothing invented, nothing written, no counters moved (Discover cap, story
+  views, promotion impressions, member events).
+- **Held and removed items, marked:** lists show what members see; by id, staff open held / removed / hidden / expired
+  posts, held comments, removed questions and held jobs of their cities, each marked in words ("Members do not see
+  this post: …"). Reported items are marked by the staff panel's open-report count (existing `items/status`).
+- **City scope everywhere (lead security review the same day):** a city-scoped staff reader gets 404 on another city's
+  post, comments, question, job, profile, member posts, best answers and media URL, and its lists, Discover and tag
+  counts leave other cities out; all-cities staff see everything. Tested per route.
+- **No new audit row:** no DM content and no exact location is exposed (DM reading stays report-only and audited);
+  held and removed content of the staff member's cities was already readable to `ustaad:read` in the console. Every
+  moderation decision is audited as before.
+- **Moderation actions = the founder's list from 2026-12-02 (§ 21-ST), nothing invented:** Keep (open report only),
+  Remove, Warn, Restrict, Ban 1 / 7 / 30 days / permanent (four-eyes), reason code + optional note, consequence and
+  confirm; Pin / Feature on posts; open-report count and "Open in Admin". In the read view the post ⋯ sheet holds only
+  Staff tools, comments / questions / answers keep the inline disclosure, a profile shows Staff tools as its one action.
+  Not added: hide, verify, mark resolved, suspend (not in the list); stories and messages stay without staff tools.
+- **Web:** one "Staff view, read only." note with a community-console link; member controls hidden, not disabled;
+  member-only pages show one members-only card (pages opt in to staff reading, default deny); the network clients
+  refuse a staff reader's non-allowlisted calls before they go out. Events `ustaad_staff_read_console`,
+  `ustaad_staff_read_home`.
+- **Not verified here:** a live run against the real API with a real staff account (tests use PGlite and the audit's
+  mocked API).
+
 ## 2026-12-03 — Icon style chosen: soft 3D squircle (Q-ICON-1 = direction 1)
 
 Founder picked direction 1 of the round-2 sheet (`icon-directions-1-soft3d.png`). Applied on `fix/no-emoji-icons`;
