@@ -5,6 +5,7 @@
  * (spec 01 "Password sign-in"). Policy follows NIST SP 800-63B-4 / OWASP: length over composition rules, a
  * blocklist of common and context-specific values, no forced rotation.
  */
+import { SIGNIN_MISS_MEMORY_SECONDS, signInWaitSeconds } from '@mechdost/shared/auth';
 import { demoStorage } from './store';
 
 export {
@@ -13,8 +14,6 @@ export {
   passwordProblem,
   type PasswordProblem,
 } from '@mechdost/shared/password-policy';
-export const MAX_FAILURES = 5;
-export const LOCK_MINUTES = 15;
 export const RESET_LINK_MINUTES = 30;
 
 /** Demo-only reduced cost so tests stay fast; production uses Firebase's scrypt parameters. */
@@ -62,7 +61,7 @@ export async function checkPassword(password: string, stored: PasswordHash): Pro
   return same(await derive(password, fromHex(stored.salt)), stored.hash);
 }
 
-// ── Failed-attempt lockout (per account identifier, like the API's per-account limit) ───────────────────────
+// ── Failed attempts: growing waits (the API's schedule, Q-SEC-3; demo keys by identifier, the API by account) ──
 
 interface Failures {
   key: string;
@@ -80,14 +79,17 @@ export function lockedUntil(key: string, now = Date.now()): number | null {
   return until > now ? until : null;
 }
 
+/** One more miss in a row: the next try waits `signInWaitSeconds(count)`; the count is forgotten after a quiet day. */
 export function recordFailure(key: string, now = Date.now()) {
   const list = demoStorage.read(FAILURES, isFailures).filter((f) => f.key !== key);
   const old = demoStorage.read(FAILURES, isFailures).find((f) => f.key === key);
-  const windowOpen = old && now - new Date(old.first).getTime() < LOCK_MINUTES * 60_000;
-  const count = windowOpen ? old.count + 1 : 1;
-  const first = windowOpen ? old.first : new Date(now).toISOString();
-  const locked = count >= MAX_FAILURES ? new Date(now + LOCK_MINUTES * 60_000).toISOString() : null;
-  demoStorage.write(FAILURES, [...list, { key, count, first, lockedUntil: locked }].slice(-50));
+  const last = old ? new Date(old.lockedUntil ?? old.first).getTime() : 0;
+  const remembered = old && now - last < SIGNIN_MISS_MEMORY_SECONDS * 1000;
+  const count = remembered ? old.count + 1 : 1;
+  const wait = signInWaitSeconds(count) * 1000;
+  const at = new Date(now).toISOString();
+  const locked = wait > 0 ? new Date(now + wait).toISOString() : null;
+  demoStorage.write(FAILURES, [...list, { key, count, first: at, lockedUntil: locked }].slice(-50));
 }
 
 export function clearFailures(key: string) {

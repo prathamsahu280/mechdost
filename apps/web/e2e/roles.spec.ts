@@ -79,21 +79,28 @@ test.describe('sign-in (spec 01: phone OTP once, then password)', () => {
     await expect(page.locator('[data-track="header_account"]')).toHaveAccessibleName(/Account menu,\s*Ravi/);
   });
 
-  test('locks an account for 15 minutes after 5 wrong passwords', async ({ page }) => {
+  test('after 3 free misses each wrong password makes the next try wait (no lock, Q-SEC-3)', async ({
+    page,
+  }) => {
     await page.goto('/login');
-    for (let i = 0; i < 5; i++) {
+    const signInButton = page.getByRole('button', { name: 'Sign in', exact: true });
+    for (let i = 0; i < 3; i++) {
       await page.getByLabel('Mobile number or email').fill('9000000001');
       await page.getByLabel('Password', { exact: true }).fill(`wrong-${String(i)}-password`);
-      await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-      // Shown next to the field (and, for the lock, also read out by the alert region: hence first()).
-      await expect(page.getByText(/match|Too many/).first()).toBeVisible();
+      await signInButton.click();
+      await expect(page.getByText(/match/).first()).toBeVisible();
     }
-    await expect(page.getByText(/Too many attempts. Try again in 15 minutes/).first()).toBeVisible();
-    // Even the right password is refused while locked.
+    // The 3rd miss set a 2 s wait: even the right password is not sent, and the button is held.
     await page.getByLabel('Password', { exact: true }).fill(DEMO_PASSWORD);
-    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-    await expect(page.getByText(/Too many attempts/).first()).toBeVisible();
+    await signInButton.click();
+    // Shown above the button and read out once by the alert region (hence first()).
+    await expect(page.getByText(/Too many tries\. Try again in \d+ seconds?\./).first()).toBeVisible();
+    await expect(signInButton).toHaveAttribute('aria-disabled', 'true');
     await expect(page).toHaveURL(/\/login$/);
+    // When the wait ends the message goes and the right password signs in.
+    await expect(page.getByText(/Too many tries/)).toHaveCount(0, { timeout: 5_000 });
+    await signInButton.click();
+    await expect(page).not.toHaveURL(/\/login$/);
   });
 
   test('a new customer signs up with phone → code → name, email and a checked password', async ({ page }) => {

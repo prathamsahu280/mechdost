@@ -39,7 +39,7 @@ both must be verified before ordering/booking/partner/staff actions (`docs/decis
 - Verification gates: `phone_verified_at` and `email_verified_at` required for checkout, booking, partner and staff
   routes → 403 `VERIFICATION_REQUIRED`.
 - Staff: second factor on every sign-in (phone code now, TOTP once staff beyond founders exist; secret stored encrypted in `staff_security.totp_secret_enc`).
-- Passwords: never log, never store, never compare in our DB; one generic error for unknown account / wrong password; lock after 5 failures in 15 minutes; revoke all sessions on password change.
+- Passwords: never log, never store, never compare in our DB; one generic error for unknown account / wrong password; no hard lock: growing waits per typed identifier (visible, 429) plus a hidden per-account count (answered like a wrong password), 3 free misses then 2 s … 5 min, a fresh session of the account skips them (decision 2026-12-03, Q-SEC-3); revoke all sessions on password change.
 - Deactivating staff/partner: `revokeRefreshTokens(uid)` + delete their `user_roles` + bust the permission cache.
 - Phone numbers stored E.164 (`+91…`); validate with the shared helper before any SMS.
 

@@ -1,12 +1,13 @@
 /**
  * Password sign-in (spec 01 "Password sign-in", decision 2026-11-01): phone or email + password → Firebase
  * custom token. One message for an unknown account and a wrong password (and the same work for both);
- * 5 failures per identifier in 15 minutes lock it; Turnstile first; staff need a second step with a fresh phone
+ * failures count per account with growing waits (Q-SEC-3, auth-signin-throttle.test.ts); Turnstile first; staff need a second step with a fresh phone
  * code, and staff routes refuse a session made without it.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { ensureUser, grantRole } from '@mechdost/db/repo';
 import * as s from '@mechdost/db/schema';
+import { SIGNIN_FREE_MISSES } from '@mechdost/shared/auth';
 import { bearer, buildApp, FakePasswordAuthority, FakeTurnstile, type ErrorJson } from './helpers';
 
 let ctx: Awaited<ReturnType<typeof buildApp>>;
@@ -72,21 +73,24 @@ describe('POST /v1/auth/password', () => {
     expect(JSON.stringify(audits)).not.toContain(a.phone); // never the identifier in clear text
   });
 
-  it('locks an identifier after 5 failures in 15 minutes, known or not, even for the right password', async () => {
+  it('after the free misses the next try waits, known or not, even with the right password', async () => {
     const a = await account('03');
-    for (let i = 0; i < 5; i++) await signIn({ identifier: a.email, password: `wrong-${String(i)}` });
-    const locked = await signIn({ identifier: a.email, password: 'Raipur@2026' });
-    expect(locked.status).toBe(429);
-    expect(((await locked.json()) as ErrorJson).error.code).toBe('ACCOUNT_LOCKED');
-    expect(locked.headers.get('retry-after')).toBeTruthy();
-    // The phone of the same account is its own identifier key, but an unknown one locks the same way.
-    for (let i = 0; i < 5; i++)
+    for (let i = 0; i <= SIGNIN_FREE_MISSES; i++)
+      await signIn({ identifier: a.email, password: `wrong-${String(i)}` });
+    const waiting = await signIn({ identifier: a.email, password: 'Raipur@2026' });
+    expect(waiting.status).toBe(429);
+    expect(((await waiting.json()) as ErrorJson).error.code).toBe('ACCOUNT_LOCKED');
+    expect(waiting.headers.get('retry-after')).toBeTruthy();
+    // The phone of the same account is held too, silently: an ordinary wrong-password answer (no linkage on the wire).
+    expect((await signIn({ identifier: a.phone, password: 'Raipur@2026' })).status).toBe(401);
+    // An unknown identifier waits the same way.
+    for (let i = 0; i <= SIGNIN_FREE_MISSES; i++)
       await signIn({ identifier: 'ghost@example.com', password: `wrong-${String(i)}` });
     const ghost = await signIn({ identifier: 'ghost@example.com', password: 'x-password' });
     expect(((await ghost.json()) as ErrorJson).error.code).toBe('ACCOUNT_LOCKED');
   });
 
-  it('parallel guesses cannot pass the lock: 10 at once reach Firebase at most 5 times (security review)', async () => {
+  it('parallel guesses cannot pass the wait: 10 at once reach Firebase at most 3 times (security review)', async () => {
     const a = await account('09');
     const before = auth.checks.length;
     const results = await Promise.all(
@@ -94,15 +98,17 @@ describe('POST /v1/auth/password', () => {
         signIn({ identifier: a.phone, password: `guess-${String(i)}` }),
       ),
     );
-    expect(auth.checks.length - before).toBeLessThanOrEqual(5);
-    expect(results.filter((r) => r.status === 429)).toHaveLength(5);
+    expect(auth.checks.length - before).toBeLessThanOrEqual(SIGNIN_FREE_MISSES);
+    expect(results.filter((r) => r.status === 429)).toHaveLength(10 - SIGNIN_FREE_MISSES);
   });
 
-  it('a successful sign-in clears the failures of that identifier', async () => {
+  it('a successful sign-in clears the failures of that account', async () => {
     const a = await account('10');
-    for (let i = 0; i < 4; i++) await signIn({ identifier: a.email, password: `wrong-${String(i)}` });
-    expect((await signIn({ identifier: a.email, password: 'Raipur@2026' })).status).toBe(200);
-    for (let i = 0; i < 4; i++) await signIn({ identifier: a.email, password: `wrong-again-${String(i)}` });
+    for (let i = 0; i < SIGNIN_FREE_MISSES - 1; i++)
+      await signIn({ identifier: a.email, password: `wrong-${String(i)}` });
+    expect((await signIn({ identifier: a.phone, password: 'Raipur@2026' })).status).toBe(200);
+    for (let i = 0; i < SIGNIN_FREE_MISSES - 1; i++)
+      await signIn({ identifier: a.email, password: `wrong-again-${String(i)}` });
     expect((await signIn({ identifier: a.email, password: 'Raipur@2026' })).status).toBe(200);
   });
 

@@ -46,3 +46,47 @@ export const STAFF_CODE_MAX_AGE_SECONDS = 300;
 export const STAFF_SESSION_MAX_AGE_SECONDS = 12 * 3600;
 /** Custom-token claim that marks a session made by both staff steps. */
 export const STAFF_2FA_CLAIM = 'staff_2fa';
+
+/**
+ * Failed password sign-ins: growing waits instead of a lock (Q-SEC-3, decision 2026-12-03; NIST SP 800-63B-4 § 3.2.2,
+ * OWASP Authentication Cheat Sheet "Login Throttling"). Counted per typed identifier (visible wait) and per account
+ * (hidden: a try inside it is answered like a wrong password), every checked attempt counts before the password is
+ * checked, a successful sign-in clears the counts, and a count is forgotten after a quiet day. The wait stops growing
+ * at 5 minutes; only 100 misses in a row stop the password for a day (NIST ceiling), and even then a phone-code reset
+ * or a fresh session of the account gets the owner in at once, so no stranger can hold them out.
+ * `[fromMisses, waitSeconds]`: after the n-th counted miss the next attempt must wait the seconds of the last step whose
+ * `fromMisses` ≤ n (3rd miss → 2 s, 4th → 5 s, 5th → 15 s, 6th → 30 s, 7th → 60 s, 8th → 120 s, 9th–99th → 300 s,
+ * 100th → a day). Ascending in both columns.
+ */
+export const SIGNIN_WAIT_STEPS: readonly (readonly [number, number])[] = [
+  [1, 0],
+  [3, 2],
+  [4, 5],
+  [5, 15],
+  [6, 30],
+  [7, 60],
+  [8, 120],
+  [9, 300],
+  [100, 86_400],
+];
+/**
+ * Tries that go straight through (typos): the first wait (2 s) comes after the 3rd miss in a row, before the 4th try
+ * (review 2026-12-03, L3: the schedule now matches "3 free misses").
+ */
+export const SIGNIN_FREE_MISSES = 3;
+/** From here the wait is at its 5-minute cap and the sign-in form points at "Forgot password?" (soft ceiling). */
+export const SIGNIN_SUGGEST_RESET_MISSES = 9;
+/**
+ * NIST SP 800-63B-4 § 3.2.2: no more than 100 consecutive failures, then the password stops (here for a day, the
+ * count's memory). The escapes stay open: a phone-code reset, or any fresh Firebase session of the account.
+ */
+export const SIGNIN_DISABLE_AFTER_MISSES = 100;
+/** The count is forgotten this long after the last counted attempt (seconds). */
+export const SIGNIN_MISS_MEMORY_SECONDS = 86_400;
+
+/** Seconds the next attempt must wait after `misses` counted misses in a row. */
+export function signInWaitSeconds(misses: number): number {
+  let wait = 0;
+  for (const [from, seconds] of SIGNIN_WAIT_STEPS) if (misses >= from) wait = seconds;
+  return wait;
+}

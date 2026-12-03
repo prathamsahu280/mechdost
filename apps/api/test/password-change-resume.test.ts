@@ -10,7 +10,8 @@ import { ensureUser, grantRole, hashSessionKey, startUserSession } from '@mechdo
 import * as s from '@mechdost/db/schema';
 import { RESUME_MAX_IDLE_MS, RESUME_ROTATION_GRACE_MS, SESSION_CLAIM } from '@mechdost/shared/devices';
 import { RESUME_PER_IP } from '../src/routes/auth-resume';
-import { PASSWORD_CHANGE_RATE, PASSWORD_WRONG_RATE } from '../src/routes/password';
+import { SIGNIN_FREE_MISSES } from '@mechdost/shared/auth';
+import { PASSWORD_CHANGE_RATE } from '../src/routes/password';
 import {
   bearer,
   buildApp,
@@ -174,7 +175,7 @@ describe('POST /v1/me/password', () => {
     expect(JSON.stringify(audits[0])).not.toContain(OLD);
   });
 
-  it('a wrong current password is 401 INVALID_CURRENT_PASSWORD, changes nothing and does not count against sign-in', async () => {
+  it('a wrong current password is 401 INVALID_CURRENT_PASSWORD, changes nothing, and one miss does not slow sign-in', async () => {
     const a = await account();
     const here = await device(a);
     const res = await change(here.token, { currentPassword: 'Nope-nope-123', newPassword: NEW });
@@ -189,16 +190,71 @@ describe('POST /v1/me/password', () => {
     expect(signIn.status).toBe(200);
   });
 
-  it('wrong current passwords are limited per account (a stolen session cannot guess the password)', async () => {
+  /** A session of this device signed in an hour ago (not fresh: no escape from the waits). */
+  const older = (a: Acct, d: { publicId: string }) =>
+    ctx.verifier.add(`pwc-older-${d.publicId}-abcdefgh`, {
+      firebaseUid: a.firebaseUid,
+      phone: a.phone,
+      email: a.email,
+      emailVerified: true,
+      signInProvider: 'custom',
+      sessionKey: d.publicId,
+      staff2fa: false,
+      authTime: Math.floor(Date.now() / 1000) - 3600,
+    });
+
+  it('wrong current passwords use the sign-in count of the account (a stolen session cannot guess the password)', async () => {
     const a = await account();
-    const here = await device(a);
-    for (let i = 0; i < PASSWORD_WRONG_RATE.limit; i += 1)
+    const here = { token: older(a, await device(a)) };
+    for (let i = 0; i < SIGNIN_FREE_MISSES; i += 1)
       expect(
         (await change(here.token, { currentPassword: `wrong-pass-${String(i)}`, newPassword: NEW })).status,
       ).toBe(401);
+    const checks = auth.checks.length;
     const blocked = await change(here.token, { currentPassword: OLD, newPassword: NEW });
     expect(blocked.status).toBe(429);
+    expect(blocked.headers.get('retry-after')).toBe('2');
+    expect(auth.checks.length).toBe(checks); // the wait is decided before Firebase is asked
     expect(auth.changed.filter((c) => c.uid === a.firebaseUid)).toHaveLength(0);
+    // The same account count as sign-in (Q-SEC-3): sign-in is held too, answered like a wrong password.
+    const signIn = await ctx.app.request('/v1/auth/password', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ identifier: a.phone, password: OLD, turnstileToken: HUMAN }),
+    });
+    expect(signIn.status).toBe(401);
+  });
+
+  it('sign-in misses count against a password change too', async () => {
+    const a = await account();
+    const here = { token: older(a, await device(a)) };
+    for (let i = 0; i < SIGNIN_FREE_MISSES - 1; i += 1)
+      await ctx.app.request('/v1/auth/password', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ identifier: a.email, password: `guess-${String(i)}`, turnstileToken: HUMAN }),
+      });
+    // The third miss, made here, starts the wait for both.
+    expect((await change(here.token, { currentPassword: 'wrong-pass-x', newPassword: NEW })).status).toBe(
+      401,
+    );
+    expect((await change(here.token, { currentPassword: OLD, newPassword: NEW })).status).toBe(429);
+  });
+
+  it('a just-signed-in owner is never kept from changing the password by strangers’ misses (fresh session escape)', async () => {
+    const a = await account();
+    const here = await device(a); // signed in just now
+    for (let i = 0; i < 12; i += 1)
+      await ctx.app.request('/v1/auth/password', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-forwarded-for': `203.0.113.${String(i + 1)}` },
+        body: JSON.stringify({
+          identifier: a.email,
+          password: `stranger-${String(i)}`,
+          turnstileToken: HUMAN,
+        }),
+      });
+    expect((await change(here.token, { currentPassword: OLD, newPassword: NEW })).status).toBe(200);
   });
 
   it('refuses a weak, short or unchanged new password and an unknown field', async () => {

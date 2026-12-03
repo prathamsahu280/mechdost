@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
+import type { Context } from 'hono';
 import {
   activeBlockLevels,
   discardUnissuedSession,
@@ -13,14 +14,21 @@ import {
   recordStaffSignIn,
   startUserSession,
 } from '@mechdost/db/repo';
-import { parseSignInIdentifier, STAFF_2FA_CLAIM, STAFF_CODE_MAX_AGE_SECONDS } from '@mechdost/shared/auth';
+import { blindIndex, type Keyring } from '@mechdost/db/crypto';
+import {
+  parseSignInIdentifier,
+  SIGNIN_DISABLE_AFTER_MISSES,
+  SIGNIN_SUGGEST_RESET_MISSES,
+  STAFF_2FA_CLAIM,
+  STAFF_CODE_MAX_AGE_SECONDS,
+} from '@mechdost/shared/auth';
 import { blockEffects } from '@mechdost/shared/customers';
 import { parseUserAgent, SESSION_CLAIM } from '@mechdost/shared/devices';
 import { PASSWORD_CHANGE_WINDOW_MS } from '../auth/email-actions';
 import { announcePasswordChange } from '../auth/password-notice';
 import { StageTimer } from '../auth/server-timing';
 import { readStaffChallenge, signStaffChallenge, STAFF_CHALLENGE_TTL_SECONDS } from '../auth/staff-challenge';
-import { TokenError } from '../auth/token-verifier';
+import { TokenError, type VerifiedToken } from '../auth/token-verifier';
 import { ApiError } from '../errors';
 import { log, safeError } from '../logger';
 import { BEARER } from '../middleware/auth';
@@ -36,17 +44,22 @@ import { errorResponses } from './schemas';
  * Firebase custom token; the browser then calls `signInWithCustomToken`. Accounts are only made by phone
  * sign-up, so this route never creates one.
  *
- * - Turnstile first, then per-IP and per-identifier limits that **fail closed** (Q18). Every attempt is counted
- *   atomically **before** Firebase is asked (security review 2026-11-09: a read-then-count let parallel guesses
- *   through), the 6th within 15 minutes is refused, and a successful sign-in clears the count — so in effect 5
- *   failures lock the identifier, known or unknown (a lock says nothing about whether an account exists).
+ * - Per-IP limit first, then Turnstile, then the growing waits (Q-SEC-3, decision 2026-12-03), all **failing
+ *   closed** (Q18). Every checked attempt is counted atomically **before** Firebase is asked (security review
+ *   2026-11-09: a read-then-count let parallel guesses through). Two counts (`auth/signin-throttle.ts`): the typed
+ *   identifier's (keyed hash; visible: past three free misses each further try waits longer, 2 s … 5 min; a try inside
+ *   the wait is 429 + Retry-After, not counted, never sent to Firebase) and the account's (hidden: a try inside it is
+ *   answered exactly like a wrong password and the password is not checked against the account), so the phone and the
+ *   email of one account share one guess budget without anything on the wire linking them. An unknown identifier gets
+ *   a stand-in account count, so the work is the same. A right password clears both. No lock a stranger can hold: a
+ *   fresh Firebase session of the account (a phone-code reset, the staff code) skips both waits, 3 times a day per
+ *   account, and the try is still counted. A sent token is always verified, so every path does the same work.
  * - One answer for an unknown account and a wrong password, after the same Firebase call (constant work).
  * - Staff (any platform/city grant): the password alone returns `staff_code` and the account's phone; the client
  *   signs in with a phone code and repeats this call with that fresh phone ID token as Bearer → a custom token
  *   with the `staff_2fa` claim, which staff routes require (middleware/auth.ts).
  */
 const SIGN_IN_PER_IP: RateRule = { name: 'auth_pw_ip', limit: 60, windowSeconds: 3600, failClosed: true };
-const SIGN_IN_FAILURES: RateRule = { name: 'auth_pw_fail', limit: 5, windowSeconds: 900, failClosed: true };
 /** Asked when no account matches, so unknown and known identifiers cost the same (RFC 2606 domain). */
 const NO_ACCOUNT_EMAIL = 'no-account@invalid.mechdost.example';
 
@@ -136,6 +149,63 @@ export async function closed<T>(f: () => Promise<T>): Promise<T> {
 
 /** Keys and audit rows never hold the typed phone/email: a hash for keys, a truncated IP for the audit. */
 export const keyOf = (s: string) => createHash('sha256').update(s).digest('hex');
+
+/** Escapes from the waits per account per day (review 2026-12-03, M1); staff included. Fails closed. */
+export const SIGNIN_ESCAPE_PER_ACCOUNT: RateRule = {
+  name: 'signin_escape',
+  limit: 3,
+  windowSeconds: 86_400,
+  failClosed: true,
+};
+
+/** The account's hidden count (Q-SEC-3); also the only count of a signed-in password change. */
+export const accountThrottleKey = (userId: string) => `u:${userId}`;
+
+/**
+ * The two wait keys of a sign-in (Q-SEC-3): the typed identifier's (a keyed hash of the normalised identifier: the
+ * data keyring's index key, which production always has; development without a keyring falls back to a plain hash)
+ * and the account's (its id; for an unknown identifier a stand-in derived from the same hash, so the work is the same).
+ * Never the typed text.
+ */
+export function throttleKeys(
+  account: { userId: string; phone: string | null; email: string | null } | null,
+  identifier: string,
+  keyring: Keyring | null | undefined,
+): { key: string; account: string; cleared: string[] } {
+  const hashOf = (typed: string) => {
+    const ident = parseSignInIdentifier(typed);
+    const normal = ident ? `${ident.kind}:${ident.value}` : `raw:${typed.trim().toLowerCase()}`;
+    return keyring ? blindIndex(normal, keyring, 'signin_throttle') : keyOf(normal);
+  };
+  const hash = hashOf(identifier);
+  const key = `i:${hash}`;
+  const accountKey = account ? accountThrottleKey(account.userId) : `a:${hash}`;
+  // A right password clears the account and every way of naming it (its phone and its email), not only what was typed.
+  const own = [account?.phone, account?.email].flatMap((v) => (v ? [`i:${hashOf(v)}`] : []));
+  return { key, account: accountKey, cleared: [...new Set([key, accountKey, ...own])] };
+}
+
+/** 429 for a try inside the wait: same answer for every account and every unknown identifier. */
+export function waitError(c: Context, retryAfterSeconds: number): ApiError {
+  const s = Math.max(1, retryAfterSeconds);
+  c.header('Retry-After', String(s));
+  return new ApiError(429, 'ACCOUNT_LOCKED', `Too many tries — try again in ${String(s)} seconds`, {
+    retryAfterSeconds: s,
+  });
+}
+
+/**
+ * A fresh Firebase session of this very account (signed in within the staff-code window, revocation checked) proves
+ * the person controls it (a phone-code reset, or the staff code step), so it may skip a wait set by someone else.
+ * Whoever has one could reset the password anyway; nothing is weakened.
+ */
+export function freshSessionOf(t: VerifiedToken, firebaseUid: string | undefined): boolean {
+  return (
+    firebaseUid !== undefined &&
+    t.firebaseUid === firebaseUid &&
+    Date.now() / 1000 - t.authTime <= STAFF_CODE_MAX_AGE_SECONDS
+  );
+}
 function truncateIp(ip: string): string | null {
   if (/^\d{1,3}(\.\d{1,3}){3}$/.test(ip)) return ip.replace(/\.\d{1,3}$/, '.0');
   if (ip.includes(':')) return `${ip.split(':').slice(0, 3).join(':')}::`;
@@ -216,17 +286,42 @@ export function authRoutes(deps: AppDeps) {
     }
     if (!human) throw new ApiError(400, 'TURNSTILE_FAILED', 'Complete the check and try again');
 
-    const key = keyOf(ident ? `${ident.kind}:${ident.value}` : `raw:${body.identifier.trim().toLowerCase()}`);
-    const attempt = await timer.time(
-      'rl',
-      closed(() => deps.rateLimiter.hit(SIGN_IN_FAILURES, key)),
-    );
-    if (!attempt.allowed) {
-      c.header('Retry-After', String(Math.max(1, Math.ceil((attempt.resetAt - Date.now()) / 1000))));
-      throw new ApiError(429, 'ACCOUNT_LOCKED', 'Too many attempts — wait 15 minutes or reset your password');
-    }
-
+    // Both paths wait for the lookup (already running beside Cloudflare), so a known and an unknown identifier reach
+    // the counts at the same point, and both take two counts in one step.
     const account = await lookup;
+    const keys = throttleKeys(account, body.identifier, deps.keyring);
+    // A sent token is ALWAYS verified, beside the count, and awaited on every path (security review 2026-12-03, H1:
+    // verifying it only when a wait applied made the hidden path one Firebase round trip slower, which re-linked a
+    // phone and an email by timing). Used by the owner's escape below and by the staff code step.
+    const tokenCheck = phoneToken
+      ? timer.time('stf', deps.verifier.verify(phoneToken, { checkRevoked: true }))
+      : null;
+    tokenCheck?.catch(() => undefined);
+    let turn = await timer.time(
+      'rl',
+      closed(() => deps.signInThrottle.take(keys.key, keys.account)),
+    );
+    let escaped = false;
+    const fresh = tokenCheck
+      ? await tokenCheck.then(
+          (t) => freshSessionOf(t, account?.firebaseUid),
+          () => false,
+        )
+      : false;
+    if (turn.result !== 'allowed' && fresh && account) {
+      // The owner's escape (a fresh session of THIS account: a phone-code reset, the staff code): skips the waits but
+      // still counts the try, and only a few times a day per account (review M1: a phone-code holder must not get
+      // unlimited silent guesses). Only a right password clears the counts.
+      const budget = await closed(() => deps.rateLimiter.hit(SIGNIN_ESCAPE_PER_ACCOUNT, account.userId));
+      if (budget.allowed) {
+        turn = await closed(() => deps.signInThrottle.take(keys.key, keys.account, { force: true }));
+        escaped = true;
+      }
+    }
+    if (turn.result === 'wait') throw waitError(c, turn.retryAfterSeconds);
+    // Inside the account's hidden wait the try goes on exactly like a wrong password: same Firebase call, but against
+    // the stand-in address, so the guess is never checked against the account (and the answer is the usual 401).
+    const checked = turn.result === 'allowed' ? account : null;
     // Read beside the Firebase password check and used only after it passed: the profile for the answer, and (second
     // staff call) Firebase's verdict on the phone token. Neither is answered or acted on before the password is right.
     const profile = account
@@ -240,18 +335,14 @@ export function authRoutes(deps: AppDeps) {
         )
       : null;
     profile?.catch(() => undefined);
-    const phoneCheck =
-      account?.staff && phoneToken
-        ? timer.time('stf', deps.verifier.verify(phoneToken, { checkRevoked: true }))
-        : null;
-    phoneCheck?.catch(() => undefined);
+    const phoneCheck = account?.staff && tokenCheck ? tokenCheck : null;
 
     let uid: string | null;
     try {
       // Right after sign-up the profile row has no email yet (it syncs on the next API call), but Firebase knows
       // which email the password was linked to. Only such fresh accounts make this extra call.
       uid = await timer.time('pw', async () => {
-        const email = account ? (account.email ?? (await passwordAuth.emailOf(account.firebaseUid))) : null;
+        const email = checked ? (checked.email ?? (await passwordAuth.emailOf(checked.firebaseUid))) : null;
         return passwordAuth.check(email ?? NO_ACCOUNT_EMAIL, body.password);
       });
     } catch (err) {
@@ -259,17 +350,28 @@ export function authRoutes(deps: AppDeps) {
       throw unavailable();
     }
 
-    if (!account || !profile || uid !== account.firebaseUid) {
+    if (!account || !checked || !profile || uid !== account.firebaseUid) {
       const audit = { userId: account?.userId ?? null, ipTruncated: truncateIp(ip) };
       await recordSignInAudit(deps.db, { action: 'auth.password_failed', ...audit });
-      if (attempt.remaining === 0) await recordSignInAudit(deps.db, { action: 'auth.locked', ...audit });
+      // One audit row when the typed identifier's wait reaches its 5-minute cap (soft ceiling) or either count reaches
+      // the 100-miss ceiling (password stopped for a day; the escapes stay open). Same condition for unknown identifiers
+      // (their stand-in count), so the write says nothing about the account.
+      if (
+        turn.misses === SIGNIN_SUGGEST_RESET_MISSES ||
+        turn.misses === SIGNIN_DISABLE_AFTER_MISSES ||
+        turn.accountMisses === SIGNIN_DISABLE_AFTER_MISSES
+      )
+        await recordSignInAudit(deps.db, { action: 'auth.locked', ...audit });
       throw new ApiError(401, 'INVALID_CREDENTIALS', 'That phone number or email and password do not match');
     }
 
+    // An escape with the right password is given back (review 2026-12-03): only failed escapes use the daily budget, so
+    // a stranger who keeps rebuilding the wait cannot spend the owner's escapes.
+    if (escaped) await deps.rateLimiter.credit?.(SIGNIN_ESCAPE_PER_ACCOUNT, account.userId, 1);
     // The password is right: its failures are cleared beside the rest (still fail closed).
     const cleared = timer.time(
       'rl',
-      closed(() => deps.rateLimiter.reset(SIGN_IN_FAILURES, key)),
+      closed(() => deps.signInThrottle.clear(...keys.cleared)),
     );
     cleared.catch(() => undefined);
     const [user, blocks, trade] = await profile;

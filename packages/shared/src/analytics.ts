@@ -798,6 +798,15 @@ export const CLIENT_EVENT_SCHEMAS = {
     })
     .strict(),
   click: z.object({ id, path }).strict(),
+  // A password try was refused because of the account's growing wait (Q-SEC-3, 2026-12-03): how long, and in which
+  // flow. Never the phone, email or account.
+  auth_signin_throttled: z
+    .object({
+      waitSeconds: z.number().int().min(1).max(86_400),
+      flow: z.enum(['password', 'staff_code', 'reset']),
+      path,
+    })
+    .strict(),
   // A phone-code send or check failed (2026-11-16): the Firebase error code only, never the phone number.
   auth_code_failed: z
     .object({

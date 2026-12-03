@@ -27,6 +27,7 @@ import type { SentryIssuesClient } from '../src/monitoring/sentry-issues';
 import { setLogSink } from '../src/logger';
 import type { Revalidator } from '../src/revalidate';
 import { MemoryRateLimiter, type RateLimiter } from '../src/rate-limit/limiter';
+import { MemorySignInThrottle, type SignInThrottle } from '../src/auth/signin-throttle';
 import type { SmartCorrectionEngine } from '../src/ustaad/correction/engine';
 import type { MediaHost } from '../src/ustaad/media/host';
 import type { ImageSafetyClassifier } from '../src/ustaad/safety/classifier';
@@ -199,6 +200,8 @@ export async function testDb(): Promise<TestDb> {
 export async function buildApp(
   opts: {
     rateLimiter?: RateLimiter;
+    signInThrottle?: SignInThrottle;
+    signInThrottleSelfTest?: () => 'pending' | 'ok' | 'failed';
     env?: Record<string, string>;
     assistant?: AssistantModel | null;
     assistantData?: AssistantData;
@@ -242,6 +245,8 @@ export async function buildApp(
     db,
     verifier,
     rateLimiter: opts.rateLimiter ?? new MemoryRateLimiter(),
+    signInThrottle: opts.signInThrottle ?? new MemorySignInThrottle(),
+    ...(opts.signInThrottleSelfTest ? { signInThrottleSelfTest: opts.signInThrottleSelfTest } : {}),
     assistant: opts.assistant ?? null,
     ...(opts.assistantData ? { assistantData: opts.assistantData } : {}),
     ...(opts.assistantRuntime ? { assistantRuntime: opts.assistantRuntime } : {}),

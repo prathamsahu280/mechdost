@@ -432,6 +432,26 @@ export type PasswordResult =
     };
 
 /**
+ * A Firebase session of this browser made within the last 5 minutes (for example right after a phone code): the API
+ * lets it skip a sign-in wait set by someone else's guesses (Q-SEC-3 escape), so the sign-in is tried once more with it.
+ */
+export function hasFreshFirebaseSession(locale: string, now = Date.now()): boolean {
+  const at = Date.parse(firebaseAuth(locale).currentUser?.metadata.lastSignInTime ?? '');
+  return Number.isFinite(at) && now - at <= 5 * 60_000;
+}
+
+/** Seconds of a sign-in wait from the answer: body first, then the header; a minute when neither is readable. */
+export function waitSecondsOf(
+  details: { retryAfterSeconds?: unknown } | undefined,
+  res: Pick<Response, 'headers'>,
+) {
+  const fromBody = Number(details?.retryAfterSeconds);
+  const fromHeader = Number(res.headers.get('retry-after'));
+  const seconds = Number.isFinite(fromBody) && fromBody > 0 ? fromBody : fromHeader;
+  return Number.isFinite(seconds) && seconds > 0 ? Math.ceil(seconds) : 60;
+}
+
+/**
  * Phone or email + password through the API. Staff: call once without `phoneToken` (→ `staff_code`), sign in with
  * the phone code, then again with `phoneToken: true` to send that fresh phone session's token.
  */
@@ -474,7 +494,7 @@ export async function passwordSignIn(input: {
     phone?: string;
     staffChallenge?: string;
     me?: ApiMe;
-    error?: { code?: string };
+    error?: { code?: string; details?: { retryAfterSeconds?: unknown } };
   };
   if (res.ok && body.status === 'staff_code' && body.phone)
     return {
@@ -507,11 +527,8 @@ export async function passwordSignIn(input: {
     case 'INVALID_CREDENTIALS':
       return { ok: false, reason: 'invalid' };
     case 'ACCOUNT_LOCKED':
-      return {
-        ok: false,
-        reason: 'locked',
-        retryAfterSeconds: Number(res.headers.get('retry-after') ?? 900),
-      };
+      // A short wait (Q-SEC-3): the seconds come in the body, else the Retry-After header (exposed by CORS).
+      return { ok: false, reason: 'locked', retryAfterSeconds: waitSecondsOf(body.error.details, res) };
     case 'TURNSTILE_FAILED':
       return { ok: false, reason: 'turnstile' };
     case 'ACCOUNT_BLOCKED':

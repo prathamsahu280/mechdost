@@ -120,7 +120,8 @@ export type PasswordSignIn =
 
 /**
  * Phone or email + password. Unknown account and wrong password give the same answer after the same work
- * (no account enumeration); 5 failures lock that identifier for 15 minutes. Staff (admin) accounts need a
+ * (no account enumeration); past three misses each try waits longer (the API's schedule, Q-SEC-3); a try inside
+ * the wait is refused without checking. Staff (admin) accounts need a
  * code to their phone as a second step before a session starts (decisions: staff 2FA).
  */
 export async function signInWithPassword(identifier: string, password: string): Promise<PasswordSignIn> {
@@ -133,8 +134,7 @@ export async function signInWithPassword(identifier: string, password: string): 
   const valid = await checkPassword(password, await (hash ?? dummyHash));
   if (!account || !hash || !valid) {
     recordFailure(key);
-    const now = lockedUntil(key);
-    return now ? { ok: false, reason: 'locked', until: now } : { ok: false, reason: 'invalid' };
+    return { ok: false, reason: 'invalid' };
   }
   clearFailures(key);
   // Told only after the right password, so a block never reveals whether an account exists.

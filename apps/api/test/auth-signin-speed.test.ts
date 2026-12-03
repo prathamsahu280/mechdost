@@ -14,6 +14,7 @@ import {
   type RateLimiter,
   type RateRule,
 } from '../src/rate-limit/limiter';
+import { MemorySignInThrottle, type SignInThrottle } from '../src/auth/signin-throttle';
 import {
   ALLOWED_ORIGIN,
   bearer,
@@ -38,6 +39,18 @@ class SlowLimiter implements RateLimiter {
   }
   async reset(rule: RateRule, key: string) {
     await this.inner.reset(rule, key);
+    await wait(undefined);
+  }
+}
+
+/** The per-account wait store (Q-SEC-3) is a Redis round trip too. */
+class SlowThrottle implements SignInThrottle {
+  private readonly inner = new MemorySignInThrottle();
+  async take(key: string) {
+    return wait(await this.inner.take(key));
+  }
+  async clear(key: string) {
+    await this.inner.clear(key);
     await wait(undefined);
   }
 }
@@ -87,6 +100,7 @@ beforeAll(async () => {
     passwordAuth: auth,
     turnstile: new SlowTurnstile([HUMAN]),
     rateLimiter: new SlowLimiter(),
+    signInThrottle: new SlowThrottle(),
   });
   // Firebase's revocation lookup (checkRevoked) is a network call; the plain signature check is local.
   const verify = ctx.verifier.verify.bind(ctx.verifier);
@@ -254,15 +268,15 @@ describe('password sign-in: what it answers', () => {
 
   it('when clearing the failures cannot be confirmed the answer is 503 and no device row is left behind', async () => {
     const a = await account('12');
-    const inner = new MemoryRateLimiter();
-    const broken: RateLimiter = {
-      hit: (rule, key, weight) => inner.hit(rule, key, weight),
-      reset: () => Promise.reject(new RateLimitUnavailable()),
+    const inner = new MemorySignInThrottle();
+    const broken: SignInThrottle = {
+      take: (key) => inner.take(key),
+      clear: () => Promise.reject(new RateLimitUnavailable()),
     };
     const other = await buildApp({
       passwordAuth: auth,
       turnstile: new FakeTurnstile([HUMAN]),
-      rateLimiter: broken,
+      signInThrottle: broken,
     });
     const minted = auth.issued.length;
     const res = await other.app.request('/v1/auth/password', {
