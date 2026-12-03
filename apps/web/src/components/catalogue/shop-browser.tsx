@@ -27,14 +27,9 @@ import type { ChosenSuggestion, SuggestHandle, SuggestState } from './search-sug
 import type { smartSearchProducts } from '@/demo/smart-search';
 import { DATA_MODE } from '@/lib/data-mode';
 import type { ProductHi } from '@/demo/i18n/hi-products';
-import {
-  CATEGORY_KEYS,
-  CATEGORY_SLUGS,
-  categoryFromSlug,
-  demoSegmentsOf,
-  searchProducts,
-  type SortKey,
-} from '@/demo/catalogue';
+import type * as DemoCatalogueModule from '@/demo/catalogue';
+import type { SortKey } from '@/demo/catalogue';
+import { CATEGORY_KEYS, CATEGORY_SLUGS, categoryFromSlug } from '@/demo/categories';
 import { track } from '@/lib/analytics';
 import { shopUrl, type ShopState } from '@/lib/catalogue/shop-state';
 import { whatsappLink } from '@/lib/site';
@@ -45,6 +40,7 @@ import { SegmentChips, type SegmentChip } from './segment-chips';
 const SORTS: SortKey[] = ['popular', 'price_asc', 'price_desc'];
 
 type State = ShopState;
+type DemoCatalogue = typeof DemoCatalogueModule;
 const urlFor = shopUrl;
 
 /**
@@ -106,6 +102,17 @@ export interface ServerListing {
   ) => Promise<{ cards: { slug: string; node: ReactNode }[]; nextCursor: string | null }>;
 }
 
+/**
+ * Demo data mode: the first results, worked out on the server with the same plain search the browser runs (no Hindi
+ * overlay, no smart matcher). The browser loads the demo catalogue after the page (JS budget, spec 16, incident
+ * 2026-12-03) and filters from then on; until it arrives these results stand.
+ */
+export interface DemoListing {
+  slugs: string[];
+  /** Products per segment in the unsegmented results (what the chip counts are made of). */
+  segmentCounts: Partial<Record<VehicleSegment, number>>;
+}
+
 /** What the lazy suggestion panel takes (its own file exports the full types). */
 interface SuggestProps {
   listId: string;
@@ -124,6 +131,7 @@ export function ShopBrowser({
   sourcingMessage,
   whatsappNote,
   server,
+  demoFirst,
   roadside,
   emptyExtra,
 }: {
@@ -133,6 +141,8 @@ export function ShopBrowser({
   sourcingMessage: string;
   whatsappNote: string;
   server?: ServerListing;
+  /** Demo data mode: the server's first results (see `DemoListing`). */
+  demoFirst?: DemoListing;
   /** The roadside card (server-rendered), only passed where the city has roadside on; shown for breakdown searches. */
   roadside?: ReactNode;
   /** Shown under "nothing found" (personalisation phase 2: the lazy recently viewed list, server-passed). */
@@ -205,9 +215,15 @@ export function ShopBrowser({
   // The smart matcher (query understanding, synonyms, ranking: spec 02 "Smart search") is a lazy chunk too; until it
   // arrives the plain word match answers.
   const [smart, setSmart] = useState<typeof smartSearchProducts>();
+  // The demo catalogue itself is a chunk fetched after the page too; until it arrives the server's first results
+  // (`demoFirst`) stand.
+  const [catalogue, setCatalogue] = useState<DemoCatalogue>();
   useEffect(() => {
     if (server) return;
     let live = true;
+    void import('@/demo/catalogue').then((m) => {
+      if (live) setCatalogue(m);
+    });
     void import('@/demo/i18n/hi-products').then((m) => {
       if (live) setHiText(m.PRODUCT_HI);
     });
@@ -221,29 +237,33 @@ export function ShopBrowser({
   // The demo's matches without the segment filter (what the chip counts are made of), then with it.
   const demoPool = useMemo(
     () =>
-      (smart && state.query ? smart : searchProducts)({
-        query: state.query,
-        category: state.category,
-        sort: state.sort,
-        categoryLabel: (k) => cat(k),
-        hi: hiText,
-      }),
-    [state.query, state.category, state.sort, cat, hiText, smart],
+      catalogue
+        ? (smart && state.query ? smart : catalogue.searchProducts)({
+            query: state.query,
+            category: state.category,
+            sort: state.sort,
+            categoryLabel: (k) => cat(k),
+            hi: hiText,
+          })
+        : null,
+    [catalogue, state.query, state.category, state.sort, cat, hiText, smart],
   );
-  const demoResults = useMemo(
-    () =>
-      state.segments.length === 0
-        ? demoPool
-        : demoPool.filter((p) => demoSegmentsOf(p).some((x) => state.segments.includes(x))),
-    [demoPool, state.segments],
-  );
+  const demoResults = useMemo(() => {
+    if (!catalogue || !demoPool) return (demoFirst?.slugs ?? []).map((slug) => ({ slug }));
+    return state.segments.length === 0
+      ? demoPool
+      : demoPool.filter((p) => catalogue.demoSegmentsOf(p).some((x) => state.segments.includes(x)));
+  }, [catalogue, demoPool, demoFirst, state.segments]);
   const demoSegmentRows = useDemoSegments();
   const segmentChips: readonly SegmentChip[] = server
     ? server.segmentFacets
     : activeDemoSegments(demoSegmentRows).map((row) => ({
         code: row.code,
         name: locale === 'hi' ? row.nameHi : row.nameEn,
-        count: demoPool.filter((p) => demoSegmentsOf(p).includes(row.code)).length,
+        count:
+          catalogue && demoPool
+            ? demoPool.filter((p) => catalogue.demoSegmentsOf(p).includes(row.code)).length
+            : (demoFirst?.segmentCounts[row.code] ?? 0),
       }));
   const results: { slug: string }[] = server ? server.slugs.map((slug) => ({ slug })) : demoResults;
   const shownCount = results.length + (appended?.cards.length ?? 0);

@@ -11,7 +11,6 @@ import { useSyncExternalStore } from 'react';
 import type { MapMode } from '@/lib/map-styles';
 import { CATEGORY_KEYS, type CategoryKey } from './categories';
 import {
-  DEFAULT_FEATURED,
   FEATURED_MAX,
   FEATURED_MIN,
   HOME_SECTIONS,

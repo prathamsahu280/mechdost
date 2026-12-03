@@ -105,6 +105,13 @@ describe('first-load storefront islands never reach cold demo modules', () => {
     });
   }
 
+  it('the shop listing loads the demo catalogue after the page (the server passes the first results)', () => {
+    const reached = reach('components/catalogue/shop-browser.tsx');
+    expect(reached.get(join(SRC, 'demo/catalogue.ts'))?.join(' -> ')).toBeUndefined();
+    const browser = readFileSync(join(SRC, 'components/catalogue/shop-browser.tsx'), 'utf8');
+    expect(browser).toMatch(/import\('@\/demo\/catalogue'\)/);
+  });
+
   it('the walker sees through to the cart core (sanity check)', () => {
     const reached = reach('components/commerce/cart-pill.tsx');
     expect(reached.has(join(SRC, 'demo/cart-store.ts'))).toBe(true);

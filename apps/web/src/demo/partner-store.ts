@@ -9,16 +9,7 @@ import { useSyncExternalStore } from 'react';
 import { APPLICATION_STAGES, storeCore, type Coverage, type DemoApplication, type DemoInvite } from './store';
 import { PIN_CENTROIDS } from './workshops';
 
-const {
-  keys: KEYS,
-  read,
-  write,
-  subscribe,
-  serverSnapshot,
-  isRecord,
-  applicationsSnapshot,
-  newId,
-} = storeCore;
+const { keys: KEYS, read, write, subscribe, serverSnapshot, isRecord, applicationsSnapshot } = storeCore;
 
 const isInvite = (v: unknown): v is DemoInvite =>
   isRecord(v) && typeof v.token === 'string' && typeof v.phone === 'string' && typeof v.status === 'string';
