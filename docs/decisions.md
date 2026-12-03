@@ -4905,3 +4905,10 @@ Founder: "in the analytics for the admin I also need to see how many users signe
 - **Charts stay SVG** (decision 2026-11-14; the brief said Recharts, which is not a dependency), two charts, one measure each.
 - **Sign-in definition gap (for the founder):** resumed sessions and the password set after sign-up issue a token without an `auth_signin_completed` row, so "Sign-ins today" counts fresh sign-ins only; people who stay signed in appear under active users. Adding a server event on resume is a follow-up if he wants "opened the app signed in" counted.
 - **Privacy:** counts only; page paths and named sources need 3 visitors (k-anonymity, like search phrases).
+
+## 2026-12-03 — Founder answers: staff reset, lockout, chat button on product pages, "sign-ins"
+
+- **Q-SEC-1 = leave as is (accepted risk).** Staff keep resetting a forgotten password by phone code. Recorded risk (security review H1): whoever controls a staff member's phone number (SIM swap) can reset the password and pass the second SMS code too. Revisit with an authenticator-app factor if staff grow or a SIM-swap attempt is seen.
+- **Q-SEC-3 = per account + growing delays.** Failed password attempts count per account (not per typed phone or email), and after a few misses each further try waits longer instead of a hard 15-minute lock, so nobody can lock a real user out by guessing. Build in progress (`fix/signin-lockout`).
+- **Chat button on product pages:** the round 48 px button from 640 px (same as the shop listing; `data-launcher-compact`), so the pill no longer sits on the buy box at 1024 x 768. Checked on live at 1024 x 768: nothing interactive under the round button.
+- **"Sign-ins" in Admin analytics:** the founder meant new accounts. Visitors and sign-ins already shows "New accounts" (and Overview "New accounts today"); no change to the counts.

@@ -742,7 +742,7 @@ html[data-compare-prompt] .assistant-launcher {
   visibility: hidden;
 }
 
-/* Pages marked data-launcher-compact (the shop listing) show the round 48 px button instead of the "Ask MechDost" pill
+/* Pages marked data-launcher-compact (the shop listing and product pages, founder 2026-12-03) show the round 48 px button instead of the "Ask MechDost" pill
    from 640 px: the pill rested on the last card of the first row at 1440 x 900 (founder 2026-12-03, Q-LAUNCH-1 B). The
    label stays for screen readers. */
 @media (min-width: 640px) {

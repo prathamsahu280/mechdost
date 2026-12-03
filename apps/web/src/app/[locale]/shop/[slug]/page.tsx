@@ -255,7 +255,10 @@ export default async function ProductPage({ params }: Props) {
   );
 
   return (
+    // data-launcher-compact: the round 48 px assistant button instead of the pill from 640 px, so it does not rest on
+    // the buy box at 1024 x 768 (founder 2026-12-03, globals.css).
     <Container className="py-8 tab:py-12">
+      <div data-launcher-compact hidden />
       <JsonLd data={productData ? [productData, breadcrumbLd(crumbs)] : breadcrumbLd(crumbs)} />
       <nav aria-label={t('breadcrumb')} className="text-sm text-muted">
         <ol className="flex flex-wrap items-center gap-2">

@@ -140,6 +140,8 @@ describe('launcher clear spot at rest (founder 2026-12-03, Q-LAUNCH-1 B)', () =>
     );
     expect(map).not.toMatch(/addControl\([^;]*'top-right'\)/);
     expect(read('app/[locale]/shop/page.tsx')).toContain('<div data-launcher-compact hidden />');
+    // Product pages too (founder 2026-12-03: the pill sat on the buy box at 1024 x 768).
+    expect(read('app/[locale]/shop/[slug]/page.tsx')).toContain('<div data-launcher-compact hidden />');
     expect(read('app/[locale]/globals.css')).toMatch(
       /html:has\(\[data-launcher-compact\]\) \.assistant-launcher \{\s*width: 3rem;/,
     );
