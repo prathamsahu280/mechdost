@@ -88,6 +88,7 @@ export default async function MechanicsPage({ params }: Props) {
           apply: t('ctaApply'),
           signIn: t('ctaSignIn'),
           openBody: t('ctaOpenBody'),
+          staffOpenBody: t('ctaStaffOpenBody'),
           open: t('ctaOpen'),
           workshopSoon: t('ctaWorkshopSoon'),
           checking: t('ctaChecking'),

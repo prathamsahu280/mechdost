@@ -393,7 +393,8 @@
       "b6Body": "Our team checks your details and your work. Verified mechanics get a badge that other mechanics and garages trust.",
       "b7Title": "Connect with mechanics across Chhattisgarh",
       "b7Body": "Follow mechanics, message them and build your circle beyond your own street.",
-      "seeNetwork": "See the Mechanic Network"
+      "seeNetwork": "See the Mechanic Network",
+      "ctaStaffOpenBody": "You are MechDost staff: the network opens in the staff view, with the community console one tap away."
     },
     "businessFleets": {
       "eyebrowNote": "Fleet programme",
@@ -13097,7 +13098,7 @@
     "np_fix-before": "Worn brake disc",
     "np_fix-after": "Motorcycle front brake disc",
     "np_tip-wheel": "Truck wheel nuts with loose-nut indicators",
-    "np_job-garage": "Two-wheeler workshop",
+    "np_job-garage": "Motorcycle engine taken apart on a workshop bench",
     "np_ask-engine": "Hands working on a motorcycle engine",
     "networkShareAlike": "This edited photo is shared under <l>{licence}</l>."
   },

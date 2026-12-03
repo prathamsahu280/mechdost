@@ -134,7 +134,7 @@ export default async function UstaadLayout({ children, params }: Props) {
           aria-label={t('backToSite')}
           title={t('backToSite')}
           data-track="ustaad_back_to_site"
-          className="press inline-flex min-h-12 shrink-0 items-center min-w-11 rounded-button pr-1.5 min-[480px]:gap-0.5 min-[480px]:pr-2 text-ink hover:bg-pill focus-visible:outline-3 focus-visible:outline-focus"
+          className="press inline-flex min-h-12 shrink-0 items-center min-w-11 rounded-button pr-2 min-[480px]:gap-1 text-ink hover:bg-pill focus-visible:outline-3 focus-visible:outline-focus"
         >
           <UstaadIcon name="chevronLeft" size={16} />
           {/* Under 480 px the square mark stands in for the 121 px wordmark: with Messages and the bell the network's

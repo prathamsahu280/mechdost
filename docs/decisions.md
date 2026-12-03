@@ -4664,11 +4664,21 @@ signed out users can't really get to mechanic network preview easily so fix that
   unit test refusing live-looking numbers ("now", "online", "this week", "today").
 - **Real work photos replace the line drawings:** five free-licensed Wikimedia Commons photos, no faces, no number
   plates, no prominent brand marks (hands on a motorcycle engine; a rusty brake disc and a clean motorcycle disc as
-  before/after; truck wheel nuts with loose-nut indicators; a two-wheeler workshop), cropped and resized to WebP
-  (480–640 px, 18–37 KB) in `apps/web/public/ustaad-preview/`, drawn with `next/image` (static import: width/height,
+  before/after; truck wheel nuts with loose-nut indicators; a motorcycle engine taken apart on a workshop bench), cropped and resized to WebP
+  (480–640 px, 18–34 KB) in `apps/web/public/ustaad-preview/`, drawn with `next/image` (static import: width/height,
   blurred placeholder, lazy, never `priority`). Credits in `apps/web/src/content/ustaad-preview-photo-credits.json`
   and a "Mechanic Network preview" section on `/photo-credits` (photographer, source, licence, changes; share-alike
-  note on CC BY-SA). `preview-art.tsx` keeps only the small icons.
+  note on CC BY-SA). `preview-art.tsx` keeps only the small icons. A first garage photo was replaced after a
+  full-resolution check showed a number plate, a crouching person and a house number; the one used is a motorcycle
+  engine taken apart on a school workshop bench (Cjp24, CC BY-SA 4.0). The two Shixart1985 photos are camera photos
+  (Nikon EXIF), "Own work".
+- **Review fixes (same branch):** a restricted member's limited banner is drawn once by the Home's page gate (the
+  three section gates drew it three times, the same repeat class); the teased-posts grid got an explicit
+  `minmax(0, 1fr)` column (the photos' min-content width pushed posts and the bar past a 320 px screen, state audit);
+  the back link's gap is 4 px; `/mechanics` tells staff "the network opens in the staff view" instead of "You are part
+  of the network" (`pages.mechanics.ctaStaffOpenBody`). Not changed (deviations from the brief, on purpose): an
+  eligible-but-not-joined viewer gets the one Join card, not the preview frame (its entry card would tell a workshop
+  owner to "Apply as a mechanic"); the desktop nav, the account menu row, the footer and search keep `/mechanics`.
 
 ## 2026-12-02 — Ops alerts and System health: WhatsApp + email at 90 %, outage watchdog outside the server
 

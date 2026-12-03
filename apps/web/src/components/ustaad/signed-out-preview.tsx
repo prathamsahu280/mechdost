@@ -104,7 +104,9 @@ export async function UstaadPreviewFrame({
         {children}
       </div>
 
-      <div className="relative grid min-w-0 gap-3">
+      {/* An explicit `minmax(0, 1fr)` column: an implicit `auto` one grows to the photos' min-content width and pushed
+          the posts and the bar past a 320 px screen (state audit 2026-12-03). */}
+      <div className="relative grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3">
         {TEASED.map((post, i) => (
           <article key={i} {...POST_PROPS} className={`${POST} ${post.blur}`}>
             <TeasedPost t={t} kind={post.kind} />

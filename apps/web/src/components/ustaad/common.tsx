@@ -217,6 +217,18 @@ export function BannedGate({
   // Founder 2026-12-03: the page decides once. Staff without a membership get the staff card and an eligible
   // non-member the one join card, instead of a frame whose every section printed its own card.
   if (view === 'staff' || view === 'join') return <NonMemberCard view={view} />;
+  // SIM-P23: a restricted or under-review member keeps the Home under the one limited banner (its sections, being
+  // `section` gates, add none of their own).
+  if (view === 'limited')
+    return (
+      <>
+        {/* The Home is a two-column grid from 1024 px (column + rail): the banner spans both. */}
+        <div className="nav:col-span-2">
+          <LimitedBanner />
+        </div>
+        {children}
+      </>
+    );
   return <>{children}</>;
 }
 

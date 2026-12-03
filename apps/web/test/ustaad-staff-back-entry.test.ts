@@ -47,9 +47,21 @@ describe('who sees what on a network page (one rule per viewer kind)', () => {
     for (const place of ['page', 'section'] as const) {
       expect(gateContent(memberGateView(viewers.staff), place)).not.toBe('join');
       expect(gateContent(memberGateView(viewers.member), place)).toBe('children');
-      expect(gateContent(memberGateView(viewers.restricted), place)).toBe('limited');
     }
     expect(gateContent('staff', 'page')).toBe('staff');
+  });
+
+  it('a restricted member gets the limited banner once per page, never once per section', () => {
+    expect(gateContent(memberGateView(viewers.restricted), 'page')).toBe('limited');
+    expect(gateContent(memberGateView(viewers.restricted), 'section')).toBe('children');
+    // The Home's page-level gate draws it above the page.
+    const common = src('components/ustaad/common.tsx');
+    const banned = common.slice(
+      common.indexOf('export function BannedGate('),
+      common.indexOf('function NonMemberCard('),
+    );
+    expect(banned).toMatch(/view === 'limited'/);
+    expect(banned).toMatch(/<LimitedBanner \/>/);
   });
 
   it('a section of a page (the Home trending tags and feed) draws nothing for non-members: the page shows one card', () => {

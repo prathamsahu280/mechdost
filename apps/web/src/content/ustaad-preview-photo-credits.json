@@ -9,7 +9,7 @@
       "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
       "source": "wikimedia-commons",
       "pageUrl": "https://commons.wikimedia.org/wiki/File:Man_working_on_motorcycle_engine_while_using_a_screwdriver.jpg",
-      "modifications": ["resized"]
+      "modifications": ["cropped", "resized"]
     },
     {
       "slug": "fix-before",
@@ -40,12 +40,12 @@
     },
     {
       "slug": "job-garage",
-      "author": "PattayaPatrol",
+      "author": "Cjp24",
       "licence": "CC BY-SA 4.0",
       "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
       "source": "wikimedia-commons",
-      "pageUrl": "https://commons.wikimedia.org/wiki/File:DFC_3998_A_rugged_motorcycle_parked_in_front_of_a_small_well-used_workshop_filled_with_tools_and_spare_parts.jpg",
-      "modifications": ["resized"]
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Lyc%C3%A9e_Albert-Claveille_06.jpg",
+      "modifications": ["cropped", "resized"]
     }
   ]
 }

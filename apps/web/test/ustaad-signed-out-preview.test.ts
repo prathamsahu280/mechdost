@@ -266,6 +266,14 @@ describe('pinned bar', () => {
     expect(code).toMatch(/overflow-x-clip/);
   });
 
+  it('every grid of the frame has an explicit minmax(0, 1fr) column (photos must not widen it past 320 px)', () => {
+    const grids = [...code.matchAll(/className="[^"]*\bgrid\b[^"]*"/g)].map((m) => m[0]);
+    // The frame and the teased-posts column (the join card's own grid holds no photos).
+    const frame = grids.filter((g) => /"u-preview |relative grid min-w-0/.test(g));
+    expect(frame.length).toBeGreaterThanOrEqual(2);
+    for (const g of frame) expect(g).toMatch(/grid-cols-\[minmax\(0,1fr\)\]/);
+  });
+
   it('there are enough teased posts to scroll under the bar', () => {
     const teased = /const TEASED = \[([\s\S]*?)\] as const/.exec(code)?.[1] ?? '';
     expect([...teased.matchAll(/kind: '/g)].length).toBeGreaterThanOrEqual(6);

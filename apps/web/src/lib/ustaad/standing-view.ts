@@ -73,7 +73,8 @@ export type GateContent =
 
 export function gateContent(view: MemberGateView, place: 'page' | 'section'): GateContent {
   if (view === 'member') return 'children';
-  if (view === 'limited') return 'limited';
+  // The page draws the one limited banner; its sections show their content under it (no banner per section).
+  if (view === 'limited') return place === 'section' ? 'children' : 'limited';
   if (view === 'loading') return 'loading';
   return place === 'section' ? 'nothing' : view;
 }
