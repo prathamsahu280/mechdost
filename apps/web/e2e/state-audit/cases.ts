@@ -106,6 +106,8 @@ function toCase(def: ComponentDef, row: Row, index: number): AuditCase {
   if (locale === 'hi') checks.add('hindi');
   // Scroll sweep on every row (sticky and fixed panels against the content they pass over; skips short pages).
   checks.add('sweep');
+  // Page end on every row too (founder 2026-12-03: /ustaad scrolled on past its end and the side rail went up).
+  checks.add('pageend');
   // axe on a sample: every fourth case of a component, and every core case.
   const core = def.core?.(row) ?? false;
   if (index % 4 === 0 || core) checks.add('axe');

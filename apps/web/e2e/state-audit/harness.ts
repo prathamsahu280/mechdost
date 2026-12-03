@@ -56,6 +56,7 @@ import { echoedWords, withoutEcho } from './hindi-echo.ts';
 import { knownIssueFor } from './known-issues.ts';
 import { navCheck } from './nav-run.ts';
 import { pinnedCheck } from './pinned.ts';
+import { analysePageEnd, collectPageEndFacts } from './page-end.ts';
 import { CARTS, COMPARES, PRODUCTS, TRUST_KEYS } from './model.ts';
 
 /** Never measured: the map canvas, its controls and pins (dedicated map tests cover them, T10). */
@@ -736,6 +737,16 @@ export async function runCase(page: Page, c: AuditCase, info: TestInfo, api?: Ap
       });
     }
     for (const f of sweep)
+      findings.push({ rule: f.rule, severity: f.severity, where: f.where, detail: f.detail });
+  }
+
+  // Page end (page-end.ts): no stray room under the last content, rails keep their column, bottom bars do not lift.
+  if (has('pageend')) {
+    const facts = await page.evaluate(collectPageEndFacts);
+    await page.evaluate(() => {
+      window.scrollTo(0, 0);
+    });
+    for (const f of analysePageEnd(facts))
       findings.push({ rule: f.rule, severity: f.severity, where: f.where, detail: f.detail });
   }
 

@@ -88,7 +88,7 @@ export async function UstaadPreviewFrame({
   return (
     <section
       aria-labelledby="ustaad-preview-title"
-      className="u-preview mx-auto grid w-full max-w-2xl grid-cols-[minmax(0,1fr)] gap-3 overflow-x-clip px-4 pb-4 tab:px-0"
+      className="u-preview mx-auto grid w-full max-w-2xl grid-cols-[minmax(0,1fr)] gap-3 overflow-x-clip px-4 nav:pb-4 tab:px-0"
     >
       <article {...POST_PROPS} className={POST}>
         <SampleHeader name={t('p1Name')} subtitle={t('p1Role')} />

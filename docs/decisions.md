@@ -5088,3 +5088,52 @@ Founder answer to Q-SEC-3 (above): count failed password tries per account and s
 - Not verified here: the Lua script on real Upstash / Serverless Redis HTTP (unit-tested with a fake `eval`; the startup self-test now keeps a broken script from going live); nothing was measured on live Firebase (review L1); whether the session after a phone-code reset (`updatePassword`) passes `verifyIdToken(checkRevoked)` with a fresh `auth_time` (escape tested with a fake verifier only; check on the Auth Emulator before merging; if it does not pass, the owner after a reset waits at most the current wait); Playwright (`e2e/roles.spec.ts` sign-in test rewritten, not run on this PC).
 
 Tests: `apps/api/test/auth-signin-throttle.test.ts` (shared account budget across phone and email answered as a wrong password, no linkage, schedule, 429 + Retry-After + body seconds with no Firebase call, reset on success, unknown = known, parallel guesses, victim scenario with the attacker still firing, fresh-session escape, staff second call, the 100-miss ceiling with the escape, one ceiling audit row in 105 tries, H1 same outbound calls with a token, M1 escape budget and counting, fail closed), `signin-throttle-store.test.ts` (memory store with both counts and `force`, Redis reply parsing, fail closed), `signin-throttle-selftest.test.ts` (self-test pass/fail, unique keys deleted, `/ready` 503 while pending or failed, `/health` 200), updated `auth-password`, `auth-signin-speed`, `password-change-resume` (incl. the fresh-session escape for a password change); shared `auth.test.ts` (schedule, ceiling) and `zero-downtime-deploy.test.ts` (release switches the API only after `/ready`); web `signin-wait.test.ts`; e2e `roles.spec.ts`.
+
+## 2026-12-03 — Page end: the button's safe zone only where the button is; rails keep their column (founder bug, branch `fix/scroll-end`)
+
+Founder (live, /ustaad signed out, desktop): "when we reach the end of the page it still scrolls extra so that the
+sidebar goes up … check phone too, and check if such shit exists on any other places as well".
+
+**Root cause (measured on mechdost.com with Playwright, consent chosen):** the "Ask MechDost" safe zone (body
+`padding-bottom` 144 px + safe area on phones, 80 px from 1024 px; Q-LAUNCH-1 B) was set on `body` for every page,
+also where the button is never rendered (`isPortalPath`: Mechanic Network, `/partner`, `/admin`, `/garage` — My Garage
+already reset it). In the network shell the grid's own `nav:pb-14` (56 px) sat under the rail's column too. At the page
+end the rail's column therefore stopped 136 px above the end: the sticky rail (626 px tall at top 80) needs a window of
+80 + 626 + 136 = 842 px to stay put, so on a laptop (1280 × 800: rail at top 38 instead of 80; 1366 × 650: top −112)
+it was pushed up; 1440 × 900 hid it. The slim join bar (sticky 16 px from the bottom) rested 152 px up at the end; on
+phones it rested 192 px up instead of its 72 px (120 px of empty page above the dock).
+
+**Sweep (live, 1440 × 900 and 390 × 844, extra = page end − last painted box; footer card's 40 px margin included):**
+storefront pages (/, /hi, /shop, a product, /workshops, /mechanics, /cart, /login, /partners, /photo-credits,
+policies, /terms, /business/*, /roadside, /support): 120 px desktop / 184 px phone = the safe zone + the footer's
+40 px — **intended** (Q-LAUNCH-1 B, the button is there). /ustaad and /hi/ustaad: 152 px / 192 px, rail and bar lifted
+— **bug**. /admin and /partner (signed out; no button): 120 px desktop, 144 px of nothing on phones — **bug** (same
+cause; signed-in portal pages had it too). /garage: 0 — fine.
+
+**Fix (CSS only, no JS, JS first load unchanged):**
+
+- `html:not(:has(.assistant-launcher)) body { padding-bottom: 0 }` in `@layer base` (globals.css): the safe zone exists
+  only where the button is in the server HTML (it is SSR-rendered on the storefront and absent in the portals, so no
+  flash). Phones keep room for a portal's own dock: Mechanic Network `72px + safe area` (dock 64 + 8, the same 72 px the
+  join bar rides at), partner tab bar `--partner-tabbar-h + 8px`. The unlayered consent-banner and My Garage rules still
+  win.
+- Network shell (`ustaad/layout.tsx`): the bottom padding moves from the grid to the content column (`u-content pb-8
+nav:pb-14`), so the rail's column reaches the page end and the rail stays pinned whenever it fits the window.
+- Join-bar placeholder: `.u-content:has(.u-preview-bar)` has no bottom padding and the frame keeps 16 px only from
+  1024 px (`nav:pb-4`), so the bar rests at the end exactly where it rode (16 px desktop, 72 px phones).
+- Not changed: a rail taller than the window minus its top (626 + 80 > 650 at 1366 × 650) cannot stay put; it scrolls
+  with the page until its last link ("Back to MechDost") shows, aligned with the page end. Making the rail scroll in its
+  own box would be a design change (and a second scroller, against the `scroll` check): not done.
+
+**After (local API-mode build with the audit's mocked API):** /ustaad and /hi/ustaad at 1280 × 800, 1440 × 900: extra
+16 px, rail at top 80 (pinned), bar resting 16 px = its sticky offset; 1366 × 650: rail bottom-aligned with the page
+end (too tall to pin), bar 16 px; 390 × 844: extra 72 px = dock + 8, bar 72 px = its sticky offset. Demo build:
+storefront unchanged (120 / 184 px), /partner signed out 40 px. JS first load (demo build, `measure-js.mjs`): / 171.2,
+/shop 179.9, product 178.9, /cart 179.8, /workshops 175.6 KB gz; this change adds no client code (CSS and server
+components only).
+
+**Guard:** new state-audit check `pageend` on every row (`e2e/state-audit/page-end.ts`; `BASE_CHECKS` and
+`cases.ts`): `end-extra` (room under the last painted box ≤ the button's safe zone where it exists, else the dock + 8,
+else 0, + 56 px section padding), `end-rail` (a sticky side rail with nothing after it: its column must reach the page
+end, independent of the window height), `end-bar` (a bottom-sticky bar with nothing after it rests where it rode).
+Unit test `apps/web/test/page-end.test.ts` (live numbers). Design system § "Page end". Checklist regenerated.

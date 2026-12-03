@@ -777,6 +777,13 @@
   }
 }
 
+/* The placeholder ends with its slim join bar: at the page end the bar rests exactly where it rode (72 px + safe area
+   above the bottom on phones = the body's dock room, 16 px from 1024 px = the placeholder's own padding), so the page
+   does not scroll on past it and the bar does not lift (founder 2026-12-03; state audit `pageend`, rule end-bar). */
+.u-content:has(.u-preview-bar) {
+  padding-bottom: 0;
+}
+
 /* Staff without a membership see the staff card (founder 2026-12-03): the "Staff view: moderation tools are on in the
    ⋯ menu of every post" note above it would promise posts they cannot see, so it steps aside for that card. */
 .u-content:has([data-staff-card]) [data-staff-view] {

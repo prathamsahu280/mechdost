@@ -75,7 +75,8 @@ export type Check =
   | 'dismiss'
   | 'paired'
   | 'consistency'
-  | 'sweep';
+  | 'sweep'
+  | 'pageend';
 
 /** What each check asserts (checklist header and failure messages). */
 export const CHECK_TEXT: Readonly<Record<Check, string>> = {
@@ -107,6 +108,8 @@ export const CHECK_TEXT: Readonly<Record<Check, string>> = {
     'UI consistency, a gate (P1, founder 2026-12-01): control heights, type scale, token radii and colours, icon sizes, 4 px spacing rhythm, same-component look, token focus ring; opt out with data-consistency-exempt="reason" (e2e/state-audit/consistency.ts)',
   sweep:
     'scroll sweep: scrolling the page in steps (at most 8, pages over 1.2 windows), no sticky or fixed panel covers in-flow text or a control, and a sticky grid item has its column to itself (e2e/state-audit/scroll-sweep.ts)',
+  pageend:
+    'page end (founder 2026-12-03): below the last content the page scrolls no further than its decided room (the assistant button safe zone 144 px on phones / 80 px from 1024 px where the button exists, else a fixed dock + 8 px, else nothing; + 56 px section padding); a sticky side rail with nothing after it keeps its column to the page end; a bottom-sticky bar rests at the end where it rode (e2e/state-audit/page-end.ts)',
   pinned:
     'scrolled state (600 px): a card marked data-pinned-card stays fully inside the viewport and above the phone dock, and the page does not scroll sideways (e2e/state-audit/pinned.ts)',
   nav: 'navigation: one current marker where the route is a nav target, the current item in view, and with walk=yes every item opens a page with its heading (no 404, no wrong landing)',
@@ -127,6 +130,8 @@ export const BASE_CHECKS: readonly Check[] = [
   'paired',
   'consistency',
   'sweep',
+  // Founder 2026-12-03 (/ustaad: the page scrolled on past its end and the side rail went up).
+  'pageend',
 ];
 
 export const PRODUCTS = {

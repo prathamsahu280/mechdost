@@ -147,6 +147,24 @@ The "Ask MechDost" button steps aside (hidden, CSS only) on pages whose form has
 
 On phones (under 1024 px) the button also hides while a form field in `main` has keyboard focus (CSS `:has(...:focus-visible)`), and for the whole page on a form marked `data-launcher-avoid-phone` (the roadside request form, whose cards run to the right edge; QA 2026-11-24). Not a JS observer (the button is in every first load) and not a right gutter (68 px of a 390 px screen). Audit row `RSA-FLOAT` checks it at 390 px.
 
+### Page end: bottom room only for what is really there (2026-12-03)
+
+Every page ends with room for the fixed things at the bottom of the window, and for nothing else (founder 2026-12-03,
+/ustaad: "when we reach the end of the page it still scrolls extra so that the sidebar goes up"):
+
+- **Where the "Ask MechDost" button is rendered** (the storefront, every page outside the portals): the button's safe
+  zone, phones 144 px + safe area, from 1024 px 80 px (Q-LAUNCH-1 B).
+- **Where it is not** (Mechanic Network, partner and admin portals, My Garage: `isPortalPath`): no safe zone. A portal
+  with its own phone dock keeps the dock's height + 8 px (Mechanic Network 72 px + safe area, partner tab bar
+  `--partner-tabbar-h` + 8 px); from 1024 px nothing. Keyed on the button's presence in the server HTML
+  (`html:not(:has(.assistant-launcher)) body`, globals.css), so no flash and no JS.
+- **Sticky side rails** keep their column to the page end: a shell's bottom padding goes in the content column, never
+  under the grid, or the rail is pushed up at the end on any window shorter than rail + offset + that padding.
+- **Bottom-sticky bars** at the end of a page rest where they rode (the Mechanic Network join bar: 72 px on phones,
+  16 px from 1024 px), with no spacer under them.
+
+The state audit's `pageend` check (`e2e/state-audit/page-end.ts`, on every row) enforces all three.
+
 ### "Ask MechDost" chat sheet (2026-12-02, founder: "smooth asf animation and better design")
 
 `components/assistant/assistant-panel.tsx` + `.assistant-sheet` in `globals.css`. Non-modal dialog from 640 px, modal on phones (see Stacking below); Esc and the close button close it, focus returns to the launcher.
