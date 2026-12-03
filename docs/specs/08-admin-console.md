@@ -414,6 +414,10 @@ Admin → Coupons: the form has "Show on the public offers page", "Apply automat
 
 Design `docs/superpowers/specs/2026-11-22-audience-entry-design.md`. The home page has a new section key `audiences` ("Who are you shopping for?", three cards: car or bike, mechanics and garages, fleets), first in `HOME_SECTIONS` (shared and demo lists agree; a test pins them). **Admin -> Layout** shows, hides and reorders it like every other section (label `portal.section_audiences`, en + hi). A layout stored before the band existed reads fine: the band is appended last until the admin moves it (the order check adds missing sections at the end). The band is a Server Component (no client code).
 
+**2026-12-03:** the existing `mechanics` home section ("For mechanics") now also carries the way into the Mechanic
+Network preview (signed out: "See the Mechanic Network"; signed-in non-members: one slim teaser row). No new section
+key: the admin still shows, hides and reorders it in **Admin -> Layout**; copy in `home.mechanicsBand` (en + hi).
+
 **Page copy of `/business/garages` and `/business/fleets` is in the locale files (`pages.businessGarages`, `pages.businessFleets`), not yet editable in Admin -> Content.** The content registry (`packages/shared/src/content.ts`) holds fixed short keys and four policy documents; there is no generic page-block type, so editing these pages without a deploy needs a new registry entry (or a "page blocks" type) with API, editor and Hindi parity. Known gap against the design ("sections are content blocks the admin can edit"), reported to the coordinator as an open question; the safe default is the locale files.
 
 ## Catalogue: brands and ranges, bulk actions, MRPs, import status (built 2026-11-22)
