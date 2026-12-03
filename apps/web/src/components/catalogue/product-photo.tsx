@@ -1,6 +1,8 @@
 import { getImageProps } from 'next/image';
+import { preload } from 'react-dom';
 import type { CataloguePhoto } from '@mechdost/shared/catalogue';
 import { productPhotoLoader } from '@/lib/product-photo-loader';
+import { PHONE_PHOTO } from '@/lib/product-photo-sizes';
 import {
   IMG_FALLBACK_ATTR,
   PICTURE_FRAME,
@@ -27,10 +29,13 @@ export function ProductPhoto({
   className = '',
   fallbackKind = 'part',
   brand = null,
+  phoneCap = false,
 }: {
   photo: CataloguePhoto;
   sizes: string;
   priority?: boolean;
+  /** Phones (< 768 px) load at most the 800 px file (product page large photos; Q-IMG-2, `PHONE_PHOTO`). */
+  phoneCap?: boolean;
   size?: PictureSize;
   className?: string;
   /** The placeholder's icon if the picture fails (`placeholderKindFor` of the product's category). */
@@ -55,24 +60,62 @@ export function ProductPhoto({
     ...(photo.lqip ? { placeholder: 'blur' as const, blurDataURL: photo.lqip } : {}),
   });
   const shape = PICTURE_FRAME[size];
+  // Never larger than the stored picture (a small source stays sharp instead of being stretched); the frame's aspect
+  // ratio is fixed, so nothing shifts while it loads.
+  const img = (
+    <img
+      {...props}
+      // `min(100%, …)`: an inline px cap alone overrode `max-w-full`, so a photo wider than its card pushed the grid
+      // cell open (live 2026-11-23: overlapping cards and a sideways scroll on /shop).
+      style={{
+        ...props.style,
+        maxWidth: `min(100%, ${String(photo.width)}px)`,
+        maxHeight: `min(100%, ${String(photo.height)}px)`,
+      }}
+      className="h-full max-h-full w-full max-w-full object-contain"
+      {...{ [IMG_FALLBACK_ATTR]: '' }}
+    />
+  );
+  let picture = img;
+  if (phoneCap) {
+    // Q-IMG-2 (founder 2026-12-03): under 768 px the phone source offers 320 / 640 / 800 only, so a 3x phone never
+    // loads the 1600 file; wider screens fall through to the <img> and its full srcset. `display: contents` keeps the
+    // <img> the frame's flex child (same box, no shift); globals.css shows the placeholder after a broken picture.
+    const phoneSrcSet = PHONE_PHOTO.widths
+      .map((w) => `${productPhotoLoader({ src: photo.path, width: w })} ${String(w)}w`)
+      .join(', ');
+    if (priority) {
+      // React does not preload an <img> inside <picture>, so the page's largest paint gets one preload per screen
+      // width, each with exactly the srcset and sizes its source or <img> uses: one download, never two.
+      preload(productPhotoLoader({ src: photo.path, width: 800 }), {
+        as: 'image',
+        fetchPriority: 'high',
+        imageSrcSet: phoneSrcSet,
+        imageSizes: PHONE_PHOTO.sizes,
+        media: PHONE_PHOTO.media,
+      });
+      if (props.src) {
+        preload(props.src, {
+          as: 'image',
+          fetchPriority: 'high',
+          ...(props.srcSet ? { imageSrcSet: props.srcSet } : {}),
+          ...(props.sizes ? { imageSizes: props.sizes } : {}),
+          media: PHONE_PHOTO.wideMedia,
+        });
+      }
+    }
+    picture = (
+      <picture className="contents">
+        <source media={PHONE_PHOTO.media} srcSet={phoneSrcSet} sizes={PHONE_PHOTO.sizes} />
+        {img}
+      </picture>
+    );
+  }
   return (
     <div
       className={`relative flex w-full min-w-0 items-center justify-center overflow-hidden bg-white ${shape} ${className}`}
     >
-      {/* Never larger than the stored picture (a small source stays sharp instead of being stretched); the frame's
-          aspect ratio is fixed, so nothing shifts while it loads. */}
-      <img
-        {...props}
-        // `min(100%, …)`: an inline px cap alone overrode `max-w-full`, so a photo wider than its card pushed the grid
-        // cell open (live 2026-11-23: overlapping cards and a sideways scroll on /shop).
-        style={{
-          ...props.style,
-          maxWidth: `min(100%, ${String(photo.width)}px)`,
-          maxHeight: `min(100%, ${String(photo.height)}px)`,
-        }}
-        className="h-full max-h-full w-full max-w-full object-contain"
-        {...{ [IMG_FALLBACK_ATTR]: '' }}
-      />
+      {picture}
       {/* Hidden (display: none, so out of the accessibility tree) unless the picture above fails; then it carries the
           picture's own description, and stays decorative where the picture was (empty alt). */}
       <ItemPlaceholder kind={fallbackKind} size={size} brand={brand} label={photo.alt || null} fallback />
