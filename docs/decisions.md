@@ -5158,3 +5158,14 @@ Founder answers to Q-ADM-B2…B4 (Q-ADM-B1 not answered: home layout stays read 
 - **Q-ADM-B4:** **only the super admin publishes the seller agreement.** New permission `agreements:publish` (only on
   the super admin's `ALL`; marketing no longer can). Access table and matrix test updated; spec 08 and 13. Needs the
   RBAC sync (`pnpm db:seed`) after deploying, or the super admin is refused too (fails closed).
+
+## 2026-12-03 — Partnr review closed; audit-log backup deleted (founder)
+
+- **Partnr ideas (Q-PARTNR-1): only idea 7 is built** ("Verified since {year}" chip and service history, branch
+  `feat/verified-since`). Founder: "we won't do any of the rest of the partnr idea so u can close that". Ideas 1–6 and
+  8–10 are dropped; no reminders. Idea 8 (partner page per type) already exists in part as `/partners` (one card per
+  partner type) and `/business/garages`, `/business/fleets`.
+- **Audit-log backup deleted** at the founder's request: the JSON copy of the audit log taken before it was emptied on
+  live (2026-12-03 night) existed only in a session scratch folder and was removed. No copy of the old audit rows remains.
+- **RBAC sync run on live** after audit batch B (founder "run it"): 15 roles, 97 permissions; `agreements:publish` held by
+  the super admin only.
