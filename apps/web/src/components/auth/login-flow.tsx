@@ -348,6 +348,8 @@ export function LoginFlow() {
         return t('waitMinutes', m.values);
       case 'locked':
         return t('locked', m.values);
+      case 'waitReset':
+        return t('waitReset');
     }
   }
 

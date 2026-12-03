@@ -17,6 +17,7 @@ import {
 import { blindIndex, type Keyring } from '@mechdost/db/crypto';
 import {
   parseSignInIdentifier,
+  SIGNIN_DISABLE_AFTER_MISSES,
   SIGNIN_SUGGEST_RESET_MISSES,
   STAFF_2FA_CLAIM,
   STAFF_CODE_MAX_AGE_SECONDS,
@@ -335,8 +336,14 @@ export function authRoutes(deps: AppDeps) {
     if (!account || !checked || !profile || uid !== account.firebaseUid) {
       const audit = { userId: account?.userId ?? null, ipTruncated: truncateIp(ip) };
       await recordSignInAudit(deps.db, { action: 'auth.password_failed', ...audit });
-      // The typed identifier's wait reached its 5-minute cap (soft ceiling): one audit row.
-      if (turn.misses === SIGNIN_SUGGEST_RESET_MISSES)
+      // One audit row when the typed identifier's wait reaches its 5-minute cap (soft ceiling) or either count reaches
+      // the 100-miss ceiling (password stopped for a day; the escapes stay open). Same condition for unknown identifiers
+      // (their stand-in count), so the write says nothing about the account.
+      if (
+        turn.misses === SIGNIN_SUGGEST_RESET_MISSES ||
+        turn.misses === SIGNIN_DISABLE_AFTER_MISSES ||
+        turn.accountMisses === SIGNIN_DISABLE_AFTER_MISSES
+      )
         await recordSignInAudit(deps.db, { action: 'auth.locked', ...audit });
       throw new ApiError(401, 'INVALID_CREDENTIALS', 'That phone number or email and password do not match');
     }

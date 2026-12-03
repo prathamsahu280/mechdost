@@ -24,18 +24,19 @@ describe('waitSecondsOf', () => {
 });
 
 describe('waitMessage', () => {
-  it('seconds under a minute, minutes under the cap, the reset hint from the cap', () => {
+  it('seconds under a minute, minutes under the cap, the reset hint from the cap, reset only at the day stop', () => {
     expect(waitMessage(2)).toEqual({ key: 'waitSeconds', values: { seconds: 2 } });
     expect(waitMessage(59)).toEqual({ key: 'waitSeconds', values: { seconds: 59 } });
     expect(waitMessage(60)).toEqual({ key: 'waitMinutes', values: { minutes: 1 } });
     expect(waitMessage(121)).toEqual({ key: 'waitMinutes', values: { minutes: 3 } });
     expect(waitMessage(300)).toEqual({ key: 'locked', values: { minutes: 5 } });
-    expect(waitMessage(3_600)).toEqual({ key: 'locked', values: { minutes: 60 } });
+    expect(waitMessage(3_599)).toEqual({ key: 'locked', values: { minutes: 60 } });
+    expect(waitMessage(86_400)).toEqual({ key: 'waitReset', values: {} });
   });
 
   it('every key exists in English and Hindi with the same placeholders', () => {
     const auth = (m: unknown) => (m as { auth: Record<string, string> }).auth;
-    for (const key of ['waitSeconds', 'waitMinutes', 'locked', 'waitOver']) {
+    for (const key of ['waitSeconds', 'waitMinutes', 'locked', 'waitReset', 'waitOver']) {
       const e = auth(en)[key];
       const h = auth(hi)[key];
       expect(e, key).toBeTruthy();

@@ -7,7 +7,8 @@
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { ensureUser, grantRole } from '@mechdost/db/repo';
-import { SIGNIN_FREE_MISSES } from '@mechdost/shared/auth';
+import * as s from '@mechdost/db/schema';
+import { SIGNIN_DISABLE_AFTER_MISSES, SIGNIN_FREE_MISSES, signInWaitSeconds } from '@mechdost/shared/auth';
 import { MemorySignInThrottle, type SignInThrottle } from '../src/auth/signin-throttle';
 import { RateLimitUnavailable } from '../src/rate-limit/limiter';
 import { bearer, buildApp, FakePasswordAuthority, FakeTurnstile, type ErrorJson } from './helpers';
@@ -247,6 +248,46 @@ describe('sign-in: per-account count with growing delays', () => {
     const done = await signIn({ identifier: a.email, password: 'Raipur@2026' }, bearer(code));
     expect(done.status).toBe(200);
     expect(((await done.json()) as { status: string }).status).toBe('signed_in');
+  });
+
+  it('100 misses in a row stop the password for 24 h (NIST); answers stay unlinkable; the escape still signs in', async () => {
+    const a = await account('13');
+    for (let n = 1; n <= SIGNIN_DISABLE_AFTER_MISSES; n++) {
+      expect((await signIn({ identifier: a.email, password: `attacker-${String(n)}` })).status).toBe(401);
+      if (n < SIGNIN_DISABLE_AFTER_MISSES) advance(signInWaitSeconds(n));
+    }
+    // The ceiling: a day, even for the right password, and the form is told to reset.
+    advance(3_600);
+    const stopped = await signIn({ identifier: a.email, password: 'Raipur@2026' });
+    expect(stopped.status).toBe(429);
+    expect(stopped.headers.get('retry-after')).toBe(String(86_400 - 3_600));
+    const audits = (await ctx.db.select().from(s.auditLog)).filter(
+      (r) => r.action === 'auth.locked' && r.actorUserId === a.user.id,
+    );
+    expect(audits.length).toBeGreaterThanOrEqual(2); // the 5-minute cap (10th) and the ceiling (100th)
+    // The phone of the same account answers like a stranger's phone: nothing links them.
+    const b = await account('14');
+    const look = async (identifier: string, password: string) => {
+      const before = auth.checks.length;
+      const r = await signIn({ identifier, password });
+      return {
+        status: r.status,
+        code: await codeOf(r),
+        retry: r.headers.get('retry-after'),
+        firebaseCalls: auth.checks.length - before,
+      };
+    };
+    // Even with the right password, the held account's phone looks exactly like a wrong password on a stranger.
+    const held = await look(a.phone, 'Raipur@2026');
+    expect(held).toEqual(await look(b.phone, 'not-the-password'));
+    expect(held.status).toBe(401);
+    // The owner's escape: a phone-code reset gives a fresh session of the account, which gets them in at once.
+    const fresh = ctx.verifier.add('throttle-fresh-session-13-ceiling', {
+      firebaseUid: a.firebaseUid,
+      signInProvider: 'password',
+    });
+    expect((await signIn({ identifier: a.email, password: 'Raipur@2026' }, bearer(fresh))).status).toBe(200);
+    expect((await signIn({ identifier: a.phone, password: 'Raipur@2026' })).status).toBe(200);
   });
 
   it('fails closed: when the store cannot answer, sign-in refuses with 503 and Firebase is not asked', async () => {

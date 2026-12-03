@@ -22,6 +22,8 @@ export interface ThrottleTake {
   result: 'allowed' | 'wait' | 'hidden';
   /** Counted attempts in a row on the visible key, including this one unless refused. */
   misses: number;
+  /** Counted attempts in a row on the account's key (0 without one); for the audit only, never in an answer. */
+  accountMisses: number;
   /** `wait`: seconds until the visible wait ends. Otherwise: the wait this attempt set for the next one. */
   retryAfterSeconds: number;
 }
@@ -73,19 +75,26 @@ export class MemorySignInThrottle implements SignInThrottle {
       return Promise.resolve({
         result: 'wait',
         misses: visible.n,
+        accountMisses: 0,
         retryAfterSeconds: seconds(visible.until - t),
       });
     let hidden = false;
+    let accountMisses = 0;
     if (account !== undefined) {
       const acc = this.read(account, t);
+      accountMisses = acc?.n ?? 0;
       if (acc && t < acc.until) hidden = true;
-      else this.put(account, (acc?.n ?? 0) + 1, t);
+      else {
+        accountMisses += 1;
+        this.put(account, accountMisses, t);
+      }
     }
     const n = (visible?.n ?? 0) + 1;
     const wait = this.put(key, n, t);
     return Promise.resolve({
       result: hidden ? 'hidden' : 'allowed',
       misses: n,
+      accountMisses,
       retryAfterSeconds: seconds(wait),
     });
   }
@@ -110,7 +119,7 @@ export const WAIT_STEPS_ARGS: number[] = SIGNIN_WAIT_STEPS.flatMap(([from, s]) =
  * commands only, no MULTI and no shebang flags (bug 2026-11-24: Serverless Redis HTTP shares one connection;
  * Upstash-only flags are refused by Redis 7/8 and Valkey). Keys share the `{signin}` hash tag (one slot).
  * ARGV: now ms, memory ms, then the schedule pairs. Returns {0 wait | 1 allowed | 2 hidden, visible count, visible
- * wait end ms}.
+ * wait end ms, account count}.
  */
 export const TAKE_SCRIPT = [
   'local now=tonumber(ARGV[1]) local mem=tonumber(ARGV[2])',
@@ -118,11 +127,11 @@ export const TAKE_SCRIPT = [
   'local function wt(n) local w=0 local i=3 while i<#ARGV do if n>=tonumber(ARGV[i]) then w=tonumber(ARGV[i+1]) end i=i+2 end return w end',
   "local function put(k,n) local e=now+wt(n) redis.call('HSET',k,'n',n,'u',e) redis.call('PEXPIRE',k,mem+wt(n)) return e end",
   'local n1,u1=rd(KEYS[1])',
-  'if now<u1 then return {0,n1,u1} end',
-  'local s=1',
-  'if #KEYS>1 then local n2,u2=rd(KEYS[2]) if now<u2 then s=2 else put(KEYS[2],n2+1) end end',
+  'if now<u1 then return {0,n1,u1,0} end',
+  'local s=1 local a=0',
+  'if #KEYS>1 then local n2,u2=rd(KEYS[2]) a=n2 if now<u2 then s=2 else a=n2+1 put(KEYS[2],a) end end',
   'n1=n1+1 local e=put(KEYS[1],n1)',
-  'return {s,n1,e}',
+  'return {s,n1,e,a}',
 ].join(' ');
 
 const isNum = (v: unknown): v is number | string =>
@@ -149,12 +158,12 @@ export class RedisSignInThrottle implements SignInThrottle {
     } catch {
       throw new RateLimitUnavailable();
     }
-    // A reply that is not exactly three numbers with a known status is a store problem, never "no misses".
-    if (!Array.isArray(reply) || reply.length !== 3 || !reply.every(isNum)) throw new RateLimitUnavailable();
-    const [status, misses, until] = reply.map(Number) as [number, number, number];
+    // A reply that is not exactly four numbers with a known status is a store problem, never "no misses".
+    if (!Array.isArray(reply) || reply.length !== 4 || !reply.every(isNum)) throw new RateLimitUnavailable();
+    const [status, misses, until, accountMisses] = reply.map(Number) as [number, number, number, number];
     const result = status === 0 || status === 1 || status === 2 ? RESULTS[status] : null;
     if (!result) throw new RateLimitUnavailable();
-    return { result, misses, retryAfterSeconds: seconds(until - t) };
+    return { result, misses, accountMisses, retryAfterSeconds: seconds(until - t) };
   }
 
   async clear(...keys: string[]): Promise<void> {

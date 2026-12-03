@@ -1749,6 +1749,7 @@
     "waitSeconds": "Too many tries. Try again in {seconds, plural, one {# second} other {# seconds}}.",
     "waitMinutes": "Too many tries. Try again in {minutes, plural, one {# minute} other {# minutes}}.",
     "waitOver": "You can try again now.",
+    "waitReset": "Too many tries. Reset your password to sign in.",
     "forgot": "Forgot password?",
     "newHere": "New to MechDost?",
     "createAccount": "Create an account",
