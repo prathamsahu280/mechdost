@@ -1,4 +1,4 @@
-import { ustaadTrendingTagsFor, type Tx } from '@mechdost/db/repo';
+import { ustaadTrendingTagsFor, type Tx, type UstaadViewer } from '@mechdost/db/repo';
 import { TtlCache } from '../ttl-cache';
 
 /**
@@ -10,11 +10,7 @@ const TTL_MS = 300_000;
 type Trending = Awaited<ReturnType<typeof ustaadTrendingTagsFor>>;
 const caches = new WeakMap<object, TtlCache<Trending>>();
 
-export function cachedUstaadTrendingTags(
-  db: Tx,
-  cityCode: string,
-  actor: { userId: string; memberId: string },
-): Promise<Trending> {
+export function cachedUstaadTrendingTags(db: Tx, cityCode: string, actor: UstaadViewer): Promise<Trending> {
   let cache = caches.get(db);
   if (!cache) {
     cache = new TtlCache<Trending>(TTL_MS, 100);

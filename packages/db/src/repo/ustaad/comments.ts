@@ -21,8 +21,10 @@ import {
   notBlockedWith,
   ownUnusedMedia,
   visibleUstaadPost,
+  visibleUstaadPostFor,
   type UstaadActor,
 } from './feed-common';
+import { resolveUstaadViewer, type UstaadViewer } from './viewer';
 import { openUstaadAutoHoldReport, screenUstaadContent } from './moderation';
 import { publishUstaadComment } from './publish';
 import { ustaadScreenText, ustaadStoredOriginal } from './screen-text';
@@ -149,12 +151,12 @@ export async function commentOnUstaadPost(
 /** Comments of a post the viewer may see, oldest first (replies carry `parentId`), keyset on `created_at, id`. */
 export async function listUstaadComments(
   db: Tx,
-  actor: UstaadActor,
+  viewer: UstaadViewer,
   postId: string,
   page: { cursor?: string | undefined; limit: number },
 ): Promise<{ items: CommentView[]; nextCursor: string | null }> {
-  const me = await feedMember(db, actor.memberId);
-  const post = await visibleUstaadPost(db, me.id, postId, { live: true });
+  const me = await resolveUstaadViewer(db, viewer);
+  const post = await visibleUstaadPostFor(db, me, postId, { live: true });
   const cur = page.cursor ? decodeCursor(page.cursor, 'timestamp') : null;
   const c = ustaadComments;
   const rows = await db
@@ -184,6 +186,8 @@ export async function listUstaadComments(
             notBlockedWith(me.id, sql`${c.authorId}`),
           ),
           and(eq(c.authorId, me.id), eq(c.status, 'held')),
+          // A staff reader sees held comments too, marked by `status` (Q-U-STAFF1).
+          me.staff ? eq(c.status, 'held') : undefined,
         ),
         cur
           ? or(

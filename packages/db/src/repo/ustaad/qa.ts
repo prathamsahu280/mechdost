@@ -48,6 +48,7 @@ import { readUstaadSettingValues } from './settings';
 import { ustaadMediaTextInfo, voiceInfoOf } from './media';
 import { savedIdSet } from './saved-flags';
 import { ustaadVisibleMember } from './graph-common';
+import { inUstaadStaffScope, resolveUstaadViewer, type UstaadStaffViewer, type UstaadViewer } from './viewer';
 
 /** Who is acting: the signed-in user and their member row (the API guard read it fresh). */
 export interface UstaadActor {
@@ -87,6 +88,13 @@ const notBlocked = (viewer: string, author: SQL | typeof ustaadQuestions.askerId
 /** Reach (spec 23 § 15): the viewer's city, or a state-wide question. */
 const inReach = (cityId: string) =>
   or(eq(ustaadQuestions.cityId, cityId), eq(ustaadQuestions.reach, 'state')) ?? sql`false`;
+
+/** Who reads a question: a member row, or a resolved viewer (a staff reader carries `staff`, Q-U-STAFF1). */
+type QaViewer = Pick<MemberRow, 'id' | 'cityId'> & { staff?: UstaadStaffViewer | null };
+
+/** Reach for a reader: a member's city or state-wide; a staff reader's city scope. */
+const reachFor = (v: QaViewer) =>
+  v.staff ? inUstaadStaffScope(v.staff.scope, ustaadQuestions.cityId) : inReach(v.cityId);
 
 /**
  * A voice note attached to a question or answer: the caller's own, verified, audio, in a live bucket and within
@@ -228,15 +236,16 @@ export async function askUstaadQuestion(
 }
 
 /** The question by code for a viewer (404 when removed, blocked or outside reach). */
-async function visibleQuestion(tx: Tx, viewer: MemberRow, code: string) {
+async function visibleQuestion(tx: Tx, viewer: QaViewer, code: string) {
   const [q] = await tx
     .select()
     .from(ustaadQuestions)
     .where(
       and(
         eq(ustaadQuestions.code, code),
-        ne(ustaadQuestions.status, 'removed'),
-        inReach(viewer.cityId),
+        // A staff reader also opens a removed question by code, marked by its `status`.
+        viewer.staff ? undefined : ne(ustaadQuestions.status, 'removed'),
+        reachFor(viewer),
         notBlocked(viewer.id, ustaadQuestions.askerId),
       ),
     )
@@ -629,13 +638,13 @@ function decodeCursor(c: string): { at: Date; id: string } | null {
 /** Q&A list: All, For you (my specialities), Mine, No answer yet; keyset cursor, newest first. */
 export async function listUstaadQuestions(
   db: Tx,
-  actor: UstaadActor,
+  viewer: UstaadViewer,
   query: { filter: QuestionFilter; limit: number; cursor?: string | undefined },
 ): Promise<{ items: QuestionCard[]; nextCursor: string | null }> {
-  const me = await memberRow(db, actor.memberId);
+  const me = await resolveUstaadViewer(db, viewer);
   const conds: (SQL | undefined)[] = [
     sql`${ustaadQuestions.status} not in ('removed')`,
-    inReach(me.cityId),
+    reachFor(me),
     notBlocked(me.id, ustaadQuestions.askerId),
   ];
   if (query.filter === 'mine') conds.push(eq(ustaadQuestions.askerId, me.id));
@@ -704,10 +713,10 @@ function cardOf(
 /** The thread: question, visible answers (best first, then most helpful, then oldest), parts, what I may do. */
 export async function ustaadQuestionDetail(
   db: Tx,
-  actor: UstaadActor,
+  viewer: UstaadViewer,
   code: string,
 ): Promise<QuestionDetail> {
-  const me = await memberRow(db, actor.memberId);
+  const me = await resolveUstaadViewer(db, viewer);
   const q = await visibleQuestion(db, me, code);
   const [asker] = await db
     .select(authorCols)
@@ -799,14 +808,19 @@ export async function ustaadQuestionDetail(
     voice: voiceOf(q.voiceMediaId),
     bestAnswerId: q.bestAnswerId,
     vehicleModel: model?.name ?? null,
+    // A staff reader may do nothing as a member (Q-U-STAFF1).
     can: {
       answer:
         open &&
+        me.row !== null &&
         q.askerId !== me.id &&
-        me.status === 'active' &&
-        me.restrictedMode === 'none' &&
-        canAnswerQuestions(me.track as MemberView['track'], s['ustaad.qa.apprentice_can_answer'] === true),
-      chooseBest: q.askerId === me.id && q.status === 'answered',
+        me.row.status === 'active' &&
+        me.row.restrictedMode === 'none' &&
+        canAnswerQuestions(
+          me.row.track as MemberView['track'],
+          s['ustaad.qa.apprentice_can_answer'] === true,
+        ),
+      chooseBest: me.row !== null && q.askerId === me.id && q.status === 'answered',
     },
     answerList: list,
   };
@@ -820,11 +834,11 @@ export async function ustaadQuestionDetail(
  */
 export async function listUstaadMemberBestAnswers(
   db: Tx,
-  actor: UstaadActor,
+  viewer: UstaadViewer,
   memberId: string,
   page: { cursor?: string | undefined; limit: number },
 ): Promise<BestAnswersPage> {
-  const me = await memberRow(db, actor.memberId);
+  const me = await resolveUstaadViewer(db, viewer);
   if (memberId !== me.id) {
     const m = await ustaadVisibleMember(db, me.id, memberId);
     if (m.status !== 'active' || m.restrictedMode !== 'none') throw new NotFoundError('Member not found');
@@ -850,7 +864,7 @@ export async function listUstaadMemberBestAnswers(
         eq(ustaadAnswers.authorId, memberId),
         eq(ustaadAnswers.status, 'visible'),
         ne(ustaadQuestions.status, 'removed'),
-        inReach(me.cityId),
+        reachFor(me),
         notBlocked(me.id, ustaadQuestions.askerId),
         cur
           ? or(

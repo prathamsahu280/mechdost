@@ -178,12 +178,17 @@ const ROUTES: [string, string, unknown?][] = [
 ];
 
 describe('role leak (gate + member guard before validation)', () => {
-  it('staff preview (default): a member-to-be, a customer and staff without membership all get 404', async () => {
-    for (const p of [customer, superAdmin])
-      for (const [method, path, body] of ROUTES) {
-        const r = await call(p, method, path, body);
-        expect(r.status, `${method} ${path}`).toBe(404);
-      }
+  it('staff preview (default): a member-to-be and a customer get 404; staff without membership read only (Q-U-STAFF1)', async () => {
+    for (const [method, path, body] of ROUTES) {
+      const r = await call(customer, method, path, body);
+      expect(r.status, `${method} ${path}`).toBe(404);
+    }
+    // The full staff matrix lives in ustaad-staff-reader-api.test.ts; here: never a write.
+    for (const [method, path, body] of ROUTES.filter(([m]) => m !== 'GET')) {
+      const r = await call(superAdmin, method, path, body);
+      expect(r.status, `${method} ${path}`).toBe(403);
+      expect(r.body.error.code, `${method} ${path}`).toBe('USTAAD_STAFF_READ_ONLY');
+    }
   });
 
   it('open: signed out → 401; a customer who is not a member → 404 on every feed route', async () => {

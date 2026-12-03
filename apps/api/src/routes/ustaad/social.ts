@@ -43,7 +43,7 @@ import { FeedPageDto, PageQueryDto } from '@mechdost/shared/ustaad/dto/feed';
 import { BestAnswersPageDto } from '@mechdost/shared/ustaad/dto/qa';
 import { USTAAD_CONNECTION_STATUSES } from '@mechdost/shared/state';
 import { ApiError } from '../../errors';
-import { requireUstaadMember } from '../../middleware/ustaad-member';
+import { requireUstaadMember, ustaadViewerOf } from '../../middleware/ustaad-member';
 import { rateLimit } from '../../middleware/rate-limit';
 import { USTAAD_RATE_RULES } from '../../rate-limit/ustaad-rules';
 import type { AppDeps, AppEnv } from '../../types';
@@ -292,13 +292,13 @@ export function ustaadSocialRoutes(deps: AppDeps) {
       c.json(await muteUstaadMember(deps.db, ustaadActor(c), c.req.valid('param').memberId, false), 200),
     )
     .openapi(r.profile, async (c) =>
-      c.json(await ustaadProfileByHandle(deps.db, ustaadActor(c), c.req.valid('param').handle), 200),
+      c.json(await ustaadProfileByHandle(deps.db, ustaadViewerOf(c), c.req.valid('param').handle), 200),
     )
     .openapi(r.memberBestAnswers, async (c) =>
       c.json(
         await listUstaadMemberBestAnswers(
           deps.db,
-          ustaadActor(c),
+          ustaadViewerOf(c),
           c.req.valid('param').memberId,
           c.req.valid('query'),
         ),
@@ -309,7 +309,7 @@ export function ustaadSocialRoutes(deps: AppDeps) {
       c.json(
         await listUstaadMemberPosts(
           deps.db,
-          ustaadActor(c),
+          ustaadViewerOf(c),
           c.req.valid('param').memberId,
           c.req.valid('query'),
         ),

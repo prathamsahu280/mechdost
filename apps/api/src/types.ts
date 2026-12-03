@@ -3,6 +3,7 @@ import type { SignInThrottle } from './auth/signin-throttle';
 import type { Tx, UserRecord } from '@mechdost/db/repo';
 import type { Grant } from '@mechdost/shared/rbac';
 import type { MemberView } from '@mechdost/shared/ustaad/dto/members';
+import type { UstaadStaffViewer } from '@mechdost/db/repo';
 import type { AssistantModel } from './assistant/provider';
 import type { AssistantData } from './assistant/tools';
 import type { AiMeter } from './ai-usage/meter';
@@ -122,5 +123,7 @@ export interface AppEnv {
     verifiedToken?: { token: string; identity: VerifiedToken };
     /** The Ustaad member making the request (set by `requireUstaadMember`, spec 23). */
     ustaadMember?: MemberView;
+    /** A staff reader of the network without a membership (Q-U-STAFF1; set by `requireUstaadMember` on GETs only). */
+    ustaadStaffViewer?: UstaadStaffViewer;
   };
 }

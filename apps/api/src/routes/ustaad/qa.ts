@@ -31,7 +31,7 @@ import {
   USTAAD_QUESTION_CODE_RE,
 } from '@mechdost/shared/ustaad/dto/qa';
 import { ApiError } from '../../errors';
-import { requireUstaadMember } from '../../middleware/ustaad-member';
+import { requireUstaadMember, ustaadViewerOf } from '../../middleware/ustaad-member';
 import { rateLimit } from '../../middleware/rate-limit';
 import { USTAAD_RATE_RULES } from '../../rate-limit/ustaad-rules';
 import type { AppDeps, AppEnv } from '../../types';
@@ -184,14 +184,14 @@ export function ustaadQaRoutes(deps: AppDeps) {
 
   return app
     .openapi(list, async (c) =>
-      c.json(await listUstaadQuestions(deps.db, actor(c), c.req.valid('query')), 200),
+      c.json(await listUstaadQuestions(deps.db, ustaadViewerOf(c), c.req.valid('query')), 200),
     )
     .openapi(ask, async (c) => {
       const q = await askUstaadQuestion(deps.db, actor(c), c.req.valid('json'));
       return c.json({ code: q.code, status: q.status }, 201);
     })
     .openapi(detail, async (c) =>
-      c.json(await ustaadQuestionDetail(deps.db, actor(c), c.req.valid('param').code), 200),
+      c.json(await ustaadQuestionDetail(deps.db, ustaadViewerOf(c), c.req.valid('param').code), 200),
     )
     .openapi(answer, async (c) => {
       const a = await answerUstaadQuestion(deps.db, actor(c), c.req.valid('param').code, c.req.valid('json'));

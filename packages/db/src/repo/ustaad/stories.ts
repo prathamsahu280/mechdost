@@ -27,7 +27,7 @@ import {
   memberAgeDays,
   notMuted,
   ownUnusedMedia,
-  postVisibleTo,
+  postVisibleToViewer,
   visibleUstaadPost,
   type UstaadActor,
 } from './feed-common';
@@ -35,6 +35,7 @@ import { openUstaadAutoHoldReport, screenUstaadContent } from './moderation';
 import { ustaadScreenText } from './screen-text';
 import { authorColumns, ustaadMediaViews } from './posts';
 import { readUstaadSettingValues } from './settings';
+import { resolveUstaadViewer, type UstaadViewer } from './viewer';
 
 const KIND_OF_MEDIA = { image: 'photo', audio: 'voice', video: 'video' } as const;
 
@@ -140,8 +141,8 @@ export async function createUstaadStory(
 }
 
 /** Story rings for the viewer: mine first, then rings with unseen stories, then the most recent. */
-export async function listUstaadStories(db: Tx, actor: UstaadActor): Promise<StoryRing[]> {
-  const me = await feedMember(db, actor.memberId);
+export async function listUstaadStories(db: Tx, viewer: UstaadViewer): Promise<StoryRing[]> {
+  const me = await resolveUstaadViewer(db, viewer);
   const p = ustaadPosts;
   const rows = await db
     .select({ post: p, author: authorColumns })
@@ -150,13 +151,16 @@ export async function listUstaadStories(db: Tx, actor: UstaadActor): Promise<Sto
     .where(
       and(
         eq(p.kind, 'story'),
-        postVisibleTo(me.id),
+        postVisibleToViewer(me),
         notMuted(me.id),
-        or(
-          eq(p.authorId, me.id),
-          eq(ustaadMembers.cityId, me.cityId),
-          sql`exists (select 1 from ustaad_follows fo where fo.follower_id = ${me.id} and fo.followee_id = ${p.authorId})`,
-        ),
+        // A staff reader sees the stories of every city in their scope (Q-U-STAFF1).
+        me.staff
+          ? undefined
+          : or(
+              eq(p.authorId, me.id),
+              eq(ustaadMembers.cityId, me.cityId),
+              sql`exists (select 1 from ustaad_follows fo where fo.follower_id = ${me.id} and fo.followee_id = ${p.authorId})`,
+            ),
       ),
     )
     .orderBy(asc(p.createdAt))

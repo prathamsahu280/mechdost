@@ -7,7 +7,7 @@
  */
 import { randomBytes } from 'node:crypto';
 import type { FeedPage } from '@mechdost/shared/ustaad/dto/feed';
-import { ustaadForYouIds, ustaadPostsByIds, type Tx } from '@mechdost/db/repo';
+import { ustaadForYouIds, ustaadPostsByIds, type Tx, type UstaadViewer } from '@mechdost/db/repo';
 import { ApiError } from '../../errors';
 import { log } from '../../logger';
 import { TtlCache } from '../../ttl-cache';
@@ -90,15 +90,17 @@ const encode = (c: SnapCursor) => Buffer.from(JSON.stringify(c)).toString('base6
 export async function forYouPage(
   db: Tx,
   store: FeedSnapshotStore,
-  actor: { userId: string; memberId: string },
+  actor: UstaadViewer,
   page: { cursor?: string | undefined; limit: number },
 ): Promise<FeedPage> {
+  // A staff reader's snapshot is keyed by their user id, never a member id (Q-U-STAFF1).
+  const owner = 'memberId' in actor ? actor.memberId : `staff-${actor.userId}`;
   let snap: string;
   let ids: string[];
   let from = 0;
   if (page.cursor) {
     const c = decode(page.cursor);
-    const stored = await store.get(`ustaad:feed:${actor.memberId}:${c.s}`);
+    const stored = await store.get(`ustaad:feed:${owner}:${c.s}`);
     if (!stored)
       throw new ApiError(410, 'USTAAD_FEED_EXPIRED', 'The feed was refreshed. Pull to load it again');
     snap = c.s;
@@ -107,7 +109,7 @@ export async function forYouPage(
   } else {
     ids = await ustaadForYouIds(db, actor);
     snap = randomBytes(9).toString('base64url');
-    await store.put(`ustaad:feed:${actor.memberId}:${snap}`, ids);
+    await store.put(`ustaad:feed:${owner}:${snap}`, ids);
   }
   const to = from + page.limit;
   return {

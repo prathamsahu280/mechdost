@@ -39,7 +39,7 @@ import {
   ZonesQueryDto,
 } from '@mechdost/shared/ustaad/dto/local';
 import { ApiError } from '../../errors';
-import { requireUstaadMember } from '../../middleware/ustaad-member';
+import { requireUstaadMember, ustaadStaffViewerOf } from '../../middleware/ustaad-member';
 import { rateLimit } from '../../middleware/rate-limit';
 import { USTAAD_RATE_RULES } from '../../rate-limit/ustaad-rules';
 import type { AppDeps, AppEnv } from '../../types';
@@ -196,6 +196,8 @@ export function ustaadLocalRoutes(deps: AppDeps) {
     if (!m) throw new ApiError(404, 'NOT_FOUND', 'Not found');
     return { memberId: m.id, userId: c.get('auth').user.id, view: m };
   };
+  /** Jobs list and detail: the member, or a staff reader (Q-U-STAFF1). */
+  const jobViewer = (c: Context<AppEnv>) => ustaadStaffViewerOf(c) ?? member(c).memberId;
   const paths = [
     '/ustaad/me/location',
     '/ustaad/me/location/*',
@@ -266,7 +268,7 @@ export function ustaadLocalRoutes(deps: AppDeps) {
     })
     .openapi(listJobs, async (c) => {
       const q = c.req.valid('query');
-      const r = await listUstaadJobs(deps.db, member(c).memberId, {
+      const r = await listUstaadJobs(deps.db, jobViewer(c), {
         role: q.role,
         cursor: decodeCursor(q.cursor),
         limit: q.limit,
@@ -274,7 +276,7 @@ export function ustaadLocalRoutes(deps: AppDeps) {
       return c.json({ items: r.items, next: encodeCursor(r.next) }, 200);
     })
     .openapi(getJob, async (c) => {
-      return c.json(await getUstaadJob(deps.db, member(c).memberId, c.req.valid('param').code), 200);
+      return c.json(await getUstaadJob(deps.db, jobViewer(c), c.req.valid('param').code), 200);
     })
     .openapi(applicants, async (c) => {
       const q = c.req.valid('query');

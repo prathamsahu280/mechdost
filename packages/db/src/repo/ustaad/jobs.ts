@@ -38,6 +38,7 @@ import { ustaadBlockedEitherWay, ustaadMemberCard, ustaadNotBlockedSql } from '.
 import { notifyUstaad } from './notify';
 import { openUstaadAutoHoldReport, screenUstaadContent } from './moderation';
 import { savedIdSet } from './saved-flags';
+import { NO_MEMBER, ustaadStaffHomeCity, ustaadStaffSees, type UstaadStaffViewer } from './viewer';
 import { readUstaadSettingValues } from './settings';
 
 type JobRole = (typeof JOB_ROLES)[number];
@@ -416,15 +417,24 @@ export async function postUstaadJob(
 /** Open jobs in the member's city, newest first, keyset cursor on (created_at, id). */
 export async function listUstaadJobs(
   db: Tx,
-  viewerMemberId: string,
+  viewer: string | UstaadStaffViewer,
   opts: { role?: JobRole; cursor?: { createdAt: Date; id: string } | null; limit?: number },
 ): Promise<{ items: UstaadJobView[]; next: { createdAt: string; id: string } | null }> {
-  const [m] = await db
-    .select({ cityId: ustaadMembers.cityId, cityCode: cities.code })
-    .from(ustaadMembers)
-    .innerJoin(cities, eq(cities.id, ustaadMembers.cityId))
-    .where(eq(ustaadMembers.id, viewerMemberId))
-    .limit(1);
+  // A staff reader (Q-U-STAFF1) reads the jobs of their home city as "no member" (nothing is theirs).
+  const viewerMemberId = typeof viewer === 'string' ? viewer : NO_MEMBER;
+  const [m] =
+    typeof viewer === 'string'
+      ? await db
+          .select({ cityId: ustaadMembers.cityId, cityCode: cities.code })
+          .from(ustaadMembers)
+          .innerJoin(cities, eq(cities.id, ustaadMembers.cityId))
+          .where(eq(ustaadMembers.id, viewer))
+          .limit(1)
+      : await db
+          .select({ cityId: cities.id, cityCode: cities.code })
+          .from(cities)
+          .where(eq(cities.id, await ustaadStaffHomeCity(db, viewer.scope)))
+          .limit(1);
   if (!m) throw new NotFoundError();
   const limit = Math.min(Math.max(opts.limit ?? 20, 1), 50);
   const c = opts.cursor;
@@ -458,7 +468,23 @@ export async function listUstaadJobs(
  * One job by code. Others see only `open`/`paused`/`filled`/`closed`/`expired` jobs of their own city; held and
  * removed jobs are the employer's alone (404 for everyone else, no oracle).
  */
-export async function getUstaadJob(db: Tx, viewerMemberId: string, code: string): Promise<UstaadJobView> {
+export async function getUstaadJob(
+  db: Tx,
+  viewer: string | UstaadStaffViewer,
+  code: string,
+): Promise<UstaadJobView> {
+  if (typeof viewer !== 'string') {
+    // A staff reader opens any job of the cities in their scope, held and removed ones too (marked by `status`).
+    const [s] = await db
+      .select({ job: ustaadJobs, cityCode: cities.code })
+      .from(ustaadJobs)
+      .innerJoin(cities, eq(cities.id, ustaadJobs.cityId))
+      .where(and(eq(ustaadJobs.code, code), ne(ustaadJobs.status, 'draft')))
+      .limit(1);
+    if (!s || !ustaadStaffSees(viewer.scope, s.job.cityId)) throw new NotFoundError();
+    return one(await viewsOf(db, [s.job], s.cityCode, NO_MEMBER));
+  }
+  const viewerMemberId = viewer;
   const [row] = await db
     .select({ job: ustaadJobs, cityCode: cities.code, viewerCity: ustaadMembers.cityId })
     .from(ustaadJobs)

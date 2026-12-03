@@ -20,6 +20,7 @@ import { ForbiddenError, NotFoundError, ValidationError } from '../errors';
 import type { Tx } from '../orders';
 import { rowsOf } from '../sql-rows';
 import { assertUstaadMemberCanWrite, type UstaadActor } from './qa';
+import { inUstaadStaffScope, type ResolvedUstaadViewer } from './viewer';
 
 export type { UstaadActor };
 export type UstaadMemberRow = typeof ustaadMembers.$inferSelect;
@@ -62,6 +63,20 @@ export function postVisibleTo(viewer: string): SQL {
       or (${p.status} = 'visible' and ${authorShown(p.authorId)} and ${notBlockedWith(viewer, p.authorId)})))`;
 }
 
+/**
+ * The visibility rule for a resolved viewer (Q-U-STAFF1). A member: `postVisibleTo`. A staff reader: posts of the
+ * cities in their scope, stories until they expire; lists (`anyStatus` off) show only what a member would see
+ * (`visible`, author shown); a by-id read (`anyStatus`) also opens held, hidden, removed and taken-down posts, which the
+ * view marks with their `status`.
+ */
+export function postVisibleToViewer(v: ResolvedUstaadViewer, opts: { anyStatus?: boolean } = {}): SQL {
+  if (!v.staff) return postVisibleTo(v.id);
+  const p = ustaadPosts;
+  const shown = opts.anyStatus ? sql`true` : sql`(${p.status} = 'visible' and ${authorShown(p.authorId)})`;
+  return sql`((${p.kind} <> 'story' or ${p.expiresAt} > now()) and ${inUstaadStaffScope(v.staff.scope, p.cityId)}
+      and ${shown})`;
+}
+
 /** A post the viewer may see, or 404 (never 403: no oracle). `live` = visible (not held) and not a story. */
 export async function visibleUstaadPost(
   tx: Tx,
@@ -77,6 +92,23 @@ export async function visibleUstaadPost(
   if (!row) throw new NotFoundError('Post not found');
   if (opts.live && (row.status !== 'visible' || row.kind === 'story'))
     throw new NotFoundError('Post not found');
+  return row;
+}
+
+/** `visibleUstaadPost` for a resolved viewer: a staff reader also opens non-visible posts of their cities. */
+export async function visibleUstaadPostFor(
+  tx: Tx,
+  v: ResolvedUstaadViewer,
+  postId: string,
+  opts: { live?: boolean } = {},
+): Promise<UstaadPostRow> {
+  if (!v.staff) return visibleUstaadPost(tx, v.id, postId, opts);
+  const [row] = await tx
+    .select()
+    .from(ustaadPosts)
+    .where(and(eq(ustaadPosts.id, postId), postVisibleToViewer(v, { anyStatus: true })))
+    .limit(1);
+  if (!row || (opts.live && row.kind === 'story')) throw new NotFoundError('Post not found');
   return row;
 }
 

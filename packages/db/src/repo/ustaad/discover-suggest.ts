@@ -24,14 +24,9 @@ import type { UstaadSpecialityCode } from '@mechdost/shared/ustaad/codes';
 import { ustaadMembers } from '../../schema';
 import type { Tx } from '../orders';
 import { rowsOf } from '../sql-rows';
-import {
-  bumpUstaadDailyCounter,
-  ustaadActingMember,
-  ustaadMemberCards,
-  ustaadNotBlockedSql,
-} from './graph-common';
+import { bumpUstaadDailyCounter, ustaadMemberCards, ustaadNotBlockedSql } from './graph-common';
 import { readUstaadSettingValues } from './settings';
-import type { UstaadActor } from './qa';
+import { resolveUstaadViewer, type UstaadViewer } from './viewer';
 
 const LIMIT = 6;
 /** Trigram word similarity from which a near-spelling counts as a typo of the name. */
@@ -41,10 +36,10 @@ const esc = (q: string) => q.replace(/[\\%_]/g, (c) => `\\${c}`);
 
 export async function suggestUstaadDiscover(
   db: Tx,
-  actor: UstaadActor,
+  viewer: UstaadViewer,
   input: DiscoverSuggestQuery,
 ): Promise<DiscoverSuggest> {
-  const me = await ustaadActingMember(db, actor.memberId);
+  const me = await resolveUstaadViewer(db, viewer);
   const typed = input.q.normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim();
   if (!typed) return { members: [], capped: false, works: [], tags: [] };
   const starts = `${esc(typed)}%`;
@@ -89,7 +84,8 @@ export async function suggestUstaadDiscover(
   // A daily allowance of members shown (SR-37 reasoning): typing two-letter prefixes must not list the directory.
   // One conditional upsert, so parallel calls cannot pass the cap. Past it: no members, the words and tags stay.
   let capped = false;
-  if (ids.length > 0) {
+  // A staff reader has no member counter (Q-U-STAFF1); the API rate limit still applies.
+  if (ids.length > 0 && !me.staff) {
     const s = await readUstaadSettingValues(db, ['ustaad.discover.suggest_profiles_per_day']);
     const cap = Number(s['ustaad.discover.suggest_profiles_per_day']);
     if (!(await bumpUstaadDailyCounter(db, me.id, 'suggest_served', ids.length, cap))) {

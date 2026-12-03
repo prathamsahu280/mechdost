@@ -39,9 +39,8 @@ import {
   ownUnusedMedia,
   authorShown,
   notBlockedWith,
-  postVisibleTo,
+  postVisibleToViewer,
   sqlTrue,
-  visibleUstaadPost,
   type FeedMediaRow,
   type UstaadActor,
   type UstaadMemberRow,
@@ -53,6 +52,12 @@ import { readUstaadSettingValues } from './settings';
 import { rowsOf } from '../sql-rows';
 import { resolveUstaadTagIds } from './tags';
 import { reverseUstaadPostUsefulIzzat } from './post-useful-izzat';
+import {
+  isUstaadStaffViewer,
+  resolveUstaadViewer,
+  type ResolvedUstaadViewer,
+  type UstaadViewer,
+} from './viewer';
 
 const TYPE_SETTING = {
   voice: 'ustaad.posts.types.voice',
@@ -473,11 +478,16 @@ export const authorColumns = {
  */
 export async function ustaadPostsByIds(
   db: Tx,
-  actor: UstaadActor,
+  who: UstaadViewer,
   ids: readonly string[],
+  opts: { anyStatus?: boolean } = {},
 ): Promise<PostView[]> {
   if (ids.length === 0) return [];
-  const viewer = actor.memberId;
+  // A staff reader (Q-U-STAFF1) resolves to "no member": nothing liked, saved, voted or mine.
+  const v: ResolvedUstaadViewer = isUstaadStaffViewer(who)
+    ? await resolveUstaadViewer(db, who)
+    : { id: who.memberId, cityId: '', staff: null, row: null };
+  const viewer = v.id;
   const rows = await db
     .select({
       post: ustaadPosts,
@@ -492,7 +502,7 @@ export async function ustaadPostsByIds(
     })
     .from(ustaadPosts)
     .innerJoin(ustaadMembers, eq(ustaadMembers.id, ustaadPosts.authorId))
-    .where(and(inArray(ustaadPosts.id, [...ids]), postVisibleTo(viewer)));
+    .where(and(inArray(ustaadPosts.id, [...ids]), postVisibleToViewer(v, opts)));
   if (rows.length === 0) return [];
   const postIds = rows.map((r) => r.post.id);
   const s = await readUstaadSettingValues(db, ['ustaad.feed.show_like_counts']);
@@ -690,10 +700,10 @@ async function ustaadPollViews(tx: Tx, viewer: string, postIds: readonly string[
 }
 
 /** One post for a viewer (404 when they may not see it). */
-export async function ustaadPostDetail(db: Tx, actor: UstaadActor, postId: string): Promise<PostView> {
-  await feedMember(db, actor.memberId);
-  await visibleUstaadPost(db, actor.memberId, postId);
-  const [view] = await ustaadPostsByIds(db, actor, [postId]);
+export async function ustaadPostDetail(db: Tx, viewer: UstaadViewer, postId: string): Promise<PostView> {
+  const v = await resolveUstaadViewer(db, viewer);
+  // Staff readers open held and removed posts of their cities too, marked by `status` (Q-U-STAFF1).
+  const [view] = await ustaadPostsByIds(db, viewer, [postId], { anyStatus: v.staff !== null });
   if (!view) throw new NotFoundError('Post not found');
   return view;
 }

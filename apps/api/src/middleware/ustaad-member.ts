@@ -7,7 +7,9 @@
  *    the network is `open` does a signed-out caller get the usual 401. Staff = a staff grant in a staff (two-step)
  *    session (`isStaffGrant`). During `staff_preview` a preview tester (admin-edited list, founder 2026-11-27) is let
  *    through too: this gate only; a tester is not staff anywhere else.
- * 2. `requireUstaadMember` — member routes: an active member row (404 otherwise; `USTAAD_BANNED` 403). The row and
+ * 2. `requireUstaadMember` — member routes: an active member row (404 otherwise; `USTAAD_BANNED` 403). A staff
+ *    reader without a membership (`ustaad:read | ustaad:moderate`) passes on the GET allowlist of
+ *    `@mechdost/shared/ustaad/staff-read` and gets 403 `USTAAD_STAFF_READ_ONLY` elsewhere (Q-U-STAFF1). The row and
  *    the `mechanic` grant are written in one transaction, so the guard reads the row (fresh) and never trusts a cached
  *    session: a member who just left is out at once, a member who just joined is in at once.
  * 3. Eligibility (founder 2026-11-30, `@mechdost/shared/ustaad/eligibility`): only workshop owners and staff and
@@ -17,13 +19,18 @@
 import type { Context, MiddlewareHandler } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import {
+  cityScopeFrom,
   readUstaadAccess,
   readUstaadPreviewTesterIds,
   readUstaadSettingValues,
   ustaadEligibilityOf,
   touchUstaadMemberActive,
   ustaadMemberOfUser,
+  type CityScope,
+  type UstaadStaffViewer,
+  type UstaadViewer,
 } from '@mechdost/db/repo';
+import { isUstaadStaffReadCall, USTAAD_STAFF_READ_ONLY } from '@mechdost/shared/ustaad/staff-read';
 import { isStaffGrant } from '@mechdost/shared/auth';
 import { ustaadAccessDecision } from '@mechdost/shared/ustaad/access';
 import type { UstaadAccessMode } from '@mechdost/shared/ustaad/codes';
@@ -125,13 +132,60 @@ export async function linkedOrStaff(deps: Pick<AppDeps, 'db'>, c: Context<AppEnv
 }
 
 /**
+ * The city scope in which this staff session reads the network (`ustaad:read` or `ustaad:moderate`, union of both),
+ * or null when it holds neither (finance, marketing, catalogue, a withheld staff grant: the network stays invisible).
+ */
+export function ustaadStaffReadScope(c: Context<AppEnv>): CityScope | null {
+  const grants = c.get('auth').grants;
+  const scopes = [cityScopeFrom(grants, 'ustaad:read'), cityScopeFrom(grants, 'ustaad:moderate')];
+  if (scopes.some((s) => s.all)) return { all: true };
+  const ids = [...new Set(scopes.flatMap((s) => (s.all ? [] : s.cityIds)))];
+  return ids.length > 0 ? { all: false, cityIds: ids } : null;
+}
+
+/** 403 for a staff reader on anything but the allowlist (enforced here, never only hidden in the web). */
+function refuseStaffWrite(): never {
+  throw new ApiError(403, USTAAD_STAFF_READ_ONLY, 'Staff read the network; they cannot act as a member');
+}
+
+/**
+ * A caller with no membership (none, or left): a staff reader (Q-U-STAFF1) passes on the shared allowlist of GET
+ * routes as a read-only viewer and gets 403 `USTAAD_STAFF_READ_ONLY` on every other member route; anyone else gets
+ * the generic 404 (`not_found`).
+ */
+function asStaffReader(c: Context<AppEnv>): 'next' | 'not_found' {
+  const scope = ustaadStaffReadScope(c);
+  if (!scope) return 'not_found';
+  if (!isUstaadStaffReadCall(c.req.method, c.req.path)) refuseStaffWrite();
+  c.set('ustaadStaffViewer', { kind: 'staff', userId: c.get('auth').user.id, scope });
+  return 'next';
+}
+
+/** The viewer of an allow-listed read route: the member, or the staff reader; 404 otherwise. */
+export function ustaadViewerOf(c: Context<AppEnv>): UstaadViewer {
+  const staff = c.get('ustaadStaffViewer');
+  if (staff) return staff;
+  const member = c.get('ustaadMember');
+  if (!member) throw new ApiError(404, 'NOT_FOUND', 'Not found');
+  return { userId: c.get('auth').user.id, memberId: member.id };
+}
+
+/** The staff reader of this request, if any. */
+export const ustaadStaffViewerOf = (c: Context<AppEnv>): UstaadStaffViewer | null =>
+  c.get('ustaadStaffViewer') ?? null;
+
+/**
  * The member's own standing and appeal routes only (SIM-P27): like `requireUstaadMember`, but a banned member is let
  * through, so the banned screen can say why and offer the appeal. Members who left and non-members still get 404.
  */
 export function requireUstaadMemberAnyStanding(deps: Pick<AppDeps, 'db'>): MiddlewareHandler<AppEnv> {
   return createMiddleware<AppEnv>(async (c, next) => {
     const member = await ustaadMemberOfUser(deps.db, c.get('auth').user.id);
-    if (!member || member.status === 'left') return handleNotFound(c);
+    if (!member || member.status === 'left') {
+      // Standing and appeals are a member's own: a staff reader is refused like every write.
+      if (ustaadStaffReadScope(c)) refuseStaffWrite();
+      return handleNotFound(c);
+    }
     if (!(await linkedOrStaff(deps, c))) return handleNotFound(c);
     const s = await readUstaadSettingValues(deps.db, ['ustaad.general.enabled']);
     if (!s['ustaad.general.enabled'] && !isUstaadStaff(c)) return handleNotFound(c);
@@ -146,7 +200,11 @@ export function requireUstaadMemberAnyStanding(deps: Pick<AppDeps, 'db'>): Middl
 export function requireUstaadMember(deps: Pick<AppDeps, 'db'>): MiddlewareHandler<AppEnv> {
   return createMiddleware<AppEnv>(async (c, next) => {
     const member = await ustaadMemberOfUser(deps.db, c.get('auth').user.id);
-    if (!member || member.status === 'left') return handleNotFound(c);
+    if (!member || member.status === 'left') {
+      if (asStaffReader(c) === 'not_found') return handleNotFound(c);
+      await next();
+      return;
+    }
     // A member who lost the workshop or mechanic link is not a member any more (content kept; founder 2026-11-30).
     if (!(await linkedOrStaff(deps, c))) return handleNotFound(c);
     if (member.status === 'banned')

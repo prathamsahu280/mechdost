@@ -18,7 +18,15 @@ import {
 import { decodeCursor, encodeCursor } from '../cursor';
 import { NotFoundError, ValidationError } from '../errors';
 import type { Tx } from '../orders';
-import { feedMember, feedWriter, notMuted, postVisibleTo, sqlTrue, type UstaadActor } from './feed-common';
+import {
+  feedMember,
+  feedWriter,
+  notMuted,
+  postVisibleToViewer,
+  sqlTrue,
+  type UstaadActor,
+} from './feed-common';
+import { resolveUstaadViewer, type UstaadViewer } from './viewer';
 import { ustaadPostsByIds } from './posts';
 
 const norm = (v: string) => v.normalize('NFC').toLowerCase();
@@ -76,10 +84,10 @@ export async function resolveUstaadTagIds(tx: Tx, inputs: readonly string[], max
 /** Active, unmerged tags (search by slug prefix, name or alias), with "followed" for the viewer. */
 export async function searchUstaadTags(
   db: Tx,
-  actor: UstaadActor,
+  viewer: UstaadViewer,
   query: { q?: string | undefined; group?: (typeof TAG_GROUPS)[number] | undefined },
 ): Promise<TagListItem[]> {
-  await feedMember(db, actor.memberId);
+  const me = await resolveUstaadViewer(db, viewer);
   const q = query.q ? normaliseTagInput(query.q) : null;
   if (query.q && q === null) return [];
   const rows = await db
@@ -89,7 +97,7 @@ export async function searchUstaadTags(
       nameHi: ustaadTags.nameHi,
       group: ustaadTags.group,
       followed: sql<boolean>`exists (select 1 from ${ustaadTagFollows} tf
-          where tf.tag_id = ${ustaadTags.id} and tf.member_id = ${actor.memberId})`,
+          where tf.tag_id = ${ustaadTags.id} and tf.member_id = ${me.id})`,
     })
     .from(ustaadTags)
     .where(
@@ -125,11 +133,11 @@ async function liveTag(tx: Tx, slug: string) {
 /** A tag with its live posts, newest first (keyset on `created_at, id`). */
 export async function ustaadTagPage(
   db: Tx,
-  actor: UstaadActor,
+  viewer: UstaadViewer,
   slug: string,
   page: { cursor?: string | undefined; limit: number },
 ) {
-  const me = await feedMember(db, actor.memberId);
+  const me = await resolveUstaadViewer(db, viewer);
   const tag = await liveTag(db, slug);
   const cur = page.cursor ? decodeCursor(page.cursor, 'timestamp') : null;
   const rows = await db
@@ -141,7 +149,7 @@ export async function ustaadTagPage(
         eq(ustaadPostTags.tagId, tag.id),
         eq(ustaadPosts.status, 'visible'),
         sql`${ustaadPosts.kind} <> 'story'`,
-        postVisibleTo(me.id),
+        postVisibleToViewer(me),
         notMuted(me.id),
         cur
           ? or(
@@ -171,7 +179,7 @@ export async function ustaadTagPage(
     },
     items: await ustaadPostsByIds(
       db,
-      actor,
+      viewer,
       slice.map((r) => r.id),
     ),
     nextCursor: more && last ? encodeCursor({ k: last.k, id: last.id }) : null,

@@ -1,0 +1,365 @@
+/**
+ * Read-only staff view of the Mechanic Network (founder 2026-12-03, Q-U-STAFF1 = yes; spec 23 § 21-SV). The role-leak
+ * matrix for every member route: staff holding `ustaad:read` or `ustaad:moderate` (city scoped) and no membership read
+ * the allow-listed GET routes exactly as a member would, plus held items in their own cities (marked by `status`), and
+ * get 403 `USTAAD_STAFF_READ_ONLY` on every other member route; staff without those permissions, customers and members
+ * of other kinds keep their old answers (404 / 401 / 403 `USTAAD_BANNED`). Fails closed: a member route that is not on
+ * the shared allowlist must answer a staff reader 403.
+ */
+import { randomUUID } from 'node:crypto';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { ensureUser, grantRole } from '@mechdost/db/repo';
+import * as s from '@mechdost/db/schema';
+import { eq, grantUstaadEligibilityForTest } from '@mechdost/db/testing';
+import { isUstaadStaffReadCall, USTAAD_STAFF_READ_PATHS } from '@mechdost/shared/ustaad/staff-read';
+import { bearer, buildApp, FakeTurnstile, type ErrorJson } from './helpers';
+
+let ctx: Awaited<ReturnType<typeof buildApp>>;
+interface Person {
+  id: string;
+  headers: Record<string, string>;
+}
+let n = 0;
+let raipurId = '';
+let bilaspurId = '';
+
+async function person(role?: string, cityId: string | null = null, eligible = false): Promise<Person> {
+  n += 1;
+  const id = String(n).padStart(4, '0');
+  const identity = {
+    firebaseUid: `ustaad-staff-read-${id}`,
+    phone: `+9194200${id.padStart(5, '0')}`,
+    email: `ustaad-staff-read-${id}@example.com`,
+    emailVerified: true,
+  };
+  const token = ctx.verifier.add(`token-ustaad-staff-read-0000${id}`, { ...identity, staff2fa: true });
+  const user = await ensureUser(ctx.db, identity);
+  if (eligible) await grantUstaadEligibilityForTest(ctx.db, user.id);
+  if (role) await grantRole(ctx.db, { userId: user.id, role, cityId, grantedBy: null });
+  return { id: user.id, headers: { ...bearer(token), 'content-type': 'application/json' } };
+}
+
+const call = async (p: Person | null, method: string, path: string, payload?: unknown) => {
+  const res = await ctx.app.request(`/v1${path}`, {
+    method,
+    headers: p?.headers ?? { 'content-type': 'application/json' },
+    ...(payload === undefined ? {} : { body: JSON.stringify(payload) }),
+  });
+  const text = await res.text();
+  return {
+    status: res.status,
+    body: (text ? JSON.parse(text) : null) as Record<string, unknown> & ErrorJson,
+  };
+};
+const key = () => randomUUID();
+const JOIN = (displayName: string, track = 'ustaad') => ({
+  track,
+  specialities: ['two_wheeler'],
+  displayName,
+  showGarage: false,
+  pincode: '492001',
+  areaLabel: 'Pandri',
+  yearsClaimed: 6,
+  workPlace: 'shop',
+  verifyMethods: [],
+  consents: { ustaad_profile: true, ustaad_directory: false, ustaad_training: false, ustaad_offers: false },
+  turnstileToken: 'human-token-123',
+});
+
+let superAdmin: Person;
+let cmRaipur: Person;
+let cmBilaspur: Person;
+let opsManager: Person;
+let support: Person;
+let cityManager: Person;
+let finance: Person;
+let marketing: Person;
+let customer: Person;
+let author: Person;
+let reader: Person;
+let banned: Person;
+let staffMember: Person;
+let authorMemberId = '';
+let authorHandle = '';
+let postId = '';
+let heldPostId = '';
+let questionCode = '';
+
+async function member(name: string): Promise<Person & { memberId: string }> {
+  const p = await person(undefined, null, true);
+  const r = await call(p, 'POST', '/ustaad/join', JOIN(name));
+  expect(r.status).toBe(201);
+  return { ...p, memberId: r.body.id as string };
+}
+
+beforeAll(async () => {
+  ctx = await buildApp({
+    turnstile: new FakeTurnstile(['human-token-123']),
+    env: { USTAAD_SHARE_SECRET: 'x'.repeat(40) },
+  });
+  const [state] = await ctx.db
+    .insert(s.states)
+    .values({ code: 'CG', name: 'Chhattisgarh', gstStateCode: '22' })
+    .returning();
+  if (!state) throw new Error('state');
+  const [raipur] = await ctx.db
+    .insert(s.cities)
+    .values({ stateId: state.id, code: 'RPR', slug: 'raipur', name: 'Raipur', status: 'live' })
+    .returning();
+  const [bilaspur] = await ctx.db
+    .insert(s.cities)
+    .values({ stateId: state.id, code: 'BLP', slug: 'bilaspur', name: 'Bilaspur', status: 'live' })
+    .returning();
+  raipurId = raipur?.id ?? '';
+  bilaspurId = bilaspur?.id ?? '';
+  await ctx.db.insert(s.pincodes).values({ pincode: '492001', stateId: state.id, cityId: raipurId });
+  await ctx.db.insert(s.ustaadReachCities).values({ cityId: raipurId });
+  await ctx.db
+    .insert(s.ustaadTags)
+    .values({ slug: 'battery', nameEn: 'Battery', nameHi: 'बैटरी', group: 'part', aliases: ['battri'] });
+  superAdmin = await person('super_admin');
+  const list = await call(superAdmin, 'GET', '/admin/ustaad/settings');
+  const row = (list.body.settings as { key: string; version: number | null }[]).find(
+    (r) => r.key === 'ustaad.access',
+  );
+  expect(
+    (
+      await call(superAdmin, 'PUT', '/admin/ustaad/settings/ustaad.access', {
+        value: 'open',
+        version: row?.version ?? null,
+      })
+    ).status,
+  ).toBe(200);
+  cmRaipur = await person('community_manager', raipurId);
+  cmBilaspur = await person('community_manager', bilaspurId);
+  opsManager = await person('ops_manager');
+  support = await person('support_agent');
+  cityManager = await person('city_manager', raipurId);
+  finance = await person('finance');
+  marketing = await person('marketing');
+  customer = await person();
+  const a = await member('Ramesh Sahu');
+  author = a;
+  authorMemberId = a.memberId;
+  const [m] = await ctx.db.select().from(s.ustaadMembers).where(eq(s.ustaadMembers.id, authorMemberId));
+  authorHandle = m?.handle ?? '';
+  reader = await member('Suresh Verma');
+  const b = await member('Mohan Das');
+  banned = b;
+  // A staff member who also joined: stays "as a member" (spec 23 § 21-RB), never the read-only view.
+  staffMember = await member('Kiran Patel');
+  await grantRole(ctx.db, { userId: staffMember.id, role: 'support_agent', cityId: null, grantedBy: null });
+
+  const p = await call(author, 'POST', '/ustaad/posts', {
+    kind: 'text',
+    body: 'Splendor clutch cable badla, ab smooth hai',
+    idemKey: key(),
+  });
+  expect(p.status).toBe(201);
+  postId = p.body.id as string;
+  const cm = await call(reader, 'POST', `/ustaad/posts/${postId}/comments`, {
+    body: 'Badhiya kaam',
+    idemKey: key(),
+  });
+  expect(cm.status).toBe(201);
+  const [held] = await ctx.db
+    .insert(s.ustaadPosts)
+    .values({
+      authorId: authorMemberId,
+      cityId: raipurId,
+      kind: 'text',
+      body: 'Held for review',
+      status: 'held',
+    })
+    .returning();
+  heldPostId = held?.id ?? '';
+  const q = await call(author, 'POST', '/ustaad/questions', {
+    title: 'Activa 6G pickup kam hai',
+    segmentCode: 'two_wheeler',
+    workCode: 'engine',
+    idemKey: key(),
+  });
+  expect(q.status).toBe(201);
+  questionCode = q.body.code as string;
+  await ctx.db.update(s.ustaadMembers).set({ status: 'banned' }).where(eq(s.ustaadMembers.id, b.memberId));
+});
+
+const readRoutes = () => [
+  '/ustaad/feed',
+  '/ustaad/feed?tab=following',
+  '/ustaad/feed/fresh?since=2026-11-27T00:00:00.000Z',
+  `/ustaad/posts/${postId}`,
+  `/ustaad/posts/${postId}/comments`,
+  '/ustaad/stories',
+  '/ustaad/tags?q=batt',
+  '/ustaad/tags/battery',
+  '/ustaad/discover',
+  '/ustaad/discover/suggest?q=ram',
+  '/ustaad/discover/tags?q=batt',
+  '/ustaad/discover/trending-tags',
+  '/ustaad/discover/top-posts',
+  '/ustaad/questions',
+  `/ustaad/questions/${questionCode}`,
+  '/ustaad/jobs',
+  `/ustaad/profiles/${authorHandle}`,
+  `/ustaad/members/${authorMemberId}/posts`,
+  `/ustaad/members/${authorMemberId}/best-answers`,
+];
+
+/** Member routes a staff reader may never call (writes and the viewer's own lists). */
+const writeRoutes = (): [string, string, unknown?][] => [
+  ['POST', '/ustaad/posts', { kind: 'text', body: 'staff post', idemKey: key() }],
+  ['POST', `/ustaad/posts/${postId}/like`],
+  ['POST', `/ustaad/posts/${postId}/useful`],
+  ['POST', `/ustaad/posts/${postId}/save`],
+  ['POST', `/ustaad/posts/${postId}/share`, { channel: 'copy' }],
+  ['POST', `/ustaad/posts/${postId}/comments`, { body: 'staff comment', idemKey: key() }],
+  ['DELETE', `/ustaad/posts/${postId}`],
+  ['POST', '/ustaad/stories', {}],
+  ['POST', `/ustaad/stories/${randomUUID()}/view`],
+  ['PUT', '/ustaad/tags/battery/follow'],
+  ['POST', '/ustaad/questions', { title: 'Staff question', idemKey: key() }],
+  ['POST', `/ustaad/questions/${questionCode}/answers`, { body: 'Staff answer', idemKey: key() }],
+  ['PUT', `/ustaad/follows/${authorMemberId}`],
+  ['POST', '/ustaad/connections', { memberId: authorMemberId }],
+  ['PUT', `/ustaad/blocks/${authorMemberId}`],
+  ['POST', '/ustaad/threads', { memberId: authorMemberId }],
+  ['GET', '/ustaad/threads'],
+  ['POST', '/ustaad/jobs', {}],
+  ['POST', '/ustaad/jobs/UJ-RPR-2026-AAAAAA/apply', {}],
+  ['PUT', `/ustaad/saves/post/${postId}`],
+  ['GET', '/ustaad/saves'],
+  ['GET', '/ustaad/me/posts'],
+  ['GET', '/ustaad/feed/limits'],
+  ['GET', '/ustaad/follows'],
+  ['POST', '/ustaad/reports', { targetType: 'post', targetId: postId, reasonCode: 'spam' }],
+  ['POST', '/ustaad/media', {}],
+  ['POST', '/ustaad/vouches', {}],
+  ['PATCH', '/ustaad/me', {}],
+  ['GET', '/ustaad/promotions'],
+  ['GET', '/ustaad/me/standing'],
+];
+
+describe('staff readers (ustaad:read or ustaad:moderate, no membership)', () => {
+  it('read every allow-listed route as a member would (super admin, community manager, ops, support, city manager)', async () => {
+    for (const p of [superAdmin, cmRaipur, opsManager, support, cityManager])
+      for (const path of readRoutes()) {
+        const r = await call(p, 'GET', path);
+        expect(r.status, `${path}`).toBe(200);
+      }
+  });
+
+  it('see the post in the feed, a following tab that is empty, and no "mine", like or save marks', async () => {
+    const f = await call(cmRaipur, 'GET', '/ustaad/feed');
+    const items = f.body.items as { id: string; mine: boolean; likedByMe: boolean; savedByMe: boolean }[];
+    const mine = items.find((i) => i.id === postId);
+    expect(mine).toMatchObject({ mine: false, likedByMe: false, savedByMe: false });
+    // The held post never appears in a list; staff open it by id.
+    expect(items.map((i) => i.id)).not.toContain(heldPostId);
+    const following = await call(cmRaipur, 'GET', '/ustaad/feed?tab=following');
+    expect(following.body.items).toEqual([]);
+  });
+
+  it('open a held post by id, marked by its status; a member who is not the author gets 404', async () => {
+    const r = await call(cmRaipur, 'GET', `/ustaad/posts/${heldPostId}`);
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ id: heldPostId, status: 'held', mine: false });
+    expect((await call(reader, 'GET', `/ustaad/posts/${heldPostId}`)).status).toBe(404);
+  });
+
+  it('a city B community manager gets 404 on city A content and an empty city A feed', async () => {
+    expect((await call(cmBilaspur, 'GET', `/ustaad/posts/${postId}`)).status).toBe(404);
+    expect((await call(cmBilaspur, 'GET', `/ustaad/posts/${heldPostId}`)).status).toBe(404);
+    expect((await call(cmBilaspur, 'GET', `/ustaad/questions/${questionCode}`)).status).toBe(404);
+    const f = await call(cmBilaspur, 'GET', '/ustaad/feed');
+    expect(f.status).toBe(200);
+    expect((f.body.items as { id: string }[]).map((i) => i.id)).not.toContain(postId);
+  });
+
+  it('never write as a member: 403 USTAAD_STAFF_READ_ONLY on every write and every own-list route', async () => {
+    for (const p of [superAdmin, cmRaipur, cityManager])
+      for (const [method, path, payload] of writeRoutes()) {
+        const r = await call(p, method, path, payload);
+        expect(r.status, `${method} ${path}`).toBe(403);
+        expect(r.body.error.code, `${method} ${path}`).toBe('USTAAD_STAFF_READ_ONLY');
+      }
+    const [c] = await ctx.db
+      .select()
+      .from(s.ustaadPostCounters)
+      .where(eq(s.ustaadPostCounters.postId, postId));
+    expect(c).toMatchObject({ likes: 0, saves: 0, comments: 1 });
+  });
+
+  it('fails closed: every member route in the API description that is not on the allowlist answers 403', async () => {
+    const doc = (await (await ctx.app.request('/openapi.json')).json()) as {
+      paths: Record<string, Record<string, unknown>>;
+    };
+    // Not behind the member guard by design: the gate's own answers, the join itself, the public owner page.
+    const outside = new Set([
+      'GET /ustaad/me',
+      'POST /ustaad/join',
+      'GET /ustaad-access',
+      'GET /ustaad-attest/{token}',
+      'POST /ustaad-attest/{token}',
+      'GET /ustaad/s/{token}',
+    ]);
+    let checked = 0;
+    for (const [path, ops] of Object.entries(doc.paths)) {
+      if (!path.startsWith('/v1/ustaad')) continue;
+      const bare = path.replace(/^\/v1/, '');
+      for (const method of Object.keys(ops)) {
+        const M = method.toUpperCase();
+        if (outside.has(`${M} ${bare}`)) continue;
+        if (M === 'GET' && (USTAAD_STAFF_READ_PATHS as readonly string[]).includes(bare)) continue;
+        const concrete = bare.replace(/\{[^}]+\}/g, (m) =>
+          m === '{handle}' || m === '{slug}' || m === '{kind}' || m === '{action}' ? 'post' : randomUUID(),
+        );
+        expect(isUstaadStaffReadCall(M, concrete), `${M} ${bare}`).toBe(false);
+        const r = await call(cmRaipur, M, concrete, M === 'GET' || M === 'DELETE' ? undefined : {});
+        expect(r.status, `${M} ${bare}`).toBe(403);
+        expect(r.body.error.code, `${M} ${bare}`).toBe('USTAAD_STAFF_READ_ONLY');
+        checked += 1;
+      }
+    }
+    expect(checked).toBeGreaterThan(60);
+  });
+
+  it('GET /ustaad/me tells the web this viewer reads only', async () => {
+    const r = await call(cmRaipur, 'GET', '/ustaad/me');
+    expect(r.body).toMatchObject({ member: null, staffPreview: true, staffReadOnly: true });
+    const f = await call(finance, 'GET', '/ustaad/me');
+    expect(f.body).toMatchObject({ member: null, staffReadOnly: false });
+  });
+});
+
+describe('everyone else keeps their answers', () => {
+  it('finance, marketing and a customer: 404 on every read and write route', async () => {
+    for (const p of [finance, marketing, customer]) {
+      for (const path of readRoutes()) expect((await call(p, 'GET', path)).status, path).toBe(404);
+      for (const [method, path, payload] of writeRoutes())
+        expect((await call(p, method, path, payload)).status, `${method} ${path}`).toBe(404);
+    }
+  });
+
+  it('signed out: 401 on every read and write route', async () => {
+    for (const path of readRoutes()) expect((await call(null, 'GET', path)).status, path).toBe(401);
+    for (const [method, path, payload] of writeRoutes())
+      expect((await call(null, method, path, payload)).status, `${method} ${path}`).toBe(401);
+  });
+
+  it('a banned member: 403 USTAAD_BANNED on reads, never the staff view', async () => {
+    for (const path of readRoutes()) {
+      const r = await call(banned, 'GET', path);
+      expect(r.status, path).toBe(403);
+      expect(r.body.error.code).toBe('USTAAD_BANNED');
+    }
+  });
+
+  it('a member reads as before and a staff member who joined still writes as a member', async () => {
+    for (const path of readRoutes()) expect((await call(reader, 'GET', path)).status, path).toBe(200);
+    const like = await call(staffMember, 'POST', `/ustaad/posts/${postId}/like`);
+    expect(like.status).toBe(200);
+    expect((await call(staffMember, 'GET', '/ustaad/me')).body).toMatchObject({ staffReadOnly: false });
+    expect(bilaspurId).not.toBe(raipurId);
+  });
+});

@@ -65,7 +65,7 @@ import {
 } from '@mechdost/shared/ustaad/dto/feed';
 import { ApiError } from '../../errors';
 import { log, safeError } from '../../logger';
-import { requireUstaadMember } from '../../middleware/ustaad-member';
+import { requireUstaadMember, ustaadViewerOf } from '../../middleware/ustaad-member';
 import { rateLimit } from '../../middleware/rate-limit';
 import { USTAAD_RATE_RULES } from '../../rate-limit/ustaad-rules';
 import type { AppDeps, AppEnv } from '../../types';
@@ -457,14 +457,17 @@ export function ustaadFeedRoutes(deps: AppDeps) {
       const q = c.req.valid('query');
       const page =
         q.tab === 'following'
-          ? await listUstaadFollowingFeed(deps.db, actor(c), q)
-          : await forYouPage(deps.db, snapshots, actor(c), q);
+          ? await listUstaadFollowingFeed(deps.db, ustaadViewerOf(c), q)
+          : await forYouPage(deps.db, snapshots, ustaadViewerOf(c), q);
       return c.json(page, 200);
     })
     .openapi(composeLimits, async (c) => c.json(await ustaadComposeLimits(deps.db, actor(c)), 200))
     .openapi(fresh, async (c) => {
       const q = c.req.valid('query');
-      const count = await countUstaadFreshFeed(deps.db, actor(c), { tab: q.tab, since: new Date(q.since) });
+      const count = await countUstaadFreshFeed(deps.db, ustaadViewerOf(c), {
+        tab: q.tab,
+        since: new Date(q.since),
+      });
       return c.json({ count }, 200);
     })
     .openapi(createPost, async (c) => {
@@ -476,7 +479,7 @@ export function ustaadFeedRoutes(deps: AppDeps) {
       return c.json({ id: p.id, status: p.status }, 201);
     })
     .openapi(getPost, async (c) =>
-      c.json(await ustaadPostDetail(deps.db, actor(c), c.req.valid('param').id), 200),
+      c.json(await ustaadPostDetail(deps.db, ustaadViewerOf(c), c.req.valid('param').id), 200),
     )
     .openapi(delPost, async (c) =>
       c.json(await deleteUstaadPost(deps.db, actor(c), c.req.valid('param').id), 200),
@@ -507,7 +510,10 @@ export function ustaadFeedRoutes(deps: AppDeps) {
       return c.json({ token, path: `/ustaad/s/${token}` }, 200);
     })
     .openapi(listComments, async (c) =>
-      c.json(await listUstaadComments(deps.db, actor(c), c.req.valid('param').id, c.req.valid('query')), 200),
+      c.json(
+        await listUstaadComments(deps.db, ustaadViewerOf(c), c.req.valid('param').id, c.req.valid('query')),
+        200,
+      ),
     )
     .openapi(addComment, async (c) =>
       c.json(await commentOnUstaadPost(deps.db, actor(c), c.req.valid('param').id, c.req.valid('json')), 201),
@@ -522,7 +528,9 @@ export function ustaadFeedRoutes(deps: AppDeps) {
       ),
     )
     .openapi(saved, async (c) => c.json(await listUstaadSaved(deps.db, actor(c), c.req.valid('query')), 200))
-    .openapi(stories, async (c) => c.json({ rings: await listUstaadStories(deps.db, actor(c)) }, 200))
+    .openapi(stories, async (c) =>
+      c.json({ rings: await listUstaadStories(deps.db, ustaadViewerOf(c)) }, 200),
+    )
     .openapi(addStory, async (c) =>
       c.json(await createUstaadStory(deps.db, actor(c), c.req.valid('json')), 201),
     )
@@ -530,10 +538,13 @@ export function ustaadFeedRoutes(deps: AppDeps) {
       c.json(await viewUstaadStory(deps.db, actor(c), c.req.valid('param').id), 200),
     )
     .openapi(tags, async (c) =>
-      c.json({ tags: await searchUstaadTags(deps.db, actor(c), c.req.valid('query')) }, 200),
+      c.json({ tags: await searchUstaadTags(deps.db, ustaadViewerOf(c), c.req.valid('query')) }, 200),
     )
     .openapi(tagPage, async (c) =>
-      c.json(await ustaadTagPage(deps.db, actor(c), c.req.valid('param').slug, c.req.valid('query')), 200),
+      c.json(
+        await ustaadTagPage(deps.db, ustaadViewerOf(c), c.req.valid('param').slug, c.req.valid('query')),
+        200,
+      ),
     )
     .openapi(followTag, async (c) =>
       c.json(await followUstaadTag(deps.db, actor(c), c.req.valid('param').slug), 200),

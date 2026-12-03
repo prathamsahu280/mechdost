@@ -73,3 +73,4 @@ export * from './post-useful-izzat';
 // In-network staff tools and pinned/featured posts (founder 2026-12-02).
 export * from './staff-items';
 export * from './analytics';
+export * from './viewer';

@@ -35,14 +35,13 @@ import { rowsOf } from '../sql-rows';
 import { recordUstaadEvent } from './events';
 import {
   bumpUstaadDailyCounter,
-  ustaadActingMember,
   ustaadMemberCard,
   ustaadMemberCards,
   ustaadNotBlockedSql,
 } from './graph-common';
 import { ustaadDistanceBands } from './location';
-import type { UstaadActor } from './qa';
 import { readUstaadSettingValues } from './settings';
+import { resolveUstaadViewer, ustaadStaffSees, type UstaadViewer } from './viewer';
 
 const CANDIDATES = 300;
 const DAY_MS = 86_400_000;
@@ -61,12 +60,12 @@ function decodeOffset(cursor: string | undefined): number {
 /** One page of Discover people. See the file header for the rules. */
 export async function discoverUstaadPeople(
   db: Tx,
-  actor: UstaadActor,
+  viewer: UstaadViewer,
   q: DiscoverQuery,
   opts: { distanceSecret?: string | null } = {},
 ): Promise<{ items: DiscoverPerson[]; nextCursor: string | null }> {
   return db.transaction(async (tx) => {
-    const me = await ustaadActingMember(tx, actor.memberId);
+    const me = await resolveUstaadViewer(tx, viewer);
     const s = await readUstaadSettingValues(tx, [
       'ustaad.discover.w_helpful',
       'ustaad.discover.w_best',
@@ -81,6 +80,8 @@ export async function discoverUstaadPeople(
     if (q.city) {
       const [c] = await tx.select({ id: cities.id }).from(cities).where(eq(cities.code, q.city)).limit(1);
       if (!c) throw new NotFoundError('City not found');
+      // A staff reader opens only the cities in their scope (Q-U-STAFF1).
+      if (me.staff && !ustaadStaffSees(me.staff.scope, c.id)) throw new NotFoundError('City not found');
       cityId = c.id;
     }
     const filters: SQL[] = [
@@ -172,7 +173,9 @@ export async function discoverUstaadPeople(
       newSlots: Number(s['ustaad.discover.new_slots']),
       offset: decodeOffset(q.cursor),
     });
+    // A staff reader is not a member: no daily cap of their own, no distance, no member event (Q-U-STAFF1).
     if (
+      !me.staff &&
       page.ids.length > 0 &&
       !(await bumpUstaadDailyCounter(
         tx,
@@ -189,9 +192,10 @@ export async function discoverUstaadPeople(
           .from(ustaadMemberSpecialities)
           .where(inArray(ustaadMemberSpecialities.memberId, page.ids))
       : [];
-    const bands = opts.distanceSecret
-      ? await ustaadDistanceBands(tx, me.id, page.ids, opts.distanceSecret)
-      : new Map<string, never>();
+    const bands =
+      opts.distanceSecret && !me.staff
+        ? await ustaadDistanceBands(tx, me.id, page.ids, opts.distanceSecret)
+        : new Map<string, never>();
     const showFollowers = s['ustaad.feed.show_follower_counts'] === true;
     const isNew = new Map(scored.map((x) => [x.id, x.isNew]));
     const items: DiscoverPerson[] = [];
@@ -208,23 +212,24 @@ export async function discoverUstaadPeople(
         distanceBand: bands.get(id) ?? null,
       });
     }
-    await recordUstaadEvent(
-      tx,
-      {
-        entityType: 'member',
-        entityId: me.id,
-        kind: 'discover_served',
-        actorId: actor.userId,
-        actorRole: 'member',
-        props: { results: items.length },
-      },
-      {
-        name: 'ustaad_discover_served',
-        memberId: me.id,
-        userId: actor.userId,
-        props: { results: items.length, filters: [q.q, q.work, q.level, q.city].filter(Boolean).length },
-      },
-    );
+    if (!me.staff)
+      await recordUstaadEvent(
+        tx,
+        {
+          entityType: 'member',
+          entityId: me.id,
+          kind: 'discover_served',
+          actorId: viewer.userId,
+          actorRole: 'member',
+          props: { results: items.length },
+        },
+        {
+          name: 'ustaad_discover_served',
+          memberId: me.id,
+          userId: viewer.userId,
+          props: { results: items.length, filters: [q.q, q.work, q.level, q.city].filter(Boolean).length },
+        },
+      );
     return { items, nextCursor: page.nextOffset === null ? null : encodeOffset(page.nextOffset) };
   });
 }
@@ -232,9 +237,9 @@ export async function discoverUstaadPeople(
 /** Popular active tags in the caller's reach over the last 14 days (posts and questions), at most 20. */
 export async function discoverUstaadTags(
   db: Tx,
-  actor: UstaadActor,
+  viewer: UstaadViewer,
 ): Promise<{ items: { slug: string; nameEn: string; nameHi: string; uses: number }[] }> {
-  const me = await ustaadActingMember(db, actor.memberId);
+  const me = await resolveUstaadViewer(db, viewer);
   const res = await db.execute(sql`
     select t.slug, t.name_en, t.name_hi, count(*)::int as uses
     from ustaad_post_tags pt
@@ -275,10 +280,10 @@ export interface UstaadTopPostsQuery {
  */
 export async function ustaadTopPosts(
   db: Tx,
-  actor: UstaadActor,
+  viewer: UstaadViewer,
   q: UstaadTopPostsQuery,
 ): Promise<{ items: TopPost[] }> {
-  const me = await ustaadActingMember(db, actor.memberId);
+  const me = await resolveUstaadViewer(db, viewer);
   const s = await readUstaadSettingValues(db, ['ustaad.feed.show_like_counts']);
   const days = Math.min(Math.max(q.days ?? 7, 1), 14);
   const rows = await db
@@ -384,7 +389,7 @@ export async function ustaadTrendingTags(
 }
 
 /** Trending tags in the calling member's city (the API caches the answer per city). */
-export async function ustaadTrendingTagsFor(db: Tx, actor: UstaadActor) {
-  const me = await ustaadActingMember(db, actor.memberId);
+export async function ustaadTrendingTagsFor(db: Tx, viewer: UstaadViewer) {
+  const me = await resolveUstaadViewer(db, viewer);
   return ustaadTrendingTags(db, me.cityId);
 }

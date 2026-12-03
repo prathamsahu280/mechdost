@@ -152,7 +152,8 @@ describe('staff_preview (the default)', () => {
   it('staff in a staff session see the preview; the same staff without the staff session do not', async () => {
     const r = await call(ops, 'GET', '/ustaad/me');
     expect(r.status).toBe(200);
-    expect(r.body).toEqual({ member: null, staffPreview: true });
+    // Q-U-STAFF1 (2026-12-03): ops reads the network, so the web opens the read-only staff view.
+    expect(r.body).toEqual({ member: null, staffPreview: true, staffReadOnly: true });
     expect((await call(communityManager, 'GET', '/ustaad/me')).status).toBe(200);
     const noTwoStep = await person({ role: 'ops_manager', staff2fa: false });
     expect(shape(await call(noTwoStep, 'GET', '/ustaad/me'))).toEqual(await unknownPath(null));
@@ -227,9 +228,19 @@ describe('open', () => {
     );
   });
 
-  it('role leak: shop, workshop, support, finance and marketing accounts without a membership get 404 on member routes', async () => {
+  it('role leak: shop, workshop, finance and marketing accounts without a membership get 404 on member routes; support 403', async () => {
     const expected = await unknownPath(null);
-    for (const role of ['support_agent', 'finance', 'marketing']) {
+    // Support holds ustaad:read + moderate since 2026-12-02: a staff reader (Q-U-STAFF1), refused on every write.
+    const support = await person({ role: 'support_agent' });
+    for (const [method, path, payload] of [
+      ['POST', '/ustaad/me/leave', undefined],
+      ['POST', '/ustaad/media', { kind: 'image' }],
+    ] as const) {
+      const r = await call(support, method, path, payload);
+      expect(r.status).toBe(403);
+      expect(r.body.error.code).toBe('USTAAD_STAFF_READ_ONLY');
+    }
+    for (const role of ['finance', 'marketing']) {
       const p = await person({ role });
       expect(shape(await call(p, 'POST', '/ustaad/me/leave')), role).toEqual(expected);
       expect(shape(await call(p, 'POST', '/ustaad/media', { kind: 'image' })), role).toEqual(expected);

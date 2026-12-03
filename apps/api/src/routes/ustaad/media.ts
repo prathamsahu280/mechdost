@@ -8,6 +8,7 @@ import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
 import type { Context } from 'hono';
 import {
   declareUstaadMedia,
+  NO_MEMBER,
   pendingUstaadMediaOf,
   readableUstaadMedia,
   readUstaadSettingValues,
@@ -17,7 +18,7 @@ import {
 import { MEDIA_PART_BYTES, MEDIA_SINGLE_PUT_MAX } from '@mechdost/shared/ustaad/codes';
 import { CompleteMediaDto, DeclareMediaDto, MediaUrlQueryDto } from '@mechdost/shared/ustaad/dto/media';
 import { ApiError } from '../../errors';
-import { requireUstaadMember } from '../../middleware/ustaad-member';
+import { requireUstaadMember, ustaadStaffViewerOf } from '../../middleware/ustaad-member';
 import { rateLimit } from '../../middleware/rate-limit';
 import { USTAAD_RATE_RULES } from '../../rate-limit/ustaad-rules';
 import type { AppDeps, AppEnv } from '../../types';
@@ -239,7 +240,8 @@ export function ustaadMediaRoutes(deps: AppDeps) {
       const host = hostOf();
       const row = await readableUstaadMedia(deps.db, {
         mediaId: c.req.valid('param').id,
-        viewerMemberId: member(c).id,
+        // A staff reader (Q-U-STAFF1) reads as "no member": live network media only, never messages or applications.
+        viewerMemberId: ustaadStaffViewerOf(c) ? NO_MEMBER : member(c).id,
       });
       if (!row) throw new ApiError(404, 'NOT_FOUND', 'Not found');
       const variant = c.req.valid('query').variant;
@@ -270,7 +272,8 @@ export function ustaadMediaRoutes(deps: AppDeps) {
       const host = hostOf();
       const row = await readableUstaadMedia(deps.db, {
         mediaId: c.req.valid('param').id,
-        viewerMemberId: member(c).id,
+        // A staff reader (Q-U-STAFF1) reads as "no member": live network media only, never messages or applications.
+        viewerMemberId: ustaadStaffViewerOf(c) ? NO_MEMBER : member(c).id,
       });
       if (row?.kind !== 'document' || row.bucket !== 'docs')
         throw new ApiError(404, 'NOT_FOUND', 'Not found');

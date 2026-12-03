@@ -20,6 +20,7 @@ import { log, safeError } from '../../logger';
 import {
   isUstaadStaff,
   linkedOrStaff,
+  ustaadStaffReadScope,
   isStaffSessionExpired,
   requireUstaadMember,
 } from '../../middleware/ustaad-member';
@@ -31,7 +32,12 @@ import { errorResponses } from '../schemas';
 import { body, conflict, json } from '../service-schemas';
 
 const Me = z
-  .object({ member: MemberViewDto.nullable(), staffPreview: z.boolean(), canAnswer: z.boolean().optional() })
+  .object({
+    member: MemberViewDto.nullable(),
+    staffPreview: z.boolean(),
+    staffReadOnly: z.boolean(),
+    canAnswer: z.boolean().optional(),
+  })
   .openapi('UstaadMe');
 
 const me = createRoute({
@@ -117,6 +123,8 @@ export function ustaadMemberRoutes(deps: AppDeps, sessions: SessionCache) {
         {
           member: active,
           staffPreview: !active,
+          // Q-U-STAFF1: staff without a membership who may read the network (read-only view in the web).
+          staffReadOnly: !active && ustaadStaffReadScope(c) !== null,
           ...(active
             ? { canAnswer: canAnswerQuestions(active.track, s['ustaad.qa.apprentice_can_answer'] === true) }
             : {}),

@@ -22,11 +22,12 @@ import {
 import { decodeCursor, encodeCursor } from '../cursor';
 import { NotFoundError } from '../errors';
 import type { Tx } from '../orders';
-import { postVisibleTo, type UstaadActor } from './feed-common';
+import { postVisibleToViewer } from './feed-common';
 import { ustaadRelationship } from './follows';
 import { ustaadActingMember, ustaadMemberCard, ustaadVisibleMember } from './graph-common';
 import { ustaadPostsByIds } from './posts';
 import { readUstaadSettingValues } from './settings';
+import { isUstaadStaffViewer, resolveUstaadViewer, ustaadStaffSees, type UstaadViewer } from './viewer';
 
 /** The member behind `handle` as the caller may see them, or 404 (never 403: no oracle). */
 async function visibleByHandle(tx: Tx, viewerId: string, handle: string) {
@@ -44,11 +45,13 @@ async function visibleByHandle(tx: Tx, viewerId: string, handle: string) {
 
 export async function ustaadProfileByHandle(
   db: Tx,
-  actor: UstaadActor,
+  viewer: UstaadViewer,
   handle: string,
 ): Promise<ProfileView> {
-  const me = await ustaadActingMember(db, actor.memberId);
+  const me = await resolveUstaadViewer(db, viewer);
   const m = await visibleByHandle(db, me.id, handle);
+  // A staff reader sees members of the cities in their scope (Q-U-STAFF1).
+  if (me.staff && !ustaadStaffSees(me.staff.scope, m.cityId)) throw new NotFoundError('Member not found');
   const mine = m.id === me.id;
   const [counters] = await db
     .select()
@@ -91,21 +94,22 @@ export async function ustaadProfileByHandle(
     bestAnswers: counters?.bestAnswers ?? 0,
     izzat: shownIzzat(counters?.izzat ?? 0),
     medals,
-    relationship: mine ? null : await ustaadRelationship(db, actor, m.id),
+    relationship: mine || isUstaadStaffViewer(viewer) ? null : await ustaadRelationship(db, viewer, m.id),
   };
 }
 
 /** One member's posts (no stories), newest first, as the caller may see them; 404 when the member is hidden. */
 export async function listUstaadMemberPosts(
   db: Tx,
-  actor: UstaadActor,
+  viewer: UstaadViewer,
   memberId: string,
   page: { cursor?: string | undefined; limit: number },
 ): Promise<FeedPage> {
-  const me = await ustaadActingMember(db, actor.memberId);
+  const me = await resolveUstaadViewer(db, viewer);
   if (memberId !== me.id) {
     const m = await ustaadVisibleMember(db, me.id, memberId);
     if (m.status !== 'active' || m.restrictedMode !== 'none') throw new NotFoundError('Member not found');
+    if (me.staff && !ustaadStaffSees(me.staff.scope, m.cityId)) throw new NotFoundError('Member not found');
   }
   const p = ustaadPosts;
   const cur = page.cursor ? decodeCursor(page.cursor, 'timestamp') : null;
@@ -116,7 +120,7 @@ export async function listUstaadMemberPosts(
       and(
         eq(p.authorId, memberId),
         sql`${p.kind} <> 'story'`,
-        postVisibleTo(me.id),
+        postVisibleToViewer(me),
         cur
           ? or(
               lt(p.createdAt, sql`${cur.k}::timestamptz`),
@@ -132,7 +136,7 @@ export async function listUstaadMemberPosts(
   return {
     items: await ustaadPostsByIds(
       db,
-      actor,
+      viewer,
       slice.map((r) => r.id),
     ),
     nextCursor: rows.length > page.limit && last ? encodeCursor({ k: last.k, id: last.id }) : null,

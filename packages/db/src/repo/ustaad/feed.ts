@@ -15,9 +15,10 @@ import { FEED_SNAPSHOT_MAX, rankFeed } from '@mechdost/shared/ustaad/feed-score'
 import { ustaadPostCounters, ustaadPosts, ustaadReachCities } from '../../schema';
 import { decodeCursor, encodeCursor } from '../cursor';
 import type { Tx } from '../orders';
-import { feedMember, notMuted, postVisibleTo, type UstaadActor } from './feed-common';
+import { notMuted, postVisibleToViewer } from './feed-common';
 import { ustaadPostsByIds } from './posts';
 import { readUstaadSettingValues } from './settings';
+import { resolveUstaadViewer, type UstaadViewer } from './viewer';
 
 const truthy = (v: unknown) => v === true || v === 't';
 
@@ -35,8 +36,8 @@ async function reachCityIds(db: Tx, ownCityId: string): Promise<string[]> {
 }
 
 /** Ranked post ids for the For you tab (≤ 300). */
-export async function ustaadForYouIds(db: Tx, actor: UstaadActor, now = new Date()): Promise<string[]> {
-  const me = await feedMember(db, actor.memberId);
+export async function ustaadForYouIds(db: Tx, viewer: UstaadViewer, now = new Date()): Promise<string[]> {
+  const me = await resolveUstaadViewer(db, viewer);
   const s = await readUstaadSettingValues(db, [
     'ustaad.feed.w_follows',
     'ustaad.feed.w_city',
@@ -78,7 +79,7 @@ export async function ustaadForYouIds(db: Tx, actor: UstaadActor, now = new Date
         // A live pin keeps an older post in the window (founder 2026-12-02).
         sql`(${p.createdAt} > now() - make_interval(days => ${Number(s['ustaad.feed.window_days'])})
           or (${p.pinnedAt} is not null and (${p.pinUntil} is null or ${p.pinUntil} > now())))`,
-        postVisibleTo(me.id),
+        postVisibleToViewer(me),
         notMuted(me.id),
         s['ustaad.feed.candidates'] === 'matched'
           ? or(eq(p.authorId, me.id), eq(p.cityId, me.cityId), followed, tagMatch)
@@ -116,10 +117,12 @@ export async function ustaadForYouIds(db: Tx, actor: UstaadActor, now = new Date
 /** The Following tab: members I follow, newest first. */
 export async function listUstaadFollowingFeed(
   db: Tx,
-  actor: UstaadActor,
+  viewer: UstaadViewer,
   page: { cursor?: string | undefined; limit: number },
 ): Promise<FeedPage> {
-  const me = await feedMember(db, actor.memberId);
+  const me = await resolveUstaadViewer(db, viewer);
+  // A staff reader follows nobody (Q-U-STAFF1): the tab is empty, never someone else's.
+  if (me.staff) return { items: [], nextCursor: null };
   const p = ustaadPosts;
   const cur = page.cursor ? decodeCursor(page.cursor, 'timestamp') : null;
   const rows = await db
@@ -130,7 +133,7 @@ export async function listUstaadFollowingFeed(
         eq(p.status, 'visible'),
         sql`${p.kind} <> 'story'`,
         sql`exists (select 1 from ustaad_follows fo where fo.follower_id = ${me.id} and fo.followee_id = ${p.authorId})`,
-        postVisibleTo(me.id),
+        postVisibleToViewer(me),
         notMuted(me.id),
         cur
           ? or(
@@ -147,7 +150,7 @@ export async function listUstaadFollowingFeed(
   return {
     items: await ustaadPostsByIds(
       db,
-      actor,
+      viewer,
       slice.map((r) => r.id),
     ),
     nextCursor: rows.length > page.limit && last ? encodeCursor({ k: last.k, id: last.id }) : null,
@@ -166,10 +169,11 @@ export const FEED_FRESH_MAX = 10;
  */
 export async function countUstaadFreshFeed(
   db: Tx,
-  actor: UstaadActor,
+  viewer: UstaadViewer,
   q: { tab: 'for_you' | 'following'; since: Date },
 ): Promise<number> {
-  const me = await feedMember(db, actor.memberId);
+  const me = await resolveUstaadViewer(db, viewer);
+  if (me.staff && q.tab === 'following') return 0;
   const candidates = (await readUstaadSettingValues(db, ['ustaad.feed.candidates']))[
     'ustaad.feed.candidates'
   ];
@@ -190,7 +194,7 @@ export async function countUstaadFreshFeed(
         sql`${p.kind} <> 'story'`,
         gt(p.createdAt, q.since),
         ne(p.authorId, me.id),
-        postVisibleTo(me.id),
+        postVisibleToViewer(me),
         notMuted(me.id),
         q.tab === 'following'
           ? followed
