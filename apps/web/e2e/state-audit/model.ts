@@ -819,10 +819,14 @@ export const COMPONENTS: readonly ComponentDef[] = [
         'Roadside help band ("Stuck on the road?", one button; spec 22, 2026-11-24)',
         'section[aria-labelledby="roadside-band-title"]',
       ],
-      ['HOME-AUDIENCES', 'Audience band (three entry cards)', 'section[aria-labelledby="audiences-title"]'],
+      [
+        'HOME-AUDIENCES',
+        'Audience band (four entry cards; Mechanic Network opens /ustaad, 2026-12-03)',
+        'section[aria-labelledby="audiences-title"]',
+      ],
       [
         'HOME-MECHANICS',
-        'For mechanics band (signed out: Join as a mechanic + See the Mechanic Network + See how it works; signed in, not a network partner: one slim teaser row into the preview, hidden once the member card draws; 2026-12-03)',
+        'For mechanics band (signed out: Join as a mechanic + See the Mechanic Network + See how it works; 2026-12-03)',
         'div[data-home-section="mechanics"]',
       ],
       ['HOME-TRUST', 'Trust strip', 'main section[aria-label]:not([aria-labelledby])'],

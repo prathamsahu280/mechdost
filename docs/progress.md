@@ -3,7 +3,7 @@
 Founder video (live, super admin): repeated "Join the Mechanic Network / Join now" cards on /ustaad, no clear way back,
 customers cannot reach the preview. Root cause: `memberGateView` ignored `staffPreview` (staff → "join") and the Home
 had three member gates, each drawing the card. Now: staff card (community console) once, `section` gates draw nothing,
-header/rail/Me "Back to MechDost" (`ustaad_back_to_site`), home band "See the Mechanic Network" + signed-in teaser row,
+header/rail/Me "Back to MechDost" (`ustaad_back_to_site`), home band "See the Mechanic Network" + audience card → /ustaad,
 `/mechanics` "See the Mechanic Network". Founder addition: "Sample" tag/prefixes removed completely (his explicit
 choice), five Wikimedia Commons work photos (credited on /photo-credits) replace the drawings. Decisions 2026-12-03;
 specs 23, 12, 08; Q-U-STAFF1 queued (staff read-only feed, default: console). Next: founder reviews the

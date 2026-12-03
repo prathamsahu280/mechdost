@@ -24,9 +24,10 @@ const secondary =
  * - Signed out: a join pitch, three benefits and one action (Join as a mechanic → the mechanic application), with
  *   "See how it works" → /mechanics. Server-rendered, so it paints with the page.
  * - Signed in: the pitch is hidden before first paint (`html[data-signed-in]`, set from the sign-in hint cookie) and a
- *   small client card shows "Open Mechanic Network" only to members. Since 2026-12-03 (founder: customers "can't
- *   really get to mechanic network preview easily") non-members get one slim server-rendered row into the preview
- *   instead of nothing (supersedes "no nagging"; one row, no button colour, no repeat).
+ *   small client card shows "Open Mechanic Network" only to members. Signed-in customers reach the preview from the
+ *   audience band's "Mechanic Network" card, which opens `/ustaad` since 2026-12-03 (no second card here).
+ * - Since 2026-12-03 (founder: customers and signed-out visitors "can't really get to mechanic network preview
+ *   easily") the pitch also links to the preview: "See the Mechanic Network".
  *
  * The page stays static; the hint is presentation only, the network itself is gated by the API.
  */
@@ -82,28 +83,6 @@ export async function MechanicsBand() {
         </div>
       </section>
       <div className="mn-in">
-        {/* Signed-in non-members (founder 2026-12-03: customers "can't really get to mechanic network preview
-            easily"): one slim, server-rendered row into the preview. CSS hides it for network partners (pre-paint
-            hint) and once the member card below draws (`:has([data-mn-member])`), so members never see both. */}
-        {network ? (
-          <section
-            aria-labelledby="mechanics-teaser-title"
-            className="mn-teaser mt-10 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-hero border border-line-card bg-surface p-5 shadow-card tab:mt-12 tab:px-6"
-          >
-            <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-accent-soft text-accent-soft-text">
-              <UsersRound aria-hidden="true" className="size-5 shrink-0" />
-            </span>
-            <span className="min-w-0 flex-1 basis-56">
-              <h2 id="mechanics-teaser-title" className="font-heading font-extrabold text-ink">
-                {t('teaserTitle')}
-              </h2>
-              <span className="mt-0.5 block text-sm text-muted">{t('teaserBody')}</span>
-            </span>
-            <LocalLink href="/ustaad" data-track="home_mechanics_teaser" className={secondary}>
-              {t('teaserAction')}
-            </LocalLink>
-          </section>
-        ) : null}
         <MechanicsMemberCard
           locale={locale}
           copy={{

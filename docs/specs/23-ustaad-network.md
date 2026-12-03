@@ -276,10 +276,10 @@ A signed-in account that is not a workshop owner or staff, nor an approved mecha
 ### 4b. Entry points from the main site (founder 2026-11-30)
 
 **2026-12-03 (founder, decisions "staff view, Back to MechDost, easy entry"):** the home "For mechanics" band also links
-signed-out visitors to the preview ("See the Mechanic Network", `home_mechanics_network`) and gives signed-in
-non-members one slim teaser row into it (`home_mechanics_teaser`, CSS-hidden for mechanic/workshop partners and once
-the member card draws); `/mechanics` has "See the Mechanic Network" under its intro (`mechanics_see_network`). All
-hidden while `ustaad.access` is `off`. Inside the network: the header logo is an explicit "Back to MechDost" (chevron,
+signed-out visitors to the preview ("See the Mechanic Network", `home_mechanics_network`); the audience band's
+"Mechanic Network" card (everyone, signed in too) opens `/ustaad` instead of `/mechanics`; `/mechanics` has "See the
+Mechanic Network" under its intro (`mechanics_see_network`). All fall back to `/mechanics` or hide while
+`ustaad.access` is `off`. Inside the network: the header logo is an explicit "Back to MechDost" (chevron,
 label, tooltip, `ustaad_back_to_site`), also at the end of the desktop rail and on the Me page. Staff without a
 membership get one staff card (community console), never "Join now"; the Home decides once for non-members and its
 inner member gates are `section` gates that draw nothing (`gateContent` in `apps/web/src/lib/ustaad/standing-view.ts`).

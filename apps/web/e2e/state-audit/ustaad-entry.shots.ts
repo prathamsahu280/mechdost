@@ -77,35 +77,17 @@ const SCENES: Scene[] = [
     },
   },
   {
-    name: 'home-customer-teaser',
+    // Signed in (a customer): the audience band's "Mechanic Network" card opens the preview in one tap.
+    name: 'home-customer-audience',
     code: 'API-USTAAD-PREVIEW',
     auth: 'customer',
     path: '/',
-    // A customer is not a member: the network refuses their card (the generic 404 of member routes).
-    before: async (page) => {
-      await page.route(/\/v1\/ustaad\/me\/card/, (route) =>
-        route.fulfill({
-          status: 404,
-          contentType: 'application/json',
-          body: JSON.stringify({ error: { code: 'NOT_FOUND', message: 'Not found' } }),
-        }),
+    focus: 'section[aria-labelledby="audiences-title"]',
+    check: async (page) => {
+      await expect(page.locator('a[data-track="home_audience_mechanics"]')).toHaveAttribute(
+        'href',
+        '/ustaad',
       );
-    },
-    focus: '[data-home-section="mechanics"]',
-    check: async (page) => {
-      await expect(page.locator('a[data-track="home_mechanics_teaser"]')).toBeVisible();
-      await expect(page.locator('[data-mn-member]')).toHaveCount(0);
-    },
-  },
-  {
-    // The ENTRY row's account answers the network card, so it is drawn as a member: the teaser must be gone.
-    name: 'home-member-card',
-    code: 'API-USTAAD-ENTRY',
-    path: '/',
-    focus: '[data-home-section="mechanics"]',
-    check: async (page) => {
-      await expect(page.locator('[data-mn-member]')).toBeVisible();
-      await expect(page.locator('a[data-track="home_mechanics_teaser"]')).toBeHidden();
     },
   },
   {

@@ -263,10 +263,7 @@
       "memberBody": "Ask, answer and share your fixes with mechanics near you.",
       "memberIzzat": "{izzat, number} Izzat",
       "open": "Open Mechanic Network",
-      "seeNetwork": "See the Mechanic Network",
-      "teaserTitle": "Mechanic Network",
-      "teaserBody": "For mechanics and garages: ask Ustaads, show your work, find jobs.",
-      "teaserAction": "Take a look"
+      "seeNetwork": "See the Mechanic Network"
     }
   },
   "footer": {

@@ -125,17 +125,21 @@ describe('Easy way into the Mechanic Network preview (founder 2026-12-03)', () =
     expect(band.match(/ bg-accent-button /g)).toHaveLength(1);
   });
 
-  it('home band: signed-in non-members get a slim teaser; members and network partners do not', () => {
-    expect(band).toContain('data-track="home_mechanics_teaser"');
-    expect(band).toContain('mn-teaser');
-    expect(src('components/home/mechanics-member-card.tsx')).toContain('data-mn-member');
-    expect(css).toMatch(/\.mn-in:has\(\[data-mn-member\]\) \.mn-teaser/);
-    expect(css).toMatch(/html\[data-partner~='mechanic'\] \.mn-teaser/);
+  it('the audience band\'s "Mechanic Network" card (shown signed in and out) opens the preview itself', () => {
+    // One card, no second teaser under it: a signed-in customer reaches the preview in one tap from the home page.
+    const audience = src('components/home/audience-band.tsx');
+    expect(audience).toMatch(/network \? '\/ustaad' : '\/mechanics'/);
+    expect(src('app/[locale]/page.tsx')).toMatch(/audiences: <AudienceBand network=\{network\} \/>/);
+    expect(band).not.toContain('mn-teaser');
+    expect(css).not.toContain('mn-teaser');
   });
 
-  it('home band and /mechanics never link to the network when it is off (it 404s then)', () => {
+  it('home band, audience card and /mechanics never link to the network when it is off (it 404s then)', () => {
     expect(band).toMatch(/access !== 'off'/);
     expect(mechanics).toMatch(/access !== 'off'/);
+    expect(src('app/[locale]/page.tsx')).toMatch(
+      /const network = \(await publishedUstaadAccess\(\)\) !== 'off'/,
+    );
   });
 
   it('/mechanics: "See the Mechanic Network" near the top, server-rendered', () => {
@@ -144,7 +148,7 @@ describe('Easy way into the Mechanic Network preview (founder 2026-12-03)', () =
   });
 
   it('copy in English and Hindi', () => {
-    for (const key of ['seeNetwork', 'teaserTitle', 'teaserBody', 'teaserAction'] as const) {
+    for (const key of ['seeNetwork'] as const) {
       expect(en.home.mechanicsBand[key]).toBeTruthy();
       expect(hi.home.mechanicsBand[key]).toMatch(DEVANAGARI);
     }

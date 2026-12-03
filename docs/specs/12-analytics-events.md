@@ -228,7 +228,7 @@ Mechanic Network entry points (founder 2026-11-30, "mechanics can atleast find t
 
 Mechanic Network entry and exit (founder 2026-12-03), same delegated `click` event, no properties beyond the click id
 and path: `home_mechanics_network` (home band, signed out: See the Mechanic Network → `/ustaad`),
-`home_mechanics_teaser` (home band, signed-in non-member teaser row → `/ustaad`), `mechanics_see_network`
+`home_audience_mechanics` (unchanged id; the card now opens `/ustaad` unless the network is off), `mechanics_see_network`
 (`/mechanics` under the intro → `/ustaad`), `ustaad_back_to_site` (network header logo, desktop rail, Me page →
 MechDost home; replaces `ustaad_shell_home_logo`), `ustaad_staff_console` (staff card in the network → Admin →
 community console). The last two are in the typed network catalogue (`packages/shared/src/ustaad/analytics.ts`).

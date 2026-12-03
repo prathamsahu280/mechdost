@@ -4648,15 +4648,16 @@ signed out users can't really get to mechanic network preview easily so fix that
 - **Back to MechDost:** the network header's logo link gains a back chevron, the label and tooltip "Back to MechDost"
   (48 px target, client navigation, `ustaad_back_to_site`; was `ustaad_shell_home_logo`, kept in the catalogue for old
   rows); the desktop rail ends with "Back to MechDost"; the Me page (phones) has the same link under the card.
-- **Entry for customers and signed-out visitors (supersedes 2026-11-30 "nothing for customers: no nagging"):** the
-  home "For mechanics" band (the existing admin layout section `mechanics`, spec 08) adds "See the Mechanic Network"
-  (→ `/ustaad`, `home_mechanics_network`) beside Join for signed-out visitors, and for signed-in non-members one slim
-  server-rendered teaser row ("Mechanic Network — For mechanics and garages … Take a look", `home_mechanics_teaser`),
-  hidden by CSS for mechanic/workshop partners (pre-paint hint) and once the member card draws (`:has([data-mn-member])`).
-  `/mechanics` gets "See the Mechanic Network" under the intro (`mechanics_see_network`). Every link is hidden while
-  `ustaad.access` is `off` (the network 404s then). No sixth phone tab (≤ 5 rule); desktop header nav unchanged (its
+- **Entry for customers and signed-out visitors:** the home audience band's "Mechanic Network" card (shown to
+  everyone, admin layout section `audiences`) now opens `/ustaad` itself (the preview for guests and customers, the
+  feed for members; was `/mechanics`; click id unchanged `home_audience_mechanics`). The home "For mechanics" band
+  (admin layout section `mechanics`, spec 08) adds "See the Mechanic Network" (→ `/ustaad`, `home_mechanics_network`)
+  beside Join for signed-out visitors. `/mechanics` gets "See the Mechanic Network" under the intro
+  (`mechanics_see_network`). Every one of these falls back to `/mechanics` or is hidden while `ustaad.access` is `off`
+  (the network 404s then). A separate signed-in teaser row under the band was built and dropped on review: it sat
+  right under the audience card and repeated it. No sixth phone tab (≤ 5 rule); desktop header nav unchanged (its
   label breakpoints were ruled on 2026-12-03); the account menu row and footer keep pointing to `/mechanics`, which now
-  has the direct link. JS: server components and CSS only on public pages.
+  has the direct link. JS: server components only on public pages.
 - **Preview round 4, founder's explicit choice "Remove completely":** told that made-up posts without a tag may read as
   real activity, the founder chose to remove the "Sample" tag, the "Sample …" text prefixes and the screen-reader
   preview line everywhere. Kept: posts static from the locale files, nothing fetched, `inert` + `aria-hidden`, and the
