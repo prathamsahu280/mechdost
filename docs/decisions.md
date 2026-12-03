@@ -4642,7 +4642,7 @@ signed out users can't really get to mechanic network preview easily so fix that
   decides once in `BannedGate` (staff → staff card, eligible non-member → one join card, customer → the placeholder).
   Members see the feed as before; banned/limited unchanged. Tests: `apps/web/test/ustaad-staff-back-entry.test.ts`
   (viewer kinds: customer non-member, applicant, eligible not joined, member, restricted, banned, staff).
-- **Not done (queued Q-USTAAD-STAFF-READ):** a read-only staff feed without a membership. It needs every member read
+- **Not done (queued Q-U-STAFF1):** a read-only staff feed without a membership. It needs every member read
   route and repository to accept a staff viewer (no member id for follows, blocks, likes); default meanwhile: staff
   moderate from the community console and the in-network staff tools for staff who are also members.
 - **Back to MechDost:** the network header's logo link gains a back chevron, the label and tooltip "Back to MechDost"

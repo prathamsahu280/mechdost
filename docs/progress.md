@@ -6,7 +6,7 @@ had three member gates, each drawing the card. Now: staff card (community consol
 header/rail/Me "Back to MechDost" (`ustaad_back_to_site`), home band "See the Mechanic Network" + signed-in teaser row,
 `/mechanics` "See the Mechanic Network". Founder addition: "Sample" tag/prefixes removed completely (his explicit
 choice), five Wikimedia Commons work photos (credited on /photo-credits) replace the drawings. Decisions 2026-12-03;
-specs 23, 12, 08; Q-USTAAD-STAFF-READ queued (staff read-only feed, default: console). Next: founder reviews the
+specs 23, 12, 08; Q-U-STAFF1 queued (staff read-only feed, default: console). Next: founder reviews the
 screenshots, then merge + state-audit rows API-USTAAD-FEED (feed=staff), API-USTAAD-PREVIEW, HOME-MECHANICS,
 BIZ-MECHANICS on GitHub before deploy.
 
