@@ -252,7 +252,8 @@ leaves the section out (`loadApiProductPage`, live 500s under a burst 2026-12-02
   delivery codes, service requests, plus `order-rules`, `ids`, `state/reasons`); the product page's review form pulled
   `partner-store.ts` and with it the workshop list; the cart pulled every Hindi content table for product names; every
   page carried the admin site-config writers; the demo shop shipped the whole demo catalogue.
-- Fix (behaviour unchanged): `demo/cart-store.ts` holds the storage primitives (one cache, one listener set) and the
+- Fix (behaviour unchanged, except that a demo-shop filter used before the catalogue chunk arrives keeps the previous
+  list until it does): `demo/cart-store.ts` holds the storage primitives (one cache, one listener set) and the
   cart, `store.ts` keeps orders/requests and re-exports the cart; reviews in `demo/review-store.ts`; admin writers in
   `demo/site-config-admin.ts` (`site-config.ts` keeps the readers and `writeSiteConfig`); the cart reads names from
   `demo/i18n/product-name.ts`; the demo shop gets its first results from the server (`demoFirst`, the same plain

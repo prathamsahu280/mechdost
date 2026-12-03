@@ -5174,7 +5174,8 @@ Founder answers to Q-ADM-B2…B4 (Q-ADM-B1 not answered: home layout stays read 
 
 - **Why:** CI's JS budget (demo build) failed by bytes on `/shop` (180.0 KB gz); `/cart` 179.9, product page 179.1.
   The budget is measured on the demo build, so a "demo only" switch could not fix it: the cut had to be structural.
-- **Decided (no behaviour change):** cold code lives in its own module, because Turbopack keeps every export of a
+- **Decided (no behaviour change, except: in the demo shop a filter used before the catalogue chunk arrives keeps the
+  previous list until it does):** cold code lives in its own module, because Turbopack keeps every export of a
   module a page imports. `demo/cart-store.ts` (storage primitives + cart, always loaded) is split from `demo/store.ts`
   (orders, routing, service requests; re-exports the cart); reviews move to `demo/review-store.ts`; the admin
   site-config writers to `demo/site-config-admin.ts`; the cart reads product names from `demo/i18n/product-name.ts`;

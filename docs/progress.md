@@ -7,11 +7,12 @@ out of `store.ts`; `review-store.ts` out of `partner-store.ts`; `site-config-adm
 for the cart; demo `/shop` gets its first results from the server (`demoFirst`) and loads the catalogue after the page;
 home partner space reads `useHydrated` from the cart core. Guard `apps/web/test/first-load-demo-split.test.ts`. Spec 16
 "Budget incident 2026-12-03", decisions 2026-12-03. Checked: web vitest 3646/3646, lint, tsc, real-browser shop check
-(server cards = cards after load on 7 URLs, no console errors, search filters), demo-flows + shell e2e desktop 45/46 (the
-one failure, "assistant answers a bulk-order question", is pre-existing: the test opens `/` without a consent choice and
-the launcher is hidden while the privacy choice is open, CSS since 2026-11-30). Next (lead): merge, let CI's budget run
-confirm; follow-up: API-mode `/cart` still imports the demo catalogue + Hindi product text, session hooks carry the seeded
-demo accounts; fix the stale assistant e2e (add `CONSENT_DECIDED`).
+(server cards = cards after load on 7 URLs, no console errors, search filters), demo-flows + shell e2e desktop 46/46
+(one test first failed only because it ran on port 3200: `e2e/fixtures/consent-decided.json` is bound to the
+`localhost:3100` origin, so the privacy banner stayed open and hid the launcher; passes on 3100). One nuance: in the
+demo shop a filter used before the catalogue chunk arrives (milliseconds) keeps the previous list until it does. Next
+(lead): merge, let CI's budget run confirm; follow-up: API-mode `/cart` still imports the demo catalogue + Hindi product
+text, session hooks carry the seeded demo accounts.
 
 ## 2026-12-03 - Mechanic Network read-only staff view + in-network moderation (Q-U-STAFF1 = yes; branch feat/ustaad-staff-feed, pushed, not merged)
 
