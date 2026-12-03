@@ -4,7 +4,11 @@ import en from '@mechdost/shared/i18n/en.json';
 import hi from '@mechdost/shared/i18n/hi.json';
 import { USTAAD_CLIENT_EVENT_SCHEMAS } from '@mechdost/shared/ustaad/analytics';
 import { gateContent, memberGateView } from '../src/lib/ustaad/standing-view';
-import { setUstaadStaffReader } from '../src/lib/ustaad/staff-reader-state';
+import {
+  setUstaadStaffCity,
+  setUstaadStaffReader,
+  staffCityQuery,
+} from '../src/lib/ustaad/staff-reader-state';
 import { staffReaderRefusal } from '../src/lib/ustaad/staff-reader';
 
 const src = (rel: string) => readFileSync(new URL(`../src/${rel}`, import.meta.url), 'utf8');
@@ -77,6 +81,15 @@ describe('the network clients refuse a staff reader before the request goes out'
     expect(staffReaderRefusal('POST', '/admin/ustaad/items/act')).toBeNull();
   });
 
+  it('the picked city goes on the city lists for a staff reader only (Q-U-STAFF2)', () => {
+    setUstaadStaffCity('BLP');
+    expect(staffCityQuery('?')).toBe('');
+    setUstaadStaffReader(true);
+    expect(staffCityQuery('?')).toBe('?city=BLP');
+    setUstaadStaffCity(null);
+    expect(staffCityQuery('&')).toBe('');
+  });
+
   it('members are never refused', () => {
     expect(staffReaderRefusal('POST', '/ustaad/posts/abc/like')).toBeNull();
   });
@@ -116,5 +129,9 @@ describe('member controls are not drawn for a staff reader', () => {
     }
     expect(USTAAD_CLIENT_EVENT_SCHEMAS).toHaveProperty('ustaad_staff_read_console');
     expect(USTAAD_CLIENT_EVENT_SCHEMAS).toHaveProperty('ustaad_staff_read_home');
+    expect(USTAAD_CLIENT_EVENT_SCHEMAS).toHaveProperty('ustaad_staff_read_started');
+    expect(USTAAD_CLIENT_EVENT_SCHEMAS).toHaveProperty('ustaad_staff_read_city');
+    expect(shell(en).staffCityLabel).toBe('City');
+    expect(shell(hi).staffCityLabel).toMatch(DEVANAGARI);
   });
 });

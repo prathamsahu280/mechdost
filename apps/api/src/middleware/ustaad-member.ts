@@ -157,7 +157,14 @@ function asStaffReader(c: Context<AppEnv>): 'next' | 'not_found' {
   const scope = ustaadStaffReadScope(c);
   if (!scope) return 'not_found';
   if (!isUstaadStaffReadCall(c.req.method, c.req.path)) refuseStaffWrite();
-  c.set('ustaadStaffViewer', { kind: 'staff', userId: c.get('auth').user.id, scope });
+  const mod = cityScopeFrom(c.get('auth').grants, 'ustaad:moderate');
+  c.set('ustaadStaffViewer', {
+    kind: 'staff',
+    userId: c.get('auth').user.id,
+    scope,
+    // Security review M1: only moderators open held and removed items by id.
+    moderate: mod.all || mod.cityIds.length > 0 ? mod : null,
+  });
   return 'next';
 }
 

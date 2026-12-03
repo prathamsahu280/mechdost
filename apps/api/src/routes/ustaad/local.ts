@@ -272,6 +272,7 @@ export function ustaadLocalRoutes(deps: AppDeps) {
         role: q.role,
         cursor: decodeCursor(q.cursor),
         limit: q.limit,
+        ...(q.city ? { city: q.city } : {}),
       });
       return c.json({ items: r.items, next: encodeCursor(r.next) }, 200);
     })

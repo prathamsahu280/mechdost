@@ -7626,7 +7626,8 @@
       "staffReadConsole": "कम्युनिटी कंसोल खोलें",
       "staffMemberOnlyTitle": "यह पेज सदस्यों के लिए है",
       "staffMemberOnlyBody": "स्टाफ़ व्यू में आप फ़ीड, सवाल, नौकरियाँ और प्रोफ़ाइल पढ़ते हैं। पोस्ट बनाना, सेव करना और मैसेज सिर्फ़ सदस्यों के लिए हैं।",
-      "staffMemberOnlyAction": "नेटवर्क होम पर जाएँ"
+      "staffMemberOnlyAction": "नेटवर्क होम पर जाएँ",
+      "staffCityLabel": "शहर"
     },
     "home": {
       "title": "मैकेनिक नेटवर्क होम",

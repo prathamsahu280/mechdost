@@ -2,9 +2,16 @@
 
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
-import type { ReactNode } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 import { localePath } from '@/lib/locale-path';
-import { useUstaadStaffReader } from '@/lib/ustaad/staff-reader-state';
+import { AdminScopeCities, type AdminCityDto } from '@mechdost/shared/admin-config-api';
+import { adminApi } from '@/lib/admin-api';
+import { track } from '@/lib/analytics';
+import {
+  setUstaadStaffCity,
+  useUstaadStaffCity,
+  useUstaadStaffReader,
+} from '@/lib/ustaad/staff-reader-state';
 
 /**
  * Member-only controls (founder 2026-12-03, Q-U-STAFF1): a staff reader browses the real network but never acts as a
@@ -63,6 +70,52 @@ export function StaffReadBanner() {
       >
         {t('staffReadConsole')}
       </Link>
+      <StaffCityPicker />
     </p>
+  );
+}
+
+/**
+ * The city of the city lists (Jobs, Top posts, Discover tags) for a staff reader with more than one city (Q-U-STAFF2;
+ * the API checks the code against their scope). Hidden for one-city staff.
+ */
+function StaffCityPicker() {
+  const t = useTranslations('ustaad.shell');
+  const locale = useLocale();
+  const id = useId();
+  const [cities, setCities] = useState<AdminCityDto[]>([]);
+  const picked = useUstaadStaffCity();
+  useEffect(() => {
+    // The admin city picker's own hook is not reused: it needs the admin message namespaces (network pages load none).
+    let live = true;
+    void adminApi(locale, '/admin/scope/cities?permission=ustaad:read', AdminScopeCities).then((res) => {
+      if (live && res.ok) setCities(res.data.cities);
+    });
+    return () => {
+      live = false;
+    };
+  }, [locale]);
+  if (cities.length < 2) return null;
+  return (
+    <span className="inline-flex items-center gap-2">
+      <label htmlFor={id} className="font-bold">
+        {t('staffCityLabel')}
+      </label>
+      <select
+        id={id}
+        value={picked ?? cities[0]?.code ?? ''}
+        onChange={(e) => {
+          setUstaadStaffCity(e.target.value);
+          track('ustaad_staff_read_city', {});
+        }}
+        className="min-h-11 rounded-[8px] border border-input-border bg-surface px-3 text-sm text-ink focus-visible:outline-3 focus-visible:outline-focus"
+      >
+        {cities.map((c) => (
+          <option key={c.code} value={c.code}>
+            {locale === 'hi' ? (c.nameHi ?? c.name) : c.name}
+          </option>
+        ))}
+      </select>
+    </span>
   );
 }

@@ -136,6 +136,11 @@ export const JobsQueryDto = z
     role: z.enum(JOB_ROLES).optional(),
     cursor: z.string().max(200).optional(),
     limit: z.coerce.number().int().min(1).max(50).optional(),
+    /** A staff reader's city picker (a city code inside their scope); ignored for members (Q-U-STAFF2). */
+    city: z
+      .string()
+      .regex(/^[A-Z]{3}$/)
+      .optional(),
   })
   .strict();
 

@@ -41,7 +41,7 @@ import {
 } from './graph-common';
 import { ustaadDistanceBands } from './location';
 import { readUstaadSettingValues } from './settings';
-import { resolveUstaadViewer, ustaadStaffSees, type UstaadViewer } from './viewer';
+import { resolveUstaadViewer, ustaadListCity, ustaadStaffSees, type UstaadViewer } from './viewer';
 
 const CANDIDATES = 300;
 const DAY_MS = 86_400_000;
@@ -238,8 +238,11 @@ export async function discoverUstaadPeople(
 export async function discoverUstaadTags(
   db: Tx,
   viewer: UstaadViewer,
+  opts: { city?: string } = {},
 ): Promise<{ items: { slug: string; nameEn: string; nameHi: string; uses: number }[] }> {
-  const me = await resolveUstaadViewer(db, viewer);
+  const v = await resolveUstaadViewer(db, viewer);
+  // A staff reader's city picker (inside their scope, 404 outside); members get their own city.
+  const me = { ...v, cityId: await ustaadListCity(db, v, opts.city) };
   const res = await db.execute(sql`
     select t.slug, t.name_en, t.name_hi, count(*)::int as uses
     from ustaad_post_tags pt
@@ -273,6 +276,8 @@ export interface UstaadTopPostsQuery {
   days?: number;
   /** Default 20, at most 20. */
   limit?: number;
+  /** A staff reader's city picker (a city code inside their scope); ignored for members. */
+  city?: string;
 }
 
 /**
@@ -284,7 +289,8 @@ export async function ustaadTopPosts(
   viewer: UstaadViewer,
   q: UstaadTopPostsQuery,
 ): Promise<{ items: TopPost[] }> {
-  const me = await resolveUstaadViewer(db, viewer);
+  const v = await resolveUstaadViewer(db, viewer);
+  const me = { ...v, cityId: await ustaadListCity(db, v, q.city) };
   const s = await readUstaadSettingValues(db, ['ustaad.feed.show_like_counts']);
   const days = Math.min(Math.max(q.days ?? 7, 1), 14);
   const rows = await db

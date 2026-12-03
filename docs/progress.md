@@ -7,7 +7,7 @@ profiles, stories, Discover, tags, media) read-only in their city scope; every m
 controls hidden, members-only card on member pages, Staff tools as the one action on posts/profiles (founder's
 2026-12-02 list: keep, remove, warn, restrict, ban, pin, feature). Security review fix same day: media URLs and every
 read city-scoped. No migration. Docs: decisions 2026-12-03, specs 23 § 21-SV, 13, 12; Q-U-STAFF1 answered; state-audit
-row API-USTAAD-STAFF-READ. Next: lead review + real-browser check with a real staff account, then merge (after
+row API-USTAAD-STAFF-READ. Independent security review fixed the same day (M1 read-only roles see only member-visible items, no author-deleted or legal-hold items; M2 `ustaad.staff_read` audit rows + `ustaad_staff_read_started`; L3 200 member cards/day for staff, fail closed; L4 block override recorded; `?city=` + city picker, Q-U-STAFF2 resolved). Next: lead review + real-browser check with a real staff account, then merge (after
 fix/ustaad-staff-back-entry, which is already on main).
 
 ## 2026-12-03 - Mechanic Network staff view, Back to MechDost, easy entry; preview without "Sample", real photos (branch fix/ustaad-staff-back-entry, pushed, not merged)

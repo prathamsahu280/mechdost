@@ -14,8 +14,11 @@ import { eq, grantUstaadEligibilityForTest } from '@mechdost/db/testing';
 import { isUstaadStaffReadCall, USTAAD_STAFF_READ_PATHS } from '@mechdost/shared/ustaad/staff-read';
 import { bearer, buildApp, FakeTurnstile, type ErrorJson } from './helpers';
 import { MemoryHost } from './ustaad-memory-host';
+import { MemoryRateLimiter } from '../src/rate-limit/limiter';
+import { USTAAD_RATE_RULES } from '../src/rate-limit/ustaad-rules';
 
 let ctx: Awaited<ReturnType<typeof buildApp>>;
+const limiter = new MemoryRateLimiter();
 interface Person {
   id: string;
   headers: Record<string, string>;
@@ -94,6 +97,8 @@ let heldPostId = '';
 let questionCode = '';
 let mediaId = '';
 let pdfId = '';
+let bilaspurMemberId = '';
+let bilaspurJobCode = '';
 let jobCode = '';
 
 async function member(name: string): Promise<Person & { memberId: string }> {
@@ -107,6 +112,7 @@ beforeAll(async () => {
   const host = new MemoryHost();
   ctx = await buildApp({
     mediaHost: host,
+    rateLimiter: limiter,
     turnstile: new FakeTurnstile(['human-token-123']),
     env: { USTAAD_SHARE_SECRET: 'x'.repeat(40) },
   });
@@ -268,7 +274,7 @@ const readRoutes = () => [
   '/ustaad/tags/battery',
   '/ustaad/discover',
   '/ustaad/discover/suggest?q=ram',
-  '/ustaad/discover/tags?q=batt',
+  '/ustaad/discover/tags',
   '/ustaad/discover/trending-tags',
   '/ustaad/discover/top-posts',
   '/ustaad/questions',
@@ -497,5 +503,117 @@ describe('everyone else keeps their answers', () => {
     expect(like.status).toBe(200);
     expect((await call(staffMember, 'GET', '/ustaad/me')).body).toMatchObject({ staffReadOnly: false });
     expect(bilaspurId).not.toBe(raipurId);
+  });
+});
+
+/** Independent security review (2026-12-03): M1 (what a read-only role sees by id), M2 (trace), L3 (cap), city picker. */
+describe('security review fixes', () => {
+  const audits = async (entityId: string) =>
+    (await ctx.db.select().from(s.auditLog).where(eq(s.auditLog.entityId, entityId))).filter(
+      (a) => a.action === 'ustaad.staff_read',
+    );
+  const post = async (status: string, body: string) => {
+    const [row] = await ctx.db
+      .insert(s.ustaadPosts)
+      .values({ authorId: authorMemberId, cityId: raipurId, kind: 'text', body, status })
+      .returning();
+    return row?.id ?? '';
+  };
+
+  it('M1: ustaad:read alone sees only what members see; held/removed by id need ustaad:moderate', async () => {
+    // A Raipur city manager holds ustaad:read only.
+    expect((await call(cityManager, 'GET', `/ustaad/posts/${heldPostId}`)).status).toBe(404);
+    expect((await call(cmRaipur, 'GET', `/ustaad/posts/${heldPostId}`)).status).toBe(200);
+  });
+
+  it('M1: posts the author deleted and posts under legal or child-safety hold stay console-only', async () => {
+    const deleted = await post('hidden_author', 'Deleted by the author');
+    const held = await post('removed', 'Removed and on legal hold');
+    await ctx.db.insert(s.ustaadRemovedArchive).values({
+      targetType: 'post',
+      targetId: held,
+      snapshot: { schema_version: 1, body: 'x' },
+      retainUntil: new Date(Date.now() + 86_400_000),
+      legalHold: 'child_safety',
+    });
+    const removed = await post('removed', 'Removed for spam');
+    for (const id of [deleted, held])
+      expect((await call(superAdmin, 'GET', `/ustaad/posts/${id}`)).status, id).toBe(404);
+    const r = await call(superAdmin, 'GET', `/ustaad/posts/${removed}`);
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ status: 'removed' });
+  });
+
+  it('M1: held comments show to moderators only', async () => {
+    const [c] = await ctx.db
+      .insert(s.ustaadComments)
+      .values({ postId, authorId: authorMemberId, body: 'Held comment', status: 'held' })
+      .returning();
+    const ids = async (p: Person) =>
+      ((await call(p, 'GET', `/ustaad/posts/${postId}/comments`)).body.items as { id: string }[]).map(
+        (i) => i.id,
+      );
+    expect(await ids(cityManager)).not.toContain(c?.id);
+    expect(await ids(cmRaipur)).toContain(c?.id);
+    expect(await audits(c?.id ?? '')).toHaveLength(1);
+  });
+
+  it('M2: opening an item members cannot see writes one audit row (no content); member-visible reads write none', async () => {
+    const removed = await post('removed', 'Removed text that must not be copied into the audit log');
+    expect((await call(cmRaipur, 'GET', `/ustaad/posts/${removed}`)).status).toBe(200);
+    const rows = await audits(removed);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ actorUserId: cmRaipur.id, entity: 'ustaad_post', reason: 'staff_view' });
+    expect(JSON.stringify(rows[0])).not.toContain('Removed text');
+    expect((await call(cmRaipur, 'GET', `/ustaad/posts/${postId}`)).status).toBe(200);
+    expect(await audits(postId)).toHaveLength(0);
+  });
+
+  it('L3: a staff reader may see at most a daily number of member cards in Discover (fail closed, 429)', async () => {
+    const rule = USTAAD_RATE_RULES.staffMemberCards;
+    await limiter.hit(rule, opsManager.id, rule.limit);
+    const r = await call(opsManager, 'GET', '/ustaad/discover');
+    expect(r.status).toBe(429);
+    expect(r.body.error.code).toBe('USTAAD_DAILY_CAP');
+    expect((await call(opsManager, 'GET', '/ustaad/discover/suggest?q=ram')).status).toBe(429);
+  });
+
+  it('city picker: ?city= within the scope on Jobs, Top posts and Discover tags; outside it 404', async () => {
+    const m = await member('Bilaspur Wala');
+    bilaspurMemberId = m.memberId;
+    await ctx.db
+      .update(s.ustaadMembers)
+      .set({ cityId: bilaspurId })
+      .where(eq(s.ustaadMembers.id, bilaspurMemberId));
+    const [trade] = await ctx.db
+      .insert(s.tradeAccounts)
+      .values({ userId: m.id, status: 'verified', businessName: 'Bilaspur Auto', businessType: 'garage' })
+      .returning();
+    bilaspurJobCode = 'UJ-BLP-2026-STAFF3';
+    await ctx.db.insert(s.ustaadJobs).values({
+      code: bilaspurJobCode,
+      employerMemberId: bilaspurMemberId,
+      tradeAccountId: trade?.id ?? null,
+      cityId: bilaspurId,
+      areaLabel: 'Sarkanda',
+      roleCode: 'mechanic_2w',
+      title: 'Two-wheeler mechanic',
+      description: 'Splendor and Activa work',
+      payMinPaiseMonth: 1_200_000,
+      payMaxPaiseMonth: 1_800_000,
+      timing: 'full_time',
+      adultAttestedAt: new Date(),
+      status: 'open',
+      expiresAt: new Date(Date.now() + 30 * 86_400_000),
+    });
+    const codes = async (p: Person, q: string) =>
+      ((await call(p, 'GET', `/ustaad/jobs${q}`)).body.items as { code: string }[]).map((j) => j.code);
+    expect(await codes(superAdmin, '?city=BLP')).toContain(bilaspurJobCode);
+    expect(await codes(superAdmin, '?city=RPR')).not.toContain(bilaspurJobCode);
+    expect((await call(cmRaipur, 'GET', '/ustaad/jobs?city=BLP')).status).toBe(404);
+    for (const path of ['/ustaad/discover/top-posts?city=BLP', '/ustaad/discover/tags?city=BLP'])
+      expect((await call(superAdmin, 'GET', path)).status, path).toBe(200);
+    expect((await call(cmRaipur, 'GET', '/ustaad/discover/top-posts?city=BLP')).status).toBe(404);
+    expect((await call(cmRaipur, 'GET', '/ustaad/discover/tags?city=BLP')).status).toBe(404);
   });
 });

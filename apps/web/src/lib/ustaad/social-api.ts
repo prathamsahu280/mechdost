@@ -42,6 +42,7 @@ import {
 } from '@mechdost/shared/ustaad/dto/social';
 import type { ApiResult, Schema } from '../orders-api';
 import { authed, authedBytes } from './staff-reader';
+import { staffCityQuery } from './staff-reader-state';
 import { PDF_VIEW_MAX_BYTES } from './pdf-viewer';
 import type { SocialClient } from './social-client';
 
@@ -146,10 +147,12 @@ export function apiSocialClient(locale: string): SocialClient {
         `/ustaad/discover${qs({ q: q.q, work: q.work, level: q.level, city: q.city, cursor })}`,
         DiscoverPageDto,
       ),
-    discoverTags: async () => map(await get('/ustaad/discover/tags', DiscoverTagsDto), (d) => d.items),
+    discoverTags: async () =>
+      map(await get(`/ustaad/discover/tags${staffCityQuery('?')}`, DiscoverTagsDto), (d) => d.items),
     trendingTags: async () =>
       map(await get('/ustaad/discover/trending-tags', DiscoverTagsDto), (d) => d.items),
-    topPosts: async () => map(await get('/ustaad/discover/top-posts', TopPostsDto), (d) => d.items),
+    topPosts: async () =>
+      map(await get(`/ustaad/discover/top-posts${staffCityQuery('?')}`, TopPostsDto), (d) => d.items),
     promotion: async (slot) =>
       map(await get(`/ustaad/promotions${qs({ slot })}`, ServePromotionResultDto), (d) => d.promotion),
     promoClick: (id) => send(`/ustaad/promotions/${enc(id)}/click`, PromotionClickResultDto),

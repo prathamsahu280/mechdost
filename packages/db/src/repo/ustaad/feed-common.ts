@@ -20,7 +20,7 @@ import { ForbiddenError, NotFoundError, ValidationError } from '../errors';
 import type { Tx } from '../orders';
 import { rowsOf } from '../sql-rows';
 import { assertUstaadMemberCanWrite, type UstaadActor } from './qa';
-import { inUstaadStaffScope, type ResolvedUstaadViewer } from './viewer';
+import { inUstaadStaffScope, ustaadNotOnLegalHold, type ResolvedUstaadViewer } from './viewer';
 
 export type { UstaadActor };
 export type UstaadMemberRow = typeof ustaadMembers.$inferSelect;
@@ -65,16 +65,22 @@ export function postVisibleTo(viewer: string): SQL {
 
 /**
  * The visibility rule for a resolved viewer (Q-U-STAFF1). A member: `postVisibleTo`. A staff reader: posts of the
- * cities in their scope, stories until they expire; lists (`anyStatus` off) show only what a member would see
- * (`visible`, author shown); a by-id read (`anyStatus`) also opens held, hidden, removed and taken-down posts, which the
- * view marks with their `status`.
+ * cities in their scope, stories until they expire, as a member would see them (`visible`, author shown); a by-id read
+ * (`anyStatus`) by a moderator (`ustaad:moderate` scope) also opens held and removed posts that are not under a legal
+ * or child-safety hold, marked by `status`. Author-deleted posts never (security review 2026-12-03, M1).
  */
 export function postVisibleToViewer(v: ResolvedUstaadViewer, opts: { anyStatus?: boolean } = {}): SQL {
   if (!v.staff) return postVisibleTo(v.id);
   const p = ustaadPosts;
-  const shown = opts.anyStatus ? sql`true` : sql`(${p.status} = 'visible' and ${authorShown(p.authorId)})`;
+  const members = sql`(${p.status} = 'visible' and ${authorShown(p.authorId)})`;
+  // Security review M1: only moderators open held / removed posts by id, never author-deleted ones or legal holds.
+  const moderated =
+    opts.anyStatus && v.staff.moderate
+      ? sql`(${p.status} in ('held', 'removed') and ${inUstaadStaffScope(v.staff.moderate, p.cityId)}
+          and ${ustaadNotOnLegalHold('post', p.id)})`
+      : sql`false`;
   return sql`((${p.kind} <> 'story' or ${p.expiresAt} > now()) and ${inUstaadStaffScope(v.staff.scope, p.cityId)}
-      and ${shown})`;
+      and (${members} or ${moderated}))`;
 }
 
 /** A post the viewer may see, or 404 (never 403: no oracle). `live` = visible (not held) and not a story. */

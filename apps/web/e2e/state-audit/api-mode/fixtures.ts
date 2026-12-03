@@ -68,7 +68,11 @@ import { adminRoutingMocks, billPayMocks } from './tier3-fixtures.ts';
 import { slipMocks, staffPortalMocks, tier2PortalMocks } from './tier2-fixtures.ts';
 import { adminRecoMocks, demandMocks, notifyMeMocks, privacyMocks } from './catalogue-tier2-fixtures.ts';
 import { ustaadAdminMocks } from './ustaad-admin-fixtures.ts';
-import { ustaadStaffReaderMeMock, ustaadStaffViewMocks } from './ustaad-console-fixtures.ts';
+import {
+  ustaadStaffReaderCitiesMock,
+  ustaadStaffReaderMeMock,
+  ustaadStaffViewMocks,
+} from './ustaad-console-fixtures.ts';
 import { ustaadCreateMocks, ustaadStoryViewerMocks } from './ustaad-compose-fixtures.ts';
 import {
   ustaadDiscoverMocks,
@@ -2050,7 +2054,13 @@ export function mocksFor(c: AuditCase): Mock[] {
           : c.state.surface === 'feed'
             ? ustaadFeedMocks()
             : ustaadPostSheetsMocks();
-      return [ustaadStaffReaderMeMock(), meMock(), ...ustaadStaffViewMocks(), ...page];
+      return [
+        ustaadStaffReaderMeMock(),
+        ustaadStaffReaderCitiesMock(),
+        meMock(),
+        ...ustaadStaffViewMocks(),
+        ...page,
+      ];
     }
     case 'API-USTAAD-TAG-SAVED':
       return ustaadTagSavedMocks();

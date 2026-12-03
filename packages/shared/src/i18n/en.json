@@ -7626,7 +7626,8 @@
       "staffReadConsole": "Open the community console",
       "staffMemberOnlyTitle": "This page is for members",
       "staffMemberOnlyBody": "In the staff view you read the feed, questions, jobs and profiles. Creating, saving and messages are for members only.",
-      "staffMemberOnlyAction": "Go to the network home"
+      "staffMemberOnlyAction": "Go to the network home",
+      "staffCityLabel": "City"
     },
     "home": {
       "title": "Mechanic Network home",

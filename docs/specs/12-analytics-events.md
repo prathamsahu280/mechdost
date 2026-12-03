@@ -236,6 +236,8 @@ community console). The last two are in the typed network catalogue (`packages/s
 Read-only staff view (founder 2026-12-03, Q-U-STAFF1; spec 23 § 21-SV), same delegated `click` event, typed in the
 network catalogue: `ustaad_staff_read_console` (the "Staff view, read only" note → Admin → community console),
 `ustaad_staff_read_home` (the members-only card a staff reader sees on Create, Me, Messages, Saved… → network home).
+`ustaad_staff_read_started` (once per page session in the read-only view; pseudonymous, no ids; security review
+M2), `ustaad_staff_read_city` (a multi-city staff reader picked the city of the city lists; the code is not sent).
 Moderation from the read-only view reuses `ustaad_staff_menu_opened` and `ustaad_staff_action` (§ Mechanic Network staff
 tools below): no new event, no member id, no text.
 

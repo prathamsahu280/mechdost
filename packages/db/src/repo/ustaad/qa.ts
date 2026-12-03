@@ -49,8 +49,10 @@ import { ustaadMediaTextInfo, voiceInfoOf } from './media';
 import { savedIdSet } from './saved-flags';
 import { ustaadVisibleMember } from './graph-common';
 import {
+  auditUstaadStaffRead,
   inUstaadStaffScope,
   resolveUstaadViewer,
+  ustaadNotOnLegalHold,
   ustaadStaffSees,
   type UstaadStaffViewer,
   type UstaadViewer,
@@ -249,8 +251,16 @@ async function visibleQuestion(tx: Tx, viewer: QaViewer, code: string) {
     .where(
       and(
         eq(ustaadQuestions.code, code),
-        // A staff reader also opens a removed question by code, marked by its `status`.
-        viewer.staff ? undefined : ne(ustaadQuestions.status, 'removed'),
+        // A moderator also opens a removed question by code (not on a legal hold), marked by its `status`.
+        viewer.staff?.moderate
+          ? or(
+              ne(ustaadQuestions.status, 'removed'),
+              and(
+                inUstaadStaffScope(viewer.staff.moderate, ustaadQuestions.cityId),
+                ustaadNotOnLegalHold('question', ustaadQuestions.id),
+              ),
+            )
+          : ne(ustaadQuestions.status, 'removed'),
         reachFor(viewer),
         notBlocked(viewer.id, ustaadQuestions.askerId),
       ),
@@ -724,6 +734,14 @@ export async function ustaadQuestionDetail(
 ): Promise<QuestionDetail> {
   const me = await resolveUstaadViewer(db, viewer);
   const q = await visibleQuestion(db, me, code);
+  // Security review M2: a staff read of a removed question leaves one audit row (never the content).
+  if (me.staff && q.status === 'removed')
+    await auditUstaadStaffRead(db, me.staff, {
+      kind: 'question',
+      id: q.id,
+      cityId: q.cityId,
+      status: q.status,
+    });
   const [asker] = await db
     .select(authorCols)
     .from(ustaadMembers)

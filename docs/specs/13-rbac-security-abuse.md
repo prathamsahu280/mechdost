@@ -290,6 +290,11 @@ Earlier sign-ins without the claim are not listed and are ended only by "Sign ou
   profiles, member posts, best answers, stories, Discover, tag counts, signed media URLs). Role-leak tests: each staff
   role with and without the permission, member, non-member, guest and banned member on every read and write route
   (`apps/api/test/ustaad-staff-reader-api.test.ts`).
+  **Insider abuse (security review 2026-12-03):** `ustaad:read` alone sees only what members see; held and removed
+  items open by id only for `ustaad:moderate`, author-deleted items and legal / child-safety holds never (console
+  only); each such by-id read writes `audit_log` `ustaad.staff_read` (actor, item kind + id, city, reason
+  `staff_view`, no content); a staff reader sees at most 200 member cards a day in Discover (Redis, fail closed); staff
+  authority overrides a member's block (intended).
 - **Shop payout entries (HIGH, found in review):** shop and workshop owners hold `payouts:read`, and
   `/v1/admin/payouts/*` checked only the permission, so a shop owner could read every shop's entries. Now
   `requireAllCities('payouts:read')` (staff all-cities grants only; 403 `SCOPE_REQUIRED`). Test in

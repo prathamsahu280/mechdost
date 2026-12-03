@@ -54,6 +54,11 @@ export const USTAAD_RATE_RULES = {
   // Share teaser (D), staff (G)
   sharePerIp: { name: 'ustaad_share_ip', limit: 60, windowSeconds: 60 },
   staff: { name: 'ustaad_staff', limit: 300, windowSeconds: 60 },
+  /**
+   * Member cards a staff reader may see a day in Discover and its suggestions (security review 2026-12-03, L3: no
+   * directory scraping from the read-only view; the console's capped search is the bulk tool). Fail closed.
+   */
+  staffMemberCards: { name: 'ustaad_staff_member_cards', limit: 200, windowSeconds: DAY, failClosed: true },
 } as const satisfies Record<string, RateRule>;
 
 export type UstaadRateRuleKey = keyof typeof USTAAD_RATE_RULES;

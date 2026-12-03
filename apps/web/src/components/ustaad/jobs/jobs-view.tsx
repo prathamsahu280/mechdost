@@ -41,7 +41,7 @@ import {
 } from '../common';
 import { SaveControl } from '../saved/save-control';
 import { useUploadErrorText } from '../media/upload-error';
-import { isUstaadStaffReaderNow } from '@/lib/ustaad/staff-reader-state';
+import { isUstaadStaffReaderNow, useUstaadStaffCity } from '@/lib/ustaad/staff-reader-state';
 import { MemberOnly } from '../staff/read-only';
 
 const VoiceRecorder = dynamic(() => import('../media/voice-recorder').then((m) => m.VoiceRecorder), {
@@ -138,7 +138,9 @@ export function JobsList({ role }: { role: JobRole | null }) {
   const errorText = useErrorText('jobs');
   const area = useJobArea();
   const ago = useTimeAgo();
-  const key = role ?? 'all';
+  // A staff reader's picked city is part of the key, so the list loads again on a pick (Q-U-STAFF2).
+  const staffCity = useUstaadStaffCity();
+  const key = `${role ?? 'all'}:${staffCity ?? ''}`;
   const { loaded, reload, sample } = useUstaad((c) => c.jobs(role, null), key);
   const [more, setMore] = useState<{ key: string; items: Job[]; next: string | null } | null>(null);
   const extra = more?.key === key ? more : null;

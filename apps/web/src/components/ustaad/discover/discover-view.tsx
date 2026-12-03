@@ -46,6 +46,7 @@ import {
 } from '../messages/shared';
 import type { DiscoverFilters } from '../messages/view';
 import { SuggestInput } from './suggest-box';
+import { useUstaadStaffCity } from '@/lib/ustaad/staff-reader-state';
 import { MemberOnly } from '../staff/read-only';
 
 const small = 'min-h-12 px-3.5 text-[14px]';
@@ -368,7 +369,8 @@ function PersonCard({
 function Tags() {
   const t = useTranslations('ustaad.discover');
   const locale = useLocale();
-  const { loaded } = useSocial((c) => c.discoverTags(), 'tags');
+  const staffCity = useUstaadStaffCity();
+  const { loaded } = useSocial((c) => c.discoverTags(), `tags:${staffCity ?? ''}`);
   if (loaded.state !== 'ok' || loaded.data.items.length === 0) return null;
   return (
     <section className="grid grid-cols-1 gap-3">
@@ -398,7 +400,8 @@ function Tags() {
 
 function TopThisWeek() {
   const t = useTranslations('ustaad.discover');
-  const { loaded } = useSocial((c) => c.topPosts(), 'top');
+  const staffCity = useUstaadStaffCity();
+  const { loaded } = useSocial((c) => c.topPosts(), `top:${staffCity ?? ''}`);
   if (loaded.state !== 'ok' || loaded.data.items.length === 0) return null;
   return (
     <section className="grid grid-cols-1 gap-3">

@@ -28,6 +28,7 @@ import {
 import { UstaadAnalyticsReportDto } from '@mechdost/shared/ustaad/dto/network-analytics';
 import { PinnedPostsDto, StaffItemsStatusListDto } from '@mechdost/shared/ustaad/dto/staff-items';
 import { MeResponseDto } from '@mechdost/shared/ustaad/dto/members';
+import { AdminScopeCities } from '@mechdost/shared/admin-config-api';
 import type { AuditCase } from '../cases.ts';
 import type { Mock, Reply } from './mock-api.ts';
 
@@ -564,6 +565,24 @@ function analytics(c: AuditCase): Dto<typeof UstaadAnalyticsReportDto> {
  * API answers `staffReadOnly`; the web then refuses every member call that is not a read before it goes out, so any
  * write or own-list request in these cases would show up as an unmocked call (the case fails).
  */
+/** The read-only note's city picker (Q-U-STAFF2): an all-cities staff reader with two cities. */
+export function ustaadStaffReaderCitiesMock(): Mock {
+  return {
+    method: 'GET',
+    path: /^\/admin\/scope\/cities$/,
+    schema: AdminScopeCities,
+    reply: (): Reply => ({
+      body: {
+        all: true,
+        cities: [
+          { code: 'RPR', name: 'Raipur', nameHi: 'रायपुर' },
+          { code: 'BLP', name: 'Bilaspur', nameHi: 'बिलासपुर' },
+        ],
+      } satisfies Dto<typeof AdminScopeCities>,
+    }),
+  };
+}
+
 export function ustaadStaffReaderMeMock(): Mock {
   return get(/^\/ustaad\/me$/, MeResponseDto, () => ({
     member: null,

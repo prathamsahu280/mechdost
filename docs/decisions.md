@@ -4347,9 +4347,9 @@ for the users". Supersedes the "Not done (queued Q-U-STAFF1)" line of the 2026-1
   a typed `UstaadViewer`; writes keep the member actor type. A staff viewer resolves to "no member" (the nil uuid) for
   likes, saves, follows, blocks and "mine": nothing invented, nothing written, no counters moved (Discover cap, story
   views, promotion impressions, member events).
-- **Held and removed items, marked:** lists show what members see; by id, staff open held / removed / hidden / expired
-  posts, held comments, removed questions and held jobs of their cities, each marked in words ("Members do not see
-  this post: …"). Reported items are marked by the staff panel's open-report count (existing `items/status`).
+- **Held and removed items, marked:** lists show what members see; by id, moderators (not `ustaad:read` alone) open
+  held / removed posts, held comments, removed questions and held jobs of their cities, each marked in words ("Members
+  do not see this post: …"), never author-deleted items or legal holds (security review below). Reported items are marked by the staff panel's open-report count (existing `items/status`).
 - **City scope everywhere (lead security review the same day):** a city-scoped staff reader gets 404 on another city's
   post, comments, question, job, profile, member posts, best answers and media URL, and its lists, Discover and tag
   counts leave other cities out; all-cities staff see everything. Tested per route.
@@ -4367,6 +4367,25 @@ for the users". Supersedes the "Not done (queued Q-U-STAFF1)" line of the 2026-1
   `ustaad_staff_read_home`.
 - **Not verified here:** a live run against the real API with a real staff account (tests use PGlite and the audit's
   mocked API).
+- **Independent security review (2026-12-03), fixed on the branch:**
+  - **M1, what a read-only role sees by id:** `ustaad:read` alone sees only what members see (plus report counts in the
+    staff panel). Held and removed posts, held comments, removed questions and held/removed jobs open by id only for
+    `ustaad:moderate` in its own city scope (`UstaadStaffViewer.moderate`). Author-deleted posts (`hidden_author`) and
+    anything under a legal or child-safety hold (`ustaad_removed_archive.legal_hold`) never show in the read view: they
+    stay console-only, where access is controlled and audited.
+  - **M2, trace:** every by-id staff read of an item members cannot see writes one `audit_log` row
+    `ustaad.staff_read` (actor, `ustaad_post|comment|question|job`, id, city, status, reason `staff_view`; never the
+    content). Member-visible reads are not audited. Media of non-visible items is never signed in the read view (the
+    console's audited media view stays the way), so no media row is needed. Client event `ustaad_staff_read_started`
+    once per page session (pseudonymous, no ids).
+  - **L3, directory scraping:** a staff reader sees at most 200 member cards a day in Discover and its suggestions
+    (`USTAAD_RATE_RULES.staffMemberCards`, Redis in production, fail closed; 429 `USTAAD_DAILY_CAP`). The console's
+    capped member search stays the bulk tool.
+  - **L4, blocks:** staff authority overrides a member's block. A member who blocked someone who is now staff cannot
+    hide from that staff member's read view (the staff viewer is "no member", so the block does not match). Intended.
+  - **City picker (resolves Q-U-STAFF2):** `?city=` (inside the scope, 404 outside) on Jobs, Top posts and Discover
+    tags, as Discover people already had; the read-only note carries a small city picker for staff with more than one
+    city (`GET /admin/scope/cities?permission=ustaad:read`, en + hi, `ustaad_staff_read_city`), kept for the tab.
 
 ## 2026-12-03 — Icon style chosen: soft 3D squircle (Q-ICON-1 = direction 1)
 

@@ -53,6 +53,7 @@ import { rowsOf } from '../sql-rows';
 import { resolveUstaadTagIds } from './tags';
 import { reverseUstaadPostUsefulIzzat } from './post-useful-izzat';
 import {
+  auditUstaadStaffRead,
   isUstaadStaffViewer,
   resolveUstaadViewer,
   type ResolvedUstaadViewer,
@@ -705,5 +706,19 @@ export async function ustaadPostDetail(db: Tx, viewer: UstaadViewer, postId: str
   // Staff readers open held and removed posts of their cities too, marked by `status` (Q-U-STAFF1).
   const [view] = await ustaadPostsByIds(db, viewer, [postId], { anyStatus: v.staff !== null });
   if (!view) throw new NotFoundError('Post not found');
+  // Security review M2: a staff read of an item members cannot see leaves one audit row (never the content).
+  if (v.staff && view.status !== 'visible') {
+    const [row] = await db
+      .select({ cityId: ustaadPosts.cityId })
+      .from(ustaadPosts)
+      .where(eq(ustaadPosts.id, postId))
+      .limit(1);
+    await auditUstaadStaffRead(db, v.staff, {
+      kind: 'post',
+      id: postId,
+      cityId: row?.cityId ?? null,
+      status: view.status,
+    });
+  }
   return view;
 }

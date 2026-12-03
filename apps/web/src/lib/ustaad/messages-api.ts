@@ -30,6 +30,7 @@ import {
 import { AUTH_MODE } from '../auth/mode';
 import type { ApiResult, Schema } from '../orders-api';
 import { authed } from './staff-reader';
+import { staffCityQuery } from './staff-reader-state';
 import { ustaadClient, type MediaDeclare } from './client';
 
 /**
@@ -201,8 +202,8 @@ export function apiSocialClient(locale: string): SocialClient {
     blocks: () => get('/ustaad/blocks', BlockListDto),
     discover,
     suggest: (q) => get(`/ustaad/discover/suggest${qs({ q })}`, DiscoverSuggestDto),
-    discoverTags: () => get('/ustaad/discover/tags', DiscoverTagsDto),
-    topPosts: () => get('/ustaad/discover/top-posts', TopPostsDto),
+    discoverTags: () => get(`/ustaad/discover/tags${staffCityQuery('?')}`, DiscoverTagsDto),
+    topPosts: () => get(`/ustaad/discover/top-posts${staffCityQuery('?')}`, TopPostsDto),
     report: async (body) =>
       map(await call('/ustaad/reports', ReportCreatedDto, 'POST', body), (d) => ({ code: d.code })),
     findByHandle: async (handle) =>

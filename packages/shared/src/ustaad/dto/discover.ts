@@ -7,6 +7,16 @@ import { DISTANCE_BANDS } from '../zones';
 import { POST_KINDS, USTAAD_LEVELS, USTAAD_SPECIALITY_CODES } from '../codes';
 import { CursorDto, MemberCardDto } from './social';
 
+/** A staff reader's city picker on city lists (Top posts, Discover tags); ignored for members (Q-U-STAFF2). */
+export const UstaadCityQueryDto = z
+  .object({
+    city: z
+      .string()
+      .regex(/^[A-Z]{3}$/)
+      .optional(),
+  })
+  .strict();
+
 export const DiscoverQueryDto = z
   .object({
     q: z.string().trim().min(2).max(60).optional(),

@@ -12,7 +12,7 @@
  */
 import { asc, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
-import { cities, ustaadMembers } from '../../schema';
+import { auditLog, cities, ustaadMembers } from '../../schema';
 import { NotFoundError } from '../errors';
 import type { Tx } from '../orders';
 import type { CityScope } from '../routing';
@@ -23,6 +23,11 @@ export interface UstaadStaffViewer {
   userId: string;
   /** The grants' city scope for `ustaad:read | ustaad:moderate` (never empty: the API checks before). */
   scope: CityScope;
+  /**
+   * The `ustaad:moderate` city scope, or null for a read-only role (security review 2026-12-03, M1): only moderators
+   * open held and removed items by id; `ustaad:read` alone sees what members see (plus report counts in the panel).
+   */
+  moderate: CityScope | null;
 }
 
 export type UstaadViewer = UstaadActor | UstaadStaffViewer;
@@ -81,3 +86,46 @@ export function inUstaadStaffScope(scope: CityScope, cityCol: AnyPgColumn | SQL)
 /** True when the city id is inside the staff scope. */
 export const ustaadStaffSees = (scope: CityScope, cityId: string): boolean =>
   scope.all || scope.cityIds.includes(cityId);
+
+/**
+ * SQL: the item is not under a legal or child-safety hold in the removed-content archive (security review M1: those
+ * stay console-only, where access is controlled and audited).
+ */
+export const ustaadNotOnLegalHold = (targetType: string, idCol: AnyPgColumn | SQL): SQL =>
+  sql`not exists (select 1 from ustaad_removed_archive ra where ra.target_type = ${targetType}
+      and ra.target_id = ${idCol} and ra.legal_hold is not null)`;
+
+/** True when a staff reader may open a held or removed item of this city (moderators only). */
+export const ustaadStaffModerates = (staff: UstaadStaffViewer | null, cityId: string): boolean =>
+  !!staff?.moderate && ustaadStaffSees(staff.moderate, cityId);
+
+/**
+ * One `audit_log` row when a staff reader opens by id an item members cannot see (security review M2): who, which
+ * item, which city, reason `staff_view`; never the content. Member-visible reads are not audited.
+ */
+export async function auditUstaadStaffRead(
+  tx: Tx,
+  staff: UstaadStaffViewer,
+  item: { kind: 'post' | 'comment' | 'question' | 'job'; id: string; cityId: string | null; status: string },
+): Promise<void> {
+  await tx.insert(auditLog).values({
+    actorUserId: staff.userId,
+    actorRole: 'staff',
+    action: 'ustaad.staff_read',
+    entity: `ustaad_${item.kind}`,
+    entityId: item.id,
+    after: { kind: item.kind, cityId: item.cityId, status: item.status },
+    reason: 'staff_view',
+  });
+}
+
+/**
+ * The city a staff reader's city-shaped list shows (functional review: Jobs, Top posts, Discover tags): a city code
+ * inside their scope (404 outside it), else their home city. Members always get their own city.
+ */
+export async function ustaadListCity(tx: Tx, v: ResolvedUstaadViewer, cityCode?: string): Promise<string> {
+  if (!v.staff || !cityCode) return v.cityId;
+  const [c] = await tx.select({ id: cities.id }).from(cities).where(eq(cities.code, cityCode)).limit(1);
+  if (!c || !ustaadStaffSees(v.staff.scope, c.id)) throw new NotFoundError('City not found');
+  return c.id;
+}

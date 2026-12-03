@@ -24,7 +24,13 @@ import {
   visibleUstaadPostFor,
   type UstaadActor,
 } from './feed-common';
-import { resolveUstaadViewer, type UstaadViewer } from './viewer';
+import {
+  auditUstaadStaffRead,
+  resolveUstaadViewer,
+  ustaadNotOnLegalHold,
+  ustaadStaffModerates,
+  type UstaadViewer,
+} from './viewer';
 import { openUstaadAutoHoldReport, screenUstaadContent } from './moderation';
 import { publishUstaadComment } from './publish';
 import { ustaadScreenText, ustaadStoredOriginal } from './screen-text';
@@ -186,8 +192,10 @@ export async function listUstaadComments(
             notBlockedWith(me.id, sql`${c.authorId}`),
           ),
           and(eq(c.authorId, me.id), eq(c.status, 'held')),
-          // A staff reader sees held comments too, marked by `status` (Q-U-STAFF1).
-          me.staff ? eq(c.status, 'held') : undefined,
+          // A moderator sees held comments too, marked by `status` (Q-U-STAFF1; security review M1).
+          ustaadStaffModerates(me.staff, post.cityId)
+            ? and(eq(c.status, 'held'), ustaadNotOnLegalHold('comment', c.id))
+            : undefined,
         ),
         cur
           ? or(
@@ -201,6 +209,16 @@ export async function listUstaadComments(
     .limit(page.limit + 1);
   const slice = rows.slice(0, page.limit);
   const last = slice.at(-1);
+  // Security review M2: each held comment shown to a staff reader leaves one audit row.
+  if (me.staff)
+    for (const { comment: x } of slice)
+      if (x.status !== 'visible')
+        await auditUstaadStaffRead(db, me.staff, {
+          kind: 'comment',
+          id: x.id,
+          cityId: post.cityId,
+          status: x.status,
+        });
   return {
     items: slice.map(({ comment: x, author, media }) => ({
       id: x.id,

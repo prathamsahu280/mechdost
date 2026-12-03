@@ -433,6 +433,10 @@ export const USTAAD_CLIENT_EVENT_SCHEMAS = {
   ustaad_staff_read_console: z.object({}).strict(),
   /** A staff reader on a member's own page (Create, Me, Messages, Saved…): the card's one action, the network home. */
   ustaad_staff_read_home: z.object({}).strict(),
+  /** Security review M2 (2026-12-03): once per page session in the read-only staff view; no ids, no text. */
+  ustaad_staff_read_started: z.object({}).strict(),
+  /** A multi-city staff reader picked the city of the city lists (Q-U-STAFF2); the code is not sent. */
+  ustaad_staff_read_city: z.object({}).strict(),
   /** The network's name in the header opens the network home (founder 2026-12-01). */
   ustaad_header_name: z.object({}).strict(),
   /** "See new posts" pill shown (once per check that found posts) and tapped. */

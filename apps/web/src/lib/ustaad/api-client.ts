@@ -28,6 +28,7 @@ import {
 } from '@mechdost/shared/ustaad/dto/saved';
 import type { ApiResult, Schema } from '../orders-api';
 import { authed, setUstaadStaffReader } from './staff-reader';
+import { ustaadStaffCity } from './staff-reader-state';
 import { baseMime, retryTransient } from './media-core';
 import { track } from '../analytics';
 import type { UstaadClient } from './client';
@@ -115,6 +116,9 @@ export function apiUstaadClient(locale: string): UstaadClient {
       const q = new URLSearchParams();
       if (role) q.set('role', role);
       if (cursor) q.set('cursor', cursor);
+      // A multi-city staff reader's picked city (Q-U-STAFF2); members never send it.
+      const city = ustaadStaffCity();
+      if (city) q.set('city', city);
       const qs = q.toString();
       return get(`/ustaad/jobs${qs ? `?${qs}` : ''}`, Jobs);
     },
