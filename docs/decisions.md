@@ -4912,3 +4912,10 @@ Founder: "in the analytics for the admin I also need to see how many users signe
 - **Q-SEC-3 = per account + growing delays.** Failed password attempts count per account (not per typed phone or email), and after a few misses each further try waits longer instead of a hard 15-minute lock, so nobody can lock a real user out by guessing. Build in progress (`fix/signin-lockout`).
 - **Chat button on product pages:** the round 48 px button from 640 px (same as the shop listing; `data-launcher-compact`), so the pill no longer sits on the buy box at 1024 x 768. Checked on live at 1024 x 768: nothing interactive under the round button.
 - **"Sign-ins" in Admin analytics:** the founder meant new accounts. Visitors and sign-ins already shows "New accounts" (and Overview "New accounts today"); no change to the counts.
+
+## 2026-12-03 — Founder answers: phone photo cap, watchdog home, long-query search, alert thresholds
+
+- **Q-IMG-2 = cap phones at 800 px.** Below 768 px product photos never download more than the 800 px copy (iPhones at 3x included); no 1200 px size. Build: `perf/photo-phone-cap`. Closes PENDING #34.
+- **Q-OPS-5 = separate empty public repo** for the outage watchdog (free Actions minutes for public repos; the mechdost repo goes private later). It holds only the watchdog workflow and script; recipients and keys are that repo's encrypted secrets; logs print counts only.
+- **Q-SEARCH-5 = improve the free matching** (no AI cost) for long conversational Hinglish queries; judged on a fresh blind set run once. Build: `feat/search-long-hinglish`.
+- **Q-OPS-4 = defaults are fine.** **Q-OPS-3:** watch the Firebase SMS quota (Google Cloud budget alert on the Firebase project — console step with the founder); nightly database backup decided later; Upstash/Supabase extra usage not now.
