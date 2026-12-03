@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 
 const SRC = join(__dirname, '..', 'src');
 
-/** Client islands in the first load of `/`, `/shop`, `/shop/<slug>` and `/cart` (header, cards, buy box, cart). */
+/** Client islands in the first load of `/`, `/shop`, `/shop/<slug>` and `/cart` (header, cards, buy box, cart, home partner space). */
 const FIRST_LOAD = [
   'components/commerce/cart-pill.tsx',
   'components/catalogue/add-to-cart-button.tsx',
@@ -24,6 +24,7 @@ const FIRST_LOAD = [
   'components/catalogue/size-buy-box.tsx',
   'components/reviews/local-reviews.tsx',
   'components/commerce/cart-view.tsx',
+  'components/partners/partner-space.tsx',
 ];
 
 /**
