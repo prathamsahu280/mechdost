@@ -365,11 +365,14 @@ export function PostCard({
       {reader ? (
         // Staff reader: the counts in words and the replies (read only); no like, Kaam ka, save or share.
         <div className="u-tools" data-staff-read-tools>
-          <p className="u-tool text-muted">
-            <UstaadIcon name="heart" />
-            <span className="sr-only">{t('toolLike', { count: post.counts.likes ?? 0 })}</span>
-            <span aria-hidden="true">{post.counts.likes ?? '–'}</span>
-          </p>
+          {/* Like counts follow the admin setting (null = hidden for everyone, staff included). */}
+          {post.counts.likes !== null ? (
+            <p className="u-tool text-muted">
+              <UstaadIcon name="heart" />
+              <span className="sr-only">{t('toolLike', { count: post.counts.likes })}</span>
+              <span aria-hidden="true">{post.counts.likes}</span>
+            </p>
+          ) : null}
           <p className="u-tool text-muted">
             <Wrench aria-hidden="true" className="size-5" strokeWidth={2} />
             <span className="sr-only">{t('toolUseful', { count: post.counts.useful })}</span>
