@@ -238,7 +238,8 @@ export async function preparePostSheet(page: Page, c: AuditCase, notes: string[]
 
 // ── Staff view (founder 2026-12-02; spec 23 § 21-ST) ─────────────────────────────────────────────────────────
 
-const STAFF_ELEMENTS = '[data-staff-view], [data-staff-tools], [data-staff-panel]';
+const STAFF_ELEMENTS =
+  '[data-staff-view], [data-staff-tools], [data-staff-panel], [data-staff-read], [data-staff-read-tools], [data-staff-member-only]';
 
 /** Role leak: a member never gets the Staff view pill or any staff tool (throws, so the case fails). */
 export async function assertNoStaffTools(page: Page, where: string): Promise<void> {

@@ -16,6 +16,7 @@ import { BeforeAfter } from './before-after';
 import { SignedImage } from './social-common';
 import { MediaTextNote } from '../media/media-text-note';
 import { playback } from '@/lib/ustaad/voice-ui';
+import { isUstaadStaffReaderNow } from '@/lib/ustaad/staff-reader-state';
 
 const PhotoViewer = dynamic(() => import('./photo-viewer').then((m) => m.PhotoViewer));
 // pdf.js loads only when a PDF is opened (dynamic import inside the viewer, too).
@@ -395,7 +396,8 @@ function Poll({ poll, onVote }: { poll: NonNullable<PostView['poll']>; onVote: (
   const { percents, total } = pollShares(poll.options.map((o) => o.votes));
   // "2 days left" on an open poll (approved prototype 2026-11-30); the feed renders in the browser, so Date.now() is safe.
   const left = poll.closed ? null : pollTimeLeft(poll.closesAt, Date.now());
-  const showResults = poll.closed || poll.myOptionId !== null;
+  // A staff reader votes in no poll (Q-U-STAFF1): they see the results.
+  const showResults = poll.closed || poll.myOptionId !== null || isUstaadStaffReaderNow();
   const box = useRef<HTMLFieldSetElement>(null);
   const voted = useRef(false);
   useEffect(() => {

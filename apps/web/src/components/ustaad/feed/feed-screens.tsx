@@ -10,6 +10,7 @@ import { CommentsPanel } from './comments-sheet';
 import { PostCard } from './post-card';
 import { PostList } from './feed-list';
 import { useSocial, useSocialAction, useSocialError } from './social-common';
+import { MemberOnly } from '../staff/read-only';
 
 /** `/ustaad/p/[id]`: one post with its comments open below (the bell's reply notices link here). */
 export function PostDetail({ id }: { id: string }) {
@@ -123,10 +124,17 @@ export function TagScreen({ slug }: { slug: string }) {
             <p className="text-sm text-muted">{t(`tagGroup_${tag.group}` as 'tagGroup_part')}</p>
           ) : null}
         </div>
-        <button type="button" onClick={() => void follow()} className={tag.followed ? btnQuiet : btnPrimary}>
-          <UstaadIcon name={tag.followed ? 'check' : 'plus'} />
-          {tag.followed ? t('tagFollowing') : t('tagFollow')}
-        </button>
+        {/* A staff reader follows no tag (Q-U-STAFF1). */}
+        <MemberOnly>
+          <button
+            type="button"
+            onClick={() => void follow()}
+            className={tag.followed ? btnQuiet : btnPrimary}
+          >
+            <UstaadIcon name={tag.followed ? 'check' : 'plus'} />
+            {tag.followed ? t('tagFollowing') : t('tagFollow')}
+          </button>
+        </MemberOnly>
         <p role="status" className="w-full text-sm text-muted empty:sr-only">
           {status}
         </p>

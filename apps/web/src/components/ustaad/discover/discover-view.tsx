@@ -46,6 +46,7 @@ import {
 } from '../messages/shared';
 import type { DiscoverFilters } from '../messages/view';
 import { SuggestInput } from './suggest-box';
+import { MemberOnly } from '../staff/read-only';
 
 const small = 'min-h-12 px-3.5 text-[14px]';
 
@@ -317,46 +318,49 @@ function PersonCard({
         </span>
         {followers === null ? null : <span>{t('followers', { n: followers })}</span>}
       </p>
-      <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          className={`${following ? btnQuiet : btnPrimary} ${small}`}
-          onClick={() => void toggle()}
-          aria-disabled={busy !== null}
-          data-track={following ? 'ustaad_discover_unfollow' : 'ustaad_discover_follow'}
-        >
-          {following ? (
-            <UserCheck aria-hidden="true" className="size-5" />
-          ) : (
-            <UserPlus aria-hidden="true" className="size-5" />
-          )}
-          {busy === 'follow' ? t('working') : following ? t('unfollow') : t('follow')}
-          <Who name={name} />
-        </button>
-        {/* Stays mounted after the request (focus is kept); it just says the request went. */}
-        <button
-          type="button"
-          className={`${btnQuiet} ${small}`}
-          onClick={() => {
-            if (!asked) void connect();
-          }}
-          aria-disabled={asked || busy !== null}
-          data-track="ustaad_discover_connect"
-        >
-          <Link2 aria-hidden="true" className="size-5" />
-          {busy === 'connect' ? t('working') : asked ? t('connectSent') : t('connect')}
-          <Who name={name} />
-        </button>
-        <Link
-          href={localePath(`/ustaad/messages?to=${encodeURIComponent(p.handle)}`, locale)}
-          className={`${btnQuiet} ${small}`}
-          data-track="ustaad_discover_message"
-        >
-          <MessageCircle aria-hidden="true" className="size-5" />
-          {t('message')}
-          <Who name={name} />
-        </Link>
-      </div>
+      {/* A staff reader follows, connects and messages nobody (Q-U-STAFF1). */}
+      <MemberOnly>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            className={`${following ? btnQuiet : btnPrimary} ${small}`}
+            onClick={() => void toggle()}
+            aria-disabled={busy !== null}
+            data-track={following ? 'ustaad_discover_unfollow' : 'ustaad_discover_follow'}
+          >
+            {following ? (
+              <UserCheck aria-hidden="true" className="size-5" />
+            ) : (
+              <UserPlus aria-hidden="true" className="size-5" />
+            )}
+            {busy === 'follow' ? t('working') : following ? t('unfollow') : t('follow')}
+            <Who name={name} />
+          </button>
+          {/* Stays mounted after the request (focus is kept); it just says the request went. */}
+          <button
+            type="button"
+            className={`${btnQuiet} ${small}`}
+            onClick={() => {
+              if (!asked) void connect();
+            }}
+            aria-disabled={asked || busy !== null}
+            data-track="ustaad_discover_connect"
+          >
+            <Link2 aria-hidden="true" className="size-5" />
+            {busy === 'connect' ? t('working') : asked ? t('connectSent') : t('connect')}
+            <Who name={name} />
+          </button>
+          <Link
+            href={localePath(`/ustaad/messages?to=${encodeURIComponent(p.handle)}`, locale)}
+            className={`${btnQuiet} ${small}`}
+            data-track="ustaad_discover_message"
+          >
+            <MessageCircle aria-hidden="true" className="size-5" />
+            {t('message')}
+            <Who name={name} />
+          </Link>
+        </div>
+      </MemberOnly>
     </article>
   );
 }

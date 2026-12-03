@@ -65,9 +65,10 @@ const RAIL_ITEM =
  * 1024 px with the same tabs plus Discover, Learn, My network, Messages and Saved. Labels and icons come from the
  * server (no i18n runtime here). The dock hides while a text field has focus on phones (globals.css).
  */
-/** What a staff reader never gets (Q-U-STAFF1): Create and Me in the tabs; My network, Messages, Saved in the rail. */
+/** What a staff reader never gets (Q-U-STAFF1): Create and Me in the tabs; Learn (progress is a member's own), My network,
+ * Messages, Saved in the rail. */
 const MEMBER_ONLY_TABS: readonly UstaadTabKey[] = ['create', 'me'];
-const MEMBER_ONLY_EXTRAS: readonly string[] = ['network', 'messages', 'saved'];
+const MEMBER_ONLY_EXTRAS: readonly string[] = ['learn', 'network', 'messages', 'saved'];
 
 export function UstaadNav({
   tabs: allTabs,

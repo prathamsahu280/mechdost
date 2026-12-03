@@ -24,7 +24,12 @@ let n = 0;
 let raipurId = '';
 let bilaspurId = '';
 
-async function person(role?: string, cityId: string | null = null, eligible = false): Promise<Person> {
+async function person(
+  role?: string,
+  cityId: string | null = null,
+  eligible = false,
+  staff2fa = true,
+): Promise<Person> {
   n += 1;
   const id = String(n).padStart(4, '0');
   const identity = {
@@ -33,7 +38,7 @@ async function person(role?: string, cityId: string | null = null, eligible = fa
     email: `ustaad-staff-read-${id}@example.com`,
     emailVerified: true,
   };
-  const token = ctx.verifier.add(`token-ustaad-staff-read-0000${id}`, { ...identity, staff2fa: true });
+  const token = ctx.verifier.add(`token-ustaad-staff-read-0000${id}`, { ...identity, staff2fa });
   const user = await ensureUser(ctx.db, identity);
   if (eligible) await grantUstaadEligibilityForTest(ctx.db, user.id);
   if (role) await grantRole(ctx.db, { userId: user.id, role, cityId, grantedBy: null });
@@ -49,7 +54,9 @@ const call = async (p: Person | null, method: string, path: string, payload?: un
   const text = await res.text();
   return {
     status: res.status,
-    body: (text ? JSON.parse(text) : null) as Record<string, unknown> & ErrorJson,
+    body: (text && (res.headers.get('content-type') ?? '').includes('json')
+      ? JSON.parse(text)
+      : null) as Record<string, unknown> & ErrorJson,
   };
 };
 const key = () => randomUUID();
@@ -86,6 +93,7 @@ let postId = '';
 let heldPostId = '';
 let questionCode = '';
 let mediaId = '';
+let pdfId = '';
 let jobCode = '';
 
 async function member(name: string): Promise<Person & { memberId: string }> {
@@ -198,6 +206,25 @@ beforeAll(async () => {
     .returning();
   mediaId = media?.id ?? '';
   await ctx.db.insert(s.ustaadPostMedia).values({ postId, mediaId, position: 0 });
+  const docKey = `d/${authorMemberId}/${randomUUID()}.pdf`;
+  host.objects.set(`docs:${docKey}`, { bytes: new Uint8Array([37, 80, 68, 70]), mime: 'application/pdf' });
+  const [doc] = await ctx.db
+    .insert(s.ustaadMedia)
+    .values({
+      ownerMemberId: authorMemberId,
+      host: 'supabase',
+      bucket: 'docs',
+      kind: 'document',
+      status: 'verified',
+      declaredBytes: 4,
+      declaredMime: 'application/pdf',
+      sha256: 'f'.repeat(64),
+      objectKey: docKey,
+      uploadExpiresAt: new Date(Date.now() + 3_600_000),
+    })
+    .returning();
+  pdfId = doc?.id ?? '';
+  await ctx.db.insert(s.ustaadPostMedia).values({ postId, mediaId: pdfId, position: 1 });
   jobCode = 'UJ-RPR-2026-STAFF2';
   const [trade] = await ctx.db
     .insert(s.tradeAccounts)
@@ -331,6 +358,7 @@ describe('staff readers (ustaad:read or ustaad:moderate, no membership)', () => 
       `/ustaad/questions/${questionCode}`,
       `/ustaad/jobs/${jobCode}`,
       `/ustaad/media/${mediaId}/url`,
+      `/ustaad/media/${pdfId}/pdf`,
       `/ustaad/profiles/${authorHandle}`,
       `/ustaad/members/${authorMemberId}/posts`,
       `/ustaad/members/${authorMemberId}/best-answers`,
@@ -360,6 +388,28 @@ describe('staff readers (ustaad:read or ustaad:moderate, no membership)', () => 
     expect((all.body.items as { code: string }[]).map((i) => i.code)).toContain(questionCode);
     const jobs = await call(cmRaipur, 'GET', '/ustaad/jobs');
     expect((jobs.body.items as { code: string }[]).map((i) => i.code)).toContain(jobCode);
+  });
+
+  it('staff reads move no member counter and write no member event (Discover cap, suggest cap, discover_served)', async () => {
+    const before = await ctx.db.select().from(s.ustaadDailyCounters);
+    const events = async () =>
+      (await ctx.db.select().from(s.ustaadEvents)).filter((e) => e.kind === 'discover_served').length;
+    const served = await events();
+    for (const p of [superAdmin, cmRaipur])
+      for (const path of [
+        '/ustaad/discover',
+        '/ustaad/discover/suggest?q=ram',
+        '/ustaad/discover/suggest?q=ra',
+      ])
+        expect((await call(p, 'GET', path)).status, path).toBe(200);
+    expect(await ctx.db.select().from(s.ustaadDailyCounters)).toHaveLength(before.length);
+    expect(await events()).toBe(served);
+  });
+
+  it('a staff grant without the two-step staff session reads nothing (generic 404)', async () => {
+    const withheld = await person('community_manager', raipurId, false, false);
+    for (const path of readRoutes()) expect((await call(withheld, 'GET', path)).status, path).toBe(404);
+    expect((await call(withheld, 'POST', `/ustaad/posts/${postId}/like`)).status).toBe(404);
   });
 
   it('never write as a member: 403 USTAAD_STAFF_READ_ONLY on every write and every own-list route', async () => {
