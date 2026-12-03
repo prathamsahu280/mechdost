@@ -48,7 +48,13 @@ import { readUstaadSettingValues } from './settings';
 import { ustaadMediaTextInfo, voiceInfoOf } from './media';
 import { savedIdSet } from './saved-flags';
 import { ustaadVisibleMember } from './graph-common';
-import { inUstaadStaffScope, resolveUstaadViewer, type UstaadStaffViewer, type UstaadViewer } from './viewer';
+import {
+  inUstaadStaffScope,
+  resolveUstaadViewer,
+  ustaadStaffSees,
+  type UstaadStaffViewer,
+  type UstaadViewer,
+} from './viewer';
 
 /** Who is acting: the signed-in user and their member row (the API guard read it fresh). */
 export interface UstaadActor {
@@ -842,6 +848,8 @@ export async function listUstaadMemberBestAnswers(
   if (memberId !== me.id) {
     const m = await ustaadVisibleMember(db, me.id, memberId);
     if (m.status !== 'active' || m.restrictedMode !== 'none') throw new NotFoundError('Member not found');
+    // A staff reader sees members of the cities in their scope only (Q-U-STAFF1).
+    if (me.staff && !ustaadStaffSees(me.staff.scope, m.cityId)) throw new NotFoundError('Member not found');
   }
   const cur = page.cursor ? decodeCursor(page.cursor) : null;
   if (page.cursor && !cur) throw new ValidationError('Bad cursor', 'BAD_CURSOR');

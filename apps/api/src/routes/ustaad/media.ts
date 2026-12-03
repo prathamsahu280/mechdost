@@ -131,6 +131,11 @@ export function ustaadMediaRoutes(deps: AppDeps) {
     if (!m) throw new ApiError(404, 'NOT_FOUND', 'Not found');
     return m;
   };
+  /** A staff reader's city scope: only media of items in their cities (security review, Q-U-STAFF1). */
+  const staffScopeOf = (c: Context<AppEnv>) => {
+    const staff = ustaadStaffViewerOf(c);
+    return staff ? { staffScope: staff.scope } : {};
+  };
   const hostOf = (): MediaHost => {
     if (!deps.mediaHost) throw new ApiError(503, 'MEDIA_UNAVAILABLE', 'Uploads are not available right now');
     return deps.mediaHost;
@@ -242,6 +247,7 @@ export function ustaadMediaRoutes(deps: AppDeps) {
         mediaId: c.req.valid('param').id,
         // A staff reader (Q-U-STAFF1) reads as "no member": live network media only, never messages or applications.
         viewerMemberId: ustaadStaffViewerOf(c) ? NO_MEMBER : member(c).id,
+        ...staffScopeOf(c),
       });
       if (!row) throw new ApiError(404, 'NOT_FOUND', 'Not found');
       const variant = c.req.valid('query').variant;
@@ -274,6 +280,7 @@ export function ustaadMediaRoutes(deps: AppDeps) {
         mediaId: c.req.valid('param').id,
         // A staff reader (Q-U-STAFF1) reads as "no member": live network media only, never messages or applications.
         viewerMemberId: ustaadStaffViewerOf(c) ? NO_MEMBER : member(c).id,
+        ...staffScopeOf(c),
       });
       if (row?.kind !== 'document' || row.bucket !== 'docs')
         throw new ApiError(404, 'NOT_FOUND', 'Not found');

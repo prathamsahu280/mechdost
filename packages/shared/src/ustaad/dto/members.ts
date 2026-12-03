@@ -179,6 +179,8 @@ export { canAnswerQuestions } from '../answer-rule';
 export const MeResponseDto = z.object({
   member: MemberViewDto.nullable(),
   staffPreview: z.boolean(),
+  /** Q-U-STAFF1: staff without a membership who may read the network (the web opens the read-only staff view). */
+  staffReadOnly: z.boolean().optional(),
   /** SIM-P7: from the admin setting, so the Home "questions waiting" block follows it. Absent = unknown (shown). */
   canAnswer: z.boolean().optional(),
 });

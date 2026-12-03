@@ -24,6 +24,7 @@ import {
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../errors';
 import type { Tx } from '../orders';
 import { rowsOf } from '../sql-rows';
+import type { CityScope } from '../routing';
 import { recordUstaadEvent } from './events';
 import { ustaadConsentGranted } from './profile';
 import { readUstaadSettingValues } from './settings';
@@ -374,7 +375,13 @@ export async function rejectUstaadMedia(
  */
 export async function readableUstaadMedia(
   tx: Tx,
-  input: { mediaId: string; viewerMemberId: string; now?: Date },
+  input: {
+    mediaId: string;
+    viewerMemberId: string;
+    now?: Date;
+    /** A staff reader (Q-U-STAFF1): only media whose host item is in a city of this scope (security review). */
+    staffScope?: CityScope;
+  },
 ): Promise<UstaadMediaRow | null> {
   const now = input.now ?? new Date();
   const [row] = await tx
@@ -406,9 +413,20 @@ export async function readableUstaadMedia(
   // Nobody blocked between the viewer and a host's author (post author, question asker, answer author).
   const open = (author: SQL) => sql`not exists (select 1 from ustaad_blocks bl
       where (bl.member_id = ${author} and bl.target_id = ${v}) or (bl.member_id = ${v} and bl.target_id = ${author}))`;
+  // A city-scoped staff reader signs only media of items in their cities (a member reads every reach city).
+  const scope = input.staffScope;
+  const inCity = (col: SQL) =>
+    !scope || scope.all
+      ? sql`true`
+      : scope.cityIds.length === 0
+        ? sql`false`
+        : sql`${col} in (${sql.join(
+            scope.cityIds.map((id) => sql`${id}::uuid`),
+            sql`, `,
+          )})`;
   const livePost = (p: SQL) =>
-    sql`(${p}.status = 'visible' and (${p}.kind <> 'story' or ${p}.expires_at > ${now.toISOString()}::timestamptz) and ${open(sql`${p}.author_id`)})`;
-  const liveQuestion = sql`(q.status <> 'removed' and ${open(sql`q.asker_id`)})`;
+    sql`(${p}.status = 'visible' and (${p}.kind <> 'story' or ${p}.expires_at > ${now.toISOString()}::timestamptz) and ${open(sql`${p}.author_id`)} and ${inCity(sql`${p}.city_id`)})`;
+  const liveQuestion = sql`(q.status <> 'removed' and ${open(sql`q.asker_id`)} and ${inCity(sql`q.city_id`)})`;
   const liveAnswer = sql`(a.status = 'visible' and ${open(sql`a.author_id`)} and ${liveQuestion})`;
   const res = await tx.execute(sql`
     select (
@@ -426,7 +444,8 @@ export async function readableUstaadMedia(
               where msg.media_id = ${m} and msg.deleted_at is null and msg.held_reason_code is null
                 and t.status = 'open'
                 and ${v} in (t.low_id, t.high_id))
-      or (exists (select 1 from ustaad_members mb where mb.photo_media_id = ${m} and mb.status in ('active', 'restricted'))
+      or (exists (select 1 from ustaad_members mb where mb.photo_media_id = ${m} and mb.status in ('active', 'restricted')
+              and ${inCity(sql`mb.city_id`)})
           and not exists (select 1 from ustaad_events se where se.entity_type = 'media'
               and se.entity_id = ${m} and se.kind = 'safety_flagged')
           and not exists (select 1 from settings st where st.city_id is null

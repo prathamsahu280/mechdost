@@ -250,7 +250,8 @@ export async function discoverUstaadTags(
       and (
         (p.id is not null and p.status = 'visible' and p.city_id = ${me.cityId}
           and ${ustaadNotBlockedSql(me.id, sql`p.author_id`)})
-        or (q.id is not null and q.status <> 'removed' and (q.city_id = ${me.cityId} or q.reach = 'state')
+        or (q.id is not null and q.status <> 'removed'
+          and (q.city_id = ${me.cityId} or (q.reach = 'state' and ${me.staff === null}))
           and ${ustaadNotBlockedSql(me.id, sql`q.asker_id`)})
       )
     group by t.slug, t.name_en, t.name_hi
@@ -347,6 +348,8 @@ export async function ustaadTopPosts(
 export async function ustaadTrendingTags(
   db: Tx,
   cityId: string,
+  /** State-wide questions of other cities count too (members); a staff reader counts their own city only. */
+  stateWide = true,
 ): Promise<{ items: { slug: string; nameEn: string; nameHi: string; uses: number }[] }> {
   const s = await readUstaadSettingValues(db, [
     'ustaad.tags.trending_window_days',
@@ -365,7 +368,8 @@ export async function ustaadTrendingTags(
       where pt.created_at > now() - make_interval(days => ${days})
         and (
           (p.id is not null and p.status = 'visible' and p.kind <> 'story' and p.city_id = ${cityId})
-          or (q.id is not null and q.status <> 'removed' and (q.city_id = ${cityId} or q.reach = 'state'))
+          or (q.id is not null and q.status <> 'removed'
+            and (q.city_id = ${cityId} or (q.reach = 'state' and ${stateWide})))
         )
     )
     select t.slug, t.name_en, t.name_hi, count(*)::int as uses,
@@ -391,5 +395,5 @@ export async function ustaadTrendingTags(
 /** Trending tags in the calling member's city (the API caches the answer per city). */
 export async function ustaadTrendingTagsFor(db: Tx, viewer: UstaadViewer) {
   const me = await resolveUstaadViewer(db, viewer);
-  return ustaadTrendingTags(db, me.cityId);
+  return ustaadTrendingTags(db, me.cityId, me.staff === null);
 }
