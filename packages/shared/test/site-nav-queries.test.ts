@@ -497,6 +497,20 @@ describe('page finding: long conversational sentences (Q-SEARCH-5)', () => {
     }
   });
 
+  it('a short product search with a word no page knows never puts a page above the products', () => {
+    for (const q of [
+      'bike repair kit',
+      'car service kit',
+      'bike service manual',
+      'car vacuum cleaner',
+      'bike phone holder',
+      'car air freshener',
+    ]) {
+      const best = matchDestinations(q, EN)[0];
+      expect(best === undefined || best.score < NAV_STRONG, `${q} → ${best?.id ?? ''}`).toBe(true);
+    }
+  });
+
   it('unrelated chatter finds no page', () => {
     for (const q of ['aaj mausam kaisa hai bhai', 'hello kaise ho aap sab', 'cricket score kya hua'])
       expect(matchDestinations(q, EN), q).toEqual([]);

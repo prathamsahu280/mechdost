@@ -684,13 +684,18 @@ function makeSkeleton(w: string): string {
     .replace(/[aeiouy]/gu, '')
     .replace(/(.)\1+/gu, '$1');
 }
-/** Same sound: 3+ consonants, or 2+ when one word is Devanagari and the other Latin ("कार" = "car"). */
+/**
+ * Same sound: 3+ consonants, or 2 when one word is Devanagari and the other a Latin word of 4+ letters ("पता" =
+ * "pata", "बुक" = "book"; not "kit" = "कोट").
+ */
 function soundsAlike(q: string, p: string): boolean {
   const a = skeleton(q);
   if (a.length < 2 || a !== skeleton(p)) return false;
   const consonants = a.replace('V', '').length;
   if (consonants >= 3) return true;
-  return consonants >= 2 && /^[a-z]+$/u.test(q) !== /^[a-z]+$/u.test(p);
+  const qLatin = /^[a-z]+$/u.test(q);
+  if (consonants < 2 || qLatin === /^[a-z]+$/u.test(p)) return false;
+  return (qLatin ? q : p).length >= 4;
 }
 const SOUND_SCORE = 0.85;
 
@@ -757,6 +762,12 @@ const QUERY_MIN = 2;
 /** Typed characters read and meaningful words scored at most (a long sentence keeps its last words). */
 const MAX_CHARS = 160;
 const MAX_WORDS = 14;
+/** Queries of up to this many words that hold an unknown word never rank a page above the products. */
+const SHORT_WITH_UNKNOWN = 3;
+/** Squeezes 80…102 into 80…84 (under `NAV_STRONG`), keeping the order of the scores. */
+function belowStrong(s: number): number {
+  return s <= 80 ? s : 80 + ((Math.min(s, 102) - 80) * 4) / 22;
+}
 /** "my" in English, Hinglish and Hindi (a stop word, but in a sentence it points at the person's own pages). */
 const POSSESSIVE: ReadonlySet<string> = new Set(
   [
@@ -845,19 +856,18 @@ function share(sum: number, k: number): number {
 }
 
 /**
- * For a sentence (3+ words) explained word by word across several phrases: up to 2 points off when no single phrase
- * holds the words together ("bike service … garage": Find workshops has the phrase "bike service", My Garage only the
- * single words), so the destination whose own phrase says it comes first.
+ * For a sentence (3+ words) explained word by word across several phrases: 1 point off when no single phrase holds
+ * two of its words ("bike service … garage": Find workshops has the phrase "bike service", My Garage only the single
+ * words), so the destination whose own phrase says it comes first.
  */
 function scatter(q: readonly Token[], phrases: readonly (readonly string[])[]): number {
   if (q.length < LONG_FROM) return 0;
-  let most = 0;
   for (const words of phrases) {
     let n = 0;
     for (const t of q) if (words.some((p) => wordScore(t, p) > 0)) n += 1;
-    most = Math.max(most, n);
+    if (n >= 2) return 0;
   }
-  return (1 - Math.min(1, most / 2)) * 2;
+  return 1;
 }
 
 const phraseCache = new Map<string, string[]>();
@@ -950,6 +960,9 @@ export function matchDestinations(
     // from them: "bulk quote chahiye" is the quote form, "meri booking" the booking list.
     if (score > 0 && q.length >= LONG_FROM && destinationAudience(c.href) === 'signedIn')
       score += mine ? 2 : -2;
+    // A short query with a word no page knows is most likely a product ("bike repair kit", "car service manual"):
+    // the page may still be offered, but after the products (order among pages kept).
+    if (q.length <= SHORT_WITH_UNKNOWN && k < q.length) score = belowStrong(score);
     if (roadside && c.id === 'roadside') score = Math.max(score, 99);
     if (score >= NAV_MIN) out.push({ id: c.id, score });
   }

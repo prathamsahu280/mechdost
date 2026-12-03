@@ -123,14 +123,14 @@ and other stuff too." Decision and research: `docs/decisions.md` 2026-12-02 "Hea
   transliteration and Devanagari loanwords match by sound (consonant skeleton: "sarvis" = "servise" = "service" =
   "सर्विस", "garej" = "garage", "रिफंड" = "refund", "ऑर्डर" = "order", "pasward" = "password"); nukta and chandrabindu
   are folded. In a sentence, "my / mera / मेरी" leans 2 points to the account pages (by path) and its absence 2 points
-  away ("bulk quote chahiye" → the quote form). A sentence explained only by scattered single words loses up to 2
-  points to a destination whose own phrase holds two of them ("bike service … garage" → workshops). A product word in
+  away ("bulk quote chahiye" → the quote form). A sentence explained only by scattered single words loses 1
+  point to a destination whose own phrase holds two of them ("bike service … garage" → workshops). A product word in
   a sentence stays a product search unless two other known words point at a page ("galat part mila complaint"); long
-  product sentences ("swift ke liye exide battery chahiye") never put a page above the products (test). Short queries
-  score as before. Sets (`site-nav-queries.test.ts`): tuning 154 = 100 %, second 40 = 97.5 %, first blind 50 = 96 %
-  (all unchanged), long sentences 40 = 32.5 → 90 % (now tuned), development set 63 = 33.3 → 93.7 %; **third blind set
+  product sentences ("swift ke liye exide battery chahiye") never put a page above the products (test). Short queries: the top result of every query in the three short sets is unchanged; scores move for queries with an unknown word or 3+ words, and 11 of them (typos such as "refnd", "pasword", and "car repair shop", "saved address change") moved from after the products to before them, all on the right page (base-vs-new diff). A query of up to 3 words holding a word no page knows ("bike repair kit", "car service kit") never puts a page above the products (squeezed under 85, order kept); such queries may now show a weak page after the products ("car vacuum cleaner" → My Garage). The palette field still stops at 80 characters (no test sentence is longer than 68). Sets (`site-nav-queries.test.ts`): tuning 154 = 100 %, second 40 = 97.5 %, first blind 50 = 96 %
+  (top-1 unchanged), long sentences 40 = 32.5 → 90 % (now tuned), development set 63 = 33.3 → 93.7 %; **third blind set
   64 long sentences (`site-nav-blind-3.test.ts`, blind, not tuned, run once): 89.1 % top-1, 90.6 % top-3** (88.9 % on
-  the 45 rows not near the development set). Lazy matcher chunk 8.4 → 11.0 KB gzip; ~3.6 ms per uncached keystroke on
+  the 45 rows not near the development set; with the Hindi titles 87.5 % / 89.1 %; a second run after the
+  short-product fix gave the same score). Lazy matcher chunk 8.4 → 11.1 KB gzip (8,386 → 11,054 bytes); ~3.6 ms per uncached keystroke on
   this PC (3.9 before).
 
 ## Analytics
