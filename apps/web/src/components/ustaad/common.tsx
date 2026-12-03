@@ -230,7 +230,10 @@ function NonMemberCard({ view }: { view: 'staff' | 'join' }) {
   const locale = useLocale();
   const staff = view === 'staff';
   return (
-    <div className={`${card} mx-auto grid max-w-2xl justify-items-center gap-3 text-center`}>
+    <div
+      data-staff-card={staff ? '' : undefined}
+      className={`${card} mx-auto grid max-w-2xl justify-items-center gap-3 text-center`}
+    >
       <h1 className="font-heading text-xl font-extrabold text-ink">
         {staff ? t('staffCardTitle') : t('joinTitle')}
       </h1>

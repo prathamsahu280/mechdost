@@ -134,9 +134,9 @@ export default async function UstaadLayout({ children, params }: Props) {
           aria-label={t('backToSite')}
           title={t('backToSite')}
           data-track="ustaad_back_to_site"
-          className="press inline-flex min-h-12 shrink-0 items-center gap-0.5 rounded-button pr-2 pl-0.5 text-ink hover:bg-pill focus-visible:outline-3 focus-visible:outline-focus"
+          className="press inline-flex min-h-12 shrink-0 items-center min-w-11 rounded-button pr-1.5 min-[480px]:gap-0.5 min-[480px]:pr-2 text-ink hover:bg-pill focus-visible:outline-3 focus-visible:outline-focus"
         >
-          <UstaadIcon name="chevronLeft" size={20} />
+          <UstaadIcon name="chevronLeft" size={16} />
           {/* Under 480 px the square mark stands in for the 121 px wordmark: with Messages and the bell the network's
               name had about 49 px at 320 px and printed under the Messages button (UI state audit 2026-11-29). */}
           <span className="hidden min-[480px]:contents">
@@ -234,7 +234,7 @@ export default async function UstaadLayout({ children, params }: Props) {
             }}
           />
         </div>
-        <div className="min-h-[calc(100dvh-56px-64px)] min-w-0">
+        <div className="u-content min-h-[calc(100dvh-56px-64px)] min-w-0">
           {/* Staff only (founder 2026-12-02): a note above the page, never in the crowded header. */}
           <StaffViewBadge label={t('staffView')} hint={t('staffViewHint')} />
           {content}

@@ -72,6 +72,14 @@ describe('who sees what on a network page (one rule per viewer kind)', () => {
     expect(common).toContain('data-track="ustaad_staff_console"');
   });
 
+  it('the "moderation tools in ⋯" note steps aside for the staff card (it would promise posts staff cannot see)', () => {
+    expect(src('components/ustaad/common.tsx')).toMatch(/data-staff-card=\{staff \? '' : undefined\}/);
+    expect(src('app/[locale]/ustaad/layout.tsx')).toMatch(/className="u-content /);
+    expect(src('app/[locale]/ustaad/ustaad.css')).toMatch(
+      /\.u-content:has\(\[data-staff-card\]\) \[data-staff-view\] \{\s*display: none;/,
+    );
+  });
+
   it('staff card and back link copy exist in English and Hindi', () => {
     for (const key of ['staffCardTitle', 'staffCardBody', 'staffCardAction', 'backToSite'] as const) {
       expect(en.ustaad.shell[key]).toBeTruthy();
