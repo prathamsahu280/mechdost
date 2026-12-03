@@ -113,6 +113,25 @@ and other stuff too." Decision and research: `docs/decisions.md` 2026-12-02 "Hea
   (`packages/shared/test/site-nav-queries.test.ts`). Audiences from the path: `guest` (/login), `signedIn` (/account,
   /notifications, /partners/status; guests reach these through sign in), the three portals, `admin` (+ the section's permission from `/v1/me`, `lib/site-nav-candidates.ts`). "Ask
   MechDost" is the last row when nothing matched well. Look: design A, Spotlight with live preview (Q-SEARCH-3, 2026-12-03; design-system "Search palette"). Product suggestions carry `pricePaise` and `priceFrom` (city offer, else lowest MRP). Blind scores: first set 76 % before its gaps were fixed (96 % after, now tuned); second blind set of long Hinglish sentences 32.5 % untuned (Q-SEARCH-5).
+- **Long sentences (Q-SEARCH-5, founder 2026-12-03 "improve free matching"; no AI, no dependency):** the key words
+  carry the match. A typed word no destination on offer knows is filler and only lowers the confidence (an unknown word
+  weighs 0.25 of a known one); the "half the words explained" rule and the share count only known words, and from 3
+  known words the share bends upward (square root). With filler around, a destination needs one sure word (exact,
+  prefix, synonym or same sound; a lone typo match is noise). Hinglish verb forms, helpers and fillers ("karwani",
+  "chahta hoon", "bhai", "kisi", "करवानी") are stop words; word roots with their endings taken off map to the phrase
+  words ("badalna/badlo" → change, "hatao" → delete, "gaadiyon" → vehicle, "niyam" → rules, "बुकिंग" → booking);
+  transliteration and Devanagari loanwords match by sound (consonant skeleton: "sarvis" = "servise" = "service" =
+  "सर्विस", "garej" = "garage", "रिफंड" = "refund", "ऑर्डर" = "order", "pasward" = "password"); nukta and chandrabindu
+  are folded. In a sentence, "my / mera / मेरी" leans 2 points to the account pages (by path) and its absence 2 points
+  away ("bulk quote chahiye" → the quote form). A sentence explained only by scattered single words loses up to 2
+  points to a destination whose own phrase holds two of them ("bike service … garage" → workshops). A product word in
+  a sentence stays a product search unless two other known words point at a page ("galat part mila complaint"); long
+  product sentences ("swift ke liye exide battery chahiye") never put a page above the products (test). Short queries
+  score as before. Sets (`site-nav-queries.test.ts`): tuning 154 = 100 %, second 40 = 97.5 %, first blind 50 = 96 %
+  (all unchanged), long sentences 40 = 32.5 → 90 % (now tuned), development set 63 = 33.3 → 93.7 %; **third blind set
+  64 long sentences (`site-nav-blind-3.test.ts`, blind, not tuned, run once): 89.1 % top-1, 90.6 % top-3** (88.9 % on
+  the 45 rows not near the development set). Lazy matcher chunk 8.4 → 11.0 KB gzip; ~3.6 ms per uncached keystroke on
+  this PC (3.9 before).
 
 ## Analytics
 

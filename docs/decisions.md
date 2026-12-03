@@ -4549,9 +4549,41 @@ Founder: first "design B … for now", then the same day "search, we can go ahea
   queries and weak on long sentences, where the rule "half of the words must be explained" fails because of the many
   words no phrase holds ("kisi garage mein", "hamesha ke liye"). Next step (not done, queued as Q-SEARCH-5): score
   long queries by their best-explained words instead of the share explained, and measure on a third blind set.
+  _(Done the same day: see "Long conversational searches" below.)_
 - **Founder answers, 2026-12-03:** Q-SEARCH-4 yes — guests are offered account pages as "Sign in to open" through
   `/login?next=…` (as built); Q-SEARCH-1 yes — recent searches stay stored on the device (as built: at most 5, scrubbed
   of phone numbers and emails, a Clear button).
+
+## 2026-12-03 — Long conversational searches: free matching improved (Q-SEARCH-5 answered)
+
+Founder: "Improve free matching" (option a; no AI cost). Branch `feat/search-long-hinglish`, pushed, not merged.
+
+- **Decided (scoring, `packages/shared/src/search/site-nav.ts`).** Key words carry the match: a word no destination on
+  offer knows is filler and only lowers the confidence (weight 0.25 of a known word); the half rule and the share count
+  known words only; from 3 known words the share is a square root; with filler around one word must be a sure hit
+  (exact, prefix, synonym, same sound). Hinglish and Hindi verb forms, helpers and fillers are stop words; Hinglish and
+  Hindi word roots (endings taken off) map to phrase words; transliteration variants and Devanagari loanwords match by
+  a consonant skeleton (score 0.85; 3+ consonants, or 2+ across scripts); nukta and chandrabindu folded. In a sentence
+  "my / mera / मेरी" is ±2 points for the account pages (decided by the path, so admin links and roles stay correct),
+  and a sentence explained only by scattered single words loses up to 2 points to a destination with a phrase holding
+  two of its words. A product word stays a product search unless two other known words point at a page. Input read
+  up to 160 characters and 14 meaningful words (was 80 and 8). Phrase table additions: "mechanic network rules",
+  "documents", "vehicle documents", "partner banna", "partner banein"; product words added (gasket, silencer, radiator,
+  indicator, piston, mudguard, visor, glove, carburettor, handle, grip, lever). Short queries score as before.
+- **Measured.** Unchanged: tuning 154 = 100 %, second set 40 = 97.5 %, first blind 50 = 96 %. Tuned: long sentences
+  (set 2 of 2026-12-03) 32.5 → 90 % top-1; a development set of 63 long sentences 33.3 → 93.7 %. **Blind, not tuned:
+  a third set of 64 long sentences written by a separate model, kept sealed (only counts checked) until the matcher was
+  committed, run once: 89.1 % top-1, 90.6 % top-3** (target 75 / 90: met). Caveat: the same model wrote the
+  development set from a near-identical brief (19 rows overlap it by ≥ 70 % of words, 4 exactly); on the 45 others
+  88.9 %. The development set was first meant to be the blind set; its text reached the lead when the agent handed
+  back, so it was relabelled as tuned and a sealed set written instead. Negative tests: 11 long product sentences put
+  no page above the products; unrelated chatter finds no page.
+- **Cost.** Lazy matcher chunk 8.4 → 11.0 KB gzip (esbuild, minified; the palette and the admin editor load it with
+  `import()`, the header and launcher do not: `search-budget.test.ts`). About 3.6 ms per uncached keystroke on this PC
+  (3.9 ms before). No dependency, no network.
+- **Remaining misses (blind set, not tuned on):** refunds vs order ("order cancel kiya paise nahi mile" → track order),
+  bookings vs workshops ("service booking ka estimate"), bulk quote with "sau tyres … wholesale rate" (product words),
+  a few sentences with only one known word ("sasta saman deal").
 
 ## 2026-12-02 — Mechanic Network placeholder: progressive reveal and richer sample posts (founder)
 

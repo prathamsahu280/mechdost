@@ -1,3 +1,7 @@
+## 2026-12-03 - Long conversational searches (Q-SEARCH-5 answered: free matching; branch feat/search-long-hinglish, pushed, not merged)
+
+Header-search page finding now reads long Hinglish / Hindi / English sentences by their key words (filler only lowers confidence, Hinglish verb forms and fillers as stop words, word roots, sound matching for transliteration and Devanagari loanwords, "my" leaning to account pages in a sentence). Short sets unchanged (154 = 100 %, 40 = 97.5 %, 50 = 96 %); long set 32.5 → 90 % (tuned); **new blind set of 64, run once untuned: 89.1 % top-1, 90.6 % top-3** (`packages/shared/test/site-nav-blind-3.test.ts`). Lazy matcher chunk 8.4 → 11.0 KB gzip. Decisions 2026-12-03 "Long conversational searches"; spec 02. Next (lead): review, merge, deploy; a fourth blind set later if the founder wants a fresh number.
+
 ## 2026-12-03 11:55 IST - 800 px photo backfill done on live
 
 `pnpm db:photos:backfill-800 --apply --yes`: 2,070 pictures (3 smoke + 2,067), created 1,379, copied as is 691, failed 0, storage added 44.3 MB; re-check shows 0 left. Night cron removed. Meta template ops_system_alert still pending (~9 h). Waiting on the founder: Q-SEC-1..3, 1024 px Add to cart vs chat pill, sign-ins vs resumed sessions in Visitors and sign-ins, design skills (Q-SKILLS-1), Partnr reminder.
