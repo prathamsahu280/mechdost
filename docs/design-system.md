@@ -422,3 +422,20 @@ but doesn't hurt our eyes".
   animate at once: chips and list rows have no `appear`.
 - **Admin control:** home category tiles take an admin-picked drawing (Admin → Home layout, "Icon for …"); policy
   sections an admin-picked icon (Admin → Content → Policy pages, "Icon"); otherwise the category code / section decides.
+
+## Order-placed receipt (2026-12-04, founder approved receipt A)
+
+The one "peak-end" moment of the shop (motion rule 19): after the customer's own Place-order tap the receipt prints in
+7 steps (110 ms move + 75 ms hold each, after 240 ms), curls up to 8 degrees, tugs (150 ms ease-in-out), snaps off
+along a zigzag edge, drops 6 px and settles (440 ms ease-out `cubic-bezier(.32,.72,0,1)`); Save as PDF and Share fade
+in 160 / 200 ms later. About 2.1 s in all, once per order: a founder-approved exception to rule 19's 600 ms. A tap on
+the paper, Skip or Escape ends it at once. WAAPI on `transform`/`opacity` only (`receipt-engine.ts`, loaded with
+`import()`); sound from Web Audio (whirr, tick, rip, snap; no files) only after the tap, with a Sound switch remembered
+on the device. Reduced motion, Save-Data, a 2 GB phone, a reload or a pasted link: the card simply appears (220 ms
+fade, instant under reduced motion), silently.
+
+Tokens (light / dark): `--color-paper` #fffdf8 / #f3efe6 (paper stays light in dark mode), `--color-paper-ink`
+#1d2633, `--color-paper-muted` #5a6a7d, `--color-paper-rule` #c9cfd8 (dashed item rules), `--color-printer` #16263d
+(the slot). Contrast pairs in `apps/web/test/tokens.test.ts`. The order code on the paper is monospace (a receipt
+convention, as in the approved sample). Header uses the success pair; buttons are the quiet outline buttons. Admin
+off-switch `checkout.receipt_print_animation` (spec 03, spec 08).

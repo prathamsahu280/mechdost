@@ -23,6 +23,8 @@ import { orderPaymentKey, showDeliveryBlock } from '@/lib/order-payment';
 import { OrderAgain } from '@/components/account/order-again';
 import { orderTotalLines } from '@/lib/order-totals';
 import { StatusTimeline } from './status-timeline';
+import { receiptFromApi } from '@/lib/receipt/model';
+import { ReceiptCard } from './receipt-card';
 import ApiCustomerDelivery from '../delivery/customer-delivery-api';
 
 /** Reviews of delivered products (spec 02 § Reviews): its own chunk, fetched only when something was delivered. */
@@ -117,7 +119,10 @@ export function OrderViewApi({
   );
   return (
     <div className="space-y-6">
-      {isNew && anyOpen ? (
+      {/* The receipt prints after the customer's own tap (admin switch checkout.receipt_print_animation, 2026-12-04). */}
+      {isNew && anyOpen && order.receiptPrint !== false ? (
+        <ReceiptCard model={receiptFromApi(order)} />
+      ) : isNew && anyOpen ? (
         <div role="status" className="flex items-center gap-3 rounded-card bg-success-bg p-5 text-success">
           <PartyPopper aria-hidden="true" className="size-6 shrink-0" />
           <p className="font-heading font-bold">{t('thanks')}</p>

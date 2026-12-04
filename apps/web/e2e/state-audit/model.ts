@@ -1330,6 +1330,26 @@ export const COMPONENTS: readonly ComponentDef[] = [
     sweep: 8,
   },
   {
+    // Order-placed receipt (decision 2026-12-04, receipt A). Opened by URL there is no Place-order tap, so the receipt
+    // is the settled card (no print, no sound): the state a reload or a shared link shows.
+    code: 'ORD-RECEIPT',
+    page: 'Order placed (/orders/[code]?new=1)',
+    component:
+      'Order-placed receipt card: Order placed header, paper receipt, Save as PDF, Share, Sound switch',
+    path: (r) => `/orders/${String(r.order)}?new=1`,
+    scope: 'main',
+    checks: BASE_CHECKS,
+    strategy: 'pairwise',
+    params: [
+      ...env,
+      { name: 'order', values: ['MD-RPR-2026-HND001'] },
+      { name: 'auth', values: ['customer'] },
+      { name: 'world', values: ['busy'] },
+    ],
+    mustShow: 'MD-RPR-2026-HND001',
+    sweep: 8,
+  },
+  {
     code: 'SR-VIEW',
     page: 'Service request (/service/[code])',
     component: 'Request status, proposal, itemised estimate (per-line approval), bill',

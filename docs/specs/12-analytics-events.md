@@ -548,3 +548,11 @@ typed in `USTAAD_CLIENT_EVENT_SCHEMAS`), `account_orders_more`, `account_service
 
 - **"Verified since" chip (2026-12-03):** static text on finder cards and the workshop page, no action, so no new event;
   the admin switch change is recorded by the settings audit like every operational setting. Click ids unchanged.
+
+## Order-placed receipt events (2026-12-04, spec 03 "order-placed receipt")
+
+Browser events (`CLIENT_EVENT_SCHEMAS`, ids only, no amounts or names): `receipt_shown { code, animated }` once per
+order on the page (`animated` = it printed after the customer's own tap; false = it simply appeared: reload, reduced
+motion, slow phone), `receipt_pdf_clicked { code }` (Save as PDF pressed; the print dialog's outcome is not visible to
+the page), `receipt_shared { code, method: share|copy, outcome: done|cancelled|failed }`, `receipt_sound_toggled { on }`.
+The admin switch `checkout.receipt_print_animation` is recorded by the settings audit like every operational setting.

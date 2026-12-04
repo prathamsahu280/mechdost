@@ -10,6 +10,7 @@ import { lazy, Suspense, useEffect, useRef, useState, type SyntheticEvent } from
 import type { SavedAddress } from '@mechdost/shared/account-api';
 import { AUTH_MODE } from '@/lib/auth/mode';
 import { track } from '@/lib/analytics';
+import { armReceipt } from '@/lib/receipt/arm';
 import { formatPrice } from '@/lib/format';
 import { coinBalanceOf, redeemCoins, useCoins } from '@/demo/coins';
 import { customerAllowed, useCustomerBlocks } from '@/demo/customer-blocks';
@@ -36,6 +37,8 @@ import type { AppliedCoupon } from '@/lib/coupon-api';
 
 // Real data mode: the coupon field (spec 03), loaded only when the customer opens checkout, never with the page shell.
 const CheckoutCoupon = lazy(() => import('./checkout-coupon'));
+/** The order-placed receipt after an online payment (decision 2026-12-04): its own chunk, loaded only once paid. */
+const PaidReceipt = lazy(() => import('./paid-receipt'));
 // Cash on delivery on request (founder ruling 2026-11-26): loaded only when the customer opens it.
 const CodRequestPanel = lazy(() => import('./cod-request-panel'));
 
@@ -272,6 +275,9 @@ export function CheckoutForm() {
         >
           {t('paidNext')}
         </Link>
+        <Suspense fallback={null}>
+          <PaidReceipt code={paid} />
+        </Suspense>
       </section>
     );
 
@@ -494,6 +500,9 @@ export function CheckoutForm() {
       setOnlineNote({ text: t('codNoMethod') });
       return;
     }
+    // The order-placed receipt prints (with sound) only after this tap: arm it now, inside the gesture, before any
+    // await (decision 2026-12-04, receipt A).
+    armReceipt();
     if (method === 'online') {
       void payOnlineNow({ name: value('name'), phone, address: value('address'), pincode }, business);
       return;

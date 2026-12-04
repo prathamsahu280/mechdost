@@ -90,6 +90,7 @@ describe('my orders API', () => {
     const tracked = (await (
       await ctx.app.request(`/v1/orders/${code}?locale=hi`, { headers: me })
     ).json()) as {
+      receiptPrint: boolean;
       orders: {
         code: string;
         status: string;
@@ -98,6 +99,19 @@ describe('my orders API', () => {
         timeline: { status: string }[];
       }[];
     };
+    // Admin switch checkout.receipt_print_animation (decision 2026-12-04): on by default, off from the settings row.
+    expect(tracked.receiptPrint).toBe(true);
+    await ctx.db
+      .insert(s.settings)
+      .values({ key: 'checkout.receipt_print_animation', cityId: null, value: false });
+    const off = (await (await ctx.app.request(`/v1/orders/${code}`, { headers: me })).json()) as {
+      receiptPrint: boolean;
+    };
+    expect(off.receiptPrint).toBe(false);
+    await ctx.db
+      .insert(s.settings)
+      .values({ key: 'checkout.receipt_print_animation', cityId: null, value: true })
+      .onConflictDoUpdate({ target: [s.settings.cityId, s.settings.key], set: { value: true } });
     const sub = tracked.orders[0]!;
     expect(sub).toMatchObject({
       code: orders[0]!.code,

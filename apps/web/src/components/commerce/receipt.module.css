@@ -1,0 +1,216 @@
+/*
+ * Order-placed receipt (decision 2026-12-04, receipt A; reference docs/design/upgrade-2026-12-04/c-moments-v2/).
+ * The paper sits in a clip under the printer slot. `data-state`: idle (still inside the printer) → printing → tearing
+ * → torn (a card). Motion is WAAPI in receipt-engine.ts on transform/opacity only; these rules are the resting states,
+ * so the receipt is complete without any JS motion (reduced motion, slow phones, a reload).
+ */
+.rc {
+  max-width: 26rem;
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.head {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.875rem 1rem;
+  border-radius: var(--radius-card);
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+.check {
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: none;
+}
+.check circle {
+  fill: var(--color-surface);
+}
+.check path {
+  fill: none;
+  stroke: var(--color-success);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 30;
+}
+
+.printer {
+  position: relative;
+  z-index: 3;
+  transition: opacity var(--duration-swing) ease 160ms;
+}
+.slot {
+  height: 14px;
+  margin: 6px 14px 0;
+  border-radius: 7px;
+  background: var(--color-printer);
+  box-shadow: inset 0 3px 4px #0008;
+}
+/* The teeth left behind on the printer after the tear */
+.stub {
+  height: 8px;
+  margin: -2px 34px 0;
+  background: var(--color-paper);
+  opacity: 0;
+  mask:
+    linear-gradient(#000 0 0) top / 100% 2px no-repeat,
+    conic-gradient(from -45deg at 50% 100%, #000 90deg, #0000 0) bottom / 14px 6px repeat-x;
+}
+.rc[data-state='torn'] .stub {
+  opacity: 1;
+}
+.rc[data-state='torn'] .printer {
+  opacity: 0.38;
+}
+
+.clip {
+  position: relative;
+  z-index: 2;
+  overflow: hidden;
+  margin: -9px 14px 0;
+  padding: 0 14px 30px;
+}
+.rc[data-state='printing'] .clip {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.lift {
+  position: relative;
+  transform-origin: 0 0;
+  filter: drop-shadow(0 0 1px #101f3440) drop-shadow(0 3px 4px #101f341a);
+}
+.rc[data-state='idle'] .lift {
+  transform: translateY(-101%);
+}
+.rc[data-state='torn'] .lift {
+  transform: translateY(6px);
+}
+
+.shade {
+  position: absolute;
+  inset: 14px 8px 4px;
+  border-radius: 6px;
+  box-shadow: 0 18px 26px #101f3433;
+  opacity: 0;
+  transition: opacity 320ms ease;
+}
+.rc[data-state='torn'] .shade {
+  opacity: 1;
+}
+
+.curl {
+  position: relative;
+  transform-origin: 50% 0;
+}
+.curlshade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(#0000 55%, #101f3414);
+  opacity: 0;
+}
+
+/* Zigzag bottom while it prints; torn: zigzag on both ends */
+.paper {
+  position: relative;
+  background: var(--color-paper);
+  color: var(--color-paper-ink);
+  padding: 1.375rem 1.125rem;
+  mask:
+    linear-gradient(#000 0 0) top / 100% calc(100% - 8px) no-repeat,
+    conic-gradient(from -45deg at 50% 100%, #000 90deg, #0000 0) bottom / 14px 8px repeat-x;
+}
+.rc[data-state='torn'] .paper {
+  mask:
+    conic-gradient(from 135deg at 50% 0, #000 90deg, #0000 0) top / 14px 8px repeat-x,
+    linear-gradient(#000 0 0) center / 100% calc(100% - 16px) no-repeat,
+    conic-gradient(from -45deg at 50% 100%, #000 90deg, #0000 0) bottom / 14px 8px repeat-x;
+}
+
+.muted {
+  color: var(--color-paper-muted);
+}
+.code {
+  font:
+    700 15px/1.3 ui-monospace,
+    SFMono-Regular,
+    Consolas,
+    monospace;
+  letter-spacing: 0.04em;
+  overflow-wrap: anywhere;
+}
+.row {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.625rem;
+  padding-block: 0.3125rem;
+}
+.item {
+  border-bottom: 1px dashed var(--color-paper-rule);
+}
+.total {
+  border-top: 2px solid var(--color-paper-ink);
+  margin-top: 0.375rem;
+  padding-top: 0.5625rem;
+  font-weight: 700;
+  align-items: baseline;
+}
+
+/* Save as PDF and Share arrive once the receipt has settled; they keep their space so nothing moves */
+.after {
+  opacity: 0;
+  transform: translateY(4px);
+  visibility: hidden;
+  transition:
+    opacity 200ms ease,
+    transform 200ms var(--ease-out-soft),
+    visibility 0s 200ms;
+}
+.rc[data-state='torn'] .after {
+  opacity: 1;
+  transform: none;
+  visibility: visible;
+  transition:
+    opacity 200ms ease 160ms,
+    transform 260ms var(--ease-out-soft) 160ms,
+    visibility 0s;
+}
+.rc[data-state='torn'] .after + .after {
+  transition-delay: 200ms;
+}
+
+/* A receipt shown without the print (reload, reduced motion): a short fade, instant under reduced motion */
+.appear {
+  animation: receipt-appear 220ms ease both;
+}
+@keyframes receipt-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Save as PDF prints only the receipt (a copy placed in #receipt-print-box) */
+:global(#receipt-print-box) {
+  display: none;
+}
+@media print {
+  :global(html.receipt-printing body > *:not(#receipt-print-box)) {
+    display: none !important;
+  }
+  :global(html.receipt-printing #receipt-print-box) {
+    display: block;
+    max-width: 26rem;
+    margin: 0 auto;
+  }
+  :global(#receipt-print-box) .paper {
+    mask: none;
+    border: 1px dashed var(--color-paper-rule);
+  }
+}

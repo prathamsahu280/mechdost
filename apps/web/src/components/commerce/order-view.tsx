@@ -21,6 +21,9 @@ import {
   type DemoOrder,
 } from '@/demo/store';
 import { OrderAgain } from '@/components/account/order-again';
+import { useOrderRules } from '@/demo/order-rules';
+import { receiptFromDemo } from '@/lib/receipt/model';
+import { ReceiptCard } from './receipt-card';
 import { track } from '@/lib/analytics';
 import { useDisclosureFocus } from '@/lib/use-disclosure-focus';
 import { formatDate, formatPrice } from '@/lib/format';
@@ -52,6 +55,8 @@ export function OrderView({
   const isNew = useSearchParams().get('new') === '1';
   const order = useOrders().find((o) => o.code === code);
   const hydrated = useHydrated();
+  // Admin switch `checkout.receipt_print_animation` (demo copy, decision 2026-12-04).
+  const { receiptPrint } = useOrderRules();
   // The delivery code proves the customer has the parcel: shops, workshops and staff never see it (QA 2026-11-14,
   // U11). Guests who placed the order on this device (no account) still do.
   const viewer = useSession();
@@ -86,7 +91,9 @@ export function OrderView({
     <div className="grid gap-6 nav:grid-cols-[1fr_380px] nav:items-start">
       <div className="space-y-6">
         {/* Not on an order that has since been cancelled or rejected (QA 2026-11-14, B5). */}
-        {isNew && !order.cancellation && !order.rejection ? (
+        {isNew && !order.cancellation && !order.rejection && receiptPrint ? (
+          <ReceiptCard model={receiptFromDemo(order, (slug, name) => productNameFor(slug, name, locale))} />
+        ) : isNew && !order.cancellation && !order.rejection ? (
           <div
             role="status"
             className="animate-page-in flex items-center gap-3 rounded-card bg-success-bg p-5 text-success"

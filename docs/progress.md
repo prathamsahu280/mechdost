@@ -1,3 +1,14 @@
+## 2026-12-04 - Order-placed receipt A built (founder approved; local branch design/upgrade, not pushed)
+
+Receipt that prints, then tears itself (variant A of c-moments-v2) on every order-placed surface: order page `?new=1`
+(demo + API cash on delivery) and the API online-payment panel. Sound/print only after the customer's own tap (arm in
+the submit handler), mute remembered, reduced motion / slow phone / reload = plain card. Admin switch
+`checkout.receipt_print_animation` (default on; API `receiptPrint`, demo order rules). Events `receipt_*`. New paper
+tokens. Docs: decisions 2026-12-04, specs 03/08/12, design system "Order-placed receipt", Q-RCPT-1 (checkout and order
+page were already over the JS budget at HEAD: 192.9 / 224.2 KB gz; now 193.5 / 227.7, report-only rows). State audit
+row ORD-RECEIPT + checklist. Next (lead): review, real-device sound check (iPhone Safari, Android Chrome), API-mode
+run with a real online payment, then merge.
+
 ## 2026-12-03 - "Verified since {year}" chip + Hindi workshop names in service history (Partnr idea 7; branch feat/verified-since, not pushed, not merged)
 
 Founder: "yes we can do the 7th point". Migration **0144_workshop_verified_at** (expand only): `workshops.verified_at` +

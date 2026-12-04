@@ -312,3 +312,40 @@ the date in IST); checkout treats every non-shop signed-in role as a buyer.
 Real sign-in checks cash on delivery for the PIN of the customer's own saved delivery address (`GET /me/addresses`:
 default delivery address, else the first). With none saved, the launch city's PIN is used and the line says so; the
 request form starts with an empty PIN. Account lists (orders, service requests, quotes) page by cursor with "Show more".
+
+## Built: order-placed receipt that prints, then tears itself (2026-12-04, founder approved receipt A)
+
+The success screen after "Place order" is a paper receipt (reference `docs/design/upgrade-2026-12-04/c-moments-v2/`,
+variant A). Where it shows:
+
+- **Order page `/orders/{code}?new=1`** (demo cash on delivery, API cash on delivery): the receipt takes the place of
+  the "Thank you! Your order is placed." banner; the timeline and the rest of the page are unchanged.
+- **Online payment** (API mode, the inline "Payment received. Your order is placed." panel): the receipt appears under
+  the panel once `GET /v1/orders/{code}` answers (`paid-receipt.tsx`, its own chunk); while it loads, if the read
+  fails or the switch is off, the panel stays as before.
+
+What it prints: "MechDost", the date, the order code, every item (page language; all parts of a multi-shop order) with
+quantity and amount, delivery (Free at 0), MechDost Coins used, the total (placed total, integer paise formatted ₹), how
+it is paid (Cash on delivery / Paid online / Online payment), the GST line for a business purchase (same wording as the
+order page) and "Keep this receipt. Your order page shows every step." Delivery and Coins rows are printed only when
+items + delivery − Coins equal the total; otherwise (a coupon or a cash-on-delivery fee the order answer does not
+itemise) only items and the total (`apps/web/src/lib/receipt/model.ts`, tested).
+
+Motion and sound: after the customer's own Place-order or Pay tap (`armReceipt()` runs synchronously in the submit
+handler and opens the audio context inside the gesture) the paper feeds out in 7 steps with a motor whirr and a tick per
+step (Web Audio, no files), curls slightly, tugs and snaps off along a zigzag edge, drops 6 px and settles as a card;
+Save as PDF and Share fade in. A tap on the paper, the Skip button or Escape jumps to the end. A reload, the back
+button or a pasted link, reduced motion, Save-Data or a 2 GB phone: the receipt simply appears, silently. The Sound
+switch (`aria-pressed`) is remembered on the device (`localStorage md-sound`); default on, off with reduced motion.
+Safari mixes the sound with the customer's music (`audioSession.type = 'ambient'`).
+
+Actions: **Save as PDF** prints only the receipt (a copy in `#receipt-print-box`, everything else hidden in print);
+**Share** uses `navigator.share` (title + "MechDost order {code} · Total {total} · {payment}", no link), else copies the
+text; outcomes are announced in the receipt's status line.
+
+Admin switch: `checkout.receipt_print_animation` (Admin → Settings → Orders, default on, global): off shows the plain
+banner/panel as before; the API sends it as `receiptPrint` on `GET /v1/orders/{code}`; the browser demo keeps its copy
+in the demo order rules (Admin → Settings in the demo). Files: `components/commerce/receipt-card.tsx` (markup, actions),
+`receipt-engine.ts` (motion + sound, loaded with `import()` only), `receipt.module.css`, `lib/receipt/arm.ts`.
+Tests: `receipt-model`, `receipt-arm`, `receipt-bundle` (no static import of the engine), `demo-store` (switch),
+API `my-orders` (switch on the answer). State audit row `ORD-RECEIPT`.

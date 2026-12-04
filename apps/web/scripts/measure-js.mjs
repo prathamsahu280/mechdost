@@ -20,6 +20,12 @@ const PAGES = [
   '/cart',
   '/hi',
 ];
+/**
+ * Report only (decision 2026-12-04, order-placed receipt): printed, never fail the run. Both were already over the
+ * budget before the receipt (HEAD 1cba631e: /checkout 192.9, order page 224.2 KB gz); a budget fix is queued (Q-RCPT-1).
+ */
+const REPORT_ONLY = new Set(['/checkout', '/orders/MD-RPR-2026-HND001?new=1']);
+PAGES.push(...REPORT_ONLY);
 
 const browser = await chromium.launch();
 let over = false;
@@ -45,8 +51,9 @@ for (const path of PAGES) {
   const ownUrls = [...scripts.keys()].filter((u) => own.has(u));
   const laterUrls = [...scripts.keys()].filter((u) => !own.has(u));
   const total = sum(ownUrls);
-  const flag = total > BUDGET_KB ? '  OVER' : '';
-  if (total > BUDGET_KB) over = true;
+  const reportOnly = REPORT_ONLY.has(path);
+  const flag = total > BUDGET_KB ? (reportOnly ? '  over (report only)' : '  OVER') : '';
+  if (total > BUDGET_KB && !reportOnly) over = true;
   console.log(
     `${path.padEnd(40)} ${res?.status()}  page ${total.toFixed(1)} KB gz (${ownUrls.length})  + later ${sum(laterUrls).toFixed(1)} KB (${laterUrls.length})${flag}`,
   );

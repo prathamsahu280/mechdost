@@ -37,6 +37,13 @@
   --color-pill: #e8edf3;
   --color-success-bg: #e8f5ed;
   --color-success: #14683c;
+  /* Order-placed receipt (decision 2026-12-04, receipt A): warm paper, its ink and muted ink, the tear-line rule
+     and the printer slot. Paper stays light in dark mode (it is paper); the slot is the navy of the printer. */
+  --color-paper: #fffdf8;
+  --color-paper-ink: #1d2633;
+  --color-paper-muted: #5a6a7d;
+  --color-paper-rule: #c9cfd8;
+  --color-printer: #16263d;
   --color-warning-bg: #fff3df;
   --color-warning-line: #efdbb5;
   --color-warning: #674e2d;
@@ -224,6 +231,7 @@
   --color-pill: #1a2b44;
   --color-success-bg: #0f2a1d;
   --color-success: #84d6a6;
+  --color-paper: #f3efe6;
   --color-warning-bg: #2d2311;
   --color-warning-line: #5a4622;
   --color-warning: #f1d29b;
@@ -322,6 +330,7 @@
     --color-pill: #1a2b44;
     --color-success-bg: #0f2a1d;
     --color-success: #84d6a6;
+    --color-paper: #f3efe6;
     --color-warning-bg: #2d2311;
     --color-warning-line: #5a4622;
     --color-warning: #f1d29b;

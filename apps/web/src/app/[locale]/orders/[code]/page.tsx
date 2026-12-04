@@ -41,6 +41,7 @@ export default async function OrderPage({ params }: Props) {
             DATA_MODE === 'api'
               ? [
                   'order',
+                  'receipt',
                   'cart',
                   'demo',
                   'reviews',
@@ -54,6 +55,7 @@ export default async function OrderPage({ params }: Props) {
                 ]
               : [
                   'order',
+                  'receipt',
                   'cart',
                   'demo',
                   'savings',

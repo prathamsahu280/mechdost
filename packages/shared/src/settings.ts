@@ -166,6 +166,11 @@ export const OPERATIONAL_SETTINGS = {
    */
   'workshops.verified_since_chip': { kind: 'boolean', default: true, globalOnly: true },
   /*
+   * The order-placed receipt that prints, then tears itself (founder 2026-12-04, receipt A). Off: the success screen
+   * is the plain "Thank you! Your order is placed." banner as before. Also the founder's live off-switch.
+   */
+  'checkout.receipt_print_animation': { kind: 'boolean', default: true, globalOnly: true },
+  /*
    * My Garage AI (decision 2026-11-29). All of it is also off unless GARAGE_AI_ENABLED=true and the key is set; these
    * are the admin's switches and caps on top. One switch per feature; a site-wide daily number of model calls; per-person
    * daily limits; and the most one vehicle may spend per month (paise; the server estimates tokens x price and refuses

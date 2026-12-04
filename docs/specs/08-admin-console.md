@@ -652,6 +652,12 @@ effect within about 30 s on the API and the workshop page (`Cache-Control: max-a
 a browser or proxy may serve a stale answer up to 120 s more (`stale-while-revalidate=120`). Test
 `apps/api/test/workshop-verified-since.test.ts`.
 
+**Order-placed receipt switch (2026-12-04):** Admin → Settings → Orders, `checkout.receipt_print_animation` ("Checkout:
+receipt that prints on “Order placed”", on by default, global only). Off: the success screen is the plain "Thank you!
+Your order is placed." banner (and the plain online-payment panel) as before. Sent as `receiptPrint` on
+`GET /v1/orders/{code}` (read on every order answer, no cache), so it takes effect on the next order page load. The
+browser demo has its own copy in Admin → Settings (demo order rules). Spec 03 "order-placed receipt".
+
 ## PIN areas (2026-11-29, spec 15 "PIN boundaries")
 
 Admin → Settings → Service area group → **PIN areas** (real sign-in builds). A city's PINs (city code input) with: polygon yes/no,

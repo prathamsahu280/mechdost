@@ -38,6 +38,8 @@ export default async function CheckoutPage() {
             // Cash on delivery on request (founder ruling 2026-11-26).
             'codRequest',
             'accountApi',
+            // The order-placed receipt after an online payment (decision 2026-12-04).
+            'receipt',
           ]}
         >
           <CheckoutForm />

@@ -57,6 +57,8 @@ const SETTING_FIELDS: {
 ];
 const scaled = (f: { money: boolean; percent?: boolean }) => f.money || f.percent === true;
 const RULE_ID = 'setting-customerSelfCancel';
+/** The order-placed receipt switch (`checkout.receipt_print_animation`, decision 2026-12-04), demo copy. */
+const RECEIPT_ID = 'setting-receiptPrint';
 
 type Draft = Record<keyof SiteSettings, string>;
 
@@ -67,6 +69,7 @@ const toDraft = (s: SiteSettings): Draft =>
 
 function DemoSettings({ actor }: { actor: string }) {
   const t = useTranslations('portal');
+  const help = useTranslations('adminSettings');
   const locale = useLocale();
   const num = (n: number) => new Intl.NumberFormat(locale === 'hi' ? 'hi-IN' : 'en-IN').format(n);
   const config = useSiteConfig();
@@ -74,11 +77,13 @@ function DemoSettings({ actor }: { actor: string }) {
   const [version, setVersion] = useState(config.versions.settings);
   const [draft, setDraft] = useState<Draft>(() => toDraft(config.settings));
   const [ruleDraft, setRuleDraft] = useState<boolean | null>(null);
+  const [receiptDraft, setReceiptDraft] = useState<boolean | null>(null);
   const [status, setStatus] = useState<SettingsStatus | null>(null);
   const [focus, setFocus] = useState<{ id: string; n: number } | null>(null);
 
   const savedDraft = toDraft(config.settings);
   const ruleValue = ruleDraft ?? rules.customerSelfCancel;
+  const receiptValue = receiptDraft ?? rules.receiptPrint;
   const bounds = (f: (typeof SETTING_FIELDS)[number]) =>
     SETTING_LIMITS[f.key].map((v) => (scaled(f) ? v / 100 : v)) as [number, number];
 
@@ -123,12 +128,27 @@ function DemoSettings({ actor }: { actor: string }) {
       hint: t('api_set_default', { value: t('notify_off') }),
       risk: riskOfChange('customerSelfCancel', rules.customerSelfCancel, ruleValue),
     },
+    {
+      id: RECEIPT_ID,
+      category: 'orders',
+      label: t('api_set_checkout_receipt_print_animation'),
+      help: help('help_checkout_receipt_print_animation'),
+      kind: 'switch',
+      value: String(receiptValue),
+      saved: String(rules.receiptPrint),
+      hint: t('api_set_default', { value: t('notify_on') }),
+      risk: null,
+    },
   ];
 
   function onChange(id: string, value: string) {
     setStatus(null);
     if (id === RULE_ID) {
       setRuleDraft(value === 'true');
+      return;
+    }
+    if (id === RECEIPT_ID) {
+      setReceiptDraft(value === 'true');
       return;
     }
     const key = id.replace('setting-', '') as keyof SiteSettings;
@@ -160,7 +180,15 @@ function DemoSettings({ actor }: { actor: string }) {
       }
       fields += 1;
     }
+    if (receiptDraft !== null && receiptDraft !== rules.receiptPrint) {
+      if (!saveOrderRules({ receiptPrint: receiptDraft })) {
+        setStatus({ tone: 'error', text: t('rules_saveFailed') });
+        return;
+      }
+      fields += 1;
+    }
     setRuleDraft(null);
+    setReceiptDraft(null);
     setStatus({ tone: 'ok', text: t('site_saved') });
     track('admin_site_change', { area: 'settings', action: 'save', fields });
   }
@@ -168,6 +196,7 @@ function DemoSettings({ actor }: { actor: string }) {
   function onDiscard() {
     setDraft(savedDraft);
     setRuleDraft(null);
+    setReceiptDraft(null);
     setStatus(null);
   }
 

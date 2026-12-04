@@ -101,6 +101,8 @@ export const MyOrderDto = Summary.loose().extend({
   /** MechDost Coins used at checkout (spec 20); optional so answers from an older API still parse. */
   coins: z.object({ coins: z.number().int(), discountPaise: z.number().int() }).nullable().optional(),
   orders: z.array(TrackedOrder),
+  /** Admin switch `checkout.receipt_print_animation` (2026-12-04); missing in an older answer = on. */
+  receiptPrint: z.boolean().optional(),
 });
 export type MyOrder = z.infer<typeof MyOrderDto>;
 

@@ -5292,3 +5292,29 @@ must reach the page end within 56 px, independent of the window height; the netw
 the content column's own padding, and drifts only on windows under 705 px: accepted), `end-bar` (a bottom-sticky bar
 with nothing after it rests where it rode). Unit test `apps/web/test/page-end.test.ts` (live numbers). Design system §
 "Page end". Checklist regenerated.
+
+## 2026-12-04 — Order-placed receipt A built (founder approved), admin switch `checkout.receipt_print_animation`
+
+Founder (2026-12-04, morning design review) approved receipt variant A of `docs/design/upgrade-2026-12-04/c-moments-v2/`
+("prints, then tears itself"). Built on branch `design/upgrade` (local), spec 03 "order-placed receipt".
+
+- **Where:** every success surface: `/orders/{code}?new=1` (demo and API cash on delivery; replaces the "Thank you!"
+  banner) and the API online-payment panel (receipt under "Payment received…", read from `GET /v1/orders/{code}`).
+- **Data:** real order data only (code, items of every part in the page language, delivery, Coins, placed total in
+  integer paise formatted ₹, payment, GST line); side rows only when they add up to the total, else items + total.
+- **Sound only after the customer's own tap:** `armReceipt()` runs synchronously in the Place-order/Pay handler and
+  opens the Web Audio context inside the gesture; the success screen claims it once per order code. No tap (reload,
+  pasted link), reduced motion, Save-Data or ≤ 2 GB memory: the receipt simply appears, silently. No audio files.
+  Sound switch remembered on the device (`md-sound`); Safari `audioSession.type = 'ambient'` so music keeps playing.
+- **Motion:** about 2.1 s, once per order: an approved exception to motion rule 19 (600 ms). WAAPI on transform and
+  opacity; the engine (1.6 KB gz) loads only with `import()` after the tap.
+- **New colour tokens** (rule 2): `--color-paper` #fffdf8 (dark #f3efe6), `--color-paper-ink` #1d2633,
+  `--color-paper-muted` #5a6a7d, `--color-paper-rule` #c9cfd8, `--color-printer` #16263d; AA contrast in the tokens test.
+- **Admin control (rule 8):** `checkout.receipt_print_animation` (boolean, default on, global; Admin → Settings →
+  Orders) is the founder's live off-switch: off = the plain banner/panel as before. API field `receiptPrint` on the
+  order answer; the browser demo keeps a copy in its order rules.
+- **Analytics (rule 9):** `receipt_shown`, `receipt_pdf_clicked`, `receipt_shared`, `receipt_sound_toggled` (spec 12).
+- **JS (demo build, KB gz, HEAD → after):** the 8 budgeted pages unchanged (/ 167.9, /shop 172.1, product 171.2,
+  compare 159.6, /workshops 172.2, /cart 174.5, /hi 167.9); `/checkout` 192.9 → 193.5 and `/orders/{code}` 224.2 →
+  227.7. Both were already over 180 before this change and were never measured; they are now in `measure-js.mjs` as
+  report-only rows, and the trim is queued as Q-RCPT-1.

@@ -126,6 +126,9 @@ const TEXT_PAIRS: [fg: string, bg: string][] = [
   ['accent-soft-text', 'lift-bg'],
   ['#ffffff', 'navy-raised'],
   ['hero-copy', 'navy-raised'],
+  // Order-placed receipt (decision 2026-12-04): ink and muted ink on the paper, both themes
+  ['paper-ink', 'paper'],
+  ['paper-muted', 'paper'],
 ];
 
 const NON_TEXT_PAIRS: [fg: string, bg: string][] = [

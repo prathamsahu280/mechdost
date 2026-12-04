@@ -1091,6 +1091,19 @@ export const CLIENT_EVENT_SCHEMAS = {
   // "Order again" pressed on the account orders list or the order page (2026-11-22); the server records the outcome
   // as `order_again` (ids and counts), so this one is the UI action only.
   order_again_clicked: z.object({ code: id, source: z.enum(['list', 'page']) }).strict(),
+  // Order-placed receipt (decision 2026-12-04, receipt A): shown once per order (`animated` = it printed after the
+  // customer's own tap; false = it simply appeared: reload, reduced motion, slow phone), Save as PDF pressed, Share
+  // (native sheet or copied text, with the outcome) and the Sound switch.
+  receipt_shown: z.object({ code: id, animated: z.boolean() }).strict(),
+  receipt_pdf_clicked: z.object({ code: id }).strict(),
+  receipt_shared: z
+    .object({
+      code: id,
+      method: z.enum(['share', 'copy']),
+      outcome: z.enum(['done', 'cancelled', 'failed']),
+    })
+    .strict(),
+  receipt_sound_toggled: z.object({ on: z.boolean() }).strict(),
   assistant_opened: z.object({ path }).strict(),
   // Customer assistant (spec 18, founder 2026-12-01): never the message text. `source` = who answered (free FAQ, the
   // model, the built-in fallback when the API is off or unreachable); `style` = the language detected.

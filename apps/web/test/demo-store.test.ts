@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { blockCustomer, customerAllowed } from '../src/demo/customer-blocks';
 import { priceCart } from '../src/demo/cart-pricing';
-import { saveOrderRules } from '../src/demo/order-rules';
+import { orderRules, saveOrderRules } from '../src/demo/order-rules';
 import {
   cancelDemoOrder,
   customerMayCancel,
@@ -188,5 +188,13 @@ describe('customer cancel is off by default (Q25, user 2026-11-13)', () => {
     // Turning the rule off later does not change orders already placed (snapshot, like the API).
     saveOrderRules({ customerSelfCancel: false });
     expect(customerMayCancel(order)).toBe(true);
+  });
+
+  it('the receipt switch (checkout.receipt_print_animation) is on by default and saves apart from the cancel rule', () => {
+    fakeWindow();
+    expect(orderRules().receiptPrint).toBe(true);
+    saveOrderRules({ customerSelfCancel: true });
+    saveOrderRules({ receiptPrint: false });
+    expect(orderRules()).toEqual({ customerSelfCancel: true, receiptPrint: false });
   });
 });

@@ -290,6 +290,8 @@ const myOrder = createRoute({
         /** MechDost Coins used at checkout (spec 20); null when none. */
         coins: z.object({ coins: z.number().int(), discountPaise: z.number().int() }).nullable(),
         orders: z.array(Tracked),
+        /** Admin switch `checkout.receipt_print_animation` (decision 2026-12-04): the order-placed receipt prints. */
+        receiptPrint: z.boolean(),
       }),
       'Order',
     ),
@@ -417,9 +419,11 @@ export function checkoutRoutes(deps: AppDeps, cache: SessionCache) {
         locale: c.req.valid('query').locale,
         keyring: deps.keyring ?? null,
       });
+      const receiptPrint = await globalFlagSetting(deps.db, 'checkout.receipt_print_animation');
       return c.json(
         {
           ...o,
+          receiptPrint,
           placedAt: o.placedAt.toISOString(),
           orders: o.orders.map((x) => ({
             ...x,
