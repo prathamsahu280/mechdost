@@ -556,3 +556,11 @@ order on the page (`animated` = it printed after the customer's own tap; false =
 motion, slow phone), `receipt_pdf_clicked { code }` (Save as PDF pressed; the print dialog's outcome is not visible to
 the page), `receipt_shared { code, method: share|copy, outcome: done|cancelled|failed }`, `receipt_sound_toggled { on }`.
 The admin switch `checkout.receipt_print_animation` is recorded by the settings audit like every operational setting.
+
+## Coins moment events (2026-12-04, spec 20 "Coins moment on the order page")
+
+Browser events (`CLIENT_EVENT_SCHEMAS`, counts and flags only, never the balance): `coins_moment_shown { code, coins,
+animated, sound }` once per card shown (`code` = the delivered part; `animated` false = settled card: switch off,
+reduced motion, slow phone, already shown, coins already credited; `sound` true only after the customer's own
+delivering tap with sound on) and `coins_moment_sound_toggled { on }`. The switch `orders.coins_earned_animation` is
+in the settings audit.

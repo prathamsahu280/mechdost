@@ -439,3 +439,21 @@ Tokens (light / dark): `--color-paper` #fffdf8 / #f3efe6 (paper stays light in d
 (the slot). Contrast pairs in `apps/web/test/tokens.test.ts`. The order code on the paper is monospace (a receipt
 convention, as in the approved sample). Header uses the success pair; buttons are the quiet outline buttons. Admin
 off-switch `checkout.receipt_print_animation` (spec 03, spec 08).
+
+## Coins moment (2026-12-04, founder approved coins v3 variant 4)
+
+The second "peak-end" moment (motion rule 19), on the customer's order page: a delivered part that earned MechDost
+Coins shows a small card (Delivered pill in the success pair, dashed divider, "You earned N MechDost Coins", Coins
+balance, On the way +N · usable from {date} in the soft accent text, the `coinsRule3` line). The first time it is on
+screen the pill's tick hands over to a minted coin (22 px; ridged copper rim, the real brand mark from
+`public/brand/mechdost-mark.svg` struck into the face as a CSS mask, gloss that does not turn), which hops out
+(380 ms fall with a 30 px arc), bounces once on the divider (200 ms, 10 px), rolls like a wheel (angle = distance /
+radius, decelerating, up to 1.25 s) with a fading accent track, and drops into the On the way row (220 ms); "+N" shows
+and settles (1.15 s, `cubic-bezier(.23,1,.32,1)`), and the number arrives from below (320 ms). About 2.5 s, once per
+part: an approved exception to rule 19's 600 ms, like the receipt. WAAPI on transform/opacity only
+(`coins-engine.ts`, loaded with `import()`). Sound (rolling rumble following the coin's speed, one clink; Web Audio,
+no files) only right after the customer's own tap that delivered it, with the shared Sound switch (`md-sound`).
+Reload, reduced motion, Save-Data, a 2 GB phone or the admin switch `orders.coins_earned_animation` off: the settled
+card, silently. The coin's copper shades (#a53d10, #f7a873, #7a2a08, #b9481a, #ffc08f, #f08447, #c9531d, #ffd9bb,
+#8a2e0a, #ffe4cc, #ec7a3f) are a decorative illustration with no text on it (aria-hidden), so they are not tokens and
+need no contrast pair (decisions 2026-12-04). Coins never look like money: no rupee amount on the card.

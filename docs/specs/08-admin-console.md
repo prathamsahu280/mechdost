@@ -658,6 +658,11 @@ Your order is placed." banner (and the plain online-payment panel) as before. Se
 `GET /v1/orders/{code}` (read on every order answer, no cache), so it takes effect on the next order page load. The
 browser demo has its own copy in Admin → Settings (demo order rules). Spec 03 "order-placed receipt".
 
+**Coins moment switch (2026-12-04):** Admin → Settings → Orders, `orders.coins_earned_animation` ("Orders: coin rolls
+out of “Delivered”", on by default, global only). Off: a delivered order's Coins rows stay, without motion or sound.
+Sent as `coinsMoment` on `GET /v1/orders/{code}` (no cache: next order page load). Demo copy in the demo order rules.
+Spec 20 "Coins moment on the order page".
+
 ## PIN areas (2026-11-29, spec 15 "PIN boundaries")
 
 Admin → Settings → Service area group → **PIN areas** (real sign-in builds). A city's PINs (city code input) with: polygon yes/no,

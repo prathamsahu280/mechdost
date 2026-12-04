@@ -5318,3 +5318,37 @@ Founder (2026-12-04, morning design review) approved receipt variant A of `docs/
   compare 159.6, /workshops 172.2, /cart 174.5, /hi 167.9); `/checkout` 192.9 → 193.5 and `/orders/{code}` 224.2 →
   227.7. Both were already over 180 before this change and were never measured; they are now in `measure-js.mjs` as
   report-only rows, and the trim is queued as Q-RCPT-1.
+
+## 2026-12-04 — Coins moment built (founder approved coins v3 variant 4), admin switch `orders.coins_earned_animation`
+
+Founder (2026-12-04, morning design review) approved option 4 of `docs/design/upgrade-2026-12-04/c-moments-v3-coins/`
+("Straight out of Delivered"). Built on branch `design/upgrade` (local), spec 20 "Coins moment on the order page".
+
+- **What:** on the customer's order page, a delivered part that earned MechDost Coins shows a card (Delivered pill,
+  "You earned N MechDost Coins", Coins balance, On the way +N · usable from {date}, the `coinsRule3` line). The first
+  time it is on screen the pill's tick becomes the minted coin (real brand mark as a CSS mask), which rolls along the
+  divider into the On the way row; "+N" shows, then settles. Once per part (remembered on the device).
+- **Coins are never money:** no rupee amount on the card; the usable balance does not change until the unlock date
+  (`coins.unlock_days`), so the coin lands in On the way, as the approved sample showed.
+- **Real data only:** `GET /v1/orders/{code}` now returns per part `coinsEarned { coins, pendingCoins, availableAt }`
+  (its `coin_rewards`, customer-scoped, cancelled ignored, credited = already in the balance) and `coinBalance` (only
+  when a part earned coins). The browser demo had no earning at all: it now mirrors `createOrderRewards` with demo
+  settings at the API defaults (rate 0, first-order bonus 0, unlock 8 days; no demo editor while the API refuses rates
+  above 0), stamped once on the order at delivery. **Live effect today: none**, because order rewards wait for the
+  pending "Coin order-reward guard" (#19); queued as Q-COINS-1.
+- **Sound only after the customer's own tap that delivered it on that page** (demo: "Simulate next update" from Out
+  for delivery, `armCoinsMoment` inside the tap, claimed within 60 s). The API page learns of deliveries from its
+  30-second refresh: always silent there. Mute shared with the receipt (`md-sound`). Reload, reduced motion,
+  Save-Data, ≤ 2 GB phones, switch off: the settled card. A tap on the card ends the roll at once.
+- **Motion:** about 2.5 s once per part, an approved exception to motion rule 19 (like the receipt). WAAPI on
+  transform/opacity; `coins-engine.ts` and the card itself load with `import()` only.
+- **Colours:** the coin's copper shades are a decorative illustration (aria-hidden, no text), not tokens; listed in
+  `docs/design-system.md` "Coins moment" (rule 2).
+- **Admin control (rule 8):** `orders.coins_earned_animation` (boolean, default on, global; Admin → Settings →
+  Orders), the founder's live off-switch: off = same rows, no motion, no sound. API field `coinsMoment`; demo copy
+  in the demo order rules.
+- **Analytics (rule 9):** `coins_moment_shown { code, coins, animated, sound }`, `coins_moment_sound_toggled { on }`.
+- **JS (demo build, KB gz, before → after):** order page `/orders/{code}` 227.7 → 229.0 (report-only, Q-RCPT-1);
+  `/checkout` 193.5 → 194.1; `/shop` 172.1 → 172.2, product 171.2 → 171.3, compare 159.6 → 159.7, `/workshops`
+  172.2 → 172.3, `/cart` 174.5 → 174.6; `/` and `/hi` 167.9 unchanged. The first build (card in the page chunk) was
+  231.7; the card was then made lazy.

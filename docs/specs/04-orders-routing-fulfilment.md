@@ -201,3 +201,9 @@ pickup with the code and a photo) out_for_delivery →(agent with the customer's
   `ready_for_pickup →(shop confirms) packed`. Staff cancel works from `ready_for_pickup`.
 - Customer sees the agent's first name and vehicle, never the shop or the agent's phone; the delivery code path is
   unchanged. Full rules, states and flows: `docs/specs/24-delivery-agents.md`.
+
+## Coins earned on the order page (2026-12-04)
+
+A delivered part that earned MechDost Coins shows the Coins card (Delivered pill, balance, "On the way +N · usable from
+{date}") with the founder-approved Coins moment; `GET /v1/orders/{code}` carries `coinsEarned` per part, `coinBalance`
+and the admin switch `coinsMoment`. Rules and data: spec 20 "Coins moment on the order page".

@@ -115,3 +115,36 @@ Earned on delivered orders (%), the first order, workshop bookings and referrals
 
 The value of the Coins redeemed on a delivered order (`orders.coin_discount_paise`) counts as one component of the
 customer's savings ("MechDost Coins"), reversed in proportion by a refund. Coins stay a discount, never a wallet.
+
+## Coins moment on the order page (2026-12-04, founder approved coins v3 variant 4)
+
+Design: `docs/design/upgrade-2026-12-04/c-moments-v3-coins/` option 4 ("Straight out of Delivered"); motion in
+`docs/design-system.md` "Coins moment".
+
+- **When:** a delivered part (API: status `delivered`; demo: delivery confirmed) that earned coins, shown to its own
+  customer only. The card: a **Delivered** pill, a dashed divider, "You earned N MechDost Coins", **Coins balance**
+  (the usable balance, unchanged) and **On the way +N · usable from {date}** (the unlock date of its pending rewards).
+  Credited rewards (after the unlock days) show "Added to your balance +N" with no motion. Cancelled rewards (refunded
+  order) show nothing. The `coinsRule3` line ("no cash value …") sits under the rows; no rupee amount on the card.
+- **Data (real, never invented):** `GET /v1/orders/{code}` returns per part `coinsEarned { coins, pendingCoins,
+availableAt }` (from that part's `coin_rewards`: order + first-order rewards, scoped to the customer,
+  `earnedCoinsOf` in `@mechdost/shared/coins`) and, only when a part earned coins, the customer's `coinBalance`.
+  **The browser demo** had no earning at all; it now mirrors `createOrderRewards`: demo settings `coinEarnOrderBp`,
+  `coinFirstOrderBonus`, `coinUnlockDays` (same defaults as the API: 0, 0, 8; no editor on the demo screen while the
+  API refuses rates above 0), stamped once on the order at the moment of delivery (`demo/coin-rewards.ts`,
+  `DemoOrder.earnedCoins`, rules changed later never rewrite it). The demo has no worker: its earned coins stay on the
+  way and never reach the demo balance; the card disappears after the unlock date.
+- **Live today:** order rewards are 0 and cannot be raised until the "Coin order-reward guard" decision, so the card
+  (and the moment) shows nowhere live until the admin sets a rate (Q-COINS-1).
+- **Motion:** once per part (shown parts remembered on the device, `md-coins-shown`, latest 100), when the card is on
+  screen; a reload, reduced motion, Save-Data, a 2 GB phone or the admin switch off give the settled card.
+- **Sound** (rolling rumble following the coin's speed + one clink, Web Audio, no files) only when the delivery came
+  from the customer's own tap on this page (demo: "Simulate next update" from Out for delivery; `armCoinsMoment` in the
+  tap, claimed within 60 s). The API page learns of a delivery from its 30-second refresh, so it is always silent. The
+  Sound switch (shown only when the moment can sound) is the receipt's, remembered in `md-sound`.
+- **Admin switch** `orders.coins_earned_animation` (spec 08), default on: off = the same rows, no motion, no sound.
+- **Analytics:** `coins_moment_shown { code, coins, animated, sound }`, `coins_moment_sound_toggled { on }` (spec 12).
+- **Tests:** `packages/shared/test/coins.test.ts` (earned summary), `apps/api/test/my-orders.test.ts` (coinsEarned,
+  balance, switch, 404 for others), `apps/web/test/coins-moment.test.ts` (arm, once per part, when it rolls, demo
+  earning), `apps/web/test/demo-store.test.ts` (switch, earned on delivery once), `apps/web/test/coins-moment-bundle.test.ts`
+  (engine lazy, no rupee amount, events), `apps/web/e2e/coins-moment.spec.ts`.
