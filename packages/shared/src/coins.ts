@@ -209,3 +209,35 @@ export function orderRewardCoins(paidProductsPaise: number, earnBp: number, coin
   if (paidProductsPaise <= 0 || earnBp <= 0 || coinValuePaise <= 0) return 0;
   return Math.floor((paidProductsPaise * earnBp) / 10_000 / coinValuePaise);
 }
+
+/** One `coin_rewards` row of a sub-order (order + first-order rewards), as the order page reads it. */
+export interface OrderRewardRow {
+  coins: number;
+  availableAt: Date;
+  status: CoinRewardState;
+}
+
+/** What a delivered sub-order earned: all live coins, those still on the way, and when the last of them unlocks. */
+export interface EarnedCoins {
+  coins: number;
+  /** Not usable yet (pending rewards); 0 = everything is already in the balance. */
+  pendingCoins: number;
+  /** Latest unlock date of the pending rewards (of all live rewards when none is pending). */
+  availableAt: Date;
+}
+
+/**
+ * Coins a sub-order earned (Coins moment, decision 2026-12-04): cancelled rewards (order refunded) count for nothing;
+ * credited ones are already in the balance, so only pending ones are "on the way". Null = nothing earned.
+ */
+export function earnedCoinsOf(rows: readonly OrderRewardRow[]): EarnedCoins | null {
+  const live = rows.filter((r) => r.status !== 'cancelled');
+  if (live.length === 0) return null;
+  const pending = live.filter((r) => r.status === 'pending');
+  const dates = (pending.length > 0 ? pending : live).map((r) => r.availableAt.getTime());
+  return {
+    coins: live.reduce((a, r) => a + r.coins, 0),
+    pendingCoins: pending.reduce((a, r) => a + r.coins, 0),
+    availableAt: new Date(Math.max(...dates)),
+  };
+}

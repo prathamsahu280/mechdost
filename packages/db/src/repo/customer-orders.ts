@@ -6,11 +6,14 @@ import {
   type OrderStatus,
 } from '@mechdost/shared/state';
 import type { CustomerRefund } from '@mechdost/shared/refunds-api';
+import { earnedCoinsOf, type CoinRewardState, type EarnedCoins } from '@mechdost/shared/coins';
 import type { Keyring } from '../crypto';
 import { customerRefundsByOrder } from './refunds';
 import { decodeCursor, encodeCursor, pageSize } from './cursor';
 import {
   auditLog,
+  coinAccounts,
+  coinRewards,
   orderAssignments,
   orderEvents,
   orderGroups,
@@ -164,6 +167,8 @@ export interface TrackedOrder {
   canCancel: boolean;
   /** Refunds on this part, as the customer sees them (spec 05: asked, processing, refunded). */
   refunds: CustomerRefund[];
+  /** MechDost Coins this part earned on delivery (spec 20; Coins moment 2026-12-04); null = none. */
+  coinsEarned: EarnedCoins | null;
 }
 
 export interface MyOrderDetail extends Omit<MyOrderSummary, 'orders'> {
@@ -173,6 +178,8 @@ export interface MyOrderDetail extends Omit<MyOrderSummary, 'orders'> {
   /** MechDost Coins used at checkout and the discount they gave (spec 20); null when none. */
   coins: { coins: number; discountPaise: number } | null;
   orders: TrackedOrder[];
+  /** The customer's usable Coins balance, read only when a part earned coins (null otherwise). */
+  coinBalance: number | null;
 }
 
 const CUSTOMER_CANCEL_FROM: readonly OrderStatus[] = [
@@ -221,6 +228,7 @@ export async function getMyOrder(
     .where(and(inArray(orderEvents.orderId, ids), eq(orderEvents.visibleToCustomer, true)))
     .orderBy(orderEvents.id);
   const refundsByOrder = await customerRefundsByOrder(db, userId, ids);
+  const earned = await earnedCoinsByOrder(db, userId, ids);
   const tracked: TrackedOrder[] = [];
   for (const { order, shopName, shopNameHi } of subs) {
     let deliveryCode: string | null = null;
@@ -278,6 +286,7 @@ export async function getMyOrder(
       delivery,
       canCancel: customerMayCancel(order.status, order.cancellableUntilStatus),
       refunds: refundsByOrder.get(order.id) ?? [],
+      coinsEarned: earned.get(order.id) ?? null,
     });
   }
   const [first] = subs;
@@ -293,7 +302,43 @@ export async function getMyOrder(
     // MechDost Coins used at checkout (spec 20); a cancelled part's share came back as coins, never money.
     coins: liveCoins(subs.map((x) => x.order)),
     orders: tracked,
+    coinBalance: earned.size > 0 ? await coinBalanceOf(db, userId) : null,
   };
+}
+
+/**
+ * Coins each sub-order earned (order + first-order rewards, spec 20), for the order page's Coins row. Scoped to the
+ * customer as well as the orders (actor-scoped reads); `coin_rewards_order_id_idx` serves the lookup.
+ */
+async function earnedCoinsByOrder(db: Tx, userId: string, orderIds: string[]) {
+  const out = new Map<string, EarnedCoins>();
+  if (orderIds.length === 0) return out;
+  const rows = await db
+    .select({
+      orderId: coinRewards.orderId,
+      coins: coinRewards.coins,
+      availableAt: coinRewards.availableAt,
+      status: coinRewards.status,
+    })
+    .from(coinRewards)
+    .where(and(eq(coinRewards.userId, userId), inArray(coinRewards.orderId, orderIds)));
+  for (const id of orderIds) {
+    const summary = earnedCoinsOf(
+      rows
+        .filter((r) => r.orderId === id)
+        .map((r) => ({ coins: r.coins, availableAt: r.availableAt, status: r.status as CoinRewardState })),
+    );
+    if (summary) out.set(id, summary);
+  }
+  return out;
+}
+
+async function coinBalanceOf(db: Tx, userId: string): Promise<number> {
+  const [acct] = await db
+    .select({ balance: coinAccounts.balance })
+    .from(coinAccounts)
+    .where(eq(coinAccounts.userId, userId));
+  return acct?.balance ?? 0;
 }
 
 /** Statuses in which a shop has accepted the order and may hold the parcel. */

@@ -6,6 +6,7 @@ import {
   coinRedemption,
   expiredCoins,
   nextExpiry,
+  earnedCoinsOf,
   orderRewardCoins,
   splitCoins,
   type CoinLotEntry,
@@ -100,5 +101,38 @@ describe('order rewards', () => {
     // 2% of ₹1,249 = ₹24.98 → 24 coins at ₹1 each.
     expect(orderRewardCoins(124_900, 200, 100)).toBe(24);
     expect(orderRewardCoins(124_900, 0, 100)).toBe(0);
+  });
+});
+
+describe('coins an order earned (order page, Coins moment 2026-12-04)', () => {
+  const at = (d: string) => new Date(`2026-12-${d}T10:00:00.000Z`);
+
+  it('nothing earned, or every reward cancelled: no coins line', () => {
+    expect(earnedCoinsOf([])).toBeNull();
+    expect(earnedCoinsOf([{ coins: 40, availableAt: at('12'), status: 'cancelled' }])).toBeNull();
+  });
+
+  it('adds the order and first-order rewards; on the way until the latest unlock date', () => {
+    expect(
+      earnedCoinsOf([
+        { coins: 24, availableAt: at('12'), status: 'pending' },
+        { coins: 16, availableAt: at('13'), status: 'pending' },
+        { coins: 99, availableAt: at('09'), status: 'cancelled' },
+      ]),
+    ).toEqual({ coins: 40, pendingCoins: 40, availableAt: at('13') });
+  });
+
+  it('credited rewards are already in the balance: only the pending ones are on the way', () => {
+    expect(
+      earnedCoinsOf([
+        { coins: 24, availableAt: at('04'), status: 'credited' },
+        { coins: 16, availableAt: at('12'), status: 'pending' },
+      ]),
+    ).toEqual({ coins: 40, pendingCoins: 16, availableAt: at('12') });
+    expect(earnedCoinsOf([{ coins: 24, availableAt: at('04'), status: 'credited' }])).toEqual({
+      coins: 24,
+      pendingCoins: 0,
+      availableAt: at('04'),
+    });
   });
 });

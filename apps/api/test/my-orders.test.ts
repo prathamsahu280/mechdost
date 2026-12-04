@@ -3,6 +3,7 @@
  * one rate-limit count per request on the shared /orders prefix; staff cancel needs orders:cancel.
  */
 import * as s from '@mechdost/db/schema';
+import { eq } from '@mechdost/db/testing';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -146,5 +147,94 @@ describe('my orders API', () => {
       body: JSON.stringify({ reasonCode: 'ordered_by_mistake', version: sub.version + 1 }),
     });
     expect(((await again.json()) as ErrorJson).error.code).toBe('NOT_CANCELLABLE');
+  });
+  it('a delivered part shows the coins it earned, the balance and the Coins moment switch (2026-12-04)', async () => {
+    const me = await person('11');
+    const lines = [{ sku: 'CAS-ACT4T-0900', qty: 1 }];
+    const quote = (await (
+      await ctx.app.request('/v1/checkout/quote', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ pincode: '492004', lines }),
+      })
+    ).json()) as { totalPaise: number };
+    const placed = await ctx.app.request('/v1/orders', {
+      method: 'POST',
+      headers: { ...me, 'idempotency-key': 'my-orders-coins-000001' },
+      body: JSON.stringify({
+        address: {
+          contactName: 'Ravi Sahu',
+          contactPhone: '+919876543210',
+          line1: 'House 12',
+          pincode: '492004',
+        },
+        lines,
+        expectedTotalPaise: quote.totalPaise,
+        paymentMethod: 'cod',
+      }),
+    });
+    expect(placed.status).toBe(201);
+    const { code, orders } = (await placed.json()) as { code: string; orders: { code: string }[] };
+    type Tracked = {
+      coinBalance: number | null;
+      coinsMoment: boolean;
+      orders: {
+        code: string;
+        coinsEarned: { coins: number; pendingCoins: number; availableAt: string } | null;
+      }[];
+    };
+    const read = async () =>
+      (await (await ctx.app.request(`/v1/orders/${code}`, { headers: me })).json()) as Tracked;
+
+    // Nothing earned yet: no coins line, no balance read.
+    const before = await read();
+    expect(before.coinsMoment).toBe(true);
+    expect(before.coinBalance).toBeNull();
+    expect(before.orders[0]?.coinsEarned).toBeNull();
+
+    const [user] = await ctx.db
+      .select({ id: s.users.id })
+      .from(s.users)
+      .where(eq(s.users.phone, '+919877777711'));
+    const [sub] = await ctx.db
+      .select({ id: s.orders.id })
+      .from(s.orders)
+      .where(eq(s.orders.code, orders[0]!.code));
+    await ctx.db.insert(s.coinAccounts).values({ userId: user!.id, balance: 200 });
+    await ctx.db.insert(s.coinRewards).values([
+      {
+        userId: user!.id,
+        source: 'order',
+        coins: 24,
+        availableAt: new Date('2026-12-12T04:30:00Z'),
+        orderId: sub!.id,
+      },
+      {
+        userId: user!.id,
+        source: 'first_order',
+        coins: 16,
+        availableAt: new Date('2026-12-12T04:30:00Z'),
+        orderId: sub!.id,
+      },
+    ]);
+    const after = await read();
+    expect(after.coinBalance).toBe(200);
+    expect(after.orders[0]?.coinsEarned).toEqual({
+      coins: 40,
+      pendingCoins: 40,
+      availableAt: '2026-12-12T04:30:00.000Z',
+    });
+
+    // Admin switch orders.coins_earned_animation: off = the rows stay, only the motion goes.
+    await ctx.db
+      .insert(s.settings)
+      .values({ key: 'orders.coins_earned_animation', cityId: null, value: false });
+    const off = await read();
+    expect(off.coinsMoment).toBe(false);
+    expect(off.orders[0]?.coinsEarned?.coins).toBe(40);
+
+    // Someone else's order stays a 404 (actor-scoped), coins or not.
+    const other = await person('12');
+    expect((await ctx.app.request(`/v1/orders/${code}`, { headers: other })).status).toBe(404);
   });
 });

@@ -245,6 +245,10 @@ const Tracked = z.object({
   deliveryCode: z.string().nullable(),
   canCancel: z.boolean(),
   refunds: z.array(CustomerRefundDto),
+  /** MechDost Coins this part earned on delivery (spec 20; null = none): all, still on the way, latest unlock. */
+  coinsEarned: z
+    .object({ coins: z.number().int(), pendingCoins: z.number().int(), availableAt: z.string() })
+    .nullable(),
 });
 
 const myOrders = createRoute({
@@ -292,6 +296,10 @@ const myOrder = createRoute({
         orders: z.array(Tracked),
         /** Admin switch `checkout.receipt_print_animation` (decision 2026-12-04): the order-placed receipt prints. */
         receiptPrint: z.boolean(),
+        /** The customer's usable Coins balance, only when a part earned coins (spec 20); else null. */
+        coinBalance: z.number().int().nullable(),
+        /** Admin switch `orders.coins_earned_animation` (decision 2026-12-04): the Coins moment plays. */
+        coinsMoment: z.boolean(),
       }),
       'Order',
     ),
@@ -419,15 +427,22 @@ export function checkoutRoutes(deps: AppDeps, cache: SessionCache) {
         locale: c.req.valid('query').locale,
         keyring: deps.keyring ?? null,
       });
-      const receiptPrint = await globalFlagSetting(deps.db, 'checkout.receipt_print_animation');
+      const [receiptPrint, coinsMoment] = await Promise.all([
+        globalFlagSetting(deps.db, 'checkout.receipt_print_animation'),
+        globalFlagSetting(deps.db, 'orders.coins_earned_animation'),
+      ]);
       return c.json(
         {
           ...o,
           receiptPrint,
+          coinsMoment,
           placedAt: o.placedAt.toISOString(),
           orders: o.orders.map((x) => ({
             ...x,
             timeline: x.timeline.map((e) => ({ status: e.status, at: e.at.toISOString() })),
+            coinsEarned: x.coinsEarned
+              ? { ...x.coinsEarned, availableAt: x.coinsEarned.availableAt.toISOString() }
+              : null,
           })),
         },
         200,

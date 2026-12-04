@@ -171,6 +171,12 @@ export const OPERATIONAL_SETTINGS = {
    */
   'checkout.receipt_print_animation': { kind: 'boolean', default: true, globalOnly: true },
   /*
+   * The Coins moment on the order page (founder 2026-12-04, coins v3 variant 4): once a part is delivered and earned
+   * coins, the tick of its Delivered pill becomes a coin that rolls into the Coins row. Off: the same rows, no motion
+   * and no sound. Also the founder's live off-switch.
+   */
+  'orders.coins_earned_animation': { kind: 'boolean', default: true, globalOnly: true },
+  /*
    * My Garage AI (decision 2026-11-29). All of it is also off unless GARAGE_AI_ENABLED=true and the key is set; these
    * are the admin's switches and caps on top. One switch per feature; a site-wide daily number of model calls; per-person
    * daily limits; and the most one vehicle may spend per month (paise; the server estimates tokens x price and refuses

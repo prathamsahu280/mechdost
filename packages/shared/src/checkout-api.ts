@@ -93,6 +93,11 @@ const TrackedOrder = z.object({
   refunds: z.array(CustomerRefundDto).optional(),
   /** Agent-delivered parts (spec 24): stage, agent first name + vehicle, rating; never the shop or a phone. */
   delivery: CustomerDeliveryBlock.nullable().optional(),
+  /** MechDost Coins this part earned on delivery (spec 20, Coins moment 2026-12-04); null = none; older API = none. */
+  coinsEarned: z
+    .object({ coins: z.number().int(), pendingCoins: z.number().int(), availableAt: z.string() })
+    .nullable()
+    .optional(),
 });
 export type TrackedOrder = z.infer<typeof TrackedOrder>;
 
@@ -103,6 +108,10 @@ export const MyOrderDto = Summary.loose().extend({
   orders: z.array(TrackedOrder),
   /** Admin switch `checkout.receipt_print_animation` (2026-12-04); missing in an older answer = on. */
   receiptPrint: z.boolean().optional(),
+  /** The customer's usable Coins balance, sent only when a part earned coins (else null). */
+  coinBalance: z.number().int().nullable().optional(),
+  /** Admin switch `orders.coins_earned_animation` (2026-12-04); missing in an older answer = on. */
+  coinsMoment: z.boolean().optional(),
 });
 export type MyOrder = z.infer<typeof MyOrderDto>;
 
