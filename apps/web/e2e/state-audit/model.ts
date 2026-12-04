@@ -1350,6 +1350,26 @@ export const COMPONENTS: readonly ComponentDef[] = [
     sweep: 8,
   },
   {
+    // Coins moment (decision 2026-12-04, coins v3 variant 4). The busy world's delivered order earned 40 coins and its
+    // coin has already rolled (md-coins-shown), so the audit sees the settled card: Delivered pill, balance, On the way.
+    code: 'ORD-COINS',
+    page: 'Order (/orders/[code]), delivered with coins earned',
+    component:
+      'Coins card: Delivered pill, You earned N MechDost Coins, Coins balance, On the way +N · usable from',
+    path: (r) => `/orders/${String(r.order)}`,
+    scope: 'main',
+    checks: BASE_CHECKS,
+    strategy: 'pairwise',
+    params: [
+      ...env,
+      { name: 'order', values: ['MD-RPR-2026-HND004'] },
+      { name: 'auth', values: ['customer'] },
+      { name: 'world', values: ['busy'] },
+    ],
+    mustShow: '+40',
+    sweep: 8,
+  },
+  {
     code: 'SR-VIEW',
     page: 'Service request (/service/[code])',
     component: 'Request status, proposal, itemised estimate (per-line approval), bill',

@@ -911,6 +911,18 @@
     "shareTitle": "MechDost रसीद",
     "shareText": "MechDost ऑर्डर {code} · कुल {total} · {payment}"
   },
+  "coinsMoment": {
+    "title": "आपको {coins} MechDost कॉइन मिले",
+    "delivered": "डिलीवर हो गया",
+    "balance": "कॉइन बैलेंस",
+    "onTheWay": "रास्ते में",
+    "usableFrom": "{date} से इस्तेमाल लायक",
+    "usableNow": "आपके बैलेंस में जुड़ गए",
+    "count": "{coins} कॉइन",
+    "sound": "आवाज़",
+    "livePending": "आपको {earned} MechDost कॉइन मिले। रास्ते में: {pending} कॉइन, {date} से इस्तेमाल लायक। कॉइन बैलेंस: {balance}।",
+    "liveAdded": "आपको {earned} MechDost कॉइन मिले। ये आपके कॉइन बैलेंस में हैं: {balance}।"
+  },
   "order": {
     "title": "ऑर्डर {code}",
     "again": "फिर से ऑर्डर करें",
@@ -3696,6 +3708,7 @@
     "api_set_garage_vehicle_photos_enabled": "मेरा गैराज: वाहनों की असली फ़ोटो",
     "api_set_workshops_verified_since_chip": "वर्कशॉप: “कब से सत्यापित” साल",
     "api_set_checkout_receipt_print_animation": "चेकआउट: “ऑर्डर हो गया” पर छपती रसीद",
+    "api_set_orders_coins_earned_animation": "ऑर्डर: “डिलीवर हो गया” से कॉइन लुढ़कता है",
     "api_set_garage_ai_paper_read_enabled": "गैराज एआई: कागज़ की फ़ोटो पढ़ना",
     "api_set_garage_ai_summary_enabled": "गैराज एआई: वाहन का सार",
     "api_set_garage_ai_ask_enabled": "गैराज एआई: अपने वाहन के बारे में पूछें",
@@ -7251,6 +7264,7 @@
     "help_delivery_low_rating_min_count": "शुरू की कुछ रेटिंग से सूचना नहीं जाती।",
     "help_workshops_verified_since_chip": "वर्कशॉप कार्ड और पेज पर वह साल दिखाता है जब MechDost ने वर्कशॉप की जगह सत्यापित की। बंद करने पर बिना साल के “लोकेशन जाँचा गया” दिखता है।",
     "help_checkout_receipt_print_animation": "ग्राहक के “ऑर्डर करें” दबाने के बाद रसीद प्रिंटर की हल्की आवाज़ के साथ छपती है, फटकर अलग होती है और कार्ड बनकर रहती है, जिसे PDF में सेव या शेयर किया जा सकता है। बंद करने पर सिर्फ़ “धन्यवाद! आपका ऑर्डर हो गया है।” दिखता है।",
+    "help_orders_coins_earned_animation": "जब डिलीवर हुए ऑर्डर पर MechDost कॉइन मिलते हैं, तो डिलीवर वाले बैज का टिक कॉइन बनकर कॉइन वाली लाइन में लुढ़कता है और हर ऑर्डर पर एक बार +कॉइन दिखाता है (हल्की आवाज़ सिर्फ़ ग्राहक के अपने टैप के तुरंत बाद)। बंद करने पर वही कॉइन वाली लाइनें बिना हलचल और आवाज़ के दिखती हैं।",
     "help_garage_vehicle_photos_enabled": "गैराज बे में मालिक के मॉडल की मुफ़्त लाइसेंस वाली फ़ोटो, उसके फ़ोटो श्रेय के साथ। बंद करने पर सबको चित्र दिखते हैं।",
     "help_garage_ai_paper_read_enabled": "सहायक को कागज़ की फ़ोटो से तारीख़ें पढ़ने देता है। बंद करने पर यह सबके लिए रुक जाता है।",
     "help_garage_ai_summary_enabled": "सहायक को वाहन का छोटा सार लिखने देता है। बंद करने पर यह सबके लिए रुक जाता है।",

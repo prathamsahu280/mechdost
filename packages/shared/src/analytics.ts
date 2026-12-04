@@ -1104,6 +1104,13 @@ export const CLIENT_EVENT_SCHEMAS = {
     })
     .strict(),
   receipt_sound_toggled: z.object({ on: z.boolean() }).strict(),
+  // Coins moment on the order page (2026-12-04, spec 20): once per delivered part that earned coins. `animated` = the
+  // coin rolled (false: settled card, e.g. admin switch off, reduced motion, slow phone, already shown); `sound` = it
+  // followed the customer's own tap with sound on. Counts only, never the balance.
+  coins_moment_shown: z
+    .object({ code: id, coins: z.number().int().min(0), animated: z.boolean(), sound: z.boolean() })
+    .strict(),
+  coins_moment_sound_toggled: z.object({ on: z.boolean() }).strict(),
   assistant_opened: z.object({ path }).strict(),
   // Customer assistant (spec 18, founder 2026-12-01): never the message text. `source` = who answered (free FAQ, the
   // model, the built-in fallback when the API is off or unreachable); `style` = the language detected.

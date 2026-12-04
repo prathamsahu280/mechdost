@@ -22,6 +22,7 @@ import type { CategoryKey } from './categories';
 import { takesNewWork } from './partner-status';
 import type { ApplicationRejectReason } from '@mechdost/shared/partner-codes';
 import { siteSettings } from './site-config';
+import { earnIfJustDelivered } from './coin-rewards';
 import type { EstimateLine, ServiceBill } from '@mechdost/shared/service-bill';
 import { KEYS, isRecord, read, serverSnapshot, subscribe, write } from './cart-store';
 
@@ -93,6 +94,11 @@ export interface DemoOrder {
    * parts only when the customer was at fault, else everything. Set by `demo/delivery-store.ts`.
    */
   returned?: { at: string; refund: 'full' | 'parts_only' } | null;
+  /**
+   * MechDost Coins earned on delivery (spec 20, like the API's `coin_rewards`): the admin's order rate + first-order
+   * bonus, usable from `availableAt` (delivery + unlock days). Set once by `demo/coin-rewards.ts`; absent = none.
+   */
+  earnedCoins?: { coins: number; availableAt: string } | null;
 }
 
 /**
@@ -415,33 +421,38 @@ const STAGE_CONFIRMED_AT = ORDER_STAGES.indexOf('confirmed');
 /** Demo control: move to the next stage (in production these are shop/workshop/admin actions). */
 /** `fallbackShopSlug`: the shop the simulation "routes" to when none was offered yet (the caller ranks shops). */
 export function advanceOrder(code: string, fallbackShopSlug?: string) {
+  const all = ordersSnapshot();
   write(
     KEYS.orders,
-    ordersSnapshot().map((o) => {
+    all.map((o) => {
       if (o.code !== code || isClosed(o)) return o;
-      const stage = Math.min(o.stage + 1, ORDER_STAGES.length - 1);
-      // Simulates admin routing + the shop's acceptance, so the shop portal and admin agree (review B12).
-      if (stage === STAGE_CONFIRMED_AT) {
-        const now = new Date().toISOString();
-        const shop =
-          o.shop ??
-          (fallbackShopSlug
-            ? { slug: fallbackShopSlug, status: 'accepted' as const, offeredAt: now, expiresAt: now }
-            : null);
-        return shop ? { ...o, stage, shop: { ...shop, status: 'accepted' as const } } : o;
-      }
-      // Simulates the real steps: a code is issued when it goes out; "delivered" means the code was given.
-      if (stage === STAGE_OUT_FOR_DELIVERY && !o.delivery) return { ...o, stage, delivery: issueDelivery() };
-      if (stage === STAGE_DELIVERED && o.delivery && !o.delivery.confirmedAt) {
-        return {
-          ...o,
-          stage,
-          delivery: { ...o.delivery, confirmedAt: new Date().toISOString(), method: 'code' },
-        };
-      }
-      return { ...o, stage };
+      return earnIfJustDelivered(o, advanced(o, fallbackShopSlug), all, siteSettings());
     }),
   );
+}
+
+function advanced(o: DemoOrder, fallbackShopSlug?: string): DemoOrder {
+  const stage = Math.min(o.stage + 1, ORDER_STAGES.length - 1);
+  // Simulates admin routing + the shop's acceptance, so the shop portal and admin agree (review B12).
+  if (stage === STAGE_CONFIRMED_AT) {
+    const now = new Date().toISOString();
+    const shop =
+      o.shop ??
+      (fallbackShopSlug
+        ? { slug: fallbackShopSlug, status: 'accepted' as const, offeredAt: now, expiresAt: now }
+        : null);
+    return shop ? { ...o, stage, shop: { ...shop, status: 'accepted' as const } } : o;
+  }
+  // Simulates the real steps: a code is issued when it goes out; "delivered" means the code was given.
+  if (stage === STAGE_OUT_FOR_DELIVERY && !o.delivery) return { ...o, stage, delivery: issueDelivery() };
+  if (stage === STAGE_DELIVERED && o.delivery && !o.delivery.confirmedAt) {
+    return {
+      ...o,
+      stage,
+      delivery: { ...o.delivery, confirmedAt: new Date().toISOString(), method: 'code' },
+    };
+  }
+  return { ...o, stage };
 }
 
 /** The customer's own next step is never simulated by the demo control (see advanceRequest). */
@@ -495,14 +506,16 @@ export function routingState(order: DemoOrder, now = Date.now()): RoutingState {
 
 function updateOrder(code: string, change: (o: DemoOrder) => DemoOrder | null): boolean {
   let changed = false;
+  const all = ordersSnapshot();
   write(
     KEYS.orders,
-    ordersSnapshot().map((o) => {
+    all.map((o) => {
       if (o.code !== code) return o;
       const next = change(o);
       if (!next) return o;
       changed = true;
-      return next;
+      // Delivered with the code or by an admin override: coins are earned here, once (spec 20).
+      return earnIfJustDelivered(o, next, all, siteSettings());
     }),
   );
   return changed;

@@ -80,6 +80,8 @@ export function seedData(now: number) {
       stage: 5,
       shop: { slug: 'sharma-auto-parts', status: 'accepted', offeredAt: iso(-3000), expiresAt: iso(-2990) },
       delivery: { code: '7342', attempts: 0, confirmedAt: iso(-60), method: 'code' },
+      // Coins earned on delivery (spec 20, Coins moment 2026-12-04): on the way for the 8 unlock days.
+      earnedCoins: { coins: 40, availableAt: iso(8 * 24 * 60 - 60) },
     }),
   ];
   const workshop = DEMO_WORKSHOPS.find((w) => w.slug === 'telibandha-car-clinic');
@@ -251,6 +253,8 @@ export function seedData(now: number) {
   ];
   return {
     'mechdost-demo-orders': orders,
+    // The Coins moment already rolled for the delivered order: audits and snapshots see the settled card.
+    'md-coins-shown': [CODES.delivered],
     'mechdost-demo-requests': requests,
     'mechdost-demo-quotes': [quote],
     'mechdost-demo-applications': [application],

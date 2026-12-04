@@ -911,6 +911,18 @@
     "shareTitle": "MechDost receipt",
     "shareText": "MechDost order {code} · Total {total} · {payment}"
   },
+  "coinsMoment": {
+    "title": "You earned {coins, plural, one {# MechDost Coin} other {# MechDost Coins}}",
+    "delivered": "Delivered",
+    "balance": "Coins balance",
+    "onTheWay": "On the way",
+    "usableFrom": "usable from {date}",
+    "usableNow": "Added to your balance",
+    "count": "{coins, plural, one {# coin} other {# coins}}",
+    "sound": "Sound",
+    "livePending": "You earned {earned, plural, one {# MechDost Coin} other {# MechDost Coins}}. On the way: {pending, plural, one {# coin} other {# coins}}, usable from {date}. Coins balance: {balance}.",
+    "liveAdded": "You earned {earned, plural, one {# MechDost Coin} other {# MechDost Coins}}. They are in your Coins balance: {balance}."
+  },
   "order": {
     "title": "Order {code}",
     "again": "Order again",
@@ -3696,6 +3708,7 @@
     "api_set_garage_vehicle_photos_enabled": "My Garage: real vehicle photos",
     "api_set_workshops_verified_since_chip": "Workshops: “Verified since” year",
     "api_set_checkout_receipt_print_animation": "Checkout: receipt that prints on “Order placed”",
+    "api_set_orders_coins_earned_animation": "Orders: coin rolls out of “Delivered”",
     "api_set_garage_ai_paper_read_enabled": "Garage AI: read a paper photo",
     "api_set_garage_ai_summary_enabled": "Garage AI: vehicle summary",
     "api_set_garage_ai_ask_enabled": "Garage AI: ask about my vehicle",
@@ -7251,6 +7264,7 @@
     "help_delivery_low_rating_min_count": "A few early ratings do not trigger an alert.",
     "help_workshops_verified_since_chip": "Shows “Verified since” with the year MechDost verified the workshop's location, on workshop cards and pages. Off shows “Location checked” without a year.",
     "help_checkout_receipt_print_animation": "After the customer taps Place order, the receipt prints with a soft printer sound, tears off and stays as a card they can save as a PDF or share. Off shows the plain “Thank you! Your order is placed.” banner.",
+    "help_orders_coins_earned_animation": "When a delivered order earns MechDost Coins, the tick in its Delivered badge turns into a coin that rolls into the Coins row and shows +coins once per order (soft sound only right after the customer’s own tap). Off shows the same Coins rows without motion or sound.",
     "help_garage_vehicle_photos_enabled": "Shows a free-licensed photo of the owner's model in the garage bay, with its photo credit. Off shows the drawings for everyone.",
     "help_garage_ai_paper_read_enabled": "Lets the assistant read the dates off a photo of a paper. Off stops it for everyone.",
     "help_garage_ai_summary_enabled": "Lets the assistant write a short summary of a vehicle. Off stops it for everyone.",

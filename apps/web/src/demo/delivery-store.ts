@@ -59,8 +59,10 @@ import {
   type RatingReason,
 } from '@/lib/delivery/types';
 import { agentStatusMachine, deliveryJobMachine } from '@mechdost/shared/state';
+import { earnIfJustDelivered } from './coin-rewards';
 import { localizeArea, localizeShop, productNameFor } from './i18n/localize';
 import { DEMO_SHOPS, findShop } from './shops';
+import { siteSettings } from './site-config';
 import { SEEDED_ACCOUNTS, isAccount, type DemoAccount } from './session-state';
 import { ORDER_STAGES, isClosed, storeCore, type DemoOrder } from './store';
 
@@ -380,9 +382,11 @@ const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
 const ordersNow = () => storeCore.ordersSnapshot();
 const findOrder = (code: string) => ordersNow().find((o) => o.code === code);
 function writeOrder(code: string, fn: (o: DemoOrder) => DemoOrder): void {
+  const all = ordersNow();
   write(
     KEYS.orders,
-    ordersNow().map((o) => (o.code === code ? fn(o) : o)),
+    // Agent handover or an admin override marks it delivered: coins are earned here, once (spec 20).
+    all.map((o) => (o.code === code ? earnIfJustDelivered(o, fn(o), all, siteSettings()) : o)),
   );
 }
 const STAGE_PACKED = ORDER_STAGES.indexOf('packed');

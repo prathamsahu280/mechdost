@@ -39,9 +39,18 @@ export function AdminSettings({ actor }: { actor: string }) {
   );
 }
 
+/**
+ * Settings with an editor here. The coin earning rates have none while the API refuses rates above 0 (pending
+ * "Coin order-reward guard", spec 20); they keep their saved value when the others are saved.
+ */
+type EditableSetting = Exclude<
+  keyof SiteSettings,
+  'coinEarnOrderBp' | 'coinFirstOrderBonus' | 'coinUnlockDays'
+>;
+
 /** `money`: stored in paise, edited in rupees. `percent`: stored in basis points, edited in %. */
 const SETTING_FIELDS: {
-  key: keyof SiteSettings;
+  key: EditableSetting;
   unit: 'minutes' | 'units' | 'rupees' | 'paise' | 'percent' | 'days';
   money: boolean;
   percent?: boolean;
@@ -59,8 +68,10 @@ const scaled = (f: { money: boolean; percent?: boolean }) => f.money || f.percen
 const RULE_ID = 'setting-customerSelfCancel';
 /** The order-placed receipt switch (`checkout.receipt_print_animation`, decision 2026-12-04), demo copy. */
 const RECEIPT_ID = 'setting-receiptPrint';
+/** The Coins moment switch (`orders.coins_earned_animation`, decision 2026-12-04), demo copy. */
+const COINS_ID = 'setting-coinsMoment';
 
-type Draft = Record<keyof SiteSettings, string>;
+type Draft = Record<EditableSetting, string>;
 
 const toDraft = (s: SiteSettings): Draft =>
   Object.fromEntries(
@@ -78,12 +89,14 @@ function DemoSettings({ actor }: { actor: string }) {
   const [draft, setDraft] = useState<Draft>(() => toDraft(config.settings));
   const [ruleDraft, setRuleDraft] = useState<boolean | null>(null);
   const [receiptDraft, setReceiptDraft] = useState<boolean | null>(null);
+  const [coinsDraft, setCoinsDraft] = useState<boolean | null>(null);
   const [status, setStatus] = useState<SettingsStatus | null>(null);
   const [focus, setFocus] = useState<{ id: string; n: number } | null>(null);
 
   const savedDraft = toDraft(config.settings);
   const ruleValue = ruleDraft ?? rules.customerSelfCancel;
   const receiptValue = receiptDraft ?? rules.receiptPrint;
+  const coinsValue = coinsDraft ?? rules.coinsMoment;
   const bounds = (f: (typeof SETTING_FIELDS)[number]) =>
     SETTING_LIMITS[f.key].map((v) => (scaled(f) ? v / 100 : v)) as [number, number];
 
@@ -139,6 +152,17 @@ function DemoSettings({ actor }: { actor: string }) {
       hint: t('api_set_default', { value: t('notify_on') }),
       risk: null,
     },
+    {
+      id: COINS_ID,
+      category: 'orders',
+      label: t('api_set_orders_coins_earned_animation'),
+      help: help('help_orders_coins_earned_animation'),
+      kind: 'switch',
+      value: String(coinsValue),
+      saved: String(rules.coinsMoment),
+      hint: t('api_set_default', { value: t('notify_on') }),
+      risk: null,
+    },
   ];
 
   function onChange(id: string, value: string) {
@@ -151,7 +175,11 @@ function DemoSettings({ actor }: { actor: string }) {
       setReceiptDraft(value === 'true');
       return;
     }
-    const key = id.replace('setting-', '') as keyof SiteSettings;
+    if (id === COINS_ID) {
+      setCoinsDraft(value === 'true');
+      return;
+    }
+    const key = id.replace('setting-', '') as EditableSetting;
     setDraft((d) => ({ ...d, [key]: value }));
   }
 
@@ -162,7 +190,7 @@ function DemoSettings({ actor }: { actor: string }) {
       setFocus({ id: `setting-${bad.key}`, n: (focus?.n ?? 0) + 1 });
       return;
     }
-    const values = { ...DEFAULT_SETTINGS };
+    const values = { ...config.settings };
     for (const f of SETTING_FIELDS) values[f.key] = Number(draft[f.key]) * (scaled(f) ? 100 : 1);
     const changedFields = SETTING_FIELDS.filter((f) => draft[f.key] !== savedDraft[f.key]).length;
     if (changedFields > 0) {
@@ -187,8 +215,16 @@ function DemoSettings({ actor }: { actor: string }) {
       }
       fields += 1;
     }
+    if (coinsDraft !== null && coinsDraft !== rules.coinsMoment) {
+      if (!saveOrderRules({ coinsMoment: coinsDraft })) {
+        setStatus({ tone: 'error', text: t('rules_saveFailed') });
+        return;
+      }
+      fields += 1;
+    }
     setRuleDraft(null);
     setReceiptDraft(null);
+    setCoinsDraft(null);
     setStatus({ tone: 'ok', text: t('site_saved') });
     track('admin_site_change', { area: 'settings', action: 'save', fields });
   }
@@ -197,6 +233,7 @@ function DemoSettings({ actor }: { actor: string }) {
     setDraft(savedDraft);
     setRuleDraft(null);
     setReceiptDraft(null);
+    setCoinsDraft(null);
     setStatus(null);
   }
 

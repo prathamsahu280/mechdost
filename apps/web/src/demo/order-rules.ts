@@ -5,17 +5,23 @@ import { useSyncExternalStore } from 'react';
  * `orders.customer_self_cancel` (Q25, user 2026-11-13): off by default, so customers cancel through support.
  * Each order copies the rule when it is placed (`DemoOrder.selfCancel`), like the API's `cancellable_until_status`.
  * Kept apart from the numeric site settings; tiny and Zod-free (it is read when an order is placed).
- * Also the order-placed receipt switch (`checkout.receipt_print_animation`, decision 2026-12-04): on by default; a
- * value saved before it existed reads as on.
+ * Also the order-placed receipt switch (`checkout.receipt_print_animation`, decision 2026-12-04) and the Coins moment
+ * switch (`orders.coins_earned_animation`, 2026-12-04): both on by default; a value saved before one existed reads as on.
  */
 export interface OrderRules {
   /** Customers may cancel their own order until the shop confirms it. */
   customerSelfCancel: boolean;
   /** The order-placed receipt prints, then tears itself; off = the plain "order placed" banner. */
   receiptPrint: boolean;
+  /** A delivered order's coin rolls out of the Delivered pill into the Coins row; off = the same rows, still. */
+  coinsMoment: boolean;
 }
 
-export const DEFAULT_ORDER_RULES: OrderRules = { customerSelfCancel: false, receiptPrint: true };
+export const DEFAULT_ORDER_RULES: OrderRules = {
+  customerSelfCancel: false,
+  receiptPrint: true,
+  coinsMoment: true,
+};
 const KEY = 'mechdost-demo-order-rules';
 const listeners = new Set<() => void>();
 let cache: { raw: string | null; value: OrderRules } | null = null;
@@ -39,6 +45,7 @@ export function orderRules(): OrderRules {
             ? r.customerSelfCancel
             : DEFAULT_ORDER_RULES.customerSelfCancel,
         receiptPrint: typeof r.receiptPrint === 'boolean' ? r.receiptPrint : DEFAULT_ORDER_RULES.receiptPrint,
+        coinsMoment: typeof r.coinsMoment === 'boolean' ? r.coinsMoment : DEFAULT_ORDER_RULES.coinsMoment,
       };
     }
   } catch {

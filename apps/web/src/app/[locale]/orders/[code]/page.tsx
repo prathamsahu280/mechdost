@@ -42,6 +42,8 @@ export default async function OrderPage({ params }: Props) {
               ? [
                   'order',
                   'receipt',
+                  'coinsMoment',
+                  'account.coinsRule3',
                   'cart',
                   'demo',
                   'reviews',
@@ -56,6 +58,8 @@ export default async function OrderPage({ params }: Props) {
               : [
                   'order',
                   'receipt',
+                  'coinsMoment',
+                  'account.coinsRule3',
                   'cart',
                   'demo',
                   'savings',

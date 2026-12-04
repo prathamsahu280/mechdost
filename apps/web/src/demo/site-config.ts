@@ -39,6 +39,14 @@ export interface SiteSettings {
   /** MechDost Coins (spec 20): value of one coin and the most of a product subtotal coins may pay. */
   coinValuePaise: number;
   coinMaxRedeemBp: number;
+  /**
+   * Coins earned on delivery (spec 20; same keys and defaults as the API's `coins.earn_order_bp`,
+   * `coins.first_order_bonus`, `coins.unlock_days`). No editor on the demo screen while the API refuses rates above 0
+   * (pending "Coin order-reward guard"): 0 = nothing earned.
+   */
+  coinEarnOrderBp: number;
+  coinFirstOrderBonus: number;
+  coinUnlockDays: number;
   /** Labour promise (user 2026-11-15, Q105): days from the bill; 0 = off, otherwise 7 to 90 (API: enabled + days). */
   labourPromiseDays: number;
 }
@@ -50,6 +58,9 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   freeDeliveryFromPaise: 99_900,
   coinValuePaise: DEFAULT_COIN_RULES.coinValuePaise,
   coinMaxRedeemBp: DEFAULT_COIN_RULES.maxRedeemBp,
+  coinEarnOrderBp: 0,
+  coinFirstOrderBonus: 0,
+  coinUnlockDays: 8,
   labourPromiseDays: 0,
 };
 
@@ -61,6 +72,9 @@ export const SETTING_LIMITS: Record<keyof SiteSettings, readonly [number, number
   freeDeliveryFromPaise: [0, 5_000_000],
   coinValuePaise: COIN_RULE_LIMITS.coinValuePaise,
   coinMaxRedeemBp: COIN_RULE_LIMITS.maxRedeemBp,
+  coinEarnOrderBp: [0, 2_000],
+  coinFirstOrderBonus: [0, 10_000],
+  coinUnlockDays: [0, 60],
   labourPromiseDays: [0, 90],
 };
 

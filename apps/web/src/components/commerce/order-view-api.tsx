@@ -32,6 +32,10 @@ const WriteReviewApi = lazy(() =>
   import('../reviews/write-review-api').then((m) => ({ default: m.WriteReviewApi })),
 );
 
+/** Coins earned on delivery (Coins moment 2026-12-04): its own chunk, fetched only for a delivered part with coins. */
+const CoinsEarnedCard = lazy(() =>
+  import('./coins-earned-card').then((m) => ({ default: m.CoinsEarnedCard })),
+);
 /** "Your savings" (decision 2026-11-26): its own chunk, fetched once the order is shown. */
 const OrderSavingsApi = lazy(() =>
   import('../savings/order-savings').then((m) => ({ default: m.OrderSavingsApi })),
@@ -171,6 +175,8 @@ export function OrderViewApi({
           highlight={part.code === requested}
           part={part}
           label={parts.length > 1 ? t('api_part', { n: i + 1, count: parts.length }) : null}
+          coinBalance={order.coinBalance ?? null}
+          coinsMoment={order.coinsMoment !== false}
           onChanged={refresh}
         />
       ))}
@@ -198,10 +204,16 @@ function OrderPart({
   part,
   label,
   highlight,
+  coinBalance,
+  coinsMoment,
   onChanged,
 }: {
   part: TrackedOrder;
   label: string | null;
+  /** The customer's usable Coins balance (sent only when a part earned coins). */
+  coinBalance: number | null;
+  /** Admin switch `orders.coins_earned_animation`. */
+  coinsMoment: boolean;
   /** The part the link named (`/orders/<code>-2`): marked and scrolled into view once (QA pass 4, bug 10). */
   highlight: boolean;
   onChanged: () => Promise<void>;
@@ -237,6 +249,21 @@ function OrderPart({
           currentLabel={t('current')}
         />
       )}
+      {/* Coins this part earned on delivery (spec 20; Coins moment 2026-12-04). No tap on this page delivers it, so
+          the roll is always silent here. */}
+      {part.status === 'delivered' && part.coinsEarned && coinBalance !== null ? (
+        <Suspense fallback={null}>
+          <CoinsEarnedCard
+            key={part.code}
+            code={part.code}
+            coins={part.coinsEarned.coins}
+            pendingCoins={part.coinsEarned.pendingCoins}
+            availableAt={part.coinsEarned.availableAt}
+            balance={coinBalance}
+            switchOn={coinsMoment}
+          />
+        </Suspense>
+      ) : null}
       {delivery && showDeliveryBlock(part.status, delivery) ? (
         <ApiCustomerDelivery code={part.code} view={delivery} />
       ) : null}

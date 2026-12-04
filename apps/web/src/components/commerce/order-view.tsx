@@ -6,7 +6,7 @@ import { useSearchParams } from 'next/navigation';
 import { PERSON_CANCEL_REASONS } from '@mechdost/shared/state';
 import { useLocale, useTranslations } from 'next-intl';
 import { lazy, Suspense, useState, type SyntheticEvent } from 'react';
-import { restoreCoinsForOrder } from '@/demo/coins';
+import { restoreCoinsForOrder, useCoins } from '@/demo/coins';
 import { rankShops } from '@/demo/shops';
 import { useSession } from '@/demo/session';
 import {
@@ -24,6 +24,7 @@ import { OrderAgain } from '@/components/account/order-again';
 import { useOrderRules } from '@/demo/order-rules';
 import { receiptFromDemo } from '@/lib/receipt/model';
 import { ReceiptCard } from './receipt-card';
+import { armCoinsMoment } from '@/lib/coins-moment/arm';
 import { track } from '@/lib/analytics';
 import { useDisclosureFocus } from '@/lib/use-disclosure-focus';
 import { formatDate, formatPrice } from '@/lib/format';
@@ -35,6 +36,10 @@ import { SHOW_DEMO_CONTROLS } from '@/lib/data-mode';
 /** "Your savings" (decision 2026-11-26): its own chunk. */
 const OrderSavingsDemo = lazy(() =>
   import('../savings/order-savings-demo').then((m) => ({ default: m.OrderSavingsDemo })),
+);
+/** Coins earned on delivery (Coins moment 2026-12-04): its own chunk, fetched only for a delivered part with coins. */
+const CoinsEarnedCard = lazy(() =>
+  import('./coins-earned-card').then((m) => ({ default: m.CoinsEarnedCard })),
 );
 /** Delivery by a MechDost delivery partner (spec 24): its own chunk, loaded only once the order is packed. */
 const DemoCustomerDelivery = lazy(() => import('../delivery/customer-delivery-demo'));
@@ -56,13 +61,17 @@ export function OrderView({
   const order = useOrders().find((o) => o.code === code);
   const hydrated = useHydrated();
   // Admin switch `checkout.receipt_print_animation` (demo copy, decision 2026-12-04).
-  const { receiptPrint } = useOrderRules();
+  const { receiptPrint, coinsMoment } = useOrderRules();
   // The delivery code proves the customer has the parcel: shops, workshops and staff never see it (QA 2026-11-14,
   // U11). Guests who placed the order on this device (no account) still do.
   const viewer = useSession();
   // Customers only for their own order (matched by phone, as the demo keeps no owner id; review 2026-11-14).
   const maySeeCode =
     viewer === null || (viewer.role === 'customer' && order?.customer.phone === viewer.phone);
+  // Coins this order earned on delivery, shown to its signed-in customer only (spec 20; Coins moment 2026-12-04).
+  const coinOwner = viewer?.role === 'customer' && order?.customer.phone === viewer.phone ? viewer.id : null;
+  const coinAccount = useCoins(coinOwner);
+  const [openedAt] = useState(() => Date.now());
 
   if (!hydrated) return <div className="skeleton h-80 rounded-card" aria-hidden="true" />;
   if (!order) {
@@ -146,6 +155,23 @@ export function OrderView({
               />
             </div>
           )}
+          {/* The demo has no worker: earned coins stay on the way, so the card ends at the unlock date. */}
+          {coinOwner &&
+          order.earnedCoins &&
+          !isClosed(order) &&
+          Date.parse(order.earnedCoins.availableAt) > openedAt ? (
+            <Suspense fallback={null}>
+              <CoinsEarnedCard
+                key={order.code}
+                code={order.code}
+                coins={order.earnedCoins.coins}
+                pendingCoins={order.earnedCoins.coins}
+                availableAt={order.earnedCoins.availableAt}
+                balance={coinAccount.balance}
+                switchOn={coinsMoment}
+              />
+            </Suspense>
+          ) : null}
           {/* Delivered: rate what was bought, right here (QA 2026-11-14, U15: the copy pointed to the account,
               which has no reviews). */}
           {maySeeCode && !isClosed(order) && order.stage === ORDER_STAGES.length - 1 ? (
@@ -231,6 +257,8 @@ export function OrderView({
               <button
                 type="button"
                 onClick={() => {
+                  // This tap delivers the order: the Coins moment may sound (only for this tap, this order).
+                  if (order.stage === ORDER_STAGES.length - 2) armCoinsMoment(order.code);
                   advanceOrder(order.code, rankShops([])[0]?.slug);
                 }}
                 className="press mt-3 inline-flex min-h-10 items-center rounded-button border border-input-border px-5 text-sm font-bold text-ink hover:bg-pill"

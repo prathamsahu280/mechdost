@@ -195,6 +195,50 @@ describe('customer cancel is off by default (Q25, user 2026-11-13)', () => {
     expect(orderRules().receiptPrint).toBe(true);
     saveOrderRules({ customerSelfCancel: true });
     saveOrderRules({ receiptPrint: false });
-    expect(orderRules()).toEqual({ customerSelfCancel: true, receiptPrint: false });
+    expect(orderRules()).toEqual({ customerSelfCancel: true, receiptPrint: false, coinsMoment: true });
+  });
+
+  it('the Coins moment switch (orders.coins_earned_animation) is on by default and saves on its own', () => {
+    fakeWindow();
+    expect(orderRules().coinsMoment).toBe(true);
+    saveOrderRules({ coinsMoment: false });
+    expect(orderRules()).toEqual({ customerSelfCancel: false, receiptPrint: true, coinsMoment: false });
+  });
+});
+
+describe('coins earned on delivery (spec 20, Coins moment 2026-12-04)', () => {
+  const customer = { name: 'Ravi', phone: '9876543210', address: 'Pandri, Raipur', pincode: '492004' };
+  const cart = () => priceCart([{ slug: 'castrol-activ-4t-20w40-900ml', qty: 1 }]);
+  const deliver = (code: string) => {
+    for (let i = 0; i < 5; i++) advanceOrder(code, 'sharma-auto-parts');
+  };
+  const saved = (data: Map<string, string>, code: string) =>
+    (stored(data, 'mechdost-demo-orders') as DemoOrder[]).find((o) => o.code === code);
+
+  it('default rules (0): a delivered order earns nothing', () => {
+    const data = fakeWindow();
+    const order = placeDemoOrder(customer, cart());
+    deliver(order.code);
+    expect(saved(data, order.code)?.stage).toBe(5);
+    expect(saved(data, order.code)?.earnedCoins ?? null).toBeNull();
+  });
+
+  it('with admin rates set, the delivery stamps the coins once, usable after the unlock days', () => {
+    const data = fakeWindow();
+    data.set(
+      'mechdost-demo-site',
+      JSON.stringify({ settings: { coinEarnOrderBp: 200, coinFirstOrderBonus: 16, coinUnlockDays: 8 } }),
+    );
+    const order = placeDemoOrder(customer, cart());
+    deliver(order.code);
+    const after = saved(data, order.code);
+    const earned = after?.earnedCoins;
+    expect(earned?.coins).toBe(Math.floor((order.subtotalPaise * 200) / 10_000 / 100) + 16);
+    const deliveredAt = Date.parse(after?.delivery?.confirmedAt ?? '');
+    expect(Date.parse(earned?.availableAt ?? '') - deliveredAt).toBe(8 * 86_400_000);
+    // Rules changed later never rewrite a delivered order (snapshot), and a second order gets no first-order bonus.
+    data.set('mechdost-demo-site', JSON.stringify({ settings: { coinEarnOrderBp: 1000 } }));
+    advanceOrder(order.code);
+    expect(saved(data, order.code)?.earnedCoins).toEqual(earned);
   });
 });
