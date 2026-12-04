@@ -242,6 +242,11 @@ let lastSession: {
   value: DemoAccount | null;
 } | null = null;
 
+/** The account behind a 10-digit phone number. Here, not in `session.ts`, so checkout's block check stays light. */
+export function findAccount(phone: string): DemoAccount | undefined {
+  return accountsSnapshot().find((a) => a.phone === phone);
+}
+
 export function sessionSnapshot(): DemoAccount | null {
   const record = demoStorage.read(SESSION, isSession)[0];
   const accounts = accountsSnapshot();
