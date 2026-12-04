@@ -202,6 +202,8 @@ const CUSTOMER_PAGES = [
   '/roadside',
   `/orders/${CODES.shipped}`,
   `/orders/${CODES.routing}`,
+  // The order-placed receipt card (decision 2026-12-04): opened by URL it is the settled card.
+  `/orders/${CODES.routing}?new=1`,
   `/service/${CODES.proposed}`,
   `/service/${CODES.estimate}`,
   `/service/${CODES.billed}`,

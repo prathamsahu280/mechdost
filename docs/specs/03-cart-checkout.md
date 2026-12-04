@@ -348,4 +348,6 @@ banner/panel as before; the API sends it as `receiptPrint` on `GET /v1/orders/{c
 in the demo order rules (Admin → Settings in the demo). Files: `components/commerce/receipt-card.tsx` (markup, actions),
 `receipt-engine.ts` (motion + sound, loaded with `import()` only), `receipt.module.css`, `lib/receipt/arm.ts`.
 Tests: `receipt-model`, `receipt-arm`, `receipt-bundle` (no static import of the engine), `demo-store` (switch),
-API `my-orders` (switch on the answer). State audit row `ORD-RECEIPT`.
+API `my-orders` (switch on the answer), e2e `order-receipt.spec.ts` (print → settle, reload without reprint, Skip
+keeps focus, Sound remembered, Share copy fallback, print shows only the receipt, admin switch off = banner), the Hindi
+gate crawls `/hi/orders/{code}?new=1`. State audit row `ORD-RECEIPT`.

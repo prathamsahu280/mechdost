@@ -47,7 +47,7 @@ test('by default the customer cancels through support (Q25); the admin can allow
   await placeOrder(page);
   await expect(page.getByRole('button', { name: 'Cancel this order' })).toHaveCount(0);
   await expect(page.getByText('To cancel this order, contact support.')).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Contact support' })).toHaveAttribute(
+  await expect(page.getByRole('link', { name: 'Contact support', exact: true })).toHaveAttribute(
     'href',
     /\/account\/support\?order=MD-RPR-/,
   );
@@ -84,6 +84,8 @@ test('the customer cancels before packing; the admin sees it with the reason', a
   await expect(page.getByText('Order cancelled')).toBeVisible();
   // The "Thank you! Your order is placed." banner of a fresh order is gone once it is cancelled (QA B5).
   await expect(page.getByText('Thank you! Your order is placed.')).toHaveCount(0);
+  // Nor the order-placed receipt (decision 2026-12-04).
+  await expect(page.getByRole('heading', { name: 'Order placed', level: 2 })).toHaveCount(0);
   await expect(page.locator('#order-cancelled')).toBeFocused();
   await expect(page.getByText(/You cancelled this order on .* · Ordered by mistake/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Cancel this order' })).toHaveCount(0);

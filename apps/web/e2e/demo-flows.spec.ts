@@ -45,7 +45,8 @@ test.describe('shop → cart → checkout → tracking', () => {
     await page.getByLabel('PIN code').fill('492099');
     await page.getByRole('button', { name: /Place order/ }).click();
     await expect(page).toHaveURL(/\/orders\/MD-RPR-\d{4}-[0-9A-Z]{6}\?new=1$/);
-    await expect(page.getByText('Thank you! Your order is placed.')).toBeVisible();
+    // The order-placed receipt (decision 2026-12-04) replaces the old banner while its admin switch is on (default).
+    await expect(page.getByRole('heading', { name: 'Order placed', level: 2 })).toBeVisible();
     await expect(page.locator('[aria-current="step"]')).toContainText('Confirming availability');
     await expect(page.getByRole('link', { name: /Cart\s*,\s*no items/ })).toBeVisible();
 

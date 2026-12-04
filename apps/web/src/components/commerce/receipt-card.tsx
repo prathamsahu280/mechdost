@@ -119,6 +119,9 @@ export function ReceiptCard({
       });
     return () => {
       cancelled = true;
+      // Left mid-print (back button, another page): never print this order again without a new tap. React's strict
+      // mode cleanup runs before the chunk resolves, so it does not release here.
+      if (engine.current) releaseReceipt(code);
       engine.current?.stop();
       engine.current = null;
     };

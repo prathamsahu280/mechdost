@@ -268,3 +268,12 @@ leaves the section out (`loadApiProductPage`, live 500s under a burst 2026-12-02
   the first-load islands and fails when one reaches a cold module (`store.ts`, `partner-store.ts`, `workshops.ts`,
   `site-config-admin.ts`, `i18n/hi.ts`, `i18n/localize.ts`; `shop-browser` must not reach `catalogue.ts`). Add a new
   first-load island to its list.
+
+## Report-only rows in the JS budget check (2026-12-04, order-placed receipt)
+
+`apps/web/scripts/measure-js.mjs` also measures `/checkout` and the order page (`/orders/{code}?new=1`) as report-only
+rows: printed, never failing the run. Both were over 180 KB gz before the receipt (HEAD 1cba631e, demo build: 192.9 and
+224.2) and had never been measured; with the receipt they are 193.5 (+0.6, the tap arm) and 227.7 (+3.5, the receipt
+card, which the order views import statically so it paints with the page without a layout shift). The receipt's motion
+and sound engine (1.6 KB gz) loads only after the tap. The trim is queued as Q-RCPT-1; when a page is back under the
+budget, move it from `REPORT_ONLY` to the gated list.
