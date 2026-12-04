@@ -351,3 +351,9 @@ Tests: `receipt-model`, `receipt-arm`, `receipt-bundle` (no static import of the
 API `my-orders` (switch on the answer), e2e `order-receipt.spec.ts` (print → settle, reload without reprint, Skip
 keeps focus, Sound remembered, Share copy fallback, print shows only the receipt, admin switch off = banner), the Hindi
 gate crawls `/hi/orders/{code}?new=1`. State audit row `ORD-RECEIPT`.
+
+**Failed online payment shake (2026-12-04, founder pick 5B):** when Razorpay reports a failed attempt (reason
+`failed`), only the payment note under the form shakes once (360 ms, transform only); the note's text and its
+`role="alert"` stay as they were, the Pay button does not move. Cancelled windows and the other reasons do not shake.
+The service-bill "Pay online" note (spec 06) does the same. Admin switch `motion.wrong_code_shake` (spec 08); reduced
+motion: no shake. Design system "Small touches 5B and 6B".

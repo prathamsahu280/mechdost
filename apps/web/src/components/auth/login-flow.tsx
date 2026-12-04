@@ -50,6 +50,7 @@ import { PhonePrefix } from '@/components/ui/phone-prefix';
 import { RECAPTCHA_HOST_CLASS, RecaptchaNotice } from './recaptcha-notice';
 import { useAutoSubmitCode } from '@/lib/auth/use-auto-submit-code';
 import { waitMessage, waitRemaining } from '@/lib/auth/signin-wait';
+import { shake } from '@/lib/shake';
 import { PasswordField, authInput, authInputBase } from './password-field';
 import { SessionEndedNotice } from './session-ended-notice';
 import { IconTile, type IconGlyph } from '../ui/icon-tile';
@@ -342,6 +343,14 @@ export function LoginFlow() {
   const failForm = (message: string) => {
     fail(message, '');
   };
+  /**
+   * A wrong code (sign-in, sign-up, reset, staff): the same error as before, and only the code field shakes (pick 5B,
+   * admin switch `motion.wrong_code_shake`; nothing moves under reduced motion). Not for an expired code or a wait.
+   */
+  function failOtp() {
+    fail(t('errOtp'), 'login-otp');
+    shake(document.getElementById('login-otp'));
+  }
 
   /** The words for a wait of `seconds` (`auth.wait*`, en + hi). */
   function waitText(seconds: number): string {
@@ -543,7 +552,7 @@ export function LoginFlow() {
 
   function codeFail(reason: CodeFail, code?: string) {
     if (code) track('auth_code_failed', { stage: 'confirm', code, path: window.location.pathname });
-    if (reason === 'otp') fail(t('errOtp'), 'login-otp');
+    if (reason === 'otp') failOtp();
     else if (reason === 'expired') {
       track('click', { id: 'login_code_expired', path: window.location.pathname });
       setCodeExpired(true);
@@ -818,13 +827,13 @@ export function LoginFlow() {
       return;
     }
     if (!/^\d{6}$/.test(otp)) {
-      fail(t('errOtp'), 'login-otp');
+      failOtp();
       return;
     }
     codeSent('staff', auto);
     if (!REAL) {
       if (!staff || !completeStaffSignIn(staff.id, otp)) {
-        fail(t('errOtp'), 'login-otp');
+        failOtp();
         return;
       }
       await guarded(t('verifying'), () => Promise.resolve(done(staff, `login_${staff.role}`)));
@@ -959,13 +968,13 @@ export function LoginFlow() {
       codeSent('signup', auto);
       const result = verifyPhoneOtp(phone, otp);
       if (result.ok) track('auth_code_verified', { kind: 'signup', path: window.location.pathname });
-      if (!result.ok) fail(t('errOtp'), 'login-otp');
+      if (!result.ok) failOtp();
       else if (result.exists) phoneHasAccount();
       else goTo('signup-profile');
       return;
     }
     if (!/^\d{6}$/.test(otp)) {
-      fail(t('errOtp'), 'login-otp');
+      failOtp();
       return;
     }
     codeSent('signup', auto);
@@ -1075,14 +1084,14 @@ export function LoginFlow() {
   async function submitResetCode(otp: string, auto: boolean) {
     if (busyRef.current) return;
     if (!/^\d{6}$/.test(otp)) {
-      fail(t('errOtp'), 'login-otp');
+      failOtp();
       return;
     }
     codeSent('reset', auto);
     await guarded(t('verifying'), async () => {
       if (!REAL) {
         const result = verifyPhoneOtp(phone, otp);
-        if (!result.ok) fail(t('errOtp'), 'login-otp');
+        if (!result.ok) failOtp();
         else if (!result.exists) failForm(t('noAccount'));
         else {
           resetOtp.current = otp;
