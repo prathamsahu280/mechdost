@@ -5339,7 +5339,8 @@ Founder (2026-12-04, morning design review) approved option 4 of `docs/design/up
 - **Sound only after the customer's own tap that delivered it on that page** (demo: "Simulate next update" from Out
   for delivery, `armCoinsMoment` inside the tap, claimed within 60 s). The API page learns of deliveries from its
   30-second refresh: always silent there. Mute shared with the receipt (`md-sound`). Reload, reduced motion,
-  Save-Data, ≤ 2 GB phones, switch off: the settled card. A tap on the card ends the roll at once.
+  Save-Data, ≤ 2 GB phones, switch off: the settled card. A click on the card ends the roll at once; after the
+  delivering tap the card scrolls itself into view.
 - **Motion:** about 2.5 s once per part, an approved exception to motion rule 19 (like the receipt). WAAPI on
   transform/opacity; `coins-engine.ts` and the card itself load with `import()` only.
 - **Colours:** the coin's copper shades are a decorative illustration (aria-hidden, no text), not tokens; listed in
@@ -5348,7 +5349,7 @@ Founder (2026-12-04, morning design review) approved option 4 of `docs/design/up
   Orders), the founder's live off-switch: off = same rows, no motion, no sound. API field `coinsMoment`; demo copy
   in the demo order rules.
 - **Analytics (rule 9):** `coins_moment_shown { code, coins, animated, sound }`, `coins_moment_sound_toggled { on }`.
-- **JS (demo build, KB gz, before → after):** order page `/orders/{code}` 227.7 → 229.0 (report-only, Q-RCPT-1);
+- **JS (demo build, KB gz, before → after):** order page `/orders/{code}` 227.7 → 229.1 (report-only, Q-RCPT-1);
   `/checkout` 193.5 → 194.1; `/shop` 172.1 → 172.2, product 171.2 → 171.3, compare 159.6 → 159.7, `/workshops`
   172.2 → 172.3, `/cart` 174.5 → 174.6; `/` and `/hi` 167.9 unchanged. The first build (card in the page chunk) was
   231.7; the card was then made lazy.

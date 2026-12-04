@@ -137,7 +137,7 @@ availableAt }` (from that part's `coin_rewards`: order + first-order rewards, sc
 - **Live today:** order rewards are 0 and cannot be raised until the "Coin order-reward guard" decision, so the card
   (and the moment) shows nowhere live until the admin sets a rate (Q-COINS-1).
 - **Motion:** once per part (shown parts remembered on the device, `md-coins-shown`, latest 100), when the card is on
-  screen; a reload, reduced motion, Save-Data, a 2 GB phone or the admin switch off give the settled card.
+  screen (after the delivering tap it scrolls itself into view; a click on the card ends the roll); a reload, reduced motion, Save-Data, a 2 GB phone or the admin switch off give the settled card.
 - **Sound** (rolling rumble following the coin's speed + one clink, Web Audio, no files) only when the delivery came
   from the customer's own tap on this page (demo: "Simulate next update" from Out for delivery; `armCoinsMoment` in the
   tap, claimed within 60 s). The API page learns of a delivery from its 30-second refresh, so it is always silent. The
@@ -145,6 +145,6 @@ availableAt }` (from that part's `coin_rewards`: order + first-order rewards, sc
 - **Admin switch** `orders.coins_earned_animation` (spec 08), default on: off = the same rows, no motion, no sound.
 - **Analytics:** `coins_moment_shown { code, coins, animated, sound }`, `coins_moment_sound_toggled { on }` (spec 12).
 - **Tests:** `packages/shared/test/coins.test.ts` (earned summary), `apps/api/test/my-orders.test.ts` (coinsEarned,
-  balance, switch, 404 for others), `apps/web/test/coins-moment.test.ts` (arm, once per part, when it rolls, demo
-  earning), `apps/web/test/demo-store.test.ts` (switch, earned on delivery once), `apps/web/test/coins-moment-bundle.test.ts`
+  balance, switch, 404 for others), `apps/web/test/coins-moment.test.ts` (arm and its timer, once per part, when it rolls,
+  demo earning, the coin path), `apps/web/test/demo-store.test.ts` (switch, earned on delivery once), `apps/web/test/coins-moment-bundle.test.ts`
   (engine lazy, no rupee amount, events), `apps/web/e2e/coins-moment.spec.ts`.

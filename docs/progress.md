@@ -5,7 +5,7 @@ minted coin and rolls into "On the way +N · usable from {date}" once per part (
 data: API `coinsEarned` per part + `coinBalance`; the demo now earns like `createOrderRewards` (rates 0 by default, so
 nothing shows live until the order-reward guard is decided, Q-COINS-1). Sound only after the customer's own
 delivering tap (demo control), shared `md-sound`; reload / reduced motion / Save-Data / slow phone / switch off =
-settled. Admin switch `orders.coins_earned_animation`; events `coins_moment_*`. JS order page 227.7 → 229.0 KB gz
+settled. Admin switch `orders.coins_earned_animation`; events `coins_moment_*`. JS order page 227.7 → 229.1 KB gz
 (card and engine lazy). Docs: decisions 2026-12-04, specs 04/08/12/20, design system "Coins moment", Q-COINS-1, state
 audit row ORD-COINS + checklist. Next (lead): review, real-device sound check, API-mode run with a seeded reward, merge.
 

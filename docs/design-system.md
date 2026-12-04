@@ -449,7 +449,7 @@ screen the pill's tick hands over to a minted coin (22 px; ridged copper rim, th
 `public/brand/mechdost-mark.svg` struck into the face as a CSS mask, gloss that does not turn), which hops out
 (380 ms fall with a 30 px arc), bounces once on the divider (200 ms, 10 px), rolls like a wheel (angle = distance /
 radius, decelerating, up to 1.25 s) with a fading accent track, and drops into the On the way row (220 ms); "+N" shows
-and settles (1.15 s, `cubic-bezier(.23,1,.32,1)`), and the number arrives from below (320 ms). About 2.5 s, once per
+beside the number and settles into it (1.15 s, `cubic-bezier(.23,1,.32,1)`), and the number arrives from below (320 ms). About 2.5 s, once per
 part: an approved exception to rule 19's 600 ms, like the receipt. WAAPI on transform/opacity only
 (`coins-engine.ts`, loaded with `import()`). Sound (rolling rumble following the coin's speed, one clink; Web Audio,
 no files) only right after the customer's own tap that delivered it, with the shared Sound switch (`md-sound`).
