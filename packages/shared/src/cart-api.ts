@@ -5,10 +5,15 @@
  * (spec 03), so a client cannot name its own price. Hard rule 4: one schema, used by the API and the website.
  */
 import { z } from 'zod';
+import { CART_DROP_REASONS, CART_MAX_LINES, CART_MAX_QTY, CART_SKU_RE } from './cart-limits';
 
-export const CART_MAX_LINES = 20;
-export const CART_MAX_QTY = 99;
-export const CART_SKU_RE = /^[A-Z0-9][A-Z0-9-]{1,47}$/;
+export {
+  CART_DROP_REASONS,
+  CART_MAX_LINES,
+  CART_MAX_QTY,
+  CART_SKU_RE,
+  type CartDropReason,
+} from './cart-limits';
 
 export const CartLineIn = z
   .object({
@@ -25,9 +30,6 @@ export const CartLineQtyBody = z.object({ qty: z.number().int().min(1).max(CART_
 export const CartSkuParam = z.string().regex(CART_SKU_RE);
 /** Fold a guest cart into the stored one (idempotent: the larger quantity wins, never the sum). */
 export const CartMergeBody = z.object({ lines: Lines }).strict();
-
-export const CART_DROP_REASONS = ['unknown_sku', 'not_for_sale', 'too_many_lines'] as const;
-export type CartDropReason = (typeof CART_DROP_REASONS)[number];
 
 export const CartLineDto = z.object({
   sku: z.string(),
