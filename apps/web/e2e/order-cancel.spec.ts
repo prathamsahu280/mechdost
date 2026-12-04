@@ -56,8 +56,13 @@ test('by default the customer cancels through support (Q25); the admin can allow
   await signIn(page, ADMIN, '/login?next=%2Fadmin%2Fsettings');
   const rule = page.getByLabel('Customers may cancel their own order until the shop confirms it');
   await expect(rule).not.toBeChecked();
-  await rule.check();
-  await expect(page.getByText('Order rules saved')).toBeVisible();
+  // The settings workbench (no per-rule save any more): the switch's input is visually hidden under its drawn track.
+  await rule.check({ force: true });
+  await page.getByRole('button', { name: 'Save changes' }).first().click();
+  // A risky change asks once ("Save anyway").
+  const confirm = page.getByRole('button', { name: 'Save anyway' });
+  if (await confirm.isVisible().catch(() => false)) await confirm.click();
+  await expect(page.getByText('Saved. The site now shows your changes.')).toBeVisible();
   await signOut(page, '/admin');
   await placeOrder(page);
   await expect(page.getByRole('button', { name: 'Cancel this order' })).toBeVisible();

@@ -49,7 +49,8 @@ test.describe('MechDost Coins (spec 20)', () => {
     await page.getByRole('button', { name: /Place order · ₹900/ }).click();
     await expect(page).toHaveURL(/\/orders\/MD-RPR-/);
     const code = new URL(page.url()).pathname.split('/').at(-1) ?? '';
-    await expect(page.getByText('MechDost Coins (100)')).toBeVisible();
+    // The order summary (the order-placed receipt above it shows the same line).
+    await expect(page.getByRole('complementary').getByText('MechDost Coins (100)')).toBeVisible();
 
     await page.goto('/account/coins');
     await expect(page.getByText(`Used on order ${code}`)).toBeVisible();
