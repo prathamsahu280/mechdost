@@ -16,10 +16,20 @@ import {
   UsersRound,
   type LucideIcon,
 } from 'lucide-react';
-import { useEffect, useRef, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import { homeFor, type DemoRole } from '@/demo/session-state';
 import { switchLocalePath, type SiteLocale } from '@/lib/locale-path';
 import { ACCOUNT_SECTIONS } from '@/lib/sections';
+import { growOrigin } from '@/lib/menu-grow';
+import { motionOn } from '@/lib/motion';
 import { toggleTheme, useTheme } from '@/lib/theme-client';
 import { useStaffSessionExpired } from '@/lib/auth/staff-session';
 import type { AccountMenuCopy } from './account-menu';
@@ -29,6 +39,11 @@ import type { AccountMenuCopy } from './account-menu';
  * WAI-ARIA menu button pattern: focus moves to the first item on open; ↑ ↓ Home End move (wrapping), a letter jumps to
  * the next item starting with it, Escape closes and gives focus back to the avatar, Tab or a tap outside closes. The
  * dark-mode row is a `menuitemcheckbox`; Sign out is the last row, in the error colour.
+ *
+ * Motion (pick 6B, founder 2026-12-04; admin switch `motion.account_menu_grow`): opened by a tap or click it grows from
+ * the avatar (scale 0.95 → 1 and a fade, 180 ms, CSS `@starting-style` in globals.css `.acct-menu`); a tap outside, a
+ * choice or the avatar closes it in 130 ms while it is already inert, `aria-expanded` and focus change at once.
+ * Opened or closed from the keyboard, the switch off or reduced motion: it appears and goes at once, as before.
  */
 const SAVED_AVAILABLE = ACCOUNT_SECTIONS.includes('wishlist');
 const ROW =
@@ -55,6 +70,7 @@ function Row({
 }
 
 export default function AccountMenuPanel({
+  open,
   name,
   phone,
   role,
@@ -65,6 +81,8 @@ export default function AccountMenuPanel({
   onClose,
   onSignOut,
 }: {
+  /** Shown or not. The panel stays mounted after its first load so it can play its own close. */
+  open: boolean;
   name: string;
   phone: string;
   role: DemoRole;
@@ -90,11 +108,55 @@ export default function AccountMenuPanel({
   const items = (): HTMLElement[] =>
     menu.current ? [...menu.current.querySelectorAll<HTMLElement>('[role^="menuitem"]')] : [];
 
+  // Shown, or still playing its close. Derived from `open` during render: opening shows it in the same commit.
+  const [present, setPresent] = useState(open);
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setPresent(true);
+  }
+  /** The next close came from the keyboard (Escape, Tab): no motion (rule 18). */
+  const quickClose = useRef(false);
+
+  // Before paint: grow from the avatar or appear at once; on close play the short exit, then unmount.
+  useLayoutEffect(() => {
+    const el = root.current;
+    if (!el) return undefined;
+    const avatar = trigger.current;
+    if (open) {
+      el.removeAttribute('data-leaving');
+      el.inert = false;
+      const grow = motionOn('accountMenuGrow') && !avatar?.matches(':focus-visible');
+      el.toggleAttribute('data-grow', grow);
+      if (grow && avatar) el.style.transformOrigin = growOrigin(avatar, el);
+      return undefined;
+    }
+    const keyboard = quickClose.current || avatar?.matches(':focus-visible') === true;
+    quickClose.current = false;
+    if (!el.hasAttribute('data-grow') || keyboard || !motionOn('accountMenuGrow')) {
+      setPresent(false);
+      return undefined;
+    }
+    el.inert = true;
+    el.setAttribute('data-leaving', '');
+    const done = (e?: Event) => {
+      if (e && e.target !== el) return; // a row's own transition (the dark-mode knob) bubbles up too
+      setPresent(false);
+    };
+    const timer = window.setTimeout(done, 200); // the exit is 130 ms; a missed transitionend still ends it
+    el.addEventListener('transitionend', done);
+    return () => {
+      window.clearTimeout(timer);
+      el.removeEventListener('transitionend', done);
+    };
+  }, [open, present, trigger]);
+
   // Warm the sign-out code while the menu is open, so a tap on Sign out acts at once (bug 2026-11-23).
   useEffect(() => {
-    void import('@/lib/auth/sign-out');
-  }, []);
+    if (open) void import('@/lib/auth/sign-out');
+  }, [open]);
   useEffect(() => {
+    if (!open) return undefined;
     items()[0]?.focus();
     // Bug 2026-11-28: a second press on the avatar re-opened the menu (this closed it, then the click toggled it open).
     const onPointer = (e: PointerEvent) => {
@@ -105,7 +167,7 @@ export default function AccountMenuPanel({
     return () => {
       document.removeEventListener('pointerdown', onPointer);
     };
-  }, [onClose, trigger]);
+  }, [open, onClose, trigger]);
 
   function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
     const list = items();
@@ -133,9 +195,11 @@ export default function AccountMenuPanel({
       case 'Escape':
         e.preventDefault();
         e.stopPropagation();
+        quickClose.current = true;
         onClose(true);
         return;
       case 'Tab':
+        quickClose.current = true;
         onClose(false);
         return;
       default:
@@ -147,10 +211,11 @@ export default function AccountMenuPanel({
     }
   }
 
+  if (!present) return null;
   return (
     <div
       ref={root}
-      className="absolute z-[45] min-w-[260px] rounded-2xl bg-surface p-2 shadow-float max-sm:inset-x-0 max-sm:top-full max-sm:mt-2.5 sm:top-full sm:right-0 sm:mt-2.5 sm:w-[270px]"
+      className="acct-menu absolute z-[45] min-w-[260px] rounded-2xl bg-surface p-2 shadow-float max-sm:inset-x-0 max-sm:top-full max-sm:mt-2.5 sm:top-full sm:right-0 sm:mt-2.5 sm:w-[270px]"
     >
       <div className="mb-1.5 flex items-center gap-3 border-b border-line px-2.5 pt-2.5 pb-3">
         <span
