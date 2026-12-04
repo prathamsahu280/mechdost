@@ -471,3 +471,11 @@ the API checks ids (exist, active, same type) and stores the catalogue names. Ca
 Here: My Garage "Add vehicle" step 1 is the type and the picker (make + model; the hard-coded popular list is gone);
 edit opens a typed vehicle under "Other" with its names filled in. `POST/PATCH /v1/me/vehicles` take `vehicleMakeId`,
 `vehicleModelId`, `vehicleCustom`; the answer carries `vehicleModelId`.
+
+## Wrong code: the code field shakes (2026-12-04, founder pick 5B)
+
+A wrong sign-up, sign-in, password-reset or staff code shows the same "That code is not right." error as before and
+shakes only the code field once (360 ms, transform only, `lib/shake.ts`); an expired code, a wait or a network error
+do not shake. Admin switch `motion.wrong_code_shake` (spec 08); reduced motion: no shake. The header account menu
+grows from the avatar on a tap (pick 6B, `motion.account_menu_grow`); keyboard behaviour of the menu is unchanged.
+Tests: `apps/web/test/shake.test.ts`, `menu-grow.test.ts`, e2e `shake-menu-motion.spec.ts`.

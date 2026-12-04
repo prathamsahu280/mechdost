@@ -564,3 +564,8 @@ animated, sound }` once per card shown (`code` = the delivered part; `animated` 
 reduced motion, slow phone, already shown, coins already credited; `sound` true only after the customer's own
 delivering tap with sound on) and `coins_moment_sound_toggled { on }`. The switch `orders.coins_earned_animation` is
 in the settings audit.
+
+**Small touches 5B and 6B (2026-12-04):** no new events. The wrong-code shake, the failed-payment shake and the
+account menu's grow animate existing actions that are already tracked (`auth_code_failed`, `checkout_online_failed`,
+`header_account`); the admin switches `motion.wrong_code_shake` and `motion.account_menu_grow` are recorded by the
+settings audit like every operational setting.
