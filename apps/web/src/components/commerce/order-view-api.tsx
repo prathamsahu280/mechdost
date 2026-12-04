@@ -4,7 +4,7 @@ import { PartyPopper } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { PERSON_CANCEL_REASONS } from '@mechdost/shared/state';
+import { PERSON_CANCEL_REASONS } from '@mechdost/shared/state/reasons';
 import type { MyOrder, TrackedOrder } from '@mechdost/shared/checkout-api';
 import { lazy, Suspense, useCallback, useEffect, useState, type SyntheticEvent } from 'react';
 import { track } from '@/lib/analytics';
@@ -25,7 +25,6 @@ import { orderTotalLines } from '@/lib/order-totals';
 import { StatusTimeline } from './status-timeline';
 import { receiptFromApi } from '@/lib/receipt/model';
 import { ReceiptCard } from './receipt-card';
-import ApiCustomerDelivery from '../delivery/customer-delivery-api';
 
 /** Reviews of delivered products (spec 02 § Reviews): its own chunk, fetched only when something was delivered. */
 const WriteReviewApi = lazy(() =>
@@ -36,6 +35,11 @@ const WriteReviewApi = lazy(() =>
 const CoinsEarnedCard = lazy(() =>
   import('./coins-earned-card').then((m) => ({ default: m.CoinsEarnedCard })),
 );
+/**
+ * Delivery by a MechDost delivery partner (spec 24): its own chunk, fetched only for a part that has a delivery block,
+ * as in the demo view (JS budget, Q-RCPT-1 2026-12-05: it carries the delivery machine and the API client).
+ */
+const ApiCustomerDelivery = lazy(() => import('../delivery/customer-delivery-api'));
 /** "Your savings" (decision 2026-11-26): its own chunk, fetched once the order is shown. */
 const OrderSavingsApi = lazy(() =>
   import('../savings/order-savings').then((m) => ({ default: m.OrderSavingsApi })),
@@ -265,7 +269,9 @@ function OrderPart({
         </Suspense>
       ) : null}
       {delivery && showDeliveryBlock(part.status, delivery) ? (
-        <ApiCustomerDelivery code={part.code} view={delivery} />
+        <Suspense fallback={null}>
+          <ApiCustomerDelivery code={part.code} view={delivery} />
+        </Suspense>
       ) : null}
       {part.deliveryCode ? (
         <section

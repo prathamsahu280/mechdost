@@ -3,12 +3,11 @@
 import { CircleCheck, LockKeyhole, PartyPopper } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { PERSON_CANCEL_REASONS } from '@mechdost/shared/state';
+import { PERSON_CANCEL_REASONS } from '@mechdost/shared/state/reasons';
 import { useLocale, useTranslations } from 'next-intl';
 import { lazy, Suspense, useState, type SyntheticEvent } from 'react';
 import { restoreCoinsForOrder, useCoins } from '@/demo/coins';
-import { rankShops } from '@/demo/shops';
-import { useSession } from '@/demo/session';
+import { useSession } from '@/demo/session-state';
 import {
   advanceOrder,
   cancelDemoOrder,
@@ -29,7 +28,7 @@ import { track } from '@/lib/analytics';
 import { useDisclosureFocus } from '@/lib/use-disclosure-focus';
 import { formatDate, formatPrice } from '@/lib/format';
 import { StatusTimeline } from './status-timeline';
-import { productNameFor } from '@/demo/i18n/localize';
+import { productNameFor } from '@/demo/i18n/product-name';
 import { GstInvoiceLine } from '@/components/commerce/gst-invoice-line';
 import { SHOW_DEMO_CONTROLS } from '@/lib/data-mode';
 
@@ -259,7 +258,10 @@ export function OrderView({
                 onClick={() => {
                   // This tap delivers the order: the Coins moment may sound (only for this tap, this order).
                   if (order.stage === ORDER_STAGES.length - 2) armCoinsMoment(order.code);
-                  advanceOrder(order.code, rankShops([])[0]?.slug);
+                  // The shop ranking is demo-control code: loaded on this tap only (JS budget, Q-RCPT-1).
+                  void import('@/demo/shops').then(({ rankShops }) => {
+                    advanceOrder(order.code, rankShops([])[0]?.slug);
+                  });
                 }}
                 className="press mt-3 inline-flex min-h-10 items-center rounded-button border border-input-border px-5 text-sm font-bold text-ink hover:bg-pill"
               >
