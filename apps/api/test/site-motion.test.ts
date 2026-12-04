@@ -1,0 +1,110 @@
+/**
+ * Site-wide motion switches (decision 2026-12-04, founder picks 5B and 6B; `@mechdost/shared/motion-switches`): the
+ * public `GET /v1/site/motion` answers every switch (default on), the admin turns one off through the settings
+ * registry, and that save refreshes the website's `site-layout` cache tag.
+ */
+import { beforeAll, describe, expect, it } from 'vitest';
+import { ensureUser, grantRole } from '@mechdost/db/repo';
+import * as s from '@mechdost/db/schema';
+import type { WebTag } from '../src/revalidate';
+import { bearer, buildApp } from './helpers';
+
+let ctx: Awaited<ReturnType<typeof buildApp>>;
+const refreshed: WebTag[][] = [];
+
+beforeAll(async () => {
+  ctx = await buildApp({
+    revalidate: (tags) => {
+      refreshed.push([...tags]);
+      return Promise.resolve();
+    },
+  });
+  const [state] = await ctx.db
+    .insert(s.states)
+    .values({ code: 'CG', name: 'Chhattisgarh', gstStateCode: '22' })
+    .returning();
+  if (!state) throw new Error('state not created');
+  await ctx.db
+    .insert(s.cities)
+    .values({ stateId: state.id, code: 'RPR', slug: 'raipur', name: 'Raipur', status: 'live' });
+});
+
+let adminHeaders: Record<string, string> | null = null;
+async function admin() {
+  adminHeaders ??= await makeAdmin();
+  return adminHeaders;
+}
+
+async function makeAdmin() {
+  const phone = '+919844445501';
+  const token = ctx.verifier.add('token-site-motion-admin-0001', {
+    firebaseUid: 'motion-01',
+    phone,
+    email: 'motion-01@example.com',
+    emailVerified: true,
+  });
+  const user = await ensureUser(ctx.db, {
+    firebaseUid: 'motion-01',
+    phone,
+    email: 'motion-01@example.com',
+    emailVerified: true,
+  });
+  await grantRole(ctx.db, { userId: user.id, role: 'super_admin', cityId: null, grantedBy: null });
+  return { ...bearer(token), 'content-type': 'application/json' };
+}
+
+describe('site motion switches', () => {
+  it('are all on by default, public and cacheable', async () => {
+    const res = await ctx.app.request('/v1/site/motion');
+    expect(res.status).toBe(200);
+    expect(res.headers.get('cache-control')).toContain('public');
+    expect(await res.json()).toEqual({ switches: { wrongCodeShake: true, accountMenuGrow: true } });
+  });
+
+  it('an admin switch turns one off, refreshes the website cache, and on again', async () => {
+    const headers = await admin();
+    const off = await ctx.app.request('/v1/admin/settings/motion.account_menu_grow', {
+      method: 'PUT',
+      headers,
+      body: JSON.stringify({ city: null, value: false, version: null }),
+    });
+    expect(off.status).toBe(200);
+    expect(refreshed.at(-1)).toEqual(['site-layout']);
+    expect(await (await ctx.app.request('/v1/site/motion')).json()).toEqual({
+      switches: { wrongCodeShake: true, accountMenuGrow: false },
+    });
+
+    const { version } = (await off.json()) as { version: number };
+    const on = await ctx.app.request('/v1/admin/settings/motion.account_menu_grow', {
+      method: 'PUT',
+      headers,
+      body: JSON.stringify({ city: null, value: true, version }),
+    });
+    expect(on.status).toBe(200);
+    expect(await (await ctx.app.request('/v1/site/motion')).json()).toEqual({
+      switches: { wrongCodeShake: true, accountMenuGrow: true },
+    });
+  });
+
+  it('a motion switch is global only: a city override is refused', async () => {
+    const headers = await admin();
+    const res = await ctx.app.request('/v1/admin/settings/motion.wrong_code_shake', {
+      method: 'PUT',
+      headers,
+      body: JSON.stringify({ city: 'RPR', value: false, version: null }),
+    });
+    expect(res.status).toBe(422);
+  });
+
+  it('saving another setting does not refresh the website cache', async () => {
+    const headers = await admin();
+    const before = refreshed.length;
+    const res = await ctx.app.request('/v1/admin/settings/orders.acceptance_timeout_min', {
+      method: 'PUT',
+      headers,
+      body: JSON.stringify({ city: null, value: 20, version: null }),
+    });
+    expect(res.status).toBe(200);
+    expect(refreshed.length).toBe(before);
+  });
+});

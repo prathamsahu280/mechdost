@@ -3,6 +3,8 @@
 import dynamic from 'next/dynamic';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { MOTION_SWITCH_NAMES, type MotionSwitches } from '@mechdost/shared/motion-switches';
+import { saveMotionSwitches, useMotionSwitches } from '@/demo/motion-switches';
 import { saveOrderRules, useOrderRules } from '@/demo/order-rules';
 import { DEFAULT_SETTINGS, SETTING_LIMITS, useSiteConfig, type SiteSettings } from '@/demo/site-config';
 import { resetArea, saveSettings } from '@/demo/site-config-admin';
@@ -70,6 +72,12 @@ const RULE_ID = 'setting-customerSelfCancel';
 const RECEIPT_ID = 'setting-receiptPrint';
 /** The Coins moment switch (`orders.coins_earned_animation`, decision 2026-12-04), demo copy. */
 const COINS_ID = 'setting-coinsMoment';
+/** The site-wide motion switches (`motion.*`, decision 2026-12-04), demo copy: one row each, under Store. */
+const MOTION_ID = 'setting-motion-';
+const MOTION_TEXT = {
+  wrongCodeShake: ['api_set_motion_wrong_code_shake', 'help_motion_wrong_code_shake'],
+  accountMenuGrow: ['api_set_motion_account_menu_grow', 'help_motion_account_menu_grow'],
+} as const satisfies Record<keyof MotionSwitches, readonly [string, string]>;
 
 type Draft = Record<EditableSetting, string>;
 
@@ -90,6 +98,8 @@ function DemoSettings({ actor }: { actor: string }) {
   const [ruleDraft, setRuleDraft] = useState<boolean | null>(null);
   const [receiptDraft, setReceiptDraft] = useState<boolean | null>(null);
   const [coinsDraft, setCoinsDraft] = useState<boolean | null>(null);
+  const motion = useMotionSwitches();
+  const [motionDraft, setMotionDraft] = useState<Partial<MotionSwitches>>({});
   const [status, setStatus] = useState<SettingsStatus | null>(null);
   const [focus, setFocus] = useState<{ id: string; n: number } | null>(null);
 
@@ -163,6 +173,17 @@ function DemoSettings({ actor }: { actor: string }) {
       hint: t('api_set_default', { value: t('notify_on') }),
       risk: null,
     },
+    ...MOTION_SWITCH_NAMES.map((name): SettingItem => ({
+      id: `${MOTION_ID}${name}`,
+      category: 'store',
+      label: t(MOTION_TEXT[name][0]),
+      help: help(MOTION_TEXT[name][1]),
+      kind: 'switch',
+      value: String(motionDraft[name] ?? motion[name]),
+      saved: String(motion[name]),
+      hint: t('api_set_default', { value: t('notify_on') }),
+      risk: null,
+    })),
   ];
 
   function onChange(id: string, value: string) {
@@ -177,6 +198,11 @@ function DemoSettings({ actor }: { actor: string }) {
     }
     if (id === COINS_ID) {
       setCoinsDraft(value === 'true');
+      return;
+    }
+    const motionName = MOTION_SWITCH_NAMES.find((n) => id === `${MOTION_ID}${n}`);
+    if (motionName) {
+      setMotionDraft((d) => ({ ...d, [motionName]: value === 'true' }));
       return;
     }
     const key = id.replace('setting-', '') as EditableSetting;
@@ -222,9 +248,20 @@ function DemoSettings({ actor }: { actor: string }) {
       }
       fields += 1;
     }
+    const motionChanged = MOTION_SWITCH_NAMES.filter(
+      (n) => motionDraft[n] !== undefined && motionDraft[n] !== motion[n],
+    );
+    if (motionChanged.length > 0) {
+      if (!saveMotionSwitches(motionDraft)) {
+        setStatus({ tone: 'error', text: t('rules_saveFailed') });
+        return;
+      }
+      fields += motionChanged.length;
+    }
     setRuleDraft(null);
     setReceiptDraft(null);
     setCoinsDraft(null);
+    setMotionDraft({});
     setStatus({ tone: 'ok', text: t('site_saved') });
     track('admin_site_change', { area: 'settings', action: 'save', fields });
   }
@@ -234,6 +271,7 @@ function DemoSettings({ actor }: { actor: string }) {
     setRuleDraft(null);
     setReceiptDraft(null);
     setCoinsDraft(null);
+    setMotionDraft({});
     setStatus(null);
   }
 

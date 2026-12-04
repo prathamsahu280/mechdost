@@ -51,7 +51,8 @@ export interface SettingsCategory {
 }
 
 export const SETTINGS_CATEGORIES: readonly SettingsCategory[] = [
-  { id: 'store', icon: Building2, prefixes: ['customers.'] },
+  // Site-wide motion switches (2026-12-04 picks, `@mechdost/shared/motion-switches`) sit with the store-wide settings.
+  { id: 'store', icon: Building2, prefixes: ['customers.', 'motion.'] },
   { id: 'orders', icon: Package, prefixes: ['orders.', 'checkout.', 'quotes.'] },
   { id: 'payments', icon: CreditCard, prefixes: ['refunds.'] },
   { id: 'coins', icon: Coins, prefixes: ['coins.'], link: { section: 'coins' } },

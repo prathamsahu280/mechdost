@@ -6,6 +6,7 @@ import {
   readSearchNavOverrides,
   type SearchNavOverrides,
 } from '@mechdost/shared/site-nav-overrides';
+import { ALL_MOTION_ON, readMotionSwitches, type MotionSwitches } from '@mechdost/shared/motion-switches';
 import { DATA_MODE } from '@/lib/data-mode';
 
 /**
@@ -52,6 +53,17 @@ export async function publishedLayout(): Promise<HomeLayout> {
 export async function publishedSearchNav(): Promise<SearchNavOverrides> {
   const body = await readJson('/v1/site/search-destinations', {}, 'site-layout');
   return body === null ? EMPTY_SEARCH_NAV : readSearchNavOverrides(field(body, 'destinations'));
+}
+
+/**
+ * The site-wide motion switches (founder 2026-12-04; `@mechdost/shared/motion-switches`), read once in the locale layout
+ * and written on `<html data-motion-off>`. Cached under the `site-layout` tag the API refreshes when one is saved. The
+ * demo build reads its browser-stored copy at use time instead (`demo/motion-switches.ts`); a failed or malformed answer
+ * keeps every animation on (they are only decoration; the off-switch is for taste, not safety).
+ */
+export async function publishedMotion(): Promise<MotionSwitches> {
+  const body = await readJson('/v1/site/motion', {}, 'site-layout');
+  return body === null ? ALL_MOTION_ON : readMotionSwitches(field(body, 'switches'));
 }
 
 /**

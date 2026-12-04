@@ -8,11 +8,13 @@ import {
   saveOperationalSetting,
 } from '@mechdost/db/repo';
 import { can } from '@mechdost/shared/rbac';
+import { isMotionSwitchKey } from '@mechdost/shared/motion-switches';
 import { isCoinSettingKey, SETTING_KEYS } from '@mechdost/shared/settings';
 import { Forbidden } from '../errors';
 import type { SessionCache } from '../auth/session-cache';
 import { authenticate, requirePermission, requireVerified } from '../middleware/auth';
 import { rateLimit, RATE_RULES } from '../middleware/rate-limit';
+import { revalidateWeb } from '../revalidate';
 import type { AppDeps, AppEnv } from '../types';
 import { validationHook } from '../validation';
 import { scopedCity } from './city-scope';
@@ -162,6 +164,8 @@ export function adminSettingsRoutes(deps: AppDeps, cache: SessionCache) {
         expectedVersion: b.version,
         staffUserId: c.get('auth').user.id,
       });
+      // Motion switches ride on the website's cached locale layout (`site-layout` tag): refresh it now, not in 60 s.
+      if (isMotionSwitchKey(c.req.valid('param').key)) await revalidateWeb(deps, ['site-layout']);
       return c.json(r, 200);
     })
     .openapi(clear, async (c) => {

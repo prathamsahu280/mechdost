@@ -5,12 +5,14 @@ import {
   getHomeLayout,
   getHomeLayoutForAdmin,
   getSearchNav,
+  globalFlagSetting,
   resetHomeLayout,
   saveCompany,
   saveHomeLayout,
   saveSearchNav,
 } from '@mechdost/db/repo';
 import { COMPANY_FIELDS, COMPANY_MAX, type CompanyField } from '@mechdost/shared/company';
+import { MOTION_SWITCHES, MOTION_SWITCH_NAMES, type MotionSwitches } from '@mechdost/shared/motion-switches';
 import { HOME_CATEGORY_KEYS, HOME_ICON_KEYS, HOME_SECTIONS, MAP_MODES } from '@mechdost/shared/site-layout';
 import type { SessionCache } from '../auth/session-cache';
 import { authenticate, requirePermission, requireVerified } from '../middleware/auth';
@@ -251,6 +253,28 @@ const saveSearchNavRoute = createRoute({
   },
 });
 
+/**
+ * The site-wide motion switches (founder 2026-12-04; `@mechdost/shared/motion-switches`): which small animations are
+ * on. No sign-in, no personal data; the website reads it once per cached render of the locale layout.
+ */
+const MotionOut = z
+  .object(
+    Object.fromEntries(MOTION_SWITCH_NAMES.map((n) => [n, z.boolean()])) as Record<
+      keyof MotionSwitches,
+      z.ZodBoolean
+    >,
+  )
+  .strict()
+  .openapi('MotionSwitches');
+
+const publicMotion = createRoute({
+  method: 'get',
+  path: '/site/motion',
+  tags: ['content'],
+  summary: 'Which site-wide animations are on (admin switches, default on)',
+  responses: { 200: json(z.object({ switches: MotionOut }), 'Motion switches'), ...errorResponses },
+});
+
 /** Public reads: cacheable for a minute in browsers, five at the CDN. */
 const cacheable = 'public, max-age=60, s-maxage=300, stale-while-revalidate=600';
 
@@ -276,6 +300,16 @@ export function siteConfigPublicRoutes(deps: AppDeps) {
       const { value } = await getSearchNav(deps.db);
       c.header('Cache-Control', cacheable);
       return c.json({ destinations: value }, 200);
+    })
+    .openapi(publicMotion, async (c) => {
+      const values = await Promise.all(
+        MOTION_SWITCH_NAMES.map((n) => globalFlagSetting(deps.db, MOTION_SWITCHES[n])),
+      );
+      const switches = Object.fromEntries(
+        MOTION_SWITCH_NAMES.map((n, i) => [n, values[i] !== false]),
+      ) as MotionSwitches;
+      c.header('Cache-Control', cacheable);
+      return c.json({ switches }, 200);
     });
 }
 
