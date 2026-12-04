@@ -69,8 +69,7 @@ test('the coin rolls once after the delivering tap; balance unchanged; a reload 
   await deliver(page, code);
 
   const c = card(page);
-  // The coin rolls once the card is on screen.
-  await c.scrollIntoViewIfNeeded();
+  // No scrolling here: the delivering tap brings the card into view and the coin rolls.
   // ₹1,000 battery: 2% = 20 coins + 16 first-order bonus = 36, on the way; the usable balance stays at the demo 250.
   await expect(c.getByRole('heading', { name: 'You earned 36 MechDost Coins' })).toBeVisible();
   await expect(c.getByText('Delivered', { exact: true })).toBeVisible();

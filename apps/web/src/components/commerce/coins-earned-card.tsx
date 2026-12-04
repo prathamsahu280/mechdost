@@ -104,6 +104,12 @@ export function CoinsEarnedCard({
     }
   }, [announce, claim.ctx, code, coins, plays]);
 
+  // The customer's own tap just delivered it (demo control further down): bring the card into view for the roll.
+  useEffect(() => {
+    if (claim.ctx && phase === 'waiting')
+      root.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [claim.ctx, phase]);
+
   // Wait until the card is on screen, then roll once (remembered at the start, so a reload mid-roll is settled).
   useEffect(() => {
     if (phase !== 'waiting' || !root.current) return;
@@ -196,8 +202,9 @@ export function CoinsEarnedCard({
     <div
       ref={root}
       data-coins-card={code}
-      // A tap on the card (not on the Sound switch) while the coin rolls ends it at once: interruptible.
-      onPointerDown={(e) => {
+      // A tap on the card (not on the Sound switch) while the coin rolls ends it at once: interruptible. A click, not
+      // a pointer-down, so a thumb that lands on the card to scroll does not end it.
+      onClick={(e) => {
         if (!(e.target instanceof Element && e.target.closest('button'))) finish.current?.();
       }}
       className={`${s.card} mt-5 rounded-tile border border-line-card bg-surface p-4`}

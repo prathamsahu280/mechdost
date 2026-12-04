@@ -16,6 +16,7 @@ interface Arm {
   at: number;
   ctx: AudioContext | null;
   code: string;
+  claimed: boolean;
 }
 
 let arm: Arm | null = null;
@@ -43,7 +44,15 @@ export function armCoinsMoment(code: string, now = Date.now()): void {
     if (session) session.type = 'ambient';
     const ctx = new Ctor();
     if (ctx.state === 'suspended') void ctx.resume().catch(() => undefined);
-    arm = { at: now, ctx, code };
+    const mine: Arm = { at: now, ctx, code, claimed: false };
+    arm = mine;
+    // No card claimed it (nothing earned on this delivery): free the audio instead of keeping it open.
+    window.setTimeout(() => {
+      if (arm === mine && !mine.claimed) {
+        closeCtx(mine.ctx);
+        arm = null;
+      }
+    }, MAX_AGE_MS);
   } catch {
     arm = null;
   }
@@ -57,6 +66,7 @@ export function claimCoinsMoment(code: string, now = Date.now()): { ctx: AudioCo
     arm = null;
     return { ctx: null };
   }
+  arm.claimed = true;
   return { ctx: arm.ctx };
 }
 

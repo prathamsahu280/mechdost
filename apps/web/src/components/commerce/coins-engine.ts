@@ -253,8 +253,9 @@ export function playCoins(
 
   parts.coin.style.top = `${String(ground)}px`;
   parts.track.style.top = `${String(line - 1.5)}px`;
-  parts.chip.style.top = `${String(tgt.y - 30)}px`;
-  parts.chip.style.left = `${String(Math.max(0, tgt.x + tgt.w - 44))}px`;
+  // The chip sits on the On the way row, just left of its number (never over the balance above it).
+  parts.chip.style.top = `${String(tgt.y + (tgt.h - parts.chip.offsetHeight) / 2)}px`;
+  parts.chip.style.left = `${String(Math.max(0, tgt.x - parts.chip.offsetWidth - 8))}px`;
 
   // The tick hands over to the coin in the same spot, then comes back.
   A(
@@ -309,14 +310,14 @@ export function playCoins(
     { duration: 220, delay: tA, easing: 'cubic-bezier(.5,0,.75,0)', fill: 'forwards' },
   );
 
-  // "+N": shows, holds, then settles down into its row.
+  // "+N": shows, holds, then settles into the number beside it.
   A(
     parts.chip,
     [
       { opacity: 0, transform: 'translateY(6px) scale(.95)' },
       { opacity: 1, transform: 'none', offset: 0.22 },
       { opacity: 1, transform: 'none', offset: 0.72 },
-      { opacity: 0, transform: 'translateY(14px) scale(.9)' },
+      { opacity: 0, transform: 'translateX(12px) scale(.9)' },
     ],
     { duration: 1150, delay: tA + 80, easing: EO, fill: 'both' },
   );

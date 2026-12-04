@@ -20,6 +20,7 @@ function install(opts: { saveData?: boolean; deviceMemory?: number } = {}) {
       },
     },
     matchMedia: () => ({ matches: reduce }),
+    setTimeout: (fn: () => void, ms: number) => setTimeout(fn, ms),
     AudioContext: class {
       state = 'running';
       closed = false;
@@ -73,6 +74,19 @@ describe('coins moment arm (sound only after the customer’s own tap)', () => {
     expect(claimCoinsMoment('MD-RPR-2026-AAAAAA', 10).ctx).not.toBeNull();
     releaseCoinsMoment('MD-RPR-2026-AAAAAA');
     expect(claimCoinsMoment('MD-RPR-2026-AAAAAA', 20).ctx).toBeNull();
+  });
+
+  it('an arm nobody claims (nothing earned on that delivery) closes its audio after a minute', async () => {
+    vi.useFakeTimers();
+    try {
+      const { armCoinsMoment } = await import('../src/lib/coins-moment/arm');
+      armCoinsMoment('MD-RPR-2026-AAAAAA');
+      expect(created[0]?.closed).toBe(false);
+      vi.advanceTimersByTime(60_000);
+      expect(created[0]?.closed).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('the shared Sound switch (md-sound, same as the receipt) off: no audio context is opened', async () => {
@@ -170,5 +184,38 @@ describe('browser demo earns coins on delivery like the API (createOrderRewards)
     expect(earnOnDelivery(open, [], rules)).toBe(open);
     const stamped = order({ earnedCoins: { coins: 5, availableAt: '2026-12-01T00:00:00.000Z' } });
     expect(earnOnDelivery(stamped, [], rules)).toBe(stamped);
+  });
+});
+
+describe('the coin rolls like a wheel (coins-engine path)', () => {
+  it('hops out, lands, bounces once, then rolls to the row and stops there', async () => {
+    const { coinPath } = await import('../src/components/commerce/coins-engine');
+    const P = coinPath({
+      xL: 30,
+      xE: 300,
+      H: 60,
+      R: 11,
+      F: 380,
+      vf: 0.06,
+      v0: 0.42,
+      vb: 0.2,
+      h: 10,
+      hop: 30,
+      k: 0,
+      Lmax: 1250,
+    });
+    expect(P.pos(0).y).toBeCloseTo(-60);
+    expect(P.pos(P.F).y).toBeCloseTo(0); // lands on the divider
+    expect(P.pos(P.F + P.B / 2).y).toBeCloseTo(-10); // the one bounce
+    expect(P.pos(P.T).x).toBeCloseTo(300); // ends at the row
+    expect(P.pos(P.T).y).toBe(0);
+    // Rolling like a wheel: the angle is distance / radius.
+    const a = P.pos(P.F + P.B);
+    const b = P.pos(P.T);
+    expect(b.deg - a.deg).toBeCloseTo(((b.x - a.x) / 11) * 57.2958, 3);
+    // It slows to a stop (k = 0) and never rolls backwards.
+    expect(P.vel(P.T)).toBeCloseTo(0);
+    for (let t = P.F + P.B; t < P.T; t += 50) expect(P.pos(t + 50).x).toBeGreaterThanOrEqual(P.pos(t).x);
+    expect(P.L).toBeLessThanOrEqual(1250);
   });
 });
