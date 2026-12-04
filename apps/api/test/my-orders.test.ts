@@ -175,14 +175,14 @@ describe('my orders API', () => {
     });
     expect(placed.status).toBe(201);
     const { code, orders } = (await placed.json()) as { code: string; orders: { code: string }[] };
-    type Tracked = {
+    interface Tracked {
       coinBalance: number | null;
       coinsMoment: boolean;
       orders: {
         code: string;
         coinsEarned: { coins: number; pendingCoins: number; availableAt: string } | null;
       }[];
-    };
+    }
     const read = async () =>
       (await (await ctx.app.request(`/v1/orders/${code}`, { headers: me })).json()) as Tracked;
 
