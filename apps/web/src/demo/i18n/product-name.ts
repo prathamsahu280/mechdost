@@ -1,4 +1,4 @@
-import { PRODUCT_HI } from './hi-products';
+import { PRODUCT_NAME_HI } from './hi-product-names';
 
 /**
  * A product's name in the page language, from its stable slug; falls back to the English snapshot (orders and carts
@@ -6,5 +6,5 @@ import { PRODUCT_HI } from './hi-products';
  * Hindi table in `hi.ts` (workshops, services, areas; JS budget, spec 16, incident 2026-12-03).
  */
 export function productNameFor(slug: string, snapshot: string, locale: string): string {
-  return locale === 'hi' ? (PRODUCT_HI[slug]?.name ?? snapshot) : snapshot;
+  return locale === 'hi' ? (PRODUCT_NAME_HI[slug] ?? snapshot) : snapshot;
 }
