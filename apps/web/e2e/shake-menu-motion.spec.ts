@@ -139,8 +139,26 @@ test.describe('6B account menu grows from the avatar', () => {
     await page.waitForTimeout(300);
     await expect(panel(page)).toHaveCount(0);
 
+    // It really animates on a click: right after opening, the panel runs its grow transitions (opacity, transform).
+    const running = await avatar(page).evaluate((btn) => {
+      (btn as HTMLButtonElement).click();
+      return new Promise<string[]>((resolve) => {
+        requestAnimationFrame(() => {
+          const el = document.querySelector('.acct-menu');
+          resolve(
+            el
+              ? el
+                  .getAnimations()
+                  .map((a) => (a as CSSTransition).transitionProperty)
+                  .sort()
+              : [],
+          );
+        });
+      });
+    });
+    expect(running).toEqual(['opacity', 'transform']);
+
     // A tap outside closes it too.
-    await avatar(page).click();
     await expect(page.getByRole('menu')).toBeVisible();
     // Below the panel (on phones it spans the header's width, so a fixed point can land inside it).
     const box = await panel(page).boundingBox();
