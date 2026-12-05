@@ -8,6 +8,7 @@ import { useSession, useSessionBlocked } from '@/demo/session';
 import { useHydrated } from '@/demo/store';
 import { track } from '@/lib/analytics';
 import { DATA_MODE } from '@/lib/data-mode';
+import { useMotionSwitchOn } from '@/lib/motion';
 import { confetti } from '@/lib/garage/confetti';
 import {
   devicePaints,
@@ -115,6 +116,7 @@ export function GaragePage() {
   const [sheet, setSheet] = useState<Sheet>(null);
   const [tab, setTab] = useState<DetailTab>('parts');
   const [toast, setToast] = useState<string | null>(null);
+  const undoBar = useMotionSwitchOn('undoBar');
   const [rolledIn, setRolledIn] = useState<string | null>(null);
   const [paintTick, setPaintTick] = useState(0);
   const [attempt, setAttempt] = useState(0);
@@ -446,11 +448,21 @@ export function GaragePage() {
         </Suspense>
       ) : null}
       {removing ? (
-        <div className="g-toast print:hidden">
+        <div className={`g-toast print:hidden${undoBar ? ' g-toast-undo' : ''}`}>
           <span role="status">{t('g_removed', { name: `${removing.make} ${removing.model}` })}</span>
           <button type="button" className="g-undo g-press" onClick={undoRemoval}>
             {t('g_undo')}
           </button>
+          {/* 7C (founder 2026-12-04, switch ui.undo_toast_timer_bar): the Undo time left, drawn; decoration only. */}
+          {undoBar ? (
+            <span
+              key={removing.id}
+              aria-hidden="true"
+              data-undo-bar
+              className="undo-toast-bar"
+              style={{ animationDuration: `${UNDO_MS}ms` }}
+            />
+          ) : null}
         </div>
       ) : (
         <p role="status" className={toast ? 'g-toast print:hidden' : 'sr-only'}>

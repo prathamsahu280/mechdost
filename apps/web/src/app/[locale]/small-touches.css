@@ -98,3 +98,69 @@
     transform: rotate(1turn);
   }
 }
+
+/* ---------- 7C Toast with Undo: rises in, a thin bar shows the Undo time left ---------- */
+/* The bar is the timer drawn (`aria-hidden`); its duration is the real Undo time, set inline by the component, and it
+   pauses when the toast pauses. Inset from the rounded corners, so the toast needs no overflow clip (focus rings). */
+.undo-toast-bar {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 1px;
+  pointer-events: none;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--color-accent);
+  transform-origin: left center;
+  animation-name: undo-toast-bar;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+.g-toast-undo .undo-toast-bar {
+  background: var(--g-lamp);
+}
+@keyframes undo-toast-bar {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .undo-toast-rise {
+    animation:
+      undo-toast-rise 260ms var(--ease-out-soft) both,
+      undo-toast-fade 200ms var(--ease-out-soft) both;
+  }
+  /* The My Garage toast is centred with translateX(-50%); it keeps it while it rises. */
+  .g-toast-undo {
+    animation:
+      undo-toast-rise-centred 260ms var(--ease-out-soft) both,
+      undo-toast-fade 200ms var(--ease-out-soft) both;
+  }
+}
+/* Reduced motion: no bar at all (a bar that shrinks is motion); the toast simply appears. */
+@media (prefers-reduced-motion: reduce) {
+  .undo-toast-bar {
+    display: none;
+  }
+}
+@keyframes undo-toast-rise {
+  from {
+    transform: translateY(calc(100% + 16px));
+  }
+}
+@keyframes undo-toast-rise-centred {
+  from {
+    transform: translate(-50%, calc(100% + 24px));
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+@keyframes undo-toast-fade {
+  from {
+    opacity: 0;
+  }
+}

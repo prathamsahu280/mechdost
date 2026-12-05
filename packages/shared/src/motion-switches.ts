@@ -16,6 +16,8 @@ export const MOTION_SWITCHES = {
   saveTick: 'ui.save_tick_animation',
   /** 4C: adding a vehicle in My Garage gets a short "Vehicle added" moment before the bay. */
   vehicleAdded: 'garage.vehicle_added_animation',
+  /** 7C: a toast with Undo rises in and a thin bar shows how long Undo stays. */
+  undoBar: 'ui.undo_toast_timer_bar',
 } as const;
 
 export type MotionSwitchName = keyof typeof MOTION_SWITCHES;

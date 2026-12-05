@@ -519,3 +519,11 @@ only; no layout shift; under `prefers-reduced-motion` the new state shows at onc
   your bay" from 240 ms; about 560 ms. Focus moves to the action, which the title and line describe. The action,
   Escape or the backdrop continue to the bay exactly as before (shutter, roll-in, confetti, "parked in bay" toast).
   An edit never shows it. Reduced motion: it simply appears.
+- **7C Toast with Undo (`ui.undo_toast_timer_bar`).** Where a toast offers Undo (the bell and notification centre
+  `UndoToast`, 20 s; My Garage "vehicle removed", 6 s) it rises in (260 ms transform, 200 ms fade,
+  `--ease-out-soft`; the garage toast keeps its `translateX(-50%)`) and a 3 px `accent` bar (`--g-lamp` in the garage)
+  inset 14 px from the corners runs down linearly over the real Undo time. The bar is the timer drawn: it pauses when
+  the toast pauses (hover or focus on the bell toast; the garage toast never pauses, nor does its bar) and the time
+  left carries on after a pause (`lib/undo-clock.ts`). `aria-hidden`, `pointer-events: none`; Undo and Close stay
+  ordinary buttons in the tab order. Error toasts have no bar (they wait to be closed). Reduced motion: no rise and no
+  bar. No exit animation (the toast leaves at once, as before).

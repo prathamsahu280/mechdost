@@ -197,6 +197,8 @@ export const OPERATIONAL_SETTINGS = {
   'ui.save_tick_animation': { kind: 'boolean', default: true, globalOnly: true },
   /* Small touches 4C: the "Vehicle added" moment in the My Garage Add sheet. Off: parked in the bay at once. */
   'garage.vehicle_added_animation': { kind: 'boolean', default: true, globalOnly: true },
+  /* Small touches 7C: Undo toasts rise in with a thin bar for the Undo time left. Off: the still toasts as before. */
+  'ui.undo_toast_timer_bar': { kind: 'boolean', default: true, globalOnly: true },
   /*
    * My Garage AI (decision 2026-11-29). All of it is also off unless GARAGE_AI_ENABLED=true and the key is set; these
    * are the admin's switches and caps on top. One switch per feature; a site-wide daily number of model calls; per-person

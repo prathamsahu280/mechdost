@@ -89,6 +89,8 @@ const KEY_CATEGORY: Partial<Record<string, SettingsCategoryId>> = {
   'ui.save_tick_animation': 'store',
   // 4C "Vehicle added" sits beside the other My Garage bay switches.
   'garage.vehicle_added_animation': 'catalogue',
+  // 7C Undo toast bar sits with the other motion switches.
+  'ui.undo_toast_timer_bar': 'store',
   // The workshop "Verified since {year}" chip (2026-12-03) sits with the other workshop settings.
   'workshops.verified_since_chip': 'service',
   'checkout.cod_cap_paise': 'payments',

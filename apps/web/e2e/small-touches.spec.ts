@@ -134,3 +134,55 @@ test.describe('4C Vehicle added: the peak moment in My Garage', () => {
     expect(await tick.evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
   });
 });
+
+/** Removes the first vehicle in My Garage: the toast with Undo (6 s, `UNDO_MS` in garage-page.tsx). */
+async function removeFirstVehicle(page: Page) {
+  await page.locator('[data-track="garage_manage_open"]').click();
+  await page.locator('[data-track="garage_vehicle_remove_ask"]').first().click();
+  await page.locator('[data-track="garage_vehicle_remove"]').click();
+  const toast = page.locator('.g-toast').filter({ hasText: 'removed' });
+  await expect(toast).toBeVisible();
+  return toast;
+}
+
+test.describe('7C Toast with Undo: rises in with a bar for the time left', () => {
+  test('switch on: the bar is decoration with the real Undo time; Undo works from the keyboard', async ({
+    page,
+  }) => {
+    await signIn(page, '/garage');
+    const toast = await removeFirstVehicle(page);
+    const bar = toast.locator('[data-undo-bar]');
+    await expect(bar).toHaveAttribute('aria-hidden', 'true');
+    expect(await bar.evaluate((el) => getComputedStyle(el).animationDuration)).toBe('6s');
+    const undo = toast.getByRole('button', { name: 'Undo' });
+    await undo.focus();
+    await page.keyboard.press('Enter');
+    await expect(toast).toHaveCount(0);
+    // The vehicle is back and stays back once the Undo time would have run out.
+    await page.waitForTimeout(6500);
+    await page.reload();
+    await page.locator('[data-track="garage_manage_open"]').click();
+    await expect(page.locator('[data-track="garage_vehicle_remove_ask"]').first()).toBeVisible();
+  });
+
+  test('switch off: the still toast as before, Undo still works', async ({ page }) => {
+    await signIn(page, '/garage');
+    await setMotion(page, { undoBar: false });
+    await page.reload();
+    const toast = await removeFirstVehicle(page);
+    await expect(toast.locator('[data-undo-bar]')).toHaveCount(0);
+    expect(await toast.evaluate((el) => el.classList.contains('g-toast-undo'))).toBe(false);
+    await toast.getByRole('button', { name: 'Undo' }).click();
+    await expect(toast).toHaveCount(0);
+  });
+
+  test('reduced motion: no rise and no bar', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await signIn(page, '/garage');
+    const toast = await removeFirstVehicle(page);
+    expect(await toast.evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
+    await expect(toast.locator('[data-undo-bar]')).toBeHidden();
+    await toast.getByRole('button', { name: 'Undo' }).click();
+    await expect(toast).toHaveCount(0);
+  });
+});
