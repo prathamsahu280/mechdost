@@ -10,8 +10,11 @@ test('an empty cart shows the empty state with its one action; the server HTML n
   request,
 }) => {
   const html = await (await request.get('/checkout')).text();
-  expect(html).not.toContain('Your cart is empty');
-  expect(html).toContain('skeleton h-80');
+  // The locale messages travel to the browser inside <script> tags (RSC payload), so the string can be in the
+  // document; what must not happen is the server rendering it as markup.
+  const markup = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
+  expect(markup).not.toContain('Your cart is empty');
+  expect(markup).toContain('skeleton h-80');
 
   await page.goto('/checkout');
   await expect(page.getByRole('heading', { name: 'Your cart is empty' })).toBeVisible();
