@@ -12,7 +12,6 @@ import { AUTH_MODE } from '@/lib/auth/mode';
 import { track } from '@/lib/analytics';
 import { armReceipt } from '@/lib/receipt/arm';
 import { formatPrice } from '@/lib/format';
-import { shake } from '@/lib/shake';
 import { coinBalanceOf, redeemCoins, useCoins } from '@/demo/coins';
 import { customerAllowed, useCustomerBlocks } from '@/demo/customer-blocks';
 import { findAccount, useSession } from '@/demo/session';
@@ -84,7 +83,8 @@ export function CheckoutForm() {
   const onlineNoteEl = useRef<HTMLParagraphElement>(null);
   const [payFailures, setPayFailures] = useState(0);
   useEffect(() => {
-    if (payFailures > 0) shake(onlineNoteEl.current);
+    // Loaded with the payment (warmed in payOnlineNow), so the checkout's first load does not carry it.
+    if (payFailures > 0) void import('@/lib/shake').then((m) => m.shake(onlineNoteEl.current));
   }, [payFailures]);
   // MechDost Coins (spec 20): signed-in customers may use coins for part of the products, never delivery.
   const session = useSession();
@@ -406,6 +406,7 @@ export function CheckoutForm() {
     setOnlineNote(null);
     setSubmitting(true);
     attemptKey.current ??= crypto.randomUUID();
+    void import('@/lib/shake'); // warm the failed-payment shake (pick 5B) while the window opens
     const { payOnline } = await import('@/lib/payments/pay-online');
     const result = await payOnline({
       locale,

@@ -5,7 +5,6 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import { track } from '@/lib/analytics';
 import { formatPrice } from '@/lib/format';
-import { shake } from '@/lib/shake';
 import { serviceErrorKey } from '@/lib/service-views';
 
 type Phase = 'idle' | 'opening' | 'confirming';
@@ -35,7 +34,7 @@ export function PayBillApi({
   const noticeEl = useRef<HTMLParagraphElement>(null);
   const [failures, setFailures] = useState(0);
   useEffect(() => {
-    if (failures > 0) shake(noticeEl.current);
+    if (failures > 0) void import('@/lib/shake').then((m) => m.shake(noticeEl.current));
   }, [failures]);
 
   async function pay() {
@@ -44,6 +43,7 @@ export function PayBillApi({
     setError(null);
     setPhase('opening');
     track('click', { id: 'service_bill_pay_online', path: window.location.pathname });
+    void import('@/lib/shake'); // warm the failed-payment shake (pick 5B)
     const { payBill } = await import('@/lib/payments/pay-bill');
     const result = await payBill({ code, locale });
     if (result.ok) {
