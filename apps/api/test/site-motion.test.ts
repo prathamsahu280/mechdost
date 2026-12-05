@@ -8,7 +8,6 @@ import { ensureUser, grantRole } from '@mechdost/db/repo';
 import { ALL_MOTION_ON } from '@mechdost/shared/motion-switches';
 import * as s from '@mechdost/db/schema';
 import type { WebTag } from '../src/revalidate';
-import { ALL_MOTION_ON } from '@mechdost/shared/motion-switches';
 import { bearer, buildApp } from './helpers';
 
 let ctx: Awaited<ReturnType<typeof buildApp>>;
