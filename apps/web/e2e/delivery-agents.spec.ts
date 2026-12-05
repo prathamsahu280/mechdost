@@ -146,7 +146,7 @@ test.describe('delivery agents (demo)', () => {
     await expect(page.getByText(/Reported\. MechDost tells you/)).toBeVisible();
 
     await as(page, 'demo-admin', '/admin/delivery');
-    await page.getByRole('button', { name: 'Failed', exact: true }).click();
+    await page.getByRole('button', { name: /^Failed · \d+$/ }).click();
     await page
       .getByRole('row', { name: new RegExp(DELIVERY_CODES.pickedUp) })
       .getByRole('button', { name: 'Open' })
@@ -183,7 +183,7 @@ test.describe('delivery agents (demo)', () => {
       .getByRole('button', { name: 'Open' })
       .click();
     await page.getByRole('button', { name: 'Offer to Sunil Yadav' }).click();
-    await page.getByRole('button', { name: 'Offered', exact: true }).click();
+    await page.getByRole('button', { name: /^Offered · \d+$/ }).click();
     await expect(page.getByRole('row', { name: new RegExp(DELIVERY_CODES.ready) })).toContainText(
       'Offer ends in',
     );
