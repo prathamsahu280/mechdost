@@ -35,6 +35,8 @@ export interface AccountMenuCopy {
 }
 
 interface PanelProps {
+  /** Mounted once loaded; `open` says whether it shows (it plays its own close, pick 6B). */
+  open: boolean;
   name: string;
   phone: string;
   role: DemoRole;
@@ -151,8 +153,9 @@ export function AccountMenu({
           {initial ?? signInIcon}
         </span>
       </button>
-      {open && Panel ? (
+      {Panel ? (
         <Panel
+          open={open}
           name={session.name}
           phone={session.phone}
           role={session.role}

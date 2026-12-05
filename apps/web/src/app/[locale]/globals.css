@@ -1608,6 +1608,29 @@ picture:has(> img[data-img-broken]) + [data-img-fallback-placeholder] {
   }
 }
 
+/* Account menu grows from the avatar (pick 6B, founder 2026-12-04; admin switch motion.account_menu_grow). The panel
+   sets `data-grow` only for a tap or click (never from the keyboard, rule 18) and its transform-origin at the avatar
+   (account-menu-panel.tsx, lib/menu-grow.ts). Enter 180 ms, exit 130 ms (`data-leaving`, already inert); transitions,
+   so a quick re-open reverses from where it is. Transform and opacity only; nothing under reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .acct-menu[data-grow] {
+    transition:
+      opacity 180ms var(--ease-out-soft),
+      transform 180ms var(--ease-out-soft);
+  }
+  .acct-menu[data-grow][data-leaving] {
+    opacity: 0;
+    transform: scale(0.95);
+    transition-duration: 130ms;
+  }
+  @starting-style {
+    .acct-menu[data-grow] {
+      opacity: 0;
+      transform: scale(0.95);
+    }
+  }
+}
+
 /* Sign-in page h1 follows the flow's mode (audit 2026-12-02: the sign-up screen still said "Sign in to MechDost").
    Without :has() the sign-in title stays, as before. */
 .auth-h1-signup {

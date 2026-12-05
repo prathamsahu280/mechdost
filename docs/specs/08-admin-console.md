@@ -748,3 +748,15 @@ the site within a minute (cache tag `site-layout`). A link into `/admin` or `/pa
 - **Partners → What MechDost owes shops** (`payouts:read`, finance + super admin): read-only list with kind and IST
   date filters, "Only this shop", total, "Show more", and **Download CSV** from `GET /v1/admin/payouts/entries.csv`
   (same filters, 5,000 rows, admin export rate limit).
+
+**Site-wide motion switches (2026-12-04, founder picks 5B and 6B):** Admin → Settings → Store, one switch per small
+animation that lives on many pages, all on by default and global only: `motion.wrong_code_shake` ("Sign-in and payment:
+the field shakes on a wrong code or failed payment") and `motion.account_menu_grow` ("Header: account menu grows from
+the avatar"). Off: exactly the earlier behaviour. One registry `packages/shared/src/motion-switches.ts`; the public
+`GET /v1/site/motion` answers `{ switches: { wrongCodeShake, accountMenuGrow } }` (no sign-in, `Cache-Control` 60 s /
+CDN 300 s, global per-IP API limit); the website reads it in the locale layout (cached under the `site-layout` tag,
+which the API refreshes right after a motion switch is saved) and writes the switched-off names on
+`<html data-motion-off="…">`; a failed answer keeps them on. The browser demo has its own copy in Admin → Settings
+(browser storage `mechdost-demo-motion`), read at use time. Adding a switch = one registry entry + its setting + en/hi
+label and help. Tests: `apps/api/test/site-motion.test.ts`, `packages/shared/test/motion-switches.test.ts`,
+`apps/web/test/motion-switches.test.ts`. Design system "Small touches 5B and 6B".

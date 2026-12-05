@@ -79,6 +79,13 @@ export function CheckoutForm() {
   // One key per attempt: retrying after a closed popup reuses the same order on the API.
   const attemptKey = useRef<string | null>(null);
   const paidHeading = useRef<HTMLHeadingElement>(null);
+  // A failed online payment shakes only its note (pick 5B, `motion.wrong_code_shake`); the text and alert stay as they were.
+  const onlineNoteEl = useRef<HTMLParagraphElement>(null);
+  const [payFailures, setPayFailures] = useState(0);
+  useEffect(() => {
+    // Loaded with the payment (warmed in payOnlineNow), so the checkout's first load does not carry it.
+    if (payFailures > 0) void import('@/lib/shake').then((m) => m.shake(onlineNoteEl.current));
+  }, [payFailures]);
   // MechDost Coins (spec 20): signed-in customers may use coins for part of the products, never delivery.
   const session = useSession();
   const settings = useSiteSettings();
@@ -399,6 +406,7 @@ export function CheckoutForm() {
     setOnlineNote(null);
     setSubmitting(true);
     attemptKey.current ??= crypto.randomUUID();
+    void import('@/lib/shake'); // warm the failed-payment shake (pick 5B) while the window opens
     const { payOnline } = await import('@/lib/payments/pay-online');
     const result = await payOnline({
       locale,
@@ -448,6 +456,7 @@ export function CheckoutForm() {
       text: t(`online_${result.reason}`),
       link: result.reason === 'sign_in' || result.reason === 'verify_email' ? result.reason : undefined,
     });
+    if (result.reason === 'failed') setPayFailures((n) => n + 1);
   }
 
   function onSubmit(e: SyntheticEvent<HTMLFormElement>) {
@@ -899,7 +908,11 @@ export function CheckoutForm() {
         {errorText('consent')}
         <p className="mt-4 rounded-lg bg-surface-alt px-3 py-2 text-xs text-muted">{t('flowNote')}</p>
         {onlineNote ? (
-          <p role="alert" className="mt-4 rounded-lg bg-warning-bg px-3 py-2 text-sm font-bold text-warning">
+          <p
+            ref={onlineNoteEl}
+            role="alert"
+            className="mt-4 rounded-lg bg-warning-bg px-3 py-2 text-sm font-bold text-warning"
+          >
             {onlineNote.text}{' '}
             {onlineNote.link === 'sign_in' ? (
               <Link

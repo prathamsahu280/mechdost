@@ -473,3 +473,25 @@ Reload, reduced motion, Save-Data, a 2 GB phone or the admin switch `orders.coin
 card, silently. The coin's copper shades (#a53d10, #f7a873, #7a2a08, #b9481a, #ffc08f, #f08447, #c9531d, #ffd9bb,
 #8a2e0a, #ffe4cc, #ec7a3f) are a decorative illustration with no text on it (aria-hidden), so they are not tokens and
 need no contrast pair (decisions 2026-12-04). Coins never look like money: no rupee amount on the card.
+
+## Small touches 5B and 6B (2026-12-04 founder picks, a-micro demo)
+
+**5B: wrong code / failed payment: only the field shakes.** A wrong sign-in, sign-up, password-reset or staff code
+shakes only the code field (`#login-otp`, one input with spaced digits, not six boxes): 0, −10, 10, −6, 6, −3, 0 px
+in 360 ms, easing out (WAAPI on `transform`, `lib/shake.ts`). A failed online payment (Razorpay `payment.failed`, reason
+`failed`) shakes only its note: the checkout note and the service-bill note; the Pay button never moves. A customer who
+closes the payment window (`cancelled`), an expired code, a wait or a network error do not shake. The error text, its
+`role="alert"` / live announcement, focus and the select-to-retype behaviour are unchanged. A second wrong try
+restarts the shake. The founder's pick wins over motion rule 1 ("move the whole thing"): the title and the button stay
+still so the eye lands on what is wrong. Delivery codes (partner surfaces, CSS-light) do not shake.
+
+**6B: account menu grows from the avatar.** Opened by a tap or click, the header account menu scales 0.95 → 1 and fades
+in over 180 ms from the avatar (transform-origin = the avatar's centre and bottom edge in the menu's own box, measured
+on open, so phones where the menu spans the header also grow from the avatar; `lib/menu-grow.ts`). A tap outside, a
+choice or the avatar closes it in 130 ms; it is `inert` while it leaves, and `aria-expanded` and focus change at once.
+Opened or closed from the keyboard (Enter/Space on the avatar, Escape, Tab) it appears and goes at once (rule 18).
+CSS only (`.acct-menu[data-grow]` in globals.css, `@starting-style` + transitions, so a quick re-open reverses from
+where it is); the panel chunk sets `data-grow` / `data-leaving`; no new JS in the header.
+
+**Switches:** `motion.wrong_code_shake` and `motion.account_menu_grow` (Admin → Settings → Store, default on, global).
+Off = exactly the earlier behaviour. Reduced motion: nothing moves for either.

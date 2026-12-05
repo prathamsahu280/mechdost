@@ -183,6 +183,14 @@ export const OPERATIONAL_SETTINGS = {
    */
   'orders.coins_earned_animation': { kind: 'boolean', default: true, globalOnly: true },
   /*
+   * Site-wide motion switches (founder 2026-12-04 picks 5B and 6B; `motion-switches.ts`). Read by the website from
+   * the public `GET /v1/site/motion`. Off: exactly the behaviour from before the animation.
+   * - wrong_code_shake: a wrong sign-in/sign-up/staff code shakes the code field; a failed payment shakes its note.
+   * - account_menu_grow: the header account menu grows from the avatar and closes a little faster.
+   */
+  'motion.wrong_code_shake': { kind: 'boolean', default: true, globalOnly: true },
+  'motion.account_menu_grow': { kind: 'boolean', default: true, globalOnly: true },
+  /*
    * My Garage AI (decision 2026-11-29). All of it is also off unless GARAGE_AI_ENABLED=true and the key is set; these
    * are the admin's switches and caps on top. One switch per feature; a site-wide daily number of model calls; per-person
    * daily limits; and the most one vehicle may spend per month (paise; the server estimates tokens x price and refuses

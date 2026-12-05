@@ -2,7 +2,7 @@
 
 import { CreditCard } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { track } from '@/lib/analytics';
 import { formatPrice } from '@/lib/format';
 import { serviceErrorKey } from '@/lib/service-views';
@@ -30,6 +30,12 @@ export function PayBillApi({
   const [phase, setPhase] = useState<Phase>('idle');
   const [notice, setNotice] = useState<Notice | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // A failed payment shakes only its message (pick 5B, `motion.wrong_code_shake`); the text and alert are unchanged.
+  const noticeEl = useRef<HTMLParagraphElement>(null);
+  const [failures, setFailures] = useState(0);
+  useEffect(() => {
+    if (failures > 0) void import('@/lib/shake').then((m) => m.shake(noticeEl.current));
+  }, [failures]);
 
   async function pay() {
     if (phase !== 'idle') return; // a second tap while one is open does nothing (the server is idempotent too)
@@ -37,6 +43,7 @@ export function PayBillApi({
     setError(null);
     setPhase('opening');
     track('click', { id: 'service_bill_pay_online', path: window.location.pathname });
+    void import('@/lib/shake'); // warm the failed-payment shake (pick 5B)
     const { payBill } = await import('@/lib/payments/pay-bill');
     const result = await payBill({ code, locale });
     if (result.ok) {
@@ -49,6 +56,7 @@ export function PayBillApi({
       setError(result.code ?? 'generic');
       await onChanged();
     } else setNotice(result.reason);
+    if (result.reason === 'failed') setFailures((n) => n + 1);
     if (result.reason === 'not_confirmed') {
       await onChanged();
       setPhase('idle');
@@ -90,7 +98,7 @@ export function PayBillApi({
         </p>
       ) : null}
       {message ? (
-        <p role="alert" className="mt-2 text-sm font-bold text-error">
+        <p ref={noticeEl} role="alert" className="mt-2 text-sm font-bold text-error">
           {message}
         </p>
       ) : null}
