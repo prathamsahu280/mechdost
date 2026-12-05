@@ -425,3 +425,18 @@ The PGlite fixture test proves the same mapping (`packages/db/test/vehicle-segme
 - **Web:** `/shop` shows the vehicle chips (`data-slot="segment-chips"`) under the category chips: toggle buttons with `aria-pressed`, several at once (any of), the count of each for the current search and category, "All vehicles" clears; zero-count chips are hidden unless chosen; 44 px high; the row scrolls sideways inside its own box. URL `?segment=truck_bus,tractor_farm` (valid codes, shared order). Cards carry one tag (`data-slot="card-segment"`) in the badge row under the picture: the product's first segment in staff order; the "Fitment not listed" badge is dropped when a segment tag is shown. The product page lists "Suitable for ..." in its specification table. Home has a section "Shop by vehicle" (layout key `vehicles`, after the categories; the admin orders or hides it like the others) with tiles Truck & bus, Tractor & farm, Construction & OTR linking to `/shop?segment=...`; names, descriptions and counts come from the segment table (API) or the built-in texts (demo); no tiles, no section. Demo mode: the demo catalogue has heavy-vehicle, tractor, OTR and inverter products; the demo admin keeps renames and order in this browser and applies them to the chips only.
 - **Analytics (spec 12):** `shop_segment_filtered { segments, count }`, `home_segment_tile_clicked { segment }`, `admin_site_change` area `segments`.
 - **Tests:** `packages/db/test/vehicle-segments.test.ts`, `packages/shared/test/vehicle-segments.test.ts` and `search.test.ts`, `apps/api/test/catalogue-segments.test.ts` (+ role-leak rows in `admin-catalogue-role-leak.test.ts`), `apps/web/test/segments.test.ts`, `apps/web/e2e/segments.spec.ts`, state-audit rows `SHOP-SEGMENT-CHIPS`, `SHOP-SEGMENT-TAG`, `HOME-VEHICLE-TILES` and two routes of `SHOP-FILTERS`.
+
+## Cart motion (2026-12-05, founder picks 1B and 2B of 2026-12-04)
+
+- **Add-to-cart flight (1B):** the first "Add to cart" of a product on a product card (`article[data-cart-fly-scope]`)
+  or the product page (the photo + buy box grid, `data-cart-fly-scope`) flies a small copy of the product photo (or
+  its placeholder drawing) into the header cart (`[data-cart-target]`), which squashes on landing. The stepper's "+",
+  the comparison table, "Order again" and other add buttons outside a scope do not fly. The cart is updated at the tap
+  exactly as before; the flight is decoration only (spec 14 untouched). Design system "Cart motion".
+- **Off:** motion switch `addToCartFlight` = setting `catalogue.add_to_cart_animation` (spec 08), reduced motion,
+  picture or cart off screen (on phones the product page's picture is usually scrolled away above the buy box, so it
+  does not fly there). Off = today's behaviour (the button becomes the stepper at once).
+- **Analytics:** no new event (an animation on an existing action; `add_to_cart` unchanged, spec 12).
+- **Tests:** `apps/web/test/cart-motion.test.ts` (arc, landing clock, lazy guard), `apps/web/e2e/cart-motion.spec.ts`
+  (switch on/off, reduced motion, count updates), `apps/api/test/site-motion.test.ts` (the catalogue key in the motion
+  answer, cache refresh), `packages/shared/test/motion-switches.test.ts`.

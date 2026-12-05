@@ -495,3 +495,21 @@ where it is); the panel chunk sets `data-grow` / `data-leaving`; no new JS in th
 
 **Switches:** `motion.wrong_code_shake` and `motion.account_menu_grow` (Admin → Settings → Store, default on, global).
 Off = exactly the earlier behaviour. Reduced motion: nothing moves for either.
+
+## Cart motion (2026-12-05, founder picks 1B and 2B of `docs/design/upgrade-2026-12-04/a-micro/`)
+
+Small touches on adding to the cart, the shop's most frequent action, so both stay short and only answer the
+customer's own tap (motion rules 4, 12, 18).
+
+- **Photo into the cart (1B).** On the **first** add of a product (product cards, the product page; not the stepper's
+  "+", not the cart page), a copy of the product photo, at most 88 px, lifts from the middle of the picture and arcs
+  into the header cart: a quadratic curve bulging upwards by 30 % of the distance, scale 1 → 0.38 with a lift of up to
+  25 % mid-air, opacity 0.6 over the last 8 %, 500 ms `cubic-bezier(0.45, 0, 0.25, 1)` after a 90 ms press
+  (`--duration-tap`). On landing the cart squashes once (350 ms, 35 % strength, `ease-out`). A product without a loaded
+  photo flies the round drawing of its placeholder. The copy is `position: fixed`, `aria-hidden`, `alt=""`, corner
+  `--radius-inset`, ignores the pointer and removes itself; nothing flies when the picture or the cart is off screen
+  (on phones the product page's picture is usually scrolled away above the buy box). The cart stays in the header at
+  every width (the bottom dock has no cart), so the header cart is the only target. Engine `apps/web/src/lib/cart-fly.ts`
+  (WAAPI, `import()` on the tap, warmed on `pointerdown`). Admin off-switch `catalogue.add_to_cart_animation`, a motion
+  switch (`addToCartFlight`) in the shared registry `packages/shared/src/motion-switches.ts`, read with
+  `motionOn('addToCartFlight')`; reduced motion = no flight.

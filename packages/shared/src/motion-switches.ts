@@ -4,7 +4,8 @@
  * the animation existed. The API answers them in one public read (`GET /v1/site/motion`); the website writes the
  * switched-off ones on `<html data-motion-off="…">` so CSS and lazy code can read them without extra JS.
  *
- * Adding a switch: one entry here, its boolean key in `OPERATIONAL_SETTINGS` (globalOnly, default true), its admin
+ * Adding a switch: one entry here (the setting key need not start with `motion.`: it keeps the prefix of the admin
+ * category it belongs to), its boolean key in `OPERATIONAL_SETTINGS` (globalOnly, default true), its admin
  * label/help in en + hi, and the demo copy (`apps/web/src/demo/motion-switches.ts`) follows by itself.
  */
 export const MOTION_SWITCHES = {
@@ -12,6 +13,8 @@ export const MOTION_SWITCHES = {
   wrongCodeShake: 'motion.wrong_code_shake',
   /** 6B: the header account menu grows from the avatar (scale + fade), closes a little faster. */
   accountMenuGrow: 'motion.account_menu_grow',
+  /** 1B: the first add of a product flies a copy of its photo into the header cart, which squashes on landing. */
+  addToCartFlight: 'catalogue.add_to_cart_animation',
 } as const;
 
 export type MotionSwitchName = keyof typeof MOTION_SWITCHES;

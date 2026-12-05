@@ -23,14 +23,14 @@ describe('motion switches (decision 2026-12-04)', () => {
     expect(readMotionSwitches('x')).toEqual(ALL_MOTION_ON);
     expect(readMotionSwitches({ wrongCodeShake: 'false', accountMenuGrow: 0 })).toEqual(ALL_MOTION_ON);
     expect(readMotionSwitches({ accountMenuGrow: false })).toEqual({
-      wrongCodeShake: true,
+      ...ALL_MOTION_ON,
       accountMenuGrow: false,
     });
   });
 
   it('writes and reads the data-motion-off list', () => {
     expect(motionOffAttr(ALL_MOTION_ON)).toBe('');
-    const attr = motionOffAttr({ wrongCodeShake: false, accountMenuGrow: false });
+    const attr = motionOffAttr({ ...ALL_MOTION_ON, wrongCodeShake: false, accountMenuGrow: false });
     expect(attr).toBe('wrongCodeShake accountMenuGrow');
     expect(motionListedOff(attr, 'accountMenuGrow')).toBe(true);
     expect(motionListedOff('wrongCodeShake', 'accountMenuGrow')).toBe(false);
@@ -39,6 +39,7 @@ describe('motion switches (decision 2026-12-04)', () => {
 
   it('recognises its setting keys only', () => {
     expect(isMotionSwitchKey('motion.account_menu_grow')).toBe(true);
+    expect(isMotionSwitchKey('catalogue.add_to_cart_animation')).toBe(true);
     expect(isMotionSwitchKey('motion.other')).toBe(false);
     expect(isMotionSwitchKey('orders.coins_earned_animation')).toBe(false);
   });

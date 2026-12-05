@@ -7,6 +7,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { ensureUser, grantRole } from '@mechdost/db/repo';
 import * as s from '@mechdost/db/schema';
 import type { WebTag } from '../src/revalidate';
+import { ALL_MOTION_ON } from '@mechdost/shared/motion-switches';
 import { bearer, buildApp } from './helpers';
 
 let ctx: Awaited<ReturnType<typeof buildApp>>;
@@ -58,7 +59,8 @@ describe('site motion switches', () => {
     const res = await ctx.app.request('/v1/site/motion');
     expect(res.status).toBe(200);
     expect(res.headers.get('cache-control')).toContain('public');
-    expect(await res.json()).toEqual({ switches: { wrongCodeShake: true, accountMenuGrow: true } });
+    expect(await res.json()).toEqual({ switches: ALL_MOTION_ON });
+    expect(ALL_MOTION_ON.addToCartFlight).toBe(true);
   });
 
   it('an admin switch turns one off, refreshes the website cache, and on again', async () => {
@@ -71,7 +73,7 @@ describe('site motion switches', () => {
     expect(off.status).toBe(200);
     expect(refreshed.at(-1)).toEqual(['site-layout']);
     expect(await (await ctx.app.request('/v1/site/motion')).json()).toEqual({
-      switches: { wrongCodeShake: true, accountMenuGrow: false },
+      switches: { ...ALL_MOTION_ON, accountMenuGrow: false },
     });
 
     const { version } = (await off.json()) as { version: number };
@@ -82,8 +84,29 @@ describe('site motion switches', () => {
     });
     expect(on.status).toBe(200);
     expect(await (await ctx.app.request('/v1/site/motion')).json()).toEqual({
-      switches: { wrongCodeShake: true, accountMenuGrow: true },
+      switches: ALL_MOTION_ON,
     });
+  });
+
+  it('the add-to-cart flight keeps its catalogue key and refreshes the website cache too', async () => {
+    const headers = await admin();
+    const off = await ctx.app.request('/v1/admin/settings/catalogue.add_to_cart_animation', {
+      method: 'PUT',
+      headers,
+      body: JSON.stringify({ city: null, value: false, version: null }),
+    });
+    expect(off.status).toBe(200);
+    expect(refreshed.at(-1)).toEqual(['site-layout']);
+    expect(await (await ctx.app.request('/v1/site/motion')).json()).toEqual({
+      switches: { ...ALL_MOTION_ON, addToCartFlight: false },
+    });
+    const { version } = (await off.json()) as { version: number };
+    const on = await ctx.app.request('/v1/admin/settings/catalogue.add_to_cart_animation', {
+      method: 'PUT',
+      headers,
+      body: JSON.stringify({ city: null, value: true, version }),
+    });
+    expect(on.status).toBe(200);
   });
 
   it('a motion switch is global only: a city override is refused', async () => {

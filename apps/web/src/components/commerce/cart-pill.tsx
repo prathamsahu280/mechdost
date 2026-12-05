@@ -39,6 +39,8 @@ export function CartPill({
       <Link
         href={href}
         data-track="header_cart"
+        // Where an added product's picture lands (lib/cart-fly.ts, decision 2026-12-05).
+        data-cart-target
         title={label}
         // v4 (decision 2026-11-23): a quiet icon button on phones, the navy cart button (accent in dark mode) from 640 px.
         className="press relative inline-flex size-10 shrink-0 items-center justify-center rounded-xl text-ink hover:bg-pill sm:size-auto sm:h-10 sm:gap-3 sm:bg-cart sm:pr-2 sm:pl-3.5 sm:text-[14px] sm:font-bold sm:text-white sm:shadow-[0_8px_18px_-8px_rgb(16_31_52/0.7)] sm:hover:bg-cart sm:hover:brightness-110"

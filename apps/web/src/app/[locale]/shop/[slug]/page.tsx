@@ -291,7 +291,8 @@ export default async function ProductPage({ params }: Props) {
         </ol>
       </nav>
 
-      <div className="mt-6 grid gap-8 tab:grid-cols-2 nav:gap-14">
+      {/* data-cart-fly-scope: the buy box's first "Add to cart" flies the shown picture into the cart (2026-12-05). */}
+      <div data-cart-fly-scope className="mt-6 grid gap-8 tab:grid-cols-2 nav:gap-14">
         <div data-product-media>
           {galleryPhotos.length > 0 ? (
             // The first photo is the page's largest paint: the one image with `priority` (spec 16). The gallery

@@ -4,14 +4,14 @@ import dynamic from 'next/dynamic';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { saveGarageRules, useGarageRules } from '@/demo/garage-rules';
-import { MOTION_SWITCH_NAMES, type MotionSwitches } from '@mechdost/shared/motion-switches';
+import { MOTION_SWITCHES, MOTION_SWITCH_NAMES, type MotionSwitches } from '@mechdost/shared/motion-switches';
 import { saveMotionSwitches, useMotionSwitches } from '@/demo/motion-switches';
 import { saveOrderRules, useOrderRules } from '@/demo/order-rules';
 import { DEFAULT_SETTINGS, SETTING_LIMITS, useSiteConfig, type SiteSettings } from '@/demo/site-config';
 import { resetArea, saveSettings } from '@/demo/site-config-admin';
 import { AUTH_MODE } from '@/lib/auth/mode';
 import { track } from '@/lib/analytics';
-import { riskOfChange, type SettingsCategoryId } from '@/lib/admin-settings-registry';
+import { categoryOfKey, riskOfChange, type SettingsCategoryId } from '@/lib/admin-settings-registry';
 import { RecentChanges } from './admin-site';
 import { SettingsWorkbench, type SettingItem, type SettingsStatus } from './admin-settings-workbench';
 import { portalQuiet } from './portal-styles';
@@ -80,6 +80,7 @@ const MOTION_ID = 'setting-motion-';
 const MOTION_TEXT = {
   wrongCodeShake: ['api_set_motion_wrong_code_shake', 'help_motion_wrong_code_shake'],
   accountMenuGrow: ['api_set_motion_account_menu_grow', 'help_motion_account_menu_grow'],
+  addToCartFlight: ['api_set_catalogue_add_to_cart_animation', 'help_catalogue_add_to_cart_animation'],
 } as const satisfies Record<keyof MotionSwitches, readonly [string, string]>;
 
 type Draft = Record<EditableSetting, string>;
@@ -192,7 +193,8 @@ function DemoSettings({ actor }: { actor: string }) {
     },
     ...MOTION_SWITCH_NAMES.map((name): SettingItem => ({
       id: `${MOTION_ID}${name}`,
-      category: 'store',
+      // The same category as the API screen (a `motion.` key sits under Store, a `catalogue.` key under Catalogue).
+      category: categoryOfKey(MOTION_SWITCHES[name]),
       label: t(MOTION_TEXT[name][0]),
       help: help(MOTION_TEXT[name][1]),
       kind: 'switch',
