@@ -8,31 +8,28 @@ import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { lazy, Suspense, useEffect, useRef, useState, type SyntheticEvent } from 'react';
 import type { SavedAddress } from '@mechdost/shared/account-api';
-import { AUTH_MODE } from '@/lib/auth/mode';
 import { track } from '@/lib/analytics';
 import { armReceipt } from '@/lib/receipt/arm';
 import { formatPrice } from '@/lib/format';
 import { coinBalanceOf, redeemCoins, useCoins } from '@/demo/coins';
 import { customerAllowed, useCustomerBlocks } from '@/demo/customer-blocks';
-import { findAccount, useSession } from '@/demo/session';
+import { findAccount, useSession } from '@/demo/session-state';
 import { coinRulesFrom, useSiteSettings } from '@/demo/site-config';
 import { DEMO_CITY } from '@/demo/city';
-import { clearCart, placeDemoOrder, useCart } from '@/demo/store';
+import { clearCart, useCart, useHydrated } from '@/demo/cart-store';
 import { priceCart } from '@/demo/cart-pricing';
-import { DATA_MODE } from '@/lib/data-mode';
 import { useCartPricing } from '@/lib/use-cart-pricing';
 import { freeDeliveryHints } from '@/lib/free-delivery-hint';
 import { checkoutTotals } from '@/lib/checkout-totals';
 import { coinRulesFromApi } from '@/lib/coins-view';
 import { codChoice, codNextAction, isCheckoutBuyer } from '@/lib/cod-view';
 import { demoCodEligibility, useDemoCod } from '@/demo/cod';
-import { CartView } from './cart-view';
 
 // Real sign-in: the customer's saved addresses (design 2026-11-15), loaded only for a signed-in customer.
 const SavedAddressPicker = lazy(() =>
   import('../account/saved-pickers').then((m) => ({ default: m.SavedAddressPicker })),
 );
-import { productNameFor } from '@/demo/i18n/localize';
+import { productNameFor } from '@/demo/i18n/product-name';
 import type { AppliedCoupon } from '@/lib/coupon-api';
 
 // Real data mode: the coupon field (spec 03), loaded only when the customer opens checkout, never with the page shell.
@@ -41,6 +38,24 @@ const CheckoutCoupon = lazy(() => import('./checkout-coupon'));
 const PaidReceipt = lazy(() => import('./paid-receipt'));
 // Cash on delivery on request (founder ruling 2026-11-26): loaded only when the customer opens it.
 const CodRequestPanel = lazy(() => import('./cod-request-panel'));
+
+/**
+ * Build-time modes, written inline so each build folds them and drops the other mode's code (JS budget, Q-RCPT-1
+ * 2026-12-05; learning L233: an imported DATA_MODE / AUTH_MODE constant is not folded). Same rules as
+ * `lib/data-mode.ts` and `lib/auth/mode.ts`: anything but exactly `api` / `firebase` means demo.
+ */
+const REAL_DATA = process.env.NEXT_PUBLIC_DATA_MODE === 'api';
+const FIREBASE_AUTH = process.env.NEXT_PUBLIC_AUTH_MODE === 'firebase';
+
+/**
+ * The empty-cart view, shown only when the cart really is empty: its own chunk (JS budget, Q-RCPT-1 2026-12-05). Until
+ * the browser cart is read, a skeleton holds the place, so a full cart never flashes "Your cart is empty".
+ */
+const CartView = lazy(() => import('./cart-view').then((m) => ({ default: m.CartView })));
+const cartSkeleton = <div className="skeleton h-80 rounded-card" aria-hidden="true" />;
+
+/** The demo order book (orders, routing, delivery codes): loaded only when a demo order is placed. */
+const loadDemoStore = () => import('@/demo/store');
 
 type Field = 'name' | 'phone' | 'address' | 'pincode' | 'gstin' | 'businessName' | 'consent';
 
@@ -61,12 +76,13 @@ export function CheckoutForm() {
   const locale = useLocale();
   const router = useRouter();
   const lines = useCart();
-  const realData = DATA_MODE === 'api';
+  const hydrated = useHydrated();
+  const realData = REAL_DATA;
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [submitting, setSubmitting] = useState(false);
   const [blockedNote, setBlockedNote] = useState<string | null>(null);
   // Online payment (Razorpay) needs real sign-in: the API knows who pays.
-  const onlineAvailable = AUTH_MODE === 'firebase';
+  const onlineAvailable = FIREBASE_AUTH;
   // The customer's choice; `method` below falls back to online when cash on delivery is not offered to them.
   const [chosenMethod, setMethod] = useState<'cod' | 'online'>('cod');
   // Cash on delivery on request (founder ruling 2026-11-26): the request panel, opened from the payment choice.
@@ -236,7 +252,7 @@ export function CheckoutForm() {
   // Optional like the rest: nothing is switched on or required for the customer. Loaded lazily, real sign-in only.
   const [trade, setTrade] = useState<{ gstin: string | null; businessName: string } | null>(null);
   useEffect(() => {
-    if (AUTH_MODE !== 'firebase') return;
+    if (!FIREBASE_AUTH) return;
     let live = true;
     void import('@/lib/business-api')
       .then(({ fetchTradeProfile }) => fetchTradeProfile(locale))
@@ -297,7 +313,14 @@ export function CheckoutForm() {
         {pricing.status === 'error' ? t('pricesError') : t('pricesLoading')}
       </p>
     );
-  if (priced.length === 0 && !submitting) return <CartView />;
+  if (priced.length === 0 && !submitting)
+    return hydrated ? (
+      <Suspense fallback={cartSkeleton}>
+        <CartView />
+      </Suspense>
+    ) : (
+      cartSkeleton
+    );
 
   /** Real data mode, cash on delivery: the API places the order (one key per attempt, never a second order). */
   async function placeCodApi(
@@ -521,25 +544,31 @@ export function CheckoutForm() {
       return;
     }
     setSubmitting(true);
-    // Re-check the balance at the moment of ordering (another tab may have used the coins).
-    const spend =
-      useCoinsOn && coinAccount && redemption.coins > 0 && coinBalanceOf(coinAccount) >= redemption.coins
-        ? { accountId: coinAccount, coins: redemption.coins, discountPaise: redemption.discountPaise }
-        : null;
-    const order = placeDemoOrder(
-      { name: value('name'), phone, address: value('address'), pincode },
-      priceCart(lines),
-      spend,
-      business,
+    const details = { name: value('name'), phone, address: value('address'), pincode };
+    void loadDemoStore().then(
+      ({ placeDemoOrder }) => {
+        // Re-check the balance at the moment of ordering (another tab may have used the coins); no await between the
+        // check, the order and the redemption.
+        const spend =
+          useCoinsOn && coinAccount && redemption.coins > 0 && coinBalanceOf(coinAccount) >= redemption.coins
+            ? { accountId: coinAccount, coins: redemption.coins, discountPaise: redemption.discountPaise }
+            : null;
+        const order = placeDemoOrder(details, priceCart(lines), spend, business);
+        if (spend) redeemCoins(spend.accountId, spend.coins, order.code);
+        track('purchase_submitted', {
+          code: order.code,
+          valuePaise: order.totalPaise,
+          demo: true,
+          businessPurchase: business !== null,
+        });
+        router.push(`${prefix}/orders/${order.code}?new=1`);
+      },
+      () => {
+        // The chunk did not load (offline): nothing was ordered; the button comes back for another try.
+        setSubmitting(false);
+        setOnlineNote({ text: t('cod_unavailable') });
+      },
     );
-    if (spend) redeemCoins(spend.accountId, spend.coins, order.code);
-    track('purchase_submitted', {
-      code: order.code,
-      valuePaise: order.totalPaise,
-      demo: true,
-      businessPurchase: business !== null,
-    });
-    router.push(`${prefix}/orders/${order.code}?new=1`);
   }
 
   const field = (id: Field) => ({
@@ -568,6 +597,8 @@ export function CheckoutForm() {
         key={customer?.id ?? 'guest'}
         noValidate
         onSubmit={onSubmit}
+        // Demo: warm the order-book chunk as soon as the customer starts filling the form, so Place order is instant.
+        onFocusCapture={REAL_DATA ? undefined : () => void loadDemoStore()}
         className="rounded-card border border-line-card bg-surface p-6 shadow-card"
       >
         <h2 className="font-heading text-lg font-extrabold text-ink">{t('step')}</h2>
@@ -577,7 +608,7 @@ export function CheckoutForm() {
           </p>
         ) : null}
         <div className="mt-4 grid gap-4 min-[600px]:grid-cols-2">
-          {AUTH_MODE === 'firebase' && customer ? (
+          {FIREBASE_AUTH && customer ? (
             <Suspense fallback={null}>
               <SavedAddressPicker
                 onPick={(address) => {
@@ -834,7 +865,7 @@ export function CheckoutForm() {
             </div>
           ) : null}
         </div>
-        {realData && AUTH_MODE === 'firebase' && priced.length > 0 ? (
+        {realData && FIREBASE_AUTH && priced.length > 0 ? (
           <div className="mt-5">
             <Suspense fallback={null}>
               <CheckoutCoupon

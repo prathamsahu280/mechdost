@@ -1,5 +1,5 @@
 import { defineMachine } from './machine';
-import { ORDER_CANCEL_REASONS, SERVICE_CANCEL_REASONS, type OrderCancelReason } from './reasons';
+import { SERVICE_CANCEL_REASONS } from './reasons';
 
 export * from './machine';
 // Reason codes the always-loaded demo store needs, in a file of their own (JS budget: see reasons.ts).
@@ -74,11 +74,6 @@ export const orderMachine = /* @__PURE__ */ defineMachine(
     { from: 'out_for_delivery', to: 'ready_for_pickup', by: ['shop', 'admin'] },
     { from: 'out_for_delivery', to: 'returned', by: ['shop', 'admin'] },
   ],
-);
-
-/** Reasons a customer or staff member may pick; `payment_not_completed` is set by the system only. */
-export const PERSON_CANCEL_REASONS = ORDER_CANCEL_REASONS.filter(
-  (r): r is Exclude<OrderCancelReason, 'payment_not_completed'> => r !== 'payment_not_completed',
 );
 
 /** Why staff cancelled a service request (spec 06 "Staff cancel", permission `service:cancel`); customer reasons stay above. */

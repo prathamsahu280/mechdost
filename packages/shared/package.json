@@ -118,6 +118,7 @@
     "./service-limits": "./src/service-limits.ts",
     "./product-photos": "./src/product-photos.ts",
     "./cart-api": "./src/cart-api.ts",
+    "./cart-limits": "./src/cart-limits.ts",
     "./wishlist-api": "./src/wishlist-api.ts",
     "./workshop-ranking": "./src/workshop-ranking.ts",
     "./service-requests": "./src/service-requests.ts",

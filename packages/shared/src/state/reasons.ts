@@ -30,6 +30,14 @@ export const ORDER_CANCEL_REASONS = [
 ] as const;
 export type OrderCancelReason = (typeof ORDER_CANCEL_REASONS)[number];
 
+/**
+ * Reasons a customer or staff member may pick; `payment_not_completed` is set by the system only. Here, not in the
+ * state barrel, so the order page's cancel form does not load every machine (JS budget, Q-RCPT-1 2026-12-05).
+ */
+export const PERSON_CANCEL_REASONS = ORDER_CANCEL_REASONS.filter(
+  (r): r is Exclude<OrderCancelReason, 'payment_not_completed'> => r !== 'payment_not_completed',
+);
+
 /** Why a customer cancelled a workshop booking (spec 06: allowed until the vehicle is received). */
 export const SERVICE_CANCEL_REASONS = [
   'changed_mind',

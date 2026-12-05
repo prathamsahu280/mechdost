@@ -29,6 +29,7 @@ import {
   accountsSnapshot,
   DEMO_OTP,
   DEMO_PASSWORD,
+  findAccount,
   isAccount,
   SEEDED_ACCOUNTS,
   SESSION,
@@ -44,10 +45,6 @@ export * from './session-state';
 export function normalisePhone(input: string): string | null {
   const digits = input.replace(/\D/g, '').replace(/^(?:91|0)(?=\d{10}$)/, '');
   return /^[6-9]\d{9}$/.test(digits) ? digits : null;
-}
-
-export function findAccount(phone: string): DemoAccount | undefined {
-  return accountsSnapshot().find((a) => a.phone === phone);
 }
 
 function saveAccount(account: DemoAccount) {

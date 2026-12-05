@@ -71,7 +71,9 @@ export default async function OrderPage({ params }: Props) {
           }
         >
           <Suspense>
-            {DATA_MODE === 'api' ? (
+            {/* Inline env, not the imported DATA_MODE: the build folds it and ships only one view's client code
+                (JS budget, Q-RCPT-1 2026-12-05; learning L233). */}
+            {process.env.NEXT_PUBLIC_DATA_MODE === 'api' ? (
               <OrderViewApi code={safe} savingsOverride={savingsOverride} />
             ) : (
               <OrderView code={safe} savingsOverride={savingsOverride} />

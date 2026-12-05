@@ -286,3 +286,34 @@ sign-in form now imports `lib/shake` (not split per chunk; the measurement is si
 not fetched). Report-only `/checkout` 194.1 → 194.2 (the failed-payment
 shake is imported when the payment window opens, not with the page); order page 229.1 unchanged. The menu motion is
 CSS only; the header gained one prop.
+
+## Checkout and order page under the budget (2026-12-05, Q-RCPT-1)
+
+Founder (2026-12-05): "u can slim the checkout and order pages if it doesnt remove any of its functionality". Found by
+diffing each route's initial modules (`next experimental-analyze --output`, sum of `chunk_parts` of non-async chunk
+groups) against `/` and `/cart`. Fixes, behaviour unchanged:
+
+- **Order page:** `order-again-core.ts` imported two numbers from `@mechdost/shared/cart-api` and with them the whole Zod
+  runtime (about 20 KB gz): the limits and drop reasons now live in `@mechdost/shared/cart-limits` (re-exported by
+  `cart-api`). `PERSON_CANCEL_REASONS` moved to `state/reasons.ts` (re-exported by the barrel), so the cancel form no
+  longer loads every machine. The page picks its view with an inline `process.env.NEXT_PUBLIC_DATA_MODE === 'api'`, so
+  each build ships one view (the imported `DATA_MODE` constant is not folded; learning L233); the unused view leaves a
+  stub of a few bytes plus its static imports, so keep `order-view-api.tsx`'s static imports light. The API delivery
+  block is lazy like the demo one (fetched only for a part with a delivery block). The demo view reads the session from
+  `session-state.ts`, and the demo-only shop ranking loads on the Simulate tap.
+- **Checkout:** the demo order book (`demo/store.ts`, `placeDemoOrder`) loads with `import()` after `armReceipt()`
+  (warmed on the first focus inside the form; the coin re-check, the order and the redemption run together with no
+  await between them; a failed chunk shows `checkout.cod_unavailable` and re-enables the button). `findAccount` moved
+  to `session-state.ts`; demo coins use the `cart-store` storage; build modes are inline. The empty-cart view is its
+  own chunk, shown only for a really empty cart; until the browser cart is read a skeleton holds the place (before,
+  the server HTML said "Your cart is empty" for a full cart until hydration).
+- **Cart, checkout, order page:** Hindi product names live in `demo/i18n/hi-product-names.ts`; `hi-products.ts` keeps
+  the specs and highlights and merges the names back (`PRODUCT_HI` unchanged for search and product pages).
+- **Result (demo build, `measure-js.mjs`, before c8212c99 → after; page KB gz, + later KB):** `/checkout` 194.1 (+223.0)
+  → 177.4 (+234.0); order page 229.1 (+306.2) → 175.6 (+345.5); `/cart` 174.6 → 172.5; `/`, `/hi` 167.9, `/shop` 172.2,
+  product pages 171.3, compare 159.7, `/workshops` 172.3–172.4 unchanged. Page + later together still drop (checkout
+  417.1 → 411.4, order page 535.3 → 521.1): the later column grows because the measured visits are an empty cart (the
+  empty-cart chunk) and an order this browser does not hold, and chunk boundaries moved.
+- **Both rows are now gated** (`REPORT_ONLY` is empty). Guard: `apps/web/test/first-load-demo-split.test.ts` § "checkout
+  and order page first load stay light" (no demo order book, `session.ts` or Hindi tables from the checkout; no Zod
+  entry or state barrel from either order view; the inline view switch).

@@ -5,7 +5,7 @@
  * (inbox Q24); until then the demo customer starts with labelled demo coins and admins can grant coins by hand.
  */
 import { useSyncExternalStore } from 'react';
-import { demoStorage } from './store';
+import { demoStorage } from './cart-store';
 
 export type CoinKind = 'earn' | 'redeem' | 'restore' | 'adjust';
 

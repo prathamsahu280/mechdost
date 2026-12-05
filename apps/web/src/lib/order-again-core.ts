@@ -1,4 +1,4 @@
-import { CART_MAX_LINES, CART_MAX_QTY, type CartDropReason } from '@mechdost/shared/cart-api';
+import { CART_MAX_LINES, CART_MAX_QTY, type CartDropReason } from '@mechdost/shared/cart-limits';
 
 /**
  * "Order again" (audience entry 2026-11-22, item 4): what one press did, the same shape in demo and real mode. Lines

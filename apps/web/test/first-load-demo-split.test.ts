@@ -118,3 +118,51 @@ describe('first-load storefront islands never reach cold demo modules', () => {
     expect(reached.has(join(SRC, 'demo/cart-store.ts'))).toBe(true);
   });
 });
+
+/** Package entry points a set of files imports by value (`@mechdost/shared/...`, `zod`, ...). */
+function packageImports(files: Iterable<string>): Set<string> {
+  const out = new Set<string>();
+  for (const file of files)
+    for (const spec of staticImports(file))
+      if (!spec.startsWith('.') && !spec.startsWith('@/')) out.add(spec);
+  return out;
+}
+
+/**
+ * Checkout and order page budget (Q-RCPT-1, 2026-12-05: 194.1 / 229.1 KB gz in the demo build). The checkout loads the
+ * demo order book only when a demo order is placed and reads the session from the light `session-state.ts`; the order
+ * page's first load carries no Zod (the cart limits live in `cart-limits.ts`) and no state-machine barrel.
+ */
+describe('checkout and order page first load stay light', () => {
+  const HEAVY_ENTRIES = [
+    'zod',
+    '@mechdost/shared/cart-api',
+    '@mechdost/shared/checkout-api',
+    '@mechdost/shared/state',
+  ];
+
+  it('checkout never reaches the demo order book, the sign-in module or the Hindi content tables', () => {
+    const reached = reach('components/commerce/checkout-form.tsx');
+    const hits = [...COLD, 'demo/session.ts', 'demo/shops.ts'].flatMap((cold) => {
+      const chain = reached.get(join(SRC, cold));
+      return chain ? [chain.join(' -> ')] : [];
+    });
+    expect(hits).toEqual([]);
+    const form = readFileSync(join(SRC, 'components/commerce/checkout-form.tsx'), 'utf8');
+    expect(form).toMatch(/import\('@\/demo\/store'\)/);
+  });
+
+  for (const entry of ['components/commerce/order-view.tsx', 'components/commerce/order-view-api.tsx']) {
+    it(`${entry} reaches no Zod schema module and no state-machine barrel`, () => {
+      const reached = reach(entry);
+      expect([...packageImports(reached.keys())].filter((p) => HEAVY_ENTRIES.includes(p))).toEqual([]);
+      for (const cold of ['demo/session.ts', 'demo/i18n/hi.ts', 'demo/i18n/localize.ts'])
+        expect(reached.get(join(SRC, cold))?.join(' -> ')).toBeUndefined();
+    });
+  }
+
+  it('the order page picks its view with an inline build-time switch (the other view is not shipped)', () => {
+    const page = readFileSync(join(SRC, 'app/[locale]/orders/[code]/page.tsx'), 'utf8');
+    expect(page).toMatch(/process\.env\.NEXT_PUBLIC_DATA_MODE === 'api' \? \(\s*<OrderViewApi/);
+  });
+});
