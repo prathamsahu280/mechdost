@@ -19,13 +19,15 @@ const PAGES = [
   '/workshops',
   '/cart',
   '/hi',
+  // Gated since Q-RCPT-1 (2026-12-05): 194.1 → 177.4 and 229.1 → 175.6 KB gz in the demo build, no behaviour change.
+  '/checkout',
+  '/orders/MD-RPR-2026-HND001?new=1',
 ];
 /**
- * Report only (decision 2026-12-04, order-placed receipt): printed, never fail the run. Both were already over the
- * budget before the receipt (HEAD 1cba631e: /checkout 192.9, order page 224.2 KB gz); a budget fix is queued (Q-RCPT-1).
+ * Report only: printed, never failing the run. For a page that is over the budget before a change and has a queued
+ * fix (decision 2026-12-04); empty since Q-RCPT-1 brought /checkout and the order page under it (2026-12-05).
  */
-const REPORT_ONLY = new Set(['/checkout', '/orders/MD-RPR-2026-HND001?new=1']);
-PAGES.push(...REPORT_ONLY);
+const REPORT_ONLY = new Set();
 
 const browser = await chromium.launch();
 let over = false;
