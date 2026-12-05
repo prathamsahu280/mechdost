@@ -2,6 +2,7 @@
 
 import { useLocale } from 'next-intl';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useGarageRules } from '@/demo/garage-rules';
 import { updateVehicle, useSession } from '@/demo/session';
 import { DATA_MODE } from '../data-mode';
 import * as api from './api';
@@ -43,6 +44,7 @@ type Edit = (v: GarageVehicleDto) => GarageVehicleDto;
 /** Demo: sample garage per saved vehicle; changes are kept in memory for the visit (nothing is sent anywhere). */
 function useDemoGarage(): { load: GarageLoad; actions: GarageActions; reload: () => void } {
   const session = useSession();
+  const { bayLightCord } = useGarageRules();
   const hi = useLocale() === 'hi';
   const now = useRef(new Date());
   const [edits, setEdits] = useState<Record<string, Edit[]>>({});
@@ -144,7 +146,10 @@ function useDemoGarage(): { load: GarageLoad; actions: GarageActions; reload: ()
   );
 
   const load: GarageLoad = session
-    ? { state: 'ready', garage: { vehicles, aiEnabled: false, aiConsent: consent, vehiclePhotos: true } }
+    ? {
+        state: 'ready',
+        garage: { vehicles, aiEnabled: false, aiConsent: consent, vehiclePhotos: true, bayLightCord },
+      }
     : { state: 'loading' };
   return { load, actions, reload: () => undefined };
 }

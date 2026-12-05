@@ -415,7 +415,8 @@ export function garageRoutes(deps: AppDeps, cache: SessionCache) {
       // outage (guard packages/db/test/garage-no-parallel-db.test.ts). The switch is one indexed row.
       const vehicles = await listGarageFull(deps.db, user(c), today());
       const vehiclePhotos = await globalFlagSetting(deps.db, 'garage.vehicle_photos_enabled');
-      return c.json({ vehicles, vehiclePhotos }, 200);
+      const bayLightCord = await globalFlagSetting(deps.db, 'garage.bay_light_cord');
+      return c.json({ vehicles, vehiclePhotos, bayLightCord }, 200);
     })
     .openapi(aiConsentGet, async (c) => c.json(await getGarageAiConsent(deps.db, user(c)), 200))
     .openapi(aiConsentPut, async (c) =>

@@ -272,6 +272,7 @@ export function GaragePage() {
             rolledIn={rolledIn}
             paintTick={paintTick}
             photosOn={ready?.vehiclePhotos ?? true}
+            cordOn={ready?.bayLightCord ?? true}
             onIndex={(i) => {
               setSelectedId(vehicles[i]?.id ?? null);
               setRolledIn(null);

@@ -643,6 +643,8 @@ API (`apps/api/src/routes/admin-garage.ts`, verified staff, 120 requests a minut
 
 State audit: model row `API-ADM-GARAGE` (tabs x full / empty / error x panel closed / open), fixtures `e2e/state-audit/api-mode/garage-fixtures.ts`, checklist regenerated.
 
+**Bay lamp pull cord switch (2026-12-04, small touches 8A):** Admin → Settings → Catalogue, `garage.bay_light_cord` ("My Garage: pull the cord for the bay light", on by default, global only). On: the garage bay's lamp is switched by dragging or tapping its cord and the light is remembered on the customer's device. Off: the lamp exactly as before (tap the lamp, nothing remembered). Sent as `bayLightCord` on `GET /v1/me/garage/full` (missing = on); the browser demo keeps its copy in `demo/garage-rules.ts` (Admin → Settings in the demo).
+
 **Vehicle photos switch (2026-12-02):** Admin → Settings → Catalogue, `garage.vehicle_photos_enabled` ("My Garage: real vehicle photos", on by default, global only). Off: every garage bay shows the drawings and no photo credit line. A single model's photo is taken down by moving it to `gaps` in `packages/db/seed/vehicle-photos/manifest.json` (and regenerating the credits file).
 
 **"Verified since" switch (2026-12-03):** Admin → Settings → Service, `workshops.verified_since_chip` ("Workshops:

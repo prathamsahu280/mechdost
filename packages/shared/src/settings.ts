@@ -161,6 +161,12 @@ export const OPERATIONAL_SETTINGS = {
    */
   'garage.vehicle_photos_enabled': { kind: 'boolean', default: true, globalOnly: true },
   /*
+   * My Garage bay lamp pulled by its cord (founder 2026-12-04, small touches 8A): drag the cord down or tap it, the cord
+   * springs back, the tube flickers on, and the bay remembers the light on this device. Off: today's lamp exactly
+   * (tap the lamp, nothing remembered). Also the founder's live off-switch.
+   */
+  'garage.bay_light_cord': { kind: 'boolean', default: true, globalOnly: true },
+  /*
    * "Verified since {year}" chip on workshop cards and pages (founder 2026-12-03, research idea 7). Off: the public
    * workshop answers carry no year and the cards show "Location checked" as before.
    */
