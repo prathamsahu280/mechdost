@@ -763,6 +763,7 @@ label and help. Tests: `apps/api/test/site-motion.test.ts`, `packages/shared/tes
 
 **Small touches 4A, 4C, 7C on the same registry (2026-12-04, founder picks):** keys keep their own names but are motion
 switches like the others (`MOTION_SWITCHES` names in brackets): `ui.save_tick_animation` [`saveTick`] ("Everyday Save
-buttons: tick and “Saved” after saving", Store). Their reduced-motion form is the same state shown at once, so they
+buttons: tick and “Saved” after saving", Store); `garage.vehicle_added_animation` [`vehicleAdded`] ("My Garage:
+“Vehicle added” moment", Catalogue; off parks the new vehicle in the bay at once). Their reduced-motion form is the same state shown at once, so they
 read `motionSwitchOn` / `useMotionSwitchOn` (`apps/web/src/lib/motion.ts`: the switch only) instead of `motionOn`;
 "off" renders the markup from before. Design system "Small touches 4A, 4C, 7C"; e2e `apps/web/e2e/small-touches.spec.ts`.

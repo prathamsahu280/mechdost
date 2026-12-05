@@ -14,6 +14,8 @@ export const MOTION_SWITCHES = {
   accountMenuGrow: 'motion.account_menu_grow',
   /** 4A: an everyday Save button turns into a tick and "Saved" for a moment after a successful save. */
   saveTick: 'ui.save_tick_animation',
+  /** 4C: adding a vehicle in My Garage gets a short "Vehicle added" moment before the bay. */
+  vehicleAdded: 'garage.vehicle_added_animation',
 } as const;
 
 export type MotionSwitchName = keyof typeof MOTION_SWITCHES;

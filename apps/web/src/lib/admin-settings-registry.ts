@@ -87,6 +87,8 @@ const KEY_CATEGORY: Partial<Record<string, SettingsCategoryId>> = {
   'garage.bay_light_cord': 'catalogue',
   // Small touches 4A (2026-12-04, a motion switch with its own key name) sits with the other motion switches.
   'ui.save_tick_animation': 'store',
+  // 4C "Vehicle added" sits beside the other My Garage bay switches.
+  'garage.vehicle_added_animation': 'catalogue',
   // The workshop "Verified since {year}" chip (2026-12-03) sits with the other workshop settings.
   'workshops.verified_since_chip': 'service',
   'checkout.cod_cap_paise': 'payments',

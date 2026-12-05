@@ -511,3 +511,11 @@ only; no layout shift; under `prefers-reduced-motion` the new state shows at onc
   and demo), the product page "Save" wishlist button and the wishlist heart on product cards (icon only: the heart
   becomes a tick, no text; removing clears it at once). Not used where the form closes on save (address, vehicle
   forms), on autosaving checkboxes (notification choices) or on partner and admin screens (they stay CSS-light).
+- **4C Vehicle added (My Garage; `garage.vehicle_added_animation`).** The one confirmation rare enough for a peak
+  moment (adding an address or saving a profile is not). After "Park in bay" succeeds the Add sheet becomes the moment
+  (`components/garage/g-added.tsx`, CSS in `garage.css` "Vehicle added"): a 64 px `--g-ok` ring springs in (420 ms,
+  `--ease-spring-snappy`), the check draws from 120 ms (300 ms), a faint halo grows and fades from 200 ms, the title
+  "Vehicle added" rises from 180 ms (260 ms), then the vehicle line (make model · plate) and one action "See it in
+  your bay" from 240 ms; about 560 ms. Focus moves to the action, which the title and line describe. The action,
+  Escape or the backdrop continue to the bay exactly as before (shutter, roll-in, confetti, "parked in bay" toast).
+  An edit never shows it. Reduced motion: it simply appears.

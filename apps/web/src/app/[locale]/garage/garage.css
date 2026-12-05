@@ -2172,3 +2172,104 @@ dialog.g-sheet::backdrop {
 .garage-root .skeleton.g-skel-bay {
   background: var(--gb-wall-bot);
 }
+
+/*
+ * "Vehicle added" (founder pick 4C, 2026-12-04; g-added.tsx; admin switch garage.vehicle_added_animation): the Add
+ * sheet turns into a short success moment. Storyboard: ring springs in at 0 ms (420 ms), the check draws from 120 ms
+ * (300 ms), a faint halo grows and fades from 200 ms, the title rises from 180 ms, the line and the action from 240 ms;
+ * about 560 ms in all. Transform, opacity and stroke only; nothing moves under reduced motion.
+ */
+.g-added {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 12px 0 4px;
+  text-align: center;
+}
+.g-added-tick {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--g-ok);
+  color: var(--g-panel);
+}
+.g-added-tick svg {
+  width: 34px;
+  height: 34px;
+}
+.g-added-halo {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid var(--g-ok);
+  opacity: 0;
+}
+.g-added-title {
+  margin: 4px 0 0;
+  font: 800 20px/1.25 var(--font-heading);
+  color: var(--g-text);
+}
+.g-added-line {
+  margin: 0 0 8px;
+  font-size: 14px;
+  color: var(--g-soft);
+  overflow-wrap: anywhere;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .g-added-tick {
+    animation: g-added-ring 420ms var(--ease-spring-snappy) both;
+  }
+  .g-added-check {
+    stroke-dasharray: 24;
+    animation: g-added-draw 300ms var(--ease-out-soft) 120ms both;
+  }
+  .g-added-halo {
+    animation: g-added-halo 320ms var(--ease-out-soft) 200ms both;
+  }
+  .g-added-title {
+    animation: g-added-rise 260ms var(--ease-out-soft) 180ms both;
+  }
+  .g-added-line,
+  .g-added-go {
+    animation: g-added-rise-sm 240ms var(--ease-out-soft) 240ms both;
+  }
+}
+@keyframes g-added-ring {
+  from {
+    transform: scale(0.9);
+    opacity: 0;
+  }
+}
+@keyframes g-added-draw {
+  from {
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes g-added-halo {
+  from {
+    transform: scale(1);
+    opacity: 0.45;
+  }
+  to {
+    transform: scale(1.4);
+    opacity: 0;
+  }
+}
+@keyframes g-added-rise {
+  from {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+}
+@keyframes g-added-rise-sm {
+  from {
+    transform: translateY(6px);
+    opacity: 0;
+  }
+}

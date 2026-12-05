@@ -76,3 +76,61 @@ test.describe('4A Saved: the profile Save button becomes a tick', () => {
     expect(await check.evaluate((el) => getComputedStyle(el).strokeDashoffset)).toBe('0px');
   });
 });
+
+/** Adds a car in My Garage through the Add sheet (demo: make and model are typed). */
+async function addCar(page: Page) {
+  await page.locator('[data-track="garage_add_open"]').click();
+  const sheet = page.locator('.g-sheet[aria-labelledby="g-add-t"]');
+  await sheet.getByRole('button', { name: 'Car', exact: true }).click();
+  await sheet.getByLabel('Make').fill('Maruti Suzuki');
+  await sheet.getByLabel('Model').fill('Swift');
+  await sheet.getByRole('button', { name: 'Next' }).click();
+  await sheet.getByRole('button', { name: '2022', exact: true }).click();
+  await sheet.getByRole('button', { name: 'Petrol', exact: true }).click();
+  await sheet.getByRole('button', { name: 'Next' }).click();
+  await sheet.getByLabel('Number plate (optional)').fill('cg04mk2231');
+  await sheet.getByRole('button', { name: 'Park in bay' }).click();
+  return sheet;
+}
+
+test.describe('4C Vehicle added: the peak moment in My Garage', () => {
+  test('switch on: the moment, focus on the one action, then the bay as before', async ({ page }) => {
+    await signIn(page, '/garage');
+    const sheet = await addCar(page);
+    await expect(sheet.getByRole('heading', { name: 'Vehicle added' })).toBeVisible();
+    await expect(sheet.getByText('Maruti Suzuki Swift · CG04MK2231')).toBeVisible();
+    const go = sheet.getByRole('button', { name: 'See it in your bay' });
+    await expect(go).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(sheet).toHaveCount(0);
+    await expect(page.getByRole('status').filter({ hasText: 'Swift parked in bay' })).toBeVisible();
+  });
+
+  test('Escape also continues to the bay', async ({ page }) => {
+    await signIn(page, '/garage');
+    const sheet = await addCar(page);
+    await expect(sheet.getByRole('heading', { name: 'Vehicle added' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(sheet).toHaveCount(0);
+    await expect(page.getByRole('status').filter({ hasText: 'Swift parked in bay' })).toBeVisible();
+  });
+
+  test('switch off: parked in the bay at once, as before', async ({ page }) => {
+    await signIn(page, '/garage');
+    await setMotion(page, { vehicleAdded: false });
+    await page.reload();
+    const sheet = await addCar(page);
+    await expect(sheet).toHaveCount(0);
+    await expect(page.getByTestId('garage-added')).toHaveCount(0);
+    await expect(page.getByRole('status').filter({ hasText: 'Swift parked in bay' })).toBeVisible();
+  });
+
+  test('reduced motion: the moment appears without animating', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await signIn(page, '/garage');
+    const sheet = await addCar(page);
+    const tick = sheet.locator('.g-added-tick');
+    await expect(tick).toBeVisible();
+    expect(await tick.evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
+  });
+});
