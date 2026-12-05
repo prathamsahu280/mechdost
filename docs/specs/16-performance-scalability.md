@@ -286,3 +286,13 @@ sign-in form now imports `lib/shake` (not split per chunk; the measurement is si
 not fetched). Report-only `/checkout` 194.1 → 194.2 (the failed-payment
 shake is imported when the payment window opens, not with the page); order page 229.1 unchanged. The menu motion is
 CSS only; the header gained one prop.
+
+## Budget note: cart motion (2026-12-05, founder picks 1B and 2B)
+
+Measured with `apps/web/scripts/measure-js.mjs` on demo builds of merge/small-touches (ee375e0b) and
+design/cart-motion-v2 (ad77897b), same machine (KB gz, first load): `/` 167.9 → 168.8, `/shop` 172.2 → 173.1, product
+pages 171.3 → 172.3, compare 159.7 → 160.7, `/workshops` 172.3 → 173.0, `/cart` 174.6 → 175.4, `/hi` 167.9 → 168.8;
+report-only `/checkout` 194.2 → 195.0, order page 229.1 → 229.8. What rides in the first load is the landing clock and
+badge rule (`lib/cart-motion.ts`), `motionOn()` (`lib/motion.ts`, now also reached from the header cart and the
+add-to-cart island) and a few lines in those two islands; the flight engine (`lib/cart-fly.ts`) loads with `import()`
+on the press (warmed on `pointerdown`). Guard: `apps/web/test/cart-motion.test.ts`.
