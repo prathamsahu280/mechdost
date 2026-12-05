@@ -142,7 +142,9 @@ test.describe('6B account menu grows from the avatar', () => {
     // A tap outside closes it too.
     await avatar(page).click();
     await expect(page.getByRole('menu')).toBeVisible();
-    await page.mouse.click(10, 400);
+    // Below the panel (on phones it spans the header's width, so a fixed point can land inside it).
+    const box = await panel(page).boundingBox();
+    await page.mouse.click(10, (box ? box.y + box.height : 400) + 24);
     await expect(avatar(page)).toHaveAttribute('aria-expanded', 'false');
     await expect(panel(page)).toHaveCount(0);
   });
