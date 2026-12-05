@@ -572,5 +572,6 @@ settings audit like every operational setting.
 
 ## Cart motion (2026-12-05, spec 02 "Cart motion")
 
-No new events: the add-to-cart flight is motion on an existing action (`add_to_cart` unchanged). Its admin switch
-`catalogue.add_to_cart_animation` is recorded by the settings audit like every operational setting.
+No new events: the add-to-cart flight and the cart badge pop are motion on existing actions (`add_to_cart`,
+`remove_from_cart` unchanged). Their admin switches `catalogue.add_to_cart_animation` and `cart.count_animation` are
+recorded by the settings audit like every operational setting.

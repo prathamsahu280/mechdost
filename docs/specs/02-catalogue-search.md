@@ -436,7 +436,12 @@ The PGlite fixture test proves the same mapping (`packages/db/test/vehicle-segme
 - **Off:** motion switch `addToCartFlight` = setting `catalogue.add_to_cart_animation` (spec 08), reduced motion,
   picture or cart off screen (on phones the product page's picture is usually scrolled away above the buy box, so it
   does not fly there). Off = today's behaviour (the button becomes the stepper at once).
+- **Cart count (2B):** the header cart badge (`[data-cart-badge]`) pops in at 0 → n and bumps on every later change,
+  after hydration only (a page load with a stored cart never pops); with a photo in the air it pops as the photo
+  lands, at once when nothing flies. Motion switch `cartCountBump` = setting `cart.count_animation` (spec 08); reduced
+  motion = none.
 - **Analytics:** no new event (an animation on an existing action; `add_to_cart` unchanged, spec 12).
 - **Tests:** `apps/web/test/cart-motion.test.ts` (arc, landing clock, lazy guard), `apps/web/e2e/cart-motion.spec.ts`
-  (switch on/off, reduced motion, count updates), `apps/api/test/site-motion.test.ts` (the catalogue key in the motion
+  (each switch on/off, reduced motion, no pop on a page load, the badge does not wait when nothing flies, count
+  updates), `apps/api/test/site-motion.test.ts` (the catalogue key in the motion
   answer, cache refresh), `packages/shared/test/motion-switches.test.ts`.

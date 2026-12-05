@@ -513,3 +513,14 @@ customer's own tap (motion rules 4, 12, 18).
   (WAAPI, `import()` on the tap, warmed on `pointerdown`). Admin off-switch `catalogue.add_to_cart_animation`, a motion
   switch (`addToCartFlight`) in the shared registry `packages/shared/src/motion-switches.ts`, read with
   `motionOn('addToCartFlight')`; reduced motion = no flight.
+- **Cart count (2B).** The header cart badge pops in when the count goes from 0 (scale 0.6 → 1 with a fade, 220 ms,
+  `--ease-spring-snappy`) and bumps on every later change (1 → 1.15 → 1, 220 ms, `--ease-out-soft`); nothing when it
+  goes to 0, and never on a page load (only changes after hydration count). When a photo is in the air the pop waits
+  for its landing (press 90 + flight 500 ms at most), so the photo lands, the cart squashes and the number pops
+  together; when the flight is skipped (picture off screen) the engine releases the pop at once (`afterLanding`). The
+  number itself changes at the tap (screen readers hear the live message at once). WAAPI in the header cart pill
+  (`cart-pill.tsx`, a few lines; the pill never changes size). Admin off-switch `cart.count_animation`, motion switch
+  `cartCountBump`.
+- **Both:** `prefers-reduced-motion: reduce` = no flight, no squash, no pop: the count and the stepper change at once.
+  The switches are read at the moment of the change with `motionOn()` (`lib/motion.ts`: `<html data-motion-off>` from
+  the API, the demo copy in browser storage), never during render.

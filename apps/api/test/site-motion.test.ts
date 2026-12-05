@@ -61,6 +61,7 @@ describe('site motion switches', () => {
     expect(res.headers.get('cache-control')).toContain('public');
     expect(await res.json()).toEqual({ switches: ALL_MOTION_ON });
     expect(ALL_MOTION_ON.addToCartFlight).toBe(true);
+    expect(ALL_MOTION_ON.cartCountBump).toBe(true);
   });
 
   it('an admin switch turns one off, refreshes the website cache, and on again', async () => {

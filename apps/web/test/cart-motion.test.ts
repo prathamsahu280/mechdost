@@ -130,6 +130,14 @@ describe('cart motion keeps first loads light', () => {
     expect(island).not.toMatch(/['"]@\/demo\/motion-switches['"]/);
   });
 
+  it('the header cart badge reads the count switch and the landing clock, never during render', () => {
+    const pill = src('components/commerce/cart-pill.tsx');
+    expect(pill).toMatch(/data-cart-badge/);
+    expect(pill).toMatch(/motionOn\('cartCountBump'\)/);
+    expect(pill).toMatch(/afterLanding\(play\)/);
+    expect(pill).toMatch(/useHydrated\(\)/);
+  });
+
   it('the header cart imports neither the flight nor the demo switch store', () => {
     const pill = src('components/commerce/cart-pill.tsx');
     expect(pill).toMatch(/data-cart-target/);

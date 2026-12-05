@@ -40,6 +40,7 @@ describe('motion switches (decision 2026-12-04)', () => {
   it('recognises its setting keys only', () => {
     expect(isMotionSwitchKey('motion.account_menu_grow')).toBe(true);
     expect(isMotionSwitchKey('catalogue.add_to_cart_animation')).toBe(true);
+    expect(isMotionSwitchKey('cart.count_animation')).toBe(true);
     expect(isMotionSwitchKey('motion.other')).toBe(false);
     expect(isMotionSwitchKey('orders.coins_earned_animation')).toBe(false);
   });

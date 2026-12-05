@@ -81,6 +81,7 @@ const MOTION_TEXT = {
   wrongCodeShake: ['api_set_motion_wrong_code_shake', 'help_motion_wrong_code_shake'],
   accountMenuGrow: ['api_set_motion_account_menu_grow', 'help_motion_account_menu_grow'],
   addToCartFlight: ['api_set_catalogue_add_to_cart_animation', 'help_catalogue_add_to_cart_animation'],
+  cartCountBump: ['api_set_cart_count_animation', 'help_cart_count_animation'],
 } as const satisfies Record<keyof MotionSwitches, readonly [string, string]>;
 
 type Draft = Record<EditableSetting, string>;

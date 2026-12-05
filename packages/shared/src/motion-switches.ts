@@ -15,6 +15,8 @@ export const MOTION_SWITCHES = {
   accountMenuGrow: 'motion.account_menu_grow',
   /** 1B: the first add of a product flies a copy of its photo into the header cart, which squashes on landing. */
   addToCartFlight: 'catalogue.add_to_cart_animation',
+  /** 2B: the header cart badge pops in when the count leaves 0 and bumps on every later change. */
+  cartCountBump: 'cart.count_animation',
 } as const;
 
 export type MotionSwitchName = keyof typeof MOTION_SWITCHES;

@@ -1,10 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
 
 /**
- * Cart motion (founder pick 2026-12-04, small touch 1B; decision 2026-12-05; demo build). The first add of a product
- * flies a copy of its picture into the header cart, which squashes on landing. The admin switch turns it off, reduced
- * motion turns it off, and the count always updates. Motion is observed by recording every `Element.animate()` call
- * by role.
+ * Cart motion (founder picks 2026-12-04, small touches 1B and 2B; decision 2026-12-05; demo build). The first add of
+ * a product flies a copy of its picture into the header cart, which squashes on landing; the cart badge pops in at
+ * 0 → 1 and bumps on later changes. Each admin switch turns its part off, reduced motion turns all of it off, a page
+ * load with a stored cart never pops, and the count always updates. Motion is observed by recording every
+ * `Element.animate()` call by role.
  */
 // The demo copy of the shared motion switches (`lib/motion.ts` DEMO_MOTION_KEY).
 const DEMO_MOTION_KEY = 'mechdost-demo-motion';
@@ -57,11 +58,15 @@ async function addFirstCard(page: Page) {
   await card.getByRole('button', addName).click();
 }
 
-test('on: the picture flies into the cart and the cart squashes; "+" does not fly', async ({ page }) => {
+const count = async (page: Page, role: string) => (await motion(page)).filter((m) => m === role).length;
+
+test('on: the picture flies, the cart squashes, the badge pops; "+" only bumps the badge', async ({
+  page,
+}) => {
   await recordMotion(page);
   await addFirstCard(page);
   await expect(cartCount(page)).toHaveText('1');
-  await expect.poll(() => motion(page)).toEqual(expect.arrayContaining(['ghost', 'cart']));
+  await expect.poll(() => motion(page)).toEqual(expect.arrayContaining(['ghost', 'cart', 'badge']));
   // The copy removes itself after landing.
   await expect(page.locator('[data-cart-ghost]')).toHaveCount(0);
   const before = await flights(page);
@@ -71,6 +76,7 @@ test('on: the picture flies into the cart and the cart squashes; "+" does not fl
     .first()
     .click();
   await expect(cartCount(page)).toHaveText('2');
+  await expect.poll(() => count(page, 'badge')).toBe(2);
   await page.waitForTimeout(800);
   expect(await flights(page)).toBe(before);
 });
@@ -88,24 +94,52 @@ test('product page: the picture flies when it is on screen, and not when it is s
     const r = el.getBoundingClientRect();
     return r.bottom > 0 && r.top < window.innerHeight;
   });
+  const tappedAt = await page.evaluate(() => performance.now());
   await add.click();
   await expect(cartCount(page)).toHaveText('1');
   if (pictureShown) {
     await expect.poll(() => motion(page)).toEqual(expect.arrayContaining(['ghost', 'cart']));
   } else {
+    // Nothing flies, so the badge does not wait for a landing (590 ms): it pops right after the tap.
+    await expect.poll(() => motion(page)).toContain('badge');
+    const popAt = await page.evaluate(() => {
+      const w = window as unknown as { __motion: string[]; __motionAt: number[] };
+      return w.__motionAt[w.__motion.indexOf('badge')] ?? 0;
+    });
+    expect(popAt - tappedAt).toBeLessThan(450);
     await page.waitForTimeout(900);
     expect(await motion(page)).not.toContain('ghost');
   }
 });
 
-test('flight switch off: nothing flies, the count is 1', async ({ page }) => {
+test('flight switch off: nothing flies, the badge still pops, the count is 1', async ({ page }) => {
   await recordMotion(page, { addToCartFlight: false });
   await addFirstCard(page);
   await expect(cartCount(page)).toHaveText('1');
+  await expect.poll(() => motion(page)).toContain('badge');
   await page.waitForTimeout(900);
   const m = await motion(page);
   expect(m).not.toContain('ghost');
   expect(m).not.toContain('cart');
+});
+
+test('count switch off: the photo still lands, the badge stays still, the count is 1', async ({ page }) => {
+  await recordMotion(page, { cartCountBump: false });
+  await addFirstCard(page);
+  await expect(cartCount(page)).toHaveText('1');
+  await expect.poll(() => motion(page)).toContain('cart');
+  await page.waitForTimeout(400);
+  expect(await motion(page)).not.toContain('badge');
+});
+
+test('a page load with a stored cart does not pop the badge', async ({ page }) => {
+  await recordMotion(page);
+  await addFirstCard(page);
+  await expect(cartCount(page)).toHaveText('1');
+  await page.reload();
+  await expect(cartCount(page)).toHaveText('1');
+  await page.waitForTimeout(1200);
+  expect(await motion(page)).toEqual([]);
 });
 
 test.describe('reduced motion', () => {
