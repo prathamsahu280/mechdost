@@ -277,3 +277,10 @@ rows: printed, never failing the run. Both were over 180 KB gz before the receip
 card, which the order views import statically so it paints with the page without a layout shift). The receipt's motion
 and sound engine (1.6 KB gz) loads only after the tap. The trim is queued as Q-RCPT-1; when a page is back under the
 budget, move it from `REPORT_ONLY` to the gated list.
+
+**Small touches 5B + 6B (2026-12-05, branch design/shake-menu-motion):** measured with `measure-js.mjs` on demo builds
+of the design/upgrade tip (c8212c99) and the branch, same machine: every budget page's first load unchanged (`/`
+167.9, `/shop` 172.2, product pages 171.3, compare 159.7, `/workshops` 172.3, `/cart` 174.6, `/hi` 167.9 KB gz);
+"later" chunks +0.4-0.5 KB (the lazy account-menu panel). Report-only `/checkout` 194.1 → 194.2 (the failed-payment
+shake is imported when the payment window opens, not with the page); order page 229.1 unchanged. The menu motion is
+CSS only; the header gained one prop.
