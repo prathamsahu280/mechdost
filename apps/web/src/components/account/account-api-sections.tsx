@@ -27,6 +27,7 @@ import { updateProfile as updateBrowserProfile } from '@/demo/session';
 import * as api from '@/lib/account-api';
 import type { ApiResult } from '@/lib/orders-api';
 import { VehicleIcon } from '../ui/vehicle-icon';
+import { SaveTickLabel, useSaveTick } from '../ui/save-tick';
 
 // The map pin step loads MapLibre only when an address form opens (design 2026-11-15: home servicing).
 const NotifyMe = lazy(() => import('./notify-me').then((m) => ({ default: m.NotifyMe })));
@@ -894,6 +895,8 @@ export function ProfileApi({ footer }: { footer: ReactNode }) {
   const saveError = useSaveError();
   const [status, setStatus] = useState<'idle' | 'saved' | { error: string }>('idle');
   const [busy, setBusy] = useState(false);
+  // 4A "Saved" (founder 2026-12-04): the button shows a tick for a moment (admin switch ui.save_tick_animation).
+  const tick = useSaveTick(busy);
 
   if (loaded.state === 'loading') return <Skeleton />;
   if (loaded.state === 'error') return <LoadFailed onRetry={() => void reload()} />;
@@ -908,6 +911,8 @@ export function ProfileApi({ footer }: { footer: ReactNode }) {
       setStatus({ error: a('errName') });
       return;
     }
+    // Cleared first, so a second "Saved" is announced again (the tick flashes again too).
+    setStatus('idle');
     setBusy(true);
     const res = await api.saveProfile(locale, me.version, {
       ...(name === (me.name ?? '') ? {} : { name }),
@@ -922,6 +927,7 @@ export function ProfileApi({ footer }: { footer: ReactNode }) {
     // The name and language also live in the browser account the rest of the screens greet with.
     updateBrowserProfile({ name: res.data.name ?? name, language: res.data.language });
     setStatus('saved');
+    tick.flash();
     await reload();
   }
 
@@ -975,8 +981,19 @@ export function ProfileApi({ footer }: { footer: ReactNode }) {
           {status === 'saved' ? t('saved') : typeof status === 'object' ? status.error : ''}
         </p>
         <div className="flex flex-wrap gap-3">
-          <button type="submit" disabled={busy} className={primary}>
-            {t('save')}
+          <button
+            type="submit"
+            disabled={busy}
+            className={primary}
+            {...(tick.on ? { 'data-save-state': tick.state } : {})}
+          >
+            {tick.on ? (
+              <SaveTickLabel state={tick.state} savedLabel={t('saved')}>
+                {t('save')}
+              </SaveTickLabel>
+            ) : (
+              t('save')
+            )}
           </button>
           {footer}
         </div>

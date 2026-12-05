@@ -191,6 +191,11 @@ export const OPERATIONAL_SETTINGS = {
   'motion.wrong_code_shake': { kind: 'boolean', default: true, globalOnly: true },
   'motion.account_menu_grow': { kind: 'boolean', default: true, globalOnly: true },
   /*
+   * Small touches 4A (founder pick 2026-12-04; also in `motion-switches.ts`): everyday Save buttons turn into a tick and
+   * "Saved" for 2 s after a successful save. Off: the plain buttons as before.
+   */
+  'ui.save_tick_animation': { kind: 'boolean', default: true, globalOnly: true },
+  /*
    * My Garage AI (decision 2026-11-29). All of it is also off unless GARAGE_AI_ENABLED=true and the key is set; these
    * are the admin's switches and caps on top. One switch per feature; a site-wide daily number of model calls; per-person
    * daily limits; and the most one vehicle may spend per month (paise; the server estimates tokens x price and refuses

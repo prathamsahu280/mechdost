@@ -495,3 +495,19 @@ where it is); the panel chunk sets `data-grow` / `data-leaving`; no new JS in th
 
 **Switches:** `motion.wrong_code_shake` and `motion.account_menu_grow` (Admin → Settings → Store, default on, global).
 Off = exactly the earlier behaviour. Reduced motion: nothing moves for either.
+
+## Small touches 4A, 4C, 7C (2026-12-04 founder picks, a-micro demo)
+
+Each touch has its own admin switch on the motion registry (spec 08), on by default; off renders the markup from
+before. CSS in `apps/web/src/app/[locale]/small-touches.css` (and `garage.css` for 4C); transform, opacity and colour
+only; no layout shift; under `prefers-reduced-motion` the new state shows at once; no new colour, font or radius.
+
+- **4A Saved (everyday Save buttons; `ui.save_tick_animation`).** After a successful save the button keeps its size
+  (label, spinner and tick stacked in one grid cell, `components/ui/save-tick.tsx`), turns to the success pair
+  (`success` fill, `success-bg` text, both themes), the label blurs out (160 ms) and the check draws (240 ms, 40 ms
+  late), "Saved" beside it; back to Save after 2 s. While the request runs a spinner replaces the label only after
+  300 ms (CSS delay). The accessible name stays "Save" (the other layers are `aria-hidden`); the form's own status
+  line still announces "Saved" (cleared first, so a second save is announced again). Used on: the profile form (real
+  and demo), the product page "Save" wishlist button and the wishlist heart on product cards (icon only: the heart
+  becomes a tick, no text; removing clears it at once). Not used where the form closes on save (address, vehicle
+  forms), on autosaving checkboxes (notification choices) or on partner and admin screens (they stay CSS-light).

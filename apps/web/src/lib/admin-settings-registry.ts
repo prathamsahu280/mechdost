@@ -85,6 +85,8 @@ const KEY_CATEGORY: Partial<Record<string, SettingsCategoryId>> = {
   'garage.vehicle_photos_enabled': 'catalogue',
   // The bay lamp's pull cord (2026-12-04) sits beside the bay's photo switch.
   'garage.bay_light_cord': 'catalogue',
+  // Small touches 4A (2026-12-04, a motion switch with its own key name) sits with the other motion switches.
+  'ui.save_tick_animation': 'store',
   // The workshop "Verified since {year}" chip (2026-12-03) sits with the other workshop settings.
   'workshops.verified_since_chip': 'service',
   'checkout.cod_cap_paise': 'payments',

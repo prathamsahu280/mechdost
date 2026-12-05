@@ -80,6 +80,7 @@ const MOTION_ID = 'setting-motion-';
 const MOTION_TEXT = {
   wrongCodeShake: ['api_set_motion_wrong_code_shake', 'help_motion_wrong_code_shake'],
   accountMenuGrow: ['api_set_motion_account_menu_grow', 'help_motion_account_menu_grow'],
+  saveTick: ['api_set_ui_save_tick_animation', 'help_ui_save_tick_animation'],
 } as const satisfies Record<keyof MotionSwitches, readonly [string, string]>;
 
 type Draft = Record<EditableSetting, string>;

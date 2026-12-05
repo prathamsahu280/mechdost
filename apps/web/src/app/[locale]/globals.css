@@ -2,6 +2,7 @@
    generated unused CSS inlined into every page (speed pass 2026-11-30). */
 @import 'tailwindcss' source('../..');
 @import '@mechdost/ui/tokens.css';
+@import './small-touches.css';
 
 /* Base styles from docs/design-system.md. Components use utilities; this file holds only cross-cutting rules. */
 @layer base {

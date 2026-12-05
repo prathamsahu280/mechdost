@@ -5,6 +5,7 @@
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { ensureUser, grantRole } from '@mechdost/db/repo';
+import { ALL_MOTION_ON } from '@mechdost/shared/motion-switches';
 import * as s from '@mechdost/db/schema';
 import type { WebTag } from '../src/revalidate';
 import { bearer, buildApp } from './helpers';
@@ -58,7 +59,7 @@ describe('site motion switches', () => {
     const res = await ctx.app.request('/v1/site/motion');
     expect(res.status).toBe(200);
     expect(res.headers.get('cache-control')).toContain('public');
-    expect(await res.json()).toEqual({ switches: { wrongCodeShake: true, accountMenuGrow: true } });
+    expect(await res.json()).toEqual({ switches: ALL_MOTION_ON });
   });
 
   it('an admin switch turns one off, refreshes the website cache, and on again', async () => {
@@ -71,7 +72,7 @@ describe('site motion switches', () => {
     expect(off.status).toBe(200);
     expect(refreshed.at(-1)).toEqual(['site-layout']);
     expect(await (await ctx.app.request('/v1/site/motion')).json()).toEqual({
-      switches: { wrongCodeShake: true, accountMenuGrow: false },
+      switches: { ...ALL_MOTION_ON, accountMenuGrow: false },
     });
 
     const { version } = (await off.json()) as { version: number };
@@ -81,9 +82,28 @@ describe('site motion switches', () => {
       body: JSON.stringify({ city: null, value: true, version }),
     });
     expect(on.status).toBe(200);
-    expect(await (await ctx.app.request('/v1/site/motion')).json()).toEqual({
-      switches: { wrongCodeShake: true, accountMenuGrow: true },
+    expect(await (await ctx.app.request('/v1/site/motion')).json()).toEqual({ switches: ALL_MOTION_ON });
+  });
+
+  it('a small-touch switch with its own key name (4A ui.save_tick_animation) works the same way', async () => {
+    const headers = await admin();
+    const off = await ctx.app.request('/v1/admin/settings/ui.save_tick_animation', {
+      method: 'PUT',
+      headers,
+      body: JSON.stringify({ city: null, value: false, version: null }),
     });
+    expect(off.status).toBe(200);
+    expect(refreshed.at(-1)).toEqual(['site-layout']);
+    expect(await (await ctx.app.request('/v1/site/motion')).json()).toEqual({
+      switches: { ...ALL_MOTION_ON, saveTick: false },
+    });
+    const { version } = (await off.json()) as { version: number };
+    const on = await ctx.app.request('/v1/admin/settings/ui.save_tick_animation', {
+      method: 'PUT',
+      headers,
+      body: JSON.stringify({ city: null, value: true, version }),
+    });
+    expect(on.status).toBe(200);
   });
 
   it('a motion switch is global only: a city override is refused', async () => {

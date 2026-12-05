@@ -12,6 +12,8 @@ export const MOTION_SWITCHES = {
   wrongCodeShake: 'motion.wrong_code_shake',
   /** 6B: the header account menu grows from the avatar (scale + fade), closes a little faster. */
   accountMenuGrow: 'motion.account_menu_grow',
+  /** 4A: an everyday Save button turns into a tick and "Saved" for a moment after a successful save. */
+  saveTick: 'ui.save_tick_animation',
 } as const;
 
 export type MotionSwitchName = keyof typeof MOTION_SWITCHES;

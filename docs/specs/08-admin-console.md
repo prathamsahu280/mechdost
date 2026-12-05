@@ -760,3 +760,9 @@ which the API refreshes right after a motion switch is saved) and writes the swi
 (browser storage `mechdost-demo-motion`), read at use time. Adding a switch = one registry entry + its setting + en/hi
 label and help. Tests: `apps/api/test/site-motion.test.ts`, `packages/shared/test/motion-switches.test.ts`,
 `apps/web/test/motion-switches.test.ts`. Design system "Small touches 5B and 6B".
+
+**Small touches 4A, 4C, 7C on the same registry (2026-12-04, founder picks):** keys keep their own names but are motion
+switches like the others (`MOTION_SWITCHES` names in brackets): `ui.save_tick_animation` [`saveTick`] ("Everyday Save
+buttons: tick and “Saved” after saving", Store). Their reduced-motion form is the same state shown at once, so they
+read `motionSwitchOn` / `useMotionSwitchOn` (`apps/web/src/lib/motion.ts`: the switch only) instead of `motionOn`;
+"off" renders the markup from before. Design system "Small touches 4A, 4C, 7C"; e2e `apps/web/e2e/small-touches.spec.ts`.
