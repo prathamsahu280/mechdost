@@ -191,6 +191,18 @@ export const OPERATIONAL_SETTINGS = {
   'motion.wrong_code_shake': { kind: 'boolean', default: true, globalOnly: true },
   'motion.account_menu_grow': { kind: 'boolean', default: true, globalOnly: true },
   /*
+   * Add-to-cart flight (founder 2026-12-04, small touch 1B; a motion switch in `motion-switches.ts`, kept under
+   * Catalogue by its prefix): on the first add from a product card or the product page, a small copy of the product
+   * photo arcs into the header cart, which squashes as it lands. Off: the button turns into the stepper at once.
+   */
+  'catalogue.add_to_cart_animation': { kind: 'boolean', default: true, globalOnly: true },
+  /*
+   * Cart count change (founder 2026-12-04, small touch 2B; motion switch `cartCountBump`, listed under Catalogue): the
+   * header cart badge pops in at 0 -> 1 and bumps on every later change (with a flying photo, as it lands). Off: the
+   * number changes at once, as before.
+   */
+  'cart.count_animation': { kind: 'boolean', default: true, globalOnly: true },
+  /*
    * My Garage AI (decision 2026-11-29). All of it is also off unless GARAGE_AI_ENABLED=true and the key is set; these
    * are the admin's switches and caps on top. One switch per feature; a site-wide daily number of model calls; per-person
    * daily limits; and the most one vehicle may spend per month (paise; the server estimates tokens x price and refuses

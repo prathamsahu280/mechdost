@@ -4,6 +4,8 @@ import { Minus, Plus, ShoppingCart, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useIsSeller } from '@/demo/session-state';
 import { track } from '@/lib/analytics';
+import { clearLanding, expectLanding } from '@/lib/cart-motion';
+import { motionOn } from '@/lib/motion';
 import { signal } from '@/lib/compare/signal';
 import {
   addToCart,
@@ -114,8 +116,17 @@ export function AddToCartButton({
   }
 
   function add(n: number, origin: HTMLElement) {
+    // The first add flies the product's picture into the header cart (founder pick 1B, decision 2026-12-05). The scope
+    // (card or product page) is read now: the pressed button is replaced by the stepper before the flight loads.
+    const tappedAt = performance.now();
+    const scope =
+      inCart === 0 && motionOn('addToCartFlight') ? origin.closest('[data-cart-fly-scope]') : null;
     const r = addToCart(slug, n, sku ?? undefined, first ?? undefined);
     if (r === 'added') {
+      if (scope) {
+        expectLanding();
+        void import('@/lib/cart-fly').then((m) => m.flyToCart(scope, tappedAt)).catch(clearLanding);
+      }
       setProblem(null);
       if (inCart === 0) focusNext.current = 'plus';
       signal({ say: labels.inCart.replace('#', String(Math.min(inCart + n, MAX_QTY))) });
@@ -190,6 +201,10 @@ export function AddToCartButton({
           ref={addButton}
           data-slot="add-to-cart"
           type="button"
+          // Warms the flight while the finger is down, so it can leave with the press (90 ms).
+          onPointerDown={() => {
+            if (motionOn('addToCartFlight')) void import('@/lib/cart-fly');
+          }}
           onClick={(e) => {
             add(qty, e.currentTarget);
           }}

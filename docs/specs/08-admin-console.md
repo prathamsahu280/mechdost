@@ -760,3 +760,14 @@ which the API refreshes right after a motion switch is saved) and writes the swi
 (browser storage `mechdost-demo-motion`), read at use time. Adding a switch = one registry entry + its setting + en/hi
 label and help. Tests: `apps/api/test/site-motion.test.ts`, `packages/shared/test/motion-switches.test.ts`,
 `apps/web/test/motion-switches.test.ts`. Design system "Small touches 5B and 6B".
+
+**Add-to-cart flight switch (2026-12-05, founder pick 1B):** a motion switch in the same registry (`addToCartFlight`)
+whose setting keeps its catalogue key, `catalogue.add_to_cart_animation` ("Shop: product photo flies into the cart", on
+by default, global only), so it is listed under Admin → Settings → Catalogue (the registry allows any setting key; the
+demo row takes the same category through `categoryOfKey`). Off: the first add turns the button into the stepper at
+once, as before. Carried like the others (`switches.addToCartFlight`, `<html data-motion-off>`, cache refreshed on
+save). Spec 02 "Cart motion".
+
+**Cart count switch (2026-12-05, founder pick 2B):** motion switch `cartCountBump`, setting `cart.count_animation`
+("Shop: cart count pops when it changes", on by default, global only); a `cart.` key placed under Catalogue by
+`KEY_CATEGORY`. Off: the header cart's number changes at once, as before. Same carrier as the others.

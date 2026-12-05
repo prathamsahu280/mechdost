@@ -569,3 +569,9 @@ in the settings audit.
 account menu's grow animate existing actions that are already tracked (`auth_code_failed`, `checkout_online_failed`,
 `header_account`); the admin switches `motion.wrong_code_shake` and `motion.account_menu_grow` are recorded by the
 settings audit like every operational setting.
+
+## Cart motion (2026-12-05, spec 02 "Cart motion")
+
+No new events: the add-to-cart flight and the cart badge pop are motion on existing actions (`add_to_cart`,
+`remove_from_cart` unchanged). Their admin switches `catalogue.add_to_cart_animation` and `cart.count_animation` are
+recorded by the settings audit like every operational setting.

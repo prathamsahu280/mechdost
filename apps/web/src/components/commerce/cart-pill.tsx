@@ -2,8 +2,10 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useState, type ComponentType, type ReactNode } from 'react';
-import { useCart } from '@/demo/cart-store';
+import { useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
+import { useCart, useHydrated } from '@/demo/cart-store';
+import { afterLanding, badgeMotion } from '@/lib/cart-motion';
+import { motionOn } from '@/lib/motion';
 import { isPortalPath } from '@/lib/portal-path';
 
 /**
@@ -27,6 +29,7 @@ export function CartPill({
   const locale = pathname === '/hi' || pathname.startsWith('/hi/') ? 'hi' : 'en';
   const onCartPage = /\/(cart|checkout)(\/|$)/.test(pathname);
   const count = lines.reduce((n, l) => n + l.qty, 0);
+  const badge = useBadgeMotion(count);
   const sr = (count === 0 ? countText.zero : count === 1 ? countText.one : countText.other).replace(
     '#',
     String(count),
@@ -39,6 +42,8 @@ export function CartPill({
       <Link
         href={href}
         data-track="header_cart"
+        // Where an added product's picture lands (lib/cart-fly.ts, decision 2026-12-05).
+        data-cart-target
         title={label}
         // v4 (decision 2026-11-23): a quiet icon button on phones, the navy cart button (accent in dark mode) from 640 px.
         className="press relative inline-flex size-10 shrink-0 items-center justify-center rounded-xl text-ink hover:bg-pill sm:size-auto sm:h-10 sm:gap-3 sm:bg-cart sm:pr-2 sm:pl-3.5 sm:text-[14px] sm:font-bold sm:text-white sm:shadow-[0_8px_18px_-8px_rgb(16_31_52/0.7)] sm:hover:bg-cart sm:hover:brightness-110"
@@ -48,7 +53,9 @@ export function CartPill({
         </span>
         <span className="sr-only sm:not-sr-only">{label}</span>
         <span
+          ref={badge}
           aria-hidden="true"
+          data-cart-badge
           // Fixed box (user 2026-11-22: "the top bar keeps moving with the cart items"): the same size for 0, 1, 12 or
           // 99+, so the header never reflows when the count changes. On phones it is a small badge on the icon.
           className={`grid size-[18px] place-items-center rounded-full bg-cart-badge text-[10px] font-extrabold text-cart-badge-text tabular-nums max-sm:absolute max-sm:top-0 max-sm:right-0 sm:size-6 sm:rounded-lg sm:text-xs ${
@@ -61,6 +68,51 @@ export function CartPill({
       </Link>
     </>
   );
+}
+
+/** Spring for the pop (`--ease-spring-snappy`, tokens.css) and the soft ease-out for the bump (`--ease-out-soft`). */
+const SPRING_FALLBACK = 'cubic-bezier(0.34, 1.56, 0.64, 1)';
+const EASE_OUT_SOFT = 'cubic-bezier(0.22, 1, 0.36, 1)';
+
+/**
+ * Cart count change (founder pick 2B, decision 2026-12-05): the badge pops in at 0 → n (0.6 → 1 with a fade, spring)
+ * and bumps to 1.15 on every later change (220 ms, `--duration-base`); nothing at → 0. Only changes after hydration
+ * count, so loading a page with a stored cart never pops. A photo in the air (add-to-cart flight) holds the pop until
+ * it lands. Off under reduced motion and with the motion switch `cartCountBump` (read at the change).
+ */
+function useBadgeMotion(count: number) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const shown = useRef<number | null>(null);
+  const hydrated = useHydrated();
+  useEffect(() => {
+    if (!hydrated) return undefined;
+    const prev = shown.current;
+    shown.current = count;
+    const kind = prev === null ? null : badgeMotion(prev, count);
+    const el = ref.current;
+    if (!kind || !el || !motionOn('cartCountBump')) return undefined;
+    const play = () => {
+      if (kind === 'pop') {
+        const spring =
+          getComputedStyle(el).getPropertyValue('--ease-spring-snappy').trim() || SPRING_FALLBACK;
+        el.animate(
+          [
+            { transform: 'scale(0.6)', opacity: 0 },
+            { transform: 'scale(1)', opacity: 1 },
+          ],
+          { duration: 220, easing: spring },
+        );
+      } else {
+        el.animate(
+          [{ transform: 'scale(1)' }, { transform: 'scale(1.15)', offset: 0.4 }, { transform: 'scale(1)' }],
+          { duration: 220, easing: EASE_OUT_SOFT },
+        );
+      }
+    };
+    // With a photo in the air, the pop waits for it to land (or to be dropped: then at once).
+    return afterLanding(play);
+  }, [count, hydrated]);
+  return ref;
 }
 
 interface SyncProps {

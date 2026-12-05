@@ -64,7 +64,11 @@ export function ProductCard({
   const kind = placeholderKindFor(product.category);
 
   return (
-    <article className="group grid rounded-card border border-line-card bg-surface p-3 shadow-card transition-shadow duration-[var(--duration-base)] hover:shadow-card-hover">
+    // data-cart-fly-scope: the first "Add to cart" here flies this card's picture into the cart (decision 2026-12-05).
+    <article
+      data-cart-fly-scope
+      className="group grid rounded-card border border-line-card bg-surface p-3 shadow-card transition-shadow duration-[var(--duration-base)] hover:shadow-card-hover"
+    >
       <div className="relative">
         <LocalLink
           href={`/shop/${product.slug}`}

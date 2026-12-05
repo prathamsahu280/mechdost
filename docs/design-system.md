@@ -495,3 +495,32 @@ where it is); the panel chunk sets `data-grow` / `data-leaving`; no new JS in th
 
 **Switches:** `motion.wrong_code_shake` and `motion.account_menu_grow` (Admin → Settings → Store, default on, global).
 Off = exactly the earlier behaviour. Reduced motion: nothing moves for either.
+
+## Cart motion (2026-12-05, founder picks 1B and 2B of `docs/design/upgrade-2026-12-04/a-micro/`)
+
+Small touches on adding to the cart, the shop's most frequent action, so both stay short and only answer the
+customer's own tap (motion rules 4, 12, 18).
+
+- **Photo into the cart (1B).** On the **first** add of a product (product cards, the product page; not the stepper's
+  "+", not the cart page), a copy of the product photo, at most 88 px, lifts from the middle of the picture and arcs
+  into the header cart: a quadratic curve bulging upwards by 30 % of the distance, scale 1 → 0.38 with a lift of up to
+  25 % mid-air, opacity 0.6 over the last 8 %, 500 ms `cubic-bezier(0.45, 0, 0.25, 1)` after a 90 ms press
+  (`--duration-tap`). On landing the cart squashes once (350 ms, 35 % strength, `ease-out`). A product without a loaded
+  photo flies the round drawing of its placeholder. The copy is `position: fixed`, `aria-hidden`, `alt=""`, corner
+  `--radius-inset`, ignores the pointer and removes itself; nothing flies when the picture or the cart is off screen
+  (on phones the product page's picture is usually scrolled away above the buy box). The cart stays in the header at
+  every width (the bottom dock has no cart), so the header cart is the only target. Engine `apps/web/src/lib/cart-fly.ts`
+  (WAAPI, `import()` on the tap, warmed on `pointerdown`). Admin off-switch `catalogue.add_to_cart_animation`, a motion
+  switch (`addToCartFlight`) in the shared registry `packages/shared/src/motion-switches.ts`, read with
+  `motionOn('addToCartFlight')`; reduced motion = no flight.
+- **Cart count (2B).** The header cart badge pops in when the count goes from 0 (scale 0.6 → 1 with a fade, 220 ms,
+  `--ease-spring-snappy`) and bumps on every later change (1 → 1.15 → 1, 220 ms, `--ease-out-soft`); nothing when it
+  goes to 0, and never on a page load (only changes after hydration count). When a photo is in the air the pop waits
+  for its landing (press 90 + flight 500 ms at most), so the photo lands, the cart squashes and the number pops
+  together; when the flight is skipped (picture off screen) the engine releases the pop at once (`afterLanding`). The
+  number itself changes at the tap (screen readers hear the live message at once). WAAPI in the header cart pill
+  (`cart-pill.tsx`, a few lines; the pill never changes size). Admin off-switch `cart.count_animation`, motion switch
+  `cartCountBump`.
+- **Both:** `prefers-reduced-motion: reduce` = no flight, no squash, no pop: the count and the stepper change at once.
+  The switches are read at the moment of the change with `motionOn()` (`lib/motion.ts`: `<html data-motion-off>` from
+  the API, the demo copy in browser storage), never during render.
