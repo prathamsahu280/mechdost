@@ -771,3 +771,11 @@ save). Spec 02 "Cart motion".
 **Cart count switch (2026-12-05, founder pick 2B):** motion switch `cartCountBump`, setting `cart.count_animation`
 ("Shop: cart count pops when it changes", on by default, global only); a `cart.` key placed under Catalogue by
 `KEY_CATEGORY`. Off: the header cart's number changes at once, as before. Same carrier as the others.
+
+**Small touches 4A, 4C, 7C on the same registry (2026-12-04, founder picks):** keys keep their own names but are motion
+switches like the others (`MOTION_SWITCHES` names in brackets): `ui.save_tick_animation` [`saveTick`] ("Everyday Save
+buttons: tick and “Saved” after saving", Store); `garage.vehicle_added_animation` [`vehicleAdded`] ("My Garage:
+“Vehicle added” moment", Catalogue; off parks the new vehicle in the bay at once); `ui.undo_toast_timer_bar` [`undoBar`]
+("Undo messages: rise in with a bar for the time left", Store). Their reduced-motion form is the same state shown at once, so they
+read `motionSwitchOn` / `useMotionSwitchOn` (`apps/web/src/lib/motion.ts`: the switch only) instead of `motionOn`;
+"off" renders the markup from before. Design system "Small touches 4A, 4C, 7C"; e2e `apps/web/e2e/small-touches.spec.ts`.

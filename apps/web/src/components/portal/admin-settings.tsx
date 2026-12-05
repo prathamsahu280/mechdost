@@ -82,6 +82,9 @@ const MOTION_TEXT = {
   accountMenuGrow: ['api_set_motion_account_menu_grow', 'help_motion_account_menu_grow'],
   addToCartFlight: ['api_set_catalogue_add_to_cart_animation', 'help_catalogue_add_to_cart_animation'],
   cartCountBump: ['api_set_cart_count_animation', 'help_cart_count_animation'],
+  saveTick: ['api_set_ui_save_tick_animation', 'help_ui_save_tick_animation'],
+  vehicleAdded: ['api_set_garage_vehicle_added_animation', 'help_garage_vehicle_added_animation'],
+  undoBar: ['api_set_ui_undo_toast_timer_bar', 'help_ui_undo_toast_timer_bar'],
 } as const satisfies Record<keyof MotionSwitches, readonly [string, string]>;
 
 type Draft = Record<EditableSetting, string>;

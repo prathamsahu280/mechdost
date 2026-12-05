@@ -68,6 +68,7 @@ import { EmailPill, VerifyEmailCard } from './verify-email';
 import { formatDate, formatPrice } from '@/lib/format';
 import { loginHref } from '@/lib/record-links';
 import { ACCOUNT_SECTIONS, type AccountSection } from '@/lib/sections';
+import { SaveTickLabel, useSaveTick } from '../ui/save-tick';
 
 // Real data mode: coins from the API (spec 20), loaded only when the section opens (L103: React.lazy on customer pages).
 const CoinsSectionApi = lazy(() =>
@@ -951,6 +952,8 @@ function Addresses({ account }: { account: DemoAccount }) {
 function Profile({ account }: { account: DemoAccount }) {
   const t = useTranslations('account');
   const [status, setStatus] = useState<'idle' | 'saved' | 'error'>('idle');
+  // 4A "Saved" (founder 2026-12-04): the button shows a tick for a moment (admin switch ui.save_tick_animation).
+  const tick = useSaveTick();
 
   function onSubmit(e: SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -965,6 +968,7 @@ function Profile({ account }: { account: DemoAccount }) {
     }
     updateProfile({ name: text('name').slice(0, 100), email: text('email').toLowerCase().slice(0, 200) });
     setStatus('saved');
+    tick.flash();
   }
 
   return (
@@ -1019,8 +1023,14 @@ function Profile({ account }: { account: DemoAccount }) {
           {status === 'saved' ? t('saved') : status === 'error' ? t('errProfile') : ''}
         </p>
         <div className="flex flex-wrap gap-3">
-          <button type="submit" className={primary}>
-            {t('save')}
+          <button type="submit" className={primary} {...(tick.on ? { 'data-save-state': tick.state } : {})}>
+            {tick.on ? (
+              <SaveTickLabel state={tick.state} savedLabel={t('saved')}>
+                {t('save')}
+              </SaveTickLabel>
+            ) : (
+              t('save')
+            )}
           </button>
           <SignOutButton />
         </div>

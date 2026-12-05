@@ -1,7 +1,9 @@
 'use client';
 
 import { X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useMotionSwitchOn } from '@/lib/motion';
+import { clockFor, timeLeft, type UndoClock } from '@/lib/undo-clock';
 
 /** How long the toast waits for "Undo". Hovering or focusing it pauses the clock (WCAG 2.2.1); Escape closes it. */
 export const UNDO_MS = 20_000;
@@ -9,7 +11,12 @@ export const UNDO_MS = 20_000;
 /**
  * The one calm message after removing notifications: what happened, an Undo button and a close button. A polite live
  * region, so a screen reader hears it without focus moving. No modal, no stacking: it replaces itself. It sits above the
- * bottom tab bar on phones. No motion, so there is nothing to reduce.
+ * bottom tab bar on phones.
+ *
+ * 7C (founder pick 2026-12-04; admin switch `ui.undo_toast_timer_bar`): the toast rises in and a thin bar shows how
+ * long Undo stays. The bar is the timer drawn: it pauses with it on hover or focus, and then the time left carries on
+ * (rather than starting again), so the bar never lies. Decoration only (`aria-hidden`); none under reduced motion.
+ * Switch off: no motion and the timer starts again after a pause, exactly as before.
  */
 export function UndoToast({
   message,
@@ -33,14 +40,22 @@ export function UndoToast({
   const [hover, setHover] = useState(false);
   const [focus, setFocus] = useState(false);
   const paused = hover || focus;
+  const bar = useMotionSwitchOn('undoBar') && !error;
+  // The time left for this message (7C): a pause keeps it, a new message starts it again.
+  const left = useRef<UndoClock>({ message, ms: UNDO_MS });
   useEffect(() => {
     // An error stays until it is closed: a failure must not vanish before a screen-reader user has read it.
     if (paused || error) return undefined;
-    const timer = setTimeout(onClose, UNDO_MS);
+    const store = left;
+    store.current = clockFor(store.current, message, UNDO_MS);
+    const ms = bar ? store.current.ms : UNDO_MS;
+    const started = performance.now();
+    const timer = setTimeout(onClose, ms);
     return () => {
       clearTimeout(timer);
+      if (bar) store.current = { message, ms: timeLeft(ms, started, performance.now()) };
     };
-  }, [paused, error, message, onClose]);
+  }, [paused, error, message, onClose, bar]);
 
   return (
     <div
@@ -62,7 +77,7 @@ export function UndoToast({
           (onDismiss ?? onClose)();
         }
       }}
-      className="fixed inset-x-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-[60] mx-auto flex max-w-md items-center gap-1 rounded-2xl bg-ink py-1 pr-1 pl-4 text-surface shadow-float lg:bottom-6"
+      className={`fixed inset-x-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-[60] mx-auto flex max-w-md items-center gap-1 rounded-2xl bg-ink py-1 pr-1 pl-4 text-surface shadow-float lg:bottom-6${bar ? ' undo-toast-rise' : ''}`}
     >
       <p className="min-w-0 flex-1 py-2 text-sm font-bold break-words">{message}</p>
       {undoLabel ? (
@@ -82,6 +97,15 @@ export function UndoToast({
       >
         <X aria-hidden="true" className="size-4 shrink-0" />
       </button>
+      {bar ? (
+        <span
+          key={message}
+          aria-hidden="true"
+          data-undo-bar
+          className="undo-toast-bar"
+          style={{ animationDuration: `${UNDO_MS}ms`, animationPlayState: paused ? 'paused' : 'running' }}
+        />
+      ) : null}
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from 'react';
 import { motionListedOff, readMotionSwitches, type MotionSwitchName } from '@mechdost/shared/motion-switches';
 import { DATA_MODE } from './data-mode';
 
@@ -20,4 +21,34 @@ export function motionOn(name: MotionSwitchName): boolean {
   } catch {
     return true;
   }
+}
+
+/**
+ * Is the admin switch on, regardless of reduced motion? For touches whose reduced-motion form is the same state shown
+ * at once (the "Saved" tick, the "Vehicle added" moment, the Undo toast): CSS drops their motion under
+ * `prefers-reduced-motion`, the new state still shows. True on the server (the same HTML either way).
+ */
+export function motionSwitchOn(name: MotionSwitchName): boolean {
+  if (typeof window === 'undefined') return true;
+  if (motionListedOff(document.documentElement.getAttribute('data-motion-off'), name)) return false;
+  if (DATA_MODE === 'api') return true;
+  try {
+    return readMotionSwitches(JSON.parse(window.localStorage.getItem(DEMO_MOTION_KEY) ?? 'null'))[name];
+  } catch {
+    return true;
+  }
+}
+
+const noSubscribe = () => () => undefined;
+
+/**
+ * `motionSwitchOn` as a render value, for touches whose markup differs: the server and the first client render say on
+ * (same HTML); right after hydration it reads the switch, so "off" renders the markup from before.
+ */
+export function useMotionSwitchOn(name: MotionSwitchName): boolean {
+  return useSyncExternalStore(
+    noSubscribe,
+    () => motionSwitchOn(name),
+    () => true,
+  );
 }

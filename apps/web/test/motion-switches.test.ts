@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { ALL_MOTION_ON } from '@mechdost/shared/motion-switches';
 import { motionSwitches, saveMotionSwitches } from '../src/demo/motion-switches';
-import { DEMO_MOTION_KEY, motionOn } from '../src/lib/motion';
+import { DEMO_MOTION_KEY, motionOn, motionSwitchOn } from '../src/lib/motion';
 
 /** Minimal browser stand-in: storage, a reduced-motion answer and the <html data-motion-off> attribute. */
 function fakeBrowser(opts: { reduce?: boolean; off?: string | null; failWrites?: boolean } = {}) {
@@ -49,6 +49,14 @@ describe('motion switches in the browser (decision 2026-12-04)', () => {
     fakeBrowser({ off: 'accountMenuGrow' });
     expect(motionOn('accountMenuGrow')).toBe(false);
     expect(motionOn('wrongCodeShake')).toBe(true);
+  });
+
+  it('motionSwitchOn ignores reduced motion (small touches whose reduced form is an instant state)', () => {
+    fakeBrowser({ reduce: true });
+    expect(motionOn('saveTick')).toBe(false);
+    expect(motionSwitchOn('saveTick')).toBe(true);
+    fakeBrowser({ off: 'saveTick' });
+    expect(motionSwitchOn('saveTick')).toBe(false);
   });
 
   it('the demo admin turns one off and on again, the other keeps its value', () => {

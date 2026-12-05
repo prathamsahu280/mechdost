@@ -85,6 +85,12 @@ const KEY_CATEGORY: Partial<Record<string, SettingsCategoryId>> = {
   'garage.vehicle_photos_enabled': 'catalogue',
   // The bay lamp's pull cord (2026-12-04) sits beside the bay's photo switch.
   'garage.bay_light_cord': 'catalogue',
+  // Small touches 4A (2026-12-04, a motion switch with its own key name) sits with the other motion switches.
+  'ui.save_tick_animation': 'store',
+  // 4C "Vehicle added" sits beside the other My Garage bay switches.
+  'garage.vehicle_added_animation': 'catalogue',
+  // 7C Undo toast bar sits with the other motion switches.
+  'ui.undo_toast_timer_bar': 'store',
   // The workshop "Verified since {year}" chip (2026-12-03) sits with the other workshop settings.
   'workshops.verified_since_chip': 'service',
   // The cart count bump (2026-12-05, motion switch `cartCountBump`) sits with the add-to-cart flight.

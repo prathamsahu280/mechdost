@@ -22,6 +22,8 @@ import {
   YEAR_MIN,
 } from '@/lib/garage/page-model';
 import { GSheet } from './g-sheet';
+import { AddedMoment } from './g-added';
+import { motionSwitchOn } from '@/lib/motion';
 import { useLoose } from './garage-ui';
 import { VehicleArt } from './g-art';
 import type { Notice } from './g-sheets';
@@ -92,6 +94,10 @@ export function AddSheet({
   const [odo, setOdo] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // 4C "Vehicle added" (founder 2026-12-04): the sheet shows the peak moment first; any way on parks it in the bay.
+  const [added, setAdded] = useState<{ id: string; notice: Notice; plate: string; name: string } | null>(
+    null,
+  );
 
   const odoKm = odo.trim() === '' ? null : Number(odo);
   const odoBad = odoKm !== null && (!Number.isInteger(odoKm) || odoKm < 0 || odoKm > ODOMETER_MAX_KM);
@@ -195,10 +201,29 @@ export function AddSheet({
       return;
     }
     savePaint(res.id, paint);
-    onParked(res.id, {
+    const notice: Notice = {
       text: t('g_parked', { model: model.trim(), bay: String(count + 1).padStart(2, '0') }),
       confetti: true,
-    });
+    };
+    if (motionSwitchOn('vehicleAdded'))
+      setAdded({
+        id: res.id,
+        notice,
+        name: `${make.trim()} ${model.trim()}`,
+        plate: reg.trim().toUpperCase(),
+      });
+    else onParked(res.id, notice);
+  }
+
+  if (added) {
+    const go = () => {
+      onParked(added.id, added.notice);
+    };
+    return (
+      <GSheet titleId="g-add-t" onClose={go}>
+        <AddedMoment name={added.name} plate={added.plate} onContinue={go} />
+      </GSheet>
+    );
   }
 
   const content =

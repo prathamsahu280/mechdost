@@ -17,6 +17,12 @@ export const MOTION_SWITCHES = {
   addToCartFlight: 'catalogue.add_to_cart_animation',
   /** 2B: the header cart badge pops in when the count leaves 0 and bumps on every later change. */
   cartCountBump: 'cart.count_animation',
+  /** 4A: an everyday Save button turns into a tick and "Saved" for a moment after a successful save. */
+  saveTick: 'ui.save_tick_animation',
+  /** 4C: adding a vehicle in My Garage gets a short "Vehicle added" moment before the bay. */
+  vehicleAdded: 'garage.vehicle_added_animation',
+  /** 7C: a toast with Undo rises in and a thin bar shows how long Undo stays. */
+  undoBar: 'ui.undo_toast_timer_bar',
 } as const;
 
 export type MotionSwitchName = keyof typeof MOTION_SWITCHES;

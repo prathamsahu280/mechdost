@@ -524,3 +524,35 @@ customer's own tap (motion rules 4, 12, 18).
 - **Both:** `prefers-reduced-motion: reduce` = no flight, no squash, no pop: the count and the stepper change at once.
   The switches are read at the moment of the change with `motionOn()` (`lib/motion.ts`: `<html data-motion-off>` from
   the API, the demo copy in browser storage), never during render.
+
+## Small touches 4A, 4C, 7C (2026-12-04 founder picks, a-micro demo)
+
+Each touch has its own admin switch on the motion registry (spec 08), on by default; off renders the markup from
+before. CSS in `apps/web/src/app/[locale]/small-touches.css` (and `garage.css` for 4C); transform, opacity and colour
+only; no layout shift; under `prefers-reduced-motion` the new state shows at once; no new colour, font or radius.
+
+- **4A Saved (everyday Save buttons; `ui.save_tick_animation`).** After a successful save the button keeps its size
+  (label, spinner and tick stacked in one grid cell, `components/ui/save-tick.tsx`), turns to the success pair
+  (`success` fill, `success-bg` text, both themes), the label blurs out (160 ms) and the check draws (240 ms, 40 ms
+  late), "Saved" beside it; back to Save after 2 s. While the request runs a spinner replaces the label only after
+  300 ms (CSS delay). The accessible name stays "Save" (the other layers are `aria-hidden`); the form's own status
+  line still announces "Saved" (cleared first, so a second save is announced again). Used on: the profile form (real
+  and demo), the product page "Save" wishlist button and the wishlist heart on product cards (icon only: the heart
+  becomes a tick, no text; removing clears it at once). Not used where the form closes on save (address, vehicle
+  forms), on autosaving checkboxes (notification choices) or on partner and admin screens (they stay CSS-light).
+- **4C Vehicle added (My Garage; `garage.vehicle_added_animation`).** The one confirmation rare enough for a peak
+  moment (adding an address or saving a profile is not). After "Park in bay" succeeds the Add sheet becomes the moment
+  (`components/garage/g-added.tsx`, CSS in `garage.css` "Vehicle added"): a 64 px `--g-ok` ring springs in (420 ms,
+  `--ease-spring-snappy`), the check draws from 120 ms (300 ms), a faint halo grows and fades from 200 ms, the title
+  "Vehicle added" rises from 180 ms (260 ms), then the vehicle line (make model · plate) and one action "See it in
+  your bay" from 240 ms; about 560 ms. Focus moves to the action, which the title and line describe. The action,
+  Escape or the backdrop continue to the bay exactly as before (shutter, roll-in, confetti, "parked in bay" toast).
+  An edit never shows it. Reduced motion: it simply appears.
+- **7C Toast with Undo (`ui.undo_toast_timer_bar`).** Where a toast offers Undo (the bell and notification centre
+  `UndoToast`, 20 s; My Garage "vehicle removed", 6 s) it rises in (260 ms transform, 200 ms fade,
+  `--ease-out-soft`; the garage toast keeps its `translateX(-50%)`) and a 3 px `accent` bar (`--g-lamp` in the garage)
+  inset 14 px from the corners runs down linearly over the real Undo time. The bar is the timer drawn: it pauses when
+  the toast pauses (hover or focus on the bell toast; the garage toast never pauses, nor does its bar) and the time
+  left carries on after a pause (`lib/undo-clock.ts`). `aria-hidden`, `pointer-events: none`; Undo and Close stay
+  ordinary buttons in the tab order. Error toasts have no bar (they wait to be closed). Reduced motion: no rise and no
+  bar. No exit animation (the toast leaves at once, as before).

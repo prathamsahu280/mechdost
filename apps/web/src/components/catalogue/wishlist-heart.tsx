@@ -7,6 +7,7 @@ import { useSession } from '@/demo/session-state';
 import { track } from '@/lib/analytics';
 import { signal } from '@/lib/compare/signal';
 import { ensureWishlist, setWishlisted, useWishlistState } from '@/lib/wishlist-store';
+import { SaveTickLabel, useSaveTick } from '../ui/save-tick';
 
 export interface WishlistLabels {
   /** "Save {name} to your wishlist" / "Remove {name} from your wishlist" (names include the product). */
@@ -46,6 +47,8 @@ export default function WishlistHeart({
   const signedIn = useSession() !== null;
   const { ready, slugs } = useWishlistState();
   const on = slugs.has(slug);
+  // 4A "Saved" (founder 2026-12-04): saving shows a tick for a moment (admin switch ui.save_tick_animation).
+  const tick = useSaveTick();
 
   useEffect(() => {
     if (signedIn) void ensureWishlist(locale);
@@ -63,6 +66,8 @@ export default function WishlistHeart({
     const code = await setWishlisted(locale, slug, next);
     if (code === null) {
       track('wishlist_toggled', { slug, on: next, source });
+      if (next) tick.flash();
+      else tick.clear();
       signal({ say: next ? labels.saved : labels.removed });
       return;
     }
@@ -75,6 +80,8 @@ export default function WishlistHeart({
 
   const label = on ? labels.remove : labels.add;
   const busy = signedIn && !ready;
+  const tickAttr = tick.on ? { 'data-save-state': tick.state } : {};
+  const heart = <Heart aria-hidden="true" className={`size-5 ${on ? 'fill-accent text-accent' : ''}`} />;
   if (source === 'page')
     return (
       <button
@@ -84,9 +91,19 @@ export default function WishlistHeart({
         aria-label={label}
         onClick={(e) => void press(e.currentTarget)}
         className="press inline-flex min-h-11 items-center gap-2 rounded-button border border-input-border px-5 text-sm font-bold text-ink hover:bg-pill"
+        {...tickAttr}
       >
-        <Heart aria-hidden="true" className={`size-5 ${on ? 'fill-accent text-accent' : ''}`} />
-        {on ? labels.pageSaved : labels.pageSave}
+        {tick.on ? (
+          <SaveTickLabel state={tick.state} savedLabel={labels.pageSaved}>
+            {heart}
+            {on ? labels.pageSaved : labels.pageSave}
+          </SaveTickLabel>
+        ) : (
+          <>
+            {heart}
+            {on ? labels.pageSaved : labels.pageSave}
+          </>
+        )}
       </button>
     );
   return (
@@ -97,8 +114,9 @@ export default function WishlistHeart({
       aria-label={label}
       onClick={(e) => void press(e.currentTarget)}
       className="press inline-flex size-11 shrink-0 items-center justify-center rounded-pill border border-line-card bg-surface text-ink hover:bg-pill"
+      {...tickAttr}
     >
-      <Heart aria-hidden="true" className={`size-5 ${on ? 'fill-accent text-accent' : ''}`} />
+      {tick.on ? <SaveTickLabel state={tick.state}>{heart}</SaveTickLabel> : heart}
     </button>
   );
 }
