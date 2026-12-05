@@ -160,6 +160,21 @@ describe('the whole garage in one call (GET /me/garage/full)', () => {
       .values({ key: 'garage.vehicle_photos_enabled', cityId: null, value: true })
       .onConflictDoUpdate({ target: [s.settings.cityId, s.settings.key], set: { value: true } });
   });
+
+  it('says whether the bay lamp is pulled by its cord (admin switch garage.bay_light_cord, on by default)', async () => {
+    const me = await person('08');
+    const on = GarageFullDto.parse((await call(me, 'GET', '/me/garage/full')).body);
+    expect(on.bayLightCord).toBe(true);
+    await ctx.db.insert(s.settings).values({ key: 'garage.bay_light_cord', cityId: null, value: false });
+    const off = GarageFullDto.parse((await call(me, 'GET', '/me/garage/full')).body);
+    expect(off.bayLightCord).toBe(false);
+    // The photo switch is a separate row: turning the cord off leaves the photos on.
+    expect(off.vehiclePhotos).toBe(true);
+    await ctx.db
+      .insert(s.settings)
+      .values({ key: 'garage.bay_light_cord', cityId: null, value: true })
+      .onConflictDoUpdate({ target: [s.settings.cityId, s.settings.key], set: { value: true } });
+  });
 });
 
 describe('papers', () => {

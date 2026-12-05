@@ -685,6 +685,88 @@
   opacity: 0;
 }
 
+/*
+ * Pull cord (founder pick 8A, 2026-12-04; admin switch `garage.bay_light_cord`, only under [data-cord]): the lamp button
+ * is dragged by its cord. `lib/pull-cord.ts` stretches the cord (scaleY) and moves the knob (translateY) with WAAPI;
+ * the knob is its own element so it never stretches. Switching on, the tube flickers for 500 ms ([data-warm]) while
+ * the bay is still half dim, then it is lit. Reduced motion: the block at the end of this file stops all of it.
+ */
+.gb-lamp[data-cord] {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.gb-lamp[data-cord]:active {
+  cursor: grabbing;
+}
+.gb-lamp[data-cord] .gb-cord {
+  transition: none;
+}
+.gb-lamp[data-cord] .gb-cord::after {
+  content: none;
+}
+.gb-lamp > .gb-knob {
+  left: 83px;
+  top: 80px;
+  width: 12px;
+  height: 14px;
+  border-radius: 6px;
+  background: var(--g-lamp);
+  box-shadow: 0 0 0 2px #00000033;
+}
+.gb[data-warm] .gb-dim {
+  opacity: calc(var(--gb-dim-off) * 0.45);
+  transition-duration: 0.5s;
+}
+.gb[data-warm] .gb-cone,
+.gb[data-warm] .gb-pool {
+  animation: gb-tube 0.5s linear both;
+}
+.gb[data-warm] .gb-bulb::after {
+  animation: gb-tube-cover 0.5s linear both;
+}
+@keyframes gb-tube {
+  0% {
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.85;
+  }
+  22% {
+    opacity: 0.1;
+  }
+  40% {
+    opacity: 0.9;
+  }
+  50% {
+    opacity: 0.3;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes gb-tube-cover {
+  0% {
+    opacity: 1;
+  }
+  12% {
+    opacity: 0.15;
+  }
+  22% {
+    opacity: 0.9;
+  }
+  40% {
+    opacity: 0.1;
+  }
+  50% {
+    opacity: 0.7;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
 /* Name and plate, top left under the arrows (the demo's bay title). */
 .gb-title {
   position: absolute;

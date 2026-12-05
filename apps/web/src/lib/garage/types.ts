@@ -174,6 +174,8 @@ export interface GarageDto {
   aiConsent: boolean;
   /** Admin switch `garage.vehicle_photos_enabled` (2026-12-02): real photos in the bay, else the drawings. */
   vehiclePhotos: boolean;
+  /** Admin switch `garage.bay_light_cord` (2026-12-04, pull cord 8A): the bay lamp is pulled by its cord. */
+  bayLightCord: boolean;
 }
 
 /** What the Add/edit paper form sends. */

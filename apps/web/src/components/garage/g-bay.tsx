@@ -12,7 +12,9 @@ import {
 } from 'react';
 import { photoFor, photoSources, type VehiclePhoto } from '@/content/vehicle-photos';
 import { track } from '@/lib/analytics';
+import { readBayLight, saveBayLight } from '@/lib/garage/bay-light';
 import { bayLightsSvg } from '@/lib/garage/bay-model';
+import { LAMP_WARM_MS, attachPullCord } from '@/lib/pull-cord';
 import { kmText, paintFor, vehicleKind } from '@/lib/garage/page-model';
 import type { GarageVehicleDto } from '@/lib/garage/types';
 import { VehicleArt } from './g-art';
@@ -29,6 +31,13 @@ import { VehicleArt } from './g-art';
  * the data module, `spots`, and `lib/garage/bay-model.ts` reads their status, ready for later) and any sound (real
  * sounds and a "start the vehicle" interaction are a planned follow-up: they would hang off `gb-rig` and the lamp's
  * light state without changing this structure).
+ *
+ * Pull cord (founder pick 8A, 2026-12-04; admin switch `garage.bay_light_cord`, default on): the same lamp button is
+ * pulled by its cord. Drag it down (it follows the finger for 40 px, then stiffens; past 28 px it is armed) or click /
+ * tap / Enter / Space (a 120 ms tug); the cord springs back (420 ms) and, when switching on, the tube flickers for
+ * 500 ms before the bay is lit. `aria-pressed` changes at once; only the look follows the cord. The light is a
+ * visual preference kept on this device (`lib/garage/bay-light.ts`), never account data. Reduced motion: instant.
+ * Switch off = the lamp exactly as before (tap, swing, nothing remembered).
  */
 const SIZES = '(min-width: 1024px) 420px, 92vw';
 const PAUSE_MS = 330;
@@ -46,6 +55,7 @@ export function GBay({
   rolledIn,
   paintTick,
   photosOn,
+  cordOn,
 }: {
   vehicles: GarageVehicleDto[];
   index: number;
@@ -56,6 +66,8 @@ export function GBay({
   paintTick: number;
   /** Admin switch `garage.vehicle_photos_enabled`. */
   photosOn: boolean;
+  /** Admin switch `garage.bay_light_cord` (2026-12-04): the lamp is pulled by its cord and remembered here. */
+  cordOn: boolean;
 }) {
   const t = useTranslations('garage');
   const locale = useLocale();
@@ -68,7 +80,14 @@ export function GBay({
   const orient = useRef<((e: DeviceOrientationEvent) => void) | null>(null);
   /** Pending timers (shutter, decode wait, tilt check): cleared when the garage closes. */
   const timers = useRef<number[]>([]);
-  const [lightOn, setLightOn] = useState(true);
+  // The bay is drawn only in the browser (no server HTML to match), so the saved light is read on the first render.
+  const [lightOn, setLightOn] = useState(() => !cordOn || readBayLight());
+  /** What the bay shows while the cord works: `warm` = the tube flickering on (light already "on" for the button). */
+  const [look, setLook] = useState<'on' | 'off' | 'warm'>(() => (lightOn ? 'on' : 'off'));
+  const lit = useRef(lightOn);
+  const lookTimer = useRef<number | null>(null);
+  const cordLine = useRef<HTMLSpanElement>(null);
+  const cordKnob = useRef<HTMLSpanElement>(null);
   const [hintGone, setHintGone] = useState(false);
   const [flicker, setFlicker] = useState(0);
   const [shutter, setShutter] = useState<'intro' | 'down' | 'up'>('intro');
@@ -88,6 +107,64 @@ export function GBay({
     },
     [],
   );
+  /** Every timer goes through here (kept in a ref and cleared when the garage closes). */
+  const later = (fn: () => void, ms: number) => {
+    const id = window.setTimeout(fn, ms);
+    timers.current.push(id);
+    return id;
+  };
+  /** The cord's pull (switch on): `aria-pressed`, the saved light, the event and the spoken line change at once; the
+   * bay's look follows after the tug (`delay`), with the 500 ms tube flicker when it comes on. */
+  function pullCord(delay: number) {
+    const on = !lit.current;
+    lit.current = on;
+    setLightOn(on);
+    setHintGone(true);
+    saveBayLight(on);
+    track('click', { id: on ? 'garage_lamp_on' : 'garage_lamp_off', path: path() });
+    setLive(on ? t('g_lightOn') : t('g_lightOff'));
+    if (lookTimer.current !== null) window.clearTimeout(lookTimer.current);
+    lookTimer.current = null;
+    const wait = (fn: () => void, ms: number) => {
+      lookTimer.current = later(fn, ms);
+    };
+    const show = () => {
+      lookTimer.current = null;
+      if (!on || reduced()) {
+        setLook(on ? 'on' : 'off');
+        return;
+      }
+      setLook('warm');
+      wait(() => {
+        lookTimer.current = null;
+        setLook('on');
+      }, LAMP_WARM_MS);
+    };
+    if (delay > 0) wait(show, delay);
+    else show();
+  }
+  const pullCordRef = useRef(pullCord);
+  useEffect(() => {
+    pullCordRef.current = pullCord;
+  });
+  // Same condition as the early return below: the lamp (and its listeners) exists only while a vehicle is shown.
+  const hasVehicle = Boolean(vehicles[index]);
+  useEffect(() => {
+    const handle = lamp.current;
+    const line = cordLine.current;
+    const knob = cordKnob.current;
+    if (!cordOn || !handle || !line || !knob) return;
+    return attachPullCord({
+      handle,
+      line,
+      knob,
+      restPx: 34,
+      reduced,
+      onPull: (_via, delay) => {
+        pullCordRef.current(delay);
+      },
+    });
+  }, [cordOn, hasVehicle]);
   const v = vehicles[index];
   if (!v) return null;
   const shown = (x: GarageVehicleDto) => {
@@ -95,9 +172,6 @@ export function GBay({
     return p && !broken.has(p.slug) ? p : null;
   };
   const photo = shown(v);
-  const later = (fn: () => void, ms: number) => {
-    timers.current.push(window.setTimeout(fn, ms));
-  };
   const bayNo = String(index + 1).padStart(2, '0');
 
   const setVar = (el: HTMLElement | null, k: string, val: string) => {
@@ -277,7 +351,8 @@ export function GBay({
       <section
         ref={bay}
         className="g-bay gb"
-        data-off={lightOn ? undefined : ''}
+        data-off={(cordOn ? look !== 'on' : !lightOn) ? '' : undefined}
+        data-warm={cordOn && look === 'warm' ? '' : undefined}
         data-flicker={flicker > 0 ? '' : undefined}
         tabIndex={0}
         aria-roledescription={t('g_bayLabel')}
@@ -369,9 +444,11 @@ export function GBay({
           type="button"
           className="gb-lamp"
           data-consistency-exempt="ceiling lamp drawing (illustration)"
+          data-cord={cordOn ? '' : undefined}
           aria-pressed={lightOn}
-          aria-label={t('g_lamp')}
-          onClick={toggleLamp}
+          aria-label={cordOn ? t('g_lampCord') : t('g_lamp')}
+          // With the cord the pull is wired in `attachPullCord` (drag, click, keys); without it, today's tap.
+          onClick={cordOn ? undefined : toggleLamp}
           onAnimationEnd={(e) => {
             e.currentTarget.removeAttribute('data-swing');
           }}
@@ -379,7 +456,8 @@ export function GBay({
           <span className="gb-wire" aria-hidden="true" />
           <span className="gb-shade" aria-hidden="true" />
           <span className="gb-bulb" aria-hidden="true" />
-          <span className="gb-cord" aria-hidden="true" />
+          <span className="gb-cord" aria-hidden="true" ref={cordLine} />
+          {cordOn ? <span className="gb-knob" aria-hidden="true" ref={cordKnob} /> : null}
         </button>
         <span
           className="gb-hint"

@@ -3,6 +3,7 @@
 import dynamic from 'next/dynamic';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { saveGarageRules, useGarageRules } from '@/demo/garage-rules';
 import { saveOrderRules, useOrderRules } from '@/demo/order-rules';
 import { DEFAULT_SETTINGS, SETTING_LIMITS, useSiteConfig, type SiteSettings } from '@/demo/site-config';
 import { resetArea, saveSettings } from '@/demo/site-config-admin';
@@ -70,6 +71,8 @@ const RULE_ID = 'setting-customerSelfCancel';
 const RECEIPT_ID = 'setting-receiptPrint';
 /** The Coins moment switch (`orders.coins_earned_animation`, decision 2026-12-04), demo copy. */
 const COINS_ID = 'setting-coinsMoment';
+/** The My Garage pull-cord lamp switch (`garage.bay_light_cord`, 2026-12-04, item 8A), demo copy. */
+const CORD_ID = 'setting-bayLightCord';
 
 type Draft = Record<EditableSetting, string>;
 
@@ -85,11 +88,13 @@ function DemoSettings({ actor }: { actor: string }) {
   const num = (n: number) => new Intl.NumberFormat(locale === 'hi' ? 'hi-IN' : 'en-IN').format(n);
   const config = useSiteConfig();
   const rules = useOrderRules();
+  const garage = useGarageRules();
   const [version, setVersion] = useState(config.versions.settings);
   const [draft, setDraft] = useState<Draft>(() => toDraft(config.settings));
   const [ruleDraft, setRuleDraft] = useState<boolean | null>(null);
   const [receiptDraft, setReceiptDraft] = useState<boolean | null>(null);
   const [coinsDraft, setCoinsDraft] = useState<boolean | null>(null);
+  const [cordDraft, setCordDraft] = useState<boolean | null>(null);
   const [status, setStatus] = useState<SettingsStatus | null>(null);
   const [focus, setFocus] = useState<{ id: string; n: number } | null>(null);
 
@@ -97,6 +102,7 @@ function DemoSettings({ actor }: { actor: string }) {
   const ruleValue = ruleDraft ?? rules.customerSelfCancel;
   const receiptValue = receiptDraft ?? rules.receiptPrint;
   const coinsValue = coinsDraft ?? rules.coinsMoment;
+  const cordValue = cordDraft ?? garage.bayLightCord;
   const bounds = (f: (typeof SETTING_FIELDS)[number]) =>
     SETTING_LIMITS[f.key].map((v) => (scaled(f) ? v / 100 : v)) as [number, number];
 
@@ -163,6 +169,17 @@ function DemoSettings({ actor }: { actor: string }) {
       hint: t('api_set_default', { value: t('notify_on') }),
       risk: null,
     },
+    {
+      id: CORD_ID,
+      category: 'catalogue',
+      label: t('api_set_garage_bay_light_cord'),
+      help: help('help_garage_bay_light_cord'),
+      kind: 'switch',
+      value: String(cordValue),
+      saved: String(garage.bayLightCord),
+      hint: t('api_set_default', { value: t('notify_on') }),
+      risk: null,
+    },
   ];
 
   function onChange(id: string, value: string) {
@@ -177,6 +194,10 @@ function DemoSettings({ actor }: { actor: string }) {
     }
     if (id === COINS_ID) {
       setCoinsDraft(value === 'true');
+      return;
+    }
+    if (id === CORD_ID) {
+      setCordDraft(value === 'true');
       return;
     }
     const key = id.replace('setting-', '') as EditableSetting;
@@ -222,9 +243,17 @@ function DemoSettings({ actor }: { actor: string }) {
       }
       fields += 1;
     }
+    if (cordDraft !== null && cordDraft !== garage.bayLightCord) {
+      if (!saveGarageRules({ bayLightCord: cordDraft })) {
+        setStatus({ tone: 'error', text: t('rules_saveFailed') });
+        return;
+      }
+      fields += 1;
+    }
     setRuleDraft(null);
     setReceiptDraft(null);
     setCoinsDraft(null);
+    setCordDraft(null);
     setStatus({ tone: 'ok', text: t('site_saved') });
     track('admin_site_change', { area: 'settings', action: 'save', fields });
   }
@@ -234,6 +263,7 @@ function DemoSettings({ actor }: { actor: string }) {
     setRuleDraft(null);
     setReceiptDraft(null);
     setCoinsDraft(null);
+    setCordDraft(null);
     setStatus(null);
   }
 

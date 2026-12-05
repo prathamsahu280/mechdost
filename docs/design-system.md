@@ -366,6 +366,22 @@ The one page that does not use the storefront look: `/garage` follows `docs/desi
 
 The live bay (`.g-bay.gb`, classes `gb-*` in `garage.css`) follows the approved demo v2: light theme = a daytime bay (wall `#c5d0de → #9eacbf` with a `#101f341f` pegboard, a window `#fff8e8`, floor `#8391a5 → #5b687c`, lamp-off dim `#0a1222` at 52 %, bay text `#101f34`); dark theme = the night garage (wall `#141f33 → #0b1322`, floor `#0d1524 → #05080e`, dim `#02040a` at 80 %, text `#eef3fa`). Tokens `--gb-*`. Bay 430 px tall (440 from 1024 px), radius 24 px; the vehicle box is the 16:10 photo, `min(440px, 96%)` wide, standing 40 px above the bay's bottom edge on its own ground line. Lamp: shade `#3a4558 → #1d2533`, bulb `#fff3e3`, cord pull in `--g-lamp`. Headlight beams `#fff6dc`, tail lights `#ff2a1f`. Name and plate top left under the arrows. Under the bay one 44 px row: the photo credit line (12 px, `--g-soft`, underlined link, its height kept when there is no photo) and the Tilt switch (`aria-pressed`). A rail of 132 px vehicle buttons (16:10 mini photo or drawing, name, km) when there are two or more vehicles. Motion: shutter lift 0.95 s, roll-in 0.85 s + brake dip, lamp swing 1.4 s, light flicker 0.5 s, parallax 0.5 s; all off under reduced motion (the shutter is not drawn). No check points and no sound for now (decisions 2026-12-02).
 
+### Bay lamp pull cord (2026-12-04, founder pick 8A of the small touches)
+
+The bay lamp is switched by pulling its cord (`lib/pull-cord.ts`, `.gb-lamp[data-cord]` in `garage.css`): the whole
+lamp stays one `<button aria-pressed>` ("Garage light: pull the cord" / "गैराज की लाइट: डोरी खींचें"). Drag it
+down: the cord follows the finger for 40 px, then stiffens (0.3 per px, at most 90 px); past 28 px it is armed and
+switches on release; a shorter one springs back and counts as a tap (a wobbly press still switches). Click, tap, Enter or Space give a 120 ms tug
+(26 px). The cord springs back in 420 ms with follow-through (−6, 3, −1, 0 px, `cubic-bezier(0.22, 1, 0.36, 1)`);
+the knob moves on its own (translateY) so it never stretches. Off is at once; on, the tube flickers for 500 ms
+(0 → .85 → .1 → .9 → .3 → 1 on the bulb, cone and pool) while the bay is still half dim, then it is lit. No new
+colours (the knob keeps `--g-lamp`). `aria-pressed`, the spoken line and the saved choice change on the press; only
+the look follows the cord. The light is a visual preference on this device (`mechdost-garage-light`), restored
+quietly (no flicker, nothing spoken). Reduced motion: instant. The lamp no longer swings with the cord (the demo's
+variant A). Admin switch `garage.bay_light_cord` off = the earlier lamp exactly (tap, swing, nothing remembered).
+Parked (founder): the same cord as the site's light/dark switch; `attachPullCord` takes any handle, line and knob,
+so it can be reused without change.
+
 ## Mechanic Network medals and level emblems (2026-11-30, founder approved; network only)
 
 Fixed metal colours, the same in light and dark (they are objects, like real medals), defined in

@@ -82,6 +82,8 @@ export const SETTINGS_CATEGORIES: readonly SettingsCategory[] = [
 const KEY_CATEGORY: Partial<Record<string, SettingsCategoryId>> = {
   // My Garage vehicle photos (2026-12-02) sit with the vehicle catalogue they are matched against.
   'garage.vehicle_photos_enabled': 'catalogue',
+  // The bay lamp's pull cord (2026-12-04) sits beside the bay's photo switch.
+  'garage.bay_light_cord': 'catalogue',
   // The workshop "Verified since {year}" chip (2026-12-03) sits with the other workshop settings.
   'workshops.verified_since_chip': 'service',
   'checkout.cod_cap_paise': 'payments',

@@ -1552,7 +1552,7 @@ export const COMPONENTS: readonly ComponentDef[] = [
     code: 'ACC-MYGARAGE-BAY',
     page: 'My Garage (/garage)',
     component:
-      'Garage bay: real photo or drawing, pull-cord lamp on / off (headlights and tail lights), credit line, tilt switch, rail of vehicles',
+      'Garage bay: real photo or drawing, pull-cord lamp on / off (drag or tap the cord, 8A 2026-12-04; headlights and tail lights), credit line, tilt switch, rail of vehicles',
     path: '/garage',
     scope: 'main',
     strategy: 'pairwise',

@@ -364,6 +364,12 @@ export async function prepare(page: Page, c: AuditCase): Promise<string[]> {
       const lamp = page.locator('.gb-lamp');
       await lamp.click({ timeout: 3_000 }).catch(() => notes.push('garage lamp not clickable'));
       if ((await lamp.getAttribute('aria-pressed')) !== 'false') notes.push('garage lamp did not switch off');
+      // Pull cord (8A, 2026-12-04): the bay's look follows the 120 ms tug and the 420 ms spring back; shoot it settled.
+      await page
+        .locator('section.gb[data-off]')
+        .waitFor({ timeout: 3_000 })
+        .catch(() => notes.push('garage bay did not show the lamp-off look'));
+      await page.waitForTimeout(500);
     } else if (action === 'theme-toggle') {
       // Theme switch (founder 2026-12-01): pressing flips <html data-theme> at once (no reload); again flips back.
       const before = await page.evaluate(() => document.documentElement.dataset.theme ?? '');

@@ -221,6 +221,8 @@ export const GarageFullDto = z.object({
   vehicles: z.array(GarageDto),
   /** Admin switch `garage.vehicle_photos_enabled` (2026-12-02); missing in an older answer = on. */
   vehiclePhotos: z.boolean().default(true),
+  /** Admin switch `garage.bay_light_cord` (2026-12-04, pull cord 8A); missing in an older answer = on. */
+  bayLightCord: z.boolean().default(true),
 });
 export type GarageFullDto = z.infer<typeof GarageFullDto>;
 
