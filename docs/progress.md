@@ -20,6 +20,26 @@ page were already over the JS budget at HEAD: 192.9 / 224.2 KB gz; now 193.5 / 2
 row ORD-RECEIPT + checklist. Next (lead): review, real-device sound check (iPhone Safari, Android Chrome), API-mode
 run with a real online payment, then merge.
 
+## 2026-12-05 - Small touches (1B 2B 4A 4C 5B 6B 7C 8A) + checkout/order page slimming: PUSHED to main (founder "push it live")
+
+- Founder answers (evening): lamp swings on the cord pull, closed payment window shakes the note, one h1 on shop and
+  workshop portals: done in 40f45318 (unit 3771/3771, tsc + lint 0, desktop e2e 97 passed / 2 skipped / 5 failed,
+  the 5 all pre-existing red on base c8212c99: qa-regressions 367 + 614, roles 233, seller-onboarding 212 + 262;
+  the h1 fix turned qa-regressions 597 and roles 411 ×3 green). JS: /checkout 178.4, order page 176.5 KB gz.
+- Still open: Q-CART-1, Q-STM-1 (defaults), rewrite the 5 stale portal e2e tests, worktree cleanup (unlink junctions).
+
+Earlier the same day (merge, e92c7c82):
+
+Five parallel agents (branches design/cart-motion-v2, save-toast-motion, shake-menu-motion, garage-cord,
+perf/slim-checkout-order) merged via merge/small-touches; all switches on one motion registry (decisions 2026-12-05).
+Gates on the tip: web tsc + lint 0, vitest web 3769, api 1555 (+3 skipped), shared 1505; e2e small-touches,
+cart-motion, shake-menu-motion, garage-cord, checkout-empty, hindi-coverage 40 passed (1 mobile-only skip, desktop
+project). JS: /checkout 178.3, order page 176.5 (now gated), storefront 160.8-173.4 KB gz. Known red on the base
+c8212c99 too (old portal tests after the tab redesign): delivery-agents 129/201, qa-regressions 367/597/614, roles
+233/411, seller-onboarding 212/262 - need rewrites; partner pages render two h1 (Q-H1-1). Not verified: real devices,
+API mode in a browser, the mobile e2e project, payment shake in a browser. Next: show the founder locally; push only on
+his OK; rewrite the stale portal e2e; state-audit row for "Vehicle added".
+
 ## 2026-12-03 - "Verified since {year}" chip + Hindi workshop names in service history (Partnr idea 7; branch feat/verified-since, not pushed, not merged)
 
 Founder: "yes we can do the 7th point". Migration **0144_workshop_verified_at** (expand only): `workshops.verified_at` +

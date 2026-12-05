@@ -5293,6 +5293,55 @@ the content column's own padding, and drifts only on windows under 705 px: accep
 with nothing after it rests where it rode). Unit test `apps/web/test/page-end.test.ts` (live numbers). Design system §
 "Page end". Checklist regenerated.
 
+## 2026-12-05 — Small touches built (founder picks 2026-12-04, a-micro demo) + checkout/order page under the JS budget (Q-RCPT-1 closed)
+
+Founder (2026-12-05): "work on 6", "slim the checkout and order pages if it doesnt remove any of its functionality",
+"run multiple agents in parallel". Built by five agents on local branches, merged into `design/upgrade` (e92c7c82), not
+pushed. Every touch has its own admin switch, default on; off renders exactly the earlier behaviour; reduced motion =
+no movement (the new state shows at once). CSS/WAAPI only, transform/opacity. No new analytics events (animations on
+existing actions), no new colours, fonts or radii.
+
+- **One switch registry for all of them:** `packages/shared/src/motion-switches.ts` (`MOTION_SWITCHES` name → setting
+  key; keys may keep their own area prefix), public cached `GET /v1/site/motion` (60 s, `site-layout` tag refreshed on
+  save), written on `<html data-motion-off="names">` by the locale layout; demo copy in browser storage; read with
+  `motionOn()` (switch + reduced motion) or `motionSwitchOn()` (switch only, for touches whose reduced form is an
+  instant state). Admin rows take the category of their key.
+- **1B photo into the cart** (`catalogue.add_to_cart_animation`, Catalogue): first add from a card or the product page,
+  a copy of the photo (≤ 88 px) arcs 500 ms after a 90 ms press into the header cart, which squashes 350 ms; nothing
+  flies when the picture or cart is off screen; engine loaded with `import()` on the tap.
+- **2B cart count** (`cart.count_animation`, Catalogue): the badge pops in at 0 → 1 (0.6 → 1, 220 ms spring) and bumps
+  to 1.15 on later changes; never on page load; waits for a flying photo (590 ms ceiling), else at once.
+- **4A Saved tick** (`ui.save_tick_animation`, Store): profile form and wishlist Save/heart turn into a tick + "Saved"
+  for 2 s; accessible name stays "Save", the status line re-announces "Saved"; not on forms that close on save,
+  autosave checkboxes or partner/admin screens.
+- **4C Vehicle added** (`garage.vehicle_added_animation`, Catalogue): after "Park in bay" the Add sheet shows a ring,
+  drawn check, "Vehicle added", make/model/plate and one action "See it in your bay" (~560 ms), then the bay as before.
+- **5B shake** (`motion.wrong_code_shake`, Store): a wrong sign-up/sign-in/reset/staff code shakes only the code field
+  (one input, not boxes; 360 ms); a failed online payment (reason `failed`) shakes only its note (checkout, service
+  bill); cancelled/expired/network errors do not. Delivery codes (partner pages) do not shake.
+- **6B account menu** (`motion.account_menu_grow`, Store): grows from the avatar on tap/click (180 ms), closes in 130 ms
+  while inert; keyboard open/close stays instant (rule 18).
+- **7C Undo toast** (`ui.undo_toast_timer_bar`, Store): the bell toast (20 s) and the My Garage "vehicle removed" toast
+  (6 s) rise in with a 3 px aria-hidden bar over the real Undo time; the bell toast's time left now carries on after a
+  hover/focus pause (`lib/undo-clock.ts`).
+- **8A pull cord** (`garage.bay_light_cord`, Catalogue, carried on the garage answer): drag the cord down (follows 40 px,
+  then stiffens; armed past 28 px) or click/tap/Enter/Space; 420 ms spring back, 500 ms tube flicker on; a short or
+  shaky press is a tap (WCAG 2.5.7); light remembered per device (`localStorage mechdost-garage-light`), restored
+  silently. With the cord on the lamp no longer swings (Q-CORD-1). Theme switch on the cord stays parked.
+- **Q-RCPT-1 closed:** `/checkout` 194.1 → 178.3 and the order page 229.1 → 176.5 KB gz (demo build, all merges in),
+  both now gated in `measure-js.mjs` (`REPORT_ONLY` empty). How: Zod-free `@mechdost/shared/cart-limits`,
+  `PERSON_CANCEL_REASONS` in `state/reasons`, inline `NEXT_PUBLIC_DATA_MODE` view switch, demo order book / demo
+  ranking / API delivery block on demand, Hindi product names in their own module, lazy empty-cart view with a skeleton
+  before hydration (the server HTML no longer says "Your cart is empty" for a full cart). No copy, flow or feature
+  removed. Margin 1.7 KB on checkout: the next feature there frees space first. Spec 16.
+- **JS on storefront budget pages:** +0.8 to 1.0 KB gz (cart motion), all under 180 (`/cart` 173.4, `/shop` 173.2).
+- **Founder answers 2026-12-05 (same evening) and go-live:** Q-CORD-1 yes, the lamp shade swings (1.4 s `gb-swing`) as
+  the cord lets go, on and off; Q-PAY-SHAKE-1 yes, a closed payment window (`cancelled`) shakes the note like a failure
+  (`lib/payment-note-shake.ts`, checkout and workshop bill); Q-H1-1 yes, the shop and workshop frames drop the hidden h1
+  (the layout's PageIntro is the one h1). Q-CART-1 and Q-STM-1 unanswered: defaults stay. Founder said "push it live":
+  `design/upgrade` fast-forwarded onto `main` and pushed (deploy by the normal workflow). Checkout 178.4 KB gz after these.
+- Open: Q-CORD-1, Q-PAY-SHAKE-1, Q-CART-1, Q-STM-1, Q-H1-1 (questions-for-user.md).
+
 ## 2026-12-04 — Order-placed receipt A built (founder approved), admin switch `checkout.receipt_print_animation`
 
 Founder (2026-12-04, morning design review) approved receipt variant A of `docs/design/upgrade-2026-12-04/c-moments-v2/`
