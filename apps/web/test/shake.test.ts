@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { DEMO_MOTION_KEY } from '../src/lib/motion';
+import { paymentNoteShakes } from '../src/lib/payment-note-shake';
 import { SHAKE_MS, SHAKE_OFFSETS_PX, shake } from '../src/lib/shake';
 
 /** Pick 5B (founder 2026-12-04): only the field shakes; reduced motion and the admin switch stop it. */
@@ -90,5 +91,17 @@ describe('shake (pick 5B)', () => {
     fakeBrowser();
     expect(shake(null)).toBe(false);
     expect(shake({} as Element)).toBe(false);
+  });
+});
+
+describe('payment note shake (pick 5B)', () => {
+  it('shakes after a failed payment and after the customer closes the payment window (founder 2026-12-05)', () => {
+    expect(paymentNoteShakes('failed')).toBe(true);
+    expect(paymentNoteShakes('cancelled')).toBe(true);
+  });
+
+  it('stays still for notes that are not a payment the customer tried', () => {
+    for (const reason of ['sign_in', 'verify_email', 'unavailable', 'cart_changed', 'not_confirmed', 'api'])
+      expect(paymentNoteShakes(reason)).toBe(false);
   });
 });

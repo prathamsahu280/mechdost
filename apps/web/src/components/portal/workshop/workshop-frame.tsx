@@ -85,6 +85,8 @@ function Frame({ children }: { children: ReactNode }) {
       railTitle={t('tabs_label')}
       tabs={tabs}
       strip={null}
+      // The layout's PageIntro is the page's visible h1 (founder 2026-12-05, Q-H1-1: one main heading).
+      heading={false}
     >
       {children}
     </PartnerFrame>

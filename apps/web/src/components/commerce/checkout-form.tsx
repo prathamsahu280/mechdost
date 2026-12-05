@@ -31,6 +31,7 @@ const SavedAddressPicker = lazy(() =>
 );
 import { productNameFor } from '@/demo/i18n/product-name';
 import type { AppliedCoupon } from '@/lib/coupon-api';
+import { paymentNoteShakes } from '@/lib/payment-note-shake';
 
 // Real data mode: the coupon field (spec 03), loaded only when the customer opens checkout, never with the page shell.
 const CheckoutCoupon = lazy(() => import('./checkout-coupon'));
@@ -95,7 +96,8 @@ export function CheckoutForm() {
   // One key per attempt: retrying after a closed popup reuses the same order on the API.
   const attemptKey = useRef<string | null>(null);
   const paidHeading = useRef<HTMLHeadingElement>(null);
-  // A failed online payment shakes only its note (pick 5B, `motion.wrong_code_shake`); the text and alert stay as they were.
+  // A failed online payment or a closed payment window shakes only its note (pick 5B, `motion.wrong_code_shake`); the
+  // text and alert stay as they were.
   const onlineNoteEl = useRef<HTMLParagraphElement>(null);
   const [payFailures, setPayFailures] = useState(0);
   useEffect(() => {
@@ -479,7 +481,7 @@ export function CheckoutForm() {
       text: t(`online_${result.reason}`),
       link: result.reason === 'sign_in' || result.reason === 'verify_email' ? result.reason : undefined,
     });
-    if (result.reason === 'failed') setPayFailures((n) => n + 1);
+    if (paymentNoteShakes(result.reason)) setPayFailures((n) => n + 1);
   }
 
   function onSubmit(e: SyntheticEvent<HTMLFormElement>) {

@@ -83,6 +83,8 @@ function Frame({ api, slug, children }: { api: boolean; slug: string; children: 
       railTitle={t('rail_title')}
       tabs={tabs}
       strip={api ? <ApiStrip /> : <DemoStrip slug={slug} />}
+      // The layout's PageIntro is the page's visible h1 (founder 2026-12-05, Q-H1-1: one main heading).
+      heading={false}
     >
       {api ? (
         children

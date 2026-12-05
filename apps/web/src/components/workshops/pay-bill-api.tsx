@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import { track } from '@/lib/analytics';
 import { formatPrice } from '@/lib/format';
+import { paymentNoteShakes } from '@/lib/payment-note-shake';
 import { serviceErrorKey } from '@/lib/service-views';
 
 type Phase = 'idle' | 'opening' | 'confirming';
@@ -30,7 +31,8 @@ export function PayBillApi({
   const [phase, setPhase] = useState<Phase>('idle');
   const [notice, setNotice] = useState<Notice | null>(null);
   const [error, setError] = useState<string | null>(null);
-  // A failed payment shakes only its message (pick 5B, `motion.wrong_code_shake`); the text and alert are unchanged.
+  // A failed payment or a closed payment window shakes only its message (pick 5B, `motion.wrong_code_shake`); the
+  // text and alert are unchanged.
   const noticeEl = useRef<HTMLParagraphElement>(null);
   const [failures, setFailures] = useState(0);
   useEffect(() => {
@@ -56,7 +58,7 @@ export function PayBillApi({
       setError(result.code ?? 'generic');
       await onChanged();
     } else setNotice(result.reason);
-    if (result.reason === 'failed') setFailures((n) => n + 1);
+    if (paymentNoteShakes(result.reason)) setFailures((n) => n + 1);
     if (result.reason === 'not_confirmed') {
       await onChanged();
       setPhase('idle');

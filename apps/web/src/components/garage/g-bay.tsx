@@ -34,9 +34,10 @@ import { VehicleArt } from './g-art';
  *
  * Pull cord (founder pick 8A, 2026-12-04; admin switch `garage.bay_light_cord`, default on): the same lamp button is
  * pulled by its cord. Drag it down (it follows the finger for 40 px, then stiffens; past 28 px it is armed) or click /
- * tap / Enter / Space (a 120 ms tug); the cord springs back (420 ms) and, when switching on, the tube flickers for
- * 500 ms before the bay is lit. `aria-pressed` changes at once; only the look follows the cord. The light is a
- * visual preference kept on this device (`lib/garage/bay-light.ts`), never account data. Reduced motion: instant.
+ * tap / Enter / Space (a 120 ms tug); the cord springs back (420 ms), the shade swings (1.4 s, founder 2026-12-05)
+ * and, when switching on, the tube flickers for 500 ms before the bay is lit. `aria-pressed` changes at once; only
+ * the look follows the cord. The light is a visual preference kept on this device (`lib/garage/bay-light.ts`), never
+ * account data. Reduced motion: instant.
  * Switch off = the lamp exactly as before (tap, swing, nothing remembered).
  */
 const SIZES = '(min-width: 1024px) 420px, 92vw';
@@ -130,6 +131,8 @@ export function GBay({
     };
     const show = () => {
       lookTimer.current = null;
+      // The lamp swings as the cord lets go (founder 2026-12-05, Q-CORD-1), on and off alike.
+      swingLamp();
       if (!on || reduced()) {
         setLook(on ? 'on' : 'off');
         return;
@@ -214,6 +217,15 @@ export function GBay({
     }, PAUSE_MS);
   }
 
+  /** The shade's swing (`gb-swing`, 1.4 s); a new pull restarts it. Nothing under reduced motion. */
+  function swingLamp() {
+    const el = lamp.current;
+    if (!el || reduced()) return;
+    el.removeAttribute('data-swing');
+    el.getBoundingClientRect(); // restart the swing animation
+    el.setAttribute('data-swing', '');
+  }
+
   function toggleLamp() {
     const on = !lightOn;
     setLightOn(on);
@@ -221,9 +233,7 @@ export function GBay({
     track('click', { id: on ? 'garage_lamp_on' : 'garage_lamp_off', path: path() });
     const el = lamp.current;
     if (el && !reduced()) {
-      el.removeAttribute('data-swing');
-      el.getBoundingClientRect(); // restart the swing animation
-      el.setAttribute('data-swing', '');
+      swingLamp();
       el.setAttribute('data-pull', '');
       later(() => {
         el.removeAttribute('data-pull');

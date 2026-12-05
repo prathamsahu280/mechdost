@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 /**
  * My Garage bay lamp, pull cord (founder pick 8A, 2026-12-04; spec 01 "My Garage bay"): drag the cord down or click /
  * Enter / Space; `aria-pressed` changes at once, the bay's look follows the tug (and the 500 ms tube flicker when it
- * comes on); the light is remembered on this device; reduced motion switches at once; the admin switch off
+ * comes on) and the shade swings as the cord lets go (founder 2026-12-05); the light is remembered on this device; reduced motion switches at once; the admin switch off
  * (`garage.bay_light_cord`, demo copy) brings back today's lamp exactly. Demo build.
  */
 async function openGarage(page: Page) {
@@ -50,6 +50,8 @@ test('drag the cord down with the mouse: off, then on after the flicker; a short
   await page.mouse.up();
   await expect(button).toHaveAttribute('aria-pressed', 'false');
   await expect(bay(page)).toHaveAttribute('data-off', '');
+  // The shade swings as the cord lets go (founder 2026-12-05, Q-CORD-1).
+  await expect(button).toHaveAttribute('data-swing', '');
   await expect(page.getByRole('status').filter({ hasText: 'Light off.' })).toHaveCount(1);
 
   // Pull again: on at once for the button, the bay warms up (flicker) and is then lit.
@@ -98,6 +100,7 @@ test('keyboard: Enter and Space pull the cord; the light is remembered after a r
   await page.keyboard.press('Enter');
   await expect(button).toHaveAttribute('aria-pressed', 'false');
   await expect(bay(page)).toHaveAttribute('data-off', '');
+  await expect(button).toHaveAttribute('data-swing', ''); // the tug lets go and the shade swings
   await page.keyboard.press('Space');
   await expect(button).toHaveAttribute('aria-pressed', 'true');
   await expect(bay(page)).not.toHaveAttribute('data-off', '', { timeout: 2000 });
@@ -124,6 +127,7 @@ test('reduced motion: the light switches at once, with no tug and no flicker', a
   await expect(bay(page)).not.toHaveAttribute('data-off', '', { timeout: 60 });
   expect(await bay(page).getAttribute('data-warm')).toBeNull();
   expect(await page.locator('.gb-cord').evaluate((el) => el.getAnimations().length)).toBe(0);
+  expect(await button.getAttribute('data-swing')).toBeNull(); // no swing either
 });
 
 test('admin switch off: today’s lamp exactly (tap to switch, nothing remembered)', async ({ page }) => {
