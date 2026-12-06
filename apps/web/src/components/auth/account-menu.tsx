@@ -11,6 +11,7 @@ import {
   type RefObject,
 } from 'react';
 import { avatarMark, useSession, type DemoRole } from '@/demo/session-state';
+import { partnerKindsOf } from '@/lib/partner-space';
 
 /** Strings of the account menu, translated on the server (no i18n runtime in the browser). */
 export interface AccountMenuCopy {
@@ -40,6 +41,8 @@ interface PanelProps {
   name: string;
   phone: string;
   role: DemoRole;
+  /** Holds the Mechanic Network `mechanic` grant, whatever the landing role (founder 2026-12-06). */
+  networkMember: boolean;
   initial: string | null;
   prefix: string;
   copy: AccountMenuCopy;
@@ -159,6 +162,7 @@ export function AccountMenu({
           name={session.name}
           phone={session.phone}
           role={session.role}
+          networkMember={partnerKindsOf(session).includes('mechanic')}
           initial={initial}
           prefix={prefix}
           copy={copy}

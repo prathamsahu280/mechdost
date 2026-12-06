@@ -18,7 +18,12 @@ import {
 import { CUSTOMER_BLOCK_LEVELS, CUSTOMER_BLOCK_REASONS } from '@mechdost/shared/customers';
 import { AGENT_VEHICLE_TYPES } from '@mechdost/shared/delivery/codes';
 import { NOTICE_PRIORITIES } from '@mechdost/shared/notice-api';
-import { GST_STATUSES, LOCATION_SOURCES, PARTNER_STANDING_REASONS } from '@mechdost/shared/partner-codes';
+import {
+  GST_STATUSES,
+  LOCATION_SOURCES,
+  PARTNER_STANDING_REASONS,
+  WORKSHOP_APPLICANT_ROLES,
+} from '@mechdost/shared/partner-codes';
 import { PARTNER_WARNING_REASONS, WARNING_PARTNER_KINDS } from '@mechdost/shared/partner-warnings';
 import { REVIEW_HIDE_REASONS, REVIEW_STATES } from '@mechdost/shared/reviews';
 import { APPLICATION_STATES, INVITE_STATES } from '@mechdost/shared/state';
@@ -650,6 +655,12 @@ export const partnerApplications = pgTable(
     specialities: text().array(),
     yearsClaimed: smallint(),
     serviceRadiusKm: smallint(),
+    /**
+     * Workshop (`garage`) applications (founder 2026-12-06): "Are you the workshop's owner or manager?" as a code
+     * (`WORKSHOP_APPLICANT_ROLES`). Null on older rows and on every other kind. Required by the form; the API
+     * workshop application does not exist yet (Q111), so the column is nullable.
+     */
+    applicantRole: text(),
     /** KYC details (PAN, GSTIN, bank/UPI for payouts) as encrypted JSON (`encryptField(…, 'partner_applications.kyc_enc')`). */
     kycEnc: text(),
     gstStatus: text(),
@@ -728,6 +739,10 @@ export const partnerApplications = pgTable(
     check(
       'partner_applications_location_source_valid',
       sql`${t.locationSource} is null or ${t.locationSource} in (${inList(LOCATION_SOURCES)})`,
+    ),
+    check(
+      'partner_applications_applicant_role_valid',
+      sql`${t.applicantRole} is null or (${t.kind} = 'garage' and ${t.applicantRole} in (${inList(WORKSHOP_APPLICANT_ROLES)}))`,
     ),
     check(
       'partner_applications_accuracy_nonneg',

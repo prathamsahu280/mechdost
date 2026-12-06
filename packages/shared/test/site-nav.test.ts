@@ -3,6 +3,7 @@ import {
   SITE_DESTINATIONS,
   adminSectionOf,
   canSeeDestination,
+  isMechanicNetworkPath,
   destinationAudience,
   isSafeInternalHref,
   matchDestinations,
@@ -154,6 +155,16 @@ describe('who sees which destination', () => {
     }
     const own = SITE_DESTINATIONS.filter((d) => destinationAudience(d.href) === role);
     expect(own.length).toBeGreaterThan(0);
+  });
+
+  it('a workshop account is never offered the Mechanic Network (founder 2026-12-06); everyone else is', () => {
+    expect(visible('workshop')).not.toContain('/mechanics');
+    for (const role of [null, 'customer', 'shop', 'admin', 'delivery_agent'] as const)
+      expect(visible(role), String(role)).toContain('/mechanics');
+    expect(canSeeDestination('/ustaad/jobs', 'workshop')).toBe(false);
+    expect(canSeeDestination('/mechanicsville', 'workshop')).toBe(true);
+    expect(isMechanicNetworkPath('/mechanics?x=1')).toBe(true);
+    expect(isMechanicNetworkPath('/hi/ustaad')).toBe(false);
   });
 
   it('admin sections are read from the path', () => {

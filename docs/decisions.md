@@ -5453,3 +5453,34 @@ matches inside a code of the product name (`p.name ~*`, digits at the ends guard
 are in stock. A 2-character code applies only with another word (index rule: no trigram for 2 characters; the other
 word narrows the rows); 3+ characters work alone through `products_name_trgm_idx`. Name only, not `search_compact`
 (no word boundaries, includes fitment text). No migration, no new index. Spec 02 "Short model names".
+
+## 2026-12-06 — No Mechanic Network for workshop owners and staff (founder; reverses 2026-11-30) + workshop application asks "owner or manager?"
+
+Founder: "We won't give Mechanic Network access to workshop owners." **Reverses** "2026-11-30 — Mechanic Network only
+for workshops and approved mechanics" (workshop owner + staff were eligible) and the parts of later entries built on it:
+"2026-11-30 — Mechanic Network entry points" (account menu for workshop accounts, workshop portal Today card),
+"2026-12-01 dock Network tab" (members "mechanic or workshop") and "Your partner space" ("a workshop already gets the
+Mechanic Network").
+
+- **Rule:** eligible = an approved, not suspended mechanic application filed by the account (`ustaadEligibilityOf`,
+  `packages/shared/src/ustaad/eligibility.ts`). A `workshop_owner` / `workshop_staff` grant is no longer an input. API:
+  `GET /ustaad/me` and `POST /ustaad/join` 403 `USTAAD_NOT_ELIGIBLE`; member routes the generic 404 (kept on purpose: no
+  existence leak, same as a member who lost the link). Read fresh on every request.
+- **Both workshop owner and approved mechanic:** the code checks the mechanic approval only, so the person keeps access
+  through it. Default meanwhile; asked as **Q-USTAAD-WS-1**.
+- **Consequences:** workshop-linked members who joined under the old rule (incl. QA account 0004) lose access at
+  deploy (rows and posts kept, generic 404); they still hold the `mechanic` role from joining, so their dock tab and
+  menu row may show until it is revoked (cleanup SQL in Q-USTAAD-WS-1, not run). Job posts as a workshop employer need
+  the owner to be a member, i.e. an approved mechanic too. "Confirm your mechanics" (workshop portal attestations)
+  stays: it is a workshop duty, not network access. `db:ustaad:map-mechanic-applications` maps mechanic applications
+  only and is unchanged.
+- **Web:** header and footer links hidden before paint for a workshop that is not also a member
+  (`.net-hide-workshop`); account menu row only for customers, staff and holders of the `mechanic` grant; dock
+  "Network" tab only for the `mechanic` kind; workshop portal card removed; `/mechanics` shows a workshop account
+  "Workshop accounts do not get access" with "Go to your workshop portal"; header search and assistant never offer
+  `/mechanics` or `/ustaad` to a workshop account; copy that promised workshops entry rewritten (en + hi).
+- **Workshop application:** required "Are you the workshop's owner or manager?" (Owner / Manager), code column
+  `partner_applications.applicant_role` with a CHECK (`owner`/`manager`, kind `garage` only), shown to staff in both
+  admin views. Migration `0145_workshop_applicant_role` written, **not applied**. The form is still a demo-store form
+  (Q111: no API workshop application), so the server-side "required" comes with that endpoint; the click event is
+  strict, so no analytics property yet. Spec 07, spec 13, spec 23.

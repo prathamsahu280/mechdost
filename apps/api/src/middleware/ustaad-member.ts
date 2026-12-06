@@ -12,8 +12,8 @@
  *    `@mechdost/shared/ustaad/staff-read` and gets 403 `USTAAD_STAFF_READ_ONLY` elsewhere (Q-U-STAFF1). The row and
  *    the `mechanic` grant are written in one transaction, so the guard reads the row (fresh) and never trusts a cached
  *    session: a member who just left is out at once, a member who just joined is in at once.
- * 3. Eligibility (founder 2026-11-30, `@mechdost/shared/ustaad/eligibility`): only workshop owners and staff and
- *    approved mechanics. Read fresh with the member row; a member who lost the link is treated as not a member (404,
+ * 3. Eligibility (founder 2026-12-06, reverses 2026-11-30; `@mechdost/shared/ustaad/eligibility`): only approved
+ *    mechanics, a workshop owner or staff grant never counts. Read fresh with the member row; a member who lost the link is treated as not a member (404,
  *    content kept). Staff in a staff session preview without a link.
  */
 import type { Context, MiddlewareHandler } from 'hono';
@@ -125,7 +125,7 @@ export function ustaadGate(
 export const isStaffSessionExpired = (c: Context<AppEnv>): boolean =>
   c.get('auth').staffWithheld.some(isStaffGrant);
 
-/** Linked to a workshop or an approved mechanic application, or staff in a staff session (founder 2026-11-30). */
+/** An approved mechanic application (founder 2026-12-06: a workshop grant never counts), or staff in a staff session. */
 export async function linkedOrStaff(deps: Pick<AppDeps, 'db'>, c: Context<AppEnv>): Promise<boolean> {
   if (isUstaadStaff(c)) return true;
   return (await ustaadEligibilityOf(deps.db, c.get('auth').user.id)).eligible;
@@ -212,7 +212,7 @@ export function requireUstaadMember(deps: Pick<AppDeps, 'db'>): MiddlewareHandle
       await next();
       return;
     }
-    // A member who lost the workshop or mechanic link is not a member any more (content kept; founder 2026-11-30).
+    // A member who lost the mechanic approval is not a member any more (content kept; founder 2026-11-30, 2026-12-06).
     if (!(await linkedOrStaff(deps, c))) return handleNotFound(c);
     if (member.status === 'banned')
       throw new ApiError(403, 'USTAAD_BANNED', 'This account cannot use the network');

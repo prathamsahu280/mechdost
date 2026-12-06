@@ -62,7 +62,7 @@ My Garage
 - The owner's vehicles, part health, papers (PUC, RC, insurance, licence…) with reminders before they expire, and service history. A guide from dated checks, not a diagnosis.
 
 Mechanic Network
-- A community only for people who repair vehicles (not customers): Q&A, posts, local jobs. Join with your own mobile number; verification by a garage owner or vouching mechanics, then MechDost staff; levels Chhotu → Naya → Pakka → Bada → Master; Izzat is earned respect with no money value. Phone numbers are never shown to other members.
+- A community only for people who repair vehicles (not customers): Q&A, posts, local jobs. Only mechanics whose "Apply as a mechanic" application MechDost approved can join; a workshop owner or workshop staff account does not get access. Join with your own mobile number; verification by a garage owner or vouching mechanics, then MechDost staff; levels Chhotu → Naya → Pakka → Bada → Master; Izzat is earned respect with no money value. Phone numbers are never shown to other members.
 
 Partners
 - Shops, workshops/garages, mechanics and delivery riders apply on the Partners page; the team reviews every application and calls back.`;

@@ -45,7 +45,7 @@ const me = createRoute({
   path: '/ustaad/me',
   tags: ['ustaad'],
   summary:
-    'My membership (null with staffPreview for staff during the preview; 403 USTAAD_NOT_ELIGIBLE without a workshop or approved mechanic link; 404 USTAAD_NOT_MEMBER otherwise)',
+    'My membership (null with staffPreview for staff during the preview; 403 USTAAD_NOT_ELIGIBLE without an approved mechanic application; 404 USTAAD_NOT_MEMBER otherwise)',
   security: [{ bearerAuth: [] }],
   responses: { 200: json(Me, 'Membership'), ...errorResponses },
 });
@@ -99,7 +99,7 @@ export function ustaadMemberRoutes(deps: AppDeps, sessions: SessionCache) {
 
   return app
     .openapi(me, async (c) => {
-      // Founder 2026-11-30: only workshops (owner, staff) and approved mechanics; the join screen says what to do.
+      // Founder 2026-12-06: only approved mechanics (a workshop grant never counts); the join screen says what to do.
       if (!(await linkedOrStaff(deps, c))) {
         // A staff member with an expired staff session is asked to sign in again, not told they are ineligible.
         if (isStaffSessionExpired(c))
@@ -108,11 +108,7 @@ export function ustaadMemberRoutes(deps: AppDeps, sessions: SessionCache) {
             'STAFF_2FA_REQUIRED',
             'Sign in with your password and the code sent to your phone',
           );
-        throw new ApiError(
-          403,
-          'USTAAD_NOT_ELIGIBLE',
-          'The Mechanic Network is for workshops and approved mechanics',
-        );
+        throw new ApiError(403, 'USTAAD_NOT_ELIGIBLE', 'The Mechanic Network is for approved mechanics');
       }
       const member = await ustaadMemberOfUser(deps.db, c.get('auth').user.id);
       const active = member && member.status !== 'left' ? member : null;
@@ -140,11 +136,7 @@ export function ustaadMemberRoutes(deps: AppDeps, sessions: SessionCache) {
         });
       // Joining needs the link itself, staff included (staff preview without joining stays open to them).
       if (!(await ustaadEligibilityOf(deps.db, auth.user.id)).eligible)
-        throw new ApiError(
-          403,
-          'USTAAD_NOT_ELIGIBLE',
-          'The Mechanic Network is for workshops and approved mechanics',
-        );
+        throw new ApiError(403, 'USTAAD_NOT_ELIGIBLE', 'The Mechanic Network is for approved mechanics');
       const b = c.req.valid('json');
       await human(c, b.turnstileToken);
       const member = await joinUstaad(deps.db, { userId: auth.user.id }, b, { via: b.via ?? 'ustaad' });

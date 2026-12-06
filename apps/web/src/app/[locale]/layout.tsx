@@ -118,13 +118,15 @@ export default async function LocaleLayout({
       label: nav('business'),
       icon: navIcon(BUSINESS_NAV.key, 17),
     },
-    // The public way into the Mechanic Network (founder 2026-11-30); header only, the tab bar stays as it is.
+    // The public way into the Mechanic Network (founder 2026-11-30); header only, the tab bar stays as it is. Hidden
+    // for a workshop account before paint (founder 2026-12-06: no Mechanic Network for workshop owners; globals.css).
     {
       key: MECHANICS_NAV.key,
       href: localised(MECHANICS_NAV.href),
       activePrefix: localised(MECHANICS_NAV.activePrefix),
       label: nav('mechanics'),
       icon: navIcon(MECHANICS_NAV.key, 17),
+      className: 'net-hide-workshop',
     },
   ];
   // Roadside help (spec 22, user 2026-11-24): a header link and the fifth tab, only where the city has it switched on.

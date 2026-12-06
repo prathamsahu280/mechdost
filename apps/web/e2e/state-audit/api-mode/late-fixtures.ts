@@ -374,6 +374,7 @@ export function appsCardsMocks(c: AuditCase): Mock[] {
                   areas: ['492099', c.locale === 'hi' ? 'तेलीबांधा' : 'Tatibandh'],
                 }
               : null,
+          applicantRole: kind === 'garage' ? 'owner' : null,
         } satisfies Dto<typeof ApplicationDetail>,
       }),
     },

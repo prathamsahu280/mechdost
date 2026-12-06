@@ -19,8 +19,8 @@
     "partnersDescription": "Parts shops, workshops and mechanics in {region}: get orders and service requests from nearby customers. Apply online; our team verifies you before you go live.",
     "businessGaragesTitle": "Trade Auto Parts for Mechanics & Garages in {region}",
     "businessGaragesDescription": "Mechanics and garages in {region}: bulk prices, GST details on your bill, quick reorders and trade accounts for verified businesses. Apply online.",
-    "mechanicsTitle": "Mechanic Network for Mechanics & Workshops in {region}",
-    "mechanicsDescription": "A free network for mechanics and workshops in {region}: ask an Ustaad when you are stuck, share fixes, find jobs nearby and learn. For workshops and approved mechanics.",
+    "mechanicsTitle": "Mechanic Network for Mechanics in {region}",
+    "mechanicsDescription": "A free network for mechanics in {region}: ask an Ustaad when you are stuck, share fixes, find jobs nearby and learn. For approved mechanics.",
     "businessFleetsTitle": "Fleet Vehicle Maintenance Programme in {region} - MechDost Uptime",
     "businessFleetsDescription": "Auto, taxi and delivery fleets in {region}: priority workshop slots, maintenance reminders, pickup where available and one monthly GST statement. Talk to us about your fleet.",
     "bulkTitle": "Bulk Auto Parts & Engine Oil Orders in {region} – Get a Price",
@@ -158,7 +158,7 @@
       "fleetsTitle": "For fleets",
       "fleetsBody": "Keep every vehicle on the road: priority workshop slots, reminders and one monthly GST statement.",
       "mechanicsTitle": "Mechanic Network",
-      "mechanicsBody": "For mechanics and workshops: ask an Ustaad, share fixes, find jobs and learn. Free."
+      "mechanicsBody": "For mechanics: ask an Ustaad, share fixes, find jobs and learn. Free."
     },
     "partners": {
       "eyebrow": "For partners",
@@ -250,7 +250,7 @@
     "mechanicsBand": {
       "eyebrow": "For mechanics",
       "title": "Join the Mechanic Network",
-      "lead": "A free network for mechanics and workshops across Chhattisgarh.",
+      "lead": "A free network for mechanics across Chhattisgarh.",
       "b1Title": "Stuck on a job? Ask an Ustaad",
       "b1Body": "Mechanics with years on the job answer, in Hindi, Hinglish or English.",
       "b2Title": "Get verified by MechDost",
@@ -362,7 +362,7 @@
       "eyebrow": "Mechanic Network",
       "titleLine1": "Join the Mechanic Network.",
       "titleLine2": "Get help, get verified, get work.",
-      "lead": "A free network for the mechanics and workshops of Chhattisgarh. Ask an Ustaad when you are stuck, share how you fixed it, find work nearby and learn new jobs, in Hindi, Hinglish or English.",
+      "lead": "A free network for the mechanics of Chhattisgarh. Ask an Ustaad when you are stuck, share how you fixed it, find work nearby and learn new jobs, in Hindi, Hinglish or English.",
       "statusPreview": "Opening soon",
       "statusOpen": "Open now",
       "previewNote": "We are opening the network step by step. Apply now and we will add you when it opens for you.",
@@ -378,7 +378,7 @@
       "b5Title": "Izzat and levels",
       "b5Body": "Helpful answers earn izzat: respect, not money. Grow from Chhotu to Bada Ustaad.",
       "whoTitle": "Who can join",
-      "whoBody": "Workshop owners and their staff, and mechanics whose application we approved. Free, and it stays free.",
+      "whoBody": "Mechanics whose application we approved. Workshop accounts do not get access. Free, and it stays free.",
       "ctaTitle": "Get started",
       "ctaApplyBody": "Apply as a mechanic. We check your details and add you to the network.",
       "ctaApply": "Apply as a mechanic",
@@ -386,7 +386,6 @@
       "ctaOpenBody": "You are part of the network.",
       "ctaOpen": "Open Mechanic Network",
       "ctaChecking": "Checking your account",
-      "ctaWorkshopSoon": "Your workshop gets you in. We will tell you as soon as the network opens.",
       "ctaStaffExpiredBody": "Your staff session has expired. Sign in again with your password and the phone code to open the Mechanic Network as staff.",
       "ctaStaffExpiredAction": "Sign in again",
       "b6Title": "Get verified by MechDost",
@@ -394,7 +393,9 @@
       "b7Title": "Connect with mechanics across Chhattisgarh",
       "b7Body": "Follow mechanics, message them and build your circle beyond your own street.",
       "seeNetwork": "See the Mechanic Network",
-      "ctaStaffOpenBody": "You are MechDost staff: the network opens in the staff view, with the community console one tap away."
+      "ctaStaffOpenBody": "You are MechDost staff: the network opens in the staff view, with the community console one tap away.",
+      "ctaWorkshopNotOffered": "The Mechanic Network is for individual mechanics. Workshop accounts do not get access.",
+      "ctaWorkshopPortal": "Go to your workshop portal"
     },
     "businessFleets": {
       "eyebrowNote": "Fleet programme",
@@ -1458,7 +1459,11 @@
     "mechNoteLabel": "Anything else we should know (optional)",
     "mechErrSkills": "Choose at least one vehicle type and one kind of work.",
     "mechErrYears": "Choose your years of experience, from 0 to 60.",
-    "mechErrRadius": "Choose how far you can travel."
+    "mechErrRadius": "Choose how far you can travel.",
+    "applicantRole": "Are you the workshop's owner or manager?",
+    "applicantRole_owner": "Owner",
+    "applicantRole_manager": "Manager",
+    "errApplicantRole": "Choose owner or manager."
   },
   "reviews": {
     "title": "Ratings & reviews",
@@ -3812,7 +3817,10 @@
     "wchanges_approved": "Approved: the new value is live.",
     "wchanges_rejected": "Turned down. The workshop sees your reason.",
     "wchanges_rejectConfirm": "Turn down with this reason",
-    "payoutsApi_csvFailed": "The CSV could not be downloaded. Try again."
+    "payoutsApi_csvFailed": "The CSV could not be downloaded. Try again.",
+    "appApplicantRole": "Owner or manager",
+    "appApplicantRole_owner": "Owner",
+    "appApplicantRole_manager": "Manager"
   },
   "shopGiveUp": {
     "action": "Can't fulfil this order",
@@ -7573,7 +7581,7 @@
   },
   "ustaad": {
     "signedOutPreview": {
-      "title": "The Mechanic Network is for verified mechanics and workshops",
+      "title": "The Mechanic Network is for verified mechanics",
       "body": "Ask an Ustaad, share your work and find jobs near you. Get verified as a mechanic to open it.",
       "apply": "Apply as a mechanic",
       "staffOpen": "Open the Mechanic Network",
@@ -7590,7 +7598,7 @@
       "lookupFailed": "We could not check if you already applied. If you did, the next page shows your application.",
       "barTitle": "Join the Mechanic Network",
       "barSignIn": "Sign in",
-      "barEntryTitle": "For verified mechanics and workshops",
+      "barEntryTitle": "For verified mechanics",
       "barNext": "See your next step"
     },
     "previewSample": {
@@ -7662,8 +7670,8 @@
       "joinTitle": "Join the Mechanic Network",
       "joinBody": "Ask Ustaads, show your work, earn Izzat and levels, find jobs. Only mechanics can see it.",
       "joinCta": "Join now",
-      "notEligibleTitle": "The Mechanic Network is for mechanics and workshops",
-      "notEligibleBody": "To join, apply as a mechanic. Our team checks it and lets you in. If you work at a workshop that is on MechDost, ask your workshop owner to add you in the workshop portal.",
+      "notEligibleTitle": "The Mechanic Network is for approved mechanics",
+      "notEligibleBody": "To join, apply as a mechanic. Our team checks it and lets you in. Workshop accounts do not get access.",
       "notEligibleApply": "Apply as a mechanic",
       "staffExpiredTitle": "Staff sign-in needed",
       "staffExpiredBody": "Your staff session has expired. Sign in again with your password and the phone code to open the Mechanic Network as staff.",
@@ -11971,9 +11979,6 @@
   },
   "partnerWorkshop": {
     "tabs_label": "Workshop portal",
-    "networkTitle": "Mechanic Network",
-    "networkBody": "Ask experienced mechanics, share how you fixed a job and post openings. Free for your workshop and your mechanics.",
-    "networkAction": "Open Mechanic Network",
     "tab_today": "Today",
     "tab_jobs": "Jobs",
     "tab_calendar": "Calendar",

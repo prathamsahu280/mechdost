@@ -38,8 +38,8 @@ const BENEFITS = ['b1', 'b6', 'b7', 'b3', 'b2', 'b4', 'b5'] as const;
 /**
  * `/mechanics`: the public way into the Mechanic Network (founder 2026-11-30: "there should be option so the mechanics
  * can atleast find the mechanic network easily rn theres no way"). Always available, never gated: it explains the
- * network, says honestly whether it is open yet, who can join (workshop owners and staff, approved mechanics; founder
- * ruling 2026-11-30) and ends with one primary action chosen for the visitor (`mechanicsCta`). The network pages
+ * network, says honestly whether it is open yet, who can join (approved mechanics only; founder 2026-12-06, workshop
+ * owners and staff no longer) and ends with one primary action chosen for the visitor (`mechanicsCta`). The network pages
  * themselves stay behind the API gate. Server component; only the closing action is a client island.
  */
 export default async function MechanicsPage({ params }: Props) {
@@ -90,7 +90,8 @@ export default async function MechanicsPage({ params }: Props) {
           openBody: t('ctaOpenBody'),
           staffOpenBody: t('ctaStaffOpenBody'),
           open: t('ctaOpen'),
-          workshopSoon: t('ctaWorkshopSoon'),
+          workshopNotOffered: t('ctaWorkshopNotOffered'),
+          workshopPortal: t('ctaWorkshopPortal'),
           checking: t('ctaChecking'),
           staffExpiredBody: t('ctaStaffExpiredBody'),
           staffExpiredAction: t('ctaStaffExpiredAction'),

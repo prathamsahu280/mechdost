@@ -427,6 +427,13 @@ function ApplicationDetails({ app: a, kind }: { app: ApplicationDetailDto; kind:
             </p>
           ) : null}
           <dl className="space-y-1 text-sm text-ink">
+            {/* Workshop applications (founder 2026-12-06): owner or manager; older rows have none. */}
+            {a.applicantRole ? (
+              <div>
+                <dt className="inline font-bold">{t('appApplicantRole')}:</dt>{' '}
+                <dd className="inline">{t(`appApplicantRole_${a.applicantRole}`)}</dd>
+              </div>
+            ) : null}
             {a.gstNumber ? (
               <div>
                 <dt className="inline font-bold">

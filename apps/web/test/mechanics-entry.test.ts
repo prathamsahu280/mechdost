@@ -36,11 +36,14 @@ describe('mechanicsCta (/mechanics primary action, founder 2026-11-30)', () => {
     expect(mechanicsCta(base)).toBe('apply');
   });
 
-  it('opens it for a workshop account once the network is open to everyone', () => {
-    expect(mechanicsCta({ ...base, role: 'workshop', access: 'open' })).toBe('open');
+  // Founder 2026-12-06: "We won't give Mechanic Network access to workshop owners" (reverses 2026-11-30).
+  it('never opens it for a workshop account, open network or preview, and never asks it to apply', () => {
+    expect(mechanicsCta({ ...base, role: 'workshop', access: 'open' })).toBe('workshop-not-offered');
+    expect(mechanicsCta({ ...base, role: 'workshop', access: 'staff_preview' })).toBe('workshop-not-offered');
   });
 
-  it('does not promise entry to a workshop account during the preview', () => {
-    expect(mechanicsCta({ ...base, role: 'workshop', access: 'staff_preview' })).toBe('workshop-soon');
+  it('a workshop owner who is also an approved mechanic (the API answers) opens it (Q-USTAAD-WS-1)', () => {
+    expect(mechanicsCta({ ...base, role: 'workshop', access: 'open', member: true })).toBe('open');
+    expect(mechanicsCta({ ...base, role: 'workshop', member: null })).toBe('checking');
   });
 });

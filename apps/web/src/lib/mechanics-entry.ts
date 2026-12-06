@@ -6,14 +6,13 @@
  *
  * - Not signed in → apply (with a sign-in link beside it).
  * - Signed in and the network answers for them (a member or a preview tester) → open.
- * - A workshop owner or staff member while the network is open to everyone → open (the network's own join
- *   screen takes it from there).
- * - A workshop account while the network is still in preview → workshop-soon (no "apply as a mechanic" for a
- *   workshop owner, no promise of entry the API would refuse).
+ * - A workshop account (owner or staff) the network does not answer for → workshop-not-offered (founder 2026-12-06:
+ *   "We won't give Mechanic Network access to workshop owners"; no "apply as a mechanic", no promise of entry). A
+ *   workshop owner who is also an approved mechanic is answered by the API and opens it (Q-USTAAD-WS-1).
  * - Anyone else (a customer who is not a member) → apply.
  * - Still finding out → checking (no flash of the wrong button).
  */
-export type MechanicsCta = 'apply' | 'open' | 'workshop-soon' | 'checking' | 'staff-expired';
+export type MechanicsCta = 'apply' | 'open' | 'workshop-not-offered' | 'checking' | 'staff-expired';
 
 export type UstaadAccessMode = 'off' | 'staff_preview' | 'open';
 
@@ -33,8 +32,7 @@ export function mechanicsCta(input: {
   // Active staff are never asked to apply: they open the network (the API gate decides what they see).
   if (input.role === 'admin') return 'open';
   if (input.member === true) return 'open';
-  if (input.role === 'workshop' && input.access === 'open') return 'open';
   if (input.member === null) return 'checking';
-  if (input.role === 'workshop') return 'workshop-soon';
+  if (input.role === 'workshop') return 'workshop-not-offered';
   return 'apply';
 }

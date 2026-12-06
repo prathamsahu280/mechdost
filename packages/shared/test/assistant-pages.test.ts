@@ -122,6 +122,14 @@ describe('helpers', () => {
     expect(canOfferPage('/login', ['customer'])).toBe(false);
   });
 
+  it('canOfferPage never sends a workshop account to the Mechanic Network (founder 2026-12-06)', () => {
+    expect(canOfferPage('/mechanics', ['customer'])).toBe(true);
+    expect(canOfferPage('/mechanics', [])).toBe(true);
+    expect(canOfferPage('/mechanics', ['customer', 'workshop'])).toBe(false);
+    expect(canOfferPage('/ustaad', ['customer', 'workshop'])).toBe(false);
+    expect(canOfferPage('/workshops', ['customer', 'workshop'])).toBe(true);
+  });
+
   it('wantsToOpenPage understands English, Hinglish and Hindi', () => {
     for (const t of [
       'can u navigate me to that page pls',

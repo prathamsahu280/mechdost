@@ -59,5 +59,14 @@ export const MECHANIC_STANDING_NEXT: Record<MechanicStanding, readonly MechanicS
 };
 
 /** Service radii a mechanic can pick (km around the base PIN): the same steps as the roadside radius. */
+/**
+ * Workshop application (founder 2026-12-06): "Are you the workshop's owner or manager?", stored as a code on
+ * `partner_applications.applicant_role` (hard rule 16), shown to staff reviewing the application.
+ */
+export const WORKSHOP_APPLICANT_ROLES = ['owner', 'manager'] as const;
+export type WorkshopApplicantRole = (typeof WORKSHOP_APPLICANT_ROLES)[number];
+export const isWorkshopApplicantRole = (v: unknown): v is WorkshopApplicantRole =>
+  typeof v === 'string' && (WORKSHOP_APPLICANT_ROLES as readonly string[]).includes(v);
+
 export const MECHANIC_SERVICE_RADII_KM = [2, 5, 10, 20] as const;
 export type MechanicServiceRadiusKm = (typeof MECHANIC_SERVICE_RADII_KM)[number];

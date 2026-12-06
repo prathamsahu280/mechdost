@@ -54,7 +54,16 @@ export function destinationAudience(href: string): NavAudience {
   return 'all';
 }
 
+/** The Mechanic Network's pages: the public entry `/mechanics` and the network itself `/ustaad/…` (locale-free). */
+export function isMechanicNetworkPath(href: string): boolean {
+  const path = href.split(/[?#]/u, 1)[0] ?? '';
+  return ['/mechanics', '/ustaad'].some((p) => path === p || path.startsWith(`${p}/`));
+}
+
 export function canSeeDestination(href: string, role: NavRole | null): boolean {
+  // Founder 2026-12-06: "We won't give Mechanic Network access to workshop owners" — never offered to a workshop
+  // account (the API refuses them anyway; a workshop owner who is also an approved mechanic still opens it by link).
+  if (role === 'workshop' && isMechanicNetworkPath(href)) return false;
   const audience = destinationAudience(href);
   if (audience === 'all') return true;
   if (audience === 'guest') return role === null;

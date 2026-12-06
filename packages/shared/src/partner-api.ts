@@ -6,6 +6,7 @@
  * Loaded only by dynamically imported API screens, never by demo pages (JS budget, spec 16).
  */
 import { z } from 'zod';
+import { WORKSHOP_APPLICANT_ROLES } from './partner-codes';
 import { APPLICATION_STATES, INVITE_STATES, PRICE_REQUEST_STATES } from './state';
 
 const Iso = z.string();
@@ -82,6 +83,8 @@ export const ApplicationDetail = z.object({
     .default(null),
   /** The free-text note (a mechanic's optional note, or the old free-text answer). */
   details: z.string().nullable().default(null),
+  /** Workshop applications (founder 2026-12-06): "owner or manager?" as a code; null on older rows and other kinds. */
+  applicantRole: z.enum(WORKSHOP_APPLICANT_ROLES).nullable().default(null),
   reasonCode: z.string().nullable(),
   createdAt: Iso,
 });

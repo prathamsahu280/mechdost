@@ -8,7 +8,13 @@
  * portals and account pages only for people who can open them (`canSeeDestination`). Everything else is left as text.
  * Server side only (the API); the web gets the resolved text and the links.
  */
-import { SITE_DESTINATIONS, canSeeDestination, destinationAudience, type NavRole } from './search/site-nav';
+import {
+  SITE_DESTINATIONS,
+  canSeeDestination,
+  destinationAudience,
+  isMechanicNetworkPath,
+  type NavRole,
+} from './search/site-nav';
 
 export interface AssistantPageLink {
   /** Destination id (`siteSearch.dest_<id>`, analytics id). */
@@ -43,6 +49,8 @@ export function destinationIdOfPath(path: string): string | null {
 export function canOfferPage(href: string, roles: readonly NavRole[]): boolean {
   if (destinationAudience(href) === 'admin') return false;
   if (roles.length === 0) return canSeeDestination(href, null);
+  // Every account is also a customer: a workshop account must not reach the Mechanic Network through that (2026-12-06).
+  if (roles.includes('workshop') && isMechanicNetworkPath(href)) return false;
   return roles.some((r) => r !== 'admin' && canSeeDestination(href, r));
 }
 

@@ -21,7 +21,9 @@ export interface MechanicsCtaCopy {
   /** Staff (2026-12-03): the network shows them the staff view, not "you are part of the network". */
   staffOpenBody: string;
   open: string;
-  workshopSoon: string;
+  /** A workshop account (founder 2026-12-06: no Mechanic Network for workshop owners): why, and the way back. */
+  workshopNotOffered: string;
+  workshopPortal: string;
   checking: string;
   staffExpiredBody: string;
   staffExpiredAction: string;
@@ -117,8 +119,17 @@ export function MechanicsCta({
             <ArrowUpRight aria-hidden="true" className="size-4 shrink-0" strokeWidth={2.5} />
           </Link>
         </>
-      ) : state === 'workshop-soon' ? (
-        <p className="mt-2 max-w-2xl text-sm text-muted">{copy.workshopSoon}</p>
+      ) : state === 'workshop-not-offered' ? (
+        <>
+          <p className="mt-2 max-w-2xl text-sm text-muted">{copy.workshopNotOffered}</p>
+          <Link
+            href={`${prefix}/partner/workshop`}
+            data-track="mechanics_workshop_portal"
+            className={`${button} mt-5`}
+          >
+            {copy.workshopPortal}
+          </Link>
+        </>
       ) : (
         <>
           <p className="mt-2 max-w-2xl text-sm text-muted">{copy.applyBody}</p>

@@ -1,6 +1,6 @@
 /**
- * Founder 2026-11-30: the Mechanic Network is linked to roles. Eligible = a workshop owner or staff grant on a workshop
- * that is not suspended, or a mechanic application that staff approved. Plain customers are not. Also the real
+ * Founder 2026-12-06 (reverses 2026-11-30): the Mechanic Network is only for approved mechanics. Eligible = a mechanic
+ * application that staff approved; a workshop owner or staff grant never counts. Plain customers are not. Also the real
  * "Apply as a mechanic" path: a signed-in submit and the staff approval.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -77,14 +77,29 @@ describe('ustaadEligibilityOf', () => {
     expect(await ustaadEligibilityOf(t(), u.id)).toEqual({ eligible: false, via: null });
   });
 
-  it('lets in a workshop owner and a workshop staff member, not once the workshop is suspended', async () => {
+  it('refuses a workshop owner and a workshop staff member (founder 2026-12-06, reverses 2026-11-30)', async () => {
     const w = await addWorkshop(db, f);
     const owner = await user();
     const staff = await user();
     await grantRole(t(), { userId: owner.id, role: 'workshop_owner', workshopId: w.id, grantedBy: f.staff });
     await grantRole(t(), { userId: staff.id, role: 'workshop_staff', workshopId: w.id, grantedBy: f.staff });
-    expect(await ustaadEligibilityOf(t(), owner.id)).toEqual({ eligible: true, via: 'workshop' });
-    expect(await ustaadEligibilityOf(t(), staff.id)).toEqual({ eligible: true, via: 'workshop' });
+    expect(await ustaadEligibilityOf(t(), owner.id)).toEqual({ eligible: false, via: null });
+    expect(await ustaadEligibilityOf(t(), staff.id)).toEqual({ eligible: false, via: null });
+  });
+
+  it('a workshop owner who is also an approved mechanic gets in through the mechanic approval (Q-USTAAD-WS-1)', async () => {
+    const w = await addWorkshop(db, f);
+    const both = await user();
+    await grantRole(t(), { userId: both.id, role: 'workshop_owner', workshopId: w.id, grantedBy: f.staff });
+    const r = await submitMechanicApplication(t(), { userId: both.id, ...APPLY });
+    await approveMechanicApplication(t(), {
+      scope: { all: true },
+      code: r.code,
+      expectedVersion: 1,
+      staffUserId: f.staff,
+    });
+    expect(await ustaadEligibilityOf(t(), both.id)).toEqual({ eligible: true, via: 'mechanic_application' });
+    // Suspending the workshop does not touch the mechanic approval (the two are separate now).
     const [row] = await db
       .select({ version: s.workshops.version })
       .from(s.workshops)
@@ -97,7 +112,7 @@ describe('ustaadEligibilityOf', () => {
       reason: 'quality_complaints',
       expectedVersion: row?.version ?? 1,
     });
-    expect((await ustaadEligibilityOf(t(), staff.id)).eligible).toBe(false);
+    expect((await ustaadEligibilityOf(t(), both.id)).eligible).toBe(true);
   });
 
   it('a submitted application is not enough; an approved one is; a rejected one is not', async () => {

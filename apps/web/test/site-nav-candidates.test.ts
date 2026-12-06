@@ -49,6 +49,12 @@ describe('who is offered which pages', () => {
     expect(v.some((h) => h.startsWith('/admin'))).toBe(false);
   });
 
+  it('a workshop account is never offered the Mechanic Network; customers and guests are (founder 2026-12-06)', () => {
+    expect(hrefs({ role: 'workshop', permissions: null })).not.toContain('/mechanics');
+    expect(hrefs({ role: 'customer', permissions: null })).toContain('/mechanics');
+    expect(hrefs({ role: null, permissions: null })).toContain('/mechanics');
+  });
+
   it('staff: only the admin sections their permissions open; none while unknown; all in the demo', () => {
     const support = hrefs({ role: 'admin', permissions: ['tickets:read', 'orders:read'] });
     expect(support).toContain('/admin/support');
