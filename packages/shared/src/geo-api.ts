@@ -46,6 +46,21 @@ export const PublicPincode = z.object({
 export type PublicPincodeDto = z.infer<typeof PublicPincode>;
 export const PublicPincodeList = z.object({ city: z.string(), pincodes: z.array(PublicPincode) });
 
+/**
+ * `GET /v1/geo/pincode/{pincode}` (decision 2026-12-06 "Address in parts"): the city and state of a PIN we know, in
+ * the requested language, for the address forms to fill City and State. `city` is null for a PIN outside every city;
+ * `serviceable` is false for a PIN switched off or outside a live city (the address may still be saved, ordering
+ * checks it again). 404 `UNKNOWN_PINCODE` for a PIN we do not know.
+ */
+export const PincodePlace = z.object({
+  pincode: z.string(),
+  area: z.string().nullable(),
+  city: z.string().nullable(),
+  state: z.string(),
+  serviceable: z.boolean(),
+});
+export type PincodePlaceDto = z.infer<typeof PincodePlace>;
+
 /** Admin → PIN areas (`GET /v1/admin/pincode-areas`, spec 15 "PIN boundaries"): a city's PINs with their polygon status. */
 export const AdminPincodeArea = z.object({
   pincode: z.string(),

@@ -551,3 +551,8 @@ Decision 2026-12-01. A signed-in partner never sees "Become a partner" or "Apply
 - **Copy:** `home.partnerSpace.*` (en + hi). **Events:** click ids in spec 12.
 - **Tests:** `apps/web/test/partner-space.test.ts` (variants: guest, customer, staff, each kind, multi-role, pending;
   grants; pre-paint hint; surfaces; copy). State audit rows `HOME-PARTNER-SPACE`, `PTN-SPACE` (shop, workshop, agent).
+
+**Seller application address in parts (2026-12-06).** "Shop address" is the shared address block (spec 01): house /
+shop no. and building, street and area, landmark, PIN with City and State from the PIN. `addressLine` is stored as
+`"house, street"` (no migration, `SellerApplicationSchema` unchanged); each part's error shows under its box. The
+shop and workshop profile addresses in Admin and the workshop portal stay one English + one Hindi line (Q-ADDR-1).

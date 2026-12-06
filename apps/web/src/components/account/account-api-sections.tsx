@@ -14,6 +14,7 @@ import {
 } from 'react';
 import { lookupPincode, PincodeChoices, type PinChoice } from '@/components/workshops/pincode-choices';
 import { pinFromLookup } from '@/lib/geo/pin-fill';
+import { addressPartErrors, partsFromSaved } from '@mechdost/shared/address-parts';
 import {
   ADDRESS_LABELS,
   MAX_ACCOUNT_ITEMS,
@@ -26,6 +27,7 @@ import { VEHICLE_LABEL_KEY, VEHICLE_TYPES } from '@mechdost/shared/vehicles';
 import { updateProfile as updateBrowserProfile } from '@/demo/session';
 import * as api from '@/lib/account-api';
 import type { ApiResult } from '@/lib/orders-api';
+import { AddressFields, type AddressFieldKey, type AddressFieldsHandle } from '../ui/address-fields';
 import { VehicleIcon } from '../ui/vehicle-icon';
 import { SaveTickLabel, useSaveTick } from '../ui/save-tick';
 
@@ -314,8 +316,14 @@ function AddressForm({
 }) {
   const t = useTranslations('account');
   const a = useTranslations('accountApi');
+  const f = useTranslations('addressForm');
   const [localError, setLocalError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<AddressFieldKey, string>>>({});
   const [busy, setBusy] = useState(false);
+  // House → line1, street → line2 (decision 2026-12-06); an older one-box address is split at its first comma.
+  const parts = partsFromSaved(initial?.line1, initial?.line2);
+  // An older one-box address with no comma saved before without a street, so it still saves without one.
+  const streetOptional = initial !== null && parts.street === '';
   const [pin, setPin] = useState<{ lat: number; lng: number } | null>(
     initial?.lat !== undefined && initial.lat !== null && initial.lng !== null
       ? { lat: initial.lat, lng: initial.lng }
@@ -323,14 +331,14 @@ function AddressForm({
   );
   const idOf = (k: string) => `addr-${initial?.id ?? 'new'}-${k}`;
   const locale = useLocale();
-  const pinInput = useRef<HTMLInputElement>(null);
+  const fields = useRef<AddressFieldsHandle>(null);
   const [pinChoices, setPinChoices] = useState<PinChoice[]>([]);
   // "Use my location" fills an empty PIN field with the exact PIN, or offers the nearest ones (simulation B11).
   async function onLocated(at: { lat: number; lng: number }) {
-    const input = pinInput.current;
-    if (!input) return;
-    const { fill, choices } = pinFromLookup(input.value, await lookupPincode(at, locale));
-    if (fill) input.value = fill;
+    const handle = fields.current;
+    if (!handle) return;
+    const { fill, choices } = pinFromLookup(handle.pincode(), await lookupPincode(at, locale));
+    if (fill) handle.setPincode(fill);
     setPinChoices(choices);
   }
 
@@ -343,8 +351,8 @@ function AddressForm({
       label,
       contactName: text(data, 'contactName'),
       contactPhone: `+91${phone}`,
-      line1: text(data, 'line1'),
-      line2: text(data, 'line2') || null,
+      line1: text(data, 'house'),
+      line2: text(data, 'street') || null,
       landmark: text(data, 'landmark') || null,
       pincode: text(data, 'pincode'),
       // A removed pin is sent as null/null; a new address without a pin simply has none.
@@ -354,13 +362,19 @@ function AddressForm({
           ? { lat: null, lng: null }
           : {}),
     };
-    if (
-      body.contactName.length < 2 ||
-      !/^[6-9]\d{9}$/.test(phone) ||
-      body.line1.length < 5 ||
-      !/^[1-9]\d{5}$/.test(body.pincode)
-    ) {
+    const missing = addressPartErrors(
+      { house: body.line1, street: body.line2 ?? '', pincode: body.pincode },
+      { streetOptional },
+    );
+    const nextErrors: Partial<Record<AddressFieldKey, string>> = {};
+    if (missing.includes('house')) nextErrors.house = f('errHouse');
+    if (missing.includes('street')) nextErrors.street = f('errStreet');
+    if (missing.includes('pincode')) nextErrors.pincode = f('errPincode');
+    setFieldErrors(nextErrors);
+    if (body.contactName.length < 2 || !/^[6-9]\d{9}$/.test(phone) || missing.length > 0) {
       setLocalError(a('errAddress'));
+      const first = (['house', 'street', 'pincode'] as const).find((k) => nextErrors[k]);
+      if (first) document.getElementById(idOf(`a-${first}`))?.focus();
       return;
     }
     setLocalError(null);
@@ -394,29 +408,6 @@ function AddressForm({
           </select>
         </div>
         <div>
-          <label htmlFor={idOf('pincode')} className="text-sm font-bold text-ink">
-            {t('pincode')}
-          </label>
-          <input
-            id={idOf('pincode')}
-            name="pincode"
-            inputMode="numeric"
-            autoComplete="postal-code"
-            maxLength={6}
-            ref={pinInput}
-            defaultValue={initial?.pincode}
-            className={field}
-          />
-          <PincodeChoices
-            choices={pinChoices}
-            selected=""
-            onPick={(pincode) => {
-              if (pinInput.current) pinInput.current.value = pincode;
-              setPinChoices([]);
-            }}
-          />
-        </div>
-        <div>
           <label htmlFor={idOf('contactName')} className="text-sm font-bold text-ink">
             {a('contactName')}
           </label>
@@ -446,44 +437,30 @@ function AddressForm({
           />
         </div>
         <div className="tab:col-span-2">
-          <label htmlFor={idOf('line1')} className="text-sm font-bold text-ink">
-            {t('line1')}
-          </label>
-          <input
-            id={idOf('line1')}
-            name="line1"
-            autoComplete="address-line1"
-            maxLength={200}
-            data-user-content
-            defaultValue={initial?.line1}
-            className={field}
-          />
-        </div>
-        <div>
-          <label htmlFor={idOf('line2')} className="text-sm font-bold text-ink">
-            {a('line2')}
-          </label>
-          <input
-            id={idOf('line2')}
-            name="line2"
-            autoComplete="address-line2"
-            maxLength={200}
-            data-user-content
-            defaultValue={initial?.line2 ?? ''}
-            className={field}
-          />
-        </div>
-        <div>
-          <label htmlFor={idOf('landmark')} className="text-sm font-bold text-ink">
-            {t('landmark')}
-          </label>
-          <input
-            id={idOf('landmark')}
-            name="landmark"
-            maxLength={100}
-            data-user-content
-            defaultValue={initial?.landmark ?? ''}
-            className={field}
+          <AddressFields
+            idPrefix={idOf('a')}
+            handle={fields}
+            initial={{
+              house: parts.house,
+              street: parts.street,
+              landmark: initial?.landmark ?? '',
+              pincode: initial?.pincode ?? '',
+            }}
+            errors={fieldErrors}
+            onEdit={(k) => {
+              if (fieldErrors[k]) setFieldErrors(({ [k]: _cleared, ...rest }) => rest);
+            }}
+            streetRequired={!streetOptional}
+            pinExtra={
+              <PincodeChoices
+                choices={pinChoices}
+                selected=""
+                onPick={(pincode) => {
+                  fields.current?.setPincode(pincode);
+                  setPinChoices([]);
+                }}
+              />
+            }
           />
         </div>
         <Suspense fallback={<div className="skeleton h-72 rounded-card tab:col-span-2" aria-hidden="true" />}>

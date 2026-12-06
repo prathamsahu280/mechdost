@@ -14,6 +14,8 @@ import { formatPrice } from '@/lib/format';
 import { newQuoteKey, quoteErrorKey, type QuoteMessageKey } from '@/lib/quote-views';
 import { QUOTE_SEARCH_DEBOUNCE_MS, shouldSearch } from '@/lib/quote-search';
 import { productFullName } from '@/lib/product-name';
+import { addressPartErrors, composeAddressLine, splitAddressLine } from '@mechdost/shared/address-parts';
+import { AddressFields, type AddressFieldKey } from '../ui/address-fields';
 
 /**
  * Bulk quote request on the API (real data mode; spec 19): products from the live catalogue (search, or prefilled
@@ -21,7 +23,7 @@ import { productFullName } from '@/lib/product-name';
  * and a note. `POST /v1/quotes` with an Idempotency-Key per attempt (a double tap is one quote). Signed-in and
  * verified customers only; the API's codes come back as translated messages.
  */
-type Field = 'items' | 'name' | 'phone' | 'address' | 'pincode';
+type Field = 'items' | 'name' | 'phone' | AddressFieldKey;
 interface Line {
   slug: string;
   sku: string | null;
@@ -56,6 +58,7 @@ function cardLine(card: CatalogueCard, qty: number, sku: string | null = null): 
 
 export function QuoteRequestFormApi() {
   const t = useTranslations('quote');
+  const addr = useTranslations('addressForm');
   const locale = useLocale();
   const router = useRouter();
   const params = useSearchParams();
@@ -211,8 +214,14 @@ export function QuoteRequestFormApi() {
     else if (units < minUnits) next.items = t('errMin', { min: minUnits });
     if (value('name').length < 2) next.name = t('errName');
     if (!/^[6-9]\d{9}$/.test(phone)) next.phone = t('errPhone');
-    if (value('address').length < 10) next.address = t('errAddress');
-    if (!/^[1-9]\d{5}$/.test(value('pincode'))) next.pincode = t('errPincode');
+    const missing = addressPartErrors({
+      house: value('house'),
+      street: value('street'),
+      pincode: value('pincode'),
+    });
+    if (missing.includes('house')) next.house = addr('errHouse');
+    if (missing.includes('street')) next.street = addr('errStreet');
+    if (missing.includes('pincode')) next.pincode = t('errPincode');
     setErrors(next);
     setFailure(null);
     const first = Object.keys(next)[0];
@@ -225,7 +234,8 @@ export function QuoteRequestFormApi() {
       address: {
         contactName: value('name'),
         contactPhone: `+91${phone}`,
-        line1: value('address'),
+        // Quote requests keep one address line: "house, street" (decision 2026-12-06); the landmark has its own.
+        line1: composeAddressLine(value('house'), value('street')),
         landmark: value('landmark') || null,
         pincode: value('pincode'),
       },
@@ -482,52 +492,26 @@ export function QuoteRequestFormApi() {
           />
           {err('phone')}
         </div>
-        <div className="min-[600px]:col-span-2">
-          <label htmlFor="quote-address" className="text-sm font-bold text-ink">
-            {t('address')}
-          </label>
-          <input
-            id="quote-address"
-            {...aria('address')}
-            name="address"
-            autoComplete="street-address"
-            maxLength={200}
-            defaultValue={saved?.line1 ?? ''}
-            className={input}
-          />
-          {err('address')}
-        </div>
-        <div>
-          <label htmlFor="quote-landmark" className="text-sm font-bold text-ink">
-            {t('api_landmark')}
-          </label>
-          <input
-            id="quote-landmark"
-            name="landmark"
-            maxLength={120}
-            defaultValue={saved?.landmark ?? ''}
-            className={input}
-          />
-        </div>
-        <div>
-          <label htmlFor="quote-pincode" className="text-sm font-bold text-ink">
-            {t('pincode')}
-          </label>
-          <input
-            id="quote-pincode"
-            {...aria('pincode')}
-            name="pincode"
-            inputMode="numeric"
-            autoComplete="postal-code"
-            maxLength={6}
-            onChange={(e) => {
-              void rulesForPin(e.target.value.trim());
+        <fieldset className="min-[600px]:col-span-2">
+          <legend className="mb-2 text-sm font-bold text-ink">{t('address')}</legend>
+          <AddressFields
+            idPrefix="quote"
+            initial={{
+              ...splitAddressLine(saved?.line1),
+              landmark: saved?.landmark ?? '',
+              pincode: saved?.pincode ?? '',
             }}
-            defaultValue={saved?.pincode ?? ''}
-            className={input}
+            errors={{ house: errors.house, street: errors.street, pincode: errors.pincode }}
+            onEdit={(k) => {
+              if (errors[k]) setErrors(({ [k]: _cleared, ...rest }) => rest);
+            }}
+            onPincodeChange={(pin) => {
+              void rulesForPin(pin.trim());
+            }}
+            landmarkMax={120}
+            pincodeLabel={t('pincode')}
           />
-          {err('pincode')}
-        </div>
+        </fieldset>
       </div>
 
       <div>

@@ -112,7 +112,8 @@ const PlaceBody = z
       .object({
         contactName: Text(2, 80),
         contactPhone: z.string().regex(/^\+91[6-9][0-9]{9}$/),
-        line1: Text(5, 200),
+        // House / flat no. alone ("42"): the street comes in line2 (decision 2026-12-06 "Address in parts").
+        line1: Text(1, 200),
         line2: Text(1, 200).nullable().optional(),
         landmark: Text(1, 120).nullable().optional(),
         pincode: Pincode,

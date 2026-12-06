@@ -121,3 +121,7 @@ demo `admin-console.tsx`) were fixed one-row textareas: long text and the Hindi 
 They now auto-grow (`useAutoGrow`: 44 px, up to about five lines = 142 px, then scroll). Placeholder shortened to "Ask
 about price or delivery" / "दाम या डिलीवरी पूछें". The attachment remove dot keeps its 32 px look inside a 44 px tap
 area. Guard: `apps/web/test/composer-sweep.test.ts`.
+
+**Address in parts (2026-12-06).** The request form uses the shared address block (spec 01): house, street and area,
+landmark, "Delivery PIN code" with City and State from the PIN. `address.line1` is sent as `"house, street"` (no DTO
+change, minimum 5 still holds), the landmark keeps its own field.

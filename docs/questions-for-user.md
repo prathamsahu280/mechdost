@@ -917,3 +917,11 @@ Own 360 vehicle photo shoot in Raipur: founder 2026-12-03 "we won't really do th
 
 - **Q-GAR-IMG-1 (Decision + budget, P2) Which vehicle pictures for My Garage?** Research `docs/research/garage-vehicle-imagery.md`, demo `docs/design/my-garage-interactive-2026-12-02/index.html`. Options: (1) our own drawings per body type (12 bodies) plus a "Use my photo" option, INR 0; (2) the same set commissioned from an illustrator with copyright assigned, about INR 25,000-2,40,000 (estimate); (3) a licensed car-image API (IMAGIN.studio, EVOX) for 4-wheelers only, by quote (single images from US$250); (4) official images from partner makers with written permission. Default meanwhile: nothing changes in the live app; if approved, build (1). Also to approve: which demo interactions to build (lamp, shutter, swipe, tilt, part cards, rolling odometer, due pulse, sound).
 - **Q-GAR-IMG-2 (Counsel, P2) Pictures that look like a real model.** Drawing a specific model (for example an Activa look-alike) may touch registered designs (Designs Act 2000) and trade dress; generic body shapes with the model name beside them are descriptive use. Default: generic shapes only, no logos, no model-specific styling, until counsel says otherwise.
+
+## Address in parts (builder, 2026-12-06)
+
+- **Q-ADDR-1 (Decision, P2) Shop and workshop addresses in Admin: split them too?** Customer and partner-application
+  address forms now ask house, street, landmark and PIN with City and State from the PIN (decision 2026-12-06). The shop
+  and workshop address in Admin (Shops, Workshops) and the workshop's own profile are one English line plus one Hindi
+  line (`addressLine` / `addressLineHi`); splitting them means six boxes for staff and moving the stored lines.
+  **Default meanwhile: keep one line per language.** Say "split" and they get the same block in both languages.

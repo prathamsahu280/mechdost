@@ -5453,3 +5453,38 @@ matches inside a code of the product name (`p.name ~*`, digits at the ends guard
 are in stock. A 2-character code applies only with another word (index rule: no trigram for 2 characters; the other
 word narrows the rows); 3+ characters work alone through `products_name_trgm_idx`. Name only, not `search_compact`
 (no word boundaries, includes fitment text). No migration, no new index. Spec 02 "Short model names".
+
+## 2026-12-06 — Address in parts: house, street, landmark, PIN → City and State (founder)
+
+Founder: "wherever we have an address box we need to make it like other sites: multiple boxes — pincode, city, state,
+street address, house number etc. make it proper yourself." Decided:
+
+- **One form block for every customer and partner address entry** (`apps/web/src/components/ui/address-fields.tsx`):
+  **Flat / house no., building** (required, `autocomplete=address-line1`), **Street, area / locality** (required, 3+
+  characters, `address-line2`), **Landmark (optional)**, **PIN code** (6 digits, `inputmode=numeric`,
+  `postal-code`), then **City** and **State** filled in from the PIN (read-only, `address-level2` / `address-level1`).
+  Visible labels, each error under its own box, 44 px targets, English + Hindi (`addressForm` namespace). Used by: saved
+  addresses (real sign-in and browser demo), checkout, bulk quote request (real and demo), seller application.
+- **City and State are shown, never typed.** Every table derives them from the PIN (`addresses.city_id/state_id` from
+  `pincodes`; an unknown PIN is refused with `UNKNOWN_PINCODE`), so a typed city would have nowhere to go and could
+  contradict the PIN. Unknown PIN → "We do not know this PIN code. Please check it."; known but not served → "We do not
+  serve this PIN code yet." (the address may still be saved, ordering checks it again). The task's "editable only if
+  the PIN is unknown" was not built for that reason.
+- **New public route** `GET /v1/geo/pincode/{pincode}?locale=en|hi` → `{pincode, area, city|null, state, serviceable}`
+  (404 unknown; per-IP `pincodes_ip` limit like the other `/geo/*` routes; 5-minute cache). The forms call it once the
+  PIN has six digits, drop an older answer, and never block on it (network, 429 or no API = boxes stay empty). The
+  browser demo has no API: its Raipur PINs (492/493) show Raipur, Chhattisgarh from the locale files.
+- **No migration.** Saved addresses: house → `line1`, street → `line2` (already there). Tables with one line (partner
+  applications `address_line`, quote requests `address.line1`, the browser demo) store `"house, street"`
+  (`composeAddressLine`, `packages/shared/src/address-parts.ts`); the landmark keeps its own field where the table has
+  one, the demo's order line is `"house, street, landmark"`. Checkout already took `line2` and `landmark` (now sent).
+- **House alone may be short** ("42", "B-12"): `line1` minimum 1 (was 5) in `AddressCreateDto`/`AddressPatchDto`
+  (`ADDRESS_HOUSE_MIN`) and in `POST /v1/orders` (cash and online). No DB check existed on the length.
+- **Older one-box addresses** open split at their first comma (`partsFromSaved`); one with no comma opens with the
+  whole line as the house and saves without a street (it saved before); nothing is ever dropped
+  (`compose(split(x))` keeps every word, unit-tested).
+- **Not changed (asked, Q-ADDR-1):** the shop and workshop address in Admin (Shops, Workshops) and the workshop's own
+  profile keep one line in English plus one in Hindi (`addressLine` / `addressLineHi`): splitting would mean six boxes
+  for staff and a data move. Default meanwhile: keep. Forms that ask only for a PIN (fleet, trade, mechanic and
+  workshop applications, COD request) and the roadside / delivery-agent flows (GPS + saved address) have no address
+  box and are unchanged.

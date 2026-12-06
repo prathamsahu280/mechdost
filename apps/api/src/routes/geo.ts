@@ -3,6 +3,7 @@ import {
   addPincode,
   cityCodeOfPincode,
   findNearestPincodes,
+  findPincodePlace,
   listActivePincodes,
   listCityPincodes,
   NotFoundError,
@@ -299,6 +300,37 @@ const atRoute = createRoute({
   },
 });
 
+const placeRoute = createRoute({
+  method: 'get',
+  path: '/geo/pincode/{pincode}',
+  tags: ['geo'],
+  summary: 'The city and state of a PIN code, for the address forms (decision 2026-12-06 "Address in parts")',
+  description:
+    'Fills City and State under the PIN field. `city` is null for a PIN outside every city; `serviceable` is false ' +
+    'for a PIN switched off or outside a live city. 404 when we do not know the PIN. The server that saves or orders ' +
+    'checks the PIN again; this answer never decides anything.',
+  request: {
+    params: z.object({ pincode: Pin.openapi({ param: { name: 'pincode', in: 'path' }, example: '492001' }) }),
+    query: z.object({ locale: z.enum(['en', 'hi']).default('en') }),
+  },
+  responses: {
+    200: json(
+      z
+        .object({
+          pincode: z.string(),
+          area: z.string().nullable(),
+          city: z.string().nullable(),
+          state: z.string(),
+          serviceable: z.boolean(),
+        })
+        .openapi('PincodePlace'),
+      'City and state of the PIN',
+    ),
+    404: json(ErrorSchema, 'Unknown PIN code'),
+    ...errorResponses,
+  },
+});
+
 /** Public read: per-IP limit on top of the global one. */
 export function pincodePublicRoutes(deps: AppDeps) {
   const app = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
@@ -333,6 +365,16 @@ export function pincodePublicRoutes(deps: AppDeps) {
       });
       c.header('Cache-Control', 'private, max-age=3600');
       return c.json(answer, 200);
+    })
+    .openapi(placeRoute, async (c) => {
+      const place = await findPincodePlace(
+        deps.db,
+        c.req.valid('param').pincode,
+        c.req.valid('query').locale,
+      );
+      if (!place) throw new NotFoundError('PIN code not found');
+      c.header('Cache-Control', CACHE);
+      return c.json(place, 200);
     });
 }
 

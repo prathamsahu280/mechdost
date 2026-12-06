@@ -13306,5 +13306,23 @@
     "problem_custom_href": "A path must be inside the site and start with one /.",
     "problem_custom_title": "Each link needs a name in English and in Hindi.",
     "hiddenTag": "Hidden"
+  },
+  "addressForm": {
+    "house": "Flat / house no., building",
+    "street": "Street, area / locality",
+    "landmark": "Landmark (optional)",
+    "pincode": "PIN code",
+    "city": "City",
+    "state": "State",
+    "fromPin": "Filled in from the PIN code",
+    "checking": "Finding the city for this PIN code…",
+    "unknownPin": "We do not know this PIN code. Please check it.",
+    "notServed": "We do not serve this PIN code yet.",
+    "errHouse": "Enter the flat or house number and building.",
+    "errStreet": "Enter the street and area (at least 3 letters).",
+    "errPincode": "Enter a 6-digit PIN code.",
+    "demoCity": "Raipur",
+    "demoState": "Chhattisgarh",
+    "found": "City and state: {place}"
   }
 }

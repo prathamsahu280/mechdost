@@ -8,6 +8,13 @@ import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { lazy, Suspense, useEffect, useRef, useState, type SyntheticEvent } from 'react';
 import type { SavedAddress } from '@mechdost/shared/account-api';
+import {
+  addressPartErrors,
+  composeAddressWithLandmark,
+  partsFromSaved,
+  splitAddressLine,
+} from '@mechdost/shared/address-parts';
+import { AddressFields, type AddressFieldKey } from '../ui/address-fields';
 import { track } from '@/lib/analytics';
 import { armReceipt } from '@/lib/receipt/arm';
 import { formatPrice } from '@/lib/format';
@@ -58,7 +65,27 @@ const cartSkeleton = <div className="skeleton h-80 rounded-card" aria-hidden="tr
 /** The demo order book (orders, routing, delivery codes): loaded only when a demo order is placed. */
 const loadDemoStore = () => import('@/demo/store');
 
-type Field = 'name' | 'phone' | 'address' | 'pincode' | 'gstin' | 'businessName' | 'consent';
+type Field = 'name' | 'phone' | AddressFieldKey | 'gstin' | 'businessName' | 'consent';
+
+/** What the form collected (decision 2026-12-06 "Address in parts"). */
+interface Details {
+  name: string;
+  phone: string;
+  house: string;
+  street: string;
+  landmark: string;
+  pincode: string;
+}
+
+/** The API's order address: house → line1, street → line2. */
+const orderAddress = (d: Details) => ({
+  contactName: d.name,
+  contactPhone: `+91${d.phone}`,
+  line1: d.house,
+  line2: d.street === '' ? null : d.street,
+  landmark: d.landmark === '' ? null : d.landmark,
+  pincode: d.pincode,
+});
 
 const PHONE = /^[6-9]\d{9}$/;
 const PIN = /^[1-9]\d{5}$/;
@@ -74,6 +101,7 @@ export function CheckoutForm() {
   const states = useTranslations('gstStates');
   const cartT = useTranslations('cart');
   const couponT = useTranslations('coupons');
+  const addr = useTranslations('addressForm');
   const locale = useLocale();
   const router = useRouter();
   const lines = useCart();
@@ -137,16 +165,16 @@ export function CheckoutForm() {
   const base = {
     name: customer?.name ?? '',
     phone: customer?.phone ?? '',
-    address: home ? [home.line1, home.landmark].filter((part) => part.trim() !== '').join(', ') : '',
+    ...splitAddressLine(home?.line1),
+    landmark: home?.landmark ?? '',
     pincode: home?.pincode ?? '492001',
   };
   const prefill = picked
     ? {
         name: picked.contactName,
         phone: picked.contactPhone.replace(/^\+91/, ''),
-        address: [picked.line1, picked.line2, picked.landmark]
-          .filter((part) => part !== null && part.trim() !== '')
-          .join(', '),
+        ...partsFromSaved(picked.line1, picked.line2),
+        landmark: picked.landmark ?? '',
         pincode: picked.pincode,
       }
     : base;
@@ -325,10 +353,7 @@ export function CheckoutForm() {
     );
 
   /** Real data mode, cash on delivery: the API places the order (one key per attempt, never a second order). */
-  async function placeCodApi(
-    details: { name: string; phone: string; address: string; pincode: string },
-    business: { gstin: string; businessName: string } | null,
-  ) {
+  async function placeCodApi(details: Details, business: { gstin: string; businessName: string } | null) {
     const quote = pricing.quote;
     setOnlineNote(null);
     if (pricing.error === 'PINCODE_NOT_SERVICEABLE') {
@@ -351,12 +376,7 @@ export function CheckoutForm() {
     const res = await placeCodOrder(
       locale,
       {
-        address: {
-          contactName: details.name,
-          contactPhone: `+91${details.phone}`,
-          line1: details.address,
-          pincode: details.pincode,
-        },
+        address: orderAddress(details),
         lines: priced.map(({ product, qty }) => ({ sku: product.sku, qty })),
         expectedTotalPaise: quote.totalPaise - couponDiscount - coinDiscount,
         business,
@@ -424,10 +444,7 @@ export function CheckoutForm() {
     setOnlineNote(note);
   }
 
-  async function payOnlineNow(
-    details: { name: string; phone: string; address: string; pincode: string },
-    business: { gstin: string; businessName: string } | null,
-  ) {
+  async function payOnlineNow(details: Details, business: { gstin: string; businessName: string } | null) {
     setOnlineNote(null);
     setSubmitting(true);
     attemptKey.current ??= crypto.randomUUID();
@@ -437,12 +454,7 @@ export function CheckoutForm() {
       locale,
       idempotencyKey: attemptKey.current,
       lines: priced.map(({ product, qty }) => ({ sku: product.sku, qty })),
-      address: {
-        contactName: details.name,
-        contactPhone: `+91${details.phone}`,
-        line1: details.address,
-        pincode: details.pincode,
-      },
+      address: orderAddress(details),
       business,
       coins: coinDiscount > 0 ? { count: redemption.coins, discountPaise: coinDiscount } : null,
       coupon: coupon
@@ -498,7 +510,9 @@ export function CheckoutForm() {
     const next: Partial<Record<Field, string>> = {};
     if (value('name').length < 2) next.name = t('errName');
     if (!PHONE.test(phone)) next.phone = t('errPhone');
-    if (value('address').length < 10) next.address = t('errAddress');
+    const missing = addressPartErrors({ house: value('house'), street: value('street'), pincode });
+    if (missing.includes('house')) next.house = addr('errHouse');
+    if (missing.includes('street')) next.street = addr('errStreet');
     if (!PIN.test(pincode)) next.pincode = t('errPincode');
     // Demo: Raipur only. Real data mode: the API decides which PINs are served (any city, rule 7).
     else if (!realData && !pincode.startsWith('4920')) next.pincode = t('errService');
@@ -537,16 +551,30 @@ export function CheckoutForm() {
     // The order-placed receipt prints (with sound) only after this tap: arm it now, inside the gesture, before any
     // await (decision 2026-12-04, receipt A).
     armReceipt();
+    const details: Details = {
+      name: value('name'),
+      phone,
+      house: value('house'),
+      street: value('street'),
+      landmark: value('landmark'),
+      pincode,
+    };
     if (method === 'online') {
-      void payOnlineNow({ name: value('name'), phone, address: value('address'), pincode }, business);
+      void payOnlineNow(details, business);
       return;
     }
     if (realData) {
-      void placeCodApi({ name: value('name'), phone, address: value('address'), pincode }, business);
+      void placeCodApi(details, business);
       return;
     }
     setSubmitting(true);
-    const details = { name: value('name'), phone, address: value('address'), pincode };
+    // The browser demo's order keeps one address line: "house, street, landmark".
+    const demoCustomer = {
+      name: details.name,
+      phone,
+      address: composeAddressWithLandmark(details.house, details.street, details.landmark),
+      pincode,
+    };
     void loadDemoStore().then(
       ({ placeDemoOrder }) => {
         // Re-check the balance at the moment of ordering (another tab may have used the coins); no await between the
@@ -555,7 +583,7 @@ export function CheckoutForm() {
           useCoinsOn && coinAccount && redemption.coins > 0 && coinBalanceOf(coinAccount) >= redemption.coins
             ? { accountId: coinAccount, coins: redemption.coins, discountPaise: redemption.discountPaise }
             : null;
-        const order = placeDemoOrder(details, priceCart(lines), spend, business);
+        const order = placeDemoOrder(demoCustomer, priceCart(lines), spend, business);
         if (spend) redeemCoins(spend.accountId, spend.coins, order.code);
         track('purchase_submitted', {
           code: order.code,
@@ -653,42 +681,27 @@ export function CheckoutForm() {
             <p className="mt-1 text-xs text-muted">{t('phoneHint')}</p>
             {errorText('phone')}
           </div>
-          <div className="min-[600px]:col-span-2">
-            <label htmlFor="checkout-address" className="text-sm font-bold text-ink">
-              {t('address')}
-            </label>
-            <textarea
-              {...field('address')}
+          <fieldset className="min-[600px]:col-span-2">
+            <legend className="mb-2 text-sm font-bold text-ink">{t('address')}</legend>
+            <AddressFields
+              // A picked saved address refills every part.
               key={`address-${pickKey}`}
-              defaultValue={prefill.address}
-              // What the customer typed or saved: not checked for translation (hard rule 10).
-              data-user-content
-              rows={3}
-              autoComplete="street-address"
-              maxLength={500}
-              className={`${inputClass} py-2`}
-            />
-            {errorText('address')}
-          </div>
-          <div>
-            <label htmlFor="checkout-pincode" className="text-sm font-bold text-ink">
-              {t('pincode')}
-            </label>
-            <input
-              {...field('pincode')}
-              onChange={(e) => {
-                setTypedPin(e.currentTarget.value.trim());
+              idPrefix="checkout"
+              initial={prefill}
+              errors={{
+                house: errors.house,
+                street: errors.street,
+                landmark: errors.landmark,
+                pincode: errors.pincode,
               }}
-              inputMode="numeric"
-              autoComplete="postal-code"
-              maxLength={6}
-              key={`pincode-${pickKey}`}
-              defaultValue={prefill.pincode}
-              className={inputClass}
+              onEdit={(k) => {
+                if (errors[k]) setErrors(({ [k]: _cleared, ...rest }) => rest);
+              }}
+              onPincodeChange={setTypedPin}
+              landmarkMax={120}
+              pinHint={<p className="mt-1 text-xs text-muted">{t('pincodeHint')}</p>}
             />
-            <p className="mt-1 text-xs text-muted">{t('pincodeHint')}</p>
-            {errorText('pincode')}
-          </div>
+          </fieldset>
           <fieldset>
             <legend className="text-sm font-bold text-ink">{t('payment')}</legend>
             <label

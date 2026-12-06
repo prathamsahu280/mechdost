@@ -36,7 +36,8 @@ test.describe('shop → cart → checkout → tracking', () => {
 
     await page.getByLabel('Full name').fill('Ravi Sahu');
     await page.getByLabel('Mobile number').fill('9876543210');
-    await page.getByLabel('Delivery address').fill('C-605 Salasar Greens, Sarona, Raipur');
+    await page.getByLabel('Flat / house no., building').fill('C-605 Salasar Greens');
+    await page.getByLabel('Street, area / locality').fill('Sarona, Raipur');
     await page.getByLabel('PIN code').fill('110001');
     await page.getByLabel(/I agree to share/).check();
     await page.getByRole('button', { name: /Place order/ }).click();
@@ -182,7 +183,8 @@ test.describe('bulk quote → negotiation → order (spec 19)', () => {
     await page.getByLabel('Quantity').fill('40');
     await page.getByLabel('Full name').fill('Ravi Sahu');
     await page.getByLabel('Mobile number').fill('9876543210');
-    await page.getByLabel('Delivery address').fill('House 12, Pandri, Raipur');
+    await page.getByLabel('Flat / house no., building').fill('House 12');
+    await page.getByLabel('Street, area / locality').fill('Pandri, Raipur');
     await page.getByLabel('Delivery PIN code').fill('492001');
     await page.getByLabel(/Anything else/).fill('Need GST invoice');
     await page.getByRole('button', { name: 'Send request' }).click();
@@ -234,7 +236,8 @@ test.describe('bulk quote → negotiation → order (spec 19)', () => {
     await page.getByLabel('Quantity').fill('20');
     await page.getByLabel('Full name').fill('Ravi Sahu');
     await page.getByLabel('Mobile number').fill('9876543210');
-    await page.getByLabel('Delivery address').fill('House 12, Pandri, Raipur');
+    await page.getByLabel('Flat / house no., building').fill('House 12');
+    await page.getByLabel('Street, area / locality').fill('Pandri, Raipur');
     await page.getByLabel('Delivery PIN code').fill('492001');
     await page.getByRole('button', { name: 'Send request' }).click();
     await expect(page).toHaveURL(/\/quotes\/QT-RPR-/);

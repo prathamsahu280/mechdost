@@ -7,7 +7,6 @@ import { z } from 'zod';
 import {
   ADDRESS_LABELS,
   ADDRESS_LINE_MAX,
-  ADDRESS_LINE_MIN,
   CONTACT_NAME_MAX,
   LANDMARK_MAX,
   NAME_MAX,
@@ -22,6 +21,7 @@ import {
   maxVehicleYear,
   normaliseRegistration,
 } from './account';
+import { ADDRESS_HOUSE_MIN } from './address-parts';
 import { PINCODE_RE } from './geo';
 import { BODY_STYLES, GARAGE_PAINTS } from './garage/codes';
 import { cleanLine } from './text';
@@ -79,7 +79,7 @@ export const AddressCreateDto = z
     label: z.enum(ADDRESS_LABELS).default('home'),
     contactName: line(NAME_MIN, CONTACT_NAME_MAX),
     contactPhone: Phone,
-    line1: line(ADDRESS_LINE_MIN, ADDRESS_LINE_MAX),
+    line1: line(ADDRESS_HOUSE_MIN, ADDRESS_LINE_MAX),
     line2: optionalLine(ADDRESS_LINE_MAX).optional(),
     landmark: optionalLine(LANDMARK_MAX).optional(),
     pincode: Pincode,
@@ -99,7 +99,7 @@ export const AddressPatchDto = z
     label: z.enum(ADDRESS_LABELS).optional(),
     contactName: line(NAME_MIN, CONTACT_NAME_MAX).optional(),
     contactPhone: Phone.optional(),
-    line1: line(ADDRESS_LINE_MIN, ADDRESS_LINE_MAX).optional(),
+    line1: line(ADDRESS_HOUSE_MIN, ADDRESS_LINE_MAX).optional(),
     line2: optionalLine(ADDRESS_LINE_MAX).optional(),
     landmark: optionalLine(LANDMARK_MAX).optional(),
     pincode: Pincode.optional(),

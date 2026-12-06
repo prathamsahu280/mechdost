@@ -1,3 +1,15 @@
+## 2026-12-06 - Address in parts: house, street, landmark, PIN → City and State (founder)
+
+Every customer and partner address form now asks Flat / house no. and building, Street and area, Landmark (optional)
+and PIN, with City and State filled in from the PIN (read-only). One block `components/ui/address-fields.tsx`, helpers
+`packages/shared/src/address-parts.ts`, new public route `GET /v1/geo/pincode/{pin}` (`findPincodePlace`). Used in:
+saved addresses (API + demo), checkout (sends `line2` + `landmark` now), bulk quote request (API + demo), seller
+application. No migration: house → `line1` (min 1 now), street → `line2`; one-line tables store "house, street".
+Old one-box addresses open split at the first comma. e2e specs that typed into "Delivery address" / "Shop address" /
+"House, building, street" now fill the two boxes; the state-audit filler skips read-only boxes. Docs: decisions
+2026-12-06, specs 01/03/07/15/19, Q-ADDR-1 (Admin shop/workshop address stays one EN + one HI line meanwhile).
+Next (lead): review, real-browser check of the PIN fill on /checkout and /hi/account/addresses, merge.
+
 ## 2026-12-06 - Header search finds items inside admin pages (founder: "Resend emails this month" not found)
 
 Staff search now lists items inside admin sections under the section rows as "Section › Item": every Usage & limits

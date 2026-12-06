@@ -32,7 +32,8 @@ async function placeOrder(page: Page): Promise<string> {
   await page.goto('/checkout');
   await page.getByLabel('Full name').fill('Ravi Sahu');
   await page.getByLabel('Mobile number').fill('9876543210');
-  await page.getByLabel('Delivery address').fill('C-605 Salasar Greens, Sarona, Raipur');
+  await page.getByLabel('Flat / house no., building').fill('C-605 Salasar Greens');
+  await page.getByLabel('Street, area / locality').fill('Sarona, Raipur');
   await page.getByLabel('PIN code').fill('492099');
   await page.getByLabel(/I agree to share/).check();
   await page.getByRole('button', { name: /Place order/ }).click();
@@ -259,7 +260,8 @@ test.describe('account (spec 01)', () => {
     await page.getByRole('button', { name: /Add an address/ }).click();
     await page.getByLabel('Label').fill('Shop');
     await page.getByLabel('PIN code').fill('492001');
-    await page.getByLabel('House, building, street').fill('12 Station Road, Pandri');
+    await page.getByLabel('Flat / house no., building').fill('12 Station Road');
+    await page.getByLabel('Street, area / locality').fill('Pandri');
     await page.getByRole('button', { name: 'Save' }).click();
     await expect(page.getByText('12 Station Road, Pandri')).toBeVisible();
     await page.getByRole('button', { name: 'Make default' }).click();

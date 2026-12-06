@@ -21,7 +21,8 @@ async function fillShop(page: Page, gstin: string) {
   await page.getByLabel('Business name (as on GST)').fill('Sahu Auto Parts');
   await page.getByLabel('Shop name').fill('Sahu Auto Parts');
   await page.getByLabel('GSTIN (15 characters)').fill(gstin);
-  await page.getByLabel('Shop address').fill('Shop 4, GE Road, Pandri');
+  await page.getByLabel('Flat / house no., building').fill('Shop 4');
+  await page.getByLabel('Street, area / locality').fill('GE Road, Pandri');
   await page.getByLabel('PIN code').fill('492004');
 }
 
@@ -392,7 +393,8 @@ test.describe('approved seller reaches their shop', () => {
     await page.goto('/checkout');
     await page.getByLabel('Full name').fill('Ravi Sahu');
     await page.getByLabel('Mobile number').fill('9876543210');
-    await page.getByLabel('Delivery address').fill('C-605 Salasar Greens, Sarona, Raipur');
+    await page.getByLabel('Flat / house no., building').fill('C-605 Salasar Greens');
+    await page.getByLabel('Street, area / locality').fill('Sarona, Raipur');
     await page.getByLabel('PIN code').fill('492099');
     await page.getByLabel(/I agree to share/).check();
     await page.getByRole('button', { name: /Place order/ }).click();

@@ -357,3 +357,11 @@ gate crawls `/hi/orders/{code}?new=1`. State audit row `ORD-RECEIPT`.
 `role="alert"` stay as they were, the Pay button does not move. Cancelled windows and the other reasons do not shake.
 The service-bill "Pay online" note (spec 06) does the same. Admin switch `motion.wrong_code_shake` (spec 08); reduced
 motion: no shake. Design system "Small touches 5B and 6B".
+
+## Address in parts (2026-12-06)
+
+The checkout address is the shared block (spec 01 "Address in parts"): house, street and area, landmark, PIN with
+City and State from the PIN. `POST /v1/orders` gets house → `line1` (minimum 1 character now), street → `line2`,
+landmark → `landmark` (both were already accepted and are part of the order's request hash and snapshot). A picked
+saved address fills every part; the PIN still re-quotes as it changes. The browser demo's order keeps one line
+`"house, street, landmark"`.

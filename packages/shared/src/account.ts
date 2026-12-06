@@ -18,7 +18,7 @@ export const MAX_ACCOUNT_ITEMS = 10;
 export const NAME_MIN = 2;
 export const NAME_MAX = 60;
 export const CONTACT_NAME_MAX = 80;
-export const ADDRESS_LINE_MIN = 5;
+/** House / flat no. minimum lives in `address-parts.ts` (`ADDRESS_HOUSE_MIN`, decision 2026-12-06). */
 export const ADDRESS_LINE_MAX = 200;
 export const LANDMARK_MAX = 100;
 export const VEHICLE_MAKE_MAX = 40;

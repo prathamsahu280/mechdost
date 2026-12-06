@@ -17,7 +17,14 @@ const INPUT = {
   locale: 'en',
   idempotencyKey: 'pay-online-test-000001',
   lines: [{ sku: 'SKU-1', qty: 1 }],
-  address: { contactName: 'Ravi', contactPhone: '+919876543210', line1: 'House 12', pincode: '492004' },
+  address: {
+    contactName: 'Ravi',
+    contactPhone: '+919876543210',
+    line1: 'House 12',
+    line2: 'Pandri',
+    landmark: null,
+    pincode: '492004',
+  },
 };
 const HANDLE = { keyId: 'rzp_test_Fake', orderId: 'order_Fake000001', amountPaise: 48900, currency: 'INR' };
 

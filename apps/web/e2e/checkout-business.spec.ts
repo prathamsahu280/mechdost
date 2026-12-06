@@ -15,7 +15,8 @@ async function toCheckout(page: Page, prefix = '') {
 async function fillDelivery(page: Page) {
   await page.getByLabel('Full name').fill('Ravi Sahu');
   await page.getByLabel('Mobile number').fill('9876543210');
-  await page.getByLabel('Delivery address').fill('C-605 Salasar Greens, Sarona, Raipur');
+  await page.getByLabel('Flat / house no., building').fill('C-605 Salasar Greens');
+  await page.getByLabel('Street, area / locality').fill('Sarona, Raipur');
   await page.getByLabel('PIN code').fill('492099');
   await page.getByLabel(/I agree to share/).check();
 }

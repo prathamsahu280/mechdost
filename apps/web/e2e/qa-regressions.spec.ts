@@ -225,7 +225,7 @@ test('U6: checkout starts from the signed-in customer’s details and default ad
   await expect(page.getByLabel('Full name')).toHaveValue('Ravi Sahu');
   await expect(page.getByLabel('Mobile number')).toHaveValue('9876543210');
   await expect(page.getByLabel('PIN code')).toHaveValue('492099');
-  await expect(page.getByLabel('Delivery address')).not.toHaveValue('');
+  await expect(page.getByLabel('Flat / house no., building')).not.toHaveValue('');
 });
 
 test('U11: only the customer sees the delivery code, never the shop', async ({ page }) => {
