@@ -488,7 +488,7 @@ describe('WhatsApp reply format', () => {
       { phoneNumberId: '1234', accessToken: 'EAAG-test-token-123456', apiVersion: 'v23.0' },
       {
         fetchImpl: ((url: string, init: RequestInit) => {
-          calls.push({ url, body: String(init.body) });
+          calls.push({ url, body: typeof init.body === 'string' ? init.body : '' });
           return Promise.resolve(
             new Response(JSON.stringify({ messages: [{ id: 'wamid.X' }] }), { status: 200 }),
           );

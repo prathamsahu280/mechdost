@@ -106,7 +106,9 @@ export async function globalPhonesSetting(db: Tx, key: SettingKey): Promise<stri
 /** Phone numbers never go into the audit log in full (rule 16): `+91•••••3210`. */
 const auditValue = (key: SettingKey, value: unknown): unknown =>
   OPERATIONAL_SETTINGS[key].kind === 'phones' && Array.isArray(value)
-    ? value.map((v) => (typeof v === 'string' ? `${v.slice(0, 3)}•••••${v.slice(-4)}` : v))
+    ? (value as unknown[]).map((v): unknown =>
+        typeof v === 'string' ? `${v.slice(0, 3)}•••••${v.slice(-4)}` : v,
+      )
     : value;
 
 /** Create (`expectedVersion` null) or change the global value or one city's override. */

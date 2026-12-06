@@ -100,20 +100,32 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
 
   try {
     const gate = await whatsAppAutoReplyGate(deps.db, job.phone);
-    if (!gate.on || !gate.allowed) return void (await skip('switch_off'));
-    if (!insideServiceWindow(job.inboundAt, now)) return void (await skip('window_closed'));
+    if (!gate.on || !gate.allowed) {
+      await skip('switch_off');
+      return;
+    }
+    if (!insideServiceWindow(job.inboundAt, now)) {
+      await skip('window_closed');
+      return;
+    }
 
-    if (job.kind === 'handoff_ack')
-      return await send(fixedText(style, 'srv_wa_handoff'), 'handoff_ack', { release: false });
+    if (job.kind === 'handoff_ack') {
+      await send(fixedText(style, 'srv_wa_handoff'), 'handoff_ack', { release: false });
+      return;
+    }
 
     if (job.kind === 'media') {
-      if (await mediaPromptSentSince(deps.db, job.threadId, new Date(now.getTime() - WA_MEDIA_PROMPT_GAP_MS)))
-        return void (await skip('media_throttled', false));
-      return await send(fixedText(style, 'srv_wa_media'), 'media_prompt', { release: false });
+      const since = new Date(now.getTime() - WA_MEDIA_PROMPT_GAP_MS);
+      if (await mediaPromptSentSince(deps.db, job.threadId, since)) await skip('media_throttled', false);
+      else await send(fixedText(style, 'srv_wa_media'), 'media_prompt', { release: false });
+      return;
     }
 
     const question = job.question?.trim() ?? '';
-    if (question === '') return void (await skip('error'));
+    if (question === '') {
+      await skip('error');
+      return;
+    }
     const key = waNumberKey(job.phone);
     let allowed: boolean;
     try {
@@ -122,7 +134,10 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
       if (!(err instanceof RateLimitUnavailable)) throw err;
       allowed = false;
     }
-    if (!allowed) return void (await skip('rate_limited'));
+    if (!allowed) {
+      await skip('rate_limited');
+      return;
+    }
 
     const history = await whatsAppConversation(deps.db, {
       threadId: job.threadId,
@@ -154,23 +169,17 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
       // The model's own words when it answered (it was told to say a person will reply here); if it pointed to the
       // support number instead (this very chat), the fixed "passed to the team" line follows. Else the fixed text.
       const handedOver = fixedText(style, 'srv_wa_handoff');
+      const answer = formatWhatsAppReply(r, deps.siteOrigin);
       const body =
-        r.kind === 'answer'
-          ? `${formatWhatsAppReply(r, deps.siteOrigin)}${
-              mentionsSupport(r.reply)
-                ? `
-
-${handedOver}`
-                : ''
-            }`
-          : handedOver;
-      return await send(body, r.kind === 'capped' ? 'capped' : 'handoff', {
+        r.kind === 'answer' ? (mentionsSupport(r.reply) ? `${answer}\n\n${handedOver}` : answer) : handedOver;
+      await send(body, r.kind === 'capped' ? 'capped' : 'handoff', {
         pause: { reason: r.kind === 'capped' ? 'capped' : 'assistant', hours: gate.pauseHours },
         release: true,
         tools: r.tools.length,
       });
+      return;
     }
-    return await send(formatWhatsAppReply(r, deps.siteOrigin), r.kind === 'faq' ? 'faq' : 'answer', {
+    await send(formatWhatsAppReply(r, deps.siteOrigin), r.kind === 'faq' ? 'faq' : 'answer', {
       release: false,
       tools: r.tools.length,
     });
