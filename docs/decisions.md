@@ -5471,7 +5471,7 @@ word narrows the rows); 3+ characters work alone through `products_name_trgm_idx
   FAQ answers that linked `/business/apply` now link `/quotes/new` (deploy: `pnpm db:seed:assistant-faqs --update`).
 - **Business details:** not added as new quote fields in this change (would need a `quote_requests` migration, DTO,
   repo and admin view, and the quote form file is being edited in parallel). The quote note placeholder now asks for
-  business name and type (garage, fleet or shop) and GSTIN; checkout already takes a buyer GSTIN. Structured fields
+  business name and type (garage, fleet or retailer) and GSTIN; checkout already takes a buyer GSTIN. Structured fields
   queued as Q-TRADE-1.
 - **Kept:** the `business_applications` / `trade_accounts` tables, events, admin queue (review, approve, reject, close,
   revoke, restore), emails, the trade badge and checkout GSTIN prefill for accounts already verified. The API

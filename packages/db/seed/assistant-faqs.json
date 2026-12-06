@@ -1151,9 +1151,9 @@
       "hinglish": ["trade account kaise milta hai", "garage aur mechanic ke liye trade price"]
     },
     "answer": {
-      "en": "Mechanics, garages and parts shops buying larger quantities can ask for a bulk price. Share the products and quantities, and add your business name and GSTIN in the note. Our team replies in a chat with one final price. Lower trade prices come later.",
-      "hi": "ज़्यादा मात्रा में ख़रीदने वाले मैकेनिक, गैराज और पार्ट्स दुकानें थोक भाव पूछ सकते हैं। सामान और मात्रा बताएँ, और नोट में अपने व्यवसाय का नाम और GSTIN लिखें। हमारी टीम चैट में एक अंतिम दाम बताती है। कम ट्रेड दाम बाद में आएँगे।",
-      "hinglish": "Zyada quantity me kharidne wale mechanics, garages aur parts shops bulk price pooch sakte hain. Products aur quantity batayein, aur note me apne business ka naam aur GSTIN likhein. Hamari team chat me ek final price batati hai. Kam trade prices baad me aayenge."
+      "en": "Mechanics, garages and parts retailers buying larger quantities can ask for a bulk price. Share the products and quantities, and add your business name and GSTIN in the note. Our team replies in a chat with one final price. Lower trade prices come later.",
+      "hi": "ज़्यादा मात्रा में ख़रीदने वाले मैकेनिक, गैराज और पार्ट्स रिटेलर थोक भाव पूछ सकते हैं। सामान और मात्रा बताएँ, और नोट में अपने व्यवसाय का नाम और GSTIN लिखें। हमारी टीम चैट में एक अंतिम दाम बताती है। कम ट्रेड दाम बाद में आएँगे।",
+      "hinglish": "Zyada quantity me kharidne wale mechanics, garages aur parts retailers bulk price pooch sakte hain. Products aur quantity batayein, aur note me apne business ka naam aur GSTIN likhein. Hamari team chat me ek final price batati hai. Kam trade prices baad me aayenge."
     },
     "link": {
       "href": "/quotes/new",

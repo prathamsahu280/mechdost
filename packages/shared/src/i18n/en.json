@@ -1581,7 +1581,7 @@
     "phone": "Mobile number",
     "pincode": "Delivery PIN code",
     "note": "Anything else we should know? (optional)",
-    "notePlaceholder": "Business name and type (garage, fleet or shop), GSTIN, delivery date, brand preference…",
+    "notePlaceholder": "Business name and type (garage, fleet or retailer), GSTIN, delivery date, brand preference…",
     "submit": "Send request",
     "submitting": "Sending…",
     "errName": "Enter your name.",
