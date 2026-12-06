@@ -1,3 +1,11 @@
+## 2026-12-06 - Home visit: signed-in staff and partners no longer told to "sign in" (founder screen recording)
+
+Workshop finder and booking form counted only `role === 'customer'` as signed in, so an admin choosing "At my home" saw
+"Sign in to choose your address", and the sign-in page sent them back to /admin (a loop). Now any signed-in account
+counts (`signedInForBooking`; the API gives every account the implicit customer grant). The sign-in link now says
+"Sign in" (`homeService.signInForHomeLink`, en + hi) instead of the mode name. Unit test in
+`test/home-service-views.test.ts`. Next: admin search sub-items, "exide z4" product search, chatbot page links.
+
 ## 2026-12-04 - Coins moment built (founder approved coins v3 variant 4; local branch design/upgrade, not pushed)
 
 On the order page a delivered part that earned coins shows the Coins card; the Delivered pill's tick becomes the

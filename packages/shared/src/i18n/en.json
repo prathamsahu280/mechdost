@@ -5353,6 +5353,7 @@
     "noPinnedAddress": "None of your saved addresses has a map pin yet. Pin one on the map to book a home visit.",
     "addAddress": "Add or pin an address",
     "signInForHome": "Sign in to choose your address for a home visit.",
+    "signInForHomeLink": "Sign in",
     "homeNone": "No workshop comes to this address yet. You can still book at a workshop.",
     "homeFinderStart": "Choose one of your pinned addresses to see workshops that come to you.",
     "homeFinderLoading": "Looking for workshops that come to this address…",

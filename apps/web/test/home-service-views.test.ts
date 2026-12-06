@@ -146,3 +146,18 @@ describe('home servicing view helpers', () => {
     });
   });
 });
+
+describe('who may pick a home-visit address (founder recording 2026-12-06)', () => {
+  it('every signed-in account counts as signed in: the API gives each one the customer grant', async () => {
+    const { signedInForBooking } = await import('../src/lib/home-service-views');
+    for (const role of ['customer', 'admin', 'workshop', 'shop', 'delivery_agent'] as const)
+      expect(signedInForBooking(role)).toBe(true);
+    expect(signedInForBooking(null)).toBe(false);
+    expect(signedInForBooking(undefined)).toBe(false);
+  });
+
+  it('the sign-in link says "Sign in", not the mode name', () => {
+    expect(en.homeService.signInForHomeLink).toBe('Sign in');
+    expect(hi.homeService.signInForHomeLink).not.toBe(hi.homeService.modeHome);
+  });
+});

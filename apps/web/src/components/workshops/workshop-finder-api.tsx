@@ -11,7 +11,7 @@ import { useSession } from '@/demo/session';
 import { AUTH_MODE } from '@/lib/auth/mode';
 import { track } from '@/lib/analytics';
 import { formatPrice } from '@/lib/format';
-import { visitFeeGstPaise } from '@/lib/home-service-views';
+import { signedInForBooking, visitFeeGstPaise } from '@/lib/home-service-views';
 import { mapUi } from '@/lib/map-ui';
 import type { NearbyQuery } from '@/lib/service-api';
 import { fromPaise, serviceErrorKey } from '@/lib/service-views';
@@ -57,7 +57,7 @@ export function WorkshopFinderApi() {
   const [choosing, setChoosing] = useState(false);
   const [mode, setMode] = useState<ServiceMode>('workshop');
   const [addressId, setAddressId] = useState('');
-  const signedIn = useSession()?.role === 'customer';
+  const signedIn = signedInForBooking(useSession()?.role);
   const home = mode === 'home';
   const addresses = useHomeAddresses(home && signedIn && AUTH_MODE === 'firebase');
   const homeAddress =

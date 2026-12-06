@@ -129,7 +129,7 @@ export function HomeAddressPicker({
       <div>
         <p className="text-sm text-ink">{t('signInForHome')}</p>
         <Link href={`${prefix}/login?next=${encodeURIComponent(here)}`} className={link}>
-          {t('modeHome')}
+          {t('signInForHomeLink')}
         </Link>
       </div>
     );

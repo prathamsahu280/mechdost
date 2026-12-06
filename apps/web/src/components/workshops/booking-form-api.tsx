@@ -11,7 +11,7 @@ import { useSession } from '@/demo/session';
 import { AUTH_MODE } from '@/lib/auth/mode';
 import { track } from '@/lib/analytics';
 import { formatPrice } from '@/lib/format';
-import { homeErrorKey } from '@/lib/home-service-views';
+import { homeErrorKey, signedInForBooking } from '@/lib/home-service-views';
 import { istDate, newIdempotencyKey, rangeOf, serviceErrorKey, servicesFor } from '@/lib/service-views';
 import { useSavedVehicleChips } from '@/lib/saved-vehicle-chips';
 import { trackPickCompleted, VehiclePicker } from '../vehicles/vehicle-picker';
@@ -97,7 +97,7 @@ export function BookingFormApi({
   const [selected, setSelected] = useState<string[]>([]);
   // Vehicle picker (founder 2026-12-01): catalogue make and model, "Other" to type, My Garage chips when signed in.
   const [pick, setPick] = useState<VehiclePick | null>(null);
-  const signedIn = useSession()?.role === 'customer';
+  const signedIn = signedInForBooking(useSession()?.role);
   const savedChips = useSavedVehicleChips(AUTH_MODE === 'firebase' && signedIn, locale);
   const addresses = useHomeAddresses(Boolean(workshop?.home) && signedIn && AUTH_MODE === 'firebase');
   const address =

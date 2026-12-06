@@ -140,3 +140,13 @@ export function parseHomeSettingsInput(
   if (feePaise === null || feePaise > maxFeePaise) return { ok: false, field: 'fee' };
   return { ok: true, radiusKm: Number(km), feePaise };
 }
+
+/**
+ * Whether the person counts as signed in on the workshop finder and booking form (founder recording 2026-12-06): any
+ * signed-in account, staff and partners too, since the API gives every account the implicit customer grant
+ * (`repo/rbac.ts`). Checking `role === 'customer'` told a signed-in admin to "sign in", and the sign-in page then
+ * sent them back to their portal: a loop.
+ */
+export function signedInForBooking(role: string | null | undefined): boolean {
+  return role !== null && role !== undefined;
+}
