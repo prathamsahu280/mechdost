@@ -5502,3 +5502,8 @@ word narrows the rows); 3+ characters work alone through `products_name_trgm_idx
   markdown marks are removed first, then URLs (any `scheme://`), `www.` and e-mail addresses are dropped and every dot
   followed by a letter (any script) becomes a space; each piece of the reply between server-inserted links is made
   plain separately. Tests: `_evil.com`, `evil．com`, `` `evil`.com ``, `эвил.рф`.
+- **Third security review (2026-12-07):** `neutraliseLinkable` is now a deny-by-default linear tokeniser (input cut at
+  4,000 characters, NFKC, invisible format characters removed, split on whitespace; a token containing a scheme
+  separator or "www" is dropped; a token with "@", a dot before a letter, an IP address or a port after a dotted part
+  has every dot, colon and "@" turned into a space). No backtracking regexes; a 100k-character adversarial string
+  finishes under 50 ms (test).

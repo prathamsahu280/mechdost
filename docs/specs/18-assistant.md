@@ -169,7 +169,8 @@ model); unknown numbers get public answers only (the tools return `sign_in_requi
 
 **WhatsApp text** (`whatsapp-format.ts`): every address the model or an FAQ wrote is removed (`stripWrittenUrls`,
 markdown links keep their words); bare host names and e-mail addresses in any text we did not build (model, FAQ,
-partner shop/workshop names on cards, labels) are made plain (`neutraliseLinkable`, after NFKC and after markdown marks are removed: URLs, `www.` and e-mail
+partner shop/workshop names on cards, labels) are made plain (`neutraliseLinkable`, a linear deny-by-default tokeniser: input cut at 4,000 characters, invisible
+format characters removed, IP addresses and host:port covered, after NFKC and after markdown marks are removed: URLs, `www.` and e-mail
 addresses dropped, every dot followed by a letter in any script becomes a space, so "cheap-parts.xyz", "_evil.com",
 "evil．com", "`evil`.com" and "эвил.рф" are all plain); WhatsApp's autolinker can only link our own addresses; page citations resolve through `resolvePageLinks` (allowlist, role aware) and become
 "Name (https://mechdost.com/path)"; product / workshop / order cards and the FAQ link follow as lines; only

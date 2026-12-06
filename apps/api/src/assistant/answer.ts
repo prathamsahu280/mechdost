@@ -21,7 +21,7 @@ import { AssistantUnavailableError, type AssistantModel } from './provider';
 import { paiseToMicro, type AssistantRuntime } from './runtime';
 import type { AssistantData, ToolContext } from './tools';
 import { buildUserContext } from './user-context';
-import { neutraliseLinkable, toWhatsAppMarks } from './whatsapp-format';
+import { NEUTRALISE_MAX, neutraliseLinkable, toWhatsAppMarks } from './whatsapp-format';
 
 /**
  * The one assistant pipeline (spec 18), shared by the website chat (`routes/assistant.ts`) and WhatsApp
@@ -117,7 +117,9 @@ const HANDOFF_MARK = /\s*\[\[\s*handoff\s*\]\]\s*/iu;
  */
 export function stripWrittenUrls(text: string): string {
   // Markdown marks go first: a backtick or `**` must not join a host back together after the check.
-  return neutraliseLinkable(toWhatsAppMarks(text).replace(/\[([^\]\n]{1,200})\]\([^)\s]{0,500}\)/gu, '$1'))
+  return neutraliseLinkable(
+    toWhatsAppMarks(text.slice(0, NEUTRALISE_MAX)).replace(/\[([^\]\n]{1,200})\]\([^)\s]{0,500}\)/gu, '$1'),
+  )
     .replace(/[ \t]{2,}/gu, ' ')
     .replace(/\s+([.,!?।])/gu, '$1')
     .trim();

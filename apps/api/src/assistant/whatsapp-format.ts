@@ -9,21 +9,67 @@ import type { AnswerResult } from './answer';
  * - product / workshop / order cards (server-built paths from tool results) and the FAQ's own link follow as lines;
  * - every address is the site origin + a strict site path, nothing else; the whole reply is capped at `WA_REPLY_MAX`.
  */
+/** Longest text the link rules look at (replies are ≤ 1,500 characters; anything longer is cut, never scanned). */
+export const NEUTRALISE_MAX = 4_000;
+const DOT_CHARS = new Set(['.', '。', '．', '｡']);
+const LETTER = /[\p{L}\p{M}]/u;
+const DIGIT = /\p{Nd}/u;
+
 /**
  * Text WhatsApp would make tappable, made plain (security reviews 2026-12-07). For every piece of text we did not build
  * ourselves: model output, FAQ answers, and the partner / admin-controlled card titles, subtitles and labels. Only
- * `siteUrl` output is ever linkable. Rules, after NFKC (full-width "．" becomes ".", "｡" becomes "。"):
- * - full URLs (any `scheme://`) and `www.` addresses and e-mail addresses are removed;
- * - every dot followed by a letter (any script) becomes a space: "cheap-parts.xyz" → "cheap-parts xyz",
- *   "_evil.com", "эвил.рф" alike. Decimals ("12.5V") are kept. No word-boundary tricks, so no prefix can slip past.
+ * `siteUrl` output is ever linkable. Input is cut at `NEUTRALISE_MAX`, NFKC-normalised (full-width "．" becomes "."),
+ * invisible format characters (\p{Cf}: zero-width joiners…) removed, then split on whitespace. Per token:
+ * - containing "://" or "www": dropped;
+ * - link-like (`linkLike`: "@", a dot before a letter in any script, an IP address, a port after a dotted part):
+ *   every dot, colon and "@" becomes a space ("cheap-parts.xyz" → "cheap-parts xyz", "1.2.3.4:8080" → "1 2 3 4 8080");
+ * - anything else unchanged (decimals such as "12.5V" stay).
  */
 export function neutraliseLinkable(text: string): string {
-  return text
+  // Deny by default, linear (third security review 2026-12-07): no backtracking regexes, one pass per token.
+  const clean = text
+    .slice(0, NEUTRALISE_MAX)
     .normalize('NFKC')
-    .replace(/[\p{L}\p{N}+.-]+:\/\/\S*/gu, '')
-    .replace(/www[.。]\S*/giu, '')
-    .replace(/\S+@\S+[.。]\S+/gu, '')
-    .replace(/[.。](?=[\p{L}\p{M}])/gu, ' ');
+    .slice(0, NEUTRALISE_MAX)
+    .replace(/\p{Cf}/gu, '');
+  return clean
+    .split(/(\s+)/u)
+    .map((token) => {
+      if (token === '' || /^\s+$/u.test(token)) return token;
+      const lower = token.toLowerCase();
+      // Addresses with a scheme or www: dropped whole.
+      if (lower.includes('://') || lower.includes('www')) return '';
+      return linkLike(token) ? replaceSeparators(token) : token;
+    })
+    .join('');
+}
+
+/**
+ * One token WhatsApp could turn into a link: an "@", a dot followed by a letter (any script), four dotted number
+ * groups (an IP address), or a port (":" + digits) after a dotted part. One left-to-right pass over the code points.
+ */
+function linkLike(token: string): boolean {
+  if (token.includes('@')) return true;
+  const chars = Array.from(token);
+  let numericDots = 0;
+  let sawDot = false;
+  for (let i = 0; i < chars.length; i += 1) {
+    const c = chars[i] ?? '';
+    const next = chars[i + 1] ?? '';
+    const prev = chars[i - 1] ?? '';
+    if (DOT_CHARS.has(c)) {
+      sawDot = true;
+      if (LETTER.test(next)) return true;
+      if (DIGIT.test(prev) && DIGIT.test(next)) numericDots += 1;
+      if (numericDots >= 3) return true;
+    } else if (c === ':' && sawDot && DIGIT.test(next)) return true;
+  }
+  return false;
+}
+
+/** Every dot, colon and "@" of a link-like token becomes a space ("cheap-parts.xyz" → "cheap-parts xyz"). */
+function replaceSeparators(token: string): string {
+  return Array.from(token, (c) => (DOT_CHARS.has(c) || c === ':' || c === '@' ? ' ' : c)).join('');
 }
 
 /** Markdown marks first (a backtick or `**` could join a host back together), then the link rules. */

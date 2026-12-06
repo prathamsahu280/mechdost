@@ -415,6 +415,21 @@ describe('WhatsApp reply format', () => {
     expect(
       formatWhatsAppReply({ reply: 'see `evil`.com', links: [], cards: [], faqLink: null }, ORIGIN),
     ).not.toMatch(/evil\.com/u);
+    // Third review: IP addresses, host:port, zero-width-joined hosts, e-mails.
+    expect(neutraliseLinkable('open 1.2.3.4 or 1.2.3.4:8080/x now')).toBe(
+      'open 1 2 3 4 or 1 2 3 4 8080/x now',
+    );
+    expect(neutraliseLinkable('shop.example:8080/deal')).not.toMatch(/[.:]/u);
+    expect(neutraliseLinkable('evil​.‍com and e⁠vil.com')).not.toMatch(/\.c/u);
+    expect(neutraliseLinkable('write to someone@example.in')).not.toMatch(/@|\.in/u);
+    expect(neutraliseLinkable('Battery 12.5V, 35Ah, ₹4,200.')).toBe('Battery 12.5V, 35Ah, ₹4,200.');
+    // Linear: a 100k-character adversarial string (the old e-mail rule backtracked) is cut and done fast.
+    const attack = `${'a@'.repeat(25_000)}${'x.'.repeat(25_000)}`;
+    const t0 = performance.now();
+    const cut = neutraliseLinkable(attack);
+    expect(performance.now() - t0).toBeLessThan(50);
+    expect(cut.length).toBeLessThanOrEqual(4_000);
+    expect(cut).not.toMatch(/@|\.[a-z]/u);
     // Partner / admin text in cards and labels is neutralised too; only our own links stay linkable.
     const text = formatWhatsAppReply(
       {
