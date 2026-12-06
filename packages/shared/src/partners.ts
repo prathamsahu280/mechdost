@@ -9,7 +9,12 @@ import { isGstEnrolmentNumber, isGstin } from './gst';
 // The code lists live in a Zod-free module so browser code (the demo store on every page) can use them without
 // pulling Zod into the page bundle (JS budget, spec 16; CI 2026-11-13).
 export * from './partner-codes';
-import { GST_STATUSES, LOCATION_SOURCES, MECHANIC_SERVICE_RADII_KM } from './partner-codes';
+import {
+  GST_STATUSES,
+  LOCATION_SOURCES,
+  MECHANIC_SERVICE_RADII_KM,
+  WORKSHOP_APPLICANT_ROLES,
+} from './partner-codes';
 import { USTAAD_SEGMENT_CODES, USTAAD_SPECIALITY_CODES, USTAAD_WORK_CODES } from './ustaad/codes';
 
 /** At most this many products on one application (a large shop can add more after approval). */
@@ -119,3 +124,9 @@ export type MyMechanicApplication = z.infer<typeof MyMechanicApplicationSchema>;
 /** The answer to a mechanic application: its reference and status. */
 export const MechanicApplicationReceivedSchema = z.object({ code: z.string(), status: z.string() });
 export type MechanicApplicationReceived = z.infer<typeof MechanicApplicationReceivedSchema>;
+
+/**
+ * "Are you the workshop's owner or manager?" (founder 2026-12-06): required on a workshop application. The workshop
+ * application is still a demo-store form (no `POST` for it yet, Q111); the future endpoint validates with this.
+ */
+export const WorkshopApplicantRoleSchema = z.enum(WORKSHOP_APPLICANT_ROLES);

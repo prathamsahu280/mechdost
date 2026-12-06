@@ -122,7 +122,7 @@ export function UstaadJoinFlow({
   const heading = useRef<HTMLHeadingElement>(null);
   const form = useRef<HTMLFormElement>(null);
   const moved = useRef(false);
-  // Founder 2026-11-30: only workshops (owner, staff) and approved mechanics may join; say so before the five steps.
+  // Founder 2026-12-06: only approved mechanics may join (workshop grants no longer count); say so before the five steps.
   const [notEligible, setNotEligible] = useState(false);
   const [staff2fa, setStaff2fa] = useState(false);
   useEffect(() => {

@@ -1,15 +1,9 @@
 import { WorkshopPortal } from '@/components/portal/workshop-portal';
-import { WorkshopNetworkCard } from '@/components/portal/workshop/workshop-network-card';
 
 /**
- * Workshop portal, Today tab: tiles, new requests, roadside offers (design 2026-11-27 § 6.1); below them the way into
- * the Mechanic Network for the owner and staff (founder 2026-11-30).
+ * Workshop portal, Today tab: tiles, new requests, roadside offers (design 2026-11-27 § 6.1). The Mechanic Network card
+ * that sat below them is gone (founder 2026-12-06: no Mechanic Network for workshop owners).
  */
 export default function WorkshopTodayPage() {
-  return (
-    <>
-      <WorkshopPortal tab="today" />
-      <WorkshopNetworkCard />
-    </>
-  );
+  return <WorkshopPortal tab="today" />;
 }

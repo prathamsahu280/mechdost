@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { InviteSchema, SellerApplicationSchema } from '../src/partners';
+import {
+  InviteSchema,
+  SellerApplicationSchema,
+  WORKSHOP_APPLICANT_ROLES,
+  WorkshopApplicantRoleSchema,
+  isWorkshopApplicantRole,
+} from '../src/partners';
 
 const valid = {
   name: 'Ravi Sahu',
@@ -62,5 +68,17 @@ describe('seller application (design 2026-11-13)', () => {
     expect(
       InviteSchema.safeParse({ name: 'Asha', email: 'asha@example.com', phone: '5812345670' }).success,
     ).toBe(false);
+  });
+});
+
+describe('workshop applicant role (founder 2026-12-06)', () => {
+  it('is a code: owner or manager, nothing else', () => {
+    expect(WORKSHOP_APPLICANT_ROLES).toEqual(['owner', 'manager']);
+    expect(WorkshopApplicantRoleSchema.parse('owner')).toBe('owner');
+    expect(WorkshopApplicantRoleSchema.parse('manager')).toBe('manager');
+    for (const bad of ['Owner', 'staff', '', null, undefined])
+      expect(WorkshopApplicantRoleSchema.safeParse(bad).success, String(bad)).toBe(false);
+    expect(isWorkshopApplicantRole('manager')).toBe(true);
+    expect(isWorkshopApplicantRole('mechanic')).toBe(false);
   });
 });

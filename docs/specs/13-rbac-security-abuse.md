@@ -282,6 +282,15 @@ Earlier sign-ins without the claim are not listed and are ended only by "Sign ou
   the new permission `agreements:publish` (super admin only, founder 2026-12-03, Q-ADM-B4; run the RBAC sync,
   `pnpm db:seed`, after deploying so the super admin role gets it). Staff Mechanic Network routers answer `STAFF_2FA_REQUIRED` for a withheld staff
   grant (`assertAnyPermission`).
+- **Mechanic Network: no access for workshop roles (founder 2026-12-06, reverses 2026-11-30; spec 23 "Eligibility").**
+  Role matrix for `/v1/ustaad/*` member routes: `workshop_owner` / `workshop_staff` alone → `GET /ustaad/me` and
+  `POST /ustaad/join` 403 `USTAAD_NOT_ELIGIBLE`, every member route the generic 404 (no existence leak); an approved,
+  not suspended mechanic application (`ustaadEligibilityOf`) → 200, also when the same account holds a workshop grant
+  (Q-USTAAD-WS-1); plain customer → as workshop roles; staff → unchanged (preview / read-only view). Checked in the API
+  on every request (fresh read, never the session cache); the web only hides links (header, footer, account menu, dock
+  tab, workshop portal card, search, assistant). The workshop portal's "Confirm your mechanics"
+  (`/v1/workshop/ustaad/attestations`, `service_menu:write`) stays: it is a workshop duty, not network access. Tests:
+  `apps/api/test/ustaad-eligibility-api.test.ts` (role-leak rows), `packages/db/test/ustaad-eligibility.test.ts`.
 - **Mechanic Network read-only staff view (2026-12-03, Q-U-STAFF1; spec 23 § 21-SV):** staff with `ustaad:read` or
   `ustaad:moderate` who are not network members pass the member guard only for `GET` on one shared allowlist
   (`packages/shared/src/ustaad/staff-read.ts`) and get 403 `USTAAD_STAFF_READ_ONLY` on every other member route

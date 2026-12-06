@@ -3,7 +3,9 @@ import { publicCode } from '@mechdost/shared/ids';
 import {
   APPLICATION_REJECT_REASONS,
   SellerApplicationSchema,
+  isWorkshopApplicantRole,
   type SellerApplication,
+  type WorkshopApplicantRole,
 } from '@mechdost/shared/partners';
 import { OPERATIONAL_SETTINGS } from '@mechdost/shared/settings';
 import { USTAAD_SEGMENT_CODES, USTAAD_WORK_CODES } from '@mechdost/shared/ustaad/codes';
@@ -677,6 +679,8 @@ export interface ApplicationDetail {
     areas: string[];
   } | null;
   details: string | null;
+  /** Workshop applications (founder 2026-12-06): `owner` or `manager`; null on older rows and other kinds. */
+  applicantRole: WorkshopApplicantRole | null;
   reasonCode: string | null;
   createdAt: string;
 }
@@ -714,6 +718,7 @@ export async function getApplication(
     years_claimed: number | null;
     service_radius_km: number | null;
     details: string | null;
+    applicant_role: string | null;
     created_at: string;
     city_id: string;
   }>(
@@ -764,6 +769,7 @@ export async function getApplication(
         }
       : null,
     details: a.details,
+    applicantRole: isWorkshopApplicantRole(a.applicant_role) ? a.applicant_role : null,
     reasonCode: a.reason_code,
     createdAt: new Date(a.created_at).toISOString(),
   };

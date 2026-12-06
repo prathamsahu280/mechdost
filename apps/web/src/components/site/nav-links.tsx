@@ -17,7 +17,7 @@ export interface NavItem {
   icon: ReactNode;
   /** Roadside help (spec 22): drawn in the accent colour so it stands out from the other destinations. */
   emphasis?: boolean;
-  /** Dock only: `tab-member-only` / `tab-guest-only` (CSS swap for Mechanic Network members, globals.css). */
+  /** Pre-paint visibility class (globals.css): dock `tab-member-only` / `tab-guest-only`, header `net-hide-workshop`. */
   className?: string;
 }
 
@@ -36,7 +36,7 @@ export function NavLinks({ label, items }: { label: string; items: readonly NavI
         {items.map((item) => {
           const active = isActive(pathname, item.href, item.key === 'home', item.activePrefix);
           return (
-            <li key={item.key}>
+            <li key={item.key} className={item.className}>
               <Link
                 href={item.href}
                 aria-current={active ? 'page' : undefined}

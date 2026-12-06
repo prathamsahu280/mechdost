@@ -29,24 +29,24 @@ Devanagari for Hindi), light and dark themes, WCAG 2.2 AA. The demo's own colour
 
 ### Founder rulings (2026-11-26, binding)
 
-| Topic            | Ruling                                                                                                                                                                              |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Scope            | Everything at once: feed incl. stories and short video, Q&A, jobs, Discover, mentorship, hashtags, follow/connect, garage pin + zones, smart correction, moderation, admin settings |
-| Names            | Juniors **Chhotu**, experts **Ustaad** with levels **Naya → Pakka → Bada → Master**; level rules are the founder's demo rules (followers count)                                     |
-| Age              | **No age check** (no age screen, no date of birth, no age column). Legal cost recorded in decisions 2026-11-26                                                                      |
-| Currency         | **Izzat** = reputation, never spendable; **MechDost Coins** (spec 20, discount only) are the only reward. No other currency                                                         |
-| Verification     | Garage owner confirms + Ustaad vouch; **MechDost staff give final approval**; certificate upload not decided (off)                                                                  |
-| Who can join     | **Linked accounts only (founder 2026-11-30):** workshop owners and their workshop staff, and people whose mechanic application staff approved. Never a plain customer               |
-| Out of scope     | Udhaar/credit, job card / GST invoice for mechanics, trade prices: **decide later** (PENDING #25–#27)                                                                               |
-| Location         | Default = area name + rough circle; **exact pin only if the mechanic opts in**                                                                                                      |
-| Short video      | Up to **180 s**, admin-configurable                                                                                                                                                 |
-| Counts           | Like and follower counts **visible**                                                                                                                                                |
-| Audience         | Network visible to **mechanics only** (locked); reach **within Chhattisgarh**                                                                                                       |
-| Moderation       | New staff role **`community_manager`**                                                                                                                                              |
-| Promotions       | **MechDost's own** only, labelled **Sponsored / प्रायोजित**; no outside advertisers                                                                                                  |
-| Smart correction | Both modes (suggest before posting; auto-fix keeping the original) and off; admin picks the default                                                                                 |
-| Language         | UI Hindi + English; voice notes in any language                                                                                                                                     |
-| Configurability  | Every rule and threshold admin-configurable (hard rule 8)                                                                                                                           |
+| Topic            | Ruling                                                                                                                                                                                        |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Scope            | Everything at once: feed incl. stories and short video, Q&A, jobs, Discover, mentorship, hashtags, follow/connect, garage pin + zones, smart correction, moderation, admin settings           |
+| Names            | Juniors **Chhotu**, experts **Ustaad** with levels **Naya → Pakka → Bada → Master**; level rules are the founder's demo rules (followers count)                                               |
+| Age              | **No age check** (no age screen, no date of birth, no age column). Legal cost recorded in decisions 2026-11-26                                                                                |
+| Currency         | **Izzat** = reputation, never spendable; **MechDost Coins** (spec 20, discount only) are the only reward. No other currency                                                                   |
+| Verification     | Garage owner confirms + Ustaad vouch; **MechDost staff give final approval**; certificate upload not decided (off)                                                                            |
+| Who can join     | **Approved mechanics only (founder 2026-12-06, reverses 2026-11-30):** people whose mechanic application staff approved. A workshop owner or staff grant never counts; never a plain customer |
+| Out of scope     | Udhaar/credit, job card / GST invoice for mechanics, trade prices: **decide later** (PENDING #25–#27)                                                                                         |
+| Location         | Default = area name + rough circle; **exact pin only if the mechanic opts in**                                                                                                                |
+| Short video      | Up to **180 s**, admin-configurable                                                                                                                                                           |
+| Counts           | Like and follower counts **visible**                                                                                                                                                          |
+| Audience         | Network visible to **mechanics only** (locked); reach **within Chhattisgarh**                                                                                                                 |
+| Moderation       | New staff role **`community_manager`**                                                                                                                                                        |
+| Promotions       | **MechDost's own** only, labelled **Sponsored / प्रायोजित**; no outside advertisers                                                                                                            |
+| Smart correction | Both modes (suggest before posting; auto-fix keeping the original) and off; admin picks the default                                                                                           |
+| Language         | UI Hindi + English; voice notes in any language                                                                                                                                               |
+| Configurability  | Every rule and threshold admin-configurable (hard rule 8)                                                                                                                                     |
 
 ### Provider rulings (coordinator, 2026-11-26, binding)
 
@@ -111,7 +111,9 @@ read the allow-listed GET member routes read-only in their city scope and get 40
 other member route.
 
 **Workshop owner / staff** (existing grants): see "Confirm your mechanics" in the workshop portal (attestations for
-their workshops only; foreign ids 404) and may post jobs for their workshop when they are also members.
+their workshops only; foreign ids 404; a workshop portal duty, kept on 2026-12-06) and may post jobs for their
+workshop only when they are also members, which since 2026-12-06 needs their own approved mechanic application
+(Q-USTAAD-WS-1). The workshop grant alone gives **no** Mechanic Network access.
 
 **Staff role `community_manager`** (new, `staff: true`, scope `city` like `city_manager`; a grant with no city covers
 all cities): moderation and verification. Permissions:
@@ -294,13 +296,18 @@ Founder: "there should be option so the mechanics can atleast find the mechanic 
 The network pages stay behind the API gate; the main site now points to one public page, `/mechanics` (always
 available, never gated, in the sitemap): what the network is (ask an Ustaad, fix logs and tips, jobs, learn, izzat and
 levels), an honest status ("Opening soon" while `ustaad.access` is not `open`, "Open now" when it is), who can join
-(workshop owners and their staff, mechanics whose application was approved; ruling 2026-11-30) and one primary
+(mechanics whose application was approved; ruling 2026-12-06, workshop owners and staff no longer) and one primary
 action chosen by `mechanicsCta` (`apps/web/src/lib/mechanics-entry.ts`): signed out → "Apply as a mechanic"
 (`/partners/apply/mechanic`) plus "Already a member? Sign in"; `GET /v1/ustaad/me` answers → "Open Mechanic
-Network" (`/ustaad`); a workshop account → "Open" once the network is open, else a short "your workshop gets you in"
-line; any other signed-in account → apply. Links to it: the header ("Mechanics", ≥ 1024 px, after "For business";
-the tab bar is unchanged), the fourth home audiences card, the footer "For business" column, the account menu
-(customers and workshop accounts) and a card on the workshop portal Today tab. Click ids: spec 12. This replaces the
+Network" (`/ustaad`); a workshop account the API refuses → "The Mechanic Network is for individual mechanics.
+Workshop accounts do not get access." with one action "Go to your workshop portal" (`mechanics_workshop_portal`;
+2026-12-06, replaces "your workshop gets you in"); any other signed-in account → apply. Links to it: the header
+("Mechanics", ≥ 1024 px, after "For business"; the tab bar is unchanged), the fourth home audiences card, the footer
+"For business" column and the account menu (customers, staff, and members). Since 2026-12-06 the header and footer
+links are hidden before paint for a workshop account that is not also a member (`.net-hide-workshop`), the account
+menu row needs the customer role or the `mechanic` grant, the dock "Network" tab is for the `mechanic` kind only, the
+workshop portal Today card is removed, and the header search and assistant never offer `/mechanics` or `/ustaad` to a
+workshop account (`canSeeDestination`, `canOfferPage`). Click ids: spec 12. This replaces the
 § 4a rule that the main site makes "no mention of the network" during `off`/`staff_preview` (decision 2026-11-30).
 
 ## 5. Screens (mobile first; route group `apps/web/src/app/[locale]/ustaad/`)
@@ -976,9 +983,13 @@ interface SmartCorrectionEngine {
 - **Response.** `{ mode, engine, text, original, changed, changes, segments[] }`; `engine` null and the text unchanged
   when the mode is `off` or the language is switched off. Mode = network default, or (when
   `correction.member_can_change`) the request's mode, else the member's own; a member's own `off` always wins.
-- **Eligibility (founder 2026-11-30).** After the access gate: `ustaadEligibilityOf` (db) = a `workshop_owner` /
-  `workshop_staff` grant on a workshop that is not suspended, **or** a mechanic `partner_applications` row with
-  `status = approved` filed by this account (`applicant_user_id`). `POST /ustaad/join` and `GET /ustaad/me` answer 403
+- **Eligibility (founder 2026-11-30; narrowed 2026-12-06).** After the access gate: `ustaadEligibilityOf` (db) = a
+  mechanic `partner_applications` row with `status = approved`, `standing <> 'suspended'`, filed by this account
+  (`applicant_user_id`). **Since 2026-12-06 a `workshop_owner` / `workshop_staff` grant no longer counts** ("We won't
+  give Mechanic Network access to workshop owners"); a person who is both keeps access through the mechanic approval
+  alone (Q-USTAAD-WS-1). Workshop members who joined under the old rule are treated as not members at once (row and
+  content kept). Role-leak tests: `apps/api/test/ustaad-eligibility-api.test.ts`,
+  `packages/db/test/ustaad-eligibility.test.ts`. `POST /ustaad/join` and `GET /ustaad/me` answer 403
   `USTAAD_NOT_ELIGIBLE` without it (staff join needs it too); every member route (`requireUstaadMember`,
   `requireUstaadMemberAnyStanding`) answers the generic 404 for a member who lost the link (row and content kept) —
   staff in a staff session preview without a link. It combines with `ustaad.access` and the preview testers: in
@@ -987,7 +998,8 @@ interface SmartCorrectionEngine {
   `/partners/apply/mechanic` in every access mode (replaces § 4a "the Ustaad join once open" and the 410
   `MOVED_TO_USTAAD`); staff approve with `POST /v1/admin/partner-applications/{code}/approve-mechanic`
   (`partners:approve`; Partners › Applications "Approve mechanic"). The web shows a not-eligible card (apply as a
-  mechanic, or the pending application; "own a workshop? register it"; workshop staff ask their owner).
+  mechanic, or the pending application; since 2026-12-06 "Workshop accounts do not get access" instead of "ask your
+  workshop owner").
 - **Gate.** `ustaad.access` off, or staff preview without a staff session → the generic 404 even for anonymous callers
   (checked before sign-in); open + anonymous → 401; non-members and members who left → 404; banned → 403
   `USTAAD_BANNED`. The route is mounted in `ustaadRoutes` behind A3's `ustaadGate` and `requireUstaadMember`; the

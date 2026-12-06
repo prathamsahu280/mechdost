@@ -74,6 +74,7 @@ export default function AccountMenuPanel({
   name,
   phone,
   role,
+  networkMember,
   initial,
   prefix,
   copy,
@@ -86,6 +87,8 @@ export default function AccountMenuPanel({
   name: string;
   phone: string;
   role: DemoRole;
+  /** Holds the Mechanic Network `mechanic` grant (an approved mechanic who joined), whatever the landing role. */
+  networkMember: boolean;
   initial: string | null;
   prefix: string;
   copy: AccountMenuCopy;
@@ -280,9 +283,10 @@ export default function AccountMenuPanel({
             {copy.portal}
           </MenuLink>
         )}
-        {/* The Mechanic Network for customers (who may be mechanics) and workshop owners and staff (founder
-            2026-11-30: "there should be option so the mechanics can atleast find the mechanic network easily"). */}
-        {isCustomer || role === 'workshop' || (role === 'admin' && !staffExpired) ? (
+        {/* The Mechanic Network for customers (who may be mechanics) and staff (founder 2026-11-30: "there should be
+            option so the mechanics can atleast find the mechanic network easily"); never for a workshop account
+            (founder 2026-12-06), unless it is also an approved mechanic (`networkMember`, Q-USTAAD-WS-1). */}
+        {isCustomer || networkMember || (role === 'admin' && !staffExpired) ? (
           <MenuLink href={`${prefix}/mechanics`} track="menu_mechanics" icon={UsersRound} onClose={onClose}>
             {copy.mechanics}
           </MenuLink>

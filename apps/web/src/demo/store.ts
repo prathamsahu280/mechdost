@@ -20,7 +20,7 @@ import { useSyncExternalStore } from 'react';
 import type { PricedCart } from './cart-pricing';
 import type { CategoryKey } from './categories';
 import { takesNewWork } from './partner-status';
-import type { ApplicationRejectReason } from '@mechdost/shared/partner-codes';
+import type { ApplicationRejectReason, WorkshopApplicantRole } from '@mechdost/shared/partner-codes';
 import { siteSettings } from './site-config';
 import { earnIfJustDelivered } from './coin-rewards';
 import type { EstimateLine, ServiceBill } from '@mechdost/shared/service-bill';
@@ -253,6 +253,8 @@ export interface DemoApplication {
   /** Set by the admin at approval (user 2026-11-13: "admin, at approval"); becomes `shop_pincodes`. */
   coverage?: Coverage;
   rejectReason?: ApplicationRejectReason;
+  /** Workshop (`garage`) applications (founder 2026-12-06): "owner or manager?" as a code; older rows lack it. */
+  applicantRole?: WorkshopApplicantRole;
 }
 
 /** A new shop's delivery area: PIN codes with one delivery charge and delivery days. */

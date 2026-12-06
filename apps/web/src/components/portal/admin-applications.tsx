@@ -133,9 +133,20 @@ function ApplicationCard({ app: a }: { app: DemoApplication }) {
           </div>
         </dl>
       ) : (
-        <p data-user-content className="mt-2 line-clamp-3 text-sm text-ink">
-          {a.details}
-        </p>
+        <>
+          {/* Workshop applications (founder 2026-12-06): owner or manager; older saved rows have none. */}
+          {a.applicantRole ? (
+            <dl className="mt-2 text-sm text-ink">
+              <div>
+                <dt className="inline font-bold">{t('appApplicantRole')}:</dt>{' '}
+                <dd className="inline">{t(`appApplicantRole_${a.applicantRole}`)}</dd>
+              </div>
+            </dl>
+          ) : null}
+          <p data-user-content className="mt-2 line-clamp-3 text-sm text-ink">
+            {a.details}
+          </p>
+        </>
       )}
       {duplicates.length > 0 ? (
         <p role="note" className="mt-2 rounded-lg bg-warning-bg px-3 py-2 text-sm font-bold text-warning">

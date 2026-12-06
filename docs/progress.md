@@ -56,6 +56,18 @@ newest/price and search unchanged. Demo mode: `mixByBrand`. No migration. Tests
 `packages/db/test/catalogue-mixed-order.test.ts`, `apps/web/test/demo-mixed-order.test.ts`. Docs: spec 02, decisions
 2026-12-06. Branch only, not pushed. Next (lead): merge, deploy, check `/shop` live first page.
 
+## 2026-12-06 - No Mechanic Network for workshop owners + workshop application "owner or manager?" (founder)
+
+Founder: "We won't give Mechanic Network access to workshop owners." Eligibility is now an approved, not suspended
+mechanic application only (`ustaadEligibilityOf`); a workshop grant never counts (reverses 2026-11-30). API: `/ustaad/me`
+and join 403 `USTAAD_NOT_ELIGIBLE`, member routes generic 404. Web: header/footer link hidden for workshops before paint,
+account menu row, dock tab, workshop portal card removed, `/mechanics` "Workshop accounts do not get access" + portal
+link, search/assistant never offer the network to a workshop, copy en + hi. Workshop form: required Owner / Manager
+radio, code `partner_applications.applicant_role` (CHECK), admin views show it; migration
+`0145_workshop_applicant_role` **written, not applied**; form still demo store (Q111). Q-USTAAD-WS-1 (dual accounts,
+old workshop members, leftover `mechanic` role SQL, job posting). Docs: decisions 2026-12-06, specs 07/13/23.
+Next (lead): review, apply 0145 with `pnpm db:migrate` after merge, decide Q-USTAAD-WS-1, then the cleanup SQL.
+
 ## 2026-12-06 - Header search finds items inside admin pages (founder: "Resend emails this month" not found)
 
 Staff search now lists items inside admin sections under the section rows as "Section › Item": every Usage & limits

@@ -114,8 +114,8 @@ export type PartnerSpace =
  * - Before the session is known (server render, hydration) → `checking`.
  * - Signed out, or signed in without any partner kind → `pitch` (exactly today's "Become a partner" pitch).
  * - A partner → `space`: their dashboards, the status of any open application of another kind, and quiet apply links
- *   for the rest. Never an apply link for a kind they already hold; a workshop already gets the Mechanic Network, so
- *   it is not asked to apply as a mechanic.
+ *   for the rest. Never an apply link for a kind they already hold. A workshop is not asked to apply as a mechanic:
+ *   the Mechanic Network is not for workshop owners (founder 2026-12-06), so it is not pitched to them.
  */
 export function partnerSpace(input: {
   hydrated: boolean;

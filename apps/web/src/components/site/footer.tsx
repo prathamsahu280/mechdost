@@ -19,6 +19,8 @@ interface FooterLink {
   track: string;
   /** A small icon tile before the label (the "For partners" panel). */
   icon?: ReactNode;
+  /** Pre-paint visibility class (globals.css), e.g. `net-hide-workshop`. */
+  className?: string;
 }
 
 /** Policy pages, in the concept's order (company, privacy, delivery, returns, service terms); Terms of Service added
@@ -114,8 +116,13 @@ export function Footer({ roadside = false }: { roadside?: boolean }) {
       links: [
         { href: '/business/garages', label: t('businessGarages'), track: 'footer_business_garages' },
         { href: '/business/fleets', label: t('businessFleets'), track: 'footer_business_fleets' },
-        // The public way into the Mechanic Network (founder 2026-11-30).
-        { href: '/mechanics', label: t('mechanicNetwork'), track: 'footer_mechanic_network' },
+        // The public way into the Mechanic Network (founder 2026-11-30); not for a workshop account (2026-12-06).
+        {
+          href: '/mechanics',
+          label: t('mechanicNetwork'),
+          track: 'footer_mechanic_network',
+          className: 'net-hide-workshop',
+        },
         ...(QUOTES_AVAILABLE
           ? [{ href: '/quotes/new', label: t('bulkPrice'), track: 'footer_business_bulk' }]
           : []),
@@ -200,7 +207,7 @@ export function Footer({ roadside = false }: { roadside?: boolean }) {
                 </h2>
                 <ul className="flex flex-col gap-1">
                   {col.links.map((link) => (
-                    <li key={link.href}>
+                    <li key={link.href} className={link.className}>
                       <LocalLink href={link.href} data-track={link.track} className={linkClass}>
                         {link.label}
                       </LocalLink>

@@ -7,9 +7,19 @@ import { type PartnerKind } from '@/demo/store';
 import { createApplication } from '@/demo/partner-store';
 import { useSiteSettings } from '@/demo/site-config';
 import { VEHICLE_LABEL_KEY } from '@mechdost/shared/vehicles';
+import { WORKSHOP_APPLICANT_ROLES, isWorkshopApplicantRole } from '@mechdost/shared/partner-codes';
 import { track } from '@/lib/analytics';
 
-type Field = 'name' | 'phone' | 'business' | 'pincode' | 'vehicles' | 'details' | 'labourPromise' | 'consent';
+type Field =
+  | 'name'
+  | 'phone'
+  | 'business'
+  | 'pincode'
+  | 'applicantRole'
+  | 'vehicles'
+  | 'details'
+  | 'labourPromise'
+  | 'consent';
 
 /**
  * Partner application (spec 07): the fields of `partner_applications`. Inline errors next to fields, focus moves to
@@ -27,6 +37,8 @@ export function ApplicationForm({ kind }: { kind: PartnerKind }) {
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [submitting, setSubmitting] = useState(false);
   const needsVehicles = kind !== 'seller';
+  // Founder 2026-12-06: a workshop application says whether the applicant owns or manages the workshop (a code).
+  const asksApplicantRole = kind === 'garage';
   const businessRequired = kind !== 'mechanic';
 
   function onSubmit(e: SyntheticEvent<HTMLFormElement>) {
@@ -40,11 +52,14 @@ export function ApplicationForm({ kind }: { kind: PartnerKind }) {
       .replace(/\D/g, '')
       .replace(/^91(?=\d{10}$)/, '');
     const vehicles = data.getAll('vehicles').filter((v): v is string => typeof v === 'string');
+    const applicantRole = data.get('applicantRole');
     const next: Partial<Record<Field, string>> = {};
     if (value('name').length < 2) next.name = t('errName');
     if (!/^[6-9]\d{9}$/.test(phone)) next.phone = t('errPhone');
     if (businessRequired && value('business').length < 2) next.business = t('errBusiness');
     if (!/^[1-9]\d{5}$/.test(value('pincode'))) next.pincode = t('errPincode');
+    if (asksApplicantRole && !isWorkshopApplicantRole(applicantRole))
+      next.applicantRole = t('errApplicantRole');
     if (needsVehicles && vehicles.length === 0) next.vehicles = t('errVehicles');
     if (value('details').length < 20) next.details = t('errDetails');
     if (needsLabourPromise && data.get('labourPromise') !== 'on')
@@ -65,6 +80,7 @@ export function ApplicationForm({ kind }: { kind: PartnerKind }) {
       pincode: value('pincode'),
       vehicles,
       details: value('details'),
+      ...(asksApplicantRole && isWorkshopApplicantRole(applicantRole) ? { applicantRole } : {}),
     });
     track('click', { id: `partner_application_${kind}`, path: window.location.pathname });
     router.push(`${locale === 'hi' ? '/hi' : ''}/partners/applications/${app.code}?new=1`);
@@ -142,6 +158,30 @@ export function ApplicationForm({ kind }: { kind: PartnerKind }) {
           {err('pincode')}
         </div>
       </div>
+
+      {asksApplicantRole ? (
+        <fieldset {...aria('applicantRole')} tabIndex={-1}>
+          <legend className="text-sm font-bold text-ink">{t('applicantRole')}</legend>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {WORKSHOP_APPLICANT_ROLES.map((r) => (
+              <label
+                key={r}
+                className="press inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-button border border-input-border px-5 text-sm font-bold text-ink has-checked:border-accent-button has-checked:bg-accent-soft has-checked:text-accent-soft-text"
+              >
+                <input
+                  type="radio"
+                  name="applicantRole"
+                  value={r}
+                  required
+                  className="size-5 accent-[var(--color-accent-button)]"
+                />
+                {t(`applicantRole_${r}`)}
+              </label>
+            ))}
+          </div>
+          {err('applicantRole')}
+        </fieldset>
+      ) : null}
 
       {needsVehicles ? (
         <fieldset {...aria('vehicles')} tabIndex={-1}>

@@ -1,12 +1,13 @@
 /**
- * Founder 2026-11-30: the Mechanic Network is linked to roles. Only workshop owners and staff and people whose
- * mechanic application staff approved may join or use it; a plain customer cannot, even with the network open.
- * Role-leak rows: customer, approved mechanic, workshop staff, a member who lost the link, banned, staff preview.
+ * Founder 2026-12-06 (reverses 2026-11-30): only people whose mechanic application staff approved may join or use the
+ * Mechanic Network; a workshop owner or staff member and a plain customer cannot, even with the network open.
+ * Role-leak rows: customer, approved mechanic, workshop owner, workshop staff, a workshop member from the old rule, a
+ * workshop owner who is also an approved mechanic, a member who lost the approval, banned, staff preview.
  * Also the signed-in "Apply as a mechanic" and the staff approval over HTTP.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { eq, sql } from '@mechdost/db/testing';
-import { ensureUser, grantRole, syncRbacCatalogue } from '@mechdost/db/repo';
+import { ensureUser, grantRole, joinUstaad, syncRbacCatalogue } from '@mechdost/db/repo';
 import * as s from '@mechdost/db/schema';
 import { bearer, buildApp, FakeTurnstile, type ErrorJson } from './helpers';
 
@@ -135,7 +136,7 @@ beforeAll(async () => {
 });
 
 describe('eligibility (founder 2026-11-30)', () => {
-  it('a plain customer is told the network is for workshops and approved mechanics, and cannot join', async () => {
+  it('a plain customer is told the network is for approved mechanics, and cannot join', async () => {
     const customer = await person();
     const me = await call(customer, 'GET', '/ustaad/me');
     expect(me.status).toBe(403);
@@ -185,15 +186,57 @@ describe('eligibility (founder 2026-11-30)', () => {
     expect((await call(p, 'GET', '/ustaad/threads')).status).toBe(200);
   });
 
-  it('workshop staff join; once the link is removed they are treated as not a member and their row is kept', async () => {
+  // Founder 2026-12-06: "We won't give Mechanic Network access to workshop owners" (reverses 2026-11-30).
+  it('role leak: a workshop owner and a workshop staff member are refused (403 on me and join, 404 on member routes)', async () => {
+    for (const role of ['workshop_owner', 'workshop_staff']) {
+      const p = await person();
+      await grantRole(ctx.db, { userId: p.id, role, workshopId, grantedBy: superAdmin.id });
+      const me = await call(p, 'GET', '/ustaad/me');
+      expect(me.status, role).toBe(403);
+      expect(me.body.error.code, role).toBe('USTAAD_NOT_ELIGIBLE');
+      const join = await call(p, 'POST', '/ustaad/join', { ...JOIN, displayName: 'Suresh Verma' });
+      expect(join.status, role).toBe(403);
+      expect(join.body.error.code, role).toBe('USTAAD_NOT_ELIGIBLE');
+      // Member routes keep the generic 404 for anyone without a membership (no existence leak).
+      expect((await call(p, 'GET', '/ustaad/threads')).status, role).toBe(404);
+      expect((await call(p, 'GET', '/ustaad/feed')).status, role).toBe(404);
+    }
+  });
+
+  it('a workshop owner who joined under the old rule loses access at once; the row is kept', async () => {
     const p = await person();
-    await grantRole(ctx.db, { userId: p.id, role: 'workshop_staff', workshopId, grantedBy: superAdmin.id });
+    await grantRole(ctx.db, { userId: p.id, role: 'workshop_owner', workshopId, grantedBy: superAdmin.id });
+    // Joined before 2026-12-06 (the old rule let workshops in): written straight through the repository.
+    await joinUstaad(
+      ctx.db,
+      { userId: p.id },
+      { ...JOIN, displayName: 'Old Workshop Member' } as Parameters<typeof joinUstaad>[2],
+      { via: 'ustaad' },
+    );
+    expect((await call(p, 'GET', '/ustaad/me')).body.error.code).toBe('USTAAD_NOT_ELIGIBLE');
+    expect((await call(p, 'GET', '/ustaad/threads')).status).toBe(404);
+    const rows = await ctx.db.select().from(s.ustaadMembers).where(eq(s.ustaadMembers.userId, p.id));
+    expect(rows[0]?.status).toBe('active');
+  });
+
+  it('a workshop owner who is also an approved mechanic joins through the mechanic approval (Q-USTAAD-WS-1)', async () => {
+    const p = await person();
+    await grantRole(ctx.db, { userId: p.id, role: 'workshop_owner', workshopId, grantedBy: superAdmin.id });
+    await approveMechanic(p);
+    expect((await call(p, 'POST', '/ustaad/join', { ...JOIN, displayName: 'Dual Sahu' })).status).toBe(201);
+    expect((await call(p, 'GET', '/ustaad/me')).status).toBe(200);
+    expect((await call(p, 'GET', '/ustaad/threads')).status).toBe(200);
+  });
+
+  it('a member whose mechanic approval is suspended is treated as not a member; the row is kept', async () => {
+    const p = await person();
+    await approveMechanic(p);
     expect((await call(p, 'POST', '/ustaad/join', { ...JOIN, displayName: 'Suresh Verma' })).status).toBe(
       201,
     );
     expect((await call(p, 'GET', '/ustaad/threads')).status).toBe(200);
     await ctx.db.execute(
-      sql`delete from user_roles where user_id = ${p.id} and role_id in (select id from roles where key = 'workshop_staff')`,
+      sql`update partner_applications set standing = 'suspended' where applicant_user_id = ${p.id} and kind = 'mechanic'`,
     );
     expect((await call(p, 'GET', '/ustaad/me')).body.error.code).toBe('USTAAD_NOT_ELIGIBLE');
     expect((await call(p, 'GET', '/ustaad/threads')).status).toBe(404);
