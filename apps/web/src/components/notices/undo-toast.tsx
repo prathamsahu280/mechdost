@@ -2,6 +2,7 @@
 
 import { X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useMotionSwitchOn } from '@/lib/motion';
 import { clockFor, timeLeft, type UndoClock } from '@/lib/undo-clock';
 
@@ -11,7 +12,8 @@ export const UNDO_MS = 20_000;
 /**
  * The one calm message after removing notifications: what happened, an Undo button and a close button. A polite live
  * region, so a screen reader hears it without focus moving. No modal, no stacking: it replaces itself. It sits above the
- * bottom tab bar on phones.
+ * bottom tab bar on phones. Portalled to <body> (founder 2026-12-06): the bell sits in the sticky header, whose filter
+ * would otherwise make `fixed` relative to the header and show the toast at the top of the screen on desktop.
  *
  * 7C (founder pick 2026-12-04; admin switch `ui.undo_toast_timer_bar`): the toast rises in and a thin bar shows how
  * long Undo stays. The bar is the timer drawn: it pauses with it on hover or focus, and then the time left carries on
@@ -57,7 +59,8 @@ export function UndoToast({
     };
   }, [paused, error, message, onClose, bar]);
 
-  return (
+  if (typeof document === 'undefined') return null;
+  return createPortal(
     <div
       onPointerEnter={() => {
         setHover(true);
@@ -106,6 +109,7 @@ export function UndoToast({
           style={{ animationDuration: `${UNDO_MS}ms`, animationPlayState: paused ? 'paused' : 'running' }}
         />
       ) : null}
-    </div>
+    </div>,
+    document.body,
   );
 }

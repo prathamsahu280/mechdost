@@ -29,7 +29,7 @@ import { DATA_MODE } from '@/lib/data-mode';
 import type { ProductHi } from '@/demo/i18n/hi-products';
 import type * as DemoCatalogueModule from '@/demo/catalogue';
 import type { SortKey } from '@/demo/catalogue';
-import { CATEGORY_KEYS, CATEGORY_SLUGS, categoryFromSlug } from '@/demo/categories';
+import { CATEGORY_SLUGS, SHOP_CATEGORY_KEYS, categoryFromSlug } from '@/demo/categories';
 import { track } from '@/lib/analytics';
 import { shopUrl, type ShopState } from '@/lib/catalogue/shop-state';
 import { whatsappLink } from '@/lib/site';
@@ -512,7 +512,7 @@ export function ShopBrowser({
             className={field}
           >
             <option value="">{cat('all')}</option>
-            {CATEGORY_KEYS.map((k) => (
+            {SHOP_CATEGORY_KEYS.map((k) => (
               <option key={k} value={CATEGORY_SLUGS[k]}>
                 {cat(k)}
               </option>
@@ -553,7 +553,7 @@ export function ShopBrowser({
         className="no-scrollbar scroll-fade-x -mx-[5%] mt-5 overflow-x-auto px-[5%] pb-2"
       >
         <ul className="flex gap-2">
-          {[undefined, ...CATEGORY_KEYS].map((k) => {
+          {[undefined, ...SHOP_CATEGORY_KEYS].map((k) => {
             const active = state.category === k;
             const next = { ...state, category: k, sub: undefined };
             return (
