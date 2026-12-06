@@ -555,7 +555,9 @@
     "answering": "MechDost is typing",
     "cardsLabel": "Suggested links",
     "conversationLabel": "Conversation",
-    "freeTag": "Quick answer"
+    "freeTag": "Quick answer",
+    "srv_open_page": "Open {page}",
+    "srv_open_page_hinglish": "{page} kholein"
   },
   "categories": {
     "all": "All categories",

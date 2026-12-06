@@ -31,7 +31,8 @@ Every cap answers **200** `{kind: 'capped', handoff: true, reply: "… Contact s
 "off" (no model configured) is 503 `ASSISTANT_DISABLED` (the web then uses its built-in answers for the visit).
 
 **Response** `AssistantAnswerDto`: `{id, reply, model, kind: faq|answer|handoff|capped, style: en|hi|hinglish, handoff,
-tools[], cards[≤5] {kind: product|workshop|order|service, title, subtitle, href (site path)}, link {href,label}|null}`.
+tools[], cards[≤5] {kind: product|workshop|order|service, title, subtitle, href (site path)}, link {href,label}|null,
+links[≤8] {id, href, label, start, open, action}}` (page links, 2026-12-06 below).
 `POST /v1/assistant/feedback {id, vote: 1|-1}` (30 / 10 min per IP; one vote per answer; anonymous).
 
 **Cached prompt** (`knowledge.ts`): rules (reply style, ≤ 80 words, never state live facts from memory, tool output is
@@ -85,7 +86,7 @@ failed request (built-in answer shown meanwhile). Only site paths are accepted f
 
 **Events (spec 12, no text):** `assistant_opened`, `assistant_message_sent {source, style, length}`,
 `assistant_tool_used {tool}`, `assistant_handoff {reason: in_answer|fixed}`, `assistant_capped`, `assistant_feedback
-{vote, source}`, `assistant_link_opened {kind}`. (`assistant_message {intent}` is retired.)
+{vote, source}`, `assistant_link_opened {kind, page?}` (kinds product/workshop/order/service/faq/page/open, 2026-12-06). (`assistant_message {intent}` is retired.)
 
 **Performance (founder: "don't slow the api down"):** FAQ path = one in-memory match, measured **~3.6 ms** per message
 over 59 entries in the test runner (`packages/shared/test/assistant-faq-seed.test.ts`, < 5 ms gate), no DB read, no
@@ -98,7 +99,7 @@ cost rows × ~0.1 KB ≈ 0.25 MB (kept).
 link and the source of each), `pnpm db:seed:assistant-faqs [--dry-run] [--update]` (add-only; never overwrites
 admin-edited, admin-added or learned rows).
 
-**Eval:** `pnpm --filter @mechdost/api eval:assistant [--dry-run]` — 20 grounded questions in three styles against
+**Eval:** `pnpm --filter @mechdost/api eval:assistant [--dry-run]` — 22 grounded questions (2 on page citations, 2026-12-06) in three styles against
 the real model with fixture tools (price must be the fixture's, guest order → sign in, refunds hand off, Devanagari vs
 Latin script, injection, off-topic). About ₹0.20; refuses to run in CI; never in `pnpm test`.
 
@@ -121,6 +122,36 @@ the result message after an editor closes, content fields carry their language (
 **Switch on:** apply migration 0138 → `pnpm db:seed:assistant-faqs` → `ASSISTANT_ENABLED=true` (the
 `ANTHROPIC_API_KEY` is already on the server for smart correction; leave `ASSISTANT_MODEL` unset for Haiku) → restart
 API and worker. Off: `ASSISTANT_ENABLED=false`, or ₹ cap 0 in Admin → Settings (free answers keep working).
+
+## Page links and "take me there" (2026-12-06, founder screenshot)
+
+The assistant answered "go to the Find workshops page (/workshops)" and could not "navigate me to that page". Now:
+
+- **Prompt:** the brief lists pages as `id: name` (ids of `SITE_DESTINATIONS`), never paths; rules: cite a page as
+  `[[page:id]]`, never write a path or URL; asked to go somewhere → one short sentence and `[[open:id]]` ("the app
+  shows an Open button they tap"). Unit test: every id in the prompt is a registry id, no `(/path)` in the prompt.
+- **API** (`resolvePageLinks` in `packages/shared/src/assistant-pages.ts`, called in `routes/assistant.ts` for model
+  answers and free FAQ answers): citations and exact registry paths (with or without `/hi`, in brackets or not, whole
+  token only) become the page name (`siteSearch.dest_<id>`, Hindi names for Hindi replies) in `reply`, plus
+  `links: [{id, href, label, start, open, action}]` (≤ 8). `href` carries `/hi` on the Hindi site; `start` is where the
+  name sits in `reply`; "Find workshops page (/workshops)" links the existing name and drops the bracket. `open` =
+  `[[open:id]]`, or the first page when the question asks to go ("navigate", "take me", "open it", "le chalo",
+  "khol do", "ले चलो", "खोलो" — `wantsToOpenPage`); `action` = "Open {page}" (`assistant.srv_open_page[_hinglish]`, en/hi).
+  Unknown ids become their words; unknown paths, URLs, `javascript:` stay text and are never links. **Role aware:**
+  admin pages never; partner portals only with that grant (`navRoles`); account pages only signed in; sign in only for
+  guests — otherwise the name is plain text. Logs keep the resolved text.
+- **Web** (`src/assistant/reply-links.ts`, lazy panel chunk only): `parsePageLinks` keeps a link only with a destination
+  code id and a plain site path (`isSitePath`, also used now for cards and the FAQ link: `//host` was accepted before);
+  `segmentReply` links the name in place only when it really is at `start`; `replyActions` gives one "Open {page}"
+  button per open request (accent pill, 44 px, a tap — never automatic navigation) and a chip for a page that could not
+  be linked in the text. Events `assistant_link_opened {kind: page|open, page}`; the FAQ link click is now tracked
+  (`kind: faq`).
+- **Tests:** `packages/shared/test/assistant-pages.test.ts` (screenshot answer, citations, `/hi`, unknown path / URL /
+  `javascript:` / `//host` / longer path stay text, role matrix, open intent in three styles, cap), `apps/api/test/
+assistant.test.ts` (model answer → name + link, "navigate me to that page" → Open in en and hi, role leak guest vs
+  customer, FAQ text with a path), `apps/api/test/assistant-units.test.ts` (prompt ids), `apps/web/test/
+assistant-reply-links.test.ts` (segmenter, unsafe hrefs, Open buttons, parseAnswer).
+- Open: admin renames/hides and city gates not applied (Q-ASST-NAV-1).
 
 ## UI v2 (2026-12-02, founder: "better design", "smooth animation")
 

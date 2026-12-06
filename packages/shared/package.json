@@ -82,6 +82,7 @@
     "./roadside-intent": "./src/search/roadside-intent.ts",
     "./site-nav": "./src/search/site-nav.ts",
     "./site-nav-overrides": "./src/search/site-nav-overrides.ts",
+    "./assistant-pages": "./src/assistant-pages.ts",
     "./business": "./src/business.ts",
     "./business-codes": "./src/business-codes.ts",
     "./business-applications": "./src/business-applications.ts",

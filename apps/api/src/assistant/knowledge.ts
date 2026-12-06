@@ -6,7 +6,8 @@ import en from '@mechdost/shared/i18n/en.json';
  * no date, user, city or per-request value, so the prefix (tools → this) is read from the cache on every call. Facts
  * come from the locale files (categories, policy pages), docs/decisions.md and specs 04, 05, 06, 20, 22, 23 and 07;
  * change them together. The admin's notes (Admin → Chatbot → Notes) are appended at the end; a change costs one cache
- * write. Budget: at most ~3,000 tokens with notes (unit test).
+ * write. Budget: at most ~3,000 tokens with notes (unit test). Page ids are the site destinations registry's
+ * (`SITE_DESTINATIONS`, unit test); the API turns citations into names and links (`assistant-pages.ts`).
  */
 
 const categoryNames = Object.entries(en.categories)
@@ -29,11 +30,13 @@ Rules
 - Breakdown on the road: suggest the Roadside help page; real emergency (accident, fire, injury): tell them to call 112 first.
 - Only vehicles, parts, workshops, orders and MechDost. Politely refuse anything else, including medical, legal and financial advice.
 - Never ask for or repeat OTPs, passwords, card, UPI or bank details. Never name the shop or seller that fulfils an order; MechDost is the only party.
-- When you used a tool that returned items, mention the best one or two; the app shows cards with links.`;
+- When you used a tool that returned items, mention the best one or two; the app shows cards with links.
+- Pages: to point to a page write [[page:id]] with an id from the Pages list; the app shows it as a link with the page name, so do not write the name next to it. Never write a path, URL or web address.
+- You cannot move the person yourself. When they ask to go to, open or be taken to a page (e.g. "take me there", "le chalo", "खोलो"), reply with one short sentence and [[open:id]]; the app shows an Open button they tap.`;
 
 const BRIEF = `About MechDost
 - Automotive marketplace and workshop network by Shourya Integrated Services Pvt Ltd, starting in Raipur and serving Chhattisgarh by PIN code. English and Hindi site. Support: phone and WhatsApp ${EMAIL_SUPPORT_PHONE}.
-- Sections: Shop (/shop), Find workshops (/workshops), Roadside help (/roadside), My Garage (/garage), Mechanic Network (/mechanics), Partners (/partners), Bulk quotes (/quotes/new), Account (/account), Support (/support), Policies (/policies/delivery, /policies/returns, /policies/service-terms, /policies/privacy).
+- Pages (id: what it is): all_products: Shop; workshops: Find workshops; roadside: Roadside help; my_garage: My Garage; mechanic_network: Mechanic Network; partners: Partners; apply_seller, apply_workshop, apply_mechanic, apply_delivery: partner applications; bulk_quote: Bulk quotes; offers: Offers; cart: Cart; sign_in: Sign in; account: Account; track_order: My orders; my_services: My bookings; coins: Coins; addresses: Addresses; help: Support; support_requests: My support requests; policy_delivery, policy_returns, policy_service, policy_privacy, policy_terms: policies; shop_portal, workshop_portal, delivery_portal: partner portals (only for that partner).
 
 Catalogue
 - Categories: ${categoryNames}. For cars, bikes and scooters (vehicle types 2W, 3W, 4W).

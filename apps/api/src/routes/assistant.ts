@@ -10,6 +10,7 @@ import {
   type AssistantAnswer,
   type ReplyStyle,
 } from '@mechdost/shared/assistant';
+import { resolvePageLinks, wantsToOpenPage } from '@mechdost/shared/assistant-pages';
 import { EMAIL_SUPPORT_PHONE } from '@mechdost/shared/email-layout';
 import en from '@mechdost/shared/i18n/en.json';
 import hi from '@mechdost/shared/i18n/hi.json';
@@ -19,7 +20,7 @@ import { maskForLog, namesIn } from '../assistant/mask';
 import { AssistantUnavailableError } from '../assistant/provider';
 import { paiseToMicro, type AssistantRuntime } from '../assistant/runtime';
 import type { ToolContext } from '../assistant/tools';
-import { buildUserContext, partnerRoles } from '../assistant/user-context';
+import { buildUserContext, navRoles, partnerRoles } from '../assistant/user-context';
 import type { SessionCache } from '../auth/session-cache';
 import { ApiError } from '../errors';
 import { log } from '../logger';
@@ -96,6 +97,19 @@ const fixed = (style: ReplyStyle, key: FixedKey) =>
       : en.assistant[key]
   ).replace('{phone}', EMAIL_SUPPORT_PHONE);
 
+type Book = typeof en;
+/** Page names in the reply's language (`siteSearch.dest_<id>`); Hinglish uses the English names. */
+const pageTitle = (style: ReplyStyle) => (id: string) =>
+  ((style === 'hi' ? (hi as Book) : en).siteSearch as Record<string, string | undefined>)[`dest_${id}`] ??
+  null;
+const openLabel = (style: ReplyStyle, page: string) =>
+  (style === 'hinglish'
+    ? en.assistant.srv_open_page_hinglish
+    : style === 'hi'
+      ? hi.assistant.srv_open_page
+      : en.assistant.srv_open_page
+  ).replace('{page}', page);
+
 const mentionsSupport = (text: string) => /whatsapp|व्हाट्सएप|7978776551/iu.test(text);
 
 /**
@@ -142,7 +156,25 @@ export function assistantRoutes(deps: AppDeps, cache: SessionCache, runtime: Ass
       const last = body.messages.at(-1)?.text ?? '';
       const style = detectReplyStyle(last, body.locale);
       const path = (href: string) => (body.locale === 'hi' ? `/hi${href}` : href);
-      const base = { model: model.model, style, tools: [], cards: [], link: null };
+      const base = { model: model.model, style, tools: [], cards: [], link: null, links: [] };
+      // Guests have no `auth` (optional sign-in above).
+      const signedIn = c.get('auth') as AuthContext | undefined;
+      /**
+       * Page citations and registry paths → the page name in the text + links (spec 18, 2026-12-06): only pages this
+       * person may open; nothing the model writes is ever used as a URL.
+       */
+      const withPages = (text: string) => {
+        const r = resolvePageLinks(text, {
+          locale: body.locale,
+          roles: signedIn ? navRoles(signedIn.grants) : [],
+          labelOf: pageTitle(style),
+          openRequested: wantsToOpenPage(last),
+        });
+        return {
+          text: r.text,
+          links: r.links.map((l) => ({ ...l, action: l.open ? openLabel(style, l.label) : null })),
+        };
+      };
       const handoff = (kind: 'handoff' | 'capped', key: FixedKey): AssistantAnswer & { id: null } => ({
         ...base,
         id: null,
@@ -158,7 +190,8 @@ export function assistantRoutes(deps: AppDeps, cache: SessionCache, runtime: Ass
       if (faq) {
         const inStyle = (t: { en: string; hi: string; hinglish: string }) =>
           style === 'hinglish' && t.hinglish ? t.hinglish : style === 'hi' && t.hi ? t.hi : t.en;
-        const text = inStyle(faq.answer);
+        const page = withPages(inStyle(faq.answer).replace('{phone}', EMAIL_SUPPORT_PHONE));
+        const text = page.text;
         const label = faq.link ? inStyle(faq.link.label) : '';
         const id = uuidv7();
         runtime.questions.push({
@@ -180,8 +213,9 @@ export function assistantRoutes(deps: AppDeps, cache: SessionCache, runtime: Ass
             model: 'faq',
             kind: 'faq' as const,
             handoff: mentionsSupport(text),
-            reply: text.replace('{phone}', EMAIL_SUPPORT_PHONE),
+            reply: text,
             link: faq.link ? { href: path(faq.link.href), label } : null,
+            links: page.links,
           },
           200,
         );
@@ -200,8 +234,6 @@ export function assistantRoutes(deps: AppDeps, cache: SessionCache, runtime: Ass
         !(await counter({ name: 'assistant_day', limit: settings.dailyMessages, windowSeconds: DAY }, 'site'))
       )
         return capped('site_messages');
-      // Guests have no `auth` (optional sign-in above).
-      const signedIn = c.get('auth') as AuthContext | undefined;
       const userId = signedIn?.user.id ?? null;
       if (
         userId &&
@@ -264,7 +296,8 @@ export function assistantRoutes(deps: AppDeps, cache: SessionCache, runtime: Ass
           tools: r.tools,
           ms: Math.round(performance.now() - started),
         });
-        const reply = r.outcome === 'answer' ? r.text : fixed(style, 'srv_handoff');
+        const page = r.outcome === 'answer' ? withPages(r.text) : null;
+        const reply = page ? page.text : fixed(style, 'srv_handoff');
         const names = [...namesIn(last), facts?.firstName];
         const id = uuidv7();
         runtime.questions.push({
@@ -273,7 +306,7 @@ export function assistantRoutes(deps: AppDeps, cache: SessionCache, runtime: Ass
           style,
           faqId: null,
           questionMasked: maskForLog(last, names),
-          answerMasked: r.outcome === 'answer' ? maskForLog(r.text, names) : null,
+          answerMasked: page ? maskForLog(page.text, names) : null,
           tools: r.tools,
           liveData: r.liveData || needsLiveData(last),
           costMicroPaise: r.costMicroPaise,
@@ -288,6 +321,7 @@ export function assistantRoutes(deps: AppDeps, cache: SessionCache, runtime: Ass
             handoff: r.outcome !== 'answer' || mentionsSupport(r.text),
             tools: r.tools,
             cards: r.cards,
+            links: page?.links ?? [],
             reply,
           },
           200,

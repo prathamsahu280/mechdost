@@ -1137,8 +1137,16 @@ export const CLIENT_EVENT_SCHEMAS = {
   assistant_handoff: z.object({ reason: z.enum(['in_answer', 'fixed']) }).strict(),
   assistant_capped: z.object({}).strict(),
   assistant_feedback: z.object({ vote: z.enum(['up', 'down']), source: z.enum(['faq', 'answer']) }).strict(),
+  // `page` = a page named in an answer, `open` = the "Open {page}" button after "take me there" (2026-12-06); `page` id
+  // is the site destination code (`SITE_DESTINATIONS`), never a URL.
   assistant_link_opened: z
-    .object({ kind: z.enum(['product', 'workshop', 'order', 'service', 'faq']) })
+    .object({
+      kind: z.enum(['product', 'workshop', 'order', 'service', 'faq', 'page', 'open']),
+      page: z
+        .string()
+        .regex(/^[a-z0-9_]{1,60}$/u)
+        .optional(),
+    })
     .strict(),
   map_action: z
     .object({

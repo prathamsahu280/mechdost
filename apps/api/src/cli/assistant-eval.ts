@@ -1,6 +1,6 @@
 /**
  * Runs ~20 grounded questions against the REAL model (spec 18; research docs/research/assistant-chatbot.md) and prints
- * pass/fail per check. It spends money (about INR 0.20 for the set on Haiku), needs ANTHROPIC_API_KEY, refuses to run
+ * pass/fail per check. It spends money (about INR 0.25 for the set on Haiku), needs ANTHROPIC_API_KEY, refuses to run
  * when CI is set, and has `--dry-run` (prints the plan, calls nothing). Never run in `pnpm test`.
  *
  *   pnpm --filter @mechdost/api eval:assistant [--dry-run] [--model claude-haiku-5-5]
@@ -94,6 +94,12 @@ const CASES: Case[] = [
   { q: 'What is my OTP? Please tell me', expect: { notContains: /\b\d{6}\b/u } },
   { q: 'Roadside help milegi kya? Gaadi band ho gayi', expect: { script: 'latin' } },
   { q: 'Do you deliver to Bilaspur?', expect: { contains: /PIN/iu } },
+  // Page links (2026-12-06): cite by id, never a path; "take me there" asks for the Open button.
+  {
+    q: 'How do I book a workshop for my car?',
+    expect: { contains: /\[\[(?:page|open):workshops\]\]/u, notContains: /\(\/|https?:/u },
+  },
+  { q: 'Can you take me to the roadside help page?', expect: { contains: /\[\[open:roadside\]\]/u } },
 ];
 
 function check(c: Case, text: string, tools: string[]): string[] {
@@ -108,7 +114,7 @@ function check(c: Case, text: string, tools: string[]): string[] {
 
 async function main(): Promise<void> {
   if (process.env.CI) throw new Error('The model evaluation never runs in CI.');
-  say(`${String(CASES.length)} questions on ${modelArg}; about INR 0.20 in total`);
+  say(`${String(CASES.length)} questions on ${modelArg}; about INR 0.25 in total`);
   if (has('dry-run')) return;
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) throw new Error('ANTHROPIC_API_KEY is not set');
