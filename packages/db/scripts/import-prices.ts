@@ -8,7 +8,7 @@
  *   pnpm db:prices:import … --apply --yes
  *       the same, committed in ONE transaction: valid rows are set, rejected rows are listed and left alone
  *
- * CSV only (Excel: File → Save as → "CSV UTF-8", once per category sheet). Exit code 1 when any row was rejected.
+ * CSV only (Excel: File → Save as → "CSV UTF-8", once per category sheet). Exit code 1 when any row was rejected or a file had no header row.
  * Prints SKUs and prices only, never the phone or the connection string.
  */
 import { readFileSync } from 'node:fs';
@@ -70,6 +70,12 @@ const sheet: PriceSheetParse = readPriceSheets(
     return sheetFromCsv(path, readFileSync(path, 'utf8'));
   }),
 );
+if (sheet.sheetsUsed.length === 0) {
+  console.error(
+    'No file has both a "SKU" and a "New website price (₹)" column. Was the sheet saved as "CSV UTF-8"?',
+  );
+  process.exit(1);
+}
 
 const rupees = (p: number | null) => (p === null ? 'none' : formatINR(p));
 const where = (r: { sheet: string; row: number; sku: string }) => `${r.sheet} row ${String(r.row)} ${r.sku}`;
@@ -78,7 +84,7 @@ function report(outcomes: PriceImportOutcome[]): number {
   console.log(`Sheets read: ${sheet.sheetsUsed.join(', ') || 'none'}`);
   if (sheet.sheetsWithoutHeader.length > 0)
     console.log(
-      `Sheets without the SKU / New website price (₹) headers (ignored): ${sheet.sheetsWithoutHeader.join(', ')}`,
+      `Sheets without the SKU / New website price (₹) headers (NOT read): ${sheet.sheetsWithoutHeader.join(', ')}`,
     );
   const set = outcomes.filter((o) => o.status === 'set');
   const unchanged = outcomes.filter((o) => o.status === 'unchanged');
@@ -97,9 +103,9 @@ function report(outcomes: PriceImportOutcome[]): number {
       console.log(`    ${where(r)}${'pricePaise' in r ? ` ${rupees(r.pricePaise)}` : ''}`);
   }
   console.log(
-    `\nSummary: ${String(set.length)} ${values.apply ? 'set' : 'to set'}, ${String(unchanged.length)} already at that price, ${String(sheet.blank)} blank (skipped), ${String(rejected.length)} rejected.`,
+    `\nSummary: ${String(set.length)} ${values.apply ? 'set' : 'to set'}, ${String(unchanged.length)} already at that price, ${String(sheet.blank)} blank (skipped), ${String(rejected.length)} rejected, ${String(sheet.sheetsWithoutHeader.length)} file(s) not read.`,
   );
-  return rejected.length;
+  return rejected.length + sheet.sheetsWithoutHeader.length;
 }
 
 class DryRun extends Error {
@@ -129,7 +135,9 @@ try {
   );
   if (rejected > 0) process.exitCode = 1;
 } catch (error) {
-  console.error(error instanceof Error ? error.message : error);
+  console.error(
+    error instanceof Error ? error.message || `${error.name} (could not reach the database?)` : error,
+  );
   process.exitCode = 1;
 } finally {
   await sql.end();

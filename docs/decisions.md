@@ -5460,8 +5460,8 @@ The lead gives the founder an Excel sheet of every live product (one sheet per c
 Product, Model/Size, Category, Pack, MRP (₹), Current website price (₹), `New website price (₹)`). Builder rulings:
 
 - **Keys:** header row found by the cell names `SKU` and `New website price (₹)` (lower-case letters and digits only,
-  so a `₹` lost in "Save as CSV" still matches; first 20 rows of each sheet). Blank new price = keep. Sheets without
-  both headers are listed and ignored.
+  so a `₹` lost in "Save as CSV" still matches; first 20 rows of each sheet). Blank new price = keep. A file without
+  both headers is not read, counted in the summary and makes the exit code 1; none readable = stop before the database.
 - **Same rules as the admin screen:** each row goes through `setAdminPrice` (never above MRP from the database, never
   below the lowest approved shop price where a shop delivers, `NO_SHOP` when none does, compare-and-set on the
   current `version`, `price.set` audit as the named staff account). Only the city price; PIN overrides untouched.
@@ -5473,7 +5473,7 @@ Product, Model/Size, Category, Pack, MRP (₹), Current website price (₹), `Ne
 - **Idempotent:** a price equal to the current city price is not written (no version bump, no audit row).
 - **Money:** rupees parsed as strings (`₹`, `Rs.`, `INR`, grouping commas, spaces allowed; at most two decimals, never
   rounded) to integer paise; a SKU listed twice with different prices rejects both rows.
-- **CSV only, no xlsx dependency.** exceljs 4.4.0 (last release 2023, deps `unzipper` 0.10 / `fstream`, `archiver` 5,
+- **CSV only, no xlsx dependency.** exceljs 4.4.0 (last stable release 2023-10-19, only a 2024 prerelease since; deps `unzipper` 0.10 which pulls `fstream`, `archiver` 5,
   `uuid` 8, `tmp`) is not "small, maintained"; SheetJS on npm is outdated and vulnerable. The founder saves each
   sheet as "CSV UTF-8" and passes several `--file`. `.xlsx` is refused with that instruction. Cost if wrong: an xlsx
   reader later only feeds `readPriceSheets` with `{ name, records }` per sheet.

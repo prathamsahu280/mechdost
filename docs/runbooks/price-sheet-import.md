@@ -13,8 +13,8 @@ exactly as the admin price screen would (decision 2026-12-06 "Price sheet import
 | Brand, Product, Model/Size, Category, Pack, MRP (₹), Current website price (₹) | Reading aid only; MRP is checked against the database, not the sheet. |
 
 The header row is found by the two names above in the first 20 rows of each sheet (case, spaces and punctuation
-ignored, so `NEW WEBSITE PRICE (?)` after a lossy save still matches). Sheets without both headers are listed and
-skipped. Prices accepted: `770`, `770.00`, `770.5`, `₹770`, `Rs. 770`, `1,376`; at most two decimals, never
+ignored, so `NEW WEBSITE PRICE (?)` after a lossy save still matches). A file without both headers is not read: it is
+listed, counted in the summary and the exit code is 1 (no readable file = stop before the database). Prices accepted: `770`, `770.00`, `770.5`, `₹770`, `Rs. 770`, `1,376`; at most two decimals, never
 rounded; zero, negative and text are rejected.
 
 ## Steps
