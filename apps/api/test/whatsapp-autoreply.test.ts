@@ -420,7 +420,7 @@ describe('WhatsApp reply format', () => {
       'open 1 2 3 4 or 1 2 3 4 8080/x now',
     );
     expect(neutraliseLinkable('shop.example:8080/deal')).not.toMatch(/[.:]/u);
-    expect(neutraliseLinkable('evil​.‍com and e⁠vil.com')).not.toMatch(/\.c/u);
+    expect(neutraliseLinkable('evil\u200B.\u200Dcom and e\u2060vil.com')).not.toMatch(/\.c/u);
     expect(neutraliseLinkable('write to someone@example.in')).not.toMatch(/@|\.in/u);
     expect(neutraliseLinkable('Battery 12.5V, 35Ah, ₹4,200.')).toBe('Battery 12.5V, 35Ah, ₹4,200.');
     // Linear: a 100k-character adversarial string (the old e-mail rule backtracked) is cut and done fast.
