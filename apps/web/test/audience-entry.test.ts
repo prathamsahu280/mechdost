@@ -112,17 +112,18 @@ describe('landing page links', () => {
     expect(cta).toContain('/ustaad');
     expect(cta).toContain('mechanicsCta(');
   });
-  it('garages: apply, bulk orders and order again; status is text', () => {
+  it('garages: ask for a bulk price (the merged trade application, 2026-12-06) and order again; status is text', () => {
     const s = src('app/[locale]/business/garages/page.tsx');
-    expect(s).toContain('/business/apply?kind=trade');
+    expect(s).not.toContain('/business/apply');
     expect(s).toContain('/quotes/new');
     expect(s).toContain('/account/orders');
     expect(s).toContain('statusLive');
     expect(s).toContain('statusSoon');
   });
-  it('fleets: talk to us goes to the fleet application and the brand word is lang=en', () => {
+  it('fleets: the action asks for a bulk price (fleet enquiry merged, 2026-12-06) and the brand word is lang=en', () => {
     const s = src('app/[locale]/business/fleets/page.tsx');
-    expect(s).toContain('/business/apply?kind=fleet');
+    expect(s).not.toContain('/business/apply');
+    expect(s).toContain('/quotes/new');
     expect(s).toContain('lang="en"');
   });
 });

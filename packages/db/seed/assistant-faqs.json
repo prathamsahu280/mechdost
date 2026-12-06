@@ -1142,25 +1142,29 @@
     "key": "trade-account-garages",
     "topic": "partners",
     "phrasings": {
-      "en": ["how do i get a trade account", "trade prices for garages and mechanics"],
+      "en": [
+        "how do i get a trade account",
+        "trade prices for garages and mechanics",
+        "apply for a trade account"
+      ],
       "hi": ["ट्रेड खाता कैसे मिलेगा"],
       "hinglish": ["trade account kaise milta hai", "garage aur mechanic ke liye trade price"]
     },
     "answer": {
-      "en": "Mechanics, garages and parts retailers can apply for a trade account. Our team checks every application and may call you. A verified account gets a badge and its GST number filled in at checkout; trade prices come later.",
-      "hi": "मैकेनिक, गैराज और पार्ट्स रिटेलर ट्रेड खाते के लिए आवेदन कर सकते हैं। हमारी टीम हर आवेदन जाँचती है और कॉल कर सकती है। सत्यापित खाते को बैज मिलता है और चेकआउट पर उसका GST नंबर भर जाता है; ट्रेड दाम बाद में आएँगे।",
-      "hinglish": "Mechanics, garages aur parts retailers trade account ke liye apply kar sakte hain. Hamari team har application check karti hai aur call kar sakti hai. Verified account ko badge milta hai aur checkout par uska GST number bhar jata hai; trade prices baad me aayenge."
+      "en": "Mechanics, garages and parts shops buying larger quantities can ask for a bulk price. Share the products and quantities, and add your business name and GSTIN in the note. Our team replies in a chat with one final price. Lower trade prices come later.",
+      "hi": "ज़्यादा मात्रा में ख़रीदने वाले मैकेनिक, गैराज और पार्ट्स दुकानें थोक भाव पूछ सकते हैं। सामान और मात्रा बताएँ, और नोट में अपने व्यवसाय का नाम और GSTIN लिखें। हमारी टीम चैट में एक अंतिम दाम बताती है। कम ट्रेड दाम बाद में आएँगे।",
+      "hinglish": "Zyada quantity me kharidne wale mechanics, garages aur parts shops bulk price pooch sakte hain. Products aur quantity batayein, aur note me apne business ka naam aur GSTIN likhein. Hamari team chat me ek final price batati hai. Kam trade prices baad me aayenge."
     },
     "link": {
-      "href": "/business/apply",
+      "href": "/quotes/new",
       "label": {
-        "en": "Apply for a trade account",
-        "hi": "ट्रेड खाते के लिए आवेदन",
-        "hinglish": "Trade account ke liye apply"
+        "en": "Ask for a bulk price",
+        "hi": "थोक भाव पूछें",
+        "hinglish": "Bulk price poochhein"
       }
     },
     "liveData": false,
-    "source": "packages/shared/src/i18n/en.json business.intro_trade"
+    "source": "packages/shared/src/i18n/en.json quote.intro, pages.businessGarages.applyBody"
   },
   {
     "key": "bulk-order-price",
@@ -1195,20 +1199,20 @@
       "hinglish": ["meri fleet hai gaadiyon ki", "fleet ke liye parts aur service chahiye"]
     },
     "answer": {
-      "en": "Tell us about your vehicles and what you need on the fleet enquiry form. Someone from our team will contact you. It is an enquiry, not an order.",
-      "hi": "फ़्लीट पूछताछ फ़ॉर्म में अपने वाहनों और ज़रूरत के बारे में बताएँ। हमारी टीम से कोई आपसे संपर्क करेगा। यह पूछताछ है, ऑर्डर नहीं।",
-      "hinglish": "Fleet enquiry form me apni gaadiyon aur zarurat ke baare me batayein. Hamari team se koi aapse contact karega. Ye enquiry hai, order nahi."
+      "en": "Ask for a bulk price: tell us the oil, batteries, tyres or parts your vehicles need and how many. Our team replies in a chat with one final price. Nothing is paid until you accept.",
+      "hi": "थोक भाव पूछें: बताएँ आपकी गाड़ियों को कौन-सा ऑयल, बैटरी, टायर या पार्ट्स कितने चाहिए। हमारी टीम चैट में एक अंतिम दाम बताती है। मंज़ूर करने से पहले कोई भुगतान नहीं।",
+      "hinglish": "Bulk price poochhein: batayein aapki gaadiyon ko kaunsa oil, battery, tyre ya parts kitne chahiye. Hamari team chat me ek final price batati hai. Accept karne se pehle koi payment nahi."
     },
     "link": {
-      "href": "/business/apply",
+      "href": "/quotes/new",
       "label": {
-        "en": "Apply for a trade account",
-        "hi": "ट्रेड खाते के लिए आवेदन",
-        "hinglish": "Trade account ke liye apply"
+        "en": "Ask for a bulk price",
+        "hi": "थोक भाव पूछें",
+        "hinglish": "Bulk price poochhein"
       }
     },
     "liveData": false,
-    "source": "packages/shared/src/i18n/en.json business.intro_fleet"
+    "source": "packages/shared/src/i18n/en.json pages.businessFleets.applyBody"
   },
   {
     "key": "contact-support",
@@ -1447,20 +1451,20 @@
       ]
     },
     "answer": {
-      "en": "Yes, there is a GST bill with every order, and part prices include GST. Verified trade accounts get their GST number filled in at checkout.",
-      "hi": "हाँ, हर ऑर्डर के साथ GST बिल मिलता है, और पार्ट्स के दामों में GST शामिल है। सत्यापित ट्रेड खातों का GST नंबर चेकआउट पर भर जाता है।",
-      "hinglish": "Haan, har order ke saath GST bill milta hai, aur part ke daam me GST shamil hai. Verified trade accounts ka GST number checkout par bhar jata hai."
+      "en": "Yes, there is a GST bill with every order, and part prices include GST. For a business purchase, add your GSTIN at checkout and it is shown on your bill.",
+      "hi": "हाँ, हर ऑर्डर के साथ GST बिल मिलता है, और पार्ट्स के दामों में GST शामिल है। व्यवसाय की ख़रीद के लिए चेकआउट पर अपना GSTIN डालें, वह आपके बिल पर दिखेगा।",
+      "hinglish": "Haan, har order ke saath GST bill milta hai, aur part ke daam me GST shamil hai. Business purchase ke liye checkout par apna GSTIN daalein, wo aapke bill par dikhega."
     },
     "link": {
-      "href": "/business/apply",
+      "href": "/quotes/new",
       "label": {
-        "en": "Apply for a trade account",
-        "hi": "ट्रेड खाते के लिए आवेदन",
-        "hinglish": "Trade account ke liye apply"
+        "en": "Ask for a bulk price",
+        "hi": "थोक भाव पूछें",
+        "hinglish": "Bulk price poochhein"
       }
     },
     "liveData": false,
-    "source": "packages/shared/src/i18n/en.json trust.productGst, policies.delivery.pricesBody; business.intro_trade"
+    "source": "packages/shared/src/i18n/en.json trust.productGst, policies.delivery.pricesBody; checkout.businessHint"
   },
   {
     "key": "will-it-fit-my-vehicle",

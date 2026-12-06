@@ -1,5 +1,9 @@
 # Audience entry: car/bike owners, mechanics and garages, fleets — design (2026-11-22)
 
+> **Superseded in part (founder 2026-12-06, decisions 2026-12-06):** the "Apply for a trade account" and fleet
+> enquiry actions and the `/business/apply` page were merged into **Ask for a bulk price** (`/quotes/new`); the old URL
+> redirects there. The landing pages, admin queue, existing trade accounts, badge and checkout prefill stay.
+
 User (2026-11-22): "Split the entry by audience. The homepage is retail-first. Add clear paths for car/bike owners,
 mechanics and garages, and fleets. For mechanics, offer trade pricing after login, GST invoices, reorder, and bulk.
 Fleets can lead to your Uptime concept." The user is away ("do this … and then ask me questions later"), so the open

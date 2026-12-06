@@ -1,3 +1,17 @@
+## 2026-12-06 - "Apply for a trade account" merged into "Ask for a bulk price" (founder)
+
+Founder: the two are basically the same, keep only Ask for a bulk price. `/business/garages` and `/business/fleets`
+now have **Ask for a bulk price** → `/quotes/new` as their one action (en/hi, gated by `QUOTES_AVAILABLE`);
+`/business/apply?kind=…` (any kind) redirects to `/quotes/new` (landing page where quotes are off). Customer trade and
+fleet forms removed (`business-apply-form`, `trade-form`, `fleet-form`, `form-parts`, submit helpers); API endpoints,
+tables, admin queue, trade badge and checkout prefill kept. Copy reworded (garages/fleets panels, b4 card, home
+audience card, SEO), header search and three assistant FAQs point to the bulk price request (deploy: run
+`pnpm db:seed:assistant-faqs --update`). Quote note placeholder asks for business name/type and GSTIN. Tests:
+`apps/web/test/business-apply.test.ts` (rewritten), `audience-entry.test.ts`, `site-nav-queries.test.ts`, e2e
+`business-bulk-price.spec.ts`, hindi crawl + business pages. Docs: decisions 2026-12-06, specs 07/12/19, design
+2026-11-22 note, seo runbook. Open: Q-TRADE-1 (trade verification entry for Mechanic Network jobs, structured business
+fields, signed-out fleet leads).
+
 ## 2026-12-06 - Header search finds items inside admin pages (founder: "Resend emails this month" not found)
 
 Staff search now lists items inside admin sections under the section rows as "Section › Item": every Usage & limits

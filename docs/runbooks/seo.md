@@ -96,7 +96,7 @@ Next steps, queued in `docs/questions-for-user.md` (Q199-Q200):
 **Business pages (design 2026-11-22):** `/business/garages` and `/business/fleets` are in `STATIC_PATHS` (sitemap, both
 languages, hreflang pair), indexable, with titles and descriptions in `seo.businessGarages*` / `seo.businessFleets*`
 (en + hi). They are not in `PRIVATE_PATHS`. The "For business" header link and footer column link to them, so they are
-crawlable from every page. The application page `/business/apply` is built separately (audience-entry builder 2).
+crawlable from every page. `/business/apply` redirects to `/quotes/new` since 2026-12-06 (trade application merged into "Ask for a bulk price").
 
 ## 6. Crawl path (2026-11-30)
 

@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server';
 import { ApplyPanel, Benefit } from '@/components/business/business-parts';
 import { Container, PageIntro } from '@/components/ui/page-intro';
 import type { Locale } from '@/i18n/routing';
+import { QUOTES_AVAILABLE } from '@/lib/data-mode';
 import { alternatesFor, openGraphFor } from '@/lib/seo';
 import { site } from '@/lib/site';
 
@@ -31,7 +32,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 /**
  * Fleets, "MechDost Uptime" (design 2026-11-22): a programme we onboard fleets into, so the page promises nothing that
- * does not exist: it states that each point is planned with the fleet, and has one action, an enquiry. The brand
+ * does not exist: it states that each point is planned with the fleet, and has one action, "Ask for a bulk price" (the
+ * fleet enquiry was merged into it, decisions 2026-12-06). The brand
  * name stays in Latin script and carries `lang="en"` on /hi. Server-only; copy in the locale files.
  */
 export default async function FleetsPage() {
@@ -54,13 +56,15 @@ export default async function FleetsPage() {
           <Benefit key={n} title={t(`f${n}Title`)} body={t(`f${n}Body`)} />
         ))}
       </ul>
-      <ApplyPanel
-        title={t('applyTitle')}
-        body={t('applyBody')}
-        action={t('action')}
-        href="/business/apply?kind=fleet"
-        track="business_fleets_apply"
-      />
+      {QUOTES_AVAILABLE ? (
+        <ApplyPanel
+          title={t('applyTitle')}
+          body={t('applyBody')}
+          action={t('action')}
+          href="/quotes/new"
+          track="business_fleets_apply"
+        />
+      ) : null}
     </Container>
   );
 }

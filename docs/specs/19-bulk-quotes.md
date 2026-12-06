@@ -121,3 +121,12 @@ demo `admin-console.tsx`) were fixed one-row textareas: long text and the Hindi 
 They now auto-grow (`useAutoGrow`: 44 px, up to about five lines = 142 px, then scroll). Placeholder shortened to "Ask
 about price or delivery" / "दाम या डिलीवरी पूछें". The attachment remove dot keeps its 32 px look inside a 44 px tap
 area. Guard: `apps/web/test/composer-sweep.test.ts`.
+
+## The entry for garages and fleets (2026-12-06)
+
+"Apply for a trade account" and the fleet enquiry were merged into this request (founder: "basically the same", decisions
+2026-12-06). `/business/garages` and `/business/fleets` have **Ask for a bulk price** → `/quotes/new` as their one
+primary action (gated by `QUOTES_AVAILABLE`); `/business/apply?kind=…` redirects here. The note placeholder asks for
+business name and type (garage, fleet or shop), GSTIN, delivery date and brand. No new quote fields (structured
+business name/type/GSTIN on the quote: Q-TRADE-1). Guards: `apps/web/test/business-apply.test.ts`,
+`apps/web/e2e/business-bulk-price.spec.ts`, header-search rows in `packages/shared/test/site-nav-queries.test.ts`.

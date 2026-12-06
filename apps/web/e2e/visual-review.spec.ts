@@ -36,8 +36,6 @@ const GUEST_PAGES = [
   '/business/garages',
   '/business/fleets',
   '/mechanics',
-  '/business/apply?kind=fleet',
-  '/business/apply?kind=trade',
   '/policies/returns',
   '/policies/privacy',
   '/policies/company',
@@ -57,7 +55,6 @@ const CUSTOMER_PAGES = [
   `/service/${CODES.billed}`,
   `/quotes/${CODES.quote}`,
   '/notifications',
-  '/business/apply?kind=trade',
 ];
 
 const ROLES = [
