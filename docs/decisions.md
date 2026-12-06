@@ -5402,3 +5402,15 @@ Founder (2026-12-04, morning design review) approved option 4 of `docs/design/up
   `/checkout` 193.5 → 194.1; `/shop` 172.1 → 172.2, product 171.2 → 171.3, compare 159.6 → 159.7, `/workshops`
   172.2 → 172.3, `/cart` 174.5 → 174.6; `/` and `/hi` 167.9 unchanged. The first build (card in the page chunk) was
   231.7; the card was then made lazy.
+
+## 2026-12-06 — Search: short model names match inside a maker code ("exide z4" → Exide Xplore XLTZ4A)
+
+Live bug (founder): `GET /v1/search/suggest?q=exide z4` and `/shop?q=exide z4` showed brand Exide and "Exide Epiq
+EPIQDIN74L" but not "Exide Xplore XLTZ4A". Root cause: the name lexeme is `xltz4a`; "z4" matched only as a whole word
+or word prefix, the typo arm needs 4+ characters and part numbers 4+ characters exactly. EPIQDIN74L was a real hit
+through its fitment text ("BMW Z4"), not through "74". Decided: a word of ASCII letters and digits mixed (2 to 40) also
+matches inside a code of the product name (`p.name ~*`, digits at the ends guarded so "z4" ≠ XLTZ40) and adds
+`SEARCH_WEIGHTS.modelCodeInName` = 1.2, so the product named by the code ranks above fitment-text hits even when those
+are in stock. A 2-character code applies only with another word (index rule: no trigram for 2 characters; the other
+word narrows the rows); 3+ characters work alone through `products_name_trgm_idx`. Name only, not `search_compact`
+(no word boundaries, includes fitment text). No migration, no new index. Spec 02 "Short model names".

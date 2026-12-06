@@ -1,3 +1,12 @@
+## 2026-12-06 - Search: "exide z4" finds Exide Xplore XLTZ4A (short model names inside maker codes)
+
+Root cause: "z4" matched only whole words or word prefixes, the name lexeme is `xltz4a` (EPIQDIN74L was a real hit
+via "BMW Z4" in its fitment text). Fix in `packages/db/src/repo/search-sql.ts` + `modelCodePattern` /
+`SEARCH_WEIGHTS.modelCodeInName` in `packages/shared/src/search`: letter+digit words also match inside a code of the
+product name (digit-guarded), boost 1.2; 2-character codes only next to another word. Listing and suggestions both.
+No migration. Tests `packages/db/test/smart-search-model-codes.test.ts`, `packages/shared/test/search.test.ts`.
+Docs: spec 02 "Short model names", decisions 2026-12-06. Next (lead): merge, deploy, curl the live suggest again.
+
 ## 2026-12-06 - Home visit: signed-in staff and partners no longer told to "sign in" (founder screen recording)
 
 Workshop finder and booking form counted only `role === 'customer'` as signed in, so an admin choosing "At my home" saw

@@ -1,9 +1,11 @@
 import { sql, type SQL } from 'drizzle-orm';
 import {
   DEFAULT_SEARCH_VOCAB,
+  MODEL_CODE_MIN_ALONE,
   SEARCH_WEIGHTS as W,
   compactAlnum,
   matchWords,
+  modelCodePattern,
   parseSearchQuery,
   tyreSizeKeys,
   type ParsedQuery,
@@ -23,6 +25,9 @@ import type { Tx } from './orders';
  * last word as a prefix while typing) or as a typo of the product or brand name (`<%` word similarity, GIN trigram
  * indexes) — or a part number / SKU must match exactly. With no words left (a bare "900ml", "bike") the parsed
  * attributes and vehicle intent are the filter instead.
+ * A short model name ("z4", letters and digits mixed) also matches inside a code of the product name ("XLTZ4A";
+ * `~*` on `p.name`, the name trigram index from 3 characters; a 2-character code only next to another word, which
+ * narrows the rows first), and that adds `modelCodeInName` (decision 2026-12-06).
  * Rank: the `SEARCH_WEIGHTS` table (viscosity, pack size, Ah, voltage, tyre size, part number, vehicle and category
  * intent, in stock) on top of `ts_rank` and the best name similarity.
  */
@@ -120,6 +125,15 @@ export function buildSearchSql(parsed: ParsedQuery): SearchSql {
     ? sql`(c.slug = ${parsed.categorySlug} or c.parent_id = (select id from categories where slug = ${parsed.categorySlug}))`
     : null;
 
+  // Short model names: "z4" inside "XLTZ4A" (decision 2026-12-06). Alone, a 2-character code keeps exact-word matching.
+  const codes = words
+    .map((w) => ({ w, pattern: modelCodePattern(w) }))
+    .filter(
+      (c): c is { w: string; pattern: string } =>
+        c.pattern !== null && (words.length > 1 || c.w.length >= MODEL_CODE_MIN_ALONE),
+    )
+    .map((c) => ({ w: c.w, cond: sql`p.name ~* ${c.pattern}` }));
+
   let match: SQL;
   let textRank: SQL = sql`0`;
   if (words.length > 0) {
@@ -131,7 +145,9 @@ export function buildSearchSql(parsed: ParsedQuery): SearchSql {
       const typo = Array.from(w).length >= 4 ? sql` or ${w} <% p.name or ${w} <% b.name` : sql``;
       const byCategory = category && parsed.categoryWords.includes(w) ? sql` or ${category}` : sql``;
       const bySegment = segment && parsed.segmentWords.includes(w) ? sql` or ${segment}` : sql``;
-      return sql`(p.search_vector @@ ${wq}${typo}${byCategory}${bySegment})`;
+      const code = codes.find((c) => c.w === w);
+      const byCode = code ? sql` or ${code.cond}` : sql``;
+      return sql`(p.search_vector @@ ${wq}${typo}${byCategory}${bySegment}${byCode})`;
     });
     match = sql`((${sql.join(perWord, sql` and `)}) or ${anyPart})`;
     textRank = sql`(coalesce(ts_rank(p.search_vector, ${tsq}), 0)
@@ -153,6 +169,7 @@ export function buildSearchSql(parsed: ParsedQuery): SearchSql {
   const boosts = (hasOffer: SQL): SQL[] => [
     ...attrs.map((a) => sql`(case when ${a.cond} then ${a.weight}::float8 else 0 end)`),
     ...(parts.length > 0 ? [sql`(case when ${anyPart} then ${W.partNumber}::float8 else 0 end)`] : []),
+    ...codes.map((c) => sql`(case when ${c.cond} then ${W.modelCodeInName}::float8 else 0 end)`),
     ...(vehicle ? [sql`(case when ${vehicle} then ${W.vehicleIntent}::float8 else 0 end)`] : []),
     ...(segment ? [sql`(case when ${segment} then ${W.segmentIntent}::float8 else 0 end)`] : []),
     ...(category ? [sql`(case when ${category} then ${W.categoryIntent}::float8 else 0 end)`] : []),

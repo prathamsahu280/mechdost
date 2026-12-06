@@ -1,6 +1,6 @@
 import type { VehicleSegment } from '../vehicle-segments';
 import type { VehicleType } from '../vehicles';
-import { compactAlnum, isTypoOf, type PackSize } from './normalise';
+import { MODEL_CODE_MIN_ALONE, compactAlnum, isTypoOf, modelCodePattern, type PackSize } from './normalise';
 import { matchWords, tokenise, type ParsedQuery } from './parse';
 import { SEARCH_WEIGHTS as W } from './vocab';
 
@@ -95,6 +95,11 @@ export function scoreProductText(q: ParsedQuery, p: SearchableProductText): numb
   if (attr.voltage) score += W.voltage;
   if (attr.tyre) score += W.tyreSize;
   if (attr.part) score += W.partNumber;
+  for (const w of words) {
+    const code = modelCodePattern(w);
+    if (code && (words.length > 1 || w.length >= MODEL_CODE_MIN_ALONE) && new RegExp(code, 'i').test(p.name))
+      score += W.modelCodeInName;
+  }
   if (vehicle) score += W.vehicleIntent;
   if (segment) score += W.segmentIntent;
   if (category) score += W.categoryIntent;

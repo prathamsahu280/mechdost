@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_SEARCH_VOCAB,
   didYouMean,
+  modelCodePattern,
   normaliseViscosity,
   parseSearchQuery,
   scoreProductText,
@@ -252,5 +253,38 @@ describe('didYouMean', () => {
   it('suggests nothing for gibberish or an exact match', () => {
     expect(didYouMean('zzzzqq', candidates)).toBeNull();
     expect(didYouMean('castrol', candidates)).toBeNull();
+  });
+});
+
+describe('short model names (decision 2026-12-06)', () => {
+  const hits = (word: string, name: string) => {
+    const p = modelCodePattern(word);
+    return p !== null && new RegExp(p, 'i').test(name);
+  };
+  it('a code tail matches inside a longer maker code', () => {
+    expect(hits('z4', 'Exide Xplore XLTZ4A')).toBe(true);
+    expect(hits('Z9', 'Exide Xplore XLTZ9')).toBe(true);
+    expect(hits('tz4', 'Amaron Pro ETZ4')).toBe(true);
+  });
+  it('a digit at the end of the code may not touch another digit', () => {
+    expect(hits('z4', 'Exide Xplore XLTZ40')).toBe(false);
+    expect(hits('4a', 'Exide 14A')).toBe(false);
+    expect(hits('z4', 'Exide Epiq EPIQDIN74L')).toBe(false);
+  });
+  it('only ASCII letters and digits mixed are codes (Hindi and plain words never)', () => {
+    for (const w of ['exide', '74', 'बैटरी', 'z', 'z-4', 'x'.repeat(41) + '1'])
+      expect(modelCodePattern(w)).toBeNull();
+  });
+  it('the demo ranker puts the product named by the code above a fitment-text hit that is in stock', () => {
+    const q = parseSearchQuery('exide z4', DEFAULT_SEARCH_VOCAB);
+    const base = { brand: 'Exide', categorySlug: 'batteries', vehicleTypes: [], packs: [] };
+    const named = scoreProductText(q, { ...base, name: 'Exide Xplore XLTZ4A', text: '4 Ah', inStock: false });
+    const fitment = scoreProductText(q, {
+      ...base,
+      name: 'Exide Epiq EPIQDIN74L',
+      text: 'BMW Z4 3.0L',
+      inStock: true,
+    });
+    expect(named).toBeGreaterThan(fitment);
   });
 });

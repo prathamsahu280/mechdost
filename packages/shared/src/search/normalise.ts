@@ -59,6 +59,24 @@ export function partNumberOf(token: string): string | null {
   return c.length >= 4 && c.length <= 40 && /[A-Z]/.test(c) && /\d/.test(c) ? c : null;
 }
 
+/** A code of this many characters matches inside longer names on its own; a shorter one ("z4") needs another word. */
+export const MODEL_CODE_MIN_ALONE = 3;
+
+/**
+ * A short model name as a pattern for the tail or middle of a longer maker code (spec 02 "Short model names",
+ * decision 2026-12-06): "z4" finds "XLTZ4A", "tz4" finds "ETZ4". Only ASCII letters and digits mixed, 2 to 40
+ * characters (Hindi and plain words never). A digit at either end may not touch another digit, so "z4" does not find
+ * "XLTZ40" and "4a" does not find "14A". The pattern is the same in JavaScript and Postgres (`~*`, case-insensitive);
+ * null when the word is not a code.
+ */
+export function modelCodePattern(word: string): string | null {
+  const w = word.toLowerCase();
+  if (!/^[a-z0-9]{2,40}$/.test(w) || !/[a-z]/.test(w) || !/\d/.test(w)) return null;
+  const lead = /^\d/.test(w) ? '(^|[^0-9])' : '';
+  const trail = /\d$/.test(w) ? '([^0-9]|$)' : '';
+  return `${lead}${w}${trail}`;
+}
+
 /** Levenshtein distance with an early exit above `max` (returns max + 1). Small strings only (words, names). */
 export function editDistance(a: string, b: string, max = 3): number {
   if (Math.abs(a.length - b.length) > max) return max + 1;
