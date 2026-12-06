@@ -26,6 +26,7 @@
     "db:ustaad:map-mechanic-applications": "pnpm --filter @mechdost/db ustaad:map-mechanic-applications",
     "db:ustaad:launch-cleanup": "pnpm --filter @mechdost/db ustaad:launch-cleanup",
     "db:purge:test-transactions": "pnpm --filter @mechdost/db purge:test-transactions",
+    "db:prices:import": "pnpm --filter @mechdost/db prices:import",
     "wa:templates": "pnpm --filter @mechdost/api wa:templates",
     "usage:check": "pnpm --filter @mechdost/api usage:check",
     "ops:alert:test": "pnpm --filter @mechdost/api ops:alert:test",

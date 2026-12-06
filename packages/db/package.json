@@ -40,6 +40,7 @@
     "ustaad:map-mechanic-applications": "tsx src/ustaad/map-mechanic-applications.ts",
     "ustaad:launch-cleanup": "tsx scripts/ustaad-launch-cleanup.ts",
     "purge:test-transactions": "tsx scripts/purge-test-transactions.ts",
+    "prices:import": "tsx scripts/import-prices.ts",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "lint": "eslint . --max-warnings=0"

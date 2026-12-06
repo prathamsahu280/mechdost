@@ -5485,3 +5485,28 @@ matches inside a code of the product name (`p.name ~*`, digits at the ends guard
 are in stock. A 2-character code applies only with another word (index rule: no trigram for 2 characters; the other
 word narrows the rows); 3+ characters work alone through `products_name_trgm_idx`. Name only, not `search_compact`
 (no word boundaries, includes fitment text). No migration, no new index. Spec 02 "Short model names".
+
+## 2026-12-06 — Price sheet import (`pnpm db:prices:import`, founder)
+
+The lead gives the founder an Excel sheet of every live product (one sheet per category, columns `SKU`, Brand,
+Product, Model/Size, Category, Pack, MRP (₹), Current website price (₹), `New website price (₹)`). Builder rulings:
+
+- **Keys:** header row found by the cell names `SKU` and `New website price (₹)` (lower-case letters and digits only,
+  so a `₹` lost in "Save as CSV" still matches; first 20 rows of each sheet). Blank new price = keep. A file without
+  both headers is not read, counted in the summary and makes the exit code 1; none readable = stop before the database.
+- **Same rules as the admin screen:** each row goes through `setAdminPrice` (never above MRP from the database, never
+  below the lowest approved shop price where a shop delivers, `NO_SHOP` when none does, compare-and-set on the
+  current `version`, `price.set` audit as the named staff account). Only the city price; PIN overrides untouched.
+  Staff by `--staff-phone`, must hold `prices:write` covering the city (checked in the dry run too).
+- **Partial apply, never silent:** valid rows are committed in one transaction, rejected rows are listed by reason and
+  left unchanged, exit code 1 when anything was rejected. Chosen over all-or-nothing (shop CSV, 2026-11-15) because
+  `NO_SHOP` rows are expected for packs no shop stocks yet and the founder cannot fix those in the sheet. Cost if
+  wrong: add an `--all-or-nothing` flag.
+- **Idempotent:** a price equal to the current city price is not written (no version bump, no audit row).
+- **Money:** rupees parsed as strings (`₹`, `Rs.`, `INR`, grouping commas, spaces allowed; at most two decimals, never
+  rounded) to integer paise; a SKU listed twice with different prices rejects both rows.
+- **CSV only, no xlsx dependency.** exceljs 4.4.0 (last stable release 2023-10-19, only a 2024 prerelease since; deps `unzipper` 0.10 which pulls `fstream`, `archiver` 5,
+  `uuid` 8, `tmp`) is not "small, maintained"; SheetJS on npm is outdated and vulnerable. The founder saves each
+  sheet as "CSV UTF-8" and passes several `--file`. `.xlsx` is refused with that instruction. Cost if wrong: an xlsx
+  reader later only feeds `readPriceSheets` with `{ name, records }` per sheet.
+- Runbook `docs/runbooks/price-sheet-import.md`.
