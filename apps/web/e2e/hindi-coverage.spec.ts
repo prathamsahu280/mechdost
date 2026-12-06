@@ -166,6 +166,10 @@ const PUBLIC_PAGES = [
   '/policies/company',
   '/partners',
   '/mechanics',
+  // For business (2026-11-22); the old trade application URL redirects to /hi/quotes/new (decisions 2026-12-06).
+  '/business/garages',
+  '/business/fleets',
+  '/business/apply?kind=trade',
   '/partners/apply/seller',
   '/partners/apply/garage',
   '/partners/apply/mechanic',

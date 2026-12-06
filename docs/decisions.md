@@ -5510,3 +5510,30 @@ Product, Model/Size, Category, Pack, MRP (₹), Current website price (₹), `Ne
   sheet as "CSV UTF-8" and passes several `--file`. `.xlsx` is refused with that instruction. Cost if wrong: an xlsx
   reader later only feeds `readPriceSheets` with `{ name, records }` per sheet.
 - Runbook `docs/runbooks/price-sheet-import.md`.
+
+## 2026-12-06 — "Apply for a trade account" merged into "Ask for a bulk price" (founder)
+
+- **Founder:** "Apply for trade account" and "Ask for a bulk price" are basically the same; keep only **Ask for a bulk
+  price**. **Supersedes** the 2026-11-22 audience-entry primary actions ("Apply for a trade account" on
+  `/business/garages`, "Talk to us about your fleet" on `/business/fleets`) and the customer page
+  `/business/apply?kind=trade|fleet` (spec 07 "Business applications", design 2026-11-22 item 3).
+- **Decided:** both landing pages keep their content; their one primary action is now **Ask for a bulk price** →
+  `/quotes/new` (en "Ask for a bulk price", hi "थोक भाव पूछें"), shown only where bulk quotes are on
+  (`QUOTES_AVAILABLE`, same gate as the quote page). The garages "Bulk orders" card loses its own link (it was the same
+  destination twice). `/business/apply` (any `?kind=`, none or unknown) is a locale-aware server redirect to
+  `/quotes/new`; where bulk quotes are off it goes to `/business/garages` (or `/business/fleets` for `kind=fleet`),
+  never a 404. Copy that promised "apply now", "trade accounts for verified businesses" or "our team calls you" was
+  reworded (garages/fleets panels and b4 card, home audience card, both SEO descriptions); header search sends
+  "trade account", "business application", "fleet application/enquiry" to the bulk price request; the three assistant
+  FAQ answers that linked `/business/apply` now link `/quotes/new` (deploy: `pnpm db:seed:assistant-faqs --update`).
+- **Business details:** not added as new quote fields in this change (would need a `quote_requests` migration, DTO,
+  repo and admin view, and the quote form file is being edited in parallel). The quote note placeholder now asks for
+  business name and type (garage, fleet or retailer) and GSTIN; checkout already takes a buyer GSTIN. Structured fields
+  queued as Q-TRADE-1.
+- **Kept:** the `business_applications` / `trade_accounts` tables, events, admin queue (review, approve, reject, close,
+  revoke, restore), emails, the trade badge and checkout GSTIN prefill for accounts already verified. The API
+  endpoints `POST /v1/me/trade-application`, `POST /v1/me/fleet-application` and `POST /v1/business-applications/fleet`
+  stay but **no UI calls them** (the customer forms and their browser helpers were removed). Trade verification has no
+  public entry now; the Mechanic Network still accepts a verified trade account as a job poster (Q-TRADE-1).
+- **Trade-off:** a fleet lead now needs sign-in, products and the minimum units of a bulk quote instead of a signed-out
+  call-back form.

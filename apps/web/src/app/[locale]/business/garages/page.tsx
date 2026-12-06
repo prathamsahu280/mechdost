@@ -31,7 +31,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 /**
  * Mechanics and garages (design 2026-11-22): four benefits with an honest status, then one primary action. Bulk
  * orders, GST details and Order again are live (the wording is "GST details on your bill" (Q97),
- * not the tax-invoice wording); trade prices are not switched on yet and say so. Server-only; copy in the locale files.
+ * not the tax-invoice wording); trade prices are not switched on yet and say so. The one primary action is "Ask for a
+ * bulk price" (the trade account application was merged into it, decisions 2026-12-06). Server-only; copy in the
+ * locale files.
  */
 export default async function GaragesPage() {
   const t = await getTranslations('pages.businessGarages');
@@ -40,16 +42,7 @@ export default async function GaragesPage() {
     <Container className="py-12 tab:py-16">
       <PageIntro eyebrow={t('eyebrow')} line1={t('titleLine1')} line2={t('titleLine2')} lead={t('lead')} />
       <ul aria-label={t('benefitsTitle')} className="mt-10 grid gap-4 tab:grid-cols-2">
-        <Benefit
-          title={t('b1Title')}
-          body={t('b1Body')}
-          status={live}
-          link={
-            QUOTES_AVAILABLE
-              ? { href: '/quotes/new', label: t('b1Action'), track: 'business_garages_bulk' }
-              : undefined
-          }
-        />
+        <Benefit title={t('b1Title')} body={t('b1Body')} status={live} />
         <Benefit title={t('b2Title')} body={t('b2Body')} status={live} />
         <Benefit
           title={t('b3Title')}
@@ -63,13 +56,15 @@ export default async function GaragesPage() {
           status={<StatusLabel tone="soon">{t('statusSoon')}</StatusLabel>}
         />
       </ul>
-      <ApplyPanel
-        title={t('applyTitle')}
-        body={t('applyBody')}
-        action={t('action')}
-        href="/business/apply?kind=trade"
-        track="business_garages_apply"
-      />
+      {QUOTES_AVAILABLE ? (
+        <ApplyPanel
+          title={t('applyTitle')}
+          body={t('applyBody')}
+          action={t('action')}
+          href="/quotes/new"
+          track="business_garages_apply"
+        />
+      ) : null}
     </Container>
   );
 }

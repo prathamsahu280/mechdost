@@ -230,6 +230,20 @@ describe('page finding: real-world queries (top-1)', () => {
     for (const id of ['partners', 'apply_seller', 'apply_workshop', 'apply_mechanic', 'apply_delivery'])
       expect(ids).toContain(id);
   });
+
+  it('the old trade account and fleet application searches lead to the bulk price request (decisions 2026-12-06)', () => {
+    for (const q of [
+      'apply for trade account',
+      'trade account',
+      'business application',
+      'fleet application',
+      'fleet enquiry',
+    ]) {
+      expect(matchDestinations(q, EN)[0]?.id, q).toBe('bulk_quote');
+      expect(matchDestinations(q, HI)[0]?.id, `${q} (hi)`).toBe('bulk_quote');
+    }
+    expect(SITE_DESTINATIONS.some((d) => d.href.startsWith('/business/apply'))).toBe(false);
+  });
 });
 
 /**
