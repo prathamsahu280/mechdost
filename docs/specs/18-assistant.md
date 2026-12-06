@@ -177,7 +177,7 @@ addresses dropped, every dot followed by a letter in any script becomes a space,
 `WEB_BASE_URL` + a strict site path is ever sent; `**bold**` → `*bold*`; ≤ 1,500 characters. Language follows the
 customer's message (`detectReplyStyle`; Hindi links under `/hi`).
 
-**Data** (migration `0145_whatsapp_ai_autoreply`, NOT applied to the live database): `whatsapp_ai_threads` (one row
+**Data** (migration `0146_whatsapp_ai_autoreply`, NOT applied to the live database): `whatsapp_ai_threads` (one row
 per number: `last_inbound_at`, `paused_until`, `pause_reason`, `lease_until`, version) and `whatsapp_ai_replies` (one
 row per routed message, `event_id` unique = dedupe: kind text|media|handoff_ack, status
 pending|working|sending|sent|skipped|failed, outcome code, style, Meta reply id, attempts; the customer's text and the

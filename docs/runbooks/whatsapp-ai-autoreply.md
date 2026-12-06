@@ -29,7 +29,7 @@ Meta for Developers → the MechDost app → WhatsApp → Configuration → Webh
 
 ## Switch on (founder's steps)
 
-1. Deploy the release that contains migration `0145_whatsapp_ai_autoreply` (migrations first, `docs/runbooks/deploy.md`
+1. Deploy the release that contains migration `0146_whatsapp_ai_autoreply` (migrations first, `docs/runbooks/deploy.md`
    § 6). Until it is applied the worker must not run this code.
 2. Admin → Settings → Support:
    - **WhatsApp AI test numbers**: type your own number, e.g. `+919876543210`. Save.
