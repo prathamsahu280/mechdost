@@ -11,6 +11,7 @@ import {
   type OpsHealthViewDto,
   type OpsMonitorViewDto,
 } from '@mechdost/shared/ops-alerts';
+import { adminAnchor } from '@/lib/admin-anchors';
 import { adminApi } from '@/lib/admin-api';
 import { formatDate } from '@/lib/format';
 import type { BadgeTone } from '@/lib/admin-status-tone';
@@ -215,7 +216,7 @@ function MonitorRow({
     if (done) onSaved();
   };
   return (
-    <li className="py-3">
+    <li id={adminAnchor.opsMonitor(m.code)} className="py-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="font-bold text-ink">{name}</span>
         <span className="flex flex-wrap items-center gap-2">

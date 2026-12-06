@@ -54,6 +54,8 @@ import { countdown, deliveryErrorKey, deliveryPhotoHref, kmText, ratingFromX10 }
 import { cityLabel, useScopeCities } from '../portal/admin-city-picker';
 import { PayoutsTab } from './admin-delivery-payouts';
 import type { AdminPanel } from '@mechdost/shared/admin-access';
+import { adminAnchor } from '@/lib/admin-anchors';
+import { useHashTab } from '@/lib/admin-hash-target';
 import { useAdminPanels } from '@/lib/use-admin-permissions';
 import { useDisclosureFocus } from '@/lib/use-disclosure-focus';
 import { useStatusLine } from './status-line';
@@ -78,12 +80,15 @@ export function AdminDelivery() {
   const tabs = useAdminPanels('delivery');
   const [picked, setTab] = useState<Tab | null>(null);
   const tab = picked !== null && tabs.includes(picked) ? picked : (tabs[0] ?? null);
+  // The header search opens a tab directly (`#admin-delivery-tab-jobs`, founder 2026-12-06).
+  useHashTab(adminAnchor.deliveryTab, tabs, setTab);
   return (
     <div className="space-y-4">
       <div role="group" aria-label={t('sectionLabel')} className="flex flex-wrap gap-2">
         {tabs.map((k) => (
           <button
             key={k}
+            id={adminAnchor.deliveryTab(k)}
             type="button"
             aria-pressed={tab === k}
             className={tab === k ? portalPrimary : portalQuiet}

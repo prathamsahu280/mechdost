@@ -1,3 +1,13 @@
+## 2026-12-06 - Header search finds items inside admin pages (founder: "Resend emails this month" not found)
+
+Staff search now lists items inside admin sections under the section rows as "Section › Item": every Usage & limits
+check and meter, every Settings category and (real sign-in) setting, the Delivery and Roadside tabs. Generated from the
+registries, titled from existing en/hi keys (`lib/admin-search-index.ts`), served as static JSON
+`/api/admin-search/<locale>` fetched by the palette for staff only; same section/panel permission filter and admin
+hide/rename. Arrival `/admin/<section>#<anchor>` waits, scrolls (reduced motion: instant), focuses and marks the
+item. Event `search_nav_selected.sub`. Test `apps/web/test/admin-search-index.test.ts`. Docs: decisions 2026-12-06,
+specs 02/08/12. Not done: Partners/Customers cards, browser check of the arrival. Next: "exide z4" product search, chatbot links.
+
 ## 2026-12-06 - Home visit: signed-in staff and partners no longer told to "sign in" (founder screen recording)
 
 Workshop finder and booking form counted only `role === 'customer'` as signed in, so an admin choosing "At my home" saw

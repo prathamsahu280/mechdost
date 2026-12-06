@@ -921,6 +921,8 @@ export const CLIENT_EVENT_SCHEMAS = {
       position: z.number().int().min(1).max(20),
       from: z.enum(['query', 'shortcut']),
       query_length: z.number().int().min(0).max(80),
+      // An item inside an admin page (2026-12-06): its code (`usage.ops.resend_emails_month_pct`); `dest` is the section.
+      sub: id.optional(),
     })
     .strict(),
   // Vehicle segments (design 2026-11-25): the shop's segment chips changed (codes and a count; no text) and a home

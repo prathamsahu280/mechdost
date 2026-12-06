@@ -73,7 +73,9 @@ import type { CategoryKey } from '@/demo/categories';
 import { useSession } from '@/demo/session-state';
 import { permissionsOf } from '@/lib/admin-nav-permissions';
 import { loginHref } from '@/lib/record-links';
-import { buildNavCandidates } from '@/lib/site-nav-candidates';
+import { HASH_TARGET_EVENT } from '@/lib/admin-hash-target';
+import { readAdminSubItems, type AdminSubItemDto } from '@/lib/admin-search-items';
+import { buildNavCandidates, buildSubCandidates } from '@/lib/site-nav-candidates';
 import { track } from '@/lib/analytics';
 import { suggestSearch } from '@/lib/catalogue-public-api';
 import { photoSrc } from '@/lib/photo-src';
@@ -101,6 +103,8 @@ const RECENT_KEY = 'md-search-recent';
 const RECENT_MAX = 5;
 /** A page match this strong (the whole phrase, a title) is shown above the products. */
 const STRONG_PAGE = NAV_STRONG;
+/** Items inside admin pages listed under the sections (staff only). */
+const SUB_MATCH_MAX = 5;
 /** The "Ask MechDost" hand-over (`ASK_EVENT` of the assistant launcher; test/site-nav.test.ts keeps them equal). */
 const ASSISTANT_ASK_EVENT = 'mechdost:assistant-ask';
 
@@ -150,6 +154,8 @@ interface Row {
   icon?: LucideIcon;
   /** Destination code (pages), for `search_nav_selected`. */
   dest?: string;
+  /** An item inside an admin page (its code), for `search_nav_selected.sub`. */
+  sub?: string;
   /** Position inside its group (1-based), for the analytics. */
   position: number;
   photo?: SuggestItemDto['photo'];
@@ -329,18 +335,38 @@ export default function HeaderSearch({ data, onClose: close }: SearchPanelProps)
     };
   }, [role, api, locale]);
 
+  // Staff: the items inside admin pages (meters, settings, queue tabs), one static JSON fetched with the palette.
+  const [subItems, setSubItems] = useState<readonly AdminSubItemDto[]>([]);
+  useEffect(() => {
+    if (role !== 'admin') return undefined;
+    const ctl = new AbortController();
+    void fetch(`/api/admin-search/${locale}`, { signal: ctl.signal })
+      .then(async (res) => (res.ok ? readAdminSubItems(await res.json()) : []))
+      .then(setSubItems)
+      .catch(() => undefined);
+    return () => {
+      ctl.abort();
+    };
+  }, [role, locale]);
+
   // Who may open what (guests, signed in, partner portals, staff by permission): `lib/site-nav-candidates.ts`.
+  const viewer = useMemo(
+    () => ({ role, permissions: api ? permissions : ('all' as const) }),
+    [role, api, permissions],
+  );
+  const built = useMemo(
+    () => buildNavCandidates(data.pages, data.overrides, locale, viewer),
+    [data.pages, data.overrides, locale, viewer],
+  );
+  const subCandidates = useMemo(() => buildSubCandidates(subItems, built, viewer), [subItems, built, viewer]);
   const destinations = useMemo(
     () =>
-      buildNavCandidates(data.pages, data.overrides, locale, {
-        role,
-        permissions: api ? permissions : 'all',
-      }).map((c) => ({
+      built.map((c) => ({
         ...c,
         subtitle: c.viaSignIn ? copy.signInToOpen : c.subtitle,
         icon: ICONS[c.icon],
       })),
-    [data.pages, data.overrides, locale, role, permissions, api, copy.signInToOpen],
+    [built, copy.signInToOpen],
   );
   const byId = useMemo(() => new Map(destinations.map((d) => [d.id, d])), [destinations]);
 
@@ -356,6 +382,9 @@ export default function HeaderSearch({ data, onClose: close }: SearchPanelProps)
     d.viaSignIn ? loginHref(prefix, pageHref(d.href)) : pageHref(d.href);
 
   const pageMatches = long ? matchDestinations(typed, destinations) : [];
+  const subMatches =
+    long && subCandidates.length > 0 ? matchDestinations(typed, subCandidates, SUB_MATCH_MAX) : [];
+  const subById = new Map(subCandidates.map((c) => [c.id, c]));
   const words = long
     ? normalizeNavText(typed)
         .split(' ')
@@ -402,6 +431,22 @@ export default function HeaderSearch({ data, onClose: close }: SearchPanelProps)
           : [];
       }),
     };
+    // Items inside admin pages, after the sections: "Usage and limits › Resend emails this month".
+    for (const m of subMatches) {
+      const c = subById.get(m.id);
+      if (!c) continue;
+      pages.rows.push({
+        key: `page:${c.id}`,
+        kind: 'page',
+        label: `${c.parent} › ${c.title}`,
+        subtitle: null,
+        href: pageHref(c.href),
+        icon: ICONS['layout-dashboard'],
+        dest: c.dest,
+        sub: c.sub,
+        position: pages.rows.length + 1,
+      });
+    }
     // Previous rows stay while the next answer loads, so the list does not jump on every letter.
     const suggestion = (kinds: readonly SuggestItemDto['kind'][], id: string, label: string): Group => ({
       id,
@@ -432,7 +477,7 @@ export default function HeaderSearch({ data, onClose: close }: SearchPanelProps)
                 : formatINR(item.pricePaise),
         })),
     });
-    const strong = (pageMatches[0]?.score ?? 0) >= STRONG_PAGE;
+    const strong = Math.max(pageMatches[0]?.score ?? 0, subMatches[0]?.score ?? 0) >= STRONG_PAGE;
     // A strong page match ("ustaad", "where is my order") comes before the products; a weak one after them.
     const catalogue = [
       suggestion(['product'], 'products', copy.section.products),
@@ -539,6 +584,12 @@ export default function HeaderSearch({ data, onClose: close }: SearchPanelProps)
   function go(href: string) {
     onClose();
     router.push(href);
+    // Same page, other anchor ("Usage" open, another meter picked): the router fires no hashchange, so say so.
+    const hash = href.indexOf('#');
+    if (hash >= 0)
+      window.setTimeout(() => {
+        window.dispatchEvent(new CustomEvent(HASH_TARGET_EVENT, { detail: href.slice(hash + 1) }));
+      }, 0);
   }
 
   function searchTyped(q: string, source: string) {
@@ -585,6 +636,7 @@ export default function HeaderSearch({ data, onClose: close }: SearchPanelProps)
         position: Math.min(row.position, 20),
         from: row.shortcut ? 'shortcut' : 'query',
         query_length: Math.min(Array.from(typed).length, 80),
+        ...(row.sub ? { sub: row.sub } : {}),
       });
       // Roadside keeps its own click id from spec 22 (one series for the promotion).
       if (row.dest === 'roadside')

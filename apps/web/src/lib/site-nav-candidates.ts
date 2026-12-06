@@ -9,7 +9,9 @@ import {
   type NavRole,
 } from '@mechdost/shared/site-nav';
 import { applySearchNavOverrides, type SearchNavOverrides } from '@mechdost/shared/site-nav-overrides';
+import { ADMIN_PANEL_ACCESS, type AdminRules } from '@mechdost/shared/admin-access';
 import type { SearchPage } from '@/components/site/search-data';
+import type { AdminSubItem } from './admin-search-index';
 import { SECTION_ACCESS } from './admin-nav-permissions';
 
 /**
@@ -77,5 +79,59 @@ export function buildNavCandidates(
     }
     const icon = BY_ID.get(c.id)?.icon ?? (section !== null ? 'layout-dashboard' : 'link');
     return [{ ...c, subtitle: subtitle.get(c.id) ?? null, icon, viaSignIn }];
+  });
+}
+
+/** An item inside an admin page, offered under its section (founder 2026-12-06). */
+export interface SubCandidate extends NavCandidate {
+  /** The section's title as offered (the admin's rename applies): the row reads "Section › Item". */
+  parent: string;
+  /** The section's destination id (`admin_<section>`), for `search_nav_selected.dest`. */
+  dest: string;
+  /** The item's code, for `search_nav_selected.sub`. */
+  sub: string;
+}
+
+function panelAllowed(panel: AdminSubItem['panel'], permissions: NavViewer['permissions']): boolean {
+  if (!panel || permissions === 'all') return true;
+  const rules = (ADMIN_PANEL_ACCESS[panel.section] as Record<string, AdminRules | undefined>)[panel.panel];
+  if (rules === undefined) return false;
+  return (
+    rules === null ||
+    (permissions !== null && rules.some((rule) => rule.any.some((p) => permissions.includes(p))))
+  );
+}
+
+/**
+ * The sub-items this person may open: only under a built-in admin section that survived `buildNavCandidates` (so the
+ * section's permission, the build's section list and the admin's hide/rename all apply), and for a tab with its own
+ * rule, that rule too. Staff only, like the sections.
+ */
+export function buildSubCandidates(
+  items: readonly AdminSubItem[],
+  sections: readonly BuiltCandidate[],
+  viewer: NavViewer,
+): SubCandidate[] {
+  if (viewer.role !== 'admin') return [];
+  const parents = new Map(
+    sections.flatMap((c) => {
+      const section = c.id.startsWith('admin_') ? adminSectionOf(c.href) : null;
+      return section === null ? [] : [[section, c] as const];
+    }),
+  );
+  return items.flatMap((item): SubCandidate[] => {
+    const parent = parents.get(item.section);
+    if (!parent || !panelAllowed(item.panel, viewer.permissions)) return [];
+    return [
+      {
+        id: `sub:${item.id}`,
+        href: item.href,
+        title: item.title,
+        keywords: item.keywords,
+        parent: parent.title,
+        dest: parent.id,
+        sub: item.id,
+      },
+    ];
   });
 }

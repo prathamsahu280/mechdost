@@ -72,6 +72,19 @@
     row-gap: 0;
   }
 
+  /* An item opened from the header search (lib/admin-hash-target.ts, 2026-12-06): marked for a moment with the focus
+     ring and the soft accent; a programmatic focus on a plain row draws no other ring. */
+  [data-search-hit] {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 3px;
+    border-radius: var(--radius-tile);
+    background-color: var(--color-accent-soft);
+    transition: background-color 0.4s ease;
+  }
+  [data-search-hit]:focus:not(:focus-visible) {
+    outline: 3px solid var(--color-focus);
+  }
+
   /* A picker for a visually hidden file input draws the input's focus ring (test/file-picker-focus.test.ts). */
   .file-pick:has(input[type='file']:focus-visible),
   .file-pick:has(+ input[type='file']:focus-visible) {

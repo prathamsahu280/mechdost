@@ -5402,3 +5402,23 @@ Founder (2026-12-04, morning design review) approved option 4 of `docs/design/up
   `/checkout` 193.5 → 194.1; `/shop` 172.1 → 172.2, product 171.2 → 171.3, compare 159.6 → 159.7, `/workshops`
   172.2 → 172.3, `/cart` 174.5 → 174.6; `/` and `/hi` 167.9 unchanged. The first build (card in the page chunk) was
   231.7; the card was then made lazy.
+
+## 2026-12-06 — Header search finds items inside admin pages (founder)
+
+- **Request:** "under usage and limits there's 'Resend emails this month' — if I search that it doesn't work."
+- **Decision:** staff search also lists items inside admin sections, under the section rows, as "Section › Item":
+  Usage & limits (every alert check and provider meter), Settings (every category; every setting with real sign-in)
+  and the Delivery and Roadside queue tabs. Generated from the registries (`OPS_MONITORS`, `USAGE_METRICS`,
+  `SETTING_KEYS`, `SETTINGS_CATEGORY_IDS`, `ADMIN_PANEL_ACCESS`), titled from the existing locale keys in the page's
+  language with the other language as extra words (hard rule 10; no new copy). Shown only under a section the person
+  may open and that the admin has not hidden; tabs also need their own panel rule (hard rule 4 stays with the API).
+- **Loading:** a static JSON per language (`GET /api/admin-search/<locale>`, built at build time) fetched by the palette
+  for staff only; the header's first-load JS gains no index code or locale data (spec 16).
+- **Arrival:** links carry `#anchor` ids (`lib/admin-anchors.ts`); the admin frame waits for the element, scrolls
+  (instant under reduced motion), focuses and marks it for 2.4 s with the focus ring and the soft accent (existing
+  tokens, no new colour). Settings opens the item's category; tabbed sections open the tab.
+- **Analytics:** `search_nav_selected` gains optional `sub` (item code); `dest` stays the section (spec 12).
+- **Alternatives:** the index inside `SearchData` (rejected: serialised into every page for every visitor); a server
+  action (rejected: an uncached POST per palette open where a static file does); widening `ADMIN_SECTION_PHRASES`
+  by hand (rejected: copy duplicated and never in step with new meters). Partners and Customers cards are not indexed
+  yet (stacked cards, no tab state; next if asked).

@@ -105,7 +105,9 @@ text. The change itself is in `audit_log` (`pincode.*`, before/after) in the sam
 - **Site navigation through the header search (2026-12-02, spec 02):** client `search_nav_selected { dest, position
 1-20, from: query|shortcut, query_length }`: a "Pages" row of the header palette was opened (`dest` is the registry
   id such as `mechanic_network`, `admin_<section>` for a console section, `custom_<id>` for an admin-added link, or
-  `ask_assistant` for the "Ask MechDost" hand-over row; never the query text). A header search
+  `ask_assistant` for the "Ask MechDost" hand-over row; never the query text). An item inside an admin page
+  (2026-12-06) adds optional `sub`, the item's code (`usage.ops.resend_emails_month_pct`, `settings.key.<key>`,
+  `delivery.tab.<k>`), with `dest` = its section (`admin_usage`). A header search
   that found no product and no page sends `search_zero_results { source: 'header', had_suggestion: false }` once per
   query; a recent search run again sends `search { source: 'header_recent' }`. Roadside keeps the click id
   `header_search_roadside`. Server `admin_search_nav_saved { edited, hidden, custom }` (counts only) on every save of

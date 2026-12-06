@@ -132,6 +132,28 @@ and other stuff too." Decision and research: `docs/decisions.md` 2026-12-02 "Hea
   the 45 rows not near the development set; with the Hindi titles 87.5 % / 89.1 %; a second run after the
   short-product fix gave the same score). Lazy matcher chunk 8.4 → 11.1 KB gzip (8,386 → 11,054 bytes); ~3.6 ms per uncached keystroke on
   this PC (3.9 before).
+- **Items inside admin pages (founder 2026-12-06: "under usage and limits there's 'Resend emails this month' — if I
+  search that it doesn't work"):** staff also find what is inside a section, listed under the section rows as
+  "Section › Item" (for example "Usage and limits › Resend emails this month"). Generated from the registries, so new
+  entries appear by themselves (`apps/web/src/lib/admin-search-index.ts`): Usage & limits — every alert check
+  (`OPS_MONITORS`, `opsHealth.m_<code>`) and every provider meter (`USAGE_METRICS`, "Provider · meter", since two are
+  called "Files"); Settings — every category (`adminSettings.cat_<id>`, opens `?cat=`) and, with real sign-in, every
+  operational setting (`SETTING_KEYS`, label from `lib/admin-setting-labels.ts`); the tabbed queues of Delivery and
+  Roadside (`ADMIN_PANEL_ACCESS`, `deliveryAdmin.tab_<k>`, `roadside.admin_<k>`). Titles from the locale files in the
+  page's language; the other language's title, the group/category name and the setting key are extra words, so
+  "Resend emails this month" also finds the Hindi row on `/hi`. **Who sees an item:** only under a built-in section
+  candidate that survived the section filter (permission, the build's list, the admin's hide/rename in
+  `site.search_destinations` apply), and a tab also needs its own panel rule (finance: Delivery → Payouts, not Jobs).
+  **Loading:** one static JSON per language, `GET /api/admin-search/<locale>` (built at build time), fetched by the
+  palette only when the session is staff and checked by hand (`lib/admin-search-items.ts`): no new code or locale data
+  in the header's first-load JS. Matched in a separate call (at most 5 rows), so section ranking is unchanged.
+  **Arrival:** links are `/admin/<section>[?cat=…]#<anchor>` (`lib/admin-anchors.ts`: `ops-<code>`, `usage-<code>`,
+  `api-setting-<key>`, `admin-delivery-tab-<k>`, `admin-roadside-tab-<k>`). The admin frame waits up to 10 s for the
+  element (sections load in the browser), scrolls it to the centre (instant under reduced motion), moves focus there
+  and marks it for 2.4 s (`[data-search-hit]`, focus ring + soft accent); Settings opens the item's category, the tab
+  sections open the tab. Picking another item on the page already open sends `mechdost:hash-target` (the router
+  fires no `hashchange`). Event: `search_nav_selected` with `dest` = the section and `sub` = the item code (spec 12).
+  Test `apps/web/test/admin-search-index.test.ts`.
 
 ## Analytics
 

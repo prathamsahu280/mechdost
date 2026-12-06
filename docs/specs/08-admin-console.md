@@ -722,6 +722,11 @@ the site within a minute (cache tag `site-layout`). A link into `/admin` or `/pa
 (path-prefix rule), so it cannot leak to customers. Component `apps/web/src/components/portal/admin-search-nav-api.tsx`
 (lazy); audit action `search_nav.saved`; event `admin_search_nav_saved`.
 
+**Items inside admin pages (2026-12-06).** Staff also find the meters and checks of Usage & limits, every Settings
+category and setting, and the Delivery and Roadside tabs from the header search ("Usage and limits › Resend emails this
+month"); spec 02 "Items inside admin pages". Hiding or renaming a section here hides or renames its items too. The
+targets carry stable ids (`lib/admin-anchors.ts`); the admin frame scrolls to, focuses and briefly marks the item.
+
 ## Admin access from one table; mechanics, workshop changes, shop payouts (audit batch B, 2026-12-02)
 
 - **What each role sees.** `packages/shared/src/admin-access.ts` is the one table of sections, panels (tabs/cards

@@ -49,6 +49,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useRef, useState, type ReactNode, type SyntheticEvent } from 'react';
+import { useHashTarget } from '@/lib/admin-hash-target';
 import { useAutoGrow } from '@/lib/use-auto-grow';
 import { useCenterCurrent } from '@/lib/use-center-current';
 import { sectionsFor } from '@/lib/admin-nav-permissions';
@@ -377,6 +378,8 @@ function useAdminSection(): AdminSection {
 export function AdminFrame({ children }: { children: ReactNode }) {
   const section = useAdminSection();
   useRevealSection(section);
+  // Items opened from the header search (`/admin/usage#ops-…`): wait for them, scroll there, mark them (2026-12-06).
+  useHashTarget();
   const path = `/admin${section === 'overview' ? '' : `/${section}`}`;
   return (
     <PortalGuard role="admin" path={path} compactPhone>

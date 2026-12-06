@@ -4,6 +4,7 @@ import { Search } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Switch } from '@/components/ui/switch';
+import { useHashId } from '@/lib/admin-hash-target';
 import { track } from '@/lib/analytics';
 import {
   SETTINGS_CATEGORIES,
@@ -126,6 +127,20 @@ export function SettingsWorkbench(props: WorkbenchProps) {
       setChosen(found.id);
     }
   }, [visible]);
+
+  // The header search links to one setting (`#api-setting-<key>`, founder 2026-12-06): open its category once the
+  // settings have loaded; the admin frame then scrolls to it (`useHashTarget`).
+  const wantedHash = useHashId();
+  const hashDone = useRef<{ id: string } | null>(null);
+  useEffect(() => {
+    if (wantedHash === null || hashDone.current === wantedHash) return;
+    const item = items.find((i) => i.id === wantedHash.id);
+    if (!item) return;
+    hashDone.current = wantedHash;
+    deepLink.current = false;
+    setQuery('');
+    setChosen(item.category);
+  }, [wantedHash, items]);
 
   const active = visible.find((c) => c.id === chosen)?.id ?? visible[0]?.id ?? null;
   const searching = query.trim() !== '';

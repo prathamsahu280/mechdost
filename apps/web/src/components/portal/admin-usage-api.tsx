@@ -22,6 +22,7 @@ import { AdminHeaderActions } from './admin-page-header';
 import { portalField, portalPrimary, portalQuiet } from './portal-styles';
 import { EmptyState, StatusBadge, adminCard } from './admin-ui';
 import { AdminOpsHealth } from './admin-ops-health';
+import { adminAnchor } from '@/lib/admin-anchors';
 
 type State = { kind: 'loading' } | { kind: 'failed'; code: string } | { kind: 'ready'; data: UsageViewDto };
 type Notice = { kind: 'ok' | 'error'; text: string } | null;
@@ -247,7 +248,7 @@ function MetricRow({
   const fill = Math.min(100, Math.max(0, m.percent ?? 0));
   const levelText = t(`level_${m.level}`);
   return (
-    <li className="py-3">
+    <li id={adminAnchor.usageMetric(m.code)} className="py-3">
       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
         <p className="flex min-w-0 flex-wrap items-center gap-2">
           <span id={`${id}-name`} className="text-sm font-bold text-ink">

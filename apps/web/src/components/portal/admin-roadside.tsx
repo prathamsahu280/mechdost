@@ -23,6 +23,8 @@ import {
   type RoadsideSuggestion,
 } from '@/lib/roadside';
 import { CityPicker } from './admin-city-picker';
+import { adminAnchor } from '@/lib/admin-anchors';
+import { useHashTab } from '@/lib/admin-hash-target';
 import { useAdminPanels } from '@/lib/use-admin-permissions';
 import { portalField, portalPrimary, portalQuiet } from './portal-styles';
 import { adminCard } from './admin-ui';
@@ -48,6 +50,8 @@ export function AdminRoadside() {
   const tabs = useAdminPanels('roadside');
   const [picked, setTab] = useState<'queue' | 'settings'>('queue');
   const tab = tabs.includes(picked) ? picked : (tabs[0] ?? null);
+  // The header search opens a tab directly (`#admin-roadside-tab-settings`, founder 2026-12-06).
+  useHashTab(adminAnchor.roadsideTab, tabs, setTab);
   const [city, setCity] = useState('');
   if (tab === null) return <div className="skeleton h-64 rounded-card" aria-hidden="true" />;
   return (
@@ -56,6 +60,7 @@ export function AdminRoadside() {
         {tabs.map((k) => (
           <button
             key={k}
+            id={adminAnchor.roadsideTab(k)}
             type="button"
             aria-pressed={tab === k}
             className={tab === k ? portalPrimary : portalQuiet}
