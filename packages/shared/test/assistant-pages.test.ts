@@ -44,7 +44,7 @@ describe('resolvePageLinks (spec 18, founder 2026-12-06)', () => {
     const r = resolvePageLinks('बुक करने के लिए [[page:workshops]] खोलें।', {
       locale: 'hi',
       roles: [],
-      labelOf: titles(hi as unknown as typeof en),
+      labelOf: titles(hi),
     });
     expect(r.links[0]?.href).toBe('/hi/workshops');
     expect(r.text).toContain('वर्कशॉप खोजें');
@@ -140,7 +140,7 @@ describe('helpers', () => {
   it('every destination has a title in both locale files', () => {
     for (const d of SITE_DESTINATIONS) {
       expect(titles(en)(d.id), d.id).toBeTruthy();
-      expect(titles(hi as unknown as typeof en)(d.id), d.id).toBeTruthy();
+      expect(titles(hi)(d.id), d.id).toBeTruthy();
     }
   });
 });

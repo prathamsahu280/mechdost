@@ -97,11 +97,9 @@ const fixed = (style: ReplyStyle, key: FixedKey) =>
       : en.assistant[key]
   ).replace('{phone}', EMAIL_SUPPORT_PHONE);
 
-type Book = typeof en;
 /** Page names in the reply's language (`siteSearch.dest_<id>`); Hinglish uses the English names. */
 const pageTitle = (style: ReplyStyle) => (id: string) =>
-  ((style === 'hi' ? (hi as Book) : en).siteSearch as Record<string, string | undefined>)[`dest_${id}`] ??
-  null;
+  ((style === 'hi' ? hi : en).siteSearch as Record<string, string | undefined>)[`dest_${id}`] ?? null;
 const openLabel = (style: ReplyStyle, page: string) =>
   (style === 'hinglish'
     ? en.assistant.srv_open_page_hinglish
