@@ -93,6 +93,7 @@ describe('locale messages', () => {
       'assistant.srv_handoff_hinglish',
       'assistant.srv_capped_hinglish',
       'assistant.srv_max_turns_hinglish',
+      'assistant.srv_open_page_hinglish',
     ]);
     for (const [key, value] of hiLeaves) {
       if (allowedLatin.has(key)) continue;
