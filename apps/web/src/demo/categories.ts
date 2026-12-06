@@ -16,6 +16,21 @@ export const CATEGORY_KEYS = [
 
 export type CategoryKey = (typeof CATEGORY_KEYS)[number];
 
+/**
+ * The shop's category chips and select, in the founder's order (2026-12-06): batteries, lubricants, tyres, spare
+ * parts, accessories first; bearings removed (no live products; the category is hidden in the catalogue too).
+ */
+export const SHOP_CATEGORY_KEYS: readonly CategoryKey[] = [
+  'batteries',
+  'lubricants',
+  'tyres',
+  'spareParts',
+  'accessories',
+  'filters',
+  'workshopTools',
+  'evEssentials',
+];
+
 export const CATEGORY_SLUGS: Record<CategoryKey, string> = {
   tyres: 'tyres',
   lubricants: 'lubricants',
