@@ -337,7 +337,8 @@ export async function prepare(page: Page, c: AuditCase): Promise<string[]> {
     const root = page.locator('main');
     if (form === 'filled') {
       const fields = root.locator(
-        'input[type="text"]:visible, input[type="tel"]:visible, input[type="email"]:visible, input:not([type]):visible, textarea:visible',
+        // Read-only boxes (City and State filled from the PIN, decision 2026-12-06) are not typed into.
+        'input[type="text"]:not([readonly]):visible, input[type="tel"]:visible, input[type="email"]:visible, input:not([type]):not([readonly]):visible, textarea:visible',
       );
       const n = await fields.count();
       for (let i = 0; i < n; i++) {

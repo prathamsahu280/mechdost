@@ -13,6 +13,8 @@ import { PhonePrefix } from '@/components/ui/phone-prefix';
 import { applyErrorView, type ApplyFormError } from '@/lib/partner-onboarding-view';
 import { LocationPicker } from './location-picker';
 import { ProductPicker } from './product-picker';
+import { addressPartErrors, composeAddressLine } from '@mechdost/shared/address-parts';
+import { AddressFields } from '../ui/address-fields';
 
 type Field =
   | 'name'
@@ -21,7 +23,8 @@ type Field =
   | 'businessName'
   | 'shopName'
   | 'gstNumber'
-  | 'addressLine'
+  | 'house'
+  | 'street'
   | 'pincode'
   | 'location'
   | 'productSlugs'
@@ -34,7 +37,8 @@ const FIELD_ORDER: Field[] = [
   'businessName',
   'shopName',
   'gstNumber',
-  'addressLine',
+  'house',
+  'street',
   'pincode',
   'location',
   'productSlugs',
@@ -60,6 +64,7 @@ export function SellerApplicationForm({
   invite?: { token: string; name: string; email: string; phone: string; phoneMasked?: boolean };
 }) {
   const t = useTranslations('apply');
+  const addr = useTranslations('addressForm');
   const locale = useLocale();
   const router = useRouter();
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
@@ -77,7 +82,8 @@ export function SellerApplicationForm({
     businessName: t('errBusiness'),
     shopName: t('errShopName'),
     gstNumber: gstStatus === 'registered' ? t('errGstin') : t('errEnrolment'),
-    addressLine: t('errAddress'),
+    house: addr('errHouse'),
+    street: addr('errStreet'),
     pincode: t('errPincode'),
     location: t('errLocation'),
     productSlugs: t('errProducts'),
@@ -99,16 +105,26 @@ export function SellerApplicationForm({
       shopName: value('shopName'),
       gstStatus,
       gstNumber: value('gstNumber').toUpperCase(),
-      addressLine: value('addressLine'),
+      // One stored line, "house, street" (decision 2026-12-06); the landmark keeps its own field.
+      addressLine: composeAddressLine(value('house'), value('street')),
       ...(value('landmark') ? { landmark: value('landmark') } : {}),
       pincode: value('pincode'),
       location,
       productSlugs: products,
       consent: data.get('consent') === 'on',
     };
+    // The address parts are checked one by one, so each error sits under its own box.
+    const partErrors = addressPartErrors({
+      house: value('house'),
+      street: value('street'),
+      pincode: candidate.pincode,
+    });
     const parsed = SellerApplicationSchema.safeParse(candidate);
-    if (!parsed.success) {
-      const bad = new Set(parsed.error.issues.map((i) => String(i.path[0] ?? '')));
+    if (!parsed.success || partErrors.length > 0) {
+      const bad = new Set<string>(partErrors);
+      if (!parsed.success) for (const i of parsed.error.issues) bad.add(String(i.path[0] ?? ''));
+      // The composed line failed on its own (too short together): name the house box.
+      if (bad.has('addressLine') && !bad.has('street')) bad.add('house');
       // Zod runs the schema's GST-number refinement only once every other field is valid; check it here too so a
       // wrong GSTIN shows next to its field in the first round of errors.
       const gstOk =
@@ -347,35 +363,17 @@ export function SellerApplicationForm({
         </div>
       </fieldset>
 
-      <div className="grid gap-4 min-[600px]:grid-cols-2">
-        <div className="min-[600px]:col-span-2">
-          {label('seller-addressLine', t('addressLine'))}
-          <input
-            {...aria('addressLine')}
-            name="addressLine"
-            autoComplete="street-address"
-            maxLength={200}
-            className={input}
-          />
-          {err('addressLine')}
-        </div>
-        <div>
-          {label('seller-landmark', t('landmark'))}
-          <input id="seller-landmark" name="landmark" maxLength={120} className={input} />
-        </div>
-        <div>
-          {label('seller-pincode', t('pincode'))}
-          <input
-            {...aria('pincode')}
-            name="pincode"
-            inputMode="numeric"
-            autoComplete="postal-code"
-            maxLength={6}
-            className={input}
-          />
-          {err('pincode')}
-        </div>
-      </div>
+      <fieldset>
+        <legend className="mb-2 text-sm font-bold text-ink">{t('addressLine')}</legend>
+        <AddressFields
+          idPrefix="seller"
+          errors={{ house: errors.house, street: errors.street, pincode: errors.pincode }}
+          onEdit={(k) => {
+            if (k !== 'landmark' && errors[k]) setErrors(({ [k]: _cleared, ...rest }) => rest);
+          }}
+          landmarkMax={120}
+        />
+      </fieldset>
 
       <div id="seller-location" tabIndex={-1}>
         <p className="text-sm font-bold text-ink">{t('locationLabel')}</p>

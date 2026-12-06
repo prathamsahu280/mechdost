@@ -41,7 +41,15 @@ export interface PayOnlineInput {
   /** Same key for a retry of the same attempt: the API returns the same order, never a second one. */
   idempotencyKey: string;
   lines: { sku: string; qty: number }[];
-  address: { contactName: string; contactPhone: string; line1: string; pincode: string };
+  /** House → line1, street → line2 (decision 2026-12-06 "Address in parts"). */
+  address: {
+    contactName: string;
+    contactPhone: string;
+    line1: string;
+    line2: string | null;
+    landmark: string | null;
+    pincode: string;
+  };
   /** Optional business purchase (GST invoice). */
   business?: { gstin: string; businessName: string } | null;
   /** MechDost Coins to use and the discount they give (spec 20); the API re-checks both. */

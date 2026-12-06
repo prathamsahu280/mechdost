@@ -130,3 +130,6 @@ primary action (gated by `QUOTES_AVAILABLE`); `/business/apply?kind=…` redirec
 business name and type (garage, fleet or retailer), GSTIN, delivery date and brand. No new quote fields (structured
 business name/type/GSTIN on the quote: Q-TRADE-1). Guards: `apps/web/test/business-apply.test.ts`,
 `apps/web/e2e/business-bulk-price.spec.ts`, header-search rows in `packages/shared/test/site-nav-queries.test.ts`.
+**Address in parts (2026-12-06).** The request form uses the shared address block (spec 01): house, street and area,
+landmark, "Delivery PIN code" with City and State from the PIN. `address.line1` is sent as `"house, street"` (no DTO
+change, minimum 5 still holds), the landmark keeps its own field.

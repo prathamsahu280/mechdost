@@ -11,6 +11,8 @@ import { createQuote } from '@/demo/quote-store';
 import { track } from '@/lib/analytics';
 import { formatPrice } from '@/lib/format';
 import { productNameFor } from '@/demo/i18n/localize';
+import { addressPartErrors, composeAddressWithLandmark } from '@mechdost/shared/address-parts';
+import { AddressFields, type AddressFieldKey } from '../ui/address-fields';
 
 /**
  * Prefill quantity: the default minimum (Q20). Computed during server rendering, so it cannot read the admin's
@@ -19,7 +21,7 @@ import { productNameFor } from '@/demo/i18n/localize';
 const PREFILL_QTY = DEFAULT_SETTINGS.bulkMinUnits;
 const MAX_LINES = 20;
 
-type Field = 'items' | 'name' | 'phone' | 'address' | 'pincode';
+type Field = 'items' | 'name' | 'phone' | AddressFieldKey;
 interface Line {
   slug: string;
   qty: number;
@@ -37,6 +39,7 @@ function initialLines(product: string | null, fromCart: boolean, cart: readonly 
  */
 export function QuoteRequestForm() {
   const t = useTranslations('quote');
+  const addr = useTranslations('addressForm');
   const locale = useLocale();
   const router = useRouter();
   const params = useSearchParams();
@@ -77,8 +80,14 @@ export function QuoteRequestForm() {
     else if (units < minUnits) next.items = t('errMin', { min: minUnits });
     if (value('name').length < 2) next.name = t('errName');
     if (!/^[6-9]\d{9}$/.test(phone)) next.phone = t('errPhone');
-    if (value('address').length < 10) next.address = t('errAddress');
-    if (!/^[1-9]\d{5}$/.test(value('pincode'))) next.pincode = t('errPincode');
+    const missing = addressPartErrors({
+      house: value('house'),
+      street: value('street'),
+      pincode: value('pincode'),
+    });
+    if (missing.includes('house')) next.house = addr('errHouse');
+    if (missing.includes('street')) next.street = addr('errStreet');
+    if (missing.includes('pincode')) next.pincode = t('errPincode');
     setErrors(next);
     const first = Object.keys(next)[0];
     if (first) {
@@ -92,7 +101,8 @@ export function QuoteRequestForm() {
     const quote = createQuote({
       customer: { name: value('name'), phone },
       pincode: value('pincode'),
-      address: value('address'),
+      // The browser demo keeps one line: "house, street, landmark" (decision 2026-12-06).
+      address: composeAddressWithLandmark(value('house'), value('street'), value('landmark')),
       note: value('note'),
       lines: [...merged].flatMap(([slug, qty]) => {
         const p = findProduct(slug);
@@ -242,35 +252,18 @@ export function QuoteRequestForm() {
           />
           {err('phone')}
         </div>
-        <div className="min-[600px]:col-span-2">
-          <label htmlFor="quote-address" className="text-sm font-bold text-ink">
-            {t('address')}
-          </label>
-          <input
-            id="quote-address"
-            {...aria('address')}
-            name="address"
-            autoComplete="street-address"
-            maxLength={200}
-            className={input}
+        <fieldset className="min-[600px]:col-span-2">
+          <legend className="mb-2 text-sm font-bold text-ink">{t('address')}</legend>
+          <AddressFields
+            idPrefix="quote"
+            errors={{ house: errors.house, street: errors.street, pincode: errors.pincode }}
+            onEdit={(k) => {
+              if (errors[k]) setErrors(({ [k]: _cleared, ...rest }) => rest);
+            }}
+            landmarkMax={120}
+            pincodeLabel={t('pincode')}
           />
-          {err('address')}
-        </div>
-        <div>
-          <label htmlFor="quote-pincode" className="text-sm font-bold text-ink">
-            {t('pincode')}
-          </label>
-          <input
-            id="quote-pincode"
-            {...aria('pincode')}
-            name="pincode"
-            inputMode="numeric"
-            autoComplete="postal-code"
-            maxLength={6}
-            className={input}
-          />
-          {err('pincode')}
-        </div>
+        </fieldset>
       </div>
 
       <div>

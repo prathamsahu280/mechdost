@@ -50,6 +50,8 @@ import {
 } from '@/demo/session';
 import { VehicleSummary } from './vehicles-demo';
 import { IconTile } from '../ui/icon-tile';
+import { AddressFields, type AddressFieldKey } from '../ui/address-fields';
+import { addressPartErrors, composeAddressLine } from '@mechdost/shared/address-parts';
 import type { IconTone } from '@/lib/icon-tones';
 import { CoinsSection } from './coins-section';
 import { useTickets } from '@/demo/support';
@@ -772,7 +774,9 @@ function Addresses({ account }: { account: DemoAccount }) {
   const t = useTranslations('account');
   const city = useTranslations('cities');
   const [adding, setAdding] = useState(account.addresses.length === 0);
+  const f = useTranslations('addressForm');
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<AddressFieldKey, string>>>({});
   const full = account.addresses.length >= MAX_ACCOUNT_ITEMS;
 
   function onSubmit(e: SyntheticEvent<HTMLFormElement>) {
@@ -782,14 +786,26 @@ function Addresses({ account }: { account: DemoAccount }) {
       const v = data.get(k);
       return typeof v === 'string' ? v.trim() : '';
     };
-    if (text('line1').length < 5 || !/^[1-9]\d{5}$/.test(text('pincode'))) {
+    const missing = addressPartErrors({
+      house: text('house'),
+      street: text('street'),
+      pincode: text('pincode'),
+    });
+    const next: Partial<Record<AddressFieldKey, string>> = {};
+    if (missing.includes('house')) next.house = f('errHouse');
+    if (missing.includes('street')) next.street = f('errStreet');
+    if (missing.includes('pincode')) next.pincode = f('errPincode');
+    setFieldErrors(next);
+    if (missing.length > 0) {
       setError(t('errAddress'));
+      document.getElementById(`addr-${missing[0] ?? 'house'}`)?.focus();
       return;
     }
     const ok = addAddress({
       // Empty = the default label, shown translated ("Home" / "घर"); a typed label is shown as typed.
       label: text('label').slice(0, 30),
-      line1: text('line1').slice(0, 200),
+      // The browser demo keeps one line: "house, street" (decision 2026-12-06).
+      line1: composeAddressLine(text('house'), text('street')).slice(0, 200),
       landmark: text('landmark').slice(0, 100),
       pincode: text('pincode'),
     });
@@ -888,36 +904,14 @@ function Addresses({ account }: { account: DemoAccount }) {
                 className={field}
               />
             </div>
-            <div>
-              <label htmlFor="addr-pincode" className="text-sm font-bold text-ink">
-                {t('pincode')}
-              </label>
-              <input
-                id="addr-pincode"
-                name="pincode"
-                inputMode="numeric"
-                autoComplete="postal-code"
-                maxLength={6}
-                className={field}
-              />
-            </div>
             <div className="tab:col-span-2">
-              <label htmlFor="addr-line1" className="text-sm font-bold text-ink">
-                {t('line1')}
-              </label>
-              <input
-                id="addr-line1"
-                name="line1"
-                autoComplete="street-address"
-                maxLength={200}
-                className={field}
+              <AddressFields
+                idPrefix="addr"
+                errors={fieldErrors}
+                onEdit={(k) => {
+                  if (fieldErrors[k]) setFieldErrors(({ [k]: _cleared, ...rest }) => rest);
+                }}
               />
-            </div>
-            <div className="tab:col-span-2">
-              <label htmlFor="addr-landmark" className="text-sm font-bold text-ink">
-                {t('landmark')}
-              </label>
-              <input id="addr-landmark" name="landmark" maxLength={100} className={field} />
             </div>
           </div>
           {error ? (

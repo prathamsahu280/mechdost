@@ -148,6 +148,57 @@ export async function listActivePincodes(
   }));
 }
 
+export interface PincodePlace {
+  pincode: string;
+  area: string | null;
+  /** Null for a PIN that is not in any city. */
+  city: string | null;
+  state: string;
+  /** Active and in a live city: orders, bookings and roadside accept it. */
+  serviceable: boolean;
+}
+
+/**
+ * City and state of one PIN in the reader's language (Hindi falls back to English), for the address forms
+ * (decision 2026-12-06 "Address in parts"). Null when we do not know the PIN. One primary-key lookup.
+ */
+export async function findPincodePlace(
+  db: Tx,
+  pincode: string,
+  locale: 'en' | 'hi',
+): Promise<PincodePlace | null> {
+  if (!isPincode(pincode)) return null;
+  const [row] = rowsOf<{
+    pincode: string;
+    locality: string | null;
+    locality_hi: string | null;
+    active: boolean;
+    city_name: string | null;
+    city_name_hi: string | null;
+    city_status: string | null;
+    state_name: string;
+    state_name_hi: string | null;
+  }>(
+    await db.execute(sql`
+      select p.pincode, p.locality, p.locality_hi, p.active,
+             c.name as city_name, c.name_hi as city_name_hi, c.status as city_status,
+             s.name as state_name, s.name_hi as state_name_hi
+      from pincodes p
+      join states s on s.id = p.state_id
+      left join cities c on c.id = p.city_id
+      where p.pincode = ${pincode}`),
+  );
+  if (!row) return null;
+  const hi = locale === 'hi';
+  return {
+    pincode: row.pincode,
+    area: hi ? (row.locality_hi ?? row.locality) : row.locality,
+    city: hi ? (row.city_name_hi ?? row.city_name) : row.city_name,
+    state: hi ? (row.state_name_hi ?? row.state_name) : row.state_name,
+    serviceable: row.active && row.city_status === 'live',
+  };
+}
+
 function checkArea(en: string, hi: string) {
   const ok = (v: string) => v.trim() === v && v.length >= PINCODE_AREA_MIN && v.length <= PINCODE_AREA_MAX;
   if (!ok(en) || !ok(hi) || !DEVANAGARI_RE.test(hi))

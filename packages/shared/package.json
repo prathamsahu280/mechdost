@@ -143,6 +143,7 @@
     "./reviews-api": "./src/reviews-api.ts",
     "./geo": "./src/geo.ts",
     "./geo-api": "./src/geo-api.ts",
+    "./address-parts": "./src/address-parts.ts",
     "./analytics-range": "./src/analytics-range.ts",
     "./admin-analytics-api": "./src/admin-analytics-api.ts",
     "./workshop-analytics-api": "./src/workshop-analytics-api.ts",

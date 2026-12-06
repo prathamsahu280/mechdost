@@ -59,6 +59,10 @@ User 2026-11-14: "do all Raipur PINs but make it admin configurable". Decision e
 activated`, before/after). Client event `admin_pincode_change {action, reasonCode?}`.
 - **Public API:** `GET /v1/cities/{city}/pincodes?locale=en|hi` — a live city's active PINs `{pincode, area, lat, lng}`
   (area in the requested language), 60/min per IP, `Cache-Control: public, max-age=300`. Unknown or not-live city 404.
+  `GET /v1/geo/pincode/{pincode}?locale=en|hi` (2026-12-06, address forms) — one PIN's `{pincode, area, city|null,
+state, serviceable}` (city/state/area in the requested language, Hindi falling back to English; `serviceable` =
+  active and in a live city), same per-IP limit and cache; unknown PIN 404. Fills City and State in every address form
+  (spec 01 "Address in parts"); it never decides anything, the saving or ordering route checks the PIN again.
 - **Reference data:** `packages/db/seed/raipur-pincodes.json` (sources and choices: `docs/research/raipur-pincodes.md`),
   loaded with `pnpm db:seed:pincodes` (`--dry-run` validates the file only). Idempotent: adds missing PINs (active or
   off with their reason, as the file says), refreshes rows the seed added earlier when names/centroid differ, leaves

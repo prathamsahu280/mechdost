@@ -172,7 +172,15 @@ export async function quoteCart(
 }
 
 export interface PlaceInput {
-  address: { contactName: string; contactPhone: string; line1: string; pincode: string };
+  /** House → line1, street → line2 (decision 2026-12-06 "Address in parts"). */
+  address: {
+    contactName: string;
+    contactPhone: string;
+    line1: string;
+    line2: string | null;
+    landmark: string | null;
+    pincode: string;
+  };
   lines: readonly QuoteLine[];
   expectedTotalPaise: number;
   business: { gstin: string; businessName: string } | null;

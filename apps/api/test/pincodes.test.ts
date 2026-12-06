@@ -246,6 +246,36 @@ describe('public PIN list and serviceability', () => {
     expect((await ctx.app.request('/v1/cities/rpr/pincodes')).status).toBe(400);
   });
 
+  it('PIN → city and state for the address forms, in the requested language; 404 unknown, 400 malformed', async () => {
+    const [state] = await ctx.db.select().from(s.states);
+    if (!state) throw new Error('no state');
+    await ctx.db.insert(s.pincodes).values([
+      { pincode: '492098', stateId: state.id, cityId: raipur, locality: 'Tatibandh', localityHi: 'टाटीबंध' },
+      { pincode: '490098', stateId: state.id, cityId: null, locality: 'Village PO' },
+      { pincode: '492097', stateId: state.id, cityId: raipur, active: false, inactiveReason: 'other' },
+    ]);
+    const hi = await ctx.app.request('/v1/geo/pincode/492098?locale=hi');
+    expect(hi.status).toBe(200);
+    expect(hi.headers.get('cache-control')).toContain('max-age=300');
+    // The state row has no Hindi name in this fixture: English is the fallback.
+    expect(await hi.json()).toEqual({
+      pincode: '492098',
+      area: 'टाटीबंध',
+      city: 'रायपुर',
+      state: 'Chhattisgarh',
+      serviceable: true,
+    });
+    const noCity = (await (await ctx.app.request('/v1/geo/pincode/490098')).json()) as {
+      city: string | null;
+      serviceable: boolean;
+    };
+    expect(noCity).toMatchObject({ city: null, state: 'Chhattisgarh', serviceable: false });
+    const off = (await (await ctx.app.request('/v1/geo/pincode/492097')).json()) as { serviceable: boolean };
+    expect(off).toMatchObject({ city: 'Raipur', serviceable: false });
+    expect((await ctx.app.request('/v1/geo/pincode/400001')).status).toBe(404);
+    expect((await ctx.app.request('/v1/geo/pincode/0123ab')).status).toBe(400);
+  });
+
   it('an inactive PIN is refused by the checkout quote and the nearby-workshops search', async () => {
     const quote = await ctx.app.request('/v1/checkout/quote', {
       method: 'POST',

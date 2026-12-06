@@ -489,3 +489,16 @@ shakes only the code field once (360 ms, transform only, `lib/shake.ts`); an exp
 do not shake. Admin switch `motion.wrong_code_shake` (spec 08); reduced motion: no shake. The header account menu
 grows from the avatar on a tap (pick 6B, `motion.account_menu_grow`); keyboard behaviour of the menu is unchanged.
 Tests: `apps/web/test/shake.test.ts`, `menu-grow.test.ts`, e2e `shake-menu-motion.spec.ts`.
+
+## Address in parts (2026-12-06, decision "Address in parts")
+
+Every address form asks for **Flat / house no., building** (required), **Street, area / locality** (required, 3+
+characters), **Landmark (optional)** and the **PIN code**; **City** and **State** fill in from the PIN (read-only,
+`GET /v1/geo/pincode/{pin}`, spec 15) and are never typed. One component, `components/ui/address-fields.tsx`, strings
+`addressForm` (en + hi), autocomplete `address-line1` / `address-line2` / `postal-code` / `address-level2` /
+`address-level1`. Saved addresses: house → `line1` (minimum 1 character now, `ADDRESS_HOUSE_MIN`), street → `line2`;
+no migration. An older one-line address opens split at its first comma (`partsFromSaved`,
+`packages/shared/src/address-parts.ts`); without a comma the whole line is the house and it saves without a street.
+The browser demo keeps one line `"house, street"`. Tests: `packages/shared/test/address-parts.test.ts`,
+`apps/web/test/address-fields.test.ts`, `apps/api/test/pincodes.test.ts` (route), e2e `roles.spec.ts` (account) and
+every checkout spec (house + street boxes).
