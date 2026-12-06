@@ -68,6 +68,7 @@ export * from './mechanic-standing';
 export * from './price-requests';
 export * from './agreements';
 export * from './admin-prices';
+export * from './price-sheet-import';
 export * from './workshops';
 export * from './service-requests';
 export * from './pincodes';

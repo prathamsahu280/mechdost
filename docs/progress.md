@@ -1,3 +1,14 @@
+## 2026-12-06 - Price sheet import CLI (founder: lead's Excel of every live product, founder fills new prices)
+
+`pnpm db:prices:import --file <csv>… --staff-phone +91… [--city RPR] [--apply --yes]`: reads every CSV sheet, keys on
+`SKU` + `New website price (₹)`, skips blank prices, checks every row through `setAdminPrice` (MRP, shop price,
+compare-and-set, `price.set` audit as the staff account with `prices:write`), dry run in a rolled-back transaction by
+default, apply in one transaction, unchanged prices write nothing (idempotent), rejected rows listed by reason, exit 1.
+CSV only (no safe xlsx library). Code `packages/db/src/price-sheet.ts`, `src/repo/price-sheet-import.ts`,
+`scripts/import-prices.ts`; tests `test/price-sheet-{parse,import}.test.ts`. Docs: runbook price-sheet-import,
+decisions 2026-12-06, README, CLAUDE.md commands. Branch only, not run against the real database. Next (lead): review,
+merge; founder saves each filled sheet as CSV UTF-8, dry run, then apply.
+
 ## 2026-12-06 - Header search finds items inside admin pages (founder: "Resend emails this month" not found)
 
 Staff search now lists items inside admin sections under the section rows as "Section › Item": every Usage & limits
