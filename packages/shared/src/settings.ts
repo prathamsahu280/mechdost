@@ -8,6 +8,8 @@ export type SettingSpec = { globalOnly?: true } & (
   | { kind: 'int'; min: number; max: number; default: number; nullable?: false }
   | { kind: 'int'; min: number; max: number; default: number | null; nullable: true }
   | { kind: 'boolean'; default: boolean }
+  /** A list of phone numbers in `+<country><number>` form (at most `max`); stored as a JSON array. */
+  | { kind: 'phones'; max: number; default: readonly string[] }
 );
 
 export const OPERATIONAL_SETTINGS = {
@@ -241,6 +243,14 @@ export const OPERATIONAL_SETTINGS = {
   },
   /** Comparable approved jobs needed before a price range is shown (never below 10). */
   'garage_ai.quote_min_samples': { kind: 'int', min: 10, max: 1_000, default: 10, globalOnly: true },
+  /*
+   * WhatsApp AI auto-reply (spec 18 "WhatsApp channel", founder 2026-12-06). Off until the founder switches it on. While
+   * the test list holds numbers, only those numbers get AI replies (so the founder can try it on his own phone first);
+   * an empty list = every customer. After a hand-off to a person, no AI reply on that thread for this many hours.
+   */
+  'whatsapp.ai_autoreply': { kind: 'boolean', default: false, globalOnly: true },
+  'whatsapp.ai_autoreply_test_numbers': { kind: 'phones', max: 10, default: [], globalOnly: true },
+  'whatsapp.ai_handoff_pause_hours': { kind: 'int', min: 1, max: 168, default: 12, globalOnly: true },
   'garage_ai.daily_site_calls': { kind: 'int', min: 0, max: 100_000, default: 1_000, globalOnly: true },
   'garage_ai.asks_per_user_day': { kind: 'int', min: 0, max: 500, default: 20, globalOnly: true },
   'garage_ai.summaries_per_user_day': { kind: 'int', min: 0, max: 200, default: 10, globalOnly: true },
@@ -382,10 +392,16 @@ export function isSettingKey(key: string): key is SettingKey {
   return Object.hasOwn(OPERATIONAL_SETTINGS, key);
 }
 
+const PHONE = /^\+[1-9][0-9]{7,14}$/u;
+
 /** Null when the value fits the setting; otherwise a short reason code. */
 export function settingProblem(key: SettingKey, value: unknown): 'type' | 'range' | null {
   const spec: SettingSpec = OPERATIONAL_SETTINGS[key];
   if (spec.kind === 'boolean') return typeof value === 'boolean' ? null : 'type';
+  if (spec.kind === 'phones') {
+    if (!Array.isArray(value) || value.some((v) => typeof v !== 'string' || !PHONE.test(v))) return 'type';
+    return value.length > spec.max || new Set(value).size !== value.length ? 'range' : null;
+  }
   if (value === null) return spec.nullable ? null : 'type';
   if (typeof value !== 'number' || !Number.isSafeInteger(value)) return 'type';
   return value < spec.min || value > spec.max ? 'range' : null;

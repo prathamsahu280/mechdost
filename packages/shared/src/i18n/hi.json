@@ -557,7 +557,11 @@
     "conversationLabel": "बातचीत",
     "freeTag": "तुरंत जवाब",
     "srv_open_page": "{page} खोलें",
-    "srv_open_page_hinglish": "{page} kholein"
+    "srv_open_page_hinglish": "{page} kholein",
+    "srv_wa_handoff": "मैंने यह MechDost टीम को भेज दिया है। जल्द ही कोई व्यक्ति इसी चैट में जवाब देगा।",
+    "srv_wa_handoff_hinglish": "Maine ye MechDost team ko de diya hai. Jaldi hi koi yahin is chat mein jawab dega.",
+    "srv_wa_media": "अभी मैं सिर्फ़ टाइप किए गए संदेश पढ़ सकता हूँ। कृपया अपना सवाल टाइप करें, या किसी व्यक्ति से बात करने के लिए \"एजेंट\" लिखें।",
+    "srv_wa_media_hinglish": "Abhi main sirf type kiye message padh sakta hoon. Apna sawaal type karein, ya kisi insaan se baat ke liye \"agent\" likhein."
   },
   "categories": {
     "all": "सभी कैटेगरी",
@@ -3751,6 +3755,11 @@
     "api_set_assistant_faq_autopublish": "सीखे गए FAQ जवाब अपने-आप प्रकाशित करें",
     "api_set_assistant_faq_autopublish_min": "अपने-आप प्रकाशित होने के लिए सवाल कितनी बार आए",
     "api_set_assistant_learning_daily_calls": "सुझाए गए जवाब लिखने के लिए रात में AI कॉल",
+    "api_set_whatsapp_ai_autoreply": "WhatsApp पर AI से अपने-आप जवाब",
+    "api_set_whatsapp_ai_autoreply_test_numbers": "WhatsApp AI जाँच के नंबर",
+    "api_set_whatsapp_ai_handoff_pause_hours": "टीम को सौंपने के बाद AI जवाब बंद रहने का समय",
+    "api_set_phones_placeholder": "+919876543210, +91…",
+    "api_set_phones_err": "नंबर +91… रूप में लिखें, कॉमा से अलग करके, ज़्यादा से ज़्यादा 10।",
     "appApprove": "मंज़ूर करें",
     "appApproveHelpSeller": "आगे डिलीवरी क्षेत्र तय करेंगे, फिर दुकान चालू हो जाएगी।",
     "appApproveHelpMechanic": "इनके लिए मैकेनिक नेटवर्क खुल जाएगा। कोई दुकान नहीं बनती।",
@@ -7316,6 +7325,10 @@
     "help_assistant_faq_autopublish_min": "अपने-आप प्रकाशित होने से पहले सुझाव को 30 दिन में कितनी बार आना चाहिए (सिर्फ़ जब अपने-आप प्रकाशन चालू हो)।",
     "help_assistant_learning_daily_calls": "ऊपर के सुझावों के लिए एक मिला-जुला जवाब लिखने को रात में ज़्यादा से ज़्यादा इतनी AI कॉल (AI उपयोग और ख़र्च में गिनी जाती हैं)। 0 = सिर्फ़ सबसे आम AI जवाब।",
     "risk_faqAutopublish": "सिस्टम के सीखे जवाब बिना किसी के पढ़े लाइव हो जाएँगे।",
+    "help_whatsapp_ai_autoreply": "ग्राहक के WhatsApp पर टाइप किए गए सवालों का जवाब सहायक उनके संदेश के 24 घंटे के अंदर देता है। बंद: हर संदेश पहले की तरह सहायता इनबॉक्स में जाता है।",
+    "help_whatsapp_ai_autoreply_test_numbers": "जब तक इस सूची में नंबर हैं, सिर्फ़ इन्हीं नंबरों को AI जवाब मिलते हैं (पहले अपने फ़ोन पर जाँचें)। हर नंबर +91 और 10 अंकों में लिखें, कॉमा से अलग करके, ज़्यादा से ज़्यादा 10। खाली = हर ग्राहक।",
+    "help_whatsapp_ai_handoff_pause_hours": "जब ग्राहक “एजेंट” लिखे या सहायक बातचीत टीम को सौंपे, तो उस चैट में इतने घंटे AI जवाब नहीं जाते।",
+    "risk_waAutoreplyOn": "ग्राहकों के WhatsApp संदेशों को AI जवाब मिलेंगे (जब तक जाँच-सूची में नंबर हैं, सिर्फ़ उन्हीं नंबरों को)।",
     "readOnlyNote": "आपकी भूमिका ये मान देख सकती है, बदल नहीं सकती। कोई सेटिंग बदलवानी हो तो सुपर एडमिन से कहें।"
   },
   "roadside": {

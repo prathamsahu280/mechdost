@@ -46,6 +46,7 @@ import {
   lastUsageRunAt,
   loadBillSource,
   purgeFinishedNotices,
+  purgeWhatsAppAiReplies,
   purgeOldNotices,
   queueOfferExpiryReminders,
   queueRefundOverdueAlerts,
@@ -66,6 +67,13 @@ import { ConfigError, loadConfig } from './config';
 import { createAiMeter } from './ai-usage/meter';
 import { runAssistantLearning } from './assistant/learning';
 import { createAnthropicAssistant } from './assistant/provider';
+import { createAssistantData } from './assistant/data';
+import { createAssistantRuntime } from './assistant/runtime';
+import { runWhatsAppAutoReplies } from './assistant/whatsapp-autoreply';
+import { createWhatsAppTextSender } from './notify/whatsapp';
+import { MemoryRateLimiter } from './rate-limit/limiter';
+import { RedisRestRateLimiter } from './rate-limit/redis-rest';
+import { Redis } from '@upstash/redis';
 import { pollingPublisher, type LivePublisher } from './live/publisher';
 import { withDeadline } from './notify/deadline';
 import { startDispatcher, type ChannelAdapter } from './notify/dispatcher';
@@ -203,7 +211,11 @@ const bridgeTimer = config.whatsapp
   ? setInterval(() => {
       if (bridging) return;
       bridging = true;
-      void bridgeInboundWhatsApp(db, { cityCode: config.defaultCityCode })
+      // With the assistant configured too, the admin switch `whatsapp.ai_autoreply` decides per message (spec 18).
+      void bridgeInboundWhatsApp(db, {
+        cityCode: config.defaultCityCode,
+        autoReply: config.assistant !== null,
+      })
         .then((r) => {
           if (r.processed > 0) log('info', 'whatsapp_bridge', { ...r });
         })
@@ -746,6 +758,52 @@ const assistantLearningTimer = setInterval(() => {
     });
 }, 3_600_000);
 assistantLearningTimer.unref();
+// WhatsApp AI auto-reply (spec 18 "WhatsApp channel", founder 2026-12-06): answers the messages the ticket bridge routed
+// to the assistant, every 3 s, outside any request. Needs WhatsApp and the assistant configured; the admin switch
+// `whatsapp.ai_autoreply` (default off) and the test list are read per message. The per-number and daily counters use
+// the API's Redis (shared with the web chat, fail closed); the ₹ cap is the same assistant spend log.
+const waAutoReply =
+  config.whatsapp && assistantModel
+    ? {
+        db,
+        model: assistantModel,
+        runtime: createAssistantRuntime(db, { meter: assistantAi.meter, concurrency: 2 }),
+        data: createAssistantData(db, config.defaultCityCode),
+        limiter: config.upstash
+          ? new RedisRestRateLimiter(new Redis({ url: config.upstash.url, token: config.upstash.token }))
+          : new MemoryRateLimiter(),
+        send: createWhatsAppTextSender(config.whatsapp),
+        siteOrigin: config.webBaseUrl,
+      }
+    : null;
+let replying = false;
+const waAutoReplyTimer = waAutoReply
+  ? setInterval(() => {
+      if (replying) return;
+      replying = true;
+      void runWhatsAppAutoReplies(waAutoReply)
+        .then((r) => {
+          if (r.handled > 0 || r.failed > 0) log('info', 'whatsapp_ai_replies', { ...r });
+        })
+        .catch((err: unknown) => {
+          log('error', 'whatsapp_ai_replies_failed', safeError(err));
+        })
+        .finally(() => {
+          replying = false;
+          void waAutoReply.runtime.flush();
+        });
+    }, 3000)
+  : null;
+waAutoReplyTimer?.unref();
+// Its texts are kept 2 days for the conversation context, its rows as long as the assistant log (hourly sweep).
+const waPurgeTimer = waAutoReply
+  ? setInterval(() => {
+      void purgeWhatsAppAiReplies(db, new Date()).catch((err: unknown) => {
+        log('error', 'whatsapp_ai_purge_failed', safeError(err));
+      });
+    }, 3_600_000)
+  : null;
+waPurgeTimer?.unref();
 // b) `ustaad_jobs_expire`: open/paused jobs past their expiry → expired, live applications closed (every 10 min;
 //    conditional updates on (id, status, version), so overlapping workers are harmless).
 let expiringJobs = false;
@@ -1026,10 +1084,18 @@ function shutdown(signal: string) {
   clearInterval(waitlistTimer);
   clearInterval(ustaadZoneTimer);
   clearInterval(assistantLearningTimer);
+  if (waAutoReplyTimer) clearInterval(waAutoReplyTimer);
+  if (waPurgeTimer) clearInterval(waPurgeTimer);
   clearInterval(ustaadJobsTimer);
   clearInterval(ustaadClockTimer);
   clearInterval(ustaadHousekeepingTimer);
-  void Promise.all([relay.stop(), dispatcher.stop(), posthog?.stop(), assistantAi.writer.flush()])
+  void Promise.all([
+    relay.stop(),
+    dispatcher.stop(),
+    posthog?.stop(),
+    assistantAi.writer.flush(),
+    waAutoReply?.runtime.flush(),
+  ])
     .then(() =>
       Promise.all([
         sql.end({ timeout: 5 }),

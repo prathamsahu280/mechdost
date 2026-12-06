@@ -61,6 +61,7 @@ export * from './catalogue-create';
 export * from './shop-inventory';
 export * from './events';
 export * from './settings-admin';
+export * from './whatsapp-ai';
 export * from './site-config';
 export * from './partner-invites';
 export * from './partner-applications';

@@ -584,3 +584,12 @@ recorded by the settings audit like every operational setting.
 button after "take me there"), with `page` = the site destination code (`SITE_DESTINATIONS` id, `^[a-z0-9_]{1,60}$`),
 never a URL or text. The FAQ answer link click is now sent too (`kind: faq`, existing). Strict schema in
 `packages/shared/src/analytics.ts`.
+
+## WhatsApp AI auto-reply (2026-12-06, spec 18 "WhatsApp channel")
+
+Server events (worker, forwarded to PostHog like the rest; `userId` only when the number matches an account, never the
+number or any text): `whatsapp_ai_replied {source: faq|answer|handoff|capped|media_prompt|handoff_ack, style:
+en|hi|hinglish, known, tools}`, `whatsapp_ai_handoff {reason: customer_asked|assistant|capped, known}`,
+`whatsapp_ai_skipped {reason: switch_off|window_closed|rate_limited|media_throttled|send_failed|error, known}`. The
+question log (`assistant_questions`) now records `channel` (web|whatsapp). Types in `ServerEventProps`
+(`packages/shared/src/analytics.ts`).

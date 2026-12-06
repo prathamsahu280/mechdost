@@ -363,3 +363,17 @@ Update 2026-12-01: Meta classed three of the five as MARKETING, so `message_requ
   edit or "off" in Admin → Emails does not apply to it yet.
 - **Bell** `staff.ops_alert` (urgent; `settings:read` all-cities staff; link `/admin/usage`).
 - Usage & free-limit alerts below keep the 70 % warning; their 90 % critical is sent by the ops alerts.
+
+## WhatsApp AI auto-reply (2026-12-06, founder; spec 18 "WhatsApp channel")
+
+Inbound customer messages can now be answered by the assistant, not only by staff. This is the first **free-form**
+(non-template) WhatsApp send: it is allowed only inside Meta's 24-hour customer service window, counted from the
+customer's own message (10-minute margin), and it never goes through the outbox (the outbox stays template-only;
+`whatsapp-gate.test.ts` unchanged). The reply job sends one `type: text` message (`createWhatsAppTextSender`,
+`preview_url: false`), at most once (a `sending` marker is committed before the Graph call; a failed or unknown send
+is never retried and the message goes to the support inbox). Free-form replies in the window are not billed by Meta
+(service conversations). Delivery receipts for these replies are stored like any other (no outbox row to update).
+The ticket bridge keeps working unchanged while the admin switch `whatsapp.ai_autoreply` is off (default); with it
+on, a typed question becomes a reply job instead of a ticket, and "agent" / a hand-off / any cap / outside the window
+send the message to the existing ticket flow. New WhatsApp tickets now also notify staff in the bell
+(`staff.new_ticket`). Runbook: `docs/runbooks/whatsapp-ai-autoreply.md`.

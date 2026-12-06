@@ -102,3 +102,47 @@ export async function sendWhatsAppTemplate(
   if (!id) throw new ChannelError('retry', 'meta_no_id');
   return { providerId: id };
 }
+
+/** Sends one free-form text (WhatsApp AI auto-reply). Text only: this path can never send a template. */
+export type WhatsAppTextSender = (to: string, body: string) => Promise<{ providerId: string }>;
+
+/**
+ * A free-form text message inside the 24-hour customer service window (spec 18 "WhatsApp channel", 2026-12-06).
+ * `preview_url: false` so a link never pulls a page preview. Meta's outside-window error (131047) and other permanent
+ * codes come back as `ChannelError('permanent' | 'later')`; the caller never retries a send (at most once).
+ */
+export function createWhatsAppTextSender(
+  cfg: Pick<WhatsAppConfig, 'phoneNumberId' | 'accessToken' | 'apiVersion'>,
+  opts: { fetchImpl?: typeof fetch; timeoutMs?: number } = {},
+): WhatsAppTextSender {
+  return async (to, body) => {
+    const fetchImpl = opts.fetchImpl ?? fetch;
+    const digits = to.replace(/^\+/u, '');
+    if (!/^[1-9][0-9]{7,14}$/u.test(digits)) throw new ChannelError('permanent', 'bad_recipient');
+    let res: Response;
+    try {
+      res = await fetchImpl(`https://graph.facebook.com/${cfg.apiVersion}/${cfg.phoneNumberId}/messages`, {
+        method: 'POST',
+        headers: { authorization: `Bearer ${cfg.accessToken}`, 'content-type': 'application/json' },
+        body: JSON.stringify({
+          messaging_product: 'whatsapp',
+          recipient_type: 'individual',
+          to: digits,
+          type: 'text',
+          text: { body: body.slice(0, 4096), preview_url: false },
+        }),
+        signal: AbortSignal.timeout(opts.timeoutMs ?? 8000),
+      });
+    } catch {
+      throw new ChannelError('retry', 'network');
+    }
+    const json = (await res.json().catch(() => ({}))) as GraphError & GraphSend;
+    if (!res.ok) {
+      const code = json.error?.code;
+      throw new ChannelError(classifyWhatsAppError(code, res.status), `meta_${String(code ?? res.status)}`);
+    }
+    const id = json.messages?.[0]?.id;
+    if (!id) throw new ChannelError('retry', 'meta_no_id');
+    return { providerId: id };
+  };
+}

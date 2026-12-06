@@ -716,6 +716,26 @@ export interface ServerEventProps
     recipients: number;
     emailLocale: 'en' | 'hi';
   };
+  /*
+   * WhatsApp AI auto-reply (spec 18 "WhatsApp channel", 2026-12-06). Pseudonymous: `userId` on the row only for numbers
+   * that match an account; never the phone or the message. `known` = the number matched an account.
+   */
+  /** An automatic reply was sent. `source` = who answered (free FAQ, the model, a fixed hand-off or cap text, the
+   *  "please type" reply to media, the acknowledgement of "agent"); `tools` = how many tools the model used. */
+  whatsapp_ai_replied: {
+    source: 'faq' | 'answer' | 'handoff' | 'capped' | 'media_prompt' | 'handoff_ack';
+    style: 'en' | 'hi' | 'hinglish';
+    known: boolean;
+    tools: number;
+  };
+  /** The thread went to a person (support ticket) and auto-replies paused: asked by the customer, decided by the
+   *  assistant, or a cap was reached. */
+  whatsapp_ai_handoff: { reason: 'customer_asked' | 'assistant' | 'capped'; known: boolean };
+  /** No automatic reply (the message went to the support inbox instead, except `media_throttled`). */
+  whatsapp_ai_skipped: {
+    reason: 'switch_off' | 'window_closed' | 'rate_limited' | 'media_throttled' | 'send_failed' | 'error';
+    known: boolean;
+  };
 }
 export type ServerEvent = keyof ServerEventProps;
 

@@ -1,7 +1,7 @@
 # 18 · MechDost assistant (floating chat)
 
 Status: P0 static widget shipped 2026-11-01 · **API assistant built 2026-12-01, ready to switch on (off until
-`ASSISTANT_ENABLED=true`)** · Decisions: "Assistant" (2026-11-01), "Customer assistant ready to switch on" (2026-12-01)
+`ASSISTANT_ENABLED=true`)** · **WhatsApp channel built 2026-12-06, off (`whatsapp.ai_autoreply`)** · Decisions: "Assistant" (2026-11-01), "Customer assistant ready to switch on" (2026-12-01)
 · Research: `docs/research/assistant-chatbot.md`
 
 ## As built 2026-12-01 (supersedes "LLM backend (P1)" and "API (implemented 2026-11-01)" below)
@@ -122,6 +122,76 @@ the result message after an editor closes, content fields carry their language (
 **Switch on:** apply migration 0138 → `pnpm db:seed:assistant-faqs` → `ASSISTANT_ENABLED=true` (the
 `ANTHROPIC_API_KEY` is already on the server for smart correction; leave `ASSISTANT_MODEL` unset for Haiku) → restart
 API and worker. Off: `ASSISTANT_ENABLED=false`, or ₹ cap 0 in Admin → Settings (free answers keep working).
+
+## WhatsApp channel: AI auto-reply (2026-12-06, founder: "auto reply on the Meta WhatsApp we already have … just like the website chatbot but working properly")
+
+Built on branch, **off by default** (`whatsapp.ai_autoreply` = off). Same engine as the web chat, no fork: the route's
+pipeline moved into `apps/api/src/assistant/answer.ts` (`answerQuestion`), called by `POST /v1/assistant/messages`
+(channel `web`) and by the WhatsApp reply job (channel `whatsapp`). Decision 2026-12-06; runbook
+`docs/runbooks/whatsapp-ai-autoreply.md`.
+
+**Flow.** Meta → `POST /webhooks/whatsapp` (unchanged: HMAC on the raw body before parsing, each message stored once in
+`webhook_events` by its Meta id) → the ticket bridge (worker, every 5 s) routes each message under the per-number
+advisory lock (`routeWhatsAppInbound`, `packages/db/src/repo/whatsapp-ai.ts`) → the reply job (worker, every 3 s,
+`runWhatsAppAutoReplies`, `apps/api/src/assistant/whatsapp-autoreply.ts`) → one free-form text via Graph API
+(`createWhatsAppTextSender`, `type: text`, `preview_url: false`; it has no template method). Never answered inside the
+webhook request. pg-boss is not installed in the repo; like every other worker job the durable queue is a table
+(`whatsapp_ai_replies`) claimed with `FOR UPDATE SKIP LOCKED`.
+
+**Routing (bridge).** Ticket flow exactly as before when: the switch is off; the test list has numbers and this one is
+not on it; the thread is paused; a staff member answered this person's ticket within the pause hours; the reply job
+handed the message back. Otherwise: typed text → reply job (no ticket); media (image, audio, voice, video, document,
+sticker, location, contacts) → "please type your question" job; reactions and system notes → nothing; a short message
+asking for a person ("agent", "support", "human", "insaan se baat", "एजेंट", "सहायता"; ≤ 6 words,
+`wantsHumanAgent`) → pause the thread, ticket the message, queue one acknowledgement. A new WhatsApp ticket now also
+queues the staff bell notice `staff.new_ticket` (as web tickets do).
+
+**Reply job, per message.** Re-check the switch and test list → Meta's 24-hour window from the message's own
+timestamp (10-minute margin; outside → no reply, message to support) → acknowledgement / media reply (one per 10
+minutes per thread) → per-number limit 20 / 10 min (`WA_NUMBER_RATE`, hashed key; over → no reply, message to support)
+→ `answerQuestion` with the turns of the last 30 minutes of the thread: free FAQ, `assistant.max_turns`, the shared ₹
+cap (`SpendGuard`, same `ai_usage_events` feature `assistant`), site messages per day (same `assistant_day` counter
+as the web) and the person's messages per day (`assistant_user_day`, keyed by the account id, else the hashed number)
+→ format → `sending` marker → send → finish. Any hand-off (the model's `[[handoff]]` marker or a support-number
+mention, refusal, cut-off, provider error, max turns, any cap) pauses the thread for `whatsapp.ai_handoff_pause_hours`
+(12) and hands the message to the existing ticket flow; the customer gets the model's words or the fixed "I've passed
+this to the MechDost team. A person will reply here" (`assistant.srv_wa_handoff`, en / hi / Hinglish). A send error is
+never retried (Meta may have delivered it): the job fails and the message goes to support. A job that throws before
+sending is retried up to 3 times, then goes to support. A worker that dies mid-send leaves the job in `sending`; after
+the lease (2 min) it is failed, never resent.
+
+**Identity and privacy.** The number is matched to `users.phone` (active, not deleted); a match gets
+`my_orders` / `my_service_requests` for that account only (the tools take the user id from the server, never from the
+model); unknown numbers get public answers only (the tools return `sign_in_required`). The per-request context block
+(after the cached prompt) carries the channel rules: plain text, ≤ 60 words, no web addresses, hand-off wording +
+`[[handoff]]`. The cached system prompt is identical on both channels.
+
+**WhatsApp text** (`whatsapp-format.ts`): every address the model or an FAQ wrote is removed (`stripWrittenUrls`,
+markdown links keep their words); page citations resolve through `resolvePageLinks` (allowlist, role aware) and become
+"Name (https://mechdost.com/path)"; product / workshop / order cards and the FAQ link follow as lines; only
+`WEB_BASE_URL` + a strict site path is ever sent; `**bold**` → `*bold*`; ≤ 1,500 characters. Language follows the
+customer's message (`detectReplyStyle`; Hindi links under `/hi`).
+
+**Data** (migration `0145_whatsapp_ai_autoreply`, NOT applied to the live database): `whatsapp_ai_threads` (one row
+per number: `last_inbound_at`, `paused_until`, `pause_reason`, `lease_until`, version) and `whatsapp_ai_replies` (one
+row per routed message, `event_id` unique = dedupe: kind text|media|handoff_ack, status
+pending|working|sending|sent|skipped|failed, outcome code, style, Meta reply id, attempts; the customer's text and the
+reply are cleared after 2 days, rows deleted after `assistant.log_retention_days`); `assistant_questions.channel`
+(web|whatsapp). RLS on, no grants (worker only).
+
+**Admin** (Admin → Settings → Support, en + hi): `whatsapp.ai_autoreply` (switch, default off; turning it on asks for
+confirmation), `whatsapp.ai_autoreply_test_numbers` (new setting kind `phones`: up to 10 numbers in +91… form; while
+the list has numbers only they get AI replies; audit masks them), `whatsapp.ai_handoff_pause_hours` (1–168, 12). The
+FAQ list, notes, caps and logs are the existing Chatbot ones.
+
+**Analytics** (server events, spec 12): `whatsapp_ai_replied {source, style, known, tools}`, `whatsapp_ai_handoff
+{reason: customer_asked|assistant|capped, known}`, `whatsapp_ai_skipped {reason, known}`; `userId` only for numbers that
+match an account; never the number or text.
+
+**Tests:** `packages/shared/test/whatsapp-autoreply.test.ts` (window, "agent", types, setting), `packages/db/test/
+whatsapp-ai.test.ts` (off = as before, allowlist, dedupe, pause, staff in thread, media/reaction, hand back, dead
+worker), `apps/api/test/whatsapp-autoreply.test.ts` (signed webhook → job → fake sender; off; allowlist; outside 24 h;
+hand-off pause; "एजेंट"; own orders only; replay; rate cap; media throttle; failed send; format and sender).
 
 ## Page links and "take me there" (2026-12-06, founder screenshot)
 

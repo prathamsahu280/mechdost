@@ -91,7 +91,7 @@ export type WhatsAppUsageDto = z.infer<typeof WhatsAppUsage>;
 
 // Settings (spec 08 "Settings") ------------------------------------------------------------------------------
 
-const SettingValue = z.union([Int, z.boolean(), z.null()]);
+const SettingValue = z.union([Int, z.boolean(), z.null(), z.array(z.string()).readonly()]);
 const SettingRef = z.object({ value: SettingValue, version: Int });
 export const AdminSettingRow = z.object({
   key: z.string(),

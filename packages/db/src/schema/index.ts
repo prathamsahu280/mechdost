@@ -39,6 +39,8 @@ export * from './user-sessions';
 export * from './garage';
 // Customer assistant and AI cost (founder 2026-12-01, migration 0138).
 export * from './assistant';
+// WhatsApp AI auto-reply (founder 2026-12-06, migration 0145).
+export * from './whatsapp-ai';
 // Growth analytics roll-up (founder 2026-12-01, migration 0135).
 export * from './analytics';
 export * from './ustaad-analytics';

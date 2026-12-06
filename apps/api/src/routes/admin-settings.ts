@@ -29,7 +29,8 @@ const Key = z
   .enum(SETTING_KEYS)
   .openapi({ param: { name: 'key', in: 'path' }, example: 'orders.acceptance_timeout_min' });
 const CityCode = z.string().regex(/^[A-Z]{3}$/);
-const Value = z.union([z.number().int(), z.boolean(), z.null()]);
+// Phone lists (`kind: 'phones'`, e.g. the WhatsApp AI test numbers) are arrays; the registry checks the form.
+const Value = z.union([z.number().int(), z.boolean(), z.null(), z.array(z.string().max(20)).max(20)]);
 const Row = z
   .object({
     key: z.string(),

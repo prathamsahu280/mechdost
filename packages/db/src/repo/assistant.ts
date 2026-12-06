@@ -398,6 +398,8 @@ export interface QuestionRow {
   liveData: boolean;
   costMicroPaise: number;
   model: string | null;
+  /** Website chat or WhatsApp (2026-12-06); the website when omitted. */
+  channel?: 'web' | 'whatsapp';
   createdAt?: Date;
 }
 

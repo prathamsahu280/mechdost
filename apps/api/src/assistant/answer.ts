@@ -1,0 +1,323 @@
+import type Anthropic from '@anthropic-ai/sdk';
+import { uuidv7 } from '@mechdost/db/repo';
+import {
+  detectReplyStyle,
+  matchFaq,
+  needsLiveData,
+  type AssistantCard,
+  type AssistantTool,
+  type ReplyStyle,
+} from '@mechdost/shared/assistant';
+import { resolvePageLinks, wantsToOpenPage, type AssistantPageLink } from '@mechdost/shared/assistant-pages';
+import { EMAIL_SUPPORT_PHONE } from '@mechdost/shared/email-layout';
+import en from '@mechdost/shared/i18n/en.json';
+import hi from '@mechdost/shared/i18n/hi.json';
+import type { NavRole } from '@mechdost/shared/site-nav';
+import { log } from '../logger';
+import { RateLimitUnavailable, type RateLimiter, type RateRule } from '../rate-limit/limiter';
+import { assistantMaxTokens, runAssistant } from './engine';
+import { maskForLog, namesIn } from './mask';
+import { AssistantUnavailableError, type AssistantModel } from './provider';
+import { paiseToMicro, type AssistantRuntime } from './runtime';
+import type { AssistantData, ToolContext } from './tools';
+import { buildUserContext } from './user-context';
+
+/**
+ * The one assistant pipeline (spec 18), shared by the website chat (`routes/assistant.ts`) and WhatsApp
+ * (`whatsapp-autoreply.ts`, 2026-12-06): free FAQ answer → max turns → the site's ₹ cap → the site's daily messages →
+ * the person's daily messages → a concurrency slot → the model with read-only tools → page links → the question log.
+ * Channels differ only in the per-request context block (never the cached prompt), the log's `channel` and what the
+ * caller does with the result. Every cap answers with a hand-off, never an error.
+ */
+
+/** Only the latest turns go to the model (research section b). */
+export const MODEL_TURNS = 8;
+const DAY = 86_400;
+
+export type AssistantChannel = 'web' | 'whatsapp';
+
+export interface AnswerTurn {
+  role: 'user' | 'assistant';
+  text: string;
+}
+
+export interface AnswerInput {
+  channel: AssistantChannel;
+  /** The conversation, oldest first; the last is the person's new message. */
+  turns: readonly AnswerTurn[];
+  /** Site language (links get `/hi` on the Hindi site; the style detector's tie-break). */
+  locale: 'en' | 'hi';
+  pincode: string | null;
+  /** The verified person (signed in, or a WhatsApp number that matches an account); null = public answers only. */
+  userId: string | null;
+  /** Key of the person's daily message counter (their id, or a hashed WhatsApp number); null = not counted. */
+  dailyKey: string | null;
+  partnerRoles: readonly string[];
+  navRoles: readonly NavRole[];
+  requestId?: string;
+}
+
+export type FixedKey = 'srv_handoff' | 'srv_capped' | 'srv_max_turns';
+
+export interface AnswerResult {
+  kind: 'faq' | 'answer' | 'handoff' | 'capped';
+  /** The reply points the person to a human (the answer named support, or a fixed hand-off / cap text). */
+  handoff: boolean;
+  /** Set when `kind` is handoff/capped: which fixed text applies (each channel words it its own way). */
+  fixedKey: FixedKey | null;
+  reply: string;
+  style: ReplyStyle;
+  model: string;
+  /** Question-log id (thumbs up/down); null when nothing was logged. */
+  id: string | null;
+  tools: AssistantTool[];
+  cards: AssistantCard[];
+  links: (AssistantPageLink & { action: string | null })[];
+  /** The FAQ's own link (admin-set), already localised. */
+  faqLink: { href: string; label: string } | null;
+}
+
+export interface AnswerDeps {
+  model: AssistantModel;
+  runtime: AssistantRuntime;
+  data: AssistantData;
+  limiter: RateLimiter;
+}
+
+/** The fixed hand-off texts (locale files), in the style the person wrote in. */
+export const fixedText = (style: ReplyStyle, key: FixedKey | 'srv_wa_handoff' | 'srv_wa_media') =>
+  (style === 'hinglish'
+    ? en.assistant[`${key}_hinglish`]
+    : style === 'hi'
+      ? hi.assistant[key]
+      : en.assistant[key]
+  ).replace('{phone}', EMAIL_SUPPORT_PHONE);
+
+/** Page names in the reply's language (`siteSearch.dest_<id>`); Hinglish uses the English names. */
+const pageTitle = (style: ReplyStyle) => (id: string) =>
+  ((style === 'hi' ? hi : en).siteSearch as Record<string, string | undefined>)[`dest_${id}`] ?? null;
+const openLabel = (style: ReplyStyle, page: string) =>
+  (style === 'hinglish'
+    ? en.assistant.srv_open_page_hinglish
+    : style === 'hi'
+      ? hi.assistant.srv_open_page
+      : en.assistant.srv_open_page
+  ).replace('{page}', page);
+
+export const mentionsSupport = (text: string) => /whatsapp|व्हाट्सएप|7978776551/iu.test(text);
+
+/** The WhatsApp hand-off marker the context block asks for (never shown to the person). */
+const HANDOFF_MARK = /\s*\[\[\s*handoff\s*\]\]\s*/iu;
+
+/**
+ * Removes every web address the model or an FAQ wrote (markdown links keep their words): on WhatsApp any URL becomes a
+ * tappable link, and only server-built links to our own pages may be sent (prompt-injection safety).
+ */
+export function stripWrittenUrls(text: string): string {
+  return text
+    .replace(/\[([^\]\n]{1,200})\]\([^)\s]{0,500}\)/gu, '$1')
+    .replace(/\b(?:https?:\/\/|www\.)[^\s<>()]+/giu, '')
+    .replace(/[ \t]{2,}/gu, ' ')
+    .replace(/\s+([.,!?।])/gu, '$1')
+    .trim();
+}
+
+export async function answerQuestion(deps: AnswerDeps, input: AnswerInput): Promise<AnswerResult> {
+  const { model, runtime } = deps;
+  const last = input.turns.at(-1)?.text ?? '';
+  const style = detectReplyStyle(last, input.locale);
+  const whatsapp = input.channel === 'whatsapp';
+  const path = (href: string) => (input.locale === 'hi' ? `/hi${href}` : href);
+  const base = {
+    model: model.model,
+    style,
+    tools: [] as AssistantTool[],
+    cards: [] as AssistantCard[],
+    links: [] as AnswerResult['links'],
+    faqLink: null,
+  };
+  const withPages = (text: string) => {
+    const r = resolvePageLinks(whatsapp ? stripWrittenUrls(text) : text, {
+      locale: input.locale,
+      roles: input.navRoles,
+      labelOf: pageTitle(style),
+      openRequested: wantsToOpenPage(last),
+    });
+    return {
+      text: r.text,
+      links: r.links.map((l) => ({ ...l, action: l.open ? openLabel(style, l.label) : null })),
+    };
+  };
+  const handoff = (kind: 'handoff' | 'capped', key: FixedKey): AnswerResult => ({
+    ...base,
+    id: null,
+    kind,
+    handoff: true,
+    fixedKey: key,
+    reply: fixedText(style, key),
+  });
+  const counter = async (rule: RateRule, key: string): Promise<boolean> => {
+    try {
+      return (await deps.limiter.hit({ ...rule, failClosed: true }, key)).allowed && rule.limit > 0;
+    } catch (err) {
+      if (err instanceof RateLimitUnavailable) return false;
+      throw err;
+    }
+  };
+
+  // 1. Free answer from the FAQ (in memory; never for live-data questions).
+  const snap = await runtime.faqs();
+  const hit = matchFaq(last, snap.faqs);
+  const faq = hit ? snap.faqs.find((f) => f.id === hit.id) : undefined;
+  if (faq) {
+    const inStyle = (t: { en: string; hi: string; hinglish: string }) =>
+      style === 'hinglish' && t.hinglish ? t.hinglish : style === 'hi' && t.hi ? t.hi : t.en;
+    const page = withPages(inStyle(faq.answer).replace('{phone}', EMAIL_SUPPORT_PHONE));
+    const id = uuidv7();
+    runtime.questions.push({
+      id,
+      kind: 'faq',
+      style,
+      faqId: faq.id,
+      questionMasked: maskForLog(last),
+      answerMasked: null,
+      tools: [],
+      liveData: false,
+      costMicroPaise: 0,
+      model: null,
+      channel: input.channel,
+    });
+    return {
+      ...base,
+      id,
+      model: 'faq',
+      kind: 'faq',
+      // A stored answer that names WhatsApp support is information, not a hand-off on WhatsApp itself.
+      handoff: !whatsapp && mentionsSupport(page.text),
+      fixedKey: null,
+      reply: page.text,
+      faqLink: faq.link ? { href: path(faq.link.href), label: inStyle(faq.link.label) } : null,
+      links: page.links,
+    };
+  }
+
+  // 2. Caps, cheapest first; each answers with the hand-off.
+  const settings = await runtime.settings();
+  const userTurns = input.turns.filter((m) => m.role === 'user').length;
+  if (userTurns > settings.maxTurns) return handoff('handoff', 'srv_max_turns');
+  const capped = (cap: string) => {
+    log('info', 'assistant_capped', { requestId: input.requestId, cap, channel: input.channel });
+    return handoff('capped', 'srv_capped');
+  };
+  if (!(await runtime.spend.allows(paiseToMicro(settings.dailyCostCapPaise)))) return capped('cost');
+  if (!(await counter({ name: 'assistant_day', limit: settings.dailyMessages, windowSeconds: DAY }, 'site')))
+    return capped('site_messages');
+  if (
+    input.dailyKey &&
+    !(await counter(
+      { name: 'assistant_user_day', limit: settings.userDailyMessages, windowSeconds: DAY },
+      input.dailyKey,
+    ))
+  )
+    return capped('user_messages');
+  const release = runtime.slots.tryAcquire();
+  if (!release) return capped('busy');
+
+  try {
+    // 3. The model. Context block after the cached system prompt (never in it, never logged).
+    const facts = input.userId ? await runtime.userFacts(input.userId) : null;
+    const context = buildUserContext({
+      style,
+      facts,
+      roles: input.partnerRoles,
+      selectedCity: null,
+      pincode: input.pincode,
+      channel: input.channel,
+    });
+    const recent = input.turns.slice(-MODEL_TURNS);
+    const turns = recent.slice(
+      Math.max(
+        0,
+        recent.findIndex((m) => m.role === 'user'),
+      ),
+    );
+    const messages: Anthropic.MessageParam[] = turns.map((t, i) =>
+      i === turns.length - 1
+        ? {
+            role: 'user',
+            content: [
+              { type: 'text', text: context },
+              { type: 'text', text: t.text },
+            ],
+          }
+        : { role: t.role, content: t.text },
+    );
+    const ctx: ToolContext = {
+      userId: input.userId,
+      locale: input.locale,
+      pincode: input.pincode ?? facts?.pincode ?? null,
+      path,
+    };
+    const started = performance.now();
+    const r = await runAssistant(model, runtime.meter, {
+      system: snap.system,
+      messages,
+      data: deps.data,
+      ctx,
+      maxTokens: assistantMaxTokens(style),
+    });
+    runtime.spend.add(r.costMicroPaise);
+    log('info', 'assistant_answer', {
+      requestId: input.requestId,
+      channel: input.channel,
+      model: r.model,
+      outcome: r.outcome,
+      tools: r.tools,
+      ms: Math.round(performance.now() - started),
+    });
+    const marked = HANDOFF_MARK.test(r.text);
+    const answerText = r.text.replaceAll(new RegExp(HANDOFF_MARK.source, 'giu'), ' ').trim();
+    const page = r.outcome === 'answer' && answerText !== '' ? withPages(answerText) : null;
+    const reply = page ? page.text : fixedText(style, 'srv_handoff');
+    const names = [...namesIn(last), facts?.firstName];
+    const id = uuidv7();
+    runtime.questions.push({
+      id,
+      kind: 'answer',
+      style,
+      faqId: null,
+      questionMasked: maskForLog(last, names),
+      answerMasked: page ? maskForLog(page.text, names) : null,
+      tools: r.tools,
+      liveData: r.liveData || needsLiveData(last),
+      costMicroPaise: r.costMicroPaise,
+      model: r.model,
+      channel: input.channel,
+    });
+    return {
+      ...base,
+      id,
+      model: r.model,
+      kind: page ? 'answer' : 'handoff',
+      handoff: !page || marked || mentionsSupport(r.text),
+      fixedKey: page ? null : 'srv_handoff',
+      tools: r.tools,
+      cards: r.cards,
+      links: page?.links ?? [],
+      reply,
+    };
+  } catch (err) {
+    if (err instanceof AssistantUnavailableError) {
+      log('warn', 'assistant_unavailable', {
+        requestId: input.requestId,
+        channel: input.channel,
+        reason: err.reason,
+        upstreamStatus: err.upstreamStatus,
+      });
+      return handoff('handoff', 'srv_handoff');
+    }
+    throw err;
+  } finally {
+    release();
+  }
+}

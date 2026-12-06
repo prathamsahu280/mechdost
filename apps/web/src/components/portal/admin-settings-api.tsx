@@ -19,6 +19,7 @@ import {
   settingUnit,
   toInput,
   UNIT_LABEL_KEY,
+  type SettingValue,
 } from '@/lib/admin-settings-view';
 import { SETTING_LABEL } from '@/lib/admin-setting-labels';
 import { categoryOfKey, riskOfChange } from '@/lib/admin-settings-registry';
@@ -171,6 +172,9 @@ const SETTING_HELP = {
   'garage_ai.voice_cards_per_user_day': 'help_garage_ai_voice_cards_per_user_day',
   'garage_ai.workshop_month_cap_paise': 'help_garage_ai_workshop_month_cap_paise',
   'garage_ai.quote_min_samples': 'help_garage_ai_quote_min_samples',
+  'whatsapp.ai_autoreply': 'help_whatsapp_ai_autoreply',
+  'whatsapp.ai_autoreply_test_numbers': 'help_whatsapp_ai_autoreply_test_numbers',
+  'whatsapp.ai_handoff_pause_hours': 'help_whatsapp_ai_handoff_pause_hours',
 } as const satisfies Record<SettingKey, string>;
 
 type KnownRow = AdminSettingRowDto & { key: SettingKey };
@@ -272,10 +276,11 @@ export function SettingsApi() {
       setFocus({ id: `api-setting-${bad}`, n: (focus?.n ?? 0) + 1 });
       return;
     }
-    const changes: { key: SettingKey; value: number | boolean | null; version: number | null }[] = [];
+    const changes: { key: SettingKey; value: SettingValue; version: number | null }[] = [];
     for (const row of known) {
       const parsed = parse(row);
-      if (parsed.ok && parsed.value !== scoped(row, city))
+      // Compared as typed text: a phone list is a new array every time.
+      if (parsed.ok && toInput(row.key, parsed.value) !== toInput(row.key, scoped(row, city)))
         changes.push({ key: row.key, value: parsed.value, version: scopedVersion(row, city) });
     }
     setBusy(true);
@@ -304,7 +309,7 @@ export function SettingsApi() {
   }
 
   function unitWord(unit: ReturnType<typeof settingUnit>): string | undefined {
-    if (unit === 'rupees' || unit === 'switch') return undefined;
+    if (unit === 'rupees' || unit === 'switch' || unit === 'phones') return undefined;
     const key = UNIT_LABEL_KEY[unit];
     return key === null ? undefined : t(key);
   }
@@ -334,20 +339,23 @@ export function SettingsApi() {
       error =
         parsed.problem === 'guard'
           ? t('coins_api_err_guard')
-          : bounds
-            ? t('settings_err', { min: num(bounds[0]), max: num(bounds[1]) })
-            : t('site_invalid');
+          : unit === 'phones'
+            ? t('api_set_phones_err')
+            : bounds
+              ? t('settings_err', { min: num(bounds[0]), max: num(bounds[1]) })
+              : t('site_invalid');
     return {
       id: `api-setting-${key}`,
       category: categoryOfKey(key),
       label: t(SETTING_LABEL[key]),
       help: a(SETTING_HELP[key]),
-      kind: unit === 'switch' ? 'switch' : 'number',
+      kind: unit === 'switch' ? 'switch' : unit === 'phones' ? 'phones' : 'number',
       prefix: unit === 'rupees' ? '₹' : undefined,
       unit: unitWord(unit),
       value,
       saved,
-      placeholder: isNullable(key) ? t('api_set_none') : undefined,
+      placeholder:
+        unit === 'phones' ? t('api_set_phones_placeholder') : isNullable(key) ? t('api_set_none') : undefined,
       hint,
       error,
       badges: city

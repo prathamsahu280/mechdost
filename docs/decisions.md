@@ -5453,3 +5453,42 @@ matches inside a code of the product name (`p.name ~*`, digits at the ends guard
 are in stock. A 2-character code applies only with another word (index rule: no trigram for 2 characters; the other
 word narrows the rows); 3+ characters work alone through `products_name_trgm_idx`. Name only, not `search_compact`
 (no word boundaries, includes fitment text). No migration, no new index. Spec 02 "Short model names".
+
+## 2026-12-06 — WhatsApp AI auto-reply on our Meta number (founder: "AI-based auto replies … just like the website chatbot but working properly")
+
+- **Decision:** Customers' typed WhatsApp questions are answered by the **same assistant pipeline** as the web chat
+  (free FAQ → caps → Haiku with the five read-only tools → page links → question log), moved out of the route into
+  `apps/api/src/assistant/answer.ts` and called with a channel (`web` | `whatsapp`); the cached system prompt is
+  identical, channel rules ride in the per-request context block. **Off by default** (`whatsapp.ai_autoreply`), with
+  a **test-number allowlist** (`whatsapp.ai_autoreply_test_numbers`, new setting kind `phones`) so the founder tries it
+  on his own phone first, and `whatsapp.ai_handoff_pause_hours` (12). Spec 18 "WhatsApp channel"; runbook
+  `docs/runbooks/whatsapp-ai-autoreply.md`.
+- **Only inside Meta's 24-hour window, never a template:** free-form `type: text` only, counted from the customer's own
+  message (10-minute margin); the sender has no template method; outside the window the message goes to support.
+- **Never in the webhook request; durable job table instead of pg-boss:** pg-boss is in the stack line but not
+  installed (no package, offline install), and every worker job here is a table claimed with `SKIP LOCKED`. The webhook
+  is unchanged (signature before parsing, each Meta id stored once); the ticket bridge routes each message under its
+  per-number lock; `whatsapp_ai_replies` (unique `event_id`) is the job + log, `whatsapp_ai_threads` the per-number
+  pause and lease. No transaction is held across the model or Meta call; a `sending` marker makes the send at most once
+  (a failed or unknown send is never retried; the message goes to support).
+- **Identity:** the WhatsApp number is matched to `users.phone` (active accounts); a match gets its own orders and
+  bookings through the existing actor-scoped tools, unknown numbers public answers only. The model never chooses whose
+  data it reads.
+- **Hand-off:** "agent" / "support" / "एजेंट" (short messages), the model's `[[handoff]]` marker or a support-number
+  mention, refusals, provider errors, max turns and every cap pause AI on that chat and hand the message to the
+  existing ticket flow (released back to the bridge, so the ticket, SLA and staff reply path are the ones already
+  built). A staff reply on the person's ticket within the pause hours also keeps AI quiet. New WhatsApp tickets now
+  notify staff in the bell (`staff.new_ticket`), like web tickets.
+- **Caps:** the shared ₹ cap and site/person daily message counters of the web chat (same Redis keys; the person's key
+  is their account id, else a hash of the number) + 20 messages / 10 min per number; media gets one "please type"
+  reply per 10 minutes.
+- **Output safety:** every web address the model or an FAQ wrote is removed; only `WEB_BASE_URL` + a strict site path
+  from the page-link allowlist or a server-built card is sent; ≤ 1,500 characters; WhatsApp _bold_.
+- **Data:** migration 0145 (two tables, `assistant_questions.channel`), **not applied**; customer text and replies kept
+  2 days for context, rows as long as the assistant log. Analytics `whatsapp_ai_replied | _handoff | _skipped`, codes
+  only.
+- **Default used while waiting (Q-WA-AI-2):** a recent staff reply keeps AI quiet; an open ticket without a recent staff
+  reply does not.
+- **Advisor brief (key lines):** "Two consumers for one queue: route once at claim time; switch off must behave
+  exactly as today." "pg-boss is not installed: use the table as the durable job and say so." "Strip every URL the
+  model wrote; WhatsApp linkifies anything." "Sends at most once; never hold a transaction across the model call."

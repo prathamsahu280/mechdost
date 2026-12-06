@@ -72,7 +72,8 @@ export const SETTINGS_CATEGORIES: readonly SettingsCategory[] = [
     prefixes: ['catalogue.'],
     link: { section: 'catalogue' },
   },
-  { id: 'support', icon: LifeBuoy, prefixes: ['support.'] },
+  // WhatsApp AI auto-reply (spec 18, 2026-12-06) answers support messages, so it sits with support.
+  { id: 'support', icon: LifeBuoy, prefixes: ['support.', 'whatsapp.'] },
   { id: 'limits', icon: ShieldCheck, prefixes: ['api.', 'assistant.', 'garage_ai.'] },
   // Roadside assistance (user 2026-11-23): its settings land here once the keys exist (prefix `roadside.`).
   { id: 'roadside', icon: Siren, prefixes: ['roadside.'] },
@@ -139,12 +140,13 @@ export type RiskReason =
   | 'risk_redeemOff'
   | 'risk_verifiedEmail'
   | 'risk_agreement'
-  | 'risk_apiLimit';
+  | 'risk_apiLimit'
+  | 'risk_waAutoreplyOn';
 
 export function riskOfChange(
   key: string,
-  from: number | boolean | null,
-  to: number | boolean | null,
+  from: number | boolean | null | readonly string[],
+  to: number | boolean | null | readonly string[],
 ): RiskReason | null {
   if (from === to) return null;
   switch (key) {
@@ -168,6 +170,9 @@ export function riskOfChange(
       return to === true ? 'risk_verifiedEmail' : null;
     case 'partners.agreement_required':
       return to === true ? 'risk_agreement' : null;
+    // WhatsApp AI auto-reply (2026-12-06): customers' messages get AI answers (only the test numbers while listed).
+    case 'whatsapp.ai_autoreply':
+      return to === true ? 'risk_waAutoreplyOn' : null;
     case 'api.signed_in_per_minute':
     case 'api.guest_per_ip_per_minute':
     case 'api.ip_flood_per_minute':

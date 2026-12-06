@@ -62,13 +62,25 @@ export function buildUserContext(input: {
   /** Guests: the city chosen in the site's city selector; signed-in people without an address too. */
   selectedCity: string | null;
   pincode: string | null;
+  /** WhatsApp (2026-12-06): channel rules ride here, never in the cached system prompt. */
+  channel?: 'web' | 'whatsapp';
 }): string {
   const lines = [`reply style: ${input.style}`];
   const f = input.facts;
+  if (input.channel === 'whatsapp')
+    lines.push(
+      "channel: WhatsApp chat on MechDost's support number. Plain text, at most 60 words, no markdown and no web addresses (the app adds page links). When the rules say hand off, do not give the phone number: say in one short sentence that a person from the MechDost team will reply in this chat, and end with [[handoff]].",
+    );
   if (!f) {
-    lines.push('customer: guest (not signed in; my_orders and my_service_requests need sign-in)');
+    lines.push(
+      input.channel === 'whatsapp'
+        ? 'customer: WhatsApp number not linked to a MechDost account (my_orders and my_service_requests return nothing; for order questions ask them to sign in on the website or type "agent")'
+        : 'customer: guest (not signed in; my_orders and my_service_requests need sign-in)',
+    );
   } else {
-    lines.push(`customer: signed in${f.firstName ? `, first name ${clean(f.firstName, 30)}` : ''}`);
+    lines.push(
+      `customer: ${input.channel === 'whatsapp' ? 'account matched by WhatsApp number' : 'signed in'}${f.firstName ? `, first name ${clean(f.firstName, 30)}` : ''}`,
+    );
     lines.push(`roles: customer${input.roles.length ? `, ${input.roles.join(', ')}` : ''}`);
     lines.push(`site language: ${f.language === 'hi' ? 'Hindi' : 'English'}`);
     if (f.vehicles.length)

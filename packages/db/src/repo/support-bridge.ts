@@ -5,6 +5,8 @@ import { publicCode } from '@mechdost/shared/ids';
 import { ticketMachine, type TicketStatus } from '@mechdost/shared/state';
 import { auditLog, supportTickets, ticketMessages, users, webhookEvents } from '../schema';
 import { pgCode } from './errors';
+import { queueStaffNotice } from './notices';
+import { routeWhatsAppInbound } from './whatsapp-ai';
 import type { Tx } from './orders';
 
 /**
@@ -17,6 +19,10 @@ import type { Tx } from './orders';
  *   resolve 30 days, Consumer Protection E-Commerce Rules);
  * - `ticket_messages (channel, external_id)` is unique, so a redelivered or retried message is never stored twice.
  * Staff reply in the admin inbox; the reply goes back on WhatsApp as a free-form message inside the 24 h window.
+ *
+ * WhatsApp AI auto-reply (2026-12-06, spec 18 "WhatsApp channel"): with `autoReply` (the worker has WhatsApp and the
+ * assistant configured) each message first goes through `routeWhatsAppInbound`; a message the assistant will answer
+ * becomes a reply job instead of a ticket. With the admin switch off everything below runs exactly as before.
  */
 const REOPEN_DAYS = 7;
 const RESOLVE_DAYS = 30;
@@ -26,6 +32,7 @@ interface InboundPayload {
   from?: unknown;
   type?: unknown;
   text?: unknown;
+  timestamp?: unknown;
 }
 
 export interface BridgeResult {
@@ -33,6 +40,8 @@ export interface BridgeResult {
   created: number;
   appended: number;
   skipped: number;
+  /** Messages queued for an automatic reply (no ticket). */
+  ai: number;
   /** Events that threw; retried next run, parked after MAX_ATTEMPTS (a poison message never blocks the queue). */
   failed: number;
 }
@@ -48,9 +57,9 @@ function bodyOf(p: InboundPayload): string {
 
 export async function bridgeInboundWhatsApp(
   db: Tx,
-  opts: { cityCode: string; limit?: number; now?: Date },
+  opts: { cityCode: string; limit?: number; now?: Date; autoReply?: boolean },
 ): Promise<BridgeResult> {
-  const result: BridgeResult = { processed: 0, created: 0, appended: 0, skipped: 0, failed: 0 };
+  const result: BridgeResult = { processed: 0, created: 0, appended: 0, skipped: 0, ai: 0, failed: 0 };
   const limit = Math.min(Math.max(opts.limit ?? 50, 1), 500);
   for (let i = 0; i < limit; i += 1) {
     // Array (not a let): the id is set inside the transaction callback, which TS narrowing cannot see.
@@ -100,6 +109,25 @@ export async function bridgeInboundWhatsApp(
           .from(users)
           .where(and(eq(users.phone, phone), eq(users.status, 'active'), isNull(users.deletedAt)))
           .limit(1);
+        if (opts.autoReply) {
+          const seconds = typeof payload.timestamp === 'string' ? Number(payload.timestamp) : NaN;
+          const route = await routeWhatsAppInbound(tx, {
+            eventId: event.id,
+            phone,
+            userId: user?.id ?? null,
+            type: typeof payload.type === 'string' ? payload.type : 'unknown',
+            text: typeof payload.text === 'string' ? payload.text : null,
+            inboundAt: Number.isFinite(seconds) && seconds > 0 ? new Date(seconds * 1000) : now,
+            now,
+          });
+          if (route !== 'ticket') {
+            await markDone('processed');
+            result.processed += 1;
+            if (route === 'ai') result.ai += 1;
+            else result.skipped += 1;
+            return true;
+          }
+        }
         const owner = user ? eq(supportTickets.userId, user.id) : eq(supportTickets.guestPhone, phone);
         const reopenAfter = new Date(now.getTime() - REOPEN_DAYS * 86_400_000);
         const [ticket] = await tx
@@ -152,6 +180,14 @@ export async function bridgeInboundWhatsApp(
             entity: 'support_ticket',
             entityId: created.id,
             after: { code: created.code, channel: 'whatsapp', guest: !user },
+          });
+          // Staff see a new WhatsApp request in their bell, like a web one (support-guest, support).
+          await queueStaffNotice(tx, {
+            kind: 'staff.new_ticket',
+            cityId: null,
+            entityId: created.id,
+            version: 1,
+            params: { ticketCode: created.code },
           });
         }
         const inserted = await tx

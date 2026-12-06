@@ -224,6 +224,9 @@ const USTAAD_NONE = [
   'assistant_questions',
   'assistant_feedback',
   'assistant_faq_suggestions',
+  // WhatsApp AI auto-reply (migration 0145): worker only.
+  'whatsapp_ai_threads',
+  'whatsapp_ai_replies',
   'analytics_daily',
   // Network analytics (migration 0140): API and worker only.
   'ustaad_analytics_daily',

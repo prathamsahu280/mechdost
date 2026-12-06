@@ -1,0 +1,186 @@
+import { createHash } from 'node:crypto';
+import {
+  claimWhatsAppAiReply,
+  finishWhatsAppAiReply,
+  markWhatsAppAiSending,
+  mediaPromptSentSince,
+  recoverStaleWhatsAppAiReplies,
+  retryWhatsAppAiReply,
+  whatsAppAutoReplyGate,
+  whatsAppConversation,
+  type ClaimedWaReply,
+  type Tx,
+} from '@mechdost/db/repo';
+import { detectReplyStyle, type ReplyStyle } from '@mechdost/shared/assistant';
+import {
+  WA_CONVERSATION_MS,
+  WA_MEDIA_PROMPT_GAP_MS,
+  insideServiceWindow,
+  type WaAiOutcome,
+} from '@mechdost/shared/whatsapp-autoreply';
+import { log, safeError } from '../logger';
+import { ChannelError } from '../notify/dispatcher';
+import type { WhatsAppTextSender } from '../notify/whatsapp';
+import { RateLimitUnavailable, type RateLimiter, type RateRule } from '../rate-limit/limiter';
+import { answerQuestion, fixedText, mentionsSupport, type AnswerTurn } from './answer';
+import type { AssistantModel } from './provider';
+import type { AssistantRuntime } from './runtime';
+import type { AssistantData } from './tools';
+import { formatWhatsAppReply } from './whatsapp-format';
+
+/**
+ * The WhatsApp AI reply job (spec 18 "WhatsApp channel", founder 2026-12-06), run by the worker every few seconds.
+ * The webhook only stores the signed, deduplicated message; the ticket bridge routes it; this job answers it, never
+ * inside the webhook request. Per job: re-check the admin switch and test list → Meta's 24-hour window → the "agent"
+ * acknowledgement or the "please type" reply → the per-number rate limit → the shared assistant pipeline (FAQ, caps,
+ * model, page links, question log with channel `whatsapp`) → one free-form text (never a template) → finish. Any hand-off
+ * pauses AI on the thread and hands the message to the existing support-ticket flow. No transaction or row lock is held
+ * across the model or Meta call; the `sending` marker makes the send at most once.
+ */
+export interface WhatsAppAutoReplyDeps {
+  db: Tx;
+  model: AssistantModel;
+  runtime: AssistantRuntime;
+  data: AssistantData;
+  limiter: RateLimiter;
+  send: WhatsAppTextSender;
+  /** Public site origin for links (`WEB_BASE_URL`, e.g. https://mechdost.com). */
+  siteOrigin: string;
+  now?: () => Date;
+}
+
+/** Per WhatsApp number: 20 messages per 10 minutes reach the assistant (the web chat's per-IP rule); more go to support. */
+export const WA_NUMBER_RATE: RateRule = { name: 'assistant_wa_number', limit: 20, windowSeconds: 600 };
+
+/** Counter key for a number: hashed, never the number itself. */
+export const waNumberKey = (phone: string) =>
+  `wa:${createHash('sha256').update(phone).digest('hex').slice(0, 32)}`;
+
+export async function runWhatsAppAutoReplies(
+  deps: WhatsAppAutoReplyDeps,
+  opts: { max?: number } = {},
+): Promise<{ handled: number; retried: number; failed: number }> {
+  const clock = deps.now ?? (() => new Date());
+  const stale = await recoverStaleWhatsAppAiReplies(deps.db, clock());
+  let handled = 0;
+  for (let i = 0; i < (opts.max ?? 20); i += 1) {
+    const job = await claimWhatsAppAiReply(deps.db, clock());
+    if (!job) break;
+    await handleOne(deps, job, clock());
+    handled += 1;
+  }
+  return { handled, ...stale };
+}
+
+async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: Date): Promise<void> {
+  const style: ReplyStyle = detectReplyStyle(job.question ?? '', job.language);
+  // The "agent" message is already in a ticket: never hand it over a second time.
+  const handBack = job.kind !== 'handoff_ack';
+  const finish = (x: Omit<Parameters<typeof finishWhatsAppAiReply>[1], 'id' | 'now'>) =>
+    finishWhatsAppAiReply(deps.db, { id: job.id, now, ...x });
+  const skip = (outcome: WaAiOutcome, release = handBack) =>
+    finish({ status: 'skipped', outcome, release, style });
+
+  const send = async (
+    body: string,
+    outcome: WaAiOutcome,
+    extra: Pick<Parameters<typeof finishWhatsAppAiReply>[1], 'pause' | 'release' | 'tools'>,
+  ) => {
+    if (!(await markWhatsAppAiSending(deps.db, job.id))) return;
+    try {
+      const { providerId } = await deps.send(job.phone, body);
+      await finish({ status: 'sent', outcome, reply: body, providerId, style, ...extra });
+    } catch (err) {
+      // Never retried: Meta may have delivered it. A person answers instead.
+      const code = err instanceof ChannelError ? err.code : 'send_error';
+      log('warn', 'whatsapp_ai_send_failed', { jobId: job.id, code });
+      await finish({ status: 'failed', outcome: 'send_failed', error: code, style, release: handBack });
+    }
+  };
+
+  try {
+    const gate = await whatsAppAutoReplyGate(deps.db, job.phone);
+    if (!gate.on || !gate.allowed) return void (await skip('switch_off'));
+    if (!insideServiceWindow(job.inboundAt, now)) return void (await skip('window_closed'));
+
+    if (job.kind === 'handoff_ack')
+      return await send(fixedText(style, 'srv_wa_handoff'), 'handoff_ack', { release: false });
+
+    if (job.kind === 'media') {
+      if (await mediaPromptSentSince(deps.db, job.threadId, new Date(now.getTime() - WA_MEDIA_PROMPT_GAP_MS)))
+        return void (await skip('media_throttled', false));
+      return await send(fixedText(style, 'srv_wa_media'), 'media_prompt', { release: false });
+    }
+
+    const question = job.question?.trim() ?? '';
+    if (question === '') return void (await skip('error'));
+    const key = waNumberKey(job.phone);
+    let allowed: boolean;
+    try {
+      allowed = (await deps.limiter.hit({ ...WA_NUMBER_RATE, failClosed: true }, key)).allowed;
+    } catch (err) {
+      if (!(err instanceof RateLimitUnavailable)) throw err;
+      allowed = false;
+    }
+    if (!allowed) return void (await skip('rate_limited'));
+
+    const history = await whatsAppConversation(deps.db, {
+      threadId: job.threadId,
+      excludeId: job.id,
+      since: new Date(now.getTime() - WA_CONVERSATION_MS),
+    });
+    const turns: AnswerTurn[] = [
+      ...history.flatMap((h): AnswerTurn[] => [
+        { role: 'user', text: h.question },
+        { role: 'assistant', text: h.reply },
+      ]),
+      { role: 'user', text: question },
+    ];
+    const r = await answerQuestion(
+      { model: deps.model, runtime: deps.runtime, data: deps.data, limiter: deps.limiter },
+      {
+        channel: 'whatsapp',
+        turns,
+        locale: style === 'hi' ? 'hi' : job.language,
+        pincode: null,
+        userId: job.userId,
+        dailyKey: job.userId ?? key,
+        partnerRoles: [],
+        navRoles: job.userId ? ['customer'] : [],
+        requestId: job.id,
+      },
+    );
+    if (r.handoff) {
+      // The model's own words when it answered (it was told to say a person will reply here); if it pointed to the
+      // support number instead (this very chat), the fixed "passed to the team" line follows. Else the fixed text.
+      const handedOver = fixedText(style, 'srv_wa_handoff');
+      const body =
+        r.kind === 'answer'
+          ? `${formatWhatsAppReply(r, deps.siteOrigin)}${
+              mentionsSupport(r.reply)
+                ? `
+
+${handedOver}`
+                : ''
+            }`
+          : handedOver;
+      return await send(body, r.kind === 'capped' ? 'capped' : 'handoff', {
+        pause: { reason: r.kind === 'capped' ? 'capped' : 'assistant', hours: gate.pauseHours },
+        release: true,
+        tools: r.tools.length,
+      });
+    }
+    return await send(formatWhatsAppReply(r, deps.siteOrigin), r.kind === 'faq' ? 'faq' : 'answer', {
+      release: false,
+      tools: r.tools.length,
+    });
+  } catch (err) {
+    log('error', 'whatsapp_ai_reply_failed', { jobId: job.id, ...safeError(err) });
+    await retryWhatsAppAiReply(deps.db, {
+      id: job.id,
+      attempts: job.attempts,
+      error: err instanceof Error ? err.name.slice(0, 60) : 'error',
+      now,
+    });
+  }
+}

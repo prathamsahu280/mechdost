@@ -83,6 +83,7 @@
     "./site-nav": "./src/search/site-nav.ts",
     "./site-nav-overrides": "./src/search/site-nav-overrides.ts",
     "./assistant-pages": "./src/assistant-pages.ts",
+    "./whatsapp-autoreply": "./src/whatsapp-autoreply.ts",
     "./business": "./src/business.ts",
     "./business-codes": "./src/business-codes.ts",
     "./business-applications": "./src/business-applications.ts",
