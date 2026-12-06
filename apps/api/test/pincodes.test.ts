@@ -251,7 +251,13 @@ describe('public PIN list and serviceability', () => {
     if (!state) throw new Error('no state');
     await ctx.db.insert(s.pincodes).values([
       { pincode: '492098', stateId: state.id, cityId: raipur, locality: 'Tatibandh', localityHi: 'टाटीबंध' },
-      { pincode: '490098', stateId: state.id, cityId: null, locality: 'Village PO' },
+      {
+        pincode: '490098',
+        stateId: state.id,
+        cityId: null,
+        locality: 'Village PO',
+        localityHi: 'ग्राम डाकघर',
+      },
       { pincode: '492097', stateId: state.id, cityId: raipur, active: false, inactiveReason: 'other' },
     ]);
     const hi = await ctx.app.request('/v1/geo/pincode/492098?locale=hi');
