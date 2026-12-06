@@ -34,7 +34,7 @@ export default async function QuotePage({ params }: Props) {
         {withCode(t('reference', { code: safe || code.slice(0, 40) }), safe || code.slice(0, 40))}
       </h1>
       <div className="mt-6">
-        <ClientMessages namespaces={['quote', 'demo']}>
+        <ClientMessages namespaces={['quote', 'addressForm', 'demo']}>
           <Suspense fallback={<div className="skeleton h-80 rounded-card" aria-hidden="true" />}>
             {QUOTES_ON_API ? <QuoteThreadLazy code={safe} /> : <QuoteThread code={safe} />}
           </Suspense>

@@ -57,7 +57,9 @@ export default async function ApplyPage({ params }: Props) {
         <PageIntro eyebrow={t('eyebrow')} line1={t(`title_${kind}`)} lead={t('intro')} />
         <div className="rounded-card border border-line-card bg-surface p-6 shadow-card tab:p-8">
           {
-            <ClientMessages namespaces={['apply', 'categories', 'map', 'trust', 'ustaad.join']}>
+            <ClientMessages
+              namespaces={['apply', 'addressForm', 'categories', 'map', 'trust', 'ustaad.join']}
+            >
               {kind === 'seller' ? (
                 <SellerApplicationForm />
               ) : kind === 'mechanic' && AUTH_MODE === 'firebase' ? (

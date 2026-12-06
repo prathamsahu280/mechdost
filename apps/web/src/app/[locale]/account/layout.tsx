@@ -17,6 +17,8 @@ export default async function AccountLayout({ children }: { children: ReactNode 
       <ClientMessages
         namespaces={[
           'account',
+          // Address in parts: house, street, landmark, PIN (founder 2026-12-06).
+          'addressForm',
           'vehiclePicker',
           'auth',
           'cities',

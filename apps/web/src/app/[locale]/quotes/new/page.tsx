@@ -52,7 +52,7 @@ export default async function NewQuotePage() {
       <div className="mt-5 grid gap-8 nav:grid-cols-[1fr_minmax(0,680px)] nav:items-start">
         <PageIntro eyebrow={t('eyebrow')} line1={t('title')} lead={t('intro')} />
         <div className="rounded-card border border-line-card bg-surface p-6 shadow-card tab:p-8">
-          <ClientMessages namespaces={['quote']}>
+          <ClientMessages namespaces={['quote', 'addressForm']}>
             <Suspense fallback={<div className="skeleton h-96 rounded-tile" aria-hidden="true" />}>
               {QUOTES_ON_API ? <QuoteRequestFormLazy /> : <QuoteRequestForm />}
             </Suspense>

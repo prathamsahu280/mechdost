@@ -29,6 +29,7 @@ export default async function CheckoutPage() {
         <ClientMessages
           namespaces={[
             'checkout',
+            'addressForm',
             'cart',
             'catalogue',
             'quote',
