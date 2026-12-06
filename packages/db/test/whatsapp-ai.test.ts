@@ -60,7 +60,7 @@ beforeAll(async () => {
   customer = (
     await db
       .insert(s.users)
-      .values({ firebaseUid: 'fb-wa-ai', phone: '+919876543210', language: 'hi' })
+      .values({ firebaseUid: 'fb-wa-ai', phone: '+919876543210', language: 'hi', phoneVerifiedAt: NOW })
       .returning()
   )[0]!.id;
   staff = (await db.insert(s.users).values({ firebaseUid: 'fb-wa-staff' }).returning())[0]!.id;
@@ -108,6 +108,14 @@ describe('WhatsApp AI routing in the ticket bridge', () => {
     expect(await db.$count(s.supportTickets)).toBe(0);
     const [ev] = await db.select().from(s.webhookEvents).where(eq(s.webhookEvents.id, id));
     expect(ev?.status).toBe('processed');
+  });
+
+  it('an account whose phone was never verified is treated as an unknown number (no account data)', async () => {
+    await db.insert(s.users).values({ firebaseUid: 'fb-wa-unverified', phone: '+919000000077' });
+    await inbound('919000000077', 'where is my order?');
+    await bridge();
+    const [job] = await db.select().from(s.whatsappAiReplies);
+    expect(job?.userId).toBeNull();
   });
 
   it('a redelivered message (same Meta id) is never queued twice', async () => {

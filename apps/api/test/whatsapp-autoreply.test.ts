@@ -199,10 +199,12 @@ beforeAll(async () => {
   customer = (
     await db
       .insert(s.users)
-      .values({ firebaseUid: 'fb-wa-auto-customer', phone: '+919811100001' })
+      .values({ firebaseUid: 'fb-wa-auto-customer', phone: '+919811100001', phoneVerifiedAt: new Date() })
       .returning()
   )[0]!.id;
   await db.insert(s.users).values({ firebaseUid: 'fb-wa-auto-other', phone: '+919811100009' });
+  // Same number on an account that never verified it: treated as unknown (security review 2026-12-07).
+  await db.insert(s.users).values({ firebaseUid: 'fb-wa-auto-unverified', phone: '+919811100120' });
   const t = db as unknown as Tx;
   await setting(t, 'whatsapp.ai_autoreply', false);
   await setting(t, 'whatsapp.ai_autoreply_test_numbers', []);
@@ -336,6 +338,15 @@ describe('WhatsApp AI auto-reply (webhook → job → reply)', () => {
     expect(unknown.data.orderCalls).toEqual([]);
     const toolResult = JSON.stringify(unknown.model.calls[1]!.messages.at(-1));
     expect(toolResult).toContain('sign_in_required');
+
+    // An account that never verified this phone number: no account data either.
+    const unverified = await setup({
+      script: [{ tool: 'my_orders' }, { text: 'Please sign in on the website.' }],
+    });
+    await unverified.deliver('919811100120', { text: 'where is my order' });
+    await unverified.tick();
+    expect(unverified.data.orderCalls).toEqual([]);
+    expect(JSON.stringify(unverified.model.calls[1]!.messages.at(-1))).toContain('sign_in_required');
   });
 
   it('the per-number rate cap stops AI replies and sends the extra message to support', async () => {
@@ -371,6 +382,35 @@ describe('WhatsApp AI auto-reply (webhook → job → reply)', () => {
 });
 
 describe('WhatsApp reply format', () => {
+  it('neutralises bare domains and e-mail addresses so WhatsApp cannot turn them into links', () => {
+    const out = stripWrittenUrls(
+      'Buy at cheap-parts.xyz/deal or mail a@b.co today. Battery is 12.5V, e.g. Exide.',
+    );
+    expect(out).not.toMatch(/cheap-parts\.xyz|b\.co\b|a@b/u);
+    expect(out).toContain('12.5V');
+    expect(out).toContain('e.g. Exide.');
+    // Partner / admin text in cards and labels is neutralised too; only our own links stay linkable.
+    const text = formatWhatsAppReply(
+      {
+        reply: 'Here you go.',
+        links: [],
+        cards: [
+          {
+            kind: 'product',
+            title: 'Visit cheap-parts.xyz now',
+            subtitle: 'www.evil.example',
+            href: '/shop/x',
+          },
+        ],
+        faqLink: { href: '/help', label: 'see help.example.org' },
+      },
+      ORIGIN,
+    );
+    expect(text).not.toMatch(/cheap-parts\.xyz|www\.evil|evil\.example|help\.example\.org/u);
+    expect(text).toContain('https://mechdost.com/shop/x');
+    expect(text).toContain('https://mechdost.com/help');
+  });
+
   it('drops every address the model wrote and keeps only server-built site links', () => {
     expect(stripWrittenUrls('See [our shop](https://evil.example/x) or www.evil.example now.')).toBe(
       'See our shop or now.',

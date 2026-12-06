@@ -160,14 +160,17 @@ never retried (Meta may have delivered it): the job fails and the message goes t
 sending is retried up to 3 times, then goes to support. A worker that dies mid-send leaves the job in `sending`; after
 the lease (2 min) it is failed, never resent.
 
-**Identity and privacy.** The number is matched to `users.phone` (active, not deleted); a match gets
+**Identity and privacy.** The number is matched to `users.phone` (active, not deleted, **phone verified**:
+`phone_verified_at` set, security review 2026-12-07; an unverified match is an unknown number); a match gets
 `my_orders` / `my_service_requests` for that account only (the tools take the user id from the server, never from the
 model); unknown numbers get public answers only (the tools return `sign_in_required`). The per-request context block
 (after the cached prompt) carries the channel rules: plain text, ≤ 60 words, no web addresses, hand-off wording +
 `[[handoff]]`. The cached system prompt is identical on both channels.
 
 **WhatsApp text** (`whatsapp-format.ts`): every address the model or an FAQ wrote is removed (`stripWrittenUrls`,
-markdown links keep their words); page citations resolve through `resolvePageLinks` (allowlist, role aware) and become
+markdown links keep their words); bare host names and e-mail addresses in any text we did not build (model, FAQ,
+partner shop/workshop names on cards, labels) are made plain (`neutraliseLinkable`: "cheap-parts.xyz/deal" →
+"cheap-parts xyz"), so WhatsApp's autolinker can only link our own addresses; page citations resolve through `resolvePageLinks` (allowlist, role aware) and become
 "Name (https://mechdost.com/path)"; product / workshop / order cards and the FAQ link follow as lines; only
 `WEB_BASE_URL` + a strict site path is ever sent; `**bold**` → `*bold*`; ≤ 1,500 characters. Language follows the
 customer's message (`detectReplyStyle`; Hindi links under `/hi`).

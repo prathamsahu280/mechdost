@@ -5492,3 +5492,9 @@ word narrows the rows); 3+ characters work alone through `products_name_trgm_idx
 - **Advisor brief (key lines):** "Two consumers for one queue: route once at claim time; switch off must behave
   exactly as today." "pg-boss is not installed: use the table as the durable job and say so." "Strip every URL the
   model wrote; WhatsApp linkifies anything." "Sends at most once; never hold a transaction across the model call."
+- **Security review fixes (2026-12-07):** (1) partner/admin text in cards and labels (shop names, FAQ labels) and (2)
+  model/FAQ text are passed through `neutraliseLinkable` before WhatsApp: URLs and e-mail addresses removed, bare host
+  names ("cheap-parts.xyz") lose their path and their dots, so WhatsApp's autolinker can only link our own
+  server-built `https://mechdost.com/...` addresses; (3) the AI path binds a number to an account only when that
+  account verified the phone (`users.phone_verified_at` set); unverified matches are treated as unknown numbers (no
+  account data). The ticket flow's phone match is unchanged.

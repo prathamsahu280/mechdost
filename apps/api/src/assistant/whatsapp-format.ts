@@ -9,6 +9,22 @@ import type { AnswerResult } from './answer';
  * - product / workshop / order cards (server-built paths from tool results) and the FAQ's own link follow as lines;
  * - every address is the site origin + a strict site path, nothing else; the whole reply is capped at `WA_REPLY_MAX`.
  */
+/**
+ * Text WhatsApp would make tappable, made plain (security review 2026-12-07): full URLs and `www.` addresses are removed,
+ * e-mail addresses removed, and bare host names ("cheap-parts.xyz/deal") lose their path and have their dots replaced
+ * by spaces ("cheap-parts xyz"). For every piece of text we did not build ourselves: model output, FAQ answers, and the
+ * partner / admin-controlled card titles, subtitles and labels. Only `siteUrl` output is ever linkable.
+ */
+export function neutraliseLinkable(text: string): string {
+  return text
+    .replace(/\b(?:https?:\/\/|www\.)[^\s<>()]+/giu, '')
+    .replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/gu, '')
+    .replace(
+      /\b((?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24})\b(?:\/[^\s]*)?/giu,
+      (_m, host: string) => host.replace(/\./gu, ' '),
+    );
+}
+
 const SITE_PATH = /^\/(?!\/)[A-Za-z0-9/_.-]{0,200}$/u;
 
 /** `https://mechdost.com/path` for a strict site path, else null (never a model-written or foreign address). */
@@ -43,15 +59,17 @@ export function formatWhatsAppReply(
   for (const l of r.links) {
     if (l.start !== null) continue;
     const url = siteUrl(origin, l.href);
-    if (url) extra.push(`${l.label}: ${url}`);
+    if (url) extra.push(`${neutraliseLinkable(l.label)}: ${url}`);
   }
   for (const c of r.cards.slice(0, 3)) {
     const url = siteUrl(origin, c.href);
-    if (url) extra.push(`• ${c.title}${c.subtitle ? ` (${c.subtitle})` : ''}: ${url}`);
+    const title = neutraliseLinkable(c.title).trim();
+    const subtitle = c.subtitle ? neutraliseLinkable(c.subtitle).trim() : '';
+    if (url) extra.push(`• ${title}${subtitle ? ` (${subtitle})` : ''}: ${url}`);
   }
   if (r.faqLink) {
     const url = siteUrl(origin, r.faqLink.href);
-    if (url) extra.push(`${r.faqLink.label}: ${url}`);
+    if (url) extra.push(`${neutraliseLinkable(r.faqLink.label).trim()}: ${url}`);
   }
   const body = [toWhatsAppMarks(text).trim(), ...(extra.length ? ['', ...extra] : [])].join('\n');
   if (body.length <= WA_REPLY_MAX) return body;

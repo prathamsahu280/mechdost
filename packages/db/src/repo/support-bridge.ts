@@ -105,7 +105,7 @@ export async function bridgeInboundWhatsApp(
         // Two messages from the same number handled by two workers must not open two tickets: serialise per phone.
         await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`wa-ticket:${phone}`}, 0))`);
         const [user] = await tx
-          .select({ id: users.id })
+          .select({ id: users.id, phoneVerifiedAt: users.phoneVerifiedAt })
           .from(users)
           .where(and(eq(users.phone, phone), eq(users.status, 'active'), isNull(users.deletedAt)))
           .limit(1);
@@ -114,7 +114,9 @@ export async function bridgeInboundWhatsApp(
           const route = await routeWhatsAppInbound(tx, {
             eventId: event.id,
             phone,
-            userId: user?.id ?? null,
+            // Account data on the AI path only for a phone the account verified (security review 2026-12-07);
+            // otherwise the number is treated as unknown (public answers only).
+            userId: user?.phoneVerifiedAt ? user.id : null,
             type: typeof payload.type === 'string' ? payload.type : 'unknown',
             text: typeof payload.text === 'string' ? payload.text : null,
             inboundAt: Number.isFinite(seconds) && seconds > 0 ? new Date(seconds * 1000) : now,

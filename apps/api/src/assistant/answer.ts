@@ -21,6 +21,7 @@ import { AssistantUnavailableError, type AssistantModel } from './provider';
 import { paiseToMicro, type AssistantRuntime } from './runtime';
 import type { AssistantData, ToolContext } from './tools';
 import { buildUserContext } from './user-context';
+import { neutraliseLinkable } from './whatsapp-format';
 
 /**
  * The one assistant pipeline (spec 18), shared by the website chat (`routes/assistant.ts`) and WhatsApp
@@ -110,13 +111,12 @@ export const mentionsSupport = (text: string) => /whatsapp|व्हाट्स
 const HANDOFF_MARK = /\s*\[\[\s*handoff\s*\]\]\s*/iu;
 
 /**
- * Removes every web address the model or an FAQ wrote (markdown links keep their words): on WhatsApp any URL becomes a
- * tappable link, and only server-built links to our own pages may be sent (prompt-injection safety).
+ * Removes every web address the model or an FAQ wrote (markdown links keep their words) and makes bare host names and
+ * e-mail addresses plain (`neutraliseLinkable`, security review 2026-12-07): on WhatsApp they become tappable links,
+ * and only server-built links to our own pages may be sent (prompt-injection safety).
  */
 export function stripWrittenUrls(text: string): string {
-  return text
-    .replace(/\[([^\]\n]{1,200})\]\([^)\s]{0,500}\)/gu, '$1')
-    .replace(/\b(?:https?:\/\/|www\.)[^\s<>()]+/giu, '')
+  return neutraliseLinkable(text.replace(/\[([^\]\n]{1,200})\]\([^)\s]{0,500}\)/gu, '$1'))
     .replace(/[ \t]{2,}/gu, ' ')
     .replace(/\s+([.,!?।])/gu, '$1')
     .trim();
