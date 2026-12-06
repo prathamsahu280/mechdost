@@ -14,7 +14,7 @@ import type { AssistantModel, ModelReply } from '../src/assistant/provider';
 import type { AssistantData } from '../src/assistant/tools';
 import type { AiMeter } from '../src/ai-usage/meter';
 import { runWhatsAppAutoReplies, WA_NUMBER_RATE } from '../src/assistant/whatsapp-autoreply';
-import { formatWhatsAppReply, siteUrl } from '../src/assistant/whatsapp-format';
+import { formatWhatsAppReply, neutraliseLinkable, siteUrl } from '../src/assistant/whatsapp-format';
 import { stripWrittenUrls } from '../src/assistant/answer';
 import { ChannelError } from '../src/notify/dispatcher';
 import { createWhatsAppTextSender } from '../src/notify/whatsapp';
@@ -388,7 +388,33 @@ describe('WhatsApp reply format', () => {
     );
     expect(out).not.toMatch(/cheap-parts\.xyz|b\.co\b|a@b/u);
     expect(out).toContain('12.5V');
-    expect(out).toContain('e.g. Exide.');
+    expect(out).toContain('Exide.');
+    // Bypasses found in the second security review (2026-12-07): no \b, full-width dots, backticks, Unicode labels.
+    const linkable = /[\p{L}\p{N}_-][.。][\p{L}]/u;
+    for (const bad of [
+      'go to _evil.com now',
+      'go to evil．com now',
+      'go to `evil`.com now',
+      'go to эвил.рф now',
+    ]) {
+      expect(stripWrittenUrls(bad)).not.toMatch(linkable);
+      expect(neutraliseLinkable(bad)).not.toMatch(linkable);
+      const fmt = formatWhatsAppReply(
+        {
+          reply: bad,
+          links: [],
+          cards: [{ kind: 'product', title: bad, subtitle: bad, href: '/shop/x' }],
+          faqLink: { href: '/help', label: bad },
+        },
+        ORIGIN,
+      );
+      // Only the server-built links keep a dot followed by letters.
+      expect(fmt.replaceAll(/https:\/\/mechdost\.com\/[\w/-]*/gu, '')).not.toMatch(linkable);
+    }
+    // Markdown removed before neutralising, so backticks cannot re-form a host after the check.
+    expect(
+      formatWhatsAppReply({ reply: 'see `evil`.com', links: [], cards: [], faqLink: null }, ORIGIN),
+    ).not.toMatch(/evil\.com/u);
     // Partner / admin text in cards and labels is neutralised too; only our own links stay linkable.
     const text = formatWhatsAppReply(
       {

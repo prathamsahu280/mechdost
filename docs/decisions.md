@@ -5498,3 +5498,7 @@ word narrows the rows); 3+ characters work alone through `products_name_trgm_idx
   server-built `https://mechdost.com/...` addresses; (3) the AI path binds a number to an account only when that
   account verified the phone (`users.phone_verified_at` set); unverified matches are treated as unknown numbers (no
   account data). The ticket flow's phone match is unchanged.
+- **Second security review (2026-12-07):** the host rule no longer relies on word boundaries: text is NFKC-normalised,
+  markdown marks are removed first, then URLs (any `scheme://`), `www.` and e-mail addresses are dropped and every dot
+  followed by a letter (any script) becomes a space; each piece of the reply between server-inserted links is made
+  plain separately. Tests: `_evil.com`, `evil．com`, `` `evil`.com ``, `эвил.рф`.
