@@ -10,7 +10,7 @@ import {
   type AttrValue,
   type NetQuantity,
 } from '@mechdost/shared/product-attributes';
-import { NotFoundError } from './errors';
+import { NotFoundError, ValidationError } from './errors';
 import { productVisible } from './visibility';
 import { decodeCursor, encodeCursor, type CursorKind } from './cursor';
 import { localized } from './localized';
@@ -122,6 +122,11 @@ export interface CatalogueQuery {
   /** Only these products (recommendations read cards for ids they already ranked; at most 48). */
   productIds?: readonly string[] | null;
   sort?: CatalogueSort | null;
+  /**
+   * The IST day (`YYYY-MM-DD`) that seeds the mixed default order (decision 2026-12-06); default today in IST.
+   * Tests pin it; a cursor carries the day it was made on, so paging across midnight keeps one order.
+   */
+  mixDay?: string | null;
   availableOnly?: boolean;
   cursor?: string | null;
   limit?: number;
@@ -340,11 +345,77 @@ export async function catalogueHasMatch(db: Tx, q: string): Promise<boolean> {
   return rows[0]?.found === true;
 }
 
+/** The calendar day in India (`YYYY-MM-DD`): the mixed order changes once a day, at IST midnight. */
+export function istDay(now: Date = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(now);
+}
+
+const MIX_DAY = /^\d{4}-\d{2}-\d{2}$/;
+/** A `mixed` cursor key: `<IST day>|<bigint key>`, both checked before they reach SQL. */
+const MIX_KEY = /^(\d{4}-\d{2}-\d{2})\|(\d{1,19})$/;
+
+/**
+ * The mixed default order (decision 2026-12-06: no search, no explicit sort): products that can be bought now come
+ * first; inside that, the list goes round-robin across brands (round n = every brand's n-th best product). The
+ * brands take their turns in ONE fixed order for the day, built so neighbouring brands sit in different top-level
+ * categories (a brand counts under the top category most of its listed products are in). Because every round walks
+ * the same brand order, two neighbours share a brand only when a single brand is left. A brand's own products go
+ * photo first, then turn by turn across its sub-categories. Ties are a hash seeded by the IST day, so the order is
+ * stable all day, changes daily, and is never "uploaded last first". Works on the filtered rows of `ranked` (aliases
+ * from the listing query), a few small window passes over at most the live catalogue; one bigint per row:
+ *
+ *   bit 62 not buyable · bits 42-61 round · bits 0-41 the brand's place in the day's brand order
+ *
+ * so keyset paging on (key, id) works like every other sort. Paging stays exact while the catalogue does not
+ * change; an edit mid-browse can move a few rows, like a price change does for the price sort.
+ */
+function mixedOrderCtes(day: string): SQL {
+  const h = (col: SQL): SQL => sql`hashtext(${day} || ${col}::text)`;
+  return sql`,
+    mix_turn as (
+      select r.*, row_number() over (partition by r.mix_buyable, r.mix_brand, r.mix_photo, r.mix_leaf
+        order by ${h(sql`r.id`)}, r.id) as mix_turn
+      from ranked r
+    ),
+    mix_round as (
+      select m.*, row_number() over (partition by m.mix_buyable, m.mix_brand
+        order by m.mix_photo desc, m.mix_turn, ${h(sql`m.mix_leaf`)}, m.id) as mix_round
+      from mix_turn m
+    ),
+    mix_brand_top as (
+      select r.mix_brand as b_id, mode() within group (order by r.mix_top) as b_top from ranked r group by r.mix_brand
+    ),
+    mix_brand_slot as (
+      select b.*, row_number() over (partition by b.b_top order by ${h(sql`b.b_id`)}, b.b_id) as b_slot
+      from mix_brand_top b
+    ),
+    mix_brand_pos as (
+      select b.b_id, row_number() over (order by b.b_slot, ${h(sql`b.b_top`)}, b.b_top, ${h(sql`b.b_id`)}, b.b_id)
+        as b_pos
+      from mix_brand_slot b
+    ),
+    ordered as (
+      select m.*, ((case when m.mix_buyable then 0 else 1 end)::bigint << 62)
+        | (least(m.mix_round, 1048575)::bigint << 42)
+        | least(bp.b_pos, 4398046511103)::bigint as sort_key
+      from mix_round m join mix_brand_pos bp on bp.b_id = m.mix_brand
+    )`;
+}
+
+/** The extra `ranked` columns the mixed order needs (product aliases p, c, o). */
+const MIX_COLUMNS = sql`p.brand_id as mix_brand, c.id as mix_leaf, coalesce(c.parent_id, c.id) as mix_top,
+  (o.price is not null) as mix_buyable,
+  exists (select 1 from product_photos mp where mp.product_id = p.id and mp.status = 'approved'
+    and mp.deleted_at is null) as mix_photo`;
+
+type ListSort = CatalogueSort | 'mixed';
+
 export async function listCatalogue(db: Tx, query: CatalogueQuery): Promise<CataloguePage> {
   const limit = Math.min(Math.max(query.limit ?? 24, 1), CATALOGUE_PAGE_MAX);
   const q = (query.q ?? '').trim().slice(0, CATALOGUE_QUERY_MAX);
-  const sort: CatalogueSort =
-    query.sort === 'relevance' && !q ? 'newest' : (query.sort ?? (q ? 'relevance' : 'newest'));
+  // No words to rank by: "relevance" and the default are the mixed order (decision 2026-12-06).
+  const asked = query.sort ?? 'relevance';
+  const sort: ListSort = !q && asked === 'relevance' ? 'mixed' : asked;
   const place = await resolvePlace(db, query.cityCode, query.pincode ?? null);
 
   const search = q ? buildSearchSql(await parseCatalogueQuery(db, q)) : null;
@@ -388,7 +459,8 @@ export async function listCatalogue(db: Tx, query: CatalogueQuery): Promise<Cata
         where ms.product_id = pg.id and ${sizeCond} order by ms.mrp_paise nulls last, ms.sku limit 3) x)`
     : sql`null::jsonb`;
 
-  const key: Record<CatalogueSort, { expr: SQL; type: SQL; kind: CursorKind; dir: 'asc' | 'desc' }> = {
+  const key: Record<ListSort, { expr: SQL; type: SQL; kind: CursorKind; dir: 'asc' | 'desc' }> = {
+    mixed: { expr: sql`null::bigint`, type: sql`bigint`, kind: 'text', dir: 'asc' },
     relevance: {
       expr: search ? search.rank(sql`o.price is not null`) : sql`0::float8`,
       type: sql`float8`,
@@ -405,7 +477,18 @@ export async function listCatalogue(db: Tx, query: CatalogueQuery): Promise<Cata
     price_desc: { expr: sql`coalesce(o.price, -1)`, type: sql`bigint`, kind: 'number', dir: 'desc' },
   };
   const k = key[sort];
-  const cursor = query.cursor ? decodeCursor(query.cursor, k.kind) : null;
+  const raw = query.cursor ? decodeCursor(query.cursor, k.kind) : null;
+  let cursor = raw;
+  let mixDay = query.mixDay ?? istDay();
+  if (sort === 'mixed') {
+    if (!MIX_DAY.test(mixDay)) throw new ValidationError('Invalid day', 'INVALID_CURSOR');
+    if (raw) {
+      const m = MIX_KEY.exec(raw.k);
+      if (!m?.[1] || !m[2]) throw new ValidationError('Invalid cursor', 'INVALID_CURSOR');
+      mixDay = m[1]; // the day the first page was made on, so paging across midnight keeps one order
+      cursor = { k: m[2], id: raw.id };
+    }
+  }
   const after = cursor
     ? k.dir === 'desc'
       ? sql`(r.sort_key, r.id) < (cast(${cursor.k} as ${k.type}), cast(${cursor.id} as uuid))`
@@ -421,15 +504,16 @@ export async function listCatalogue(db: Tx, query: CatalogueQuery): Promise<Cata
         (select min(mv.mrp_paise) from product_variants mv where mv.product_id = p.id and mv.status = 'active') as mrp_from,
         (select count(distinct mv.mrp_paise) > 1 from product_variants mv where mv.product_id = p.id and mv.status = 'active') as mrp_varies,
         (select count(*) from product_variants sv where sv.product_id = p.id and sv.status = 'active') as size_count,
-        o.price, o.sku, o.mrp, o.net_qty, o.net_unit, o.shipping, o.lead_days, ${k.expr} as sort_key
+        o.price, o.sku, o.mrp, o.net_qty, o.net_unit, o.shipping, o.lead_days,
+        ${sort === 'mixed' ? MIX_COLUMNS : sql`${k.expr} as sort_key`}
       from products p
       join brands b on b.id = p.brand_id
       join categories c on c.id = p.category_id
       ${offerLateral(place, sql`v.product_id = p.id`)}
       where ${sql.join(filters, sql` and `)}
-    ),
+    )${sort === 'mixed' ? mixedOrderCtes(mixDay) : sql`, ordered as (select * from ranked)`},
     pg as (
-      select r.*, r.sort_key::text as sort_key_text from ranked r where ${after} order by ${order} limit ${limit + 1}
+      select r.*, r.sort_key::text as sort_key_text from ordered r where ${after} order by ${order} limit ${limit + 1}
     )
     select pg.*, ph.*, rv.*, ${matchedSizes} as matched_sizes, ${segmentsOf(query.locale)} from pg ${cardExtras}
     order by ${order}`);
@@ -443,7 +527,13 @@ export async function listCatalogue(db: Tx, query: CatalogueQuery): Promise<Cata
     place,
     facets: { segments: facets },
     items: page.map((r) => toCard(r, query.locale)),
-    nextCursor: rows.length > limit && last ? encodeCursor({ k: last.sort_key_text, id: last.id }) : null,
+    nextCursor:
+      rows.length > limit && last
+        ? encodeCursor({
+            k: sort === 'mixed' ? `${mixDay}|${last.sort_key_text}` : last.sort_key_text,
+            id: last.id,
+          })
+        : null,
   };
 }
 
