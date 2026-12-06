@@ -35,9 +35,9 @@
     "agent_application": "MechDost received your delivery agent application. Your reference is {{1}}. We will call you on this number."
   },
   "garage": {
-    "paper_due": "Reminder from My Garage: the {{1}} of one of your vehicles ends on {{2}}. Tap below to see which vehicle and the details.",
-    "service_due": "Reminder from My Garage: a service or part check for one of your vehicles is due around {{1}}. Tap below to see what needs attention.",
-    "km_update": "Reminder from My Garage: the km reading of one of your vehicles was last updated on {{1}}. Tap below to add today's reading so your service and part reminders stay right."
+    "paper_due": "Reminder from My Vehicles: the {{1}} of one of your vehicles ends on {{2}}. Tap below to see which vehicle and the details.",
+    "service_due": "Reminder from My Vehicles: a service or part check for one of your vehicles is due around {{1}}. Tap below to see what needs attention.",
+    "km_update": "Reminder from My Vehicles: the km reading of one of your vehicles was last updated on {{1}}. Tap below to add today's reading so your service and part reminders stay right."
   },
   "ustaad": {
     "verified": "Good news: your MechDost Mechanic Network verification is approved. You are now a verified member. Tap below to open the network.",

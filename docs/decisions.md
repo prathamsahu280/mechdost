@@ -5442,6 +5442,38 @@ open, action}` (`packages/shared/src/assistant-pages.ts`, applied to model answe
   there" shortcut before the model (more false positives on "open a shop account"). Not now.
 - **Open:** admin renames/hides of destinations and the roadside/quotes gates are not applied yet (Q-ASST-NAV-1).
 
+## 2026-12-06 — "My Garage" is "My Vehicles" again; the parts shelf shows real product photos (founder)
+
+Founder 2026-12-06: rename "My Garage" back to "My Vehicles" everywhere the customer sees it, and on that page the
+"Parts for your car" cards need "actual images, real images" instead of drawings.
+
+- **Name:** "My Vehicles" / "मेरे वाहन" in the header nav (`nav.vehicles`), bottom tab bar (`tabs.vehicles`: "Vehicles" /
+  "वाहन"), account menu (`chrome.menuGarage`), account nav, page title and metadata (`garage.title`), search
+  destination title (`siteSearch.dest_my_garage`; keywords keep "garage", "my garage", "मेरा गैराज" and add "मेरे वाहन",
+  "मेरी गाड़ियाँ"), photo credits page, privacy text, flag notices, garage reminder emails (subject and "Open My
+  Vehicles" button), WhatsApp template copy and button labels, the assistant's page list and its FAQ seed. Admin
+  labels that name the customer page (settings, notifications events, email template names, AI cost features, growth,
+  vehicles surface) follow it. **Kept:** URL `/garage` and every id/key (`my_garage`, `garage.*`, events
+  `garage_*`, settings `garage.*`), the admin console section name `portal.nav_garage` and `adminGarage.tabs_label`
+  ("My Garage", admin only), "Garage AI" setting labels, the bay drawing (lamp, cord, "Garage light"), and every
+  "garage" meaning a mechanic's workshop (Mechanic Network, partner forms).
+- **Not live until resubmitted:** the WhatsApp garage templates (`garage_paper_due`, `garage_service_due`) were
+  submitted to Meta with "My Garage" wording; the local copy now says "My Vehicles". Meta keeps sending its approved
+  text until the lead resubmits (`pnpm wa:templates`, outward action, Q-VEH-NAME-1). The assistant FAQ answers live in the
+  database: run `pnpm db:seed:assistant-faqs --update` once on the server.
+- **Shelf photos:** each card (engine oil, batteries, tyres) shows the photo of a live catalogue product, read from the
+  public cached list `GET /v1/catalogue/products`: first the top search match for the owner's make and model inside the
+  card's own listing (category + the vehicle's segment), else the first product with a photo in that listing, else the
+  first in the category. This is search-level fit (the catalogue has no per-model fitment table), so the card still says
+  "Made for your car" about the vehicle type, as before, and still opens the listing. Deviation from the brief: no
+  hard-coded "representative product" per category (it would go stale and admins could not change it; rule 8); the
+  category's first product with a photo is the fallback, and the drawing stays only when there is no photo at all
+  (browser demo, API down). No city parameter (the API default; spec 15). Real data mode only, loaded with `import()`
+  after paint, `next/image` with the product photo loader, width/height from the photo, lazy, `alt=""` (the link is
+  named by the category), a white box inside the fixed 96 px frame (no layout shift), drawing again if the picture
+  fails. Code `lib/garage/shelf-photos.ts`, `components/garage/g-shelf-photo.tsx`; test
+  `apps/web/test/garage-shelf-photos.test.ts`.
+
 ## 2026-12-06 — Search: short model names match inside a maker code ("exide z4" → Exide Xplore XLTZ4A)
 
 Live bug (founder): `GET /v1/search/suggest?q=exide z4` and `/shop?q=exide z4` showed brand Exide and "Exide Epiq

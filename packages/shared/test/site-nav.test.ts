@@ -15,7 +15,7 @@ import { applySearchNavOverrides, cleanSearchNavOverrides } from '../src/search/
 /** Every built-in destination with an English title (the titles the palette gets from the locale file). */
 const TITLES: Record<string, string> = {
   mechanic_network: 'Mechanic Network',
-  my_garage: 'My Garage',
+  my_garage: 'My Vehicles',
   roadside: 'Roadside help',
   workshops: 'Workshops',
 };

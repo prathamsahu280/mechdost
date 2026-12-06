@@ -24,7 +24,7 @@ export const PERMISSIONS = {
   'service:work': 'Run job cards: vehicle received, estimates, progress, bills',
   'service_menu:write': 'Edit the workshop service menu, hours and photos',
   'vehicle_inspection:write':
-    'Record part checks and the odometer on a vehicle in a job the workshop holds (My Garage)',
+    'Record part checks and the odometer on a vehicle in a job the workshop holds (My Vehicles)',
   'roadside:request': 'Ask for roadside help',
   'roadside:read': 'Read roadside requests in scope',
   'roadside:dispatch': 'Send roadside requests to workshops',
@@ -89,9 +89,9 @@ export const PERMISSIONS = {
   'analytics:growth': 'Read growth analytics: visitors, sign-ups, retention, funnels and time metrics',
   // Ustaad Network (spec 23 § 3). Member permissions sit on the `mechanic` role; levels, track and status are checked
   // in the repositories on every call, never cached in the token.
-  // My Garage admin (2026-11-29): vehicles belong to no city, so both need an all-cities grant (spec 08, spec 15).
+  // My Vehicles admin (2026-11-29): vehicles belong to no city, so both need an all-cities grant (spec 08, spec 15).
   'garage:manage':
-    'Edit the My Garage parts catalogue (intervals, limits, names) and the paper reminder lead days',
+    'Edit the My Vehicles parts catalogue (intervals, limits, names) and the paper reminder lead days',
   'garage:review': 'Review owner flags on workshop entries and suspect odometer readings; void or keep them',
   'ustaad:use': 'Use the mechanics network: read, post, react, follow, message, report, ask and learn',
   'ustaad:answer': 'Answer questions in the mechanics network (the repository also checks the track)',

@@ -55,12 +55,12 @@ describe('the account menu', () => {
     expect(panel).toContain('copy.portal'); // portal roles keep their portal link
   });
 
-  it('says "My Garage" and opens the full-screen /garage, never the old vehicles page (founder 2026-11-29)', () => {
+  it('says "My Vehicles" (founder 2026-12-06, was My Garage) and opens the full-screen /garage, never the old vehicles page (founder 2026-11-29)', () => {
     expect(panel).toMatch(/href=\{`\$\{prefix\}\/garage`\}\s+track="menu_garage"/);
     expect(panel).not.toContain('/account/vehicles');
     expect(panel).not.toContain('/account/garage');
-    expect(en.chrome.menuGarage).toBe('My Garage');
-    expect(hi.chrome.menuGarage).toBe('मेरा गैराज');
+    expect(en.chrome.menuGarage).toBe('My Vehicles');
+    expect(hi.chrome.menuGarage).toBe('मेरे वाहन');
     expect('menuVehicles' in en.chrome).toBe(false);
   });
 

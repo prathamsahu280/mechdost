@@ -1,3 +1,14 @@
+## 2026-12-06 - "My Garage" is "My Vehicles" again; the parts shelf shows real product photos (founder)
+
+Customer-facing name back to "My Vehicles" / "मेरे वाहन" (nav, tab bar "Vehicles", account menu, title, search, emails,
+notices, WhatsApp copy, assistant prompt + FAQ seed); URL `/garage`, keys, events and the admin console section name
+unchanged. Shelf cards (oil, batteries, tyres) show a real catalogue product photo: make+model match in the card's
+listing, else the listing's first photo, else the category's; drawing only as the last fallback (demo, API down).
+Code `lib/garage/shelf-photos.ts`, `components/garage/g-shelf-photo.tsx`; test `test/garage-shelf-photos.test.ts`.
+Docs: decisions 2026-12-06, spec 01, Q-VEH-NAME-1. Branch only, not pushed. Next (lead): merge, deploy, run
+`pnpm db:seed:assistant-faqs --update` on the server, resubmit the two garage WhatsApp templates (Q-VEH-NAME-1), check the
+shelf photos signed in on the live site.
+
 ## 2026-12-06 - Header search finds items inside admin pages (founder: "Resend emails this month" not found)
 
 Staff search now lists items inside admin sections under the section rows as "Section › Item": every Usage & limits

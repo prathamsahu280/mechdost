@@ -26,7 +26,7 @@ describe('cached system prompt', () => {
       'Orders (no returns or exchanges)',
       'Workshop bookings',
       'Roadside help',
-      'My Garage',
+      'My Vehicles',
       'Mechanic Network',
       'Partners',
     ])

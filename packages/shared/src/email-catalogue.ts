@@ -693,7 +693,7 @@ export const EMAIL_CATALOGUE = {
       button: 'ऑफ़र देखें',
     },
   }),
-  // ----- My Garage reminders (design 2026-11-29): sent by the daily sweep to owners who opted in to email ---------
+  // ----- My Vehicles reminders (design 2026-11-29): sent by the daily sweep to owners who opted in to email ---------
   /** A paper is close to its date (or past it). `item` and `when` come in the owner's language from `garageNotice`. */
   garage_paper_due: def({
     purpose: 'updates',
@@ -711,14 +711,14 @@ export const EMAIL_CATALOGUE = {
     en: {
       subject: '{vehicle}: {item} {when}',
       heading: 'A paper needs your attention',
-      body: '{vehicle}: {item} {when}.\n\nOpen My Garage to see the date, and update the paper there once you renew it. We only remind you from what you have saved.',
-      button: 'Open My Garage',
+      body: '{vehicle}: {item} {when}.\n\nOpen My Vehicles to see the date, and update the paper there once you renew it. We only remind you from what you have saved.',
+      button: 'Open My Vehicles',
     },
     hi: {
-      subject: 'मेरा गैराज: {vehicle}, {item} {when}',
+      subject: 'मेरे वाहन: {vehicle}, {item} {when}',
       heading: 'एक काग़ज़ पर ध्यान चाहिए',
-      body: '{vehicle}: {item} {when}।\n\nतारीख़ देखने के लिए मेरा गैराज खोलें, और नवीनीकरण के बाद काग़ज़ वहीं अपडेट करें। हम सिर्फ़ वही याद दिलाते हैं जो आपने सहेजा है।',
-      button: 'मेरा गैराज खोलें',
+      body: '{vehicle}: {item} {when}।\n\nतारीख़ देखने के लिए मेरे वाहन खोलें, और नवीनीकरण के बाद काग़ज़ वहीं अपडेट करें। हम सिर्फ़ वही याद दिलाते हैं जो आपने सहेजा है।',
+      button: 'मेरे वाहन खोलें',
     },
   }),
   /** A part is due a check or a replacement by km or date. */
@@ -733,14 +733,14 @@ export const EMAIL_CATALOGUE = {
     en: {
       subject: '{vehicle}: time to check {item}',
       heading: 'A part needs attention',
-      body: '{vehicle}: it is time to check or replace the {item}.\n\nOpen My Garage to see the last check, and book a workshop if you would like one to look at it.',
-      button: 'Open My Garage',
+      body: '{vehicle}: it is time to check or replace the {item}.\n\nOpen My Vehicles to see the last check, and book a workshop if you would like one to look at it.',
+      button: 'Open My Vehicles',
     },
     hi: {
       subject: '{vehicle}: {item} की जाँच का समय',
       heading: 'एक पुर्ज़े का समय हो गया',
-      body: '{vehicle}: {item} की जाँच या बदलने का समय है।\n\nपिछली जाँच देखने के लिए मेरा गैराज खोलें, और चाहें तो वर्कशॉप बुक करें।',
-      button: 'मेरा गैराज खोलें',
+      body: '{vehicle}: {item} की जाँच या बदलने का समय है।\n\nपिछली जाँच देखने के लिए मेरे वाहन खोलें, और चाहें तो वर्कशॉप बुक करें।',
+      button: 'मेरे वाहन खोलें',
     },
   }),
   /** The next service is due by km or by time. */
@@ -755,14 +755,14 @@ export const EMAIL_CATALOGUE = {
     en: {
       subject: 'Service time for your {vehicle}',
       heading: 'Service is due',
-      body: 'The next service of your {vehicle} is due.\n\nOpen My Garage to see when it was last done, and book a workshop if you would like.',
-      button: 'Open My Garage',
+      body: 'The next service of your {vehicle} is due.\n\nOpen My Vehicles to see when it was last done, and book a workshop if you would like.',
+      button: 'Open My Vehicles',
     },
     hi: {
       subject: '{vehicle} की सर्विस का समय',
       heading: 'सर्विस का समय हो गया',
-      body: '{vehicle} की अगली सर्विस का समय है।\n\nआख़िरी सर्विस कब हुई थी यह देखने के लिए मेरा गैराज खोलें, और चाहें तो वर्कशॉप बुक करें।',
-      button: 'मेरा गैराज खोलें',
+      body: '{vehicle} की अगली सर्विस का समय है।\n\nआख़िरी सर्विस कब हुई थी यह देखने के लिए मेरे वाहन खोलें, और चाहें तो वर्कशॉप बुक करें।',
+      button: 'मेरे वाहन खोलें',
     },
   }),
   /** Monthly "update your km" (founder 2026-11-30): the last odometer reading of the vehicle is a month old. */
@@ -777,13 +777,13 @@ export const EMAIL_CATALOGUE = {
     en: {
       subject: '{vehicle}: time to update the km',
       heading: 'Update your km',
-      body: 'It has been a month since the last km reading of your {vehicle}.\n\nOpen My Garage and type the number on the meter. It keeps your service and part dates right.',
+      body: 'It has been a month since the last km reading of your {vehicle}.\n\nOpen My Vehicles and type the number on the meter. It keeps your service and part dates right.',
       button: 'Update km',
     },
     hi: {
       subject: '{vehicle}: किलोमीटर अपडेट करने का समय',
       heading: 'किलोमीटर अपडेट करें',
-      body: 'आपकी {vehicle} की पिछली किलोमीटर रीडिंग को एक महीना हो गया।\n\nमेरा गैराज खोलें और मीटर पर दिख रहा नंबर लिखें। इससे सर्विस और पुर्ज़ों की तारीख़ें सही रहती हैं।',
+      body: 'आपकी {vehicle} की पिछली किलोमीटर रीडिंग को एक महीना हो गया।\n\nमेरे वाहन खोलें और मीटर पर दिख रहा नंबर लिखें। इससे सर्विस और पुर्ज़ों की तारीख़ें सही रहती हैं।',
       button: 'किलोमीटर अपडेट करें',
     },
   }),

@@ -1,8 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useLayoutEffect, useRef, useState } from 'react';
-import { useTranslations } from 'next-intl';
+import { lazy, Suspense, useLayoutEffect, useRef, useState } from 'react';
+import { useLocale, useTranslations } from 'next-intl';
 import { formatPrice } from '@/lib/format';
 import {
   nextUp,
@@ -236,16 +236,31 @@ const ART = {
   tyre: '<svg viewBox="0 0 70 70" aria-hidden="true" focusable="false"><defs><radialGradient id="gpt"><stop offset=".55" stop-color="#14161b"/><stop offset=".8" stop-color="#2f343d"/><stop offset="1" stop-color="#0b0c0f"/></radialGradient></defs><circle cx="35" cy="35" r="28" fill="url(#gpt)"/><circle cx="35" cy="35" r="13" fill="#c6ccd5"/><circle cx="35" cy="35" r="4" fill="#3a404b"/></svg>',
 } as const;
 
+/**
+ * Real product photos on the shelf (founder 2026-12-06), real data mode only: the inline env check lets the demo build
+ * drop the chunk; the photo module and its catalogue read load after the page has painted.
+ */
+const GShelfPhoto =
+  process.env.NEXT_PUBLIC_DATA_MODE === 'api'
+    ? lazy(() => import('./g-shelf-photo').then((m) => ({ default: m.GShelfPhoto })))
+    : null;
+
 const SHELF = [
   { key: 'oil', subject: 'engine_oil', label: 'g_shelf_oil' },
   { key: 'battery', subject: 'battery', label: 'g_shelf_battery' },
   { key: 'tyre', subject: 'tyres', label: 'g_shelf_tyre' },
 ] as const;
 
+/** The drawing of a shelf card: the browser demo, and the fallback while (or when no) real photo loads. */
+function ShelfArt({ k }: { k: keyof typeof ART }) {
+  return <span className="g-pic-art" dangerouslySetInnerHTML={{ __html: ART[k] }} />;
+}
+
 /** The shelf: oil, battery and tyres for this kind of vehicle, each a link into the shop narrowed to it. */
 export function GShelf({ vehicle }: { vehicle: GarageVehicleDto }) {
   const t = useTranslations('garage');
   const prefix = usePrefix();
+  const locale = useLocale();
   const type = t(`g_type_${vehicle.type}`);
   return (
     <section className="grid gap-3" aria-labelledby="g-shelf-h">
@@ -263,7 +278,25 @@ export function GShelf({ vehicle }: { vehicle: GarageVehicleDto }) {
               data-track="garage_shelf_item"
               className="g-prod g-press"
             >
-              <span className="g-pic" dangerouslySetInnerHTML={{ __html: ART[s.key] }} />
+              <span className="g-pic">
+                {GShelfPhoto ? (
+                  <Suspense fallback={<ShelfArt k={s.key} />}>
+                    <GShelfPhoto
+                      key={vehicle.id}
+                      input={{
+                        category,
+                        type: vehicle.type,
+                        make: vehicle.make,
+                        model: vehicle.model,
+                        locale,
+                      }}
+                      fallback={<ShelfArt k={s.key} />}
+                    />
+                  </Suspense>
+                ) : (
+                  <ShelfArt k={s.key} />
+                )}
+              </span>
               <span className="text-[13.5px] font-semibold leading-snug">{t(s.label)}</span>
               <span className="text-[12px] font-bold text-(--g-ok)">
                 {/* The vehicle type never breaks at its hyphen ("two-" / "wheeler" at 768 px, simulation r2). */}

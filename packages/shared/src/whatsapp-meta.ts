@@ -136,10 +136,10 @@ export const META_TEMPLATE_COPY: Record<WhatsAppTemplateKey, { button?: ButtonCo
     button: { label: { en: 'View order', hi: 'ऑर्डर देखें' }, path: '/orders/{{1}}' },
   },
   'garage.paper_due': {
-    button: { label: { en: 'Open My Garage', hi: 'मेरा गैराज खोलें' }, path: '/garage?vehicle={{1}}' },
+    button: { label: { en: 'Open My Vehicles', hi: 'मेरे वाहन खोलें' }, path: '/garage?vehicle={{1}}' },
   },
   'garage.service_due': {
-    button: { label: { en: 'Open My Garage', hi: 'मेरा गैराज खोलें' }, path: '/garage?vehicle={{1}}' },
+    button: { label: { en: 'Open My Vehicles', hi: 'मेरे वाहन खोलें' }, path: '/garage?vehicle={{1}}' },
   },
   'garage.km_update': {
     button: { label: { en: 'Update the km', hi: 'किलोमीटर अपडेट करें' }, path: '/garage?vehicle={{1}}' },

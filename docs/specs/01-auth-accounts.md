@@ -456,6 +456,15 @@ Founder, 2026-11-29: "my garage looks nothing like the html u gave", "my garage 
 - **Images:** `<picture>` AVIF then WebP at 640 / 1280 px, `sizes` 92vw (420 px from 1024 px), width 1280 height 800, the current photo `fetchpriority="high"`, rail minis 640 px WebP `loading="lazy"`. The mask and reflection reuse the file the browser picked (no second download).
 - **Tests:** `test/vehicle-photos.test.ts` (mapping both ways, exact match only, admin switch, credit per photo, coordinates in range, check points ≥ 9 % apart), `test/garage-bay-model.test.ts` (check-point status from real data, lights SVG), `test/garage-photos-switch.test.ts`, API `garage.test.ts` ("says whether vehicle photos are on"), db `vehicle-photos-manifest.test.ts`. Audit row `ACC-MYGARAGE-BAY` (photos / no photo, lamp on / off, 320–1440, both themes, en + hi).
 
+## My Vehicles: the name again, and real photos on the parts shelf (2026-12-06, founder)
+
+The page at `/garage` is called **My Vehicles** / **मेरे वाहन** again (header, tab bar "Vehicles" / "वाहन", account
+menu, title, search, emails, notices, WhatsApp copy, assistant); the URL, keys and ids stay `garage`. The admin console
+section keeps "My Garage" (admin only). The shelf "Parts for your {type}" shows a real product photo per card: the top
+catalogue match for the owner's make and model in the card's listing, else that listing's first product with a photo,
+else the category's; the drawing stays only when there is none (browser demo, API down) or the picture fails. Details
+and what is kept: decisions 2026-12-06. Test `apps/web/test/garage-shelf-photos.test.ts`.
+
 ## Vehicle picker (founder 2026-12-01)
 
 Every form that asks for a vehicle uses one picker (`apps/web/src/components/vehicles/vehicle-picker.tsx`): the form's

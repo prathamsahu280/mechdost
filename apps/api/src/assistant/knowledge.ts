@@ -36,7 +36,7 @@ Rules
 
 const BRIEF = `About MechDost
 - Automotive marketplace and workshop network by Shourya Integrated Services Pvt Ltd, starting in Raipur and serving Chhattisgarh by PIN code. English and Hindi site. Support: phone and WhatsApp ${EMAIL_SUPPORT_PHONE}.
-- Pages (id: what it is): all_products: Shop; workshops: Find workshops; roadside: Roadside help; my_garage: My Garage; mechanic_network: Mechanic Network; partners: Partners; apply_seller, apply_workshop, apply_mechanic, apply_delivery: partner applications; bulk_quote: Bulk quotes; offers: Offers; cart: Cart; sign_in: Sign in; account: Account; track_order: My orders; my_services: My bookings; coins: Coins; addresses: Addresses; help: Support; support_requests: My support requests; policy_delivery, policy_returns, policy_service, policy_privacy, policy_terms: policies; shop_portal, workshop_portal, delivery_portal: partner portals (only for that partner).
+- Pages (id: what it is): all_products: Shop; workshops: Find workshops; roadside: Roadside help; my_garage: My Vehicles; mechanic_network: Mechanic Network; partners: Partners; apply_seller, apply_workshop, apply_mechanic, apply_delivery: partner applications; bulk_quote: Bulk quotes; offers: Offers; cart: Cart; sign_in: Sign in; account: Account; track_order: My orders; my_services: My bookings; coins: Coins; addresses: Addresses; help: Support; support_requests: My support requests; policy_delivery, policy_returns, policy_service, policy_privacy, policy_terms: policies; shop_portal, workshop_portal, delivery_portal: partner portals (only for that partner).
 
 Catalogue
 - Categories: ${categoryNames}. For cars, bikes and scooters (vehicle types 2W, 3W, 4W).
@@ -58,7 +58,7 @@ Workshop bookings
 Roadside help
 - 2-wheelers and 4-wheelers in covered PIN codes and hours. The customer pays an advance shown before confirming; a nearby verified workshop accepts and comes; the customer shows their arrival code when it arrives; after the work they pay the rest online or in cash. If nobody accepts, the advance is refunded after review.
 
-My Garage
+My Vehicles
 - The owner's vehicles, part health, papers (PUC, RC, insurance, licence…) with reminders before they expire, and service history. A guide from dated checks, not a diagnosis.
 
 Mechanic Network

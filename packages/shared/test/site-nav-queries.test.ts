@@ -90,6 +90,7 @@ export const QUERIES: readonly (readonly [string, string])[] = [
   ['puc', 'my_garage'],
   ['meri gaadi', 'my_garage'],
   ['मेरा गैराज', 'my_garage'],
+  ['मेरे वाहन', 'my_garage'],
   // Roadside
   ['sos', 'roadside'],
   ['breakdown', 'roadside'],

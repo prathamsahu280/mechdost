@@ -887,20 +887,20 @@
     "topic": "garage",
     "phrasings": {
       "en": ["what is my garage", "how do i add my vehicle", "where can i see all my vehicles"],
-      "hi": ["मेरा गैराज क्या है", "अपनी गाड़ी कैसे जोड़ें"],
+      "hi": ["मेरे वाहन क्या है", "मेरा गैराज क्या है", "अपनी गाड़ी कैसे जोड़ें"],
       "hinglish": ["my garage kya hai", "apni gaadi kaise add kare", "meri gaadiyan kaha dikhengi"]
     },
     "answer": {
-      "en": "My Garage keeps your vehicles, their parts, papers and reminders in one place. Add your vehicle to start. It is a guide built from workshop checks and what you add, not a diagnosis.",
-      "hi": "मेरा गैराज में आपके वाहन, उनके पार्ट्स, कागज़ात और रिमाइंडर एक जगह रहते हैं। शुरू करने के लिए अपना वाहन जोड़ें। यह वर्कशॉप की जाँच और आपकी जोड़ी जानकारी से बना मार्गदर्शन है, निदान नहीं।",
-      "hinglish": "My Garage me aapki gaadiyan, unke parts, papers aur reminders ek jagah rehte hain. Shuru karne ke liye apni gaadi add karein. Ye workshop ki jaanch aur aapki jodi jaankari se bana guide hai, diagnosis nahi."
+      "en": "My Vehicles keeps your vehicles, their parts, papers and reminders in one place. Add your vehicle to start. It is a guide built from workshop checks and what you add, not a diagnosis.",
+      "hi": "मेरे वाहन में आपके वाहन, उनके पार्ट्स, कागज़ात और रिमाइंडर एक जगह रहते हैं। शुरू करने के लिए अपना वाहन जोड़ें। यह वर्कशॉप की जाँच और आपकी जोड़ी जानकारी से बना मार्गदर्शन है, निदान नहीं।",
+      "hinglish": "My Vehicles me aapki gaadiyan, unke parts, papers aur reminders ek jagah rehte hain. Shuru karne ke liye apni gaadi add karein. Ye workshop ki jaanch aur aapki jodi jaankari se bana guide hai, diagnosis nahi."
     },
     "link": {
       "href": "/garage",
       "label": {
-        "en": "Open My Garage",
-        "hi": "मेरा गैराज खोलें",
-        "hinglish": "My Garage kholein"
+        "en": "Open My Vehicles",
+        "hi": "मेरे वाहन खोलें",
+        "hinglish": "My Vehicles kholein"
       }
     },
     "liveData": false,
@@ -915,16 +915,16 @@
       "hinglish": ["puc ya insurance khatam hone par reminder milega kya", "gaadi ke papers kaise add kare"]
     },
     "answer": {
-      "en": "Yes. Add the date printed on each paper (PUC, RC, road tax, licence, fitness, permit) and My Garage reminds you before it runs out. Keep official copies in DigiLocker or mParivahan.",
-      "hi": "हाँ। हर कागज़ (पीयूसी, आरसी, रोड टैक्स, लाइसेंस, फ़िटनेस, परमिट) पर छपी तारीख़ जोड़ें, और मेरा गैराज ख़त्म होने से पहले याद दिलाएगा। असली कॉपी DigiLocker या mParivahan में रखें।",
-      "hinglish": "Haan. Har paper (PUC, RC, road tax, licence, fitness, permit) par chhapi date add karein, aur My Garage khatam hone se pehle yaad dilayega. Asli copy DigiLocker ya mParivahan me rakhein."
+      "en": "Yes. Add the date printed on each paper (PUC, RC, road tax, licence, fitness, permit) and My Vehicles reminds you before it runs out. Keep official copies in DigiLocker or mParivahan.",
+      "hi": "हाँ। हर कागज़ (पीयूसी, आरसी, रोड टैक्स, लाइसेंस, फ़िटनेस, परमिट) पर छपी तारीख़ जोड़ें, और मेरे वाहन ख़त्म होने से पहले याद दिलाएगा। असली कॉपी DigiLocker या mParivahan में रखें।",
+      "hinglish": "Haan. Har paper (PUC, RC, road tax, licence, fitness, permit) par chhapi date add karein, aur My Vehicles khatam hone se pehle yaad dilayega. Asli copy DigiLocker ya mParivahan me rakhein."
     },
     "link": {
       "href": "/garage",
       "label": {
-        "en": "Open My Garage",
-        "hi": "मेरा गैराज खोलें",
-        "hinglish": "My Garage kholein"
+        "en": "Open My Vehicles",
+        "hi": "मेरे वाहन खोलें",
+        "hinglish": "My Vehicles kholein"
       }
     },
     "liveData": false,
@@ -946,9 +946,9 @@
     "link": {
       "href": "/garage",
       "label": {
-        "en": "Open My Garage",
-        "hi": "मेरा गैराज खोलें",
-        "hinglish": "My Garage kholein"
+        "en": "Open My Vehicles",
+        "hi": "मेरे वाहन खोलें",
+        "hinglish": "My Vehicles kholein"
       }
     },
     "liveData": false,
