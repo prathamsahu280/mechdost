@@ -5441,3 +5441,15 @@ open, action}` (`packages/shared/src/assistant-pages.ts`, applied to model answe
 - **Alternatives:** a server tool `open_page` (one more model round per request, ₹ and latency); a deterministic "go
   there" shortcut before the model (more false positives on "open a shop account"). Not now.
 - **Open:** admin renames/hides of destinations and the roadside/quotes gates are not applied yet (Q-ASST-NAV-1).
+
+## 2026-12-06 — Search: short model names match inside a maker code ("exide z4" → Exide Xplore XLTZ4A)
+
+Live bug (founder): `GET /v1/search/suggest?q=exide z4` and `/shop?q=exide z4` showed brand Exide and "Exide Epiq
+EPIQDIN74L" but not "Exide Xplore XLTZ4A". Root cause: the name lexeme is `xltz4a`; "z4" matched only as a whole word
+or word prefix, the typo arm needs 4+ characters and part numbers 4+ characters exactly. EPIQDIN74L was a real hit
+through its fitment text ("BMW Z4"), not through "74". Decided: a word of ASCII letters and digits mixed (2 to 40) also
+matches inside a code of the product name (`p.name ~*`, digits at the ends guarded so "z4" ≠ XLTZ40) and adds
+`SEARCH_WEIGHTS.modelCodeInName` = 1.2, so the product named by the code ranks above fitment-text hits even when those
+are in stock. A 2-character code applies only with another word (index rule: no trigram for 2 characters; the other
+word narrows the rows); 3+ characters work alone through `products_name_trgm_idx`. Name only, not `search_compact`
+(no word boundaries, includes fitment text). No migration, no new index. Spec 02 "Short model names".

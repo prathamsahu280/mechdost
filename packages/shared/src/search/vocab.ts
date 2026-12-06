@@ -206,6 +206,11 @@ export const SEARCH_WEIGHTS = {
   voltage: 0.5,
   tyreSize: 3,
   partNumber: 1,
+  /**
+   * A short model name found inside a code of the product name ("z4" in "XLTZ4A", decision 2026-12-06): above a word
+   * found only in the fitment text plus "buyable now", so the product named by the code comes first.
+   */
+  modelCodeInName: 1.2,
   vehicleIntent: 1.5,
   /** A segment word ("truck", "tractor"): above a tyre-size hit's noise, below an exact size. */
   segmentIntent: 1.5,
