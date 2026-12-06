@@ -5453,3 +5453,15 @@ matches inside a code of the product name (`p.name ~*`, digits at the ends guard
 are in stock. A 2-character code applies only with another word (index rule: no trigram for 2 characters; the other
 word narrows the rows); 3+ characters work alone through `products_name_trgm_idx`. Name only, not `search_compact`
 (no word boundaries, includes fitment text). No migration, no new index. Spec 02 "Short model names".
+
+## 2026-12-06 — Shop default order: brands and categories mixed, seeded by the day (founder)
+
+Founder: the plain `/shop` list showed the most recently uploaded products first, so one brand filled the page (a run
+of Exide, then Servo). Decided: with no search words and no explicit sort (also `sort=relevance` without words) the
+catalogue uses a **mixed** order: buyable now first; round-robin across brands (each brand's best product first: photo
+first, then turn by turn across its sub-categories); every round walks one fixed brand order for the day in which
+neighbours sit in different top-level categories (so the same brand never repeats while another is left); ties by a
+hash of the IST day. Stable for the day (no reshuffle on reload), new order each day, deterministic, not
+random. Keyset cursor carries the day so pages stay complete across midnight. Explicit `newest`, price sorts and search
+relevance are unchanged; category pages use the same path. Not in the key yet: ratings and popularity (add when there
+are reviews and sales). No migration. Spec 02 "Mixed default order".

@@ -227,12 +227,18 @@ describe('search and filters', () => {
 describe('pagination', () => {
   it('keyset pages stay stable while new products are added', async () => {
     for (let i = 0; i < 4; i += 1) await product(`page-${String(i)}`, { categoryId: F.lubricants });
-    const first = await listCatalogue(t(), { ...base, category: 'lubricants', limit: 2 });
+    const first = await listCatalogue(t(), { ...base, category: 'lubricants', sort: 'newest', limit: 2 });
     await product('page-new', { categoryId: F.lubricants }); // newer than everything: lands before page 1
     const seen = [...first.items.map((i) => i.slug)];
     let cursor = first.nextCursor;
     while (cursor) {
-      const next = await listCatalogue(t(), { ...base, category: 'lubricants', limit: 2, cursor });
+      const next = await listCatalogue(t(), {
+        ...base,
+        category: 'lubricants',
+        sort: 'newest',
+        limit: 2,
+        cursor,
+      });
       seen.push(...next.items.map((i) => i.slug));
       cursor = next.nextCursor;
     }

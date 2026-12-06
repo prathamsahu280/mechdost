@@ -588,8 +588,30 @@ export function searchProducts(opts: {
   const sorted = [...list];
   if (opts.sort === 'price_asc') sorted.sort((a, b) => a.pricePaise - b.pricePaise);
   else if (opts.sort === 'price_desc') sorted.sort((a, b) => b.pricePaise - a.pricePaise);
+  else if (words.length === 0) return mixByBrand(sorted);
   else sorted.sort((a, b) => Number(Boolean(b.popular)) - Number(Boolean(a.popular)));
   return sorted;
+}
+
+/**
+ * The default demo order without search words, like the live mixed order (decision 2026-12-06): popular products
+ * first, and inside each group the brands take turns (round-robin in catalogue order), so one brand never fills the
+ * start of the list.
+ */
+export function mixByBrand<T extends { brand: string; popular?: boolean }>(list: readonly T[]): T[] {
+  const turns = (group: readonly T[]): T[] => {
+    const byBrand = new Map<string, T[]>();
+    for (const p of group) byBrand.set(p.brand, [...(byBrand.get(p.brand) ?? []), p]);
+    const queues = [...byBrand.values()];
+    const out: T[] = [];
+    for (let round = 0; out.length < group.length; round += 1)
+      for (const q of queues) {
+        const next = q[round];
+        if (next) out.push(next);
+      }
+    return out;
+  };
+  return [...turns(list.filter((p) => p.popular === true)), ...turns(list.filter((p) => p.popular !== true))];
 }
 
 /** Delivery rule: free from the threshold, else the flat fee. Admin-set (demo: /admin/settings; spec 03 per city). */

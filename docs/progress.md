@@ -1,3 +1,13 @@
+## 2026-12-06 - Shop default order mixes brands and categories (founder: "one company side by side")
+
+`/shop` and category pages without search words or an explicit sort used `newest`, so uploads showed as brand runs.
+Now a **mixed** order in `listCatalogue` (`packages/db/src/repo/catalogue.ts`): buyable first, round-robin across
+brands in one fixed daily brand order that alternates top-level categories, photo-first inside a brand, ties seeded by the
+IST day (stable all day). One bigint keyset key; cursor `<day>|<key>` keeps one order across midnight. Explicit
+newest/price and search unchanged. Demo mode: `mixByBrand`. No migration. Tests
+`packages/db/test/catalogue-mixed-order.test.ts`, `apps/web/test/demo-mixed-order.test.ts`. Docs: spec 02, decisions
+2026-12-06. Branch only, not pushed. Next (lead): merge, deploy, check `/shop` live first page.
+
 ## 2026-12-06 - Header search finds items inside admin pages (founder: "Resend emails this month" not found)
 
 Staff search now lists items inside admin sections under the section rows as "Section › Item": every Usage & limits
