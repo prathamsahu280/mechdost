@@ -137,6 +137,14 @@ interface Answer {
   handoff: boolean;
   tools: string[];
   cards: { kind: string; href: string }[];
+  links: {
+    id: string;
+    href: string;
+    label: string;
+    start: number | null;
+    open: boolean;
+    action: string | null;
+  }[];
   model: string;
 }
 
@@ -452,6 +460,95 @@ describe('POST /v1/assistant/messages', () => {
       { messages: [{ role: 'user', text: 'hi' }], pincode: 'abc' },
     ])
       expect((await t.app.request('/v1/assistant/messages', post(body))).status).toBe(400);
+    expect(t.model.calls).toHaveLength(0);
+  });
+  it('page references become names with structured links, never raw paths (2026-12-06)', async () => {
+    const t = await setup({
+      script: [{ text: 'To book, go to the Find workshops page (/workshops) and share your location.' }],
+    });
+    const body = (await (
+      await t.app.request('/v1/assistant/messages', ask('how do I book a workshop visit for my car'))
+    ).json()) as Answer;
+    expect(body.reply).toBe('To book, go to the Find workshops page and share your location.');
+    expect(body.links).toEqual([
+      { id: 'workshops', href: '/workshops', label: 'Find workshops', start: 19, open: false, action: null },
+    ]);
+  });
+
+  it('"navigate me to that page": an Open button (a tap, never automatic), in the reply language and site locale', async () => {
+    const t = await setup({ script: [{ text: 'Sure, here it is: [[open:workshops]].' }] });
+    const history = {
+      messages: [
+        { role: 'user', text: 'how do I book a workshop' },
+        { role: 'assistant', text: 'To book, go to the Find workshops page and share your location.' },
+        { role: 'user', text: 'can u navigate me to that page pls' },
+      ],
+    };
+    const body = (await (await t.app.request('/v1/assistant/messages', post(history))).json()) as Answer;
+    expect(body.reply).toBe('Sure, here it is: Find workshops.');
+    expect(body.links[0]).toMatchObject({ id: 'workshops', open: true, action: 'Open Find workshops' });
+
+    const t2 = await setup({ script: [{ text: 'यह रहा: [[open:workshops]]।' }] });
+    const hiBody = (await (
+      await t2.app.request('/v1/assistant/messages', ask('मुझे वर्कशॉप पेज पर ले चलो', { locale: 'hi' }))
+    ).json()) as Answer;
+    expect(hiBody.links[0]).toMatchObject({
+      href: '/hi/workshops',
+      label: 'वर्कशॉप खोजें',
+      action: 'वर्कशॉप खोजें खोलें',
+      open: true,
+    });
+  });
+
+  it('role leak: model-cited portal, admin and account pages are never links for people who cannot open them', async () => {
+    const reply =
+      'See [[page:shop_orders]], [[page:admin_console]], [[page:track_order]] or https://evil.example/x.';
+    const t = await setup({ script: [{ text: reply }] });
+    const guest = (await (
+      await t.app.request('/v1/assistant/messages', ask('show me the seller orders page'))
+    ).json()) as Answer;
+    expect(guest.links).toEqual([]);
+    expect(guest.reply).not.toContain('[[');
+    expect(guest.reply).toContain('https://evil.example/x');
+
+    await ensureUser(t.db, {
+      firebaseUid: 'asst-links',
+      phone: '+919844444444',
+      email: null,
+      emailVerified: false,
+    });
+    const token = t.verifier.add('asst-links-token-0000000000', {
+      firebaseUid: 'asst-links',
+      phone: '+919844444444',
+    });
+    const customer = (await (
+      await t.app.request('/v1/assistant/messages', ask('show me the seller orders page', {}, bearer(token)))
+    ).json()) as Answer;
+    expect(customer.links.map((l) => l.id)).toEqual(['track_order']);
+  });
+
+  it('free FAQ answers get the same page links (admin-written text may name a path)', async () => {
+    const t = await setup();
+    await createFaq(t.db, {
+      entry: {
+        ...FAQ,
+        phrasings: { en: ['where do i see roadside help'], hi: ['रोडसाइड मदद कहाँ है'], hinglish: [] },
+        answer: {
+          en: 'Open Roadside help (/roadside) to call a mechanic.',
+          hi: 'रोडसाइड मदद /roadside पर है।',
+          hinglish: '',
+        },
+      },
+      kind: 'faq',
+      actor: { type: 'admin', userId: null },
+    });
+    t.runtime.invalidateFaqs();
+    const body = (await (
+      await t.app.request('/v1/assistant/messages', ask('where do i see roadside help'))
+    ).json()) as Answer;
+    expect(body.kind).toBe('faq');
+    expect(body.reply).toBe('Open Roadside help to call a mechanic.');
+    expect(body.links[0]).toMatchObject({ id: 'roadside', href: '/roadside', start: 5 });
     expect(t.model.calls).toHaveLength(0);
   });
 });

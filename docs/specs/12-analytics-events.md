@@ -577,3 +577,10 @@ settings audit like every operational setting.
 No new events: the add-to-cart flight and the cart badge pop are motion on existing actions (`add_to_cart`,
 `remove_from_cart` unchanged). Their admin switches `catalogue.add_to_cart_animation` and `cart.count_animation` are
 recorded by the settings audit like every operational setting.
+
+## Assistant page links (2026-12-06, spec 18 "Page links")
+
+`assistant_link_opened` gains `kind: page` (a page name linked in an answer) and `kind: open` (the "Open {page}"
+button after "take me there"), with `page` = the site destination code (`SITE_DESTINATIONS` id, `^[a-z0-9_]{1,60}$`),
+never a URL or text. The FAQ answer link click is now sent too (`kind: faq`, existing). Strict schema in
+`packages/shared/src/analytics.ts`.

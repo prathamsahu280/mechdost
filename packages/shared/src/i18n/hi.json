@@ -555,7 +555,9 @@
     "answering": "MechDost लिख रहा है",
     "cardsLabel": "सुझाए गए लिंक",
     "conversationLabel": "बातचीत",
-    "freeTag": "तुरंत जवाब"
+    "freeTag": "तुरंत जवाब",
+    "srv_open_page": "{page} खोलें",
+    "srv_open_page_hinglish": "{page} kholein"
   },
   "categories": {
     "all": "सभी कैटेगरी",

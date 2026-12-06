@@ -1,6 +1,7 @@
 import type { AssistantCard, AssistantReplyKind, AssistantTool } from '@mechdost/shared/assistant';
 import { SIGNED_IN_HINT } from '@/lib/signed-in-hint';
 import { detectIntent, type Intent } from './intents';
+import { isSitePath, parsePageLinks, type ReplyPageLink } from './reply-links';
 
 export interface ChatMessage {
   role: 'user' | 'assistant';
@@ -20,6 +21,8 @@ export interface AssistantReply {
   tools?: AssistantTool[];
   cards?: AssistantCard[];
   link?: { href: string; label: string } | null;
+  /** Pages named in the text (linked in place) and "Open {page}" requests (spec 18, 2026-12-06). */
+  links?: ReplyPageLink[];
   /** For thumbs up/down (null when the API logged nothing). */
   id?: string | null;
   /** The API could not be reached for this message (the panel offers "Try again"). */
@@ -58,13 +61,13 @@ export function parseAnswer(body: unknown): Omit<AssistantReply, 'intent'> | nul
   const cards = Array.isArray(body.cards)
     ? body.cards.filter(
         (c): c is AssistantCard =>
-          isRecord(c) && typeof c.title === 'string' && typeof c.href === 'string' && c.href.startsWith('/'),
+          isRecord(c) && typeof c.title === 'string' && typeof c.href === 'string' && isSitePath(c.href),
       )
     : [];
   const link =
     isRecord(body.link) &&
     typeof body.link.href === 'string' &&
-    body.link.href.startsWith('/') &&
+    isSitePath(body.link.href) &&
     typeof body.link.label === 'string'
       ? { href: body.link.href, label: body.link.label }
       : null;
@@ -78,6 +81,7 @@ export function parseAnswer(body: unknown): Omit<AssistantReply, 'intent'> | nul
       : [],
     cards: cards.slice(0, 5),
     link,
+    links: parsePageLinks(body.links),
     id: typeof body.id === 'string' ? body.id : null,
   };
 }

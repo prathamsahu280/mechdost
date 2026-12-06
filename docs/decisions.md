@@ -5422,3 +5422,22 @@ Founder (2026-12-04, morning design review) approved option 4 of `docs/design/up
   action (rejected: an uncached POST per palette open where a static file does); widening `ADMIN_SECTION_PHRASES`
   by hand (rejected: copy duplicated and never in step with new meters). Partners and Customers cards are not indexed
   yet (stacked cards, no tab state; next if asked).
+
+## 2026-12-06 — Assistant answers link pages by name; "take me there" gets an Open button (founder screenshot)
+
+- **Decision:** The assistant never shows a raw path. The model cites pages by **destination id** (`[[page:id]]`, or
+  `[[open:id]]` when the person asks to go somewhere; the cached prompt lists the ids instead of paths). The API turns
+  each citation, and any literal path that exactly equals a registry path (`/workshops`, `(/workshops)`,
+  `/hi/workshops`), into the **page name** in `reply` plus a structured `links[]` entry `{id, href, label, start,
+open, action}` (`packages/shared/src/assistant-pages.ts`, applied to model answers and free FAQ answers alike). The
+  web links the name in place and shows an **"Open {page}"** button for an open request; it **never navigates by
+  itself**. Analytics `assistant_link_opened {kind: page|open, page: <destination id>}`.
+- **Safety:** only ids/paths of `SITE_DESTINATIONS` can become links, so nothing the model writes is used as a URL
+  (URLs, `javascript:`, `//host`, longer paths, unknown ids stay text). Role aware on the server: admin pages are never
+  linked (section permissions live in the web); partner portals only for that partner; account pages only signed in,
+  sign in only for guests. The browser re-checks every href (`isSitePath`, also now used for cards and the FAQ link).
+- **Why structured, not prose parsing in the browser:** the allowlist and the role check stay on the server, the web
+  chunk does not carry the destination table, and logs/learning keep the readable text (names, no markers).
+- **Alternatives:** a server tool `open_page` (one more model round per request, ₹ and latency); a deterministic "go
+  there" shortcut before the model (more false positives on "open a shop account"). Not now.
+- **Open:** admin renames/hides of destinations and the roadside/quotes gates are not applied yet (Q-ASST-NAV-1).

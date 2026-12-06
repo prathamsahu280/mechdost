@@ -14,6 +14,7 @@ import { ASSISTANT_TOOL_DEFS } from '../src/assistant/tools';
 import { buildUserContext, partnerRoles } from '../src/assistant/user-context';
 import { builtInPolicyText } from '../src/assistant/data';
 import { loadConfig } from '../src/config';
+import { isSiteDestinationId } from '@mechdost/shared/site-nav';
 
 describe('cached system prompt', () => {
   const system = buildSystemPrompt([]);
@@ -50,6 +51,23 @@ describe('cached system prompt', () => {
     expect(system).not.toMatch(/\d{4}-\d{2}-\d{2}T/u);
     // Haiku 5.5 caches a prefix of 512 tokens or more.
     expect(estimateTokens(system)).toBeGreaterThan(512);
+  });
+
+  it('cites pages by registry id and never teaches raw paths (2026-12-06)', () => {
+    const line = system.split('\n').find((l) => l.startsWith('- Pages (id:'));
+    expect(line).toBeDefined();
+    const ids = (line ?? '')
+      .replace(/^- Pages \(id: what it is\): /u, '')
+      .split(';')
+      .flatMap((part) => (part.split(':')[0] ?? '').split(','))
+      .map((id) => id.trim().replace(/\.$/u, ''))
+      .filter(Boolean);
+    expect(ids.length).toBeGreaterThan(20);
+    for (const id of ids) expect(isSiteDestinationId(id), id).toBe(true);
+    expect(system).toContain('[[page:id]]');
+    expect(system).toContain('[[open:id]]');
+    // No site path in parentheses for the model to copy into an answer.
+    expect(system).not.toMatch(/\(\/[a-z]/u);
   });
 
   it('defaults to Haiku', () => {

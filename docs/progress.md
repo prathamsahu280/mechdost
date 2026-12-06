@@ -8,6 +8,17 @@ hide/rename. Arrival `/admin/<section>#<anchor>` waits, scrolls (reduced motion:
 item. Event `search_nav_selected.sub`. Test `apps/web/test/admin-search-index.test.ts`. Docs: decisions 2026-12-06,
 specs 02/08/12. Not done: Partners/Customers cards, browser check of the arrival. Next: "exide z4" product search, chatbot links.
 
+## 2026-12-06 - Chatbot page links: names not paths, "take me there" gets an Open button (founder screenshot)
+
+The assistant said "go to the Find workshops page (/workshops)" and could not "navigate me to that page". Now the
+model cites pages by destination id (`[[page:id]]` / `[[open:id]]`, prompt lists ids, not paths); the API
+(`packages/shared/src/assistant-pages.ts`) turns citations and exact registry paths into the page NAME in the reply
+plus structured `links` (allowlist = `SITE_DESTINATIONS`, role aware, admin pages never, `/hi` on the Hindi site); the
+web links the name in place and shows "Open {page}" (a tap, never automatic). FAQ answers go through the same
+resolver. Events `assistant_link_opened {kind: page|open, page}`. Docs: spec 18 "Page links", spec 12, decisions
+2026-12-06, Q-ASST-NAV-1 (admin renames/hides + city gates not applied). Branch only, not pushed, eval not run (costs
+money; `--dry-run` only). Next (lead): review, run `eval:assistant` once with the founder's OK, merge.
+
 ## 2026-12-06 - Home visit: signed-in staff and partners no longer told to "sign in" (founder screen recording)
 
 Workshop finder and booking form counted only `role === 'customer'` as signed in, so an admin choosing "At my home" saw

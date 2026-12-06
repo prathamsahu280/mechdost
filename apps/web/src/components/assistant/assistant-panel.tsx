@@ -34,6 +34,7 @@ import {
   type AssistantReply,
   type ChatMessage,
 } from '@/assistant/transport';
+import { replyActions, segmentReply } from '@/assistant/reply-links';
 import { dragCloses, dragOffset, restingFocus } from '@/assistant/sheet-gestures';
 import { track } from '@/lib/analytics';
 
@@ -512,10 +513,78 @@ export default function AssistantPanel({
                         className={`whitespace-pre-line ${mine ? '' : 'block'}`}
                         data-user-content={mine ? '' : undefined}
                       >
-                        {m.text}
+                        {mine || !r?.links?.length
+                          ? m.text
+                          : // Page names the API linked (site destinations only, spec 18 2026-12-06): a tap opens the page.
+                            segmentReply(m.text, r.links).map((seg, k) =>
+                              seg.kind === 'text' ? (
+                                seg.text
+                              ) : (
+                                <Link
+                                  key={`${seg.link.id}-${String(k)}`}
+                                  href={seg.link.href}
+                                  prefetch={false}
+                                  onClick={() => {
+                                    track('assistant_link_opened', { kind: 'page', page: seg.link.id });
+                                    close();
+                                  }}
+                                  className="font-bold text-accent-soft-text underline decoration-1 underline-offset-2 hover:decoration-2"
+                                >
+                                  {seg.link.label}
+                                </Link>
+                              ),
+                            )}
                       </span>
+                      {!mine && r?.links?.length
+                        ? (() => {
+                            const { opens, extra } = replyActions(m.text, r.links);
+                            return (
+                              <>
+                                {opens.map((l) => (
+                                  // The person asked to go there: one clear button, opened only by their tap.
+                                  <Link
+                                    key={`open-${l.id}`}
+                                    href={l.href}
+                                    prefetch={false}
+                                    onClick={() => {
+                                      track('assistant_link_opened', { kind: 'open', page: l.id });
+                                      close();
+                                    }}
+                                    className="press mt-2.5 mr-2 inline-flex min-h-11 items-center gap-1.5 rounded-pill bg-accent-button px-4 text-sm font-bold text-white hover:bg-accent-button-hover"
+                                  >
+                                    {l.action}
+                                    <ArrowUpRight aria-hidden="true" className="size-4 shrink-0" />
+                                  </Link>
+                                ))}
+                                {extra.map((l) => (
+                                  <Link
+                                    key={`page-${l.id}`}
+                                    href={l.href}
+                                    prefetch={false}
+                                    onClick={() => {
+                                      track('assistant_link_opened', { kind: 'page', page: l.id });
+                                      close();
+                                    }}
+                                    className={`${linkClass} mr-3`}
+                                  >
+                                    {l.label}
+                                    <ArrowUpRight aria-hidden="true" className="size-4 shrink-0" />
+                                  </Link>
+                                ))}
+                              </>
+                            );
+                          })()
+                        : null}
                       {r?.link ? (
-                        <Link href={r.link.href} prefetch={false} onClick={close} className={linkClass}>
+                        <Link
+                          href={r.link.href}
+                          prefetch={false}
+                          onClick={() => {
+                            track('assistant_link_opened', { kind: 'faq' });
+                            close();
+                          }}
+                          className={linkClass}
+                        >
                           {r.link.label}
                           <ArrowUpRight aria-hidden="true" className="size-4 shrink-0" />
                         </Link>

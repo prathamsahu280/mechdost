@@ -240,6 +240,7 @@ function answer(c: AuditCase): Reply {
     tools: [],
     cards: [],
     link: null,
+    links: [],
     id: '0190c000-0000-7000-8000-000000000001',
   };
   switch (c.state.panel) {

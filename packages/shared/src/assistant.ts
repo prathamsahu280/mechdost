@@ -699,6 +699,17 @@ export const AssistantCardDto = z.object({
 });
 export type AssistantCard = z.infer<typeof AssistantCardDto>;
 
+export const AssistantPageLinkDto = z.object({
+  id: z.string(),
+  href: z.string(),
+  label: z.string(),
+  start: z.number().int().min(0).nullable(),
+  open: z.boolean(),
+  /** "Open Find workshops" when `open`, else null. */
+  action: z.string().nullable(),
+});
+export type AssistantPageLinkOut = z.infer<typeof AssistantPageLinkDto>;
+
 export const AssistantAnswerDto = z.object({
   reply: z.string(),
   model: z.string(),
@@ -710,6 +721,12 @@ export const AssistantAnswerDto = z.object({
   tools: z.array(z.enum(ASSISTANT_TOOLS)),
   cards: z.array(AssistantCardDto).max(5),
   link: z.object({ href: z.string(), label: z.string() }).nullable(),
+  /**
+   * Pages named in `reply` (spec 18, 2026-12-06): only site destinations the person may open (`assistant-pages.ts`).
+   * `start` = where `label` sits in `reply` (linked in place); `open` = they asked to go there (an "Open {page}" button
+   * labelled `action`, in the reply's language; the app never navigates by itself).
+   */
+  links: z.array(AssistantPageLinkDto).max(8),
 });
 export type AssistantAnswer = z.infer<typeof AssistantAnswerDto>;
 
