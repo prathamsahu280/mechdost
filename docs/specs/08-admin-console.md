@@ -784,3 +784,11 @@ buttons: tick and “Saved” after saving", Store); `garage.vehicle_added_anima
 ("Undo messages: rise in with a bar for the time left", Store). Their reduced-motion form is the same state shown at once, so they
 read `motionSwitchOn` / `useMotionSwitchOn` (`apps/web/src/lib/motion.ts`: the switch only) instead of `motionOn`;
 "off" renders the markup from before. Design system "Small touches 4A, 4C, 7C"; e2e `apps/web/e2e/small-touches.spec.ts`.
+
+## WhatsApp AI auto-reply settings (2026-12-06, spec 18 "WhatsApp channel")
+
+Admin → Settings → Support: **WhatsApp AI auto-reply** (switch, default off; switching on asks for confirmation,
+`risk_waAutoreplyOn`), **WhatsApp AI test numbers** (new setting kind `phones`: up to 10 numbers in +91… form, typed
+comma-separated; while the list has numbers only they get AI replies; the audit log masks them), **No AI replies after
+a hand-off for** (hours, 1–168, default 12). Labels and help in en + hi. The FAQs, notes, ₹ cap and message caps are
+the existing Chatbot / AI settings, shared with the web chat.

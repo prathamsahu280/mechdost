@@ -94,6 +94,10 @@ describe('locale messages', () => {
       'assistant.srv_capped_hinglish',
       'assistant.srv_max_turns_hinglish',
       'assistant.srv_open_page_hinglish',
+      // WhatsApp auto-reply texts for Hinglish messages (2026-12-06) and a phone-number example.
+      'assistant.srv_wa_handoff_hinglish',
+      'assistant.srv_wa_media_hinglish',
+      'portal.api_set_phones_placeholder',
     ]);
     for (const [key, value] of hiLeaves) {
       if (allowedLatin.has(key)) continue;

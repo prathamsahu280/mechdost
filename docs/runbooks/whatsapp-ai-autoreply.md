@@ -1,0 +1,64 @@
+# Runbook: WhatsApp AI auto-reply (switch on, test, switch off)
+
+Spec 18 "WhatsApp channel" · decision 2026-12-06 · question Q-WA-AI-1 (go-live switch).
+
+The assistant answers customers' typed WhatsApp questions on MechDost's own number, inside Meta's 24-hour customer
+service window, with the same FAQ, tools, caps and logs as the website chat. Off by default.
+
+## What must already be true
+
+1. WhatsApp is on for the API and the worker: `WHATSAPP_ENABLED=on` with `WHATSAPP_PHONE_NUMBER_ID`,
+   `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` in the server `.env` (both containers read
+   the same file).
+2. The assistant is on: `ASSISTANT_ENABLED=true` and `ANTHROPIC_API_KEY` (spec 18 "Switch on").
+3. `WEB_BASE_URL` is the public site (`https://mechdost.com`): reply links are built from it.
+4. Redis for the counters (`UPSTASH_REDIS_REST_URL` / `_TOKEN`, the server's SRH) so the worker shares the web chat's
+   daily counters. Without it the worker counts in its own memory (still capped, not shared).
+
+## Meta app: webhook fields
+
+Meta for Developers → the MechDost app → WhatsApp → Configuration → Webhook:
+
+- Callback URL `https://api.mechdost.com/webhooks/whatsapp`, verify token = `WHATSAPP_VERIFY_TOKEN` (already set up for
+  delivery receipts and the ticket bridge).
+- Webhook fields: subscribe **`messages`** (inbound messages and delivery statuses both arrive under it). Nothing else
+  is needed. Keep it subscribed for the WhatsApp Business Account that owns the number (WhatsApp Manager → the
+  account → the app is listed under "Subscribed apps").
+- No new template is needed: auto-replies are free-form text inside the 24-hour window. Never add a template to this
+  path.
+
+## Switch on (founder's steps)
+
+1. Deploy the release that contains migration `0145_whatsapp_ai_autoreply` (migrations first, `docs/runbooks/deploy.md`
+   § 6). Until it is applied the worker must not run this code.
+2. Admin → Settings → Support:
+   - **WhatsApp AI test numbers**: type your own number, e.g. `+919876543210`. Save.
+   - **WhatsApp AI auto-reply**: switch on, confirm. Save.
+3. From that phone, message the MechDost WhatsApp number: "Which battery for Activa 6G?", "Where is my order?" (your
+   account's number gets your own orders), "agent" (you get "a person will reply here" and a ticket appears in Admin →
+   Support), a photo (you get "please type your question").
+4. Check Admin → AI usage & cost (feature `assistant`) and Admin → Chatbot (questions now include WhatsApp ones).
+5. To open it to everyone: empty the test list and save. While the list has numbers, only those numbers get AI.
+
+## Switch off
+
+Admin → Settings → Support → WhatsApp AI auto-reply → off. Takes effect on the next message (jobs already queued are
+re-checked and handed to the support inbox). Every message then becomes a ticket exactly as before.
+
+## What the customer sees, and limits
+
+- Replies are short plain text in the customer's language (English, Hindi, Hinglish), with full `https://mechdost.com/…`
+  links to our own pages only.
+- "agent", "support", "एजेंट": one acknowledgement, a support ticket, and no AI on that chat for
+  `whatsapp.ai_handoff_pause_hours` (12 h). The same happens when the assistant hands off or a cap is reached.
+- While a staff member is answering the person's ticket (a staff reply within the pause hours), AI stays quiet.
+- More than 20 messages in 10 minutes from one number: the extra messages go to support without an AI reply.
+- Messages older than 24 hours (e.g. the worker was down) are never auto-answered; they go to support.
+
+## Troubleshooting
+
+- Worker log `whatsapp_ai_replies {handled, retried, failed}`; `whatsapp_ai_send_failed {code}` = Meta refused
+  (`meta_131047` = outside the window, `meta_131026` = number cannot receive).
+- Table `whatsapp_ai_replies` (status / outcome codes) shows each message's fate; texts are cleared after 2 days.
+- Nothing happens at all: check the switch, the test list, that both `WHATSAPP_ENABLED=on` and `ASSISTANT_ENABLED=true`
+  on the worker, and that Meta delivers (`webhook_events` rows with provider `whatsapp`, type `message`).

@@ -68,6 +68,19 @@ radio, code `partner_applications.applicant_role` (CHECK), admin views show it; 
 old workshop members, leftover `mechanic` role SQL, job posting). Docs: decisions 2026-12-06, specs 07/13/23.
 Next (lead): review, apply 0145 with `pnpm db:migrate` after merge, decide Q-USTAAD-WS-1, then the cleanup SQL.
 
+## 2026-12-06 - WhatsApp AI auto-reply built (founder: "auto reply on the Meta WhatsApp … like the website chatbot but working properly")
+
+Branch only, not pushed, **off by default**. Typed WhatsApp questions go webhook (unchanged, signed, deduped) → ticket
+bridge routes (`routeWhatsAppInbound`) → reply job in the worker every 3 s (`runWhatsAppAutoReplies`) → the same
+assistant pipeline as the web chat, now `apps/api/src/assistant/answer.ts` (web route calls it too) → one free-form
+text inside Meta's 24 h window (never a template, at most once). Known numbers (`users.phone`) get their own orders
+only; unknown numbers public answers. "agent"/hand-off/caps/outside window → existing ticket flow + 12 h AI pause.
+Admin → Settings → Support: `whatsapp.ai_autoreply` (off), `whatsapp.ai_autoreply_test_numbers` (new kind `phones`),
+`whatsapp.ai_handoff_pause_hours`. Events `whatsapp_ai_replied|handoff|skipped`; `assistant_questions.channel`.
+Migration 0145 written, NOT applied. Docs: spec 18 "WhatsApp channel", specs 08/10/12, decisions 2026-12-06, runbook
+`whatsapp-ai-autoreply.md`, Q-WA-AI-1 (go-live), Q-WA-AI-2. Next (lead): review + security review, merge, deploy with
+migration 0145, founder runs the runbook with his number on the test list.
+
 ## 2026-12-06 - Header search finds items inside admin pages (founder: "Resend emails this month" not found)
 
 Staff search now lists items inside admin sections under the section rows as "Section › Item": every Usage & limits

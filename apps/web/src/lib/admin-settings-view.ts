@@ -25,7 +25,8 @@ export type SettingUnit =
   | 'bp'
   | 'coins'
   | 'requests'
-  | 'switch';
+  | 'switch'
+  | 'phones';
 
 /**
  * The unit word after a number box (portal namespace). `count` shows no word: a plain number of jobs, tries or items
@@ -45,11 +46,12 @@ export const UNIT_LABEL_KEY = {
   requests: 'api_set_unit_requests',
   bp: 'coins_api_unit_bp',
   coins: 'coins_api_unit_coins',
-} as const satisfies Record<Exclude<SettingUnit, 'switch'>, string | null>;
+} as const satisfies Record<Exclude<SettingUnit, 'switch' | 'phones'>, string | null>;
 
 export function settingUnit(key: SettingKey): SettingUnit {
   const spec: SettingSpec = OPERATIONAL_SETTINGS[key];
   if (spec.kind === 'boolean') return 'switch';
+  if (spec.kind === 'phones') return 'phones';
   if (key.startsWith('api.')) return 'requests';
   if (key.endsWith('_paise')) return 'rupees';
   if (key.endsWith('_minutes') || key.endsWith('_min')) return 'minutes';
@@ -69,7 +71,7 @@ export function settingUnit(key: SettingKey): SettingUnit {
 /** Lower and upper bound as the person types them (rupees for money). */
 export function settingBounds(key: SettingKey): [number, number] | null {
   const spec: SettingSpec = OPERATIONAL_SETTINGS[key];
-  if (spec.kind === 'boolean') return null;
+  if (spec.kind !== 'int') return null;
   const scale = settingUnit(key) === 'rupees' ? 100 : 1;
   return [Math.ceil(spec.min / scale), Math.floor(spec.max / scale)];
 }
@@ -79,23 +81,33 @@ export function isNullable(key: SettingKey): boolean {
   return spec.kind === 'int' && spec.nullable === true;
 }
 
-/** A stored value as the input shows it ('' = no value). */
-export function toInput(key: SettingKey, value: number | boolean | null): string {
+/** A stored setting value: a number, a switch, "no value" or a phone list. */
+export type SettingValue = number | boolean | null | readonly string[];
+
+/** A stored value as the input shows it ('' = no value; phone lists as "+91…, +91…"). */
+export function toInput(key: SettingKey, value: SettingValue): string {
   if (typeof value === 'boolean') return value ? 'true' : 'false';
   if (value === null) return '';
+  if (typeof value !== 'number') return value.join(', ');
   return String(settingUnit(key) === 'rupees' ? value / 100 : value);
 }
 
 /** `guard`: an order reward that stays 0 until an anti-abuse guard is chosen (spec 20, COIN_GUARD_REQUIRED). */
 export type InputProblem = 'type' | 'range' | 'guard';
 
-export type InputResult = { ok: true; value: number | boolean | null } | { ok: false; problem: InputProblem };
+export type InputResult = { ok: true; value: SettingValue } | { ok: false; problem: InputProblem };
 
 /** What the person typed → the value the API stores, checked like the API (`settingProblem`). */
 export function fromInput(key: SettingKey, raw: string): InputResult {
   const unit = settingUnit(key);
-  let value: number | boolean | null;
+  let value: SettingValue;
   if (unit === 'switch') value = raw === 'true';
+  else if (unit === 'phones')
+    // "+91 98765 43210, +919…" → ['+919876543210', …]; spaces inside a number are ignored.
+    value = raw
+      .split(/[,;\n]/u)
+      .map((n) => n.replace(/\s+/gu, ''))
+      .filter((n) => n !== '');
   else {
     const text = raw.trim();
     if (text === '') {

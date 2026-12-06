@@ -121,9 +121,12 @@ export const assistantQuestions = pgTable(
     liveData: boolean().notNull(),
     costMicroPaise: big().notNull().default(0),
     model: text(),
+    /** Where the question was asked: the website chat or WhatsApp (2026-12-06, migration 0145). */
+    channel: text().notNull().default('web'),
     createdAt: createdAt(),
   },
   (t) => [
+    check('assistant_questions_channel_valid', sql`${t.channel} in ('web','whatsapp')`),
     index('assistant_questions_created_idx').on(t.createdAt),
     index('assistant_questions_learn_idx').on(t.kind, t.liveData, t.createdAt),
     index().on(t.faqId),

@@ -1,0 +1,99 @@
+/**
+ * WhatsApp AI auto-reply (founder 2026-12-06: "AI-based auto replies to customer queries, just like the website chatbot
+ * but working properly"; spec 18 "WhatsApp channel", decision 2026-12-06). Pure rules shared by the ticket bridge
+ * (`packages/db`, which routes each inbound message) and the reply job (`apps/api`, which answers it):
+ * - replies only inside Meta's 24-hour customer service window (free-form allowed there; never a template);
+ * - "agent" / "support" (and Hindi / Hinglish forms) hands the thread to a person;
+ * - only typed text goes to the assistant; media gets a short "please type" reply; reactions and system notes nothing.
+ */
+
+/** Meta's customer service window: free-form messages are allowed for 24 hours after the customer's last message. */
+export const WA_SERVICE_WINDOW_MS = 24 * 3_600_000;
+/** Safety margin: a reply that would land in the last 10 minutes of the window is not sent (clock skew, queueing). */
+export const WA_WINDOW_MARGIN_MS = 10 * 60_000;
+
+/** True while a free-form reply to a message received at `inboundAt` is still allowed at `now`. */
+export function insideServiceWindow(inboundAt: Date, now: Date): boolean {
+  const age = now.getTime() - inboundAt.getTime();
+  return age >= -5 * 60_000 && age < WA_SERVICE_WINDOW_MS - WA_WINDOW_MARGIN_MS;
+}
+
+/** Inbound message types that are a photo, voice note, file or similar: answered with "please type your question". */
+export const WA_MEDIA_TYPES: ReadonlySet<string> = new Set([
+  'image',
+  'audio',
+  'voice',
+  'video',
+  'document',
+  'sticker',
+  'location',
+  'contacts',
+]);
+
+export type WaInboundKind = 'text' | 'media' | 'ignore';
+
+/** Text with words → the assistant; a media type → the "please type" reply; anything else (reactions…) → nothing. */
+export function classifyInbound(type: string, text: string | null): WaInboundKind {
+  if (type === 'text') return text !== null && text.trim() !== '' ? 'text' : 'ignore';
+  return WA_MEDIA_TYPES.has(type) ? 'media' : 'ignore';
+}
+
+const HUMAN_WORDS =
+  /\b(agent|support|human|person|insaan|insan|executive|customer ?care|helpline|staff|operator)\b|एजेंट|सपोर्ट|सहायता|इंसान|व्यक्ति|कस्टमर ?केयर/iu;
+
+/**
+ * The customer asked for a person: a short message (at most 6 words) naming an agent, support, a human… ("agent",
+ * "talk to support", "insaan se baat karao", "एजेंट"). Longer questions that merely contain "support" ("does this
+ * battery support…") go to the assistant.
+ */
+export function wantsHumanAgent(text: string): boolean {
+  const t = text.trim();
+  if (t === '') return false;
+  const words = t.split(/\s+/u).filter(Boolean);
+  return words.length <= 6 && HUMAN_WORDS.test(t);
+}
+
+/** WhatsApp sender id (digits, as Meta sends it) → the account phone form `+<digits>`, or null when malformed. */
+export function waSenderToPhone(from: string): string | null {
+  return /^[1-9][0-9]{7,14}$/u.test(from) ? `+${from}` : null;
+}
+
+/** What the reply job did with one message (`whatsapp_ai_replies.outcome`). */
+export const WA_AI_OUTCOMES = [
+  // Sent
+  'faq',
+  'answer',
+  'handoff',
+  'capped',
+  'media_prompt',
+  'handoff_ack',
+  // Not sent
+  'switch_off',
+  'window_closed',
+  'rate_limited',
+  'media_throttled',
+  'send_failed',
+  'error',
+] as const;
+export type WaAiOutcome = (typeof WA_AI_OUTCOMES)[number];
+
+export const WA_AI_STATUSES = ['pending', 'working', 'sending', 'sent', 'skipped', 'failed'] as const;
+export type WaAiStatus = (typeof WA_AI_STATUSES)[number];
+
+export const WA_AI_KINDS = ['text', 'media', 'handoff_ack'] as const;
+export type WaAiKind = (typeof WA_AI_KINDS)[number];
+
+/** Why auto-replies stopped for a thread (`whatsapp_ai_threads.pause_reason`). */
+export const WA_PAUSE_REASONS = ['customer_asked', 'assistant', 'capped'] as const;
+export type WaPauseReason = (typeof WA_PAUSE_REASONS)[number];
+
+/** Longest customer text sent to the assistant (the web chat's limit, `ASSISTANT_TEXT_MAX`). */
+export const WA_QUESTION_MAX = 500;
+/** Longest reply sent on WhatsApp (Meta allows 4,096; replies are short by rule). */
+export const WA_REPLY_MAX = 1_500;
+/** Earlier turns of the same thread inside this time count as one conversation (model context, max turns). */
+export const WA_CONVERSATION_MS = 30 * 60_000;
+/** At most one "please type your question" reply per thread in this time. */
+export const WA_MEDIA_PROMPT_GAP_MS = 10 * 60_000;
+/** Most numbers on the test allowlist (`whatsapp.ai_autoreply_test_numbers`). */
+export const WA_TEST_NUMBERS_MAX = 10;

@@ -134,6 +134,22 @@ describe('settings view', () => {
     expect(settingUnit('quotes.min_units')).toBe('units');
     expect(settingBounds('quotes.min_units')).toEqual([2, 500]);
   });
+
+  it('edits the WhatsApp AI test numbers as a comma-separated phone list (spec 18, 2026-12-06)', () => {
+    const key = 'whatsapp.ai_autoreply_test_numbers';
+    expect(settingUnit(key)).toBe('phones');
+    expect(settingBounds(key)).toBeNull();
+    expect(toInput(key, ['+919876543210', '+919000000001'])).toBe('+919876543210, +919000000001');
+    expect(fromInput(key, '+91 98765 43210, +919000000001')).toEqual({
+      ok: true,
+      value: ['+919876543210', '+919000000001'],
+    });
+    expect(fromInput(key, '')).toEqual({ ok: true, value: [] });
+    expect(fromInput(key, '9876543210')).toEqual({ ok: false, problem: 'type' });
+    expect(fromInput(key, '+919876543210, +919876543210')).toEqual({ ok: false, problem: 'range' });
+    expect(settingUnit('whatsapp.ai_autoreply')).toBe('switch');
+    expect(settingUnit('whatsapp.ai_handoff_pause_hours')).toBe('hours');
+  });
 });
 
 describe('content view', () => {

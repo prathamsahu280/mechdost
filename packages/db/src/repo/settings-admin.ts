@@ -89,6 +89,28 @@ export async function globalFlagSetting(db: Tx, key: SettingKey): Promise<boolea
   return spec.kind === 'boolean' && spec.default;
 }
 
+/** A whole-site phone list (`kind: 'phones'`): the admin's global value when valid, else the registry default. */
+export async function globalPhonesSetting(db: Tx, key: SettingKey): Promise<string[]> {
+  const spec = OPERATIONAL_SETTINGS[key];
+  if (spec.kind !== 'phones') return [];
+  const [row] = await db
+    .select({ value: settings.value })
+    .from(settings)
+    .where(and(eq(settings.key, key), isNull(settings.cityId)))
+    .limit(1);
+  if (row && settingProblem(key, row.value) === null && Array.isArray(row.value))
+    return row.value.filter((v): v is string => typeof v === 'string');
+  return [...spec.default];
+}
+
+/** Phone numbers never go into the audit log in full (rule 16): `+91•••••3210`. */
+const auditValue = (key: SettingKey, value: unknown): unknown =>
+  OPERATIONAL_SETTINGS[key].kind === 'phones' && Array.isArray(value)
+    ? (value as unknown[]).map((v): unknown =>
+        typeof v === 'string' ? `${v.slice(0, 3)}•••••${v.slice(-4)}` : v,
+      )
+    : value;
+
 /** Create (`expectedVersion` null) or change the global value or one city's override. */
 export async function saveOperationalSetting(
   db: Tx,
@@ -157,8 +179,8 @@ export async function saveOperationalSetting(
       action: 'setting.saved',
       entity: 'setting',
       entityId: input.cityId ? `${input.key}@${input.cityId}` : input.key,
-      before: before ? { value: before.value, version: before.version } : null,
-      after: { value: input.value, version: saved.version },
+      before: before ? { value: auditValue(input.key, before.value), version: before.version } : null,
+      after: { value: auditValue(input.key, input.value), version: saved.version },
     });
     if (input.cityId)
       await recordServerEvent(tx, 'admin_setting_city_changed', {

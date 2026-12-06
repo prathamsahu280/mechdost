@@ -120,4 +120,7 @@ export const SETTING_LABEL = {
   'garage_ai.voice_cards_per_user_day': 'api_set_garage_ai_voice_cards_per_user_day',
   'garage_ai.workshop_month_cap_paise': 'api_set_garage_ai_workshop_month_cap_paise',
   'garage_ai.quote_min_samples': 'api_set_garage_ai_quote_min_samples',
+  'whatsapp.ai_autoreply': 'api_set_whatsapp_ai_autoreply',
+  'whatsapp.ai_autoreply_test_numbers': 'api_set_whatsapp_ai_autoreply_test_numbers',
+  'whatsapp.ai_handoff_pause_hours': 'api_set_whatsapp_ai_handoff_pause_hours',
 } as const satisfies Record<SettingKey, string>;

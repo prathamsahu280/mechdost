@@ -557,7 +557,11 @@
     "conversationLabel": "Conversation",
     "freeTag": "Quick answer",
     "srv_open_page": "Open {page}",
-    "srv_open_page_hinglish": "{page} kholein"
+    "srv_open_page_hinglish": "{page} kholein",
+    "srv_wa_handoff": "I've passed this to the MechDost team. A person will reply here in this chat soon.",
+    "srv_wa_handoff_hinglish": "Maine ye MechDost team ko de diya hai. Jaldi hi koi yahin is chat mein jawab dega.",
+    "srv_wa_media": "I can only read typed messages for now. Please type your question, or type \"agent\" to talk to a person.",
+    "srv_wa_media_hinglish": "Abhi main sirf type kiye message padh sakta hoon. Apna sawaal type karein, ya kisi insaan se baat ke liye \"agent\" likhein."
   },
   "categories": {
     "all": "All categories",
@@ -3755,6 +3759,11 @@
     "api_set_assistant_faq_autopublish": "Publish learned FAQ answers automatically",
     "api_set_assistant_faq_autopublish_min": "Repeats needed to publish a learned answer automatically",
     "api_set_assistant_learning_daily_calls": "AI calls per night to write suggested answers",
+    "api_set_whatsapp_ai_autoreply": "WhatsApp AI auto-reply",
+    "api_set_whatsapp_ai_autoreply_test_numbers": "WhatsApp AI test numbers",
+    "api_set_whatsapp_ai_handoff_pause_hours": "No AI replies after a hand-off for",
+    "api_set_phones_placeholder": "+919876543210, +91…",
+    "api_set_phones_err": "Use numbers in +91… form, separated by commas, at most 10.",
     "appApprove": "Approve",
     "appApproveHelpSeller": "Next you set the delivery area, then the shop goes live.",
     "appApproveHelpMechanic": "Opens the Mechanic Network for them. No shop is created.",
@@ -7323,6 +7332,10 @@
     "help_assistant_faq_autopublish_min": "Repeats in 30 days a suggestion needs before it can be published automatically (only when automatic publishing is on).",
     "help_assistant_learning_daily_calls": "At most this many AI calls a night to write one combined answer for the top suggestions (counted in AI usage & cost). 0 = use the most common AI answer only.",
     "risk_faqAutopublish": "Answers the system learns will go live without anyone reading them first.",
+    "help_whatsapp_ai_autoreply": "The assistant answers customers’ typed WhatsApp questions within 24 hours of their message. Off: every message goes to the support inbox as before.",
+    "help_whatsapp_ai_autoreply_test_numbers": "While this list has numbers, only these numbers get AI replies (test on your own phone first). Write each number as +91 and 10 digits, separated by commas, at most 10. Empty = every customer.",
+    "help_whatsapp_ai_handoff_pause_hours": "When the customer types “agent” or the assistant hands over to the team, that chat gets no AI replies for this many hours.",
+    "risk_waAutoreplyOn": "Customers’ WhatsApp messages will get AI answers (only the test numbers while that list has numbers).",
     "readOnlyNote": "Your role can read these values but not change them. Ask a super admin to change a setting."
   },
   "roadside": {

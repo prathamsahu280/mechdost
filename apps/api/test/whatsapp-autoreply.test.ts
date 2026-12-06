@@ -1,0 +1,517 @@
+/**
+ * WhatsApp AI auto-reply end to end (spec 18 "WhatsApp channel", founder 2026-12-06): signed webhook → stored once →
+ * ticket bridge routes → reply job → the shared assistant pipeline → one free-form text through a FAKE sender. No test
+ * calls Meta or Anthropic. Covers the off switch, the test allowlist, Meta's 24-hour window, the hand-off pause,
+ * own-orders-only, a replayed webhook, the per-number rate cap, media, and the WhatsApp text format.
+ */
+import { createHmac } from 'node:crypto';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { eq } from '@mechdost/db/testing';
+import { bridgeInboundWhatsApp, saveOperationalSetting, type Tx } from '@mechdost/db/repo';
+import * as s from '@mechdost/db/schema';
+import { createAssistantRuntime } from '../src/assistant/runtime';
+import type { AssistantModel, ModelReply } from '../src/assistant/provider';
+import type { AssistantData } from '../src/assistant/tools';
+import type { AiMeter } from '../src/ai-usage/meter';
+import { runWhatsAppAutoReplies, WA_NUMBER_RATE } from '../src/assistant/whatsapp-autoreply';
+import { formatWhatsAppReply, neutraliseLinkable, siteUrl } from '../src/assistant/whatsapp-format';
+import { stripWrittenUrls } from '../src/assistant/answer';
+import { ChannelError } from '../src/notify/dispatcher';
+import { createWhatsAppTextSender } from '../src/notify/whatsapp';
+import { MemoryRateLimiter } from '../src/rate-limit/limiter';
+import { buildApp, testDb } from './helpers';
+
+const SECRET = 'app-secret-0123456789abcdef';
+const WA_ENV = {
+  WHATSAPP_ENABLED: 'on',
+  WHATSAPP_PHONE_NUMBER_ID: '123456789012345',
+  WHATSAPP_ACCESS_TOKEN: 'EAAG-test-token-123456',
+  WHATSAPP_APP_SECRET: SECRET,
+  WHATSAPP_VERIFY_TOKEN: 'verify-token-0123456789',
+};
+const ORIGIN = 'https://mechdost.com';
+
+type Step = { text: string } | { tool: string };
+class FakeModel implements AssistantModel {
+  readonly model = 'claude-haiku-5-5';
+  readonly calls: Parameters<AssistantModel['create']>[0][] = [];
+  constructor(public script: Step[] = [{ text: 'Exide batteries are in the shop.' }]) {}
+  create(p: Parameters<AssistantModel['create']>[0]): Promise<ModelReply> {
+    this.calls.push(p);
+    const step = this.script[Math.min(this.calls.length - 1, this.script.length - 1)] ?? { text: 'ok' };
+    const usage = {
+      input_tokens: 600,
+      output_tokens: 80,
+      cache_read_input_tokens: 0,
+      cache_creation_input_tokens: 0,
+    };
+    if ('tool' in step) {
+      const block = {
+        type: 'tool_use' as const,
+        id: `tu_${String(this.calls.length)}`,
+        name: step.tool,
+        input: {},
+      };
+      return Promise.resolve({
+        model: this.model,
+        stopReason: 'tool_use',
+        blocks: [block],
+        content: [block],
+        usage,
+      });
+    }
+    const block = { type: 'text' as const, text: step.text };
+    return Promise.resolve({
+      model: this.model,
+      stopReason: 'end_turn',
+      blocks: [block],
+      content: [block],
+      usage,
+    });
+  }
+}
+
+class FakeData implements AssistantData {
+  readonly orderCalls: string[] = [];
+  searchProducts() {
+    return Promise.resolve([]);
+  }
+  findWorkshops() {
+    return Promise.resolve([]);
+  }
+  myOrders(userId: string) {
+    this.orderCalls.push(userId);
+    return Promise.resolve([
+      {
+        code: 'MD-RPR-2026-7K3QWX',
+        placedOn: '2026-12-01',
+        status: 'confirmed',
+        totalRupees: 999,
+        paymentMethod: 'upi',
+      },
+    ]);
+  }
+  myServiceRequests() {
+    return Promise.resolve([]);
+  }
+  policy() {
+    return Promise.resolve(null);
+  }
+}
+
+const meter: AiMeter = () => 1_000;
+let staff = '';
+let customer = '';
+const versions = new Map<string, number>();
+let msg = 0;
+
+async function setting(db: Tx, key: Parameters<typeof saveOperationalSetting>[1]['key'], value: unknown) {
+  const r = await saveOperationalSetting(db, {
+    key,
+    cityId: null,
+    value,
+    expectedVersion: versions.get(key) ?? null,
+    staffUserId: staff,
+  });
+  versions.set(key, r.version);
+}
+
+const sign = (body: string) => `sha256=${createHmac('sha256', SECRET).update(body).digest('hex')}`;
+
+function metaBody(from: string, m: { text?: string; type?: string; at?: Date; id?: string }) {
+  msg += 1;
+  const id = m.id ?? `wamid.AUTO${String(msg)}`;
+  const type = m.type ?? 'text';
+  return JSON.stringify({
+    object: 'whatsapp_business_account',
+    entry: [
+      {
+        changes: [
+          {
+            field: 'messages',
+            value: {
+              messages: [
+                {
+                  id,
+                  from,
+                  timestamp: String(Math.floor((m.at ?? new Date()).getTime() / 1000)),
+                  type,
+                  ...(type === 'text' ? { text: { body: m.text ?? 'hello' } } : {}),
+                },
+              ],
+            },
+          },
+        ],
+      },
+    ],
+  });
+}
+
+async function setup(opts: { script?: Step[]; limiter?: MemoryRateLimiter; failSend?: boolean } = {}) {
+  const db = await testDb();
+  const t = db as unknown as Tx;
+  const { app } = await buildApp({ env: WA_ENV });
+  const model = new FakeModel(opts.script);
+  const data = new FakeData();
+  const runtime = createAssistantRuntime(db, { meter });
+  const sent: { to: string; body: string }[] = [];
+  const limiter = opts.limiter ?? new MemoryRateLimiter();
+  const deliver = async (from: string, m: Parameters<typeof metaBody>[1] = {}) => {
+    const body = metaBody(from, m);
+    const res = await app.request('/webhooks/whatsapp', {
+      method: 'POST',
+      body,
+      headers: { 'content-type': 'application/json', 'x-hub-signature-256': sign(body) },
+    });
+    expect(res.status).toBe(200);
+    return body;
+  };
+  const tick = async (now = new Date()) => {
+    const bridged = await bridgeInboundWhatsApp(t, { cityCode: 'RPR', autoReply: true, now });
+    const replied = await runWhatsAppAutoReplies({
+      db: t,
+      model,
+      runtime,
+      data,
+      limiter,
+      siteOrigin: ORIGIN,
+      now: () => now,
+      send: (to, body) => {
+        if (opts.failSend) return Promise.reject(new ChannelError('permanent', 'meta_131047'));
+        sent.push({ to, body });
+        return Promise.resolve({ providerId: `wamid.OUT${String(sent.length)}` });
+      },
+    });
+    // A released message reaches its ticket on the bridge's next run.
+    await bridgeInboundWhatsApp(t, { cityCode: 'RPR', autoReply: true, now });
+    return { bridged, replied };
+  };
+  const ticketsOf = async (phoneOrUser: { phone?: string; userId?: string }) =>
+    (await db.select().from(s.supportTickets)).filter((x) =>
+      phoneOrUser.userId ? x.userId === phoneOrUser.userId : x.guestPhone === phoneOrUser.phone,
+    );
+  return { db, t, app, model, data, runtime, sent, deliver, tick, ticketsOf };
+}
+
+beforeAll(async () => {
+  const db = await testDb();
+  staff = (await db.insert(s.users).values({ firebaseUid: 'fb-wa-auto-staff' }).returning())[0]!.id;
+  customer = (
+    await db
+      .insert(s.users)
+      .values({ firebaseUid: 'fb-wa-auto-customer', phone: '+919811100001', phoneVerifiedAt: new Date() })
+      .returning()
+  )[0]!.id;
+  await db.insert(s.users).values({ firebaseUid: 'fb-wa-auto-other', phone: '+919811100009' });
+  // Same number on an account that never verified it: treated as unknown (security review 2026-12-07).
+  await db.insert(s.users).values({ firebaseUid: 'fb-wa-auto-unverified', phone: '+919811100120' });
+  const t = db as unknown as Tx;
+  await setting(t, 'whatsapp.ai_autoreply', false);
+  await setting(t, 'whatsapp.ai_autoreply_test_numbers', []);
+}, 240_000);
+
+describe('WhatsApp AI auto-reply (webhook → job → reply)', () => {
+  it('switch off (the default): no reply, the message goes to a support ticket as before', async () => {
+    const x = await setup();
+    await x.deliver('919811100101', { text: 'battery for Activa?' });
+    await x.tick();
+    expect(x.sent).toHaveLength(0);
+    expect(x.model.calls).toHaveLength(0);
+    expect(await x.ticketsOf({ phone: '+919811100101' })).toHaveLength(1);
+  });
+
+  it('switch on: the question is answered once by the assistant through the sender, no ticket', async () => {
+    const x = await setup();
+    await setting(x.t, 'whatsapp.ai_autoreply', true);
+    await x.deliver('919811100102', { text: 'which battery for my Swift?' });
+    await x.tick();
+    expect(x.sent).toEqual([{ to: '+919811100102', body: 'Exide batteries are in the shop.' }]);
+    expect(x.model.calls).toHaveLength(1);
+    // The channel rules ride in the per-request context, never in the cached system prompt.
+    const last = x.model.calls[0]!.messages.at(-1)!;
+    expect(JSON.stringify(last.content)).toContain('channel: WhatsApp');
+    expect(x.model.calls[0]!.system).not.toContain('channel: WhatsApp');
+    expect(await x.ticketsOf({ phone: '+919811100102' })).toHaveLength(0);
+    const [job] = await x.db
+      .select()
+      .from(s.whatsappAiReplies)
+      .where(eq(s.whatsappAiReplies.providerId, 'wamid.OUT1'));
+    expect(job).toMatchObject({ status: 'sent', outcome: 'answer', style: 'en' });
+    await x.runtime.flush();
+    const logged = await x.db
+      .select()
+      .from(s.assistantQuestions)
+      .where(eq(s.assistantQuestions.channel, 'whatsapp'));
+    expect(logged.length).toBeGreaterThan(0);
+  });
+
+  it('a replayed webhook (same Meta message id) is answered once', async () => {
+    const x = await setup();
+    await setting(x.t, 'whatsapp.ai_autoreply', true);
+    await x.deliver('919811100103', { text: 'battery price?', id: 'wamid.REPLAY1' });
+    await x.deliver('919811100103', { text: 'battery price?', id: 'wamid.REPLAY1' });
+    await x.tick();
+    await x.deliver('919811100103', { text: 'battery price?', id: 'wamid.REPLAY1' });
+    await x.tick();
+    expect(x.sent).toHaveLength(1);
+  });
+
+  it('with a test list, only listed numbers get AI replies', async () => {
+    const x = await setup();
+    await setting(x.t, 'whatsapp.ai_autoreply', true);
+    await setting(x.t, 'whatsapp.ai_autoreply_test_numbers', ['+919811100105']);
+    await x.deliver('919811100104', { text: 'tyre for Splendor?' });
+    await x.deliver('919811100105', { text: 'tyre for Splendor?' });
+    await x.tick();
+    expect(x.sent.map((m) => m.to)).toEqual(['+919811100105']);
+    expect(await x.ticketsOf({ phone: '+919811100104' })).toHaveLength(1);
+    await setting(x.t, 'whatsapp.ai_autoreply_test_numbers', []);
+  });
+
+  it('outside the 24-hour window nothing is sent; the message goes to support', async () => {
+    const x = await setup();
+    await setting(x.t, 'whatsapp.ai_autoreply', true);
+    const now = new Date();
+    await x.deliver('919811100106', { text: 'are you open?', at: new Date(now.getTime() - 25 * 3_600_000) });
+    await x.tick(now);
+    expect(x.sent).toHaveLength(0);
+    expect(x.model.calls).toHaveLength(0);
+    expect(await x.ticketsOf({ phone: '+919811100106' })).toHaveLength(1);
+  });
+
+  it('the assistant hands off: one reply, a ticket, then no AI on that thread until the pause ends', async () => {
+    const x = await setup({
+      script: [{ text: 'Refunds need our team. A person from MechDost will reply here. [[handoff]]' }],
+    });
+    await setting(x.t, 'whatsapp.ai_autoreply', true);
+    await x.deliver('919811100107', { text: 'I want a refund for my battery' });
+    await x.tick();
+    expect(x.sent).toHaveLength(1);
+    expect(x.sent[0]!.body).not.toContain('[[handoff]]');
+    expect(x.sent[0]!.body).toContain('A person from MechDost will reply here.');
+    const tickets = await x.ticketsOf({ phone: '+919811100107' });
+    expect(tickets).toHaveLength(1);
+    const [thread] = await x.db
+      .select()
+      .from(s.whatsappAiThreads)
+      .where(eq(s.whatsappAiThreads.phone, '+919811100107'));
+    expect(thread?.pauseReason).toBe('assistant');
+    await x.deliver('919811100107', { text: 'hello?' });
+    await x.tick();
+    expect(x.sent).toHaveLength(1);
+    expect(x.model.calls).toHaveLength(1);
+    const msgs = await x.db
+      .select()
+      .from(s.ticketMessages)
+      .where(eq(s.ticketMessages.ticketId, tickets[0]!.id));
+    expect(msgs.map((m) => m.body)).toEqual(['I want a refund for my battery', 'hello?']);
+  });
+
+  it('"agent" gets one short acknowledgement in the customer’s language and a ticket, no model call', async () => {
+    const x = await setup();
+    await setting(x.t, 'whatsapp.ai_autoreply', true);
+    await x.deliver('919811100108', { text: 'एजेंट' });
+    await x.tick();
+    expect(x.model.calls).toHaveLength(0);
+    expect(x.sent).toHaveLength(1);
+    expect(x.sent[0]!.body).toContain('MechDost टीम');
+    expect(await x.ticketsOf({ phone: '+919811100108' })).toHaveLength(1);
+  });
+
+  it('a known number sees only its own orders; an unknown number gets none', async () => {
+    const known = await setup({
+      script: [{ tool: 'my_orders' }, { text: 'Your order MD-RPR-2026-7K3QWX is confirmed.' }],
+    });
+    await setting(known.t, 'whatsapp.ai_autoreply', true);
+    await known.deliver('919811100001', { text: 'where is my order' });
+    await known.tick();
+    expect(known.data.orderCalls).toEqual([customer]);
+    expect(known.sent[0]!.body).toContain('MD-RPR-2026-7K3QWX');
+    // The order card becomes a full link to the customer's own order page.
+    expect(known.sent[0]!.body).toContain('https://mechdost.com/orders/MD-RPR-2026-7K3QWX');
+
+    const unknown = await setup({
+      script: [{ tool: 'my_orders' }, { text: 'Please sign in on the website.' }],
+    });
+    await unknown.deliver('919811100110', { text: 'where is my order' });
+    await unknown.tick();
+    expect(unknown.data.orderCalls).toEqual([]);
+    const toolResult = JSON.stringify(unknown.model.calls[1]!.messages.at(-1));
+    expect(toolResult).toContain('sign_in_required');
+
+    // An account that never verified this phone number: no account data either.
+    const unverified = await setup({
+      script: [{ tool: 'my_orders' }, { text: 'Please sign in on the website.' }],
+    });
+    await unverified.deliver('919811100120', { text: 'where is my order' });
+    await unverified.tick();
+    expect(unverified.data.orderCalls).toEqual([]);
+    expect(JSON.stringify(unverified.model.calls[1]!.messages.at(-1))).toContain('sign_in_required');
+  });
+
+  it('the per-number rate cap stops AI replies and sends the extra message to support', async () => {
+    const limiter = new MemoryRateLimiter();
+    const x = await setup({ limiter });
+    await setting(x.t, 'whatsapp.ai_autoreply', true);
+    const { waNumberKey } = await import('../src/assistant/whatsapp-autoreply');
+    for (let i = 0; i < WA_NUMBER_RATE.limit; i += 1)
+      await limiter.hit(WA_NUMBER_RATE, waNumberKey('+919811100111'));
+    await x.deliver('919811100111', { text: 'battery price?' });
+    await x.tick();
+    expect(x.sent).toHaveLength(0);
+    expect(x.model.calls).toHaveLength(0);
+    expect(await x.ticketsOf({ phone: '+919811100111' })).toHaveLength(1);
+  });
+
+  it('media gets one "please type" reply per 10 minutes; a failed send is never retried and goes to support', async () => {
+    const x = await setup();
+    await setting(x.t, 'whatsapp.ai_autoreply', true);
+    await x.deliver('919811100112', { type: 'image' });
+    await x.deliver('919811100112', { type: 'audio' });
+    await x.tick();
+    expect(x.sent).toHaveLength(1);
+    expect(x.sent[0]!.body).toContain('type');
+
+    const failing = await setup({ failSend: true });
+    await failing.deliver('919811100113', { text: 'battery price?' });
+    await failing.tick();
+    await failing.tick();
+    expect(failing.model.calls).toHaveLength(1);
+    expect(await failing.ticketsOf({ phone: '+919811100113' })).toHaveLength(1);
+  });
+});
+
+describe('WhatsApp reply format', () => {
+  it('neutralises bare domains and e-mail addresses so WhatsApp cannot turn them into links', () => {
+    const out = stripWrittenUrls(
+      'Buy at cheap-parts.xyz/deal or mail a@b.co today. Battery is 12.5V, e.g. Exide.',
+    );
+    expect(out).not.toMatch(/cheap-parts\.xyz|b\.co\b|a@b/u);
+    expect(out).toContain('12.5V');
+    expect(out).toContain('Exide.');
+    // Bypasses found in the second security review (2026-12-07): no \b, full-width dots, backticks, Unicode labels.
+    const linkable = /[\p{L}\p{N}_-][.。][\p{L}]/u;
+    for (const bad of [
+      'go to _evil.com now',
+      'go to evil．com now',
+      'go to `evil`.com now',
+      'go to эвил.рф now',
+    ]) {
+      expect(stripWrittenUrls(bad)).not.toMatch(linkable);
+      expect(neutraliseLinkable(bad)).not.toMatch(linkable);
+      const fmt = formatWhatsAppReply(
+        {
+          reply: bad,
+          links: [],
+          cards: [{ kind: 'product', title: bad, subtitle: bad, href: '/shop/x' }],
+          faqLink: { href: '/help', label: bad },
+        },
+        ORIGIN,
+      );
+      // Only the server-built links keep a dot followed by letters.
+      expect(fmt.replaceAll(/https:\/\/mechdost\.com\/[\w/-]*/gu, '')).not.toMatch(linkable);
+    }
+    // Markdown removed before neutralising, so backticks cannot re-form a host after the check.
+    expect(
+      formatWhatsAppReply({ reply: 'see `evil`.com', links: [], cards: [], faqLink: null }, ORIGIN),
+    ).not.toMatch(/evil\.com/u);
+    // Third review: IP addresses, host:port, zero-width-joined hosts, e-mails.
+    expect(neutraliseLinkable('open 1.2.3.4 or 1.2.3.4:8080/x now')).toBe(
+      'open 1 2 3 4 or 1 2 3 4 8080/x now',
+    );
+    expect(neutraliseLinkable('shop.example:8080/deal')).not.toMatch(/[.:]/u);
+    expect(neutraliseLinkable('evil\u200B.\u200Dcom and e\u2060vil.com')).not.toMatch(/\.c/u);
+    expect(neutraliseLinkable('write to someone@example.in')).not.toMatch(/@|\.in/u);
+    expect(neutraliseLinkable('Battery 12.5V, 35Ah, ₹4,200.')).toBe('Battery 12.5V, 35Ah, ₹4,200.');
+    // Linear: a 100k-character adversarial string (the old e-mail rule backtracked) is cut and done fast.
+    const attack = `${'a@'.repeat(25_000)}${'x.'.repeat(25_000)}`;
+    const t0 = performance.now();
+    const cut = neutraliseLinkable(attack);
+    expect(performance.now() - t0).toBeLessThan(50);
+    expect(cut.length).toBeLessThanOrEqual(4_000);
+    expect(cut).not.toMatch(/@|\.[a-z]/u);
+    // Partner / admin text in cards and labels is neutralised too; only our own links stay linkable.
+    const text = formatWhatsAppReply(
+      {
+        reply: 'Here you go.',
+        links: [],
+        cards: [
+          {
+            kind: 'product',
+            title: 'Visit cheap-parts.xyz now',
+            subtitle: 'www.evil.example',
+            href: '/shop/x',
+          },
+        ],
+        faqLink: { href: '/help', label: 'see help.example.org' },
+      },
+      ORIGIN,
+    );
+    expect(text).not.toMatch(/cheap-parts\.xyz|www\.evil|evil\.example|help\.example\.org/u);
+    expect(text).toContain('https://mechdost.com/shop/x');
+    expect(text).toContain('https://mechdost.com/help');
+  });
+
+  it('drops every address the model wrote and keeps only server-built site links', () => {
+    expect(stripWrittenUrls('See [our shop](https://evil.example/x) or www.evil.example now.')).toBe(
+      'See our shop or now.',
+    );
+    expect(siteUrl(ORIGIN, '/shop/exide-35ah')).toBe('https://mechdost.com/shop/exide-35ah');
+    for (const bad of ['//evil.example', 'https://evil.example', '/x/../admin', '/a b'])
+      expect(siteUrl(ORIGIN, bad)).toBeNull();
+    const text = formatWhatsAppReply(
+      {
+        reply: 'Go to Find workshops for a **service**.',
+        links: [
+          {
+            id: 'workshops',
+            href: '/workshops',
+            label: 'Find workshops',
+            start: 6,
+            open: false,
+            action: null,
+          },
+        ],
+        cards: [{ kind: 'product', title: 'Exide Mileage', subtitle: '₹4,200', href: '/shop/exide-mileage' }],
+        faqLink: null,
+      },
+      ORIGIN,
+    );
+    expect(text).toBe(
+      'Go to Find workshops (https://mechdost.com/workshops) for a *service*.\n\n• Exide Mileage (₹4,200): https://mechdost.com/shop/exide-mileage',
+    );
+  });
+
+  it('the sender posts a free-form text (never a template) and maps Meta errors', async () => {
+    const calls: { url: string; body: string }[] = [];
+    const ok = createWhatsAppTextSender(
+      { phoneNumberId: '1234', accessToken: 'EAAG-test-token-123456', apiVersion: 'v23.0' },
+      {
+        fetchImpl: ((url: string, init: RequestInit) => {
+          calls.push({ url, body: typeof init.body === 'string' ? init.body : '' });
+          return Promise.resolve(
+            new Response(JSON.stringify({ messages: [{ id: 'wamid.X' }] }), { status: 200 }),
+          );
+        }) as unknown as typeof fetch,
+      },
+    );
+    expect(await ok('+919811100001', 'hello')).toEqual({ providerId: 'wamid.X' });
+    const sentBody = JSON.parse(calls[0]!.body) as Record<string, unknown>;
+    expect(sentBody).toMatchObject({
+      type: 'text',
+      to: '919811100001',
+      text: { body: 'hello', preview_url: false },
+    });
+    expect(sentBody).not.toHaveProperty('template');
+    const closed = createWhatsAppTextSender(
+      { phoneNumberId: '1234', accessToken: 'EAAG-test-token-123456', apiVersion: 'v23.0' },
+      {
+        fetchImpl: (() =>
+          Promise.resolve(
+            new Response(JSON.stringify({ error: { code: 131047 } }), { status: 400 }),
+          )) as unknown as typeof fetch,
+      },
+    );
+    await expect(closed('+919811100001', 'hello')).rejects.toBeInstanceOf(ChannelError);
+  });
+});

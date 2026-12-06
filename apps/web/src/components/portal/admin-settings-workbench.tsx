@@ -32,7 +32,8 @@ export interface SettingItem {
   category: SettingsCategoryId;
   label: string;
   help: string;
-  kind: 'number' | 'switch';
+  /** `phones`: a list of numbers typed as "+91…, +91…" (e.g. the WhatsApp AI test numbers). */
+  kind: 'number' | 'switch' | 'phones';
   /** Text before the input (₹). */
   prefix?: string;
   /** Text after the input (minutes, days...). */
@@ -570,6 +571,25 @@ function Row({
             onChange={(v) => {
               onChange(item.id, v ? 'true' : 'false');
             }}
+          />
+        ) : item.kind === 'phones' ? (
+          <input
+            id={item.id}
+            type="text"
+            name={item.id}
+            // Full keyboard: phone keypads have no comma (a11y review 2026-12-06).
+            inputMode="text"
+            autoComplete="off"
+            spellCheck={false}
+            value={item.value}
+            placeholder={item.placeholder}
+            aria-invalid={item.error ? true : undefined}
+            aria-describedby={describedBy}
+            onChange={(e) => {
+              // Kept as typed: the parser explains what is wrong instead of silently dropping characters.
+              onChange(item.id, e.target.value);
+            }}
+            className="min-h-11 w-full scroll-mb-32 rounded-input border border-input-border bg-surface px-3 tabular-nums text-[15px] font-bold text-ink focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus aria-[invalid=true]:border-error tab:w-72"
           />
         ) : (
           <div className="flex min-h-11 w-fit items-center gap-2 rounded-input border border-input-border bg-surface px-3 focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus has-[[aria-invalid=true]]:border-error">
