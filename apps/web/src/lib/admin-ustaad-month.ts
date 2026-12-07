@@ -13,14 +13,8 @@ export function monthOptions(now: Date, count: number): string[] {
   return out;
 }
 
-export const MONTH_IMAGE_SIZES = {
-  portrait: { width: 1080, height: 1350 },
-  square: { width: 1080, height: 1080 },
-} as const;
-export type MonthImageFormat = keyof typeof MONTH_IMAGE_SIZES;
-
-export const isMonthImageFormat = (v: string | null): v is MonthImageFormat =>
-  v === 'portrait' || v === 'square';
+// The sizes live in a module without browser code: the server image route imports them (build fix 2026-12-08).
+export { MONTH_IMAGE_SIZES, isMonthImageFormat, type MonthImageFormat } from './ustaad/month-image';
 
 /** Fetch the PNG with the admin's token and save it; false when it did not come. */
 export async function downloadMonthImage(

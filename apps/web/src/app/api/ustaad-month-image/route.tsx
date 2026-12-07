@@ -12,7 +12,7 @@ import { MonthShareDto, type MonthShare } from '@mechdost/shared/ustaad/dto/reco
 import { recognitionInitials } from '@mechdost/shared/ustaad/recognition';
 import en from '@mechdost/shared/i18n/en.json';
 import hi from '@mechdost/shared/i18n/hi.json';
-import { MONTH_IMAGE_SIZES, isMonthImageFormat } from '@/lib/admin-ustaad-month';
+import { MONTH_IMAGE_SIZES, isMonthImageFormat } from '@/lib/ustaad/month-image';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
