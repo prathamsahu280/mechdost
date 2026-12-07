@@ -270,6 +270,42 @@ describe('pick, consent and share', () => {
   });
 });
 
+describe('second security review (2026-12-08)', () => {
+  it('an initials-only winner row carries no level and no member id', async () => {
+    const w = await call(other, 'GET', '/ustaad/month/winners');
+    const row = (
+      w.body.items as { initialsOnly: boolean; level: string | null; memberId: string | null }[]
+    )[0];
+    expect(row).toMatchObject({ initialsOnly: true, level: null, memberId: null });
+  });
+  it('the cached board drops a member at once when they withdraw the directory consent', async () => {
+    const before = await call(winner, 'GET', '/ustaad/leaderboard?period=month');
+    expect((before.body.items as { member: { id: string } }[]).map((r) => r.member.id)).toContain(
+      otherMemberId,
+    );
+    await ctx.db.insert(s.consents).values({
+      userId: other.id,
+      purpose: 'ustaad_directory',
+      granted: false,
+      noticeVersion: 'test',
+      source: 'test',
+    });
+    const after = await call(winner, 'GET', '/ustaad/leaderboard?period=month');
+    expect((after.body.items as { member: { id: string } }[]).map((r) => r.member.id)).not.toContain(
+      otherMemberId,
+    );
+    const own = await call(other, 'GET', '/ustaad/leaderboard?period=month');
+    expect(own.body.me).toMatchObject({ rank: null, reason: 'no_directory_consent' });
+  });
+  it('the badge months follow the Ustaad of the Month switch', async () => {
+    await ctx.db.insert(s.settings).values({ cityId: null, key: 'ustaad.month.enabled', value: false });
+    const r = await call(winner, 'GET', `/ustaad/members/${winnerMemberId}/month-awards`);
+    expect(r.status).toBe(404);
+    expect(r.body.error.code).toBe('USTAAD_MONTH_OFF');
+    await ctx.db.delete(s.settings).where(eq(s.settings.key, 'ustaad.month.enabled'));
+  });
+});
+
 describe('switches', () => {
   it('board off answers 404 USTAAD_BOARD_OFF', async () => {
     await ctx.db.insert(s.settings).values({ cityId: null, key: 'ustaad.leaderboard.enabled', value: false });

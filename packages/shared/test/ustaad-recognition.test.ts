@@ -108,8 +108,13 @@ describe('shortlistExclusion', () => {
   });
   it('excludes a recent winner while the no-repeat window is on', () => {
     expect(shortlistExclusion({ ...ok, monthsSinceLastWin: 3 })).toBe('recent_winner');
-    expect(shortlistExclusion({ ...ok, monthsSinceLastWin: 6 })).toBeNull();
+    // Security review 2026-12-08: "within 6 months" includes the sixth month.
+    expect(shortlistExclusion({ ...ok, monthsSinceLastWin: 6 })).toBe('recent_winner');
+    expect(shortlistExclusion({ ...ok, monthsSinceLastWin: 7 })).toBeNull();
     expect(shortlistExclusion({ ...ok, monthsSinceLastWin: 1, noRepeatMonths: 0 })).toBeNull();
+  });
+  it('never lets a member win twice in one month, even with the window off (another city)', () => {
+    expect(shortlistExclusion({ ...ok, monthsSinceLastWin: 0, noRepeatMonths: 0 })).toBe('recent_winner');
   });
   it('excludes too few active days only when the minimum is set', () => {
     expect(shortlistExclusion({ ...ok, activeDays: 2, minActiveDays: 5 })).toBe('few_active_days');

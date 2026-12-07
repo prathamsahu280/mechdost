@@ -39,13 +39,18 @@ export const ustaadHunarMonthly = pgTable(
       .references(() => ustaadMembers.id, { onDelete: 'cascade' }),
     /** First day of the IST month. */
     month: date({ mode: 'string' }).notNull(),
+    /** The city the points were earned in (security review 2026-12-08: each city's board counts only its own). */
+    cityId: uuid()
+      .notNull()
+      .references(() => cities.id, { onDelete: 'restrict' }),
     points: integer().notNull().default(0),
     updatedAt: ts().notNull().defaultNow(),
   },
   (t) => [
-    primaryKey({ columns: [t.memberId, t.month] }),
-    // The monthly board: one month, highest first (the city filter joins the member row).
-    index('ustaad_hunar_monthly_board_idx').on(t.month, t.points.desc(), t.memberId),
+    primaryKey({ columns: [t.memberId, t.month, t.cityId] }),
+    // The monthly board: one city and month, highest first.
+    index('ustaad_hunar_monthly_board_idx').on(t.cityId, t.month, t.points.desc(), t.memberId),
+    index().on(t.month),
     check('ustaad_hunar_monthly_first_day', sql`extract(day from ${t.month}) = 1`),
   ],
 );
@@ -81,7 +86,8 @@ export const ustaadMonthAwards = pgTable(
   },
   (t) => [
     uniqueIndex('ustaad_month_awards_city_month_uq').on(t.cityId, t.month),
-    index().on(t.memberId, t.month),
+    // One member never wins two cities in one month (security review 2026-12-08).
+    uniqueIndex('ustaad_month_awards_member_month_uq').on(t.memberId, t.month),
     index().on(t.month),
     index().on(t.pickedBy),
     index().on(t.coinEntryId),

@@ -21,6 +21,8 @@ export interface IzzatRecordInput {
   delta?: number;
   /** Sponsored or MechDost-authored content earns nothing (locked). */
   sponsored?: boolean;
+  /** For `reversal`: the ledger row it undoes (the monthly board books it into that row's month and city). */
+  reversesId?: string | null;
 }
 
 /** Record Izzat for a member (idempotent). Returns the points written (0 when replayed or not earned). */
@@ -46,6 +48,7 @@ export async function recordIzzat(
       sourceId: input.source.id,
       idemKey: input.idemKey,
       actorId: actor.userId,
+      reversesId: input.reason === 'reversal' ? (input.reversesId ?? null) : null,
     })
     .onConflictDoNothing({ target: ustaadIzzatLedger.idemKey })
     .returning({ id: ustaadIzzatLedger.id });

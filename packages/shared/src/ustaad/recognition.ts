@@ -111,7 +111,10 @@ export function shortlistExclusion(c: {
 }): ShortlistExclusion | null {
   if (c.activeStrikes > 0) return 'strike';
   if (c.sanctionedThisMonth) return 'sanction';
-  if (c.noRepeatMonths > 0 && c.monthsSinceLastWin !== null && c.monthsSinceLastWin < c.noRepeatMonths)
+  // Already won this month (in another city): never twice (security review 2026-12-08; unique index too).
+  if (c.monthsSinceLastWin === 0) return 'recent_winner';
+  // "Within N months" includes the Nth.
+  if (c.noRepeatMonths > 0 && c.monthsSinceLastWin !== null && c.monthsSinceLastWin <= c.noRepeatMonths)
     return 'recent_winner';
   if (c.minActiveDays > 0 && c.activeDays < c.minActiveDays) return 'few_active_days';
   return null;

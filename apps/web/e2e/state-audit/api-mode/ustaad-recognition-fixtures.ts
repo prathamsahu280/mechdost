@@ -121,7 +121,7 @@ export function ustaadMonthMocks(): Mock[] {
                 initialsOnly: true,
                 memberId: null,
                 photoMediaId: null,
-                level: 'naya' as const,
+                level: null,
               },
             ];
       return { body: { items, nextCursor: null } satisfies Out<typeof MonthHistoryDto> };

@@ -12,11 +12,13 @@ import {
   ensureUser,
   joinUstaad,
   myUstaadMonthAward,
+  overturnUstaadStrikes,
   pickUstaadOfMonth,
   retryUstaadMonthPost,
   syncRbacCatalogue,
   ustaadBoardCities,
   ustaadBoardRanked,
+  ustaadBoardStillListed,
   ustaadBoardViewerPlace,
   ustaadMonthShare,
   ustaadMonthShortlist,
@@ -25,6 +27,7 @@ import {
 } from '../src/repo';
 import * as s from '../src/schema';
 import { createTestDb, type TestDb } from '../src/testing';
+import { istMonthOf, istMonthStartUtc, previousIstMonth } from '@mechdost/shared/ustaad/recognition';
 import { seedServiceFixture, type Fixture } from './service-fixture';
 
 let db: TestDb;
@@ -108,12 +111,19 @@ async function earn(memberId: string, delta: number, at: string, reason = 'best_
     .where(eq(s.ustaadMemberCounters.memberId, memberId));
 }
 
-const monthPoints = async (memberId: string, month: string) => {
-  const [r] = await db
+/** The member's points in a month across cities (null = no row at all). */
+const monthPoints = async (memberId: string, month: string, cityId?: string) => {
+  const rows = await db
     .select({ p: s.ustaadHunarMonthly.points })
     .from(s.ustaadHunarMonthly)
-    .where(and(eq(s.ustaadHunarMonthly.memberId, memberId), eq(s.ustaadHunarMonthly.month, `${month}-01`)));
-  return r?.p ?? null;
+    .where(
+      and(
+        eq(s.ustaadHunarMonthly.memberId, memberId),
+        eq(s.ustaadHunarMonthly.month, `${month}-01`),
+        cityId ? eq(s.ustaadHunarMonthly.cityId, cityId) : sql`true`,
+      ),
+    );
+  return rows.length ? rows.reduce((a, r) => a + r.p, 0) : null;
 };
 
 let staff: string;
@@ -453,5 +463,132 @@ describe('consent is honoured everywhere (security review 2026-12-08)', () => {
     const body = await postOf(oct.award.postId);
     expect(body).not.toContain('Anil Yadav');
     expect(body).toContain('A. Y.');
+  });
+});
+
+describe('second security review (2026-12-08)', () => {
+  it('an overturned strike gives the points back in the strike’s month, never in the month of the appeal', async () => {
+    const m = await member('Appeal Wala');
+    const now = istMonthOf(new Date());
+    const old = previousIstMonth(previousIstMonth(now));
+    const at = new Date(istMonthStartUtc(old).getTime() + 5 * 86_400_000);
+    await earn(m.memberId, 30, at.toISOString());
+    const [action] = await db
+      .insert(s.ustaadModerationActions)
+      .values({
+        targetType: 'member',
+        targetId: m.memberId,
+        action: 'strike',
+        reasonCode: 'spam',
+        actorId: staff,
+      })
+      .returning({ id: s.ustaadModerationActions.id });
+    const [strike] = await db
+      .insert(s.ustaadStrikes)
+      .values({ memberId: m.memberId, reasonCode: 'spam', izzatDelta: -50, actionId: action?.id ?? null })
+      .returning({ id: s.ustaadStrikes.id });
+    await db.insert(s.ustaadIzzatLedger).values({
+      memberId: m.memberId,
+      delta: -50,
+      reasonCode: 'strike',
+      sourceType: 'strike',
+      sourceId: strike?.id ?? null,
+      idemKey: `strike:${strike?.id ?? ''}`,
+      createdAt: at,
+    });
+    expect(await monthPoints(m.memberId, old)).toBe(-20);
+    await overturnUstaadStrikes(t(), {
+      actionIds: [action?.id ?? ''],
+      staffUserId: staff,
+      appealTicketId: null,
+    });
+    expect(await monthPoints(m.memberId, old)).toBe(30);
+    expect(await monthPoints(m.memberId, now)).toBeNull();
+  });
+
+  it('a positive reversal or correction without a link never lands in the current month', async () => {
+    const m = await member('Unlinked Wala');
+    const now = istMonthOf(new Date());
+    await earn(m.memberId, 40, new Date().toISOString(), 'reversal');
+    await earn(m.memberId, 25, new Date().toISOString(), 'correction');
+    expect(await monthPoints(m.memberId, now)).toBeNull();
+  });
+
+  it('points belong to the city they were earned in; a member who moved is on neither old nor new board twice', async () => {
+    const m = await member('Mover Wala');
+    await earn(m.memberId, 70, '2026-11-15T06:00:00Z');
+    expect(await monthPoints(m.memberId, NOV, f.raipur)).toBe(70);
+    // Moves to Bhilai and earns there in the same month.
+    await db
+      .update(s.ustaadMembers)
+      .set({ cityId: f.bhilai, pincode: '490001' })
+      .where(eq(s.ustaadMembers.id, m.memberId));
+    await earn(m.memberId, 15, '2026-11-20T06:00:00Z');
+    expect(await monthPoints(m.memberId, NOV, f.bhilai)).toBe(15);
+    expect(await monthPoints(m.memberId, NOV, f.raipur)).toBe(70);
+    const raipur = await ustaadBoardRanked(
+      t(),
+      { cityId: f.raipur, period: 'month', month: NOV, pincode: null },
+      1,
+    );
+    expect(raipur.map((r) => r.memberId)).not.toContain(m.memberId);
+    const bhilai = await ustaadBoardRanked(
+      t(),
+      { cityId: f.bhilai, period: 'month', month: NOV, pincode: null },
+      1,
+    );
+    expect(bhilai.find((r) => r.memberId === m.memberId)?.points).toBe(15);
+  });
+
+  it('one member never wins two cities in one month', async () => {
+    // Ramesh won Raipur for November; he moves to Bhilai and earns there in November.
+    await db
+      .update(s.ustaadMembers)
+      .set({ cityId: f.bhilai, pincode: '490001' })
+      .where(eq(s.ustaadMembers.id, ramesh.memberId));
+    await earn(ramesh.memberId, 90, '2026-11-25T06:00:00Z');
+    const list = await ustaadMonthShortlist(
+      t(),
+      { scope: ALL, canPick: true },
+      { city: 'BHI', month: NOV },
+      NOW,
+    );
+    expect(list.items.find((r) => r.memberId === ramesh.memberId)?.excluded).toBe('recent_winner');
+    await expect(
+      pickUstaadOfMonth(
+        t(),
+        { userId: staff, scope: ALL },
+        { city: 'BHI', month: NOV, memberId: ramesh.memberId },
+        NOW,
+      ),
+    ).rejects.toMatchObject({ code: 'USTAAD_MONTH_NOT_ELIGIBLE' });
+    await expect(
+      db.insert(s.ustaadMonthAwards).values({
+        cityId: f.bhilai,
+        month: `${NOV}-01`,
+        memberId: ramesh.memberId,
+        coins: 0,
+        snapshot: { schema_version: 1 },
+        pickedBy: staff,
+      }),
+    ).rejects.toThrow();
+    await db
+      .update(s.ustaadMembers)
+      .set({ cityId: f.raipur, pincode: '492001' })
+      .where(eq(s.ustaadMembers.id, ramesh.memberId));
+  });
+
+  it('the cached board is re-checked for the page: a withdrawn consent drops the member at once', async () => {
+    const m = await member('Withdraw Wala');
+    await earn(m.memberId, 33, '2026-11-12T06:00:00Z');
+    expect([...(await ustaadBoardStillListed(t(), [m.memberId]))]).toEqual([m.memberId]);
+    await db.insert(s.consents).values({
+      userId: m.userId,
+      purpose: 'ustaad_directory',
+      granted: false,
+      noticeVersion: 'x',
+      source: 'test',
+    });
+    expect([...(await ustaadBoardStillListed(t(), [m.memberId]))]).toEqual([]);
   });
 });

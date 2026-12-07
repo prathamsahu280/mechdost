@@ -73,7 +73,8 @@ export const MonthWinnerDto = z.object({
   /** Only with consent; the card opens the profile. */
   memberId: z.uuid().nullable(),
   photoMediaId: z.uuid().nullable(),
-  level: z.enum(USTAAD_LEVELS),
+  /** Null for an initials-only winner. */
+  level: z.enum(USTAAD_LEVELS).nullable(),
 });
 export type MonthWinner = z.infer<typeof MonthWinnerDto>;
 

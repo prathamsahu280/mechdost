@@ -13,6 +13,7 @@ import {
   ustaadBlockedIdsOf,
   ustaadBoardCities,
   ustaadBoardSettings,
+  ustaadBoardStillListed,
   ustaadBoardViewerPlace,
   ustaadCityByCode,
   ustaadMemberCards,
@@ -168,13 +169,19 @@ export function ustaadRecognitionRoutes(deps: AppDeps) {
       const blocked = member ? await ustaadBlockedIdsOf(deps.db, member.id) : new Set<string>();
       const listed = ranked.slice(0, s.size).filter((x) => !blocked.has(x.memberId));
       const page = sliceBoard(listed, q.cursor, PAGE);
+      // The ranked list is cached a minute: re-check the page's members (and the viewer) now, so a withdrawn consent,
+      // a ban or a restriction drops them at once (security review 2026-12-08).
+      const still = await ustaadBoardStillListed(deps.db, [
+        ...page.items.map((x) => x.memberId),
+        ...(member ? [member.id] : []),
+      ]);
       const cards = await ustaadMemberCards(
         deps.db,
-        page.items.map((x) => x.memberId),
+        page.items.filter((x) => still.has(x.memberId)).map((x) => x.memberId),
       );
       let me: Board['me'] = null;
       if (member) {
-        const hit = ranked.find((x) => x.memberId === member.id);
+        const hit = still.has(member.id) ? ranked.find((x) => x.memberId === member.id) : undefined;
         me = hit
           ? { rank: hit.rank, hunar: hit.points, reason: null }
           : { rank: null, ...(await ustaadBoardViewerPlace(deps.db, member.id, key, s.minHunar)) };
@@ -220,6 +227,7 @@ export function ustaadRecognitionRoutes(deps: AppDeps) {
       return c.json(await ustaadMonthWinners(deps.db, { cityId: city?.id ?? null, cursor: q.cursor }), 200);
     })
     .openapi(r.memberAwards, async (c) => {
+      await monthOn();
       const { memberId } = c.req.valid('param');
       // Security review 2026-12-08: someone else's filter sees only the wins the winner agreed to show; the member
       // and staff readers see all (the badge on the member's own card shows every month).

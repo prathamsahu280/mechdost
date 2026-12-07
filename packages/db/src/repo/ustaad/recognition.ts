@@ -142,7 +142,8 @@ export async function ustaadBoardRanked(tx: Tx, key: BoardKey, minHunar: number)
     key.period === 'month'
       ? await tx.execute(sql`select m.id as member_id, h.points as points
           from ustaad_hunar_monthly h join ustaad_members m on m.id = h.member_id
-          where h.month = ${monthDate(key.month)}::date and m.city_id = ${key.cityId}::uuid and ${pin}
+          where h.month = ${monthDate(key.month)}::date and h.city_id = ${key.cityId}::uuid
+            and m.city_id = ${key.cityId}::uuid and ${pin}
             and h.points >= ${minHunar} and h.points > 0 and ${listableSql}`)
       : await tx.execute(sql`select m.id as member_id, k.izzat as points
           from ustaad_members m join ustaad_member_counters k on k.member_id = m.id
@@ -179,7 +180,7 @@ export async function ustaadBoardViewerPlace(
   const res = await tx.execute(sql`select m.city_id, m.official, m.status, m.restricted_mode,
       m.verification_state, ${directoryConsentSql} as consent, k.izzat,
       coalesce((select h.points from ustaad_hunar_monthly h where h.member_id = m.id
-        and h.month = ${monthDate(key.month)}::date), 0) as month_points
+        and h.month = ${monthDate(key.month)}::date and h.city_id = ${key.cityId}::uuid), 0) as month_points
     from ustaad_members m left join ustaad_member_counters k on k.member_id = m.id where m.id = ${memberId}::uuid`);
   const r = rowsOf<{
     city_id: string;
@@ -319,7 +320,7 @@ async function shortlistRows(
         and l.reason_code = 'helpful_received'
         and l.created_at >= ${from}::timestamptz and l.created_at < ${to}::timestamptz) as helped,
       (select count(distinct (l.created_at at time zone 'Asia/Kolkata')::date) from ustaad_izzat_ledger l
-        where l.member_id = m.id and l.delta > 0
+        where l.member_id = m.id and l.delta > 0 and l.reason_code not in ('reversal', 'correction')
         and l.created_at >= ${from}::timestamptz and l.created_at < ${to}::timestamptz) as days,
       (select count(*) from ustaad_strikes st where st.member_id = m.id and st.status = 'active') as strikes,
       (select count(*) from ustaad_moderation_actions a where a.target_type = 'member' and a.target_id = m.id
@@ -328,7 +329,8 @@ async function shortlistRows(
        + (select count(*) from ustaad_strikes st where st.member_id = m.id
         and st.created_at >= ${from}::timestamptz and st.created_at < ${to}::timestamptz) as sanctions,
       (select to_char(max(w.month), 'YYYY-MM') from ustaad_month_awards w
-        where w.member_id = m.id and w.month < ${monthDate(month)}::date) as last_win
+        where w.member_id = m.id and w.month <= ${monthDate(month)}::date
+          and not (w.month = ${monthDate(month)}::date and w.city_id = ${city.id}::uuid)) as last_win
       from ustaad_members m where m.id in (${idList})`),
   );
   const byId = new Map(facts.map((f) => [f.member_id, f]));
@@ -849,7 +851,8 @@ export async function ustaadMonthWinners(
         initialsOnly: n.initialsOnly,
         memberId: n.initialsOnly ? null : m.id,
         photoMediaId: n.initialsOnly ? null : m.photoMediaId,
-        level: m.level as UstaadLevel,
+        // Initials-only rows carry nothing that narrows down who it is (security review 2026-12-08).
+        level: n.initialsOnly ? null : (m.level as UstaadLevel),
       };
     }),
     nextCursor: rows.length > limit && last ? histCursor(last.a.month.slice(0, 7), last.a.id) : null,
@@ -920,4 +923,20 @@ export async function ustaadMemberPin(tx: Tx, memberId: string): Promise<string 
     .where(eq(ustaadMembers.id, memberId))
     .limit(1);
   return m?.pincode ?? null;
+}
+
+/**
+ * Which of these members may still be listed right now (security review 2026-12-08): the ranked list is cached a
+ * minute, so the page's ≤ 20 ids are re-checked (consent withdrawn, banned, restricted, unverified) before cards go out.
+ */
+export async function ustaadBoardStillListed(tx: Tx, ids: readonly string[]): Promise<Set<string>> {
+  if (ids.length === 0) return new Set();
+  const list = sql.join(
+    ids.map((i) => sql`${i}::uuid`),
+    sql`, `,
+  );
+  const res = await tx.execute(
+    sql`select m.id from ustaad_members m where m.id in (${list}) and ${listableSql}`,
+  );
+  return new Set(rowsOf<{ id: string }>(res).map((r) => r.id));
 }

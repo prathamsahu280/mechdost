@@ -1,5 +1,5 @@
 {
-  "id": "e87234f4-5505-4fbc-b4e0-ae33e839807f",
+  "id": "6a64e30d-71e5-4736-b507-733acd2b0608",
   "prevId": "976c3875-9765-406d-9476-e548e269a994",
   "version": "7",
   "dialect": "postgresql",
@@ -27462,6 +27462,18 @@
           "primaryKey": false,
           "notNull": false
         },
+        "reverses_id": {
+          "name": "reverses_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "city_id": {
+          "name": "city_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -27484,6 +27496,36 @@
           "isUnique": false,
           "concurrently": false,
           "method": "brin",
+          "with": {}
+        },
+        "ustaad_izzat_ledger_reverses_id_index": {
+          "name": "ustaad_izzat_ledger_reverses_id_index",
+          "columns": [
+            {
+              "expression": "reverses_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "ustaad_izzat_ledger_city_id_index": {
+          "name": "ustaad_izzat_ledger_city_id_index",
+          "columns": [
+            {
+              "expression": "city_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
           "with": {}
         },
         "ustaad_izzat_ledger_idem_uq": {
@@ -27564,12 +27606,42 @@
           ],
           "onDelete": "set null",
           "onUpdate": "no action"
+        },
+        "ustaad_izzat_ledger_reverses_id_ustaad_izzat_ledger_id_fk": {
+          "name": "ustaad_izzat_ledger_reverses_id_ustaad_izzat_ledger_id_fk",
+          "tableFrom": "ustaad_izzat_ledger",
+          "tableTo": "ustaad_izzat_ledger",
+          "columnsFrom": [
+            "reverses_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "ustaad_izzat_ledger_city_id_cities_id_fk": {
+          "name": "ustaad_izzat_ledger_city_id_cities_id_fk",
+          "tableFrom": "ustaad_izzat_ledger",
+          "tableTo": "cities",
+          "columnsFrom": [
+            "city_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
+        "ustaad_izzat_ledger_reverses_reason": {
+          "name": "ustaad_izzat_ledger_reverses_reason",
+          "value": "\"ustaad_izzat_ledger\".\"reverses_id\" is null or \"ustaad_izzat_ledger\".\"reason_code\" = 'reversal'"
+        },
         "ustaad_izzat_ledger_reason_valid": {
           "name": "ustaad_izzat_ledger_reason_valid",
           "value": "\"ustaad_izzat_ledger\".\"reason_code\" in ('answer_posted','best_answer','helpful_received','post_useful_received','follower_gained','video_completed','strike','reversal','correction')"
@@ -36874,6 +36946,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "city_id": {
+          "name": "city_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
         "points": {
           "name": "points",
           "type": "integer",
@@ -36894,6 +36972,12 @@
           "name": "ustaad_hunar_monthly_board_idx",
           "columns": [
             {
+              "expression": "city_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
               "expression": "month",
               "isExpression": false,
               "asc": true,
@@ -36907,6 +36991,21 @@
             },
             {
               "expression": "member_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "ustaad_hunar_monthly_month_index": {
+          "name": "ustaad_hunar_monthly_month_index",
+          "columns": [
+            {
+              "expression": "month",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -36931,14 +37030,28 @@
           ],
           "onDelete": "cascade",
           "onUpdate": "no action"
+        },
+        "ustaad_hunar_monthly_city_id_cities_id_fk": {
+          "name": "ustaad_hunar_monthly_city_id_cities_id_fk",
+          "tableFrom": "ustaad_hunar_monthly",
+          "tableTo": "cities",
+          "columnsFrom": [
+            "city_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
-        "ustaad_hunar_monthly_member_id_month_pk": {
-          "name": "ustaad_hunar_monthly_member_id_month_pk",
+        "ustaad_hunar_monthly_member_id_month_city_id_pk": {
+          "name": "ustaad_hunar_monthly_member_id_month_city_id_pk",
           "columns": [
             "member_id",
-            "month"
+            "month",
+            "city_id"
           ]
         }
       },
@@ -37074,8 +37187,8 @@
           "method": "btree",
           "with": {}
         },
-        "ustaad_month_awards_member_id_month_index": {
-          "name": "ustaad_month_awards_member_id_month_index",
+        "ustaad_month_awards_member_month_uq": {
+          "name": "ustaad_month_awards_member_month_uq",
           "columns": [
             {
               "expression": "member_id",
@@ -37090,7 +37203,7 @@
               "nulls": "last"
             }
           ],
-          "isUnique": false,
+          "isUnique": true,
           "concurrently": false,
           "method": "btree",
           "with": {}

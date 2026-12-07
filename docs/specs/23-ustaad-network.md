@@ -722,7 +722,7 @@ cursor is a position in that snapshot, so pages never repeat or skip while scrol
   Invariants (server-side, 422 `SETTING_INVARIANT`): `hide_below ≥ 5`, `hide_below < exact_from`. Members see bands;
   staff with `ustaad:read` see exact counts. No radius counts anywhere. Refresh nightly only.
 
-### 9.7 Area leaderboard (founder 2026-12-08; built 2026-12-08, migration `0147_ustaad_leaderboard_month`)
+### 9.7 Area leaderboard (founder 2026-12-08; built 2026-12-08, migration `0148_ustaad_leaderboard_month`)
 
 "Raipur / Durg / Bhilai / <area> के टॉप उस्ताद": local pride, research `docs/research/ustaad-recognition.md`.
 
@@ -755,6 +755,16 @@ area&city=BHI`). Each row: rank (top three ringed in the medal metals, the numbe
 - **Admin:** Admin → Mechanic Network → Settings → Levels: `ustaad.leaderboard.enabled` (on), `.min_hunar` (1),
   `.size` (50).
 
+- **Second security review (2026-12-08), as built:** (1) every ledger row carries the member's city when it was written
+  (`city_id`, set by a `BEFORE INSERT` trigger) and a reversal carries the row it undoes (`reverses_id`; strike
+  overturns and Kaam ka reversals set it). The monthly roll-up is keyed (member, month, **city**) and books a reversal
+  into the month and city of the undone row, so an overturned strike never becomes points in the month of the appeal; a
+  positive reversal or correction with no link is left out of the monthly board (all time keeps it); "active days"
+  count only earning rows. Each city's board counts only points earned in that city, by members who are in the city
+  now. The backfill links old strike and Kaam ka reversals by their idempotency keys. (2) The cached list is
+  re-checked for the page's members and the viewer (consent withdrawn, banned, restricted, unverified drop at once).
+  (3) Constraints on existing tables are added `NOT VALID` and validated at the end of the migration.
+
 ### 9.8 Ustaad of the Month (founder 2026-12-08; built 2026-12-08)
 
 Research and extras: `docs/research/ustaad-recognition.md`.
@@ -764,13 +774,14 @@ Research and extras: `docs/research/ustaad-recognition.md`.
   yet is marked). The month's board (same listing rules as § 9.7) with monthly Hunar, best answers in the month, helpful
   % (answers that got a helpful vote this month ÷ answers posted this month), active days (IST days with Hunar earned),
   active strikes; up to `ustaad.month.shortlist_size` (10) eligible, plus the excluded among them with the reason:
-  active strike, a sanction or strike this month, won within `ustaad.month.no_repeat_months` (6; 0 = off), fewer
+  active strike, a sanction or strike this month, won within `ustaad.month.no_repeat_months` (6, the sixth month included; 0 = off; a win in another city the same month always excludes), fewer
   active days than `ustaad.month.min_active_days` (0 = off).
 - **Pick:** `POST /v1/admin/ustaad/month/awards {city, month, memberId, note?}` (`ustaad:recognition`, **super admin
   only by default**, Q-UOTM-1), inline confirm on the screen (no modal). Only a closed month (`ustaad.month.allow_current`
   off by default), only a shortlisted, not excluded member, never the picker themselves. One transaction under a
   per-city-month advisory lock: `ustaad_month_awards` row (**unique (city_id, month)** = one winner; a second pick 409
-  `USTAAD_MONTH_TAKEN`), snapshot of the shortlist numbers and runner-up ids, Coins via `grantStaffCoins` (spec 20:
+  `USTAAD_MONTH_TAKEN`; **unique (member_id, month)** = one member never wins two cities in a month, security review
+  2026-12-08, and a member who already won elsewhere that month shows as excluded), snapshot of the shortlist numbers and runner-up ids, Coins via `grantStaffCoins` (spec 20:
   `adjust`, reason `ustaad_of_month`, key `uotm:<city>:<month>`, amount `ustaad.month.coins` default 500), badge
   `ustaad_of_month` (`ustaad_badges` row seeded by the migration, rule kind `staff_award`, never awarded by the badge
   job), the appreciation post, the notice `ustaad.month_winner` (bell, outbox; en + hi in `notify.ustaad_month_winner`),
@@ -788,14 +799,18 @@ Research and extras: `docs/research/ustaad-recognition.md`.
   `consents` row and moves every award of the member to the answer. **Security review 2026-12-08:** every appreciation
   post that names the member, as winner or as runner-up (ids in the award snapshot), is re-rendered on each answer;
   `GET /v1/ustaad/members/{id}/month-awards` shows someone else only the wins they agreed to show (the member and staff
-  readers see all); the winners list never carries the member id or photo of an initials-only winner.
+  readers see all, and the route follows `ustaad.month.enabled`); the winners list never carries the member id, photo
+  or level of an initials-only winner.
 - **Badge on the card:** the `ustaad_of_month` medal in the medal case; the months come from
   `GET /v1/ustaad/members/{id}/month-awards` ("Ustaad of the Month · November 2026").
 - **Instagram image:** the admin downloads 1080 × 1350 or 1080 × 1080 PNG from the web route
   `/api/ustaad-month-image?award=&format=portrait|square` (`next/og`, part of Next, no new dependency; Manrope 800 and
   Noto Sans Devanagari 700 woff copied under `apps/web/assets/fonts`, OFL). The admin's browser sends its own token;
   the route reads `GET /v1/admin/ustaad/month/awards/{id}/share` with it (the API checks permission and city) and draws
-  the name or initials, the photo only with consent (a 10-minute signed URL), month and city in both languages.
+  the name or initials, the photo only with consent (a 10-minute signed URL, fetched only from the media origins in
+  `NEXT_PUBLIC_USTAAD_MEDIA_ORIGINS` / `NEXT_PUBLIC_SUPABASE_URL`, no redirects, 5 s timeout), month and city in both
+  languages. The PNG answers `cache-control: private, no-store` (lowercase key: `next/og` sets a public, immutable
+  default).
   Captions en + hi (`ustaad.month.caption`) are shown editable with Copy; the admin posts by hand. Nothing is posted
   anywhere automatically.
 - **History:** `/ustaad/month` (members, staff readers): the member's own award first, then past winners newest first,

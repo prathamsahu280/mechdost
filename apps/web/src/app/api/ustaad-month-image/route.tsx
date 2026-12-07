@@ -38,11 +38,36 @@ async function share(auth: string, awardId: string): Promise<MonthShare | number
   return parsed.success ? parsed.data : 502;
 }
 
-/** A photo only from the API's short-lived signed URL (https), never anything else. */
+/** The media origins a signed photo URL may point at (R2 / Supabase Storage; the same list the CSP uses). */
+function mediaOrigins(): Set<string> {
+  const list = [
+    ...(process.env.NEXT_PUBLIC_USTAAD_MEDIA_ORIGINS ?? '').split(','),
+    process.env.NEXT_PUBLIC_SUPABASE_URL ?? '',
+  ];
+  const out = new Set<string>();
+  for (const raw of list) {
+    try {
+      const u = new URL(raw.trim());
+      if (u.protocol === 'https:') out.add(u.origin);
+    } catch {
+      // Not a URL: skipped.
+    }
+  }
+  return out;
+}
+
+/** A photo only from the API's short-lived signed URL on a media origin; no redirects, 5 s at most. */
 async function photoData(url: string | null): Promise<string | null> {
   if (!url?.startsWith('https://')) return null;
+  let origin: string;
   try {
-    const res = await fetch(url, { cache: 'no-store' });
+    origin = new URL(url).origin;
+  } catch {
+    return null;
+  }
+  if (!mediaOrigins().has(origin)) return null;
+  try {
+    const res = await fetch(url, { cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(5000) });
     const type = res.headers.get('content-type') ?? '';
     if (!res.ok || !/^image\/(jpeg|webp|png)$/.test(type)) return null;
     const bytes = Buffer.from(await res.arrayBuffer());
@@ -149,7 +174,8 @@ export async function GET(req: Request): Promise<Response> {
         { name: 'Manrope', data: latin, weight: 800, style: 'normal' },
         { name: 'Noto Sans Devanagari', data: deva, weight: 700, style: 'normal' },
       ],
-      headers: { 'Cache-Control': 'private, no-store' },
+      // Lowercase: next/og sets `cache-control` (public, immutable, a year) and spreads ours over it (review 2026-12-08).
+      headers: { 'cache-control': 'private, no-store' },
     },
   );
 }

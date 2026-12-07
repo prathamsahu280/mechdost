@@ -4,7 +4,7 @@ Built: `/ustaad/leaderboard` (this month / all time, whole city / my area, city 
 action), `/ustaad/month` (winners, own award and name/photo consent), winner card on network home, "Top Ustaads" in
 More and on Discover, Admin → Mechanic Network → Ustaad of the Month (shortlist, inline pick, post retry, image
 downloads 1080×1350 / 1080×1080 via `next/og`, editable captions), settings in Levels. Migration
-`0147_ustaad_leaderboard_month` (monthly roll-up + trigger + backfill, awards with unique (city, month), consent purpose
+`0148_ustaad_leaderboard_month` (renumbered: builder A has 0147) (monthly roll-up + trigger + backfill, awards with unique (city, month), consent purpose
 `ustaad_public_recognition`, coin reason `ustaad_of_month`, badge `ustaad_of_month`). Security review fixes (member
 filter, runner-up consent) and a11y review fixes in the branch. Docs: spec 23 § 9.7 / § 9.8, spec 12, spec 20, research
 `ustaad-recognition.md`, decisions 2026-12-08 "as built", Q-UOTM-1…4. Not pushed, not run against the real database,

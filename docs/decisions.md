@@ -5736,3 +5736,10 @@ calls (queued where the founder may differ):
 - **Advisor brief (key lines):** "Coins are discount-only; grants super admin only → keep the pick with the super
   admin." "One winner per city-month: unique index, not an app check." "Consent per purpose before a name or photo
   goes public." "Cities from data, never hard-coded." "No new dependency: next/og ships with Next."
+- **Second security review (same day):** the monthly board is keyed by the city where the points were earned (ledger
+  `city_id` set by a trigger); reversals carry `reverses_id` and are booked into the undone row's month and city;
+  unlinked positive reversals and corrections stay out of the monthly board; one member never wins two cities in a
+  month (unique index; "within N months" includes the Nth); the cached board is re-checked per page; the image route
+  overrides `next/og`'s public cache header and fetches photos only from the media origins; constraints on existing
+  tables are added `NOT VALID` then validated. Migration renumbered to `0148_ustaad_leaderboard_month` (builder A has
+  0147).

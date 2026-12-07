@@ -153,7 +153,7 @@ availableAt }` (from that part's `coin_rewards`: order + first-order rewards, sc
 
 The Ustaad of the Month winner gets MechDost Coins through `grantStaffCoins` (`packages/db/src/repo/coins.ts`): kind
 `adjust`, reason code **`ustaad_of_month`** (`COIN_GRANT_REASONS`, added to `COIN_REASON_CODES` and the ledger CHECK in
-migration 0147; not offered on the manual adjust screen), `created_by` = the super admin who picked, idempotency key
+migration 0148; not offered on the manual adjust screen), `created_by` = the super admin who picked, idempotency key
 `uotm:<cityId>:<YYYY-MM>` (a retry or a second click grants nothing new), the usual expiry (`coins.expiry_days`),
 `audit_log` `coins.granted`. Amount = setting `ustaad.month.coins` (default 500, 0–5,000; 0 = badge and post only),
 read at pick time, never typed by the picker. Not subject to `coins.adjust_daily_cap` (one grant per city and month by
