@@ -46,6 +46,7 @@ export function MonthView() {
   async function loadMore() {
     if (!next || !items) return null;
     setBusy(true);
+    setMoreError(null);
     const r = await fetchWinners(locale, next);
     setBusy(false);
     if (!r.ok) {
@@ -69,7 +70,7 @@ export function MonthView() {
         <MyAwardCard always />
       </MemberOnly>
       {error ? (
-        <LoadFailed message={t('consent_error')} onRetry={() => void load()} />
+        <LoadFailed message={t('history_error')} onRetry={() => void load()} />
       ) : items === null ? (
         <LoadingBlock />
       ) : items.length === 0 ? (
@@ -81,10 +82,16 @@ export function MonthView() {
         </div>
       ) : (
         <section aria-labelledby="ustaad-month-list" className="grid gap-3">
-          <h2 id="ustaad-month-list" ref={listHead} tabIndex={-1} className="sr-only">
+          <h2
+            id="ustaad-month-list"
+            ref={listHead}
+            tabIndex={-1}
+            className="sr-only focus-visible:not-sr-only focus-visible:outline-3 focus-visible:outline-focus"
+          >
             {t('history_title')}
           </h2>
-          <ul className="grid gap-2">
+          {/* role=list: Safari drops list semantics when the bullets are removed (a11y review 2026-12-08). */}
+          <ul role="list" className="grid gap-2">
             {items.map((w) => (
               <WinnerRow key={w.awardId} w={w} />
             ))}
@@ -135,6 +142,9 @@ export function MyAwardCard({ always = false }: { always?: boolean }) {
   const [note, setNote] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
+  // Answered here: the card stays (with the saved note) so the answer is announced and focus has a place to go.
+  const [answered, setAnswered] = useState(false);
+  const head = useRef<HTMLHeadingElement>(null);
   const shown = useRef(false);
 
   useEffect(() => {
@@ -153,7 +163,7 @@ export function MyAwardCard({ always = false }: { always?: boolean }) {
     track('ustaad_month_winner_card_shown', {});
   }, [award]);
 
-  if (!award || (!always && award.consent !== 'asked')) return null;
+  if (!award || (!always && !answered && award.consent !== 'asked')) return null;
 
   async function answer(granted: boolean) {
     if (!award || busy) return;
@@ -166,7 +176,9 @@ export function MyAwardCard({ always = false }: { always?: boolean }) {
       return;
     }
     setAward(r.data.award);
+    setAnswered(true);
     setNote(granted ? t('consent_saved_yes') : t('consent_saved_no'));
+    requestAnimationFrame(() => head.current?.focus());
   }
 
   const month = monthWords(award.month, locale);
@@ -174,7 +186,9 @@ export function MyAwardCard({ always = false }: { always?: boolean }) {
     <section aria-labelledby="ustaad-my-award" className={`${card} grid gap-3 border-accent`}>
       <h2
         id="ustaad-my-award"
-        className="flex items-center gap-2 font-heading text-[18px] font-extrabold text-ink"
+        ref={head}
+        tabIndex={-1}
+        className="flex items-center gap-2 focus-visible:outline-3 focus-visible:outline-focus font-heading text-[18px] font-extrabold text-ink"
       >
         <Trophy aria-hidden="true" className="size-6 shrink-0 text-accent-soft-text" />
         {t('card_title', { month })}

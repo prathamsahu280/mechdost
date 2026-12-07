@@ -5705,3 +5705,34 @@ offer the matching products as a list; tapping one shows its details and a link 
 - **Advisor brief (key lines):** "Store only the row id, validated; unknown ids go to the normal answer path." "Row
   text is catalogue text: neutralise it." "Avoid a migration on a crowded branch set; record why." "Product pages are
   `/shop/<slug>`."
+
+## 2026-12-08 — Area leaderboard and Ustaad of the Month: as built (builder D; founder batch 2026-12-08)
+
+Spec 23 § 9.7, § 9.8; research `docs/research/ustaad-recognition.md`; design
+`docs/superpowers/specs/2026-12-08-ustaad-leaderboard-month-design.md`. Founder rulings in the entry above; builder
+calls (queued where the founder may differ):
+
+- **Monthly totals are a trigger-kept roll-up** (`ustaad_hunar_monthly`, `AFTER INSERT` on the append-only ledger, one
+  upsert, backfilled): chosen over a per-request ledger sum (cost grows with the ledger) and a nightly snapshot (stale,
+  needs a schedule). A reversal counts in the month it is written.
+- **Ties:** equal Hunar → the member who joined first (member id) comes first; ranks are distinct positions; the screen
+  says so.
+- **Listed:** verified, active, unrestricted, non-official, latest `ustaad_directory` consent granted, Hunar ≥
+  `ustaad.leaderboard.min_hunar` (default 1). Area = the member's PIN.
+- **Pick permission:** new `ustaad:recognition`, **super admin only by default**, because the pick grants Coins and
+  coin grants are super admin only (user 2026-11-14); community managers and city staff see the shortlist (Q-UOTM-1).
+- **Coins:** new staff-grant path `grantStaffCoins` (reason code `ustaad_of_month`, key per city and month, amount from
+  the setting, no daily cap). Discount only, never cash (spec 20).
+- **New DPDP purpose `ustaad_public_recognition`:** name and photo public only after the winner's yes; initials and no
+  photo until then; changeable any time; posts naming the member (as winner or runner-up) are re-rendered on every
+  answer (security review 2026-12-08); someone else's badge-months view shows only consented wins.
+- **Appreciation post** is MechDost-authored by an active `official` member; without one the pick succeeds and the
+  admin creates the post later (Q-UOTM-4).
+- **Instagram image** rendered by a Next.js route with `next/og` (bundled with Next; no new dependency). Two OFL woff
+  fonts copied to `apps/web/assets/fonts` (the fontsource files already in the lockfile for the API).
+- **Extras:** built behind switches: no repeat winner within 6 months (on, 0 = off), minimum active days (off), runner-up
+  mentions (off), picking before the month ends (off). Queued: member nominations, "Rising Chhotu" newcomer award,
+  felicitation visit (Q-UOTM-2, Q-UOTM-3).
+- **Advisor brief (key lines):** "Coins are discount-only; grants super admin only → keep the pick with the super
+  admin." "One winner per city-month: unique index, not an app check." "Consent per purpose before a name or photo
+  goes public." "Cities from data, never hard-coded." "No new dependency: next/og ships with Next."

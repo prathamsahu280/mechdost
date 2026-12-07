@@ -1,7 +1,7 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
-import { useCallback, useEffect, useId, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { ConsoleCaps } from '@mechdost/shared/ustaad/dto/console';
 import {
   AdminAwardsDto,
@@ -46,13 +46,27 @@ export function MonthSection({ caps, headId }: { caps: ConsoleCaps; headId: stri
   const [data, setData] = useState<Shortlist | null>(null);
   const [error, setError] = useState<CommonErrorKey | null>(null);
   const [status, setStatus] = useState('');
+  const [failure, setFailure] = useState('');
   const [confirm, setConfirm] = useState<ShortlistRow | null>(null);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [history, setHistory] = useState<AdminMonthAward[]>([]);
+  // A11y review 2026-12-08: focus moves into the inline confirm, back to its Pick button on Cancel, and to the
+  // section heading after a pick; a refresh keeps the old table on screen instead of unmounting it.
+  const pickButtons = useRef(new Map<string, HTMLButtonElement>());
+  const confirmText = useRef<HTMLParagraphElement>(null);
+  const nameOf = (r: Pick<ShortlistRow, 'displayName' | 'displayNameHi'>) =>
+    locale === 'hi' && r.displayNameHi ? r.displayNameHi : r.displayName;
+
+  useEffect(() => {
+    if (confirm) confirmText.current?.focus();
+  }, [confirm]);
+
+  useEffect(() => {
+    setData(null);
+  }, [city, month]);
 
   const load = useCallback(async () => {
-    setData(null);
     const res = await adminApi(
       locale,
       `/admin/ustaad/month/shortlist?city=${city}&month=${month}`,
@@ -86,22 +100,25 @@ export function MonthSection({ caps, headId }: { caps: ConsoleCaps; headId: stri
     });
     setBusy(false);
     setConfirm(null);
+    setStatus('');
+    setFailure('');
     if (!res.ok) {
-      setStatus(res.code === 'USTAAD_MONTH_TAKEN' ? t('already_picked') : errorText(res.code));
-      await load();
-      return;
+      setFailure(res.code === 'USTAAD_MONTH_TAKEN' ? t('already_picked') : errorText(res.code));
+    } else {
+      setStatus(
+        `${t('picked', { name: nameOf(row) })}. ${res.data.posted ? t('post_done') : t('post_skipped')}`,
+      );
     }
-    setStatus(
-      `${t('picked', { name: row.displayName })}. ${res.data.posted ? t('post_done') : t('post_skipped')}`,
-    );
     await load();
+    requestAnimationFrame(() => document.getElementById(headId)?.focus());
   }
 
   async function retryPost(award: AdminMonthAward) {
     const res = await adminApi(locale, `/admin/ustaad/month/awards/${award.id}/post`, PickResultDto, {
       method: 'POST',
     });
-    setStatus(res.ok ? (res.data.posted ? t('post_done') : t('post_skipped')) : errorText(res.code));
+    setStatus(res.ok ? (res.data.posted ? t('post_done') : t('post_skipped')) : '');
+    setFailure(res.ok ? '' : errorText(res.code));
     if (res.ok) await load();
   }
 
@@ -156,6 +173,9 @@ export function MonthSection({ caps, headId }: { caps: ConsoleCaps; headId: stri
       <p role="status" className="text-sm font-bold text-success empty:sr-only">
         {status}
       </p>
+      <p role="alert" className="text-sm font-bold text-error empty:sr-only">
+        {failure}
+      </p>
       {error ? (
         <LoadState error={error} onRetry={() => void load()} />
       ) : !data ? (
@@ -178,9 +198,16 @@ export function MonthSection({ caps, headId }: { caps: ConsoleCaps; headId: stri
           {data.items.length === 0 ? (
             <EmptyState title={t('admin_empty')} />
           ) : (
-            <div className="overflow-x-auto">
+            <div
+              className="overflow-x-auto focus-visible:outline-3 focus-visible:outline-focus"
+              role="region"
+              tabIndex={0}
+              aria-labelledby={`${ids}-cap`}
+            >
               <table className="w-full min-w-[640px] border-collapse text-left text-sm">
-                <caption className="sr-only">{t('admin_shortlist')}</caption>
+                <caption id={`${ids}-cap`} className="sr-only">
+                  {t('admin_shortlist')}
+                </caption>
                 <thead>
                   <tr className="border-b border-line-card text-muted">
                     {(
@@ -213,7 +240,14 @@ export function MonthSection({ caps, headId }: { caps: ConsoleCaps; headId: stri
                       <td className="px-2 py-2 text-ink">{r.hunar}</td>
                       <td className="px-2 py-2 text-ink">{r.bestAnswers}</td>
                       <td className="px-2 py-2 text-ink">
-                        {r.helpfulPct === null ? '-' : `${String(r.helpfulPct)}%`}
+                        {r.helpfulPct === null ? (
+                          <>
+                            <span aria-hidden="true">-</span>
+                            <span className="sr-only">{t('no_votes')}</span>
+                          </>
+                        ) : (
+                          `${String(r.helpfulPct)}%`
+                        )}
                       </td>
                       <td className="px-2 py-2 text-ink">{r.activeDays}</td>
                       <td className="px-2 py-2">
@@ -226,9 +260,13 @@ export function MonthSection({ caps, headId }: { caps: ConsoleCaps; headId: stri
                         ) : data.canPick && (data.closed || month === istMonthOf(new Date())) ? (
                           confirm?.memberId === r.memberId ? (
                             <div className="grid gap-2">
-                              <p className="text-ink">
+                              <p
+                                ref={confirmText}
+                                tabIndex={-1}
+                                className="text-ink focus-visible:outline-3 focus-visible:outline-focus"
+                              >
                                 {t('pick_confirm', {
-                                  name: r.displayName,
+                                  name: nameOf(r),
                                   month: monthWords(month, locale),
                                   coins: data.coins,
                                 })}
@@ -260,6 +298,7 @@ export function MonthSection({ caps, headId }: { caps: ConsoleCaps; headId: stri
                                   className={quiet}
                                   onClick={() => {
                                     setConfirm(null);
+                                    requestAnimationFrame(() => pickButtons.current.get(r.memberId)?.focus());
                                   }}
                                 >
                                   {t('pick_cancel')}
@@ -270,13 +309,17 @@ export function MonthSection({ caps, headId }: { caps: ConsoleCaps; headId: stri
                             <button
                               type="button"
                               className={quiet}
+                              ref={(el) => {
+                                if (el) pickButtons.current.set(r.memberId, el);
+                                else pickButtons.current.delete(r.memberId);
+                              }}
                               onClick={() => {
                                 setConfirm(r);
                                 setNote('');
                               }}
                             >
                               {t('pick')}
-                              <span className="sr-only">: {r.displayName}</span>
+                              <span className="sr-only">: {nameOf(r)}</span>
                             </button>
                           )
                         ) : null}
@@ -290,7 +333,7 @@ export function MonthSection({ caps, headId }: { caps: ConsoleCaps; headId: stri
           {history.length > 0 ? (
             <div className="grid gap-2">
               <h3 className="font-heading text-lg font-extrabold text-ink">{t('admin_history')}</h3>
-              <ul className="grid gap-2">
+              <ul role="list" className="grid gap-2">
                 {history.map((a) => (
                   <li key={a.id} className={`${adminCard} text-sm text-ink`}>
                     <span className="font-bold">{monthWords(a.month, locale)}</span> ·{' '}
@@ -323,6 +366,7 @@ function AwardPanel({
   const [en, setEn] = useState('');
   const [hi, setHi] = useState('');
   const [note, setNote] = useState('');
+  const [failed, setFailed] = useState('');
 
   useEffect(() => {
     let live = true;
@@ -338,26 +382,30 @@ function AwardPanel({
   }, [locale, award.id, award.version]);
 
   async function download(format: 'portrait' | 'square') {
+    setNote('');
+    setFailed('');
     const ok = await downloadMonthImage(locale, award.id, format);
-    setNote(ok ? '' : t('download_error'));
     if (ok) track('admin_ustaad_month_image_downloaded', { format });
+    else setFailed(t('download_error'));
   }
 
   async function copy(which: 'en' | 'hi') {
+    setNote('');
+    setFailed('');
     try {
       await navigator.clipboard.writeText(which === 'en' ? en : hi);
       setNote(t('copied'));
       track('admin_ustaad_month_caption_copied', { locale: which });
     } catch {
-      setNote(t('download_error'));
+      setFailed(t('copy_error'));
     }
   }
 
   return (
     <div className={`${adminCard} grid gap-3 border-accent`}>
-      <p className="font-heading text-lg font-extrabold text-ink">
+      <h3 className="font-heading text-lg font-extrabold text-ink">
         {t('picked', { name: share?.shownName ?? award.displayName })}
-      </p>
+      </h3>
       {award.coins > 0 ? (
         <p className="text-sm text-ink">{t('picked_coins', { coins: award.coins })}</p>
       ) : null}
@@ -412,6 +460,9 @@ function AwardPanel({
       ))}
       <p role="status" className="text-sm font-bold text-ink empty:sr-only">
         {note}
+      </p>
+      <p role="alert" className="text-sm font-bold text-error empty:sr-only">
+        {failed}
       </p>
     </div>
   );

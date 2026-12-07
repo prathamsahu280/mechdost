@@ -82,6 +82,8 @@ export default async function AdminLayout({ children }: { children: ReactNode })
             'ustaad.adminTesters',
             // G2: the community manager console (queue, holds, appeals, verify, members, legal, names, own actions).
             'ustaad.console',
+            // Admin → Ustaad of the Month (2026-12-08).
+            'ustaad.month',
             // Admin → Usage & limits (founder 2026-11-26).
             'adminUsage',
             // Admin → Usage & limits → System health (ops alerts, 2026-12-02).

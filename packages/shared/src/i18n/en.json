@@ -10722,7 +10722,9 @@
       "entry": "Top Ustaads of {city}",
       "entry_help": "See who helped the most this month",
       "month_link": "Ustaad of the Month",
-      "action_standing": "See why"
+      "action_standing": "See why",
+      "list_title": "Ranked list",
+      "loaded": "{n} Ustaads shown"
     },
     "month": {
       "title": "Ustaad of the Month",
@@ -10795,7 +10797,10 @@
       "admin_empty": "No one is on the shortlist for this city and month.",
       "admin_off": "Ustaad of the Month is switched off in Levels settings.",
       "admin_history": "Past winners",
-      "history_answer": "Answer a question"
+      "history_answer": "Answer a question",
+      "history_error": "The winners did not load.",
+      "copy_error": "The caption was not copied. Select it and copy by hand.",
+      "no_votes": "No answers this month"
     }
   },
   "savings": {

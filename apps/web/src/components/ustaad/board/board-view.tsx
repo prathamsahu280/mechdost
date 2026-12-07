@@ -134,6 +134,10 @@ export function BoardView({ filters }: { filters: BoardFilters }) {
           />
         ) : null}
       </div>
+      {/* A filter change replaces the list without a page load: say what came (a11y review 2026-12-08). */}
+      <p role="status" className="sr-only">
+        {t('loaded', { n: board.items.length })}
+      </p>
       <MyPlace board={board} />
       {board.areaMissing ? (
         <p className={`${card} text-[15px] text-ink`}>
@@ -162,9 +166,10 @@ export function BoardView({ filters }: { filters: BoardFilters }) {
             tabIndex={-1}
             className="sr-only focus-visible:not-sr-only"
           >
-            {heading}
+            {t('list_title')}
           </h2>
-          <ol className="grid gap-2">
+          {/* role=list: Safari drops list semantics when the bullets are removed (a11y review 2026-12-08). */}
+          <ol role="list" className="grid gap-2">
             {board.items.map((row) => (
               <Row key={row.member.id} row={row} />
             ))}
