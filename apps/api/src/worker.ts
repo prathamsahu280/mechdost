@@ -208,6 +208,22 @@ const dispatcher = startDispatcher({ db: notifyConn.db, adapters, keyring });
 // The WhatsApp loops never wait forever (live 2026-12-07: a run that never settled left `bridging` / `replying` true and
 // messages sat unhandled): after this deadline the run counts as failed and the next one may start.
 const WA_LOOP_DEADLINE_MS = 60_000;
+// The WhatsApp loops run on their own small pool, swapped for a fresh one when a run hits the deadline (live
+// 2026-12-07: connections to the pooler died silently and every query on them hung, the DC-B11 pattern). Never the
+// shared `db`, so long-lived parts are not affected by the swap.
+const waPool = recyclingPool(() => {
+  const c = createDb(config.databaseUrl, { max: 2, transactionPooler: true });
+  return { db: c.db, close: () => c.sql.end({ timeout: 0 }) };
+});
+let recyclingWa: Promise<void> | null = null;
+const recycleWaPool = (phase: string): Promise<void> => {
+  if (recyclingWa) return recyclingWa;
+  log('warn', 'sweep_pool_recycled', { sweep: phase, afterMs: WA_LOOP_DEADLINE_MS });
+  recyclingWa = waPool.recycle().finally(() => {
+    recyclingWa = null;
+  });
+  return recyclingWa;
+};
 // Set once the reply loop exists: a message the bridge routes to the assistant is answered at once, not on the next
 // tick (founder 2026-12-07: "can u make the replies faster").
 let kickWhatsAppReplies: () => void = () => undefined;
@@ -217,11 +233,15 @@ const runWhatsAppBridgeOnce = () => {
   if (bridging) return;
   bridging = true;
   // With the assistant configured too, the admin switch `whatsapp.ai_autoreply` decides per message (spec 18).
-  void withDeadline(WA_LOOP_DEADLINE_MS, 'whatsapp_bridge', () =>
-    bridgeInboundWhatsApp(db, {
-      cityCode: config.defaultCityCode,
-      autoReply: config.assistant !== null,
-    }),
+  void runBounded(
+    WA_LOOP_DEADLINE_MS,
+    'whatsapp_bridge',
+    () =>
+      bridgeInboundWhatsApp(waPool.db, {
+        cityCode: config.defaultCityCode,
+        autoReply: config.assistant !== null,
+      }),
+    () => recycleWaPool('whatsapp_bridge'),
   )
     .then((r) => {
       if (r.processed > 0) log('info', 'whatsapp_bridge', { ...r });
@@ -794,7 +814,18 @@ let replying = false;
 const runWhatsAppRepliesOnce = (wa: NonNullable<typeof waAutoReply>) => {
   if (replying) return;
   replying = true;
-  void withDeadline(WA_LOOP_DEADLINE_MS, 'whatsapp_ai_replies', () => runWhatsAppAutoReplies(wa))
+  // The job's own reads and writes use the WhatsApp pool of the moment (fresh after a swap).
+  void runBounded(
+    WA_LOOP_DEADLINE_MS,
+    'whatsapp_ai_replies',
+    () =>
+      runWhatsAppAutoReplies({
+        ...wa,
+        db: waPool.db,
+        data: createAssistantData(waPool.db, config.defaultCityCode),
+      }),
+    () => recycleWaPool('whatsapp_ai_replies'),
+  )
     .then((r) => {
       if (r.handled > 0 || r.failed > 0) log('info', 'whatsapp_ai_replies', { ...r });
     })

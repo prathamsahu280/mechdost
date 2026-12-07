@@ -94,6 +94,8 @@ export function startWorkerOps(
       (err: unknown) => {
         log('warn', 'ops_heartbeat_failed', safeError(err));
         stuck.fail();
+        // A dead connection is swapped for a fresh one before the next beat (live 2026-12-07); a restart is the last resort.
+        void deps.onDbUnreachable?.().catch(() => undefined);
       },
     );
   };

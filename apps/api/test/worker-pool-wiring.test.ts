@@ -36,8 +36,14 @@ describe('no pipelined hangs (2026-12-07)', () => {
     expect(client).toMatch(/\.\.\.pipelineOption\(opts\.transactionPooler === true\)/);
   });
   it('the WhatsApp bridge and reply loops run under a deadline', () => {
-    expect(worker).toMatch(/withDeadline\(WA_LOOP_DEADLINE_MS, 'whatsapp_bridge'/);
-    expect(worker).toMatch(/withDeadline\(WA_LOOP_DEADLINE_MS, 'whatsapp_ai_replies'/);
+    expect(worker).toMatch(/runBounded\(\s*WA_LOOP_DEADLINE_MS,\s*'whatsapp_bridge'/);
+    expect(worker).toMatch(/runBounded\(\s*WA_LOOP_DEADLINE_MS,\s*'whatsapp_ai_replies'/);
+  });
+  it('the WhatsApp loops use their own pool, recycled when a run hits the deadline (never the shared db)', () => {
+    expect(worker).toMatch(/const waPool = recyclingPool\(/);
+    expect(worker).toMatch(/bridgeInboundWhatsApp\(waPool\.db,/);
+    expect(worker).toMatch(/\(\) => recycleWaPool\('whatsapp_bridge'\)/);
+    expect(worker).toMatch(/\(\) => recycleWaPool\('whatsapp_ai_replies'\)/);
   });
   it('a message routed to the assistant is answered at once (founder 2026-12-07: faster replies)', () => {
     expect(worker).toMatch(/if \(r\.ai > 0\) kickWhatsAppReplies\(\);/);
