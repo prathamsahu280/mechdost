@@ -205,6 +205,12 @@ describe('izzatPoints (§ 9.1)', () => {
     expect(izzatPoints('post_useful_received', { ...v, 'ustaad.izzat.post_useful_received': 0 })).toBe(0);
     expect(izzatPoints('post_useful_received', v, { sponsored: true })).toBe(0);
   });
+  it('the first post earns 50 Hunar Points by default, admin-tunable, 0 switches it off (founder 2026-12-08)', () => {
+    expect(izzatPoints('first_post', v)).toBe(50);
+    expect(izzatPoints('first_post', { ...v, 'ustaad.izzat.first_post': 20 })).toBe(20);
+    expect(izzatPoints('first_post', { ...v, 'ustaad.izzat.first_post': 0 })).toBe(0);
+    expect(izzatPoints('first_post', v, { sponsored: true })).toBe(0);
+  });
   it('video_completed defaults to 0 → nothing is written', () => {
     expect(izzatPoints('video_completed', v)).toBe(0);
   });

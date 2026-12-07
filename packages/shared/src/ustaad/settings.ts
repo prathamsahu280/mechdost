@@ -55,6 +55,8 @@ export const USTAAD_SETTINGS = {
   'ustaad.izzat.post_useful_received': int(0, 100, 1),
   'ustaad.izzat.post_useful_giver_daily': int(1, 100, 10),
   'ustaad.izzat.post_useful_pair_daily': int(1, 20, 2),
+  // First visible post ever (founder 2026-12-08): once per member; the empty feed promises this number. 0 = off.
+  'ustaad.izzat.first_post': int(0, 100, 50),
   // ── Verification (B) ──────────────────────────────────────────────────────────────────────────────────────
   'ustaad.verify.owner_enabled': bool(true),
   'ustaad.verify.vouch_enabled': bool(true),

@@ -8812,6 +8812,8 @@
       "help_izzat_post_useful_giver_daily": "How many of one member's Kaam ka marks a day can earn Izzat, across all authors.",
       "lbl_izzat_post_useful_pair_daily": "Post Kaam ka Izzat to one author per day",
       "help_izzat_post_useful_pair_daily": "How many of one member's Kaam ka marks a day can earn Izzat for the same author (stops friends trading points).",
+      "lbl_izzat_first_post": "Hunar Points for the first post",
+      "help_izzat_first_post": "Points once for a member's first post that others can see (the empty feed promises this number). 0 = no first-post reward.",
       "lbl_verify_owner_enabled": "Garage owner confirms",
       "help_verify_owner_enabled": "The garage owner confirms the mechanic works there.",
       "lbl_verify_vouch_enabled": "Senior mechanics vouch",

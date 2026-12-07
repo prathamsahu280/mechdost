@@ -127,6 +127,8 @@ afterAll(async () => {
 beforeEach(async () => {
   await db.delete(s.settings).where(sql`${s.settings.key} like 'ustaad.%'`);
   await setSetting('ustaad.posts.per_day', 100);
+  // The first-post reward (first-post-izzat test) would add to every author's total here.
+  await setSetting('ustaad.izzat.first_post', 0);
 });
 
 describe('Kaam ka on a post earns its author Izzat (founder 2026-11-30)', () => {

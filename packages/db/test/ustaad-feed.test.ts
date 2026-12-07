@@ -218,6 +218,8 @@ beforeEach(async () => {
   await resetSettings();
   // The fixture members post far more than a mechanic's day; the cap itself is tested with a fresh member.
   await setSetting('ustaad.posts.per_day', 100);
+  // Izzat checks here are about likes and Kaam ka; the first-post reward has its own test file.
+  await setSetting('ustaad.izzat.first_post', 0);
 });
 
 describe('create post', () => {
