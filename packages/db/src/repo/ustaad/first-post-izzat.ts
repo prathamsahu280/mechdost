@@ -13,6 +13,7 @@ import { and, eq, inArray, ne, sql } from 'drizzle-orm';
 import { ustaadIzzatLedger, ustaadPosts } from '../../schema';
 import type { Tx } from '../orders';
 import { recordIzzat } from './izzat';
+import { readUstaadSettingValues } from './settings';
 
 const grantKey = (memberId: string) => `first_post:${memberId}`;
 const reversalKey = (memberId: string) => `first_post-rev:${memberId}`;
@@ -23,6 +24,31 @@ interface PostForFirst {
   kind: string;
   contentType: string;
   status: string;
+}
+
+/** The points a member's first post would earn now: 0 once granted (or reversed), after an earlier visible post, or off. */
+export async function ustaadFirstPostReward(tx: Tx, memberId: string): Promise<number> {
+  const v = await readUstaadSettingValues(tx, ['ustaad.izzat.first_post']);
+  const points = Number(v['ustaad.izzat.first_post']);
+  if (!Number.isInteger(points) || points <= 0) return 0;
+  const [granted] = await tx
+    .select({ id: ustaadIzzatLedger.id })
+    .from(ustaadIzzatLedger)
+    .where(eq(ustaadIzzatLedger.idemKey, grantKey(memberId)))
+    .limit(1);
+  if (granted) return 0;
+  const [earlier] = await tx
+    .select({ id: ustaadPosts.id })
+    .from(ustaadPosts)
+    .where(
+      and(
+        eq(ustaadPosts.authorId, memberId),
+        ne(ustaadPosts.kind, 'story'),
+        inArray(ustaadPosts.status, ['visible', 'hidden_author']),
+      ),
+    )
+    .limit(1);
+  return earlier ? 0 : points;
 }
 
 /** Grant the first-post points for a post that is visible now. Returns the points written (0 when not earned). */

@@ -361,6 +361,38 @@ export function PostList({
   );
 }
 
+/**
+ * The empty "For you" feed invites the first post (founder 2026-12-08). The reward line is shown only when the server
+ * says this member's first post earns Hunar Points now (`firstPostReward`, the admin setting), so the promise is true.
+ */
+function FirstPostInvite() {
+  const t = useTranslations('ustaad.feed');
+  const locale = useLocale();
+  const client = useSocialAction();
+  const [reward, setReward] = useState(0);
+  useEffect(() => {
+    let live = true;
+    void client().then(async (c) => {
+      const r = await c.composeLimits();
+      if (live && r.ok) setReward(r.data.firstPostReward);
+    });
+    return () => {
+      live = false;
+    };
+  }, [client]);
+  return (
+    <div className={`${card} grid justify-items-center gap-2 text-center`}>
+      <p className="font-heading text-lg font-extrabold text-ink">{t('emptyTitle')}</p>
+      <p className="max-w-sm text-[15px] text-muted">
+        {reward > 0 ? t('emptyBodyReward', { points: reward }) : t('emptyBody')}
+      </p>
+      <Link href={localePath('/ustaad/create', locale)} className={`${btnPrimary} mt-2`}>
+        {t('emptyCta')}
+      </Link>
+    </div>
+  );
+}
+
 /** Home's feed with its two tabs (links, so Back and shared links keep the tab). */
 export function HomeFeed({ tab }: { tab: FeedTab }) {
   const t = useTranslations('ustaad.feed');
@@ -381,13 +413,7 @@ export function HomeFeed({ tab }: { tab: FeedTab }) {
         </Link>
       </div>
     ) : (
-      <div className={`${card} grid justify-items-center gap-2 text-center`}>
-        <p className="font-heading text-lg font-extrabold text-ink">{t('emptyTitle')}</p>
-        <p className="max-w-sm text-[15px] text-muted">{t('emptyBody')}</p>
-        <Link href={localePath('/ustaad/create', locale)} className={`${btnPrimary} mt-2`}>
-          {t('emptyCta')}
-        </Link>
-      </div>
+      <FirstPostInvite />
     );
   const fresh = useFreshPosts(tab);
   useTabScrollMemory(tab);

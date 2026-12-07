@@ -138,6 +138,11 @@ export const ComposeLimitsDto = z.object({
   stories: z.enum(['open', 'locked', 'off']),
   /** False while the account can only read. */
   canWrite: z.boolean(),
+  /**
+   * Hunar Points the member's first post would earn now (`ustaad.izzat.first_post`); 0 once earned, after any earlier
+   * visible post, or when the admin set it to 0. The empty feed promises this number (founder 2026-12-08).
+   */
+  firstPostReward: z.number().int().min(0).max(100),
 });
 export type ComposeLimits = z.infer<typeof ComposeLimitsDto>;
 

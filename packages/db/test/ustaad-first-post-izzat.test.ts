@@ -14,6 +14,7 @@ import {
   ensureUser,
   joinUstaad,
   syncRbacCatalogue,
+  ustaadComposeLimits,
   type Tx,
 } from '../src/repo';
 import { loadUstaadTarget, moveUstaadTarget } from '../src/repo/ustaad/targets';
@@ -217,6 +218,18 @@ describe('first post earns Hunar Points (founder 2026-12-08)', () => {
     if (!target) throw new Error('no target');
     await moveUstaadTarget(t(), target, 'removed');
     expect(await izzatOf(m)).toBe(50);
+  });
+
+  it('the composer limits tell the empty feed how much a first post earns, and 0 once it is earned', async () => {
+    const m = await member();
+    expect((await ustaadComposeLimits(t(), m)).firstPostReward).toBe(50);
+    await setSetting('ustaad.izzat.first_post', 30);
+    expect((await ustaadComposeLimits(t(), m)).firstPostReward).toBe(30);
+    await post(m);
+    expect((await ustaadComposeLimits(t(), m)).firstPostReward).toBe(0);
+    const off = await member();
+    await setSetting('ustaad.izzat.first_post', 0);
+    expect((await ustaadComposeLimits(t(), off)).firstPostReward).toBe(0);
   });
 
   it('a story is not a first post', async () => {
