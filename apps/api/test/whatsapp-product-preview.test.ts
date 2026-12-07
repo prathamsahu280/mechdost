@@ -60,4 +60,8 @@ describe('WhatsApp channel rule', () => {
   it('never sends people on WhatsApp to the support number', () => {
     expect(WHATSAPP_CHANNEL_RULE).toMatch(/never give the MechDost phone number/iu);
   });
+  it('does not hand off when no exact product match was found, and asks at most one question', () => {
+    expect(WHATSAPP_CHANNEL_RULE).toMatch(/Never hand off because no exact match was found/u);
+    expect(WHATSAPP_CHANNEL_RULE).toMatch(/at most one short question/u);
+  });
 });

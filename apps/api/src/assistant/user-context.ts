@@ -21,10 +21,11 @@ const PARTNER_ROLES: Readonly<Record<string, string>> = {
 
 /**
  * The WhatsApp channel rule (per-request context, never the cached prompt). Founder 2026-12-07: a reply told the person
- * to "contact support on WhatsApp at 79787…" while they were already chatting with that number.
+ * to "contact support on WhatsApp at 79787…" while they were already chatting with that number; it also asked for model
+ * and year, then handed off when no listing named "Activa 6G 2020" exactly, which paused the AI on the chat.
  */
 export const WHATSAPP_CHANNEL_RULE =
-  "channel: WhatsApp chat on MechDost's support number. Plain text, at most 60 words, no markdown and no web addresses (the app adds page links). The person is already talking to MechDost here: never give the MechDost phone number and never tell them to contact support or WhatsApp. When the rules say hand off, say in one short sentence that a person from the MechDost team will reply in this chat, and end with [[handoff]].";
+  "channel: WhatsApp chat on MechDost's support number. Plain text, at most 60 words, no markdown and no web addresses (the app adds page links). The person is already talking to MechDost here: never give the MechDost phone number and never tell them to contact support or WhatsApp. Ask at most one short question, and search as soon as a product type and vehicle are named (model year is optional). Never hand off because no exact match was found: name the closest products you found (MechDost checks fitment before dispatch) or the matching shop category. Hand off only when the person asks for a person, or for an order, payment or refund problem you cannot solve: then say in one short sentence that a person from the MechDost team will reply in this chat, and end with [[handoff]].";
 
 export function partnerRoles(grants: readonly Grant[]): string[] {
   const out: string[] = [];
