@@ -218,11 +218,16 @@ describe('open', () => {
     expect(me.status).toBe(200);
     expect((me.body.member as { displayName: string }).displayName).toBe('Ramesh Sahu');
     expect(JSON.stringify(me.body)).not.toMatch(/\+91|97000/);
-    // SIM-P7: an Ustaad can always answer; a Chhotu follows the admin setting (off by default).
-    expect(me.body.canAnswer).toBe(true);
+    // Founder 2026-12-08: a Karigar answers only after an approved verification (a fresh join is still pending).
+    expect(me.body.canAnswer).toBe(false);
+    await ctx.db.update(s.ustaadMembers).set({ level: 'naya', verificationState: 'verified' });
+    expect((await call(mechanic, 'GET', '/ustaad/me')).body.canAnswer).toBe(true);
+    // SIM-P7: a Chhotu follows the admin setting (off by default).
     await ctx.db.update(s.ustaadMembers).set({ track: 'apprentice', level: 'apprentice' });
     expect((await call(mechanic, 'GET', '/ustaad/me')).body.canAnswer).toBe(false);
-    await ctx.db.update(s.ustaadMembers).set({ track: 'ustaad', level: 'ustaad_pending' });
+    await ctx.db
+      .update(s.ustaadMembers)
+      .set({ track: 'ustaad', level: 'ustaad_pending', verificationState: 'unverified' });
     expect((await call(mechanic, 'POST', '/ustaad/join', JOIN)).body.error.code).toBe(
       'USTAAD_ALREADY_MEMBER',
     );

@@ -102,11 +102,11 @@ beforeAll(async () => {
   expect((await call(chhotu, 'POST', '/ustaad/join', join('apprentice', 'Chhotu Ram'))).status).toBe(201);
   const u = await call(ustaad, 'POST', '/ustaad/join', join('ustaad', 'Ramesh Sahu'));
   expect(u.status).toBe(201);
-  // A verified Naya Ustaad (workstream B owns verification; the test sets the level directly).
+  // A verified Karigar (workstream B owns verification; the test sets the level and verification directly).
   const { eq } = await import('@mechdost/db/testing');
   await ctx.db
     .update(s.ustaadMembers)
-    .set({ level: 'naya' })
+    .set({ level: 'naya', verificationState: 'verified' })
     .where(eq(s.ustaadMembers.id, u.body.id as string));
 });
 

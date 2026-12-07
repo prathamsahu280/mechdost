@@ -175,7 +175,8 @@ describe('zones', () => {
     expect((await call(worker, 'GET', '/ustaad/zones')).body.error.code).toBe('USTAAD_VERIFIED_ONLY');
     await ctx.db
       .update(s.ustaadMembers)
-      .set({ verificationState: 'verified' })
+      // A verified Karigar: applying for jobs opens there (founder 2026-12-08).
+      .set({ verificationState: 'verified', level: 'naya' })
       .where(eq(s.ustaadMembers.id, workerMemberId));
     const r = await call(worker, 'GET', '/ustaad/zones');
     expect(r.status).toBe(200);
