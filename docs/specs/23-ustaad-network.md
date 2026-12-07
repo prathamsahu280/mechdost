@@ -948,7 +948,7 @@ screens only (not the customer shop). Admin switches `media.voice_first` and `me
   Fallback: no recogniser → on ask / answer the Speak button is hidden (the recorder is there), elsewhere the tap
   focuses the field and says "tap the mic on your phone keyboard"; mic blocked → "allow it in the browser, or type";
   nothing heard → "Did not hear anything". Not verified on a real iPhone yet (Q-VOICE-1).
-- **Accessibility:** native `<button>`; name = visible word + field label ("Speak, About the job" / "Stop, …", WCAG
+- **Accessibility:** native `<button>`; name from its content = visible word + sr-only field label (no aria-label, so the button never labels the field) ("Speak, About the job" / "Stop, …", WCAG
   2.5.3), `aria-controls` the field, described by one always-mounted `role="status"` line that carries results and
   problems only ("N words added", mic blocked, nothing heard). "Listening…" and the words being heard are shown, never
   announced (a screen reader on the speaker would be typed in by the open mic). Search: no "added" message, focus goes
