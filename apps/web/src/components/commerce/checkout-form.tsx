@@ -217,10 +217,11 @@ export function CheckoutForm() {
       : null;
   const demoCoins = useCoins(coinAccount);
   const balance = realData ? (apiCoins?.balance ?? 0) : demoCoins.balance;
-  // Coins come after the coupon: on what the products cost once the coupon's share is off (spec 20).
+  // Coins come after the coupon: on what the products cost once the coupon's share is off (spec 20). A mechanic price
+  // line counts only its margin above the shop's price (`discountablePaise`, the server's own base).
   const redemption = coinRedemption(
     balance,
-    subtotalPaise - couponProducts,
+    Math.max(0, (pricing.quote?.discountablePaise ?? subtotalPaise) - couponProducts),
     realData ? (apiCoins?.rules ?? { ...coinRulesFrom(settings), maxRedeemBp: 0 }) : coinRulesFrom(settings),
   );
   const [useCoinsOn, setUseCoinsOn] = useState(false);

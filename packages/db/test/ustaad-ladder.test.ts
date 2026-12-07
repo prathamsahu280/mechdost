@@ -2,7 +2,7 @@
  * Five-level ladder with unlocks (founder 2026-12-08; spec 23 § 9.2, spec 07 § Mechanic price): the mechanic price at
  * checkout (server-side, off by default, floored at the shop's price, snapshot with `price_source = 'mechanic'`), a
  * Garage Malik posting a job as themselves, applying for jobs from Karigar, the pre-filled workshop application, and
- * migration 0147 renaming the seeded level rows. Runs on the Raipur demo catalogue.
+ * migration 0149 renaming the seeded level rows. Runs on the Raipur demo catalogue.
  */
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -13,6 +13,10 @@ import { seedRaipurDemo, type DemoFixture } from '../src/demo-seed';
 import {
   applyToUstaadJob,
   applyUstaadWorkshop,
+  couponGroupsOf,
+  groupDiscountHeadroom,
+  lineDiscountHeadroom,
+  quoteInternal,
   ensureUser,
   joinUstaad,
   mechanicPriceStatus,
@@ -216,6 +220,31 @@ describe('mechanic price on parts (closes PENDING #27)', () => {
     expect(events[0]?.props).toMatchObject({ lines: 1, savedPaise: 5_000, discountBp: 500 });
   });
 
+  it('coupons and Coins stop at the margin above the shop price (review L6)', async () => {
+    const internal = await quoteInternal(t(), {
+      pincode: '492004',
+      lines: [{ sku: OIL, qty: 2 }],
+      locale: 'en',
+      userId: malik.userId,
+    });
+    const line = internal.priced[0];
+    if (!line) throw new Error('no line');
+    expect(line).toMatchObject({ priceSource: 'mechanic', unitPaise: 47_500, shopUnitPaise: 44_000 });
+    expect(lineDiscountHeadroom(line)).toBe(7_000); // (475 − 440) × 2
+    expect(couponGroupsOf(internal)[0]?.lineCaps).toEqual([7_000]);
+    expect(internal.quote.discountablePaise).toBe(7_000);
+    expect(groupDiscountHeadroom(internal)).toEqual([7_000]);
+    // A customer without the mechanic price: whole lines, no caps.
+    const plain = await quoteInternal(t(), {
+      pincode: '492004',
+      lines: [{ sku: OIL, qty: 2 }],
+      locale: 'en',
+      userId: customer,
+    });
+    expect(couponGroupsOf(plain)[0]?.lineCaps).toBeUndefined();
+    expect(plain.quote.discountablePaise).toBe(plain.quote.subtotalPaise);
+  });
+
   it('a verification taken away removes it at the next quote', async () => {
     await db
       .update(s.ustaadMembers)
@@ -232,16 +261,27 @@ describe('mechanic price on parts (closes PENDING #27)', () => {
 });
 
 describe('jobs on the ladder', () => {
-  it('a Garage Malik posts a job as themselves (no workshop, no trade account); the card shows their garage', async () => {
+  it('a Garage Malik posts a job as themselves: a verified mechanic, never a verified garage, never their name', async () => {
     const j = await postUstaadJob(t(), malik, job());
-    expect(j.employer).toMatchObject({ name: 'Vijay Auto Works', verified: true });
+    // Security review M1/M2: kind `member`; the garage name is hidden on their card, so no name at all.
+    expect(j.employer).toEqual({ kind: 'member', name: '', nameHi: null, verified: true });
+    expect(JSON.stringify(j.employer)).not.toContain('Vijay');
+    await db.update(s.ustaadMembers).set({ showGarage: true }).where(eq(s.ustaadMembers.id, malik.memberId));
+    const shown = await postUstaadJob(t(), malik, job({ title: 'Denter wanted' }));
+    expect(shown.employer).toEqual({
+      kind: 'member',
+      name: 'Vijay Auto Works',
+      nameHi: null,
+      verified: true,
+    });
+    await db.update(s.ustaadMembers).set({ showGarage: false }).where(eq(s.ustaadMembers.id, malik.memberId));
     const [row] = await db.select().from(s.ustaadJobs).where(eq(s.ustaadJobs.code, j.code));
     expect(row).toMatchObject({ workshopId: null, tradeAccountId: null, employerMemberId: malik.memberId });
   });
 
   it('member jobs switched off, or a lower level → USTAAD_EMPLOYER_REQUIRED', async () => {
     await setGlobal('ustaad.perks.member_jobs_enabled', false);
-    await expect(postUstaadJob(t(), malik, job({ title: 'Denter' }))).rejects.toMatchObject({
+    await expect(postUstaadJob(t(), malik, job({ title: 'Welder' }))).rejects.toMatchObject({
       code: 'USTAAD_EMPLOYER_REQUIRED',
     });
     await setGlobal('ustaad.perks.member_jobs_enabled', true);
@@ -258,6 +298,11 @@ describe('jobs on the ladder', () => {
     const karigar = await member(3, 'Sonu', 'naya', true);
     const r = await applyToUstaadJob(t(), karigar, j.code, { sharePhone: false, voiceIntroMediaId: null });
     expect(r.status).toBeTruthy();
+    // Review L2: a member blocked by the employer gets the 404 first, even below the level (no existence leak).
+    await db.insert(s.ustaadBlocks).values({ memberId: malik.memberId, targetId: chhotu.memberId });
+    await expect(
+      applyToUstaadJob(t(), chhotu, j.code, { sharePhone: false, voiceIntroMediaId: null }),
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 });
 
@@ -311,9 +356,21 @@ describe('Garage Malik: open your workshop on MechDost', () => {
     ).rejects.toMatchObject({ code: 'APPLICATION_OPEN' });
     expect((await ustaadWorkshopPath(t(), malik)).existing?.code).toBe(sent.code);
   });
+
+  it('the partial unique index refuses a second open workshop application for one account (review L3)', async () => {
+    const [first] = await db
+      .select()
+      .from(s.partnerApplications)
+      .where(eq(s.partnerApplications.applicantUserId, malik.userId));
+    if (!first) throw new Error('no application');
+    const { id: _id, code: _code, version: _v, createdAt: _c, updatedAt: _u, ...rest } = first;
+    await expect(
+      db.insert(s.partnerApplications).values({ ...rest, code: 'PA-RPR-2026-ZZZZZZ' }),
+    ).rejects.toMatchObject({ cause: { code: '23505' } });
+  });
 });
 
-describe('the card lists the unlocks; migration 0147 renamed the seeded levels', () => {
+describe('the card lists the unlocks; migration 0149 renamed the seeded levels', () => {
   it('unlock rows carry the admin levels and switches', async () => {
     const card = await ustaadMyCard(t(), malik.userId, 'en');
     const by = Object.fromEntries((card.unlocks ?? []).map((u) => [u.unlock, u]));

@@ -62,6 +62,11 @@ export const CheckoutQuoteDto = z.object({
    * Mechanic price on parts (founder 2026-12-08; spec 07): null when the city has it off, absent from an older API.
    * `problem` says why this person does not get it (verified Bada Ustaad and up by default).
    */
+  /**
+   * The Coins base (security review L6, 2026-12-08): the subtotal, with a mechanic price line counted only for its
+   * margin above the shop's price. Absent from an older API = the subtotal.
+   */
+  discountablePaise: z.number().int().optional(),
   mechanicPrice: z
     .object({
       applied: z.boolean(),

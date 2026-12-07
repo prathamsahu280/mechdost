@@ -173,8 +173,9 @@ export const MECHANIC_DISCOUNT_MAX_BP = 3000;
 /**
  * The mechanic's unit price (integer paise): the customer price less `discountBp`, rounded so the discount is whole
  * paise (floored: the mechanic never gets more than the set percentage), and never below `floorPaise` — what the shop
- * is paid, so MechDost never sells below cost (the admin price rule, spec 07). Returns the customer price when there is
- * nothing to take off.
+ * is paid (the admin price rule, spec 07). A coupon or Coins on top are capped at the margin left above that price
+ * (`lineDiscountHeadroom` in the checkout repo), so the line as paid never goes below what the shop is paid. Returns
+ * the customer price when there is nothing to take off.
  */
 export function mechanicUnitPaise(input: {
   customerUnitPaise: number;

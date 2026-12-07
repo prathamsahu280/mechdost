@@ -1,5 +1,5 @@
 {
-  "id": "00ead42e-ce87-48a3-a6cf-d2923958c23f",
+  "id": "9edab30e-ca8a-459f-8757-50c66ccc1b69",
   "prevId": "976c3875-9765-406d-9476-e548e269a994",
   "version": "7",
   "dialect": "postgresql",
@@ -12722,6 +12722,22 @@
         }
       },
       "indexes": {
+        "partner_applications_one_open_garage_uq": {
+          "name": "partner_applications_one_open_garage_uq",
+          "columns": [
+            {
+              "expression": "applicant_user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"partner_applications\".\"kind\" = 'garage' and \"partner_applications\".\"status\" in ('new','in_review','approved')",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "partner_applications_city_id_index": {
           "name": "partner_applications_city_id_index",
           "columns": [

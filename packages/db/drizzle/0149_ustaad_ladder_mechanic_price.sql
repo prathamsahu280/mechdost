@@ -1,19 +1,27 @@
 -- Five-level ladder with unlocks (founder 2026-12-08; spec 23 § 9.2, spec 07 § Mechanic price; decisions 2026-12-08).
+-- Renumbered 0147 → 0149 at merge (0147 ustaad_first_post_izzat, 0148 the leaderboard build).
 -- 1. order_items: a third price basis `mechanic` and the regular price it was taken from (`list_unit_paise`).
 -- 2. ustaad_jobs: at most one business employer; none = a Garage Malik member posting as themselves.
--- 3. partner_applications: source `ustaad` = a Garage Malik's "Open your workshop" (fast track shown to staff).
+-- 3. partner_applications: source `ustaad` = a Garage Malik's "Open your workshop" (fast track shown to staff), and one
+--    open workshop application per account (partial unique index; security review L3).
 -- 4. ustaad_level_rules: the seeded names and perk texts become the five-level ladder. Only rows still holding the
 --    seed text change, so an admin's own edit is never overwritten. Level codes stay (data and analytics history).
--- Every new CHECK holds for every existing row (no list price yet, at most one employer already, two old sources).
+-- CHECKs are added NOT VALID (no long lock on order_items) and validated in their own statements (security review L1);
+-- every one holds for every existing row (no list price yet, at most one employer already, two old sources).
 SET lock_timeout = '5s';--> statement-breakpoint
 ALTER TABLE "order_items" DROP CONSTRAINT "order_items_price_source_valid";--> statement-breakpoint
 ALTER TABLE "partner_applications" DROP CONSTRAINT "partner_applications_source_valid";--> statement-breakpoint
 ALTER TABLE "ustaad_jobs" DROP CONSTRAINT "ustaad_jobs_one_employer";--> statement-breakpoint
 ALTER TABLE "order_items" ADD COLUMN "list_unit_paise" bigint;--> statement-breakpoint
-ALTER TABLE "order_items" ADD CONSTRAINT "order_items_list_unit_mechanic_only" CHECK (("order_items"."list_unit_paise" is not null) = ("order_items"."price_source" = 'mechanic') and ("order_items"."list_unit_paise" is null or "order_items"."list_unit_paise" > "order_items"."unit_paise"));--> statement-breakpoint
-ALTER TABLE "order_items" ADD CONSTRAINT "order_items_price_source_valid" CHECK ("order_items"."price_source" in ('catalogue','quote','mechanic'));--> statement-breakpoint
-ALTER TABLE "partner_applications" ADD CONSTRAINT "partner_applications_source_valid" CHECK ("partner_applications"."source" in ('public','invite','ustaad'));--> statement-breakpoint
-ALTER TABLE "ustaad_jobs" ADD CONSTRAINT "ustaad_jobs_one_employer" CHECK (num_nonnulls("ustaad_jobs"."workshop_id", "ustaad_jobs"."trade_account_id") <= 1);--> statement-breakpoint
+CREATE UNIQUE INDEX "partner_applications_one_open_garage_uq" ON "partner_applications" USING btree ("applicant_user_id") WHERE "partner_applications"."kind" = 'garage' and "partner_applications"."status" in ('new','in_review','approved');--> statement-breakpoint
+ALTER TABLE "order_items" ADD CONSTRAINT "order_items_list_unit_mechanic_only" CHECK (("order_items"."list_unit_paise" is not null) = ("order_items"."price_source" = 'mechanic') and ("order_items"."list_unit_paise" is null or "order_items"."list_unit_paise" > "order_items"."unit_paise")) NOT VALID;--> statement-breakpoint
+ALTER TABLE "order_items" ADD CONSTRAINT "order_items_price_source_valid" CHECK ("order_items"."price_source" in ('catalogue','quote','mechanic')) NOT VALID;--> statement-breakpoint
+ALTER TABLE "partner_applications" ADD CONSTRAINT "partner_applications_source_valid" CHECK ("partner_applications"."source" in ('public','invite','ustaad')) NOT VALID;--> statement-breakpoint
+ALTER TABLE "ustaad_jobs" ADD CONSTRAINT "ustaad_jobs_one_employer" CHECK (num_nonnulls("ustaad_jobs"."workshop_id", "ustaad_jobs"."trade_account_id") <= 1) NOT VALID;--> statement-breakpoint
+ALTER TABLE "order_items" VALIDATE CONSTRAINT "order_items_list_unit_mechanic_only";--> statement-breakpoint
+ALTER TABLE "order_items" VALIDATE CONSTRAINT "order_items_price_source_valid";--> statement-breakpoint
+ALTER TABLE "partner_applications" VALIDATE CONSTRAINT "partner_applications_source_valid";--> statement-breakpoint
+ALTER TABLE "ustaad_jobs" VALIDATE CONSTRAINT "ustaad_jobs_one_employer";--> statement-breakpoint
 UPDATE public.ustaad_level_rules SET name_en = 'Karigar', name_hi = 'कारीगर', version = version + 1, updated_at = now()
   WHERE level = 'naya' AND name_en = 'Naya Ustaad' AND name_hi = 'नया उस्ताद';--> statement-breakpoint
 UPDATE public.ustaad_level_rules SET perk_en = 'Answer questions, apply for jobs', perk_hi = 'सवालों के जवाब दो, नौकरी के लिए अर्ज़ी दो', version = version + 1, updated_at = now()

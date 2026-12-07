@@ -578,7 +578,7 @@ price.ts`) and the gate `ustaadPerkProblem` (verified, active, not restricted, p
   re-runs the same quote in its transaction, so it is re-checked at placing; the browser never says who is a mechanic.
 - **Snapshot:** `order_items.price_source = 'mechanic'` (the line's price basis; also `catalogue`, `quote`) and
   `order_items.list_unit_paise` = the regular price (CHECK: set only on mechanic lines and above `unit_paise`, migration
-  0147). `shop_unit_paise` is unchanged; routing's ceiling is `unit_paise` (no `cost_ceiling_paise`), so a reroute never
+  0149). `shop_unit_paise` is unchanged; routing's ceiling is `unit_paise` (no `cost_ceiling_paise`), so a reroute never
   pays a shop more than the mechanic paid. A bulk quote order never stacks it (the regular price stays the quote's
   ceiling).
 - **Quote shape:** each line has `listUnitPaise` (null unless the mechanic price applied); the quote has `mechanicPrice
@@ -586,8 +586,13 @@ price.ts`) and the gate `ustaadPerkProblem` (verified, active, not restricted, p
   price" tag on the line and "Mechanic price saving −₹x" in the summary; a member who is not there yet gets one line on
   how to get it (link to the ladder); customers who are not members see nothing.
 - **Analytics:** `mechanic_price_applied {orderCode, lines, savedPaise, discountBp}` when the order is placed.
-- **Not built (queued Q-LADDER-4):** per-category or per-product discount overrides; coupons and Coins still apply on top
-  as for any order (the coupon funder rules decide who pays).
+- **Coupons and Coins stop at the margin (security review L6, 2026-12-08):** a mechanic line may be discounted by a
+  coupon or Coins only down to the shop's price. The coupon maths gets per-line caps (`CouponGroup.lineCaps`,
+  `lineDiscountHeadroom` = (unit − shop price) × qty for mechanic lines, the whole line otherwise); a capped share is
+  trimmed, never moved to another line, and a coupon left with nothing to give is "not for this cart". Coins are worked
+  out on `discountablePaise` (the subtotal with mechanic lines counted only for their margin), on the quote and in
+  `placeOrder` alike, so the screen and the server agree. Minimum-order checks still use the full line totals.
+- **Not built (queued Q-LADDER-4):** per-category or per-product discount overrides.
 
 ## Garage Malik fast-track workshop application (2026-12-08, spec 23 § 9.2)
 

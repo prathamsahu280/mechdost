@@ -10,7 +10,7 @@ import type { WorkshopApplicantRole } from '@mechdost/shared/partner-codes';
 import type { UstaadLevel } from '@mechdost/shared/ustaad/codes';
 import type { ApplicationStatus } from '@mechdost/shared/state';
 import { auditLog, partnerApplications, users, ustaadMembers } from '../../schema';
-import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../errors';
+import { ConflictError, ForbiddenError, NotFoundError, pgCode, ValidationError } from '../errors';
 import { recordServerEvent } from '../events';
 import { queueStaffNotice } from '../notices';
 import type { Tx } from '../orders';
@@ -123,7 +123,7 @@ export async function applyUstaadWorkshop(
     const code = publicCode('PA', place.code);
     // `details` is required for workshop applications: a fixed English line staff read, built from codes only.
     const details = `Mechanic Network fast track: ${m.level} member @${m.handle}, ${m.yearsClaimed} years claimed.`;
-    const [row] = await tx
+    const inserted = await tx
       .insert(partnerApplications)
       .values({
         code,
@@ -142,7 +142,13 @@ export async function applyUstaadWorkshop(
         applicantClaimedAt: now,
         consentAt: now,
       })
-      .returning({ id: partnerApplications.id });
+      .returning({ id: partnerApplications.id })
+      .catch((err: unknown) => {
+        // The partial unique index backs the check above against a race between two sessions.
+        if (pgCode(err) === '23505') throw new ConflictError('You have already applied', 'APPLICATION_OPEN');
+        throw err;
+      });
+    const row = inserted[0];
     if (!row) throw new Error('application insert returned no row');
     await tx.insert(auditLog).values({
       actorUserId: actor.userId,

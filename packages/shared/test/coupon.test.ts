@@ -66,6 +66,22 @@ describe('coupon maths', () => {
     expect(r.perGroup.reduce((a, x) => a + x.discountPaise, 0)).toBe(5_000);
   });
 
+  it('a mechanic price line is never discounted past its margin (lineCaps, 2026-12-08)', () => {
+    // ₹475 mechanic line, shop paid ₹440 → at most ₹35 off it; the ₹500 catalogue line takes its full share.
+    const r = applyCoupon(rule({ kind: 'flat', value: 20_000 }), [
+      { ...g('a', [47_500, 50_000]), lineCaps: [3_500, 50_000] },
+    ]);
+    if (!('discountPaise' in r)) throw new Error('expected a discount');
+    expect(r.perGroup[0]?.lines[0]).toBe(3_500);
+    expect(r.perGroup[0]?.lines[1]).toBeLessThanOrEqual(50_000);
+    expect(r.productDiscountPaise).toBe(r.perGroup[0]?.productPaise);
+    expect(r.discountPaise).toBeLessThan(20_000);
+    // A cart of only floored mechanic lines (no margin) gets no product discount at all.
+    expect(applyCoupon(rule({ value: 10 }), [{ ...g('a', [44_000]), lineCaps: [0] }])).toEqual({
+      reason: 'not_for_cart',
+    });
+  });
+
   it('flat never exceeds the eligible products', () => {
     const r = applyCoupon(rule({ kind: 'flat', value: 99_999_999 }), [g('a', [1_234])]);
     expect(r).toMatchObject({ discountPaise: 1_234 });

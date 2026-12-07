@@ -192,7 +192,7 @@ describe('member onboarding and verification', () => {
   it('my card follows the page language (?lang), not the stored member language (SIM-P4)', async () => {
     const en = await call(mechanic, 'GET', '/ustaad/me/card?lang=en');
     expect(en.status).toBe(200);
-    // The five-level ladder (founder 2026-12-08, migration 0147): the first earned step is Karigar.
+    // The five-level ladder (founder 2026-12-08, migration 0149): the first earned step is Karigar.
     expect((en.body.ladder as { name: string }[])[0]?.name).toBe('Karigar');
     const hi = await call(mechanic, 'GET', '/ustaad/me/card?lang=hi');
     expect((hi.body.ladder as { name: string }[])[0]?.name).toBe('कारीगर');

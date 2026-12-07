@@ -119,6 +119,8 @@ const Quote = z
     cod: QuoteCodDto,
     /** "Your savings" estimate (MRP saving + waived delivery; coupon and Coins not in it); null when switched off. */
     savingsEstimate: SavingsEstimateDto.nullable(),
+    /** What coupons and Coins may take off: a mechanic price line counts only its margin above the shop's price. */
+    discountablePaise: z.number().int(),
     mechanicPrice: MechanicPrice,
   })
   .openapi('CheckoutQuote');

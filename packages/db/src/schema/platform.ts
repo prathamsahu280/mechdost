@@ -733,6 +733,10 @@ export const partnerApplications = pgTable(
     ),
     // `ustaad`: a Garage Malik member's "Open your workshop on MechDost" (fast track shown to staff, founder 2026-12-08).
     check('partner_applications_source_valid', sql`${t.source} in ('public','invite','ustaad')`),
+    // One open workshop application per account (Garage Malik fast track, security review L3, 2026-12-08).
+    uniqueIndex('partner_applications_one_open_garage_uq')
+      .on(t.applicantUserId)
+      .where(sql`${t.kind} = 'garage' and ${t.status} in ('new','in_review','approved')`),
     check(
       'partner_applications_gst_status_valid',
       sql`${t.gstStatus} is null or ${t.gstStatus} in (${inList(GST_STATUSES)})`,

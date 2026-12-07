@@ -96,7 +96,7 @@ export interface UstaadJobView {
   /** Whether the viewer saved this job (spec 23 § 21i-L). */
   savedByMe: boolean;
   /** The business behind the job (name and verified mark only); null when its record is gone. */
-  employer: { name: string; nameHi: string | null; verified: boolean } | null;
+  employer: { kind?: 'business' | 'member'; name: string; nameHi: string | null; verified: boolean } | null;
   /** Only for the poster: the job waits for staff. Never the reason. */
   underReview: boolean;
   expiresAt: string;
@@ -308,7 +308,7 @@ async function jobExtras(
           .select({ id: tradeAccounts.id, name: tradeAccounts.businessName, status: tradeAccounts.status })
           .from(tradeAccounts)
           .where(inArray(tradeAccounts.id, tradeIds));
-  // A Garage Malik's own job (founder 2026-12-08): their garage name, else their display name (no phone, no id).
+  // A Garage Malik's own job (founder 2026-12-08): kind `member`; the garage name only when shown on their card.
   const selfIds = [
     ...new Set(rows.flatMap((r) => (!r.workshopId && !r.tradeAccountId ? [r.employerMemberId] : []))),
   ];
@@ -318,9 +318,8 @@ async function jobExtras(
       : await tx
           .select({
             id: ustaadMembers.id,
-            displayName: ustaadMembers.displayName,
-            displayNameHi: ustaadMembers.displayNameHi,
             garageName: ustaadMembers.garageName,
+            showGarage: ustaadMembers.showGarage,
             verificationState: ustaadMembers.verificationState,
           })
           .from(ustaadMembers)
@@ -338,8 +337,11 @@ async function jobExtras(
           ? { name: t.name, nameHi: null, verified: t.status === 'verified' }
           : m && !r.workshopId && !r.tradeAccountId
             ? {
-                name: m.garageName ?? m.displayName,
-                nameHi: m.garageName ? null : m.displayNameHi,
+                // Security review M1/M2 (2026-12-08): a member, never shown as a verified garage; the free-text garage
+                // name only when the member chose to show it, never their personal name.
+                kind: 'member' as const,
+                name: m.showGarage && m.garageName ? m.garageName : '',
+                nameHi: null,
                 verified: m.verificationState === 'verified',
               }
             : null,
@@ -646,9 +648,6 @@ export async function applyToUstaadJob(
     if (job?.cityId !== place.cityId) throw new NotFoundError();
     if (job.employerMemberId === actor.memberId)
       throw new ValidationError('You cannot apply to your own job', 'USTAAD_OWN_JOB');
-    // Ladder (founder 2026-12-08): applying for jobs opens at `ustaad.perks.apply_jobs_min_level` (default Karigar).
-    if (!(await ustaadMemberMayApply(tx, actor.memberId, now)))
-      throw new ForbiddenError('Jobs open at Karigar, after your verification', 'USTAAD_LEVEL_REQUIRED');
     // SR-35: blocked either way with the employer = the job does not exist for this member (and nobody is told).
     if (await ustaadBlockedEitherWay(tx, job.employerMemberId, actor.memberId)) throw new NotFoundError();
     if (job.status !== 'open') {
@@ -656,6 +655,10 @@ export async function applyToUstaadJob(
         throw new NotFoundError();
       throw new ConflictError('This job is not taking applications', 'USTAAD_JOB_CLOSED');
     }
+    // Ladder (founder 2026-12-08): applying opens at `ustaad.perks.apply_jobs_min_level` (default Karigar). After the
+    // block and visibility checks (review L2), so a 403 never tells a blocked member that a hidden job exists.
+    if (!(await ustaadMemberMayApply(tx, actor.memberId, now)))
+      throw new ForbiddenError('Jobs open at Karigar, after your verification', 'USTAAD_LEVEL_REQUIRED');
     if (input.voiceIntroMediaId) {
       const [ok] = rowsOf<{ ok: number }>(
         await tx.execute(sql`select 1 as ok from ustaad_media where id = ${input.voiceIntroMediaId}::uuid

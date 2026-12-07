@@ -8,11 +8,11 @@ parts built (spec 07; PENDING #27 closed; off per city until Q-LADDER-1): server
 shop's price, snapshot `price_source = 'mechanic'` + `list_unit_paise`. Garage Malik: "Open your workshop" page
 (`/ustaad/me/workshop`, pre-filled `partner_applications` kind garage, `source = 'ustaad'`, fast-track label in Admin →
 Onboarding) and jobs posted as themselves. Ladder sheet lists each step's unlocks (open / opens at / coming soon).
-Migration 0147 (order_items price basis + list price, ustaad_jobs employer CHECK, applications source, seeded level
+Migration 0149 (order_items price basis + list price, ustaad_jobs employer CHECK, applications source, seeded level
 names). Tests: shared `ustaad-ladder.test.ts`, db `ustaad-ladder.test.ts` (+ qa/local tests updated for the
 verification rule), web `ustaad-ladder-unlocks.test.ts`. Docs: spec 23 § 9.2, spec 07, spec 12, decisions 2026-12-08,
 questions Q-LADDER-1..4. Branch only, not pushed. Next (lead): merge with the Hunar rename (A) and credit (C) branches
-(migration numbers), apply 0147, browser check of the ladder sheet and the workshop page on a phone.
+(migration numbers), apply 0149, browser check of the ladder sheet and the workshop page on a phone.
 
 ## 2026-12-07 - Cart shows the product photo, not the placeholder (founder bug, phone)
 

@@ -5711,7 +5711,7 @@ offer the matching products as a list; tapping one shows its details and a link 
 - **Mapping, no member migration:** the six stored codes stay. `apprentice` → Chhotu, `ustaad_pending` → "Karigar · to
   verify", `naya` → Karigar, `pakka` → Ustaad, `bada` → Bada Ustaad, `master` → Garage Malik (`ladderStep()` in
   `packages/shared/src/ustaad/ladder.ts`). The order is unchanged, so the level machine, the engine, `ustaad_level_reached`
-  and every CHECK keep working. Migration 0147 only renames the **seeded** level-rule names/perks and the tutorial
+  and every CHECK keep working. Migration 0149 only renames the **seeded** level-rule names/perks and the tutorial
   "levels" card where they still hold the seed text (an admin edit is never overwritten). Cost if wrong: none for data.
 - **Karigar needs an approved verification before answering** (founder): `canAnswerQuestions({level,
 verificationState}, {minLevel, apprenticeCanAnswer})`; a pending Karigar can no longer answer (it could before).
@@ -5739,3 +5739,14 @@ verificationState}, {minLevel, apprenticeCanAnswer})`; a pending Karigar can no 
 - **Advisor brief (key lines):** "Keep the codes, change the labels: data and analytics history stay." "Reuse the admin
   price rule, never a parallel price list; never below the shop's price." "Money perks ship off until the founder sets the
   number." "No stacked modals: the workshop path is its own page." "Every new string in en + hi; Hindi says Hunar/हुनर."
+
+### 2026-12-08 — Security review fixes on the ladder branch (independent review, before merge)
+
+- **M1/M2:** a self-posted job's employer is kind `member`, labelled "Verified mechanic", never "Verified garage"; the
+  free-text garage name only when the member shows it on their card, else a neutral label, never the personal name.
+- **L1:** migration (renumbered **0149**) adds its CHECKs `NOT VALID` and validates them in separate statements.
+- **L2:** `applyToUstaadJob` runs the blocked and visibility 404s before the level 403.
+- **L3:** partial unique index: one open workshop application (`kind = 'garage'`) per account.
+- **L6:** coupons and Coins never take a mechanic price line below the shop's price (per-line coupon caps, Coins on
+  `discountablePaise`). Cost if wrong: a mechanic gets a smaller coupon on mechanic lines; MechDost never pays a shop
+  more than the line brought in.

@@ -167,6 +167,11 @@ export interface CheckoutQuote {
    * it on at least one line; `savedPaise` = the total taken off; `problem` = why not (verified Bada Ustaad and up by
    * default), for the one "how to get it" line.
    */
+  /**
+   * What coupons and Coins may take off the products (paise): the subtotal, except that a mechanic price line counts
+   * only its margin above the shop's price (security review L6, 2026-12-08). The checkout's Coins base.
+   */
+  discountablePaise: number;
   mechanicPrice: {
     applied: boolean;
     savedPaise: number;
@@ -269,13 +274,37 @@ function savingsEstimateOf(priced: readonly PricedLine[], waived: readonly numbe
   };
 }
 
+/**
+ * How much of a line a coupon or Coins may take off (paise): the whole line, except a mechanic price line (spec 07),
+ * which keeps at least what the shop is paid, so discounts stop at MechDost's margin above the shop's price.
+ */
+export function lineDiscountHeadroom(
+  l: Pick<PricedLine, 'unitPaise' | 'shopUnitPaise' | 'qty' | 'priceSource'>,
+): number {
+  const total = l.unitPaise * l.qty;
+  return l.priceSource === 'mechanic' ? Math.max(0, total - l.shopUnitPaise * l.qty) : total;
+}
+
+/** Per sub-order, in quote group order: the sum of its lines' discount headroom (the Coins base, spec 20). */
+export function groupDiscountHeadroom(internal: InternalQuote): number[] {
+  return internal.groupShops.map((shopId) =>
+    internal.priced.filter((p) => p.shopId === shopId).reduce((s, p) => s + lineDiscountHeadroom(p), 0),
+  );
+}
+
 /** The cart as the coupon maths sees it: per sub-order its shop, product line totals (cart order) and delivery. */
 export function couponGroupsOf(internal: InternalQuote): CouponGroup[] {
-  return internal.groupShops.map((shopId, index) => ({
-    shopId,
-    lineTotals: internal.priced.filter((p) => p.shopId === shopId).map((p) => p.unitPaise * p.qty),
-    shippingPaise: internal.quote.groups[index]?.shippingPaise ?? 0,
-  }));
+  return internal.groupShops.map((shopId, index) => {
+    const lines = internal.priced.filter((p) => p.shopId === shopId);
+    const capped = lines.some((p) => p.priceSource === 'mechanic');
+    return {
+      shopId,
+      lineTotals: lines.map((p) => p.unitPaise * p.qty),
+      shippingPaise: internal.quote.groups[index]?.shippingPaise ?? 0,
+      // Mechanic price lines: never discounted below the shop's price (security review L6, 2026-12-08).
+      ...(capped ? { lineCaps: lines.map(lineDiscountHeadroom) } : {}),
+    };
+  });
 }
 
 /** Each product line's category, per sub-order in the same order as `couponGroupsOf` (category offers). */
@@ -520,7 +549,8 @@ export async function quoteInternal(
       };
     }
     const listUnit = num(r.price);
-    // Never below what the chosen shop is paid (the admin price rule): MechDost never sells below cost.
+    // Never below what the chosen shop is paid (the admin price rule); a coupon or Coins on top stop at the margin left
+    // above it (`lineDiscountHeadroom`), so the line as paid never goes below the shop price.
     const unit =
       mechanic.problem === null
         ? mechanicUnitPaise({
@@ -645,6 +675,7 @@ export async function quoteInternal(
         minItems: codStatus.rules.minItems,
       },
       savingsEstimate: savingsEstimateOf(priced, groupWaivedPaise),
+      discountablePaise: priced.reduce((s, l) => s + lineDiscountHeadroom(l), 0),
       mechanicPrice: mechanic.enabled
         ? {
             applied: mechanicSaved > 0,
@@ -830,6 +861,7 @@ function applyQuotePricing(internal: InternalQuote, pricing: QuotePricing): void
   // A negotiated delivery charge is what was agreed, not a waiver: nothing to count as saved on delivery.
   internal.groupWaivedPaise = internal.groupWaivedPaise.map(() => 0);
   quote.savingsEstimate = savingsEstimateOf(priced, internal.groupWaivedPaise);
+  quote.discountablePaise = quote.subtotalPaise;
   for (const l of quote.lines) l.listUnitPaise = null;
   if (quote.mechanicPrice) quote.mechanicPrice = { ...quote.mechanicPrice, applied: false, savedPaise: 0 };
 }
@@ -895,9 +927,12 @@ export async function placeOrder(
     else if (couponCode) throw couponRefusal(chosen.reason);
     const couponShare = (index: number) => couponEval?.discount.perGroup[index];
     const couponDiscountPaise = couponEval?.discount.discountPaise ?? 0;
-    // Coins (spec 20) come after the coupon: on what the products cost once the coupon's share is off.
-    const netGroupSubtotals = quote.groups.map(
-      (g, i) => g.subtotalPaise - (couponShare(i)?.productPaise ?? 0),
+    // Coins (spec 20) come after the coupon: on what the products cost once the coupon's share is off. Mechanic price
+    // lines count only their margin above the shop's price (`discountablePaise`, the same base the screen uses), so
+    // the coupon and Coins together never take a mechanic line below cost.
+    const headroom = groupDiscountHeadroom(internal);
+    const netGroupSubtotals = quote.groups.map((_g, i) =>
+      Math.max(0, (headroom[i] ?? 0) - (couponShare(i)?.productPaise ?? 0)),
     );
     const coins = await checkoutCoins(tx, {
       userId: input.userId,

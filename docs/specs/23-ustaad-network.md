@@ -586,7 +586,7 @@ the level machine, CHECKs); the ladder is a view over them (`packages/shared/src
 | 5    | Garage Malik / गैराज मालिक | `master`                                         | Open their own workshop on MechDost (customer bookings), post jobs as themselves  |
 
 No migration of member rows was needed: every code keeps its place in the order. Migration
-`0147_ustaad_ladder_mechanic_price` renames the **seeded** `ustaad_level_rules` names and perk texts (and the tutorial
+`0149_ustaad_ladder_mechanic_price` renames the **seeded** `ustaad_level_rules` names and perk texts (and the tutorial
 "levels" card) only where they still hold the seed text, so an admin's edit is never overwritten.
 
 **Reaching a level** is unchanged: every number of one rule group (`ustaad_level_rules`, Admin → Mechanic Network →
@@ -639,12 +639,15 @@ the gate, the fields pre-filled from the card (name, garage name, PIN, years) an
 `partner_applications` row of kind `garage` with **`source = 'ustaad'`** (the fast-track flag; Admin → Onboarding shows
 "Fast track: Garage Malik"), the account's verified phone, `applicant_user_id`, an audit row, `partner_application_
 submitted` (source `ustaad`), `ustaad_workshop_applied` and the staff notice. One open workshop application per account
-(409 `APPLICATION_OPEN`); staff still review and approve it (spec 07); nothing is approved automatically.
+(409 `APPLICATION_OPEN`, backed by the partial unique index `partner_applications_one_open_garage_uq`, review L3); staff
+still review and approve it (spec 07); nothing is approved automatically.
 
 **Garage Malik posts jobs as themselves:** with no workshop grant and no verified trade account, a member who passes the
 gate at `post_jobs_min_level` (and `member_jobs_enabled` on) posts with no business employer (CHECK
-`ustaad_jobs_one_employer` is now "at most one"); the job card shows their garage name, else their display name, with
-the verified tick. Re-checked on resume. Otherwise 403 `USTAAD_EMPLOYER_REQUIRED` as before.
+`ustaad_jobs_one_employer` is now "at most one"); the job's employer is kind `member` (security review M1/M2): it shows
+the member's garage name only when they show it on their card (`show_garage`), otherwise "A mechanic on the network" /
+"अड्डे का एक मैकेनिक" (never the person's name), and the tick reads "Verified mechanic" / "वेरिफ़ाइड मैकेनिक", never
+"Verified garage". Re-checked on resume. Otherwise 403 `USTAAD_EMPLOYER_REQUIRED` as before.
 
 **The ladder sheet** (Me → the level plate): the five steps, "You are here", each step's rule groups and its unlock rows,
 every row saying in words "Open for you", "Opens at {level}" or "Coming soon" (icon repeats it), warm Hindi for locked
