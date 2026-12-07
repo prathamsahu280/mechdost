@@ -22,7 +22,7 @@ import * as s from '../src/schema';
 import { createTestDb, type TestDb } from '../src/testing';
 import { seedServiceFixture } from './service-fixture';
 
-const screen = vi.hoisted(() => ({ result: 'ok' as 'ok' | 'hold' }));
+const screen = vi.hoisted(() => ({ result: 'ok' }));
 vi.mock('../src/repo/ustaad/moderation', () => ({
   screenUstaadContent: () => Promise.resolve(screen.result),
   openUstaadAutoHoldReport: () => Promise.resolve(null),
