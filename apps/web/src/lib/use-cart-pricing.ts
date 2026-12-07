@@ -17,6 +17,8 @@ export interface PricedLine {
     /** Picks the placeholder icon; null when the source does not say (the API quote has no category: generic part). */
     category: CategoryKey | null;
     pricePaise: number;
+    /** Cover photo (`path` = photo id for the shop loader); null = the placeholder (demo catalogue, no photo). */
+    photo: { path: string; width: number; height: number } | null;
   };
   /** The size when the product is sold in several, else null (shown under the name). */
   sizeLabel: string | null;
@@ -67,6 +69,8 @@ function useDemoCartPricing(lines: readonly CartLine[]): CartPricing {
           brand: product.brand,
           category: product.category,
           pricePaise: unitPaise,
+          // The demo catalogue has no photos: the category placeholder.
+          photo: null,
         },
         qty,
         linePaise,
@@ -150,6 +154,8 @@ function useApiCartPricing(
               brand: '',
               category: null,
               pricePaise: l.unitPaise,
+              // The quote's cover photo (cart photo bug 2026-12-07); absent from an older API = placeholder.
+              photo: l.photo ?? null,
             },
             // The server's name already ends with the size (checkout snapshot rule, 2026-11-24).
             sizeLabel: null,

@@ -14,6 +14,7 @@ import { NotFoundError, ValidationError } from './errors';
 import { productVisible } from './visibility';
 import { decodeCursor, encodeCursor, type CursorKind } from './cursor';
 import { localized } from './localized';
+import { firstPhotoLateral } from './first-photo-sql';
 import { buildSearchSql, parseCatalogueQuery, sizeMatchCondition } from './search-sql';
 import type { Tx } from './orders';
 import { num, numOrNull, rowsOf } from './sql-rows';
@@ -323,11 +324,7 @@ const segmentsOf = (
 
 /** First photo and approved-review rating for the rows of `page` (joined after the page is cut). */
 const cardExtras = sql`
-  left join lateral (
-    select ph.id::text as photo_path, ph.alt as photo_alt, ph.alt_hi as photo_alt_hi, ph.width as photo_width,
-      ph.height as photo_height, ph.lqip as photo_lqip
-    from product_photos ph where ph.product_id = pg.id and ph.status = 'approved' and ph.deleted_at is null
-    order by ph.sort, ph.id limit 1) ph on true
+  ${firstPhotoLateral(sql`pg.id`)}
   left join lateral (
     select avg(rv.rating)::float8 as rating_avg, count(*)::int as rating_count
     from reviews rv where rv.target_type = 'product' and rv.target_id = pg.id and rv.status = 'approved') rv on true`;

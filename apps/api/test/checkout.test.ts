@@ -3,12 +3,13 @@
  * replays return the same order (200), price changes 409, unavailable lines 422 with details, online payment
  * 422 until Razorpay.
  */
+import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { seedRaipurDemo, type DemoFixture } from '@mechdost/db/demo-seed';
 import { ensureUser } from '@mechdost/db/repo';
-import { orderGroups, settings } from '@mechdost/db/schema';
+import { mediaObjects, orderGroups, productPhotos, productVariants, settings } from '@mechdost/db/schema';
 import { bearer, buildApp, type ErrorJson } from './helpers';
 
 const fixture = JSON.parse(
@@ -179,5 +180,88 @@ describe('business purchase with a GSTIN (plan 2026-11-13 buyer GSTIN)', () => {
       body: JSON.stringify({ pincode: '492004', lines }),
     });
     expect(((await quote.json()) as { deliveryStateCode: string }).deliveryStateCode).toBe('22');
+  });
+});
+
+describe('cart photo on quote lines (bug 2026-12-07: the cart showed a placeholder)', () => {
+  /** An approved (or other status) photo for the product behind `sku`, stored like an upload would. */
+  async function addPhoto(sku: string, sort: number, status = 'approved') {
+    const variant = (await ctx.db.select().from(productVariants)).find((v) => v.sku === sku);
+    if (!variant) throw new Error(`no variant ${sku}`);
+    const productId = variant.productId;
+    const key = () => `product/${productId}/${randomUUID()}`;
+    const base = key();
+    const [media] = await ctx.db
+      .insert(mediaObjects)
+      .values({
+        ownerKind: 'product_photo',
+        ownerId: productId,
+        bucket: 'media',
+        path: `${base}.webp`,
+        thumbPath: `${base}-thumb.webp`,
+        width: 900,
+        height: 600,
+        bytes: 100,
+        thumbBytes: 10,
+        sha256: 'a'.repeat(64),
+      })
+      .returning();
+    if (!media) throw new Error('media insert');
+    const [photo] = await ctx.db
+      .insert(productPhotos)
+      .values({
+        productId,
+        mediaId: media.id,
+        path640: `${key()}-640.webp`,
+        alt: 'Battery front view',
+        altHi: 'बैटरी का सामने का दृश्य',
+        sort,
+        width: 900,
+        height: 600,
+        status,
+      })
+      .returning();
+    if (!photo) throw new Error('photo insert');
+    return photo.id;
+  }
+
+  async function quoteLines(lines: { sku: string; qty: number }[], locale: 'en' | 'hi') {
+    const res = await ctx.app.request('/v1/checkout/quote', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ pincode: '492004', lines, locale }),
+    });
+    expect(res.status).toBe(200);
+    return ((await res.json()) as { lines: { sku: string; photo: unknown }[] }).lines;
+  }
+
+  it('carries the first approved photo per line (null when none) in the page language, in one quote', async () => {
+    const other = fixture.products.map((p) => p.sku).find((sku) => sku !== OIL);
+    if (!other) throw new Error('fixture needs two SKUs');
+    expect((await quoteLines([{ sku: OIL, qty: 1 }], 'en'))[0]?.photo).toBeNull();
+
+    await addPhoto(OIL, 3, 'pending'); // not approved: never shown
+    const second = await addPhoto(OIL, 2);
+    const first = await addPhoto(OIL, 1);
+    expect(second).not.toBe(first);
+
+    const en = await quoteLines(
+      [
+        { sku: OIL, qty: 1 },
+        { sku: other, qty: 1 },
+      ],
+      'en',
+    );
+    expect(en.find((l) => l.sku === OIL)?.photo).toEqual({
+      path: first,
+      alt: 'Battery front view',
+      width: 900,
+      height: 600,
+    });
+    expect(en.find((l) => l.sku === other)?.photo).toBeNull();
+    const hi = await quoteLines([{ sku: OIL, qty: 1 }], 'hi');
+    expect(hi[0]?.photo).toMatchObject({ path: first, alt: 'बैटरी का सामने का दृश्य' });
+    // An unknown SKU has no product and no photo.
+    expect((await quoteLines([{ sku: 'NO-SUCH-SKU', qty: 1 }], 'en'))[0]?.photo).toBeNull();
   });
 });

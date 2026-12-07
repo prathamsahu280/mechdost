@@ -5669,3 +5669,15 @@ Mechanic Network").
   separator or "www" is dropped; a token with "@", a dot before a letter, an IP address or a port after a dotted part
   has every dot, colon and "@" turned into a space). No backtracking regexes; a 100k-character adversarial string
   finishes under 50 ms (test).
+
+## 2026-12-07 — Cart lines show the product photo (bug, founder on phone)
+
+The cart showed the placeholder icon for every line in real data mode (e.g. Exide Xplore XLTZ4A) because the checkout
+quote carried no photo and `cart-view.tsx` always rendered `ItemPlaceholder`. Decision: `POST /v1/checkout/quote`
+lines carry an optional `photo {path, alt, width, height} | null`, chosen by the catalogue cards' own rule (first
+approved, not deleted photo by `sort`), now one shared SQL fragment (`firstPhotoLateral`) so the cart and the shop can
+never show different pictures; joined inside the quote's single query (no N+1, indexed). The DTO field is optional so
+a newer website still parses an older API. The cart line uses `next/image` + `productPhotoLoader` in the fixed thumb
+frame, placeholder as fallback; that part is `React.lazy`-loaded only when a line has a photo (no `/cart`
+first-load JS growth, placeholder in the same frame while it loads). The checkout summary is text-only (no picture), so `/checkout` (at its 180 KB gz
+limit) is untouched. Spec 03 "Real data mode".

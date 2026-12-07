@@ -1,3 +1,15 @@
+## 2026-12-07 - Cart shows the product photo, not the placeholder (founder bug, phone)
+
+Root cause: real-mode cart lines come from `POST /v1/checkout/quote`, which had no photo, and `cart-view.tsx` always
+rendered `ItemPlaceholder`. Fix: quote lines carry `photo {path, alt, width, height} | null` (catalogue card pick,
+shared `firstPhotoLateral` in `packages/db/src/repo/first-photo-sql.ts`, same single query); DTO optional in
+`@mechdost/shared/checkout-api` and the API route schema; cart line renders `CartLinePhoto` (next/image +
+`productPhotoLoader`, fixed thumb frame, placeholder fallback; the image part is `React.lazy`, only for lines with a
+photo, so `/cart` first-load JS is unchanged). Demo catalogue has no photos: placeholder as before.
+Checkout summary is text-only: unchanged (no new import on `/checkout`). Tests `apps/api/test/checkout.test.ts`
+"cart photo on quote lines", `apps/web/test/cart-line-photo.test.ts`. Docs: spec 03, decisions 2026-12-07. Branch only,
+not pushed. Next (lead): merge, deploy, check the cart on a phone with Exide Xplore XLTZ4A.
+
 ## 2026-12-06 - "My Garage" is "My Vehicles" again; the parts shelf shows real product photos (founder)
 
 Customer-facing name back to "My Vehicles" / "मेरे वाहन" (nav, tab bar "Vehicles", account menu, title, search, emails,

@@ -78,6 +78,10 @@ const Quote = z
         group: z.number().int().nullable(),
         issue: z.enum(['unavailable', 'insufficient_stock']).nullable(),
         available: z.number().int().nullable(),
+        /** The product's cover photo (catalogue card pick, cart photo 2026-12-07); null = none. */
+        photo: z
+          .object({ path: z.string(), alt: z.string(), width: z.number().int(), height: z.number().int() })
+          .nullable(),
       }),
     ),
     groups: z.array(

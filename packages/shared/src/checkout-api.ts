@@ -24,6 +24,14 @@ export const CheckoutQuoteDto = z.object({
       group: z.number().int().nullable(),
       issue: z.enum(['unavailable', 'insufficient_stock']).nullable(),
       available: z.number().int().nullable(),
+      /**
+       * The product's cover photo (same pick as the catalogue cards, cart photo 2026-12-07): `path` is the photo id for
+       * `productPhotoLoader`. Null = no approved photo; absent from an older API.
+       */
+      photo: z
+        .object({ path: z.string(), alt: z.string(), width: z.number().int(), height: z.number().int() })
+        .nullable()
+        .optional(),
     }),
   ),
   groups: z.array(

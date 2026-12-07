@@ -36,6 +36,7 @@ import { ConflictError, ForbiddenError, NotFoundError, pgCode, ValidationError }
 import { productVisible } from './visibility';
 import { reserveStock } from './inventory';
 import { localized } from './localized';
+import { firstPhotoLateral } from './first-photo-sql';
 import type { Tx } from './orders';
 import { num, numOrNull, rowsOf } from './sql-rows';
 import type { CatalogueLocale } from './catalogue';
@@ -96,6 +97,16 @@ export interface QuoteLine {
   issue: LineIssue | null;
   /** For `insufficient_stock`: the most any one shop can deliver to this PIN. */
   available: number | null;
+  /** The product's cover photo (same pick as the catalogue cards, cart photo 2026-12-07); null = none. */
+  photo: QuoteLinePhoto | null;
+}
+
+export interface QuoteLinePhoto {
+  /** Photo id the public photo route serves (`productPhotoPath`). */
+  path: string;
+  alt: string;
+  width: number;
+  height: number;
 }
 
 export interface QuoteGroup {
@@ -154,6 +165,26 @@ export interface SavingsEstimate {
   deliveryPaise: number;
   totalPaise: number;
   excludedLines: number;
+}
+
+/** The cover photo of a quote row, in the page language; null when the product has none. */
+function quoteLinePhoto(
+  r: {
+    photo_path: string | null;
+    photo_alt: string | null;
+    photo_alt_hi: string | null;
+    photo_width: unknown;
+    photo_height: unknown;
+  },
+  locale: CatalogueLocale,
+): QuoteLinePhoto | null {
+  if (r.photo_path === null) return null;
+  return {
+    path: r.photo_path,
+    alt: localized(r.photo_alt ?? '', r.photo_alt_hi, locale),
+    width: num(r.photo_width),
+    height: num(r.photo_height),
+  };
 }
 
 /** The size of a variant of a product sold in several sizes, else null (a single size is never named). */
@@ -383,15 +414,22 @@ export async function quoteInternal(
     lead_days: unknown;
     max_free: unknown;
     shop_free_min: unknown;
+    photo_path: string | null;
+    photo_alt: string | null;
+    photo_alt_hi: string | null;
+    photo_width: unknown;
+    photo_height: unknown;
   }>(
     await db.execute(sql`
       select l.sku, l.qty, v.id as variant_id, p.category_id, p.name, p.name_hi, v.options, (select count(*) from product_variants sz where sz.product_id = v.product_id and sz.status = 'active') as sizes, b.name as brand, p.hsn, p.gst_rate_bp,
         v.mrp_paise, o.inventory_id, o.shop_id, o.shop_name, o.shop_name_hi, o.shop_state_id, o.price, o.shop_price,
-        o.shipping, o.lead_days, best.max_free, o.shop_free_min
+        o.shipping, o.lead_days, best.max_free, o.shop_free_min, ph.photo_path, ph.photo_alt, ph.photo_alt_hi,
+        ph.photo_width, ph.photo_height
       from jsonb_to_recordset(${JSON.stringify(input.lines)}::jsonb) as l(sku text, qty int)
       left join product_variants v on v.sku = l.sku and v.status = 'active' and v.mrp_paise is not null
       left join products p on p.id = v.product_id and ${productVisible('p')}
       left join brands b on b.id = p.brand_id
+      ${firstPhotoLateral(sql`p.id`)}
       left join lateral (
         select si.id as inventory_id, s.id as shop_id, s.name as shop_name, s.name_hi as shop_name_hi,
           s.state_id as shop_state_id,
@@ -432,7 +470,13 @@ export async function quoteInternal(
     const name = r?.name
       ? withSize(`${r.brand ?? ''} ${localized(r.name, r.name_hi, input.locale)}`.trim(), size)
       : null;
-    const base = { sku: l.sku, qty: l.qty, name, mrpPaise: numOrNull(r?.mrp_paise) };
+    const base = {
+      sku: l.sku,
+      qty: l.qty,
+      name,
+      mrpPaise: numOrNull(r?.mrp_paise),
+      photo: r?.name ? quoteLinePhoto(r, input.locale) : null,
+    };
     if (!r?.name || !r.variant_id)
       return {
         ...base,
