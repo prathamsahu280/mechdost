@@ -39,4 +39,8 @@ describe('no pipelined hangs (2026-12-07)', () => {
     expect(worker).toMatch(/withDeadline\(WA_LOOP_DEADLINE_MS, 'whatsapp_bridge'/);
     expect(worker).toMatch(/withDeadline\(WA_LOOP_DEADLINE_MS, 'whatsapp_ai_replies'/);
   });
+  it('a message routed to the assistant is answered at once (founder 2026-12-07: faster replies)', () => {
+    expect(worker).toMatch(/if \(r\.ai > 0\) kickWhatsAppReplies\(\);/);
+    expect(worker).toMatch(/kickWhatsAppReplies = \(\) => \{\s*runWhatsAppRepliesOnce\(waAutoReply\);/);
+  });
 });

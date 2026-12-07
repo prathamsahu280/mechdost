@@ -208,6 +208,9 @@ const dispatcher = startDispatcher({ db: notifyConn.db, adapters, keyring });
 // The WhatsApp loops never wait forever (live 2026-12-07: a run that never settled left `bridging` / `replying` true and
 // messages sat unhandled): after this deadline the run counts as failed and the next one may start.
 const WA_LOOP_DEADLINE_MS = 60_000;
+// Set once the reply loop exists: a message the bridge routes to the assistant is answered at once, not on the next
+// tick (founder 2026-12-07: "can u make the replies faster").
+let kickWhatsAppReplies: () => void = () => undefined;
 // Inbound WhatsApp → support tickets (spec 09). Only while WhatsApp is on; one event per transaction.
 let bridging = false;
 const bridgeTimer = config.whatsapp
@@ -223,6 +226,7 @@ const bridgeTimer = config.whatsapp
       )
         .then((r) => {
           if (r.processed > 0) log('info', 'whatsapp_bridge', { ...r });
+          if (r.ai > 0) kickWhatsAppReplies();
         })
         .catch((err: unknown) => {
           log('error', 'whatsapp_bridge_failed', safeError(err));
@@ -230,7 +234,7 @@ const bridgeTimer = config.whatsapp
         .finally(() => {
           bridging = false;
         });
-    }, 5000)
+    }, 2000)
   : null;
 bridgeTimer?.unref();
 
@@ -782,21 +786,28 @@ const waAutoReply =
       }
     : null;
 let replying = false;
+const runWhatsAppRepliesOnce = (wa: NonNullable<typeof waAutoReply>) => {
+  if (replying) return;
+  replying = true;
+  void withDeadline(WA_LOOP_DEADLINE_MS, 'whatsapp_ai_replies', () => runWhatsAppAutoReplies(wa))
+    .then((r) => {
+      if (r.handled > 0 || r.failed > 0) log('info', 'whatsapp_ai_replies', { ...r });
+    })
+    .catch((err: unknown) => {
+      log('error', 'whatsapp_ai_replies_failed', safeError(err));
+    })
+    .finally(() => {
+      replying = false;
+      void wa.runtime.flush();
+    });
+};
+if (waAutoReply)
+  kickWhatsAppReplies = () => {
+    runWhatsAppRepliesOnce(waAutoReply);
+  };
 const waAutoReplyTimer = waAutoReply
   ? setInterval(() => {
-      if (replying) return;
-      replying = true;
-      void withDeadline(WA_LOOP_DEADLINE_MS, 'whatsapp_ai_replies', () => runWhatsAppAutoReplies(waAutoReply))
-        .then((r) => {
-          if (r.handled > 0 || r.failed > 0) log('info', 'whatsapp_ai_replies', { ...r });
-        })
-        .catch((err: unknown) => {
-          log('error', 'whatsapp_ai_replies_failed', safeError(err));
-        })
-        .finally(() => {
-          replying = false;
-          void waAutoReply.runtime.flush();
-        });
+      runWhatsAppRepliesOnce(waAutoReply);
     }, 3000)
   : null;
 waAutoReplyTimer?.unref();
