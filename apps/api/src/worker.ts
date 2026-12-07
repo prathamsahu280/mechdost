@@ -216,12 +216,20 @@ const waPool = recyclingPool(() => {
   return { db: c.db, close: () => c.sql.end({ timeout: 0 }) };
 });
 let recyclingWa: Promise<void> | null = null;
+// Set by the reply loop: its assistant runtime (spend cap, question log) moves to the fresh pool too (live 2026-12-07:
+// the runtime on the shared pool hung every reply on the spend check).
+let onWaPoolRecycled: () => void = () => undefined;
 const recycleWaPool = (phase: string): Promise<void> => {
   if (recyclingWa) return recyclingWa;
   log('warn', 'sweep_pool_recycled', { sweep: phase, afterMs: WA_LOOP_DEADLINE_MS });
-  recyclingWa = waPool.recycle().finally(() => {
-    recyclingWa = null;
-  });
+  recyclingWa = waPool
+    .recycle()
+    .then(() => {
+      onWaPoolRecycled();
+    })
+    .finally(() => {
+      recyclingWa = null;
+    });
   return recyclingWa;
 };
 // Set once the reply loop exists: a message the bridge routes to the assistant is answered at once, not on the next
@@ -801,7 +809,7 @@ const waAutoReply =
     ? {
         db,
         model: assistantModel,
-        runtime: createAssistantRuntime(db, { meter: assistantAi.meter, concurrency: 2 }),
+        runtime: createAssistantRuntime(waPool.db, { meter: assistantAi.meter, concurrency: 2 }),
         data: createAssistantData(db, config.defaultCityCode),
         limiter: config.upstash
           ? new RedisRestRateLimiter(new Redis({ url: config.upstash.url, token: config.upstash.token }))
@@ -837,6 +845,12 @@ const runWhatsAppRepliesOnce = (wa: NonNullable<typeof waAutoReply>) => {
       void wa.runtime.flush();
     });
 };
+if (waAutoReply)
+  onWaPoolRecycled = () => {
+    const old = waAutoReply.runtime;
+    waAutoReply.runtime = createAssistantRuntime(waPool.db, { meter: assistantAi.meter, concurrency: 2 });
+    void old.flush().catch(() => undefined);
+  };
 if (waAutoReply)
   kickWhatsAppReplies = () => {
     runWhatsAppRepliesOnce(waAutoReply);

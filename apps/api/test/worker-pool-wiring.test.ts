@@ -44,6 +44,9 @@ describe('no pipelined hangs (2026-12-07)', () => {
     expect(worker).toMatch(/bridgeInboundWhatsApp\(waPool\.db,/);
     expect(worker).toMatch(/\(\) => recycleWaPool\('whatsapp_bridge'\)/);
     expect(worker).toMatch(/\(\) => recycleWaPool\('whatsapp_ai_replies'\)/);
+    // The reply runtime (spend cap, question log) lives on the WhatsApp pool and moves with it.
+    expect(worker).toMatch(/runtime: createAssistantRuntime\(waPool\.db,/);
+    expect(worker).toMatch(/waAutoReply\.runtime = createAssistantRuntime\(waPool\.db,/);
   });
   it('a message routed to the assistant is answered at once (founder 2026-12-07: faster replies)', () => {
     expect(worker).toMatch(/if \(r\.ai > 0\) kickWhatsAppReplies\(\);/);
