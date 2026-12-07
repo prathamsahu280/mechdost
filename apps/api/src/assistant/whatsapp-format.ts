@@ -92,9 +92,35 @@ export function toWhatsAppMarks(text: string): string {
     .replace(/`{1,3}/gu, '');
 }
 
+/** WhatsApp's limit for a button's text (`cta_url` display_text). */
+export const WA_BUTTON_MAX = 20;
+
+/**
+ * The page a reply's link button opens (founder 2026-12-07, one `cta_url` button per WhatsApp message): the page the
+ * person asked to open ("Open Roadside help"), else the first page the reply names (labelled with its name). Only
+ * server-resolved site paths; a label over WhatsApp's 20 characters falls back to the page name, else no button.
+ */
+export function pickWhatsAppButton(
+  r: Pick<AnswerResult, 'links'>,
+  origin: string,
+): { href: string; label: string; url: string } | null {
+  const ordered = [...r.links.filter((l) => l.open), ...r.links.filter((l) => !l.open)];
+  for (const l of ordered) {
+    const url = siteUrl(origin, l.href);
+    if (!url) continue;
+    const label = [l.action, l.label]
+      .map((t) => (t ? plain(t).trim() : ''))
+      .find((t) => t.length > 0 && t.length <= WA_BUTTON_MAX);
+    if (label) return { href: l.href, label, url };
+  }
+  return null;
+}
+
 export function formatWhatsAppReply(
   r: Pick<AnswerResult, 'reply' | 'links' | 'cards' | 'faqLink'>,
   origin: string,
+  /** The page sent as the message's button: its name stays in the text without the address. */
+  buttonHref?: string,
 ): string {
   // The reply is cut at each placed page link; every cut piece is made plain on its own, and only the server-built
   // address is appended after the page name, so nothing written by the model or a partner can become a link.
@@ -108,13 +134,14 @@ export function formatWhatsAppReply(
     const start = l.start ?? 0;
     if (!url || start < pos) continue;
     const end = start + l.label.length;
-    text += `${plain(r.reply.slice(pos, end))} (${url})`;
+    text +=
+      l.href === buttonHref ? plain(r.reply.slice(pos, end)) : `${plain(r.reply.slice(pos, end))} (${url})`;
     pos = end;
   }
   text += plain(r.reply.slice(pos));
   const extra: string[] = [];
   for (const l of r.links) {
-    if (l.start !== null) continue;
+    if (l.start !== null || l.href === buttonHref) continue;
     const url = siteUrl(origin, l.href);
     if (url) extra.push(`${plain(l.label).trim()}: ${url}`);
   }

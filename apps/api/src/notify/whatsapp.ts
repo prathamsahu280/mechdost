@@ -104,7 +104,19 @@ export async function sendWhatsAppTemplate(
 }
 
 /** Sends one free-form text (WhatsApp AI auto-reply). Text only: this path can never send a template. */
-export type WhatsAppTextSender = (to: string, body: string) => Promise<{ providerId: string }>;
+/** A link button under the text (WhatsApp `cta_url`, founder 2026-12-07): ≤ 20 characters, a mechdost.com address. */
+export interface WhatsAppLinkButton {
+  label: string;
+  url: string;
+}
+export type WhatsAppTextSender = (
+  to: string,
+  body: string,
+  button?: WhatsAppLinkButton,
+) => Promise<{ providerId: string }>;
+
+/** WhatsApp's limit for the body of an interactive message; longer text goes as plain text without the button. */
+const WA_INTERACTIVE_BODY_MAX = 1024;
 
 /**
  * A free-form text message inside the 24-hour customer service window (spec 18 "WhatsApp channel", 2026-12-06).
@@ -115,7 +127,7 @@ export function createWhatsAppTextSender(
   cfg: Pick<WhatsAppConfig, 'phoneNumberId' | 'accessToken' | 'apiVersion'>,
   opts: { fetchImpl?: typeof fetch; timeoutMs?: number } = {},
 ): WhatsAppTextSender {
-  return async (to, body) => {
+  return async (to, body, button) => {
     const fetchImpl = opts.fetchImpl ?? fetch;
     const digits = to.replace(/^\+/u, '');
     if (!/^[1-9][0-9]{7,14}$/u.test(digits)) throw new ChannelError('permanent', 'bad_recipient');
@@ -128,8 +140,16 @@ export function createWhatsAppTextSender(
           messaging_product: 'whatsapp',
           recipient_type: 'individual',
           to: digits,
-          type: 'text',
-          text: { body: body.slice(0, 4096), preview_url: false },
+          ...(button && body.length <= WA_INTERACTIVE_BODY_MAX
+            ? {
+                type: 'interactive',
+                interactive: {
+                  type: 'cta_url',
+                  body: { text: body },
+                  action: { name: 'cta_url', parameters: { display_text: button.label, url: button.url } },
+                },
+              }
+            : { type: 'text', text: { body: body.slice(0, 4096), preview_url: false } }),
         }),
         signal: AbortSignal.timeout(opts.timeoutMs ?? 8000),
       });

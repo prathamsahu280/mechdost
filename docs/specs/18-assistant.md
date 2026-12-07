@@ -130,6 +130,13 @@ pipeline moved into `apps/api/src/assistant/answer.ts` (`answerQuestion`), calle
 (channel `web`) and by the WhatsApp reply job (channel `whatsapp`). Decision 2026-12-06; runbook
 `docs/runbooks/whatsapp-ai-autoreply.md`.
 
+**Live 2026-12-07, on for everyone** (founder; Meta webhook `messages` field and the app's subscription to the WhatsApp
+account were missing and were added the same day). **Link button (founder 2026-12-07):** a page the reply points to
+comes as one WhatsApp `cta_url` button (`pickWhatsAppButton`, `whatsapp-format.ts`): the page the person asked to open
+("Open Roadside help") first, else the first page named; label ≤ 20 characters (else the page name, else no button);
+only server-resolved site paths; that page's address leaves the text. Text over 1,024 characters goes without the
+button (WhatsApp's interactive body limit). Test: `apps/api/test/whatsapp-buttons.test.ts`.
+
 **Flow.** Meta → `POST /webhooks/whatsapp` (unchanged: HMAC on the raw body before parsing, each message stored once in
 `webhook_events` by its Meta id) → the ticket bridge (worker, every 5 s) routes each message under the per-number
 advisory lock (`routeWhatsAppInbound`, `packages/db/src/repo/whatsapp-ai.ts`) → the reply job (worker, every 3 s,
