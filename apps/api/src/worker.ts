@@ -213,27 +213,32 @@ const WA_LOOP_DEADLINE_MS = 60_000;
 let kickWhatsAppReplies: () => void = () => undefined;
 // Inbound WhatsApp → support tickets (spec 09). Only while WhatsApp is on; one event per transaction.
 let bridging = false;
+const runWhatsAppBridgeOnce = () => {
+  if (bridging) return;
+  bridging = true;
+  // With the assistant configured too, the admin switch `whatsapp.ai_autoreply` decides per message (spec 18).
+  void withDeadline(WA_LOOP_DEADLINE_MS, 'whatsapp_bridge', () =>
+    bridgeInboundWhatsApp(db, {
+      cityCode: config.defaultCityCode,
+      autoReply: config.assistant !== null,
+    }),
+  )
+    .then((r) => {
+      if (r.processed > 0) log('info', 'whatsapp_bridge', { ...r });
+      if (r.ai > 0) kickWhatsAppReplies();
+    })
+    .catch((err: unknown) => {
+      log('error', 'whatsapp_bridge_failed', safeError(err));
+    })
+    .finally(() => {
+      bridging = false;
+    });
+};
+// The webhook wakes this at once (`wa_inbound` on the live LISTEN connection, founder 2026-12-07: "make it instant");
+// the 2 s tick stays as the backstop when the wake-up is missed or LISTEN is not configured.
 const bridgeTimer = config.whatsapp
   ? setInterval(() => {
-      if (bridging) return;
-      bridging = true;
-      // With the assistant configured too, the admin switch `whatsapp.ai_autoreply` decides per message (spec 18).
-      void withDeadline(WA_LOOP_DEADLINE_MS, 'whatsapp_bridge', () =>
-        bridgeInboundWhatsApp(db, {
-          cityCode: config.defaultCityCode,
-          autoReply: config.assistant !== null,
-        }),
-      )
-        .then((r) => {
-          if (r.processed > 0) log('info', 'whatsapp_bridge', { ...r });
-          if (r.ai > 0) kickWhatsAppReplies();
-        })
-        .catch((err: unknown) => {
-          log('error', 'whatsapp_bridge_failed', safeError(err));
-        })
-        .finally(() => {
-          bridging = false;
-        });
+      runWhatsAppBridgeOnce();
     }, 2000)
   : null;
 bridgeTimer?.unref();
@@ -1064,9 +1069,20 @@ log('info', 'worker_started', {
 
 // LISTEN needs a session connection (not the transaction pooler); without it the 1 s sweep still delivers.
 const listener = config.live.listenUrl
-  ? createListener(config.live.listenUrl, 'live_outbox', () => {
-      relay.wake();
-    })
+  ? createListener(
+      config.live.listenUrl,
+      'live_outbox',
+      () => {
+        relay.wake();
+      },
+      config.whatsapp
+        ? {
+            wa_inbound: () => {
+              runWhatsAppBridgeOnce();
+            },
+          }
+        : {},
+    )
   : null;
 listener?.ready.catch((err: unknown) => {
   log('warn', 'live_listen_failed', safeError(err));

@@ -44,3 +44,14 @@ describe('no pipelined hangs (2026-12-07)', () => {
     expect(worker).toMatch(/kickWhatsAppReplies = \(\) => \{\s*runWhatsAppRepliesOnce\(waAutoReply\);/);
   });
 });
+
+describe('instant WhatsApp wake-up (founder 2026-12-07)', () => {
+  const webhook = readFileSync(new URL('../src/routes/whatsapp-webhook.ts', import.meta.url), 'utf8');
+  it('the webhook wakes the bridge after storing messages, without ever failing the webhook', () => {
+    expect(webhook).toMatch(/if \(woken\) await wakeWhatsAppBridge\(deps\.db\)\.catch\(\(\) => undefined\);/);
+  });
+  it('the worker listens for it on the existing live connection and keeps the 2 s tick', () => {
+    expect(worker).toMatch(/wa_inbound: \(\) => \{\s*runWhatsAppBridgeOnce\(\);/);
+    expect(worker).toMatch(/runWhatsAppBridgeOnce\(\);\s*\}, 2000\)/);
+  });
+});
