@@ -302,7 +302,9 @@ export async function answerQuestion(deps: AnswerDeps, input: AnswerInput): Prom
       id,
       model: r.model,
       kind: page ? 'answer' : 'handoff',
-      handoff: !page || marked || mentionsSupport(r.text),
+      // On WhatsApp a support mention inside a real answer is not a hand-off (live 2026-12-07: it paused the AI on
+      // the number for 12 hours after a good product answer); only no answer or the model's explicit mark is.
+      handoff: !page || marked || (!whatsapp && mentionsSupport(r.text)),
       fixedKey: page ? null : 'srv_handoff',
       tools: r.tools,
       cards: r.cards,
