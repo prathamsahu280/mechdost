@@ -3,8 +3,14 @@
 Work moved to the new PC (Lenovo) on 2026-12-08; Supabase MCP re-authorised. Decisions: docs/decisions.md 2026-12-08.
 Lead: join bug fix (`join-flow.tsx`). Parallel builder agents in worktrees: (A) copy (Hunar rename, उस्ताद अड्डा, Hindi
 nav, warmer messages + first-post reward, returns wording); (B) five levels + unlocks + mechanic price; (C) 7-day credit
-(off, ₹0); (D) area leaderboard + Ustaad of the Month; (E) voice-first mic. Referral on hold. Next: review and merge each
-branch, full gates, deploy after founder check.
+(off, ₹0); (D) area leaderboard + Ustaad of the Month; (E) voice-first mic. Referral on hold. Founder authorised shipping live (~00:45 IST).
+
+**Batch 1 pushed 02:21 IST (d624b1a1):** join fix + copy pass (A). Migration 0147_ustaad_first_post_izzat applied to the
+live DB first (142 applied). Gates: prettier, tsc ×4, lint ×4, vitest shared 1549 / db 2294 / web 3807 / api 1636,
+hindi-coverage pass, browser check en+hi at 390/1440 (no Izzat, no old Hindi name, returns page = no returns).
+Pre-existing, not from tonight (checked on a 30e66b7b build): `e2e/ustaad-shell.spec.ts` 8 failures (stale; not in CI)
+and the network home 444 px wide at 390 px (horizontal overflow). Waiting: B (levels, security fixes), D (leaderboard +
+UotM, security fixes), E (mic); C (credit) held for the founder's morning review whatever its state.
 
 ## 2026-12-08 - Copy pass: Hunar Points, Ustaad Adda, Hindi tab words, warmer network messages, first-post reward, returns FAQ (founder)
 
