@@ -202,6 +202,7 @@ export function DictateButton({
         aria-controls={fieldId}
         aria-describedby={statusId}
         data-track={live ? 'ustaad_voice_stop' : 'ustaad_voice_dictate'}
+        data-slot="dictate-button"
         data-voice-mic={variant}
         onPointerDown={() => void loadEngine()}
         onFocus={() => void loadEngine()}
@@ -239,7 +240,7 @@ export function DictateButton({
         <p
           aria-hidden="true"
           data-user-content
-          className={`text-sm text-ink ${variant === 'round' ? 'basis-full' : ''}`}
+          className={`text-sm break-words text-ink ${variant === 'round' ? 'basis-full' : ''}`}
         >
           {t('heard', { text: interim })}
         </p>
