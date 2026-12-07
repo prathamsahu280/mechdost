@@ -125,9 +125,14 @@ function SearchForm({ filters }: { filters: DiscoverFilters }) {
           placeholder={t('searchPh')}
           label={t('searchLabel')}
         >
-          <button type="submit" className={`${btnPrimary} px-4`} data-track="ustaad_discover_search">
+          <button
+            type="submit"
+            className={`${btnPrimary} min-w-12 px-3 min-[480px]:px-4`}
+            data-track="ustaad_discover_search"
+          >
             <Search aria-hidden="true" className="size-5" />
-            {t('search')}
+            {/* Phones: icon only so the box keeps its room beside the 56 px mic; the word stays the name. */}
+            <span className="max-[479px]:sr-only">{t('search')}</span>
           </button>
         </SuggestInput>
         <p id={hintId} className="text-sm text-muted">
