@@ -96,6 +96,7 @@ describe('locale messages', () => {
       'assistant.srv_open_page_hinglish',
       // WhatsApp auto-reply texts for Hinglish messages (2026-12-06) and a phone-number example.
       'assistant.srv_wa_handoff_hinglish',
+      'assistant.srv_wa_no_agent_hinglish',
       'assistant.srv_wa_media_hinglish',
       // WhatsApp product list and pick texts for Hinglish messages (2026-12-07).
       'assistant.srv_wa_list_button_hinglish',

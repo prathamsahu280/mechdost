@@ -380,3 +380,8 @@ down. Root cause of the pop-ups: `keepFocus()` (after the send and again when th
   model's answer to each "Hi" the founder typed, not a UI repeat; left as is.
 
 Tests: `apps/web/test/assistant-touch.test.ts`, `apps/web/test/assistant-ui.test.ts`.
+
+**Tickets switch (founder 2026-12-07):** `whatsapp.ai_tickets` (default on; **off on the live site**). Off: no WhatsApp
+support tickets and no pauses: "agent" and any hand-off get `srv_wa_no_agent` ("A person can't reply in this chat yet.
+For help, call MechDost on {phone}…"), a handed-back message is dropped, and the next message is answered by the
+assistant. `whatsapp.ai_handoff_pause_hours` now allows 0 (never pause). Test: `whatsapp-autoreply.test.ts`.

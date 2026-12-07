@@ -367,6 +367,28 @@ describe('WhatsApp AI auto-reply (webhook → job → reply)', () => {
     expect(await x.ticketsOf({ phone: '+919811100108' })).toHaveLength(1);
   });
 
+  it('tickets off (founder 2026-12-07): "agent" gets the call-us line, no ticket, no pause; the next message is answered', async () => {
+    const x = await setup();
+    await setting(x.t, 'whatsapp.ai_autoreply', true);
+    await setting(x.t, 'whatsapp.ai_tickets', false);
+    await x.deliver('919811100110', { text: 'agent' });
+    await x.tick();
+    expect(x.sent).toHaveLength(1);
+    expect(x.sent[0]!.body).toContain("can't reply in this chat");
+    expect(await x.ticketsOf({ phone: '+919811100110' })).toHaveLength(0);
+    const [thread] = await x.db
+      .select()
+      .from(s.whatsappAiThreads)
+      .where(eq(s.whatsappAiThreads.phone, '+919811100110'));
+    expect(thread?.pausedUntil ?? null).toBeNull();
+    await x.deliver('919811100110', { text: 'battery for Activa?' });
+    await x.tick();
+    expect(x.sent).toHaveLength(2);
+    expect(await x.ticketsOf({ phone: '+919811100110' })).toHaveLength(0);
+    // Back to the default for the tests that share this database.
+    await setting(x.t, 'whatsapp.ai_tickets', true);
+  });
+
   it('a known number sees only its own orders; an unknown number gets none', async () => {
     const known = await setup({
       script: [{ tool: 'my_orders' }, { text: 'Your order MD-RPR-2026-7K3QWX is confirmed.' }],

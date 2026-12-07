@@ -84,7 +84,7 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
   const pickSlug = job.kind === 'text' ? parseWaPickId(job.question?.trim() ?? '') : null;
   const style: ReplyStyle = pickSlug ? job.language : detectReplyStyle(job.question ?? '', job.language);
   // The "agent" message is already in a ticket: never hand it over a second time.
-  const handBack = job.kind !== 'handoff_ack';
+  let handBack = job.kind !== 'handoff_ack';
   const finish = (x: Omit<Parameters<typeof finishWhatsAppAiReply>[1], 'id' | 'now'>) =>
     finishWhatsAppAiReply(deps.db, { id: job.id, now, ...x });
   const skip = (outcome: WaAiOutcome, release = handBack) =>
@@ -114,6 +114,9 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
   try {
     const gate = await whatsAppAutoReplyGate(deps.db, job.phone);
     step('gate');
+    // Tickets off (founder 2026-12-07): nothing is handed back to a ticket and nothing pauses the AI.
+    if (!gate.tickets) handBack = false;
+    const handoffText = fixedText(style, gate.tickets ? 'srv_wa_handoff' : 'srv_wa_no_agent');
     if (!gate.on || !gate.allowed) {
       await skip('switch_off');
       return;
@@ -124,7 +127,7 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
     }
 
     if (job.kind === 'handoff_ack') {
-      await send(fixedText(style, 'srv_wa_handoff'), 'handoff_ack', { release: false });
+      await send(handoffText, 'handoff_ack', { release: false });
       return;
     }
 
@@ -197,13 +200,23 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
     if (r.handoff) {
       // The model's own words when it answered (it was told to say a person will reply here); if it pointed to the
       // support number instead (this very chat), the fixed "passed to the team" line follows. Else the fixed text.
-      const handedOver = fixedText(style, 'srv_wa_handoff');
+      const handedOver = handoffText;
       const answer = formatWhatsAppReply(r, deps.siteOrigin);
-      const body =
-        r.kind === 'answer' ? (mentionsSupport(r.reply) ? `${answer}\n\n${handedOver}` : answer) : handedOver;
+      // Tickets off: no promise of a reply in the chat; the model's answer (if any) plus the "call us" line.
+      const body = !gate.tickets
+        ? r.kind === 'answer'
+          ? `${answer}\n\n${handedOver}`
+          : handedOver
+        : r.kind === 'answer'
+          ? mentionsSupport(r.reply)
+            ? `${answer}\n\n${handedOver}`
+            : answer
+          : handedOver;
       await send(body, r.kind === 'capped' ? 'capped' : 'handoff', {
-        pause: { reason: r.kind === 'capped' ? 'capped' : 'assistant', hours: gate.pauseHours },
-        release: true,
+        ...(gate.tickets && gate.pauseHours > 0
+          ? { pause: { reason: r.kind === 'capped' ? 'capped' : 'assistant', hours: gate.pauseHours } }
+          : {}),
+        release: gate.tickets,
         tools: r.tools.length,
       });
       return;

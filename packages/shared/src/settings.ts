@@ -250,7 +250,11 @@ export const OPERATIONAL_SETTINGS = {
    */
   'whatsapp.ai_autoreply': { kind: 'boolean', default: false, globalOnly: true },
   'whatsapp.ai_autoreply_test_numbers': { kind: 'phones', max: 10, default: [], globalOnly: true },
-  'whatsapp.ai_handoff_pause_hours': { kind: 'int', min: 1, max: 168, default: 12, globalOnly: true },
+  // 0 = never pause the AI after a hand-off (founder 2026-12-07: nobody answers the chat yet).
+  'whatsapp.ai_handoff_pause_hours': { kind: 'int', min: 0, max: 168, default: 12, globalOnly: true },
+  // Off (founder 2026-12-07): no WhatsApp support tickets; the assistant answers every message and, when it cannot
+  // help, gives the support phone number instead of promising a reply in the chat.
+  'whatsapp.ai_tickets': { kind: 'boolean', default: true, globalOnly: true },
   'garage_ai.daily_site_calls': { kind: 'int', min: 0, max: 100_000, default: 1_000, globalOnly: true },
   'garage_ai.asks_per_user_day': { kind: 'int', min: 0, max: 500, default: 20, globalOnly: true },
   'garage_ai.summaries_per_user_day': { kind: 'int', min: 0, max: 200, default: 10, globalOnly: true },

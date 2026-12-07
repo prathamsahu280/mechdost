@@ -85,6 +85,9 @@ describe('WhatsApp auto-reply rules (spec 18 "WhatsApp channel")', () => {
       ),
     ).toBe('range');
     expect(settingProblem('whatsapp.ai_autoreply', true)).toBeNull();
-    expect(settingProblem('whatsapp.ai_handoff_pause_hours', 0)).toBe('range');
+    // 0 = never pause after a hand-off (founder 2026-12-07); over a week is refused.
+    expect(settingProblem('whatsapp.ai_handoff_pause_hours', 0)).toBeNull();
+    expect(settingProblem('whatsapp.ai_handoff_pause_hours', 169)).toBe('range');
+    expect(settingProblem('whatsapp.ai_tickets', false)).toBeNull();
   });
 });

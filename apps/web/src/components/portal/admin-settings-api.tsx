@@ -175,6 +175,7 @@ const SETTING_HELP = {
   'whatsapp.ai_autoreply': 'help_whatsapp_ai_autoreply',
   'whatsapp.ai_autoreply_test_numbers': 'help_whatsapp_ai_autoreply_test_numbers',
   'whatsapp.ai_handoff_pause_hours': 'help_whatsapp_ai_handoff_pause_hours',
+  'whatsapp.ai_tickets': 'help_whatsapp_ai_tickets',
 } as const satisfies Record<SettingKey, string>;
 
 type KnownRow = AdminSettingRowDto & { key: SettingKey };

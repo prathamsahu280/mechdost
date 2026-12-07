@@ -34,14 +34,15 @@ export type WaRoute = 'ai' | 'ticket' | 'drop';
 export async function whatsAppAutoReplyGate(
   db: Tx,
   phone: string,
-): Promise<{ on: boolean; allowed: boolean; pauseHours: number }> {
+): Promise<{ on: boolean; allowed: boolean; pauseHours: number; tickets: boolean }> {
   const on = await globalFlagSetting(db, 'whatsapp.ai_autoreply');
-  if (!on) return { on, allowed: false, pauseHours: 0 };
+  if (!on) return { on, allowed: false, pauseHours: 0, tickets: true };
   const list = await globalPhonesSetting(db, 'whatsapp.ai_autoreply_test_numbers');
   return {
     on,
     allowed: list.length === 0 || list.includes(phone),
     pauseHours: await globalIntSetting(db, 'whatsapp.ai_handoff_pause_hours'),
+    tickets: await globalFlagSetting(db, 'whatsapp.ai_tickets'),
   };
 }
 
@@ -90,8 +91,9 @@ export async function routeWhatsAppInbound(
     .from(whatsappAiReplies)
     .where(eq(whatsappAiReplies.eventId, input.eventId))
     .limit(1);
-  if (handled) return 'ticket';
   const gate = await whatsAppAutoReplyGate(tx, input.phone);
+  // Tickets off (founder 2026-12-07): a message the reply job handed back is done, never a ticket.
+  if (handled) return gate.on && !gate.tickets ? 'drop' : 'ticket';
   if (!gate.on || !gate.allowed) return 'ticket';
   const [thread] = await tx
     .insert(whatsappAiThreads)
@@ -102,18 +104,23 @@ export async function routeWhatsAppInbound(
     })
     .returning({ id: whatsappAiThreads.id, pausedUntil: whatsappAiThreads.pausedUntil });
   if (!thread) throw new Error('whatsapp thread upsert returned nothing');
-  if (thread.pausedUntil && thread.pausedUntil > input.now) return 'ticket';
-  const pauseMs = gate.pauseHours * 3_600_000;
-  if (await staffInThread(tx, input.phone, input.userId, new Date(input.now.getTime() - pauseMs)))
+  const pauseMs = gate.tickets ? gate.pauseHours * 3_600_000 : 0;
+  if (gate.tickets && thread.pausedUntil && thread.pausedUntil > input.now) return 'ticket';
+  if (
+    gate.tickets &&
+    pauseMs > 0 &&
+    (await staffInThread(tx, input.phone, input.userId, new Date(input.now.getTime() - pauseMs)))
+  )
     return 'ticket';
   const kind = classifyInbound(input.type, input.text);
   if (kind === 'ignore') return 'drop';
   const text = input.text?.trim() ?? '';
   if (kind === 'text' && wantsHumanAgent(text)) {
-    await tx
-      .update(whatsappAiThreads)
-      .set({ pausedUntil: new Date(input.now.getTime() + pauseMs), pauseReason: 'customer_asked' })
-      .where(eq(whatsappAiThreads.id, thread.id));
+    if (pauseMs > 0)
+      await tx
+        .update(whatsappAiThreads)
+        .set({ pausedUntil: new Date(input.now.getTime() + pauseMs), pauseReason: 'customer_asked' })
+        .where(eq(whatsappAiThreads.id, thread.id));
     // One short "a person will reply here" message; the message itself goes to the ticket below.
     await tx
       .insert(whatsappAiReplies)
@@ -131,7 +138,7 @@ export async function routeWhatsAppInbound(
       userId: input.userId,
       props: { reason: 'customer_asked', known: input.userId !== null },
     });
-    return 'ticket';
+    return gate.tickets ? 'ticket' : 'drop';
   }
   await tx
     .insert(whatsappAiReplies)

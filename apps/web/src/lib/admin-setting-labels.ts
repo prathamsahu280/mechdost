@@ -123,4 +123,5 @@ export const SETTING_LABEL = {
   'whatsapp.ai_autoreply': 'api_set_whatsapp_ai_autoreply',
   'whatsapp.ai_autoreply_test_numbers': 'api_set_whatsapp_ai_autoreply_test_numbers',
   'whatsapp.ai_handoff_pause_hours': 'api_set_whatsapp_ai_handoff_pause_hours',
+  'whatsapp.ai_tickets': 'api_set_whatsapp_ai_tickets',
 } as const satisfies Record<SettingKey, string>;

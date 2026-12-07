@@ -92,7 +92,7 @@ export interface AnswerDeps {
 /** The fixed hand-off texts (locale files), in the style the person wrote in. */
 export const fixedText = (
   style: ReplyStyle,
-  key: FixedKey | 'srv_wa_handoff' | 'srv_wa_media' | 'srv_wa_list_section',
+  key: FixedKey | 'srv_wa_handoff' | 'srv_wa_no_agent' | 'srv_wa_media' | 'srv_wa_list_section',
 ) =>
   (style === 'hinglish'
     ? en.assistant[`${key}_hinglish`]
