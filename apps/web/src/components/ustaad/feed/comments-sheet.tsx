@@ -372,7 +372,7 @@ export function CommentsPanel({
                 type="submit"
                 aria-disabled={busy}
                 aria-label={busy ? t('sending') : t('send')}
-                className="press inline-flex size-11 items-center justify-center rounded-full bg-accent-button text-white hover:bg-accent-button-hover focus-visible:outline-3 focus-visible:outline-focus"
+                className={`press inline-flex ${slotSize} items-center justify-center rounded-full bg-accent-button text-white hover:bg-accent-button-hover focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus`}
               >
                 <UstaadIcon name="send" />
               </button>
@@ -444,7 +444,7 @@ export function CommentsPanel({
               type="submit"
               aria-disabled={busy}
               aria-label={busy ? t('sending') : t('send')}
-              className={`press inline-flex ${slotSize} items-center justify-center rounded-full bg-accent-button text-white hover:bg-accent-button-hover focus-visible:outline-3 focus-visible:outline-focus`}
+              className={`press inline-flex ${slotSize} items-center justify-center rounded-full bg-accent-button text-white hover:bg-accent-button-hover focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus`}
             >
               <UstaadIcon name="send" />
             </button>
@@ -456,7 +456,7 @@ export function CommentsPanel({
               }}
               data-track="ustaad_voice_start"
               aria-label={t('replyVoiceAria')}
-              className={`u-mic press inline-flex ${slotSize} items-center justify-center rounded-full focus-visible:outline-3 focus-visible:outline-focus`}
+              className={`u-mic press inline-flex ${slotSize} items-center justify-center rounded-full focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus`}
             >
               <UstaadIcon name="mic" />
             </button>

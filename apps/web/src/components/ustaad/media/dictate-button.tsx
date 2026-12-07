@@ -23,7 +23,7 @@ function loadEngine(): Promise<Engine> {
   return engine;
 }
 
-type Msg = 'listening' | 'added' | 'noSpeech' | 'denied' | 'useKeyboard' | 'useVoiceNote' | 'failed';
+type Msg = 'added' | 'noSpeech' | 'denied' | 'useKeyboard' | 'useVoiceNote' | 'failed';
 
 const BASE =
   'press inline-flex shrink-0 touch-manipulation select-none items-center justify-center gap-2 font-extrabold focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus';
@@ -83,10 +83,24 @@ export function DictateButton({
   const startedAt = useRef(0);
   const btn = useRef<HTMLButtonElement>(null);
   const statusId = `${fieldId}-dictate-status`;
-  const [supported, setSupported] = useState(true);
+  // null until known: with `hideWhenUnsupported` nothing renders first, so a button never vanishes under focus.
+  const [supported, setSupported] = useState<boolean | null>(null);
   useEffect(() => {
     setSupported(dictationSupported(window));
   }, []);
+  // a11y review 2026-12-08: Escape stops listening also while the member is correcting the text in the field (the
+  // field keeps its own Escape, e.g. closing the search list).
+  useEffect(() => {
+    const field: HTMLElement | null = fieldRef.current;
+    if (!live || !field) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') session.current?.stop();
+    };
+    field.addEventListener('keydown', onKey);
+    return () => {
+      field.removeEventListener('keydown', onKey);
+    };
+  }, [live, fieldRef]);
 
   useEffect(
     () => () => {
@@ -96,7 +110,7 @@ export function DictateButton({
     [],
   );
 
-  if (!prefs.dictation || (hideWhenUnsupported && !supported)) return null;
+  if (!prefs.dictation || (hideWhenUnsupported && supported !== true)) return null;
 
   function fallback(reason: 'unsupported' | 'denied' | 'error') {
     if (onVoiceNote && reason === 'unsupported') {
@@ -106,8 +120,17 @@ export function DictateButton({
       return;
     }
     track('ustaad_voice_fallback', { screen, to: 'keyboard', reason });
-    setMsg({ kind: reason === 'denied' ? 'denied' : reason === 'error' ? 'failed' : 'useKeyboard' });
+    if (reason !== 'unsupported') {
+      // Focus stays on the button, whose description is this message, so it is heard (a11y review 2026-12-08).
+      setMsg({ kind: reason === 'denied' ? 'denied' : 'failed' });
+      return;
+    }
+    // No recogniser: the cursor goes to the field (the phone keyboard and its own mic open), then the hint is set,
+    // so the field's focus announcement does not swallow it.
     fieldRef.current?.focus();
+    window.setTimeout(() => {
+      setMsg({ kind: 'useKeyboard' });
+    }, 150);
   }
 
   async function start() {
@@ -141,6 +164,12 @@ export function DictateButton({
         });
         if (words.current > 0) {
           track('ustaad_voice_used', { screen, mode: 'dictation', words: words.current });
+          if (variant === 'round') {
+            // Search: back to the box, whose suggestion count is the one announcement (no competing regions).
+            setMsg(null);
+            fieldRef.current?.focus();
+            return;
+          }
           setMsg({ kind: 'added', n: words.current });
           return;
         }
@@ -163,7 +192,8 @@ export function DictateButton({
     session.current = s;
     startedAt.current = Date.now();
     setLive(true);
-    setMsg({ kind: 'listening' });
+    // "Listening" is shown, never read aloud: a screen reader through the speaker would be heard by the open mic.
+    setMsg(null);
     track('ustaad_voice_started', { screen, mode: 'dictation' });
     try {
       if (localStorage.getItem(PRIVACY_SEEN) === null) {
@@ -184,13 +214,10 @@ export function DictateButton({
   }
 
   const word = live ? t('stop') : t('speak');
-  const status = msg
-    ? msg.kind === 'added'
-      ? t('added', { n: msg.n ?? 0 })
-      : msg.kind === 'listening'
-        ? t('listening')
-        : t(msg.kind)
-    : '';
+  const status = msg ? (msg.kind === 'added' ? t('added', { n: msg.n ?? 0 }) : t(msg.kind)) : '';
+  const privacyId = `${statusId}-privacy`;
+  // Round (search): the lines sit under the whole row, after the Search button, so the row never reflows.
+  const below = variant === 'round' ? 'order-last basis-full' : '';
 
   return (
     <div className={variant === 'round' ? 'contents' : 'grid gap-1.5'}>
@@ -200,7 +227,7 @@ export function DictateButton({
         // Name = the visible word first (WCAG 2.5.3), then which field, so two Speak buttons are told apart.
         aria-label={`${word}, ${fieldLabel}`}
         aria-controls={fieldId}
-        aria-describedby={statusId}
+        aria-describedby={privacy ? `${statusId} ${privacyId}` : statusId}
         data-track={live ? 'ustaad_voice_stop' : 'ustaad_voice_dictate'}
         data-slot="dictate-button"
         data-voice-mic={variant}
@@ -231,22 +258,18 @@ export function DictateButton({
         id={statusId}
         role="status"
         className={`text-sm leading-relaxed empty:sr-only ${
-          msg && msg.kind !== 'listening' && msg.kind !== 'added' ? 'font-bold text-error' : 'text-muted'
-        } ${variant === 'round' ? 'basis-full' : ''}`}
+          msg && msg.kind !== 'added' ? 'font-bold text-error' : 'text-muted'
+        } ${below}`}
       >
         {status}
       </p>
-      {live && interim ? (
-        <p
-          aria-hidden="true"
-          data-user-content
-          className={`text-sm break-words text-ink ${variant === 'round' ? 'basis-full' : ''}`}
-        >
-          {t('heard', { text: interim })}
+      {live ? (
+        <p aria-hidden="true" data-user-content className={`text-sm break-words text-ink ${below}`}>
+          {interim ? t('heard', { text: interim }) : t('listening')}
         </p>
       ) : null}
       {privacy ? (
-        <p className={`text-sm leading-relaxed text-muted ${variant === 'round' ? 'basis-full' : ''}`}>
+        <p id={privacyId} className={`text-sm leading-relaxed text-muted ${below}`}>
           {t('privacy')}
         </p>
       ) : null}

@@ -494,10 +494,12 @@ export function Composer({ story }: { story: boolean }) {
         if (c === 'before_after') setPhotos((xs) => xs.slice(0, 2));
         if (c === 'voice' || c === 'photo' || c === 'video') quickStart(c, true);
       }}
-      className={`press flex items-center justify-center rounded-2xl border px-2 text-center font-bold focus-visible:outline-3 focus-visible:outline-focus ${lead ? 'min-h-24 w-full flex-row gap-3 text-lg font-extrabold' : big ? 'min-h-24 flex-col gap-2 text-[15px]' : 'min-h-[84px] flex-col gap-2 text-[14px]'} ${choice === c ? 'border-accent bg-accent-soft text-accent-soft-text' : lead ? 'border-accent-button bg-accent-button text-white shadow-float hover:bg-accent-button-hover' : 'border-line-card bg-surface text-ink hover:border-accent'}`}
+      className={`press flex items-center justify-center rounded-2xl border px-2 text-center font-bold focus-visible:outline-3 focus-visible:outline-focus ${lead ? 'min-h-24 w-full flex-row gap-3 text-lg font-extrabold' : big ? 'min-h-24 flex-col gap-2 text-[15px]' : 'min-h-[84px] flex-col gap-2 text-[14px]'} ${lead ? 'border-accent-button bg-accent-button text-white shadow-float hover:bg-accent-button-hover focus-visible:outline-offset-3' : choice === c ? 'border-accent bg-accent-soft text-accent-soft-text' : 'border-line-card bg-surface text-ink hover:border-accent'}`}
     >
       <UstaadIcon name={icon} size={lead ? 32 : big ? 24 : 20} />
       {label}
+      {/* The lead tile stays solid when chosen: a check is its non-colour "selected" cue (a11y review 2026-12-08). */}
+      {lead && choice === c ? <UstaadIcon name="check" size={24} /> : null}
     </button>
   );
 

@@ -949,8 +949,14 @@ screens only (not the customer shop). Admin switches `media.voice_first` and `me
   focuses the field and says "tap the mic on your phone keyboard"; mic blocked → "allow it in the browser, or type";
   nothing heard → "Did not hear anything". Not verified on a real iPhone yet (Q-VOICE-1).
 - **Accessibility:** native `<button>`; name = visible word + field label ("Speak, About the job" / "Stop, …", WCAG
-  2.5.3), `aria-controls` the field, one always-mounted `role="status"` line (listening, "N words added", problems),
-  focus stays on the button, keyboard Enter / Space / Escape, 56 px target, focus ring token, no motion.
+  2.5.3), `aria-controls` the field, described by one always-mounted `role="status"` line that carries results and
+  problems only ("N words added", mic blocked, nothing heard). "Listening…" and the words being heard are shown, never
+  announced (a screen reader on the speaker would be typed in by the open mic). Search: no "added" message, focus goes
+  back to the box and the suggestion count is the one announcement. No recogniser: focus moves to the field, then the
+  hint is set 150 ms later so it is not swallowed. The one-time privacy note is in the button's description. Escape
+  stops listening from the button or the field. Focus stays on the button otherwise; 56 px target; focus ring with a
+  3 px offset (also on the 56 px bar slots and the lead tile, which keeps its solid fill and shows a check when chosen);
+  with `hideWhenUnsupported` nothing renders until support is known, so no button disappears under focus.
 - **Switches:** carried on `GET /v1/ustaad/me` as `voice: { first, dictation }` (absent = on); `useVoicePrefs` reads it
   once per five minutes per page; the default (on) layout is the first render, so it never moves on load.
 - **Analytics:** `ustaad_voice_started|stopped|used|fallback` (§ 16, spec 12); the recorder sends the same events with
