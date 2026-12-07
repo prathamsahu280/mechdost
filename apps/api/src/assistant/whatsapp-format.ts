@@ -1,5 +1,18 @@
-import { WA_REPLY_MAX } from '@mechdost/shared/whatsapp-autoreply';
+import type { AssistantCard, ReplyStyle } from '@mechdost/shared/assistant';
+import en from '@mechdost/shared/i18n/en.json';
+import hi from '@mechdost/shared/i18n/hi.json';
+import {
+  WA_INTERACTIVE_BODY_MAX,
+  WA_LIST_DESCRIPTION_MAX,
+  WA_LIST_ROWS_MAX,
+  WA_LIST_TITLE_MAX,
+  WA_REPLY_MAX,
+  clipWaText,
+  waPickId,
+} from '@mechdost/shared/whatsapp-autoreply';
+import type { WhatsAppLinkButton, WhatsAppListMessage, WhatsAppListRow } from '../notify/whatsapp';
 import type { AnswerResult } from './answer';
+import type { AssistantProductDetail } from './tools';
 
 /**
  * An assistant answer as one WhatsApp text message (spec 18 "WhatsApp channel", 2026-12-06). WhatsApp shows plain
@@ -130,8 +143,11 @@ export function formatWhatsAppReply(
   origin: string,
   /** The page sent as the message's button: its name stays in the text without the address. */
   buttonHref?: string,
-  /** The product previewed: page names in the text keep no address, so this product's address comes first. */
-  opts: { previewHref?: string } = {},
+  /**
+   * `previewHref`: the product previewed: page names in the text keep no address, so this product's address comes
+   * first. `withCards: false`: the cards go as list rows instead of lines.
+   */
+  opts: { previewHref?: string; withCards?: boolean } = {},
 ): string {
   const bare = (href: string) => href === buttonHref || opts.previewHref !== undefined;
   // The reply is cut at each placed page link; every cut piece is made plain on its own, and only the server-built
@@ -162,7 +178,7 @@ export function formatWhatsAppReply(
         ...r.cards.filter((c) => c.href !== opts.previewHref),
       ]
     : r.cards;
-  for (const c of cards.slice(0, 3)) {
+  for (const c of opts.withCards === false ? [] : cards.slice(0, 3)) {
     const url = siteUrl(origin, c.href);
     const title = plain(c.title).trim();
     const subtitle = c.subtitle ? plain(c.subtitle).trim() : '';
@@ -178,4 +194,105 @@ export function formatWhatsAppReply(
   const cut = body.slice(0, WA_REPLY_MAX);
   const nl = cut.lastIndexOf('\n');
   return (nl > 200 ? cut.slice(0, nl) : cut).trim();
+}
+
+type WaTextKey = 'list_button' | 'list_section' | 'view_product' | 'pick_price' | 'pick_made_for';
+/** A WhatsApp label in the style the person wrote in (`assistant.srv_wa_*`, Hinglish keys in Latin script). */
+const waText = (style: ReplyStyle, key: WaTextKey) => {
+  const k = `srv_wa_${key}` as const;
+  return style === 'hinglish' ? en.assistant[`${k}_hinglish`] : (style === 'hi' ? hi : en).assistant[k];
+};
+
+/** A product card's page (`/shop/<slug>` or `/hi/shop/<slug>`, server-built from a tool result) → its slug. */
+const PRODUCT_PATH = /^(?:\/hi)?\/shop\/([a-z0-9][a-z0-9-]{0,119})$/u;
+
+/**
+ * List rows for the product cards of an answer (founder 2026-12-07): id `p:<slug>` (our own code, checked again when
+ * tapped), title ≤ 24 and description ≤ 72 characters, at most 10. Card text is partner / catalogue text: neutralised.
+ * A title too long for the row moves whole into the description, before the price.
+ */
+export function productListRows(cards: readonly AssistantCard[]): WhatsAppListRow[] {
+  const rows: WhatsAppListRow[] = [];
+  for (const c of cards) {
+    if (rows.length >= WA_LIST_ROWS_MAX) break;
+    const slug = c.kind === 'product' ? PRODUCT_PATH.exec(c.href)?.[1] : undefined;
+    if (!slug) continue;
+    const title = plain(c.title).replace(/\s+/gu, ' ').trim();
+    const subtitle = c.subtitle ? plain(c.subtitle).replace(/\s+/gu, ' ').trim() : '';
+    const short = clipWaText(title, WA_LIST_TITLE_MAX);
+    rows.push({
+      id: waPickId(slug),
+      title: short,
+      description: clipWaText(
+        [short === title ? '' : title, subtitle].filter((t) => t !== '').join(' · '),
+        WA_LIST_DESCRIPTION_MAX,
+      ),
+    });
+  }
+  return rows;
+}
+
+/**
+ * One assistant answer as a WhatsApp message (founder 2026-12-07): two or more products → a list message ("View
+ * products"), its body without the card lines (over 1,024 characters → the product-preview text below); one product →
+ * text with the link preview on and the product's address first (`productPreviewHref`); else the page button of
+ * `pickWhatsAppButton`. `kind` is logged with `whatsapp_ai_replied`.
+ */
+export function buildWhatsAppReply(
+  r: Pick<AnswerResult, 'reply' | 'links' | 'cards' | 'faqLink'>,
+  style: ReplyStyle,
+  origin: string,
+): {
+  kind: 'text' | 'list';
+  body: string;
+  extra?: WhatsAppLinkButton | WhatsAppListMessage;
+  preview: boolean;
+} {
+  const rows = productListRows(r.cards);
+  if (rows.length >= 2) {
+    const body = formatWhatsAppReply(r, origin, undefined, { withCards: false });
+    if (body.length <= WA_INTERACTIVE_BODY_MAX && body !== '')
+      return {
+        kind: 'list',
+        body,
+        extra: { button: waText(style, 'list_button'), section: waText(style, 'list_section'), rows },
+        preview: false,
+      };
+  }
+  const previewHref = productPreviewHref(r);
+  if (previewHref)
+    return { kind: 'text', body: formatWhatsAppReply(r, origin, undefined, { previewHref }), preview: true };
+  const button = pickWhatsAppButton(r, origin);
+  return {
+    kind: 'text',
+    body: formatWhatsAppReply(r, origin, button?.href),
+    ...(button ? { extra: { label: button.label, url: button.url } } : {}),
+    preview: false,
+  };
+}
+
+/** Longest "Made for …" text in a pick reply. */
+const MADE_FOR_MAX = 160;
+
+/**
+ * The reply to a tapped product row (founder 2026-12-07): its name, the price when it can be bought now, "Made for
+ * <vehicles>" when the catalogue knows them, and a link button to the product page in the reply's language. Catalogue
+ * text is neutralised; the address is server-built from the slug.
+ */
+export function formatWhatsAppPick(
+  p: AssistantProductDetail,
+  style: ReplyStyle,
+  origin: string,
+): { body: string; button: WhatsAppLinkButton } {
+  const name = plain(`${p.brand} ${p.name}`).replace(/\s+/gu, ' ').trim();
+  const lines = [`*${name}*`];
+  if (p.priceRupees !== null)
+    lines.push(waText(style, 'pick_price').replace('{price}', `₹${p.priceRupees.toLocaleString('en-IN')}`));
+  const madeFor = p.madeFor ? clipWaText(plain(p.madeFor).replace(/\s+/gu, ' '), MADE_FOR_MAX) : '';
+  if (madeFor) lines.push(waText(style, 'pick_made_for').replace('{vehicle}', madeFor));
+  const path = `${p.locale === 'hi' ? '/hi' : ''}/shop/${p.slug}`;
+  return {
+    body: lines.join('\n'),
+    button: { label: waText(style, 'view_product'), url: siteUrl(origin, path) ?? `${origin}/shop` },
+  };
 }

@@ -10,6 +10,18 @@ Checkout summary is text-only: unchanged (no new import on `/checkout`). Tests `
 "cart photo on quote lines", `apps/web/test/cart-line-photo.test.ts`. Docs: spec 03, decisions 2026-12-07. Branch only,
 not pushed. Next (lead): merge, deploy, check the cart on a phone with Exide Xplore XLTZ4A.
 
+## 2026-12-07 - WhatsApp AI replies: product list message + tapped product reply (founder)
+
+Two or more products in an AI answer now go as one WhatsApp list message ("View products", a row per product, id
+`p:<slug>`); one product keeps main's link preview, page-only answers main's link button (merged with main). A tapped row (`interactive.list_reply`) is answered without
+the model: name, price when buyable, "Made for …", link button to `/shop/<slug>`. Forged/unknown ids never stored (row
+title → normal answer). No migration. Analytics `whatsapp_ai_replied.kind` text|list|pick. Code `whatsapp-format.ts`
+(`buildWhatsAppReply`, `productListRows`, `formatWhatsAppPick`), `notify/whatsapp.ts` (`whatsAppMessage`),
+`whatsapp-webhook.ts` (`inboundText`), `whatsapp-autoreply.ts`, `data.ts` (`productDetail`), shared
+`parseWaPickId` + limits. Tests `apps/api/test/whatsapp-list.test.ts`, `whatsapp-autoreply.test.ts`, shared
+`whatsapp-autoreply.test.ts`. Docs: spec 18, spec 12, decisions 2026-12-07. Branch only, not pushed, no real message
+sent. Next (lead): merge + deploy; test with a real phone ("battery for Swift", tap a row).
+
 ## 2026-12-06 - "My Garage" is "My Vehicles" again; the parts shelf shows real product photos (founder)
 
 Customer-facing name back to "My Vehicles" / "मेरे वाहन" (nav, tab bar "Vehicles", account menu, title, search, emails,

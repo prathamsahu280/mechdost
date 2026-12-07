@@ -2,6 +2,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { recordDeliveryReceipt, recordWebhookEvent, wakeWhatsAppBridge } from '@mechdost/db/repo';
+import { parseWaPickId } from '@mechdost/shared/whatsapp-autoreply';
 import { log } from '../logger';
 import type { AppDeps, AppEnv } from '../types';
 
@@ -28,7 +29,30 @@ const Inbound = z.object({
   timestamp: z.string().regex(/^\d{9,11}$/),
   type: z.string().max(30),
   text: z.object({ body: z.string().max(4096) }).optional(),
+  // A tapped list row (founder 2026-12-07); other interactive replies (buttons) carry no text.
+  interactive: z
+    .object({
+      type: z.string().max(40),
+      list_reply: z
+        .object({ id: z.string().max(256), title: z.string().max(256) })
+        .partial()
+        .optional(),
+    })
+    .optional(),
 });
+
+/**
+ * The text stored for an inbound message. A tapped list row: only its id when it is our own `p:<slug>` code (the reply
+ * job answers with that product); any other id is never stored, and the row title then counts as typed text.
+ */
+export function inboundText(m: z.infer<typeof Inbound>): string | null {
+  if (m.text) return m.text.body;
+  const pick = m.interactive?.list_reply;
+  if (!pick) return null;
+  if (pick.id !== undefined && parseWaPickId(pick.id) !== null) return pick.id;
+  const title = pick.title?.trim() ?? '';
+  return title === '' ? null : title.slice(0, 200);
+}
 
 const Payload = z.object({
   object: z.literal('whatsapp_business_account'),
@@ -138,7 +162,7 @@ export function whatsAppWebhookRoutes(deps: AppDeps) {
             provider: 'whatsapp',
             type: 'message',
             status: 'received',
-            payload: { from: m.from, type: m.type, timestamp: m.timestamp, text: m.text?.body ?? null },
+            payload: { from: m.from, type: m.type, timestamp: m.timestamp, text: inboundText(m) },
           });
           woken = true;
         }

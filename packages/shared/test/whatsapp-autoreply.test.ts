@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   classifyInbound,
   insideServiceWindow,
+  parseWaPickId,
+  waPickId,
   waSenderToPhone,
   wantsHumanAgent,
 } from '../src/whatsapp-autoreply';
@@ -42,6 +44,28 @@ describe('WhatsApp auto-reply rules (spec 18 "WhatsApp channel")', () => {
     expect(classifyInbound('audio', null)).toBe('media');
     expect(classifyInbound('reaction', null)).toBe('ignore');
     expect(classifyInbound('unsupported', null)).toBe('ignore');
+    // A list pick arrives as `interactive`; the webhook stored its row id (or the row title) as the text.
+    expect(classifyInbound('interactive', 'p:exide-mileage-mlm42')).toBe('text');
+    expect(classifyInbound('interactive', null)).toBe('ignore');
+  });
+
+  it('list row ids are our own "p:<slug>" form; anything else is not a product pick (2026-12-07)', () => {
+    expect(waPickId('exide-mileage-mlm42')).toBe('p:exide-mileage-mlm42');
+    expect(parseWaPickId('p:exide-mileage-mlm42')).toBe('exide-mileage-mlm42');
+    for (const forged of [
+      'p:',
+      'p:../admin',
+      'p:Exide',
+      'p:-x',
+      'p:a b',
+      'p:a/b',
+      'x:exide',
+      ' p:exide',
+      'p:exide\n',
+      `p:${'a'.repeat(121)}`,
+      'p:https://evil.example',
+    ])
+      expect(parseWaPickId(forged), forged).toBeNull();
   });
 
   it('maps Meta sender ids to the account phone form', () => {

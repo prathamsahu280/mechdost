@@ -117,6 +117,18 @@ export interface RequestHit {
 }
 
 /** Read-only, actor-scoped data access for the tools. `userId` is always the verified caller (or null). */
+/** One product for a WhatsApp list pick (founder 2026-12-07): localised name, best price for the city, fitment text. */
+export interface AssistantProductDetail {
+  slug: string;
+  name: string;
+  brand: string;
+  /** Lowest current offer in rupees; null when it cannot be bought now. */
+  priceRupees: number | null;
+  /** The catalogue's vehicle list ("Maruti Swift, Hyundai i20 and 12 more"), localised; null when unknown. */
+  madeFor: string | null;
+  locale: 'en' | 'hi';
+}
+
 export interface AssistantData {
   searchProducts(q: {
     query: string;
@@ -131,6 +143,8 @@ export interface AssistantData {
     topic: PolicyTopic,
     locale: 'en' | 'hi',
   ): Promise<{ title: string; sections: { heading: string; body: string }[] } | null>;
+  /** A live product by slug, or null (gone, hidden, unknown). Used for WhatsApp list picks, never by the model. */
+  productDetail?(slug: string, locale: 'en' | 'hi'): Promise<AssistantProductDetail | null>;
 }
 
 export interface ToolContext {
@@ -182,7 +196,8 @@ export async function runTool(
           products: hits.map(({ slug: _s, ...h }) => h),
           note: hits.length === 0 ? 'no_match' : undefined,
         }),
-        cards: hits.slice(0, 3).map((h) => ({
+        // Up to 5 (the engine's cap): the web panel shows 3, WhatsApp sends them all as list rows (2026-12-07).
+        cards: hits.slice(0, 5).map((h) => ({
           kind: 'product',
           title: productCardTitle(h.brand, h.name),
           subtitle: h.priceRupees === null ? null : `₹${h.priceRupees.toLocaleString('en-IN')}`,

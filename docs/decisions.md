@@ -5681,3 +5681,27 @@ a newer website still parses an older API. The cart line uses `next/image` + `pr
 frame, placeholder as fallback; that part is `React.lazy`-loaded only when a line has a photo (no `/cart`
 first-load JS growth, placeholder in the same frame while it loads). The checkout summary is text-only (no picture), so `/checkout` (at its 180 KB gz
 limit) is untouched. Spec 03 "Real data mode".
+
+## 2026-12-07 — WhatsApp AI replies list the products found; a tapped row answers with that product (founder)
+
+Founder: when a customer asks for a kind of product ("engine oils", "battery for Activa"), the WhatsApp reply should
+offer the matching products as a list; tapping one shows its details and a link to its page.
+
+- **List:** an answer with 2+ product cards is sent as one WhatsApp list message ("View products", one section, a row
+  per product: id `p:<slug>`, title ≤ 24, description ≤ 72, ≤ 10 rows; in practice ≤ 5, the `search_products` result
+  size and the engine's card cap, unchanged so the model's context and the web DTO stay as they are). 1 product card →
+  the product link preview (text, `preview_url` on, product address first); page-only answers → the page link button
+  (founder, at the merge with main the same day). Body over 1,024 characters → the plain-text preview format with
+  product lines.
+- **Pick:** `list_reply.id` is accepted only in our `p:<slug>` form (strict slug regex) and stored as the message text;
+  anything else is dropped and the row title is answered as typed text. The reply job reads the product by slug
+  (`getCatalogueProduct`, never the model): name, price only when buyable, "Made for …" from `compatibility`, link
+  button to `/shop/<slug>` (the founder said `/products/<slug>`; the site's real product route is `/shop/<slug>`).
+- **No migration** (parallel branches were adding migrations; a new `kind` value would need a CHECK change): a pick is
+  a `text` job whose question is the row id. A typed "p:<slug>" gets the same product reply (public data, harmless).
+  The analytics property `kind: text|list|pick` on `whatsapp_ai_replied` carries the distinction (spec 12).
+- **Copy:** `assistant.srv_wa_list_button|list_section|view_product|pick_price|pick_made_for` (+ `_hinglish`, Latin,
+  allowlisted in the i18n test), en + hi.
+- **Advisor brief (key lines):** "Store only the row id, validated; unknown ids go to the normal answer path." "Row
+  text is catalogue text: neutralise it." "Avoid a migration on a crowded branch set; record why." "Product pages are
+  `/shop/<slug>`."

@@ -32,9 +32,13 @@ export const WA_MEDIA_TYPES: ReadonlySet<string> = new Set([
 
 export type WaInboundKind = 'text' | 'media' | 'ignore';
 
-/** Text with words → the assistant; a media type → the "please type" reply; anything else (reactions…) → nothing. */
+/**
+ * Text with words → the assistant; a media type → the "please type" reply; anything else (reactions…) → nothing.
+ * A tapped list row (`interactive`) carries the row id or title as its text (stored by the webhook) and counts as text.
+ */
 export function classifyInbound(type: string, text: string | null): WaInboundKind {
-  if (type === 'text') return text !== null && text.trim() !== '' ? 'text' : 'ignore';
+  if (type === 'text' || type === 'interactive')
+    return text !== null && text.trim() !== '' ? 'text' : 'ignore';
   return WA_MEDIA_TYPES.has(type) ? 'media' : 'ignore';
 }
 
@@ -51,6 +55,38 @@ export function wantsHumanAgent(text: string): boolean {
   if (t === '') return false;
   const words = t.split(/\s+/u).filter(Boolean);
   return words.length <= 6 && HUMAN_WORDS.test(t);
+}
+
+/**
+ * WhatsApp list messages of products (founder 2026-12-07, spec 18 "WhatsApp channel"). A row's id is our own code
+ * `p:<product slug>`; the tapped row comes back as `interactive.list_reply.id` and is accepted only in exactly this form
+ * (slug rule = `PRODUCT_SLUG_RE`). Anything else is not a product pick (the row title is then treated as typed text).
+ */
+const WA_PICK_ID_RE = /^p:([a-z0-9][a-z0-9-]{0,119})$/u;
+export const waPickId = (slug: string) => `p:${slug}`;
+/** The product slug of a list row id we built, else null (forged, foreign or malformed ids). */
+export function parseWaPickId(id: string): string | null {
+  return WA_PICK_ID_RE.exec(id)?.[1] ?? null;
+}
+
+/** Meta's limits for an interactive list message. */
+export const WA_LIST_ROWS_MAX = 10;
+export const WA_LIST_TITLE_MAX = 24;
+export const WA_LIST_DESCRIPTION_MAX = 72;
+export const WA_LIST_ID_MAX = 200;
+export const WA_LIST_BUTTON_MAX = 20;
+export const WA_LIST_SECTION_MAX = 24;
+/** Body text of any interactive message (list or link button); longer replies go as plain text. */
+export const WA_INTERACTIVE_BODY_MAX = 1024;
+
+/** Text cut to `max` characters (code points, never half a character), ending in "…" when cut. */
+export function clipWaText(text: string, max: number): string {
+  const chars = Array.from(text.trim());
+  if (chars.length <= max) return chars.join('');
+  return `${chars
+    .slice(0, max - 1)
+    .join('')
+    .trimEnd()}…`;
 }
 
 /** WhatsApp sender id (digits, as Meta sends it) → the account phone form `+<digits>`, or null when malformed. */
