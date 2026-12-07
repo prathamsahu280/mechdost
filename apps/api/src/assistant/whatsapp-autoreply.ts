@@ -74,6 +74,12 @@ export async function runWhatsAppAutoReplies(
 }
 
 async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: Date): Promise<void> {
+  // Step timing (live 2026-12-07: every reply hung with no error): which step a stuck reply stopped at.
+  const t0 = Date.now();
+  const step = (name: string) => {
+    log('info', 'wa_reply_step', { jobId: job.id, step: name, ms: Date.now() - t0 });
+  };
+  step('claimed');
   // A tapped product row ("p:<slug>", founder 2026-12-07) carries no words: its reply follows the account language.
   const pickSlug = job.kind === 'text' ? parseWaPickId(job.question?.trim() ?? '') : null;
   const style: ReplyStyle = pickSlug ? job.language : detectReplyStyle(job.question ?? '', job.language);
@@ -89,10 +95,13 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
     outcome: WaAiOutcome,
     extra: Pick<Parameters<typeof finishWhatsAppAiReply>[1], 'pause' | 'release' | 'tools' | 'format'>,
     interactive?: WhatsAppLinkButton | WhatsAppListMessage,
+    preview?: boolean,
   ) => {
+    step('answered');
     if (!(await markWhatsAppAiSending(deps.db, job.id))) return;
     try {
-      const { providerId } = await deps.send(job.phone, body, interactive);
+      const { providerId } = await deps.send(job.phone, body, interactive, preview);
+      step('sent');
       await finish({ status: 'sent', outcome, reply: body, providerId, style, ...extra });
     } catch (err) {
       // Never retried: Meta may have delivered it. A person answers instead.
@@ -104,6 +113,7 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
 
   try {
     const gate = await whatsAppAutoReplyGate(deps.db, job.phone);
+    step('gate');
     if (!gate.on || !gate.allowed) {
       await skip('switch_off');
       return;
@@ -160,6 +170,7 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
       excludeId: job.id,
       since: new Date(now.getTime() - WA_CONVERSATION_MS),
     });
+    step('history');
     const turns: AnswerTurn[] = [
       ...history.flatMap((h): AnswerTurn[] => [
         // An earlier tapped row is shown to the model as the product's words, not our row code.
@@ -172,6 +183,7 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
       { model: deps.model, runtime: deps.runtime, data: deps.data, limiter: deps.limiter },
       {
         channel: 'whatsapp',
+        onStep: step,
         turns,
         locale: style === 'hi' ? 'hi' : job.language,
         pincode: null,
@@ -196,13 +208,15 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
       });
       return;
     }
-    // Products found → a list message; one product or a page → a link button (founder 2026-12-07).
+    // 2+ products → a list message; one product → its link preview card; else a page as a tappable button
+    // (founder 2026-12-07). WhatsApp cannot show two of these in one message.
     const out = buildWhatsAppReply(r, style, deps.siteOrigin);
     await send(
       out.body,
       r.kind === 'faq' ? 'faq' : 'answer',
       { release: false, tools: r.tools.length, format: out.kind },
       out.extra,
+      out.preview,
     );
   } catch (err) {
     log('error', 'whatsapp_ai_reply_failed', { jobId: job.id, ...safeError(err) });

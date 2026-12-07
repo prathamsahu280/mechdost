@@ -135,6 +135,8 @@ export type WhatsAppTextSender = (
   to: string,
   body: string,
   extra?: WhatsAppLinkButton | WhatsAppListMessage,
+  /** Show the link preview of the first address in the text (a product page's photo card, 2026-12-07). */
+  preview?: boolean,
 ) => Promise<{ providerId: string }>;
 
 const isList = (x: WhatsAppLinkButton | WhatsAppListMessage): x is WhatsAppListMessage => 'rows' in x;
@@ -143,6 +145,7 @@ const isList = (x: WhatsAppLinkButton | WhatsAppListMessage): x is WhatsAppListM
 export function whatsAppMessage(
   body: string,
   extra?: WhatsAppLinkButton | WhatsAppListMessage,
+  preview = false,
 ): Record<string, unknown> {
   const rows = extra && isList(extra) ? extra.rows.slice(0, WA_LIST_ROWS_MAX) : [];
   if (extra && body.length <= WA_INTERACTIVE_BODY_MAX && (!isList(extra) || rows.length > 0)) {
@@ -182,7 +185,7 @@ export function whatsAppMessage(
   // Plain text: a list's rows follow as lines (they have no address; the reply job adds product links itself).
   const lines = rows.map((r) => `• ${r.title}${r.description ? ` (${r.description})` : ''}`);
   const text = lines.length ? `${body}\n\n${lines.join('\n')}` : body;
-  return { type: 'text', text: { body: text.slice(0, 4096), preview_url: false } };
+  return { type: 'text', text: { body: text.slice(0, 4096), preview_url: preview && lines.length === 0 } };
 }
 
 /**
@@ -194,7 +197,7 @@ export function createWhatsAppTextSender(
   cfg: Pick<WhatsAppConfig, 'phoneNumberId' | 'accessToken' | 'apiVersion'>,
   opts: { fetchImpl?: typeof fetch; timeoutMs?: number } = {},
 ): WhatsAppTextSender {
-  return async (to, body, extra) => {
+  return async (to, body, extra, preview) => {
     const fetchImpl = opts.fetchImpl ?? fetch;
     const digits = to.replace(/^\+/u, '');
     if (!/^[1-9][0-9]{7,14}$/u.test(digits)) throw new ChannelError('permanent', 'bad_recipient');
@@ -207,7 +210,7 @@ export function createWhatsAppTextSender(
           messaging_product: 'whatsapp',
           recipient_type: 'individual',
           to: digits,
-          ...whatsAppMessage(body, extra),
+          ...whatsAppMessage(body, extra, preview === true),
         }),
         signal: AbortSignal.timeout(opts.timeoutMs ?? 8000),
       });

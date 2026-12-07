@@ -129,14 +129,27 @@ export function pickWhatsAppButton(
   return null;
 }
 
+/**
+ * The product a reply previews (founder 2026-12-07): its first product card. WhatsApp shows the link preview of the
+ * first address in the text (the product page's photo, name and description), so a product reply goes as text with
+ * the preview on, not as a button message.
+ */
+export function productPreviewHref(r: Pick<AnswerResult, 'cards'>): string | null {
+  return r.cards.find((c) => c.kind === 'product')?.href ?? null;
+}
+
 export function formatWhatsAppReply(
   r: Pick<AnswerResult, 'reply' | 'links' | 'cards' | 'faqLink'>,
   origin: string,
   /** The page sent as the message's button: its name stays in the text without the address. */
   buttonHref?: string,
-  /** False when the cards go as list rows instead of lines. */
-  withCards = true,
+  /**
+   * `previewHref`: the product previewed: page names in the text keep no address, so this product's address comes
+   * first. `withCards: false`: the cards go as list rows instead of lines.
+   */
+  opts: { previewHref?: string; withCards?: boolean } = {},
 ): string {
+  const bare = (href: string) => href === buttonHref || opts.previewHref !== undefined;
   // The reply is cut at each placed page link; every cut piece is made plain on its own, and only the server-built
   // address is appended after the page name, so nothing written by the model or a partner can become a link.
   const placed = [...r.links]
@@ -149,19 +162,23 @@ export function formatWhatsAppReply(
     const start = l.start ?? 0;
     if (!url || start < pos) continue;
     const end = start + l.label.length;
-    text +=
-      l.href === buttonHref ? plain(r.reply.slice(pos, end)) : `${plain(r.reply.slice(pos, end))} (${url})`;
+    text += bare(l.href) ? plain(r.reply.slice(pos, end)) : `${plain(r.reply.slice(pos, end))} (${url})`;
     pos = end;
   }
   text += plain(r.reply.slice(pos));
   const extra: string[] = [];
   for (const l of r.links) {
-    if (l.start !== null || l.href === buttonHref) continue;
+    if (l.start !== null || bare(l.href)) continue;
     const url = siteUrl(origin, l.href);
     if (url) extra.push(`${plain(l.label).trim()}: ${url}`);
   }
-  for (const c of withCards ? r.cards.slice(0, 3) : []) {
-    if (c.href === buttonHref) continue;
+  const cards = opts.previewHref
+    ? [
+        ...r.cards.filter((c) => c.href === opts.previewHref),
+        ...r.cards.filter((c) => c.href !== opts.previewHref),
+      ]
+    : r.cards;
+  for (const c of opts.withCards === false ? [] : cards.slice(0, 3)) {
     const url = siteUrl(origin, c.href);
     const title = plain(c.title).trim();
     const subtitle = c.subtitle ? plain(c.subtitle).trim() : '';
@@ -217,39 +234,40 @@ export function productListRows(cards: readonly AssistantCard[]): WhatsAppListRo
 
 /**
  * One assistant answer as a WhatsApp message (founder 2026-12-07): two or more products → a list message ("View
- * products"), its body without the card lines (over 1,024 characters → plain text with the products as lines); one
- * product → a "View product" link button to its page (unless the person asked to open a page); else the page button
- * of `pickWhatsAppButton`. `kind` is logged with `whatsapp_ai_replied`.
+ * products"), its body without the card lines (over 1,024 characters → the product-preview text below); one product →
+ * text with the link preview on and the product's address first (`productPreviewHref`); else the page button of
+ * `pickWhatsAppButton`. `kind` is logged with `whatsapp_ai_replied`.
  */
 export function buildWhatsAppReply(
   r: Pick<AnswerResult, 'reply' | 'links' | 'cards' | 'faqLink'>,
   style: ReplyStyle,
   origin: string,
-): { kind: 'text' | 'list'; body: string; extra?: WhatsAppLinkButton | WhatsAppListMessage } {
+): {
+  kind: 'text' | 'list';
+  body: string;
+  extra?: WhatsAppLinkButton | WhatsAppListMessage;
+  preview: boolean;
+} {
   const rows = productListRows(r.cards);
   if (rows.length >= 2) {
-    const body = formatWhatsAppReply(r, origin, undefined, false);
+    const body = formatWhatsAppReply(r, origin, undefined, { withCards: false });
     if (body.length <= WA_INTERACTIVE_BODY_MAX && body !== '')
       return {
         kind: 'list',
         body,
         extra: { button: waText(style, 'list_button'), section: waText(style, 'list_section'), rows },
+        preview: false,
       };
-    return { kind: 'text', body: formatWhatsAppReply(r, origin) };
   }
-  const product = r.cards.find((c) => c.kind === 'product' && PRODUCT_PATH.test(c.href));
-  const productUrl = product ? siteUrl(origin, product.href) : null;
-  if (product && productUrl && rows.length === 1 && !r.links.some((l) => l.open))
-    return {
-      kind: 'text',
-      body: formatWhatsAppReply(r, origin, product.href),
-      extra: { label: waText(style, 'view_product'), url: productUrl },
-    };
+  const previewHref = productPreviewHref(r);
+  if (previewHref)
+    return { kind: 'text', body: formatWhatsAppReply(r, origin, undefined, { previewHref }), preview: true };
   const button = pickWhatsAppButton(r, origin);
   return {
     kind: 'text',
     body: formatWhatsAppReply(r, origin, button?.href),
     ...(button ? { extra: { label: button.label, url: button.url } } : {}),
+    preview: false,
   };
 }
 

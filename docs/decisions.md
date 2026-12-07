@@ -5678,7 +5678,9 @@ offer the matching products as a list; tapping one shows its details and a link 
 - **List:** an answer with 2+ product cards is sent as one WhatsApp list message ("View products", one section, a row
   per product: id `p:<slug>`, title ≤ 24, description ≤ 72, ≤ 10 rows; in practice ≤ 5, the `search_products` result
   size and the engine's card cap, unchanged so the model's context and the web DTO stay as they are). 1 product card →
-  a "View product" link button. Body over 1,024 characters → the plain-text format with product lines.
+  the product link preview (text, `preview_url` on, product address first); page-only answers → the page link button
+  (founder, at the merge with main the same day). Body over 1,024 characters → the plain-text preview format with
+  product lines.
 - **Pick:** `list_reply.id` is accepted only in our `p:<slug>` form (strict slug regex) and stored as the message text;
   anything else is dropped and the row title is answered as typed text. The reply job reads the product by slug
   (`getCatalogueProduct`, never the model): name, price only when buyable, "Made for …" from `compatibility`, link

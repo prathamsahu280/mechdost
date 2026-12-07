@@ -136,6 +136,13 @@ comes as one WhatsApp `cta_url` button (`pickWhatsAppButton`, `whatsapp-format.t
 ("Open Roadside help") first, else the first page named; label ≤ 20 characters (else the page name, else no button);
 only server-resolved site paths; that page's address leaves the text. Text over 1,024 characters goes without the
 button (WhatsApp's interactive body limit). Test: `apps/api/test/whatsapp-buttons.test.ts`.
+**Product preview (founder 2026-12-07):** a reply with a product card goes as text with `preview_url` on and that
+product's address first, so WhatsApp shows the product page's link card (photo, name, description from its Open
+Graph tags); page names in it then carry no address. Product answers get the preview, page answers the button
+(WhatsApp cannot do both in one message). Product card titles no longer repeat the brand ("Exide Exide …"), and the
+WhatsApp channel rule tells the model never to give the support number or send people to WhatsApp (they are on it).
+A real answer that mentions support is no longer a hand-off on WhatsApp (it paused the AI for 12 hours).
+Tests: `whatsapp-product-preview.test.ts`, `whatsapp-autoreply.test.ts`.
 
 **Product list and pick (founder 2026-12-07).** When an answer has **two or more product cards** (the
 `search_products` tool, up to 5, the engine's card cap), the reply is one WhatsApp **list message**
@@ -145,8 +152,9 @@ button (WhatsApp's interactive body limit). Test: `apps/api/test/whatsapp-button
 title = brand + name (≤ 24, cut with "…"; a cut title moves whole into the description), description = price (≤ 72),
 at most 10 rows. Row text is catalogue/partner text: `neutraliseLinkable`. Limits are enforced again in the sender
 (`whatsAppMessage`, `notify/whatsapp.ts`). Body over 1,024 characters → plain text with the products as address lines
-(the existing format). **One product card** → a "View product" `cta_url` button to its page (unless the person asked
-to open a page). When the customer taps a row, Meta sends `type: interactive` with `list_reply {id, title}`: the
+(the product-preview format below). **One product card** → the product preview (text with `preview_url` on, the
+product's address first, `productPreviewHref`); a page-only answer → the page link button (merge with main,
+founder 2026-12-07). When the customer taps a row, Meta sends `type: interactive` with `list_reply {id, title}`: the
 webhook stores **only the id, and only when it is our form** (`parseWaPickId`, slug rule `^[a-z0-9][a-z0-9-]{0,119}$`);
 any other id is never stored and the row title counts as typed text (normal answer path). The reply job answers a
 `p:<slug>` message without the model: `AssistantData.productDetail` (`getCatalogueProduct`, city offers) → "_Brand

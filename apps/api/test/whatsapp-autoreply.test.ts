@@ -275,6 +275,25 @@ describe('WhatsApp AI auto-reply (webhook → job → reply)', () => {
     expect(logged.length).toBeGreaterThan(0);
   });
 
+  it('a real answer that also mentions support is an answer, not a hand-off (live 2026-12-07)', async () => {
+    // "Do you have Exide z4 battery" was answered with the product and price, plus "contact support on WhatsApp":
+    // that line paused the AI on the number for 12 hours, so the customer's next "hi" got no reply.
+    const x = await setup({
+      script: [
+        {
+          text: 'Yes, the Exide Xplore XLTZ4A is available at ₹770. For other questions, contact support on WhatsApp.',
+        },
+      ],
+    });
+    await setting(x.t, 'whatsapp.ai_autoreply', true);
+    await x.deliver('919811100109', { text: 'Do you have Exide z4 battery' });
+    await x.tick();
+    const [job] = await x.db.select().from(s.whatsappAiReplies).where(eq(s.whatsappAiReplies.status, 'sent'));
+    expect(job).toMatchObject({ outcome: 'answer' });
+    const [thread] = await x.db.select().from(s.whatsappAiThreads);
+    expect(thread?.pausedUntil ?? null).toBeNull();
+  });
+
   it('a replayed webhook (same Meta message id) is answered once', async () => {
     const x = await setup();
     await setting(x.t, 'whatsapp.ai_autoreply', true);

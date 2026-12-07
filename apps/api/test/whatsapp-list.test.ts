@@ -66,6 +66,7 @@ describe('WhatsApp reply with products', () => {
   it('two or more product cards → a list message; the body leaves the card lines to the list', () => {
     const out = buildWhatsAppReply(answer([card('exide-a', 'Exide A'), card('exide-b', 'Exide B')]), 'en', O);
     expect(out.kind).toBe('list');
+    expect(out.preview).toBe(false);
     expect(out.body).toBe('Here are batteries for the Swift.');
     const list = out.extra as WhatsAppListMessage;
     expect(list.button).toBe('View products');
@@ -85,19 +86,45 @@ describe('WhatsApp reply with products', () => {
     expect(hi.button).toMatch(/[ऀ-ॿ]/u);
   });
 
-  it('a body over 1,024 characters falls back to plain text with the products as lines', () => {
+  it('a body over 1,024 characters falls back to plain text with the products as lines (first one previewed)', () => {
     const out = buildWhatsAppReply(answer([card('a', 'A'), card('b', 'B')], 'x '.repeat(600)), 'en', O);
     expect(out.kind).toBe('text');
     expect(out.extra).toBeUndefined();
+    expect(out.preview).toBe(true);
     expect(out.body).toContain(`${O}/shop/a`);
     expect(out.body).toContain(`${O}/shop/b`);
   });
 
-  it('one product card → a "View product" link button to its page, not an address in the text', () => {
+  it('one product card → text with the link preview on and its address (the preview rule), no button', () => {
     const out = buildWhatsAppReply(answer([card('exide-a', 'Exide A')]), 'en', O);
     expect(out.kind).toBe('text');
-    expect(out.extra).toEqual({ label: 'View product', url: `${O}/shop/exide-a` });
-    expect(out.body).not.toContain(`${O}/shop/exide-a`);
+    expect(out.preview).toBe(true);
+    expect(out.extra).toBeUndefined();
+    expect(out.body).toContain(`${O}/shop/exide-a`);
+  });
+
+  it('a page-only answer → the page link button, no preview', () => {
+    const out = buildWhatsAppReply(
+      {
+        reply: 'Use Find workshops to book.',
+        links: [
+          {
+            id: 'workshops',
+            href: '/workshops',
+            label: 'Find workshops',
+            start: 4,
+            open: false,
+            action: null,
+          },
+        ],
+        cards: [],
+        faqLink: null,
+      },
+      'en',
+      O,
+    );
+    expect(out.preview).toBe(false);
+    expect(out.extra).toEqual({ label: 'Find workshops', url: `${O}/workshops` });
   });
 });
 

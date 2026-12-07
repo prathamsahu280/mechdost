@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { recordDeliveryReceipt, recordWebhookEvent } from '@mechdost/db/repo';
+import { recordDeliveryReceipt, recordWebhookEvent, wakeWhatsAppBridge } from '@mechdost/db/repo';
 import { parseWaPickId } from '@mechdost/shared/whatsapp-autoreply';
 import { log } from '../logger';
 import type { AppDeps, AppEnv } from '../types';
@@ -129,6 +129,7 @@ export function whatsAppWebhookRoutes(deps: AppDeps) {
       log('warn', 'whatsapp_webhook_unparsed', { requestId: c.get('requestId') });
       return c.text('ok', 200);
     }
+    let woken = false;
     for (const entry of parsed.entry) {
       for (const change of entry.changes) {
         for (const s of change.value.statuses ?? []) {
@@ -163,9 +164,12 @@ export function whatsAppWebhookRoutes(deps: AppDeps) {
             status: 'received',
             payload: { from: m.from, type: m.type, timestamp: m.timestamp, text: inboundText(m) },
           });
+          woken = true;
         }
       }
     }
+    // Messages stored: wake the worker's bridge now instead of its next 2 s tick. Best effort, never fails the webhook.
+    if (woken) await wakeWhatsAppBridge(deps.db).catch(() => undefined);
     return c.text('ok', 200);
   });
 

@@ -1,7 +1,7 @@
 ## 2026-12-07 - WhatsApp AI replies: product list message + tapped product reply (founder)
 
 Two or more products in an AI answer now go as one WhatsApp list message ("View products", a row per product, id
-`p:<slug>`); one product gets a "View product" link button. A tapped row (`interactive.list_reply`) is answered without
+`p:<slug>`); one product keeps main's link preview, page-only answers main's link button (merged with main). A tapped row (`interactive.list_reply`) is answered without
 the model: name, price when buyable, "Made for …", link button to `/shop/<slug>`. Forged/unknown ids never stored (row
 title → normal answer). No migration. Analytics `whatsapp_ai_replied.kind` text|list|pick. Code `whatsapp-format.ts`
 (`buildWhatsAppReply`, `productListRows`, `formatWhatsAppPick`), `notify/whatsapp.ts` (`whatsAppMessage`),

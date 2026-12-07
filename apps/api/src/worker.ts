@@ -205,27 +205,69 @@ if (!config.email) log('warn', 'notify_channel_off', { channel: 'email', missing
 if (!config.whatsapp) log('warn', 'notify_channel_off', { channel: 'whatsapp', missing: 'WHATSAPP_*' });
 const dispatcher = startDispatcher({ db: notifyConn.db, adapters, keyring });
 
+// The WhatsApp loops never wait forever (live 2026-12-07: a run that never settled left `bridging` / `replying` true and
+// messages sat unhandled): after this deadline the run counts as failed and the next one may start.
+const WA_LOOP_DEADLINE_MS = 60_000;
+// The WhatsApp loops run on their own small pool, swapped for a fresh one when a run hits the deadline (live
+// 2026-12-07: connections to the pooler died silently and every query on them hung, the DC-B11 pattern). Never the
+// shared `db`, so long-lived parts are not affected by the swap.
+const waPool = recyclingPool(() => {
+  const c = createDb(config.databaseUrl, { max: 2, transactionPooler: true });
+  return { db: c.db, close: () => c.sql.end({ timeout: 0 }) };
+});
+let recyclingWa: Promise<void> | null = null;
+// Set by the reply loop: its assistant runtime (spend cap, question log) moves to the fresh pool too (live 2026-12-07:
+// the runtime on the shared pool hung every reply on the spend check).
+let onWaPoolRecycled: () => void = () => undefined;
+const recycleWaPool = (phase: string): Promise<void> => {
+  if (recyclingWa) return recyclingWa;
+  log('warn', 'sweep_pool_recycled', { sweep: phase, afterMs: WA_LOOP_DEADLINE_MS });
+  recyclingWa = waPool
+    .recycle()
+    .then(() => {
+      onWaPoolRecycled();
+    })
+    .finally(() => {
+      recyclingWa = null;
+    });
+  return recyclingWa;
+};
+// Set once the reply loop exists: a message the bridge routes to the assistant is answered at once, not on the next
+// tick (founder 2026-12-07: "can u make the replies faster").
+let kickWhatsAppReplies: () => void = () => undefined;
 // Inbound WhatsApp → support tickets (spec 09). Only while WhatsApp is on; one event per transaction.
 let bridging = false;
-const bridgeTimer = config.whatsapp
-  ? setInterval(() => {
-      if (bridging) return;
-      bridging = true;
-      // With the assistant configured too, the admin switch `whatsapp.ai_autoreply` decides per message (spec 18).
-      void bridgeInboundWhatsApp(db, {
+const runWhatsAppBridgeOnce = () => {
+  if (bridging) return;
+  bridging = true;
+  // With the assistant configured too, the admin switch `whatsapp.ai_autoreply` decides per message (spec 18).
+  void runBounded(
+    WA_LOOP_DEADLINE_MS,
+    'whatsapp_bridge',
+    () =>
+      bridgeInboundWhatsApp(waPool.db, {
         cityCode: config.defaultCityCode,
         autoReply: config.assistant !== null,
-      })
-        .then((r) => {
-          if (r.processed > 0) log('info', 'whatsapp_bridge', { ...r });
-        })
-        .catch((err: unknown) => {
-          log('error', 'whatsapp_bridge_failed', safeError(err));
-        })
-        .finally(() => {
-          bridging = false;
-        });
-    }, 5000)
+      }),
+    () => recycleWaPool('whatsapp_bridge'),
+  )
+    .then((r) => {
+      if (r.processed > 0) log('info', 'whatsapp_bridge', { ...r });
+      if (r.ai > 0) kickWhatsAppReplies();
+    })
+    .catch((err: unknown) => {
+      log('error', 'whatsapp_bridge_failed', safeError(err));
+    })
+    .finally(() => {
+      bridging = false;
+    });
+};
+// The webhook wakes this at once (`wa_inbound` on the live LISTEN connection, founder 2026-12-07: "make it instant");
+// the 2 s tick stays as the backstop when the wake-up is missed or LISTEN is not configured.
+const bridgeTimer = config.whatsapp
+  ? setInterval(() => {
+      runWhatsAppBridgeOnce();
+    }, 2000)
   : null;
 bridgeTimer?.unref();
 
@@ -767,7 +809,7 @@ const waAutoReply =
     ? {
         db,
         model: assistantModel,
-        runtime: createAssistantRuntime(db, { meter: assistantAi.meter, concurrency: 2 }),
+        runtime: createAssistantRuntime(waPool.db, { meter: assistantAi.meter, concurrency: 2 }),
         data: createAssistantData(db, config.defaultCityCode),
         limiter: config.upstash
           ? new RedisRestRateLimiter(new Redis({ url: config.upstash.url, token: config.upstash.token }))
@@ -777,21 +819,45 @@ const waAutoReply =
       }
     : null;
 let replying = false;
+const runWhatsAppRepliesOnce = (wa: NonNullable<typeof waAutoReply>) => {
+  if (replying) return;
+  replying = true;
+  // The job's own reads and writes use the WhatsApp pool of the moment (fresh after a swap).
+  void runBounded(
+    WA_LOOP_DEADLINE_MS,
+    'whatsapp_ai_replies',
+    () =>
+      runWhatsAppAutoReplies({
+        ...wa,
+        db: waPool.db,
+        data: createAssistantData(waPool.db, config.defaultCityCode),
+      }),
+    () => recycleWaPool('whatsapp_ai_replies'),
+  )
+    .then((r) => {
+      if (r.handled > 0 || r.failed > 0) log('info', 'whatsapp_ai_replies', { ...r });
+    })
+    .catch((err: unknown) => {
+      log('error', 'whatsapp_ai_replies_failed', safeError(err));
+    })
+    .finally(() => {
+      replying = false;
+      void wa.runtime.flush();
+    });
+};
+if (waAutoReply)
+  onWaPoolRecycled = () => {
+    const old = waAutoReply.runtime;
+    waAutoReply.runtime = createAssistantRuntime(waPool.db, { meter: assistantAi.meter, concurrency: 2 });
+    void old.flush().catch(() => undefined);
+  };
+if (waAutoReply)
+  kickWhatsAppReplies = () => {
+    runWhatsAppRepliesOnce(waAutoReply);
+  };
 const waAutoReplyTimer = waAutoReply
   ? setInterval(() => {
-      if (replying) return;
-      replying = true;
-      void runWhatsAppAutoReplies(waAutoReply)
-        .then((r) => {
-          if (r.handled > 0 || r.failed > 0) log('info', 'whatsapp_ai_replies', { ...r });
-        })
-        .catch((err: unknown) => {
-          log('error', 'whatsapp_ai_replies_failed', safeError(err));
-        })
-        .finally(() => {
-          replying = false;
-          void waAutoReply.runtime.flush();
-        });
+      runWhatsAppRepliesOnce(waAutoReply);
     }, 3000)
   : null;
 waAutoReplyTimer?.unref();
@@ -991,6 +1057,12 @@ const opsPool = recyclingPool(() => {
   const c = createDb(config.databaseUrl, { max: 1, transactionPooler: true });
   return { db: c.db, close: () => c.sql.end({ timeout: 0 }) };
 });
+// The heartbeat has its own connection (live 2026-12-07: it queued behind the round's readings on `opsPool`, timed out,
+// and the swap that followed killed the round mid-way).
+const heartbeatPool = recyclingPool(() => {
+  const c = createDb(config.databaseUrl, { max: 1, transactionPooler: true });
+  return { db: c.db, close: () => c.sql.end({ timeout: 0 }) };
+});
 const opsSender = createOpsSender({ whatsapp: config.opsAlerts.whatsapp, email: config.email });
 const opsCollect = createReadingCollector({
   get db() {
@@ -1010,6 +1082,8 @@ const ops = startWorkerOps({
   env: { whatsappTo: config.opsAlerts.whatsappTo, emailTo: config.opsAlerts.emailTo },
   collect: async (now) => opsCollect(now),
   onDbUnreachable: () => opsPool.recycle(),
+  heartbeatDb: () => heartbeatPool.db,
+  onHeartbeatFailed: () => heartbeatPool.recycle(),
   // Three missed heartbeats in a row (3 min): the worker's connections are broken (founder 2026-12-07, WhatsApp
   // messages sat unhandled until a manual restart). Exit so Docker (`restart: unless-stopped`) starts it fresh.
   onHeartbeatStuck: () => {
@@ -1048,9 +1122,20 @@ log('info', 'worker_started', {
 
 // LISTEN needs a session connection (not the transaction pooler); without it the 1 s sweep still delivers.
 const listener = config.live.listenUrl
-  ? createListener(config.live.listenUrl, 'live_outbox', () => {
-      relay.wake();
-    })
+  ? createListener(
+      config.live.listenUrl,
+      'live_outbox',
+      () => {
+        relay.wake();
+      },
+      config.whatsapp
+        ? {
+            wa_inbound: () => {
+              runWhatsAppBridgeOnce();
+            },
+          }
+        : {},
+    )
   : null;
 listener?.ready.catch((err: unknown) => {
   log('warn', 'live_listen_failed', safeError(err));
