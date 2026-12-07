@@ -153,7 +153,12 @@ describe('staff_preview (the default)', () => {
     const r = await call(ops, 'GET', '/ustaad/me');
     expect(r.status).toBe(200);
     // Q-U-STAFF1 (2026-12-03): ops reads the network, so the web opens the read-only staff view.
-    expect(r.body).toEqual({ member: null, staffPreview: true, staffReadOnly: true });
+    expect(r.body).toEqual({
+      member: null,
+      staffPreview: true,
+      staffReadOnly: true,
+      voice: { first: true, dictation: true },
+    });
     expect((await call(communityManager, 'GET', '/ustaad/me')).status).toBe(200);
     const noTwoStep = await person({ role: 'ops_manager', staff2fa: false });
     expect(shape(await call(noTwoStep, 'GET', '/ustaad/me'))).toEqual(await unknownPath(null));
@@ -223,6 +228,11 @@ describe('open', () => {
     await ctx.db.update(s.ustaadMembers).set({ track: 'apprentice', level: 'apprentice' });
     expect((await call(mechanic, 'GET', '/ustaad/me')).body.canAnswer).toBe(false);
     await ctx.db.update(s.ustaadMembers).set({ track: 'ustaad', level: 'ustaad_pending' });
+    // Voice first (founder 2026-12-08): both admin switches on by default; the screens follow a switch at once.
+    expect(me.body.voice).toEqual({ first: true, dictation: true });
+    await ctx.db.insert(s.settings).values({ key: 'ustaad.media.dictation', value: false });
+    expect((await call(mechanic, 'GET', '/ustaad/me')).body.voice).toEqual({ first: true, dictation: false });
+    await ctx.db.delete(s.settings).where(eq(s.settings.key, 'ustaad.media.dictation'));
     expect((await call(mechanic, 'POST', '/ustaad/join', JOIN)).body.error.code).toBe(
       'USTAAD_ALREADY_MEMBER',
     );
