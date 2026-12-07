@@ -125,6 +125,8 @@ export const USTAAD_BADGE_RULE_KINDS = [
   'first_question',
   'first_answer',
   'founding',
+  /** Given by staff through its own flow (Ustaad of the Month, 2026-12-08); the badge job never awards it. */
+  'staff_award',
 ] as const;
 
 export const USTAAD_EVENT_ENTITIES = [
@@ -342,6 +344,8 @@ export const USTAAD_CONSENT_PURPOSES = [
   'ustaad_voice',
   'ustaad_correction',
   'ustaad_ml_training',
+  /** Ustaad of the Month (2026-12-08): name and photo in the appreciation post and the Instagram image. */
+  'ustaad_public_recognition',
 ] as const;
 export type UstaadConsentPurpose = (typeof USTAAD_CONSENT_PURPOSES)[number];
 /** The four consents asked at join; only the first is required (spec 23 flow 1). */

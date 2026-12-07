@@ -5,7 +5,7 @@
  * 18" reports from one member (§ 13 false-report guard).
  */
 import { and, count, desc, eq, gt, inArray, or, sql } from 'drizzle-orm';
-import { ustaadReportReporters, ustaadReports, ustaadStrikes } from '../../schema';
+import { ustaadIzzatLedger, ustaadReportReporters, ustaadReports, ustaadStrikes } from '../../schema';
 import type { Tx } from '../orders';
 import { recordIzzat } from './izzat';
 
@@ -60,6 +60,12 @@ export async function overturnUstaadStrikes(
       .returning({ id: ustaadStrikes.id, memberId: ustaadStrikes.memberId, delta: ustaadStrikes.izzatDelta });
     for (const s of rows) {
       n += 1;
+      // The strike's own ledger row: the reversal is booked into its month (security review 2026-12-08).
+      const [original] = await tx
+        .select({ id: ustaadIzzatLedger.id })
+        .from(ustaadIzzatLedger)
+        .where(eq(ustaadIzzatLedger.idemKey, `strike:${s.id}`))
+        .limit(1);
       if (s.delta < 0)
         await recordIzzat(
           tx,
@@ -70,6 +76,7 @@ export async function overturnUstaadStrikes(
             source: { type: 'strike', id: s.id },
             idemKey: `strike_reversal:${s.id}`,
             delta: -s.delta,
+            reversesId: original?.id ?? null,
           },
         );
     }

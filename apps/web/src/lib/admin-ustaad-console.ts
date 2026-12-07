@@ -16,6 +16,8 @@ export const CONSOLE_SECTIONS = [
   'names',
   'pinned',
   'analytics',
+  // Ustaad of the Month (founder 2026-12-08).
+  'month',
   'audit',
 ] as const;
 export type ConsoleSection = (typeof CONSOLE_SECTIONS)[number];
@@ -35,6 +37,7 @@ export function consoleSectionsFor(caps: ConsoleCapsView): ConsoleSection[] {
     // Founder 2026-12-02: pinned/featured posts for readers and moderators; analytics for `ustaad:analytics`.
     if (s === 'pinned') return caps.read || caps.moderate;
     if (s === 'analytics') return caps.analytics;
+    if (s === 'month') return caps.read || caps.recognition === true;
     return true;
   });
 }

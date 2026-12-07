@@ -73,6 +73,15 @@ export function DiscoverView({ filters }: { filters: DiscoverFilters }) {
           {t('title')}
         </h1>
         <p className="text-[15px] leading-relaxed text-muted">{t('intro')}</p>
+        {/* Area leaderboard (founder 2026-12-08). */}
+        <Link
+          href={localePath('/ustaad/leaderboard', locale)}
+          className="inline-flex min-h-11 items-center gap-2 justify-self-start text-[15px] font-bold text-accent-soft-text underline underline-offset-4 focus-visible:outline-3 focus-visible:outline-focus"
+          data-track="ustaad_discover_board"
+        >
+          <Award aria-hidden="true" className="size-5" />
+          {t('board_link')}
+        </Link>
         <CoachMark target="discover" returnFocusTo="ustaad-discover-title" />
       </header>
       {/* Keyed on the address: Back or "Clear filters" redraws the fields with the shown filters. */}

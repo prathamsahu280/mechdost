@@ -744,6 +744,110 @@ cursor is a position in that snapshot, so pages never repeat or skip while scrol
   Invariants (server-side, 422 `SETTING_INVARIANT`): `hide_below ≥ 5`, `hide_below < exact_from`. Members see bands;
   staff with `ustaad:read` see exact counts. No radius counts anywhere. Refresh nightly only.
 
+### 9.7 Area leaderboard (founder 2026-12-08; built 2026-12-08, migration `0148_ustaad_leaderboard_month`)
+
+"Raipur / Durg / Bhilai / <area> के टॉप उस्ताद": local pride, research `docs/research/ustaad-recognition.md`.
+
+- **Screen:** `/ustaad/leaderboard` (More → "Top Ustaads", and a link on Discover). Tabs: **This month** (Hunar earned
+  in the current IST calendar month) / **All time** (`ustaad_member_counters.izzat`); **Whole city** / **My area** (the
+  member's PIN, labelled with the area name members gave for it); city tabs from data (cities with active members,
+  never hard-coded; staff readers only see cities in their scope). Filters live in the address (`?period=all&scope=
+area&city=BHI`). Each row: rank (top three ringed in the medal metals, the number always in text), photo or initials,
+  name, verified tick, level chip, area, Hunar. The viewer's own place sits above the list: "Your rank: 7 with 120
+  Hunar", or why they are not listed with one action (get verified, turn on "Show me in Discover", answer a
+  question, see why for a limited account). Empty board: one action (answer a question). Ties: equal Hunar = the member
+  who joined first comes first (member id, uuid v7), said on screen; ranks are distinct positions.
+- **Who is listed:** `status = active`, `restricted_mode = none`, `verification_state = verified`, `official = false`
+  (staff / MechDost accounts), latest `ustaad_directory` consent is a grant, points ≥ `ustaad.leaderboard.min_hunar`
+  and > 0. Banned and left members are not `active`. Sponsored and MechDost-authored content earn 0 at the ledger
+  (§ 9.1, locked), so they never count. A board lists at most `ustaad.leaderboard.size` ranks (default 50, 10–200), 20
+  a page (cursor = position); members below still see their own rank. Blocked members (either way) are removed per
+  viewer after the cache (a gap in the numbers, never a re-number).
+- **Monthly totals:** `ustaad_hunar_monthly (member_id, month, points)`, kept by the `AFTER INSERT` trigger
+  `ustaad_izzat_ledger_monthly` (one `INSERT … ON CONFLICT DO UPDATE points = points + delta`; the ledger is
+  append-only, so no read-then-write), backfilled from the ledger in the migration. Month = IST month of the ledger
+  row's `created_at`; a reversal lands in the month it is written (it subtracts from the current month). Index
+  `(month, points desc, member_id)`.
+- **Performance:** one indexed read per city/period/month/PIN, ranked in the API and cached a minute per instance
+  (`apps/api/src/ustaad/board-cache.ts`, single flight, an accelerator only: a miss recomputes); one card read per page;
+  the viewer's own place is one read. `Cache-Control: private, max-age=30`.
+- **API:** `GET /v1/ustaad/leaderboard?period=month|all&city=RPR&pin=mine|492001&cursor=` (`BoardDto`),
+  `GET /v1/ustaad/leaderboard/cities`. Members (and staff readers, read-only allowlist) only; 120 a minute per member;
+  `404 USTAAD_BOARD_OFF` when `ustaad.leaderboard.enabled` is off (entry links stay; the page says the board is off).
+- **Admin:** Admin → Mechanic Network → Settings → Levels: `ustaad.leaderboard.enabled` (on), `.min_hunar` (1),
+  `.size` (50).
+
+- **Second security review (2026-12-08), as built:** (1) every ledger row carries the member's city when it was written
+  (`city_id`, set by a `BEFORE INSERT` trigger) and a reversal carries the row it undoes (`reverses_id`; strike
+  overturns and Kaam ka reversals set it). The monthly roll-up is keyed (member, month, **city**) and books a reversal
+  into the month and city of the undone row, so an overturned strike never becomes points in the month of the appeal; a
+  positive reversal or correction with no link is left out of the monthly board (all time keeps it); "active days"
+  count only earning rows. Each city's board counts only points earned in that city, by members who are in the city
+  now. The backfill links old strike and Kaam ka reversals by their idempotency keys. (2) The cached list is
+  re-checked for the page's members and the viewer (consent withdrawn, banned, restricted, unverified drop at once).
+  (3) Constraints on existing tables are added `NOT VALID` and validated at the end of the migration.
+
+### 9.8 Ustaad of the Month (founder 2026-12-08; built 2026-12-08)
+
+Research and extras: `docs/research/ustaad-recognition.md`.
+
+- **Shortlist (admin):** Admin → Mechanic Network → Ustaad of the Month (`ustaad:read`, `ustaad:moderate` or
+  `ustaad:recognition`, city-scoped; another city is 404). City and IST month (last month by default; a month not over
+  yet is marked). The month's board (same listing rules as § 9.7) with monthly Hunar, best answers in the month, helpful
+  % (answers that got a helpful vote this month ÷ answers posted this month), active days (IST days with Hunar earned),
+  active strikes; up to `ustaad.month.shortlist_size` (10) eligible, plus the excluded among them with the reason:
+  active strike, a sanction or strike this month, won within `ustaad.month.no_repeat_months` (6, the sixth month included; 0 = off; a win in another city the same month always excludes), fewer
+  active days than `ustaad.month.min_active_days` (0 = off).
+- **Pick:** `POST /v1/admin/ustaad/month/awards {city, month, memberId, note?}` (`ustaad:recognition`, **super admin
+  only by default**, Q-UOTM-1), inline confirm on the screen (no modal). Only a closed month (`ustaad.month.allow_current`
+  off by default), only a shortlisted, not excluded member, never the picker themselves. One transaction under a
+  per-city-month advisory lock: `ustaad_month_awards` row (**unique (city_id, month)** = one winner; a second pick 409
+  `USTAAD_MONTH_TAKEN`; **unique (member_id, month)** = one member never wins two cities in a month, security review
+  2026-12-08, and a member who already won elsewhere that month shows as excluded), snapshot of the shortlist numbers and runner-up ids, Coins via `grantStaffCoins` (spec 20:
+  `adjust`, reason `ustaad_of_month`, key `uotm:<city>:<month>`, amount `ustaad.month.coins` default 500), badge
+  `ustaad_of_month` (`ustaad_badges` row seeded by the migration, rule kind `staff_award`, never awarded by the badge
+  job), the appreciation post, the notice `ustaad.month_winner` (bell, outbox; en + hi in `notify.ustaad_month_winner`),
+  `ustaad_events` `month_award`, `audit_log` `ustaad.month_award.picked`, analytics `ustaad_month_winner_picked`.
+- **Appreciation post:** `ustaad_posts` with `content_type = 'mechdost_authored'` (earns no Hunar), Hindi then English
+  (`ustaad.month.post_body`), authored by an active `official` member (the picker's own official account first, else
+  the earliest). Without any official account the pick still succeeds and the admin sees "create the post" (`POST
+/v1/admin/ustaad/month/awards/{id}/post`, idempotent). Runner-up mentions (`ustaad.month.runner_up_mentions`, off)
+  thank the next two eligible by name or initials, no Coins or badge.
+- **Consent (DPDP purpose `ustaad_public_recognition`, new):** the winner's name and photo are public (post, Instagram
+  image, winners page, someone else's view of their badge months) only after their yes. The winner sees one card on
+  network home and on `/ustaad/month` ("May MechDost show your name and photo in the network and on Instagram?") with
+  two equal buttons; the answer can be changed any time on `/ustaad/month`. `PUT /v1/ustaad/me/month-award/{id}/consent
+{granted, expectedVersion}` (own award only, 404 otherwise; conditional on version, 409 `STALE_AWARD`) appends a
+  `consents` row and moves every award of the member to the answer. **Security review 2026-12-08:** every appreciation
+  post that names the member, as winner or as runner-up (ids in the award snapshot), is re-rendered on each answer;
+  `GET /v1/ustaad/members/{id}/month-awards` shows someone else only the wins they agreed to show (the member and staff
+  readers see all, and the route follows `ustaad.month.enabled`); the winners list never carries the member id, photo
+  or level of an initials-only winner.
+- **Badge on the card:** the `ustaad_of_month` medal in the medal case; the months come from
+  `GET /v1/ustaad/members/{id}/month-awards` ("Ustaad of the Month · November 2026").
+- **Instagram image:** the admin downloads 1080 × 1350 or 1080 × 1080 PNG from the web route
+  `/api/ustaad-month-image?award=&format=portrait|square` (`next/og`, part of Next, no new dependency; Manrope 800 and
+  Noto Sans Devanagari 700 woff copied under `apps/web/assets/fonts`, OFL). The admin's browser sends its own token;
+  the route reads `GET /v1/admin/ustaad/month/awards/{id}/share` with it (the API checks permission and city) and draws
+  the name or initials, the photo only with consent (a 10-minute signed URL, fetched only from the media origins in
+  `NEXT_PUBLIC_USTAAD_MEDIA_ORIGINS` / `NEXT_PUBLIC_SUPABASE_URL`, no redirects, 5 s timeout), month and city in both
+  languages. The PNG answers `cache-control: private, no-store` (lowercase key: `next/og` sets a public, immutable
+  default).
+  Captions en + hi (`ustaad.month.caption`) are shown editable with Copy; the admin posts by hand. Nothing is posted
+  anywhere automatically.
+- **History:** `/ustaad/month` (members, staff readers): the member's own award first, then past winners newest first,
+  20 a page (`GET /v1/ustaad/month/winners`). `404 USTAAD_MONTH_OFF` when `ustaad.month.enabled` is off.
+- **Settings (Admin → Levels):** `ustaad.month.enabled` (on), `.coins` (500, 0–5000), `.shortlist_size` (10),
+  `.no_repeat_months` (6), `.min_active_days` (0), `.runner_up_mentions` (off), `.allow_current` (off).
+- **Tests:** `packages/shared/test/ustaad-recognition.test.ts` (IST month boundaries, ranking and ties, pages,
+  exclusions, initials, captions, registry), `packages/db/test/ustaad-recognition.test.ts` (trigger at 23:59 / 00:01
+  IST, reversal, listing rules, area, viewer reasons, shortlist exclusions, open month / excluded refused, one pick with
+  coins once, badge, notice, audit, second pick refused and unique index, post later with initials, consent 404 / 409 /
+  name shown / withdrawn, no-repeat, member filter by someone else, runner-up withdrawal re-renders the post),
+  `apps/api/test/ustaad-recognition-api.test.ts` (role-leak matrix, strict bodies, 409, share before and after consent,
+  badge months after withdrawal, board switch), `apps/web/test/ustaad-leaderboard.test.ts` (addresses, actions, medals,
+  month list, section visibility, en + hi keys).
+
 ## 10. Media pipeline (`MediaHost` adapter, `apps/api/src/ustaad/media/`; SR-12–21)
 
 ```

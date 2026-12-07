@@ -30,6 +30,21 @@ pass), questions. Not pushed, nothing applied to the real database. Next (lead):
 texts; `pages.mechanics.b5*` and `ustaad.card.levelsSheetTitle` were touched only for the points word), migrate, deploy,
 reseed FAQs, resubmit Hindi WhatsApp templates, check the returns policy in the admin console.
 
+## 2026-12-08 - Area leaderboard and Ustaad of the Month (builder D, branch `worktree-agent-a1a3ee50a88c70bc9`)
+
+Built: `/ustaad/leaderboard` (this month / all time, whole city / my area, city tabs from data, own rank with one
+action), `/ustaad/month` (winners, own award and name/photo consent), winner card on network home, "Top Ustaads" in
+More and on Discover, Admin → Mechanic Network → Ustaad of the Month (shortlist, inline pick, post retry, image
+downloads 1080×1350 / 1080×1080 via `next/og`, editable captions), settings in Levels. Migration
+`0148_ustaad_leaderboard_month` (renumbered: builder A has 0147) (monthly roll-up + trigger + backfill, awards with unique (city, month), consent purpose
+`ustaad_public_recognition`, coin reason `ustaad_of_month`, badge `ustaad_of_month`). Security review fixes (member
+filter, runner-up consent) and a11y review fixes in the branch. Docs: spec 23 § 9.7 / § 9.8, spec 12, spec 20, research
+`ustaad-recognition.md`, decisions 2026-12-08 "as built", Q-UOTM-1…4. Not pushed, not run against the real database,
+nothing posted or sent. Next (lead): merge after builders A (Hunar rename) and B (levels; demo board uses level `pakka`),
+renumber the migration if needed, real-browser check of both pages in en/hi and light/dark, download one image on the
+server (fonts are read from `apps/web/assets/fonts`; check the standalone build traces them), make an official account
+(Q-UOTM-4).
+
 ## 2026-12-07 - Cart shows the product photo, not the placeholder (founder bug, phone)
 
 Root cause: real-mode cart lines come from `POST /v1/checkout/quote`, which had no photo, and `cart-view.tsx` always

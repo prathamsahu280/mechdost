@@ -594,3 +594,16 @@ product list message, the reply to a tapped product row), `whatsapp_ai_handoff {
 `whatsapp_ai_skipped {reason: switch_off|window_closed|rate_limited|media_throttled|send_failed|error, known}`. The
 question log (`assistant_questions`) now records `channel` (web|whatsapp). Types in `ServerEventProps`
 (`packages/shared/src/analytics.ts`).
+
+## Area leaderboard and Ustaad of the Month (2026-12-08, spec 23 § 9.7, § 9.8)
+
+Client (codes and counts only, never names or member ids): `ustaad_leaderboard_viewed { period, scope, own_city,
+listed }` (`month|all`, `city|area`), `ustaad_leaderboard_more { page }`, `ustaad_month_history_viewed { winners }`,
+`ustaad_month_winner_card_shown {}` (once per award per page view), `admin_ustaad_month_shortlist_viewed { candidates,
+excluded, closed }`, `admin_ustaad_month_image_downloaded { format }` (`portrait|square`),
+`admin_ustaad_month_caption_copied { locale }`; `admin_ustaad_console_viewed` adds section `month`. Click ids
+`ustaad_board_period_*`, `ustaad_board_scope_*`, `ustaad_board_city_*`, `ustaad_board_more`, `ustaad_board_month_link`,
+`ustaad_discover_board`, `ustaad_shortcut_board`, `ustaad_month_consent_yes|no|change`, `ustaad_month_more`,
+`admin_ustaad_month_pick`. Server (event store + `ustaad_events`, `audit_log` for staff): `ustaad_month_winner_picked
+{ awardId, memberId, cityId, month, coins, shortlistRank }`, `ustaad_month_consent_answered { awardId, granted }`;
+the Coins grant writes `coin_ledger` (`adjust`, reason code `ustaad_of_month`) with `audit_log` `coins.granted`.

@@ -21,6 +21,8 @@ export const ConsoleCapsDto = z.object({
   settings: z.boolean(),
   /** `ustaad:analytics` (founder 2026-12-02): Admin → Ustaad → Analytics. */
   analytics: z.boolean(),
+  /** `ustaad:recognition` (2026-12-08): picks the Ustaad of the Month (optional for older API answers). */
+  recognition: z.boolean().optional(),
   /** City codes the grant covers; null = every city. */
   cities: z.array(z.string()).nullable(),
 });

@@ -103,6 +103,7 @@ import { resumeRoutes } from './routes/auth-resume';
 import { privacyRoutes } from './routes/privacy';
 import { pincodeWaitlistRoutes } from './routes/pincode-waitlist';
 import { adminUstaadConsoleRoutes } from './routes/admin-ustaad-console';
+import { adminUstaadMonthRoutes } from './routes/admin-ustaad-month';
 import { adminUstaadModerationRoutes } from './routes/admin-ustaad-moderation';
 import { adminUstaadStaffRoutes } from './routes/admin-ustaad-staff';
 import { adminUstaadSettingsRoutes } from './routes/admin-ustaad-settings';
@@ -257,6 +258,8 @@ export function createApp(deps: AppDeps) {
   v1.route('/', adminUstaadSettingsRoutes(deps, sessions, ustaadAccess));
   v1.route('/', adminUstaadModerationRoutes(deps, sessions));
   v1.route('/', adminUstaadConsoleRoutes(deps, sessions));
+  // Ustaad of the Month (founder 2026-12-08).
+  v1.route('/', adminUstaadMonthRoutes(deps, sessions));
   // In-network staff tools, pinned/featured posts and network analytics (founder 2026-12-02).
   v1.route('/', adminUstaadStaffRoutes(deps, sessions));
   v1.route('/', adminUstaadVerificationRoutes(deps, sessions));

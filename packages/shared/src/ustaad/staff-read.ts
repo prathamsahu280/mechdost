@@ -32,6 +32,11 @@ export const USTAAD_STAFF_READ_PATHS = [
   '/ustaad/profiles/{handle}',
   '/ustaad/members/{memberId}/posts',
   '/ustaad/members/{memberId}/best-answers',
+  // Area leaderboard and Ustaad of the Month (2026-12-08): public-in-network lists, no personal "me" for staff.
+  '/ustaad/leaderboard',
+  '/ustaad/leaderboard/cities',
+  '/ustaad/month/winners',
+  '/ustaad/members/{memberId}/month-awards',
 ] as const;
 
 export type UstaadStaffReadPath = (typeof USTAAD_STAFF_READ_PATHS)[number];

@@ -99,9 +99,17 @@ export const COIN_ADJUST_REASONS = [
 export type CoinAdjustReason = (typeof COIN_ADJUST_REASONS)[number];
 
 /** Every `coin_ledger.reason_code`: system codes for system rows, the staff code for adjustments. */
+/**
+ * Staff grants with their own flow (never offered on the manual adjust screen): Ustaad of the Month (spec 23 § 9.8,
+ * founder 2026-12-08). Discount-only coins like every other grant; idempotency key per city and month.
+ */
+export const COIN_GRANT_REASONS = ['ustaad_of_month'] as const;
+export type CoinGrantReason = (typeof COIN_GRANT_REASONS)[number];
+
 export const COIN_REASON_CODES = [
   ...COIN_REWARD_SOURCES,
   ...COIN_ADJUST_REASONS,
+  ...COIN_GRANT_REASONS,
   'order_redeem',
   'order_cancelled',
   'expired',

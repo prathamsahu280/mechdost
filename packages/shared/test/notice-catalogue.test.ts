@@ -41,6 +41,10 @@ const SAMPLE = {
   status: 'Paused',
   document: 'PAN card',
   result: 'Verified',
+  // Ustaad of the Month (2026-12-08)
+  month: 'November 2026',
+  city: 'Raipur',
+  coins: '500',
   // System health (2026-12-02)
   what: 'Server disk',
   level: 'Critical',

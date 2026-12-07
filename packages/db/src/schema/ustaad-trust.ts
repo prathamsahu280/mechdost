@@ -15,6 +15,7 @@ import {
   text,
   uniqueIndex,
   uuid,
+  type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
 import {
   USTAAD_BADGE_KINDS,
@@ -31,6 +32,7 @@ import {
   USTAAD_VOUCH_STATUSES,
 } from '@mechdost/shared/state';
 import { createdAt, encryptedCheck, id, ts, updatedAt, version } from './_common';
+import { cities } from './geography';
 import { users } from './identity';
 import { workshops } from './services';
 import { allOf, nullOrOneOf, oneOf } from './ustaad-common';
@@ -256,11 +258,24 @@ export const ustaadIzzatLedger = pgTable(
     sourceId: uuid(),
     idemKey: text().notNull(),
     actorId: uuid().references(() => users.id, { onDelete: 'set null' }),
+    /**
+     * The row a `reversal` undoes (security review 2026-12-08): the monthly roll-up books the reversal into that row's
+     * month and city, so an overturned strike never turns into points in the month of the appeal.
+     */
+    reversesId: uuid().references((): AnyPgColumn => ustaadIzzatLedger.id, { onDelete: 'restrict' }),
+    /** The member's city when the row was written (set by a BEFORE INSERT trigger; null on rows before 0148). */
+    cityId: uuid().references(() => cities.id, { onDelete: 'restrict' }),
     createdAt: createdAt(),
   },
   (t) => [
     // Network analytics read one IST day at a time (founder 2026-12-02; BRIN, tiny).
     index('ustaad_izzat_ledger_created_brin').using('brin', t.createdAt),
+    index().on(t.reversesId),
+    index().on(t.cityId),
+    check(
+      'ustaad_izzat_ledger_reverses_reason',
+      sql`${t.reversesId} is null or ${t.reasonCode} = 'reversal'`,
+    ),
     uniqueIndex('ustaad_izzat_ledger_idem_uq').on(t.idemKey),
     index().on(t.memberId, t.createdAt),
     index().on(t.actorId),

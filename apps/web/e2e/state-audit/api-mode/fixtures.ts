@@ -92,6 +92,7 @@ import {
   ustaadWelcomeMocks,
 } from './ustaad-identity-fixtures.ts';
 import { ustaadJobsMocks, ustaadLearnMocks, ustaadSavedMocks } from './ustaad-member-fixtures.ts';
+import { ustaadLeaderboardMocks, ustaadMonthMocks } from './ustaad-recognition-fixtures.ts';
 import { ustaadMyPostsMocks, ustaadMyReactionsMocks } from './ustaad-mine-fixtures.ts';
 import { photoQueueMocks, wishlistMocks } from './storefront-fixtures.ts';
 import { roadsideTrackMocks } from './roadside-fixtures.ts';
@@ -2020,6 +2021,10 @@ export function mocksFor(c: AuditCase): Mock[] {
       return ustaadStoryViewerMocks();
     case 'API-USTAAD-LEARN':
       return ustaadLearnMocks();
+    case 'API-USTAAD-LEADERBOARD':
+      return ustaadLeaderboardMocks();
+    case 'API-USTAAD-MONTH':
+      return ustaadMonthMocks();
     case 'API-USTAAD-JOBS':
       return ustaadJobsMocks();
     case 'API-USTAAD-SAVED':

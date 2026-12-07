@@ -18,6 +18,8 @@ const TABLES = new Set([
   // Admin → AI cost: the per-day cost table (a data table keeps its scrollbar, as adminTableClass elsewhere).
   'components/portal/admin-ai-cost-api.tsx',
   'components/portal/admin-ustaad/preview-testers.tsx',
+  // Admin → Ustaad of the Month shortlist table (2026-12-08).
+  'components/portal/admin-ustaad/console-month.tsx',
   'components/ui/scroll-region.tsx',
 ]);
 

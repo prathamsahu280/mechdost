@@ -542,6 +542,14 @@ export const NOTICE_CATALOGUE = {
     text: [],
     link: at('/ustaad/me'),
   }),
+  /** Ustaad of the Month (founder 2026-12-08): the winner hears first and is asked about showing their name. */
+  'ustaad.month_winner': def({
+    category: T,
+    entity: 'ustaad',
+    audience: 'member',
+    text: ['month', 'coins'],
+    link: at('/ustaad'),
+  }),
   'ustaad.badge_earned': def({
     category: T,
     entity: 'ustaad',

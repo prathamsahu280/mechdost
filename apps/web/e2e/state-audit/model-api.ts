@@ -2346,6 +2346,46 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     note: API_NOTE,
     realApi: true,
   },
+  // ─────────────── Area leaderboard and Ustaad of the Month (spec 23 § 9.7, § 9.8; 2026-12-08) ───────────────
+  {
+    code: 'API-USTAAD-LEADERBOARD',
+    page: 'Mechanic Network Top Ustaads (/ustaad/leaderboard), member',
+    component:
+      'Period, scope and city tabs; your place (rank or why not listed with one action); ranked list with medal rings for the top three, photo or initials, name, level, area, Hunar; empty and error states',
+    path: '/ustaad/leaderboard',
+    scope: 'main',
+    strategy: 'pairwise',
+    params: [
+      ...env,
+      { name: 'auth', values: ['customer'] },
+      { name: 'board', values: ['list', 'empty', 'unlisted', 'error'] },
+      stress,
+    ],
+    checks: [...BASE_CHECKS, 'axe'],
+    sweep: 8,
+    note: API_NOTE,
+    realApi: true,
+  },
+  {
+    code: 'API-USTAAD-MONTH',
+    page: 'Mechanic Network Ustaads of the Month (/ustaad/month), member',
+    component:
+      'My award card (Coins line, name and photo question with two equal answers, or the current answer with one change button); winners list (name or initials, month and city); empty and error states',
+    path: '/ustaad/month',
+    scope: 'main',
+    strategy: 'pairwise',
+    params: [
+      ...env,
+      { name: 'auth', values: ['customer'] },
+      { name: 'winners', values: ['list', 'empty', 'error'] },
+      { name: 'award', values: ['asked', 'granted', 'none'] },
+      stress,
+    ],
+    checks: [...BASE_CHECKS, 'axe'],
+    sweep: 8,
+    note: API_NOTE,
+    realApi: true,
+  },
   // ─────────────── Mechanic Network Learn, Jobs, Saved (spec 23 § 21i-L; batch D1, 2026-11-28) ───────────────
   {
     code: 'API-USTAAD-LEARN',

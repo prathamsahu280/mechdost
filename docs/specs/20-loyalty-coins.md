@@ -148,3 +148,14 @@ availableAt }` (from that part's `coin_rewards`: order + first-order rewards, sc
   balance, switch, 404 for others), `apps/web/test/coins-moment.test.ts` (arm and its timer, once per part, when it rolls,
   demo earning, the coin path), `apps/web/test/demo-store.test.ts` (switch, earned on delivery once), `apps/web/test/coins-moment-bundle.test.ts`
   (engine lazy, no rupee amount, events), `apps/web/e2e/coins-moment.spec.ts`.
+
+## Staff grants with their own flow: Ustaad of the Month (2026-12-08, spec 23 § 9.8)
+
+The Ustaad of the Month winner gets MechDost Coins through `grantStaffCoins` (`packages/db/src/repo/coins.ts`): kind
+`adjust`, reason code **`ustaad_of_month`** (`COIN_GRANT_REASONS`, added to `COIN_REASON_CODES` and the ledger CHECK in
+migration 0148; not offered on the manual adjust screen), `created_by` = the super admin who picked, idempotency key
+`uotm:<cityId>:<YYYY-MM>` (a retry or a second click grants nothing new), the usual expiry (`coins.expiry_days`),
+`audit_log` `coins.granted`. Amount = setting `ustaad.month.coins` (default 500, 0–5,000; 0 = badge and post only),
+read at pick time, never typed by the picker. Not subject to `coins.adjust_daily_cap` (one grant per city and month by
+construction). Discount only, never cash, never refunded as money (this spec's rules). The pick needs
+`ustaad:recognition`, super admin only by default, keeping "coin grants are super admin only" (Q-UOTM-1).

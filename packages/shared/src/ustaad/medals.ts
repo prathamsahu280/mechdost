@@ -33,6 +33,7 @@ export function badgeProgress(rule: unknown, facts: BadgeFacts): { have: number;
     case 'first_question':
     case 'first_answer':
     case 'founding':
+    case 'staff_award':
       return null;
   }
 }

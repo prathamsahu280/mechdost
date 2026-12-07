@@ -100,6 +100,7 @@ export const NOTICE_PRIORITY_OF_KIND = {
   'ustaad.verification_decided': 'info',
   'ustaad.level_up': 'success',
   'ustaad.badge_earned': 'success',
+  'ustaad.month_winner': 'success',
   'ustaad.mentor_request': 'action',
   'ustaad.mentor_accepted': 'success',
   'ustaad.job_application': 'action',

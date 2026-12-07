@@ -103,7 +103,11 @@ export async function reverseUstaadPostUsefulGrant(
   giverId: string,
 ): Promise<number> {
   const [grant] = await tx
-    .select({ memberId: ustaadIzzatLedger.memberId, delta: ustaadIzzatLedger.delta })
+    .select({
+      id: ustaadIzzatLedger.id,
+      memberId: ustaadIzzatLedger.memberId,
+      delta: ustaadIzzatLedger.delta,
+    })
     .from(ustaadIzzatLedger)
     .where(eq(ustaadIzzatLedger.idemKey, grantKey(postId, giverId)))
     .limit(1);
@@ -114,6 +118,7 @@ export async function reverseUstaadPostUsefulGrant(
     source: { type: 'post', id: postId },
     idemKey: reversalKey(postId, giverId),
     delta: -grant.delta,
+    reversesId: grant.id,
   });
 }
 
