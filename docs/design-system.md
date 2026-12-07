@@ -411,7 +411,8 @@ full width on phones and fitted from 480 px, or a 56 px circle beside a one-line
 white icon and `shadow-float`; listening = `error-bg` / `error` with a Square icon and "Stop" / "रोको" (the recorder's
 colours). Message and comment bars: the one mic/send slot is 56 px, photo stays 44 / 48 px. Create post: Speak is a
 full-width accent tile (`min-h-24`, 32 px icon, `text-lg`) above two tiles. Existing tokens and radii only; no motion.
-Admin switch `ustaad.media.voice_first` off restores the earlier sizes. Spec 23 § 10c.
+Admin switch `ustaad.media.voice_first` off restores the earlier sizes; the Speak buttons show only while
+`ustaad.media.dictation` is on (ships off until Q-VOICE-1). Spec 23 § 10c.
 
 ## Icons (2026-12-02, decisions "No emoji as icons")
 

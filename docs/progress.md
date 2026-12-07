@@ -1,5 +1,10 @@
 ## 2026-12-08 - Mechanic Network voice first: the mic is the biggest control on every typing screen (founder)
 
+**Lead review 2026-12-08: Speak to type ships OFF** (`ustaad.media.dictation` default false; the 2026-11-26 "no
+speech-to-text" ruling stands until the founder answers Q-VOICE-1, then he turns it on). Off = no Speak button anywhere,
+no reserved space, Discover keeps its normal Search button. The voice-first layout (56 px bar slots, Speak lead tile,
+96 px recorder) ships on. e2e turns dictation on via the demo key `mechdost.demo.ustaad_dictation`.
+
 Founder: "make the mic button the biggest one on every screen. Many mechanics prefer speaking to typing." Network only.
 Inventory: ask, answer and job apply already had the 96 px voice-note mic; message and comment bars had a 48 / 44 px
 mic; search, post text, job description and first message had none; no speech-to-text anywhere. Built: **Speak to

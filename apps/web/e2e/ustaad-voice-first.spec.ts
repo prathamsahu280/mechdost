@@ -13,8 +13,19 @@ test.use({
 
 const HEARD = 'clutch plate slipping on Splendor';
 
+/**
+ * Speak to type ships OFF (Q-VOICE-1, lead 2026-12-08). Tests of the feature turn the admin switch on the way the
+ * demo reads it (the demo `me()` answer follows this key).
+ */
+async function dictationOn(page: Page) {
+  await page.addInitScript(() => {
+    localStorage.setItem('mechdost.demo.ustaad_dictation', 'on');
+  });
+}
+
 /** A recogniser that hears HEARD once (interim first, then final) and ends, as Chrome does with continuous = false. */
 async function fakeSpeech(page: Page) {
+  await dictationOn(page);
   await page.addInitScript((heard: string) => {
     class FakeRecognition {
       lang = '';
@@ -56,6 +67,7 @@ async function fakeSpeech(page: Page) {
 
 /** A browser without speech-to-text (Firefox, some in-app browsers). */
 async function noSpeech(page: Page) {
+  await dictationOn(page);
   await page.addInitScript(() => {
     for (const k of ['webkitSpeechRecognition', 'SpeechRecognition']) {
       try {
@@ -68,6 +80,42 @@ async function noSpeech(page: Page) {
     }
   });
 }
+
+test('default: Speak to type is off, so no Speak button anywhere; the voice-first layout still ships', async ({
+  page,
+}) => {
+  // A working recogniser is present: only the admin default hides the feature.
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'webkitSpeechRecognition', {
+      value: function Fake() {
+        return undefined;
+      },
+      configurable: true,
+    });
+  });
+  await signIn(page);
+  for (const path of ['/ustaad/ask/new', '/ustaad/jobs/new', '/ustaad/discover', '/hi/ustaad/ask/new']) {
+    await page.goto(path);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect
+      .poll(() => page.evaluate(() => document.querySelectorAll('[data-slot="dictate-button"]').length))
+      .toBe(0);
+    await expect(page.getByRole('button', { name: /^(Speak|बोलकर लिखें),/ })).toHaveCount(0);
+  }
+  // Discover: the search box keeps its normal width and the Search button keeps its word.
+  await page.goto('/ustaad/discover');
+  const box = await page.getByRole('combobox', { name: 'Search name, area or work' }).boundingBox();
+  const row = await page.getByRole('search').boundingBox();
+  expect((box?.width ?? 0) / (row?.width ?? 1)).toBeGreaterThan(0.45);
+  await expect(page.getByRole('button', { name: 'Search', exact: true })).toContainText('Search');
+  // Voice first itself is on: the voice-note mic and the Speak lead tile.
+  await page.goto('/ustaad/ask/new');
+  await expect(page.getByRole('button', { name: 'Record voice note' })).toBeVisible();
+  await page.goto('/ustaad/create');
+  const tile = await heightOf(page, /^Speak$/);
+  const camera = await heightOf(page, 'Take photo');
+  expect(tile.width).toBeGreaterThan(camera.width * 1.5);
+});
 
 async function signIn(page: Page) {
   await page.route(/^https?:\/\/(?!localhost[:/])/, (route) => route.abort());

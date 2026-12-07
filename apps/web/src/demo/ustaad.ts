@@ -13,6 +13,15 @@ import type { ApplicantView, Job, MyLocation, UstaadClient, Zone } from '@/lib/u
  */
 
 const ok = <T>(data: T): Promise<ApiResult<T>> => Promise.resolve({ ok: true, data });
+
+/** Demo switch for Speak to type (off by default, as the admin default; e2e sets it to "on"). */
+function demoDictation(): boolean {
+  try {
+    return localStorage.getItem('mechdost.demo.ustaad_dictation') === 'on';
+  } catch {
+    return false;
+  }
+}
 const fail = <T>(status: number, code: string): Promise<ApiResult<T>> =>
   Promise.resolve({ ok: false, status, code });
 
@@ -655,7 +664,9 @@ export function demoUstaadClient(): UstaadClient {
 
   return {
     sample: true,
-    me: () => ok({ member: MEMBER, staffPreview: true }),
+    // Voice first (2026-12-08): the demo follows the defaults (Speak to type off); a browser test turns it on with
+    // localStorage `mechdost.demo.ustaad_dictation` = "on".
+    me: () => ok({ member: MEMBER, staffPreview: true, voice: { first: true, dictation: demoDictation() } }),
     questions: (filter, cursor) => {
       const list = questions.filter((q) => {
         if (filter === 'mine') return q.mine;

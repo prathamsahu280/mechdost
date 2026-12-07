@@ -9,16 +9,17 @@ import { ustaadClient } from './client';
 export interface VoicePrefs {
   /** The mic is the biggest control on typing screens; off = the layout before. */
   first: boolean;
-  /** Speak to type buttons (only while `first` is on). */
+  /** Speak to type buttons (only while `first` is on; off by default until the founder answers Q-VOICE-1). */
   dictation: boolean;
 }
 
-const ON: VoicePrefs = { first: true, dictation: true };
+/** The defaults: voice-first layout on, Speak to type off (lead 2026-12-08, Q-VOICE-1). */
+const DEFAULT: VoicePrefs = { first: true, dictation: false };
 
-/** From the membership answer; anything missing means on (older API, the demo, a failed read). */
+/** From the membership answer; anything missing means the defaults (older API, a failed read). */
 export function voicePrefsFrom(me: { voice?: MeResponse['voice'] } | null): VoicePrefs {
   const v = me?.voice;
-  if (!v) return ON;
+  if (!v) return DEFAULT;
   return { first: v.first, dictation: v.first && v.dictation };
 }
 
@@ -30,20 +31,21 @@ function loadPrefs(locale: string): Promise<VoicePrefs> {
   const prefs = ustaadClient(locale)
     .then(async (c) => {
       const r = await c.me();
-      return r.ok ? voicePrefsFrom(r.data) : ON;
+      return r.ok ? voicePrefsFrom(r.data) : DEFAULT;
     })
-    .catch(() => ON);
+    .catch(() => DEFAULT);
   cached = { at: Date.now(), prefs };
   return prefs;
 }
 
 /**
- * The switches for this page (one read per five minutes, shared by every mic on the page). Starts as "on", the default
- * for both, so the normal layout never moves when the answer arrives; only a switched-off network changes after load.
+ * The switches for this page (one read per five minutes, shared by every mic on the page). Starts at the defaults
+ * (voice first on, Speak to type off), so the default layout renders first and never moves; only an admin who changed
+ * a switch sees the change after the read.
  */
 export function useVoicePrefs(): VoicePrefs {
   const locale = useLocale();
-  const [prefs, setPrefs] = useState<VoicePrefs>(ON);
+  const [prefs, setPrefs] = useState<VoicePrefs>(DEFAULT);
   useEffect(() => {
     let live = true;
     void loadPrefs(locale).then((p) => {

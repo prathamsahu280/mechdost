@@ -105,10 +105,12 @@ export const USTAAD_SETTINGS = {
    */
   'ustaad.media.voice_first': bool(true),
   /**
-   * Speak to type (browser speech-to-text into the field; nothing recorded or stored by MechDost). Off = no Speak
-   * buttons; voice notes are unchanged. Only read while `voice_first` is on.
+   * Speak to type (browser speech-to-text into the field; nothing recorded or stored by MechDost, but the browser
+   * maker's speech service hears the sound). OFF until the founder answers Q-VOICE-1 (lead, 2026-12-08: the
+   * 2026-11-26 "no speech-to-text" ruling stands until then). Off = no Speak buttons anywhere; voice notes unchanged.
+   * Only read while `voice_first` is on.
    */
-  'ustaad.media.dictation': bool(true),
+  'ustaad.media.dictation': bool(false),
   'ustaad.media.doc_max_mb': int(1, 5, 5),
   'ustaad.media.image_max_mb': int(1, 3, 3),
   'ustaad.media.member_quota_mb': int(50, 5000, 500),

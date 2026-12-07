@@ -63,9 +63,10 @@ describe('dictation helpers (founder 2026-12-08: voice first)', () => {
 });
 
 describe('admin switches: voice first layout and dictation', () => {
-  it('both are switches, on by default, shown in the Posts section', () => {
+  it('voice first is on, Speak to type OFF by default (Q-VOICE-1), both in the Posts section', () => {
     expect(USTAAD_SETTINGS['ustaad.media.voice_first']).toEqual({ kind: 'boolean', default: true });
-    expect(USTAAD_SETTINGS['ustaad.media.dictation']).toEqual({ kind: 'boolean', default: true });
+    // The 2026-11-26 "no speech-to-text" ruling stands until the founder answers Q-VOICE-1.
+    expect(USTAAD_SETTINGS['ustaad.media.dictation']).toEqual({ kind: 'boolean', default: false });
     expect(sectionOfKey('ustaad.media.voice_first')).toBe('posts');
     expect(sectionOfKey('ustaad.media.dictation')).toBe('posts');
   });
@@ -80,7 +81,7 @@ describe('admin switches: voice first layout and dictation', () => {
     }
   });
 
-  it('the membership answer carries them; a missing value means on (older API, demo)', () => {
+  it('the membership answer carries them; a missing value means the defaults (layout on, Speak to type off)', () => {
     const parsed = MeResponseDto.parse({
       member: null,
       staffPreview: true,
@@ -91,11 +92,15 @@ describe('admin switches: voice first layout and dictation', () => {
       first: true,
       dictation: false,
     });
-    expect(voicePrefsFrom(MeResponseDto.parse({ member: null, staffPreview: true }))).toEqual({
+    expect(voicePrefsFrom({ voice: { first: true, dictation: true } })).toEqual({
       first: true,
       dictation: true,
     });
-    expect(voicePrefsFrom(null)).toEqual({ first: true, dictation: true });
+    expect(voicePrefsFrom(MeResponseDto.parse({ member: null, staffPreview: true }))).toEqual({
+      first: true,
+      dictation: false,
+    });
+    expect(voicePrefsFrom(null)).toEqual({ first: true, dictation: false });
   });
 });
 
@@ -147,6 +152,20 @@ describe('voice first in the screens (guards)', () => {
     ]) {
       expect(src(p), p).toContain('<DictateButton');
     }
+  });
+
+  it('Speak to type renders nothing unless the switch is on, and the hook starts from the off default', () => {
+    const btn = src('components/ustaad/media/dictate-button.tsx');
+    // Off = no element at all (no reserved space, no layout shift): the early return comes before any markup.
+    expect(btn).toMatch(
+      /if \(!prefs\.dictation \|\| \(hideWhenUnsupported && supported === false\)\) return null;/,
+    );
+    expect(src('lib/ustaad/voice-prefs.ts')).toMatch(/useState<VoicePrefs>\(DEFAULT\)/);
+    expect(src('lib/ustaad/voice-prefs.ts')).toMatch(
+      /const DEFAULT: VoicePrefs = \{ first: true, dictation: false \};/,
+    );
+    // Discover keeps its normal Search button when the mic is off.
+    expect(src('components/ustaad/discover/discover-view.tsx')).toMatch(/className=\{mic \?/);
   });
 
   it('the composer bars use a 56 px mic slot when voice first is on', () => {

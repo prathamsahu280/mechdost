@@ -48,6 +48,7 @@ import type { DiscoverFilters } from '../messages/view';
 import { SuggestInput } from './suggest-box';
 import { useUstaadStaffCity } from '@/lib/ustaad/staff-reader-state';
 import { MemberOnly } from '../staff/read-only';
+import { useVoicePrefs } from '@/lib/ustaad/voice-prefs';
 
 const small = 'min-h-12 px-3.5 text-[14px]';
 
@@ -106,6 +107,8 @@ function SearchForm({ filters }: { filters: DiscoverFilters }) {
   const hintId = useId();
   const workId = useId();
   const levelId = useId();
+  // The round Speak mic sits beside the box only when Speak to type is on (off by default, Q-VOICE-1).
+  const mic = useVoicePrefs().dictation;
   return (
     <Form
       action={localePath('/ustaad/discover', locale)}
@@ -127,12 +130,12 @@ function SearchForm({ filters }: { filters: DiscoverFilters }) {
         >
           <button
             type="submit"
-            className={`${btnPrimary} min-w-12 px-3 min-[480px]:px-4`}
+            className={mic ? `${btnPrimary} min-w-12 px-3 min-[480px]:px-4` : `${btnPrimary} px-4`}
             data-track="ustaad_discover_search"
           >
             <Search aria-hidden="true" className="size-5" />
             {/* Phones: icon only so the box keeps its room beside the 56 px mic; the word stays the name. */}
-            <span className="max-[479px]:sr-only">{t('search')}</span>
+            <span className={mic ? 'max-[479px]:sr-only' : undefined}>{t('search')}</span>
           </button>
         </SuggestInput>
         <p id={hintId} className="text-sm text-muted">

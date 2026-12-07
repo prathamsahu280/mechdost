@@ -5721,7 +5721,8 @@ Scope ruled by the lead: Mechanic Network screens only, not the customer shop. S
   type never touches a voice note, MechDost receives only the text the member sends, no vendor key, no cost. The sound
   goes from the member's phone to the browser maker's speech service (Google for Chrome, Apple for Safari), as with the
   phone keyboard's own mic; a one-time line under the button says so ("MechDost does not keep the sound").
-  Founder confirmation queued as Q-VOICE-1 (default: on).
+  **Ships OFF** (lead review 2026-12-08): the 2026-11-26 ruling stands until the founder answers Q-VOICE-1; the
+  founder turns `ustaad.media.dictation` on in Admin → Ustaad when he agrees. The voice-first layout ships on.
 - **Sizes.** Speak to type: 56 px (`min-h-14` pill with the word "Speak" / "बोलकर लिखें", or a 56 px circle beside the
   search box), `accent-button` with a white icon; listening = tinted `error-bg` / `error` with "Stop" / "रोको", like the
   recorder. The voice-note recorder's 96 px mic stays the biggest control on ask / answer / job apply. Message and
@@ -5732,9 +5733,11 @@ Scope ruled by the lead: Mechanic Network screens only, not the customer shop. S
   Microphone blocked → the same, with "allow it in the browser". Nothing heard → "Did not hear anything". iPhone Safari
   ends continuous sessions early, so every session is one utterance (`continuous = false`, 60 s cap) on every browser.
 - **Admin switches (hard rule 8):** `ustaad.media.voice_first` (on; off = the layout before: small slots, no Speak
-  buttons, Speak one of three tiles) and `ustaad.media.dictation` (on; off = no Speak buttons, voice notes unchanged).
-  Carried on `GET /v1/ustaad/me` as `voice: { first, dictation }` (no new endpoint; absent = on), read once per five
-  minutes per page (`useVoicePrefs`), so the default layout never moves on load.
+  buttons, Speak one of three tiles) and `ustaad.media.dictation` (**off** by default; off = no Speak button rendered anywhere, no reserved space, Discover
+  keeps its normal Search button; voice notes unchanged).
+  Carried on `GET /v1/ustaad/me` as `voice: { first, dictation }` (no new endpoint; absent = the defaults), read once
+  per five minutes per page (`useVoicePrefs`, starting at the defaults), so the default layout never moves on load.
+  The demo follows the defaults; e2e turns dictation on with localStorage `mechdost.demo.ustaad_dictation` = `on`.
 - **Analytics (spec 12):** `ustaad_voice_started { screen, mode }`, `ustaad_voice_stopped { screen, mode, reason,
 seconds }`, `ustaad_voice_used { screen, mode, words? }` (count only), `ustaad_voice_fallback { screen, to, reason }`;
   `screen` ∈ ask, answer, comment, message, new_thread, post, search, job_post, job_apply. Never the words.

@@ -132,7 +132,8 @@ export function ustaadMemberRoutes(deps: AppDeps, sessions: SessionCache) {
           // Voice first (founder 2026-12-08): the layout switch and Speak to type, read by every typing screen.
           voice: {
             first: s['ustaad.media.voice_first'] !== false,
-            dictation: s['ustaad.media.dictation'] !== false,
+            // Off by default until the founder answers Q-VOICE-1.
+            dictation: s['ustaad.media.dictation'] === true,
           },
         },
         200,

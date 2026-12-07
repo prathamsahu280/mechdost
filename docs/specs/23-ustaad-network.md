@@ -922,7 +922,9 @@ allow-popups"`; no YouTube JS before the tap (JS budget unchanged). One player a
 ### 10c. Voice first and Speak to type (founder 2026-12-08; decision "Mechanic Network: voice first")
 
 Founder: "make the mic button the biggest one on every screen. Many mechanics prefer speaking to typing." Network
-screens only (not the customer shop). Admin switches `media.voice_first` and `media.dictation` (§ 15), both on.
+screens only (not the customer shop). Admin switches `media.voice_first` (on) and `media.dictation` (**off**: ships off until the founder answers
+Q-VOICE-1; the founder turns it on in Admin → Ustaad → Posts). With dictation off no Speak button renders anywhere
+(no reserved space) and the table's "Speak to type" parts are absent; the voice-note sizes and the lead tile ship.
 
 | Screen                                | Mic mode                                      | Before                                     | After (voice first on)                                                     |
 | ------------------------------------- | --------------------------------------------- | ------------------------------------------ | -------------------------------------------------------------------------- |
@@ -958,8 +960,9 @@ screens only (not the customer shop). Admin switches `media.voice_first` and `me
   3 px offset (also on the 56 px bar slots and the lead tile, which keeps its solid fill and shows a check when chosen);
   with `hideWhenUnsupported` the button keeps its space but stays invisible until support is known (no layout shift
   on supporting browsers, no button vanishing under focus).
-- **Switches:** carried on `GET /v1/ustaad/me` as `voice: { first, dictation }` (absent = on); `useVoicePrefs` reads it
-  once per five minutes per page; the default (on) layout is the first render, so it never moves on load.
+- **Switches:** carried on `GET /v1/ustaad/me` as `voice: { first, dictation }` (absent = the defaults: layout on, dictation
+  off); `useVoicePrefs` reads it once per five minutes per page and starts at the defaults, so the default layout is
+  the first render and never moves; with dictation switched on the Speak buttons appear after that read.
 - **Analytics:** `ustaad_voice_started|stopped|used|fallback` (§ 16, spec 12); the recorder sends the same events with
   `mode: note` where a screen passes `screen`.
 - **Performance:** the engine is a dynamic import prefetched on pointer-down / focus; 0.9 KB gz; page JS +0.9 to
@@ -1348,7 +1351,7 @@ spec 15). A member's city comes from their area/PIN; joining from an unenabled c
 | `jobs.require_adult_attestation`                                                                                                                                                                              | on (ours)                                                                                            |                                                                                                                                                             |
 | scam phrases (table)                                                                                                                                                                                          | registration fee, pay to join, deposit required, advance for uniform, security deposit, training fee |                                                                                                                                                             |
 | `jobs.expiry_days`                                                                                                                                                                                            | 30                                                                                                   | 7–90                                                                                                                                                        |
-| `media.voice_first` / `media.dictation`                                                                                                                                                                       | on / on                                                                                              | voice first layout (§ 10c) / Speak to type buttons; dictation only while voice first is on                                                                  |
+| `media.voice_first` / `media.dictation`                                                                                                                                                                       | on / off                                                                                             | voice first layout (§ 10c) / Speak to type buttons (off until the founder answers Q-VOICE-1); dictation only while voice first is on                        |
 | `qa.voice_max_s` / `notify_ustaads` / `widen_after_h` / `auto_close_days` / `best_per_week` / `apprentice_can_answer`                                                                                         | 120 / 10 / 24 / 60 / 5 / off                                                                         | bounded                                                                                                                                                     |
 | `learn.self_mark_daily_cap`                                                                                                                                                                                   | 5                                                                                                    | 0–50                                                                                                                                                        |
 | `limits.*`                                                                                                                                                                                                    | § 8 table                                                                                            | bounded                                                                                                                                                     |
