@@ -253,8 +253,8 @@ export function DictateButton({
         )}
         {/* Name from content: the visible word first (WCAG 2.5.3), then which field (screen readers only). Not an
             aria-label, so the button never counts as a label of the field itself. */}
-        {variant === 'round' ? <span className="sr-only">{word}</span> : <span>{word}</span>}
-        <span className="sr-only">, {fieldLabel}</span>
+        {variant === 'round' ? null : <span aria-hidden="true">{word}</span>}
+        <span className="sr-only">{`${word}, ${fieldLabel}`}</span>
       </button>
       {/* One live region, always mounted; the words being heard are visual only (not read out word by word). */}
       <p
