@@ -71,7 +71,12 @@ export function WorkshopPathScreen() {
   if (sent || path.existing)
     return (
       <section className={`${panel} grid gap-3`}>
-        <p ref={done} tabIndex={-1} role="status" className="text-base text-ink outline-none">
+        <p
+          ref={done}
+          tabIndex={-1}
+          role="status"
+          className="text-base text-ink outline-none focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus"
+        >
           {sent
             ? t('sent', { code: sent })
             : t('existing', {

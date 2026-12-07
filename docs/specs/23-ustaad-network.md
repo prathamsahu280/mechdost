@@ -572,48 +572,104 @@ cannot reset a cap). Turning it off writes one `reversal` row (`useful-rev:<post
 counts; only the Izzat is capped. `POST|DELETE /ustaad/posts/{id}/useful` returns `izzat` (points granted, 0 when none).
 Levels do not read Izzat (§ 9.2), so no level recompute. Migration `0131_ustaad_post_useful_izzat` (ledger reason CHECK).
 
-### 9.2 Levels (founder's demo rules; defaults from the admin page)
+### 9.2 Levels: the five-level ladder with unlocks (founder 2026-12-08; replaces the six-level table)
 
-A member reaches a level when **every number in one of its rule groups** is met, checked by the nightly job and on the
-triggering event (best answer, follow, video completed, verification approved):
+Five levels, each opening something concrete. The six stored level codes stay (data, `ustaad_level_reached` history,
+the level machine, CHECKs); the ladder is a view over them (`packages/shared/src/ustaad/ladder.ts`, `ladderStep()`):
 
-| Level         | Group | Default rule                                                          | Perk (editable text)                   |
-| ------------- | ----- | --------------------------------------------------------------------- | -------------------------------------- |
-| Chhotu        | —     | Start level for the junior track                                      | Can ask, watch and follow              |
-| Naya Ustaad   | A / B | A: 3+ verified years. B: 1 Ustaad recommendation + 10 training videos | Can answer, gets a badge               |
-| Pakka Ustaad  | A     | 100+ followers and 25 best answers                                    | Coins multiplier (see below)           |
-| Bada Ustaad   | A     | 500+ followers, 100 best answers, 80% helpful                         | Coins multiplier; "featured" text only |
-| Master Ustaad | A     | 2,000+ followers, 300 best answers                                    | "Paid trainer" text only               |
+| Step | Shown as (en / hi)        | Stored code(s)                                   | Unlocks (defaults; each one an admin setting)                                     |
+| ---- | ------------------------- | ------------------------------------------------ | --------------------------------------------------------------------------------- |
+| 1    | Chhotu / छोटू              | `apprentice`                                     | Ask, watch and learn (always open)                                                |
+| 2    | Karigar / कारीगर          | `naya`; `ustaad_pending` = "Karigar · to verify" | Answer questions, apply for jobs (**only after an approved verification**)        |
+| 3    | Ustaad / उस्ताद            | `pakka`                                          | Verified Ustaad badge on the card, teach Chhotus (vouch and recommend)            |
+| 4    | Bada Ustaad / बड़ा उस्ताद   | `bada`                                           | Mechanic price on parts, 7-day credit (both switched off until the founder rules) |
+| 5    | Garage Malik / गैराज मालिक | `master`                                         | Open their own workshop on MechDost (customer bookings), post jobs as themselves  |
 
-- Ustaad levels (Naya and up) also need an **approved verification** (ruling: staff final approval). A Chhotu who
-  meets Naya by group B gets a verification request opened for them automatically.
-- **Bada and Master need a staff approval row (locked, SR-8):** the engine queues a level review instead of
-  promoting; the community manager confirms through the state machine (conditional UPDATE with `version`). No
-  setting bypasses it; `needs_staff_review` is editable only for Naya and Pakka (default off).
-- **Only "qualified followers" count for levels (SR-9; founder's follower rules kept, followers still count):** a
-  follower counts only if they are a **verified** member, their account is ≥ `levels.follower_min_age_days` (30) old,
-  and they are **not in a ring** flagged by the nightly check (§ 14) (the coordinator's three conditions). Our
-  additions, each behind a setting: followers from the same garage do not count (`levels.follower_exclude_same_garage`,
-  default on, from SR-9 and AT-LEVEL-1); banned or departed accounts never count (locked). The calculation is one pure, unit-tested function
-  (`qualifiedFollowers()` in `packages/shared/src/ustaad/levels.ts`). The profile still shows the plain follower count
-  (ruling: counts visible; rounded above 1,000 as "1.2k"); the level card shows "qualified followers" next to the
-  rule so the member understands the number. "Helpful %" = helpful votes ÷ answers with ≥ 1 view by others, over the last 12 months.
-  "Recommendation" = a vouch `given` by a Pakka+ Ustaad. "Training videos" = learning resources completed (≥ 80 % of
-  duration for hosted videos; self-marked "watched" for external links, capped at `learn.self_mark_daily_cap` (5) a
-  day).
-- **Perks that would be money are off until their own decisions:** `coin_multiplier_bp` above 10000 is refused with
-  422 `COIN_GUARD_REQUIRED` while spec 20's order-reward guard (PENDING #19) is open (the prototype's "1.5× points"
-  and "2× points" are this setting). "Featured in workshop booking" (Bada) is customer-facing and is **not built**
-  (needs a customer-facing consent; the network is mechanics-only). "Paid trainer" (Master) is **not built** (no paid
-  mentorship until counsel). Perk text stays editable.
-- Inactivity: after `levels.inactive_pause_days` (90) without activity a grey "not active right now" dot shows and
-  perks pause; the level stays.
-- **Cash on delivery (perk, founder ruling 2026-11-26; spec 03 § Cash-on-delivery eligibility):** a member with
-  `verification_state = 'verified'`, `status = 'active'`, `restricted_mode = 'none'`, perks not frozen
-  (`perks_frozen_until` past or empty) and a level at or above `checkout.cod_ustaad_min_level` (0 Naya … 3 Master;
-  Chhotu and `ustaad_pending` never) may pay cash on delivery without asking, while the city's
-  `checkout.cod_ustaad_verified` switch is on. A member who is not verified yet sees "Get verified on Ustaad" at
-  checkout and on Account → Payments. Not built: the inactivity pause for this perk (the 90-day pause is not read).
+No migration of member rows was needed: every code keeps its place in the order. Migration
+`0147_ustaad_ladder_mechanic_price` renames the **seeded** `ustaad_level_rules` names and perk texts (and the tutorial
+"levels" card) only where they still hold the seed text, so an admin's edit is never overwritten.
+
+**Reaching a level** is unchanged: every number of one rule group (`ustaad_level_rules`, Admin → Mechanic Network →
+Levels), checked by the nightly job and on the triggering event. Defaults: Karigar A 3+ verified years, B 1
+recommendation + 10 training videos; Ustaad 100 qualified followers + 25 best answers; Bada Ustaad 500 + 100 + 80 %
+helpful; Garage Malik 2,000 + 300.
+
+- **Karigar needs an approved verification (founder ruling 2026-12-08, "the safe option").** The verification rule that
+  was on "Naya" is now Karigar's. A Chhotu who meets Karigar's numbers gets a verification request opened for them
+  automatically, as before; a member at `ustaad_pending` is a Karigar waiting for it and **cannot answer or apply** until
+  staff approve it.
+- **Bada Ustaad and Garage Malik keep the staff approval row (locked, SR-8)**: the engine queues a level review; the
+  community manager confirms it through the level machine (conditional UPDATE with `version`). No setting bypasses it.
+- **Qualified followers (SR-9)**, helpful %, recommendations and training videos: unchanged (below).
+
+**Unlocks are admin settings (hard rule 8).** Each names the lowest level code that gets the perk (`naya` = Karigar …
+`master` = Garage Malik), in the Ustaad settings registry, Admin → Mechanic Network → Levels:
+
+| Unlock                  | Setting                                                                      | Default  | Read by                                               |
+| ----------------------- | ---------------------------------------------------------------------------- | -------- | ----------------------------------------------------- |
+| Answer questions        | `ustaad.perks.answer_min_level`                                              | `naya`   | `canAnswerQuestions()` (repo, `/ustaad/me`, question) |
+| Apply for jobs          | `ustaad.perks.apply_jobs_min_level`                                          | `naya`   | `applyToUstaadJob` (403 `USTAAD_LEVEL_REQUIRED`)      |
+| Teach Chhotus           | `ustaad.verify.vouch_min_level` (existing key)                               | `pakka`  | vouches (`canVouch`)                                  |
+| Cash on delivery        | `checkout.cod_ustaad_min_level` (0–3, per city)                              | 0        | `codEligibility` (spec 03)                            |
+| Mechanic price on parts | `ustaad.perks.mechanic_price_min_level`                                      | `bada`   | checkout quote and `placeOrder` (spec 07)             |
+| 7-day credit            | `ustaad.perks.credit_min_level`                                              | `bada`   | credit eligibility (spec 20; the credit build)        |
+| Open your workshop      | `ustaad.perks.workshop_min_level`                                            | `master` | `/ustaad/me/workshop-path`, `-application`            |
+| Post jobs as themselves | `ustaad.perks.post_jobs_min_level` + `ustaad.perks.member_jobs_enabled` (on) | `master` | `postUstaadJob` employer                              |
+
+`ustaad.qa.apprentice_can_answer` (off) now means "verified members below the answering level may answer too"; nobody
+answers before an approved verification, whatever the switches say. Perk texts are the `perk_en` / `perk_hi` of each
+rule row (admin-editable); the unlock lines on the ladder sheet are locale copy (`ustaad.card.unlock_*`).
+
+**One gate for every perk (`ustaadPerkProblem` / `ustaadPerkEligible` in `ladder.ts`, pure, no zod):** a perk is used
+only by a member who is `verified`, `active`, `restricted_mode = 'none'`, with perks not frozen (SR-2) and a level at or
+above the setting; it answers `not_member` | `not_verified` | `level_low` | null. Cash on delivery reuses it. **For the
+7-day credit build:** read `ustaad.perks.credit_min_level` (`readUstaadSettingValues`, fall back to `bada` with
+`isPerkMinLevel`) and call `ustaadPerkProblem(memberFacts, minLevel, now)` with the member's `verification_state,
+status, level, restricted_mode, perks_frozen_until`; null = eligible by level. The ladder sheet shows credit as
+"coming soon" until the credit build sets `creditOn` in `ladderUnlocksFor` (`repo/ustaad/card.ts`) from its own switch.
+
+**"Teach Chhotus", defined from what exists (builder's call, queued as Q-LADDER-2):** an Ustaad (`pakka`) and up may
+give a verification vouch ("gawahi") to a Chhotu or a Karigar waiting for verification, and a vouch from Ustaad level
+and up counts as the **recommendation** in Karigar rule group B (1 recommendation + 10 videos). Learn content stays
+staff-made (no member-made courses: moderation and copyright); answering Chhotu questions is open from Karigar already.
+
+**Garage Malik: "Open your workshop on MechDost"** (`/ustaad/me/workshop`): `GET /v1/ustaad/me/workshop-path` returns
+the gate, the fields pre-filled from the card (name, garage name, PIN, years) and any open application;
+`POST /v1/ustaad/me/workshop-application` (strict body: garage name, PIN, owner or manager, consent) creates a
+`partner_applications` row of kind `garage` with **`source = 'ustaad'`** (the fast-track flag; Admin → Onboarding shows
+"Fast track: Garage Malik"), the account's verified phone, `applicant_user_id`, an audit row, `partner_application_
+submitted` (source `ustaad`), `ustaad_workshop_applied` and the staff notice. One open workshop application per account
+(409 `APPLICATION_OPEN`); staff still review and approve it (spec 07); nothing is approved automatically.
+
+**Garage Malik posts jobs as themselves:** with no workshop grant and no verified trade account, a member who passes the
+gate at `post_jobs_min_level` (and `member_jobs_enabled` on) posts with no business employer (CHECK
+`ustaad_jobs_one_employer` is now "at most one"); the job card shows their garage name, else their display name, with
+the verified tick. Re-checked on resume. Otherwise 403 `USTAAD_EMPLOYER_REQUIRED` as before.
+
+**The ladder sheet** (Me → the level plate): the five steps, "You are here", each step's rule groups and its unlock rows,
+every row saying in words "Open for you", "Opens at {level}" or "Coming soon" (icon repeats it), warm Hindi for locked
+rows; Karigar shows "Get verified first" for an unverified member; open "Open your workshop" and "Post a job" rows link
+to their screens. `GET /ustaad/me/card` adds `unlocks[]` (`{unlock, level, on}`) and `mechanicDiscountBp`. Events:
+`ustaad_ladder_opened`, `ustaad_unlock_tapped`, `ustaad_workshop_path_opened` (client), `ustaad_workshop_applied`,
+`mechanic_price_applied` (server).
+
+**Older rules kept:**
+
+- **Only "qualified followers" count for levels (SR-9):** a follower counts only if they are a **verified** member,
+  their account is ≥ `levels.follower_min_age_days` (30) old and they are **not in a ring** (§ 14); followers from the
+  same garage do not count (`levels.follower_exclude_same_garage`, on); banned or departed accounts never count
+  (locked). `qualifiedFollowers()` in `packages/shared/src/ustaad/levels.ts`. "Helpful %" = helpful votes ÷ answers
+  with ≥ 1 view by others, last 12 months. "Recommendation" = a vouch `given` by an Ustaad (`pakka`) and up. "Training
+  videos" = learning resources completed (≥ 80 % of a hosted video; self-marked for links, ≤ `learn.self_mark_daily_cap`
+  (5) a day).
+- **Money perks stay guarded:** `coin_multiplier_bp` above 10000 is refused with 422 `COIN_GUARD_REQUIRED` while spec
+  20's order-reward guard (PENDING #19) is open. "Featured in workshop booking" and "paid trainer" are not built.
+- Inactivity: after `levels.inactive_pause_days` (90) a grey "not active right now" dot shows; the level stays. Not read
+  by the cash-on-delivery or mechanic price gates yet (same as before).
+- **Cash on delivery (perk, founder ruling 2026-11-26; spec 03):** the shared perk gate at
+  `checkout.cod_ustaad_min_level` (0 Karigar … 3 Garage Malik; Chhotu and `ustaad_pending` never) while the city's
+  `checkout.cod_ustaad_verified` is on. A member not verified yet sees "Get verified" at checkout and on Account →
+  Payments.
 
 ### 9.3 Badges and specialities
 

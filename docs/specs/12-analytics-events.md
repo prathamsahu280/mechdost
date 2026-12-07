@@ -594,3 +594,14 @@ product list message, the reply to a tapped product row), `whatsapp_ai_handoff {
 `whatsapp_ai_skipped {reason: switch_off|window_closed|rate_limited|media_throttled|send_failed|error, known}`. The
 question log (`assistant_questions`) now records `channel` (web|whatsapp). Types in `ServerEventProps`
 (`packages/shared/src/analytics.ts`).
+
+## Five-level ladder and mechanic price (2026-12-08, spec 23 § 9.2, spec 07 § Mechanic price)
+
+Client (strict schemas, `USTAAD_CLIENT_EVENT_SCHEMAS`): `ustaad_ladder_opened {step: chhotu|karigar|ustaad|bada_ustaad|
+garage_malik, from: card|me}` (the level sheet opened), `ustaad_unlock_tapped {unlock (LADDER_UNLOCKS code), locked}`
+(an unlock row's link: "Open your workshop", "Post a job"), `ustaad_workshop_path_opened {eligible}` (the "Open your
+workshop on MechDost" page loaded). Server: `ustaad_workshop_applied {memberId, level}` (the pre-filled workshop
+application sent), `mechanic_price_applied {orderCode, lines, savedPaise, discountBp}` (an order placed with the mechanic
+price on parts; paise and counts only), and `partner_application_submitted.source` gains `ustaad` (Garage Malik fast
+track). `ustaad_level_reached {level}` keeps the stored level codes (`naya` = Karigar … `master` = Garage Malik), so its
+history stays comparable. No names, phones, PINs or text in any of them.

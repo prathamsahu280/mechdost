@@ -22,7 +22,16 @@ export default async function UstaadWorkshopPathPage({ params }: Props) {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'ustaad.workshop' });
   return (
-    <ClientMessages namespaces={['ustaad.shell', 'ustaad.workshop', 'ustaad.card', 'ustaad.labels']}>
+    <ClientMessages
+      namespaces={[
+        'ustaad.shell',
+        'ustaad.workshop',
+        'ustaad.card',
+        'ustaad.labels',
+        'ustaad.standing',
+        'segments',
+      ]}
+    >
       <PageBackLink to="me" page="workshop" />
       <MemberGate>
         <div className="mx-auto grid max-w-2xl gap-4">

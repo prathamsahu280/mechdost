@@ -561,3 +561,38 @@ Decision 2026-12-01. A signed-in partner never sees "Become a partner" or "Apply
 shop no. and building, street and area, landmark, PIN with City and State from the PIN. `addressLine` is stored as
 `"house, street"` (no migration, `SellerApplicationSchema` unchanged); each part's error shows under its box. The
 shop and workshop profile addresses in Admin and the workshop portal stay one English + one Hindi line (Q-ADDR-1).
+
+## Mechanic price on parts (2026-12-08, founder; closes PENDING #27; spec 23 § 9.2)
+
+A verified Mechanic Network member at or above `ustaad.perks.mechanic_price_min_level` (default Bada Ustaad, code
+`bada`) sees and pays a **mechanic price** at checkout. It reuses the admin price rules, not a parallel price list:
+
+- **Per city, admin settings (Settings → Payments):** `checkout.mechanic_price_enabled` (default **off** until the founder
+  sets the discount, Q-LADDER-1) and `checkout.mechanic_price_discount_bp` (default 500 = 5 %, 0–3000).
+- **Math (shared, pure, `mechanicUnitPaise` in `@mechdost/shared/ustaad/ladder`):** unit = customer price (admin city /
+  PIN price, else the shop's approved price, `CUSTOMER_PRICE`) − floor(unit × bp / 10,000), **never below the chosen
+  shop's approved price** (what MechDost pays the shop: the admin price rule "never below the lowest approved shop
+  price"). Integer paise only. With no admin price above the shop's price there is nothing to take off.
+- **Server-side only:** `quoteInternal` reads the signed-in user's member row (`mechanicPriceStatus`, `repo/mechanic-
+price.ts`) and the gate `ustaadPerkProblem` (verified, active, not restricted, perks not frozen, level). `placeOrder`
+  re-runs the same quote in its transaction, so it is re-checked at placing; the browser never says who is a mechanic.
+- **Snapshot:** `order_items.price_source = 'mechanic'` (the line's price basis; also `catalogue`, `quote`) and
+  `order_items.list_unit_paise` = the regular price (CHECK: set only on mechanic lines and above `unit_paise`, migration
+  0147). `shop_unit_paise` is unchanged; routing's ceiling is `unit_paise` (no `cost_ceiling_paise`), so a reroute never
+  pays a shop more than the mechanic paid. A bulk quote order never stacks it (the regular price stays the quote's
+  ceiling).
+- **Quote shape:** each line has `listUnitPaise` (null unless the mechanic price applied); the quote has `mechanicPrice
+{applied, savedPaise, discountBp, minLevel, problem}` or null when the city has it off. Checkout shows a "Mechanic
+  price" tag on the line and "Mechanic price saving −₹x" in the summary; a member who is not there yet gets one line on
+  how to get it (link to the ladder); customers who are not members see nothing.
+- **Analytics:** `mechanic_price_applied {orderCode, lines, savedPaise, discountBp}` when the order is placed.
+- **Not built (queued Q-LADDER-4):** per-category or per-product discount overrides; coupons and Coins still apply on top
+  as for any order (the coupon funder rules decide who pays).
+
+## Garage Malik fast-track workshop application (2026-12-08, spec 23 § 9.2)
+
+`partner_applications.source` gains `ustaad`: a Garage Malik's "Open your workshop on MechDost" sends a kind `garage`
+application pre-filled from their Mechanic Network card (name, workshop name, PIN, years; verified phone from the
+account; owner or manager; consent). Admin → Onboarding shows "Fast track: Garage Malik". Staff review and approve it
+like any workshop application; this is the first API-created workshop application (the public workshop form is still
+the demo form, Q111), so the approval converts it with the existing workshop onboarding steps.
