@@ -26,7 +26,7 @@ import { answerQuestion, fixedText, mentionsSupport, type AnswerTurn } from './a
 import type { AssistantModel } from './provider';
 import type { AssistantRuntime } from './runtime';
 import type { AssistantData } from './tools';
-import { formatWhatsAppReply, pickWhatsAppButton } from './whatsapp-format';
+import { formatWhatsAppReply, pickWhatsAppButton, productPreviewHref } from './whatsapp-format';
 
 /**
  * The WhatsApp AI reply job (spec 18 "WhatsApp channel", founder 2026-12-06), run by the worker every few seconds.
@@ -73,6 +73,12 @@ export async function runWhatsAppAutoReplies(
 }
 
 async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: Date): Promise<void> {
+  // Step timing (live 2026-12-07: every reply hung with no error): which step a stuck reply stopped at.
+  const t0 = Date.now();
+  const step = (name: string) => {
+    log('info', 'wa_reply_step', { jobId: job.id, step: name, ms: Date.now() - t0 });
+  };
+  step('claimed');
   const style: ReplyStyle = detectReplyStyle(job.question ?? '', job.language);
   // The "agent" message is already in a ticket: never hand it over a second time.
   const handBack = job.kind !== 'handoff_ack';
@@ -86,10 +92,13 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
     outcome: WaAiOutcome,
     extra: Pick<Parameters<typeof finishWhatsAppAiReply>[1], 'pause' | 'release' | 'tools'>,
     button?: { label: string; url: string },
+    preview?: boolean,
   ) => {
+    step('answered');
     if (!(await markWhatsAppAiSending(deps.db, job.id))) return;
     try {
-      const { providerId } = await deps.send(job.phone, body, button);
+      const { providerId } = await deps.send(job.phone, body, button, preview);
+      step('sent');
       await finish({ status: 'sent', outcome, reply: body, providerId, style, ...extra });
     } catch (err) {
       // Never retried: Meta may have delivered it. A person answers instead.
@@ -101,6 +110,7 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
 
   try {
     const gate = await whatsAppAutoReplyGate(deps.db, job.phone);
+    step('gate');
     if (!gate.on || !gate.allowed) {
       await skip('switch_off');
       return;
@@ -145,6 +155,7 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
       excludeId: job.id,
       since: new Date(now.getTime() - WA_CONVERSATION_MS),
     });
+    step('history');
     const turns: AnswerTurn[] = [
       ...history.flatMap((h): AnswerTurn[] => [
         { role: 'user', text: h.question },
@@ -156,6 +167,7 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
       { model: deps.model, runtime: deps.runtime, data: deps.data, limiter: deps.limiter },
       {
         channel: 'whatsapp',
+        onStep: step,
         turns,
         locale: style === 'hi' ? 'hi' : job.language,
         pincode: null,
@@ -180,13 +192,16 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
       });
       return;
     }
-    // A page the reply points to comes as a tappable button (founder 2026-12-07); its address leaves the text.
-    const button = pickWhatsAppButton(r, deps.siteOrigin);
+    // A product reply shows the product's link preview card (photo, name); else a page the reply points to comes as a
+    // tappable button (founder 2026-12-07). WhatsApp cannot show both in one message.
+    const previewHref = productPreviewHref(r);
+    const button = previewHref ? null : pickWhatsAppButton(r, deps.siteOrigin);
     await send(
-      formatWhatsAppReply(r, deps.siteOrigin, button?.href),
+      formatWhatsAppReply(r, deps.siteOrigin, button?.href, previewHref ? { previewHref } : {}),
       r.kind === 'faq' ? 'faq' : 'answer',
       { release: false, tools: r.tools.length },
       button ? { label: button.label, url: button.url } : undefined,
+      previewHref !== null,
     );
   } catch (err) {
     log('error', 'whatsapp_ai_reply_failed', { jobId: job.id, ...safeError(err) });

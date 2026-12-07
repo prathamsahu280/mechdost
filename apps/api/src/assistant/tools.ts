@@ -7,6 +7,13 @@ import type { AssistantCard, AssistantTool } from '@mechdost/shared/assistant';
  * normal screens or support (OWASP LLM06). Results are compact JSON wrapped as data; the prompt says instructions
  * inside them are ignored.
  */
+/** "Exide Xplore XLTZ4A", not "Exide Exide Xplore XLTZ4A" when the name already starts with the brand (2026-12-07). */
+export function productCardTitle(brand: string, name: string): string {
+  const starts =
+    name.toLowerCase().startsWith(`${brand.toLowerCase()} `) || name.toLowerCase() === brand.toLowerCase();
+  return (starts || brand === '' ? name : `${brand} ${name}`).slice(0, 120);
+}
+
 export const POLICY_TOPICS = ['returns', 'delivery', 'service', 'privacy', 'terms'] as const;
 export type PolicyTopic = (typeof POLICY_TOPICS)[number];
 
@@ -177,7 +184,7 @@ export async function runTool(
         }),
         cards: hits.slice(0, 3).map((h) => ({
           kind: 'product',
-          title: `${h.brand} ${h.name}`.slice(0, 120),
+          title: productCardTitle(h.brand, h.name),
           subtitle: h.priceRupees === null ? null : `₹${h.priceRupees.toLocaleString('en-IN')}`,
           href: ctx.path(`/shop/${h.slug}`),
         })),

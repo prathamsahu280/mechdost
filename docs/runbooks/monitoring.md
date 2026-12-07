@@ -99,6 +99,9 @@ server, no lock waits, and postgres.js has no client-side query timeout. Live, t
 - `worker_db_stuck_exit` (2026-12-07): three ops heartbeats failed in a row (3 min, e.g. `CONNECTION_DESTROYED` after a
   deploy), so the worker exits on purpose and Docker (`restart: unless-stopped`) starts it with fresh connections. Seen
   once 2026-12-07 (WhatsApp messages sat unhandled until a manual restart). Repeating exits = check Supabase/pooler.
+  Root cause found the same day: postgres.js pipelined queries behind the transaction pooler; one failing query left
+  its connection waiting forever. Fix: `max_pipeline: 1` for pooled clients (`packages/db/src/client.ts`) and a 60 s
+  deadline on the WhatsApp bridge and reply loops (`worker.ts`, `WA_LOOP_DEADLINE_MS`).
 
 ## Usage & limits (free-plan warnings, founder 2026-11-26)
 

@@ -35,6 +35,14 @@ interface InboundPayload {
   timestamp?: unknown;
 }
 
+/**
+ * Wakes the worker's WhatsApp bridge at once (founder 2026-12-07: replies "instant"): a NOTIFY on `wa_inbound`, which
+ * the worker LISTENs to on its live session connection. Free (Postgres built-in); the bridge's 2 s tick is the backstop.
+ */
+export async function wakeWhatsAppBridge(db: Tx): Promise<void> {
+  await db.execute(sql`select pg_notify('wa_inbound', '')`);
+}
+
 export interface BridgeResult {
   processed: number;
   created: number;
