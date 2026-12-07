@@ -90,7 +90,10 @@ export interface AnswerDeps {
 }
 
 /** The fixed hand-off texts (locale files), in the style the person wrote in. */
-export const fixedText = (style: ReplyStyle, key: FixedKey | 'srv_wa_handoff' | 'srv_wa_media') =>
+export const fixedText = (
+  style: ReplyStyle,
+  key: FixedKey | 'srv_wa_handoff' | 'srv_wa_media' | 'srv_wa_list_section',
+) =>
   (style === 'hinglish'
     ? en.assistant[`${key}_hinglish`]
     : style === 'hi'
@@ -264,7 +267,7 @@ export async function answerQuestion(deps: AnswerDeps, input: AnswerInput): Prom
     const preBlock =
       pre && pre.cards.length > 0
         ? `
-catalogue already searched for this message (search_products result, answer from it; call search_products only for a different query): ${pre.content}`
+catalogue already searched for this message (search_products result; call search_products only for a different query). The app shows these products to the person as a list or a link card: answer in at most two short sentences and do not list the products yourself: ${pre.content}`
         : '';
     const recent = input.turns.slice(-MODEL_TURNS);
     const turns = recent.slice(
@@ -304,7 +307,14 @@ catalogue already searched for this message (search_products result, answer from
     });
     const marked = HANDOFF_MARK.test(r.text);
     const answerText = r.text.replaceAll(new RegExp(HANDOFF_MARK.source, 'giu'), ' ').trim();
-    const page = r.outcome === 'answer' && answerText !== '' ? withPages(answerText) : null;
+    // Products were found but the model's text was cut off or empty (live 2026-12-07: "truncated" became a hand-off
+    // and paused the AI on the chat): the reply is the products under a fixed heading, never a hand-off.
+    const page =
+      r.outcome === 'answer' && answerText !== ''
+        ? withPages(answerText)
+        : input.channel === 'whatsapp' && pre && pre.cards.length > 0 && r.outcome !== 'refused'
+          ? withPages(`${fixedText(style, 'srv_wa_list_section')}:`)
+          : null;
     const reply = page ? page.text : fixedText(style, 'srv_handoff');
     const names = [...namesIn(last), facts?.firstName];
     const id = uuidv7();
