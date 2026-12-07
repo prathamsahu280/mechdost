@@ -14,6 +14,7 @@ export function monthOptions(now: Date, count: number): string[] {
 }
 
 // The sizes live in a module without browser code: the server image route imports them (build fix 2026-12-08).
+import type { MonthImageFormat } from './ustaad/month-image';
 export { MONTH_IMAGE_SIZES, isMonthImageFormat, type MonthImageFormat } from './ustaad/month-image';
 
 /** Fetch the PNG with the admin's token and save it; false when it did not come. */

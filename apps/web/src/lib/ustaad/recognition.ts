@@ -13,27 +13,15 @@ import {
   type MonthWinner,
   type MyMonthAward,
 } from '@mechdost/shared/ustaad/dto/recognition';
-import type { BoardPeriod, BoardUnlistedReason } from '@mechdost/shared/ustaad/recognition';
+import type { BoardUnlistedReason } from '@mechdost/shared/ustaad/recognition';
 import { AUTH_MODE } from '../auth/mode';
 import { localePath } from '../locale-path';
 import type { ApiResult } from '../orders-api';
 import { authed } from './staff-reader';
 
-export type BoardScope = 'city' | 'area';
-export interface BoardFilters {
-  period: BoardPeriod;
-  scope: BoardScope;
-  city: string | null;
-}
-
-/** The board's filters from the address (anything unknown reads as the default). */
-export function parseBoardFilters(q: { period?: string; scope?: string; city?: string }): BoardFilters {
-  return {
-    period: q.period === 'all' ? 'all' : 'month',
-    scope: q.scope === 'area' ? 'area' : 'city',
-    city: q.city && /^[A-Z]{3}$/.test(q.city) ? q.city : null,
-  };
-}
+// Filters live in a module without browser code: the server page imports them (build fix 2026-12-08).
+import type { BoardFilters } from './board-filters';
+export { parseBoardFilters, type BoardFilters, type BoardScope } from './board-filters';
 
 /** The page address for a set of filters (defaults left out, so links stay short). */
 export function boardHref(f: BoardFilters, locale: string): string {
