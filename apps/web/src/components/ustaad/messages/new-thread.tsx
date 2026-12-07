@@ -8,6 +8,7 @@ import { useId, useRef, useState } from 'react';
 import { localePath } from '@/lib/locale-path';
 import type { MemberCard } from '@/lib/ustaad/messages-api';
 import { LoadFailed, LoadingBlock, SampleNote, btnPrimary, btnQuiet, card, fieldClass } from '../common';
+import { DictateButton } from '../media/dictate-button';
 import { Avatar, MemberLine, backLink, useAct, useDmErrorText, useMemberName, useSocial } from './shared';
 
 /**
@@ -156,6 +157,15 @@ function RequestForm({ member, connected }: { member: MemberCard; connected: boo
         <label htmlFor={fieldId} className="text-[15px] font-bold text-ink">
           {t('firstMessage')}
         </label>
+        <DictateButton
+          value={text}
+          onChange={setText}
+          fieldRef={field}
+          fieldId={fieldId}
+          fieldLabel={t('firstMessage')}
+          screen="new_thread"
+          maxLength={1000}
+        />
         <textarea
           ref={field}
           id={fieldId}

@@ -57,8 +57,8 @@ describe('dictation helpers (founder 2026-12-08: voice first)', () => {
 
   it('is supported only where the browser has a speech recogniser', () => {
     expect(dictationSupported({})).toBe(false);
-    expect(dictationSupported({ SpeechRecognition: class {} })).toBe(true);
-    expect(dictationSupported({ webkitSpeechRecognition: class {} })).toBe(true);
+    expect(dictationSupported({ SpeechRecognition: Function })).toBe(true);
+    expect(dictationSupported({ webkitSpeechRecognition: Function })).toBe(true);
   });
 });
 
@@ -91,7 +91,10 @@ describe('admin switches: voice first layout and dictation', () => {
       first: true,
       dictation: false,
     });
-    expect(voicePrefsFrom({ member: null, staffPreview: true })).toEqual({ first: true, dictation: true });
+    expect(voicePrefsFrom(MeResponseDto.parse({ member: null, staffPreview: true }))).toEqual({
+      first: true,
+      dictation: true,
+    });
     expect(voicePrefsFrom(null)).toEqual({ first: true, dictation: true });
   });
 });
@@ -130,7 +133,7 @@ describe('voice first in the screens (guards)', () => {
   it('the speech engine is never in a page bundle: only a dynamic import loads it', () => {
     const btn = src('components/ustaad/media/dictate-button.tsx');
     expect(btn).toMatch(/import\(['"]@\/lib\/ustaad\/dictation-engine['"]\)/);
-    expect(btn).not.toMatch(/^import .*dictation-engine/m);
+    expect(btn).not.toMatch(/^import (?!type ).*dictation-engine/m);
   });
 
   it('every network typing screen offers the mic', () => {

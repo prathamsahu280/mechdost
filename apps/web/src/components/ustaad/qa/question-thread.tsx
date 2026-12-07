@@ -20,6 +20,7 @@ import { UploadProgress } from '../media/upload-progress';
 import { VoiceNote } from '../media/voice-note';
 import { SaveControl } from '../saved/save-control';
 import type { Recording } from '../media/voice-recorder';
+import { DictateButton } from '../media/dictate-button';
 import {
   AuthorLine,
   btnPrimary,
@@ -518,6 +519,7 @@ function AnswerComposer({ q, onPosted }: { q: QuestionDetail; onPosted: () => vo
       >
         <VoiceRecorder
           key={round}
+          screen="answer"
           maxSeconds={VOICE_MAX_S}
           onChange={setVoice}
           label={t('speakAnswer')}
@@ -527,6 +529,20 @@ function AnswerComposer({ q, onPosted }: { q: QuestionDetail; onPosted: () => vo
           <label htmlFor="ustaad-answer" className="text-sm font-bold text-ink">
             {t('answerLabel')}
           </label>
+          <DictateButton
+            value={text}
+            onChange={(next) => {
+              setText(next);
+              setNeed(false);
+              setMeta({ correction: 'none', original: null });
+            }}
+            fieldRef={field}
+            fieldId="ustaad-answer"
+            fieldLabel={t('answerLabel')}
+            screen="answer"
+            maxLength={2000}
+            hideWhenUnsupported
+          />
           <textarea
             id="ustaad-answer"
             ref={field}

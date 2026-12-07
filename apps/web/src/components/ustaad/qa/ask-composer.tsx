@@ -16,6 +16,7 @@ import { ustaadClient } from '@/lib/ustaad/client';
 import { newIdemKey } from '@/lib/ustaad/qa-view';
 import { SmartCorrection, correctForSend, type CorrectionMeta } from '../correction/smart-correction';
 import type { Recording } from '../media/voice-recorder';
+import { DictateButton } from '../media/dictate-button';
 import { UploadProgress } from '../media/upload-progress';
 import { btnPrimary, card, fieldClass, SampleNote, useCodeLabel, useErrorText, useUstaad } from '../common';
 import { useUploadErrorText } from '../media/upload-error';
@@ -183,6 +184,7 @@ export function AskComposer() {
         >
           <div className="rounded-2xl bg-surface-alt p-4">
             <VoiceRecorder
+              screen="ask"
               maxSeconds={VOICE_MAX_S}
               onChange={setVoice}
               label={t('voiceH')}
@@ -196,6 +198,17 @@ export function AskComposer() {
               <label htmlFor="ustaad-q-title" className="text-sm font-bold text-ink">
                 {t('titleLabel')}
               </label>
+              {/* Voice first (founder 2026-12-08): speak the one-line question; typing stays right below. */}
+              <DictateButton
+                value={title}
+                onChange={setTitle}
+                fieldRef={titleRef}
+                fieldId="ustaad-q-title"
+                fieldLabel={t('titleLabel')}
+                screen="ask"
+                maxLength={200}
+                hideWhenUnsupported
+              />
               <input
                 id="ustaad-q-title"
                 ref={titleRef}

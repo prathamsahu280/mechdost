@@ -18,6 +18,7 @@ import { VoiceRecorder, type Recording } from '../media/voice-recorder';
 import { UstaadIcon } from '../shell/icons';
 import { Sheet } from './sheet';
 import { isUstaadStaffReaderNow } from '@/lib/ustaad/staff-reader-state';
+import { useVoicePrefs } from '@/lib/ustaad/voice-prefs';
 import { StaffItemButton } from '../staff/staff-item-button';
 import {
   Avatar,
@@ -159,6 +160,8 @@ export function CommentsPanel({
     (c) => c.comments(post.id, null),
     `comments-${post.id}`,
   );
+  // Voice first (founder 2026-12-08): the mic/send slot is the biggest control in the bar (56 px; 44 px when off).
+  const slotSize = useVoicePrefs().first ? 'size-14' : 'size-11';
   const [text, setText] = useState('');
   // A photo rides along with the text; a voice note replaces the text box while it is recorded.
   const [mode, setMode] = useState<'text' | 'voice'>('text');
@@ -345,6 +348,7 @@ export function CommentsPanel({
         <div className="grid gap-2">
           {/* The mic in the row starts the take itself (autoStart): no second button to press first. */}
           <VoiceRecorder
+            screen="comment"
             autoStart
             maxSeconds={VOICE_MAX_S}
             onChange={setVoice}
@@ -440,7 +444,7 @@ export function CommentsPanel({
               type="submit"
               aria-disabled={busy}
               aria-label={busy ? t('sending') : t('send')}
-              className="press inline-flex size-11 items-center justify-center rounded-full bg-accent-button text-white hover:bg-accent-button-hover focus-visible:outline-3 focus-visible:outline-focus"
+              className={`press inline-flex ${slotSize} items-center justify-center rounded-full bg-accent-button text-white hover:bg-accent-button-hover focus-visible:outline-3 focus-visible:outline-focus`}
             >
               <UstaadIcon name="send" />
             </button>
@@ -452,7 +456,7 @@ export function CommentsPanel({
               }}
               data-track="ustaad_voice_start"
               aria-label={t('replyVoiceAria')}
-              className="u-mic press inline-flex size-11 items-center justify-center rounded-full focus-visible:outline-3 focus-visible:outline-focus"
+              className={`u-mic press inline-flex ${slotSize} items-center justify-center rounded-full focus-visible:outline-3 focus-visible:outline-focus`}
             >
               <UstaadIcon name="mic" />
             </button>

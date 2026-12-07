@@ -27,6 +27,7 @@ import {
 } from '@/lib/ustaad/suggest';
 import { fieldClass, useCodeLabel } from '../common';
 import { Avatar, useMemberName } from '../messages/shared';
+import { DictateButton } from '../media/dictate-button';
 
 type Answer =
   | { state: 'idle' }
@@ -62,12 +63,15 @@ export function SuggestInput({
   hintId,
   defaultValue,
   placeholder,
+  label,
   children,
 }: {
   id: string;
   hintId: string;
   defaultValue: string;
   placeholder: string;
+  /** The field's visible label (names the Speak button). */
+  label: string;
   /** The submit button, beside the field. */
   children: ReactNode;
 }) {
@@ -208,7 +212,7 @@ export function SuggestInput({
             : t('suggestCount', { n: options.length - 1 });
 
   return (
-    <div className="relative flex gap-2">
+    <div className="relative flex flex-wrap gap-2">
       <input
         ref={inputRef}
         id={id}
@@ -240,6 +244,17 @@ export function SuggestInput({
         // w-0: the field takes the row left by the button and adds no width of its own (audit 2026-11-29: its
         // built-in width pushed the page 24 px sideways at 320 px).
         className={`${fieldClass} w-0 min-w-0 flex-1`}
+      />
+      {/* Voice first (founder 2026-12-08): say the name or area; the words fill the box and the list opens. */}
+      <DictateButton
+        variant="round"
+        value={value}
+        onChange={onChange}
+        fieldRef={inputRef}
+        fieldId={id}
+        fieldLabel={label}
+        screen="search"
+        maxLength={60}
       />
       {children}
       <p role="status" className="sr-only">

@@ -52,8 +52,8 @@ import { MemberOnly } from '../staff/read-only';
 const small = 'min-h-12 px-3.5 text-[14px]';
 
 /**
- * Discover (spec 23 § 4 flow 8, § 9.4, SR-37; `/ustaad/discover`): a typed search (name, handle or area; no voice
- * search, ruling 1) with the filters the API serves (work, level), then people ranked by helpful and best answers —
+ * Discover (spec 23 § 4 flow 8, § 9.4, SR-37; `/ustaad/discover`): a typed or spoken search (name, handle or area;
+ * Speak to type since 2026-12-08, browser speech only) with the filters the API serves (work, level), then people ranked by helpful and best answers —
  * never by followers — with new Ustaads in guaranteed slots. Each card: initials, name, level chip, area and distance
  * band (never a km number), specialities, helpful / best counts, Follow and Message. Without a search: popular tags
  * and "Top this week". The filters live in the address (Back works); the form navigates without a reload.
@@ -118,7 +118,13 @@ function SearchForm({ filters }: { filters: DiscoverFilters }) {
         <label htmlFor={qId} className="text-[15px] font-bold text-ink">
           {t('searchLabel')}
         </label>
-        <SuggestInput id={qId} hintId={hintId} defaultValue={filters.q ?? ''} placeholder={t('searchPh')}>
+        <SuggestInput
+          id={qId}
+          hintId={hintId}
+          defaultValue={filters.q ?? ''}
+          placeholder={t('searchPh')}
+          label={t('searchLabel')}
+        >
           <button type="submit" className={`${btnPrimary} px-4`} data-track="ustaad_discover_search">
             <Search aria-hidden="true" className="size-5" />
             {t('search')}

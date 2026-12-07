@@ -24,6 +24,8 @@ import { RulesLink } from '../rules-link';
 import { useAutoGrow } from '@/lib/use-auto-grow';
 import { useDraft } from '../use-draft';
 import { VoiceRecorder, type Recording } from '../media/voice-recorder';
+import { DictateButton } from '../media/dictate-button';
+import { useVoicePrefs } from '@/lib/ustaad/voice-prefs';
 import { UstaadIcon, type UstaadIconName } from '../shell/icons';
 import { useSocialAction, useSocialError } from './social-common';
 import {
@@ -251,6 +253,8 @@ export function Composer({ story }: { story: boolean }) {
   useAutoGrow(story ? bodyRef : NO_FIELD, body, story);
   const heading = useRef<HTMLHeadingElement>(null);
   const doneRef = useRef<HTMLDivElement>(null);
+  // Voice first (founder 2026-12-08): Speak is the lead tile and the text box gets Speak to type.
+  const voiceFirst = useVoicePrefs().first;
   const ids = {
     body: useId(),
     photos: useId(),
@@ -288,6 +292,13 @@ export function Composer({ story }: { story: boolean }) {
   const wantsPhotos = effectiveStory ? effectiveStory === 'photo' : kind === 'photo';
   const wantsVoice = effectiveStory ? effectiveStory === 'voice' : kind === 'voice';
   const wantsVideo = effectiveStory ? effectiveStory === 'video' : kind === 'video';
+  const bodyLabel = story
+    ? t('captionLabel')
+    : kind === 'poll'
+      ? t('pollQuestion')
+      : template === 'tip'
+        ? t('tipLabel')
+        : t('bodyLabel');
   const maxPhotos = story ? 1 : template === 'before_after' ? 2 : (limits?.maxPhotos ?? FALLBACK_MAX_PHOTOS);
 
   async function addPhotos(files: FileList | null) {
@@ -472,7 +483,7 @@ export function Composer({ story }: { story: boolean }) {
     }
   }
 
-  const tile = (c: Choice, icon: UstaadIconName, label: string, big = false) => (
+  const tile = (c: Choice, icon: UstaadIconName, label: string, big = false, lead = false) => (
     <button
       key={c}
       type="button"
@@ -483,9 +494,9 @@ export function Composer({ story }: { story: boolean }) {
         if (c === 'before_after') setPhotos((xs) => xs.slice(0, 2));
         if (c === 'voice' || c === 'photo' || c === 'video') quickStart(c, true);
       }}
-      className={`press flex flex-col items-center justify-center gap-2 rounded-2xl border px-2 text-center font-bold focus-visible:outline-3 focus-visible:outline-focus ${big ? 'min-h-24 text-[15px]' : 'min-h-[84px] text-[14px]'} ${choice === c ? 'border-accent bg-accent-soft text-accent-soft-text' : 'border-line-card bg-surface text-ink hover:border-accent'}`}
+      className={`press flex items-center justify-center rounded-2xl border px-2 text-center font-bold focus-visible:outline-3 focus-visible:outline-focus ${lead ? 'min-h-24 w-full flex-row gap-3 text-lg font-extrabold' : big ? 'min-h-24 flex-col gap-2 text-[15px]' : 'min-h-[84px] flex-col gap-2 text-[14px]'} ${choice === c ? 'border-accent bg-accent-soft text-accent-soft-text' : lead ? 'border-accent-button bg-accent-button text-white shadow-float hover:bg-accent-button-hover' : 'border-line-card bg-surface text-ink hover:border-accent'}`}
     >
-      <UstaadIcon name={icon} size={big ? 24 : 20} />
+      <UstaadIcon name={icon} size={lead ? 32 : big ? 24 : 20} />
       {label}
     </button>
   );
@@ -572,9 +583,23 @@ export function Composer({ story }: { story: boolean }) {
             <>
               <fieldset className="grid gap-2">
                 <legend className="font-heading text-base font-extrabold text-ink">{t('kindTitle')}</legend>
-                <div className="grid grid-cols-3 gap-2">
-                  {BIG_TILES.map((k) => tile(k.choice, k.icon, t(k.label), true))}
-                </div>
+                {voiceFirst ? (
+                  // Voice first: Speak on its own full-width row, the biggest control; Camera and Video below it.
+                  <>
+                    {BIG_TILES.filter((k) => k.choice === 'voice').map((k) =>
+                      tile(k.choice, k.icon, t(k.label), true, true),
+                    )}
+                    <div className="grid grid-cols-2 gap-2">
+                      {BIG_TILES.filter((k) => k.choice !== 'voice').map((k) =>
+                        tile(k.choice, k.icon, t(k.label), true),
+                      )}
+                    </div>
+                  </>
+                ) : (
+                  <div className="grid grid-cols-3 gap-2">
+                    {BIG_TILES.map((k) => tile(k.choice, k.icon, t(k.label), true))}
+                  </div>
+                )}
               </fieldset>
               <fieldset className="grid gap-2">
                 <legend className="font-heading text-base font-extrabold text-ink">{t('workWays')}</legend>
@@ -653,6 +678,7 @@ export function Composer({ story }: { story: boolean }) {
 
           {wantsVoice ? (
             <VoiceRecorder
+              screen="post"
               autoStart={voiceAuto}
               maxSeconds={VOICE_MAX_S}
               onChange={setVoice}
@@ -828,14 +854,23 @@ export function Composer({ story }: { story: boolean }) {
           {choice || story ? (
             <div className="grid gap-2">
               <label htmlFor={ids.body} className="text-[15px] font-bold text-ink">
-                {story
-                  ? t('captionLabel')
-                  : kind === 'poll'
-                    ? t('pollQuestion')
-                    : template === 'tip'
-                      ? t('tipLabel')
-                      : t('bodyLabel')}
+                {bodyLabel}
               </label>
+              {/* A voice post already has the big recorder: Speak to type only for the written kinds. */}
+              {wantsVoice ? null : (
+                <DictateButton
+                  value={body}
+                  onChange={(next) => {
+                    setBody(next);
+                    setMeta({ correction: 'none', original: null });
+                  }}
+                  fieldRef={bodyRef}
+                  fieldId={ids.body}
+                  fieldLabel={bodyLabel}
+                  screen="post"
+                  maxLength={story ? 200 : 3000}
+                />
+              )}
               <textarea
                 // What the member typed (or a restored draft) is their own text, in any language (hindi gate, 2026-11-30).
                 data-user-content

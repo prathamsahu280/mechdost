@@ -16,7 +16,7 @@ export interface VoicePrefs {
 const ON: VoicePrefs = { first: true, dictation: true };
 
 /** From the membership answer; anything missing means on (older API, the demo, a failed read). */
-export function voicePrefsFrom(me: Pick<MeResponse, 'voice'> | null): VoicePrefs {
+export function voicePrefsFrom(me: { voice?: MeResponse['voice'] } | null): VoicePrefs {
   const v = me?.voice;
   if (!v) return ON;
   return { first: v.first, dictation: v.first && v.dictation };
