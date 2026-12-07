@@ -11,7 +11,7 @@ switches `ustaad.media.voice_first` / `ustaad.media.dictation` (on) on `GET /ust
 `ustaad_voice_started|stopped|used|fallback` (recorder too, `mode: note`). Amends the "no speech-to-text / no voice
 search" ruling for browser dictation only (decision 2026-12-08); Q-VOICE-1 (founder OK on privacy + iPhone check).
 a11y specialists' findings fixed (no spoken "Listening", one announcement in search, Escape from the field, focus
-offsets, lead tile check). JS: BUDGET_LINE. Tests: `apps/web/test/ustaad-voice-first.test.ts`,
+offsets, lead tile check). JS (demo build, signed in, page scripts gz, before → after): ask 242.1 → 244.2, create 256.1 → 258.4, discover 257.4 → 259.6, jobs/new 242.5 → 243.4, question 264.9 → 267.3 KB (+0.9 to +2.4); the speech engine (0.9 KB) loads only on the press. These pages were already over the spec 23 § 17 150 KB feed target before this change (not CI-gated; storefront budget unaffected). Tests: `apps/web/test/ustaad-voice-first.test.ts`,
 `apps/web/e2e/ustaad-voice-first.spec.ts`, `apps/api/test/ustaad-members.test.ts`. Docs: spec 23 § 10c, spec 12,
 design system, decisions, state-audit model. Branch only, not pushed. Next (lead): merge (hi.json / en.json: new keys
 only under `ustaad.voice` and `ustaad.admin`), deploy, check Speak on a real Android phone and an iPhone (Q-VOICE-1).

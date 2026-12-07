@@ -5739,7 +5739,8 @@ Scope ruled by the lead: Mechanic Network screens only, not the customer shop. S
 seconds }`, `ustaad_voice_used { screen, mode, words? }` (count only), `ustaad_voice_fallback { screen, to, reason }`;
   `screen` ∈ ask, answer, comment, message, new_thread, post, search, job_post, job_apply. Never the words.
 - **Performance:** the speech engine (`lib/ustaad/dictation-engine.ts`) is a dynamic import, fetched on pointer-down or
-  focus of a Speak button; the button and helpers are about 2 KB gz in the page.
+  focus of a Speak button (0.9 KB gz). Measured page JS (demo build, gz): +0.9 to +2.4 KB per network route (ask
+  242.1 → 244.2, create 256.1 → 258.4, discover 257.4 → 259.6, jobs/new 242.5 → 243.4, question 264.9 → 267.3).
 - **Advisor brief (key lines):** "The no-speech-to-text ruling is about stored voice notes; record the amendment, do not
   contradict it silently." "Audio leaves the phone to the browser maker: disclose once, queue the founder's OK." "Reuse
   the Ustaad settings registry and the `me` answer; no second switch carrier (L-SMALLTOUCH-1205)." "Parallel agents edit

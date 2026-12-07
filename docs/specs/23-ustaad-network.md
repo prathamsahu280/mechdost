@@ -962,8 +962,8 @@ screens only (not the customer shop). Admin switches `media.voice_first` and `me
   once per five minutes per page; the default (on) layout is the first render, so it never moves on load.
 - **Analytics:** `ustaad_voice_started|stopped|used|fallback` (§ 16, spec 12); the recorder sends the same events with
   `mode: note` where a screen passes `screen`.
-- **Performance:** the engine is a dynamic import prefetched on pointer-down / focus; first-load JS per route in
-  `docs/progress.md` (2026-12-08 entry).
+- **Performance:** the engine is a dynamic import prefetched on pointer-down / focus; 0.9 KB gz; page JS +0.9 to
+  +2.4 KB gz per route (numbers in `docs/progress.md`, 2026-12-08).
 - Tests: `apps/web/test/ustaad-voice-first.test.ts`, `apps/web/e2e/ustaad-voice-first.spec.ts` (fake recogniser, fallback,
   axe, keyboard), `apps/api/test/ustaad-members.test.ts` (`voice` on `/ustaad/me`).
 
