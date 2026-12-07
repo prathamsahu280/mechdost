@@ -14,7 +14,9 @@ import {
   requestUstaadVouch,
   resetUstaadOnboarding,
   saveUstaadOnboarding,
+  applyUstaadWorkshop,
   ustaadMyCard,
+  ustaadWorkshopPath,
   ustaadTutorial,
   ustaadVerificationStatus,
   withdrawUstaadVerification,
@@ -32,7 +34,10 @@ import {
   VouchRequestDto,
   VouchRevokeDto,
   VouchViewDto,
+  WorkshopApplyDto,
+  WorkshopPathDto,
 } from '@mechdost/shared/ustaad/dto/verification';
+import { ApiError } from '../../errors';
 import { requireUstaadMember } from '../../middleware/ustaad-member';
 import { requirePermission } from '../../middleware/auth';
 import { rateLimit } from '../../middleware/rate-limit';
@@ -89,6 +94,28 @@ const r = {
     summary: 'My card: counters, badges, the level ladder with qualified followers (never a phone number)',
     request: { query: z.object({ lang: z.enum(['hi', 'en']).optional() }) },
     responses: { 200: json(MyCardDto, 'Card'), ...errorResponses },
+  }),
+  workshopPath: createRoute({
+    method: 'get',
+    path: '/ustaad/me/workshop-path',
+    tags,
+    security: sec,
+    summary:
+      'Garage Malik: may I open my workshop on MechDost, the pre-filled fields, any application already sent',
+    responses: { 200: json(WorkshopPathDto, 'Workshop path'), ...errorResponses },
+  }),
+  workshopApply: createRoute({
+    method: 'post',
+    path: '/ustaad/me/workshop-application',
+    tags,
+    security: sec,
+    summary: 'Send the pre-filled workshop partner application (fast track; staff still approve it)',
+    request: { body: body(WorkshopApplyDto) },
+    responses: {
+      201: json(z.object({ code: z.string(), status: z.string() }), 'Sent'),
+      ...conflict,
+      ...errorResponses,
+    },
   }),
   status: createRoute({
     method: 'get',
@@ -173,6 +200,8 @@ export function ustaadVerificationRoutes(deps: AppDeps) {
     '/ustaad/onboarding',
     '/ustaad/onboarding/*',
     '/ustaad/me/card',
+    '/ustaad/me/workshop-path',
+    '/ustaad/me/workshop-application',
     '/ustaad/tutorial',
     '/ustaad/verification-status',
     '/ustaad/verifications',
@@ -187,6 +216,7 @@ export function ustaadVerificationRoutes(deps: AppDeps) {
     '/ustaad/tutorial',
     '/ustaad/verification-status',
     '/ustaad/me/card',
+    '/ustaad/me/workshop-path',
   ])
     app.on('GET', p, rateLimit(deps.rateLimiter, USTAAD_RATE_RULES.memberReads, userKey));
   app.on(['POST', 'PUT'], paths, rateLimit(deps.rateLimiter, USTAAD_RATE_RULES.membershipWrites, userKey));
@@ -213,6 +243,25 @@ export function ustaadVerificationRoutes(deps: AppDeps) {
       // The page language wins (SIM-P4): an /en page must not show Hindi names because the stored lang is hi.
       const lang = c.req.valid('query').lang ?? c.get('ustaadMember')?.lang ?? 'hi';
       return c.json(await ustaadMyCard(deps.db, c.get('auth').user.id, lang), 200);
+    })
+    .openapi(r.workshopPath, async (c) => {
+      const member = c.get('ustaadMember');
+      if (!member) throw new ApiError(404, 'USTAAD_NOT_MEMBER', 'Join the network first');
+      return c.json(
+        await ustaadWorkshopPath(deps.db, { userId: c.get('auth').user.id, memberId: member.id }),
+        200,
+      );
+    })
+    .openapi(r.workshopApply, async (c) => {
+      const member = c.get('ustaadMember');
+      if (!member) throw new ApiError(404, 'USTAAD_NOT_MEMBER', 'Join the network first');
+      const b = c.req.valid('json');
+      const out = await applyUstaadWorkshop(
+        deps.db,
+        { userId: c.get('auth').user.id, memberId: member.id },
+        { garageName: b.garageName, pincode: b.pincode, applicantRole: b.applicantRole, consent: true },
+      );
+      return c.json(out, 201);
     })
     .openapi(r.status, async (c) =>
       c.json({ verification: await ustaadVerificationStatus(deps.db, actor(c)) }, 200),

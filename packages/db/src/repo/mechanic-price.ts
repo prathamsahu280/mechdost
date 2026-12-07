@@ -28,27 +28,34 @@ export interface MechanicPriceStatus {
 const ENABLED = 'checkout.mechanic_price_enabled';
 const DISCOUNT = 'checkout.mechanic_price_discount_bp';
 
+/** Operational setting values for a city: the city row wins, then the global row; missing keys are absent. */
+export async function citySettingValues(
+  db: Tx,
+  cityId: string,
+  keys: readonly string[],
+): Promise<Map<string, unknown>> {
+  const rows = await db
+    .select({ key: settings.key, cityId: settings.cityId, value: settings.value })
+    .from(settings)
+    .where(and(inArray(settings.key, [...keys]), or(eq(settings.cityId, cityId), isNull(settings.cityId))));
+  const out = new Map<string, unknown>();
+  for (const key of keys) {
+    const row =
+      rows.find((r) => r.key === key && r.cityId === cityId) ??
+      rows.find((r) => r.key === key && r.cityId === null);
+    if (row) out.set(key, row.value);
+  }
+  return out;
+}
+
 /** The city's mechanic price rule and whether `userId` gets it now. One settings query, one member query. */
 export async function mechanicPriceStatus(
   db: Tx,
   input: { userId: string | null; cityId: string; now?: Date },
 ): Promise<MechanicPriceStatus> {
-  const rows = await db
-    .select({ key: settings.key, cityId: settings.cityId, value: settings.value })
-    .from(settings)
-    .where(
-      and(
-        inArray(settings.key, [ENABLED, DISCOUNT]),
-        or(eq(settings.cityId, input.cityId), isNull(settings.cityId)),
-      ),
-    );
-  const pick = (key: string) =>
-    (
-      rows.find((r) => r.key === key && r.cityId === input.cityId) ??
-      rows.find((r) => r.key === key && r.cityId === null)
-    )?.value;
-  const on = pick(ENABLED);
-  const bp = pick(DISCOUNT);
+  const values = await citySettingValues(db, input.cityId, [ENABLED, DISCOUNT]);
+  const on = values.get(ENABLED);
+  const bp = values.get(DISCOUNT);
   const enabled = typeof on === 'boolean' ? on : OPERATIONAL_SETTINGS[ENABLED].default;
   const spec = OPERATIONAL_SETTINGS[DISCOUNT];
   const discountBp =

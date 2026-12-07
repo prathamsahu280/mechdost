@@ -94,8 +94,16 @@ export const UNLOCK_SETTING: Record<LadderUnlock, string | null> = {
   post_jobs: 'ustaad.perks.post_jobs_min_level',
 };
 
-/** The level code of each unlock for the ladder sheet, from the current settings (unknown values fall back). */
-export function unlockLevels(values: {
+export interface LadderUnlockRow {
+  unlock: LadderUnlock;
+  /** The level code it opens at. */
+  level: UstaadLevel;
+  /** False while the admin has the perk switched off (the sheet shows "coming soon", never a false promise). */
+  on: boolean;
+}
+
+/** The ladder sheet's unlock rows, in order, from the current settings (unknown values fall back to the defaults). */
+export function ladderUnlocks(values: {
   answer: unknown;
   applyJobs: unknown;
   teach: unknown;
@@ -108,21 +116,21 @@ export function unlockLevels(values: {
   openWorkshop: unknown;
   postJobs: unknown;
   memberJobsOn: boolean;
-}): Partial<Record<LadderUnlock, UstaadLevel>> {
+}): LadderUnlockRow[] {
   const pick = (v: unknown, def: PerkMinLevel): PerkMinLevel => (isPerkMinLevel(v) ? v : def);
-  const cod = PERK_MIN_LEVELS[Math.min(Math.max(values.codMinIndex, 0), 3)] ?? 'naya';
-  return {
-    ask: 'apprentice',
-    answer: pick(values.answer, 'naya'),
-    apply_jobs: pick(values.applyJobs, 'naya'),
-    verified_badge: 'pakka',
-    teach: pick(values.teach, 'pakka'),
-    ...(values.codOn ? { cod } : {}),
-    ...(values.mechanicPriceOn ? { mechanic_price: pick(values.mechanicPrice, 'bada') } : {}),
-    ...(values.creditOn ? { credit: pick(values.credit, 'bada') } : {}),
-    open_workshop: pick(values.openWorkshop, 'master'),
-    ...(values.memberJobsOn ? { post_jobs: pick(values.postJobs, 'master') } : {}),
-  };
+  const cod = PERK_MIN_LEVELS[Math.min(Math.max(Math.trunc(values.codMinIndex), 0), 3)] ?? 'naya';
+  return [
+    { unlock: 'ask', level: 'apprentice', on: true },
+    { unlock: 'answer', level: pick(values.answer, 'naya'), on: true },
+    { unlock: 'apply_jobs', level: pick(values.applyJobs, 'naya'), on: true },
+    { unlock: 'verified_badge', level: 'pakka', on: true },
+    { unlock: 'teach', level: pick(values.teach, 'pakka'), on: true },
+    { unlock: 'cod', level: cod, on: values.codOn },
+    { unlock: 'mechanic_price', level: pick(values.mechanicPrice, 'bada'), on: values.mechanicPriceOn },
+    { unlock: 'credit', level: pick(values.credit, 'bada'), on: values.creditOn },
+    { unlock: 'open_workshop', level: pick(values.openWorkshop, 'master'), on: true },
+    { unlock: 'post_jobs', level: pick(values.postJobs, 'master'), on: values.memberJobsOn },
+  ];
 }
 
 /** What a perk check needs from `ustaad_members` (same columns as the cash-on-delivery rule). */

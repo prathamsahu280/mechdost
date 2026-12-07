@@ -1,6 +1,11 @@
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { publicCode } from '@mechdost/shared/ids';
-import { isPerkMinLevel, ustaadPerkProblem, type UstaadPerkProblem } from '@mechdost/shared/ustaad/ladder';
+import {
+  isPerkMinLevel,
+  ustaadPerkProblem,
+  type PerkMinLevel,
+  type UstaadPerkProblem,
+} from '@mechdost/shared/ustaad/ladder';
 import type { WorkshopApplicantRole } from '@mechdost/shared/partner-codes';
 import type { UstaadLevel } from '@mechdost/shared/ustaad/codes';
 import type { ApplicationStatus } from '@mechdost/shared/state';
@@ -22,7 +27,7 @@ import { readUstaadSettingValues } from './settings';
 export interface UstaadWorkshopPath {
   /** Null = the member may send it; otherwise why not (level, verification). */
   problem: UstaadPerkProblem | null;
-  minLevel: string;
+  minLevel: PerkMinLevel;
   prefill: { name: string; garageName: string | null; pincode: string; yearsClaimed: number };
   /** The open or approved workshop application this account already sent, if any. */
   existing: { code: string; status: ApplicationStatus } | null;
@@ -35,7 +40,7 @@ async function memberAndGate(tx: Tx, memberId: string, now: Date) {
   if (!m || m.status === 'left') throw new NotFoundError();
   const s = await readUstaadSettingValues(tx, ['ustaad.perks.workshop_min_level']);
   const v = s['ustaad.perks.workshop_min_level'];
-  const minLevel = isPerkMinLevel(v) ? v : 'master';
+  const minLevel: PerkMinLevel = isPerkMinLevel(v) ? v : 'master';
   return { m, minLevel, problem: ustaadPerkProblem(m, minLevel, now) };
 }
 

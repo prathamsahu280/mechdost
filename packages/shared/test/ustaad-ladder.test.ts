@@ -9,7 +9,7 @@ import {
   ladderStep,
   mechanicUnitPaise,
   rankAtLeast,
-  unlockLevels,
+  ladderUnlocks,
   ustaadPerkEligible,
   ustaadPerkProblem,
   type UstaadPerkFacts,
@@ -99,7 +99,20 @@ describe('perk gate (credit, mechanic price, workshop path, member jobs)', () =>
       postJobs: 'master',
       memberJobsOn: true,
     };
-    const out = unlockLevels(base);
+    const rows = ladderUnlocks(base);
+    expect(rows.map((r) => r.unlock)).toEqual([
+      'ask',
+      'answer',
+      'apply_jobs',
+      'verified_badge',
+      'teach',
+      'cod',
+      'mechanic_price',
+      'credit',
+      'open_workshop',
+      'post_jobs',
+    ]);
+    const out = Object.fromEntries(rows.filter((r) => r.on).map((r) => [r.unlock, r.level]));
     expect(out).toMatchObject({
       ask: 'apprentice',
       answer: 'naya',
@@ -109,13 +122,14 @@ describe('perk gate (credit, mechanic price, workshop path, member jobs)', () =>
     });
     expect(out.mechanic_price).toBeUndefined();
     expect(out.credit).toBeUndefined();
-    const on = unlockLevels({
+    const onRows = ladderUnlocks({
       ...base,
       mechanicPriceOn: true,
       creditOn: true,
       codMinIndex: 2,
       answer: 'junk',
     });
+    const on = Object.fromEntries(onRows.filter((r) => r.on).map((r) => [r.unlock, r.level]));
     expect(on).toMatchObject({ mechanic_price: 'bada', credit: 'bada', cod: 'bada', answer: 'naya' });
   });
 });
