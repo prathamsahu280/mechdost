@@ -310,6 +310,10 @@ export const USTAAD_CLIENT_EVENT_SCHEMAS = {
   ustaad_join_step: z
     .object({ step: z.number().int().min(1).max(5), via: z.enum(['ustaad', 'partners_apply']) })
     .strict(),
+  /** Bug 2026-12-08: an existing member opened the join (`open`: sent to the network home) or joined elsewhere meanwhile (`submit`). */
+  ustaad_join_already_member: z
+    .object({ via: z.enum(['ustaad', 'partners_apply']), at: z.enum(['open', 'submit']) })
+    .strict(),
   tutorial_started: z.object({}).strict(),
   tutorial_step: z.object({ card: z.number().int().min(1).max(12), narrationPlayed: z.boolean() }).strict(),
   tutorial_completed: z.object({}).strict(),

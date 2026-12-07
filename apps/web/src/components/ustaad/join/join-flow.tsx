@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import { USTAAD_SEGMENT_CODES, USTAAD_WORK_CODES } from '@mechdost/shared/ustaad/codes';
@@ -16,6 +17,7 @@ import {
   JOIN_STEPS,
   joinBody,
   joinErrorKey,
+  joinOpensHome,
   joinErrorStep,
   stepErrors,
   type JoinConsent,
@@ -106,6 +108,7 @@ export function UstaadJoinFlow({
   prefill?: { name?: string; pincode?: string } | undefined;
 }) {
   const t = useTranslations('ustaad.join');
+  const tShell = useTranslations('ustaad.shell');
   const locale = useLocale();
   const hydrated = useHydrated();
   const session = useSession();
@@ -125,15 +128,30 @@ export function UstaadJoinFlow({
   // Founder 2026-12-06: only approved mechanics may join (workshop grants no longer count); say so before the five steps.
   const [notEligible, setNotEligible] = useState(false);
   const [staff2fa, setStaff2fa] = useState(false);
+  // Bug 2026-12-08: an existing member was walked through all five steps, then told "already joined" with nowhere to
+  // go. The membership check answers first (the steps wait for it); a member goes straight to the network home.
+  const [checked, setChecked] = useState(false);
+  // Joined meanwhile in another tab or device (the submit is refused): say so and offer the network home.
+  const [alreadyMember, setAlreadyMember] = useState(false);
+  const router = useRouter();
+  const home = localePath('/ustaad', locale);
   useEffect(() => {
     if (!session) return;
     // An object, not a `let`: TypeScript narrows a plain flag after the first check and loses the await gap.
     const run = { live: true };
     const alive = () => run.live;
     void import('@/lib/ustaad/client').then(async ({ ustaadClient }) => {
-      const r = await (await ustaadClient(locale)).me();
-      if (run.live && !r.ok && r.code === 'USTAAD_NOT_ELIGIBLE') setNotEligible(true);
-      if (run.live && !r.ok && r.code === 'STAFF_2FA_REQUIRED') setStaff2fa(true);
+      const r = await (await ustaadClient(locale)).me().catch(() => null);
+      if (!run.live) return;
+      if (joinOpensHome(r?.ok ? r.data : null)) {
+        track('ustaad_join_already_member', { via, at: 'open' });
+        router.replace(home);
+        return;
+      }
+      if (r && !r.ok && r.code === 'USTAAD_NOT_ELIGIBLE') setNotEligible(true);
+      if (r && !r.ok && r.code === 'STAFF_2FA_REQUIRED') setStaff2fa(true);
+      // Any other answer (not a member, network error) shows the steps: the check never leaves the page waiting.
+      setChecked(true);
     });
     // Regression fix 2026-12-01: what the approved mechanic selected on the application (vehicles, work, years, area)
     // starts filled here, so nobody fills it twice. Only an untouched draft is filled.
@@ -162,7 +180,7 @@ export function UstaadJoinFlow({
     return () => {
       run.live = false;
     };
-  }, [session, locale]);
+  }, [session, locale, router, home, via]);
 
   useEffect(() => {
     if (moved.current) heading.current?.focus();
@@ -196,6 +214,27 @@ export function UstaadJoinFlow({
     );
   }
 
+  if (!checked)
+    return (
+      <div role="status">
+        <span className="sr-only">{tShell('loading')}</span>
+        <div className="skeleton h-96 w-full rounded-card" aria-hidden="true" />
+      </div>
+    );
+  if (alreadyMember)
+    return (
+      <div className="grid gap-4 text-center">
+        <p role="status" className="text-base text-ink">
+          {t('errAlready')}
+        </p>
+        <Link
+          href={home}
+          className="press inline-flex min-h-12 items-center justify-center rounded-button bg-accent-button px-6 text-base font-bold text-white hover:bg-accent-button-hover focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus"
+        >
+          {tShell('staffMemberOnlyAction')}
+        </Link>
+      </div>
+    );
   if (staff2fa) return <StaffResignInCard ns="ustaad.shell" track="ustaad_staff_resignin_click" />;
   if (notEligible) return <UstaadNotEligible />;
 
@@ -277,6 +316,11 @@ export function UstaadJoinFlow({
       }
       if (res.code === 'USTAAD_NOT_ELIGIBLE') {
         setNotEligible(true);
+        return;
+      }
+      if (res.code === 'USTAAD_ALREADY_MEMBER') {
+        track('ustaad_join_already_member', { via, at: 'submit' });
+        setAlreadyMember(true);
         return;
       }
       setFormError(t(joinErrorKey(res.code)));

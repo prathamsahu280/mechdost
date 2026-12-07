@@ -1357,8 +1357,7 @@ Client: `ustaad_feed_viewed {tab}`, `ustaad_post_liked`, `ustaad_post_saved`, `u
 {provider}`(§ 10b),`ustaad_voice_played`, `ustaad_discover_searched
 {results}`, `ustaad_tag_opened`, `ustaad_promo_impression {promo, slot}`, `ustaad_promo_click`, `ustaad_promo_hidden
 {reason}`, `ustaad_correction_shown {engine, mode, changes}`, `ustaad_correction_choice {choice}`, `ustaad_data_saver
-{on}`, `ustaad_learn_completed {resource}`, `ustaad_join_step {step, via: ustaad|partners_apply}`,
-`tutorial_started`, `tutorial_step {card, narration_played}`, `tutorial_completed`, `tutorial_skipped {at_card}`,
+{on}`, `ustaad_learn_completed {resource}`, `ustaad_join_step {step, via: ustaad|partners_apply}`, `ustaad_join_already_member {via, at: open|submit}`(2026-12-08),`tutorial_started`, `tutorial_step {card, narration_played}`, `tutorial_completed`, `tutorial_skipped {at_card}`,
 `ustaad_coachmark_seen {target}`, `ustaad_coachmark_dismissed {target}`, `ustaad_help_replayed`. **U1 (UI upgrade
 2026-11-27):** `ustaad_shell_home_logo`, `ustaad_feed_new_pill_shown`, `ustaad_feed_new_pill_tapped`,
 `ustaad_home_more_opened`, `ustaad_home_question_tapped {position}`(catalogued; fires when the questions strip ships),`ustaad_story_paused`; `ustaad_tab_opened {tab}`gains`ask`and`jobs`. Metrics from day one: weeks-active members, answered within 24 h, time to

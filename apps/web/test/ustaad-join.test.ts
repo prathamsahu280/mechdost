@@ -10,6 +10,7 @@ import {
   JOIN_STEPS,
   joinBody,
   joinErrorKey,
+  joinOpensHome,
   joinErrorStep,
   mechanicApplyView,
   stepErrors,
@@ -117,6 +118,18 @@ describe('/partners/apply/mechanic (spec 23 § 4a, lead 2026-11-26)', () => {
     expect(mechanicApplyView('open')).toBe('application');
     expect(mechanicApplyView('staff_preview')).toBe('application');
     expect(mechanicApplyView('off')).toBe('application');
+  });
+});
+
+describe('an existing member opening the join (bug 2026-12-08)', () => {
+  it('a real member goes to the network home', () => {
+    expect(joinOpensHome({ member: { id: 'm1' }, staffPreview: false })).toBe(true);
+  });
+  it('a non-member, a staff preview, the demo sample and a failed check keep the steps', () => {
+    expect(joinOpensHome({ member: null, staffPreview: false })).toBe(false);
+    expect(joinOpensHome({ member: null, staffPreview: true })).toBe(false);
+    expect(joinOpensHome({ member: { id: 'demo' }, staffPreview: true })).toBe(false);
+    expect(joinOpensHome(null)).toBe(false);
   });
 });
 

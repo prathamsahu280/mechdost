@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { ClientMessages } from '@/components/ui/client-messages';
 import { UstaadJoinFlow } from '@/components/ustaad/join/join-flow';
@@ -11,6 +12,16 @@ interface Props {
 }
 
 const CODE_RE = /^[A-Z0-9-]{6,40}$/;
+
+/**
+ * Its own tab title (a11y review 2026-12-08): an existing member is sent on to the network home, and the route announcer
+ * reads the title only when it changes. Never indexed, like every network page.
+ */
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: 'ustaad.join' });
+  return { title: t('title'), robots: { index: false, follow: false } };
+}
 
 /**
  * `/ustaad/join` (spec 23 § 4 flow 1, § 5): the 5-step join, the same component as `/partners/apply/mechanic`.

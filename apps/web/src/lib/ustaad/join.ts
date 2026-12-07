@@ -140,6 +140,14 @@ const ERRORS: Partial<Record<string, JoinApiErrorKey>> = {
   RATE_LIMITED: 'errRate',
 };
 
+/**
+ * Bug 2026-12-08: a real member opening the join goes straight to the network home. Only a real membership counts: the
+ * API answers `staffPreview: false` with one; the browser demo's sample member and a staff preview keep the steps.
+ */
+export function joinOpensHome(me: { member: unknown; staffPreview: boolean } | null): boolean {
+  return me !== null && me.member !== null && !me.staffPreview;
+}
+
 export function joinErrorKey(code: string): JoinApiErrorKey {
   return ERRORS[code] ?? 'errGeneric';
 }
