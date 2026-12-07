@@ -39,10 +39,13 @@ describe('SIM-B4: an automatic hold note is worded, not shown as raw codes', () 
 });
 
 describe('SIM-P7: who may answer follows the admin setting qa.apprentice_can_answer', () => {
-  it('an Ustaad always may; a Chhotu only while the setting is on', () => {
-    expect(canAnswerQuestions('ustaad', false)).toBe(true);
-    expect(canAnswerQuestions('apprentice', false)).toBe(false);
-    expect(canAnswerQuestions('apprentice', true)).toBe(true);
+  it('a verified Karigar always may; a verified Chhotu only while the setting is on', () => {
+    const rule = (apprenticeCanAnswer: boolean) => ({ minLevel: 'naya' as const, apprenticeCanAnswer });
+    expect(canAnswerQuestions({ level: 'naya', verificationState: 'verified' }, rule(false))).toBe(true);
+    expect(canAnswerQuestions({ level: 'apprentice', verificationState: 'verified' }, rule(false))).toBe(
+      false,
+    );
+    expect(canAnswerQuestions({ level: 'apprentice', verificationState: 'verified' }, rule(true))).toBe(true);
   });
 });
 

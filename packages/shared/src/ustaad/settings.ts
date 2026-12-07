@@ -9,6 +9,7 @@
  * range (SETTING_RANGE). Invariants run first so a locked floor always answers with its own code.
  */
 import { USTAAD_ACCESS_MODES, USTAAD_CORRECTION_MODES, USTAAD_DM_MODES, USTAAD_LANGS } from './codes';
+import { PERK_MIN_LEVELS } from './ladder';
 
 export type UstaadSettingSpec =
   | { kind: 'int'; min: number; max: number; default: number; locked?: true }
@@ -18,6 +19,8 @@ export type UstaadSettingSpec =
 const int = (min: number, max: number, def: number) => ({ kind: 'int', min, max, default: def }) as const;
 const bool = (def: boolean) => ({ kind: 'boolean', default: def }) as const;
 const locked = (def: boolean) => ({ kind: 'boolean', default: def, locked: true }) as const;
+const perkLevel = (def: (typeof PERK_MIN_LEVELS)[number]) =>
+  ({ kind: 'enum', values: PERK_MIN_LEVELS, default: def }) as const;
 
 /** Workstream owners in comments: A ships every key with its default; B–G read them. */
 export const USTAAD_SETTINGS = {
@@ -41,6 +44,18 @@ export const USTAAD_SETTINGS = {
   'ustaad.levels.follower_min_age_days': int(7, 180, 30),
   'ustaad.levels.follower_exclude_same_garage': bool(true),
   'ustaad.levels.inactive_pause_days': int(30, 365, 90),
+  // ── Ladder unlocks (founder 2026-12-08; `ladder.ts`): the lowest level code that gets each perk ────────────────
+  // naya = Karigar, pakka = Ustaad, bada = Bada Ustaad, master = Garage Malik. Teaching Chhotus is
+  // `ustaad.verify.vouch_min_level`; cash on delivery is `checkout.cod_ustaad_min_level` (operational settings).
+  'ustaad.perks.answer_min_level': perkLevel('naya'),
+  'ustaad.perks.apply_jobs_min_level': perkLevel('naya'),
+  'ustaad.perks.mechanic_price_min_level': perkLevel('bada'),
+  /** Read by the 7-day credit eligibility (spec 20): `ustaadPerkProblem(member, value, now)` from `ladder.ts`. */
+  'ustaad.perks.credit_min_level': perkLevel('bada'),
+  'ustaad.perks.workshop_min_level': perkLevel('master'),
+  'ustaad.perks.post_jobs_min_level': perkLevel('master'),
+  /** Members at `post_jobs_min_level` may post jobs as themselves (no workshop or trade account needed). */
+  'ustaad.perks.member_jobs_enabled': bool(true),
   'ustaad.izzat.answer_posted': int(0, 100, 2),
   'ustaad.izzat.best_answer': int(0, 100, 10),
   /** Speciality steps (spec 23 § 9.3): Pakka = this many best answers in the code; Mahir = mahir_best from mahir_askers. */

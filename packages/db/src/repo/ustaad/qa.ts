@@ -20,7 +20,7 @@ import {
 } from '@mechdost/shared/ustaad/dto/qa';
 import { ustaadPublicCode } from '@mechdost/shared/ustaad/public-code';
 import type { VoiceInfo } from '@mechdost/shared/ustaad/dto/media';
-import { canAnswerQuestions } from '@mechdost/shared/ustaad/answer-rule';
+import { ANSWER_RULE_KEYS, answerRuleOf, canAnswerQuestions } from '@mechdost/shared/ustaad/answer-rule';
 import type { MemberView } from '@mechdost/shared/ustaad/dto/members';
 import {
   cities,
@@ -271,8 +271,8 @@ async function visibleQuestion(tx: Tx, viewer: QaViewer, code: string) {
 }
 
 /**
- * Answer (idempotent). Refuses `USTAAD_CANNOT_ANSWER` (a Chhotu while `qa.apprentice_can_answer` is off, or a
- * restricted member), `USTAAD_QUESTION_CLOSED`, `USTAAD_MEDIA_INVALID`. A pending Ustaad's answer is stored with
+ * Answer (idempotent). Refuses `USTAAD_CANNOT_ANSWER` (not verified, or below `perks.answer_min_level` while
+ * `qa.apprentice_can_answer` is off: founder 2026-12-08, Karigar answers after verification; or a restricted member), `USTAAD_QUESTION_CLOSED`, `USTAAD_MEDIA_INVALID`. A pending Ustaad's answer is stored with
  * `counts_for_levels = false` and earns no Izzat until verification flips it (workstream B back-fills).
  */
 export async function answerUstaadQuestion(
@@ -290,9 +290,9 @@ export async function answerUstaadQuestion(
       .where(and(eq(ustaadAnswers.authorId, me.id), eq(ustaadAnswers.idemKey, input.idemKey)))
       .limit(1);
     if (existing) return existing;
-    const s = await readUstaadSettingValues(tx, ['ustaad.qa.apprentice_can_answer', 'ustaad.qa.voice_max_s']);
-    if (!canAnswerQuestions(me.track as MemberView['track'], s['ustaad.qa.apprentice_can_answer'] === true))
-      throw new ForbiddenError('Only Ustaads can answer', 'USTAAD_CANNOT_ANSWER');
+    const s = await readUstaadSettingValues(tx, [...ANSWER_RULE_KEYS, 'ustaad.qa.voice_max_s']);
+    if (!canAnswerQuestions(me, answerRuleOf(s)))
+      throw new ForbiddenError('Only verified Karigars and up can answer', 'USTAAD_CANNOT_ANSWER');
     if (q.status !== 'open' && q.status !== 'answered')
       throw new ConflictError('This question is closed', 'USTAAD_QUESTION_CLOSED');
     if (q.askerId === me.id) throw new ValidationError('You asked this question', 'USTAAD_CANNOT_ANSWER');
@@ -793,7 +793,7 @@ export async function ustaadQuestionDetail(
           .from(ustaadAnswerParts)
           .innerJoin(products, eq(products.id, ustaadAnswerParts.productId))
           .where(and(inArray(ustaadAnswerParts.answerId, ids), eq(products.status, 'live')));
-  const s = await readUstaadSettingValues(db, ['ustaad.qa.apprentice_can_answer']);
+  const s = await readUstaadSettingValues(db, ANSWER_RULE_KEYS);
   // Spec 23 § 10a: duration, size and typed summary of every voice note on the page, in one query.
   const voices = await ustaadMediaTextInfo(db, [
     ...(q.voiceMediaId ? [q.voiceMediaId] : []),
@@ -840,10 +840,7 @@ export async function ustaadQuestionDetail(
         q.askerId !== me.id &&
         me.row.status === 'active' &&
         me.row.restrictedMode === 'none' &&
-        canAnswerQuestions(
-          me.row.track as MemberView['track'],
-          s['ustaad.qa.apprentice_can_answer'] === true,
-        ),
+        canAnswerQuestions(me.row, answerRuleOf(s)),
       chooseBest: me.row !== null && q.askerId === me.id && q.status === 'answered',
     },
     answerList: list,

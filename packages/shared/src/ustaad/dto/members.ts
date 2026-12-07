@@ -173,7 +173,7 @@ export const MemberViewDto = z.object({
 });
 export type MemberView = z.infer<typeof MemberViewDto>;
 
-/** The one rule for who may answer: an Ustaad always; a Chhotu only while `ustaad.qa.apprentice_can_answer` is on. */
+/** The one rule for who may answer (verified, at or above `ustaad.perks.answer_min_level`; `answer-rule.ts`). */
 export { canAnswerQuestions } from '../answer-rule';
 
 export const MeResponseDto = z.object({
