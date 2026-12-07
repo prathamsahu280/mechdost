@@ -47,7 +47,7 @@ moderation console uses): status `removed` (messages: `deleted_at`), a `ustaad_r
 `ustaad.mod.retention_days`, then purged by the daily job), a `ustaad_events` row `removed` with reason
 `qa_test_cleanup`, and the item's media moved to `removed_archived` (signed URLs refused at once). It also dismisses
 (soft, `dismissed_at`) the bell rows of the testers and the bells about the removed items, and writes one `audit_log`
-row `ustaad.launch_cleanup` with the counts. Append-only tables (`ustaad_events`, `audit_log`, the Izzat ledger) are only
+row `ustaad.launch_cleanup` with the counts. Append-only tables (`ustaad_events`, `audit_log`, the Hunar Points ledger) are only
 appended to. Reactions, saves, follows, votes and applications are not deleted; they disappear with the content.
 No author is notified. Run it twice: the second run removes nothing (idempotent).
 

@@ -47,7 +47,12 @@ export function UstaadVerificationProgress() {
       </h2>
       {v ? (
         <>
-          <p className="text-base text-ink">{t(`status_${v.status}`)}</p>
+          <p className="text-base text-ink">
+            {/* Waiting only for vouches: say how many, from the live admin setting (founder 2026-12-08). */}
+            {v.status === 'requested' && v.proofKinds.includes('vouch') && v.vouchesGiven < v.vouchesNeeded
+              ? t('status_requested_vouch', { needed: v.vouchesNeeded - v.vouchesGiven })
+              : t(`status_${v.status}`)}
+          </p>
           <ol className="grid gap-2 min-[520px]:grid-cols-4">
             {statusSteps(v).map((s, n) => (
               <li

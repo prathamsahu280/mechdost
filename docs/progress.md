@@ -6,6 +6,24 @@ nav, warmer messages + first-post reward, returns wording); (B) five levels + un
 (off, ₹0); (D) area leaderboard + Ustaad of the Month; (E) voice-first mic. Referral on hold. Next: review and merge each
 branch, full gates, deploy after founder check.
 
+## 2026-12-08 - Copy pass: Hunar Points, Ustaad Adda, Hindi tab words, warmer network messages, first-post reward, returns FAQ (founder)
+
+Branch `worktree-agent-afb58f252c89b7038`. (1) "Izzat" reads **Hunar Points** / **हुनर** on every surface (locale en/hi
+incl. admin labels, card, header chip "{count} हुनर", assistant prompt, demo); code name izzat kept. (2) Hindi network name
+**उस्ताद अड्डा** in every hi.json namespace, Hindi emails, WhatsApp bodies (Meta resubmit Q-ADDA-WA-1), FAQ seed (deploy:
+`pnpm db:seed:assistant-faqs --update`), search keywords, reserved names. (3) Hindi tabs: मदद माँगो · दिखाओ (spoken
+"आज का काम दिखाओ"; "काम दिखाओ" measured 73 px and wrapped in the 70 px dock tab) · बेंच पर आज · उस्ताद की क्लास · मेरा
+कार्ड · मेरी डायरी · अड्डे के उसूल (Q-DOCK-HI-1 for 320 px phones). (4) ~35 warmer messages en/hi; empty feed "अड्डा खाली
+है / पहली पोस्ट आप डालो, {points} हुनर पाओ!" from the live setting; vouch step "बस एक कदम बाकी: {needed} उस्ताद गवाही
+दें". (5) Ledger reason `first_post`, setting `ustaad.izzat.first_post` (50), staff removal reverses, `GET
+/ustaad/feed/limits` → `firstPostReward`; migration `0147_ustaad_first_post_izzat` (unapplied). (6) Home FAQ "What if the
+part does not fit?" no longer offers a 7-day return; guard test blocks return windows in en/hi; live admin-published
+policy text to check (Q-RETURNS-DB-1). Tests: `packages/db/test/ustaad-first-post-izzat.test.ts`,
+`packages/shared/test/copy-rules-2026-12-08.test.ts`. Docs: spec 23 § 9.1/§ 18, spec 05, decisions 2026-12-08 (copy
+pass), questions. Not pushed, nothing applied to the real database. Next (lead): merge with builders B–E (B owns level
+texts; `pages.mechanics.b5*` and `ustaad.card.levelsSheetTitle` were touched only for the points word), migrate, deploy,
+reseed FAQs, resubmit Hindi WhatsApp templates, check the returns policy in the admin console.
+
 ## 2026-12-07 - Cart shows the product photo, not the placeholder (founder bug, phone)
 
 Root cause: real-mode cart lines come from `POST /v1/checkout/quote`, which had no photo, and `cart-view.tsx` always

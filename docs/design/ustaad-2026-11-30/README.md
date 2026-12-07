@@ -1,5 +1,8 @@
 # Mechanic Network redesign proposal (2026-11-30)
 
+> **Names since 2026-12-08:** "Izzat" in this proposal is now **Hunar Points** (Hindi **हुनर**), and the Hindi network
+> name is **उस्ताद अड्डा**; Hindi tab words changed too (spec 23 § 18). The prototype keeps the old words as a record.
+
 Founder on the live network (video 2026-11-30): "not up to the mark … the likes comment tab … is horrible … the UI can
 improve a lot". This is a **proposal for approval**; no product code changed. Prototype: `index.html` (open it in a
 browser; the strip on top switches English/Hindi and light/dark). Published privately as an Artifact for review.

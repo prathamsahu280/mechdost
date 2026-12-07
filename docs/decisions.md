@@ -5737,3 +5737,20 @@ Founder batch (chat 2026-12-08), answers to the lead's questions the same night:
 - **Returns (bug):** one rule everywhere, as decided earlier (spec 05): no returns or exchanges; faulty, damaged or wrong
   parts through a support request (replace or refund). Any "7-day returns" text is corrected.
 - **Join bug:** an existing member who opens the join page goes straight to the network home.
+
+## 2026-12-08 — Copy pass for "Hunar Points, Ustaad Adda" (builder, details of the founder entry of the same day)
+
+- **First-post reward rules** (the empty feed's promise made real): ledger reason `first_post`, setting
+  `ustaad.izzat.first_post` (default 50, 0–100, 0 = off), once per member (`first_post:<member>`); any level earns it;
+  only the member's first visible UGC post (stories, sponsored and staff content excluded; members who already had a
+  visible post never earn it); a held post earns when staff release it; staff removal reverses it and it is not given
+  again; the author hiding their own post keeps it. The empty feed reads the live number from
+  `GET /ustaad/feed/limits` → `firstPostReward` and shows the reward line only when it is above 0. Migration 0147.
+- **Hindi wording choices** inside the founder words: the network is the invariant name "उस्ताद अड्डा" (as in the
+  founder's "उस्ताद अड्डा के हिस्से"); bare "अड्डा/अड्डे" where a sentence means the network; "मेरा नेटवर्क" (own
+  connections) unchanged. Stories: the section is "बेंच पर आज", one story is "{name} की बेंच". The Create tab's visible
+  word becomes "दिखाओ" (44 px; "काम दिखाओ" measured 73 px and would wrap in the 70 px dock tab at 390 px) so its
+  accessible name "आज का काम दिखाओ" contains it (WCAG 2.5.3). "मदद माँगो" (55 px) fits from 360 px up; at 320 px it wraps.
+- **Returns:** the home FAQ was the only "return window" text in code (spec 05 note); a unit test now blocks any return
+  window in en/hi. The admin-published policy in the live database is unknown from a branch (Q-RETURNS-DB-1).
+- **WhatsApp:** Hindi bodies renamed locally; Meta resubmit queued (Q-ADDA-WA-1).

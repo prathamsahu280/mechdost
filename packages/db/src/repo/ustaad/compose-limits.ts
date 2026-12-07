@@ -7,6 +7,7 @@
 import type { ComposeLimits } from '@mechdost/shared/ustaad/dto/feed';
 import type { Tx } from '../orders';
 import { feedMember, memberAgeDays, type UstaadActor } from './feed-common';
+import { ustaadFirstPostReward } from './first-post-izzat';
 import { readUstaadSettingValues } from './settings';
 
 export async function ustaadComposeLimits(
@@ -30,5 +31,6 @@ export async function ustaadComposeLimits(
     maxPhotos: Number(s['ustaad.posts.max_photos']),
     stories,
     canWrite: me.status === 'active' && me.restrictedMode === 'none',
+    firstPostReward: await ustaadFirstPostReward(tx, me.id),
   };
 }

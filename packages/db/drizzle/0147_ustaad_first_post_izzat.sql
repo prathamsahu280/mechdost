@@ -1,0 +1,2 @@
+ALTER TABLE "ustaad_izzat_ledger" DROP CONSTRAINT "ustaad_izzat_ledger_reason_valid";--> statement-breakpoint
+ALTER TABLE "ustaad_izzat_ledger" ADD CONSTRAINT "ustaad_izzat_ledger_reason_valid" CHECK ("ustaad_izzat_ledger"."reason_code" in ('answer_posted','best_answer','helpful_received','post_useful_received','first_post','follower_gained','video_completed','strike','reversal','correction'));

@@ -51,6 +51,7 @@ import { ustaadLinkPreviewsFor } from './previews';
 import { readUstaadSettingValues } from './settings';
 import { rowsOf } from '../sql-rows';
 import { resolveUstaadTagIds } from './tags';
+import { grantUstaadFirstPostIzzat } from './first-post-izzat';
 import { reverseUstaadPostUsefulIzzat } from './post-useful-izzat';
 import {
   auditUstaadStaffRead,
@@ -357,6 +358,12 @@ export async function createUstaadPost(
           correction: input.correction,
         },
       },
+    );
+    // The member's first visible post ever earns Hunar Points once (founder 2026-12-08, first-post-izzat.ts).
+    await grantUstaadFirstPostIzzat(
+      tx,
+      { userId: actor.userId },
+      { id: row.id, authorId: me.id, kind: input.kind, contentType: 'ugc', status },
     );
     // Held posts reach the moderation queue with a clock (G2; F2's contract for D).
     if (status === 'held')

@@ -106,6 +106,8 @@ export const USTAAD_IZZAT_REASONS = [
   'helpful_received',
   // Founder 2026-11-30: a Kaam ka (useful) mark on someone else's post earns its author Izzat (capped, reversible).
   'post_useful_received',
+  // Founder 2026-12-08: a member's first visible UGC post ever earns Hunar Points once (empty-feed promise).
+  'first_post',
   'follower_gained',
   'video_completed',
   'strike',

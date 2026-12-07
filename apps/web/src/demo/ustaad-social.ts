@@ -591,7 +591,7 @@ export function demoSocialClient(): SocialClient {
     // The sample feed never changes on its own: no "new posts" pill in the demo.
     fresh: () => ok({ count: 0 }),
     // The sample network has no locks and the default photo limit.
-    composeLimits: () => ok({ maxPhotos: 6, stories: 'open', canWrite: true }),
+    composeLimits: () => ok({ maxPhotos: 6, stories: 'open', canWrite: true, firstPostReward: 50 }),
     post: (id) => {
       const p = findPost(id);
       return p ? ok(p) : fail(404, 'NOT_FOUND');

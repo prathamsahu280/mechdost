@@ -11,6 +11,7 @@ export const IZZAT_SETTING_FOR: Partial<Record<UstaadIzzatReason, UstaadSettingK
   best_answer: 'ustaad.izzat.best_answer',
   helpful_received: 'ustaad.izzat.helpful_received',
   post_useful_received: 'ustaad.izzat.post_useful_received',
+  first_post: 'ustaad.izzat.first_post',
   follower_gained: 'ustaad.izzat.follower_gained',
   video_completed: 'ustaad.izzat.video_completed',
 };

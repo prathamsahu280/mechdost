@@ -4,6 +4,8 @@ import { whatsappLink } from '@/lib/site';
 import { Container, Eyebrow } from '../ui/page-intro';
 
 const ITEMS = [1, 2, 3, 4, 5, 6] as const;
+/** Days to report a faulty, damaged or wrong part (spec 05, Q25); the same number as the returns policy page. */
+const CLAIM_DAYS = 7;
 
 /**
  * FAQ (concept `.automart-faq`, which never rendered — concept bug #6). Native <details> (no JS) plus FAQPage
@@ -19,7 +21,7 @@ export function Faq() {
     mainEntity: ITEMS.map((n) => ({
       '@type': 'Question',
       name: t(`q${n}`),
-      acceptedAnswer: { '@type': 'Answer', text: t(`a${n}`) },
+      acceptedAnswer: { '@type': 'Answer', text: t(`a${n}`, { days: CLAIM_DAYS }) },
     })),
   };
   return (
@@ -55,7 +57,9 @@ export function Faq() {
                     className="size-5 shrink-0 text-muted transition-transform duration-[var(--duration-base)] group-open:rotate-180"
                   />
                 </summary>
-                <p className="px-5 pb-5 text-sm leading-relaxed text-muted">{t(`a${n}`)}</p>
+                <p className="px-5 pb-5 text-sm leading-relaxed text-muted">
+                  {t(`a${n}`, { days: CLAIM_DAYS })}
+                </p>
               </details>
             </li>
           ))}
