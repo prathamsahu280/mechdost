@@ -1,3 +1,11 @@
+## 2026-12-08 - Founder batch: join bug, returns wording, Hunar Points, Ustaad Adda, five levels, leaderboards, Ustaad of the Month, voice first (IN PROGRESS)
+
+Work moved to the new PC (Lenovo) on 2026-12-08; Supabase MCP re-authorised. Decisions: docs/decisions.md 2026-12-08.
+Lead: join bug fix (`join-flow.tsx`). Parallel builder agents in worktrees: (A) copy (Hunar rename, उस्ताद अड्डा, Hindi
+nav, warmer messages + first-post reward, returns wording); (B) five levels + unlocks + mechanic price; (C) 7-day credit
+(off, ₹0); (D) area leaderboard + Ustaad of the Month; (E) voice-first mic. Referral on hold. Next: review and merge each
+branch, full gates, deploy after founder check.
+
 ## 2026-12-07 - Cart shows the product photo, not the placeholder (founder bug, phone)
 
 Root cause: real-mode cart lines come from `POST /v1/checkout/quote`, which had no photo, and `cart-view.tsx` always

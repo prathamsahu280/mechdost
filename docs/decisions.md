@@ -5705,3 +5705,35 @@ offer the matching products as a list; tapping one shows its details and a link 
 - **Advisor brief (key lines):** "Store only the row id, validated; unknown ids go to the normal answer path." "Row
   text is catalogue text: neutralise it." "Avoid a migration on a crowded branch set; record why." "Product pages are
   `/shop/<slug>`."
+
+## 2026-12-08 — Mechanic Network: Hunar Points, Ustaad Adda, five levels with unlocks, leaderboards, Ustaad of the Month (founder)
+
+Founder batch (chat 2026-12-08), answers to the lead's questions the same night:
+
+- **Points rename:** "Izzat" becomes **Hunar Points** in English and **हुनर** in Hindi, on every surface (web, admin,
+  emails, WhatsApp, assistant, docs). Code identifiers, enums, tables and analytics names stay (`izzat_*`) so data and
+  events keep their history. Still never money, never Coins (spec 23 § 9.1 lock unchanged).
+- **Network name in Hindi only:** "मैकेनिक नेटवर्क" becomes **उस्ताद अड्डा** everywhere in `hi.json` (all namespaces, so
+  links, landmarks and headings match). English stays "Mechanic Network".
+- **Hindi wording:** पूछो → मदद माँगो · नई पोस्ट बनाएँ → आज का काम दिखाओ · स्टोरी → बेंच पर आज · सीखें → उस्ताद की क्लास
+  · नौकरी stays · मैं → मेरा कार्ड · सेव किए → मेरी डायरी · नेटवर्क के नियम → अड्डे के उसूल; cold messages get warmer
+  (e.g. verification pending → "बस एक कदम बाकी: 2 उस्ताद गवाही दें"; empty feed → "अड्डा खाली है, पहली पोस्ट आप
+  डालो, 50 हुनर पाओ!"), with a sweep for more. A promised reward must be a real, admin-set rule (new first-post reward).
+- **Five levels** replace the six (codes kept, labels and rules change): Chhotu (ask, watch, learn) · Karigar (answer,
+  apply for jobs) · Ustaad (verified badge, teach Chhotus) · Bada Ustaad (mechanic price on parts, 7-day credit) ·
+  Garage Malik (open their own workshop on MechDost, customer bookings, post jobs). **Karigar needs an approved
+  verification before answering** (founder chose the safe option; the verification rule moves from "Naya" to Karigar).
+  Thresholds, unlocks and perk texts are admin-configurable; the staff approval for the top levels (SR-8) stays.
+- **Mechanic price on parts** (closes PENDING #27 as "build, admin-configurable") and **7-day credit** (PENDING #25):
+  credit is built in full but ships **switched off with a ₹0 limit** until the founder has checked RBI digital-lending
+  rules with a CA or lawyer; then the admin turns it on.
+- **Area leaderboard:** monthly and all-time Hunar, city tabs (Raipur, Durg, Bhilai …) and area; only verified members
+  who gave the directory consent.
+- **Ustaad of the Month:** admin picks from a ranked shortlist; MechDost Coins (admin-set, default 500), a special badge
+  on the network, an appreciation post in the network, and a ready Instagram image + caption the admin downloads and
+  posts by hand. Photo and name used publicly only with the mechanic's consent.
+- **Voice first:** on every Mechanic Network screen with typing, the mic is the biggest button (network only).
+- **Referral ("अपने छोटू को लाओ")**: on hold.
+- **Returns (bug):** one rule everywhere, as decided earlier (spec 05): no returns or exchanges; faulty, damaged or wrong
+  parts through a support request (replace or refund). Any "7-day returns" text is corrected.
+- **Join bug:** an existing member who opens the join page goes straight to the network home.
