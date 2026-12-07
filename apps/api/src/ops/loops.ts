@@ -27,12 +27,36 @@ import { applyOpsReadings } from '@mechdost/db/repo';
 
 const MINUTE = 60_000;
 
+/**
+ * Counts failures in a row and calls `onStuck` once when they reach `limit` (founder 2026-12-07: after a deploy the
+ * worker's connections broke and nothing ran until a manual restart). A success starts the count again.
+ */
+export function createStuckCounter(limit: number, onStuck: () => void) {
+  let failures = 0;
+  let fired = false;
+  return {
+    ok() {
+      failures = 0;
+    },
+    fail() {
+      failures += 1;
+      if (failures >= limit && !fired) {
+        fired = true;
+        onStuck();
+      }
+    },
+  };
+}
+
 export function startWorkerOps(
   deps: OpsRunnerDeps & {
     collect: (now: Date) => Promise<OpsReading[]>;
     roundMs?: number;
     /** The database did not answer: swap the pool for a fresh one before the next round. */
     onDbUnreachable?: () => Promise<void>;
+    /** The heartbeat failed `stuckAfter` times in a row (default 3, one a minute): the process should restart. */
+    onHeartbeatStuck?: () => void;
+    stuckAfter?: number;
   },
 ) {
   const dbWatch = createDbReachableWatch();
@@ -61,10 +85,15 @@ export function startWorkerOps(
       running = false;
     }
   };
+  const stuck = createStuckCounter(deps.stuckAfter ?? 3, () => deps.onHeartbeatStuck?.());
   const beat = () => {
-    void withDeadline(15_000, 'ops_heartbeat', () => beatOpsHeartbeat(deps.db, 'worker')).catch(
+    void withDeadline(15_000, 'ops_heartbeat', () => beatOpsHeartbeat(deps.db, 'worker')).then(
+      () => {
+        stuck.ok();
+      },
       (err: unknown) => {
         log('warn', 'ops_heartbeat_failed', safeError(err));
+        stuck.fail();
       },
     );
   };

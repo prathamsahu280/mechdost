@@ -1010,6 +1010,12 @@ const ops = startWorkerOps({
   env: { whatsappTo: config.opsAlerts.whatsappTo, emailTo: config.opsAlerts.emailTo },
   collect: async (now) => opsCollect(now),
   onDbUnreachable: () => opsPool.recycle(),
+  // Three missed heartbeats in a row (3 min): the worker's connections are broken (founder 2026-12-07, WhatsApp
+  // messages sat unhandled until a manual restart). Exit so Docker (`restart: unless-stopped`) starts it fresh.
+  onHeartbeatStuck: () => {
+    log('error', 'worker_db_stuck_exit', { failedHeartbeats: 3 });
+    setTimeout(() => process.exit(1), 1000);
+  },
 });
 // PostHog EU (decision 2026-11-14): consented events from the store, every 10 s, never on a request path. Rows
 // wait 60 s (late commits); after a restart the read starts 10 minutes back (PostHog drops duplicates by uuid).

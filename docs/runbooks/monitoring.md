@@ -96,6 +96,9 @@ server, no lock waits, and postgres.js has no client-side query timeout. Live, t
   now and then is fine; several an hour means the pooler is dropping connections: check Supabase status.
 - `sweep_heartbeat` (every 10 min, delivery) must keep appearing; a `sweep_stuck` without a following
   `sweep_pool_recycled` means the deadline did not fire: restart the worker (`docker compose restart worker`).
+- `worker_db_stuck_exit` (2026-12-07): three ops heartbeats failed in a row (3 min, e.g. `CONNECTION_DESTROYED` after a
+  deploy), so the worker exits on purpose and Docker (`restart: unless-stopped`) starts it with fresh connections. Seen
+  once 2026-12-07 (WhatsApp messages sat unhandled until a manual restart). Repeating exits = check Supabase/pooler.
 
 ## Usage & limits (free-plan warnings, founder 2026-11-26)
 
