@@ -218,8 +218,8 @@ export function Composer({
         >
           {/* The Voice button starts the take itself (autoStart): no second mic to press first. */}
           <VoiceRecorder
-            screen="message"
             autoStart
+            screen="message"
             maxSeconds={VOICE_MAX_S}
             onChange={setRec}
             label={t('voiceLabel')}

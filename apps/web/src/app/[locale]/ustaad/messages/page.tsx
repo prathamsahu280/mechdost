@@ -24,6 +24,7 @@ export default async function UstaadMessagesPage({ searchParams }: Props) {
     <ClientMessages
       namespaces={[
         'ustaad.media',
+        'ustaad.voice',
         'ustaad.shell',
         'ustaad.standing',
         'ustaad.messages',

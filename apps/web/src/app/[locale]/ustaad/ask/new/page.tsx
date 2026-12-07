@@ -17,6 +17,7 @@ export default async function UstaadAskNewPage() {
         'ustaad.standing',
         'ustaad.qa',
         'ustaad.media',
+        'ustaad.voice',
         'ustaad.labels',
         'ustaad.correction',
         'segments',

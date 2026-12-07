@@ -18,6 +18,7 @@ export default async function UstaadJobNewPage() {
         'ustaad.jobs',
         'ustaad.tutorial',
         'ustaad.media',
+        'ustaad.voice',
         'ustaad.labels',
         'ustaad.card',
         'ustaad.saveControl',

@@ -348,8 +348,8 @@ export function CommentsPanel({
         <div className="grid gap-2">
           {/* The mic in the row starts the take itself (autoStart): no second button to press first. */}
           <VoiceRecorder
-            screen="comment"
             autoStart
+            screen="comment"
             maxSeconds={VOICE_MAX_S}
             onChange={setVoice}
             label={t('replyVoiceAria')}

@@ -27,6 +27,7 @@ export default async function UstaadQuestionPage({ params }: Props) {
         // Staff tools in the network (founder 2026-12-02): rendered for staff sessions only.
         'ustaad.staff',
         'ustaad.media',
+        'ustaad.voice',
         'ustaad.labels',
         'ustaad.correction',
         'segments',

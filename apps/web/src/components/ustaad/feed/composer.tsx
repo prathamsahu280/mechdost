@@ -678,8 +678,8 @@ export function Composer({ story }: { story: boolean }) {
 
           {wantsVoice ? (
             <VoiceRecorder
-              screen="post"
               autoStart={voiceAuto}
+              screen="post"
               maxSeconds={VOICE_MAX_S}
               onChange={setVoice}
               label={t('kind_voice')}
