@@ -14,7 +14,8 @@ import {
   partsFromSaved,
   splitAddressLine,
 } from '@mechdost/shared/address-parts';
-import { AddressFields, type AddressFieldKey } from '../ui/address-fields';
+import dynamic from 'next/dynamic';
+import type { AddressFieldKey } from '../ui/address-fields';
 import { track } from '@/lib/analytics';
 import { armReceipt } from '@/lib/receipt/arm';
 import { formatPrice } from '@/lib/format';
@@ -96,6 +97,16 @@ const PIN = /^[1-9]\d{5}$/;
  * for the typed PIN and both payment methods place the order on the API (`lib/orders-api.ts`, idempotency key per
  * attempt); "Pay online" opens Razorpay Checkout (`lib/payments/pay-online.ts`, loaded only when chosen).
  */
+
+/**
+ * The address in parts loads with the form's first paint but outside the checkout's first-load JS (budget 180 KB gz,
+ * spec 16: the address-in-parts fields took /checkout to 180.3 KB). The placeholder keeps their height (no shift).
+ */
+const AddressFields = dynamic(() => import('../ui/address-fields').then((m) => m.AddressFields), {
+  ssr: false,
+  loading: () => <div aria-hidden="true" className="min-h-[16rem]" />,
+});
+
 export function CheckoutForm() {
   const t = useTranslations('checkout');
   const states = useTranslations('gstStates');
