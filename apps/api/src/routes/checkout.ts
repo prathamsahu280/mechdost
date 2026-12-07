@@ -61,6 +61,17 @@ const QuoteBody = z
   .strict()
   .openapi('CheckoutQuoteRequest');
 
+/** Mechanic price on parts (founder 2026-12-08; spec 07): null when the city has it off. */
+const MechanicPrice = z
+  .object({
+    applied: z.boolean(),
+    savedPaise: z.number().int().min(0),
+    discountBp: z.number().int().min(0),
+    minLevel: z.enum(['naya', 'pakka', 'bada', 'master']),
+    problem: z.enum(['not_member', 'not_verified', 'level_low', 'off', 'signed_out']).nullable(),
+  })
+  .nullable();
+
 const Quote = z
   .object({
     cityCode: z.string(),
@@ -73,6 +84,8 @@ const Quote = z
         qty: z.number().int(),
         name: z.string().nullable(),
         unitPaise: z.number().int().nullable(),
+        /** Mechanic price lines: the regular price per unit (shown struck through); null otherwise. */
+        listUnitPaise: z.number().int().nullable(),
         mrpPaise: z.number().int().nullable(),
         totalPaise: z.number().int().nullable(),
         group: z.number().int().nullable(),
@@ -106,6 +119,9 @@ const Quote = z
     cod: QuoteCodDto,
     /** "Your savings" estimate (MRP saving + waived delivery; coupon and Coins not in it); null when switched off. */
     savingsEstimate: SavingsEstimateDto.nullable(),
+    /** What coupons and Coins may take off: a mechanic price line counts only its margin above the shop's price. */
+    discountablePaise: z.number().int(),
+    mechanicPrice: MechanicPrice,
   })
   .openapi('CheckoutQuote');
 

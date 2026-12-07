@@ -49,6 +49,7 @@ const SECTION_BY_PREFIX: readonly [string, UstaadAdminSection][] = [
   // Area leaderboard and Ustaad of the Month (founder 2026-12-08).
   ['ustaad.leaderboard.', 'levels'],
   ['ustaad.month.', 'levels'],
+  ['ustaad.perks.', 'levels'],
   ['ustaad.verify.', 'verify'],
   ['ustaad.security.', 'verify'],
   ['ustaad.posts.', 'posts'],

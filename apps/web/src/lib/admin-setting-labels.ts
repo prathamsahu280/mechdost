@@ -10,6 +10,8 @@ export const SETTING_LABEL = {
   'checkout.cod_approved_customers': 'api_set_checkout_cod_approved_customers',
   'checkout.cod_ustaad_verified': 'api_set_checkout_cod_ustaad_verified',
   'checkout.cod_ustaad_min_level': 'api_set_checkout_cod_ustaad_min_level',
+  'checkout.mechanic_price_enabled': 'api_set_checkout_mechanic_price_enabled',
+  'checkout.mechanic_price_discount_bp': 'api_set_checkout_mechanic_price_discount_bp',
   'checkout.cod_min_order_paise': 'api_set_checkout_cod_min_order_paise',
   'checkout.cod_min_items': 'api_set_checkout_cod_min_items',
   'checkout.cod_request_reapply_days': 'api_set_checkout_cod_request_reapply_days',

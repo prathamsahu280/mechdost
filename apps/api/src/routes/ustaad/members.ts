@@ -14,6 +14,7 @@ import {
   ustaadMemberOfUser,
 } from '@mechdost/db/repo';
 import { canAnswerQuestions, JoinDto, MemberViewDto } from '@mechdost/shared/ustaad/dto/members';
+import { ANSWER_RULE_KEYS, answerRuleOf } from '@mechdost/shared/ustaad/answer-rule';
 import type { SessionCache } from '../../auth/session-cache';
 import { ApiError } from '../../errors';
 import { log, safeError } from '../../logger';
@@ -116,7 +117,7 @@ export function ustaadMemberRoutes(deps: AppDeps, sessions: SessionCache) {
       if (!active && !isUstaadStaff(c))
         throw new ApiError(404, 'USTAAD_NOT_MEMBER', 'Join the network first');
       const s = await readUstaadSettingValues(deps.db, [
-        'ustaad.qa.apprentice_can_answer',
+        ...ANSWER_RULE_KEYS,
         'ustaad.media.voice_first',
         'ustaad.media.dictation',
       ]);
@@ -126,9 +127,7 @@ export function ustaadMemberRoutes(deps: AppDeps, sessions: SessionCache) {
           staffPreview: !active,
           // Q-U-STAFF1: staff without a membership who may read the network (read-only view in the web).
           staffReadOnly: !active && ustaadStaffReadScope(c) !== null,
-          ...(active
-            ? { canAnswer: canAnswerQuestions(active.track, s['ustaad.qa.apprentice_can_answer'] === true) }
-            : {}),
+          ...(active ? { canAnswer: canAnswerQuestions(active, answerRuleOf(s)) } : {}),
           // Voice first (founder 2026-12-08): the layout switch and Speak to type, read by every typing screen.
           voice: {
             first: s['ustaad.media.voice_first'] !== false,

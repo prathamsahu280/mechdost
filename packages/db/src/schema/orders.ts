@@ -287,8 +287,16 @@ export const orderItems = pgTable(
     igstPaise: paise().notNull().default(0),
     totalPaise: paise().notNull(),
     recoSource: text(),
-    /** Where the unit price came from: the catalogue, or a negotiated bulk quote offer (spec 19). */
+    /**
+     * Where the unit price came from (the line's price basis): the catalogue, a negotiated bulk quote offer (spec 19),
+     * or the mechanic price of a verified Mechanic Network member (spec 07 § Mechanic price, founder 2026-12-08).
+     */
     priceSource: text().notNull().default('catalogue'),
+    /**
+     * Mechanic-price lines only: the regular customer price per unit when the order was placed (the discount is
+     * `list_unit_paise - unit_paise`). Routing still uses `unit_paise` as the ceiling, so no shop is paid more.
+     */
+    listUnitPaise: paise(),
     /**
      * Quote lines only: the most a shop may be paid per unit — the catalogue price for the PIN when the order was
      * placed (the checkout's admin price ceiling). Routing compares shops against it, not the negotiated price.
@@ -297,7 +305,11 @@ export const orderItems = pgTable(
   },
   (t) => [
     check('order_items_qty_positive', sql`${t.qty} > 0 and ${t.qty} <= 99`),
-    check('order_items_price_source_valid', sql`${t.priceSource} in ('catalogue','quote')`),
+    check('order_items_price_source_valid', sql`${t.priceSource} in ('catalogue','quote','mechanic')`),
+    check(
+      'order_items_list_unit_mechanic_only',
+      sql`(${t.listUnitPaise} is not null) = (${t.priceSource} = 'mechanic') and (${t.listUnitPaise} is null or ${t.listUnitPaise} > ${t.unitPaise})`,
+    ),
     check(
       'order_items_cost_ceiling_quote_only',
       sql`(${t.costCeilingPaise} is not null) = (${t.priceSource} = 'quote') and (${t.costCeilingPaise} is null or ${t.costCeilingPaise} > 0)`,

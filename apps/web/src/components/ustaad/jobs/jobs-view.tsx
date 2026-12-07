@@ -109,16 +109,22 @@ function EmployerLine({ job }: { job: Job }) {
   const t = useTranslations('ustaad.jobs');
   const locale = useLocale();
   if (!job.employer) return null;
+  // A Garage Malik posting as themselves (2026-12-08): "Verified mechanic", never "Verified garage" (review M1).
+  const member = job.employer.kind === 'member';
   const name = locale === 'hi' && job.employer.nameHi ? job.employer.nameHi : job.employer.name;
   return (
     <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink">
-      <span data-user-content className="font-bold">
-        {name}
-      </span>
+      {name ? (
+        <span data-user-content className="font-bold">
+          {name}
+        </span>
+      ) : (
+        <span className="font-bold">{t('memberEmployer')}</span>
+      )}
       {job.employer.verified ? (
         <span className="inline-flex items-center gap-1 font-bold text-success">
           <BadgeCheck aria-hidden="true" className="size-4 shrink-0" />
-          {t('verifiedGarage')}
+          {member ? t('verifiedMechanic') : t('verifiedGarage')}
         </span>
       ) : null}
     </p>

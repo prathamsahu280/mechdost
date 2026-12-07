@@ -1,7 +1,8 @@
 /**
  * Jobs (Naukri) and applications (spec 23 § 6.6, § 7.7; SR-36; migration `ustaad_local`). Workstream E owns the
  * repositories. Pay is mandatory and stated per month in integer paise; the "I hire only people aged 18 or older"
- * attestation is required on every job (locked); exactly one employer kind (workshop or trade account).
+ * attestation is required on every job (locked); at most one employer kind (workshop or trade account; none = a
+ * Garage Malik member posting as themselves, founder 2026-12-08).
  */
 import { sql } from 'drizzle-orm';
 import { boolean, check, index, pgTable, smallint, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
@@ -70,7 +71,9 @@ export const ustaadJobs = pgTable(
       'ustaad_jobs_pay',
       sql`${t.payMinPaiseMonth} > 0 and ${t.payMaxPaiseMonth} > 0 and ${t.payMinPaiseMonth} <= ${t.payMaxPaiseMonth}`,
     ),
-    check('ustaad_jobs_one_employer', sql`num_nonnulls(${t.workshopId}, ${t.tradeAccountId}) = 1`),
+    // At most one business behind a job; none = a Garage Malik member posting as themselves (founder 2026-12-08,
+    // `ustaad.perks.post_jobs_min_level` + `ustaad.perks.member_jobs_enabled`, checked in the repository).
+    check('ustaad_jobs_one_employer', sql`num_nonnulls(${t.workshopId}, ${t.tradeAccountId}) <= 1`),
     check('ustaad_jobs_experience', sql`${t.experienceMinYears} between 0 and 40`),
     check(
       'ustaad_jobs_len',

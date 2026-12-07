@@ -60,6 +60,12 @@ export interface CouponGroup {
    * Lines marked false count for nothing: not in the minimum order, not in the percent, never given a share.
    */
   lineEligible?: readonly boolean[];
+  /**
+   * The most each line may be discounted (same order as `lineTotals`); left out = the line total. A mechanic price line
+   * (spec 07, 2026-12-08) is capped at its margin above the shop's price, so a coupon never takes it below cost. The
+   * cap only trims that line's share; the minimum order and the percent still use the line totals.
+   */
+  lineCaps?: readonly number[];
 }
 
 export interface CouponGroupShare {
@@ -143,7 +149,9 @@ export function applyCoupon(
     const lines = g.lineTotals.map(() => 0);
     if (eligible[i])
       for (let j = 0; j < lines.length; j += 1) {
-        lines[j] = shares[cursor] ?? 0;
+        const cap = g.lineCaps?.[j];
+        const share = shares[cursor] ?? 0;
+        lines[j] = cap === undefined ? share : Math.max(0, Math.min(share, cap));
         cursor += 1;
       }
     const productPaise = sum(lines);
@@ -151,6 +159,9 @@ export function applyCoupon(
     return { lines, productPaise, shippingPaise, discountPaise: productPaise + shippingPaise };
   });
   const shippingDiscountPaise = sum(perGroup.map((p) => p.shippingPaise));
+  // Line caps may have trimmed shares: the product discount is what the lines actually got.
+  productDiscount = sum(perGroup.map((p) => p.productPaise));
+  if (rule.kind !== 'free_shipping' && productDiscount <= 0) return { reason: 'not_for_cart' };
   return {
     discountPaise: productDiscount + shippingDiscountPaise,
     productDiscountPaise: productDiscount,

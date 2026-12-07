@@ -1,7 +1,7 @@
 /**
  * Ustaad Q&A and Learn repositories (spec 23 § 4 flows 4 and 12, § 7.5, § 9.1–9.2; plan tasks C1–C2): ask by voice or
  * text (idempotent, UQ code against the real CHECK), voice notes only the caller's own verified audio, the answer gate
- * by track, pending Ustaads' answers not counting for levels, one helpful vote and no self-vote, one best answer by
+ * by level and verification (a Karigar waiting for verification cannot answer, founder 2026-12-08), one helpful vote and no self-vote, one best answer by
  * the asker only (double → 409, weekly cap), parts under the best answer, blocks hide the thread, Learn progress
  * (≥ 80 % completes a video, self-marks capped a day).
  */
@@ -41,7 +41,8 @@ interface M {
 }
 let asker: M; // Chhotu (apprentice)
 let ustaad: M; // verified Naya Ustaad
-let pending: M; // Ustaad · to verify
+let pending: M; // Karigar · to verify
+let karigar2: M; // a second verified Karigar
 let chhotu2: M; // a second apprentice
 let productId = '';
 let n = 0;
@@ -78,7 +79,12 @@ async function member(track: 'apprentice' | 'ustaad', level?: string, specialiti
     },
     { via: 'ustaad' },
   );
-  if (level) await db.update(s.ustaadMembers).set({ level }).where(eq(s.ustaadMembers.id, m.id));
+  // An earned level (Karigar and up) always comes with an approved verification (spec 23 § 9.2).
+  if (level)
+    await db
+      .update(s.ustaadMembers)
+      .set({ level, verificationState: 'verified' })
+      .where(eq(s.ustaadMembers.id, m.id));
   return { userId: user.id, memberId: m.id };
 }
 
@@ -132,6 +138,7 @@ beforeAll(async () => {
   asker = await member('apprentice');
   ustaad = await member('ustaad', 'naya');
   pending = await member('ustaad');
+  karigar2 = await member('ustaad', 'naya');
   chhotu2 = await member('apprentice');
   const [cat] = await db
     .insert(s.categories)
@@ -227,6 +234,11 @@ describe('answer gate and levels', () => {
   it('Chhotu → USTAAD_CANNOT_ANSWER unless qa.apprentice_can_answer', async () => {
     const q = await ask(asker);
     await expect(answer(chhotu2, q.code)).rejects.toMatchObject({ code: 'USTAAD_CANNOT_ANSWER' });
+    // Founder 2026-12-08: even with the switch on, nobody answers before an approved verification.
+    await db
+      .update(s.ustaadMembers)
+      .set({ verificationState: 'verified' })
+      .where(eq(s.ustaadMembers.id, chhotu2.memberId));
     const v1 = await saveUstaadSetting(t(), {
       key: 'ustaad.qa.apprentice_can_answer',
       value: true,
@@ -245,12 +257,11 @@ describe('answer gate and levels', () => {
     });
   });
 
-  it('a pending Ustaad answer is stored with counts_for_levels = false; a verified one true; question → answered', async () => {
+  it('a Karigar waiting for verification cannot answer (founder 2026-12-08); a verified one counts; question → answered', async () => {
     const q = await ask(asker);
-    const p = await answer(pending, q.code);
+    await expect(answer(pending, q.code)).rejects.toMatchObject({ code: 'USTAAD_CANNOT_ANSWER' });
     const v = await answer(ustaad, q.code);
     const rows = await db.select().from(s.ustaadAnswers).where(eq(s.ustaadAnswers.questionId, q.id));
-    expect(rows.find((r) => r.id === p.id)?.countsForLevels).toBe(false);
     expect(rows.find((r) => r.id === v.id)?.countsForLevels).toBe(true);
     const [row] = await db.select().from(s.ustaadQuestions).where(eq(s.ustaadQuestions.id, q.id));
     expect(row?.status).toBe('answered');
@@ -293,7 +304,7 @@ describe('best answer', () => {
   it('only the asker; one best; double best → 409; question solved; event + notice', async () => {
     const q = await ask(asker);
     const a = await answer(ustaad, q.code);
-    const b = await answer(pending, q.code);
+    const b = await answer(karigar2, q.code);
     await expect(chooseUstaadBestAnswer(t(), ustaad, q.code, a.id)).rejects.toMatchObject({
       code: 'NOT_FOUND',
     });

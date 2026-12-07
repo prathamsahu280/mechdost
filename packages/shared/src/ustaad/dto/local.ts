@@ -80,6 +80,8 @@ export const PostJobDto = z
       .discriminatedUnion('kind', [
         z.object({ kind: z.literal('workshop'), workshopId: z.uuid() }).strict(),
         z.object({ kind: z.literal('trade') }).strict(),
+        // Founder 2026-12-08: a Garage Malik (`ustaad.perks.post_jobs_min_level`) posts as themselves.
+        z.object({ kind: z.literal('self') }).strict(),
       ])
       .optional(),
     roleCode: z.enum(JOB_ROLES),
@@ -121,9 +123,20 @@ export const JobDto = z.object({
   status: z.string(),
   mine: z.boolean(),
   savedByMe: z.boolean(),
-  /** The business behind the job: its public name and whether it is a verified garage. No person, no phone. */
+  /**
+   * Who is behind the job, never a phone. `business` (default when absent): a workshop or trade account, its public
+   * name and whether it is a verified garage. `member` (founder 2026-12-08: a Garage Malik posting as themselves): the
+   * member's garage name only when they chose to show it (`showGarage`), else an empty name (the screen shows a neutral
+   * "A mechanic on the network" label, never the person's name); `verified` = a verified mechanic, never a verified
+   * garage, and the screen labels it so.
+   */
   employer: z
-    .object({ name: z.string(), nameHi: z.string().nullable(), verified: z.boolean() })
+    .object({
+      kind: z.enum(['business', 'member']).optional(),
+      name: z.string(),
+      nameHi: z.string().nullable(),
+      verified: z.boolean(),
+    })
     .strict()
     .nullable(),
   underReview: z.boolean(),

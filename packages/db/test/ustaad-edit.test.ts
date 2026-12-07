@@ -83,7 +83,11 @@ async function member(): Promise<M> {
     },
     { via: 'ustaad' },
   );
-  await db.update(s.ustaadMembers).set({ joinedAt: OLD }).where(eq(s.ustaadMembers.id, m.id));
+  // Verified Karigars: answering needs the verification (founder 2026-12-08).
+  await db
+    .update(s.ustaadMembers)
+    .set({ joinedAt: OLD, level: 'naya', verificationState: 'verified' })
+    .where(eq(s.ustaadMembers.id, m.id));
   return { userId: user.id, memberId: m.id };
 }
 

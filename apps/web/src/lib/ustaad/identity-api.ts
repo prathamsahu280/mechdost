@@ -9,6 +9,10 @@ import {
   type OnboardingView,
   type Tutorial,
   type VerificationView,
+  type WorkshopApplyBody,
+  type WorkshopPath,
+  WorkshopPathDto,
+  WorkshopSentDto,
 } from '@mechdost/shared/ustaad/dto/verification';
 import { MemberViewDto, type MemberView } from '@mechdost/shared/ustaad/dto/members';
 import type { ApiResult } from '../orders-api';
@@ -48,3 +52,14 @@ export const fetchVerificationStatus = (
 /** A short-lived signed URL for a narration recording (≤ 10 min). */
 export const fetchMediaUrl = (locale: string, mediaId: string): Promise<ApiResult<{ url: string }>> =>
   authed(locale, `/ustaad/media/${encodeURIComponent(mediaId)}/url`, SignedMediaUrlDto);
+
+/** Garage Malik unlock (founder 2026-12-08): the gate, the pre-filled fields and any workshop application already sent. */
+export const fetchWorkshopPath = (locale: string): Promise<ApiResult<WorkshopPath>> =>
+  authed(locale, '/ustaad/me/workshop-path', WorkshopPathDto);
+
+/** Send the pre-filled workshop partner application (staff still approve it, spec 07). */
+export const sendWorkshopApplication = (
+  locale: string,
+  body: WorkshopApplyBody,
+): Promise<ApiResult<{ code: string; status: string }>> =>
+  authed(locale, '/ustaad/me/workshop-application', WorkshopSentDto, { method: 'POST', body });

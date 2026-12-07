@@ -9,6 +9,7 @@
  *   everyone (default off) · customers the admin approved (default on) · verified Ustaad members (default on).
  * The COD cap, the PIN's COD rule and customer blocks still apply on top, then the minimum order and pieces.
  */
+import { PERK_MIN_LEVELS, ustaadPerkProblem } from './ustaad/ladder';
 
 /** Why a signed-in customer asks for cash on delivery (customer's choice; free text is only an extra note). */
 export const COD_REQUEST_REASONS = [
@@ -78,7 +79,7 @@ export interface CodSwitches {
   everyone: boolean;
   approved: boolean;
   ustaad: boolean;
-  /** 0 = any verified Ustaad level (Naya and up), 1 = Pakka, 2 = Bada, 3 = Master. */
+  /** 0 = Karigar and up (code `naya`), 1 = Ustaad (`pakka`), 2 = Bada Ustaad (`bada`), 3 = Garage Malik (`master`). */
   ustaadMinLevel: number;
 }
 
@@ -126,12 +127,11 @@ export interface CodEligibility {
 }
 
 function ustaadProblem(m: CodUstaadFacts | null, minLevel: number, now: Date): CodPersonReason | null {
-  if (!m || m.status === 'left') return 'ustaad_not_member';
-  // Banned or restricted members, minor-report reviews and frozen perks (spec 23 SR-2, § 13) get no perk.
-  const frozen = m.perksFrozenUntil !== null && m.perksFrozenUntil.getTime() > now.getTime();
-  if (m.verificationState !== 'verified' || m.status !== 'active' || m.restrictedMode !== 'none' || frozen)
-    return 'ustaad_not_verified';
-  return ustaadLevelMeets(m.level, minLevel) ? null : 'ustaad_level_low';
+  // The shared ladder gate (spec 23 § 9.2): banned, restricted, minor-report reviews and frozen perks get no perk.
+  const problem = ustaadPerkProblem(m, PERK_MIN_LEVELS[Math.min(Math.max(minLevel, 0), 3)] ?? 'naya', now);
+  if (problem === 'not_member') return 'ustaad_not_member';
+  if (problem === 'not_verified') return 'ustaad_not_verified';
+  return problem === 'level_low' ? 'ustaad_level_low' : null;
 }
 
 /** Personal eligibility. Order: everyone → sign-in → approval → Ustaad → the one next action. */

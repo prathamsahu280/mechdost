@@ -1080,7 +1080,7 @@ can't find so user can select others and then type it".
 | 24  | ~~Notification priority per kind editable by admin~~ **Closed 2026-11-25: user ruled no; the code constant stays**                                                                                                                                                                                               | Keep the constant until ops asks; then a per-kind override table read by `queueNotice`                    | After the first week of real use                                                          |
 | 25  | Ustaad Network: udhaar / credit for mechanics (founder 2026-11-26: decide later; RBI digital lending rules apply)                                                                                                                                                                                                | Only through a licensed lending partner or MechDost trade credit on its own invoices; never tied to Coins | Later                                                                                     |
 | 26  | Ustaad Network: job card and GST invoice for mechanics who are not workshop partners (founder 2026-11-26: decide later)                                                                                                                                                                                          | Reuse the workshop job card (spec 06)                                                                     | Later                                                                                     |
-| 27  | Trade prices for verified mechanics (founder 2026-11-26: decide later; spec 07 only pre-fills GSTIN today)                                                                                                                                                                                                       | MechDost sets a trade price per variant per city; shop payout unchanged                                   | Later                                                                                     |
+| 27  | ~~Trade prices for verified mechanics~~ **Closed 2026-12-08 (founder): built as the admin-configurable "mechanic price on parts" (spec 07), switched off per city until the discount is set (Q-LADDER-1)**                                                                                                       | MechDost sets a trade price per variant per city; shop payout unchanged                                   | Later                                                                                     |
 | 28  | Ustaad Network: certificate upload as a verification proof (founder 2026-11-26: not decided)                                                                                                                                                                                                                     | Off; owner attestation + vouches + staff approval                                                         | Later                                                                                     |
 | 29  | Device list housekeeping (2026-11-28): purge ended or long-idle `user_sessions` rows after N days; drop the old unused `sessions` table; monthly refresh of the DB-IP file by a timer instead of by hand                                                                                                         | Keep rows; leave the old table; refresh by hand (deploy runbook)                                          | Row growth is small; no data is lost by waiting                                           |
 | 30  | Mechanic network member: a "travel radius" column on `ustaad_members` (2/5/10/20 km, a Me setting), filled from the application at join (2026-12-01; today the radius lives on the application and the invite prefill)                                                                                           | Keep it on the application only                                                                           | Needs a member migration, the Me settings screen and discovery use; not needed for launch |
@@ -5837,3 +5837,48 @@ seconds }`, `ustaad_voice_used { screen, mode, words? }` (count only), `ustaad_v
   hi.json: add new keys (`ustaad.voice.*`, `ustaad.admin.*_voice_first|dictation`), never edit existing strings."
 - The "2026-12-08 — Mechanic Network: Hunar Points …" entry named in the brief is not on this branch's base
   (30e66b7b); nothing here depends on it.
+
+## 2026-12-08 — Five-level ladder with unlocks, mechanic price on parts, Garage Malik fast track (builder, details of the founder entry above)
+
+- **Mapping, no member migration:** the six stored codes stay. `apprentice` → Chhotu, `ustaad_pending` → "Karigar · to
+  verify", `naya` → Karigar, `pakka` → Ustaad, `bada` → Bada Ustaad, `master` → Garage Malik (`ladderStep()` in
+  `packages/shared/src/ustaad/ladder.ts`). The order is unchanged, so the level machine, the engine, `ustaad_level_reached`
+  and every CHECK keep working. Migration 0149 only renames the **seeded** level-rule names/perks and the tutorial
+  "levels" card where they still hold the seed text (an admin edit is never overwritten). Cost if wrong: none for data.
+- **Karigar needs an approved verification before answering** (founder): `canAnswerQuestions({level,
+verificationState}, {minLevel, apprenticeCanAnswer})`; a pending Karigar can no longer answer (it could before).
+  `qa.apprentice_can_answer` keeps its key but now needs a verification too.
+- **Unlocks are settings:** `ustaad.perks.answer_min_level` (naya), `apply_jobs_min_level` (naya),
+  `mechanic_price_min_level` (bada), `credit_min_level` (bada), `workshop_min_level` (master), `post_jobs_min_level`
+  (master), `member_jobs_enabled` (on); teaching reuses `ustaad.verify.vouch_min_level` (pakka); cash on delivery keeps
+  `checkout.cod_ustaad_min_level` (0 Karigar … 3 Garage Malik). One pure gate `ustaadPerkProblem` (verified, active,
+  unrestricted, not frozen, level) for COD, mechanic price, credit, workshop path and self-posted jobs.
+- **Applying for jobs now needs a verified Karigar** (founder's ladder: Karigar "apply for jobs"). Before, any active
+  member could apply. Queued Q-LADDER-3 in case Chhotu helpers should still apply for helper jobs; the admin can't lower
+  it below Karigar today (the setting starts at Karigar).
+- **"Teach Chhotus"** = give a verification vouch and count as the recommendation in Karigar group B (existing features,
+  from Ustaad level). No member-made Learn content (moderation, copyright). Q-LADDER-2.
+- **Verified badge at Ustaad:** shown as an unlock line ("Verified Ustaad badge on your card") and the Ustaad emblem; the
+  identity tick stays for every verified member (hiding a trust signal from verified Karigars would mislead).
+- **Mechanic price on parts** (spec 07): per-city switch (off) + discount bp (500), floored at the shop's approved price,
+  server-side in `quoteInternal` (re-checked by `placeOrder`), snapshot `price_source = 'mechanic'` +
+  `list_unit_paise`. No per-category overrides yet (Q-LADDER-4). Cost if wrong: MechDost margin only, never below cost.
+- **Garage Malik:** "Open your workshop on MechDost" sends a `partner_applications` row (kind `garage`, `source =
+'ustaad'`, fast-track label for staff); jobs may be posted with no business employer by a member passing
+  `post_jobs_min_level` (CHECK `ustaad_jobs_one_employer` relaxed to "at most one").
+- **Credit gate for the credit build:** `ustaad.perks.credit_min_level` + `ustaadPerkProblem`; the ladder shows credit as
+  "coming soon" until that build sets `creditOn` from its switch (`ladderUnlocksFor`).
+- **Advisor brief (key lines):** "Keep the codes, change the labels: data and analytics history stay." "Reuse the admin
+  price rule, never a parallel price list; never below the shop's price." "Money perks ship off until the founder sets the
+  number." "No stacked modals: the workshop path is its own page." "Every new string in en + hi; Hindi says Hunar/हुनर."
+
+### 2026-12-08 — Security review fixes on the ladder branch (independent review, before merge)
+
+- **M1/M2:** a self-posted job's employer is kind `member`, labelled "Verified mechanic", never "Verified garage"; the
+  free-text garage name only when the member shows it on their card, else a neutral label, never the personal name.
+- **L1:** migration (renumbered **0149**) adds its CHECKs `NOT VALID` and validates them in separate statements.
+- **L2:** `applyToUstaadJob` runs the blocked and visibility 404s before the level 403.
+- **L3:** partial unique index: one open workshop application (`kind = 'garage'`) per account.
+- **L6:** coupons and Coins never take a mechanic price line below the shop's price (per-line coupon caps, Coins on
+  `discountablePaise`). Cost if wrong: a mechanic gets a smaller coupon on mechanic lines; MechDost never pays a shop
+  more than the line brought in.

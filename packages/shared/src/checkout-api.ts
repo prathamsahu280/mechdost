@@ -19,6 +19,8 @@ export const CheckoutQuoteDto = z.object({
       qty: z.number().int(),
       name: z.string().nullable(),
       unitPaise: z.number().int().nullable(),
+      /** Mechanic price lines (founder 2026-12-08): the regular price per unit; null otherwise, absent from an older API. */
+      listUnitPaise: z.number().int().nullable().optional(),
       mrpPaise: z.number().int().nullable(),
       totalPaise: z.number().int().nullable(),
       group: z.number().int().nullable(),
@@ -56,6 +58,25 @@ export const CheckoutQuoteDto = z.object({
   cod: QuoteCodDto,
   /** "Your savings" estimate (decision 2026-11-26); null when switched off, absent from an older API. */
   savingsEstimate: SavingsEstimateDto.nullable().optional(),
+  /**
+   * Mechanic price on parts (founder 2026-12-08; spec 07): null when the city has it off, absent from an older API.
+   * `problem` says why this person does not get it (verified Bada Ustaad and up by default).
+   */
+  /**
+   * The Coins base (security review L6, 2026-12-08): the subtotal, with a mechanic price line counted only for its
+   * margin above the shop's price. Absent from an older API = the subtotal.
+   */
+  discountablePaise: z.number().int().optional(),
+  mechanicPrice: z
+    .object({
+      applied: z.boolean(),
+      savedPaise: z.number().int(),
+      discountBp: z.number().int(),
+      minLevel: z.enum(['naya', 'pakka', 'bada', 'master']),
+      problem: z.enum(['not_member', 'not_verified', 'level_low', 'off', 'signed_out']).nullable(),
+    })
+    .nullable()
+    .optional(),
 });
 export type CheckoutQuote = z.infer<typeof CheckoutQuoteDto>;
 

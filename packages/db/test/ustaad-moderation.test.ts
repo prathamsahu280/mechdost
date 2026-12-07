@@ -214,6 +214,11 @@ describe('screen in Q&A (F2 replaces the stub)', () => {
       hideGarage: true,
       idemKey: key(),
     });
+    // Karigar answers only after a verification (founder 2026-12-08).
+    await db
+      .update(s.ustaadMembers)
+      .set({ verificationState: 'verified' })
+      .where(eq(s.ustaadMembers.id, author.memberId));
     const a = await answerUstaadQuestion(t(), author, q.code, {
       body: 'Pehle 200 rupay ramesh@ybl pe bhejo',
       correction: 'none',

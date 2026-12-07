@@ -31,6 +31,23 @@ export function ladderState(mine: UstaadLevel, step: UstaadLevel): 'done' | 'cur
   return a > b ? 'done' : 'next';
 }
 
+/**
+ * One ladder unlock for this member (founder 2026-12-08): `soon` while the admin has it switched off, `open` when the
+ * member is at or above its level (and verified, unless it is a Chhotu unlock), else `locked`. The server enforces it
+ * again on every use; this only explains.
+ */
+export function unlockState(i: {
+  current: UstaadLevel;
+  verified: boolean;
+  level: UstaadLevel;
+  on: boolean;
+}): 'open' | 'locked' | 'soon' {
+  if (!i.on) return 'soon';
+  if (ladderState(i.current, i.level) === 'next') return 'locked';
+  if (i.level !== 'apprentice' && !i.verified) return 'locked';
+  return 'open';
+}
+
 /** The card facts the progress helpers read (a subset of `MyCard`, so tests need no full fixture). */
 export interface LadderInput {
   current: UstaadLevel;

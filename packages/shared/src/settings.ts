@@ -18,12 +18,20 @@ export const OPERATIONAL_SETTINGS = {
   /**
    * Who may pay cash on delivery (founder ruling 2026-11-26; `cod-eligibility.ts`). Three independent routes, per
    * city with the global value as fallback: everyone (off: turning it on brings back COD for every customer),
-   * customers the admin approved, verified Ustaad Network members (with a minimum level: 0 Naya … 3 Master).
+   * customers the admin approved, verified Mechanic Network members (with a minimum level: 0 Karigar, 1 Ustaad, 2 Bada Ustaad, 3 Garage Malik).
    */
   'checkout.cod_everyone': { kind: 'boolean', default: false },
   'checkout.cod_approved_customers': { kind: 'boolean', default: true },
   'checkout.cod_ustaad_verified': { kind: 'boolean', default: true },
   'checkout.cod_ustaad_min_level': { kind: 'int', min: 0, max: 3, default: 0 },
+  /**
+   * Mechanic price on parts (founder 2026-12-08, closes PENDING #27; spec 07 § Mechanic price): a verified Mechanic
+   * Network member at or above `ustaad.perks.mechanic_price_min_level` (default Bada Ustaad) pays the customer price
+   * less this discount (basis points), never below what the shop is paid. Off until the founder sets the discount
+   * (Q-LADDER-1).
+   */
+  'checkout.mechanic_price_enabled': { kind: 'boolean', default: false },
+  'checkout.mechanic_price_discount_bp': { kind: 'int', min: 0, max: 3000, default: 500 },
   /** For eligible customers: smallest cash order (paise, what is paid at the door) and fewest pieces (0/1 = off). */
   'checkout.cod_min_order_paise': { kind: 'int', min: 0, max: 10_000_000, default: 0 },
   'checkout.cod_min_items': { kind: 'int', min: 1, max: 99, default: 1 },

@@ -241,7 +241,8 @@ export interface ServerEventProps
   partner_status_checked: { found: boolean };
   partner_application_submitted: {
     kind: string;
-    source: 'public' | 'invite';
+    /** `ustaad`: a Garage Malik's pre-filled workshop application (founder 2026-12-08). */
+    source: 'public' | 'invite' | 'ustaad';
     gstStatus: string;
     products: number;
     locationSource: string;
@@ -430,6 +431,11 @@ export interface ServerEventProps
   shop_team_member_removed: { shopId: string };
   /** MechDost Coins (spec 20): counts and codes only; `customerId` is the pseudonymous account id. */
   coins_redeemed: { orderCode: string; coins: number; discountPaise: number };
+  /**
+   * Mechanic price on parts (founder 2026-12-08; spec 07): an order placed with the mechanic price on `lines` lines.
+   * Counts and paise only; `customerId` is the pseudonymous account id.
+   */
+  mechanic_price_applied: { orderCode: string; lines: number; savedPaise: number; discountBp: number };
   coins_restored: { orderCode: string; coins: number };
   coins_reward_created: { rewardId: string; source: string; coins: number; unlockDays: number };
   coins_earned: { rewardId: string; source: string; coins: number };

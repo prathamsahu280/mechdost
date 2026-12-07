@@ -77,3 +77,4 @@ export * from './analytics';
 export * from './viewer';
 // Area leaderboard and Ustaad of the Month (founder 2026-12-08).
 export * from './recognition';
+export * from './workshop-path';

@@ -8,6 +8,8 @@ import type { UstaadMemberStatus } from '@mechdost/shared/ustaad/codes';
 import type { MyCard } from '@mechdost/shared/ustaad/dto/verification';
 import { shownIzzat } from '@mechdost/shared/ustaad/izzat';
 import { DEFAULT_LEVEL_RULES, qualifiedFollowers } from '@mechdost/shared/ustaad/levels';
+import { ladderUnlocks } from '@mechdost/shared/ustaad/ladder';
+import { OPERATIONAL_SETTINGS } from '@mechdost/shared/settings';
 import { badgeProgress } from '@mechdost/shared/ustaad/medals';
 import {
   users,
@@ -27,12 +29,71 @@ import type { Tx } from '../orders';
 import { badgeFacts, ustaadSpecialitySteps } from './maintenance';
 import { ustaadMemberOfUser } from './members';
 import { readUstaadSettingValues } from './settings';
+import { citySettingValues } from '../mechanic-price';
 
 /** Counts above 1,000 are rounded on cards ("1.2k", spec 23 § 9.2); the exact number below. */
 export function roundedCount(n: number): string {
   if (n < 1000) return String(n);
   const k = Math.floor(n / 100) / 10;
   return `${String(k)}k`;
+}
+
+/** The ladder sheet's unlock rows for this member's city (founder 2026-12-08): network settings + city checkout rules. */
+async function ladderUnlocksFor(
+  tx: Tx,
+  memberId: string,
+): Promise<{ unlocks: MyCard['unlocks']; mechanicDiscountBp: number | null }> {
+  const [m] = await tx
+    .select({ cityId: ustaadMembers.cityId })
+    .from(ustaadMembers)
+    .where(eq(ustaadMembers.id, memberId))
+    .limit(1);
+  const u = await readUstaadSettingValues(tx, [
+    'ustaad.perks.answer_min_level',
+    'ustaad.perks.apply_jobs_min_level',
+    'ustaad.verify.vouch_min_level',
+    'ustaad.perks.mechanic_price_min_level',
+    'ustaad.perks.credit_min_level',
+    'ustaad.perks.workshop_min_level',
+    'ustaad.perks.post_jobs_min_level',
+    'ustaad.perks.member_jobs_enabled',
+  ]);
+  const c = m
+    ? await citySettingValues(tx, m.cityId, [
+        'checkout.cod_ustaad_verified',
+        'checkout.cod_ustaad_min_level',
+        'checkout.mechanic_price_enabled',
+        'checkout.mechanic_price_discount_bp',
+      ])
+    : new Map<string, unknown>();
+  const S = OPERATIONAL_SETTINGS;
+  const flag = (k: 'checkout.cod_ustaad_verified' | 'checkout.mechanic_price_enabled') => {
+    const v = c.get(k);
+    return typeof v === 'boolean' ? v : S[k].default;
+  };
+  const codMin = c.get('checkout.cod_ustaad_min_level');
+  const bp = c.get('checkout.mechanic_price_discount_bp');
+  const discountBp = typeof bp === 'number' ? bp : S['checkout.mechanic_price_discount_bp'].default;
+  const mechanicOn = flag('checkout.mechanic_price_enabled') && discountBp > 0;
+  return {
+    unlocks: ladderUnlocks({
+      answer: u['ustaad.perks.answer_min_level'],
+      applyJobs: u['ustaad.perks.apply_jobs_min_level'],
+      teach: u['ustaad.verify.vouch_min_level'],
+      codMinIndex: typeof codMin === 'number' ? codMin : S['checkout.cod_ustaad_min_level'].default,
+      codOn: flag('checkout.cod_ustaad_verified'),
+      mechanicPrice: u['ustaad.perks.mechanic_price_min_level'],
+      mechanicPriceOn: mechanicOn,
+      credit: u['ustaad.perks.credit_min_level'],
+      // 7-day credit ships switched off with a ₹0 limit (decision 2026-12-08); the credit build turns this on from
+      // its own switch.
+      creditOn: false,
+      openWorkshop: u['ustaad.perks.workshop_min_level'],
+      postJobs: u['ustaad.perks.post_jobs_min_level'],
+      memberJobsOn: u['ustaad.perks.member_jobs_enabled'] === true,
+    }),
+    mechanicDiscountBp: mechanicOn ? discountBp : null,
+  };
 }
 
 export async function ustaadMyCard(tx: Tx, userId: string, lang: 'hi' | 'en'): Promise<MyCard> {
@@ -164,8 +225,11 @@ export async function ustaadMyCard(tx: Tx, userId: string, lang: 'hi' | 'en'): P
         ? { step: sp.next.step, best: sp.next.best, askers: sp.next.askers }
         : null,
   }));
+  const { unlocks, mechanicDiscountBp } = await ladderUnlocksFor(tx, member.id);
   return {
     member,
+    unlocks,
+    mechanicDiscountBp,
     specialities,
     helpedThisWeek: helped?.n ?? 0,
     photosEnabled:

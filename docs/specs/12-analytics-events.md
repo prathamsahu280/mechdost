@@ -615,3 +615,14 @@ excluded, closed }`, `admin_ustaad_month_image_downloaded { format }` (`portrait
 `admin_ustaad_month_pick`. Server (event store + `ustaad_events`, `audit_log` for staff): `ustaad_month_winner_picked
 { awardId, memberId, cityId, month, coins, shortlistRank }`, `ustaad_month_consent_answered { awardId, granted }`;
 the Coins grant writes `coin_ledger` (`adjust`, reason code `ustaad_of_month`) with `audit_log` `coins.granted`.
+
+## Five-level ladder and mechanic price (2026-12-08, spec 23 § 9.2, spec 07 § Mechanic price)
+
+Client (strict schemas, `USTAAD_CLIENT_EVENT_SCHEMAS`): `ustaad_ladder_opened {step: chhotu|karigar|ustaad|bada_ustaad|
+garage_malik, from: card|me}` (the level sheet opened), `ustaad_unlock_tapped {unlock (LADDER_UNLOCKS code), locked}`
+(an unlock row's link: "Open your workshop", "Post a job"), `ustaad_workshop_path_opened {eligible}` (the "Open your
+workshop on MechDost" page loaded). Server: `ustaad_workshop_applied {memberId, level}` (the pre-filled workshop
+application sent), `mechanic_price_applied {orderCode, lines, savedPaise, discountBp}` (an order placed with the mechanic
+price on parts; paise and counts only), and `partner_application_submitted.source` gains `ustaad` (Garage Malik fast
+track). `ustaad_level_reached {level}` keeps the stored level codes (`naya` = Karigar … `master` = Garage Malik), so its
+history stays comparable. No names, phones, PINs or text in any of them.

@@ -18,6 +18,8 @@ import {
   USTAAD_VOUCH_STATUSES,
 } from '../../state/ustaad-verification';
 import { MemberViewDto } from './members';
+import { WORKSHOP_APPLICANT_ROLES } from '../../partner-codes';
+import { LADDER_UNLOCKS } from '../ladder';
 
 const REQUESTABLE = ['naya', 'pakka', 'bada', 'master'] as const;
 const version = z.number().int().min(1);
@@ -273,8 +275,46 @@ export const MyCardDto = z.object({
     }),
   ),
   current: z.enum(USTAAD_LEVELS),
+  /**
+   * The five-level ladder's unlocks (founder 2026-12-08; `ladder.ts`): each one with the level code it opens at (admin
+   * settings) and whether it is switched on. Absent from an older API (the sheet then shows the rule groups only).
+   */
+  unlocks: z
+    .array(z.object({ unlock: z.enum(LADDER_UNLOCKS), level: z.enum(USTAAD_LEVELS), on: z.boolean() }))
+    .optional(),
+  /** The member city's mechanic price discount (basis points) for the perk text; null while it is off. */
+  mechanicDiscountBp: z.number().int().min(0).nullable().optional(),
 });
 export type MyCard = z.infer<typeof MyCardDto>;
+
+// ── Garage Malik: "Open your workshop on MechDost" (founder 2026-12-08) ───────────────────────────────────────
+
+/** `GET /ustaad/me/workshop-path`: the gate, the pre-filled fields and any workshop application already sent. */
+export const WorkshopPathDto = z.object({
+  /** Null = may send; otherwise why not. */
+  problem: z.enum(['not_member', 'not_verified', 'level_low']).nullable(),
+  minLevel: z.enum(USTAAD_LEVELS),
+  prefill: z.object({
+    name: z.string(),
+    garageName: z.string().nullable(),
+    pincode: z.string(),
+    yearsClaimed: z.number().int(),
+  }),
+  existing: z.object({ code: z.string(), status: z.string() }).nullable(),
+});
+export type WorkshopPath = z.infer<typeof WorkshopPathDto>;
+
+/** `POST /ustaad/me/workshop-application`: the member confirms the pre-filled fields (strict, no mass assignment). */
+export const WorkshopApplyDto = z
+  .object({
+    garageName: z.string().trim().min(2).max(160),
+    pincode: z.string().regex(/^[1-9][0-9]{5}$/),
+    applicantRole: z.enum(WORKSHOP_APPLICANT_ROLES),
+    consent: z.literal(true),
+  })
+  .strict();
+export type WorkshopApplyBody = z.infer<typeof WorkshopApplyDto>;
+export const WorkshopSentDto = z.object({ code: z.string(), status: z.string() });
 
 /** `GET /admin/ustaad/verifications/open-count` (Partners › Applications notice, spec 23 § 4a): city scoped. */
 export const VerificationOpenCountDto = z.object({

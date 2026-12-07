@@ -18,6 +18,7 @@ import type { AddressFieldKey } from '../ui/address-fields';
 import { track } from '@/lib/analytics';
 import { armReceipt } from '@/lib/receipt/arm';
 import { formatPrice } from '@/lib/format';
+import { MechanicPriceNote } from './mechanic-price-note';
 import { coinBalanceOf, redeemCoins, useCoins } from '@/demo/coins';
 import { customerAllowed, useCustomerBlocks } from '@/demo/customer-blocks';
 import { findAccount, useSession } from '@/demo/session-state';
@@ -216,10 +217,11 @@ export function CheckoutForm() {
       : null;
   const demoCoins = useCoins(coinAccount);
   const balance = realData ? (apiCoins?.balance ?? 0) : demoCoins.balance;
-  // Coins come after the coupon: on what the products cost once the coupon's share is off (spec 20).
+  // Coins come after the coupon: on what the products cost once the coupon's share is off (spec 20). A mechanic price
+  // line counts only its margin above the shop's price (`discountablePaise`, the server's own base).
   const redemption = coinRedemption(
     balance,
-    subtotalPaise - couponProducts,
+    Math.max(0, (pricing.quote?.discountablePaise ?? subtotalPaise) - couponProducts),
     realData ? (apiCoins?.rules ?? { ...coinRulesFrom(settings), maxRedeemBp: 0 }) : coinRulesFrom(settings),
   );
   const [useCoinsOn, setUseCoinsOn] = useState(false);
@@ -1009,16 +1011,20 @@ export function CheckoutForm() {
       <aside className="rounded-card border border-line-card bg-surface p-6 shadow-card">
         <h2 className="font-heading text-lg font-extrabold text-ink">{cartT('summary')}</h2>
         <ul className="mt-3 space-y-2 text-sm">
-          {priced.map(({ product, qty, linePaise }) => (
+          {priced.map(({ product, qty, linePaise, listPricePaise }) => (
             <li key={product.slug} className="flex justify-between gap-3">
               <span className="text-ink">
                 {productNameFor(product.slug, product.name, locale)}{' '}
                 <span className="text-muted">× {qty}</span>
+                {listPricePaise ? (
+                  <span className="mt-0.5 block text-xs font-bold text-success">{t('mechanicPriceTag')}</span>
+                ) : null}
               </span>
               <span className="font-bold text-ink">{formatPrice(linePaise)}</span>
             </li>
           ))}
         </ul>
+        <MechanicPriceNote price={pricing.quote?.mechanicPrice} />
         <dl className="mt-4 space-y-2 border-t border-line pt-3 text-sm">
           <div className="flex justify-between">
             <dt className="text-muted">{cartT('subtotal')}</dt>
