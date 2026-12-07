@@ -123,6 +123,8 @@ export const USTAAD_BADGE_RULE_KINDS = [
   'first_question',
   'first_answer',
   'founding',
+  /** Given by staff through its own flow (Ustaad of the Month, 2026-12-08); the badge job never awards it. */
+  'staff_award',
 ] as const;
 
 export const USTAAD_EVENT_ENTITIES = [

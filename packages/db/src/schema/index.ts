@@ -24,6 +24,7 @@ export * from './ustaad-graph';
 export * from './ustaad-local';
 export * from './ustaad-jobs';
 export * from './ustaad-moderation';
+export * from './ustaad-recognition';
 export * from './ustaad-saved';
 export * from './ustaad-whatsapp';
 export * from './savings';

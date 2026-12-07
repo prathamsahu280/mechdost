@@ -27,6 +27,8 @@ export const BadgeRuleDto = z.discriminatedUnion('kind', [
   z.object({ schema_version: v1, kind: z.literal('first_question') }),
   z.object({ schema_version: v1, kind: z.literal('first_answer') }),
   z.object({ schema_version: v1, kind: z.literal('founding') }),
+  // Ustaad of the Month (2026-12-08): awarded by the pick, never by this job.
+  z.object({ schema_version: v1, kind: z.literal('staff_award') }),
 ]);
 export type BadgeRule = z.infer<typeof BadgeRuleDto>;
 
@@ -50,6 +52,8 @@ function met(r: BadgeRule, f: BadgeFacts): boolean {
       return f.answers >= 1;
     case 'founding':
       return f.founding;
+    case 'staff_award':
+      return false;
     case 'best_answers_with_tag':
       return (f.bestAnswersByTag[r.tag] ?? 0) >= r.count;
     case 'helpful_answers_in_segment':

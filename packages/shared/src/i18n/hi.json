@@ -5144,7 +5144,7 @@
     },
     "ustaad_month_winner": {
       "title": "आप महीने के उस्ताद हो!",
-      "body": "{city} में {month} के महीने के उस्ताद। आपके खाते में {coins} MechDost Coins आ गए।"
+      "body": "{month} के महीने के उस्ताद आप हो। आपके खाते में {coins} MechDost Coins आ गए।"
     }
   },
   "adminNotices": {

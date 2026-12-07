@@ -227,6 +227,9 @@ const USTAAD_NONE = [
   // WhatsApp AI auto-reply (migration 0145): worker only.
   'whatsapp_ai_threads',
   'whatsapp_ai_replies',
+  // Area leaderboard and Ustaad of the Month (2026-12-08): API only.
+  'ustaad_hunar_monthly',
+  'ustaad_month_awards',
   'analytics_daily',
   // Network analytics (migration 0140): API and worker only.
   'ustaad_analytics_daily',

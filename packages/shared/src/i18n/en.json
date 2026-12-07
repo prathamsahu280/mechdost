@@ -5144,7 +5144,7 @@
     },
     "ustaad_month_winner": {
       "title": "You are Ustaad of the Month!",
-      "body": "Ustaad of the Month for {month} in {city}. {coins} MechDost Coins are in your account."
+      "body": "Ustaad of the Month for {month}. {coins} MechDost Coins are in your account."
     }
   },
   "adminNotices": {

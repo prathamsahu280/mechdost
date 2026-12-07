@@ -103,6 +103,9 @@ const SPEC_TABLES = [
   // Network analytics (founder 2026-12-02, migration 0140).
   'ustaad_analytics_daily',
   'ustaad_member_active_days',
+  // Area leaderboard and Ustaad of the Month (founder 2026-12-08).
+  'ustaad_hunar_monthly',
+  'ustaad_month_awards',
 ];
 
 async function rejects(p: Promise<unknown>, code?: string): Promise<void> {

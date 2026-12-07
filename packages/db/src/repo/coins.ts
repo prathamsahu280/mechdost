@@ -6,6 +6,7 @@ import {
   orderRewardCoins,
   splitCoins,
   type CoinAdjustReason,
+  type CoinGrantReason,
   type CoinLedgerKind,
   type CoinReasonCode,
   type CoinRewardCancelReason,
@@ -902,6 +903,45 @@ export async function adjustCoins(
         props: { customerId: input.userId, delta: input.delta, reasonCode: input.reasonCode },
       });
     return entry;
+  });
+}
+
+/**
+ * A staff grant with its own flow and permission (Ustaad of the Month, spec 23 § 9.8; spec 20 "Staff grants"): kind
+ * `adjust`, a fixed reason code, the deciding staff member as `created_by`, audited, discount-only coins with the usual
+ * expiry. Not the manual adjust screen: no daily cap, the amount comes from an admin setting the caller read. Replays
+ * with the same key return the first entry; never to the staff member's own account.
+ */
+export async function grantStaffCoins(
+  db: Tx,
+  input: {
+    userId: string;
+    coins: number;
+    reasonCode: CoinGrantReason;
+    reason: string;
+    idemKey: string;
+    staffUserId: string;
+  },
+): Promise<CoinEntry> {
+  if (!Number.isInteger(input.coins) || input.coins <= 0 || input.coins > 5_000)
+    throw new ValidationError('A grant is a whole number from 1 to 5,000', 'COINS_AMOUNT');
+  if (input.userId === input.staffUserId)
+    throw new ForbiddenError('Staff cannot change their own coins', 'COINS_SELF');
+  const rules = await coinSettings(db);
+  return apply(db, {
+    userId: input.userId,
+    delta: input.coins,
+    kind: 'adjust',
+    reason: input.reason,
+    reasonCode: input.reasonCode,
+    idemKey: input.idemKey,
+    createdBy: input.staffUserId,
+    expiresAt: expiryFrom(rules.expiryDays),
+    audit: {
+      actorUserId: input.staffUserId,
+      action: 'coins.granted',
+      after: { reasonCode: input.reasonCode, customerId: input.userId, coins: input.coins },
+    },
   });
 }
 

@@ -547,7 +547,7 @@ export const NOTICE_CATALOGUE = {
     category: T,
     entity: 'ustaad',
     audience: 'member',
-    text: ['month', 'city', 'coins'],
+    text: ['month', 'coins'],
     link: at('/ustaad'),
   }),
   'ustaad.badge_earned': def({
