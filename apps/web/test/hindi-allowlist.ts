@@ -27,6 +27,8 @@ import { SEEDED_ACCOUNTS } from '../src/demo/session';
 // Cloudflare, Supabase, Resend: the providers named on Admin → Usage & limits (2026-11-26).
 const OUR_BRANDS = [
   'MechDost',
+  // Uptime: the fleet programme's brand name, "MechDost Uptime" (/business/fleets, design 2026-11-22).
+  'Uptime',
   'WhatsApp',
   'Meta',
   'Razorpay',
