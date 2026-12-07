@@ -14,7 +14,6 @@ import {
   partsFromSaved,
   splitAddressLine,
 } from '@mechdost/shared/address-parts';
-import dynamic from 'next/dynamic';
 import type { AddressFieldKey } from '../ui/address-fields';
 import { track } from '@/lib/analytics';
 import { armReceipt } from '@/lib/receipt/arm';
@@ -100,12 +99,10 @@ const PIN = /^[1-9]\d{5}$/;
 
 /**
  * The address in parts loads with the form's first paint but outside the checkout's first-load JS (budget 180 KB gz,
- * spec 16: the address-in-parts fields took /checkout to 180.3 KB). The placeholder keeps their height (no shift).
+ * spec 16: the address-in-parts fields took /checkout to 180.3 KB). React `lazy` (already in this chunk) rather than
+ * next/dynamic, whose loader added weight of its own (180.5 KB). The placeholder keeps their height (no shift).
  */
-const AddressFields = dynamic(() => import('../ui/address-fields').then((m) => m.AddressFields), {
-  ssr: false,
-  loading: () => <div aria-hidden="true" className="min-h-[16rem]" />,
-});
+const AddressFields = lazy(() => import('../ui/address-fields').then((m) => ({ default: m.AddressFields })));
 
 export function CheckoutForm() {
   const t = useTranslations('checkout');
@@ -694,24 +691,26 @@ export function CheckoutForm() {
           </div>
           <fieldset className="min-[600px]:col-span-2">
             <legend className="mb-2 text-sm font-bold text-ink">{t('address')}</legend>
-            <AddressFields
-              // A picked saved address refills every part.
-              key={`address-${pickKey}`}
-              idPrefix="checkout"
-              initial={prefill}
-              errors={{
-                house: errors.house,
-                street: errors.street,
-                landmark: errors.landmark,
-                pincode: errors.pincode,
-              }}
-              onEdit={(k) => {
-                if (errors[k]) setErrors(({ [k]: _cleared, ...rest }) => rest);
-              }}
-              onPincodeChange={setTypedPin}
-              landmarkMax={120}
-              pinHint={<p className="mt-1 text-xs text-muted">{t('pincodeHint')}</p>}
-            />
+            <Suspense fallback={<div aria-hidden="true" className="min-h-[16rem]" />}>
+              <AddressFields
+                // A picked saved address refills every part.
+                key={`address-${pickKey}`}
+                idPrefix="checkout"
+                initial={prefill}
+                errors={{
+                  house: errors.house,
+                  street: errors.street,
+                  landmark: errors.landmark,
+                  pincode: errors.pincode,
+                }}
+                onEdit={(k) => {
+                  if (errors[k]) setErrors(({ [k]: _cleared, ...rest }) => rest);
+                }}
+                onPincodeChange={setTypedPin}
+                landmarkMax={120}
+                pinHint={<p className="mt-1 text-xs text-muted">{t('pincodeHint')}</p>}
+              />
+            </Suspense>
           </fieldset>
           <fieldset>
             <legend className="text-sm font-bold text-ink">{t('payment')}</legend>
