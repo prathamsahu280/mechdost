@@ -54,6 +54,10 @@ export function startWorkerOps(
     roundMs?: number;
     /** The database did not answer: swap the pool for a fresh one before the next round. */
     onDbUnreachable?: () => Promise<void>;
+    /** The heartbeat's own database (live 2026-12-07: behind the round's ~10 readings on a 1-connection pool it timed out). */
+    heartbeatDb?: () => OpsRunnerDeps['db'];
+    /** A heartbeat failed: swap the heartbeat's own pool (never the round's, mid-round). */
+    onHeartbeatFailed?: () => Promise<void>;
     /** The heartbeat failed `stuckAfter` times in a row (default 3, one a minute): the process should restart. */
     onHeartbeatStuck?: () => void;
     stuckAfter?: number;
@@ -87,7 +91,9 @@ export function startWorkerOps(
   };
   const stuck = createStuckCounter(deps.stuckAfter ?? 3, () => deps.onHeartbeatStuck?.());
   const beat = () => {
-    void withDeadline(15_000, 'ops_heartbeat', () => beatOpsHeartbeat(deps.db, 'worker')).then(
+    void withDeadline(15_000, 'ops_heartbeat', () =>
+      beatOpsHeartbeat(deps.heartbeatDb?.() ?? deps.db, 'worker'),
+    ).then(
       () => {
         stuck.ok();
       },
@@ -95,7 +101,7 @@ export function startWorkerOps(
         log('warn', 'ops_heartbeat_failed', safeError(err));
         stuck.fail();
         // A dead connection is swapped for a fresh one before the next beat (live 2026-12-07); a restart is the last resort.
-        void deps.onDbUnreachable?.().catch(() => undefined);
+        void deps.onHeartbeatFailed?.().catch(() => undefined);
       },
     );
   };

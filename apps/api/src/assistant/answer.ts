@@ -44,6 +44,8 @@ export interface AnswerTurn {
 
 export interface AnswerInput {
   channel: AssistantChannel;
+  /** Step timing for diagnosis (live 2026-12-07: WhatsApp replies hung with no error); never affects the answer. */
+  onStep?: (step: string) => void;
   /** The conversation, oldest first; the last is the person's new message. */
   turns: readonly AnswerTurn[];
   /** Site language (links get `/hi` on the Hindi site; the style detector's tie-break). */
@@ -205,7 +207,9 @@ export async function answerQuestion(deps: AnswerDeps, input: AnswerInput): Prom
   }
 
   // 2. Caps, cheapest first; each answers with the hand-off.
+  input.onStep?.('caps_start');
   const settings = await runtime.settings();
+  input.onStep?.('settings');
   const userTurns = input.turns.filter((m) => m.role === 'user').length;
   if (userTurns > settings.maxTurns) return handoff('handoff', 'srv_max_turns');
   const capped = (cap: string) => {
@@ -213,6 +217,7 @@ export async function answerQuestion(deps: AnswerDeps, input: AnswerInput): Prom
     return handoff('capped', 'srv_capped');
   };
   if (!(await runtime.spend.allows(paiseToMicro(settings.dailyCostCapPaise)))) return capped('cost');
+  input.onStep?.('spend');
   if (!(await counter({ name: 'assistant_day', limit: settings.dailyMessages, windowSeconds: DAY }, 'site')))
     return capped('site_messages');
   if (
@@ -223,12 +228,14 @@ export async function answerQuestion(deps: AnswerDeps, input: AnswerInput): Prom
     ))
   )
     return capped('user_messages');
+  input.onStep?.('counters');
   const release = runtime.slots.tryAcquire();
   if (!release) return capped('busy');
 
   try {
     // 3. The model. Context block after the cached system prompt (never in it, never logged).
     const facts = input.userId ? await runtime.userFacts(input.userId) : null;
+    input.onStep?.('facts');
     const context = buildUserContext({
       style,
       facts,
@@ -262,6 +269,7 @@ export async function answerQuestion(deps: AnswerDeps, input: AnswerInput): Prom
       path,
     };
     const started = performance.now();
+    input.onStep?.('model_start');
     const r = await runAssistant(model, runtime.meter, {
       system: snap.system,
       messages,

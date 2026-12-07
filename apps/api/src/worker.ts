@@ -1057,6 +1057,12 @@ const opsPool = recyclingPool(() => {
   const c = createDb(config.databaseUrl, { max: 1, transactionPooler: true });
   return { db: c.db, close: () => c.sql.end({ timeout: 0 }) };
 });
+// The heartbeat has its own connection (live 2026-12-07: it queued behind the round's readings on `opsPool`, timed out,
+// and the swap that followed killed the round mid-way).
+const heartbeatPool = recyclingPool(() => {
+  const c = createDb(config.databaseUrl, { max: 1, transactionPooler: true });
+  return { db: c.db, close: () => c.sql.end({ timeout: 0 }) };
+});
 const opsSender = createOpsSender({ whatsapp: config.opsAlerts.whatsapp, email: config.email });
 const opsCollect = createReadingCollector({
   get db() {
@@ -1076,6 +1082,8 @@ const ops = startWorkerOps({
   env: { whatsappTo: config.opsAlerts.whatsappTo, emailTo: config.opsAlerts.emailTo },
   collect: async (now) => opsCollect(now),
   onDbUnreachable: () => opsPool.recycle(),
+  heartbeatDb: () => heartbeatPool.db,
+  onHeartbeatFailed: () => heartbeatPool.recycle(),
   // Three missed heartbeats in a row (3 min): the worker's connections are broken (founder 2026-12-07, WhatsApp
   // messages sat unhandled until a manual restart). Exit so Docker (`restart: unless-stopped`) starts it fresh.
   onHeartbeatStuck: () => {

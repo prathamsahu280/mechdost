@@ -64,3 +64,11 @@ describe('instant WhatsApp wake-up (founder 2026-12-07)', () => {
     expect(worker).toMatch(/runWhatsAppBridgeOnce\(\);\s*\}, 2000\)/);
   });
 });
+
+describe('ops heartbeat on its own connection (2026-12-07)', () => {
+  it('beats on heartbeatPool and swaps only that pool when a beat fails', () => {
+    expect(worker).toMatch(/const heartbeatPool = recyclingPool\(/);
+    expect(worker).toMatch(/heartbeatDb: \(\) => heartbeatPool\.db/);
+    expect(worker).toMatch(/onHeartbeatFailed: \(\) => heartbeatPool\.recycle\(\)/);
+  });
+});
