@@ -29,6 +29,9 @@ export function WorkshopPathScreen() {
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState<string | null>(null);
   const done = useRef<HTMLParagraphElement>(null);
+  const serverRef = useRef<HTMLParagraphElement>(null);
+  // Bumped on each failed submit: focus moves after the errors are rendered (aria-invalid + describedby first).
+  const [errorSeq, setErrorSeq] = useState(0);
 
   const load = useCallback(async () => {
     setFailed(false);
@@ -47,6 +50,19 @@ export function WorkshopPathScreen() {
   useEffect(() => {
     if (sent) done.current?.focus();
   }, [sent]);
+
+  useEffect(() => {
+    if (errorSeq === 0) return;
+    const first = (['garageName', 'pincode', 'applicantRole', 'consent'] as const).find((k) => errors[k]);
+    // The role group: focus its first radio (a real control with a visible ring), never the fieldset.
+    const id = first === 'applicantRole' ? 'ws-applicantRole-owner' : first ? `ws-${first}` : null;
+    if (id) document.getElementById(id)?.focus();
+    // Only on a new failed submit, not on every edit of `errors`.
+  }, [errorSeq]);
+
+  useEffect(() => {
+    if (serverError) serverRef.current?.focus();
+  }, [serverError]);
 
   if (failed)
     return (
@@ -74,7 +90,6 @@ export function WorkshopPathScreen() {
         <p
           ref={done}
           tabIndex={-1}
-          role="status"
           className="text-base text-ink outline-none focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus"
         >
           {sent
@@ -106,6 +121,7 @@ export function WorkshopPathScreen() {
 
   async function onSubmit(e: SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (sending) return;
     const data = new FormData(e.currentTarget);
     const text = (k: string) => {
       const v = data.get(k);
@@ -119,9 +135,8 @@ export function WorkshopPathScreen() {
     if (data.get('consent') !== 'on') next.consent = t('errConsent');
     setErrors(next);
     setServerError(null);
-    const first = Object.keys(next)[0];
-    if (first || !isWorkshopApplicantRole(role)) {
-      if (first) document.getElementById(`ws-${first}`)?.focus();
+    if (Object.keys(next).length > 0 || !isWorkshopApplicantRole(role)) {
+      setErrorSeq((n) => n + 1);
       return;
     }
     setSending(true);
@@ -146,9 +161,14 @@ export function WorkshopPathScreen() {
     'mt-1 min-h-12 w-full rounded-input border border-input-border bg-surface px-3 text-base text-ink aria-[invalid=true]:border-error';
   const aria = (id: Field) => ({
     id: `ws-${id}`,
+    'aria-required': true,
     'aria-invalid': errors[id] ? true : undefined,
     'aria-describedby': errors[id] ? `ws-${id}-error` : undefined,
   });
+  /** A corrected field loses its error at once (no stale "invalid" until the next submit). */
+  const clear = (id: Field) => {
+    if (errors[id]) setErrors(({ [id]: _gone, ...rest }) => rest);
+  };
   const err = (id: Field) =>
     errors[id] ? (
       <p id={`ws-${id}-error`} className="mt-1 text-sm font-bold text-error">
@@ -159,8 +179,14 @@ export function WorkshopPathScreen() {
   return (
     <form noValidate onSubmit={(e) => void onSubmit(e)} className={`${panel} grid gap-5`}>
       <p className="text-sm font-bold text-accent-soft-text">{t('fastTrack')}</p>
+      <p className="text-sm text-muted">{t('allRequired')}</p>
       {serverError ? (
-        <p role="alert" className="rounded-lg bg-warning-bg px-3 py-2 text-sm font-bold text-warning">
+        <p
+          ref={serverRef}
+          tabIndex={-1}
+          role="alert"
+          className="rounded-lg bg-warning-bg px-3 py-2 text-sm font-bold text-warning outline-none focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus"
+        >
           {serverError}
         </p>
       ) : null}
@@ -174,6 +200,9 @@ export function WorkshopPathScreen() {
           autoComplete="organization"
           maxLength={160}
           defaultValue={path.prefill.garageName ?? ''}
+          onChange={() => {
+            clear('garageName');
+          }}
           className={input}
         />
         {err('garageName')}
@@ -189,11 +218,14 @@ export function WorkshopPathScreen() {
           autoComplete="postal-code"
           maxLength={6}
           defaultValue={path.prefill.pincode}
+          onChange={() => {
+            clear('pincode');
+          }}
           className={input}
         />
         {err('pincode')}
       </div>
-      <fieldset {...aria('applicantRole')} tabIndex={-1}>
+      <fieldset aria-describedby={errors.applicantRole ? 'ws-applicantRole-error' : undefined}>
         <legend className="text-sm font-bold text-ink">{t('role')}</legend>
         <div className="mt-2 flex flex-wrap gap-2">
           {WORKSHOP_APPLICANT_ROLES.map((r) => (
@@ -202,9 +234,13 @@ export function WorkshopPathScreen() {
               className="press inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-button border border-input-border px-5 text-base font-bold text-ink has-checked:border-accent-button has-checked:bg-accent-soft has-checked:text-accent-soft-text"
             >
               <input
+                id={`ws-applicantRole-${r}`}
                 type="radio"
                 name="applicantRole"
                 value={r}
+                onChange={() => {
+                  clear('applicantRole');
+                }}
                 defaultChecked={r === 'owner'}
                 className="size-5 accent-[var(--color-accent-button)]"
               />
@@ -220,15 +256,25 @@ export function WorkshopPathScreen() {
             {...aria('consent')}
             type="checkbox"
             name="consent"
+            onChange={() => {
+              clear('consent');
+            }}
             className="mt-1 size-5 shrink-0 accent-[var(--color-accent-button)]"
           />
           <span>{t('consent')}</span>
         </label>
         {err('consent')}
       </div>
-      <button type="submit" disabled={sending} className={`${btnBase} ${btnFillPrimary}`}>
+      <button
+        type="submit"
+        aria-disabled={sending || undefined}
+        className={`${btnBase} ${btnFillPrimary} aria-disabled:opacity-60`}
+      >
         {sending ? t('sending') : t('send')}
       </button>
+      <p role="status" className="sr-only">
+        {sending ? t('sending') : ''}
+      </p>
     </form>
   );
 }

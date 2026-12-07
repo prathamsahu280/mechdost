@@ -26,13 +26,13 @@ export function MechanicPriceNote({ price }: { price: MechanicPrice | null | und
     );
   if (price.problem !== 'level_low' && price.problem !== 'not_verified') return null;
   return (
-    <p className="mt-3 text-xs text-muted">
+    <p className="mt-3 text-sm text-muted">
       {price.problem === 'not_verified'
         ? t('mechanicPriceVerify')
         : t('mechanicPriceHow', { level: t(`mechanicLevel_${price.minLevel}`) })}{' '}
       <Link
         href={localePath('/ustaad/me', locale)}
-        className="font-bold text-ink underline underline-offset-2 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus"
+        className="font-bold text-ink underline underline-offset-2 hover:text-accent-soft-text focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus"
       >
         {t('mechanicPriceLadder')}
       </Link>

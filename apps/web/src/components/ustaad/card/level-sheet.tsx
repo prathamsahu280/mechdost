@@ -26,7 +26,7 @@ const UNLOCK_LINK: Partial<
  * What one ladder step opens (founder 2026-12-08: five levels with unlocks). Each row says in words whether it is open,
  * locked (and at which level it opens) or not switched on yet; the icon only repeats it (colour is never the only cue).
  */
-function Unlocks({ card, level }: { card: MyCard; level: UstaadLevel }) {
+function Unlocks({ card, level, name }: { card: MyCard; level: UstaadLevel; name: string }) {
   const t = useTranslations('ustaad.card');
   const locale = useLocale();
   const rows = (card.unlocks ?? []).filter((u) => u.level === level);
@@ -34,7 +34,7 @@ function Unlocks({ card, level }: { card: MyCard; level: UstaadLevel }) {
   const verified = card.member.verificationState === 'verified';
   const pct = card.mechanicDiscountBp ? card.mechanicDiscountBp / 100 : null;
   return (
-    <ul aria-label={t('unlocksTitle')} className="mt-2 grid gap-1.5 text-sm">
+    <ul role="list" aria-label={`${name}: ${t('unlocksTitle')}`} className="mt-2 grid gap-1.5 text-sm">
       {rows.map((u) => {
         const state = unlockState({ current: card.current, verified, level: u.level, on: u.on });
         const link = state === 'open' ? UNLOCK_LINK[u.unlock] : undefined;
@@ -48,7 +48,7 @@ function Unlocks({ card, level }: { card: MyCard; level: UstaadLevel }) {
             <span className="min-w-0 flex-1">
               <span className={state === 'open' ? 'font-bold text-ink' : 'text-ink'}>{text}</span>{' '}
               <span className="text-muted">
-                ·{' '}
+                <span aria-hidden="true">·</span>{' '}
                 {state === 'open'
                   ? t('unlockOpen')
                   : state === 'soon'
@@ -62,7 +62,7 @@ function Unlocks({ card, level }: { card: MyCard; level: UstaadLevel }) {
                 onClick={() => {
                   track('ustaad_unlock_tapped', { unlock: u.unlock, locked: false });
                 }}
-                className="press inline-flex min-h-11 items-center rounded-button px-2 font-bold text-accent-soft-text underline underline-offset-2 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus"
+                className="press inline-flex min-h-11 items-center rounded-button px-2 font-bold text-accent-soft-text underline underline-offset-2 hover:text-ink focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus"
               >
                 {t(link.label)}
               </Link>
@@ -106,7 +106,7 @@ function Ladder({ card }: { card: MyCard }) {
             ) : null}
           </div>
           <p className="mt-1 text-sm text-muted">{t('chhotuStart')}</p>
-          <Unlocks card={card} level="apprentice" />
+          <Unlocks card={card} level="apprentice" name={t('level_apprentice')} />
         </li>
         {card.ladder.map((step) => {
           const state = ladderState(card.current, step.level);
@@ -149,7 +149,7 @@ function Ladder({ card }: { card: MyCard }) {
               {step.level === 'naya' && card.member.verificationState !== 'verified' ? (
                 <p className="mt-1 text-sm text-ink">{t('unlockNeedsVerify')}</p>
               ) : null}
-              <Unlocks card={card} level={step.level} />
+              <Unlocks card={card} level={step.level} name={step.name || t(`level_${step.level}`)} />
             </li>
           );
         })}

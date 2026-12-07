@@ -7988,6 +7988,7 @@
       "title": "Open your workshop on MechDost",
       "lead": "Your Garage Malik unlock: we filled the workshop application from your card. Check it and send it. MechDost staff call you and approve it, like every workshop.",
       "fastTrack": "Fast track from the Mechanic Network",
+      "allRequired": "All fields are needed.",
       "garageName": "Workshop name",
       "pincode": "PIN code of the workshop",
       "role": "Are you the owner or the manager?",
