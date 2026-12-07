@@ -1,4 +1,4 @@
-## 2026-12-08 - Founder batch: join bug, returns wording, Hunar Points, Ustaad Adda, five levels, leaderboards, Ustaad of the Month, voice first (IN PROGRESS)
+## 2026-12-08 - Founder batch: join bug, returns wording, Hunar Points, Ustaad Adda, five levels, leaderboards, Ustaad of the Month, voice first (DONE overnight; credit held for the founder)
 
 Work moved to the new PC (Lenovo) on 2026-12-08; Supabase MCP re-authorised. Decisions: docs/decisions.md 2026-12-08.
 Lead: join bug fix (`join-flow.tsx`). Parallel builder agents in worktrees: (A) copy (Hunar rename, उस्ताद अड्डा, Hindi
@@ -7,7 +7,7 @@ nav, warmer messages + first-post reward, returns wording); (B) five levels + un
 
 **Batch 1 LIVE 03:35 IST (f2d5af81; first CI run cut off at the 30-minute unit-job limit, raised to 45).** Live check:
 /hi pages say उस्ताद अड्डा and हुनर, no old Hindi name, returns page = no returns (en + hi).
-**Batch 2 pushed 03:38 IST (5e5d3550): B levels + mechanic price (off), D leaderboard + Ustaad of the Month, E voice
+**Batch 2 LIVE 04:26 IST (5e5d3550), checked on mechdost.com + api.mechdost.com.** Pushed 03:38 IST: B levels + mechanic price (off), D leaderboard + Ustaad of the Month, E voice
 first (Speak to type off).** Migrations 0148 + 0149 applied first (144 applied). Gates: prettier, tsc ×4, lint ×4,
 vitest shared/db 2334/web 3840/api 1652, e2e hindi-coverage + voice + ce-mic 42/42 (after a test fix), browser check
 en+hi 390/1440 (Firebase demo-key console error is pre-existing). Build was broken by two server modules importing
