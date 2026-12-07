@@ -5,7 +5,15 @@ Lead: join bug fix (`join-flow.tsx`). Parallel builder agents in worktrees: (A) 
 nav, warmer messages + first-post reward, returns wording); (B) five levels + unlocks + mechanic price; (C) 7-day credit
 (off, ₹0); (D) area leaderboard + Ustaad of the Month; (E) voice-first mic. Referral on hold. Founder authorised shipping live (~00:45 IST).
 
-**Batch 1 pushed 02:21 IST (d624b1a1):** join fix + copy pass (A). Migration 0147_ustaad_first_post_izzat applied to the
+**Batch 1 LIVE 03:35 IST (f2d5af81; first CI run cut off at the 30-minute unit-job limit, raised to 45).** Live check:
+/hi pages say उस्ताद अड्डा and हुनर, no old Hindi name, returns page = no returns (en + hi).
+**Batch 2 pushed 03:38 IST (5e5d3550): B levels + mechanic price (off), D leaderboard + Ustaad of the Month, E voice
+first (Speak to type off).** Migrations 0148 + 0149 applied first (144 applied). Gates: prettier, tsc ×4, lint ×4,
+vitest shared/db 2334/web 3840/api 1652, e2e hindi-coverage + voice + ce-mic 42/42 (after a test fix), browser check
+en+hi 390/1440 (Firebase demo-key console error is pre-existing). Build was broken by two server modules importing
+browser code (month image route, leaderboard page) — fixed (d8869e84, e8259116). C (credit, 0150) held, not merged.
+
+Batch 1 pushed 02:21 IST (d624b1a1): join fix + copy pass (A). Migration 0147_ustaad_first_post_izzat applied to the
 live DB first (142 applied). Gates: prettier, tsc ×4, lint ×4, vitest shared 1549 / db 2294 / web 3807 / api 1636,
 hindi-coverage pass, browser check en+hi at 390/1440 (no Izzat, no old Hindi name, returns page = no returns).
 Pre-existing, not from tonight (checked on a 30e66b7b build): `e2e/ustaad-shell.spec.ts` 8 failures (stale; not in CI)
