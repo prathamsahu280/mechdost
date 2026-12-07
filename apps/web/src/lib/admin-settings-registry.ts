@@ -101,6 +101,8 @@ const KEY_CATEGORY: Partial<Record<string, SettingsCategoryId>> = {
   'checkout.cod_approved_customers': 'payments',
   'checkout.cod_ustaad_verified': 'payments',
   'checkout.cod_ustaad_min_level': 'payments',
+  'checkout.mechanic_price_enabled': 'payments',
+  'checkout.mechanic_price_discount_bp': 'payments',
   'checkout.cod_min_order_paise': 'payments',
   'checkout.cod_min_items': 'payments',
   'checkout.cod_request_reapply_days': 'payments',

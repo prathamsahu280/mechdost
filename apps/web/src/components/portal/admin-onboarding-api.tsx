@@ -258,6 +258,8 @@ function ApplicationCard({ row: a, onChanged }: { row: ApplicationRowDto; onChan
           {' · '}
           {t(`api_on_status_${a.status}`)}
           {a.source === 'invite' ? ` · ${t('appInvited')}` : ''}
+          {/* A Garage Malik's pre-filled workshop application (founder 2026-12-08): staff still review it. */}
+          {a.source === 'ustaad' ? ` · ${t('appFastTrack')}` : ''}
         </StatusBadge>
       </div>
       <p className="mt-1 text-sm text-muted">

@@ -2692,6 +2692,7 @@
     "agreementAccept": "अनुबंध स्वीकार करें",
     "agreementAccepted": "आपने संस्करण {version} को {date} को स्वीकार किया।",
     "appInvited": "आमंत्रित",
+    "appFastTrack": "फ़ास्ट ट्रैक: गैराज मालिक (उस्ताद अड्डा)",
     "appGstin": "GSTIN",
     "appEnrolment": "GST नामांकन संख्या",
     "appAddress": "पता",

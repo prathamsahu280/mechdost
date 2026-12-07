@@ -62,6 +62,8 @@ const SETTING_HELP = {
   'checkout.cod_approved_customers': 'help_checkout_cod_approved_customers',
   'checkout.cod_ustaad_verified': 'help_checkout_cod_ustaad_verified',
   'checkout.cod_ustaad_min_level': 'help_checkout_cod_ustaad_min_level',
+  'checkout.mechanic_price_enabled': 'help_checkout_mechanic_price_enabled',
+  'checkout.mechanic_price_discount_bp': 'help_checkout_mechanic_price_discount_bp',
   'checkout.cod_min_order_paise': 'help_checkout_cod_min_order_paise',
   'checkout.cod_min_items': 'help_checkout_cod_min_items',
   'checkout.cod_request_reapply_days': 'help_checkout_cod_request_reapply_days',

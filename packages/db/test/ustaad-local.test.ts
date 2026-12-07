@@ -102,9 +102,10 @@ beforeAll(async () => {
   });
   a = { memberId: ma.id, userId: f.customer };
   b = { memberId: mb.id, userId: f.other };
+  // Verified Karigars (founder 2026-12-08: applying for jobs opens at Karigar, after the verification).
   await db
     .update(s.ustaadMembers)
-    .set({ verificationState: 'verified' })
+    .set({ verificationState: 'verified', level: 'naya' })
     .where(sql`id in (${a.memberId}::uuid, ${b.memberId}::uuid)`);
 });
 
@@ -320,6 +321,11 @@ describe('employer sees and hears about applications (SIM-P18)', () => {
       emailVerified: true,
     });
     const m = await joinUstaad(t(), { userId: u.id }, join({ displayName: name }), { via: 'ustaad' });
+    // Applying opens at a verified Karigar (founder 2026-12-08).
+    await db
+      .update(s.ustaadMembers)
+      .set({ verificationState: 'verified', level: 'naya' })
+      .where(eq(s.ustaadMembers.id, m.id));
     return { memberId: m.id, userId: u.id };
   }
   const noticesFor = async (userId: string, code: string) =>
@@ -335,6 +341,10 @@ describe('employer sees and hears about applications (SIM-P18)', () => {
       via: 'ustaad',
     });
     c = { memberId: mc.id, userId: f.staff };
+    await db
+      .update(s.ustaadMembers)
+      .set({ verificationState: 'verified', level: 'naya' })
+      .where(eq(s.ustaadMembers.id, mc.id));
     // Suresh is a verified Pakka Ustaad here (the tick needs a verified state and a level past the pre-verified ones).
     await db.update(s.ustaadMembers).set({ level: 'pakka' }).where(eq(s.ustaadMembers.id, b.memberId));
   });
@@ -389,11 +399,12 @@ describe('employer sees and hears about applications (SIM-P18)', () => {
   it('security: a pre-verified level shows no verified tick (same rule as member cards)', async () => {
     const j = await postUstaadJob(t(), a, job({ title: 'Apprentice' }));
     const p = await extraMember('Pawan Sen');
+    await applyToUstaadJob(t(), p, j.code, { sharePhone: false, voiceIntroMediaId: null });
+    // Back at a pre-verified level after applying (a staff level review): the tick goes, the application stays.
     await db
       .update(s.ustaadMembers)
       .set({ verificationState: 'verified', level: 'ustaad_pending' })
       .where(eq(s.ustaadMembers.id, p.memberId));
-    await applyToUstaadJob(t(), p, j.code, { sharePhone: false, voiceIntroMediaId: null });
     const list = await listUstaadJobApplicants(t(), a, j.code, {});
     expect(list.items[0]?.member).toMatchObject({ displayName: 'Pawan Sen', verified: false });
   });
@@ -423,7 +434,7 @@ describe('employer sees and hears about applications (SIM-P18)', () => {
     const first = await listUstaadJobApplicants(t(), a, j.code, { limit: 1 });
     expect(first.items).toHaveLength(1);
     expect(first.items[0]).toMatchObject({
-      member: { displayName: 'Mahesh Patel', verified: false },
+      member: { displayName: 'Mahesh Patel', verified: true }, // a verified Karigar (applying needs it)
       status: 'applied',
       sharePhone: true,
     });

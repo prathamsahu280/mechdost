@@ -314,6 +314,7 @@ export const WorkshopApplyDto = z
   })
   .strict();
 export type WorkshopApplyBody = z.infer<typeof WorkshopApplyDto>;
+export const WorkshopSentDto = z.object({ code: z.string(), status: z.string() });
 
 /** `GET /admin/ustaad/verifications/open-count` (Partners › Applications notice, spec 23 § 4a): city scoped. */
 export const VerificationOpenCountDto = z.object({

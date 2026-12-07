@@ -1,11 +1,78 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import Link from 'next/link';
+import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useId, useRef } from 'react';
+import type { UstaadLevel } from '@mechdost/shared/ustaad/codes';
 import type { MyCard } from '@mechdost/shared/ustaad/dto/verification';
+import { ladderStep } from '@mechdost/shared/ustaad/ladder';
 import { UstaadIcon } from '@/components/ustaad/shell/icons';
-import { ladderState, ruleParts } from '@/lib/ustaad/card';
+import { track } from '@/lib/analytics';
+import { localePath } from '@/lib/locale-path';
+import { ladderState, ruleParts, unlockState } from '@/lib/ustaad/card';
 import { btnBase, btnOutline, sheet } from './styles';
+
+type UnlockRow = NonNullable<MyCard['unlocks']>[number];
+
+/** Where an open unlock leads (one link per row at most); the rest are facts, not actions. */
+const UNLOCK_LINK: Partial<
+  Record<UnlockRow['unlock'], { href: string; label: 'workshopCta' | 'postJobCta' }>
+> = {
+  open_workshop: { href: '/ustaad/me/workshop', label: 'workshopCta' },
+  post_jobs: { href: '/ustaad/jobs/new', label: 'postJobCta' },
+};
+
+/**
+ * What one ladder step opens (founder 2026-12-08: five levels with unlocks). Each row says in words whether it is open,
+ * locked (and at which level it opens) or not switched on yet; the icon only repeats it (colour is never the only cue).
+ */
+function Unlocks({ card, level }: { card: MyCard; level: UstaadLevel }) {
+  const t = useTranslations('ustaad.card');
+  const locale = useLocale();
+  const rows = (card.unlocks ?? []).filter((u) => u.level === level);
+  if (rows.length === 0) return null;
+  const verified = card.member.verificationState === 'verified';
+  const pct = card.mechanicDiscountBp ? card.mechanicDiscountBp / 100 : null;
+  return (
+    <ul aria-label={t('unlocksTitle')} className="mt-2 grid gap-1.5 text-sm">
+      {rows.map((u) => {
+        const state = unlockState({ current: card.current, verified, level: u.level, on: u.on });
+        const link = state === 'open' ? UNLOCK_LINK[u.unlock] : undefined;
+        const text =
+          u.unlock === 'mechanic_price' && pct !== null
+            ? t('unlock_mechanic_price_pct', { pct })
+            : t(`unlock_${u.unlock}`);
+        return (
+          <li key={u.unlock} className="flex flex-wrap items-start gap-2">
+            <UstaadIcon name={state === 'open' ? 'check' : 'lock'} size={16} />
+            <span className="min-w-0 flex-1">
+              <span className={state === 'open' ? 'font-bold text-ink' : 'text-ink'}>{text}</span>{' '}
+              <span className="text-muted">
+                ·{' '}
+                {state === 'open'
+                  ? t('unlockOpen')
+                  : state === 'soon'
+                    ? t('unlockSoon')
+                    : t('unlockLocked', { level: t(`level_${u.level}`) })}
+              </span>
+            </span>
+            {link ? (
+              <Link
+                href={localePath(link.href, locale)}
+                onClick={() => {
+                  track('ustaad_unlock_tapped', { unlock: u.unlock, locked: false });
+                }}
+                className="press inline-flex min-h-11 items-center rounded-button px-2 font-bold text-accent-soft-text underline underline-offset-2 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus"
+              >
+                {t(link.label)}
+              </Link>
+            ) : null}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
 
 /** The level ladder with "You are here" and the qualified-follower count (moved into the sheet, design § 3.8). */
 function Ladder({ card }: { card: MyCard }) {
@@ -17,6 +84,30 @@ function Ladder({ card }: { card: MyCard }) {
       </h3>
       <p className="text-sm text-muted">{t('ladderLead')}</p>
       <ol className="grid gap-3">
+        {/* Step 1, Chhotu: where everyone starts (no rule to meet). */}
+        <li
+          aria-current={ladderState(card.current, 'apprentice') === 'current' ? 'step' : undefined}
+          className={`rounded-card border-2 p-4 ${
+            card.current === 'apprentice' ? 'border-accent bg-accent-soft' : 'border-line-card bg-surface'
+          }`}
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <span aria-hidden="true" className="text-lg">
+              {card.current === 'apprentice' ? '●' : '✓'}
+            </span>
+            <span className="sr-only">
+              {t(card.current === 'apprentice' ? 'state_current' : 'state_done')}:{' '}
+            </span>
+            <h4 className="font-heading text-base font-extrabold text-ink">{t('level_apprentice')}</h4>
+            {card.current === 'apprentice' ? (
+              <span className="rounded-full bg-accent-button px-2.5 py-0.5 text-xs font-bold text-white">
+                {t('youAreHere')}
+              </span>
+            ) : null}
+          </div>
+          <p className="mt-1 text-sm text-muted">{t('chhotuStart')}</p>
+          <Unlocks card={card} level="apprentice" />
+        </li>
         {card.ladder.map((step) => {
           const state = ladderState(card.current, step.level);
           return (
@@ -55,6 +146,10 @@ function Ladder({ card }: { card: MyCard }) {
               {step.perk ? (
                 <p className="mt-1 text-sm font-bold text-ink">{t('perk', { perk: step.perk })}</p>
               ) : null}
+              {step.level === 'naya' && card.member.verificationState !== 'verified' ? (
+                <p className="mt-1 text-sm text-ink">{t('unlockNeedsVerify')}</p>
+              ) : null}
+              <Unlocks card={card} level={step.level} />
             </li>
           );
         })}
@@ -79,9 +174,11 @@ export function LevelSheet({ card, open, onClose }: { card: MyCard; open: boolea
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
-    if (open && !d.open) d.showModal();
-    else if (!open && d.open) d.close();
-  }, [open]);
+    if (open && !d.open) {
+      d.showModal();
+      track('ustaad_ladder_opened', { step: ladderStep(card.current), from: 'me' });
+    } else if (!open && d.open) d.close();
+  }, [open, card.current]);
 
   return (
     <dialog

@@ -24,6 +24,8 @@ export interface PricedLine {
   sizeLabel: string | null;
   qty: number;
   linePaise: number;
+  /** Mechanic price lines (founder 2026-12-08, spec 07): the regular price per unit; absent or null otherwise. */
+  listPricePaise?: number | null;
 }
 
 export interface CartPricing {
@@ -161,6 +163,7 @@ function useApiCartPricing(
             sizeLabel: null,
             qty: l.qty,
             linePaise: l.totalPaise,
+            listPricePaise: l.listUnitPaise ?? null,
           },
         ],
   );
