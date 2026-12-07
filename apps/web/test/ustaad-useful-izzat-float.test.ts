@@ -37,6 +37,6 @@ describe('Kaam ka float on a post', () => {
       expect(feed.usefulFloatIzzat).toMatch(/\{name\}/);
       expect(feed.usefulFloat).toMatch(/\{name\}/);
     }
-    expect(hi.ustaad.feed.usefulFloatIzzat).toMatch(/इज़्ज़त/);
+    expect(hi.ustaad.feed.usefulFloatIzzat).toMatch(/हुनर/);
   });
 });

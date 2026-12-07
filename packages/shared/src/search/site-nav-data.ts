@@ -92,6 +92,9 @@ export const DESTINATIONS = [
       'मिस्त्री',
       'उस्ताद',
       'उस्ताद नेटवर्क',
+      'उस्ताद अड्डा',
+      'ustaad adda',
+      'adda',
     ],
   },
   {

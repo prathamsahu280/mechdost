@@ -150,7 +150,7 @@
     },
     "answer": {
       "en": "Cash on delivery is for customers we approve and for verified Mechanic Network members. If it is not on your account yet, pay online now or ask for it from your account.",
-      "hi": "कैश ऑन डिलीवरी हमारे मंज़ूर किए ग्राहकों और सत्यापित मैकेनिक नेटवर्क सदस्यों के लिए है। अगर आपके अकाउंट पर अभी नहीं है, तो ऑनलाइन भुगतान करें या अकाउंट से इसके लिए अनुरोध करें।",
+      "hi": "कैश ऑन डिलीवरी हमारे मंज़ूर किए ग्राहकों और सत्यापित उस्ताद अड्डा सदस्यों के लिए है। अगर आपके अकाउंट पर अभी नहीं है, तो ऑनलाइन भुगतान करें या अकाउंट से इसके लिए अनुरोध करें।",
       "hinglish": "Cash on delivery un customers ke liye hai jinhe hum approve karte hain aur verified Mechanic Network members ke liye. Agar abhi aapke account par nahi hai to online pay karein ya account se request karein."
     },
     "link": {
@@ -963,23 +963,24 @@
         "who can join the mechanic network",
         "can customers join the mechanic network"
       ],
-      "hi": ["मैकेनिक नेटवर्क क्या है", "मैकेनिक नेटवर्क में कौन जुड़ सकता है"],
+      "hi": ["मैकेनिक नेटवर्क क्या है", "मैकेनिक नेटवर्क में कौन जुड़ सकता है", "उस्ताद अड्डा क्या है"],
       "hinglish": [
         "mechanic network kya hai",
         "mechanic network me kaun join kar sakta hai",
-        "kya customer mechanic network join kar sakta hai"
+        "kya customer mechanic network join kar sakta hai",
+        "ustaad adda kya hai"
       ]
     },
     "answer": {
       "en": "The Mechanic Network is only for people who repair vehicles, to learn from each other. Customers and the public do not see its posts. Apply as a mechanic with your own details and one account.",
-      "hi": "मैकेनिक नेटवर्क सिर्फ़ गाड़ियाँ ठीक करने वालों के लिए है, ताकि वे एक-दूसरे से सीखें। ग्राहक और आम लोग इसकी पोस्ट नहीं देखते। मैकेनिक के रूप में अपनी जानकारी और एक ही खाते से आवेदन करें।",
+      "hi": "उस्ताद अड्डा सिर्फ़ गाड़ियाँ ठीक करने वालों के लिए है, ताकि वे एक-दूसरे से सीखें। ग्राहक और आम लोग इसकी पोस्ट नहीं देखते। मैकेनिक के रूप में अपनी जानकारी और एक ही खाते से आवेदन करें।",
       "hinglish": "Mechanic Network sirf gaadi theek karne walon ke liye hai, taaki wo ek dusre se seekhein. Customers aur aam log iske posts nahi dekhte. Mechanic ke roop me apni jaankari aur ek hi account se apply karein."
     },
     "link": {
       "href": "/mechanics",
       "label": {
         "en": "Mechanic Network",
-        "hi": "मैकेनिक नेटवर्क",
+        "hi": "उस्ताद अड्डा",
         "hinglish": "Mechanic Network"
       }
     },
@@ -1003,7 +1004,7 @@
       "href": "/mechanics",
       "label": {
         "en": "Mechanic Network",
-        "hi": "मैकेनिक नेटवर्क",
+        "hi": "उस्ताद अड्डा",
         "hinglish": "Mechanic Network"
       }
     },

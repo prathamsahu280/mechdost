@@ -287,7 +287,7 @@ const LEARN: LearnView = {
       id: '0193a400-0000-7000-8000-000000000041',
       code: 'how_to_use',
       titleEn: 'How to use Mechanic Network',
-      titleHi: 'मैकेनिक नेटवर्क कैसे चलाएँ',
+      titleHi: 'उस्ताद अड्डा कैसे चलाएँ',
       resources: [
         {
           id: '0193a500-0000-7000-8000-000000000051',
@@ -326,8 +326,8 @@ const LEARN: LearnView = {
         {
           id: '0193a500-0000-7000-8000-000000000053',
           kind: 'hosted_video',
-          titleEn: 'Earn Izzat with good answers',
-          titleHi: 'अच्छे जवाबों से इज़्ज़त कमाओ',
+          titleEn: 'Earn Hunar Points with good answers',
+          titleHi: 'अच्छे जवाबों से हुनर कमाओ',
           segmentCode: null,
           workCode: null,
           durationS: 90,

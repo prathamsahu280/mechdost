@@ -14,7 +14,7 @@ const src = (f: string) => readFileSync(join(__dirname, '..', 'src', f), 'utf8')
 describe('community rules link', () => {
   it('has its words in English and Hindi', () => {
     expect(en.ustaad.shell.rulesLink).toBe('Read the network rules');
-    expect(hi.ustaad.shell.rulesLink).toBe('नेटवर्क के नियम पढ़ें');
+    expect(hi.ustaad.shell.rulesLink).toBe('अड्डे के उसूल पढ़ो');
   });
 
   it('links to the community rules with a 24 px target and a click event', () => {

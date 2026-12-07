@@ -9,7 +9,7 @@
  * `card=chhotu|pending|pakka|master|no-badges|error`; every row `stress=long-text` for long en and hi names.
  * The "New posts" pill needs a 90 s poll and is not reachable in a shot (the fresh call answers 0).
  */
-import { FeedFreshDto, FeedPageDto } from '@mechdost/shared/ustaad/dto/feed';
+import { ComposeLimitsDto, FeedFreshDto, FeedPageDto } from '@mechdost/shared/ustaad/dto/feed';
 import { BestAnswersPageDto } from '@mechdost/shared/ustaad/dto/qa';
 import { DiscoverTagsDto } from '@mechdost/shared/ustaad/dto/discover';
 import type { PostView, StoryRing } from '@mechdost/shared/ustaad/dto/feed';
@@ -420,6 +420,12 @@ export function ustaadFeedMocks(): Mock[] {
     })),
     get(/^\/ustaad\/feed\/fresh$/, FeedFreshDto, () => ({
       body: { count: 0 } satisfies Out<typeof FeedFreshDto>,
+    })),
+    // The empty feed asks what a first post earns (founder 2026-12-08): the reward line shows the admin number.
+    get(/^\/ustaad\/feed\/limits$/, ComposeLimitsDto, () => ({
+      body: { maxPhotos: 6, stories: 'open', canWrite: true, firstPostReward: 50 } satisfies Out<
+        typeof ComposeLimitsDto
+      >,
     })),
     get(/^\/ustaad\/promotions$/, ServePromotionResultDto, (c) => ({ body: promotion(c) })),
     {

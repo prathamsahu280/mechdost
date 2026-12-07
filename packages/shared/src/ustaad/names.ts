@@ -191,4 +191,6 @@ export const RESERVED_NAME_SEED: readonly string[] = [
   'ऑफिशियल',
   'उस्ताद नेटवर्क',
   'मैकेनिक नेटवर्क',
+  'उस्ताद अड्डा',
+  'Ustaad Adda',
 ];

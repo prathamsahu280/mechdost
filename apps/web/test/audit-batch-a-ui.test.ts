@@ -117,7 +117,8 @@ describe('sign-up heading follows the mode (en + hi)', () => {
 describe('copy fixes (founder 2026-11-27 and 2026-12-02)', () => {
   it('admin chatbot topic says Mechanic Network', () => {
     expect(en.adminChatbot.topic_mechanic_network).toBe('Mechanic Network');
-    expect(hi.adminChatbot.topic_mechanic_network).toBe('मैकेनिक नेटवर्क');
+    // Hindi name since 2026-12-08: उस्ताद अड्डा (decisions).
+    expect(hi.adminChatbot.topic_mechanic_network).toBe('उस्ताद अड्डा');
   });
   it('the order route no longer promises cash on delivery to everyone; the shop says Chhattisgarh', () => {
     expect(en.home.route.step1Body).toContain('approved accounts');
