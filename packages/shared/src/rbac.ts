@@ -109,6 +109,10 @@ export const PERMISSIONS = {
   // Network analytics (founder 2026-12-02): counts only, city-scoped like the other staff network permissions.
   'ustaad:analytics':
     'Read network analytics: members, activity, content, engagement, retention, moderation workload (counts only)',
+  // Ustaad of the Month (founder 2026-12-08): the pick grants Coins, and coin grants are super admin only (user
+  // 2026-11-14), so only the super admin holds it by default (Q-UOTM-1). The shortlist itself needs `ustaad:read`.
+  'ustaad:recognition':
+    'Pick the Ustaad of the Month for a city (grants the admin-set MechDost Coins, audited)',
   // Delivery agents (spec 24). Agent permissions are their own `deliveries:*` keys and never `orders:*`: a grant with
   // no shop or workshop holding an `orders:*` permission would read as a staff city scope (`cityScopeFrom`).
   'deliveries:read': 'Read own delivery offers and jobs (contact details by stage)',

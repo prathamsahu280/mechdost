@@ -171,6 +171,17 @@ export interface UstaadServerEventProps {
       | 'reserved_names';
     action: 'create' | 'update' | 'merge' | 'move';
   };
+  /** Ustaad of the Month picked (founder 2026-12-08, § 9.8): ids, month code and coin count only. */
+  ustaad_month_winner_picked: {
+    awardId: string;
+    memberId: string;
+    cityId: string;
+    month: string;
+    coins: number;
+    shortlistRank: number;
+  };
+  /** The winner answered the public-name question (DPDP purpose `ustaad_public_recognition`). */
+  ustaad_month_consent_answered: { awardId: string; granted: boolean };
   /** The staff preview switch (founder 2026-11-26). */
   admin_ustaad_access_changed: { from: Of<typeof USTAAD_ACCESS_MODES>; to: Of<typeof USTAAD_ACCESS_MODES> };
 }
@@ -234,6 +245,8 @@ export const USTAAD_SERVER_EVENTS = [
   'admin_ustaad_invariant_refused',
   'admin_ustaad_table_saved',
   'admin_ustaad_access_changed',
+  'ustaad_month_winner_picked',
+  'ustaad_month_consent_answered',
 ] as const satisfies readonly (keyof UstaadServerEventProps)[];
 
 const count = z.number().int().min(0).max(100_000);
@@ -504,4 +517,27 @@ export const USTAAD_CLIENT_EVENT_SCHEMAS = {
   ]),
   /** Redesign 2026-11-30: "Share on WhatsApp" from a moment. */
   ustaad_moment_shared: z.object({ kind: z.enum(['badge', 'level']) }).strict(),
+  /** Area leaderboard opened or switched (founder 2026-12-08): which view, and whether the viewer is listed. */
+  ustaad_leaderboard_viewed: z
+    .object({
+      period: z.enum(['month', 'all']),
+      scope: z.enum(['city', 'area']),
+      own_city: z.boolean(),
+      listed: z.boolean(),
+    })
+    .strict(),
+  /** "Show more" on a board: the 1-based page number. */
+  ustaad_leaderboard_more: z.object({ page: count }).strict(),
+  /** Past Ustaad of the Month winners page opened. */
+  ustaad_month_history_viewed: z.object({ winners: count }).strict(),
+  /** The winner's card on network home was shown (once per award and device). */
+  ustaad_month_winner_card_shown: z.object({}).strict(),
+  /** Admin → Ustaad of the Month: shortlist opened (counts only). */
+  admin_ustaad_month_shortlist_viewed: z
+    .object({ candidates: count, excluded: count, closed: z.boolean() })
+    .strict(),
+  /** Admin downloaded the Instagram image (format only). */
+  admin_ustaad_month_image_downloaded: z.object({ format: z.enum(['portrait', 'square']) }).strict(),
+  /** Admin copied the caption (language only, never the words). */
+  admin_ustaad_month_caption_copied: z.object({ locale: z.enum(['en', 'hi']) }).strict(),
 } as const;

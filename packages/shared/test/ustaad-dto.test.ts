@@ -42,7 +42,7 @@ describe('Ustaad DTOs are strict (SR-5, no mass assignment)', () => {
     expect(PatchMeDto.safeParse({ expectedVersion: 1, official: true }).success).toBe(false);
     expect(PatchMeDto.safeParse({ expectedVersion: 1, phone: '+919999999999' }).success).toBe(false);
   });
-  it('the consent purposes are the ten of spec 23 § 13', () => {
+  it('the consent purposes are the ten of spec 23 § 13 plus public recognition (2026-12-08)', () => {
     expect(USTAAD_CONSENT_PURPOSES).toEqual([
       'ustaad_profile',
       'ustaad_directory',
@@ -54,6 +54,7 @@ describe('Ustaad DTOs are strict (SR-5, no mass assignment)', () => {
       'ustaad_voice',
       'ustaad_correction',
       'ustaad_ml_training',
+      'ustaad_public_recognition',
     ]);
   });
 });

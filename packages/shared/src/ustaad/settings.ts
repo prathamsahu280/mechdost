@@ -182,6 +182,25 @@ export const USTAAD_SETTINGS = {
   'ustaad.discover.profiles_per_day': int(50, 1000, 200),
   /** Members the search suggestions may show one member a day (stops listing the directory by two-letter prefixes). */
   'ustaad.discover.suggest_profiles_per_day': int(50, 2000, 300),
+  /**
+   * Area leaderboard (founder 2026-12-08, § 9.7): on/off, the Hunar a member needs to be listed, and how many ranks
+   * a board lists at most (the viewer's own rank is shown either way).
+   */
+  'ustaad.leaderboard.enabled': bool(true),
+  'ustaad.leaderboard.min_hunar': int(0, 10000, 1),
+  'ustaad.leaderboard.size': int(10, 200, 50),
+  /**
+   * Ustaad of the Month (founder 2026-12-08, § 9.8): Coins for the winner (discount only, spec 20; 0 = badge and post
+   * only), shortlist length, no repeat winner within N months (0 = off), minimum active days in the month (0 = off),
+   * runner-up mentions in the appreciation post, and whether the current (unfinished) month may be picked.
+   */
+  'ustaad.month.enabled': bool(true),
+  'ustaad.month.coins': int(0, 5000, 500),
+  'ustaad.month.shortlist_size': int(3, 30, 10),
+  'ustaad.month.no_repeat_months': int(0, 24, 6),
+  'ustaad.month.min_active_days': int(0, 28, 0),
+  'ustaad.month.runner_up_mentions': bool(false),
+  'ustaad.month.allow_current': bool(false),
   // ── Promotions (D) ────────────────────────────────────────────────────────────────────────────────────────
   'ustaad.promo.enabled': bool(true),
   /** Floor 8 locked (SR-41): checked as an invariant. */

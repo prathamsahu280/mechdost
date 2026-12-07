@@ -340,6 +340,8 @@ export const USTAAD_CONSENT_PURPOSES = [
   'ustaad_voice',
   'ustaad_correction',
   'ustaad_ml_training',
+  /** Ustaad of the Month (2026-12-08): name and photo in the appreciation post and the Instagram image. */
+  'ustaad_public_recognition',
 ] as const;
 export type UstaadConsentPurpose = (typeof USTAAD_CONSENT_PURPOSES)[number];
 /** The four consents asked at join; only the first is required (spec 23 flow 1). */

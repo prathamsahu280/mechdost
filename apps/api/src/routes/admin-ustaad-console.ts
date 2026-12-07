@@ -57,6 +57,8 @@ const ANY_CONSOLE: readonly Permission[] = [
   'ustaad:settings',
   // Network analytics (founder 2026-12-02): marketing and city managers open the console for Analytics only.
   'ustaad:analytics',
+  // Ustaad of the Month pick (2026-12-08).
+  'ustaad:recognition',
 ];
 
 const R = {
@@ -210,6 +212,7 @@ export function adminUstaadConsoleRoutes(deps: AppDeps, cache: SessionCache) {
           takedown: can(grants, 'ustaad:takedown'),
           settings: can(grants, 'ustaad:settings'),
           analytics: can(grants, 'ustaad:analytics'),
+          recognition: can(grants, 'ustaad:recognition'),
           cities: codes,
         },
         200,
