@@ -33,6 +33,7 @@ import { ustaadSocialRoutes } from './social';
 import { ustaadMessageRoutes } from './messages';
 import { ustaadDiscoverRoutes } from './discover';
 import { ustaadPromotionRoutes } from './promotions';
+import { ustaadRecognitionRoutes } from './recognition';
 
 const accessRoute = createRoute({
   method: 'get',
@@ -73,6 +74,8 @@ export function ustaadRoutes(deps: AppDeps, sessions: SessionCache, access: Usta
   app.route('/', ustaadMessageRoutes(deps));
   app.route('/', ustaadDiscoverRoutes(deps));
   app.route('/', ustaadPromotionRoutes(deps));
+  // Area leaderboard and Ustaad of the Month (founder 2026-12-08).
+  app.route('/', ustaadRecognitionRoutes(deps));
   app.route('/', ustaadLocalRoutes(deps));
   app.route('/', ustaadCorrectRoutes(deps));
   app.route('/', ustaadReportRoutes(deps));

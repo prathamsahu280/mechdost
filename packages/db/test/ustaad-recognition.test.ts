@@ -398,3 +398,60 @@ describe('Ustaad of the Month', () => {
     expect(list.items.find((r) => r.memberId === ramesh.memberId)?.excluded).toBe('recent_winner');
   });
 });
+
+describe('consent is honoured everywhere (security review 2026-12-08)', () => {
+  it('a member filter by someone else never confirms an initials-only win', async () => {
+    const pub = await ustaadMonthWinners(t(), { memberId: ramesh.memberId, publicOnly: true });
+    expect(pub.items).toEqual([]);
+    const own = await ustaadMonthWinners(t(), { memberId: ramesh.memberId });
+    expect(own.items[0]).toMatchObject({ initialsOnly: true, memberId: null });
+  });
+
+  it('runners-up are named only with their consent and go back to initials when they withdraw', async () => {
+    await db.insert(s.settings).values([
+      { cityId: null, key: 'ustaad.month.runner_up_mentions', value: true },
+      { cityId: null, key: 'ustaad.month.no_repeat_months', value: 0 },
+    ]);
+    const staffer = { userId: staff, scope: ALL };
+    // September: Anil wins and says yes.
+    await earn(anil.memberId, 20, '2026-09-10T06:00:00Z');
+    const sep = await pickUstaadOfMonth(
+      t(),
+      staffer,
+      { city: 'RPR', month: '2026-09', memberId: anil.memberId },
+      NOW,
+    );
+    const first = await myUstaadMonthAward(t(), anil.memberId);
+    await answerUstaadMonthConsent(t(), anil, sep.award.id, {
+      granted: true,
+      expectedVersion: first.award?.version ?? 0,
+    });
+    // October: Suresh wins, Anil is thanked as a runner-up by name.
+    await earn(suresh.memberId, 40, '2026-10-10T06:00:00Z');
+    await earn(anil.memberId, 30, '2026-10-11T06:00:00Z');
+    const oct = await pickUstaadOfMonth(
+      t(),
+      staffer,
+      { city: 'RPR', month: '2026-10', memberId: suresh.memberId },
+      NOW,
+    );
+    const postOf = async (id: string | null) =>
+      (
+        await db
+          .select()
+          .from(s.ustaadPosts)
+          .where(eq(s.ustaadPosts.id, id ?? ''))
+      )[0]?.body ?? '';
+    expect(await postOf(oct.award.postId)).toContain('Anil Yadav');
+    expect(await postOf(oct.award.postId)).toContain('S. V.');
+    // Anil withdraws on his own award: the October post (where he is a runner-up) goes back to initials.
+    const second = await myUstaadMonthAward(t(), anil.memberId);
+    await answerUstaadMonthConsent(t(), anil, sep.award.id, {
+      granted: false,
+      expectedVersion: second.award?.version ?? 0,
+    });
+    const body = await postOf(oct.award.postId);
+    expect(body).not.toContain('Anil Yadav');
+    expect(body).toContain('A. Y.');
+  });
+});

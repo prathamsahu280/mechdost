@@ -454,9 +454,24 @@ async function publicConsentOf(tx: Tx, userId: string): Promise<MonthPublicConse
   return row === undefined ? 'asked' : row.granted ? 'granted' : 'declined';
 }
 
-async function postBodyFor(tx: Tx, a: AwardRow, runnersUp: string[] = []): Promise<string> {
+/** Runner-up member ids kept in the award snapshot (security review 2026-12-08: names are re-rendered on consent). */
+function runnerUpIdsOf(a: AwardRow): string[] {
+  const raw = (a.snapshot as { runnersUp?: unknown }).runnersUp;
+  return Array.isArray(raw) ? raw.filter((x): x is string => typeof x === 'string') : [];
+}
+
+/**
+ * The post body as of now: the winner's and each runner-up's name only while that person's latest answer to the
+ * public-recognition question is yes, initials otherwise (re-rendered whenever anyone named changes their answer).
+ */
+async function postBodyFor(tx: Tx, a: AwardRow): Promise<string> {
   const [m] = await tx.select().from(ustaadMembers).where(eq(ustaadMembers.id, a.memberId));
   if (!m) throw new NotFoundError('Member not found');
+  const runnersUp: string[] = [];
+  for (const id of runnerUpIdsOf(a)) {
+    const [r] = await tx.select().from(ustaadMembers).where(eq(ustaadMembers.id, id));
+    if (r) runnersUp.push(shownNames(r, await publicConsentOf(tx, r.userId)).en);
+  }
   const city = await cityById(tx, a.cityId);
   const n = shownNames(m, a.publicConsent as MonthPublicConsent);
   const month = toMonth(a.month);
@@ -472,12 +487,7 @@ async function postBodyFor(tx: Tx, a: AwardRow, runnersUp: string[] = []): Promi
  * member (the picking staff member's own official account first, else the earliest). Idempotent per award; returns
  * false when the network has no official account yet (the admin creates one, then retries).
  */
-async function writeAppreciationPost(
-  tx: Tx,
-  a: AwardRow,
-  staffUserId: string,
-  runnersUp: string[],
-): Promise<boolean> {
+async function writeAppreciationPost(tx: Tx, a: AwardRow, staffUserId: string): Promise<boolean> {
   if (a.postId) return true;
   const [author] = await tx
     .select({ id: ustaadMembers.id })
@@ -486,7 +496,7 @@ async function writeAppreciationPost(
     .orderBy(sql`(${ustaadMembers.userId} = ${staffUserId}::uuid) desc`, asc(ustaadMembers.createdAt))
     .limit(1);
   if (!author) return false;
-  const body = await postBodyFor(tx, a, runnersUp);
+  const body = await postBodyFor(tx, a);
   const [post] = await tx
     .insert(ustaadPosts)
     .values({
@@ -565,6 +575,13 @@ export async function pickUstaadOfMonth(
           helpfulPct: pick.helpfulPct,
           activeDays: pick.activeDays,
           shortlist: list.filter((r) => !r.excluded).length,
+          // Thanked in the post (setting `month.runner_up_mentions`): the next two eligible, no Coins or badge.
+          runnersUp: s.runnerUpMentions
+            ? list
+                .filter((r) => !r.excluded && r.memberId !== winner.id)
+                .slice(0, 2)
+                .map((r) => r.memberId)
+            : [],
         },
         pickedBy: staff.userId,
         note: body.note?.trim() ? body.note.trim() : null,
@@ -595,8 +612,7 @@ export async function pickUstaadOfMonth(
       .insert(ustaadBadgeAwards)
       .values({ memberId: winner.id, badgeCode: 'ustaad_of_month' })
       .onConflictDoNothing();
-    const runnersUp = s.runnerUpMentions ? await runnerUpNames(tx, list, winner.id) : [];
-    const posted = await writeAppreciationPost(tx, current, staff.userId, runnersUp);
+    const posted = await writeAppreciationPost(tx, current, staff.userId);
     await notifyUstaad(tx, 'ustaad.month_winner', {
       userId: winner.userId,
       entityId: award.id,
@@ -642,17 +658,6 @@ export async function pickUstaadOfMonth(
   });
 }
 
-/** The next two eligible names on the shortlist, as the public may see them (initials unless they agreed). */
-async function runnerUpNames(tx: Tx, list: ShortlistRow[], winnerId: string): Promise<string[]> {
-  const next = list.filter((r) => !r.excluded && r.memberId !== winnerId).slice(0, 2);
-  const out: string[] = [];
-  for (const r of next) {
-    const [m] = await tx.select().from(ustaadMembers).where(eq(ustaadMembers.id, r.memberId));
-    if (m) out.push(shownNames(m, await publicConsentOf(tx, m.userId)).en);
-  }
-  return out;
-}
-
 /** `POST /admin/ustaad/month/awards/{id}/post`: create the appreciation post later (no official account at pick). */
 export async function retryUstaadMonthPost(
   db: Tx,
@@ -666,7 +671,7 @@ export async function retryUstaadMonthPost(
       .where(eq(ustaadMonthAwards.id, awardId))
       .for('update');
     if (!a || !inScope(staff.scope, a.cityId)) throw new NotFoundError('Award not found');
-    const posted = await writeAppreciationPost(tx, a, staff.userId, []);
+    const posted = await writeAppreciationPost(tx, a, staff.userId);
     if (posted && !a.postId)
       await tx.insert(auditLog).values({
         actorUserId: staff.userId,
@@ -744,12 +749,20 @@ export async function answerUstaadMonthConsent(
         ),
       )
       .returning();
-    for (const w of [moved, ...others])
-      if (w.postId)
+    // Every appreciation post that names this member, as winner or runner-up, follows the new answer.
+    const naming = await tx
+      .select()
+      .from(ustaadMonthAwards)
+      .where(sql`${ustaadMonthAwards.snapshot} -> 'runnersUp' ? ${actor.memberId}`);
+    const seen = new Set<string>();
+    for (const w of [moved, ...others, ...naming])
+      if (w.postId && !seen.has(w.id)) {
+        seen.add(w.id);
         await tx
           .update(ustaadPosts)
           .set({ body: await postBodyFor(tx, w) })
           .where(and(eq(ustaadPosts.id, w.postId), eq(ustaadPosts.contentType, 'mechdost_authored')));
+      }
     await recordUstaadEvent(
       tx,
       {
@@ -789,7 +802,13 @@ function decodeHist(cursor: string | undefined): { month: string; id: string } |
 /** `GET /ustaad/month/winners`: past winners, newest month first; names and photos per the winner's answer. */
 export async function ustaadMonthWinners(
   tx: Tx,
-  q: { cityId?: string | null; memberId?: string | null; cursor?: string | undefined },
+  q: {
+    cityId?: string | null;
+    memberId?: string | null;
+    /** Only awards whose winner said yes (a member filter by someone else: never confirms an initials-only win). */
+    publicOnly?: boolean;
+    cursor?: string | undefined;
+  },
   limit = 20,
 ): Promise<{ items: MonthWinner[]; nextCursor: string | null }> {
   const c = decodeHist(q.cursor);
@@ -802,6 +821,7 @@ export async function ustaadMonthWinners(
       and(
         q.cityId ? eq(ustaadMonthAwards.cityId, q.cityId) : sql`true`,
         q.memberId ? eq(ustaadMonthAwards.memberId, q.memberId) : sql`true`,
+        q.publicOnly ? eq(ustaadMonthAwards.publicConsent, 'granted') : sql`true`,
         // A winner who has since left or been banned is not shown.
         inArray(ustaadMembers.status, ['active', 'restricted']),
         c
@@ -870,4 +890,34 @@ export async function ustaadMonthShare(
     initialsOnly: n.initialsOnly,
     photoMediaId: n.initialsOnly ? null : m.photoMediaId,
   };
+}
+
+/** Storage key of a winner's profile photo for the share image (verified media only; the 1080 variant first). */
+export async function ustaadSharePhotoKey(
+  tx: Tx,
+  mediaId: string,
+): Promise<{ bucket: 'media'; key: string } | null> {
+  const res = await tx.execute(sql`select m.bucket, coalesce(v.object_key, m.object_key) as key
+    from ustaad_media m left join ustaad_media_variants v on v.media_id = m.id and v.variant = 'img_1080'
+    where m.id = ${mediaId}::uuid and m.kind = 'image' and m.status = 'verified' and m.bucket = 'media'`);
+  const r = rowsOf<{ bucket: string; key: string }>(res)[0];
+  return r ? { bucket: 'media', key: r.key } : null;
+}
+
+/** Member ids the viewer blocked or who blocked the viewer (removed from the cached board per viewer). */
+export async function ustaadBlockedIdsOf(tx: Tx, memberId: string): Promise<Set<string>> {
+  const res =
+    await tx.execute(sql`select target_id as id from ustaad_blocks where member_id = ${memberId}::uuid
+    union select member_id from ustaad_blocks where target_id = ${memberId}::uuid`);
+  return new Set(rowsOf<{ id: string }>(res).map((r) => r.id));
+}
+
+/** The member's own PIN (the "my area" board). */
+export async function ustaadMemberPin(tx: Tx, memberId: string): Promise<string | null> {
+  const [m] = await tx
+    .select({ pincode: ustaadMembers.pincode })
+    .from(ustaadMembers)
+    .where(eq(ustaadMembers.id, memberId))
+    .limit(1);
+  return m?.pincode ?? null;
 }
