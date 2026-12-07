@@ -102,7 +102,9 @@ test('default: Speak to type is off, so no Speak button anywhere; the voice-firs
       .toBe(0);
     await expect(page.getByRole('button', { name: /^(Speak|बोलकर लिखें),/ })).toHaveCount(0);
   }
-  // Discover: the search box keeps its normal width and the Search button keeps its word.
+  // Discover: the search box keeps its normal width and the Search button keeps its word. The /hi visit above left the
+  // Hindi locale cookie, so it is cleared first and the English page is checked (lead 2026-12-08).
+  await page.context().clearCookies({ name: 'NEXT_LOCALE' });
   await page.goto('/ustaad/discover');
   const box = await page.getByRole('combobox', { name: 'Search name, area or work' }).boundingBox();
   const row = await page.getByRole('search').boundingBox();
