@@ -1,3 +1,21 @@
+## 2026-12-08 - Mechanic Network voice first: the mic is the biggest control on every typing screen (founder)
+
+Founder: "make the mic button the biggest one on every screen. Many mechanics prefer speaking to typing." Network only.
+Inventory: ask, answer and job apply already had the 96 px voice-note mic; message and comment bars had a 48 / 44 px
+mic; search, post text, job description and first message had none; no speech-to-text anywhere. Built: **Speak to
+type** (`DictateButton`, Web Speech API `hi-IN` / `en-IN`, engine lazy-loaded, one utterance per tap, text lands in the
+field) on ask (question line), answer, create post (text kinds), Discover search (56 px round mic), post a job, new
+message; 56 px mic/send slot in the message and comment bars; Speak as the full-width lead tile on create post.
+Fallbacks: no recogniser → recorder screens hide Speak, others focus the field and point to the keyboard mic. Admin
+switches `ustaad.media.voice_first` / `ustaad.media.dictation` (on) on `GET /ustaad/me` as `voice`. Events
+`ustaad_voice_started|stopped|used|fallback` (recorder too, `mode: note`). Amends the "no speech-to-text / no voice
+search" ruling for browser dictation only (decision 2026-12-08); Q-VOICE-1 (founder OK on privacy + iPhone check).
+a11y specialists' findings fixed (no spoken "Listening", one announcement in search, Escape from the field, focus
+offsets, lead tile check). JS: BUDGET_LINE. Tests: `apps/web/test/ustaad-voice-first.test.ts`,
+`apps/web/e2e/ustaad-voice-first.spec.ts`, `apps/api/test/ustaad-members.test.ts`. Docs: spec 23 § 10c, spec 12,
+design system, decisions, state-audit model. Branch only, not pushed. Next (lead): merge (hi.json / en.json: new keys
+only under `ustaad.voice` and `ustaad.admin`), deploy, check Speak on a real Android phone and an iPhone (Q-VOICE-1).
+
 ## 2026-12-07 - Cart shows the product photo, not the placeholder (founder bug, phone)
 
 Root cause: real-mode cart lines come from `POST /v1/checkout/quote`, which had no photo, and `cart-view.tsx` always
