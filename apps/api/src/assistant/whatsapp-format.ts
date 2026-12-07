@@ -114,10 +114,12 @@ export const WA_BUTTON_MAX = 20;
  * server-resolved site paths; a label over WhatsApp's 20 characters falls back to the page name, else no button.
  */
 export function pickWhatsAppButton(
-  r: Pick<AnswerResult, 'links'>,
+  r: Pick<AnswerResult, 'links'> & Partial<Pick<AnswerResult, 'faqLink'>>,
   origin: string,
 ): { href: string; label: string; url: string } | null {
-  const ordered = [...r.links.filter((l) => l.open), ...r.links.filter((l) => !l.open)];
+  // A saved FAQ answer's own link is a candidate too (founder 2026-12-07: "how do I book a workshop" had no button).
+  const faq = r.faqLink ? [{ href: r.faqLink.href, label: r.faqLink.label, action: null, open: false }] : [];
+  const ordered = [...r.links.filter((l) => l.open), ...r.links.filter((l) => !l.open), ...faq];
   for (const l of ordered) {
     const url = siteUrl(origin, l.href);
     if (!url) continue;
@@ -184,7 +186,7 @@ export function formatWhatsAppReply(
     const subtitle = c.subtitle ? plain(c.subtitle).trim() : '';
     if (url) extra.push(`• ${title}${subtitle ? ` (${subtitle})` : ''}: ${url}`);
   }
-  if (r.faqLink) {
+  if (r.faqLink && r.faqLink.href !== buttonHref) {
     const url = siteUrl(origin, r.faqLink.href);
     if (url) extra.push(`${plain(r.faqLink.label).trim()}: ${url}`);
   }

@@ -19,7 +19,9 @@ import { assistantMaxTokens, runAssistant } from './engine';
 import { maskForLog, namesIn } from './mask';
 import { AssistantUnavailableError, type AssistantModel } from './provider';
 import { paiseToMicro, type AssistantRuntime } from './runtime';
-import type { AssistantData, ToolContext } from './tools';
+import { runTool, type AssistantData, type ToolContext } from './tools';
+import { looksLikeProductQuery } from './presearch';
+import { withDeadline } from '../notify/deadline';
 import { buildUserContext } from './user-context';
 import { NEUTRALISE_MAX, neutraliseLinkable, toWhatsAppMarks } from './whatsapp-format';
 
@@ -244,6 +246,26 @@ export async function answerQuestion(deps: AnswerDeps, input: AnswerInput): Prom
       pincode: input.pincode,
       channel: input.channel,
     });
+    const ctx: ToolContext = {
+      userId: input.userId,
+      locale: input.locale,
+      pincode: input.pincode ?? facts?.pincode ?? null,
+      path,
+    };
+    // A product question on WhatsApp gets its catalogue search now, so the model answers in one round instead of two
+    // (founder 2026-12-07: ~7 s). Bounded: a slow or failed search just leaves the model to search itself.
+    const pre =
+      input.channel === 'whatsapp' && looksLikeProductQuery(last)
+        ? await withDeadline(2_500, 'assistant_presearch', () =>
+            runTool(deps.data, 'search_products', { query: last.slice(0, 120) }, ctx),
+          ).catch(() => null)
+        : null;
+    input.onStep?.('presearch');
+    const preBlock =
+      pre && pre.cards.length > 0
+        ? `
+catalogue already searched for this message (search_products result, answer from it; call search_products only for a different query): ${pre.content}`
+        : '';
     const recent = input.turns.slice(-MODEL_TURNS);
     const turns = recent.slice(
       Math.max(
@@ -256,18 +278,12 @@ export async function answerQuestion(deps: AnswerDeps, input: AnswerInput): Prom
         ? {
             role: 'user',
             content: [
-              { type: 'text', text: context },
+              { type: 'text', text: context + preBlock },
               { type: 'text', text: t.text },
             ],
           }
         : { role: t.role, content: t.text },
     );
-    const ctx: ToolContext = {
-      userId: input.userId,
-      locale: input.locale,
-      pincode: input.pincode ?? facts?.pincode ?? null,
-      path,
-    };
     const started = performance.now();
     input.onStep?.('model_start');
     const r = await runAssistant(model, runtime.meter, {
@@ -300,7 +316,7 @@ export async function answerQuestion(deps: AnswerDeps, input: AnswerInput): Prom
       questionMasked: maskForLog(last, names),
       answerMasked: page ? maskForLog(page.text, names) : null,
       tools: r.tools,
-      liveData: r.liveData || needsLiveData(last),
+      liveData: r.liveData || (pre?.liveData ?? false) || needsLiveData(last),
       costMicroPaise: r.costMicroPaise,
       model: r.model,
       channel: input.channel,
@@ -315,7 +331,8 @@ export async function answerQuestion(deps: AnswerDeps, input: AnswerInput): Prom
       handoff: !page || marked || (!whatsapp && mentionsSupport(r.text)),
       fixedKey: page ? null : 'srv_handoff',
       tools: r.tools,
-      cards: r.cards,
+      // The model answered from the pre-search without calling the tool: those results are the reply's products.
+      cards: r.cards.length > 0 ? r.cards : (pre?.cards ?? []),
       links: page?.links ?? [],
       reply,
     };

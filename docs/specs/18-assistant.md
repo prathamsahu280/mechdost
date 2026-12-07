@@ -143,6 +143,11 @@ Graph tags); page names in it then carry no address. Product answers get the pre
 WhatsApp channel rule tells the model never to give the support number or send people to WhatsApp (they are on it).
 A real answer that mentions support is no longer a hand-off on WhatsApp (it paused the AI for 12 hours).
 Tests: `whatsapp-product-preview.test.ts`, `whatsapp-autoreply.test.ts`.
+**Speed (founder 2026-12-07):** the webhook wakes the worker's bridge at once (`pg_notify('wa_inbound')` on the live
+LISTEN connection; 2 s tick as backstop) and a routed message is answered at once (pickup 0.01 s measured). A WhatsApp
+product question (`looksLikeProductQuery`, `apps/api/src/assistant/presearch.ts`) gets its catalogue search before the
+model (2.5 s cap) and the results ride in the request context, so the model answers in one round, not two; its cards
+are the reply's products when the model did not search itself. A saved FAQ answer's own link becomes the button.
 
 **Product list and pick (founder 2026-12-07).** When an answer has **two or more product cards** (the
 `search_products` tool, up to 5, the engine's card cap), the reply is one WhatsApp **list message**

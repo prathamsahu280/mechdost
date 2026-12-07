@@ -121,3 +121,22 @@ describe('WhatsApp sender with a button', () => {
     expect(sent[1]).toMatchObject({ type: 'text' });
   });
 });
+
+describe('FAQ answers (founder 2026-12-07: "how do I book a workshop" came without a button)', () => {
+  const faq = {
+    reply: 'Tell us where your vehicle is and pick a verified workshop.',
+    links: [],
+    cards: [],
+    faqLink: { href: '/workshops', label: 'Find workshops' },
+  };
+  it("the FAQ's own link becomes the button", () => {
+    expect(pickWhatsAppButton(faq, O)).toEqual({
+      href: '/workshops',
+      label: 'Find workshops',
+      url: `${O}/workshops`,
+    });
+  });
+  it('and is not repeated as an address line', () => {
+    expect(formatWhatsAppReply(faq, O, '/workshops')).not.toContain(`${O}/workshops`);
+  });
+});
