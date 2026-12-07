@@ -17,6 +17,8 @@ import {
   type CodEligibility,
 } from '@mechdost/shared/cod-eligibility';
 import { codStatusInCity } from './cod-requests';
+import { mechanicPriceStatus, type MechanicPriceStatus } from './mechanic-price';
+import { mechanicUnitPaise } from '@mechdost/shared/ustaad/ladder';
 import { setActor } from './actor';
 import { removeOrderedCartLines } from './cart';
 import { queueOrderPlacedEmail } from './email-events';
@@ -90,6 +92,8 @@ export interface QuoteLine {
   qty: number;
   name: string | null;
   unitPaise: number | null;
+  /** Mechanic price lines (spec 07): the regular customer price per unit, shown struck through; null otherwise. */
+  listUnitPaise: number | null;
   mrpPaise: number | null;
   totalPaise: number | null;
   /** Index into `groups`; null when the line cannot be bought. */
@@ -158,6 +162,18 @@ export interface CheckoutQuote {
    * final figure is written only after delivery. `excludedLines` = priced lines without a printed MRP.
    */
   savingsEstimate: SavingsEstimate;
+  /**
+   * Mechanic price on parts (founder 2026-12-08; spec 07): null when the city has it off. `applied` = this person got
+   * it on at least one line; `savedPaise` = the total taken off; `problem` = why not (verified Bada Ustaad and up by
+   * default), for the one "how to get it" line.
+   */
+  mechanicPrice: {
+    applied: boolean;
+    savedPaise: number;
+    discountBp: number;
+    minLevel: MechanicPriceStatus['minLevel'];
+    problem: MechanicPriceStatus['problem'];
+  } | null;
 }
 
 export interface SavingsEstimate {
@@ -213,8 +229,10 @@ interface PricedLine {
   /** The chosen shop's approved price (what it is paid); unitPaise - this = MechDost's margin (Q11). */
   shopUnitPaise: number;
   interState: boolean;
-  /** 'quote' when the unit price was negotiated in a bulk quote (spec 19). */
-  priceSource: 'catalogue' | 'quote';
+  /** 'quote' when the unit price was negotiated in a bulk quote (spec 19); 'mechanic' for the mechanic price (spec 07). */
+  priceSource: 'catalogue' | 'quote' | 'mechanic';
+  /** Mechanic lines: the regular customer price per unit (snapshot onto `order_items.list_unit_paise`). */
+  listUnitPaise: number | null;
   /** Quote lines: the catalogue price this line had (the most a shop may be paid; routing ceiling). */
   costCeilingPaise: number | null;
   /** The printed MRP per unit right now (snapshot onto `order_items.mrp_paise` for "Your savings"). */
@@ -458,6 +476,9 @@ export async function quoteInternal(
           and not (s.busy and (s.busy_until is null or s.busy_until > now()))) best on true`),
   );
   const bySku = new Map(rows.map((r) => [r.sku, r]));
+  // Mechanic price (spec 07): decided here from the signed-in user, so `placeOrder` re-checks it in its transaction.
+  const mechanic = await mechanicPriceStatus(db, { userId: input.userId ?? null, cityId: place.city_id });
+  let mechanicSaved = 0;
 
   const groupShops: string[] = [];
   /** Per group: the shop's own free-delivery threshold (null = follow the city). */
@@ -474,6 +495,7 @@ export async function quoteInternal(
       sku: l.sku,
       qty: l.qty,
       name,
+      listUnitPaise: null,
       mrpPaise: numOrNull(r?.mrp_paise),
       photo: r?.name ? quoteLinePhoto(r, input.locale) : null,
     };
@@ -497,7 +519,18 @@ export async function quoteInternal(
         available: free > 0 ? free : null,
       };
     }
-    const unit = num(r.price);
+    const listUnit = num(r.price);
+    // Never below what the chosen shop is paid (the admin price rule): MechDost never sells below cost.
+    const unit =
+      mechanic.problem === null
+        ? mechanicUnitPaise({
+            customerUnitPaise: listUnit,
+            floorPaise: num(r.shop_price),
+            discountBp: mechanic.discountBp,
+          })
+        : listUnit;
+    const isMechanic = unit < listUnit;
+    if (isMechanic) mechanicSaved += (listUnit - unit) * l.qty;
     let g = groupShops.indexOf(r.shop_id);
     if (g === -1) {
       g = groupShops.push(r.shop_id) - 1;
@@ -537,11 +570,20 @@ export async function quoteInternal(
       unitPaise: unit,
       shopUnitPaise: num(r.shop_price),
       interState,
-      priceSource: 'catalogue',
+      priceSource: isMechanic ? 'mechanic' : 'catalogue',
+      listUnitPaise: isMechanic ? listUnit : null,
       costCeilingPaise: null,
       mrpPaise: numOrNull(r.mrp_paise),
     });
-    return { ...base, unitPaise: unit, totalPaise: gross, group: g, issue: null, available: null };
+    return {
+      ...base,
+      unitPaise: unit,
+      listUnitPaise: isMechanic ? listUnit : null,
+      totalPaise: gross,
+      group: g,
+      issue: null,
+      available: null,
+    };
   });
 
   // Free delivery per group (spec 03): PIN override ?? shop override ?? city setting (`@mechdost/shared/free-delivery`).
@@ -603,6 +645,15 @@ export async function quoteInternal(
         minItems: codStatus.rules.minItems,
       },
       savingsEstimate: savingsEstimateOf(priced, groupWaivedPaise),
+      mechanicPrice: mechanic.enabled
+        ? {
+            applied: mechanicSaved > 0,
+            savedPaise: mechanicSaved,
+            discountBp: mechanic.discountBp,
+            minLevel: mechanic.minLevel,
+            problem: mechanic.problem,
+          }
+        : null,
     },
   };
 }
@@ -743,10 +794,12 @@ function applyQuotePricing(internal: InternalQuote, pricing: QuotePricing): void
   for (const line of priced) {
     const unit = pricing.unitPaiseBySku.get(line.sku);
     if (unit === undefined) throw new Error(`quote pricing has no price for ${line.sku}`);
-    // The catalogue price stays the routing ceiling: shops are never paid more than it (review C1, 2026-11-14).
-    line.costCeilingPaise = line.unitPaise;
+    // The catalogue price stays the routing ceiling: shops are never paid more than it (review C1, 2026-11-14). A
+    // mechanic price never stacks on a negotiated one: the regular price is the ceiling.
+    line.costCeilingPaise = line.listUnitPaise ?? line.unitPaise;
     line.unitPaise = unit;
     line.priceSource = 'quote';
+    line.listUnitPaise = null;
   }
   quote.groups.forEach((g, index) => {
     const lines = priced.filter((p) => p.shopId === groupShops[index]);
@@ -777,6 +830,8 @@ function applyQuotePricing(internal: InternalQuote, pricing: QuotePricing): void
   // A negotiated delivery charge is what was agreed, not a waiver: nothing to count as saved on delivery.
   internal.groupWaivedPaise = internal.groupWaivedPaise.map(() => 0);
   quote.savingsEstimate = savingsEstimateOf(priced, internal.groupWaivedPaise);
+  for (const l of quote.lines) l.listUnitPaise = null;
+  if (quote.mechanicPrice) quote.mechanicPrice = { ...quote.mechanicPrice, applied: false, savedPaise: 0 };
 }
 
 /** Place a cash-on-delivery order (see `placeOrder`). */
@@ -945,6 +1000,21 @@ export async function placeOrder(
         props: { orderCode: group.code, coins: coins.coins, discountPaise: coins.discountPaise },
       });
     }
+    const mechanicLines = priced.filter((l) => l.priceSource === 'mechanic');
+    if (mechanicLines.length > 0 && quote.mechanicPrice)
+      await recordServerEvent(tx, 'mechanic_price_applied', {
+        userId: input.userId,
+        cityId,
+        props: {
+          orderCode: group.code,
+          lines: mechanicLines.length,
+          savedPaise: mechanicLines.reduce(
+            (s, l) => s + ((l.listUnitPaise ?? l.unitPaise) - l.unitPaise) * l.qty,
+            0,
+          ),
+          discountBp: quote.mechanicPrice.discountBp,
+        },
+      });
     if (couponEval) {
       // After the coins and before any stock (the order a cancel gives them back in): the authoritative count.
       try {
@@ -1044,6 +1114,7 @@ export async function placeOrder(
           igstPaise: tax.igst,
           totalPaise: gross,
           priceSource: line.priceSource,
+          listUnitPaise: line.listUnitPaise,
           costCeilingPaise: line.costCeilingPaise,
         });
         const reservation = await reserveStock(tx, {

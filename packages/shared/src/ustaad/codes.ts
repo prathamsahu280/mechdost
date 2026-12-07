@@ -367,6 +367,8 @@ export const USTAAD_ERRORS = [
   'USTAAD_DM_NOT_ALLOWED',
   'USTAAD_DM_CLOSED',
   'USTAAD_EMPLOYER_REQUIRED',
+  /** A ladder unlock needs a higher level or a verification (founder 2026-12-08; `ladder.ts`). */
+  'USTAAD_LEVEL_REQUIRED',
   'USTAAD_SCAM_PHRASE',
   'MEDIA_TOO_LARGE',
   'MEDIA_TYPE',

@@ -74,3 +74,4 @@ export * from './post-useful-izzat';
 export * from './staff-items';
 export * from './analytics';
 export * from './viewer';
+export * from './workshop-path';

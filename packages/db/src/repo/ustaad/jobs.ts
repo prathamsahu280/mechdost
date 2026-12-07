@@ -20,6 +20,7 @@ import {
 } from '@mechdost/shared/state';
 import type { JOB_ROLES, UstaadSegmentCode } from '@mechdost/shared/ustaad/codes';
 import { jobScamSignals, settingBool, settingInt } from '@mechdost/shared/ustaad/local';
+import { isPerkMinLevel, ustaadPerkEligible } from '@mechdost/shared/ustaad/ladder';
 import {
   cities,
   tradeAccounts,
@@ -59,7 +60,7 @@ export interface UstaadJobActor {
 
 export interface PostUstaadJobInput {
   /** Omitted: the server picks the member's employer account (SIM-P17). */
-  employer?: { kind: 'workshop'; workshopId: string } | { kind: 'trade' } | undefined;
+  employer?: { kind: 'workshop'; workshopId: string } | { kind: 'trade' } | { kind: 'self' } | undefined;
   roleCode: JobRole;
   title: string;
   description: string;
@@ -163,43 +164,101 @@ export async function ustaadJobEmployerOptions(
 }
 
 /**
+ * A member who may post jobs as themselves (founder 2026-12-08): `ustaad.perks.member_jobs_enabled` on and the shared
+ * perk gate at `ustaad.perks.post_jobs_min_level` (default Garage Malik; verified, active, not restricted or frozen).
+ */
+export async function ustaadMemberMayPostAsSelf(
+  tx: Tx,
+  memberId: string,
+  now = new Date(),
+): Promise<boolean> {
+  const s = await readUstaadSettingValues(tx, [
+    'ustaad.perks.member_jobs_enabled',
+    'ustaad.perks.post_jobs_min_level',
+  ]);
+  if (s['ustaad.perks.member_jobs_enabled'] !== true) return false;
+  const min = s['ustaad.perks.post_jobs_min_level'];
+  const [m] = await tx
+    .select({
+      verificationState: ustaadMembers.verificationState,
+      status: ustaadMembers.status,
+      level: ustaadMembers.level,
+      restrictedMode: ustaadMembers.restrictedMode,
+      perksFrozenUntil: ustaadMembers.perksFrozenUntil,
+    })
+    .from(ustaadMembers)
+    .where(eq(ustaadMembers.id, memberId))
+    .limit(1);
+  return ustaadPerkEligible(m ?? null, isPerkMinLevel(min) ? min : 'master', now);
+}
+
+/**
  * The employer behind a job. Named by the client: honoured only when it is one of the user's options. Not named (the
- * web form, SIM-P17): the first option — the member's own workshop, another workshop they hold a grant on, then the
- * verified trade account. No option: 403 `USTAAD_EMPLOYER_REQUIRED`.
+ * web form, SIM-P17): the first option — the member's own workshop, another workshop they hold a grant on, the
+ * verified trade account, then the member themself when the ladder allows it (founder 2026-12-08). No option: 403
+ * `USTAAD_EMPLOYER_REQUIRED`.
  */
 async function employerOf(
   tx: Tx,
-  userId: string,
+  actor: { userId: string; memberId: string },
   employer: PostUstaadJobInput['employer'],
   memberWorkshopId: string | null = null,
 ): Promise<{ workshopId: string | null; tradeAccountId: string | null }> {
-  const options = await ustaadJobEmployerOptions(tx, userId, memberWorkshopId);
-  const pick = employer
-    ? options.find((o) =>
-        employer.kind === 'workshop'
-          ? o.kind === 'workshop' && o.workshopId === employer.workshopId
-          : o.kind === 'trade',
-      )
-    : options[0];
+  const options = await ustaadJobEmployerOptions(tx, actor.userId, memberWorkshopId);
+  const pick =
+    employer?.kind === 'self'
+      ? undefined
+      : employer
+        ? options.find((o) =>
+            employer.kind === 'workshop'
+              ? o.kind === 'workshop' && o.workshopId === employer.workshopId
+              : o.kind === 'trade',
+          )
+        : options[0];
   if (pick?.kind === 'workshop') return { workshopId: pick.workshopId, tradeAccountId: null };
   if (pick?.kind === 'trade') return { workshopId: null, tradeAccountId: pick.tradeAccountId };
+  const selfAllowed = employer === undefined || employer.kind === 'self';
+  if (selfAllowed && (await ustaadMemberMayPostAsSelf(tx, actor.memberId)))
+    return { workshopId: null, tradeAccountId: null };
   throw new ForbiddenError(
-    'Only a verified workshop or trade account can post a job',
+    'Only a verified workshop, trade account or Garage Malik can post a job',
     'USTAAD_EMPLOYER_REQUIRED',
   );
 }
 
-/** The job's employer still holds the workshop grant or a verified trade account (checked again on resume). */
+/** The job's employer is still valid (workshop grant, verified trade account or the ladder; checked on resume). */
 async function employerStillValid(
   tx: Tx,
-  userId: string,
+  actor: { userId: string; memberId: string },
   job: { workshopId: string | null; tradeAccountId: string | null },
 ): Promise<void> {
   await employerOf(
     tx,
-    userId,
-    job.workshopId ? { kind: 'workshop', workshopId: job.workshopId } : { kind: 'trade' },
+    actor,
+    job.workshopId
+      ? { kind: 'workshop', workshopId: job.workshopId }
+      : job.tradeAccountId
+        ? { kind: 'trade' }
+        : { kind: 'self' },
   );
+}
+
+/** Applying for jobs: the shared perk gate at `ustaad.perks.apply_jobs_min_level` (default Karigar). */
+export async function ustaadMemberMayApply(tx: Tx, memberId: string, now = new Date()): Promise<boolean> {
+  const s = await readUstaadSettingValues(tx, ['ustaad.perks.apply_jobs_min_level']);
+  const min = s['ustaad.perks.apply_jobs_min_level'];
+  const [m] = await tx
+    .select({
+      verificationState: ustaadMembers.verificationState,
+      status: ustaadMembers.status,
+      level: ustaadMembers.level,
+      restrictedMode: ustaadMembers.restrictedMode,
+      perksFrozenUntil: ustaadMembers.perksFrozenUntil,
+    })
+    .from(ustaadMembers)
+    .where(eq(ustaadMembers.id, memberId))
+    .limit(1);
+  return ustaadPerkEligible(m ?? null, isPerkMinLevel(min) ? min : 'naya', now);
 }
 
 /** The `ustaad.jobs.enabled` kill switch: off → 404 for every job surface (withdraw excepted). */
@@ -249,17 +308,41 @@ async function jobExtras(
           .select({ id: tradeAccounts.id, name: tradeAccounts.businessName, status: tradeAccounts.status })
           .from(tradeAccounts)
           .where(inArray(tradeAccounts.id, tradeIds));
+  // A Garage Malik's own job (founder 2026-12-08): their garage name, else their display name (no phone, no id).
+  const selfIds = [
+    ...new Set(rows.flatMap((r) => (!r.workshopId && !r.tradeAccountId ? [r.employerMemberId] : []))),
+  ];
+  const selves =
+    selfIds.length === 0
+      ? []
+      : await tx
+          .select({
+            id: ustaadMembers.id,
+            displayName: ustaadMembers.displayName,
+            displayNameHi: ustaadMembers.displayNameHi,
+            garageName: ustaadMembers.garageName,
+            verificationState: ustaadMembers.verificationState,
+          })
+          .from(ustaadMembers)
+          .where(inArray(ustaadMembers.id, selfIds));
   const out = new Map<string, { savedByMe: boolean; employer: UstaadJobView['employer'] }>();
   for (const r of rows) {
     const w = shops.find((x) => x.id === r.workshopId);
     const t = trades.find((x) => x.id === r.tradeAccountId);
+    const m = selves.find((x) => x.id === r.employerMemberId);
     out.set(r.id, {
       savedByMe: saved.has(r.id),
       employer: w
         ? { name: w.name, nameHi: w.nameHi, verified: w.status === 'approved' }
         : t
           ? { name: t.name, nameHi: null, verified: t.status === 'verified' }
-          : null,
+          : m && !r.workshopId && !r.tradeAccountId
+            ? {
+                name: m.garageName ?? m.displayName,
+                nameHi: m.garageName ? null : m.displayNameHi,
+                verified: m.verificationState === 'verified',
+              }
+            : null,
     });
   }
   return out;
@@ -334,7 +417,7 @@ export async function postUstaadJob(
         .limit(1);
       if (dup) return one(await viewsOf(tx, [dup], place.cityCode, actor.memberId));
     }
-    const employer = await employerOf(tx, actor.userId, input.employer, place.workshopId);
+    const employer = await employerOf(tx, actor, input.employer, place.workshopId);
     // Every member-visible free-text field goes through the filters (title, description, timing, area labels).
     const text = [input.title, input.description, input.timing, input.areaLabel, input.areaLabelHi ?? '']
       .filter(Boolean)
@@ -563,6 +646,9 @@ export async function applyToUstaadJob(
     if (job?.cityId !== place.cityId) throw new NotFoundError();
     if (job.employerMemberId === actor.memberId)
       throw new ValidationError('You cannot apply to your own job', 'USTAAD_OWN_JOB');
+    // Ladder (founder 2026-12-08): applying for jobs opens at `ustaad.perks.apply_jobs_min_level` (default Karigar).
+    if (!(await ustaadMemberMayApply(tx, actor.memberId, now)))
+      throw new ForbiddenError('Jobs open at Karigar, after your verification', 'USTAAD_LEVEL_REQUIRED');
     // SR-35: blocked either way with the employer = the job does not exist for this member (and nobody is told).
     if (await ustaadBlockedEitherWay(tx, job.employerMemberId, actor.memberId)) throw new NotFoundError();
     if (job.status !== 'open') {
@@ -825,7 +911,7 @@ export async function moveUstaadJob(
     const from = job.status as UstaadJobStatus;
     if (!ustaadJobMachine.can(from, to))
       throw new ConflictError('This job cannot move that way', 'INVALID_TRANSITION');
-    if (to === 'open') await employerStillValid(tx, actor.userId, job);
+    if (to === 'open') await employerStillValid(tx, actor, job);
     ustaadJobMachine.assert(from, to, 'member');
     const done = await tx
       .update(ustaadJobs)

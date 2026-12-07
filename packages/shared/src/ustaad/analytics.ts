@@ -6,6 +6,7 @@
  */
 import { z } from 'zod';
 import { USTAAD_SAVE_KINDS } from './saved';
+import { LADDER_STEPS, LADDER_UNLOCKS } from './ladder';
 import { MY_CONTENT_FILTERS, MY_REACTION_TYPES } from './dto/mine';
 import {
   type CORRECTION_APPLIED,
@@ -45,6 +46,8 @@ export interface UstaadServerEventProps {
   ustaad_vouch_given: { voucherId: string; voucheeId: string };
   ustaad_attestation_decided: { memberId: string; outcome: 'confirmed' | 'declined' | 'expired' };
   ustaad_level_reached: { memberId: string; level: Of<typeof USTAAD_LEVELS> };
+  /** Garage Malik unlock (founder 2026-12-08): the pre-filled workshop application was sent (fast track). */
+  ustaad_workshop_applied: { memberId: string; level: Of<typeof USTAAD_LEVELS> };
   ustaad_badge_earned: { memberId: string; badge: string };
   ustaad_speciality_step: { memberId: string; code: string; step: 'pakka' | 'mahir' | 'shuru' };
   ustaad_post_created: {
@@ -184,6 +187,7 @@ export const USTAAD_SERVER_EVENTS = [
   'ustaad_vouch_given',
   'ustaad_attestation_decided',
   'ustaad_level_reached',
+  'ustaad_workshop_applied',
   'ustaad_badge_earned',
   'ustaad_speciality_step',
   'ustaad_post_created',
@@ -241,6 +245,12 @@ const code = z.string().regex(/^[a-z0-9_]{1,40}$/);
 
 /** Client events (browser, consent-gated like every client event). */
 export const USTAAD_CLIENT_EVENT_SCHEMAS = {
+  /** The five-level ladder sheet (founder 2026-12-08): which step the member is on and where it was opened from. */
+  ustaad_ladder_opened: z.object({ step: z.enum(LADDER_STEPS), from: z.enum(['card', 'me']) }).strict(),
+  /** A row of the ladder sheet tapped: the unlock code and whether it is still locked for the member. */
+  ustaad_unlock_tapped: z.object({ unlock: z.enum(LADDER_UNLOCKS), locked: z.boolean() }).strict(),
+  /** "Open your workshop on MechDost" sheet opened (Garage Malik unlock). */
+  ustaad_workshop_path_opened: z.object({ eligible: z.boolean() }).strict(),
   ustaad_feed_viewed: z.object({ tab: z.enum(['for_you', 'following']) }).strict(),
   ustaad_post_liked: z.object({ via: z.enum(['button', 'double_tap']) }).strict(),
   ustaad_post_saved: z.object({}).strict(),

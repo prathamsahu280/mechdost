@@ -80,6 +80,8 @@ export const PostJobDto = z
       .discriminatedUnion('kind', [
         z.object({ kind: z.literal('workshop'), workshopId: z.uuid() }).strict(),
         z.object({ kind: z.literal('trade') }).strict(),
+        // Founder 2026-12-08: a Garage Malik (`ustaad.perks.post_jobs_min_level`) posts as themselves.
+        z.object({ kind: z.literal('self') }).strict(),
       ])
       .optional(),
     roleCode: z.enum(JOB_ROLES),
