@@ -1,5 +1,7 @@
 import {
+  NotFoundError,
   findNearbyWorkshops,
+  getCatalogueProduct,
   getPublishedPolicy,
   listCatalogue,
   listMyOrders,
@@ -129,6 +131,23 @@ export function createAssistantData(db: Tx, cityCode: string): AssistantData {
           sections: published.sections.map((s) => ({ heading: fill(s.heading), body: fill(s.body) })),
         };
       return builtInPolicyText(topic, locale);
+    },
+    async productDetail(slug, locale) {
+      try {
+        const p = await getCatalogueProduct(db, slug, { cityCode, locale });
+        const prices = p.variants.flatMap((v) => (v.offer ? [v.offer.pricePaise] : []));
+        return {
+          slug: p.slug,
+          name: p.name,
+          brand: p.brand.name,
+          priceRupees: prices.length ? rupees(Math.min(...prices)) : null,
+          madeFor: p.compatibility?.trim() ? p.compatibility.trim() : null,
+          locale,
+        };
+      } catch (err) {
+        if (err instanceof NotFoundError) return null;
+        throw err;
+      }
     },
   };
 }

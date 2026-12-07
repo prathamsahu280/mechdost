@@ -16,17 +16,18 @@ import {
   WA_CONVERSATION_MS,
   WA_MEDIA_PROMPT_GAP_MS,
   insideServiceWindow,
+  parseWaPickId,
   type WaAiOutcome,
 } from '@mechdost/shared/whatsapp-autoreply';
 import { log, safeError } from '../logger';
 import { ChannelError } from '../notify/dispatcher';
-import type { WhatsAppTextSender } from '../notify/whatsapp';
+import type { WhatsAppLinkButton, WhatsAppListMessage, WhatsAppTextSender } from '../notify/whatsapp';
 import { RateLimitUnavailable, type RateLimiter, type RateRule } from '../rate-limit/limiter';
 import { answerQuestion, fixedText, mentionsSupport, type AnswerTurn } from './answer';
 import type { AssistantModel } from './provider';
 import type { AssistantRuntime } from './runtime';
 import type { AssistantData } from './tools';
-import { formatWhatsAppReply, pickWhatsAppButton } from './whatsapp-format';
+import { buildWhatsAppReply, formatWhatsAppPick, formatWhatsAppReply } from './whatsapp-format';
 
 /**
  * The WhatsApp AI reply job (spec 18 "WhatsApp channel", founder 2026-12-06), run by the worker every few seconds.
@@ -73,7 +74,9 @@ export async function runWhatsAppAutoReplies(
 }
 
 async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: Date): Promise<void> {
-  const style: ReplyStyle = detectReplyStyle(job.question ?? '', job.language);
+  // A tapped product row ("p:<slug>", founder 2026-12-07) carries no words: its reply follows the account language.
+  const pickSlug = job.kind === 'text' ? parseWaPickId(job.question?.trim() ?? '') : null;
+  const style: ReplyStyle = pickSlug ? job.language : detectReplyStyle(job.question ?? '', job.language);
   // The "agent" message is already in a ticket: never hand it over a second time.
   const handBack = job.kind !== 'handoff_ack';
   const finish = (x: Omit<Parameters<typeof finishWhatsAppAiReply>[1], 'id' | 'now'>) =>
@@ -84,12 +87,12 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
   const send = async (
     body: string,
     outcome: WaAiOutcome,
-    extra: Pick<Parameters<typeof finishWhatsAppAiReply>[1], 'pause' | 'release' | 'tools'>,
-    button?: { label: string; url: string },
+    extra: Pick<Parameters<typeof finishWhatsAppAiReply>[1], 'pause' | 'release' | 'tools' | 'format'>,
+    interactive?: WhatsAppLinkButton | WhatsAppListMessage,
   ) => {
     if (!(await markWhatsAppAiSending(deps.db, job.id))) return;
     try {
-      const { providerId } = await deps.send(job.phone, body, button);
+      const { providerId } = await deps.send(job.phone, body, interactive);
       await finish({ status: 'sent', outcome, reply: body, providerId, style, ...extra });
     } catch (err) {
       // Never retried: Meta may have delivered it. A person answers instead.
@@ -122,7 +125,7 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
       return;
     }
 
-    const question = job.question?.trim() ?? '';
+    let question = job.question?.trim() ?? '';
     if (question === '') {
       await skip('error');
       return;
@@ -140,6 +143,18 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
       return;
     }
 
+    if (pickSlug) {
+      // Only our own row id reaches here (checked by the webhook and again now); the product is read by slug, never
+      // by the model. Gone or hidden → the normal answer path with the product's words.
+      const detail = deps.data.productDetail ? await deps.data.productDetail(pickSlug, job.language) : null;
+      if (detail) {
+        const pick = formatWhatsAppPick(detail, style, deps.siteOrigin);
+        await send(pick.body, 'answer', { release: false, tools: 0, format: 'pick' }, pick.button);
+        return;
+      }
+      question = pickSlug.replace(/-/gu, ' ');
+    }
+
     const history = await whatsAppConversation(deps.db, {
       threadId: job.threadId,
       excludeId: job.id,
@@ -147,7 +162,8 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
     });
     const turns: AnswerTurn[] = [
       ...history.flatMap((h): AnswerTurn[] => [
-        { role: 'user', text: h.question },
+        // An earlier tapped row is shown to the model as the product's words, not our row code.
+        { role: 'user', text: parseWaPickId(h.question)?.replace(/-/gu, ' ') ?? h.question },
         { role: 'assistant', text: h.reply },
       ]),
       { role: 'user', text: question },
@@ -180,13 +196,13 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
       });
       return;
     }
-    // A page the reply points to comes as a tappable button (founder 2026-12-07); its address leaves the text.
-    const button = pickWhatsAppButton(r, deps.siteOrigin);
+    // Products found → a list message; one product or a page → a link button (founder 2026-12-07).
+    const out = buildWhatsAppReply(r, style, deps.siteOrigin);
     await send(
-      formatWhatsAppReply(r, deps.siteOrigin, button?.href),
+      out.body,
       r.kind === 'faq' ? 'faq' : 'answer',
-      { release: false, tools: r.tools.length },
-      button ? { label: button.label, url: button.url } : undefined,
+      { release: false, tools: r.tools.length, format: out.kind },
+      out.extra,
     );
   } catch (err) {
     log('error', 'whatsapp_ai_reply_failed', { jobId: job.id, ...safeError(err) });

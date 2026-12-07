@@ -97,6 +97,12 @@ describe('locale messages', () => {
       // WhatsApp auto-reply texts for Hinglish messages (2026-12-06) and a phone-number example.
       'assistant.srv_wa_handoff_hinglish',
       'assistant.srv_wa_media_hinglish',
+      // WhatsApp product list and pick texts for Hinglish messages (2026-12-07).
+      'assistant.srv_wa_list_button_hinglish',
+      'assistant.srv_wa_list_section_hinglish',
+      'assistant.srv_wa_view_product_hinglish',
+      'assistant.srv_wa_pick_price_hinglish',
+      'assistant.srv_wa_pick_made_for_hinglish',
       'portal.api_set_phones_placeholder',
     ]);
     for (const [key, value] of hiLeaves) {

@@ -306,6 +306,8 @@ export async function finishWhatsAppAiReply(
     style?: ReplyStyle | null;
     error?: string | null;
     tools?: number;
+    /** What was sent (analytics `kind`): plain text (with or without a link button), a product list, a product pick. */
+    format?: 'text' | 'list' | 'pick';
     pause?: { reason: Exclude<WaPauseReason, 'customer_asked'>; hours: number };
     release: boolean;
     now: Date;
@@ -353,7 +355,13 @@ export async function finishWhatsAppAiReply(
     if (input.status === 'sent' && isSentSource(input.outcome))
       await recordServerEvent(tx, 'whatsapp_ai_replied', {
         userId: job.userId,
-        props: { source: input.outcome, style: input.style ?? 'en', known, tools: input.tools ?? 0 },
+        props: {
+          source: input.outcome,
+          style: input.style ?? 'en',
+          known,
+          tools: input.tools ?? 0,
+          kind: input.format ?? 'text',
+        },
       });
     else if (!isSentSource(input.outcome))
       await recordServerEvent(tx, 'whatsapp_ai_skipped', {

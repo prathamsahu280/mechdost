@@ -137,6 +137,28 @@ comes as one WhatsApp `cta_url` button (`pickWhatsAppButton`, `whatsapp-format.t
 only server-resolved site paths; that page's address leaves the text. Text over 1,024 characters goes without the
 button (WhatsApp's interactive body limit). Test: `apps/api/test/whatsapp-buttons.test.ts`.
 
+**Product list and pick (founder 2026-12-07).** When an answer has **two or more product cards** (the
+`search_products` tool, up to 5, the engine's card cap), the reply is one WhatsApp **list message**
+(`interactive.type: list`, `buildWhatsAppReply` + `productListRows`, `whatsapp-format.ts`): the answer text as body
+(without the card lines), a "View products" button (`assistant.srv_wa_list_button`, ≤ 20) opening one section
+("Matching products", `srv_wa_list_section`, ≤ 24) with one row per product: id `p:<slug>` (≤ 200, our own code),
+title = brand + name (≤ 24, cut with "…"; a cut title moves whole into the description), description = price (≤ 72),
+at most 10 rows. Row text is catalogue/partner text: `neutraliseLinkable`. Limits are enforced again in the sender
+(`whatsAppMessage`, `notify/whatsapp.ts`). Body over 1,024 characters → plain text with the products as address lines
+(the existing format). **One product card** → a "View product" `cta_url` button to its page (unless the person asked
+to open a page). When the customer taps a row, Meta sends `type: interactive` with `list_reply {id, title}`: the
+webhook stores **only the id, and only when it is our form** (`parseWaPickId`, slug rule `^[a-z0-9][a-z0-9-]{0,119}$`);
+any other id is never stored and the row title counts as typed text (normal answer path). The reply job answers a
+`p:<slug>` message without the model: `AssistantData.productDetail` (`getCatalogueProduct`, city offers) → "_Brand
+Name_", "Price: ₹…" only when it can be bought now (`srv_wa_pick_price`), "Made for <vehicles>" from the catalogue's
+`compatibility` text when known (`srv_wa_pick_made_for`, ≤ 160), and a "View product" button to
+`https://mechdost.com/shop/<slug>` (`/hi/shop/…` for Hindi accounts; the site's product page is `/shop/<slug>`, not
+`/products/…`). The pick's language follows the account language (a row id has no words). A product that is gone →
+the normal answer path with the slug's words. Same gates as every reply (switch, test list, 24-hour window, rate
+limit). No schema change: a pick is a `text` job whose question is the row id (a typed "p:<slug>" is answered the
+same way; public data only). Tests: `apps/api/test/whatsapp-list.test.ts`, `whatsapp-autoreply.test.ts` (list, pick,
+forged id, gone product).
+
 **Flow.** Meta → `POST /webhooks/whatsapp` (unchanged: HMAC on the raw body before parsing, each message stored once in
 `webhook_events` by its Meta id) → the ticket bridge (worker, every 5 s) routes each message under the per-number
 advisory lock (`routeWhatsAppInbound`, `packages/db/src/repo/whatsapp-ai.ts`) → the reply job (worker, every 3 s,
@@ -196,7 +218,7 @@ confirmation), `whatsapp.ai_autoreply_test_numbers` (new setting kind `phones`: 
 the list has numbers only they get AI replies; audit masks them), `whatsapp.ai_handoff_pause_hours` (1–168, 12). The
 FAQ list, notes, caps and logs are the existing Chatbot ones.
 
-**Analytics** (server events, spec 12): `whatsapp_ai_replied {source, style, known, tools}`, `whatsapp_ai_handoff
+**Analytics** (server events, spec 12): `whatsapp_ai_replied {source, style, known, tools, kind: text|list|pick}`, `whatsapp_ai_handoff
 {reason: customer_asked|assistant|capped, known}`, `whatsapp_ai_skipped {reason, known}`; `userId` only for numbers that
 match an account; never the number or text.
 

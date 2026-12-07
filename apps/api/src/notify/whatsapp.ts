@@ -5,6 +5,16 @@ import {
   toWhatsAppNumber,
   whatsAppParamProblem,
 } from '@mechdost/shared/whatsapp';
+import {
+  WA_INTERACTIVE_BODY_MAX,
+  WA_LIST_BUTTON_MAX,
+  WA_LIST_DESCRIPTION_MAX,
+  WA_LIST_ID_MAX,
+  WA_LIST_ROWS_MAX,
+  WA_LIST_SECTION_MAX,
+  WA_LIST_TITLE_MAX,
+  clipWaText,
+} from '@mechdost/shared/whatsapp-autoreply';
 import type { OutboxRow } from '@mechdost/db/repo';
 import { ChannelError, type ChannelAdapter } from './dispatcher';
 
@@ -103,20 +113,77 @@ export async function sendWhatsAppTemplate(
   return { providerId: id };
 }
 
-/** Sends one free-form text (WhatsApp AI auto-reply). Text only: this path can never send a template. */
 /** A link button under the text (WhatsApp `cta_url`, founder 2026-12-07): ≤ 20 characters, a mechdost.com address. */
 export interface WhatsAppLinkButton {
   label: string;
   url: string;
 }
+/** One row of a list message: `id` is our `p:<slug>` code (echoed back by WhatsApp when tapped). */
+export interface WhatsAppListRow {
+  id: string;
+  title: string;
+  description: string;
+}
+/** A list message (founder 2026-12-07): a button that opens one section of up to 10 rows. */
+export interface WhatsAppListMessage {
+  button: string;
+  section: string;
+  rows: WhatsAppListRow[];
+}
+/** Sends one free-form message (WhatsApp AI auto-reply): text, optionally with a link button or a list. Never a template. */
 export type WhatsAppTextSender = (
   to: string,
   body: string,
-  button?: WhatsAppLinkButton,
+  extra?: WhatsAppLinkButton | WhatsAppListMessage,
 ) => Promise<{ providerId: string }>;
 
-/** WhatsApp's limit for the body of an interactive message; longer text goes as plain text without the button. */
-const WA_INTERACTIVE_BODY_MAX = 1024;
+const isList = (x: WhatsAppLinkButton | WhatsAppListMessage): x is WhatsAppListMessage => 'rows' in x;
+
+/** The Graph API message for a text, a `cta_url` button or a `list`, with Meta's limits enforced here too. */
+export function whatsAppMessage(
+  body: string,
+  extra?: WhatsAppLinkButton | WhatsAppListMessage,
+): Record<string, unknown> {
+  const rows = extra && isList(extra) ? extra.rows.slice(0, WA_LIST_ROWS_MAX) : [];
+  if (extra && body.length <= WA_INTERACTIVE_BODY_MAX && (!isList(extra) || rows.length > 0)) {
+    if (!isList(extra))
+      return {
+        type: 'interactive',
+        interactive: {
+          type: 'cta_url',
+          body: { text: body },
+          action: { name: 'cta_url', parameters: { display_text: extra.label, url: extra.url } },
+        },
+      };
+    return {
+      type: 'interactive',
+      interactive: {
+        type: 'list',
+        body: { text: body },
+        action: {
+          button: clipWaText(extra.button, WA_LIST_BUTTON_MAX),
+          sections: [
+            {
+              title: clipWaText(extra.section, WA_LIST_SECTION_MAX),
+              rows: rows.map((r) => {
+                const description = clipWaText(r.description, WA_LIST_DESCRIPTION_MAX);
+                return {
+                  id: r.id.slice(0, WA_LIST_ID_MAX),
+                  title: clipWaText(r.title, WA_LIST_TITLE_MAX),
+                  ...(description ? { description } : {}),
+                };
+              }),
+            },
+          ],
+        },
+      },
+    };
+  }
+  // Plain text: a list's rows follow as lines (they have no address; the reply job adds product links itself).
+  const lines = rows.map((r) => `• ${r.title}${r.description ? ` (${r.description})` : ''}`);
+  const text = lines.length ? `${body}\n\n${lines.join('\n')}` : body;
+  return { type: 'text', text: { body: text.slice(0, 4096), preview_url: false } };
+}
 
 /**
  * A free-form text message inside the 24-hour customer service window (spec 18 "WhatsApp channel", 2026-12-06).
@@ -127,7 +194,7 @@ export function createWhatsAppTextSender(
   cfg: Pick<WhatsAppConfig, 'phoneNumberId' | 'accessToken' | 'apiVersion'>,
   opts: { fetchImpl?: typeof fetch; timeoutMs?: number } = {},
 ): WhatsAppTextSender {
-  return async (to, body, button) => {
+  return async (to, body, extra) => {
     const fetchImpl = opts.fetchImpl ?? fetch;
     const digits = to.replace(/^\+/u, '');
     if (!/^[1-9][0-9]{7,14}$/u.test(digits)) throw new ChannelError('permanent', 'bad_recipient');
@@ -140,16 +207,7 @@ export function createWhatsAppTextSender(
           messaging_product: 'whatsapp',
           recipient_type: 'individual',
           to: digits,
-          ...(button && body.length <= WA_INTERACTIVE_BODY_MAX
-            ? {
-                type: 'interactive',
-                interactive: {
-                  type: 'cta_url',
-                  body: { text: body },
-                  action: { name: 'cta_url', parameters: { display_text: button.label, url: button.url } },
-                },
-              }
-            : { type: 'text', text: { body: body.slice(0, 4096), preview_url: false } }),
+          ...whatsAppMessage(body, extra),
         }),
         signal: AbortSignal.timeout(opts.timeoutMs ?? 8000),
       });

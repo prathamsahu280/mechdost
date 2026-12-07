@@ -561,7 +561,17 @@
     "srv_wa_handoff": "मैंने यह MechDost टीम को भेज दिया है। जल्द ही कोई व्यक्ति इसी चैट में जवाब देगा।",
     "srv_wa_handoff_hinglish": "Maine ye MechDost team ko de diya hai. Jaldi hi koi yahin is chat mein jawab dega.",
     "srv_wa_media": "अभी मैं सिर्फ़ टाइप किए गए संदेश पढ़ सकता हूँ। कृपया अपना सवाल टाइप करें, या किसी व्यक्ति से बात करने के लिए \"एजेंट\" लिखें।",
-    "srv_wa_media_hinglish": "Abhi main sirf type kiye message padh sakta hoon. Apna sawaal type karein, ya kisi insaan se baat ke liye \"agent\" likhein."
+    "srv_wa_media_hinglish": "Abhi main sirf type kiye message padh sakta hoon. Apna sawaal type karein, ya kisi insaan se baat ke liye \"agent\" likhein.",
+    "srv_wa_list_button": "प्रोडक्ट देखें",
+    "srv_wa_list_button_hinglish": "Products dekhein",
+    "srv_wa_list_section": "मिलते-जुलते प्रोडक्ट",
+    "srv_wa_list_section_hinglish": "Milte-julte products",
+    "srv_wa_view_product": "प्रोडक्ट खोलें",
+    "srv_wa_view_product_hinglish": "Product dekhein",
+    "srv_wa_pick_price": "कीमत: {price}",
+    "srv_wa_pick_price_hinglish": "Price: {price}",
+    "srv_wa_pick_made_for": "{vehicle} के लिए बना",
+    "srv_wa_pick_made_for_hinglish": "{vehicle} ke liye bana"
   },
   "categories": {
     "all": "सभी कैटेगरी",

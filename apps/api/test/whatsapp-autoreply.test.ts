@@ -7,7 +7,7 @@
 import { createHmac } from 'node:crypto';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { eq } from '@mechdost/db/testing';
-import { bridgeInboundWhatsApp, saveOperationalSetting, type Tx } from '@mechdost/db/repo';
+import { bridgeInboundWhatsApp, events, saveOperationalSetting, type Tx } from '@mechdost/db/repo';
 import * as s from '@mechdost/db/schema';
 import { createAssistantRuntime } from '../src/assistant/runtime';
 import type { AssistantModel, ModelReply } from '../src/assistant/provider';
@@ -31,7 +31,7 @@ const WA_ENV = {
 };
 const ORIGIN = 'https://mechdost.com';
 
-type Step = { text: string } | { tool: string };
+type Step = { text: string } | { tool: string; input?: Record<string, unknown> };
 class FakeModel implements AssistantModel {
   readonly model = 'claude-haiku-5-5';
   readonly calls: Parameters<AssistantModel['create']>[0][] = [];
@@ -50,7 +50,7 @@ class FakeModel implements AssistantModel {
         type: 'tool_use' as const,
         id: `tu_${String(this.calls.length)}`,
         name: step.tool,
-        input: {},
+        input: step.input ?? {},
       };
       return Promise.resolve({
         model: this.model,
@@ -71,10 +71,36 @@ class FakeModel implements AssistantModel {
   }
 }
 
+const hit = (slug: string, name: string, priceRupees: number | null) => ({
+  name,
+  brand: 'Exide',
+  category: 'Batteries',
+  priceRupees,
+  mrpRupees: priceRupees,
+  orderableNow: priceRupees !== null,
+  fitsVehicleTypes: ['car'],
+  spec: null,
+  slug,
+});
+
 class FakeData implements AssistantData {
   readonly orderCalls: string[] = [];
+  readonly detailCalls: string[] = [];
+  hits: ReturnType<typeof hit>[] = [];
   searchProducts() {
-    return Promise.resolve([]);
+    return Promise.resolve(this.hits);
+  }
+  productDetail(slug: string, locale: 'en' | 'hi') {
+    this.detailCalls.push(slug);
+    if (slug !== 'exide-mileage-mlm42') return Promise.resolve(null);
+    return Promise.resolve({
+      slug,
+      name: 'Mileage MLM42',
+      brand: 'Exide',
+      priceRupees: 4999,
+      madeFor: 'Maruti Swift',
+      locale,
+    });
   }
   findWorkshops() {
     return Promise.resolve([]);
@@ -118,7 +144,10 @@ async function setting(db: Tx, key: Parameters<typeof saveOperationalSetting>[1]
 
 const sign = (body: string) => `sha256=${createHmac('sha256', SECRET).update(body).digest('hex')}`;
 
-function metaBody(from: string, m: { text?: string; type?: string; at?: Date; id?: string }) {
+function metaBody(
+  from: string,
+  m: { text?: string; type?: string; at?: Date; id?: string; listReply?: { id: string; title: string } },
+) {
   msg += 1;
   const id = m.id ?? `wamid.AUTO${String(msg)}`;
   const type = m.type ?? 'text';
@@ -137,6 +166,7 @@ function metaBody(from: string, m: { text?: string; type?: string; at?: Date; id
                   timestamp: String(Math.floor((m.at ?? new Date()).getTime() / 1000)),
                   type,
                   ...(type === 'text' ? { text: { body: m.text ?? 'hello' } } : {}),
+                  ...(m.listReply ? { interactive: { type: 'list_reply', list_reply: m.listReply } } : {}),
                 },
               ],
             },
@@ -154,7 +184,7 @@ async function setup(opts: { script?: Step[]; limiter?: MemoryRateLimiter; failS
   const model = new FakeModel(opts.script);
   const data = new FakeData();
   const runtime = createAssistantRuntime(db, { meter });
-  const sent: { to: string; body: string }[] = [];
+  const sent: { to: string; body: string; extra?: unknown }[] = [];
   const limiter = opts.limiter ?? new MemoryRateLimiter();
   const deliver = async (from: string, m: Parameters<typeof metaBody>[1] = {}) => {
     const body = metaBody(from, m);
@@ -176,9 +206,9 @@ async function setup(opts: { script?: Step[]; limiter?: MemoryRateLimiter; failS
       limiter,
       siteOrigin: ORIGIN,
       now: () => now,
-      send: (to, body) => {
+      send: (to, body, extra) => {
         if (opts.failSend) return Promise.reject(new ChannelError('permanent', 'meta_131047'));
-        sent.push({ to, body });
+        sent.push({ to, body, ...(extra ? { extra } : {}) });
         return Promise.resolve({ providerId: `wamid.OUT${String(sent.length)}` });
       },
     });
@@ -378,6 +408,93 @@ describe('WhatsApp AI auto-reply (webhook → job → reply)', () => {
     await failing.tick();
     expect(failing.model.calls).toHaveLength(1);
     expect(await failing.ticketsOf({ phone: '+919811100113' })).toHaveLength(1);
+  });
+});
+
+describe('WhatsApp product list and pick (founder 2026-12-07)', () => {
+  const pickEvents = async (x: Awaited<ReturnType<typeof setup>>) =>
+    (await x.db.select().from(events).where(eq(events.event, 'whatsapp_ai_replied'))).map(
+      (e) => e.props as { kind?: string },
+    );
+
+  it('products found → one list message with a row per product, logged as kind "list"', async () => {
+    const x = await setup({
+      script: [
+        { tool: 'search_products', input: { query: 'car battery', vehicle: 'Swift' } },
+        { text: 'Here are batteries for your Swift.' },
+      ],
+    });
+    x.data.hits = [
+      hit('exide-mileage-mlm42', 'Mileage MLM42', 4999),
+      hit('exide-eezy-ey34', 'Eezy EY34', null),
+    ];
+    await setting(x.t, 'whatsapp.ai_autoreply', true);
+    await x.deliver('919811100130', { text: 'battery for Swift' });
+    await x.tick();
+    expect(x.sent).toHaveLength(1);
+    expect(x.sent[0]?.body).toBe('Here are batteries for your Swift.');
+    expect(x.sent[0]?.extra).toMatchObject({
+      button: 'View products',
+      rows: [
+        { id: 'p:exide-mileage-mlm42', title: 'Exide Mileage MLM42' },
+        { id: 'p:exide-eezy-ey34', title: 'Exide Eezy EY34' },
+      ],
+    });
+    expect((await pickEvents(x)).some((p) => p.kind === 'list')).toBe(true);
+  });
+
+  it('a tapped row → that product with price, "Made for" and a link button; no model call', async () => {
+    const x = await setup();
+    await setting(x.t, 'whatsapp.ai_autoreply', true);
+    await x.deliver('919811100131', {
+      type: 'interactive',
+      listReply: { id: 'p:exide-mileage-mlm42', title: 'Exide Mileage MLM42' },
+    });
+    await x.tick();
+    expect(x.model.calls).toHaveLength(0);
+    expect(x.data.detailCalls).toEqual(['exide-mileage-mlm42']);
+    expect(x.sent).toEqual([
+      {
+        to: '+919811100131',
+        body: '*Exide Mileage MLM42*\nPrice: ₹4,999\nMade for Maruti Swift',
+        extra: { label: 'View product', url: `${ORIGIN}/shop/exide-mileage-mlm42` },
+      },
+    ]);
+    expect(await x.ticketsOf({ phone: '+919811100131' })).toHaveLength(0);
+    const [job] = await x.db
+      .select()
+      .from(s.whatsappAiReplies)
+      .where(eq(s.whatsappAiReplies.question, 'p:exide-mileage-mlm42'));
+    expect(job).toMatchObject({ status: 'sent', outcome: 'answer' });
+    expect((await pickEvents(x)).some((p) => p.kind === 'pick')).toBe(true);
+  });
+
+  it('a forged or unknown row id is never looked up as a product: the row title goes to the normal answer path', async () => {
+    const x = await setup({ script: [{ text: 'Tell me your vehicle and I will find one.' }] });
+    await setting(x.t, 'whatsapp.ai_autoreply', true);
+    await x.deliver('919811100132', {
+      type: 'interactive',
+      listReply: { id: 'p:../admin', title: 'Battery options' },
+    });
+    await x.tick();
+    expect(x.data.detailCalls).toEqual([]);
+    expect(x.model.calls).toHaveLength(1);
+    expect(JSON.stringify(x.model.calls[0]?.messages)).toContain('Battery options');
+    expect(JSON.stringify(x.model.calls[0]?.messages)).not.toContain('../admin');
+    expect(x.sent[0]?.body).toBe('Tell me your vehicle and I will find one.');
+  });
+
+  it('a well-formed id for a product that is gone → the normal answer path', async () => {
+    const x = await setup({ script: [{ text: 'That one is not available now.' }] });
+    await setting(x.t, 'whatsapp.ai_autoreply', true);
+    await x.deliver('919811100133', {
+      type: 'interactive',
+      listReply: { id: 'p:old-battery-x1', title: 'Old Battery X1' },
+    });
+    await x.tick();
+    expect(x.data.detailCalls).toEqual(['old-battery-x1']);
+    expect(x.model.calls).toHaveLength(1);
+    expect(x.sent[0]?.body).toBe('That one is not available now.');
   });
 });
 

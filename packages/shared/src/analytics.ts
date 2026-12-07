@@ -721,12 +721,14 @@ export interface ServerEventProps
    * that match an account; never the phone or the message. `known` = the number matched an account.
    */
   /** An automatic reply was sent. `source` = who answered (free FAQ, the model, a fixed hand-off or cap text, the
-   *  "please type" reply to media, the acknowledgement of "agent"); `tools` = how many tools the model used. */
+   *  "please type" reply to media, the acknowledgement of "agent"); `tools` = how many tools the model used;
+   *  `kind` = what was sent (2026-12-07): text (with or without a link button), a product `list`, a tapped product `pick`. */
   whatsapp_ai_replied: {
     source: 'faq' | 'answer' | 'handoff' | 'capped' | 'media_prompt' | 'handoff_ack';
     style: 'en' | 'hi' | 'hinglish';
     known: boolean;
     tools: number;
+    kind: 'text' | 'list' | 'pick';
   };
   /** The thread went to a person (support ticket) and auto-replies paused: asked by the customer, decided by the
    *  assistant, or a cap was reached. */

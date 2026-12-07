@@ -589,7 +589,8 @@ never a URL or text. The FAQ answer link click is now sent too (`kind: faq`, exi
 
 Server events (worker, forwarded to PostHog like the rest; `userId` only when the number matches an account, never the
 number or any text): `whatsapp_ai_replied {source: faq|answer|handoff|capped|media_prompt|handoff_ack, style:
-en|hi|hinglish, known, tools}`, `whatsapp_ai_handoff {reason: customer_asked|assistant|capped, known}`,
+en|hi|hinglish, known, tools, kind: text|list|pick}` (`kind` 2026-12-07: plain text with or without a link button, a
+product list message, the reply to a tapped product row), `whatsapp_ai_handoff {reason: customer_asked|assistant|capped, known}`,
 `whatsapp_ai_skipped {reason: switch_off|window_closed|rate_limited|media_throttled|send_failed|error, known}`. The
 question log (`assistant_questions`) now records `channel` (web|whatsapp). Types in `ServerEventProps`
 (`packages/shared/src/analytics.ts`).
