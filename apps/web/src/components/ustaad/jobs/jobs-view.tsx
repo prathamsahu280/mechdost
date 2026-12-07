@@ -615,7 +615,13 @@ function ApplySheet({ code, onClose }: { code: string; onClose: (applied: boolea
           {t('sharePhone')}
         </label>
         <div className="rounded-2xl bg-surface-alt p-4">
-          <VoiceRecorder maxSeconds={INTRO_MAX_S} onChange={setIntro} label={t('voiceIntro')} hint="" />
+          <VoiceRecorder
+            screen="job_apply"
+            maxSeconds={INTRO_MAX_S}
+            onChange={setIntro}
+            label={t('voiceIntro')}
+            hint=""
+          />
         </div>
         {pct !== null ? <UploadProgress pct={pct} /> : null}
         <p role="alert" className="text-sm font-bold text-error empty:sr-only">

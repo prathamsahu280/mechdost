@@ -37,6 +37,7 @@ const Me = z
     staffPreview: z.boolean(),
     staffReadOnly: z.boolean(),
     canAnswer: z.boolean().optional(),
+    voice: z.object({ first: z.boolean(), dictation: z.boolean() }).optional(),
   })
   .openapi('UstaadMe');
 
@@ -114,7 +115,11 @@ export function ustaadMemberRoutes(deps: AppDeps, sessions: SessionCache) {
       const active = member && member.status !== 'left' ? member : null;
       if (!active && !isUstaadStaff(c))
         throw new ApiError(404, 'USTAAD_NOT_MEMBER', 'Join the network first');
-      const s = await readUstaadSettingValues(deps.db, ['ustaad.qa.apprentice_can_answer']);
+      const s = await readUstaadSettingValues(deps.db, [
+        'ustaad.qa.apprentice_can_answer',
+        'ustaad.media.voice_first',
+        'ustaad.media.dictation',
+      ]);
       return c.json(
         {
           member: active,
@@ -124,6 +129,12 @@ export function ustaadMemberRoutes(deps: AppDeps, sessions: SessionCache) {
           ...(active
             ? { canAnswer: canAnswerQuestions(active.track, s['ustaad.qa.apprentice_can_answer'] === true) }
             : {}),
+          // Voice first (founder 2026-12-08): the layout switch and Speak to type, read by every typing screen.
+          voice: {
+            first: s['ustaad.media.voice_first'] !== false,
+            // Off by default until the founder answers Q-VOICE-1.
+            dictation: s['ustaad.media.dictation'] === true,
+          },
         },
         200,
       );

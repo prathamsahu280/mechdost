@@ -45,6 +45,35 @@ renumber the migration if needed, real-browser check of both pages in en/hi and 
 server (fonts are read from `apps/web/assets/fonts`; check the standalone build traces them), make an official account
 (Q-UOTM-4).
 
+## 2026-12-08 - Mechanic Network voice first: the mic is the biggest control on every typing screen (founder)
+
+**Lead review 2026-12-08: Speak to type ships OFF** (`ustaad.media.dictation` default false; the 2026-11-26 "no
+speech-to-text" ruling stands until the founder answers Q-VOICE-1, then he turns it on). Off = no Speak button anywhere,
+no reserved space, Discover keeps its normal Search button. The voice-first layout (56 px bar slots, Speak lead tile,
+96 px recorder) ships on. e2e turns dictation on via the demo key `mechdost.demo.ustaad_dictation`.
+
+Founder: "make the mic button the biggest one on every screen. Many mechanics prefer speaking to typing." Network only.
+Inventory: ask, answer and job apply already had the 96 px voice-note mic; message and comment bars had a 48 / 44 px
+mic; search, post text, job description and first message had none; no speech-to-text anywhere. Built: **Speak to
+type** (`DictateButton`, Web Speech API `hi-IN` / `en-IN`, engine lazy-loaded, one utterance per tap, text lands in the
+field) on ask (question line), answer, create post (text kinds), Discover search (56 px round mic), post a job, new
+message; 56 px mic/send slot in the message and comment bars; Speak as the full-width lead tile on create post.
+Fallbacks: no recogniser → recorder screens hide Speak, others focus the field and point to the keyboard mic. Admin
+switches `ustaad.media.voice_first` / `ustaad.media.dictation` (on) on `GET /ustaad/me` as `voice`. Events
+`ustaad_voice_started|stopped|used|fallback` (recorder too, `mode: note`). Amends the "no speech-to-text / no voice
+search" ruling for browser dictation only (decision 2026-12-08); Q-VOICE-1 (founder OK on privacy + iPhone check).
+a11y specialists' findings fixed (no spoken "Listening", one announcement in search, Escape from the field, focus
+offsets, lead tile check). JS (demo build, signed in, page scripts gz, before → after): ask 242.1 → 244.2, create 256.1 → 258.4, discover 257.4 → 259.6, jobs/new 242.5 → 243.4, question 264.9 → 267.3 KB (+0.9 to +2.4); the speech engine (0.9 KB) loads only on the press. These pages were already over the spec 23 § 17 150 KB feed target before this change (not CI-gated; storefront budget unaffected). Tests: `apps/web/test/ustaad-voice-first.test.ts`,
+`apps/web/e2e/ustaad-voice-first.spec.ts`, `apps/api/test/ustaad-members.test.ts`. Docs: spec 23 § 10c, spec 12,
+design system, decisions, state-audit model. Branch only, not pushed. Next (lead): merge (hi.json / en.json: new keys
+only under `ustaad.voice` and `ustaad.admin`), deploy, check Speak on a real Android phone and an iPhone (Q-VOICE-1).
+Tests (2026-12-08): web vitest 403 files / 3819 passed; shared 1535 passed; api 169 files / 1636 passed, 3 skipped;
+e2e (local, installed Chrome channel: this PC has no Playwright browser build) `ustaad-voice-first` 12/12 and
+`ustaad-ce-mic` 10/10 (repaired: it predated the one-time voice consent card); `ustaad-dm` 9 passed, 5 failed on this
+branch AND on base 30e66b7b (thread photo "Photo in the chat" ×4, mobile "Discover" link not in the dock ×1):
+pre-existing, not caused here, left for a separate fix. State-audit API rows (API-USTAAD-CREATE / -THREAD /
+-DISCOVER-SUGGEST) not run (need the real-API harness); checklist regenerated.
+
 ## 2026-12-07 - Cart shows the product photo, not the placeholder (founder bug, phone)
 
 Root cause: real-mode cart lines come from `POST /v1/checkout/quote`, which had no photo, and `cart-view.tsx` always

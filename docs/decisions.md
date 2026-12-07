@@ -5792,3 +5792,48 @@ calls (queued where the founder may differ):
   overrides `next/og`'s public cache header and fetches photos only from the media origins; constraints on existing
   tables are added `NOT VALID` then validated. Migration renumbered to `0148_ustaad_leaderboard_month` (builder A has
   0147).
+
+## 2026-12-08 — Mechanic Network: voice first, the mic is the biggest control on every typing screen (founder)
+
+Founder 2026-12-08: "make the mic button the biggest one on every screen. Many mechanics prefer speaking to typing."
+Scope ruled by the lead: Mechanic Network screens only, not the customer shop. Spec 23 § 10c.
+
+- **Two modes, chosen per screen by what spec 23 already supports.** Screens that take voice notes (ask, answer,
+  comment, message, voice post, job application intro) keep the recorded **voice note** as the main mic. Screens with
+  text only (Discover search, post text, job description, first message to a new contact) and the question line and
+  the answer box get **Speak to type**: the browser's own speech recogniser (Web Speech API, `hi-IN` on `/hi`, `en-IN`
+  otherwise) writes the words into the field, where the member fixes them by typing.
+- **Amends the 2026-11-26 provider ruling "voice notes are audio only, no speech-to-text" and spec 23 § 4 flow 8 "no
+  voice search", for Speak to type only.** Voice notes stay audio only (no transcripts, Q-STT-1 unchanged); Speak to
+  type never touches a voice note, MechDost receives only the text the member sends, no vendor key, no cost. The sound
+  goes from the member's phone to the browser maker's speech service (Google for Chrome, Apple for Safari), as with the
+  phone keyboard's own mic; a one-time line under the button says so ("MechDost does not keep the sound").
+  **Ships OFF** (lead review 2026-12-08): the 2026-11-26 ruling stands until the founder answers Q-VOICE-1; the
+  founder turns `ustaad.media.dictation` on in Admin → Ustaad when he agrees. The voice-first layout ships on.
+- **Sizes.** Speak to type: 56 px (`min-h-14` pill with the word "Speak" / "बोलकर लिखें", or a 56 px circle beside the
+  search box), `accent-button` with a white icon; listening = tinted `error-bg` / `error` with "Stop" / "रोको", like the
+  recorder. The voice-note recorder's 96 px mic stays the biggest control on ask / answer / job apply. Message and
+  comment bars: the one mic/send slot grows from 48 / 44 px to 56 px (photo stays 44 / 48). Create post: Speak is a
+  full-width accent tile above Take photo and Video (two columns). Existing tokens and radii only; no new colours.
+- **Fallbacks.** No recogniser (Firefox, some in-app browsers): on ask and answer the Speak button is not shown (the big
+  recorder is right there); elsewhere the tap puts the cursor in the field and says to use the phone keyboard's mic.
+  Microphone blocked → the same, with "allow it in the browser". Nothing heard → "Did not hear anything". iPhone Safari
+  ends continuous sessions early, so every session is one utterance (`continuous = false`, 60 s cap) on every browser.
+- **Admin switches (hard rule 8):** `ustaad.media.voice_first` (on; off = the layout before: small slots, no Speak
+  buttons, Speak one of three tiles) and `ustaad.media.dictation` (**off** by default; off = no Speak button rendered anywhere, no reserved space, Discover
+  keeps its normal Search button; voice notes unchanged).
+  Carried on `GET /v1/ustaad/me` as `voice: { first, dictation }` (no new endpoint; absent = the defaults), read once
+  per five minutes per page (`useVoicePrefs`, starting at the defaults), so the default layout never moves on load.
+  The demo follows the defaults; e2e turns dictation on with localStorage `mechdost.demo.ustaad_dictation` = `on`.
+- **Analytics (spec 12):** `ustaad_voice_started { screen, mode }`, `ustaad_voice_stopped { screen, mode, reason,
+seconds }`, `ustaad_voice_used { screen, mode, words? }` (count only), `ustaad_voice_fallback { screen, to, reason }`;
+  `screen` ∈ ask, answer, comment, message, new_thread, post, search, job_post, job_apply. Never the words.
+- **Performance:** the speech engine (`lib/ustaad/dictation-engine.ts`) is a dynamic import, fetched on pointer-down or
+  focus of a Speak button (0.9 KB gz). Measured page JS (demo build, gz): +0.9 to +2.4 KB per network route (ask
+  242.1 → 244.2, create 256.1 → 258.4, discover 257.4 → 259.6, jobs/new 242.5 → 243.4, question 264.9 → 267.3).
+- **Advisor brief (key lines):** "The no-speech-to-text ruling is about stored voice notes; record the amendment, do not
+  contradict it silently." "Audio leaves the phone to the browser maker: disclose once, queue the founder's OK." "Reuse
+  the Ustaad settings registry and the `me` answer; no second switch carrier (L-SMALLTOUCH-1205)." "Parallel agents edit
+  hi.json: add new keys (`ustaad.voice.*`, `ustaad.admin.*_voice_first|dictation`), never edit existing strings."
+- The "2026-12-08 — Mechanic Network: Hunar Points …" entry named in the brief is not on this branch's base
+  (30e66b7b); nothing here depends on it.

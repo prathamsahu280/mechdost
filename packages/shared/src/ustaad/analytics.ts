@@ -250,6 +250,19 @@ export const USTAAD_SERVER_EVENTS = [
 ] as const satisfies readonly (keyof UstaadServerEventProps)[];
 
 const count = z.number().int().min(0).max(100_000);
+/** Network screens with a mic (voice first, founder 2026-12-08). */
+export const USTAAD_VOICE_SCREENS = [
+  'ask',
+  'answer',
+  'comment',
+  'message',
+  'new_thread',
+  'post',
+  'search',
+  'job_post',
+  'job_apply',
+] as const;
+export type UstaadVoiceScreen = (typeof USTAAD_VOICE_SCREENS)[number];
 const code = z.string().regex(/^[a-z0-9_]{1,40}$/);
 
 /** Client events (browser, consent-gated like every client event). */
@@ -285,6 +298,37 @@ export const USTAAD_CLIENT_EVENT_SCHEMAS = {
     .object({ via: z.enum(['tap', 'drag', 'key', 'skip']), seconds: z.number().int().min(0).max(3600) })
     .strict(),
   ustaad_voice_speed_changed: z.object({ rate: z.enum(['1', '1.5', '2']) }).strict(),
+  /**
+   * Voice first (founder 2026-12-08): the mic on a typing screen. `mode` dictation = speech to text into the field,
+   * note = a recorded voice note. Screen codes and counts only, never the words.
+   */
+  ustaad_voice_started: z
+    .object({ screen: z.enum(USTAAD_VOICE_SCREENS), mode: z.enum(['dictation', 'note']) })
+    .strict(),
+  ustaad_voice_stopped: z
+    .object({
+      screen: z.enum(USTAAD_VOICE_SCREENS),
+      mode: z.enum(['dictation', 'note']),
+      reason: z.enum(['user', 'silence', 'max', 'error']),
+      seconds: z.number().int().min(0).max(600),
+    })
+    .strict(),
+  /** Dictated words were put in the field (`words` = count), or a recorded note was kept. */
+  ustaad_voice_used: z
+    .object({
+      screen: z.enum(USTAAD_VOICE_SCREENS),
+      mode: z.enum(['dictation', 'note']),
+      words: count.optional(),
+    })
+    .strict(),
+  /** The mic could not turn speech into text here: what the member got instead, and why. */
+  ustaad_voice_fallback: z
+    .object({
+      screen: z.enum(USTAAD_VOICE_SCREENS),
+      to: z.enum(['voice_note', 'keyboard']),
+      reason: z.enum(['unsupported', 'denied', 'no_speech', 'error']),
+    })
+    .strict(),
   /** The author sent a voice note or video with a typed summary and/or captions (founder 2026-11-27 night). */
   ustaad_media_text_added: z
     .object({ kind: z.enum(['audio', 'video']), summary: z.boolean(), captions: z.boolean() })

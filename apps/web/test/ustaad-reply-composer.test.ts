@@ -56,11 +56,14 @@ describe('reply composer: the text box', () => {
     expect((hi.ustaad.feed.replyPlaceholder ?? 'x'.repeat(99)).length).toBeLessThanOrEqual(16);
     expect(hi.ustaad.feed.replyPlaceholder ?? '').not.toMatch(/[A-Za-z]/);
   });
-  it('photo, mic and send buttons are 44 px and align with the box', () => {
+  it('photo is 44 px; the mic/send slot is 56 px with voice first (44 px when off); all align with the box', () => {
     const row = sheet.slice(sheet.indexOf('className="u-composer-row"'));
     expect(
       row.match(/size-11 items-center justify-center rounded-full/g)?.length ?? 0,
-    ).toBeGreaterThanOrEqual(3);
+    ).toBeGreaterThanOrEqual(1);
+    // Founder 2026-12-08 ("make the mic button the biggest one"): admin switch ustaad.media.voice_first.
+    expect(sheet).toMatch(/const slotSize = useVoicePrefs\(\)\.first \? 'size-14' : 'size-11';/);
+    expect(row.match(/\$\{slotSize\} items-center justify-center rounded-full/g)?.length ?? 0).toBe(2);
     expect(css).toMatch(/\.u-composer-row \{[^}]*align-items: end;/);
   });
   it('the phone sheet lifts above the keyboard (visualViewport)', () => {

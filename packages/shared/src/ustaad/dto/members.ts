@@ -183,5 +183,10 @@ export const MeResponseDto = z.object({
   staffReadOnly: z.boolean().optional(),
   /** SIM-P7: from the admin setting, so the Home "questions waiting" block follows it. Absent = unknown (shown). */
   canAnswer: z.boolean().optional(),
+  /**
+   * Admin switches `ustaad.media.voice_first` and `ustaad.media.dictation` (founder 2026-12-08). Absent = both on
+   * (an older API, the browser demo).
+   */
+  voice: z.object({ first: z.boolean(), dictation: z.boolean() }).optional(),
 });
 export type MeResponse = z.infer<typeof MeResponseDto>;

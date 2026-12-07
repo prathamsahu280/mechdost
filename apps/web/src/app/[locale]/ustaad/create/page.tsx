@@ -23,6 +23,7 @@ export default async function UstaadCreatePage({ searchParams }: Props) {
         'ustaad.videoLink',
         'ustaad.labels',
         'ustaad.media',
+        'ustaad.voice',
         'ustaad.correction',
         'segments',
       ]}

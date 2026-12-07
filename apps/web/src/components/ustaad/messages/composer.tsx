@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { SendMessage } from '@mechdost/shared/ustaad/dto/messages';
 import { useAutoGrow } from '@/lib/use-auto-grow';
+import { useVoicePrefs } from '@/lib/ustaad/voice-prefs';
 import { btnPrimary, btnQuiet } from '../common';
 import type { PreparedImage } from '../media/image-picker';
 import { UploadProgress } from '../media/upload-progress';
@@ -32,6 +33,12 @@ const ROUND =
   'press inline-flex size-12 shrink-0 items-center justify-center rounded-full focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus aria-disabled:opacity-60';
 const ROUND_QUIET = `${ROUND} border border-input-border bg-surface text-ink hover:bg-pill`;
 const ROUND_PRIMARY = `${ROUND} bg-accent-button text-white hover:bg-accent-button-hover`;
+/**
+ * Voice first (founder 2026-12-08): the mic/send slot is the biggest control in the bar, 56 px; admin switch
+ * `ustaad.media.voice_first` off = the 48 px slot of before.
+ */
+const SLOT_FIRST =
+  'press inline-flex size-14 shrink-0 items-center justify-center rounded-full bg-accent-button text-white shadow-float hover:bg-accent-button-hover focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus aria-disabled:opacity-60';
 const PILL_FIELD =
   'min-h-12 w-full resize-none overflow-y-auto rounded-3xl border border-input-border bg-surface px-4 py-[11px] text-base leading-6 text-ink placeholder:text-muted focus-visible:outline-3 focus-visible:outline-offset-1 focus-visible:outline-focus';
 
@@ -74,6 +81,7 @@ export function Composer({
   const panelRef = useRef<HTMLDivElement>(null);
   const firstPanel = useRef(true);
   const { act, busy, error, setError } = useAct();
+  const slot = useVoicePrefs().first ? SLOT_FIRST : ROUND_PRIMARY;
   // One comfortable line that grows to about five, then scrolls (sweep 2026-12-01: a fixed one-row box clipped text).
   useAutoGrow(field, text, panel);
   useEffect(
@@ -211,6 +219,7 @@ export function Composer({
           {/* The Voice button starts the take itself (autoStart): no second mic to press first. */}
           <VoiceRecorder
             autoStart
+            screen="message"
             maxSeconds={VOICE_MAX_S}
             onChange={setRec}
             label={t('voiceLabel')}
@@ -355,7 +364,7 @@ export function Composer({
               {text.trim() ? (
                 <button
                   type="submit"
-                  className={ROUND_PRIMARY}
+                  className={slot}
                   aria-label={t('send')}
                   aria-disabled={busy !== null}
                   data-track="ustaad_message_text_send"
@@ -365,7 +374,7 @@ export function Composer({
               ) : (
                 <button
                   type="button"
-                  className={ROUND_PRIMARY}
+                  className={slot}
                   onClick={() => {
                     open('voice');
                   }}
@@ -373,7 +382,7 @@ export function Composer({
                   data-disclosure-trigger="message-voice"
                   data-track="ustaad_message_voice_open"
                 >
-                  <Mic aria-hidden="true" className="size-6" />
+                  <Mic aria-hidden="true" className="size-7" />
                 </button>
               )}
             </>

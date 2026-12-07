@@ -11,6 +11,7 @@ import { rupeesToPaise } from '@/lib/ustaad/local-view';
 import { newIdemKey } from '@/lib/ustaad/qa-view';
 import { btnPrimary, card, fieldClass, SampleNote, useCodeLabel, useErrorText, useUstaad } from '../common';
 import { ScamBanner } from './jobs-view';
+import { DictateButton } from '../media/dictate-button';
 
 type Field = 'title' | 'description' | 'areaLabel' | 'pay' | 'timing' | 'adult';
 
@@ -46,6 +47,7 @@ export function JobPostForm() {
   const [posted, setPosted] = useState<string | null>(null);
   const idem = useRef(newIdemKey());
   const doneRef = useRef<HTMLDivElement>(null);
+  const descRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     if (posted) doneRef.current?.focus();
@@ -187,7 +189,18 @@ export function JobPostForm() {
           <label htmlFor={`${ids}-description`} className="text-sm font-bold text-ink">
             {t('descL')}
           </label>
+          {/* Voice first (founder 2026-12-08): say what the job is; typing stays right below. */}
+          <DictateButton
+            value={description}
+            onChange={setDescription}
+            fieldRef={descRef}
+            fieldId={`${ids}-description`}
+            fieldLabel={t('descL')}
+            screen="job_post"
+            maxLength={2000}
+          />
           <textarea
+            ref={descRef}
             {...a11y('description')}
             aria-describedby={[`${ids}-desc-help`, errors.description ? `${ids}-description-err` : '']
               .filter(Boolean)

@@ -101,6 +101,18 @@ export const USTAAD_SETTINGS = {
   /** Locked ceiling 150 (SR-15). */
   'ustaad.media.video_max_mb': int(10, 150, 150),
   'ustaad.media.voice_max_s': int(10, 300, 120),
+  /**
+   * Voice first (founder 2026-12-08: "make the mic button the biggest one on every screen"): off = the layout before
+   * (small mic in the message and comment bars, no Speak buttons beside the fields, the Speak tile one of three).
+   */
+  'ustaad.media.voice_first': bool(true),
+  /**
+   * Speak to type (browser speech-to-text into the field; nothing recorded or stored by MechDost, but the browser
+   * maker's speech service hears the sound). OFF until the founder answers Q-VOICE-1 (lead, 2026-12-08: the
+   * 2026-11-26 "no speech-to-text" ruling stands until then). Off = no Speak buttons anywhere; voice notes unchanged.
+   * Only read while `voice_first` is on.
+   */
+  'ustaad.media.dictation': bool(false),
   'ustaad.media.doc_max_mb': int(1, 5, 5),
   'ustaad.media.image_max_mb': int(1, 3, 3),
   'ustaad.media.member_quota_mb': int(50, 5000, 500),

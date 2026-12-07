@@ -7,6 +7,8 @@ import { MEDIA_SUMMARY_MAX } from '@mechdost/shared/ustaad/media-text';
 import { clockText, isHold, pickRecorderMime, recordedMs } from '@/lib/ustaad/media-core';
 import { stopOutcome, summaryLeft, timeLeftToAnnounce } from '@/lib/ustaad/voice-ui';
 import { grantVoiceConsent, voiceConsentState } from '@/lib/ustaad/voice-consent';
+import type { UstaadVoiceScreen } from '@mechdost/shared/ustaad/analytics';
+import { track } from '@/lib/analytics';
 
 export interface Recording {
   blob: Blob;
@@ -35,6 +37,7 @@ export function VoiceRecorder({
   label,
   hint,
   autoStart = false,
+  screen,
 }: {
   maxSeconds: number;
   onChange: (rec: Recording | null) => void;
@@ -46,6 +49,8 @@ export function VoiceRecorder({
    * mounts it, so one tap records (founder video 2026-11-30: the mic used to reveal a second mic to press first).
    */
   autoStart?: boolean;
+  /** Analytics: which network screen (`ustaad_voice_started` / `stopped` / `used`, mode `note`; founder 2026-12-08). */
+  screen?: UstaadVoiceScreen;
 }) {
   const t = useTranslations('ustaad.media');
   const locale = useLocale();
@@ -142,6 +147,15 @@ export function VoiceRecorder({
       timer.current = null;
       const durationMs = recordedMs(startedAt.current, Date.now(), maxSeconds);
       const outcome = stopOutcome({ cancelled: cancelled.current, durationMs, chunks: chunks.length });
+      if (screen) {
+        track('ustaad_voice_stopped', {
+          screen,
+          mode: 'note',
+          reason: !cancelled.current && durationMs >= maxSeconds * 1000 ? 'max' : 'user',
+          seconds: Math.min(600, Math.round(durationMs / 1000)),
+        });
+        if (outcome === 'keep') track('ustaad_voice_used', { screen, mode: 'note' });
+      }
       cancelled.current = false;
       setLeftNotice(null);
       if (outcome !== 'keep') {
@@ -167,6 +181,7 @@ export function VoiceRecorder({
     setElapsed(0);
     mr.start();
     setState('recording');
+    if (screen) track('ustaad_voice_started', { screen, mode: 'note' });
     timer.current = window.setInterval(() => {
       const ms = Date.now() - startedAt.current;
       setElapsed(ms);
