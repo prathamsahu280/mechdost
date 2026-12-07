@@ -1499,6 +1499,13 @@ members at the next run. Data dictionary: this § 6.
   page shows progress; the application-mapping script is idempotent and never creates a member without consent;
   tutorial skip/complete/replay and coach-marks one at a time.
 - **Performance:** feed JS budget check in CI; Lighthouse ≥ 90 on `/ustaad` and `/ustaad/q/[code]` with seeded data.
+- **Voice first (§ 10c, 2026-12-08):** AT-VOICE-1 Speak fills the field in `en-IN` / `hi-IN` and typing still works
+  (`e2e/ustaad-voice-first.spec.ts` "ask: …", "Hindi: …"); AT-VOICE-2 the search mic fills the combobox ("Discover:
+  …"); AT-VOICE-3 Speak is the widest create tile, the text kinds have Speak ("Create post: …"); AT-VOICE-4 no
+  recogniser → field focused + keyboard-mic hint, recorder screens show no Speak ("no speech-to-text …"); AT-VOICE-5
+  keyboard Enter works, focus stays, axe clean on ask / job / discover / create ("keyboard: …"); AT-VOICE-6 events
+  carry counts and codes only, never the words ("ask: …"); AT-VOICE-7 switches on `/ustaad/me`
+  (`apps/api/test/ustaad-members.test.ts`), defaults, sections, copy and lazy engine (`apps/web/test/ustaad-voice-first.test.ts`).
 
 ## 21. Open questions (queued in `docs/questions-for-user.md`, defaults used meanwhile)
 

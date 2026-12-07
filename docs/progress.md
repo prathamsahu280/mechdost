@@ -15,6 +15,12 @@ offsets, lead tile check). JS (demo build, signed in, page scripts gz, before �
 `apps/web/e2e/ustaad-voice-first.spec.ts`, `apps/api/test/ustaad-members.test.ts`. Docs: spec 23 § 10c, spec 12,
 design system, decisions, state-audit model. Branch only, not pushed. Next (lead): merge (hi.json / en.json: new keys
 only under `ustaad.voice` and `ustaad.admin`), deploy, check Speak on a real Android phone and an iPhone (Q-VOICE-1).
+Tests (2026-12-08): web vitest 403 files / 3819 passed; shared 1535 passed; api 169 files / 1636 passed, 3 skipped;
+e2e (local, installed Chrome channel: this PC has no Playwright browser build) `ustaad-voice-first` 12/12 and
+`ustaad-ce-mic` 10/10 (repaired: it predated the one-time voice consent card); `ustaad-dm` 9 passed, 5 failed on this
+branch AND on base 30e66b7b (thread photo "Photo in the chat" ×4, mobile "Discover" link not in the dock ×1):
+pre-existing, not caused here, left for a separate fix. State-audit API rows (API-USTAAD-CREATE / -THREAD /
+-DISCOVER-SUGGEST) not run (need the real-API harness); checklist regenerated.
 
 ## 2026-12-07 - Cart shows the product photo, not the placeholder (founder bug, phone)
 
