@@ -226,8 +226,6 @@ export function DictateButton({
       <button
         ref={btn}
         type="button"
-        // Name = the visible word first (WCAG 2.5.3), then which field, so two Speak buttons are told apart.
-        aria-label={`${word}, ${fieldLabel}`}
         aria-controls={fieldId}
         aria-describedby={privacy ? `${statusId} ${privacyId}` : statusId}
         data-track={live ? 'ustaad_voice_stop' : 'ustaad_voice_dictate'}
@@ -253,7 +251,10 @@ export function DictateButton({
         ) : (
           <Mic aria-hidden="true" className={variant === 'round' ? 'size-7' : 'size-6'} />
         )}
-        {variant === 'round' ? null : <span aria-hidden="true">{word}</span>}
+        {/* Name from content: the visible word first (WCAG 2.5.3), then which field (screen readers only). Not an
+            aria-label, so the button never counts as a label of the field itself. */}
+        {variant === 'round' ? <span className="sr-only">{word}</span> : <span>{word}</span>}
+        <span className="sr-only">, {fieldLabel}</span>
       </button>
       {/* One live region, always mounted; the words being heard are visual only (not read out word by word). */}
       <p

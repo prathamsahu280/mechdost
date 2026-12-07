@@ -135,9 +135,9 @@ test('Hindi: बोलकर लिखें listens in hi-IN', async ({ page })
   await page.goto('/hi/ustaad/ask/new');
   await page.getByRole('button', { name: /^बोलकर लिखें,/ }).click();
   await expect(page.getByRole('button', { name: /^बोलकर लिखें,/ })).toBeVisible();
-  expect(await page.evaluate(() => (window as unknown as { __speechLang?: string }).__speechLang)).toBe(
-    'hi-IN',
-  );
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { __speechLang?: string }).__speechLang))
+    .toBe('hi-IN');
 });
 
 test('Discover: the round mic beside the search box fills the search', async ({ page }) => {
@@ -188,6 +188,8 @@ test('keyboard: Speak is reachable and works with Enter; no axe violations on th
   for (const path of ['/ustaad/ask/new', '/ustaad/jobs/new', '/ustaad/discover', '/ustaad/create']) {
     await page.goto(path);
     await expect(page.getByRole('button', { name: /^Speak/ }).first()).toBeVisible();
+    // Let entry fades finish: axe measures colours mid-animation otherwise.
+    await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
     const r = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
       .analyze();
