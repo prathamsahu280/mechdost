@@ -8878,6 +8878,10 @@
       "help_media_video_max_mb": "Never above 150 MB.",
       "lbl_media_voice_max_s": "Longest voice note",
       "help_media_voice_max_s": "Seconds one voice note can last.",
+      "lbl_media_voice_first": "Voice first",
+      "help_media_voice_first": "On = the mic is the biggest button on every typing screen. Off = the earlier layout.",
+      "lbl_media_dictation": "Speak to type",
+      "help_media_dictation": "Shows a Speak button that turns speech into text in the box, using the phone's own speech service. Nothing is recorded by MechDost.",
       "lbl_media_doc_max_mb": "Largest document",
       "help_media_doc_max_mb": "Size of one PDF or document.",
       "lbl_media_image_max_mb": "Largest photo",
@@ -10655,6 +10659,19 @@
       "err_forbidden": "Your role cannot do this.",
       "err_gone": "This is no longer here, or it is in another city.",
       "err_generic": "That did not work. Try again."
+    },
+    "voice": {
+      "speak": "Speak",
+      "stop": "Stop",
+      "listening": "Listening… speak now",
+      "heard": "Heard: {text}",
+      "added": "{n, plural, one {# word added} other {# words added}}. You can fix it by typing.",
+      "noSpeech": "Did not hear anything. Tap Speak and try again.",
+      "denied": "The microphone is blocked. Allow it in the browser, or type instead.",
+      "useKeyboard": "This browser cannot write what you say. Tap the mic on your phone keyboard, or type.",
+      "useVoiceNote": "This browser cannot write what you say, so record a voice note instead.",
+      "failed": "Could not turn speech into text. Try again or type.",
+      "privacy": "Your phone's speech service turns your words into text. MechDost does not keep the sound."
     }
   },
   "savings": {
