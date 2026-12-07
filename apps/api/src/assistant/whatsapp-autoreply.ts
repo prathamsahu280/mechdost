@@ -26,7 +26,7 @@ import { answerQuestion, fixedText, mentionsSupport, type AnswerTurn } from './a
 import type { AssistantModel } from './provider';
 import type { AssistantRuntime } from './runtime';
 import type { AssistantData } from './tools';
-import { formatWhatsAppReply, pickWhatsAppButton } from './whatsapp-format';
+import { formatWhatsAppReply, pickWhatsAppButton, productPreviewHref } from './whatsapp-format';
 
 /**
  * The WhatsApp AI reply job (spec 18 "WhatsApp channel", founder 2026-12-06), run by the worker every few seconds.
@@ -86,10 +86,11 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
     outcome: WaAiOutcome,
     extra: Pick<Parameters<typeof finishWhatsAppAiReply>[1], 'pause' | 'release' | 'tools'>,
     button?: { label: string; url: string },
+    preview?: boolean,
   ) => {
     if (!(await markWhatsAppAiSending(deps.db, job.id))) return;
     try {
-      const { providerId } = await deps.send(job.phone, body, button);
+      const { providerId } = await deps.send(job.phone, body, button, preview);
       await finish({ status: 'sent', outcome, reply: body, providerId, style, ...extra });
     } catch (err) {
       // Never retried: Meta may have delivered it. A person answers instead.
@@ -180,13 +181,16 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
       });
       return;
     }
-    // A page the reply points to comes as a tappable button (founder 2026-12-07); its address leaves the text.
-    const button = pickWhatsAppButton(r, deps.siteOrigin);
+    // A product reply shows the product's link preview card (photo, name); else a page the reply points to comes as a
+    // tappable button (founder 2026-12-07). WhatsApp cannot show both in one message.
+    const previewHref = productPreviewHref(r);
+    const button = previewHref ? null : pickWhatsAppButton(r, deps.siteOrigin);
     await send(
-      formatWhatsAppReply(r, deps.siteOrigin, button?.href),
+      formatWhatsAppReply(r, deps.siteOrigin, button?.href, previewHref ? { previewHref } : {}),
       r.kind === 'faq' ? 'faq' : 'answer',
       { release: false, tools: r.tools.length },
       button ? { label: button.label, url: button.url } : undefined,
+      previewHref !== null,
     );
   } catch (err) {
     log('error', 'whatsapp_ai_reply_failed', { jobId: job.id, ...safeError(err) });

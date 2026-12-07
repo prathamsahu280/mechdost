@@ -116,12 +116,24 @@ export function pickWhatsAppButton(
   return null;
 }
 
+/**
+ * The product a reply previews (founder 2026-12-07): its first product card. WhatsApp shows the link preview of the
+ * first address in the text (the product page's photo, name and description), so a product reply goes as text with
+ * the preview on, not as a button message.
+ */
+export function productPreviewHref(r: Pick<AnswerResult, 'cards'>): string | null {
+  return r.cards.find((c) => c.kind === 'product')?.href ?? null;
+}
+
 export function formatWhatsAppReply(
   r: Pick<AnswerResult, 'reply' | 'links' | 'cards' | 'faqLink'>,
   origin: string,
   /** The page sent as the message's button: its name stays in the text without the address. */
   buttonHref?: string,
+  /** The product previewed: page names in the text keep no address, so this product's address comes first. */
+  opts: { previewHref?: string } = {},
 ): string {
+  const bare = (href: string) => href === buttonHref || opts.previewHref !== undefined;
   // The reply is cut at each placed page link; every cut piece is made plain on its own, and only the server-built
   // address is appended after the page name, so nothing written by the model or a partner can become a link.
   const placed = [...r.links]
@@ -134,18 +146,23 @@ export function formatWhatsAppReply(
     const start = l.start ?? 0;
     if (!url || start < pos) continue;
     const end = start + l.label.length;
-    text +=
-      l.href === buttonHref ? plain(r.reply.slice(pos, end)) : `${plain(r.reply.slice(pos, end))} (${url})`;
+    text += bare(l.href) ? plain(r.reply.slice(pos, end)) : `${plain(r.reply.slice(pos, end))} (${url})`;
     pos = end;
   }
   text += plain(r.reply.slice(pos));
   const extra: string[] = [];
   for (const l of r.links) {
-    if (l.start !== null || l.href === buttonHref) continue;
+    if (l.start !== null || bare(l.href)) continue;
     const url = siteUrl(origin, l.href);
     if (url) extra.push(`${plain(l.label).trim()}: ${url}`);
   }
-  for (const c of r.cards.slice(0, 3)) {
+  const cards = opts.previewHref
+    ? [
+        ...r.cards.filter((c) => c.href === opts.previewHref),
+        ...r.cards.filter((c) => c.href !== opts.previewHref),
+      ]
+    : r.cards;
+  for (const c of cards.slice(0, 3)) {
     const url = siteUrl(origin, c.href);
     const title = plain(c.title).trim();
     const subtitle = c.subtitle ? plain(c.subtitle).trim() : '';

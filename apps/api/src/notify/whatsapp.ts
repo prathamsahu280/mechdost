@@ -113,6 +113,8 @@ export type WhatsAppTextSender = (
   to: string,
   body: string,
   button?: WhatsAppLinkButton,
+  /** Show the link preview of the first address in the text (a product page's photo card, 2026-12-07). */
+  preview?: boolean,
 ) => Promise<{ providerId: string }>;
 
 /** WhatsApp's limit for the body of an interactive message; longer text goes as plain text without the button. */
@@ -127,7 +129,7 @@ export function createWhatsAppTextSender(
   cfg: Pick<WhatsAppConfig, 'phoneNumberId' | 'accessToken' | 'apiVersion'>,
   opts: { fetchImpl?: typeof fetch; timeoutMs?: number } = {},
 ): WhatsAppTextSender {
-  return async (to, body, button) => {
+  return async (to, body, button, preview) => {
     const fetchImpl = opts.fetchImpl ?? fetch;
     const digits = to.replace(/^\+/u, '');
     if (!/^[1-9][0-9]{7,14}$/u.test(digits)) throw new ChannelError('permanent', 'bad_recipient');
@@ -149,7 +151,7 @@ export function createWhatsAppTextSender(
                   action: { name: 'cta_url', parameters: { display_text: button.label, url: button.url } },
                 },
               }
-            : { type: 'text', text: { body: body.slice(0, 4096), preview_url: false } }),
+            : { type: 'text', text: { body: body.slice(0, 4096), preview_url: preview === true } }),
         }),
         signal: AbortSignal.timeout(opts.timeoutMs ?? 8000),
       });

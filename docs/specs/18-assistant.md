@@ -136,6 +136,13 @@ comes as one WhatsApp `cta_url` button (`pickWhatsAppButton`, `whatsapp-format.t
 ("Open Roadside help") first, else the first page named; label ≤ 20 characters (else the page name, else no button);
 only server-resolved site paths; that page's address leaves the text. Text over 1,024 characters goes without the
 button (WhatsApp's interactive body limit). Test: `apps/api/test/whatsapp-buttons.test.ts`.
+**Product preview (founder 2026-12-07):** a reply with a product card goes as text with `preview_url` on and that
+product's address first, so WhatsApp shows the product page's link card (photo, name, description from its Open
+Graph tags); page names in it then carry no address. Product answers get the preview, page answers the button
+(WhatsApp cannot do both in one message). Product card titles no longer repeat the brand ("Exide Exide …"), and the
+WhatsApp channel rule tells the model never to give the support number or send people to WhatsApp (they are on it).
+A real answer that mentions support is no longer a hand-off on WhatsApp (it paused the AI for 12 hours).
+Tests: `whatsapp-product-preview.test.ts`, `whatsapp-autoreply.test.ts`.
 
 **Flow.** Meta → `POST /webhooks/whatsapp` (unchanged: HMAC on the raw body before parsing, each message stored once in
 `webhook_events` by its Meta id) → the ticket bridge (worker, every 5 s) routes each message under the per-number
