@@ -27644,7 +27644,7 @@
         },
         "ustaad_izzat_ledger_reason_valid": {
           "name": "ustaad_izzat_ledger_reason_valid",
-          "value": "\"ustaad_izzat_ledger\".\"reason_code\" in ('answer_posted','best_answer','helpful_received','post_useful_received','follower_gained','video_completed','strike','reversal','correction')"
+          "value": "\"ustaad_izzat_ledger\".\"reason_code\" in ('answer_posted','best_answer','helpful_received','post_useful_received','first_post','follower_gained','video_completed','strike','reversal','correction')"
         },
         "ustaad_izzat_ledger_delta": {
           "name": "ustaad_izzat_ledger_delta",
