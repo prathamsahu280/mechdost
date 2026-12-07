@@ -110,7 +110,7 @@ test('ask: Speak fills the question line, typing stays editable, words counted n
     (await speak.boundingBox())?.height ?? 0,
   );
   await speak.click();
-  const field = page.getByLabel('Your question in one line (vehicle + problem)');
+  const field = page.getByRole('textbox', { name: 'Your question in one line (vehicle + problem)' });
   await expect(field).toHaveValue(HEARD);
   await expect(page.getByRole('status').filter({ hasText: '5 words added' })).toBeAttached();
   expect(await page.evaluate(() => (window as unknown as { __speechLang?: string }).__speechLang)).toBe(
@@ -162,7 +162,7 @@ test('Create post: Speak is the widest tile; the text box has Speak to type', as
   await page.getByText('More: write, poll, link, PDF', { exact: true }).click();
   await page.getByRole('button', { name: 'Write', exact: true }).click();
   await page.getByRole('button', { name: /^Speak, Write about it/ }).click();
-  await expect(page.getByLabel('Write about it')).toHaveValue(HEARD);
+  await expect(page.getByRole('textbox', { name: 'Write about it' })).toHaveValue(HEARD);
 });
 
 test('no speech-to-text in this browser: Speak puts the cursor in the box and says to use the keyboard mic', async ({
@@ -172,7 +172,7 @@ test('no speech-to-text in this browser: Speak puts the cursor in the box and sa
   await signIn(page);
   await page.goto('/ustaad/jobs/new');
   await page.getByRole('button', { name: /^Speak, About the job/ }).click();
-  await expect(page.getByLabel('About the job')).toBeFocused();
+  await expect(page.getByRole('textbox', { name: 'About the job' })).toBeFocused();
   await expect(page.getByText('This browser cannot write what you say.', { exact: false })).toBeVisible();
   // Where the screen already has the big voice-note recorder, no second Speak button is shown.
   await page.goto('/ustaad/ask/new');
@@ -197,6 +197,6 @@ test('keyboard: Speak is reachable and works with Enter; no axe violations on th
   const speak = page.getByRole('button', { name: /^Speak, About the job/ });
   await speak.focus();
   await page.keyboard.press('Enter');
-  await expect(page.getByLabel('About the job')).toHaveValue(HEARD);
+  await expect(page.getByRole('textbox', { name: 'About the job' })).toHaveValue(HEARD);
   await expect(speak).toBeFocused();
 });

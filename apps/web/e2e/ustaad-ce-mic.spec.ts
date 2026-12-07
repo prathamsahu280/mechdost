@@ -19,9 +19,20 @@ async function signIn(page: Page) {
   await expect(page).not.toHaveURL(/\/login/);
 }
 
+/**
+ * SIM-P10 (2026-11-27): the first mic press asks "Allow voice notes?" (the demo keeps the answer for the page load).
+ * Allow once, so each test starts from the idle mic as before.
+ */
+async function allowVoiceNotes(page: Page) {
+  await page.getByRole('button', { name: 'Record voice note' }).click();
+  await page.getByRole('button', { name: 'Allow and record' }).click();
+  await expect(page.getByRole('button', { name: 'Record voice note' })).toBeFocused();
+}
+
 test('hold to talk: press, speak, let go records a note', async ({ page }) => {
   await signIn(page);
   await page.goto('/ustaad/ask/new');
+  await allowVoiceNotes(page);
   const mic = page.getByRole('button', { name: 'Record voice note' });
   const box = await mic.boundingBox();
   if (!box) throw new Error('mic not laid out');
@@ -40,6 +51,7 @@ test('ask by voice only: sent, opens as "Voice question", plays back; no CSP err
   });
   await signIn(page);
   await page.goto('/ustaad/ask/new');
+  await allowVoiceNotes(page);
   await page.getByRole('button', { name: 'Record voice note' }).click();
   await page.waitForTimeout(1500);
   await page.getByRole('button', { name: 'Stop', exact: true }).click();
@@ -57,6 +69,7 @@ test('ask by voice only: sent, opens as "Voice question", plays back; no CSP err
 test('tap to start, tap to stop; play back, record again', async ({ page }) => {
   await signIn(page);
   await page.goto('/ustaad/ask/new');
+  await allowVoiceNotes(page);
   const mic = page.getByRole('button', { name: 'Record voice note' });
   await mic.click();
   // While recording the button's name is its visible word "Stop" (spec 23 § 10b; no aria-pressed).
@@ -73,6 +86,7 @@ test('tap to start, tap to stop; play back, record again', async ({ page }) => {
 test('Cancel while recording discards the take (spec 23 § 10b, audit 9)', async ({ page }) => {
   await signIn(page);
   await page.goto('/ustaad/ask/new');
+  await allowVoiceNotes(page);
   await page.getByRole('button', { name: 'Record voice note' }).click();
   await page.waitForTimeout(1200);
   await page.getByRole('button', { name: 'Cancel' }).click();
@@ -103,6 +117,8 @@ test('reply composer (post page): one tap opens the photo picker, one tap record
   await chooser;
 
   await page.getByRole('button', { name: 'Record a voice reply' }).click();
+  // First use: allowing voice notes goes straight on to recording (autoStart).
+  await page.getByRole('button', { name: 'Allow and record' }).click();
   await expect(page.getByRole('button', { name: 'Stop', exact: true })).toBeVisible();
   await page.waitForTimeout(1500);
   await page.getByRole('button', { name: 'Stop', exact: true }).click();
