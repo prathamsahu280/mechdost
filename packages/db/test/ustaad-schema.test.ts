@@ -417,7 +417,7 @@ describe('CHECKs', () => {
     await rejects(db.insert(s.ustaadMedia).values({ ...media(), status: 'rejected' }), '23514');
   });
 
-  it('jobs: pay min ≤ max and both > 0; the adult attestation is required; exactly one employer', async () => {
+  it('jobs: pay min ≤ max and both > 0; the adult attestation is required; at most one business employer', async () => {
     const ws = await addWorkshop(db, f);
     const job = {
       code: 'UJ-RPR-2026-ABCDEF',
@@ -444,8 +444,16 @@ describe('CHECKs', () => {
       db.insert(s.ustaadJobs).values({ ...job, code: 'UJ-RPR-2026-ABCDEH', payMinPaiseMonth: 0 }),
       '23514',
     );
+    // Founder 2026-12-08: no business employer = a Garage Malik posting as themselves (the repo checks the ladder).
+    await db.insert(s.ustaadJobs).values({ ...job, code: 'UJ-RPR-2026-ABCDEJ', workshopId: null });
+    const [trade] = await db
+      .insert(s.tradeAccounts)
+      .values({ userId: f.customer, status: 'verified', businessName: 'Sahu Auto', businessType: 'garage' })
+      .returning({ id: s.tradeAccounts.id });
     await rejects(
-      db.insert(s.ustaadJobs).values({ ...job, code: 'UJ-RPR-2026-ABCDEJ', workshopId: null }),
+      db
+        .insert(s.ustaadJobs)
+        .values({ ...job, code: 'UJ-RPR-2026-ABCDEK', tradeAccountId: trade?.id ?? null }),
       '23514',
     );
     await rejects(
