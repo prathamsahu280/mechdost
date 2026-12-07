@@ -205,6 +205,9 @@ if (!config.email) log('warn', 'notify_channel_off', { channel: 'email', missing
 if (!config.whatsapp) log('warn', 'notify_channel_off', { channel: 'whatsapp', missing: 'WHATSAPP_*' });
 const dispatcher = startDispatcher({ db: notifyConn.db, adapters, keyring });
 
+// The WhatsApp loops never wait forever (live 2026-12-07: a run that never settled left `bridging` / `replying` true and
+// messages sat unhandled): after this deadline the run counts as failed and the next one may start.
+const WA_LOOP_DEADLINE_MS = 60_000;
 // Inbound WhatsApp → support tickets (spec 09). Only while WhatsApp is on; one event per transaction.
 let bridging = false;
 const bridgeTimer = config.whatsapp
@@ -212,10 +215,12 @@ const bridgeTimer = config.whatsapp
       if (bridging) return;
       bridging = true;
       // With the assistant configured too, the admin switch `whatsapp.ai_autoreply` decides per message (spec 18).
-      void bridgeInboundWhatsApp(db, {
-        cityCode: config.defaultCityCode,
-        autoReply: config.assistant !== null,
-      })
+      void withDeadline(WA_LOOP_DEADLINE_MS, 'whatsapp_bridge', () =>
+        bridgeInboundWhatsApp(db, {
+          cityCode: config.defaultCityCode,
+          autoReply: config.assistant !== null,
+        }),
+      )
         .then((r) => {
           if (r.processed > 0) log('info', 'whatsapp_bridge', { ...r });
         })
@@ -781,7 +786,7 @@ const waAutoReplyTimer = waAutoReply
   ? setInterval(() => {
       if (replying) return;
       replying = true;
-      void runWhatsAppAutoReplies(waAutoReply)
+      void withDeadline(WA_LOOP_DEADLINE_MS, 'whatsapp_ai_replies', () => runWhatsAppAutoReplies(waAutoReply))
         .then((r) => {
           if (r.handled > 0 || r.failed > 0) log('info', 'whatsapp_ai_replies', { ...r });
         })

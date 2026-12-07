@@ -22,3 +22,21 @@ describe('worker pool wiring', () => {
     expect(worker).not.toMatch(/boundedShared\('[a-z_]+', \(\) =>/);
   });
 });
+
+/**
+ * Live 2026-12-07 (after the WhatsApp AI deploy): about 2 min after every start the worker's ops pool and shared pool
+ * stopped answering (PhaseTimeoutError, nothing reaching Postgres) and inbound WhatsApp messages sat unhandled. A
+ * query that fails while another is pipelined on the same postgres.js connection can leave that connection waiting
+ * forever; the WhatsApp bridge and reply loops had no deadline, so their "running" flags never reset.
+ */
+describe('no pipelined hangs (2026-12-07)', () => {
+  const client = readFileSync(new URL('../../../packages/db/src/client.ts', import.meta.url), 'utf8');
+  it('pooled connections send one query at a time', () => {
+    expect(client).toMatch(/max_pipeline: transactionPooler \? 1 : /);
+    expect(client).toMatch(/\.\.\.pipelineOption\(opts\.transactionPooler === true\)/);
+  });
+  it('the WhatsApp bridge and reply loops run under a deadline', () => {
+    expect(worker).toMatch(/withDeadline\(WA_LOOP_DEADLINE_MS, 'whatsapp_bridge'/);
+    expect(worker).toMatch(/withDeadline\(WA_LOOP_DEADLINE_MS, 'whatsapp_ai_replies'/);
+  });
+});

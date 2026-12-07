@@ -32,10 +32,20 @@ export function tlsFor(url: string, env: Record<string, string | undefined> = pr
  * Production/dev client. Use the Supabase *transaction* pooler (port 6543) for the API at runtime
  * (prepare: false is required there) and the *session* pooler (5432) for migrations.
  */
+/**
+ * One query at a time per connection behind the transaction pooler (live 2026-12-07): a query that fails while another
+ * is pipelined on the same postgres.js connection can leave it waiting forever, so every later query on it hangs (the
+ * worker jam after the WhatsApp deploy). `max_pipeline` is a postgres.js option missing from its type definitions.
+ */
+function pipelineOption(transactionPooler: boolean): Record<string, number> {
+  return { max_pipeline: transactionPooler ? 1 : 100 };
+}
+
 export function createDb(url: string, opts: { max?: number; transactionPooler?: boolean } = {}) {
   const sql = postgres(url, {
     max: opts.max ?? 10,
     prepare: opts.transactionPooler ? false : true,
+    ...pipelineOption(opts.transactionPooler === true),
     idle_timeout: 20,
     connect_timeout: 10,
     ssl: tlsFor(url),
