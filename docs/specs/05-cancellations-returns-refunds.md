@@ -63,6 +63,7 @@ This supersedes the self-service return/replacement/exchange flows above; the re
 - **Refund destination:** the original payment method; bank/UPI (stored encrypted, `refunds.destination_enc`) for COD orders. **Never** into coins or a wallet; coins used on the order are restored as coins (spec 20).
 - **Disclosure** (Consumer Protection (E-Commerce) Rules 2020): the policy is shown before purchase on product pages, checkout and `/policies/returns` (footer link), in English and Hindi.
 - **Demo:** policy page and notes are live; the support-ticket claim flow arrives with spec 09. Test: `e2e/coins-policy.spec.ts` "returns policy".
+- **2026-12-08 (founder bug: "7-day returns" next to checkout's "no returns or exchange"):** the home FAQ "What if the part does not fit?" said "Tell us within 7 days … Opened lubricants and installed batteries cannot be returned". Now: parts are not returned or exchanged if they do not fit (check fit or ask first); a faulty, damaged or wrong part is reported from the order within `{days}` (= 7, the claim window, same constant as `/policies/returns`) days of delivery and is replaced or refunded. Guard: `packages/shared/test/copy-rules-2026-12-08.test.ts` fails on any en/hi string that offers a return window (a day window next to "return"/"वापस" without "no returns or exchanges"). Admin-published policy text in `content_blocks` overrides the locale default: check it (Q-RETURNS-DB-1).
 
 ## Built: order cancellation API (2026-11-03)
 

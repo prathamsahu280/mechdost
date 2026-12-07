@@ -18,7 +18,7 @@ research for the wording".
 
 ## Rules we kept
 
-- No earnings promises ("earn ₹X") — we cannot back them, and spec 23 says Izzat is respect, not money.
+- No earnings promises ("earn ₹X") — we cannot back them, and spec 23 says Hunar Points is respect, not money.
 - Only claims the product does today: answers from mechanics, a verified badge after our team checks, follow/message,
   jobs from garages. Honest preview status on `/mechanics`.
 - Plain words a mechanic uses; Hindi in Devanagari, Latin only for the brand name (hard rule 10).
@@ -47,7 +47,7 @@ Home band (signed out), `home.mechanicsBand`:
 | secondary | See how it works                                                                                             | देखें यह कैसे काम करता है                                                                                   |
 
 Member card (signed in, network member): "Mechanic Network" · "Ask, answer and share your fixes with mechanics near
-you." · their real Izzat (hidden at 0) · "Open Mechanic Network".
+you." · their real Hunar Points (hidden at 0) · "Open Mechanic Network".
 
 `/mechanics`: title "Join the Mechanic Network. Get help, get verified, get work." plus two new benefits "Get verified
 by MechDost" and "Connect with mechanics across Chhattisgarh"; order: ask, verified, connect, jobs, fix logs, learn,
