@@ -83,7 +83,8 @@ export function DictateButton({
   const startedAt = useRef(0);
   const btn = useRef<HTMLButtonElement>(null);
   const statusId = `${fieldId}-dictate-status`;
-  // null until known: with `hideWhenUnsupported` nothing renders first, so a button never vanishes under focus.
+  // null until known: with `hideWhenUnsupported` the button keeps its space but is invisible (not focusable, not in
+  // the accessibility tree) until then, so nothing moves on supporting browsers and no button vanishes under focus.
   const [supported, setSupported] = useState<boolean | null>(null);
   useEffect(() => {
     setSupported(dictationSupported(window));
@@ -110,7 +111,8 @@ export function DictateButton({
     [],
   );
 
-  if (!prefs.dictation || (hideWhenUnsupported && supported !== true)) return null;
+  if (!prefs.dictation || (hideWhenUnsupported && supported === false)) return null;
+  const pending = hideWhenUnsupported && supported === null;
 
   function fallback(reason: 'unsupported' | 'denied' | 'error') {
     if (onVoiceNote && reason === 'unsupported') {
@@ -240,7 +242,7 @@ export function DictateButton({
             session.current.stop();
           }
         }}
-        className={`${BASE} ${live ? LIVE : IDLE} ${
+        className={`${BASE} ${live ? LIVE : IDLE} ${pending ? 'invisible' : ''} ${
           variant === 'round'
             ? 'size-14 rounded-full'
             : 'min-h-14 w-full rounded-button px-5 text-base min-[480px]:w-fit'

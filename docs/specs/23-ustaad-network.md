@@ -956,7 +956,8 @@ screens only (not the customer shop). Admin switches `media.voice_first` and `me
   hint is set 150 ms later so it is not swallowed. The one-time privacy note is in the button's description. Escape
   stops listening from the button or the field. Focus stays on the button otherwise; 56 px target; focus ring with a
   3 px offset (also on the 56 px bar slots and the lead tile, which keeps its solid fill and shows a check when chosen);
-  with `hideWhenUnsupported` nothing renders until support is known, so no button disappears under focus.
+  with `hideWhenUnsupported` the button keeps its space but stays invisible until support is known (no layout shift
+  on supporting browsers, no button vanishing under focus).
 - **Switches:** carried on `GET /v1/ustaad/me` as `voice: { first, dictation }` (absent = on); `useVoicePrefs` reads it
   once per five minutes per page; the default (on) layout is the first render, so it never moves on load.
 - **Analytics:** `ustaad_voice_started|stopped|used|fallback` (§ 16, spec 12); the recorder sends the same events with
