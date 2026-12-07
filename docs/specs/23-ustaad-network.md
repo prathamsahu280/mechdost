@@ -202,7 +202,8 @@ own profile" is **not** adopted because it contradicts the founder's "open to al
    younger than 7 days cannot start a thread; at most 20 new threads a day. **The phone number never appears in any
    Ustaad API response** (only what a member types into a message themselves); job applicants share it only by
    ticking the box. Mute, block (404 everywhere, SR-35), remove follower.
-8. **Discover.** Search by name, area, work or tag (typed; no voice search, ruling 1); filters work / area / city;
+8. **Discover.** Search by name, area, work or tag (typed, or spoken with Speak to type since 2026-12-08, § 10c; no
+   server speech-to-text, ruling 1); filters work / area / city;
    "Top helpers this month" ranked by helpful and best answers (§ 9.4), new Ustaads guaranteed slots; "Suggest me to
    others" switch (opt-out, no penalty).
 9. **Mentorship.** A Chhotu asks "Be my Ustaad" → the Ustaad accepts or declines → both cards show the link ("Trained
@@ -918,6 +919,47 @@ allow-popups"`; no YouTube JS before the tap (JS budget unchanged). One player a
   autoplay need the lead's real-browser check; e2e and visual snapshots; the moderation screen shows the title and
   author only as part of the held post (no separate labelled field yet).
 
+### 10c. Voice first and Speak to type (founder 2026-12-08; decision "Mechanic Network: voice first")
+
+Founder: "make the mic button the biggest one on every screen. Many mechanics prefer speaking to typing." Network
+screens only (not the customer shop). Admin switches `media.voice_first` and `media.dictation` (§ 15), both on.
+
+| Screen                                | Mic mode                                      | Before                                     | After (voice first on)                                                     |
+| ------------------------------------- | --------------------------------------------- | ------------------------------------------ | -------------------------------------------------------------------------- |
+| Ask a question `/ustaad/ask/new`      | voice note (main) + Speak to type (one line)  | 96 px recorder, typed line                 | 96 px recorder first; 56 px Speak above the question line                  |
+| Answer `/ustaad/q/[code]`             | voice note (main) + Speak to type (answer)    | 96 px recorder, typed answer               | 96 px recorder first; 56 px Speak above the answer box                     |
+| Comments / replies sheet              | voice note                                    | 44 px mic/send slot                        | 56 px mic/send slot (photo stays 44 px)                                    |
+| Messages thread                       | voice note                                    | 48 px mic/send slot                        | 56 px mic/send slot (photo stays 48 px)                                    |
+| New message `/ustaad/messages?to=`    | Speak to type (text only, first message rule) | typed only                                 | 56 px Speak above the box                                                  |
+| Create post / story `/ustaad/create`  | voice note (voice post) + Speak to type       | Speak one of three equal tiles; typed text | Speak full-width accent tile above Take photo / Video; 56 px Speak on text |
+| Discover search `/ustaad/discover`    | Speak to type                                 | typed only                                 | 56 px round mic between the box and Search                                 |
+| Post a job `/ustaad/jobs/new`         | Speak to type (About the job)                 | typed only                                 | 56 px Speak above the description                                          |
+| Apply for a job                       | voice note (intro)                            | 96 px recorder                             | unchanged (already voice first)                                            |
+| Profile, join, tag search, edit, poll | none                                          | typed (names, handles, PIN, short labels)  | unchanged: names and codes dictate badly; the phone keyboard mic remains   |
+
+- **Speak to type** (`components/ustaad/media/dictate-button.tsx`, engine `lib/ustaad/dictation-engine.ts`, helpers
+  `lib/ustaad/dictation.ts`): Web Speech API (`SpeechRecognition` / `webkitSpeechRecognition`), `hi-IN` on `/hi`,
+  `en-IN` otherwise, one utterance per tap (`continuous = false`, 60 s cap), interim words shown (not announced),
+  settled words appended after the typed text with one space, never past the field's `maxLength`. Tap again or Escape
+  stops. Nothing is recorded or uploaded by MechDost; the browser maker's speech service hears the sound (one-time note
+  under the button). Text goes through smart correction on send like typed text.
+- **Support:** Chrome / Edge (Android, desktop), Safari on iPhone and Mac 14.5+ (Siri / Dictation must be allowed in
+  the phone settings; continuous sessions end early, hence one utterance), recent Samsung Internet. Firefox: none.
+  Fallback: no recogniser → on ask / answer the Speak button is hidden (the recorder is there), elsewhere the tap
+  focuses the field and says "tap the mic on your phone keyboard"; mic blocked → "allow it in the browser, or type";
+  nothing heard → "Did not hear anything". Not verified on a real iPhone yet (Q-VOICE-1).
+- **Accessibility:** native `<button>`; name = visible word + field label ("Speak, About the job" / "Stop, …", WCAG
+  2.5.3), `aria-controls` the field, one always-mounted `role="status"` line (listening, "N words added", problems),
+  focus stays on the button, keyboard Enter / Space / Escape, 56 px target, focus ring token, no motion.
+- **Switches:** carried on `GET /v1/ustaad/me` as `voice: { first, dictation }` (absent = on); `useVoicePrefs` reads it
+  once per five minutes per page; the default (on) layout is the first render, so it never moves on load.
+- **Analytics:** `ustaad_voice_started|stopped|used|fallback` (§ 16, spec 12); the recorder sends the same events with
+  `mode: note` where a screen passes `screen`.
+- **Performance:** the engine is a dynamic import prefetched on pointer-down / focus; first-load JS per route in
+  `docs/progress.md` (2026-12-08 entry).
+- Tests: `apps/web/test/ustaad-voice-first.test.ts`, `apps/web/e2e/ustaad-voice-first.spec.ts` (fake recogniser, fallback,
+  axe, keyboard), `apps/api/test/ustaad-members.test.ts` (`voice` on `/ustaad/me`).
+
 ## 11. Smart correction (`SmartCorrection` adapter, `apps/api/src/ustaad/correction/`)
 
 Modes (`correction.default_mode`: `suggest` default · `auto` · `off`; `correction.member_can_change` on). Languages
@@ -1299,6 +1341,7 @@ spec 15). A member's city comes from their area/PIN; joining from an unenabled c
 | `jobs.require_adult_attestation`                                                                                                                                                                              | on (ours)                                                                                            |                                                                                                                                                             |
 | scam phrases (table)                                                                                                                                                                                          | registration fee, pay to join, deposit required, advance for uniform, security deposit, training fee |                                                                                                                                                             |
 | `jobs.expiry_days`                                                                                                                                                                                            | 30                                                                                                   | 7–90                                                                                                                                                        |
+| `media.voice_first` / `media.dictation`                                                                                                                                                                       | on / on                                                                                              | voice first layout (§ 10c) / Speak to type buttons; dictation only while voice first is on                                                                  |
 | `qa.voice_max_s` / `notify_ustaads` / `widen_after_h` / `auto_close_days` / `best_per_week` / `apprentice_can_answer`                                                                                         | 120 / 10 / 24 / 60 / 5 / off                                                                         | bounded                                                                                                                                                     |
 | `learn.self_mark_daily_cap`                                                                                                                                                                                   | 5                                                                                                    | 0–50                                                                                                                                                        |
 | `limits.*`                                                                                                                                                                                                    | § 8 table                                                                                            | bounded                                                                                                                                                     |
@@ -1349,7 +1392,9 @@ target}`, `ustaad_moderation_action {action, reason, clock, on_time}`, `ustaad_m
 `admin_ustaad_table_saved {table, action}` (G1), `ustaad_profile_updated {fields}`, `ustaad_choices_saved {fields}`,
 `ustaad_security_freeze {reason}`, `ustaad_attest_link_issued`, `ustaad_counter_drift {members}` (B round 3). Client
 (owner page, B round 3): `ustaad_attest_opened {valid}`, `ustaad_attest_location {outcome}`, `ustaad_attest_sent
-{decision, ok}`. Client (admin, G1): `admin_ustaad_change {area, action, fields}`.
+{decision, ok}`. Client (admin, G1): `admin_ustaad_change {area, action, fields}`. Client (voice first, § 10c, 2026-12-08):
+`ustaad_voice_started {screen, mode}`, `ustaad_voice_stopped {screen, mode, reason, seconds}`, `ustaad_voice_used
+{screen, mode, words?}`, `ustaad_voice_fallback {screen, to, reason}`.
 Client: `ustaad_feed_viewed {tab}`, `ustaad_post_liked {via: button|double_tap}` (U2), `ustaad_post_saved`, U2: `ustaad_post_useful`, `ustaad_before_after_toggled {to}`, `ustaad_photo_opened {photos}` (full-screen viewer, 2026-11-30), `ustaad_composer_more_opened`, `ustaad_camera_opened {source}`, `ustaad_post_shared {channel}`,
 `ustaad_story_viewed`, `ustaad_video_played {seconds_band}`, `ustaad_voice_played`, `ustaad_discover_searched
 Client: `ustaad_feed_viewed {tab}`, `ustaad_post_liked`, `ustaad_post_saved`, `ustaad_post_shared {channel}`,
@@ -2628,7 +2673,7 @@ Tests: `packages/db/test/ustaad-moderation.test.ts` (B9), `ustaad-console.test.t
 
 ## 22. Not built / later
 
-Speech-to-text and transcripts (ruled out), voice search, auto-translation, server video/audio transcoding and the
+Server speech-to-text and transcripts (ruled out; browser Speak to type is built, § 10c), auto-translation, server video/audio transcoding and the
 ffmpeg sandbox (SR-13/14), server auto-blur and OCR (SR-19), PDF sanitiser and antivirus (SR-16), Web Risk link checks
 (SR-24), CSAM hash matching (needs access, Q-U6), certificate upload, skill
 quizzes, paid mentorship/trainers, "featured in workshop booking", public profiles for customers, roadside responder

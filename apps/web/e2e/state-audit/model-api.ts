@@ -1993,7 +1993,7 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     code: 'API-USTAAD-CREATE',
     page: 'Ustaad composer (/ustaad/create, ?story=1)',
     component:
-      'Kind tiles and quick start, recorder / photos (up to the live admin limit, before-after roles) / video / PDF / poll / link, smart correction, tag picker (max 5), upload progress, posted and held notes, API errors in words',
+      'Kind tiles and quick start (voice first: Speak a full-width accent tile above Take photo / Video), Speak to type (56 px) beside the text box, recorder / photos (up to the live admin limit, before-after roles) / video / PDF / poll / link, smart correction, tag picker (max 5), upload progress, posted and held notes, API errors in words',
     path: (r) => (r.mode === 'story' ? '/ustaad/create?story=1' : '/ustaad/create'),
     scope: 'main',
     strategy: 'pairwise',
@@ -2219,7 +2219,7 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     code: 'API-USTAAD-THREAD',
     page: 'Ustaad conversation (/ustaad/messages/[id]), member',
     component:
-      'Bubbles (mine navy), Sent / Seen / Being checked in words, voice, photo, shared post; Accept / Decline; waiting note; composer (fixed bottom bar: text pill, round Photo, round Voice / Send; stays put when the page is dragged; lifted by the keyboard); More: notices, report dialog, block confirm, Unblock',
+      'Bubbles (mine navy), Sent / Seen / Being checked in words, voice, photo, shared post; Accept / Decline; waiting note; composer (fixed bottom bar: text pill, round Photo, round Voice / Send in one 56 px slot with voice first; stays put when the page is dragged; lifted by the keyboard); More: notices, report dialog, block confirm, Unblock',
     path: '/ustaad/messages/0193a000-0000-7000-8000-000000000301',
     scope: 'main',
     strategy: 'pairwise',
@@ -2331,7 +2331,7 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     code: 'API-USTAAD-DISCOVER-SUGGEST',
     page: 'Ustaad Discover search with suggestions (/ustaad/discover), member',
     component:
-      'Search field as a combobox with its floating list: mechanic rows (initials, name with the typed part marked, verified tick, level chip, area, top speciality), work and tag rows, "See all results" last; loading row; "No mechanic found"; error row',
+      'Search field as a combobox with a 56 px round Speak mic beside it, and its floating list: mechanic rows (initials, name with the typed part marked, verified tick, level chip, area, top speciality), work and tag rows, "See all results" last; loading row; "No mechanic found"; error row',
     path: '/ustaad/discover',
     scope: 'main',
     strategy: 'pairwise',

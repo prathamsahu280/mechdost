@@ -402,6 +402,17 @@ keep their placeholder to one line in English and Hindi. Bottom sheets with a te
 (`apps/web/src/lib/use-keyboard-lift.ts`). Composer buttons and remove dots have a 44 px tap area. Bug catalogue
 H20-H23; guard `apps/web/test/composer-sweep.test.ts`.
 
+## Voice first on the Mechanic Network (2026-12-08, decisions "Mechanic Network: voice first")
+
+Network typing screens only. The mic is the biggest control: the voice-note recorder's 96 px mic where a screen takes
+voice notes; elsewhere a **Speak** button (`DictateButton`, speech to text into the field), 56 px: a `min-h-14`
+`rounded-button` pill with the mic icon and the word ("Speak" / "बोलकर लिखें") between a field's label and the field,
+full width on phones and fitted from 480 px, or a 56 px circle beside a one-line search box. `accent-button` with a
+white icon and `shadow-float`; listening = `error-bg` / `error` with a Square icon and "Stop" / "रोको" (the recorder's
+colours). Message and comment bars: the one mic/send slot is 56 px, photo stays 44 / 48 px. Create post: Speak is a
+full-width accent tile (`min-h-24`, 32 px icon, `text-lg`) above two tiles. Existing tokens and radii only; no motion.
+Admin switch `ustaad.media.voice_first` off restores the earlier sizes. Spec 23 § 10c.
+
 ## Icons (2026-12-02, decisions "No emoji as icons")
 
 Founder: no emoji anywhere; SVG icons with a small smooth motion, "a lil modern design … easy to tell apart, eye-catchy

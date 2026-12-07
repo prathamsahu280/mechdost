@@ -318,6 +318,14 @@ event a second) and `ustaad_voice_speed_changed { rate: '1'|'1.5'|'2' }`; never 
 votes, best answers, job posts, applications and pin confirmations are counted server-side (spec 23 § 16). Never
 text, names, phones or locations.
 
+**2026-12-08 (voice first, spec 23 § 10c):** `ustaad_voice_started { screen, mode }`, `ustaad_voice_stopped { screen,
+mode, reason: user|silence|max|error, seconds ≤ 600 }`, `ustaad_voice_used { screen, mode, words? }` (Speak to type:
+how many words went into the field; a voice note: the take was kept) and `ustaad_voice_fallback { screen, to:
+voice_note|keyboard, reason: unsupported|denied|no_speech|error }`. `mode` is `dictation` (browser speech to text) or
+`note` (recorded voice note); `screen` ∈ `ask|answer|comment|message|new_thread|post|search|job_post|job_apply`
+(`USTAAD_VOICE_SCREENS`). Counts and codes only, never the words. Controls: `ustaad_voice_dictate`,
+`ustaad_voice_stop`.
+
 **2026-11-27 (QA batch A, spec 23 § 21h):** `ustaad_job_applicants_viewed { count }` — the employer opened the
 applicants list of their job (rows on the first page). Moves on an application stay the server's
 `ustaad_application_moved`.
