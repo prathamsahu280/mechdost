@@ -23,6 +23,7 @@ import { portalField } from '../portal-styles';
 import { useConsoleT } from './console-common';
 import { AnalyticsSection } from './console-analytics';
 import { MembersSection } from './console-members';
+import { MonthSection } from './console-month';
 import { PinnedSection } from './console-pinned';
 import { AuditSection, LegalSection, NamesSection } from './console-records';
 import { ReportsSection } from './console-reports';
@@ -240,6 +241,8 @@ function CommunitySection({
       return <PinnedSection caps={caps} headId={headId} />;
     case 'analytics':
       return <AnalyticsSection caps={caps} headId={headId} />;
+    case 'month':
+      return <MonthSection caps={caps} headId={headId} />;
     case 'audit':
       return <AuditSection headId={headId} />;
   }

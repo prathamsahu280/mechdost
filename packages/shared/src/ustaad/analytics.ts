@@ -374,6 +374,7 @@ export const USTAAD_CLIENT_EVENT_SCHEMAS = {
         'settings',
         'analytics',
         'pinned',
+        'month',
       ]),
     })
     .strict(),

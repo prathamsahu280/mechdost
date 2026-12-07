@@ -162,6 +162,7 @@ export function ustaadConsoleMocks(c: AuditCase): Mock[] {
       takedown: true,
       settings: !cm,
       analytics: true,
+      recognition: false,
       cities: cm ? ['RPR'] : null,
     })),
     {
@@ -604,6 +605,7 @@ export function ustaadStaffViewMocks(): Mock[] {
       takedown: false,
       settings: false,
       analytics: true,
+      recognition: false,
       cities: ['RPR'],
     })),
     {

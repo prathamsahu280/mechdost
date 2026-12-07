@@ -19,6 +19,7 @@ import { RulesLink } from '@/components/ustaad/rules-link';
 import { UstaadIcon, type UstaadIconName } from '@/components/ustaad/shell/icons';
 import { CoachMark } from '@/components/ustaad/tutorial/coach-mark';
 import { UstaadEntryCard } from '@/components/ustaad/entry-card';
+import { MyAwardCard } from '@/components/ustaad/board/month-view';
 import { UstaadPreviewFrame, UstaadSignedOutPreview } from '@/components/ustaad/signed-out-preview';
 import { UstaadGreeting } from '@/components/ustaad/shell/ustaad-gate';
 import type { Locale } from '@/i18n/routing';
@@ -50,7 +51,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 /** Shortcut tiles (spec 23 § 5 Home). Each opens its workstream's screen (B–E build them). */
 type ShortcutKey =
-  'ask' | 'jobs' | 'dukaan' | 'learn' | 'discover' | 'network' | 'area' | 'saved' | 'pin' | 'card';
+  'ask' | 'jobs' | 'dukaan' | 'learn' | 'discover' | 'board' | 'network' | 'area' | 'saved' | 'pin' | 'card';
 /** The first four are tiles; the rest open from "More" (UI upgrade U1, design § 3.1 item 3). */
 const VISIBLE = 4;
 const SHORTCUTS: readonly { key: ShortcutKey; icon: UstaadIconName; path: string }[] = [
@@ -59,6 +60,8 @@ const SHORTCUTS: readonly { key: ShortcutKey; icon: UstaadIconName; path: string
   { key: 'dukaan', icon: 'dukaan', path: '/shop' },
   { key: 'learn', icon: 'learn', path: '/ustaad/learn' },
   { key: 'discover', icon: 'discover', path: '/ustaad/discover' },
+  // Area leaderboard (founder 2026-12-08): "Top Ustaads" in More, beside Discover.
+  { key: 'board', icon: 'crown', path: '/ustaad/leaderboard' },
   { key: 'network', icon: 'network', path: '/ustaad/network' },
   { key: 'area', icon: 'area', path: '/ustaad/area' },
   { key: 'saved', icon: 'saved', path: '/ustaad/saved' },
@@ -111,6 +114,13 @@ export default async function UstaadHome({ params, searchParams }: Props) {
                 <HelloLine />
               </AnswererOnly>
             </div>
+
+            {/* Ustaad of the Month (founder 2026-12-08): the winner's card, only while their answer is open. */}
+            <MemberOnly>
+              <ClientMessages namespaces={['ustaad.month', 'ustaad.messages']}>
+                <MyAwardCard />
+              </ClientMessages>
+            </MemberOnly>
 
             <section aria-labelledby="ustaad-stories">
               <h2 id="ustaad-stories" className="font-heading text-lg font-extrabold text-ink">

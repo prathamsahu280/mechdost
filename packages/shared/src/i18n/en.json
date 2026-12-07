@@ -7788,7 +7788,8 @@
       "railJobsAll": "See all jobs",
       "railJobsEmpty": "No open jobs near you right now.",
       "trendingTitle": "Trending tags",
-      "trendingEmpty": "No trending tags this week yet."
+      "trendingEmpty": "No trending tags this week yet.",
+      "sc_board": "Top Ustaads"
     },
     "notifications": {
       "title": "Network notifications",
@@ -9858,7 +9859,8 @@
       "suggestKindWork": "Work",
       "suggestKindTag": "Tag",
       "suggestWork": "Mechanics for {work}",
-      "suggestTag": "Posts tagged {tag}"
+      "suggestTag": "Posts tagged {tag}",
+      "board_link": "Top Ustaads of my city"
     },
     "console": {
       "nav_label": "Community console sections",
@@ -10719,7 +10721,8 @@
       "retry": "Try again",
       "entry": "Top Ustaads of {city}",
       "entry_help": "See who helped the most this month",
-      "month_link": "Ustaad of the Month"
+      "month_link": "Ustaad of the Month",
+      "action_standing": "See why"
     },
     "month": {
       "title": "Ustaad of the Month",
@@ -10791,7 +10794,8 @@
       "pick_only_super": "Only a super admin can pick the winner. You can see the shortlist.",
       "admin_empty": "No one is on the shortlist for this city and month.",
       "admin_off": "Ustaad of the Month is switched off in Levels settings.",
-      "admin_history": "Past winners"
+      "admin_history": "Past winners",
+      "history_answer": "Answer a question"
     }
   },
   "savings": {
