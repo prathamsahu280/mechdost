@@ -267,6 +267,7 @@ export async function runWaTemplates(
     const rows = await listAll();
     if (!rows) return 1;
     const idOf = new Map(rows.map((r) => [`${r.name}/${r.language}`, r.id]));
+    const statusOf = new Map(rows.map((r) => [`${r.name}/${r.language}`, r.status.toUpperCase()]));
     const absent = labels.filter((l) => !idOf.get(l));
     if (absent.length > 0) {
       say(`Nothing edited: not on Meta: ${absent.join(', ')} (create it with --submit --yes)`);
@@ -282,6 +283,8 @@ export async function runWaTemplates(
         `https://graph.facebook.com/${cfg.WHATSAPP_API_VERSION}/${encodeURIComponent(id)}`,
         {
           components: t.payload.components,
+          // Meta takes a category change only on a rejected template (e.g. INCORRECT_CATEGORY after a review).
+          ...(statusOf.get(label) === 'REJECTED' ? { category: t.payload.category } : {}),
         },
       );
       if (reply.ok) {

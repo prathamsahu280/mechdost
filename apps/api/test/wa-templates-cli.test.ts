@@ -309,3 +309,29 @@ describe('--edit (founder 2026-12-08: resubmit changed Hindi wording under the s
     expect(h.text()).not.toContain(TOKEN);
   });
 });
+
+describe('--edit on a rejected template (Meta INCORRECT_CATEGORY, 2026-12-08)', () => {
+  it('sends the catalogue category too, because Meta allows a category change only on a rejected template', async () => {
+    const h = harness((call) =>
+      call.method === 'GET'
+        ? {
+            status: 200,
+            json: {
+              data: [
+                {
+                  name: 'ustaad_verified',
+                  language: 'hi',
+                  status: 'REJECTED',
+                  category: 'MARKETING',
+                  id: '7',
+                },
+              ],
+            },
+          }
+        : { status: 200, json: { success: true } },
+    );
+    expect(await runWaTemplates(['--edit', 'ustaad_verified/hi', '--yes'], ENV, h.deps)).toBe(0);
+    const body = h.calls.find((c) => c.method === 'POST')?.body as { category?: string };
+    expect(body.category).toBe('UTILITY');
+  });
+});
