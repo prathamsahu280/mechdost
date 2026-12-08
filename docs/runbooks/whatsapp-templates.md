@@ -127,6 +127,11 @@ to Meta). Meta reviews the edit again (it may recategorise; check `--status`) an
 `ustaad_verified`, `ustaad_verification_update`, `ustaad_message_request_v2`, `ustaad_answer_received_v2`,
 `ustaad_account_update_v2` (हि: "मैकेनिक नेटवर्क" → "उस्ताद अड्डा"; button "नेटवर्क खोलें" → "अड्डा खोलें"; "नेटवर्क के उन
 नियमों" → "अड्डे के उन उसूलों"). English unchanged.
+Result: four went to `pending`; `ustaad_verification_update/hi` (Meta had classed it MARKETING) was **rejected
+INCORRECT_CATEGORY**, and a second edit with `category: UTILITY` was refused (HTTP 400, code 100/3835031). Statuses saved
+with `--status --save`, so Hindi sends of these five pause until approved (English unchanged). Fix for the rejected one:
+a new name (`ustaad_verification_update_v2`, utility) in the catalogue, old name retired, then `--submit --yes` (needs a
+deploy).
 
 ## If something fails
 
