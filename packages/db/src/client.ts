@@ -46,7 +46,11 @@ export function createDb(url: string, opts: { max?: number; transactionPooler?: 
     max: opts.max ?? 10,
     prepare: opts.transactionPooler ? false : true,
     ...pipelineOption(opts.transactionPooler === true),
-    idle_timeout: 20,
+    // Egress (2026-12-08: the free 5 GB was used up): postgres.js reads the pg_type catalogue (~620 rows) on every NEW
+    // connection, and a 20 s idle timeout reopened connections ~3,000 times a day (72M of the 79M rows the database ever
+    // returned). Connections now stay open for minutes. `fetch_types` must stay on: without it arrays come back as text.
+    idle_timeout: 600,
+    max_lifetime: 60 * 60,
     connect_timeout: 10,
     ssl: tlsFor(url),
     connection: { application_name: 'mechdost-api', TimeZone: 'UTC' },
