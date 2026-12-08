@@ -85,6 +85,7 @@ import { createWhatsAppAdapter } from './notify/whatsapp';
 import { startRelay } from './live/relay';
 import { createRtdbPublisher } from './live/rtdb';
 import { log, safeError } from './logger';
+import { backgroundInvalidator, publicCacheFromConfig } from './cache/from-config';
 import { startSentry } from './monitoring/sentry';
 import { runUsageCheck, usageSourcesFromConfig } from './usage/check';
 import { startWorkerOps } from './ops/loops';
@@ -399,6 +400,10 @@ const rsaTimer = setInterval(() => {
 rsaTimer.unref();
 deliveryTimer.unref();
 
+// Public response cache (egress pass 3, decision 2026-12-08): sweeps that put stock or offers back on sale clear the
+// API's cached catalogue answers and ask the website to refresh, like the API's own writes do.
+const invalidatePublic = backgroundInvalidator(publicCacheFromConfig(config), config);
+
 // Pauses with an end date resume by themselves (Q28, user 2026-11-13). Every 60 s; each shop is its own
 // compare-and-set, so several workers may run this safely.
 let resuming = false;
@@ -407,7 +412,10 @@ const pauseTimer = setInterval(() => {
   resuming = true;
   void boundedShared('pauses', (pool) => resumeEndedPauses(pool))
     .then((count) => {
-      if (count > 0) log('info', 'pauses_ended', { count });
+      if (count > 0) {
+        log('info', 'pauses_ended', { count });
+        void invalidatePublic(['catalogue']); // the shop's offers are back on sale
+      }
     })
     .catch((err: unknown) => {
       log('error', 'pause_resume_failed', safeError(err));
@@ -426,7 +434,10 @@ const holdTimer = setInterval(() => {
   releasing = true;
   void boundedShared('reservations', (pool) => releaseExpiredReservations(pool))
     .then(({ released, failed }) => {
-      if (released > 0) log('info', 'reservations_expired', { count: released });
+      if (released > 0) {
+        log('info', 'reservations_expired', { count: released });
+        void invalidatePublic(['catalogue']); // stock back on sale
+      }
       for (const f of failed)
         log('error', 'reservation_expiry_failed', { reservationId: f.reservationId, ...safeError(f.error) });
     })
@@ -486,7 +497,10 @@ const paymentTimer = setInterval(() => {
   expiringPayments = true;
   void boundedShared('unpaid_orders', (pool) => expireUnpaidOnlineOrders(pool))
     .then(({ closed, failed }) => {
-      if (closed > 0) log('info', 'unpaid_orders_expired', { count: closed });
+      if (closed > 0) {
+        log('info', 'unpaid_orders_expired', { count: closed });
+        void invalidatePublic(['catalogue']); // stock back on sale
+      }
       if (failed > 0) log('error', 'unpaid_orders_expiry_failed', { failedGroups: failed });
     })
     .catch((err: unknown) => {

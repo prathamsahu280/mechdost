@@ -13,12 +13,14 @@
 #     (https://caddyserver.com/docs/caddyfile/directives/log; only the global option log_credentials turns that off,
 #     and it is not set here);
 #   - TLS details and response headers (noise, and Set-Cookie).
-# Disk: at most 6 files of 16 MiB (the current one plus 5 rolled) = 96 MiB, rolled files older than 30 days go.
+# Disk (egress pass 3, 2026-12-08: about 50 MB of log a day, the old 96 MiB cap held only two days): the current file
+# up to 32 MiB plus 20 rolled files, gzip-compressed by Caddy (about 3-4 MiB each), rolled files older than 30 days go:
+# at most about 110 MiB. deploy/bot-report.sh summarises it by user-agent family and path.
 (access_log) {
 	log {
 		output file /var/log/caddy/access.log {
-			roll_size 16MiB
-			roll_keep 5
+			roll_size 32MiB
+			roll_keep 20
 			roll_keep_for 720h
 		}
 		format filter {
@@ -35,6 +37,40 @@
 		}
 	}
 }
+
+# READY TO ENABLE, NOT ACTIVE (egress pass 3, decision 2026-12-08; docs/runbooks/traffic.md "Blocking scrapers").
+# AI-training scrapers and SEO-tool crawlers that robots.txt already asks to stay out get a 403 here, before any page is
+# rendered or the API is called. A snippet does nothing until a site block imports it: after a day of access-log data
+# (deploy/bot-report.sh), uncomment `import block_scrapers` in the site blocks below. Search engines (Googlebot,
+# Bingbot, DuckDuckBot, Applebot, YandexBot) and link-preview fetchers (facebookexternalhit, WhatsApp, Twitterbot,
+# TelegramBot, LinkedInBot, Slackbot) are never listed, and the `not` line keeps a Googlebot/Bingbot user agent out
+# even if it also names one of the listed bots. The names match apps/web/src/lib/crawler-blocklist.ts (without
+# Google-Extended, a robots.txt-only token, and ChatGPT-User, a visit a person asked for);
+# apps/web/test/caddy-bot-rules.test.ts keeps them in step.
+(block_scrapers) {
+	@scrapers {
+		header_regexp scraper User-Agent (?i)(GPTBot|CCBot|ClaudeBot|anthropic-ai|Bytespider|PerplexityBot|Amazonbot|meta-externalagent|cohere-ai|Diffbot|AhrefsBot|SemrushBot|MJ12bot|DotBot|BLEXBot|PetalBot|DataForSeoBot)
+		not header_regexp searchbot User-Agent (?i)(Googlebot|bingbot)
+	}
+	respond @scrapers "Automated crawling is not allowed here. See /robots.txt." 403
+}
+
+# READY TO ENABLE, NOT ACTIVE: a per-IP limit for website pages. The stock Caddy image has no `rate_limit` directive;
+# it needs a Caddy built with github.com/mholt/caddy-ratelimit (xcaddy, a new pinned image: dependency policy, hard
+# rule 4) plus the global option `order rate_limit before basic_auth`. The API already limits every IP itself (spec 13),
+# so this is for the website only. Googlebot and Bingbot are never limited. Steps: docs/runbooks/traffic.md.
+# (rate_limit_pages) {
+# 	rate_limit {
+# 		zone pages_per_ip {
+# 			match {
+# 				not header_regexp searchbot User-Agent (?i)(Googlebot|bingbot)
+# 			}
+# 			key {remote_host}
+# 			events 120
+# 			window 1m
+# 		}
+# 	}
+# }
 
 # Zero-downtime releases (decision 2026-12-01, docs/runbooks/deploy.md § 4). Which slot of web / api is live is one
 # line, `to <service>:<port>`, in /etc/caddy/slots/{web,api}.caddy, rewritten by deploy/release.sh, which then
@@ -87,6 +123,8 @@
 
 mechdost.com {
 	import access_log
+	# import block_scrapers
+	# import rate_limit_pages
 	encode zstd gzip
 	reverse_proxy {
 		import /etc/caddy/slots/web.caddy
@@ -101,6 +139,7 @@ www.mechdost.com {
 
 api.mechdost.com {
 	import access_log
+	# import block_scrapers
 	encode zstd gzip
 	reverse_proxy {
 		import /etc/caddy/slots/api.caddy

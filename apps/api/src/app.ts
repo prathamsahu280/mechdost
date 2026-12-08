@@ -116,6 +116,8 @@ import { ustaadAccessCache } from './middleware/ustaad-member';
 import type { AppDeps, AppEnv } from './types';
 import { validationHook } from './validation';
 import { apiMetrics } from './ops/api-metrics';
+import { batchWebRevalidation, publicCacheInvalidate, publicCacheRead } from './middleware/public-cache';
+import { revalidateWeb } from './revalidate';
 
 const REQUEST_TIMEOUT_MS = 10_000;
 
@@ -150,6 +152,16 @@ export function createApp(deps: AppDeps) {
   app.onError(handleError);
   app.notFound(handleNotFound);
 
+  // Egress pass 3 (decision 2026-12-08): every write clears the public cache tags it can change (webhooks included).
+  if (deps.publicCache)
+    app.use(
+      '*',
+      publicCacheInvalidate(
+        deps.publicCache,
+        batchWebRevalidation((tags) => revalidateWeb(deps, tags)),
+      ),
+    );
+
   app.route('/', systemRoutes(deps));
   // Provider webhooks: signature-checked, outside /v1 (no user auth, no per-IP API limit; Meta retries).
   app.route('/', whatsAppWebhookRoutes(deps));
@@ -158,6 +170,8 @@ export function createApp(deps: AppDeps) {
   const v1 = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
   v1.use('*', timeout(REQUEST_TIMEOUT_MS));
   v1.use('*', apiRateLimit(deps, new ApiLimitsProvider(() => readApiLimits(deps.db))));
+  // Public anonymous GETs from the shared cache (after the global per-IP limit, before the handlers).
+  if (deps.publicCache) v1.use('*', publicCacheRead(deps.publicCache));
   v1.route('/', authRoutes(deps));
   v1.route('/', authEmailRoutes(deps, sessions));
   v1.route('/', resumeRoutes(deps));

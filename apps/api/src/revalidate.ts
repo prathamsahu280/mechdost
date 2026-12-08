@@ -5,7 +5,15 @@ import type { AppDeps } from './types';
  * the website's `/api/revalidate`, header secret `REVALIDATE_SECRET`). Best effort: the website's cache also expires
  * on its own within 60 seconds, so a failure here never fails the publish and nothing is retried.
  */
-export type WebTag = 'content' | 'site-layout' | 'company';
+export type WebTag =
+  | 'content'
+  | 'site-layout'
+  | 'company'
+  // Egress pass 3 (decision 2026-12-08): the public response cache's writes refresh these too.
+  | 'catalogue'
+  | 'workshops'
+  | 'roadside-city'
+  | 'ustaad-access';
 
 export type Revalidator = (tags: readonly WebTag[]) => Promise<void>;
 

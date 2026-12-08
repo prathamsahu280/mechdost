@@ -1142,3 +1142,13 @@ Own 360 vehicle photo shoot in Raipur: founder 2026-12-03 "we won't really do th
   and workshop address in Admin (Shops, Workshops) and the workshop's own profile are one English line plus one Hindi
   line (`addressLine` / `addressLineHi`); splitting them means six boxes for staff and moving the stored lines.
   **Default meanwhile: keep one line per language.** Say "split" and they get the same block in both languages.
+
+## Egress pass 3: bots (builder, 2026-12-08)
+
+- **Q-BOTS-1 (Decision, P1) Switch on the scraper block after a day of access-log data?** `deploy/Caddyfile` now has a
+  ready snippet `block_scrapers` that answers 403 to the AI-training and SEO-tool crawlers robots.txt already asks to
+  stay out (GPTBot, ClaudeBot, Bytespider, AhrefsBot, SemrushBot …; Googlebot, Bingbot, other search engines and
+  WhatsApp/Facebook link previews are never blocked). Run `bash /opt/mechdost/bot-report.sh --hours 24` a day after the
+  deploy; if those families are a real share, say "block" and one line is uncommented (`docs/runbooks/traffic.md`
+  "Blocking scrapers"). A per-IP page rate limit needs a custom Caddy build (new dependency), so it is only documented.
+  **Default meanwhile: nothing is blocked; the log records and the API cache absorbs repeat reads.**

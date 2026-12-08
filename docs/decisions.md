@@ -6017,3 +6017,37 @@ max-age=31536000, immutable`; uploads carry `Content-MD5`. Not content hashes: a
 - **Note:** the staff sign-in audit row (`auth.staff_signed_in`) is written beside the device row, so a sign-in refused
   by (3) can still leave that row; "Your access" may then list a sign-in that issued no token. Rare (device row write
   failed); left as is.
+
+## 2026-12-08 — Egress pass 3: shared cache for public API answers, website refresh on writes, bot report (founder, items 1–3)
+
+Founder approved items 1–3 (Supabase free egress, 5 GB/month, counted as pooler bytes returned to the API; the API serves
+~2,000 requests an hour even at 4–6 AM, mostly the website re-rendering pages for crawlers). Built (spec 16 "Public
+response cache" has the endpoint, TTL and invalidation tables):
+
+- **API response cache** for public anonymous GETs (catalogue listing, product, categories, segments, search suggest,
+  recommendations, content and policies, site layout / search destinations / motion, company, roadside city, workshops,
+  network access mode) in the server's own Redis through `srh` with the existing REST client (never the Upstash
+  service), TTL 60–300 s per endpoint, keyed by policy + path + the handler's own query parameters (locale, city, PIN …).
+  Never with an `Authorization` header; only 200 JSON, not `private`/`no-store`, ≤ 512 KB, stored gzip.
+- **Invalidation by tag version counters**, awaited before a write's answer leaves; every mutating route (webhooks
+  included) is classified in `WRITE_RULES` and a test fails on any unclassified route; the worker clears `catalogue`
+  after stock-hold, unpaid-order and pause sweeps. CLI imports and `db:prices:import` (run off the server) are bounded by
+  the 120 s TTL. Checkout prices are computed live (`quoteInternal`, POST, never cached).
+- **Fallback:** Redis error or > 250 ms → in-process copy (≤ 30 s) for 15 s; a request never fails because of the cache;
+  lost bumps replayed. Byte budget per process `PUBLIC_CACHE_REDIS_MB` (default 12) because Redis is 64 MB `noeviction`
+  and holds the rate-limit counters. Switch `PUBLIC_CACHE=off`.
+- **Website:** the API's writes now also refresh the website tags `catalogue` (`{ expire: 0 }`: never a stale price),
+  `workshops`, `roadside-city`, `ustaad-access` through the existing signed `/api/revalidate` (batched 500 ms); catalogue
+  listing and workshop page website cache 30 → 60 s. Server-side only, JS budgets unchanged.
+- **Caddy:** the JSON access log already existed (2026-11-24; `docker compose logs caddy` shows only Caddy's own
+  messages, which is why it looked like "errors only"). Rotation raised to 32 MiB + 20 gzip-rolled files (~110 MiB, 30
+  days) so a week or more is kept. New `deploy/bot-report.sh` (copied by every deploy) summarises by user-agent family
+  and path, never IPs. A **ready-to-enable** `block_scrapers` snippet (403 for the robots.txt-listed AI/SEO crawlers;
+  Googlebot/Bingbot excluded; search engines and link previews never listed) and a commented page rate-limit snippet
+  (needs a Caddy build with `caddy-ratelimit`: a new dependency, so not built) are documented in
+  `docs/runbooks/traffic.md` for the founder to switch on after a day of data (Q-BOTS-1).
+- **Rejected:** a direct TCP Redis client (new dependency; `srh` + the existing client is ~1 ms on the private network);
+  caching signed-in answers (personalisation and role leaks); `volatile-lru` on Redis (would let cache pressure evict
+  rate-limit counters); blocking now (no data yet).
+- **Cost:** after a CLI import, prices can show the old value up to 120 s (as before with the website cache); about
+  12 MB of Redis per API process at most.

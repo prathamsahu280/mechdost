@@ -5,7 +5,7 @@
  */
 import { revalidateTag } from 'next/cache';
 import { NextResponse, type NextRequest } from 'next/server';
-import { checkRevalidate } from '@/lib/revalidate-request';
+import { checkRevalidate, revalidateProfile } from '@/lib/revalidate-request';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,7 +22,8 @@ export async function POST(req: NextRequest) {
     body,
   );
   if (!checked.ok) return NextResponse.json({ error: 'refused' }, { status: checked.status });
-  // `max`: stale content is served while the fresh copy loads in the background, then it is replaced.
-  for (const tag of checked.tags) revalidateTag(tag, 'max');
+  // `max`: stale content is served while the fresh copy loads in the background, then it is replaced; the catalogue
+  // (prices, stock) expires at once instead, so nobody sees an old price after a change.
+  for (const tag of checked.tags) revalidateTag(tag, revalidateProfile(tag));
   return NextResponse.json({ ok: true, tags: checked.tags });
 }

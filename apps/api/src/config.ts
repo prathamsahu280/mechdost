@@ -250,6 +250,10 @@ const schema = z
     POSTHOG_HOST: z.url().default('https://eu.i.posthog.com'),
     /** Megabytes of public product-photo bytes kept in memory (0 = off; capped so it fits the container, decision 2026-11-24). */ PHOTO_CACHE_MB:
       z.coerce.number().int().min(0).max(128).default(64),
+    /** Shared cache of public anonymous GET answers (egress pass 3, decision 2026-12-08): `on` (default) or `off`. */
+    PUBLIC_CACHE: z.enum(['on', 'off']).default('on'),
+    /** Megabytes of cached answers one API process may keep in the server's Redis at once (Redis holds 64 MB in all). */
+    PUBLIC_CACHE_REDIS_MB: z.coerce.number().int().min(1).max(32).default(12),
   })
   .superRefine((env, ctx) => {
     if (env.SMART_CORRECTION_PROVIDER === 'gemini' && !env.SMART_CORRECTION_MODEL) {
@@ -453,6 +457,7 @@ function toConfig(env: z.infer<typeof schema>) {
     defaultCityCode: env.DEFAULT_CITY_CODE,
     /** Private Storage bucket for job photos; null = photos unavailable (503), everything else works. */
     photoCacheBytes: env.PHOTO_CACHE_MB * 1024 * 1024,
+    publicCache: { on: env.PUBLIC_CACHE === 'on', redisBudgetBytes: env.PUBLIC_CACHE_REDIS_MB * 1024 * 1024 },
     opsAlerts: {
       whatsappTo: validList(env.OPS_ALERT_WHATSAPP_TO, PHONE, 5),
       emailTo: validList(env.OPS_ALERT_EMAIL_TO?.toLowerCase(), MAIL, 10),

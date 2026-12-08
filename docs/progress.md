@@ -1,3 +1,16 @@
+## 2026-12-08 - Egress pass 3: public API cache, website refresh on writes, bot report (builder, branch `worktree-agent-a1699b3e4a9575cf9`; not pushed)
+
+Founder items 1–3. Built (decision 2026-12-08 "Egress pass 3"; spec 16 "Public response cache"): shared Redis cache
+(through `srh`, existing client) for public anonymous GETs with TTLs 60–300 s, tag version counters bumped by every
+classified write route (test fails on an unclassified one) and by the worker's stock/pause sweeps, in-process fallback,
+single flight, byte budget, `X-Cache` header, `public_cache` log line; website refresh of `catalogue` (expire at once),
+`workshops`, `roadside-city`, `ustaad-access` on writes; catalogue listing and workshop page website cache 30 → 60 s;
+Caddy log rotation 32 MiB × 20 gzip; `deploy/bot-report.sh`; ready-to-enable `block_scrapers` and commented page
+rate limit (needs a Caddy plugin). New env (optional): `PUBLIC_CACHE`, `PUBLIC_CACHE_REDIS_MB`. No migration, nothing
+on the server or real database. Next (lead): merge, deploy (API + worker + web), recreate Caddy once at a quiet moment
+for the new rotation, check `X-Cache` MISS→HIT and Redis memory, run the bot report after a day, snapshot
+`pg_stat_statements` before/after; founder decides Q-BOTS-1.
+
 ## 2026-12-08 - Database egress pass 2 (builder, branch `worktree-agent-afb6da45ef17c55e7`; not pushed)
 
 After 7c5ce277 (reconnects) ~250 MB/day of Supabase pooler egress remained. Built (spec 16 "Database egress

@@ -194,7 +194,7 @@ Roadside override rule (2026-11-24): the arrival-code override needs `roadside:d
 
 ## Crawlers and visitor logs (2026-11-24)
 
-robots.txt asks AI-training scrapers and SEO-tool crawlers to stay out (`apps/web/src/lib/crawler-blocklist.ts`); nothing blocks by user agent or IP, so no normal visitor, search engine or link-preview fetcher is affected. Caddy keeps a size-capped visitor log (30 days, 96 MiB) with the query string, `Authorization` and `Cookie` redacted (`docs/runbooks/traffic.md`); IPs in it are personal data under DPDP (purpose: security and traffic statistics; not joined to accounts). Never log reset codes or share tokens: `oobCode` and any `?query` is replaced by `?REDACTED`.
+robots.txt asks AI-training scrapers and SEO-tool crawlers to stay out (`apps/web/src/lib/crawler-blocklist.ts`); nothing blocks by user agent or IP, so no normal visitor, search engine or link-preview fetcher is affected. A ready-to-enable Caddy snippet (`block_scrapers`, 403 for those same crawlers, never search engines or link previews) and a page rate-limit sketch wait for the founder after a day of data (egress pass 3, 2026-12-08; Q-BOTS-1; `deploy/bot-report.sh` summarises who calls). Caddy keeps a size-capped visitor log (30 days, about 110 MiB) with the query string, `Authorization` and `Cookie` redacted (`docs/runbooks/traffic.md`); IPs in it are personal data under DPDP (purpose: security and traffic statistics; not joined to accounts). Never log reset codes or share tokens: `oobCode` and any `?query` is replaced by `?REDACTED`.
 
 ## Storefront edit shortcut (2026-11-25)
 

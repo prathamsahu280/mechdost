@@ -10,7 +10,7 @@ import { DEFAULT_FEATURED, HOME_CATEGORY_KEYS, HOME_SECTIONS } from '@mechdost/s
 import en from '@mechdost/shared/i18n/en.json';
 import hi from '@mechdost/shared/i18n/hi.json';
 import { CATEGORY_KEYS } from '@/demo/categories';
-import { checkRevalidate } from '@/lib/revalidate-request';
+import { checkRevalidate, revalidateProfile } from '@/lib/revalidate-request';
 import { builtInPolicy, policyDateLabel, POLICY_PAGES, POLICY_PATH } from '@/lib/policy-view';
 import { DEFAULT_FEATURED as WEB_FEATURED, HOME_SECTIONS as WEB_SECTIONS } from '@/lib/site-layout';
 
@@ -31,7 +31,19 @@ describe('/api/revalidate check', () => {
     expect(checkRevalidate(SECRET, 'x', { tags: ['content'] })).toEqual({ ok: false, status: 401 });
   });
 
-  it('accepts only the three known tags, once each', () => {
+  it('the catalogue expires at once (no stale price); site furniture is refreshed in the background', () => {
+    expect(revalidateProfile('catalogue')).toEqual({ expire: 0 });
+    expect(revalidateProfile('content')).toBe('max');
+    expect(revalidateProfile('workshops')).toBe('max');
+  });
+
+  it('accepts the API cache tags too (egress pass 3)', () => {
+    expect(
+      checkRevalidate(SECRET, SECRET, { tags: ['catalogue', 'workshops', 'roadside-city', 'ustaad-access'] }),
+    ).toEqual({ ok: true, tags: ['catalogue', 'workshops', 'roadside-city', 'ustaad-access'] });
+  });
+
+  it('accepts only the known tags, once each', () => {
     expect(checkRevalidate(SECRET, SECRET, { tags: ['content', 'content', 'company'] })).toEqual({
       ok: true,
       tags: ['content', 'company'],
