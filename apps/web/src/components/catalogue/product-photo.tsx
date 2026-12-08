@@ -1,7 +1,7 @@
 import { getImageProps } from 'next/image';
 import { preload } from 'react-dom';
 import type { CataloguePhoto } from '@mechdost/shared/catalogue';
-import { productPhotoLoader } from '@/lib/product-photo-loader';
+import { productPhotoLoader, productPhotoSrc } from '@/lib/product-photo-loader';
 import { PHONE_PHOTO } from '@/lib/product-photo-sizes';
 import {
   IMG_FALLBACK_ATTR,
@@ -44,7 +44,7 @@ export function ProductPhoto({
   brand?: string | null;
 }) {
   const { props } = getImageProps({
-    src: photo.path,
+    src: productPhotoSrc(photo),
     alt: photo.alt,
     width: photo.width,
     height: photo.height,
@@ -82,12 +82,12 @@ export function ProductPhoto({
     // loads the 1600 file; wider screens fall through to the <img> and its full srcset. `display: contents` keeps the
     // <img> the frame's flex child (same box, no shift); globals.css shows the placeholder after a broken picture.
     const phoneSrcSet = PHONE_PHOTO.widths
-      .map((w) => `${productPhotoLoader({ src: photo.path, width: w })} ${String(w)}w`)
+      .map((w) => `${productPhotoLoader({ src: productPhotoSrc(photo), width: w })} ${String(w)}w`)
       .join(', ');
     if (priority) {
       // React does not preload an <img> inside <picture>, so the page's largest paint gets one preload per screen
       // width, each with exactly the srcset and sizes its source or <img> uses: one download, never two.
-      preload(productPhotoLoader({ src: photo.path, width: 800 }), {
+      preload(productPhotoLoader({ src: productPhotoSrc(photo), width: 800 }), {
         as: 'image',
         fetchPriority: 'high',
         imageSrcSet: phoneSrcSet,

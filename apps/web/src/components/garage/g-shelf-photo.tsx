@@ -4,7 +4,7 @@ import Image from 'next/image';
 import { useEffect, useState, type ReactNode } from 'react';
 import type { CataloguePhoto } from '@mechdost/shared/catalogue';
 import { shelfPhoto, type ShelfPhotoInput } from '@/lib/garage/shelf-photos';
-import { productPhotoLoader } from '@/lib/product-photo-loader';
+import { productPhotoLoader, productPhotoSrc } from '@/lib/product-photo-loader';
 
 /** About a third of the page from 560 px, about half on phones (`.g-shelf` columns); the 320 px file covers both. */
 const SIZES = '(min-width: 560px) 200px, 48vw';
@@ -35,7 +35,7 @@ export function GShelfPhoto({ input, fallback }: { input: ShelfPhotoInput; fallb
   return (
     <span className="g-pic-photo" data-testid="garage-shelf-photo">
       <Image
-        src={photo.path}
+        src={productPhotoSrc(photo)}
         loader={productPhotoLoader}
         alt=""
         width={photo.width}

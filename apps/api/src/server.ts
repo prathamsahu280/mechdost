@@ -9,7 +9,7 @@ import { loadKeyring, type Keyring } from '@mechdost/db/crypto';
 import { createApp } from './app';
 import { r2MediaHost } from './ustaad/media/r2';
 import { supabaseMediaHost } from './ustaad/media/supabase';
-import { countingMediaHost, createUsageCounter } from './usage/counter';
+import { countingMediaHost, countingPhotoStorage, createUsageCounter } from './usage/counter';
 import { apiMetrics } from './ops/api-metrics';
 import { startApiOps } from './ops/loops';
 import { createOpsSender } from './ops/sender';
@@ -40,6 +40,8 @@ import { log, safeError } from './logger';
 import { reportException, startSentry } from './monitoring/sentry';
 import { createSentryIssuesClient } from './monitoring/sentry-issues';
 import { supabaseStorage } from './photos/storage';
+import { productPhotoStore } from './photos/product-photo-store';
+import { r2PhotoStorage } from './photos/r2-storage';
 import { createPhotoByteCache } from './photos/byte-cache';
 import { MemoryRateLimiter } from './rate-limit/limiter';
 import { Redis } from '@upstash/redis';
@@ -120,6 +122,20 @@ if (um.host === 'r2' && !um.r2)
   log('warn', 'ustaad_media_r2_missing', { note: 'R2_* not set — using Supabase Storage' });
 if (!mediaHost) log('warn', 'ustaad_media_disabled', { note: 'no media host — Ustaad uploads answer 503' });
 
+// Product photos (decision 2026-12-08, runbook photos-to-r2.md): PRODUCT_PHOTO_STORE=r2 writes new photos to the public
+// R2 bucket and reads copied ones from it (Supabase as the fallback). Without R2 keys everything stays on Supabase.
+const pp = config.productPhotos;
+const productPhotoR2 = pp.r2 ? countingPhotoStorage(r2PhotoStorage(pp.r2), usageCounter) : null;
+if (pp.mode === 'r2' && !productPhotoR2)
+  log('warn', 'product_photos_r2_missing', {
+    note: 'R2_* not set — product photos stay on Supabase Storage',
+  });
+const productPhotos = productPhotoStore({ mode: pp.mode, supabase: photoStorage, r2: productPhotoR2 });
+if (productPhotos?.writesToR2)
+  void productPhotos.ensureWriter().catch((err: unknown) => {
+    log('error', 'product_photo_bucket_failed', safeError(err));
+  });
+
 // AI cost log (founder 2026-12-01): one meter for every model call; rows are written in batches after the reply.
 const ai = createAiMeter(db);
 const assistantRuntime = createAssistantRuntime(db, { meter: ai.meter });
@@ -178,6 +194,7 @@ const app = createApp({
   razorpay: config.razorpay ? httpRazorpay(config.razorpay.keyId, config.razorpay.keySecret) : null,
   sentryIssues: config.sentryIssues ? createSentryIssuesClient(config.sentryIssues) : null,
   photoStorage,
+  productPhotoStore: productPhotos,
   mediaHost,
   photoCache: config.photoCacheBytes > 0 ? createPhotoByteCache(config.photoCacheBytes) : null,
 });

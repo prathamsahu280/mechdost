@@ -13,6 +13,7 @@ import { availabilityLabel, ProductCard } from '@/components/catalogue/product-c
 import { ClientMessages } from '@/components/ui/client-messages';
 import { ProductGallery } from '@/components/catalogue/product-gallery';
 import { ProductPhoto, productPhotoLoader } from '@/components/catalogue/product-photo';
+import { productPhotoSrc } from '@/lib/product-photo-loader';
 import { PHOTO_SIZES } from '@/lib/product-photo-sizes';
 import { ItemPlaceholder } from '@/components/ui/item-placeholder';
 import { placeholderKindFor } from '@/lib/item-placeholder';
@@ -118,7 +119,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       ...(photo
         ? {
             image: {
-              url: productPhotoLoader({ src: photo.path, width: 1200 }),
+              url: productPhotoLoader({ src: productPhotoSrc(photo), width: 1200 }),
               width: photo.width,
               height: photo.height,
               alt: photo.alt,

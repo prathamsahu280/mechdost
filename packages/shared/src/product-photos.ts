@@ -56,6 +56,39 @@ export const productPhotoPath = (photoId: string, width: ProductPhotoWidth): str
   `/product-photos/${photoId}/${String(width)}`;
 
 /**
+ * Cloudflare R2 (decision 2026-12-08, runbook docs/runbooks/photos-to-r2.md). A picture copied to R2 is also public at
+ * `{NEXT_PUBLIC_PRODUCT_PHOTO_BASE}/{stem}{suffix}.webp`, where the stem is its storage key without `.webp`
+ * (`product/{productId}/{mediaId}`, never reused, never overwritten, so the file is immutable). The API sends the stem
+ * as `cdn` next to the photo id; without a public base (or for a photo not on R2) the API route above serves it.
+ */
+export const PRODUCT_PHOTO_CDN_STEM_RE = /^[a-z0-9-]+\/[0-9a-f-]{36}\/[0-9a-f-]{36}$/;
+const CDN_SUFFIX: Record<ProductPhotoWidth, string> = { 320: '-thumb', 640: '-640', 800: '-800', 1600: '' };
+/** The R2 key of one stored size of a picture, from its stem. */
+export const productPhotoCdnKey = (stem: string, width: ProductPhotoWidth): string =>
+  `${stem}${CDN_SUFFIX[width]}.webp`;
+
+/**
+ * The `src` the web hands to its image loader: the photo id, or `{id}@{stem}` when the picture is on R2. The loader
+ * (`productPhotoUrl`) decides which host serves it, so one string works with and without a public R2 base.
+ */
+export const productPhotoSrc = (photo: { path: string; cdn?: string | null | undefined }): string =>
+  photo.cdn ? `${photo.path}@${photo.cdn}` : photo.path;
+
+/**
+ * The absolute URL of the stored size that serves `width` px. The R2 public base wins when it is set and the stem is
+ * well formed; anything else (no base, no stem, a malformed stem) goes to the API route by photo id.
+ */
+export function productPhotoUrl(src: string, width: number, bases: { api: string; cdn: string }): string {
+  const at = src.indexOf('@');
+  const id = at < 0 ? src : src.slice(0, at);
+  const stem = at < 0 ? '' : src.slice(at + 1);
+  const size = variantForWidth(width);
+  const cdn = bases.cdn.replace(/\/$/, '');
+  if (cdn !== '' && PRODUCT_PHOTO_CDN_STEM_RE.test(stem)) return `${cdn}/${productPhotoCdnKey(stem, size)}`;
+  return `${bases.api.replace(/\/$/, '')}/v1${productPhotoPath(id, size)}`;
+}
+
+/**
  * Which stored width serves a requested pixel width: the smallest that is at least 95 % as wide, else the largest.
  * The 5 % lets next/image's 828 px candidate (a 390 px phone at 2x) take the 800 px copy instead of the 1600 px one
  * (Q-IMG-1, decision 2026-12-03); 4 % of upscaling is not visible.

@@ -1009,6 +1009,13 @@
       "when": 1797300000000,
       "tag": "0149_ustaad_ladder_mechanic_price",
       "breakpoints": true
+    },
+    {
+      "idx": 144,
+      "version": "7",
+      "when": 1797400000000,
+      "tag": "0150_product_photo_r2",
+      "breakpoints": true
     }
   ]
 }

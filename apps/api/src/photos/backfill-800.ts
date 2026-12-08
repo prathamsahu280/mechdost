@@ -7,7 +7,8 @@ import {
   type Tx,
 } from '@mechdost/db/repo';
 import { productPhoto800From1600 } from './image';
-import { StorageObjectExistsError, type PhotoStorage } from './storage';
+import type { ProductPhotoStore } from './product-photo-store';
+import { StorageObjectExistsError } from './storage';
 
 /**
  * The 800 px backfill (Q-IMG-1, decision 2026-12-03; runbook docs/runbooks/photo-backfill-800.md). For every stored
@@ -17,13 +18,15 @@ import { StorageObjectExistsError, type PhotoStorage } from './storage';
  *    overwrites, and a file that a crashed run already stored is recorded as it is (`alreadyStored`).
  *  - Never deletes anything; a picture whose source is missing or that fails is counted and left for the next run.
  *  - Dry run by default (in the CLI): counts and an estimate, no Storage call at all.
+ *  - Where the picture is (decision 2026-12-08): read from its store, and the 800 px copy written to every store that
+ *    holds the picture (R2, Supabase or both), so a picture already copied to R2 stays complete there.
  */
 export const BACKFILL_800_BYTES_RATIO = 0.35;
 
 export interface Backfill800Options {
   db: Tx;
   /** Needed only when `apply` (a dry run never touches Storage). */
-  storage: Pick<PhotoStorage, 'get' | 'put'> | null;
+  storage: Pick<ProductPhotoStore, 'get' | 'placeOf' | 'writersFor'> | null;
   apply: boolean;
   /** Stop after this many pictures (a smoke test); all by default. */
   limit?: number | undefined;
@@ -58,24 +61,28 @@ const keyFor800 = (path: string) => path.replace(/\.webp$/, '-800.webp');
 
 async function one(
   db: Tx,
-  storage: Pick<PhotoStorage, 'get' | 'put'>,
+  storage: Pick<ProductPhotoStore, 'get' | 'placeOf' | 'writersFor'>,
   m: PhotoMediaWithout800,
   log: (line: string) => void,
 ): Promise<Outcome> {
   const key = keyFor800(m.path);
   try {
-    const source = await storage.get(m.path);
+    const place = storage.placeOf(m);
+    const source = await storage.get(m.path, place);
     if (!source) {
       log(`  missing source for picture ${m.mediaId}; left as it is`);
       return { kind: 'missingSource' };
     }
     const made = await productPhoto800From1600(source);
-    let stored = true;
-    try {
-      await storage.put(key, made.bytes);
-    } catch (err) {
-      if (!(err instanceof StorageObjectExistsError)) throw err;
-      stored = false; // an earlier run stored it and stopped before recording it: keep that file
+    let stored = false;
+    for (const writer of storage.writersFor(place)) {
+      try {
+        await writer.put(key, made.bytes);
+        stored = true;
+      } catch (err) {
+        // An earlier run stored it and stopped before recording it: keep that file.
+        if (!(err instanceof StorageObjectExistsError)) throw err;
+      }
     }
     if (!(await recordProductPhotoPath800(db, { mediaId: m.mediaId, path800: key }))) {
       log(`  picture ${m.mediaId} changed during the run (removed?); its 800 px file is not recorded`);

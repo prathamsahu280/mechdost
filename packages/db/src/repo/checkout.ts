@@ -111,6 +111,8 @@ export interface QuoteLinePhoto {
   alt: string;
   width: number;
   height: number;
+  /** R2 stem (decision 2026-12-08); null = the API route serves it. */
+  cdn: string | null;
 }
 
 export interface QuoteGroup {
@@ -196,6 +198,7 @@ function quoteLinePhoto(
     photo_alt_hi: string | null;
     photo_width: unknown;
     photo_height: unknown;
+    photo_cdn?: string | null;
   },
   locale: CatalogueLocale,
 ): QuoteLinePhoto | null {
@@ -205,6 +208,7 @@ function quoteLinePhoto(
     alt: localized(r.photo_alt ?? '', r.photo_alt_hi, locale),
     width: num(r.photo_width),
     height: num(r.photo_height),
+    cdn: r.photo_cdn ?? null,
   };
 }
 
@@ -466,12 +470,13 @@ export async function quoteInternal(
     photo_alt_hi: string | null;
     photo_width: unknown;
     photo_height: unknown;
+    photo_cdn: string | null;
   }>(
     await db.execute(sql`
       select l.sku, l.qty, v.id as variant_id, p.category_id, p.name, p.name_hi, v.options, (select count(*) from product_variants sz where sz.product_id = v.product_id and sz.status = 'active') as sizes, b.name as brand, p.hsn, p.gst_rate_bp,
         v.mrp_paise, o.inventory_id, o.shop_id, o.shop_name, o.shop_name_hi, o.shop_state_id, o.price, o.shop_price,
         o.shipping, o.lead_days, best.max_free, o.shop_free_min, ph.photo_path, ph.photo_alt, ph.photo_alt_hi,
-        ph.photo_width, ph.photo_height
+        ph.photo_width, ph.photo_height, ph.photo_cdn
       from jsonb_to_recordset(${JSON.stringify(input.lines)}::jsonb) as l(sku text, qty int)
       left join product_variants v on v.sku = l.sku and v.status = 'active' and v.mrp_paise is not null
       left join products p on p.id = v.product_id and ${productVisible('p')}

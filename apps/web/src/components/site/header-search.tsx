@@ -65,7 +65,6 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { formatINR } from '@mechdost/shared/money';
-import { productPhotoPath, variantForWidth } from '@mechdost/shared/product-photos';
 import { scrubFreeText } from '@mechdost/shared/privacy';
 import { SUGGEST_MAX, SUGGEST_QUERY_MIN, type SuggestItemDto } from '@mechdost/shared/search-api';
 import { NAV_STRONG, matchDestinations, normalizeNavText, type NavIcon } from '@mechdost/shared/site-nav';
@@ -78,7 +77,7 @@ import { readAdminSubItems, type AdminSubItemDto } from '@/lib/admin-search-item
 import { buildNavCandidates, buildSubCandidates } from '@/lib/site-nav-candidates';
 import { track } from '@/lib/analytics';
 import { suggestSearch } from '@/lib/catalogue-public-api';
-import { photoSrc } from '@/lib/photo-src';
+import { productPhotoLoader, productPhotoSrc } from '@/lib/product-photo-loader';
 import { isPortalPath } from '@/lib/portal-path';
 import { IMG_FALLBACK_ATTR } from '@/lib/picture-frame';
 import { ItemPlaceholder } from '../ui/item-placeholder';
@@ -722,7 +721,7 @@ export default function HeaderSearch({ data, onClose: close }: SearchPanelProps)
     return (
       <span className={`relative block shrink-0 overflow-hidden bg-white ring-1 ring-line ${cls}`}>
         <img
-          src={photoSrc(productPhotoPath(photo.path, variantForWidth(px)))}
+          src={productPhotoLoader({ src: productPhotoSrc(photo), width: px })}
           alt=""
           width={px}
           height={px}

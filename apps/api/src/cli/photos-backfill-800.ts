@@ -6,12 +6,13 @@
  *   pnpm db:photos:backfill-800 --apply --yes           the rest (idempotent and resumable: re-run after any stop)
  *   [--concurrency N]                                   pictures in flight, 1 to 4 (default 2)
  *
- * Reads each stored 1600 px copy, writes `{key}-800.webp` next to it in the same private bucket and records the key on
+ * Reads each stored 1600 px copy, writes `{key}-800.webp` next to it in the same store(s) and records the key on
  * the picture's `media_objects` row. Never deletes or overwrites a file. Prints no key, secret or connection string.
  */
 import { createDb } from '@mechdost/db';
 import { backfill800, BACKFILL_800_BYTES_RATIO, parseBackfill800Args } from '../photos/backfill-800';
-import { supabaseStorage, type PhotoStorage } from '../photos/storage';
+import { productPhotoConfigFromEnv, productPhotoStores } from '../photos/product-photo-config';
+import type { ProductPhotoStore } from '../photos/product-photo-store';
 
 const say = (line: string) => process.stdout.write(`${line}\n`);
 const mb = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MB`;
@@ -20,14 +21,13 @@ const args = parseBackfill800Args(process.argv.slice(2));
 const url = process.env.DATABASE_URL;
 if (!url || url.includes('<')) throw new Error('DATABASE_URL is missing');
 
-let storage: PhotoStorage | null = null;
+let storage: ProductPhotoStore | null = null;
 if (args.apply) {
-  const supabaseUrl = process.env.SUPABASE_URL;
-  const secret = process.env.SUPABASE_SECRET_KEY;
-  if (!supabaseUrl || !secret || supabaseUrl.includes('<'))
-    throw new Error('SUPABASE_URL / SUPABASE_SECRET_KEY are needed for --apply');
-  // Same private bucket as the upload route and the importers (config.ts `photoStorage`).
-  storage = supabaseStorage({ url: supabaseUrl, secretKey: secret, bucket: 'service-photos' });
+  // Same stores as the upload route and the importers: Supabase Storage, and R2 for pictures already there
+  // (decision 2026-12-08). A picture on R2 needs the R2_* keys; the run then fails it and leaves it for a retry.
+  storage = productPhotoStores(productPhotoConfigFromEnv(process.env)).store;
+  if (!storage)
+    throw new Error('SUPABASE_URL / SUPABASE_SECRET_KEY (or the R2_* keys) are needed for --apply');
 }
 
 const { db, sql } = createDb(url, { max: 2 });

@@ -41,6 +41,12 @@ export const mediaObjects = pgTable(
      * photos stored before it, until `pnpm db:photos:backfill-800` adds it; the image route then serves the 1600.
      */
     path800: text(),
+    /**
+     * Product photos only (decision 2026-12-08, runbook photos-to-r2.md): when every stored size of this picture was
+     * on Cloudflare R2 and verified (size and checksum). Null = the files live only in Supabase Storage (`bucket`). Set
+     * at insert for a picture written straight to R2, or by `pnpm db:photos:copy-to-r2` once its copy is verified.
+     */
+    r2StoredAt: ts(),
     mime: text().notNull().default('image/webp'),
     width: integer().notNull(),
     height: integer().notNull(),
@@ -74,6 +80,7 @@ export const mediaObjects = pgTable(
       'media_objects_path800_safe',
       sql`${t.path800} is null or ${t.path800} ~ '^[a-z0-9-]+/[0-9a-f-]{36}/[0-9a-f-]{36}-800[.]webp$'`,
     ),
+    check('media_objects_r2_product_only', sql`${t.r2StoredAt} is null or ${t.ownerKind} = 'product_photo'`),
     uniqueIndex('media_objects_path_uq').on(t.bucket, t.path),
     index().on(t.ownerKind, t.ownerId),
     index().on(t.uploadedBy),

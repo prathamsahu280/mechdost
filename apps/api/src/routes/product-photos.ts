@@ -41,6 +41,7 @@ import { log } from '../logger';
 import { authenticate, requirePermission, requireVerified } from '../middleware/auth';
 import { rateLimit, RATE_RULES } from '../middleware/rate-limit';
 import { processProductPhoto } from '../photos/image';
+import { productPhotoStore, type ProductPhotoStore } from '../photos/product-photo-store';
 import { signPhotoUrl, verifyPhotoUrl } from '../photos/url-token';
 import type { RateRule } from '../rate-limit/limiter';
 import type { AppDeps, AppEnv } from '../types';
@@ -174,10 +175,16 @@ const shopRemove = createRoute({
   responses: { 200: json(PhotoRemovedDto, 'Removed'), ...problems },
 });
 
+/** The product photo store: R2 and/or Supabase (decision 2026-12-08), or Supabase alone in older wiring. */
+const storeOf = (deps: AppDeps): ProductPhotoStore | null =>
+  deps.productPhotoStore ??
+  (deps.photoStorage ? productPhotoStore({ mode: 'supabase', supabase: deps.photoStorage, r2: null }) : null);
+
 function storageOf(deps: AppDeps) {
-  if (!deps.keyring || !deps.photoStorage)
+  const storage = storeOf(deps);
+  if (!deps.keyring || !storage)
     throw new ApiError(503, 'PHOTOS_UNAVAILABLE', 'Photos are not available right now');
-  return { keyring: deps.keyring, storage: deps.photoStorage };
+  return { keyring: deps.keyring, storage };
 }
 type Storage = ReturnType<typeof storageOf>;
 
@@ -204,8 +211,9 @@ const toDto = (p: ProductPhotoRow, kc: Storage) => {
 };
 
 /** Best-effort delete of the files of a removed photo (the rows are already gone from every list). */
-async function deleteObjects(storage: Storage['storage'], keys: RemovedPhotoKeys | null): Promise<void> {
-  if (!keys) return;
+async function deleteObjects(deps: AppDeps, keys: RemovedPhotoKeys | null): Promise<void> {
+  const storage = storeOf(deps);
+  if (!keys || !storage) return;
   await Promise.allSettled(keys.paths.map((p) => storage.remove(p)));
 }
 
@@ -248,7 +256,7 @@ async function uploadPhoto(deps: AppDeps, c: Context<AppEnv>, slug: string, acto
   } catch (err) {
     log('error', 'photo_storage_failed', {
       op: 'put',
-      message: err instanceof Error ? err.message : 'unknown',
+      error: err instanceof Error ? err.message : 'unknown',
     });
     await cleanup();
     throw new ApiError(503, 'PHOTOS_UNAVAILABLE', 'Photos are not available right now');
@@ -262,6 +270,7 @@ async function uploadPhoto(deps: AppDeps, c: Context<AppEnv>, slug: string, acto
       image: {
         mediaId,
         bucket: kc.storage.bucket,
+        onR2: kc.storage.writesToR2,
         path,
         thumbPath,
         path640,
@@ -358,7 +367,7 @@ export function productPhotoAdminRoutes(deps: AppDeps) {
         actor: { kind: 'staff', userId: user(c) },
       });
       deps.photoCache?.evict(p.photoId);
-      if (deps.photoStorage) await deleteObjects(deps.photoStorage, keys);
+      await deleteObjects(deps, keys);
       return c.json({ ok: true as const }, 200);
     })
     .openapi(queue, async (c) => {
@@ -391,7 +400,7 @@ export function productPhotoAdminRoutes(deps: AppDeps) {
         userId: user(c),
       });
       deps.photoCache?.evict(c.req.valid('param').photoId);
-      if (deps.photoStorage) await deleteObjects(deps.photoStorage, keys);
+      await deleteObjects(deps, keys);
       return c.json({ ok: true as const }, 200);
     });
 }
@@ -452,7 +461,7 @@ export function productPhotoRoutes(deps: AppDeps, cache: SessionCache) {
     if (key === null) throw new ApiError(404, 'NOT_FOUND', 'Not found');
     let bytes = cache?.get(id.data, w) ?? null;
     if (!bytes) {
-      bytes = await kc.storage.get(key);
+      bytes = await kc.storage.get(key, kc.storage.placeOf(served));
       if (!bytes) throw new ApiError(404, 'NOT_FOUND', 'Not found');
       cache?.set(id.data, w, bytes);
     }
@@ -490,7 +499,7 @@ export function productPhotoRoutes(deps: AppDeps, cache: SessionCache) {
         actor: actorOf(c),
       });
       deps.photoCache?.evict(p.photoId);
-      if (deps.photoStorage) await deleteObjects(deps.photoStorage, keys);
+      await deleteObjects(deps, keys);
       return c.json({ ok: true as const }, 200);
     });
 }

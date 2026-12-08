@@ -10,10 +10,16 @@ import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { seedRaipurDemo, type DemoFixture } from '@mechdost/db/demo-seed';
-import { findProductPhotoForServing, saveProductPhoto, type Tx } from '@mechdost/db/repo';
+import {
+  findProductPhotoForServing,
+  recordProductPhotoOnR2,
+  saveProductPhoto,
+  type Tx,
+} from '@mechdost/db/repo';
 import * as s from '@mechdost/db/schema';
 import { createTestDb, eq } from '@mechdost/db/testing';
 import { backfill800, BACKFILL_800_BYTES_RATIO, parseBackfill800Args } from '../src/photos/backfill-800';
+import { productPhotoStore } from '../src/photos/product-photo-store';
 import { StorageObjectExistsError, type PhotoStorage } from '../src/photos/storage';
 
 const fixture = JSON.parse(
@@ -21,7 +27,7 @@ const fixture = JSON.parse(
 ) as DemoFixture;
 
 class FakeStorage implements PhotoStorage {
-  readonly bucket = 'photos';
+  constructor(readonly bucket = 'photos') {}
   readonly objects = new Map<string, Buffer>();
   puts = 0;
   removes = 0;
@@ -87,7 +93,15 @@ async function oldPhoto(w: number, h: number, opts: { inStorage?: boolean } = {}
 }
 
 const run = (over: Partial<Parameters<typeof backfill800>[0]> = {}) =>
-  backfill800({ db, storage, apply: true, concurrency: 2, pageSize: 2, log: () => undefined, ...over });
+  backfill800({
+    db,
+    storage: productPhotoStore({ mode: 'supabase', supabase: storage, r2: null }),
+    apply: true,
+    concurrency: 2,
+    pageSize: 2,
+    log: () => undefined,
+    ...over,
+  });
 
 beforeAll(async () => {
   ({ db } = (await createTestDb()) as unknown as { db: Tx });
@@ -165,6 +179,52 @@ describe('backfill of the 800 px product photo', () => {
     storage.failGetFor.clear();
     expect((await run()).created).toBe(1);
     expect(storage.removes).toBe(0);
+  });
+});
+
+describe('backfill of pictures already on R2 (decision 2026-12-08)', () => {
+  it('writes the 800 px copy to every store that holds the picture', async () => {
+    const r2 = new FakeStorage('r2-photos');
+    await db.delete(s.productPhotos); // the product is at its 8-photo limit after the tests above
+    // Copied to R2 and still in Supabase.
+    const both = await oldPhoto(1600, 1200);
+    r2.objects.set(both.path, storage.objects.get(both.path)!);
+    expect(await recordProductPhotoOnR2(db, { mediaId: both.mediaId, path: both.path, path800: null })).toBe(
+      true,
+    );
+    // Written straight to R2 (its only copy).
+    const mediaId = randomUUID();
+    const dir = `product/${productId}`;
+    const onlyPath = `${dir}/${mediaId}.webp`;
+    r2.objects.set(onlyPath, await webp(1600, 1200));
+    await saveProductPhoto(db, {
+      slug,
+      actor: { kind: 'staff', userId: staffId },
+      alt: 'Front of the battery',
+      altHi: 'बैटरी का सामने का हिस्सा',
+      image: {
+        mediaId,
+        bucket: r2.bucket,
+        onR2: true,
+        path: onlyPath,
+        thumbPath: `${dir}/${mediaId}-thumb.webp`,
+        path640: `${dir}/${mediaId}-640.webp`,
+        path800: null,
+        width: 1600,
+        height: 1200,
+        bytes: 1000,
+        thumbBytes: 100,
+        sha256: 'c'.repeat(64),
+        lqip: null,
+      },
+    });
+    const only800 = `${dir}/${mediaId}-800.webp`;
+    await run({ storage: productPhotoStore({ mode: 'r2', supabase: storage, r2 }) });
+    expect(r2.objects.has(both.key800)).toBe(true);
+    expect(storage.objects.has(both.key800)).toBe(true);
+    expect(r2.objects.has(only800)).toBe(true);
+    expect(storage.objects.has(only800)).toBe(false);
+    expect(r2.removes + storage.removes).toBe(0);
   });
 });
 

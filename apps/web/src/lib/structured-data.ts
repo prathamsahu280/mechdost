@@ -1,6 +1,6 @@
 import type { PublicWorkshop } from '@mechdost/shared/service-api';
 import type { ProductView } from './catalogue/view';
-import { productPhotoLoader } from './product-photo-loader';
+import { productPhotoLoader, productPhotoSrc } from './product-photo-loader';
 import { absoluteUrl, siteOrigin } from './seo';
 import { site } from './site';
 import { productFullName } from '@/lib/product-name';
@@ -146,7 +146,7 @@ export function productLd(product: ProductView, path: string, categoryName: stri
     ...(categoryName ? { category: categoryName } : {}),
     ...(product.description || product.spec ? { description: product.description ?? product.spec } : {}),
     ...(photos.length > 0
-      ? { image: photos.map((p) => productPhotoLoader({ src: p.path, width: 1600 })) }
+      ? { image: photos.map((p) => productPhotoLoader({ src: productPhotoSrc(p), width: 1600 })) }
       : {}),
     ...(offer ? { offers: offer } : {}),
     ...(rating ? { aggregateRating: rating } : {}),

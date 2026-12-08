@@ -2,11 +2,10 @@
 
 import { useTranslations } from 'next-intl';
 import { useEffect, useId, useImperativeHandle, useRef, useState, type KeyboardEvent, type Ref } from 'react';
-import { productPhotoPath, variantForWidth } from '@mechdost/shared/product-photos';
 import { SUGGEST_MAX, SUGGEST_QUERY_MIN, type SuggestItemDto } from '@mechdost/shared/search-api';
 import type { CategoryKey } from '@/demo/categories';
 import { suggestSearch } from '@/lib/catalogue-public-api';
-import { photoSrc } from '@/lib/photo-src';
+import { productPhotoLoader, productPhotoSrc } from '@/lib/product-photo-loader';
 import { IMG_FALLBACK_ATTR } from '@/lib/picture-frame';
 import { ItemPlaceholder } from '../ui/item-placeholder';
 import { isSuggestOpen } from './suggest-open';
@@ -217,7 +216,7 @@ export default function SearchSuggest({
               {item.photo ? (
                 <span className="relative size-9 shrink-0 overflow-hidden rounded-inset bg-white">
                   <img
-                    src={photoSrc(productPhotoPath(item.photo.path, variantForWidth(96)))}
+                    src={productPhotoLoader({ src: productPhotoSrc(item.photo), width: 96 })}
                     alt=""
                     width={36}
                     height={36}
