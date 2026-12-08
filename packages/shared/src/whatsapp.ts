@@ -239,7 +239,8 @@ export const WHATSAPP_TEMPLATES = {
     audience: 'customer',
   },
   'ustaad.verification_update': {
-    name: 'ustaad_verification_update',
+    // _v2 (2026-12-08): Meta rejected the Hindi edit of the first name as INCORRECT_CATEGORY (it had classed it MARKETING).
+    name: 'ustaad_verification_update_v2',
     category: 'utility',
     params: ['reason'],
     audience: 'customer',
@@ -282,6 +283,8 @@ export const RETIRED_WHATSAPP_TEMPLATE_NAMES = [
   'ustaad_account_notice',
   'ustaad_message_request',
   'ustaad_question_answered',
+  // 2026-12-08: Hindi classed MARKETING, the edit then rejected INCORRECT_CATEGORY; replaced by `_v2`.
+  'ustaad_verification_update',
 ] as const;
 
 export type WhatsAppTemplateKey = keyof typeof WHATSAPP_TEMPLATES;
