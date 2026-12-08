@@ -5705,6 +5705,17 @@ offer the matching products as a list; tapping one shows its details and a link 
 - **Advisor brief (key lines):** "Store only the row id, validated; unknown ids go to the normal answer path." "Row
   text is catalogue text: neutralise it." "Avoid a migration on a crowded branch set; record why." "Product pages are
   `/shop/<slug>`."
+- **Amended 2026-12-08 (founder, WhatsApp screenshot: "it didnt send the link as a button and also it didnt give the
+  proper list i think"):** (1) **one product card → a "View product" `cta_url` button** (`srv_wa_view_product`) with
+  the answer text and one "• Name (₹price)" line, no address in the text; the link preview is only the fallback for a
+  body over 1,024 characters. (2) The WhatsApp pre-search and the `search_products` data layer search with the
+  message's **product words** (conversational English / Hinglish / Hindi words dropped) and retry in at most 2 bounded
+  extra queries (product words, then named brand + category or the brand/type/grade words); the website's search
+  (every word must match) is unchanged. (3) **A brand the person named is a filter**: never another brand as a "close
+  match" (prompt rule + filter in the data layer and the tool, note `named_brand_not_found`). (4) Nothing found for a
+  product question → a **"See all <category>" button** to `/shop?category=<slug>` (`srv_wa_see_category`; `siteUrl`
+  allows exactly this one query form); the prompt names `all_products` "All products (the shop)". Spec 18 "Search words
+  from a chat message".
 
 ## 2026-12-08 — Mechanic Network: Hunar Points, Ustaad Adda, five levels with unlocks, leaderboards, Ustaad of the Month (founder)
 

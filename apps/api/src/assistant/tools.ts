@@ -1,5 +1,6 @@
 import type Anthropic from '@anthropic-ai/sdk';
 import type { AssistantCard, AssistantTool } from '@mechdost/shared/assistant';
+import { hitBrandSlug, namedBrands } from './search-words';
 
 /**
  * The assistant's five read-only tools (spec 18; research section b/g). Definitions are a frozen constant so the
@@ -84,6 +85,8 @@ export const ASSISTANT_TOOL_DEFS: readonly Anthropic.Tool[] = Object.freeze([
 export interface ProductHit {
   name: string;
   brand: string;
+  /** Brand slug when the store knows it (the brand-named filter, 2026-12-08); never shown to the model. */
+  brandSlug?: string;
   category: string;
   priceRupees: number | null;
   mrpRupees: number | null;
@@ -184,17 +187,22 @@ export async function runTool(
           cards: [],
           liveData: false,
         };
-      const hits = await store.searchProducts({
+      const found = await store.searchProducts({
         query,
         vehicle: str(args.vehicle, 80),
         locale: ctx.locale,
         pincode: ctx.pincode,
       });
+      // A brand the person named: only its products (founder 2026-12-08: a BPCL tractor oil was offered for "hp
+      // lubricants"). None of it → no cards and a note the prompt answers with "not in stock" + the category button.
+      const brands = namedBrands(query);
+      const hits = brands.length > 0 ? found.filter((h) => brands.includes(hitBrandSlug(h) ?? '')) : found;
       return {
         tool: 'search_products',
         content: data({
-          products: hits.map(({ slug: _s, ...h }) => h),
-          note: hits.length === 0 ? 'no_match' : undefined,
+          products: hits.map(({ slug: _s, brandSlug: _b, ...h }) => h),
+          note: hits.length > 0 ? undefined : brands.length > 0 ? 'named_brand_not_found' : 'no_match',
+          ...(hits.length === 0 && brands.length > 0 ? { namedBrands: brands } : {}),
         }),
         // Up to 5 (the engine's cap): the web panel shows 3, WhatsApp sends them all as list rows (2026-12-07).
         cards: hits.slice(0, 5).map((h) => ({

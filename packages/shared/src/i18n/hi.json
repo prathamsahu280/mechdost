@@ -573,7 +573,9 @@
     "srv_wa_pick_price": "कीमत: {price}",
     "srv_wa_pick_price_hinglish": "Price: {price}",
     "srv_wa_pick_made_for": "{vehicle} के लिए बना",
-    "srv_wa_pick_made_for_hinglish": "{vehicle} ke liye bana"
+    "srv_wa_pick_made_for_hinglish": "{vehicle} ke liye bana",
+    "srv_wa_see_category": "सभी {category} देखें",
+    "srv_wa_see_category_hinglish": "{category} dekhein"
   },
   "categories": {
     "all": "सभी कैटेगरी",
