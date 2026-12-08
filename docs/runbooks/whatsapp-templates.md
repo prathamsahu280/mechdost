@@ -115,6 +115,19 @@ email still goes.
 
 **Not added (on purpose):** the rest of the Mechanic Network (likes, Kaam ka, follows, new posts, chat: bell only; spec 23), order delivered / cancelled and refunds for orders (email and the bell cover them; WhatsApp only where the person must act), partner application status for shops and workshops (email), shop offer reminders (`partner_new_order` plus the portal timer), cold rider invites (founder ruling 2026-11-29), WhatsApp OTP (`mechdost_otp`, Q56).
 
+## Editing existing templates (`--edit`, 2026-12-08)
+
+`--submit` never edits. When only one language's wording changes (for example the Hindi network name "उस्ताद अड्डा",
+founder 2026-12-08), keep the names and edit in place: `pnpm wa:templates --edit ustaad_verified/hi,ustaad_account_update_v2/hi --yes`.
+It reads each template's Meta id and posts the catalogue's current components to `/{template-id}` (the category is left
+to Meta). Meta reviews the edit again (it may recategorise; check `--status`) and limits edits of an approved template
+(about once a day, 10 times in 30 days). Run the dry run first, then `--status --save` once Meta approves.
+
+**2026-12-08 (founder OK, "u can resubmit the template"):** the five Mechanic Network Hindi templates were edited:
+`ustaad_verified`, `ustaad_verification_update`, `ustaad_message_request_v2`, `ustaad_answer_received_v2`,
+`ustaad_account_update_v2` (हि: "मैकेनिक नेटवर्क" → "उस्ताद अड्डा"; button "नेटवर्क खोलें" → "अड्डा खोलें"; "नेटवर्क के उन
+नियमों" → "अड्डे के उन उसूलों"). English unchanged.
+
 ## If something fails
 
 - `FAILED name/lang: HTTP 400, Meta code 100 ...`: Meta refused the payload; the message is printed (the token never is).

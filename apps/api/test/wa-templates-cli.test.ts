@@ -253,3 +253,59 @@ describe('--submit', () => {
     expect(h.text()).toMatch(/already exists/i);
   });
 });
+
+describe('--edit (founder 2026-12-08: resubmit changed Hindi wording under the same names)', () => {
+  const rows = [
+    { name: 'ustaad_verified', language: 'hi', status: 'APPROVED' },
+    { name: 'ustaad_verified', language: 'en', status: 'APPROVED' },
+  ];
+
+  it('refuses without --yes and calls nothing', async () => {
+    const h = harness([]);
+    expect(await runWaTemplates(['--edit', 'ustaad_verified/hi'], ENV, h.deps)).toBe(2);
+    expect(h.calls).toHaveLength(0);
+  });
+
+  it('edits only the named template through its Meta id, sending the catalogue body and keeping the category', async () => {
+    const h = harness((call) =>
+      call.method === 'GET' ? existing(rows) : { status: 200, json: { success: true } },
+    );
+    expect(await runWaTemplates(['--edit', 'ustaad_verified/hi', '--yes'], ENV, h.deps)).toBe(0);
+    const posts = h.calls.filter((c) => c.method === 'POST');
+    expect(posts).toHaveLength(1);
+    expect(posts[0]?.url).toBe('https://graph.facebook.com/v23.0/0');
+    const body = posts[0]?.body as { components: { type: string; text?: string }[]; category?: string };
+    expect(body.category).toBeUndefined();
+    expect(body.components.find((c) => c.type === 'BODY')?.text).toContain('उस्ताद अड्डा');
+    expect(h.calls.find((c) => c.method === 'GET')?.url).toContain('fields=name,language,status,category,id');
+    expect(h.text()).toContain('edited ustaad_verified/hi');
+    expect(h.text()).not.toContain(TOKEN);
+  });
+
+  it('refuses names outside the catalogue or missing on Meta, and edits nothing', async () => {
+    const h = harness((call) => (call.method === 'GET' ? existing(rows) : { status: 200, json: {} }));
+    expect(
+      await runWaTemplates(['--edit', 'not_a_template/hi,ustaad_verified/hi', '--yes'], ENV, h.deps),
+    ).toBe(1);
+    expect(h.calls.filter((c) => c.method === 'POST')).toHaveLength(0);
+    expect(h.text()).toContain('not in the catalogue: not_a_template/hi');
+    const h2 = harness((call) => (call.method === 'GET' ? existing([]) : { status: 200, json: {} }));
+    expect(await runWaTemplates(['--edit', 'ustaad_verified/hi', '--yes'], ENV, h2.deps)).toBe(1);
+    expect(h2.calls.filter((c) => c.method === 'POST')).toHaveLength(0);
+    expect(h2.text()).toContain('not on Meta: ustaad_verified/hi');
+  });
+
+  it('reports a Meta refusal without the token and exits non-zero', async () => {
+    const h = harness((call) =>
+      call.method === 'GET'
+        ? existing(rows)
+        : {
+            status: 400,
+            json: { error: { code: 100, error_subcode: 2388023, message: `edit limit ${TOKEN}` } },
+          },
+    );
+    expect(await runWaTemplates(['--edit', 'ustaad_verified/hi', '--yes'], ENV, h.deps)).toBe(1);
+    expect(h.text()).toContain('FAILED ustaad_verified/hi');
+    expect(h.text()).not.toContain(TOKEN);
+  });
+});

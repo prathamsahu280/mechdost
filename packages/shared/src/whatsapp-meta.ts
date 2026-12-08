@@ -145,7 +145,7 @@ export const META_TEMPLATE_COPY: Record<WhatsAppTemplateKey, { button?: ButtonCo
     button: { label: { en: 'Update the km', hi: 'किलोमीटर अपडेट करें' }, path: '/garage?vehicle={{1}}' },
   },
   // Mechanic Network: static buttons (no variable in the URL).
-  'ustaad.verified': { button: { label: { en: 'Open the network', hi: 'नेटवर्क खोलें' }, path: '/ustaad' } },
+  'ustaad.verified': { button: { label: { en: 'Open the network', hi: 'अड्डा खोलें' }, path: '/ustaad' } },
   'ustaad.verification_update': {
     button: { label: { en: 'See status', hi: 'स्थिति देखें' }, path: '/ustaad/me' },
   },

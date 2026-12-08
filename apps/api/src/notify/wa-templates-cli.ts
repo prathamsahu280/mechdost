@@ -71,7 +71,14 @@ export async function runWaTemplates(
     deps.out(safe);
   };
 
-  let values: { 'dry-run'?: boolean; status?: boolean; save?: boolean; submit?: boolean; yes?: boolean };
+  let values: {
+    'dry-run'?: boolean;
+    status?: boolean;
+    save?: boolean;
+    submit?: boolean;
+    edit?: string;
+    yes?: boolean;
+  };
   try {
     ({ values } = parseArgs({
       args: [...argv],
@@ -80,6 +87,7 @@ export async function runWaTemplates(
         status: { type: 'boolean' },
         save: { type: 'boolean' },
         submit: { type: 'boolean' },
+        edit: { type: 'string' },
         yes: { type: 'boolean' },
       },
       allowPositionals: false,
@@ -88,9 +96,11 @@ export async function runWaTemplates(
     say(error instanceof Error ? error.message : 'bad arguments');
     return 2;
   }
-  const modes = [values['dry-run'], values.status, values.submit].filter(Boolean).length;
+  const modes = [values['dry-run'], values.status, values.submit, values.edit !== undefined].filter(
+    Boolean,
+  ).length;
   if (modes > 1) {
-    say('Pick one mode: --dry-run, --status or --submit.');
+    say('Pick one mode: --dry-run, --status, --submit or --edit.');
     return 2;
   }
   if (values.save && !values.status) {
@@ -101,13 +111,19 @@ export async function runWaTemplates(
     say('--submit creates templates on your Meta account. Re-run with --yes once you have read the dry run.');
     return 2;
   }
+  if (values.edit !== undefined && !values.yes) {
+    say(
+      '--edit changes approved templates on your Meta account (Meta reviews them again). Re-run with --yes.',
+    );
+    return 2;
+  }
 
   const wanted = buildMetaTemplates();
   const problems = wanted.flatMap((t) =>
     metaTemplateProblems(t.payload).map((p) => `${t.payload.name}/${t.payload.language}: ${p}`),
   );
 
-  if (!values.status && !values.submit) {
+  if (!values.status && !values.submit && values.edit === undefined) {
     say('Dry run: nothing is sent to Meta.');
     for (const t of wanted) {
       const { name, language, category, components } = t.payload;
@@ -179,7 +195,7 @@ export async function runWaTemplates(
     const rows: MetaTemplateRow[] = [];
     let after: string | null = null;
     for (let page = 0; page < 50; page += 1) {
-      const query = `fields=name,language,status,category&limit=100${after ? `&after=${encodeURIComponent(after)}` : ''}`;
+      const query = `fields=name,language,status,category,id&limit=100${after ? `&after=${encodeURIComponent(after)}` : ''}`;
       const reply = await graph('GET', `${base}?${query}`);
       if (!reply.ok) {
         const e = errorOf(reply.json);
@@ -226,6 +242,60 @@ export async function runWaTemplates(
       say('Statuses saved: Admin → Notifications shows them and the worker sends only approved templates.');
     }
     return 0;
+  }
+
+  // --edit name/lang[,name/lang…] --yes (2026-12-08): send the catalogue's current text to Meta for templates that
+  // already exist, keeping their names (Meta reviews the edit again; the category is left to Meta). Used when only one
+  // language's wording changed, so the other language and the senders stay untouched.
+  if (values.edit !== undefined) {
+    const labels = values.edit
+      .split(',')
+      .map((l) => l.trim())
+      .filter((l) => l.length > 0);
+    const byLabel = new Map(wanted.map((t) => [`${t.payload.name}/${t.payload.language}`, t]));
+    const unknown = labels.filter((l) => !byLabel.has(l));
+    if (labels.length === 0 || unknown.length > 0) {
+      say(`Nothing edited: not in the catalogue: ${unknown.join(', ') || '(none given)'}`);
+      return 1;
+    }
+    const own = labels.flatMap((l) => problems.filter((p) => p.startsWith(`${l}:`)));
+    if (own.length > 0) {
+      for (const p of own) say(`problem: ${p}`);
+      say('Nothing edited: fix the problems above first.');
+      return 1;
+    }
+    const rows = await listAll();
+    if (!rows) return 1;
+    const idOf = new Map(rows.map((r) => [`${r.name}/${r.language}`, r.id]));
+    const absent = labels.filter((l) => !idOf.get(l));
+    if (absent.length > 0) {
+      say(`Nothing edited: not on Meta: ${absent.join(', ')} (create it with --submit --yes)`);
+      return 1;
+    }
+    let editFailed = 0;
+    for (const label of labels) {
+      const t = byLabel.get(label);
+      const id = idOf.get(label);
+      if (!t || !id) continue;
+      const reply = await graph(
+        'POST',
+        `https://graph.facebook.com/${cfg.WHATSAPP_API_VERSION}/${encodeURIComponent(id)}`,
+        {
+          components: t.payload.components,
+        },
+      );
+      if (reply.ok) {
+        say(`edited ${label}: Meta reviews it again (run --status --save once it is approved)`);
+        continue;
+      }
+      editFailed += 1;
+      const e = errorOf(reply.json);
+      say(
+        `FAILED ${label}: HTTP ${String(reply.status)}, Meta code ${String(e.code ?? '-')}/${String(e.subcode ?? '-')}: ${e.message ?? ''}`,
+      );
+    }
+    say(`${String(labels.length - editFailed)} of ${String(labels.length)} edited.`);
+    return editFailed === 0 ? 0 : 1;
   }
 
   // --submit --yes
