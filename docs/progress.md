@@ -1,3 +1,22 @@
+## 2026-12-09 01:00 IST - LIVE: egress pass 3 + WhatsApp search fix (269d8f88)
+
+Deployed 269d8f88 (CI + Deploy green, checked live): public API cache on (public_cache log: hits rising, 0 Redis
+errors), website refresh over `web-internal` (401 = secret checked). `REVALIDATE_SECRET` was never set on the server
+before tonight (so no secret ever reached the Caddy log); a fresh one was set with set-env.sh and web_blue, api_green and
+worker recreated. One 500 on `/v1/catalogue/products` (toCard `num()` TypeError, query redacted, website-server caller)
+— pre-existing code path, Sonnet debug agent running. WhatsApp fix live: founder to re-send "just tell me how i can get
+hp lubricants" from his phone.
+
+Not merged, waiting for the founder on 2026-12-09 (reminders in memory):
+
+- Mechanic mode demo (branch `worktree-agent-a705190eb6138acb1` 55808c4c, demo :3195): pick A/B/C + landing.
+- Add-vehicle v2 + owner photos (branch `worktree-agent-a5351222b9aeaa732`, head 016e202f, migration 0151, security
+  review fixed): founder review; needs a private R2 bucket `mechdost-vehicle-photos` before deploy.
+- 38 Commons vehicle photo candidates + 21 BiRefNet re-cuts (branch `worktree-agent-a0c96d779419e99b0` 10b8cbab):
+  review sheet; check bay lights before shipping re-cuts.
+- Cut-out choice (tap-to-cut / overnight HD / both); `img.mechdost.com` on Cloudflare.
+- Agents use Sonnet from 2026-12-08 (founder); lead verifies their work.
+
 ## 2026-12-08 - Egress pass 3: public API cache, website refresh on writes, bot report (builder, branch `worktree-agent-a1699b3e4a9575cf9`; not pushed)
 
 Founder items 1–3. Built (decision 2026-12-08 "Egress pass 3"; spec 16 "Public response cache"): shared Redis cache
