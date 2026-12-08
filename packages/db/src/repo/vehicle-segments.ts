@@ -3,6 +3,7 @@ import { isVehicleSegment, VEHICLE_SEGMENTS, type VehicleSegment } from '@mechdo
 import { auditLog, productVehicleSegments, products, vehicleSegments } from '../schema';
 import { productVisible } from './visibility';
 import { ConflictError, NotFoundError, ValidationError } from './errors';
+import { cachedLookup, forgetLookups } from './lookup-cache';
 import type { Tx } from './orders';
 import { num, rowsOf } from './sql-rows';
 
@@ -23,6 +24,29 @@ export interface AdminSegmentRow {
   version: number;
   /** Live products tagged with it. */
   products: number;
+}
+
+const SEGMENT_NAMES = 'vehicle_segment_names';
+/** The active segments' names change only through `updateVehicleSegment`, which forgets them in this process. */
+export const SEGMENT_NAMES_TTL_MS = 5 * 60_000;
+
+/**
+ * The active segments in staff order, named in `locale` (the catalogue's chip list). Cached in the process
+ * (egress 2026-12-08: read with every first listing page, ~1,100 times a day, for eight rows that rarely change);
+ * an edit here forgets it at once, other processes follow within `SEGMENT_NAMES_TTL_MS`.
+ */
+export async function activeSegmentNames(
+  db: Tx,
+  locale: 'en' | 'hi',
+): Promise<{ code: string; name: string }[]> {
+  return cachedLookup(db, SEGMENT_NAMES, locale, { ttlMs: SEGMENT_NAMES_TTL_MS, maxEntries: 4 }, async () =>
+    rowsOf<{ code: string; name: string }>(
+      await db.execute(
+        sql`select code, ${locale === 'hi' ? sql`name_hi` : sql`name_en`} as name from vehicle_segments
+          where active order by sort, code`,
+      ),
+    ),
+  );
 }
 
 /** Every segment in staff order (active or not), with how many live products carry it. */
@@ -101,6 +125,7 @@ export async function updateVehicleSegment(
       after: { code, ...Object.fromEntries(changed.map((k) => [k, patch[k]])) },
     });
   });
+  forgetLookups(SEGMENT_NAMES);
   const updated = (await listAdminSegments(db)).find((s) => s.code === code);
   if (!updated) throw new NotFoundError('Segment not found');
   return updated;

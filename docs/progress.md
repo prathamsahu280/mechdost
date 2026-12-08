@@ -1,3 +1,16 @@
+## 2026-12-08 - Database egress pass 2 (builder, branch `worktree-agent-afb6da45ef17c55e7`; not pushed)
+
+After 7c5ce277 (reconnects) ~250 MB/day of Supabase pooler egress remained. Built (spec 16 "Database egress
+(2026-12-08)", decision 2026-12-08): idle polls are one `exists` read with the claim's own predicate (dispatcher,
+live relay, WhatsApp bridge, WhatsApp reply loop); relay and bridge backstops slow to 5 s / 10 s only while LISTEN is
+ready (`apps/api/src/backstop.ts`); reply loop 10 s; PostHog 30 s; `keepPoolWarm` 4 min; catalogue cards and product
+page read only the page language and the product `spec` without the private keys; city id by code and segment names
+cached per process (`packages/db/src/repo/lookup-cache.ts`; `TtlCache` moved to `packages/db/src/repo/ttl-cache.ts`);
+public category and segment lists kept 60 s on the API. Estimate: 100–130 MB/day less. No migration, nothing applied
+to the real database. Next (lead): merge, deploy (worker + API), then snapshot `pg_stat_statements` and compare a day
+later; then pick settings/content/template reads by their query texts, and decide on a NOTIFY trigger for
+`notification_outbox` (would let the 2 s dispatcher tick become 15 s).
+
 ## 2026-12-08 - Founder batch: join bug, returns wording, Hunar Points, Ustaad Adda, five levels, leaderboards, Ustaad of the Month, voice first (DONE overnight; credit held for the founder)
 
 Work moved to the new PC (Lenovo) on 2026-12-08; Supabase MCP re-authorised. Decisions: docs/decisions.md 2026-12-08.

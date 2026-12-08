@@ -7,6 +7,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { ensureUser, grantRole } from '@mechdost/db/repo';
 import * as s from '@mechdost/db/schema';
 import { bearer, buildApp } from './helpers';
+import { PUBLIC_LIST_TTL_MS } from '../src/routes/catalogue';
 
 let ctx: Awaited<ReturnType<typeof buildApp>>;
 let staff: Record<string, string>;
@@ -121,6 +122,25 @@ describe('public listing', () => {
     const body = (await res.json()) as { segments: { code: string; name: string; count: number }[] };
     expect(body.segments.map((x) => x.code)).toContain('truck_bus');
     expect(body.segments.find((x) => x.code === 'truck_bus')).toMatchObject({ name: 'ट्रक और बस', count: 2 });
+  });
+
+  it('serves the segment and category lists from the instance for a minute (egress 2026-12-08)', async () => {
+    const first = await (await ctx.app.request('/v1/catalogue/segments?locale=hi')).text();
+    const cats = await (await ctx.app.request('/v1/catalogue/categories?locale=en')).text();
+    const db = ctx.db as unknown as { execute: (...a: unknown[]) => unknown };
+    const real = db.execute;
+    db.execute = () => {
+      throw new Error('the database must not be asked');
+    };
+    try {
+      const again = await ctx.app.request('/v1/catalogue/segments?locale=hi');
+      expect(again.status).toBe(200);
+      expect(await again.text()).toBe(first);
+      expect(await (await ctx.app.request('/v1/catalogue/categories?locale=en')).text()).toBe(cats);
+    } finally {
+      db.execute = real;
+    }
+    expect(PUBLIC_LIST_TTL_MS).toBeLessThanOrEqual(60_000);
   });
 });
 

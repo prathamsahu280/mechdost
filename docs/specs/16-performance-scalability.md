@@ -193,7 +193,8 @@ contributors, all of which are cheap to remove:
    stale-while-revalidate afterwards, so warmed pages stay fast.
 2. **Cold database connections.** `idle_timeout` is 20 s, so after any quiet period the next request paid a new TLS +
    SCRAM handshake (about 0.5 s from outside, less in the region). Fix: `keepPoolWarm` (packages/db) opens two
-   connections at boot and pings them every 15 s from the API; four tiny queries a minute.
+   connections at boot and pings them from the API (every 15 s then; every 4 minutes since the idle timeout became
+   600 s, egress 2026-12-08).
 3. **Sequential database round trips on the product page.** `getCatalogueProduct` ran place, product, variants,
    photos and part numbers one after the other (5 round trips). Now the place lookup runs with the product query, and
    variants, photos and part numbers run together (3 round trips). Same SQL, same results (catalogue tests green).
@@ -327,3 +328,53 @@ report-only `/checkout` 194.2 → 195.0, order page 229.1 → 229.8. What rides 
 badge rule (`lib/cart-motion.ts`), `motionOn()` (`lib/motion.ts`, now also reached from the header cart and the
 add-to-cart island) and a few lines in those two islands; the flight engine (`lib/cart-fly.ts`) loads with `import()`
 on the press (warmed on `pointerdown`). Guard: `apps/web/test/cart-motion.test.ts`.
+
+## Database egress (2026-12-08)
+
+The free Supabase plan's 5 GB egress ran out. Almost all of it was the shared pooler (~600 MB/day): 72M of the 79M rows
+the database ever returned were `pg_type` reads on new connections (fixed first, commit 7c5ce277: pooled connections
+idle 600 s / live 1 h instead of 20 s, about 23,000 fewer reconnects a day). About 250 MB/day remained. Evidence: the
+live `pg_stat_statements` (cumulative since 2026-10-31). Rules from now on: **a poll that usually finds nothing costs
+one plain read** (a one-column `exists` with the same predicate as its claim, no transaction); **a backstop timer slows
+down only while its LISTEN wake-up is ready**; **a read returns only the columns its caller uses, in the page
+language**.
+
+Estimates per day at the current tick rates (the worker has run 24/7 only since early December, so the cumulative
+averages understate today's rate). Bytes are wire estimates: postgres.js sends unnamed statements behind the
+transaction pooler, so every statement also returns its row description.
+
+| Change                                                                                                                                                                                 | Statements/day before → after          | Bytes/day before → after (est.)                             |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- | ----------------------------------------------------------- |
+| Live relay: one `liveRelayDue` read decides an idle pass (was wipe claim + ping claim + lag read); backstop 1 s → 5 s while LISTEN is ready (`apps/api/src/backstop.ts`)               | 259k → 17k (+ real wake-ups)           | ~52 MB → ~3 MB                                              |
+| Notification dispatcher: `hasClaimableOutbox` before the claim, an idle tick is 1 statement (was begin + `set_config(statement_timeout)` + claim UPDATE + commit); the tick stays 2 s  | 173k → 43k                             | ~22 MB → ~5 MB                                              |
+| WhatsApp reply loop: `whatsAppAiRepliesDue` first (was stale read + claim transaction); backstop 3 s → 10 s (new questions are still answered at once through the bridge's kick)       | 115k → 9k                              | ~19 MB → ~1 MB                                              |
+| WhatsApp bridge: `hasInboundWhatsApp` first (was begin + locking select + commit); backstop 2 s → 10 s while LISTEN is ready                                                           | 130k → 9k                              | ~9 MB → ~1 MB                                               |
+| `keepPoolWarm`: every 4 min (was 15 s; the idle timeout is 600 s now)                                                                                                                  | 11.5k → 0.7k                           | ~0.8 MB → ~0.05 MB                                          |
+| PostHog forwarder: every 30 s (was 10 s); every event is still read once                                                                                                               | 8.6k → 2.9k idle reads                 | ~2.6 MB → ~0.9 MB                                           |
+| Catalogue cards: explicit columns in the page language (was `pg.*, ph.*, rv.*`: both languages of every text plus the mixed order's helper columns), ~55k card rows a day              | same                                   | ~90 MB → ~55–60 MB (about −35 %; Hindi is 3 bytes a letter) |
+| Product page: `spec` minus the private keys in SQL (`fitment` alone is hundreds of vehicles); description and compatibility in the page language                                       | same                                   | −3 to −10 MB (depends on imported fitment)                  |
+| City id by code cached 5 min per process (`cityIdByCode`, used by every catalogue read)                                                                                                | ~5k → ~600                             | ~0.8 MB → ~0.1 MB; one round trip less per listing          |
+| Segment names for the facet chips cached 5 min (forgotten on a staff edit); public category and segment lists with counts kept 60 s per process (their public cache was already 5 min) | ~2.5k → at most ~3k, usually far fewer | small; less CPU per home and shop render                    |
+
+Total: roughly **100–130 MB/day less** of the ~250 MB/day, most of it from the polls. Same results: every gate uses its
+claim's own predicate (shared SQL fragments; tests compare gate and claim on the same rows), and card and product texts
+are pinned against the old both-language rule (`localized`) in `packages/db/test/catalogue-egress.test.ts`.
+Founder-visible timing: live pings and WhatsApp messages still arrive on the NOTIFY at once; only the backstops (a
+missed wake-up, a lapsed lease, the second wipe pass, a reply retry) can now take up to 5–10 s instead of 1–3 s, and
+only while LISTEN is up. Notifications (email, WhatsApp, push) keep their 2 s tick; PostHog gets events up to 30 s
+later.
+
+Checked and left as they are: the 30 s and 60 s sweeps (shop accept timer, workshop timer, roadside, delivery offers,
+reservations, unpaid orders, refunds, data exports) are each one small read when idle, and their timer precision is
+visible to shops and customers. `set_config` per transaction: the 930k calls were the dispatcher's local
+`statement_timeout` (same count as its claims), now skipped on idle ticks and kept when work is claimed (incident
+2026-11-16); `setActor` runs only in business writes whose triggers need it. Not done yet (needs the query texts from
+`pg_stat_statements` to pick targets safely): settings, content blocks, notification templates, `rsa_city_settings`
+and storage bucket reads, and a NOTIFY trigger on `notification_outbox` (would let the dispatcher tick every 15 s).
+**Measure after deploy:** snapshot `pg_stat_statements`, compare calls and rows a day later, and read the Supabase
+egress graph.
+
+Tests: `packages/db/test/catalogue-egress.test.ts`, `notify.test.ts` (idle check), `support-bridge.test.ts` (idle run),
+`keep-pool-warm.test.ts`; `apps/api/test/live.test.ts` (idle pass; gate agrees with the claims), `whatsapp.test.ts`
+(dispatcher idle tick), `whatsapp-autoreply.test.ts` (idle run), `backstop.test.ts`, `catalogue-segments.test.ts`
+(lists served from the instance).

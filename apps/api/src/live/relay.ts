@@ -1,6 +1,7 @@
 import {
   claimLiveBatch,
   claimLiveRevocations,
+  liveRelayDue,
   markLiveRevocationsDone,
   markLiveSent,
   rearmRevocationsFor,
@@ -99,6 +100,27 @@ export async function relayOnce(db: Tx, publisher: LivePublisher, limit = 200): 
   return { claimed: rows.length, delivered: batch.reduce((n, d) => n + d.recipients.length, 0) };
 }
 
+/**
+ * One relay pass. Egress (2026-12-08): it first asks `liveRelayDue` (one plain read) and stops there when no ping and
+ * no wipe is due, which is almost every pass; before, every pass ran both claim UPDATEs and the lag read. When work
+ * is due it runs exactly as before: claim batches until none is left, then read the lag.
+ */
+export async function relayTick(
+  db: Tx,
+  publisher: LivePublisher,
+  isStopped: () => boolean = () => false,
+): Promise<{ claimed: number; lagMs: number }> {
+  const due = await liveRelayDue(db);
+  if (!due.pings && !due.revocations) return { claimed: 0, lagMs: due.lagMs };
+  let claimed = 0;
+  let result: RelayResult;
+  do {
+    result = await relayOnce(db, publisher);
+    claimed += result.claimed;
+  } while (result.claimed > 0 && !isStopped());
+  return { claimed, lagMs: await oldestPendingLiveMs(db) };
+}
+
 export interface RelayHandle {
   /** Run a pass now (called by the LISTEN wake-up). */
   wake(): void;
@@ -106,7 +128,8 @@ export interface RelayHandle {
 }
 
 /**
- * Loop: a pass on every wake-up (pg_notify) plus a sweep every `intervalMs` as the backstop; sent rows are purged
+ * Loop: a pass on every wake-up (pg_notify) plus a sweep every `intervalMs` as the backstop (while the worker's LISTEN
+ * is up only every 5th tick sweeps, `shouldSweep`; egress 2026-12-08); sent rows are purged
  * hourly; lag over 5 s is logged as an alert (research/realtime-alternatives.md §9).
  */
 export function startRelay(opts: {
@@ -114,6 +137,8 @@ export function startRelay(opts: {
   publisher: LivePublisher;
   intervalMs?: number;
   alertLagMs?: number;
+  /** Whether a timer tick runs a pass (wake-ups always do); default every tick. See `backstopGate`. */
+  shouldSweep?: () => boolean;
 }): RelayHandle {
   const interval = opts.intervalMs ?? 1000;
   const alertLag = opts.alertLagMs ?? 5000;
@@ -127,11 +152,7 @@ export function startRelay(opts: {
     do {
       state.again = false;
       try {
-        let result: RelayResult;
-        do {
-          result = await relayOnce(opts.db, opts.publisher);
-        } while (result.claimed > 0 && !state.stopped);
-        const lag = await oldestPendingLiveMs(opts.db);
+        const { lagMs: lag } = await relayTick(opts.db, opts.publisher, () => state.stopped);
         if (lag > alertLag) log('warn', 'live_relay_lag', { lagMs: Math.round(lag) });
         if (Date.now() - lastPurge > 3_600_000) {
           lastPurge = Date.now();
@@ -157,7 +178,10 @@ export function startRelay(opts: {
     });
   };
 
-  const timer = setInterval(wake, interval);
+  const sweep = opts.shouldSweep ?? (() => true);
+  const timer = setInterval(() => {
+    if (sweep()) wake();
+  }, interval);
   timer.unref();
   wake();
   return {

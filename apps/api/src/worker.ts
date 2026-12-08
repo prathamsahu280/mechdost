@@ -6,6 +6,7 @@
 import { RSA_PAYMENT_WINDOW_MINUTES } from '@mechdost/shared/rsa';
 import { createDb, createListener } from '@mechdost/db';
 import { recyclingPool, runBounded } from './sweep-pool';
+import { backstopGate } from './backstop';
 import { sweepWatch } from './sweep-watch';
 import { loadKeyring, type Keyring } from '@mechdost/db/crypto';
 import { grievanceContactLine } from '@mechdost/shared/company';
@@ -147,7 +148,11 @@ const publisher: LivePublisher =
         keyFile: config.firebaseKeyFile,
       })
     : pollingPublisher;
-const relay = startRelay({ db, publisher });
+// Egress (2026-12-08): while the LISTEN connection is ready, the relay and the WhatsApp bridge are woken by NOTIFY, so
+// their timers only backstop missed wake-ups: relay every 5 s (was 1 s), bridge every 10 s (was 2 s). Until LISTEN is
+// ready, or if it fails, every tick runs as before (`backstop.ts`).
+const listen = { ready: false };
+const relay = startRelay({ db, publisher, shouldSweep: backstopGate(5, () => listen.ready) });
 const adapters: ChannelAdapter[] = [
   ...(config.whatsapp ? [createWhatsAppAdapter(config.whatsapp)] : []),
   ...(config.email
@@ -263,10 +268,12 @@ const runWhatsAppBridgeOnce = () => {
     });
 };
 // The webhook wakes this at once (`wa_inbound` on the live LISTEN connection, founder 2026-12-07: "make it instant");
-// the 2 s tick stays as the backstop when the wake-up is missed or LISTEN is not configured.
+// the 2 s tick stays as the backstop when the wake-up is missed or LISTEN is not configured; while LISTEN is ready only
+// every 5th tick runs (10 s, egress 2026-12-08), and an idle run is one plain read (`hasInboundWhatsApp`).
+const bridgeBackstop = backstopGate(5, () => listen.ready);
 const bridgeTimer = config.whatsapp
   ? setInterval(() => {
-      runWhatsAppBridgeOnce();
+      if (bridgeBackstop()) runWhatsAppBridgeOnce();
     }, 2000)
   : null;
 bridgeTimer?.unref();
@@ -856,10 +863,12 @@ if (waAutoReply)
   kickWhatsAppReplies = () => {
     runWhatsAppRepliesOnce(waAutoReply);
   };
+// New questions are answered at once (the bridge kicks this loop); the timer is the backstop for retries and lapsed
+// leases: every 10 s (was 3 s, egress 2026-12-08), and an idle run is one plain read (`whatsAppAiRepliesDue`).
 const waAutoReplyTimer = waAutoReply
   ? setInterval(() => {
       runWhatsAppRepliesOnce(waAutoReply);
-    }, 3000)
+    }, 10_000)
   : null;
 waAutoReplyTimer?.unref();
 // Its texts are kept 2 days for the conversation context, its rows as long as the assistant log (hourly sweep).
@@ -1092,14 +1101,15 @@ const ops = startWorkerOps({
     setTimeout(() => process.exit(1), 1000);
   },
 });
-// PostHog EU (decision 2026-11-14): consented events from the store, every 10 s, never on a request path. Rows
-// wait 60 s (late commits); after a restart the read starts 10 minutes back (PostHog drops duplicates by uuid).
+// PostHog EU (decision 2026-11-14): consented events from the store, every 30 s (was 10 s; egress 2026-12-08: most
+// reads found nothing new, and analytics may arrive a little later), never on a request path. Rows wait 60 s (late
+// commits); after a restart the read starts 10 minutes back (PostHog drops duplicates by uuid).
 const posthog = config.posthog
   ? startPosthogForwarder({
       read: (after, limit) => readForwardableEvents(db, { after, limit, lagSeconds: 60, startMinutes: 10 }),
       sender: createPosthogSender(config.posthog),
       webBaseUrl: config.webBaseUrl,
-      intervalMs: 10_000,
+      intervalMs: 30_000,
       log,
     })
   : null;
@@ -1138,9 +1148,13 @@ const listener = config.live.listenUrl
         : {},
     )
   : null;
-listener?.ready.catch((err: unknown) => {
-  log('warn', 'live_listen_failed', safeError(err));
-});
+listener?.ready
+  .then(() => {
+    listen.ready = true;
+  })
+  .catch((err: unknown) => {
+    log('warn', 'live_listen_failed', safeError(err));
+  });
 
 let stopping = false;
 function shutdown(signal: string) {

@@ -37,6 +37,10 @@ interface ClaimedRow {
 /** A ping is a hint (clients also poll): after this many tries it is dropped, not retried forever (review low). */
 export const LIVE_MAX_ATTEMPTS = 20;
 
+/** A ping the relay may take: unsent, under the try limit, not under a live lease (`live_outbox_pending_idx`). */
+const pingClaimable = (leaseSeconds: number) => sql`sent_at is null and attempts < ${LIVE_MAX_ATTEMPTS}
+        and (claimed_at is null or claimed_at < now() - make_interval(secs => ${leaseSeconds}))`;
+
 export async function claimLiveBatch(
   db: Tx,
   opts: { limit?: number; leaseSeconds?: number } = {},
@@ -47,8 +51,7 @@ export async function claimLiveBatch(
     update live_outbox set claimed_at = now(), attempts = attempts + 1
     where id in (
       select id from live_outbox
-      where sent_at is null and attempts < ${LIVE_MAX_ATTEMPTS}
-        and (claimed_at is null or claimed_at < now() - make_interval(secs => ${lease}))
+      where ${pingClaimable(lease)}
       order by id
       limit ${limit}
       for update skip locked
@@ -203,13 +206,42 @@ export interface LiveRevocation {
   attempts: number;
 }
 
+/** A wipe that is due now: its first pass, or its second pass REWIPE_SECONDS after the first (`live_revocations_pending_idx`). */
+const REVOCATION_DUE = sql`done_at is null
+        and (attempts = 0 or coalesce(wiped_at, created_at) < now() - make_interval(secs => ${REWIPE_SECONDS}))`;
+
+export interface LiveRelayDue {
+  /** A ping the claim would take now. */
+  pings: boolean;
+  /** A wipe `claimLiveRevocations` would take now. */
+  revocations: boolean;
+  /** Age of the oldest unsent ping in ms (0 = none), the same number as `oldestPendingLiveMs`. */
+  lagMs: number;
+}
+
+/**
+ * Everything an idle relay pass needs to know in ONE plain read (egress 2026-12-08): before, every pass ran the wipe
+ * claim UPDATE, the ping claim UPDATE and the lag read, 3 statements per pass, and almost every pass found nothing.
+ * Same predicates as the two claims (so `false` never skips a row they would take) and the same lag number.
+ */
+export async function liveRelayDue(db: Tx, opts: { leaseSeconds?: number } = {}): Promise<LiveRelayDue> {
+  const lease = Math.min(Math.max(opts.leaseSeconds ?? 30, 5), 600);
+  const result = await db.execute(sql`
+    select
+      exists (select 1 from live_outbox where ${pingClaimable(lease)}) as pings,
+      exists (select 1 from live_revocations where ${REVOCATION_DUE}) as revocations,
+      (select coalesce(extract(epoch from now() - min(created_at)) * 1000, 0)::float8
+        from live_outbox where sent_at is null) as lag`);
+  const row = rowsOf<{ pings: boolean; revocations: boolean; lag: number | string }>(result)[0];
+  return { pings: row?.pings === true, revocations: row?.revocations === true, lagMs: Number(row?.lag ?? 0) };
+}
+
 export async function claimLiveRevocations(db: Tx, limit = 100): Promise<LiveRevocation[]> {
   const result = await db.execute(sql`
     update live_revocations set attempts = attempts + 1, wiped_at = now()
     where id in (
       select id from live_revocations
-      where done_at is null
-        and (attempts = 0 or coalesce(wiped_at, created_at) < now() - make_interval(secs => ${REWIPE_SECONDS}))
+      where ${REVOCATION_DUE}
       order by id
       limit ${Math.min(Math.max(limit, 1), 1000)}
       for update skip locked

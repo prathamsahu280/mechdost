@@ -1,5 +1,6 @@
 import {
   claimOutboxBatch,
+  hasClaimableOutbox,
   markOutboxFailed,
   markOutboxRetry,
   markOutboxSent,
@@ -133,7 +134,17 @@ export async function dispatchOnce(
   };
   const limit = opts.limit ?? 10;
   const byChannel = new Map(adapters.map((a) => [a.channel, a]));
-  const rows = await step('claim', (tx) => claimOutboxBatch(tx, { channels: [...byChannel.keys()], limit }));
+  const channels = [...byChannel.keys()];
+  // Egress (2026-12-08): almost every 2 s tick finds nothing. A plain one-column read decides first, so an idle tick
+  // costs one statement instead of begin + statement_timeout + claim UPDATE + commit. Read-only, so it needs no
+  // transaction or local timeout; the app deadline still bounds it.
+  enter('peek');
+  const due = await withDeadline(STEP_DEADLINE_MS, 'peek', () => hasClaimableOutbox(db, { channels }));
+  if (!due) {
+    enter('idle');
+    return { claimed: 0, sent: 0, failed: 0, retried: 0, skipped: 0 };
+  }
+  const rows = await step('claim', (tx) => claimOutboxBatch(tx, { channels, limit }));
   const result: DispatchResult = { claimed: rows.length, sent: 0, failed: 0, retried: 0, skipped: 0 };
   for (const row of rows) {
     const adapter = byChannel.get(row.channel);

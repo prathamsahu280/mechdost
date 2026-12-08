@@ -10,7 +10,7 @@ Decision 2026-11-14 (`docs/decisions.md` "Monitoring"). Both run in the **EU** a
 | Worker errors         | same module, started in `apps/api/src/worker.ts`                                         | Failed jobs (offer expiry, stock holds, outbox, PostHog read failures …) as log messages                           |
 | Website server errors | `apps/web/src/instrumentation.ts` → `lib/sentry-server.ts`                               | Every failed server render / server function / route handler (`onRequestError`)                                    |
 | Browser errors        | `apps/web/src/lib/error-reporting.ts` → `lib/sentry-browser.ts` (loaded after 1st error) | Uncaught errors, unhandled rejections and error-boundary errors; max 10 per page                                   |
-| Product analytics     | `apps/api/src/analytics/posthog.ts`, started in the worker                               | Consented web events + server events from the event store, every 10 s                                              |
+| Product analytics     | `apps/api/src/analytics/posthog.ts`, started in the worker                               | Consented web events + server events from the event store, every 30 s                                              |
 | Admin → Errors        | `GET /v1/admin/errors` → `apps/api/src/monitoring/sentry-issues.ts`                      | Reads the latest unresolved issues of both Sentry projects (counts and links) for super admin / operations manager |
 
 Nothing personal leaves: Sentry v11 (2026-11-30) is told to collect nothing on its own (`dataCollection: sentryDataCollectionOff()` in every `init`; v11 collects everything when that is unset), and events pass `scrubErrorEvent` (`packages/shared/src/error-scrub.ts`: no user, host, body, headers, cookies, query strings; no emails, phone numbers, tokens or SQL parameters in messages). PostHog gets only events with consent under notice `2026-11-14`+, personless, GeoIP off, props scrubbed again; server events carry no user.
@@ -61,7 +61,7 @@ Never use the CI token (`SENTRY_AUTH_TOKEN`) here: it can upload releases. To re
 - https://eu.posthog.com → **Web analytics** (from `$pageview` with `$pathname`), **Product analytics** → Insights. Useful insights: page views by `$pathname`; funnel `view_item` → `add_to_cart` → `begin_checkout` → `purchase_submitted` (web, by visitor id); `purchase` count and `totalPaise` sum (server events, distinct id `mechdost-server`).
 - Events are **personless**: there are no person profiles, and web and server events are not joined to one person (server events carry no user). "Unique users" means unique random visitor ids.
 - Project settings to set once: **Discard client IP data: on**; **Session replay: off**; **Autocapture: off** (nothing is captured in the browser anyway).
-- Worker log lines: `posthog_forwarded {forwarded, skipped, dropped}` (every busy 10 s), `posthog_batch_dropped` (PostHog refused or was down after 3 attempts), `posthog_read_failed` (database). Dropped events stay in our own `events` table.
+- Worker log lines: `posthog_forwarded {forwarded, skipped, dropped}` (every busy 30 s), `posthog_batch_dropped` (PostHog refused or was down after 3 attempts), `posthog_read_failed` (database). Dropped events stay in our own `events` table.
 
 ## Turning things off
 

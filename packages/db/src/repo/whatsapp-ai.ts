@@ -419,6 +419,26 @@ export async function retryWhatsAppAiReply(
  * Jobs whose worker died: `working` past its lease → retried (nothing was sent); `sending` past its lease → failed and
  * handed to a person (Meta may or may not have delivered it; never sent twice).
  */
+/**
+ * Does the reply loop have anything to do: a pending job, or a working/sending job past its lease? One plain read
+ * (egress 2026-12-08): the loop runs every few seconds and almost always finds nothing, which before cost the stale
+ * read plus a claim transaction (begin, locking select, commit). A superset of what the claim and the recovery take
+ * (a pending job on a leased number still counts), so `false` never skips work.
+ */
+export async function whatsAppAiRepliesDue(db: Tx, now: Date): Promise<boolean> {
+  const [row] = await db
+    .select({ due: sql<boolean>`true` })
+    .from(whatsappAiReplies)
+    .where(
+      or(
+        eq(whatsappAiReplies.status, 'pending'),
+        and(inArray(whatsappAiReplies.status, ['working', 'sending']), lt(whatsappAiReplies.leaseUntil, now)),
+      ),
+    )
+    .limit(1);
+  return row !== undefined;
+}
+
 export async function recoverStaleWhatsAppAiReplies(
   db: Tx,
   now: Date,

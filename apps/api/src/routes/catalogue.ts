@@ -9,6 +9,9 @@ import {
   listCatalogue,
   listCatalogueCategories,
   listPublicSegments,
+  TtlCache,
+  type CatalogueCategory,
+  type PublicSegment,
 } from '@mechdost/db/repo';
 import {
   CatalogueCategorySchema,
@@ -30,6 +33,8 @@ import { errorResponses, ErrorSchema } from './schemas';
 export const CATALOGUE_RATE: RateRule = { name: 'catalogue_ip', limit: 240, windowSeconds: 60 };
 const LIST_CACHE = 'public, max-age=30, stale-while-revalidate=120';
 const CATEGORY_CACHE = 'public, max-age=300, stale-while-revalidate=600';
+/** In-process life of the category and segment lists (well inside their public 5-minute cache). */
+export const PUBLIC_LIST_TTL_MS = 60_000;
 
 const Locale = z.enum(['en', 'hi']).default('en');
 const City = z
@@ -142,14 +147,22 @@ export function catalogueRoutes(deps: AppDeps) {
     pincodeKnown,
   });
 
+  // Egress (2026-12-08): the category and segment lists (with their live counts) are the same for everyone and
+  // already public-cacheable for 5 minutes; each instance now also keeps them a minute, so the home page and the
+  // shop's chips do not count every product on every request. One entry per language.
+  const categoryCache = new TtlCache<CatalogueCategory[]>(PUBLIC_LIST_TTL_MS, 2);
+  const segmentCache = new TtlCache<PublicSegment[]>(PUBLIC_LIST_TTL_MS, 2);
+
   return app
     .openapi(categories, async (c) => {
-      const rows = await listCatalogueCategories(deps.db, c.req.valid('query').locale);
+      const locale = c.req.valid('query').locale;
+      const rows = await categoryCache.getOrLoad(locale, () => listCatalogueCategories(deps.db, locale));
       c.header('Cache-Control', CATEGORY_CACHE);
       return c.json({ categories: rows }, 200);
     })
     .openapi(segments, async (c) => {
-      const rows = await listPublicSegments(deps.db, c.req.valid('query').locale);
+      const locale = c.req.valid('query').locale;
+      const rows = await segmentCache.getOrLoad(locale, () => listPublicSegments(deps.db, locale));
       c.header('Cache-Control', CATEGORY_CACHE);
       return c.json({ segments: rows }, 200);
     })

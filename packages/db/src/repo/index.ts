@@ -1,4 +1,6 @@
 export * from './errors';
+export * from './ttl-cache';
+export * from './lookup-cache';
 export * from './actor';
 export * from './orders';
 export * from './assignments';

@@ -5,6 +5,7 @@ import {
   markWhatsAppAiSending,
   mediaPromptSentSince,
   recoverStaleWhatsAppAiReplies,
+  whatsAppAiRepliesDue,
   retryWhatsAppAiReply,
   whatsAppAutoReplyGate,
   whatsAppConversation,
@@ -67,6 +68,8 @@ export async function runWhatsAppAutoReplies(
   opts: { max?: number } = {},
 ): Promise<{ handled: number; retried: number; failed: number }> {
   const clock = deps.now ?? (() => new Date());
+  // Egress (2026-12-08): an idle run is one plain read instead of the stale read + a claim transaction.
+  if (!(await whatsAppAiRepliesDue(deps.db, clock()))) return { handled: 0, retried: 0, failed: 0 };
   const stale = await recoverStaleWhatsAppAiReplies(deps.db, clock());
   let handled = 0;
   for (let i = 0; i < (opts.max ?? 20); i += 1) {

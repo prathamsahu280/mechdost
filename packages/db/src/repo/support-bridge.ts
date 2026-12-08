@@ -63,11 +63,30 @@ function bodyOf(p: InboundPayload): string {
   return `[${type}]`;
 }
 
+/** Is an inbound WhatsApp message waiting for the bridge? (same condition as its claim; `webhook_events_pending_idx`) */
+export async function hasInboundWhatsApp(db: Tx): Promise<boolean> {
+  const [row] = await db
+    .select({ due: sql<boolean>`true` })
+    .from(webhookEvents)
+    .where(
+      and(
+        eq(webhookEvents.provider, 'whatsapp'),
+        eq(webhookEvents.type, 'message'),
+        eq(webhookEvents.status, 'received'),
+      ),
+    )
+    .limit(1);
+  return row !== undefined;
+}
+
 export async function bridgeInboundWhatsApp(
   db: Tx,
   opts: { cityCode: string; limit?: number; now?: Date; autoReply?: boolean },
 ): Promise<BridgeResult> {
   const result: BridgeResult = { processed: 0, created: 0, appended: 0, skipped: 0, ai: 0, failed: 0 };
+  // Egress (2026-12-08): the bridge runs on every wake-up and on a backstop tick, and almost every run finds nothing.
+  // One plain read decides first, so an idle run is one statement instead of begin + locking select + commit.
+  if (!(await hasInboundWhatsApp(db))) return result;
   const limit = Math.min(Math.max(opts.limit ?? 50, 1), 500);
   for (let i = 0; i < limit; i += 1) {
     // Array (not a let): the id is set inside the transaction callback, which TS narrowing cannot see.

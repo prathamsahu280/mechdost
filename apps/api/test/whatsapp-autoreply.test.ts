@@ -286,6 +286,34 @@ describe('WhatsApp AI auto-reply (webhook → job → reply)', () => {
     expect(logged.length).toBeGreaterThan(0);
   });
 
+  it('a run with nothing to answer is one plain read, no claim transaction (egress 2026-12-08)', async () => {
+    const x = await setup();
+    await setting(x.t, 'whatsapp.ai_autoreply', true);
+    await x.deliver('919811100109', { text: 'which battery for my Swift?' });
+    await x.tick();
+    expect(x.sent).toHaveLength(1);
+    let transactions = 0;
+    let reads = 0;
+    const counting = new Proxy(x.t, {
+      get(target, prop, receiver) {
+        if (prop === 'transaction') transactions += 1;
+        if (prop === 'select' || prop === 'execute') reads += 1;
+        return Reflect.get(target, prop, receiver) as unknown;
+      },
+    });
+    const idle = await runWhatsAppAutoReplies({
+      db: counting,
+      model: x.model,
+      runtime: x.runtime,
+      data: new FakeData(),
+      limiter: new MemoryRateLimiter(),
+      siteOrigin: ORIGIN,
+      send: () => Promise.reject(new Error('nothing should be sent')),
+    });
+    expect(idle).toEqual({ handled: 0, retried: 0, failed: 0 });
+    expect({ transactions, reads }).toEqual({ transactions: 0, reads: 1 });
+  });
+
   it('a real answer that also mentions support is an answer, not a hand-off (live 2026-12-07)', async () => {
     // "Do you have Exide z4 battery" was answered with the product and price, plus "contact support on WhatsApp":
     // that line paused the AI on the number for 12 hours, so the customer's next "hi" got no reply.
