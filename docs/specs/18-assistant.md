@@ -153,7 +153,7 @@ window, the reply job marks it read and shows "typing…" (`POST /{phone-number-
 A real answer that mentions support is no longer a hand-off on WhatsApp (it paused the AI for 12 hours).
 Tests: `whatsapp-product-preview.test.ts`, `whatsapp-autoreply.test.ts`.
 **Speed (founder 2026-12-07):** the webhook wakes the worker's bridge at once (`pg_notify('wa_inbound')` on the live
-LISTEN connection; 2 s tick as backstop) and a routed message is answered at once (pickup 0.01 s measured). A WhatsApp
+LISTEN connection; 2 s tick as backstop, 10 s while LISTEN is ready, and an idle run is one read: egress 2026-12-08) and a routed message is answered at once (pickup 0.01 s measured). A WhatsApp
 product question (`looksLikeProductQuery`, `apps/api/src/assistant/presearch.ts`) gets its catalogue search before the
 model (2.5 s cap) and the results ride in the request context, so the model answers in one round, not two; its cards
 are the reply's products when the model did not search itself. A saved FAQ answer's own link becomes the button.
@@ -182,8 +182,8 @@ same way; public data only). Tests: `apps/api/test/whatsapp-list.test.ts`, `what
 forged id, gone product).
 
 **Flow.** Meta → `POST /webhooks/whatsapp` (unchanged: HMAC on the raw body before parsing, each message stored once in
-`webhook_events` by its Meta id) → the ticket bridge (worker, every 5 s) routes each message under the per-number
-advisory lock (`routeWhatsAppInbound`, `packages/db/src/repo/whatsapp-ai.ts`) → the reply job (worker, every 3 s,
+`webhook_events` by its Meta id) → the ticket bridge (worker, on every wake-up; backstop tick above) routes each message under the per-number
+advisory lock (`routeWhatsAppInbound`, `packages/db/src/repo/whatsapp-ai.ts`) → the reply job (worker, at once when the bridge routes a message; backstop every 10 s, was 3 s,
 `runWhatsAppAutoReplies`, `apps/api/src/assistant/whatsapp-autoreply.ts`) → one free-form text via Graph API
 (`createWhatsAppTextSender`, `type: text`, `preview_url: false`; it has no template method). Never answered inside the
 webhook request. pg-boss is not installed in the repo; like every other worker job the durable queue is a table

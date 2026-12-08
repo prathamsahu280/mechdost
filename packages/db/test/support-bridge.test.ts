@@ -60,6 +60,34 @@ describe('WhatsApp → support tickets', () => {
     expect(await db.$count(s.auditLog, eq(s.auditLog.action, 'ticket.created'))).toBe(1);
   });
 
+  it('an idle run is one plain read with no transaction (egress 2026-12-08)', async () => {
+    await bridge(); // whatever earlier runs left
+    let statements = 0;
+    let transactions = 0;
+    const counting = new Proxy(t(), {
+      get(target, prop, receiver) {
+        if (prop === 'transaction') transactions += 1;
+        if (prop === 'execute' || prop === 'select' || prop === 'update') statements += 1;
+        return Reflect.get(target, prop, receiver) as unknown;
+      },
+    });
+    expect(await bridgeInboundWhatsApp(counting, { cityCode: 'RPR' })).toEqual({
+      processed: 0,
+      created: 0,
+      appended: 0,
+      skipped: 0,
+      ai: 0,
+      failed: 0,
+    });
+    expect({ statements, transactions }).toEqual({ statements: 1, transactions: 0 });
+    // A waiting message is still bridged by the same run.
+    await inbound('919876543210', 'Hello?');
+    expect(await bridgeInboundWhatsApp(counting, { cityCode: 'RPR' })).toMatchObject({
+      processed: 1,
+      created: 1,
+    });
+  });
+
   it('never stores the same WhatsApp message twice (Meta redelivery / job retry)', async () => {
     const wamid = await inbound('919876543210', 'Hello');
     await bridge();

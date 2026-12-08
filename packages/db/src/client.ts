@@ -41,6 +41,11 @@ function pipelineOption(transactionPooler: boolean): Record<string, number> {
   return { max_pipeline: transactionPooler ? 1 : 100 };
 }
 
+/** A pooled connection closes after this many idle seconds (egress 2026-12-08: was 20 s). */
+export const POOL_IDLE_SECONDS = 600;
+/** `keepPoolWarm`'s default ping interval: inside the idle timeout, so warm connections are never closed. */
+export const KEEP_WARM_EVERY_MS = 240_000;
+
 export function createDb(url: string, opts: { max?: number; transactionPooler?: boolean } = {}) {
   const sql = postgres(url, {
     max: opts.max ?? 10,
@@ -49,7 +54,7 @@ export function createDb(url: string, opts: { max?: number; transactionPooler?: 
     // Egress (2026-12-08: the free 5 GB was used up): postgres.js reads the pg_type catalogue (~620 rows) on every NEW
     // connection, and a 20 s idle timeout reopened connections ~3,000 times a day (72M of the 79M rows the database ever
     // returned). Connections now stay open for minutes. `fetch_types` must stay on: without it arrays come back as text.
-    idle_timeout: 600,
+    idle_timeout: POOL_IDLE_SECONDS,
     max_lifetime: 60 * 60,
     connect_timeout: 10,
     ssl: tlsFor(url),
@@ -95,16 +100,17 @@ export function createListener(
 
 /**
  * Keeps `connections` pooled connections open (spec 16, budget incident 2026-11-22). The pool closes a connection
- * after 20 idle seconds, so a quiet API paid a new TLS + SCRAM handshake to the database (~0.5 s measured) on the
- * first request after every pause — the "cold" request. A cheap ping slightly more often than that keeps them open
- * (about four tiny queries a minute per connection). Pings never throw; call the returned function to stop.
+ * after `POOL_IDLE_SECONDS` idle, so a quiet API paid a new TLS + SCRAM handshake to the database (~0.5 s measured)
+ * on the first request after every pause — the "cold" request. A cheap ping inside that window keeps them open:
+ * every 4 minutes since the idle timeout became 600 s (egress 2026-12-08; it was every 15 s against a 20 s timeout).
+ * Pings never throw; call the returned function to stop.
  */
 export function keepPoolWarm(
   ping: () => Promise<unknown>,
   opts: { connections?: number; everyMs?: number } = {},
 ): () => void {
   const connections = Math.max(1, opts.connections ?? 2);
-  const everyMs = opts.everyMs ?? 15_000;
+  const everyMs = opts.everyMs ?? KEEP_WARM_EVERY_MS;
   const round = () => {
     for (let i = 0; i < connections; i++) void ping().catch(() => undefined);
   };

@@ -12,6 +12,8 @@ import {
 } from '@mechdost/shared/product-attributes';
 import { NotFoundError, ValidationError } from './errors';
 import { productVisible } from './visibility';
+import { cityIdByCode } from './settings-admin';
+import { activeSegmentNames } from './vehicle-segments';
 import { decodeCursor, encodeCursor, type CursorKind } from './cursor';
 import { localized } from './localized';
 import { firstPhotoLateral } from './first-photo-sql';
@@ -144,13 +146,11 @@ async function resolvePlace(db: Tx, cityCode: string, pincode: string | null): P
     );
     if (row) return { cityId: row.city_id, cityCode: row.code, pincode, pincodeKnown: true };
   }
-  const [city] = rowsOf<{ id: string; code: string }>(
-    await db.execute(sql`select id, code from cities where code = ${cityCode}`),
-  );
-  if (!city) throw new NotFoundError('City not found');
+  // Cached code → id (egress 2026-12-08); throws NotFoundError for an unknown city, as before.
+  const cityId = await cityIdByCode(db, cityCode);
   return {
-    cityId: city.id,
-    cityCode: city.code,
+    cityId,
+    cityCode,
     pincode: pincode ?? null,
     pincodeKnown: pincode ? false : null,
   };
@@ -321,6 +321,47 @@ const segmentsOf = (
     'name', ${locale === 'hi' ? sql`vs.name_hi` : sql`vs.name_en`}) order by vs.sort, vs.code), '[]'::jsonb)
   from product_vehicle_segments ps join vehicle_segments vs on vs.code = ps.segment_code and vs.active
   where ps.product_id = pg.id) as segments`;
+
+/**
+ * The characters JavaScript's `String.prototype.trim` removes, so "is this Hindi text blank" in SQL decides exactly as
+ * `localized` does in the API (a Hindi value of only spaces falls back to English in both).
+ */
+const JS_TRIM_CHARS = ' \t\n\v\f\r                 　﻿';
+
+/**
+ * One localised text column pair for the card rows (egress 2026-12-08: every card row used to carry both languages,
+ * and Hindi text is three bytes a letter). English pages get the English column and no Hindi; Hindi pages get the
+ * Hindi column and the English one only where `localized` would fall back to it ('' otherwise, null kept as null).
+ * `toCard` / `localized` then produce exactly the text they produced from both columns.
+ */
+function localisedPair(en: SQL, hi: SQL, locale: CatalogueLocale, as: string): SQL {
+  const enAs = sql.raw(as);
+  const hiAs = sql.raw(`${as}_hi`);
+  if (locale === 'en') return sql`${en} as ${enAs}, null::text as ${hiAs}`;
+  return sql`case when ${hi} is null or btrim(${hi}, ${JS_TRIM_CHARS}) = '' then ${en}
+      when ${en} is null then null else '' end as ${enAs}, ${hi} as ${hiAs}`;
+}
+
+/**
+ * The card columns of the final select (aliases `pg` page row, `ph` first photo, `rv` rating), only what `toCard`
+ * reads, in the page language (egress 2026-12-08: the select was `pg.*, ph.*, rv.*`, which also shipped the mixed
+ * order's helper columns and both languages of every text).
+ */
+const cardSelect = (locale: CatalogueLocale): SQL => sql`pg.id, pg.slug,
+  ${localisedPair(sql`pg.name`, sql`pg.name_hi`, locale, 'name')},
+  pg.brand_slug, pg.brand_name, pg.category_slug,
+  ${localisedPair(sql`pg.category_name`, sql`pg.category_name_hi`, locale, 'category_name')},
+  ${localisedPair(sql`pg.spec_summary`, sql`pg.spec_summary_hi`, locale, 'spec_summary')},
+  ${
+    locale === 'en'
+      ? sql`pg.highlights, null::text[] as highlights_hi`
+      : sql`case when cardinality(pg.highlights_hi) > 0 then null::text[] else pg.highlights end as highlights,
+          pg.highlights_hi`
+  },
+  pg.vehicle_types, pg.mrp_from, pg.mrp_varies, pg.size_count,
+  pg.price, pg.sku, pg.mrp, pg.net_qty, pg.net_unit, pg.shipping, pg.lead_days, pg.sort_key_text,
+  ph.photo_path, ${localisedPair(sql`ph.photo_alt`, sql`ph.photo_alt_hi`, locale, 'photo_alt')},
+  ph.photo_width, ph.photo_height, ph.photo_lqip, rv.rating_avg, rv.rating_count`;
 
 /** First photo and approved-review rating for the rows of `page` (joined after the page is cut). */
 const cardExtras = sql`
@@ -512,7 +553,8 @@ export async function listCatalogue(db: Tx, query: CatalogueQuery): Promise<Cata
     pg as (
       select r.*, r.sort_key::text as sort_key_text from ordered r where ${after} order by ${order} limit ${limit + 1}
     )
-    select pg.*, ph.*, rv.*, ${matchedSizes} as matched_sizes, ${segmentsOf(query.locale)} from pg ${cardExtras}
+    select ${cardSelect(query.locale)}, ${matchedSizes} as matched_sizes, ${segmentsOf(query.locale)}
+    from pg ${cardExtras}
     order by ${order}`);
   const rows = rowsOf<CardRow>(result);
   const page = rows.slice(0, limit);
@@ -546,12 +588,7 @@ async function segmentFacets(
   locale: CatalogueLocale,
 ): Promise<SegmentFacet[]> {
   const [segments, counts] = await Promise.all([
-    db
-      .execute(
-        sql`select code, ${locale === 'hi' ? sql`name_hi` : sql`name_en`} as name from vehicle_segments
-          where active order by sort, code`,
-      )
-      .then((r) => rowsOf<{ code: string; name: string }>(r)),
+    activeSegmentNames(db, locale),
     db
       .execute(
         sql`select ps.segment_code as code, count(distinct p.id) as n
@@ -677,7 +714,16 @@ export async function getCatalogueProduct(
           left join categories pc on pc.id = c.parent_id
         where p.slug = ${slug} and ${productVisible('p')}
       )
-      select pg.*, ph.*, rv.*, ${segmentsOf(opts.locale)} from pg ${cardExtras}`),
+      select ${cardSelect(opts.locale)},
+        ${localisedPair(sql`pg.description`, sql`pg.description_hi`, opts.locale, 'description')},
+        ${localisedPair(sql`pg.compatibility`, sql`pg.compatibility_hi`, opts.locale, 'compatibility')},
+        pg.spec - array[${sql.join(
+          [...PRIVATE_SPEC_KEYS].map((k) => sql`${k}`),
+          sql`, `,
+        )}]::text[] as spec,
+        pg.parent_category_slug, pg.country_of_origin, pg.warranty, pg.gst_rate_bp,
+        ${segmentsOf(opts.locale)}
+      from pg ${cardExtras}`),
   );
   const place = await placeLookup;
   if (!p) throw new NotFoundError('Product not found');
@@ -718,6 +764,7 @@ export async function getCatalogueProduct(
       p.compatibility === null ? null : localized(p.compatibility, p.compatibility_hi, opts.locale),
     // Stays out of the page payload: `fitment` (hundreds of vehicles; search reads `compatibility`) and the importers'
     // own price terms and combos (`amaronPrice` and `tataGreenPrice` are lower selling price: the customer price is MRP until a shop prices it).
+    // The query already leaves these keys in the database (egress 2026-12-08); the filter stays as the second guard.
     spec: Object.fromEntries(Object.entries(p.spec).filter(([key]) => !PRIVATE_SPEC_KEYS.has(key))),
     attributeSet,
     attributes: attributeSet === null ? {} : readAttributes(attributeSet, p.spec),

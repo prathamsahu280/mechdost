@@ -1,4 +1,4 @@
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, sql, type SQL } from 'drizzle-orm';
 import { notificationOutbox, webhookEvents } from '../schema';
 import type { Tx } from './orders';
 import { rowsOf } from './sql-rows';
@@ -81,6 +81,35 @@ export async function withStatementTimeout<T>(db: Tx, ms: number, fn: (tx: Tx) =
   });
 }
 
+/** Rows a claim may take: pending, due, on a channel with an adapter, not under a live lease (`outbox_pending_idx`). */
+function claimableOutbox(opts: { channels: readonly Channel[]; leaseSeconds?: number }): SQL {
+  const lease = Math.min(Math.max(opts.leaseSeconds ?? OUTBOX_LEASE_SECONDS, 10), 900);
+  return sql`status = 'pending'
+        and next_attempt_at <= now()
+        and channel in (${sql.join(
+          opts.channels.map((c) => sql`${c}`),
+          sql`, `,
+        )})
+        and (claimed_at is null or claimed_at < now() - make_interval(secs => ${lease}))`;
+}
+
+/**
+ * Would a claim take anything? One plain read with a one-column answer and no transaction (egress 2026-12-08): the
+ * dispatcher ticks every 2 s and almost every tick finds nothing, so an idle tick is this one statement instead of
+ * begin + statement_timeout + claim UPDATE + commit. Same predicate as the claim, so `false` never skips a row the
+ * claim would have taken (a row that becomes due a moment later is taken on the next tick, as before).
+ */
+export async function hasClaimableOutbox(
+  db: Tx,
+  opts: { channels: readonly Channel[]; leaseSeconds?: number },
+): Promise<boolean> {
+  if (opts.channels.length === 0) return false;
+  const result = await db.execute(
+    sql`select exists (select 1 from notification_outbox where ${claimableOutbox(opts)}) as due`,
+  );
+  return rowsOf<{ due: boolean }>(result)[0]?.due === true;
+}
+
 /**
  * Claims due rows for the given channels only (channels without an adapter are left untouched). Each claimed row
  * gets a fresh `claim_token`; a sender that took longer than the lease loses the row to the next claim and can no
@@ -92,7 +121,6 @@ export async function claimOutboxBatch(
 ): Promise<OutboxRow[]> {
   if (opts.channels.length === 0) return [];
   const limit = Math.min(Math.max(opts.limit ?? 10, 1), 100);
-  const lease = Math.min(Math.max(opts.leaseSeconds ?? OUTBOX_LEASE_SECONDS, 10), 900);
   const result = await db.execute(sql`
     update notification_outbox
     set claimed_at = now(), claim_token = gen_random_uuid(), attempts = attempts + 1,
@@ -100,13 +128,7 @@ export async function claimOutboxBatch(
         last_error = case when claimed_at is not null then 'lease_expired' else last_error end
     where id in (
       select id from notification_outbox
-      where status = 'pending'
-        and next_attempt_at <= now()
-        and channel in (${sql.join(
-          opts.channels.map((c) => sql`${c}`),
-          sql`, `,
-        )})
-        and (claimed_at is null or claimed_at < now() - make_interval(secs => ${lease}))
+      where ${claimableOutbox(opts)}
       order by next_attempt_at
       limit ${limit}
       for update skip locked

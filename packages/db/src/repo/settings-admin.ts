@@ -15,6 +15,7 @@ import {
 import { auditLog, cities, settings } from '../schema';
 import { ConflictError, NotFoundError, ValidationError } from './errors';
 import { recordServerEvent } from './events';
+import { cachedLookup } from './lookup-cache';
 import type { Tx } from './orders';
 
 /**
@@ -234,9 +235,18 @@ export async function listCitiesInScope(
     .orderBy(cities.name);
 }
 
-/** City id by its public code (RPR), or 404. */
+/** How long a city's id is remembered by its code: a city's code and id never change once it exists. */
+export const CITY_ID_TTL_MS = 5 * 60_000;
+
+/**
+ * City id by its public code (RPR), or 404. Cached in the process for `CITY_ID_TTL_MS` (egress 2026-12-08: read about
+ * 5,000 times a day by the catalogue and settings for a pair that never changes); an unknown code is never cached,
+ * so a city added later is found at once.
+ */
 export async function cityIdByCode(db: Tx, code: string): Promise<string> {
-  const [row] = await db.select({ id: cities.id }).from(cities).where(eq(cities.code, code)).limit(1);
-  if (!row) throw new NotFoundError('City not found');
-  return row.id;
+  return cachedLookup(db, 'city_id_by_code', code, { ttlMs: CITY_ID_TTL_MS }, async () => {
+    const [row] = await db.select({ id: cities.id }).from(cities).where(eq(cities.code, code)).limit(1);
+    if (!row) throw new NotFoundError('City not found');
+    return row.id;
+  });
 }

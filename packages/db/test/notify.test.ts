@@ -10,6 +10,7 @@ import {
   applyDeliveryReceipt,
   claimOutboxBatch,
   enqueueNotification,
+  hasClaimableOutbox,
   markOutboxFailed,
   markOutboxRetry,
   markOutboxSent,
@@ -74,6 +75,34 @@ describe('notification outbox', () => {
     expect([...a, ...b].every((r) => r.channel === 'whatsapp')).toBe(true);
     expect(await claimOutboxBatch(t(), { channels: ['whatsapp'] })).toHaveLength(0);
     expect(await claimOutboxBatch(t(), { channels: [] })).toHaveLength(0);
+  });
+
+  it('idle check (egress 2026-12-08) says "nothing due" exactly when the claim would take nothing', async () => {
+    const opts = { channels: ['whatsapp'] as const };
+    expect(await hasClaimableOutbox(t(), { channels: [] })).toBe(false);
+    expect(await hasClaimableOutbox(t(), opts)).toBe(false);
+    // Another channel and a future retry are not claimable: the check and the claim agree.
+    await enqueueNotification(t(), { ...wa(key()), channel: 'sms' });
+    const later = key();
+    await enqueueNotification(t(), wa(later));
+    await db
+      .update(s.notificationOutbox)
+      .set({ nextAttemptAt: sql`now() + interval '1 hour'` })
+      .where(eq(s.notificationOutbox.dedupeKey, later));
+    expect(await hasClaimableOutbox(t(), opts)).toBe(false);
+    expect(await claimOutboxBatch(t(), opts)).toHaveLength(0);
+    const due = key();
+    await enqueueNotification(t(), wa(due));
+    expect(await hasClaimableOutbox(t(), opts)).toBe(true);
+    expect(await claimOutboxBatch(t(), opts)).toHaveLength(1);
+    // Under a live lease nothing is due; once the lease lapses the row is due again.
+    expect(await hasClaimableOutbox(t(), opts)).toBe(false);
+    await db
+      .update(s.notificationOutbox)
+      .set({ claimedAt: sql`now() - interval '10 minutes'` })
+      .where(eq(s.notificationOutbox.dedupeKey, due));
+    expect(await hasClaimableOutbox(t(), opts)).toBe(true);
+    expect(await claimOutboxBatch(t(), opts)).toHaveLength(1);
   });
 
   it('backs off on transient errors and gives up after the attempt limit', async () => {

@@ -5,7 +5,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import * as s from '@mechdost/db/schema';
 import { createTestDb, type TestDb } from '@mechdost/db/testing';
-import type { Tx } from '@mechdost/db/repo';
+import { liveRelayDue, type Tx } from '@mechdost/db/repo';
 import { parseLivePing } from '@mechdost/shared/live';
 import { ConfigError, loadConfig } from '../src/config';
 import {
@@ -15,7 +15,7 @@ import {
   type LiveDelivery,
   type LivePublisher,
 } from '../src/live/publisher';
-import { PublishTimeoutError, relayOnce, revokeOnce, withTimeout } from '../src/live/relay';
+import { PublishTimeoutError, relayOnce, relayTick, revokeOnce, withTimeout } from '../src/live/relay';
 
 let db: TestDb;
 let client: Awaited<ReturnType<typeof createTestDb>>['client'];
@@ -131,6 +131,62 @@ describe('live relay', () => {
     );
     await relayOnce(t(), pub);
     expect(pub.batches.flat().some((d) => d.ping.id === order.id)).toBe(true);
+  });
+
+  it('an idle pass is one plain read; a due ping is delivered exactly as before (egress 2026-12-08)', async () => {
+    const pub = new FakePublisher();
+    await relayTick(t(), pub); // drain whatever earlier tests left
+    let statements = 0;
+    const counting = new Proxy(t(), {
+      get(target, prop, receiver) {
+        if (prop === 'execute') {
+          return (q: Parameters<Tx['execute']>[0]) => {
+            statements += 1;
+            return target.execute(q);
+          };
+        }
+        return Reflect.get(target, prop, receiver) as unknown;
+      },
+    });
+    expect(await liveRelayDue(t())).toEqual({ pings: false, revocations: false, lagMs: 0 });
+    expect(await relayTick(counting, pub)).toEqual({ claimed: 0, lagMs: 0 });
+    expect(statements).toBe(1);
+    const order = await newOrder();
+    const due = await liveRelayDue(t());
+    expect(due.pings).toBe(true);
+    expect(due.lagMs).toBeGreaterThanOrEqual(0);
+    const done = await relayTick(counting, pub);
+    expect(done.claimed).toBeGreaterThan(0);
+    expect(done.lagMs).toBe(0);
+    expect(pub.batches.flat().some((d) => d.ping.id === order.id)).toBe(true);
+    expect((await liveRelayDue(t())).pings).toBe(false);
+  });
+
+  it('the idle check agrees with the claims: leased pings and waiting wipes are not due', async () => {
+    const pub = new FakePublisher();
+    await relayTick(t(), pub);
+    await newOrder();
+    pub.failNext = true;
+    await expect(relayOnce(t(), pub)).rejects.toThrow('transport down');
+    const leased = await liveRelayDue(t());
+    expect(leased.pings).toBe(false); // under its lease, as `claimLiveBatch` sees it
+    expect(leased.lagMs).toBeGreaterThanOrEqual(0);
+    await client.exec(
+      "update live_outbox set claimed_at = now() - interval '1 minute' where sent_at is null",
+    );
+    expect((await liveRelayDue(t())).pings).toBe(true);
+    await relayTick(t(), pub);
+    await db.insert(s.users).values({ firebaseUid: 'fb-relay-due-check' });
+    await client.exec("update users set status = 'deactivated' where firebase_uid = 'fb-relay-due-check'");
+    expect((await liveRelayDue(t())).revocations).toBe(true);
+    expect(await revokeOnce(t(), pub)).toBe(1);
+    expect((await liveRelayDue(t())).revocations).toBe(false); // second pass waits 120 s
+    await client.exec(
+      "update live_revocations set wiped_at = now() - interval '3 minutes' where firebase_uid = 'fb-relay-due-check'",
+    );
+    expect((await liveRelayDue(t())).revocations).toBe(true);
+    expect(await revokeOnce(t(), pub)).toBe(1);
+    expect((await liveRelayDue(t())).revocations).toBe(false);
   });
 });
 

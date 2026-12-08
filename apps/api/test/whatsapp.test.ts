@@ -154,6 +154,54 @@ describe('notification dispatcher', () => {
     expect(row).toMatchObject({ status: 'pending', lastError: 'send_timeout' });
     expect(phase.current).toBe('idle');
   });
+
+  it('an idle tick is one plain read: no transaction, no statement_timeout, no claim (egress 2026-12-08)', async () => {
+    const { db } = await buildApp();
+    const statements: string[] = [];
+    let transactions = 0;
+    const spy = new Proxy(db, {
+      get(target, prop, receiver) {
+        if (prop === 'transaction') {
+          transactions += 1;
+        }
+        if (prop === 'execute') {
+          return (q: Parameters<typeof db.execute>[0]) => {
+            statements.push(typeof q);
+            return target.execute(q);
+          };
+        }
+        return Reflect.get(target, prop, receiver) as unknown;
+      },
+    });
+    const adapter: ChannelAdapter = {
+      channel: 'whatsapp',
+      send: () => Promise.reject(new Error('nothing should be sent')),
+    };
+    expect(await dispatchOnce(spy, [adapter])).toEqual({
+      claimed: 0,
+      sent: 0,
+      failed: 0,
+      retried: 0,
+      skipped: 0,
+    });
+    expect(transactions).toBe(0);
+    expect(statements).toHaveLength(1);
+    // With a due row the tick claims and sends exactly as before.
+    const k = `wa-gate-${String(Date.now())}`;
+    await enqueueNotification(db, {
+      dedupeKey: k,
+      channel: 'whatsapp',
+      recipient: '+919876543210',
+      templateKey: 'order.confirmed',
+      payload: { orderCode: k },
+    });
+    const ok: ChannelAdapter = {
+      channel: 'whatsapp',
+      send: () => Promise.resolve({ providerId: 'wamid.gate' }),
+    };
+    expect(await dispatchOnce(spy, [ok])).toMatchObject({ claimed: 1, sent: 1 });
+    expect(transactions).toBeGreaterThan(0);
+  });
 });
 
 function signed(body: string, secret = SECRET) {

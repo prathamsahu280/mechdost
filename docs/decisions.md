@@ -5912,3 +5912,31 @@ verificationState}, {minLevel, apprenticeCanAnswer})`; a pending Karigar can no 
   after 12:10 would need copying back).
 - **Follow-ups:** rotate the new project's secret key and database password (both were pasted in chat); keep the old
   project a few days, then pause it; product photos to Cloudflare R2 and the remaining egress cuts are in progress.
+
+## 2026-12-08 — Database egress: idle polls cost one read, backstops slow down behind LISTEN, page-language reads (founder: "cut it as far as is safe")
+
+After the reconnect fix (7c5ce277) about 250 MB/day of pooler egress remained (live `pg_stat_statements`). Decided, as
+built (spec 16 "Database egress (2026-12-08)" has the per-change table):
+
+- **Idle polls are one plain read.** The notification dispatcher, live relay, WhatsApp bridge and WhatsApp reply loop
+  first ask a one-column `exists` built from the same SQL predicate as their claim (`hasClaimableOutbox`,
+  `liveRelayDue`, `hasInboundWhatsApp`, `whatsAppAiRepliesDue`); only then the claim transaction runs, unchanged. No
+  transaction, no `set_config`, so no local statement timeout on that read (a plain read waits only on an exclusive
+  lock such as a migration; the app deadline still bounds it).
+- **Backstop timers slow down only while LISTEN is ready** (`backstopGate`): relay sweep 1 s → 5 s, WhatsApp bridge
+  2 s → 10 s; every tick runs as before until the LISTEN connection is ready or if it fails. Reply loop backstop
+  3 s → 10 s (new questions are answered at once through the bridge's kick). The notification dispatcher keeps 2 s
+  (customer messages; a NOTIFY trigger on `notification_outbox` would allow 15 s, not built). PostHog forwarder
+  10 s → 30 s. `keepPoolWarm` 15 s → 4 min (idle timeout is 600 s now).
+- **Page-language reads.** Catalogue cards and the product page select explicit columns; Hindi pages get the English
+  text only where `localized` would fall back to it (same JS whitespace set in SQL), English pages get no Hindi; the
+  product `spec` leaves the private keys (`fitment`, import prices, sources) in the database (the API filter stays as
+  the second guard).
+- **In-process lookups** (`cachedLookup`, per database handle, failed loads never cached; `TtlCache` moved to
+  `packages/db/src/repo/ttl-cache.ts`, the API re-exports it): city id by code 5 min (immutable pair; an unknown code is
+  never cached), active segment names 5 min (forgotten on a staff edit in this process), public category and segment
+  lists 60 s per API instance (their public `Cache-Control` was already 5 min).
+- Cost: backstop recoveries (lapsed leases, second wipe pass, missed wake-ups) can take 5–10 s instead of 1–3 s; a
+  staff segment rename shows in another process's facet chips within 5 min; category and segment counts lag up to
+  60 s more on the API (they were already cacheable 5 min). Left alone: the 30/60 s timer sweeps (timer precision is
+  visible to shops) and settings/content/template caching (needs the query texts to pick targets; spec 16).
