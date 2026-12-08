@@ -1,3 +1,16 @@
+## 2026-12-09 - Catalogue list 500 "not a number" in toCard (builder, branch `worktree-agent-a5578a35f7b7ff55f`; not pushed)
+
+Live 2026-12-08 19:07:30 UTC (API 269d8f88): one `GET /v1/catalogue/products` returned 500, `TypeError: not a number` from
+`num` in `toCard`. Fuzzed `listCatalogue` on PGlite (`packages/db/test/catalogue-fuzz.test.ts`): q (incl. Hindi, typo, size),
+category, brand, PIN (known, unknown, none), sort x5, available, locale, segments, vehicle, productIds, paging to the end,
+over data with photos, approved and pending reviews, city and PIN admin prices, active variants with null MRP: no failure,
+so the SQL gives every card column in every branch and the cause is not a query shape the schema allows. Not reproduced;
+likely a transient row-shape hole (driver or pooler side). Hardened `toCard` (`packages/db/src/repo/catalogue.ts`): a hole
+in one numeric column (price without MRP, rating count without average, photo without size, missing size count) drops that
+part of the card (no offer, no rating, no photo, one size) instead of failing the list; test
+`packages/db/test/catalogue-card-row.test.ts` (RED before, GREEN after). Follow-up for the lead: if it recurs, the
+`TypeError` now cannot occur, so check the API log for cards that lost their offer or photo.
+
 ## 2026-12-08 - Egress pass 3: public API cache, website refresh on writes, bot report (builder, branch `worktree-agent-a1699b3e4a9575cf9`; not pushed)
 
 Founder items 1–3. Built (decision 2026-12-08 "Egress pass 3"; spec 16 "Public response cache"): shared Redis cache
