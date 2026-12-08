@@ -5891,3 +5891,24 @@ verificationState}, {minLevel, apprenticeCanAnswer})`; a pending Karigar can no 
   Hindi network templates edited to "उस्ताद अड्डा"; `ustaad_verification_update_v2` and `ustaad_message_request_v3`
   replace names Meta kept in MARKETING (runbook whatsapp-templates.md).
 - Delivery code by WhatsApp (Q100) is being built next; sign-up OTP by WhatsApp (Q56) after it.
+
+## 2026-12-08 — Supabase moved to a new project (founder: free egress used up)
+
+- **Why:** the old project reached 5.03 / 5 GB egress (mostly the shared pooler, ~600 MB/day). Root cause found:
+  postgres.js re-reads the `pg_type` catalogue (~620 rows) on every new connection and the worker's ~8 small pools
+  closed idle connections after 20 s, so they reconnected ~23,000 times a day (72M of the 79M rows ever returned).
+  Fixed in 7c5ce277 (idle 600 s, life 1 h; `fetch_types` must stay on: without it arrays decode as text).
+- **New project:** ref `pmldwnpwzqmwqeggiswm`, Mumbai (ap-south-1), Postgres 17.12, on a new Supabase account.
+- **Cutover 12:07–12:10 IST:** API + worker stopped; final `pg_dump` of `public`, `private`, `drizzle`; restored in one
+  transaction; all 261 tables / 42,245 rows matched exactly; server and local `.env` switched (`DATABASE_URL`,
+  `DATABASE_POOL_URL`, `SUPABASE_URL`, `SUPABASE_SECRET_KEY`; locally also the `NEXT_PUBLIC_SUPABASE_*` pair); API
+  recreated from the local image (release.sh could not pull: the GHCR login exists only during Actions deploys),
+  worker recreated. Extensions recreated in `extensions` (btree_gist, citext, pg_trgm, postgis 3.3.7). Storage bucket
+  `service-photos` (private, webp, 8 MB) recreated with all 8,280 files. Supabase `auth`/`storage`/`realtime` schemas
+  were not copied (Firebase is the identity provider).
+- **Backups:** `C:\Users\Lenovo\MechDost-backups\2026-12-08\` (full dump, final cutover dumps, schema SQL, all storage
+  files + manifest). Server `.env.bak-before-supabase-move-20261208`; local `.env.bak-before-supabase-move-20261208`.
+- **Rollback:** restore the server `.env` backup and recreate `api_*` + `worker` (old project untouched; rows written
+  after 12:10 would need copying back).
+- **Follow-ups:** rotate the new project's secret key and database password (both were pasted in chat); keep the old
+  project a few days, then pause it; product photos to Cloudflare R2 and the remaining egress cuts are in progress.
