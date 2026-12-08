@@ -14,6 +14,12 @@ Grand i10 Nios, Verna (current), Nexon EV, Tiago EV, Ace (clean), Alto (old). Ne
 founder's list set `approved`, add plate boxes, `promote`, `process` on the runner, photo QA, `credits`, map in
 `content/vehicle-photos.ts`.
 
+Same branch, founder ruling 2026-12-08 ("u can run it on my machine mate"): the 30 shipped photos were re-cut with
+BiRefNet **lite** (MIT) on the founder's PC: 533 s for 30, 2 threads. 21 replaced (`apps/web/public/vehicles/`, 84
+files), 9 kept (5 worse, 1 hand-blurred sticker would come back, 3 framing moved 0.9–2 %); details in the 2026-12-08
+decision, per-photo `cutout` field in the manifest. Not live. Lead: real-browser check of the bay on a few replaced
+photos (lights), and decide whether Burgman Street (better cut-out, framing moved 0.9 %) gets new light positions.
+
 ## 2026-12-08 - Database egress pass 2 (builder, branch `worktree-agent-afb6da45ef17c55e7`; not pushed)
 
 After 7c5ce277 (reconnects) ~250 MB/day of Supabase pooler egress remained. Built (spec 16 "Database egress

@@ -6044,3 +6044,15 @@ Founder approved a second "more free vehicle photos" pass and reviews every phot
   runner or cloud box only, as before. The 30 shipped photos keep their 2026-12-02 cut-outs. Several 2026-12-02
   rejects were cut-out artefacts (background through windows or frames) and are offered again for a BiRefNet retry.
 - Founder question: Q-GAR-PHOTO-2 (approve the candidates on the review sheet).
+- **Re-cut of the shipped photos on the founder's PC (founder, 2026-12-08: "u can run it on my machine mate").** A
+  one-time exception to "process never on the founder's PC", for re-processing the existing photos with BiRefNet.
+  Run with `--model birefnet-general-lite` (also MIT; 224 MB instead of about 1 GB, which the office line could not
+  download in reasonable time), 2 ONNX threads, one image at a time, venv and model in the session scratchpad: 30
+  photos in 533 s (about 18 s each). Compared old against new at 1280 px on dark, light and mid-grey, plus the
+  bounding-box drift (the bay's light positions depend on the framing). **21 replaced** (equal or cleaner, framing
+  within 0.4 % of the width). **9 kept** on their 2026-12-02 cut-outs: worse with BiRefNet (Pleasure: dark fragment at
+  the tail; Kwid: ground chunk under the bumper; Ola S1: a red background object on the handlebar; Scorpio-N: a metal
+  bracket over the bonnet and a fragment at the rear; XUV 3XO: a fragment on the roof; Scooty Streak: the sticker the
+  lead blurred by hand on 2026-12-02 comes back readable) or framing moved 0.9–2 % (Burgman Street, better cut-out
+  with both mirrors but the lights need re-placing; Jupiter; Swift). Each photo's `cutout` field in the manifest says
+  which. `process.py` gained `--model` (BiRefNet variants only) and `--out` (a staging folder for before/after checks).

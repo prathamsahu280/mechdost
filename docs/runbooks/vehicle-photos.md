@@ -83,8 +83,14 @@ python -m venv .venv && .venv/bin/pip install -r packages/db/scripts/vehicle-pho
 
 Background removal: rembg 2.0.67 with **`birefnet-general`** (BiRefNet, MIT licence for code and weights; about 1 GB
 ONNX downloaded once from the rembg release, md5 `7a35a0141cbbc80de11d9c9a28f52697`). The model is pinned in
-`REMBG_MODEL`: never let it fall back to rembg's default `bria-rmbg` (non-commercial weights). The 30 photos shipped
-on 2026-12-02 were cut with `isnet-general-use`; reprocessing them is optional.
+`REMBG_MODEL`: never let it fall back to rembg's default `bria-rmbg` (non-commercial weights). On a machine with little
+memory or bandwidth use `--model birefnet-general-lite` (also MIT, 224 MB; rembg looks for
+`<U2NET_HOME>/birefnet-general-lite.onnx`, so a pre-downloaded `BiRefNet-general-bb_swin_v1_tiny-epoch_232.onnx`
+must be renamed to that). Set `OMP_NUM_THREADS=2` to keep the machine usable. To compare before replacing anything,
+write to a staging folder with `--out <dir>` and look at old and new side by side at 1280 px; a cut-out whose
+bounding box moves more than about 0.5 % of the width needs its light positions in `content/vehicle-photos.ts`
+re-checked. On 2026-12-08 21 of the 30 shipped photos were re-cut with the lite model on the founder's PC (his
+one-time permission); the manifest's per-photo `cutout` field says which model made each file.
 
 Check every output at 1280 px on dark and light backgrounds (fragments, cut-off parts, readable plates, people). Move
 rejects to `gaps` with a reason code. Then `process.py credits`, add the model to `content/vehicle-photos.ts` (ground

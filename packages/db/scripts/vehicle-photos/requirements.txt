@@ -2,7 +2,9 @@
 # Python 3.11-3.13. rembg runs the birefnet-general ONNX model (BiRefNet by ZhengPeng7, MIT licence for code and
 # weights), pinned in process.py REMBG_MODEL (decision 2026-12-08). The weights download once from the rembg GitHub
 # release (BiRefNet-general-epoch_244.onnx, about 1 GB, md5 7a35a0141cbbc80de11d9c9a28f52697) and need several GB of
-# RAM: runner or cloud box only. Never use rembg's default bria-rmbg (non-commercial weights).
+# RAM: runner or cloud box only. Never use rembg's default bria-rmbg (non-commercial weights). The MIT lite variant
+# (--model birefnet-general-lite, 224 MB, md5 4fab47adc4ff364be1713e97b7e66334) suits small machines. Tested
+# 2026-12-08 on Python 3.12 with --only-binary :all: (uv pip install).
 rembg[cpu]==2.0.67
 onnxruntime==1.20.1
 pillow==11.1.0

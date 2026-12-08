@@ -3,7 +3,7 @@
   "updatedAt": "2026-12-08",
   "purpose": "Free-licensed real vehicle photos for My Garage (founder 2026-12-02). Sources: Wikimedia Commons (CC0, Public domain, CC BY, CC BY-SA), Unsplash, Pexels, Pixabay only. Processed by packages/db/scripts/vehicle-photos/process.py; originals are never committed.",
   "pipeline": {
-    "backgroundRemoval": "rembg 2.0.67, model birefnet-general (MIT, pinned in process.py) from 2026-12-08; the 30 photos shipped on 2026-12-02 were cut with isnet-general-use",
+    "backgroundRemoval": "rembg 2.0.67, model birefnet-general (MIT, pinned in process.py) from 2026-12-08; birefnet-general-lite (MIT) allowed for low-memory machines. 21 of the 30 shipped photos were re-cut with birefnet-general-lite on 2026-12-08 (founder PC re-run); the other 9 keep their 2026-12-02 isnet-general-use cut-outs (see each photo's cutout field)",
     "outputs": "apps/web/public/vehicles/<slug>-<640|1280>.<webp|avif>, 16:10 transparent canvas",
     "processed": true,
     "reviewed": "2026-12-02: every output viewed at 1280 px on dark and light backgrounds; rejects moved to gaps",
@@ -25,7 +25,8 @@
       "restrictions": null,
       "flags": [],
       "note": "Inferred: Commons category Honda Unicorn; photographed in Uruguay",
-      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"]
+      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
+      "cutout": "rembg birefnet-general-lite, 2026-12-08"
     },
     {
       "slug": "honda-dio-2w",
@@ -41,7 +42,8 @@
       "height": 1200,
       "restrictions": null,
       "flags": [],
-      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"]
+      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
+      "cutout": "rembg birefnet-general-lite, 2026-12-08"
     },
     {
       "slug": "hero-motocorp-splendor-ismart-2w",
@@ -58,7 +60,8 @@
       "restrictions": null,
       "flags": [],
       "plateBoxes": [[0.145, 0.47, 0.235, 0.625]],
-      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"]
+      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"],
+      "cutout": "rembg birefnet-general-lite, 2026-12-08"
     },
     {
       "slug": "hero-motocorp-xtreme-160r-4v-2w",
@@ -74,7 +77,8 @@
       "height": 2949,
       "restrictions": null,
       "flags": [],
-      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"]
+      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
+      "cutout": "rembg birefnet-general-lite, 2026-12-08"
     },
     {
       "slug": "hero-honda-pleasure-2w",
@@ -91,7 +95,8 @@
       "restrictions": null,
       "flags": [],
       "plateBoxes": [[0.895, 0.515, 0.97, 0.605]],
-      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"]
+      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"],
+      "cutout": "rembg isnet-general-use, 2026-12-02 (kept: BiRefNet result was worse or moved the framing)"
     },
     {
       "slug": "tvs-jupiter-2w",
@@ -107,7 +112,8 @@
       "height": 2448,
       "restrictions": null,
       "flags": [],
-      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"]
+      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
+      "cutout": "rembg isnet-general-use, 2026-12-02 (kept: BiRefNet result was worse or moved the framing)"
     },
     {
       "slug": "tvs-scooty-streak-2w",
@@ -124,7 +130,8 @@
       "restrictions": null,
       "flags": [],
       "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"],
-      "note": " | 2026-12-02: front plate blurred on the cut-out after review."
+      "note": " | 2026-12-02: front plate blurred on the cut-out after review.",
+      "cutout": "rembg isnet-general-use, 2026-12-02 (kept: BiRefNet result was worse or moved the framing)"
     },
     {
       "slug": "mahindra-xuv-3xo-4w",
@@ -141,7 +148,8 @@
       "restrictions": null,
       "flags": [],
       "plateBoxes": [[0.84, 0.62, 0.925, 0.685]],
-      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"]
+      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"],
+      "cutout": "rembg isnet-general-use, 2026-12-02 (kept: BiRefNet result was worse or moved the framing)"
     },
     {
       "slug": "toyota-innova-crysta-4w",
@@ -157,7 +165,8 @@
       "height": 1528,
       "restrictions": null,
       "flags": [],
-      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"]
+      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
+      "cutout": "rembg birefnet-general-lite, 2026-12-08"
     },
     {
       "slug": "bajaj-pulsar-180-2w",
@@ -175,7 +184,8 @@
       "flags": [],
       "plateBoxes": [[0.69, 0.365, 0.755, 0.455]],
       "note": "Inferred: title says only Pulsar; Pulsar 150 and 180 of this generation share the body | 2026-12-02: the decal reads Pulsar 180 DTS-i, so the photo is mapped to the Pulsar 180.",
-      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"]
+      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"],
+      "cutout": "rembg birefnet-general-lite, 2026-12-08"
     },
     {
       "slug": "honda-city-4w",
@@ -191,7 +201,8 @@
       "height": 1636,
       "restrictions": null,
       "flags": [],
-      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"]
+      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
+      "cutout": "rembg birefnet-general-lite, 2026-12-08"
     },
     {
       "slug": "toyota-fortuner-4w",
@@ -207,7 +218,8 @@
       "height": 1840,
       "restrictions": null,
       "flags": [],
-      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"]
+      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
+      "cutout": "rembg birefnet-general-lite, 2026-12-08"
     },
     {
       "slug": "royal-enfield-classic-350-2w",
@@ -223,7 +235,8 @@
       "height": 3024,
       "restrictions": null,
       "flags": [],
-      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"]
+      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
+      "cutout": "rembg birefnet-general-lite, 2026-12-08"
     },
     {
       "slug": "mahindra-xuv700-4w",
@@ -241,7 +254,8 @@
       "flags": [],
       "plateBoxes": [[0.865, 0.63, 0.935, 0.695]],
       "crop": [0.045, 0, 1, 1],
-      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"]
+      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"],
+      "cutout": "rembg birefnet-general-lite, 2026-12-08"
     },
     {
       "slug": "renault-kwid-4w",
@@ -258,7 +272,8 @@
       "restrictions": null,
       "flags": [],
       "plateBoxes": [[0.085, 0.63, 0.185, 0.72]],
-      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"]
+      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"],
+      "cutout": "rembg isnet-general-use, 2026-12-02 (kept: BiRefNet result was worse or moved the framing)"
     },
     {
       "slug": "suzuki-burgman-street-2w",
@@ -274,7 +289,8 @@
       "height": 3000,
       "restrictions": null,
       "flags": [],
-      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"]
+      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
+      "cutout": "rembg isnet-general-use, 2026-12-02 (kept: BiRefNet result was worse or moved the framing)"
     },
     {
       "slug": "bajaj-re-3w",
@@ -296,7 +312,8 @@
       ],
       "crop": [0, 0, 0.85, 1],
       "note": "Bajaj RE four-stroke taxi photographed in Mozambique; taxi number blurred",
-      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"]
+      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"],
+      "cutout": "rembg birefnet-general-lite, 2026-12-08"
     },
     {
       "slug": "maruti-suzuki-swift-4w",
@@ -312,7 +329,8 @@
       "height": 1944,
       "restrictions": null,
       "flags": [],
-      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"]
+      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
+      "cutout": "rembg isnet-general-use, 2026-12-02 (kept: BiRefNet result was worse or moved the framing)"
     },
     {
       "slug": "maruti-suzuki-swift-dzire-4w",
@@ -329,7 +347,8 @@
       "restrictions": null,
       "flags": [],
       "plateBoxes": [[0.045, 0.615, 0.115, 0.685]],
-      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"]
+      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"],
+      "cutout": "rembg birefnet-general-lite, 2026-12-08"
     },
     {
       "slug": "maruti-suzuki-alto-800-4w",
@@ -346,7 +365,8 @@
       "restrictions": null,
       "flags": [],
       "plateBoxes": [[0.035, 0.585, 0.145, 0.705]],
-      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"]
+      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"],
+      "cutout": "rembg birefnet-general-lite, 2026-12-08"
     },
     {
       "slug": "honda-activa-2w",
@@ -362,7 +382,8 @@
       "height": 9000,
       "restrictions": null,
       "flags": [],
-      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"]
+      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
+      "cutout": "rembg birefnet-general-lite, 2026-12-08"
     },
     {
       "slug": "maruti-suzuki-vitara-brezza-4w",
@@ -379,7 +400,8 @@
       "restrictions": null,
       "flags": [],
       "plateBoxes": [[0.74, 0.63, 0.89, 0.73]],
-      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"]
+      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"],
+      "cutout": "rembg birefnet-general-lite, 2026-12-08"
     },
     {
       "slug": "hyundai-creta-4w",
@@ -397,7 +419,8 @@
       "flags": [],
       "plateBoxes": [[0.745, 0.565, 0.845, 0.655]],
       "note": "China-market ix25 (SU2): same body as the 2020-2023 India Creta",
-      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"]
+      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"],
+      "cutout": "rembg birefnet-general-lite, 2026-12-08"
     },
     {
       "slug": "hyundai-venue-4w",
@@ -414,7 +437,8 @@
       "restrictions": null,
       "flags": [],
       "plateBoxes": [[0.85, 0.565, 0.93, 0.65]],
-      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"]
+      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"],
+      "cutout": "rembg birefnet-general-lite, 2026-12-08"
     },
     {
       "slug": "tata-tiago-4w",
@@ -431,7 +455,8 @@
       "restrictions": null,
       "flags": [],
       "plateBoxes": [[0.675, 0.6, 0.835, 0.735]],
-      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"]
+      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"],
+      "cutout": "rembg birefnet-general-lite, 2026-12-08"
     },
     {
       "slug": "mahindra-scorpio-n-4w",
@@ -449,7 +474,8 @@
       "flags": [],
       "plateBoxes": [[0.865, 0.645, 0.925, 0.705]],
       "note": "Sold as Scorpio in Australia: same body as the India Scorpio-N",
-      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"]
+      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"],
+      "cutout": "rembg isnet-general-use, 2026-12-02 (kept: BiRefNet result was worse or moved the framing)"
     },
     {
       "slug": "mahindra-thar-4w",
@@ -466,7 +492,8 @@
       "restrictions": null,
       "flags": [],
       "plateBoxes": [[0.125, 0.6, 0.23, 0.655]],
-      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"]
+      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"],
+      "cutout": "rembg birefnet-general-lite, 2026-12-08"
     },
     {
       "slug": "hero-motocorp-splendor-plus-2w",
@@ -482,7 +509,8 @@
       "height": 1080,
       "restrictions": null,
       "flags": [],
-      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"]
+      "modifications": ["bg_removed", "cropped", "recentred", "resized", "shadow_added"],
+      "cutout": "rembg birefnet-general-lite, 2026-12-08"
     },
     {
       "slug": "ola-electric-s1-2w",
@@ -500,7 +528,8 @@
       "flags": [],
       "plateBoxes": [[0.58, 0.505, 0.64, 0.565]],
       "note": "Inferred: title does not name the S1 variant",
-      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"]
+      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"],
+      "cutout": "rembg isnet-general-use, 2026-12-02 (kept: BiRefNet result was worse or moved the framing)"
     },
     {
       "slug": "tata-nexon-4w",
@@ -518,7 +547,8 @@
       "flags": [],
       "plateBoxes": [[0.79, 0.595, 0.925, 0.675]],
       "note": "First generation (2017-2020)",
-      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"]
+      "modifications": ["bg_removed", "plate_blurred", "cropped", "recentred", "resized", "shadow_added"],
+      "cutout": "rembg birefnet-general-lite, 2026-12-08"
     }
   ],
   "gaps": [
