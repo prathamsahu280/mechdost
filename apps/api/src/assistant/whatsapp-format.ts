@@ -88,7 +88,8 @@ function replaceSeparators(token: string): string {
 /** Markdown marks first (a backtick or `**` could join a host back together), then the link rules. */
 const plain = (text: string) => neutraliseLinkable(toWhatsAppMarks(text));
 
-const SITE_PATH = /^\/(?!\/)[A-Za-z0-9/_.-]{0,200}$/u;
+/** A strict site path; the only query allowed is a shop category (`/shop?category=lubricants`, 2026-12-08). */
+const SITE_PATH = /^\/(?!\/)[A-Za-z0-9/_.-]{0,200}(?:\?category=[a-z0-9-]{1,40})?$/u;
 
 /** `https://mechdost.com/path` for a strict site path, else null (never a model-written or foreign address). */
 export function siteUrl(origin: string, path: string): string | null {
@@ -237,8 +238,10 @@ export function productListRows(cards: readonly AssistantCard[]): WhatsAppListRo
 /**
  * One assistant answer as a WhatsApp message (founder 2026-12-07): two or more products → a list message ("View
  * products"), its body without the card lines (over 1,024 characters → the product-preview text below); one product →
- * text with the link preview on and the product's address first (`productPreviewHref`); else the page button of
- * `pickWhatsAppButton`. `kind` is logged with `whatsapp_ai_replied`.
+ * a "View product" button to its page with the product's name and price as a line and no address in the text (founder
+ * 2026-12-08: "it didnt send the link as a button"; was a link preview plus the raw address); else the page button of
+ * `pickWhatsAppButton` (a "See all lubricants" category link comes first: it is an open link). `kind` is logged with
+ * `whatsapp_ai_replied`.
  */
 export function buildWhatsAppReply(
   r: Pick<AnswerResult, 'reply' | 'links' | 'cards' | 'faqLink'>,
@@ -262,8 +265,23 @@ export function buildWhatsAppReply(
       };
   }
   const previewHref = productPreviewHref(r);
-  if (previewHref)
+  const product = previewHref ? r.cards.find((c) => c.href === previewHref) : undefined;
+  const productUrl = previewHref ? siteUrl(origin, previewHref) : null;
+  if (previewHref && product && productUrl) {
+    const title = plain(product.title).replace(/\s+/gu, ' ').trim();
+    const subtitle = product.subtitle ? plain(product.subtitle).trim() : '';
+    const text = formatWhatsAppReply(r, origin, undefined, { withCards: false });
+    const body = [text, `• ${title}${subtitle ? ` (${subtitle})` : ''}`].filter((t) => t !== '').join('\n\n');
+    if (body.length <= WA_INTERACTIVE_BODY_MAX)
+      return {
+        kind: 'text',
+        body,
+        extra: { label: waText(style, 'view_product'), url: productUrl },
+        preview: false,
+      };
+    // Too long for a button message: the old text with the link preview.
     return { kind: 'text', body: formatWhatsAppReply(r, origin, undefined, { previewHref }), preview: true };
+  }
   const button = pickWhatsAppButton(r, origin);
   return {
     kind: 'text',

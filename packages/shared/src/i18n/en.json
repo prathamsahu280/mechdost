@@ -573,7 +573,9 @@
     "srv_wa_pick_price": "Price: {price}",
     "srv_wa_pick_price_hinglish": "Price: {price}",
     "srv_wa_pick_made_for": "Made for {vehicle}",
-    "srv_wa_pick_made_for_hinglish": "{vehicle} ke liye bana"
+    "srv_wa_pick_made_for_hinglish": "{vehicle} ke liye bana",
+    "srv_wa_see_category": "See all {category}",
+    "srv_wa_see_category_hinglish": "{category} dekhein"
   },
   "categories": {
     "all": "All categories",

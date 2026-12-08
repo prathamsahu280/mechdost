@@ -12,6 +12,7 @@ import { EMAIL_SUPPORT_PHONE } from '@mechdost/shared/email-layout';
 import en from '@mechdost/shared/i18n/en.json';
 import hi from '@mechdost/shared/i18n/hi.json';
 import type { PolicyKey } from '@mechdost/shared/policy';
+import { namedBrands, searchSteps } from './search-words';
 import type { AssistantData, PolicyTopic } from './tools';
 
 const rupees = (paise: number | null | undefined) =>
@@ -57,24 +58,37 @@ export function builtInPolicyText(topic: PolicyTopic, locale: 'en' | 'hi') {
 export function createAssistantData(db: Tx, cityCode: string): AssistantData {
   return {
     async searchProducts({ query, vehicle, locale, pincode }) {
-      const page = await listCatalogue(db, {
-        cityCode,
-        pincode,
-        q: [query, vehicle].filter(Boolean).join(' ').slice(0, 120),
-        limit: 5,
-        locale,
-      });
-      return page.items.map((p) => ({
-        name: p.name,
-        brand: p.brand.name,
-        category: p.category.name,
-        priceRupees: rupees(p.offer?.pricePaise ?? null),
-        mrpRupees: rupees(p.offer?.mrpPaise ?? p.mrpFromPaise),
-        orderableNow: p.offer !== null,
-        fitsVehicleTypes: p.vehicleTypes,
-        spec: p.specSummary,
-        slug: p.slug,
-      }));
+      // A chat sentence first as asked, then its product words, then brand + category (founder 2026-12-08: the
+      // whole sentence matched nothing). At most 3 queries of 5 rows; the first step with a match wins. When the
+      // person named a brand, only that brand's products count as a match (never another brand as a "close match").
+      const brands = namedBrands(query);
+      for (const step of searchSteps(query, vehicle)) {
+        const page = await listCatalogue(db, {
+          cityCode,
+          pincode,
+          q: step.q,
+          brand: step.brand,
+          category: step.category,
+          limit: 5,
+          locale,
+        });
+        const items =
+          brands.length > 0 ? page.items.filter((p) => brands.includes(p.brand.slug)) : page.items;
+        if (items.length === 0) continue;
+        return items.map((p) => ({
+          name: p.name,
+          brand: p.brand.name,
+          brandSlug: p.brand.slug,
+          category: p.category.name,
+          priceRupees: rupees(p.offer?.pricePaise ?? null),
+          mrpRupees: rupees(p.offer?.mrpPaise ?? p.mrpFromPaise),
+          orderableNow: p.offer !== null,
+          fitsVehicleTypes: p.vehicleTypes,
+          spec: p.specSummary,
+          slug: p.slug,
+        }));
+      }
+      return [];
     },
     async findWorkshops({ pincode, service, locale }) {
       const { workshops } = await findNearbyWorkshops(db, { at: { pincode }, radiusKm: 15, locale });

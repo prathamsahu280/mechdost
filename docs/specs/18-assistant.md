@@ -158,6 +158,32 @@ product question (`looksLikeProductQuery`, `apps/api/src/assistant/presearch.ts`
 model (2.5 s cap) and the results ride in the request context, so the model answers in one round, not two; its cards
 are the reply's products when the model did not search itself. A saved FAQ answer's own link becomes the button.
 
+**Search words from a chat message (founder 2026-12-08).** "just tell me how i can get hp lubricants" found nothing and
+the model offered a BPCL MAK tractor oil as the "only close match": the pre-search sent the whole sentence to the
+catalogue search, which needs **every** word to match (`buildSearchSql`, AND across words; right for the website's
+search box, which stays unchanged). Now, in the assistant layer only (`apps/api/src/assistant/search-words.ts`):
+
+- `productSearchWords` drops conversational words in English, Hinglish ("mujhe", "chahiye", "kaise", "milega",
+  "bhai"…) and Hindi ("मुझे", "चाहिए", "कैसे", "मिलेगा"…) and keeps brand, product type, grade (20W-40), size and vehicle
+  words; it is the pre-search query ("hp lubricants").
+- `createAssistantData.searchProducts` tries at most 3 queries of 5 rows (`searchSteps`): as asked → its product
+  words → for 2+ words, the one named brand inside the named category (brand + category filters, no words), else the
+  brand / product-type / grade / size words. The first step with a match wins.
+- **A named brand is a filter** (`namedBrands`: HP/HPCL/एचपी, BPCL/MAK/Bharat Petroleum, Servo/Indian Oil, Exide,
+  Amaron, Tata Green, CEAT, MRF, Apollo; "150 hp" is horsepower): only that brand's products are returned or become
+  cards, in `searchProducts` and again in the `search_products` tool. None of it → no cards and the note
+  `named_brand_not_found`; the prompt says never to offer another brand as a "close match" unless asked for
+  alternatives.
+- **Nothing found for a product question on WhatsApp → a category button**: "See all lubricants" / "सभी लुब्रिकेंट
+  देखें" / "Lubricants dekhein" (`assistant.srv_wa_see_category`, ≤ 20, category names from `categories.*`) to
+  `/shop?category=<slug>` (tyres, lubricants, batteries, filters, bearings; `categoryOfSearch`, "oil filter" is a
+  filter). `siteUrl` accepts exactly one query form, `?category=<slug>`. The prompt's page list names `all_products` "All
+  products (the shop)" (the model had written "the All products Shop").
+  Tests: `assistant-search-words.test.ts` (en / Hinglish / Hindi words, brands, categories, steps, prompt rule),
+  `assistant-product-search.test.ts` (real catalogue search in PGlite: the founder sentence, Hinglish, "do you have servo
+  oil", brand filter), `whatsapp-autoreply.test.ts` (the founder sentence end to end, Hinglish and Hindi pre-search
+  query, another brand only → category button, one product → "View product" button), `whatsapp-list.test.ts`.
+
 **Product list and pick (founder 2026-12-07).** When an answer has **two or more product cards** (the
 `search_products` tool, up to 5, the engine's card cap), the reply is one WhatsApp **list message**
 (`interactive.type: list`, `buildWhatsAppReply` + `productListRows`, `whatsapp-format.ts`): the answer text as body
@@ -166,9 +192,11 @@ are the reply's products when the model did not search itself. A saved FAQ answe
 title = brand + name (≤ 24, cut with "…"; a cut title moves whole into the description), description = price (≤ 72),
 at most 10 rows. Row text is catalogue/partner text: `neutraliseLinkable`. Limits are enforced again in the sender
 (`whatsAppMessage`, `notify/whatsapp.ts`). Body over 1,024 characters → plain text with the products as address lines
-(the product-preview format below). **One product card** → the product preview (text with `preview_url` on, the
-product's address first, `productPreviewHref`); a page-only answer → the page link button (merge with main,
-founder 2026-12-07). When the customer taps a row, Meta sends `type: interactive` with `list_reply {id, title}`: the
+(the product-preview format below). **One product card** → a **"View product" button** (`cta_url`,
+`srv_wa_view_product`, en / hi / Hinglish) to the product page, the body = the answer text plus one line "• Name
+(₹price)" and **no address in the text** (founder 2026-12-08: "it didnt send the link as a button"; until then a link
+preview plus a raw address bullet); body over 1,024 characters → the old preview text. A page-only answer → the page
+link button (merge with main, founder 2026-12-07). When the customer taps a row, Meta sends `type: interactive` with `list_reply {id, title}`: the
 webhook stores **only the id, and only when it is our form** (`parseWaPickId`, slug rule `^[a-z0-9][a-z0-9-]{0,119}$`);
 any other id is never stored and the row title counts as typed text (normal answer path). The reply job answers a
 `p:<slug>` message without the model: `AssistantData.productDetail` (`getCatalogueProduct`, city offers) → "_Brand

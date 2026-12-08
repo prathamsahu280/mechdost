@@ -19,6 +19,16 @@ budget 8 MB with per-key overhead and a 40 MB `used_memory` ceiling; workshop co
 5–11 (same-version single flight, bad entry = miss, website ignores unknown tags, Bearer-JWT-only bypass, no duplicate
 website refreshes, docs).
 
+## 2026-12-08 - WhatsApp assistant: product words search, brand filter, "View product" button (founder bug)
+
+Founder 20:56: "just tell me how i can get hp lubricants" → a BPCL MAK tractor oil link preview + raw address. Root
+cause: the WhatsApp pre-search sent the whole sentence to the catalogue search (every word must match → 0 rows) and
+the model improvised. Fixed in the assistant layer only (website search unchanged): `search-words.ts`
+(`productSearchWords` en / Hinglish / Hindi, `namedBrands`, `categoryOfSearch`, `searchSteps` ≤ 3 queries); named
+brand = filter (data layer + tool, note `named_brand_not_found`, prompt rule); one product → "View product" button, no
+address in the text; nothing found → "See all <category>" button (`/shop?category=…`). Spec 18, decision 2026-12-07
+amended. Not pushed. Next (lead): merge, deploy API + worker, re-ask the founder's sentence on the test number.
+
 ## 2026-12-08 - Database egress pass 2 (builder, branch `worktree-agent-afb6da45ef17c55e7`; not pushed)
 
 After 7c5ce277 (reconnects) ~250 MB/day of Supabase pooler egress remained. Built (spec 16 "Database egress
