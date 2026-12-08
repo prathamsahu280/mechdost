@@ -11,10 +11,13 @@ import { useKeyboardLift } from '@/lib/use-keyboard-lift';
 export function GSheet({
   titleId,
   onClose,
+  wide = false,
   children,
 }: {
   titleId: string;
   onClose: () => void;
+  /** Full height on phones, a 760 px dialog on desktop ("Add vehicle", founder 2026-12-08). */
+  wide?: boolean;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -25,7 +28,10 @@ export function GSheet({
     if (!d) return;
     opener.current = document.activeElement;
     if (!d.open) d.showModal();
-    d.querySelector<HTMLElement>('input, select, .g-btn-go, button')?.focus();
+    (
+      d.querySelector<HTMLElement>('[data-autofocus]') ??
+      d.querySelector<HTMLElement>('input, select, .g-btn-go, button')
+    )?.focus();
     return () => {
       if (d.open) d.close();
       if (opener.current instanceof HTMLElement && opener.current.isConnected) opener.current.focus();
@@ -49,7 +55,9 @@ export function GSheet({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="g-sheet-in">{children}</div>
+      <div className="g-sheet-in" data-wide={wide ? '' : undefined}>
+        {children}
+      </div>
     </dialog>
   );
 }

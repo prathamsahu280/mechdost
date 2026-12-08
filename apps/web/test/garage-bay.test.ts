@@ -35,7 +35,10 @@ describe('garage bay', () => {
   });
 
   it('a saved paint never remounts or replays a photo, and the roll-in starts with the lifting shutter', () => {
-    expect(bay).toMatch(/key=\{photo \? `\$\{v\.id\}-photo` : `\$\{v\.id\}-\$\{String\(paintTick\)\}`\}/);
+    // The owner's own photo (2026-12-08) keys on its own id first; a catalogue photo or drawing as before.
+    expect(bay).toMatch(
+      /key=\{\s*own\s*\? `\$\{v\.id\}-\$\{own\.key\}`\s*: photo\s*\? `\$\{v\.id\}-photo`\s*: `\$\{v\.id\}-\$\{String\(paintTick\)\}`\s*\}/,
+    );
     expect(bay).toMatch(/if \(next\) setRolling\(next\.id\);\s+setShutter\('up'\)/);
   });
 

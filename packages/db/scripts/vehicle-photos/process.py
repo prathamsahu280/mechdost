@@ -36,6 +36,7 @@ CREDITS = ROOT / "apps/web/src/content/vehicle-photo-credits.json"
 
 USER_AGENT = "MechDostAssetBot/1.0 (licensed asset pipeline)"
 WIDTHS = (640, 1280)
+THUMB_WIDTH = 160  # add-flow thumbnails (WebP only)
 CANVAS_RATIO = 0.625  # height / width (16:10)
 PAD = 0.06  # empty margin around the vehicle, fraction of the canvas width
 SOURCE_WIDTH = 2560  # Commons thumbnail width fetched (a standard thumbnail step; enough for the 1280 output)
@@ -253,6 +254,9 @@ def process(cache: Path, only: set[str] | None) -> int:
                                                               Image.Resampling.LANCZOS)
                 out.save(OUT_DIR / f"{slug}-{width}.webp", "WEBP", quality=80, method=6)
                 out.save(OUT_DIR / f"{slug}-{width}.avif", "AVIF", quality=55)
+            # 160 px thumbnail for the "Add vehicle" search rows and tiles (founder 2026-12-08); WebP only (~5 KB).
+            canvas.resize((THUMB_WIDTH, int(THUMB_WIDTH * CANVAS_RATIO)), Image.Resampling.LANCZOS).save(
+                OUT_DIR / f"{slug}-{THUMB_WIDTH}.webp", "WEBP", quality=78, method=6)
             sheet.append((slug, canvas.resize((480, 300), Image.Resampling.LANCZOS)))
         except Exception as exc:  # noqa: BLE001 - one bad photo must not stop the batch
             failures += 1

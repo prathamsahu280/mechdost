@@ -172,16 +172,20 @@ export function searchVehicleIndex(
     .map((r) => r.item);
 }
 
-/** The popular tiles of a scope: popular current models, the admin's order; "All" mixes the types (`POPULAR_MIX`). */
+/**
+ * The popular tiles of a scope: popular current models, the admin's order; "All" mixes the types (`POPULAR_MIX`).
+ * `prefer` (the web passes "has a reviewed photo") puts those first, so the tiles show real vehicles where we can.
+ */
 export function popularVehicles(
   items: readonly VehicleIndexItem[],
   scope: VehicleScope,
   mix: Readonly<Record<VehicleType, number>> = POPULAR_MIX,
+  prefer: (i: VehicleIndexItem) => boolean = () => false,
 ): VehicleIndexItem[] {
   const ordered = items
     .filter((i) => i.popular && !i.discontinued)
     .slice()
-    .sort((a, b) => a.sort - b.sort || a.name.localeCompare(b.name));
+    .sort((a, b) => Number(prefer(b)) - Number(prefer(a)) || a.sort - b.sort || a.name.localeCompare(b.name));
   if (scope !== 'all') return ordered.filter((i) => i.type === scope).slice(0, POPULAR_PER_SCOPE);
   const out: VehicleIndexItem[] = [];
   for (const type of ['2W', '3W', '4W'] as const) {

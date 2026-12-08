@@ -84,6 +84,8 @@ export const SETTINGS_CATEGORIES: readonly SettingsCategory[] = [
 const KEY_CATEGORY: Partial<Record<string, SettingsCategoryId>> = {
   // My Garage vehicle photos (2026-12-02) sit with the vehicle catalogue they are matched against.
   'garage.vehicle_photos_enabled': 'catalogue',
+  // Owners' own vehicle photos (2026-12-08) sit beside the catalogue photo switch.
+  'garage.own_photos_enabled': 'catalogue',
   // The bay lamp's pull cord (2026-12-04) sits beside the bay's photo switch.
   'garage.bay_light_cord': 'catalogue',
   // Small touches 4A (2026-12-04, a motion switch with its own key name) sits with the other motion switches.

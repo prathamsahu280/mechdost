@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronLeft, ChevronRight, Smartphone } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ImageIcon, Smartphone } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import {
   useEffect,
@@ -17,6 +17,8 @@ import { bayLightsSvg } from '@/lib/garage/bay-model';
 import { LAMP_WARM_MS, attachPullCord } from '@/lib/pull-cord';
 import { kmText, paintFor, vehicleKind } from '@/lib/garage/page-model';
 import type { GarageVehicleDto } from '@/lib/garage/types';
+import { pictureShown } from '@mechdost/shared/garage/vehicle-photo-codes';
+import { photoSrc as photoUrl } from '@/lib/photo-src';
 import { VehicleArt } from './g-art';
 
 /**
@@ -48,6 +50,18 @@ const reduced = () =>
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const path = () => window.location.pathname;
 const name = (v: GarageVehicleDto) => `${v.make} ${v.model}`;
+const LIVE = new Set(['framed', 'pending_cutout', 'cutout', 'cutout_failed']);
+
+/** The owner's own photo as the bay shows it (founder 2026-12-08, design § 4): cut-out on the floor, or a photo card. */
+interface OwnShown {
+  key: string;
+  mode: 'cutout' | 'framed';
+  src: string;
+  thumb: string;
+  face: 'left' | 'right';
+  g: number;
+  contact: readonly [number, number];
+}
 
 export function GBay({
   vehicles,
@@ -57,6 +71,8 @@ export function GBay({
   paintTick,
   photosOn,
   cordOn,
+  ownPhotosOn = false,
+  onPicture,
 }: {
   vehicles: GarageVehicleDto[];
   index: number;
@@ -69,6 +85,10 @@ export function GBay({
   photosOn: boolean;
   /** Admin switch `garage.bay_light_cord` (2026-12-04): the lamp is pulled by its cord and remembered here. */
   cordOn: boolean;
+  /** Admin switch `garage.own_photos_enabled` in real data mode: the owner's photo and the "Vehicle picture" tool. */
+  ownPhotosOn?: boolean;
+  /** Opens the Vehicle picture sheet for the shown vehicle. */
+  onPicture?: () => void;
 }) {
   const t = useTranslations('garage');
   const locale = useLocale();
@@ -170,11 +190,42 @@ export function GBay({
   }, [cordOn, hasVehicle]);
   const v = vehicles[index];
   if (!v) return null;
-  const shown = (x: GarageVehicleDto) => {
+  /** The fallback ladder (own cut-out, own photo, catalogue photo, drawing) with the owner's choice; a broken file
+   * falls one step down for this visit. */
+  const ladder = (x: GarageVehicleDto) => {
     const p = photoFor(x, photosOn);
-    return p && !broken.has(p.slug) ? p : null;
+    const cat = p && !broken.has(p.slug) ? p : null;
+    const o = ownPhotosOn && x.ownPhoto && LIVE.has(x.ownPhoto.status) ? x.ownPhoto : null;
+    const ownOk = o && !broken.has(`own:${o.id}`) ? o : null;
+    const pick = pictureShown({ source: x.pictureSource ?? 'auto', own: ownOk, hasCatalogue: cat !== null });
+    const own: OwnShown | null =
+      ownOk && (pick === 'own_cutout' || pick === 'own_full')
+        ? pick === 'own_cutout' && ownOk.cutoutUrl && ownOk.ground !== null
+          ? {
+              key: `own:${ownOk.id}`,
+              mode: 'cutout',
+              src: photoUrl(ownOk.cutoutUrl),
+              thumb: photoUrl(ownOk.thumbUrl),
+              face: ownOk.face,
+              g: ownOk.ground,
+              contact: ownOk.contact ?? [10, 10],
+            }
+          : {
+              key: `own:${ownOk.id}`,
+              mode: 'framed',
+              src: photoUrl(ownOk.largeUrl),
+              thumb: photoUrl(ownOk.thumbUrl),
+              face: ownOk.face,
+              g: 0.97,
+              contact: [10, 10],
+            }
+        : null;
+    return { own, cat: pick === 'catalogue' ? cat : null };
   };
+  const shown = (x: GarageVehicleDto) => ladder(x).cat;
+  const ownOf = (x: GarageVehicleDto) => ladder(x).own;
   const photo = shown(v);
+  const own = ownOf(v);
   const bayNo = String(index + 1).padStart(2, '0');
 
   const setVar = (el: HTMLElement | null, k: string, val: string) => {
@@ -210,7 +261,7 @@ export function GBay({
         setShutter('up');
         busy.current = false;
       };
-      if (next && shown(next)) {
+      if (next && (shown(next) || ownOf(next))) {
         lift.current = up;
         later(up, DECODE_MS);
       } else up();
@@ -342,15 +393,16 @@ export function GBay({
   }
 
   // The vehicle drives in nose first: from the right when it faces left, else from the left (the drawings face right).
-  const fromRight = photo?.face === 'left';
+  const fromRight = (own ?? photo)?.face === 'left';
+  const stage = own ?? photo;
   const vehStyle = {
     '--from': fromRight ? '130%' : '-130%',
     '--dip': fromRight ? '-0.9deg' : '0.9deg',
-    ...(photo
+    ...(stage
       ? {
-          '--g': String(photo.g),
-          '--cl': `${String(photo.contact[0])}%`,
-          '--cr': `${String(photo.contact[1])}%`,
+          '--g': String(stage.g),
+          '--cl': `${String(stage.contact[0])}%`,
+          '--cr': `${String(stage.contact[1])}%`,
         }
       : {}),
   } as CSSProperties;
@@ -405,17 +457,28 @@ export function GBay({
           ref={veh}
           className="gb-veh"
           data-consistency-exempt="vehicle photo or drawing (illustration)"
-          data-art={photo ? undefined : ''}
+          data-art={stage ? undefined : ''}
           data-roll={rollNow ? '' : undefined}
           style={vehStyle}
           // A saved paint repaints the drawing only; a photo never remounts (and never replays its roll-in) for it.
-          key={photo ? `${v.id}-photo` : `${v.id}-${String(paintTick)}`}
+          key={own ? `${v.id}-${own.key}` : photo ? `${v.id}-photo` : `${v.id}-${String(paintTick)}`}
           onAnimationEnd={(e) => {
             if (e.target === e.currentTarget) setRolling(null);
           }}
         >
           <div className="gb-rig">
-            {photo ? (
+            {own ? (
+              <OwnStage
+                own={own}
+                alt={`${t('g_photoYours')}: ${name(v)}`}
+                flicker={flicker}
+                onLoaded={() => lift.current?.()}
+                onFailed={() => {
+                  setBroken((b) => new Set(b).add(own.key));
+                  lift.current?.();
+                }}
+              />
+            ) : photo ? (
               <PhotoStage
                 photo={photo}
                 u={`bay${String(index)}`}
@@ -520,7 +583,9 @@ export function GBay({
 
       <div className="gb-under">
         <p className="gb-credit">
-          {photo ? (
+          {own ? (
+            t('g_photoYours')
+          ) : photo ? (
             <a
               href={photo.credit.pageUrl}
               target="_blank"
@@ -537,6 +602,17 @@ export function GBay({
             </a>
           ) : null}
         </p>
+        {ownPhotosOn && onPicture ? (
+          <button
+            type="button"
+            className="gb-tool g-press"
+            onClick={onPicture}
+            data-track="garage_picture_open"
+          >
+            <ImageIcon aria-hidden="true" className="size-4" />
+            {t('g_picTitle')}
+          </button>
+        ) : null}
         {'DeviceOrientationEvent' in window ? (
           <button
             type="button"
@@ -566,11 +642,12 @@ export function GBay({
           <ul className="gb-rail" aria-label={t('g_railLabel')}>
             {vehicles.map((x, k) => {
               const ph = shown(x);
+              const mine = ownOf(x);
               return (
                 <li key={x.id}>
                   <button
                     type="button"
-                    aria-current={k === index}
+                    aria-current={k === index ? 'true' : undefined}
                     onClick={() => {
                       go(k, 'rail');
                     }}
@@ -580,7 +657,17 @@ export function GBay({
                       aria-hidden="true"
                       data-consistency-exempt="vehicle thumbnail (illustration)"
                     >
-                      {ph ? (
+                      {mine ? (
+                        <img
+                          src={mine.thumb}
+                          alt=""
+                          width={320}
+                          height={200}
+                          loading="lazy"
+                          decoding="async"
+                          className="object-cover"
+                        />
+                      ) : ph ? (
                         <img
                           src={`/vehicles/${ph.slug}-640.webp`}
                           alt=""
@@ -673,6 +760,74 @@ function PhotoStage({
         aria-hidden="true"
         dangerouslySetInnerHTML={{ __html: bayLightsSvg(u, { ...photo.lights, g: photo.g }) }}
       />
+    </>
+  );
+}
+
+/**
+ * The owner's own photo on the bay floor (founder 2026-12-08, design § 4): a cut-out uses the catalogue photos' stage
+ * (16:10 canvas, ground line, contact shadow, reflection, sheen and lamp-off shade masked by its alpha; no lamp beams,
+ * since we do not know where its lamps are); without a cut-out it is a pinned photo card on the same floor line.
+ */
+function OwnStage({
+  own,
+  alt,
+  flicker,
+  onLoaded,
+  onFailed,
+}: {
+  own: OwnShown;
+  alt: string;
+  flicker: number;
+  onLoaded: () => void;
+  onFailed: () => void;
+}) {
+  const holder = useRef<HTMLSpanElement>(null);
+  if (own.mode === 'framed')
+    return (
+      <>
+        <span className="gb-contact" aria-hidden="true" />
+        <span className="gb-photo gb-framed">
+          <img
+            src={own.src}
+            alt={alt}
+            width={1280}
+            height={800}
+            decoding="async"
+            draggable={false}
+            onLoad={onLoaded}
+            onError={onFailed}
+          />
+        </span>
+      </>
+    );
+  return (
+    <>
+      <span className="gb-refl" aria-hidden="true">
+        <img src={own.src} alt="" width={1280} height={800} decoding="async" draggable={false} />
+      </span>
+      <span className="gb-contact" aria-hidden="true" ref={holder} />
+      <span className="gb-photo">
+        <img
+          src={own.src}
+          alt={alt}
+          width={1280}
+          height={800}
+          decoding="async"
+          draggable={false}
+          onLoad={(e) => {
+            const box = holder.current?.closest<HTMLElement>('.gb-veh');
+            if (box) {
+              box.style.setProperty('--mask', `url("${e.currentTarget.currentSrc}")`);
+              box.setAttribute('data-masked', '');
+            }
+            onLoaded();
+          }}
+          onError={onFailed}
+        />
+      </span>
+      <span className="gb-sheen" aria-hidden="true" key={`sheen-${String(flicker)}`} />
+      <span className="gb-shade-layer" aria-hidden="true" />
     </>
   );
 }

@@ -1,3 +1,4 @@
+import type { OwnVehiclePhotoDto, PictureSource } from '@mechdost/shared/garage';
 /**
  * My Garage data shapes the screens read (design 2026-11-29): the view model. The codes (paper kinds, statuses,
  * sources, vehicle type and fuel) are the shared ones; the server answer is checked with the shared Zod schemas and
@@ -164,6 +165,10 @@ export interface GarageVehicleDto {
   reminders: ReminderDto[];
   cost: GarageCostDto;
   reminderPrefs: ReminderPrefsDto;
+  /** The owner's picture choice (founder 2026-12-08); absent in the browser demo = `auto`. */
+  pictureSource?: PictureSource;
+  /** The owner's own photo (signed 10-minute links); absent or null when there is none. */
+  ownPhoto?: OwnVehiclePhotoDto | null;
 }
 
 export interface GarageDto {
@@ -176,6 +181,8 @@ export interface GarageDto {
   vehiclePhotos: boolean;
   /** Admin switch `garage.bay_light_cord` (2026-12-04, pull cord 8A): the bay lamp is pulled by its cord. */
   bayLightCord: boolean;
+  /** Admin switch `garage.own_photos_enabled` (2026-12-08): owners may add their own vehicle photo (API mode only). */
+  ownPhotos?: boolean;
 }
 
 /** What the Add/edit paper form sends. */

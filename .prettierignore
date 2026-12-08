@@ -13,3 +13,4 @@ playwright-report/
 apps/web/public/vendor/
 .playwright-mcp/
 .claude/worktrees/
+apps/web/src/content/vehicle-index-demo.json

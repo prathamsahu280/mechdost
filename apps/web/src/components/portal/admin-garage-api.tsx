@@ -5,22 +5,24 @@ import { useEffect, useRef, useState } from 'react';
 import { useAdminPermissions } from '@/lib/use-admin-permissions';
 import { AdminGarageFlags } from './admin-garage-flags';
 import { AdminGarageOdometer } from './admin-garage-odometer';
+import { AdminGaragePhotos } from './admin-garage-photos';
 import { AdminGarageParts } from './admin-garage-parts';
 import { AdminGaragePapers } from './admin-garage-papers';
 import { portalPrimary, portalQuiet } from './portal-styles';
 
-type Tab = 'flags' | 'odometer' | 'parts' | 'papers';
+type Tab = 'flags' | 'odometer' | 'photos' | 'parts' | 'papers';
 /** The permission each tab needs (the API checks it on every call; this only hides what would be refused). */
 const TAB_PERMISSION: Record<Tab, string> = {
   flags: 'garage:review',
   odometer: 'garage:review',
+  photos: 'garage:review',
   parts: 'garage:manage',
   papers: 'garage:manage',
 };
-const TABS: readonly Tab[] = ['flags', 'odometer', 'parts', 'papers'];
+const TABS: readonly Tab[] = ['flags', 'odometer', 'photos', 'parts', 'papers'];
 
 /**
- * Admin → My Garage (spec 08, spec 01, 2026-11-29): four tabs. The two review queues (owner flags, suspect odometer
+ * Admin → My Garage (spec 08, spec 01, 2026-11-29): five tabs (Owner photos since 2026-12-08). The two review queues (owner flags, suspect odometer
  * readings) need `garage:review` (super admin, operations manager, support agent); the parts catalogue and the paper
  * reminder days need `garage:manage` (super admin, catalogue manager). A person sees the tabs they can use. Every
  * decision is announced in one polite status line that takes focus, since the row that held the action leaves the list.
@@ -72,6 +74,7 @@ export function AdminGarageApi() {
       </p>
       {tab === 'flags' ? <AdminGarageFlags onNotice={announce} /> : null}
       {tab === 'odometer' ? <AdminGarageOdometer onNotice={announce} /> : null}
+      {tab === 'photos' ? <AdminGaragePhotos onNotice={announce} /> : null}
       {tab === 'parts' ? <AdminGarageParts onNotice={announce} /> : null}
       {tab === 'papers' ? <AdminGaragePapers onNotice={announce} /> : null}
     </div>

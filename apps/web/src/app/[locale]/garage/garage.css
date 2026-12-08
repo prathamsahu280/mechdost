@@ -2292,3 +2292,381 @@ dialog.g-sheet::backdrop {
     opacity: 0;
   }
 }
+
+/* ── Add vehicle v2 (founder 2026-12-08, design 2026-12-08 § 1): FIND / CONFIRM / CUSTOM ──────────────────────── */
+/* An error inside a sheet keeps its colour (`.g-sheet-in p` set every paragraph soft grey, keyboard review 2026-12-08). */
+.g-sheet-in .g-err {
+  color: var(--g-bad);
+}
+/* Wide variant of the sheet: full height on phones (the list is the sheet body, no popup), 760 px dialog on desktop. */
+.g-sheet-in[data-wide] {
+  max-width: 760px;
+  /* A column, so the footer with "Park in bay" sits at the bottom of the sheet even when the content is short. */
+  display: flex;
+  flex-direction: column;
+  scroll-padding-bottom: 150px;
+}
+@media (width < 640px) {
+  .g-sheet-in[data-wide] {
+    min-height: min(92dvh, calc(var(--g-vvh, 100dvh) - 8px));
+    max-height: min(92dvh, calc(var(--g-vvh, 100dvh) - 8px));
+  }
+}
+@media (min-width: 640px) {
+  .g-sheet-in[data-wide] {
+    width: min(760px, 92vw);
+    max-height: 86vh;
+    min-height: min(640px, 86vh);
+  }
+}
+.g-add-head {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 8px;
+}
+.g-add-head h3 {
+  text-align: center;
+}
+.g-add-head > :first-child:empty {
+  width: 44px;
+}
+.g-link-btn {
+  min-height: 44px;
+  min-width: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px;
+  border-radius: 12px;
+  font-weight: 700;
+  color: var(--g-text);
+}
+
+/* The studio floor every thumbnail stands on (same floor as the bay, so the list already looks like the garage). */
+.g-thumb {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 10;
+  border-radius: 12px;
+  overflow: hidden;
+  background:
+    radial-gradient(
+      ellipse 70% 22% at 50% 86%,
+      color-mix(in srgb, var(--g-text) 16%, transparent),
+      transparent 70%
+    ),
+    linear-gradient(
+      180deg,
+      var(--g-panel2) 0 62%,
+      color-mix(in srgb, var(--g-panel2) 70%, var(--g-edge2)) 100%
+    );
+}
+.g-thumb img,
+.g-thumb svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.g-thumb[data-art] svg {
+  inset: 12% 8% 8%;
+  width: 84%;
+  height: 80%;
+  opacity: 0.55;
+  filter: grayscale(1);
+}
+.g-thumb[data-own] img {
+  object-fit: cover;
+}
+
+.g-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.g-search > svg {
+  position: absolute;
+  left: 14px;
+  color: var(--g-soft);
+  pointer-events: none;
+}
+.g-search input {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 15px;
+  border: 1px solid var(--g-edge2);
+  background: var(--g-panel2);
+  padding: 0 48px 0 42px;
+  font-size: 17px;
+  color: var(--g-text);
+  /* 3:1 boundary for the field (WCAG 1.4.11) in both themes. */
+  border-color: var(--g-soft);
+}
+.g-search input::-webkit-search-cancel-button {
+  display: none;
+}
+.g-search .g-clear {
+  position: absolute;
+  right: 2px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  color: var(--g-soft);
+}
+.g-scope {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+.g-scope .g-opt {
+  flex: none;
+}
+/* Selected scope chip: a tick as well as the colour (WCAG 1.4.1). */
+.g-scope .g-opt[aria-checked='true']::before {
+  content: '✓ ';
+}
+.g-scope .g-opt[aria-checked='true'] {
+  font-weight: 800;
+  border-color: var(--g-lamp);
+  background: color-mix(in srgb, var(--g-lamp) 12%, transparent);
+  box-shadow: inset 0 0 0 1px var(--g-lamp);
+}
+.g-find-sub {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--g-soft);
+}
+.g-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+@media (min-width: 390px) {
+  .g-tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 640px) {
+  .g-tiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.g-tile {
+  width: 100%;
+  min-height: 96px;
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  padding: 6px 6px 8px;
+  border-radius: 15px;
+  border: 1px solid var(--g-edge);
+  background: var(--g-panel);
+  color: var(--g-text);
+  text-align: left;
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1.2;
+}
+.g-tile span:last-child {
+  text-wrap: balance;
+  padding-inline: 2px;
+}
+.g-results {
+  display: grid;
+  gap: 4px;
+}
+.g-row {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 6px 8px;
+  border-radius: 15px;
+  cursor: pointer;
+}
+.g-row:hover {
+  background: var(--g-panel2);
+}
+.g-row[aria-selected='true'] {
+  background: var(--g-panel2);
+  box-shadow: inset 0 0 0 2px var(--g-lamp);
+}
+.g-row b {
+  display: block;
+  font-weight: 800;
+  text-wrap: balance;
+}
+.g-row small {
+  display: block;
+  color: var(--g-soft);
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.g-row-custom {
+  grid-template-columns: 44px minmax(0, 1fr);
+  font-weight: 700;
+}
+.g-row-custom > span:first-child {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--g-panel2);
+}
+
+/* CONFIRM: picture and choices; the footer stays on screen with the one primary button. */
+.g-confirm {
+  display: grid;
+  gap: 16px;
+}
+@media (min-width: 1024px) {
+  .g-confirm {
+    grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+.g-confirm .g-thumb {
+  border-radius: 18px;
+}
+.g-confirm-name {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.g-confirm-name b {
+  font: 800 20px/1.2 var(--font-heading);
+  text-wrap: balance;
+}
+.g-disclose {
+  width: 100%;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 4px;
+  font-weight: 700;
+  color: var(--g-text);
+  text-align: left;
+}
+.g-disclose svg {
+  transition: transform 0.15s;
+}
+.g-disclose[aria-expanded='true'] svg {
+  transform: rotate(90deg);
+}
+.g-sheet-in[data-wide]::before {
+  align-self: center;
+  flex: none;
+}
+.g-add-foot {
+  position: sticky;
+  bottom: calc(-22px - env(safe-area-inset-bottom, 0px));
+  /* auto on top: the footer sits at the bottom of the sheet even when the content is short. */
+  margin: auto calc(-1 * max(18px, env(safe-area-inset-left, 0px))) 0;
+  padding: 12px max(18px, env(safe-area-inset-left, 0px)) calc(14px + env(safe-area-inset-bottom, 0px));
+  background: var(--g-sheet-bg);
+  border-top: 1px solid var(--g-edge);
+  display: grid;
+  gap: 8px;
+}
+@media (min-width: 640px) {
+  .g-add-foot {
+    border-radius: 0 0 24px 24px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .g-step-in {
+    animation: g-step-in 0.22s ease-out;
+  }
+}
+@keyframes g-step-in {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+}
+
+/* Own photo (design § 3): preview at 16:10, the vehicle pinned as a photo card. */
+.g-own-pick {
+  display: grid;
+  gap: 10px;
+}
+.g-own-pick .g-thumb {
+  max-width: 420px;
+}
+.g-file {
+  position: relative;
+}
+.g-file input[type='file'] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.g-file:focus-within {
+  outline: 2px solid var(--g-lamp);
+  outline-offset: 2px;
+  border-radius: 16px;
+}
+.g-pics {
+  display: grid;
+  gap: 8px;
+}
+.g-pic {
+  display: grid;
+  grid-template-columns: 20px 96px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  min-height: 72px;
+  padding: 6px;
+  border-radius: 15px;
+  border: 1px solid var(--g-edge2);
+  background: var(--g-panel);
+  font-weight: 700;
+}
+.g-pic:has(input:checked) {
+  border-color: var(--g-lamp);
+  box-shadow: inset 0 0 0 1px var(--g-lamp);
+}
+.g-pic:has(input:focus-visible) {
+  outline: 2px solid var(--g-lamp);
+  outline-offset: 2px;
+}
+/* The native radio stays visible: the choice is shown by its dot, not by the border colour alone. */
+.g-pic input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--g-lamp);
+}
+@media (forced-colors: active) {
+  .g-row[aria-selected='true'],
+  .g-scope .g-opt[aria-checked='true'],
+  .g-pic:has(input:checked) {
+    outline: 2px solid CanvasText;
+  }
+}
+
+/* The owner's photo in the bay without a cut-out: a pinned photo card on the same 16:10 canvas, floor line and
+   contact shadow as a cut-out (design § 4.5); the lamp-off shade dims it, the sheen is left out (it masks by alpha). */
+.gb-framed img {
+  object-fit: cover;
+  border-radius: 20px;
+  -webkit-mask-image: radial-gradient(ellipse 75% 70% at 50% 55%, #000 60%, transparent 100%);
+  mask-image: radial-gradient(ellipse 75% 70% at 50% 55%, #000 60%, transparent 100%);
+  transition: filter 0.45s ease;
+}
+.gb[data-off] .gb-framed img {
+  filter: brightness(0.4);
+}

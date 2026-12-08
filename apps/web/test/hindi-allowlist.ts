@@ -84,6 +84,9 @@ const VEHICLE_MODELS = [
   'Royal',
   'Enfield',
   'Shine',
+  // The add-vehicle search placeholder's examples (founder 2026-12-08): Mahindra Thar, Piaggio Ape.
+  'Thar',
+  'Ape',
 ] as const;
 
 /** Units and technical tokens Indian shoppers read in Latin script. */

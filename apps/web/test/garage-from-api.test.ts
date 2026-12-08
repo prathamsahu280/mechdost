@@ -27,6 +27,8 @@ const api: GarageDto = {
     odometerAt: '2026-11-25T08:00:00.000Z',
     isPrimary: true,
     version: 3,
+    pictureSource: 'auto',
+    ownPhoto: null,
   },
   score: {
     total: 55,
