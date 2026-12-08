@@ -366,7 +366,7 @@ const cardSelect = (locale: CatalogueLocale): SQL => sql`pg.id, pg.slug,
   pg.vehicle_types, pg.mrp_from, pg.mrp_varies, pg.size_count,
   pg.price, pg.sku, pg.mrp, pg.net_qty, pg.net_unit, pg.shipping, pg.lead_days, pg.sort_key_text,
   ph.photo_path, ${localisedPair(sql`ph.photo_alt`, sql`ph.photo_alt_hi`, locale, 'photo_alt')},
-  ph.photo_width, ph.photo_height, ph.photo_lqip, rv.rating_avg, rv.rating_count`;
+  ph.photo_width, ph.photo_height, ph.photo_lqip, ph.photo_cdn, rv.rating_avg, rv.rating_count`;
 
 /** First photo and approved-review rating for the rows of `page` (joined after the page is cut). */
 const cardExtras = sql`
