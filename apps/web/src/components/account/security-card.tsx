@@ -5,7 +5,12 @@ import { useEffect, useRef, useState, type ReactNode, type SyntheticEvent } from
 import { PasswordField } from '../auth/password-field';
 import { PASSWORD_MAX, PASSWORD_MIN } from '@/demo/passwords';
 import { track } from '@/lib/analytics';
-import { validatePasswordChange, type ChangeFail, type ChangeInvalid } from '@/lib/auth/password-change';
+import {
+  validatePasswordChange,
+  wantsSignOutOthers,
+  type ChangeFail,
+  type ChangeInvalid,
+} from '@/lib/auth/password-change';
 import { announceDevicesChanged } from '@/lib/devices-changed';
 import { useStaffResignIn } from '../auth/staff-resign-in-card';
 
@@ -41,11 +46,17 @@ export function SecurityCard({
   context,
   after,
   staffResign,
+  forceSignOutOthers,
   level = 2,
 }: {
   context: { phone?: string; email?: string; name?: string };
   after?: ReactNode;
   staffResign?: { changed: string; action: string };
+  /**
+   * Staff page (security review 2026-12-08): a password change always signs the other devices out; the box is hidden
+   * and `note` says so. Customers keep the choice (off unless ticked, founder 2026-11-29).
+   */
+  forceSignOutOthers?: { note: string };
   /** 3 inside Admin → My account (the section title is the h2); its blocks go one level down too. */
   level?: 2 | 3;
 }) {
@@ -112,7 +123,7 @@ export function SecurityCard({
     setBusy(true);
     setOutcome('idle');
     const client = await import('@/lib/auth/firebase-client');
-    const signOutOthers = data.get('signOutOthers') === 'on';
+    const signOutOthers = wantsSignOutOthers(Boolean(forceSignOutOthers), data.get('signOutOthers'));
     const res = await client.changePassword(locale, input.current, input.next, signOutOthers);
     setBusy(false);
     if (res.ok) {
@@ -166,24 +177,28 @@ export function SecurityCard({
           autoComplete="new-password"
           error={err('confirm')}
         />
-        <div className="mt-4">
-          <label className="flex min-h-11 cursor-pointer items-start gap-3 text-sm font-bold text-ink">
-            <input
-              type="checkbox"
-              name="signOutOthers"
-              checked={others}
-              onChange={(e) => {
-                setOthers(e.target.checked);
-              }}
-              aria-describedby="security-others-help"
-              className="mt-0.5 size-5 shrink-0 accent-accent-button"
-            />
-            <span>{t('pwSignOutOthers')}</span>
-          </label>
-          <p id="security-others-help" className="ml-8 max-w-prose text-sm font-normal text-muted">
-            {others ? t('pwOthersHelp') : t('pwKeepHelp')}
-          </p>
-        </div>
+        {forceSignOutOthers ? (
+          <p className="mt-4 max-w-prose text-sm text-muted">{forceSignOutOthers.note}</p>
+        ) : (
+          <div className="mt-4">
+            <label className="flex min-h-11 cursor-pointer items-start gap-3 text-sm font-bold text-ink">
+              <input
+                type="checkbox"
+                name="signOutOthers"
+                checked={others}
+                onChange={(e) => {
+                  setOthers(e.target.checked);
+                }}
+                aria-describedby="security-others-help"
+                className="mt-0.5 size-5 shrink-0 accent-accent-button"
+              />
+              <span>{t('pwSignOutOthers')}</span>
+            </label>
+            <p id="security-others-help" className="ml-8 max-w-prose text-sm font-normal text-muted">
+              {others ? t('pwOthersHelp') : t('pwKeepHelp')}
+            </p>
+          </div>
+        )}
         <p
           id="security-pw-status"
           role="status"

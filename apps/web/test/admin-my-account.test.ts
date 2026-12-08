@@ -11,6 +11,7 @@ import { ADMIN_SECTION_ACCESS, adminSectionsFor } from '@mechdost/shared/admin-a
 import { CLIENT_EVENT_SCHEMAS } from '@mechdost/shared/analytics';
 import type { MyAccess } from '@mechdost/shared/staff-account';
 import { ADMIN_NAV_GROUPS } from '../src/lib/admin-nav-groups';
+import { wantsSignOutOthers } from '../src/lib/auth/password-change';
 import { accessRows, accessViewedProps, signInParts } from '../src/lib/my-access';
 import { ALL_ADMIN_SECTIONS } from '../src/lib/sections';
 
@@ -114,5 +115,26 @@ describe('reused customer cards on the staff page', () => {
     const layout = src('app/[locale]/admin/layout.tsx');
     for (const ns of ['staffAccount', 'devices', 'accountApi', 'gstStates', 'account', 'auth', 'adminPeople'])
       expect(layout, ns).toContain(`'${ns}'`);
+  });
+});
+
+describe('staff password change signs the other devices out (security review 2026-12-08)', () => {
+  it('forced: always true, whatever the form says; customers: only when the box is ticked', () => {
+    expect(wantsSignOutOthers(true, null)).toBe(true);
+    expect(wantsSignOutOthers(true, 'off')).toBe(true);
+    expect(wantsSignOutOthers(false, 'on')).toBe(true);
+    expect(wantsSignOutOthers(false, null)).toBe(false);
+  });
+
+  it('the staff page forces it and the card hides the box then, with a note instead', () => {
+    const security = src('components/account/security-card.tsx');
+    expect(security).toMatch(
+      /wantsSignOutOthers\(Boolean\(forceSignOutOthers\), data\.get\('signOutOthers'\)\)/,
+    );
+    expect(security).toMatch(/forceSignOutOthers \? \(/);
+    const screen = src('components/portal/admin-my-account.tsx');
+    expect(screen).toMatch(/forceSignOutOthers=\{\{ note: t\('pwOthersForced'\) \}\}/);
+    // The customer page keeps the choice.
+    expect(src('components/account/customer-profile.tsx')).not.toContain('forceSignOutOthers');
   });
 });

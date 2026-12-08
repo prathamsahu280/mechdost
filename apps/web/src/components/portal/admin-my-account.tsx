@@ -54,6 +54,8 @@ export function AdminMyAccount() {
             context={context}
             level={3}
             staffResign={{ changed: t('pwChangedStaff'), action: t('pwResign') }}
+            // A staff password change ends every other session too (security review 2026-12-08).
+            forceSignOutOthers={{ note: t('pwOthersForced') }}
           />
         )}
       />

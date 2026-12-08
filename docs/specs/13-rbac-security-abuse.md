@@ -318,3 +318,8 @@ Earlier sign-ins without the claim are not listed and are ended only by "Sign ou
 grant (withheld for a missing phone-code step → 403 STAFF_2FA_REQUIRED; no staff grant → 404), `me_access` 30/min per
 user, `private, no-store`. Device sign-outs (`/v1/me/devices/{id}/sign-out`, `/sign-out-others`) now call
 `cache.invalidateUser` so an ended staff session is refused on the next request on that instance.
+
+Follow-ups of the same review (2026-12-08): `SessionCache.generation` / `setIfCurrent` (a load that raced an
+invalidation is not cached); `POST /v1/me/devices/current/sign-out` invalidates too; a staff sign-in without a device
+row is refused (503); a staff password change always sets `signOutOthers`. Phone-only staff sessions using `/v1/me*`
+without staff powers are accepted; refusing deletion requests from staff accounts on the server is a follow-up.

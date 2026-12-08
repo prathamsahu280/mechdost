@@ -68,6 +68,9 @@ export function authenticate(
       // user per period (security review 2026-11-14: no route checked it before).
       if (!checkRevoked) await verifyOrThrow(deps.verifier, token, true);
       const user = await ensureUser(deps.db, identity);
+      // Read before the session row, grants and blocks: if a sign-out or role change invalidates this person while
+      // they load, the result is answered once but not cached (security review 2026-12-08).
+      const generation = cache.generation(user.id);
       // After the profile row, the rest of the session load runs side by side (sign-in speed, 2026-12-02): the first
       // request after every sign-in comes here. Grants wait for the applicant link, which may add a shop grant.
       const grantsLoad = (async () => {
@@ -103,7 +106,7 @@ export function authenticate(
         sessionLoad,
       ]);
       session = { user, grants, blocks, sessionId };
-      cache.set(key, session);
+      cache.setIfCurrent(key, session, generation);
     }
     if (session.user.status !== 'active')
       throw Forbidden('ACCOUNT_DEACTIVATED', 'This account is not active');

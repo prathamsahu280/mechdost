@@ -50,3 +50,11 @@ export function changeFailFor(code: string | undefined): ChangeFail {
       return 'unavailable';
   }
 }
+
+/**
+ * Whether a password change also signs the other devices out: the person's choice (the box), or always on the staff
+ * page (security review 2026-12-08: a staff password change must end every other staff session).
+ */
+export function wantsSignOutOthers(forced: boolean, boxValue: FormDataEntryValue | null): boolean {
+  return forced || boxValue === 'on';
+}

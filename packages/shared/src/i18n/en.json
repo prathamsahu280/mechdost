@@ -5536,6 +5536,7 @@
     "phoneNoteStaff": "Your console sign-in code comes to this number, so it cannot be changed here.",
     "pwChangedStaff": "Password changed. Sign in again with the new password and the phone code to keep working in the console.",
     "pwResign": "Sign in again",
+    "pwOthersForced": "Your other devices are signed out too: they will need the new password and the phone code.",
     "notificationsTitle": "Notifications",
     "notificationsHelp": "Choose which updates reach you on this device.",
     "notificationsLink": "Notification choices"
