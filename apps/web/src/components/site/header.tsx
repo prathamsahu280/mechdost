@@ -1,4 +1,4 @@
-import { Package, Search, ShoppingCart, UserRound, Wrench } from 'lucide-react';
+import { Package, Search, ShoppingCart, Star, UserRound, Wrench } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { CATEGORY_KEYS, CATEGORY_SLUGS } from '@/demo/categories';
 import { LocalLink } from '../ui/local-link';
@@ -6,6 +6,7 @@ import { AccountMenu, type AccountMenuCopy } from '../auth/account-menu';
 import { Bell } from '../notices/bell';
 import type { BellCopy } from '../notices/bell-copy';
 import { CartPill } from '../commerce/cart-pill';
+import { MechanicChip, type MechanicChipCopy } from './mechanic-chip';
 import { NavLinks, type NavItem } from './nav-links';
 import type { SearchData } from './search-data';
 import { SearchTrigger } from './search-trigger';
@@ -238,7 +239,21 @@ export function Header({
   const c = useTranslations('chrome');
   const lang = useTranslations('language');
   const theme = useTranslations('theme');
+  const card = useTranslations('ustaad.card');
   const locale = useLocale();
+  const levelNames = Object.fromEntries(
+    (['apprentice', 'ustaad_pending', 'naya', 'pakka', 'bada', 'master'] as const).map((l) => [
+      l,
+      card(`level_${l}`),
+    ]),
+  );
+  const chipCopy: MechanicChipCopy = {
+    full: c('mxChip', { level: '{level}', hunar: '{hunar}' }),
+    label: c('mxChipLabel', { level: '{level}', hunar: '{hunar}' }),
+    join: c('mxChipJoin'),
+    joinShort: c('mxChipJoinShort'),
+    levels: levelNames,
+  };
   const prefix = locale === 'hi' ? '/hi' : '';
   // The bell's strings travel as props (no i18n runtime in the browser); `{count}` is filled in there.
   const bellCopy: BellCopy = {
@@ -284,6 +299,10 @@ export function Header({
     myAccount: c('menuMyAccount'),
     staffExpired: c('menuStaffExpired'),
     mechanics: c('menuMechanics'),
+    mxMyCard: c('menuMyCard'),
+    mxJobs: c('menuJobs'),
+    mxLevel: c('mxChip', { level: '{level}', hunar: '{hunar}' }),
+    mxLevels: levelNames,
     dark: theme('toggle'),
     language: lang('switch'),
     signOut: auth('signOut'),
@@ -315,6 +334,14 @@ export function Header({
               icon={searchIcon}
             />
             <Bell copy={bellCopy} locale={locale} />
+            {/* Mechanic mode (founder 2026-12-08, PROPOSED): the level chip; its slot exists only for a mechanic. */}
+            <div className="mx-only order-2 hidden min-w-[68px] min-[360px]:flex nav:order-none nav:min-w-[150px]">
+              <MechanicChip
+                locale={locale}
+                copy={chipCopy}
+                star={<Star aria-hidden="true" size={16} strokeWidth={2.2} />}
+              />
+            </div>
             <div className="order-2 empty:hidden nav:order-none">
               <AccountMenu
                 prefix={prefix}

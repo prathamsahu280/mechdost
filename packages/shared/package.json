@@ -45,6 +45,7 @@
     "./error-scrub": "./src/error-scrub.ts",
     "./settings": "./src/settings.ts",
     "./motion-switches": "./src/motion-switches.ts",
+    "./mechanic-mode": "./src/mechanic-mode.ts",
     "./devices": "./src/devices.ts",
     "./staff-account": "./src/staff-account.ts",
     "./growth": "./src/growth.ts",

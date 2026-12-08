@@ -1532,6 +1532,27 @@ html:not([data-partner~='mechanic']) .tab-member-only {
 html[data-partner~='workshop']:not([data-partner~='mechanic']) .net-hide-workshop {
   display: none;
 }
+/* Mechanic mode (founder 2026-12-08, PROPOSED; spec 23 § 4c, `lib/mechanic-mode.ts`). `html[data-mx="a|b|c"]` is
+   written by the locale layout while the admin switch `site.mechanic_mode` is on; `data-partner~='mechanic'` comes from
+   the pre-paint partner hint (members and approved mechanics). Hidden links stay reachable by URL, footer and search.
+   Only `display: none` is ever set, so a shown element keeps its own utility classes. */
+html[data-mx][data-partner~='mechanic'] .mx-hide,
+html:not([data-mx]) .mx-only,
+html:not([data-partner~='mechanic']) .mx-only,
+html[data-mx='b'][data-partner~='mechanic'] .mx-hide-bc,
+html[data-mx='c'][data-partner~='mechanic'] .mx-hide-bc,
+html[data-mx='c'][data-partner~='mechanic'] .mx-hide-c,
+html:not([data-mx='b']) .mx-only-b,
+html:not([data-mx='c']) .mx-only-c,
+html:not([data-partner~='mechanic']) .mx-only-b,
+html:not([data-partner~='mechanic']) .mx-only-c {
+  display: none !important;
+}
+/* The dock drops "SOS" in mechanic mode: the five-tab grid becomes four equal tabs. */
+html[data-mx][data-partner~='mechanic'] [data-dock-five] {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.25rem;
+}
 
 html[data-partner] .pp-out,
 html:not([data-partner]) .pp-in,

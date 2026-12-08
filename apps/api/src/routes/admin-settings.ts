@@ -8,6 +8,7 @@ import {
   saveOperationalSetting,
 } from '@mechdost/db/repo';
 import { can } from '@mechdost/shared/rbac';
+import { isMechanicModeKey } from '@mechdost/shared/mechanic-mode';
 import { isMotionSwitchKey } from '@mechdost/shared/motion-switches';
 import { isCoinSettingKey, SETTING_KEYS } from '@mechdost/shared/settings';
 import { Forbidden } from '../errors';
@@ -165,8 +166,10 @@ export function adminSettingsRoutes(deps: AppDeps, cache: SessionCache) {
         expectedVersion: b.version,
         staffUserId: c.get('auth').user.id,
       });
-      // Motion switches ride on the website's cached locale layout (`site-layout` tag): refresh it now, not in 60 s.
-      if (isMotionSwitchKey(c.req.valid('param').key)) await revalidateWeb(deps, ['site-layout']);
+      // Motion switches and mechanic mode ride on the website's cached locale layout (`site-layout` tag): refresh it
+      // now, not in 60 s.
+      const saved = c.req.valid('param').key;
+      if (isMotionSwitchKey(saved) || isMechanicModeKey(saved)) await revalidateWeb(deps, ['site-layout']);
       return c.json(r, 200);
     })
     .openapi(clear, async (c) => {

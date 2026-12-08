@@ -177,7 +177,8 @@ describe('surfaces', () => {
 
   it("footer swaps each held kind's apply link for its dashboard", () => {
     const footer = src('components/site/footer.tsx');
-    expect(footer).toMatch(/className=\{`pp-hide-\$\{link\.kind\}`\}/);
+    // Mechanic mode (2026-12-08) appends ` mx-hide` to the seller and workshop rows.
+    expect(footer).toMatch(/className=\{`pp-hide-\$\{link\.kind\}/);
     expect(footer).toMatch(/className=\{`pp-show-\$\{link\.kind\}`\}/);
     expect(footer).toMatch(/data-track=\{`footer_partner_dashboard_\$\{link\.kind\}`\}/);
   });

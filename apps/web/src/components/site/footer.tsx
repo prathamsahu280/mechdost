@@ -68,7 +68,22 @@ export function Footer({ roadside = false }: { roadside?: boolean }) {
     </span>
   );
 
-  const columns: { id: string; title: string; links: FooterLink[] }[] = [
+  const columns: { id: string; title: string; links: FooterLink[]; className?: string }[] = [
+    {
+      // Mechanic mode (founder 2026-12-08, PROPOSED; spec 23 § 4c): उस्ताद अड्डा leads the footer for a signed-in
+      // mechanic, in the place of "For business" (hidden for them; the bulk price stays under Shop). Workshops and
+      // roadside stay in "Vehicle care" (founder: "Hide from nav, keep in footer+search").
+      id: 'network',
+      title: t('colNetwork'),
+      className: 'mx-only',
+      links: [
+        { href: '/ustaad', label: t('mxNetworkHome'), track: 'footer_mx_network' },
+        { href: '/ustaad/jobs', label: t('mxJobs'), track: 'footer_mx_jobs' },
+        { href: '/ustaad/learn', label: t('mxLearn'), track: 'footer_mx_learn' },
+        { href: '/ustaad/leaderboard', label: t('mxLeaderboard'), track: 'footer_mx_leaderboard' },
+        { href: '/ustaad/me', label: t('mxMyCard'), track: 'footer_mx_my_card' },
+      ],
+    },
     {
       id: 'shop',
       title: t('colShop'),
@@ -113,6 +128,7 @@ export function Footer({ roadside = false }: { roadside?: boolean }) {
       // Design 2026-11-22: the trade and fleet entry points (landing pages) and bulk orders.
       id: 'business',
       title: t('colBusiness'),
+      className: 'mx-hide',
       links: [
         { href: '/business/garages', label: t('businessGarages'), track: 'footer_business_garages' },
         { href: '/business/fleets', label: t('businessFleets'), track: 'footer_business_fleets' },
@@ -198,7 +214,7 @@ export function Footer({ roadside = false }: { roadside?: boolean }) {
 
           <div className="grid grid-cols-2 gap-x-[24px] gap-y-8 tab:grid-cols-3 min-[1100px]:grid-cols-[repeat(4,minmax(0,1fr))_minmax(210px,1.35fr)]">
             {columns.map((col) => (
-              <nav key={col.id} aria-labelledby={`footer-col-${col.id}`}>
+              <nav key={col.id} aria-labelledby={`footer-col-${col.id}`} className={col.className}>
                 <h2
                   id={`footer-col-${col.id}`}
                   className="mt-1 mb-3 font-heading text-sm font-extrabold text-ink"
@@ -227,7 +243,11 @@ export function Footer({ roadside = false }: { roadside?: boolean }) {
                 {/* A partner's held kinds show their dashboard in place of "Apply as …" (founder 2026-12-01; CSS
                     `.pp-hide-*` / `.pp-show-*` from the pre-paint partner hint, so the footer stays static). */}
                 {partnerLinks.flatMap((link) => [
-                  <li key={link.href} className={`pp-hide-${link.kind}`}>
+                  <li
+                    key={link.href}
+                    // Mechanic mode: a mechanic is not offered "Apply as a seller / workshop" (founder 2026-12-08).
+                    className={`pp-hide-${link.kind}${link.kind === 'seller' || link.kind === 'garage' ? ' mx-hide' : ''}`}
+                  >
                     <LocalLink
                       href={link.href}
                       data-track={link.track}

@@ -1,3 +1,13 @@
+## 2026-12-08 - Mechanic mode demo: a mechanic login sees a mechanic site (builder, branch `worktree-agent-a705190eb6138acb1`; PROPOSED, not pushed)
+
+Founder: "make mechanic login be more prominent that its mechanic like we dont need to show them workshops and for
+business page and think more what else can we do"; wants clickable demos on this PC first. Built behind
+`site.mechanic_mode` (default off; on in the browser demo) + `auth.mechanic_landing_network`; three prominence variants
+A/B/C (demo route `/api/demo/mechanic-mode?variant=`); demo login Ramesh Sahu 9000000008 / `Raipur@2026`. Spec 23 § 4c,
+spec 08, spec 12, decision 2026-12-08 (PROPOSED), Q-MX-1..4, demo runbook. No migration; nothing on the real database.
+Next (lead): founder picks the variant (Q-MX-1) and landing (Q-MX-2); then remove the other variants and the demo route,
+run the Q-USTAAD-WS-1 cleanup SQL, merge, deploy with the switch off, turn it on (Q-MX-4).
+
 ## 2026-12-08 - Database egress pass 2 (builder, branch `worktree-agent-afb6da45ef17c55e7`; not pushed)
 
 After 7c5ce277 (reconnects) ~250 MB/day of Supabase pooler egress remained. Built (spec 16 "Database egress

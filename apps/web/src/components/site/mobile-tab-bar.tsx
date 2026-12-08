@@ -18,15 +18,19 @@ export function MobileTabBar({ label, items }: { label: string; items: readonly 
   // Shopper navigation; the portals have their own section bar (QA 2026-11-14, U16).
   if (isPortalPath(raw)) return null;
   // Five tabs (the roadside tab is on) get a slightly wider bar and tighter tiles so "Workshops" stays on one line at 320 px.
-  // One of each member-only / guest-only pair shows (CSS), so it does not count.
-  const five = items.filter((i) => i.className !== 'tab-member-only').length > 4;
+  // One of each member-only / guest-only pair shows (CSS), so it does not count; nor do mechanic-mode-only tabs (their
+  // pair is hidden). In mechanic mode the roadside tab hides too, and CSS sets four columns (globals.css).
+  const five = items.filter((i) => i.className !== 'tab-member-only' && i.className !== 'mx-only').length > 4;
   return (
     <nav
       aria-label={label}
       data-dock
       className={`fixed ${five ? 'inset-x-2 max-[359px]:inset-x-1.5' : 'inset-x-3.5'} bottom-[calc(12px+env(safe-area-inset-bottom))] z-40 mx-auto max-w-xl rounded-[24px] bg-surface/92 ${five ? 'p-1 max-[359px]:p-0.5' : 'p-1.5'} shadow-float backdrop-blur-[16px] backdrop-saturate-150 nav:hidden`}
     >
-      <ul className={five ? 'grid grid-cols-5 gap-0' : 'grid grid-cols-4 gap-1'}>
+      <ul
+        data-dock-five={five ? '' : undefined}
+        className={five ? 'grid grid-cols-5 gap-0' : 'grid grid-cols-4 gap-1'}
+      >
         {items.map((item) => {
           const active = isActive(pathname, item.href, item.key === 'home');
           return (

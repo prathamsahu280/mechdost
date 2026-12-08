@@ -766,6 +766,12 @@ which the API refreshes right after a motion switch is saved) and writes the swi
 label and help. Tests: `apps/api/test/site-motion.test.ts`, `packages/shared/test/motion-switches.test.ts`,
 `apps/web/test/motion-switches.test.ts`. Design system "Small touches 5B and 6B".
 
+**Mechanic mode (2026-12-08, PROPOSED; spec 23 § 4c):** Admin → Settings → Store, two global switches:
+`site.mechanic_mode` ("Mechanic mode: mechanics see a mechanic site", default off) and `auth.mechanic_landing_network`
+("Mechanic mode: land on the network after sign-in", default on). Public `GET /v1/site/mechanic-mode` → `{ enabled,
+landing }`; saving either refreshes the website's `site-layout` tag; a city value is refused. Off: today's site for
+everyone. Tests: `apps/api/test/site-mechanic-mode.test.ts`.
+
 **Add-to-cart flight switch (2026-12-05, founder pick 1B):** a motion switch in the same registry (`addToCartFlight`)
 whose setting keeps its catalogue key, `catalogue.add_to_cart_animation` ("Shop: product photo flies into the cart", on
 by default, global only), so it is listed under Admin → Settings → Catalogue (the registry allows any setting key; the

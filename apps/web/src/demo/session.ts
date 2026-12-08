@@ -265,6 +265,23 @@ export function adoptRealAccount(me: RealMe): DemoAccount {
   return account;
 }
 
+/**
+ * Mechanic mode (founder 2026-12-08: "all approved mechanics get access to mechanic network"): an approved mechanic who
+ * has not joined yet holds no `mechanic` grant, so `GET /v1/me` cannot tell. `lib/mechanic-approval.ts` asks
+ * `GET /v1/me/mechanic-application` and, on "approved", adds the `mechanic` kind to this browser's copy of the account
+ * and the pre-paint hint. Presentation only: the API still decides every network call. The next sign-in recomputes the
+ * kinds from the grants and asks again.
+ */
+export function markMechanicApproved(accountId: string): void {
+  const account = accountsSnapshot().find((a) => a.id === accountId);
+  if (!account) return;
+  const kinds = partnerKindsOf(account);
+  if (kinds.includes('mechanic')) return;
+  const updated: DemoAccount = { ...account, partnerKinds: [...kinds, 'mechanic'] };
+  saveAccount(updated);
+  writePartnerHint(partnerKindsOf(updated));
+}
+
 export function signOut() {
   demoStorage.write(SESSION, []);
   writeSignedInHint(false);

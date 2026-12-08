@@ -51,8 +51,33 @@ export const NETWORK_TAB = {
   replaces: 'workshops',
 } as const;
 
+/**
+ * Mechanic mode (founder 2026-12-08, PROPOSED; spec 23 § 4c: "we dont need to show them workshops and for business"):
+ * the header items a signed-in mechanic gets in place of Workshops, Vehicles, Roadside, For business and the public
+ * Mechanics page. Shown and hidden before paint by CSS (`.mx-only` / `.mx-hide`), so the page stays static.
+ * `label` is a `tabs.*` key.
+ */
+export const MX_NAV = [
+  { key: 'network', href: '/ustaad', activePrefix: '/ustaad', label: 'networkFull' },
+  { key: 'jobs', href: '/ustaad/jobs', activePrefix: '/ustaad/jobs', label: 'jobs' },
+  { key: 'orders', href: '/account/orders', activePrefix: '/account/orders', label: 'orders' },
+] as const;
+
+/** Mechanic mode on the phone dock: "Orders" takes the "Vehicles" slot (the "Network" tab already replaces Workshops). */
+export const MX_TAB_REPLACES = {
+  key: 'orders',
+  href: '/account/orders',
+  activePrefix: '/account/orders',
+  label: 'orders',
+  replaces: 'vehicles',
+} as const;
+
 export type NavKey =
-  PrimaryNavKey | typeof BUSINESS_NAV.key | typeof ROADSIDE_NAV.key | typeof MECHANICS_NAV.key;
+  | PrimaryNavKey
+  | typeof BUSINESS_NAV.key
+  | typeof ROADSIDE_NAV.key
+  | typeof MECHANICS_NAV.key
+  | (typeof MX_NAV)[number]['key'];
 
 /**
  * Home matches exactly (`/` or `/hi`, so it never lights up on `/hi/shop`); every other section matches its own

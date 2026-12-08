@@ -12,6 +12,7 @@ import { VehicleTiles } from '@/components/home/vehicle-tiles';
 import { TrustStrip } from '@/components/home/trust-strip';
 import { AudienceBand } from '@/components/home/audience-band';
 import { MechanicsBand } from '@/components/home/mechanics-band';
+import { MechanicCounter } from '@/components/home/mechanic-counter';
 import type { Locale } from '@/i18n/routing';
 import { JsonLd } from '@/components/site/json-ld';
 import { homeRangeCards } from '@/lib/catalogue/home-range';
@@ -58,6 +59,17 @@ export default async function HomePage({ params }: { params: Promise<{ locale: L
   const vehicleTiles = await homeSegmentTiles(locale);
   const recent = await recentLabels();
   const welcome = await welcomeLabels();
+  // Mechanic mode (founder 2026-12-08, PROPOSED; spec 23 § 4c): bands a mechanic does not use are hidden before paint
+  // for a signed-in mechanic (globals.css `.mx-hide`); the "For mechanics" band gives way to the Mechanic counter in
+  // variants B and C (`.mx-hide-bc`). Everyone else sees exactly today's page; every hidden page stays reachable.
+  const mechanicClass: Partial<Record<HomeSection, string>> = {
+    roadside: 'mx-hide',
+    audiences: 'mx-hide',
+    service: 'mx-hide',
+    workshops: 'mx-hide',
+    mechanics: 'mx-hide-bc',
+    partners: 'mx-hide-bc',
+  };
   const sections: Record<HomeSection, ReactNode> = {
     // Roadside help (spec 22): nothing where the city has it off, so the band is never a dead end.
     roadside: roadside.enabled ? <RoadsideBand alwaysOpen={roadside.alwaysOpen} /> : null,
@@ -84,14 +96,21 @@ export default async function HomePage({ params }: { params: Promise<{ locale: L
   return (
     <>
       <JsonLd data={[organizationLd(), websiteLd(locale)]} />
-      <Hero region={region} />
+      <div className="mx-hide-c">
+        <Hero region={region} />
+      </div>
+      {/* Variant C: the hero steps aside for a mechanic, so this counter leads the page and carries the h1. It comes after
+          the hero in the DOM, so everyone else's first h1 stays the hero's. */}
+      <MechanicCounter slot="top" />
+      {/* Variant B: the Mechanic counter right under the hero. */}
+      <MechanicCounter slot="below-hero" />
       {/* A just-created account (founder 2026-12-02): welcome + verify-email reminder, a fixed card loaded on demand. */}
       <WelcomeReminderLazy locale={locale} labels={welcome} />
       <div className="flex flex-col">
         {visibleSections(layout)
           .filter((key) => sections[key] !== null)
           .map((key) => (
-            <div key={key} data-home-section={key}>
+            <div key={key} data-home-section={key} className={mechanicClass[key]}>
               {sections[key]}
             </div>
           ))}

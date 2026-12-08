@@ -48,7 +48,7 @@ describe('network tab for Mechanic Network members', () => {
       /html\[data-partner~='workshop'\]:not\(\[data-partner~='mechanic'\]\) \.net-hide-workshop \{\s*display: none;/,
     );
     expect(src('app/[locale]/layout.tsx')).toMatch(
-      /key: MECHANICS_NAV\.key,[\s\S]{0,250}className: 'net-hide-workshop'/,
+      /key: MECHANICS_NAV\.key,[\s\S]{0,320}className: 'net-hide-workshop/,
     );
     expect(src('components/site/footer.tsx')).toMatch(
       /href: '\/mechanics',[\s\S]{0,120}className: 'net-hide-workshop'/,

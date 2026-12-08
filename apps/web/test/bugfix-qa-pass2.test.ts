@@ -125,7 +125,7 @@ describe('first-load chunk guards (JS budget, spec 16; 2026-11-16)', () => {
   });
   it('the header account menu takes its avatar helper from session-state, not a module of its own', () => {
     expect(read('components/auth/account-menu.tsx')).toMatch(
-      /avatarMark, useSession, type DemoRole \} from '@\/demo\/session-state'/,
+      /avatarMark, (sessionSnapshot, )?useSession, type DemoRole \} from '@\/demo\/session-state'/,
     );
   });
 });

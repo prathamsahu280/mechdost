@@ -88,6 +88,9 @@ const KEY_CATEGORY: Partial<Record<string, SettingsCategoryId>> = {
   'garage.bay_light_cord': 'catalogue',
   // Small touches 4A (2026-12-04, a motion switch with its own key name) sits with the other motion switches.
   'ui.save_tick_animation': 'store',
+  // Mechanic mode (founder 2026-12-08, PROPOSED) changes the whole site for mechanics: with the store-wide settings.
+  'site.mechanic_mode': 'store',
+  'auth.mechanic_landing_network': 'store',
   // 4C "Vehicle added" sits beside the other My Garage bay switches.
   'garage.vehicle_added_animation': 'catalogue',
   // 7C Undo toast bar sits with the other motion switches.

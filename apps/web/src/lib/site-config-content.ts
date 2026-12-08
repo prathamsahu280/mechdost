@@ -7,6 +7,7 @@ import {
   type SearchNavOverrides,
 } from '@mechdost/shared/site-nav-overrides';
 import { ALL_MOTION_ON, readMotionSwitches, type MotionSwitches } from '@mechdost/shared/motion-switches';
+import { readMechanicMode, type MechanicModeView } from '@mechdost/shared/mechanic-mode';
 import { DATA_MODE } from '@/lib/data-mode';
 
 /**
@@ -64,6 +65,21 @@ export async function publishedSearchNav(): Promise<SearchNavOverrides> {
 export async function publishedMotion(): Promise<MotionSwitches> {
   const body = await readJson('/v1/site/motion', {}, 'site-layout');
   return body === null ? ALL_MOTION_ON : readMotionSwitches(field(body, 'switches'));
+}
+
+/**
+ * Mechanic mode (founder 2026-12-08, PROPOSED; spec 23 § 4c): the admin's master switch and the landing after sign-in,
+ * read once in the locale layout and written on `<html data-mx data-mx-landing>`. Cached under the `site-layout` tag the
+ * API refreshes when either is saved. The browser demo has no API: mechanic mode is on there (founder demo, 2026-12-08)
+ * unless `MECHANIC_MODE_DEMO=off`. A failed or malformed answer is off (today's site).
+ */
+export async function publishedMechanicMode(): Promise<MechanicModeView> {
+  if (DATA_MODE !== 'api')
+    return {
+      enabled: process.env.MECHANIC_MODE_DEMO !== 'off',
+      landing: process.env.MECHANIC_LANDING_DEMO === 'home' ? 'home' : 'network',
+    };
+  return readMechanicMode(await readJson('/v1/site/mechanic-mode', {}, 'site-layout'));
 }
 
 /**

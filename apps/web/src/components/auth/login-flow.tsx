@@ -1,6 +1,6 @@
 'use client';
 
-import { Mail, ShieldCheck, Smartphone, Store, UserRound } from 'lucide-react';
+import { Mail, ShieldCheck, Smartphone, Store, UserRound, Wrench } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
@@ -34,7 +34,8 @@ import { createAnnouncer } from '@/lib/auth/announcer';
 import { createSendSlot } from '@/lib/auth/background-send';
 import { warmSignInApi } from '@/lib/auth/warm-api';
 import { seedSignInMe } from '@/lib/auth/signin-me';
-import { afterSignInPath } from '@/lib/auth/landing';
+import { afterSignInPath, landingKind } from '@/lib/auth/landing';
+import { activeVariant, landingSetting } from '@/lib/mechanic-mode';
 import { writeWelcome } from '@/lib/auth/welcome-flag';
 import { startTiming, type AuthFlow, type AuthOutcome, type AuthTiming } from '@/lib/auth/auth-timing';
 import {
@@ -101,6 +102,11 @@ const ROLE_ICON: Record<DemoRole, { glyph: IconGlyph; tone: IconTone }> = {
   workshop: { glyph: 'workshop', tone: 'accent' },
   admin: { glyph: ShieldCheck, tone: 'slate' },
   delivery_agent: { glyph: 'vehicle2w', tone: 'teal' },
+};
+/** The demo mechanic login (mechanic mode demo, founder 2026-12-08): a customer account that is a network member. */
+const MECHANIC_CHIP = { glyph: Wrench, tone: 'accent' } as const satisfies {
+  glyph: IconGlyph;
+  tone: IconTone;
 };
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 /** The API's origin for a connection hint; a relative or missing base has none. */
@@ -420,7 +426,30 @@ export function LoginFlow() {
     }
     // Landing (founder 2026-12-02): a same-site return path wins; otherwise customers go home, partners and staff to
     // their own area (`afterSignInPath`, which also refuses open redirects and the sign-in page itself).
-    router.push(afterSignInPath({ next, role: account.role, locale }));
+    const go = (mechanic: boolean) => {
+      const to = afterSignInPath({
+        next,
+        role: account.role,
+        locale,
+        mechanic: mechanic ? landingSetting() : null,
+      });
+      track('signin_landing', { dest: landingKind(to, next), mechanic, path });
+      router.push(to);
+    };
+    // Mechanic mode (founder 2026-12-08, PROPOSED): a member, or an approved mechanic (one existing read, at most
+    // 1.5 s), lands per the admin setting; everyone else exactly as before.
+    if (activeVariant() === null) go(false);
+    else
+      void Promise.race([
+        import('@/lib/mechanic-approval').then((m) => m.checkMechanicApproval(locale, account, true, true)),
+        new Promise<boolean>((resolve) => {
+          window.setTimeout(() => {
+            resolve(false);
+          }, 1500);
+        }),
+      ]).then(go, () => {
+        go(false);
+      });
     return 'leaving';
   }
 
@@ -1404,9 +1433,17 @@ export function LoginFlow() {
                       }}
                       className="group press flex min-h-14 w-full items-center gap-2 rounded-button border border-line-card bg-surface px-3 py-2 text-left hover:bg-pill"
                     >
-                      <IconTile glyph={ROLE_ICON[a.role].glyph} tone={ROLE_ICON[a.role].tone} size="sm" />
+                      <IconTile
+                        glyph={
+                          (a.partnerKinds?.includes('mechanic') ? MECHANIC_CHIP : ROLE_ICON[a.role]).glyph
+                        }
+                        tone={(a.partnerKinds?.includes('mechanic') ? MECHANIC_CHIP : ROLE_ICON[a.role]).tone}
+                        size="sm"
+                      />
                       <span className="min-w-0 break-words">
-                        <span className="block text-sm font-bold text-ink">{t(`role_${a.role}`)}</span>
+                        <span className="block text-sm font-bold text-ink">
+                          {a.partnerKinds?.includes('mechanic') ? t('role_mechanic') : t(`role_${a.role}`)}
+                        </span>
                         <span data-user-content className="block break-words text-xs text-muted">
                           {a.name}
                         </span>
