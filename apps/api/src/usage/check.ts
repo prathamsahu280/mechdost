@@ -40,7 +40,19 @@ export interface UsageSources {
 export function usageSourcesFromConfig(config: Config): UsageSources {
   const r2 = config.ustaadMedia.r2;
   return {
-    r2: r2 ? { ...r2, buckets: Object.values(config.ustaadMedia.buckets) } : null,
+    r2: r2
+      ? {
+          ...r2,
+          // The product photo bucket counts once photos are switched to R2 (decision 2026-12-08); before that the
+          // R2 token may not reach it yet.
+          buckets: [
+            ...Object.values(config.ustaadMedia.buckets),
+            ...(config.productPhotos.mode === 'r2' && config.productPhotos.r2
+              ? [config.productPhotos.r2.bucket]
+              : []),
+          ],
+        }
+      : null,
     cloudflareToken: config.usage.cloudflareAnalyticsToken,
     diskPath: config.usage.diskPath,
     emailConfigured: Boolean(config.email),

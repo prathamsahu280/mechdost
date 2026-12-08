@@ -13,8 +13,14 @@ import { seedRaipurDemo, type DemoFixture } from '../src/demo-seed';
 import {
   attachSharedProductPhoto,
   findProductPhotoForServing,
+  listCatalogue,
+  listProductPhotoMediaNotOnR2,
   listProductPhotoMediaWithout800,
   recordProductPhotoBackfillRun,
+  recordProductPhotoOnR2,
+  recordProductPhotoR2CopyRun,
+  sampleProductPhotoMediaOnR2,
+  summariseProductPhotoMediaNotOnR2,
   recordProductPhotoPath800,
   summariseProductPhotoMediaWithout800,
   getCatalogueProduct,
@@ -447,5 +453,156 @@ describe('800 px variant (Q-IMG-1) and its backfill', () => {
       fromPhotoId: a.id,
     });
     expect((await findProductPhotoForServing(t(), shared.id))?.paths[800]).toMatch(/-800\.webp$/);
+  });
+});
+
+describe('copy to Cloudflare R2 (decision 2026-12-08)', () => {
+  const resetAll = async () => {
+    await db.delete(s.productPhotos);
+    await db.delete(s.mediaObjects).where(eq(s.mediaObjects.ownerKind, 'product_photo'));
+  };
+  const mediaOf = async (photoId: string) => {
+    const [row] = await db.select().from(s.productPhotos).where(eq(s.productPhotos.id, photoId));
+    const [media] = await db.select().from(s.mediaObjects).where(eq(s.mediaObjects.id, row!.mediaId));
+    return { row: row!, media: media! };
+  };
+  const stemOf = (path: string) => path.replace(/\.webp$/, '');
+  const cdnOnPage = async (photoId: string) =>
+    (await getCatalogueProduct(t(), slug, { locale: 'en', pincode: null, cityCode: 'RPR' })).photos.find(
+      (p) => p.path === photoId,
+    )?.cdn;
+
+  it('lists each live picture not on R2 once (shared pictures once), with its four keys, sizes and checksum', async () => {
+    await resetAll();
+    const a = await add();
+    const b = await saveProductPhoto(t(), {
+      slug,
+      actor: staff,
+      alt: 'Side of the oil can',
+      altHi: 'तेल के डिब्बे का बगल का हिस्सा',
+      image: { ...image(), path800: null },
+    });
+    const gone = await add();
+    await removeProductPhoto(t(), { slug, photoId: gone.id, actor: staff });
+    await attachSharedProductPhoto(t(), {
+      slug: otherSlug,
+      actor: staff,
+      alt: 'Front of the oil can',
+      altHi: 'तेल के डिब्बे का सामने का हिस्सा',
+      fromPhotoId: a.id,
+    });
+    const first = await listProductPhotoMediaNotOnR2(t(), { after: null, limit: 1 });
+    const rest = await listProductPhotoMediaNotOnR2(t(), { after: first[0]!.mediaId, limit: 10 });
+    const all = [...first, ...rest];
+    const ma = (await mediaOf(a.id)).media;
+    expect(all.map((m) => m.mediaId)).toEqual([ma.id, (await mediaOf(b.id)).media.id].sort());
+    expect(all.find((m) => m.mediaId === ma.id)).toEqual({
+      mediaId: ma.id,
+      bucket: 'photos',
+      path: ma.path,
+      bytes: 5000,
+      sha256: 'a'.repeat(64),
+      thumbPath: ma.thumbPath,
+      thumbBytes: 800,
+      path640: stemOf(ma.path) + '-640.webp',
+      path800: stemOf(ma.path) + '-800.webp',
+    });
+    expect(await summariseProductPhotoMediaNotOnR2(t())).toEqual({
+      media: 2,
+      without800: 1,
+      knownBytes: 11600,
+      onR2: 0,
+    });
+  });
+
+  it('records a verified picture once (idempotent), then serves it from R2 and gives the web its stem', async () => {
+    await resetAll();
+    const a = await add();
+    const { media } = await mediaOf(a.id);
+    expect((await findProductPhotoForServing(t(), a.id))?.r2).toBe(false);
+    expect(await cdnOnPage(a.id)).toBeNull();
+    // Keys that changed since the copy read them are not recorded.
+    expect(await recordProductPhotoOnR2(t(), { mediaId: media.id, path: media.path, path800: null })).toBe(
+      false,
+    );
+    expect(
+      await recordProductPhotoOnR2(t(), { mediaId: media.id, path: media.path, path800: media.path800 }),
+    ).toBe(true);
+    expect(
+      await recordProductPhotoOnR2(t(), { mediaId: media.id, path: media.path, path800: media.path800 }),
+    ).toBe(false);
+    expect((await findProductPhotoForServing(t(), a.id))?.r2).toBe(true);
+    expect(await cdnOnPage(a.id)).toBe(stemOf(media.path));
+    expect(await listProductPhotoMediaNotOnR2(t(), { after: null, limit: 10 })).toEqual([]);
+    expect((await summariseProductPhotoMediaNotOnR2(t())).onR2).toBe(1);
+    expect((await sampleProductPhotoMediaOnR2(t(), 5)).map((m) => m.mediaId)).toEqual([media.id]);
+    // The Supabase bucket stays recorded: the copy never moves or deletes the original.
+    expect((await mediaOf(a.id)).media.bucket).toBe('photos');
+  });
+
+  it('the catalogue cards carry the stem too, and a picture without its 800 px copy gets none', async () => {
+    await resetAll();
+    const a = await add();
+    const { media } = await mediaOf(a.id);
+    await recordProductPhotoOnR2(t(), { mediaId: media.id, path: media.path, path800: media.path800 });
+    const page = await listCatalogue(t(), {
+      cityCode: 'RPR',
+      locale: 'en',
+      limit: 48,
+      productIds: [productId],
+    });
+    expect(page.items.find((c) => c.slug === slug)?.photo?.cdn).toBe(stemOf(media.path));
+    await resetAll();
+    const b = await saveProductPhoto(t(), {
+      slug,
+      actor: staff,
+      alt: 'Front of the oil can',
+      altHi: 'तेल के डिब्बे का सामने का हिस्सा',
+      image: { ...image(), path800: null },
+    });
+    const mb = (await mediaOf(b.id)).media;
+    await recordProductPhotoOnR2(t(), { mediaId: mb.id, path: mb.path, path800: null });
+    expect(await cdnOnPage(b.id)).toBeNull();
+  });
+
+  it('a picture written straight to R2 is on R2 from the start; only product pictures may be', async () => {
+    await resetAll();
+    const p = await saveProductPhoto(t(), {
+      slug,
+      actor: staff,
+      alt: 'Front of the oil can',
+      altHi: 'तेल के डिब्बे का सामने का हिस्सा',
+      image: { ...image(), bucket: 'mechdost-product-photos', onR2: true },
+    });
+    const served = await findProductPhotoForServing(t(), p.id);
+    expect(served).toMatchObject({ r2: true, bucket: 'mechdost-product-photos' });
+    expect(await listProductPhotoMediaNotOnR2(t(), { after: null, limit: 10 })).toEqual([]);
+    const id = randomUUID();
+    await expect(
+      db.insert(s.mediaObjects).values({
+        id,
+        ownerKind: 'service_photo',
+        ownerId: randomUUID(),
+        bucket: 'photos',
+        path: `service/${randomUUID()}/${id}.webp`,
+        thumbPath: `service/${randomUUID()}/${id}-thumb.webp`,
+        width: 10,
+        height: 10,
+        bytes: 10,
+        thumbBytes: 10,
+        sha256: 'b'.repeat(64),
+        r2StoredAt: new Date(),
+      }),
+    ).rejects.toThrow();
+  });
+
+  it('audits an applied copy run with its counts', async () => {
+    const counts = { copied: 3, alreadyOnR2: 1, failed: 0, mismatched: 0, bytesCopied: 4096 };
+    await recordProductPhotoR2CopyRun(t(), counts);
+    const [audit] = await db
+      .select()
+      .from(s.auditLog)
+      .where(eq(s.auditLog.action, 'product_photo.copy_to_r2'));
+    expect(audit?.after).toEqual(counts);
   });
 });

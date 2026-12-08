@@ -1,3 +1,15 @@
+## 2026-12-08 - Product photos move to Cloudflare R2 (builder, branch `worktree-agent-a99e805122602488e`)
+
+Why: Supabase free egress used up (founder). Built: public R2 bucket store for product photos behind
+`PRODUCT_PHOTO_STORE` (supabase | r2) with per-picture `media_objects.r2_stored_at` (migration
+`0150_product_photo_r2`, not applied; builder C's held credit branch also claims 0150: renumber at merge) and Supabase
+fallback; upload route, importers and the 800 px backfill write to the current store; website loads R2 copies directly
+when `NEXT_PUBLIC_PRODUCT_PHOTO_BASE` is set (DTO field `cdn`, CSP img-src, remote pattern); copy CLI
+`pnpm db:photos:copy-to-r2` (dry run default, `--from-dir` local backup + manifest, Supabase fallback, `--local-only`,
+`--verify-sample`). Runbook `docs/runbooks/photos-to-r2.md`; decision 2026-12-08; Q-R2-PHOTOS-1..3. Not pushed, nothing
+run against the real database or buckets. Next (lead): merge, migrate, deploy with both switches off, then runbook
+steps 2–9 (the lead runs the real copy).
+
 ## 2026-12-08 - Founder batch: join bug, returns wording, Hunar Points, Ustaad Adda, five levels, leaderboards, Ustaad of the Month, voice first (DONE overnight; credit held for the founder)
 
 Work moved to the new PC (Lenovo) on 2026-12-08; Supabase MCP re-authorised. Decisions: docs/decisions.md 2026-12-08.

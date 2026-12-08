@@ -39,7 +39,7 @@ import {
   type StatusRow,
 } from '@mechdost/db/catalogue-v2';
 import { processProductPhoto } from '../photos/image';
-import { supabaseStorage } from '../photos/storage';
+import { importerPhotoStore } from '../photos/product-photo-config';
 
 interface Args {
   dir: string;
@@ -309,12 +309,9 @@ async function setCityPrices(tx: Tx, products: readonly PlannedProduct[], city: 
 }
 
 async function uploadPhotos(tx: Tx, products: readonly PlannedProduct[], args: Args, staffUserId: string) {
-  const supabaseUrl = process.env.SUPABASE_URL;
-  const secret = process.env.SUPABASE_SECRET_KEY;
-  if (!supabaseUrl || !secret || supabaseUrl.includes('<'))
-    throw new Error('SUPABASE_URL / SUPABASE_SECRET_KEY are not set');
-  const storage = supabaseStorage({ url: supabaseUrl, secretKey: secret, bucket: 'service-photos' });
-  await storage.ensureBucket();
+  // Supabase Storage, or the public R2 bucket with PRODUCT_PHOTO_STORE=r2 (decision 2026-12-08).
+  const storage = importerPhotoStore(process.env);
+  await storage.ensureWriter();
   const todo = await productsWithoutPhoto(tx, products);
   const found = await productsBySku(
     tx,
@@ -349,6 +346,7 @@ async function uploadPhotos(tx: Tx, products: readonly PlannedProduct[], args: A
           image: {
             mediaId,
             bucket: storage.bucket,
+            onR2: storage.writesToR2,
             path,
             thumbPath,
             path640,

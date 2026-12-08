@@ -21,6 +21,7 @@ import type { OEmbedDeps } from '../src/ustaad/video-oembed';
 import type { PreviewDeps } from '../src/ustaad/link-preview';
 import type { UsageSources } from '../src/usage/check';
 import type { PhotoByteCache } from '../src/photos/byte-cache';
+import type { ProductPhotoStore } from '../src/photos/product-photo-store';
 import type { PhotoStorage } from '../src/photos/storage';
 import type { RazorpayGateway } from '../src/payments/razorpay';
 import type { SentryIssuesClient } from '../src/monitoring/sentry-issues';
@@ -219,6 +220,7 @@ export async function buildApp(
     razorpay?: RazorpayGateway | null;
     sentryIssues?: SentryIssuesClient | null;
     photoStorage?: PhotoStorage | null;
+    productPhotoStore?: ProductPhotoStore | null;
     photoCache?: PhotoByteCache | null;
     revalidate?: Revalidator;
     smartCorrection?: SmartCorrectionEngine | null;
@@ -263,6 +265,7 @@ export async function buildApp(
     razorpay: opts.razorpay ?? null,
     sentryIssues: opts.sentryIssues ?? null,
     photoStorage: opts.photoStorage ?? null,
+    ...(opts.productPhotoStore ? { productPhotoStore: opts.productPhotoStore } : {}),
     photoCache: opts.photoCache ?? null,
     ...(opts.revalidate ? { revalidate: opts.revalidate } : {}),
     smartCorrection: opts.smartCorrection ?? null,

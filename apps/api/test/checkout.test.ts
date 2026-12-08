@@ -257,6 +257,8 @@ describe('cart photo on quote lines (bug 2026-12-07: the cart showed a placehold
       alt: 'Battery front view',
       width: 900,
       height: 600,
+      // Not on Cloudflare R2 (decision 2026-12-08): no stem, the API route serves it.
+      cdn: null,
     });
     expect(en.find((l) => l.sku === other)?.photo).toBeNull();
     const hi = await quoteLines([{ sku: OIL, qty: 1 }], 'hi');

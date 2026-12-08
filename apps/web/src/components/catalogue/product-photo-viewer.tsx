@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useRef, type TouchEvent } from 'react';
 import type { CataloguePhoto } from '@mechdost/shared/catalogue';
 import { stepIndex, type PhotoMethod } from '@/lib/gallery-nav';
-import { productPhotoLoader } from '@/lib/product-photo-loader';
+import { productPhotoLoader, productPhotoSrc } from '@/lib/product-photo-loader';
 import { IMG_FALLBACK_ATTR, type PlaceholderKind } from '@/lib/picture-frame';
 import { ItemPlaceholder } from '../ui/item-placeholder';
 
@@ -84,7 +84,7 @@ export function ProductPhotoViewer({
           >
             {/* Pinned to the 1600 px copy: a srcset would let a phone pick the 800 file for the full view (Q-IMG-1). */}
             <Image
-              src={productPhotoLoader({ src: photo.path, width: 1600 })}
+              src={productPhotoLoader({ src: productPhotoSrc(photo), width: 1600 })}
               alt={photo.alt}
               fill
               unoptimized

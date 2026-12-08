@@ -8,6 +8,7 @@ import { CustomerDeliveryBlock } from './delivery/views';
 import { SavingsEstimateDto } from './savings-api';
 import { CustomerRefundDto } from './refunds-api';
 import { QuoteCodDto } from './cod-api';
+import { PRODUCT_PHOTO_CDN_STEM_RE } from './product-photos';
 
 export const CheckoutQuoteDto = z.object({
   cityCode: z.string(),
@@ -31,7 +32,14 @@ export const CheckoutQuoteDto = z.object({
        * `productPhotoLoader`. Null = no approved photo; absent from an older API.
        */
       photo: z
-        .object({ path: z.string(), alt: z.string(), width: z.number().int(), height: z.number().int() })
+        .object({
+          path: z.string(),
+          alt: z.string(),
+          width: z.number().int(),
+          height: z.number().int(),
+          /** R2 stem (decision 2026-12-08); null or absent = the API route serves it. */
+          cdn: z.string().regex(PRODUCT_PHOTO_CDN_STEM_RE).nullable().optional(),
+        })
         .nullable()
         .optional(),
     }),

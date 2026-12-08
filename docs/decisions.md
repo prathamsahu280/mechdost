@@ -5891,3 +5891,45 @@ verificationState}, {minLevel, apprenticeCanAnswer})`; a pending Karigar can no 
   Hindi network templates edited to "उस्ताद अड्डा"; `ustaad_verification_update_v2` and `ustaad_message_request_v3`
   replace names Meta kept in MARKETING (runbook whatsapp-templates.md).
 - Delivery code by WhatsApp (Q100) is being built next; sign-up OTP by WhatsApp (Q56) after it.
+
+## 2026-12-08 — Product photos move to Cloudflare R2 (founder: Supabase egress used up; builder rulings)
+
+Founder: the Supabase free egress (5 GB) is used up, storage serving is a large part of it, and a new Supabase project
+is planned; product photos must move to Cloudflare R2 (no egress fee), the account the Mechanic Network already uses.
+Runbook: `docs/runbooks/photos-to-r2.md`. Partly supersedes "Public photo serving goes through the API by id … the
+bucket stays private" (2026-11-15) and "R2 stays Ustaad-only" (delivery agents, 2026-11-26) for product photos only.
+
+- **Scope:** product photos only (`media_objects.owner_kind = 'product_photo'`, all four sizes). They are the only
+  public catalogue images in Supabase Storage (categories and brands have no images; My Garage and site images are in
+  `apps/web/public`). Job photos, support attachments, garage and delivery files stay private on Supabase (Q-R2-PHOTOS-2).
+- **Bucket:** a separate **public** R2 bucket `mechdost-product-photos` (`R2_BUCKET_PRODUCT_PHOTOS`) behind a custom
+  domain, not the private `ustaad-media` bucket and not `r2.dev` (rate-limited). No signed URLs: approved product
+  photos are public anyway. Same R2 keys and SigV4 signer as spec 23 (no SDK, no new dependency).
+- **Keys unchanged** (`product/{productId}/{mediaId}{,-thumb,-640,-800}.webp`): ids are never reused and files never
+  overwritten (`If-None-Match: *`), so the objects are immutable and stored with `Cache-Control: public,
+max-age=31536000, immutable`; uploads carry `Content-MD5`. Not content hashes: a new key scheme would need a mapping
+  for ~2,000 existing pictures for no gain, since the uuid key is already never reused.
+- **One server switch `PRODUCT_PHOTO_STORE` (supabase | r2), per-picture truth in `media_objects.r2_stored_at`**
+  (migration `0150_product_photo_r2`, nullable, CHECK product photos only). With `r2`: new uploads, importers and
+  the 800 px backfill write to R2 and record the picture as on R2; a copied picture is read from R2 and from Supabase
+  when R2 misses or errors (logged `product_photo_r2_missing` / `_failed`); a picture not copied is read from Supabase.
+  With `supabase`: everything reads Supabase except pictures whose only copy is on R2 (`bucket` = the R2 bucket), so
+  rollback never breaks a photo. A missing R2 key falls back to Supabase with a warning (the importers refuse instead).
+- **Website: direct R2 URLs behind `NEXT_PUBLIC_PRODUCT_PHOTO_BASE`** (build arg). The catalogue, product page and
+  checkout quote DTOs gain an optional `cdn` (the picture's key stem) only when every size is on R2 and the 800 copy
+  exists (one SQL fragment `photoCdnStem`); the loader builds `{base}/{stem}{suffix}.webp` and otherwise the API route,
+  so old clients, missing stems and an unset base all keep working. CSP `img-src` and a `/product/**` remote pattern
+  for that host only. The wishlist keeps the API route (its DTO has no stem; follow-up).
+- **Copy CLI `pnpm db:photos:copy-to-r2`** (dry run by default; `--apply --yes`, `--limit`, `--concurrency` 1..8,
+  `--verify-sample N`). Lead's addition: `--from-dir <backup>` reads the one-time local Storage backup checked against
+  its `storage-manifest.json` (size + SHA-256), falling back to Supabase for files missing or wrong there (counted as
+  egress) unless `--local-only`. Each file: HEAD on R2 (an existing right-size file from a crashed run is kept), read,
+  check (1600 against its recorded size and SHA-256, 320 its size), PUT with Content-MD5, HEAD again (size + ETag =
+  MD5); the picture is recorded only when all sizes pass (conditional UPDATE on unchanged keys). Never deletes. One
+  audit row per applied run (`product_photo.copy_to_r2`).
+- **Removal** deletes the files in both stores. Cost if wrong: a removed photo stays visible at its (unlinked) URL until
+  edge/browser caches expire; purge the URL in Cloudflare when it must go at once.
+- **Why not keep the API proxy only:** it already ends Supabase egress once copied, and it stays the fallback; direct
+  R2 URLs additionally take the bytes off the AWS server and the API. Cost if wrong: one more origin for the LCP image
+  (DNS + TLS to the custom domain, served from Cloudflare's edge); measure LCP on the product page after step 8.
+- **Not done here:** deleting the Supabase copies (founder's OK, runbook step 10); moving private files (Q-R2-PHOTOS-2).

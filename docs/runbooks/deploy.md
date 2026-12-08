@@ -532,6 +532,14 @@ those four buckets. Server `.env`: `MEDIA_HOST=r2`, `R2_ACCOUNT_ID`, `R2_ACCESS_
 image must be rebuilt after changing it). Verified: put/head/delete on all four buckets and the CORS preflight from
 mechdost.com. Free tier: 10 GB-month storage, 1M Class A and 10M Class B operations a month.
 
+### Product photos on Cloudflare R2 (2026-12-08)
+
+A fifth, **public** bucket `mechdost-product-photos` with a custom domain (Q-R2-PHOTOS-1); the R2 token must include it.
+Server `.env`: `PRODUCT_PHOTO_STORE` (`supabase` until the copy is done, then `r2`), `R2_BUCKET_PRODUCT_PHOTOS`.
+GitHub variable `NEXT_PUBLIC_PRODUCT_PHOTO_BASE` (web build arg: CSP img-src + direct photo URLs; rebuild after
+changing it). Migration `0150_product_photo_r2` before the code. Full order, copy and rollback:
+`docs/runbooks/photos-to-r2.md`.
+
 ### Usage & limits (2026-11-26)
 
 - **Migration 0103** (`0104_usage_monitoring`) before the code that reads it (§ 6): six new tables, the notice entity

@@ -208,6 +208,17 @@ const schema = z
     R2_BUCKET_MEDIA: z.string().default('ustaad-media'),
     R2_BUCKET_DOCS: z.string().default('ustaad-docs'),
     R2_BUCKET_EVIDENCE: z.string().default('ustaad-evidence'),
+    /**
+     * Product photos on Cloudflare R2 (decision 2026-12-08, runbook photos-to-r2.md): `supabase` (default) or `r2` =
+     * new product photos go to R2 and copied ones are read from there (Supabase as the fallback). Same R2 keys as above;
+     * a missing key falls back to Supabase with a warning. The bucket is public (custom domain) and separate from the
+     * private Ustaad buckets.
+     */
+    PRODUCT_PHOTO_STORE: z.enum(['supabase', 'r2']).default('supabase'),
+    R2_BUCKET_PRODUCT_PHOTOS: z
+      .string()
+      .regex(/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/)
+      .default('mechdost-product-photos'),
     /** Public host of the media bucket (CSP img-src / media-src) and of the docs bucket (downloads only, SR-16). */
     R2_MEDIA_HOST: z.string().optional(),
     R2_DOCS_HOST: z.string().optional(),
@@ -470,6 +481,17 @@ function toConfig(env: z.infer<typeof schema>) {
       env.SUPABASE_URL && env.SUPABASE_SECRET_KEY
         ? { url: env.SUPABASE_URL, secretKey: env.SUPABASE_SECRET_KEY, bucket: 'service-photos' }
         : null,
+    productPhotos: {
+      mode: env.PRODUCT_PHOTO_STORE,
+      r2:
+        env.R2_ACCOUNT_ID && env.R2_ACCESS_KEY_ID && env.R2_SECRET_ACCESS_KEY
+          ? {
+              accountId: env.R2_ACCOUNT_ID,
+              credentials: { accessKeyId: env.R2_ACCESS_KEY_ID, secretAccessKey: env.R2_SECRET_ACCESS_KEY },
+              bucket: env.R2_BUCKET_PRODUCT_PHOTOS,
+            }
+          : null,
+    },
     ustaadMedia: {
       host: env.MEDIA_HOST,
       buckets: {

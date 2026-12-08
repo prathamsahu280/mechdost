@@ -1,5 +1,5 @@
 import Image from 'next/image';
-import { productPhotoLoader } from '@/lib/product-photo-loader';
+import { productPhotoLoader, productPhotoSrc } from '@/lib/product-photo-loader';
 import { IMG_FALLBACK_ATTR, PICTURE_FRAME, type PlaceholderKind } from '@/lib/picture-frame';
 import { ItemPlaceholder } from '../ui/item-placeholder';
 import type { CartLinePhotoData } from './cart-line-photo';
@@ -27,7 +27,7 @@ export default function CartLinePhotoImage({
     >
       <Image
         loader={productPhotoLoader}
-        src={photo.path}
+        src={productPhotoSrc(photo)}
         alt=""
         fill
         sizes={CART_LINE_PHOTO_SIZES}

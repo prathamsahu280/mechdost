@@ -6,6 +6,7 @@
  */
 import type { UsageMetricCode } from '@mechdost/shared/usage';
 import { usageMonth } from '@mechdost/shared/usage';
+import type { PhotoStorage } from '../photos/storage';
 import type { MediaHost } from '../ustaad/media/host';
 
 type Counted = Extract<UsageMetricCode, 'r2_class_a_ops_month_count' | 'r2_class_b_ops_month_count'>;
@@ -102,5 +103,26 @@ export function countingMediaHost(host: MediaHost, counter: UsageCounter): Media
     },
     // DeleteObject is free at R2.
     remove: (...args) => host.remove(...args),
+  };
+}
+
+/** The same count for the product photo bucket on R2 (decision 2026-12-08): PUT and the bucket check are Class A, GET Class B. */
+export function countingPhotoStorage(storage: PhotoStorage, counter: UsageCounter): PhotoStorage {
+  return {
+    bucket: storage.bucket,
+    put: (...args) => {
+      counter.bump('r2_class_a_ops_month_count');
+      return storage.put(...args);
+    },
+    get: (...args) => {
+      counter.bump('r2_class_b_ops_month_count');
+      return storage.get(...args);
+    },
+    // DeleteObject is free at R2.
+    remove: (...args) => storage.remove(...args),
+    ensureBucket: () => {
+      counter.bump('r2_class_a_ops_month_count');
+      return storage.ensureBucket();
+    },
   };
 }

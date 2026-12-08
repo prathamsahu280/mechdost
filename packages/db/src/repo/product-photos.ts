@@ -52,6 +52,11 @@ export interface StoredProductImage {
   thumbBytes: number;
   sha256: string;
   lqip: string | null;
+  /**
+   * The files were written straight to Cloudflare R2 (decision 2026-12-08): `bucket` is then the R2 bucket and the
+   * picture is recorded as on R2 from the start. Absent or false = Supabase Storage.
+   */
+  onR2?: boolean;
 }
 
 export interface ProductPhotoRow {
@@ -226,6 +231,7 @@ export async function saveProductPhoto(
       bytes: img.bytes,
       thumbBytes: img.thumbBytes,
       sha256: img.sha256,
+      r2StoredAt: img.onR2 === true ? new Date() : null,
       uploadedBy: input.actor.userId,
     });
     const status: ProductPhotoStatus = staff ? 'approved' : 'pending';
@@ -677,6 +683,8 @@ export interface ServedProductPhoto {
   /** May the public see it (approved, product live)? A signed preview URL may serve it anyway. */
   approved: boolean;
   bucket: string;
+  /** Every size is on Cloudflare R2 (`media_objects.r2_stored_at`, decision 2026-12-08). */
+  r2: boolean;
   /** 800 is null for a picture stored before Q-IMG-1 that the backfill has not reached; the route serves 1600. */
   paths: { 320: string; 640: string; 800: string | null; 1600: string };
 }
@@ -694,9 +702,11 @@ export async function findProductPhotoForServing(
     thumb_path: string;
     path640: string;
     path800: string | null;
+    r2: boolean;
   }>(
     await db.execute(sql`
-      select ph.status, p.status as product_status, m.bucket, m.path, m.thumb_path, ph.path640, m.path800
+      select ph.status, p.status as product_status, m.bucket, m.path, m.thumb_path, ph.path640, m.path800,
+        m.r2_stored_at is not null as r2
       from product_photos ph
       join products p on p.id = ph.product_id
       join media_objects m on m.id = ph.media_id
@@ -706,6 +716,7 @@ export async function findProductPhotoForServing(
   return {
     approved: r.status === 'approved' && r.product_status === 'live',
     bucket: r.bucket,
+    r2: r.r2,
     paths: { 320: r.thumb_path, 640: r.path640, 800: r.path800, 1600: r.path },
   };
 }
@@ -723,6 +734,8 @@ export interface PhotoMediaWithout800 {
   width: number;
   height: number;
   bytes: number;
+  /** Every size is on R2 (decision 2026-12-08): the 800 px copy must be written there too. */
+  r2: boolean;
 }
 
 const WITHOUT_800 = sql`
@@ -742,9 +755,10 @@ export async function listProductPhotoMediaWithout800(
     width: number;
     height: number;
     bytes: number;
+    r2: boolean;
   }>(
     await db.execute(sql`
-      select m.id, m.bucket, m.path, m.width, m.height, m.bytes
+      select m.id, m.bucket, m.path, m.width, m.height, m.bytes, m.r2_stored_at is not null as r2
       from media_objects m
       where ${WITHOUT_800} ${after}
       order by m.id
@@ -757,6 +771,7 @@ export async function listProductPhotoMediaWithout800(
     width: r.width,
     height: r.height,
     bytes: r.bytes,
+    r2: r.r2,
   }));
 }
 
@@ -821,5 +836,164 @@ export async function recordProductPhotoBackfillRun(
     entityId: null,
     after: counts,
     reason: 'Q-IMG-1: 800 px variant for photos stored before it',
+  });
+}
+
+/**
+ * Copy of product photos to Cloudflare R2 (decision 2026-12-08, `pnpm db:photos:copy-to-r2`, runbook
+ * `docs/runbooks/photos-to-r2.md`). The unit is the stored picture, like the 800 px backfill: a pattern picture shared by
+ * several products is copied once. Only pictures a live (not removed) photo still uses and that are not on R2 yet.
+ */
+export interface PhotoMediaForR2 {
+  mediaId: string;
+  /** The Supabase bucket the files are in today. */
+  bucket: string;
+  /** 1600 px key, its byte size and SHA-256 (recorded at upload; the copy checks the bytes against them). */
+  path: string;
+  bytes: number;
+  sha256: string;
+  /** 320 px key and its byte size. */
+  thumbPath: string;
+  thumbBytes: number;
+  /** 640 px key (from a live photo row; shared pictures carry the same key on every row). */
+  path640: string;
+  /** 800 px key; null for a picture the 800 px backfill has not reached (run it first). */
+  path800: string | null;
+}
+
+interface MediaForR2Row {
+  id: string;
+  bucket: string;
+  path: string;
+  bytes: number;
+  sha256: string;
+  thumb_path: string;
+  thumb_bytes: number;
+  path640: string | null;
+  path800: string | null;
+}
+
+const MEDIA_FOR_R2_COLUMNS = sql`m.id, m.bucket, m.path, m.bytes, m.sha256, m.thumb_path, m.thumb_bytes, m.path800,
+  (select ph.path640 from product_photos ph where ph.media_id = m.id and ph.deleted_at is null order by ph.id limit 1)
+    as path640`;
+
+/** A picture without a live photo row has no 640 key to copy; the work lists only pick pictures that have one. */
+const toMediaForR2 = (r: MediaForR2Row): PhotoMediaForR2[] =>
+  r.path640 === null
+    ? []
+    : [
+        {
+          mediaId: r.id,
+          bucket: r.bucket,
+          path: r.path,
+          bytes: r.bytes,
+          sha256: r.sha256,
+          thumbPath: r.thumb_path,
+          thumbBytes: r.thumb_bytes,
+          path640: r.path640,
+          path800: r.path800,
+        },
+      ];
+
+const NOT_ON_R2 = sql`
+  m.owner_kind = 'product_photo' and m.r2_stored_at is null and m.deleted_at is null
+  and exists (select 1 from product_photos ph where ph.media_id = m.id and ph.deleted_at is null)`;
+
+/** One page of pictures not yet on R2, by id (keyset: pass the last id as `after`). Primary key scan. */
+export async function listProductPhotoMediaNotOnR2(
+  db: Tx,
+  input: { after: string | null; limit: number },
+): Promise<PhotoMediaForR2[]> {
+  const after = input.after === null ? sql`` : sql`and m.id > ${input.after}`;
+  const rows = rowsOf<MediaForR2Row>(
+    await db.execute(sql`
+      select ${MEDIA_FOR_R2_COLUMNS}
+      from media_objects m
+      where ${NOT_ON_R2} ${after}
+      order by m.id
+      limit ${input.limit}`),
+  );
+  return rows.flatMap(toMediaForR2);
+}
+
+/** What the copy has left: pictures, those still without an 800 px copy, and the known bytes (1600 + 320 copies). */
+export async function summariseProductPhotoMediaNotOnR2(
+  db: Tx,
+): Promise<{ media: number; without800: number; knownBytes: number; onR2: number }> {
+  const [r] = rowsOf<{
+    media: number | string;
+    without800: number | string;
+    bytes: number | string | null;
+    on_r2: number | string;
+  }>(
+    await db.execute(sql`
+      select count(*) filter (where ${NOT_ON_R2}) as media,
+        count(*) filter (where ${NOT_ON_R2} and m.path800 is null) as without800,
+        coalesce(sum(m.bytes + m.thumb_bytes) filter (where ${NOT_ON_R2}), 0) as bytes,
+        count(*) filter (where m.owner_kind = 'product_photo' and m.deleted_at is null and m.r2_stored_at is not null)
+          as on_r2
+      from media_objects m
+      where m.owner_kind = 'product_photo'`),
+  );
+  return {
+    media: Number(r?.media ?? 0),
+    without800: Number(r?.without800 ?? 0),
+    knownBytes: Number(r?.bytes ?? 0),
+    onR2: Number(r?.on_r2 ?? 0),
+  };
+}
+
+/**
+ * Records that every size of a picture is on R2 and verified. Conditional (`r2_stored_at is null`, keys unchanged
+ * since the copy read them), so a second or parallel run changes nothing and answers false. Never touches the
+ * Supabase files or `bucket`.
+ */
+export async function recordProductPhotoOnR2(
+  db: Tx,
+  input: { mediaId: string; path: string; path800: string | null },
+): Promise<boolean> {
+  const rows = await db
+    .update(mediaObjects)
+    .set({ r2StoredAt: new Date() })
+    .where(
+      and(
+        eq(mediaObjects.id, input.mediaId),
+        eq(mediaObjects.ownerKind, 'product_photo'),
+        eq(mediaObjects.path, input.path),
+        input.path800 === null ? isNull(mediaObjects.path800) : eq(mediaObjects.path800, input.path800),
+        isNull(mediaObjects.r2StoredAt),
+        isNull(mediaObjects.deletedAt),
+      ),
+    )
+    .returning({ id: mediaObjects.id });
+  return rows.length > 0;
+}
+
+/** A sample of pictures recorded on R2, for the spot check after a copy (`--verify-sample N`). */
+export async function sampleProductPhotoMediaOnR2(db: Tx, limit: number): Promise<PhotoMediaForR2[]> {
+  const rows = rowsOf<MediaForR2Row>(
+    await db.execute(sql`
+      select ${MEDIA_FOR_R2_COLUMNS}
+      from media_objects m
+      where m.owner_kind = 'product_photo' and m.r2_stored_at is not null and m.deleted_at is null
+      order by random()
+      limit ${limit}`),
+  );
+  return rows.flatMap(toMediaForR2);
+}
+
+/** One audit row per applied copy run (the per-picture change is `r2_stored_at` itself; no person is behind it). */
+export async function recordProductPhotoR2CopyRun(
+  db: Tx,
+  counts: { copied: number; alreadyOnR2: number; failed: number; mismatched: number; bytesCopied: number },
+): Promise<void> {
+  await db.insert(auditLog).values({
+    actorUserId: null,
+    actorRole: 'system',
+    action: 'product_photo.copy_to_r2',
+    entity: 'product_photo',
+    entityId: null,
+    after: counts,
+    reason: 'Decision 2026-12-08: product photos move from Supabase Storage to Cloudflare R2',
   });
 }

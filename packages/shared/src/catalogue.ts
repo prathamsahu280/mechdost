@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { NET_UNITS } from './product-attributes';
+import { PRODUCT_PHOTO_CDN_STEM_RE } from './product-photos';
 import { VEHICLE_TYPES } from './vehicles';
 import { SegmentFacetSchema, SegmentRefSchema } from './vehicle-segments-api';
 
@@ -35,6 +36,11 @@ export const CataloguePhotoSchema = z.object({
   height: z.number().int(),
   /** A tiny inline WebP data URL shown while the photo loads (the stored placeholder). */
   lqip: z.string().nullable(),
+  /**
+   * The picture's R2 stem when every size is on Cloudflare R2 (decision 2026-12-08); null or absent = API route only.
+   * Combine with `path` through `productPhotoSrc`.
+   */
+  cdn: z.string().regex(PRODUCT_PHOTO_CDN_STEM_RE).nullable().optional(),
 });
 
 export const CataloguePlaceSchema = z.object({

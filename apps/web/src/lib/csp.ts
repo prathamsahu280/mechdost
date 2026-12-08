@@ -33,6 +33,11 @@ export interface CspInput {
    * never listed: PDFs are only ever a download link.
    */
   ustaadMediaOrigins?: string | undefined;
+  /**
+   * `NEXT_PUBLIC_PRODUCT_PHOTO_BASE`: the public host of the product photo bucket on Cloudflare R2 (decision 2026-12-08),
+   * an image source only (img-src), https only.
+   */
+  productPhotoBase?: string | undefined;
   /** `NEXT_PUBLIC_FIREBASE_DATABASE_URL`: the live-updates socket (spec 10), only a Firebase-hosted database host. */
   databaseUrl?: string | undefined;
   /** `NEXT_PUBLIC_SENTRY_DSN`: error reports go to its ingest host (EU region, decision 2026-11-14). */
@@ -135,6 +140,8 @@ export function contentSecurityPolicy(input: CspInput): string {
     .split(',')
     .map((o) => origin(o.trim()))
     .filter((o): o is string => o?.startsWith('https://') === true);
+  const photoCdn = origin(input.productPhotoBase);
+  const productPhotos = photoCdn?.startsWith('https://') ? [photoCdn] : [];
   const connect = ["'self'", ...MAP_ORIGINS, ...media];
   if (api) connect.push(api);
   if (real)
@@ -170,6 +177,7 @@ export function contentSecurityPolicy(input: CspInput): string {
         ...(api ? [api] : []),
         ...(real ? RAZORPAY_IMAGES : []),
         ...media,
+        ...productPhotos,
       ],
     ],
     ['media-src', ["'self'", 'blob:', ...media]],
@@ -196,6 +204,7 @@ export function cspFromEnv(nonce?: string): string {
     databaseUrl: process.env.NEXT_PUBLIC_FIREBASE_DATABASE_URL,
     sentryDsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
     ustaadMediaOrigins: process.env.NEXT_PUBLIC_USTAAD_MEDIA_ORIGINS,
+    productPhotoBase: process.env.NEXT_PUBLIC_PRODUCT_PHOTO_BASE,
     nonce,
   });
 }

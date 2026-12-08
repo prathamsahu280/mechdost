@@ -14,7 +14,7 @@ import { NotFoundError, ValidationError } from './errors';
 import { productVisible } from './visibility';
 import { decodeCursor, encodeCursor, type CursorKind } from './cursor';
 import { localized } from './localized';
-import { firstPhotoLateral } from './first-photo-sql';
+import { firstPhotoLateral, photoCdnStem } from './first-photo-sql';
 import { buildSearchSql, parseCatalogueQuery, sizeMatchCondition } from './search-sql';
 import type { Tx } from './orders';
 import { num, numOrNull, rowsOf } from './sql-rows';
@@ -93,6 +93,8 @@ export interface CataloguePhoto {
   width: number;
   height: number;
   lqip: string | null;
+  /** R2 stem (decision 2026-12-08); null = the API route serves it. */
+  cdn: string | null;
 }
 
 export interface SegmentFacet {
@@ -241,6 +243,7 @@ interface CardRow {
   photo_width: unknown;
   photo_height: unknown;
   photo_lqip: string | null;
+  photo_cdn: string | null;
   rating_avg: unknown;
   rating_count: unknown;
 }
@@ -285,6 +288,7 @@ function toCard(r: CardRow, locale: CatalogueLocale): CatalogueCard {
             width: num(r.photo_width),
             height: num(r.photo_height),
             lqip: r.photo_lqip,
+            cdn: r.photo_cdn,
           },
   };
 }
@@ -621,6 +625,7 @@ interface PhotoRow {
   width: unknown;
   height: unknown;
   lqip: string | null;
+  cdn: string | null;
 }
 
 /** Keys of `products.spec` the public product page never shows (import data for staff, search and later features). */
@@ -696,8 +701,9 @@ export async function getCatalogueProduct(
     db
       .execute(
         sql`
-      select id::text as id, alt, alt_hi, width, height, lqip from product_photos
-      where product_id = ${p.id} and status = 'approved' and deleted_at is null order by sort, id limit 12`,
+      select ph.id::text as id, ph.alt, ph.alt_hi, ph.width, ph.height, ph.lqip, ${photoCdnStem} as cdn
+      from product_photos ph join media_objects m on m.id = ph.media_id
+      where ph.product_id = ${p.id} and ph.status = 'approved' and ph.deleted_at is null order by ph.sort, ph.id limit 12`,
       )
       .then((r) => rowsOf<PhotoRow>(r)),
     db
@@ -731,6 +737,7 @@ export async function getCatalogueProduct(
       width: num(ph.width),
       height: num(ph.height),
       lqip: ph.lqip,
+      cdn: ph.cdn,
     })),
     variants: variants.map((v) => {
       const price = numOrNull(v.price);

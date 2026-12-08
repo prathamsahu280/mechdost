@@ -30,7 +30,8 @@ import {
   type Tx,
 } from '@mechdost/db/repo';
 import { processProductPhoto, type ProcessedProductImage } from '../photos/image';
-import { supabaseStorage } from '../photos/storage';
+import { importerPhotoStore } from '../photos/product-photo-config';
+import type { ProductPhotoStore } from '../photos/product-photo-store';
 import { addSkipFiles, withoutSkippedPhotos } from './skip-photos';
 
 /** What differs between the brands. */
@@ -267,7 +268,7 @@ export async function runBatteryImport<P extends BatteryPlan>(brand: BatteryCliB
   }
 }
 
-type PhotoStorage = ReturnType<typeof supabaseStorage>;
+type PhotoStorage = ProductPhotoStore;
 
 async function uploadPhotos<P extends BatteryPlan>(
   brand: BatteryCliBrand<P>,
@@ -276,12 +277,9 @@ async function uploadPhotos<P extends BatteryPlan>(
   args: Args,
   staffUserId: string,
 ) {
-  const supabaseUrl = process.env.SUPABASE_URL;
-  const secret = process.env.SUPABASE_SECRET_KEY;
-  if (!supabaseUrl || !secret || supabaseUrl.includes('<'))
-    throw new Error('SUPABASE_URL / SUPABASE_SECRET_KEY are not set');
-  const storage = supabaseStorage({ url: supabaseUrl, secretKey: secret, bucket: 'service-photos' });
-  await storage.ensureBucket();
+  // Supabase Storage, or the public R2 bucket with PRODUCT_PHOTO_STORE=r2 (decision 2026-12-08).
+  const storage = importerPhotoStore(process.env);
+  await storage.ensureWriter();
   const states = await batteryPhotoStates(tx, products);
   const stats = { uploaded: 0, shared: 0, skipped: 0, failed: 0, products: 0, photos: 0 };
   const failures: { slug: string; error: string }[] = [];
@@ -404,6 +402,7 @@ async function placePhoto(
       image: {
         mediaId,
         bucket: storage.bucket,
+        onR2: storage.writesToR2,
         path,
         thumbPath,
         path640,

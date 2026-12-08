@@ -21,6 +21,10 @@ run (`product_photo.backfill_800`, counts and bytes added).
 Until a picture has its 800 copy, the site keeps working: `/v1/product-photos/{id}/800` answers the 1600 bytes with
 `Cache-Control: public, max-age=3600` (not immutable), so browsers switch to the real 800 file within an hour.
 
+**Cloudflare R2 (2026-12-08, runbook photos-to-r2.md):** a picture already on R2 is read from R2 and its 800 copy is
+written to every store that holds it (R2, and Supabase while the original is still there). Run this backfill **before**
+the copy to R2 where possible: the website's direct R2 URLs need the 800 copy.
+
 ## Before
 
 1. Migration `0143_product_photo_800` applied (`pnpm db:migrate`, deploy runbook § 6: migrations first). The backfill

@@ -20,6 +20,25 @@ const securityHeaders = [
   },
 ];
 
+/**
+ * The product photo bucket on Cloudflare R2 (decision 2026-12-08, runbook photos-to-r2.md): its public https host as a
+ * remote pattern for `next/image`, only when `NEXT_PUBLIC_PRODUCT_PHOTO_BASE` is set. The photos use their own loader
+ * (stored WebP sizes, no optimizer), so this only keeps an optimizer request to that host from being refused.
+ */
+function productPhotoPattern(
+  base: string | undefined,
+): { protocol: 'https'; hostname: string; pathname: string }[] {
+  if (!base) return [];
+  try {
+    const u = new URL(base);
+    return u.protocol === 'https:'
+      ? [{ protocol: 'https', hostname: u.hostname, pathname: '/product/**' }]
+      : [];
+  } catch {
+    return [];
+  }
+}
+
 /** An empty build argument means no id (Docker passes unset build args as an empty string). */
 function deploymentIdFromEnv(value: string | undefined): string | undefined {
   return value === undefined || value === '' ? undefined : value;
@@ -64,9 +83,12 @@ const nextConfig: NextConfig = {
   transpilePackages: ['@mechdost/shared', '@mechdost/ui'],
   images: {
     formats: ['image/avif', 'image/webp'],
-    // Remote hosts are added explicitly (Supabase Storage) when product photos arrive; never wildcards.
-    // YouTube thumbnails of video-link posts (spec 23 § 10b): the one image path, never a wildcard host.
-    remotePatterns: [{ protocol: 'https', hostname: 'i.ytimg.com', pathname: '/vi/**' }],
+    // Remote hosts are added explicitly, never wildcards. YouTube thumbnails of video-link posts (spec 23 § 10b): the
+    // one image path; product photos on R2 (decision 2026-12-08): only their `/product/**` keys on the configured host.
+    remotePatterns: [
+      { protocol: 'https', hostname: 'i.ytimg.com', pathname: '/vi/**' },
+      ...productPhotoPattern(process.env.NEXT_PUBLIC_PRODUCT_PHOTO_BASE),
+    ],
     dangerouslyAllowSVG: false,
   },
   // "My vehicles" became "My Garage" (design 2026-11-29), and My Garage left the account for its own full-screen page
