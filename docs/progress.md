@@ -1,3 +1,17 @@
+## 2026-12-08 - My Vehicles: "Add vehicle" v2 + owner photos (builder, branch `worktree-agent-a5351222b9aeaa732`; not pushed)
+
+Founder (screen recording): add flow cramped and picture-less; wants owners to add their own photo with a cut-out.
+Built (design `docs/superpowers/specs/2026-12-08-my-vehicles-add-and-photos-design.md`, decision 2026-12-08): two-
+screen add flow (FIND: one search over make + model on `GET /v1/vehicles/index`, popular tiles, "Add it yourself";
+CONFIRM: picture, per-model year chips, fuel only when needed, optional details and photo, "Park in bay"), full-height
+sheet on phones / 760 px dialog on desktop, 160 px thumbnails, owner photo upload (private R2 bucket
+`mechdost-vehicle-photos`, EXIF stripped, WebP re-encode, owner-only signed links), cut-out provider interface with the
+no-op provider (framed photo card in the bay), per-vehicle Vehicle picture sheet, Admin → My Garage → Owner photos
+(hide with reason, bell notice), switch `garage.own_photos_enabled`. Migration `0151_vehicle_owner_photos` (renumber
+at merge if taken), not applied. Open: Q-VPH-1 (cut-out engine), Q-VPH-3/4/5/7. Next (lead): merge, migrate, set
+`R2_BUCKET_VEHICLE_PHOTOS` + create the private bucket and add it to the R2 token, deploy; pick the engine (Q-VPH-1);
+Commons pass for more catalogue photos (design § 2, P1).
+
 ## 2026-12-08 - Database egress pass 2 (builder, branch `worktree-agent-afb6da45ef17c55e7`; not pushed)
 
 After 7c5ce277 (reconnects) ~250 MB/day of Supabase pooler egress remained. Built (spec 16 "Database egress

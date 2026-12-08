@@ -220,3 +220,13 @@ view, plain wall, plates covered) and release them to MechDost (we then own the 
 - `extmetadata.Artist` is HTML: strip tags. "missing SDC" categories are structured-data maintenance, not a copyright
   problem.
 - Thumbnails: `upload.wikimedia.org/wikipedia/commons/thumb/a/ab/X.jpg/<w>px-X.jpg` (the pipeline fetches 2400 px).
+
+## Update 2026-12-08: coverage, thumbnails, owner photos
+
+Coverage measured for the add-flow design (`docs/superpowers/specs/2026-12-08-my-vehicles-add-and-photos-design.md`
+§ 2.1): 30 of 997 catalogue models (3.0 %) have a reviewed photo, 26 of the 266 popular ones (9.8 %); Commons has
+nothing usable for the core Raipur two- and three-wheelers (Activa 6G, HF Deluxe, Glamour, Ape City, Treo). Built:
+160 px WebP thumbnails (`<slug>-160.webp`, ≈ 3.7 KB; `process.py` writes them) for the add flow, and the owner's own
+photo (private, framed until a cut-out engine is chosen, Q-VPH-1). Next: one more Commons pass for the candidates and
+current popular cars (estimate +40 to +57 models) with the rembg model pinned to `birefnet-general` (MIT); IS-Net
+weights' licence is not stated and rembg's default `bria-rmbg` is non-commercial.

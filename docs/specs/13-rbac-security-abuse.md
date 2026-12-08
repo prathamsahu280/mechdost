@@ -323,3 +323,15 @@ Follow-ups of the same review (2026-12-08): `SessionCache.generation` / `setIfCu
 invalidation is not cached); `POST /v1/me/devices/current/sign-out` invalidates too; a staff sign-in without a device
 row is refused (503); a staff password change always sets `signOutOthers`. Phone-only staff sessions using `/v1/me*`
 without staff powers are accepted; refusing deletion requests from staff accounts on the server is a follow-up.
+
+## Owner vehicle photos (2026-12-08)
+
+New upload surface `POST /v1/me/garage/{vehicleId}/photo` (spec 01): signed-in owner only, rights check first (404 for
+another person's vehicle, before any image work), 8 MB body limit, first-bytes sniff (JPEG/PNG/WebP only; HEIC, GIF,
+SVG, text refused), pixel limit, re-encode to WebP with every metadata tag dropped (EXIF/GPS gone; tested), random keys
+`vehicle-photo/{vehicleId}/{mediaId}.webp`, **private** R2 bucket (`R2_BUCKET_VEHICLE_PHOTOS`, no public access, no
+custom domain), read only through 10-minute HMAC-signed links (`/vehicle-photos/{mediaId}/{variant}`; staff thumbnails
+use their own `staff-thumb` signature so an owner link never opens a hidden photo). Limits: 10 uploads per account and
+3 per vehicle per day (429), the garage write limit, the per-IP image read limit. Admin switch off → 404
+`FEATURE_OFF`. Staff hide: `garage:review`, all-cities scope, audited, compare-and-set. Workshops and other customers
+never see the photo. Analytics never carry the image or its URL.

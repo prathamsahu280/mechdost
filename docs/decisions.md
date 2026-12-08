@@ -6017,3 +6017,44 @@ max-age=31536000, immutable`; uploads carry `Content-MD5`. Not content hashes: a
 - **Note:** the staff sign-in audit row (`auth.staff_signed_in`) is written beside the device row, so a sign-in refused
   by (3) can still leave that row; "Your access" may then list a sign-in that issued no token. Rare (device row write
   failed); left as is.
+
+## 2026-12-08 — My Vehicles: "Add vehicle" v2, one vehicle search, owner photos on private R2 (founder)
+
+Founder (2026-12-08, screen recording): "we need to get more images for my vehicles so people can add it and also we
+need to improve the ui of add vehicles in my vehicles"; "give the users an option so that they can add their own image
+and then we get the cutout out of it". Approved: "New add-vehicle flow" and "Own photo upload" (design
+`docs/superpowers/specs/2026-12-08-my-vehicles-add-and-photos-design.md` § 1, § 3 upload/storage, § 4 bay). Declined: a
+staff photo shoot. Not decided: the cut-out engine (Q-VPH-1).
+
+- **Two screens instead of three:** FIND (one search over make + model, popular tiles, "Add it yourself") and CONFIRM
+  (picture, year chips per model, fuel only when needed, optional details and photo, "Park in bay"). Type, make and
+  body are inferred from the catalogue model; asked only on the "Add it yourself" path. Full-height sheet on phones,
+  760 px dialog on desktop. The year stays required (Q-VPH-3 default). Q-GAR-ADDPRESET holds: nothing is preset (the
+  scope chips only filter; a single catalogue fuel is the catalogue's fact, not a guess).
+- **`GET /v1/vehicles/index`:** the whole active catalogue in one cached public answer (≈ 42 KB gzip, ETag), searched in
+  the browser (`packages/shared/src/vehicle-index.ts`, prepared texts: ~4 ms per keystroke over 997 models). Chosen
+  over make → model round trips (the cause of the cramped two-combobox UI) and over a server search per keystroke.
+  Browser demo: a generated list of the 270 popular and photographed models (`content/vehicle-index-demo.json`,
+  dynamic import in demo builds only).
+- **160 px thumbnails** of the reviewed photos (`public/vehicles/<slug>-160.webp`, ≈ 3.7 KB each; `process.py` now
+  writes them too) for rows and tiles; models without a photo show the body drawing in muted ink.
+- **Owner photos on Cloudflare R2, private (Q-VPH-2 answered "R2", partly supersedes "R2 stays Ustaad-only" and the
+  2026-12-08 product-photo entry's "garage files stay on Supabase" for this new kind only):** bucket
+  `R2_BUCKET_VEHICLE_PHOTOS` (default `mechdost-vehicle-photos`), never public, no custom domain; files reached only
+  through the API's 10-minute signed links after a rights check. Why: Supabase's free 1 GB is shared by the whole site;
+  R2 has 10 GB free and no egress fee. Without R2 keys (dev, tests) the API falls back to the private Supabase bucket
+  with a warning. Same SigV4 signer, no SDK, no new dependency.
+- **Pipeline:** the phone redraws the photo (no EXIF/GPS, ≤ 1600 px); the API sniffs, refuses HEIC/GIF/SVG/other,
+  re-encodes WebP 1280 + 320 (all metadata gone), 8 MB cap, 10 uploads/account/day and 3/vehicle/day. One live photo
+  per vehicle (partial unique index), replacing deletes the old files after the commit.
+- **Cut-out:** a `CutoutProvider` interface with the no-op provider (`VEHICLE_CUTOUT_PROVIDER=off`); every photo is
+  `framed` until an engine exists; statuses `pending_cutout | cutout | cutout_failed` and the normalise/quality-gate code
+  are ready, so an engine plugs in without UI changes. No paid API call is made. No admin switch for the engine until
+  there is a real choice behind it ("invent no toggles").
+- **Bay:** ladder own cut-out → own framed photo → catalogue photo → drawing, overridable per vehicle in the **Vehicle
+  picture** sheet (`vehicles.picture_source`, compare-and-set on the vehicle's version). The framed photo is a pinned
+  card on the same 16:10 canvas, floor line and contact shadow. Owner only: workshops never see it (Q-VPH-7 default).
+- **Admin:** My Garage → Owner photos (`garage:review`), hide with a reason code, audited, owner told in the bell;
+  switch `garage.own_photos_enabled` (default on).
+- **Cost if wrong:** R2 storage ≈ 0.4 MB per photo (2,000 photos ≈ 0.8 GB of the 10 GB free); the index answer is one
+  ~42 KB download per add-sheet open (cached 5 minutes + browser cache).
