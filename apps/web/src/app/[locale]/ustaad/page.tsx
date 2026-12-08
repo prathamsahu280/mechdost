@@ -104,7 +104,10 @@ export default async function UstaadHome({ params, searchParams }: Props) {
             </UstaadPreviewFrame>
           }
         >
-          <div className="grid min-w-0 gap-5">
+          {/* One explicit `minmax(0,1fr)` column: an implicit `auto` track grows to its items' min-content, and the
+              stories row (a sideways-scrolling list of 76 px tiles) made the whole column 428 px wide on a 390 px
+              phone (bug 2026-12-08). The row scrolls inside its own box instead. */}
+          <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5">
             <PullToRefresh />
             <div>
               <h1 className="font-heading text-[clamp(24px,5vw,32px)] font-extrabold tracking-[-0.02em] text-ink">

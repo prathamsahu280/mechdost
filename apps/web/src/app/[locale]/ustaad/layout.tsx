@@ -95,7 +95,16 @@ export default async function UstaadLayout({ children, params }: Props) {
     </Container>
   );
   // Open network, signed out: the same static placeholder as the staff-preview Home (founder 2026-12-01).
-  const signIn = <UstaadSignedOutPreview locale={locale} />;
+  // During the staff preview the gate sits outside the shell (it draws the placeholder only on the Home, where the
+  // server does the same in API mode), so it takes the Home's own page frame.
+  const signIn =
+    access === 'open' ? (
+      <UstaadSignedOutPreview locale={locale} />
+    ) : (
+      <div className="mx-auto w-full max-w-[1200px] px-4 py-6 tab:px-6 tab:py-10">
+        <UstaadSignedOutPreview locale={locale} />
+      </div>
+    );
   // Signed in but not a member (founder 2026-12-01): the same placeholder, with apply or verification progress.
   const entry = (
     <UstaadPreviewFrame locale={locale}>

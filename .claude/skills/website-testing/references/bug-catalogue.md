@@ -236,7 +236,16 @@ which are automated. Add new classes at the end of the relevant section.
 - **Q1 · Screen-reader text escapes a scroll box** — `.sr-only` is `position: absolute`; inside an `overflow-x-auto`
   box with no positioned ancestor its containing block is the page, so a wide table's "Actions" header or row-action
   names widen the page at 320 px. Test: the state audit `hscroll` rule at 320 px with a table of row actions; guard
-  `apps/web/test/audit-batch-2a.test.ts` (AdminTable and ScrollRegion carry `relative`).
+  `apps/web/test/audit-batch-2a.test.ts` (AdminTable and ScrollRegion carry `relative`). **Repeat 2026-12-08:** the
+  Mechanic Network stories row (`story-row.tsx`) made the Home 407 px in a 320 px desktop window; only a non-touch
+  context showed it (the phone context did not). Guard: `e2e/ustaad-shell.spec.ts` "no sideways scroll" runs in both
+  projects. Guard to add: 23 other `overflow-x-auto` boxes in `apps/web/src` carry no `relative`; a source test
+  that requires it (or a shared `ScrollRow`) is the automated fix, left for a separate change.
+- **Q4 · Grid `auto` track widened by a scroll row** — a `grid` with no column template has an implicit `auto`
+  track whose minimum is its items' min-content; a sideways-scrolling list inside an item (stories, chips) then sets
+  the whole column's width (Mechanic Network Home 444 px at 390 px, 2026-12-08). `min-w-0` on the grid itself does
+  not help. Fix: `grid-cols-[minmax(0,1fr)]`. Test: `scrollWidth <= innerWidth` at 320/360/390 with the row filled
+  (`e2e/ustaad-shell.spec.ts`).
 - **Q2 · A "keep it applied" observer fights the user** — a MutationObserver that re-applies the stored value reverts
   a change that could not be stored (storage full). Test: fake observer in `test/theme-follows-device.test.ts`;
   e2e qa-regressions "theme toggle ... storage is full".

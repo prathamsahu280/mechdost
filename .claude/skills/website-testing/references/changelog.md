@@ -15,3 +15,4 @@
   T9 e2e port/locale leaks (T-FX5, T-FX6, T-P23c), T10 per-user limits in shared tests (T-QA-A3), T11 worktree tsc
   (T-B3). Learnings marked "promoted"; missing guards listed in `docs/progress.md` "Guards to add".
 - 2026-12-01 · bug catalogue H20-H23 (two-tap attach, clipped one-line box, keyboard over bottom-sheet field, small composer controls); generic guard apps/web/test/composer-sweep.test.ts.
+- 2026-12-08 · bug catalogue Q1 repeat (stories row `sr-only`, desktop context only) and new Q4 (grid `auto` track widened by a scroll row); reflow e2e runs in both projects (`e2e/ustaad-shell.spec.ts`).

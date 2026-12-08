@@ -47,8 +47,10 @@ export function StoryRow() {
 
   return (
     <>
-      {/* Fixed row height (U1, CLS): rings, names and the "new" dot fit in 120 px; "Add story" stays inside the row. */}
-      <ul className="flex h-[120px] gap-3 overflow-x-auto overflow-y-hidden pt-1 [scrollbar-width:none]">
+      {/* Fixed row height (U1, CLS): rings, names and the "new" dot fit in 120 px; "Add story" stays inside the row.
+          `relative`: the row is the containing block of the absolutely placed `sr-only` labels, so they scroll and clip
+          with it instead of widening the page (bug 2026-12-08: 407 px page in a 320 px desktop window). */}
+      <ul className="relative flex h-[120px] gap-3 overflow-x-auto overflow-y-hidden pt-1 [scrollbar-width:none]">
         {/* "Add story" is always there, loading or not (founder video 2026-11-30: the row turned into three grey
             circles with nothing to tap while the stories call answered). */}
         {/* A staff reader posts no story (Q-U-STAFF1). */}

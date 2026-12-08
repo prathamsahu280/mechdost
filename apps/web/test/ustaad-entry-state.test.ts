@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import en from '../../../packages/shared/src/i18n/en.json';
 import hi from '../../../packages/shared/src/i18n/hi.json';
 import { ustaadEntryState } from '@/lib/ustaad/entry-state';
+import { ustaadGateView } from '@/lib/ustaad/gate-view';
 
 const read = (rel: string) => readFileSync(new URL(rel, import.meta.url), 'utf8');
 
@@ -54,9 +55,11 @@ describe('signed-in non-member entry card', () => {
     expect(card).toMatch(/min-h-12/);
   });
   it('the gate, the layout and the Home hand a signed-in non-member to the frame; other pages keep their cards', () => {
-    expect(read('../src/components/ustaad/shell/ustaad-gate.tsx')).toMatch(
-      /decision === 'hidden'\) return session !== null \? entry : notFound/,
-    );
+    // The rule lives in `ustaadGateView` (signed in + hidden → entry; unit-tested in ustaad-gate-view.test.ts).
+    const gate = read('../src/components/ustaad/shell/ustaad-gate.tsx');
+    expect(gate).toMatch(/ustaadGateView\(decision, session !== null, path\)/);
+    expect(gate).toMatch(/view === 'entry'\) return entry/);
+    expect(ustaadGateView('hidden', true, '/ustaad/jobs')).toBe('entry');
     expect(read('../src/app/[locale]/ustaad/page.tsx')).toMatch(/notEligible=\{/);
     expect(read('../src/app/[locale]/ustaad/layout.tsx')).toMatch(/entry=\{entry\}/);
     expect(read('../src/components/ustaad/common.tsx')).toMatch(/notEligible \?\?[\s\S]*<UstaadNotEligible/);
