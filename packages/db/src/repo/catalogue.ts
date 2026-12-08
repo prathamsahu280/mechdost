@@ -326,7 +326,8 @@ const segmentsOf = (
  * The characters JavaScript's `String.prototype.trim` removes, so "is this Hindi text blank" in SQL decides exactly as
  * `localized` does in the API (a Hindi value of only spaces falls back to English in both).
  */
-const JS_TRIM_CHARS = ' \t\n\v\f\r                 　﻿';
+const JS_TRIM_CHARS =
+  ' \t\n\v\f\r\u00A0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200A\u2028\u2029\u202F\u205F\u3000\uFEFF';
 
 /**
  * One localised text column pair for the card rows (egress 2026-12-08: every card row used to carry both languages,
