@@ -1,17 +1,24 @@
 """MechDost vehicle photo pipeline (My Garage, decision 2026-12-02).
 
 Turns the free-licensed photos listed in packages/db/seed/vehicle-photos/manifest.json into the MechDost studio look:
-background removed (rembg, isnet-general-use), number plates blurred (boxes from the manifest), trimmed, centred on a
-transparent canvas with a soft ground shadow, exported as WebP + AVIF at 640 and 1280 px wide to
+background removed (rembg, model pinned to birefnet-general: MIT weights), number plates blurred (boxes from the
+manifest), trimmed, centred on a transparent canvas with a soft ground shadow, exported as WebP + AVIF at 640 and
+1280 px wide to
 apps/web/public/vehicles/<slug>-<width>.<ext>. Originals are cached OUTSIDE the repo (--cache) and never committed.
 
-Run on a cloud/CI box (not the founder's PC):
+Run on a cloud/CI box (not the founder's PC; one exception, the founder's 2026-12-08 BiRefNet re-run, see decisions):
     python -m venv .venv && .venv/bin/pip install -r packages/db/scripts/vehicle-photos/requirements.txt
     .venv/bin/python packages/db/scripts/vehicle-photos/process.py check
-    .venv/bin/python packages/db/scripts/vehicle-photos/process.py process --cache /tmp/vehicle-originals [--only slug,slug]
+    .venv/bin/python packages/db/scripts/vehicle-photos/process.py process --cache /tmp/vehicle-originals \
+        [--only slug,slug]
     .venv/bin/python packages/db/scripts/vehicle-photos/process.py credits
+    python packages/db/scripts/vehicle-photos/process.py promote --only slug,slug   # approved candidates -> photos
 
-`check` and `credits` need only the standard library; `process` needs requirements.txt.
+`check`, `credits` and `promote` need only the standard library; `process` needs requirements.txt.
+New photos arrive as manifest `candidates` (status candidate -> approved by the founder on the review sheet, see
+commons_probe.py `review`); `promote` moves approved ones into `photos` (and drops their `gaps` row) so `process`
+picks them up. The background-removal model is pinned: rembg's own default changed to bria-rmbg, whose weights are
+non-commercial; birefnet-general (ZhengPeng7/BiRefNet) is MIT.
 Every manifest entry must stay on its licence: CC BY-SA sources produce CC BY-SA outputs (same version), recorded in
 the credits file together with the modification codes below.
 """
@@ -41,6 +48,14 @@ PAD = 0.06  # empty margin around the vehicle, fraction of the canvas width
 SOURCE_WIDTH = 2560  # Commons thumbnail width fetched (a standard thumbnail step; enough for the 1280 output)
 THUMB_STEPS = (2560, 1920, 1280)  # standard Wikimedia thumbnail widths, largest below the original first
 MIN_CUT_WIDTH = 800  # a narrower cut-out would be upscaled too far for the 1280 output
+# Pinned on purpose (decision 2026-12-08): MIT weights. Never fall back to rembg's default (bria-rmbg, non-commercial).
+REMBG_MODEL = "birefnet-general"
+# The only models --model accepts: BiRefNet (ZhengPeng7, MIT). The lite one (~224 MB instead of ~1 GB, swin-tiny
+# backbone) is for machines with little memory or bandwidth (founder's PC re-run, 2026-12-08).
+ALLOWED_MODELS = {"birefnet-general", "birefnet-general-lite"}
+CANDIDATE_STATUSES = {"candidate", "approved", "rejected"}
+CANDIDATE_KEYS = ("slug", "status", "generation", "title", "fileUrl", "pageUrl", "thumbUrl", "author", "licence",
+                  "licenceUrl", "source", "width", "height")
 
 ALLOWED_LICENCES = {"CC0 1.0", "Public domain", "CC BY 2.0", "CC BY 3.0", "CC BY 4.0", "CC BY-SA 2.0",
                     "CC BY-SA 2.5", "CC BY-SA 3.0", "CC BY-SA 4.0", "Unsplash", "Pexels", "Pixabay"}
@@ -90,7 +105,28 @@ def check() -> int:
                 errors.append(f"{s}: unknown modification code {m}")
         if e.get("plateBoxes") and "plate_blurred" not in e.get("modifications", []):
             errors.append(f"{s}: plateBoxes without plate_blurred")
-    print(f"{len(manifest['photos'])} photos, {len(errors)} problems")
+    photo_slugs = {e.get("slug") for e in manifest["photos"]}
+    cand_seen: set[str] = set()
+    for c in manifest.get("candidates", []):
+        s = c.get("slug", "?")
+        if s in cand_seen:
+            errors.append(f"{s}: duplicate candidate")
+        cand_seen.add(s)
+        if s not in slugs:
+            errors.append(f"{s}: candidate not in vehicle-catalogue.json")
+        if s in photo_slugs:
+            errors.append(f"{s}: candidate for a model that already has a photo")
+        for k in CANDIDATE_KEYS:
+            if not c.get(k):
+                errors.append(f"{s}: candidate missing {k}")
+        if c.get("status") not in CANDIDATE_STATUSES:
+            errors.append(f"{s}: candidate status {c.get('status')!r}")
+        if c.get("licence") not in ALLOWED_LICENCES:
+            errors.append(f"{s}: candidate licence {c.get('licence')!r} not allowed")
+        if not str(c.get("pageUrl", "")).startswith("https://commons.wikimedia.org/wiki/File:"):
+            errors.append(f"{s}: candidate pageUrl is not a Commons file page")
+    print(f"{len(manifest['photos'])} photos, {len(manifest.get('candidates', []))} candidates, "
+          f"{len(errors)} problems")
     for err in errors:
         print("  " + err)
     return 1 if errors else 0
@@ -119,6 +155,39 @@ def credits() -> int:
     CREDITS.parent.mkdir(parents=True, exist_ok=True)
     CREDITS.write_text(json.dumps(doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"wrote {CREDITS.relative_to(ROOT)} ({len(rows)} photos)")
+    return 0
+
+
+def promote(only: set[str]) -> int:
+    """Move APPROVED candidates into `photos` (pipeline modification codes set, plate boxes and crop kept) and drop
+    their `gaps` row. Candidates that are not approved are refused, so nothing unreviewed can reach `process`."""
+    manifest = load_json(MANIFEST)
+    cands = manifest.get("candidates", [])
+    picked = [c for c in cands if c["slug"] in only]
+    missing = only - {c["slug"] for c in picked}
+    not_ok = [c["slug"] for c in picked if c.get("status") != "approved"]
+    if missing or not_ok or not only:
+        print(f"refused: unknown {sorted(missing)}, not approved {not_ok}")
+        return 1
+    for c in picked:
+        entry = {k: c[k] for k in ("slug", "source", "title", "fileUrl", "pageUrl", "author", "uploader", "licence",
+                                   "licenceUrl", "width", "height") if k in c}
+        entry["restrictions"] = c.get("restrictions")
+        entry["flags"] = list(c.get("flags", []))
+        entry["note"] = f"Generation: {c.get('generation', '')}. Approved by the founder {c.get('approvedAt', '')}."
+        mods = list(PIPELINE_MODS)
+        if c.get("plateBoxes"):
+            entry["plateBoxes"] = c["plateBoxes"]
+            mods.insert(1, "plate_blurred")
+        if c.get("crop"):
+            entry["crop"] = c["crop"]
+        entry["modifications"] = mods
+        manifest["photos"].append(entry)
+    manifest["candidates"] = [c for c in cands if c["slug"] not in only]
+    manifest["gaps"] = [g for g in manifest["gaps"] if g["slug"] not in only]
+    MANIFEST.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(f"promoted {len(picked)}: add plate boxes where flagged, run `process --only {','.join(sorted(only))}` "
+          "on the runner, review the outputs, then `credits`")
     return 0
 
 
@@ -157,7 +226,7 @@ def commons_thumb(title: str, width: int) -> str:
     return page["imageinfo"][0]["thumburl"].split("?")[0]
 
 
-def process(cache: Path, only: set[str] | None) -> int:
+def process(cache: Path, only: set[str] | None, model: str = REMBG_MODEL, out_dir: Path = OUT_DIR) -> int:
     from PIL import Image, ImageDraw, ImageFilter  # noqa: PLC0415 - heavy deps only for this command
     try:
         import pillow_avif  # noqa: F401, PLC0415 - registers AVIF on older Pillow
@@ -167,9 +236,12 @@ def process(cache: Path, only: set[str] | None) -> int:
     from rembg import new_session, remove  # noqa: PLC0415
     from scipy import ndimage  # noqa: PLC0415
 
-    session = new_session("isnet-general-use")
+    if model not in ALLOWED_MODELS:
+        raise SystemExit(f"model {model!r} is not an allowed MIT BiRefNet model: {sorted(ALLOWED_MODELS)}")
+    session = new_session(model)
+    print(f"background model: {model}")
     cache.mkdir(parents=True, exist_ok=True)
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    out_dir.mkdir(parents=True, exist_ok=True)
     manifest = load_json(MANIFEST)
     sheet: list[tuple[str, "Image.Image"]] = []
     failures = 0
@@ -251,8 +323,8 @@ def process(cache: Path, only: set[str] | None) -> int:
             for width in WIDTHS:
                 out = canvas if width == W else canvas.resize((width, int(width * CANVAS_RATIO)),
                                                               Image.Resampling.LANCZOS)
-                out.save(OUT_DIR / f"{slug}-{width}.webp", "WEBP", quality=80, method=6)
-                out.save(OUT_DIR / f"{slug}-{width}.avif", "AVIF", quality=55)
+                out.save(out_dir / f"{slug}-{width}.webp", "WEBP", quality=80, method=6)
+                out.save(out_dir / f"{slug}-{width}.avif", "AVIF", quality=55)
             sheet.append((slug, canvas.resize((480, 300), Image.Resampling.LANCZOS)))
         except Exception as exc:  # noqa: BLE001 - one bad photo must not stop the batch
             failures += 1
@@ -277,19 +349,27 @@ def main() -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("check")
     sub.add_parser("credits")
+    pr = sub.add_parser("promote")
+    pr.add_argument("--only", required=True, help="comma-separated slugs of approved candidates")
     p = sub.add_parser("process")
     p.add_argument("--cache", type=Path, required=True, help="directory for originals, outside the repo")
     p.add_argument("--only", default="", help="comma-separated slugs")
+    p.add_argument("--model", default=REMBG_MODEL, choices=sorted(ALLOWED_MODELS),
+                   help="BiRefNet variant (both MIT); default birefnet-general")
+    p.add_argument("--out", type=Path, default=OUT_DIR,
+                   help="output folder (default apps/web/public/vehicles); a staging folder for before/after checks")
     a = ap.parse_args()
     if a.cmd == "check":
         return check()
     if a.cmd == "credits":
         return credits()
+    if a.cmd == "promote":
+        return promote({x for x in a.only.split(",") if x})
     cache = a.cache.resolve()
     if ROOT in cache.parents or cache == ROOT:
         print("--cache must be outside the repository (originals are never committed)")
         return 2
-    return process(cache, {s for s in a.only.split(",") if s} or None)
+    return process(cache, {s for s in a.only.split(",") if s} or None, a.model, a.out.resolve())
 
 
 if __name__ == "__main__":

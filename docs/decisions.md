@@ -6017,3 +6017,30 @@ max-age=31536000, immutable`; uploads carry `Content-MD5`. Not content hashes: a
 - **Note:** the staff sign-in audit row (`auth.staff_signed_in`) is written beside the device row, so a sign-in refused
   by (3) can still leave that row; "Your access" may then list a sign-in that issued no token. Rare (device row write
   failed); left as is.
+
+## 2026-12-08 — More free vehicle photos: candidates the founder approves, background model pinned to BiRefNet
+
+Founder approved a second "more free vehicle photos" pass and reviews every photo before it goes live.
+
+- **Candidates, not photos.** New finds go into `manifest.json` `candidates[]` with `status: "candidate"`, the
+  generation the photo shows (`generation`), review notes (older generation, plate, people, showroom) and the licence
+  data from the Commons API. Nothing ships from there: `process.py promote` moves only `approved` candidates into
+  `photos[]`; the db test fails if a processed file exists for a candidate. Flow and commands:
+  `docs/runbooks/vehicle-photos.md`.
+- **Search tool** `packages/db/scripts/vehicle-photos/commons_probe.py` (standard library): one request at a time,
+  full-text search at most every 4 s (Commons answers 429 to faster search and the script honours Retry-After; an API
+  `error` body is retried, never read as "no photos"), resumable state outside the repo, generic User-Agent without
+  personal data. `verify` rejects any candidate whose YouTube or Flickr import has no passed licence review (hidden
+  categories and templates checked): it refused four YouTube stills on the first pass (a 3rd-gen Wagon R, an Eeco,
+  Nexon EV, Tiago EV).
+- **Older generations are offered, labelled.** Where Commons has no photo of the current Indian generation (Activa 6G,
+  Wagon R 3rd gen, Baleno 2022, Dzire 2024) the closest free photo is a candidate with the generation spelled out;
+  the founder decides whether a near look-alike is acceptable. Same-body cars photographed abroad (Chile, Indonesia,
+  Malaysia, Macau, US) are allowed and noted.
+- **Background removal: `birefnet-general`, pinned.** BiRefNet (ZhengPeng7) is MIT for code and weights (GitHub
+  LICENSE, Hugging Face model card); rembg 2.0.67 ships it as `birefnet-general`. The previous `isnet-general-use`
+  weights carry no clear licence, and rembg's own default is now `bria-rmbg` (non-commercial), so the model is pinned
+  in `process.py` (`REMBG_MODEL`) and must never fall back to the default. About 1 GB of weights, several GB of RAM:
+  runner or cloud box only, as before. The 30 shipped photos keep their 2026-12-02 cut-outs. Several 2026-12-02
+  rejects were cut-out artefacts (background through windows or frames) and are offered again for a BiRefNet retry.
+- Founder question: Q-GAR-PHOTO-2 (approve the candidates on the review sheet).

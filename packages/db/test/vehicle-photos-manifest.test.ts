@@ -19,10 +19,23 @@ interface PhotoEntry {
   modifications: string[];
   plateBoxes?: number[][];
 }
+interface CandidateEntry {
+  slug: string;
+  status: string;
+  generation: string;
+  source: string;
+  fileUrl: string;
+  pageUrl: string;
+  thumbUrl: string;
+  author: string;
+  licence: string;
+  licenceUrl: string;
+}
 interface Manifest {
   version: number;
   photos: PhotoEntry[];
   gaps: { slug: string; reason: string }[];
+  candidates?: CandidateEntry[];
 }
 interface CreditRow {
   slug: string;
@@ -144,6 +157,38 @@ describe('vehicle photo credits', () => {
     const listed = new Set(credits.photos.flatMap((c) => c.files.map((f) => f.replace('/vehicles/', ''))));
     const dir = new URL('../../../apps/web/public/vehicles/', import.meta.url);
     for (const name of readdirSync(dir)) expect(listed.has(name), name).toBe(true);
+  });
+});
+
+describe('vehicle photo candidates (2026-12-08: founder reviews before anything ships)', () => {
+  const candidates = manifest.candidates ?? [];
+  const slugs = new Set(catalogue.models.map((m) => m.slug));
+  const covered = new Set(manifest.photos.map((p) => p.slug));
+
+  it('are free-licensed Commons files for catalogue models without a photo, once each, with a generation', () => {
+    const seen = new Set<string>();
+    for (const c of candidates) {
+      expect(seen.has(c.slug), c.slug).toBe(false);
+      seen.add(c.slug);
+      expect(slugs.has(c.slug), c.slug).toBe(true);
+      expect(covered.has(c.slug), c.slug).toBe(false);
+      expect(['candidate', 'approved', 'rejected']).toContain(c.status);
+      expect(ALLOWED.has(c.licence), `${c.slug}: ${c.licence}`).toBe(true);
+      expect(c.author.trim().length, c.slug).toBeGreaterThan(0);
+      expect(c.generation.trim().length, c.slug).toBeGreaterThan(0);
+      expect(c.licenceUrl, c.slug).toMatch(
+        /^https:\/\/creativecommons\.org\/|^https:\/\/commons\.wikimedia\.org\//,
+      );
+      expect(c.pageUrl, c.slug).toMatch(/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/);
+      expect(c.thumbUrl, c.slug).toMatch(/^https:\/\/(upload|thumb)\.wikimedia\.org\//);
+    }
+  });
+
+  it('never ship: no processed file exists for a candidate', () => {
+    for (const c of candidates) {
+      const onDisk = new URL(`../../../apps/web/public/vehicles/${c.slug}-640.webp`, import.meta.url);
+      expect(existsSync(onDisk), c.slug).toBe(false);
+    }
   });
 });
 

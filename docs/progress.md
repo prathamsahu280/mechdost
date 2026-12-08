@@ -1,3 +1,19 @@
+## 2026-12-08 - More free vehicle photos: 38 candidates for the founder's review (builder, branch `worktree-agent-a0c96d779419e99b0`; not pushed)
+
+Founder approved a second free-photo pass and reviews photos before they go live. Built: polite, resumable Commons
+search `packages/db/scripts/vehicle-photos/commons_probe.py` (`search`, `sheet`, `verify`, `review`), manifest
+`candidates[]` (status `candidate`; never shipped: db test), `process.py promote` (approved only) and `--model`
+(MIT BiRefNet only) / `--out`; background model pinned to `birefnet-general` (decision 2026-12-08); runbook
+`docs/runbooks/vehicle-photos.md`; Q-GAR-PHOTO-2. Probed 79 of the 240 popular models without a photo (the 65 on the
+priority list first, then 14 more before throttling made the run too slow; rerun `search` to continue). 38 candidates
+(2W 17, 3W 3, 4W 18), every one checked by eye on contact sheets and by `verify` (4 YouTube stills without licence
+review refused). Review sheet (outside the repo): the lead sends the founder `commons_probe.py review` output.
+Still nothing free for Activa 125, HF Deluxe, Shine, Glamour, Platina 100/110, Jupiter 125, Pulsar 125/N160, XL 100,
+SP 125, Pleasure+, Raider (people), CT 100, Hunter 350, Treo, Maxima Cargo, Alfa, Bolero Neo / Pik-Up, Scorpio Classic,
+Grand i10 Nios, Verna (current), Nexon EV, Tiago EV, Ace (clean), Alto (old). Next (lead): send the sheet; on the
+founder's list set `approved`, add plate boxes, `promote`, `process` on the runner, photo QA, `credits`, map in
+`content/vehicle-photos.ts`.
+
 ## 2026-12-08 - Database egress pass 2 (builder, branch `worktree-agent-afb6da45ef17c55e7`; not pushed)
 
 After 7c5ce277 (reconnects) ~250 MB/day of Supabase pooler egress remained. Built (spec 16 "Database egress

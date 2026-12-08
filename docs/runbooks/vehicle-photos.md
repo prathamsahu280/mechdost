@@ -1,0 +1,96 @@
+# Runbook: My Garage vehicle photos (free-licensed, Wikimedia Commons)
+
+Decisions 2026-12-02 (free licences only, never scraped) and 2026-12-08 (candidates + founder review, background
+model pinned to `birefnet-general`). Research: `docs/research/garage-vehicle-imagery.md` § Free licensed photos.
+Files: `packages/db/seed/vehicle-photos/manifest.json`, `packages/db/scripts/vehicle-photos/commons_probe.py`
+(search + review sheet, standard library), `packages/db/scripts/vehicle-photos/process.py` (check, promote, process,
+credits), `apps/web/src/content/vehicle-photos.ts` (which model shows which photo, light positions),
+`apps/web/src/content/vehicle-photo-credits.json` (generated).
+
+## Rules (never skip)
+
+- Licences: CC0, Public domain, CC BY 2.0–4.0, CC BY-SA 2.0–4.0 only. No NC, ND, GFDL-only, fair use, files waiting for
+  a Flickr/YouTube licence review, files in a deletion request, studio shots without camera data (possible press
+  images), watermarks. Never CRED, CarDekho, CarWale, BikeWale, ZigWheels, OEM press kits (decision 2026-12-02).
+- No AI-made or drawn look-alike of a specific model (Q-GAR-IMG-2).
+- No person as the subject and no recognisable face; readable number plates are acceptable only if blurred
+  (`plateBoxes`).
+- Author, licence, licence URL and page URL come from the Commons API, never typed by hand.
+- `process` (background removal) runs on a GitHub runner or a cloud box, **never the founder's PC**. Originals stay in
+  a cache outside the repo. `check`, `promote`, `credits`, `commons_probe.py search/review` are light and may run
+  locally.
+
+## Status flow
+
+`candidates[]` in the manifest: `candidate` → (founder ticks it on the review sheet) `approved` → `promote` moves it
+to `photos[]` → `process` on the runner → lead's photo QA at 1280 px on dark and light → `credits` → mapping in
+`content/vehicle-photos.ts` → ship. A `rejected` candidate stays listed (with `reviewNotes`) so nobody proposes it
+again. Candidates never ship: the db test fails if a processed file exists for one.
+
+## 1. Search (polite, resumable)
+
+```
+python packages/db/scripts/vehicle-photos/commons_probe.py search --state <dir outside repo>/probe.json \
+    [--only slug,slug] [--types 2W,3W,4W] [--all-models] [--per-model 12] [--delay 1.2] [--search-delay 4]
+python packages/db/scripts/vehicle-photos/commons_probe.py sheet --state <...>/probe.json --out <dir> [--only ...]
+```
+
+One request at a time; full-text search at most every 4 s (Commons answers HTTP 429 to faster search, with
+Retry-After, which the script honours); generic User-Agent without personal data. Interrupt any time: a rerun skips
+models already in the state file. Per model it looks at up to two matching categories (plus one level of
+sub-categories such as "(second generation)") and one full-text file search, keeps files ≥ 1600 px wide, landscape,
+with an allowed licence and an author, and drops files in review/deletion categories. `sheet` writes `probe.html`
+with every kept file for choosing.
+
+## 2. Choose candidates (human)
+
+Per model pick at most one file: side or three-quarter view, whole vehicle in frame, plain background, the Indian
+generation the catalogue years describe (write it in `generation`, for example "3rd gen (2019–)"). Add it to
+`candidates[]` with `status: "candidate"`, all fields from the probe (title, fileUrl, pageUrl, thumbUrl, author,
+uploader, licence, licenceUrl, width, height, restrictions), `type`, `modelName`, `priority` and `reviewNotes` (plate
+visible, sold abroad, people at the edge, trademark/personality restrictions). Run
+`python packages/db/scripts/vehicle-photos/process.py check`.
+
+## 3. Founder review sheet
+
+```
+python packages/db/scripts/vehicle-photos/commons_probe.py review --out <dir outside repo>
+```
+
+`index.html` shows every candidate (Commons thumbnail, model, generation, licence, author, notes) with an Approve tick
+and a "Copy approved list" button. The founder sends back the list.
+
+## 4. Approve and promote
+
+For each approved slug set `status: "approved"` and `approvedAt: "YYYY-MM-DD"` in the manifest; add `plateBoxes`
+(fractions of the original, x0 y0 x1 y1) where a plate is readable and `crop` where needed. Then:
+
+```
+python packages/db/scripts/vehicle-photos/process.py promote --only slug,slug
+```
+
+`promote` refuses anything not approved, moves the entries to `photos[]` with the pipeline modification codes, and
+removes their `gaps` rows.
+
+## 5. Process on the runner, QA, credits
+
+On a GitHub runner or cloud box (Python 3.11–3.13):
+
+```
+python -m venv .venv && .venv/bin/pip install -r packages/db/scripts/vehicle-photos/requirements.txt
+.venv/bin/python packages/db/scripts/vehicle-photos/process.py process --cache /tmp/vehicle-originals --only slug,slug
+```
+
+Background removal: rembg 2.0.67 with **`birefnet-general`** (BiRefNet, MIT licence for code and weights; about 1 GB
+ONNX downloaded once from the rembg release, md5 `7a35a0141cbbc80de11d9c9a28f52697`). The model is pinned in
+`REMBG_MODEL`: never let it fall back to rembg's default `bria-rmbg` (non-commercial weights). The 30 photos shipped
+on 2026-12-02 were cut with `isnet-general-use`; reprocessing them is optional.
+
+Check every output at 1280 px on dark and light backgrounds (fragments, cut-off parts, readable plates, people). Move
+rejects to `gaps` with a reason code. Then `process.py credits`, add the model to `content/vehicle-photos.ts` (ground
+line, lights, check points), run the db and web tests (`vehicle-photos-manifest.test.ts`, `vehicle-photos.test.ts`).
+
+## Take a photo down
+
+Move its entry to `gaps` (reason code), delete its four files in `apps/web/public/vehicles/`, run `credits`, remove the
+mapping. Admin can switch all photos off at once (`garage.vehicle_photos_enabled`, spec 08).
