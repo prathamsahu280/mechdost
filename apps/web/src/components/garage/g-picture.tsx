@@ -140,7 +140,7 @@ export function PictureSheet({
   if (mode === 'upload')
     return (
       <GSheet titleId={`${base}-t`} onClose={onClose}>
-        <h3 id={`${base}-t`} ref={heading} tabIndex={-1} className="outline-none">
+        <h3 id={`${base}-t`} ref={heading} tabIndex={-1}>
           {own ? t('g_picReplace') : t('g_photoTitle')}
         </h3>
         <OwnPhotoPick
@@ -180,7 +180,7 @@ export function PictureSheet({
   if (mode === 'delete')
     return (
       <GSheet titleId={`${base}-t`} onClose={onClose}>
-        <h3 id={`${base}-t`} ref={heading} tabIndex={-1} className="outline-none">
+        <h3 id={`${base}-t`} ref={heading} tabIndex={-1}>
           {t('g_picDeleteAsk')}
         </h3>
         {err}
@@ -207,7 +207,7 @@ export function PictureSheet({
 
   return (
     <GSheet titleId={`${base}-t`} onClose={onClose}>
-      <h3 id={`${base}-t`} ref={heading} tabIndex={-1} className="outline-none">
+      <h3 id={`${base}-t`} ref={heading} tabIndex={-1}>
         {t('g_picTitle')}
       </h3>
       <fieldset className="g-field">

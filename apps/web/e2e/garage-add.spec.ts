@@ -98,6 +98,8 @@ test('phone: a popular tile, full-height sheet, the year error only after Park, 
   await expect(tile).toBeVisible();
   await tile.click();
   await expect(dialog.getByText('Choose the year to continue.')).toHaveCount(0);
+  // Regression (2026-12-08): the picture once covered the name row and its Change button (grid inside the scroll box).
+  await dialog.getByRole('button', { name: 'Change the vehicle' }).click({ trial: true });
   await shot(page, 'confirm-390-en');
   await dialog.getByRole('button', { name: 'Park in bay' }).click();
   await expect(dialog.getByText('Choose the year to continue.')).toBeVisible();

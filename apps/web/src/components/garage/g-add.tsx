@@ -396,13 +396,7 @@ export function AddSheet({
   const head = (
     <div className="g-add-head">
       {back ?? <span />}
-      <h3
-        id="g-add-t"
-        ref={heading}
-        tabIndex={-1}
-        data-autofocus={step === 'confirm' ? '' : undefined}
-        className="outline-none"
-      >
+      <h3 id="g-add-t" ref={heading} tabIndex={-1} data-autofocus={step === 'confirm' ? '' : undefined}>
         {step === 'custom' ? t('g_customTitle') : title}
       </h3>
       <button
@@ -421,17 +415,19 @@ export function AddSheet({
     return (
       <GSheet titleId="g-add-t" onClose={close} wide>
         {head}
-        <GFind
-          items={index}
-          state={indexState}
-          query={query}
-          scope={scope}
-          photosOn={photosOn}
-          onQuery={setQuery}
-          onScope={setScope}
-          onPick={onFind}
-          onRetry={loadIndex}
-        />
+        <div className="g-add-body">
+          <GFind
+            items={index}
+            state={indexState}
+            query={query}
+            scope={scope}
+            photosOn={photosOn}
+            onQuery={setQuery}
+            onScope={setScope}
+            onPick={onFind}
+            onRetry={loadIndex}
+          />
+        </div>
       </GSheet>
     );
 
@@ -441,7 +437,7 @@ export function AddSheet({
     return (
       <GSheet titleId="g-add-t" onClose={close} wide>
         {head}
-        <div className="grid gap-4 g-step-in">
+        <div className="g-add-body grid content-start gap-4 g-step-in">
           <fieldset className="g-field">
             <legend>{t('g_type')}</legend>
             <div className="g-opts">
@@ -479,6 +475,8 @@ export function AddSheet({
             <label htmlFor={`${base}-cmake`}>{t('g_make')}</label>
             <input
               id={`${base}-cmake`}
+              name="make"
+              spellCheck={false}
               value={cMake}
               maxLength={40}
               autoComplete="off"
@@ -499,6 +497,8 @@ export function AddSheet({
             <label htmlFor={`${base}-cmodel`}>{t('g_model')}</label>
             <input
               id={`${base}-cmodel`}
+              name="model"
+              spellCheck={false}
               value={cModel}
               maxLength={60}
               autoComplete="off"
@@ -509,32 +509,32 @@ export function AddSheet({
               }}
             />
           </div>
-          <div className="g-add-foot">
-            {err ? (
-              <p id={`${base}-cerr`} role="alert" className="g-err">
-                {err}
-              </p>
-            ) : null}
-            <button
-              type="button"
-              className="g-btn g-btn-go g-press"
-              aria-describedby={err ? `${base}-cerr` : undefined}
-              onClick={() => {
-                setCTried(true);
-                if (customMissing || cType === null) return;
-                choose({
-                  item: null,
-                  type: cType,
-                  make: cMake.trim(),
-                  model: cModel.trim(),
-                  body: cType === '2W' ? cBody : null,
-                  custom: true,
-                });
-              }}
-            >
-              {t('g_continue')}
-            </button>
-          </div>
+        </div>
+        <div className="g-add-foot">
+          {err ? (
+            <p id={`${base}-cerr`} role="alert" className="g-err">
+              {err}
+            </p>
+          ) : null}
+          <button
+            type="button"
+            className="g-btn g-btn-go g-press"
+            aria-describedby={err ? `${base}-cerr` : undefined}
+            onClick={() => {
+              setCTried(true);
+              if (customMissing || cType === null) return;
+              choose({
+                item: null,
+                type: cType,
+                make: cMake.trim(),
+                model: cModel.trim(),
+                body: cType === '2W' ? cBody : null,
+                custom: true,
+              });
+            }}
+          >
+            {t('g_continue')}
+          </button>
         </div>
       </GSheet>
     );
@@ -562,248 +562,250 @@ export function AddSheet({
   return (
     <GSheet titleId="g-add-t" onClose={close} wide>
       {head}
-      <div className="g-confirm g-step-in">
-        <VehicleThumb
-          slug={chosen.item?.slug ?? null}
-          kind={kind}
-          photosOn={photosOn}
-          size="large"
-          id={`${base}-big`}
-        />
-        <div className="grid gap-4">
-          <div className="g-confirm-name">
-            <span className="min-w-0">
-              <b className="block" data-user-content={chosen.custom || !chosen.item ? '' : undefined}>
-                {chosen.item && !chosen.custom ? (
-                  <VehicleName make={chosen.make} makeHi={chosen.item.makeHi} model={chosen.model} />
-                ) : (
-                  `${chosen.make} ${chosen.model}`
-                )}
-              </b>
-              <span className="g-meta">{sub}</span>
-            </span>
-            <button
-              type="button"
-              className="g-link-btn g-press"
-              aria-label={t('g_changeSr')}
-              onClick={() => {
-                setStep('find');
-              }}
-            >
-              {t('g_change')}
-            </button>
-          </div>
-
-          <fieldset className="g-field" aria-describedby={yearErr ? `${base}-yerr` : undefined}>
-            <legend>{t('g_year')}</legend>
-            <div className="g-opts" id={`${base}-years`}>
-              {choices.years.map((y) =>
-                opt(String(y), !yearsShown && year === y, () => {
-                  setOtherYear(false);
-                  setYear(y);
-                }),
-              )}
-              {choices.other
-                ? opt(
-                    t('g_otherYear'),
-                    yearsShown,
-                    () => {
-                      setOtherYear(true);
-                      setYear(null);
-                    },
-                    'other-year',
-                  )
-                : null}
-            </div>
-            {yearsShown ? (
-              <input
-                id={`${base}-oy`}
-                aria-label={t('g_yearOther', { max: yearMax })}
-                type="number"
-                inputMode="numeric"
-                min={choices.min}
-                max={yearMax}
-                value={year === null || Number.isNaN(year) ? '' : String(year)}
-                aria-invalid={yearErr ? true : undefined}
-                aria-describedby={yearErr ? `${base}-yerr` : undefined}
-                onChange={(e) => {
-                  const v = e.currentTarget.value;
-                  setYear(v === '' ? Number.NaN : Number(v));
+      <div className="g-add-body">
+        <div className="g-confirm g-step-in">
+          <VehicleThumb
+            slug={chosen.item?.slug ?? null}
+            kind={kind}
+            photosOn={photosOn}
+            size="large"
+            id={`${base}-big`}
+          />
+          <div className="grid gap-4">
+            <div className="g-confirm-name">
+              <span className="min-w-0">
+                <b className="block" data-user-content={chosen.custom || !chosen.item ? '' : undefined}>
+                  {chosen.item && !chosen.custom ? (
+                    <VehicleName make={chosen.make} makeHi={chosen.item.makeHi} model={chosen.model} />
+                  ) : (
+                    `${chosen.make} ${chosen.model}`
+                  )}
+                </b>
+                <span className="g-meta">{sub}</span>
+              </span>
+              <button
+                type="button"
+                className="g-link-btn g-press"
+                aria-label={t('g_changeSr')}
+                onClick={() => {
+                  setStep('find');
                 }}
-              />
-            ) : null}
-            {yearErr ? (
-              <p id={`${base}-yerr`} className="g-err" role="alert">
-                {otherYear || yearsShown ? t('g_yearBad', { max: yearMax }) : t('g_missing_year')}
-              </p>
-            ) : null}
-          </fieldset>
+              >
+                {t('g_change')}
+              </button>
+            </div>
 
-          {fuels.length > 1 ? (
-            <fieldset className="g-field" aria-describedby={fuelErr ? `${base}-ferr` : undefined}>
-              <legend>{t('g_fuel')}</legend>
-              <div className="g-opts" id={`${base}-fuels`}>
-                {fuels.map((f) =>
-                  opt(
-                    t(`fuel_${f}`),
-                    fuelNow === f,
-                    () => {
-                      setFuel(f);
-                    },
-                    f,
-                  ),
+            <fieldset className="g-field" aria-describedby={yearErr ? `${base}-yerr` : undefined}>
+              <legend>{t('g_year')}</legend>
+              <div className="g-opts" id={`${base}-years`}>
+                {choices.years.map((y) =>
+                  opt(String(y), !yearsShown && year === y, () => {
+                    setOtherYear(false);
+                    setYear(y);
+                  }),
                 )}
+                {choices.other
+                  ? opt(
+                      t('g_otherYear'),
+                      yearsShown,
+                      () => {
+                        setOtherYear(true);
+                        setYear(null);
+                      },
+                      'other-year',
+                    )
+                  : null}
               </div>
-              {fuelErr ? (
-                <p id={`${base}-ferr`} className="g-err" role="alert">
-                  {t('g_missing_fuel')}
+              {yearsShown ? (
+                <input
+                  id={`${base}-oy`}
+                  aria-label={t('g_yearOther', { max: yearMax })}
+                  type="number"
+                  inputMode="numeric"
+                  min={choices.min}
+                  max={yearMax}
+                  value={year === null || Number.isNaN(year) ? '' : String(year)}
+                  aria-invalid={yearErr ? true : undefined}
+                  aria-describedby={yearErr ? `${base}-yerr` : undefined}
+                  onChange={(e) => {
+                    const v = e.currentTarget.value;
+                    setYear(v === '' ? Number.NaN : Number(v));
+                  }}
+                />
+              ) : null}
+              {yearErr ? (
+                <p id={`${base}-yerr`} className="g-err" role="alert">
+                  {otherYear || yearsShown ? t('g_yearBad', { max: yearMax }) : t('g_missing_year')}
                 </p>
               ) : null}
             </fieldset>
-          ) : null}
 
-          <div>
-            <button
-              type="button"
-              className="g-disclose g-press"
-              aria-expanded={details}
-              data-disclosure-trigger="garage-add-details"
-              aria-controls={`${base}-details`}
-              onClick={() => {
-                if (!details) track('garage_add_step', { step: 'details_open' });
-                setDetails(!details);
-              }}
-            >
-              <ChevronRight aria-hidden="true" className="size-5" />
-              {t('g_moreDetails')}
-            </button>
-            <div id={`${base}-details`} hidden={!details} className="grid gap-4 pt-2">
-              {chosen.custom || chosen.type !== '2W' || chosen.item ? null : (
-                <fieldset className="g-field">
-                  <legend>{t('g_body')}</legend>
-                  <div className="g-opts">
-                    {BODIES.map((b) =>
-                      opt(
-                        t(`g_body_${b}`),
-                        chosen.body === b,
-                        () => {
-                          setChosen({ ...chosen, body: b });
-                        },
-                        b,
-                      ),
-                    )}
-                  </div>
-                </fieldset>
-              )}
-              <div className="g-field">
-                <label htmlFor={`${base}-variant`}>{t('g_variant')}</label>
-                <input
-                  id={`${base}-variant`}
-                  value={variant}
-                  maxLength={60}
-                  autoComplete="off"
-                  onChange={(e) => {
-                    setVariant(e.currentTarget.value);
-                  }}
-                />
-              </div>
-              <fieldset className="g-field">
-                <legend>{t('g_colour')}</legend>
-                <div className="g-opts">
-                  {PAINTS.map((p, n) => (
-                    <button
-                      key={p[0]}
-                      type="button"
-                      className="g-press size-11 rounded-full"
-                      aria-pressed={paint === n}
-                      aria-label={loose(`g_paint_${String(n)}`)}
-                      onClick={() => {
-                        setPaint(n);
-                        setPaintTouched(true);
-                      }}
-                      style={{
-                        background: `linear-gradient(135deg, ${p[0]}, ${p[1]})`,
-                        border: `3px solid ${paint === n ? 'var(--g-text)' : 'transparent'}`,
-                      }}
-                    />
-                  ))}
+            {fuels.length > 1 ? (
+              <fieldset className="g-field" aria-describedby={fuelErr ? `${base}-ferr` : undefined}>
+                <legend>{t('g_fuel')}</legend>
+                <div className="g-opts" id={`${base}-fuels`}>
+                  {fuels.map((f) =>
+                    opt(
+                      t(`fuel_${f}`),
+                      fuelNow === f,
+                      () => {
+                        setFuel(f);
+                      },
+                      f,
+                    ),
+                  )}
                 </div>
-              </fieldset>
-              <div className="g-field">
-                <label htmlFor={`${base}-reg`}>
-                  {editing?.registration ? t('g_regKeep', { plate: editing.registration }) : t('g_reg')}
-                </label>
-                <input
-                  id={`${base}-reg`}
-                  value={reg}
-                  placeholder="CG 04 AB 1234"
-                  autoComplete="off"
-                  maxLength={16}
-                  onChange={(e) => {
-                    setReg(e.currentTarget.value.toUpperCase());
-                  }}
-                />
-              </div>
-              {editing ? null : (
-                <div className="g-field">
-                  <label htmlFor={`${base}-odo`}>{t('g_odoAdd')}</label>
-                  <input
-                    id={`${base}-odo`}
-                    type="number"
-                    inputMode="numeric"
-                    min={0}
-                    max={ODOMETER_MAX_KM}
-                    value={odo}
-                    autoComplete="off"
-                    aria-describedby={
-                      tried && odoBad ? `${base}-odo-help ${base}-odo-err` : `${base}-odo-help`
-                    }
-                    aria-invalid={odoBad}
-                    onChange={(e) => {
-                      setOdo(e.currentTarget.value);
-                    }}
-                  />
-                  <p id={`${base}-odo-help`} className="g-meta">
-                    {t('g_odoAddHelp')}
+                {fuelErr ? (
+                  <p id={`${base}-ferr`} className="g-err" role="alert">
+                    {t('g_missing_fuel')}
                   </p>
-                  {tried && odoBad ? (
-                    <p id={`${base}-odo-err`} className="g-err" role="alert">
-                      {t('g_odoBad')}
-                    </p>
-                  ) : null}
-                </div>
-              )}
-            </div>
-          </div>
+                ) : null}
+              </fieldset>
+            ) : null}
 
-          {ownPhotos && !editing ? (
             <div>
               <button
                 type="button"
                 className="g-disclose g-press"
-                aria-expanded={photoOpen}
-                data-disclosure-trigger="garage-add-photo"
-                aria-controls={`${base}-photo`}
+                aria-expanded={details}
+                data-disclosure-trigger="garage-add-details"
+                aria-controls={`${base}-details`}
                 onClick={() => {
-                  if (!photoOpen) track('garage_add_step', { step: 'photo_open' });
-                  setPhotoOpen(!photoOpen);
+                  if (!details) track('garage_add_step', { step: 'details_open' });
+                  setDetails(!details);
                 }}
               >
                 <ChevronRight aria-hidden="true" className="size-5" />
-                {t('g_addPhoto')}
+                {t('g_moreDetails')}
               </button>
-              <div id={`${base}-photo`} hidden={!photoOpen} className="pt-2">
-                <OwnPhotoPick
-                  file={photo}
-                  face={face}
-                  via="add"
-                  kind={kind}
-                  onFile={setPhoto}
-                  onFace={setFace}
-                />
+              <div id={`${base}-details`} hidden={!details} className="grid gap-4 pt-2">
+                {chosen.custom || chosen.type !== '2W' || chosen.item ? null : (
+                  <fieldset className="g-field">
+                    <legend>{t('g_body')}</legend>
+                    <div className="g-opts">
+                      {BODIES.map((b) =>
+                        opt(
+                          t(`g_body_${b}`),
+                          chosen.body === b,
+                          () => {
+                            setChosen({ ...chosen, body: b });
+                          },
+                          b,
+                        ),
+                      )}
+                    </div>
+                  </fieldset>
+                )}
+                <div className="g-field">
+                  <label htmlFor={`${base}-variant`}>{t('g_variant')}</label>
+                  <input
+                    id={`${base}-variant`}
+                    value={variant}
+                    maxLength={60}
+                    autoComplete="off"
+                    onChange={(e) => {
+                      setVariant(e.currentTarget.value);
+                    }}
+                  />
+                </div>
+                <fieldset className="g-field">
+                  <legend>{t('g_colour')}</legend>
+                  <div className="g-opts">
+                    {PAINTS.map((p, n) => (
+                      <button
+                        key={p[0]}
+                        type="button"
+                        className="g-press size-11 rounded-full"
+                        aria-pressed={paint === n}
+                        aria-label={loose(`g_paint_${String(n)}`)}
+                        onClick={() => {
+                          setPaint(n);
+                          setPaintTouched(true);
+                        }}
+                        style={{
+                          background: `linear-gradient(135deg, ${p[0]}, ${p[1]})`,
+                          border: `3px solid ${paint === n ? 'var(--g-text)' : 'transparent'}`,
+                        }}
+                      />
+                    ))}
+                  </div>
+                </fieldset>
+                <div className="g-field">
+                  <label htmlFor={`${base}-reg`}>
+                    {editing?.registration ? t('g_regKeep', { plate: editing.registration }) : t('g_reg')}
+                  </label>
+                  <input
+                    id={`${base}-reg`}
+                    value={reg}
+                    placeholder="CG 04 AB 1234"
+                    autoComplete="off"
+                    maxLength={16}
+                    onChange={(e) => {
+                      setReg(e.currentTarget.value.toUpperCase());
+                    }}
+                  />
+                </div>
+                {editing ? null : (
+                  <div className="g-field">
+                    <label htmlFor={`${base}-odo`}>{t('g_odoAdd')}</label>
+                    <input
+                      id={`${base}-odo`}
+                      type="number"
+                      inputMode="numeric"
+                      min={0}
+                      max={ODOMETER_MAX_KM}
+                      value={odo}
+                      autoComplete="off"
+                      aria-describedby={
+                        tried && odoBad ? `${base}-odo-help ${base}-odo-err` : `${base}-odo-help`
+                      }
+                      aria-invalid={odoBad}
+                      onChange={(e) => {
+                        setOdo(e.currentTarget.value);
+                      }}
+                    />
+                    <p id={`${base}-odo-help`} className="g-meta">
+                      {t('g_odoAddHelp')}
+                    </p>
+                    {tried && odoBad ? (
+                      <p id={`${base}-odo-err`} className="g-err" role="alert">
+                        {t('g_odoBad')}
+                      </p>
+                    ) : null}
+                  </div>
+                )}
               </div>
             </div>
-          ) : null}
+
+            {ownPhotos && !editing ? (
+              <div>
+                <button
+                  type="button"
+                  className="g-disclose g-press"
+                  aria-expanded={photoOpen}
+                  data-disclosure-trigger="garage-add-photo"
+                  aria-controls={`${base}-photo`}
+                  onClick={() => {
+                    if (!photoOpen) track('garage_add_step', { step: 'photo_open' });
+                    setPhotoOpen(!photoOpen);
+                  }}
+                >
+                  <ChevronRight aria-hidden="true" className="size-5" />
+                  {t('g_addPhoto')}
+                </button>
+                <div id={`${base}-photo`} hidden={!photoOpen} className="pt-2">
+                  <OwnPhotoPick
+                    file={photo}
+                    face={face}
+                    via="add"
+                    kind={kind}
+                    onFile={setPhoto}
+                    onFace={setFace}
+                  />
+                </div>
+              </div>
+            ) : null}
+          </div>
         </div>
       </div>
       <div className="g-add-foot">

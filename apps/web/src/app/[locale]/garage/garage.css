@@ -2304,7 +2304,17 @@ dialog.g-sheet::backdrop {
   /* A column, so the footer with "Park in bay" sits at the bottom of the sheet even when the content is short. */
   display: flex;
   flex-direction: column;
-  scroll-padding-bottom: 150px;
+  /* Only the body scrolls; the footer with the primary button stays below it (never over a control). */
+  overflow: hidden;
+}
+.g-add-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  /* Room for focus rings at the scroll edges. */
+  margin: 0 -8px;
+  padding: 0 8px 8px;
 }
 @media (width < 640px) {
   .g-sheet-in[data-wide] {
@@ -2318,6 +2328,10 @@ dialog.g-sheet::backdrop {
     max-height: 86vh;
     min-height: min(640px, 86vh);
   }
+}
+/* Chips in the add sheet are one fixed height (Devanagari's taller line box made them 47 px in Hindi). */
+.g-sheet-in[data-wide] .g-opt {
+  min-height: 48px;
 }
 .g-add-head {
   display: grid;
@@ -2381,35 +2395,44 @@ dialog.g-sheet::backdrop {
   object-fit: cover;
 }
 
+/* The search field: the frame holds the icon, the input and the clear button side by side (nothing overlaps the input). */
 .g-search {
-  position: relative;
   display: flex;
   align-items: center;
+  gap: 4px;
+  min-height: 48px;
+  padding-left: 12px;
+  border-radius: 15px;
+  /* 3:1 boundary for the field (WCAG 1.4.11) in both themes. */
+  border: 1px solid var(--g-soft);
+  background: var(--g-panel2);
+}
+.g-search:focus-within {
+  outline: 3px solid var(--g-lamp2);
+  outline-offset: 2px;
 }
 .g-search > svg {
-  position: absolute;
-  left: 14px;
+  flex: none;
   color: var(--g-soft);
-  pointer-events: none;
 }
 .g-search input {
-  width: 100%;
-  min-height: 48px;
-  border-radius: 15px;
-  border: 1px solid var(--g-edge2);
-  background: var(--g-panel2);
-  padding: 0 48px 0 42px;
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  padding: 0 8px;
   font-size: 17px;
   color: var(--g-text);
-  /* 3:1 boundary for the field (WCAG 1.4.11) in both themes. */
-  border-color: var(--g-soft);
+}
+.g-search input:focus-visible {
+  outline: none;
 }
 .g-search input::-webkit-search-cancel-button {
   display: none;
 }
 .g-search .g-clear {
-  position: absolute;
-  right: 2px;
+  flex: none;
   width: 44px;
   height: 44px;
   display: grid;
@@ -2422,7 +2445,8 @@ dialog.g-sheet::backdrop {
   gap: 8px;
   overflow-x: auto;
   scrollbar-width: none;
-  padding-bottom: 2px;
+  padding: 4px;
+  margin: -4px;
 }
 .g-scope .g-opt {
   flex: none;
@@ -2461,9 +2485,9 @@ dialog.g-sheet::backdrop {
   width: 100%;
   min-height: 96px;
   display: grid;
-  gap: 6px;
+  gap: 8px;
   align-content: start;
-  padding: 6px 6px 8px;
+  padding: 8px;
   border-radius: 15px;
   border: 1px solid var(--g-edge);
   background: var(--g-panel);
@@ -2475,7 +2499,7 @@ dialog.g-sheet::backdrop {
 }
 .g-tile span:last-child {
   text-wrap: balance;
-  padding-inline: 2px;
+  padding-inline: 4px;
 }
 .g-results {
   display: grid;
@@ -2487,7 +2511,7 @@ dialog.g-sheet::backdrop {
   align-items: center;
   gap: 12px;
   min-height: 64px;
-  padding: 6px 8px;
+  padding: 8px;
   border-radius: 15px;
   cursor: pointer;
 }
@@ -2507,9 +2531,6 @@ dialog.g-sheet::backdrop {
   display: block;
   color: var(--g-soft);
   font-size: 13px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .g-row-custom {
   grid-template-columns: 44px minmax(0, 1fr);
@@ -2570,12 +2591,9 @@ dialog.g-sheet::backdrop {
   flex: none;
 }
 .g-add-foot {
-  position: sticky;
-  bottom: calc(-22px - env(safe-area-inset-bottom, 0px));
-  /* auto on top: the footer sits at the bottom of the sheet even when the content is short. */
-  margin: auto calc(-1 * max(18px, env(safe-area-inset-left, 0px))) 0;
-  padding: 12px max(18px, env(safe-area-inset-left, 0px)) calc(14px + env(safe-area-inset-bottom, 0px));
-  background: var(--g-sheet-bg);
+  flex: none;
+  margin: 0 calc(-1 * max(18px, env(safe-area-inset-left, 0px)));
+  padding: 12px max(18px, env(safe-area-inset-left, 0px)) 0;
   border-top: 1px solid var(--g-edge);
   display: grid;
   gap: 8px;
@@ -2629,7 +2647,7 @@ dialog.g-sheet::backdrop {
   align-items: center;
   gap: 12px;
   min-height: 72px;
-  padding: 6px;
+  padding: 8px;
   border-radius: 15px;
   border: 1px solid var(--g-edge2);
   background: var(--g-panel);

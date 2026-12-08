@@ -24,10 +24,13 @@ export function VehicleName({ make, makeHi, model }: { make: string; makeHi: str
   const locale = useLocale();
   return locale === 'hi' && makeHi ? (
     <>
-      {makeHi} <span lang="en">{model}</span>
+      {makeHi}{' '}
+      <span lang="en" translate="no">
+        {model}
+      </span>
     </>
   ) : (
-    <span lang="en">{`${make} ${model}`}</span>
+    <span lang="en" translate="no">{`${make} ${model}`}</span>
   );
 }
 
@@ -179,6 +182,7 @@ export function GFind({
             data-autofocus
             id={`${base}-q`}
             type="search"
+            name="vehicle-search"
             role="combobox"
             aria-expanded={optionCount > 0}
             aria-controls={listId}

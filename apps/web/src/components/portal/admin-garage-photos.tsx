@@ -33,7 +33,7 @@ export function AdminGaragePhotos({ onNotice }: { onNotice: (text: string) => vo
   const [loadingMore, setLoadingMore] = useState(false);
 
   return (
-    <section aria-labelledby="garage-photos-h" className="space-y-3">
+    <section aria-labelledby="garage-photos-h" className="grid gap-3">
       <h3 id="garage-photos-h" className="sr-only">
         {t('tab_photos')}
       </h3>
@@ -134,7 +134,7 @@ function PhotoRow({
           decoding="async"
           className="aspect-[16/10] w-[120px] rounded-input bg-pill object-cover"
         />
-        <div className="min-w-0 space-y-1">
+        <div className="grid min-w-0 gap-1">
           <p className="font-bold text-ink">{t('photo_owner', { ref: p.ownerRef })}</p>
           <p className="text-sm text-muted">{type}</p>
           <div className="flex flex-wrap gap-2">
@@ -218,7 +218,7 @@ function HideForm({
       onSubmit={(e) => void submit(e)}
       noValidate
       aria-labelledby={`${id}-h`}
-      className="mt-4 space-y-4 rounded-card border border-line-card bg-pill/40 p-4"
+      className="mt-4 grid gap-4 rounded-card border border-line-card bg-pill/40 p-4"
     >
       <h4 id={`${id}-h`} className="font-heading text-base font-extrabold text-ink">
         {t('photo_hide_title')}

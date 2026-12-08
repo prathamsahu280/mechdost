@@ -1529,7 +1529,7 @@ export const COMPONENTS: readonly ComponentDef[] = [
     code: 'ACC-MYGARAGE-ADD',
     page: 'My Garage (/garage)',
     component:
-      'Add vehicle sheet step 1: empty start (Next waits with a hint) or a type chosen and the vehicle picker (demo mode has no catalogue list, so the make and model show as two text fields with the "we add new vehicles" note, founder 2026-12-01)',
+      'Add vehicle v2 (founder 2026-12-08): FIND with the popular tiles, FIND with typed results (thumbnails, "Add it yourself" row), CONFIRM after a tile (picture, year chips, More details, Park in bay footer); demo mode uses the built-in demo index',
     path: '/garage',
     scope: '.g-sheet[aria-labelledby="g-add-t"]',
     strategy: 'pairwise',
@@ -1537,7 +1537,7 @@ export const COMPONENTS: readonly ComponentDef[] = [
       ...env,
       { name: 'auth', values: ['customer'] },
       { name: 'data', values: ['one'] },
-      { name: 'pick', values: ['none', 'type'] },
+      { name: 'pick', values: ['none', 'search', 'confirm'] },
       // `prepare` opens the sheet only for a case with `open` set (the hook sits inside that branch).
       { name: 'open', values: ['first'] },
     ],
