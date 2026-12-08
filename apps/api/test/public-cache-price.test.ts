@@ -32,7 +32,7 @@ beforeAll(async () => {
 });
 
 async function catalogueManager() {
-  const token = ctx.verifier.add('token-public-cache-01', {
+  const token = ctx.verifier.add('eyJhbGciOiJub25lIn0.eyJzdWIiOiJwYy0wMSJ9.pc01', {
     firebaseUid: 'pc-01',
     phone: '+919877700001',
     email: 'pc-01@example.com',

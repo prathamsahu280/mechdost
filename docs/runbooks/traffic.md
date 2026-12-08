@@ -22,7 +22,8 @@ robots.txt is a request that well-behaved bots honour; the log only records.
   duration, `User-Agent`.
 - Not logged: the query string (everything after `?` becomes `?REDACTED`, in the URI and in `Referer`; reset links carry
   `oobCode`, share links carry tokens), `Authorization`, `Cookie`, `Set-Cookie` and `Proxy-Authorization` (Caddy writes
-  `REDACTED` for these by default, `log_credentials` is not set), TLS details, response headers.
+  `REDACTED` for these by default, `log_credentials` is not set), `X-Revalidate-Secret` (deleted, 2026-12-08), TLS details,
+  response headers.
 - Privacy (DPDP): an IP address is personal data. Purpose: security and abuse handling and traffic statistics only;
   retention 30 days at most (`roll_keep_for 720h`), and the volume holds about 110 MiB at most. It is never joined to a user
   account and never exported. Mention it in the privacy notice (spec 13 "Privacy notice").

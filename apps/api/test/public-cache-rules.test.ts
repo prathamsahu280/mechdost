@@ -84,4 +84,84 @@ describe('public cache rules', () => {
     );
     expect(readers).toEqual([]);
   });
+
+  it('every route that moves stock clears the catalogue (guard: callers of shop_inventory writers, transitively)', () => {
+    const movers = stockMovingRoutes();
+    expect(movers.length).toBeGreaterThan(5);
+    const missing = movers.filter((r) => !(writeTagsFor(r) ?? []).includes('catalogue'));
+    expect(missing).toEqual([]);
+    expect(movers).toContain('/v1/quotes/x/accept');
+  });
 });
+
+/** A call to any of `names`: `name(`. */
+const callsTo = (names: Set<string>) => new RegExp(String.raw`\b(${[...names].join('|')})\(`);
+
+/** Every `.ts` file under `dir` (tests excluded). */
+function tsFiles(dir: string, out: string[] = []): string[] {
+  for (const name of readdirSync(dir)) {
+    const full = join(dir, name);
+    if (statSync(full).isDirectory()) tsFiles(full, out);
+    else if (name.endsWith('.ts') && !name.endsWith('.test.ts')) out.push(full);
+  }
+  return out;
+}
+
+/** Top-level functions (declarations and `const x = async (`) with their bodies, by name. */
+function functionsOf(text: string): Map<string, string> {
+  const re = /^(?:export )?(?:async )?function\*? (\w+)|^(?:export )?const (\w+) = (?:async )?\(/gm;
+  const starts: { name: string; at: number }[] = [];
+  for (const m of text.matchAll(re)) starts.push({ name: m[1] ?? m[2] ?? '', at: m.index });
+  const out = new Map<string, string>();
+  starts.forEach((s, i) => out.set(s.name, text.slice(s.at, starts[i + 1]?.at ?? text.length)));
+  return out;
+}
+
+/**
+ * Mutating API routes whose handler reaches a write to `shop_inventory` (stock, reservations, prices on offers):
+ * seeds are functions that update/insert/delete `shopInventory`; any function in packages/db/src or apps/api/src that
+ * calls one joins the set, until nothing changes; then each route handler chunk that calls one names its route.
+ */
+function stockMovingRoutes(): string[] {
+  const here = (p: string) => fileURLToPath(new URL(p, import.meta.url));
+  const files = [...tsFiles(here('../../../packages/db/src')), ...tsFiles(here('../src'))];
+  const bodies = new Map<string, string>();
+  for (const f of files)
+    for (const [n, b] of functionsOf(readFileSync(f, 'utf8'))) bodies.set(`${f}#${n}`, b);
+  const movers = new Set<string>();
+  for (const [k, b] of bodies)
+    if (/\.(update|insert|delete)\(shopInventory\)/.test(b)) movers.add(k.split('#')[1] ?? '');
+  for (let changed = true; changed;) {
+    changed = false;
+    const calls = callsTo(movers);
+    for (const [k, b] of bodies) {
+      const name = k.split('#')[1] ?? '';
+      if (!movers.has(name) && calls.test(b)) {
+        movers.add(name);
+        changed = true;
+      }
+    }
+  }
+  const calls = callsTo(movers);
+  const paths = new Set<string>();
+  for (const f of tsFiles(here('../src/routes'))) {
+    const text = readFileSync(f, 'utf8');
+    const routeVars = new Map<string, { method: string; path: string }>();
+    for (const m of text.matchAll(/const (\w+) = createRoute\(\{([\s\S]*?)\n\}\);/g)) {
+      const method = /method: '(\w+)'/.exec(m[2] ?? '')?.[1];
+      const path = /path: '([^']+)'/.exec(m[2] ?? '')?.[1];
+      if (m[1] && method && path) routeVars.set(m[1], { method, path });
+    }
+    for (const chunk of text.split('.openapi(').slice(1)) {
+      const route = routeVars.get(/^\s*(\w+)/.exec(chunk)?.[1] ?? '');
+      const handler =
+        chunk.split(/\n\s*\.openapi\(|\n\s*app\.(?:get|post|put|patch|delete|on|use|route)\(/)[0] ?? '';
+      if (route && route.method !== 'get' && calls.test(handler)) paths.add(route.path);
+    }
+    for (const m of text.matchAll(
+      /app\.(post|put|patch|delete)\(\s*'([^']+)'([\s\S]*?)(?=\n {2}app\.|\n {2}return |$)/g,
+    ))
+      if (calls.test(m[3] ?? '')) paths.add(m[2] ?? '');
+  }
+  return [...paths].map((p) => sample(p.startsWith('/webhooks') ? p : `/v1${p}`)).sort();
+}

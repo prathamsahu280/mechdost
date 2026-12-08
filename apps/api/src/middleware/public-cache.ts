@@ -5,8 +5,8 @@ import {
   normaliseQuery,
   readPolicyFor,
   CACHE_TAGS,
-  WEB_TAGS,
-  writeTagsFor,
+  webTagsFor,
+  writeRuleFor,
 } from '../cache/public-cache-rules';
 import { log } from '../logger';
 import type { WebTag } from '../revalidate';
@@ -14,10 +14,20 @@ import type { AppEnv } from '../types';
 
 /**
  * Public response cache in front of the handlers listed in READ_POLICIES (decision 2026-12-08, egress pass 3).
- * Bypassed for anything but GET and for any request with an `Authorization` header (signed-in callers always reach the
- * handler). The API never reads cookies (test/public-cache-rules.test.ts checks the source), so a Cookie header cannot change an
- * answer. `X-Cache: HIT | MISS | BYPASS` says what happened.
+ * Bypassed for anything but GET and for a signed-in request: an `Authorization: Bearer <JWT>` header (Firebase ID
+ * tokens are JWTs; signed-in callers always reach the handler). Any other Authorization value cannot be a session, the
+ * public handlers ignore it, so it gets the public answer (a junk header cannot force cache misses). The API never
+ * reads cookies (test/public-cache-rules.test.ts checks the source), so a Cookie header cannot change an answer.
+ * `X-Cache: HIT | MISS | BYPASS` says what happened. A hit skips the route's own per-IP limit (the global per-IP limit
+ * before it still counts): a hit costs no database work, which is what those limits protect.
  */
+// Third part may be empty: the Auth emulator's tokens are unsigned (development).
+const BEARER_JWT = /^Bearer [\w-]+\.[\w-]+\.[\w-]*$/;
+
+export function isSignedInRequest(authorization: string | undefined): boolean {
+  return authorization !== undefined && BEARER_JWT.test(authorization.trim());
+}
+
 export function publicCacheRead(cache: PublicCache) {
   return createMiddleware<AppEnv>(async (c, next) => {
     if (c.req.method !== 'GET') return next();
@@ -25,7 +35,7 @@ export function publicCacheRead(cache: PublicCache) {
     if (!policy) return next();
     const url = new URL(c.req.url);
     const query = normaliseQuery(policy, url.searchParams);
-    if (c.req.header('authorization') !== undefined || query === null) {
+    if (isSignedInRequest(c.req.header('authorization')) || query === null) {
       cache.noteBypass();
       await next();
       c.header('X-Cache', 'BYPASS');
@@ -70,7 +80,8 @@ export function publicCacheInvalidate(cache: PublicCache, revalidate: (tags: rea
     await next();
     const status = c.res.status;
     if (status >= 400 && status < 500) return;
-    let tags = writeTagsFor(c.req.path);
+    const rule = writeRuleFor(c.req.path);
+    let tags = rule?.tags ?? null;
     if (tags === null) {
       // Only the first two path segments: later ones can be ids or tokens (invite links).
       log('warn', 'public_cache_unclassified_write', {
@@ -81,7 +92,8 @@ export function publicCacheInvalidate(cache: PublicCache, revalidate: (tags: rea
     }
     if (tags.length === 0) return;
     await cache.invalidate(tags);
-    revalidate(tags.flatMap((t) => WEB_TAGS[t]));
+    const web = webTagsFor(rule ?? { tags });
+    if (web.length > 0) revalidate(web);
   });
 }
 

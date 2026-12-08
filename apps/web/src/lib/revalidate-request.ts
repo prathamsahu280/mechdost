@@ -37,6 +37,8 @@ export function revalidateProfile(tag: RevalidateTag): 'max' | { expire: number 
   return tag === 'catalogue' ? { expire: 0 } : 'max';
 }
 
+const MAX_TAGS_IN_BODY = 32;
+
 export function checkRevalidate(
   expectedSecret: string | undefined,
   givenSecret: string | null,
@@ -45,7 +47,11 @@ export function checkRevalidate(
   if (!expectedSecret || expectedSecret.length < 32) return { ok: false, status: 404 };
   if (!sameSecret(expectedSecret, givenSecret)) return { ok: false, status: 401 };
   const tags = typeof body === 'object' && body !== null && 'tags' in body ? body.tags : null;
-  if (!Array.isArray(tags) || tags.length === 0 || tags.length > REVALIDATE_TAGS.length || !tags.every(isTag))
+  // Unknown entries are ignored, not fatal (review 2026-12-08): an API one release ahead may send a tag this website
+  // does not have yet, and the batch's known tags must still refresh. Nothing known at all is a bad request.
+  if (!Array.isArray(tags) || tags.length === 0 || tags.length > MAX_TAGS_IN_BODY)
     return { ok: false, status: 400 };
-  return { ok: true, tags: [...new Set(tags)] };
+  const known = [...new Set(tags.filter(isTag))];
+  if (known.length === 0) return { ok: false, status: 400 };
+  return { ok: true, tags: known };
 }

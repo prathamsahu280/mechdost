@@ -54,9 +54,17 @@ describe('/api/revalidate check', () => {
       { tags: [] },
       { tags: ['products'] },
       { tags: 'content' },
-      { tags: ['content', 1] },
+      { tags: [1, 'nope'] },
+      { tags: Array.from({ length: 33 }, () => 'content') },
     ])
       expect(checkRevalidate(SECRET, SECRET, body)).toEqual({ ok: false, status: 400 });
+  });
+
+  it('review fix: unknown tags in a batch are ignored, the known ones still refresh', () => {
+    expect(checkRevalidate(SECRET, SECRET, { tags: ['catalogue', 'future-tag', 1] })).toEqual({
+      ok: true,
+      tags: ['catalogue'],
+    });
   });
 });
 

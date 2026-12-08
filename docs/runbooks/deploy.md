@@ -158,13 +158,24 @@ new secret. The API keeps public anonymous GET answers (catalogue, content, site
 the same server Redis as the rate limits, through `srh` with `UPSTASH_REDIS_REST_URL`/`_TOKEN` (never the Upstash
 service), and clears them on every write that changes them; the worker clears them after its stock and pause sweeps.
 Settings (API and worker, optional): `PUBLIC_CACHE=on|off` (default `on`; `off` is the emergency switch, then recreate
-the API slot and the worker) and `PUBLIC_CACHE_REDIS_MB` (default 12, max 32: the most one API process keeps in Redis;
+the API slot and the worker) and `PUBLIC_CACHE_REDIS_MB` (default 8, max 32: the most one API process keeps in Redis;
 Redis has 64 MB in all, `noeviction`, and also holds the rate-limit counters). With `REVALIDATE_SECRET` set, every
 catalogue, workshop, roadside or network-access write also refreshes the website's cache at once (catalogue: no stale
 price is ever served); without it the website catches up within 60 s. Check after a deploy: `curl -sI
 'https://api.mechdost.com/v1/catalogue/categories?locale=en' | grep -i x-cache` twice shows `MISS` then `HIT`;
 `docker compose logs api_<slot> | grep public_cache` every 500 lookups; `docker compose exec redis redis-cli -a
-"$REDIS_PASSWORD" info memory | grep used_memory_human` should stay well under 64 MB.
+"$REDIS_PASSWORD" info memory | grep used_memory_human` should stay well under 64 MB (the cache stops storing above
+40 MB on its own).
+
+**Private refresh address (review 2026-12-08):** `compose.yml` gives both website slots the network alias
+`web-internal` and sets `WEB_INTERNAL_URL=http://web-internal:3000` for the API slots and the worker, so the refresh
+call (with `X-Revalidate-Secret`) stays on the private Docker network and never passes Caddy. Before this change the
+call went through `https://mechdost.com`, and Caddy's access log recorded the header in clear (the log now also deletes
+it). **After this deploy, rotate `REVALIDATE_SECRET`** (`openssl rand -hex 24`, set it with `set-env.sh`, then recreate
+both apps through a normal deploy): the old value sits in log files of the last 30 days. Old log files can also be
+cleared: `docker compose exec caddy sh -c 'rm -f /var/log/caddy/access-*.log.gz'` (keeps the current file).
+Check: `docker compose exec api_<slot> node -e "fetch('http://web-internal:3000/api/revalidate',{method:'POST'}).then(r=>console.log(r.status))"`
+prints `401` (reachable, no secret sent), never a connection error.
 
 **Ustaad Network share teasers:** `USTAAD_SHARE_SECRET` (32 or more random characters, `openssl rand -hex 24`, API
 only). It signs the WhatsApp teaser links `/ustaad/s/{token}` (spec 23 § 10 step 7). Unset = the Share button answers

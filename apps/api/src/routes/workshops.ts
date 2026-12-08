@@ -1,4 +1,5 @@
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
+import { roundCoord } from '../cache/public-cache-rules';
 import type { Context } from 'hono';
 import {
   addWorkshopMember,
@@ -312,7 +313,8 @@ export function workshopPublicRoutes(deps: AppDeps) {
       const r = await findNearbyWorkshops(deps.db, {
         at:
           q.lat !== undefined && q.lng !== undefined
-            ? { lat: q.lat, lng: q.lng }
+            ? // Rounded to ~110 m like the public cache key (egress pass 3 review): one entry per neighbourhood.
+              { lat: roundCoord(q.lat), lng: roundCoord(q.lng) }
             : { pincode: q.pincode ?? '' },
         radiusKm: q.radiusKm,
         vehicleType: q.vehicleType ?? null,

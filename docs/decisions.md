@@ -6034,7 +6034,7 @@ response cache" has the endpoint, TTL and invalidation tables):
   after stock-hold, unpaid-order and pause sweeps. CLI imports and `db:prices:import` (run off the server) are bounded by
   the 120 s TTL. Checkout prices are computed live (`quoteInternal`, POST, never cached).
 - **Fallback:** Redis error or > 250 ms → in-process copy (≤ 30 s) for 15 s; a request never fails because of the cache;
-  lost bumps replayed. Byte budget per process `PUBLIC_CACHE_REDIS_MB` (default 12) because Redis is 64 MB `noeviction`
+  lost bumps replayed. Byte budget per process `PUBLIC_CACHE_REDIS_MB` (default 8 after review) because Redis is 64 MB `noeviction`
   and holds the rate-limit counters. Switch `PUBLIC_CACHE=off`.
 - **Website:** the API's writes now also refresh the website tags `catalogue` (`{ expire: 0 }`: never a stale price),
   `workshops`, `roadside-city`, `ustaad-access` through the existing signed `/api/revalidate` (batched 500 ms); catalogue
@@ -6051,3 +6051,26 @@ response cache" has the endpoint, TTL and invalidation tables):
   rate-limit counters); blocking now (no data yet).
 - **Cost:** after a CLI import, prices can show the old value up to 120 s (as before with the website cache); about
   12 MB of Redis per API process at most.
+
+## 2026-12-08 — Egress pass 3: independent review fixes (no blockers; fixed before ship)
+
+- **Quote accept and refund decisions move stock** (accept → placeOrder → reserveStock; refunds restore stock) but
+  were classified "no tags": now `catalogue`. A mechanical **stock guard** in `public-cache-rules.test.ts` follows every
+  function that writes `shopInventory`, transitively, to the route handlers and fails when such a route does not clear
+  `catalogue`.
+- **Lost bumps:** while any bump is pending, a process neither serves from nor stores into Redis; pending bumps are
+  replayed before the next Redis read and every 5 s in the worker; every API and worker process bumps every tag once
+  at start (covers a slot stopped by a blue/green switch). Residual bound written in spec 16: stale for at most the TTL
+  only if a writer dies during a Redis outage and no process starts after it.
+- **Refresh secret off Caddy:** the API calls the website at `WEB_INTERNAL_URL` (`http://web-internal:3000`, a compose
+  alias of both website slots), not through `https://mechdost.com`; Caddy's log deletes `X-Revalidate-Secret` in any
+  case. The secret was written to the access log before this: **rotate `REVALIDATE_SECRET` after the deploy**.
+- **Redis memory:** a second Redis with `allkeys-lru` was rejected (it needs a second `srh`, 160 MB, on a 1.9 GB server).
+  Instead: budget 8 MB per process (was 12) counting ~100 B Redis overhead per key, and no stores while Redis
+  `used_memory` > 40 MB (INFO through a constant EVAL script, read at most every 15 s). Workshop coordinates rounded to 3
+  decimals (~110 m) in the key and the handler.
+- **Smaller fixes:** a request joins an in-flight run only under the same tag versions; an unreadable entry is a miss,
+  not "Redis down"; the website ignores unknown revalidation tags in a batch (refreshes the known ones); only
+  `Bearer <JWT>` bypasses the cache (a junk Authorization header gets the public answer); content, site and company
+  writes no longer send a second website refresh (their routes already do), settings skip `site-layout`; TTL-only
+  writers and "hits skip the per-route IP limit (the global one still counts)" documented in spec 16.

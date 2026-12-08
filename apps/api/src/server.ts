@@ -45,7 +45,7 @@ import { r2PhotoStorage } from './photos/r2-storage';
 import { createPhotoByteCache } from './photos/byte-cache';
 import { MemoryRateLimiter } from './rate-limit/limiter';
 import { Redis } from '@upstash/redis';
-import { publicCacheFromConfig } from './cache/from-config';
+import { bumpAllAtStart, publicCacheFromConfig } from './cache/from-config';
 import { RedisRestRateLimiter } from './rate-limit/redis-rest';
 import { MemorySignInThrottle, RedisSignInThrottle } from './auth/signin-throttle';
 import { startSignInThrottleSelfTest } from './auth/signin-throttle-selftest';
@@ -85,6 +85,8 @@ const signInThrottleSelfTest = redis
 if (!config.upstash) log('warn', 'rate_limit_memory', { note: 'in-memory limiter — development only' });
 // Public response cache (egress pass 3, decision 2026-12-08): the same local Redis through SRH (cache/from-config.ts).
 const publicCache = publicCacheFromConfig(config);
+// Deliver anything a stopped slot could not (lost bumps while Redis was unreachable): every tag once, at start.
+bumpAllAtStart(publicCache);
 
 // Data keyring (spec 13): delivery codes are encrypted. Required in production; without it in development the
 // delivery-code steps answer 503 and everything else works.

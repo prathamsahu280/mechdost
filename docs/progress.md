@@ -11,6 +11,14 @@ on the server or real database. Next (lead): merge, deploy (API + worker + web),
 for the new rotation, check `X-Cache` MISS→HIT and Redis memory, run the bot report after a day, snapshot
 `pg_stat_statements` before/after; founder decides Q-BOTS-1.
 
+Review fixes (second commit, decision 2026-12-08 "Egress pass 3: independent review fixes"): quote accept and refund
+decisions clear `catalogue` (mechanical stock guard test); no Redis reads or stores while a bump is pending, worker
+replays every 5 s, every process bumps all tags at start; refresh goes to `WEB_INTERNAL_URL` (compose alias
+`web-internal`) and Caddy deletes `X-Revalidate-Secret` from its log — **rotate `REVALIDATE_SECRET` after deploy**;
+budget 8 MB with per-key overhead and a 40 MB `used_memory` ceiling; workshop coordinates rounded to 3 decimals; nits
+5–11 (same-version single flight, bad entry = miss, website ignores unknown tags, Bearer-JWT-only bypass, no duplicate
+website refreshes, docs).
+
 ## 2026-12-08 - Database egress pass 2 (builder, branch `worktree-agent-afb6da45ef17c55e7`; not pushed)
 
 After 7c5ce277 (reconnects) ~250 MB/day of Supabase pooler egress remained. Built (spec 16 "Database egress

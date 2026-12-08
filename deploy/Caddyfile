@@ -32,6 +32,9 @@
 			# (packages/shared/src/analytics-path.ts) must be here: apps/web/test/caddy-secret-paths.test.ts checks it.
 			request>uri regexp (/partners/invite/|/partners/delivery-invite/|/partner-invites/|/delivery-invites/|/ustaad-attest/|/ustaad/s/|\?)[^?]* ${1}REDACTED
 			request>headers>Referer regexp (/partners/invite/|/partners/delivery-invite/|/partner-invites/|/delivery-invites/|/ustaad-attest/|/ustaad/s/|\?)[^?]* ${1}REDACTED
+			# The API's cache-refresh secret (egress pass 3 review): it normally travels on the private network
+			# (WEB_INTERNAL_URL), but a call through Caddy must never write it to the log.
+			request>headers>X-Revalidate-Secret delete
 			request>tls delete
 			resp_headers delete
 		}

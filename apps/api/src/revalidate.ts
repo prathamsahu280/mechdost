@@ -18,13 +18,14 @@ export type WebTag =
 export type Revalidator = (tags: readonly WebTag[]) => Promise<void>;
 
 export function createRevalidator(
-  config: { webBaseUrl: string; revalidateSecret: string | null },
+  config: { webBaseUrl: string; webInternalUrl?: string | null; revalidateSecret: string | null },
   fetchImpl: typeof fetch = fetch,
 ): Revalidator {
   return async (tags) => {
     if (!config.revalidateSecret) return;
     try {
-      await fetchImpl(new URL('/api/revalidate', config.webBaseUrl), {
+      // The private address when there is one (compose `web-internal`): the secret header then never passes Caddy.
+      await fetchImpl(new URL('/api/revalidate', config.webInternalUrl ?? config.webBaseUrl), {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-revalidate-secret': config.revalidateSecret },
         body: JSON.stringify({ tags }),

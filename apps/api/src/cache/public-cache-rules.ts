@@ -34,7 +34,13 @@ export interface ReadPolicy {
   params: readonly string[];
   /** Handler defaults, so `?locale=en` and no locale share one entry. */
   defaults?: Readonly<Record<string, string>>;
+  /** Numeric parameters the handler rounds to this many decimals (the key rounds the same way). */
+  round?: Readonly<Record<string, number>>;
 }
+
+/** Coordinates in public workshop searches: 3 decimals (about 110 m), in the key and in the handler alike. */
+export const COORD_DECIMALS = 3;
+export const roundCoord = (v: number) => Number(v.toFixed(COORD_DECIMALS));
 
 const LOCALE_EN = { locale: 'en' } as const;
 
@@ -146,6 +152,7 @@ export const READ_POLICIES: readonly ReadPolicy[] = [
     tags: ['workshops'],
     params: ['ev', 'lat', 'lng', 'locale', 'mode', 'pickup', 'pincode', 'radiusKm', 'service', 'vehicleType'],
     defaults: LOCALE_EN,
+    round: { lat: COORD_DECIMALS, lng: COORD_DECIMALS },
   },
   {
     name: 'workshop-detail',
@@ -177,7 +184,13 @@ export function normaliseQuery(policy: ReadPolicy, search: URLSearchParams): str
   for (const name of [...policy.params].sort()) {
     const values = search.getAll(name);
     if (values.length > 1) return null;
-    const value = values[0] ?? policy.defaults?.[name];
+    let value = values[0] ?? policy.defaults?.[name];
+    const decimals = policy.round?.[name];
+    if (decimals !== undefined && value !== undefined && value !== '') {
+      const n = Number(value);
+      // Not a number: left as typed (the handler answers 400, which is never stored).
+      if (Number.isFinite(n)) value = String(Number(n.toFixed(decimals)));
+    }
     if (value !== undefined && value !== '') parts.push(`${name}=${encodeURIComponent(value)}`);
   }
   return parts.join('&');
@@ -190,12 +203,23 @@ export interface WriteRule {
   path: RegExp;
   tags: readonly CacheTag[];
   why: string;
+  /**
+   * Website tags to refresh, when not simply those following `tags` (WEB_TAGS). The content, site and company routes
+   * refresh their own website tags already (precisely, at once), so their rules refresh none here (no duplicate calls).
+   */
+  web?: readonly WebTag[];
 }
 
 /** First match wins: narrow rules before broad ones. */
 export const WRITE_RULES: readonly WriteRule[] = [
   // ── Settings change many public answers (motion switches, labour promise, mechanic price, roadside fees …).
-  { path: /^\/v1\/admin\/settings(\/|$)/, tags: ALL, why: 'admin settings feed several public answers' },
+  {
+    path: /^\/v1\/admin\/settings(\/|$)/,
+    tags: ALL,
+    why: 'admin settings feed several public answers',
+    // The settings route refreshes `site-layout` itself on a motion switch; company details are not settings.
+    web: ['catalogue', 'workshops', 'roadside-city', 'ustaad-access', 'content'],
+  },
   // ── Catalogue: products, variants, prices, stock, photos, categories, brands, groups, offers, shops.
   { path: /^\/v1\/admin\/catalogue(\/|$)/, tags: ['catalogue'], why: 'products, categories, brands, photos' },
   { path: /^\/v1\/admin\/prices(\/|$)/, tags: ['catalogue'], why: 'admin city and PIN prices' },
@@ -224,15 +248,24 @@ export const WRITE_RULES: readonly WriteRule[] = [
   { path: /^\/v1\/shop(\/|$)/, tags: ['catalogue'], why: 'shop stock, prices, hours, busy, orders' },
   { path: /^\/v1\/shops\/[^/]+\/inventory(\/|$)/, tags: ['catalogue'], why: 'shop stock and prices' },
   { path: /^\/v1\/shop-onboarding(\/|$)/, tags: ['catalogue'], why: 'shop products during onboarding' },
+  // Found by the stock guard in test/public-cache-rules.test.ts (review 2026-12-08): accepting a quote places an order
+  // (stock reserved); a refund decision can put committed stock back.
+  {
+    path: /^\/v1\/quotes\/[^/]+\/accept$/,
+    tags: ['catalogue'],
+    why: 'accepting a quote places an order (stock)',
+  },
+  { path: /^\/v1\/admin\/refunds(\/|$)/, tags: ['catalogue'], why: 'a refund decision can restore stock' },
   { path: /^\/v1\/orders(\/|$)/, tags: ['catalogue'], why: 'placing or cancelling an order moves stock' },
   { path: /^\/v1\/payments(\/|$)/, tags: ['catalogue'], why: 'payment confirms or releases a stock hold' },
   { path: /^\/webhooks\/razorpay$/, tags: ['catalogue'], why: 'payment confirms or releases a stock hold' },
   // ── Content and site configuration.
-  { path: /^\/v1\/admin\/content(\/|$)/, tags: ['content'], why: 'site text and policies' },
+  { path: /^\/v1\/admin\/content(\/|$)/, tags: ['content'], why: 'site text and policies', web: [] },
   {
     path: /^\/v1\/admin\/(site|company)(\/|$)/,
     tags: ['site'],
     why: 'home layout, search destinations, company',
+    web: [],
   },
   // ── Workshops and roadside.
   { path: /^\/v1\/admin\/(workshops|workshop-changes)(\/|$)/, tags: ['workshops'], why: 'workshop profiles' },
@@ -248,13 +281,22 @@ export const WRITE_RULES: readonly WriteRule[] = [
     why: 'own account, conversations, requests and analytics; product photo writes go through admin or shop routes',
   },
   {
-    path: /^\/v1\/admin\/(staff|customers|notifications|support|refunds|usage|ops-health|ops|exports|assistant|garage|vehicles|quotes|service-requests|business-applications|errors|audit|mechanics|ustaad|coins|delivery|scope|analytics|cod|cod-requests|payouts)(\/|$)/,
+    path: /^\/v1\/admin\/(staff|customers|notifications|support|usage|ops-health|ops|exports|assistant|garage|vehicles|quotes|service-requests|business-applications|errors|audit|mechanics|ustaad|coins|delivery|scope|analytics|cod|cod-requests|payouts)(\/|$)/,
     tags: NONE,
     why: 'staff tools whose data no cached public answer shows',
   },
   { path: /^\/webhooks\/whatsapp$/, tags: NONE, why: 'messages only' },
 ];
 
+export function writeRuleFor(path: string): WriteRule | null {
+  return WRITE_RULES.find((r) => r.path.test(path)) ?? null;
+}
+
 export function writeTagsFor(path: string): readonly CacheTag[] | null {
-  return WRITE_RULES.find((r) => r.path.test(path))?.tags ?? null;
+  return writeRuleFor(path)?.tags ?? null;
+}
+
+/** Website tags a write refreshes: the rule's own list, else those following its API tags. */
+export function webTagsFor(rule: Pick<WriteRule, 'tags' | 'web'>): readonly WebTag[] {
+  return rule.web ?? [...new Set(rule.tags.flatMap((t) => WEB_TAGS[t]))];
 }
