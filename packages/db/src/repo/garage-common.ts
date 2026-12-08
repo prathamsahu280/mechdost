@@ -35,6 +35,7 @@ export const garageVehicleColumns = {
   lastServiceKm: vehicles.lastServiceKm,
   lastServiceAt: vehicles.lastServiceAt,
   isPrimary: vehicles.isPrimary,
+  pictureSource: vehicles.pictureSource,
   version: vehicles.version,
 };
 
@@ -56,6 +57,7 @@ export interface GarageVehicleRow {
   lastServiceKm: number | null;
   lastServiceAt: Date | null;
   isPrimary: boolean;
+  pictureSource: string;
   version: number;
 }
 

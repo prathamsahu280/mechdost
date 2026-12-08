@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { GARAGE_AI_CONSENT_PURPOSE, GARAGE_PAINTS } from '@mechdost/shared/garage/codes';
+import { PICTURE_SOURCES } from '@mechdost/shared/garage';
 import { USTAAD_CONSENT_PURPOSES } from '@mechdost/shared/ustaad/codes';
 import {
   boolean,
@@ -456,6 +457,8 @@ export const vehicles = pgTable(
     bodyStyle: text(),
     /** My Garage (0132): when the owner hid the one-time "Finish setting up" strip (kept on the account, not the device). */
     setupStripHiddenAt: ts(),
+    /** My Vehicles (0151, founder 2026-12-08): the owner's picture choice; `auto` = the fallback ladder. */
+    pictureSource: text().notNull().default('auto'),
     isPrimary: boolean().notNull().default(false),
     deletedAt: ts(),
     version: version(),
@@ -475,6 +478,7 @@ export const vehicles = pgTable(
       'vehicles_body_style_valid',
       sql`${t.bodyStyle} is null or ${t.bodyStyle} in ('motorcycle','scooter')`,
     ),
+    check('vehicles_picture_source_valid', sql`${t.pictureSource} in (${inList(PICTURE_SOURCES)})`),
     check('vehicles_odometer_nonneg', sql`${t.odometerKm} is null or ${t.odometerKm} >= 0`),
     check(
       'vehicles_service_km_le_odometer',

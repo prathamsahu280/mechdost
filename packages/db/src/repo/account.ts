@@ -10,6 +10,7 @@ import { recordServerEvent } from './events';
 import type { Tx } from './orders';
 import { rowsOf } from './sql-rows';
 import { resolveVehiclePick } from './vehicle-catalogue';
+import { retireVehiclePhotos } from './vehicle-photos';
 
 /**
  * The customer's saved addresses and vehicles (design 2026-11-15; spec 01). Every function takes the signed-in
@@ -702,8 +703,8 @@ export async function deleteVehicle(
   userId: string,
   id: string,
   expectedVersion: number,
-): Promise<void> {
-  await db.transaction(async (tx) => {
+): Promise<{ removedPhotoPaths: string[] }> {
+  return db.transaction(async (tx) => {
     const rows = await tx
       .update(vehicles)
       .set({ deletedAt: sql`now()`, isPrimary: false })
@@ -716,7 +717,7 @@ export async function deleteVehicle(
         ),
       )
       .returning({ id: vehicles.id });
-    if (rows.length === 0) return explainMiss(tx, vehicles, userId, id, 'vehicle');
+    if (rows.length === 0) await explainMiss(tx, vehicles, userId, id, 'vehicle');
     await tx.insert(auditLog).values({
       actorUserId: userId,
       actorRole: 'customer',
@@ -725,5 +726,7 @@ export async function deleteVehicle(
       entityId: id,
     });
     await recordServerEvent(tx, 'vehicle_deleted', { userId, props: { vehicleId: id } });
+    // The owner's own vehicle photo goes with the vehicle (DPDP: no orphan personal files); keys deleted after commit.
+    return { removedPhotoPaths: await retireVehiclePhotos(tx, userId, id) };
   });
 }

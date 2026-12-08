@@ -74,6 +74,7 @@ export const NOTICE_PRIORITY_OF_KIND = {
   'garage.flag_kept': 'info',
   'garage.flag_voided': 'success',
   'garage.entry_voided': 'info',
+  'garage.photo_hidden': 'info',
   'ticket.received': 'info',
   'ticket.reply': 'action',
   'ticket.resolved': 'success',
