@@ -132,6 +132,10 @@ INCORRECT_CATEGORY**, and a second edit with `category: UTILITY` was refused (HT
 with `--status --save`, so Hindi sends of these five pause until approved (English unchanged). Fix for the rejected one:
 a new name (`ustaad_verification_update_v2`, utility) in the catalogue, old name retired, then `--submit --yes` (needs a
 deploy).
+Done the same day (founder yes): `ustaad_verification_update_v2` submitted (en + hi, utility). Also
+`ustaad_message_request_v3` (founder yes): Meta kept the English `_v2` in MARKETING, so the English body was reworded as
+an account update ("Your MechDost Mechanic Network account has {{1}} new message request(s) waiting for your reply.")
+and `_v2` retired. After Meta approves: `pnpm wa:templates --status --save`.
 
 ## If something fails
 

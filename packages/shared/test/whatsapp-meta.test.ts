@@ -175,7 +175,7 @@ describe('quote templates reach Meta (2026-11-16 merge: quote catalogue entries 
 
 describe('Mechanic Network templates reworded for UTILITY (2026-12-01; Meta had classed the first wording MARKETING)', () => {
   const reworded = {
-    'ustaad.message_request': 'ustaad_message_request_v2',
+    'ustaad.message_request': 'ustaad_message_request_v3', // _v3 2026-12-08: English _v2 stayed MARKETING
     'ustaad.question_answered': 'ustaad_answer_received_v2',
     'ustaad.account_notice': 'ustaad_account_update_v2',
   } as const;

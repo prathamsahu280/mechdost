@@ -246,7 +246,8 @@ export const WHATSAPP_TEMPLATES = {
     audience: 'customer',
   },
   'ustaad.message_request': {
-    name: 'ustaad_message_request_v2',
+    // _v3 (2026-12-08): Meta kept classing the English _v2 as MARKETING (about 7.5x the price).
+    name: 'ustaad_message_request_v3',
     category: 'utility',
     params: ['count'],
     audience: 'customer',
@@ -285,6 +286,8 @@ export const RETIRED_WHATSAPP_TEMPLATE_NAMES = [
   'ustaad_question_answered',
   // 2026-12-08: Hindi classed MARKETING, the edit then rejected INCORRECT_CATEGORY; replaced by `_v2`.
   'ustaad_verification_update',
+  // 2026-12-08: English classed MARKETING; replaced by `_v3`.
+  'ustaad_message_request_v2',
 ] as const;
 
 export type WhatsAppTemplateKey = keyof typeof WHATSAPP_TEMPLATES;
