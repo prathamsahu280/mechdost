@@ -626,3 +626,10 @@ application sent), `mechanic_price_applied {orderCode, lines, savedPaise, discou
 price on parts; paise and counts only), and `partner_application_submitted.source` gains `ustaad` (Garage Malik fast
 track). `ustaad_level_reached {level}` keeps the stored level codes (`naya` = Karigar … `master` = Garage Malik), so its
 history stays comparable. No names, phones, PINs or text in any of them.
+
+## Admin → My account (2026-12-08)
+
+`admin_my_account_viewed {roles: 0–20, cityScoped: boolean, hasPrevious: boolean}` once per "Your access" load (counts
+and flags only, no role or city names). Clicks (`click {id}` via `data-track`): `menu_my_account` (header menu),
+`admin_my_account_not_you`, `admin_my_account_resignin` (after a staff password change),
+`admin_my_account_notifications`.

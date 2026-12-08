@@ -53,7 +53,10 @@ export function VerifyEmailCard({
   onCheck,
   onFocusInside,
   className,
+  level = 2,
 }: {
+  /** 3 inside Admin → My account (the section title is the h2). */
+  level?: 2 | 3;
   email: string;
   /** Asks Firebase again (forced token refresh); resolves with whether the email is now verified. */
   onCheck: () => Promise<boolean>;
@@ -68,6 +71,7 @@ export function VerifyEmailCard({
   const busyRef = useRef(false);
   const checkingRef = useRef(false);
   const [outcome, setOutcome] = useState<{ ok: boolean; text: string } | null>(null);
+  const Heading = level === 3 ? 'h3' : 'h2';
 
   async function send() {
     if (busyRef.current) return;
@@ -105,9 +109,9 @@ export function VerifyEmailCard({
         if (!e.currentTarget.contains(e.relatedTarget)) onFocusInside(false);
       }}
     >
-      <h2 id="verify-email-title" className="font-heading text-lg font-extrabold text-ink">
+      <Heading id="verify-email-title" className="font-heading text-lg font-extrabold text-ink">
         {t('verifyEmailTitle')}
-      </h2>
+      </Heading>
       <p className="mt-1 text-sm text-muted">{t('verifyEmailBody', { email })}</p>
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <button

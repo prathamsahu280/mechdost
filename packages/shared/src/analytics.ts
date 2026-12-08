@@ -998,6 +998,14 @@ export const CLIENT_EVENT_SCHEMAS = {
     })
     .strict(),
   account_devices_signed_out_others: z.object({ count: z.number().int().min(0).max(50) }).strict(),
+  // Admin → My account (founder 2026-12-08): once per "Your access" load; counts and a flag only, no role or city names.
+  admin_my_account_viewed: z
+    .object({
+      roles: z.number().int().min(0).max(20),
+      cityScoped: z.boolean(),
+      hasPrevious: z.boolean(),
+    })
+    .strict(),
   // Back to a product list put the shopper where they were (`pages` = "Show more" pages open).
   list_position_restored: z.object({ pages: z.number().int().min(1).max(10) }).strict(),
   // `source` is optional so events from tabs opened before comparison existed still pass.

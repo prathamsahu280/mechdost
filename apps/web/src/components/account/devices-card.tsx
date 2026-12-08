@@ -53,7 +53,9 @@ type Load = { state: 'loading' } | { state: 'error' } | { state: 'ready'; device
  * device" with no button, an inline confirm before ending another device, and one "Sign out of all other devices".
  * Real sign-in only. Results are announced in one polite status region.
  */
-export function DevicesCard() {
+export function DevicesCard({ level = 2 }: { level?: 2 | 3 } = {}) {
+  // Admin → My account nests the cards under the section title (h2), so they start one level down (2026-12-08).
+  const Heading = level === 3 ? 'h3' : 'h2';
   const t = useTranslations('devices');
   // `?? {}`: a missing namespace must never crash Account → Profile (live bug 2026-11-29); the place then shows the
   // state code-free fallback from devicePlaceText.
@@ -172,14 +174,14 @@ export function DevicesCard() {
 
   return (
     <section aria-labelledby="devices-title" className={`${card} mt-6 max-w-xl space-y-4`}>
-      <h2
+      <Heading
         id="devices-title"
         ref={titleRef}
         tabIndex={-1}
         className="font-heading text-xl font-extrabold text-ink"
       >
         {t('title')}
-      </h2>
+      </Heading>
       <p className="max-w-prose text-sm text-muted">{t('intro')}</p>
 
       {load.state === 'loading' ? <div className="skeleton h-24 rounded-card" aria-hidden="true" /> : null}

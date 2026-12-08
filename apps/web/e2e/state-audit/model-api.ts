@@ -56,6 +56,8 @@ export const REAL_ADMIN_SECTIONS = [
   'chatbot',
   // Ustaad Network settings (spec 23, task G1).
   'ustaad',
+  // My account (founder 2026-12-08).
+  'account',
 ] as const;
 
 export const REAL_ACCOUNT_SECTIONS = [
@@ -1498,6 +1500,27 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
   },
 
   // ─────────────── Admin people screens (design 2026-11-15): staff, customers, audit log ───────────────
+  {
+    code: 'API-ADM-ACCOUNT',
+    page: 'Admin → My account, real sign-in (founder 2026-12-08)',
+    component:
+      'The staff member’s own profile (name, language, email with its verified or not-verified line and the verify card, phone read-only with the staff-code note), "Your access" (roles with a city chip or All cities, since date, none, load error with retry; latest and previous staff sign-in, none; "Not you?" to Sign out of all devices), Security without the deletion request, Where you’re signed in, the notification choices link; My account in the side bar',
+    path: '/admin/account',
+    scope: 'main',
+    strategy: 'pairwise',
+    params: [
+      ...env,
+      { name: 'auth', values: ['admin'] },
+      { name: 'access', values: ['several', 'all-cities', 'none', 'error'] },
+      { name: 'signins', values: ['two', 'first', 'none'] },
+      { name: 'email', values: ['verified', 'unverified'] },
+      { name: 'devices', values: ['several', 'this-only'] },
+      stress,
+    ],
+    sweep: 8,
+    note: API_NOTE,
+    realApi: true,
+  },
   {
     code: 'API-ADM-STAFF',
     page: 'Admin → Staff, real sign-in',

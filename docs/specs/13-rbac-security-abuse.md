@@ -311,3 +311,10 @@ Earlier sign-ins without the claim are not listed and are ended only by "Sign ou
   `apps/api/test/coins.test.ts`.
 - **Mechanic standing:** `partners:read` to list, `partners:approve` to change, both scoped by the application's PIN
   city (404 outside).
+
+## Self-service for staff (2026-12-08, Admin → My account)
+
+`GET /v1/me/access` is self-only by construction (no id, `.strict()` empty query: any key is 400), needs a usable staff
+grant (withheld for a missing phone-code step → 403 STAFF_2FA_REQUIRED; no staff grant → 404), `me_access` 30/min per
+user, `private, no-store`. Device sign-outs (`/v1/me/devices/{id}/sign-out`, `/sign-out-others`) now call
+`cache.invalidateUser` so an ended staff session is refused on the next request on that instance.

@@ -31,10 +31,11 @@ describe('activeAgo', () => {
 
 describe('DevicesCard source guards', () => {
   const card = src('components/account/devices-card.tsx');
-  it('is mounted lazily after the Security card', () => {
-    const sections = src('components/account/account-api-sections.tsx');
-    expect(sections).toMatch(/lazy\(\(\) => import\('\.\/devices-card'\)/);
-    expect(sections.indexOf('<SecurityCard')).toBeLessThan(sections.indexOf('<DevicesCard'));
+  it('is mounted lazily after the Security card (the profile card, customers and staff)', () => {
+    const profile = src('components/account/profile-api.tsx');
+    expect(profile).toMatch(/lazy\(\(\) => import\('\.\/devices-card'\)/);
+    expect(profile.indexOf('{security(')).toBeGreaterThan(-1);
+    expect(profile.indexOf('{security(')).toBeLessThan(profile.indexOf('<DevicesCard'));
   });
   it('shows only in real sign-in mode and keeps a polite status region', () => {
     expect(card).toContain("AUTH_MODE !== 'firebase'");

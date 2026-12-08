@@ -75,6 +75,9 @@ export const ALL_ADMIN_SECTIONS = [
   'chatbot',
   // Ustaad Network settings and tables (spec 23 § 15, task G1): real sign-in only (it reads the API).
   'ustaad',
+  // My account (founder 2026-12-08): the signed-in staff member's own profile, password, devices and access; every
+  // staff role; real sign-in only (it reads the API).
+  'account',
 ] as const;
 export type AdminSection = (typeof ALL_ADMIN_SECTIONS)[number];
 
@@ -104,6 +107,7 @@ const REAL_SIGN_IN_ONLY: readonly string[] = [
   'exports',
   'wishlist',
   'ustaad',
+  'account',
 ];
 /** Real-only names that this list also shows in the demo (the account's Refunds has sample data; the admin's does not). */
 const shown = <T extends string>(all: readonly T[], demoToo: readonly string[] = []): readonly T[] =>

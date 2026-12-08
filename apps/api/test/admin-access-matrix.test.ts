@@ -40,6 +40,8 @@ const Z = '00000000-0000-7000-8000-000000000000';
 
 const SECTION_PROBES: Record<keyof typeof ADMIN_SECTION_ACCESS, Probe[] | null> = {
   overview: null,
+  // Every staff role reads its own access (founder 2026-12-08).
+  account: [{ path: '/me/access' }],
   analytics: [{ path: '/admin/analytics/dashboard' }],
   orders: [{ path: '/admin/orders' }],
   refunds: [{ path: '/admin/refunds' }],

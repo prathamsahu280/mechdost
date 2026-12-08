@@ -98,6 +98,11 @@ export default async function AdminLayout({ children }: { children: ReactNode })
             'adminGarage',
             // Admin → Settings → PIN areas (exact PIN boundaries, 2026-11-29).
             'adminPinAreas',
+            // Admin → My account (founder 2026-12-08): the reused profile, security and devices cards and the staff texts.
+            'staffAccount',
+            'accountApi',
+            'devices',
+            'gstStates',
           ]}
         >
           {/*

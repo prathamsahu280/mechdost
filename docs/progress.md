@@ -45,6 +45,24 @@ when `NEXT_PUBLIC_PRODUCT_PHOTO_BASE` is set (DTO field `cdn`, CSP img-src, remo
 run against the real database or buckets. Next (lead): merge, migrate, deploy with both switches off, then runbook
 steps 2–9 (the lead runs the real copy).
 
+## 2026-12-08 - Admin → My account for staff (founder: "how do i even open the profile section if im admin?")
+
+Branch `worktree-agent-ab0869a8c5449f7a5` (builder). `/admin/account`, every staff role, real sign-in only; header
+account menu → **My account** next to the console link (live staff session only). Cards: Profile (name, language;
+email read-only with Verified / Not verified yet and the verify card; phone read-only, staff-code note), **Your
+access** (new `GET /v1/me/access`: own staff roles, city or All cities, since date, latest two staff sign-ins, "Not
+you? Go to Sign out of all devices"), Security (change password; sign out of all devices; no deletion request; after a
+password change "Sign in again" because the new token has no staff claim), Where you're signed in, notification
+choices link. Reused: `/v1/me`, `/v1/me/password`, `/v1/me/devices*`, `/v1/me/sessions/revoke-all`, the profile /
+Security / devices / verify cards (profile card split into `profile-api.tsx` with slots; deletion request now a slot
+the customer page fills). Security fix: device sign-outs drop the caller's cached sessions at once (an ended staff
+session could make admin calls for up to 60 s). a11y review (forms + ARIA specialists) fixes: Profile region holds the
+form only, field-linked name error, described-by notes, cards one level under the section title, re-sign-in button
+described by the status, "Not you?" fallback focus. Docs: spec 08, spec 01, spec 12, spec 13, decisions 2026-12-08,
+state-audit row `API-ADM-ACCOUNT` + checklist. Not pushed, nothing run against the real database. Next (lead): merge,
+deploy, check `/admin/account` signed in as staff on the live site (en/hi, light/dark, 390/1440), change a staff
+password once and confirm the phone-code re-sign-in.
+
 ## 2026-12-08 - Founder batch: join bug, returns wording, Hunar Points, Ustaad Adda, five levels, leaderboards, Ustaad of the Month, voice first (DONE overnight; credit held for the founder)
 
 Work moved to the new PC (Lenovo) on 2026-12-08; Supabase MCP re-authorised. Decisions: docs/decisions.md 2026-12-08.

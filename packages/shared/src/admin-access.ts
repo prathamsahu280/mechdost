@@ -89,6 +89,8 @@ const anyPanel = (panels: Record<string, AdminRules>): AdminRules =>
 
 export const ADMIN_SECTION_ACCESS = {
   overview: null,
+  // My account (founder 2026-12-08): every staff member, their own profile, password, devices and access only.
+  account: null,
   analytics: [r(['analytics:read'])],
   orders: [r(['orders:read'])],
   refunds: [r(['refunds:read'])],

@@ -106,10 +106,14 @@ export const isSmallFloat = (p: SweepPanel): boolean =>
 export function analyseSweep(f: SweepFacts): SweepFinding[] {
   const out: SweepFinding[] = [];
   const seen = new Set<string>();
+  // Controls of an edge bar (the site header, a dock) are drawn above the page: a side menu that scrolls up behind
+  // the header at the end of its grid does not cover the header's links (2026-12-08, Admin → My account).
+  const edgeIds = new Set(f.panels.filter((p) => isEdgeBar(p, f.viewport.w, f.viewport.h)).map((p) => p.id));
   for (const p of f.panels) {
     if (isEdgeBar(p, f.viewport.w, f.viewport.h) || isSmallFloat(p)) continue;
     for (const it of f.items) {
       if (it.insidePanels.includes(p.id)) continue;
+      if (it.insidePanels.some((id) => edgeIds.has(id))) continue;
       const o = overlapPx(p.rect, it.rect);
       if (o.x <= MIN_OVERLAP_PX || o.y <= MIN_OVERLAP_PX) continue;
       const key = `${p.desc}|${it.desc}`;

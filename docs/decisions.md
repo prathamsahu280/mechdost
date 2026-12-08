@@ -5982,3 +5982,23 @@ max-age=31536000, immutable`; uploads carry `Content-MD5`. Not content hashes: a
   R2 URLs additionally take the bytes off the AWS server and the API. Cost if wrong: one more origin for the LCP image
   (DNS + TLS to the custom domain, served from Cloudflare's edge); measure LCP on the product page after step 8.
 - **Not done here:** deleting the Supabase copies (founder's OK, runbook step 10); moving private files (Q-R2-PHOTOS-2).
+
+## 2026-12-08 — Admin → My account for every staff role (founder)
+
+- **Decision:** staff get **Admin → My account** (`/admin/account`; header account menu → My account next to the
+  console link): own profile (name, language; email read-only with its verified state and the existing verify card;
+  phone read-only, it is the staff second factor), change password, sign out of all devices, "Where you're signed in",
+  read-only "Your access" (own staff roles, cities, the latest two staff sign-ins) and a link to the notification
+  choices. Every staff role sees it; real sign-in only. `/account` stays customer-only.
+- **Reuse vs new:** reused `PATCH /v1/me`, `POST /v1/me/password`, `/v1/me/devices*`, `/v1/me/sessions/revoke-all`,
+  the profile, Security, devices and verify-email cards (the profile card now has slots; the customer deletion request
+  moved into a slot). New: `GET /v1/me/access` (+ `getMyStaffAccess`, `@mechdost/shared/staff-account`), the section,
+  the menu row, `staffAccount` strings (en + hi), `admin_my_account_viewed`.
+- **Security:** a staff password change does not carry the staff claim into the new token, so the person signs in
+  again with the phone code (kept on purpose: a password change must not extend the staff session without a code).
+  Ending devices now invalidates the caller's cached sessions at once on that API instance (was: up to 60 s), so an
+  ended staff session cannot make another admin call there.
+- **Not built:** email change (no verified flow exists), staff deletion request, theme switch on the page (it is in the
+  header menu for everyone).
+- **Alternatives:** opening `/account/profile` to staff (rejected: customer sections, deletion request, coins, orders
+  would follow); a full staff profile service (not needed: every write already acts on the caller only).

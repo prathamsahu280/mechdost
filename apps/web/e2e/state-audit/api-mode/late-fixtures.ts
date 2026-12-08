@@ -8,6 +8,7 @@
 import { AdminCodRequestsDto, MyCodDto } from '@mechdost/shared/cod-api';
 import { AdminJobCounts, AdminJobPage } from '@mechdost/shared/delivery/api';
 import { DevicesDto, DevicesSignedOutDto } from '@mechdost/shared/devices';
+import { MyAccessDto } from '@mechdost/shared/staff-account';
 import { AdminPincodeAreaList } from '@mechdost/shared/geo-api';
 import { ApplicationDetail, ApplicationPage } from '@mechdost/shared/partner-api';
 import { BusinessApplicationPage } from '@mechdost/shared/business-api';
@@ -378,5 +379,71 @@ export function appsCardsMocks(c: AuditCase): Mock[] {
         } satisfies Dto<typeof ApplicationDetail>,
       }),
     },
+  ];
+}
+
+/**
+ * Admin → My account (founder 2026-12-08): the staff member's own profile (`GET /me` with the email verified or not),
+ * "Your access" (`GET /me/access`: several roles with a city, all cities only, none, error) with the latest two staff
+ * sign-ins, and the devices card (its own mocks).
+ */
+export function myAccountMocks(c: AuditCase): Mock[] {
+  const access = c.state.access ?? 'several';
+  const signins = c.state.signins ?? 'two';
+  const long = c.state.stress === 'long-text';
+  const grants =
+    access === 'none'
+      ? []
+      : access === 'all-cities'
+        ? [{ role: 'super_admin', city: null, grantedAt: iso(60 * 24 * 90) }]
+        : [
+            { role: 'ops_manager', city: null, grantedAt: iso(60 * 24 * 60) },
+            {
+              role: 'city_manager',
+              city: {
+                code: 'RPR',
+                name: long ? 'Raipur Naya Raipur Atal Nagar Metropolitan Region' : 'Raipur',
+                nameHi: long ? 'रायपुर नया रायपुर अटल नगर महानगर क्षेत्र' : 'रायपुर',
+              },
+              grantedAt: iso(60 * 24 * 20),
+            },
+            {
+              role: 'community_manager',
+              city: { code: 'BSP', name: 'Bilaspur', nameHi: 'बिलासपुर' },
+              grantedAt: iso(60 * 24 * 3),
+            },
+          ];
+  return [
+    {
+      method: 'GET',
+      path: /^\/me$/,
+      reply: (): Reply => ({
+        body: {
+          name: long ? 'Satyajit Sarangi Bahut Lambe Naam Wala Staff' : 'Audit Staff',
+          phone: '+919876543210',
+          email: 'staff.audit@example.com',
+          emailVerified: c.state.email !== 'unverified',
+          language: c.locale,
+          version: 1,
+          roles: [{ role: 'ops_manager', cityId: null, shopId: null, workshopId: null }],
+        },
+      }),
+    },
+    {
+      method: 'GET',
+      path: /^\/me\/access$/,
+      schema: MyAccessDto,
+      reply: (): Reply =>
+        access === 'error'
+          ? { status: 500, code: 'INTERNAL' }
+          : {
+              body: {
+                grants,
+                lastSignInAt: signins === 'none' ? null : iso(5),
+                previousSignInAt: signins === 'two' ? iso(60 * 26) : null,
+              },
+            },
+    },
+    ...devicesMocks(c),
   ];
 }

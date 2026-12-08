@@ -89,6 +89,24 @@ describe('analyseSweep', () => {
     ).toEqual([]);
   });
 
+  it('does not count the header’s own controls under a side menu that scrolls up behind the header (2026-12-08)', () => {
+    // The admin side menu (sticky) leaves with the end of its grid and passes behind the sticky header; the header
+    // paints over it, so its brand link is not covered (Admin → My account, Hindi, long text, 1280 px).
+    const header = menu({ id: 1, desc: 'header', rect: { x: 0, y: 0, w: 1280, h: 118 } });
+    const side = menu({ id: 0, rect: { x: 64, y: 20, w: 220, h: 400 } });
+    const brand = item({
+      desc: 'a"brand_home"',
+      control: true,
+      rect: { x: 36, y: 66, w: 166, h: 40 },
+      insidePanels: [1],
+    });
+    expect(analyseSweep(facts([header, side], [brand], 2160))).toEqual([]);
+    // Page content under the side menu still counts.
+    expect(
+      analyseSweep(facts([header, side], [item({ rect: { x: 120, y: 40, w: 100, h: 20 } })], 2160)),
+    ).toHaveLength(1);
+  });
+
   it('exempts a small floating button', () => {
     const fab = menu({ rect: { x: 1180, y: 600, w: 56, h: 56 }, position: 'fixed' });
     expect(analyseSweep(facts([fab], [item({ rect: { x: 1170, y: 610, w: 100, h: 20 } })]))).toEqual([]);
