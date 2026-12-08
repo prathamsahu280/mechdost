@@ -175,7 +175,7 @@ export function GFind({
         <label htmlFor={`${base}-q`} className="sr-only">
           {t('g_findLabel')}
         </label>
-        <div className="g-search">
+        <div className="g-search" data-focus-host>
           <Search aria-hidden="true" className="size-5" />
           <input
             ref={input}

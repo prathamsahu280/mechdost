@@ -111,7 +111,11 @@ export function PictureSheet({
           ? t('g_photoLimit')
           : r.code === 'type'
             ? t('g_photoUnreadable')
-            : t('g_picFail'),
+            : r.code === 'blocked'
+              ? t('g_photoBlocked')
+              : r.code === 'busy'
+                ? t('g_photoBusy')
+                : t('g_picFail'),
       );
       return;
     }

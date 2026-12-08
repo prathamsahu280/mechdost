@@ -11,6 +11,7 @@ import type { VehicleBody } from '../src/vehicle-catalogue';
 import {
   analyticsQuery,
   customFromQuery,
+  looksPersonal,
   popularVehicles,
   searchVehicleIndex,
   yearChoices,
@@ -18,6 +19,7 @@ import {
 } from '../src/vehicle-index';
 import type { VehicleType } from '../src/vehicles';
 import { pictureShown } from '../src/garage/vehicle-photo';
+import { CLIENT_EVENT_SCHEMAS } from '../src/analytics';
 
 interface SeedMake {
   name: string;
@@ -179,11 +181,35 @@ describe('customFromQuery', () => {
 });
 
 describe('analyticsQuery', () => {
-  it('keeps letters and digits, drops phone numbers and plates', () => {
+  it('keeps letters and digits of a vehicle query', () => {
     expect(analyticsQuery('Honda  Shine!!')).toBe('honda shine');
-    expect(analyticsQuery('call 9876543210')).toBe('call');
-    expect(analyticsQuery('CG04AB1234')).toBe('');
+    expect(analyticsQuery('pulsar 220')).toBe('pulsar 220');
     expect(analyticsQuery('x'.repeat(60))).toHaveLength(40);
+  });
+  // Security review 2026-12-08: digits were counted per word, so a spaced plate or phone number slipped through.
+  it.each([
+    'call 9876543210',
+    '9876 543 210',
+    'CG04AB1234',
+    'CG 04 AB 1234',
+    'cg-04-ab-1234',
+    'MH12 1234',
+    'ka 05 mn 4321',
+  ])('drops the whole query when it looks personal: %s', (q) => {
+    expect(looksPersonal(q)).toBe(true);
+    expect(analyticsQuery(q)).toBe('');
+  });
+  it.each(['activa 6g', 'xuv 700', 'apache rtr 160 4v', 'hero splendor plus', 'xtreme 160r'])(
+    'keeps vehicle names: %s',
+    (q) => {
+      expect(looksPersonal(q)).toBe(false);
+    },
+  );
+  it('the server schema refuses a personal no-result query', () => {
+    const schema = CLIENT_EVENT_SCHEMAS.vehicle_search_no_result;
+    expect(schema.safeParse({ scope: 'all', q_norm: 'cg 04 ab 1234' }).success).toBe(false);
+    expect(schema.safeParse({ scope: 'all', q_norm: '9876 543 210' }).success).toBe(false);
+    expect(schema.safeParse({ scope: 'all', q_norm: 'honda zz 900' }).success).toBe(true);
   });
 });
 

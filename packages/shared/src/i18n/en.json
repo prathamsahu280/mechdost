@@ -3856,7 +3856,8 @@
     "appApplicantRole": "Owner or manager",
     "appApplicantRole_owner": "Owner",
     "appApplicantRole_manager": "Manager",
-    "api_set_garage_own_photos_enabled": "My Vehicles: owners' own photos"
+    "api_set_garage_own_photos_enabled": "My Vehicles: owners' own photos",
+    "api_set_garage_own_photo_hidden_block_days": "My Vehicles: days without a new photo after a hide"
   },
   "shopGiveUp": {
     "action": "Can't fulfil this order",
@@ -7401,7 +7402,8 @@
     "help_whatsapp_ai_tickets": "On: a customer who types “agent”, or a question the assistant cannot answer, becomes a support ticket and the assistant pauses on that chat. Off: no tickets; the assistant answers every message and, when it cannot help, gives the support phone number.",
     "risk_waAutoreplyOn": "Customers’ WhatsApp messages will get AI answers (only the test numbers while that list has numbers).",
     "readOnlyNote": "Your role can read these values but not change them. Ask a super admin to change a setting.",
-    "help_garage_own_photos_enabled": "Lets owners add their own photo of each vehicle (private to them; location data removed). Off hides the option and every owner photo; stored photos come back when it is on again. Hide single photos in My Garage → Owner photos."
+    "help_garage_own_photos_enabled": "Lets owners add their own photo of each vehicle (private to them; location data removed). Off hides the option and every owner photo; stored photos come back when it is on again. Hide single photos in My Garage → Owner photos.",
+    "help_garage_own_photo_hidden_block_days": "After staff hide an owner photo, the owner cannot add a new photo of that vehicle for this many days (staff can allow it earlier in My Garage → Owner photos). 0 = no wait."
   },
   "roadside": {
     "eyebrow": "Roadside help",
@@ -11167,7 +11169,10 @@
     "photo_hidden_done": "Photo hidden",
     "photo_type_2W": "Scooter / bike",
     "photo_type_3W": "Auto",
-    "photo_type_4W": "Car"
+    "photo_type_4W": "Car",
+    "photo_block_note": "The owner cannot add a new photo of this vehicle until the block ends.",
+    "photo_allow": "Allow a new photo",
+    "photo_allow_sr": "Allow a new photo for the vehicle of the photo added {date}"
   },
   "adminUsage": {
     "check_failed": "The check did not finish. Try again in a minute.",
@@ -13052,7 +13057,9 @@
     "g_picFail": "That did not save. Please try again.",
     "g_picStale": "This vehicle changed on another device. Close and open it again.",
     "g_photoChosen": "Photo chosen. It shows below.",
-    "g_odoBad": "Type the kilometres shown on the meter, from 0 to 9,99,999."
+    "g_odoBad": "Type the kilometres shown on the meter, from 0 to 9,99,999.",
+    "g_photoBlocked": "A photo of this vehicle was removed by MechDost. You can add a new one later.",
+    "g_photoBusy": "Many photos are being added right now. Try again in a moment."
   },
   "adminPinAreas": {
     "title": "PIN areas",

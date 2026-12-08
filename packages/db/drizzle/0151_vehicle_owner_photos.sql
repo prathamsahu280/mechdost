@@ -3,8 +3,10 @@
 -- photo R2 column; if another branch also claims 0151, renumber this file at merge. Adds: media owner kind
 -- `vehicle_photo`; `vehicle_photos` (one live photo per vehicle, partial unique index; statuses and reasons are codes);
 -- append-only `vehicle_photo_events`; `vehicles.picture_source` (the owner's picture choice, default `auto`).
--- Both new tables are empty and small; `vehicles` gets a column with a constant default (no rewrite).
-SET lock_timeout = '5s';--> statement-breakpoint
+-- Both new tables are empty and small; `vehicles` gets a column with a constant default (no rewrite). The CHECKs on the
+-- existing tables are added NOT VALID and validated in a separate statement (no long lock while scanning), and the
+-- lock wait is bounded for this migration's transaction only (security review 2026-12-08).
+SET LOCAL lock_timeout = '5s';--> statement-breakpoint
 CREATE TABLE "vehicle_photo_events" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"photo_id" uuid NOT NULL,
@@ -14,7 +16,7 @@ CREATE TABLE "vehicle_photo_events" (
 	"kind" text NOT NULL,
 	"props" jsonb DEFAULT '{}'::jsonb NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
-	CONSTRAINT "vehicle_photo_events_kind_valid" CHECK ("vehicle_photo_events"."kind" in ('uploaded','cutout_done','cutout_failed','face_set','picture_chosen','hidden','deleted','replaced')),
+	CONSTRAINT "vehicle_photo_events_kind_valid" CHECK ("vehicle_photo_events"."kind" in ('uploaded','cutout_done','cutout_failed','face_set','picture_chosen','hidden','deleted','replaced','hide_cleared','files_purged')),
 	CONSTRAINT "vehicle_photo_events_role_valid" CHECK ("vehicle_photo_events"."actor_role" in ('customer','staff','system'))
 );
 --> statement-breakpoint
@@ -29,6 +31,9 @@ CREATE TABLE "vehicle_photos" (
 	"hide_note" text,
 	"hidden_by" uuid,
 	"hidden_at" timestamp with time zone,
+	"hide_cleared_at" timestamp with time zone,
+	"hide_cleared_by" uuid,
+	"files_purged_at" timestamp with time zone,
 	"provider" text DEFAULT 'off' NOT NULL,
 	"provider_ms" integer,
 	"cutout_path" text,
@@ -61,6 +66,7 @@ ALTER TABLE "vehicle_photos" ADD CONSTRAINT "vehicle_photos_vehicle_id_vehicles_
 ALTER TABLE "vehicle_photos" ADD CONSTRAINT "vehicle_photos_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "vehicle_photos" ADD CONSTRAINT "vehicle_photos_media_id_media_objects_id_fk" FOREIGN KEY ("media_id") REFERENCES "public"."media_objects"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "vehicle_photos" ADD CONSTRAINT "vehicle_photos_hidden_by_users_id_fk" FOREIGN KEY ("hidden_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "vehicle_photos" ADD CONSTRAINT "vehicle_photos_hide_cleared_by_users_id_fk" FOREIGN KEY ("hide_cleared_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "vehicle_photos" ADD CONSTRAINT "vehicle_photos_created_by_users_id_fk" FOREIGN KEY ("created_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "vehicle_photo_events_photo_id_created_at_index" ON "vehicle_photo_events" USING btree ("photo_id","created_at");--> statement-breakpoint
 CREATE INDEX "vehicle_photo_events_actor_user_id_index" ON "vehicle_photo_events" USING btree ("actor_user_id");--> statement-breakpoint
@@ -70,8 +76,13 @@ CREATE INDEX "vehicle_photos_user_id_index" ON "vehicle_photos" USING btree ("us
 CREATE INDEX "vehicle_photos_media_id_index" ON "vehicle_photos" USING btree ("media_id");--> statement-breakpoint
 CREATE INDEX "vehicle_photos_hidden_by_index" ON "vehicle_photos" USING btree ("hidden_by");--> statement-breakpoint
 CREATE INDEX "vehicle_photos_created_by_index" ON "vehicle_photos" USING btree ("created_by");--> statement-breakpoint
-ALTER TABLE "vehicles" ADD CONSTRAINT "vehicles_picture_source_valid" CHECK ("vehicles"."picture_source" in ('auto','own_cutout','own_full','catalogue','drawing'));--> statement-breakpoint
-ALTER TABLE "media_objects" ADD CONSTRAINT "media_objects_owner_kind_valid" CHECK ("media_objects"."owner_kind" in ('service_photo','ticket_message','product_photo','quote_message','delivery_photo','agent_document','vehicle_paper','vehicle_photo'));--> statement-breakpoint
+CREATE INDEX "vehicle_photos_hide_cleared_by_index" ON "vehicle_photos" USING btree ("hide_cleared_by");--> statement-breakpoint
+CREATE INDEX "vehicle_photos_purge_due_idx" ON "vehicle_photos" USING btree ("status","updated_at") WHERE "vehicle_photos"."files_purged_at" is null and "vehicle_photos"."status" in ('deleted','hidden');--> statement-breakpoint
+CREATE INDEX "vehicle_photos_hidden_vehicle_idx" ON "vehicle_photos" USING btree ("vehicle_id","hidden_at") WHERE "vehicle_photos"."status" = 'hidden';--> statement-breakpoint
+ALTER TABLE "vehicles" ADD CONSTRAINT "vehicles_picture_source_valid" CHECK ("vehicles"."picture_source" in ('auto','own_cutout','own_full','catalogue','drawing')) NOT VALID;--> statement-breakpoint
+ALTER TABLE "vehicles" VALIDATE CONSTRAINT "vehicles_picture_source_valid";--> statement-breakpoint
+ALTER TABLE "media_objects" ADD CONSTRAINT "media_objects_owner_kind_valid" CHECK ("media_objects"."owner_kind" in ('service_photo','ticket_message','product_photo','quote_message','delivery_photo','agent_document','vehicle_paper','vehicle_photo')) NOT VALID;--> statement-breakpoint
+ALTER TABLE "media_objects" VALIDATE CONSTRAINT "media_objects_owner_kind_valid";--> statement-breakpoint
 ALTER TABLE public.vehicle_photos ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
 ALTER TABLE public.vehicle_photo_events ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
 REVOKE ALL ON public.vehicle_photos, public.vehicle_photo_events FROM anon, authenticated;--> statement-breakpoint

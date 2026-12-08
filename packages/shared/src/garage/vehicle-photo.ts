@@ -84,6 +84,8 @@ export const AdminOwnerPhotoDto = z.object({
   thumbUrl: z.string(),
   createdAt: z.iso.datetime(),
   version: z.number().int(),
+  /** Hidden photos: when staff allowed a new photo for the vehicle (null = the upload block still applies). */
+  hideClearedAt: z.iso.datetime().nullable().default(null),
 });
 export type AdminOwnerPhotoDto = z.infer<typeof AdminOwnerPhotoDto>;
 export const AdminOwnerPhotoListDto = z.object({
@@ -99,3 +101,6 @@ export const AdminOwnerPhotoHideInput = z
   })
   .strict();
 export type AdminOwnerPhotoHideInput = z.infer<typeof AdminOwnerPhotoHideInput>;
+
+/** "Allow a new photo" on a hidden photo (ends the upload block early). */
+export const AdminOwnerPhotoClearInput = z.object({ version: Version }).strict();

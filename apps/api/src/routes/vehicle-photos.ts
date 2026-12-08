@@ -11,6 +11,8 @@ import {
   findVehiclePhotoThumbForStaff,
   getVehiclePicture,
   globalFlagSetting,
+  globalIntSetting,
+  adminClearPhotoHideBlock,
   saveVehiclePhoto,
   setPictureSource,
   setVehiclePhotoFace,
@@ -18,6 +20,7 @@ import {
   type OwnPhotoRow,
 } from '@mechdost/db/repo';
 import {
+  AdminOwnerPhotoClearInput,
   AdminOwnerPhotoHideInput,
   AdminOwnerPhotoListDto,
   AdminOwnerPhotoQuery,
@@ -64,15 +67,18 @@ import { errorResponses, ErrorSchema } from './schemas';
  *  - Admin → My Garage → Owner photos: list (newest first, cursor) and hide with a reason code, `garage:review`, all
  *    cities, audited; the owner is told in the bell.
  */
+// Fail closed (security review 2026-12-08): if the limit store does not answer, uploads are refused, never unlimited.
 export const VEHICLE_PHOTO_UPLOAD_RATE: RateRule = {
   name: 'vehicle_photo_upload',
   limit: VEHICLE_PHOTO_UPLOADS_PER_DAY,
   windowSeconds: 86_400,
+  failClosed: true,
 };
 export const VEHICLE_PHOTO_VEHICLE_RATE: RateRule = {
   name: 'vehicle_photo_upload_vehicle',
   limit: VEHICLE_PHOTO_UPLOADS_PER_VEHICLE_DAY,
   windowSeconds: 86_400,
+  failClosed: true,
 };
 const VEHICLE_PHOTO_READ_RATE: RateRule = { name: 'vehicle_photo_read_ip', limit: 600, windowSeconds: 60 };
 
@@ -153,6 +159,17 @@ const adminHide = createRoute({
   },
   responses: { 200: json(SavedVersion, 'Hidden'), ...problems },
 });
+const adminClear = createRoute({
+  ...adminMeta,
+  method: 'post',
+  path: '/admin/garage/owner-photos/{id}/allow-new',
+  summary: 'Allow a new photo for the vehicle of a hidden photo before the upload block ends (audited)',
+  request: {
+    params: z.object({ id: z.uuid().openapi({ param: { name: 'id', in: 'path' } }) }),
+    ...body(AdminOwnerPhotoClearInput),
+  },
+  responses: { 200: json(SavedVersion, 'Allowed'), ...problems },
+});
 
 /** A 10-minute link to one variant of one photo; staff links are signed over `<mediaId>:staff`. */
 export function vehiclePhotoLink(keyring: Keyring, mediaId: string, variant: 'thumb' | 'large' | 'cutout') {
@@ -231,8 +248,10 @@ export function vehiclePhotoRoutes(deps: AppDeps, cache: SessionCache) {
       const kc = ready();
       const vehicleId = z.uuid().safeParse(c.req.param('vehicleId'));
       if (!vehicleId.success) throw new ApiError(404, 'NOT_FOUND', 'Not found');
-      // Rights first (404 for a foreign vehicle), before reading the body or any image work.
-      await vehicleForPhotoUpload(deps.db, user(c), vehicleId.data);
+      // Rights first (404 for a foreign vehicle), then the hide block (409 VEHICLE_PHOTO_HIDDEN), before reading the body
+      // or any image work.
+      const blockDays = await globalIntSetting(deps.db, 'garage.own_photo_hidden_block_days');
+      await vehicleForPhotoUpload(deps.db, user(c), vehicleId.data, blockDays);
       if (!(c.req.header('content-type') ?? '').toLowerCase().startsWith('multipart/form-data'))
         throw new ApiError(422, 'PHOTO_TYPE', 'Send the photo as a form upload');
       const form = await c.req.parseBody();
@@ -277,7 +296,7 @@ export function vehiclePhotoRoutes(deps: AppDeps, cache: SessionCache) {
             sha256: createHash('sha256').update(processed.large).digest('hex'),
           },
           // A real engine would queue `vehicle_photo.cutout` here (status pending_cutout); none exists yet (Q-VPH-1).
-          { face, provider: provider.id, status: provider.enabled ? 'pending_cutout' : 'framed' },
+          { face, provider: provider.id, status: provider.enabled ? 'pending_cutout' : 'framed', blockDays },
         ));
       } catch (err) {
         await cleanup();
@@ -408,12 +427,24 @@ export function vehiclePhotoRoutes(deps: AppDeps, cache: SessionCache) {
             thumbUrl: staffThumbLink(kc.keyring, r.mediaId),
             createdAt: r.createdAt.toISOString(),
             version: r.version,
+            hideClearedAt: r.hideClearedAt ? r.hideClearedAt.toISOString() : null,
           })),
           nextCursor: page.nextCursor,
         },
         200,
       );
     })
+    .openapi(adminClear, async (c) =>
+      c.json(
+        await adminClearPhotoHideBlock(
+          deps.db,
+          c.get('auth').user.id,
+          c.req.valid('param').id,
+          c.req.valid('json').version,
+        ),
+        200,
+      ),
+    )
     .openapi(adminHide, async (c) =>
       c.json(
         await adminHideVehiclePhoto(

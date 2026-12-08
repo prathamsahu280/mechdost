@@ -5,6 +5,9 @@
  */
 import { RSA_PAYMENT_WINDOW_MINUTES } from '@mechdost/shared/rsa';
 import { createDb, createListener } from '@mechdost/db';
+import { purgeDueVehiclePhotoFiles } from './photos/vehicle-photo-purge';
+import { r2PhotoStorage } from './photos/r2-storage';
+import { supabaseStorage } from './photos/storage';
 import { recyclingPool, runBounded } from './sweep-pool';
 import { backstopGate } from './backstop';
 import { sweepWatch } from './sweep-watch';
@@ -417,6 +420,35 @@ const pauseTimer = setInterval(() => {
     });
 }, 60_000);
 pauseTimer.unref();
+
+// Owner vehicle photos (security review 2026-12-08): files of deleted photos that are still stored, and of photos staff
+// hid 90 days ago, are removed every hour (`photos/vehicle-photo-purge.ts`). The stores are the private R2 bucket and,
+// for photos written without R2 keys, the private Supabase bucket; a photo's media row names its bucket.
+const purgeStores = [
+  ...(config.vehiclePhotos.r2
+    ? [r2PhotoStorage({ ...config.vehiclePhotos.r2, cacheControl: 'private, max-age=0, no-store' })]
+    : []),
+  ...(config.photoStorage ? [supabaseStorage(config.photoStorage)] : []),
+];
+let purgingPhotos = false;
+const photoPurgeTimer = setInterval(() => {
+  if (purgingPhotos || purgeStores.length === 0) return;
+  purgingPhotos = true;
+  void boundedShared('vehicle_photo_purge', (pool) => purgeDueVehiclePhotoFiles(pool, purgeStores))
+    .then(({ due, purged, failed, skipped }) => {
+      if (purged > 0) log('info', 'vehicle_photo_files_purged', { count: purged, due });
+      if (skipped > 0) log('warn', 'vehicle_photo_purge_skipped', { count: skipped });
+      for (const f of failed)
+        log('error', 'vehicle_photo_purge_failed', { photoId: f.photoId, ...safeError(f.error) });
+    })
+    .catch((err: unknown) => {
+      log('error', 'vehicle_photo_purge_sweep_failed', safeError(err));
+    })
+    .finally(() => {
+      purgingPhotos = false;
+    });
+}, 3_600_000);
+photoPurgeTimer.unref();
 
 // Stock hold expiry (spec 04): holds past `checkout.cod_reservation_minutes` go back on sale. Every 60 s; one
 // transaction per hold (order row locked first), so several workers may run this safely.

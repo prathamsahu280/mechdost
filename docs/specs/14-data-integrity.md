@@ -350,3 +350,9 @@ cutout_failed, face_set, picture_chosen, hidden, deleted, replaced`), ids and co
   `vehicle_photo_events` row in the same transaction; files are deleted only after the commit (a failed delete is
   logged `vehicle_photo_delete_failed`; the nightly orphan sweep is a follow-up). The cut-out result is recorded by
   `completeCutout` as a conditional `pending_cutout → cutout | cutout_failed` update, so a job retry changes nothing.
+
+Owner photos, security review 2026-12-09 (same migration 0151, not applied yet): `vehicle_photos.hide_cleared_at` /
+`hide_cleared_by` (staff lifted the upload block), `files_purged_at` (set once by a conditional UPDATE when the files are
+gone), indexes `vehicle_photos_purge_due_idx` (status, updated_at where files not purged and status deleted/hidden) and
+`vehicle_photos_hidden_vehicle_idx` (vehicle, hidden_at where hidden); event kinds `hide_cleared`, `files_purged`. The
+CHECKs added to `vehicles` and `media_objects` are NOT VALID then VALIDATE, under `SET LOCAL lock_timeout = '5s'`.

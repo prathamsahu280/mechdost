@@ -15,7 +15,7 @@ import { authed, type Schema } from '../orders-api';
 const API = (process.env.NEXT_PUBLIC_API_URL ?? '').replace(/\/$/, '');
 const anyBody: Schema<unknown> = { safeParse: (value) => ({ success: true, data: value }) };
 
-export type PhotoFailure = 'too_large' | 'type' | 'rate_limited' | 'off' | 'failed';
+export type PhotoFailure = 'too_large' | 'type' | 'rate_limited' | 'off' | 'blocked' | 'busy' | 'failed';
 export type PhotoResult = { ok: true } | { ok: false; code: PhotoFailure };
 
 const ACCEPTED = /^image\/(jpeg|png|webp|heic|heif)$/;
@@ -29,6 +29,9 @@ export function checkPickedPhoto(file: File): 'ok' | 'type' | 'too_large' {
 
 function failureOf(status: number, code: string | null): PhotoFailure {
   if (status === 413) return 'too_large';
+  // Staff hid this vehicle's photo; a new one can be added later (security review 2026-12-08).
+  if (code === 'VEHICLE_PHOTO_HIDDEN') return 'blocked';
+  if (code === 'PHOTOS_BUSY' || status === 503) return 'busy';
   if (status === 429) return 'rate_limited';
   if (code === 'PHOTO_TYPE' || code === 'PHOTO_HEIC' || code === 'PHOTO_UNREADABLE') return 'type';
   if (code === 'FEATURE_OFF' || status === 404) return 'off';

@@ -335,3 +335,9 @@ use their own `staff-thumb` signature so an owner link never opens a hidden phot
 3 per vehicle per day (429), the garage write limit, the per-IP image read limit. Admin switch off → 404
 `FEATURE_OFF`. Staff hide: `garage:review`, all-cities scope, audited, compare-and-set. Workshops and other customers
 never see the photo. Analytics never carry the image or its URL.
+
+Security review 2026-12-09 (owner photos): upload limits fail closed; at most 2 pictures decode and 8 wait per
+instance, then 503 `PHOTOS_BUSY` with `Retry-After`; a hidden photo blocks re-upload for the vehicle (409
+`VEHICLE_PHOTO_HIDDEN`, staff can lift it, audited); hidden photos' files are erased 90 days after the hide, and with
+the vehicle or the account; the no-result search query never carries a phone number or a plate (client scrub +
+server `.refine`).

@@ -8,7 +8,7 @@ import { ORDER_CANCEL_REASONS } from './state';
 import { VEHICLE_SEGMENTS } from './vehicle-segments';
 import { HOST, PAGE_ENGAGED_MAX_SECONDS, PAGE_SECTIONS, TRAFFIC_GROUPS, UTM_CODE } from './growth';
 import { VEHICLE_BODIES, VEHICLE_PICK_SURFACES } from './vehicle-catalogue';
-import { VEHICLE_SCOPES } from './vehicle-index';
+import { looksPersonal, VEHICLE_SCOPES } from './vehicle-index';
 import { PICTURE_SOURCES } from './garage/vehicle-photo';
 import { VEHICLE_TYPES } from './vehicles';
 import { RECO_ALGOS, RECO_SURFACES } from './recommendation-limits';
@@ -1090,7 +1090,9 @@ export const CLIENT_EVENT_SCHEMAS = {
       q_norm: z
         .string()
         .max(40)
-        .regex(/^[\p{L}\p{N} ]*$/u),
+        .regex(/^[\p{L}\p{N} ]*$/u)
+        // Never a phone number or a number plate (security review 2026-12-08), whatever the client sent.
+        .refine((q) => !looksPersonal(q), 'personal data'),
     })
     .strict(),
   vehicle_search_pick: z
@@ -1128,7 +1130,7 @@ export const CLIENT_EVENT_SCHEMAS = {
   // Owner photo (founder 2026-12-08): client side of the upload and the per-vehicle picture choice.
   vehicle_photo_picked: z.object({ via: z.enum(['add', 'picture_sheet']) }).strict(),
   vehicle_photo_upload_failed: z
-    .object({ code: z.enum(['too_large', 'type', 'rate_limited', 'off', 'failed']) })
+    .object({ code: z.enum(['too_large', 'type', 'rate_limited', 'off', 'blocked', 'busy', 'failed']) })
     .strict(),
   vehicle_picture_set: z.object({ source: z.enum(PICTURE_SOURCES) }).strict(),
   // Cash on delivery not offered to this person or cart (founder ruling 2026-11-26): the reason code and the surface.

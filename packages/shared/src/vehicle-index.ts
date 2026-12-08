@@ -238,15 +238,27 @@ export function customFromQuery(
   return { makeId: null, make: '', model: query.trim().slice(0, VEHICLE_NAME_MAX.model), type: null };
 }
 
+/** An Indian number plate written with or without spaces ("CG 04 AB 1234", "cg04ab1234", "MH12 1234"). */
+const PLATE = /[a-z]{2}\d{1,2}[a-z]{1,3}\d{4}/;
+
 /**
- * The no-result query as analytics may carry it: letters and digits only, at most 40 characters, and no word with 5 or
- * more digits (a phone number or a number plate is personal data, never a vehicle name).
+ * True when a typed query may carry personal data (security review 2026-12-08): 5 or more digits in total (a phone
+ * number split by spaces, "9876 543 210") or an Indian number plate pattern ("CG 04 AB 1234"). Vehicle names never
+ * have that many digits.
+ */
+export function looksPersonal(query: string): boolean {
+  const q = normaliseVehicleText(query);
+  if ((q.match(/\p{N}/gu) ?? []).length >= 5) return true;
+  return PLATE.test(q.replace(/ /g, ''));
+}
+
+/**
+ * The no-result query as analytics may carry it: letters and digits only, at most 40 characters; the whole query is
+ * dropped (empty) when it looks personal (`looksPersonal`: a phone number or a number plate).
  */
 export function analyticsQuery(query: string): string {
+  if (looksPersonal(query)) return '';
   return normaliseVehicleText(query)
-    .split(' ')
-    .filter((w) => (w.match(/\p{N}/gu) ?? []).length < 5)
-    .join(' ')
     .replace(/[^\p{L}\p{N} ]/gu, '')
     .slice(0, 40)
     .trim();

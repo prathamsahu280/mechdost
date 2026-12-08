@@ -346,7 +346,15 @@ export function AddSheet({
       const up = await uploadVehiclePhoto(locale, res.id, photo, face);
       if (!up.ok) {
         track('vehicle_photo_upload_failed', { code: up.code });
-        text = `${text}. ${up.code === 'rate_limited' ? t('g_photoLimit') : t('g_photoFail')}`;
+        const why =
+          up.code === 'rate_limited'
+            ? t('g_photoLimit')
+            : up.code === 'blocked'
+              ? t('g_photoBlocked')
+              : up.code === 'busy'
+                ? t('g_photoBusy')
+                : t('g_photoFail');
+        text = `${text}. ${why}`;
       }
     }
     setBusy(false);

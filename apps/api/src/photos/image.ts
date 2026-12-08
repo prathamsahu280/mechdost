@@ -34,9 +34,24 @@ export interface ProcessedImage {
 
 // Two pictures at a time per instance: decoding a 50 MP photo needs a few hundred MB.
 const MAX_PARALLEL = 2;
+/**
+ * At most this many uploads wait for a slot (security review 2026-12-08): beyond it the request is refused at once
+ * with 503 `PHOTOS_BUSY` and `Retry-After`, so a burst cannot hold memory (each waiting body is up to 8 MB) or time.
+ */
+export const MAX_WAITING_PHOTOS = 8;
 let running = 0;
 const waiting: (() => void)[] = [];
+/** How many pictures are being processed and waiting (tests). */
+export const photoQueue = () => ({ running, waiting: waiting.length });
 async function slot<T>(work: () => Promise<T>): Promise<T> {
+  if (running >= MAX_PARALLEL && waiting.length >= MAX_WAITING_PHOTOS)
+    throw new ApiError(
+      503,
+      'PHOTOS_BUSY',
+      'Many photos are being added right now. Try again in a moment',
+      undefined,
+      10,
+    );
   if (running >= MAX_PARALLEL) await new Promise<void>((resolve) => waiting.push(resolve));
   running += 1;
   try {

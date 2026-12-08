@@ -42,6 +42,9 @@ export const VEHICLE_PHOTO_EVENT_KINDS = [
   'hidden',
   'deleted',
   'replaced',
+  // Security review 2026-12-08: staff allowed a new photo after a hide; files removed by the retention sweep.
+  'hide_cleared',
+  'files_purged',
 ] as const;
 export type VehiclePhotoEventKind = (typeof VEHICLE_PHOTO_EVENT_KINDS)[number];
 
@@ -64,6 +67,17 @@ export const vehiclePhotos = pgTable(
     hideNote: text(),
     hiddenBy: uuid().references(() => users.id, { onDelete: 'set null' }),
     hiddenAt: ts(),
+    /**
+     * Security review 2026-12-08: a hidden photo blocks new uploads for the vehicle until staff clear it (here) or the
+     * admin setting `garage.own_photo_hidden_block_days` has passed since `hidden_at`.
+     */
+    hideClearedAt: ts(),
+    hideClearedBy: uuid().references(() => users.id, { onDelete: 'set null' }),
+    /**
+     * When the stored files (framed copies and cut-out) were deleted from the bucket: by the delete paths after their
+     * commit, or by the retention sweep (deleted rows not purged yet; hidden rows 90 days after `hidden_at`).
+     */
+    filesPurgedAt: ts(),
     provider: text().notNull().default('off'),
     providerMs: integer(),
     /** Cut-out on the 16:10 transparent canvas (WebP with alpha), when an engine made one. */
@@ -118,6 +132,15 @@ export const vehiclePhotos = pgTable(
     index().on(t.userId),
     index().on(t.mediaId),
     index().on(t.hiddenBy),
+    index().on(t.hideClearedBy),
+    // The retention sweep: rows whose files still exist and are due (deleted, or hidden past the retention).
+    index('vehicle_photos_purge_due_idx')
+      .on(t.status, t.updatedAt)
+      .where(sql`${t.filesPurgedAt} is null and ${t.status} in ('deleted','hidden')`),
+    // The upload block: the newest hide of a vehicle.
+    index('vehicle_photos_hidden_vehicle_idx')
+      .on(t.vehicleId, t.hiddenAt)
+      .where(sql`${t.status} = 'hidden'`),
     index().on(t.createdBy),
   ],
 );

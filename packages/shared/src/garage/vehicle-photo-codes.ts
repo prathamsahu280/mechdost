@@ -68,6 +68,11 @@ export const VEHICLE_PHOTO_UPLOADS_PER_VEHICLE_DAY = 3;
 /** Long side of the stored large copy and the thumbnail (WebP, metadata gone). */
 export const VEHICLE_PHOTO_LARGE_EDGE = 1280;
 export const VEHICLE_PHOTO_THUMB_EDGE = 320;
+/**
+ * Security review 2026-12-08: the files of a photo staff hid are kept this many days (evidence for a complaint or an
+ * appeal), then the worker's retention sweep deletes them; the row and its events stay.
+ */
+export const VEHICLE_PHOTO_HIDDEN_RETENTION_DAYS = 90;
 
 /**
  * The fallback ladder (design § 3.6): own cut-out → own framed photo → catalogue photo → drawing. The owner's choice

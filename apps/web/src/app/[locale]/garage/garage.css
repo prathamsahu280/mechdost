@@ -2312,9 +2312,9 @@ dialog.g-sheet::backdrop {
   min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
-  /* Room for focus rings at the scroll edges. */
-  margin: 0 -8px;
-  padding: 0 8px 8px;
+  /* Room for focus rings at the scroll edges (the search frame's ring sits at the top). */
+  margin: -4px -8px 0;
+  padding: 4px 8px 8px;
 }
 @media (width < 640px) {
   .g-sheet-in[data-wide] {
@@ -2407,9 +2407,13 @@ dialog.g-sheet::backdrop {
   border: 1px solid var(--g-soft);
   background: var(--g-panel2);
 }
-.g-search:focus-within {
-  outline: 3px solid var(--g-lamp2);
-  outline-offset: 2px;
+/* One focus ring (design system, review 2026-12-08): the frame draws it (box-shadow, [data-focus-host] for the audit);
+   the input inside draws none, like the assistant input (globals.css "One focus ring everywhere"). */
+.g-search:has(input:focus-visible) {
+  box-shadow: 0 0 0 3px var(--color-focus);
+}
+html .g-search input:focus-visible {
+  outline-style: none !important;
 }
 .g-search > svg {
   flex: none;
@@ -2424,9 +2428,6 @@ dialog.g-sheet::backdrop {
   padding: 0 8px;
   font-size: 17px;
   color: var(--g-text);
-}
-.g-search input:focus-visible {
-  outline: none;
 }
 .g-search input::-webkit-search-cancel-button {
   display: none;

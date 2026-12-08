@@ -165,6 +165,9 @@ function PhotoRow({
           </button>
         </div>
       ) : null}
+      {p.status === 'hidden' && p.hideClearedAt === null ? (
+        <AllowNew photo={p} date={date} onDone={onHidden} />
+      ) : null}
       {open ? <HideForm photo={p} id={`photo-panel-${p.id}`} onClose={onClose} onHidden={onHidden} /> : null}
     </>
   );
@@ -293,5 +296,48 @@ function HideForm({
         </button>
       </div>
     </form>
+  );
+}
+
+/**
+ * A hidden photo blocks new uploads for its vehicle (security review 2026-12-08, `garage.own_photo_hidden_block_days`);
+ * staff can lift the block early. One quiet button with its own note; compare-and-set on the photo's version.
+ */
+function AllowNew({ photo, date, onDone }: { photo: AdminOwnerPhotoDto; date: string; onDone: () => void }) {
+  const t = useTranslations('adminGarage');
+  const locale = useLocale();
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const allow = async () => {
+    if (saving) return;
+    setSaving(true);
+    setError('');
+    const res = await adminApi(locale, `/admin/garage/owner-photos/${photo.id}/allow-new`, anyBody, {
+      method: 'POST',
+      body: { version: photo.version },
+    });
+    setSaving(false);
+    if (res.ok) onDone();
+    else setError(t(garageErrorKey(res.code) as 'err_generic'));
+  };
+  return (
+    <div className="mt-3 grid gap-2">
+      <p className="text-sm text-muted">{t('photo_block_note')}</p>
+      <button
+        type="button"
+        data-track="admin_garage_photo_allow_new"
+        aria-label={t('photo_allow_sr', { date })}
+        aria-disabled={saving}
+        onClick={() => void allow()}
+        className={`${portalQuiet} ${busy} justify-self-start`}
+      >
+        {t('photo_allow')}
+      </button>
+      {error ? (
+        <p role="alert" className="text-sm font-bold text-error">
+          {error}
+        </p>
+      ) : null}
+    </div>
   );
 }

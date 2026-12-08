@@ -650,3 +650,8 @@ failed}`, `vehicle_picture_set {source}`. Click ids: `garage_picture_open` (bay 
 `packages/shared/src/garage/analytics.ts`, same transaction as the change): `vehicle_photo_uploaded`,
 `vehicle_photo_deleted`, `vehicle_photo_face_set`, `vehicle_photo_cutout_done`, `vehicle_picture_chosen`,
 `admin_vehicle_photo_hidden` (ids and codes only; never the image or its URL).
+
+Security review 2026-12-09: `vehicle_search_no_result.q_norm` is empty (not sent) when the query has 5+ digits in total
+or looks like a number plate, and the server schema refuses such a value (`looksPersonal`, `.refine`).
+`vehicle_photo_upload_failed.code` adds `blocked` (409 VEHICLE_PHOTO_HIDDEN) and `busy` (503 PHOTOS_BUSY). Click id
+`admin_garage_photo_allow_new`.

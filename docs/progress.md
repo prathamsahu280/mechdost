@@ -1,3 +1,12 @@
+## 2026-12-09 - Owner photos: security review follow-ups (builder, same branch; not pushed)
+
+Fixed from the independent review: hide blocks re-upload (409 VEHICLE_PHOTO_HIDDEN, staff "Allow a new photo", setting
+`garage.own_photo_hidden_block_days` 30); picture choice falls back after a hide; hidden photos erased with the vehicle
+and the account; hourly worker sweep deletes files of deleted photos (orphans) and of hidden ones after 90 days;
+search query scrub drops numbers/plates (client + server refine); upload limits fail closed; picture queue capped (503 +
+Retry-After); migration 0151 CHECKs NOT VALID + VALIDATE, SET LOCAL lock_timeout; one focus ring on the search field.
+Decision 2026-12-09. Migration 0151 edited in place (not applied anywhere).
+
 ## 2026-12-08 - My Vehicles: "Add vehicle" v2 + owner photos (builder, branch `worktree-agent-a5351222b9aeaa732`; not pushed)
 
 Founder (screen recording): add flow cramped and picture-less; wants owners to add their own photo with a cut-out.

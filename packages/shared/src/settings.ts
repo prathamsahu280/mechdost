@@ -183,6 +183,11 @@ export const OPERATIONAL_SETTINGS = {
    */
   'garage.own_photos_enabled': { kind: 'boolean', default: true, globalOnly: true },
   /*
+   * Security review 2026-12-08: after staff hide an owner photo, no new photo for that vehicle for this many days
+   * (unless staff choose "Allow a new photo"). 0 = no block.
+   */
+  'garage.own_photo_hidden_block_days': { kind: 'int', min: 0, max: 365, default: 30, globalOnly: true },
+  /*
    * "Verified since {year}" chip on workshop cards and pages (founder 2026-12-03, research idea 7). Off: the public
    * workshop answers carry no year and the cards show "Location checked" as before.
    */

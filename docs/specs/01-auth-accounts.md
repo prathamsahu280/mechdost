@@ -584,3 +584,13 @@ instance at once (SESSION_ENDED on the ended device's next request; other instan
 ends a staff session there. The profile card is now `components/account/profile-api.tsx` with slots (Security card,
 email hint, phone note, cards between, heading level); the customer page fills the Security slot with the deletion
 request (`customer-profile.tsx`, `deletion-request.tsx`).
+
+### Owner photos: security review follow-ups (2026-12-09)
+
+After staff hide a photo, the owner cannot add a new photo of that vehicle for `garage.own_photo_hidden_block_days`
+(default 30) unless staff allow it; the add flow and the Vehicle picture sheet say "A photo of this vehicle was removed
+by MechDost. You can add a new one later." A "My photo" choice falls back to the best available picture after a hide.
+Deleting a vehicle or the account erases its photos (hidden ones too); hidden photos' files are deleted 90 days after
+the hide. A busy server answers "Many photos are being added right now. Try again in a moment." (503, Retry-After).
+Decision 2026-12-09; tests `apps/api/test/vehicle-photos.test.ts` (security review block), `photo-queue.test.ts`,
+`support-deletion.test.ts`.

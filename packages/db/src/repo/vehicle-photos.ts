@@ -156,9 +156,41 @@ export async function getVehiclePicture(
   };
 }
 
-/** Rights first for an upload: the owner's live vehicle or 404, before any image work. */
-export async function vehicleForPhotoUpload(db: Tx, userId: string, vehicleId: string): Promise<void> {
+/**
+ * Security review 2026-12-08: after staff hid a photo of a vehicle, the owner cannot upload a new one for that vehicle
+ * until staff allow it (`hide_cleared_at`) or `blockDays` (admin setting `garage.own_photo_hidden_block_days`, 0 = no
+ * block) have passed since the hide. 409 `VEHICLE_PHOTO_HIDDEN`.
+ */
+async function assertNoHideBlock(tx: Tx, vehicleId: string, blockDays: number): Promise<void> {
+  if (blockDays <= 0) return;
+  const [row] = await tx
+    .select({ id: vehiclePhotos.id })
+    .from(vehiclePhotos)
+    .where(
+      and(
+        eq(vehiclePhotos.vehicleId, vehicleId),
+        eq(vehiclePhotos.status, 'hidden'),
+        isNull(vehiclePhotos.hideClearedAt),
+        sql`${vehiclePhotos.hiddenAt} > now() - make_interval(days => ${blockDays})`,
+      ),
+    )
+    .limit(1);
+  if (row)
+    throw new ConflictError(
+      'A photo of this vehicle was removed; a new one can be added later',
+      'VEHICLE_PHOTO_HIDDEN',
+    );
+}
+
+/** Rights first for an upload: the owner's live vehicle or 404, then the hide block (409), before any image work. */
+export async function vehicleForPhotoUpload(
+  db: Tx,
+  userId: string,
+  vehicleId: string,
+  blockDays = 0,
+): Promise<void> {
   await ownedVehicle(db, userId, vehicleId);
+  await assertNoHideBlock(db, vehicleId, blockDays);
 }
 
 /**
@@ -228,11 +260,18 @@ export async function saveVehiclePhoto(
   userId: string,
   vehicleId: string,
   image: VehiclePhotoImage,
-  opts: { face: VehicleFace; provider: CutoutProviderId; status: 'framed' | 'pending_cutout' },
+  opts: {
+    face: VehicleFace;
+    provider: CutoutProviderId;
+    status: 'framed' | 'pending_cutout';
+    /** The hide block (see `assertNoHideBlock`), checked again under the vehicle lock. */
+    blockDays?: number;
+  },
 ): Promise<{ photoId: string; replacedPaths: string[] }> {
   try {
     return await db.transaction(async (tx) => {
       await ownedVehicle(tx, userId, vehicleId, true);
+      await assertNoHideBlock(tx, vehicleId, opts.blockDays ?? 0);
       const old = await livePhoto(tx, vehicleId, true);
       const replacedPaths: string[] = [];
       if (old) {
@@ -417,23 +456,142 @@ export async function setPictureSource(
   });
 }
 
+/** Statuses whose files still belong to the owner: live photos and photos staff hid (kept until erased). */
+const KEPT = [...LIVE, 'hidden'];
+
 /**
- * A vehicle is being deleted (inside its transaction): its live photo becomes `deleted`; answers the file keys for the
- * caller to delete after the commit.
+ * A vehicle is being deleted (inside its transaction): its live photo and any photo staff hid become `deleted`
+ * (security review 2026-12-08: hidden photos are erased with the vehicle too); answers the file keys for the caller to
+ * delete after the commit. The retention sweep deletes them again if that fails (`files_purged_at`).
  */
 export async function retireVehiclePhotos(tx: Tx, userId: string, vehicleId: string): Promise<string[]> {
-  const photo = await livePhoto(tx, vehicleId, true);
-  if (!photo) return [];
-  await tx.update(vehiclePhotos).set({ status: 'deleted' }).where(eq(vehiclePhotos.id, photo.id));
-  await photoEvent(tx, {
-    photoId: photo.id,
-    vehicleId,
-    actorUserId: userId,
-    actorRole: 'customer',
-    kind: 'deleted',
-    props: { why: 'vehicle_deleted' },
+  const photos = await tx
+    .select({ id: vehiclePhotos.id, mediaId: vehiclePhotos.mediaId, cutoutPath: vehiclePhotos.cutoutPath })
+    .from(vehiclePhotos)
+    .where(and(eq(vehiclePhotos.vehicleId, vehicleId), inArray(vehiclePhotos.status, KEPT)))
+    .for('update');
+  const paths: string[] = [];
+  for (const photo of photos) {
+    await tx.update(vehiclePhotos).set({ status: 'deleted' }).where(eq(vehiclePhotos.id, photo.id));
+    await photoEvent(tx, {
+      photoId: photo.id,
+      vehicleId,
+      actorUserId: userId,
+      actorRole: 'customer',
+      kind: 'deleted',
+      props: { why: 'vehicle_deleted' },
+    });
+    paths.push(...(await filesOf(tx, photo)));
+  }
+  return paths;
+}
+
+/**
+ * Account deletion confirmed (inside its transaction): every photo of the person that still has files (live or hidden)
+ * becomes `deleted`; the retention sweep deletes the files (`purgeDueVehiclePhotoFiles` in the worker). Answers how
+ * many.
+ */
+export async function retireUserVehiclePhotos(tx: Tx, userId: string, actorUserId: string): Promise<number> {
+  const rows = await tx
+    .update(vehiclePhotos)
+    .set({ status: 'deleted' })
+    .where(and(eq(vehiclePhotos.userId, userId), inArray(vehiclePhotos.status, KEPT)))
+    .returning({ id: vehiclePhotos.id, vehicleId: vehiclePhotos.vehicleId });
+  for (const r of rows)
+    await photoEvent(tx, {
+      photoId: r.id,
+      vehicleId: r.vehicleId,
+      actorUserId,
+      actorRole: 'staff',
+      kind: 'deleted',
+      props: { why: 'account_deleted' },
+    });
+  return rows.length;
+}
+
+// ── Retention sweep (worker) ─────────────────────────────────────────────────────────────────────────────────────
+
+export interface PhotoFilesDue {
+  id: string;
+  status: 'deleted' | 'hidden';
+  /** The bucket the files were written to (R2, or the private Supabase bucket without R2 keys). */
+  bucket: string;
+  paths: string[];
+}
+
+/**
+ * Photos whose files must go now (security review 2026-12-08): `deleted` rows not purged yet (older than
+ * `graceMinutes`, so the request that deleted them gets the first try), and `hidden` rows `hiddenRetentionDays` after
+ * the hide. Index `vehicle_photos_purge_due_idx`.
+ */
+export async function vehiclePhotosDueForPurge(
+  db: Tx,
+  q: { hiddenRetentionDays: number; graceMinutes: number; limit: number },
+): Promise<PhotoFilesDue[]> {
+  const rows = await db
+    .select({
+      id: vehiclePhotos.id,
+      status: vehiclePhotos.status,
+      bucket: mediaObjects.bucket,
+      path: mediaObjects.path,
+      thumbPath: mediaObjects.thumbPath,
+      cutoutPath: vehiclePhotos.cutoutPath,
+    })
+    .from(vehiclePhotos)
+    .innerJoin(mediaObjects, eq(mediaObjects.id, vehiclePhotos.mediaId))
+    .where(
+      and(
+        isNull(vehiclePhotos.filesPurgedAt),
+        or(
+          and(
+            eq(vehiclePhotos.status, 'deleted'),
+            sql`${vehiclePhotos.updatedAt} < now() - make_interval(mins => ${q.graceMinutes})`,
+          ),
+          and(
+            eq(vehiclePhotos.status, 'hidden'),
+            sql`${vehiclePhotos.hiddenAt} < now() - make_interval(days => ${q.hiddenRetentionDays})`,
+          ),
+        ),
+      ),
+    )
+    .orderBy(vehiclePhotos.updatedAt)
+    .limit(q.limit);
+  return rows.map((r) => ({
+    id: r.id,
+    status: r.status as 'deleted' | 'hidden',
+    bucket: r.bucket,
+    paths: [r.path, r.thumbPath, ...(r.cutoutPath ? [r.cutoutPath] : [])],
+  }));
+}
+
+/** The files of a photo are gone: recorded once (conditional UPDATE), with an event; answers false when already done. */
+export async function markVehiclePhotoFilesPurged(db: Tx, photoId: string): Promise<boolean> {
+  return db.transaction(async (tx) => {
+    const [row] = await tx
+      .update(vehiclePhotos)
+      .set({ filesPurgedAt: new Date() })
+      .where(and(eq(vehiclePhotos.id, photoId), isNull(vehiclePhotos.filesPurgedAt)))
+      .returning({
+        vehicleId: vehiclePhotos.vehicleId,
+        mediaId: vehiclePhotos.mediaId,
+        status: vehiclePhotos.status,
+      });
+    if (!row) return false;
+    await tx
+      .update(mediaObjects)
+      .set({ deletedAt: new Date() })
+      .where(and(eq(mediaObjects.id, row.mediaId), isNull(mediaObjects.deletedAt)));
+    await photoEvent(tx, {
+      photoId,
+      vehicleId: row.vehicleId,
+      actorUserId: null,
+      actorRole: 'system',
+      kind: 'files_purged',
+      props: { status: row.status },
+    });
+    await audit(tx, null, 'system', 'garage.vehicle_photo_files_purged', photoId, { status: row.status });
+    return true;
   });
-  return filesOf(tx, photo);
 }
 
 // ── Cut-out engine (worker) ──────────────────────────────────────────────────────────────────────────────────────
@@ -516,6 +674,7 @@ export interface AdminOwnerPhotoRow {
   provider: CutoutProviderId;
   createdAt: Date;
   version: number;
+  hideClearedAt: Date | null;
 }
 
 const cursorOf = (r: { createdAt: Date; id: string }) =>
@@ -548,6 +707,7 @@ export async function adminListOwnerPhotos(
       provider: vehiclePhotos.provider,
       createdAt: vehiclePhotos.createdAt,
       version: vehiclePhotos.version,
+      hideClearedAt: vehiclePhotos.hideClearedAt,
     })
     .from(vehiclePhotos)
     .innerJoin(vehicles, eq(vehicles.id, vehiclePhotos.vehicleId))
@@ -628,6 +788,13 @@ export async function adminHideVehiclePhoto(
       reason: input.reason,
       vehicleId: row.vehicleId,
     });
+    // The owner's choice pointed at this photo: back to the ladder (security review 2026-12-08), version bumped.
+    await tx
+      .update(vehicles)
+      .set({ pictureSource: 'auto' })
+      .where(
+        and(eq(vehicles.id, row.vehicleId), inArray(vehicles.pictureSource, ['own_cutout', 'own_full'])),
+      );
     await recordServerEvent(tx, 'admin_vehicle_photo_hidden', {
       userId: staffUserId,
       props: { photoId, vehicleId: row.vehicleId, reason: input.reason },
@@ -644,6 +811,52 @@ export async function adminHideVehiclePhoto(
       version: row.version,
       params: { vehicle: v ? `${v.make} ${v.model}` : '' },
       linkParams: { vehicleId: row.vehicleId },
+    });
+    return { version: row.version };
+  });
+}
+
+/**
+ * Staff allow a new photo for the vehicle of a hidden photo before the block ends (security review 2026-12-08):
+ * compare-and-set on the photo's version, audited, an event row. The hidden photo itself stays hidden.
+ */
+export async function adminClearPhotoHideBlock(
+  db: Tx,
+  staffUserId: string,
+  photoId: string,
+  version: number,
+): Promise<{ version: number }> {
+  return db.transaction(async (tx) => {
+    const [row] = await tx
+      .update(vehiclePhotos)
+      .set({ hideClearedAt: new Date(), hideClearedBy: staffUserId })
+      .where(
+        and(
+          eq(vehiclePhotos.id, photoId),
+          eq(vehiclePhotos.status, 'hidden'),
+          isNull(vehiclePhotos.hideClearedAt),
+          eq(vehiclePhotos.version, version),
+        ),
+      )
+      .returning({ version: vehiclePhotos.version, vehicleId: vehiclePhotos.vehicleId });
+    if (!row) {
+      const [exists] = await tx
+        .select({ id: vehiclePhotos.id })
+        .from(vehiclePhotos)
+        .where(eq(vehiclePhotos.id, photoId))
+        .limit(1);
+      if (!exists) throw new NotFoundError();
+      throw new ConflictError('The photo changed elsewhere', 'STALE_VERSION');
+    }
+    await photoEvent(tx, {
+      photoId,
+      vehicleId: row.vehicleId,
+      actorUserId: staffUserId,
+      actorRole: 'staff',
+      kind: 'hide_cleared',
+    });
+    await audit(tx, staffUserId, 'staff', 'garage.vehicle_photo_block_cleared', photoId, {
+      vehicleId: row.vehicleId,
     });
     return { version: row.version };
   });

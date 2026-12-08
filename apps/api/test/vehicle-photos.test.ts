@@ -10,8 +10,16 @@ import { randomBytes } from 'node:crypto';
 import sharp from 'sharp';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { loadKeyring } from '@mechdost/db/crypto';
-import { eq } from '@mechdost/db/testing';
-import { completeCutout, createWorkshop, ensureUser, grantRole, saveVehiclePhoto } from '@mechdost/db/repo';
+import { eq, sql } from '@mechdost/db/testing';
+import {
+  completeCutout,
+  createWorkshop,
+  ensureUser,
+  grantRole,
+  retireUserVehiclePhotos,
+  saveVehiclePhoto,
+} from '@mechdost/db/repo';
+import { purgeDueVehiclePhotoFiles } from '../src/photos/vehicle-photo-purge';
 import * as s from '@mechdost/db/schema';
 import {
   AdminOwnerPhotoListDto,
@@ -554,11 +562,190 @@ describe('rate limits', () => {
       name: 'vehicle_photo_upload',
       limit: 10,
       windowSeconds: 86_400,
+      failClosed: true,
     });
     expect(VEHICLE_PHOTO_VEHICLE_RATE).toEqual({
       name: 'vehicle_photo_upload_vehicle',
       limit: 3,
       windowSeconds: 86_400,
+      failClosed: true,
     });
+  });
+});
+
+// ── Security review 2026-12-08 ─────────────────────────────────────────────────────────────────────────────────────
+
+/** Uploads a photo of a fresh vehicle and has staff hide it; answers the vehicle and the hidden photo. */
+async function hiddenPhoto(p: Person, model: string, pictureSource?: 'own_full') {
+  const v = await vehicleOf(p, model);
+  const pic = VehiclePictureDto.parse((await upload(p, v.id, await jpegWithGps())).body);
+  if (pictureSource) {
+    const chosen = await call(p, 'PUT', `/me/garage/${v.id}/picture`, {
+      source: pictureSource,
+      version: pic.vehicleVersion,
+    });
+    expect(chosen.status).toBe(200);
+  }
+  const hide = await call(staff, 'POST', `/admin/garage/owner-photos/${pic.photo?.id ?? ''}/hide`, {
+    reason: 'abuse',
+    note: null,
+    version: pic.photo?.version,
+  });
+  expect(hide.status).toBe(200);
+  return { vehicleId: v.id, photoId: pic.photo?.id ?? '', version: hide.body.version as number };
+}
+
+describe('security review: a hidden photo blocks a new upload', () => {
+  it('409 VEHICLE_PHOTO_HIDDEN while blocked; staff "allow a new photo" (audited) lifts it', async () => {
+    const h = await hiddenPhoto(owner, 'Glamour');
+    const blocked = await upload(owner, h.vehicleId, await jpegWithGps());
+    expect(blocked.status).toBe(409);
+    expect(blocked.body.error.code).toBe('VEHICLE_PHOTO_HIDDEN');
+    expect(
+      (await call(owner, 'POST', `/admin/garage/owner-photos/${h.photoId}/allow-new`, { version: h.version }))
+        .status,
+    ).toBe(403);
+    const stale = await call(staff, 'POST', `/admin/garage/owner-photos/${h.photoId}/allow-new`, {
+      version: h.version + 5,
+    });
+    expect(stale.status).toBe(409);
+    const allow = await call(staff, 'POST', `/admin/garage/owner-photos/${h.photoId}/allow-new`, {
+      version: h.version,
+    });
+    expect(allow.status).toBe(200);
+    const audits = (
+      await ctx.db
+        .select()
+        .from(s.auditLog)
+        .where(eq(s.auditLog.action, 'garage.vehicle_photo_block_cleared'))
+    ).filter((a) => a.entityId === h.photoId);
+    expect(audits).toHaveLength(1);
+    const list = AdminOwnerPhotoListDto.parse(
+      (await call(staff, 'GET', '/admin/garage/owner-photos?status=hidden')).body,
+    );
+    expect(list.items.find((x) => x.id === h.photoId)?.hideClearedAt).not.toBeNull();
+    expect((await upload(owner, h.vehicleId, await jpegWithGps())).status).toBe(201);
+  });
+
+  it('the block ends after garage.own_photo_hidden_block_days (and 0 = no block)', async () => {
+    const h = await hiddenPhoto(owner, 'Passion Pro');
+    // The hide happened 31 days ago: past the default 30.
+    await ctx.db
+      .update(s.vehiclePhotos)
+      .set({ hiddenAt: sql`now() - interval '31 days'` })
+      .where(eq(s.vehiclePhotos.id, h.photoId));
+    expect((await upload(owner, h.vehicleId, await jpegWithGps())).status).toBe(201);
+  });
+
+  it('the block is checked again inside the save transaction (a race past the route check)', async () => {
+    const h = await hiddenPhoto(owner, 'Pleasure+');
+    await expect(
+      saveVehiclePhoto(
+        ctx.db,
+        owner.id,
+        h.vehicleId,
+        {
+          mediaId: crypto.randomUUID(),
+          bucket: storage.bucket,
+          path: `vehicle-photo/${h.vehicleId}/${crypto.randomUUID()}.webp`,
+          thumbPath: `vehicle-photo/${h.vehicleId}/${crypto.randomUUID()}-thumb.webp`,
+          width: 10,
+          height: 10,
+          bytes: 10,
+          thumbBytes: 10,
+          sha256: 'a'.repeat(64),
+        },
+        { face: 'left', provider: 'off', status: 'framed', blockDays: 30 },
+      ),
+    ).rejects.toMatchObject({ code: 'VEHICLE_PHOTO_HIDDEN' });
+  });
+});
+
+describe('security review: after a hide the picture choice falls back', () => {
+  it('a vehicle set to "My photo" goes back to auto (version bumped) when staff hide it', async () => {
+    const h = await hiddenPhoto(owner, 'Destini 125', 'own_full');
+    const [v] = await ctx.db.select().from(s.vehicles).where(eq(s.vehicles.id, h.vehicleId));
+    expect(v?.pictureSource).toBe('auto');
+    const full = GarageFullDto.parse((await call(owner, 'GET', '/me/garage/full')).body);
+    const g = full.vehicles.find((x) => x.vehicle.id === h.vehicleId);
+    expect(g?.vehicle.pictureSource).toBe('auto');
+    expect(g?.vehicle.ownPhoto).toBeNull();
+  });
+});
+
+describe('security review: erasure and retention of photo files', () => {
+  it('deleting the vehicle also erases a hidden photo (row deleted, files removed)', async () => {
+    const h = await hiddenPhoto(owner, 'Maestro');
+    const files = () =>
+      [...storage.objects.keys()].filter((p) => p.startsWith(`vehicle-photo/${h.vehicleId}/`));
+    expect(files().length).toBeGreaterThan(0);
+    const [v] = await ctx.db.select().from(s.vehicles).where(eq(s.vehicles.id, h.vehicleId));
+    const del = await call(owner, 'DELETE', `/me/vehicles/${h.vehicleId}?version=${String(v?.version ?? 0)}`);
+    expect(del.status).toBe(200);
+    expect(files()).toHaveLength(0);
+    const [row] = await ctx.db.select().from(s.vehiclePhotos).where(eq(s.vehiclePhotos.id, h.photoId));
+    expect(row?.status).toBe('deleted');
+  });
+
+  it('account deletion marks every photo deleted; the sweep removes the files once and records it', async () => {
+    const p = await person('11');
+    const v = await vehicleOf(p, 'Jupiter');
+    await upload(p, v.id, await jpegWithGps());
+    const files = () => [...storage.objects.keys()].filter((x) => x.startsWith(`vehicle-photo/${v.id}/`));
+    expect(files().length).toBe(2);
+    expect(await retireUserVehiclePhotos(ctx.db, p.id, staff.id)).toBe(1);
+    // Within the grace period nothing is touched (the deleting request gets the first try).
+    expect((await purgeDueVehiclePhotoFiles(ctx.db, [storage])).purged).toBe(0);
+    // Past the grace (updated_at is set by a trigger, so the test moves the grace instead of the clock).
+    const run = await purgeDueVehiclePhotoFiles(ctx.db, [storage], { graceMinutes: -1 });
+    expect(run.purged).toBeGreaterThanOrEqual(1);
+    expect(files()).toHaveLength(0);
+    const [row] = await ctx.db.select().from(s.vehiclePhotos).where(eq(s.vehiclePhotos.vehicleId, v.id));
+    expect(row?.filesPurgedAt).not.toBeNull();
+    // A second run finds nothing more for it.
+    const again = await purgeDueVehiclePhotoFiles(ctx.db, [storage], { graceMinutes: -1 });
+    expect(again.failed).toEqual([]);
+    const events = await ctx.db
+      .select()
+      .from(s.vehiclePhotoEvents)
+      .where(eq(s.vehiclePhotoEvents.vehicleId, v.id));
+    expect(events.filter((e) => e.kind === 'files_purged')).toHaveLength(1);
+  });
+
+  it('a hidden photo keeps its files 90 days, then the sweep removes them (the row stays hidden)', async () => {
+    const h = await hiddenPhoto(owner, 'Ntorq 125');
+    const files = () =>
+      [...storage.objects.keys()].filter((p) => p.startsWith(`vehicle-photo/${h.vehicleId}/`));
+    await purgeDueVehiclePhotoFiles(ctx.db, [storage]);
+    expect(files().length).toBeGreaterThan(0);
+    await ctx.db
+      .update(s.vehiclePhotos)
+      .set({ hiddenAt: sql`now() - interval '91 days'` })
+      .where(eq(s.vehiclePhotos.id, h.photoId));
+    await purgeDueVehiclePhotoFiles(ctx.db, [storage]);
+    expect(files()).toHaveLength(0);
+    const [row] = await ctx.db.select().from(s.vehiclePhotos).where(eq(s.vehiclePhotos.id, h.photoId));
+    expect(row?.status).toBe('hidden');
+    expect(row?.filesPurgedAt).not.toBeNull();
+  });
+
+  it('a photo in a bucket this worker has no store for is skipped, not marked purged', async () => {
+    const p = await person('12');
+    const v = await vehicleOf(p, 'Access 125');
+    await upload(p, v.id, await jpegWithGps());
+    await retireUserVehiclePhotos(ctx.db, p.id, staff.id);
+    const other: PhotoStorage = {
+      bucket: 'some-other-bucket',
+      put: (path, bytes) => storage.put(path, bytes),
+      get: (path) => storage.get(path),
+      remove: (path) => storage.remove(path),
+      ensureBucket: () => storage.ensureBucket(),
+    };
+    const run = await purgeDueVehiclePhotoFiles(ctx.db, [other], {
+      graceMinutes: -1,
+    });
+    expect(run.skipped).toBeGreaterThanOrEqual(1);
+    const [row] = await ctx.db.select().from(s.vehiclePhotos).where(eq(s.vehiclePhotos.vehicleId, v.id));
+    expect(row?.filesPurgedAt).toBeNull();
   });
 });

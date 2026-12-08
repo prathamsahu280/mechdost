@@ -840,3 +840,10 @@ signed-in person only, nothing takes another person's id.
 Security review follow-ups (2026-12-08): on this page a password change always signs the other devices out (the box is
 hidden, a note says so); a staff sign-in that cannot write its device row is refused with 503 so every staff session is
 listed and can be ended; see decisions 2026-12-08 "security review follow-ups".
+
+**Owner photos: Allow a new photo (2026-12-09, security review):** a hidden photo blocks new uploads of its vehicle for
+`garage.own_photo_hidden_block_days` (Admin → Settings → Catalogue, "My Vehicles: days without a new photo after a
+hide", default 30, 0 = none). Under **Hidden**, rows still blocking show "Allow a new photo" (`POST
+/v1/admin/garage/owner-photos/{id}/allow-new` with the photo's version; `garage:review`, all cities, audited
+`garage.vehicle_photo_block_cleared`, event `hide_cleared`); the list carries `hideClearedAt`. Hidden photos' files are
+deleted 90 days after the hide by the worker (the row stays, `files_purged_at`).

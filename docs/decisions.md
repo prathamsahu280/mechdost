@@ -6058,3 +6058,28 @@ staff photo shoot. Not decided: the cut-out engine (Q-VPH-1).
   switch `garage.own_photos_enabled` (default on).
 - **Cost if wrong:** R2 storage ≈ 0.4 MB per photo (2,000 photos ≈ 0.8 GB of the 10 GB free); the index answer is one
   ~42 KB download per add-sheet open (cached 5 minutes + browser cache).
+
+## 2026-12-09 — Owner vehicle photos: hide block, erasure and retention, query scrub (independent security review)
+
+Independent security review of the My Vehicles owner-photo branch (no blockers); all items fixed on the branch.
+
+- **A hidden photo blocks a new upload for that vehicle:** 409 `VEHICLE_PHOTO_HIDDEN` ("A photo of this vehicle was
+  removed by MechDost. You can add a new one later.", en + hi) until staff choose **Allow a new photo** (Admin → My
+  Garage → Owner photos, Hidden; compare-and-set, audited, event `hide_cleared`) or `garage.own_photo_hidden_block_days`
+  (admin setting, default **30**, 0 = no block) have passed since the hide. Checked before any image work and again
+  inside the save transaction. Why: before, hiding only removed one photo and the owner could upload the same picture
+  again at once. Cost if wrong: an owner whose photo was hidden by mistake waits until staff allow it.
+- **After a hide the picture choice falls back:** a vehicle set to "My photo" goes back to `auto` (version bumped), so
+  it never points at a photo that no longer shows.
+- **Erasure and retention:** deleting a vehicle now also erases photos staff hid; confirming an account deletion marks
+  every photo of the person `deleted`; an hourly worker sweep (`apps/api/src/photos/vehicle-photo-purge.ts`) deletes
+  the files of `deleted` photos still stored (after a 60-minute grace for the deleting request; this is also the orphan
+  sweep for failed deletes) and the files of **hidden photos 90 days after the hide** (`VEHICLE_PHOTO_HIDDEN_RETENTION_DAYS`;
+  the evidence period for a complaint), records `files_purged_at` once with an event and an audit row, and reads each
+  photo's bucket from its media row (R2 or the private Supabase fallback). The row and its events stay.
+- **Search analytics never carry a phone number or a plate:** the whole no-result query is dropped when it has 5 or
+  more digits in total or matches an Indian plate pattern (`looksPersonal`); the server event schema refuses the same
+  with a `.refine` whatever a client sends.
+- **Hardening:** upload rate limits fail closed; the picture queue is capped (2 running + 8 waiting per instance, then
+  503 `PHOTOS_BUSY` with `Retry-After: 10`); migration 0151 adds the CHECKs on existing tables NOT VALID then VALIDATE and
+  bounds the lock wait with `SET LOCAL lock_timeout`; the search field shows one focus ring (on its frame).

@@ -46369,7 +46369,7 @@
       "checkConstraints": {
         "vehicle_photo_events_kind_valid": {
           "name": "vehicle_photo_events_kind_valid",
-          "value": "\"vehicle_photo_events\".\"kind\" in ('uploaded','cutout_done','cutout_failed','face_set','picture_chosen','hidden','deleted','replaced')"
+          "value": "\"vehicle_photo_events\".\"kind\" in ('uploaded','cutout_done','cutout_failed','face_set','picture_chosen','hidden','deleted','replaced','hide_cleared','files_purged')"
         },
         "vehicle_photo_events_role_valid": {
           "name": "vehicle_photo_events_role_valid",
@@ -46439,6 +46439,24 @@
         },
         "hidden_at": {
           "name": "hidden_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "hide_cleared_at": {
+          "name": "hide_cleared_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "hide_cleared_by": {
+          "name": "hide_cleared_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "files_purged_at": {
+          "name": "files_purged_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
@@ -46610,6 +46628,65 @@
           "method": "btree",
           "with": {}
         },
+        "vehicle_photos_hide_cleared_by_index": {
+          "name": "vehicle_photos_hide_cleared_by_index",
+          "columns": [
+            {
+              "expression": "hide_cleared_by",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "vehicle_photos_purge_due_idx": {
+          "name": "vehicle_photos_purge_due_idx",
+          "columns": [
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"vehicle_photos\".\"files_purged_at\" is null and \"vehicle_photos\".\"status\" in ('deleted','hidden')",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "vehicle_photos_hidden_vehicle_idx": {
+          "name": "vehicle_photos_hidden_vehicle_idx",
+          "columns": [
+            {
+              "expression": "vehicle_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "hidden_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"vehicle_photos\".\"status\" = 'hidden'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "vehicle_photos_created_by_index": {
           "name": "vehicle_photos_created_by_index",
           "columns": [
@@ -46672,6 +46749,19 @@
           "tableTo": "users",
           "columnsFrom": [
             "hidden_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "vehicle_photos_hide_cleared_by_users_id_fk": {
+          "name": "vehicle_photos_hide_cleared_by_users_id_fk",
+          "tableFrom": "vehicle_photos",
+          "tableTo": "users",
+          "columnsFrom": [
+            "hide_cleared_by"
           ],
           "columnsTo": [
             "id"

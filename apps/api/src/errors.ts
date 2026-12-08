@@ -28,6 +28,8 @@ export class ApiError extends Error {
     readonly code: string,
     message: string,
     readonly details?: unknown,
+    /** Seconds for a `Retry-After` header (a busy or rate-limited answer). */
+    readonly retryAfterSec?: number,
   ) {
     super(message);
     this.name = 'ApiError';
@@ -51,7 +53,10 @@ export function zodDetails(err: ZodError) {
 }
 
 export function handleError(err: Error, c: Context<AppEnv>): Response {
-  if (err instanceof ApiError) return c.json(errorBody(c, err.code, err.message, err.details), err.status);
+  if (err instanceof ApiError) {
+    if (err.retryAfterSec !== undefined) c.header('Retry-After', String(err.retryAfterSec));
+    return c.json(errorBody(c, err.code, err.message, err.details), err.status);
+  }
   if (err instanceof ZodError) {
     return c.json(errorBody(c, 'VALIDATION', 'Request is invalid', zodDetails(err)), 400);
   }
