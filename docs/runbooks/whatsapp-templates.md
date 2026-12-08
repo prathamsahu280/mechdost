@@ -136,6 +136,11 @@ Done the same day (founder yes): `ustaad_verification_update_v2` submitted (en +
 `ustaad_message_request_v3` (founder yes): Meta kept the English `_v2` in MARKETING, so the English body was reworded as
 an account update ("Your MechDost Mechanic Network account has {{1}} new message request(s) waiting for your reply.")
 and `_v2` retired. After Meta approves: `pnpm wa:templates --status --save`.
+Status 2026-12-08 12:17 IST (saved to the new Supabase project after the move): English `ustaad_verified`,
+`ustaad_answer_received_v2`, `ustaad_account_update_v2` approved and sending; still pending review: the Hindi of those
+three, `ustaad_verification_update_v2` and `ustaad_message_request_v3` (en utility; hi provisionally MARKETING). None
+rejected. Next check later the same day; if the Hindi v2/v3 finish as MARKETING, reword the Hindi bodies as plain
+account updates under new names.
 
 ## If something fails
 
