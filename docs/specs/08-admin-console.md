@@ -821,3 +821,7 @@ signed-in person only, nothing takes another person's id.
   keys 400, rate limit, no-store), `apps/api/test/devices-api.test.ts` (ended staff sessions refused at once),
   `apps/api/test/admin-access-matrix.test.ts` (every staff role reads its access), `apps/web/test/admin-my-account.test.ts`,
   state-audit row `API-ADM-ACCOUNT`.
+
+Security review follow-ups (2026-12-08): on this page a password change always signs the other devices out (the box is
+hidden, a note says so); a staff sign-in that cannot write its device row is refused with 503 so every staff session is
+listed and can be ended; see decisions 2026-12-08 "security review follow-ups".

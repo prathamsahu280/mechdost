@@ -5911,3 +5911,18 @@ verificationState}, {minLevel, apprenticeCanAnswer})`; a pending Karigar can no 
   header menu for everyone).
 - **Alternatives:** opening `/account/profile` to staff (rejected: customer sections, deletion request, coins, orders
   would follow); a full staff profile service (not needed: every write already acts on the caller only).
+
+## 2026-12-08 — My account: security review follow-ups (independent review, no critical or high)
+
+- **Fixed in the branch:** (1) a staff password change always signs the other devices out (the staff page hides the
+  box and says so; customers keep the choice); (2) the session cache keeps a per-person generation: a load that raced
+  an invalidation (sign-out, role change) is answered once but not cached, so an ended device cannot come back;
+  (3) a staff sign-in whose device row cannot be written fails closed (503 AUTH_UNAVAILABLE, no `staff_2fa` token),
+  so every staff session can be ended from "Where you're signed in" (customers still sign in without a row); (4)
+  "sign out" of this device also drops its cached session at once.
+- **Recorded, no code now:** a phone-only session of a staff member (the sign-up / reset path, no staff claim) can use
+  the self-service routes (`/v1/me*`) with no staff powers; accepted. The API does not yet refuse an account deletion
+  request from a staff account (the staff page simply does not offer it): follow-up.
+- **Note:** the staff sign-in audit row (`auth.staff_signed_in`) is written beside the device row, so a sign-in refused
+  by (3) can still leave that row; "Your access" may then list a sign-in that issued no token. Rare (device row write
+  failed); left as is.

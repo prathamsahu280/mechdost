@@ -439,8 +439,8 @@ export function authRoutes(deps: AppDeps) {
 
     // Device list (decision 2026-11-28): this sign-in becomes a row; its public session id travels in the token claim `mds` and its separate resume secret only in the response body (security review 2026-11-29)
     // (the staff phone-code step comes through here too). The place is looked up from the proxy-derived client address
-    // in memory and only its names are kept; the address and User-Agent are not stored. Best effort: if the row cannot
-    // be written the person still signs in, as an "earlier sign-in" without a row.
+    // in memory and only its names are kept; the address and User-Agent are not stored. Best effort for customers: if the
+    // row cannot be written the person still signs in, as an "earlier sign-in" without a row; staff do not (below).
     const device = parseUserAgent(c.req.header('user-agent'));
     const started = timer
       .time(
@@ -472,6 +472,9 @@ export function authRoutes(deps: AppDeps) {
       if (session) await discardUnissuedSession(deps.db, session.publicId).catch(() => undefined);
       throw rest.err;
     }
+    // A staff session must be one that "Where you're signed in" can end (security review 2026-12-08): without its
+    // row no staff token goes out; the person tries again (503). Customers still sign in without a row (best effort).
+    if (account.staff && !session) throw unavailable();
     if (session) claims = { ...claims, [SESSION_CLAIM]: session.publicId };
     const grants =
       rest.linked > 0 ? await timer.time('db', loadGrants(deps.db, account.userId)) : account.grants;

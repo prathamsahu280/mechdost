@@ -104,6 +104,8 @@ export function deviceRoutes(deps: AppDeps, cache: SessionCache) {
       const ended = sessionId
         ? await revokeCurrentUserSession(deps.db, { userId: user.id, sessionId })
         : false;
+      // Like the other sign-outs: this token's cached session goes now, not within the cache period (2026-12-08).
+      if (ended) cache.invalidateUser(user.id);
       return c.json({ signedOut: ended ? 1 : 0 }, 200);
     })
     .openapi(othersRoute, async (c) => {

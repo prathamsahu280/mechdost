@@ -16,6 +16,9 @@ interface Entry {
  */
 export class SessionCache {
   private readonly entries = new Map<string, Entry>();
+  /** Invalidations per user since the epoch began (only users invalidated on this instance are listed). */
+  private readonly generations = new Map<string, number>();
+  private epoch = 0;
 
   constructor(
     private readonly ttlMs = 60_000,
@@ -42,8 +45,30 @@ export class SessionCache {
     this.entries.set(key, { value, expiresAt: this.now() + this.ttlMs });
   }
 
-  /** Drop every entry for a user (after a role change or profile update on this instance). */
+  /**
+   * The person's generation now. A session load captures it before it reads anything and stores its result with
+   * `setIfCurrent`, so a load that raced an invalidation (sign-out, role change) never puts its stale session back
+   * (security review 2026-12-08). Read as `<epoch>:<count>`: trimming the table starts a new epoch, so every load
+   * in flight then is dropped too (it only costs a reload).
+   */
+  generation(userId: string): string {
+    return `${String(this.epoch)}:${String(this.generations.get(userId) ?? 0)}`;
+  }
+
+  /** Stores the session only when no invalidation of that person happened since `generation` was read. */
+  setIfCurrent(key: string, value: Entry['value'], generation: string): boolean {
+    if (this.generation(value.user.id) !== generation) return false;
+    this.set(key, value);
+    return true;
+  }
+
+  /** Drop every entry for a user (after a role change, profile update or sign-out on this instance). */
   invalidateUser(userId: string) {
     for (const [k, e] of this.entries) if (e.value.user.id === userId) this.entries.delete(k);
+    if (this.generations.size >= this.maxEntries) {
+      this.generations.clear();
+      this.epoch += 1;
+    }
+    this.generations.set(userId, (this.generations.get(userId) ?? 0) + 1);
   }
 }

@@ -14,7 +14,9 @@ form only, field-linked name error, described-by notes, cards one level under th
 described by the status, "Not you?" fallback focus. Docs: spec 08, spec 01, spec 12, spec 13, decisions 2026-12-08,
 state-audit row `API-ADM-ACCOUNT` + checklist. Not pushed, nothing run against the real database. Next (lead): merge,
 deploy, check `/admin/account` signed in as staff on the live site (en/hi, light/dark, 390/1440), change a staff
-password once and confirm the phone-code re-sign-in.
+password once and confirm the phone-code re-sign-in. Security review follow-ups fixed (forced sign-out of other devices on a staff
+password change, cache generations against a stale re-cache, staff sign-in refused without a device row, current-device
+sign-out drops the cache).
 
 ## 2026-12-08 - Founder batch: join bug, returns wording, Hunar Points, Ustaad Adda, five levels, leaderboards, Ustaad of the Month, voice first (DONE overnight; credit held for the founder)
 

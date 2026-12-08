@@ -9,7 +9,12 @@ import { ensureUser, grantRole, hashSessionKey, startUserSession } from '@mechdo
 import * as s from '@mechdost/db/schema';
 import { SESSION_CLAIM, parseUserAgent, type DevicesView } from '@mechdost/shared/devices';
 import type { GeoIpLookup } from '../src/auth/geoip';
+import { OpenAPIHono } from '@hono/zod-openapi';
+import { SessionCache } from '../src/auth/session-cache';
+import { handleError } from '../src/errors';
+import { authenticate } from '../src/middleware/auth';
 import { MemoryRateLimiter } from '../src/rate-limit/limiter';
+import type { AppEnv } from '../src/types';
 import { bearer, buildApp, FakePasswordAuthority, FakeTurnstile, type ErrorJson } from './helpers';
 
 const HUMAN = 'turnstile-ok-0000000000';
@@ -484,5 +489,90 @@ describe('user agent and the stored row agree', () => {
     });
     expect(resumeKey).toHaveLength(43);
     expect(publicId).toHaveLength(22);
+  });
+});
+
+describe('session hardening (security review 2026-12-08)', () => {
+  it('this device’s own sign-out drops its cached session at once', async () => {
+    const a = await account();
+    const here = await device(a, CHROME_ANDROID);
+    expect((await ctx.app.request('/v1/me', { headers: bearer(here.token) })).status).toBe(200);
+    expect(await (await post('current/sign-out', here.token)).json()).toEqual({ signedOut: 1 });
+    const refused = await ctx.app.request('/v1/me', { headers: bearer(here.token) });
+    expect(refused.status).toBe(401);
+    expect(await code(refused)).toBe('SESSION_ENDED');
+  });
+
+  it('a session load that raced an invalidation is not cached (an ended device cannot come back)', async () => {
+    const a = await account();
+    const here = await device(a, CHROME_ANDROID);
+    const there = await device(a, EDGE_WINDOWS);
+    // The race: the ended device's request has already read its row as live; the sign-out (row ended, cache
+    // invalidated) lands before that request stores its session. Simulated at the exact point: just before the store.
+    let raced = false;
+    class RacingCache extends SessionCache {
+      override setIfCurrent(...args: Parameters<SessionCache['setIfCurrent']>) {
+        if (!raced && args[1].sessionId === there.row.id) {
+          raced = true;
+          void ctx.db
+            .update(s.userSessions)
+            .set({ revokedAt: new Date(), revokedReason: 'self_device' })
+            .where(eq(s.userSessions.id, there.row.id))
+            .then(() => undefined);
+          this.invalidateUser(a.user.id);
+        }
+        return super.setIfCurrent(...args);
+      }
+    }
+    const cache = new RacingCache();
+    const app = new OpenAPIHono<AppEnv>();
+    app.onError(handleError);
+    app.use('*', async (c, next) => {
+      c.set('requestId', 'test');
+      await next();
+    });
+    app.get('/probe', authenticate({ db: ctx.db, verifier: ctx.verifier }, cache), (c) =>
+      c.json({ ok: true }),
+    );
+    // The racing request itself was already past its check, so it is answered.
+    expect((await app.request('/probe', { headers: bearer(there.token) })).status).toBe(200);
+    expect(raced).toBe(true);
+    // Its session was not stored: the next request loads again and is refused.
+    await new Promise((r) => setTimeout(r, 50));
+    const next = await app.request('/probe', { headers: bearer(there.token) });
+    expect(next.status).toBe(401);
+    expect(await code(next)).toBe('SESSION_ENDED');
+    expect((await app.request('/probe', { headers: bearer(here.token) })).status).toBe(200);
+  });
+
+  it('a staff sign-in whose device row cannot be written fails closed: 503, no staff token', async () => {
+    const a = await account({ staff: true });
+    const phone = ctx.verifier.add(`phone-token-dev-staff-${String(n)}-nr0`, {
+      firebaseUid: a.firebaseUid,
+      phone: a.phone,
+    });
+    const before = auth.issued.length;
+    await ctx.db.execute(
+      sql`create or replace function public.fail_session_insert() returns trigger language plpgsql as $$ begin raise exception 'boom'; end $$`,
+    );
+    await ctx.db.execute(
+      sql`create trigger fail_session_insert_t before insert on public.user_sessions for each row execute function public.fail_session_insert()`,
+    );
+    try {
+      const res = await signIn(a, {
+        authorization: `Bearer ${phone}`,
+        'user-agent': CHROME_ANDROID,
+        'x-forwarded-for': RAIPUR_IP,
+      });
+      expect(res.status).toBe(503);
+      expect(await code(res)).toBe('AUTH_UNAVAILABLE');
+      expect(auth.issued.slice(before).some((t) => t.claims.staff_2fa === true)).toBe(false);
+      // A customer sign-in stays best effort: signed in, as an earlier sign-in without a row.
+      const b = await account();
+      const ok = await signIn(b, { 'user-agent': CHROME_ANDROID, 'x-forwarded-for': RAIPUR_IP });
+      expect(ok.status).toBe(200);
+    } finally {
+      await ctx.db.execute(sql`drop trigger fail_session_insert_t on public.user_sessions`);
+    }
   });
 });
