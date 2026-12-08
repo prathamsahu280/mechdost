@@ -70,7 +70,7 @@ import { createAnthropicAssistant } from './assistant/provider';
 import { createAssistantData } from './assistant/data';
 import { createAssistantRuntime } from './assistant/runtime';
 import { runWhatsAppAutoReplies } from './assistant/whatsapp-autoreply';
-import { createWhatsAppTextSender } from './notify/whatsapp';
+import { createWhatsAppTextSender, createWhatsAppTypingIndicator } from './notify/whatsapp';
 import { MemoryRateLimiter } from './rate-limit/limiter';
 import { RedisRestRateLimiter } from './rate-limit/redis-rest';
 import { Redis } from '@upstash/redis';
@@ -815,6 +815,7 @@ const waAutoReply =
           ? new RedisRestRateLimiter(new Redis({ url: config.upstash.url, token: config.upstash.token }))
           : new MemoryRateLimiter(),
         send: createWhatsAppTextSender(config.whatsapp),
+        typing: createWhatsAppTypingIndicator(config.whatsapp),
         siteOrigin: config.webBaseUrl,
       }
     : null;

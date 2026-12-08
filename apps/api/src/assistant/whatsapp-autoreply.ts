@@ -45,6 +45,11 @@ export interface WhatsAppAutoReplyDeps {
   data: AssistantData;
   limiter: RateLimiter;
   send: WhatsAppTextSender;
+  /**
+   * Marks the customer's message read and shows "typing…" (founder 2026-12-08: replies should feel faster). Best effort:
+   * fired without waiting, so a slow or refused call never delays or blocks the answer. Absent in tests that do not care.
+   */
+  typing?: (messageId: string) => Promise<void>;
   /** Public site origin for links (`WEB_BASE_URL`, e.g. https://mechdost.com). */
   siteOrigin: string;
   now?: () => Date;
@@ -124,6 +129,16 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
     if (!insideServiceWindow(job.inboundAt, now)) {
       await skip('window_closed');
       return;
+    }
+    // Answering it: blue ticks and "typing…" at once, while the assistant works (never awaited).
+    if (deps.typing) {
+      deps.typing(job.eventId.replace(/^wa:/u, '')).catch((err: unknown) => {
+        log('info', 'whatsapp_typing_failed', {
+          jobId: job.id,
+          code: err instanceof ChannelError ? err.code : 'error',
+        });
+      });
+      step('typing');
     }
 
     if (job.kind === 'handoff_ack') {

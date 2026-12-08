@@ -177,7 +177,9 @@ function metaBody(
   });
 }
 
-async function setup(opts: { script?: Step[]; limiter?: MemoryRateLimiter; failSend?: boolean } = {}) {
+async function setup(
+  opts: { script?: Step[]; limiter?: MemoryRateLimiter; failSend?: boolean; typing?: 'fail' | 'hang' } = {},
+) {
   const db = await testDb();
   const t = db as unknown as Tx;
   const { app } = await buildApp({ env: WA_ENV });
@@ -185,6 +187,8 @@ async function setup(opts: { script?: Step[]; limiter?: MemoryRateLimiter; failS
   const data = new FakeData();
   const runtime = createAssistantRuntime(db, { meter });
   const sent: { to: string; body: string; extra?: unknown }[] = [];
+  // Order of Meta calls: `typing:<wamid>` and `send` (founder 2026-12-08: replies should feel faster).
+  const order: string[] = [];
   const limiter = opts.limiter ?? new MemoryRateLimiter();
   const deliver = async (from: string, m: Parameters<typeof metaBody>[1] = {}) => {
     const body = metaBody(from, m);
@@ -206,7 +210,14 @@ async function setup(opts: { script?: Step[]; limiter?: MemoryRateLimiter; failS
       limiter,
       siteOrigin: ORIGIN,
       now: () => now,
+      typing: (messageId) => {
+        order.push(`typing:${messageId}`);
+        if (opts.typing === 'fail') return Promise.reject(new ChannelError('permanent', 'meta_100'));
+        if (opts.typing === 'hang') return new Promise<void>(() => undefined);
+        return Promise.resolve();
+      },
       send: (to, body, extra) => {
+        order.push('send');
         if (opts.failSend) return Promise.reject(new ChannelError('permanent', 'meta_131047'));
         sent.push({ to, body, ...(extra ? { extra } : {}) });
         return Promise.resolve({ providerId: `wamid.OUT${String(sent.length)}` });
@@ -220,7 +231,7 @@ async function setup(opts: { script?: Step[]; limiter?: MemoryRateLimiter; failS
     (await db.select().from(s.supportTickets)).filter((x) =>
       phoneOrUser.userId ? x.userId === phoneOrUser.userId : x.guestPhone === phoneOrUser.phone,
     );
-  return { db, t, app, model, data, runtime, sent, deliver, tick, ticketsOf };
+  return { db, t, app, model, data, runtime, sent, order, deliver, tick, ticketsOf };
 }
 
 beforeAll(async () => {
@@ -671,5 +682,36 @@ describe('WhatsApp reply format', () => {
       },
     );
     await expect(closed('+919811100001', 'hello')).rejects.toBeInstanceOf(ChannelError);
+  });
+});
+
+describe('typing indicator (founder 2026-12-08: "make the auto replies faster")', () => {
+  it('marks the message read and shows typing before the answer is sent', async () => {
+    const x = await setup();
+    await setting(x.t, 'whatsapp.ai_autoreply', true);
+    await x.deliver('919811100131', { text: 'which battery for my Swift?', id: 'wamid.TYPE1' });
+    await x.tick();
+    expect(x.order).toEqual(['typing:wamid.TYPE1', 'send']);
+    expect(x.sent).toHaveLength(1);
+  });
+
+  it('never shows typing for a message it will not answer (switch off)', async () => {
+    const x = await setup();
+    await setting(x.t, 'whatsapp.ai_autoreply', false);
+    await x.deliver('919811100132', { text: 'hello', id: 'wamid.TYPE2' });
+    await x.tick();
+    expect(x.order).toEqual([]);
+  });
+
+  it('a refused or hanging typing call never delays or blocks the answer', async () => {
+    for (const mode of ['fail', 'hang'] as const) {
+      const x = await setup({ typing: mode });
+      await setting(x.t, 'whatsapp.ai_autoreply', true);
+      await x.deliver(mode === 'fail' ? '919811100133' : '919811100134', {
+        text: 'which battery for my Swift?',
+      });
+      await x.tick();
+      expect(x.sent).toHaveLength(1);
+    }
   });
 });

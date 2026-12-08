@@ -5882,3 +5882,12 @@ verificationState}, {minLevel, apprenticeCanAnswer})`; a pending Karigar can no 
 - **L6:** coupons and Coins never take a mechanic price line below the shop's price (per-line coupon caps, Coins on
   `discountablePaise`). Cost if wrong: a mechanic gets a smaller coupon on mechanic lines; MechDost never pays a shop
   more than the line brought in.
+
+## 2026-12-08 — WhatsApp: typing indicator on AI replies; template edits; delivery code next (founder)
+
+- AI auto-replies now show blue ticks and "typing…" as soon as a message will be answered (spec 18). The answer path
+  was already at its floor (Haiku, cached prompt, instant wake-up), so this is about how fast it feels.
+- Template tool gains `--edit` (changed wording under the same names; category sent only for a rejected template).
+  Hindi network templates edited to "उस्ताद अड्डा"; `ustaad_verification_update_v2` and `ustaad_message_request_v3`
+  replace names Meta kept in MARKETING (runbook whatsapp-templates.md).
+- Delivery code by WhatsApp (Q100) is being built next; sign-up OTP by WhatsApp (Q56) after it.

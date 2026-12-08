@@ -141,6 +141,15 @@ product's address first, so WhatsApp shows the product page's link card (photo, 
 Graph tags); page names in it then carry no address. Product answers get the preview, page answers the button
 (WhatsApp cannot do both in one message). Product card titles no longer repeat the brand ("Exide Exide …"), and the
 WhatsApp channel rule tells the model never to give the support number or send people to WhatsApp (they are on it).
+
+**Typing indicator (2026-12-08, founder: "can we make the auto replies on whatsapp even faster?").** Measured live
+(whatsapp_ai_replies, 2026-12-07 after the instant wake-up): about 2 s from the customer's send to our pick-up (Meta's
+webhook delivery and whole-second timestamps; the LISTEN wake-up is live) and 1–5 s to answer (Haiku, cached prompt,
+catalogue search before the model). The remaining lever is how it feels: once a message passes the switch and the 24-hour
+window, the reply job marks it read and shows "typing…" (`POST /{phone-number-id}/messages` with `status: read` and
+`typing_indicator`), fired without waiting so a slow or refused call never delays the answer
+(`createWhatsAppTypingIndicator`, `WhatsAppAutoReplyDeps.typing`; tests in `whatsapp.test.ts`,
+`whatsapp-autoreply.test.ts`). Never for skipped messages.
 A real answer that mentions support is no longer a hand-off on WhatsApp (it paused the AI for 12 hours).
 Tests: `whatsapp-product-preview.test.ts`, `whatsapp-autoreply.test.ts`.
 **Speed (founder 2026-12-07):** the webhook wakes the worker's bridge at once (`pg_notify('wa_inbound')` on the live

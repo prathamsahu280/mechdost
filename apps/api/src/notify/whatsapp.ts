@@ -189,6 +189,44 @@ export function whatsAppMessage(
 }
 
 /**
+ * Read receipt + typing indicator for an inbound message (founder 2026-12-08). Meta shows "typing…" for up to 25 s or
+ * until our reply arrives. Short timeout; the caller never waits on it. Errors come back as `ChannelError`, token-free.
+ */
+export function createWhatsAppTypingIndicator(
+  cfg: Pick<WhatsAppConfig, 'phoneNumberId' | 'accessToken' | 'apiVersion'>,
+  opts: { fetchImpl?: typeof fetch; timeoutMs?: number } = {},
+): (messageId: string) => Promise<void> {
+  return async (messageId) => {
+    if (!/^[A-Za-z0-9._=:+/-]{8,200}$/u.test(messageId))
+      throw new ChannelError('permanent', 'bad_message_id');
+    let res: Response;
+    try {
+      res = await (opts.fetchImpl ?? fetch)(
+        `https://graph.facebook.com/${cfg.apiVersion}/${cfg.phoneNumberId}/messages`,
+        {
+          method: 'POST',
+          headers: { authorization: `Bearer ${cfg.accessToken}`, 'content-type': 'application/json' },
+          body: JSON.stringify({
+            messaging_product: 'whatsapp',
+            status: 'read',
+            message_id: messageId,
+            typing_indicator: { type: 'text' },
+          }),
+          signal: AbortSignal.timeout(opts.timeoutMs ?? 3000),
+        },
+      );
+    } catch {
+      throw new ChannelError('retry', 'network');
+    }
+    if (!res.ok) {
+      const json = (await res.json().catch(() => ({}))) as GraphError;
+      const code = json.error?.code;
+      throw new ChannelError(classifyWhatsAppError(code, res.status), `meta_${String(code ?? res.status)}`);
+    }
+  };
+}
+
+/**
  * A free-form text message inside the 24-hour customer service window (spec 18 "WhatsApp channel", 2026-12-06).
  * `preview_url: false` so a link never pulls a page preview. Meta's outside-window error (131047) and other permanent
  * codes come back as `ChannelError('permanent' | 'later')`; the caller never retries a send (at most once).

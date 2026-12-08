@@ -8,7 +8,7 @@ import { claimOutboxBatch, enqueueNotification, markOutboxSent, type OutboxRow }
 import * as s from '@mechdost/db/schema';
 import { encryptField, loadKeyring } from '@mechdost/db/crypto';
 import { ChannelError, backoffSeconds, dispatchOnce, type ChannelAdapter } from '../src/notify/dispatcher';
-import { createWhatsAppAdapter } from '../src/notify/whatsapp';
+import { createWhatsAppTypingIndicator, createWhatsAppAdapter } from '../src/notify/whatsapp';
 import { buildApp } from './helpers';
 
 const CFG = { phoneNumberId: '123456789012345', accessToken: 'EAAG-test-token-123456', apiVersion: 'v23.0' };
@@ -300,5 +300,47 @@ describe('encrypted payload fields (delivery code)', () => {
     expect(seen).toHaveLength(before);
     const row = (await db.select().from(s.notificationOutbox)).find((r) => r.dedupeKey === key);
     expect(row).toMatchObject({ status: 'failed', lastError: 'payload_decrypt' });
+  });
+});
+
+describe('typing indicator (founder 2026-12-08)', () => {
+  const cfg = { phoneNumberId: '1234567890', accessToken: 'EAAG-secret-token-xyz', apiVersion: 'v23.0' };
+  it('marks the message read and asks for typing, nothing else', async () => {
+    let seen: { url: string; body: unknown; auth: string | null } | null = null;
+    const typing = createWhatsAppTypingIndicator(cfg, {
+      fetchImpl: ((url: string, init: RequestInit) => {
+        seen = {
+          url,
+          body: JSON.parse(typeof init.body === 'string' ? init.body : '{}') as unknown,
+          auth: new Headers(init.headers).get('authorization'),
+        };
+        return Promise.resolve(new Response('{"success":true}', { status: 200 }));
+      }) as typeof fetch,
+    });
+    await typing('wamid.HBgLOTE5ODExMTAwMTAy');
+    expect(seen).toEqual({
+      url: 'https://graph.facebook.com/v23.0/1234567890/messages',
+      body: {
+        messaging_product: 'whatsapp',
+        status: 'read',
+        message_id: 'wamid.HBgLOTE5ODExMTAwMTAy',
+        typing_indicator: { type: 'text' },
+      },
+      auth: 'Bearer EAAG-secret-token-xyz',
+    });
+  });
+  it('refuses a malformed id without calling Meta, and maps a Meta error without the token', async () => {
+    let calls = 0;
+    const typing = createWhatsAppTypingIndicator(cfg, {
+      fetchImpl: () => {
+        calls += 1;
+        return Promise.resolve(new Response('{"error":{"code":100}}', { status: 400 }));
+      },
+    });
+    await expect(typing('bad id')).rejects.toMatchObject({ code: 'bad_message_id' });
+    expect(calls).toBe(0);
+    const err = await typing('wamid.HBgLOTE5ODExMTAwMTAy').catch((e: unknown) => e);
+    expect((err as Error).message).not.toContain(cfg.accessToken);
+    expect(err).toMatchObject({ code: 'meta_100' });
   });
 });
