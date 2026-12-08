@@ -14,7 +14,7 @@ export function StaffEmailState({ verified }: { verified: boolean }) {
   const Icon = verified ? BadgeCheck : MailWarning;
   return (
     <p
-      className={`mt-1 flex items-start gap-1.5 text-xs font-bold ${verified ? 'text-success' : 'text-error'}`}
+      className={`mt-1 flex items-start gap-2 text-xs font-bold ${verified ? 'text-success' : 'text-error'}`}
     >
       <Icon aria-hidden="true" className="mt-px size-4 shrink-0" />
       <span>{verified ? t('emailVerified') : t('emailNotVerified')}</span>

@@ -409,7 +409,7 @@ export function myAccountMocks(c: AuditCase): Mock[] {
             },
             {
               role: 'community_manager',
-              city: { code: 'BSP', name: 'Bilaspur', nameHi: null },
+              city: { code: 'BSP', name: 'Bilaspur', nameHi: 'बिलासपुर' },
               grantedAt: iso(60 * 24 * 3),
             },
           ];

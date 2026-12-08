@@ -161,7 +161,7 @@ function AccessBody({
               <span className="min-w-0 flex-1 basis-40 font-heading text-[15px] font-extrabold text-ink">
                 {roleName(r.role)}
               </span>
-              <span className="rounded-pill bg-pill px-2.5 py-1 text-xs font-bold text-ink">
+              <span className="max-w-full rounded-pill bg-pill px-2.5 py-1 text-xs font-bold [overflow-wrap:anywhere] text-ink">
                 {r.city ?? t('allCities')}
               </span>
               <span className="w-full text-xs text-muted">{t('since', { date: r.since })}</span>
@@ -170,7 +170,7 @@ function AccessBody({
         </ul>
       )}
       <h4 className="mt-5 font-heading text-base font-extrabold text-ink">{t('signInsTitle')}</h4>
-      <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-sm">
+      <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
         <dt className="text-muted">{t('lastSignIn')}</dt>
         <dd className="font-bold text-ink">{when(last)}</dd>
         <dt className="text-muted">{t('previousSignIn')}</dt>
