@@ -254,6 +254,23 @@ function numeric(v: unknown): number | null {
   return typeof v === 'number' || typeof v === 'bigint' || typeof v === 'string' ? Number(v) : null;
 }
 
+/**
+ * The card column a row lacked (so `toCard` dropped that part of the card). One JSON line per row, in the API's log
+ * format (`severity`, `message`), so a hole is never silent (hard rule 3). No customer data: ids and a type name only.
+ */
+function reportCardHole(productId: string, field: string, value: unknown): void {
+  console.warn(
+    JSON.stringify({
+      severity: 'WARNING',
+      message: 'catalogue_card_hole',
+      time: new Date().toISOString(),
+      productId,
+      field,
+      valueType: typeof value,
+    }),
+  );
+}
+
 /** @internal exported for the card-row test. */
 export function toCard(r: CardRow, locale: CatalogueLocale): CatalogueCard {
   const price = numOrNull(r.price);
@@ -262,6 +279,13 @@ export function toCard(r: CardRow, locale: CatalogueLocale): CatalogueCard {
   const ratingAvg = numeric(r.rating_avg);
   const photoWidth = numeric(r.photo_width);
   const photoHeight = numeric(r.photo_height);
+  // Report a hole only where the part would have been shown (not for a row that simply has no offer or photo).
+  if (price !== null && mrp === null) reportCardHole(r.id, 'mrp', r.mrp);
+  if ((numeric(r.rating_count) ?? 0) > 0 && ratingAvg === null)
+    reportCardHole(r.id, 'rating_avg', r.rating_avg);
+  if (r.photo_path !== null && photoWidth === null) reportCardHole(r.id, 'photo_width', r.photo_width);
+  if (r.photo_path !== null && photoHeight === null) reportCardHole(r.id, 'photo_height', r.photo_height);
+  if (numeric(r.size_count) === null) reportCardHole(r.id, 'size_count', r.size_count);
   const highlightsHi = r.highlights_hi ?? [];
   return {
     id: r.id,

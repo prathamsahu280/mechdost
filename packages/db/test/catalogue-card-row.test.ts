@@ -4,7 +4,7 @@
  * a photo without its size, a missing size count) must still give a card: the hole drops that one part of the card
  * (no offer / no rating / no photo), never the whole list.
  */
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { toCard, type CardRow } from '../src/repo/catalogue';
 
 const row = (over: Partial<CardRow> = {}): CardRow => ({
@@ -74,5 +74,39 @@ describe('toCard with a hole in a numeric column', () => {
   it('a missing or odd size count is one size', () => {
     expect(toCard(row({ size_count: null }), 'en').sizeCount).toBe(1);
     expect(toCard(row({ size_count: false }), 'en').sizeCount).toBe(1);
+  });
+
+  describe('is never silent', () => {
+    afterEach(() => vi.restoreAllMocks());
+    const warnings = (over: Partial<CardRow>): Record<string, unknown>[] => {
+      const spy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      toCard(row(over), 'en');
+      return spy.mock.calls.map((c) => JSON.parse(String(c[0])) as Record<string, unknown>);
+    };
+
+    it.each([
+      [{ mrp: null }, 'mrp', 'object'],
+      [{ rating_avg: undefined }, 'rating_avg', 'undefined'],
+      [{ photo_width: null }, 'photo_width', 'object'],
+      [{ photo_height: undefined }, 'photo_height', 'undefined'],
+      [{ size_count: false }, 'size_count', 'boolean'],
+    ] as const)('logs one catalogue_card_hole warning for %j', (over, field, valueType) => {
+      const w = warnings(over);
+      expect(w).toHaveLength(1);
+      expect(w[0]).toMatchObject({
+        severity: 'WARNING',
+        message: 'catalogue_card_hole',
+        productId: '01a2571a-9ac6-756c-97e3-a17593b3c261',
+        field,
+        valueType,
+      });
+    });
+
+    it('stays quiet for a complete row and for a row with no offer, photo or rating', () => {
+      expect(warnings({})).toEqual([]);
+      expect(
+        warnings({ price: null, mrp: null, photo_path: null, rating_count: 0, rating_avg: null }),
+      ).toEqual([]);
+    });
   });
 });

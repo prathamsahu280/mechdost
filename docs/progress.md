@@ -7,9 +7,10 @@ over data with photos, approved and pending reviews, city and PIN admin prices, 
 so the SQL gives every card column in every branch and the cause is not a query shape the schema allows. Not reproduced;
 likely a transient row-shape hole (driver or pooler side). Hardened `toCard` (`packages/db/src/repo/catalogue.ts`): a hole
 in one numeric column (price without MRP, rating count without average, photo without size, missing size count) drops that
-part of the card (no offer, no rating, no photo, one size) instead of failing the list; test
-`packages/db/test/catalogue-card-row.test.ts` (RED before, GREEN after). Follow-up for the lead: if it recurs, the
-`TypeError` now cannot occur, so check the API log for cards that lost their offer or photo.
+part of the card (no offer, no rating, no photo, one size) instead of failing the list, and logs one JSON line per
+row `{"severity":"WARNING","message":"catalogue_card_hole",productId,field,valueType}` (hard rule 3: never silent; lead
+review: the live pooler is the session pooler, so the pooler hypothesis is out); test
+`packages/db/test/catalogue-card-row.test.ts` (RED before, GREEN after). Follow-up for the lead: search the API log for `catalogue_card_hole` (its `field` names the column).
 
 ## 2026-12-08 - Egress pass 3: public API cache, website refresh on writes, bot report (builder, branch `worktree-agent-a1699b3e4a9575cf9`; not pushed)
 
