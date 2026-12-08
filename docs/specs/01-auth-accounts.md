@@ -502,3 +502,15 @@ no migration. An older one-line address opens split at its first comma (`partsFr
 The browser demo keeps one line `"house, street"`. Tests: `packages/shared/test/address-parts.test.ts`,
 `apps/web/test/address-fields.test.ts`, `apps/api/test/pincodes.test.ts` (route), e2e `roles.spec.ts` (account) and
 every checkout spec (house + street boxes).
+
+## Staff: Admin → My account (2026-12-08, founder)
+
+Staff reach their own profile, password, devices and access in **Admin → My account** (spec 08), not in `/account`
+(which stays customer-only and sends staff to their portal). Same API as the customer profile (`/v1/me`,
+`/v1/me/password`, `/v1/me/devices`, `/v1/me/sessions/revoke-all`) plus `GET /v1/me/access` (own staff roles, cities,
+last two staff sign-ins). A password change returns a token without the staff claim, so staff sign in again with the
+phone code (the card offers it). Ending a device or "all other devices" drops the caller's cached sessions on that API
+instance at once (SESSION_ENDED on the ended device's next request; other instances within the 60 s cache), which also
+ends a staff session there. The profile card is now `components/account/profile-api.tsx` with slots (Security card,
+email hint, phone note, cards between, heading level); the customer page fills the Security slot with the deletion
+request (`customer-profile.tsx`, `deletion-request.tsx`).

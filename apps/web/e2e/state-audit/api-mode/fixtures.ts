@@ -96,7 +96,7 @@ import { ustaadLeaderboardMocks, ustaadMonthMocks } from './ustaad-recognition-f
 import { ustaadMyPostsMocks, ustaadMyReactionsMocks } from './ustaad-mine-fixtures.ts';
 import { photoQueueMocks, wishlistMocks } from './storefront-fixtures.ts';
 import { roadsideTrackMocks } from './roadside-fixtures.ts';
-import { appsCardsMocks, appsUstaadMocks, devicesMocks } from './late-fixtures.ts';
+import { appsCardsMocks, appsUstaadMocks, devicesMocks, myAccountMocks } from './late-fixtures.ts';
 import type { Mock, MockCtx, Reply } from './mock-api.ts';
 
 const NOW = Date.parse('2026-11-15T10:00:00.000Z');
@@ -1922,6 +1922,8 @@ export function mocksFor(c: AuditCase): Mock[] {
     case 'API-ACC-DEVICES':
     case 'API-ACC-SECURITY':
       return [meMock(), ...devicesMocks(c)];
+    case 'API-ADM-ACCOUNT':
+      return myAccountMocks(c);
     case 'API-ADM-APPS-CARDS':
       return [meMock(), ...appsCardsMocks(c)];
     case 'API-ADM-APPS-USTAAD':

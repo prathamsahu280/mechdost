@@ -17,6 +17,7 @@ import {
   CarFront,
   ChartColumn,
   CircleCheck,
+  CircleUserRound,
   Coins,
   FileDown,
   Gauge,
@@ -209,6 +210,11 @@ const AdminUstaadApi = dynamic(
     loading: () => <div className="skeleton h-96 rounded-card" aria-hidden="true" />,
   },
 );
+/** Real sign-in: My account, the signed-in staff member's own profile, password, devices and access (2026-12-08). */
+const AdminMyAccount = dynamic(() => import('./admin-my-account').then((m) => m.AdminMyAccount), {
+  ssr: false,
+  loading: () => <div className="skeleton h-96 max-w-xl rounded-card" aria-hidden="true" />,
+});
 /** Real sign-in: CSV exports (design 2026-11-15 item 4); demo builds never load it. */
 const AdminExportsApi = dynamic(() => import('./admin-exports-api').then((m) => m.AdminExportsApi), {
   ssr: false,
@@ -286,6 +292,7 @@ const SECTION_ICON: Record<AdminSection, LucideIcon> = {
   chatbot: Bot,
   garage: CarFront,
   ustaad: HardHat,
+  account: CircleUserRound,
 };
 
 /**
@@ -360,6 +367,7 @@ export function AdminConsole({
       {section === 'chatbot' && AUTH_MODE === 'firebase' ? <AdminChatbotApi /> : null}
       {section === 'garage' && AUTH_MODE === 'firebase' ? <AdminGarageApi /> : null}
       {section === 'ustaad' && AUTH_MODE === 'firebase' ? <AdminUstaadApi /> : null}
+      {section === 'account' && AUTH_MODE === 'firebase' ? <AdminMyAccount /> : null}
     </div>
   );
 }

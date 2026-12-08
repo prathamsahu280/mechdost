@@ -19,8 +19,10 @@ import { ErrorSchema, errorResponses } from './schemas';
  * Every answer is `private, no-store`. The list holds at most `DEVICE_LIST_CAP` (50) live sign-ins, newest activity
  * first, with the current one flagged by the token's own session claim; the session key hash is never returned.
  * Another person's id is 404, the current device cannot be ended here (409 CURRENT_DEVICE; the normal sign-out does
- * that). Ending a device reaches it within the session-cache period (about a minute). Sign-ins without a row
- * (phone-code sessions, sign-ins from before the device list) are not listed and not reachable here.
+ * that). Ending a device drops the person's cached sessions on this server at once (staff My account, 2026-12-08),
+ * so the ended device's next request is refused here; another instance refuses it within the session-cache period
+ * (about a minute). Sign-ins without a row (phone-code sessions, sign-ins from before the device list) are not listed
+ * and not reachable here.
  */
 export const DEVICE_WRITE_RATE: RateRule = { name: 'device_write', limit: 60, windowSeconds: 3600 };
 const NO_STORE = 'private, no-store';
@@ -111,6 +113,9 @@ export function deviceRoutes(deps: AppDeps, cache: SessionCache) {
         userId: user.id,
         currentSessionId: sessionId,
       });
+      // The ended devices' cached sessions on this server go now, so an ended staff session (password + phone code)
+      // cannot make one more admin call (2026-12-08). Every instance still checks again within the cache period.
+      if (signedOut > 0) cache.invalidateUser(user.id);
       return c.json({ signedOut }, 200);
     })
     .openapi(oneRoute, async (c) => {
@@ -118,6 +123,7 @@ export function deviceRoutes(deps: AppDeps, cache: SessionCache) {
       const { id } = c.req.valid('param');
       c.header('Cache-Control', NO_STORE);
       await revokeUserSession(deps.db, { userId: user.id, sessionId: id, currentSessionId: sessionId });
+      cache.invalidateUser(user.id);
       return c.json({ signedOut: 1 }, 200);
     });
 }

@@ -2,16 +2,7 @@
 
 import { MapPin, Pencil, Trash2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import {
-  lazy,
-  Suspense,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type ReactNode,
-  type SyntheticEvent,
-} from 'react';
+import { lazy, Suspense, useRef, useState, type SyntheticEvent } from 'react';
 import { lookupPincode, PincodeChoices, type PinChoice } from '@/components/workshops/pincode-choices';
 import { pinFromLookup } from '@/lib/geo/pin-fill';
 import { addressPartErrors, partsFromSaved } from '@mechdost/shared/address-parts';
@@ -22,83 +13,32 @@ import {
   maxVehicleYear,
   normaliseRegistration,
 } from '@mechdost/shared/account';
-import type { MyProfile, SavedAddress, SavedVehicle } from '@mechdost/shared/account-api';
+import type { SavedAddress, SavedVehicle } from '@mechdost/shared/account-api';
 import { VEHICLE_LABEL_KEY, VEHICLE_TYPES } from '@mechdost/shared/vehicles';
-import { updateProfile as updateBrowserProfile } from '@/demo/session';
 import * as api from '@/lib/account-api';
 import type { ApiResult } from '@/lib/orders-api';
 import { AddressFields, type AddressFieldKey, type AddressFieldsHandle } from '../ui/address-fields';
 import { VehicleIcon } from '../ui/vehicle-icon';
-import { SaveTickLabel, useSaveTick } from '../ui/save-tick';
+import {
+  card,
+  field,
+  isStale,
+  LoadFailed,
+  primary,
+  quiet,
+  Skeleton,
+  text,
+  useApiData,
+  useSaveError,
+} from './account-api-common';
 
 // The map pin step loads MapLibre only when an address form opens (design 2026-11-15: home servicing).
 const NotifyMe = lazy(() => import('./notify-me').then((m) => ({ default: m.NotifyMe })));
-const SecurityCard = lazy(() => import('./security-card').then((m) => ({ default: m.SecurityCard })));
-const DevicesCard = lazy(() => import('./devices-card').then((m) => ({ default: m.DevicesCard })));
 const AddressPinMap = lazy(() => import('./address-pin-map').then((m) => ({ default: m.AddressPinMap })));
 
-const card = 'rounded-card border border-line-card bg-surface p-5 shadow-card tab:p-6';
-const field =
-  'mt-1 min-h-11 w-full rounded-input border border-input-border bg-surface px-3 text-[15px] text-ink placeholder:text-muted';
-const primary =
-  'press inline-flex min-h-11 items-center justify-center rounded-button bg-accent-button px-5 text-sm font-bold text-white hover:bg-accent-button-hover';
-const quiet =
-  'press inline-flex min-h-11 items-center justify-center rounded-button border border-input-border px-5 text-sm font-bold text-ink hover:bg-pill';
 const iconButton =
   'press inline-flex size-11 shrink-0 items-center justify-center rounded-button text-muted hover:bg-pill';
 
-/**
- * Account → addresses, vehicles and profile on the API (real sign-in; design 2026-11-15, spec 01). The API holds the
- * only copy: every change is a request, the list shown is what the API answered, and a stale save (another device
- * changed it first) reloads the list and says so. One form at a time (calm UI); empty states offer one next action.
- */
-
-type Load<T> = { state: 'loading' } | { state: 'error' } | { state: 'ready'; data: T };
-
-function useApiData<T>(fetcher: (locale: string) => Promise<ApiResult<T>>) {
-  const locale = useLocale();
-  const [loaded, setLoaded] = useState<Load<T>>({ state: 'loading' });
-  const load = useCallback(async () => {
-    const res = await fetcher(locale);
-    setLoaded(res.ok ? { state: 'ready', data: res.data } : { state: 'error' });
-  }, [fetcher, locale]);
-  useEffect(() => {
-    void load();
-  }, [load]);
-  return { loaded, reload: load };
-}
-
-function LoadFailed({ onRetry }: { onRetry: () => void }) {
-  const t = useTranslations('accountApi');
-  return (
-    <div role="alert" className={card}>
-      <p className="text-sm font-bold text-ink">{t('loadError')}</p>
-      <button type="button" onClick={onRetry} className={`${quiet} mt-3`}>
-        {t('retry')}
-      </button>
-    </div>
-  );
-}
-
-const Skeleton = () => <div className="skeleton h-56 rounded-card" aria-hidden="true" />;
-
-/** The message for a failed save; a stale save also reloads the list (the caller does that). */
-function useSaveError() {
-  const t = useTranslations('accountApi');
-  return (code: string) => {
-    if (code === 'UNKNOWN_PINCODE') return t('errUnknownPincode');
-    if (code === 'LIMIT_REACHED') return t('errLimit', { max: MAX_ACCOUNT_ITEMS });
-    if (code === 'DUPLICATE_REGISTRATION') return t('errDuplicateRegistration');
-    if (code === 'STALE_VERSION' || code === 'STALE_PROFILE' || code === 'CONFLICT') return t('errStale');
-    return t('errGeneric');
-  };
-}
-
-const isStale = (code: string) => code === 'STALE_VERSION' || code === 'STALE_PROFILE' || code === 'CONFLICT';
-const text = (data: FormData, k: string) => {
-  const v = data.get(k);
-  return typeof v === 'string' ? v.trim() : '';
-};
 /** `+919811100001` → `9811100001` (the form takes the national number). */
 const national = (e164: string) => e164.replace(/^\+91/, '');
 
@@ -859,134 +799,5 @@ function VehicleFormApi({
         ) : null}
       </div>
     </form>
-  );
-}
-
-// ── Profile ─────────────────────────────────────────────────────────────────────────────────────────────────
-
-export function ProfileApi({ footer }: { footer: ReactNode }) {
-  const t = useTranslations('account');
-  const a = useTranslations('accountApi');
-  const locale = useLocale();
-  const { loaded, reload } = useApiData(api.fetchProfile);
-  const saveError = useSaveError();
-  const [status, setStatus] = useState<'idle' | 'saved' | { error: string }>('idle');
-  const [busy, setBusy] = useState(false);
-  // 4A "Saved" (founder 2026-12-04): the button shows a tick for a moment (admin switch ui.save_tick_animation).
-  const tick = useSaveTick(busy);
-
-  if (loaded.state === 'loading') return <Skeleton />;
-  if (loaded.state === 'error') return <LoadFailed onRetry={() => void reload()} />;
-  const me: MyProfile = loaded.data;
-
-  async function onSubmit(e: SyntheticEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const data = new FormData(e.currentTarget);
-    const name = text(data, 'name').replace(/\s+/g, ' ');
-    const language = text(data, 'language') === 'hi' ? 'hi' : 'en';
-    if (name.length < 2 || name.length > 60) {
-      setStatus({ error: a('errName') });
-      return;
-    }
-    // Cleared first, so a second "Saved" is announced again (the tick flashes again too).
-    setStatus('idle');
-    setBusy(true);
-    const res = await api.saveProfile(locale, me.version, {
-      ...(name === (me.name ?? '') ? {} : { name }),
-      ...(language === me.language ? {} : { language }),
-    });
-    setBusy(false);
-    if (!res.ok) {
-      setStatus({ error: saveError(res.code) });
-      if (isStale(res.code)) await reload();
-      return;
-    }
-    // The name and language also live in the browser account the rest of the screens greet with.
-    updateBrowserProfile({ name: res.data.name ?? name, language: res.data.language });
-    setStatus('saved');
-    tick.flash();
-    await reload();
-  }
-
-  return (
-    <section aria-labelledby="profile-title" className="space-y-4">
-      <h2 id="profile-title" className="font-heading text-xl font-extrabold text-ink">
-        {t('profileTitle')}
-      </h2>
-      <form noValidate onSubmit={(e) => void onSubmit(e)} className={`${card} max-w-xl space-y-4`}>
-        <div>
-          <label htmlFor="profile-name" className="text-sm font-bold text-ink">
-            {t('name')}
-          </label>
-          <input
-            id="profile-name"
-            name="name"
-            autoComplete="name"
-            maxLength={60}
-            data-user-content
-            defaultValue={me.name ?? ''}
-            className={field}
-          />
-        </div>
-        <div>
-          <label htmlFor="profile-language" className="text-sm font-bold text-ink">
-            {a('languageLabel')}
-          </label>
-          <select id="profile-language" name="language" defaultValue={me.language} className={field}>
-            <option value="en">{a('language_en')}</option>
-            <option value="hi">{a('language_hi')}</option>
-          </select>
-          <p className="mt-1 text-xs text-muted">{a('languageNote')}</p>
-        </div>
-        <div>
-          <label htmlFor="profile-email" className="text-sm font-bold text-ink">
-            {t('email')}
-          </label>
-          <input id="profile-email" readOnly value={me.email ?? ''} className={`${field} bg-surface-alt`} />
-        </div>
-        <div>
-          <label htmlFor="profile-phone" className="text-sm font-bold text-ink">
-            {t('phone')}
-          </label>
-          <input id="profile-phone" readOnly value={me.phone ?? ''} className={`${field} bg-surface-alt`} />
-          <p className="mt-1 text-xs text-muted">{t('phoneNote')}</p>
-        </div>
-        <p
-          role="status"
-          className={`text-sm font-bold ${typeof status === 'object' ? 'text-error' : 'text-success'}`}
-        >
-          {status === 'saved' ? t('saved') : typeof status === 'object' ? status.error : ''}
-        </p>
-        <div className="flex flex-wrap gap-3">
-          <button
-            type="submit"
-            disabled={busy}
-            className={primary}
-            {...(tick.on ? { 'data-save-state': tick.state } : {})}
-          >
-            {tick.on ? (
-              <SaveTickLabel state={tick.state} savedLabel={t('saved')}>
-                {t('save')}
-              </SaveTickLabel>
-            ) : (
-              t('save')
-            )}
-          </button>
-          {footer}
-        </div>
-      </form>
-      <Suspense fallback={<Skeleton />}>
-        <SecurityCard
-          context={{
-            ...(me.phone ? { phone: me.phone.replace(/\D/g, '') } : {}),
-            ...(me.email ? { email: me.email } : {}),
-            ...(me.name ? { name: me.name } : {}),
-          }}
-        />
-      </Suspense>
-      <Suspense fallback={null}>
-        <DevicesCard />
-      </Suspense>
-    </section>
   );
 }

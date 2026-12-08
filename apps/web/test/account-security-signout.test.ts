@@ -18,9 +18,11 @@ const json = (l: string) =>
 
 describe('Profile → Security', () => {
   const card = src('components/account/security-card.tsx');
-  it('holds the delete request link and the change-password form', () => {
-    expect(card).toContain('ACCOUNT_DELETION_HOOK');
-    expect(card).toContain('data-track="privacy_delete_request"');
+  it('holds the change-password form; the customer page adds the delete request link (staff page: none, 2026-12-08)', () => {
+    const deletion = src('components/account/deletion-request.tsx');
+    expect(deletion).toContain('ACCOUNT_DELETION_HOOK');
+    expect(deletion).toContain('data-track="privacy_delete_request"');
+    expect(src('components/account/customer-profile.tsx')).toContain('after={<DeletionRequest />}');
     expect(card).toContain('validatePasswordChange');
     expect(card).toMatch(/import\('@\/lib\/auth\/firebase-client'\)/);
     expect(card).not.toMatch(/from '@\/lib\/auth\/firebase-client'/);
@@ -30,10 +32,13 @@ describe('Profile → Security', () => {
     expect(privacy).not.toContain('ACCOUNT_DELETION_HOOK');
     expect(privacy).not.toContain('privacy_delete_request');
   });
-  it('only the Profile screen mounts the card, lazily', () => {
-    const sections = src('components/account/account-api-sections.tsx');
-    expect(sections).toMatch(/lazy\(\(\) => import\('\.\/security-card'\)/);
-    expect(sections).toContain('<SecurityCard');
+  it('only the Profile screens (customer, and staff My account) mount the card, lazily', () => {
+    const customer = src('components/account/customer-profile.tsx');
+    expect(customer).toMatch(/lazy\(\(\) => import\('\.\/security-card'\)/);
+    expect(customer).toContain('<SecurityCard');
+    const staff = src('components/portal/admin-my-account.tsx');
+    expect(staff).toMatch(/import\('@\/components\/account\/security-card'\)/);
+    expect(src('components/account/account-api-sections.tsx')).not.toContain('<SecurityCard');
   });
   it('the Firebase client no longer changes the password itself: the API does (decision 2026-11-29)', () => {
     const client = src('lib/auth/firebase-client.ts');

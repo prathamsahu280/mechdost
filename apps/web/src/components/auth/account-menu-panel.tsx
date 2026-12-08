@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import {
   Briefcase,
   Car,
+  CircleUserRound,
   Globe,
   Heart,
   LayoutDashboard,
@@ -27,7 +28,7 @@ import {
 } from 'react';
 import { homeFor, type DemoRole } from '@/demo/session-state';
 import { switchLocalePath, type SiteLocale } from '@/lib/locale-path';
-import { ACCOUNT_SECTIONS } from '@/lib/sections';
+import { ACCOUNT_SECTIONS, ADMIN_SECTIONS } from '@/lib/sections';
 import { growOrigin } from '@/lib/menu-grow';
 import { motionOn } from '@/lib/motion';
 import { toggleTheme, useTheme } from '@/lib/theme-client';
@@ -46,6 +47,8 @@ import type { AccountMenuCopy } from './account-menu';
  * Opened or closed from the keyboard, the switch off or reduced motion: it appears and goes at once, as before.
  */
 const SAVED_AVAILABLE = ACCOUNT_SECTIONS.includes('wishlist');
+/** Admin → My account exists with real sign-in only (founder 2026-12-08). */
+const MY_ACCOUNT_AVAILABLE = ADMIN_SECTIONS.includes('account');
 const ROW =
   'press group flex min-h-11 w-full items-center gap-[12px] rounded-[9px] px-2.5 text-left text-sm font-medium hover:bg-pill focus-visible:bg-pill';
 
@@ -274,14 +277,28 @@ export default function AccountMenuPanel({
             <Row icon={LayoutDashboard}>{copy.staffExpired}</Row>
           </button>
         ) : (
-          <MenuLink
-            href={`${prefix}${homeFor(role)}`}
-            track="menu_portal"
-            icon={role === 'admin' ? LayoutDashboard : Briefcase}
-            onClose={onClose}
-          >
-            {copy.portal}
-          </MenuLink>
+          <>
+            <MenuLink
+              href={`${prefix}${homeFor(role)}`}
+              track="menu_portal"
+              icon={role === 'admin' ? LayoutDashboard : Briefcase}
+              onClose={onClose}
+            >
+              {copy.portal}
+            </MenuLink>
+            {/* Staff profile, password and devices (founder 2026-12-08: "how do i even open the profile section if im
+                admin?"). Only with a live staff session: an ended one offers "Sign in again" above instead. */}
+            {role === 'admin' && MY_ACCOUNT_AVAILABLE ? (
+              <MenuLink
+                href={`${prefix}/admin/account`}
+                track="menu_my_account"
+                icon={CircleUserRound}
+                onClose={onClose}
+              >
+                {copy.myAccount}
+              </MenuLink>
+            ) : null}
+          </>
         )}
         {/* The Mechanic Network for customers (who may be mechanics) and staff (founder 2026-11-30: "there should be
             option so the mechanics can atleast find the mechanic network easily"); never for a workshop account

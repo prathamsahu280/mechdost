@@ -16,7 +16,8 @@ export interface AdminNavGroup {
 }
 
 export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
-  { id: 'home', heading: null, sections: ['overview', 'analytics'] },
+  // My account (founder 2026-12-08) sits with the home screens, so it is near the start of the phone strip too.
+  { id: 'home', heading: null, sections: ['overview', 'analytics', 'account'] },
   {
     id: 'operations',
     heading: 'operations',

@@ -84,6 +84,23 @@ async function device(a: Acct, ua: string, ip = RAIPUR_IP) {
   return { token: idToken(a, sessionKey), sessionKey, resumeKey, row: row! };
 }
 
+/**
+ * A completed staff sign-in (password + phone code): the phone-code step mints its token through the same path, so it
+ * has a row and both claims (`mds` and `staff_2fa`), as the sign-in test above shows.
+ */
+async function staffDevice(a: Acct, ua: string) {
+  const started = await startUserSession(ctx.db, {
+    userId: a.user.id,
+    device: parseUserAgent(ua),
+    place: null,
+  });
+  const [row] = await ctx.db
+    .select()
+    .from(s.userSessions)
+    .where(eq(s.userSessions.publicId, started.publicId));
+  return { token: idToken(a, started.publicId, { staff2fa: true }), row: row! };
+}
+
 const list = async (token: string) => {
   const r = await ctx.app.request('/v1/me/devices', { headers: bearer(token) });
   return { res: r, body: (await r.json()) as DevicesView };
@@ -218,7 +235,7 @@ describe('GET /v1/me/devices', () => {
 });
 
 describe('POST /v1/me/devices/:id/sign-out', () => {
-  it('ends another device: it leaves the list, and its token is refused once its cached session lapses (about a minute)', async () => {
+  it('ends another device: it leaves the list, and its already-cached token is refused at once on this server', async () => {
     const a = await account();
     const here = await device(a, CHROME_ANDROID);
     const there = await device(a, EDGE_WINDOWS);
@@ -227,14 +244,42 @@ describe('POST /v1/me/devices/:id/sign-out', () => {
     expect(out.status).toBe(200);
     expect(await out.json()).toEqual({ signedOut: 1 });
     expect((await list(here.token)).body.devices.map((d) => d.id)).toEqual([here.row.id]);
-    // Still cached for up to 60 s (documented), then the next session load refuses it with a distinct code.
-    expect((await ctx.app.request('/v1/me', { headers: bearer(there.token) })).status).toBe(200);
-    // The next session load (the cache entry lapses, or a refreshed sign-in has a new cache key) refuses it.
-    const reloaded = idToken(a, there.sessionKey, { authTime: Math.floor(Date.now() / 1000) - 30 });
-    const refused = await ctx.app.request('/v1/me', { headers: bearer(reloaded) });
+    // The person's cached sessions on this server are dropped (staff My account, 2026-12-08): the ended device's next
+    // request loads its session again and is refused with the distinct code, not up to a minute later.
+    const refused = await ctx.app.request('/v1/me', { headers: bearer(there.token) });
     expect(refused.status).toBe(401);
     expect(await code(refused)).toBe('SESSION_ENDED');
+    // A refreshed token of the same sign-in is refused too.
+    const reloaded = idToken(a, there.sessionKey, { authTime: Math.floor(Date.now() / 1000) - 30 });
+    expect((await ctx.app.request('/v1/me', { headers: bearer(reloaded) })).status).toBe(401);
     expect((await ctx.app.request('/v1/me', { headers: bearer(here.token) })).status).toBe(200);
+  });
+
+  it('ending a staff device ends its staff session (password + phone code) at once: no admin call gets through', async () => {
+    const a = await account({ staff: true });
+    const here = await staffDevice(a, CHROME_ANDROID);
+    const there = await staffDevice(a, EDGE_WINDOWS);
+    const hereStaff = here.token;
+    const thereStaff = there.token;
+    // The other device is working in the admin console (staff permissions live).
+    expect((await ctx.app.request('/v1/admin/staff', { headers: bearer(thereStaff) })).status).toBe(200);
+    expect((await post(`${there.row.id}/sign-out`, hereStaff)).status).toBe(200);
+    const refused = await ctx.app.request('/v1/admin/staff', { headers: bearer(thereStaff) });
+    expect(refused.status).toBe(401);
+    expect(await code(refused)).toBe('SESSION_ENDED');
+    expect((await ctx.app.request('/v1/admin/staff', { headers: bearer(hereStaff) })).status).toBe(200);
+  });
+
+  it('"sign out of all other devices" ends every other staff session at once too', async () => {
+    const a = await account({ staff: true });
+    const here = await staffDevice(a, CHROME_ANDROID);
+    const there = await staffDevice(a, EDGE_WINDOWS);
+    const hereStaff = here.token;
+    const thereStaff = there.token;
+    expect((await ctx.app.request('/v1/admin/staff', { headers: bearer(thereStaff) })).status).toBe(200);
+    expect(await (await post('sign-out-others', hereStaff)).json()).toEqual({ signedOut: 1 });
+    expect((await ctx.app.request('/v1/admin/staff', { headers: bearer(thereStaff) })).status).toBe(401);
+    expect((await ctx.app.request('/v1/admin/staff', { headers: bearer(hereStaff) })).status).toBe(200);
   });
 
   it('a session ended before its first request is refused at once with SESSION_ENDED', async () => {

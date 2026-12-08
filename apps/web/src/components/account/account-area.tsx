@@ -95,7 +95,7 @@ const AddressesApi = lazy(() => import('./account-api-sections').then((m) => ({ 
 const WishlistApi = lazy(() =>
   import('./wishlist-section-api').then((m) => ({ default: m.WishlistSectionApi })),
 );
-const ProfileApi = lazy(() => import('./account-api-sections').then((m) => ({ default: m.ProfileApi })));
+const ProfileApi = lazy(() => import('./customer-profile').then((m) => ({ default: m.CustomerProfileApi })));
 // Consents, data download and the deletion request (design 2026-11-15 item 6), real sign-in only.
 const PrivacySectionApi = lazy(() =>
   import('./privacy-section-api').then((m) => ({ default: m.PrivacySectionApi })),

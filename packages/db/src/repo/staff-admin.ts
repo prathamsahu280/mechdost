@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
 import { isRoleKey, ROLES } from '@mechdost/shared/rbac';
 import { maskEmail, maskPhone } from '@mechdost/shared/contact-mask';
 import { auditLog, cities, roles, userRoles, users } from '../schema';
@@ -284,4 +284,62 @@ export async function revokeStaffRole(
     await revokeAllUserSessions(tx, grant.userId, 'staff_role_removed');
     return { targetUserId: grant.userId, targetFirebaseUid: grant.firebaseUid, role: grant.role };
   });
+}
+
+export interface MyStaffAccessView {
+  grants: {
+    role: string;
+    city: { code: string; name: string; nameHi: string | null } | null;
+    grantedAt: Date;
+  }[];
+  lastSignInAt: Date | null;
+  previousSignInAt: Date | null;
+}
+
+/**
+ * Admin → My account → "Your access" (founder 2026-12-08): the caller's OWN staff roles with their city and the latest
+ * two completed staff sign-ins. Only `userId` comes in (the API passes the signed-in user), so no other person's roles
+ * can be read here. Partner and member roles (shop, workshop, mechanic) are left out: they have their own screens.
+ * Both reads are indexed: `user_roles` by user, `audit_log` by (entity, entity_id, created_at).
+ */
+export async function getMyStaffAccess(db: Tx, userId: string): Promise<MyStaffAccessView> {
+  const [grantRows, signIns] = await Promise.all([
+    db
+      .select({
+        role: roles.key,
+        grantedAt: userRoles.createdAt,
+        cityCode: cities.code,
+        cityName: cities.name,
+        cityNameHi: cities.nameHi,
+      })
+      .from(userRoles)
+      .innerJoin(roles, eq(roles.id, userRoles.roleId))
+      .leftJoin(cities, eq(cities.id, userRoles.cityId))
+      .where(and(eq(userRoles.userId, userId), inArray(roles.key, STAFF_ROLE_KEYS)))
+      .orderBy(asc(userRoles.createdAt), asc(roles.key)),
+    db
+      .select({ at: auditLog.createdAt })
+      .from(auditLog)
+      .where(
+        and(
+          eq(auditLog.entity, 'user'),
+          eq(auditLog.entityId, userId),
+          eq(auditLog.action, 'auth.staff_signed_in'),
+        ),
+      )
+      .orderBy(desc(auditLog.createdAt), desc(auditLog.id))
+      .limit(2),
+  ]);
+  return {
+    grants: grantRows.map((g) => ({
+      role: g.role,
+      city:
+        g.cityCode !== null && g.cityName !== null
+          ? { code: g.cityCode, name: g.cityName, nameHi: g.cityNameHi }
+          : null,
+      grantedAt: g.grantedAt,
+    })),
+    lastSignInAt: signIns[0]?.at ?? null,
+    previousSignInAt: signIns[1]?.at ?? null,
+  };
 }

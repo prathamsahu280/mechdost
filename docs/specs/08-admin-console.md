@@ -792,3 +792,32 @@ Admin → Settings → Support: **WhatsApp AI auto-reply** (switch, default off;
 comma-separated; while the list has numbers only they get AI replies; the audit log masks them), **No AI replies after
 a hand-off for** (hours, 1–168, default 12). Labels and help in en + hi. The FAQs, notes, ₹ cap and message caps are
 the existing Chatbot / AI settings, shared with the web chat.
+
+## My account (2026-12-08, founder: "how do i even open the profile section if im admin?" → "yes build the admin my account section")
+
+`/admin/account` (side bar, home group; header account menu → **My account** next to the console link, staff with a
+live staff session only). Every staff role (`ADMIN_SECTION_ACCESS.account = null`), real sign-in only; about the
+signed-in person only, nothing takes another person's id.
+
+- **Profile** (the customer profile card, reused through slots): name, language (`PATCH /v1/me`, version-checked,
+  audited); email read-only with a "Verified" / "Not verified yet" line and the existing verify card (resend, check
+  again); there is no email change flow, so none here. Phone read-only: it carries the staff sign-in code.
+- **Your access** (`GET /v1/me/access`, read-only): own staff roles with their city (or All cities) and the date given,
+  the latest two staff sign-ins (password + phone code, from the `auth.staff_signed_in` audit rows) and "Not you? Go to
+  Sign out of all devices". Roles change only in Admin → Staff.
+- **Security** (the customer card): change password (current, new, confirm; the sign-up rules; `POST /v1/me/password`)
+  and Sign out of all devices. No account deletion request (staff accounts are closed by a super admin). After a
+  password change the new session has no staff second step, so the card says so and offers one action, **Sign in
+  again** (password + phone code), which returns to this page.
+- **Where you're signed in** (the customer card, `/v1/me/devices`): staff sign-ins carry the device row like customer
+  ones; ending a device or all other devices now drops the person's cached sessions on this API instance at once, so an
+  ended staff session cannot make one more admin call there (before: up to the 60 s session cache).
+- **Notifications**: one link to the notification centre (`/notifications`, every role's bell choices). Dark mode and
+  language stay in the header account menu.
+- Cards sit one heading level under the section title (h3, blocks h4); the Profile region holds the form only.
+- Analytics: `admin_my_account_viewed {roles, cityScoped, hasPrevious}`; clicks `menu_my_account`,
+  `admin_my_account_not_you`, `admin_my_account_resignin`, `admin_my_account_notifications`.
+- Tests: `apps/api/test/me-access.test.ts` (self-only, 404 without a staff role, 403 STAFF_2FA_REQUIRED, unknown query
+  keys 400, rate limit, no-store), `apps/api/test/devices-api.test.ts` (ended staff sessions refused at once),
+  `apps/api/test/admin-access-matrix.test.ts` (every staff role reads its access), `apps/web/test/admin-my-account.test.ts`,
+  state-audit row `API-ADM-ACCOUNT`.

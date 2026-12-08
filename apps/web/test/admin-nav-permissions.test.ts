@@ -31,8 +31,12 @@ describe('admin nav by permission (SIM-B5, DC-B1, audit batch B)', () => {
     for (const s of ALL_ADMIN_SECTIONS) expect(SECTION_ACCESS).toHaveProperty(s);
   });
 
-  it('gives a community manager the overview and Ustaad only', () => {
-    expect(sectionsFor(ALL_ADMIN_SECTIONS, as('community_manager'))).toEqual(['overview', 'ustaad']);
+  it('gives a community manager the overview, Ustaad and their own account only', () => {
+    expect(sectionsFor(ALL_ADMIN_SECTIONS, as('community_manager'))).toEqual([
+      'overview',
+      'ustaad',
+      'account',
+    ]);
   });
 
   it('gives a super admin every section', () => {
@@ -87,8 +91,8 @@ describe('admin nav by permission (SIM-B5, DC-B1, audit batch B)', () => {
     expect(canDo('usage_check', ACCESS_UNKNOWN)).toBe(true);
   });
 
-  it('shows only the overview and no gated tab or button while /v1/me loads', () => {
-    expect(sectionsFor(ALL_ADMIN_SECTIONS, ACCESS_LOADING)).toEqual(['overview']);
+  it('shows only the ungated overview and My account, and no gated tab or button, while /v1/me loads', () => {
+    expect(sectionsFor(ALL_ADMIN_SECTIONS, ACCESS_LOADING)).toEqual(['overview', 'account']);
     expect(panelsFor('delivery', ACCESS_LOADING)).toEqual([]);
     expect(canDo('usage_check', ACCESS_LOADING)).toBe(false);
   });

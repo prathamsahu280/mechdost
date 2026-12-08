@@ -924,4 +924,14 @@ export const ADMIN_SECTION_PHRASES: Readonly<Record<string, readonly string[]>> 
   chatbot: ['chatbot', 'assistant answers', 'faq answers'],
   garage: ['garage admin', 'odometer flags', 'garage parts'],
   ustaad: ['ustaad admin', 'mechanic network admin', 'moderation', 'network analytics'],
+  // My account (founder 2026-12-08): the staff member's own profile, password and devices.
+  account: [
+    'my account',
+    'my profile',
+    'change password',
+    'my devices',
+    'sign out devices',
+    'my roles',
+    'mera khata',
+  ],
 };
