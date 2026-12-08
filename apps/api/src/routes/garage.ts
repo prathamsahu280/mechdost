@@ -18,6 +18,7 @@ import {
   getReminderPrefs,
   listGarage,
   listGarageFull,
+  listOwnVehiclePhotos,
   paperForUpload,
   paperPhotoMedia,
   putReminderPrefs,
@@ -55,6 +56,7 @@ import { signPhotoUrl, verifyPhotoUrl } from '../photos/url-token';
 import type { RateRule } from '../rate-limit/limiter';
 import type { AppDeps, AppEnv } from '../types';
 import { validationHook } from '../validation';
+import { ownPhotoDto, vehiclePhotoStore } from './vehicle-photos';
 import { errorResponses, ErrorSchema } from './schemas';
 
 /**
@@ -416,7 +418,20 @@ export function garageRoutes(deps: AppDeps, cache: SessionCache) {
       const vehicles = await listGarageFull(deps.db, user(c), today());
       const vehiclePhotos = await globalFlagSetting(deps.db, 'garage.vehicle_photos_enabled');
       const bayLightCord = await globalFlagSetting(deps.db, 'garage.bay_light_cord');
-      return c.json({ vehicles, vehiclePhotos, bayLightCord }, 200);
+      // Owner photos (2026-12-08): one more read for every vehicle at once, only when the switch is on and links can
+      // be signed (keyring + a photo store); otherwise no own photo is shown.
+      const ownOn = await globalFlagSetting(deps.db, 'garage.own_photos_enabled');
+      const canSign = deps.keyring && vehiclePhotoStore(deps) ? deps.keyring : null;
+      const own = ownOn && canSign ? await listOwnVehiclePhotos(deps.db, user(c)) : [];
+      const byVehicle = new Map(own.map((r) => [r.vehicleId, r]));
+      const withPhotos = vehicles.map((g) => {
+        const r = byVehicle.get(g.vehicle.id);
+        return r && canSign ? { ...g, vehicle: { ...g.vehicle, ownPhoto: ownPhotoDto(canSign, r) } } : g;
+      });
+      return c.json(
+        { vehicles: withPhotos, vehiclePhotos, bayLightCord, ownPhotos: ownOn && canSign !== null },
+        200,
+      );
     })
     .openapi(aiConsentGet, async (c) => c.json(await getGarageAiConsent(deps.db, user(c)), 200))
     .openapi(aiConsentPut, async (c) =>

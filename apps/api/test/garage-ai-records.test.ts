@@ -24,6 +24,8 @@ const garage = (): GarageDto => ({
     odometerAt: null,
     isPrimary: true,
     version: 1,
+    pictureSource: 'auto',
+    ownPhoto: null,
   },
   score: {
     total: 80,

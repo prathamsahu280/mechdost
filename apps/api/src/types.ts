@@ -22,6 +22,7 @@ import type { AuthHttp } from './auth/keepalive-http';
 import type { Config } from './config';
 import type { SentryIssuesClient } from './monitoring/sentry-issues';
 import type { ProductPhotoStore } from './photos/product-photo-store';
+import type { CutoutProvider } from './photos/cutout';
 import type { PhotoStorage } from './photos/storage';
 import type { PhotoByteCache } from './photos/byte-cache';
 import type { RazorpayGateway } from './payments/razorpay';
@@ -85,6 +86,13 @@ export interface AppDeps {
    * Supabase only through `photoStorage` (tests and older wiring).
    */
   productPhotoStore?: ProductPhotoStore | null;
+  /**
+   * Owner vehicle photos (My Vehicles, 2026-12-08): the private R2 bucket, or the private Supabase bucket when R2 is
+   * not configured; absent → falls back to `photoStorage`; neither → photo routes answer 503 PHOTOS_UNAVAILABLE.
+   */
+  vehiclePhotoStorage?: PhotoStorage | null;
+  /** Cut-out engine for owner vehicle photos; absent = none (`off`, photos are framed). */
+  cutoutProvider?: CutoutProvider;
   /** In-process cache of public product-photo bytes (saves Storage egress); absent = no caching. */
   photoCache?: PhotoByteCache | null;
   /** Read-only Sentry issues for Admin → Errors; null when no read token is configured → "not connected". */

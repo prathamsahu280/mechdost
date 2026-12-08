@@ -18,6 +18,11 @@ export interface R2PhotoConfig {
   accountId: string;
   credentials: SigV4Credentials;
   bucket: string;
+  /**
+   * Stored with every object. Default: public for a year (product photos, immutable keys). Private buckets (owner
+   * vehicle photos) pass `private, max-age=0, no-store`.
+   */
+  cacheControl?: string;
   /** Override for tests. */
   endpoint?: string;
 }
@@ -66,7 +71,7 @@ export function r2PhotoStorage(cfg: R2PhotoConfig, fetchImpl: typeof fetch = fet
         headers: {
           'content-type': 'image/webp',
           'content-length': String(body.byteLength),
-          'cache-control': PHOTO_IMMUTABLE_CACHE,
+          'cache-control': cfg.cacheControl ?? PHOTO_IMMUTABLE_CACHE,
           'content-md5': createHash('md5').update(body).digest('base64'),
           'if-none-match': '*',
         },

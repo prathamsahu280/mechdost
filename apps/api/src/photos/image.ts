@@ -1,6 +1,7 @@
 import sharp from 'sharp';
 import { PRODUCT_PHOTO_LQIP_EDGE } from '@mechdost/shared/product-photos';
 import { PHOTO_LARGE_EDGE, PHOTO_MAX_PIXELS, PHOTO_THUMB_EDGE } from '@mechdost/shared/service-photos';
+import { VEHICLE_PHOTO_LARGE_EDGE, VEHICLE_PHOTO_THUMB_EDGE } from '@mechdost/shared/garage';
 import { ApiError } from '../errors';
 
 /**
@@ -49,10 +50,13 @@ async function slot<T>(work: () => Promise<T>): Promise<T> {
 sharp.cache(false);
 sharp.concurrency(2);
 
-/** `largeEdge` overrides the long side of the large copy (My Garage AI sends a model at most 1,568 px). */
+/**
+ * `largeEdge` overrides the long side of the large copy (My Garage AI sends a model at most 1,568 px); `thumbEdge` the
+ * thumbnail's (owner vehicle photos keep a 320 px one for the rail and the picture sheet).
+ */
 export async function processPhoto(
   input: Buffer,
-  opts: { largeEdge?: number } = {},
+  opts: { largeEdge?: number; thumbEdge?: number } = {},
 ): Promise<ProcessedImage> {
   const kind = sniffImage(input);
   if (kind === 'heic') throw new ApiError(422, 'PHOTO_HEIC', 'Please upload JPG or PNG');
@@ -69,13 +73,26 @@ export async function processPhoto(
         .resize(edge(opts.largeEdge ?? PHOTO_LARGE_EDGE))
         .webp({ quality: 80 })
         .toBuffer({ resolveWithObject: true });
-      const thumb = await base().resize(edge(PHOTO_THUMB_EDGE)).webp({ quality: 72 }).toBuffer();
+      const thumb = await base()
+        .resize(edge(opts.thumbEdge ?? PHOTO_THUMB_EDGE))
+        .webp({ quality: 72 })
+        .toBuffer();
       return { large: large.data, thumb, width: large.info.width, height: large.info.height };
     } catch (err) {
       if (err instanceof ApiError) throw err;
       throw new ApiError(422, 'PHOTO_UNREADABLE', 'The photo could not be read');
     }
   });
+}
+
+/**
+ * The owner's own vehicle photo (My Vehicles, founder 2026-12-08): the same gate as every picture (first bytes decide
+ * the type; JPEG, PNG and WebP only; HEIC refused with a clear message; pixel bomb limit; EXIF orientation applied,
+ * then every tag, GPS included, dropped by the WebP re-encode). Large 1280 px and a 320 px thumbnail; the original is
+ * never kept.
+ */
+export function processVehiclePhoto(input: Buffer): Promise<ProcessedImage> {
+  return processPhoto(input, { largeEdge: VEHICLE_PHOTO_LARGE_EDGE, thumbEdge: VEHICLE_PHOTO_THUMB_EDGE });
 }
 
 export interface ProcessedProductImage {
