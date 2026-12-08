@@ -177,6 +177,12 @@ export const OPERATIONAL_SETTINGS = {
    */
   'garage.bay_light_cord': { kind: 'boolean', default: true, globalOnly: true },
   /*
+   * Owners add their own vehicle photo in My Vehicles (founder 2026-12-08). Off: no "Add your photo" anywhere, the
+   * garage answer carries no own photo (files stay stored; switching on shows them again). Staff hide single photos
+   * in Admin → My Garage → Owner photos.
+   */
+  'garage.own_photos_enabled': { kind: 'boolean', default: true, globalOnly: true },
+  /*
    * "Verified since {year}" chip on workshop cards and pages (founder 2026-12-03, research idea 7). Off: the public
    * workshop answers carry no year and the cards show "Location checked" as before.
    */

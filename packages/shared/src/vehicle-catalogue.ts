@@ -128,18 +128,41 @@ interface Searchable {
   popular: boolean;
 }
 
-/** How well one candidate text matches the query (higher is better, 0 = no match). */
-function scoreText(text: string, q: string, qKey: string): number {
+/** A candidate text prepared once (normalised, joined, words, sound key), so a list is scored without redoing it. */
+export interface PreparedVehicleText {
+  t: string;
+  joined: string;
+  words: string[];
+  key: string;
+}
+
+export function prepareVehicleText(text: string): PreparedVehicleText {
   const t = normaliseVehicleText(text);
+  return { t, joined: t.replace(/ /g, ''), words: t.split(' '), key: t.length > 0 ? vehicleSoundKey(t) : '' };
+}
+
+/** A query prepared once (`q` normalised). */
+export interface PreparedVehicleQuery {
+  q: string;
+  joined: string;
+  key: string;
+}
+
+export function prepareVehicleQuery(query: string): PreparedVehicleQuery {
+  const q = normaliseVehicleText(query);
+  return { q, joined: q.replace(/ /g, ''), key: vehicleSoundKey(q) };
+}
+
+/** How well one prepared candidate text matches the prepared query (higher is better, 0 = no match). */
+export function scorePreparedText(p: PreparedVehicleText, pq: PreparedVehicleQuery): number {
+  const { t, joined: joinedT, key: tKey } = p;
+  const { q, joined: joinedQ, key: qKey } = pq;
   if (t.length === 0) return 0;
   if (t === q) return 100;
-  const joinedT = t.replace(/ /g, '');
-  const joinedQ = q.replace(/ /g, '');
   if (joinedT === joinedQ) return 95;
   if (t.startsWith(q) || joinedT.startsWith(joinedQ)) return 85;
-  if (t.split(' ').some((w) => w.startsWith(q))) return 75;
+  if (p.words.some((w) => w.startsWith(q))) return 75;
   if (q.length >= 2 && joinedT.includes(joinedQ)) return 60;
-  const tKey = vehicleSoundKey(t);
   if (qKey.length >= 2 && tKey.length > 0) {
     if (tKey === qKey) return 55;
     if (tKey.startsWith(qKey) && qKey.length >= 3) return 50;
@@ -147,8 +170,7 @@ function scoreText(text: string, q: string, qKey: string): number {
   // Typos: compare the query with each word (and the whole name) by edit distance.
   if (joinedQ.length >= 4) {
     const allowed = joinedQ.length >= 7 ? 2 : 1;
-    const words = [joinedT, ...t.split(' ')];
-    for (const w of words) {
+    for (const w of [joinedT, ...p.words]) {
       const cut = w.slice(0, Math.max(joinedQ.length, 1) + allowed);
       if (editDistance(joinedQ, w, allowed) <= allowed || editDistance(joinedQ, cut, allowed) <= allowed) {
         return 40;
@@ -160,12 +182,11 @@ function scoreText(text: string, q: string, qKey: string): number {
 
 /** Best score of an item over its name, Hindi name and aliases. */
 export function scoreVehicleItem(item: Searchable, query: string): number {
-  const q = normaliseVehicleText(query);
-  if (q.length === 0) return 1;
-  const qKey = vehicleSoundKey(q);
+  const pq = prepareVehicleQuery(query);
+  if (pq.q.length === 0) return 1;
   let best = 0;
   for (const text of [item.name, item.nameHi ?? '', ...item.aliases]) {
-    best = Math.max(best, scoreText(text, q, qKey));
+    best = Math.max(best, scorePreparedText(prepareVehicleText(text), pq));
     if (best >= 100) break;
   }
   return best;

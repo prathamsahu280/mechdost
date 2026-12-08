@@ -71,6 +71,7 @@
     "./vehicles": "./src/vehicles.ts",
     "./vehicle-catalogue": "./src/vehicle-catalogue.ts",
     "./vehicle-catalogue-api": "./src/vehicle-catalogue-api.ts",
+    "./vehicle-index": "./src/vehicle-index.ts",
     "./garage": "./src/garage/index.ts",
     "./garage/notice-words": "./src/garage/notice-words.ts",
     "./garage/codes": "./src/garage/codes.ts",
