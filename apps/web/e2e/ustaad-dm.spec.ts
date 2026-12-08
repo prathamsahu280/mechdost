@@ -20,6 +20,15 @@ const PNG = Buffer.from(
 
 async function signIn(page: Page) {
   await page.route(/^https?:\/\/(?!localhost[:/])/, (route) => route.abort());
+  // Port-proof consent: the storage fixture is for localhost:3100 only, and on any other port the banner covered the
+  // composer's Voice button on desktop (T-SMALLTOUCH-1205).
+  await page.addInitScript(() => {
+    if (window.localStorage.getItem('mechdost-consent') === null)
+      window.localStorage.setItem(
+        'mechdost-consent',
+        JSON.stringify({ analytics: false, version: '2026-11-14', at: '2026-11-01T00:00:00.000Z' }),
+      );
+  });
   await page.goto('/login');
   await page.getByLabel('Mobile number or email').fill(ADMIN);
   await page.getByLabel('Password', { exact: true }).fill(DEMO_PASSWORD);
@@ -135,7 +144,9 @@ test.describe('Ustaad messages (D2 web)', () => {
     await page.getByLabel('Photo caption').fill('Yeh dekho');
     await page.getByRole('button', { name: 'Send', exact: true }).click();
     await expect(convo.getByText('Yeh dekho')).toBeVisible();
-    await expect(convo.getByRole('img', { name: 'Photo in the chat' }).last()).toBeVisible();
+    // A photo in the conversation is one button that opens the full-screen viewer (d612e1fb, founder 2026-12-01); the
+    // picture inside is decorative (alt="") because the button names it.
+    await expect(convo.getByRole('button', { name: 'Open photo' }).last()).toBeVisible();
     await shots(page, 'thread', SURESH_THREAD);
   });
 
@@ -150,7 +161,7 @@ test.describe('Ustaad messages (D2 web)', () => {
 
   test('More: mute notices, report with a reason, block and unblock', async ({ page }) => {
     await page.goto(ANIL_THREAD);
-    await expect(page.getByRole('img', { name: 'Photo in the chat' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Open photo' })).toBeVisible();
     const more = page.getByRole('button', { name: 'More', exact: true });
     await more.click();
     await expect(more).toHaveAttribute('aria-expanded', 'true');
@@ -219,6 +230,7 @@ test.describe('Ustaad My network and Discover (D2 web)', () => {
 
   test('My network: tabs, remove a follower, accept and withdraw requests, unblock; axe clean', async ({
     page,
+    isMobile,
   }) => {
     await page.goto('/ustaad/network');
     await expect(page.getByRole('heading', { level: 1, name: 'My network' })).toBeVisible();
@@ -260,8 +272,24 @@ test.describe('Ustaad My network and Discover (D2 web)', () => {
     await expectSameDocument(page);
 
     // The cooldown after a withdrawn request comes back as words on Discover (moved to in the same document: the
-    // sample data lives in memory).
-    await page.getByRole('link', { name: 'Discover' }).first().click();
+    // sample data lives in memory). From 1024 px the rail has Discover; on phones the dock has no Discover tab (Home ·
+    // Ask · Create · Jobs · Me, founder Q-UI-1), so the way is Home → More → Discover.
+    if (isMobile) {
+      await page
+        .getByRole('navigation', { name: 'Mechanic Network sections' })
+        .getByRole('link', { name: 'Home' })
+        .click();
+      await page.getByRole('button', { name: 'More', exact: true }).click();
+      await page
+        .getByRole('dialog', { name: 'More in the network' })
+        .getByRole('link', { name: 'Discover' })
+        .click();
+    } else {
+      await page
+        .getByRole('navigation', { name: 'Mechanic Network sections' })
+        .getByRole('link', { name: 'Discover' })
+        .click();
+    }
     await expect(page.getByRole('heading', { level: 1, name: 'Discover' })).toBeVisible();
     await page.getByLabel('Search name, area or work').fill('vikas');
     await page.getByRole('button', { name: 'Search', exact: true }).click();

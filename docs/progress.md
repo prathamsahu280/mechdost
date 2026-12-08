@@ -11,6 +11,28 @@ to the real database. Next (lead): merge, deploy (worker + API), then snapshot `
 later; then pick settings/content/template reads by their query texts, and decide on a NOTIFY trigger for
 `notification_outbox` (would let the 2 s dispatcher tick become 15 s).
 
+## 2026-12-08 - Three pre-existing Mechanic Network bugs fixed (branch `worktree-agent-a50e1fa0ec065c110`)
+
+1. **Home 444 px wide at 390 px** (and 320 px). Root cause: the Home column `grid min-w-0 gap-5` had no column
+   template, so its implicit `auto` track grew to the stories `section`'s min-content (a sideways-scrolling row of
+   5 × 76 px tiles = 428 px). Fix: `grid-cols-[minmax(0,1fr)]` (`app/[locale]/ustaad/page.tsx`). Second cause, only in a
+   narrow desktop window (400 % zoom case, 407 px at 320 px): the story buttons' absolutely placed `sr-only` labels
+   escaped the unpositioned scroller; fix `relative` on the row (`components/ustaad/feed/story-row.tsx`). No
+   `overflow-x: hidden` anywhere. Other network pages measured fine at 320/390.
+2. **`e2e/ustaad-shell.spec.ts` (8 red)**: rewritten to the current rules (signed out: Home = placeholder with "Apply as
+   a mechanic", other pages = "page not found"; customer = placeholder + entry card; staff = shell + "Staff preview"
+   note; privacy "Last updated: 28 November 2026"; Hindi उस्ताद अड्डा headings) plus a new "no sideways scroll" block
+   (320/360/390, signed in on 7 pages + signed out, en + hi, both projects). Real product drift found and fixed: the
+   client gate showed "page not found" on the signed-out Home in demo builds and with a stale hint cookie, against spec
+   23 § 4a-bis → pure rule `ustaadGateView` (`lib/ustaad/gate-view.ts`, unit test `test/ustaad-gate-view.test.ts`),
+   placeholder in the Home's page frame. Recommendation: add this spec to CI's e2e list (~1.5 min, guards access +
+   reflow).
+3. **`e2e/ustaad-dm.spec.ts` (5 red)**: stale. Chat photos are a button "Open photo" with `alt=""` since d612e1fb; on
+   phones the dock has no Discover (founder Q-UI-1), so the test goes Home → More → Discover; consent set in
+   `addInitScript` (port-proof; on other ports the banner covered the Voice button).
+
+Docs: spec 23 § 4a-bis + § 20 (AT-REFLOW-1, AT-GATE-1), website-testing + advisor learnings. Not pushed.
+
 ## 2026-12-08 - Founder batch: join bug, returns wording, Hunar Points, Ustaad Adda, five levels, leaderboards, Ustaad of the Month, voice first (DONE overnight; credit held for the founder)
 
 Work moved to the new PC (Lenovo) on 2026-12-08; Supabase MCP re-authorised. Decisions: docs/decisions.md 2026-12-08.

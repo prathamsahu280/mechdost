@@ -224,7 +224,11 @@ describe('/ustaad answers the preview (not a 404) for a signed-out visitor', () 
 
   it('open network: the gate asks signed-out visitors with the same preview', () => {
     const layout = read('../src/app/[locale]/ustaad/layout.tsx');
-    expect(layout).toMatch(/const signIn = <UstaadSignedOutPreview/);
+    // Open: the preview itself; staff preview: the same preview in the Home's page frame (the gate draws it only on the
+    // Home, bug 2026-12-08).
+    expect(layout).toMatch(
+      /const signIn =\s*access === 'open' \? \(\s*<UstaadSignedOutPreview locale=\{locale\} \/>\s*\) : \(\s*<div[^>]*>\s*<UstaadSignedOutPreview/,
+    );
   });
 
   it('the server rule is unchanged: only the staff preview without the hint', () => {
