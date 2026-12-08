@@ -33,21 +33,21 @@
     "photos:copy-to-r2": "tsx --env-file-if-exists=../../.env src/cli/photos-copy-to-r2.ts"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "1.14.0",
+    "@anthropic-ai/sdk": "1.17.0",
     "@fontsource/dm-sans": "5.3.0",
     "@fontsource/manrope": "5.3.0",
     "@fontsource/noto-sans-devanagari": "5.3.0",
     "@hono/node-server": "2.1.11",
-    "@hono/zod-openapi": "1.6.3",
+    "@hono/zod-openapi": "1.6.4",
     "@mechdost/db": "workspace:*",
     "@mechdost/shared": "workspace:*",
-    "@sentry/node": "11.18.0",
+    "@sentry/node": "11.23.0",
     "@upstash/redis": "1.41.1",
     "firebase-admin": "14.5.1",
     "hono": "4.13.23",
-    "maxmind": "5.1.0",
+    "maxmind": "5.1.1",
     "pdfkit": "0.21.0",
-    "sharp": "0.35.5",
+    "sharp": "0.35.6",
     "zod": "4.6.7"
   },
   "devDependencies": {

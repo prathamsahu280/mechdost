@@ -48,12 +48,12 @@
   "dependencies": {
     "@mechdost/shared": "workspace:*",
     "drizzle-orm": "^0.45.4",
-    "postgres": "^3.4.9",
+    "postgres": "^3.4.10",
     "uuid": "^14.0.0"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "0.6.0",
-    "@electric-sql/pglite-postgis": "0.3.0",
+    "@electric-sql/pglite": "0.6.1",
+    "@electric-sql/pglite-postgis": "0.3.1",
     "@types/node": "^22.19.0",
     "drizzle-kit": "^0.31.11",
     "tsx": "^4.21.0",
