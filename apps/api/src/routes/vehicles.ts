@@ -7,6 +7,7 @@ import {
   listCatalogueMakes,
   listCatalogueModels,
   listCustomVehicles,
+  listVehicleIndex,
   saveVehicleMake,
   saveVehicleModel,
 } from '@mechdost/db/repo';
@@ -26,8 +27,11 @@ import {
   CatalogueMakeListDto,
   CatalogueModelListDto,
   VehicleMakesQuery,
+  VehicleIndexDto,
   VehicleModelsQuery,
 } from '@mechdost/shared/vehicle-catalogue-api';
+import type { VehicleIndexItem } from '@mechdost/shared/vehicle-index';
+import { z } from '@hono/zod-openapi';
 import type { SessionCache } from '../auth/session-cache';
 import { authenticate, requirePermission, requireVerified } from '../middleware/auth';
 import { rateLimit, RATE_RULES } from '../middleware/rate-limit';
@@ -52,6 +56,8 @@ import { body, conflict, json } from './service-schemas';
 export const VEHICLES_RATE: RateRule = { name: 'vehicles_ip', limit: 120, windowSeconds: 60 };
 const PUBLIC_CACHE = 'public, max-age=300, stale-while-revalidate=600';
 const LOCAL_TTL_MS = 120_000;
+/** The index changes rarely and is ~1,000 rows: a longer browser/CDN life, refreshed in the background for an hour. */
+const INDEX_CACHE = 'public, max-age=300, stale-while-revalidate=3600';
 
 const meta = { tags: ['vehicles'] };
 const adminMeta = { tags: ['vehicles-admin'], security: [{ bearerAuth: [] }] };
@@ -72,6 +78,19 @@ const models = createRoute({
   summary: 'Models of one make and type, popular first, with years and fuels (vehicle picker)',
   request: { query: VehicleModelsQuery },
   responses: { 200: json(CatalogueModelListDto, 'Models'), ...errorResponses },
+});
+
+const indexRoute = createRoute({
+  ...meta,
+  method: 'get',
+  path: '/vehicles/index',
+  summary: 'Every active model with its make, for the one-search "Add vehicle" (ETag; 304 when unchanged)',
+  request: { query: z.object({}).strict() },
+  responses: {
+    200: json(VehicleIndexDto, 'The index'),
+    304: { description: 'Not modified (the If-None-Match ETag is current)' },
+    ...errorResponses,
+  },
 });
 
 const adminMakes = createRoute({
@@ -150,11 +169,21 @@ export function vehiclePublicRoutes(deps: AppDeps) {
   const app = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
   const makeCache = new TtlCache<CatalogueMake[]>(LOCAL_TTL_MS, 3);
   const modelCache = new TtlCache<CatalogueModel[]>(LOCAL_TTL_MS, 500);
+  const indexCache = new TtlCache<{ version: string; items: VehicleIndexItem[] }>(LOCAL_TTL_MS, 1);
   app.use(
     '/vehicles/*',
     rateLimit(deps.rateLimiter, VEHICLES_RATE, (c) => c.get('clientIp')),
   );
   return app
+    .openapi(indexRoute, async (c) => {
+      const index = await indexCache.getOrLoad('all', () => listVehicleIndex(deps.db));
+      const etag = `W/"${index.version}"`;
+      c.header('Cache-Control', INDEX_CACHE);
+      c.header('ETag', etag);
+      const seen = (c.req.header('if-none-match') ?? '').split(',').map((t) => t.trim());
+      if (seen.includes(etag) || seen.includes('*')) return c.body(null, 304);
+      return c.json(index, 200);
+    })
     .openapi(makes, async (c) => {
       const { type } = c.req.valid('query');
       const items = await makeCache.getOrLoad(type, () => listCatalogueMakes(deps.db, type));
