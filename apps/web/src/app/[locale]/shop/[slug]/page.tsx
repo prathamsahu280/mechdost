@@ -19,6 +19,7 @@ import { ItemPlaceholder } from '@/components/ui/item-placeholder';
 import { placeholderKindFor } from '@/lib/item-placeholder';
 import { RecommendationsSection } from '@/components/catalogue/recommendations-section';
 import { SimilarSection, type SimilarItem } from '@/components/catalogue/similar-section';
+import { ProductViewedEvent } from '@/components/catalogue/product-viewed-event';
 import { RecentlyViewedLazy } from '@/components/personalisation/recently-viewed-lazy';
 import { demoSimilar } from '@/lib/catalogue/demo-similar';
 import { recentLabels } from '@/lib/recent-labels';
@@ -190,6 +191,7 @@ export default async function ProductPage({ params }: Props) {
         onRequest: t('sizeOnRequest'),
         outOfStock: t('sizeOutOfStock'),
         delivery: (days) => t('delivery', { days }),
+        deliveryOnOrder: (min, max) => t('deliveryOnOrder', { min, max }),
         askHref: (label) => whatsappLink(t('askAboutMessage', { product: `${fullName} (${label})` })),
       })
     : [];
@@ -446,7 +448,12 @@ export default async function ProductPage({ params }: Props) {
                   )}
                   {availabilityLabel(t, product.availability)}
                 </li>
-                {product.leadDays !== null ? (
+                {product.onOrder ? (
+                  <li className="flex items-center gap-2 text-ink">
+                    <Truck aria-hidden="true" className="size-4 text-muted" />
+                    {t('deliveryOnOrder', { min: product.onOrder.minDays, max: product.onOrder.maxDays })}
+                  </li>
+                ) : product.leadDays !== null ? (
                   <li className="flex items-center gap-2 text-ink">
                     <Truck aria-hidden="true" className="size-4 text-muted" />
                     {t('delivery', { days: product.leadDays })}
@@ -601,6 +608,10 @@ export default async function ProductPage({ params }: Props) {
       ) : null}
 
       {/* Recently viewed (phase 2): records this view and lists the others; a lazy chunk, below everything else. */}
+      <ProductViewedEvent
+        slug={product.slug}
+        offerKind={product.price ? (product.onOrder ? 'on_order' : 'shop') : 'none'}
+      />
       <RecentlyViewedLazy surface="product" locale={locale} labels={recent} currentSlug={product.slug} />
     </Container>
   );

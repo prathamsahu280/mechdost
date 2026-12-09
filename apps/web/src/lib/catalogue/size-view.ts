@@ -28,6 +28,7 @@ export function viewForSize(product: ProductView, sku: string | null | undefined
     pack: chosen.pack,
     availability: buyable ? 'in_stock' : 'on_request',
     leadDays: buyable ? chosen.leadDays : null,
+    onOrder: buyable ? (chosen.onOrder ?? null) : null,
     shippingPaise: buyable ? chosen.shippingPaise : null,
   };
 }

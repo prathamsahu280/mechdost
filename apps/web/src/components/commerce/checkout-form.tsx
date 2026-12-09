@@ -1072,6 +1072,12 @@ export function CheckoutForm() {
         ) : deliveryPaise > 0 ? (
           <p className="mt-3 text-xs text-muted">{cartT('freeDeliveryHint')}</p>
         ) : null}
+        {/* Sell on order (2026-12-09): a part with no shop yet ships after MechDost confirms one. */}
+        {pricing.quote?.groups.some((g) => g.sellOnOrder === true) ? (
+          <p className="mt-3 text-xs text-muted">
+            {cartT('sellOnOrderNote', { days: Math.max(...pricing.quote.groups.map((g) => g.leadDays)) })}
+          </p>
+        ) : null}
       </aside>
     </div>
   );

@@ -14,6 +14,8 @@ export interface SizeText {
   onRequest: string;
   outOfStock: string;
   delivery: (days: number) => string;
+  /** Sell on order (2026-12-09): "Ships after confirmation, usually N-M days". */
+  deliveryOnOrder: (min: number, max: number) => string;
   askHref: (label: string) => string;
 }
 
@@ -38,7 +40,14 @@ export function sizeOptions(variants: readonly VariantView[], text: SizeText): S
       unitText: unit ? text.unit(unit.per, unit.paise) : null,
       mrpOnlyText: !hasPrice && v.mrpPaise !== null && v.mrpPaise > 0 ? text.mrpOnly(v.mrpPaise) : null,
       availabilityText: hasPrice ? text.inStock : v.priceOnRequest ? text.onRequest : text.outOfStock,
-      deliveryText: hasPrice && v.leadDays !== null ? text.delivery(v.leadDays) : null,
+      deliveryText: !hasPrice
+        ? null
+        : v.onOrder
+          ? text.deliveryOnOrder(v.onOrder.minDays, v.onOrder.maxDays)
+          : v.leadDays !== null
+            ? text.delivery(v.leadDays)
+            : null,
+      onOrder: hasPrice && v.onOrder != null,
       askHref: text.askHref(v.label),
     };
   });
