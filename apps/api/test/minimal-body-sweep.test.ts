@@ -44,8 +44,14 @@ function gen(input: Json, depth = 0): unknown {
     const merged: Json = {};
     for (const part of schema.allOf as Json[]) {
       const p = resolve(part);
-      merged.properties = { ...(merged.properties as Json), ...(p.properties as Json) };
-      merged.required = [...((merged.required as string[]) ?? []), ...((p.required as string[]) ?? [])];
+      merged.properties = {
+        ...(merged.properties as Json | undefined),
+        ...(p.properties as Json | undefined),
+      };
+      merged.required = [
+        ...((merged.required as string[] | undefined) ?? []),
+        ...((p.required as string[] | undefined) ?? []),
+      ];
       merged.type ??= p.type;
     }
     return gen({ ...merged, type: merged.type ?? 'object' }, depth + 1);
@@ -57,7 +63,9 @@ function gen(input: Json, depth = 0): unknown {
     return gen(first, depth + 1);
   }
   const rawType = schema.type;
-  const type = Array.isArray(rawType) ? (rawType.find((t) => t !== 'null') ?? 'null') : rawType;
+  const type = Array.isArray(rawType)
+    ? ((rawType as unknown[]).find((t) => t !== 'null') ?? 'null')
+    : rawType;
   switch (type) {
     case 'string': {
       if (typeof schema.pattern === 'string') throw new Unbuildable(`pattern ${schema.pattern}`);
@@ -158,7 +166,10 @@ describe('minimal valid body never gives a 500 (every mutating route, three call
       for (const method of METHODS) {
         const op = ops[method];
         if (!op) continue;
-        const params = [...((ops.parameters as Json[]) ?? []), ...((op.parameters as Json[]) ?? [])];
+        const params = [
+          ...((ops.parameters as Json[] | undefined) ?? []),
+          ...((op.parameters as Json[] | undefined) ?? []),
+        ];
         const content = (op.requestBody as { content?: Record<string, { schema?: Json }> } | undefined)
           ?.content;
         let body: string | undefined;
@@ -190,9 +201,6 @@ describe('minimal valid body never gives a 500 (every mutating route, three call
         }
       }
     }
-    console.log(
-      `minimal-body sweep: ${swept} calls, ${unbuildable.length} routes skipped (body not buildable)`,
-    );
     expect(swept).toBeGreaterThan(300);
     expect(failures).toEqual([]);
     // The skipped routes are covered by their own tests; a growing list is a prompt to teach the generator more.

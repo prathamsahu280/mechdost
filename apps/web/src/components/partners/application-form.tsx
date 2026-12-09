@@ -51,14 +51,18 @@ function WorkshopSupportHandoff() {
           href={links.whatsapp}
           target="_blank"
           rel="noopener noreferrer"
-          onClick={() => track('click', { id: 'partner_application_garage_whatsapp', path: path() })}
+          onClick={() => {
+            track('click', { id: 'partner_application_garage_whatsapp', path: path() });
+          }}
           className={`${link} bg-accent text-white`}
         >
           {t('garageSupportWhatsapp')}
         </a>
         <a
           href={links.tel}
-          onClick={() => track('click', { id: 'partner_application_garage_call', path: path() })}
+          onClick={() => {
+            track('click', { id: 'partner_application_garage_call', path: path() });
+          }}
           className={`${link} border border-input-border text-ink`}
         >
           {t('garageSupportCall')}

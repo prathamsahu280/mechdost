@@ -3142,3 +3142,10 @@ Built per the founder's rulings (spec 01 "My Garage v4", decisions 2026-11-29): 
 
 - Founder iPhone "Sign-in isn't working right now" on Send code = `auth/invalid-recaptcha-token` (unmapped). Fixed: mapped to the bot-check message, one automatic retry with a new verifier (`auth_code_retry` event), warm verifier dropped after 90 s. See decisions 2026-12-01 and `apps/web/src/lib/auth/phone-send.ts`.
 - Console side (not code): phone enforcement ENFORCE and toll-fraud block at 0.5 are being relaxed by the lead/founder. Verify on a real iPhone after deploy by comparing `auth_code_retry` with `auth_code_failed`.
+
+## 2026-12-09 - Audit follow-up builder (branch `worktree-agent-acac34b0a65b80586`, not pushed)
+
+Fixed from the audit: workshop form honest in real mode (C2), rate-limit refunds (H3), Ustaad leave under a restriction
+(H4), support "Account deletion" option (H5), pg codes to 422 (H6), version cap, NUL guard, garage dates, checkout and
+delivery messages. Gates added: minimal-body sweep, form-options-match-API. Decision "Audit ... 500 class closed" in
+`docs/decisions.md`. Open: Q111 (workshop application API), follow-ups in `docs/questions-for-user.md`.

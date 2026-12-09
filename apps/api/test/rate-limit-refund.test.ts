@@ -18,7 +18,7 @@ function appWith(limiter: MemoryRateLimiter) {
     '/mw',
     rateLimitRefunding(limiter, RULE, () => 'k'),
   );
-  app.post('/mw', async (c) => {
+  app.post('/mw', (c) => {
     const mode = c.req.query('mode');
     if (mode === 'invalid') throw new ApiError(422, 'INVALID_INPUT', 'bad');
     if (mode === 'boom') throw new Error('db');
