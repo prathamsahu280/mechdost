@@ -54,7 +54,7 @@ afterAll(async () => {
 describe('server cart', () => {
   it('starts empty and creates the one active cart on first write', async () => {
     const u = await user();
-    expect(await getCart(t(), u, 'en')).toEqual({ lines: [], dropped: [], version: 0 });
+    expect(await getCart(t(), u, 'en')).toEqual({ lines: [], dropped: [], capped: [], version: 0 });
     await replaceCart(t(), u, [{ sku: skus[0]!, qty: 2 }]);
     await replaceCart(t(), u, [{ sku: skus[0]!, qty: 3 }]);
     const carts = await db.select().from(s.carts).where(eq(s.carts.userId, u));
@@ -79,7 +79,15 @@ describe('server cart', () => {
     const u = await user();
     const hi = await replaceCart(t(), u, [{ sku: 'CAS-ACT4T-0900', qty: 1 }], 'hi');
     expect(hi.lines[0]).toMatchObject({ sku: 'CAS-ACT4T-0900', qty: 1 });
-    expect(Object.keys(hi.lines[0]!).sort()).toEqual(['brand', 'name', 'qty', 'sku', 'slug']);
+    expect(Object.keys(hi.lines[0]!).sort()).toEqual([
+      'available',
+      'brand',
+      'name',
+      'qty',
+      'sku',
+      'slug',
+      'status',
+    ]);
   });
 
   it('merge takes the larger quantity, is idempotent, and drops what cannot be sold', async () => {
