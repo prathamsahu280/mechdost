@@ -62,6 +62,7 @@ export * from './catalogue-admin';
 export * from './catalogue-variants';
 export * from './catalogue-create';
 export * from './shop-inventory';
+export * from './shop-bulk-list';
 export * from './events';
 export * from './settings-admin';
 export * from './whatsapp-ai';
