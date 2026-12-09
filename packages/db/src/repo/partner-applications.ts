@@ -237,7 +237,19 @@ async function isDuplicateGstin(
     )
     .limit(1);
   if (app) return true;
-  const [shop] = await tx.select({ id: shops.id }).from(shops).where(eq(shops.gstin, gstNumber)).limit(1);
+  // The shop that approving this very application created carries the same GSTIN: it is not a duplicate.
+  const [own] = exceptId
+    ? await tx
+        .select({ shopId: partnerApplications.convertedShopId })
+        .from(partnerApplications)
+        .where(eq(partnerApplications.id, exceptId))
+        .limit(1)
+    : [];
+  const [shop] = await tx
+    .select({ id: shops.id })
+    .from(shops)
+    .where(and(eq(shops.gstin, gstNumber), own?.shopId ? sql`${shops.id} <> ${own.shopId}` : undefined))
+    .limit(1);
   return shop !== undefined;
 }
 

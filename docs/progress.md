@@ -1,3 +1,11 @@
+## 2026-12-09 - fix: false "GSTIN already on another application or shop" after approval
+
+Root cause: `isDuplicateGstin` (packages/db/src/repo/partner-applications.ts) excluded the application itself but
+matched shops by GSTIN with no exclusion, so the shop that approving the application created (linked by
+`partner_applications.converted_shop_id`) flagged its own application. Fix: exclude that linked shop. Submit-time check
+(exceptId null, new application has no shop) unaffected; `gstinHeldElsewhere` already excluded the own shop. Tests in
+`packages/db/test/partner-applications.test.ts` (own shop not duplicate; twin application and a foreign shop still flag).
+
 ## 2026-12-09 01:00 IST - LIVE: egress pass 3 + WhatsApp search fix (269d8f88)
 
 Deployed 269d8f88 (CI + Deploy green, checked live): public API cache on (public_cache log: hits rising, 0 Redis
