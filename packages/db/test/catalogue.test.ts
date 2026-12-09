@@ -159,6 +159,9 @@ describe('prices', () => {
       netQuantity: null,
       shippingPaise: 4000,
       leadDays: 2,
+      kind: 'shop',
+      leadDaysMin: null,
+      leadDaysMax: null,
     });
     expect(page.place).toEqual({ cityId: F.raipur, cityCode: 'RPR', pincode: '492001', pincodeKnown: true });
   });

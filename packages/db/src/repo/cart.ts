@@ -6,6 +6,7 @@ import {
   type CartLineInput,
   type ServerCart,
 } from '@mechdost/shared/cart-api';
+import { OPERATIONAL_SETTINGS } from '@mechdost/shared/settings';
 import { auditLog, cartItems, carts, orderGroups, orderItems, orders, users } from '../schema';
 import { uuidv7 } from '../schema/_common';
 import { ConflictError, NotFoundError, pgCode, ValidationError } from './errors';
@@ -14,6 +15,8 @@ import { recordServerEvent } from './events';
 import { localized } from './localized';
 import type { Tx } from './orders';
 import { rowsOf } from './sql-rows';
+
+const SELL_ON_ORDER_DEFAULT = OPERATIONAL_SETTINGS['catalogue.sell_on_order_enabled'].default;
 
 /**
  * The signed-in customer's server cart (spec 03 "Server cart", design 2026-11-15 item 3). Every function takes the
@@ -81,16 +84,32 @@ const reasonOf = (r: Resolved): CartDropReason => (r.variantId === null ? 'unkno
 async function availability(tx: Tx, variantIds: readonly string[]): Promise<Map<string, number>> {
   const out = new Map<string, number>();
   if (variantIds.length === 0) return out;
-  const rows = rowsOf<{ variant_id: string; free: unknown }>(
+  // One round trip for any number of packs (the reorder test pins that). `free` is the most one shop can deliver now;
+  // `on_order` marks a pack sellable on order (founder 2026-12-09): a city price at or below its MRP with the switch on
+  // for that city. It only counts when no shop has free stock, so a real offer always wins.
+  const rows = rowsOf<{ variant_id: string; free: unknown; on_order: boolean }>(
     await tx.execute(sql`
-      select si.variant_id, max(si.on_hand - si.reserved) as free
-      from shop_inventory si join shops s on s.id = si.shop_id
-      where si.variant_id in (select (jsonb_array_elements_text(${JSON.stringify(variantIds)}::jsonb))::uuid)
-        and si.active and not si.admin_blocked and s.status = 'approved' and s.gst_status = 'registered'
-        and not (s.busy and (s.busy_until is null or s.busy_until > now()))
-      group by si.variant_id`),
+      select v.id as variant_id,
+        (select max(si.on_hand - si.reserved)
+          from shop_inventory si join shops s on s.id = si.shop_id
+          where si.variant_id = v.id and si.active and not si.admin_blocked and s.status = 'approved'
+            and s.gst_status = 'registered' and not (s.busy and (s.busy_until is null or s.busy_until > now()))) as free,
+        (v.status = 'active' and v.mrp_paise is not null and exists (
+          select 1 from admin_prices ap
+          where ap.variant_id = v.id and ap.pincode is null and ap.selling_paise <= v.mrp_paise
+            and coalesce(
+              (select st.value from settings st where st.key = 'catalogue.sell_on_order_enabled' and st.city_id = ap.city_id),
+              (select st.value from settings st where st.key = 'catalogue.sell_on_order_enabled' and st.city_id is null),
+              to_jsonb(${SELL_ON_ORDER_DEFAULT}::boolean)
+            ) = 'true'::jsonb)) as on_order
+      from product_variants v
+      where v.id in (select (jsonb_array_elements_text(${JSON.stringify(variantIds)}::jsonb))::uuid)`),
   );
-  for (const r of rows) out.set(r.variant_id, Math.max(0, Number(r.free)));
+  for (const r of rows) {
+    const free = Math.max(0, Number(r.free ?? 0));
+    if (free > 0) out.set(r.variant_id, free);
+    else if (r.on_order) out.set(r.variant_id, CART_MAX_QTY);
+  }
   return out;
 }
 

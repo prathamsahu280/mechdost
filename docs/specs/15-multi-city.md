@@ -149,3 +149,8 @@ Founder: "we need to keep the mechdost open to all pincodes man so we can start 
 - **Not opened:** bulk quotes, COD requests, partner and mechanic applications, shop coverage and the admin PIN list
   (all city-joined, so a remote PIN is refused or absent there, as before).
 - **Tests:** `packages/db/test/open-chhattisgarh.test.ts`, `open-chhattisgarh-services.test.ts`.
+
+- **Free delivery (founder 2026-12-09: "No, always charge Rs 40 courier").** The free-delivery threshold never waives the
+  courier charge of a remote PIN; local PINs keep it. See spec 03.
+- **Saved addresses** in a courier PIN show as deliverable with the courier window while `orders.remote_pincodes_enabled` is
+  on (`listAddresses` asks `pinDelivery`, the same answer as the form and checkout); off, they read "not served" again.

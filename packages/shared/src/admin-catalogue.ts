@@ -130,7 +130,29 @@ export const AdminPriceBoard = z.object({
     }),
   ),
 });
-export const AdminPriceSaved = z.object({ version: z.number().int() });
+export const AdminPriceSaved = z.object({
+  version: z.number().int(),
+  /** Saved with no shop to price against: orderable as sell on order (2026-12-09). Absent from an older API. */
+  sellOnOrder: z.boolean().optional(),
+});
+
+/** Admin → Catalogue → Sell on order: the prices orderable only because no shop can sell the pack now (paged). */
+export const SellOnOrderPrices = z.object({
+  items: z.array(
+    z.object({
+      id: z.string(),
+      sku: z.string(),
+      product: z.string(),
+      productHi: z.string().nullable(),
+      brand: z.string(),
+      mrpPaise: z.number().int(),
+      pricePaise: z.number().int(),
+      pincode: z.string().nullable(),
+      updatedAt: z.string(),
+    }),
+  ),
+  nextCursor: z.string().nullable(),
+});
 /** `DELETE` answers 204 with no body. */
 export const NoContent = z.null();
 

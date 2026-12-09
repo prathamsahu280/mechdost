@@ -97,6 +97,7 @@ const Quote = z
         totalPaise: z.number().int().nullable(),
         group: z.number().int().nullable(),
         issue: z.enum(['unavailable', 'insufficient_stock']).nullable(),
+        sellOnOrder: z.boolean(),
         available: z.number().int().nullable(),
         /** The product's cover photo (catalogue card pick, cart photo 2026-12-07); null = none. */
         photo: z
@@ -112,6 +113,7 @@ const Quote = z
         taxPaise: z.number().int(),
         totalPaise: z.number().int(),
         leadDays: z.number().int(),
+        sellOnOrder: z.boolean(),
       }),
     ),
     subtotalPaise: z.number().int(),

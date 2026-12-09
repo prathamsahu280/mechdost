@@ -1,6 +1,6 @@
 {
-  "id": "6a64e30d-71e5-4736-b507-733acd2b0608",
-  "prevId": "bb4c5624-16ff-4426-9366-c088263eb024",
+  "id": "d7129abc-0460-4508-91a9-5ce1ecf94d93",
+  "prevId": "5fc4fe14-6f3c-47cd-9f2a-118814e3310f",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -8130,11 +8130,24 @@
           "notNull": true,
           "default": "'catalogue'"
         },
+        "list_unit_paise": {
+          "name": "list_unit_paise",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
         "cost_ceiling_paise": {
           "name": "cost_ceiling_paise",
           "type": "bigint",
           "primaryKey": false,
           "notNull": false
+        },
+        "sell_on_order": {
+          "name": "sell_on_order",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         }
       },
       "indexes": {
@@ -8207,7 +8220,11 @@
         },
         "order_items_price_source_valid": {
           "name": "order_items_price_source_valid",
-          "value": "\"order_items\".\"price_source\" in ('catalogue','quote')"
+          "value": "\"order_items\".\"price_source\" in ('catalogue','quote','mechanic')"
+        },
+        "order_items_list_unit_mechanic_only": {
+          "name": "order_items_list_unit_mechanic_only",
+          "value": "(\"order_items\".\"list_unit_paise\" is not null) = (\"order_items\".\"price_source\" = 'mechanic') and (\"order_items\".\"list_unit_paise\" is null or \"order_items\".\"list_unit_paise\" > \"order_items\".\"unit_paise\")"
         },
         "order_items_cost_ceiling_quote_only": {
           "name": "order_items_cost_ceiling_quote_only",
@@ -8396,6 +8413,13 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'confirmed'"
+        },
+        "sell_on_order": {
+          "name": "sell_on_order",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         },
         "delivery_mode": {
           "name": "delivery_mode",
@@ -10504,6 +10528,22 @@
             }
           ],
           "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "audit_log_staff_session_expired_uq": {
+          "name": "audit_log_staff_session_expired_uq",
+          "columns": [
+            {
+              "expression": "entity_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"audit_log\".\"action\" = 'auth.staff_session_expired'",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -12712,6 +12752,22 @@
         }
       },
       "indexes": {
+        "partner_applications_one_open_garage_uq": {
+          "name": "partner_applications_one_open_garage_uq",
+          "columns": [
+            {
+              "expression": "applicant_user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"partner_applications\".\"kind\" = 'garage' and \"partner_applications\".\"status\" in ('new','in_review','approved')",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "partner_applications_city_id_index": {
           "name": "partner_applications_city_id_index",
           "columns": [
@@ -13028,7 +13084,7 @@
         },
         "partner_applications_source_valid": {
           "name": "partner_applications_source_valid",
-          "value": "\"partner_applications\".\"source\" in ('public','invite')"
+          "value": "\"partner_applications\".\"source\" in ('public','invite','ustaad')"
         },
         "partner_applications_gst_status_valid": {
           "name": "partner_applications_gst_status_valid",
@@ -13052,7 +13108,7 @@
         },
         "partner_applications_details_for_others": {
           "name": "partner_applications_details_for_others",
-          "value": "\"partner_applications\".\"kind\" in ('seller','delivery_agent') or \"partner_applications\".\"details\" is not null"
+          "value": "\"partner_applications\".\"kind\" in ('seller','delivery_agent','mechanic') or \"partner_applications\".\"details\" is not null"
         },
         "partner_applications_claimed_when_owned": {
           "name": "partner_applications_claimed_when_owned",
@@ -21660,6 +21716,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "r2_stored_at": {
+          "name": "r2_stored_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
         "mime": {
           "name": "mime",
           "type": "text",
@@ -21836,6 +21898,10 @@
         "media_objects_path800_safe": {
           "name": "media_objects_path800_safe",
           "value": "\"media_objects\".\"path800\" is null or \"media_objects\".\"path800\" ~ '^[a-z0-9-]+/[0-9a-f-]{36}/[0-9a-f-]{36}-800[.]webp$'"
+        },
+        "media_objects_r2_product_only": {
+          "name": "media_objects_r2_product_only",
+          "value": "\"media_objects\".\"r2_stored_at\" is null or \"media_objects\".\"owner_kind\" = 'product_photo'"
         }
       },
       "isRLSEnabled": false
@@ -23297,7 +23363,7 @@
         },
         "recommendation_rules_label_hi_script": {
           "name": "recommendation_rules_label_hi_script",
-          "value": "\"recommendation_rules\".\"label_hi\" ~ '[\u0900-\u097f]'"
+          "value": "\"recommendation_rules\".\"label_hi\" ~ '[ऀ-ॿ]'"
         },
         "recommendation_rules_priority_range": {
           "name": "recommendation_rules_priority_range",
@@ -35571,7 +35637,7 @@
         },
         "ustaad_jobs_one_employer": {
           "name": "ustaad_jobs_one_employer",
-          "value": "num_nonnulls(\"ustaad_jobs\".\"workshop_id\", \"ustaad_jobs\".\"trade_account_id\") = 1"
+          "value": "num_nonnulls(\"ustaad_jobs\".\"workshop_id\", \"ustaad_jobs\".\"trade_account_id\") <= 1"
         },
         "ustaad_jobs_experience": {
           "name": "ustaad_jobs_experience",
@@ -43570,6 +43636,18 @@
           "primaryKey": false,
           "notNull": false
         },
+        "staff_ended_at": {
+          "name": "staff_ended_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "staff_ended_reason": {
+          "name": "staff_ended_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "version": {
           "name": "version",
           "type": "integer",
@@ -43692,6 +43770,14 @@
         "user_sessions_prev_key_format": {
           "name": "user_sessions_prev_key_format",
           "value": "\"user_sessions\".\"prev_key_hash\" is null or \"user_sessions\".\"prev_key_hash\" ~ '^[0-9a-f]{64}$'"
+        },
+        "user_sessions_staff_ended_pair": {
+          "name": "user_sessions_staff_ended_pair",
+          "value": "(\"user_sessions\".\"staff_ended_at\" is null) = (\"user_sessions\".\"staff_ended_reason\" is null)"
+        },
+        "user_sessions_staff_ended_reason_valid": {
+          "name": "user_sessions_staff_ended_reason_valid",
+          "value": "\"user_sessions\".\"staff_ended_reason\" is null or \"user_sessions\".\"staff_ended_reason\" in ('idle_expired', 'max_age_expired')"
         },
         "user_sessions_rotation_pair": {
           "name": "user_sessions_rotation_pair",

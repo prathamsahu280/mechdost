@@ -70,6 +70,23 @@ export const ApplicationDetail = z.object({
     .nullable(),
   products: z.number().int(),
   productSlugs: z.array(z.string()),
+  /** The picked products with brand, category, cheapest active pack and MRP (staff detail). */
+  productList: z
+    .array(
+      z.object({
+        slug: z.string(),
+        name: z.string(),
+        nameHi: z.string().nullable(),
+        brand: z.string(),
+        categorySlug: z.string(),
+        category: z.string(),
+        categoryHi: z.string().nullable(),
+        pack: z.string().nullable(),
+        mrpPaise: z.number().int().nullable(),
+        packCount: z.number().int(),
+      }),
+    )
+    .default([]),
   /** Mechanic applications: the typed answers (null on other kinds and on older free-text applications). */
   mechanic: z
     .object({

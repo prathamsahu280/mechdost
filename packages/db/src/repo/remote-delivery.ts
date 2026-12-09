@@ -10,6 +10,13 @@ import { num, rowsOf } from './sql-rows';
  * Chhattisgarh"). A remote PIN row has `city_id` NULL, so every city-joined path refuses it like an unknown PIN; the
  * functions here are the only readers of its fulfilment city, so "which PINs are open" lives in one place.
  */
+export interface RemoteTerms {
+  daysMin: number;
+  daysMax: number;
+  shippingPaise: number;
+  codEnabled: boolean;
+}
+
 export interface RemotePlace {
   pincode: string;
   /** The city whose shops, workshops and responders fulfil this PIN. */
@@ -23,6 +30,8 @@ export interface RemotePlace {
   freeDeliveryMinPaise: number | null;
   lat: number | null;
   lng: number | null;
+  /** The admin's courier window, charge and COD switch, read once with the place (no second settings read). */
+  terms: RemoteTerms;
 }
 
 interface RemoteRow {
@@ -39,7 +48,7 @@ interface RemoteRow {
 }
 
 /** Courier window and charge, from the admin settings of the fulfilment city (else the global value, else default). */
-export async function remoteTerms(db: Tx, cityId: string) {
+export async function remoteTerms(db: Tx, cityId: string): Promise<RemoteTerms> {
   const min = await settingOr(db, cityId, {
     key: 'checkout.remote_delivery_days_min',
     fallback: OPERATIONAL_SETTINGS['checkout.remote_delivery_days_min'].default,
@@ -91,6 +100,7 @@ export async function findRemotePlace(db: Tx, pincode: string): Promise<RemotePl
     freeDeliveryMinPaise: r.free_delivery_min_paise === null ? null : num(r.free_delivery_min_paise),
     lat: r.lat === null ? null : num(r.lat),
     lng: r.lng === null ? null : num(r.lng),
+    terms,
   };
 }
 
@@ -129,7 +139,7 @@ export async function pinDelivery(db: Tx, pincode: string): Promise<PinDelivery>
   if (row.state_code !== REMOTE_STATE_CODE) return none('outside_state');
   const place = await findRemotePlace(db, pincode);
   if (!place) return none('switched_off');
-  const t = await remoteTerms(db, place.cityId);
+  const t = place.terms;
   return {
     promise: 'courier',
     reason: null,

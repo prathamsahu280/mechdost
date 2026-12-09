@@ -1171,3 +1171,26 @@ Own 360 vehicle photo shoot in Raipur: founder 2026-12-03 "we won't really do th
   district. **Default meanwhile: old district names.**
 - **Q-CG-5 (Decision, P2) Bulk quotes, COD requests, partner applications from a courier PIN** stay refused (Raipur only).
   **Default meanwhile: refused.**
+
+## Sell on order (builder, 2026-12-09)
+
+Built from your "Yes, orderable now; admin finds a shop". Safe defaults are live; say the word to change any.
+
+- **Q-SOO-1 (Decision, P1) A shop names a price above what the customer pays.** **Default: the accept is refused** with
+  "ask MechDost" and admin reroutes or rejects. Alternative: let admin approve the loss on that order (needs an admin
+  action and an audit row).
+- **Q-SOO-2 (Decision, P2) One sub-order for all sell-on-order lines of a checkout.** **Default: one shop supplies all of
+  them.** Alternative: admin may split an order between shops (new work).
+- **Q-SOO-3 (Decision, P2) Delivery charge on these lines.** **Default: the city default (`partners.default_shipping_paise`,
+  ₹40 now), free-delivery threshold as usual.** Alternative: a separate admin setting.
+- **Q-SOO-4 (Check, P2) GST before a shop is chosen.** **Default: split as intra-state (CGST+SGST), because shops of a
+  city are in its state.** If a shop from another state ever takes one, tell me and the invoice step should re-split.
+- **Q-SOO-5 (Decision, P2) Mechanic price and bulk quotes on these lines.** **Default: no mechanic discount on them (no
+  shop price to floor at).** Alternative: allow it up to a margin you set.
+- **Q-SOO-6 (Decision, P2) A stocked pack where the customer wants more than any shop holds.** **Default: unchanged,
+  "only N left"; it does not turn into sell-on-order.** Alternative: sell the whole quantity on order.
+- **Q-SOO-7 (Decision, P1) Promise shown to customers.** **Default: "Ships after confirmation, usually 2–4 days".** Change
+  it in Admin → Settings (catalogue.sell_on_order_days_min / max) without a deploy.
+  | Q-STAFF-SESS-1 | Decision | P2 | **Staff access absolute cap.** You asked for 7 days idle, sliding while the site is used. I added a safety cap of 30 days from the staff sign-in (then password + phone code again even if always active). Keep 30, or change it? Both numbers are in Admin, Settings. | Staff sign-in | **Default 30 days in use** |
+
+- **Q-CG-6 (closed 2026-12-09)** Free delivery on courier orders: founder said "always charge Rs 40 courier"; built.

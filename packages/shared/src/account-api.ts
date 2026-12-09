@@ -135,6 +135,8 @@ export const AddressDto = z.object({
   isDefaultBilling: z.boolean(),
   /** False when the PIN is outside a live city or switched off: checkout says "not delivered here yet". */
   serviceable: z.boolean(),
+  /** Courier delivery window for a PIN no city serves yet (decision 2026-12-09); null or absent otherwise. */
+  courier: z.object({ daysMin: z.number().int(), daysMax: z.number().int() }).nullable().optional(),
   version: z.number().int(),
 });
 export type SavedAddress = z.infer<typeof AddressDto>;

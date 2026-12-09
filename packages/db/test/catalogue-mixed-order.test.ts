@@ -4,6 +4,8 @@
  * the IST day: stable all day, complete and duplicate-free across cursor pages, and explicit sorts are unchanged.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { eq, sql } from 'drizzle-orm';
+import { VEHICLE_SEGMENTS } from '@mechdost/shared/vehicle-segments';
 import { createTestDb, type TestDb } from '../src/testing';
 import * as s from '../src/schema';
 import { listCatalogue, type CatalogueCard, type CatalogueQuery, type Tx } from '../src/repo';
@@ -203,5 +205,83 @@ describe('mixed default order', () => {
       await expect(listCatalogue(t(), { ...base, cursor: forge(k) })).rejects.toMatchObject({
         code: 'INVALID_CURSOR',
       });
+  });
+});
+
+/**
+ * Priced first (founder 2026-12-09, "show all those products that have pricing listed from the sheet to be shown above"):
+ * a product with ANY buyable offer, a shop's or a sell-on-order one from an admin price, comes before the products with
+ * no price; each group keeps the daily mixed order. Explicit sorts keep their own order; relevance ties prefer priced.
+ */
+describe('priced first: shop and sell-on-order offers above the unpriced, each group mixed', () => {
+  const SEGMENT = VEHICLE_SEGMENTS[0];
+  /** Brand -> how many of its products get an admin price only (sell on order), counted from the start. */
+  const SHEET: Record<string, number> = { exide: 3, servo: 2 };
+  const pricedBrands = new Set(['amaron', 'mrf', 'exide', 'servo']);
+
+  beforeAll(async () => {
+    const [staff] = await db.insert(s.users).values({ firebaseUid: 'fb-priced-first-staff' }).returning();
+    const [city] = await db.select().from(s.cities).where(eq(s.cities.code, 'RPR'));
+    for (const [brand, count] of Object.entries(SHEET))
+      for (let i = 0; i < count; i += 1)
+        await db.execute(sql`insert into admin_prices (variant_id, city_id, selling_paise, updated_by)
+          select v.id, ${city!.id}, 90000, ${staff!.id} from product_variants v where v.sku = ${`SKU-${brand}-${String(i)}`}`);
+    for (const slug of ['exide-0', 'exide-5', 'servo-0', 'servo-7', 'amaron-0', 'hp-0', 'ceat-0'])
+      await db.execute(sql`insert into product_vehicle_segments (product_id, segment_code)
+        select id, ${SEGMENT} from products where slug = ${slug}`);
+  });
+
+  const priced = (c: CatalogueCard) => c.offer !== null;
+  /** No unpriced product ever sits above a priced one. */
+  const pricedFirst = (items: readonly CatalogueCard[]) => {
+    const firstUnpriced = items.findIndex((c) => !priced(c));
+    return firstUnpriced === -1 || items.slice(firstUnpriced).every((c) => !priced(c));
+  };
+
+  it('the default listing: 3 shop + 5 sell-on-order products first (both kinds), then every unpriced one', async () => {
+    const items = await allPages({}, 12);
+    expect(items).toHaveLength(TOTAL);
+    expect(pricedFirst(items)).toBe(true);
+    const head = items.slice(0, 8);
+    expect(head.every(priced)).toBe(true);
+    expect(head.filter((c) => c.offer?.kind === 'on_order')).toHaveLength(5);
+    expect(items.slice(8).every((c) => !priced(c))).toBe(true);
+  });
+
+  it('inside each group the daily mix stays: neighbours rotate through the brands, and the day fixes the order', async () => {
+    const items = await allPages({}, 12);
+    expect(new Set(items.slice(0, 4).map(brandOf))).toEqual(pricedBrands);
+    expect(new Set(items.slice(8, 14).map(brandOf)).size).toBe(6);
+    expect((await allPages({}, 7)).map((c) => c.id)).toEqual(items.map((c) => c.id));
+  });
+
+  it('a category page and a segment page put their priced products first too', async () => {
+    const batteries = await allPages({ category: 'batteries' }, 6);
+    expect(pricedFirst(batteries)).toBe(true);
+    expect(batteries.filter(priced).map(brandOf).sort()).toEqual([
+      'amaron',
+      'amaron',
+      'exide',
+      'exide',
+      'exide',
+    ]);
+    const segment = await allPages({ segments: [SEGMENT] }, 3);
+    expect(segment).toHaveLength(7);
+    expect(pricedFirst(segment)).toBe(true);
+    // exide-0, servo-0 (sell on order) and amaron-0 (shop) are the priced ones of the segment.
+    expect(
+      segment
+        .filter(priced)
+        .map((c) => c.slug)
+        .sort(),
+    ).toEqual(['amaron-0', 'exide-0', 'servo-0']);
+  });
+
+  it('a price sort keeps its own order and relevance ties prefer the priced product', async () => {
+    const cheap = await listCatalogue(t(), { ...base, sort: 'price_asc', limit: 8 });
+    const prices = cheap.items.map((c) => c.offer?.pricePaise ?? Number.MAX_SAFE_INTEGER);
+    expect(prices).toEqual([...prices].sort((a, b) => a - b));
+    const found = await listCatalogue(t(), { ...base, q: 'exide', limit: 5 });
+    expect(found.items.slice(0, 3).every((c) => c.offer?.kind === 'on_order')).toBe(true);
   });
 });

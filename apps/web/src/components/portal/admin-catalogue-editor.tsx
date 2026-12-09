@@ -21,6 +21,7 @@ import { VEHICLE_TYPES } from '@mechdost/shared/vehicles';
 import { DEFAULT_SEGMENT_TEXT, VEHICLE_SEGMENTS } from '@mechdost/shared/vehicle-segments';
 import { AdminSegmentsSaved } from '@mechdost/shared/vehicle-segments-api';
 import { DEMO_CITY } from '@/demo/city';
+import { AdminSellOnOrderPrices } from './admin-sell-on-order-prices';
 import { localName } from '@/lib/admin-analytics-view';
 import { adminApi } from '@/lib/admin-api';
 import {
@@ -74,7 +75,7 @@ function NoticeLine({ notice }: { notice: Notice }) {
 export function CatalogueEditor() {
   const t = useTranslations('portal');
   const locale = useLocale();
-  const [view, setView] = useState<'products' | 'groups'>('products');
+  const [view, setView] = useState<'products' | 'groups' | 'sell_on_order'>('products');
   const [filter, setFilter] = useState<ListFilter>(NO_FILTER);
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [announce, setAnnounce] = useState('');
@@ -192,7 +193,7 @@ export function CatalogueEditor() {
         </button>
       </div>
       <div role="tablist" aria-label={t('cat_title')} className="flex flex-wrap gap-2">
-        {(['products', 'groups'] as const).map((k) => (
+        {(['products', 'groups', 'sell_on_order'] as const).map((k) => (
           <button
             key={k}
             type="button"
@@ -204,14 +205,22 @@ export function CatalogueEditor() {
             }}
             className={`${portalQuiet} aria-selected:border-accent-button aria-selected:bg-accent-soft`}
           >
-            {t(k === 'products' ? 'grp_tab_products' : 'grp_tab_groups')}
+            {t(
+              k === 'products'
+                ? 'grp_tab_products'
+                : k === 'groups'
+                  ? 'grp_tab_groups'
+                  : 'sellOnOrderPricesTab',
+            )}
           </button>
         ))}
       </div>
       <p role="status" aria-live="polite" className="min-h-5 text-sm font-bold text-ink">
         {announce}
       </p>
-      {view === 'groups' ? (
+      {view === 'sell_on_order' ? (
+        <AdminSellOnOrderPrices />
+      ) : view === 'groups' ? (
         <CatalogueGroups
           onOpenProducts={(f) => {
             setFilter({

@@ -40,9 +40,16 @@ import { reserveStock } from './inventory';
 import { localized } from './localized';
 import { firstPhotoLateral } from './first-photo-sql';
 import type { Tx } from './orders';
-import { findRemotePlace, remoteTerms } from './remote-delivery';
+import { findRemotePlace } from './remote-delivery';
 import { num, numOrNull, rowsOf } from './sql-rows';
 import type { CatalogueLocale } from './catalogue';
+import { sellOnOrderSettings } from './sell-on-order';
+
+/**
+ * The group key of the sell-on-order sub-order in `InternalQuote.groupShops` (founder 2026-12-09): all its lines have
+ * no shop yet; the order is created unassigned and admin routes it.
+ */
+export const SELL_ON_ORDER_GROUP = 'sell-on-order';
 
 /**
  * Server-side checkout (spec 03). The browser's cart is only a list of SKUs and quantities: every price, stock
@@ -100,6 +107,8 @@ export interface QuoteLine {
   /** Index into `groups`; null when the line cannot be bought. */
   group: number | null;
   issue: LineIssue | null;
+  /** Sell on order: priced from the admin price, no shop yet, ships after admin confirms a shop (2026-12-09). */
+  sellOnOrder: boolean;
   /** For `insufficient_stock`: the most any one shop can deliver to this PIN. */
   available: number | null;
   /** The product's cover photo (same pick as the catalogue cards, cart photo 2026-12-07); null = none. */
@@ -117,7 +126,9 @@ export interface QuoteLinePhoto {
 }
 
 export interface QuoteGroup {
+  /** The shop's name; empty for the sell-on-order group (no shop yet). */
   seller: string;
+  sellOnOrder: boolean;
   subtotalPaise: number;
   shippingPaise: number;
   /** The free-delivery threshold that applied to this group (PIN ?? shop ?? city); null = delivery is never free. */
@@ -227,8 +238,11 @@ interface PricedLine {
   sku: string;
   qty: number;
   variantId: string;
-  inventoryId: string;
+  /** Null for a sell-on-order line: no stock is held for it. */
+  inventoryId: string | null;
+  /** The shop, or `SELL_ON_ORDER_GROUP` for a sell-on-order line. */
   shopId: string;
+  sellOnOrder: boolean;
   /** The product's category (category offers, 2026-11-16). */
   categoryId: string;
   title: string;
@@ -239,7 +253,8 @@ interface PricedLine {
   gstRateBp: number;
   unitPaise: number;
   /** The chosen shop's approved price (what it is paid); unitPaise - this = MechDost's margin (Q11). */
-  shopUnitPaise: number;
+  /** Null for a sell-on-order line until the accepting shop names its price. */
+  shopUnitPaise: number | null;
   interState: boolean;
   /** 'quote' when the unit price was negotiated in a bulk quote (spec 19); 'mechanic' for the mechanic price (spec 07). */
   priceSource: 'catalogue' | 'quote' | 'mechanic';
@@ -291,7 +306,7 @@ export function lineDiscountHeadroom(
   l: Pick<PricedLine, 'unitPaise' | 'shopUnitPaise' | 'qty' | 'priceSource'>,
 ): number {
   const total = l.unitPaise * l.qty;
-  return l.priceSource === 'mechanic' ? Math.max(0, total - l.shopUnitPaise * l.qty) : total;
+  return l.priceSource === 'mechanic' ? Math.max(0, total - (l.shopUnitPaise ?? 0) * l.qty) : total;
 }
 
 /** Per sub-order, in quote group order: the sum of its lines' discount headroom (the Coins base, spec 20). */
@@ -424,6 +439,29 @@ export async function settingOr(
   return (await setting(db, cityId, s.key)) ?? s.fallback;
 }
 
+/**
+ * The admin price (PIN override, else city price, never above the MRP) of the packs among `variantIds` that have one:
+ * what a sell-on-order line costs (founder 2026-12-09). One read, and only when some line has no shop.
+ */
+async function onOrderPrices(
+  db: Tx,
+  variantIds: readonly string[],
+  where: { cityId: string; pincode: string },
+): Promise<Map<string, number>> {
+  if (variantIds.length === 0) return new Map();
+  const price = sql`coalesce(ap_pin.selling_paise, ap_city.selling_paise)`;
+  const rows = rowsOf<{ id: string; price: unknown }>(
+    await db.execute(sql`
+      select v.id, ${price} as price
+      from product_variants v ${adminPriceJoins(sql`v.id`, where.cityId, where.pincode)}
+      where v.id in (${sql.join(
+        variantIds.map((id) => sql`${id}::uuid`),
+        sql`, `,
+      )}) and v.status = 'active' and v.mrp_paise is not null and ${price} is not null and ${price} <= v.mrp_paise`),
+  );
+  return new Map(rows.map((r) => [r.id, num(r.price)]));
+}
+
 export async function quoteInternal(
   db: Tx,
   input: { pincode: string; lines: readonly CartLine[]; locale: CatalogueLocale; userId?: string | null },
@@ -436,17 +474,18 @@ export async function quoteInternal(
     state_gst_code: string;
     cod_allowed: boolean;
     free_delivery_min_paise: unknown;
+    city_state_id: string;
   }>(
     // An inactive PIN is not serviceable (spec 15 "PIN codes"): refused like an unknown one.
     await db.execute(sql`
       select c.id as city_id, c.code as city_code, pc.state_id, st.gst_state_code as state_gst_code, pc.cod_allowed,
-        pc.free_delivery_min_paise
+        pc.free_delivery_min_paise, c.state_id as city_state_id
       from pincodes pc join cities c on c.id = pc.city_id join states st on st.id = pc.state_id
       where pc.pincode = ${input.pincode} and pc.active and c.status = 'live'`),
   );
   // A Chhattisgarh PIN no city serves yet is delivered by courier from the fulfilment city (decision 2026-12-09).
   const remotePlace = localPlace ? null : await findRemotePlace(db, input.pincode);
-  const terms = remotePlace ? await remoteTerms(db, remotePlace.cityId) : null;
+  const terms = remotePlace?.terms ?? null;
   const resolved = localPlace
     ? { ...localPlace, remote: false as const }
     : remotePlace
@@ -457,6 +496,7 @@ export async function quoteInternal(
           state_gst_code: remotePlace.stateGstCode,
           cod_allowed: remotePlace.codAllowed,
           free_delivery_min_paise: remotePlace.freeDeliveryMinPaise,
+          city_state_id: remotePlace.stateId,
           remote: true as const,
         }
       : null;
@@ -539,6 +579,17 @@ export async function quoteInternal(
           and not (s.busy and (s.busy_until is null or s.busy_until > now()))) best on true`),
   );
   const bySku = new Map(rows.map((r) => [r.sku, r]));
+  // Sell on order (founder 2026-12-09): a pack no shop can supply here, with an admin price, is priced from it.
+  const soo = await sellOnOrderSettings(db, place.city_id);
+  const onOrderPrice = soo.enabled
+    ? await onOrderPrices(
+        db,
+        rows.flatMap((r) =>
+          r.variant_id && !r.shop_id && Math.max(0, numOrNull(r.max_free) ?? 0) <= 0 ? [r.variant_id] : [],
+        ),
+        { cityId: place.city_id, pincode: input.pincode },
+      )
+    : new Map<string, number>();
   // Mechanic price (spec 07): decided here from the signed-in user, so `placeOrder` re-checks it in its transaction.
   const mechanic = await mechanicPriceStatus(db, { userId: input.userId ?? null, cityId: place.city_id });
   let mechanicSaved = 0;
@@ -560,6 +611,7 @@ export async function quoteInternal(
       name,
       listUnitPaise: null,
       mrpPaise: numOrNull(r?.mrp_paise),
+      sellOnOrder: false,
       photo: r?.name ? quoteLinePhoto(r, input.locale) : null,
     };
     if (!r?.name || !r.variant_id)
@@ -571,7 +623,39 @@ export async function quoteInternal(
         issue: 'unavailable',
         available: null,
       };
-    if (!r.shop_id || !r.inventory_id || !r.shop_state_id) {
+    const onOrder = onOrderPrice.get(r.variant_id);
+    // Where the line is supplied from: its shop, or (sell on order) nobody yet, priced from the admin price.
+    const src =
+      r.shop_id && r.inventory_id && r.shop_state_id
+        ? {
+            onOrder: false,
+            shopId: r.shop_id,
+            inventoryId: r.inventory_id,
+            stateId: r.shop_state_id,
+            listUnit: num(r.price),
+            shopPrice: num(r.shop_price),
+            seller: localized(r.shop_name ?? '', r.shop_name_hi, input.locale),
+            shipping: num(r.shipping),
+            leadDays: numOrNull(r.lead_days) ?? 0,
+            freeMin: numOrNull(r.shop_free_min),
+          }
+        : onOrder !== undefined
+          ? {
+              onOrder: true,
+              shopId: SELL_ON_ORDER_GROUP,
+              inventoryId: null,
+              // The shops of a city are in its state, so GST is split as intra-state until a shop is chosen.
+              stateId: place.city_state_id,
+              listUnit: onOrder,
+              shopPrice: null,
+              seller: '',
+              // A courier PIN always pays the courier charge (founder 2026-12-09).
+              shipping: terms?.shippingPaise ?? soo.shippingPaise,
+              leadDays: soo.daysMax,
+              freeMin: null,
+            }
+          : null;
+    if (!src) {
       const free = Math.max(0, numOrNull(r.max_free) ?? 0);
       return {
         ...base,
@@ -582,27 +666,29 @@ export async function quoteInternal(
         available: free > 0 ? free : null,
       };
     }
-    const listUnit = num(r.price);
+    const listUnit = src.listUnit;
     // Never below what the chosen shop is paid (the admin price rule); a coupon or Coins on top stop at the margin left
     // above it (`lineDiscountHeadroom`), so the line as paid never goes below the shop price.
+    // A sell-on-order line has no shop price to floor at, so it never gets the mechanic discount.
     const unit =
-      mechanic.problem === null
+      mechanic.problem === null && src.shopPrice !== null
         ? mechanicUnitPaise({
             customerUnitPaise: listUnit,
-            floorPaise: num(r.shop_price),
+            floorPaise: src.shopPrice,
             discountBp: mechanic.discountBp,
           })
         : listUnit;
     const isMechanic = unit < listUnit;
     if (isMechanic) mechanicSaved += (listUnit - unit) * l.qty;
-    let g = groupShops.indexOf(r.shop_id);
+    let g = groupShops.indexOf(src.shopId);
     if (g === -1) {
-      g = groupShops.push(r.shop_id) - 1;
-      groupShopFreeMin.push(numOrNull(r.shop_free_min));
+      g = groupShops.push(src.shopId) - 1;
+      groupShopFreeMin.push(src.freeMin);
       groups.push({
-        seller: localized(r.shop_name ?? '', r.shop_name_hi, input.locale),
+        seller: src.seller,
+        sellOnOrder: src.onOrder,
         subtotalPaise: 0,
-        shippingPaise: num(r.shipping),
+        shippingPaise: src.shipping,
         freeDeliveryMinPaise: null,
         taxPaise: 0,
         totalPaise: 0,
@@ -610,20 +696,21 @@ export async function quoteInternal(
       });
     }
     const group = groups[g];
-    const interState = r.shop_state_id !== place.state_id;
+    const interState = src.stateId !== place.state_id;
     const gross = unit * l.qty;
     const tax = splitInclusiveGst(gross, num(r.gst_rate_bp), interState);
     if (group) {
       group.subtotalPaise += gross;
       group.taxPaise += tax.cgst + tax.sgst + tax.igst;
-      group.leadDays = Math.max(group.leadDays, numOrNull(r.lead_days) ?? 0);
+      group.leadDays = Math.max(group.leadDays, src.leadDays);
     }
     priced.push({
       sku: l.sku,
       qty: l.qty,
       variantId: r.variant_id,
-      inventoryId: r.inventory_id,
-      shopId: r.shop_id,
+      inventoryId: src.inventoryId,
+      shopId: src.shopId,
+      sellOnOrder: src.onOrder,
       categoryId: r.category_id ?? '',
       // Snapshot both languages, whatever the customer's locale (code review 2026-11-03, hard rule 10).
       title: withSize(`${r.brand ?? ''} ${r.name}`.trim(), size),
@@ -632,7 +719,7 @@ export async function quoteInternal(
       hsn: r.hsn ?? '',
       gstRateBp: num(r.gst_rate_bp),
       unitPaise: unit,
-      shopUnitPaise: num(r.shop_price),
+      shopUnitPaise: src.shopPrice,
       interState,
       priceSource: isMechanic ? 'mechanic' : 'catalogue',
       listUnitPaise: isMechanic ? listUnit : null,
@@ -646,6 +733,7 @@ export async function quoteInternal(
       totalPaise: gross,
       group: g,
       issue: null,
+      sellOnOrder: src.onOrder,
       available: null,
     };
   });
@@ -654,11 +742,14 @@ export async function quoteInternal(
   const cityFreeMin = await setting(db, place.city_id, CHECKOUT_SETTINGS.freeDeliveryMinPaise.key);
   const pinFreeMin = numOrNull(place.free_delivery_min_paise);
   const groupWaivedPaise = groups.map((g, i) => {
-    const freeMinPaise = freeDeliveryMinPaise({
-      pin: pinFreeMin,
-      shop: groupShopFreeMin[i] ?? null,
-      city: cityFreeMin,
-    });
+    // A courier order (decision 2026-12-09, founder: "always charge Rs 40 courier") never gets a free-delivery waiver.
+    const freeMinPaise = place.remote
+      ? null
+      : freeDeliveryMinPaise({
+          pin: pinFreeMin,
+          shop: groupShopFreeMin[i] ?? null,
+          city: cityFreeMin,
+        });
     const base = g.shippingPaise;
     g.freeDeliveryMinPaise = freeMinPaise;
     g.shippingPaise = groupShippingPaise({ ...g, freeMinPaise });
@@ -1143,7 +1234,9 @@ export async function placeOrder(
           userId: input.userId,
           cityId,
           remoteDelivery: internal.remote,
-          suggestedShopId: shopId,
+          // Sell on order: no shop yet, admin routes it (founder 2026-12-09).
+          suggestedShopId: shopId === SELL_ON_ORDER_GROUP ? null : shopId,
+          sellOnOrder: shopId === SELL_ON_ORDER_GROUP,
           shippingAddress: input.address,
           pincode: input.address.pincode,
           subtotalPaise: g.subtotalPaise,
@@ -1190,7 +1283,10 @@ export async function placeOrder(
           priceSource: line.priceSource,
           listUnitPaise: line.listUnitPaise,
           costCeilingPaise: line.costCeilingPaise,
+          sellOnOrder: line.sellOnOrder,
         });
+        // A sell-on-order line holds nothing: there is no shelf to decrement until a shop accepts.
+        if (line.inventoryId === null) continue;
         const reservation = await reserveStock(tx, {
           inventoryId: line.inventoryId,
           orderId: order.id,

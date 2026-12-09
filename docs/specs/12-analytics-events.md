@@ -639,3 +639,9 @@ and flags only, no role or city names). Clicks (`click {id}` via `data-track`): 
 Client `pin_checked {mode: local|courier|unavailable, reason?: outside_state|unknown|switched_off}` (a typed PIN got its
 promise; never the PIN), `service_unavailable_nearby {kind: service|roadside}`; server `purchase` gains `remote` (courier
 order). Registered in `packages/shared/src/analytics.ts`.
+
+## Sell on order events (2026-12-09)
+
+Client: `product_viewed {slug, offerKind: shop|on_order|none}` (once per product page load), `add_to_cart` gains optional
+`offerKind`. Server: `sell_on_order_routed {orderCode, shopId, carries}` (admin routed a sell-on-order order; `carries` = the
+shop lists the brand or category), `sell_on_order_rejected_no_shop {orderCode, reasonCode, triedShops}`.

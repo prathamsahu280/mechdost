@@ -64,6 +64,11 @@ export function SavedAddressPicker({ onPick }: { onPick: (address: SavedAddress 
         ))}
         <option value="">{t('pickAddressNew')}</option>
       </select>
+      {picked?.serviceable && picked.courier ? (
+        <p className="mt-1 text-xs text-muted">
+          {t('courierNote', { min: picked.courier.daysMin, max: picked.courier.daysMax })}
+        </p>
+      ) : null}
       {picked && !picked.serviceable ? (
         <>
           <p className="mt-1 text-xs font-bold text-warning">{t('notServiceable')}</p>

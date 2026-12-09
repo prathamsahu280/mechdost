@@ -34,6 +34,7 @@ const row = (over: Partial<CardRow> = {}): CardRow => ({
   net_unit: null,
   shipping: null,
   lead_days: null,
+  offer_kind: 'shop',
   sort_key_text: '0',
   photo_path: 'abc',
   photo_alt: 'alt',

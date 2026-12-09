@@ -214,3 +214,31 @@ A remote order is tagged "Outside delivery area" (`GET /v1/admin/orders` item `r
 `rankShopsForOrder` ranks every approved shop of the order's city for it (no PIN coverage), admin routes as usual or rejects
 (`unserviceable_address`) and a paid order gets its full refund request; `deliveryModeFor` is always `shop`; the shop hands
 the parcel to a courier with courier name + AWB (`COURIER_DETAILS`).
+
+## Sell on order (2026-12-09, founder)
+
+A sub-order whose lines were sold from the admin price with no shop offer (`orders.sell_on_order`,
+`order_items.sell_on_order`; spec 03 "Sell on order"). It is created **unassigned** (`suggested_shop_id` null, status
+`placed`) and holds **no reservation**. Routing: same machine and queue (tag + filter "Sell on order"). Ranked shops =
+shops covering the PIN, approved and not busy, not already tried; `suggested` = lists the item's brand or category
+(`RankedShop.suggested`; `stockedItems` then counts items whose brand/category the shop lists); `eligible` = any
+untried shop (admin pick). `routeOrder` skips reservation moving and the shelf-price snapshot; it records
+`sell_on_order_routed`. Accept: body `prices` (SKU → paise) required for every item, > 0, not above the customer's unit
+price, only for callers with `payouts:read`; stored in `shop_unit_paise`; no stock commit. Give-up clears the price.
+Reject (no shop can supply it): existing reject path, reason codes and automatic refund; also records
+`sell_on_order_rejected_no_shop`. Acceptance tests: `packages/db/test/sell-on-order-orders.test.ts` (route → accept →
+deliver, decline, two admins race, no-shop reject with refund, role leak, price refusals).
+
+### Sell on order: review amendments (2026-12-09)
+
+- **Shelf at accept:** if the accepting shop has an active `shop_inventory` row for the SKU by then, the normal
+  conditional hold and commit take the units off the shelf (never below 0); with too little free stock the shelf is left
+  alone, the accept stands and the audit entry lists `shelfNotDecremented`.
+- **Payout cap:** the shop price per unit is at most the line's net collected (unit price x qty less the line's coupon
+  share and its Coins share, per unit rounded down; `netUnitCaps`). Above it: `SHOP_PRICE_ABOVE_NET` (409). The offer
+  shows the cap as "at most {amount}". A shop user without `payouts:read` sees the note "Only the shop owner can set the
+  price on this order" and no form.
+- **Suggestions:** one sub-order groups all sell-on-order lines, so `suggested` (a shop carrying the brand or category of
+  every item) is often empty for a mixed basket; admin then picks any other shop (`eligible`).
+- **Switch off** (`catalogue.sell_on_order_enabled`) affects new listings, carts and checkouts only; placed orders keep
+  flowing (the flag is on the order).

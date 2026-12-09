@@ -385,3 +385,33 @@ fulfilment city's best shop ignoring `shop_pincodes`, delivery = `checkout.remot
 { mode: 'courier', daysMin, daysMax }`, COD refused (`cod.reason = 'pincode'`) unless `checkout.remote_cod_enabled`.
 The order row carries `remote_delivery = true`. Switch: `orders.remote_pincodes_enabled`; off = `PINCODE_NOT_SERVICEABLE`
 as before. Tests: `packages/db/test/open-chhattisgarh.test.ts`.
+
+## Sell on order (2026-12-09, founder)
+
+`quoteInternal` prices a line with no buyable shop offer from the admin price (PIN override, else city price, never above
+MRP) when `catalogue.sell_on_order_enabled` is on and no shop holds any free stock for it. `QuoteLine.sellOnOrder`,
+`QuoteGroup.sellOnOrder` (seller empty, `leadDays` = the promise's upper end). All such lines form one group keyed
+`SELL_ON_ORDER_GROUP`; its delivery charge is `partners.default_shipping_paise`; GST intra-state (city state). A real
+offer with too little stock for the quantity stays `insufficient_stock`. `placeOrder` inserts that group as an
+unassigned sub-order flagged `sell_on_order` and **reserves nothing**; idempotency, totals and coupon/Coins allocation are
+unchanged (the group's shop key is the constant). The cart/checkout shows "Some items are ordered for you… up to N days".
+Tests: `packages/db/test/sell-on-order-orders.test.ts`.
+
+### Sell on order: cart and rules (2026-12-09 review)
+
+- **Cart:** `availability()` treats a sell-on-order pack (switch on for the city, a city price at or below MRP, no shop
+  with free stock) as available up to `CART_MAX_QTY`, status `ok`; switch off = `unavailable`. Tests:
+  `packages/db/test/cart-stock-cap.test.ts`.
+- **No mechanic price** (and no bulk-quote or other negotiated price) on these lines; the cart note says "Mechanic prices
+  do not apply to these items" (`cart.sellOnOrderNote`, en + hi).
+- **GST** is split intra-state (CGST + SGST of the city's state) until a shop is chosen; a shop in another state would
+  need the split redone at invoice finalisation (not built, Q-SOO-4).
+- **Coupon and Coins** are shared out over the lines as for any order; a rejected part refunds that sub-order's own total
+  (already net of both), checked by the mixed-cart prepaid test.
+
+### Free delivery never applies to courier orders (2026-12-09, founder)
+
+Founder, 2026-12-09: "No, always charge Rs 40 courier". A courier order (remote PIN) always pays
+`checkout.remote_shipping_paise` per shop part: the free-delivery threshold (PIN override, shop, city setting) is not
+applied to it, in the quote, in `placeOrder` and in sell-on-order lines; its group shows `freeDeliveryMinPaise: null`. A
+Raipur (local) PIN keeps the threshold. Test: `open-chhattisgarh.test.ts` "always charges the courier fee".

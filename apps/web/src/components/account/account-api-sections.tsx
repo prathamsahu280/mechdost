@@ -149,6 +149,11 @@ export function AddressesApi({ defaults }: { defaults: { name: string; phone: st
                       ? a('place', { city: addr.cityName, state: addr.stateName, pincode: addr.pincode })
                       : a('placeNoCity', { state: addr.stateName, pincode: addr.pincode })}
                   </p>
+                  {addr.serviceable && addr.courier ? (
+                    <p className="text-sm text-muted">
+                      {a('courierNote', { min: addr.courier.daysMin, max: addr.courier.daysMax })}
+                    </p>
+                  ) : null}
                   {!addr.serviceable ? (
                     <>
                       <p className="mt-1 text-sm font-bold text-warning">{a('notServiceable')}</p>

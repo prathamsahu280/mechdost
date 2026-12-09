@@ -1,3 +1,6 @@
+-- Decision 2026-12-09 "Open Chhattisgarh". The migrator (drizzle postgres-js) runs every pending migration in one transaction, so
+-- CREATE INDEX CONCURRENTLY is not possible; the partial index on orders is empty at creation (the new column is false
+-- for every row, the default is metadata-only) and builds in milliseconds under a short lock: apply at a quiet time.
 ALTER TABLE "pincodes" ADD COLUMN "served_mode" text DEFAULT 'local' NOT NULL;--> statement-breakpoint
 ALTER TABLE "pincodes" ADD COLUMN "fulfilment_city_id" uuid;--> statement-breakpoint
 ALTER TABLE "orders" ADD COLUMN "remote_delivery" boolean DEFAULT false NOT NULL;--> statement-breakpoint

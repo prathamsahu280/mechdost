@@ -8,6 +8,56 @@ workshop within 15 km, roadside only with a responder in reach, admin switches f
 branch). Questions Q-CG-1..5 (charge, COD, Hindi office names, new districts, quotes). Deploy: migration 0154, then
 `pnpm db:seed:cg-pincodes`, then API and web. Tests: `packages/db/test/open-chhattisgarh*.test.ts`.
 
+## 2026-12-09 - Sell on order: review fixes + priced first (continuation builder; not pushed)
+
+Branch `worktree-agent-a953ac238be1929b9` = sell-on-order branch (0f367d3d) merged with origin/main 5e8da9ee, no conflicts;
+migration stays 0153 (an "open Chhattisgarh" branch takes 0154). Added, one commit each, test first: (1) the accepting
+shop's shelf is decremented when it has stock by then (never below 0, else logged in the audit entry); (2) shop payout
+price capped at the line's net collected, `SHOP_PRICE_ABOVE_NET` (coupon, Coins, prepaid mixed-cart partial reject refund
+tests); (3) cart `availability()` treats a sell-on-order pack as available up to `CART_MAX_QTY` (switch off =
+unavailable); (4) priced-first listing: already true by design (`mix_buyable` = has a price, on-order counts), so
+tests only (default, category, segment, daily mix, price sort, relevance ties); (5) docs: decision amendments, specs 02/03/04,
+runbook, customer note "Mechanic prices do not apply", rejectOrder comment. Deploy: merge, run migration 0153, deploy API +
+worker + web, dry-run then apply the founder's three CSVs.
+
+## 2026-12-09 - Sell on order (builder, branch `worktree-agent-a8605edd2b8f6d1f5`; not pushed)
+
+Founder: 703 sheet rows refused as NO_SHOP → "just save them and start the selling"; "orderable now, admin finds a shop".
+Built (decision 2026-12-09 "Sell on order"; plan `docs/superpowers/plans/2026-12-09-sell-on-order.md`; specs 02, 03, 04, 08,
+12; runbook price-sheet-import): `setAdminPrice` saves NO_SHOP prices while `catalogue.sell_on_order_enabled` (default on) is
+on; the catalogue offer lateral gets an admin-price branch (`kind: on_order`, days promise from settings); `quoteInternal` /
+`placeOrder` make one unassigned sub-order (`orders.sell_on_order`, `order_items.sell_on_order`, migration **0153**) with no
+reservation; routing ranks by brand/category (`suggested`), admin may pick any other shop; accept takes the shop's per-unit
+price (`payouts:read`, never above the customer's, `SHOP_PRICE_*`); reject refunds as before. Admin: order tag + filter,
+Catalogue → Sell on order list, three settings. Web: product page/card/size picker text, checkout note, shop accept price
+form, analytics (`product_viewed`, `offerKind`, `sell_on_order_routed`, `sell_on_order_rejected_no_shop`). Questions Q-SOO-1..7
+queued with defaults. Next (lead): merge, deploy (migration 0153 first, then API + worker + web), re-run the founder's three
+CSVs (dry run first), check a real order through route → accept → deliver, and the shop accept form on a phone.
+
+## 2026-12-09 - admin application card lists the products a seller picked
+
+Founder: "wasnt really able to see the products they sell". `GET /v1/admin/partner-applications/{code}` (permission
+`applications:review`, city scoped) now returns `productList` (brand, name/name_hi, category/category_hi, cheapest active
+pack, its MRP, pack count). The application stores no asked price, so none is shown. Web: `admin-application-products.tsx`
+(grouped by category, first 10, "Show all N" toggle, `aria-expanded`). Tests: db, api (staff list, 403 marketing, 401
+anonymous), web render + Hindi. Spec 08 updated.
+
+## 2026-12-09 - fix: false "GSTIN already on another application or shop" after approval
+
+Root cause: `isDuplicateGstin` (packages/db/src/repo/partner-applications.ts) excluded the application itself but
+matched shops by GSTIN with no exclusion, so the shop that approving the application created (linked by
+`partner_applications.converted_shop_id`) flagged its own application. Fix: exclude that linked shop. Submit-time check
+(exceptId null, new application has no shop) unaffected; `gstinHeldElsewhere` already excluded the own shop. Tests in
+`packages/db/test/partner-applications.test.ts` (own shop not duplicate; twin application and a foreign shop still flag).
+
+## 2026-12-09 - Shop bulk-list tool (builder, branch `worktree-agent-aa71231922a1d991a`; not pushed)
+
+`pnpm db:shop:bulk-list` (packages/db/scripts/shop-bulk-list.ts, repo `shop-bulk-list.ts`, test `shop-bulk-list.test.ts`):
+lists a shop's offers from the price sheet CSVs at the sheet price, stock 9999, through `saveShopOffer`. Dry run by default.
+Findings: a pending shop goes live automatically (`maybeGoLive`) once it has an active offer, an active PIN and (if the
+setting is on) the agreement; the application's ticked products never become offers by design. Runbook
+`docs/runbooks/shop-bulk-list.md`, decision 2026-12-09. The lead runs it against prod (nothing touched here).
+
 ## 2026-12-09 01:00 IST - LIVE: egress pass 3 + WhatsApp search fix (269d8f88)
 
 Deployed 269d8f88 (CI + Deploy green, checked live): public API cache on (public_cache log: hits rising, 0 Redis

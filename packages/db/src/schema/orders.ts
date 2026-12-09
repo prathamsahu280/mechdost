@@ -174,6 +174,11 @@ export const orders = pgTable(
     couponFunder: text(),
     cancellableUntilStatus: text().notNull().default('confirmed'),
     /**
+     * Sell on order (founder 2026-12-09): every line of this sub-order was sold from the admin price with no shop
+     * offer; it is created unassigned (`suggested_shop_id` null) and admin routes it. Snapshot, never recomputed.
+     */
+    sellOnOrder: boolean().notNull().default(false),
+    /**
      * Who delivers this sub-order (spec 24, Lead's call 9): `agent` (MechDost delivery agent) or `shop` (the shop
      * itself, today's flow). Set at routing from the shop's mode; COD is always `shop`; staff may switch to `shop`.
      */
@@ -311,6 +316,8 @@ export const orderItems = pgTable(
      * placed (the checkout's admin price ceiling). Routing compares shops against it, not the negotiated price.
      */
     costCeilingPaise: paise(),
+    /** Sell on order: no shop stock backed this line (no reservation); `shop_unit_paise` is set at the shop's accept. */
+    sellOnOrder: boolean().notNull().default(false),
   },
   (t) => [
     check('order_items_qty_positive', sql`${t.qty} > 0 and ${t.qty} <= 99`),

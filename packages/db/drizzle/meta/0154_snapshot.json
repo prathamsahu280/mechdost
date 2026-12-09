@@ -1,6 +1,6 @@
 {
-  "id": "da97e43d-e4b0-46eb-bb83-37d49db86c89",
-  "prevId": "5fc4fe14-6f3c-47cd-9f2a-118814e3310f",
+  "id": "1683f45a-2d1b-4b59-8441-7a1c661eb26a",
+  "prevId": "d7129abc-0460-4508-91a9-5ce1ecf94d93",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -8190,6 +8190,13 @@
           "type": "bigint",
           "primaryKey": false,
           "notNull": false
+        },
+        "sell_on_order": {
+          "name": "sell_on_order",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         }
       },
       "indexes": {
@@ -8455,6 +8462,13 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'confirmed'"
+        },
+        "sell_on_order": {
+          "name": "sell_on_order",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         },
         "delivery_mode": {
           "name": "delivery_mode",

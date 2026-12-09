@@ -19,7 +19,8 @@ import { localized } from './localized';
 import { firstPhotoLateral, photoCdnStem } from './first-photo-sql';
 import { buildSearchSql, parseCatalogueQuery, sizeMatchCondition } from './search-sql';
 import type { Tx } from './orders';
-import { findRemotePlace, remoteTerms } from './remote-delivery';
+import { findRemotePlace } from './remote-delivery';
+import { sellOnOrderSettings, type SellOnOrderSettings } from './sell-on-order';
 import { num, numOrNull, rowsOf } from './sql-rows';
 
 /**
@@ -58,6 +59,8 @@ export interface CataloguePlace {
   remote?: { shippingPaise: number };
 }
 
+export type OfferKind = 'shop' | 'on_order';
+
 export interface CatalogueOffer {
   /** The offered variant's sku (the cart line key). */
   sku: string;
@@ -68,6 +71,11 @@ export interface CatalogueOffer {
   /** Delivery charge for the PIN; null without a PIN. */
   shippingPaise: number | null;
   leadDays: number | null;
+  /** `shop`: a real shop offer. `on_order` (sell on order, 2026-12-09): the admin price, no shop yet; ships after confirmation. */
+  kind: OfferKind;
+  /** Sell on order only: the promise "usually N–M days" (admin setting); null for a shop offer. */
+  leadDaysMin: number | null;
+  leadDaysMax: number | null;
 }
 
 export interface CatalogueCard {
@@ -155,13 +163,12 @@ async function resolvePlace(db: Tx, cityCode: string, pincode: string | null): P
     if (row) return { cityId: row.city_id, cityCode: row.code, pincode, pincodeKnown: true };
     const remote = await findRemotePlace(db, pincode);
     if (remote) {
-      const terms = await remoteTerms(db, remote.cityId);
       return {
         cityId: remote.cityId,
         cityCode: remote.cityCode,
         pincode,
         pincodeKnown: true,
-        remote: { shippingPaise: terms.shippingPaise },
+        remote: { shippingPaise: remote.terms.shippingPaise },
       };
     }
   }
@@ -185,14 +192,13 @@ export const BUYABLE_OFFER = sql`v.status = 'active' and v.mrp_paise is not null
     and not (s.busy and (s.busy_until is null or s.busy_until > now()))`;
 
 /**
- * Best buyable offer for the variants matched by `variants` (a condition on `v`), as a LATERAL subquery `o`.
+ * The best real shop offer (a bare select) for the variants matched by `variants` (a condition on `v`).
  * With a PIN: only shops covering it, nearest first. Without: the city's lowest price.
  */
-function offerLateral(place: CataloguePlace, variants: SQL): SQL {
+function shopOfferSelect(place: CataloguePlace, variants: SQL): SQL {
   const buyable = BUYABLE_OFFER;
   if (place.pincode && place.remote) {
-    return sql`left join lateral (
-      select ${CUSTOMER_PRICE} as price, v.sku as sku, v.mrp_paise as mrp, v.net_qty as net_qty, v.net_unit as net_unit,
+    return sql`select ${CUSTOMER_PRICE} as price, v.sku as sku, v.mrp_paise as mrp, v.net_qty as net_qty, v.net_unit as net_unit,
         ${place.remote.shippingPaise}::bigint as shipping,
         si.lead_days as lead_days, s.name as shop_name, s.name_hi as shop_name_hi
       from product_variants v
@@ -202,13 +208,12 @@ function offerLateral(place: CataloguePlace, variants: SQL): SQL {
       where ${variants} and ${buyable} and si.selling_paise <= ${CUSTOMER_PRICE}
       order by st_distance(s.location, (select centroid from pincodes where pincode = ${place.pincode})) asc nulls last,
         si.selling_paise, s.id
-      limit 1) o on true`;
+      limit 1`;
   }
   if (place.pincode) {
     // Customer price: the admin's PIN override, else city price, else the shop's own (Q26); only shops paid at or
     // below it qualify (design 2026-11-13: never sold below what the shop is paid).
-    return sql`left join lateral (
-      select ${CUSTOMER_PRICE} as price, v.sku as sku, v.mrp_paise as mrp, v.net_qty as net_qty, v.net_unit as net_unit,
+    return sql`select ${CUSTOMER_PRICE} as price, v.sku as sku, v.mrp_paise as mrp, v.net_qty as net_qty, v.net_unit as net_unit,
         sp.shipping_paise as shipping,
         coalesce(si.lead_days, sp.lead_days) as lead_days, s.name as shop_name, s.name_hi as shop_name_hi
       from product_variants v
@@ -219,11 +224,10 @@ function offerLateral(place: CataloguePlace, variants: SQL): SQL {
       where ${variants} and ${buyable} and si.selling_paise <= ${CUSTOMER_PRICE}
       order by st_distance(s.location, (select centroid from pincodes where pincode = ${place.pincode})) asc nulls last,
         si.selling_paise, s.id
-      limit 1) o on true`;
+      limit 1`;
   }
   // City-wide "From ₹": the city price when the admin set one (PIN overrides are shown once a PIN is known).
-  return sql`left join lateral (
-    select ${CUSTOMER_PRICE} as price, v.sku as sku, v.mrp_paise as mrp, v.net_qty as net_qty, v.net_unit as net_unit,
+  return sql`select ${CUSTOMER_PRICE} as price, v.sku as sku, v.mrp_paise as mrp, v.net_qty as net_qty, v.net_unit as net_unit,
       null::bigint as shipping, si.lead_days as lead_days,
       s.name as shop_name, s.name_hi as shop_name_hi
     from product_variants v
@@ -232,7 +236,57 @@ function offerLateral(place: CataloguePlace, variants: SQL): SQL {
     ${adminPriceJoins(sql`v.id`, place.cityId, null)}
     where ${variants} and ${buyable} and si.selling_paise <= ${CUSTOMER_PRICE}
     order by ${CUSTOMER_PRICE}, si.selling_paise, s.id
-    limit 1) o on true`;
+    limit 1`;
+}
+
+/**
+ * Sell on order (founder 2026-12-09): the admin price (PIN override, else city price; the city price only without a
+ * PIN) of an active pack with an MRP, when no shop offer exists (`a.price is null`, so a pack a shop sells costs
+ * nothing here). Never above the MRP. No shop is named: admin finds one after the order is placed.
+ */
+function onOrderSelect(place: CataloguePlace, variants: SQL, soo: SellOnOrderSettings): SQL {
+  const price = sql`coalesce(ap_pin.selling_paise, ap_city.selling_paise)`;
+  return sql`select ${price} as price, v.sku as sku, v.mrp_paise as mrp, v.net_qty as net_qty, v.net_unit as net_unit,
+      ${place.pincode ? (place.remote?.shippingPaise ?? soo.shippingPaise) : null}::bigint as shipping, null::int as lead_days,
+      null::text as shop_name, null::text as shop_name_hi
+    from product_variants v
+    ${adminPriceJoins(sql`v.id`, place.cityId, place.pincode)}
+    where ${variants} and v.status = 'active' and v.mrp_paise is not null and a.price is null
+      and ${price} is not null and ${price} <= v.mrp_paise
+    order by ${price}, v.sku
+    limit 1`;
+}
+
+const OFFER_COLUMNS = [
+  'price',
+  'sku',
+  'mrp',
+  'net_qty',
+  'net_unit',
+  'shipping',
+  'lead_days',
+  'shop_name',
+  'shop_name_hi',
+] as const;
+
+/**
+ * Best offer for the variants matched by `variants` (a condition on `v`), as a LATERAL subquery `o`: the columns above
+ * plus `kind`, `shop` (a real, buyable shop offer, always preferred) or `on_order` (sell on order: the admin price with
+ * no shop; only while the admin switch is on and the PIN, if any, is known).
+ */
+function offerLateral(place: CataloguePlace, variants: SQL, soo: SellOnOrderSettings): SQL {
+  const onOrder = soo.enabled && place.pincodeKnown !== false;
+  const pick = (col: string): SQL =>
+    onOrder ? sql.raw(`coalesce(a.${col}, b.${col}) as ${col}`) : sql.raw(`a.${col} as ${col}`);
+  const kind = onOrder
+    ? sql`case when a.price is not null then 'shop' when b.price is not null then 'on_order' end as kind`
+    : sql`case when a.price is not null then 'shop' end as kind`;
+  return sql`left join lateral (
+    select ${sql.join([...OFFER_COLUMNS.map(pick), kind], sql`, `)}
+    from (select 1) one
+    left join lateral (${shopOfferSelect(place, variants)}) a on true
+    ${onOrder ? sql`left join lateral (${onOrderSelect(place, variants, soo)}) b on true` : sql``}
+  ) o on true`;
 }
 
 /** Upper-case alphanumerics, as stored in `part_numbers.normalised`. */
@@ -268,6 +322,7 @@ export interface CardRow {
   net_unit: string | null;
   shipping: unknown;
   lead_days: unknown;
+  offer_kind: string | null;
   sort_key_text: string;
   photo_path: string | null;
   photo_alt: string | null;
@@ -278,6 +333,16 @@ export interface CardRow {
   photo_cdn: string | null;
   rating_avg: unknown;
   rating_count: unknown;
+}
+
+/** An offer's kind and, for sell on order, the days promise from the admin settings. */
+function offerKindFields(
+  kind: string | null,
+  soo: SellOnOrderSettings | undefined,
+): Pick<CatalogueOffer, 'kind' | 'leadDaysMin' | 'leadDaysMax'> {
+  return kind === 'on_order'
+    ? { kind: 'on_order', leadDaysMin: soo?.daysMin ?? 2, leadDaysMax: soo?.daysMax ?? 4 }
+    : { kind: 'shop', leadDaysMin: null, leadDaysMax: null };
 }
 
 /** A numeric column as a number, or null when the value is missing or not numeric (never throws). */
@@ -303,7 +368,7 @@ function reportCardHole(productId: string, field: string, value: unknown): void 
 }
 
 /** @internal exported for the card-row test. */
-export function toCard(r: CardRow, locale: CatalogueLocale): CatalogueCard {
+export function toCard(r: CardRow, locale: CatalogueLocale, soo?: SellOnOrderSettings): CatalogueCard {
   const price = numOrNull(r.price);
   // A hole in one numeric column drops that part of the card, never the whole list (live 500, 2026-12-08).
   const mrp = numeric(r.mrp);
@@ -344,6 +409,7 @@ export function toCard(r: CardRow, locale: CatalogueLocale): CatalogueCard {
             netQuantity: netQuantityOf(r.net_qty, r.net_unit),
             shippingPaise: numOrNull(r.shipping),
             leadDays: numOrNull(r.lead_days),
+            ...offerKindFields(r.offer_kind, soo),
           },
     rating:
       ratingAvg !== null && (numeric(r.rating_count) ?? 0) > 0
@@ -434,7 +500,7 @@ const cardSelect = (locale: CatalogueLocale): SQL => sql`pg.id, pg.slug,
           pg.highlights_hi`
   },
   pg.vehicle_types, pg.mrp_from, pg.mrp_varies, pg.size_count,
-  pg.price, pg.sku, pg.mrp, pg.net_qty, pg.net_unit, pg.shipping, pg.lead_days, pg.sort_key_text,
+  pg.price, pg.sku, pg.mrp, pg.net_qty, pg.net_unit, pg.shipping, pg.lead_days, pg.offer_kind, pg.sort_key_text,
   ph.photo_path, ${localisedPair(sql`ph.photo_alt`, sql`ph.photo_alt_hi`, locale, 'photo_alt')},
   ph.photo_width, ph.photo_height, ph.photo_lqip, ph.photo_cdn, rv.rating_avg, rv.rating_count`;
 
@@ -530,6 +596,7 @@ export async function listCatalogue(db: Tx, query: CatalogueQuery): Promise<Cata
   const asked = query.sort ?? 'relevance';
   const sort: ListSort = !q && asked === 'relevance' ? 'mixed' : asked;
   const place = await resolvePlace(db, query.cityCode, query.pincode ?? null);
+  const soo = await sellOnOrderSettings(db, place.cityId);
 
   const search = q ? buildSearchSql(await parseCatalogueQuery(db, q)) : null;
   const filters: SQL[] = [productVisible('p')];
@@ -617,12 +684,12 @@ export async function listCatalogue(db: Tx, query: CatalogueQuery): Promise<Cata
         (select min(mv.mrp_paise) from product_variants mv where mv.product_id = p.id and mv.status = 'active') as mrp_from,
         (select count(distinct mv.mrp_paise) > 1 from product_variants mv where mv.product_id = p.id and mv.status = 'active') as mrp_varies,
         (select count(*) from product_variants sv where sv.product_id = p.id and sv.status = 'active') as size_count,
-        o.price, o.sku, o.mrp, o.net_qty, o.net_unit, o.shipping, o.lead_days,
+        o.price, o.sku, o.mrp, o.net_qty, o.net_unit, o.shipping, o.lead_days, o.kind as offer_kind,
         ${sort === 'mixed' ? MIX_COLUMNS : sql`${k.expr} as sort_key`}
       from products p
       join brands b on b.id = p.brand_id
       join categories c on c.id = p.category_id
-      ${offerLateral(place, sql`v.product_id = p.id`)}
+      ${offerLateral(place, sql`v.product_id = p.id`, soo)}
       where ${sql.join(filters, sql` and `)}
     )${sort === 'mixed' ? mixedOrderCtes(mixDay) : sql`, ordered as (select * from ranked)`},
     pg as (
@@ -636,11 +703,11 @@ export async function listCatalogue(db: Tx, query: CatalogueQuery): Promise<Cata
   const last = page.at(-1);
   const facets = query.cursor
     ? []
-    : await segmentFacets(db, place, facetFilters, query.availableOnly === true, query.locale);
+    : await segmentFacets(db, place, facetFilters, query.availableOnly === true, query.locale, soo);
   return {
     place,
     facets: { segments: facets },
-    items: page.map((r) => toCard(r, query.locale)),
+    items: page.map((r) => toCard(r, query.locale, soo)),
     nextCursor:
       rows.length > limit && last
         ? encodeCursor({
@@ -661,6 +728,7 @@ async function segmentFacets(
   filters: readonly SQL[],
   needsOffer: boolean,
   locale: CatalogueLocale,
+  soo: SellOnOrderSettings,
 ): Promise<SegmentFacet[]> {
   const [segments, counts] = await Promise.all([
     activeSegmentNames(db, locale),
@@ -670,7 +738,7 @@ async function segmentFacets(
           from products p
           join brands b on b.id = p.brand_id
           join categories c on c.id = p.category_id
-          ${needsOffer ? offerLateral(place, sql`v.product_id = p.id`) : sql``}
+          ${needsOffer ? offerLateral(place, sql`v.product_id = p.id`, soo) : sql``}
           join product_vehicle_segments ps on ps.product_id = p.id
           where ${sql.join([...filters], sql` and `)}
           group by ps.segment_code`,
@@ -722,6 +790,7 @@ interface VariantRow {
   mrp: unknown;
   shipping: unknown;
   lead_days: unknown;
+  offer_kind: string | null;
   shop_name: string | null;
   shop_name_hi: string | null;
 }
@@ -784,7 +853,7 @@ export async function getCatalogueProduct(
           (select count(distinct mv.mrp_paise) > 1 from product_variants mv where mv.product_id = p.id and mv.status = 'active') as mrp_varies,
         (select count(*) from product_variants sv where sv.product_id = p.id and sv.status = 'active') as size_count,
           null::bigint as price, null::text as sku, null::bigint as mrp, null::int as net_qty, null::text as net_unit,
-          null::bigint as shipping, null::int as lead_days, pc.slug as parent_category_slug,
+          null::bigint as shipping, null::int as lead_days, null::text as offer_kind, pc.slug as parent_category_slug,
           '' as sort_key_text
         from products p join brands b on b.id = p.brand_id join categories c on c.id = p.category_id
           left join categories pc on pc.id = c.parent_id
@@ -802,15 +871,16 @@ export async function getCatalogueProduct(
       from pg ${cardExtras}`),
   );
   const place = await placeLookup;
+  const soo = await sellOnOrderSettings(db, place.cityId);
   if (!p) throw new NotFoundError('Product not found');
   // Variants (with their offers), photos and part numbers are independent reads: one round trip, not three.
   const [variants, photos, partNumbers] = await Promise.all([
     db
       .execute(
         sql`
-      select pv.sku, pv.options, pv.mrp_paise, pv.net_qty as pack_qty, pv.net_unit as pack_unit, o.price, o.mrp, o.shipping, o.lead_days, o.shop_name, o.shop_name_hi
+      select pv.sku, pv.options, pv.mrp_paise, pv.net_qty as pack_qty, pv.net_unit as pack_unit, o.price, o.mrp, o.shipping, o.lead_days, o.kind as offer_kind, o.shop_name, o.shop_name_hi
       from product_variants pv
-      ${offerLateral(place, sql`v.id = pv.id`)}
+      ${offerLateral(place, sql`v.id = pv.id`, soo)}
       where pv.product_id = ${p.id} and pv.status = 'active'
       order by pv.sku`,
       )
@@ -831,7 +901,7 @@ export async function getCatalogueProduct(
       )
       .then((r) => rowsOf<{ kind: string; value: string }>(r)),
   ]);
-  const card = toCard(p, opts.locale);
+  const card = toCard(p, opts.locale, soo);
   const { offer: _offer, photo: _photo, matchedSizes: _matched, ...base } = card;
   const attributeSet = attributeSetFor(p.category_slug, p.parent_category_slug);
   return {
@@ -876,6 +946,7 @@ export async function getCatalogueProduct(
                 netQuantity: pack,
                 shippingPaise: numOrNull(v.shipping),
                 leadDays: numOrNull(v.lead_days),
+                ...offerKindFields(v.offer_kind, soo),
                 seller: localized(v.shop_name ?? '', v.shop_name_hi, opts.locale),
               },
       };

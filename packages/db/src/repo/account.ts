@@ -8,6 +8,7 @@ import { addresses, auditLog, pincodes, vehicleOdometerLog, vehicles } from '../
 import { ConflictError, mapPgError, NotFoundError, pgCode, ValidationError } from './errors';
 import { recordServerEvent } from './events';
 import type { Tx } from './orders';
+import { pinDelivery } from './remote-delivery';
 import { rowsOf } from './sql-rows';
 import { resolveVehiclePick } from './vehicle-catalogue';
 
@@ -39,6 +40,8 @@ export interface AddressRecord {
   isDefaultShipping: boolean;
   isDefaultBilling: boolean;
   serviceable: boolean;
+  /** Set when the PIN is delivered by courier (no city serves it yet): the window to show instead of "not served". */
+  courier: { daysMin: number; daysMax: number } | null;
   version: number;
 }
 
@@ -151,6 +154,7 @@ function toAddress(r: AddressRow): AddressRecord {
     isDefaultShipping: r.is_default_shipping,
     isDefaultBilling: r.is_default_billing,
     serviceable: r.serviceable,
+    courier: null,
     version: Number(r.version),
   };
 }
@@ -180,7 +184,19 @@ async function readAddresses(
          ${id === undefined ? sql`` : sql`and a.id = ${id}`}
        order by a.created_at, a.id`),
   );
-  return rows.map(toAddress);
+  const records = rows.map(toAddress);
+  // A saved address in a Chhattisgarh PIN no city serves yet is deliverable by courier while the admin switch is on
+  // (decision 2026-12-09): the same answer as the address form and checkout (`pinDelivery`), asked only for PINs the
+  // city join did not already accept.
+  for (const rec of records) {
+    if (rec.serviceable) continue;
+    const d = await pinDelivery(tx, rec.pincode);
+    if (d.promise === 'courier' && d.daysMin !== null && d.daysMax !== null) {
+      rec.serviceable = true;
+      rec.courier = { daysMin: d.daysMin, daysMax: d.daysMax };
+    }
+  }
+  return records;
 }
 
 export function listAddresses(db: Tx, userId: string, locale: AccountLocale): Promise<AddressRecord[]> {

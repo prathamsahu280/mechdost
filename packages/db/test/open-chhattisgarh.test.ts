@@ -12,6 +12,8 @@ import { cgFileProblems, upsertCgPincodes, type CgPincodeFile } from '../src/cg-
 import { seedRaipurDemo, type DemoFixture } from '../src/demo-seed';
 import {
   applyRazorpayPayment,
+  createAddress,
+  listAddresses,
   getRoutingOrder,
   listCatalogue,
   listRoutingQueue,
@@ -201,6 +203,17 @@ describe('products and checkout for a courier PIN', () => {
     expect(local.delivery.mode).toBe('local');
   });
 
+  it('always charges the courier fee: the free-delivery minimum never waives it (founder 2026-12-09)', async () => {
+    await db.insert(s.settings).values({ key: 'checkout.free_delivery_min_paise', value: 10000 });
+    const lines = [{ sku: OIL, qty: 2 }]; // Rs 880, far above the Rs 100 minimum
+    const remote = await quoteCheckout(t(), { pincode: REMOTE, lines, locale: 'en' });
+    expect(remote.groups.map((g) => [g.shippingPaise, g.freeDeliveryMinPaise])).toEqual([[4000, null]]);
+    expect(remote.shippingPaise).toBe(4000);
+    const local = await quoteCheckout(t(), { pincode: '492004', lines, locale: 'en' });
+    expect(local.shippingPaise).toBe(0);
+    await db.delete(s.settings).where(eq(s.settings.key, 'checkout.free_delivery_min_paise'));
+  });
+
   it('the admin charge and window apply', async () => {
     await db.insert(s.settings).values([
       { key: 'checkout.remote_shipping_paise', value: 9900 },
@@ -323,5 +336,31 @@ describe('the admin switches', () => {
       .update(s.pincodes)
       .set({ active: true, inactiveReason: null })
       .where(eq(s.pincodes.pincode, REMOTE));
+  });
+});
+
+describe('saved addresses in a courier PIN', () => {
+  const input = (pincode: string) => ({
+    label: 'home' as const,
+    contactName: 'Ravi Sahu',
+    contactPhone: '+919876543210',
+    line1: 'House 12, Main Road',
+    pincode,
+  });
+
+  it('are deliverable with the courier window, and not once the admin switch is off', async () => {
+    await createAddress(t(), customer, input(REMOTE), 'en');
+    await createAddress(t(), customer, { ...input('492004'), label: 'work' }, 'en');
+    const list = await listAddresses(t(), customer, 'en');
+    const remote = list.find((a) => a.pincode === REMOTE);
+    expect(remote).toMatchObject({ serviceable: true, courier: { daysMin: 3, daysMax: 6 } });
+    expect(list.find((a) => a.pincode === '492004')).toMatchObject({ serviceable: true, courier: null });
+
+    await setFlag('orders.remote_pincodes_enabled', false);
+    expect((await listAddresses(t(), customer, 'en')).find((a) => a.pincode === REMOTE)).toMatchObject({
+      serviceable: false,
+      courier: null,
+    });
+    await setFlag('orders.remote_pincodes_enabled', true);
   });
 });

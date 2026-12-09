@@ -114,7 +114,7 @@ User 2026-11-02: "all these options need to be with the admin too".
 
 ### Seller onboarding queues (2026-11-13)
 
-- **`/admin/applications`:** seller cards show the GSTIN or enrolment number, address, location (map link), product count, an "Invited" badge, and a warning when another open application has the same GSTIN. Sellers at verification get **Approve with delivery area** (the city's PIN codes all ticked; charge and days pre-filled from `partners.default_shipping_paise` and `partners.default_lead_days`). Every application is rejected with a reason code (`APPLICATION_REJECT_REASONS`).
+- **`/admin/applications`:** seller cards show the GSTIN or enrolment number, address, location (map link), product count and the picked products (brand, name, pack, category, cheapest-pack MRP; grouped by category, first 10 then a "Show all N" toggle; productList in the detail DTO, 2026-12-09; the application stores no asked price), an "Invited" badge, and a warning when another open application has the same GSTIN. Sellers at verification get **Approve with delivery area** (the city's PIN codes all ticked; charge and days pre-filled from `partners.default_shipping_paise` and `partners.default_lead_days`). Every application is rejected with a reason code (`APPLICATION_REJECT_REASONS`).
 - **`/admin/partners`:** **Invite a seller** (name, email, mobile → link; open, copy, revoke; status waiting, application received, revoked or expired), **Price requests** (shop, asked price, MRP; approve, or reject with a reason code from `PRICE_REJECT_REASONS`; needs `prices:approve`) and **Seller agreement** (publish a new version in English and Hindi; every version is kept).
 - **API:** `GET /v1/admin/partner-applications`, `GET …/{code}`, `POST …/{code}/approve` (with the delivery area), `POST …/{code}/reject`; `GET|POST /v1/admin/partner-invites`, `POST …/{id}/revoke`; `GET /v1/admin/price-requests`, `POST …/{id}/decide`; `GET /v1/admin/agreements/current`, `POST /v1/admin/agreements`. All scoped to the staff member's cities; lists take `limit` and `cursor` and return `nextCursor` (invites and applications newest first, the price queue oldest first).
 
@@ -832,3 +832,21 @@ Settings (Orders and Payments, Service, Roadside categories): `orders.remote_pin
 `service.remote_pincodes_enabled`, `roadside.remote_pincodes_enabled`, `checkout.remote_shipping_paise`,
 `checkout.remote_delivery_days_min/max`, `checkout.remote_cod_enabled` (labels and help in en and hi). The orders queue shows
 an "Outside delivery area" tag and a filter checkbox.
+
+## Sell on order (2026-12-09, founder)
+
+- Settings (Admin → Settings → Catalogue): `catalogue.sell_on_order_enabled` (default on), `…_days_min` (2), `…_days_max` (4).
+- Admin → Orders: "Sell on order" tag on each part and a "Show only sell-on-order parts" filter; the routing suggestions say
+  whether a shop lists the brand/category; `GET /v1/admin/orders?sellOnOrder=true|false`.
+- Admin → Catalogue → "Sell on order" tab (`GET /v1/admin/prices/sell-on-order?city=…`): the prices that are orderable only
+  because no shop can sell the pack now (derived on every read, keyset-paged). The price import (`pnpm db:prices:import`)
+  saves `NO_SHOP` rows into it.
+
+### Open Chhattisgarh: who acts on courier orders, and what admin cannot edit yet (2026-12-09)
+
+- A courier order belongs to the fulfilment city (Raipur): its `orders.city_id` is that city, so a Raipur `city_manager`
+  (and any staff with `orders:route` for that city) routes, rejects and cancels it; a manager of another city does not see it.
+- Admin cannot edit a single courier PIN yet (switch it off, rename it, give it a free-delivery threshold): the admin PIN list
+  is city-joined and lists only local PINs. Only the global switches (`orders.remote_pincodes_enabled`,
+  `service.remote_pincodes_enabled`, `roadside.remote_pincodes_enabled`) and the courier charge, window and COD settings exist.
+  Per-PIN control of courier PINs is a follow-up (add to the PIN list with the `remote` mode shown).
