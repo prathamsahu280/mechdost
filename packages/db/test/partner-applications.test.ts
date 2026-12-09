@@ -97,6 +97,11 @@ describe('public seller applications', () => {
     expect(products).toHaveLength(2);
     const detail = await getApplication(t(), ALL, r.code, keyring);
     expect(detail).toMatchObject({ gstNumber: '27AAPFU0939F1ZV', duplicateGstin: false, products: 2 });
+    expect(detail.productList).toHaveLength(2);
+    const first = detail.productList[0];
+    expect(typeof first?.name).toBe('string');
+    expect(typeof first?.brand).toBe('string');
+    expect(typeof first?.category).toBe('string');
     // A public form's email address is unverified and typed by anyone: we never mail it (security review
     // 2026-11-15: no spam / phishing relay). The applicant keeps the reference shown on screen.
     const mail = await db

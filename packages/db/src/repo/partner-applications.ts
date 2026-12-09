@@ -13,10 +13,13 @@ import { applicationMachine, type ApplicationStatus } from '@mechdost/shared/sta
 import { blindIndex, decryptField, encryptField, type Keyring } from '../crypto';
 import {
   auditLog,
+  brands,
+  categories,
   partnerApplicationProducts,
   partnerApplications,
   partnerInvites,
   pincodes,
+  productVariants,
   products,
   shopPincodes,
   shopUsers,
@@ -664,6 +667,86 @@ async function decide(
     });
 }
 
+export interface ApplicationProductLine {
+  slug: string;
+  name: string;
+  nameHi: string | null;
+  brand: string;
+  categorySlug: string;
+  category: string;
+  categoryHi: string | null;
+  /** Pack of the cheapest active variant ("500 ml", or its size option); null when it has none. */
+  pack: string | null;
+  mrpPaise: number | null;
+  packCount: number;
+}
+
+/** The picked products of one application, by category then name (indexed: PK on the link table, FK joins). */
+async function applicationProductList(db: Tx, applicationId: string): Promise<ApplicationProductLine[]> {
+  const rows = await db
+    .select({
+      id: products.id,
+      slug: products.slug,
+      name: products.name,
+      nameHi: products.nameHi,
+      brand: brands.name,
+      categorySlug: categories.slug,
+      category: categories.name,
+      categoryHi: categories.nameHi,
+    })
+    .from(partnerApplicationProducts)
+    .innerJoin(products, eq(products.id, partnerApplicationProducts.productId))
+    .innerJoin(brands, eq(brands.id, products.brandId))
+    .innerJoin(categories, eq(categories.id, products.categoryId))
+    .where(eq(partnerApplicationProducts.applicationId, applicationId));
+  if (rows.length === 0) return [];
+  const variants = await db
+    .select({
+      productId: productVariants.productId,
+      mrpPaise: productVariants.mrpPaise,
+      netQty: productVariants.netQty,
+      netUnit: productVariants.netUnit,
+      options: productVariants.options,
+    })
+    .from(productVariants)
+    .where(
+      and(
+        inArray(
+          productVariants.productId,
+          rows.map((r) => r.id),
+        ),
+        eq(productVariants.status, 'active'),
+      ),
+    );
+  const lines = rows.map((r): ApplicationProductLine => {
+    const mine = variants.filter((v) => v.productId === r.id);
+    const priced = mine.filter((v) => v.mrpPaise !== null).sort((x, y) => num(x.mrpPaise) - num(y.mrpPaise));
+    const first = priced[0] ?? mine[0];
+    const size =
+      first?.options && typeof first.options === 'object'
+        ? (first.options as Record<string, unknown>).size
+        : null;
+    return {
+      slug: r.slug,
+      name: r.name,
+      nameHi: r.nameHi,
+      brand: r.brand,
+      categorySlug: r.categorySlug,
+      category: r.category,
+      categoryHi: r.categoryHi,
+      pack:
+        first?.netQty !== null && first?.netQty !== undefined && first.netUnit
+          ? `${String(first.netQty)} ${first.netUnit}`
+          : typeof size === 'string'
+            ? size
+            : null,
+      mrpPaise: first?.mrpPaise === null || first?.mrpPaise === undefined ? null : num(first.mrpPaise),
+      packCount: mine.length,
+    };
+  });
+  return lines.sort((x, y) => x.category.localeCompare(y.category) || x.name.localeCompare(y.name));
+}
+
 export interface ApplicationDetail {
   code: string;
   status: ApplicationStatus;
@@ -683,6 +766,8 @@ export interface ApplicationDetail {
   location: { lat: number; lng: number; accuracyM: number | null; source: string | null } | null;
   products: number;
   productSlugs: string[];
+  /** The products the seller picked, with brand, category, cheapest active pack and its MRP (staff detail). */
+  productList: ApplicationProductLine[];
   /** Mechanic applications with typed answers (codes, not labels); null on other kinds and old free-text ones. */
   mechanic: {
     vehicles: string[];
@@ -742,11 +827,7 @@ export async function getApplication(
   const gstNumber = a.kyc_enc
     ? ((JSON.parse(decryptField(a.kyc_enc, keyring, KYC_AAD)) as { gstNumber?: string }).gstNumber ?? null)
     : null;
-  const slugs = await db
-    .select({ slug: products.slug })
-    .from(partnerApplicationProducts)
-    .innerJoin(products, eq(products.id, partnerApplicationProducts.productId))
-    .where(eq(partnerApplicationProducts.applicationId, a.id));
+  const picked = await applicationProductList(db, a.id);
   return {
     code: a.code,
     status: a.status,
@@ -770,8 +851,9 @@ export async function getApplication(
       a.lat === null || a.lng === null
         ? null
         : { lat: num(a.lat), lng: num(a.lng), accuracyM: a.location_accuracy_m, source: a.location_source },
-    products: slugs.length,
-    productSlugs: slugs.map((s) => s.slug).sort(),
+    products: picked.length,
+    productSlugs: picked.map((p) => p.slug).sort(),
+    productList: picked,
     mechanic: a.specialities
       ? {
           vehicles: a.specialities.filter((c) => (USTAAD_SEGMENT_CODES as readonly string[]).includes(c)),

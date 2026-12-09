@@ -1,3 +1,11 @@
+## 2026-12-09 - admin application card lists the products a seller picked
+
+Founder: "wasnt really able to see the products they sell". `GET /v1/admin/partner-applications/{code}` (permission
+`applications:review`, city scoped) now returns `productList` (brand, name/name_hi, category/category_hi, cheapest active
+pack, its MRP, pack count). The application stores no asked price, so none is shown. Web: `admin-application-products.tsx`
+(grouped by category, first 10, "Show all N" toggle, `aria-expanded`). Tests: db, api (staff list, 403 marketing, 401
+anonymous), web render + Hindi. Spec 08 updated.
+
 ## 2026-12-09 - fix: false "GSTIN already on another application or shop" after approval
 
 Root cause: `isDuplicateGstin` (packages/db/src/repo/partner-applications.ts) excluded the application itself but
