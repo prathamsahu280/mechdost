@@ -241,6 +241,7 @@ describe('loadBillSource', () => {
         unitPaise: 59000,
         totalPaise: 118000,
         gstPaise: 18000,
+        mrpExempt: false,
       },
     ]);
     const paid = await loadBillSource(t(), {

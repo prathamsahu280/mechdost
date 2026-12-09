@@ -156,6 +156,7 @@ describe('prices', () => {
       sku: 'SKU-EXIDE-XLTZ4A',
       pricePaise: 110000,
       mrpPaise: 150000,
+      mrpExempt: false,
       netQuantity: null,
       shippingPaise: 4000,
       leadDays: 2,
