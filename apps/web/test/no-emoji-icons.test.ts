@@ -40,6 +40,12 @@ const ALLOW_PATHS: readonly RegExp[] = [
 const TYPOGRAPHIC = new Set([0xa9, 0xae, 0x2122]);
 const isTypographic = (cp: number) => TYPOGRAPHIC.has(cp) || (cp >= 0x2190 && cp <= 0x21ff);
 
+/**
+ * WhatsApp chat message text, not UI icons: the card message (decision 2026-12-09, WhatsApp cards) uses one check mark
+ * and one truck on purpose, as a chat message does. Only the `srv_wa_card_` locale keys are exempt.
+ */
+const ALLOW_LINES: readonly RegExp[] = [/^\s*"srv_wa_card_[a-z_]+": /];
+
 const FILES = /\.(tsx?|css|json|mjs)$/;
 const ANY = /[\p{Extended_Pictographic}\uFE0F]/u;
 
@@ -79,6 +85,7 @@ describe('no emoji as icons (decision 2026-12-02)', () => {
       // Fast path: most files hold no candidate character at all (keeps the walk well under the test timeout).
       if (!ANY.test(text)) continue;
       text.split('\n').forEach((line, i) => {
+        if (ALLOW_LINES.some((re) => re.test(line))) return;
         const e = emojiIn(line);
         if (e.length > 0) hits.push(`${rel}:${String(i + 1)} ${e.join(' ')}`);
       });
