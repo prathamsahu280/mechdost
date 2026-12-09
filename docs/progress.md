@@ -3328,3 +3328,9 @@ already ran).
 2026-12-10 (same branch) - ownership fix after the live dry run: actor links (`uploaded_by`, `created_by` ...) are only
 nulled, never ownership; explicit `OWNED_COLUMNS` / `DELETABLE_CHILDREN` allow-lists; `media_objects` only for
 `vehicle_paper`; NOT NULL actor links block with sample rows; trade accounts + events deleted by this tool. Tests 6.
+
+## 2026-12-10 - Wishlist heart tick removed, neutral focus on text fields (builder, branch worktree-agent-ac530ce1886212b96; not pushed)
+
+Decision 2026-12-10 "No tick on the wishlist heart...". Heart has no save-tick; `ui.save_tick_animation` default off.
+Text fields use a neutral 2 px ring (`--color-focus-field`); buttons and links unchanged. Gates and screenshots in the
+builder report. Open: delete `save-tick.tsx`? Orange focus on buttons/links for the founder to confirm.

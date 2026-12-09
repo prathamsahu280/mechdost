@@ -32,13 +32,17 @@ describe('job photos (API-SVC-PHOTOS)', () => {
 describe('focus rings (PRT-WORKSHOP-002)', () => {
   // The style constants live in portal-styles.ts since batch 0a (2026-11-16).
   const guard = read('components/portal/portal-styles.ts');
-  for (const name of ['portalField', 'portalPrimary', 'portalQuiet']) {
+  for (const name of ['portalPrimary', 'portalQuiet']) {
     it(`${name} draws its own focus ring in both themes`, () => {
       const line = guard.slice(guard.indexOf(`export const ${name}`)).split(';')[0] ?? '';
       expect(line).toMatch(/focus-visible:outline-3/);
       expect(line).toMatch(/focus-visible:outline-focus/);
     });
   }
+  it('portalField takes the neutral field ring from the global rule, never an orange one (founder 2026-12-10)', () => {
+    const line = guard.slice(guard.indexOf('export const portalFieldBare')).split(';')[0] ?? '';
+    expect(line).not.toMatch(/outline-focus|ring-accent|border-accent/);
+  });
   it('no outline-none without a focus-visible replacement (except programmatic-focus containers)', () => {
     const allowed = [
       'app/[locale]/layout.tsx',

@@ -1,5 +1,9 @@
 import { useSyncExternalStore } from 'react';
-import { ALL_MOTION_ON, readMotionSwitches, type MotionSwitches } from '@mechdost/shared/motion-switches';
+import {
+  DEFAULT_MOTION_SWITCHES,
+  readMotionSwitches,
+  type MotionSwitches,
+} from '@mechdost/shared/motion-switches';
 import { DEMO_MOTION_KEY } from '@/lib/motion';
 
 /**
@@ -15,14 +19,14 @@ export function motionSwitches(): MotionSwitches {
   try {
     raw = window.localStorage.getItem(DEMO_MOTION_KEY);
   } catch {
-    return ALL_MOTION_ON;
+    return DEFAULT_MOTION_SWITCHES;
   }
   if (cache?.raw === raw) return cache.value;
   let value: MotionSwitches;
   try {
     value = readMotionSwitches(raw ? JSON.parse(raw) : null);
   } catch {
-    value = ALL_MOTION_ON;
+    value = DEFAULT_MOTION_SWITCHES;
   }
   cache = { raw, value };
   return value;
@@ -53,5 +57,5 @@ function subscribe(listener: () => void) {
 }
 
 export function useMotionSwitches(): MotionSwitches {
-  return useSyncExternalStore(subscribe, motionSwitches, () => ALL_MOTION_ON);
+  return useSyncExternalStore(subscribe, motionSwitches, () => DEFAULT_MOTION_SWITCHES);
 }

@@ -189,14 +189,15 @@ describe('same component', () => {
 });
 
 describe('focus ring and tokens', () => {
-  const css = `@theme { --color-focus: #e65325; --radius-card: 16px; --radius-button: 9px; --color-ink: #101f34; }
-:root[data-theme='dark'] { --color-focus: #ff8b59; --color-ink: #e8eef5; }`;
+  const css = `@theme { --color-focus: #e65325; --color-focus-field: #101f34; --radius-card: 16px; --radius-button: 9px; --color-ink: #101f34; }
+:root[data-theme='dark'] { --color-focus: #ff8b59; --color-focus-field: #e8eef5; --color-ink: #e8eef5; }`;
   it('parses radii and colours from the token css', () => {
     const t = parseTokens(css);
     expect(t.radii).toEqual([9, 16]);
     expect(t.light).toContain('16,31,52');
     expect(t.dark).toContain('232,238,245');
     expect(t.focus).toEqual({ light: '230,83,37', dark: '255,139,89' });
+    expect(t.focusField).toEqual({ light: '16,31,52', dark: '232,238,245' });
   });
   it('reads the real tokens file', () => {
     const t = loadTokens();
@@ -208,6 +209,22 @@ describe('focus ring and tokens', () => {
     const ok = { desc: 'a', width: 3, style: 'solid', color: 'rgb(230, 83, 37)', offset: 3 };
     expect(focusRing([ok, { ...ok, desc: 'b', width: 2 }], t, 'light').map((x) => x.where)).toEqual(['b']);
     expect(focusRing([ok], t, 'dark')).toHaveLength(1);
+  });
+  it('a text field takes the neutral 2 px ring, never the orange one (founder 2026-12-10)', () => {
+    const t = parseTokens(css);
+    const field = {
+      desc: 'input "Search"',
+      width: 2,
+      style: 'solid',
+      color: 'rgb(16, 31, 52)',
+      offset: 0,
+      field: true,
+    };
+    expect(focusRing([field], t, 'light')).toEqual([]);
+    expect(focusRing([{ ...field, color: 'rgb(232, 238, 245)' }], t, 'dark')).toEqual([]);
+    const orange = { ...field, width: 3, color: 'rgb(230, 83, 37)', offset: 3 };
+    expect(focusRing([orange], t, 'light')).toHaveLength(1);
+    expect(focusRing([{ ...orange, field: false }], t, 'light')).toEqual([]);
   });
   it('counts by rule', () => {
     expect(countByRule([{ rule: 'x', severity: 'P2', where: '', detail: '' }])).toEqual({ x: 1 });

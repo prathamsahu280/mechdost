@@ -347,7 +347,7 @@ export function VoiceRecorder({
               onChange={(e) => {
                 saveSummary(e.target.value);
               }}
-              className="min-h-12 w-full rounded-input border border-input-border bg-surface px-3 py-2 text-[15px] text-ink focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus"
+              className="min-h-12 w-full rounded-input border border-input-border bg-surface px-3 py-2 text-[15px] text-ink"
             />
             <p id={`${hintId}-summary-left`} className="text-sm text-muted tabular-nums">
               {t('summaryLeft', { n: summaryLeft(summary) })}

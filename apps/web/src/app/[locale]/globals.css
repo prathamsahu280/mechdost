@@ -1616,6 +1616,39 @@ html :focus-visible {
   outline-offset: 3px !important;
 }
 
+/* Text fields never take the orange ring (founder 2026-12-10: "the orange highlight thing thats there on the input
+   boxes please remove it from everywhere i absolutely hate it"). Every text-entry control (input except check, radio,
+   range, file, colour and buttons; textarea; select; combobox, searchbox and textbox roles) shows keyboard and click
+   focus as a 2 px NEUTRAL ring hugging its border: --color-focus-field is ink on light and the light ink on dark, far
+   above 3:1 against the field and the page in both themes (WCAG 2.2 1.4.11, 2.4.7; tokens.test.ts). Buttons, links,
+   tabs, cards and check/radio labels keep the orange ring above. Error state is a separate red border. The
+   assistant's pill (below) is more specific and keeps its own ink border. */
+html
+  :is(
+    input:not(
+      [type='checkbox'],
+      [type='radio'],
+      [type='range'],
+      [type='file'],
+      [type='color'],
+      [type='button'],
+      [type='submit'],
+      [type='reset'],
+      [type='image'],
+      [type='hidden']
+    ),
+    textarea,
+    select,
+    [role='combobox']:not(button),
+    [role='searchbox'],
+    [role='textbox']
+  ):focus-visible {
+  outline-width: 2px !important;
+  outline-style: solid !important;
+  outline-color: var(--color-focus-field) !important;
+  outline-offset: 0 !important;
+}
+
 /* "Ask MechDost" input (founder 2026-12-03: "the orange highlighter thing is overriding the send button … we just don't
    want that highlighter"). The field shows focus on its pill instead: the border turns ink and doubles inside the pill
    (inset, so it never reaches the send button), ink on the sunken well is far above 3:1 in both themes and the border

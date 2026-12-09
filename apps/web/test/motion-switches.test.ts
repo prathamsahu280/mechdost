@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { ALL_MOTION_ON } from '@mechdost/shared/motion-switches';
+import { DEFAULT_MOTION_SWITCHES } from '@mechdost/shared/motion-switches';
 import { motionSwitches, saveMotionSwitches } from '../src/demo/motion-switches';
 import { DEMO_MOTION_KEY, motionOn, motionSwitchOn } from '../src/lib/motion';
 
@@ -36,7 +36,7 @@ describe('motion switches in the browser (decision 2026-12-04)', () => {
     fakeBrowser();
     expect(motionOn('wrongCodeShake')).toBe(true);
     expect(motionOn('accountMenuGrow')).toBe(true);
-    expect(motionSwitches()).toEqual(ALL_MOTION_ON);
+    expect(motionSwitches()).toEqual(DEFAULT_MOTION_SWITCHES);
   });
 
   it('reduced motion stops every animation', () => {
@@ -53,17 +53,17 @@ describe('motion switches in the browser (decision 2026-12-04)', () => {
 
   it('motionSwitchOn ignores reduced motion (small touches whose reduced form is an instant state)', () => {
     fakeBrowser({ reduce: true });
-    expect(motionOn('saveTick')).toBe(false);
-    expect(motionSwitchOn('saveTick')).toBe(true);
-    fakeBrowser({ off: 'saveTick' });
-    expect(motionSwitchOn('saveTick')).toBe(false);
+    expect(motionOn('vehicleAdded')).toBe(false);
+    expect(motionSwitchOn('vehicleAdded')).toBe(true);
+    fakeBrowser({ off: 'vehicleAdded' });
+    expect(motionSwitchOn('vehicleAdded')).toBe(false);
   });
 
   it('the demo admin turns one off and on again, the other keeps its value', () => {
     const data = fakeBrowser();
     expect(saveMotionSwitches({ wrongCodeShake: false })).toBe(true);
     expect(JSON.parse(data.get(DEMO_MOTION_KEY) ?? '{}')).toEqual({
-      ...ALL_MOTION_ON,
+      ...DEFAULT_MOTION_SWITCHES,
       wrongCodeShake: false,
     });
     expect(motionOn('wrongCodeShake')).toBe(false);
@@ -76,7 +76,7 @@ describe('motion switches in the browser (decision 2026-12-04)', () => {
     const data = fakeBrowser();
     data.set(DEMO_MOTION_KEY, '{not json');
     expect(motionOn('wrongCodeShake')).toBe(true);
-    expect(motionSwitches()).toEqual(ALL_MOTION_ON);
+    expect(motionSwitches()).toEqual(DEFAULT_MOTION_SWITCHES);
     fakeBrowser({ failWrites: true });
     expect(saveMotionSwitches({ accountMenuGrow: false })).toBe(false);
   });

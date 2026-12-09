@@ -135,6 +135,9 @@ const NON_TEXT_PAIRS: [fg: string, bg: string][] = [
   ['focus', 'bg'],
   ['focus', 'surface'],
   ['focus', 'navy'],
+  // Text-field focus ring (founder 2026-12-10): neutral ink against the field and the page
+  ['focus-field', 'bg'],
+  ['focus-field', 'surface'],
   ['accent', 'surface'],
   ['input-border', 'surface'],
   ['input-border', 'bg'],

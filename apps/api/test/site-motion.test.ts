@@ -5,7 +5,7 @@
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { ensureUser, grantRole } from '@mechdost/db/repo';
-import { ALL_MOTION_ON } from '@mechdost/shared/motion-switches';
+import { DEFAULT_MOTION_SWITCHES } from '@mechdost/shared/motion-switches';
 import * as s from '@mechdost/db/schema';
 import type { WebTag } from '../src/revalidate';
 import { bearer, buildApp } from './helpers';
@@ -59,9 +59,10 @@ describe('site motion switches', () => {
     const res = await ctx.app.request('/v1/site/motion');
     expect(res.status).toBe(200);
     expect(res.headers.get('cache-control')).toContain('public');
-    expect(await res.json()).toEqual({ switches: ALL_MOTION_ON });
-    expect(ALL_MOTION_ON.addToCartFlight).toBe(true);
-    expect(ALL_MOTION_ON.cartCountBump).toBe(true);
+    expect(await res.json()).toEqual({ switches: DEFAULT_MOTION_SWITCHES });
+    expect(DEFAULT_MOTION_SWITCHES.addToCartFlight).toBe(true);
+    expect(DEFAULT_MOTION_SWITCHES.cartCountBump).toBe(true);
+    expect(DEFAULT_MOTION_SWITCHES.saveTick).toBe(false); // founder 2026-12-10
   });
 
   it('an admin switch turns one off, refreshes the website cache, and on again', async () => {
@@ -74,7 +75,7 @@ describe('site motion switches', () => {
     expect(off.status).toBe(200);
     expect(refreshed.at(-1)).toEqual(['site-layout']);
     expect(await (await ctx.app.request('/v1/site/motion')).json()).toEqual({
-      switches: { ...ALL_MOTION_ON, accountMenuGrow: false },
+      switches: { ...DEFAULT_MOTION_SWITCHES, accountMenuGrow: false },
     });
 
     const { version } = (await off.json()) as { version: number };
@@ -84,28 +85,33 @@ describe('site motion switches', () => {
       body: JSON.stringify({ city: null, value: true, version }),
     });
     expect(on.status).toBe(200);
-    expect(await (await ctx.app.request('/v1/site/motion')).json()).toEqual({ switches: ALL_MOTION_ON });
+    expect(await (await ctx.app.request('/v1/site/motion')).json()).toEqual({
+      switches: DEFAULT_MOTION_SWITCHES,
+    });
   });
 
-  it('a small-touch switch with its own key name (4A ui.save_tick_animation) works the same way', async () => {
+  it('a small-touch switch with its own key name (4A ui.save_tick_animation, off by default) works the same way', async () => {
     const headers = await admin();
-    const off = await ctx.app.request('/v1/admin/settings/ui.save_tick_animation', {
-      method: 'PUT',
-      headers,
-      body: JSON.stringify({ city: null, value: false, version: null }),
-    });
-    expect(off.status).toBe(200);
-    expect(refreshed.at(-1)).toEqual(['site-layout']);
-    expect(await (await ctx.app.request('/v1/site/motion')).json()).toEqual({
-      switches: { ...ALL_MOTION_ON, saveTick: false },
-    });
-    const { version } = (await off.json()) as { version: number };
     const on = await ctx.app.request('/v1/admin/settings/ui.save_tick_animation', {
       method: 'PUT',
       headers,
-      body: JSON.stringify({ city: null, value: true, version }),
+      body: JSON.stringify({ city: null, value: true, version: null }),
     });
     expect(on.status).toBe(200);
+    expect(refreshed.at(-1)).toEqual(['site-layout']);
+    expect(await (await ctx.app.request('/v1/site/motion')).json()).toEqual({
+      switches: { ...DEFAULT_MOTION_SWITCHES, saveTick: true },
+    });
+    const { version } = (await on.json()) as { version: number };
+    const off = await ctx.app.request('/v1/admin/settings/ui.save_tick_animation', {
+      method: 'PUT',
+      headers,
+      body: JSON.stringify({ city: null, value: false, version }),
+    });
+    expect(off.status).toBe(200);
+    expect(await (await ctx.app.request('/v1/site/motion')).json()).toEqual({
+      switches: DEFAULT_MOTION_SWITCHES,
+    });
   });
 
   it('the add-to-cart flight keeps its catalogue key and refreshes the website cache too', async () => {
@@ -118,7 +124,7 @@ describe('site motion switches', () => {
     expect(off.status).toBe(200);
     expect(refreshed.at(-1)).toEqual(['site-layout']);
     expect(await (await ctx.app.request('/v1/site/motion')).json()).toEqual({
-      switches: { ...ALL_MOTION_ON, addToCartFlight: false },
+      switches: { ...DEFAULT_MOTION_SWITCHES, addToCartFlight: false },
     });
     const { version } = (await off.json()) as { version: number };
     const on = await ctx.app.request('/v1/admin/settings/catalogue.add_to_cart_animation', {
