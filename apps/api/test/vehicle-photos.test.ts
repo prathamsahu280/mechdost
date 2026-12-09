@@ -32,6 +32,7 @@ import { MemoryRateLimiter, type RateLimiter, type RateRule } from '../src/rate-
 import { signPhotoUrl } from '../src/photos/url-token';
 import { VEHICLE_PHOTO_UPLOAD_RATE, VEHICLE_PHOTO_VEHICLE_RATE } from '../src/routes/vehicle-photos';
 import { bearer, buildApp, type ErrorJson } from './helpers';
+import type { AppDeps } from '../src/types';
 
 const k = () => randomBytes(32).toString('base64');
 const keyring = loadKeyring({
@@ -171,7 +172,9 @@ let staff: Person;
 let vehicle: { id: string; version: number };
 
 beforeAll(async () => {
-  ctx = await buildApp({ photoStorage: storage, keyring, rateLimiter: limiter });
+  ctx = await buildApp({ vehiclePhotoStorage: storage, keyring, rateLimiter: limiter });
+  // The switch ships off (ship plan 2026-12-09); these tests run with it on, the switch test turns it off.
+  await ctx.db.insert(s.settings).values({ key: 'garage.own_photos_enabled', cityId: null, value: true });
   owner = await person('01');
   other = await person('02');
   staff = await person('04', 'support_agent');
@@ -747,5 +750,15 @@ describe('security review: erasure and retention of photo files', () => {
     expect(run.skipped).toBeGreaterThanOrEqual(1);
     const [row] = await ctx.db.select().from(s.vehiclePhotos).where(eq(s.vehiclePhotos.vehicleId, v.id));
     expect(row?.filesPurgedAt).toBeNull();
+  });
+});
+
+describe('ship plan 2026-12-09', () => {
+  it('own photos ship off by default, and the photo store never falls back to the shared photo bucket', async () => {
+    const { OPERATIONAL_SETTINGS } = await import('@mechdost/shared/settings');
+    expect(OPERATIONAL_SETTINGS['garage.own_photos_enabled'].default).toBe(false);
+    const { vehiclePhotoStore } = await import('../src/routes/vehicle-photos');
+    const deps = { db: ctx.db, vehiclePhotoStorage: null, photoStorage: storage } as unknown as AppDeps;
+    expect(vehiclePhotoStore(deps)).toBeNull();
   });
 });

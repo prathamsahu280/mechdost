@@ -1,3 +1,4 @@
+import { VersionInt } from '@mechdost/shared/version';
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
 import type { Context } from 'hono';
 import {
@@ -54,7 +55,7 @@ const Changes = {
   active: z.boolean().optional(),
 };
 const Patch = z
-  .object({ version: z.number().int().min(1), ...Changes })
+  .object({ version: VersionInt, ...Changes })
   .strict()
   .openapi('ShopOfferPatch');
 const Create = z

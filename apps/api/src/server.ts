@@ -46,6 +46,7 @@ import { r2PhotoStorage } from './photos/r2-storage';
 import { createPhotoByteCache } from './photos/byte-cache';
 import { MemoryRateLimiter } from './rate-limit/limiter';
 import { Redis } from '@upstash/redis';
+import { bumpAllAtStart, publicCacheFromConfig } from './cache/from-config';
 import { RedisRestRateLimiter } from './rate-limit/redis-rest';
 import { MemorySignInThrottle, RedisSignInThrottle } from './auth/signin-throttle';
 import { startSignInThrottleSelfTest } from './auth/signin-throttle-selftest';
@@ -83,6 +84,10 @@ const signInThrottleSelfTest = redis
     })
   : undefined;
 if (!config.upstash) log('warn', 'rate_limit_memory', { note: 'in-memory limiter — development only' });
+// Public response cache (egress pass 3, decision 2026-12-08): the same local Redis through SRH (cache/from-config.ts).
+const publicCache = publicCacheFromConfig(config);
+// Deliver anything a stopped slot could not (lost bumps while Redis was unreachable): every tag once, at start.
+bumpAllAtStart(publicCache);
 
 // Data keyring (spec 13): delivery codes are encrypted. Required in production; without it in development the
 // delivery-code steps answer 503 and everything else works.
@@ -138,7 +143,8 @@ if (productPhotos?.writesToR2)
   });
 
 // Owner vehicle photos (My Vehicles, decision 2026-12-08): the private R2 bucket; HEAD check only (the founder creates
-// the bucket, this never creates or changes one). Without R2 keys: the private Supabase photo bucket, with a warning.
+// the bucket, this never creates or changes one). Without R2 keys: in production none (owner photos unavailable, the
+// admin switch stays off; ship plan 2026-12-09); in development the private Supabase photo bucket, with a warning.
 const vp = config.vehiclePhotos;
 const vehiclePhotoR2 = vp.r2 ? countingPhotoStorage(r2PhotoStorage(vp.r2), usageCounter) : null;
 if (vehiclePhotoR2)
@@ -147,9 +153,12 @@ if (vehiclePhotoR2)
   });
 else
   log('warn', 'vehicle_photo_r2_missing', {
-    note: 'R2_* not set — owner vehicle photos use Supabase Storage',
+    note:
+      config.env === 'production'
+        ? 'R2_* not set — owner vehicle photos are unavailable'
+        : 'R2_* not set — owner vehicle photos use Supabase Storage (development only)',
   });
-const vehiclePhotoStorage = vehiclePhotoR2 ?? photoStorage;
+const vehiclePhotoStorage = vehiclePhotoR2 ?? (config.env === 'production' ? null : photoStorage);
 const cutoutProvider = cutoutProviderFromEnv(vp.cutoutProvider);
 
 // AI cost log (founder 2026-12-01): one meter for every model call; rows are written in batches after the reply.
@@ -215,6 +224,7 @@ const app = createApp({
   cutoutProvider,
   mediaHost,
   photoCache: config.photoCacheBytes > 0 ? createPhotoByteCache(config.photoCacheBytes) : null,
+  publicCache,
 });
 if (!config.firebaseApiKey || !config.turnstileSecret)
   log('warn', 'password_sign_in_disabled', {

@@ -26,6 +26,8 @@ export interface SizeOption {
   mrpOnlyText: string | null;
   availabilityText: string;
   deliveryText: string | null;
+  /** Sell on order (2026-12-09): the price is the admin price, no shop yet. */
+  onOrder?: boolean;
   /** WhatsApp link that asks about this very size. */
   askHref: string;
 }
@@ -281,6 +283,7 @@ export function SizeBuyBox({
               sku={current.sku}
               defaultSku={defaultSku}
               labels={cartLabels}
+              offerKind={current.onOrder ? 'on_order' : 'shop'}
               className="min-h-11"
             />
           ) : (

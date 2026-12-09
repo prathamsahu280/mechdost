@@ -9,6 +9,9 @@ import { useSiteSettings } from '@/demo/site-config';
 import { VEHICLE_LABEL_KEY } from '@mechdost/shared/vehicles';
 import { WORKSHOP_APPLICANT_ROLES, isWorkshopApplicantRole } from '@mechdost/shared/partner-codes';
 import { track } from '@/lib/analytics';
+import { AUTH_MODE } from '@/lib/auth/mode';
+import { site } from '@/lib/site';
+import { workshopApplyViaSupport, workshopSupportLinks } from '@/lib/workshop-apply';
 
 type Field =
   | 'name'
@@ -27,6 +30,50 @@ type Field =
  * limits, spec 13).
  */
 export function ApplicationForm({ kind }: { kind: PartnerKind }) {
+  // No API application exists for workshops yet (Q111): in real mode the demo store would swallow it, so say so.
+  if (workshopApplyViaSupport(kind, AUTH_MODE)) return <WorkshopSupportHandoff />;
+  return <DemoApplicationForm kind={kind} />;
+}
+
+/** Real mode, workshop: apply through MechDost support (WhatsApp or a call) until the API application ships. */
+function WorkshopSupportHandoff() {
+  const t = useTranslations('apply');
+  const links = workshopSupportLinks(t('garageSupportDraft'));
+  const path = () => window.location.pathname;
+  const link = 'inline-flex min-h-11 items-center justify-center rounded-input px-5 text-[15px] font-bold';
+  return (
+    <section aria-labelledby="apply-support-title" className="space-y-4">
+      <h2 id="apply-support-title" className="text-lg font-bold text-ink">
+        {t('garageSupportTitle')}
+      </h2>
+      <p className="text-[15px] text-muted">{t('garageSupportBody')}</p>
+      <div className="flex flex-wrap gap-3">
+        <a
+          href={links.whatsapp}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={() => {
+            track('click', { id: 'partner_application_garage_whatsapp', path: path() });
+          }}
+          className={`${link} bg-accent text-white`}
+        >
+          {t('garageSupportWhatsapp')}
+        </a>
+        <a
+          href={`tel:${site.supportPhoneE164}`}
+          onClick={() => {
+            track('click', { id: 'partner_application_garage_call', path: path() });
+          }}
+          className={`${link} border border-input-border text-ink`}
+        >
+          {t('garageSupportCall')}
+        </a>
+      </div>
+    </section>
+  );
+}
+
+function DemoApplicationForm({ kind }: { kind: PartnerKind }) {
   const t = useTranslations('apply');
   const trust = useTranslations('trust');
   const locale = useLocale();

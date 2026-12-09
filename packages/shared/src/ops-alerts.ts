@@ -13,6 +13,7 @@
  * - a muted monitor keeps its state but sends nothing; a switched-off one is not evaluated.
  * The admin edits thresholds, switches and mutes (table `ops_monitor_settings`, hard rule 8).
  */
+import { VersionInt } from './version';
 import { z } from 'zod';
 import { istDateString } from './time';
 
@@ -383,7 +384,7 @@ export const OpsMonitorSettingsInput = z
     critical: Threshold,
     enabled: z.boolean(),
     /** Null when no settings row exists yet. */
-    expectedVersion: z.number().int().min(1).nullable(),
+    expectedVersion: VersionInt.nullable(),
   })
   .strict()
   .refine(
@@ -399,7 +400,7 @@ export const OpsMuteInput = z
     code: z.enum(OPS_MONITOR_CODES as [OpsMonitorCode, ...OpsMonitorCode[]]),
     /** 0 = unmute. */
     hours: z.number().int().min(0).max(168),
-    expectedVersion: z.number().int().min(1).nullable(),
+    expectedVersion: VersionInt.nullable(),
   })
   .strict();
 export type OpsMuteInputDto = z.infer<typeof OpsMuteInput>;
@@ -411,7 +412,7 @@ export const OpsAlertConfigInput = z
   .object({
     whatsapp: z.array(E164).max(5),
     whatsappMinLevel: z.enum(OPS_ALERT_LEVELS),
-    expectedVersion: z.number().int().min(1),
+    expectedVersion: VersionInt,
   })
   .strict();
 export type OpsAlertConfigInputDto = z.infer<typeof OpsAlertConfigInput>;

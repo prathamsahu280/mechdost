@@ -1,6 +1,6 @@
 /**
  * The owner's own vehicle photo in My Vehicles (founder 2026-12-08; design
- * docs/superpowers/specs/2026-12-08-my-vehicles-add-and-photos-design.md § 3–5; migration 0151). One row per stored
+ * docs/superpowers/specs/2026-12-08-my-vehicles-add-and-photos-design.md § 3–5; migration 0156). One row per stored
  * photo: the framed WebP copies live in its `media_objects` row (`vehicle-photo/{vehicleId}/{mediaId}.webp` and
  * `-thumb.webp`, private bucket, signed URLs only); a cut-out, when an engine made one, at `cutout_path` with its ground
  * line and contact insets. Only one live photo per vehicle (partial unique index). Status and reasons are codes from

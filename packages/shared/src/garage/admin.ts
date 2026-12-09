@@ -4,6 +4,7 @@
  * every decision carries a reason code from the shared list and the version the screen read (hard rules 3, 4, 16).
  * Measurements are integers scaled by 100, as in the table.
  */
+import { VersionInt } from '../version';
 import { z } from 'zod';
 import { cleanLine } from '../text';
 import {
@@ -20,7 +21,7 @@ import {
 
 const Id = z.uuid();
 const IsoInstant = z.iso.datetime();
-const Version = z.number().int().min(1);
+const Version = VersionInt;
 const X100 = z.number().int().min(0).max(100_000_000);
 
 // ── Parts catalogue ─────────────────────────────────────────────────────────────────────────────────────────────

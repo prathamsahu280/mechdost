@@ -97,6 +97,11 @@ describe('public seller applications', () => {
     expect(products).toHaveLength(2);
     const detail = await getApplication(t(), ALL, r.code, keyring);
     expect(detail).toMatchObject({ gstNumber: '27AAPFU0939F1ZV', duplicateGstin: false, products: 2 });
+    expect(detail.productList).toHaveLength(2);
+    const first = detail.productList[0];
+    expect(typeof first?.name).toBe('string');
+    expect(typeof first?.brand).toBe('string');
+    expect(typeof first?.category).toBe('string');
     // A public form's email address is unverified and typed by anyone: we never mail it (security review
     // 2026-11-15: no spam / phishing relay). The applicant keeps the reference shown on screen.
     const mail = await db
@@ -372,5 +377,45 @@ describe('final review fixes 2026-11-13', () => {
     const rows = await db.select().from(events).where(eq(events.event, 'partner_invite_opened'));
     expect(rows.length).toBeGreaterThan(0);
     expect(rows.at(-1)).toMatchObject({ cityId: cityOf(), props: {} });
+  });
+});
+
+describe('duplicate GSTIN flag after approval (live bug 2026-12-09)', () => {
+  it('an approved application whose own shop holds the GSTIN is not a duplicate of itself', async () => {
+    const GST = '22EAZPS6538G1ZZ';
+    const app = await submitSellerApplication(t(), {
+      application: application({ gstNumber: GST, phone: '+919822222222' }),
+      source: 'public',
+      keyring,
+    });
+    const before = await getApplication(t(), ALL, app.code, keyring);
+    expect(before.duplicateGstin).toBe(false);
+    await approveApplication(t(), {
+      scope: ALL,
+      code: app.code,
+      expectedVersion: before.version,
+      staffUserId: staff,
+      coverage: [{ pincode: '492004', shippingPaise: 4000, leadDays: 2 }],
+      keyring,
+    });
+    expect((await getApplication(t(), ALL, app.code, keyring)).duplicateGstin).toBe(false);
+    // A different application with the same GSTIN is flagged, and it makes the approved one a duplicate too.
+    const twin = await submitSellerApplication(t(), {
+      application: application({ gstNumber: GST, phone: '+919833333333' }),
+      source: 'public',
+      keyring,
+    });
+    expect((await getApplication(t(), ALL, twin.code, keyring)).duplicateGstin).toBe(true);
+    expect((await getApplication(t(), ALL, app.code, keyring)).duplicateGstin).toBe(true);
+  });
+
+  it('a shop made from another application still flags a later application', async () => {
+    const GST = '22ABVCS4888H1ZL'; // held by the shop the review test above created
+    const app = await submitSellerApplication(t(), {
+      application: application({ gstNumber: GST, phone: '+919855555555' }),
+      source: 'public',
+      keyring,
+    });
+    expect((await getApplication(t(), ALL, app.code, keyring)).duplicateGstin).toBe(true);
   });
 });

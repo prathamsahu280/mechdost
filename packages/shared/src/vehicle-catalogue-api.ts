@@ -3,6 +3,7 @@
  * (`GET /v1/vehicles/makes`, `GET /v1/vehicles/models`) and Admin → Catalogue → Vehicles. Codes from
  * `vehicle-catalogue.ts` (Zod-free) so browser islands never ship a validator.
  */
+import { VersionInt } from './version';
 import { z } from 'zod';
 import { VEHICLE_FUELS } from './account';
 import {
@@ -153,7 +154,7 @@ export const AdminVehicleMakeInput = z
     sortOrder: z.number().int().min(0).max(100_000),
     active: z.boolean(),
     /** Absent for a new make; the version read for an edit (compare-and-set). */
-    expectedVersion: z.number().int().min(1).optional(),
+    expectedVersion: VersionInt.optional(),
   })
   .strict();
 export type AdminVehicleMakeInput = z.infer<typeof AdminVehicleMakeInput>;
@@ -173,7 +174,7 @@ const ModelFields = {
 };
 
 export const AdminVehicleModelInput = z
-  .object({ makeId: z.uuid(), ...ModelFields, expectedVersion: z.number().int().min(1).optional() })
+  .object({ makeId: z.uuid(), ...ModelFields, expectedVersion: VersionInt.optional() })
   .strict()
   .refine((m) => m.yearTo === null || m.yearTo >= m.yearFrom, {
     error: 'the last year is before the first',
@@ -208,7 +209,7 @@ export const AdminVehicleCustomListDto = z.object({ items: z.array(AdminVehicleC
 /** "Add to catalogue": an existing make (id) or a new one (name), and the model's facts. */
 export const AdminVehicleCustomAddInput = z
   .object({
-    expectedVersion: z.number().int().min(1),
+    expectedVersion: VersionInt,
     makeId: z.uuid().nullable(),
     makeName: Name(VEHICLE_NAME_MAX.make).pipe(z.string().min(2)).nullable(),
     ...ModelFields,
@@ -224,6 +225,6 @@ export const AdminVehicleCustomAddInput = z
   });
 export type AdminVehicleCustomAddInput = z.infer<typeof AdminVehicleCustomAddInput>;
 
-export const AdminVehicleCustomDismissInput = z.object({ expectedVersion: z.number().int().min(1) }).strict();
+export const AdminVehicleCustomDismissInput = z.object({ expectedVersion: VersionInt }).strict();
 
 export const AdminVehicleSavedDto = z.object({ id: z.string(), version: z.number().int() });

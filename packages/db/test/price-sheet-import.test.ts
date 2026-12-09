@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import { seedRaipurDemo, type DemoFixture } from '../src/demo-seed';
 import type { PriceSheetRow } from '../src/price-sheet';
 import {
@@ -153,6 +153,37 @@ describe('importCityPrices', () => {
       before: { cityCode: 'RPR', pincode: null, pricePaise: 47_000 },
       after: { cityCode: 'RPR', pincode: null, pricePaise: 46_500 },
     });
+  });
+
+  it('saves a pack no shop stocks as a sell-on-order price (founder 2026-12-09) and flags it in the report', async () => {
+    const [bare] = (
+      await db.execute(sql`select v.sku, v.mrp_paise from product_variants v
+        where v.status = 'active' and v.mrp_paise is not null
+          and not exists (select 1 from shop_inventory si where si.variant_id = v.id and si.on_hand > 0)
+        order by v.sku limit 1`)
+    ).rows as { sku: string; mrp_paise: number | string }[];
+    expect(bare).toBeDefined();
+    const mrp = Number(bare!.mrp_paise);
+    const before = (await audits()).length;
+    const out = await importCityPrices(t(), {
+      cityCode: 'RPR',
+      staffUserId: staff,
+      rows: [
+        row(bare!.sku, mrp - 100, 2),
+        row(bare!.sku, mrp + 1, 3), // above MRP stays refused
+      ],
+    });
+    expect(out[0]).toMatchObject({ status: 'set', sellOnOrder: true, previousPaise: null });
+    expect(out[1]).toMatchObject({ status: 'rejected', code: 'MRP_EXCEEDED' });
+    expect((await audits()).length).toBe(before + 1);
+    // Idempotent: the same price again writes nothing.
+    const again = await importCityPrices(t(), {
+      cityCode: 'RPR',
+      staffUserId: staff,
+      rows: [row(bare!.sku, mrp - 100, 2)],
+    });
+    expect(again[0]).toMatchObject({ status: 'unchanged' });
+    expect((await audits()).length).toBe(before + 1);
   });
 
   it('re-running the same file changes nothing: no audit row, same version', async () => {

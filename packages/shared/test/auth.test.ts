@@ -6,6 +6,7 @@ import {
   SIGNIN_FREE_MISSES,
   SIGNIN_SUGGEST_RESET_MISSES,
   signInWaitSeconds,
+  staffSessionStatus,
 } from '../src/auth';
 import { customerGrant } from '../src/rbac';
 
@@ -78,5 +79,70 @@ describe('sign-in growing delays (Q-SEC-3, decision 2026-12-03)', () => {
     expect(SIGNIN_DISABLE_AFTER_MISSES).toBe(100);
     expect(signInWaitSeconds(100)).toBe(86_400);
     expect(signInWaitSeconds(150)).toBe(86_400);
+  });
+});
+
+describe('staffSessionStatus (decision 2026-12-09: 7 days idle, 30 days absolute)', () => {
+  const DAY = 86_400;
+  const t0 = 1_900_000_000; // sign-in, seconds
+  const limits = { idleSeconds: 7 * DAY, maxSeconds: 30 * DAY };
+  const at = (secondsAfter: number) => (t0 + secondsAfter) * 1000;
+
+  it('stays active past 12 hours while the person keeps using the site', () => {
+    expect(
+      staffSessionStatus({ nowMs: at(13 * 3600), authTimeSec: t0, lastActiveAtMs: at(12 * 3600), ...limits }),
+    ).toBe('active');
+  });
+
+  it('ends after more than the idle time without activity', () => {
+    expect(
+      staffSessionStatus({ nowMs: at(8 * DAY), authTimeSec: t0, lastActiveAtMs: at(DAY / 2), ...limits }),
+    ).toBe('idle_expired');
+  });
+
+  it('is still active exactly at the idle boundary and ends one second after', () => {
+    const last = at(DAY);
+    const edge = last + 7 * DAY * 1000;
+    expect(staffSessionStatus({ nowMs: edge, authTimeSec: t0, lastActiveAtMs: last, ...limits })).toBe(
+      'active',
+    );
+    expect(staffSessionStatus({ nowMs: edge + 1000, authTimeSec: t0, lastActiveAtMs: last, ...limits })).toBe(
+      'idle_expired',
+    );
+  });
+
+  it('holds the absolute cap even for a person who is always active', () => {
+    expect(
+      staffSessionStatus({
+        nowMs: at(30 * DAY + 1),
+        authTimeSec: t0,
+        lastActiveAtMs: at(30 * DAY),
+        ...limits,
+      }),
+    ).toBe('max_age_expired');
+    expect(
+      staffSessionStatus({ nowMs: at(29 * DAY), authTimeSec: t0, lastActiveAtMs: at(29 * DAY), ...limits }),
+    ).toBe('active');
+  });
+
+  it('the cap is never shorter than the idle time', () => {
+    expect(
+      staffSessionStatus({
+        nowMs: at(5 * DAY),
+        authTimeSec: t0,
+        lastActiveAtMs: at(5 * DAY),
+        idleSeconds: 7 * DAY,
+        maxSeconds: 2 * DAY,
+      }),
+    ).toBe('active');
+  });
+
+  it('a session with no activity record keeps the old 12-hour limit (fails closed)', () => {
+    expect(
+      staffSessionStatus({ nowMs: at(11 * 3600), authTimeSec: t0, lastActiveAtMs: null, ...limits }),
+    ).toBe('active');
+    expect(
+      staffSessionStatus({ nowMs: at(13 * 3600), authTimeSec: t0, lastActiveAtMs: null, ...limits }),
+    ).toBe('max_age_expired');
   });
 });

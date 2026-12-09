@@ -40,6 +40,7 @@ const SavedAddressPicker = lazy(() =>
 import { productNameFor } from '@/demo/i18n/product-name';
 import type { AppliedCoupon } from '@/lib/coupon-api';
 import { paymentNoteShakes } from '@/lib/payment-note-shake';
+import { checkoutErrorKey } from '@/lib/checkout-error';
 
 // Real data mode: the coupon field (spec 03), loaded only when the customer opens checkout, never with the page shell.
 const CheckoutCoupon = lazy(() => import('./checkout-coupon'));
@@ -435,6 +436,7 @@ export function CheckoutForm() {
       setOnlineNote({ text: t('coins_api_changed') });
       return;
     }
+    const specific = checkoutErrorKey(res.code);
     const note =
       res.code === 'AUTH_REQUIRED'
         ? { text: t('cod_sign_in'), link: 'sign_in' as const }
@@ -450,7 +452,7 @@ export function CheckoutForm() {
                   ? { text: t('cod_not_eligible') }
                   : res.code === 'ORDERS_BLOCKED'
                     ? { text: t('blockedOrders') }
-                    : { text: t('cod_unavailable') };
+                    : { text: specific ? t(specific) : t('cod_unavailable') };
     setOnlineNote(note);
   }
 
@@ -669,7 +671,7 @@ export function CheckoutForm() {
               // What the customer typed or saved: not checked for translation (hard rule 10).
               data-user-content
               autoComplete="name"
-              maxLength={100}
+              maxLength={80}
               className={inputClass}
             />
             {errorText('name')}
@@ -1071,6 +1073,12 @@ export function CheckoutForm() {
           ))
         ) : deliveryPaise > 0 ? (
           <p className="mt-3 text-xs text-muted">{cartT('freeDeliveryHint')}</p>
+        ) : null}
+        {/* Sell on order (2026-12-09): a part with no shop yet ships after MechDost confirms one. */}
+        {pricing.quote?.groups.some((g) => g.sellOnOrder === true) ? (
+          <p className="mt-3 text-xs text-muted">
+            {cartT('sellOnOrderNote', { days: Math.max(...pricing.quote.groups.map((g) => g.leadDays)) })}
+          </p>
         ) : null}
       </aside>
     </div>

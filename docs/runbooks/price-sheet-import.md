@@ -39,17 +39,17 @@ rounded; zero, negative and text are rejected.
 
 ## Rejection reasons
 
-| Code               | Meaning / fix                                                                                         |
-| ------------------ | ----------------------------------------------------------------------------------------------------- |
-| `BAD_PRICE`        | Not a rupee amount above zero with at most two decimals.                                              |
-| `NO_SKU`           | A price on a row without a SKU.                                                                       |
-| `DUPLICATE_SKU`    | The SKU appears more than once with different prices (same price twice is fine).                      |
-| `UNKNOWN_SKU`      | No pack has this SKU (was it edited?).                                                                |
-| `MRP_MISSING`      | The pack has no MRP; set it in the admin catalogue first.                                             |
-| `MRP_EXCEEDED`     | Above MRP (never allowed, Legal Metrology).                                                           |
-| `BELOW_SHOP_PRICE` | Below what every shop delivering there is paid; MechDost would lose money (raise it or ask the shop). |
-| `NO_SHOP`          | No shop delivers this pack in the city with stock, so there is nothing to price against yet.          |
-| `STALE_PRICE`      | Someone changed the price while the import ran; re-run.                                               |
+| Code               | Meaning / fix                                                                                                     |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| `BAD_PRICE`        | Not a rupee amount above zero with at most two decimals.                                                          |
+| `NO_SKU`           | A price on a row without a SKU.                                                                                   |
+| `DUPLICATE_SKU`    | The SKU appears more than once with different prices (same price twice is fine).                                  |
+| `UNKNOWN_SKU`      | No pack has this SKU (was it edited?).                                                                            |
+| `MRP_MISSING`      | The pack has no MRP; set it in the admin catalogue first.                                                         |
+| `MRP_EXCEEDED`     | Above MRP (never allowed, Legal Metrology).                                                                       |
+| `BELOW_SHOP_PRICE` | Below what every shop delivering there is paid; MechDost would lose money (raise it or ask the shop).             |
+| `NO_SHOP`          | Only with the sell-on-order switch off: no shop delivers this pack with stock (saved as sell on order otherwise). |
+| `STALE_PRICE`      | Someone changed the price while the import ran; re-run.                                                           |
 
 ## Safety
 
@@ -60,3 +60,14 @@ rounded; zero, negative and text are rejected.
 - Code: `packages/db/src/price-sheet.ts` (reader), `packages/db/src/repo/price-sheet-import.ts` (staff check and
   import), `packages/db/scripts/import-prices.ts` (CLI). Tests: `packages/db/test/price-sheet-parse.test.ts`,
   `packages/db/test/price-sheet-import.test.ts`.
+
+## Sell on order (founder 2026-12-09)
+
+A row whose pack no shop stocks used to be refused as `NO_SHOP`. With `catalogue.sell_on_order_enabled` on (the default)
+it is now **saved** as the admin city price and the pack becomes orderable ("sell on order": admin finds a shop after the
+order). The dry-run/apply report marks such rows `[sell on order: no shop stocks it yet]` and the summary counts them
+("N as sell on order"). Still refused: `MRP_MISSING`, `BAD_PRICE`, `MRP_EXCEEDED`, `BELOW_SHOP_PRICE` (when a shop exists), unknown or
+duplicate SKUs. Switch the setting off and `NO_SHOP` refuses again. The saved rows are listed under Admin → Catalogue → Sell on
+order. Deploy order: migration 0153 first, then API + worker + web, then re-run the sheet (dry run first). After the import the
+priced products (shop or sell on order) list first in the shop, each group in the daily mix; turning the switch off later
+only stops new sales on order, open orders keep flowing.

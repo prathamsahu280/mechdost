@@ -50,6 +50,13 @@ export const userSessions = pgTable(
     lastActiveAt: ts().notNull().defaultNow(),
     revokedAt: ts(),
     revokedReason: text(),
+    /**
+     * Staff access window ended (decision 2026-12-09, review fix): stored the first time the end is seen, so raising the
+     * admin's idle or absolute days later can never bring an ended window back. Only a new staff sign-in (a new row)
+     * opens a new window. Null = not ended (or never a staff session). The sign-in itself stays (customer access).
+     */
+    staffEndedAt: ts(),
+    staffEndedReason: text(),
     version: version(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -72,6 +79,14 @@ export const userSessions = pgTable(
     check(
       'user_sessions_prev_key_format',
       sql`${t.prevKeyHash} is null or ${t.prevKeyHash} ~ '^[0-9a-f]{64}$'`,
+    ),
+    check(
+      'user_sessions_staff_ended_pair',
+      sql`(${t.staffEndedAt} is null) = (${t.staffEndedReason} is null)`,
+    ),
+    check(
+      'user_sessions_staff_ended_reason_valid',
+      sql`${t.staffEndedReason} is null or ${t.staffEndedReason} in ('idle_expired', 'max_age_expired')`,
     ),
     check('user_sessions_rotation_pair', sql`(${t.prevKeyHash} is null) = (${t.rotatedAt} is null)`),
     check('user_sessions_device_kind_valid', oneOf(t.deviceKind, DEVICE_KINDS)),

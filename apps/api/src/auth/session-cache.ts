@@ -2,8 +2,24 @@ import type { UserRecord } from '@mechdost/db/repo';
 import type { CustomerBlockLevel } from '@mechdost/shared/customers';
 import type { Grant } from '@mechdost/shared/rbac';
 
+/** The staff access clock of one two-step staff session (seconds for the window, ms for the last activity). */
+export interface StaffWindow {
+  lastActiveAtMs: number | null;
+  idleSeconds: number;
+  maxSeconds: number;
+  /** The stored end of this window (set the first time it was seen): staff powers stay refused whatever the settings say. */
+  endedReason: 'idle_expired' | 'max_age_expired' | null;
+}
+
 interface Entry {
-  value: { user: UserRecord; grants: Grant[]; blocks: CustomerBlockLevel[]; sessionId: string | null };
+  value: {
+    user: UserRecord;
+    grants: Grant[];
+    blocks: CustomerBlockLevel[];
+    sessionId: string | null;
+    /** Staff access clock (two-step staff sessions only): the row's last activity and the admin's window (seconds). */
+    staffWindow?: StaffWindow | null;
+  };
   expiresAt: number;
 }
 

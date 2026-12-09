@@ -359,6 +359,21 @@ export function appsCardsMocks(c: AuditCase): Mock[] {
           location: null,
           products: kind === 'seller' ? 12 : 0,
           productSlugs: [],
+          productList:
+            kind === 'seller'
+              ? Array.from({ length: 12 }, (_, i) => ({
+                  slug: `fixture-oil-${String(i + 1)}`,
+                  name: `Engine oil ${String(i + 1)}`,
+                  nameHi: `इंजन ऑयल ${String(i + 1)}`,
+                  brand: 'Castrol',
+                  categorySlug: 'engine-oil',
+                  category: 'Engine oil',
+                  categoryHi: 'इंजन ऑयल',
+                  pack: '900 ml',
+                  mrpPaise: 45000,
+                  packCount: 1,
+                }))
+              : [],
           reasonCode: status === 'rejected' ? 'duplicate' : null,
           details:
             kind === 'mechanic'

@@ -128,48 +128,73 @@ export async function setShopStanding(
  * wins; the history row names the staff member who set the pause (it was their scheduled end), the audit entry is
  * the system. Returns how many shops resumed.
  */
-export async function resumeEndedPauses(db: Tx, now: Date = new Date()): Promise<number> {
+export async function resumeEndedPauses(
+  db: Tx,
+  now: Date = new Date(),
+  /**
+   * Called for a shop that could not be resumed (its id, never personal data). Live 2026-12-09: a bad row threw
+   * `UNDEFINED_VALUE` out of the loop and every later shop kept waiting; now each shop is its own try, like the
+   * other sweeps, and the next run tries it again.
+   */
+  onError: (shopId: string | null, error: unknown) => void = () => undefined,
+): Promise<number> {
   const due = await db
     .select({ id: shops.id, version: shops.version, by: shops.statusChangedBy })
     .from(shops)
     .where(and(eq(shops.status, 'paused'), isNotNull(shops.pausedUntil), lte(shops.pausedUntil, now)));
   let resumed = 0;
   for (const shop of due) {
-    const done = await db.transaction(async (tx) => {
-      const [updated] = await tx
-        .update(shops)
-        .set({
-          status: 'approved',
-          statusReason: 'The pause ended',
-          statusChangedAt: sql`now()`,
-          pausedUntil: null,
-          version: sql`${shops.version} + 1`,
-        })
-        .where(and(eq(shops.id, shop.id), eq(shops.version, shop.version), eq(shops.status, 'paused')))
-        .returning({ id: shops.id });
-      if (!updated) return false;
-      if (shop.by)
-        await tx.insert(partnerStatusEvents).values({
-          partnerKind: 'shop',
-          partnerId: shop.id,
-          fromStatus: 'paused',
-          toStatus: 'approved',
-          reasonCode: 'pause_ended',
-          reason: 'The pause ended',
-          changedBy: shop.by,
-        });
-      await tx.insert(auditLog).values({
-        actorUserId: null,
-        actorRole: 'system',
-        action: 'partner.pause_ended',
-        entity: 'shop',
-        entityId: shop.id,
-        before: { status: 'paused' },
-        after: { status: 'approved' },
-      });
-      return true;
-    });
-    if (done) resumed += 1;
+    // A row read without its id or version (live 2026-12-09) must never reach the update as `undefined`.
+    if (typeof shop.id !== 'string' || typeof shop.version !== 'number') {
+      onError(
+        typeof shop.id === 'string' ? shop.id : null,
+        new Error('Ended pause row without an id or version'),
+      );
+      continue;
+    }
+    try {
+      const done = await resumeOne(db, { id: shop.id, version: shop.version, by: shop.by });
+      if (done) resumed += 1;
+    } catch (error) {
+      onError(shop.id, error);
+    }
   }
   return resumed;
+}
+
+async function resumeOne(db: Tx, shop: { id: string; version: number; by: string | null }): Promise<boolean> {
+  return db.transaction(async (tx) => {
+    const [updated] = await tx
+      .update(shops)
+      .set({
+        status: 'approved',
+        statusReason: 'The pause ended',
+        statusChangedAt: sql`now()`,
+        pausedUntil: null,
+        version: sql`${shops.version} + 1`,
+      })
+      .where(and(eq(shops.id, shop.id), eq(shops.version, shop.version), eq(shops.status, 'paused')))
+      .returning({ id: shops.id });
+    if (!updated) return false;
+    if (shop.by)
+      await tx.insert(partnerStatusEvents).values({
+        partnerKind: 'shop',
+        partnerId: shop.id,
+        fromStatus: 'paused',
+        toStatus: 'approved',
+        reasonCode: 'pause_ended',
+        reason: 'The pause ended',
+        changedBy: shop.by,
+      });
+    await tx.insert(auditLog).values({
+      actorUserId: null,
+      actorRole: 'system',
+      action: 'partner.pause_ended',
+      entity: 'shop',
+      entityId: shop.id,
+      before: { status: 'paused' },
+      after: { status: 'approved' },
+    });
+    return true;
+  });
 }

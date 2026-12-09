@@ -14,7 +14,7 @@ import type { SessionCache } from '../auth/session-cache';
 import { ApiError } from '../errors';
 import { createMiddleware } from 'hono/factory';
 import { authenticate, requirePermission } from '../middleware/auth';
-import { rateLimit, RATE_RULES } from '../middleware/rate-limit';
+import { rateLimit, rateLimitRefunding, RATE_RULES } from '../middleware/rate-limit';
 import { ensureRsaRazorpayOrder } from '../payments/service';
 import type { RateRule } from '../rate-limit/limiter';
 import type { AppDeps, AppEnv } from '../types';
@@ -164,7 +164,7 @@ export function roadsideRoutes(deps: AppDeps, cache: SessionCache) {
   app.on(
     'POST',
     '/roadside/requests',
-    rateLimit(deps.rateLimiter, RSA_CREATE_RATE, (c) => c.get('auth').user.id),
+    rateLimitRefunding(deps.rateLimiter, RSA_CREATE_RATE, (c) => c.get('auth').user.id),
   );
   app.on(
     'POST',

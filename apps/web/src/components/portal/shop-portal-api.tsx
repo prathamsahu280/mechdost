@@ -25,6 +25,7 @@ import {
 } from '@/lib/order-views';
 import { ApiError, ApiListState } from './api-list-state';
 import { useNow } from './use-now';
+import { parseRupees } from '@/lib/money-input';
 import { portalCard, portalField, portalFieldBare, portalPrimary, portalQuiet } from './portal-styles';
 import { OfferTimer, OrderSoundButton, UpdatedAgo, useNewWorkAlert } from '@/components/partner';
 import { shopTodayCounts } from '@/lib/shop-today';
@@ -256,16 +257,37 @@ function OfferedOrder({
   const [missing, setMissing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Sell on order (founder 2026-12-09): no shelf backs this order, so accepting means naming the price per unit.
+  const [typed, setTyped] = useState<Record<string, string>>({});
+  const [priceProblem, setPriceProblem] = useState<string | null>(null);
   const id = order.assignmentId;
   // An offer made while the shop was closed waits for its opening time (+ grace): show the time, not hours of minutes.
   const deadline = deadlineView(order.expiresAt, now);
 
   async function respond(accept: boolean) {
     if (!id) return;
+    let prices: { sku: string; pricePaise: number }[] | null = null;
+    if (accept && order.sellOnOrder) {
+      const parsed = order.items.map((i) => {
+        const r = parseRupees(typed[i.sku] ?? '');
+        return r.ok && (i.unitPaise === null || r.paise <= i.unitPaise)
+          ? { sku: i.sku, pricePaise: r.paise }
+          : null;
+      });
+      if (parsed.some((p) => p === null)) {
+        setPriceProblem(
+          order.items.find((i) => !parseRupees(typed[i.sku] ?? '').ok)?.sku ?? order.items[0]?.sku ?? '',
+        );
+        document.getElementById(`price-${order.code}-0`)?.focus();
+        return;
+      }
+      prices = parsed.flatMap((p) => (p ? [p] : []));
+    }
+    setPriceProblem(null);
     setBusy(true);
     const res = await adminApi(locale, `/shop/offers/${id}/${accept ? 'accept' : 'decline'}`, OrderChanged, {
       method: 'POST',
-      ...(accept ? {} : { body: { reasonCode: reason } }),
+      ...(accept ? (prices ? { body: { prices } } : {}) : { body: { reasonCode: reason } }),
     });
     setBusy(false);
     if (!res.ok) {
@@ -301,6 +323,48 @@ function OfferedOrder({
         </p>
       )}
       <OrderLines order={order} />
+      {order.sellOnOrder && !declining ? (
+        <fieldset className="mt-4">
+          <legend className="text-sm font-bold text-ink">{t('sellOnOrderPriceTitle')}</legend>
+          <p className="mt-1 text-xs text-muted">{t('sellOnOrderPriceHelp')}</p>
+          {order.items.some((i) => i.unitPaise === null) ? (
+            <p className="mt-2 text-sm font-bold text-warning">{t('sellOnOrderOwnerOnly')}</p>
+          ) : (
+            order.items.map((i, n) => (
+              <div key={i.sku} className="mt-2">
+                <label htmlFor={`price-${order.code}-${String(n)}`} className="block text-sm text-ink">
+                  {i.title} × {i.qty}
+                  {i.unitPaise === null ? null : (
+                    <span className="text-muted">
+                      {' '}
+                      · {t('sellOnOrderMax', { amount: formatPrice(i.unitPaise) })}
+                    </span>
+                  )}
+                </label>
+                <input
+                  id={`price-${order.code}-${String(n)}`}
+                  inputMode="decimal"
+                  autoComplete="off"
+                  value={typed[i.sku] ?? ''}
+                  aria-invalid={priceProblem === i.sku ? true : undefined}
+                  aria-describedby={priceProblem === i.sku ? `price-${order.code}-error` : undefined}
+                  onChange={(e) => {
+                    setTyped({ ...typed, [i.sku]: e.target.value });
+                    setPriceProblem(null);
+                  }}
+                  placeholder={t('sellOnOrderPlaceholder')}
+                  className={portalField}
+                />
+              </div>
+            ))
+          )}
+          {priceProblem !== null ? (
+            <p id={`price-${order.code}-error`} className="mt-2 text-xs font-bold text-error">
+              {t('sellOnOrderPriceError')}
+            </p>
+          ) : null}
+        </fieldset>
+      ) : null}
       {error ? (
         <div className="mt-3">
           <ApiError code={error} />

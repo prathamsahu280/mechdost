@@ -24,7 +24,7 @@ export async function fetchWorkshopProfile(slug: string, locale: Locale): Promis
   const url = new URL(`${base()}/v1/workshops/${encodeURIComponent(slug)}`);
   url.searchParams.set('locale', locale);
   const res = await fetch(url.toString(), {
-    next: { revalidate: 30, tags: ['workshops'] },
+    next: { revalidate: 60, tags: ['workshops'] }, // refreshed on workshop writes (egress pass 3)
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
   if (res.status === 404) return null;

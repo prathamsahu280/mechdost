@@ -97,7 +97,7 @@ const body = <T extends z.ZodType>(schema: T) => ({
 const tags = ['garage'];
 const security = [{ bearerAuth: [] }];
 const vehicleParams = z.object({ vehicleId: z.uuid().openapi({ param: { name: 'vehicleId', in: 'path' } }) });
-const VersionQuery = z.object({ version: z.coerce.number().int().min(1) });
+const VersionQuery = z.object({ version: z.coerce.number().int().min(1).max(2_147_483_647) });
 const OkDto = z.object({ ok: z.literal(true) });
 const SavedVersion = z.object({ version: z.number().int() });
 const PictureSaved = z.object({ vehicleVersion: z.number().int() });
@@ -199,8 +199,9 @@ export function ownPhotoDto(keyring: Keyring, r: OwnPhotoRow): OwnVehiclePhotoDt
 }
 
 /** The store owner photos use: the private R2 bucket, else the private Supabase photo bucket. */
-export const vehiclePhotoStore = (deps: AppDeps): PhotoStorage | null =>
-  deps.vehiclePhotoStorage ?? deps.photoStorage ?? null;
+// Only the store the server chose for owner photos (the private R2 bucket in production); never the shared Supabase
+// photo bucket by accident (ship plan 2026-12-09). No store = photos unavailable (503) and no own photo in answers.
+export const vehiclePhotoStore = (deps: AppDeps): PhotoStorage | null => deps.vehiclePhotoStorage ?? null;
 
 /** Deletes files after a commit; a failure is logged (the nightly orphan sweep is a follow-up), never surfaced. */
 export async function removeVehiclePhotoFiles(deps: AppDeps, paths: readonly string[]): Promise<void> {

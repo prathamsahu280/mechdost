@@ -123,7 +123,8 @@ describe('searchVehicleIndex ranking (real catalogue)', () => {
       if (!hits.some((h) => h.id === m.id)) missed.push(m.slug);
     }
     expect(missed).toEqual([]);
-  });
+    // 997 full-list searches take ~4 s on an idle machine and more on a busy one (gate run 2026-12-09): own timeout.
+  }, 60_000);
 });
 
 describe('popularVehicles', () => {

@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { seedRaipurDemo, type DemoFixture } from '@mechdost/db/demo-seed';
+import { sql } from '@mechdost/db/testing';
 import { ensureUser, placeCodOrder, quoteCheckout } from '@mechdost/db/repo';
 import * as s from '@mechdost/db/schema';
 import { CartDto, CartUnchangedDto, CART_MAX_LINES, ReorderDto } from '@mechdost/shared/cart-api';
@@ -117,7 +118,10 @@ describe('server cart', () => {
       [skus[0], 3],
       [skus[1], 1],
     ]);
-    // both add the same pack: the quantities sum
+    // both add the same pack: the quantities sum (stock is the cap since 2026-12-09, so the pack gets plenty)
+    await ctx.db.execute(sql`
+      update shop_inventory set on_hand = 50, reserved = 0
+      where variant_id in (select id from product_variants where sku = ${String(skus[2])})`);
     await add(laptop, skus[2], 2);
     expect(CartDto.parse((await add(phone, skus[2], 5)).body).lines.find((l) => l.sku === skus[2])?.qty).toBe(
       7,

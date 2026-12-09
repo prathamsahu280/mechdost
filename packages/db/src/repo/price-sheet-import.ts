@@ -20,6 +20,8 @@ export interface PriceImportOutcome extends PriceSheetRow {
   status: PriceImportStatus;
   /** The city price before this row (null = none yet). */
   previousPaise: number | null;
+  /** Saved with no shop to price against: the pack is orderable at this price and admin finds a shop (2026-12-09). */
+  sellOnOrder?: boolean;
   code?: string;
   message?: string;
 }
@@ -77,7 +79,7 @@ export async function importCityPrices(
       continue;
     }
     try {
-      await setAdminPrice(db, {
+      const saved = await setAdminPrice(db, {
         sku: row.sku,
         cityCode: input.cityCode,
         pincode: null,
@@ -85,7 +87,7 @@ export async function importCityPrices(
         expectedVersion: current?.version ?? null,
         staffUserId: input.staffUserId,
       });
-      out.push({ ...row, status: 'set', previousPaise });
+      out.push({ ...row, status: 'set', previousPaise, sellOnOrder: saved.sellOnOrder });
     } catch (err) {
       if (!(err instanceof ValidationError || err instanceof NotFoundError || err instanceof ConflictError))
         throw err;

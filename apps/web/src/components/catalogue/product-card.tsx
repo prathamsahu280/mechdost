@@ -239,7 +239,9 @@ export function ProductCard({
           data-align="stock"
           className={`mt-1 px-1 text-xs font-bold ${product.availability === 'on_request' ? 'text-warning' : 'text-success'}`}
         >
-          {availabilityLabel(t, product.availability)}
+          {product.onOrder
+            ? t('deliveryOnOrder', { min: product.onOrder.minDays, max: product.onOrder.maxDays })
+            : availabilityLabel(t, product.availability)}
         </p>
         {/* Foot of the card (user ruling 2026-11-15, "Checkbox style"): "☐ Compare" on its own line, then the action
             row with only "Add to cart" (or the stepper) at full width. Both sit at the foot, so they line up across a
@@ -277,6 +279,7 @@ export function ProductCard({
                 sku={product.sku}
                 slug={product.slug}
                 notify="tray"
+                offerKind={product.onOrder ? 'on_order' : 'shop'}
                 labels={{
                   add: t('addToCart'),
                   added: t('added'),

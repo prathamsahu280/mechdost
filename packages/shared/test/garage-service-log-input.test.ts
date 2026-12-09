@@ -22,3 +22,12 @@ describe('ServiceLogInput parts done (simulation I1, 2026-11-29)', () => {
     expect(ServiceLogInput.safeParse({ ...base, partsDone: many }).success).toBe(false);
   });
 });
+
+describe('ISO dates that do not exist (audit 2026-12-09)', () => {
+  it('refuses 2026-02-31 and 2026-13-01 instead of letting Postgres answer 500', () => {
+    expect(ServiceLogInput.safeParse({ ...base, date: '2026-02-31' }).success).toBe(false);
+    expect(ServiceLogInput.safeParse({ ...base, date: '2026-13-01' }).success).toBe(false);
+    expect(ServiceLogInput.safeParse({ ...base, date: '2028-02-29' }).success).toBe(true);
+    expect(ServiceLogInput.safeParse({ ...base, date: '2026-02-29' }).success).toBe(false);
+  });
+});

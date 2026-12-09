@@ -104,6 +104,11 @@ const schema = z
      * to refresh what it cached by tag (design 2026-11-15 items 5, 6, 8). Unset = the website refreshes within 60 s.
      */
     REVALIDATE_SECRET: z.string().trim().min(32).max(200).optional(),
+    /**
+     * The website on the private network (compose alias `web-internal`, egress pass 3 review): the cache refresh goes
+     * there so the secret never passes Caddy. Unset = `WEB_BASE_URL` (development).
+     */
+    WEB_INTERNAL_URL: z.url().optional(),
     /** HMAC key for Ustaad WhatsApp share teaser links (spec 23 § 10 step 7). Unset = sharing answers 503. */
     USTAAD_SHARE_SECRET: z.string().trim().min(32).max(200).optional(),
     /** Ustaad distance bands (spec 23 SR-29): HMAC key for the stable per-pair noise; unset = Discover shows no bands. */
@@ -261,6 +266,10 @@ const schema = z
     POSTHOG_HOST: z.url().default('https://eu.i.posthog.com'),
     /** Megabytes of public product-photo bytes kept in memory (0 = off; capped so it fits the container, decision 2026-11-24). */ PHOTO_CACHE_MB:
       z.coerce.number().int().min(0).max(128).default(64),
+    /** Shared cache of public anonymous GET answers (egress pass 3, decision 2026-12-08): `on` (default) or `off`. */
+    PUBLIC_CACHE: z.enum(['on', 'off']).default('on'),
+    /** Megabytes of cached answers one API process may keep in the server's Redis at once (Redis holds 64 MB in all). */
+    PUBLIC_CACHE_REDIS_MB: z.coerce.number().int().min(1).max(32).default(8),
   })
   .superRefine((env, ctx) => {
     if (env.SMART_CORRECTION_PROVIDER === 'gemini' && !env.SMART_CORRECTION_MODEL) {
@@ -444,6 +453,7 @@ function toConfig(env: z.infer<typeof schema>) {
         }
       : null,
     webBaseUrl: env.WEB_BASE_URL,
+    webInternalUrl: env.WEB_INTERNAL_URL ?? null,
     revalidateSecret: env.REVALIDATE_SECRET ?? null,
     ustaadShareSecret: env.USTAAD_SHARE_SECRET ?? null,
     ustaadLocationSecret: env.USTAAD_LOCATION_SECRET ?? null,
@@ -464,6 +474,7 @@ function toConfig(env: z.infer<typeof schema>) {
     defaultCityCode: env.DEFAULT_CITY_CODE,
     /** Private Storage bucket for job photos; null = photos unavailable (503), everything else works. */
     photoCacheBytes: env.PHOTO_CACHE_MB * 1024 * 1024,
+    publicCache: { on: env.PUBLIC_CACHE === 'on', redisBudgetBytes: env.PUBLIC_CACHE_REDIS_MB * 1024 * 1024 },
     opsAlerts: {
       whatsappTo: validList(env.OPS_ALERT_WHATSAPP_TO, PHONE, 5),
       emailTo: validList(env.OPS_ALERT_EMAIL_TO?.toLowerCase(), MAIL, 10),

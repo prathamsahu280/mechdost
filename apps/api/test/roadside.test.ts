@@ -580,12 +580,13 @@ describe('dispatch, the job and the bill', () => {
     });
   });
 
-  it('rate limit creation per user', async () => {
+  it('refused creations (area not served) do not use the per-user creation limit (audit 2026-12-09, H3)', async () => {
     const spam = await person('09');
     let last = 0;
     for (let i = 0; i < 8; i += 1)
       last = (await call(spam, 'POST', '/roadside/requests', { ...REQUEST, pincode: '492009' }, idem()))
         .status;
-    expect(last).toBe(429);
+    expect(last).not.toBe(429);
+    expect(last).toBeGreaterThanOrEqual(400);
   });
 });

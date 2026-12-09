@@ -655,3 +655,9 @@ Security review 2026-12-09: `vehicle_search_no_result.q_norm` is empty (not sent
 or looks like a number plate, and the server schema refuses such a value (`looksPersonal`, `.refine`).
 `vehicle_photo_upload_failed.code` adds `blocked` (409 VEHICLE_PHOTO_HIDDEN) and `busy` (503 PHOTOS_BUSY). Click id
 `admin_garage_photo_allow_new`.
+
+## Sell on order events (2026-12-09)
+
+Client: `product_viewed {slug, offerKind: shop|on_order|none}` (once per product page load), `add_to_cart` gains optional
+`offerKind`. Server: `sell_on_order_routed {orderCode, shopId, carries}` (admin routed a sell-on-order order; `carries` = the
+shop lists the brand or category), `sell_on_order_rejected_no_shop {orderCode, reasonCode, triedShops}`.

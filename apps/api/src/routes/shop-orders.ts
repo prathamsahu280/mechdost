@@ -1,3 +1,4 @@
+import { VersionInt } from '@mechdost/shared/version';
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
 import type { Context } from 'hono';
 import {
@@ -9,6 +10,7 @@ import {
   listPartnerWarningsForPartner,
   listShopOrders,
   shopIdsFrom,
+  ValidationError,
 } from '@mechdost/db/repo';
 import { ShopWarningsList } from '@mechdost/shared/partner-warnings';
 import type { Permission } from '@mechdost/shared/rbac';
@@ -43,6 +45,8 @@ const ShopOrder = z
     version: z.number().int(),
     totalPaise: z.number().int(),
     payoutPaise: z.number().int().nullable(),
+    /** Sell on order (2026-12-09): no shelf; on an offer the shop names its price when it accepts. */
+    sellOnOrder: z.boolean(),
     collectPaise: z.number().int().nullable(),
     /** MechDost Coins discount on this part, paid by MechDost (never by the shop; spec 20); 0 when none. */
     coinDiscountPaise: z.number().int(),
@@ -67,6 +71,19 @@ const ShopOrder = z
     deliveredAt: z.string().nullable().optional(),
   })
   .openapi('ShopOrder');
+const AcceptBody = z
+  .object({
+    prices: z
+      .array(
+        z
+          .object({ sku: z.string().min(1).max(64), pricePaise: z.number().int().min(1).max(100_000_000) })
+          .strict(),
+      )
+      .min(1)
+      .max(20)
+      .optional(),
+  })
+  .strict();
 const Changed = z.object({ status: z.string(), version: z.number().int() });
 
 const json = <T extends z.ZodType>(schema: T, description: string) => ({
@@ -102,7 +119,8 @@ const accept = createRoute({
   method: 'post',
   path: '/shop/offers/{assignmentId}/accept',
   tags: ['shop'],
-  summary: 'Accept an offer before its timer ends (the first accept wins)',
+  summary:
+    'Accept an offer before its timer ends (the first accept wins). Sell-on-order offers: optional JSON body {prices:[{sku,pricePaise}]} (the shop price per unit)',
   security: [{ bearerAuth: [] }],
   request: { params: z.object({ assignmentId: AssignmentId }) },
   responses: { 200: json(Changed, 'Confirmed'), ...conflict, ...errorResponses },
@@ -128,13 +146,13 @@ const decline = createRoute({
 
 const Advance = z
   .discriminatedUnion('to', [
-    z.object({ to: z.literal('packed'), version: z.number().int().min(1) }).strict(),
+    z.object({ to: z.literal('packed'), version: VersionInt }).strict(),
     // Agent-delivered orders (spec 24): packed ? ready for pickup (a delivery job opens; the pickup code is shown).
-    z.object({ to: z.literal('ready_for_pickup'), version: z.number().int().min(1) }).strict(),
+    z.object({ to: z.literal('ready_for_pickup'), version: VersionInt }).strict(),
     z
       .object({
         to: z.literal('shipped'),
-        version: z.number().int().min(1),
+        version: VersionInt,
         mode: z.enum(['own', 'courier']),
         courier: z.string().trim().min(2).max(60).nullable().optional(),
         awb: z
@@ -148,7 +166,7 @@ const Advance = z
     z
       .object({
         to: z.literal('out_for_delivery'),
-        version: z.number().int().min(1),
+        version: VersionInt,
         handOverOwn: z.boolean().optional(),
       })
       .strict(),
@@ -175,7 +193,7 @@ const deliver = createRoute({
     params: z.object({ code: OrderCode }),
     body: body(
       z
-        .object({ deliveryCode: z.string().regex(/^\d{4}$/), version: z.number().int().min(1) })
+        .object({ deliveryCode: z.string().regex(/^\d{4}$/), version: VersionInt })
         .strict()
         .openapi('DeliverShopOrder'),
     ),
@@ -208,7 +226,7 @@ const giveUp = createRoute({
         .object({
           reasonCode: z.enum(ASSIGNMENT_GIVE_UP_REASONS),
           note: z.string().trim().min(1).max(300).nullable().optional(),
-          version: z.number().int().min(1),
+          version: VersionInt,
         })
         .strict()
         .openapi('GiveUpShopOrder'),
@@ -279,10 +297,17 @@ export function shopOrderRoutes(deps: AppDeps, cache: SessionCache) {
       );
     })
     .openapi(accept, async (c) => {
+      // Sell-on-order offers only: the shop's price per unit by SKU. The body is optional (older clients send none), so
+      // it is read here instead of by the route validator.
+      const parsed = AcceptBody.safeParse(await c.req.json().catch(() => ({})));
+      if (!parsed.success) throw new ValidationError('Invalid prices', 'SHOP_PRICE_REQUIRED');
+      const prices = parsed.data.prices;
       const r = await acceptShopOffer(deps.db, {
         shopIds: shops(c, 'assignments:respond'),
         assignmentId: c.req.valid('param').assignmentId,
         staffUserId: c.get('auth').user.id,
+        unitPricesPaise: prices ? Object.fromEntries(prices.map((p) => [p.sku, p.pricePaise])) : undefined,
+        moneyShopIds: shops(c, 'payouts:read'),
       });
       return c.json(r, 200);
     })

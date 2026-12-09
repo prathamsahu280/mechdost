@@ -328,7 +328,7 @@ null`) and `vehicle_custom`. Seed is add-only and never overwrites an edited row
 - Indexes added on `notification_outbox`: `outbox_failed_created_idx` (failed rows by `created_at`) and
   `outbox_whatsapp_sent_idx` (WhatsApp `sent_at`). All tables RLS on, `anon`/`authenticated` revoked (`rls-inventory.ts`).
 
-## Data model note: owner vehicle photos (migration 0151_vehicle_owner_photos, 2026-12-08)
+## Data model note: owner vehicle photos (migration 0156_vehicle_owner_photos, 2026-12-08)
 
 Founder 2026-12-08 (spec 01 "My Vehicles: Add vehicle v2 and the owner's own photo"; decision 2026-12-08).
 
@@ -351,7 +351,7 @@ cutout_failed, face_set, picture_chosen, hidden, deleted, replaced`), ids and co
   logged `vehicle_photo_delete_failed`; the nightly orphan sweep is a follow-up). The cut-out result is recorded by
   `completeCutout` as a conditional `pending_cutout → cutout | cutout_failed` update, so a job retry changes nothing.
 
-Owner photos, security review 2026-12-09 (same migration 0151, not applied yet): `vehicle_photos.hide_cleared_at` /
+Owner photos, security review 2026-12-09 (same migration 0156, not applied yet): `vehicle_photos.hide_cleared_at` /
 `hide_cleared_by` (staff lifted the upload block), `files_purged_at` (set once by a conditional UPDATE when the files are
 gone), indexes `vehicle_photos_purge_due_idx` (status, updated_at where files not purged and status deleted/hidden) and
 `vehicle_photos_hidden_vehicle_idx` (vehicle, hidden_at where hidden); event kinds `hide_cleared`, `files_purged`. The

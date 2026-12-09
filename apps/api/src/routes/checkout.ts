@@ -1,3 +1,4 @@
+import { VersionInt } from '@mechdost/shared/version';
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
 import {
   CART_MAX_LINES,
@@ -90,6 +91,7 @@ const Quote = z
         totalPaise: z.number().int().nullable(),
         group: z.number().int().nullable(),
         issue: z.enum(['unavailable', 'insufficient_stock']).nullable(),
+        sellOnOrder: z.boolean(),
         available: z.number().int().nullable(),
         /** The product's cover photo (catalogue card pick, cart photo 2026-12-07); null = none. */
         photo: z
@@ -105,6 +107,7 @@ const Quote = z
         taxPaise: z.number().int(),
         totalPaise: z.number().int(),
         leadDays: z.number().int(),
+        sellOnOrder: z.boolean(),
       }),
     ),
     subtotalPaise: z.number().int(),
@@ -342,7 +345,7 @@ const cancel = createRoute({
       content: {
         'application/json': {
           schema: z
-            .object({ reasonCode: z.enum(PERSON_CANCEL_REASONS), version: z.number().int().min(1) })
+            .object({ reasonCode: z.enum(PERSON_CANCEL_REASONS), version: VersionInt })
             .strict()
             .openapi('CancelMyOrder'),
         },

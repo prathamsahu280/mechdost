@@ -14,6 +14,7 @@
  * Only one live row (framed | pending_cutout | cutout | cutout_failed) per vehicle (partial unique index).
  */
 import { z } from 'zod';
+import { VersionInt } from '../version';
 import {
   VEHICLE_PHOTO_STATUSES,
   CUTOUT_FAIL_REASONS,
@@ -26,7 +27,8 @@ import {
 export * from './vehicle-photo-codes';
 
 const Id = z.uuid();
-const Version = z.number().int().min(1);
+// Capped at the integer column's range (audit 2026-12-09, M1).
+const Version = VersionInt;
 
 /** The owner's photo as the garage answer carries it (links are signed for 10 minutes). */
 export const OwnVehiclePhotoDto = z.object({

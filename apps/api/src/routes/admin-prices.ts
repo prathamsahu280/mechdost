@@ -1,5 +1,6 @@
+import { VersionInt } from '@mechdost/shared/version';
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
-import { clearPinPrice, getPriceBoard, setAdminPrice } from '@mechdost/db/repo';
+import { clearPinPrice, getPriceBoard, listSellOnOrderPrices, setAdminPrice } from '@mechdost/db/repo';
 import type { SessionCache } from '../auth/session-cache';
 import { authenticate, requirePermission, requireVerified } from '../middleware/auth';
 import { rateLimit, RATE_RULES } from '../middleware/rate-limit';
@@ -68,6 +69,41 @@ const board = createRoute({
   responses: { 200: json(Board, 'Price board'), ...failures, ...errorResponses },
 });
 
+const SellOnOrderList = z
+  .object({
+    items: z.array(
+      z.object({
+        id: z.string(),
+        sku: z.string(),
+        product: z.string(),
+        productHi: z.string().nullable(),
+        brand: z.string(),
+        mrpPaise: z.number().int(),
+        pricePaise: z.number().int(),
+        pincode: z.string().nullable(),
+        updatedAt: z.string(),
+      }),
+    ),
+    nextCursor: z.string().nullable(),
+  })
+  .openapi('AdminSellOnOrderPrices');
+
+const sellOnOrderList = createRoute({
+  method: 'get',
+  path: '/admin/prices/sell-on-order',
+  tags: ['admin'],
+  summary: 'Prices that are orderable only because no shop can sell the pack now (sell on order), paged',
+  security: [{ bearerAuth: [] }],
+  request: {
+    query: z.object({
+      city: CityCode,
+      cursor: z.uuid().optional(),
+      limit: z.coerce.number().int().min(1).max(100).optional(),
+    }),
+  },
+  responses: { 200: json(SellOnOrderList, 'Sell-on-order prices'), ...failures, ...errorResponses },
+});
+
 const setPrice = createRoute({
   method: 'put',
   path: '/admin/prices/{sku}',
@@ -85,7 +121,7 @@ const setPrice = createRoute({
               city: CityCode,
               pincode: Pincode.nullable(),
               pricePaise: z.number().int().min(1).max(100_000_000),
-              version: z.number().int().min(1).nullable(),
+              version: VersionInt.nullable(),
             })
             .strict()
             .openapi('AdminPriceSet'),
@@ -93,7 +129,11 @@ const setPrice = createRoute({
       },
     },
   },
-  responses: { 200: json(z.object({ version: z.number().int() }), 'Saved'), ...failures, ...errorResponses },
+  responses: {
+    200: json(z.object({ version: z.number().int(), sellOnOrder: z.boolean() }), 'Saved'),
+    ...failures,
+    ...errorResponses,
+  },
 });
 
 const clearPin = createRoute({
@@ -104,7 +144,7 @@ const clearPin = createRoute({
   security: [{ bearerAuth: [] }],
   request: {
     params: z.object({ sku: Sku, pincode: Pincode.openapi({ param: { name: 'pincode', in: 'path' } }) }),
-    query: z.object({ city: CityCode, version: z.coerce.number().int().min(1) }),
+    query: z.object({ city: CityCode, version: z.coerce.number().int().min(1).max(2_147_483_647) }),
   },
   responses: { 204: { description: 'Removed' }, ...failures, ...errorResponses },
 });
@@ -127,6 +167,18 @@ export function adminPriceRoutes(deps: AppDeps, cache: SessionCache) {
         cityCode: c.req.valid('query').city,
       });
       return c.json(r, 200);
+    })
+    .openapi(sellOnOrderList, async (c) => {
+      const q = c.req.valid('query');
+      const r = await listSellOnOrderPrices(deps.db, {
+        cityCode: q.city,
+        cursor: q.cursor ?? null,
+        limit: q.limit ?? 50,
+      });
+      return c.json(
+        { ...r, items: r.items.map((i) => ({ ...i, updatedAt: i.updatedAt.toISOString() })) },
+        200,
+      );
     })
     .openapi(setPrice, async (c) => {
       const b = c.req.valid('json');

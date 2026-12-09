@@ -19,7 +19,7 @@ import { MEDIA_PART_BYTES, MEDIA_SINGLE_PUT_MAX } from '@mechdost/shared/ustaad/
 import { CompleteMediaDto, DeclareMediaDto, MediaUrlQueryDto } from '@mechdost/shared/ustaad/dto/media';
 import { ApiError } from '../../errors';
 import { requireUstaadMember, ustaadStaffViewerOf } from '../../middleware/ustaad-member';
-import { rateLimit } from '../../middleware/rate-limit';
+import { rateLimit, rateLimitRefunding } from '../../middleware/rate-limit';
 import { USTAAD_RATE_RULES } from '../../rate-limit/ustaad-rules';
 import type { AppDeps, AppEnv } from '../../types';
 import { readWindow, type MediaHost } from '../../ustaad/media/host';
@@ -142,7 +142,11 @@ export function ustaadMediaRoutes(deps: AppDeps) {
   };
   const memberKey = (c: Context<AppEnv>) => c.get('auth').user.id;
   for (const path of ['/ustaad/media', '/ustaad/media/*']) app.use(path, requireUstaadMember(deps));
-  app.on('POST', '/ustaad/media', rateLimit(deps.rateLimiter, USTAAD_RATE_RULES.mediaUploads, memberKey));
+  app.on(
+    'POST',
+    '/ustaad/media',
+    rateLimitRefunding(deps.rateLimiter, USTAAD_RATE_RULES.mediaUploads, memberKey),
+  );
   for (const path of ['/ustaad/media/:id/url', '/ustaad/media/:id/pdf'])
     app.on(
       'GET',

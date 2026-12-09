@@ -28,6 +28,7 @@ import type { PhotoByteCache } from './photos/byte-cache';
 import type { RazorpayGateway } from './payments/razorpay';
 import type { RateLimiter } from './rate-limit/limiter';
 import type { Revalidator } from './revalidate';
+import type { PublicCache } from './cache/public-cache';
 import type { CorrectionCache } from './ustaad/correction/cache';
 import type { SmartCorrectionEngine } from './ustaad/correction/engine';
 import type { FeedSnapshotStore } from './ustaad/feed/snapshot';
@@ -99,6 +100,11 @@ export interface AppDeps {
   sentryIssues?: SentryIssuesClient | null;
   /** Refreshes the website's cache by tag after a publish; absent = the configured one (tests inject a spy). */
   revalidate?: Revalidator;
+  /**
+   * Shared cache of public anonymous GET answers with tag invalidation on writes (egress pass 3, decision 2026-12-08);
+   * null/absent = off (tests that do not exercise it, development without Redis still gets it from server.ts).
+   */
+  publicCache?: PublicCache | null;
   /** Ustaad smart-correction LLM (spec 23 § 11); null/absent = the word list only. */
   smartCorrection?: SmartCorrectionEngine | null;
   /** Cache for LLM corrections (masked text only); absent = a per-instance memory cache. */

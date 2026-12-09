@@ -3,6 +3,7 @@
  * customer's order page. Shared by the API routes (request/response schemas) and the web screens (validation of what
  * they receive, hard rule 4). Amounts are integer paise; times ISO strings.
  */
+import { VersionInt } from './version';
 import { z } from 'zod';
 import {
   REFUND_REASONS,
@@ -174,7 +175,7 @@ export const REFUND_MODES = ['source', 'bank_upi'] as const;
 /** A manual payout is recorded with its UTR / bank reference. */
 export const MarkRefundPaidBody = z
   .object({
-    version: z.number().int().min(1),
+    version: VersionInt,
     reference: z
       .string()
       .trim()
@@ -185,7 +186,7 @@ export const MarkRefundPaidBody = z
 export const RefundDestinationDto = z.object({ destination: RefundDestination });
 
 const Note = z.string().trim().min(3).max(300);
-const Version = z.number().int().min(1);
+const Version = VersionInt;
 
 /** Staff ask for a refund (a support claim, a part refund, an order that could not be fulfilled). */
 export const CreateRefundBody = z

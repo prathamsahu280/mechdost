@@ -27,6 +27,7 @@ import type { RazorpayGateway } from '../src/payments/razorpay';
 import type { SentryIssuesClient } from '../src/monitoring/sentry-issues';
 import { setLogSink } from '../src/logger';
 import type { Revalidator } from '../src/revalidate';
+import type { PublicCache } from '../src/cache/public-cache';
 import { MemoryRateLimiter, type RateLimiter } from '../src/rate-limit/limiter';
 import { MemorySignInThrottle, type SignInThrottle } from '../src/auth/signin-throttle';
 import type { SmartCorrectionEngine } from '../src/ustaad/correction/engine';
@@ -220,9 +221,11 @@ export async function buildApp(
     razorpay?: RazorpayGateway | null;
     sentryIssues?: SentryIssuesClient | null;
     photoStorage?: PhotoStorage | null;
+    vehiclePhotoStorage?: PhotoStorage | null;
     productPhotoStore?: ProductPhotoStore | null;
     photoCache?: PhotoByteCache | null;
     revalidate?: Revalidator;
+    publicCache?: PublicCache | null;
     smartCorrection?: SmartCorrectionEngine | null;
     mediaHost?: MediaHost | null;
     safetyClassifier?: ImageSafetyClassifier | null;
@@ -265,9 +268,11 @@ export async function buildApp(
     razorpay: opts.razorpay ?? null,
     sentryIssues: opts.sentryIssues ?? null,
     photoStorage: opts.photoStorage ?? null,
+    ...(opts.vehiclePhotoStorage ? { vehiclePhotoStorage: opts.vehiclePhotoStorage } : {}),
     ...(opts.productPhotoStore ? { productPhotoStore: opts.productPhotoStore } : {}),
     photoCache: opts.photoCache ?? null,
     ...(opts.revalidate ? { revalidate: opts.revalidate } : {}),
+    publicCache: opts.publicCache ?? null,
     smartCorrection: opts.smartCorrection ?? null,
     mediaHost: opts.mediaHost ?? null,
     safetyClassifier: opts.safetyClassifier ?? null,

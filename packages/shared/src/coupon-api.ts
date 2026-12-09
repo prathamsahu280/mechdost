@@ -3,6 +3,7 @@
  * API and the web in real mode. Loaded by the coupon screens only (lazy imports), never by the always-loaded modules
  * (JS budget). The maths lives in the Zod-free `./coupon`.
  */
+import { VersionInt } from './version';
 import { z } from 'zod';
 import { COUPON_FUNDERS, COUPON_KINDS, COUPON_LIMITS, COUPON_REASONS } from './coupon';
 
@@ -81,15 +82,13 @@ export const CouponPauseBodySchema = z
   .object({
     paused: z.boolean(),
     reason: Text(3, 300).nullable(),
-    version: z.number().int().min(1),
+    version: VersionInt,
   })
   .strict()
   .refine((v) => !v.paused || v.reason !== null, { path: ['reason'], error: 'Say why it is paused' });
 export type CouponPauseBody = z.infer<typeof CouponPauseBodySchema>;
 
-export const CouponUpdateBodySchema = z
-  .object({ version: z.number().int().min(1), coupon: CouponInputSchema })
-  .strict();
+export const CouponUpdateBodySchema = z.object({ version: VersionInt, coupon: CouponInputSchema }).strict();
 
 export const ShopTermsStatus = z.enum(['pending', 'accepted', 'declined']);
 
@@ -159,7 +158,7 @@ export type ShopOffer = z.infer<typeof ShopOfferDto>;
 export const ShopOffersDto = z.object({ offers: z.array(ShopOfferDto) });
 
 export const ShopOfferDecisionBodySchema = z
-  .object({ decision: z.enum(['accept', 'decline']), version: z.number().int().min(1) })
+  .object({ decision: z.enum(['accept', 'decline']), version: VersionInt })
   .strict();
 
 export const ShopOfferDecidedDto = z.object({

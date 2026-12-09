@@ -104,6 +104,8 @@ describe('locale messages', () => {
       'assistant.srv_wa_view_product_hinglish',
       'assistant.srv_wa_pick_price_hinglish',
       'assistant.srv_wa_pick_made_for_hinglish',
+      // "See all lubricants" button for Hinglish messages (2026-12-08).
+      'assistant.srv_wa_see_category_hinglish',
       'portal.api_set_phones_placeholder',
     ]);
     for (const [key, value] of hiLeaves) {

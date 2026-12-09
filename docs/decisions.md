@@ -5705,6 +5705,17 @@ offer the matching products as a list; tapping one shows its details and a link 
 - **Advisor brief (key lines):** "Store only the row id, validated; unknown ids go to the normal answer path." "Row
   text is catalogue text: neutralise it." "Avoid a migration on a crowded branch set; record why." "Product pages are
   `/shop/<slug>`."
+- **Amended 2026-12-08 (founder, WhatsApp screenshot: "it didnt send the link as a button and also it didnt give the
+  proper list i think"):** (1) **one product card → a "View product" `cta_url` button** (`srv_wa_view_product`) with
+  the answer text and one "• Name (₹price)" line, no address in the text; the link preview is only the fallback for a
+  body over 1,024 characters. (2) The WhatsApp pre-search and the `search_products` data layer search with the
+  message's **product words** (conversational English / Hinglish / Hindi words dropped) and retry in at most 2 bounded
+  extra queries (product words, then named brand + category or the brand/type/grade words); the website's search
+  (every word must match) is unchanged. (3) **A brand the person named is a filter**: never another brand as a "close
+  match" (prompt rule + filter in the data layer and the tool, note `named_brand_not_found`). (4) Nothing found for a
+  product question → a **"See all <category>" button** to `/shop?category=<slug>` (`srv_wa_see_category`; `siteUrl`
+  allows exactly this one query form); the prompt names `all_products` "All products (the shop)". Spec 18 "Search words
+  from a chat message".
 
 ## 2026-12-08 — Mechanic Network: Hunar Points, Ustaad Adda, five levels with unlocks, leaderboards, Ustaad of the Month (founder)
 
@@ -6081,5 +6092,287 @@ Independent security review of the My Vehicles owner-photo branch (no blockers);
   more digits in total or matches an Indian plate pattern (`looksPersonal`); the server event schema refuses the same
   with a `.refine` whatever a client sends.
 - **Hardening:** upload rate limits fail closed; the picture queue is capped (2 running + 8 waiting per instance, then
-  503 `PHOTOS_BUSY` with `Retry-After: 10`); migration 0151 adds the CHECKs on existing tables NOT VALID then VALIDATE and
+  503 `PHOTOS_BUSY` with `Retry-After: 10`); migration 0156 adds the CHECKs on existing tables NOT VALID then VALIDATE and
   bounds the lock wait with `SET LOCAL lock_timeout`; the search field shows one focus ring (on its frame).
+
+## 2026-12-08 — Egress pass 3: shared cache for public API answers, website refresh on writes, bot report (founder, items 1–3)
+
+Founder approved items 1–3 (Supabase free egress, 5 GB/month, counted as pooler bytes returned to the API; the API serves
+~2,000 requests an hour even at 4–6 AM, mostly the website re-rendering pages for crawlers). Built (spec 16 "Public
+response cache" has the endpoint, TTL and invalidation tables):
+
+- **API response cache** for public anonymous GETs (catalogue listing, product, categories, segments, search suggest,
+  recommendations, content and policies, site layout / search destinations / motion, company, roadside city, workshops,
+  network access mode) in the server's own Redis through `srh` with the existing REST client (never the Upstash
+  service), TTL 60–300 s per endpoint, keyed by policy + path + the handler's own query parameters (locale, city, PIN …).
+  Never with an `Authorization` header; only 200 JSON, not `private`/`no-store`, ≤ 512 KB, stored gzip.
+- **Invalidation by tag version counters**, awaited before a write's answer leaves; every mutating route (webhooks
+  included) is classified in `WRITE_RULES` and a test fails on any unclassified route; the worker clears `catalogue`
+  after stock-hold, unpaid-order and pause sweeps. CLI imports and `db:prices:import` (run off the server) are bounded by
+  the 120 s TTL. Checkout prices are computed live (`quoteInternal`, POST, never cached).
+- **Fallback:** Redis error or > 250 ms → in-process copy (≤ 30 s) for 15 s; a request never fails because of the cache;
+  lost bumps replayed. Byte budget per process `PUBLIC_CACHE_REDIS_MB` (default 8 after review) because Redis is 64 MB `noeviction`
+  and holds the rate-limit counters. Switch `PUBLIC_CACHE=off`.
+- **Website:** the API's writes now also refresh the website tags `catalogue` (`{ expire: 0 }`: never a stale price),
+  `workshops`, `roadside-city`, `ustaad-access` through the existing signed `/api/revalidate` (batched 500 ms); catalogue
+  listing and workshop page website cache 30 → 60 s. Server-side only, JS budgets unchanged.
+- **Caddy:** the JSON access log already existed (2026-11-24; `docker compose logs caddy` shows only Caddy's own
+  messages, which is why it looked like "errors only"). Rotation raised to 32 MiB + 20 gzip-rolled files (~110 MiB, 30
+  days) so a week or more is kept. New `deploy/bot-report.sh` (copied by every deploy) summarises by user-agent family
+  and path, never IPs. A **ready-to-enable** `block_scrapers` snippet (403 for the robots.txt-listed AI/SEO crawlers;
+  Googlebot/Bingbot excluded; search engines and link previews never listed) and a commented page rate-limit snippet
+  (needs a Caddy build with `caddy-ratelimit`: a new dependency, so not built) are documented in
+  `docs/runbooks/traffic.md` for the founder to switch on after a day of data (Q-BOTS-1).
+- **Rejected:** a direct TCP Redis client (new dependency; `srh` + the existing client is ~1 ms on the private network);
+  caching signed-in answers (personalisation and role leaks); `volatile-lru` on Redis (would let cache pressure evict
+  rate-limit counters); blocking now (no data yet).
+- **Cost:** after a CLI import, prices can show the old value up to 120 s (as before with the website cache); about
+  12 MB of Redis per API process at most.
+
+## 2026-12-08 — Egress pass 3: independent review fixes (no blockers; fixed before ship)
+
+- **Quote accept and refund decisions move stock** (accept → placeOrder → reserveStock; refunds restore stock) but
+  were classified "no tags": now `catalogue`. A mechanical **stock guard** in `public-cache-rules.test.ts` follows every
+  function that writes `shopInventory`, transitively, to the route handlers and fails when such a route does not clear
+  `catalogue`.
+- **Lost bumps:** while any bump is pending, a process neither serves from nor stores into Redis; pending bumps are
+  replayed before the next Redis read and every 5 s in the worker; every API and worker process bumps every tag once
+  at start (covers a slot stopped by a blue/green switch). Residual bound written in spec 16: stale for at most the TTL
+  only if a writer dies during a Redis outage and no process starts after it.
+- **Refresh secret off Caddy:** the API calls the website at `WEB_INTERNAL_URL` (`http://web-internal:3000`, a compose
+  alias of both website slots), not through `https://mechdost.com`; Caddy's log deletes `X-Revalidate-Secret` in any
+  case. The secret was written to the access log before this: **rotate `REVALIDATE_SECRET` after the deploy**.
+- **Redis memory:** a second Redis with `allkeys-lru` was rejected (it needs a second `srh`, 160 MB, on a 1.9 GB server).
+  Instead: budget 8 MB per process (was 12) counting ~100 B Redis overhead per key, and no stores while Redis
+  `used_memory` > 40 MB (INFO through a constant EVAL script, read at most every 15 s). Workshop coordinates rounded to 3
+  decimals (~110 m) in the key and the handler.
+- **Smaller fixes:** a request joins an in-flight run only under the same tag versions; an unreadable entry is a miss,
+  not "Redis down"; the website ignores unknown revalidation tags in a batch (refreshes the known ones); only
+  `Bearer <JWT>` bypasses the cache (a junk Authorization header gets the public answer); content, site and company
+  writes no longer send a second website refresh (their routes already do), settings skip `site-layout`; TTL-only
+  writers and "hits skip the per-route IP limit (the global one still counts)" documented in spec 16.
+
+## 2026-12-09 — Sell on order: priced packs with no shop are orderable (founder)
+
+- **Founder:** after the price sheet, 703 rows were refused as `NO_SHOP` (no Raipur shop has the pack in stock): "just
+  save them and start the selling". Asked, he chose: **"Yes, orderable now; admin finds a shop"**.
+- **Decided:** a pack with an admin city price (PIN override first) and **no buyable shop offer** is a "sell on order"
+  offer: shown in listings, on the product page and in the cart at the admin price, with "Ships after confirmation,
+  usually N–M days" (admin settings `catalogue.sell_on_order_days_min/max`, default 2–4; en + hi). **A real shop offer
+  always wins** (today's behaviour); `catalogue.sell_on_order_enabled` (default **on**, city value else global) switches
+  the whole thing off: packs go back to "price on request", the price import refuses `NO_SHOP` again.
+- **Price import / admin price screen:** one code path (`setAdminPrice`). `NO_SHOP` is no longer a refusal while the
+  switch is on; `MRP_MISSING`, `BAD_PRICE`, `MRP_EXCEEDED` and "never below a shop that exists" are unchanged. The result says
+  `sellOnOrder`; the CLI report marks such rows and counts them. Audited (`price.set`), idempotent (unchanged = no write).
+  Sell on order is **derived** (admin price and no buyable offer), not a stored flag, so the Admin → Catalogue → Sell on
+  order list (`GET /v1/admin/prices/sell-on-order`) never goes stale when a shop starts stocking the pack.
+- **Orders:** `quoteInternal` prices such a line live from the admin price; all of a checkout's sell-on-order lines form
+  **one** extra sub-order created unassigned (`suggested_shop_id` null) with `orders.sell_on_order` and
+  `order_items.sell_on_order` (migration 0153). **No stock is reserved or decremented**; delivery charge = the city's
+  `partners.default_shipping_paise`; free-delivery threshold as for any group; GST split as intra-state (the city's state)
+  until a shop is chosen. COD and online work as today; invoice numbers stay gapless at finalisation.
+- **Routing:** the order enters the normal admin queue (tagged "Sell on order", filter). Ranked shops are those covering
+  the PIN, approved, not busy (paused/suspended never offered), never one that already declined; **suggested** first =
+  the shop lists the item's brand or category; admin may still pick any other (admin pick). Reservation moving is skipped.
+  One active assignment, `version` CAS, timer, decline, give-up: unchanged.
+- **Shop price:** the accepting shop enters what it wants per unit (`POST /shop/offers/{id}/accept` body `prices`); only
+  people with `payouts:read` may; it must be above zero and **not above the customer's unit price**
+  (`SHOP_PRICE_REQUIRED`, `SHOP_PRICE_ABOVE_CUSTOMER`; nothing changes on refusal). It is stored in `order_items.shop_unit_paise`
+  (a give-up clears it). Nothing is committed to stock.
+- **No shop can supply it:** admin rejects with the existing reason codes + customer message; the existing automatic
+  full refund (online) applies; `sell_on_order_rejected_no_shop` records it.
+- **Analytics (spec 12):** `product_viewed` (slug, offerKind shop | on_order | none), `add_to_cart.offerKind`,
+  `sell_on_order_routed`, `sell_on_order_rejected_no_shop`.
+- **Defaults taken, queued as Q-SOO-1..7** (`docs/questions-for-user.md`): shop price above the customer price is
+  refused (admin reroutes); one sub-order for all such lines; city default delivery charge; intra-state GST; no mechanic
+  price on them; a real offer with too little stock stays "insufficient stock"; COD allowed.
+- Plan: `docs/superpowers/plans/2026-12-09-sell-on-order.md`. Tests: `packages/db/test/sell-on-order-*.test.ts`.
+
+### Amendments after the independent review (2026-12-09, same day)
+
+- **Shelf stock at accept:** if the accepting shop has an _active_ `shop_inventory` row for the SKU by then (it listed the
+  pack after the order was placed), accept takes the units off that shelf with the normal conditional hold and commit
+  (`reserveStock` then `commitReservation`, never below 0). Not enough free stock: the shelf is left alone, the accept
+  stands, and the SKU is written to the audit entry (`shelfNotDecremented`). A shop with no shelf row changes nothing.
+- **Payout cap = net collected:** the shop's price per unit may not exceed the line's _net_ collected: unit price times
+  qty, less the line's coupon share (`order_items.line_discount_paise`) and its share of the order's Coins discount
+  (spread over the lines by what each collected after its coupon, largest remainder), per unit rounded down. Error
+  `SHOP_PRICE_ABOVE_NET` (409; `SHOP_PRICE_ABOVE_CUSTOMER` stays for a price above the plain unit price). The shop's offer
+  shows that net cap as "at most {amount}" (`items[].unitPaise` of an unpriced sell-on-order offer). Rejecting a part
+  refunds that sub-order's own total, which is already net of its coupon and Coins share, so nothing is refunded twice.
+- **Cart:** `availability()` treats a sell-on-order pack (switch on for the city, city price at or below MRP, no shop
+  with free stock) as available up to `CART_MAX_QTY`, status `ok`; with the switch off it is `unavailable`.
+- **Priced first (founder, same day: "show all those products that have pricing listed from the sheet above, first the
+  existing scramble"):** on the default, category and segment listings a product with any buyable offer (a shop's or a
+  sell-on-order one) comes before every product without a price; inside each group the existing IST-day mixed order is
+  unchanged (the mix key already ranks "has a price" first and the on-order offer counts as a price, so this needed no
+  query change, only the tests). Explicit sorts (price, newest) keep their behaviour; search relevance keeps relevance and
+  ties prefer priced products (existing in-stock boost).
+- **Rules written down:** (a) a grouped sell-on-order sub-order has no `suggested_shop_id`; admin picks, and ranked
+  suggestions exist only when one shop carries the brand or category of every item, so a mixed basket often has none.
+  (b) No mechanic price, bulk quote or other negotiated price on these lines; the customer copy says so (cart note). (c)
+  GST assumes intra-state supply (CGST + SGST of the city's state) until a shop is chosen; a shop in another state would need
+  the split redone at invoice finalisation, which is not built (Q-SOO-4). (d) A shop user
+  without `payouts:read` sees "Only the shop owner can set the price on this order" instead of the price form.
+  (e) **Turning `catalogue.sell_on_order_enabled` off only affects new listings, carts and checkouts; orders already
+  placed (and offers already routed) keep flowing through route, accept, pack and deliver, because the flag lives on the
+  order, not on the setting.**
+
+## 2026-12-09 - Mechanic self-serve application fixed: optional note, rate limit on accepted tries only (live bug)
+
+- **Bug:** no mechanic could apply. `partner_applications_details_for_others` (migration 0038/0105) required `details`
+  for every kind except seller and delivery_agent; the mechanic form's note is optional by design, the repo wrote
+  `details: note ?? null`, so every note-less submit was a 23514 (500). The one-a-day limit `MECHANIC_APPLY_PER_USER`
+  was counted before the insert, so each retry was then a 429.
+- **Fix:** migration `0151_mechanic_note_optional` lets kind `mechanic` leave `details` null (drop and re-add the CHECK
+  as NOT VALID, then VALIDATE; the new rule is wider, so no row can fail). A failed submit credits its try back
+  (`rateLimiter.credit`); an accepted application still blocks a repeat (429 / `APPLICATION_OPEN`).
+- **Web:** the form maps `RATE_LIMITED` (with `Retry-After`: minutes or hours), `APPLICATION_OPEN`,
+  `PINCODE_NOT_SERVED`, `VERIFICATION_REQUIRED`, `VALIDATION` to their own en + hi messages instead of one generic text.
+- **Rule (bug class "optional in the form, NOT NULL or CHECK in the database"):** every public application path has a
+  DB-backed test that inserts with only its required answers and the full option matrix
+  (`packages/db/test/mechanic-application-submit.test.ts`, `application-minimal-input.test.ts`). A new optional form
+  field or a new CHECK needs both. The workshop (`garage` kind) application has no writer yet (Q111): its future
+  endpoint must send `details` or extend the same CHECK in its migration.
+- The two 400s in the live log could not be reproduced: the web payload (every vehicle x work pair, radius, years 0 and
+  60, note empty or present) always parses with the API schema (`apps/web/test/mechanic-apply.test.ts`); PIN not served
+  is 422, not 400.
+
+## 2026-12-09 - Worker sweeps never pass an unchecked row field on, and each row is its own try
+
+Live 2026-12-08/09: `assignment_expiry_failed` and `pause_resume_failed` with postgres.js `UNDEFINED_VALUE`. The pause sweep had no per-row
+try, so one bad row stopped every shop behind it (a paused shop would not resume); the assignment sweep already isolated rows. Both now
+check the row field (id, version) before the next query, report the failing row id (or its column names when the id is missing; never
+personal data) and carry on; the next run reads the row again. `resumeEndedPauses(db, now, onError)` keeps returning the count.
+
+## 2026-12-09 — Staff access window: 7 days idle (sliding), 30 days absolute (founder)
+
+- **Founder, 2026-12-09:** "keep it like atleast 7 days if the session goes stale and if the website gets loaded again and
+  again then we can let it stay". Replaces the fixed 12 h staff session (`STAFF_SESSION_MAX_AGE_SECONDS`, removed).
+- **Rule:** a two-step staff session (`staff_2fa` claim) opens staff access while the person keeps using the site, ends
+  after `staff.session_idle_days` (default **7**, admin 1 to 14) without activity, and never later than
+  `staff.session_max_days` (default **30**, admin 1 to 90) after the staff sign-in (Firebase `auth_time`); the cap is never
+  shorter than the idle time. Both are global admin settings (spec 08, hard rule 8). **Q-STAFF-SESS-1:** the 30-day cap
+  is my default; the founder may change it in Admin, Settings.
+- **Where it lives (no migration):** the device-list row every staff sign-in already has (`user_sessions`, the `mds` claim;
+  staff sign-in already refuses to issue a token without it). Activity = `last_active_at`, refreshed at most hourly on the
+  session-cache-miss path, so no new table, no new per-request query and no extra database egress beyond one settings
+  read per cache miss of a staff session. Rejected: re-minting the custom token on activity (a second token path and a
+  longer-lived credential in the client, no server-side record), a `staff_sessions` table (duplicates `user_sessions`).
+- **Safety properties:** server-side only, nothing trusted from the client; an ended window is not revived by browsing
+  (the activity refresh is skipped once ended, only a new staff sign-in with a phone code opens a new window); a staff
+  token with no device row keeps the old 12 h limit (fails closed); revocation is unchanged and does not wait for the
+  window (role removal, password change, sign-out everywhere and suspension end it within the 60 s session cache, at
+  once on the instance that made the change). Resumed sessions still never carry `staff_2fa`.
+- **Audit:** start = `auth.staff_signed_in` (existing); end = `auth.staff_session_expired` (entity `user_session`,
+  `after.reason`), written once per session by the first request that sees the end. The sign-in stays (customer access);
+  the screen shows "Sign in again for staff access" as before.
+- **Residual:** "activity" is any signed-in request on that device session (the hourly refresh), not only admin pages;
+  an unattended open admin tab that polls would keep the window open (the 30-day cap bounds it).
+
+## 2026-12-09 — Staff access window: security review fixes, and no step-up (founder)
+
+- **Stored end (migration 0152):** the end of a staff window is written to `user_sessions.staff_ended_at` / `staff_ended_reason`
+  the first time it is seen, atomically with its audit row (`with ended as (update ... where staff_ended_at is null returning)
+insert into audit_log ... on conflict do nothing`); a partial unique index on `audit_log (entity_id) where action =
+'auth.staff_session_expired'` makes the single audit row a database guarantee. Raising `staff.session_idle_days` or
+  `staff.session_max_days` afterwards therefore cannot revive an ended window; staff grants are refused while it is set.
+  Residual: a window that lapsed and was never seen by a request is evaluated against the settings at its next use.
+- **Setting changes** apply within the ~60 s session-cache period (per instance) for windows not yet stored.
+- **Resume pinned:** `resumeSession` refreshes `last_active_at` on the same row but never clears the stored end, so an old
+  `staff_2fa` token cannot be reactivated by a resume (test in `apps/api/test/staff-session.test.ts`); resumed tokens still never carry `staff_2fa`.
+- **Founder: no step-up** for high-risk staff actions (no extra phone code for money, exports or role changes); the window
+  above is the whole rule. Not built.
+
+## 2026-12-09 - Cart: quantity stops at stock, and no line is ever hidden (live bug, founder's phone)
+
+Evidence: header badge 13, `/cart` "Your cart is empty". The cart held one line, 13 of a battery pack, while the only
+shop holding it had 2. Two causes. (a) `addCartLine`/`setCartLine` (`packages/db/src/repo/cart.ts`) only knew the 99
+limit, never stock. (b) `useApiCartPricing` (`apps/web/src/lib/use-cart-pricing.ts`) dropped every quote line with a null
+price (issue `insufficient_stock` or `unavailable`) and `CartView` showed the empty state when nothing was left, while the
+badge (`CartPill`) summed the raw local quantities.
+
+Rulings:
+
+- **Server cap.** An add or set keeps at most what one shop can deliver now (approved, GST-registered, not busy, active,
+  unblocked stock; `on_hand - reserved`, any PIN) and at most 99. The answer carries `capped` with entries of
+  `{ sku, code: 'QTY_CAPPED', available }`. A pack nobody offers is still kept (shown as unavailable) so the customer can
+  see and remove it.
+- **Every line comes back with a status.** `GET /v1/me/cart` and every write return per line `status`: `ok`,
+  `qty_reduced` (quantity above stock, `available` N) or `unavailable` (no offer, `available` 0). Nothing is dropped
+  silently. Old lines above stock are reported, not rewritten, so a read never changes the cart.
+- **Cart page.** Every quote line is listed. A line the quote could not price shows "Only N available" with "Reduce to
+  N", or "No longer available. Remove it to continue." with Remove. Checkout is blocked (aria-disabled button and a
+  note) until none is left. "Empty" shows only when the cart has no lines. Badge and page use one function
+  (`cartUnitCount`, `lib/cart-count.ts`); the page marks its total as `data-cart-units`.
+- **Product page.** When the server caps an add, `cart-sync` fires `mechdost:cart-capped`; the add-to-cart button says
+  "Only N available. We kept what is in stock." (`catalogue.qtyCapped`, en + hi). The browser cart then follows the
+  server answer on the same sync (existing adopt step), so the badge drops to the real quantity.
+- **Checkout** already re-checks per PIN (quote `insufficient_stock`, `CHECKOUT_UNAVAILABLE` on order, reservation by
+  conditional decrement); a test now pins it (13 asked, 2 held). No per-order maximum exists beyond 99.
+- The cart cap is PIN-agnostic on purpose (the cart has no PIN); the PIN-specific check stays at the quote.
+
+Self-heal for carts already above stock: the next sync adopts the server cart; the cart page shows the line as "Only N
+available" with one tap to reduce. Nothing needs a data fix.
+
+## 2026-12-09 - Audit "why is this happening in prod": 500 class closed, workshop form honest, refunds on rate limits
+
+Founder: "audit for more such errors mate like why is this happening in prod" (after the mechanic application 500).
+Static audit of every mutating route found one class: an optional value zod accepts hits a NOT NULL or CHECK (500), or a
+form never reaches the server. Decisions:
+
+- **Workshop (garage) application in real mode (Q111 stays open).** The form wrote to the browser demo store, so people saw
+  "received" and staff got nothing. With `NEXT_PUBLIC_AUTH_MODE=firebase` the page now shows a hand-off to MechDost
+  support: WhatsApp (drafted message) and a call, en + hi, click ids `partner_application_garage_whatsapp` / `_call`. The
+  number comes from `lib/site.ts` (`site.supportPhoneE164`), the one place the contact facts live until the admin
+  settings table holds them (no support-phone setting exists yet; hard rule 8 follow-up). The demo form stays for demos.
+  The real `POST` for workshops is still to build (spec 07, Q111).
+- **Rate limits refund failed attempts.** New `rateLimitRefunding` (middleware) and `enforceRateRefundable` (in handler)
+  in `apps/api/src/middleware/rate-limit.ts`: a 4xx or 5xx answer gives the unit back. Applied to Ustaad join, posts,
+  stories, comments, reports, media; seller phone, fleet phone, trade/fleet per account, delivery agent per user and per
+  email, guest ticket per phone, service-request and roadside create, mechanic apply. **Kept as they were (a failure must
+  count):** sign-in, OTP and password attempts, guest-code lookups (`ACCESS_PER_CODE`), invite redemption, every per-IP
+  limit on public forms (`APPLY_PER_IP`, `FLEET_PER_IP`, guest create per IP: they bound bot traffic that fails Turnstile),
+  and the global per-user and per-IP API limits.
+- **Leaving the Mechanic Network under a timed restriction** (was a 500, CHECK `restricted_until` null unless restricted):
+  leaving is allowed (a member may always withdraw, DPDP); `restricted_until` is cleared on leave and written into the
+  `left` event (`restricted_until`), and a rejoin restores `restricted` with the same end date (or `active` once it has
+  passed). Leaving never shortens a sanction (spec 23, security review 2026-11-26 rule kept).
+- **Support form** no longer offers "Account deletion" (it has its own route): `supportFormKinds()` in shared.
+- **Database input errors are 422, not 500.** `apps/api/src/errors.ts` maps Postgres 23514, 23502, 23503, 22003, 22021,
+  22008 to 422 `INVALID_INPUT` with a generic message (no constraint names) and still logs `unmapped_db_input_error` and
+  reports to Sentry, because each one is a missing validation.
+- **Central input guards.** `VersionInt` (1 to 2147483647) for every client-sent `version`; a NUL character in a JSON
+  body or `%00` in the URL is a 422 at the edge (skips routes with their own body limit, never buffers an unbounded body);
+  garage ISO dates must exist (`2026-02-31` refused).
+- **Web messages:** checkout contact name max 80 (as the API); checkout shows rate-limited / invalid-details / PIN-not-served
+  messages; the delivery agent form shows PHONE_NOT_VERIFIED, ALREADY_AGENT and bad-field messages (en + hi).
+- **New gates:** `apps/api/test/minimal-body-sweep.test.ts` (every mutating OpenAPI route, minimal body from the schema,
+  anonymous + customer + super admin, never 500), `form-options-match-api.test.ts` (web option lists vs API enums),
+  `version-cap.test.ts`, `reject-nul.test.ts`, `rate-limit-refund.test.ts`.
+
+## 2026-12-09 - Not tracking stock yet: bulk-listed offers carry 9999 on hand
+
+Founder: "we wont maintain stocks as of yet, we can just enable infinite selling"; shop price "same as the sheet's website
+price". New tool `pnpm db:shop:bulk-list` lists every priced SKU of the price sheet as an active offer of one shop
+(`saveShopOffer` as staff: MRP rule, audit, compare-and-set) with `on_hand = 9999` (practical infinity; the API ceiling
+is 100,000). Stock integrity rules are unchanged: reserve and decrement still run, `reserved` is never touched, the CHECKs
+hold; 9999 simply never runs out in practice. A shop that later tracks stock sets real counts in its portal. `saveShopOffer`
+gained `goLive?: boolean` (default true, as before) so the tool does not flip the shop's status by itself; `--go-live` asks
+for the normal one-time pending -> approved check. Cost if wrong: an item can be oversold beyond real stock; the shop
+declines or the order is rerouted by the normal flow. Runbook: `docs/runbooks/shop-bulk-list.md`.
+
+## 2026-12-09 — Add vehicle v2 ships; owner photos ship switched off (founder approved the screenshots)
+
+Founder 2026-12-09: "ok these look good and also make sure it covers all the models of the vehicles that were listed".
+
+- **Coverage:** a DB test serves the index from the seeded catalogue tables (`listVehicleIndex`, what `GET
+/v1/vehicles/index` answers) and checks that every active model (997 seed models, 77 makes) is found by "make model"
+  in the top 10, by its name, and by each of its 1,920 seed aliases; a model and alias an admin adds are found at once
+  (`packages/db/test/vehicle-catalogue.test.ts`); the shared test checks the same over the seed file.
+- **Owner photos ship off:** `garage.own_photos_enabled` defaults to **false** until the founder creates the private R2
+  bucket `mechdost-vehicle-photos`; with it off the add sheet has no "Add your photo" and the bay no "Vehicle picture".
+  The API no longer falls back to the shared Supabase photo bucket in production (development only); without R2 keys
+  owner photos are unavailable.
+- **Migration renumbered 0156** (`0156_vehicle_owner_photos`) at the merge with `integrate/2026-12-08` (0151–0153 taken,
+  0154–0155 reserved).

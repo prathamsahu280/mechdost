@@ -1,3 +1,4 @@
+import { VersionInt } from '@mechdost/shared/version';
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
 import {
   cityScopeFrom,
@@ -48,7 +49,7 @@ export const COD_DECIDE_RATE: RateRule = { name: 'cod_decide_staff', limit: 120,
 
 const Pincode = z.string().regex(/^[1-9][0-9]{5}$/);
 const Id = z.uuid().openapi({ param: { name: 'id', in: 'path' } });
-const Version = z.number().int().min(1);
+const Version = VersionInt;
 const StaffNote = z.string().trim().max(500).nullable().optional();
 
 const json = <T extends z.ZodType>(schema: T, description: string) => ({

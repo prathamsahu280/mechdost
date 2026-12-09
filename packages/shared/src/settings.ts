@@ -109,6 +109,12 @@ export const OPERATIONAL_SETTINGS = {
   // One catalogue for every city: publishing reads the global value only.
   'catalogue.require_hindi_to_publish': { kind: 'boolean', default: false, globalOnly: true },
   /**
+   * Staff access (decision 2026-12-09): ends after this many days without staff activity (sliding while the person keeps
+   * using the site), and never later than the absolute cap below. Staff then sign in again with password and phone code.
+   */
+  'staff.session_idle_days': { kind: 'int', min: 1, max: 14, default: 7, globalOnly: true },
+  'staff.session_max_days': { kind: 'int', min: 1, max: 90, default: 30, globalOnly: true },
+  /**
    * Customers must verify their email (not only their phone) before ordering, booking or reviewing. Off by default:
    * phone OTP is enough (user 2026-11-14). Staff and partners always need both.
    */
@@ -181,7 +187,8 @@ export const OPERATIONAL_SETTINGS = {
    * garage answer carries no own photo (files stay stored; switching on shows them again). Staff hide single photos
    * in Admin → My Garage → Owner photos.
    */
-  'garage.own_photos_enabled': { kind: 'boolean', default: true, globalOnly: true },
+  // Off until the private R2 bucket exists (ship plan 2026-12-09); the admin switches it on.
+  'garage.own_photos_enabled': { kind: 'boolean', default: false, globalOnly: true },
   /*
    * Security review 2026-12-08: after staff hide an owner photo, no new photo for that vehicle for this many days
    * (unless staff choose "Allow a new photo"). 0 = no block.
@@ -211,6 +218,15 @@ export const OPERATIONAL_SETTINGS = {
    */
   'motion.wrong_code_shake': { kind: 'boolean', default: true, globalOnly: true },
   'motion.account_menu_grow': { kind: 'boolean', default: true, globalOnly: true },
+  /*
+   * Sell on order (founder 2026-12-09, decision "Sell on order"): a pack with an admin city price and no buyable shop
+   * offer is orderable; admin routes the order to a shop after it is placed. Switch off = such packs are "price on
+   * request" again and the price import refuses them (NO_SHOP). `days_min`/`days_max` is the promise shown on the
+   * product page ("Ships after confirmation, usually N-M days"). City value wins, else the global one.
+   */
+  'catalogue.sell_on_order_enabled': { kind: 'boolean', default: true },
+  'catalogue.sell_on_order_days_min': { kind: 'int', min: 1, max: 30, default: 2 },
+  'catalogue.sell_on_order_days_max': { kind: 'int', min: 1, max: 60, default: 4 },
   /*
    * Add-to-cart flight (founder 2026-12-04, small touch 1B; a motion switch in `motion-switches.ts`, kept under
    * Catalogue by its prefix): on the first add from a product card or the product page, a small copy of the product

@@ -13,6 +13,7 @@ import { auditLog, cities, userSessions, users } from '../schema';
 import { recordServerEvent } from './events';
 import { ConflictError, NotFoundError } from './errors';
 import type { Tx } from './orders';
+import { rowsOf } from './sql-rows';
 
 /**
  * Password sign-ins as rows (spec 01 § Devices, decision 2026-11-28; table `user_sessions`, migration 0117).
@@ -76,6 +77,8 @@ export interface SessionState {
   userId: string;
   revoked: boolean;
   lastActiveAt: Date;
+  /** Why the staff access window of this sign-in ended (stored when first seen), or null. */
+  staffEnded: 'idle_expired' | 'max_age_expired' | null;
 }
 
 /**
@@ -90,6 +93,7 @@ export async function sessionStateByKey(db: Tx, claim: string): Promise<SessionS
       userId: userSessions.userId,
       revokedAt: userSessions.revokedAt,
       lastActiveAt: userSessions.lastActiveAt,
+      staffEndedReason: userSessions.staffEndedReason,
     })
     .from(userSessions)
     .where(
@@ -100,7 +104,16 @@ export async function sessionStateByKey(db: Tx, claim: string): Promise<SessionS
     )
     .limit(1);
   return row
-    ? { id: row.id, userId: row.userId, revoked: row.revokedAt !== null, lastActiveAt: row.lastActiveAt }
+    ? {
+        id: row.id,
+        userId: row.userId,
+        revoked: row.revokedAt !== null,
+        lastActiveAt: row.lastActiveAt,
+        staffEnded:
+          row.staffEndedReason === 'idle_expired' || row.staffEndedReason === 'max_age_expired'
+            ? row.staffEndedReason
+            : null,
+      }
     : null;
 }
 
@@ -571,4 +584,30 @@ export async function revokeSessionsPredatingChangeByUid(
     .where(eq(users.firebaseUid, firebaseUid))
     .limit(1);
   return u ? revokeSessionsPredatingChange(db, u.id, changedAt) : 0;
+}
+
+/**
+ * A staff access window that ended (idle or absolute cap), stored on the session row and audited, in one statement:
+ * the row's end is set only while it is still open, and the audit row is written only for that very change (plus the
+ * partial unique index on the audit table), so many requests or instances seeing the end write exactly one row. The
+ * stored end means raising the admin's days later never brings the window back. Does not end the sign-in: the person
+ * stays signed in as a customer and signs in again for staff access. Returns whether this call recorded the end.
+ */
+export async function recordStaffSessionExpired(
+  db: Tx,
+  input: { userId: string; sessionId: string; reason: 'idle_expired' | 'max_age_expired' },
+): Promise<boolean> {
+  const rows = await db.execute(sql`
+    with ended as (
+      update user_sessions set staff_ended_at = now(), staff_ended_reason = ${input.reason}
+      where id = ${input.sessionId}::uuid and staff_ended_at is null
+      returning id
+    )
+    insert into audit_log (actor_user_id, actor_role, action, entity, entity_id, after)
+    select ${input.userId}::uuid, 'staff', 'auth.staff_session_expired', 'user_session', ended.id::text,
+           ${JSON.stringify({ reason: input.reason })}::jsonb
+    from ended
+    on conflict (entity_id) where action = 'auth.staff_session_expired' do nothing
+    returning id`);
+  return rowsOf<{ id: unknown }>(rows).length > 0;
 }

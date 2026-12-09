@@ -2,6 +2,7 @@
  * Response shapes of the business application API (audience entry design 2026-11-22), validated by the web with
  * the same schemas the API documents. Request bodies are in `business-applications.ts`.
  */
+import { VersionInt } from './version';
 import { z } from 'zod';
 import { BUSINESS_APPLICATION_KINDS, TRADE_REVOKE_REASONS, TRADE_STATUSES } from './business-codes';
 import { APPLICATION_REJECT_REASONS } from './partner-codes';
@@ -84,7 +85,7 @@ export const BusinessOk = z.object({ ok: z.literal(true) });
 /** Decision bodies (strict): the console sends the version it saw. */
 export const BusinessDecisionBody = z
   .object({
-    version: z.number().int().min(1),
+    version: VersionInt,
     decision: z.enum(['in_review', 'approved', 'rejected', 'closed']),
     reasonCode: z.enum(APPLICATION_REJECT_REASONS).optional(),
     note: z.string().trim().max(300).optional(),
@@ -93,7 +94,7 @@ export const BusinessDecisionBody = z
 
 export const TradeStandingBody = z
   .object({
-    version: z.number().int().min(1),
+    version: VersionInt,
     to: z.enum(TRADE_ACCOUNT_STATES),
     reasonCode: z.enum(TRADE_REVOKE_REASONS).optional(),
   })

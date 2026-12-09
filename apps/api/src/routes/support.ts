@@ -1,3 +1,4 @@
+import { VersionInt } from '@mechdost/shared/version';
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
 import {
   TICKET_BODY_MAX,
@@ -127,7 +128,7 @@ const CannedReply = z
   })
   .openapi('SupportCannedReply');
 const Assign = z
-  .object({ assigneeId: z.uuid().nullable(), version: z.number().int().min(1) })
+  .object({ assigneeId: z.uuid().nullable(), version: VersionInt })
   .strict()
   .openapi('SupportAssign');
 
@@ -157,7 +158,7 @@ const StaffReply = z
 const StatusChange = z
   .object({
     to: z.enum(['in_review', 'awaiting_customer', 'resolved', 'closed']),
-    version: z.number().int().min(1),
+    version: VersionInt,
   })
   .strict()
   .openapi('SupportStatusChange');
@@ -365,7 +366,7 @@ const cannedUpdate = createRoute({
     body: {
       required: true,
       content: {
-        'application/json': { schema: CannedReplyBody.extend({ version: z.number().int().min(1) }) },
+        'application/json': { schema: CannedReplyBody.extend({ version: VersionInt }) },
       },
     },
   },

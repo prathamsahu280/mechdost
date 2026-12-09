@@ -114,7 +114,7 @@ User 2026-11-02: "all these options need to be with the admin too".
 
 ### Seller onboarding queues (2026-11-13)
 
-- **`/admin/applications`:** seller cards show the GSTIN or enrolment number, address, location (map link), product count, an "Invited" badge, and a warning when another open application has the same GSTIN. Sellers at verification get **Approve with delivery area** (the city's PIN codes all ticked; charge and days pre-filled from `partners.default_shipping_paise` and `partners.default_lead_days`). Every application is rejected with a reason code (`APPLICATION_REJECT_REASONS`).
+- **`/admin/applications`:** seller cards show the GSTIN or enrolment number, address, location (map link), product count and the picked products (brand, name, pack, category, cheapest-pack MRP; grouped by category, first 10 then a "Show all N" toggle; productList in the detail DTO, 2026-12-09; the application stores no asked price), an "Invited" badge, and a warning when another open application has the same GSTIN. Sellers at verification get **Approve with delivery area** (the city's PIN codes all ticked; charge and days pre-filled from `partners.default_shipping_paise` and `partners.default_lead_days`). Every application is rejected with a reason code (`APPLICATION_REJECT_REASONS`).
 - **`/admin/partners`:** **Invite a seller** (name, email, mobile → link; open, copy, revoke; status waiting, application received, revoked or expired), **Price requests** (shop, asked price, MRP; approve, or reject with a reason code from `PRICE_REJECT_REASONS`; needs `prices:approve`) and **Seller agreement** (publish a new version in English and Hindi; every version is kept).
 - **API:** `GET /v1/admin/partner-applications`, `GET …/{code}`, `POST …/{code}/approve` (with the delivery area), `POST …/{code}/reject`; `GET|POST /v1/admin/partner-invites`, `POST …/{id}/revoke`; `GET /v1/admin/price-requests`, `POST …/{id}/decide`; `GET /v1/admin/agreements/current`, `POST /v1/admin/agreements`. All scoped to the staff member's cities; lists take `limit` and `cursor` and return `nextCursor` (invites and applications newest first, the price queue oldest first).
 
@@ -657,7 +657,7 @@ first 8 characters of their id, never a name or phone — vehicle type, status a
 (`garage.photo_hidden`, "Your vehicle photo was removed"). A hidden photo is never served again; the owner can add
 another. API: `GET /v1/admin/garage/owner-photos?status=live|hidden&cursor=`, `POST
 /v1/admin/garage/owner-photos/{id}/hide`. Switch: Admin → Settings → Catalogue, `garage.own_photos_enabled` ("My
-Vehicles: owners' own photos", on by default, global only). Off: no "Add your photo" and no own photo in the garage
+Vehicles: owners' own photos", off by default until the private R2 bucket exists (2026-12-09), global only). Off: no "Add your photo" and no own photo in the garage
 answer or the bay (files stay stored; on again shows them). The cut-out engine is not an admin setting yet: it is the
 server variable `VEHICLE_CUTOUT_PROVIDER` (only `off` today) until the founder picks one (Q-VPH-1); then a setting
 follows with the real choices (no switch without an engine behind it).
@@ -847,3 +847,12 @@ hide", default 30, 0 = none). Under **Hidden**, rows still blocking show "Allow 
 /v1/admin/garage/owner-photos/{id}/allow-new` with the photo's version; `garage:review`, all cities, audited
 `garage.vehicle_photo_block_cleared`, event `hide_cleared`); the list carries `hideClearedAt`. Hidden photos' files are
 deleted 90 days after the hide by the worker (the row stays, `files_purged_at`).
+
+## Sell on order (2026-12-09, founder)
+
+- Settings (Admin → Settings → Catalogue): `catalogue.sell_on_order_enabled` (default on), `…_days_min` (2), `…_days_max` (4).
+- Admin → Orders: "Sell on order" tag on each part and a "Show only sell-on-order parts" filter; the routing suggestions say
+  whether a shop lists the brand/category; `GET /v1/admin/orders?sellOnOrder=true|false`.
+- Admin → Catalogue → "Sell on order" tab (`GET /v1/admin/prices/sell-on-order?city=…`): the prices that are orderable only
+  because no shop can sell the pack now (derived on every read, keyset-paged). The price import (`pnpm db:prices:import`)
+  saves `NO_SHOP` rows into it.

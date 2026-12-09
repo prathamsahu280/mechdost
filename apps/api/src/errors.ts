@@ -87,6 +87,22 @@ export function handleError(err: Error, c: Context<AppEnv>): Response {
   // A statement over its timeout (reports run with a local statement_timeout): retryable, not a server fault.
   if (pg === '57014')
     return c.json(errorBody(c, 'QUERY_TIMEOUT', 'This took too long; try a shorter range'), 503);
+  // A value the database refused (CHECK, NOT NULL, foreign key, out-of-range number, NUL byte, impossible date) means
+  // a validation is missing in front of it: the caller gets a 422 without the constraint name, and the miss is
+  // still logged and reported as an error so it gets fixed (audit 2026-12-09, H6).
+  if (pg && INVALID_INPUT_PG_CODES.has(pg)) {
+    log('error', 'unmapped_db_input_error', {
+      requestId: c.get('requestId'),
+      path: routePath(c),
+      pg,
+      ...safeError(err),
+    });
+    reportException(err, { requestId: c.get('requestId'), route: routePath(c) });
+    return c.json(
+      errorBody(c, 'INVALID_INPUT', 'Some of the details are not valid; check them and try again'),
+      422,
+    );
+  }
   log('error', 'unhandled_error', {
     requestId: c.get('requestId'),
     path: routePath(c),
@@ -95,6 +111,16 @@ export function handleError(err: Error, c: Context<AppEnv>): Response {
   reportException(err, { requestId: c.get('requestId'), route: routePath(c) });
   return c.json(errorBody(c, 'INTERNAL', 'Something went wrong'), 500);
 }
+
+/** 23514 check, 23502 not null, 23503 foreign key, 22003 number out of range, 22021 bad byte (NUL), 22008 bad date. */
+const INVALID_INPUT_PG_CODES: ReadonlySet<string> = new Set([
+  '23514',
+  '23502',
+  '23503',
+  '22003',
+  '22021',
+  '22008',
+]);
 
 export function handleNotFound(c: Context<AppEnv>): Response {
   return c.json(errorBody(c, 'NOT_FOUND', 'Not found'), 404);

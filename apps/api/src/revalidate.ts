@@ -5,18 +5,27 @@ import type { AppDeps } from './types';
  * the website's `/api/revalidate`, header secret `REVALIDATE_SECRET`). Best effort: the website's cache also expires
  * on its own within 60 seconds, so a failure here never fails the publish and nothing is retried.
  */
-export type WebTag = 'content' | 'site-layout' | 'company';
+export type WebTag =
+  | 'content'
+  | 'site-layout'
+  | 'company'
+  // Egress pass 3 (decision 2026-12-08): the public response cache's writes refresh these too.
+  | 'catalogue'
+  | 'workshops'
+  | 'roadside-city'
+  | 'ustaad-access';
 
 export type Revalidator = (tags: readonly WebTag[]) => Promise<void>;
 
 export function createRevalidator(
-  config: { webBaseUrl: string; revalidateSecret: string | null },
+  config: { webBaseUrl: string; webInternalUrl?: string | null; revalidateSecret: string | null },
   fetchImpl: typeof fetch = fetch,
 ): Revalidator {
   return async (tags) => {
     if (!config.revalidateSecret) return;
     try {
-      await fetchImpl(new URL('/api/revalidate', config.webBaseUrl), {
+      // The private address when there is one (compose `web-internal`): the secret header then never passes Caddy.
+      await fetchImpl(new URL('/api/revalidate', config.webInternalUrl ?? config.webBaseUrl), {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-revalidate-secret': config.revalidateSecret },
         body: JSON.stringify({ tags }),

@@ -83,7 +83,12 @@ export function ProductInfoButton({ product, scope }: { product: CardView; scope
               </ul>
             </div>
           ) : null}
-          {product.leadDays !== null ? (
+          {product.onOrder ? (
+            <p className="flex items-center gap-2 text-ink">
+              <Truck aria-hidden="true" className="size-4 shrink-0 text-muted" />
+              {t('deliveryOnOrder', { min: product.onOrder.minDays, max: product.onOrder.maxDays })}
+            </p>
+          ) : product.leadDays !== null ? (
             <p className="flex items-center gap-2 text-ink">
               <Truck aria-hidden="true" className="size-4 shrink-0 text-muted" />
               {t('delivery', { days: product.leadDays })}

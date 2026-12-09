@@ -11,6 +11,7 @@ import { seedRaipurDemo, type DemoFixture } from '../src/demo-seed';
 import {
   clearPinPrice,
   ConflictError,
+  forgetSellOnOrderSettings,
   getPriceBoard,
   NotFoundError,
   setAdminPrice,
@@ -75,6 +76,42 @@ describe('price board', () => {
   });
 });
 
+/** The sell-on-order switch: false = off, null = no row (the registry default, on). */
+async function setSellOnOrder(on: boolean | null) {
+  await db.delete(s.settings).where(eq(s.settings.key, 'catalogue.sell_on_order_enabled'));
+  if (on !== null) await db.insert(s.settings).values({ key: 'catalogue.sell_on_order_enabled', value: on });
+  forgetSellOnOrderSettings();
+}
+
+describe('sell on order (founder 2026-12-09)', () => {
+  const save = (pincode: string | null, pricePaise: number, sku = SKU) =>
+    setAdminPrice(t(), {
+      sku,
+      cityCode: 'RPR',
+      pincode,
+      pricePaise,
+      expectedVersion: null,
+      staffUserId: staff,
+    });
+
+  it('saves a PIN price where no shop delivers (switch on by default) and audits it', async () => {
+    await setSellOnOrder(null);
+    const { version } = await save('492015', 46_000);
+    expect(version).toBe(1);
+    const audit = await db.select().from(s.auditLog).where(eq(s.auditLog.action, 'price.set'));
+    expect(audit.at(-1)).toMatchObject({ after: { pincode: '492015', pricePaise: 46_000 } });
+    // The MRP rule is still the same, switch on or off.
+    await expect(save('492015', 47_501)).rejects.toMatchObject({ code: 'MRP_EXCEEDED' });
+    await expect(save('492015', 0)).rejects.toMatchObject({ code: 'BAD_PRICE' });
+  });
+
+  it('with the switch off the old NO_SHOP refusal applies', async () => {
+    await setSellOnOrder(false);
+    await expect(save('492015', 46_100)).rejects.toMatchObject({ code: 'NO_SHOP' });
+    await setSellOnOrder(null);
+  });
+});
+
 describe('setting prices', () => {
   const lowest = async () =>
     Math.min(
@@ -133,7 +170,9 @@ describe('setting prices', () => {
     await expect(save(pin.pincode, pin.lowestShopPaise! - 1)).rejects.toMatchObject({
       code: 'BELOW_SHOP_PRICE',
     });
+    await setSellOnOrder(false); // with the switch off, a PIN no shop delivers to has nothing to price against
     await expect(save('492015', 46_000)).rejects.toMatchObject({ code: 'NO_SHOP' });
+    await setSellOnOrder(null);
     await expect(save('999999', 46_000)).rejects.toBeInstanceOf(ValidationError);
     await expect(
       setAdminPrice(t(), {

@@ -16,6 +16,7 @@ import { auditLog, cities, settings } from '../schema';
 import { ConflictError, NotFoundError, ValidationError } from './errors';
 import { recordServerEvent } from './events';
 import { cachedLookup } from './lookup-cache';
+import { forgetSellOnOrderSettings } from './sell-on-order';
 import type { Tx } from './orders';
 
 /**
@@ -113,7 +114,7 @@ const auditValue = (key: SettingKey, value: unknown): unknown =>
     : value;
 
 /** Create (`expectedVersion` null) or change the global value or one city's override. */
-export async function saveOperationalSetting(
+async function saveSetting(
   db: Tx,
   input: {
     key: SettingKey;
@@ -194,7 +195,7 @@ export async function saveOperationalSetting(
 }
 
 /** Remove one city's override (the global value applies again). */
-export async function clearCitySetting(
+async function clearSetting(
   db: Tx,
   input: { key: SettingKey; cityId: string; expectedVersion: number; staffUserId: string },
 ): Promise<void> {
@@ -243,10 +244,49 @@ export const CITY_ID_TTL_MS = 5 * 60_000;
  * 5,000 times a day by the catalogue and settings for a pair that never changes); an unknown code is never cached,
  * so a city added later is found at once.
  */
+const affectsSellOnOrder = (key: string) =>
+  key.startsWith('catalogue.sell_on_order_') || key === 'partners.default_shipping_paise';
+
+/** Save one setting value (global or one city's override); compare-and-set on `version`, audited. */
+export async function saveOperationalSetting(
+  db: Tx,
+  input: Parameters<typeof saveSetting>[1],
+): Promise<{ version: number }> {
+  const saved = await saveSetting(db, input);
+  // The catalogue reads the sell-on-order switch through a short process cache: this process sees the edit at once.
+  if (affectsSellOnOrder(input.key)) forgetSellOnOrderSettings();
+  return saved;
+}
+
+/** Remove one city's override (the global value applies again). */
+export async function clearCitySetting(db: Tx, input: Parameters<typeof clearSetting>[1]): Promise<void> {
+  await clearSetting(db, input);
+  if (affectsSellOnOrder(input.key)) forgetSellOnOrderSettings();
+}
+
 export async function cityIdByCode(db: Tx, code: string): Promise<string> {
   return cachedLookup(db, 'city_id_by_code', code, { ttlMs: CITY_ID_TTL_MS }, async () => {
     const [row] = await db.select({ id: cities.id }).from(cities).where(eq(cities.code, code)).limit(1);
     if (!row) throw new NotFoundError('City not found');
     return row.id;
   });
+}
+
+/**
+ * Staff access window in seconds (decision 2026-12-09): the admin's global idle and absolute values, else the defaults.
+ * One query; read only when a two-step staff session loads (the session cache holds the answer).
+ */
+export async function readStaffSessionLimits(db: Tx): Promise<{ idleSeconds: number; maxSeconds: number }> {
+  const keys = ['staff.session_idle_days', 'staff.session_max_days'] as const;
+  const rows = await db
+    .select({ key: settings.key, value: settings.value })
+    .from(settings)
+    .where(and(inArray(settings.key, [...keys]), isNull(settings.cityId)));
+  const days = (key: (typeof keys)[number]): number => {
+    const v = rows.find((r) => r.key === key)?.value;
+    if (typeof v === 'number' && settingProblem(key, v) === null) return v;
+    const fallback = OPERATIONAL_SETTINGS[key].default;
+    return typeof fallback === 'number' ? fallback : 0;
+  };
+  return { idleSeconds: days(keys[0]) * 86_400, maxSeconds: days(keys[1]) * 86_400 };
 }

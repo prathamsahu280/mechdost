@@ -97,6 +97,17 @@ Plan `docs/superpowers/plans/2026-11-12-razorpay-checkout-backend.md`; user chos
 
 Cart drawer (concept "Your cart" modal copy), checkout pages reuse concept "Checkout · Delivery details" and "Review your order" labels; shop-group blocks "Sold by {shop} · Delivery ₹x · {n} days"; coupon field; payment selector; COD OTP screen; confirmation "Order placed" with stepper.
 
+## Cart quantity and stock (2026-12-09, live bug)
+
+- The server cart caps an add or set at what one shop can deliver now (and 99); the answer lists `capped` entries
+  `{ sku, code: QTY_CAPPED, available }`. A pack nobody offers stays in the cart as `unavailable`.
+- Every cart line is returned with `status` (`ok` | `qty_reduced` | `unavailable`) and `available`; nothing is hidden.
+- The cart page lists every line: "Only N available" + "Reduce to N", or "No longer available" + Remove; checkout is
+  blocked until fixed; the empty state is for a cart with no lines only; badge and page use `cartUnitCount`.
+- The product page says "Only N available. We kept what is in stock." (en + hi) when an add is capped.
+- Checkout still re-checks per PIN (quote issue, `CHECKOUT_UNAVAILABLE`). Tests: `packages/db/test/cart-stock-cap.test.ts`,
+  `apps/api/test/cart-stock-cap.test.ts`, `apps/web/test/cart-never-hides-lines.test.ts`. Decision: 2026-12-09.
+
 ## Rules
 
 Server re-prices every line from `shop_inventory` for the pincode; qty ≤ stock and ≤ per-SKU max; price change since add → notice; fitment warning with override; coupons: percent/flat/free-shipping, min subtotal, first-order, per-user and total limits, schedule, stacking off by default, allocation across lines (Fowler allocate); GST: CGST+SGST if shop state == ship state else IGST, inclusive maths from `data-integrity.md` §6; COD: cap per city (default ₹5,000), OTP confirm, fee optional, blocked for RTO-flagged customers/pincodes/categories; order codes `MD-{CITY}-{YYYY}-{6 base32}`; email + phone verified required to place.
@@ -366,3 +377,26 @@ City and State from the PIN. `POST /v1/orders` gets house → `line1` (minimum 1
 landmark → `landmark` (both were already accepted and are part of the order's request hash and snapshot). A picked
 saved address fills every part; the PIN still re-quotes as it changes. The browser demo's order keeps one line
 `"house, street, landmark"`.
+
+## Sell on order (2026-12-09, founder)
+
+`quoteInternal` prices a line with no buyable shop offer from the admin price (PIN override, else city price, never above
+MRP) when `catalogue.sell_on_order_enabled` is on and no shop holds any free stock for it. `QuoteLine.sellOnOrder`,
+`QuoteGroup.sellOnOrder` (seller empty, `leadDays` = the promise's upper end). All such lines form one group keyed
+`SELL_ON_ORDER_GROUP`; its delivery charge is `partners.default_shipping_paise`; GST intra-state (city state). A real
+offer with too little stock for the quantity stays `insufficient_stock`. `placeOrder` inserts that group as an
+unassigned sub-order flagged `sell_on_order` and **reserves nothing**; idempotency, totals and coupon/Coins allocation are
+unchanged (the group's shop key is the constant). The cart/checkout shows "Some items are ordered for you… up to N days".
+Tests: `packages/db/test/sell-on-order-orders.test.ts`.
+
+### Sell on order: cart and rules (2026-12-09 review)
+
+- **Cart:** `availability()` treats a sell-on-order pack (switch on for the city, a city price at or below MRP, no shop
+  with free stock) as available up to `CART_MAX_QTY`, status `ok`; switch off = `unavailable`. Tests:
+  `packages/db/test/cart-stock-cap.test.ts`.
+- **No mechanic price** (and no bulk-quote or other negotiated price) on these lines; the cart note says "Mechanic prices
+  do not apply to these items" (`cart.sellOnOrderNote`, en + hi).
+- **GST** is split intra-state (CGST + SGST of the city's state) until a shop is chosen; a shop in another state would
+  need the split redone at invoice finalisation (not built, Q-SOO-4).
+- **Coupon and Coins** are shared out over the lines as for any order; a rejected part refunds that sub-order's own total
+  (already net of both), checked by the mixed-cart prepaid test.

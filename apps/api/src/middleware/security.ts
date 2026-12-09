@@ -1,6 +1,7 @@
 import { getConnInfo } from '@hono/node-server/conninfo';
 import { bodyLimit } from 'hono/body-limit';
 import { cors } from 'hono/cors';
+import type { Context } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import { requestId } from 'hono/request-id';
 import { secureHeaders } from 'hono/secure-headers';
@@ -61,9 +62,11 @@ const defaultBodyLimit = bodyLimit({
   maxSize: MAX_BODY_BYTES,
   onError: (c) => c.json(errorBody(c, 'PAYLOAD_TOO_LARGE', 'Request body is too large'), 413),
 });
+/** Routes with their own, larger body limit: the global limit and the NUL check both skip them. */
+const hasOwnBodyLimit = (c: Context<AppEnv>) =>
+  c.req.method === 'POST' && (PHOTO_UPLOAD_PATH.test(c.req.path) || SHOP_CSV_PATH.test(c.req.path));
 const bodyLimitExceptPhotos = createMiddleware<AppEnv>(async (c, next) => {
-  if (c.req.method === 'POST' && (PHOTO_UPLOAD_PATH.test(c.req.path) || SHOP_CSV_PATH.test(c.req.path)))
-    return next();
+  if (hasOwnBodyLimit(c)) return next();
   return defaultBodyLimit(c, next);
 });
 
@@ -83,6 +86,30 @@ const imageCorp = createMiddleware<AppEnv>(async (c, next) => {
     c.res.status === 200
   )
     c.res.headers.set('Cross-Origin-Resource-Policy', 'cross-origin');
+});
+
+/**
+ * Postgres text cannot hold a NUL character (error 22021, a 500 per field). Refuse it once, at the edge: a `%00` in the
+ * query string or a `\u0000` escape in a JSON body is a 422 INVALID_INPUT (audit 2026-12-09, M2). Only JSON bodies
+ * are read (multipart photo uploads carry raw bytes and have their own checks).
+ */
+export const rejectNulBytes = createMiddleware<AppEnv>(async (c, next) => {
+  const invalid = () =>
+    c.json(errorBody(c, 'INVALID_INPUT', 'Some of the details are not valid; check them and try again'), 422);
+  if (/%00/i.test(c.req.url)) return invalid();
+  const type = c.req.header('content-type') ?? '';
+  if (
+    !hasOwnBodyLimit(c) &&
+    /^application\/json/i.test(type) &&
+    ['POST', 'PUT', 'PATCH', 'DELETE'].includes(c.req.method)
+  ) {
+    // Runs after the 1 MB body limit, and never on the routes that skip it, so the read is always bounded.
+    // `text()` is cached by Hono, so the validator reads the same body afterwards.
+    const raw = await c.req.text();
+    if (raw.toLowerCase().includes(String.raw`\u0000`) || raw.includes(String.fromCharCode(0)))
+      return invalid();
+  }
+  await next();
 });
 
 export function securityMiddleware(config: Config) {
@@ -114,6 +141,7 @@ export function securityMiddleware(config: Config) {
     }),
     rejectEncodedBodies,
     bodyLimitExceptPhotos,
+    rejectNulBytes,
     noStore,
   ];
 }

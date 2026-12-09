@@ -1,6 +1,6 @@
 /**
  * The owner's own vehicle photo (My Vehicles, founder 2026-12-08; design
- * docs/superpowers/specs/2026-12-08-my-vehicles-add-and-photos-design.md § 3–5; migration 0151). Actor-scoped: every
+ * docs/superpowers/specs/2026-12-08-my-vehicles-add-and-photos-design.md § 3–5; migration 0156). Actor-scoped: every
  * owner call starts from `ownedVehicle` (another customer's vehicle is 404, never a hint). One live photo per vehicle
  * (partial unique index; a second upload at the same moment is 409). Every change is a conditional UPDATE on `version`
  * and writes `audit_log`, an append-only `vehicle_photo_events` row and, where spec 12 lists one, a server event.

@@ -71,9 +71,9 @@ class FakeModel implements AssistantModel {
   }
 }
 
-const hit = (slug: string, name: string, priceRupees: number | null) => ({
+const hit = (slug: string, name: string, priceRupees: number | null, brand = 'Exide') => ({
   name,
-  brand: 'Exide',
+  brand,
   category: 'Batteries',
   priceRupees,
   mrpRupees: priceRupees,
@@ -87,7 +87,9 @@ class FakeData implements AssistantData {
   readonly orderCalls: string[] = [];
   readonly detailCalls: string[] = [];
   hits: ReturnType<typeof hit>[] = [];
-  searchProducts() {
+  readonly searchCalls: string[] = [];
+  searchProducts(q: { query: string }) {
+    this.searchCalls.push(q.query);
     return Promise.resolve(this.hits);
   }
   productDetail(slug: string, locale: 'en' | 'hi') {
@@ -266,7 +268,14 @@ describe('WhatsApp AI auto-reply (webhook → job → reply)', () => {
     await setting(x.t, 'whatsapp.ai_autoreply', true);
     await x.deliver('919811100102', { text: 'which battery for my Swift?' });
     await x.tick();
-    expect(x.sent).toEqual([{ to: '+919811100102', body: 'Exide batteries are in the shop.' }]);
+    // No product found for a product question: the category as a button (2026-12-08).
+    expect(x.sent).toEqual([
+      {
+        to: '+919811100102',
+        body: 'Exide batteries are in the shop.',
+        extra: { label: 'See all batteries', url: `${ORIGIN}/shop?category=batteries` },
+      },
+    ]);
     expect(x.model.calls).toHaveLength(1);
     // The channel rules ride in the per-request context, never in the cached system prompt.
     const last = x.model.calls[0]!.messages.at(-1)!;
@@ -575,6 +584,61 @@ describe('WhatsApp product list and pick (founder 2026-12-07)', () => {
     expect(x.data.detailCalls).toEqual(['old-battery-x1']);
     expect(x.model.calls).toHaveLength(1);
     expect(x.sent[0]?.body).toBe('That one is not available now.');
+  });
+
+  // Founder 2026-12-08: "just tell me how i can get hp lubricants" got a BPCL tractor oil as a link preview + raw URL.
+  it('the founder sentence: the pre-search uses the product words, and HP products come as the list', async () => {
+    const x = await setup({ script: [{ text: 'Here are our HP lubricants.' }] });
+    x.data.hits = [
+      hit('hp-racer-4t-20w-40', 'HP Racer 4T 20W-40', 450, 'HP'),
+      hit('hp-milcy-turbo-15w-40', 'HP Milcy Turbo 15W-40', 1200, 'HP'),
+    ];
+    await setting(x.t, 'whatsapp.ai_autoreply', true);
+    await x.deliver('919811100140', { text: 'just tell me how i can get hp lubricants' });
+    await x.tick();
+    expect(x.data.searchCalls[0]).toBe('hp lubricants');
+    expect(x.model.calls).toHaveLength(1);
+    expect(x.sent[0]?.extra).toMatchObject({
+      rows: [{ id: 'p:hp-racer-4t-20w-40' }, { id: 'p:hp-milcy-turbo-15w-40' }],
+    });
+  });
+
+  it.each([
+    ['919811100141', 'mujhe hp ka engine oil chahiye bhai', 'hp engine oil'],
+    ['919811100142', 'मुझे एचपी का इंजन ऑयल चाहिए', 'एचपी इंजन ऑयल'],
+  ])('Hinglish / Hindi (%s): the pre-search query is the product words', async (phone, text, query) => {
+    const x = await setup({ script: [{ text: 'ok' }] });
+    await setting(x.t, 'whatsapp.ai_autoreply', true);
+    await x.deliver(phone, { text });
+    await x.tick();
+    expect(x.data.searchCalls[0]).toBe(query);
+  });
+
+  it('only another brand found → no card of it; the reply carries a "See all lubricants" button', async () => {
+    const x = await setup({ script: [{ text: "We don't have HP lubricants in stock right now." }] });
+    x.data.hits = [
+      hit('bpcl-mak-trac-champion-mini', 'BPCL MAK Trac Champion Mini CF-4 20W-40', 499, 'BPCL MAK'),
+    ];
+    await setting(x.t, 'whatsapp.ai_autoreply', true);
+    await x.deliver('919811100143', { text: 'just tell me how i can get hp lubricants' });
+    await x.tick();
+    expect(x.sent).toHaveLength(1);
+    expect(x.sent[0]?.body).not.toContain('Trac Champion');
+    expect(x.sent[0]?.body).not.toMatch(/https?:/u);
+    expect(x.sent[0]?.extra).toEqual({
+      label: 'See all lubricants',
+      url: `${ORIGIN}/shop?category=lubricants`,
+    });
+  });
+
+  it('one product found → a "View product" button, never a link preview with the raw address', async () => {
+    const x = await setup({ script: [{ text: 'Yes, the Exide Mileage MLM42 fits your Swift.' }] });
+    x.data.hits = [hit('exide-mileage-mlm42', 'Mileage MLM42', 4999)];
+    await setting(x.t, 'whatsapp.ai_autoreply', true);
+    await x.deliver('919811100144', { text: 'exide battery for swift' });
+    await x.tick();
+    expect(x.sent[0]?.extra).toEqual({ label: 'View product', url: `${ORIGIN}/shop/exide-mileage-mlm42` });
+    expect(x.sent[0]?.body).not.toMatch(/https?:/u);
   });
 });
 

@@ -110,6 +110,8 @@ export interface QueueItem {
   /** The reason code when the latest attempt was a shop giving the order up after accepting it, else null. */
   gaveUpReason: string | null;
   offer: { shop: string; expiresAt: Date } | null;
+  /** Sell on order (founder 2026-12-09): no shop stocked it; this part was sold from the admin price. */
+  sellOnOrder: boolean;
 }
 
 /** The routing queue, oldest first (FIFO), keyset on (placed_at, id). */
@@ -121,6 +123,8 @@ export async function listRoutingQueue(
     limit?: number;
     cursor?: { placedAt: string; id: string } | null;
     locale: CatalogueLocale;
+    /** true = only sell-on-order parts, false = only the others, null/absent = all. */
+    sellOnOrder?: boolean | null;
   },
 ): Promise<{ items: QueueItem[]; next: { placedAt: string; id: string } | null }> {
   const limit = Math.min(Math.max(opts.limit ?? 50, 1), 100);
@@ -143,13 +147,14 @@ export async function listRoutingQueue(
     version: unknown;
     attempts: unknown;
     gave_up_reason: string | null;
+    sell_on_order: boolean;
     shop_name: string | null;
     shop_name_hi: string | null;
     expires_at: string | Date | null;
   }>(
     await db.execute(sql`
       select o.id, o.code, o.status, o.pincode, o.placed_at, o.placed_at::text as placed_key, o.total_paise,
-        o.version,
+        o.version, o.sell_on_order,
         (select count(*) from order_items i where i.order_id = o.id)::int as items,
         (select count(*) from order_assignments a where a.order_id = o.id and a.status in ('declined', 'expired', 'given_up'))::int
           as attempts,
@@ -161,6 +166,7 @@ export async function listRoutingQueue(
         select s.name as shop_name, s.name_hi as shop_name_hi, a.expires_at from order_assignments a
         join shops s on s.id = a.shop_id where a.order_id = o.id and a.status = 'offered' limit 1) cur on true
       where o.status in (${statuses}) and ${inScope(scope)} and ${after}
+        and ${opts.sellOnOrder === null || opts.sellOnOrder === undefined ? sql`true` : sql`o.sell_on_order = ${opts.sellOnOrder}`}
         and exists (select 1 from order_groups g where g.id = o.group_id
           and (g.payment_method = 'cod' or g.payment_status in ('paid', 'partially_refunded', 'refunded')))
       order by o.placed_at, o.id
@@ -179,6 +185,7 @@ export async function listRoutingQueue(
       version: num(r.version),
       attempts: num(r.attempts),
       gaveUpReason: r.gave_up_reason,
+      sellOnOrder: r.sell_on_order,
       offer:
         r.shop_name && r.expires_at
           ? { shop: localized(r.shop_name, r.shop_name_hi, opts.locale), expiresAt: new Date(r.expires_at) }
@@ -195,6 +202,7 @@ interface ScopedOrder {
   version: number;
   cityId: string;
   pincode: string;
+  sellOnOrder: boolean;
 }
 
 async function findOrder(db: Tx, scope: CityScope, code: string, lock = false): Promise<ScopedOrder> {
@@ -205,8 +213,9 @@ async function findOrder(db: Tx, scope: CityScope, code: string, lock = false): 
     version: unknown;
     city_id: string;
     pincode: string;
+    sell_on_order: boolean;
   }>(
-    await db.execute(sql`select o.id, o.code, o.status, o.version, o.city_id, o.pincode from orders o
+    await db.execute(sql`select o.id, o.code, o.status, o.version, o.city_id, o.pincode, o.sell_on_order from orders o
       where o.code = ${code} and ${inScope(scope)}${lock ? sql` for update of o` : sql``}`),
   );
   if (!o) throw new NotFoundError('Order not found');
@@ -217,6 +226,7 @@ async function findOrder(db: Tx, scope: CityScope, code: string, lock = false): 
     version: num(o.version),
     cityId: o.city_id,
     pincode: o.pincode,
+    sellOnOrder: o.sell_on_order,
   };
 }
 
@@ -235,6 +245,11 @@ export interface RankedShop {
   triedBefore: boolean;
   /** Accepted this order and then gave it up: still offerable (stock may be sorted), but flagged to admin. */
   gaveUpBefore: boolean;
+  /**
+   * Fit to be offered first: for a normal order the same as `eligible`; for a sell-on-order order, the shop carries the
+   * brand or category of every item (`stockedItems` counts those items). Others may still be picked by admin.
+   */
+  suggested: boolean;
   eligible: boolean;
   /** Inside its working hours now (IST); open shops are suggested first (user 2026-11-14). */
   openNow: boolean;
@@ -256,6 +271,7 @@ export async function rankShopsForOrder(
     name_hi: string | null;
     dist_m: unknown;
     stocked: unknown;
+    on_order: boolean;
     total: unknown;
     price: unknown;
     rating: unknown;
@@ -266,18 +282,27 @@ export async function rankShopsForOrder(
     hours: unknown;
   }>(
     await db.execute(sql`
-      with o as (select id, pincode from orders where id = ${orderId}),
+      with o as (select id, pincode, sell_on_order from orders where id = ${orderId}),
       -- The most a shop may be paid per unit: the customer price, or for a negotiated bulk quote line the catalogue
       -- price it had at checkout (review C1, 2026-11-14) — a quote below the shop price is still routable.
-      items as (select variant_id, qty, coalesce(cost_ceiling_paise, unit_paise) as ceiling_paise
-        from order_items where order_id = ${orderId})
+      items as (select oi.variant_id, oi.qty, coalesce(oi.cost_ceiling_paise, oi.unit_paise) as ceiling_paise,
+          p.brand_id, p.category_id
+        from order_items oi join product_variants pv on pv.id = oi.variant_id join products p on p.id = pv.product_id
+        where oi.order_id = ${orderId})
       select s.id as shop_id, s.name, s.name_hi, s.hours,
         st_distance(s.location, (select centroid from pincodes where pincode = o.pincode)) as dist_m,
         -- A shop counts for an item only if it is paid at or below what the customer pays (admin prices, Q26).
+        case when o.sell_on_order then
+          -- Sell on order: no stock to count; the shop must carry the item's brand or category (any shelf row).
+          (select count(*) from items i where exists (select 1 from shop_inventory c
+             join product_variants cv on cv.id = c.variant_id join products cp on cp.id = cv.product_id
+             where c.shop_id = s.id and (cp.brand_id = i.brand_id or cp.category_id = i.category_id)))::int
+        else
         (select count(*) from items i join shop_inventory si on si.variant_id = i.variant_id and si.shop_id = s.id
            and si.active and not si.admin_blocked and si.selling_paise <= i.ceiling_paise
            and si.on_hand - si.reserved + coalesce((select sum(r.qty) from reservations r
-             where r.order_id = o.id and r.status = 'active' and r.inventory_id = si.id), 0) >= i.qty)::int as stocked,
+             where r.order_id = o.id and r.status = 'active' and r.inventory_id = si.id), 0) >= i.qty)::int
+        end as stocked, o.sell_on_order as on_order,
         (select count(*) from items)::int as total,
         (select sum(si.selling_paise * i.qty) from items i join shop_inventory si
            on si.variant_id = i.variant_id and si.shop_id = s.id and si.active) as price,
@@ -311,15 +336,18 @@ export async function rankShopsForOrder(
       totalItems: total,
       acceptanceRate: answered >= MIN_SAMPLE ? num(r.accepted ?? 0) / answered : null,
       rating: numOrNull(r.rating),
-      pricePaise: stocked === total ? numOrNull(r.price) : null,
+      pricePaise: !r.on_order && stocked === total ? numOrNull(r.price) : null,
       triedBefore: r.tried,
       gaveUpBefore: r.gave_up,
-      eligible: !r.tried && stocked === total && total > 0,
+      // Sell on order: any shop that covers the PIN and has not declined can be picked; carrying shops are suggested.
+      suggested: !r.tried && stocked === total && total > 0,
+      eligible: !r.tried && total > 0 && (r.on_order || stocked === total),
       openNow: open.open,
       opensAt: open.open ? null : open.opensAt.toISOString(),
     };
   });
   const key = (s: RankedShop) => [
+    s.suggested ? 0 : 1,
     s.eligible ? 0 : 1,
     s.openNow ? 0 : 1, // an open shop can answer now: suggested before a nearer closed one
     s.distanceKm ?? Number.MAX_SAFE_INTEGER,
@@ -345,6 +373,8 @@ export interface RoutingOrderView {
   pincode: string;
   totalPaise: number;
   items: { sku: string; title: string; qty: number; unitPaise: number }[];
+  /** Sell on order: shops are ranked by brand/category, not stock; no stock is held (founder 2026-12-09). */
+  sellOnOrder: boolean;
   history: {
     shop: string;
     status: string;
@@ -394,6 +424,7 @@ export async function getRoutingOrder(
     status: o.status,
     version: o.version,
     pincode: o.pincode,
+    sellOnOrder: o.sellOnOrder,
     totalPaise: num(total?.total_paise ?? 0),
     items: items.map((i) => ({
       sku: i.sku,
@@ -483,7 +514,8 @@ export async function routeOrder(
     await tx.execute(sql`
       update order_items oi set shop_unit_paise = si.selling_paise
       from shop_inventory si
-      where oi.order_id = ${o.id} and si.shop_id = ${input.shopId} and si.variant_id = oi.variant_id`);
+      where oi.order_id = ${o.id} and si.shop_id = ${input.shopId} and si.variant_id = oi.variant_id
+        and not oi.sell_on_order`);
     // The shop's own acceptance time (admin shop profile) wins over the city setting. A closed shop may still be
     // offered the order: it then has until its next opening time + the grace setting (user 2026-11-14).
     const [own] = await tx
@@ -506,7 +538,8 @@ export async function routeOrder(
       await citySetting(tx, o.cityId, ROUTING_SETTINGS.reservationMinutes),
       Math.ceil((deadline.expiresAt.getTime() - now.getTime()) / 60_000) + timeout,
     );
-    await moveReservations(tx, o.id, input.shopId, holdMinutes);
+    // Sell on order holds no stock (the shop names its price when it accepts), so there is nothing to move.
+    if (!o.sellOnOrder) await moveReservations(tx, o.id, input.shopId, holdMinutes);
     // Who delivers this sub-order (spec 24): fixed now from the shop's mode; COD always stays with the shop.
     let orderVersion = o.version;
     const mode = await deliveryModeFor(tx, { orderId: o.id, shopId: input.shopId, cityId: o.cityId });
@@ -547,6 +580,12 @@ export async function routeOrder(
         attempt: await tx.$count(orderAssignments, eq(orderAssignments.orderId, o.id)),
       },
     });
+    if (o.sellOnOrder)
+      await recordServerEvent(tx, 'sell_on_order_routed', {
+        userId: input.staffUserId,
+        cityId: o.cityId,
+        props: { orderCode: o.code, shopId: input.shopId, carries: shop.suggested },
+      });
     return { assignmentId: assignment.id, expiresAt: assignment.expiresAt };
   });
 }
@@ -599,7 +638,19 @@ export async function rejectOrder(
       cityId: o.cityId,
       props: { orderCode: o.code, reasonCode: input.reasonCode },
     });
-    // Prepaid orders get an automatic refund here once online payment exists (spec 05); COD has nothing to refund.
+    // Sell on order: nobody could supply it (founder 2026-12-09); the refund below is the same automatic one.
+    if (o.sellOnOrder)
+      await recordServerEvent(tx, 'sell_on_order_rejected_no_shop', {
+        userId: input.staffUserId,
+        cityId: o.cityId,
+        props: {
+          orderCode: o.code,
+          reasonCode: input.reasonCode,
+          triedShops: await tx.$count(orderAssignments, eq(orderAssignments.orderId, o.id)),
+        },
+      });
+    // No refund code here on purpose: `transitionOrder` above refunds a prepaid order in full in the same transaction
+    // when it moves to `rejected` (spec 05, `refunds.ts`); COD has nothing to refund.
     return { status: row.status, version: row.version };
   });
 }
@@ -613,19 +664,33 @@ export async function rejectOrder(
 export async function expireDueAssignments(
   db: Tx,
   limit = 50,
-): Promise<{ expired: number; failed: { assignmentId: string; error: unknown }[] }> {
-  const due = rowsOf<{ id: string }>(
+): Promise<{
+  expired: number;
+  failed: { assignmentId: string | null; error: unknown; rowKeys?: string[] }[];
+}> {
+  const due = rowsOf<{ id?: string }>(
     await db.execute(sql`select id from order_assignments where status = 'offered' and expires_at <= now()
       order by expires_at limit ${limit}`),
   );
   let expired = 0;
-  const failed: { assignmentId: string; error: unknown }[] = [];
+  const failed: { assignmentId: string | null; error: unknown; rowKeys?: string[] }[] = [];
   for (const a of due) {
+    // Live 2026-12-09: a due row came back without its id and `undefined` reached the lookup (UNDEFINED_VALUE). Report
+    // it (column names only) and go on; the next run reads it again.
+    const id = a.id;
+    if (typeof id !== 'string') {
+      failed.push({
+        assignmentId: null,
+        error: new Error('Due assignment row without an id'),
+        rowKeys: Object.keys(a),
+      });
+      continue;
+    }
     try {
-      const done = await db.transaction((tx) => expireAssignment(tx, { assignmentId: a.id }));
+      const done = await db.transaction((tx) => expireAssignment(tx, { assignmentId: id }));
       if (done) expired += 1;
     } catch (error) {
-      failed.push({ assignmentId: a.id, error });
+      failed.push({ assignmentId: id, error });
     }
   }
   return { expired, failed };

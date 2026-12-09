@@ -46,3 +46,20 @@ describe('token paths are redacted in the access log', () => {
     });
   }
 });
+
+describe('secret request headers never reach the access log (review 2026-12-08)', () => {
+  it('drops X-Revalidate-Secret (the API cache refresh) from every logged request', () => {
+    const block = /\(access_log\) \{[\s\S]*?\n\}/.exec(caddy)?.[0] ?? '';
+    expect(block).toMatch(/^\s*request>headers>X-Revalidate-Secret delete$/m);
+  });
+
+  it('the API sends that refresh over the private network, not through Caddy', () => {
+    const compose = readFileSync(
+      fileURLToPath(new URL('../../../deploy/compose.yml', import.meta.url)),
+      'utf8',
+    );
+    expect(compose).toContain('- web-internal');
+    // The API slots (one anchor) and the worker.
+    expect(compose.match(/WEB_INTERNAL_URL: http:\/\/web-internal:3000/g)?.length).toBe(2);
+  });
+});

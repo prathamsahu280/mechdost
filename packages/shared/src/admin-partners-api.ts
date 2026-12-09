@@ -1,3 +1,4 @@
+import { VersionInt } from './version';
 import { z } from 'zod';
 import { SHOP_PAYOUT_ENTRY_KINDS } from './coins';
 import { MECHANIC_STANDINGS, PARTNER_STANDING_REASONS, STAFF_STANDING_REASONS } from './partner-codes';
@@ -38,7 +39,7 @@ export const MechanicStandingInput = z
     reasonCode: z.enum(STAFF_STANDING_REASONS),
     reason: z.string().trim().min(5).max(300),
     internalNote: z.string().trim().max(500).optional(),
-    version: z.number().int().min(1),
+    version: VersionInt,
   })
   .strict();
 export type MechanicStandingInputDto = z.infer<typeof MechanicStandingInput>;

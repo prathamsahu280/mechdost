@@ -3,6 +3,7 @@
  * `admin-prices.ts`), for the web admin screen to validate what it receives (hard rule 4). Loaded only by the
  * admin catalogue editor (dynamic import), never by shop pages.
  */
+import { VersionInt } from './version';
 import { z } from 'zod';
 import { CATALOGUE_SLUG_RE, CatalogueCategorySchema } from './catalogue';
 import { IMPORT_COLUMNS, IMPORT_ERROR_CODES, PRODUCT_GST_RATES_BP, SKU_RE } from './catalogue-import';
@@ -92,7 +93,7 @@ export const AdminVariantAdd = z
   .strict();
 export const AdminVariantPatch = z
   .object({
-    version: z.number().int().min(1),
+    version: VersionInt,
     options: AdminVariantOptions.optional(),
     mrpPaise: Mrp.nullable().optional(),
     barcode: Barcode.optional(),
@@ -129,7 +130,29 @@ export const AdminPriceBoard = z.object({
     }),
   ),
 });
-export const AdminPriceSaved = z.object({ version: z.number().int() });
+export const AdminPriceSaved = z.object({
+  version: z.number().int(),
+  /** Saved with no shop to price against: orderable as sell on order (2026-12-09). Absent from an older API. */
+  sellOnOrder: z.boolean().optional(),
+});
+
+/** Admin → Catalogue → Sell on order: the prices orderable only because no shop can sell the pack now (paged). */
+export const SellOnOrderPrices = z.object({
+  items: z.array(
+    z.object({
+      id: z.string(),
+      sku: z.string(),
+      product: z.string(),
+      productHi: z.string().nullable(),
+      brand: z.string(),
+      mrpPaise: z.number().int(),
+      pricePaise: z.number().int(),
+      pincode: z.string().nullable(),
+      updatedAt: z.string(),
+    }),
+  ),
+  nextCursor: z.string().nullable(),
+});
 /** `DELETE` answers 204 with no body. */
 export const NoContent = z.null();
 

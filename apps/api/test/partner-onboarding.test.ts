@@ -183,8 +183,17 @@ describe('invites and review', () => {
     ).json()) as {
       version: number;
       gstNumber: string;
+      productList: { name: string; brand: string; category: string; pack: string | null }[];
     };
     expect(detail.gstNumber).toBe('29AAPFU0939F1ZR');
+    // The admin card lists what the seller picked (founder 2026-12-09), for staff with applications:review only.
+    expect(detail.productList.length).toBeGreaterThan(0);
+    expect(detail.productList[0]?.name).toEqual(expect.any(String));
+    expect(detail.productList[0]?.brand).toEqual(expect.any(String));
+    expect(
+      (await ctx.app.request(`/v1/admin/partner-applications/${code}`, { headers: marketing })).status,
+    ).toBe(403);
+    expect((await ctx.app.request(`/v1/admin/partner-applications/${code}`)).status).toBe(401);
     const approved = await post(
       `/v1/admin/partner-applications/${code}/approve`,
       { version: detail.version, coverage: [{ pincode: '492004', shippingPaise: 4000, leadDays: 2 }] },

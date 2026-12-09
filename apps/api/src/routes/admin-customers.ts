@@ -1,3 +1,4 @@
+import { VersionInt } from '@mechdost/shared/version';
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
 import {
   blockCustomer,
@@ -34,7 +35,7 @@ const BlockBody = z
   .strict()
   .openapi('CustomerBlockCreate');
 const LiftBody = z
-  .object({ version: z.number().int().min(1), reason: z.string().trim().min(5).max(300) })
+  .object({ version: VersionInt, reason: z.string().trim().min(5).max(300) })
   .strict()
   .openapi('CustomerBlockLift');
 const Block = z
