@@ -23,6 +23,7 @@ import { commitReservation, reserveStock } from './inventory';
 import { decodeCursor, encodeCursor, pageSize } from './cursor';
 import { recordServerEvent } from './events';
 import { lockOrder, transitionOrder, type Tx } from './orders';
+import { netUnitCaps } from './sell-on-order';
 import { openDeliveryJob, shopDeliveryInfo, type ShopOrderDeliveryInfo } from './delivery-jobs';
 import { num, numOrNull, rowsOf } from './sql-rows';
 
@@ -229,6 +230,8 @@ export async function listShopOrders(
             // The shop's own price (snapshot at routing); older orders without one fall back to the unit price.
             unitPaise: sql<number>`coalesce(${orderItems.shopUnitPaise}, ${orderItems.unitPaise})`,
             priced: sql<boolean>`${orderItems.shopUnitPaise} is not null`,
+            lineDiscountPaise: orderItems.lineDiscountPaise,
+            customerUnitPaise: orderItems.unitPaise,
           })
           .from(orderItems)
           .where(inArray(orderItems.orderId, ids));
@@ -242,6 +245,17 @@ export async function listShopOrders(
     const onOrder = sellOnOrderIds.has(r.id);
     // A sell-on-order order has no shop price until the accepting shop names one.
     const awaitingPrice = onOrder && lines.some((i) => !i.priced);
+    // Until the shop names its price, an item's figure is the most it may name: net of coupon and Coins (review 2026-12-09).
+    const caps = awaitingPrice
+      ? netUnitCaps(
+          lines.map((i) => ({
+            unitPaise: num(i.customerUnitPaise),
+            qty: num(i.qty),
+            lineDiscountPaise: num(i.lineDiscountPaise),
+          })),
+          num(r.coin_discount_paise),
+        )
+      : null;
     return {
       code: r.code,
       status: r.status,
@@ -253,12 +267,12 @@ export async function listShopOrders(
         shows && !awaitingPrice ? lines.reduce((sum, i) => sum + num(i.unitPaise) * num(i.qty), 0) : null,
       collectPaise: r.payment_method === 'cod' ? num(r.total_paise) : null,
       pincode: r.pincode,
-      items: lines.map((i) => ({
+      items: lines.map((i, index) => ({
         title: i.title,
         titleHi: i.titleHi,
         sku: i.sku,
         qty: num(i.qty),
-        unitPaise: shows ? num(i.unitPaise) : null,
+        unitPaise: shows ? (caps?.[index] ?? num(i.unitPaise)) : null,
       })),
       givenUpReason: r.give_up_reason ?? null,
       assignmentId: r.assignment_id,
@@ -364,8 +378,8 @@ async function sellOnOrderPrices(
   unitPricesPaise: Readonly<Record<string, number>> | undefined,
   mayPrice: boolean,
 ): Promise<{ itemId: string; pricePaise: number }[] | null> {
-  const [o] = rowsOf<{ sell_on_order: boolean }>(
-    await tx.execute(sql`select sell_on_order from orders where id = ${orderId}`),
+  const [o] = rowsOf<{ sell_on_order: boolean; coin_discount_paise: unknown }>(
+    await tx.execute(sql`select sell_on_order, coin_discount_paise from orders where id = ${orderId}`),
   );
   if (!o?.sell_on_order) return null;
   // What a shop is paid is money: only people who may see payouts set it (spec 13).
@@ -375,10 +389,17 @@ async function sellOnOrderPrices(
       'SHOP_PRICE_FORBIDDEN',
     );
   const items = await tx
-    .select({ id: orderItems.id, sku: orderItems.sku, unitPaise: orderItems.unitPaise })
+    .select({
+      id: orderItems.id,
+      sku: orderItems.sku,
+      unitPaise: orderItems.unitPaise,
+      qty: orderItems.qty,
+      lineDiscountPaise: orderItems.lineDiscountPaise,
+    })
     .from(orderItems)
     .where(eq(orderItems.orderId, orderId));
-  return items.map((item) => {
+  const caps = netUnitCaps(items, num(o.coin_discount_paise));
+  return items.map((item, index) => {
     const price = unitPricesPaise?.[item.sku];
     if (price === undefined || !Number.isSafeInteger(price) || price <= 0)
       throw new ValidationError('Enter the price you will be paid for every item', 'SHOP_PRICE_REQUIRED');
@@ -386,6 +407,11 @@ async function sellOnOrderPrices(
       throw new ConflictError(
         'Your price is above what the customer pays; MechDost decides how to proceed',
         'SHOP_PRICE_ABOVE_CUSTOMER',
+      );
+    if (price > (caps[index] ?? 0))
+      throw new ConflictError(
+        'Your price is above what the customer paid for this item after discounts; MechDost decides how to proceed',
+        'SHOP_PRICE_ABOVE_NET',
       );
     return { itemId: item.id, pricePaise: price };
   });

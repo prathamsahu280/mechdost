@@ -61,3 +61,28 @@ export function sellOnOrderSettings(db: Tx, cityId: string): Promise<SellOnOrder
     };
   });
 }
+
+/**
+ * The most a shop may be paid per unit on a sell-on-order line (review 2026-12-09): what the line really collected,
+ * i.e. unit price x qty less the line's coupon share and its share of the order's Coins discount, per unit rounded
+ * down. The Coins discount is spread over the lines by what each line collected after its coupon (largest remainder,
+ * so the shares add up to the Coins discount exactly). Pure; the delivery charge is not part of it.
+ */
+export function netUnitCaps(
+  lines: readonly { unitPaise: number; qty: number; lineDiscountPaise: number }[],
+  coinDiscountPaise: number,
+): number[] {
+  const afterCoupon = lines.map((l) => Math.max(0, l.unitPaise * l.qty - l.lineDiscountPaise));
+  const base = afterCoupon.reduce((a, b) => a + b, 0);
+  const shares = afterCoupon.map((v) => (base === 0 ? 0 : Math.floor((coinDiscountPaise * v) / base)));
+  let left = coinDiscountPaise - shares.reduce((a, b) => a + b, 0);
+  const byRemainder = afterCoupon
+    .map((v, i) => ({ i, r: base === 0 ? 0 : (coinDiscountPaise * v) % base }))
+    .sort((a, b) => b.r - a.r || a.i - b.i);
+  for (const { i } of byRemainder) {
+    if (left <= 0) break;
+    shares[i] = (shares[i] ?? 0) + 1;
+    left -= 1;
+  }
+  return lines.map((l, i) => Math.max(0, Math.floor(((afterCoupon[i] ?? 0) - (shares[i] ?? 0)) / l.qty)));
+}

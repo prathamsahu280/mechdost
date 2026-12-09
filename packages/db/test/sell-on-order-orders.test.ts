@@ -16,7 +16,11 @@ import {
   acceptShopOffer,
   advanceShopOrder,
   applyRazorpayPayment,
+  createCoupon,
   declineShopOffer,
+  earnCoins,
+  listShopOrders,
+  previewCoupon,
   deliverShopOrder,
   deliveryCodeFor,
   events,
@@ -396,6 +400,222 @@ describe('routing a sell-on-order order', () => {
     // Not enough free stock: the shelf is left alone (the accept still stands).
     await acceptShelf(4, 3);
     expect(await shelf()).toMatchObject({ on_hand: 3, reserved: 0 });
+  });
+
+  describe('the shop price is capped at what the line really collected (net of coupon and Coins)', () => {
+    const sharmaUser = async (tag: string) =>
+      (
+        await db
+          .insert(s.users)
+          .values({ firebaseUid: `fb-soo-net-${tag}` })
+          .returning()
+      )[0]!.id;
+    const grossOf = async (code: string) =>
+      (
+        await db
+          .select()
+          .from(s.orderItems)
+          .where(eq(s.orderItems.orderId, (await orderRow(code)).id))
+      )[0]!;
+
+    it('coupon: a price above the unit price less the line coupon share is refused, the cap itself is accepted', async () => {
+      n += 1;
+      const coupon = `SOONET${String(n).padStart(4, '0')}`;
+      await createCoupon(t(), {
+        staffUserId: staff,
+        scope: { all: true },
+        coupon: {
+          code: coupon,
+          title: 'Net cap',
+          titleHi: 'नेट सीमा',
+          terms: null,
+          termsHi: null,
+          kind: 'percent',
+          value: 10,
+          minSubtotalPaise: 0,
+          maxDiscountPaise: null,
+          startsAtIst: '2020-01-01T00:00',
+          endsAtIst: null,
+          usageLimitTotal: null,
+          usageLimitPerUser: 5,
+          firstOrderOnly: false,
+          isPublic: false,
+          autoApply: false,
+          categorySlug: null,
+          city: null,
+          funder: 'mechdost',
+          shopId: null,
+        },
+      });
+      const lines = [{ sku: BARE_SKU, qty: 2 }];
+      const p = await previewCoupon(t(), {
+        userId: customer,
+        code: coupon,
+        pincode: PIN,
+        lines,
+        locale: 'en',
+      });
+      if (!p.ok) throw new Error('coupon preview failed');
+      const placed = await placeOrder(t(), {
+        method: 'cod',
+        userId: customer,
+        idempotencyKey: `soo-net-c-${String(n).padStart(10, '0')}`,
+        address,
+        lines,
+        expectedTotalPaise: p.totalPaise,
+        note: null,
+        locale: 'en',
+        couponCode: coupon,
+      });
+      const code = placed.orders[0]!.code;
+      const item = await grossOf(code);
+      expect(item.lineDiscountPaise).toBeGreaterThan(0);
+      const cap = Math.floor((item.unitPaise * item.qty - item.lineDiscountPaise) / item.qty);
+      expect(cap).toBeLessThan(BARE_PRICE);
+      const sharma = await shopByName('Sharma Auto Parts');
+      const routed = await route(code, sharma);
+      const user = await sharmaUser('c');
+      // The shop is shown the cap before it types a price.
+      const offer = (await listShopOrders(t(), [sharma], 'offers')).items.find((o) => o.code === code);
+      expect(offer?.items[0]?.unitPaise).toBe(cap);
+      const accept = (price: number) =>
+        acceptShopOffer(t(), {
+          shopIds: [sharma],
+          assignmentId: routed.assignmentId,
+          staffUserId: user,
+          unitPricesPaise: { [BARE_SKU]: price },
+        });
+      await expect(accept(cap + 1)).rejects.toMatchObject({ code: 'SHOP_PRICE_ABOVE_NET' });
+      expect((await orderRow(code)).status).toBe('awaiting_shop');
+      await accept(cap);
+      expect((await grossOf(code)).shopUnitPaise).toBe(cap);
+    });
+
+    it('Coins: the Coins share of the line lowers the cap too', async () => {
+      await earnCoins(t(), {
+        userId: customer,
+        coins: 200,
+        reason: 'Test coins',
+        idemKey: `earn:soo-net:${randomBytes(4).toString('hex')}`,
+        expiresAt: new Date('2030-01-01T00:00:00Z'),
+      });
+      n += 1;
+      const lines = [{ sku: BARE_SKU, qty: 2 }];
+      const q = await quoteCheckout(t(), { pincode: PIN, lines, locale: 'en' });
+      const coins = 100;
+      const placed = await placeOrder(t(), {
+        method: 'cod',
+        userId: customer,
+        idempotencyKey: `soo-net-k-${String(n).padStart(10, '0')}`,
+        address,
+        lines,
+        expectedTotalPaise: q.totalPaise - coins * 100,
+        note: null,
+        locale: 'en',
+        coins,
+      });
+      const code = placed.orders[0]!.code;
+      const order = await orderRow(code);
+      expect(order.coinDiscountPaise).toBe(coins * 100);
+      const item = await grossOf(code);
+      const cap = Math.floor((item.unitPaise * item.qty - order.coinDiscountPaise) / item.qty);
+      const sharma = await shopByName('Sharma Auto Parts');
+      const routed = await route(code, sharma);
+      const user = await sharmaUser('k');
+      const accept = (price: number) =>
+        acceptShopOffer(t(), {
+          shopIds: [sharma],
+          assignmentId: routed.assignmentId,
+          staffUserId: user,
+          unitPricesPaise: { [BARE_SKU]: price },
+        });
+      await expect(accept(cap + 1)).rejects.toMatchObject({ code: 'SHOP_PRICE_ABOVE_NET' });
+      await accept(cap);
+      expect((await grossOf(code)).shopUnitPaise).toBe(cap);
+    });
+
+    it('mixed cart with a coupon, prepaid: rejecting the sell-on-order part refunds exactly that part (its coupon share is not refunded twice)', async () => {
+      n += 1;
+      const coupon = `SOOMIX${String(n).padStart(4, '0')}`;
+      await createCoupon(t(), {
+        staffUserId: staff,
+        scope: { all: true },
+        coupon: {
+          code: coupon,
+          title: 'Mixed',
+          titleHi: 'मिक्स',
+          terms: null,
+          termsHi: null,
+          kind: 'percent',
+          value: 10,
+          minSubtotalPaise: 0,
+          maxDiscountPaise: null,
+          startsAtIst: '2020-01-01T00:00',
+          endsAtIst: null,
+          usageLimitTotal: null,
+          usageLimitPerUser: 5,
+          firstOrderOnly: false,
+          isPublic: false,
+          autoApply: false,
+          categorySlug: null,
+          city: null,
+          funder: 'mechdost',
+          shopId: null,
+        },
+      });
+      const lines = [
+        { sku: BARE_SKU, qty: 1 },
+        { sku: STOCKED_SKU, qty: 1 },
+      ];
+      const p = await previewCoupon(t(), {
+        userId: customer,
+        code: coupon,
+        pincode: PIN,
+        lines,
+        locale: 'en',
+      });
+      if (!p.ok) throw new Error('coupon preview failed');
+      const placed = await placeOrder(t(), {
+        method: 'online',
+        userId: customer,
+        idempotencyKey: `soo-net-m-${String(n).padStart(10, '0')}`,
+        address,
+        lines,
+        expectedTotalPaise: p.onlineTotalPaise,
+        note: null,
+        locale: 'en',
+        couponCode: coupon,
+      });
+      const [group] = await db.select().from(s.orderGroups).where(eq(s.orderGroups.code, placed.code));
+      const providerOrderId = `order_soomix${String(n).padStart(5, '0')}`;
+      await recordRazorpayOrder(t(), { groupId: group!.id, providerOrderId, amountPaise: placed.totalPaise });
+      await applyRazorpayPayment(t(), {
+        providerOrderId,
+        providerPaymentId: `pay_${providerOrderId}`,
+        status: 'captured',
+        amountPaise: placed.totalPaise,
+        currency: 'INR',
+        method: 'upi',
+      });
+      const subs = await db.select().from(s.orders).where(eq(s.orders.groupId, group!.id));
+      const soo = subs.find((o) => o.sellOnOrder)!;
+      const other = subs.find((o) => !o.sellOnOrder)!;
+      expect(soo.couponDiscountPaise).toBeGreaterThan(0);
+      expect(soo.totalPaise + other.totalPaise).toBe(placed.totalPaise);
+      await rejectOrder(t(), {
+        scope: raipur,
+        code: soo.code,
+        reasonCode: 'no_stock_nearby',
+        message: 'We could not find a shop for this part. You are refunded for it.',
+        expectedVersion: soo.version,
+        staffUserId: staff,
+      });
+      const refunds = await db.select().from(s.refunds).where(eq(s.refunds.orderId, soo.id));
+      expect(refunds).toHaveLength(1);
+      // The customer paid soo.totalPaise for this part (after its coupon share): that and only that comes back.
+      expect(refunds[0]?.amountPaise).toBe(soo.totalPaise);
+      expect((await db.select().from(s.refunds).where(eq(s.refunds.orderId, other.id))).length).toBe(0);
+    });
   });
 
   it('a decline sends it back to admin; another shop can take it', async () => {
