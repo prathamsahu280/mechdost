@@ -41,7 +41,7 @@ import type { SessionCache } from '../auth/session-cache';
 import { ApiError } from '../errors';
 import { log, safeError } from '../logger';
 import { authenticate, requirePermission, requireVerified } from '../middleware/auth';
-import { enforceRate, rateLimit, RATE_RULES } from '../middleware/rate-limit';
+import { enforceRateRefundable, rateLimit, RATE_RULES } from '../middleware/rate-limit';
 import type { RateRule } from '../rate-limit/limiter';
 import type { AppDeps, AppEnv } from '../types';
 import { validationHook } from '../validation';
@@ -179,12 +179,14 @@ export function partnerPublicRoutes(deps: AppDeps) {
       const b = c.req.valid('json');
       const application = parseApplication(b.application);
       await human(deps, c, b.turnstileToken);
-      await enforceRate(c, deps.rateLimiter, APPLY_PER_PHONE, phoneKey(application.phone), 1);
-      const r = await submitSellerApplication(deps.db, {
-        application,
-        source: 'public',
-        keyring: keyringOf(deps),
-      });
+      // A refused application (PIN not served, duplicate GSTIN, bad products) does not use up the phone's tries.
+      const r = await enforceRateRefundable(
+        c,
+        deps.rateLimiter,
+        APPLY_PER_PHONE,
+        phoneKey(application.phone),
+        () => submitSellerApplication(deps.db, { application, source: 'public', keyring: keyringOf(deps) }),
+      );
       return c.json(r, 201);
     },
   );
@@ -809,17 +811,13 @@ export function partnerMechanicRoutes(deps: AppDeps, cache: SessionCache) {
       }),
       async (c) => {
         const userId = c.get('auth').user.id;
-        await enforceRate(c, deps.rateLimiter, MECHANIC_APPLY_PER_USER, userId, 1);
-        try {
-          const r = await submitMechanicApplication(deps.db, { userId, ...c.req.valid('json') });
-          return c.json(r, 201);
-        } catch (err) {
-          // Only an accepted application uses up the day's one try (live bug 2026-12-09: a failed insert locked the
-          // mechanic out with 429 on every retry). A repeat after an accepted one is refused by the open-application
-          // check itself, so crediting here loses no protection.
-          await deps.rateLimiter.credit?.(MECHANIC_APPLY_PER_USER, userId, 1);
-          throw err;
-        }
+        // Only an accepted application uses up the day's one try (live bug 2026-12-09: a failed insert locked the
+        // mechanic out with 429 on every retry). A repeat after an accepted one is refused by the open-application
+        // check itself, so crediting here loses no protection.
+        const r = await enforceRateRefundable(c, deps.rateLimiter, MECHANIC_APPLY_PER_USER, userId, () =>
+          submitMechanicApplication(deps.db, { userId, ...c.req.valid('json') }),
+        );
+        return c.json(r, 201);
       },
     );
 }
