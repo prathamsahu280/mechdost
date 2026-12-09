@@ -72,6 +72,12 @@ Findings: a pending shop goes live automatically (`maybeGoLive`) once it has an 
 setting is on) the agreement; the application's ticked products never become offers by design. Runbook
 `docs/runbooks/shop-bulk-list.md`, decision 2026-12-09. The lead runs it against prod (nothing touched here).
 
+## 2026-12-09 21:30 IST - WhatsApp "Matching products:" fix (builder, branch `worktree-agent-a436a65e6f6572b5c`; not pushed)
+
+Root cause: 400-token ceiling spent on Haiku 5.5's thinking (`engine.ts`). Ceiling raised, list body is a real sentence (brand, category, count) in en / hi / Hinglish. See decision 2026-12-09 "WhatsApp list said only"; spec 18 updated. Deploy: API only.
+
+Later the same evening (founder: bland product reply, "HP HP …"): product card with photo header, list rows with price/pack/grade, JPEG photo route, env `PUBLIC_API_URL` (see decision amendment 2026-12-09 "later"). Needs `PUBLIC_API_URL` on the server; the first live card send is the Meta check.
+
 ## 2026-12-09 01:00 IST - LIVE: egress pass 3 + WhatsApp search fix (269d8f88)
 
 Deployed 269d8f88 (CI + Deploy green, checked live): public API cache on (public_cache log: hits rising, 0 Redis

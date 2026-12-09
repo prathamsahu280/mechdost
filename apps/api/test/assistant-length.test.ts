@@ -7,10 +7,10 @@ import { assistantMaxTokens, trimToSentence } from '../src/assistant/engine';
  * answers; a cut answer that has whole sentences is kept (trimmed) instead of handing off.
  */
 describe('assistant answer length', () => {
-  it('gives Hindi and Hinglish room for the same answer length as English', () => {
-    expect(assistantMaxTokens('en')).toBe(400);
-    expect(assistantMaxTokens('hinglish')).toBe(500);
-    expect(assistantMaxTokens('hi')).toBe(1000);
+  it('gives Hindi and Hinglish room for the same answer length as English (and for thinking, 2026-12-09)', () => {
+    expect(assistantMaxTokens('en')).toBe(1200);
+    expect(assistantMaxTokens('hinglish')).toBe(1500);
+    expect(assistantMaxTokens('hi')).toBe(2400);
   });
 
   it('trims a cut-off answer to its last whole sentence (Hindi danda or Latin full stop)', () => {

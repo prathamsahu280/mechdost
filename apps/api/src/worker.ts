@@ -846,6 +846,7 @@ const waAutoReply =
         send: createWhatsAppTextSender(config.whatsapp),
         typing: createWhatsAppTypingIndicator(config.whatsapp),
         siteOrigin: config.webBaseUrl,
+        apiOrigin: config.publicApiUrl,
       }
     : null;
 let replying = false;

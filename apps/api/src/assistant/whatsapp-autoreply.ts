@@ -28,7 +28,13 @@ import { answerQuestion, fixedText, mentionsSupport, type AnswerTurn } from './a
 import type { AssistantModel } from './provider';
 import type { AssistantRuntime } from './runtime';
 import type { AssistantData } from './tools';
-import { buildWhatsAppReply, formatWhatsAppPick, formatWhatsAppReply } from './whatsapp-format';
+import {
+  buildWhatsAppReply,
+  formatWhatsAppPick,
+  formatWhatsAppReply,
+  productListRows,
+  waPhotoUrl,
+} from './whatsapp-format';
 
 /**
  * The WhatsApp AI reply job (spec 18 "WhatsApp channel", founder 2026-12-06), run by the worker every few seconds.
@@ -53,6 +59,8 @@ export interface WhatsAppAutoReplyDeps {
   typing?: (messageId: string) => Promise<void>;
   /** Public site origin for links (`WEB_BASE_URL`, e.g. https://mechdost.com). */
   siteOrigin: string;
+  /** Public https address of the API (`PUBLIC_API_URL`): where WhatsApp fetches a product card's photo. Null = text header. */
+  apiOrigin?: string | null;
   now?: () => Date;
 }
 
@@ -179,7 +187,9 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
       // by the model. Gone or hidden → the normal answer path with the product's words.
       const detail = deps.data.productDetail ? await deps.data.productDetail(pickSlug, job.language) : null;
       if (detail) {
-        const pick = formatWhatsAppPick(detail, style, deps.siteOrigin);
+        const pick = formatWhatsAppPick(detail, style, deps.siteOrigin, {
+          photoUrl: waPhotoUrl(detail.photoId, deps.apiOrigin),
+        });
         await send(pick.body, 'answer', { release: false, tools: 0, format: 'pick' }, pick.button);
         return;
       }
@@ -242,6 +252,20 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
     // 2+ products → a list message; one product → its link preview card; else a page as a tappable button
     // (founder 2026-12-07). WhatsApp cannot show two of these in one message.
     const out = buildWhatsAppReply(r, style, deps.siteOrigin);
+    // Exactly one product: the same photo card as a tapped list row, with the model's sentence as its intro
+    // (founder 2026-12-09). No detail (gone, hidden) keeps the plain "View product" button.
+    const only = productListRows(r.cards);
+    const onlySlug = only.length === 1 ? parseWaPickId(only[0]?.id ?? '') : null;
+    const detail =
+      onlySlug && deps.data.productDetail ? await deps.data.productDetail(onlySlug, job.language) : null;
+    if (detail && out.kind === 'text' && out.extra && 'label' in out.extra) {
+      const card = formatWhatsAppPick(detail, style, deps.siteOrigin, {
+        photoUrl: waPhotoUrl(detail.photoId, deps.apiOrigin),
+        intro: r.reply,
+      });
+      await send(card.body, 'answer', { release: false, tools: r.tools.length, format: 'pick' }, card.button);
+      return;
+    }
     await send(
       out.body,
       r.kind === 'faq' ? 'faq' : 'answer',

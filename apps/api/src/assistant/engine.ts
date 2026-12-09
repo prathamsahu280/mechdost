@@ -4,15 +4,20 @@ import type { AiMeter } from '../ai-usage/meter';
 import type { AssistantModel } from './provider';
 import { ASSISTANT_TOOL_DEFS, runTool, type AssistantData, type ToolContext } from './tools';
 
-/** Output ceiling per call in English (2–4 sentences plus low-effort thinking). */
-export const ASSISTANT_MAX_TOKENS = 400;
+/**
+ * Output ceiling per call in English. Haiku 5.5 thinks (adaptive, on by default, even at effort `low`) and thinking
+ * tokens count against `max_tokens`: 400 was spent before the first word of the answer (live 2026-12-09, WhatsApp:
+ * "just tell me how i can get hp lubricants" ended `max_tokens` with no text). The ceiling is only a cap: a two-sentence
+ * answer is billed for the ~100 tokens it uses, and the daily ₹ cap and cost meter are unchanged.
+ */
+export const ASSISTANT_MAX_TOKENS = 1200;
 
 /**
  * The same answer length in each reply style: Devanagari costs ~2.5× the tokens of English for one sentence and
  * Hinglish a little more than English (live 2026-12-02: a Hindi battery answer was cut at 400 and handed off).
  */
 export function assistantMaxTokens(style: ReplyStyle): number {
-  return style === 'hi' ? 1000 : style === 'hinglish' ? 500 : ASSISTANT_MAX_TOKENS;
+  return style === 'hi' ? 2400 : style === 'hinglish' ? 1500 : ASSISTANT_MAX_TOKENS;
 }
 
 /** A cut-off answer up to its last whole sentence (। . ! ?), or '' when none survived. */

@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
 import type { Context } from 'hono';
+import sharp from 'sharp';
 import { bodyLimit } from 'hono/body-limit';
 import {
   findProductPhotoForServing,
@@ -427,6 +428,11 @@ export function productPhotoRoutes(deps: AppDeps, cache: SessionCache) {
     rateLimit(deps.rateLimiter, PRODUCT_PHOTO_READ_RATE, (c) => c.get('clientIp')),
   );
 
+  app.use(
+    '/product-photos-jpeg/:id/:width',
+    rateLimit(deps.rateLimiter, PRODUCT_PHOTO_READ_RATE, (c) => c.get('clientIp')),
+  );
+
   app.post(
     '/shop/products/:slug/photos',
     rateLimit(deps.rateLimiter, PRODUCT_PHOTO_UPLOAD_RATE, (c) => c.get('auth').user.id),
@@ -474,6 +480,33 @@ export function productPhotoRoutes(deps: AppDeps, cache: SessionCache) {
         : fallback
           ? FALLBACK_CACHE
           : 'public, max-age=31536000, immutable',
+      'Cross-Origin-Resource-Policy': 'cross-origin',
+    });
+  });
+
+  // The same approved photo as a JPEG (founder 2026-12-09): WhatsApp card headers take JPEG or PNG only, the stored
+  // copies are WebP. Approved photos only (no signed previews); flattened on white, the copy is public and immutable.
+  app.get('/product-photos-jpeg/:id/:width', async (c) => {
+    const kc = storageOf(deps);
+    const id = z.uuid().safeParse(c.req.param('id'));
+    const width = Width.safeParse(c.req.param('width'));
+    if (!id.success || !width.success) throw new ApiError(404, 'NOT_FOUND', 'Not found');
+    const served = await findProductPhotoForServing(deps.db, id.data);
+    if (!served?.approved) throw new ApiError(404, 'NOT_FOUND', 'Not found');
+    const w = Number(width.data) as ProductPhotoWidth;
+    const key = served.paths[w];
+    if (key === null) throw new ApiError(404, 'NOT_FOUND', 'Not found');
+    const bytes = deps.photoCache?.get(id.data, w) ?? (await kc.storage.get(key, kc.storage.placeOf(served)));
+    if (!bytes) throw new ApiError(404, 'NOT_FOUND', 'Not found');
+    const jpeg = await sharp(bytes)
+      .flatten({ background: '#ffffff' })
+      .jpeg({ quality: 82, mozjpeg: true })
+      .toBuffer();
+    return c.body(new Uint8Array(jpeg), 200, {
+      'Content-Type': 'image/jpeg',
+      'Content-Disposition': 'inline; filename="product.jpg"',
+      'X-Content-Type-Options': 'nosniff',
+      'Cache-Control': 'public, max-age=31536000, immutable',
       'Cross-Origin-Resource-Policy': 'cross-origin',
     });
   });

@@ -78,6 +78,10 @@ export const WA_LIST_BUTTON_MAX = 20;
 export const WA_LIST_SECTION_MAX = 24;
 /** Body text of any interactive message (list or link button); longer replies go as plain text. */
 export const WA_INTERACTIVE_BODY_MAX = 1024;
+/** Header text of an interactive message (Meta: 60 characters). */
+export const WA_HEADER_TEXT_MAX = 60;
+/** The button label of a link button (`cta_url`, Meta: 20 characters). */
+export const WA_BUTTON_LABEL_MAX = 20;
 
 /** Text cut to `max` characters (code points, never half a character), ending in "…" when cut. */
 export function clipWaText(text: string, max: number): string {

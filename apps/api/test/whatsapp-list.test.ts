@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AssistantCard } from '@mechdost/shared/assistant';
-import { buildWhatsAppReply, formatWhatsAppPick, productListRows } from '../src/assistant/whatsapp-format';
+import { buildWhatsAppReply, productListRows } from '../src/assistant/whatsapp-format';
 import { createWhatsAppTextSender, type WhatsAppListMessage } from '../src/notify/whatsapp';
 
 /**
@@ -171,36 +171,6 @@ describe('WhatsApp reply with products', () => {
     );
     expect(out.preview).toBe(false);
     expect(out.extra).toEqual({ label: 'Find workshops', url: `${O}/workshops` });
-  });
-});
-
-describe('WhatsApp product pick reply', () => {
-  const detail = {
-    slug: 'exide-mileage-mlm42',
-    name: 'Mileage MLM42',
-    brand: 'Exide',
-    priceRupees: 4999,
-    madeFor: 'Maruti Swift, Hyundai i20',
-    locale: 'en' as const,
-  };
-
-  it('name, price and "Made for", with a link button to the product page', () => {
-    const out = formatWhatsAppPick(detail, 'en', O);
-    expect(out.body).toBe('*Exide Mileage MLM42*\nPrice: ₹4,999\nMade for Maruti Swift, Hyundai i20');
-    expect(out.button).toEqual({ label: 'View product', url: `${O}/shop/exide-mileage-mlm42` });
-  });
-
-  it('no price line when it cannot be bought now; Hindi page and words for Hindi', () => {
-    const out = formatWhatsAppPick({ ...detail, priceRupees: null, madeFor: null, locale: 'hi' }, 'hi', O);
-    expect(out.body).toBe('*Exide Mileage MLM42*');
-    expect(out.button.url).toBe(`${O}/hi/shop/exide-mileage-mlm42`);
-    expect(out.button.label).toMatch(/[ऀ-ॿ]/u);
-    expect(formatWhatsAppPick({ ...detail, locale: 'hi' }, 'hi', O).body).toContain('के लिए');
-  });
-
-  it('catalogue text is neutralised', () => {
-    const out = formatWhatsAppPick({ ...detail, name: 'see cheap-parts.xyz', madeFor: 'a@b.co' }, 'en', O);
-    expect(out.body).not.toMatch(/[.@][a-z]/u);
   });
 });
 

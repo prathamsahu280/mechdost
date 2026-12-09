@@ -21,7 +21,8 @@ import { AssistantUnavailableError, type AssistantModel } from './provider';
 import { paiseToMicro, type AssistantRuntime } from './runtime';
 import { runTool, type AssistantData, type ToolContext } from './tools';
 import { looksLikeProductQuery } from './presearch';
-import { categoryOfSearch, productSearchWords } from './search-words';
+import { categoryOfSearch, namedBrands, productSearchWords } from './search-words';
+import { productListBody } from './list-body';
 import { withDeadline } from '../notify/deadline';
 import { buildUserContext } from './user-context';
 import { NEUTRALISE_MAX, neutraliseLinkable, toWhatsAppMarks } from './whatsapp-format';
@@ -81,6 +82,9 @@ export interface AnswerResult {
   links: (AssistantPageLink & { action: string | null })[];
   /** The FAQ's own link (admin-set), already localised. */
   faqLink: { href: string; label: string } | null;
+  /** WhatsApp product list (2026-12-09): the brand slug and shop category the message named, for the list's words. */
+  listBrand?: string | null;
+  listCategory?: string | null;
 }
 
 export interface AnswerDeps {
@@ -93,7 +97,7 @@ export interface AnswerDeps {
 /** The fixed hand-off texts (locale files), in the style the person wrote in. */
 export const fixedText = (
   style: ReplyStyle,
-  key: FixedKey | 'srv_wa_handoff' | 'srv_wa_no_agent' | 'srv_wa_media' | 'srv_wa_list_section',
+  key: FixedKey | 'srv_wa_handoff' | 'srv_wa_no_agent' | 'srv_wa_media',
 ) =>
   (style === 'hinglish'
     ? en.assistant[`${key}_hinglish`]
@@ -348,12 +352,19 @@ catalogue already searched for this message (search_products result; call search
     const marked = HANDOFF_MARK.test(r.text);
     const answerText = r.text.replaceAll(new RegExp(HANDOFF_MARK.source, 'giu'), ' ').trim();
     // Products were found but the model's text was cut off or empty (live 2026-12-07: "truncated" became a hand-off
-    // and paused the AI on the chat): the reply is the products under a fixed heading, never a hand-off.
+    // and paused the AI on the chat): the reply is the products under a sentence built from the brand, category and
+    // count (2026-12-09: a bare "Matching products:" heading was "dog shit"), never a hand-off.
     const page =
       r.outcome === 'answer' && answerText !== ''
         ? withPages(answerText)
         : input.channel === 'whatsapp' && pre && pre.cards.length > 0 && r.outcome !== 'refused'
-          ? withPages(`${fixedText(style, 'srv_wa_list_section')}:`)
+          ? withPages(
+              productListBody(style, {
+                brand: namedBrands(last)[0] ?? null,
+                category: categoryOfSearch(productQuery ?? last),
+                count: pre.cards.length,
+              }),
+            )
           : null;
     const reply = page ? page.text : fixedText(style, 'srv_handoff');
     const names = [...namesIn(last), facts?.firstName];
@@ -392,6 +403,9 @@ catalogue already searched for this message (search_products result; call search
       cards,
       links: [...(category ? [category] : []), ...(page?.links ?? [])],
       reply,
+      ...(productQuery !== null
+        ? { listBrand: namedBrands(last)[0] ?? null, listCategory: categoryOfSearch(productQuery) }
+        : {}),
     };
   } catch (err) {
     if (err instanceof AssistantUnavailableError) {

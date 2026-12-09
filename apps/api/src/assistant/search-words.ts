@@ -356,6 +356,24 @@ export function namedBrands(text: string): string[] {
   return out;
 }
 
+/** Brand slug → the name shown to the customer (Latin script in every language: brand names stay as written). */
+const BRAND_NAMES: Readonly<Record<string, string>> = {
+  hp: 'HP',
+  'bpcl-mak': 'BPCL MAK',
+  servo: 'Servo',
+  exide: 'Exide',
+  amaron: 'Amaron',
+  'tata-green': 'Tata Green',
+  ceat: 'CEAT',
+  mrf: 'MRF',
+  apollo: 'Apollo',
+};
+
+/** The display name of a brand slug from `namedBrands`, or null for a slug we have no name for. */
+export function brandDisplayName(slug: string | null | undefined): string | null {
+  return slug ? (BRAND_NAMES[slug] ?? null) : null;
+}
+
 /** The shop category a search names ("oil filter" is a filter), or null. */
 export function categoryOfSearch(text: string): string | null {
   const found = tokens(text).flatMap((t) => {

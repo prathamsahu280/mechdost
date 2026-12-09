@@ -6405,3 +6405,37 @@ mrp_exempt_bulk)`. The offer carries `mrpPaise: null, mrpExempt: true`; no struc
   25 L / 25 kg). Runbook `docs/runbooks/mrp-exempt-bulk.md`.
   Cost if wrong: if the adviser says the exemption does not hold for online retail to consumers, clear the flag in Admin (the
   packs then drop out of sale until an MRP is set); no order data is lost.
+
+## 2026-12-09 - WhatsApp list said only "Matching products:" (amends 2026-12-07 "cut-off answer with found products is the product list")
+
+Founder, screenshot, 20:57 IST: "just tell me how i can get hp lubricants" got a list whose body was only "Matching products:".
+Worker log: presearch ok, `assistant_answer` model `claude-haiku-5-5`, `outcome: truncated`, tools `[]`, 2,909 ms.
+
+- **Root cause.** `ASSISTANT_MAX_TOKENS` was 400 (`engine.ts`). Haiku 5.5 thinks by default (adaptive, even at effort
+  `low`) and thinking tokens count against `max_tokens`, so the ceiling ran out before any answer text
+  (`stop_reason: max_tokens`, no text block). The 2026-12-07 rule then sent the product list under a fixed heading.
+- **Fix 1, ceiling.** 1,200 (English), 1,500 (Hinglish), 2,400 (Hindi). It is a cap, not a charge: a two-sentence answer
+  still bills about 100 output tokens; the per-call meter, the daily rupee cap and the spend guard are unchanged.
+- **Fix 2, never a bare label.** A cut-off reply with found products now carries a sentence from the brand, category and
+  count (`productListBody`); the text of a cut reply with a whole sentence is kept as before. `buildWhatsAppReply` also
+  replaces an empty or heading-only body with the generic sentence (list and one-product button alike).
+- Copy in `assistant.srv_wa_list_body_*` (en, hi, Hinglish). `srv_wa_list_section` stays only as the list's section title.
+- Tests: `assistant-truncated.test.ts`, `whatsapp-autoreply.test.ts` (cut off with no text, en / hi / Hinglish; cut off
+  after a sentence), `assistant-length.test.ts`.
+
+### Amendment 2026-12-09 (later): WhatsApp product replies are cards (founder, screenshot of "HP HP Racer Synth 10W-30")
+
+"maybe if that would not be such a bland reply, we need to keep the replies attractive so that the user would click and
+like give them a lil preview as well".
+
+- A tapped list row, and a single product answer, now send a **card**: `cta_url` with a photo header (text header when no
+  photo), name (brand never doubled), spec and pack line, price with the MRP struck through and the saving (integer
+  paise, shown from 1 %), delivery and payment notes, a friendly line, button "View & order". Text in
+  `assistant.srv_wa_card_*` (en, hi, Hinglish); emoji: one check mark and one truck.
+- List rows: title cut at a word, description "price · pack · grade"; section named by the category.
+- **Photo as JPEG.** Meta header images must be JPEG or PNG, the stored copies are WebP: new public route
+  `/v1/product-photos-jpeg/{id}/{width}` (approved only) and env `PUBLIC_API_URL` (optional; unset = text header).
+  Deploy: set `PUBLIC_API_URL=https://api.mechdost.com` on the API and worker; this is the one change that needs the
+  founder's server env.
+- Not verified against Meta here (no real message sent): first live send is the check that Meta accepts the image link;
+  a rejected send is logged as `whatsapp_ai_send_failed` and a person answers.
