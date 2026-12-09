@@ -1,8 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { lazy, Suspense, useLayoutEffect, useRef, useState } from 'react';
-import { useLocale, useTranslations } from 'next-intl';
+import Image from 'next/image';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { formatPrice } from '@/lib/format';
 import {
   nextUp,
@@ -15,7 +16,15 @@ import {
   typicalCostRupees,
   type RoadGroup,
 } from '@/lib/garage/page-model';
-import type { GarageVehicleDto } from '@/lib/garage/types';
+import {
+  pickVariant,
+  shelfAvifSrcSet,
+  shelfImageBase,
+  shelfImageLoader,
+  shelfVariantCount,
+  type ShelfCategory,
+} from '@/lib/garage/shelf-images';
+import type { GarageVehicleDto, GarageVehicleType } from '@/lib/garage/types';
 import { useDateLabel, useNumber, usePartName, usePrefix } from './garage-ui';
 
 function useSubjectName() {
@@ -229,38 +238,49 @@ export function GNext({ vehicle, now }: { vehicle: GarageVehicleDto; now: Date }
   );
 }
 
-const ART = {
-  oil: '<svg viewBox="0 0 70 70" aria-hidden="true" focusable="false"><defs><linearGradient id="gpo" x1="0" x2="1"><stop offset="0" stop-color="#1f7a3a"/><stop offset=".5" stop-color="#2fae58"/><stop offset="1" stop-color="#14552a"/></linearGradient></defs><path d="M24 14h16l6 9v34a4 4 0 0 1-4 4H22a4 4 0 0 1-4-4V23z" fill="url(#gpo)"/><rect x="26" y="8" width="10" height="7" rx="2" fill="#d32f2f"/><rect x="22" y="32" width="24" height="14" rx="3" fill="#fff" opacity=".9"/><rect x="25" y="36" width="14" height="2.5" fill="#1f7a3a"/></svg>',
-  battery:
-    '<svg viewBox="0 0 70 70" aria-hidden="true" focusable="false"><defs><linearGradient id="gpb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e53935"/><stop offset="1" stop-color="#8e1c1a"/></linearGradient></defs><rect x="12" y="22" width="46" height="34" rx="5" fill="url(#gpb)"/><rect x="12" y="22" width="46" height="9" rx="4" fill="#222"/><rect x="18" y="15" width="8" height="8" rx="2" fill="#bbb"/><rect x="44" y="15" width="8" height="8" rx="2" fill="#bbb"/><text x="35" y="47" text-anchor="middle" font-size="9" font-weight="800" fill="#fff">12V</text></svg>',
-  tyre: '<svg viewBox="0 0 70 70" aria-hidden="true" focusable="false"><defs><radialGradient id="gpt"><stop offset=".55" stop-color="#14161b"/><stop offset=".8" stop-color="#2f343d"/><stop offset="1" stop-color="#0b0c0f"/></radialGradient></defs><circle cx="35" cy="35" r="28" fill="url(#gpt)"/><circle cx="35" cy="35" r="13" fill="#c6ccd5"/><circle cx="35" cy="35" r="4" fill="#3a404b"/></svg>',
-} as const;
-
-/**
- * Real product photos on the shelf (founder 2026-12-06), real data mode only: the inline env check lets the demo build
- * drop the chunk; the photo module and its catalogue read load after the page has painted.
- */
-const GShelfPhoto =
-  process.env.NEXT_PUBLIC_DATA_MODE === 'api'
-    ? lazy(() => import('./g-shelf-photo').then((m) => ({ default: m.GShelfPhoto })))
-    : null;
-
 const SHELF = [
-  { key: 'oil', subject: 'engine_oil', label: 'g_shelf_oil' },
-  { key: 'battery', subject: 'battery', label: 'g_shelf_battery' },
-  { key: 'tyre', subject: 'tyres', label: 'g_shelf_tyre' },
+  { key: 'oil', subject: 'engine_oil', label: 'g_shelf_oil', alt: 'g_shelfAlt_oil' },
+  { key: 'battery', subject: 'battery', label: 'g_shelf_battery', alt: 'g_shelfAlt_battery' },
+  { key: 'tyre', subject: 'tyres', label: 'g_shelf_tyre', alt: 'g_shelfAlt_tyre' },
 ] as const;
 
-/** The drawing of a shelf card: the browser demo, and the fallback while (or when no) real photo loads. */
-function ShelfArt({ k }: { k: keyof typeof ART }) {
-  return <span className="g-pic-art" dangerouslySetInnerHTML={{ __html: ART[k] }} />;
+/** About a third of the page from 560 px, about half on phones (`.g-shelf` columns); the 320 px file covers both. */
+const SIZES = '(min-width: 560px) 200px, 48vw';
+
+/**
+ * One shelf card's picture: a generic, brand-free studio photo for this kind of part and vehicle (founder 2026-12-09:
+ * "generic image but realistic and it shouldnt show any brand"). The server renders the first variant; after mount the
+ * card switches to one picked for this page view, so the shelf rotates between the variants without a hydration
+ * mismatch. The frame is fixed, so the swap moves nothing. `alt` names the generic part, never a brand.
+ */
+function ShelfPicture({ k, type, alt }: { k: ShelfCategory; type: GarageVehicleType; alt: string }) {
+  const count = shelfVariantCount(k, type);
+  const [variant, setVariant] = useState(1);
+  useEffect(() => {
+    setVariant(pickVariant(count, Math.random()));
+  }, [count]);
+  const base = shelfImageBase(k, type, variant);
+  return (
+    <picture>
+      <source type="image/avif" srcSet={shelfAvifSrcSet(base)} sizes={SIZES} />
+      <Image
+        src={base}
+        loader={shelfImageLoader}
+        alt={alt}
+        width={160}
+        height={160}
+        sizes={SIZES}
+        loading="lazy"
+        className="g-pic-img"
+      />
+    </picture>
+  );
 }
 
 /** The shelf: oil, battery and tyres for this kind of vehicle, each a link into the shop narrowed to it. */
 export function GShelf({ vehicle }: { vehicle: GarageVehicleDto }) {
   const t = useTranslations('garage');
   const prefix = usePrefix();
-  const locale = useLocale();
   const type = t(`g_type_${vehicle.type}`);
   return (
     <section className="grid gap-3" aria-labelledby="g-shelf-h">
@@ -279,23 +299,7 @@ export function GShelf({ vehicle }: { vehicle: GarageVehicleDto }) {
               className="g-prod g-press"
             >
               <span className="g-pic">
-                {GShelfPhoto ? (
-                  <Suspense fallback={<ShelfArt k={s.key} />}>
-                    <GShelfPhoto
-                      key={vehicle.id}
-                      input={{
-                        category,
-                        type: vehicle.type,
-                        make: vehicle.make,
-                        model: vehicle.model,
-                        locale,
-                      }}
-                      fallback={<ShelfArt k={s.key} />}
-                    />
-                  </Suspense>
-                ) : (
-                  <ShelfArt k={s.key} />
-                )}
+                <ShelfPicture key={vehicle.id} k={s.key} type={vehicle.type} alt={t(s.alt)} />
               </span>
               <span className="text-[13.5px] font-semibold leading-snug">{t(s.label)}</span>
               <span className="text-[12px] font-bold text-(--g-ok)">
