@@ -640,6 +640,17 @@ Client `pin_checked {mode: local|courier|unavailable, reason?: outside_state|unk
 promise; never the PIN), `service_unavailable_nearby {kind: service|roadside}`; server `purchase` gains `remote` (courier
 order). Registered in `packages/shared/src/analytics.ts`.
 
+### Mechanic mode (2026-12-08, PROPOSED; spec 23 § 4c)
+
+- `signin_landing {dest: next|network|home|portal, mechanic: boolean, path}` after every sign-in (where it sent the
+  person; codes only).
+- `mechanic_mode_viewed {state: member|approved, path}` once per tab when a mechanic sees the mode.
+- Clicks (`click {id}` via `data-track`): `nav_network`, `nav_jobs`, `nav_orders`, `tab_orders`, `header_level_chip`,
+  `header_level_chip_join`, `menu_network`, `menu_my_card`, `menu_jobs`, `hero_open_network`, `home_mx_open_network`,
+  `home_mx_join`, `home_mx_job`, `home_mx_jobs_all`, `home_mx_questions`, `home_mx_leaderboard`, `home_mx_shop`,
+  `home_mx_orders`, `home_mx_bulk`, `footer_mx_network`, `footer_mx_jobs`, `footer_mx_learn`, `footer_mx_leaderboard`,
+  `footer_mx_my_card`.
+
 ## Sell on order events (2026-12-09)
 
 Client: `product_viewed {slug, offerKind: shop|on_order|none}` (once per product page load), `add_to_cart` gains optional

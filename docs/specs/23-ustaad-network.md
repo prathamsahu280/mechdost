@@ -312,6 +312,64 @@ workshop portal Today card is removed, and the header search and assistant never
 workshop account (`canSeeDestination`, `canOfferPage`). Click ids: spec 12. This replaces the
 § 4a rule that the main site makes "no mention of the network" during `off`/`staff_preview` (decision 2026-11-30).
 
+### 4c. Mechanic mode: a mechanic login sees a mechanic site (founder 2026-12-08; **B chosen and approved 2026-12-09; ON by default, lands on the site home**)
+
+Founder 2026-12-08: "make mechanic login be more prominent that its mechanic like we dont need to show them workshops
+and for business page and think more what else can we do"; "only for the mechanic logins"; "all approved mechanics get
+access to mechanic network"; workshops/roadside "Hide from nav, keep in footer+search"; "use our current style";
+"we dont want to show mechanics stuff useless to them"; "giving more focus to the features exclusive to our website like
+the mechanic network". Plan: `plans/2026-12-08-mechanic-experience.md` (session folder; inventory of every surface).
+
+- **Who.** A signed-in account whose partner hint holds `mechanic`: a network member (the `mechanic` grant) or an
+  approved mechanic who has not joined yet. The latter is found by one existing read, `GET /v1/me/mechanic-application`
+  (`lib/mechanic-approval.ts`: only while the switch is on, real sign-in only, customer or workshop accounts without the
+  kind, once per tab and at sign-in with a 1.5 s cap), which adds the kind to the browser copy of the account
+  (`markMechanicApproved`). Customers, shops, workshops, delivery agents, staff and signed-out visitors: no change.
+- **Switches (rule 8).** `site.mechanic_mode` (boolean, default **on** since 2026-12-09, global) and `auth.mechanic_landing_network`
+  (default **off** since 2026-12-09 = land on the site home with the Mechanic counter; on = land on `/ustaad`; a return link always wins), Admin → Settings → Store. Public `GET /v1/site/mechanic-mode` →
+  `{ enabled, landing }` (no sign-in, cacheable 60 s / CDN 300 s); saving either refreshes the `site-layout` tag. The
+  browser demo has no API: on unless `MECHANIC_MODE_DEMO=off`.
+- **How.** The locale layout writes `<html data-mx data-mx-landing>`; CSS (globals.css "Mechanic mode") keys
+  every rule on `html[data-mx][data-partner~='mechanic']` and only sets `display: none` (classes `mx-hide`, `mx-only`). Pages stay static; no flash, no shift; nothing is blocked.
+- **Look: B, balanced (founder 2026-12-09: "for the mechanic mode we can go with 2 but like make it more aesthetic").**
+  A and C and the demo-only variant route (`/api/demo/mechanic-mode`, env `MECHANIC_MODE_VARIANT`, the demo cookies) are
+  removed; the admin switch and the landing setting stay. B = header/dock/menu/footer swaps, the level chip, customer-only
+  home bands hidden, hero button swap, and the **Mechanic counter** under the hero (replaces the "For mechanics" band and
+  the partner block).
+- **Polish (2026-12-09, same data, no new feature).** Level chip: a navy chip with a round metal **level emblem** (the
+  Pehchaan tag finishes: steel, brass, copper, blackened steel; `components/site/level-emblem.tsx`). Counter band: navy
+  gradient with a faint pegboard of dots and a warm accent glow (`.mx-band`, same bay language as My Garage); a **level
+  ring** (the emblem inside an arc towards the next level, from the member card's real rule counts via
+  `nextLevelFraction` in `lib/ustaad/card.ts`: no arc when the card has no number, full at Garage Malik); level name in
+  brass, Hunar Points with a **count-up on first view** (once per tab; off for `prefers-reduced-motion` and the admin's
+  motion-off; the final text holds the width so nothing shifts) and "{n}% of the way to {level}"; three cards (`rounded-card`,
+  icon tile, title, content, one arrow link) with a reserved minimum height; empty states keep one next action. Tokens and
+  radii only (navy, accent, brass, `rounded-hero/card/inset`), light and dark.
+- **Surfaces.** Header: Roadside, Workshops, Vehicles, For business, Mechanics (sales page) hide; उस्ताद अड्डा
+  (`/ustaad`), Jobs (`/ustaad/jobs`), Orders (`/account/orders`) show; level chip beside the avatar (`/ustaad/me`).
+  Dock: Network (already), Orders in place of Vehicles, SOS hides (four tabs). Account menu: उस्ताद अड्डा, My card, Jobs
+  first, then the customer rows; the `/mechanics` row goes; the head shows "level · Hunar Points". Home: roadside,
+  audiences, find-a-workshop service band and top workshops hide; hero "Find a workshop" → "Open Mechanic Network".
+  Footer: a "उस्ताद अड्डा" column (home, jobs, Ustaad ki class, Top Ustaads, My card) in place of "For business";
+  "Apply as a seller / workshop" rows hide; Workshops and Roadside stay under "Vehicle care". Search: unchanged (finds
+  everything). Sign-in: a mechanic customer with no return path lands per the setting; a workshop owner who is also a
+  mechanic keeps the portal.
+- **Mechanic counter** (`components/home/mechanic-counter*.tsx`, `lib/mechanic-counter.ts`): only existing reads —
+  `GET /ustaad/me/card` (level, Hunar Points), the jobs list (top 2 open, not mine), the `unanswered` question list
+  (count), the monthly city leaderboard (`me.rank`); quick links Shop parts, My orders, Ask for a bulk price. One
+  primary action: Open Mechanic Network. Not a member yet → one card "You are approved. Join" → `/ustaad`. One card call
+  per page load, shared by chip, menu head and counter. Demo: sample card (Ustaad, 340) and the sample network.
+- **Analytics (spec 12).** Clicks `nav_network`, `nav_jobs`, `nav_orders`, `tab_orders`, `header_level_chip`,
+  `header_level_chip_join`, `menu_network`, `menu_my_card`, `menu_jobs`, `hero_open_network`, `home_mx_open_network`,
+  `home_mx_join`, `home_mx_job`, `home_mx_jobs_all`, `home_mx_questions`, `home_mx_leaderboard`, `home_mx_shop`,
+  `home_mx_orders`, `home_mx_bulk`, `footer_mx_network|jobs|learn|leaderboard|my_card`; events `signin_landing {dest,
+mechanic, path}`, `mechanic_mode_viewed {state, path}` (once per tab).
+- **Acceptance tests.** `apps/web/test/mechanic-mode.test.ts` (rules, pre-paint script, CSS gate, markup matrix, copy),
+  `apps/api/test/site-mechanic-mode.test.ts` (public read, save refreshes, global only), `apps/web/e2e/mechanic-mode.spec.ts`
+  (signed out / customer / shop / workshop unchanged; mechanic swaps, landing, counter, chip, menu, Hindi;
+  hidden pages open by URL and footer).
+- **Founder approval 2026-12-09:** "it does look good u can ship it but they wont directly land on mechanic network no". So the production defaults are mechanic mode ON and landing on the site home (Q-MX-1 and Q-MX-2 closed). Still open: Q-MX-3 (chip on phones, built as yes) and the Q-USTAAD-WS-1 cleanup SQL review (Q-MX-4, see questions).
+
 ## 5. Screens (mobile first; route group `apps/web/src/app/[locale]/ustaad/`)
 
 The Ustaad shell has its own bottom tab bar (Home · Discover · Create (+, raised) · Learn · Me) at every width under

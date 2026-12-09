@@ -133,5 +133,5 @@ describe('client message bundles cover every client component', () => {
     }
     expect(missing).toEqual([]);
     // Walks every page's import graph: about 2 s alone, over 5 s while the whole suite runs in parallel.
-  }, 30_000);
+  }, 120_000);
 });

@@ -138,8 +138,9 @@ describe('For business navigation', () => {
   it('header nav gets one For business item and one Mechanics item (no new client file); the tab bar has four plus the roadside tab (members see Network in place of Workshops)', () => {
     const nav = src('lib/nav.ts');
     expect(nav).toContain("key: 'business'");
-    // Seven destinations plus the dock's Network tab (founder 2026-12-01, NETWORK_TAB reuses the `mechanics` key).
-    expect(nav.match(/key: '/g)).toHaveLength(8);
+    // Seven destinations plus the dock's Network tab (founder 2026-12-01, NETWORK_TAB reuses the `mechanics` key), plus
+    // mechanic mode's three header items and its dock tab (founder 2026-12-08, shown only to mechanics).
+    expect(nav.match(/key: '/g)).toHaveLength(12);
     expect(nav).toContain("key: 'mechanics'");
     expect(src('components/site/nav-links.tsx')).toContain("aria-current={active ? 'page' : undefined}");
     const layout = src('app/[locale]/layout.tsx');

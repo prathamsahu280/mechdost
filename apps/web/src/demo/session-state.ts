@@ -180,6 +180,29 @@ export const SEEDED_ACCOUNTS: readonly DemoAccount[] = [
     addresses: [],
     createdAt: '2026-11-20T09:00:00.000Z',
   },
+  // A Mechanic Network member (mechanic mode demo, founder 2026-12-08): the demo network's own "me" (demo/ustaad.ts).
+  {
+    id: 'demo-mechanic',
+    phone: '9000000008',
+    name: 'Ramesh Sahu',
+    email: 'ramesh.sahu@example.com',
+    role: 'customer',
+    partner: null,
+    partnerKinds: ['mechanic'],
+    language: 'en',
+    vehicles: [],
+    addresses: [
+      {
+        id: 'addr-mechanic',
+        label: '',
+        line1: 'Shop 4, Main Road, Telibandha',
+        landmark: 'Near Telibandha talab',
+        pincode: '492006',
+        isDefault: true,
+      },
+    ],
+    createdAt: '2026-10-20T09:00:00.000Z',
+  },
   {
     id: 'demo-admin',
     phone: '9000000003',

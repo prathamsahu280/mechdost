@@ -13,6 +13,7 @@ import {
   saveSearchNav,
 } from '@mechdost/db/repo';
 import { COMPANY_FIELDS, COMPANY_MAX, type CompanyField } from '@mechdost/shared/company';
+import { MECHANIC_MODE_KEYS } from '@mechdost/shared/mechanic-mode';
 import { MOTION_SWITCHES, MOTION_SWITCH_NAMES, type MotionSwitches } from '@mechdost/shared/motion-switches';
 import { HOME_CATEGORY_KEYS, HOME_ICON_KEYS, HOME_SECTIONS, MAP_MODES } from '@mechdost/shared/site-layout';
 import type { SessionCache } from '../auth/session-cache';
@@ -270,6 +271,27 @@ const publicMotion = createRoute({
   responses: { 200: json(z.object({ switches: MotionOut }), 'Motion switches'), ...errorResponses },
 });
 
+/**
+ * Mechanic mode (founder 2026-12-08, PROPOSED; spec 23 § 4c): the master switch and where a mechanic lands after
+ * sign-in. No sign-in, no personal data; the website reads it once per cached render of the locale layout.
+ */
+const publicMechanicMode = createRoute({
+  method: 'get',
+  path: '/site/mechanic-mode',
+  tags: ['content'],
+  summary: 'Is mechanic mode on, and where do mechanics land after sign-in (admin settings)',
+  responses: {
+    200: json(
+      z
+        .object({ enabled: z.boolean(), landing: z.enum(['network', 'home']) })
+        .strict()
+        .openapi('MechanicMode'),
+      'Mechanic mode',
+    ),
+    ...errorResponses,
+  },
+});
+
 /** Public reads: cacheable for a minute in browsers, five at the CDN. */
 const cacheable = 'public, max-age=60, s-maxage=300, stale-while-revalidate=600';
 
@@ -305,6 +327,14 @@ export function siteConfigPublicRoutes(deps: AppDeps) {
       ) as MotionSwitches;
       c.header('Cache-Control', cacheable);
       return c.json({ switches }, 200);
+    })
+    .openapi(publicMechanicMode, async (c) => {
+      const [enabled, landingNetwork] = await Promise.all([
+        globalFlagSetting(deps.db, MECHANIC_MODE_KEYS.enabled),
+        globalFlagSetting(deps.db, MECHANIC_MODE_KEYS.landingNetwork),
+      ]);
+      c.header('Cache-Control', cacheable);
+      return c.json({ enabled, landing: landingNetwork ? ('network' as const) : ('home' as const) }, 200);
     });
 }
 

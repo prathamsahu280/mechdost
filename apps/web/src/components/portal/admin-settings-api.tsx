@@ -157,6 +157,8 @@ const SETTING_HELP = {
   'checkout.receipt_print_animation': 'help_checkout_receipt_print_animation',
   'orders.coins_earned_animation': 'help_orders_coins_earned_animation',
   'motion.wrong_code_shake': 'help_motion_wrong_code_shake',
+  'site.mechanic_mode': 'help_site_mechanic_mode',
+  'auth.mechanic_landing_network': 'help_auth_mechanic_landing_network',
   'motion.account_menu_grow': 'help_motion_account_menu_grow',
   'catalogue.add_to_cart_animation': 'help_catalogue_add_to_cart_animation',
   'catalogue.sell_on_order_enabled': 'help_catalogue_sell_on_order_enabled',

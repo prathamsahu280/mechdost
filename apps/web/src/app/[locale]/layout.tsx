@@ -20,9 +20,23 @@ import { MobileTabBar } from '@/components/site/mobile-tab-bar';
 import { navIcon } from '@/components/site/nav-icons';
 import type { NavItem } from '@/components/site/nav-links';
 import { routing } from '@/i18n/routing';
-import { BUSINESS_NAV, MECHANICS_NAV, NETWORK_TAB, PRIMARY_NAV, ROADSIDE_NAV } from '@/lib/nav';
+import {
+  BUSINESS_NAV,
+  MECHANICS_NAV,
+  MX_NAV,
+  MX_TAB_REPLACES,
+  NETWORK_TAB,
+  PRIMARY_NAV,
+  ROADSIDE_NAV,
+} from '@/lib/nav';
+import { mechanicModeAttrs } from '@/lib/mechanic-mode';
 import { motionOffAttr } from '@mechdost/shared/motion-switches';
-import { publishedMotion, publishedRoadside, publishedSearchNav } from '@/lib/site-config-content';
+import {
+  publishedMechanicMode,
+  publishedMotion,
+  publishedRoadside,
+  publishedSearchNav,
+} from '@/lib/site-config-content';
 import { site } from '@/lib/site';
 import { SITE_LAYOUT_SCRIPT } from '@/lib/site-layout';
 import { THEME_INIT_SCRIPT } from '@/lib/theme';
@@ -109,6 +123,8 @@ export default async function LocaleLayout({
       // one line at 1440 px with the long ones (spec 22, 2026-11-24).
       label: tabs(item.key),
       icon: navIcon(item.key, 17),
+      // Mechanic mode (founder 2026-12-08): a mechanic does not book workshops or keep a customer's vehicle list here.
+      ...(item.key === 'workshops' || item.key === 'vehicles' ? { className: 'mx-hide' } : {}),
     })),
     // One header-only link (design 2026-11-22); the tab bar below stays at four.
     {
@@ -117,6 +133,7 @@ export default async function LocaleLayout({
       activePrefix: localised(BUSINESS_NAV.activePrefix),
       label: nav('business'),
       icon: navIcon(BUSINESS_NAV.key, 17),
+      className: 'mx-hide',
     },
     // The public way into the Mechanic Network (founder 2026-11-30); header only, the tab bar stays as it is. Hidden
     // for a workshop account before paint (founder 2026-12-06: no Mechanic Network for workshop owners; globals.css).
@@ -126,16 +143,28 @@ export default async function LocaleLayout({
       activePrefix: localised(MECHANICS_NAV.activePrefix),
       label: nav('mechanics'),
       icon: navIcon(MECHANICS_NAV.key, 17),
-      className: 'net-hide-workshop',
+      // A mechanic gets the network itself (below), not its public sales page.
+      className: 'net-hide-workshop mx-hide',
     },
+    // Mechanic mode (founder 2026-12-08, PROPOSED; spec 23 § 4c): उस्ताद अड्डा, Jobs and My orders take the freed
+    // slots, shown before paint only to a signed-in mechanic while the admin switch is on (globals.css `.mx-only`).
+    ...MX_NAV.map((item) => ({
+      key: item.key,
+      href: localised(item.href),
+      activePrefix: localised(item.activePrefix),
+      label: tabs(item.label),
+      icon: navIcon(item.key, 17),
+      className: 'mx-only',
+    })),
   ];
   // Roadside help (spec 22, user 2026-11-24): a header link and the fifth tab, only where the city has it switched on.
   // One cached read each, in parallel (the search palette's admin-edited pages ride along with the header).
   // The admin's motion switches (2026-12-04) ride along: switched-off animations are listed on <html data-motion-off>.
-  const [roadside, searchNav, motion] = await Promise.all([
+  const [roadside, searchNav, motion, mechanicMode] = await Promise.all([
     publishedRoadside(),
     publishedSearchNav(),
     publishedMotion(),
+    publishedMechanicMode(),
   ]);
   const motionOff = motionOffAttr(motion);
   if (roadside.enabled)
@@ -146,6 +175,8 @@ export default async function LocaleLayout({
       label: nav('roadside'),
       icon: navIcon(ROADSIDE_NAV.key, 17),
       emphasis: true,
+      // Founder 2026-12-08: roadside stays in the footer and search for a mechanic, not in the header.
+      className: 'mx-hide',
     });
   const tabItems: NavItem[] = [
     ...PRIMARY_NAV.flatMap((item): NavItem[] => {
@@ -156,6 +187,20 @@ export default async function LocaleLayout({
         icon: navIcon(item.key, 20),
         emphasis: false,
       };
+      // Mechanic mode: "Vehicles" gives its slot to "Orders" (re-ordering parts is what a mechanic does here).
+      if (item.key === MX_TAB_REPLACES.replaces)
+        return [
+          { ...tab, className: 'mx-hide' },
+          {
+            key: MX_TAB_REPLACES.key,
+            href: localised(MX_TAB_REPLACES.href),
+            activePrefix: localised(MX_TAB_REPLACES.activePrefix),
+            label: tabs(MX_TAB_REPLACES.label),
+            icon: navIcon(MX_TAB_REPLACES.key, 20),
+            emphasis: false,
+            className: 'mx-only',
+          },
+        ];
       if (item.key !== NETWORK_TAB.replaces) return [tab];
       // Mechanic Network members get "Network" in this slot (founder 2026-12-01); CSS picks one before paint.
       return [
@@ -180,6 +225,7 @@ export default async function LocaleLayout({
             label: tabs('roadside'),
             icon: navIcon(ROADSIDE_NAV.key, 20),
             emphasis: true,
+            className: 'mx-hide',
           },
         ]
       : []),
@@ -194,6 +240,7 @@ export default async function LocaleLayout({
     <html
       lang={locale}
       data-motion-off={motionOff || undefined}
+      {...mechanicModeAttrs(mechanicMode)}
       suppressHydrationWarning
       className={`${manrope.variable} ${dmSans.variable} ${devanagari.variable}`}
     >

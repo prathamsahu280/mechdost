@@ -105,6 +105,8 @@ export const SETTING_LABEL = {
   'checkout.receipt_print_animation': 'api_set_checkout_receipt_print_animation',
   'orders.coins_earned_animation': 'api_set_orders_coins_earned_animation',
   'motion.wrong_code_shake': 'api_set_motion_wrong_code_shake',
+  'site.mechanic_mode': 'api_set_site_mechanic_mode',
+  'auth.mechanic_landing_network': 'api_set_auth_mechanic_landing_network',
   'motion.account_menu_grow': 'api_set_motion_account_menu_grow',
   'catalogue.add_to_cart_animation': 'api_set_catalogue_add_to_cart_animation',
   'catalogue.sell_on_order_enabled': 'api_set_catalogue_sell_on_order_enabled',

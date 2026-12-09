@@ -68,7 +68,10 @@
     "workshops": "Workshops",
     "vehicles": "Vehicles",
     "roadside": "SOS",
-    "network": "Network"
+    "network": "Network",
+    "networkFull": "Mechanic Network",
+    "jobs": "Jobs",
+    "orders": "Orders"
   },
   "language": {
     "label": "Language",
@@ -90,7 +93,8 @@
       "imageAlt": "A silver sports car in a workshop with cars on lifts behind it",
       "imageLabel": "Products for your car. Care for your bike.",
       "insetAlt": "A motorcycle parked on a quiet forest road",
-      "insetLabel": "And every two-wheel journey."
+      "insetLabel": "And every two-wheel journey.",
+      "openNetwork": "Open Mechanic Network"
     },
     "products": {
       "eyebrow": "Shop automotive essentials",
@@ -264,6 +268,34 @@
       "memberIzzat": "{izzat, number} Hunar Points",
       "open": "Open Mechanic Network",
       "seeNetwork": "See the Mechanic Network"
+    },
+    "mechanicCounter": {
+      "eyebrow": "Mechanic counter",
+      "greeting": "Namaste, {name}",
+      "greetingNoName": "Namaste, Ustaad",
+      "hunar": "{hunar} Hunar Points",
+      "toNext": "{percent}% of the way to {level}",
+      "topLevel": "Top level reached",
+      "rank": "#{rank} in your city this month",
+      "leaderboard": "See the Top Ustaads",
+      "jobsTitle": "Jobs near you",
+      "jobsEmpty": "No open jobs near you right now.",
+      "jobsAll": "See all jobs",
+      "jobPay": "{pay} a month",
+      "questionsTitle": "Questions waiting for an answer",
+      "questionsCount": "{count} waiting",
+      "questionsMore": "{count}+ waiting",
+      "questionsEmpty": "Every question has an answer. Well done, Ustaads.",
+      "questionsOpen": "Answer a question",
+      "partsTitle": "Parts for your work",
+      "partsShop": "Shop parts",
+      "partsOrders": "My orders",
+      "partsBulk": "Ask for a bulk price",
+      "joinTitle": "You are approved. Join the Mechanic Network",
+      "joinBody": "Ask Ustaads, show your work, earn Hunar Points and find jobs near you.",
+      "joinCta": "Join now",
+      "sample": "Sample data in this demo.",
+      "loading": "Loading your counter…"
     }
   },
   "footer": {
@@ -299,7 +331,13 @@
     "companyPolicy": "Company & contact",
     "deliveryPolicy": "Delivery & payment",
     "serviceTerms": "Workshop bookings",
-    "photoCredits": "Photo credits"
+    "photoCredits": "Photo credits",
+    "colNetwork": "Mechanic Network",
+    "mxNetworkHome": "Network home",
+    "mxJobs": "Jobs near you",
+    "mxLearn": "Ustaad ki class",
+    "mxLeaderboard": "Top Ustaads",
+    "mxMyCard": "My card"
   },
   "whatsapp": {
     "general": "Hello MechDost, I have a question.",
@@ -1920,7 +1958,8 @@
     "alreadySignedIn": "You're signed in as {name}. Sign in below only to switch accounts.",
     "alreadySignedInNoName": "You're already signed in. Sign in below only to switch accounts.",
     "goToAccount": "Go to your account",
-    "role_delivery_agent": "Delivery partner"
+    "role_delivery_agent": "Delivery partner",
+    "role_mechanic": "Mechanic (network member)"
   },
   "account": {
     "navLabel": "Account sections",
@@ -3923,7 +3962,9 @@
     "payoutsApi_csvFailed": "The CSV could not be downloaded. Try again.",
     "appApplicantRole": "Owner or manager",
     "appApplicantRole_owner": "Owner",
-    "appApplicantRole_manager": "Manager"
+    "appApplicantRole_manager": "Manager",
+    "api_set_site_mechanic_mode": "Mechanic mode: mechanics see a mechanic site",
+    "api_set_auth_mechanic_landing_network": "Mechanic mode: land on the network after sign-in"
   },
   "shopGiveUp": {
     "action": "Can't fulfil this order",
@@ -7234,7 +7275,13 @@
     "menuMyAccount": "My account",
     "menuDark": "Dark mode",
     "notificationsTitle": "Notifications",
-    "howPartnering": "How partnering works"
+    "howPartnering": "How partnering works",
+    "menuMyCard": "My card",
+    "menuJobs": "Jobs near you",
+    "mxChip": "{level} · {hunar} Hunar Points",
+    "mxChipLabel": "{level} · {hunar} Hunar Points. Open My card",
+    "mxChipJoin": "Join the network",
+    "mxChipJoinShort": "Join"
   },
   "emailAction": {
     "title": "Email link",
@@ -7476,7 +7523,9 @@
     "help_whatsapp_ai_handoff_pause_hours": "When the customer types “agent” or the assistant hands over to the team, that chat gets no AI replies for this many hours.",
     "help_whatsapp_ai_tickets": "On: a customer who types “agent”, or a question the assistant cannot answer, becomes a support ticket and the assistant pauses on that chat. Off: no tickets; the assistant answers every message and, when it cannot help, gives the support phone number.",
     "risk_waAutoreplyOn": "Customers’ WhatsApp messages will get AI answers (only the test numbers while that list has numbers).",
-    "readOnlyNote": "Your role can read these values but not change them. Ask a super admin to change a setting."
+    "readOnlyNote": "Your role can read these values but not change them. Ask a super admin to change a setting.",
+    "help_site_mechanic_mode": "For signed-in approved mechanics and network members only: the header, phone bar, home page and footer drop Workshops, For business, Roadside and other customer-only parts, and put उस्ताद अड्डा, Jobs, My orders and their level up front. Hidden pages still open by link, footer and search. Customers, shops, workshops and signed-out visitors see no change. On by default (founder 2026-12-09). Off: everyone sees today's site.",
+    "help_auth_mechanic_landing_network": "While mechanic mode is on: after signing in, a mechanic lands on the network home (on) or the site home with the Mechanic counter (off, the default). A return link (checkout, a shared page) always wins. Workshop owners keep their portal."
   },
   "roadside": {
     "eyebrow": "Roadside help",

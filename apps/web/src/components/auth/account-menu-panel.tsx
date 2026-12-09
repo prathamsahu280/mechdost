@@ -4,7 +4,9 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   Briefcase,
+  BriefcaseBusiness,
   Car,
+  IdCard,
   CircleUserRound,
   Globe,
   Heart,
@@ -33,6 +35,7 @@ import { growOrigin } from '@/lib/menu-grow';
 import { motionOn } from '@/lib/motion';
 import { toggleTheme, useTheme } from '@/lib/theme-client';
 import { useStaffSessionExpired } from '@/lib/auth/staff-session';
+import { loadMechanicCard, type MechanicCard } from '@/lib/mechanic-counter';
 import type { AccountMenuCopy } from './account-menu';
 
 /**
@@ -78,6 +81,7 @@ export default function AccountMenuPanel({
   phone,
   role,
   networkMember,
+  mechanicMode = false,
   initial,
   prefix,
   copy,
@@ -92,6 +96,12 @@ export default function AccountMenuPanel({
   role: DemoRole;
   /** Holds the Mechanic Network `mechanic` grant (an approved mechanic who joined), whatever the landing role. */
   networkMember: boolean;
+  /**
+   * Mechanic mode (founder 2026-12-08, PROPOSED; spec 23 § 4c): the switch is on and this is an approved mechanic or a
+   * member. The menu then leads with उस्ताद अड्डा, My card and Jobs (not the public /mechanics page) and the head shows
+   * their level.
+   */
+  mechanicMode?: boolean;
   initial: string | null;
   prefix: string;
   copy: AccountMenuCopy;
@@ -110,6 +120,17 @@ export default function AccountMenuPanel({
   const languageHref = switchLocalePath(pathname, target);
   const staffExpired = useStaffSessionExpired();
   const isCustomer = role === 'customer' && !staffExpired;
+  const [card, setCard] = useState<MechanicCard | null>(null);
+  useEffect(() => {
+    if (!mechanicMode) return undefined;
+    let live = true;
+    void loadMechanicCard(locale).then((c) => {
+      if (live) setCard(c);
+    });
+    return () => {
+      live = false;
+    };
+  }, [mechanicMode, locale]);
 
   const items = (): HTMLElement[] =>
     menu.current ? [...menu.current.querySelectorAll<HTMLElement>('[role^="menuitem"]')] : [];
@@ -233,9 +254,38 @@ export default function AccountMenuPanel({
         <div className="min-w-0" data-user-content>
           <b className="block truncate font-heading text-[15px] font-extrabold text-ink">{name}</b>
           <small className="block truncate text-[13px] text-muted">{phone ? `+91 ${phone}` : ''}</small>
+          {mechanicMode && card ? (
+            <small className="mt-0.5 block truncate text-[13px] font-bold text-accent-soft-text tabular-nums">
+              {copy.mxLevel
+                .replace('{level}', copy.mxLevels[card.level] ?? '')
+                .replace(
+                  '{hunar}',
+                  new Intl.NumberFormat(locale === 'hi' ? 'hi-IN' : 'en-IN').format(card.hunar),
+                )}
+            </small>
+          ) : null}
         </div>
       </div>
       <div ref={menu} role="menu" aria-label={copy.account} onKeyDown={onKeyDown}>
+        {mechanicMode ? (
+          <>
+            <MenuLink href={`${prefix}/ustaad`} track="menu_network" icon={UsersRound} onClose={onClose}>
+              {copy.mechanics}
+            </MenuLink>
+            <MenuLink href={`${prefix}/ustaad/me`} track="menu_my_card" icon={IdCard} onClose={onClose}>
+              {copy.mxMyCard}
+            </MenuLink>
+            <MenuLink
+              href={`${prefix}/ustaad/jobs`}
+              track="menu_jobs"
+              icon={BriefcaseBusiness}
+              onClose={onClose}
+            >
+              {copy.mxJobs}
+            </MenuLink>
+            <div role="separator" className="mx-1 my-1.5 h-px bg-line" />
+          </>
+        ) : null}
         {isCustomer ? (
           <>
             <MenuLink
@@ -303,7 +353,7 @@ export default function AccountMenuPanel({
         {/* The Mechanic Network for customers (who may be mechanics) and staff (founder 2026-11-30: "there should be
             option so the mechanics can atleast find the mechanic network easily"); never for a workshop account
             (founder 2026-12-06), unless it is also an approved mechanic (`networkMember`, Q-USTAAD-WS-1). */}
-        {isCustomer || networkMember || (role === 'admin' && !staffExpired) ? (
+        {!mechanicMode && (isCustomer || networkMember || (role === 'admin' && !staffExpired)) ? (
           <MenuLink href={`${prefix}/mechanics`} track="menu_mechanics" icon={UsersRound} onClose={onClose}>
             {copy.mechanics}
           </MenuLink>

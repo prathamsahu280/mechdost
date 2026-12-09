@@ -8,6 +8,20 @@ workshop within 15 km, roadside only with a responder in reach, admin switches f
 branch). Questions Q-CG-1..5 (charge, COD, Hindi office names, new districts, quotes). Deploy: migration 0154, then
 `pnpm db:seed:cg-pincodes`, then API and web. Tests: `packages/db/test/open-chhattisgarh*.test.ts`.
 
+## 2026-12-09 — Mechanic mode: B chosen and polished (builder branch worktree-agent-ad3a2b0ad82d29879)
+
+Founder: "for the mechanic mode we can go with 2 but like make it more aesthetic". Variants A/C, the demo variant route and `MECHANIC_MODE_VARIANT` removed; B polished (level-emblem chip, level ring with real progress, count-up, pegboard band, card hierarchy). Founder approved the look 2026-12-09 ("it does look good u can ship it but they wont directly land on mechanic network no"): production defaults now mode ON, landing on the site home; Q-MX-1/Q-MX-2 closed; Q-MX-4 reduced to the cleanup-SQL review. Spec 23 § 4c, decisions 2026-12-08 entry, Q-MX-1 closed. Not pushed; screenshots in the session folder `mechanic-demos/b-polish/`.
+
+## 2026-12-08 - Mechanic mode demo: a mechanic login sees a mechanic site (builder, branch `worktree-agent-a705190eb6138acb1`; PROPOSED, not pushed)
+
+Founder: "make mechanic login be more prominent that its mechanic like we dont need to show them workshops and for
+business page and think more what else can we do"; wants clickable demos on this PC first. Built behind
+`site.mechanic_mode` (default off; on in the browser demo) + `auth.mechanic_landing_network`; three prominence variants
+A/B/C (demo route `/api/demo/mechanic-mode?variant=`); demo login Ramesh Sahu 9000000008 / `Raipur@2026`. Spec 23 § 4c,
+spec 08, spec 12, decision 2026-12-08 (PROPOSED), Q-MX-1..4, demo runbook. No migration; nothing on the real database.
+Next (lead): founder picks the variant (Q-MX-1) and landing (Q-MX-2); then remove the other variants and the demo route,
+run the Q-USTAAD-WS-1 cleanup SQL, merge, deploy with the switch off, turn it on (Q-MX-4).
+
 ## 2026-12-09 - Sell on order: review fixes + priced first (continuation builder; not pushed)
 
 Branch `worktree-agent-a953ac238be1929b9` = sell-on-order branch (0f367d3d) merged with origin/main 5e8da9ee, no conflicts;

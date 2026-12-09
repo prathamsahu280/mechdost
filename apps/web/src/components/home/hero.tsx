@@ -48,9 +48,18 @@ export function Hero({ region }: { region: string }) {
               href="/workshops"
               variant="outlineOnDark"
               data-track="hero_find_workshop"
-              className="min-h-12 px-5"
+              className="mx-hide min-h-12 px-5"
             >
               {t('findWorkshop')}
+            </ButtonLink>
+            {/* Mechanic mode (founder 2026-12-08, PROPOSED): a mechanic gets उस्ताद अड्डा here, not workshop booking. */}
+            <ButtonLink
+              href="/ustaad"
+              variant="outlineOnDark"
+              data-track="hero_open_network"
+              className="mx-only min-h-12 px-5"
+            >
+              {t('openNetwork')}
             </ButtonLink>
           </div>
 

@@ -218,6 +218,16 @@ export const OPERATIONAL_SETTINGS = {
    */
   'orders.coins_earned_animation': { kind: 'boolean', default: true, globalOnly: true },
   /*
+   * Mechanic mode (founder 2026-12-08; approved 2026-12-09: on by default, land on the site home, `apps/web/src/lib/mechanic-mode.ts`): a signed-in approved mechanic or
+   * Mechanic Network member sees the site without what a mechanic does not use (Workshops, For business, Roadside in
+   * the header and dock; customer-only home bands) and with the network, Jobs, My orders and their level up front.
+   * Presentation only: every page stays reachable by URL, footer and search; the API decides access. Off = today's site.
+   * Read by the website from the public `GET /v1/site/mechanic-mode`.
+   * - mechanic_landing_network: after sign-in a mechanic lands on the network home (on) or the site home (off, default).
+   */
+  'site.mechanic_mode': { kind: 'boolean', default: true, globalOnly: true },
+  'auth.mechanic_landing_network': { kind: 'boolean', default: false, globalOnly: true },
+  /*
    * Site-wide motion switches (founder 2026-12-04 picks 5B and 6B; `motion-switches.ts`). Read by the website from
    * the public `GET /v1/site/motion`. Off: exactly the behaviour from before the animation.
    * - wrong_code_shake: a wrong sign-in/sign-up/staff code shakes the code field; a failed payment shakes its note.

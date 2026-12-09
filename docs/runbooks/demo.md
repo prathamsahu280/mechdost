@@ -25,8 +25,13 @@ Use Chrome. For the phone view press F12 → device toolbar → 390 px wide.
 | Shop owner — Gupta Lubes & Spares (MechDost delivery agents) | 9000000006 | `/partner/shop`     |
 | Delivery agent — Sunil Yadav (motorcycle, online)            | 9000000005 | `/partner/delivery` |
 | Delivery agent — Deepak Sahu (three-wheeler, offline)        | 9000000007 | `/partner/delivery` |
+| Mechanic (network member) — Ramesh Sahu                      | 9000000008 | `/ustaad`           |
 
 Sign in with the number **or** the email and the password; the admin also enters the code `123456`. "Create an account" signs up a new customer (phone → code `123456` → name, email, password, confirm). "Forgot password?" offers a code to the phone or an email link (the demo shows the link on screen instead of sending mail). The chips on `/login` fill the number and password.
+
+**Mechanic mode demo (founder 2026-12-08, balanced look chosen 2026-12-09; spec 23 § 4c).** In the browser demo mechanic mode is on (set
+`MECHANIC_MODE_DEMO=off` at build time to turn it off). Sign in as the mechanic (9000000008, `Raipur@2026`): he lands on
+the site home with the Mechanic counter (sample network; set `MECHANIC_LANDING_DEMO=network` at build time to land on उस्ताद अड्डा) and the site shows the mechanic chrome. There is one look (balanced, with the level ring, emblem chip and count-up); the earlier variant switch route is gone.
 
 **Full loop to show:** place an order as a guest or customer → sign in as admin → **Order routing** → route to the recommended shop → sign in as that shop → accept (or decline with a reason → admin reroutes) → mark packed → mark out for delivery → open the order page: the customer's **4-digit delivery code** → back in the shop portal enter that code to mark it delivered (5 wrong codes lock it; admin can confirm without the code with a reason). Same for service requests: book at Telibandha Car Clinic → workshop login → propose slot + cost → customer accepts on the request page.
 

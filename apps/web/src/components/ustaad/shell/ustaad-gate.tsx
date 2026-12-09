@@ -7,6 +7,8 @@ import { canonicalPath, stripLocale } from '@/lib/locale-path';
 import { ustaadAccessDecision } from '@mechdost/shared/ustaad/access';
 import type { UstaadAccessMode } from '@mechdost/shared/ustaad/codes';
 import { useSession } from '@/demo/session';
+import { AUTH_MODE } from '@/lib/auth/mode';
+import { partnerKindsOf } from '@/lib/partner-space';
 import { useHydrated } from '@/demo/store';
 import { ustaadClient } from '@/lib/ustaad/client';
 import { ustaadGateView } from '@/lib/ustaad/gate-view';
@@ -82,8 +84,12 @@ export function UstaadGate({
   const path = stripLocale(usePathname());
   const staff = session?.role === 'admin';
   const probe = hydrated && access === 'staff_preview' && session !== null && !staff;
-  const tester = useTesterProbe(probe, session?.id ?? null, locale);
-  if (!hydrated || tester === null) return placeholder;
+  // Browser demo only (no API, sample data): the demo mechanic login (a member in `SEEDED_ACCOUNTS`) opens the sample
+  // network, so the mechanic-mode demo is believable (founder 2026-12-08). Real sign-in builds never take this path.
+  const demoMember = AUTH_MODE === 'demo' && partnerKindsOf(session).includes('mechanic');
+  const probed = useTesterProbe(probe && !demoMember, session?.id ?? null, locale);
+  if (!hydrated || probed === null) return placeholder;
+  const tester = demoMember || probed;
   const decision = ustaadAccessDecision(access, { signedIn: session !== null, staff, tester });
   const view = ustaadGateView(decision, session !== null, path);
   if (view === 'entry') return entry;

@@ -10,8 +10,9 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
-import { avatarMark, useSession, type DemoRole } from '@/demo/session-state';
+import { avatarMark, sessionSnapshot, useSession, type DemoRole } from '@/demo/session-state';
 import { partnerKindsOf } from '@/lib/partner-space';
+import { mechanicModeFor, mechanicModeOn } from '@/lib/mechanic-mode';
 
 /** Strings of the account menu, translated on the server (no i18n runtime in the browser). */
 export interface AccountMenuCopy {
@@ -28,8 +29,14 @@ export interface AccountMenuCopy {
   myAccount: string;
   /** Staff whose staff session ended: the portal row becomes this (founder 2026-12-02). */
   staffExpired: string;
-  /** The Mechanic Network's public page (founder 2026-11-30). */
+  /** The Mechanic Network's public page (founder 2026-11-30); in mechanic mode the network itself. */
   mechanics: string;
+  /** Mechanic mode (founder 2026-12-08, PROPOSED): My card, Jobs, the level line under the name and its level names. */
+  mxMyCard: string;
+  mxJobs: string;
+  /** "{level} · {hunar} Hunar Points". */
+  mxLevel: string;
+  mxLevels: Record<string, string>;
   dark: string;
   /** The other language, written in that language ("हिंदी में देखें" / "View in English"). */
   language: string;
@@ -45,6 +52,7 @@ interface PanelProps {
   role: DemoRole;
   /** Holds the Mechanic Network `mechanic` grant, whatever the landing role (founder 2026-12-06). */
   networkMember: boolean;
+  mechanicMode: boolean;
   initial: string | null;
   prefix: string;
   copy: AccountMenuCopy;
@@ -86,6 +94,16 @@ export function AccountMenu({
       window.clearTimeout(id);
     };
   }, [said]);
+
+  // Mechanic mode (founder 2026-12-08, PROPOSED): an approved mechanic who has not joined yet gets the mechanic site
+  // too. One existing account-scoped read per tab, only while the admin switch is on (`lib/mechanic-approval.ts`).
+  const accountId = session?.id ?? null;
+  useEffect(() => {
+    if (accountId === null || !mechanicModeOn()) return;
+    void import('@/lib/mechanic-approval').then(({ checkMechanicApproval }) =>
+      checkMechanicApproval(prefix === '/hi' ? 'hi' : 'en', sessionSnapshot(), true),
+    );
+  }, [accountId, prefix]);
 
   const load = useCallback(() => {
     if (loading.current) return;
@@ -165,6 +183,7 @@ export function AccountMenu({
           phone={session.phone}
           role={session.role}
           networkMember={partnerKindsOf(session).includes('mechanic')}
+          mechanicMode={mechanicModeFor(partnerKindsOf(session), mechanicModeOn())}
           initial={initial}
           prefix={prefix}
           copy={copy}
