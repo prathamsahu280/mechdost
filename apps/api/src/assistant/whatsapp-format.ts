@@ -12,6 +12,7 @@ import {
 } from '@mechdost/shared/whatsapp-autoreply';
 import type { WhatsAppLinkButton, WhatsAppListMessage, WhatsAppListRow } from '../notify/whatsapp';
 import type { AnswerResult } from './answer';
+import { productListBody } from './list-body';
 import type { AssistantProductDetail } from './tools';
 
 /**
@@ -199,6 +200,12 @@ export function formatWhatsAppReply(
   return (nl > 200 ? cut.slice(0, nl) : cut).trim();
 }
 
+/** Nothing, or a label with a colon and no sentence ("Matching products:"): not an answer. */
+const isBareHeading = (text: string) => {
+  const t = text.trim();
+  return t === '' || (t.endsWith(':') && t.split(/\s+/u).length <= 3);
+};
+
 type WaTextKey = 'list_button' | 'list_section' | 'view_product' | 'pick_price' | 'pick_made_for';
 /** A WhatsApp label in the style the person wrote in (`assistant.srv_wa_*`, Hinglish keys in Latin script). */
 const waText = (style: ReplyStyle, key: WaTextKey) => {
@@ -244,7 +251,7 @@ export function productListRows(cards: readonly AssistantCard[]): WhatsAppListRo
  * `whatsapp_ai_replied`.
  */
 export function buildWhatsAppReply(
-  r: Pick<AnswerResult, 'reply' | 'links' | 'cards' | 'faqLink'>,
+  reply: Pick<AnswerResult, 'reply' | 'links' | 'cards' | 'faqLink'>,
   style: ReplyStyle,
   origin: string,
 ): {
@@ -253,7 +260,16 @@ export function buildWhatsAppReply(
   extra?: WhatsAppLinkButton | WhatsAppListMessage;
   preview: boolean;
 } {
-  const rows = productListRows(r.cards);
+  const rows = productListRows(reply.cards);
+  // A product message never goes out with only a heading or nothing above it (founder 2026-12-09: "Matching products:").
+  const r =
+    rows.length > 0 && isBareHeading(reply.reply)
+      ? {
+          ...reply,
+          links: [],
+          reply: productListBody(style, { brand: null, category: null, count: rows.length }),
+        }
+      : reply;
   if (rows.length >= 2) {
     const body = formatWhatsAppReply(r, origin, undefined, { withCards: false });
     if (body.length <= WA_INTERACTIVE_BODY_MAX && body !== '')

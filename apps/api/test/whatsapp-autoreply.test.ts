@@ -31,7 +31,7 @@ const WA_ENV = {
 };
 const ORIGIN = 'https://mechdost.com';
 
-type Step = { text: string } | { tool: string; input?: Record<string, unknown> };
+type Step = { text: string } | { tool: string; input?: Record<string, unknown> } | { cutOff: string };
 class FakeModel implements AssistantModel {
   readonly model = 'claude-haiku-5-5';
   readonly calls: Parameters<AssistantModel['create']>[0][] = [];
@@ -60,12 +60,14 @@ class FakeModel implements AssistantModel {
         usage,
       });
     }
-    const block = { type: 'text' as const, text: step.text };
+    // Cut off by the token ceiling: the text so far (maybe none), the way an out-of-budget thinking model ends.
+    const cut = 'cutOff' in step;
+    const block = { type: 'text' as const, text: cut ? step.cutOff : step.text };
     return Promise.resolve({
       model: this.model,
-      stopReason: 'end_turn',
-      blocks: [block],
-      content: [block],
+      stopReason: cut ? 'max_tokens' : 'end_turn',
+      blocks: cut && step.cutOff === '' ? [] : [block],
+      content: cut && step.cutOff === '' ? [] : [block],
       usage,
     });
   }
@@ -601,6 +603,53 @@ describe('WhatsApp product list and pick (founder 2026-12-07)', () => {
     expect(x.sent[0]?.extra).toMatchObject({
       rows: [{ id: 'p:hp-racer-4t-20w-40' }, { id: 'p:hp-milcy-turbo-15w-40' }],
     });
+  });
+
+  // Founder 2026-12-09: the model ran out of tokens (thinking) and the list said only "Matching products:".
+  it.each([
+    [
+      '919811100150',
+      'just tell me how i can get hp lubricants',
+      'Here are the 2 HP lubricants we have — tap "View products" to see prices and order.',
+    ],
+    [
+      '919811100151',
+      'मुझे एचपी का इंजन ऑयल चाहिए',
+      'हमारे पास ये 2 HP लुब्रिकेंट हैं — कीमत देखने और ऑर्डर करने के लिए "प्रोडक्ट देखें" दबाएँ।',
+    ],
+    [
+      '919811100152',
+      'mujhe hp ka engine oil chahiye bhai',
+      'Ye rahe hamare paas ke 2 HP lubricants — daam dekhne aur order karne ke liye "Products dekhein" dabayein.',
+    ],
+  ])('model cut off with no text (%s): the list gets a localized sentence', async (phone, text, body) => {
+    const x = await setup({ script: [{ cutOff: '' }] });
+    x.data.hits = [
+      hit('hp-racer-4t-20w-40', 'HP Racer 4T 20W-40', 450, 'HP'),
+      hit('hp-milcy-turbo-15w-40', 'HP Milcy Turbo 15W-40', 1200, 'HP'),
+    ];
+    await setting(x.t, 'whatsapp.ai_autoreply', true);
+    await x.deliver(phone, { text });
+    await x.tick();
+    expect(x.sent).toHaveLength(1);
+    expect(x.sent[0]?.body).toBe(body);
+    expect(x.sent[0]?.body).not.toMatch(/Matching products|मिलते-जुलते प्रोडक्ट:$/u);
+    expect(x.sent[0]?.extra).toMatchObject({
+      rows: [{ id: 'p:hp-racer-4t-20w-40' }, { id: 'p:hp-milcy-turbo-15w-40' }],
+    });
+  });
+
+  it('model cut off after a whole sentence: that sentence stays, the list follows', async () => {
+    const x = await setup({ script: [{ cutOff: 'Here are our HP lubricants. Tap the but' }] });
+    x.data.hits = [
+      hit('hp-racer-4t-20w-40', 'HP Racer 4T 20W-40', 450, 'HP'),
+      hit('hp-milcy-turbo-15w-40', 'HP Milcy Turbo 15W-40', 1200, 'HP'),
+    ];
+    await setting(x.t, 'whatsapp.ai_autoreply', true);
+    await x.deliver('919811100153', { text: 'just tell me how i can get hp lubricants' });
+    await x.tick();
+    expect(x.sent[0]?.body).toBe('Here are our HP lubricants.');
+    expect(x.sent[0]?.extra).toMatchObject({ button: 'View products' });
   });
 
   it.each([

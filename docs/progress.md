@@ -1,3 +1,7 @@
+## 2026-12-09 21:30 IST - WhatsApp "Matching products:" fix (builder, branch `worktree-agent-a436a65e6f6572b5c`; not pushed)
+
+Root cause: 400-token ceiling spent on Haiku 5.5's thinking (`engine.ts`). Ceiling raised, list body is a real sentence (brand, category, count) in en / hi / Hinglish. See decision 2026-12-09 "WhatsApp list said only"; spec 18 updated. Deploy: API only.
+
 ## 2026-12-09 01:00 IST - LIVE: egress pass 3 + WhatsApp search fix (269d8f88)
 
 Deployed 269d8f88 (CI + Deploy green, checked live): public API cache on (public_cache log: hits rising, 0 Redis

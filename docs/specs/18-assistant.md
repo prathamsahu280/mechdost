@@ -23,7 +23,7 @@ Status: P0 static widget shipped 2026-11-01 · **API assistant built 2026-12-01,
 5. Site messages per day (`assistant.daily_messages`, 500) and the signed-in person's messages per day
    (`assistant.user_daily_messages`, 60), both fail-closed counters in the rate-limit store.
 6. One of 8 concurrency slots per API process (`ASSISTANT_CONCURRENCY`); none free → `capped`.
-7. Haiku (`ASSISTANT_MODEL`, default `claude-haiku-5-5`), effort low, 400 output tokens, ≤ 2 tool rounds then
+7. Haiku (`ASSISTANT_MODEL`, default `claude-haiku-5-5`), effort low, output ceiling 1,200 tokens (Hinglish 1,500, Hindi 2,400; room for Haiku's adaptive thinking, amended 2026-12-09), ≤ 2 tool rounds then
    `tool_choice: none`, last 8 turns, 15 s timeout, 1 retry (`engine.ts`, `provider.ts`). Refusal, `max_tokens`, empty
    text or provider error → `kind: handoff` with the fixed text (`assistant.srv_handoff*`, en / hi / Hinglish).
 
@@ -190,7 +190,8 @@ search box, which stays unchanged). Now, in the assistant layer only (`apps/api/
 (without the card lines), a "View products" button (`assistant.srv_wa_list_button`, ≤ 20) opening one section
 ("Matching products", `srv_wa_list_section`, ≤ 24) with one row per product: id `p:<slug>` (≤ 200, our own code),
 title = brand + name (≤ 24, cut with "…"; a cut title moves whole into the description), description = price (≤ 72),
-at most 10 rows. Row text is catalogue/partner text: `neutraliseLinkable`. Limits are enforced again in the sender
+at most 10 rows. **The body is never a bare heading (founder 2026-12-09, "Matching products:" alone):** when the model's text is empty or only a label with a colon,
+the body is a sentence built from what we know (`productListBody`, `list-body.ts`; `assistant.srv_wa_list_body_both|category|brand|generic`, en / hi / Hinglish): the brand and category the message named and the number of products, e.g. "Here are the 3 HP lubricants we have — tap \"View products\" to see prices and order."; a cut-off text with a whole sentence keeps that sentence. Row text is catalogue/partner text: `neutraliseLinkable`. Limits are enforced again in the sender
 (`whatsAppMessage`, `notify/whatsapp.ts`). Body over 1,024 characters → plain text with the products as address lines
 (the product-preview format below). **One product card** → a **"View product" button** (`cta_url`,
 `srv_wa_view_product`, en / hi / Hinglish) to the product page, the body = the answer text plus one line "• Name

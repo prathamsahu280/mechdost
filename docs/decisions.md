@@ -6218,3 +6218,20 @@ form never reaches the server. Decisions:
 - **New gates:** `apps/api/test/minimal-body-sweep.test.ts` (every mutating OpenAPI route, minimal body from the schema,
   anonymous + customer + super admin, never 500), `form-options-match-api.test.ts` (web option lists vs API enums),
   `version-cap.test.ts`, `reject-nul.test.ts`, `rate-limit-refund.test.ts`.
+
+## 2026-12-09 - WhatsApp list said only "Matching products:" (amends 2026-12-07 "cut-off answer with found products is the product list")
+
+Founder, screenshot, 20:57 IST: "just tell me how i can get hp lubricants" got a list whose body was only "Matching products:".
+Worker log: presearch ok, `assistant_answer` model `claude-haiku-5-5`, `outcome: truncated`, tools `[]`, 2,909 ms.
+
+- **Root cause.** `ASSISTANT_MAX_TOKENS` was 400 (`engine.ts`). Haiku 5.5 thinks by default (adaptive, even at effort
+  `low`) and thinking tokens count against `max_tokens`, so the ceiling ran out before any answer text
+  (`stop_reason: max_tokens`, no text block). The 2026-12-07 rule then sent the product list under a fixed heading.
+- **Fix 1, ceiling.** 1,200 (English), 1,500 (Hinglish), 2,400 (Hindi). It is a cap, not a charge: a two-sentence answer
+  still bills about 100 output tokens; the per-call meter, the daily rupee cap and the spend guard are unchanged.
+- **Fix 2, never a bare label.** A cut-off reply with found products now carries a sentence from the brand, category and
+  count (`productListBody`); the text of a cut reply with a whole sentence is kept as before. `buildWhatsAppReply` also
+  replaces an empty or heading-only body with the generic sentence (list and one-product button alike).
+- Copy in `assistant.srv_wa_list_body_*` (en, hi, Hinglish). `srv_wa_list_section` stays only as the list's section title.
+- Tests: `assistant-truncated.test.ts`, `whatsapp-autoreply.test.ts` (cut off with no text, en / hi / Hinglish; cut off
+  after a sentence), `assistant-length.test.ts`.
