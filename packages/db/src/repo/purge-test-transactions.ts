@@ -153,6 +153,20 @@ const arr = (xs: string[], type: 'uuid' | 'text'): SQL =>
         sql`, `,
       )}]::${raw(type)}[]`;
 
+/**
+ * The test-user selector, shared with `delete-test-accounts.ts` so both CLIs pick exactly the same people: the QA
+ * test-phone range, the `ustaad_preview_testers` list, plus explicit ids (`include`, a `uuid[]` expression).
+ */
+export const testUserSelect = (include: SQL): SQL =>
+  sql`select u.id, u.name, array_remove(array[
+        case when u.phone ~ ${QA_PHONE_RE} then 'qa_test_phone' end,
+        case when exists (select 1 from ustaad_preview_testers p where p.user_id = u.id) then 'tester_list' end,
+        case when u.id = any(${include}) then 'included' end], null) as rules
+      from users u
+      where u.phone ~ ${QA_PHONE_RE}
+         or exists (select 1 from ustaad_preview_testers p where p.user_id = u.id)
+         or u.id = any(${include})`;
+
 // --- Roots ------------------------------------------------------------------------------------------------------
 
 async function buildRoots(tx: Tx, opts: PurgeOptions): Promise<void> {
@@ -161,17 +175,7 @@ async function buildRoots(tx: Tx, opts: PurgeOptions): Promise<void> {
   const net = opts.deleteNetworkLinks ? sql`true` : sql`false`;
   const tmp = (name: string, body: string) => raw(`create temp table ${name} on commit drop as ${body}`);
 
-  await tx.execute(
-    sql`create temp table r_users on commit drop as
-      select u.id, u.name, array_remove(array[
-        case when u.phone ~ ${QA_PHONE_RE} then 'qa_test_phone' end,
-        case when exists (select 1 from ustaad_preview_testers p where p.user_id = u.id) then 'tester_list' end,
-        case when u.id = any(${include}) then 'included' end], null) as rules
-      from users u
-      where u.phone ~ ${QA_PHONE_RE}
-         or exists (select 1 from ustaad_preview_testers p where p.user_id = u.id)
-         or u.id = any(${include})`,
-  );
+  await tx.execute(sql`create temp table r_users on commit drop as ${testUserSelect(include)}`);
 
   // Partner selection uses the QA accounts only (never an id added with --include-user, e.g. the founder).
   await tx.execute(

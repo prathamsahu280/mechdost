@@ -6218,3 +6218,22 @@ form never reaches the server. Decisions:
 - **New gates:** `apps/api/test/minimal-body-sweep.test.ts` (every mutating OpenAPI route, minimal body from the schema,
   anonymous + customer + super admin, never 500), `form-options-match-api.test.ts` (web option lists vs API enums),
   `version-cap.test.ts`, `reject-nul.test.ts`, `rate-limit-refund.test.ts`.
+
+## 2026-12-10 - Delete the test accounts and their data (`pnpm db:delete-test-accounts`)
+
+Founder, 2026-12-10: "yes remove all the test accounts" and "and their data aswell". The purge
+(`db:purge:test-transactions`, decision 2026-12-02) never deletes users; this CLI does, for exactly the same selection
+(`testUserSelect`: QA test-phone range + `ustaad_preview_testers`, no `--include-user`).
+
+- Rows are found by walking `pg_constraint` from `users` (not a hand-kept table list), so a table added later is
+  covered or reported; owned rows (cascade / NOT NULL / `OWNED_COLUMNS`) go, nullable actor links on kept rows are set
+  to null with the old values in the backup, NOT NULL RESTRICT links that are not owned block apply
+  (`--also-delete table.column` is the explicit, per-link override). A user who still owns a transaction is refused
+  ("run the purge first").
+- Safety: dry run by default; `--apply --yes --backup-dir <outside the repo>`; `--max` (default and ceiling 20); the
+  founder's phone (`OPS_ALERT_WHATSAPP_TO`, `PROTECTED_ACCOUNT_PHONES`) and name are refused; tester-list members
+  outside the QA range with a staff role are refused; append-only triggers disabled/enabled in the same transaction
+  with an assertion; dangling-reference re-check; one `audit_log` row `accounts.test_deleted`.
+- `audit_log` and analytics events stay (append-only, pseudonymous). Storage objects only with `--media`, Firebase Auth
+  users only with `--firebase` (outward actions, each its own flag); a failed step can be re-run from `_plan.json`.
+- Runbook `docs/runbooks/delete-test-accounts.md`.

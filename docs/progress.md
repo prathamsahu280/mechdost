@@ -3163,3 +3163,12 @@ Fixed from the audit: workshop form honest in real mode (C2), rate-limit refunds
 (H4), support "Account deletion" option (H5), pg codes to 422 (H6), version cap, NUL guard, garage dates, checkout and
 delivery messages. Gates added: minimal-body sweep, form-options-match-API. Decision "Audit ... 500 class closed" in
 `docs/decisions.md`. Open: Q111 (workshop application API), follow-ups in `docs/questions-for-user.md`.
+
+## 2026-12-10 - Delete-test-accounts CLI (builder, branch worktree-agent-ad836c5e182910271; not pushed, NOT run live)
+
+Founder: "yes remove all the test accounts" / "and their data aswell". `pnpm db:delete-test-accounts` (dry run default;
+`--apply --yes --backup-dir`, `--media`, `--firebase`, `--max 20`, `--also-delete`), repo `deleteTestAccounts`
+(FK walk from `users`, refuses transactions, founder account, tester-list staff), shared selector `testUserSelect`
+(also used by the purge), PGlite test `delete-test-accounts.test.ts` (5 cases). Runbook
+`docs/runbooks/delete-test-accounts.md`; decision 2026-12-10. The lead runs the live dry run, then apply (the purge
+already ran).
