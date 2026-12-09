@@ -478,3 +478,11 @@ lateral evaluates the on-order branch only for a pack with no shop offer, only w
 unknown PIN. Cards and the product page say "Ships after confirmation, usually N–M days" instead of "In stock"; the
 add-to-cart and `product_viewed` events carry `offerKind`. Switch off = price on request again. Tests:
 `packages/db/test/sell-on-order-catalogue.test.ts`.
+
+### Priced first (2026-12-09, founder)
+
+The default listing (no search, no explicit sort), a category page and a segment page show every product with a buyable
+offer (a shop's or a sell-on-order one) before every product without a price; inside each group the existing IST-day
+mixed order is unchanged (`mix_buyable` is `o.price is not null`, and the on-order offer counts as a price). Price and
+newest sorts keep their behaviour; search relevance keeps relevance and ties prefer priced products (in-stock boost).
+Tests: `packages/db/test/catalogue-mixed-order.test.ts` ("priced first").

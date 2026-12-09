@@ -221,3 +221,17 @@ price, only for callers with `payouts:read`; stored in `shop_unit_paise`; no sto
 Reject (no shop can supply it): existing reject path, reason codes and automatic refund; also records
 `sell_on_order_rejected_no_shop`. Acceptance tests: `packages/db/test/sell-on-order-orders.test.ts` (route → accept →
 deliver, decline, two admins race, no-shop reject with refund, role leak, price refusals).
+
+### Sell on order: review amendments (2026-12-09)
+
+- **Shelf at accept:** if the accepting shop has an active `shop_inventory` row for the SKU by then, the normal
+  conditional hold and commit take the units off the shelf (never below 0); with too little free stock the shelf is left
+  alone, the accept stands and the audit entry lists `shelfNotDecremented`.
+- **Payout cap:** the shop price per unit is at most the line's net collected (unit price x qty less the line's coupon
+  share and its Coins share, per unit rounded down; `netUnitCaps`). Above it: `SHOP_PRICE_ABOVE_NET` (409). The offer
+  shows the cap as "at most {amount}". A shop user without `payouts:read` sees the note "Only the shop owner can set the
+  price on this order" and no form.
+- **Suggestions:** one sub-order groups all sell-on-order lines, so `suggested` (a shop carrying the brand or category of
+  every item) is often empty for a mixed basket; admin then picks any other shop (`eligible`).
+- **Switch off** (`catalogue.sell_on_order_enabled`) affects new listings, carts and checkouts only; placed orders keep
+  flowing (the flag is on the order).

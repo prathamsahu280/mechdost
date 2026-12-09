@@ -6122,6 +6122,36 @@ response cache" has the endpoint, TTL and invalidation tables):
   price on them; a real offer with too little stock stays "insufficient stock"; COD allowed.
 - Plan: `docs/superpowers/plans/2026-12-09-sell-on-order.md`. Tests: `packages/db/test/sell-on-order-*.test.ts`.
 
+### Amendments after the independent review (2026-12-09, same day)
+
+- **Shelf stock at accept:** if the accepting shop has an _active_ `shop_inventory` row for the SKU by then (it listed the
+  pack after the order was placed), accept takes the units off that shelf with the normal conditional hold and commit
+  (`reserveStock` then `commitReservation`, never below 0). Not enough free stock: the shelf is left alone, the accept
+  stands, and the SKU is written to the audit entry (`shelfNotDecremented`). A shop with no shelf row changes nothing.
+- **Payout cap = net collected:** the shop's price per unit may not exceed the line's _net_ collected: unit price times
+  qty, less the line's coupon share (`order_items.line_discount_paise`) and its share of the order's Coins discount
+  (spread over the lines by what each collected after its coupon, largest remainder), per unit rounded down. Error
+  `SHOP_PRICE_ABOVE_NET` (409; `SHOP_PRICE_ABOVE_CUSTOMER` stays for a price above the plain unit price). The shop's offer
+  shows that net cap as "at most {amount}" (`items[].unitPaise` of an unpriced sell-on-order offer). Rejecting a part
+  refunds that sub-order's own total, which is already net of its coupon and Coins share, so nothing is refunded twice.
+- **Cart:** `availability()` treats a sell-on-order pack (switch on for the city, city price at or below MRP, no shop
+  with free stock) as available up to `CART_MAX_QTY`, status `ok`; with the switch off it is `unavailable`.
+- **Priced first (founder, same day: "show all those products that have pricing listed from the sheet above, first the
+  existing scramble"):** on the default, category and segment listings a product with any buyable offer (a shop's or a
+  sell-on-order one) comes before every product without a price; inside each group the existing IST-day mixed order is
+  unchanged (the mix key already ranks "has a price" first and the on-order offer counts as a price, so this needed no
+  query change, only the tests). Explicit sorts (price, newest) keep their behaviour; search relevance keeps relevance and
+  ties prefer priced products (existing in-stock boost).
+- **Rules written down:** (a) a grouped sell-on-order sub-order has no `suggested_shop_id`; admin picks, and ranked
+  suggestions exist only when one shop carries the brand or category of every item, so a mixed basket often has none.
+  (b) No mechanic price, bulk quote or other negotiated price on these lines; the customer copy says so (cart note). (c)
+  GST assumes intra-state supply (CGST + SGST of the city's state) until a shop is chosen; a shop in another state would need
+  the split redone at invoice finalisation, which is not built (Q-SOO-4). (d) A shop user
+  without `payouts:read` sees "Only the shop owner can set the price on this order" instead of the price form.
+  (e) **Turning `catalogue.sell_on_order_enabled` off only affects new listings, carts and checkouts; orders already
+  placed (and offers already routed) keep flowing through route, accept, pack and deliver, because the flag lives on the
+  order, not on the setting.**
+
 ## 2026-12-09 - Mechanic self-serve application fixed: optional note, rate limit on accepted tries only (live bug)
 
 - **Bug:** no mechanic could apply. `partner_applications_details_for_others` (migration 0038/0105) required `details`

@@ -388,3 +388,15 @@ offer with too little stock for the quantity stays `insufficient_stock`. `placeO
 unassigned sub-order flagged `sell_on_order` and **reserves nothing**; idempotency, totals and coupon/Coins allocation are
 unchanged (the group's shop key is the constant). The cart/checkout shows "Some items are ordered for you… up to N days".
 Tests: `packages/db/test/sell-on-order-orders.test.ts`.
+
+### Sell on order: cart and rules (2026-12-09 review)
+
+- **Cart:** `availability()` treats a sell-on-order pack (switch on for the city, a city price at or below MRP, no shop
+  with free stock) as available up to `CART_MAX_QTY`, status `ok`; switch off = `unavailable`. Tests:
+  `packages/db/test/cart-stock-cap.test.ts`.
+- **No mechanic price** (and no bulk-quote or other negotiated price) on these lines; the cart note says "Mechanic prices
+  do not apply to these items" (`cart.sellOnOrderNote`, en + hi).
+- **GST** is split intra-state (CGST + SGST of the city's state) until a shop is chosen; a shop in another state would
+  need the split redone at invoice finalisation (not built, Q-SOO-4).
+- **Coupon and Coins** are shared out over the lines as for any order; a rejected part refunds that sub-order's own total
+  (already net of both), checked by the mixed-cart prepaid test.

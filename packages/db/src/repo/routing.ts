@@ -649,7 +649,8 @@ export async function rejectOrder(
           triedShops: await tx.$count(orderAssignments, eq(orderAssignments.orderId, o.id)),
         },
       });
-    // Prepaid orders get an automatic refund here once online payment exists (spec 05); COD has nothing to refund.
+    // No refund code here on purpose: `transitionOrder` above refunds a prepaid order in full in the same transaction
+    // when it moves to `rejected` (spec 05, `refunds.ts`); COD has nothing to refund.
     return { status: row.status, version: row.version };
   });
 }
