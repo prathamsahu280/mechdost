@@ -21,6 +21,8 @@ export interface CounterJob {
 export interface MechanicCard {
   level: UstaadLevel;
   hunar: number;
+  /** The ring toward the next level (real rule counts from the card); null = nothing to show. */
+  next: { level: UstaadLevel | null; fraction: number } | null;
 }
 
 export type MechanicCounter =
@@ -36,7 +38,7 @@ export type MechanicCounter =
   | { state: 'not_member' };
 
 /** The sample card of the browser demo (Ramesh Sahu, the demo network's "me"). */
-const DEMO_CARD: MechanicCard = { level: 'pakka', hunar: 340 };
+const DEMO_CARD: MechanicCard = { level: 'pakka', hunar: 340, next: { level: 'bada', fraction: 0.6 } };
 const DEMO_RANK = 4;
 
 let cardPromise: Promise<MechanicCard | null> | null = null;
@@ -50,8 +52,12 @@ export function loadMechanicCard(locale: string): Promise<MechanicCard | null> {
     AUTH_MODE !== 'firebase'
       ? Promise.resolve(DEMO_CARD)
       : import('@/lib/ustaad/identity-api')
-          .then((api) => api.fetchMyCard(locale))
-          .then((r) => (r.ok ? { level: r.data.current, hunar: r.data.izzat } : null))
+          .then(async (api) => {
+            const r = await api.fetchMyCard(locale);
+            if (!r.ok) return null;
+            const { nextLevelFraction } = await import('@/lib/ustaad/card');
+            return { level: r.data.current, hunar: r.data.izzat, next: nextLevelFraction(r.data) };
+          })
           .catch(() => null);
   return cardPromise;
 }

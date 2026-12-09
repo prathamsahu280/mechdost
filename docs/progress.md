@@ -1,3 +1,7 @@
+## 2026-12-09 — Mechanic mode: B chosen and polished (builder branch worktree-agent-ad3a2b0ad82d29879)
+
+Founder: "for the mechanic mode we can go with 2 but like make it more aesthetic". Variants A/C, the demo variant route and `MECHANIC_MODE_VARIANT` removed; B polished (level-emblem chip, level ring with real progress, count-up, pegboard band, card hierarchy). Still off in production (`site.mechanic_mode`). Spec 23 § 4c, decisions 2026-12-08 entry, Q-MX-1 closed. Not pushed; screenshots in the session folder `mechanic-demos/b-polish/`.
+
 ## 2026-12-08 - Mechanic mode demo: a mechanic login sees a mechanic site (builder, branch `worktree-agent-a705190eb6138acb1`; PROPOSED, not pushed)
 
 Founder: "make mechanic login be more prominent that its mechanic like we dont need to show them workshops and for

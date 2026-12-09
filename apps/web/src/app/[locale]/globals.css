@@ -1532,21 +1532,48 @@ html:not([data-partner~='mechanic']) .tab-member-only {
 html[data-partner~='workshop']:not([data-partner~='mechanic']) .net-hide-workshop {
   display: none;
 }
-/* Mechanic mode (founder 2026-12-08, PROPOSED; spec 23 § 4c, `lib/mechanic-mode.ts`). `html[data-mx="a|b|c"]` is
+/* Mechanic mode (founder 2026-12-08, balanced look chosen 2026-12-09; spec 23 § 4c, `lib/mechanic-mode.ts`). `html[data-mx]` is
    written by the locale layout while the admin switch `site.mechanic_mode` is on; `data-partner~='mechanic'` comes from
    the pre-paint partner hint (members and approved mechanics). Hidden links stay reachable by URL, footer and search.
    Only `display: none` is ever set, so a shown element keeps its own utility classes. */
 html[data-mx][data-partner~='mechanic'] .mx-hide,
 html:not([data-mx]) .mx-only,
-html:not([data-partner~='mechanic']) .mx-only,
-html[data-mx='b'][data-partner~='mechanic'] .mx-hide-bc,
-html[data-mx='c'][data-partner~='mechanic'] .mx-hide-bc,
-html[data-mx='c'][data-partner~='mechanic'] .mx-hide-c,
-html:not([data-mx='b']) .mx-only-b,
-html:not([data-mx='c']) .mx-only-c,
-html:not([data-partner~='mechanic']) .mx-only-b,
-html:not([data-partner~='mechanic']) .mx-only-c {
+html:not([data-partner~='mechanic']) .mx-only {
   display: none !important;
+}
+/* The Mechanic counter's backdrop (polish 2026-12-09): a navy gradient with a faint pegboard of dots that fades out
+   towards the lower left and a warm glow at the top right, the same bay language as My Garage. Static, no animation;
+   it sits behind the content (`isolate` on the band) so contrast is measured on the navy. */
+.mx-band {
+  background:
+    radial-gradient(
+      60% 90% at 100% 0%,
+      color-mix(in srgb, var(--color-accent) 24%, transparent),
+      transparent 70%
+    ),
+    linear-gradient(135deg, var(--color-navy-raised), var(--color-navy) 70%);
+}
+.mx-band::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: radial-gradient(rgb(255 255 255 / 0.12) 1.2px, transparent 1.4px);
+  background-size: 22px 22px;
+  mask-image: linear-gradient(200deg, #000 0%, transparent 62%);
+  pointer-events: none;
+}
+/* The progress arc draws itself once when the counter first appears; the final state is the default. */
+.mx-ring-arc {
+  transition: stroke-dashoffset 900ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .mx-ring-arc {
+    transition: none;
+  }
+}
+html[data-motion-off] .mx-ring-arc {
+  transition: none;
 }
 /* The dock drops "SOS" in mechanic mode: the five-tab grid becomes four equal tabs. */
 html[data-mx][data-partner~='mechanic'] [data-dock-five] {

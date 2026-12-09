@@ -1,19 +1,20 @@
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
-import { readMechanicMode, readMechanicVariant } from '@mechdost/shared/mechanic-mode';
+import { readMechanicMode } from '@mechdost/shared/mechanic-mode';
 import { CLIENT_EVENT_SCHEMAS } from '@mechdost/shared/analytics';
 import en from '@mechdost/shared/i18n/en.json';
 import hi from '@mechdost/shared/i18n/hi.json';
 import { afterSignInPath, landingKind } from '@/lib/auth/landing';
-import { demoMechanicCookies, mechanicModeAttrs, mechanicModeFor } from '@/lib/mechanic-mode';
+import { mechanicModeAttrs, mechanicModeFor } from '@/lib/mechanic-mode';
 import { partnerKindsOf } from '@/lib/partner-space';
 import { SIGNED_IN_INIT_SCRIPT } from '@/lib/signed-in-hint';
 import { payRange } from '@/lib/mechanic-counter';
+import { nextLevelFraction } from '@/lib/ustaad/card';
 import { SEEDED_ACCOUNTS } from '@/demo/session-state';
 
 /**
- * Mechanic mode (founder 2026-12-08, PROPOSED; spec 23 § 4c): "make mechanic login be more prominent … we dont need to
+ * Mechanic mode (founder 2026-12-08, B chosen 2026-12-09; spec 23 § 4c): "make mechanic login be more prominent … we dont need to
  * show them workshops and for business page". Pure rules, the pre-paint script, the CSS gate and the role matrix in the
  * markup sources. The e2e spec `e2e/mechanic-mode.spec.ts` checks the same in a browser.
  */
@@ -33,11 +34,11 @@ function prepaint(cookie: string, start: Record<string, string>): Map<string, st
 
 describe('mechanic mode: who gets it', () => {
   it('only a viewer with the mechanic kind, only while the switch is on', () => {
-    expect(mechanicModeFor(['mechanic'], 'b')).toBe(true);
-    expect(mechanicModeFor(['workshop', 'mechanic'], 'a')).toBe(true);
-    expect(mechanicModeFor(['mechanic'], null)).toBe(false);
+    expect(mechanicModeFor(['mechanic'], true)).toBe(true);
+    expect(mechanicModeFor(['workshop', 'mechanic'], true)).toBe(true);
+    expect(mechanicModeFor(['mechanic'], false)).toBe(false);
     for (const kinds of [[], ['shop'], ['workshop'], ['delivery_agent']])
-      expect(mechanicModeFor(kinds, 'c')).toBe(false);
+      expect(mechanicModeFor(kinds, true)).toBe(false);
   });
 
   it('staff never (their kinds are empty), customers and signed-out visitors never', () => {
@@ -59,39 +60,22 @@ describe('mechanic mode: settings and attributes', () => {
     expect(readMechanicMode(null)).toEqual({ enabled: false, landing: 'network' });
     expect(readMechanicMode({ enabled: 'yes' })).toEqual({ enabled: false, landing: 'network' });
     expect(readMechanicMode({ enabled: true, landing: 'home' })).toEqual({ enabled: true, landing: 'home' });
-    expect(readMechanicVariant('c')).toBe('c');
-    expect(readMechanicVariant('z')).toBe('b');
   });
 
-  it('writes data-mx only when on; data-mx-demo only in demo builds', () => {
-    expect(mechanicModeAttrs({ enabled: false, landing: 'network' }, 'b', false)).toEqual({
+  it('writes data-mx only when on', () => {
+    expect(mechanicModeAttrs({ enabled: false, landing: 'network' })).toEqual({
       'data-mx-landing': 'network',
     });
-    expect(mechanicModeAttrs({ enabled: true, landing: 'home' }, 'c', true)).toEqual({
-      'data-mx': 'c',
+    expect(mechanicModeAttrs({ enabled: true, landing: 'home' })).toEqual({
+      'data-mx': '',
       'data-mx-landing': 'home',
-      'data-mx-demo': '',
     });
   });
 
-  it('demo route cookies: only known values', () => {
-    expect(demoMechanicCookies('b', null)?.[0]).toMatch(/^md-mxv=b; path=\//);
-    expect(demoMechanicCookies('off', 'home')).toHaveLength(2);
-    expect(demoMechanicCookies('x', 'nowhere')).toBeNull();
-    expect(demoMechanicCookies(null, null)).toBeNull();
-  });
-
-  it('the pre-paint script honours the demo cookies only in demo builds', () => {
-    const cookie = 'md-mxv=c; md-mxl=home';
-    const demo = prepaint(cookie, { 'data-mx': 'b', 'data-mx-landing': 'network', 'data-mx-demo': '' });
-    expect(demo.get('data-mx')).toBe('c');
-    expect(demo.get('data-mx-landing')).toBe('home');
-    const prod = prepaint(cookie, { 'data-mx': 'b', 'data-mx-landing': 'network' });
-    expect(prod.get('data-mx')).toBe('b');
-    expect(prod.get('data-mx-landing')).toBe('network');
-    expect(prepaint('md-mxv=off', { 'data-mx': 'b', 'data-mx-demo': '' }).has('data-mx')).toBe(false);
-    // A forged value never reaches the attribute.
-    expect(prepaint('md-mxv=b%22', { 'data-mx': 'a', 'data-mx-demo': '' }).get('data-mx')).toBe('a');
+  it('the pre-paint script ignores any mode cookie (no demo-only variant switch any more)', () => {
+    const out = prepaint('md-mxv=c; md-mxl=home', { 'data-mx': '', 'data-mx-landing': 'network' });
+    expect(out.get('data-mx')).toBe('');
+    expect(out.get('data-mx-landing')).toBe('network');
   });
 
   it('the pre-paint script still marks partners (signed in) alongside', () => {
@@ -134,10 +118,9 @@ describe('mechanic mode: landing after sign-in', () => {
       CLIENT_EVENT_SCHEMAS.signin_landing.safeParse({ dest: 'network', mechanic: true, path: '/login' })
         .success,
     ).toBe(true);
-    expect(
-      CLIENT_EVENT_SCHEMAS.mechanic_mode_viewed.safeParse({ variant: 'b', state: 'member', path: '/' })
-        .success,
-    ).toBe(true);
+    expect(CLIENT_EVENT_SCHEMAS.mechanic_mode_viewed.safeParse({ state: 'member', path: '/' }).success).toBe(
+      true,
+    );
   });
 });
 
@@ -150,9 +133,7 @@ describe('mechanic mode: what hides and what shows (markup)', () => {
     expect(css).toContain("html[data-mx][data-partner~='mechanic'] .mx-hide");
     expect(css).toContain('html:not([data-mx]) .mx-only');
     expect(css).toContain("html:not([data-partner~='mechanic']) .mx-only");
-    expect(css).toContain("html:not([data-partner~='mechanic']) .mx-only-b");
-    expect(css).toContain("html:not([data-partner~='mechanic']) .mx-only-c");
-    expect(css).toContain("html[data-mx='c'][data-partner~='mechanic'] .mx-hide-c");
+    expect(css).not.toMatch(/mx-(only|hide)-[a-c]/);
   });
 
   it('header and dock: Workshops, Vehicles, For business, Roadside and /mechanics hide; network, jobs, orders show', () => {
@@ -165,11 +146,11 @@ describe('mechanic mode: what hides and what shows (markup)', () => {
     expect(src('lib/nav.ts')).toMatch(/key: 'network', href: '\/ustaad'/);
   });
 
-  it('home: customer-only bands hide, the counter shows in its variant, hidden pages stay linked elsewhere', () => {
+  it('home: customer-only bands hide, the counter sits under the hero, hidden pages stay linked elsewhere', () => {
     for (const band of ['roadside', 'audiences', 'service', 'workshops'])
       expect(home).toMatch(new RegExp(`${band}: 'mx-hide'`));
-    expect(home).toContain('<MechanicCounter slot="top" />');
-    expect(home).toContain('<MechanicCounter slot="below-hero" />');
+    expect(home).toContain('<MechanicCounter />');
+    expect(home).not.toMatch(/mx-hide-(bc|c)/);
     const footer = src('components/site/footer.tsx');
     expect(footer).toContain("href: '/workshops'");
     expect(footer).toContain("href: '/roadside'");
@@ -191,6 +172,9 @@ describe('mechanic mode: copy', () => {
     'chrome.mxChipJoin',
     'footer.colNetwork',
     'home.mechanicCounter.eyebrow',
+    'home.mechanicCounter.hunar',
+    'home.mechanicCounter.toNext',
+    'home.mechanicCounter.topLevel',
     'home.mechanicCounter.joinTitle',
     'portal.api_set_site_mechanic_mode',
     'adminSettings.help_site_mechanic_mode',
@@ -202,6 +186,28 @@ describe('mechanic mode: copy', () => {
       expect(get(hi, k), k).not.toBe(get(en, k));
     }
     expect(get(hi, 'tabs.networkFull')).toBe('उस्ताद अड्डा');
+  });
+
+  it('the ring fraction comes from real rule counts, never invented', () => {
+    const base = { qualifiedFollowers: 0, bestAnswers: 0, videos: 0, recommendations: 0 };
+    expect(nextLevelFraction({ ...base, current: 'master', ladder: [] })).toEqual({
+      level: null,
+      fraction: 1,
+    });
+    expect(nextLevelFraction({ ...base, current: 'ustaad_pending', ladder: [] })).toBeNull();
+    const step = {
+      level: 'bada' as const,
+      staffReview: false,
+      groups: [{ minFollowers: 10, minBestAnswers: 0, minVideos: 0, minRecommendations: 0 }],
+    };
+    const r = nextLevelFraction({
+      ...base,
+      current: 'pakka',
+      qualifiedFollowers: 4,
+      ladder: [step],
+    } as never);
+    expect(r?.level).toBe('bada');
+    expect(r?.fraction).toBeCloseTo(0.4);
   });
 
   it('pay ranges from integer paise', () => {

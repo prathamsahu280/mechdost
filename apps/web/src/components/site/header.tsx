@@ -1,4 +1,4 @@
-import { Package, Search, ShoppingCart, Star, UserRound, Wrench } from 'lucide-react';
+import { Package, Search, ShoppingCart, UserRound, Wrench } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { CATEGORY_KEYS, CATEGORY_SLUGS } from '@/demo/categories';
 import { LocalLink } from '../ui/local-link';
@@ -336,11 +336,7 @@ export function Header({
             <Bell copy={bellCopy} locale={locale} />
             {/* Mechanic mode (founder 2026-12-08, PROPOSED): the level chip; its slot exists only for a mechanic. */}
             <div className="mx-only order-2 hidden min-w-[68px] min-[360px]:flex nav:order-none nav:min-w-[150px]">
-              <MechanicChip
-                locale={locale}
-                copy={chipCopy}
-                star={<Star aria-hidden="true" size={16} strokeWidth={2.2} />}
-              />
+              <MechanicChip locale={locale} copy={chipCopy} />
             </div>
             <div className="order-2 empty:hidden nav:order-none">
               <AccountMenu

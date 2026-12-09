@@ -35,7 +35,7 @@ import { createSendSlot } from '@/lib/auth/background-send';
 import { warmSignInApi } from '@/lib/auth/warm-api';
 import { seedSignInMe } from '@/lib/auth/signin-me';
 import { afterSignInPath, landingKind } from '@/lib/auth/landing';
-import { activeVariant, landingSetting } from '@/lib/mechanic-mode';
+import { landingSetting, mechanicModeOn } from '@/lib/mechanic-mode';
 import { writeWelcome } from '@/lib/auth/welcome-flag';
 import { startTiming, type AuthFlow, type AuthOutcome, type AuthTiming } from '@/lib/auth/auth-timing';
 import {
@@ -438,7 +438,7 @@ export function LoginFlow() {
     };
     // Mechanic mode (founder 2026-12-08, PROPOSED): a member, or an approved mechanic (one existing read, at most
     // 1.5 s), lands per the admin setting; everyone else exactly as before.
-    if (activeVariant() === null) go(false);
+    if (!mechanicModeOn()) go(false);
     else
       void Promise.race([
         import('@/lib/mechanic-approval').then((m) => m.checkMechanicApproval(locale, account, true, true)),

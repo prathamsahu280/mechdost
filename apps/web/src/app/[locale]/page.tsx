@@ -61,14 +61,14 @@ export default async function HomePage({ params }: { params: Promise<{ locale: L
   const welcome = await welcomeLabels();
   // Mechanic mode (founder 2026-12-08, PROPOSED; spec 23 § 4c): bands a mechanic does not use are hidden before paint
   // for a signed-in mechanic (globals.css `.mx-hide`); the "For mechanics" band gives way to the Mechanic counter in
-  // variants B and C (`.mx-hide-bc`). Everyone else sees exactly today's page; every hidden page stays reachable.
+  // the counter (`.mx-hide`). Everyone else sees exactly today's page; every hidden page stays reachable.
   const mechanicClass: Partial<Record<HomeSection, string>> = {
     roadside: 'mx-hide',
     audiences: 'mx-hide',
     service: 'mx-hide',
     workshops: 'mx-hide',
-    mechanics: 'mx-hide-bc',
-    partners: 'mx-hide-bc',
+    mechanics: 'mx-hide',
+    partners: 'mx-hide',
   };
   const sections: Record<HomeSection, ReactNode> = {
     // Roadside help (spec 22): nothing where the city has it off, so the band is never a dead end.
@@ -96,14 +96,9 @@ export default async function HomePage({ params }: { params: Promise<{ locale: L
   return (
     <>
       <JsonLd data={[organizationLd(), websiteLd(locale)]} />
-      <div className="mx-hide-c">
-        <Hero region={region} />
-      </div>
-      {/* Variant C: the hero steps aside for a mechanic, so this counter leads the page and carries the h1. It comes after
-          the hero in the DOM, so everyone else's first h1 stays the hero's. */}
-      <MechanicCounter slot="top" />
-      {/* Variant B: the Mechanic counter right under the hero. */}
-      <MechanicCounter slot="below-hero" />
+      <Hero region={region} />
+      {/* Mechanic mode: the Mechanic counter right under the hero (shown only to a mechanic). */}
+      <MechanicCounter />
       {/* A just-created account (founder 2026-12-02): welcome + verify-email reminder, a fixed card loaded on demand. */}
       <WelcomeReminderLazy locale={locale} labels={welcome} />
       <div className="flex flex-col">

@@ -1,12 +1,14 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState, type ReactNode } from 'react';
+import { Star } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { LevelEmblem } from './level-emblem';
 import { useSession } from '@/demo/session-state';
 import { track } from '@/lib/analytics';
 import { localePath } from '@/lib/locale-path';
 import { loadMechanicCard, type MechanicCard } from '@/lib/mechanic-counter';
-import { activeVariant, mechanicModeFor } from '@/lib/mechanic-mode';
+import { mechanicModeFor, mechanicModeOn } from '@/lib/mechanic-mode';
 import { partnerKindsOf } from '@/lib/partner-space';
 
 export interface MechanicChipCopy {
@@ -30,18 +32,10 @@ const VIEWED = 'md-mx-viewed';
  * a gap and the mechanic gets no shift. Data: the member's card, shared with the counter and the menu (one call).
  * Also sends `mechanic_mode_viewed` once per tab (analytics, spec 12).
  */
-export function MechanicChip({
-  locale,
-  copy,
-  star,
-}: {
-  locale: string;
-  copy: MechanicChipCopy;
-  star: ReactNode;
-}) {
+export function MechanicChip({ locale, copy }: { locale: string; copy: MechanicChipCopy }) {
   const session = useSession();
   const kinds = partnerKindsOf(session);
-  const on = mechanicModeFor(kinds, activeVariant());
+  const on = mechanicModeFor(kinds, mechanicModeOn());
   const [card, setCard] = useState<MechanicCard | null | 'none'>(null);
 
   useEffect(() => {
@@ -50,12 +44,10 @@ export function MechanicChip({
     void loadMechanicCard(locale).then((c) => {
       if (!live) return;
       setCard(c ?? 'none');
-      const variant = activeVariant();
       try {
-        if (variant && sessionStorage.getItem(VIEWED) !== '1') {
+        if (sessionStorage.getItem(VIEWED) !== '1') {
           sessionStorage.setItem(VIEWED, '1');
           track('mechanic_mode_viewed', {
-            variant,
             state: c ? 'member' : 'approved',
             path: window.location.pathname,
           });
@@ -75,10 +67,13 @@ export function MechanicChip({
       <Link
         href={localePath('/ustaad', locale)}
         data-track="header_level_chip_join"
-        className="press inline-flex h-10 max-w-full items-center gap-1.5 rounded-xl bg-accent-soft px-3 text-[13px] font-bold whitespace-nowrap text-accent-soft-text hover:bg-accent-soft/70"
+        className="press inline-flex h-10 max-w-full items-center gap-2 rounded-xl bg-navy-raised pl-1.5 pr-3 text-[13px] font-bold whitespace-nowrap text-white ring-1 ring-white/15 hover:brightness-125 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
-        <span aria-hidden="true" className="flex">
-          {star}
+        <span
+          aria-hidden="true"
+          className="grid size-7 place-items-center rounded-full bg-accent-button text-white"
+        >
+          <Star className="size-3.5" strokeWidth={2.4} fill="currentColor" />
         </span>
         <span aria-hidden="true" className="nav:hidden">
           {copy.joinShort}
@@ -93,11 +88,9 @@ export function MechanicChip({
       href={localePath('/ustaad/me', locale)}
       aria-label={copy.label.replace('{level}', level).replace('{hunar}', hunar)}
       data-track="header_level_chip"
-      className="press inline-flex h-10 max-w-full items-center gap-1.5 rounded-xl bg-accent-soft px-3 text-[13px] font-bold whitespace-nowrap text-accent-soft-text tabular-nums hover:bg-accent-soft/70"
+      className="press inline-flex h-10 max-w-full items-center gap-2 rounded-xl bg-navy-raised pl-1.5 pr-3 text-[13px] font-bold whitespace-nowrap text-white ring-1 ring-white/15 hover:brightness-125 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent tabular-nums"
     >
-      <span aria-hidden="true" className="flex">
-        {star}
-      </span>
+      <LevelEmblem level={card.level} sizeClass="size-7" />
       <span aria-hidden="true" className="nav:hidden">
         {hunar}
       </span>

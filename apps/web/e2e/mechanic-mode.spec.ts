@@ -1,9 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 
 /**
- * Mechanic mode (founder 2026-12-08, PROPOSED; spec 23 § 4c): "make mechanic login be more prominent that its mechanic
- * like we dont need to show them workshops and for business page". Demo build: the switch is on (no API), variant B by
- * default; the demo route `/api/demo/mechanic-mode` picks another variant for this browser.
+ * Mechanic mode (founder 2026-12-08, B chosen 2026-12-09; spec 23 § 4c): "make mechanic login be more prominent that its mechanic
+ * like we dont need to show them workshops and for business page". Demo build: the switch is on (no API); the balanced look
+ * is the only one (the demo-only variant route is gone).
  *
  * Role matrix: signed-out visitors, customers, shops and workshops see today's site; the demo mechanic (a network
  * member) sees the swaps; every hidden page still opens by URL and from the footer.
@@ -88,11 +88,13 @@ test.describe('mechanic mode: the demo mechanic', () => {
         /Ustaad · 340 Hunar Points. Open My card/,
       );
     }
-    // Variant B: the counter under the hero, with the member's numbers (sample data in the demo).
+    // The counter under the hero, with the member's numbers (sample data in the demo): level, Hunar Points and the
+    // progress toward the next level.
     await expect(page.getByRole('heading', { level: 2, name: 'Namaste, Ramesh' })).toBeVisible();
-    await expect(
-      page.getByRole('region', { name: 'Namaste, Ramesh' }).getByText('Ustaad · 340 Hunar Points'),
-    ).toBeVisible();
+    const counter = page.getByRole('region', { name: 'Namaste, Ramesh' });
+    await expect(counter.getByText('Ustaad', { exact: true })).toBeVisible();
+    await expect(counter.getByText('340 Hunar Points').first()).toBeAttached();
+    await expect(counter.getByText('60% of the way to Bada Ustaad')).toBeVisible();
     await expect(page.locator('[data-track="hero_find_workshop"]')).toBeHidden();
     await expect(page.locator('[data-track="hero_open_network"]')).toBeVisible();
 
@@ -113,23 +115,6 @@ test.describe('mechanic mode: the demo mechanic', () => {
     await expect(page.getByRole('menuitem', { name: 'Jobs near you' })).toBeVisible();
   });
 
-  test('variants: C leads with the counter (h1), A has none, off restores today’s site', async ({
-    page,
-    isMobile,
-  }) => {
-    await signIn(page, MECHANIC);
-    await page.goto('/api/demo/mechanic-mode?variant=c');
-    await expect(page.getByRole('heading', { level: 1, name: 'Namaste, Ramesh' })).toBeVisible();
-    await expect(page.locator('#hero-title')).toBeHidden();
-
-    await page.goto('/api/demo/mechanic-mode?variant=a');
-    await expect(page.locator('#hero-title')).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Namaste, Ramesh' })).toHaveCount(0);
-
-    await page.goto('/api/demo/mechanic-mode?variant=off');
-    await expectCustomerChrome(page, isMobile);
-  });
-
   test('Hindi: the mechanic chrome speaks Hindi', async ({ page, isMobile }) => {
     await signIn(page, MECHANIC);
     await page.goto('/hi');
@@ -140,7 +125,7 @@ test.describe('mechanic mode: the demo mechanic', () => {
       ).toBeVisible();
     await expect(page.getByRole('heading', { level: 2, name: 'नमस्ते, Ramesh' })).toBeVisible();
     await expect(
-      page.getByRole('region', { name: 'नमस्ते, Ramesh' }).getByText('उस्ताद · 340 हुनर'),
-    ).toBeVisible();
+      page.getByRole('region', { name: 'नमस्ते, Ramesh' }).getByText('340 हुनर').first(),
+    ).toBeAttached();
   });
 });

@@ -120,6 +120,19 @@ export function nextLevelProgress(
   return { level: step.level, staffReview: step.staffReview, rows: best };
 }
 
+/**
+ * One number for the home counter's ring (0–1): how far the closest rule group toward the next level is, from the
+ * same card facts as `nextLevelProgress`. 1 at Master (nothing left to climb); null when the card has no number to show
+ * (Ustaad · to verify, or rules without counts) so the ring stays empty instead of inventing progress.
+ */
+export function nextLevelFraction(card: LadderInput): { level: UstaadLevel | null; fraction: number } | null {
+  if (card.current === 'master') return { level: null, fraction: 1 };
+  const next = nextLevelProgress(card);
+  if (!next) return null;
+  const c = closeness(next.rows);
+  return c < 0 ? null : { level: next.level, fraction: Math.min(1, Math.max(0, c)) };
+}
+
 /** Learn strip for Chhotu (E15): "{done}/{need} videos to become Naya Ustaad"; null for everyone else. */
 export function learnTowardsNaya(card: LadderInput): { done: number; need: number } | null {
   if (card.current !== 'apprentice') return null;

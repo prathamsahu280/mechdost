@@ -830,10 +830,8 @@ export const CLIENT_EVENT_SCHEMAS = {
   signin_landing: z
     .object({ dest: z.enum(['next', 'network', 'home', 'portal']), mechanic: z.boolean(), path })
     .strict(),
-  // Mechanic mode was shown to a mechanic, once per tab: the variant and whether they are a member yet.
-  mechanic_mode_viewed: z
-    .object({ variant: z.enum(['a', 'b', 'c']), state: z.enum(['member', 'approved']), path })
-    .strict(),
+  // Mechanic mode was shown to a mechanic, once per tab: whether they are a member yet.
+  mechanic_mode_viewed: z.object({ state: z.enum(['member', 'approved']), path }).strict(),
   click: z.object({ id, path }).strict(),
   // A password try was refused because of the account's growing wait (Q-SEC-3, 2026-12-03): how long, and in which
   // flow. Never the phone, email or account.

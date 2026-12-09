@@ -6029,7 +6029,7 @@ max-age=31536000, immutable`; uploads carry `Content-MD5`. Not content hashes: a
   by (3) can still leave that row; "Your access" may then list a sign-in that issued no token. Rare (device row write
   failed); left as is.
 
-## 2026-12-08 — Mechanic mode: a mechanic login sees a mechanic site (PROPOSED, founder demo; builder)
+## 2026-12-08 — Mechanic mode: a mechanic login sees a mechanic site (B chosen 2026-12-09, polish; default off)
 
 Founder 2026-12-08: "make mechanic login be more prominent that its mechanic like we dont need to show them workshops and
 for business page and think more what else can we do"; mechanic mode "only for the mechanic logins and ill first want to
@@ -6037,14 +6037,14 @@ see some demos mate"; "all approved mechanics get access to mechanic network"; w
 footer+search"; "No, use our current style"; "we dont want to show mechanics stuff useless to them"; "giving more focus to
 the features exclusive to our website like the mechanic network etc".
 
-- **PROPOSED, not approved.** Built behind `site.mechanic_mode` (default **off**) and `auth.mechanic_landing_network`
+- **B chosen 2026-12-09 (founder: "for the mechanic mode we can go with 2 but like make it more aesthetic"); polish built the same day (level emblem chip, level ring, count-up, pegboard band; spec 23 § 4c), still off in production until he turns it on.** Built behind `site.mechanic_mode` (default **off**) and `auth.mechanic_landing_network`
   (default on); on in the browser demo only. Spec 23 § 4c holds the as-built detail; spec 08 the switches.
 - Who: members and approved mechanics (one existing account-scoped read finds the latter). Nobody else changes.
 - Hide, never block: every page stays reachable by URL, footer and search (SEO and shared links unaffected; crawlers are
   signed out). Real pages and existing features only; no new toggle for users; current tokens and fonts, so no
   design-system token entry is needed.
-- Variants A/B/C are a demo choice (env `MECHANIC_MODE_VARIANT`, demo route `/api/demo/mechanic-mode`); after the
-  founder picks (Q-MX-1) the other two and the demo route are removed.
+- Variants A and C, the env `MECHANIC_MODE_VARIANT` and the demo route `/api/demo/mechanic-mode` are removed (Q-MX-1 closed).
+  The analytics event `mechanic_mode_viewed` lost its `variant` field.
 - No new backend feature: one tiny public read (`GET /v1/site/mechanic-mode`) of two settings; the counter uses existing
   reads only.
 

@@ -5,16 +5,14 @@ import { QUOTES_AVAILABLE } from '@/lib/data-mode';
 import { localePath } from '@/lib/locale-path';
 
 /**
- * The "Mechanic counter" (founder 2026-12-08, PROPOSED; spec 23 § 4c): one band for a signed-in mechanic, built only
- * from features that exist (level and Hunar Points, open jobs, questions waiting for an answer, the monthly rank, parts
- * and orders). One primary action: open उस्ताद अड्डा.
- *
- * Rendered in two slots and shown before paint by CSS only in its variant (globals.css "Mechanic mode"): `below-hero`
- * for variant B, `top` (the page lead, with the page's h1, the hero steps aside) for variant C. Everyone else never sees
- * it (display: none, no request). The island fills in the numbers after hydration inside a box of fixed height, so
- * nothing below moves.
+ * The "Mechanic counter" (founder 2026-12-08; balanced look chosen and polished 2026-12-09; spec 23 § 4c): one band for
+ * a signed-in mechanic, built only from features that exist (level and Hunar Points with the real progress toward the
+ * next level, open jobs, questions waiting for an answer, the monthly rank, parts and orders). One primary action: open
+ * उस्ताद अड्डा. Shown before paint by CSS only for a mechanic (`.mx-only`, globals.css "Mechanic mode"); everyone else
+ * never sees it (display: none, no request). The island fills in the numbers after hydration inside boxes of fixed
+ * size, so nothing below moves.
  */
-export async function MechanicCounter({ slot }: { slot: 'top' | 'below-hero' }) {
+export async function MechanicCounter() {
   const [t, locale, bands] = await Promise.all([
     getTranslations('home.mechanicCounter'),
     getLocale(),
@@ -25,7 +23,9 @@ export async function MechanicCounter({ slot }: { slot: 'top' | 'below-hero' }) 
     eyebrow: t('eyebrow'),
     greeting: t('greeting', { name: '{name}' }),
     greetingNoName: t('greetingNoName'),
-    level: t('level', { level: '{level}', hunar: '{hunar}' }),
+    hunar: t('hunar', { hunar: '{hunar}' }),
+    toNext: t('toNext', { percent: '{percent}', level: '{level}' }),
+    topLevel: t('topLevel'),
     rank: t('rank', { rank: '{rank}' }),
     leaderboard: t('leaderboard'),
     open: bands('open'),
@@ -55,10 +55,9 @@ export async function MechanicCounter({ slot }: { slot: 'top' | 'below-hero' }) 
     ),
   };
   return (
-    <div className={slot === 'top' ? 'mx-only-c' : 'mx-only-b'}>
+    <div className="mx-only">
       <Container>
         <MechanicCounterIsland
-          slot={slot}
           locale={locale}
           copy={copy}
           hrefs={{

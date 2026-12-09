@@ -312,7 +312,7 @@ workshop portal Today card is removed, and the header search and assistant never
 workshop account (`canSeeDestination`, `canOfferPage`). Click ids: spec 12. This replaces the
 § 4a rule that the main site makes "no mention of the network" during `off`/`staff_preview` (decision 2026-11-30).
 
-### 4c. Mechanic mode: a mechanic login sees a mechanic site (founder 2026-12-08, PROPOSED, demo for approval)
+### 4c. Mechanic mode: a mechanic login sees a mechanic site (founder 2026-12-08; **B chosen 2026-12-09, polish**; default off)
 
 Founder 2026-12-08: "make mechanic login be more prominent that its mechanic like we dont need to show them workshops
 and for business page and think more what else can we do"; "only for the mechanic logins"; "all approved mechanics get
@@ -329,14 +329,22 @@ the mechanic network". Plan: `plans/2026-12-08-mechanic-experience.md` (session 
   (default on = land on `/ustaad`; off = site home), Admin → Settings → Store. Public `GET /v1/site/mechanic-mode` →
   `{ enabled, landing }` (no sign-in, cacheable 60 s / CDN 300 s); saving either refreshes the `site-layout` tag. The
   browser demo has no API: on unless `MECHANIC_MODE_DEMO=off`.
-- **How.** The locale layout writes `<html data-mx="a|b|c" data-mx-landing>`; CSS (globals.css "Mechanic mode") keys
-  every rule on `html[data-mx][data-partner~='mechanic']` and only sets `display: none` (classes `mx-hide`, `mx-only`,
-  `mx-hide-bc`, `mx-only-b`, `mx-only-c`, `mx-hide-c`). Pages stay static; no flash, no shift; nothing is blocked.
-- **Variants (demo only until the founder picks; env `MECHANIC_MODE_VARIANT`, default `b`).** A subtle: header/dock/menu/
-  footer swaps, level chip, customer-only home bands hidden, hero button swap. B balanced: A + the **Mechanic counter**
-  under the hero (replaces the "For mechanics" band and the partner block). C bold: the counter leads the page (it holds
-  the h1), the hero steps aside. Demo builds only: `/api/demo/mechanic-mode?variant=a|b|c|off&landing=network|home`
-  (cookie honoured by the pre-paint script only under `<html data-mx-demo>`).
+- **How.** The locale layout writes `<html data-mx data-mx-landing>`; CSS (globals.css "Mechanic mode") keys
+  every rule on `html[data-mx][data-partner~='mechanic']` and only sets `display: none` (classes `mx-hide`, `mx-only`). Pages stay static; no flash, no shift; nothing is blocked.
+- **Look: B, balanced (founder 2026-12-09: "for the mechanic mode we can go with 2 but like make it more aesthetic").**
+  A and C and the demo-only variant route (`/api/demo/mechanic-mode`, env `MECHANIC_MODE_VARIANT`, the demo cookies) are
+  removed; the admin switch and the landing setting stay. B = header/dock/menu/footer swaps, the level chip, customer-only
+  home bands hidden, hero button swap, and the **Mechanic counter** under the hero (replaces the "For mechanics" band and
+  the partner block).
+- **Polish (2026-12-09, same data, no new feature).** Level chip: a navy chip with a round metal **level emblem** (the
+  Pehchaan tag finishes: steel, brass, copper, blackened steel; `components/site/level-emblem.tsx`). Counter band: navy
+  gradient with a faint pegboard of dots and a warm accent glow (`.mx-band`, same bay language as My Garage); a **level
+  ring** (the emblem inside an arc towards the next level, from the member card's real rule counts via
+  `nextLevelFraction` in `lib/ustaad/card.ts`: no arc when the card has no number, full at Garage Malik); level name in
+  brass, Hunar Points with a **count-up on first view** (once per tab; off for `prefers-reduced-motion` and the admin's
+  motion-off; the final text holds the width so nothing shifts) and "{n}% of the way to {level}"; three cards (`rounded-card`,
+  icon tile, title, content, one arrow link) with a reserved minimum height; empty states keep one next action. Tokens and
+  radii only (navy, accent, brass, `rounded-hero/card/inset`), light and dark.
 - **Surfaces.** Header: Roadside, Workshops, Vehicles, For business, Mechanics (sales page) hide; उस्ताद अड्डा
   (`/ustaad`), Jobs (`/ustaad/jobs`), Orders (`/account/orders`) show; level chip beside the avatar (`/ustaad/me`).
   Dock: Network (already), Orders in place of Vehicles, SOS hides (four tabs). Account menu: उस्ताद अड्डा, My card, Jobs
@@ -355,13 +363,12 @@ the mechanic network". Plan: `plans/2026-12-08-mechanic-experience.md` (session 
   `header_level_chip_join`, `menu_network`, `menu_my_card`, `menu_jobs`, `hero_open_network`, `home_mx_open_network`,
   `home_mx_join`, `home_mx_job`, `home_mx_jobs_all`, `home_mx_questions`, `home_mx_leaderboard`, `home_mx_shop`,
   `home_mx_orders`, `home_mx_bulk`, `footer_mx_network|jobs|learn|leaderboard|my_card`; events `signin_landing {dest,
-mechanic, path}`, `mechanic_mode_viewed {variant, state, path}` (once per tab).
+mechanic, path}`, `mechanic_mode_viewed {state, path}` (once per tab).
 - **Acceptance tests.** `apps/web/test/mechanic-mode.test.ts` (rules, pre-paint script, CSS gate, markup matrix, copy),
   `apps/api/test/site-mechanic-mode.test.ts` (public read, save refreshes, global only), `apps/web/e2e/mechanic-mode.spec.ts`
-  (signed out / customer / shop / workshop unchanged; mechanic swaps, landing, counter, chip, menu, variants, Hindi;
+  (signed out / customer / shop / workshop unchanged; mechanic swaps, landing, counter, chip, menu, Hindi;
   hidden pages open by URL and footer).
-- **Open (queued, Q-MX-1..4).** Which variant; landing network or home; level chip on phones; production rollout (turn
-  on after the founder picks).
+- **Open (queued, Q-MX-2..4).** Landing network or home; level chip on phones; production rollout (turn on after the founder's review of the polished look). Q-MX-1 (variant) is closed: B.
 
 ## 5. Screens (mobile first; route group `apps/web/src/app/[locale]/ustaad/`)
 

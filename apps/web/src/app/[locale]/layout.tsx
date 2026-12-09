@@ -29,8 +29,7 @@ import {
   PRIMARY_NAV,
   ROADSIDE_NAV,
 } from '@/lib/nav';
-import { buildVariant, mechanicModeAttrs } from '@/lib/mechanic-mode';
-import { SHOW_DEMO_CONTROLS } from '@/lib/data-mode';
+import { mechanicModeAttrs } from '@/lib/mechanic-mode';
 import { motionOffAttr } from '@mechdost/shared/motion-switches';
 import {
   publishedMechanicMode,
@@ -241,7 +240,7 @@ export default async function LocaleLayout({
     <html
       lang={locale}
       data-motion-off={motionOff || undefined}
-      {...mechanicModeAttrs(mechanicMode, buildVariant(), SHOW_DEMO_CONTROLS)}
+      {...mechanicModeAttrs(mechanicMode)}
       suppressHydrationWarning
       className={`${manrope.variable} ${dmSans.variable} ${devanagari.variable}`}
     >

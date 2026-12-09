@@ -638,7 +638,7 @@ and flags only, no role or city names). Clicks (`click {id}` via `data-track`): 
 
 - `signin_landing {dest: next|network|home|portal, mechanic: boolean, path}` after every sign-in (where it sent the
   person; codes only).
-- `mechanic_mode_viewed {variant: a|b|c, state: member|approved, path}` once per tab when a mechanic sees the mode.
+- `mechanic_mode_viewed {state: member|approved, path}` once per tab when a mechanic sees the mode.
 - Clicks (`click {id}` via `data-track`): `nav_network`, `nav_jobs`, `nav_orders`, `tab_orders`, `header_level_chip`,
   `header_level_chip_join`, `menu_network`, `menu_my_card`, `menu_jobs`, `hero_open_network`, `home_mx_open_network`,
   `home_mx_join`, `home_mx_job`, `home_mx_jobs_all`, `home_mx_questions`, `home_mx_leaderboard`, `home_mx_shop`,

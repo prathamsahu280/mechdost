@@ -12,7 +12,7 @@ import {
 } from 'react';
 import { avatarMark, sessionSnapshot, useSession, type DemoRole } from '@/demo/session-state';
 import { partnerKindsOf } from '@/lib/partner-space';
-import { activeVariant, mechanicModeFor } from '@/lib/mechanic-mode';
+import { mechanicModeFor, mechanicModeOn } from '@/lib/mechanic-mode';
 
 /** Strings of the account menu, translated on the server (no i18n runtime in the browser). */
 export interface AccountMenuCopy {
@@ -99,7 +99,7 @@ export function AccountMenu({
   // too. One existing account-scoped read per tab, only while the admin switch is on (`lib/mechanic-approval.ts`).
   const accountId = session?.id ?? null;
   useEffect(() => {
-    if (accountId === null || activeVariant() === null) return;
+    if (accountId === null || !mechanicModeOn()) return;
     void import('@/lib/mechanic-approval').then(({ checkMechanicApproval }) =>
       checkMechanicApproval(prefix === '/hi' ? 'hi' : 'en', sessionSnapshot(), true),
     );
@@ -183,7 +183,7 @@ export function AccountMenu({
           phone={session.phone}
           role={session.role}
           networkMember={partnerKindsOf(session).includes('mechanic')}
-          mechanicMode={mechanicModeFor(partnerKindsOf(session), activeVariant())}
+          mechanicMode={mechanicModeFor(partnerKindsOf(session), mechanicModeOn())}
           initial={initial}
           prefix={prefix}
           copy={copy}
