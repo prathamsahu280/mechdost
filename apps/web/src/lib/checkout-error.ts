@@ -3,7 +3,9 @@
  * (wait, fix the details, pick another address) instead of "Cash on delivery is unavailable". Keys are in the
  * `checkout` namespace; `null` = no specific message, the caller keeps its generic one.
  */
-export function checkoutErrorKey(code: string): string | null {
+export function checkoutErrorKey(
+  code: string,
+): 'err_rate_limited' | 'err_invalid' | 'err_pin_not_served' | null {
   switch (code) {
     case 'RATE_LIMITED':
       return 'err_rate_limited';
