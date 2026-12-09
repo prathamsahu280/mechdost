@@ -34,6 +34,20 @@ query; a row that comes back without that field reaches postgres.js as `undefine
 and reports its column names; the worker logs shop id / column names. See decisions 2026-12-09. Lead: run the SQL in the report on
 live to see rows still due, deploy worker.
 
+## 2026-12-09 - Catalogue list 500 "not a number" in toCard (builder, branch `worktree-agent-a5578a35f7b7ff55f`; not pushed)
+
+Live 2026-12-08 19:07:30 UTC (API 269d8f88): one `GET /v1/catalogue/products` returned 500, `TypeError: not a number` from
+`num` in `toCard`. Fuzzed `listCatalogue` on PGlite (`packages/db/test/catalogue-fuzz.test.ts`): q (incl. Hindi, typo, size),
+category, brand, PIN (known, unknown, none), sort x5, available, locale, segments, vehicle, productIds, paging to the end,
+over data with photos, approved and pending reviews, city and PIN admin prices, active variants with null MRP: no failure,
+so the SQL gives every card column in every branch and the cause is not a query shape the schema allows. Not reproduced;
+likely a transient row-shape hole (driver or pooler side). Hardened `toCard` (`packages/db/src/repo/catalogue.ts`): a hole
+in one numeric column (price without MRP, rating count without average, photo without size, missing size count) drops that
+part of the card (no offer, no rating, no photo, one size) instead of failing the list, and logs one JSON line per
+row `{"severity":"WARNING","message":"catalogue_card_hole",productId,field,valueType}` (hard rule 3: never silent; lead
+review: the live pooler is the session pooler, so the pooler hypothesis is out); test
+`packages/db/test/catalogue-card-row.test.ts` (RED before, GREEN after). Follow-up for the lead: search the API log for `catalogue_card_hole` (its `field` names the column).
+
 ## 2026-12-08 - Egress pass 3: public API cache, website refresh on writes, bot report (builder, branch `worktree-agent-a1699b3e4a9575cf9`; not pushed)
 
 Founder items 1–3. Built (decision 2026-12-08 "Egress pass 3"; spec 16 "Public response cache"): shared Redis cache
