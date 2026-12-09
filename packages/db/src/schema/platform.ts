@@ -114,6 +114,10 @@ export const auditLog = pgTable(
     index('audit_log_action_id_idx').on(t.action, t.id),
     index('audit_log_actor_id_idx').on(t.actorUserId, t.id),
     index('audit_log_created_idx').on(t.createdAt),
+    // One staff-window end per device session, however many requests or instances see it (decision 2026-12-09).
+    uniqueIndex('audit_log_staff_session_expired_uq')
+      .on(t.entityId)
+      .where(sql`${t.action} = 'auth.staff_session_expired'`),
   ],
 );
 

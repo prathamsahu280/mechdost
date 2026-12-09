@@ -62,6 +62,13 @@ row `{"severity":"WARNING","message":"catalogue_card_hole",productId,field,value
 review: the live pooler is the session pooler, so the pooler hypothesis is out); test
 `packages/db/test/catalogue-card-row.test.ts` (RED before, GREEN after). Follow-up for the lead: search the API log for `catalogue_card_hole` (its `field` names the column).
 
+## 2026-12-09 - Staff access window 7 days idle / 30 days absolute (builder, branch `worktree-agent-a5899c305a5324d44`; not pushed)
+
+Founder decision (decisions 2026-12-09): staff access slides while used, ends after `staff.session_idle_days` (7) without
+activity, capped at `staff.session_max_days` (30, Q-STAFF-SESS-1). Reuses `user_sessions.last_active_at` (no migration);
+audit `auth.staff_session_expired`; review fixes: stored end (`staff_ended_at`, migration 0152) so raised settings never revive a window, unique audit row, resume pinned; no step-up (founder); admin settings with Hindi labels; specs 01 and 13 updated. Tests:
+`apps/api/test/staff-session.test.ts`, `packages/shared/test/auth.test.ts`. Lead: independent security review, then merge.
+
 ## 2026-12-08 - Egress pass 3: public API cache, website refresh on writes, bot report (builder, branch `worktree-agent-a1699b3e4a9575cf9`; not pushed)
 
 Founder items 1–3. Built (decision 2026-12-08 "Egress pass 3"; spec 16 "Public response cache"): shared Redis cache

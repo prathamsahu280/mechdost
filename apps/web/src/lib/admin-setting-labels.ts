@@ -38,6 +38,8 @@ export const SETTING_LABEL = {
   'quotes.min_units': 'api_set_quotes_min_units',
   'quotes.cod_cap_paise': 'api_set_quotes_cod_cap_paise',
   'catalogue.require_hindi_to_publish': 'api_set_catalogue_require_hindi_to_publish',
+  'staff.session_idle_days': 'api_set_staff_session_idle_days',
+  'staff.session_max_days': 'api_set_staff_session_max_days',
   'customers.require_verified_email': 'api_set_customers_require_verified_email',
   'customers.savings_enabled': 'api_set_customers_savings_enabled',
   'support.customer_messages_per_ticket_per_day': 'api_set_support_customer_messages_per_ticket_per_day',

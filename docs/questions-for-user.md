@@ -1172,3 +1172,4 @@ Built from your "Yes, orderable now; admin finds a shop". Safe defaults are live
   "only N left"; it does not turn into sell-on-order.** Alternative: sell the whole quantity on order.
 - **Q-SOO-7 (Decision, P1) Promise shown to customers.** **Default: "Ships after confirmation, usually 2–4 days".** Change
   it in Admin → Settings (catalogue.sell_on_order_days_min / max) without a deploy.
+  | Q-STAFF-SESS-1 | Decision | P2 | **Staff access absolute cap.** You asked for 7 days idle, sliding while the site is used. I added a safety cap of 30 days from the staff sign-in (then password + phone code again even if always active). Keep 30, or change it? Both numbers are in Admin, Settings. | Staff sign-in | **Default 30 days in use** |

@@ -271,3 +271,22 @@ export async function cityIdByCode(db: Tx, code: string): Promise<string> {
     return row.id;
   });
 }
+
+/**
+ * Staff access window in seconds (decision 2026-12-09): the admin's global idle and absolute values, else the defaults.
+ * One query; read only when a two-step staff session loads (the session cache holds the answer).
+ */
+export async function readStaffSessionLimits(db: Tx): Promise<{ idleSeconds: number; maxSeconds: number }> {
+  const keys = ['staff.session_idle_days', 'staff.session_max_days'] as const;
+  const rows = await db
+    .select({ key: settings.key, value: settings.value })
+    .from(settings)
+    .where(and(inArray(settings.key, [...keys]), isNull(settings.cityId)));
+  const days = (key: (typeof keys)[number]): number => {
+    const v = rows.find((r) => r.key === key)?.value;
+    if (typeof v === 'number' && settingProblem(key, v) === null) return v;
+    const fallback = OPERATIONAL_SETTINGS[key].default;
+    return typeof fallback === 'number' ? fallback : 0;
+  };
+  return { idleSeconds: days(keys[0]) * 86_400, maxSeconds: days(keys[1]) * 86_400 };
+}
