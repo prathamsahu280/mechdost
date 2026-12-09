@@ -7466,8 +7466,8 @@
     "help_whatsapp_ai_tickets": "On: a customer who types “agent”, or a question the assistant cannot answer, becomes a support ticket and the assistant pauses on that chat. Off: no tickets; the assistant answers every message and, when it cannot help, gives the support phone number.",
     "risk_waAutoreplyOn": "Customers’ WhatsApp messages will get AI answers (only the test numbers while that list has numbers).",
     "readOnlyNote": "Your role can read these values but not change them. Ask a super admin to change a setting.",
-    "help_site_mechanic_mode": "For signed-in approved mechanics and network members only: the header, phone bar, home page and footer drop Workshops, For business, Roadside and other customer-only parts, and put उस्ताद अड्डा, Jobs, My orders and their level up front. Hidden pages still open by link, footer and search. Customers, shops, workshops and signed-out visitors see no change. Off: everyone sees today's site.",
-    "help_auth_mechanic_landing_network": "While mechanic mode is on: after signing in, a mechanic lands on the network home (on) or the site home (off). A return link (checkout, a shared page) always wins. Workshop owners keep their portal."
+    "help_site_mechanic_mode": "For signed-in approved mechanics and network members only: the header, phone bar, home page and footer drop Workshops, For business, Roadside and other customer-only parts, and put उस्ताद अड्डा, Jobs, My orders and their level up front. Hidden pages still open by link, footer and search. Customers, shops, workshops and signed-out visitors see no change. On by default (founder 2026-12-09). Off: everyone sees today's site.",
+    "help_auth_mechanic_landing_network": "While mechanic mode is on: after signing in, a mechanic lands on the network home (on) or the site home with the Mechanic counter (off, the default). A return link (checkout, a shared page) always wins. Workshop owners keep their portal."
   },
   "roadside": {
     "eyebrow": "Roadside help",

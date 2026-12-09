@@ -77,7 +77,7 @@ export async function publishedMechanicMode(): Promise<MechanicModeView> {
   if (DATA_MODE !== 'api')
     return {
       enabled: process.env.MECHANIC_MODE_DEMO !== 'off',
-      landing: process.env.MECHANIC_LANDING_DEMO === 'home' ? 'home' : 'network',
+      landing: process.env.MECHANIC_LANDING_DEMO === 'network' ? 'network' : 'home',
     };
   return readMechanicMode(await readJson('/v1/site/mechanic-mode', {}, 'site-layout'));
 }

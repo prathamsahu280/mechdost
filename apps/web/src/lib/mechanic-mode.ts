@@ -29,8 +29,8 @@ export function mechanicModeOn(): boolean {
 
 /** Browser: where a mechanic lands after sign-in (admin `auth.mechanic_landing_network`). */
 export function landingSetting(): MechanicLanding {
-  if (typeof document === 'undefined') return 'network';
-  return document.documentElement.getAttribute('data-mx-landing') === 'home' ? 'home' : 'network';
+  if (typeof document === 'undefined') return 'home';
+  return document.documentElement.getAttribute('data-mx-landing') === 'network' ? 'network' : 'home';
 }
 
 /** Mechanic mode applies to this viewer: the switch is on and their kinds hold `mechanic`. */

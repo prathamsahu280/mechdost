@@ -57,12 +57,12 @@ test.describe('mechanic mode: everyone else is unchanged', () => {
 });
 
 test.describe('mechanic mode: the demo mechanic', () => {
-  test('lands on उस्ताद अड्डा, sees the mechanic chrome and the counter; hidden pages still open', async ({
+  test('lands on the site home, sees the mechanic chrome and the counter; hidden pages still open', async ({
     page,
     isMobile,
   }) => {
     await signIn(page, MECHANIC);
-    await expect(page).toHaveURL(/\/ustaad$/);
+    await expect(page).toHaveURL((u) => u.pathname === '/');
 
     await page.goto('/');
     if (isMobile) {

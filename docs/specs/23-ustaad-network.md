@@ -312,7 +312,7 @@ workshop portal Today card is removed, and the header search and assistant never
 workshop account (`canSeeDestination`, `canOfferPage`). Click ids: spec 12. This replaces the
 § 4a rule that the main site makes "no mention of the network" during `off`/`staff_preview` (decision 2026-11-30).
 
-### 4c. Mechanic mode: a mechanic login sees a mechanic site (founder 2026-12-08; **B chosen 2026-12-09, polish**; default off)
+### 4c. Mechanic mode: a mechanic login sees a mechanic site (founder 2026-12-08; **B chosen and approved 2026-12-09; ON by default, lands on the site home**)
 
 Founder 2026-12-08: "make mechanic login be more prominent that its mechanic like we dont need to show them workshops
 and for business page and think more what else can we do"; "only for the mechanic logins"; "all approved mechanics get
@@ -325,8 +325,8 @@ the mechanic network". Plan: `plans/2026-12-08-mechanic-experience.md` (session 
   (`lib/mechanic-approval.ts`: only while the switch is on, real sign-in only, customer or workshop accounts without the
   kind, once per tab and at sign-in with a 1.5 s cap), which adds the kind to the browser copy of the account
   (`markMechanicApproved`). Customers, shops, workshops, delivery agents, staff and signed-out visitors: no change.
-- **Switches (rule 8).** `site.mechanic_mode` (boolean, default **off**, global) and `auth.mechanic_landing_network`
-  (default on = land on `/ustaad`; off = site home), Admin → Settings → Store. Public `GET /v1/site/mechanic-mode` →
+- **Switches (rule 8).** `site.mechanic_mode` (boolean, default **on** since 2026-12-09, global) and `auth.mechanic_landing_network`
+  (default **off** since 2026-12-09 = land on the site home with the Mechanic counter; on = land on `/ustaad`; a return link always wins), Admin → Settings → Store. Public `GET /v1/site/mechanic-mode` →
   `{ enabled, landing }` (no sign-in, cacheable 60 s / CDN 300 s); saving either refreshes the `site-layout` tag. The
   browser demo has no API: on unless `MECHANIC_MODE_DEMO=off`.
 - **How.** The locale layout writes `<html data-mx data-mx-landing>`; CSS (globals.css "Mechanic mode") keys
@@ -368,7 +368,7 @@ mechanic, path}`, `mechanic_mode_viewed {state, path}` (once per tab).
   `apps/api/test/site-mechanic-mode.test.ts` (public read, save refreshes, global only), `apps/web/e2e/mechanic-mode.spec.ts`
   (signed out / customer / shop / workshop unchanged; mechanic swaps, landing, counter, chip, menu, Hindi;
   hidden pages open by URL and footer).
-- **Open (queued, Q-MX-2..4).** Landing network or home; level chip on phones; production rollout (turn on after the founder's review of the polished look). Q-MX-1 (variant) is closed: B.
+- **Founder approval 2026-12-09:** "it does look good u can ship it but they wont directly land on mechanic network no". So the production defaults are mechanic mode ON and landing on the site home (Q-MX-1 and Q-MX-2 closed). Still open: Q-MX-3 (chip on phones, built as yes) and the Q-USTAAD-WS-1 cleanup SQL review (Q-MX-4, see questions).
 
 ## 5. Screens (mobile first; route group `apps/web/src/app/[locale]/ustaad/`)
 

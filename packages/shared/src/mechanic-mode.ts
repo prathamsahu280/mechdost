@@ -27,7 +27,7 @@ export interface MechanicModeView {
   landing: MechanicLanding;
 }
 
-export const MECHANIC_MODE_OFF: MechanicModeView = { enabled: false, landing: 'network' };
+export const MECHANIC_MODE_OFF: MechanicModeView = { enabled: false, landing: 'home' };
 
 /** A public answer (or anything else) as a view; malformed = off, so a broken answer never changes the site. */
 export function readMechanicMode(body: unknown): MechanicModeView {
@@ -35,6 +35,6 @@ export function readMechanicMode(body: unknown): MechanicModeView {
   const b = body as Record<string, unknown>;
   return {
     enabled: b.enabled === true,
-    landing: b.landing === 'home' ? 'home' : 'network',
+    landing: b.landing === 'network' ? 'network' : 'home',
   };
 }

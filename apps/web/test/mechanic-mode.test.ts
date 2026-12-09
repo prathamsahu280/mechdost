@@ -57,9 +57,12 @@ describe('mechanic mode: who gets it', () => {
 
 describe('mechanic mode: settings and attributes', () => {
   it('a malformed or missing answer is off (today’s site)', () => {
-    expect(readMechanicMode(null)).toEqual({ enabled: false, landing: 'network' });
-    expect(readMechanicMode({ enabled: 'yes' })).toEqual({ enabled: false, landing: 'network' });
-    expect(readMechanicMode({ enabled: true, landing: 'home' })).toEqual({ enabled: true, landing: 'home' });
+    expect(readMechanicMode(null)).toEqual({ enabled: false, landing: 'home' });
+    expect(readMechanicMode({ enabled: 'yes' })).toEqual({ enabled: false, landing: 'home' });
+    expect(readMechanicMode({ enabled: true, landing: 'network' })).toEqual({
+      enabled: true,
+      landing: 'network',
+    });
   });
 
   it('writes data-mx only when on', () => {

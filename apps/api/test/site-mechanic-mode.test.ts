@@ -54,33 +54,33 @@ async function makeAdmin() {
 }
 
 describe('site mechanic mode', () => {
-  it('is off by default, lands on the network, public and cacheable', async () => {
+  it('is on by default, lands on the site home, public and cacheable', async () => {
     const res = await ctx.app.request('/v1/site/mechanic-mode');
     expect(res.status).toBe(200);
     expect(res.headers.get('cache-control')).toContain('public');
-    expect(await res.json()).toEqual({ enabled: false, landing: 'network' });
+    expect(await res.json()).toEqual({ enabled: true, landing: 'home' });
   });
 
-  it('the admin turns it on and picks the home landing; each save refreshes the website cache', async () => {
+  it('the admin turns it off and picks the network landing; each save refreshes the website cache', async () => {
     const headers = await admin();
     const on = await ctx.app.request('/v1/admin/settings/site.mechanic_mode', {
       method: 'PUT',
       headers,
-      body: JSON.stringify({ city: null, value: true, version: null }),
+      body: JSON.stringify({ city: null, value: false, version: null }),
     });
     expect(on.status).toBe(200);
     expect(refreshed.at(-1)).toEqual(['site-layout']);
     refreshed.length = 0;
-    const home = await ctx.app.request('/v1/admin/settings/auth.mechanic_landing_network', {
+    const network = await ctx.app.request('/v1/admin/settings/auth.mechanic_landing_network', {
       method: 'PUT',
       headers,
-      body: JSON.stringify({ city: null, value: false, version: null }),
+      body: JSON.stringify({ city: null, value: true, version: null }),
     });
-    expect(home.status).toBe(200);
+    expect(network.status).toBe(200);
     expect(refreshed.at(-1)).toEqual(['site-layout']);
     expect(await (await ctx.app.request('/v1/site/mechanic-mode')).json()).toEqual({
-      enabled: true,
-      landing: 'home',
+      enabled: false,
+      landing: 'network',
     });
   });
 
