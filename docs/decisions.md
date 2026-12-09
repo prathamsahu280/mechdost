@@ -6105,3 +6105,10 @@ response cache" has the endpoint, TTL and invalidation tables):
 - The two 400s in the live log could not be reproduced: the web payload (every vehicle x work pair, radius, years 0 and
   60, note empty or present) always parses with the API schema (`apps/web/test/mechanic-apply.test.ts`); PIN not served
   is 422, not 400.
+
+## 2026-12-09 - Worker sweeps never pass an unchecked row field on, and each row is its own try
+
+Live 2026-12-08/09: `assignment_expiry_failed` and `pause_resume_failed` with postgres.js `UNDEFINED_VALUE`. The pause sweep had no per-row
+try, so one bad row stopped every shop behind it (a paused shop would not resume); the assignment sweep already isolated rows. Both now
+check the row field (id, version) before the next query, report the failing row id (or its column names when the id is missing; never
+personal data) and carry on; the next run reads the row again. `resumeEndedPauses(db, now, onError)` keeps returning the count.

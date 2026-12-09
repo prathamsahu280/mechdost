@@ -115,6 +115,82 @@ describe('resumeEndedPauses', () => {
   });
 });
 
+describe('resumeEndedPauses isolates failures (live 2026-12-09, UNDEFINED_VALUE)', () => {
+  it('a shop whose resume throws is reported and the next shop still resumes', async () => {
+    const bad = await shop('Bad Row Pause');
+    const good = await shop('Good Row Pause');
+    const now = new Date('2026-11-22T10:00:00Z');
+    for (const id of [bad, good])
+      await setShopStanding(t(), {
+        shopId: id,
+        to: 'paused',
+        reason: 'Stock audit this week',
+        staffUserId: staff,
+        expectedVersion: await version(id),
+        pausedUntil: new Date('2026-11-22T09:00:00Z'),
+      });
+    let calls = 0;
+    const flaky = new Proxy(db, {
+      get(target, prop, receiver) {
+        if (prop === 'transaction')
+          return (fn: never) => {
+            calls += 1;
+            if (calls === 1)
+              return Promise.reject(
+                Object.assign(new Error('Undefined values are not allowed'), { code: 'UNDEFINED_VALUE' }),
+              );
+            return (target.transaction as (f: never) => Promise<unknown>)(fn);
+          };
+        return Reflect.get(target, prop, receiver) as unknown;
+      },
+    }) as unknown as Tx;
+    const errors: (string | null)[] = [];
+    expect(await resumeEndedPauses(flaky, now, (id) => errors.push(id))).toBeGreaterThanOrEqual(1);
+    expect(errors).toHaveLength(1);
+    // The failed shop is picked up by the next run.
+    expect(await resumeEndedPauses(t(), now)).toBeGreaterThanOrEqual(1);
+    expect([await status(bad), await status(good)]).toEqual(['approved', 'approved']);
+  });
+
+  it('a row without id or version never reaches the update', async () => {
+    const real = await shop('Real Row Pause');
+    const now = new Date('2026-11-23T10:00:00Z');
+    await setShopStanding(t(), {
+      shopId: real,
+      to: 'paused',
+      reason: 'Stock audit this week',
+      staffUserId: staff,
+      expectedVersion: await version(real),
+      pausedUntil: new Date('2026-11-23T09:00:00Z'),
+    });
+    const broken = new Proxy(db, {
+      get(target, prop, receiver) {
+        if (prop === 'select')
+          return (...a: never[]) => {
+            const q = (
+              target.select as (...x: never[]) => {
+                from: (t: unknown) => { where: (w: unknown) => Promise<unknown[]> };
+              }
+            )(...a);
+            return {
+              from: (tbl: unknown) => ({
+                where: async (w: unknown) => [
+                  { id: undefined, version: undefined, by: null },
+                  ...(await q.from(tbl).where(w)),
+                ],
+              }),
+            };
+          };
+        return Reflect.get(target, prop, receiver) as unknown;
+      },
+    }) as unknown as Tx;
+    const errors: (string | null)[] = [];
+    expect(await resumeEndedPauses(broken, now, (id) => errors.push(id))).toBeGreaterThanOrEqual(1); // earlier tests' shops end too
+    expect(errors).toEqual([null]);
+    expect(await status(real)).toBe('approved');
+  });
+});
+
 describe('counterfeit_confirmed (the "genuine parts only" clause, 2026-11-15)', () => {
   it('suspends a shop with the code, which is kept in its history', async () => {
     const id = await shop('Fake Parts Seller');
