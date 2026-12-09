@@ -8,7 +8,7 @@ import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { and, eq, sql } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import type { ShopHours } from '@mechdost/shared/shop-hours';
 import { seedRaipurDemo, type DemoFixture } from '../src/demo-seed';
 import { loadKeyring } from '../src/crypto';

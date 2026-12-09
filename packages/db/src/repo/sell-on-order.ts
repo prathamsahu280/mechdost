@@ -31,7 +31,9 @@ const DAYS_MAX_DEFAULT = OPERATIONAL_SETTINGS['catalogue.sell_on_order_days_max'
 const SHIPPING_DEFAULT = OPERATIONAL_SETTINGS['partners.default_shipping_paise'].default;
 
 /** Drop the cached answer after an admin edit made in this process (other processes follow within 30 s). */
-export const forgetSellOnOrderSettings = (): void => forgetLookups(CACHE);
+export function forgetSellOnOrderSettings(): void {
+  forgetLookups(CACHE);
+}
 
 function intOf(v: unknown, fallback: number): number {
   return typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 ? v : fallback;
@@ -50,9 +52,9 @@ export function sellOnOrderSettings(db: Tx, cityId: string): Promise<SellOnOrder
     const flag = pick('catalogue.sell_on_order_enabled');
     const min = intOf(pick('catalogue.sell_on_order_days_min'), DAYS_MIN_DEFAULT);
     const max = intOf(pick('catalogue.sell_on_order_days_max'), DAYS_MAX_DEFAULT);
-    const reg = OPERATIONAL_SETTINGS['catalogue.sell_on_order_enabled'];
+    const defaultOn = OPERATIONAL_SETTINGS['catalogue.sell_on_order_enabled'].default;
     return {
-      enabled: typeof flag === 'boolean' ? flag : reg.kind === 'boolean' && reg.default,
+      enabled: typeof flag === 'boolean' ? flag : defaultOn,
       daysMin: Math.max(1, min),
       daysMax: Math.max(1, min, max),
       shippingPaise: intOf(pick('partners.default_shipping_paise'), SHIPPING_DEFAULT),

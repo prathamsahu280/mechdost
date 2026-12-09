@@ -166,7 +166,7 @@ export async function listRoutingQueue(
         select s.name as shop_name, s.name_hi as shop_name_hi, a.expires_at from order_assignments a
         join shops s on s.id = a.shop_id where a.order_id = o.id and a.status = 'offered' limit 1) cur on true
       where o.status in (${statuses}) and ${inScope(scope)} and ${after}
-        and ${opts.sellOnOrder == null ? sql`true` : sql`o.sell_on_order = ${opts.sellOnOrder}`}
+        and ${opts.sellOnOrder === null || opts.sellOnOrder === undefined ? sql`true` : sql`o.sell_on_order = ${opts.sellOnOrder}`}
         and exists (select 1 from order_groups g where g.id = o.group_id
           and (g.payment_method = 'cod' or g.payment_status in ('paid', 'partially_refunded', 'refunded')))
       order by o.placed_at, o.id

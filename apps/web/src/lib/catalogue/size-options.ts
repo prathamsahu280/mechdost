@@ -47,7 +47,7 @@ export function sizeOptions(variants: readonly VariantView[], text: SizeText): S
           : v.leadDays !== null
             ? text.delivery(v.leadDays)
             : null,
-      onOrder: hasPrice && v.onOrder != null,
+      onOrder: hasPrice && v.onOrder !== undefined && v.onOrder !== null,
       askHref: text.askHref(v.label),
     };
   });

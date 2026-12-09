@@ -808,7 +808,7 @@
     "emptyBody": "Add oils, batteries, tyres and more. MechDost confirms your order before it ships.",
     "emptyCategories": "Or start with a category",
     "freeDeliveryGroupHint": "Free delivery on this part of your order at {amount} or more.",
-    "sellOnOrderNote": "Some items are ordered for you: we confirm a shop first, then ship. Usually up to {days} days.",
+    "sellOnOrderNote": "Some items are ordered for you: we confirm them first, then ship. Usually up to {days} days.",
     "size": "Size"
   },
   "checkout": {
