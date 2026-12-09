@@ -1,3 +1,11 @@
+## 2026-12-09 - Shop bulk-list tool (builder, branch `worktree-agent-aa71231922a1d991a`; not pushed)
+
+`pnpm db:shop:bulk-list` (packages/db/scripts/shop-bulk-list.ts, repo `shop-bulk-list.ts`, test `shop-bulk-list.test.ts`):
+lists a shop's offers from the price sheet CSVs at the sheet price, stock 9999, through `saveShopOffer`. Dry run by default.
+Findings: a pending shop goes live automatically (`maybeGoLive`) once it has an active offer, an active PIN and (if the
+setting is on) the agreement; the application's ticked products never become offers by design. Runbook
+`docs/runbooks/shop-bulk-list.md`, decision 2026-12-09. The lead runs it against prod (nothing touched here).
+
 ## 2026-12-09 01:00 IST - LIVE: egress pass 3 + WhatsApp search fix (269d8f88)
 
 Deployed 269d8f88 (CI + Deploy green, checked live): public API cache on (public_cache log: hits rising, 0 Redis

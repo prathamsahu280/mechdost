@@ -6218,3 +6218,14 @@ form never reaches the server. Decisions:
 - **New gates:** `apps/api/test/minimal-body-sweep.test.ts` (every mutating OpenAPI route, minimal body from the schema,
   anonymous + customer + super admin, never 500), `form-options-match-api.test.ts` (web option lists vs API enums),
   `version-cap.test.ts`, `reject-nul.test.ts`, `rate-limit-refund.test.ts`.
+
+## 2026-12-09 - Not tracking stock yet: bulk-listed offers carry 9999 on hand
+
+Founder: "we wont maintain stocks as of yet, we can just enable infinite selling"; shop price "same as the sheet's website
+price". New tool `pnpm db:shop:bulk-list` lists every priced SKU of the price sheet as an active offer of one shop
+(`saveShopOffer` as staff: MRP rule, audit, compare-and-set) with `on_hand = 9999` (practical infinity; the API ceiling
+is 100,000). Stock integrity rules are unchanged: reserve and decrement still run, `reserved` is never touched, the CHECKs
+hold; 9999 simply never runs out in practice. A shop that later tracks stock sets real counts in its portal. `saveShopOffer`
+gained `goLive?: boolean` (default true, as before) so the tool does not flip the shop's status by itself; `--go-live` asks
+for the normal one-time pending -> approved check. Cost if wrong: an item can be oversold beyond real stock; the shop
+declines or the order is rerouted by the normal flow. Runbook: `docs/runbooks/shop-bulk-list.md`.
