@@ -2725,7 +2725,7 @@
     "appProductCount": "{count, plural, one {# उत्पाद} other {# उत्पाद}}",
     "appProductsTitle": "{count, plural, one {चुना हुआ उत्पाद (#)} other {चुने हुए उत्पाद (#)}}",
     "appProductMorePacks": "{count, plural, one {+# और पैक} other {+# और पैक}}",
-    "appProductMrp": "MRP {price}",
+    "appProductMrp": "एमआरपी {price}",
     "appProductNoMrp": "MRP तय नहीं",
     "appProductsShowAll": "सभी {count} दिखाएँ",
     "appProductsShowLess": "कम दिखाएँ",
