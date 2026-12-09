@@ -16,7 +16,7 @@ import {
 } from '@mechdost/shared/support-guest';
 import { ApiError } from '../errors';
 import { log, safeError } from '../logger';
-import { enforceRate, rateLimit } from '../middleware/rate-limit';
+import { enforceRate, enforceRateRefundable, rateLimit } from '../middleware/rate-limit';
 import type { RateRule } from '../rate-limit/limiter';
 import type { AppDeps, AppEnv } from '../types';
 import { validationHook } from '../validation';
@@ -147,14 +147,15 @@ export function supportGuestRoutes(deps: AppDeps) {
     .openapi(createTicket, async (c) => {
       const b = c.req.valid('json');
       await human(c, b.turnstileToken);
-      await enforceRate(c, deps.rateLimiter, CREATE_PER_PHONE, phoneKey(b.phone), 1);
-      const made = await createGuestTicket(deps.db, {
-        name: b.name,
-        phone: b.phone,
-        kind: b.kind,
-        body: b.body,
-        defaultCityCode: deps.config.defaultCityCode,
-      });
+      const made = await enforceRateRefundable(c, deps.rateLimiter, CREATE_PER_PHONE, phoneKey(b.phone), () =>
+        createGuestTicket(deps.db, {
+          name: b.name,
+          phone: b.phone,
+          kind: b.kind,
+          body: b.body,
+          defaultCityCode: deps.config.defaultCityCode,
+        }),
+      );
       return c.json(made, 201);
     })
     .openapi(lookup, async (c) => {

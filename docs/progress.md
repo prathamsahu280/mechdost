@@ -3156,3 +3156,10 @@ Cause and rulings in decision 2026-12-09 "Cart: quantity stops at stock". Server
 returns per-line status; the cart page lists every line (Only N available / No longer available), blocks checkout until
 fixed; badge and page share `cartUnitCount`; product page message en + hi. Tests in db, api, web. No migration. Founder's
 live cart self-corrects after deploy (next sync adopts the capped server cart, or one tap on "Reduce to 2").
+
+## 2026-12-09 - Audit follow-up builder (branch `worktree-agent-acac34b0a65b80586`, not pushed)
+
+Fixed from the audit: workshop form honest in real mode (C2), rate-limit refunds (H3), Ustaad leave under a restriction
+(H4), support "Account deletion" option (H5), pg codes to 422 (H6), version cap, NUL guard, garage dates, checkout and
+delivery messages. Gates added: minimal-body sweep, form-options-match-API. Decision "Audit ... 500 class closed" in
+`docs/decisions.md`. Open: Q111 (workshop application API), follow-ups in `docs/questions-for-user.md`.

@@ -23,7 +23,7 @@ import type { SessionCache } from '../auth/session-cache';
 import { ApiError } from '../errors';
 import { ensureBillRazorpayOrder } from '../payments/service';
 import { authenticate, requireCustomerVerified, requirePermission } from '../middleware/auth';
-import { rateLimit, RATE_RULES } from '../middleware/rate-limit';
+import { rateLimit, rateLimitRefunding, RATE_RULES } from '../middleware/rate-limit';
 import type { RateRule } from '../rate-limit/limiter';
 import type { AppDeps, AppEnv } from '../types';
 import { validationHook } from '../validation';
@@ -195,7 +195,7 @@ export function serviceRequestRoutes(deps: AppDeps, cache: SessionCache) {
   app.on(
     'POST',
     '/service-requests',
-    rateLimit(deps.rateLimiter, SERVICE_CREATE_RATE, (c) => c.get('auth').user.id),
+    rateLimitRefunding(deps.rateLimiter, SERVICE_CREATE_RATE, (c) => c.get('auth').user.id),
   );
   app.on(
     'POST',

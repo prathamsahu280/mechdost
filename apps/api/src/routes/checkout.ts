@@ -1,3 +1,4 @@
+import { VersionInt } from '@mechdost/shared/version';
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
 import {
   CART_MAX_LINES,
@@ -342,7 +343,7 @@ const cancel = createRoute({
       content: {
         'application/json': {
           schema: z
-            .object({ reasonCode: z.enum(PERSON_CANCEL_REASONS), version: z.number().int().min(1) })
+            .object({ reasonCode: z.enum(PERSON_CANCEL_REASONS), version: VersionInt })
             .strict()
             .openapi('CancelMyOrder'),
         },

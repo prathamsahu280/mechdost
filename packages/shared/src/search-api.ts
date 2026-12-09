@@ -1,3 +1,4 @@
+import { VersionInt } from './version';
 import { z } from 'zod';
 import { SEARCH_VOCAB_KINDS, SEARCH_VOCAB_LOCALES } from './search/vocab';
 
@@ -59,6 +60,4 @@ export const NewSearchSynonymSchema = z
   .strict();
 export type NewSearchSynonym = z.infer<typeof NewSearchSynonymSchema>;
 
-export const SetSynonymActiveSchema = z
-  .object({ version: z.number().int().min(1), active: z.boolean() })
-  .strict();
+export const SetSynonymActiveSchema = z.object({ version: VersionInt, active: z.boolean() }).strict();

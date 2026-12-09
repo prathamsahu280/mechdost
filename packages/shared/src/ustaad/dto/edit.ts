@@ -4,6 +4,7 @@
  * pass the same first-pass screen as a new post. Strict at the boundary (SR-5): status, counts, author and media are
  * never accepted. `version` is the version the member was looking at: a stale edit gets 409 and the screen reloads.
  */
+import { VersionInt } from '../../version';
 import { z } from 'zod';
 import { CORRECTION_APPLIED } from '../codes';
 import { PostMediaViewDto } from './feed';
@@ -12,7 +13,7 @@ export const USTAAD_EDITABLE_KINDS = ['post', 'question', 'answer'] as const;
 export type UstaadEditableKind = (typeof USTAAD_EDITABLE_KINDS)[number];
 
 const text = (max: number) => z.string().trim().min(1).max(max);
-const version = z.number().int().min(1);
+const version = VersionInt;
 const correction = {
   bodyOriginal: text(3000).optional(),
   correction: z.enum(CORRECTION_APPLIED).default('none'),

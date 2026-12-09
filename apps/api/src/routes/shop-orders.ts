@@ -1,3 +1,4 @@
+import { VersionInt } from '@mechdost/shared/version';
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
 import type { Context } from 'hono';
 import {
@@ -128,13 +129,13 @@ const decline = createRoute({
 
 const Advance = z
   .discriminatedUnion('to', [
-    z.object({ to: z.literal('packed'), version: z.number().int().min(1) }).strict(),
+    z.object({ to: z.literal('packed'), version: VersionInt }).strict(),
     // Agent-delivered orders (spec 24): packed ? ready for pickup (a delivery job opens; the pickup code is shown).
-    z.object({ to: z.literal('ready_for_pickup'), version: z.number().int().min(1) }).strict(),
+    z.object({ to: z.literal('ready_for_pickup'), version: VersionInt }).strict(),
     z
       .object({
         to: z.literal('shipped'),
-        version: z.number().int().min(1),
+        version: VersionInt,
         mode: z.enum(['own', 'courier']),
         courier: z.string().trim().min(2).max(60).nullable().optional(),
         awb: z
@@ -148,7 +149,7 @@ const Advance = z
     z
       .object({
         to: z.literal('out_for_delivery'),
-        version: z.number().int().min(1),
+        version: VersionInt,
         handOverOwn: z.boolean().optional(),
       })
       .strict(),
@@ -175,7 +176,7 @@ const deliver = createRoute({
     params: z.object({ code: OrderCode }),
     body: body(
       z
-        .object({ deliveryCode: z.string().regex(/^\d{4}$/), version: z.number().int().min(1) })
+        .object({ deliveryCode: z.string().regex(/^\d{4}$/), version: VersionInt })
         .strict()
         .openapi('DeliverShopOrder'),
     ),
@@ -208,7 +209,7 @@ const giveUp = createRoute({
         .object({
           reasonCode: z.enum(ASSIGNMENT_GIVE_UP_REASONS),
           note: z.string().trim().min(1).max(300).nullable().optional(),
-          version: z.number().int().min(1),
+          version: VersionInt,
         })
         .strict()
         .openapi('GiveUpShopOrder'),

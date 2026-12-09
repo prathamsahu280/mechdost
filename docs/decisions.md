@@ -6182,3 +6182,39 @@ Rulings:
 
 Self-heal for carts already above stock: the next sync adopts the server cart; the cart page shows the line as "Only N
 available" with one tap to reduce. Nothing needs a data fix.
+
+## 2026-12-09 - Audit "why is this happening in prod": 500 class closed, workshop form honest, refunds on rate limits
+
+Founder: "audit for more such errors mate like why is this happening in prod" (after the mechanic application 500).
+Static audit of every mutating route found one class: an optional value zod accepts hits a NOT NULL or CHECK (500), or a
+form never reaches the server. Decisions:
+
+- **Workshop (garage) application in real mode (Q111 stays open).** The form wrote to the browser demo store, so people saw
+  "received" and staff got nothing. With `NEXT_PUBLIC_AUTH_MODE=firebase` the page now shows a hand-off to MechDost
+  support: WhatsApp (drafted message) and a call, en + hi, click ids `partner_application_garage_whatsapp` / `_call`. The
+  number comes from `lib/site.ts` (`site.supportPhoneE164`), the one place the contact facts live until the admin
+  settings table holds them (no support-phone setting exists yet; hard rule 8 follow-up). The demo form stays for demos.
+  The real `POST` for workshops is still to build (spec 07, Q111).
+- **Rate limits refund failed attempts.** New `rateLimitRefunding` (middleware) and `enforceRateRefundable` (in handler)
+  in `apps/api/src/middleware/rate-limit.ts`: a 4xx or 5xx answer gives the unit back. Applied to Ustaad join, posts,
+  stories, comments, reports, media; seller phone, fleet phone, trade/fleet per account, delivery agent per user and per
+  email, guest ticket per phone, service-request and roadside create, mechanic apply. **Kept as they were (a failure must
+  count):** sign-in, OTP and password attempts, guest-code lookups (`ACCESS_PER_CODE`), invite redemption, every per-IP
+  limit on public forms (`APPLY_PER_IP`, `FLEET_PER_IP`, guest create per IP: they bound bot traffic that fails Turnstile),
+  and the global per-user and per-IP API limits.
+- **Leaving the Mechanic Network under a timed restriction** (was a 500, CHECK `restricted_until` null unless restricted):
+  leaving is allowed (a member may always withdraw, DPDP); `restricted_until` is cleared on leave and written into the
+  `left` event (`restricted_until`), and a rejoin restores `restricted` with the same end date (or `active` once it has
+  passed). Leaving never shortens a sanction (spec 23, security review 2026-11-26 rule kept).
+- **Support form** no longer offers "Account deletion" (it has its own route): `supportFormKinds()` in shared.
+- **Database input errors are 422, not 500.** `apps/api/src/errors.ts` maps Postgres 23514, 23502, 23503, 22003, 22021,
+  22008 to 422 `INVALID_INPUT` with a generic message (no constraint names) and still logs `unmapped_db_input_error` and
+  reports to Sentry, because each one is a missing validation.
+- **Central input guards.** `VersionInt` (1 to 2147483647) for every client-sent `version`; a NUL character in a JSON
+  body or `%00` in the URL is a 422 at the edge (skips routes with their own body limit, never buffers an unbounded body);
+  garage ISO dates must exist (`2026-02-31` refused).
+- **Web messages:** checkout contact name max 80 (as the API); checkout shows rate-limited / invalid-details / PIN-not-served
+  messages; the delivery agent form shows PHONE_NOT_VERIFIED, ALREADY_AGENT and bad-field messages (en + hi).
+- **New gates:** `apps/api/test/minimal-body-sweep.test.ts` (every mutating OpenAPI route, minimal body from the schema,
+  anonymous + customer + super admin, never 500), `form-options-match-api.test.ts` (web option lists vs API enums),
+  `version-cap.test.ts`, `reject-nul.test.ts`, `rate-limit-refund.test.ts`.

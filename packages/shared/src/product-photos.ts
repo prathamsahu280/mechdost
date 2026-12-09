@@ -4,6 +4,7 @@
  * id alone: `/v1/product-photos/{id}/{width}` where the width is one of the four stored variants. No storage key or
  * bucket name ever appears here.
  */
+import { VersionInt } from './version';
 import { z } from 'zod';
 
 /** At most this many photos per product (live rows, pending and approved together). */
@@ -130,7 +131,7 @@ export const AdminProductPhotosDto = z.object({
 export const PhotoOrderBody = z.object({ ids: z.array(z.uuid()).min(1).max(PRODUCT_PHOTO_MAX) }).strict();
 export const PhotoRejectBody = z.object({ reasonCode: z.enum(PRODUCT_PHOTO_REJECT_REASONS) }).strict();
 export const PhotoPatchBody = z
-  .object({ version: z.number().int().min(1), alt: ProductPhotoAltSchema, altHi: ProductPhotoAltSchema })
+  .object({ version: VersionInt, alt: ProductPhotoAltSchema, altHi: ProductPhotoAltSchema })
   .strict();
 
 export const PhotoQueueDto = z.object({

@@ -2,6 +2,7 @@
  * Community manager console DTOs (spec 23 § 3, § 13; SR-18, SR-38; plan task G2). Strict bodies (no mass assignment).
  * Staff views carry handles, names, codes and counts, never a phone number, an email or an exact location.
  */
+import { VersionInt } from '../../version';
 import { z } from 'zod';
 import { REPORT_REASONS, USTAAD_UNBAN_REASONS } from '../codes';
 import { DM_READ_REASONS, ReportQueueItemDto } from './moderation';
@@ -9,7 +10,7 @@ import { OwnerLinkDto, VerificationQueueItemDto, VerificationViewDto } from './v
 
 export { OwnerLinkDto, VerificationViewDto };
 
-const version = z.number().int().min(1);
+const version = VersionInt;
 const note = z.string().trim().min(1).max(500);
 
 /** What the caller may do in the console (the API still checks every call; the UI only hides). */

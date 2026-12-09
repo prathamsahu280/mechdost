@@ -3,6 +3,7 @@
  * the API routes and the website (hard rule 4). Bodies are strict: no unknown field is accepted (no mass assignment);
  * city and state are never sent by the client, the server derives them from the PIN.
  */
+import { VersionInt } from './version';
 import { z } from 'zod';
 import {
   ADDRESS_LABELS,
@@ -28,7 +29,7 @@ import { cleanLine } from './text';
 import { VehiclePickIds } from './vehicle-catalogue-api';
 import { VEHICLE_TYPES } from './vehicles';
 
-const Version = z.number().int().min(1);
+const Version = VersionInt;
 /** Text is cleaned first, then length-checked: too long is refused, never silently cut. */
 const CLEAN_CAP = 1000;
 const line = (min: number, max: number) =>

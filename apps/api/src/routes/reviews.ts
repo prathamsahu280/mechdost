@@ -1,3 +1,4 @@
+import { VersionInt } from '@mechdost/shared/version';
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
 import {
   cityScopeFrom,
@@ -149,7 +150,7 @@ const Moderate = z
     to: z.enum(['approved', 'hidden']),
     reasonCode: z.enum(REVIEW_HIDE_REASONS).optional(),
     note: z.string().max(REVIEW_NOTE_MAX).optional(),
-    version: z.number().int().min(1),
+    version: VersionInt,
   })
   .strict()
   .openapi('ReviewModerate');

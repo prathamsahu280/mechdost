@@ -1,3 +1,4 @@
+import { VersionInt } from './version';
 import { z } from 'zod';
 import { VEHICLE_SEGMENTS } from './vehicle-segments';
 
@@ -40,7 +41,7 @@ export const AdminSegmentsSchema = z.object({ segments: z.array(AdminSegmentSche
 
 export const AdminSegmentPatchSchema = z
   .object({
-    version: z.number().int().min(1),
+    version: VersionInt,
     nameEn: z.string().trim().min(1).max(60).optional(),
     nameHi: z.string().trim().min(1).max(60).optional(),
     descriptionEn: z.string().trim().max(120).nullable().optional(),

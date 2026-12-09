@@ -4,6 +4,7 @@
  * (hard rule 4). Bodies are strict: no unknown field is accepted. This file never imports the notice texts (those
  * stay on the server), so the website can use it without pulling the locale files into a page.
  */
+import { VersionInt } from './version';
 import { z } from 'zod';
 
 export const NOTICE_CATEGORIES = ['transactional', 'promotional', 'reminders'] as const;
@@ -320,7 +321,7 @@ export const NoticeTemplateSaveDto = z
     title: z.string().max(200).nullable(),
     body: z.string().max(1000).nullable(),
     enabled: z.boolean(),
-    version: z.number().int().min(1).nullable(),
+    version: VersionInt.nullable(),
   })
   .strict();
 export const NoticeTemplateResetDto = z
@@ -328,7 +329,7 @@ export const NoticeTemplateResetDto = z
     key: z.string().min(1).max(64),
     channel: ChannelEnum,
     locale: Lang,
-    version: z.number().int().min(1),
+    version: VersionInt,
   })
   .strict();
 

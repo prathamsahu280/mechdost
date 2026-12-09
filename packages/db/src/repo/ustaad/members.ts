@@ -168,9 +168,12 @@ async function revokeMechanic(tx: Tx, userId: string): Promise<void> {
  * `active` or `restricted` can leave (banned members cannot); anything unexpected restores `restricted`, never
  * a cleaner standing.
  */
-async function statusBeforeLeaving(tx: Tx, memberId: string): Promise<'active' | 'restricted'> {
+async function statusBeforeLeaving(
+  tx: Tx,
+  memberId: string,
+): Promise<{ status: 'active' | 'restricted'; restrictedUntil: Date | null }> {
   const [last] = await tx
-    .select({ fromStatus: ustaadEvents.fromStatus })
+    .select({ fromStatus: ustaadEvents.fromStatus, props: ustaadEvents.props })
     .from(ustaadEvents)
     .where(
       and(
@@ -181,7 +184,13 @@ async function statusBeforeLeaving(tx: Tx, memberId: string): Promise<'active' |
     )
     .orderBy(desc(ustaadEvents.occurredAt), desc(ustaadEvents.id))
     .limit(1);
-  return last?.fromStatus === 'active' ? 'active' : 'restricted';
+  if (last?.fromStatus === 'active') return { status: 'active', restrictedUntil: null };
+  // A timed restriction keeps its end date through leaving (the column must be null while the member is `left`, so
+  // the date rides in the `left` event); once the date has passed, rejoining is a normal active membership.
+  const raw = (last?.props as { restricted_until?: unknown } | undefined)?.restricted_until;
+  const until = typeof raw === 'string' ? new Date(raw) : null;
+  if (until && until.getTime() <= Date.now()) return { status: 'active', restrictedUntil: null };
+  return { status: 'restricted', restrictedUntil: until };
 }
 
 export interface JoinContext {
@@ -257,7 +266,8 @@ export async function joinUstaad(
         .update(ustaadMembers)
         .set({
           ...profile,
-          status: standing,
+          status: standing.status,
+          restrictedUntil: standing.restrictedUntil,
           leftAt: null,
           verificationState: keepVerification ? existing.verificationState : verificationState,
           lastActiveAt: new Date(),
@@ -346,7 +356,9 @@ export async function leaveUstaad(db: Tx, actor: { userId: string }): Promise<vo
       throw new ForbiddenError('This account cannot use the network', 'USTAAD_BANNED');
     const [row] = await tx
       .update(ustaadMembers)
-      .set({ status: 'left', leftAt: new Date() })
+      // `restricted_until` must be null unless restricted (CHECK): the date moves to the event and comes back on rejoin
+      // (audit 2026-12-09, H4: leaving under a timed restriction was a 500).
+      .set({ status: 'left', leftAt: new Date(), restrictedUntil: null })
       .where(and(eq(ustaadMembers.id, existing.id), eq(ustaadMembers.version, existing.version)))
       .returning({ id: ustaadMembers.id });
     if (!row) throw new ConflictError('Your membership changed meanwhile; try again', 'STALE_MEMBER');
@@ -369,6 +381,7 @@ export async function leaveUstaad(db: Tx, actor: { userId: string }): Promise<vo
         actorId: actor.userId,
         actorRole: 'member',
         cityId: existing.cityId,
+        props: { restricted_until: existing.restrictedUntil?.toISOString() ?? null },
       },
       { name: 'ustaad_left', memberId: existing.id, userId: actor.userId, props: { memberId: existing.id } },
     );

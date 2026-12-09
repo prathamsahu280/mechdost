@@ -4,6 +4,7 @@
  * `apps/api/src/routes/admin-shops.ts`; repositories `packages/db/src/repo/shops-admin.ts`, `partners.ts`.
  * Loaded only by the API and by dynamically imported real-mode screens (JS budget, spec 16).
  */
+import { VersionInt } from './version';
 import { z } from 'zod';
 import { STAFF_STANDING_REASONS, PARTNER_STANDING_REASONS } from './partner-codes';
 import { isShopHours } from './shop-hours';
@@ -33,7 +34,7 @@ export const ShopHoursSchema = z
 /** Staff: edit a shop's profile. Only the fields sent change; `version` is the compare-and-set. */
 export const ShopProfilePatchSchema = z
   .object({
-    version: z.number().int().min(1),
+    version: VersionInt,
     name: text(2, 120).optional(),
     nameHi: text(2, 120).nullable().optional(),
     legalName: text(2, 160).nullable().optional(),
@@ -60,7 +61,7 @@ export const ShopCoverageRowSchema = z
 /** Staff: add or change PIN codes and remove others in one change (`version` = the shop's). */
 export const ShopCoverageSchema = z
   .object({
-    version: z.number().int().min(1),
+    version: VersionInt,
     upsert: z.array(ShopCoverageRowSchema).max(200),
     remove: z.array(z.string().regex(PINCODE_RE)).max(200),
   })
@@ -75,7 +76,7 @@ export const ShopStandingSchema = z
     note: text(5, 300),
     /** A pause may end by itself (Q28); ISO date-time, in the future. */
     pausedUntil: z.iso.datetime({ offset: true }).nullable().optional(),
-    version: z.number().int().min(1),
+    version: VersionInt,
   })
   .strict()
   .refine((b) => b.status === 'paused' || !b.pausedUntil, {
@@ -92,9 +93,7 @@ export const ShopMemberSchema = z
   .strict();
 
 /** The owner: set the shop's working hours. */
-export const OwnShopHoursSchema = z
-  .object({ version: z.number().int().min(1), hours: ShopHoursSchema })
-  .strict();
+export const OwnShopHoursSchema = z.object({ version: VersionInt, hours: ShopHoursSchema }).strict();
 
 /* ─────────────── Responses ─────────────── */
 

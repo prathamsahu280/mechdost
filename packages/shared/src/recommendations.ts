@@ -3,6 +3,7 @@
  * customers bought together in delivered orders (a nightly count, never personal data). Zod DTOs for the API and the
  * web; the numbers live in the Zod-free `./recommendation-limits` (re-exported here).
  */
+import { VersionInt } from './version';
 import { z } from 'zod';
 import { CatalogueCardSchema } from './catalogue';
 import { DEVANAGARI_RE } from './geo';
@@ -99,11 +100,11 @@ export type RecoRule = z.infer<typeof RecoRuleDto>;
 
 export const RecoRuleListDto = z.object({ rules: z.array(RecoRuleDto) });
 
-export const RecoRuleUpdateBodySchema = z
-  .object({ version: z.number().int().min(1), rule: RecoRuleInputSchema })
-  .strict();
+export const RecoRuleUpdateBodySchema = z.object({ version: VersionInt, rule: RecoRuleInputSchema }).strict();
 
-export const RecoRuleDeleteQuerySchema = z.object({ version: z.coerce.number().int().min(1) });
+export const RecoRuleDeleteQuerySchema = z.object({
+  version: z.coerce.number().int().min(1).max(2_147_483_647),
+});
 
 /** The category choices of the rule form (every visible category, flat). */
 export const RecoCategoryListDto = z.object({ categories: z.array(CategoryRef) });
