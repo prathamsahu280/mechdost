@@ -1,3 +1,17 @@
+## 2026-12-09 - Sell on order (builder, branch `worktree-agent-a8605edd2b8f6d1f5`; not pushed)
+
+Founder: 703 sheet rows refused as NO_SHOP → "just save them and start the selling"; "orderable now, admin finds a shop".
+Built (decision 2026-12-09 "Sell on order"; plan `docs/superpowers/plans/2026-12-09-sell-on-order.md`; specs 02, 03, 04, 08,
+12; runbook price-sheet-import): `setAdminPrice` saves NO_SHOP prices while `catalogue.sell_on_order_enabled` (default on) is
+on; the catalogue offer lateral gets an admin-price branch (`kind: on_order`, days promise from settings); `quoteInternal` /
+`placeOrder` make one unassigned sub-order (`orders.sell_on_order`, `order_items.sell_on_order`, migration **0151**) with no
+reservation; routing ranks by brand/category (`suggested`), admin may pick any other shop; accept takes the shop's per-unit
+price (`payouts:read`, never above the customer's, `SHOP_PRICE_*`); reject refunds as before. Admin: order tag + filter,
+Catalogue → Sell on order list, three settings. Web: product page/card/size picker text, checkout note, shop accept price
+form, analytics (`product_viewed`, `offerKind`, `sell_on_order_routed`, `sell_on_order_rejected_no_shop`). Questions Q-SOO-1..7
+queued with defaults. Next (lead): merge, deploy (migration 0151 first, then API + worker + web), re-run the founder's three
+CSVs (dry run first), check a real order through route → accept → deliver, and the shop accept form on a phone.
+
 ## 2026-12-08 - Egress pass 3: public API cache, website refresh on writes, bot report (builder, branch `worktree-agent-a1699b3e4a9575cf9`; not pushed)
 
 Founder items 1–3. Built (decision 2026-12-08 "Egress pass 3"; spec 16 "Public response cache"): shared Redis cache

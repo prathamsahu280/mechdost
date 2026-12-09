@@ -207,3 +207,17 @@ pickup with the code and a photo) out_for_delivery →(agent with the customer's
 A delivered part that earned MechDost Coins shows the Coins card (Delivered pill, balance, "On the way +N · usable from
 {date}") with the founder-approved Coins moment; `GET /v1/orders/{code}` carries `coinsEarned` per part, `coinBalance`
 and the admin switch `coinsMoment`. Rules and data: spec 20 "Coins moment on the order page".
+
+## Sell on order (2026-12-09, founder)
+
+A sub-order whose lines were sold from the admin price with no shop offer (`orders.sell_on_order`,
+`order_items.sell_on_order`; spec 03 "Sell on order"). It is created **unassigned** (`suggested_shop_id` null, status
+`placed`) and holds **no reservation**. Routing: same machine and queue (tag + filter "Sell on order"). Ranked shops =
+shops covering the PIN, approved and not busy, not already tried; `suggested` = lists the item's brand or category
+(`RankedShop.suggested`; `stockedItems` then counts items whose brand/category the shop lists); `eligible` = any
+untried shop (admin pick). `routeOrder` skips reservation moving and the shelf-price snapshot; it records
+`sell_on_order_routed`. Accept: body `prices` (SKU → paise) required for every item, > 0, not above the customer's unit
+price, only for callers with `payouts:read`; stored in `shop_unit_paise`; no stock commit. Give-up clears the price.
+Reject (no shop can supply it): existing reject path, reason codes and automatic refund; also records
+`sell_on_order_rejected_no_shop`. Acceptance tests: `packages/db/test/sell-on-order-orders.test.ts` (route → accept →
+deliver, decline, two admins race, no-shop reject with refund, role leak, price refusals).

@@ -6085,3 +6085,39 @@ response cache" has the endpoint, TTL and invalidation tables):
   `Bearer <JWT>` bypasses the cache (a junk Authorization header gets the public answer); content, site and company
   writes no longer send a second website refresh (their routes already do), settings skip `site-layout`; TTL-only
   writers and "hits skip the per-route IP limit (the global one still counts)" documented in spec 16.
+
+## 2026-12-09 — Sell on order: priced packs with no shop are orderable (founder)
+
+- **Founder:** after the price sheet, 703 rows were refused as `NO_SHOP` (no Raipur shop has the pack in stock): "just
+  save them and start the selling". Asked, he chose: **"Yes, orderable now; admin finds a shop"**.
+- **Decided:** a pack with an admin city price (PIN override first) and **no buyable shop offer** is a "sell on order"
+  offer: shown in listings, on the product page and in the cart at the admin price, with "Ships after confirmation,
+  usually N–M days" (admin settings `catalogue.sell_on_order_days_min/max`, default 2–4; en + hi). **A real shop offer
+  always wins** (today's behaviour); `catalogue.sell_on_order_enabled` (default **on**, city value else global) switches
+  the whole thing off: packs go back to "price on request", the price import refuses `NO_SHOP` again.
+- **Price import / admin price screen:** one code path (`setAdminPrice`). `NO_SHOP` is no longer a refusal while the
+  switch is on; `MRP_MISSING`, `BAD_PRICE`, `MRP_EXCEEDED` and "never below a shop that exists" are unchanged. The result says
+  `sellOnOrder`; the CLI report marks such rows and counts them. Audited (`price.set`), idempotent (unchanged = no write).
+  Sell on order is **derived** (admin price and no buyable offer), not a stored flag, so the Admin → Catalogue → Sell on
+  order list (`GET /v1/admin/prices/sell-on-order`) never goes stale when a shop starts stocking the pack.
+- **Orders:** `quoteInternal` prices such a line live from the admin price; all of a checkout's sell-on-order lines form
+  **one** extra sub-order created unassigned (`suggested_shop_id` null) with `orders.sell_on_order` and
+  `order_items.sell_on_order` (migration 0151). **No stock is reserved or decremented**; delivery charge = the city's
+  `partners.default_shipping_paise`; free-delivery threshold as for any group; GST split as intra-state (the city's state)
+  until a shop is chosen. COD and online work as today; invoice numbers stay gapless at finalisation.
+- **Routing:** the order enters the normal admin queue (tagged "Sell on order", filter). Ranked shops are those covering
+  the PIN, approved, not busy (paused/suspended never offered), never one that already declined; **suggested** first =
+  the shop lists the item's brand or category; admin may still pick any other (admin pick). Reservation moving is skipped.
+  One active assignment, `version` CAS, timer, decline, give-up: unchanged.
+- **Shop price:** the accepting shop enters what it wants per unit (`POST /shop/offers/{id}/accept` body `prices`); only
+  people with `payouts:read` may; it must be above zero and **not above the customer's unit price**
+  (`SHOP_PRICE_REQUIRED`, `SHOP_PRICE_ABOVE_CUSTOMER`; nothing changes on refusal). It is stored in `order_items.shop_unit_paise`
+  (a give-up clears it). Nothing is committed to stock.
+- **No shop can supply it:** admin rejects with the existing reason codes + customer message; the existing automatic
+  full refund (online) applies; `sell_on_order_rejected_no_shop` records it.
+- **Analytics (spec 12):** `product_viewed` (slug, offerKind shop | on_order | none), `add_to_cart.offerKind`,
+  `sell_on_order_routed`, `sell_on_order_rejected_no_shop`.
+- **Defaults taken, queued as Q-SOO-1..7** (`docs/questions-for-user.md`): shop price above the customer price is
+  refused (admin reroutes); one sub-order for all such lines; city default delivery charge; intra-state GST; no mechanic
+  price on them; a real offer with too little stock stays "insufficient stock"; COD allowed.
+- Plan: `docs/superpowers/plans/2026-12-09-sell-on-order.md`. Tests: `packages/db/test/sell-on-order-*.test.ts`.

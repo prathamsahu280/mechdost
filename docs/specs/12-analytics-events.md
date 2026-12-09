@@ -633,3 +633,9 @@ history stays comparable. No names, phones, PINs or text in any of them.
 and flags only, no role or city names). Clicks (`click {id}` via `data-track`): `menu_my_account` (header menu),
 `admin_my_account_not_you`, `admin_my_account_resignin` (after a staff password change),
 `admin_my_account_notifications`.
+
+## Sell on order events (2026-12-09)
+
+Client: `product_viewed {slug, offerKind: shop|on_order|none}` (once per product page load), `add_to_cart` gains optional
+`offerKind`. Server: `sell_on_order_routed {orderCode, shopId, carries}` (admin routed a sell-on-order order; `carries` = the
+shop lists the brand or category), `sell_on_order_rejected_no_shop {orderCode, reasonCode, triedShops}`.

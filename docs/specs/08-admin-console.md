@@ -825,3 +825,12 @@ signed-in person only, nothing takes another person's id.
 Security review follow-ups (2026-12-08): on this page a password change always signs the other devices out (the box is
 hidden, a note says so); a staff sign-in that cannot write its device row is refused with 503 so every staff session is
 listed and can be ended; see decisions 2026-12-08 "security review follow-ups".
+
+## Sell on order (2026-12-09, founder)
+
+- Settings (Admin → Settings → Catalogue): `catalogue.sell_on_order_enabled` (default on), `…_days_min` (2), `…_days_max` (4).
+- Admin → Orders: "Sell on order" tag on each part and a "Show only sell-on-order parts" filter; the routing suggestions say
+  whether a shop lists the brand/category; `GET /v1/admin/orders?sellOnOrder=true|false`.
+- Admin → Catalogue → "Sell on order" tab (`GET /v1/admin/prices/sell-on-order?city=…`): the prices that are orderable only
+  because no shop can sell the pack now (derived on every read, keyset-paged). The price import (`pnpm db:prices:import`)
+  saves `NO_SHOP` rows into it.
