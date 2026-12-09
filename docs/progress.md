@@ -3163,3 +3163,9 @@ Fixed from the audit: workshop form honest in real mode (C2), rate-limit refunds
 (H4), support "Account deletion" option (H5), pg codes to 422 (H6), version cap, NUL guard, garage dates, checkout and
 delivery messages. Gates added: minimal-body sweep, form-options-match-API. Decision "Audit ... 500 class closed" in
 `docs/decisions.md`. Open: Q111 (workshop application API), follow-ups in `docs/questions-for-user.md`.
+
+## 2026-12-10 - Wishlist heart tick removed, neutral focus on text fields (builder, branch worktree-agent-ac530ce1886212b96; not pushed)
+
+Decision 2026-12-10 "No tick on the wishlist heart...". Heart has no save-tick; `ui.save_tick_animation` default off.
+Text fields use a neutral 2 px ring (`--color-focus-field`); buttons and links unchanged. Gates and screenshots in the
+builder report. Open: delete `save-tick.tsx`? Orange focus on buttons/links for the founder to confirm.

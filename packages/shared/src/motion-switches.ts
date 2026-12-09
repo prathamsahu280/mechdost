@@ -31,8 +31,21 @@ export type MotionSwitches = Record<MotionSwitchName, boolean>;
 
 export const MOTION_SWITCH_NAMES = Object.keys(MOTION_SWITCHES) as MotionSwitchName[];
 
+/**
+ * Switches that start OFF. 4A (tick and "Saved" on Save buttons) is off since founder 2026-12-10: "when i click on
+ * the wishlist heart why the fuck does it show a right tick over that, i never told u to do that". The admin can
+ * still turn it on for the text Save buttons (profile, account).
+ */
+export const MOTION_DEFAULT_OFF: readonly MotionSwitchName[] = ['saveTick'];
+
+/** Every switch on (what the admin sees when everything is turned on). */
 export const ALL_MOTION_ON: MotionSwitches = Object.fromEntries(
   MOTION_SWITCH_NAMES.map((n) => [n, true]),
+) as MotionSwitches;
+
+/** The default value of every switch (all on except {@link MOTION_DEFAULT_OFF}). */
+export const DEFAULT_MOTION_SWITCHES: MotionSwitches = Object.fromEntries(
+  MOTION_SWITCH_NAMES.map((n) => [n, !MOTION_DEFAULT_OFF.includes(n)]),
 ) as MotionSwitches;
 
 export function isMotionSwitchKey(key: string): key is MotionSwitchKey {
@@ -40,12 +53,14 @@ export function isMotionSwitchKey(key: string): key is MotionSwitchKey {
 }
 
 /**
- * Reads an untrusted answer (API body, browser storage): only a literal `false` switches an animation off, so a
- * missing, malformed or older answer keeps every animation on (the default).
+ * Reads an untrusted answer (API body, browser storage): only a literal `false` switches an animation off (a literal
+ * `true` switches a default-off one on), so a missing, malformed or older answer keeps the defaults.
  */
 export function readMotionSwitches(raw: unknown): MotionSwitches {
   const src = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {};
-  return Object.fromEntries(MOTION_SWITCH_NAMES.map((n) => [n, src[n] !== false])) as MotionSwitches;
+  return Object.fromEntries(
+    MOTION_SWITCH_NAMES.map((n) => [n, MOTION_DEFAULT_OFF.includes(n) ? src[n] === true : src[n] !== false]),
+  ) as MotionSwitches;
 }
 
 /** The `data-motion-off` value: the names switched off, space-separated ('' when every animation is on). */

@@ -136,6 +136,7 @@
   --lane-count-on-fg: var(--color-ink);
   --color-hero-copy: #cfd9e5;
   --color-focus: #e65325;
+  --color-focus-field: #101f34; /* text fields: neutral ink ring, not orange (founder 2026-12-10) */
   --color-star: #c27803; /* rating stars: ≥3:1 on white (decision 2026-11-01) */
   /* Floating chrome (decision 2026-11-23, v4 header): the white nav chip, the cart button and its count badge */
   --color-chip: #ffffff;
@@ -296,6 +297,7 @@
   --lane-count-on-bg: #ffffff33;
   --lane-count-on-fg: #ffffff;
   --color-focus: #ff8b59;
+  --color-focus-field: #e8eef5;
   --color-star: #f5b041;
   --shadow-card: 0 4px 16px #00000033;
   --shadow-card-hover: 0 16px 28px #00000055;
@@ -395,6 +397,7 @@
     --lane-count-on-bg: #ffffff33;
     --lane-count-on-fg: #ffffff;
     --color-focus: #ff8b59;
+    --color-focus-field: #e8eef5;
     --color-star: #f5b041;
     --shadow-card: 0 4px 16px #00000033;
     --shadow-card-hover: 0 16px 28px #00000055;

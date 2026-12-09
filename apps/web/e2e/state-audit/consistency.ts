@@ -21,7 +21,7 @@
  *   c-icon         P2  inline svg icons in controls use the icon scale
  *   c-spacing      P2  flex/grid gaps and card padding are multiples of 4 px
  *   c-component    P2  elements sharing a component marker share height, padding, radius and font
- *   c-focus        P2  focus ring equals the token ring (3px solid --color-focus, offset 3px)
+ *   c-focus        P2  focus ring equals the token ring (3px solid --color-focus, offset 3px); text fields the neutral 2px --color-focus-field ring
  *
  * Exemptions: `data-consistency-exempt="<reason>"` on an element or an ancestor skips every c-* check inside it
  * (reason is mandatory, reviewed in the PR); `data-user-content` skips fonts and colours (user-written text);
@@ -96,6 +96,8 @@ export interface FocusFact {
   style: string;
   color: string;
   offset: number;
+  /** A text-entry field (input, textarea, select): it takes the neutral field ring, never the orange one. */
+  field?: boolean;
 }
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
@@ -122,6 +124,8 @@ export const ICON_SIZES: readonly number[] = [16, 17, 18, 20, 24];
 export const ICON_MAX_JUDGED = 32;
 export const SPACING_STEP = 4;
 export const FOCUS_RING = { width: 3, style: 'solid', offset: 3 } as const;
+/** Text fields (founder 2026-12-10): a 2 px neutral ring hugging the border, never orange. */
+export const FIELD_FOCUS_RING = { width: 2, style: 'solid', offset: 0 } as const;
 export const PAIR_MAX_GAP = 12;
 export const PAIR_TOLERANCE = 1;
 /** A textarea up to this height counts as one row (rows=1 or an auto-grow field at its minimum). */
@@ -134,6 +138,8 @@ export interface Tokens {
   light: string[];
   dark: string[];
   focus: { light: string; dark: string };
+  /** The neutral ring of text fields (`--color-focus-field`, founder 2026-12-10). */
+  focusField: { light: string; dark: string };
 }
 
 const hexToRgb = (hex: string): string | null => {
@@ -171,11 +177,17 @@ export function parseTokens(css: string): Tokens {
   const radii = [...css.matchAll(/--radius-[a-z-]+:\s*([\d.]+)px/g)].map((m) => Number(m[1]));
   const focusOf = (src: string) => /--color-focus:\s*(#[0-9a-fA-F]{6})/.exec(src)?.[1] ?? '';
   const focusLight = focusOf(lightCss);
+  const fieldOf = (src: string) => /--color-focus-field:\s*(#[0-9a-fA-F]{6})/.exec(src)?.[1] ?? '';
+  const fieldLight = fieldOf(lightCss);
   return {
     radii: [...new Set(radii)].sort((a, b) => a - b),
     light: [...light],
     dark: [...dark],
     focus: { light: hexToRgb(focusLight) ?? '', dark: hexToRgb(focusOf(darkCss) || focusLight) ?? '' },
+    focusField: {
+      light: hexToRgb(fieldLight) ?? '',
+      dark: hexToRgb(fieldOf(darkCss) || fieldLight) ?? '',
+    },
   };
 }
 
@@ -488,12 +500,14 @@ export function sameComponent(facts: readonly ElementFact[]): ConsistencyFinding
 
 export function focusRing(
   facts: readonly FocusFact[],
-  tokens: Pick<Tokens, 'focus'>,
+  tokens: Pick<Tokens, 'focus' | 'focusField'>,
   theme: 'light' | 'dark',
 ): ConsistencyFinding[] {
-  const want = theme === 'dark' ? tokens.focus.dark : tokens.focus.light;
   const out: ConsistencyFinding[] = [];
   for (const f of facts) {
+    const ring = f.field === true ? FIELD_FOCUS_RING : FOCUS_RING;
+    const set = f.field === true ? tokens.focusField : tokens.focus;
+    const want = theme === 'dark' ? set.dark : set.light;
     const c = parseColour(f.color);
     const [wr, wg, wb] = want.split(',').map(Number);
     const colourOk =
@@ -502,11 +516,11 @@ export function focusRing(
         Math.abs(c[1] - (wg ?? 0)) <= COLOUR_TOLERANCE &&
         Math.abs(c[2] - (wb ?? 0)) <= COLOUR_TOLERANCE);
     const bad: string[] = [];
-    if (Math.abs(f.width - FOCUS_RING.width) > 0.5)
-      bad.push(`width ${String(f.width)} px (token ${String(FOCUS_RING.width)})`);
-    if (f.style !== FOCUS_RING.style) bad.push(`style ${f.style} (token ${FOCUS_RING.style})`);
-    if (Math.abs(f.offset - FOCUS_RING.offset) > 0.5)
-      bad.push(`offset ${String(f.offset)} px (token ${String(FOCUS_RING.offset)})`);
+    if (Math.abs(f.width - ring.width) > 0.5)
+      bad.push(`width ${String(f.width)} px (token ${String(ring.width)})`);
+    if (f.style !== ring.style) bad.push(`style ${f.style} (token ${ring.style})`);
+    if (Math.abs(f.offset - ring.offset) > 0.5)
+      bad.push(`offset ${String(f.offset)} px (token ${String(ring.offset)})`);
     if (!colourOk) bad.push(`colour ${f.color} (token rgb(${want}))`);
     if (bad.length > 0)
       out.push({
@@ -689,5 +703,13 @@ export async function readFocusRing(): Promise<FocusFact | null> {
     style: cs.outlineStyle,
     color: cs.outlineColor,
     offset: parseFloat(cs.outlineOffset) || 0,
+    field:
+      el instanceof HTMLTextAreaElement ||
+      el instanceof HTMLSelectElement ||
+      (el instanceof HTMLInputElement &&
+        !['checkbox', 'radio', 'range', 'file', 'color', 'button', 'submit', 'reset', 'image'].includes(
+          el.type,
+        )) ||
+      ['combobox', 'searchbox', 'textbox'].includes(el.getAttribute('role') ?? ''),
   };
 }

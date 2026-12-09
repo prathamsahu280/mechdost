@@ -37,6 +37,8 @@ test.describe('4A Saved: the profile Save button becomes a tick', () => {
     page,
   }) => {
     await signIn(page, '/account/profile');
+    await setMotion(page, { saveTick: true }); // off by default since founder 2026-12-10
+    await page.reload();
     const form = page.locator('form').filter({ has: page.getByLabel('Full name') });
     const save = form.getByRole('button', { name: 'Save', exact: true });
     await form.getByLabel('Full name').fill('Ravi Sahu');
@@ -65,6 +67,8 @@ test.describe('4A Saved: the profile Save button becomes a tick', () => {
   test('reduced motion: the tick shows at once, nothing transitions', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await signIn(page, '/account/profile');
+    await setMotion(page, { saveTick: true });
+    await page.reload();
     const form = page.locator('form').filter({ has: page.getByLabel('Full name') });
     const save = form.getByRole('button', { name: 'Save', exact: true });
     await save.click();

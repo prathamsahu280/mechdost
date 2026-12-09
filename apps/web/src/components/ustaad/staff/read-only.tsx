@@ -108,7 +108,7 @@ function StaffCityPicker() {
           setUstaadStaffCity(e.target.value);
           track('ustaad_staff_read_city', {});
         }}
-        className="min-h-11 rounded-[8px] border border-input-border bg-surface px-3 text-sm text-ink focus-visible:outline-3 focus-visible:outline-focus"
+        className="min-h-11 rounded-[8px] border border-input-border bg-surface px-3 text-sm text-ink"
       >
         {cities.map((c) => (
           <option key={c.code} value={c.code}>

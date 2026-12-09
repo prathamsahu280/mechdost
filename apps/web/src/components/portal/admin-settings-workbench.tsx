@@ -274,7 +274,7 @@ export function SettingsWorkbench(props: WorkbenchProps) {
                 onChange={(e) => {
                   setQuery(e.target.value);
                 }}
-                className="min-h-11 w-full rounded-input border border-input-border bg-surface pr-3 pl-10 text-[15px] text-ink placeholder:text-muted focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                className="min-h-11 w-full rounded-input border border-input-border bg-surface pr-3 pl-10 text-[15px] text-ink placeholder:text-muted"
               />
             </div>
           </div>
@@ -290,7 +290,7 @@ export function SettingsWorkbench(props: WorkbenchProps) {
                 const id = visible.find((c) => c.id === e.target.value)?.id;
                 if (id) pick(id, 'select');
               }}
-              className="min-h-11 w-full rounded-input border border-input-border bg-surface px-3 text-[15px] font-bold text-ink focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="min-h-11 w-full rounded-input border border-input-border bg-surface px-3 text-[15px] font-bold text-ink"
             >
               {searching ? <option value="">{t('search_results', { count: resultCount })}</option> : null}
               {visible.map((c) => (
@@ -589,10 +589,10 @@ function Row({
               // Kept as typed: the parser explains what is wrong instead of silently dropping characters.
               onChange(item.id, e.target.value);
             }}
-            className="min-h-11 w-full scroll-mb-32 rounded-input border border-input-border bg-surface px-3 tabular-nums text-[15px] font-bold text-ink focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus aria-[invalid=true]:border-error tab:w-72"
+            className="min-h-11 w-full scroll-mb-32 rounded-input border border-input-border bg-surface px-3 tabular-nums text-[15px] font-bold text-ink aria-[invalid=true]:border-error tab:w-72"
           />
         ) : (
-          <div className="flex min-h-11 w-fit items-center gap-2 rounded-input border border-input-border bg-surface px-3 focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus has-[[aria-invalid=true]]:border-error">
+          <div className="flex min-h-11 w-fit items-center gap-2 rounded-input border border-input-border bg-surface px-3 has-[[aria-invalid=true]]:border-error">
             {item.prefix ? (
               <span aria-hidden="true" className="text-sm font-bold text-muted">
                 {item.prefix}

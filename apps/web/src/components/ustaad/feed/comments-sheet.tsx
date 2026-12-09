@@ -427,7 +427,7 @@ export function CommentsPanel({
             onChange={(e) => {
               setText(e.target.value);
             }}
-            className="u-reply-field block min-h-11 w-full resize-none overflow-y-auto rounded-[8px] border border-input-border bg-surface px-3.5 py-[9px] text-base leading-6 text-ink placeholder:text-muted focus-visible:outline-3 focus-visible:outline-offset-1 focus-visible:outline-focus"
+            className="u-reply-field block min-h-11 w-full resize-none overflow-y-auto rounded-[8px] border border-input-border bg-surface px-3.5 py-[9px] text-base leading-6 text-ink placeholder:text-muted"
           />
           <button
             ref={photoBtn}

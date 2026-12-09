@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   ALL_MOTION_ON,
+  DEFAULT_MOTION_SWITCHES,
+  MOTION_DEFAULT_OFF,
   MOTION_SWITCHES,
   MOTION_SWITCH_NAMES,
   isMotionSwitchKey,
@@ -11,19 +13,33 @@ import {
 import { OPERATIONAL_SETTINGS } from '../src/settings';
 
 describe('motion switches (decision 2026-12-04)', () => {
-  it('every switch is a global boolean setting that defaults to on', () => {
+  it('every switch is a global boolean setting; all default on except the default-off ones', () => {
     for (const name of MOTION_SWITCH_NAMES) {
       const spec = OPERATIONAL_SETTINGS[MOTION_SWITCHES[name]];
-      expect(spec).toEqual({ kind: 'boolean', default: true, globalOnly: true });
+      expect(spec).toEqual({
+        kind: 'boolean',
+        default: !MOTION_DEFAULT_OFF.includes(name),
+        globalOnly: true,
+      });
     }
   });
 
+  it('the Save tick (4A) is off by default since founder 2026-12-10 and only a literal true turns it on', () => {
+    expect(MOTION_DEFAULT_OFF).toEqual(['saveTick']);
+    expect(DEFAULT_MOTION_SWITCHES.saveTick).toBe(false);
+    expect(ALL_MOTION_ON.saveTick).toBe(true);
+    expect(readMotionSwitches({ saveTick: true }).saveTick).toBe(true);
+    expect(readMotionSwitches({ saveTick: 'true' }).saveTick).toBe(false);
+  });
+
   it('only a literal false switches an animation off; anything else keeps it on', () => {
-    expect(readMotionSwitches(null)).toEqual(ALL_MOTION_ON);
-    expect(readMotionSwitches('x')).toEqual(ALL_MOTION_ON);
-    expect(readMotionSwitches({ wrongCodeShake: 'false', accountMenuGrow: 0 })).toEqual(ALL_MOTION_ON);
+    expect(readMotionSwitches(null)).toEqual(DEFAULT_MOTION_SWITCHES);
+    expect(readMotionSwitches('x')).toEqual(DEFAULT_MOTION_SWITCHES);
+    expect(readMotionSwitches({ wrongCodeShake: 'false', accountMenuGrow: 0 })).toEqual(
+      DEFAULT_MOTION_SWITCHES,
+    );
     expect(readMotionSwitches({ accountMenuGrow: false })).toEqual({
-      ...ALL_MOTION_ON,
+      ...DEFAULT_MOTION_SWITCHES,
       accountMenuGrow: false,
     });
   });

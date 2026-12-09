@@ -6218,3 +6218,21 @@ form never reaches the server. Decisions:
 - **New gates:** `apps/api/test/minimal-body-sweep.test.ts` (every mutating OpenAPI route, minimal body from the schema,
   anonymous + customer + super admin, never 500), `form-options-match-api.test.ts` (web option lists vs API enums),
   `version-cap.test.ts`, `reject-nul.test.ts`, `rate-limit-refund.test.ts`.
+
+## 2026-12-10 - No tick on the wishlist heart, and no orange focus on text fields (founder)
+
+Founder, angry: "when i click on the wishlist heart why the fuck does it show a right tick over that , i never told u to
+do that fix it asap" and "the orange highlight thing thats there on the input boxes please remove it from everywhere i
+absolutely hate it so check the whole site and audit it and fix it".
+
+- **Heart:** `wishlist-heart.tsx` no longer uses `save-tick`; pressing only fills the heart. The 4A switch
+  `ui.save_tick_animation` is now **default off** (`MOTION_DEFAULT_OFF`, `DEFAULT_MOTION_SWITCHES` in
+  `packages/shared/src/motion-switches.ts`; setting default false). It remains only as an opt-in for the text Save
+  buttons in the account (profile, details). Supersedes the 2026-12-04 4A pick for the heart. Recommendation open: delete
+  `save-tick.tsx` altogether if the founder never wants it.
+- **Fields:** the orange ring was the one global `html :focus-visible` rule (3 px `--color-focus`). Text-entry controls now
+  take a neutral 2 px `--color-focus-field` ring (ink on light, light ink on dark, offset 0). WCAG 2.2 AA is kept: the
+  ring is always visible, 3:1 or better on field and page in both themes. Buttons, links, tabs, cards and check/radio
+  labels keep the orange ring (the founder spoke of input boxes only; queued as a question). Per-field orange Tailwind
+  classes removed; gates: `field-focus-neutral.test.ts`, `tokens.test.ts` (new pairs), the UI audit rule `c-focus`
+  (field ring 2 px / offset 0 / `--color-focus-field`). New token `--color-focus-field` in `packages/ui/src/tokens.css`.

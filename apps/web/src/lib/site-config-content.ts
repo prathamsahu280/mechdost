@@ -6,7 +6,11 @@ import {
   readSearchNavOverrides,
   type SearchNavOverrides,
 } from '@mechdost/shared/site-nav-overrides';
-import { ALL_MOTION_ON, readMotionSwitches, type MotionSwitches } from '@mechdost/shared/motion-switches';
+import {
+  DEFAULT_MOTION_SWITCHES,
+  readMotionSwitches,
+  type MotionSwitches,
+} from '@mechdost/shared/motion-switches';
 import { DATA_MODE } from '@/lib/data-mode';
 
 /**
@@ -63,7 +67,7 @@ export async function publishedSearchNav(): Promise<SearchNavOverrides> {
  */
 export async function publishedMotion(): Promise<MotionSwitches> {
   const body = await readJson('/v1/site/motion', {}, 'site-layout');
-  return body === null ? ALL_MOTION_ON : readMotionSwitches(field(body, 'switches'));
+  return body === null ? DEFAULT_MOTION_SWITCHES : readMotionSwitches(field(body, 'switches'));
 }
 
 /**

@@ -43,7 +43,7 @@ Source: `style.css`, `premium.css`, `simple.css`, `service-hub.css`, `service-wo
 - Radii: hero 24px (18 mobile); cards 14–16px; tiles 12–15px; buttons 9px; dialogs 18px; inputs 7–8px; pills 20–25px.
 - Shadows: cards `0 4px 16px #101f3405`; hover `translateY(-4px/-5px)` + `0 16px 28px #101f3410`; dialog `0 20px 80px #102a4150`; header `0 2px 16px #101f3407`.
 - Transitions 0.2s; respect `prefers-reduced-motion` (concept disables all transitions).
-- Focus ring: `3px solid #e65325`, offset 3–4px.
+- Focus ring: `3px solid #e65325`, offset 3–4px, for buttons, links, tabs, cards and check/radio labels. **Text fields are the exception (founder 2026-12-10, "the orange highlight thing thats there on the input boxes please remove it from everywhere"):** input (not check, radio, range, file, colour, buttons), textarea, select and the combobox/searchbox/textbox roles show focus as a `2px solid var(--color-focus-field)` ring at offset 0, hugging the border (one global rule in `globals.css`; token `#101f34` light, `#e8eef5` dark; 3:1 or better on field and page, pinned by `tokens.test.ts` and `field-focus-neutral.test.ts`). The assistant's pill keeps its ink border. Error state stays a red border. Do not put `focus-visible:outline-focus` on a field.
 - Focus never gets lost or hidden (2026-11-03, web-design-guidelines review): an inline disclosure whose trigger is replaced (cancel order/booking, block/lift a customer) uses `useDisclosureFocus` (`apps/web/src/lib/use-disclosure-focus.ts`): focus moves to its first field on open and back to the trigger on close; when the form closes the whole flow, focus moves to the outcome panel (`tabIndex=-1`, `role="status"`). Fixed bottom UI reserves `scroll-padding-bottom` (tab bar 76px, plus 13rem while the privacy banner is open), so a focused element is never fully hidden (WCAG 2.4.11). A reopened privacy banner returns focus to "Privacy choices".
 
 ## Layout and chrome
@@ -543,7 +543,7 @@ Each touch has its own admin switch on the motion registry (spec 08), on by defa
 before. CSS in `apps/web/src/app/[locale]/small-touches.css` (and `garage.css` for 4C); transform, opacity and colour
 only; no layout shift; under `prefers-reduced-motion` the new state shows at once; no new colour, font or radius.
 
-- **4A Saved (everyday Save buttons; `ui.save_tick_animation`).** After a successful save the button keeps its size
+- **4A Saved (everyday Save buttons; `ui.save_tick_animation`). OFF by default since 2026-12-10, and never on the wishlist heart or any icon (founder: "when i click on the wishlist heart why the fuck does it show a right tick over that"); the text below describes the opt-in version for the account Save buttons only.** After a successful save the button keeps its size
   (label, spinner and tick stacked in one grid cell, `components/ui/save-tick.tsx`), turns to the success pair
   (`success` fill, `success-bg` text, both themes), the label blurs out (160 ms) and the check draws (240 ms, 40 ms
   late), "Saved" beside it; back to Save after 2 s. While the request runs a spinner replaces the label only after
