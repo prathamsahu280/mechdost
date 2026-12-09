@@ -171,7 +171,11 @@ export const DELETABLE_CHILDREN: ReadonlySet<string> = new Set([
 ]);
 
 /** Child links that must go with their parent even though they are nullable (an employer is one or the other). */
-export const DELETABLE_CHILD_COLUMNS: ReadonlySet<string> = new Set(['ustaad_jobs.trade_account_id']);
+export const DELETABLE_CHILD_COLUMNS: ReadonlySet<string> = new Set([
+  'ustaad_jobs.trade_account_id',
+  // A report FILED by a test member is that member's own data (and CHECK-requires its reporter when source = member).
+  'ustaad_reports.reporter_id',
+]);
 
 /** Generic media rows are deleted only for these owner kinds (the account's own papers); never catalogue kinds. */
 export const USER_OWNED_MEDIA_KINDS: readonly string[] = ['vehicle_paper'];
@@ -537,6 +541,57 @@ export async function deleteTestAccounts(tx: Tx, opts: DeleteAccountsOptions): P
     if (rows > 0) nullified.push({ table: n.fk.src, columns: n.fk.srcCols, rows });
   }
 
+  // Probe: setting a link to null must not break a CHECK of the kept row (e.g. a member report needs its reporter).
+  // Runs in a savepoint that is always rolled back, so the dry run catches what apply would otherwise hit.
+  class Probed extends Error {}
+  for (const n of nullify) {
+    if ((await liveNullify(n)) === 0) continue;
+    const cols = n.fk.srcCols;
+    const checks = await exec<{ d: string }>(
+      tx,
+      sql`select pg_get_constraintdef(c.oid) as d from pg_constraint c
+          where c.conrelid = ${n.fk.src}::regclass and c.contype = 'c'`,
+    );
+    if (!checks.some((c) => cols.some((col) => new RegExp(`\\b${col}\\b`).test(c.d)))) continue;
+    const set = cols.map((c) => `${ident(c)} = null`).join(', ');
+    const excl = notDoomed(n.fk.src);
+    const names = triggers.get(n.fk.src) ?? [];
+    let failure: string | null = null;
+    try {
+      await tx.transaction(async (sp) => {
+        for (const t of names)
+          await sp.execute(raw(`alter table ${ident(n.fk.src)} disable trigger ${ident(t)}`));
+        await sp.execute(
+          raw(
+            `update ${ident(n.fk.src)} set ${set} where (${pk(n.fk.src)}) in (select ${pk(n.fk.src)} from ${n.temp} where true${excl})`,
+          ),
+        );
+        throw new Probed();
+      });
+    } catch (e) {
+      if (!(e instanceof Probed)) {
+        const cause = (e as { cause?: { message?: string } }).cause?.message;
+        failure = cause ?? (e instanceof Error ? e.message : 'error');
+      }
+    }
+    if (failure) {
+      const samples = (
+        await exec<{ r: unknown }>(
+          tx,
+          raw(`select to_jsonb(x) - '_ctid' as r from ${n.temp} x where true${excl} limit 25`),
+        )
+      ).map((x) => x.r);
+      blocking.push({
+        kind: 'needs_look',
+        table: n.fk.src,
+        columns: cols,
+        rows: samples.length,
+        owners: [`nulling would break: ${failure}`],
+        samples,
+      });
+    }
+  }
+
   // Tables, counts, deletion order (children before parents).
   const tableNames = [...new Set(doomed.map((d) => d.table))];
   const countOf = async (table: string): Promise<number> => {
@@ -551,9 +606,13 @@ export async function deleteTestAccounts(tx: Tx, opts: DeleteAccountsOptions): P
   const remaining = new Set(tableNames);
   while (remaining.size > 0) {
     // A table can go once no other remaining table still references it.
-    const ready = [...remaining].filter(
-      (t) => !fks.some((f) => f.dst === t && f.src !== t && !f.nullable && remaining.has(f.src)),
-    );
+    // Prefer a strict order (a child goes before its parent even over a nullable link: deleting the parent would
+    // otherwise fire ON DELETE SET NULL on a row that is itself about to go, and may break a CHECK). Only when the
+    // strict order has a cycle are nullable links ignored (they are cut first in step 1b).
+    const blockedBy = (t: string, strict: boolean) =>
+      fks.some((f) => f.dst === t && f.src !== t && (strict || !f.nullable) && remaining.has(f.src));
+    let ready = [...remaining].filter((t) => !blockedBy(t, true));
+    if (ready.length === 0) ready = [...remaining].filter((t) => !blockedBy(t, false));
     if (ready.length === 0) throw new Error(`cyclic foreign keys between ${[...remaining].join(', ')}`);
     for (const t of ready) {
       order.push(t);
@@ -662,7 +721,15 @@ export async function deleteTestAccounts(tx: Tx, opts: DeleteAccountsOptions): P
   // 1b. Nullable links between two deleted rows (e.g. a member's photo and the media that member owns): cut them
   // first so the order of the deletes does not matter.
   const doomedTables = new Set(order);
-  for (const fk of fks.filter((f) => f.nullable && doomedTables.has(f.src) && doomedTables.has(f.dst))) {
+  // Only edges the order could not respect (the child goes after its parent) need cutting.
+  for (const fk of fks.filter(
+    (f) =>
+      f.nullable &&
+      doomedTables.has(f.src) &&
+      doomedTables.has(f.dst) &&
+      f.src !== f.dst &&
+      order.indexOf(f.src) > order.indexOf(f.dst),
+  )) {
     const srcCols = fk.srcCols.map((c) => `s.${ident(c)}`).join(', ');
     const dstCols = fk.dstCols.map((c) => `d.${ident(c)}`).join(', ');
     const target = tempsOf(fk.src)

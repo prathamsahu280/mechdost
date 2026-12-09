@@ -65,6 +65,12 @@ actor/creator is a selected test user, with the append-only trigger pattern and 
 strike pointing at a deleted action gets `action_id` nulled, a report decided by a test account gets `decided_by`
 nulled; both are kept. Repeat the flag for each link (the CLI accepts it several times).
 
+Reports FILED by a test member (`ustaad_reports.reporter_id`) are that member's own data and are deleted with it (a
+member-source report cannot exist without its reporter: CHECK `ustaad_reports_member_reporter`). Before apply, the
+dry run probes every planned null-out in a rolled-back savepoint; a link whose null-out would break a CHECK of the kept
+row is reported as NEEDS A LOOK with sample rows instead of failing at apply time. Tables are deleted child-first even
+across nullable links, so ON DELETE SET NULL never fires on a row that is itself about to go.
+
 Trade accounts: `trade_accounts` (one row per user, with `trade_account_events` verified/revoked) is the user's own
 business-verification record. `purge-test-transactions` does not touch it (it is not a transaction), so this tool
 deletes it, events first (append-only trigger pattern), together with the user.

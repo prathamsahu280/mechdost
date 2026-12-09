@@ -351,6 +351,17 @@ describe('delete test accounts', () => {
             status: 'dismissed',
             decidedBy: qa,
           } as never);
+          // A member report FILED by the test member (CHECK: source member needs a reporter) goes with the member.
+          await tx.insert(s.ustaadReports).values({
+            code: 'UR-RPR-2026-QQQQQQ',
+            targetType: 'member',
+            targetId: realMember,
+            reporterId: qaMember,
+            reasonCode: 'abuse',
+            dueAt: new Date(),
+            status: 'dismissed',
+            decidedBy: real,
+          } as never);
           await tx.insert(s.deliveryAgentInvites).values({
             tokenHash: randomUUID().replace(/-/g, '').repeat(2),
             name: 'Sonu QA',
@@ -382,6 +393,14 @@ describe('delete test accounts', () => {
       expect(run.plan.blocking).toEqual([]);
       expect(run.deleted?.ustaad_moderation_actions).toBe(1);
       expect(run.deleted?.delivery_agent_invites).toBe(1);
+      expect(run.deleted?.ustaad_reports).toBe(1);
+      expect(
+        Number(
+          rowsOf<{ n: unknown }>(
+            await tx.execute(sql`select count(*) as n from ustaad_reports where code = 'UR-RPR-2026-QQQQQQ'`),
+          )[0]?.n,
+        ),
+      ).toBe(0);
       expect(run.backup.map((b) => b.table)).toContain('ustaad_moderation_actions');
       const n = async (q: ReturnType<typeof sql>) =>
         Number(rowsOf<{ n: unknown }>(await tx.execute(q))[0]?.n);
@@ -399,6 +418,23 @@ describe('delete test accounts', () => {
         await n(sql`select count(*) as n from pg_trigger where tgenabled = 'D' and not tgisinternal`),
       ).toBe(0);
     });
+  });
+
+  it('the dry run catches a null-out that would break a CHECK (needs a look, not an apply-time failure)', async () => {
+    class Done extends Error {}
+    await expect(
+      db.transaction(async (tx) => {
+        await tx.execute(
+          sql`alter table settings add constraint tmp_actor_required check (updated_by is not null) not valid`,
+        );
+        const run = await deleteTestAccounts(tx, { apply: false });
+        const found = run.plan.blocking.find((b) => b.table === 'settings');
+        expect(found?.kind).toBe('needs_look');
+        expect(found?.owners.join()).toContain('tmp_actor_required');
+        expect(found?.samples.length).toBeGreaterThan(0);
+        throw new Done();
+      }),
+    ).rejects.toBeInstanceOf(Done);
   });
 
   it('refuses a protected phone or name, too many accounts, and a staff-role tester outside the QA range', async () => {
