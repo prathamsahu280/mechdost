@@ -201,7 +201,7 @@ export const BUYABLE_OFFER = sql`v.status = 'active' and (v.mrp_paise is not nul
 function shopOfferSelect(place: CataloguePlace, variants: SQL): SQL {
   const buyable = BUYABLE_OFFER;
   if (place.pincode && place.remote) {
-    return sql`select ${CUSTOMER_PRICE} as price, v.sku as sku, v.mrp_paise as mrp, v.net_qty as net_qty, v.net_unit as net_unit,
+    return sql`select ${CUSTOMER_PRICE} as price, v.sku as sku, v.mrp_paise as mrp, v.mrp_exempt_bulk as mrp_exempt, v.net_qty as net_qty, v.net_unit as net_unit,
         ${place.remote.shippingPaise}::bigint as shipping,
         si.lead_days as lead_days, s.name as shop_name, s.name_hi as shop_name_hi
       from product_variants v
