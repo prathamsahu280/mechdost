@@ -6611,3 +6611,33 @@ Founder 2026-12-09: "ok these look good and also make sure it covers all the mod
   owner photos are unavailable.
 - **Migration renumbered 0156** (`0156_vehicle_owner_photos`) at the merge with `integrate/2026-12-08` (0151–0153 taken,
   0154–0155 reserved).
+
+## 2026-12-10 - Delete the test accounts and their data (`pnpm db:delete-test-accounts`)
+
+Founder, 2026-12-10: "yes remove all the test accounts" and "and their data aswell". The purge
+(`db:purge:test-transactions`, decision 2026-12-02) never deletes users; this CLI does, for exactly the same selection
+(`testUserSelect`: QA test-phone range + `ustaad_preview_testers`, no `--include-user`).
+
+- Rows are found by walking `pg_constraint` from `users` (not a hand-kept table list), so a table added later is
+  covered or reported; owned rows (cascade / NOT NULL / `OWNED_COLUMNS`) go, nullable actor links on kept rows are set
+  to null with the old values in the backup, NOT NULL RESTRICT links that are not owned block apply
+  (`--also-delete table.column` is the explicit, per-link override). A user who still owns a transaction is refused
+  ("run the purge first").
+- Safety: dry run by default; `--apply --yes --backup-dir <outside the repo>`; `--max` (default and ceiling 20); the
+  founder's phone (`OPS_ALERT_WHATSAPP_TO`, `PROTECTED_ACCOUNT_PHONES`) and name are refused; tester-list members
+  outside the QA range with a staff role are refused; append-only triggers disabled/enabled in the same transaction
+  with an assertion; dangling-reference re-check; one `audit_log` row `accounts.test_deleted`.
+- `audit_log` and analytics events stay (append-only, pseudonymous). Storage objects only with `--media`, Firebase Auth
+  users only with `--firebase` (outward actions, each its own flag); a failed step can be re-run from `_plan.json`.
+- Runbook `docs/runbooks/delete-test-accounts.md`.
+
+### 2026-12-10 correction - ownership by explicit allow-list, actor links only nulled
+
+The first live dry run of `db:delete-test-accounts` planned to delete about 2,100 product photos and 2,070 media rows
+(about 6,300 storage objects) because staff imports recorded the QA admin as uploader/creator. Corrected rule: a link
+from `users` is ownership only when the column is on `OWNED_COLUMNS`; child rows are deleted only for tables on
+`DELETABLE_CHILDREN`; `media_objects` only for `vehicle_paper`. Every other link is an actor link: nullable ones are set
+to null (old values in the backup), NOT NULL ones block apply with sample rows (moderation history, delivery-agent
+invites, agreement versions ...). `trade_accounts` + events are the account's own record and are deleted by this tool.
+Tests: a catalogue photo uploaded by a test admin survives (row, media row, storage list), the account's own post,
+media and trade account go, moderation history is reported and kept.

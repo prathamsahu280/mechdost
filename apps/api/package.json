@@ -19,6 +19,7 @@
     "geoip:india": "tsx src/cli/geoip-india.ts",
     "usage:check": "tsx --env-file-if-exists=../../.env src/cli/usage-check.ts",
     "ops:alert:test": "tsx --env-file-if-exists=../../.env src/cli/ops-alert-test.ts",
+    "delete-test-accounts": "tsx --env-file-if-exists=../../.env src/cli/delete-test-accounts.ts",
     "ustaad:r2-purge": "tsx --env-file-if-exists=../../.env src/cli/ustaad-r2-purge.ts",
     "import:exide": "tsx --env-file-if-exists=../../.env src/cli/import-exide.ts",
     "import:amaron": "tsx --env-file-if-exists=../../.env src/cli/import-amaron.ts",

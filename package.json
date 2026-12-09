@@ -26,6 +26,7 @@
     "db:grant-role": "pnpm --filter @mechdost/db grant-role",
     "db:ustaad:map-mechanic-applications": "pnpm --filter @mechdost/db ustaad:map-mechanic-applications",
     "db:ustaad:launch-cleanup": "pnpm --filter @mechdost/db ustaad:launch-cleanup",
+    "db:delete-test-accounts": "pnpm --filter @mechdost/api delete-test-accounts",
     "db:purge:test-transactions": "pnpm --filter @mechdost/db purge:test-transactions",
     "db:prices:import": "pnpm --filter @mechdost/db prices:import",
     "db:shop:bulk-list": "pnpm --filter @mechdost/db shop:bulk-list",

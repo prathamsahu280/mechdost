@@ -3315,3 +3315,16 @@ Founder: list the 45 no-MRP Gulf bulk packs with their prices anyway. Built (dec
 price requests / checkout / cart / catalogue accept an exempt pack with no MRP, UI statement en + hi, receipt statement,
 `pnpm db:mrp-exempt:mark` for the founder's 45 SKUs. Next (lead): merge, migrate (0155; journal idx 148 here, renumber if the
 0154 branch lands first), then mark the 45 (dry run, apply), bulk-list Shourya Enterprises, import prices.
+
+## 2026-12-10 - Delete-test-accounts CLI (builder, branch worktree-agent-ad836c5e182910271; not pushed, NOT run live)
+
+Founder: "yes remove all the test accounts" / "and their data aswell". `pnpm db:delete-test-accounts` (dry run default;
+`--apply --yes --backup-dir`, `--media`, `--firebase`, `--max 20`, `--also-delete`), repo `deleteTestAccounts`
+(FK walk from `users`, refuses transactions, founder account, tester-list staff), shared selector `testUserSelect`
+(also used by the purge), PGlite test `delete-test-accounts.test.ts` (5 cases). Runbook
+`docs/runbooks/delete-test-accounts.md`; decision 2026-12-10. The lead runs the live dry run, then apply (the purge
+already ran).
+
+2026-12-10 (same branch) - ownership fix after the live dry run: actor links (`uploaded_by`, `created_by` ...) are only
+nulled, never ownership; explicit `OWNED_COLUMNS` / `DELETABLE_CHILDREN` allow-lists; `media_objects` only for
+`vehicle_paper`; NOT NULL actor links block with sample rows; trade accounts + events deleted by this tool. Tests 6.

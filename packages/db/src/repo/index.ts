@@ -171,3 +171,4 @@ export * from './garage-ai-tools';
 export * from './assistant';
 export * from './vehicle-catalogue';
 export * from './purge-test-transactions';
+export * from './delete-test-accounts';
