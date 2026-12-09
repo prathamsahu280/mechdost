@@ -30,7 +30,14 @@ import {
   SNOOZE_DAYS_MAX,
 } from './codes';
 
-const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be YYYY-MM-DD');
+/** A real calendar day: `2026-02-31` has the right shape but Postgres refuses it (22008), so check the day exists. */
+const IsoDate = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be YYYY-MM-DD')
+  .refine((v) => {
+    const d = new Date(`${v}T00:00:00Z`);
+    return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(v);
+  }, 'Date does not exist');
 const IsoInstant = z.iso.datetime();
 const Id = z.uuid();
 const Paise = z.number().int().min(0).max(100_000_000_000);
