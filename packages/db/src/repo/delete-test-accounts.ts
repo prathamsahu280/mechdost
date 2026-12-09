@@ -10,8 +10,9 @@
  * The rows to delete are found by walking the foreign keys in `pg_constraint` from the selected users, never from a
  * hand-kept list of dependants:
  *  - a table in `OWNER_COLUMNS` that still holds a row means the user still has transactions: refused (run the purge);
- *  - an owned row (NOT NULL / ON DELETE CASCADE link, or a column in `OWNED_COLUMNS`) is deleted, and so is everything
- *    that hangs off it (NOT NULL / cascade children, recursively);
+ *  - an owned row (a link in `OWNED_COLUMNS`) is deleted, and so is everything that hangs off it in a table of
+ *    `DELETABLE_CHILDREN` (recursively); media rows only for `USER_OWNED_MEDIA_KINDS`. Content authored, uploaded or
+ *    created BY a test account (catalogue photos, settings, CMS, coupons, moderation history ...) is never deleted;
  *  - a nullable actor link (`created_by`, `decided_by`, `updated_by` …) on a kept row is set to null (old value in the
  *    backup); history rows that must keep their actor are reported instead of being broken;
  *  - a NOT NULL RESTRICT link from a kept row that is not owned (e.g. `agreement_versions.created_by`) is a finding
@@ -46,7 +47,6 @@ export const OWNER_COLUMNS: ReadonlySet<string> = new Set([
   'cod_requests.user_id',
   'delivery_agents.user_id',
   'delivery_ratings.user_id',
-  'trade_accounts.user_id',
   'coin_ledger.user_id',
   'coin_rewards.user_id',
   'customer_savings_entries.user_id',
@@ -56,35 +56,125 @@ export const OWNER_COLUMNS: ReadonlySet<string> = new Set([
   'carts.user_id',
 ]);
 
-/** Links that are not transaction owners but still belong to the account (deleted with it). */
+/**
+ * Links from `users` that mean "this row IS the account's own data" (deleted with it). Everything else that points at a
+ * user is an ACTOR link (`created_by`, `uploaded_by`, `decided_by`, `updated_by` ...): the row belongs to the platform
+ * or to someone else, so the link is only set to null (or reported when it is NOT NULL). Founder-visible rule
+ * (2026-12-10 correction): content is never deleted because a test account authored or uploaded it.
+ */
 export const OWNED_COLUMNS: ReadonlySet<string> = new Set([
+  'addresses.user_id',
+  'business_applications.user_id',
   'coin_accounts.user_id',
-  'ustaad_members.user_id',
-  'media_objects.uploaded_by',
+  'consents.user_id',
+  'customer_blocks.user_id',
+  'data_export_requests.user_id',
+  'garage_reminder_prefs.user_id',
+  'garage_reminder_sends.user_id',
+  'garage_reminder_state.user_id',
+  'idempotency_keys.user_id',
   'notification_outbox.recipient_user_id',
-  'whatsapp_ai_replies.user_id',
+  'notification_preferences.user_id',
+  'notifications.user_id',
+  'pincode_waitlist.user_id',
+  'push_devices.user_id',
+  'recently_viewed.user_id',
+  'sessions.user_id',
+  'shop_users.user_id',
+  'staff_security.user_id',
   'trade_account_events.user_id',
+  'trade_accounts.user_id',
+  'user_roles.user_id',
+  'user_sessions.user_id',
+  'ustaad_members.user_id',
+  'ustaad_preview_testers.user_id',
+  'ustaad_whatsapp_holds.user_id',
+  'vehicle_record_flags.user_id',
+  'vehicles.user_id',
+  'whatsapp_ai_replies.user_id',
+  'wishlist_items.user_id',
 ]);
 
-/** Transaction tables that are never deleted as a side effect of another delete (they block instead). */
-export const NEVER_AUTO_DELETE: ReadonlySet<string> = new Set([
-  'orders',
-  'order_groups',
-  'payments',
-  'refunds',
-  'invoices',
-  'service_requests',
-  'rsa_requests',
-  'quote_requests',
-  'support_tickets',
-  'delivery_jobs',
-  'service_bills',
-  'service_photos',
-  'shops',
-  'workshops',
-  'products',
-  'product_variants',
+/**
+ * Tables whose rows are deleted when they hang off a deleted row (a member's posts, a vehicle's papers, a trade
+ * account's events ...). A child table that is NOT here is never deleted: its link is nulled or it blocks.
+ */
+export const DELETABLE_CHILDREN: ReadonlySet<string> = new Set([
+  // My Garage: a deleted vehicle's own records
+  'garage_reminder_sends',
+  'garage_reminder_state',
+  'vehicle_odometer_log',
+  'vehicle_odometer_reviews',
+  'vehicle_papers',
+  'vehicle_part_check_reviews',
+  'vehicle_part_checks',
+  'vehicle_photo_signals',
+  'vehicle_record_flags',
+  'vehicle_service_logs',
+  // Trade / business application of the account
+  'business_application_events',
+  'trade_account_events',
+  'ustaad_jobs',
+  // Mechanic Network: the member's own content and graph (moderation history is NOT here)
+  'ustaad_answer_parts',
+  'ustaad_answer_votes',
+  'ustaad_answers',
+  'ustaad_application_links',
+  'ustaad_attestations',
+  'ustaad_badge_awards',
+  'ustaad_blocks',
+  'ustaad_comments',
+  'ustaad_connections',
+  'ustaad_content_revisions',
+  'ustaad_daily_counters',
+  'ustaad_follows',
+  'ustaad_hunar_monthly',
+  'ustaad_izzat_ledger',
+  'ustaad_job_applications',
+  'ustaad_learning_progress',
+  'ustaad_locations',
+  'ustaad_media',
+  'ustaad_media_usage',
+  'ustaad_media_variants',
+  'ustaad_member_active_days',
+  'ustaad_member_counters',
+  'ustaad_member_onboarding',
+  'ustaad_member_specialities',
+  'ustaad_mentorships',
+  'ustaad_messages',
+  'ustaad_month_awards',
+  'ustaad_mutes',
+  'ustaad_pin_changes',
+  'ustaad_poll_options',
+  'ustaad_poll_votes',
+  'ustaad_polls',
+  'ustaad_post_counters',
+  'ustaad_post_media',
+  'ustaad_post_tags',
+  'ustaad_posts',
+  'ustaad_promo_hides',
+  'ustaad_questions',
+  'ustaad_reactions',
+  'ustaad_report_reporters',
+  'ustaad_save_collection_items',
+  'ustaad_save_collections',
+  'ustaad_saved_items',
+  'ustaad_saves',
+  'ustaad_story_views',
+  'ustaad_strikes',
+  'ustaad_tag_follows',
+  'ustaad_tag_suggestions',
+  'ustaad_thread_members',
+  'ustaad_threads',
+  'ustaad_verifications',
+  'ustaad_vouches',
 ]);
+
+/** Child links that must go with their parent even though they are nullable (an employer is one or the other). */
+export const DELETABLE_CHILD_COLUMNS: ReadonlySet<string> = new Set(['ustaad_jobs.trade_account_id']);
+
+/** Generic media rows are deleted only for these owner kinds (the account's own papers); never catalogue kinds. */
+export const USER_OWNED_MEDIA_KINDS: readonly string[] = ['vehicle_paper'];
 
 const STAFF_ROLE_KEYS = [
   'super_admin',
@@ -131,6 +221,8 @@ export interface DeleteFinding {
   columns: string[];
   rows: number;
   owners: string[];
+  /** Up to 25 of the offending rows (as JSON) so the founder can decide; none for `transactions`. */
+  samples: unknown[];
 }
 
 export interface NullifyPlan {
@@ -252,14 +344,14 @@ type Action = 'refuse' | 'delete' | 'nullify' | 'block';
 
 export function classify(fk: Fk, alsoDelete: ReadonlySet<string>): Action {
   const key = `${fk.src}.${fk.srcCols.join(',')}`;
-  const direct = fk.dst === 'users';
-  if (direct && OWNER_COLUMNS.has(key)) return 'refuse';
-  if (direct && (OWNED_COLUMNS.has(key) || alsoDelete.has(key))) return 'delete';
-  if (!direct && alsoDelete.has(key)) return 'delete';
-  const owned = fk.del === 'c' || (!fk.nullable && !direct);
-  if (owned) return NEVER_AUTO_DELETE.has(fk.src) ? 'block' : 'delete';
-  if (fk.nullable) return 'nullify';
-  return 'block';
+  if (alsoDelete.has(key)) return 'delete';
+  if (fk.dst === 'users') {
+    if (OWNER_COLUMNS.has(key)) return 'refuse';
+    if (OWNED_COLUMNS.has(key)) return 'delete';
+  } else if (DELETABLE_CHILD_COLUMNS.has(key)) return 'delete';
+  else if (DELETABLE_CHILDREN.has(fk.src) && (fk.del === 'c' || !fk.nullable)) return 'delete';
+  // Everything else is an actor or reference link on content that stays.
+  return fk.nullable ? 'nullify' : 'block';
 }
 
 export async function deleteTestAccounts(tx: Tx, opts: DeleteAccountsOptions): Promise<DeleteAccountsRun> {
@@ -371,12 +463,19 @@ export async function deleteTestAccounts(tx: Tx, opts: DeleteAccountsOptions): P
                   )
                 ).map((o) => `${o.name ?? '(no name)'} ${String(num(o.n))}`)
               : [];
+          const samples =
+            action === 'block'
+              ? (await exec<{ r: unknown }>(tx, raw(`select to_jsonb(s) as r ${from} limit 25`))).map(
+                  (x) => x.r,
+                )
+              : [];
           blocking.push({
             kind: action === 'refuse' ? 'transactions' : 'needs_look',
             table: fk.src,
             columns: cols,
             rows,
             owners,
+            samples,
           });
         }
       }
@@ -409,7 +508,8 @@ export async function deleteTestAccounts(tx: Tx, opts: DeleteAccountsOptions): P
     await tx.execute(
       raw(
         `create temp table ${temp} on commit drop as select s.ctid as _ctid, s.* from media_objects s
-          where s.owner_id in (${ids})${done}`,
+          where s.owner_kind in (${USER_OWNED_MEDIA_KINDS.map((k) => `'${k}'`).join(',')})
+            and s.owner_id in (${ids})${done}`,
       ),
     );
     const [c] = await exec<{ n: unknown }>(tx, raw(`select count(*) as n from ${temp}`));

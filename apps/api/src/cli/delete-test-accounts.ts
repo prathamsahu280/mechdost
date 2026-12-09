@@ -101,6 +101,8 @@ function print(plan: DeleteAccountsPlan): void {
         ? `  TRANSACTIONS ${b.table}.${b.columns.join(',')}: ${String(b.rows)} row(s) (${b.owners.join(', ')}) -> run pnpm db:purge:test-transactions first`
         : `  NEEDS A LOOK ${b.table}.${b.columns.join(',')}: ${String(b.rows)} kept row(s) would be left dangling (use --also-delete ${b.table}.${b.columns.join(',')} only if they are test data)`,
     );
+  for (const b of plan.blocking)
+    for (const row of b.samples) say(`    ${b.table}: ${JSON.stringify(row).slice(0, 300)}`);
   say(`\nStorage objects of the deleted rows: ${String(plan.storage.length)}`);
   for (const s of plan.storage) say(`  ${pad(s.store, 14)}${pad(s.host, 10)}${s.bucket}/${s.key}`);
   say(`\nFirebase Auth users: ${plan.firebaseUids.map(maskUid).join(', ') || 'none'}`);

@@ -3172,3 +3172,7 @@ Founder: "yes remove all the test accounts" / "and their data aswell". `pnpm db:
 (also used by the purge), PGlite test `delete-test-accounts.test.ts` (5 cases). Runbook
 `docs/runbooks/delete-test-accounts.md`; decision 2026-12-10. The lead runs the live dry run, then apply (the purge
 already ran).
+
+2026-12-10 (same branch) - ownership fix after the live dry run: actor links (`uploaded_by`, `created_by` ...) are only
+nulled, never ownership; explicit `OWNED_COLUMNS` / `DELETABLE_CHILDREN` allow-lists; `media_objects` only for
+`vehicle_paper`; NOT NULL actor links block with sample rows; trade accounts + events deleted by this tool. Tests 6.

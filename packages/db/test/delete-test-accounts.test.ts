@@ -12,6 +12,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { eq, sql } from 'drizzle-orm';
 import {
+  createUstaadPost,
   deleteTestAccounts,
   ensureUser,
   joinUstaad,
@@ -36,6 +37,8 @@ let real: string; // a real customer
 let qaMember: string;
 let realMember: string;
 let seq = 0;
+let productId = '';
+let productMediaPath = '';
 let total = 0; // users in the database before any run (the fixture adds some of its own)
 
 class Rollback extends Error {
@@ -147,6 +150,75 @@ beforeAll(async () => {
   });
   // A real user's setting was last changed by the QA account (nullable actor link: unlinked, row kept).
   await db.insert(s.settings).values({ key: 'test.del_accounts', value: { a: 1 }, updatedBy: qa });
+  // Catalogue content a test ADMIN uploaded: a product photo (row, media row, storage) that must survive.
+  const [cat] = await db.insert(s.categories).values({ slug: 'del-cat', name: 'Cat', sort: 1 }).returning();
+  const [brand] = await db.insert(s.brands).values({ slug: 'del-brand', name: 'Brand' }).returning();
+  const [product] = await db
+    .insert(s.products)
+    .values({
+      categoryId: cat?.id ?? '',
+      brandId: brand?.id ?? '',
+      hsn: '8507',
+      gstRateBp: 1800,
+      status: 'live',
+      hindiMachine: true,
+      slug: 'del-product',
+      name: 'Product',
+    })
+    .returning();
+  productId = product?.id ?? '';
+  const mediaKey = `product-photo/${productId}/${randomUUID()}`;
+  const [pm] = await db
+    .insert(s.mediaObjects)
+    .values({
+      ownerKind: 'product_photo',
+      ownerId: productId,
+      bucket: 'service-photos',
+      path: `${mediaKey}.webp`,
+      thumbPath: `${mediaKey}-thumb.webp`,
+      width: 800,
+      height: 600,
+      bytes: 1000,
+      thumbBytes: 100,
+      sha256: 'b'.repeat(64),
+      uploadedBy: qa,
+    })
+    .returning();
+  productMediaPath = `${mediaKey}.webp`;
+  await db.insert(s.productPhotos).values({
+    productId,
+    mediaId: pm?.id ?? '',
+    path640: `${mediaKey}-640.webp`,
+    alt: 'Product photo',
+    altHi: 'Product photo hi',
+    width: 800,
+    height: 600,
+    createdBy: qa,
+    reviewedBy: qa,
+  });
+  // The QA account's own trade account with its event, and its own network post.
+  const [ta] = await db
+    .insert(s.tradeAccounts)
+    .values({ userId: qa, status: 'verified', businessName: 'QA Garage', businessType: 'garage' })
+    .returning();
+  await db.insert(s.tradeAccountEvents).values({
+    tradeAccountId: ta?.id ?? '',
+    userId: qa,
+    event: 'trade_account_verified',
+    actorUserId: qa,
+  });
+  await createUstaadPost(
+    t(),
+    { userId: qa, memberId: qaMember },
+    {
+      kind: 'text',
+      body: 'QA ka post',
+      correction: 'none',
+      media: [],
+      tags: [],
+      idemKey: `k${randomUUID().replace(/-/g, '').slice(0, 20)}`,
+    },
+  );
   total = await users();
 }, 180_000);
 
@@ -167,6 +239,17 @@ describe('delete test accounts', () => {
     expect(tables.ustaad_follows).toBe(2);
     expect(tables.ustaad_media_variants).toBe(1);
     expect(run.plan.storage.map((x) => x.store)).toEqual(['ustaad_media', 'ustaad_media']);
+    // Platform content a test admin uploaded or created is never in the delete list, only unlinked.
+    for (const keep of ['product_photos', 'media_objects', 'products', 'settings'])
+      expect(tables[keep]).toBeUndefined();
+    expect(run.plan.storage.some((x) => x.key === productMediaPath)).toBe(false);
+    const unlinked = run.plan.nullified.map((n) => `${n.table}.${n.columns.join()}`);
+    expect(unlinked).toContain('product_photos.created_by');
+    expect(unlinked).toContain('media_objects.uploaded_by');
+    // The account's own network post and trade account go with it.
+    expect(tables.ustaad_posts).toBe(1);
+    expect(tables.trade_accounts).toBe(1);
+    expect(tables.trade_account_events).toBe(1);
     expect(run.plan.nullified.some((n) => n.table === 'settings')).toBe(true);
     expect(run.plan.blocking).toEqual([]);
     expect(run.plan.firebaseUids).toHaveLength(2);
@@ -202,6 +285,40 @@ describe('delete test accounts', () => {
     const withOwned = await dryRun({ alsoDelete: ['agreement_versions.created_by'] });
     expect(withOwned.plan.blocking).toEqual([]);
     if (v) await db.delete(s.agreementVersions).where(eq(s.agreementVersions.id, v.id));
+  });
+
+  it('moderation history by a test account is kept: reported with the rows, apply refuses, nothing is deleted', async () => {
+    class Done extends Error {}
+    // Each attempt runs in its own transaction that is always rolled back (the table is append-only).
+    const attempt = async (fn: (tx: Tx) => Promise<void>) => {
+      await expect(
+        db.transaction(async (tx) => {
+          await tx.insert(s.ustaadModerationActions).values({
+            targetType: 'member',
+            targetId: realMember,
+            action: 'warn',
+            reasonCode: 'abuse',
+            actorId: qa,
+          });
+          await fn(tx);
+          throw new Done();
+        }),
+      ).rejects.toBeInstanceOf(Done);
+    };
+    await attempt(async (tx) => {
+      const run = await deleteTestAccounts(tx, { apply: false });
+      const found = run.plan.blocking.find((b) => b.table === 'ustaad_moderation_actions');
+      expect(found?.kind).toBe('needs_look');
+      expect(found?.samples).toHaveLength(1);
+      expect(run.plan.tables.map((x) => x.table)).not.toContain('ustaad_moderation_actions');
+    });
+    await attempt(async (tx) => {
+      await expect(deleteTestAccounts(tx, { apply: true })).rejects.toThrow(/block the delete/);
+      const left = rowsOf<{ n: unknown }>(
+        await tx.execute(sql`select count(*) as n from ustaad_moderation_actions where actor_id = ${qa}`),
+      );
+      expect(Number(left[0]?.n)).toBe(1);
+    });
   });
 
   it('refuses a protected phone or name, too many accounts, and a staff-role tester outside the QA range', async () => {
@@ -243,6 +360,20 @@ describe('delete test accounts', () => {
     expect(await count(sql`select count(*) as n from ustaad_members where id = ${qaMember}`)).toBe(0);
     expect(await count(sql`select count(*) as n from ustaad_follows`)).toBe(0);
     expect(await count(sql`select count(*) as n from ustaad_media`)).toBe(0);
+    expect(await count(sql`select count(*) as n from ustaad_posts where author_id = ${qaMember}`)).toBe(0);
+    expect(await count(sql`select count(*) as n from trade_accounts where user_id = ${qa}`)).toBe(0);
+    expect(await count(sql`select count(*) as n from trade_account_events`)).toBe(0);
+    // Catalogue content survives, only the uploader link is gone.
+    expect(
+      await count(
+        sql`select count(*) as n from product_photos where product_id = ${productId} and created_by is null and reviewed_by is null`,
+      ),
+    ).toBe(1);
+    expect(
+      await count(
+        sql`select count(*) as n from media_objects where owner_kind = 'product_photo' and uploaded_by is null`,
+      ),
+    ).toBe(1);
     expect(await count(sql`select count(*) as n from ustaad_media_variants`)).toBe(0);
     expect(await count(sql`select count(*) as n from consents where user_id = ${qa}`)).toBe(0);
     expect(await count(sql`select count(*) as n from user_roles where user_id = ${qa}`)).toBe(0);

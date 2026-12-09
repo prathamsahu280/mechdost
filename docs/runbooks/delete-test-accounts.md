@@ -28,25 +28,45 @@ Exactly the purge's test users (`testUserSelect`): the QA test-phone range `+91 
 account (phone in `OPS_ALERT_WHATSAPP_TO` or `PROTECTED_ACCOUNT_PHONES`, name containing "pratham", "sahu" or an entry
 of `PROTECTED_ACCOUNT_NAMES`); a tester-list member outside the QA phone range who holds a staff role.
 
-## 3. What goes
+## 3. What goes (ownership model, corrected 2026-12-10)
 
-The rows are found by walking every foreign key to `users` in `pg_constraint` (then the keys to those rows, and so on),
-not from a fixed list:
+Rule: content is NEVER deleted because a test account authored, uploaded or created it. A link from `users` is either
+OWNERSHIP (the row is the account's own data) or an ACTOR link (`created_by`, `uploaded_by`, `decided_by`,
+`updated_by`, `granted_by` ...). The first live dry run showed why: staff imports had recorded the QA admin as
+`media_objects.uploaded_by` / `product_photos.created_by`, so a "walk and delete" plan wanted the whole catalogue's
+photos. Now:
 
-- Owned rows (CASCADE or NOT NULL links, plus `coin_accounts`, `ustaad_members`, uploaded `media_objects`, notification
-  outbox, WhatsApp AI replies): user roles, shop users, sessions and devices, addresses, vehicles with photos / papers /
-  service log, wishlists, notification preferences and bell notifications, push devices, consents, and each network
-  member with posts, comments, reactions, saves, poll votes, follows, blocks, message threads, media (+ variants) and
-  the preview-tester row. Then the `users` rows.
-- Nullable actor links on kept rows (`created_by`, `decided_by`, `updated_by`, `granted_by` ...) are set to null; the old
-  values are in the backup and the dry run lists them.
+- Deleted (explicit allow-list `OWNED_COLUMNS` in `delete-test-accounts.ts`): user roles, shop memberships, sessions and
+  devices, addresses, vehicles, wishlists, recently viewed, notification preferences / bell notifications / outbox,
+  push devices, consents, data-export requests, WhatsApp AI replies, coin account, the account's own trade account and
+  business application, and the Mechanic Network member plus the preview-tester row.
+- Deleted as children of those rows (allow-list `DELETABLE_CHILDREN`): a vehicle's papers / service log / odometer /
+  part checks / reminders; a trade account's events; a member's posts, comments, answers, questions, reactions, saves,
+  poll votes, follows, blocks, mutes, threads and messages, media (+ variants), verifications, vouches, attestations,
+  badges, counters, Izzat ledger, strikes and job applications. A child table that is not on the list is never
+  deleted.
+- `media_objects` only for the account's own papers (`USER_OWNED_MEDIA_KINDS`, `vehicle_paper`); product, service,
+  ticket, quote, delivery and agent-document media are never touched here. `--media` follows the same list.
+- Everything else found by the foreign-key walk: a nullable link is set to null (old value in the backup, listed in the
+  dry run), a NOT NULL link blocks apply as NEEDS A LOOK with up to 25 sample rows. That covers catalogue, settings,
+  CMS, coupons, templates, level rules, tags, partner applications, shops, workshops and moderation history.
 - `audit_log` and analytics `events` are kept (append-only history, pseudonymous). One `audit_log` row
   `accounts.test_deleted` records the user ids, the deleted counts and the unlinked columns.
+
+Known NOT NULL actor links that need a founder decision (no system user exists to reassign them to, and history is not
+deleted): `ustaad_moderation_actions.actor_id` (moderation history), `delivery_agent_invites.created_by`,
+`agreement_versions.created_by`, `shop_agreements.accepted_by`, `partner_status_events.changed_by` and similar. The dry
+run prints the rows; options: keep that one account, or `--also-delete table.column` when the rows are clearly test
+data.
+
+Trade accounts: `trade_accounts` (one row per user, with `trade_account_events` verified/revoked) is the user's own
+business-verification record. `purge-test-transactions` does not touch it (it is not a transaction), so this tool
+deletes it, events first (append-only trigger pattern), together with the user.
 
 ## 4. Refusals and findings
 
 - `TRANSACTIONS`: a test user still owns an order, order group, quote, service or roadside request, ticket, COD
-  request, delivery agent, delivery rating, trade account, coin/savings/coupon row, review or cart. Run
+  request, delivery agent, delivery rating, coin/savings/coupon row, review or cart. Run
   `pnpm db:purge:test-transactions` first.
 - `NEEDS A LOOK`: a kept row has a NOT NULL RESTRICT link to a test user that is not owned (for example
   `agreement_versions.created_by`, `shop_agreements.accepted_by`, `ustaad_moderation_actions.actor_id`). Apply refuses;

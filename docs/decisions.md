@@ -6237,3 +6237,14 @@ Founder, 2026-12-10: "yes remove all the test accounts" and "and their data aswe
 - `audit_log` and analytics events stay (append-only, pseudonymous). Storage objects only with `--media`, Firebase Auth
   users only with `--firebase` (outward actions, each its own flag); a failed step can be re-run from `_plan.json`.
 - Runbook `docs/runbooks/delete-test-accounts.md`.
+
+### 2026-12-10 correction - ownership by explicit allow-list, actor links only nulled
+
+The first live dry run of `db:delete-test-accounts` planned to delete about 2,100 product photos and 2,070 media rows
+(about 6,300 storage objects) because staff imports recorded the QA admin as uploader/creator. Corrected rule: a link
+from `users` is ownership only when the column is on `OWNED_COLUMNS`; child rows are deleted only for tables on
+`DELETABLE_CHILDREN`; `media_objects` only for `vehicle_paper`. Every other link is an actor link: nullable ones are set
+to null (old values in the backup), NOT NULL ones block apply with sample rows (moderation history, delivery-agent
+invites, agreement versions ...). `trade_accounts` + events are the account's own record and are deleted by this tool.
+Tests: a catalogue photo uploaded by a test admin survives (row, media row, storage list), the account's own post,
+media and trade account go, moderation history is reported and kept.
